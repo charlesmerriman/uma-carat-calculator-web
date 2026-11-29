@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: November 23, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: November 29, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -68,7 +68,7 @@ export const PrivacyPolicy: React.FC = () => {
 					</ul>
 					<p className={paragraph}>
 						What we do hold is described below: an anonymous account reference if you sign
-						in, the plan you build, anything you choose to post in the PvP gallery, an
+						in, the plan you build, the PvP guides you write, anything you choose to post in the PvP gallery, an
 						anonymous visitor count, and the data that Google Analytics and Raptive, our
 						advertising partner, collect (with your consent in the EU, the EEA, the UK and
 						Switzerland).
@@ -109,9 +109,9 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							A display name, if you choose one on your account page. It is shown to you,
-							and to everyone else next to a team or comment you post in the PvP gallery, on a
-							comment you leave on a PvP guide, and on your profile card (see below). You can change it whenever you like, and clear it once
-							you have no team posted.
+							and to everyone else next to a team, plan or PvP guide you post, next to a
+							comment you leave, and on your profile card (see below). You can change it whenever you like, and clear it once
+							you have nothing posted.
 						</li>
 						<li>
 							The favorite characters you pick on your account page. These are picks from
@@ -179,6 +179,13 @@ export const PrivacyPolicy: React.FC = () => {
 						without the box, to remove it.
 					</p>
 					<p className={paragraph}>
+						If you write your own PvP guide, it is kept on your account and only you can see it
+						until you post it. Posting asks you to agree first, as for a team. Once you post, everyone
+						who can read community guides sees the guide, its title, your display name, picture
+						and tier. What is shown is a copy from that moment: you can keep editing yours, and the
+						post changes only when you update it.
+					</p>
+					<p className={paragraph}>
 						Anyone who can see your post or comment can open your profile card. It shows the same
 						name, picture and tier, your favorite characters and your other gallery posts. It lists
 						your shared plans only if you turn that on in your account.
@@ -204,13 +211,14 @@ export const PrivacyPolicy: React.FC = () => {
 							<strong>Link previews</strong>: when a post&apos;s link is shared on Discord, X
 							or a similar service, that service fetches a picture of the team&apos;s three
 							characters with their running styles, plus the event name and the characters&apos;
-							names. Nothing about you is in it. Those services keep their own copy under their
+							names. A guide&apos;s link shows only the event name and the Site&apos;s own picture.
+							Nothing about you is in either. Those services keep their own copy under their
 							own policies, even after a post is taken down.
 						</li>
 					</ul>
 					<p className={paragraph}>
 						Taking a post down deletes it with its votes and comments. Deleting your account
-						deletes your posts, your votes, and your comments, except that a comment someone
+						deletes your posts, the guides you wrote, your votes, and your comments, except that a comment someone
 						has replied to stays in its thread as &quot;[deleted]&quot;, with no text and no
 						name.
 					</p>
@@ -267,7 +275,7 @@ export const PrivacyPolicy: React.FC = () => {
 							service you asked for when you signed in.
 						</li>
 						<li>
-							<strong>Showing what you post in the gallery</strong> (your team or plan, caption, strategy,
+							<strong>Showing what you post in the gallery</strong> (your team, plan or guide, caption, strategy,
 							comments, display name, picture and tier, and your profile card). Basis: <strong>your consent</strong>,
 							Article 6(1)(a), given when you post. You withdraw it by taking the post down or
 							deleting the comment.
@@ -472,7 +480,8 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							<strong>Gallery posts and comments</strong>: until you take them down or delete
-							your account. Reports are kept as a record of what our moderators decided, with
+							your account. A PvP guide you wrote stays until you delete it or your account,
+							whether or not it is posted. Reports are kept as a record of what our moderators decided, with
 							your account reference removed if you delete your account.
 						</li>
 						<li>
