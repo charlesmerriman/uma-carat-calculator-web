@@ -242,6 +242,26 @@ describe("CommunityGuideWriter", () => {
 		expect(calledWith("POST", "/community-guides/7/publish")).toHaveLength(0)
 	})
 
+	it("shows a player's guide's cap while it is typed, and doesn't offer to post past it", async () => {
+		renderWriter(EVENT, 60_000)
+		fireEvent.change(await screen.findByLabelText("Short description"), { target: { value: "x".repeat(501) } })
+		expect(await screen.findByText("Keep this to 500 characters.")).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Post my guide" })).toBeDisabled()
+	})
+
+	it("opens read-only for an account that may read but not write, with the take-down still there", async () => {
+		answers["GET /community-guides/7/document"] = respond(200, { document: document({ post: "Abc123" }), guide: READER })
+		answers["GET /community-guides?kind=cm&event=10"] = respond(200, { guides: [myRow(7, { post: "Abc123" })], cap: 5, can_write: false })
+		answers["DELETE /gallery/posts/Abc123"] = respond(204, null)
+		renderWriter()
+		expect(await screen.findByText("You can't edit or post guides right now.")).toBeInTheDocument()
+		expect(screen.queryByLabelText("Title")).not.toBeInTheDocument()
+		expect(screen.getByTestId("guide-view")).toHaveTextContent("community:true untrusted:true")
+		fireEvent.click(screen.getByRole("button", { name: "Take my post down" }))
+		fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Take it down" }))
+		await waitFor(() => expect(calledWith("DELETE", "/gallery/posts/Abc123")).toHaveLength(1))
+	})
+
 	it("views the last save as a reader would, under the community rules", async () => {
 		renderWriter()
 		fireEvent.click(await screen.findByRole("button", { name: "View as a reader" }))
