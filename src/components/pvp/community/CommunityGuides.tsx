@@ -15,19 +15,22 @@
  * player's: its text draws no pictures and no links (UntrustedTextContext),
  * and the guide's per-section threads stand aside (CommunityGuideContext).
  *
- * `top` is the row the page draws above (the switch); `writer` the writer's
- * own bar (PR 4: "Write a guide" or "My guides"), slotted under it.
+ * `top` is the row the page draws above (the switch). With `onOpenDraft`
+ * (a reader who may write) the list carries the writer's own bar under it,
+ * "Write a guide" or "My guides" (MyGuides.tsx).
  */
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowLeft, Eye, Flag, Link2, Loader2, MessageSquare, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { useQueryClient } from "@tanstack/react-query"
 import { GalleryComments } from "../gallery/GalleryComments"
 import { GalleryVote, PosterLine, UmaPortrait, YouChip } from "../gallery/GalleryBits"
 import { ReportDialog } from "../gallery/ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "../gallery/galleryStyles"
 import { PvpGuideView } from "../PvpGuideView"
+import { MyGuides } from "./MyGuides"
 import { CommunityGuideContext } from "../communityGuideContext"
 import { UntrustedTextContext } from "../../info/untrustedText"
 import { useAccount } from "../../../services/AuthContext"
@@ -37,6 +40,7 @@ import { galleryShareUrl, galleryView } from "../../../services/galleryFetchCall
 import { guideDeckUsed } from "../../../services/guideGalleryFetchCalls"
 import { failureText, postThread, useGuideFeed, useGuidePost, useTakeDownPost } from "../../../services/galleryQueries"
 import { HttpError } from "../../../services/queryClient"
+import { forgetMyGuides } from "../../../services/communityGuideQueries"
 import { refForRaceEvent } from "../../../utils/pvpEvent"
 import { formatDate } from "../../../utils/dateFormat"
 import { formatTimeAgo } from "../../../utils/relativeDate"
@@ -52,7 +56,7 @@ const PILL_OFF = "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
 const LOADING = "flex items-center gap-2 text-sm text-gray-400"
 const NOTE = "rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300"
 
-export function CommunityGuides({ event, sort, onSort, openGuide, guideHref, onBack, style, onStyleChange, onUseDeck, top, writer }: {
+export function CommunityGuides({ event, sort, onSort, openGuide, guideHref, onBack, style, onStyleChange, onUseDeck, top, onOpenDraft }: {
 	event: RaceEvent
 	sort: GuideSort
 	onSort: (sort: GuideSort) => void
@@ -67,7 +71,8 @@ export function CommunityGuides({ event, sort, onSort, openGuide, guideHref, onB
 	/** "Use this deck"; absent where My team is closed to the reader. */
 	onUseDeck?: (deck: PvpDeck) => void
 	top: ReactNode
-	writer?: ReactNode
+	/** Opens one of the reader's own guides in the writer; absent for a reader who can't write. */
+	onOpenDraft?: (guideId: number) => void
 }) {
 	if (openGuide !== null) {
 		return (
@@ -83,16 +88,16 @@ export function CommunityGuides({ event, sort, onSort, openGuide, guideHref, onB
 			/>
 		)
 	}
-	return <GuideList event={event} sort={sort} onSort={onSort} guideHref={guideHref} top={top} writer={writer} />
+	return <GuideList event={event} sort={sort} onSort={onSort} guideHref={guideHref} top={top} onOpenDraft={onOpenDraft} />
 }
 
-function GuideList({ event, sort, onSort, guideHref, top, writer }: {
+function GuideList({ event, sort, onSort, guideHref, top, onOpenDraft }: {
 	event: RaceEvent
 	sort: GuideSort
 	onSort: (sort: GuideSort) => void
 	guideHref: (publicId: string) => string
 	top: ReactNode
-	writer?: ReactNode
+	onOpenDraft?: (guideId: number) => void
 }) {
 	const feed = useGuideFeed(refForRaceEvent(event), sort)
 	const loaded = usePvpCatalogue()
@@ -116,7 +121,7 @@ function GuideList({ event, sort, onSort, guideHref, top, writer }: {
 					))}
 				</div>
 			</div>
-			{writer}
+			{onOpenDraft && <MyGuides event={event} onOpenDraft={onOpenDraft} />}
 			{feed.isPending && (
 				<p className={LOADING} role="status">
 					<Loader2 className="h-4 w-4 animate-spin" />
@@ -226,6 +231,7 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 	const { isLoggedIn } = useAccount()
 	const { prompt } = useSignInPrompt()
 	const takeDown = useTakeDownPost()
+	const queryClient = useQueryClient()
 	const [reporting, setReporting] = useState(false)
 	const [confirmTakeDown, setConfirmTakeDown] = useState(false)
 	const headingId = useId()
@@ -287,6 +293,8 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 	const remove = () =>
 		takeDown.mutate(guidePost.public_id, {
 			onSuccess: () => {
+				// "My guides" reads the post's state too.
+				forgetMyGuides(queryClient, refForRaceEvent(event))
 				toast.success("Your guide is down.")
 				onBack()
 			},

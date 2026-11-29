@@ -107,6 +107,45 @@ export function toPayload(document: GuideDocument): GuideDocumentPut {
 	return rest
 }
 
+/**
+ * A player's own guide's caps (backend guide_gallery.ROW_CAPS and friends,
+ * set from the largest guide on the site with room to spare). Checked here
+ * so a cap shows while typing; the server stays the truth. The site's own
+ * guides have none.
+ */
+const COMMUNITY_ROW_CAPS: Partial<Record<GuideSection, number>> = {
+	uma_recommendations: 60,
+	skill_recommendations: 250,
+	decks: 30,
+	team_comps: 15,
+	stat_configs: 15,
+}
+const COMMUNITY_DECK_ROW_CAP = 24
+const COMMUNITY_TEXT_CAPS = { meta_analysis: 6000, short_description: 500 } as const
+const COMMUNITY_STYLE_NOTE_CAP = 4000
+
+/** The caps a player's guide passes, as the server words them. */
+export function communityCapErrors(document: GuideDocument): EditorError[] {
+	const found: EditorError[] = []
+	for (const [section, cap] of Object.entries(COMMUNITY_ROW_CAPS) as Array<[GuideSection, number]>) {
+		if (document[section].length > cap) found.push({ path: section, message: `A guide holds up to ${cap} of these.` })
+	}
+	document.decks.forEach((deck, index) => {
+		if (deck.slots.length > COMMUNITY_DECK_ROW_CAP) {
+			found.push({ path: `decks[${index}]`, message: `A deck holds up to ${COMMUNITY_DECK_ROW_CAP} cards and notes.` })
+		}
+	})
+	for (const [field, cap] of Object.entries(COMMUNITY_TEXT_CAPS) as Array<[keyof typeof COMMUNITY_TEXT_CAPS, number]>) {
+		if (document[field].length > cap) found.push({ path: field, message: `Keep this to ${cap.toLocaleString("en-US")} characters.` })
+	}
+	document.style_notes.forEach((note, index) => {
+		if (note.body.length > COMMUNITY_STYLE_NOTE_CAP) {
+			found.push({ path: `style_notes[${index}].body`, message: `Keep this to ${COMMUNITY_STYLE_NOTE_CAP.toLocaleString("en-US")} characters.` })
+		}
+	})
+	return found
+}
+
 /** Who may read a guide, as the editor names it (guide-visibility-plan.md). */
 export const GUIDE_VISIBILITY_LABELS: Record<GuideVisibility, string> = {
 	private: "Private",

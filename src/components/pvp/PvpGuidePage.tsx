@@ -120,6 +120,7 @@ import { RunsView } from "./RunsView"
 import { loadGalleryView } from "./gallery/loadGallery"
 import { loadGuideEditor } from "./editor/loadGuideEditor"
 import { loadCommunityGuides } from "./community/loadCommunityGuides"
+import { loadCommunityWriter } from "./editor/loadCommunityWriter"
 import { useGuideFeed } from "../../services/galleryQueries"
 import { galleryShareUrl } from "../../services/galleryFetchCalls"
 import { COMMUNITY_GUIDES, GUIDES_PARAM, GUIDE_PARAM } from "../../utils/galleryPost"
@@ -181,6 +182,10 @@ const GuideEditor = lazy(loadGuideEditor)
 const GalleryView = lazy(() => loadGalleryView().then((module) => ({ default: module.GalleryView })))
 // And community guides (community/loadCommunityGuides.ts).
 const CommunityGuides = lazy(() => loadCommunityGuides().then((module) => ({ default: module.CommunityGuides })))
+// And the writer of one's own (editor/loadCommunityWriter.ts), with the editor's pieces.
+const CommunityGuideWriter = lazy(loadCommunityWriter)
+/** One of the reader's own community guides, open in the writer: `&draft=<id>`. */
+const DRAFT_PARAM = "draft"
 /** Community guides' sort on the list: Top (the default, left out of the address) or New. */
 const GUIDE_SORT_PARAM = "sort"
 
@@ -332,6 +337,9 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	// A link to them for a reader without access shows the early-access card.
 	const community = view === "recommendations" && searchParams.get(GUIDES_PARAM) === COMMUNITY_GUIDES
 	const openGuide = community ? searchParams.get(GUIDE_PARAM) : null
+	// The writer: the server answers a guide that isn't yours as no guide at all.
+	const draftParam = community ? Number(searchParams.get(DRAFT_PARAM)) : NaN
+	const draft = Number.isInteger(draftParam) && draftParam > 0 ? draftParam : null
 	const guideSort: GuideSort = searchParams.get(GUIDE_SORT_PARAM) === "new" ? "new" : "top"
 	/** Several parameters at once; null deletes one. The event stays named, as setParam keeps it. */
 	const setParams = (changes: Record<string, string | null>, options?: NavigateOptions) =>
@@ -486,6 +494,14 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 										</div>
 									}
 								>
+									{draft !== null ? (
+										<CommunityGuideWriter
+											key={draft}
+											event={event}
+											guideId={draft}
+											onClose={() => setParams({ [DRAFT_PARAM]: null })}
+										/>
+									) : (
 									<CommunityGuides
 										event={event}
 										sort={guideSort}
@@ -498,7 +514,9 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 										// The deck itself goes along: a community guide's deck ids are its own.
 										onUseDeck={teamLocked ? undefined : (deck) => setParam(VIEW_PARAM, "team", { state: { useDeck: { deckId: deck.id, deck } } satisfies UseDeckRequest })}
 										top={<GuideSwitch event={event} community onChange={(next) => setParams({ [GUIDES_PARAM]: next ? COMMUNITY_GUIDES : null, [GUIDE_PARAM]: null, [GUIDE_SORT_PARAM]: null })} />}
+										onOpenDraft={(guideId) => setParams({ [DRAFT_PARAM]: String(guideId), [GUIDE_PARAM]: null })}
 									/>
+									)}
 								</Suspense>
 							)}
 							{view === "recommendations" && !community && (

@@ -153,6 +153,43 @@ export interface EditableList {
 export type RevisionSource =
 	| "site" | "admin" | "sheet" | "copy" | "track_greens" | "restore" | "publish" | "unpublish"
 
+// ── A player's own guide (community guides) ───────────────────────────────
+
+/**
+ * A working copy as the writer's editor reads it (backend
+ * guide_gallery.document_payload): the site editor's document, so every
+ * section's editor works on it unchanged, plus what only a player's guide
+ * has. `visibility` is always "private", `admin_comments` always "".
+ * `title` saves with the document.
+ */
+export interface CommunityGuideDocument extends GuideDocument {
+	kind: PvpEventKind
+	title: string
+	/** Its post's public id, or null while it isn't posted. */
+	post: string | null
+	/** Posted, and edited since: "Update my post" has something to send. */
+	changed_since_posted: boolean
+}
+
+/** One of the writer's working copies, in "My guides". */
+export interface MyGuideRow {
+	id: number
+	kind: PvpEventKind
+	event: number
+	title: string
+	version: number
+	updated_at: string
+	post: string | null
+	changed_since_posted: boolean
+}
+
+export interface MyGuidesList {
+	guides: MyGuideRow[]
+	/** How many one person may hold for one event. */
+	cap: number
+	can_write: boolean
+}
+
 /** One row of GET /pvp-guides/<id>/revisions. */
 export interface RevisionRow {
 	number: number

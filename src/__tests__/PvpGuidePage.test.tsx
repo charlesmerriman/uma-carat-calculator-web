@@ -148,6 +148,16 @@ vi.mock("../components/pvp/community/CommunityGuides", () => ({
 		</div>
 	),
 }))
+// The writer has its own tests (CommunityGuideWriter.test.tsx); here only which guide opens.
+vi.mock("../components/pvp/editor/loadCommunityWriter", () => ({
+	loadCommunityWriter: () =>
+		Promise.resolve({ default: ({ guideId, onClose }: { guideId: number; onClose: () => void }) => (
+			<div data-testid="guide-writer">
+				{`draft-${guideId}`}
+				<button type="button" onClick={onClose}>Close the writer</button>
+			</div>
+		) }),
+}))
 // The gallery has its own tests (PvpGallery.test.tsx); here only which view shows.
 vi.mock("../components/pvp/gallery/GalleryView", () => ({
 	GalleryView: ({ event }: { event: { id: number } }) => <div data-testid="gallery-view">{`cm-${event.id}`}</div>,
@@ -496,6 +506,26 @@ describe("PvpGuidePage views and layout", () => {
 			renderPage("/app/pvp?event=cm-10&guides=community&guide=AbCd1234")
 			expect(await screen.findByText(/Our Patreon supporters/)).toBeInTheDocument()
 			expect(screen.queryByTestId("community-guides")).not.toBeInTheDocument()
+		} finally {
+			session.account = null
+		}
+	})
+
+	it("opens the writer on &draft=<id> for a reader with community guides, and closes back to the list", async () => {
+		respond(200, { count: 0, sort: "top", has_more: false, results: [] })
+		session.account = { early_access: true, community_guides: true }
+		try {
+			const { unmount } = renderPage("/app/pvp?event=cm-10&guides=community&draft=12")
+			expect(await screen.findByTestId("guide-writer")).toHaveTextContent("draft-12")
+			fireEvent.click(screen.getByRole("button", { name: "Close the writer" }))
+			expect(await screen.findByTestId("community-guides")).toHaveTextContent("the list")
+			expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-10&guides=community")
+			unmount()
+			// Without community guides the address opens nothing.
+			session.account = { early_access: true }
+			renderPage("/app/pvp?event=cm-10&guides=community&draft=12")
+			expect(await screen.findByText(/Our Patreon supporters/)).toBeInTheDocument()
+			expect(screen.queryByTestId("guide-writer")).not.toBeInTheDocument()
 		} finally {
 			session.account = null
 		}
