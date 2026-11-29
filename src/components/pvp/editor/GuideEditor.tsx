@@ -14,7 +14,7 @@
  * and an editor opens empty ones.
  */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { useCalculatorData } from "../../../services/CalculatorContext"
@@ -215,7 +215,12 @@ export function EditorBody({ event, editor, index, scenarios, tab, onTab, onDial
 						className="sticky top-[calc(var(--pvp-below-tabs,3.5rem)+0.5rem)] hidden max-h-[calc(var(--pvp-viewport-h,100dvh)-var(--pvp-below-tabs,3.5rem)-1rem)] min-w-0 overflow-y-auto rounded-xl border border-gray-700 p-3 2xl:block"
 					>
 						{/* The style follows the editor's tab; the Guide tab shows All.
-						    A player's guide is drawn as a reader will meet it. */}
+						    A player's guide is drawn as a reader will meet it. The
+						    reader's style tabs stick at the page's offset under the View
+						    tabs; this box scrolls on its own, so they stick at its top
+						    instead of hanging over the umas partway down (minus its p-3,
+						    or the umas peek through the padding above them). */}
+						<div style={{ "--pvp-below-tabs": "-0.75rem" } as CSSProperties}>
 						<UntrustedTextContext.Provider value={community}>
 						<CommunityGuideContext.Provider value={community}>
 							<PvpGuideView
@@ -226,6 +231,7 @@ export function EditorBody({ event, editor, index, scenarios, tab, onTab, onDial
 							/>
 						</CommunityGuideContext.Provider>
 						</UntrustedTextContext.Provider>
+						</div>
 					</aside>
 				)}
 				</div>

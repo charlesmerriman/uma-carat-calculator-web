@@ -776,7 +776,8 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 		<SkillMentionsContext.Provider value={guide.skill_mentions ?? EMPTY_MENTIONS}>
 		<UmaMentionsContext.Provider value={guide.uma_mentions ?? EMPTY_UMA_MENTIONS}>
 		<div className="flex flex-col gap-4">
-			{guide.visibility === "private" && (
+			{/* A player's working copy is always private; the banner is about the site's guides. */}
+			{guide.visibility === "private" && !community && (
 				<div className="flex items-center gap-2 rounded-lg border border-staging/60 bg-staging/10 px-3 py-2 text-sm font-semibold text-gray-100">
 					<Eye className="h-4 w-4 shrink-0" />
 					Private, visible to staff only.
