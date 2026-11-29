@@ -29,14 +29,17 @@ import {
 	setAccelsOpen,
 	setStickyMap,
 	setStuckView,
+	LIT_SLOT_COLOURS,
 	setCourseFocus,
+	unpinCourseSkill,
 	setPageCourse,
 	useAccelsOpen,
 	useStickyMap,
 	useStuckView,
 	type StuckView,
 	subscribeCourseMap,
-	useCourseFocus,
+	useLitSkills,
+	usePinCount,
 	useStyleTab,
 	useCourseLayers,
 	useVeteranPicks,
@@ -87,7 +90,8 @@ const PHONE_STRIP_PX = 660
 // 1,400px of empty bar (owner, 2026-11-24): it gets 360 and its words, and the
 // reader who picks Track takes the taller bar.
 const STUCK_TRACK_PX = { width: 480, height: 240 }
-// The strip's layer rows held for a lit skill in a guide: its zones, then its carry-over window.
+// The strip's layer rows held for a lit skill in a guide: its zones, then its
+// carry-over window. One pair per slot (courseMapStore, "PINS AND WHAT IS LIT").
 const LIT_LANES = 2
 const STUCK_TRACK_ALONE_PX = { width: 900, height: 360 }
 // The stuck strip's race width beside that track (a 1440 screen leaves it
@@ -191,7 +195,12 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// open in the Guide skills panel lights its zones, and "My veterans'
 	// skills" draws the team's veterans. The zones map is fetched only once one
 	// of them needs it.
-	const focus = useCourseFocus()
+	// Up to two: the pinned skills, and the hovered one while a slot is free.
+	const lit = useLitSkills()
+	const pinCount = usePinCount()
+	// The verdict card's one slot: the hovered skill, else the newest pin.
+	const carded = lit.find((entry) => !entry.pinned) ?? lit.at(-1) ?? null
+	const focus = carded?.skill ?? null
 	const layers = useCourseLayers()
 	// The guide tab's style: which of the guide's picks can set off a chained one.
 	const styleTab = useStyleTab()
@@ -199,7 +208,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const [preview, setPreview] = useState<string | null>(null)
 	const veteransOn = signedIn && layers.veterans && event !== null
 	const [veteranData, setVeteranData] = useState<VeteranLayerData | null>(null)
-	const zones = useCourseZones(focus !== null || veteransOn ? course.id : null).data
+	const zones = useCourseZones(lit.length > 0 || veteransOn ? course.id : null).data
 	// The accels column (owner, 2026-11-03: closed until tapped, remembered on
 	// the device). Its button carries the count only once the map is in hand,
 	// so a closed column still costs nothing.
@@ -235,12 +244,16 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// the stuck map grew on every hover). A lit skill takes lane 0, and lane 1
 	// for its carry-over window (focusLayer); the zones aren't fetched until the
 	// first hover, so both are held.
+	// The second slot's rows are held from the first PIN on, never from a
+	// hover: a click may change the map's height (the scroll fix below keeps
+	// the clicked chip under the pointer), and once a skill is pinned,
+	// hovering a second one fills rows that are already there.
 	const reserveLit = guide !== null
-	const litLanes = reserveLit ? LIT_LANES : 0
+	const litLanes = reserveLit ? LIT_LANES * (pinCount > 0 ? 2 : 1) : 0
 	const layer = useMemo(() => {
 		const spans: LayerSpan[] = []
 		const markers: CourseMarker[] = []
-		if (zones && focus) {
+		for (const { slot, skill } of zones ? lit : []) {
 			// Its zones, plus the carry-over band or the heal mark it calls for.
 			// With chains on, a chained pick is placed by the guide's other picks
 			// for the tab's style (every pick under "All").
@@ -248,12 +261,14 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				? guide.skill_recommendations
 					.filter((pick) => styleTab === "all" || pick.style === "everyone" || pick.style === styleTab || (pick.style === "front" && styleTab === "runaway"))
 					.map((pick) => pick.skill.id)
-					.filter((skillId, index, ids) => skillId !== focus.skillId && ids.indexOf(skillId) === index)
-					.map((skillId) => zones[String(skillId)])
+					.filter((skillId, index, ids) => skillId !== skill.skillId && ids.indexOf(skillId) === index)
+					.map((skillId) => zones![String(skillId)])
 				: undefined
-			const lit = focusLayer(zones[String(focus.skillId)], course.distance, focus.name, focus.skillId, chainSet, focus.image ?? null)
-			spans.push(...lit.spans)
-			markers.push(...lit.markers)
+			// Slot 0 keeps the theme's lit colour (no colour passed); slot 1 takes the second.
+			const drawn = focusLayer(zones![String(skill.skillId)], course.distance, skill.name, skill.skillId, chainSet, skill.image ?? null, slot * LIT_LANES, slot === 0 ? undefined : LIT_SLOT_COLOURS[slot])
+			spans.push(...drawn.spans)
+			// Two heals lit: one "Heal before here", not two on the same metre.
+			markers.push(...drawn.markers.filter((marker) => !markers.some((had) => had.kind === marker.kind && had.at === marker.at)))
 		}
 		const heads: LaneHead[] = []
 		const menu: VeteranMenuRow[] = []
@@ -301,7 +316,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			}
 		}
 		return { overlays: { spans, markers }, heads, menu }
-	}, [zones, focus, veteransOn, veteranData, veteranPicks, guide, layers.scope, layers.chains, styleTab, course.distance, litLanes])
+	}, [zones, lit, veteransOn, veteranData, veteranPicks, guide, layers.scope, layers.chains, styleTab, course.distance, litLanes])
 	const hasLayer = layer.overlays.spans.length > 0
 	// The lit skills, one entry each, for the legend under the track: hovering
 	// one bolds its arc (owner, 2026-11-04: several skills on one line were
@@ -443,6 +458,10 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 		<div
 			ref={stuckBarRef}
 			data-course-stuck=""
+			// A skill's card keeps below this bar (pvp/hoverPopup.tsx, "THE BARS
+			// PINNED ACROSS THE TOP"): flipped above its chip, it covered the map
+			// it had just lit (owner, 2026-11-28).
+			data-popup-top-bar=""
 			role="region"
 			aria-label="Course map, stuck to the top"
 			className="fixed z-30 rounded-b-xl border-x border-b border-gray-700/70 bg-gray-900 px-4 pb-3 pt-2 shadow-lg"
@@ -579,7 +598,15 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							exit={{ opacity: 0, x: reduceMotion ? 0 : 16 }}
 							transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
 						>
-							<CourseVerdictCard course={course} focus={focus} entry={zones?.[String(focus.skillId)]} onClear={() => setCourseFocus(null)} />
+							<CourseVerdictCard
+								course={course}
+								focus={focus}
+								entry={zones?.[String(focus.skillId)]}
+								// Which of the two this card is, only while there are two: one lit skill's card looks as it always did.
+								colour={lit.length > 1 ? LIT_SLOT_COLOURS[carded!.slot] : undefined}
+								// The card of a pinned skill unpins it; a hovered one's just closes.
+								onClear={() => (carded!.pinned ? unpinCourseSkill(focus.skillId) : setCourseFocus(null))}
+							/>
 						</motion.div>
 					)}
 				</AnimatePresence>

@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 import CourseLayersMenu from "../components/course/CourseLayersMenu"
 import CourseSection from "../components/course/CourseSection"
-import { setAccelsOpen, setCourseFocus, setCourseLayers, setStickyMap, setStuckView, useVeteranPicks } from "../services/courseMapStore"
+import { clearCoursePins, setAccelsOpen, setCourseFocus, toggleCoursePin, setCourseLayers, setStickyMap, setStuckView, useVeteranPicks } from "../services/courseMapStore"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { SkillZoneMap } from "../utils/courseLayers"
 import { CHUKYO_1200 } from "./courseFixtures"
@@ -20,6 +20,7 @@ const ZONES: SkillZoneMap = {
 afterEach(() => {
 	act(() => {
 		setCourseFocus(null)
+		clearCoursePins()
 		setAccelsOpen(false)
 		setStickyMap(false)
 		setStuckView("strip")
@@ -91,6 +92,25 @@ describe("the course map's layers", () => {
 		const layers = within(container.querySelector('[data-band="layers"]') as HTMLElement)
 		expect(layers.getAllByText("Final Push").length).toBeGreaterThan(0)
 		expect(screen.getByRole("list", { name: "Layer legend" })).toBeInTheDocument()
+	})
+
+	it("draws a pinned skill and a hovered one together, the second in its own colour and rows", async () => {
+		const two: SkillZoneMap = { ...ZONES, "89": { kind: "place", zones: [{ start: 100, end: 300, kind: "fixed" }], styles: null } }
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(two)))
+		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		act(() => toggleCoursePin({ skillId: 88, name: "Final Push" }))
+		act(() => setCourseFocus({ skillId: 89, name: "Early Lead" }))
+		await waitFor(() => expect(container.querySelector('[data-band="layers"]')).not.toBeNull())
+		const layers = within(container.querySelector('[data-band="layers"]') as HTMLElement)
+		expect(layers.getAllByText("Final Push").length).toBeGreaterThan(0)
+		expect(layers.getAllByText("Early Lead").length).toBeGreaterThan(0)
+		// The pinned skill's rows first (0), the second skill two rows down.
+		expect(container.querySelector('[data-band="layer-0"]')).toHaveTextContent("Final Push")
+		expect(container.querySelector('[data-band="layer-2"]')).toHaveTextContent("Early Lead")
+		// The hover ends: the pinned one stays.
+		act(() => setCourseFocus(null))
+		await waitFor(() => expect(layers.queryByText("Early Lead")).toBeNull())
+		expect(layers.getAllByText("Final Push").length).toBeGreaterThan(0)
 	})
 
 	it("names each lit skill under the track, a hover target that lights its bar on the strip", async () => {

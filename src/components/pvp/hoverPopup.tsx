@@ -320,6 +320,13 @@ export interface HoverPopupOptions {
 	 * on hover popup, since it is in the on tap popup").
 	 */
 	hover?: boolean
+	/**
+	 * A mouse click on the tile itself, or Enter while it has the keyboard's
+	 * focus. Nothing about the popup changes: it is the tile's own action (a
+	 * guide's skill chip pins itself on the course map, PvpTiles.tsx). Never a
+	 * tap, which already toggles the popup, and never a click inside the popup.
+	 */
+	onPress?: () => void
 }
 
 /**
@@ -342,7 +349,7 @@ export interface HoverPopupOptions {
  */
 export function useHoverPopup(
 	placement: Placement,
-	{ onOpenChange, interactive = false, tap = true, fit = false, tapOnly = false, pin = false, hover = true }: HoverPopupOptions = {}
+	{ onOpenChange, interactive = false, tap = true, fit = false, tapOnly = false, pin = false, hover = true, onPress }: HoverPopupOptions = {}
 ) {
 	const [open, setOpenState] = useState(false)
 	const [pinned, setPinned] = useState(false)
@@ -494,13 +501,20 @@ export function useHoverPopup(
 				// not Enter, and not a click inside the popup, which React
 				// bubbles here through the portal.
 				const onTile = event.target instanceof Node && event.currentTarget.contains(event.target)
-				if (!pin || !onTile || event.detail === 0 || pressedWith !== "mouse") return
+				if (!onTile || event.detail === 0 || pressedWith !== "mouse") return
+				onPress?.()
+				if (!pin) return
 				if (pinned) {
 					setOpen(false)
 				} else {
 					setPinned(true)
 					if (!open) setOpen(true)
 				}
+			},
+			// Enter on the focused tile is its click. Only on the tile: a key
+			// pressed inside the popup bubbles here through the portal.
+			onKeyDown(event) {
+				if (event.key === "Enter" && event.target === event.currentTarget) onPress?.()
 			},
 		}),
 	}

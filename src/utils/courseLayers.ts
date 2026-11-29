@@ -454,9 +454,12 @@ export function speedRows(
 }
 
 /**
- * The open skill's layer: its zones (lane 0), the carry-over band when the API
- * has one (lane 1), and a "Heal before here" mark at the late-race start while
- * a heal is lit (section 4; opt-in like every layer).
+ * A lit skill's layer: its zones (its first lane), the carry-over band when
+ * the API has one (the lane under it), and a "Heal before here" mark at the
+ * late-race start while a heal is lit (section 4; opt-in like every layer).
+ * `lane` and `colour` are its slot's (courseMapStore, "PINS AND WHAT IS LIT"):
+ * the second of two lit skills starts two lanes down, in the second colour.
+ * No colour is the theme's lit colour, as a veteran's span has hers.
  */
 export function focusLayer(
 	entry: SkillZoneEntry | undefined,
@@ -465,9 +468,14 @@ export function focusLayer(
 	skillId: number,
 	chainSet?: (SkillZoneEntry | undefined)[],
 	image: string | null = null,
+	lane = 0,
+	colour?: string,
 ): { spans: LayerSpan[]; markers: CourseMarker[] } {
 	const spans: LayerSpan[] = []
 	const markers: CourseMarker[] = []
+	// Told apart from a veteran's span of the same name by its group (the
+	// track's legend and chips key on group and label).
+	const slot = colour ? { colour, group: `lit-${lane}` } : {}
 	// A skill set off by others, with the chains layer on: placed by the
 	// guide's other picks for the tab's style (course-map-plan-2.md, "Left for
 	// later", 2; the owner's yes, 2026-11-04). Too few of them to count, and it
@@ -475,13 +483,13 @@ export function focusLayer(
 	const chain = entry?.chain && chainSet ? resolveChain(entry, chainSet, distance) : null
 	if (entry?.chain && chain && "from" in chain) {
 		const kind = chain.from === chain.to ? "fixed" : "random"
-		spans.push({ key: `focus-${skillId}`, start: chain.from, end: chain.to, kind, label: name, lane: 0, detail: chainWords(chain, entry.chain), image })
+		spans.push({ key: `focus-${skillId}`, start: chain.from, end: chain.to, kind, label: name, lane, detail: chainWords(chain, entry.chain), image, ...slot })
 	} else {
-		spans.push(...skillSpans(entry, distance, name, 0, `focus-${skillId}`, image))
+		spans.push(...skillSpans(entry, distance, name, lane, `focus-${skillId}`, image).map((span) => ({ ...span, ...slot })))
 	}
 	if (entry?.carry_window) {
 		const [start, end] = entry.carry_window
-		spans.push({ key: `carry-${skillId}`, start, end, kind: "window", label: "Carry-over window", lane: 1 })
+		spans.push({ key: `carry-${skillId}`, start, end, kind: "window", label: "Carry-over window", lane: lane + 1, ...slot })
 	}
 	if (entry?.effects?.includes("heal") && entry.kind !== "never") {
 		markers.push({ at: phaseStarts(distance).late, kind: "heal-check", label: "Heal before here" })

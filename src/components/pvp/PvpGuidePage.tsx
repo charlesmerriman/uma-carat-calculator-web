@@ -723,7 +723,9 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 		)
 	}
 	return (
-		<div ref={ref} className="border-y border-gray-700/60 bg-gray-950/40 md:sticky md:top-(--pvp-band-top,0px) md:z-30 md:bg-gray-950 md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
+		// data-popup-top-bar: hover cards keep below this band while it is pinned,
+		// and it joins the navbar to the stuck course map under it (hoverPopup.tsx).
+		<div ref={ref} data-popup-top-bar="" className="border-y border-gray-700/60 bg-gray-950/40 md:sticky md:top-(--pvp-band-top,0px) md:z-30 md:bg-gray-950 md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
 			{/* From `md:`, three columns: the past toggle at the far left, under the
 			    site's logo, and Previous / the event / Next centred, the right column
 			    empty to balance them. The toggle sat right beside Previous for a
