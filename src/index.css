@@ -517,6 +517,13 @@ html:has([data-screen-tabs]) {
 	   are bright on every theme and keep the dark ink. */
 	--color-course-lit-ink: #0b0b0f;
 	--color-course-lit-lift: #fff;
+	/* The edge under every arc on the track (CourseTrack's layers), so an arc
+	   reads on whatever section it crosses: near-black here, white on the
+	   light themes (block below), where the lit colours are deep. It used
+	   --color-gray-950, which the light themes turn near-white on purpose for
+	   surfaces, so on Tracen the brand-green arc sat on a pale edge over the
+	   mid-race green and all but vanished (owner, 2026-11-29). */
+	--color-course-edge: #08080c;
 	/* The SECOND lit skill, when two are lit to compare them (courseMapStore,
 	   "PINS AND WHAT IS LIT"): on its map rows and round its pinned chips.
 	   Bright on every theme, so it keeps the dark ink like a veteran's colour.
@@ -1423,6 +1430,7 @@ html:has([data-screen-tabs]) {
 [data-theme-mode="light"] {
 	--color-course-lit-ink: var(--light-button-ink);
 	--color-course-lit-lift: #000;
+	--color-course-edge: #fff;
 }
 
 [data-theme-mode="light"] .bg-brand.text-black {

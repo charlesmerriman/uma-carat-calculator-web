@@ -100,6 +100,45 @@ const STUCK_BOTH_STRIP_PX = 720
 // The strip's row names: Phase colours the track like the Phase row, Course like the Course row.
 const TRACK_COLOUR_OPTIONS: { value: TrackColours; label: string }[] = [{ value: "phase", label: "Phase" }, { value: "course", label: "Course" }]
 
+interface LitSkillChip {
+	key: string
+	label: string
+	colour: string
+	image: string | null
+	/** Lit by the reader (hovered or pinned), not one of a veteran's skills. */
+	lit: boolean
+}
+
+/**
+ * The lit skills by icon and name, each in its arc's colour and a hover
+ * target that bolds its arc and quiets the rest: under the in-place track,
+ * and in the stuck bar's top row (Track and Both), since the track's arcs
+ * carry icons only.
+ */
+function LitSkillChips({ skills, preview, onPreview, className = "" }: {
+	skills: LitSkillChip[]
+	preview: string | null
+	onPreview: (key: string | null) => void
+	className?: string
+}) {
+	return (
+		<ul className={`flex gap-x-3 text-[11px] ${className}`} aria-label="Lit skills">
+			{skills.map((skill) => (
+				<li
+					key={skill.key}
+					className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 font-semibold transition ${preview === skill.key ? "text-gray-100" : "text-gray-300"}`}
+					style={{ borderColor: skill.colour, background: preview === skill.key ? `color-mix(in srgb, ${skill.colour} 30%, transparent)` : undefined }}
+					onMouseEnter={() => onPreview(skill.key)}
+					onMouseLeave={() => onPreview(null)}
+				>
+					{skill.image ? <img src={skill.image} alt="" className="h-3.5 w-3.5" loading="lazy" decoding="async" /> : <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: skill.colour }} />}
+					{skill.label}
+				</li>
+			))}
+		</ul>
+	)
+}
+
 function Segmented<T extends string>({ label, value, options, onChange }: {
 	label: string
 	value: T
@@ -333,11 +372,12 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// one bolds its arc (owner, 2026-11-04: several skills on one line were
 	// unreadable). Keyed by its first span.
 	const litSkills = useMemo(() => {
-		const seen = new Map<string, { key: string; label: string; colour: string; image: string | null }>()
+		const seen = new Map<string, LitSkillChip>()
 		for (const span of layer.overlays.spans) {
 			if (!span.label || span.kind === "window" || span.kind === "phase") continue
 			const id = `${span.group ?? "lit"}:${span.label}`
-			if (!seen.has(id)) seen.set(id, { key: span.key, label: span.label, colour: span.colour ?? "var(--color-course-lit)", image: span.image ?? null })
+			// `lit`: a skill the reader lit (no group, or a slot's "lit-" group), not a veteran's.
+			if (!seen.has(id)) seen.set(id, { key: span.key, label: span.label, colour: span.colour ?? "var(--color-course-lit)", image: span.image ?? null, lit: !span.group || span.group.startsWith("lit-") })
 		}
 		return [...seen.values()]
 	}, [layer.overlays.spans])
@@ -518,6 +558,13 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			<div className="mb-1 flex items-center gap-3">
 				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
 				<span className="min-w-0 truncate text-xs text-gray-300">{courseName(course)}</span>
+				{/* The track's arcs carry icons only, so in Track and Both their
+				    names sit here, in the row the bar already has (owner,
+				    2026-11-29). One line, clipped rather than wrapped: a second
+				    line would change the bar's height. The strip names its own. */}
+				{stuckView !== "strip" && litSkills.some((skill) => skill.lit) && (
+					<LitSkillChips skills={litSkills.filter((skill) => skill.lit)} preview={preview} onPreview={setPreview} className="min-w-0 shrink flex-nowrap overflow-hidden" />
+				)}
 				<div className="ml-auto flex shrink-0 items-center gap-2">
 					<Segmented<StuckView>
 						label="Stuck map view"
@@ -681,20 +728,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						{view !== "strip" && (litSkills.length > 0 || reserveLit) && (
 							// The lit skills by icon and name, each a hover target for its arc.
 							// In a guide the line stays while empty (see reserveLit).
-							<ul className="mt-1 flex min-h-[22px] flex-wrap gap-x-3 gap-y-1 text-[11px]" aria-label="Lit skills">
-								{litSkills.map((skill) => (
-									<li
-										key={skill.key}
-										className={`flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-semibold transition ${preview === skill.key ? "text-gray-100" : "text-gray-300"}`}
-										style={{ borderColor: skill.colour, background: preview === skill.key ? `color-mix(in srgb, ${skill.colour} 30%, transparent)` : undefined }}
-										onMouseEnter={() => setPreview(skill.key)}
-										onMouseLeave={() => setPreview(null)}
-									>
-										{skill.image ? <img src={skill.image} alt="" className="h-3.5 w-3.5" loading="lazy" decoding="async" /> : <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: skill.colour }} />}
-										{skill.label}
-									</li>
-								))}
-							</ul>
+							<LitSkillChips skills={litSkills} preview={preview} onPreview={setPreview} className="mt-1 min-h-[22px] flex-wrap gap-y-1" />
 						)}
 						{/* Where the strip starts: "Stick to top" docks it once this reaches the line. */}
 						{view !== "track" && <div ref={stripAnchorRef} data-strip-anchor="" aria-hidden="true" />}

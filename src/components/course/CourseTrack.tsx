@@ -38,6 +38,7 @@ import {
 	slopeParts,
 	trackParts,
 	withLapRings,
+	LANE_EDGE,
 	layerLanes,
 	type CourseOverlays,
 	type CourseSpan,
@@ -781,15 +782,15 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 				))}
 				{/* The layers: an arc ON the track per group, solid where it fires,
 				    dashed for a random point, dotted for the carry-over window, a dot
-				    for a spot; each over a dark edge so it reads on every phase's
-				    colour. */}
+				    for a spot; each over an edge (--color-course-edge: dark, white on
+				    a light theme) so it reads on every phase's colour. */}
 				{layerSpans.map((span, index) => {
 					const colour = span.colour ?? LIT
 					const offset = laneOffset(laneOf(span))
 					if (span.kind === "point" || span.start === span.end) {
 						const { n } = frameAt(shape, span.start, distance)
 						const [x, y] = P(span.start)
-						return <circle key={`layer-${index}`} cx={x + n[0] * offset} cy={y + n[1] * offset} r={track * 0.28 * Math.max(1, emphasis(span))} fill={colour} opacity={quiet(span, 1)} data-preview={span.key === preview || undefined} onMouseEnter={onPreview && span.key ? () => onPreview(span.key ?? null) : undefined} onMouseLeave={onPreview ? () => onPreview(null) : undefined} />
+						return <circle key={`layer-${index}`} cx={x + n[0] * offset} cy={y + n[1] * offset} r={track * 0.28 * Math.max(1, emphasis(span))} fill={colour} stroke="var(--color-course-edge)" strokeWidth={track * LANE_EDGE * 2} paintOrder="stroke" opacity={quiet(span, 1)} data-preview={span.key === preview || undefined} onMouseEnter={onPreview && span.key ? () => onPreview(span.key ?? null) : undefined} onMouseLeave={onPreview ? () => onPreview(null) : undefined} />
 					}
 					const section = slice(shape, span.start, Math.max(span.end, span.start + distance / 400), distance)
 					const line = points(parallel(section, offset))
@@ -800,8 +801,8 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 						<polyline
 							points={line}
 							fill="none"
-							stroke="var(--color-gray-950)"
-							strokeWidth={width + track * 0.14}
+							stroke="var(--color-course-edge)"
+							strokeWidth={width + track * LANE_EDGE * 2}
 							strokeDasharray={dashes}
 							strokeLinecap="round"
 							opacity={quiet(span, 0.9)}
