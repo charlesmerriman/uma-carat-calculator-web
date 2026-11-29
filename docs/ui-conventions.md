@@ -1145,13 +1145,16 @@ same constraint that already forces the inline Google/Discord SVGs in `Login.tsx
 The family is exposed as the `--font-display` `@theme` token (→ `font-display` utility)
 and is used **only** by the wordmark; body text stays on the system stack.
 
-### Why the nav wordmark stacks onto two lines until `lg`
+### Why the nav wordmark stacks onto two lines until 70rem
 
-The nav variant stacks onto two lines and only goes single-line at `lg`, not at `md`
-where the desktop nav begins. This is deliberate: the nav carries its centre links plus
-save/theme/settings/auth controls, and a single-line wordmark (~208px, vs the old logo's
-~74px) overflows the `grid-cols-[1fr_auto_1fr]` row between 768px and ~900px. Stacked it
-is ~85px, so it fits everywhere the image did.
+The nav variant stacks onto two lines and only goes single-line at `min-[70rem]` (1120px),
+not at `desktop-nav` (64rem) where the three-column bar begins. One line is ~192px; at
+1024px the `grid-cols-[1fr_auto_1fr]` row leaves its left column ~166px beside the five
+places and the controls, so until 2026-11-29 "Uma Carat" broke inside itself and touched
+the tabs. Measured signed in on the default theme and Winning Live (the widest), one line
+fits from ~1050px; 70rem leaves 35px or more. Stacked it is ~85px. Each line is
+`whitespace-nowrap`. Re-measure (the gap from the wordmark to the tabs) if the bar gains a
+place or a control.
 
 Independently of the wordmark, that nav was **already** over-full at ≤900px — the
 "Sign in to save" button wraps. That predates the wordmark. Moving the Income panel out

@@ -10,16 +10,17 @@ import { Link } from "react-router-dom"
  *
  * Two variants, because the slots are shaped very differently:
  *  - "nav"  — sits in a 56px-tall bar next to other controls, so it stacks onto
- *             two lines and only unfolds to a single line from `lg` up. Wrapped
- *             in a link to the homepage, matching the old logo's behaviour.
+ *             two lines and only unfolds to a single line from 70rem (1120px) up.
+ *             Wrapped in a link to the homepage, matching the old logo's behaviour.
  *
- *             The breakpoint is `lg`, not `md` where the desktop nav begins:
- *             in app mode that nav carries three centre links plus save/theme/
- *             settings/auth controls, and the single-line wordmark (~208px vs
- *             the old logo's ~74px) overflows the `grid-cols-[1fr_auto_1fr]`
- *             row between 768px and ~900px — the centre links collide and the
- *             auth button wraps to three lines. Stacked it is ~85px, narrower
- *             than the image it replaced, so it fits everywhere the logo did.
+ *             The breakpoint is 70rem, not `desktop-nav` (64rem) where the
+ *             three-column bar begins: one line is ~192px, and at 1024px the
+ *             bar's left column has ~166px beside the five places and the
+ *             controls, so "Uma Carat" broke inside itself and touched the
+ *             tabs (2026-11-29, measured signed in, default and Winning Live).
+ *             One line fits from ~1050px; 70rem leaves 35px or more on every
+ *             theme. Below that it stacks (~85px wide). Each line is
+ *             `whitespace-nowrap`, so neither ever breaks inside itself.
  *  - "card" — the tall centred header strip on the auth cards. Always a
  *             stacked lockup, with "CALCULATOR" letter-spaced underneath.
  *
@@ -50,12 +51,12 @@ export const Wordmark: React.FC<WordmarkProps> = ({ size = "nav" }) => {
 	return (
 		<Link
 			to="/"
-			className="wordmark-nav font-display flex flex-col leading-none font-semibold tracking-tight text-gray-100 transition hover:text-gray-50 lg:flex-row lg:gap-[0.28em]"
+			className="wordmark-nav font-display flex flex-col leading-none font-semibold tracking-tight text-gray-100 transition hover:text-gray-50 min-[70rem]:flex-row min-[70rem]:gap-[0.28em]"
 		>
-			<span className="text-base lg:text-xl">
+			<span className="whitespace-nowrap text-base min-[70rem]:text-xl">
 				<span className="text-brand">Uma</span> <span className="wordmark-second">Carat</span>
 			</span>
-			<span className="text-base lg:text-xl">Calculator</span>
+			<span className="whitespace-nowrap text-base min-[70rem]:text-xl">Calculator</span>
 		</Link>
 	)
 }
