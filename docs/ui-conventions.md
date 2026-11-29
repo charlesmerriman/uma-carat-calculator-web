@@ -1912,6 +1912,22 @@ Recommendations view, never a tab of their own (owner, 2026-11-27).
 - **"Use this deck"** hands the deck ITSELF to My team in the router state
   (`UseDeckRequest.useDeck.deck`): a community guide's deck ids are its own, and My team would
   otherwise look the id up in the site's guide. The press counts as a copy (`guideDeckUsed`).
+- **Writing one.** Over the list, `MyGuides` is "Write a guide" until the person has one for the
+  event, then "My guides" (each working copy, Posted / Not posted, Edit, and "Write another" until
+  the cap of 5). Drawn only when `GET /community-guides` answers `can_write`. Starting asks where
+  from: the site's guide (the default when the event has one), nothing, or one of their own.
+  `&draft=<id>` opens `CommunityGuideWriter` (`editor/loadCommunityWriter.ts`, a lazy chunk with
+  the editor's pieces), keyed by the id; a draft for another event shows a note, never the form.
+- **The writer is the site editor's body** (`EditorBody` in `GuideEditor.tsx`: checklist, tabs,
+  section editors, the guide beside) with `community` on, which drops the staff fields
+  ("Under construction", notes for editors) and adds the caps (`communityCapErrors`), and a
+  strip of its own: the title (it saves with the document and becomes the post's caption),
+  Posted / Not posted, Post or "Update my post", View as a reader, and a More menu (start over
+  from a copy, take the post down, or delete when nothing is posted). Loads and saves go to the
+  writer's routes through `useGuideDocument`'s `source`, so the save loop, undo, refusals and
+  the 409 are the editor's own; a save never primes the site guide's cache. A post is a frozen
+  copy: the working copy keeps saving and the post changes only on "Update my post". Posting
+  saves first, needs a display name and the tick, and shows its refusals inside the dialog.
 
 ### Guide editor view (`components/pvp/editor/`)
 

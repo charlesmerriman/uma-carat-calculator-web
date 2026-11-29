@@ -19,7 +19,7 @@ import { setField, setScenario, setUnderConstruction } from "../../../utils/guid
 import { MAX_LENGTH } from "../../../utils/guideDocument"
 
 export function GuideTab() {
-	const { document, hydrated, update } = useGuideEditor()
+	const { document, hydrated, update, community = false } = useGuideEditor()
 	const { scenarioData } = useCalculatorData()
 	const rankingErrors = useFieldErrors("style_ranking")
 	const descriptionErrors = useFieldErrors("short_description")
@@ -36,15 +36,17 @@ export function GuideTab() {
 				</div>
 				{/* Henry, 2026-10-24: for a guide published before it is updated
 				    for its event. Saved with the rest of the document. */}
-				<label className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gray-200">
-					<input
-						type="checkbox"
-						checked={document.under_construction}
-						onChange={(change) => update((doc) => setUnderConstruction(doc, change.target.checked))}
-					/>
-					Under construction
-					<span className={SUBTLE}>Shows a banner saying this guide is still being updated.</span>
-				</label>
+				{!community && (
+					<label className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gray-200">
+						<input
+							type="checkbox"
+							checked={document.under_construction}
+							onChange={(change) => update((doc) => setUnderConstruction(doc, change.target.checked))}
+						/>
+						Under construction
+						<span className={SUBTLE}>Shows a banner saying this guide is still being updated.</span>
+					</label>
+				)}
 				<label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-gray-400 sm:w-72">
 					Scenario
 					<select
@@ -101,7 +103,7 @@ export function GuideTab() {
 				<SkillSection style="everyone" title="General skills (every position)" hint="Shown once, under the overview. A position's own picks go on its tab." />
 			</div>
 
-			<section className={SECTION} aria-label="Notes for editors">
+			{!community && <section className={SECTION} aria-label="Notes for editors">
 				<button type="button" aria-expanded={notesOpen} onClick={() => setNotesOpen(!notesOpen)} className="flex items-center gap-1.5 text-sm font-semibold text-gray-300 transition hover:text-brand">
 					<ChevronDown className={`h-4 w-4 transition-transform ${notesOpen ? "" : "-rotate-90"}`} aria-hidden="true" />
 					<Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -122,7 +124,7 @@ export function GuideTab() {
 						{message}
 					</p>
 				))}
-			</section>
+			</section>}
 		</div>
 	)
 }

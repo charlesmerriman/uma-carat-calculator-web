@@ -33,3 +33,38 @@ export function guideFeedFetch(ref: PvpEventRef, sort: GuideSort): Promise<Respo
 export function guideDeckUsed(publicId: string): void {
 	void send(`/gallery/posts/${encodeURIComponent(publicId)}/copy`, "POST").catch(() => {})
 }
+
+// ── The writer's own guides ──────────────────────────────────────────────
+
+/** Where a new guide starts: empty, the event's site guide, or another of mine for the event. */
+export type GuideStart = "empty" | "official" | number
+
+/** The writer's working copies for one event. */
+export function myGuidesFetch(ref: PvpEventRef): Promise<Response> {
+	const query = new URLSearchParams({ kind: ref.kind, event: String(ref.id) })
+	return fetch(`${API_URL}/community-guides?${query}`, { headers: jsonHeaders() })
+}
+
+export function myGuideCreate(ref: PvpEventRef, start: GuideStart, title = ""): Promise<Response> {
+	return send("/community-guides", "POST", { kind: ref.kind, event: ref.id, start, title })
+}
+
+export function myGuideFetch(guideId: number, signal?: AbortSignal): Promise<Response> {
+	return fetch(`${API_URL}/community-guides/${guideId}/document`, { headers: jsonHeaders(), signal })
+}
+
+export function myGuideSave(guideId: number, body: unknown): Promise<Response> {
+	return send(`/community-guides/${guideId}/document`, "PUT", body)
+}
+
+export function myGuideStartOver(guideId: number, version: number, start: Exclude<GuideStart, "empty">): Promise<Response> {
+	return send(`/community-guides/${guideId}/start-over`, "POST", { version, start })
+}
+
+export function myGuideDelete(guideId: number): Promise<Response> {
+	return send(`/community-guides/${guideId}`, "DELETE")
+}
+
+export function myGuidePublish(guideId: number): Promise<Response> {
+	return send(`/community-guides/${guideId}/publish`, "POST", { confirm_public_identity: true })
+}
