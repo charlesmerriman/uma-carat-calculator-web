@@ -394,6 +394,23 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		expect(within(inPlace).getByRole("button", { name: "Strip" })).toHaveAttribute("aria-pressed", "true")
 	})
 
+	it("names the lit skills in the bar's top row in Track and Both, not over the strip (owner, 2026-11-29)", async () => {
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+			String(input).includes("/skill-zones") ? new Response(JSON.stringify(ZONES)) : new Response("null", { status: 404 }))
+		act(() => {
+			setStickyMap(true)
+			setStuckView("track")
+		})
+		onPage(80)
+		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		act(() => toggleCoursePin({ skillId: 88, name: "Final Push" }))
+		const names = await within(bar).findByRole("list", { name: "Lit skills" })
+		expect(within(names).getByText("Final Push")).toBeInTheDocument()
+		// The strip names its own spans: no chips over it.
+		fireEvent.click(within(within(bar).getByRole("group", { name: "Stuck map view" })).getByRole("button", { name: "Strip" }))
+		await waitFor(() => expect(within(bar).queryByRole("list", { name: "Lit skills" })).toBeNull())
+	})
+
 	it("stays in place while the strip is still below the line", () => {
 		act(() => setStickyMap(true))
 		onPage(400)

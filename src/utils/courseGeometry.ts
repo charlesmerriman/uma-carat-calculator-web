@@ -588,10 +588,20 @@ export function normaliseShape(points: Shape, distance: number, finalStraightSta
  * brackets at 1.25), and an arc offset to the inside of a tight corner folded
  * back on itself, which broke a dashed arc into blobs. One group runs on the
  * centre line; several share the band from -0.25 to +0.25, thinner, so every
- * stroke stays inside the track. CourseTrack draws a dark edge under each.
+ * stroke stays inside the track. CourseTrack draws an edge under each
+ * (`LANE_EDGE` either side).
+ *
+ * TWO SKILLS ON ONE STRETCH (owner, 2026-11-29: two lit skills to compare,
+ * "the visual mess" where they overlap). Each group has its own lane, so two
+ * arcs never draw on each other; but at 0.8 of the step, with their edges,
+ * neighbouring lanes touched, and two dashed ribbons over the same metres
+ * read as one striped band. A stroke of about half the step leaves a strip
+ * of the track's own colour between them, like two lanes of a road.
  */
+export const LANE_EDGE = 0.05
+
 export function layerLanes(_ringed: boolean, groups: number): { offset: (lane: number) => number; stroke: number } {
 	if (groups <= 1) return { offset: () => 0, stroke: 0.34 }
 	const step = 0.5 / (groups - 1)
-	return { offset: (lane) => -0.25 + lane * step, stroke: Math.min(0.3, step * 0.8) }
+	return { offset: (lane) => -0.25 + lane * step, stroke: Math.min(0.24, step * 0.55) }
 }
