@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 import CourseLayersMenu from "../components/course/CourseLayersMenu"
 import CourseSection from "../components/course/CourseSection"
-import { clearCoursePins, setAccelsOpen, setCourseFocus, toggleCoursePin, setCourseLayers, setStickyMap, setStuckView, useVeteranPicks } from "../services/courseMapStore"
+import { clearCoursePins, setAccelsOpen, setCourseFocus, toggleCoursePin, unpinCourseSkill, setCourseLayers, setStickyMap, setStuckView, useVeteranPicks } from "../services/courseMapStore"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { SkillZoneMap } from "../utils/courseLayers"
 import { CHUKYO_1200 } from "./courseFixtures"
@@ -111,6 +111,29 @@ describe("the course map's layers", () => {
 		act(() => setCourseFocus(null))
 		await waitFor(() => expect(layers.queryByText("Early Lead")).toBeNull())
 		expect(layers.getAllByText("Final Push").length).toBeGreaterThan(0)
+	})
+
+	it("holds room for one skill, grows only for a second, and shrinks back (owner, 2026-11-29)", async () => {
+		const two: SkillZoneMap = { ...ZONES, "89": { kind: "place", zones: [{ start: 100, end: 300, kind: "fixed" }], styles: null } }
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(two)))
+		const guide = { skill_recommendations: [] } as unknown as Parameters<typeof CourseSection>[0]["guide"]
+		const { container } = render(<CourseSection course={CHUKYO_1200} guide={guide} />, { wrapper: TestQueryProvider })
+		// The desktop strip's rows (the phone's strip is in the DOM too, after it).
+		const rows = () => container.querySelector('[data-band="layers"]')?.querySelectorAll('[data-band^="layer-"]').length ?? 0
+		// Nothing lit: the one skill's two rows are already there.
+		expect(rows()).toBe(2)
+		// One pinned: no change.
+		act(() => toggleCoursePin({ skillId: 88, name: "Final Push" }))
+		await waitFor(() => expect(container.querySelector('[data-band="layer-0"]')).toHaveTextContent("Final Push"))
+		expect(rows()).toBe(2)
+		// A second skill (no carry-over window) adds its one row.
+		act(() => toggleCoursePin({ skillId: 89, name: "Early Lead" }))
+		await waitFor(() => expect(container.querySelector('[data-band="layer-2"]')).toHaveTextContent("Early Lead"))
+		expect(rows()).toBe(3)
+		// The first one unpinned: the other moves up into the held rows, and the map is back to two.
+		act(() => unpinCourseSkill(88))
+		await waitFor(() => expect(container.querySelector('[data-band="layer-0"]')).toHaveTextContent("Early Lead"))
+		expect(rows()).toBe(2)
 	})
 
 	it("names each lit skill under the track, a hover target that lights its bar on the strip", async () => {
