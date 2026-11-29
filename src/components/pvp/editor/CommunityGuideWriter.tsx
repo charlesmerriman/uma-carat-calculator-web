@@ -265,16 +265,40 @@ function ReadyWriter({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 		}
 	}
 
-	if (reading) {
+	// An account that may read but not write (blocked from posting) gets its
+	// guide read-only: every save would be refused. A post can still come down.
+	const locked = mine.data?.can_write === false
+	if (reading || locked) {
 		return (
 			<div className="flex flex-col gap-4">
+				{locked && back}
 				<div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-gray-800/60 px-3 py-2">
 					<span className="font-semibold text-gray-100">{document.title || "Untitled guide"}</span>
-					<button type="button" className={`${PRIMARY_BUTTON} ml-auto`} onClick={() => onReading(false)}>
-						<PenLine className="h-4 w-4" aria-hidden="true" />
-						Back to editing
-					</button>
+					{locked ? (
+						<>
+							<span className="text-sm text-gray-300">You can't edit or post guides right now.</span>
+							{document.post && (
+								<button type="button" className={`${SECONDARY_BUTTON} ml-auto`} onClick={() => onDialog("take-down")}>
+									Take my post down
+								</button>
+							)}
+						</>
+					) : (
+						<button type="button" className={`${PRIMARY_BUTTON} ml-auto`} onClick={() => onReading(false)}>
+							<PenLine className="h-4 w-4" aria-hidden="true" />
+							Back to editing
+						</button>
+					)}
 				</div>
+				{dialog === "take-down" && (
+					<ConfirmDialog
+						title="Take your post down?"
+						body="Readers stop seeing it, and its votes and comments go with it. Your guide stays here."
+						confirm="Take it down"
+						onConfirm={takeDownPost}
+						onClose={() => onDialog(null)}
+					/>
+				)}
 				{editor.serverGuide ? (
 					<UntrustedTextContext.Provider value={true}>
 						<CommunityGuideContext.Provider value={true}>
