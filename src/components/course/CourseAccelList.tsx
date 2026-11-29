@@ -39,7 +39,7 @@ import { foldText, skillMatches, skillSearchWords } from "../../utils/skillList"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useCourseZones } from "../../services/courseQueries"
-import { setCourseFocus, useCourseFocus, useStyleTab, type StyleChoice } from "../../services/courseMapStore"
+import { LIT_SLOT_COLOURS, toggleCoursePin, useCoursePins, useStyleTab, type StyleChoice } from "../../services/courseMapStore"
 import { accelRows, grade, speedRows, verdictLines, type AccelRow } from "../../utils/courseLayers"
 import { GradePill, ZoneBar } from "./CourseVerdictCard"
 import { nameMatches } from "../../utils/searchText"
@@ -135,7 +135,7 @@ function AccelRows({ course, rows, all, list, style, searching, owners, skillsBy
 	skillsById: Map<number, { name: string; image: string | null }>
 }) {
 	const oshiIds = useOshiIds()
-	const focus = useCourseFocus()
+	const pins = useCoursePins()
 	if (rows.length === 0) {
 		return <p className="text-xs text-gray-400">{searching ? "No skill here matches that." : LISTS[list].none}</p>
 	}
@@ -148,21 +148,25 @@ function AccelRows({ course, rows, all, list, style, searching, owners, skillsBy
 				const owner = owners.get(skillId)
 				const given = grade(entry)
 				const [first] = verdictLines(entry, course.distance)
-				const lit = focus?.skillId === skillId
+				// A click pins it on the map, like a click on a guide's chip; its
+				// edge takes its slot's colour there.
+				const pin = pins.find((entry) => entry.skill.skillId === skillId)
+				const lit = pin !== undefined
 				return (
 					<li key={skillId}>
 						<button
 							type="button"
 							aria-pressed={lit}
-							onClick={() => setCourseFocus(lit ? null : {
+							onClick={() => toggleCoursePin({
 								skillId,
 								name,
 								image: skill?.image ?? null,
 								owner: owner ? { name: owner.uma.name, portrait: owner.uma.portrait, portrait_layers: owner.uma.portrait_layers, inherited: owner.inherited } : undefined,
 							})}
 							className={`flex w-full items-start gap-2 rounded-[9px] border px-2 py-1.5 text-left text-xs transition ${
-								lit ? "border-brand bg-brand/10" : "border-transparent bg-gray-800/70 hover:border-gray-500"
+								lit ? "bg-brand/10" : "border-transparent bg-gray-800/70 hover:border-gray-500"
 							}`}
+							style={pin ? { borderColor: LIT_SLOT_COLOURS[pin.slot] } : undefined}
 						>
 							{owner ? (
 								<FramedUma src={owner.uma.portrait} layers={owner.uma.portrait_layers} oshi={oshiIds.has(owner.uma.id)} alt="" title={owner.uma.name} className="h-7 w-7 shrink-0" />

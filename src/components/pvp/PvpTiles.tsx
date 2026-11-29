@@ -12,7 +12,7 @@
  * which the Encyclopedia's skill rows share.
  */
 
-import { useContext, useId, type ReactNode } from "react"
+import { useContext, useId, type CSSProperties, type ReactNode } from "react"
 import { Star } from "lucide-react"
 import { plainNoteText, splitNoteText, type NotePiece } from "../../utils/remarkHighlight"
 import { useSkillMentions, useUmaMentions } from "./skillMentionsContext"
@@ -31,7 +31,7 @@ import { OpenPageLink } from "../EncyclopediaLinks"
 import { Link } from "react-router-dom"
 import { splitOutfit } from "../../utils/umaName"
 import { DECK_STAT_LABELS, noteOnlyType, parseSlotNote, rarityLabel, type DeckStatType } from "../../utils/deckNotes"
-import { clearCourseFocus, setCourseFocus } from "../../services/courseMapStore"
+import { clearCourseFocus, LIT_SLOT_COLOURS, setCourseFocus, toggleCoursePin, useCourseMapOnPage, usePinSlot, type CourseFocus } from "../../services/courseMapStore"
 import CourseVerdict from "../course/CourseVerdict"
 import { nameLang } from "../../utils/skillList"
 import { STAT_ICON_PATHS } from "../../utils/statIcons"
@@ -180,11 +180,14 @@ export function SkillMention({ name, scenarioLink = false }: { name: string; sce
 	const { referenceProps, popup } = useHoverPopup("bottom-start", {
 		onOpenChange: (open) => skill && lightOnCourseMap(skill, open),
 		interactive: preview && skill?.game_id != null,
+		onPress: () => skill && pinOnCourseMap(skill),
 	})
+	const canPin = useCourseMapOnPage()
+	const pinMark = usePinMark(skill?.id)
 	if (!skill) return <>{name}</>
 	const surface = skillSurface(skill, `${skill.is_inherited ? "border-step-up-border/70" : "border-gray-600"} bg-gray-800 text-gray-100`)
 	const ring = scenarioLink ? "ring-2 ring-highlight" : ""
-	const pill = `inline-flex max-w-full items-center gap-1 rounded border pl-0.5 pr-1.5 align-middle text-[0.95em] font-medium leading-none ${surface} ${ring}`
+	const pill = `inline-flex max-w-full items-center gap-1 rounded border pl-0.5 pr-1.5 align-middle text-[0.95em] font-medium leading-none ${surface} ${ring} ${pinMark.className}`
 	const face = (
 		<>
 			{skill.image ? (
@@ -196,7 +199,7 @@ export function SkillMention({ name, scenarioLink = false }: { name: string; sce
 		</>
 	)
 	// Not focusable either: there is nothing for focus to open.
-	if (insideHover) return <span className={pill}>{face}</span>
+	if (insideHover) return <span className={pill} style={pinMark.style}>{face}</span>
 	return (
 		<span
 			{...referenceProps}
@@ -204,7 +207,9 @@ export function SkillMention({ name, scenarioLink = false }: { name: string; sce
 			aria-label={skill.name}
 			aria-describedby={detailId}
 			tabIndex={0}
-			className={`outline-none focus-visible:ring-2 focus-visible:ring-brand ${pill}`}
+			// The pill's own outline is the pin's mark, so `outline-none` only while unpinned.
+			className={`${canPin ? "cursor-pointer" : ""} focus-visible:ring-2 focus-visible:ring-brand ${pinMark.className ? "" : "outline-none"} ${pill}`}
+			style={pinMark.style}
 		>
 			{face}
 			<span id={detailId} role="tooltip" className="sr-only">
@@ -221,18 +226,52 @@ export function SkillMention({ name, scenarioLink = false }: { name: string; sce
  * (notes/course-map-plan-2.md, section 8).
  */
 function lightOnCourseMap(skill: PvpSkillRef, open: boolean) {
+	if (open) setCourseFocus(courseFocusOf(skill))
+	else clearCourseFocus(skill.id)
+}
+
+/** What the course map needs to draw a guide's skill and head its verdict card. */
+function courseFocusOf(skill: PvpSkillRef): CourseFocus {
 	// A unique, or its inherited copy, says whose it is on the verdict card, as
 	// the Skills list does (Henry, board "Two types of popup", 2026-11-19).
 	const owner = skill.sources?.umas.find((row) => row.source === "unique" || row.source === "inherited")
-	if (open) {
-		setCourseFocus({
-			skillId: skill.id,
-			name: skill.name,
-			image: skill.image,
-			...(owner && { owner: { name: owner.name, portrait: null, inherited: owner.source === "inherited", id: owner.id } }),
-		})
+	return {
+		skillId: skill.id,
+		name: skill.name,
+		image: skill.image,
+		...(owner && { owner: { name: owner.name, portrait: null, inherited: owner.source === "inherited", id: owner.id } }),
 	}
-	else clearCourseFocus(skill.id)
+}
+
+/**
+ * PINNING A SKILL (owner, 2026-11-28). Hovering a skill lights it on the
+ * course map only while its card is open, and the card can sit over the very
+ * map it lights. A CLICK on the skill keeps it lit with no card: move the
+ * pointer away and it stays. Click it again to unpin. Two skills can be
+ * pinned at once, each in its own colour on the map, which is how a reader
+ * compares two; a third click takes the older pin's place (courseMapStore,
+ * "PINS AND WHAT IS LIT").
+ *
+ * The only thing the page shows for a pin is `usePinMark`: an outline in the
+ * pin's map colour on EVERY drawing of that skill (its chip, its cell, its
+ * mentions, its face on an uma's tile), so the colour ties chip to map row.
+ */
+function pinOnCourseMap(skill: PvpSkillRef) {
+	toggleCoursePin(courseFocusOf(skill))
+}
+
+/**
+ * The pinned skill's mark, for the element that draws the skill's face.
+ * An OUTLINE, just outside the face's edge: a wider border would move the
+ * text, and a gold skill's own border wins over a border colour
+ * (.skill-gold). Outside, so it shows against the page: the first slot's
+ * colour is the theme's brand, pale gold on the default theme, which drawn
+ * inside a gold skill's face could not be seen.
+ */
+function usePinMark(skillId: number | undefined): { className: string; style: CSSProperties | undefined } {
+	const slot = usePinSlot(skillId)
+	if (slot === -1) return { className: "", style: undefined }
+	return { className: "outline-2", style: { outlineColor: LIT_SLOT_COLOURS[slot] } }
 }
 
 /**
@@ -259,7 +298,7 @@ function lightUniqueOnCourseMap(uma: PvpUmaRef, open: boolean) {
  * no `detail` it renders the child plainly and is not focusable. With a
  * `card`, a click on the tile turns the popup into that card and keeps it open.
  */
-function WithDetail({ label, detail, card, children, className = "", detailClassName = "w-64", onOpenChange, interactive = false, hover = true }: {
+function WithDetail({ label, detail, card, children, className = "", detailClassName = "w-64", onOpenChange, interactive = false, hover = true, onPress }: {
 	label: string
 	detail: ReactNode
 	/**
@@ -281,9 +320,11 @@ function WithDetail({ label, detail, card, children, className = "", detailClass
 	interactive?: boolean
 	/** False: resting the pointer on the tile opens nothing (useHoverPopup `hover`). */
 	hover?: boolean
+	/** A click on the tile, or Enter (useHoverPopup `onPress`): a skill pins itself on the course map. */
+	onPress?: () => void
 }) {
 	const detailId = useId()
-	const { referenceProps, popup, pinned } = useHoverPopup("bottom", { onOpenChange, interactive, pin: card !== undefined, hover })
+	const { referenceProps, popup, pinned } = useHoverPopup("bottom", { onOpenChange, interactive, pin: card !== undefined, hover, onPress })
 	if (!detail) return <div className={`relative ${className}`}>{children}</div>
 	return (
 		<div
@@ -292,7 +333,7 @@ function WithDetail({ label, detail, card, children, className = "", detailClass
 			aria-label={label}
 			aria-describedby={detailId}
 			tabIndex={0}
-			className={`relative outline-none focus-visible:ring-2 focus-visible:ring-brand ${card !== undefined ? "cursor-pointer" : ""} ${className}`}
+			className={`relative outline-none focus-visible:ring-2 focus-visible:ring-brand ${card !== undefined || onPress ? "cursor-pointer" : ""} ${className}`}
 		>
 			<InsideHoverContext.Provider value={true}>{children}</InsideHoverContext.Provider>
 			{/* The screen reader's copy, always in the DOM; the popup
@@ -952,11 +993,13 @@ export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSki
 	const preview = useSkillsPreview()
 	const gold = skill.rarity === GOLD_SKILL_RARITY
 	const small = size === "small"
+	const pinMark = usePinMark(skill.id)
 	return (
 		<div
 			className={`flex w-full min-w-0 items-center border text-left leading-tight ${skillSurface(skill, skillSurfaceClass(skill))} ${
 				small ? "h-[2.125rem] gap-1 rounded py-0.5 pl-0.5 pr-1 text-[11px]" : "h-10 gap-2 rounded-md pl-1 pr-2 text-[13px]"
-			}`}
+			} ${pinMark.className}`}
+			style={pinMark.style}
 		>
 			{skill.image ? (
 				<img src={skill.image} alt="" className={`shrink-0 ${small ? "h-4 w-4" : "h-6 w-6"}`} loading="lazy" decoding="async" />
@@ -986,6 +1029,8 @@ export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSki
 
 export function SkillCell({ skill, note, size = "regular" }: { skill: PvpSkillRef; note: string; size?: "regular" | "small" }) {
 	const preview = useSkillsPreview()
+	// A click pins it, where there is a map to pin it on ("PINNING A SKILL" above).
+	const canPin = useCourseMapOnPage()
 	const detail = (
 		<>
 			<SkillDetail skill={skill} note={note ? <InlineNote text={note} /> : undefined} />
@@ -1006,6 +1051,7 @@ export function SkillCell({ skill, note, size = "regular" }: { skill: PvpSkillRe
 			className="w-full min-w-0"
 			detailClassName="w-80"
 			onOpenChange={(open) => lightOnCourseMap(skill, open)}
+			onPress={canPin ? () => pinOnCourseMap(skill) : undefined}
 			interactive={preview && skill.game_id != null}
 		>
 			<SkillFace skill={skill} sub={sub} size={size} />
@@ -1026,18 +1072,21 @@ export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string })
 	// On the gold the text is the gradient's own dark brown (.skill-gold), so
 	// the grey text classes step aside and the note dims with opacity instead.
 	const gold = skill.rarity === GOLD_SKILL_RARITY
+	const canPin = useCourseMapOnPage()
+	const pinMark = usePinMark(skill.id)
 	return (
 		<WithDetail
 			label={skill.name}
 			detail={detail}
 			detailClassName="w-80"
 			onOpenChange={(open) => lightOnCourseMap(skill, open)}
+			onPress={canPin ? () => pinOnCourseMap(skill) : undefined}
 			interactive={preview && skill.game_id != null}
 		>
 			{/* rounded-lg, not a capsule: the square icon's corners stuck out
 			    through a capsule's round ends. The skills panel's rows and the
 			    mention pill are rounded rectangles too. */}
-			<div className={`flex max-w-full items-center gap-1.5 rounded-lg border py-0.5 pl-0.5 pr-2.5 ${skillSurface(skill, skillSurfaceClass(skill))}`}>
+			<div className={`flex max-w-full items-center gap-1.5 rounded-lg border py-0.5 pl-0.5 pr-2.5 ${skillSurface(skill, skillSurfaceClass(skill))} ${pinMark.className}`} style={pinMark.style}>
 				{skill.image ? (
 					<img src={skill.image} alt="" className="h-6 w-6 shrink-0" loading="lazy" decoding="async" />
 				) : (

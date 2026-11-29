@@ -74,11 +74,13 @@ export function ZoneBar({ entry, distance, className = "" }: { entry: SkillZoneE
 	)
 }
 
-export default function CourseVerdictCard({ course, focus, entry, onClear, className = "" }: {
+export default function CourseVerdictCard({ course, focus, entry, onClear, colour, className = "" }: {
 	course: RaceCourse
 	focus: CourseFocus
 	entry: SkillZoneEntry | undefined
 	onClear: () => void
+	/** Its slot's colour on the map, down the card's left edge: which of two lit skills this is. */
+	colour?: string
 	className?: string
 }) {
 	const lines = verdictLines(entry, course.distance)
@@ -91,7 +93,11 @@ export default function CourseVerdictCard({ course, focus, entry, onClear, class
 		? { ...focus.owner, portrait: known.portrait ?? known.image ?? null, portrait_layers: known.portrait_layers }
 		: focus.owner
 	return (
-		<div className={`w-full max-w-[380px] rounded-[10px] border border-gray-600 bg-gray-900/70 px-3 py-2.5 ${className}`} aria-label={`${focus.name} on this course`}>
+		<div
+			className={`w-full max-w-[380px] rounded-[10px] border border-gray-600 bg-gray-900/70 px-3 py-2.5 ${className}`}
+			style={colour ? { borderLeftColor: colour, borderLeftWidth: 3 } : undefined}
+			aria-label={`${focus.name} on this course`}
+		>
 			<div className="flex items-center gap-2.5">
 				{/* Her portrait once known; the skill's icon until then, never an empty frame. */}
 				{owner?.portrait ? (

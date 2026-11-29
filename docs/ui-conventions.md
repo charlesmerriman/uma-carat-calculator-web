@@ -1753,6 +1753,23 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   (`CourseSpan.group`: the lit skill, each veteran) outside the hills in the group's
   colour, solid where it fires, dashed for a random point, dotted for the carry-over
   window, a dot for a spot, with the skill's name chip at the zone's start.
+- **Pinning and comparing skills** (owner, 2026-11-28; `courseMapStore`, "PINS AND WHAT IS
+  LIT"). A hovered skill is lit only while its card is open (`focus`); a CLICK on a guide's
+  skill (chip, cell, `[[mention]]`: `useHoverPopup`'s `onPress`, mouse or Enter, never a
+  tap) or on a row of the map's Skills column PINS it (`toggleCoursePin`), and it stays lit
+  with no card. Up to two pins, each in a SLOT: a slot is a colour (`LIT_SLOT_COLOURS`,
+  `--color-course-lit` and `--color-course-lit-2`) and a pair of strip rows, so a pin never
+  changes colour; a third pin takes the older one's slot. The map draws at most two skills
+  (`useLitSkills`): the pins, plus the hover while a slot is free, so one pin and a hover
+  already compare. The page's only sign of a pin is an outline in its slot's colour on every
+  drawing of that skill (`usePinMark` in `PvpTiles.tsx`; outside the face, where the brand
+  shows against the page, since inside a gold skill it could not be seen). A click pins only
+  on a page with a map (`useCourseMapOnPage`, set by `CourseFold`). The second slot's rows are held from the first pin
+  on, never from a hover: a hover must not change the map's height. Pins are cleared with
+  the course block (`CourseFold`: another event, a switch between Recommendations and the
+  other tabs, "Hide the map") and never stored. The
+  verdict card shows the hovered skill, else the newest pin. The stuck bar and the event
+  band are `data-popup-top-bar`, so a skill's card stays below the stuck map.
 - **A verdict per lit skill** (`verdictLines` in `courseLayers.ts`; the API's
   `skill_verdicts.py` works it out, this only words it): where it fires against the last
   spurt for an accel, a heal against the late-race HP check, carry-over and repeats once the
@@ -1766,7 +1783,7 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   cached map through `useCachedCourseZones` and the block's `usePageCourse`, so a page of
   chips costs no request), with its grade and its zone as one bar. **A lit skill gets a
   verdict card** beside the headline (`CourseVerdictCard`: the skill's picture or her
-  portrait, a grade, the verdict lines, the zone bar; a close button clears the focus),
+  portrait, a grade, the verdict lines, the zone bar; a close button closes a hovered skill's card and unpins a pinned one's),
   built from what came with the focus (`CourseFocus.image`, `.owner`), never a fetch.
   **The grade** (`grade()` in `courseLayers.ts`, owner 2026-11-03: a word with the odds
   beside it): "At the spurt" (a fixed point the API's `odds` says lands in the window, a

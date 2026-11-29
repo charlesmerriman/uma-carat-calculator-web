@@ -517,6 +517,13 @@ html:has([data-screen-tabs]) {
 	   are bright on every theme and keep the dark ink. */
 	--color-course-lit-ink: #0b0b0f;
 	--color-course-lit-lift: #fff;
+	/* The SECOND lit skill, when two are lit to compare them (courseMapStore,
+	   "PINS AND WHAT IS LIT"): on its map rows and round its pinned chips.
+	   Bright on every theme, so it keeps the dark ink like a veteran's colour.
+	   It has to read apart from the brand, and the brand is a different hue on
+	   every theme, so no one colour serves all: coral here, and sky on the
+	   themes whose brand is amber, brown or red (their blocks below). */
+	--color-course-lit-2: #ff8a5c;
 	--color-course-vet-1: #f472b6;
 	--color-course-vet-2: #a78bfa;
 	--color-course-vet-3: #22d3ee;
@@ -568,6 +575,7 @@ html:has([data-screen-tabs]) {
 	--color-course-mark: rgb(15 23 42 / 45%);
 	--color-course-gate: #0f172a;
 	--color-course-beacon: #0f172a;
+	--color-course-lit-2: #ea580c;
 	--color-course-vet-1: #db2777;
 	--color-course-vet-2: #7c3aed;
 	--color-course-vet-3: #0891b2;
@@ -662,6 +670,8 @@ html:has([data-screen-tabs]) {
    9.3:1, black on the brand 11.5:1. */
 [data-theme="gilded"] {
 	--color-brand: #f2b544;
+	/* Coral sits too near this amber brand: the second lit skill is sky here. */
+	--color-course-lit-2: #38d5f5;
 	--color-gray-50:  #fffaf0;
 	--color-gray-100: #f6ecdc;
 	--color-gray-200: #e2d2b8;
@@ -679,6 +689,8 @@ html:has([data-screen-tabs]) {
 	/* A blue-black night palette with a crisp gold accent. The larger gaps between
 	   surfaces keep dense planner rows legible without making the screen glow. */
 	--color-brand: #f5ca63;
+	/* Coral sits too near this amber brand: the second lit skill is sky here. */
+	--color-course-lit-2: #38d5f5;
 	--color-gray-50:  #f5f8ff;
 	--color-gray-100: #e5edf9;
 	--color-gray-200: #cad6e9;
@@ -948,6 +960,8 @@ html:has([data-screen-tabs]) {
 /* The original warm Light palette remains the primary light choice. */
 [data-theme="light"] {
 	--color-brand: #9a5d12;
+	/* Coral sits too near this brown brand: the second lit skill is sky here. */
+	--color-course-lit-2: #0891b2;
 	--color-gray-50:  #261a28;
 	--color-gray-100: #352438;
 	--color-gray-200: #513e50;
@@ -994,6 +1008,8 @@ html:has([data-screen-tabs]) {
 	--color-pull-over: #9a3412;
 	--color-pull-over-border: #c2410c;
 	--color-brand: #b91c1c;
+	/* Coral sits too near this red brand: the second lit skill is sky here. */
+	--color-course-lit-2: #0891b2;
 	--color-gray-50:  #1f1418;
 	--color-gray-100: #321f25;
 	--color-gray-200: #4d343d;

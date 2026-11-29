@@ -3,8 +3,16 @@
  * set (notes/course-map-plan.md, "The layer menu"; owner, 2026-11-02: "these
  * features in the pvp tab integrate with each other"):
  *
- *   focus   the skill row open in the Guide skills panel (GuideSkillsPanel),
- *           whose zones the map lights. Lives for the page, never stored.
+ *   focus   the skill the reader is looking at right now: a hovered chip's
+ *           open card, or the row open in the Guide skills panel
+ *           (GuideSkillsPanel). Gone when the card or the row closes.
+ *   pins    up to two skills the reader CLICKED to keep lit (owner,
+ *           2026-11-28: a hovered chip's card covered the map it lit, and
+ *           readers asked to compare two skills). Each sits in one of two
+ *           slots, and a slot is a colour and a pair of rows on the map, so a
+ *           pinned skill never changes colour while it is pinned. Two pins
+ *           are the comparison; a third takes the older one's slot. Live for
+ *           the page, never stored.
  *   layers  the Layers menu's ticks: "My veterans' skills" on or off, and
  *           "All that fire at a place" or "Only the guide's". Remembered on
  *           the device; every layer starts off (new layers are opt-in).
@@ -104,6 +112,131 @@ export function useCourseFocus(): CourseFocus | null {
 export function setCourseFocus(next: CourseFocus | null) {
 	if (focus?.skillId === next?.skillId) return
 	focus = next
+	relight()
+	notify()
+}
+
+/**
+ * PINS AND WHAT IS LIT.
+ *
+ * The map draws at most two skills at once, one per slot:
+ *   - a pinned skill keeps the slot it was pinned into;
+ *   - the focus (a hover) takes a free slot, so with one skill pinned,
+ *     hovering another draws the two together;
+ *   - with both slots pinned, a hovered third skill is not drawn (its own
+ *     card still says its verdict). Drawing it would need a third pair of
+ *     rows held open under every map, or a map that changes height on hover,
+ *     which made the page shake (CourseSection, `reserveLit`).
+ *
+ * `lit` is worked out here, once per change, and kept: a snapshot handed to
+ * useSyncExternalStore must be the same array until something changes.
+ */
+export type LitSlot = 0 | 1
+
+export interface LitSkill {
+	slot: LitSlot
+	skill: CourseFocus
+	pinned: boolean
+}
+
+/** Each slot's colour: on the map's rows and arcs, and round the pinned skill's chips. */
+export const LIT_SLOT_COLOURS: Record<LitSlot, string> = { 0: "var(--color-course-lit)", 1: "var(--color-course-lit-2)" }
+
+// Oldest first, so a third pin knows whose slot to take.
+let pins: LitSkill[] = []
+const NOTHING_LIT: LitSkill[] = []
+let lit: LitSkill[] = NOTHING_LIT
+
+function relight() {
+	const next = [...pins]
+	if (focus && next.length < 2 && !next.some((entry) => entry.skill.skillId === focus?.skillId)) {
+		// The slot no pin holds: 0 with nothing pinned, as before pins existed.
+		const slot: LitSlot = next.some((entry) => entry.slot === 0) ? 1 : 0
+		next.push({ slot, skill: focus, pinned: false })
+	}
+	lit = next.length > 0 ? next : NOTHING_LIT
+}
+
+/** Everything the map draws now: the pins, then the hovered skill if a slot is free. */
+export function useLitSkills(): LitSkill[] {
+	return useSyncExternalStore(subscribe, () => lit, () => NOTHING_LIT)
+}
+
+/** The pinned skills, oldest first. */
+export function useCoursePins(): LitSkill[] {
+	return useSyncExternalStore(subscribe, () => pins, () => NOTHING_LIT)
+}
+
+/** How many skills are pinned (the map holds a second pair of rows from the first pin on). */
+export function usePinCount(): number {
+	return useSyncExternalStore(subscribe, () => pins.length, () => 0)
+}
+
+/**
+ * The slot a skill is pinned in, or -1. A number, so the dozens of chips on a
+ * guide page each re-render only when their own answer changes.
+ */
+export function usePinSlot(skillId: number | null | undefined): LitSlot | -1 {
+	return useSyncExternalStore(subscribe, () => pins.find((entry) => entry.skill.skillId === skillId)?.slot ?? -1, () => -1)
+}
+
+/**
+ * Whether this page has a course map to pin onto. A guide's chips are drawn
+ * in places with none (an event with no course yet), and a pin there would
+ * outline a chip, light nothing, and wait to light up on the next guide. The
+ * PvP page's CourseFold says so for as long as it is mounted, folded or open;
+ * a map drawn by itself counts through its `pageCourse`.
+ */
+let foldOnPage = false
+
+function mapOnPage(): boolean {
+	return foldOnPage || pageCourse !== null
+}
+
+export function useCourseMapOnPage(): boolean {
+	return useSyncExternalStore(subscribe, mapOnPage, () => false)
+}
+
+export function setCourseMapOnPage(on: boolean) {
+	if (foldOnPage === on) return
+	foldOnPage = on
+	notify()
+}
+
+/** A click on a skill: pin it, or unpin it if it already is. Nothing on a page with no map. */
+export function toggleCoursePin(skill: CourseFocus) {
+	if (!mapOnPage()) return
+	if (pins.some((entry) => entry.skill.skillId === skill.skillId)) {
+		unpinCourseSkill(skill.skillId)
+		return
+	}
+	if (pins.length === 2) {
+		// Full: the new pin takes the older one's slot, and the newer one keeps its colour.
+		pins = [pins[1], { slot: pins[0].slot, skill, pinned: true }]
+	} else {
+		const slot: LitSlot = pins.some((entry) => entry.slot === 0) ? 1 : 0
+		pins = [...pins, { slot, skill, pinned: true }]
+	}
+	relight()
+	notify()
+}
+
+export function unpinCourseSkill(skillId: number) {
+	if (!pins.some((entry) => entry.skill.skillId === skillId)) return
+	pins = pins.filter((entry) => entry.skill.skillId !== skillId)
+	relight()
+	notify()
+}
+
+/**
+ * Unpin everything: the course block going away (another event, a switch
+ * between Recommendations and the other tabs, "Hide the map"). Skill ids are the same in every guide, so a pin left
+ * behind would light up in the next one.
+ */
+export function clearCoursePins() {
+	if (pins.length === 0) return
+	pins = []
+	relight()
 	notify()
 }
 
