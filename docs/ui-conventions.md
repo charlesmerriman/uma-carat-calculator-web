@@ -1773,7 +1773,12 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   the course block (`CourseFold`: another event, a switch between Recommendations and the
   other tabs, "Hide the map") and never stored. The
   verdict card shows the hovered skill, else the newest pin. The stuck bar and the event
-  band are `data-popup-top-bar`, so a skill's card stays below the stuck map.
+  band are `data-popup-top-bar`, so a skill's card stays below the stuck map. On the track
+  each lit skill has its own lane (`layerLanes`); with two or more, strokes are about half
+  the step so a strip of track shows between neighbours, and every arc and dot sits on
+  `--color-course-edge` (dark; white on a light theme, where `--color-gray-950` is near-white
+  and the brand-green arc vanished on Tracen's mid-race). In the stuck bar's Track and Both
+  views the lit skills' name chips (`LitSkillChips`) sit in the top row, one line, clipped.
 - **A verdict per lit skill** (`verdictLines` in `courseLayers.ts`; the API's
   `skill_verdicts.py` works it out, this only words it): where it fires against the last
   spurt for an accel, a heal against the late-race HP check, carry-over and repeats once the
