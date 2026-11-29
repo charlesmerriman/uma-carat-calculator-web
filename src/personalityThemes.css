@@ -263,7 +263,7 @@
    at the same size it was 58px wider, stacked and on one line alike, and the
    bar has none to spare below 1280px with seven tabs. The two Tailwind size
    tokens its lines use are redefined for the wordmark alone, so the lines
-   keep their `text-base lg:text-xl` step: 0.72 of each. */
+   keep their `text-base min-[70rem]:text-xl` step: 0.72 of each. */
 [data-theme="winning-live"] .wordmark-nav {
 	--text-base: 0.72rem;
 	--text-xl: 0.9rem;
