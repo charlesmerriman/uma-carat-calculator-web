@@ -54,11 +54,11 @@ function GapMark({ gap }: { gap: RankingStep["gap"] }) {
 	const words = big ? "A clear gap, then" : level ? "Level with it" : "Then"
 	return (
 		<span
-			className={`shrink-0 items-center font-display @xl:flex-col @xl:justify-center @xl:px-1.5 ${
-				big || level ? "flex gap-1.5 py-0.5 pl-3 @xl:py-0 @xl:pl-1.5" : "hidden @xl:flex"
+			className={`shrink-0 items-center font-display @min-[50rem]:flex-col @min-[50rem]:justify-center @min-[50rem]:px-1.5 ${
+				big || level ? "flex gap-1.5 py-0.5 pl-3 @min-[50rem]:py-0 @min-[50rem]:pl-1.5" : "hidden @min-[50rem]:flex"
 			} ${big ? "text-brand" : "text-gray-500"}`}
 		>
-			<span aria-hidden="true" className={big ? "text-xl leading-none @xl:text-2xl" : "text-lg leading-none"}>
+			<span aria-hidden="true" className={big ? "text-xl leading-none @min-[50rem]:text-2xl" : "text-lg leading-none"}>
 				{glyph}
 			</span>
 			{(big || level) && (
@@ -73,10 +73,13 @@ function GapMark({ gap }: { gap: RankingStep["gap"] }) {
 
 /**
  * The ranking ladder, as mocked and approved (Henry: "style ranking portion
- * looks great"): a row of equal steps once it has 36rem (a container query on
+ * looks great"): a row of equal steps once it has 50rem (a container query on
  * the wrapper: a query reads an ANCESTOR), each the rank, the style's name in
  * its colour and up to three of its top-starred umas, with the gap marks
- * between; on a phone, a list, one line a step. A step for a style is a
+ * between; narrower, a list, one line a step. 50rem because five steps with
+ * three faces each and two "LEVEL" marks need about 800px: at the old 36rem
+ * the faces spilled out of their steps in the half-width editor and its
+ * preview (2026-11-29). A step for a style is a
  * button to its tab; a word that names no style (CM 20's "Blaze") is a plain
  * step.
  */
@@ -96,7 +99,7 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 			.slice(0, 3)
 	return (
 		<div className="@container mt-2">
-			<ol aria-label={label} className="flex flex-col gap-1 @xl:flex-row @xl:items-stretch @xl:gap-0">
+			<ol aria-label={label} className="flex flex-col gap-1 @min-[50rem]:flex-row @min-[50rem]:items-stretch @min-[50rem]:gap-0">
 				{steps.map((step, index) => {
 					const style = step.style
 					const first = index === 0
@@ -106,18 +109,18 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 					// the step's. Unmatched, the words stay as written.
 					const umaName = style ? null : umaStepName(step.label)
 					const named = umaName ? (umaMentions[umaName.toLowerCase()] ?? null) : null
-					const rung = `flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] border bg-gray-800 px-2.5 py-1.5 text-left @xl:flex-col @xl:items-start @xl:gap-1.5 @xl:p-2.5 ${
+					const rung = `flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] border bg-gray-800 px-2.5 py-1.5 text-left @min-[50rem]:flex-col @min-[50rem]:items-start @min-[50rem]:gap-1.5 @min-[50rem]:p-2.5 ${
 						style && active === style ? "border-(--style-color) ring-1 ring-inset ring-(--style-color)" : "border-gray-700"
 					}`
 					const body = (
 						<>
-							<span className="w-7 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-400 @xl:w-auto">#{index + 1}</span>
-							<span className="flex min-w-0 flex-1 items-center gap-1.5 @xl:flex-none">
+							<span className="w-7 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-400 @min-[50rem]:w-auto">#{index + 1}</span>
+							<span className="flex min-w-0 flex-1 items-center gap-1.5 @min-[50rem]:flex-none">
 								{/* The colour on a dot only where the name can't carry it (the light themes, .style-dot). */}
 								{style && <span aria-hidden="true" className="style-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: styleColor(style) }} />}
 								<span
 									className={`truncate font-display font-semibold leading-tight ${style ? "style-ink" : "text-gray-200"} ${
-										first ? "text-[19px] @xl:text-2xl" : "text-[17px] @xl:text-xl"
+										first ? "text-[19px] @min-[50rem]:text-2xl" : "text-[17px] @min-[50rem]:text-xl"
 									}`}
 								>
 									{named ? named.name : (umaName ?? step.label)}
@@ -131,7 +134,7 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 											alt=""
 											title={named.name}
 											oshi={oshiIds.has(named.id)}
-											className={first ? "w-[1.875rem] @xl:w-10" : "w-7 @xl:w-[2.125rem]"}
+											className={first ? "w-[1.875rem] @min-[50rem]:w-10" : "w-7 @min-[50rem]:w-[2.125rem]"}
 										/>
 									</span>
 								</span>
@@ -148,7 +151,7 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 												alt=""
 												title={row.uma.name}
 												oshi={oshiIds.has(row.uma.id)}
-												className={first ? "w-[1.875rem] @xl:w-10" : "w-7 @xl:w-[2.125rem]"}
+												className={first ? "w-[1.875rem] @min-[50rem]:w-10" : "w-7 @min-[50rem]:w-[2.125rem]"}
 											/>
 										</span>
 									))}
@@ -157,7 +160,7 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 						</>
 					)
 					return (
-						<li key={index} className="flex min-w-0 flex-col @xl:flex-1 @xl:flex-row @xl:items-stretch">
+						<li key={index} className="flex min-w-0 flex-col @min-[50rem]:flex-1 @min-[50rem]:flex-row @min-[50rem]:items-stretch">
 							<GapMark gap={step.gap} />
 							{style ? (
 								<button
@@ -475,7 +478,11 @@ export function GuideBand({ guide, active, onStyleChange }: {
 		// The two boxes stretch to the taller one (a grid's default), so their
 		// bottoms line up whichever side holds more; the shorter keeps its room at
 		// the bottom (owner, 2026-10-24: the ranking box stopped short of the stats).
-		<div className={hasLeft && hasRight ? "grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : "flex flex-col gap-4"}>
+		// Split by the band's own width, not the window's: beside the editor
+		// (2xl, half the page) a window-wide split squeezed five stat figures
+		// into one another.
+		<div className="@container">
+		<div className={hasLeft && hasRight ? "grid gap-4 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : "flex flex-col gap-4"}>
 			{hasLeft && (
 				<section className={SECTION} aria-labelledby="pvp-ranking">
 					<h3 id="pvp-ranking" className={HEADING}>{steps.length > 0 ? "Style ranking" : "About this guide"}</h3>
@@ -510,6 +517,7 @@ export function GuideBand({ guide, active, onStyleChange }: {
 					{!compsLeft && guide.team_comps.length > 0 && <TeamComps guide={guide} />}
 				</section>
 			)}
+		</div>
 		</div>
 	)
 }
