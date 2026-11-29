@@ -97,6 +97,12 @@ export interface GuideEditor {
 	restore: (document: GuideDocument) => void
 	/** Take a server answer whole (a community guide started over): no save follows. */
 	takeAnswer: (answer: { document: GuideDocument; guide: PvpGuide }) => void
+	/**
+	 * The live document and whether any of it is still unsaved, read when
+	 * called. For an action that runs after `await saveNow()`: the render's
+	 * `document` is from before the save, so its version is already stale.
+	 */
+	latest: () => { document: GuideDocument | null; unsaved: boolean }
 }
 
 /**
@@ -461,6 +467,8 @@ export function useGuideDocument(
 		[adopt, cancelTimer]
 	)
 
+	const latest = useCallback(() => ({ document: documentRef.current, unsaved: dirty.current }), [])
+
 	return {
 		state,
 		document,
@@ -484,5 +492,6 @@ export function useGuideDocument(
 		runAction,
 		restore,
 		takeAnswer,
+		latest,
 	}
 }

@@ -108,12 +108,12 @@ afterEach(() => {
 	vi.unstubAllGlobals()
 })
 
-function renderWriter(event: RaceEvent = EVENT) {
+function renderWriter(event: RaceEvent = EVENT, autosaveMs = 10) {
 	const onClose = vi.fn()
 	render(
 		<TestQueryProvider>
 			<MemoryRouter>
-				<CommunityGuideWriter event={event} guideId={7} onClose={onClose} autosaveMs={10} />
+				<CommunityGuideWriter event={event} guideId={7} onClose={onClose} autosaveMs={autosaveMs} />
 			</MemoryRouter>
 		</TestQueryProvider>
 	)
@@ -213,6 +213,33 @@ describe("CommunityGuideWriter", () => {
 		fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Replace my guide" }))
 		await waitFor(() => expect(screen.getByLabelText("Style ranking")).toHaveValue("Pace > Front"))
 		expect(calledWith("POST", "/community-guides/7/start-over")[0].body).toEqual({ version: 3, start: "official" })
+	})
+
+	it("starts over with the version its own save just took, when an edit was still waiting", async () => {
+		answers["POST /community-guides/7/start-over"] = respond(200, { document: document({ version: 5 }), guide: READER })
+		// A long pause: the edit is still unsaved when Start over is pressed.
+		renderWriter(EVENT, 60_000)
+		fireEvent.change(await screen.findByLabelText("Style ranking"), { target: { value: "End > Front" } })
+		openMenu()
+		fireEvent.click(screen.getByRole("menuitem", { name: "Start over from a copy" }))
+		fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Replace my guide" }))
+		await waitFor(() => expect(calledWith("POST", "/community-guides/7/start-over")).toHaveLength(1))
+		// The save answered version 4; the 3 the page loaded with would be a 409.
+		expect(calledWith("PUT", "/community-guides/7/document")).toHaveLength(1)
+		expect(calledWith("POST", "/community-guides/7/start-over")[0].body).toEqual({ version: 4, start: "official" })
+	})
+
+	it("doesn't post when the save before it is refused", async () => {
+		answers["PUT /community-guides/7/document"] = respond(400, { error: "Too long.", errors: [{ path: "short_description", message: "Too long." }] })
+		answers["POST /community-guides/7/publish"] = respond(201, { public_id: "Abc123", kind: "pvp_guide" })
+		renderWriter(EVENT, 60_000)
+		fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "Front line, take two" } })
+		fireEvent.click(screen.getByRole("button", { name: "Post my guide" }))
+		const dialog = await screen.findByRole("dialog")
+		fireEvent.click(within(dialog).getByLabelText("Show my name and picture with this guide"))
+		fireEvent.click(within(dialog).getByRole("button", { name: "Post my guide" }))
+		expect(await within(dialog).findByRole("alert")).toHaveTextContent("Your last change didn't save.")
+		expect(calledWith("POST", "/community-guides/7/publish")).toHaveLength(0)
 	})
 
 	it("views the last save as a reader would, under the community rules", async () => {
