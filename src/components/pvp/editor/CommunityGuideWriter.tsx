@@ -52,6 +52,7 @@ type WriterDialog = "post" | "start-over" | "take-down" | "delete"
 const TITLE_MAX = 140
 const LOAD_FAILED = "Your guide didn't load."
 const TRY_AGAIN = "That didn't go through. Try again in a moment."
+const UNSAVED = "Your last change didn't save. Fix what the editor shows, then try again."
 
 /** What the writer's routes answer for a load, a save and a start-over. */
 interface WriterAnswer {
@@ -203,8 +204,11 @@ function ReadyWriter({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 	// Each answers a refusal's text for its dialog, or null once it went through.
 	const post = async (): Promise<string | null> => {
 		const wasPosted = document.post !== null
-		// The post is made from what the server holds, so the last edit goes first.
+		// The post is made from what the server holds, so the last edit goes
+		// first, and a refused save stops it: posting then would put up the
+		// older copy under a "posted" toast.
 		await editor.saveNow()
+		if (editor.latest().unsaved) return UNSAVED
 		try {
 			const response = await myGuidePublish(document.id)
 			if (!response.ok) return refusalText(response, "Your guide couldn't be posted. Try again in a moment.")
@@ -221,8 +225,11 @@ function ReadyWriter({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 
 	const startOver = async (start: "official" | number): Promise<string | null> => {
 		await editor.saveNow()
+		// The save bumps the version, and `document` is from before it.
+		const { document: current, unsaved } = editor.latest()
+		if (unsaved || !current) return UNSAVED
 		try {
-			const response = await myGuideStartOver(document.id, document.version, start)
+			const response = await myGuideStartOver(current.id, current.version, start)
 			if (!response.ok) return refusalText(response, TRY_AGAIN)
 			takeAnswer((await response.json()) as WriterAnswer)
 			window.setTimeout(() => toast.success("Your guide starts over from the copy."), 0)
