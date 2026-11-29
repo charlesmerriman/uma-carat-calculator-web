@@ -167,11 +167,6 @@ export function useCoursePins(): LitSkill[] {
 	return useSyncExternalStore(subscribe, () => pins, () => NOTHING_LIT)
 }
 
-/** How many skills are pinned (the map holds a second pair of rows from the first pin on). */
-export function usePinCount(): number {
-	return useSyncExternalStore(subscribe, () => pins.length, () => 0)
-}
-
 /**
  * The slot a skill is pinned in, or -1. A number, so the dozens of chips on a
  * guide page each re-render only when their own answer changes.

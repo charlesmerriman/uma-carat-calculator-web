@@ -1764,8 +1764,12 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   already compare. The page's only sign of a pin is an outline in its slot's colour on every
   drawing of that skill (`usePinMark` in `PvpTiles.tsx`; outside the face, where the brand
   shows against the page, since inside a gold skill it could not be seen). A click pins only
-  on a page with a map (`useCourseMapOnPage`, set by `CourseFold`). The second slot's rows are held from the first pin
-  on, never from a hover: a hover must not change the map's height. Pins are cleared with
+  on a page with a map (`useCourseMapOnPage`, set by `CourseFold`). In a guide the strip always holds ONE skill's rows
+  (its zones and its carry-over window), and the first lit skill draws there whatever its
+  slot, so lighting one never changes the height. A second lit skill, pinned or hovered,
+  starts under them and adds only the rows it uses; the map shrinks back once one is left
+  (owner, 2026-11-29). With the pointer on the stuck bar the shrink waits for a real mouse
+  move, a scroll, a click or a key (`heldRows`), or a chip just under the bar would loop. Pins are cleared with
   the course block (`CourseFold`: another event, a switch between Recommendations and the
   other tabs, "Hide the map") and never stored. The
   verdict card shows the hovered skill, else the newest pin. The stuck bar and the event
