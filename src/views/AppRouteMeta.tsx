@@ -79,8 +79,8 @@ const META: Record<AppPath, RouteMeta> = {
 		title: "Rankings",
 		description: "Which Uma Musume support cards and umas the PvP guides recommend most, across every guide or the next few events.",
 	},
-	// Early access only for now: noindex below, and not prerendered (PR 5 of
-	// notes/pull-plan-database-plan.md opens it).
+	// Open to everyone, prerendered and indexed since 2026-11-30 (PR 5 of
+	// notes/pull-plan-database-plan.md).
 	"/app/plans": {
 		title: "Pull Plan Library",
 		description: "Uma Musume pull plans other players have posted, ranked and filtered by budget and play style. Copy one or take single banners.",
@@ -188,8 +188,8 @@ export const AppRouteMeta = () => {
 				: META[path]
 
 	// noindex: an Encyclopedia address with no page behind it, a shared plan,
-	// the Collection (one player's account), and Rankings and Community plans
-	// (behind early access).
+	// the Collection (one player's account), and Rankings (behind early
+	// access). The Pull Plan Library is indexed since it opened (2026-11-30).
 	// Every real Encyclopedia page is indexed: the build writes each one as a
 	// document with its own title and lists it in sitemap-encyclopedia.xml
 	// (scripts/prerender.mjs). A page newer than the last build rides the
@@ -201,8 +201,7 @@ export const AppRouteMeta = () => {
 		encyclopediaNoindex ||
 			path === "shared" ||
 			path === "/app/collection" ||
-			path === "/app/rankings" ||
-			path === "/app/plans"
+			path === "/app/rankings"
 	)
 	return null
 }

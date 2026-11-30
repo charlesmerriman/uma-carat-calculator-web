@@ -29,14 +29,16 @@ import {
 	setAccelsOpen,
 	setStickyMap,
 	setStuckView,
+	LIT_SLOT_COLOURS,
 	setCourseFocus,
+	unpinCourseSkill,
 	setPageCourse,
 	useAccelsOpen,
 	useStickyMap,
 	useStuckView,
 	type StuckView,
 	subscribeCourseMap,
-	useCourseFocus,
+	useLitSkills,
 	useStyleTab,
 	useCourseLayers,
 	useVeteranPicks,
@@ -87,7 +89,8 @@ const PHONE_STRIP_PX = 660
 // 1,400px of empty bar (owner, 2026-11-24): it gets 360 and its words, and the
 // reader who picks Track takes the taller bar.
 const STUCK_TRACK_PX = { width: 480, height: 240 }
-// The strip's layer rows held for a lit skill in a guide: its zones, then its carry-over window.
+// The strip's layer rows held for a lit skill in a guide: its zones, then its
+// carry-over window. One pair per slot (courseMapStore, "PINS AND WHAT IS LIT").
 const LIT_LANES = 2
 const STUCK_TRACK_ALONE_PX = { width: 900, height: 360 }
 // The stuck strip's race width beside that track (a 1440 screen leaves it
@@ -96,6 +99,45 @@ const STUCK_BOTH_STRIP_PX = 720
 
 // The strip's row names: Phase colours the track like the Phase row, Course like the Course row.
 const TRACK_COLOUR_OPTIONS: { value: TrackColours; label: string }[] = [{ value: "phase", label: "Phase" }, { value: "course", label: "Course" }]
+
+interface LitSkillChip {
+	key: string
+	label: string
+	colour: string
+	image: string | null
+	/** Lit by the reader (hovered or pinned), not one of a veteran's skills. */
+	lit: boolean
+}
+
+/**
+ * The lit skills by icon and name, each in its arc's colour and a hover
+ * target that bolds its arc and quiets the rest: under the in-place track,
+ * and in the stuck bar's top row (Track and Both), since the track's arcs
+ * carry icons only.
+ */
+function LitSkillChips({ skills, preview, onPreview, className = "" }: {
+	skills: LitSkillChip[]
+	preview: string | null
+	onPreview: (key: string | null) => void
+	className?: string
+}) {
+	return (
+		<ul className={`flex gap-x-3 text-[11px] ${className}`} aria-label="Lit skills">
+			{skills.map((skill) => (
+				<li
+					key={skill.key}
+					className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 font-semibold transition ${preview === skill.key ? "text-gray-100" : "text-gray-300"}`}
+					style={{ borderColor: skill.colour, background: preview === skill.key ? `color-mix(in srgb, ${skill.colour} 30%, transparent)` : undefined }}
+					onMouseEnter={() => onPreview(skill.key)}
+					onMouseLeave={() => onPreview(null)}
+				>
+					{skill.image ? <img src={skill.image} alt="" className="h-3.5 w-3.5" loading="lazy" decoding="async" /> : <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: skill.colour }} />}
+					{skill.label}
+				</li>
+			))}
+		</ul>
+	)
+}
 
 function Segmented<T extends string>({ label, value, options, onChange }: {
 	label: string
@@ -191,7 +233,11 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// open in the Guide skills panel lights its zones, and "My veterans'
 	// skills" draws the team's veterans. The zones map is fetched only once one
 	// of them needs it.
-	const focus = useCourseFocus()
+	// Up to two: the pinned skills, and the hovered one while a slot is free.
+	const lit = useLitSkills()
+	// The verdict card's one slot: the hovered skill, else the newest pin.
+	const carded = lit.find((entry) => !entry.pinned) ?? lit.at(-1) ?? null
+	const focus = carded?.skill ?? null
 	const layers = useCourseLayers()
 	// The guide tab's style: which of the guide's picks can set off a chained one.
 	const styleTab = useStyleTab()
@@ -199,7 +245,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const [preview, setPreview] = useState<string | null>(null)
 	const veteransOn = signedIn && layers.veterans && event !== null
 	const [veteranData, setVeteranData] = useState<VeteranLayerData | null>(null)
-	const zones = useCourseZones(focus !== null || veteransOn ? course.id : null).data
+	const zones = useCourseZones(lit.length > 0 || veteransOn ? course.id : null).data
 	// The accels column (owner, 2026-11-03: closed until tapped, remembered on
 	// the device). Its button carries the count only once the map is in hand,
 	// so a closed column still costs nothing.
@@ -235,12 +281,23 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// the stuck map grew on every hover). A lit skill takes lane 0, and lane 1
 	// for its carry-over window (focusLayer); the zones aren't fetched until the
 	// first hover, so both are held.
+	//
+	// TWO LIT SKILLS (owner, 2026-11-29): the held rows are room for ONE
+	// skill, so hovering or pinning one never changes the height. The first
+	// lit skill always draws in them, whichever slot (colour) it has. A
+	// second, pinned or hovered, starts under them and adds only the rows it
+	// uses (its zones, plus its carry-over window if it has one), and the
+	// map shrinks back once it is down to one skill again. See `heldRows`
+	// for the one case where the shrink waits.
 	const reserveLit = guide !== null
 	const litLanes = reserveLit ? LIT_LANES : 0
+	// The rows drawn just before a change, kept while the pointer rests on the
+	// stuck bar (see "HOLDING THE SHRINK" below); 0 the rest of the time.
+	const [heldRows, setHeldRows] = useState(0)
 	const layer = useMemo(() => {
 		const spans: LayerSpan[] = []
 		const markers: CourseMarker[] = []
-		if (zones && focus) {
+		for (const [index, { slot, skill }] of (zones ? lit : []).entries()) {
 			// Its zones, plus the carry-over band or the heal mark it calls for.
 			// With chains on, a chained pick is placed by the guide's other picks
 			// for the tab's style (every pick under "All").
@@ -248,13 +305,18 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				? guide.skill_recommendations
 					.filter((pick) => styleTab === "all" || pick.style === "everyone" || pick.style === styleTab || (pick.style === "front" && styleTab === "runaway"))
 					.map((pick) => pick.skill.id)
-					.filter((skillId, index, ids) => skillId !== focus.skillId && ids.indexOf(skillId) === index)
-					.map((skillId) => zones[String(skillId)])
+					.filter((skillId, index, ids) => skillId !== skill.skillId && ids.indexOf(skillId) === index)
+					.map((skillId) => zones![String(skillId)])
 				: undefined
-			const lit = focusLayer(zones[String(focus.skillId)], course.distance, focus.name, focus.skillId, chainSet, focus.image ?? null)
-			spans.push(...lit.spans)
-			markers.push(...lit.markers)
+			// The first lit skill in the held rows, the second under them. Slot 0
+			// keeps the theme's lit colour (no colour passed); slot 1 takes the second.
+			const drawn = focusLayer(zones![String(skill.skillId)], course.distance, skill.name, skill.skillId, chainSet, skill.image ?? null, index === 0 ? 0 : LIT_LANES, slot === 0 ? undefined : LIT_SLOT_COLOURS[slot])
+			spans.push(...drawn.spans)
+			// Two heals lit: one "Heal before here", not two on the same metre.
+			markers.push(...drawn.markers.filter((marker) => !markers.some((had) => had.kind === marker.kind && had.at === marker.at)))
 		}
+		// How many rows the lit skills reach, past the held ones only when two are lit.
+		const litRows = spans.length > 0 ? Math.max(...spans.map((span) => span.lane ?? 0)) + 1 : 0
 		const heads: LaneHead[] = []
 		const menu: VeteranMenuRow[] = []
 		if (zones && veteransOn && veteranData) {
@@ -269,7 +331,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				&& skillShown(veteranPicks, veteran, skillId, zones[String(skillId)])
 			// Below whatever lanes the open skill used, and never above the lanes
 			// held for it, so a veteran's rows don't move when a skill lights up.
-			const offset = Math.max(litLanes, spans.length > 0 ? Math.max(...spans.map((span) => span.lane ?? 0)) + 1 : 0)
+			const offset = Math.max(litLanes, heldRows, litRows)
 			const veterans = veteranLayer(veteranData.veterans, zones, course.distance, veteranData.names, keep, { chains: layers.chains, images: veteranData.images })
 			// Her colour follows her team spot, on her spans and at the head of her rows.
 			const colourOf = (lane: number) => {
@@ -300,18 +362,22 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				})
 			}
 		}
-		return { overlays: { spans, markers }, heads, menu }
-	}, [zones, focus, veteransOn, veteranData, veteranPicks, guide, layers.scope, layers.chains, styleTab, course.distance, litLanes])
+		return { overlays: { spans, markers }, heads, menu, litRows }
+	}, [zones, lit, veteransOn, veteranData, veteranPicks, guide, layers.scope, layers.chains, styleTab, course.distance, litLanes, heldRows])
+	// What the strips hold open: the one skill's rows, any rows a second
+	// skill uses, and rows it used a moment ago while the shrink waits.
+	const shownLanes = reserveLit ? Math.max(litLanes, layer.litRows, heldRows) : 0
 	const hasLayer = layer.overlays.spans.length > 0
 	// The lit skills, one entry each, for the legend under the track: hovering
 	// one bolds its arc (owner, 2026-11-04: several skills on one line were
 	// unreadable). Keyed by its first span.
 	const litSkills = useMemo(() => {
-		const seen = new Map<string, { key: string; label: string; colour: string; image: string | null }>()
+		const seen = new Map<string, LitSkillChip>()
 		for (const span of layer.overlays.spans) {
 			if (!span.label || span.kind === "window" || span.kind === "phase") continue
 			const id = `${span.group ?? "lit"}:${span.label}`
-			if (!seen.has(id)) seen.set(id, { key: span.key, label: span.label, colour: span.colour ?? "var(--color-course-lit)", image: span.image ?? null })
+			// `lit`: a skill the reader lit (no group, or a slot's "lit-" group), not a veteran's.
+			if (!seen.has(id)) seen.set(id, { key: span.key, label: span.label, colour: span.colour ?? "var(--color-course-lit)", image: span.image ?? null, lit: !span.group || span.group.startsWith("lit-") })
 		}
 		return [...seen.values()]
 	}, [layer.overlays.spans])
@@ -421,6 +487,43 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 		observer.observe(bar)
 		return () => observer.disconnect()
 	}, [stuckOn])
+	// HOLDING THE SHRINK. A second skill lit by HOVER grows the stuck bar
+	// downward, over the page. When the chip being hovered sits just under the
+	// bar, the bar grows over it: its hover ends, the skill goes out, the bar
+	// shrinks, the chip is back under the still pointer, Chrome re-checks the
+	// hover after layout, and round again. So while the pointer is on the
+	// stuck bar, the rows drawn the moment before a change are kept until the
+	// reader does something: moves the mouse (a real move: Chrome's own
+	// re-check after layout moves nothing), scrolls, clicks or presses a key.
+	// Anywhere else the map shrinks at once; in place, the scroll fix above
+	// keeps what the pointer is on still. Set from the store's own listener
+	// and from those events, never from an effect's body.
+	const drawnRows = useRef(0)
+	useLayoutEffect(() => {
+		drawnRows.current = reserveLit ? Math.max(layer.litRows, heldRows) : 0
+	})
+	useEffect(() => subscribeCourseMap(() => {
+		const bar = stuckBarRef.current
+		const onBar = bar !== null && pointerY.current !== null && pointerY.current <= bar.getBoundingClientRect().bottom
+		setHeldRows(onBar ? drawnRows.current : 0)
+	}), [])
+	useEffect(() => {
+		if (heldRows === 0) return
+		const release = () => setHeldRows(0)
+		const onMove = (event: MouseEvent) => {
+			if (event.movementX !== 0 || event.movementY !== 0) release()
+		}
+		window.addEventListener("mousemove", onMove, { passive: true })
+		window.addEventListener("pointerdown", release)
+		window.addEventListener("keydown", release)
+		document.addEventListener("scroll", release, { capture: true, passive: true })
+		return () => {
+			window.removeEventListener("mousemove", onMove)
+			window.removeEventListener("pointerdown", release)
+			window.removeEventListener("keydown", release)
+			document.removeEventListener("scroll", release, { capture: true })
+		}
+	}, [heldRows])
 	const stickyButton = (
 		<button
 			type="button"
@@ -443,6 +546,10 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 		<div
 			ref={stuckBarRef}
 			data-course-stuck=""
+			// A skill's card keeps below this bar (pvp/hoverPopup.tsx, "THE BARS
+			// PINNED ACROSS THE TOP"): flipped above its chip, it covered the map
+			// it had just lit (owner, 2026-11-28).
+			data-popup-top-bar=""
 			role="region"
 			aria-label="Course map, stuck to the top"
 			className="fixed z-30 rounded-b-xl border-x border-b border-gray-700/70 bg-gray-900 px-4 pb-3 pt-2 shadow-lg"
@@ -451,6 +558,13 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			<div className="mb-1 flex items-center gap-3">
 				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
 				<span className="min-w-0 truncate text-xs text-gray-300">{courseName(course)}</span>
+				{/* The track's arcs carry icons only, so in Track and Both their
+				    names sit here, in the row the bar already has (owner,
+				    2026-11-29). One line, clipped rather than wrapped: a second
+				    line would change the bar's height. The strip names its own. */}
+				{stuckView !== "strip" && litSkills.some((skill) => skill.lit) && (
+					<LitSkillChips skills={litSkills.filter((skill) => skill.lit)} preview={preview} onPreview={setPreview} className="min-w-0 shrink flex-nowrap overflow-hidden" />
+				)}
 				<div className="ml-auto flex shrink-0 items-center gap-2">
 					<Segmented<StuckView>
 						label="Stuck map view"
@@ -503,10 +617,10 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{stuckView === "both" && (
 					// Spaced for the narrower room beside the track, so a part's metres
 					// show only where they fit (at the default 1,000 they ran into its words).
-					<CourseStrip course={course} orientation="horizontal" slim widthPx={STUCK_BOTH_STRIP_PX} overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={litLanes} preview={preview} onPreview={setPreview} className="min-w-0 flex-1" />
+					<CourseStrip course={course} orientation="horizontal" slim widthPx={STUCK_BOTH_STRIP_PX} overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} className="min-w-0 flex-1" />
 				)}
 				{stuckView === "strip" && (
-					<CourseStrip course={course} orientation="horizontal" slim overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={litLanes} preview={preview} onPreview={setPreview} className="min-w-0 flex-1" />
+					<CourseStrip course={course} orientation="horizontal" slim overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} className="min-w-0 flex-1" />
 				)}
 			</div>
 		</div>,
@@ -579,7 +693,15 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							exit={{ opacity: 0, x: reduceMotion ? 0 : 16 }}
 							transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
 						>
-							<CourseVerdictCard course={course} focus={focus} entry={zones?.[String(focus.skillId)]} onClear={() => setCourseFocus(null)} />
+							<CourseVerdictCard
+								course={course}
+								focus={focus}
+								entry={zones?.[String(focus.skillId)]}
+								// Which of the two this card is, only while there are two: one lit skill's card looks as it always did.
+								colour={lit.length > 1 ? LIT_SLOT_COLOURS[carded!.slot] : undefined}
+								// The card of a pinned skill unpins it; a hovered one's just closes.
+								onClear={() => (carded!.pinned ? unpinCourseSkill(focus.skillId) : setCourseFocus(null))}
+							/>
 						</motion.div>
 					)}
 				</AnimatePresence>
@@ -606,20 +728,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						{view !== "strip" && (litSkills.length > 0 || reserveLit) && (
 							// The lit skills by icon and name, each a hover target for its arc.
 							// In a guide the line stays while empty (see reserveLit).
-							<ul className="mt-1 flex min-h-[22px] flex-wrap gap-x-3 gap-y-1 text-[11px]" aria-label="Lit skills">
-								{litSkills.map((skill) => (
-									<li
-										key={skill.key}
-										className={`flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-semibold transition ${preview === skill.key ? "text-gray-100" : "text-gray-300"}`}
-										style={{ borderColor: skill.colour, background: preview === skill.key ? `color-mix(in srgb, ${skill.colour} 30%, transparent)` : undefined }}
-										onMouseEnter={() => setPreview(skill.key)}
-										onMouseLeave={() => setPreview(null)}
-									>
-										{skill.image ? <img src={skill.image} alt="" className="h-3.5 w-3.5" loading="lazy" decoding="async" /> : <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: skill.colour }} />}
-										{skill.label}
-									</li>
-								))}
-							</ul>
+							<LitSkillChips skills={litSkills} preview={preview} onPreview={setPreview} className="mt-1 min-h-[22px] flex-wrap gap-y-1" />
 						)}
 						{/* Where the strip starts: "Stick to top" docks it once this reaches the line. */}
 						{view !== "track" && <div ref={stripAnchorRef} data-strip-anchor="" aria-hidden="true" />}
@@ -630,7 +739,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 								className={view === "both" ? "mt-4" : ""}
 								overlays={layer.overlays}
 								laneHeads={layer.heads}
-								reservedLanes={litLanes}
+								reservedLanes={shownLanes}
 								preview={preview}
 								onPreview={setPreview}
 							/>

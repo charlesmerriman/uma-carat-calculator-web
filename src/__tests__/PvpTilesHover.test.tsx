@@ -1,12 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { InlineNote, SkillCell, SkillChip, UmaTile } from "../components/pvp/PvpTiles"
 import { SkillMentionsContext, UmaMentionsContext } from "../components/pvp/skillMentionsContext"
 import { TAP_ATTRIBUTE } from "../utils/hoverCards"
-import { useCourseFocus } from "../services/courseMapStore"
+import { clearCoursePins, setCourseMapOnPage, useCourseFocus, useLitSkills } from "../services/courseMapStore"
 import type { PvpSkillRef } from "../types/pvpGuide"
 
 /**
@@ -117,6 +117,76 @@ describe("an uma's tile and her unique", () => {
 	it("has no hover at all for an uma with neither a note nor a unique", () => {
 		render(inGuide(<UmaTile uma={{ id: 9, name: "Oguri Cap", image: null }} stars={0} role="" note="" />))
 		expect(screen.queryByRole("tooltip")).toBeNull()
+	})
+})
+
+/** What the course map draws: each lit skill's id, with a * on a pinned one. */
+function LitProbe() {
+	const lit = useLitSkills()
+	return <output data-testid="lit">{lit.map((entry) => `${entry.skill.skillId}${entry.pinned ? "*" : ""}`).join(",") || "none"}</output>
+}
+
+describe("pinning a skill from the guide (owner, 2026-11-28)", () => {
+	afterEach(() => act(() => {
+		clearCoursePins()
+		setCourseMapOnPage(false)
+	}))
+
+	it("pins nothing on a page with no course map", async () => {
+		const user = userEvent.setup()
+		render(inGuide(<><SkillChip skill={skill({ id: 77 })} note="" /><LitProbe /></>))
+		const chip = screen.getByRole("group", { name: "Dominator" })
+		expect(chip.className).not.toContain("cursor-pointer")
+		await user.click(chip)
+		await user.unhover(chip)
+		await waitFor(() => expect(screen.getByTestId("lit")).toHaveTextContent("none"))
+	})
+
+	it("keeps a clicked chip lit after the pointer leaves, outlined, until a second click", async () => {
+		const user = userEvent.setup()
+		act(() => setCourseMapOnPage(true))
+		render(inGuide(<><SkillChip skill={skill({ id: 77 })} note="" /><LitProbe /></>))
+		const chip = screen.getByRole("group", { name: "Dominator" })
+		const face = chip.firstElementChild as HTMLElement
+		expect(face.className).not.toContain("outline-2")
+
+		await user.click(chip)
+		await user.unhover(chip)
+		await waitFor(() => expect(drawnPopup()).toBeNull())
+		expect(screen.getByTestId("lit")).toHaveTextContent("77*")
+		expect(face.className).toContain("outline-2")
+
+		await user.click(chip)
+		await user.unhover(chip)
+		await waitFor(() => expect(screen.getByTestId("lit")).toHaveTextContent("none"))
+		expect(face.className).not.toContain("outline-2")
+	})
+
+	it("outlines every drawing of the pinned skill, and pins two to compare", async () => {
+		const user = userEvent.setup()
+		act(() => setCourseMapOnPage(true))
+		render(inGuide(
+			<>
+				<SkillChip skill={skill({ id: 77 })} note="" />
+				<SkillCell skill={skill({ id: 77, name: "Dominator" })} note="" />
+				<SkillChip skill={MOXIE} note="" />
+				<LitProbe />
+			</>
+		))
+		const [chip, cell] = screen.getAllByRole("group", { name: "Dominator" })
+		await user.click(chip)
+		expect((cell.firstElementChild as HTMLElement).className).toContain("outline-2")
+		await user.click(screen.getByRole("group", { name: "Moxie" }))
+		expect(screen.getByTestId("lit")).toHaveTextContent("77*,3*")
+	})
+
+	it("pins from the keyboard with Enter", async () => {
+		const user = userEvent.setup()
+		act(() => setCourseMapOnPage(true))
+		render(inGuide(<><SkillChip skill={skill({ id: 77 })} note="" /><LitProbe /></>))
+		screen.getByRole("group", { name: "Dominator" }).focus()
+		await user.keyboard("{Enter}")
+		expect(screen.getByTestId("lit")).toHaveTextContent("77*")
 	})
 })
 

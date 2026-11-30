@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import type React from "react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
-import { ArrowUpRight, Heart, ImagePlus, LogOut, Star, Trash2, X } from "lucide-react"
+import { ArrowUpRight, Bell, Heart, ImagePlus, LogOut, Star, Trash2, X } from "lucide-react"
 import { Navbar } from "../navbar/Navbar"
 import { Footer } from "../footer/Footer"
 import { OguriSpinner } from "../OguriSpinner"
@@ -22,6 +22,18 @@ import { PATREON_URL } from "../../constants/links"
 import { formatDate } from "../../utils/dateFormat"
 import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 import type { Account, AccountPreferencesPatch, OshiOption } from "../../types/account"
+import { NOTIFICATION_KINDS, type NotificationKind } from "../../types/notifications"
+
+/** What each of the bell's switches turns on or off. */
+const NOTIFICATION_LABELS: Record<NotificationKind, string> = {
+	comments: "Comments on your posts, and replies to you",
+	changelog: "Changelog updates",
+	banner_confirmed: "A banner's Global dates are confirmed",
+	banner_started: "A banner goes live",
+	banner_ending: "A banner on your plan ends within a day",
+	pvp_registration: "Champions Meeting and League of Heroes registration opens",
+	pvp_guide: "A new PvP guide is up",
+}
 
 /**
  * /account — the signed-in person's account: their display name, their
@@ -698,6 +710,38 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 						</div>
 					</>
 				)}
+			</section>
+
+			{/* The bell's switches, one per kind (owner, 2026-11-30:
+			    "All of these features can be turned on and off inside the user's
+			    profile page"). Stored as the kinds switched OFF, so a kind added
+			    later starts on. The bell's Settings link lands here. */}
+			<section id="notifications" className={`${CARD} mt-4 scroll-mt-24`} aria-labelledby="notifications-title">
+				<h2 id="notifications-title" className={`${CARD_TITLE} flex items-center gap-2`}>
+					<Bell className="h-4 w-4 text-brand" aria-hidden="true" />
+					Notifications
+				</h2>
+				<ul className="mt-3 flex flex-col gap-3">
+					{NOTIFICATION_KINDS.map((kind) => {
+						const off = account.notifications_off ?? []
+						const on = !off.includes(kind)
+						return (
+							<li key={kind} className="flex items-center justify-between gap-3">
+								<span className="text-sm text-gray-300">{NOTIFICATION_LABELS[kind]}</span>
+								<ToggleSwitch
+									checked={on}
+									ariaLabel={NOTIFICATION_LABELS[kind]}
+									onChange={(checked) =>
+										void savePreferences(
+											{ notifications_off: checked ? off.filter((key) => key !== kind) : [...off, kind] },
+											checked ? "Turned on." : "Turned off.",
+										)
+									}
+								/>
+							</li>
+						)
+					})}
+				</ul>
 			</section>
 
 			{/* Session */}

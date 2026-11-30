@@ -4,10 +4,8 @@
  * screen (CalculatorTabs.tsx). Plain data, so the navbar can ask "is this the
  * Calculator screen?" without importing a component.
  *
- * `gate` marks a page only some readers get. The Pull Plan Library is early
- * access until round 1's PR 5 opens it (notes/pull-plan-database-plan.md);
- * until then the bar draws it only for an account that has it, and the page
- * itself still refuses everyone else (CommunityPlansPage).
+ * Every reader gets every tab. The Pull Plan Library was early access until
+ * the opening release (2026-11-30, notes/pull-plan-database-plan.md PR 5).
  */
 
 export interface CalculatorTab {
@@ -16,25 +14,17 @@ export interface CalculatorTab {
 	label: string
 	/** What a phone shows when the full label won't fit; the full one stays its name. */
 	short?: string
-	gate?: "earlyAccess"
 }
 
 export const CALCULATOR_TABS: readonly CalculatorTab[] = [
 	{ to: "/app", label: "Calculator" },
 	{ to: "/app/selectors", label: "Selectors" },
-	{ to: "/app/plans", label: "Pull Plan Library", short: "Library", gate: "earlyAccess" },
+	{ to: "/app/plans", label: "Pull Plan Library", short: "Library" },
 ]
-
-/** The tabs this reader gets, in order. */
-export function calculatorTabsFor({ earlyAccess }: { earlyAccess: boolean }): CalculatorTab[] {
-	return CALCULATOR_TABS.filter((tab) => tab.gate !== "earlyAccess" || earlyAccess)
-}
 
 /**
  * Whether `pathname` is one of the screen's pages. The bare `/app/` counts
- * (AppShell treats it as the calculator too). The Library counts for everyone:
- * someone without early access who opens it still gets the bar, and the page
- * tells them it is for supporters first.
+ * (AppShell treats it as the calculator too).
  */
 export function isCalculatorScreen(pathname: string): boolean {
 	const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname

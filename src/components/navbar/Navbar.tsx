@@ -8,6 +8,7 @@ import { Wordmark } from "../Wordmark"
 import { OguriSpinner } from "../OguriSpinner"
 import { TeamDrawerButton } from "./TeamDrawerButton"
 import { SiteMenu } from "./SiteMenu"
+import { NotificationBell } from "./NotificationBell"
 import { navPlacesFor } from "./navPlaces"
 import { NAV_BUTTON, NAV_SAVE_BUTTON } from "./navStyles"
 import { SiteSearchButton, SiteSearchDialog } from "../search/SiteSearch"
@@ -130,9 +131,13 @@ export const Navbar = () => {
 		>
 			<LogIn className="w-4 h-4" />
 			{/* Shorter on a phone and just the icon on a small one, or the search
-			    button squeezes the wordmark. */}
-			<span className="max-[379px]:sr-only">
-				Sign in<span className="hidden sm:inline"> to sync</span>
+			    button squeezes the wordmark. "Sign in" alone again where the
+			    desktop bar starts, up to 74rem: with "to sync" a guest's right
+			    column wrapped it onto two lines and pushed search against the
+			    places (gap 0 at 1024px, measured 2026-11-29). Arbitrary `min-`
+			    variants throughout so they sort by width. */}
+			<span className="whitespace-nowrap max-[379px]:sr-only">
+				Sign in<span className="hidden sm:inline min-[64rem]:hidden min-[74rem]:inline"> to sync</span>
 			</span>
 		</Link>
 	)
@@ -141,7 +146,10 @@ export const Navbar = () => {
 	// link before it for a guest. The menu is there for everyone: it holds
 	// the theme and the info pages as well as the account.
 	const authButton = isLoggedIn ? (
-		<SiteMenu />
+		<>
+			<NotificationBell />
+			<SiteMenu />
+		</>
 	) : (
 		<>
 			<Link
@@ -211,6 +219,7 @@ export const Navbar = () => {
 										</div>
 									)}
 									{navControls}
+									<NotificationBell />
 									<SiteMenu />
 								</>
 							) : (
@@ -303,6 +312,7 @@ export const Navbar = () => {
 										)}
 									</div>
 									{navControls}
+									<NotificationBell />
 									<SiteMenu />
 								</>
 							) : (

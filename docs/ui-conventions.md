@@ -1025,6 +1025,21 @@ variant a free account somehow sends. The parent owns the write; the dialog
 closes only once the PATCH succeeds, so a refused pick leaves the grid open
 with the server's reason toasted ("Your tier covers 3 favorites.").
 
+
+### The notification bell (`components/navbar/NotificationBell.tsx`)
+
+Signed in only, beside the menu in all three signed-in spots of the bar, and drawn only
+once `/account` has loaded (so a prerendered page never has one). Server state is
+`services/notificationQueries.ts` (TanStack Query): the badge starts from
+`account.unread_notifications`, then polls `GET /notifications/count` every 5 minutes while
+the tab is visible and on focus. Opening the panel fetches the list (new items tinted,
+`data-unread`) and then posts `/notifications/read`, which zeroes the badge. Rows narrow on
+`item.kind` (`types/notifications.ts`); a comment's commenter is an `Avatar` (so
+`FramedUma`), a banner's art is its own picture. The Account page's Notifications card has a
+switch per kind in `NOTIFICATION_KINDS` order, saved as `notifications_off` through
+`PATCH /account`; the panel's Settings link lands on `/account#notifications`. Design and
+the API side: `notes/comment-notifications-plan.md`.
+
 ## Collection page (`components/collection/`)
 
 `/app/collection`: everything confirmed about the player's own game account (owner,
@@ -1145,13 +1160,16 @@ same constraint that already forces the inline Google/Discord SVGs in `Login.tsx
 The family is exposed as the `--font-display` `@theme` token (→ `font-display` utility)
 and is used **only** by the wordmark; body text stays on the system stack.
 
-### Why the nav wordmark stacks onto two lines until `lg`
+### Why the nav wordmark stacks onto two lines until 70rem
 
-The nav variant stacks onto two lines and only goes single-line at `lg`, not at `md`
-where the desktop nav begins. This is deliberate: the nav carries its centre links plus
-save/theme/settings/auth controls, and a single-line wordmark (~208px, vs the old logo's
-~74px) overflows the `grid-cols-[1fr_auto_1fr]` row between 768px and ~900px. Stacked it
-is ~85px, so it fits everywhere the image did.
+The nav variant stacks onto two lines and only goes single-line at `min-[70rem]` (1120px),
+not at `desktop-nav` (64rem) where the three-column bar begins. One line is ~192px; at
+1024px the `grid-cols-[1fr_auto_1fr]` row leaves its left column ~166px beside the five
+places and the controls, so until 2026-11-29 "Uma Carat" broke inside itself and touched
+the tabs. Measured signed in on the default theme and Winning Live (the widest), one line
+fits from ~1050px; 70rem leaves 35px or more. Stacked it is ~85px. Each line is
+`whitespace-nowrap`. Re-measure (the gap from the wordmark to the tabs) if the bar gains a
+place or a control.
 
 Independently of the wordmark, that nav was **already** over-full at ≤900px — the
 "Sign in to save" button wraps. That predates the wordmark. Moving the Income panel out
@@ -1753,6 +1771,32 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   (`CourseSpan.group`: the lit skill, each veteran) outside the hills in the group's
   colour, solid where it fires, dashed for a random point, dotted for the carry-over
   window, a dot for a spot, with the skill's name chip at the zone's start.
+- **Pinning and comparing skills** (owner, 2026-11-28; `courseMapStore`, "PINS AND WHAT IS
+  LIT"). A hovered skill is lit only while its card is open (`focus`); a CLICK on a guide's
+  skill (chip, cell, `[[mention]]`: `useHoverPopup`'s `onPress`, mouse or Enter, never a
+  tap) or on a row of the map's Skills column PINS it (`toggleCoursePin`), and it stays lit
+  with no card. Up to two pins, each in a SLOT: a slot is a colour (`LIT_SLOT_COLOURS`,
+  `--color-course-lit` and `--color-course-lit-2`) and a pair of strip rows, so a pin never
+  changes colour; a third pin takes the older one's slot. The map draws at most two skills
+  (`useLitSkills`): the pins, plus the hover while a slot is free, so one pin and a hover
+  already compare. The page's only sign of a pin is an outline in its slot's colour on every
+  drawing of that skill (`usePinMark` in `PvpTiles.tsx`; outside the face, where the brand
+  shows against the page, since inside a gold skill it could not be seen). A click pins only
+  on a page with a map (`useCourseMapOnPage`, set by `CourseFold`). In a guide the strip always holds ONE skill's rows
+  (its zones and its carry-over window), and the first lit skill draws there whatever its
+  slot, so lighting one never changes the height. A second lit skill, pinned or hovered,
+  starts under them and adds only the rows it uses; the map shrinks back once one is left
+  (owner, 2026-11-29). With the pointer on the stuck bar the shrink waits for a real mouse
+  move, a scroll, a click or a key (`heldRows`), or a chip just under the bar would loop. Pins are cleared with
+  the course block (`CourseFold`: another event, a switch between Recommendations and the
+  other tabs, "Hide the map") and never stored. The
+  verdict card shows the hovered skill, else the newest pin. The stuck bar and the event
+  band are `data-popup-top-bar`, so a skill's card stays below the stuck map. On the track
+  each lit skill has its own lane (`layerLanes`); with two or more, strokes are about half
+  the step so a strip of track shows between neighbours, and every arc and dot sits on
+  `--color-course-edge` (dark; white on a light theme, where `--color-gray-950` is near-white
+  and the brand-green arc vanished on Tracen's mid-race). In the stuck bar's Track and Both
+  views the lit skills' name chips (`LitSkillChips`) sit in the top row, one line, clipped.
 - **A verdict per lit skill** (`verdictLines` in `courseLayers.ts`; the API's
   `skill_verdicts.py` works it out, this only words it): where it fires against the last
   spurt for an accel, a heal against the late-race HP check, carry-over and repeats once the
@@ -1766,7 +1810,7 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   cached map through `useCachedCourseZones` and the block's `usePageCourse`, so a page of
   chips costs no request), with its grade and its zone as one bar. **A lit skill gets a
   verdict card** beside the headline (`CourseVerdictCard`: the skill's picture or her
-  portrait, a grade, the verdict lines, the zone bar; a close button clears the focus),
+  portrait, a grade, the verdict lines, the zone bar; a close button closes a hovered skill's card and unpins a pinned one's),
   built from what came with the focus (`CourseFocus.image`, `.owner`), never a fetch.
   **The grade** (`grade()` in `courseLayers.ts`, owner 2026-11-03: a word with the odds
   beside it): "At the spurt" (a fixed point the API's `odds` says lands in the window, a
@@ -1859,6 +1903,49 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   on the track breathes on a looping motion value (still under reduced motion), and the
   verdict card slides in from the headline's side through `AnimatePresence` (a fade under
   reduced motion). Nothing loops that the reader can see change state, and nothing autoplays.
+
+### Community guides (`components/pvp/community/`)
+
+Players' own PvP guides (notes/community-guides-plan.md, 2026-11-28), inside the
+Recommendations view, never a tab of their own (owner, 2026-11-27).
+
+- **The switch.** "Site guide / Community guides" is the first row of Recommendations, drawn
+  only when `account.community_guides` is true (early access for now; the API refuses everyone
+  else on every route). The site's guide is the default. `GuideSwitch` (in `PvpGuidePage`)
+  shows the event's count from the list's own route (`useGuideFeed`, kept a minute).
+- **The address.** `?guides=community` is the list, `&guide=<public_id>` one guide, `&sort=new`
+  the list's other order (Top is the default and stays out of the address). A link to them for
+  a reader without access shows the early-access card. "Copy link" copies the post's
+  `/post/<public_id>` while a guide is open, else the list's address.
+- **One lazy chunk** (`loadCommunityGuides.ts`): the list, its rows and the reader. A row is the
+  gallery's row with the guide's title leading, three lead umas (most stars first, from the API)
+  and no style chips. A supporter's row wears their gallery look.
+- **The reader** draws the post's `guide` with `PvpGuideView` as it draws the site's guide: the
+  API sends it already in the reader's shape (backend `guide_gallery.render_post`), so nothing is
+  rebuilt on the client. Two contexts mark it as a player's: `UntrustedTextContext`
+  (`components/info/untrustedText.ts`; `MarkdownContent` then draws no pictures and turns links
+  into their words) and `CommunityGuideContext` (`GuideComments` and the whole-guide thread
+  stand aside). Its ONE thread is the post's, under the guide. A band on top: the vote, the
+  title, the writer (their card), views and comments, Copy link, Report or Take down.
+- **"Use this deck"** hands the deck ITSELF to My team in the router state
+  (`UseDeckRequest.useDeck.deck`): a community guide's deck ids are its own, and My team would
+  otherwise look the id up in the site's guide. The press counts as a copy (`guideDeckUsed`).
+- **Writing one.** Over the list, `MyGuides` is "Write a guide" until the person has one for the
+  event, then "My guides" (each working copy, Posted / Not posted, Edit, and "Write another" until
+  the cap of 5). Drawn only when `GET /community-guides` answers `can_write`. Starting asks where
+  from: the site's guide (the default when the event has one), nothing, or one of their own.
+  `&draft=<id>` opens `CommunityGuideWriter` (`editor/loadCommunityWriter.ts`, a lazy chunk with
+  the editor's pieces), keyed by the id; a draft for another event shows a note, never the form.
+- **The writer is the site editor's body** (`EditorBody` in `GuideEditor.tsx`: checklist, tabs,
+  section editors, the guide beside) with `community` on, which drops the staff fields
+  ("Under construction", notes for editors) and adds the caps (`communityCapErrors`), and a
+  strip of its own: the title (it saves with the document and becomes the post's caption),
+  Posted / Not posted, Post or "Update my post", View as a reader, and a More menu (start over
+  from a copy, take the post down, or delete when nothing is posted). Loads and saves go to the
+  writer's routes through `useGuideDocument`'s `source`, so the save loop, undo, refusals and
+  the 409 are the editor's own; a save never primes the site guide's cache. A post is a frozen
+  copy: the working copy keeps saving and the post changes only on "Update my post". Posting
+  saves first, needs a display name and the tick, and shows its refusals inside the dialog.
 
 ### Guide editor view (`components/pvp/editor/`)
 

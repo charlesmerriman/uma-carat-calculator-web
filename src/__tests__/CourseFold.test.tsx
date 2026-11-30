@@ -3,10 +3,10 @@
  * item 3): open on Recommendations, folded on the other tabs and on a phone,
  * the reader's own pick remembered for each place, and a lit skill opening it.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import CourseFold from "../components/course/CourseFold"
-import { forgetMapOpen, setCourseFocus } from "../services/courseMapStore"
+import { clearCoursePins, forgetMapOpen, setCourseFocus, toggleCoursePin, useLitSkills } from "../services/courseMapStore"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { RaceEvent } from "../types"
 import { CHUKYO_1200 } from "./courseFixtures"
@@ -21,6 +21,7 @@ afterEach(() => {
 	act(() => {
 		forgetMapOpen()
 		setCourseFocus(null)
+		clearCoursePins()
 	})
 	vi.restoreAllMocks()
 })
@@ -55,6 +56,23 @@ describe("CourseFold", () => {
 		draw("guide")
 		// The guide's place has its own default, untouched by the other tabs.
 		expect(screen.getByRole("button", { name: "Hide the map" })).toBeInTheDocument()
+	})
+
+	it("opens for a pinned skill, and hiding the map unpins it", () => {
+		draw("tools")
+		act(() => toggleCoursePin({ skillId: 1, name: "Swinging Maestro" }))
+		fireEvent.click(screen.getByRole("button", { name: "Hide the map" }))
+		// Folded for good: nothing is left pinned to hold it open.
+		expect(screen.getByRole("button", { name: "Show the map" })).toBeInTheDocument()
+		expect(renderHook(() => useLitSkills()).result.current).toEqual([])
+	})
+
+	it("drops the pins when the reader leaves the tab they were made on", () => {
+		const guide = draw("guide")
+		act(() => toggleCoursePin({ skillId: 1, name: "Swinging Maestro" }))
+		expect(renderHook(() => useLitSkills()).result.current).toHaveLength(1)
+		guide.unmount()
+		expect(renderHook(() => useLitSkills()).result.current).toEqual([])
 	})
 
 	it("opens while a skill is lit from the guide", () => {

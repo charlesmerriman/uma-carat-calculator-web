@@ -1,3 +1,4 @@
+import type { NotificationKind } from "./notifications"
 import type { PortraitLayers } from "./portraitLayers"
 /**
  * Types for GET /account — the signed-in user's identity and entitlement.
@@ -138,6 +139,21 @@ export interface Account {
 	 * than the field sends nothing.
 	 */
 	guide_editor?: boolean
+	/**
+	 * Whether the PvP page offers community guides (players' own guides;
+	 * backend guide_gallery.can_use, early access for now). Draws the
+	 * "Site guide / Community guides" switch; every route checks again.
+	 * Absent from an API older than the feature.
+	 */
+	community_guides?: boolean
+	/**
+	 * The bell's badge on load (backend views/notifications.unread_total):
+	 * unread comment rows plus news since the bell was last opened. Absent
+	 * from an API older than the bell.
+	 */
+	unread_notifications?: number
+	/** The bell's kinds this person switched off (types/notifications.ts). */
+	notifications_off?: NotificationKind[]
 	linked_providers: LinkedProvider[]
 	supporter: SupporterStatus
 }
@@ -156,6 +172,8 @@ export interface AccountPreferencesPatch {
 	oshis?: number[]
 	show_supporter_badge?: boolean
 	show_shared_plans_on_card?: boolean
+	/** The whole list of kinds switched off; the server keeps its own order. */
+	notifications_off?: NotificationKind[]
 }
 
 /**

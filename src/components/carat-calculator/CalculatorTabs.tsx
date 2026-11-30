@@ -12,9 +12,8 @@
  */
 
 import { Calculator as CalculatorIcon, Sparkles, Users, type LucideIcon } from "lucide-react"
-import { useAccount } from "../../services/AuthContext"
 import { ScreenHeader } from "../ScreenHeader"
-import { calculatorTabsFor, type CalculatorTab } from "./calculatorTabs"
+import { CALCULATOR_TABS, type CalculatorTab } from "./calculatorTabs"
 
 const ICONS: Record<CalculatorTab["to"], LucideIcon> = {
 	"/app": CalculatorIcon,
@@ -26,8 +25,6 @@ const ICONS: Record<CalculatorTab["to"], LucideIcon> = {
 const OWN_HEADING: ReadonlySet<CalculatorTab["to"]> = new Set(["/app/selectors", "/app/plans"])
 
 export function CalculatorTabs() {
-	const { account } = useAccount()
-	const tabs = calculatorTabsFor({ earlyAccess: Boolean(account?.early_access) })
 	return (
 		<ScreenHeader
 			kind="links"
@@ -37,7 +34,7 @@ export function CalculatorTabs() {
 			// 94rem: the calculator's panels sit 1rem inside a 96rem box (CaratCalculator,
 			// `max-w-[96rem]` then `sm:mx-4`), so this keeps the header on their edges.
 			column="max-w-[94rem]"
-			tabs={tabs.map((tab) => ({ ...tab, icon: ICONS[tab.to], ownHeading: OWN_HEADING.has(tab.to) }))}
+			tabs={CALCULATOR_TABS.map((tab) => ({ ...tab, icon: ICONS[tab.to], ownHeading: OWN_HEADING.has(tab.to) }))}
 		/>
 	)
 }

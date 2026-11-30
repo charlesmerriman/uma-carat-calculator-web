@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 import CourseLayersMenu from "../components/course/CourseLayersMenu"
 import CourseSection from "../components/course/CourseSection"
-import { setAccelsOpen, setCourseFocus, setCourseLayers, setStickyMap, setStuckView, useVeteranPicks } from "../services/courseMapStore"
+import { clearCoursePins, setAccelsOpen, setCourseFocus, toggleCoursePin, unpinCourseSkill, setCourseLayers, setStickyMap, setStuckView, useVeteranPicks } from "../services/courseMapStore"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { SkillZoneMap } from "../utils/courseLayers"
 import { CHUKYO_1200 } from "./courseFixtures"
@@ -20,6 +20,7 @@ const ZONES: SkillZoneMap = {
 afterEach(() => {
 	act(() => {
 		setCourseFocus(null)
+		clearCoursePins()
 		setAccelsOpen(false)
 		setStickyMap(false)
 		setStuckView("strip")
@@ -91,6 +92,48 @@ describe("the course map's layers", () => {
 		const layers = within(container.querySelector('[data-band="layers"]') as HTMLElement)
 		expect(layers.getAllByText("Final Push").length).toBeGreaterThan(0)
 		expect(screen.getByRole("list", { name: "Layer legend" })).toBeInTheDocument()
+	})
+
+	it("draws a pinned skill and a hovered one together, the second in its own colour and rows", async () => {
+		const two: SkillZoneMap = { ...ZONES, "89": { kind: "place", zones: [{ start: 100, end: 300, kind: "fixed" }], styles: null } }
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(two)))
+		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		act(() => toggleCoursePin({ skillId: 88, name: "Final Push" }))
+		act(() => setCourseFocus({ skillId: 89, name: "Early Lead" }))
+		await waitFor(() => expect(container.querySelector('[data-band="layers"]')).not.toBeNull())
+		const layers = within(container.querySelector('[data-band="layers"]') as HTMLElement)
+		expect(layers.getAllByText("Final Push").length).toBeGreaterThan(0)
+		expect(layers.getAllByText("Early Lead").length).toBeGreaterThan(0)
+		// The pinned skill's rows first (0), the second skill two rows down.
+		expect(container.querySelector('[data-band="layer-0"]')).toHaveTextContent("Final Push")
+		expect(container.querySelector('[data-band="layer-2"]')).toHaveTextContent("Early Lead")
+		// The hover ends: the pinned one stays.
+		act(() => setCourseFocus(null))
+		await waitFor(() => expect(layers.queryByText("Early Lead")).toBeNull())
+		expect(layers.getAllByText("Final Push").length).toBeGreaterThan(0)
+	})
+
+	it("holds room for one skill, grows only for a second, and shrinks back (owner, 2026-11-29)", async () => {
+		const two: SkillZoneMap = { ...ZONES, "89": { kind: "place", zones: [{ start: 100, end: 300, kind: "fixed" }], styles: null } }
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(two)))
+		const guide = { skill_recommendations: [] } as unknown as Parameters<typeof CourseSection>[0]["guide"]
+		const { container } = render(<CourseSection course={CHUKYO_1200} guide={guide} />, { wrapper: TestQueryProvider })
+		// The desktop strip's rows (the phone's strip is in the DOM too, after it).
+		const rows = () => container.querySelector('[data-band="layers"]')?.querySelectorAll('[data-band^="layer-"]').length ?? 0
+		// Nothing lit: the one skill's two rows are already there.
+		expect(rows()).toBe(2)
+		// One pinned: no change.
+		act(() => toggleCoursePin({ skillId: 88, name: "Final Push" }))
+		await waitFor(() => expect(container.querySelector('[data-band="layer-0"]')).toHaveTextContent("Final Push"))
+		expect(rows()).toBe(2)
+		// A second skill (no carry-over window) adds its one row.
+		act(() => toggleCoursePin({ skillId: 89, name: "Early Lead" }))
+		await waitFor(() => expect(container.querySelector('[data-band="layer-2"]')).toHaveTextContent("Early Lead"))
+		expect(rows()).toBe(3)
+		// The first one unpinned: the other moves up into the held rows, and the map is back to two.
+		act(() => unpinCourseSkill(88))
+		await waitFor(() => expect(container.querySelector('[data-band="layer-0"]')).toHaveTextContent("Early Lead"))
+		expect(rows()).toBe(2)
 	})
 
 	it("names each lit skill under the track, a hover target that lights its bar on the strip", async () => {
@@ -349,6 +392,23 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		// The map in place is still on its own Strip.
 		const inPlace = screen.getByRole("group", { name: "Map view" })
 		expect(within(inPlace).getByRole("button", { name: "Strip" })).toHaveAttribute("aria-pressed", "true")
+	})
+
+	it("names the lit skills in the bar's top row in Track and Both, not over the strip (owner, 2026-11-29)", async () => {
+		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+			String(input).includes("/skill-zones") ? new Response(JSON.stringify(ZONES)) : new Response("null", { status: 404 }))
+		act(() => {
+			setStickyMap(true)
+			setStuckView("track")
+		})
+		onPage(80)
+		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		act(() => toggleCoursePin({ skillId: 88, name: "Final Push" }))
+		const names = await within(bar).findByRole("list", { name: "Lit skills" })
+		expect(within(names).getByText("Final Push")).toBeInTheDocument()
+		// The strip names its own spans: no chips over it.
+		fireEvent.click(within(within(bar).getByRole("group", { name: "Stuck map view" })).getByRole("button", { name: "Strip" }))
+		await waitFor(() => expect(within(bar).queryByRole("list", { name: "Lit skills" })).toBeNull())
 	})
 
 	it("stays in place while the strip is still below the line", () => {

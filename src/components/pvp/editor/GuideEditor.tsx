@@ -14,7 +14,7 @@
  * and an editor opens empty ones.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { useCalculatorData } from "../../../services/CalculatorContext"
@@ -25,6 +25,8 @@ import { useCardReleases } from "../../../hooks/useCardReleases"
 import { useGuideDocument } from "../../../hooks/useGuideDocument"
 import { SkillMentionsContext, UmaMentionsContext } from "../skillMentionsContext"
 import { PvpGuideView } from "../PvpGuideView"
+import { CommunityGuideContext } from "../communityGuideContext"
+import { UntrustedTextContext } from "../../info/untrustedText"
 import { useRememberedOpen } from "../../../hooks/useRememberedOpen"
 import { GuideEditorContext, type GuideEditorContextType } from "./GuideEditorContext"
 import { Checklist } from "./Checklist"
@@ -34,7 +36,7 @@ import { GuideTab } from "./GuideTab"
 import { StartGuide } from "./StartGuide"
 import { StyleTab } from "./StyleTab"
 import { ConflictDialog, CopyFromDialog, DeleteDialog, RevisionsDialog, SheetDialog, TrackGreensDialog, VisibilityDialog } from "./EditorDialogs"
-import { errorsByTab, hydrateGuide, missingSummary, rowsByTab, validateDocument, type ChecklistItem, type EditorTab, editorTabsFor } from "../../../utils/guideDocument"
+import { communityCapErrors, errorsByTab, hydrateGuide, missingSummary, rowsByTab, validateDocument, type ChecklistItem, type EditorTab, editorTabsFor } from "../../../utils/guideDocument"
 import type { EditorError } from "../../../types/guideDocument"
 import type { RaceEvent } from "../../../types"
 import type { GuideVisibility } from "../../../types/pvpGuide"
@@ -117,16 +119,36 @@ function GuideEditor({ event, onViewAsVisitor, autosaveMs }: {
 
 type Ready = Extract<ReturnType<typeof useGuideDocument>, { document: unknown }>
 
-function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDialog, onViewAsVisitor }: {
+/** What the editor's body works out once, for the strip and the dialogs above it. */
+export interface EditorShared {
+	document: NonNullable<Ready["document"]>
+	errors: EditorError[]
+	missing: ChecklistItem[]
+	problemsByTab: ReturnType<typeof errorsByTab>
+	beside: boolean
+	setBeside: (beside: boolean) => void
+	closeDialog: () => void
+}
+
+/**
+ * Everything under the strip, the same for the site's guide and a player's
+ * own (community guides): the checklist, the tabs and their sections, the
+ * guide drawn beside on a wide screen, and the conflict dialog. The strip and
+ * the dialogs over it are each caller's (`strip`, `dialogs`). `community`
+ * leaves the staff-only fields out and adds the caps a player's guide has.
+ */
+export function EditorBody({ event, editor, index, scenarios, tab, onTab, onDialog, strip, dialogs, community = false }: {
 	event: RaceEvent
 	editor: Ready
 	index: Extract<ReturnType<typeof usePvpCatalogue>, { status: "ready" }>
 	scenarios: ReturnType<typeof useCalculatorData>["scenarioData"]
 	tab: EditorTab
 	onTab: (tab: EditorTab) => void
-	dialog: EditorDialog | null
-	onDialog: (dialog: EditorDialog | null) => void
-	onViewAsVisitor: () => void
+	/** Closes any open dialog (a checklist jump does). */
+	onDialog: (dialog: null) => void
+	strip: (shared: EditorShared) => ReactNode
+	dialogs?: (shared: EditorShared) => ReactNode
+	community?: boolean
 }) {
 	const document = editor.document as NonNullable<Ready["document"]>
 	const releaseFor = useCardReleases(event, index)
@@ -135,10 +157,14 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 	const [beside, setBeside] = useRememberedOpen("guide-editor-beside")
 	const hydrated = useMemo(() => hydrateGuide(document, index, scenarios, editor.serverGuide), [document, index, scenarios, editor.serverGuide])
 	// The server's refusal when the last save was refused; the editor's own
-	// checks otherwise, so a problem shows while it is typed.
+	// checks otherwise (and a player's guide's caps), so a problem shows while
+	// it is typed.
 	const errors: EditorError[] = useMemo(
-		() => (editor.saveState === "invalid" ? editor.errors : validateDocument(document, index)),
-		[document, index, editor.errors, editor.saveState]
+		() =>
+			editor.saveState === "invalid"
+				? editor.errors
+				: [...validateDocument(document, index), ...(community ? communityCapErrors(document) : [])],
+		[document, index, editor.errors, editor.saveState, community]
 	)
 	const problemsByTab = useMemo(() => errorsByTab(errors, document), [errors, document])
 	const rows = useMemo(() => rowsByTab(document), [document])
@@ -159,11 +185,10 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 	)
 
 	const context: GuideEditorContextType = useMemo(
-		() => ({ document, update: editor.update, index, event, errors, hydrated, releaseFor }),
-		[document, editor.update, index, event, errors, hydrated, releaseFor]
+		() => ({ document, update: editor.update, index, event, errors, hydrated, releaseFor, community }),
+		[document, editor.update, index, event, errors, hydrated, releaseFor, community]
 	)
-
-	const closeDialog = () => onDialog(null)
+	const shared: EditorShared = { document, errors, missing, problemsByTab, beside, setBeside, closeDialog: () => onDialog(null) }
 
 	return (
 		<GuideEditorContext.Provider value={context}>
@@ -176,25 +201,7 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 					    (Henry, 2026-11-26). Opaque behind, like the reader's style
 					    tabs. Not on a phone, where it wraps to several rows. */}
 					<div className="md:sticky md:top-(--pvp-below-tabs,0px) md:z-20 md:-mt-1 md:bg-gray-900 md:pt-1">
-					<EditorHeader
-						visibility={document.visibility}
-						toolsPublic={document.tools_public}
-						saveState={editor.saveState}
-						saveError={editor.saveError}
-						problems={errors.length}
-						canUndo={editor.canUndo}
-						canRedo={editor.canRedo}
-						onUndo={editor.undo}
-						onRedo={editor.redo}
-						onSaveNow={() => void editor.saveNow()}
-						onViewAsVisitor={() => {
-							void editor.saveNow()
-							onViewAsVisitor()
-						}}
-						beside={beside}
-						onBeside={setBeside}
-						onOpen={onDialog}
-					/>
+						{strip(shared)}
 					</div>
 					<Checklist missing={missing} errors={problemsByTab} onJump={jump} />
 					<EditorTabs tabs={editorTabsFor(document)} tab={tab} rows={rows} errors={problemsByTab} onChange={onTab} />
@@ -207,61 +214,121 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 						aria-label="The guide as visitors will see it"
 						className="sticky top-[calc(var(--pvp-below-tabs,3.5rem)+0.5rem)] hidden max-h-[calc(var(--pvp-viewport-h,100dvh)-var(--pvp-below-tabs,3.5rem)-1rem)] min-w-0 overflow-y-auto rounded-xl border border-gray-700 p-3 2xl:block"
 					>
-						{/* The style follows the editor's tab; the Guide tab shows All. */}
-						<PvpGuideView
-							guide={hydrated}
-							style={tab === "guide" ? "all" : tab}
-							onStyleChange={(style) => onTab(style === "all" ? "guide" : style)}
-							event={event}
-						/>
+						{/* The style follows the editor's tab; the Guide tab shows All.
+						    A player's guide is drawn as a reader will meet it. The
+						    reader's style tabs stick at the page's offset under the View
+						    tabs; this box scrolls on its own, so they stick at its top
+						    instead of hanging over the umas partway down (minus its p-3,
+						    or the umas peek through the padding above them). */}
+						<div style={{ "--pvp-below-tabs": "-0.75rem" } as CSSProperties}>
+						<UntrustedTextContext.Provider value={community}>
+						<CommunityGuideContext.Provider value={community}>
+							<PvpGuideView
+								guide={hydrated}
+								style={tab === "guide" ? "all" : tab}
+								onStyleChange={(style) => onTab(style === "all" ? "guide" : style)}
+								event={event}
+							/>
+						</CommunityGuideContext.Provider>
+						</UntrustedTextContext.Provider>
+						</div>
 					</aside>
 				)}
 				</div>
 
 				{editor.conflict && <ConflictDialog onLoadTheirs={editor.loadTheirs} onKeepMine={editor.keepMine} />}
-				{dialog === "visibility" && (
-					<VisibilityDialog
-						visibility={document.visibility}
-						toolsPublic={document.tools_public}
-						missing={missing}
-						errors={problemsByTab}
-						onConfirm={async (visibility, toolsPublic) => {
-							const refused = await editor.setVisibility(visibility, toolsPublic)
-							if (!refused) toast.success(VISIBILITY_TOASTS[visibility])
-							return refused
-						}}
-						onClose={closeDialog}
-					/>
-				)}
-				{dialog === "copy" && <CopyFromDialog guides={editor.guides} currentId={document.id} runAction={editor.runAction} onClose={closeDialog} />}
-				{dialog === "sheet" && <SheetDialog runAction={editor.runAction} onClose={closeDialog} />}
-				{dialog === "greens" && <TrackGreensDialog runAction={editor.runAction} onClose={closeDialog} />}
-				{dialog === "revisions" && (
-					<RevisionsDialog
-						guideId={document.id}
-						onRestore={(old) => {
-							editor.restore(old)
-							toast.success("Revision restored. It saves in a moment.")
-						}}
-						onClose={closeDialog}
-					/>
-				)}
-				{dialog === "delete" && (
-					<DeleteDialog
-						isPublished={document.visibility !== "private"}
-						onConfirm={async () => {
-							const refused = await editor.remove()
-							if (!refused) toast.success("Guide deleted.")
-							return refused
-						}}
-						onClose={closeDialog}
-					/>
-				)}
+				{dialogs?.(shared)}
 			</UmaMentionsContext.Provider>
 			</SkillMentionsContext.Provider>
 		</GuideEditorContext.Provider>
 	)
 }
 
-export default GuideEditor
+function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDialog, onViewAsVisitor }: {
+	event: RaceEvent
+	editor: Ready
+	index: Extract<ReturnType<typeof usePvpCatalogue>, { status: "ready" }>
+	scenarios: ReturnType<typeof useCalculatorData>["scenarioData"]
+	tab: EditorTab
+	onTab: (tab: EditorTab) => void
+	dialog: EditorDialog | null
+	onDialog: (dialog: EditorDialog | null) => void
+	onViewAsVisitor: () => void
+}) {
+	return (
+		<EditorBody
+			event={event}
+			editor={editor}
+			index={index}
+			scenarios={scenarios}
+			tab={tab}
+			onTab={onTab}
+			onDialog={onDialog}
+			strip={({ document, errors, beside, setBeside }) => (
+				<EditorHeader
+					visibility={document.visibility}
+					toolsPublic={document.tools_public}
+					saveState={editor.saveState}
+					saveError={editor.saveError}
+					problems={errors.length}
+					canUndo={editor.canUndo}
+					canRedo={editor.canRedo}
+					onUndo={editor.undo}
+					onRedo={editor.redo}
+					onSaveNow={() => void editor.saveNow()}
+					onViewAsVisitor={() => {
+						void editor.saveNow()
+						onViewAsVisitor()
+					}}
+					beside={beside}
+					onBeside={setBeside}
+					onOpen={onDialog}
+				/>
+			)}
+			dialogs={({ document, missing, problemsByTab, closeDialog }) => (
+				<>
+					{dialog === "visibility" && (
+						<VisibilityDialog
+							visibility={document.visibility}
+							toolsPublic={document.tools_public}
+							missing={missing}
+							errors={problemsByTab}
+							onConfirm={async (visibility, toolsPublic) => {
+								const refused = await editor.setVisibility(visibility, toolsPublic)
+								if (!refused) toast.success(VISIBILITY_TOASTS[visibility])
+								return refused
+							}}
+							onClose={closeDialog}
+						/>
+					)}
+					{dialog === "copy" && <CopyFromDialog guides={editor.guides} currentId={document.id} runAction={editor.runAction} onClose={closeDialog} />}
+					{dialog === "sheet" && <SheetDialog runAction={editor.runAction} onClose={closeDialog} />}
+					{dialog === "greens" && <TrackGreensDialog runAction={editor.runAction} onClose={closeDialog} />}
+					{dialog === "revisions" && (
+						<RevisionsDialog
+							guideId={document.id}
+							onRestore={(old) => {
+								editor.restore(old)
+								toast.success("Revision restored. It saves in a moment.")
+							}}
+							onClose={closeDialog}
+						/>
+					)}
+					{dialog === "delete" && (
+						<DeleteDialog
+							isPublished={document.visibility !== "private"}
+							onConfirm={async () => {
+								const refused = await editor.remove()
+								if (!refused) toast.success("Guide deleted.")
+								return refused
+							}}
+							onClose={closeDialog}
+						/>
+					)}
+				</>
+			)}
+		/>
+	)
+}
 
+export default GuideEditor

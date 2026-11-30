@@ -28,6 +28,7 @@ import { ArrowRight, MessageSquare } from "lucide-react"
 import { SECTION } from "./guideStyles"
 import { AnyTypeLine, FaceTile, MiniCard, MiniNoteSlot, SkillCell } from "./PvpTiles"
 import { guideCommentCount } from "../../services/guideComments"
+import { useIsCommunityGuide } from "./communityGuideContext"
 import { noteOnlyType, parseSlotNote, rarityLabel, type DeckStatType } from "../../utils/deckNotes"
 import { countLabel } from "../../utils/plural"
 import {
@@ -90,6 +91,8 @@ function StylePreview({ guide, style, rank, onOpen, scenarioName }: {
 	const ladder = decks.filter((deck) => !deck.is_highlighted)
 	const swapIns = decks.filter((deck) => deck.is_highlighted)
 	const comments = guideCommentCount(guide, style)
+	// A community guide has one thread, the post's, and no thread per style.
+	const community = useIsCommunityGuide()
 	const more = (count: number) => <MoreChip count={count} label={label} onOpen={onOpen} />
 	return (
 		<section className={SECTION} aria-label={label}>
@@ -102,12 +105,16 @@ function StylePreview({ guide, style, rank, onOpen, scenarioName }: {
 				<button
 					type="button"
 					onClick={onOpen}
-					aria-label={`Open ${label}, ${countLabel(comments, "comment")}`}
+					aria-label={community ? `Open ${label}` : `Open ${label}, ${countLabel(comments, "comment")}`}
 					className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-gray-400 transition hover:text-gray-100"
 				>
-					<MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-					{comments}
-					<span className="text-gray-600" aria-hidden="true">·</span>
+					{!community && (
+						<>
+							<MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+							{comments}
+							<span className="text-gray-600" aria-hidden="true">·</span>
+						</>
+					)}
 					Open {label}
 					<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
 				</button>

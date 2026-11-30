@@ -39,7 +39,7 @@ import {
 } from "../services/guideEditorFetchCalls"
 import { toPayload } from "../utils/guideDocument"
 import { refForRaceEvent, sameEvent, type PvpEventRef } from "../utils/pvpEvent"
-import type { EditableGuideRow, EditableList, EditorError, GuideDocument } from "../types/guideDocument"
+import type { EditableGuideRow, EditableList, EditorError, GuideDocument, GuideDocumentPut } from "../types/guideDocument"
 import type { GuideVisibility, PvpGuide } from "../types/pvpGuide"
 import type { RaceEvent } from "../types"
 
@@ -95,6 +95,27 @@ export interface GuideEditor {
 	runAction: (name: GuideActionName, body: Record<string, unknown>) => Promise<GuideActionResult>
 	/** Replace the document with an earlier revision's (a save follows). */
 	restore: (document: GuideDocument) => void
+	/** Take a server answer whole (a community guide started over): no save follows. */
+	takeAnswer: (answer: { document: GuideDocument; guide: PvpGuide }) => void
+	/**
+	 * The live document and whether any of it is still unsaved, read when
+	 * called. For an action that runs after `await saveNow()`: the render's
+	 * `document` is from before the save, so its version is already stale.
+	 */
+	latest: () => { document: GuideDocument | null; unsaved: boolean }
+}
+
+/**
+ * Where the document comes from and where its saves go, when it is not the
+ * site's guide for the event: a player's own guide (community guides,
+ * notes/community-guides-plan.md). The save loop, undo, the refusals and the
+ * 409 are the same; only the routes differ. Without one, the hook works on
+ * the site's guide as it always has.
+ */
+export interface GuideDocumentSource {
+	/** The document to edit, and the server's reader shape of it. */
+	load: (signal: AbortSignal) => Promise<{ document: GuideDocument; guide: PvpGuide | null }>
+	put: (id: number, body: GuideDocumentPut) => Promise<Response>
 }
 
 const FAILED = "The guide couldn't be saved. Your next change will try again."
@@ -106,9 +127,14 @@ function refOf(document: GuideDocument): PvpEventRef {
 	return { kind: document.event_type === "champions_meeting" ? "cm" : "loh", id: document.event }
 }
 
-export function useGuideDocument(event: RaceEvent, options: { autosaveMs?: number } = {}): GuideEditor {
+export function useGuideDocument(
+	event: RaceEvent,
+	options: { autosaveMs?: number; source?: GuideDocumentSource } = {}
+): GuideEditor {
 	const autosaveMs = options.autosaveMs ?? GUIDE_AUTOSAVE_MS
 	const ref = useMemo(() => refForRaceEvent(event), [event])
+	// Fixed for the hook's life: the editor is keyed by what it edits.
+	const [source] = useState(options.source)
 
 	const [state, setState] = useState<GuideEditorStatus>({ status: "loading" })
 	const [document, setDocument] = useState<GuideDocument | null>(null)
@@ -149,6 +175,14 @@ export function useGuideDocument(event: RaceEvent, options: { autosaveMs?: numbe
 		const controller = new AbortController()
 		let live = true
 		;(async () => {
+			if (source) {
+				const loaded = await source.load(controller.signal)
+				if (!live) return
+				place(loaded.document)
+				setServerGuide(loaded.guide)
+				setState({ status: "ready" })
+				return
+			}
 			const listResponse = await guideEditableFetch(controller.signal)
 			if (!live) return
 			if (listResponse.status === 403) {
@@ -180,7 +214,7 @@ export function useGuideDocument(event: RaceEvent, options: { autosaveMs?: numbe
 			live = false
 			controller.abort()
 		}
-	}, [place, ref])
+	}, [place, ref, source])
 
 	// ── Saving ──
 	const save = useCallback(async () => {
@@ -190,11 +224,13 @@ export function useGuideDocument(event: RaceEvent, options: { autosaveMs?: numbe
 		dirty.current = false
 		setSaveState("saving")
 		try {
-			const response = await guideDocumentPut(current.id, toPayload(current))
+			const response = await (source ? source.put(current.id, toPayload(current)) : guideDocumentPut(current.id, toPayload(current)))
 			if (response.status === 200) {
 				const answer = (await response.json()) as SaveAnswer
 				setServerGuide(answer.guide)
-				primePvpGuide(refOf(answer.document), answer.guide)
+				// The site's guide primes the Recommendations view; a player's
+				// working copy is nobody's reading yet.
+				if (!source) primePvpGuide(refOf(answer.document), answer.guide)
 				setErrors([])
 				const latest = documentRef.current
 				if (editsSinceSave.current === 0 || !latest) {
@@ -230,7 +266,7 @@ export function useGuideDocument(event: RaceEvent, options: { autosaveMs?: numbe
 			setSaveState("error")
 			dirty.current = true
 		}
-	}, [place])
+	}, [place, source])
 
 	const { startTimer, saveNow: flush, cancelTimer } = useAutoSave({ saveFn: save, delayMs: autosaveMs })
 
@@ -422,6 +458,17 @@ export function useGuideDocument(event: RaceEvent, options: { autosaveMs?: numbe
 		[update]
 	)
 
+	const takeAnswer = useCallback(
+		(answer: { document: GuideDocument; guide: PvpGuide }) => {
+			cancelTimer()
+			adopt(answer.document)
+			setServerGuide(answer.guide)
+		},
+		[adopt, cancelTimer]
+	)
+
+	const latest = useCallback(() => ({ document: documentRef.current, unsaved: dirty.current }), [])
+
 	return {
 		state,
 		document,
@@ -444,5 +491,7 @@ export function useGuideDocument(event: RaceEvent, options: { autosaveMs?: numbe
 		remove,
 		runAction,
 		restore,
+		takeAnswer,
+		latest,
 	}
 }

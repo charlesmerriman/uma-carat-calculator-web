@@ -17,10 +17,11 @@
  *
  * PvP only: the Timeline's drawer draws its own map and never folds.
  */
+import { useEffect } from "react"
 import { ChevronDown } from "lucide-react"
 import type { RaceCourse, RaceEvent } from "../../types"
 import type { PvpGuide } from "../../types/pvpGuide"
-import { COURSE_MAP_ID, setMapOpen, useCourseFocus, useMapOpenChoice, type MapPlace } from "../../services/courseMapStore"
+import { clearCoursePins, COURSE_MAP_ID, setCourseMapOnPage, setMapOpen, useLitSkills, useMapOpenChoice, type MapPlace } from "../../services/courseMapStore"
 import { useNarrowScreen } from "../../hooks/useNarrowScreen"
 import CourseHeadline from "./CourseHeadline"
 import CourseSection from "./CourseSection"
@@ -38,10 +39,25 @@ export default function CourseFold({ course, event, guide, place }: {
 }) {
 	const narrow = useNarrowScreen()
 	const choice = useMapOpenChoice(place)
-	const lit = useCourseFocus() !== null
+	// A hovered skill or a pinned one: either opens the map to show it.
+	const lit = useLitSkills().length > 0
+	// A guide's skills can be pinned while this is on the page, folded or not.
+	useEffect(() => {
+		setCourseMapOnPage(true)
+		return () => setCourseMapOnPage(false)
+	}, [])
+	// Pins belong to this course's map and to the tab they were made on: gone
+	// with either (another event, leaving the page, Recommendations to My team,
+	// where no chip is left to click a pin off and it would hold the map open).
+	// Here and not in CourseSection, which unmounts on every fold.
+	useEffect(() => clearCoursePins, [course.id, place])
 	const open = lit || (choice ?? (place === "guide" && !narrow))
 
-	if (open) return <CourseSection course={course} event={event} guide={guide} onFold={() => setMapOpen(place, false)} />
+	if (open) return <CourseSection course={course} event={event} guide={guide} onFold={() => {
+		// A pinned skill would hold the map open (`lit`), so hiding it unpins.
+		clearCoursePins()
+		setMapOpen(place, false)
+	}} />
 	return (
 		<div id={COURSE_MAP_ID} className="border-t border-gray-700/70 p-3 sm:p-4">
 			<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">

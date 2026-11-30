@@ -10,7 +10,7 @@ import CourseSection from "../components/course/CourseSection"
 import CourseTrack from "../components/course/CourseTrack"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { schematicShape } from "../utils/courseSchematic"
-import { layerLanes, shapeBounds, withLapRings } from "../utils/courseGeometry"
+import { LANE_EDGE, layerLanes, shapeBounds, withLapRings } from "../utils/courseGeometry"
 import { CHUKYO_1200, NAKAYAMA_2500, NAKAYAMA_3600, TOKYO_DIRT_1600 } from "./courseFixtures"
 
 /** The shape endpoint answers with `shape` (null: a course with no path file). */
@@ -317,6 +317,16 @@ describe("the layer arcs run on the track (Henry, 2026-11-25)", () => {
 				}
 			}
 		}
+	})
+
+	it("leaves a strip of track between two neighbouring lanes, edges included (owner, 2026-11-29)", () => {
+		// Two lit skills over the same metres must read as two ribbons, not one band.
+		for (const groups of [2, 3]) {
+			const { offset, stroke } = layerLanes(false, groups)
+			const gap = offset(1) - offset(0) - stroke - LANE_EDGE * 2
+			expect(gap).toBeGreaterThan(0)
+		}
+		expect(layerLanes(false, 2).offset(1) - layerLanes(false, 2).offset(0) - layerLanes(false, 2).stroke - LANE_EDGE * 2).toBeGreaterThanOrEqual(0.15)
 	})
 
 	it("puts one group on the centre line", () => {

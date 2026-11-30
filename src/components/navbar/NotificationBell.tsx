@@ -1,0 +1,243 @@
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Link } from "react-router-dom"
+import { Bell, BookOpen, ScrollText, Trophy } from "lucide-react"
+import { useAccount } from "../../services/AuthContext"
+import { useMarkRead, useNotificationList, useUnreadCount } from "../../services/notificationQueries"
+import { Avatar } from "../account/Avatar"
+import { OguriSpinner } from "../OguriSpinner"
+import { formatDate } from "../../utils/dateFormat"
+import { formatTimeAgo } from "../../utils/relativeDate"
+import { posterName } from "../../utils/galleryText"
+import { whereText } from "../../utils/notificationText"
+import { NAV_ICON_BUTTON, NAV_POPOVER } from "./navStyles"
+import type { BannerNotification, CommentNotification, NotificationItem } from "../../types/notifications"
+
+/**
+ * The bell: a button beside the menu with the unread count, and a panel that
+ * floats under it (owner, 2026-11-30; notes/comment-notifications-plan.md).
+ * Signed in only.
+ *
+ * DRAWN ONLY ONCE THE ACCOUNT HAS LOADED. `isLoggedIn` is known at once, but
+ * the first count comes with GET /account, and the prerender has no account
+ * at all, so a prerendered page never draws a bell and nothing here reads the
+ * clock or the window during a build.
+ *
+ * Opening the panel fetches the list (which still marks what's new) and then
+ * marks everything read, so the badge goes to zero. Closes the way the menu
+ * does: outside click, Escape, or following a row.
+ */
+export const NotificationBell = () => {
+	const { isLoggedIn, account } = useAccount()
+	const handle = isLoggedIn && account ? account.username : null
+	const [open, setOpen] = useState(false)
+	const containerRef = useRef<HTMLDivElement>(null)
+	const triggerRef = useRef<HTMLButtonElement>(null)
+	const count = useUnreadCount(handle, account?.unread_notifications)
+	const list = useNotificationList(handle, open)
+	const markRead = useMarkRead(handle)
+	const { mutate: markAllRead } = markRead
+
+	// Mark read once the list for this opening has arrived, so it still shows
+	// which items were new.
+	const listUpdatedAt = list.dataUpdatedAt
+	useEffect(() => {
+		if (open && list.isSuccess && listUpdatedAt > 0) markAllRead()
+	}, [open, list.isSuccess, listUpdatedAt, markAllRead])
+
+	useEffect(() => {
+		if (!open) return
+		const handlePointerDown = (event: PointerEvent) => {
+			if (containerRef.current && !containerRef.current.contains(event.target as Node)) setOpen(false)
+		}
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				setOpen(false)
+				triggerRef.current?.focus()
+			}
+		}
+		document.addEventListener("pointerdown", handlePointerDown)
+		document.addEventListener("keydown", handleKeyDown)
+		return () => {
+			document.removeEventListener("pointerdown", handlePointerDown)
+			document.removeEventListener("keydown", handleKeyDown)
+		}
+	}, [open])
+
+	if (handle === null) return null
+
+	const unread = count.data ?? 0
+	const label = unread > 0 ? `Notifications, ${unread} new` : "Notifications"
+
+	return (
+		<div ref={containerRef} className="relative">
+			<button
+				ref={triggerRef}
+				type="button"
+				onClick={() => setOpen((prev) => !prev)}
+				aria-label={label}
+				aria-haspopup="dialog"
+				aria-expanded={open}
+				title="Notifications"
+				className={`${NAV_ICON_BUTTON} relative ${open ? "border-brand/70 text-brand" : ""}`}
+			>
+				<Bell className="h-4 w-4" aria-hidden="true" />
+				{unread > 0 && (
+					<span
+						aria-hidden="true"
+						className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold leading-none text-white"
+					>
+						{unread > 9 ? "9+" : unread}
+					</span>
+				)}
+			</button>
+			{open && (
+				<div
+					role="dialog"
+					aria-label="Notifications"
+					// Fixed to the window's right edge on a phone, where the bell sits
+					// mid-row and a panel anchored to it would run off the left side.
+					className={`${NAV_POPOVER} fixed inset-x-2 top-14 z-50 flex max-h-[min(32rem,calc(100dvh-5rem))] flex-col overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96`}
+				>
+					<div className="flex items-center justify-between border-b border-gray-700 px-4 py-2.5">
+						<h2 className="text-sm font-semibold text-gray-100">Notifications</h2>
+						<Link to="/account#notifications" onClick={() => setOpen(false)} className="text-xs text-gray-400 hover:text-gray-100 hover:underline">
+							Settings
+						</Link>
+					</div>
+					<div className="min-h-0 flex-1 overflow-y-auto">
+						{list.isPending ? (
+							<div className="flex justify-center py-8"><OguriSpinner size="sm" /></div>
+						) : list.isError ? (
+							<p className="px-4 py-6 text-sm text-gray-400">{list.error.message}</p>
+						) : list.data.items.length === 0 ? (
+							<p className="px-4 py-6 text-sm text-gray-400">Nothing yet.</p>
+						) : (
+							<ul className="divide-y divide-gray-700/70">
+								{list.data.items.map((item) => (
+									<li key={item.id}>
+										<NotificationRow item={item} onFollow={() => setOpen(false)} />
+									</li>
+								))}
+							</ul>
+						)}
+					</div>
+				</div>
+			)}
+		</div>
+	)
+}
+
+/** One row: a link to whatever it's about, new ones on a tinted ground. */
+function NotificationRow({ item, onFollow }: { item: NotificationItem; onFollow: () => void }) {
+	return (
+		<Link
+			to={item.link}
+			onClick={onFollow}
+			data-unread={item.read ? undefined : ""}
+			className={`flex gap-3 px-4 py-3 transition hover:bg-gray-700/60 ${item.read ? "" : "bg-brand/10"}`}
+		>
+			<RowBody item={item} />
+		</Link>
+	)
+}
+
+function RowBody({ item }: { item: NotificationItem }) {
+	switch (item.kind) {
+		case "comments":
+			return <CommentRow item={item} />
+		case "banner_confirmed":
+		case "banner_started":
+		case "banner_ending":
+			return <BannerRow item={item} />
+		case "changelog":
+			return (
+				<IconRow icon={<ScrollText className="h-4 w-4" />} when={item.created_at}>
+					The changelog has been updated{item.version ? ` (${item.version})` : ""}.
+				</IconRow>
+			)
+		case "pvp_registration":
+			return (
+				<IconRow icon={<Trophy className="h-4 w-4" />} when={item.created_at}>
+					Registration for <strong className="font-semibold text-gray-100">{item.event}</strong> is open.
+				</IconRow>
+			)
+		case "pvp_guide":
+			return (
+				<IconRow icon={<BookOpen className="h-4 w-4" />} when={item.created_at}>
+					The <strong className="font-semibold text-gray-100">{item.event}</strong> guide is up.
+				</IconRow>
+			)
+	}
+}
+
+/** "3 hours ago", with the full date on hover. */
+function When({ at }: { at: string }) {
+	return (
+		<time dateTime={at} title={formatDate(at)} className="mt-1 block text-xs text-gray-500">
+			{formatTimeAgo(at)}
+		</time>
+	)
+}
+
+function IconRow({ icon, when, children }: { icon: ReactNode; when: string; children: ReactNode }) {
+	return (
+		<>
+			<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-gray-600 text-brand">
+				{icon}
+			</span>
+			<span className="min-w-0 text-sm text-gray-300">
+				{children}
+				<When at={when} />
+			</span>
+		</>
+	)
+}
+
+function CommentRow({ item }: { item: CommentNotification }) {
+	const verb = item.reason === "reply" ? "replied to you on" : "commented on"
+	return (
+		<>
+			{/* self-start: the row is a flex line, and a stretched frame grew to
+			    the row's full height (a tall card where a square belongs). */}
+			<Avatar src={item.who.portrait} layers={item.who.portrait_layers} size="md" className="self-start" />
+			<span className="min-w-0 text-sm text-gray-300">
+				<strong className="font-semibold text-gray-100">{posterName(item.who)}</strong> {verb} {whereText(item.where)}
+				<span className="mt-0.5 line-clamp-2 block text-gray-400">{item.snippet}</span>
+				<When at={item.created_at} />
+			</span>
+		</>
+	)
+}
+
+const BANNER_HEADLINES: Record<BannerNotification["kind"], string> = {
+	banner_confirmed: "Global dates confirmed",
+	banner_started: "Now live",
+	banner_ending: "On your plan, ends within a day",
+}
+
+/** The detailed row (owner: "the timeline banner event can be more detailed"):
+ * the banner's art, who's on it and its Global dates. */
+function BannerRow({ item }: { item: BannerNotification }) {
+	const { banner } = item
+	// Confirmed: the whole run. Live or ending: when it ends, which is what
+	// matters by then.
+	const dates =
+		item.kind === "banner_confirmed"
+			? banner.starts_at && `${formatDate(banner.starts_at)} to ${formatDate(banner.ends_at)}`
+			: banner.ends_at && `Ends ${formatDate(banner.ends_at)}`
+	return (
+		<span className="min-w-0 flex-1">
+			<span className="block text-xs font-semibold uppercase tracking-wide text-brand">{BANNER_HEADLINES[item.kind]}</span>
+			<span className="mt-1 flex gap-3">
+				{banner.image ? (
+					<img src={banner.image} alt="" loading="lazy" className="h-14 w-24 shrink-0 rounded-md object-cover" />
+				) : null}
+				<span className="min-w-0 text-sm">
+					<span className="line-clamp-2 font-semibold text-gray-100">{banner.title}</span>
+					{dates && <span className="mt-0.5 block text-xs text-gray-400">{dates}</span>}
+					<When at={item.created_at} />
+				</span>
+			</span>
+		</span>
+	)
+}

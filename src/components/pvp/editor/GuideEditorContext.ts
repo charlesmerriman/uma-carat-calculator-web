@@ -24,6 +24,11 @@ export interface GuideEditorContextType {
 	hydrated: PvpGuide
 	/** Whether a card is out by the event (utils/cardRelease.ts), for the pickers' notes. */
 	releaseFor: ReleaseCheck
+	/**
+	 * A player's own guide (community guides): the staff-only parts are not
+	 * drawn (the "under construction" banner, notes for editors).
+	 */
+	community?: boolean
 }
 
 export const GuideEditorContext = createContext<GuideEditorContextType | undefined>(undefined)
