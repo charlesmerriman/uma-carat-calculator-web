@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: November 29, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: November 30, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -160,6 +160,16 @@ export const PrivacyPolicy: React.FC = () => {
 						they lost, and the uma that won each race, reach us. Other players&apos; names,
 						account ids and builds in those files never
 						leave your device.
+					</p>
+					<p className={paragraph}>
+						If you&apos;re signed in, the notification bell keeps a list of the comments left
+						on your posts and the replies to your comments: which comment it was, and whether
+						you&apos;ve opened the bell since. It doesn&apos;t keep a copy of the comment. The bell
+						shows it as it stands in its thread, and a comment that&apos;s removed or deleted
+						drops off the list. We keep your newest 50, and the list is deleted with your
+						account. We also store which kinds of notification you turned off on your account
+						page, and when you last opened the bell. Site news (banners, events, the changelog)
+						is worked out for everyone and isn&apos;t stored per person.
 					</p>
 
 					<h2 className={heading}>The PvP Gallery</h2>
