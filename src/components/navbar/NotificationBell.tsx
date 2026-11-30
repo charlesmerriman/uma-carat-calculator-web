@@ -197,7 +197,9 @@ function CommentRow({ item }: { item: CommentNotification }) {
 	const verb = item.reason === "reply" ? "replied to you on" : "commented on"
 	return (
 		<>
-			<Avatar src={item.who.portrait} layers={item.who.portrait_layers} size="md" />
+			{/* self-start: the row is a flex line, and a stretched frame grew to
+			    the row's full height (a tall card where a square belongs). */}
+			<Avatar src={item.who.portrait} layers={item.who.portrait_layers} size="md" className="self-start" />
 			<span className="min-w-0 text-sm text-gray-300">
 				<strong className="font-semibold text-gray-100">{posterName(item.who)}</strong> {verb} {whereText(item.where)}
 				<span className="mt-0.5 line-clamp-2 block text-gray-400">{item.snippet}</span>
