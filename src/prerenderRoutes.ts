@@ -30,6 +30,9 @@ export const PRERENDER_ROUTES = [
 	"/app",
 	"/app/timeline",
 	"/app/selectors",
+	// The Pull Plan Library, open to everyone since 2026-11-30. The feed loads
+	// in the browser; the prerender carries the page's frame and head tags.
+	"/app/plans",
 	"/app/legend-races",
 	"/app/pvp",
 	// The Encyclopedia's three lists. Its uma, card and skill pages are not

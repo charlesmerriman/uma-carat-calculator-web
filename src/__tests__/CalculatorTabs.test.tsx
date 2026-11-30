@@ -4,7 +4,7 @@
  * screen (the navbar's Calculator tab and AppShell both ask).
  */
 
-import { render, screen, within } from "@testing-library/react"
+import { cleanup, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
@@ -27,16 +27,15 @@ function renderTabs(path: string, earlyAccess: boolean) {
 }
 
 describe("CalculatorTabs", () => {
-	it("offers the calculator and Selectors to everyone", () => {
-		const bar = renderTabs("/app", false)
-		expect(bar.getByRole("link", { name: "Calculator" })).toHaveAttribute("href", "/app")
-		expect(bar.getByRole("link", { name: "Selectors" })).toHaveAttribute("href", "/app/selectors")
-		expect(bar.queryByRole("link", { name: "Pull Plan Library" })).toBeNull()
-	})
-
-	it("adds the Pull Plan Library with early access", () => {
-		const bar = renderTabs("/app", true)
-		expect(bar.getByRole("link", { name: "Pull Plan Library" })).toHaveAttribute("href", "/app/plans")
+	it("offers all three pages to everyone, early access or not", () => {
+		// The Pull Plan Library opened to everyone on 2026-11-30.
+		for (const earlyAccess of [false, true]) {
+			const bar = renderTabs("/app", earlyAccess)
+			expect(bar.getByRole("link", { name: "Calculator" })).toHaveAttribute("href", "/app")
+			expect(bar.getByRole("link", { name: "Selectors" })).toHaveAttribute("href", "/app/selectors")
+			expect(bar.getByRole("link", { name: "Pull Plan Library" })).toHaveAttribute("href", "/app/plans")
+			cleanup()
+		}
 	})
 
 	it("lights the open page only, never the calculator on every page under /app", () => {

@@ -337,10 +337,11 @@ describe('PlanSwitcher', () => {
 			)
 		}
 
-		it('offers no menu item without early access', async () => {
+		it('offers "Post this plan" to any account, early access or not', async () => {
+			// Open to everyone since 2026-11-30; the server still asks for a display name.
 			withAccess(false)
 			await openOptions()
-			expect(screen.queryByRole('menuitem', { name: /Post this plan/ })).toBeNull()
+			expect(screen.getByRole('menuitem', { name: 'Post this plan' })).toBeInTheDocument()
 		})
 
 		it('puts "Post this plan" in the menu, and no Library button on the bar', async () => {

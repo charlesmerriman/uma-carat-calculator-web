@@ -222,17 +222,12 @@ afterEach(() => {
 	vi.useRealTimers()
 })
 
-describe("the gate", () => {
-	it("shows the supporters-first note without early access, and asks for nothing", () => {
+describe("open to everyone", () => {
+	it("lists the plans without early access (the opening release, 2026-11-30)", async () => {
 		renderPage({ earlyAccess: false })
-		expect(screen.getByText(/The Pull Plan Library is for our Patreon supporters/)).toBeInTheDocument()
-		expect(planFeedFetch).not.toHaveBeenCalled()
-	})
-
-	it("shows the same note when the server refuses", async () => {
-		vi.mocked(planFeedFetch).mockImplementation(() => json({ error: "The Pull Plan Library is open to supporters first." }, 403))
-		renderPage()
-		expect(await screen.findByText(/The Pull Plan Library is for our Patreon supporters/)).toBeInTheDocument()
+		expect(await waitFor(() => rowOf("Plan P1"))).toBeInTheDocument()
+		expect(planFeedFetch).toHaveBeenCalled()
+		expect(screen.queryByText(/Patreon supporters/)).toBeNull()
 	})
 })
 

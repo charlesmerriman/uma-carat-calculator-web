@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { FormEvent, MouseEvent, ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Check, ChevronDown, Copy, Ellipsis, Megaphone, Pencil, Plus, Share2, Trash2, Wallet } from "lucide-react"
@@ -9,7 +9,6 @@ import type { PlanSharingChanges } from "../../types"
 import { sharedPlanLinkPath } from "../../utils/appRoutes"
 import { hasPlansBar } from "../../utils/plansBar"
 import { NAV_POPOVER } from "../navbar/navStyles"
-import { AuthContext } from "../../services/AuthContext"
 import { PostPlanDialog } from "../community-plans/PostPlanDialog"
 
 /**
@@ -167,9 +166,6 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 		resetPlanLink
 	} = useCalculatorData()
 
-	// Early access first (Community plans, Design 8): "Post this plan"
-	// shows only to accounts that pass.
-	const earlyAccess = useContext(AuthContext)?.account?.early_access === true
 	const [posting, setPosting] = useState(false)
 	const [open, setOpen] = useState(false)
 	const [face, setFace] = useState<Face>("list")
@@ -275,7 +271,9 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 	const publicId = activePlan.public_id
 	const isShared = activePlan.is_shared === true
 	// Undefined on an API older than Community plans, which hides "Post this plan".
-	const canPost = earlyAccess && activePlan.post_public_id !== undefined
+	// Any account may post since the opening release (2026-11-30); the server
+	// still asks for a display name.
+	const canPost = activePlan.post_public_id !== undefined
 	const isPosted = activePlan.post_public_id != null
 
 	const draftFor = (kind: NameFormFace): string =>
