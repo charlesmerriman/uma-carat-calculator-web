@@ -33,6 +33,8 @@ const EXPECTED: Record<(typeof PRERENDER_ROUTES)[number], { title: string; phras
 	"/app": { title: `Calculator | ${SITE_NAME}`, phrase: "Loading your plan" },
 	"/app/timeline": { title: `Banner Timeline | ${SITE_NAME}`, phrase: "Loading your plan" },
 	"/app/selectors": { title: `Selector Tickets | ${SITE_NAME}`, phrase: "Loading your plan" },
+	// The Pull Plan Library, open to everyone since 2026-11-30.
+	"/app/plans": { title: `Pull Plan Library | ${SITE_NAME}`, phrase: "Loading your plan" },
 	// The title is the admin page row's (snapshot.json carries the seed's).
 	"/app/legend-races": { title: `Daily Legend Races | ${SITE_NAME}`, phrase: "Loading your plan" },
 	"/app/pvp": { title: `PvP Guides | ${SITE_NAME}`, phrase: "Loading your plan" },

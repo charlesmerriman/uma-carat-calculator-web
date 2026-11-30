@@ -22,22 +22,21 @@
  * `?post=` opens that post and scrolls to it. A post the current sort and
  * filters leave out of the list is shown on its own above it.
  *
- * EARLY ACCESS FIRST (Design 8). The page reads `account.early_access`;
- * without it, or on the server's 403, it shows the supporters-first note.
- * The server decides (plan_gallery.can_use); the page never decides alone.
+ * OPEN TO EVERYONE since the opening release (2026-11-30): guests read and
+ * copy, any account posts. It was early access first (Design 8); the server
+ * still decides (plan_gallery.can_use), so closing it again is the API's
+ * change; a refusal would show as the list's error state.
  */
 
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Loader2, SlidersHorizontal } from "lucide-react"
-import { AuthContext } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePlanFeed, usePlanPost } from "../../services/galleryQueries"
 import { HttpError } from "../../services/queryClient"
 import { GALLERY_FEED_STEP, NO_PLAN_FILTERS } from "../../types/gallery"
 import type { PlanFeed, PlanPostRow, PlanSort, PlanWindow } from "../../types/gallery"
 import { REMEMBER_KEY, VIEW_PARAMS, filtersSet, readView, writeView, type PlanView } from "../../utils/planFeedView"
-import { SupportersFirstNote } from "../SupportersFirstNote"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PostPlanDialog } from "./PostPlanDialog"
@@ -59,18 +58,6 @@ const WINDOWS: Array<{ value: PlanWindow; label: string }> = [
 ]
 
 export const CommunityPlansPage = () => {
-	const auth = useContext(AuthContext)
-	if (!auth?.account?.early_access) {
-		return (
-			<div className={CONTAINER}>
-				<SupportersFirstNote feature="The Pull Plan Library is" />
-			</div>
-		)
-	}
-	return <CommunityPlansBody />
-}
-
-function CommunityPlansBody() {
 	const [params, setParams] = useSearchParams()
 	const view = readView(params)
 	const openId = params.get("post")
@@ -81,7 +68,6 @@ function CommunityPlansBody() {
 	// A guest has no plan list (activePlanId null): nothing to post from here.
 	const activePlan = plans.find((plan) => plan.id === activePlanId)
 	const feed = usePlanFeed({ ...view, limit })
-	const refused = feed.error instanceof HttpError && feed.error.status === 403
 
 	// Put back the last view on a visit whose address has none, and remember
 	// each new one. Both in effects: see the header.
@@ -139,14 +125,6 @@ function CommunityPlansBody() {
 		row.scrollIntoView({ block: "nearest" })
 		scrolledTo.current = openId
 	}, [openId, feed.data])
-
-	if (refused) {
-		return (
-			<div className={CONTAINER}>
-				<SupportersFirstNote feature="The Pull Plan Library is" />
-			</div>
-		)
-	}
 
 	const results = feed.data?.results ?? []
 	const soloId = openId && feed.data && !results.some((row) => row.public_id === openId) ? openId : null
