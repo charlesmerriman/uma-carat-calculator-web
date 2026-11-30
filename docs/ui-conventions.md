@@ -1025,6 +1025,21 @@ variant a free account somehow sends. The parent owns the write; the dialog
 closes only once the PATCH succeeds, so a refused pick leaves the grid open
 with the server's reason toasted ("Your tier covers 3 favorites.").
 
+
+### The notification bell (`components/navbar/NotificationBell.tsx`)
+
+Signed in only, beside the menu in all three signed-in spots of the bar, and drawn only
+once `/account` has loaded (so a prerendered page never has one). Server state is
+`services/notificationQueries.ts` (TanStack Query): the badge starts from
+`account.unread_notifications`, then polls `GET /notifications/count` every 5 minutes while
+the tab is visible and on focus. Opening the panel fetches the list (new items tinted,
+`data-unread`) and then posts `/notifications/read`, which zeroes the badge. Rows narrow on
+`item.kind` (`types/notifications.ts`); a comment's commenter is an `Avatar` (so
+`FramedUma`), a banner's art is its own picture. The Account page's Notifications card has a
+switch per kind in `NOTIFICATION_KINDS` order, saved as `notifications_off` through
+`PATCH /account`; the panel's Settings link lands on `/account#notifications`. Design and
+the API side: `notes/comment-notifications-plan.md`.
+
 ## Collection page (`components/collection/`)
 
 `/app/collection`: everything confirmed about the player's own game account (owner,

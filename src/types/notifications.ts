@@ -1,0 +1,88 @@
+/**
+ * The bell's items (GET /notifications; notes/comment-notifications-plan.md).
+ *
+ * Every item says its `kind`, and the kind decides the rest of its shape, so
+ * the union is narrowed on `kind` and nothing sniffs for a field.
+ */
+
+import type { GalleryPoster } from "./gallery"
+
+/**
+ * Every kind, in the Account page's order. The keys are the API's
+ * (notifications.KINDS) and what `notifications_off` stores.
+ */
+export const NOTIFICATION_KINDS = [
+	"comments",
+	"changelog",
+	"banner_confirmed",
+	"banner_started",
+	"banner_ending",
+	"pvp_registration",
+	"pvp_guide",
+] as const
+
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
+
+interface ItemBase {
+	/** Stable across fetches: "comment-12", "banner-73-started". */
+	id: string
+	created_at: string
+	read: boolean
+	/** An in-app path. */
+	link: string
+}
+
+export interface CommentWhere {
+	/** A post's kind, or the site's own guide. */
+	kind: "team" | "plan" | "guide" | "official_guide"
+	/** Whether the post is the reader's own. */
+	own: boolean
+	/** The CM or LoH name; null on a plan post. */
+	event: string | null
+	/** An official guide's running style, "" for the whole guide. */
+	section: string
+}
+
+export interface CommentNotification extends ItemBase {
+	kind: "comments"
+	reason: "post" | "reply"
+	who: GalleryPoster
+	snippet: string
+	where: CommentWhere
+}
+
+export interface NotificationBanner {
+	id: number
+	/** The Timeline card's title: who is on it, or the banner's name. */
+	title: string
+	names: string[]
+	image: string | null
+	starts_at: string | null
+	ends_at: string | null
+}
+
+export interface BannerNotification extends ItemBase {
+	kind: "banner_confirmed" | "banner_started" | "banner_ending"
+	banner: NotificationBanner
+}
+
+export interface ChangelogNotification extends ItemBase {
+	kind: "changelog"
+	version: string
+}
+
+export interface EventNotification extends ItemBase {
+	kind: "pvp_registration" | "pvp_guide"
+	event: string
+}
+
+export type NotificationItem =
+	| CommentNotification
+	| BannerNotification
+	| ChangelogNotification
+	| EventNotification
+
+export interface NotificationList {
+	unread: number
+	items: NotificationItem[]
+}

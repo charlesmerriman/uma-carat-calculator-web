@@ -603,6 +603,22 @@ describe('AccountPage gallery', () => {
 		await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith({ show_shared_plans_on_card: true }))
 	})
 
+	it('has a switch per notification kind, stored as the kinds turned off', async () => {
+		mockedPatch.mockResolvedValue(response(200, {}))
+		signedIn(account({ notifications_off: ['changelog'] }))
+		renderPage()
+		const changelog = screen.getByRole('checkbox', { name: 'Changelog updates' })
+		const live = screen.getByRole('checkbox', { name: 'A banner goes live' })
+		expect(changelog).not.toBeChecked()
+		expect(live).toBeChecked()
+		fireEvent.click(live)
+		await waitFor(() =>
+			expect(mockedPatch).toHaveBeenCalledWith({ notifications_off: ['changelog', 'banner_started'] }),
+		)
+		fireEvent.click(changelog)
+		await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith({ notifications_off: [] }))
+	})
+
 	it('lets a supporter hide their tier in the gallery', async () => {
 		mockedPatch.mockResolvedValue(response(200, {}))
 		signedIn(account({ supporter: { is_supporter: true, tier: 'Junior Class', benefits: [] } }))
