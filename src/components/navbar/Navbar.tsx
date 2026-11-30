@@ -8,6 +8,7 @@ import { Wordmark } from "../Wordmark"
 import { OguriSpinner } from "../OguriSpinner"
 import { TeamDrawerButton } from "./TeamDrawerButton"
 import { SiteMenu } from "./SiteMenu"
+import { NotificationBell } from "./NotificationBell"
 import { navPlacesFor } from "./navPlaces"
 import { NAV_BUTTON, NAV_SAVE_BUTTON } from "./navStyles"
 import { SiteSearchButton, SiteSearchDialog } from "../search/SiteSearch"
@@ -145,7 +146,10 @@ export const Navbar = () => {
 	// link before it for a guest. The menu is there for everyone: it holds
 	// the theme and the info pages as well as the account.
 	const authButton = isLoggedIn ? (
-		<SiteMenu />
+		<>
+			<NotificationBell />
+			<SiteMenu />
+		</>
 	) : (
 		<>
 			<Link
@@ -215,6 +219,7 @@ export const Navbar = () => {
 										</div>
 									)}
 									{navControls}
+									<NotificationBell />
 									<SiteMenu />
 								</>
 							) : (
@@ -307,6 +312,7 @@ export const Navbar = () => {
 										)}
 									</div>
 									{navControls}
+									<NotificationBell />
 									<SiteMenu />
 								</>
 							) : (
