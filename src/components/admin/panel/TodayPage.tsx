@@ -1,8 +1,8 @@
 /**
  * Today: the panel's first page. Quick ways to add the records the team adds
- * most, and the latest changes. (What starts soon, with Confirmed or
- * Predicted, joins with the schedule board, PR 11; the needs-attention list
- * with PR 10.)
+ * most, what needs attention (AttentionList), the latest changes, and the
+ * Discord bot's next posts (BotPreview). (What starts soon, with Confirmed or
+ * Predicted, joins with the schedule board, PR 11.)
  */
 
 import { Link } from "react-router-dom"
@@ -10,6 +10,8 @@ import { Plus } from "lucide-react"
 import { useChanges, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { OguriSpinner } from "../../OguriSpinner"
 import { ADMIN_BUTTON } from "../form/adminStyles"
+import { AttentionList } from "./AttentionList"
+import { BotPreview } from "./BotPreview"
 import { ChangeList } from "./ChangeList"
 
 /** The adds the team makes most, in the order they come up. */
@@ -34,6 +36,7 @@ export const TodayPage = () => {
 					))}
 				</section>
 			)}
+			<AttentionList />
 			<section className="flex flex-col gap-2">
 				<h2 className="text-lg font-semibold text-gray-100">Latest changes</h2>
 				{changes.isPending ? (
@@ -46,6 +49,7 @@ export const TodayPage = () => {
 					<ChangeList changes={changes.data.results.slice(0, 10)} />
 				)}
 			</section>
+			<BotPreview />
 		</div>
 	)
 }

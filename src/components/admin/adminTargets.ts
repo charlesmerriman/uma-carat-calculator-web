@@ -71,6 +71,19 @@ export function adminNeighbour(step: 1 | -1): HTMLElement | null {
 	return at < 0 ? null : (list[at + step]?.element ?? null)
 }
 
+/** The ids of one kind of record drawn on the page now (the window's "On this page"). */
+export function pageRecordIds(resource: string): Set<string> {
+	return new Set(pageTargets(resource).map((target) => target.id))
+}
+
+/** Open the editor beside a record drawn on the page, scrolled into view first. */
+export function selectRecordOnPage(resource: string, id: string): boolean {
+	const target = pageTargets(resource).find((item) => item.id === id)
+	if (!target) return false
+	target.element.scrollIntoView?.({ block: "nearest" })
+	return selectElement(target.element)
+}
+
 /** Step the editor to the neighbouring record (J, K, Previous, Next). */
 export function stepAdminTarget(step: 1 | -1): boolean {
 	const next = adminNeighbour(step)

@@ -17,19 +17,11 @@ import { useEffect, useState } from "react"
 import { useImpact } from "../../../services/siteAdminQueries"
 import type { ImpactAnswer, ImpactDates, SaveBody } from "../../../types/siteAdmin"
 import { formatDate, formatTime, localZoneName } from "../../../utils/dateFormat"
+import { botPostWords } from "../botWords"
 
 const SETTLE_MS = 500
 /** Rows shown per list; one offset can move every later row on three calendars. */
 const SHOWN = 8
-
-const MILESTONES: Record<string, string> = {
-	tomorrow: "tomorrow",
-	live: "live now",
-	registration_opens: "registration opens",
-	round_one: "round one",
-	finals_registration_closing: "finals registration closing",
-	finals: "finals",
-}
 
 const at = (iso: string) => `${formatDate(iso)} ${formatTime(iso)}`
 
@@ -54,7 +46,7 @@ function moveText(before: ImpactDates, after: ImpactDates): string {
 }
 
 function botText(moment: ImpactAnswer["bot"][number]): string {
-	const what = `"${MILESTONES[moment.milestone] ?? moment.milestone}" for ${moment.name}`
+	const what = botPostWords(moment.milestone, moment.name)
 	if (moment.claimed && moment.before) return `Already announced ${what} (${at(moment.before)}): the bot won't post it again.`
 	if (moment.before && moment.after) return `The bot's ${what} post moves from ${at(moment.before)} to ${at(moment.after)}.`
 	if (moment.after) return `The bot will post ${what} on ${at(moment.after)}.`

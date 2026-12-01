@@ -10,13 +10,16 @@
  * list of every link of the rows in view, each opening in its own tab. A
  * list and not a burst of tabs, since a browser blocks one click that opens
  * many (notes/admin-mode-plan.md, PR 8).
+ *
+ * `?attention=<key>` is a needs-attention check's rows (PR 10): the API swaps
+ * the key for the ids, and a chip names the check, with a way back to every row.
  */
 
 import { useState } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ExternalLink, Plus, Search } from "lucide-react"
-import { useRecord, useResourceList, publish, siteAdminKeys, useSiteAdminSchema } from "../../../services/siteAdminQueries"
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ExternalLink, Plus, Search, X } from "lucide-react"
+import { useAttention, useRecord, useResourceList, publish, siteAdminKeys, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { siteAdminFetch } from "../../../services/siteAdminFetchCalls"
 import type { AdminRecord, DisplayValue } from "../../../types/siteAdmin"
 import { OguriSpinner } from "../../OguriSpinner"
@@ -82,6 +85,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 	const meta = schema.data?.resources.find((item) => item.name === resource)
 	const [search, setSearch] = useState(params.get("q") ?? "")
 	const [showSources, setShowSources] = useState(false)
+	const attention = useAttention()
 	// Warm the add form so "Add" opens straight away.
 	useRecord(resource, null)
 
@@ -152,6 +156,24 @@ export const LibraryTable = ({ section }: { section: string }) => {
 						))}
 					</select>
 				))}
+				{data.attention && (
+					<span className="flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 py-0.5 pr-1 pl-2.5 text-xs text-gray-100">
+						{attention.data?.checks.find((check) => check.key === data.attention)?.title ?? data.attention}
+						<button
+							type="button"
+							aria-label="Show every row"
+							onClick={() => {
+								const next = new URLSearchParams(params)
+								next.delete("attention")
+								next.delete("p")
+								setParams(next)
+							}}
+							className="rounded-full p-0.5 hover:bg-gray-700"
+						>
+							<X className="h-3.5 w-3.5" aria-hidden="true" />
+						</button>
+					</span>
+				)}
 				<span className="ml-auto text-xs text-gray-400">{data.count} of {data.total}</span>
 				{hasSources && (
 					<button type="button" className={ADMIN_BUTTON} disabled={withSources.length === 0} onClick={() => setShowSources(true)}>

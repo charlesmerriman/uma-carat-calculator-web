@@ -12,11 +12,12 @@
  */
 
 import { useEffect, useState } from "react"
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink } from "lucide-react"
 import { useRecord, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { OguriSpinner } from "../../OguriSpinner"
 import { DeleteRecord } from "../form/DeleteRecord"
+import { RecordAttention } from "../form/RecordAttention"
 import { RecordForm } from "../form/RecordForm"
 import { ADMIN_BUTTON, capitalize } from "../form/adminStyles"
 import { adminKey } from "../adminKeys"
@@ -27,7 +28,10 @@ import { ChangeList } from "./ChangeList"
 export const RecordPage = ({ section }: { section: string }) => {
 	const { resource = "", id } = useParams()
 	const adding = id === undefined
-	const record = useRecord(resource, adding ? null : id)
+	// An add can come prefilled (`?game_id=&name=` from Today's missing cards),
+	// as the Django admin's add page takes `?field=value`.
+	const [search] = useSearchParams()
+	const record = useRecord(resource, adding ? null : id, adding ? Object.fromEntries(search) : undefined)
 	const schema = useSiteAdminSchema()
 	const meta = schema.data?.resources.find((item) => item.name === resource)
 	const navigate = useNavigate()
@@ -101,6 +105,7 @@ export const RecordPage = ({ section }: { section: string }) => {
 				)}
 			</div>
 
+			{!adding && data.id !== null && <RecordAttention resource={resource} id={data.id} />}
 			<RecordForm
 				key={`${resource}-${id ?? "new"}`}
 				record={data}

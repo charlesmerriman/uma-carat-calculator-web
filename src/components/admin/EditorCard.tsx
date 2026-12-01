@@ -33,6 +33,7 @@ import { closeAdminEditor, registerEditorGuard, useAdminSelection, type AdminSel
 import { adminNeighbour, stepAdminTarget } from "./adminTargets"
 import { ADMIN_PANEL_PATH, djangoAdminUrl } from "./adminRoutes"
 import { DeleteRecord } from "./form/DeleteRecord"
+import { RecordAttention } from "./form/RecordAttention"
 import { RecordForm } from "./form/RecordForm"
 import { encyclopediaHref, type EncyclopediaPageKind } from "../../utils/encyclopediaRoutes"
 import { capitalize } from "./form/adminStyles"
@@ -158,24 +159,27 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 				) : record.isError ? (
 					<p role="alert" className="text-sm text-red-300">{record.error.message}</p>
 				) : (
-					<RecordForm
-						key={`${top.resource}-${top.id ?? "new"}`}
-						record={record.data}
-						onDirty={setDirty}
-						onOpenRow={(resource, id) => okToLeave() && setStack((prev) => [...prev, { resource, id: String(id) }])}
-						onSaved={(saved) => {
-							// The calculator, and the page's own caches (a PvP guide's event,
-							// an Encyclopedia page): everything but the admin's.
-							refreshPageBehind(queryClient)
-							if (top.id === null && saved.id !== null) {
-								setStack((prev) => [...prev.slice(0, -1), { resource: top.resource, id: String(saved.id) }])
-								// A new uma, card or skill: its own page opens, in Admin view.
-								const kind = PAGE_KIND[top.resource]
-								const gameId = saved.values.game_id
-								if (kind && typeof gameId === "number") navigate(encyclopediaHref(kind, gameId))
-							}
-						}}
-					/>
+					<div className="flex flex-col gap-3">
+						{top.id !== null && <RecordAttention resource={top.resource} id={Number(top.id)} />}
+						<RecordForm
+							key={`${top.resource}-${top.id ?? "new"}`}
+							record={record.data}
+							onDirty={setDirty}
+							onOpenRow={(resource, id) => okToLeave() && setStack((prev) => [...prev, { resource, id: String(id) }])}
+							onSaved={(saved) => {
+								// The calculator, and the page's own caches (a PvP guide's event,
+								// an Encyclopedia page): everything but the admin's.
+								refreshPageBehind(queryClient)
+								if (top.id === null && saved.id !== null) {
+									setStack((prev) => [...prev.slice(0, -1), { resource: top.resource, id: String(saved.id) }])
+									// A new uma, card or skill: its own page opens, in Admin view.
+									const kind = PAGE_KIND[top.resource]
+									const gameId = saved.values.game_id
+									if (kind && typeof gameId === "number") navigate(encyclopediaHref(kind, gameId))
+								}
+							}}
+						/>
+					</div>
 				)}
 				{top.id === null && PAGE_KIND[top.resource] && (
 					<p className="mt-3 text-xs text-gray-400">Search engines see its page after the next rebuild.</p>
