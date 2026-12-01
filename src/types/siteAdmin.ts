@@ -15,6 +15,8 @@ export type FieldType =
 	| "date" | "datetime" | "time"
 	| "choice" | "one" | "many"
 	| "image" | "file" | "json"
+	/** A JSON list of {label, url} (a record's other sources), drawn as rows. */
+	| "links"
 	| "display"
 
 /** A value as the API sends and takes it. */
@@ -41,6 +43,12 @@ export interface FieldSchema {
 	folder?: string
 	/** Whether a picture can be picked from the library on the site. */
 	pickable?: boolean
+}
+
+/** One source link of a banner window, CM or LoH (models/source_notes.py). */
+export interface SourceLink {
+	label: string
+	url: string
 }
 
 /** A read-only cell: a value, a picture, or nothing. */
@@ -112,6 +120,8 @@ export interface AdminRecord {
 	/** Absent on the add form. */
 	version?: string
 	changes?: ChangeEntry[]
+	/** A window's, CM's or LoH's saved links, JP and Global first. */
+	sources?: SourceLink[]
 }
 
 export interface ListColumn {
@@ -131,7 +141,8 @@ export interface ListFilterChoice {
 export interface AdminList {
 	resource: string
 	columns: ListColumn[]
-	rows: Array<{ id: number; label: string; cells: DisplayValue[] }>
+	/** `sources` only on a table with source links. */
+	rows: Array<{ id: number; label: string; cells: DisplayValue[]; sources?: SourceLink[] }>
 	count: number
 	total: number
 	page: number

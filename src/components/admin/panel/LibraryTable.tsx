@@ -5,6 +5,11 @@
  * its record. A column the Django admin lets you edit in place (`editable`)
  * is edited in place here too: the cell reads the record first (the list
  * carries no version), then saves just that field through `publish`.
+ *
+ * A table with source links (windows, CMs, LoHs) has "Open all sources": one
+ * list of every link of the rows in view, each opening in its own tab. A
+ * list and not a burst of tabs, since a browser blocks one click that opens
+ * many (notes/admin-mode-plan.md, PR 8).
  */
 
 import { useState } from "react"
@@ -18,6 +23,8 @@ import { OguriSpinner } from "../../OguriSpinner"
 import { ToggleSwitch } from "../../ToggleSwitch"
 import { ADMIN_BUTTON, ADMIN_FIELD, ADMIN_INPUT, ADMIN_PRIMARY, capitalize } from "../form/adminStyles"
 import { djangoAdminUrl } from "../adminRoutes"
+import { AdminDialog } from "../form/AdminDialog"
+import { SourceLinks } from "../form/SourceLinks"
 
 function Cell({ value }: { value: DisplayValue }) {
 	if (value === null || value === undefined || value === "") return <span className="text-gray-600">None</span>
@@ -74,6 +81,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 	const schema = useSiteAdminSchema()
 	const meta = schema.data?.resources.find((item) => item.name === resource)
 	const [search, setSearch] = useState(params.get("q") ?? "")
+	const [showSources, setShowSources] = useState(false)
 	// Warm the add form so "Add" opens straight away.
 	useRecord(resource, null)
 
@@ -87,6 +95,8 @@ export const LibraryTable = ({ section }: { section: string }) => {
 		next.delete("p")
 		setParams(next)
 	}
+	const hasSources = data.rows.some((row) => row.sources)
+	const withSources = data.rows.filter((row) => row.sources?.length)
 	const goTo = (page: number) => {
 		const next = new URLSearchParams(params)
 		next.set("p", String(page))
@@ -143,7 +153,30 @@ export const LibraryTable = ({ section }: { section: string }) => {
 					</select>
 				))}
 				<span className="ml-auto text-xs text-gray-400">{data.count} of {data.total}</span>
+				{hasSources && (
+					<button type="button" className={ADMIN_BUTTON} disabled={withSources.length === 0} onClick={() => setShowSources(true)}>
+						<ExternalLink className="h-4 w-4" aria-hidden="true" />
+						Open all sources
+					</button>
+				)}
 			</div>
+
+			{showSources && (
+				<AdminDialog
+					title="Sources on this page"
+					onClose={() => setShowSources(false)}
+					actions={<button type="button" className={ADMIN_BUTTON} onClick={() => setShowSources(false)}>Close</button>}
+				>
+					<div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto">
+						{withSources.map((row) => (
+							<section key={row.id} className="flex flex-col gap-1.5">
+								<h3 className="text-sm font-medium text-gray-100">{row.label}</h3>
+								<SourceLinks links={row.sources ?? []} />
+							</section>
+						))}
+					</div>
+				</AdminDialog>
+			)}
 
 			<div className="overflow-x-auto rounded-lg border border-gray-700">
 				<table className="w-full min-w-max text-sm">

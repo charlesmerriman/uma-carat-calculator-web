@@ -71,6 +71,19 @@ describe("LibraryTable", () => {
 		expect(screen.getByText(`${LIST_WINDOWS.count} of ${LIST_WINDOWS.total}`)).toBeInTheDocument()
 	})
 
+	it("lists every source of the rows in view in one dialog", async () => {
+		routeFetch()
+		renderAt("/app/admin/content/bannertimeline", <LibraryTable section="content" />)
+		fireEvent.click(await screen.findByRole("button", { name: "Open all sources" }))
+		const dialog = screen.getByRole("dialog", { name: "Sources on this page" })
+		const withLinks = LIST_WINDOWS.rows.filter((row) => row.sources.length > 0)
+		expect(withLinks.length).toBeGreaterThan(0)
+		for (const row of withLinks) expect(within(dialog).getByRole("heading", { name: row.label })).toBeInTheDocument()
+		const links = within(dialog).getAllByRole("link")
+		expect(links).toHaveLength(withLinks.reduce((sum, row) => sum + row.sources.length, 0))
+		for (const link of links) expect(link).toHaveAttribute("target", "_blank")
+	})
+
 	it("sorts by a column through the admin's own o parameter", async () => {
 		routeFetch()
 		renderAt("/app/admin/content/bannertimeline", <LibraryTable section="content" />)

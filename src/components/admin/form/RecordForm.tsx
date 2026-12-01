@@ -24,6 +24,7 @@ import { usePublish } from "../../../services/siteAdminQueries"
 import { AdminDialog } from "./AdminDialog"
 import { FieldInput } from "./FieldInput"
 import { InlineRows } from "./InlineRows"
+import { SourceLinks } from "./SourceLinks"
 import { EMPTY_DRAFT, errorsByKey, fieldValue, isDirty, rebase, setField, toSaveBody, type Draft } from "./draft"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY } from "./adminStyles"
 
@@ -101,6 +102,7 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 				void save(record, draft)
 			}}
 		>
+			{record.sources && <SourceLinks links={record.sources} />}
 			{record.layout.map((section, index) => (
 				<section key={`${section.title}-${index}`} className={`${ADMIN_CARD} flex flex-col gap-1 p-4`}>
 					{section.title && <h2 className="text-sm font-semibold text-gray-100">{section.title}</h2>}
@@ -109,7 +111,7 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 						{section.fields.map((name) => {
 							const field = record.fields[name]
 							if (!field) return null
-							const wide = ["textarea", "json", "many", "image", "file"].includes(field.type)
+							const wide = ["textarea", "json", "links", "many", "image", "file"].includes(field.type)
 							return (
 								<div key={name} className={wide ? "sm:col-span-2" : ""}>
 									<FieldInput
