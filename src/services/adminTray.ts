@@ -28,6 +28,9 @@ export interface TrayEdit {
 	resource: string
 	id: number
 	label: string
+	/** The edited fields' own names ("Schedule offset (days)"), for the tray's list.
+	 * Optional: an edit set aside before this existed lists its keys instead. */
+	fieldLabels?: string[]
 	body: SaveBody
 	draft: Draft
 	pictures: Record<string, string | null>

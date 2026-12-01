@@ -79,6 +79,8 @@ describe("Add to changes", () => {
 		expect(screen.getByText("In changes")).toBeInTheDocument()
 		expect(currentTray()).toHaveLength(1)
 		expect(currentTray()[0].body).toEqual({ version: banner.version, fields: { name: "Set aside" } })
+		// The tray lists the field by its own name, never its key.
+		expect(currentTray()[0].fieldLabels).toEqual([banner.fields.name.label])
 		unmount()
 		renderIn(<RecordForm record={banner} />)
 		expect(screen.getByLabelText(/^Name/)).toHaveValue("Set aside")

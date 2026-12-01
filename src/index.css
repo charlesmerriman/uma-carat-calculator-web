@@ -1413,7 +1413,9 @@ html:has([data-screen-tabs]) {
 	[data-theme="violet"],
 	[data-theme="teal"],
 	[data-theme="winning-live"]
-) #root > .bg-gray-900 {
+	/* Never Admin mode's own windows: the editor card is a #root child with
+	   bg-gray-900 too, and a see-through card shows the page under its header. */
+) #root > .bg-gray-900:not([data-admin-chrome]) {
 	background-color: transparent;
 }
 
@@ -1647,7 +1649,9 @@ html[data-admin-view] [data-admin-locked] {
 }
 
 /* Drawn with unsaved values (PR 13, services/adminPreviewStore.ts): never to be
-   taken for the live page. The chip sits on the outline. A target that is
+   taken for the live page. The chip sits just inside the top-right corner, not
+   on the outline: a Timeline card clips its overflow, and a chip half outside
+   it showed as a sliver with no words. A target that is
    static becomes `relative` for it (no offset, so nothing moves); one that is
    already absolute, fixed or sticky keeps its own position, which holds the
    chip just as well. */
@@ -1663,7 +1667,7 @@ html[data-admin-view] [data-admin-preview]:not(.absolute, .fixed, .sticky, .rela
 html[data-admin-view] [data-admin-preview]::after {
 	content: "Not saved";
 	position: absolute;
-	top: -0.7rem;
+	top: 0.25rem;
 	right: 0.5rem;
 	z-index: 5;
 	padding: 0 0.4rem;

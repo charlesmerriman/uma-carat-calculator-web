@@ -174,7 +174,13 @@ export const AdminWindow = () => {
 				<div className="flex flex-col gap-2 p-3">
 					<p className="text-xs text-gray-400">
 						{selection?.kind === "record"
-							? `${selection.id === null ? "Adding" : "Editing"} ${selection.resource}${selection.id === null ? "" : ` #${selection.id}`}`
+							? selection.resource === "trace"
+								// A planner row's trace (PR 16) is not a record: no table, no id worth showing.
+								? "Where a number comes from"
+								: `${selection.id === null ? "Adding" : "Editing"} ${
+									// The table's own name ("champions meeting"), never its key ("championsmeeting").
+									schema.data?.resources.find((resource) => resource.name === selection.resource)?.label ?? "a record"
+								}${selection.id === null ? "" : ` #${selection.id}`}`
 							: selection?.kind === "tool"
 								? "A tool is open"
 								: "Nothing selected"}

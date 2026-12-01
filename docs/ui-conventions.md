@@ -199,7 +199,9 @@ here. That one is the owner's to settle (`notes/theme-options.md`).
 
 **A theme's page glow is a `--page-glow` value, never a page background.** One
 `position: fixed` layer (`body::before`) paints it, and the page shells
-(`#root > .bg-gray-900`) are transparent so it shows through. Both rules list the
+(`#root > .bg-gray-900`) are transparent so it shows through. Admin mode's own windows
+(`[data-admin-chrome]`) are left out of that rule: the editor card is a `#root` child
+with `bg-gray-900` too, and see-through it showed the page under its header. Both rules list the
 glow themes explicitly. Dark (gold) and Pearl have no glow, so they get no layer:
 any layer under the page costs text on the page background its subpixel
 antialiasing on 1x screens in Chrome, a price only a theme with a glow should pay.
