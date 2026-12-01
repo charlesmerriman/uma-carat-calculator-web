@@ -29,7 +29,9 @@ import {
 import type { AdminRecord } from "../types/siteAdmin"
 import BANNER from "./fixtures/siteAdmin/record_bannertimeline.json"
 import FAQ from "./fixtures/siteAdmin/record_faqcategory.json"
+import IMPACT from "./fixtures/siteAdmin/impact_bannertimeline.json"
 import INVALID from "./fixtures/siteAdmin/invalid_clubrank.json"
+import { formatDate, formatTime } from "../utils/dateFormat"
 
 const banner = BANNER as unknown as AdminRecord
 const faq = FAQ as unknown as AdminRecord
@@ -207,6 +209,44 @@ describe("RecordForm", () => {
 		renderForm({ ...banner, sources: [{ label: "Bad", url: "javascript:alert(1)" }, { label: "Good", url: "https://example.com/" }] })
 		expect(screen.queryByRole("link", { name: "Bad" })).toBeNull()
 		expect(screen.getByRole("link", { name: "Good" })).toBeInTheDocument()
+	})
+
+	it("says what the save would change once the edits settle", async () => {
+		fetchMock.mockImplementation(async (url: string) => (String(url).endsWith("/impact") ? answer(200, IMPACT.answer) : answer(404, {})))
+		renderForm(banner)
+		fireEvent.change(screen.getByLabelText("Schedule offset (days)"), { target: { value: "3" } })
+		const region = await screen.findByRole("region", { name: "What this save changes" }, { timeout: 2000 })
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+		expect(url).toMatch(new RegExp(`/site-admin/bannertimeline/${banner.id}/impact$`))
+		expect(JSON.parse(init.body as string)).toEqual({ fields: { schedule_offset_days: 3 }, inlines: {} })
+		// The real answer moved 12 rows here; eight are listed.
+		expect(within(region).getByText("12 windows and events move")).toBeInTheDocument()
+		expect(within(region).getByText("and 4 more")).toBeInTheDocument()
+		const [first] = IMPACT.answer.dates
+		expect(within(region).getByText(`${first.label}: starts ${formatDate(first.before.start)} → ${formatDate(first.after.start)}`)).toBeInTheDocument()
+		// A post that was outside the bot's window and now falls inside it.
+		const entering = IMPACT.answer.bot.find((moment) => moment.before === null && moment.after)
+		expect(entering).toBeDefined()
+		const when = `${formatDate(entering?.after)} ${formatTime(entering?.after)}`
+		expect(within(region).getByText(`The bot will post "tomorrow" for ${entering?.name} on ${when}.`)).toBeInTheDocument()
+	})
+
+	it("takes a newer copy from outside, unless there are edits to lose", () => {
+		const client = new QueryClient()
+		const view = (record: AdminRecord) => (
+			<QueryClientProvider client={client}>
+				<MemoryRouter>
+					<RecordForm record={record} />
+				</MemoryRouter>
+			</QueryClientProvider>
+		)
+		const { rerender } = render(view(banner))
+		// An undo rewrote the record: the form shows it.
+		rerender(view({ ...banner, version: "v2", values: { ...banner.values, name: "Theirs" } }))
+		expect(screen.getByLabelText(/^Name/)).toHaveValue("Theirs")
+		fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Mine" } })
+		rerender(view({ ...banner, version: "v3", values: { ...banner.values, name: "Newer" } }))
+		expect(screen.getByLabelText(/^Name/)).toHaveValue("Mine")
 	})
 
 	it("adds an inline row", () => {

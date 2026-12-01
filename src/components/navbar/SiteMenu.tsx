@@ -7,6 +7,7 @@ import {
 import { useAccount } from "../../services/AuthContext"
 import { setAdminMode, useAdminMode } from "../../services/adminModeStore"
 import { ADMIN_PANEL_PATH, isSiteAdmin } from "../admin/adminRoutes"
+import { confirmLeaveEditor } from "../admin/adminSelection"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useTheme } from "../../services/ThemeContext"
@@ -238,7 +239,7 @@ export const SiteMenu = () => {
 							<div className={`${MENU_ITEM} cursor-default hover:bg-transparent`}>
 								<Wrench className="h-4 w-4" aria-hidden="true" />
 								<span className="flex-1">Admin mode</span>
-								<ToggleSwitch checked={adminMode} onChange={setAdminMode} ariaLabel="Admin mode" />
+								<ToggleSwitch checked={adminMode} onChange={(on) => (on || confirmLeaveEditor()) && setAdminMode(on)} ariaLabel="Admin mode" />
 							</div>
 							{adminMode && (
 								<Link role="menuitem" to={ADMIN_PANEL_PATH} onClick={close} className={`${MENU_ITEM} desktop-nav:hidden`}>

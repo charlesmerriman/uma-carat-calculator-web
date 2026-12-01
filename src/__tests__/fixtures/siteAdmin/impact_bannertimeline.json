@@ -1,0 +1,323 @@
+{
+ "resource": "bannertimeline",
+ "id": 72,
+ "body": {
+  "fields": {
+   "schedule_offset_days": 3
+  }
+ },
+ "answer": {
+  "dates": [
+   {
+    "resource": "bannertimeline",
+    "id": 72,
+    "label": "Ines Fujin (Valentine) + Mejiro Ryan (Valentine)",
+    "before": {
+     "start": "2026-11-11T22:00:00Z",
+     "end": "2026-11-25T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2026-11-14T22:00:00Z",
+     "end": "2026-11-28T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "bannertimeline",
+    "id": 150,
+    "label": "Shinko Windy",
+    "before": {
+     "start": "2026-11-20T22:00:00Z",
+     "end": "2026-12-01T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2026-11-23T22:00:00Z",
+     "end": "2026-12-04T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "championsmeeting",
+    "id": 22,
+    "label": "Champions Meeting 22 Aquarius Cup",
+    "before": {
+     "start": "2026-11-23T22:00:00Z",
+     "end": "2026-11-29T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2026-11-26T22:00:00Z",
+     "end": "2026-12-02T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "bannertimeline",
+    "id": 73,
+    "label": "Mr. C.B. + Twin Turbo",
+    "before": {
+     "start": "2026-12-01T22:00:00Z",
+     "end": "2026-12-25T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2026-12-04T22:00:00Z",
+     "end": "2026-12-28T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "bannertimeline",
+    "id": 74,
+    "label": "Daiichi Ruby",
+    "before": {
+     "start": "2026-12-14T22:00:00Z",
+     "end": "2026-12-24T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2026-12-17T22:00:00Z",
+     "end": "2026-12-27T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "bannertimeline",
+    "id": 75,
+    "label": "Symboli Kris S",
+    "before": {
+     "start": "2026-12-19T22:00:00Z",
+     "end": "2026-12-28T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2026-12-22T22:00:00Z",
+     "end": "2026-12-31T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "championsmeeting",
+    "id": 23,
+    "label": "Champions Meeting 23 Pisces Cup",
+    "before": {
+     "start": "2026-12-20T22:00:00Z",
+     "end": "2026-12-26T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2026-12-23T22:00:00Z",
+     "end": "2026-12-29T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "bannertimeline",
+    "id": 76,
+    "label": "Mejiro Ardan (Ballroom) + Sakura Chiyono O (Ballroom)",
+    "before": {
+     "start": "2026-12-26T22:00:00Z",
+     "end": "2027-01-07T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2026-12-29T22:00:00Z",
+     "end": "2027-01-10T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "bannertimeline",
+    "id": 77,
+    "label": "Sakura Laurel",
+    "before": {
+     "start": "2027-01-04T22:00:00Z",
+     "end": "2027-01-13T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2027-01-07T22:00:00Z",
+     "end": "2027-01-16T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "championsmeeting",
+    "id": 24,
+    "label": "Champions Meeting 24 Aries Cup",
+    "before": {
+     "start": "2027-01-06T22:00:00Z",
+     "end": "2027-01-12T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2027-01-09T22:00:00Z",
+     "end": "2027-01-15T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "bannertimeline",
+    "id": 78,
+    "label": "Neo Universe",
+    "before": {
+     "start": "2027-01-10T22:00:00Z",
+     "end": "2027-01-19T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2027-01-13T22:00:00Z",
+     "end": "2027-01-22T21:59:59Z",
+     "predicted": true
+    }
+   },
+   {
+    "resource": "bannertimeline",
+    "id": 79,
+    "label": "Matikanetannhauser (Sports Festival) + Sakura Bakushin O (Sports Festival)",
+    "before": {
+     "start": "2027-01-15T22:00:00Z",
+     "end": "2027-01-27T21:59:59Z",
+     "predicted": true
+    },
+    "after": {
+     "start": "2027-01-18T22:00:00Z",
+     "end": "2027-01-30T21:59:59Z",
+     "predicted": true
+    }
+   }
+  ],
+  "bot": [
+   {
+    "key": "banner-151-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Gold City + Tosen Jordan + Mejiro Palmer + Daitaku Helios",
+    "before": "2027-01-14T22:00:00Z",
+    "after": "2027-01-17T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "banner-73-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Mr. C.B. + Twin Turbo",
+    "before": null,
+    "after": "2026-12-03T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "banner-74-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Daiichi Ruby",
+    "before": "2026-12-13T22:00:00Z",
+    "after": "2026-12-16T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "banner-75-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Symboli Kris S",
+    "before": "2026-12-18T22:00:00Z",
+    "after": "2026-12-21T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "banner-76-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Mejiro Ardan (Ballroom) + Sakura Chiyono O (Ballroom)",
+    "before": "2026-12-25T22:00:00Z",
+    "after": "2026-12-28T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "banner-77-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Sakura Laurel",
+    "before": "2027-01-03T22:00:00Z",
+    "after": "2027-01-06T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "banner-78-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Neo Universe",
+    "before": "2027-01-09T22:00:00Z",
+    "after": "2027-01-12T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "banner-79-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Matikanetannhauser (Sports Festival) + Sakura Bakushin O (Sports Festival)",
+    "before": "2027-01-14T22:00:00Z",
+    "after": "2027-01-17T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "banner-80-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Hishi Miracle",
+    "before": "2027-01-22T22:00:00Z",
+    "after": "2027-01-25T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "banner-81-tomorrow",
+    "kind": "banner",
+    "milestone": "tomorrow",
+    "name": "Tanino Gimlet",
+    "before": "2027-01-28T22:00:00Z",
+    "after": null,
+    "claimed": false
+   },
+   {
+    "key": "campaign-4-tomorrow",
+    "kind": "campaign",
+    "milestone": "tomorrow",
+    "name": "2nd Anniversary",
+    "before": null,
+    "after": "2026-12-03T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "cm-23-tomorrow",
+    "kind": "cm",
+    "milestone": "tomorrow",
+    "name": "Champions Meeting 23 Pisces Cup",
+    "before": "2026-12-16T22:00:00Z",
+    "after": "2026-12-19T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "cm-24-tomorrow",
+    "kind": "cm",
+    "milestone": "tomorrow",
+    "name": "Champions Meeting 24 Aries Cup",
+    "before": "2027-01-02T22:00:00Z",
+    "after": "2027-01-05T22:00:00Z",
+    "claimed": false
+   },
+   {
+    "key": "legend_races-5-tomorrow",
+    "kind": "legend_races",
+    "milestone": "tomorrow",
+    "name": "2nd Anniversary",
+    "before": "2026-12-19T22:00:00Z",
+    "after": "2026-12-22T22:00:00Z",
+    "claimed": false
+   }
+  ],
+  "removes": null,
+  "notes": []
+ }
+}

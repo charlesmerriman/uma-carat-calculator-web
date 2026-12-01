@@ -46,7 +46,7 @@ beforeEach(() => {
 	clearAdminFlags()
 })
 afterEach(() => {
-	act(() => closeAdminEditor())
+	act(() => void closeAdminEditor(true))
 	vi.unstubAllGlobals()
 })
 

@@ -206,7 +206,12 @@ export const LibraryTable = ({ section }: { section: string }) => {
 										{data.editable.includes(column.name) && meta?.can.change ? (
 											<EditableCell resource={resource} id={row.id} name={column.name} value={row.cells[index]} />
 										) : index === 0 ? (
-											<Link to={`/app/admin/${section}/${resource}/${row.id}`} className="font-medium text-gray-100 hover:text-admin hover:underline">
+											<Link
+												to={`/app/admin/${section}/${resource}/${row.id}`}
+												// The rows in view, for the record page's Previous and Next.
+												state={{ step: data.rows.map((item) => item.id) }}
+												className="font-medium text-gray-100 hover:text-admin hover:underline"
+											>
 												{typeof row.cells[0] === "string" || typeof row.cells[0] === "number" ? String(row.cells[0]) : row.label}
 											</Link>
 										) : (

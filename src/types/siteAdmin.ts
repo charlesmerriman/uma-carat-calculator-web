@@ -122,6 +122,8 @@ export interface AdminRecord {
 	changes?: ChangeEntry[]
 	/** A window's, CM's or LoH's saved links, JP and Global first. */
 	sources?: SourceLink[]
+	/** A save's answer only: the trail row it wrote (null: it changed nothing). Ctrl+Z undoes it. */
+	saved_change?: number | null
 }
 
 export interface ListColumn {
@@ -151,6 +153,24 @@ export interface AdminList {
 	query: string
 	filters: Array<{ title: string; choices: ListFilterChoice[] }>
 	editable: string[]
+}
+
+/** Where one dated row lands: its effective dates, and whether they are a prediction. */
+export interface ImpactDates {
+	start: string | null
+	end: string | null
+	predicted: boolean
+}
+
+/** What a save would change (POST /site-admin/<resource>/<id>/impact), nothing written. */
+export interface ImpactAnswer {
+	/** Every banner window, CM and LoH whose dates would move. */
+	dates: Array<{ resource: string; id: number; label: string; before: ImpactDates; after: ImpactDates }>
+	/** The Discord bot's posts that would move; `claimed`: already posted, never again. */
+	bot: Array<{ key: string; kind: string; milestone: string; name: string; before: string | null; after: string | null; claimed: boolean }>
+	/** The inline rows the save removes, and what goes with them. */
+	removes: DeletePreview | null
+	notes: string[]
 }
 
 export interface ChangePage {

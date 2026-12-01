@@ -14,16 +14,23 @@
  *
  * After a save the page behind redraws with the saved values: the calculator's
  * catalogue is fetched again (services/catalogueRefresh.ts).
+ *
+ * STEPPING. Opened from the page, the card has Previous and Next (K and J):
+ * the record of the same kind before or after it on the page, in page order
+ * (adminTargets.ts). Escape closes the card. Every one of these, and any
+ * other way the selection changes, asks first when there are unsaved edits:
+ * the card registers its guard with the selection store.
  */
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { ChevronLeft, ExternalLink, LayoutDashboard, X } from "lucide-react"
-import { refreshCatalogueIfMounted } from "../../services/catalogueRefresh"
-import { useRecord, useSiteAdminSchema } from "../../services/siteAdminQueries"
+import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, LayoutDashboard, X } from "lucide-react"
+import { refreshPageBehind, useRecord, useSiteAdminSchema } from "../../services/siteAdminQueries"
 import { OguriSpinner } from "../OguriSpinner"
-import { closeAdminEditor, useAdminSelection, type AdminSelection, type ScreenBox } from "./adminSelection"
+import { adminKey } from "./adminKeys"
+import { closeAdminEditor, registerEditorGuard, useAdminSelection, type AdminSelection, type ScreenBox } from "./adminSelection"
+import { adminNeighbour, stepAdminTarget } from "./adminTargets"
 import { ADMIN_PANEL_PATH, djangoAdminUrl } from "./adminRoutes"
 import { DeleteRecord } from "./form/DeleteRecord"
 import { RecordForm } from "./form/RecordForm"
@@ -33,6 +40,7 @@ import { ConfirmDatesTool } from "./tools/ConfirmDatesTool"
 
 const WIDTH = 480
 const GAP = 12
+const ICON_BUTTON = "rounded p-1 text-gray-400 hover:bg-gray-700 hover:text-gray-100 disabled:opacity-40 disabled:hover:bg-transparent"
 
 /** The records with an Encyclopedia page: after an add, the new page opens. */
 const PAGE_KIND: Record<string, EncyclopediaPageKind> = { uma: "uma", supportcard: "card", skill: "skill" }
@@ -63,6 +71,10 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 	const schema = useSiteAdminSchema()
 	const meta = schema.data?.resources.find((resource) => resource.name === top.resource)
 	const okToLeave = () => !dirty || window.confirm("Leave without saving your changes?")
+	// Every change of selection (another click, a key, a tool, close) asks first.
+	useEffect(() => registerEditorGuard(() => dirty), [dirty])
+	// Previous and Next: only for a record opened from the page, at its top step.
+	const steps = selection.rect !== null && stack.length === 1
 
 	return (
 		<>
@@ -83,6 +95,16 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 						{top.id === null ? "New" : record.data?.label ?? `#${top.id}`}
 					</div>
 				</div>
+				{steps && (
+					<>
+						<button type="button" aria-label="Previous" title="Previous (K)" disabled={!adminNeighbour(-1)} onClick={() => stepAdminTarget(-1)} className={ICON_BUTTON}>
+							<ChevronUp className="h-4 w-4" />
+						</button>
+						<button type="button" aria-label="Next" title="Next (J)" disabled={!adminNeighbour(1)} onClick={() => stepAdminTarget(1)} className={ICON_BUTTON}>
+							<ChevronDown className="h-4 w-4" />
+						</button>
+					</>
+				)}
 				{top.id !== null && meta?.section && (
 					<Link
 						to={`${ADMIN_PANEL_PATH}/${meta.section}/${top.resource}/${top.id}`}
@@ -102,10 +124,10 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 						// A skill the game files list comes back with the next deploy's import.
 						note={top.resource === "skill" && record.data.values.game_id ? "The next deploy's import brings this skill back." : undefined}
 						onDeleted={() => {
-							void refreshCatalogueIfMounted()
-							void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "site-admin" })
+							refreshPageBehind(queryClient)
 							if (stack.length > 1) setStack((prev) => prev.slice(0, -1))
-							else closeAdminEditor()
+							// The record is gone: nothing left to ask about.
+							else closeAdminEditor(true)
 						}}
 					/>
 				)}
@@ -124,7 +146,7 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 				<button
 					type="button"
 					aria-label="Close the editor"
-					onClick={() => okToLeave() && closeAdminEditor()}
+					onClick={() => closeAdminEditor()}
 					className="rounded p-1 text-gray-400 hover:bg-gray-700 hover:text-gray-100"
 				>
 					<X className="h-4 w-4" />
@@ -142,10 +164,9 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 						onDirty={setDirty}
 						onOpenRow={(resource, id) => okToLeave() && setStack((prev) => [...prev, { resource, id: String(id) }])}
 						onSaved={(saved) => {
-							void refreshCatalogueIfMounted()
-							// The page's own caches too (a PvP guide's event, an Encyclopedia
-							// page): everything but the admin's, which the save refreshed.
-							void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "site-admin" })
+							// The calculator, and the page's own caches (a PvP guide's event,
+							// an Encyclopedia page): everything but the admin's.
+							refreshPageBehind(queryClient)
 							if (top.id === null && saved.id !== null) {
 								setStack((prev) => [...prev.slice(0, -1), { resource: top.resource, id: String(saved.id) }])
 								// A new uma, card or skill: its own page opens, in Admin view.
@@ -170,7 +191,7 @@ const ToolScreen = ({ tool }: { tool: string }) => {
 		<>
 			<div className="flex items-center gap-2 border-b border-gray-700 px-3 py-2">
 				<div className="min-w-0 flex-1 truncate font-semibold text-gray-100">{entry?.title ?? tool}</div>
-				<button type="button" aria-label="Close" onClick={closeAdminEditor} className="rounded p-1 text-gray-400 hover:bg-gray-700 hover:text-gray-100">
+				<button type="button" aria-label="Close" onClick={() => closeAdminEditor()} className="rounded p-1 text-gray-400 hover:bg-gray-700 hover:text-gray-100">
 					<X className="h-4 w-4" />
 				</button>
 			</div>
@@ -181,11 +202,27 @@ const ToolScreen = ({ tool }: { tool: string }) => {
 
 export const EditorCard = () => {
 	const selection = useAdminSelection()
+	const open = selection !== null
+	useEffect(() => {
+		if (!open) return
+		// Escape closes the card when the key is the card's or the page's own,
+		// not a menu's or a picker's that happens to be open beside it.
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (adminKey(event) !== "Escape") return
+			const target = event.target
+			const mine = target instanceof Element && target.closest("[data-admin-editor]")
+			if (!mine && target !== document.body && target !== document.documentElement) return
+			if (closeAdminEditor()) event.preventDefault()
+		}
+		document.addEventListener("keydown", onKeyDown)
+		return () => document.removeEventListener("keydown", onKeyDown)
+	}, [open])
 	if (!selection) return null
 	const place = selection.kind === "record" ? placeBeside(selection.rect) : placeBeside(null)
 	return (
 		<div
 			data-admin-chrome=""
+			data-admin-editor=""
 			role="dialog"
 			aria-modal="false"
 			aria-label="Editor"

@@ -10,12 +10,17 @@
  *
  * Every key starts with "site-admin", so a sign-out's cache reset (QueryProvider)
  * drops all of it, and a save invalidates by prefix.
+ *
+ * Every write is also noted for Ctrl+Z (services/adminUndo.ts), here and only
+ * here, so the key can never reach past a write it was not told about.
  */
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { anyUnsavedForm, dropLastWrite, lastWrite, noteWrite } from "./adminUndo"
 import { authHeaders } from "./authToken"
+import { refreshCatalogueIfMounted } from "./catalogueRefresh"
 import { SiteAdminError, siteAdminFetch, type SiteAdminSchema } from "./siteAdminFetchCalls"
-import type { AdminEdit, AdminList, AdminRecord, ChangePage, DeletePreview } from "../types/siteAdmin"
+import type { AdminEdit, AdminList, AdminRecord, ChangePage, DeletePreview, ImpactAnswer, SaveBody } from "../types/siteAdmin"
 
 const API_URL = import.meta.env.VITE_API_URL
 const ROOT = "site-admin"
@@ -28,6 +33,7 @@ export const siteAdminKeys = {
 	record: (resource: string, id: number | string) => [ROOT, "resource", resource, "record", String(id)] as const,
 	blank: (resource: string, initial = "") => [ROOT, "resource", resource, "new", initial] as const,
 	changes: (query: string) => [ROOT, "changes", query] as const,
+	impact: (resource: string, id: number, body: string) => [ROOT, "impact", resource, String(id), body] as const,
 }
 
 export function useSiteAdminSchema() {
@@ -82,6 +88,9 @@ export async function publish(queryClient: QueryClient, edit: AdminEdit): Promis
 	)
 	if (record.id !== null) queryClient.setQueryData(siteAdminKeys.record(edit.resource, record.id), record)
 	afterWrite(queryClient, edit.resource)
+	if (typeof record.saved_change === "number") {
+		noteWrite({ kind: "change", id: record.saved_change, resource: edit.resource, label: record.label })
+	}
 	return record
 }
 
@@ -110,6 +119,7 @@ export interface BatchWrite {
 export async function runBatch(queryClient: QueryClient, writes: BatchWrite[]): Promise<{ batch: string; results: unknown[] }> {
 	const answer = await siteAdminFetch<{ batch: string; results: unknown[] }>("batch", { method: "POST", body: { writes } })
 	for (const resource of new Set(writes.map((write) => write.resource))) afterWrite(queryClient, resource)
+	noteWrite({ kind: "blocked", reason: "That changed several records at once. Undo them in History." })
 	return answer
 }
 
@@ -121,13 +131,69 @@ export async function deleteRecord(queryClient: QueryClient, resource: string, i
 	await siteAdminFetch(`${resource}/${id}`, { method: "DELETE", body: { confirm } })
 	queryClient.removeQueries({ queryKey: siteAdminKeys.record(resource, id) })
 	afterWrite(queryClient, resource)
+	noteWrite({ kind: "blocked", reason: "A delete can't be undone." })
 }
 
-/** Undo one change (POST /site-admin/changes/<id>/revert). */
-export async function revertChange(queryClient: QueryClient, change: { id: number; resource: string | null }): Promise<void> {
+async function revert(queryClient: QueryClient, change: { id: number; resource: string | null }): Promise<void> {
 	await siteAdminFetch(`changes/${change.id}/revert`, { method: "POST", body: {} })
 	if (change.resource) afterWrite(queryClient, change.resource)
 	else void queryClient.invalidateQueries({ queryKey: siteAdminKeys.all })
+}
+
+/** History's Undo of one change (POST /site-admin/changes/<id>/revert). */
+export async function revertChange(queryClient: QueryClient, change: { id: number; resource: string | null }): Promise<void> {
+	await revert(queryClient, change)
+	noteWrite({ kind: "blocked", reason: "Your last change was an Undo in History." })
+}
+
+/**
+ * After a write, the page behind the editor redraws: the calculator's
+ * catalogue, and every query that is not the admin's own (a PvP guide's event,
+ * an Encyclopedia page), which the write already refreshed.
+ */
+export function refreshPageBehind(queryClient: QueryClient): void {
+	void refreshCatalogueIfMounted()
+	void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== ROOT })
+}
+
+/**
+ * Ctrl+Z: undo this tab's last write (services/adminUndo.ts). Answers what to
+ * tell the editor, or null when this tab has written nothing (the key then
+ * does nothing at all); never throws.
+ */
+export async function undoLastWrite(queryClient: QueryClient): Promise<{ ok: boolean; message: string } | null> {
+	const last = lastWrite()
+	if (!last) return null
+	if (anyUnsavedForm()) return { ok: false, message: "Save or discard your edits first." }
+	if (last.kind === "blocked") return { ok: false, message: last.reason }
+	try {
+		await revert(queryClient, last)
+	} catch (failure) {
+		return { ok: false, message: failure instanceof Error ? failure.message : "The undo failed." }
+	}
+	dropLastWrite()
+	refreshPageBehind(queryClient)
+	return { ok: true, message: `Undone: ${last.label}` }
+}
+
+/**
+ * What saving `body` would change (POST /site-admin/<resource>/<id>/impact):
+ * worked out on the server in memory, nothing written. Keyed by the body, so
+ * an answer to an older draft is never shown for a newer one.
+ */
+export function useImpact(resource: string, id: number | null, body: SaveBody | null) {
+	const key = body ? JSON.stringify({ fields: body.fields, inlines: body.inlines }) : ""
+	return useQuery({
+		queryKey: siteAdminKeys.impact(resource, id ?? 0, key),
+		queryFn: ({ signal }) =>
+			siteAdminFetch<ImpactAnswer>(`${resource}/${id}/impact`, {
+				method: "POST",
+				body: { fields: body?.fields ?? {}, inlines: body?.inlines ?? {} },
+				signal,
+			}),
+		enabled: id !== null && body !== null,
+		staleTime: 60 * 1000,
+	})
 }
 
 export interface PickResult {

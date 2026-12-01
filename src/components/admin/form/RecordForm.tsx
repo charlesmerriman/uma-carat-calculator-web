@@ -13,17 +13,27 @@
  *
  * Unsaved edits: the browser asks before a reload or a closed tab. The panel's
  * own links ask too (RecordPage); a link elsewhere on the site does not, since
- * the site's router has no way to hold a navigation.
+ * the site's router has no way to hold a navigation. Ctrl+Z refuses while
+ * any form holds them (services/adminUndo.ts).
+ *
+ * A NEWER COPY FROM OUTSIDE (an undo, another save of this record elsewhere in
+ * the tab) replaces the one shown when there are no edits to lose; with
+ * edits, the save's version check catches it and offers "Reload theirs".
+ *
+ * While there are edits, "What this save changes" sits above Save
+ * (SaveImpact.tsx): the dates and bot posts that would move.
  */
 
 import { useEffect, useState } from "react"
 import { Save } from "lucide-react"
 import type { AdminRecord, DeletePreview } from "../../../types/siteAdmin"
+import { setFormUnsaved } from "../../../services/adminUndo"
 import { SiteAdminError } from "../../../services/siteAdminFetchCalls"
 import { usePublish } from "../../../services/siteAdminQueries"
 import { AdminDialog } from "./AdminDialog"
 import { FieldInput } from "./FieldInput"
 import { InlineRows } from "./InlineRows"
+import { SaveImpact } from "./SaveImpact"
 import { SourceLinks } from "./SourceLinks"
 import { EMPTY_DRAFT, errorsByKey, fieldValue, isDirty, rebase, setField, toSaveBody, type Draft } from "./draft"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY } from "./adminStyles"
@@ -51,9 +61,21 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 	const [saving, setSaving] = useState(false)
 	const [problem, setProblem] = useState<Problem | null>(null)
 	const [saved, setSaved] = useState(false)
+	const [token] = useState(() => Symbol("record form"))
+	const [seenVersion, setSeenVersion] = useState(loaded.version)
 	const dirty = isDirty(draft)
 
+	// A newer copy handed in from outside: shown when nothing would be lost.
+	if (loaded.version !== seenVersion) {
+		setSeenVersion(loaded.version)
+		if (!dirty && !saving) setRecord(loaded)
+	}
+
 	useEffect(() => onDirty?.(dirty), [dirty, onDirty])
+	useEffect(() => {
+		setFormUnsaved(token, dirty)
+		return () => setFormUnsaved(token, false)
+	}, [token, dirty])
 	useEffect(() => {
 		if (!dirty) return
 		const warn = (event: BeforeUnloadEvent) => event.preventDefault()
@@ -144,19 +166,22 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 			))}
 
 			{!readOnly && (
-				<div className="sticky bottom-3 z-10 flex items-center justify-end gap-3 rounded-xl border border-gray-700 bg-gray-800/95 px-4 py-2.5 shadow-lg">
-					<span className="mr-auto text-sm text-gray-400" aria-live="polite">
-						{dirty ? "Unsaved changes" : saved ? "Saved" : ""}
-					</span>
-					{dirty && (
-						<button type="button" className={ADMIN_BUTTON} onClick={() => update(EMPTY_DRAFT)}>
-							Discard
+				<div className="sticky bottom-3 z-10 flex flex-col gap-2 rounded-xl border border-gray-700 bg-gray-800/95 px-4 py-2.5 shadow-lg">
+					{record.id !== null && <SaveImpact resource={record.resource} id={record.id} body={dirty ? toSaveBody(record, draft) : null} />}
+					<div className="flex items-center justify-end gap-3">
+						<span className="mr-auto text-sm text-gray-400" aria-live="polite">
+							{dirty ? "Unsaved changes" : saved ? "Saved" : ""}
+						</span>
+						{dirty && (
+							<button type="button" className={ADMIN_BUTTON} onClick={() => update(EMPTY_DRAFT)}>
+								Discard
+							</button>
+						)}
+						<button type="submit" className={ADMIN_PRIMARY} disabled={saving || (!dirty && record.id !== null)}>
+							<Save className="h-4 w-4" aria-hidden="true" />
+							{saving ? "Saving" : "Save"}
 						</button>
-					)}
-					<button type="submit" className={ADMIN_PRIMARY} disabled={saving || (!dirty && record.id !== null)}>
-						<Save className="h-4 w-4" aria-hidden="true" />
-						{saving ? "Saving" : "Save"}
-					</button>
+					</div>
 				</div>
 			)}
 

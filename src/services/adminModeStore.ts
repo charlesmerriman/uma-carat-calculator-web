@@ -24,6 +24,7 @@
  */
 
 import { useSyncExternalStore } from "react"
+import { clearAdminUndo } from "./adminUndo"
 
 export const ADMIN_MODE_KEY = "uma-planner-admin-mode"
 export const ADMIN_VIEW_KEY = "uma-planner-admin-view"
@@ -106,6 +107,7 @@ export function setAdminView(on: boolean): void {
 /** Sign-out: both off, so the next person on this browser starts as a player. */
 export function clearAdminFlags(): void {
 	write(OFF)
+	clearAdminUndo()
 }
 
 /** Tests only: forget the cached snapshot so the next read is from storage. */
