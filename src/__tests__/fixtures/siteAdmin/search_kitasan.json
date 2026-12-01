@@ -1,0 +1,118 @@
+{
+ "groups": [
+  {
+   "resource": "bannertimeline",
+   "label": "Banner timelines",
+   "section": "content",
+   "results": [
+    {
+     "id": 68,
+     "label": "Kitasan Black (New Year) + Satono Diamond (New Year)"
+    },
+    {
+     "id": 36,
+     "label": "Kitasan Black + Matikanetannhauser"
+    },
+    {
+     "id": 100,
+     "label": "Kitasan Black (Anime Collab)"
+    }
+   ]
+  },
+  {
+   "resource": "banneruma",
+   "label": "Uma banners",
+   "section": "content",
+   "results": [
+    {
+     "id": 68,
+     "label": "Kitasan Black (New Year) + Satono Diamond (New Year)"
+    },
+    {
+     "id": 36,
+     "label": "Kitasan Black + Matikanetannhauser"
+    },
+    {
+     "id": 99,
+     "label": "Kitasan Black (Anime Collab)"
+    }
+   ]
+  },
+  {
+   "resource": "bannersupport",
+   "label": "Support card banners",
+   "section": "content",
+   "results": [
+    {
+     "id": 25,
+     "label": "Kitasan Black + El Condor Pasa"
+    },
+    {
+     "id": 4,
+     "label": "Kitasan Black + Satono Diamond"
+    }
+   ]
+  },
+  {
+   "resource": "gameevent",
+   "label": "Game events",
+   "section": "content",
+   "results": [
+    {
+     "id": 69,
+     "label": "Kitasan Black (New Year) + Satono Diamond (New Year)"
+    },
+    {
+     "id": 37,
+     "label": "Kitasan Black + Matikanetannhauser"
+    },
+    {
+     "id": 106,
+     "label": "Kitasan Black (Anime Collab)"
+    }
+   ]
+  },
+  {
+   "resource": "uma",
+   "label": "Umas",
+   "section": "content",
+   "results": [
+    {
+     "id": 45,
+     "label": "Kitasan Black"
+    },
+    {
+     "id": 129,
+     "label": "Kitasan Black (Anime Collab)"
+    },
+    {
+     "id": 88,
+     "label": "Kitasan Black (New Year)"
+    }
+   ]
+  },
+  {
+   "resource": "supportcard",
+   "label": "Support cards",
+   "section": "content",
+   "results": [
+    {
+     "id": 4,
+     "label": "Kitasan Black (30028)"
+    },
+    {
+     "id": 189,
+     "label": "Kitasan Black (10055)"
+    },
+    {
+     "id": 341,
+     "label": "Kitasan Black (20066)"
+    },
+    {
+     "id": 458,
+     "label": "Kitasan Black (30189)"
+    }
+   ]
+  }
+ ]
+}

@@ -1645,3 +1645,10 @@ html[data-admin-view] [data-admin-locked] {
 	outline: 1px dashed var(--color-gray-500);
 	outline-offset: 2px;
 }
+
+/* Picked for "edit many" (Shift-click, components/admin/adminPicks.ts): a
+   thick solid outline, so the picks read at a glance among the dashed ones. */
+html[data-admin-view] [data-admin-picked] {
+	outline: 3px solid var(--color-admin);
+	outline-offset: 2px;
+}

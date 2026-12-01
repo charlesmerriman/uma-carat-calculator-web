@@ -8,8 +8,10 @@
  *   a save       the trail row it wrote (`saved_change` in the answer); the
  *                key reverts exactly that row. A save that changed nothing
  *                wrote no row and notes nothing.
- *   anything else a BLOCKER with its reason: a delete, a batch (Confirm global
- *                dates, until batches undo as one), an Undo from History.
+ *   a batch      (a tool's batch, a set-field over many rows) its batch id;
+ *                the key undoes the whole batch as one (PR 12).
+ *   anything else a BLOCKER with its reason: a delete, a list action, an
+ *                Undo from History, Mark as fine.
  *
  * A blocker stays on top: pressing the key again says the same thing rather
  * than reaching past it to an older save, which would undo something the
@@ -26,6 +28,7 @@
 
 export type UndoEntry =
 	| { kind: "change"; id: number; resource: string; label: string }
+	| { kind: "batch"; batch: string; resources: string[]; label: string }
 	| { kind: "blocked"; reason: string }
 
 /** Enough for a session; the oldest go first. */

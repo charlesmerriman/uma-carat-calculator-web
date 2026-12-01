@@ -3318,6 +3318,13 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   a record's own issues with "Mark as fine" above its form (`form/RecordAttention.tsx`), and the
   window's "On this page" (`OnThisPage.tsx`, read from the page when the list opens). Marking
   fine and its Undo are writes noted for Ctrl+Z as blockers.
+- **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin mode is on, caught
+  in the capture phase so the site search's own Ctrl+K stays shut (its navbar button still
+  works); the page's tools by name, then records by each table's own Django admin search.
+- **Edit many** (PR 12, `form/BulkBar.tsx`): ticked Library rows, or tiles Shift-clicked in
+  Admin view (`adminPicks.ts`, marked `data-admin-picked`), get one field set (the schema's
+  `bulk`, previewed first) or a list action. A set-field is one batch: History shows it as
+  one entry with one "Undo all", and Ctrl+Z undoes it as one.
 - **The schedule board** (PR 11, `panel/ScheduleBoard.tsx` at `/app/admin/content/schedule`,
   layout pure in `panel/scheduleLayout.ts`): windows, CMs and LoHs from the calculator's own
   catalogue on first-fit lanes, Global or JP, three months at a time; a picked predicted row's
