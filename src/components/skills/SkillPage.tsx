@@ -10,6 +10,7 @@
  * cards, evolutions) as a card of link rows.
  */
 
+import { useAdminLocked, useAdminTarget } from "../../hooks/useAdminTarget"
 import { Fragment, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -370,10 +371,14 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 	const owners = skill.owners?.length ? skill.owners.join(", ") : null
 	// Her face in the hero when the skill is one outfit's (a unique, an evolution).
 	const owner = skill.owner_umas?.length === 1 ? skill.owner_umas[0] : null
+	// Admin view: the hero is the skill; how it works is the game files'.
+	const adminTarget = useAdminTarget("skill", skill.id)
+	const gameFiles = useAdminLocked()
 	return (
 		<Page colours={skill.colours} labelledBy="skill-page-name">
 			<Crumbs list="Skills" listPath={SKILL_LIST_PATH} name={skill.name} />
 			<Hero
+				adminTarget={adminTarget}
 				// A skill that is one character's wears her colours; any other keeps its kind's.
 				accent={skill.colours ? undefined : KIND_ACCENT[kind]}
 				shape="skill"
@@ -409,6 +414,7 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 			{skill.readable.slots.length > 0 && (
 				<Section
 					title="How it works"
+					admin={gameFiles}
 					// Only offered when the API sent the code (an older API doesn't).
 					aside={skill.raw_conditions && <Switch label="Condition view" options={HOW_VIEWS} value={howView} onChange={setHowView} />}
 				>

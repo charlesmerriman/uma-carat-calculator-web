@@ -1,3 +1,4 @@
+import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { Link } from "react-router-dom"
 import { ArrowUpRight, Trophy } from "lucide-react"
 import { formatDate } from "../../utils/dateFormat"
@@ -39,9 +40,11 @@ export const LegendRaceNote = ({
 		count > 0
 			? `${count} ${count === 1 ? "uma" : "umas"} ${verb} daily legend races`
 			: "Daily legend races"
+	const adminTarget = useAdminTarget("dailylegendracerelease", release.id)
 
 	return (
 		<Link
+			{...adminTarget}
 			to={legendRacesReleaseHref(release.id)}
 			title={`${release.name}: see who ${isOut ? "joined" : "joins"}`}
 			data-size="md"

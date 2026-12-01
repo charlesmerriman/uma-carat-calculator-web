@@ -1,3 +1,4 @@
+import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { Sparkles } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { DateTimeRange } from "./DateTimeRange"
@@ -140,11 +141,14 @@ export const EventMarkerCard = ({
 	marker,
 	focusRef,
 	isFocused = false,
-}: { marker: TimelineMarker } & TimelineFocusProps) => (
-	<TimelineCard focusRef={focusRef} isFocused={isFocused} panelClassName={tintClass(marker.kind === "scenario")}>
-		<EventMarkerBody marker={marker} artAlign="center" />
-	</TimelineCard>
-)
+}: { marker: TimelineMarker } & TimelineFocusProps) => {
+	const adminTarget = useAdminTarget(marker.kind === "scenario" ? "scenario" : "anniversaryevent", marker.sourceId)
+	return (
+		<TimelineCard focusRef={focusRef} isFocused={isFocused} panelClassName={tintClass(marker.kind === "scenario")} adminTarget={adminTarget}>
+			<EventMarkerBody marker={marker} artAlign="center" />
+		</TimelineCard>
+	)
+}
 
 /**
  * A scenario and the campaign it launched with, in one panel.

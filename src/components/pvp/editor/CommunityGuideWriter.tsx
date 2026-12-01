@@ -41,6 +41,8 @@ import { EditorBody } from "./GuideEditor"
 import { SaveLine } from "./EditorHeader"
 import { ACTION_BUTTON, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./editorStyles"
 import { ConfirmDialog, PostGuideDialog, StartOverDialog } from "./CommunityWriterDialogs"
+import { FormattingHelp } from "./FormattingHelp"
+import { canStartFromSiteGuide } from "../../../hooks/usePvpAccess"
 import type { EditorTab } from "../../../utils/guideDocument"
 import type { CommunityGuideDocument, GuideDocument } from "../../../types/guideDocument"
 import type { RaceEvent } from "../../../types"
@@ -364,7 +366,7 @@ function ReadyWriter({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 							/>
 						)}
 						{dialog === "start-over" && (
-							<StartOverDialog hasSiteGuide={Boolean(event.has_guide)} guides={others} onStart={startOver} onClose={() => onDialog(null)} />
+							<StartOverDialog hasSiteGuide={canStartFromSiteGuide(event)} guides={others} onStart={startOver} onClose={() => onDialog(null)} />
 						)}
 						{dialog === "take-down" && (
 							<ConfirmDialog
@@ -468,6 +470,7 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 						<Eye className="h-4 w-4" aria-hidden="true" />
 						View as a reader
 					</button>
+					<FormattingHelp />
 					<button type="button" className={`${ACTION_BUTTON} hidden 2xl:inline-flex`} aria-pressed={beside} onClick={() => onBeside(!beside)}>
 						<Columns2 className="h-4 w-4" aria-hidden="true" />
 						{beside ? "Hide the guide" : "Guide beside"}

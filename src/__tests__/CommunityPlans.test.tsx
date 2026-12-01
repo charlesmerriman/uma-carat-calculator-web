@@ -9,7 +9,7 @@
  * what the page decides.
  */
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CommunityPlansPage } from "../components/community-plans/CommunityPlansPage"
@@ -365,6 +365,55 @@ describe("a post opens in place", () => {
 		fireEvent.click(within(first).getByRole("button", { name: "NightRacer" }))
 		expect(screen.getByRole("dialog", { name: "NightRacer" })).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: "Plan P1" })).toHaveAttribute("aria-expanded", "false")
+	})
+
+	it("pins a Collapse button once the row has scrolled up, which goes back to the row and closes it", async () => {
+		// jsdom has no IntersectionObserver: a stand-in that remembers what each
+		// observer watches, so the test can report the row's head as scrolled away.
+		const watchers: Array<{ target: Element | null; callback: IntersectionObserverCallback }> = []
+		class FakeObserver {
+			private watcher: { target: Element | null; callback: IntersectionObserverCallback }
+			constructor(callback: IntersectionObserverCallback) {
+				this.watcher = { target: null, callback }
+				watchers.push(this.watcher)
+			}
+			observe(target: Element) { this.watcher.target = target }
+			disconnect() {}
+			unobserve() {}
+			takeRecords() { return [] }
+		}
+		vi.stubGlobal("IntersectionObserver", FakeObserver)
+		const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {})
+		try {
+			renderPage()
+			const title = await screen.findByRole("button", { name: "Plan P1" })
+			fireEvent.click(title)
+			await within(rowOf("Plan P1")).findByText("About this plan")
+			// The row is still in view: no pin.
+			expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull()
+
+			const head = rowOf("Plan P1").firstElementChild
+			const watcher = watchers.find((candidate) => candidate.target === head)
+			expect(watcher).toBeDefined()
+			// Two queued entries: in view, then scrolled up under the bars. The last one counts.
+			const entry = (inView: boolean) => ({
+				isIntersecting: inView,
+				boundingClientRect: { bottom: inView ? 400 : 40 },
+				rootBounds: { top: 120 },
+			}) as unknown as IntersectionObserverEntry
+			act(() => watcher!.callback([entry(true), entry(false)], {} as IntersectionObserver))
+
+			scroll.mockClear()
+			fireEvent.click(screen.getByRole("button", { name: "Collapse" }))
+			expect(scroll).toHaveBeenCalledTimes(1)
+			expect(scroll.mock.contexts[0]).toBe(rowOf("Plan P1"))
+			expect(title).toHaveAttribute("aria-expanded", "false")
+			expect(title).toHaveFocus()
+			expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull()
+		} finally {
+			scroll.mockRestore()
+			vi.unstubAllGlobals()
+		}
 	})
 
 	it("scrolls to an opened row once, never again when a vote changes the list", async () => {

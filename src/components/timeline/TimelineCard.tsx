@@ -1,3 +1,4 @@
+import type { AdminTargetProps } from "../../hooks/useAdminTarget"
 import type { ReactNode } from "react"
 import { Clock3, type LucideIcon } from "lucide-react"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
@@ -30,6 +31,7 @@ export function TimelineCard({
 	before,
 	after,
 	children,
+	adminTarget,
 }: TimelineFocusProps & {
 	/** Extra classes for the panel: squared corners, a tinted edge. */
 	panelClassName?: string
@@ -38,11 +40,14 @@ export function TimelineCard({
 	/** Flush beneath the panel (the story events). */
 	after?: ReactNode
 	children: ReactNode
+	/** Admin view's mark for the record this card draws (hooks/useAdminTarget.ts): nothing while it is off. */
+	adminTarget?: AdminTargetProps
 }) {
 	return (
 		<div ref={focusRef} className={`tl-anchor my-3 w-full px-2 ${FOCUS_SCROLL_MARGIN}`}>
 			{before}
 			<div
+				{...adminTarget}
 				className={`tl-card card-panel @container w-full overflow-hidden p-2 sm:p-3 ${panelClassName} ${
 					isFocused ? TIMELINE_FOCUS_HIGHLIGHT : ""
 				}`}

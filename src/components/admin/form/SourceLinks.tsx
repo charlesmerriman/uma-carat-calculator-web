@@ -1,0 +1,112 @@
+/**
+ * A record's source links (notes/admin-mode-plan.md, PR 8): buttons that open
+ * each one in a new tab, and the rows that edit a list of them.
+ *
+ * Only http(s) addresses become links. The save refuses anything else
+ * (validate_extra_links, and the URL fields' own check), but a row written
+ * from a shell skips the form, so the page checks again rather than trust it.
+ */
+
+import { useState } from "react"
+import { ExternalLink, Plus, X } from "lucide-react"
+import type { SourceLink, WireValue } from "../../../types/siteAdmin"
+import { ADMIN_BUTTON, ADMIN_INPUT } from "./adminStyles"
+
+/** The API's own cap (models/source_notes.EXTRA_LINKS_MAX). */
+const LINKS_MAX = 20
+
+const isWebAddress = (url: string) => /^https?:\/\//i.test(url)
+
+export const SourceLinks = ({ links }: { links: SourceLink[] }) => {
+	const shown = links.filter((link) => isWebAddress(link.url))
+	if (shown.length === 0) return null
+	return (
+		<ul aria-label="Sources" className="flex flex-wrap gap-2">
+			{shown.map((link, index) => (
+				<li key={`${link.url}-${index}`}>
+					<a href={link.url} target="_blank" rel="noopener noreferrer" className={ADMIN_BUTTON}>
+						<ExternalLink className="h-4 w-4" aria-hidden="true" />
+						{link.label}
+					</a>
+				</li>
+			))}
+		</ul>
+	)
+}
+
+/** The wire value as rows, whatever its keys' order (Postgres reorders them). */
+function asLinks(value: WireValue): SourceLink[] {
+	if (!Array.isArray(value)) return []
+	return value.map((item) => {
+		const link = item && typeof item === "object" && !Array.isArray(item) ? item : {}
+		return { label: typeof link.label === "string" ? link.label : "", url: typeof link.url === "string" ? link.url : "" }
+	})
+}
+
+const filled = (rows: SourceLink[]) => rows.filter((row) => row.label.trim() || row.url.trim())
+
+/**
+ * The rows that edit a `links` field. A blank row stays on screen while it is
+ * being filled but is never sent: the save would refuse an empty address.
+ */
+export const LinkRows = ({ value, onChange, label }: { value: WireValue; onChange: (value: WireValue) => void; label: string }) => {
+	const [rows, setRows] = useState(() => asLinks(value))
+	// The value last seen, compared as rows: when it changes from outside (a
+	// reloaded record), the rows follow it. React's "adjust state while
+	// rendering" pattern, so there is no effect and no flash of stale rows.
+	const [seen, setSeen] = useState(() => JSON.stringify(filled(asLinks(value))))
+	const incoming = JSON.stringify(filled(asLinks(value)))
+	if (incoming !== seen) {
+		setSeen(incoming)
+		setRows(asLinks(value))
+	}
+
+	const edit = (next: SourceLink[]) => {
+		setRows(next)
+		const kept = filled(next)
+		setSeen(JSON.stringify(kept))
+		onChange(kept.map((row) => ({ label: row.label, url: row.url })))
+	}
+
+	return (
+		<div role="group" aria-label={label} className="flex flex-col gap-2">
+			{rows.map((row, index) => (
+				<div key={index} className="flex items-center gap-2">
+					<input
+						aria-label={`Link ${index + 1} label`}
+						placeholder="Label"
+						maxLength={120}
+						value={row.label}
+						onChange={(event) => edit(rows.map((item, at) => (at === index ? { ...item, label: event.target.value } : item)))}
+						className={`${ADMIN_INPUT} w-40 shrink-0`}
+					/>
+					<input
+						type="url"
+						aria-label={`Link ${index + 1} address`}
+						placeholder="https://"
+						value={row.url}
+						onChange={(event) => edit(rows.map((item, at) => (at === index ? { ...item, url: event.target.value } : item)))}
+						className={ADMIN_INPUT}
+					/>
+					<button
+						type="button"
+						aria-label={`Remove link ${index + 1}`}
+						onClick={() => edit(rows.filter((_, at) => at !== index))}
+						className="rounded p-1 text-gray-400 hover:bg-gray-700 hover:text-gray-100"
+					>
+						<X className="h-4 w-4" aria-hidden="true" />
+					</button>
+				</div>
+			))}
+			<button
+				type="button"
+				disabled={rows.length >= LINKS_MAX}
+				onClick={() => setRows([...rows, { label: "", url: "" }])}
+				className={`${ADMIN_BUTTON} self-start`}
+			>
+				<Plus className="h-4 w-4" aria-hidden="true" />
+				Add a link
+			</button>
+		</div>
+	)
+}

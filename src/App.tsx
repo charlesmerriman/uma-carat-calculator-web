@@ -34,6 +34,7 @@ import { recordVisit } from "./services/visitBeacon.js"
 import { useScrollReset } from "./hooks/useScrollReset.js"
 import { useUpdateNotifier } from "./hooks/useUpdateNotifier.js"
 import { applyAdPageClass } from "./services/adPageClass.js"
+import { AdminMount } from "./components/admin/AdminMount.js"
 
 const ThemedToaster = () => {
 	const { activeTheme } = useTheme()
@@ -126,6 +127,12 @@ function App() {
 								    /app/* matches above and ApplicationViews carries its own. */}
 								<Route path="*" element={<NotFound />} />
 							</Routes>
+							{/* Admin mode's layer and window (notes/admin-mode-plan.md).
+							    Here, beside every route, because the info pages and the
+							    Encyclopedia's detail pages render outside /app's gate and
+							    are editable too. Nothing at all unless the account is staff
+							    with Admin mode on, and its code is a lazy chunk. */}
+							<AdminMount />
 						</QueryProvider>
 					</AuthProvider>
 				</ErrorBoundary>

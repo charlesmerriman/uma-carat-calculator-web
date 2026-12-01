@@ -18,12 +18,17 @@ import { userLogout } from '../services/userServices'
 import { AD_FREE_BODY_CLASS, AD_FREE_STORAGE_KEY } from '../services/adFreeClass'
 import { getAuthToken, setAuthToken } from '../services/authToken'
 import type { Account } from '../types/account'
+import { reloadPage } from '../services/reloadPage'
+import { STAFF_MARKER_KEY } from '../services/staffMarker'
+import { ADMIN_MODE_KEY, resetAdminModeStoreForTests, setAdminMode } from '../services/adminModeStore'
 
 vi.mock('../services/accountFetchCalls', () => ({ accountFetch: vi.fn() }))
 vi.mock('../services/userServices', () => ({ userLogout: vi.fn() }))
+vi.mock('../services/reloadPage', () => ({ reloadPage: vi.fn() }))
 
 const mockedFetch = vi.mocked(accountFetch)
 const mockedLogout = vi.mocked(userLogout)
+const mockedReload = vi.mocked(reloadPage)
 
 function accountResponse(overrides: Partial<Account> = {}, status = 200): Response {
 	const body: Account = {
@@ -69,6 +74,8 @@ beforeEach(() => {
 	mockedFetch.mockReset()
 	mockedLogout.mockReset()
 	mockedLogout.mockResolvedValue({ message: 'ok' })
+	mockedReload.mockReset()
+	resetAdminModeStoreForTests()
 })
 
 describe('AuthProvider', () => {
@@ -230,5 +237,50 @@ describe('AuthProvider', () => {
 			expect(document.body.classList.contains(AD_FREE_BODY_CLASS)).toBe(true)
 			expect(localStorage.getItem(AD_FREE_STORAGE_KEY)).toBe('true')
 		})
+	})
+})
+
+
+describe('AuthProvider and Admin mode (notes/admin-mode-plan.md)', () => {
+	const staff = { site_admin: { on: true, sections: ['today' as const], unlock: 'none' as const } }
+
+	it('sets the staff marker from the server and reloads once, so the ad script goes', async () => {
+		setAuthToken('staff-token')
+		mockedFetch.mockResolvedValue(accountResponse(staff))
+		const { unmount } = renderProvider()
+		await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'))
+		expect(localStorage.getItem(STAFF_MARKER_KEY)).toBe('true')
+		expect(mockedReload).toHaveBeenCalledTimes(1)
+		unmount()
+
+		// The next load finds the marker already set: no second reload.
+		renderProvider()
+		await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'))
+		expect(mockedReload).toHaveBeenCalledTimes(1)
+	})
+
+	it('never marks a player, and never reloads for one', async () => {
+		setAuthToken('player-token')
+		mockedFetch.mockResolvedValue(accountResponse({ site_admin: { on: false, sections: [], unlock: 'none' } }))
+		renderProvider()
+		await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'))
+		expect(localStorage.getItem(STAFF_MARKER_KEY)).toBeNull()
+		expect(mockedReload).not.toHaveBeenCalled()
+	})
+
+	it('signing out clears the marker and both Admin mode switches', async () => {
+		localStorage.setItem(STAFF_MARKER_KEY, 'true')
+		setAuthToken('staff-token')
+		setAdminMode(true)
+		mockedFetch.mockResolvedValue(accountResponse(staff))
+		renderProvider()
+		await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'))
+		await act(async () => {
+			screen.getByRole('button', { name: 'sign out' }).click()
+		})
+		await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('anonymous'))
+		expect(localStorage.getItem(STAFF_MARKER_KEY)).toBeNull()
+		expect(localStorage.getItem(ADMIN_MODE_KEY)).toBeNull()
+		expect(getAuthToken()).toBeNull()
 	})
 })

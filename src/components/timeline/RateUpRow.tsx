@@ -1,3 +1,4 @@
+import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { Link } from "react-router-dom"
 import type { BannerSupport } from "../../types"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
@@ -26,6 +27,7 @@ const RARITY = { 2: "SR", 1: "R" } as Record<number, string>
  * a phone follows the link, as the tiles do).
  */
 export function RateUpRow({ banner, label }: { banner: BannerSupport; label: string | null }) {
+	const adminTarget = useAdminTarget("bannersupport", banner.id)
 	const data = useCalculatorDataSafe()
 	const cards = timelineNamedRateUps(banner)
 	if (cards.length === 0) return null
@@ -41,6 +43,7 @@ export function RateUpRow({ banner, label }: { banner: BannerSupport; label: str
 		: new Map<number, number>()
 	return (
 		<section
+			{...adminTarget}
 			aria-label={label ? `Also on rate-up, ${label}` : "Also on rate-up"}
 			className="tl-rate-ups flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-2.5 sm:px-4"
 		>

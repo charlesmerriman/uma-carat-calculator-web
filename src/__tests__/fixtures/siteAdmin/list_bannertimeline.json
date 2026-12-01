@@ -1,0 +1,203 @@
+{
+ "resource": "bannertimeline",
+ "columns": [
+  {
+   "name": "name",
+   "label": "Name",
+   "sortable": true,
+   "order_index": 1
+  },
+  {
+   "name": "banner_category",
+   "label": "Banner category",
+   "sortable": true,
+   "order_index": 2
+  },
+  {
+   "name": "jp_start_date",
+   "label": "Jp start date",
+   "sortable": true,
+   "order_index": 3
+  },
+  {
+   "name": "global_start_date",
+   "label": "Global start date",
+   "sortable": true,
+   "order_index": 4
+  },
+  {
+   "name": "global_end_date",
+   "label": "Global end date",
+   "sortable": true,
+   "order_index": 5
+  },
+  {
+   "name": "global_dates_status",
+   "label": "Status",
+   "sortable": true,
+   "order_index": 6
+  },
+  {
+   "name": "schedule_offset_display",
+   "label": "Offset",
+   "sortable": true,
+   "order_index": 7
+  },
+  {
+   "name": "source_links",
+   "label": "Sources",
+   "sortable": false,
+   "order_index": 8
+  }
+ ],
+ "rows": [
+  {
+   "id": 71,
+   "label": "Rice Shower (Halloween) + Haru Urara (New Year)",
+   "cells": [
+    "Rice Shower (Halloween) + Haru Urara (New Year)",
+    "Standard",
+    "2023-01-20T22:00:00Z",
+    "2026-11-04T22:00:00Z",
+    "2026-11-14T21:59:59Z",
+    "Confirmed",
+    "—",
+    "2"
+   ],
+   "sources": [
+    {
+     "label": "JP source",
+     "url": "https://umamusume.jp/news/detail.php?id=1234"
+    },
+    {
+     "label": "Global X post",
+     "url": "https://x.com/umamusume_eng/status/1"
+    }
+   ]
+  },
+  {
+   "id": 70,
+   "label": "Daitaku Helios",
+   "cells": [
+    "Daitaku Helios",
+    "Standard",
+    "2023-01-20T22:00:00Z",
+    "2026-11-04T22:00:00Z",
+    "2026-11-14T21:59:59Z",
+    "Confirmed",
+    "—",
+    "—"
+   ],
+   "sources": []
+  },
+  {
+   "id": 207,
+   "label": "Agnes Tachyon + Tokai Teio",
+   "cells": [
+    "Agnes Tachyon + Tokai Teio",
+    "Standard",
+    "2023-01-10T22:00:00Z",
+    "2026-10-27T22:00:00Z",
+    "2026-11-06T21:59:59Z",
+    "Confirmed",
+    "—",
+    "—"
+   ],
+   "sources": []
+  },
+  {
+   "id": 69,
+   "label": "Hokko Tarumae",
+   "cells": [
+    "Hokko Tarumae",
+    "Standard",
+    "2023-01-10T22:00:00Z",
+    "2026-10-24T06:00:00Z",
+    "2026-11-06T21:59:59Z",
+    "Confirmed",
+    "—",
+    "—"
+   ],
+   "sources": []
+  }
+ ],
+ "count": 205,
+ "total": 205,
+ "page": 1,
+ "pages": 3,
+ "search": true,
+ "query": "",
+ "filters": [
+  {
+   "title": "banner category",
+   "choices": [
+    {
+     "label": "All",
+     "query": "?",
+     "selected": true
+    },
+    {
+     "label": "Standard",
+     "query": "?banner_category__exact=standard",
+     "selected": false
+    },
+    {
+     "label": "Race prep support rerun",
+     "query": "?banner_category__exact=race_prep_support",
+     "selected": false
+    },
+    {
+     "label": "Golden Week revival",
+     "query": "?banner_category__exact=golden_week_revival",
+     "selected": false
+    },
+    {
+     "label": "Rerun",
+     "query": "?banner_category__exact=rerun",
+     "selected": false
+    }
+   ]
+  },
+  {
+   "title": "global dates",
+   "choices": [
+    {
+     "label": "All",
+     "query": "?",
+     "selected": true
+    },
+    {
+     "label": "Confirmed",
+     "query": "?global_dates=confirmed",
+     "selected": false
+    },
+    {
+     "label": "Predicted (awaiting confirmation)",
+     "query": "?global_dates=predicted",
+     "selected": false
+    }
+   ]
+  },
+  {
+   "title": "schedule offset",
+   "choices": [
+    {
+     "label": "All",
+     "query": "?",
+     "selected": true
+    },
+    {
+     "label": "Has an offset",
+     "query": "?schedule_offset=set",
+     "selected": false
+    },
+    {
+     "label": "No offset",
+     "query": "?schedule_offset=none",
+     "selected": false
+    }
+   ]
+  }
+ ],
+ "editable": []
+}

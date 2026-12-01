@@ -1,0 +1,968 @@
+{
+ "resource": "uma",
+ "id": null,
+ "label": "",
+ "layout": [
+  {
+   "title": "",
+   "description": "",
+   "fields": [
+    "name",
+    "game_id",
+    "image",
+    "image_preview",
+    "image_borderless",
+    "borderless_preview",
+    "image_layer_base",
+    "image_layer_foreground",
+    "layered_preview",
+    "admin_comments"
+   ]
+  },
+  {
+   "title": "Shown to players",
+   "description": "Public. One short line on what this card is for — \"Great pace parent\", \"Great for front runners\". Players see it when they hover over or tap the card's picture on the Timeline; leave it blank and nothing shows. 100 characters at most, so it fits on the smallest card. Notes meant for other editors go in Admin comments.",
+   "fields": [
+    "purpose"
+   ]
+  },
+  {
+   "title": "Selector availability",
+   "description": "A time-limited uma, or one that is ★1 or ★2, is hidden from selector and step-up pickers, and a selector ticket cannot pay for a banner it is featured on. Both are independent of the campaign cutoff dates. Rarity comes from the game-data import for umas on global, which overwrites an edit here; set it by hand only for an uma that is not on global yet. Blank counts as ★3.",
+   "fields": [
+    "is_time_limited",
+    "rarity"
+   ]
+  },
+  {
+   "title": "Game data",
+   "description": "Filled by the game-data import and overwritten by the next one, so edits here do not stick. Fix the source instead.",
+   "fields": [
+    "on_global_now",
+    "global_release_at",
+    "title",
+    "translated_title",
+    "jp_name",
+    "jp_title",
+    "running_style",
+    "apt_turf",
+    "apt_dirt",
+    "apt_short",
+    "apt_mile",
+    "apt_medium",
+    "apt_long",
+    "apt_front",
+    "apt_pace",
+    "apt_late",
+    "apt_end",
+    "base_speed",
+    "base_stamina",
+    "base_power",
+    "base_guts",
+    "base_wit",
+    "growth_speed",
+    "growth_stamina",
+    "growth_power",
+    "growth_guts",
+    "growth_wit",
+    "star_stats",
+    "career_objectives"
+   ]
+  }
+ ],
+ "fields": {
+  "name": {
+   "name": "name",
+   "type": "text",
+   "label": "Name",
+   "help": "",
+   "required": true,
+   "locked": false,
+   "max_length": 255
+  },
+  "game_id": {
+   "name": "game_id",
+   "type": "integer",
+   "label": "Game id",
+   "help": "Numeric card id from the game data (e.g. 102001). The first six digits of the image filename. Editors rarely need to touch this.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "image": {
+   "name": "image",
+   "type": "image",
+   "label": "Image",
+   "help": "",
+   "required": false,
+   "locked": false,
+   "max_length": 100,
+   "folder": "umas/",
+   "pickable": true
+  },
+  "image_borderless": {
+   "name": "image_borderless",
+   "type": "image",
+   "label": "Borderless image",
+   "help": "The same art without the rarity border. Optional.",
+   "required": false,
+   "locked": false,
+   "max_length": 100,
+   "folder": "umas_borderless/",
+   "pickable": true
+  },
+  "image_layer_base": {
+   "name": "image_layer_base",
+   "type": "image",
+   "label": "Layered base",
+   "help": "The layered portrait's square base, drawn under the frame. Optional.",
+   "required": false,
+   "locked": false,
+   "max_length": 100,
+   "folder": "umas_layered/base/",
+   "pickable": true
+  },
+  "image_layer_foreground": {
+   "name": "image_layer_foreground",
+   "type": "image",
+   "label": "Layered foreground",
+   "help": "What sticks out past the frame, drawn over it: the 392x420 export from the same set as the base. Shown only when both are set.",
+   "required": false,
+   "locked": false,
+   "max_length": 100,
+   "folder": "umas_layered/foreground/",
+   "pickable": true
+  },
+  "admin_comments": {
+   "name": "admin_comments",
+   "type": "textarea",
+   "label": "Admin comments",
+   "help": "Notes for editors.",
+   "required": false,
+   "locked": false
+  },
+  "purpose": {
+   "name": "purpose",
+   "type": "text",
+   "label": "Purpose",
+   "help": "Shown publicly when a player hovers this uma's art on the Timeline, e.g. \"Great pace parent.\" Leave blank to show nothing. Notes for other editors go in Admin comments instead.",
+   "required": false,
+   "locked": false,
+   "max_length": 100
+  },
+  "is_time_limited": {
+   "name": "is_time_limited",
+   "type": "boolean",
+   "label": "Is time limited",
+   "help": "Only obtainable during a limited window, so selector tickets and step-ups can never take them. Hides this uma from every selector picker and stops a selector funding a banner it is featured on.",
+   "required": false,
+   "locked": false
+  },
+  "rarity": {
+   "name": "rarity",
+   "type": "choice",
+   "label": "Rarity",
+   "help": "Initial star count. Selectors and step-ups only grant ★3 umas, so ★1 and ★2 are hidden from the pickers. Blank counts as ★3. Imported for umas on global; set it by hand for one that is not there yet.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "★1"
+    ],
+    [
+     2,
+     "★2"
+    ],
+    [
+     3,
+     "★3"
+    ]
+   ]
+  },
+  "title": {
+   "name": "title",
+   "type": "text",
+   "label": "Title",
+   "help": "The outfit's title from the game, e.g. \"[Special Dreamer]\".",
+   "required": false,
+   "locked": false,
+   "max_length": 100
+  },
+  "running_style": {
+   "name": "running_style",
+   "type": "choice",
+   "label": "Running style",
+   "help": "Default strategy.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "Front runner"
+    ],
+    [
+     2,
+     "Pace chaser"
+    ],
+    [
+     3,
+     "Late surger"
+    ],
+    [
+     4,
+     "End closer"
+    ]
+   ]
+  },
+  "apt_turf": {
+   "name": "apt_turf",
+   "type": "choice",
+   "label": "Apt turf",
+   "help": "Turf aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "apt_dirt": {
+   "name": "apt_dirt",
+   "type": "choice",
+   "label": "Apt dirt",
+   "help": "Dirt aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "apt_short": {
+   "name": "apt_short",
+   "type": "choice",
+   "label": "Apt short",
+   "help": "Short distance aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "apt_mile": {
+   "name": "apt_mile",
+   "type": "choice",
+   "label": "Apt mile",
+   "help": "Mile aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "apt_medium": {
+   "name": "apt_medium",
+   "type": "choice",
+   "label": "Apt medium",
+   "help": "Medium distance aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "apt_long": {
+   "name": "apt_long",
+   "type": "choice",
+   "label": "Apt long",
+   "help": "Long distance aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "apt_front": {
+   "name": "apt_front",
+   "type": "choice",
+   "label": "Apt front",
+   "help": "Front runner aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "apt_pace": {
+   "name": "apt_pace",
+   "type": "choice",
+   "label": "Apt pace",
+   "help": "Pace chaser aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "apt_late": {
+   "name": "apt_late",
+   "type": "choice",
+   "label": "Apt late",
+   "help": "Late surger aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "apt_end": {
+   "name": "apt_end",
+   "type": "choice",
+   "label": "Apt end",
+   "help": "End closer aptitude.",
+   "required": false,
+   "locked": false,
+   "choices": [
+    [
+     "",
+     "Select value"
+    ],
+    [
+     1,
+     "G"
+    ],
+    [
+     2,
+     "F"
+    ],
+    [
+     3,
+     "E"
+    ],
+    [
+     4,
+     "D"
+    ],
+    [
+     5,
+     "C"
+    ],
+    [
+     6,
+     "B"
+    ],
+    [
+     7,
+     "A"
+    ],
+    [
+     8,
+     "S"
+    ]
+   ]
+  },
+  "base_speed": {
+   "name": "base_speed",
+   "type": "integer",
+   "label": "Base speed",
+   "help": "Speed at the initial star count.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "base_stamina": {
+   "name": "base_stamina",
+   "type": "integer",
+   "label": "Base stamina",
+   "help": "Stamina at the initial star count.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "base_power": {
+   "name": "base_power",
+   "type": "integer",
+   "label": "Base power",
+   "help": "Power at the initial star count.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "base_guts": {
+   "name": "base_guts",
+   "type": "integer",
+   "label": "Base guts",
+   "help": "Guts at the initial star count.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "base_wit": {
+   "name": "base_wit",
+   "type": "integer",
+   "label": "Base wit",
+   "help": "Wit at the initial star count.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "growth_speed": {
+   "name": "growth_speed",
+   "type": "integer",
+   "label": "Growth speed",
+   "help": "Speed growth bonus, percent.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "growth_stamina": {
+   "name": "growth_stamina",
+   "type": "integer",
+   "label": "Growth stamina",
+   "help": "Stamina growth bonus, percent.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "growth_power": {
+   "name": "growth_power",
+   "type": "integer",
+   "label": "Growth power",
+   "help": "Power growth bonus, percent.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "growth_guts": {
+   "name": "growth_guts",
+   "type": "integer",
+   "label": "Growth guts",
+   "help": "Guts growth bonus, percent.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "growth_wit": {
+   "name": "growth_wit",
+   "type": "integer",
+   "label": "Growth wit",
+   "help": "Wit growth bonus, percent.",
+   "required": false,
+   "locked": false,
+   "min_value": 0
+  },
+  "image_preview": {
+   "name": "image_preview",
+   "type": "display",
+   "label": "Preview",
+   "help": "",
+   "required": false,
+   "locked": true
+  },
+  "borderless_preview": {
+   "name": "borderless_preview",
+   "type": "display",
+   "label": "Borderless preview",
+   "help": "",
+   "required": false,
+   "locked": true
+  },
+  "layered_preview": {
+   "name": "layered_preview",
+   "type": "display",
+   "label": "Layered preview",
+   "help": "",
+   "required": false,
+   "locked": true
+  },
+  "on_global_now": {
+   "name": "on_global_now",
+   "type": "display",
+   "label": "On global now",
+   "help": "",
+   "required": false,
+   "locked": true
+  },
+  "global_release_at": {
+   "name": "global_release_at",
+   "type": "display",
+   "label": "Global release at",
+   "help": "",
+   "required": false,
+   "locked": true
+  },
+  "translated_title": {
+   "name": "translated_title",
+   "type": "display",
+   "label": "Translated title",
+   "help": "",
+   "required": false,
+   "locked": true
+  },
+  "jp_name": {
+   "name": "jp_name",
+   "type": "display",
+   "label": "JP name",
+   "help": "",
+   "required": false,
+   "locked": true
+  },
+  "jp_title": {
+   "name": "jp_title",
+   "type": "display",
+   "label": "JP title",
+   "help": "",
+   "required": false,
+   "locked": true
+  },
+  "star_stats": {
+   "name": "star_stats",
+   "type": "display",
+   "label": "Star stats",
+   "help": "",
+   "required": false,
+   "locked": true
+  },
+  "career_objectives": {
+   "name": "career_objectives",
+   "type": "display",
+   "label": "Career objectives",
+   "help": "",
+   "required": false,
+   "locked": true
+  }
+ },
+ "values": {
+  "name": null,
+  "game_id": null,
+  "image": null,
+  "image_borderless": null,
+  "image_layer_base": null,
+  "image_layer_foreground": null,
+  "admin_comments": null,
+  "purpose": "",
+  "is_time_limited": false,
+  "rarity": null,
+  "title": "",
+  "running_style": null,
+  "apt_turf": null,
+  "apt_dirt": null,
+  "apt_short": null,
+  "apt_mile": null,
+  "apt_medium": null,
+  "apt_long": null,
+  "apt_front": null,
+  "apt_pace": null,
+  "apt_late": null,
+  "apt_end": null,
+  "base_speed": null,
+  "base_stamina": null,
+  "base_power": null,
+  "base_guts": null,
+  "base_wit": null,
+  "growth_speed": null,
+  "growth_stamina": null,
+  "growth_power": null,
+  "growth_guts": null,
+  "growth_wit": null
+ },
+ "display": {},
+ "inlines": [
+  {
+   "prefix": "skills",
+   "label": "Uma skills",
+   "model": "calculatorapi.umaskill",
+   "resource": null,
+   "fields": [
+    {
+     "name": "skill",
+     "type": "one",
+     "label": "Skill",
+     "help": "",
+     "required": true,
+     "locked": false,
+     "resource": "skill",
+     "model": "calculatorapi.skill"
+    },
+    {
+     "name": "source",
+     "type": "choice",
+     "label": "Source",
+     "help": "",
+     "required": true,
+     "locked": false,
+     "choices": [
+      [
+       "unique",
+       "Unique"
+      ],
+      [
+       "innate",
+       "Innate"
+      ],
+      [
+       "awakening",
+       "Awakening"
+      ],
+      [
+       "evolved",
+       "Evolved"
+      ]
+     ]
+    },
+    {
+     "name": "level",
+     "type": "integer",
+     "label": "Level",
+     "help": "Awakening rank (2 to 5), or the star count a unique applies from.",
+     "required": false,
+     "locked": false,
+     "min_value": 0
+    },
+    {
+     "name": "notes",
+     "type": "textarea",
+     "label": "Notes",
+     "help": "Notes for editors.",
+     "required": false,
+     "locked": false
+    }
+   ],
+   "can_add": true,
+   "can_change": true,
+   "can_delete": true,
+   "min_num": 0,
+   "max_num": 1000
+  }
+ ],
+ "rows": {
+  "skills": []
+ },
+ "refs": {},
+ "can": {
+  "change": true,
+  "delete": false
+ }
+}

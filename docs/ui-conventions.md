@@ -199,7 +199,9 @@ here. That one is the owner's to settle (`notes/theme-options.md`).
 
 **A theme's page glow is a `--page-glow` value, never a page background.** One
 `position: fixed` layer (`body::before`) paints it, and the page shells
-(`#root > .bg-gray-900`) are transparent so it shows through. Both rules list the
+(`#root > .bg-gray-900`) are transparent so it shows through. Admin mode's own windows
+(`[data-admin-chrome]`) are left out of that rule: the editor card is a `#root` child
+with `bg-gray-900` too, and see-through it showed the page under its header. Both rules list the
 glow themes explicitly. Dark (gold) and Pearl have no glow, so they get no layer:
 any layer under the page costs text on the page background its subpixel
 antialiasing on 1x screens in Chrome, a price only a theme with a glow should pay.
@@ -1910,8 +1912,9 @@ Players' own PvP guides (notes/community-guides-plan.md, 2026-11-28), inside the
 Recommendations view, never a tab of their own (owner, 2026-11-27).
 
 - **The switch.** "Site guide / Community guides" is the first row of Recommendations, drawn
-  only when `account.community_guides` is true (early access for now; the API refuses everyone
-  else on every route). The site's guide is the default. `GuideSwitch` (in `PvpGuidePage`)
+  for every reader, guests included, since 2026-12-01 (early access before), wherever that view
+  is open to them: on a Supporters guide a locked reader gets the early-access card and no
+  switch (the owner's call). The site's guide is the default. `GuideSwitch` (in `PvpGuidePage`)
   shows the event's count from the list's own route (`useGuideFeed`, kept a minute).
 - **The address.** `?guides=community` is the list, `&guide=<public_id>` one guide, `&sort=new`
   the list's other order (Top is the default and stays out of the address). A link to them for
@@ -1932,8 +1935,10 @@ Recommendations view, never a tab of their own (owner, 2026-11-27).
   otherwise look the id up in the site's guide. The press counts as a copy (`guideDeckUsed`).
 - **Writing one.** Over the list, `MyGuides` is "Write a guide" until the person has one for the
   event, then "My guides" (each working copy, Posted / Not posted, Edit, and "Write another" until
-  the cap of 5). Drawn only when `GET /community-guides` answers `can_write`. Starting asks where
-  from: the site's guide (the default when the event has one), nothing, or one of their own.
+  the cap of 5). Drawn only when `GET /community-guides` answers `can_write`; a guest gets the
+  same bar, whose button asks them to sign in. Starting asks where from: the site's guide (the
+  default, offered only while it is Public: `canStartFromSiteGuide`, since a post is public),
+  nothing, or one of their own.
   `&draft=<id>` opens `CommunityGuideWriter` (`editor/loadCommunityWriter.ts`, a lazy chunk with
   the editor's pieces), keyed by the id; a draft for another event shows a note, never the form.
 - **The writer is the site editor's body** (`EditorBody` in `GuideEditor.tsx`: checklist, tabs,
@@ -1955,6 +1960,11 @@ parameter reads as Recommendations and the tab is not drawn. "Copy link" never w
 The editor is one lazy chunk (`loadGuideEditor.ts`, like the forecast plot), keyed by the
 event, so switching events starts a fresh editor.
 
+- **Formatting help** (`editor/FormattingHelp.tsx`, 2026-12-01): a button in both strips (this
+  editor's and the community writer's) opening a non-modal window floating in a corner
+  (portalled to `<body>`, Escape or its X closes it). Its examples are drawn by the reader's own
+  components from an example document run through `hydrateGuide`, so they change when the
+  page's drawing does. A new mark or deck-note word gets an example there.
 - **One document, saved whole.** `hooks/useGuideDocument.ts` holds the guide as the API's
   document (`types/guideDocument.ts`: catalogue ids, `order` never sent, position is order),
   changes it with the pure edits in `utils/guideDocumentEdits.ts` (every edit a new
@@ -3242,6 +3252,132 @@ Rules that follow from it:
   carries, so `npm run dev` and `npm run dev:live` never show the toast. To see it locally,
   change the `build` value the middleware returns, or test through `startUpdateWatch` with
   an injected fetch as the test file does.
+
+## Admin mode (`components/admin/`)
+
+Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the backend's
+`/site-admin/`, `api-reference.md` "Admin mode").
+
+- **Two switches, one store** (`services/adminModeStore.ts`, `useSyncExternalStore`, server
+  snapshot off for both): **Admin mode**, the menu's row (`SiteMenu`, shown only when
+  `account.site_admin.on`), and **Admin view**, the navbar's button (`navbar/AdminViewButton.tsx`,
+  filled in the brand colour while on). The view needs the mode; turning the mode off turns
+  the view off; losing the token (sign-out, a 401, another tab) clears both
+  (`AuthProvider`).
+- **Where it mounts**: `components/admin/AdminMount.tsx` at the app root (`App.tsx`),
+  beside the routes, because the info pages and the Encyclopedia's detail pages are outside
+  `/app`'s gate and editable too. It draws nothing unless the account is a site admin AND
+  the mode is on; only then is the admin chunk (`AdminChrome`: the click layer and the
+  window) fetched. A build-time render and a hydration draw none of it.
+- **Marking a record**: one line on the element that draws it,
+  `{...useAdminTarget("bannertimeline", id)}` (`hooks/useAdminTarget.ts`). With Admin view
+  off it returns nothing, so the markup is unchanged byte for byte; on, `data-admin` and a
+  `tabIndex`. `{ off: true }` for a picker's tiles. The resource word is the backend's
+  (the model name in lower case).
+- **The click layer** (`AdminLayer.tsx`): `data-admin-view` on `<html>` (the outline rules
+  at the end of `index.css`: outlines take no space), and capture-phase click and Enter
+  listeners: the innermost `[data-admin]` wins and the click goes no further; Alt-click goes
+  through; nothing inside `[data-admin-chrome]` (the window, the editor, the navbar button)
+  is a target. The selection is `adminSelection.ts`.
+- **The admin window** (`AdminWindow.tsx`): floats bottom-left over the page, dragged by its
+  header, folds to its header; its place is remembered per device (read at first render,
+  safe because it never renders on a server). A sheet along the bottom on a phone. A
+  page's own tools join it through `useAdminTools(owner, tools)` (`adminTools.ts`). A "Live"
+  chip under `npm run dev:live`, since edits there are production's.
+- **The Admin panel** is a place (`navPlaces.ts`, `gate: "admin"`), on the desktop bar only;
+  on a phone it is a menu row and a button in the window (the phone row stays at five
+  named places). `/app/admin/*`, lazy, outside the loading gate (`ungated`), `noindex`
+  (`AppRouteMeta`), never prerendered, not in the sitemap or `visits.KNOWN_ROUTES`. Its pages
+  are the screen header's tabs, one per `site_admin.sections`.
+- **A staff account's browser loads no ad script.** `services/staffMarker.ts` is written by
+  `AuthProvider` from `site_admin.on` (never from the switch: the token is there either
+  way), and `index.html` reads it, with the token, before Raptive's head tag and its two
+  recovery scripts run (`window.__umaStaff`). The load that first sets it reloads once.
+  `adminMode.test.tsx` pins the key and the guards.
+- **One colour**: `--color-admin` (`index.css`, deeper on the light themes), for the outlines
+  and the window's edge, and nothing else on the site.
+- **The panel's pages** (`components/admin/panel/`): Today (quick adds, the latest changes),
+  each table section (`SectionLayout`: the tables down the left; `LibraryTable`: the Django
+  admin's own list, its search, filters, sort and pages in the address; `RecordPage`), and
+  History & tools (`ChangeList` with Undo, the Django admin's security links).
+- **The form is drawn from the record's schema** (`components/admin/form/`): `FieldInput`
+  per field type (a date-and-time in UTC, saying so; a picture picked from the library or
+  uploaded straight into it, the edit holding its key; a foreign key through `RecordPicker`),
+  `InlineRows` per inline. The changes live in a `draft` (`draft.ts`, pure and tested): only
+  what differs, and the save body is only that, with the version it was read at.
+- **Source links** (`form/SourceLinks.tsx`): a window's, CM's or LoH's `sources` are buttons
+  above its form, each in a new tab, http(s) only; a `links` field is label and address rows
+  (a blank row is never sent). The Library's "Open all sources" lists the links of the rows
+  in view in one dialog, since a browser blocks one click that opens many tabs.
+- **Keys** (`adminKeys.ts`, one test of whether a press is Admin mode's: never while typing,
+  in a dialog or composing): E opens the target under the pointer, J/K step to the next or
+  previous record of the open kind on the page (`adminTargets.ts`; on the panel's record
+  page, through the Library rows it was opened from, a snapshot in the link's state), Escape
+  closes the card, Ctrl+Z / Cmd+Z undoes **this tab's last write** (`services/adminUndo.ts`:
+  every write is noted in `siteAdminQueries.ts`; a delete, a batch or a History Undo is a
+  blocker with its reason, so the key never reaches past it; a save's own trail row comes
+  back as `saved_change`).
+- **Unsaved edits ask first in ONE place**: the card registers `registerEditorGuard` with the
+  selection store, and every change of selection (click, keys, tools, close, the view or
+  mode switched off) goes through `confirmLeaveEditor()`. A form adopts a newer copy of its
+  record only when it holds no edits.
+- **Needs attention** (PR 10; the checks are the API's `site_admin/attention.py`): Today's list
+  (`panel/AttentionList.tsx`: each check links to the Library as `?attention=<key>`, a chip
+  there names it; missing game-file cards open a prefilled add, `?game_id=&name=` on the
+  record page's `/new`), "Show dismissed" with Undo, the bot's next posts (`panel/BotPreview.tsx`),
+  a record's own issues with "Mark as fine" above its form (`form/RecordAttention.tsx`), and the
+  window's "On this page" (`OnThisPage.tsx`, read from the page when the list opens). Marking
+  fine and its Undo are writes noted for Ctrl+Z as blockers.
+- **See it before you save** (PR 13): an open form publishes its unsaved, previewable values
+  (`form/previewValues.ts`; never a date, an offset or a link) to `services/adminPreviewStore.ts`,
+  and `CalculatorProvider` hands out its public slices with them laid over
+  (`utils/adminPreviewOverlay.ts`), in one memo, only with Admin view on. The stored state is
+  never touched, so the autosave can't be armed (`calculatorProviderPlans.test.tsx` holds it).
+  Previewed targets wear "Not saved" (`data-admin-preview`). The Encyclopedia and PvP pages,
+  which read their own queries, show the saved values until Save.
+- **Where a number comes from** (PR 16): in Admin view a planner row is `trace:<row index>`;
+  `carat-calculator/TraceBridge.tsx` (inside the calculator's provider) builds the row's
+  breakdown from the same engine (`createIncomeProjection(...).incomeBreakdownTo(end)`) into
+  `admin/traceStore.ts`, and the card draws `TraceCard`: recurring parts and dated parts with
+  their ledger entries, each opening its record. `incomeTo` reads the same per-part values in
+  the same order, so no number changed (`incomeBreakdown.test.tsx`). A recurring part shows its
+  working ("24 days × 96.43 carats, rounded up to 2,320", `utils/incomeWorking.ts`), built
+  from the count functions `utils/cumulativeIncome.ts` sums with (`spanDays`,
+  `teamTrialsWeeks`, ...) and kept only when it adds up to the part exactly.
+- **Drafts from the game files** (PR 15): an editor opens with a seed (`adminSelection.EditorSeed`:
+  fields, new inline rows, a note), which is only ever an unsaved draft. The Timeline's "Add a
+  banner from the game files" (`tools/GameFilesTool.tsx`) drafts a window from an unmatched
+  support gacha; a new CM or LoH fills its course and conditions once its number is in
+  (`form/RaceFill.tsx`, empty fields only); "Fill the dates" seeds the Global dates the files
+  already have. Only what a file states; the editor saves.
+- **The changes tray** (PR 14, `services/adminTray.ts`, `ChangesTray.tsx` in the window): "Add
+  to changes" (content tables only, read from the cached schema's `tier`) sets an edit aside
+  with its version, draft and previews; it is kept in `localStorage` per account handle, shown
+  "Not saved" through the preview overlay, and reopening the record starts from it. "Publish
+  all" is one `/batch`; a 409 marks the moved record and writes nothing. Sign-out asks first.
+- **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin mode is on, caught
+  in the capture phase so the site search's own Ctrl+K stays shut (its navbar button still
+  works); the page's tools by name, then records by each table's own Django admin search.
+- **Edit many** (PR 12, `form/BulkBar.tsx`): ticked Library rows, or tiles Shift-clicked in
+  Admin view (`adminPicks.ts`, marked `data-admin-picked`), get one field set (the schema's
+  `bulk`, previewed first) or a list action. A set-field is one batch: History shows it as
+  one entry with one "Undo all", and Ctrl+Z undoes it as one.
+- **The schedule board** (PR 11, `panel/ScheduleBoard.tsx` at `/app/admin/content/schedule`,
+  layout pure in `panel/scheduleLayout.ts`): windows, CMs and LoHs from the calculator's own
+  catalogue on first-fit lanes, Global or JP, three months at a time; a picked predicted row's
+  offset is stepped and the impact answer drawn under each row that moves before one save.
+  No dragging. A month list on a phone. Today's "Starts soon" reads the same catalogue.
+- **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
+  impact route's answer for the edits as they stand (keyed by them, asked once they settle):
+  dates that move, the bot's posts, removals, notes.
+- **ONE save path: `publish(edit)`** (`services/siteAdminQueries.ts`). An edit is a value
+  (`types/siteAdmin.AdminEdit`); every editor hands edits there, and it refreshes the
+  table, the record and the trail. A 409 offers "Reload theirs" or "Keep mine" (the draft
+  laid over their version, `rebase`); a 409 `confirm_removals` shows what removing those
+  rows takes with it. Save is a button, never automatic.
+- **The types are written from real answers**: `src/__tests__/fixtures/siteAdmin/` holds
+  them, dumped from the engine against a dev database, and the tests read them. A new route
+  or key: dump again rather than hand-write JSON.
 
 ## Team window (PvP)
 

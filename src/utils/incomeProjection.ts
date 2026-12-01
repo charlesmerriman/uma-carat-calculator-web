@@ -30,8 +30,12 @@ import {
 	cumulativeEventRewards,
 	cumulativeRaceRewards,
 	cumulativeThroughoutCarats,
+	eventRewardEntries,
 	parseLedger,
+	raceRewardEntries,
+	throughoutEntries,
 } from "./incomeLedger"
+import { addsUp, recurringWorking, type IncomeWorking } from "./incomeWorking"
 import { startOfUtcDay } from "./utcDates"
 import { plannedBannerTimeline } from "./bannerHelpers"
 import { purchaseCarats } from "./campaignPurchases"
@@ -89,11 +93,40 @@ export interface IncomeTotals {
 	ssrCrystals: number
 }
 
+/**
+ * One part of a projection's income (Admin mode's "where a number comes
+ * from", notes/admin-mode-plan.md PR 16). `recurring` parts are worked out
+ * by formula over the days (utils/cumulativeIncome.ts); `dated` parts are
+ * read from the ledger, and list their `entries`.
+ */
+export interface IncomePart {
+	key: string
+	kind: "recurring" | "dated"
+	freeCarats: number
+	paidCarats: number
+	umaTickets: number
+	supportTickets: number
+	ssrShards: number
+	ssrCrystals: number
+	/** A dated part's rows: what each ledger row (or campaign purchase) adds. */
+	entries?: Array<{ name: string; at: Date; kind: string; sourceId: number | null; freeCarats: number; umaTickets: number; supportTickets: number; ssrShards: number }>
+	/** A recurring part's "count x amount", present only when it adds up to the part exactly (utils/incomeWorking.ts). */
+	working?: IncomeWorking
+}
+
+export interface IncomeBreakdown {
+	/** Exactly what `incomeTo` answers for the same end date. */
+	totals: IncomeTotals
+	parts: IncomePart[]
+}
+
 export interface IncomeProjection {
 	now: Date
 	today: Date
 	purchaseCredits: PurchaseCredit[]
 	incomeTo: (end: Date) => IncomeTotals
+	/** `incomeTo`'s answer with its parts, for the trace card only: it lists entries, so it costs more. */
+	incomeBreakdownTo: (end: Date) => IncomeBreakdown
 }
 
 export function createIncomeProjection({
@@ -177,7 +210,11 @@ export function createIncomeProjection({
 	 * any spending. A pure function of `end` — nothing about the rest of the
 	 * plan reaches it, which is the property the whole rewrite is for.
 	 */
-	const incomeTo = (end: Date): IncomeTotals => {
+	/**
+	 * Each part's value, computed ONCE, for incomeTo's totals and the
+	 * breakdown alike: there is one calculation of every number.
+	 */
+	const partsTo = (end: Date) => {
 		const events = cumulativeEventRewards(ledger, now, end)
 		// Valued per event, not count x rank amount: what a rank pays
 		// depends on the event's number (raceRewardAmount).
@@ -210,26 +247,35 @@ export function createIncomeProjection({
 		let purchasePaid = 0
 		let purchaseUsd = 0
 		for (const credit of purchaseCredits) {
-			if (credit.creditAt < now || credit.creditAt > end) continue
+			if (!creditInWindow(credit, end)) continue
 			purchaseFree += credit.freeCarats
 			purchasePaid += credit.paidCarats
 			purchaseUsd += credit.usd
 		}
 
+		const throughout = cumulativeThroughoutCarats(ledger, now, end, constants)
+		const daily = cumulativeDailyCarats(today, end, constants)
+		const teamTrials = cumulativeTeamTrialsCarats(today, end, teamTrialsRank?.income_amount ?? 0)
+		const club = cumulativeClubRankCarats(today, end, clubRank?.income_amount ?? 0)
+		const loginAndGifts = cumulativeLoginAndGiftCarats(today, end, constants)
+		const misc = userStatsData.misc_earnings
+			? cumulativeMiscEarningsCarats(
+					today, end, constants, userStatsData.custom_misc_earnings_monthly
+			  )
+			: 0
+
+		// The same terms in the same order as always: the floating-point sum is
+		// unchanged to the last bit.
 		const freeCarats =
 			events.carats +
-			cumulativeThroughoutCarats(ledger, now, end, constants) +
+			throughout +
 			cmRewards.carats +
 			lohRewards.carats +
-			cumulativeDailyCarats(today, end, constants) +
-			cumulativeTeamTrialsCarats(today, end, teamTrialsRank?.income_amount ?? 0) +
-			cumulativeClubRankCarats(today, end, clubRank?.income_amount ?? 0) +
-			cumulativeLoginAndGiftCarats(today, end, constants) +
-			(userStatsData.misc_earnings
-				? cumulativeMiscEarningsCarats(
-						today, end, constants, userStatsData.custom_misc_earnings_monthly
-				  )
-				: 0) +
+			daily +
+			teamTrials +
+			club +
+			loginAndGifts +
+			misc +
 			pack.freeCarats +
 			pass.freeCarats +
 			purchaseFree
@@ -256,7 +302,7 @@ export function createIncomeProjection({
 		const ssrShards =
 			events.ssrShards + cmRewards.ssrShards + lohRewards.ssrShards + pass.ssrShards
 
-		return {
+		const totals: IncomeTotals = {
 			freeCarats,
 			paidCarats,
 			usdSpent: purchaseUsd,
@@ -265,9 +311,83 @@ export function createIncomeProjection({
 			ssrShards,
 			ssrCrystals: events.ssrCrystals,
 		}
+		const none = { freeCarats: 0, paidCarats: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0, ssrCrystals: 0 }
+		const parts: IncomePart[] = [
+			{ ...none, key: "daily", kind: "recurring", freeCarats: daily },
+			{ ...none, key: "team_trials", kind: "recurring", freeCarats: teamTrials },
+			{ ...none, key: "club_rank", kind: "recurring", freeCarats: club },
+			{ ...none, key: "login_and_gifts", kind: "recurring", freeCarats: loginAndGifts },
+			{ ...none, key: "misc_earnings", kind: "recurring", freeCarats: misc },
+			{ ...none, key: "daily_carat_pack", kind: "recurring", freeCarats: pack.freeCarats, paidCarats: pack.paidCarats },
+			{ ...none, key: "training_pass", kind: "recurring", freeCarats: pass.freeCarats, paidCarats: pass.paidCarats,
+				umaTickets: pass.umaTickets, supportTickets: pass.supportTickets, ssrShards: pass.ssrShards },
+			{ ...none, key: "shop_tickets", kind: "recurring", umaTickets: shop.umaTickets, supportTickets: shop.supportTickets },
+			{ ...none, key: "events", kind: "dated", freeCarats: events.carats, umaTickets: events.umaTickets,
+				supportTickets: events.supportTickets, ssrShards: events.ssrShards, ssrCrystals: events.ssrCrystals },
+			{ ...none, key: "throughout", kind: "dated", freeCarats: throughout },
+			{ ...none, key: "champions_meeting", kind: "dated", freeCarats: cmRewards.carats, umaTickets: cmRewards.umaTickets,
+				supportTickets: cmRewards.supportTickets, ssrShards: cmRewards.ssrShards },
+			{ ...none, key: "league_of_heroes", kind: "dated", freeCarats: lohRewards.carats, umaTickets: lohRewards.umaTickets,
+				supportTickets: lohRewards.supportTickets, ssrShards: lohRewards.ssrShards },
+			{ ...none, key: "purchases", kind: "dated", freeCarats: purchaseFree, paidCarats: purchasePaid },
+		]
+		return { totals, parts }
 	}
 
-	return { now, today, purchaseCredits, incomeTo }
+	const creditInWindow = (credit: PurchaseCredit, end: Date) => credit.creditAt >= now && credit.creditAt <= end
+
+	const incomeTo = (end: Date): IncomeTotals => partsTo(end).totals
+
+	const incomeBreakdownTo = (end: Date): IncomeBreakdown => {
+		const { totals, parts } = partsTo(end)
+		const ledgerEntry = (row: { name: string; parsedDate: Date; kind: string; source_id: number }) => ({
+			name: row.name, at: row.parsedDate, kind: row.kind, sourceId: row.source_id,
+		})
+		const entries: Record<string, IncomePart["entries"]> = {
+			events: eventRewardEntries(ledger, now, end).map((row) => ({
+				...ledgerEntry(row), freeCarats: row.carats, umaTickets: row.uma_tickets,
+				supportTickets: row.support_tickets, ssrShards: row.ssr_shards,
+			})),
+			throughout: throughoutEntries(ledger, now, end, constants).map(({ row, carats }) => ({
+				...ledgerEntry(row), freeCarats: carats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
+			})),
+			champions_meeting: raceRewardEntries(ledger, "champions_meeting", today, end, championsMeetingRank).map(({ row, paid }) => ({
+				...ledgerEntry(row), freeCarats: paid.carats, umaTickets: paid.umaTickets,
+				supportTickets: paid.supportTickets, ssrShards: paid.ssrShards,
+			})),
+			league_of_heroes: raceRewardEntries(ledger, "league_of_heroes", today, end, leagueOfHeroesRank).map(({ row, paid }) => ({
+				...ledgerEntry(row), freeCarats: paid.carats, umaTickets: paid.umaTickets,
+				supportTickets: paid.supportTickets, ssrShards: paid.ssrShards,
+			})),
+			purchases: purchaseCredits.filter((credit) => creditInWindow(credit, end)).map((credit) => ({
+				name: credit.productType, at: credit.creditAt, kind: "purchase", sourceId: null,
+				freeCarats: credit.freeCarats + credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
+			})),
+		}
+		// Each recurring part's working, from the engine's own counts and rates,
+		// kept only where it comes to the part exactly: never a sum that disagrees.
+		const working = recurringWorking(today, end, constants, {
+			teamTrialsPerWeek: teamTrialsRank?.income_amount ?? 0,
+			clubRankPerMonth: clubRank?.income_amount ?? 0,
+			dailyCaratPack: Boolean(userStatsData.daily_carat),
+			trainingPass: Boolean(userStatsData.training_pass),
+			monthlyShopTickets: Boolean(userStatsData.monthly_shop_tickets),
+			shopUmaTickets: userStatsData.shop_uma_tickets_bought,
+			shopSupportTickets: userStatsData.shop_support_tickets_bought,
+			miscEarnings: Boolean(userStatsData.misc_earnings),
+			customMiscEarningsMonthly: userStatsData.custom_misc_earnings_monthly,
+		})
+		return {
+			totals,
+			parts: parts.map((part) => {
+				const listed = entries[part.key] ? { ...part, entries: entries[part.key] } : part
+				const sum = working[part.key]
+				return sum && addsUp(sum, part) ? { ...listed, working: sum } : listed
+			}),
+		}
+	}
+
+	return { now, today, purchaseCredits, incomeTo, incomeBreakdownTo }
 }
 
 /** One planned banner in the order the projection charges it. */

@@ -23,6 +23,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CalculatorProvider } from '../services/CalculatorProvider'
 import { useCalculatorData } from '../services/CalculatorContext'
 import {
+	freshCalculatorDataFetch,
 	initialCalculatorDataFetch,
 	userCalculatorDataPatch,
 } from '../services/calculatorFetchCalls'
@@ -34,6 +35,8 @@ import {
 	planSetSeparateIncome,
 } from '../services/planFetchCalls'
 import { setAuthToken } from '../services/authToken'
+import { clearAdminFlags, setAdminMode, setAdminView } from '../services/adminModeStore'
+import { resetPreviewsForTests, setPreviews } from '../services/adminPreviewStore'
 import type {
 	BannerUma,
 	CalculatorContextType,
@@ -49,6 +52,7 @@ import type {
 vi.mock('../services/calculatorFetchCalls', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services/calculatorFetchCalls')>()),
 	initialCalculatorDataFetch: vi.fn(),
+	freshCalculatorDataFetch: vi.fn(),
 	userCalculatorDataPatch: vi.fn(),
 }))
 vi.mock('../services/planFetchCalls', () => ({
@@ -62,6 +66,7 @@ vi.mock('../services/planFetchCalls', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const mockedInitialFetch = vi.mocked(initialCalculatorDataFetch)
+const mockedFreshFetch = vi.mocked(freshCalculatorDataFetch)
 const mockedPatch = vi.mocked(userCalculatorDataPatch)
 const mockedActivate = vi.mocked(planActivate)
 const mockedCreate = vi.mocked(planCreate)
@@ -543,3 +548,54 @@ describe('CalculatorProvider leaves unchanged collections out of a save', () => 
 	})
 })
 
+
+
+describe('CalculatorProvider with an admin preview open (notes/admin-mode-plan.md, PR 13)', () => {
+	it('hands out the previewed value only while Admin view is on, and never arms a save', async () => {
+		mockedInitialFetch.mockResolvedValue(json({
+			...calculatorData(),
+			banner_uma_data: [{ id: 40, name: 'Kitasan banner', free_pulls: 0, umas: [] } as unknown as BannerUma],
+		}))
+		await renderLoaded()
+		const owner = Symbol('form')
+		try {
+			act(() => {
+				setAdminMode(true)
+				setAdminView(true)
+				setPreviews(owner, [{ resource: 'banneruma', id: 40, values: { free_pulls: 10 } }])
+			})
+			expect(ctx().umaBannerData[0].free_pulls).toBe(10)
+			expect(ctx().timerIsGoing).toBe(false)
+			act(() => setAdminView(false))
+			expect(ctx().umaBannerData[0].free_pulls).toBe(0)
+			expect(mockedPatch).not.toHaveBeenCalled()
+		} finally {
+			act(() => {
+				resetPreviewsForTests()
+				clearAdminFlags()
+			})
+		}
+	})
+})
+
+describe('CalculatorProvider refreshCatalogue (Admin mode, notes/admin-mode-plan.md)', () => {
+	it('swaps in the new catalogue and leaves the plan alone, with no save armed', async () => {
+		await renderLoaded()
+		const fresh = {
+			...calculatorData(),
+			banner_uma_data: [{ id: 999 } as BannerUma],
+			// What the server says of the plan is NOT taken: the tab's plan stands.
+			user_planned_banner_data: [],
+			user_stats_data: { current_carat: 99999 },
+		}
+		mockedFreshFetch.mockResolvedValue(json(fresh))
+		await act(async () => {
+			await ctx().refreshCatalogue()
+		})
+		expect(ctx().umaBannerData.map((banner) => banner.id)).toEqual([999])
+		expect(ctx().userPlannedBannerData).toEqual(ROWS_A)
+		expect(ctx().userStatsData).toEqual({ current_carat: 0 })
+		expect(ctx().timerIsGoing).toBe(false)
+		expect(mockedPatch).not.toHaveBeenCalled()
+	})
+})

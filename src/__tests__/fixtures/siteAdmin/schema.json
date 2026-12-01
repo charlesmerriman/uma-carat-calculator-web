@@ -1,0 +1,431 @@
+{
+ "sections": [
+  "today",
+  "content",
+  "site",
+  "history"
+ ],
+ "resources": [
+  {
+   "name": "bannertimeline",
+   "label": "banner timeline",
+   "label_plural": "banner timelines",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": [
+    {
+     "name": "banner_category",
+     "label": "Banner category",
+     "type": "choice",
+     "choices": [
+      [
+       "standard",
+       "Standard"
+      ],
+      [
+       "race_prep_support",
+       "Race prep support rerun"
+      ],
+      [
+       "golden_week_revival",
+       "Golden Week revival"
+      ],
+      [
+       "rerun",
+       "Rerun"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "banneruma",
+   "label": "uma banner",
+   "label_plural": "uma banners",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": [
+    {
+     "name": "is_recommended",
+     "label": "Recommended",
+     "type": "boolean"
+    }
+   ]
+  },
+  {
+   "name": "bannersupport",
+   "label": "support card banner",
+   "label_plural": "support card banners",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": [
+    {
+     "name": "is_recommended",
+     "label": "Recommended",
+     "type": "boolean"
+    }
+   ]
+  },
+  {
+   "name": "bannerstepup",
+   "label": "step-up banner",
+   "label_plural": "step-up banners",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "championsmeeting",
+   "label": "Champions Meeting",
+   "label_plural": "Champions Meetings",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "leagueofheroes",
+   "label": "League of Heroes event",
+   "label_plural": "League of Heroes events",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "racecourse",
+   "label": "Race course",
+   "label_plural": "Race courses",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": false,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "pvpguide",
+   "label": "PvP guide",
+   "label_plural": "PvP guides",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [
+    {
+     "name": "make_public_selected",
+     "label": "Make selected guides Public"
+    },
+    {
+     "name": "make_supporters_selected",
+     "label": "Make selected guides Supporters only"
+    },
+    {
+     "name": "make_private_selected",
+     "label": "Make selected guides Private (back to draft)"
+    }
+   ],
+   "bulk": []
+  },
+  {
+   "name": "gameevent",
+   "label": "game event",
+   "label_plural": "game events",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "storyevent",
+   "label": "free card event",
+   "label_plural": "free card events",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "scenario",
+   "label": "scenario",
+   "label_plural": "scenarios",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "dailylegendracerelease",
+   "label": "daily legend race release",
+   "label_plural": "daily legend race releases",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "anniversaryevent",
+   "label": "anniversary event",
+   "label_plural": "anniversary events",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "uma",
+   "label": "uma",
+   "label_plural": "umas",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": [
+    {
+     "name": "is_time_limited",
+     "label": "Time-limited",
+     "type": "boolean"
+    }
+   ]
+  },
+  {
+   "name": "supportcard",
+   "label": "support card",
+   "label_plural": "support cards",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": [
+    {
+     "name": "is_placeholder",
+     "label": "Placeholder",
+     "type": "boolean"
+    }
+   ]
+  },
+  {
+   "name": "skill",
+   "label": "skill",
+   "label_plural": "skills",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "clubrank",
+   "label": "club rank",
+   "label_plural": "club ranks",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "teamtrialsrank",
+   "label": "team trials rank",
+   "label_plural": "team trials ranks",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "championsmeetingrank",
+   "label": "Champions Meeting rank",
+   "label_plural": "Champions Meeting ranks",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "leagueofheroesrank",
+   "label": "League of Heroes rank",
+   "label_plural": "League of Heroes ranks",
+   "section": "content",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "sitepage",
+   "label": "page",
+   "label_plural": "pages",
+   "section": "site",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": false,
+    "change": true,
+    "delete": false
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "faqcategory",
+   "label": "FAQ category",
+   "label_plural": "FAQ categories",
+   "section": "site",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "changelogentry",
+   "label": "Changelog Entry",
+   "label_plural": "Changelog Entries",
+   "section": "site",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  },
+  {
+   "name": "patreontier",
+   "label": "Patreon Tier",
+   "label_plural": "Patreon Tiers",
+   "section": "site",
+   "tier": "A",
+   "can": {
+    "view": true,
+    "add": true,
+    "change": true,
+    "delete": true
+   },
+   "actions": [],
+   "bulk": []
+  }
+ ]
+}

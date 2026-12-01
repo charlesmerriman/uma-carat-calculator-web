@@ -1,0 +1,117 @@
+{
+ "results": [
+  {
+   "id": 5,
+   "at": "2026-12-01T10:55:07.274506Z",
+   "by": "fixture_admin",
+   "is_you": true,
+   "source": "site",
+   "action": "change",
+   "resource": "uma",
+   "object_id": "88",
+   "label": "Kitasan Black (New Year)",
+   "note": "",
+   "before": {
+    "is_time_limited": false
+   },
+   "after": {
+    "is_time_limited": true
+   },
+   "rows": [],
+   "batch": "13a07f3e-f1e3-4281-9ec5-0165d40fe185",
+   "reverts": null,
+   "undo_blocked": ""
+  },
+  {
+   "id": 4,
+   "at": "2026-12-01T10:55:07.245854Z",
+   "by": "fixture_admin",
+   "is_you": true,
+   "source": "site",
+   "action": "change",
+   "resource": "uma",
+   "object_id": "129",
+   "label": "Kitasan Black (Anime Collab)",
+   "note": "",
+   "before": {
+    "is_time_limited": false
+   },
+   "after": {
+    "is_time_limited": true
+   },
+   "rows": [],
+   "batch": "13a07f3e-f1e3-4281-9ec5-0165d40fe185",
+   "reverts": null,
+   "undo_blocked": ""
+  },
+  {
+   "id": 3,
+   "at": "2026-12-01T10:55:07.216465Z",
+   "by": "fixture_admin",
+   "is_you": true,
+   "source": "site",
+   "action": "change",
+   "resource": "uma",
+   "object_id": "45",
+   "label": "Kitasan Black",
+   "note": "",
+   "before": {
+    "is_time_limited": false
+   },
+   "after": {
+    "is_time_limited": true
+   },
+   "rows": [],
+   "batch": "13a07f3e-f1e3-4281-9ec5-0165d40fe185",
+   "reverts": null,
+   "undo_blocked": ""
+  },
+  {
+   "id": 2,
+   "at": "2026-12-01T09:11:38.233120Z",
+   "by": "Dab",
+   "is_you": false,
+   "source": "site",
+   "action": "change",
+   "resource": "clubrank",
+   "object_id": "11",
+   "label": "None",
+   "note": "",
+   "before": {
+    "income_amount": 5
+   },
+   "after": {
+    "income_amount": 10
+   },
+   "rows": [],
+   "batch": null,
+   "reverts": null,
+   "undo_blocked": ""
+  },
+  {
+   "id": 1,
+   "at": "2026-12-01T09:10:53.806045Z",
+   "by": "Dab",
+   "is_you": false,
+   "source": "site",
+   "action": "change",
+   "resource": "clubrank",
+   "object_id": "11",
+   "label": "None",
+   "note": "",
+   "before": {
+    "income_amount": 0
+   },
+   "after": {
+    "income_amount": 5
+   },
+   "rows": [],
+   "batch": null,
+   "reverts": null,
+   "undo_blocked": ""
+  }
+ ],
+ "page": 1,
+ "pages": 1,
+ "count": 5
+}

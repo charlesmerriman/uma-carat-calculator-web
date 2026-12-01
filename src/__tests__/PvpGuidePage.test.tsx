@@ -1,5 +1,7 @@
+import * as adminModeStore from "../services/adminModeStore"
+import * as adminSelection from "../components/admin/adminSelection"
 import type { ReactNode } from "react"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, useLocation } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SiteContentContext } from "../services/SiteContentContext"
@@ -126,7 +128,7 @@ vi.mock("../hooks/usePvpAccess", async () => ({
 }))
 // Nobody signed in unless a test says so (the Edit guide tab is for editors).
 const session = vi.hoisted(() => ({
-	account: null as null | { guide_editor?: boolean; early_access?: boolean; community_guides?: boolean },
+	account: null as null | { guide_editor?: boolean; early_access?: boolean },
 }))
 vi.mock("../services/AuthContext", async () => ({
 	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),
@@ -184,10 +186,23 @@ function renderPage(url = "/app/pvp") {
 	)
 }
 
+// The "Whose guide" switch counts the event's community guides on every
+// reader's page (open to everyone since 2026-12-01). Unless a test answers
+// that route itself, it gets an empty list, so the guide's own route is what
+// a test's answer and its fetch assertions are about.
+const COMMUNITY_FEED = /\/pvp-guide-gallery\//
+const EMPTY_FEED = { count: 0, sort: "top", has_more: false, results: [] }
+const feedAnswer = () => Promise.resolve(new Response(JSON.stringify(EMPTY_FEED), { status: 200 }))
+
 function respond(status: number, body: unknown = {}) {
 	// A fresh Response per call: a body can be read only once.
-	fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(body), { status })))
+	fetchMock.mockImplementation((url: string) =>
+		COMMUNITY_FEED.test(String(url)) ? feedAnswer() : Promise.resolve(new Response(JSON.stringify(body), { status }))
+	)
 }
+
+/** The page's fetches other than the switch's count, in order. */
+const guideCalls = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => !COMMUNITY_FEED.test(url))
 
 beforeEach(() => {
 	events = [OLD, NEXT, LATER]
@@ -196,6 +211,7 @@ beforeEach(() => {
 	sessionStorage.clear()
 	clearPvpGuideCache()
 	fetchMock.mockReset()
+	fetchMock.mockImplementation((url: string) => (COMMUNITY_FEED.test(String(url)) ? feedAnswer() : Promise.reject(new Error("unanswered"))))
 	vi.stubGlobal("fetch", fetchMock)
 })
 
@@ -213,7 +229,7 @@ describe("PvpGuidePage", () => {
 		respond(200, GUIDE)
 		renderPage()
 		await screen.findByText("Recommended stats")
-		expect(fetchMock.mock.calls[0][0]).toMatch(/\/pvp-guides\/cm\/10$/)
+		expect(guideCalls()[0]).toMatch(/\/pvp-guides\/cm\/10$/)
 		expect(screen.queryByRole("heading", { name: "This part is in early access" })).not.toBeInTheDocument()
 	})
 
@@ -308,7 +324,7 @@ describe("PvpGuidePage", () => {
 		renderPage()
 		expect(screen.getByRole("heading", { name: "Aquarius Cup" })).toBeInTheDocument()
 		await screen.findByText("Recommended stats")
-		expect(fetchMock.mock.calls[0][0]).toMatch(/\/pvp-guides\/cm\/10$/)
+		expect(guideCalls()[0]).toMatch(/\/pvp-guides\/cm\/10$/)
 	})
 
 	it("renders the sections the guide has, with highlights, alternates and the borrow ribbon", async () => {
@@ -463,8 +479,10 @@ describe("PvpGuidePage views and layout", () => {
 		expect(screen.queryByRole("tab", { name: "Edit guide" })).not.toBeInTheDocument()
 	})
 
-	it("offers community guides only with community_guides, and the switch swaps the site's guide for them", async () => {
-		// The site's guide for its route; the event's community guides, three, for theirs.
+	it("offers community guides to everyone on an open guide, and the switch swaps the site's guide for them", async () => {
+		// A guest without early access (2026-12-01: community guides are open to
+		// everyone). The site's guide for its route; three community guides for theirs.
+		access.value = "locked"
 		fetchMock.mockImplementation((url: string) =>
 			Promise.resolve(
 				new Response(
@@ -473,14 +491,7 @@ describe("PvpGuidePage views and layout", () => {
 				)
 			)
 		)
-		session.account = { early_access: true }
 		try {
-			const { unmount } = renderPage("/app/pvp?event=cm-10")
-			await screen.findByRole("heading", { name: /Style ranking/i })
-			expect(screen.queryByRole("group", { name: "Whose guide" })).not.toBeInTheDocument()
-			unmount()
-
-			session.account = { early_access: true, community_guides: true }
 			renderPage("/app/pvp?event=cm-10")
 			const whose = await screen.findByRole("group", { name: "Whose guide" })
 			expect(within(whose).getByRole("button", { name: "Site guide" })).toHaveAttribute("aria-pressed", "true")
@@ -491,41 +502,37 @@ describe("PvpGuidePage views and layout", () => {
 			expect(await screen.findByTestId("community-guides")).toHaveTextContent("the list")
 			expect(fetchMock.mock.calls.some(([url]) => /\/pvp-guide-gallery\/cm\/10\?sort=top$/.test(String(url)))).toBe(true)
 		} finally {
-			session.account = null
+			access.value = "open"
 		}
 	})
 
-	it("opens one community guide from its link, and shows the card to a reader without them", async () => {
+	it("opens one community guide from its link, and keeps a locked Supporters guide's card", async () => {
 		respond(200, { count: 0, sort: "top", has_more: false, results: [] })
-		session.account = { early_access: true, community_guides: true }
+		access.value = "locked"
+		events = [OLD, NEXT, event(11, "Pisces Cup", "2100-03-30T00:00:00Z", { has_guide: true, guide_visibility: "supporters" })]
 		try {
 			const { unmount } = renderPage("/app/pvp?event=cm-10&guides=community&guide=AbCd1234")
 			expect(await screen.findByTestId("community-guides")).toHaveTextContent("AbCd1234")
 			unmount()
-			session.account = { early_access: true }
-			renderPage("/app/pvp?event=cm-10&guides=community&guide=AbCd1234")
-			expect(await screen.findByText(/Our Patreon supporters/)).toBeInTheDocument()
+			// The switch lives in the site guide's view: where that view is locked,
+			// community guides are not offered either (the owner, 2026-12-01).
+			renderPage("/app/pvp?event=cm-11&guides=community&guide=AbCd1234")
+			expect(screen.getByRole("heading", { name: "This part is in early access" })).toBeInTheDocument()
 			expect(screen.queryByTestId("community-guides")).not.toBeInTheDocument()
 		} finally {
-			session.account = null
+			access.value = "open"
 		}
 	})
 
-	it("opens the writer on &draft=<id> for a reader with community guides, and closes back to the list", async () => {
+	it("opens the writer on &draft=<id>, and closes back to the list", async () => {
 		respond(200, { count: 0, sort: "top", has_more: false, results: [] })
-		session.account = { early_access: true, community_guides: true }
+		session.account = {}
 		try {
-			const { unmount } = renderPage("/app/pvp?event=cm-10&guides=community&draft=12")
+			renderPage("/app/pvp?event=cm-10&guides=community&draft=12")
 			expect(await screen.findByTestId("guide-writer")).toHaveTextContent("draft-12")
 			fireEvent.click(screen.getByRole("button", { name: "Close the writer" }))
 			expect(await screen.findByTestId("community-guides")).toHaveTextContent("the list")
 			expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-10&guides=community")
-			unmount()
-			// Without community guides the address opens nothing.
-			session.account = { early_access: true }
-			renderPage("/app/pvp?event=cm-10&guides=community&draft=12")
-			expect(await screen.findByText(/Our Patreon supporters/)).toBeInTheDocument()
-			expect(screen.queryByTestId("guide-writer")).not.toBeInTheDocument()
 		} finally {
 			session.account = null
 		}
@@ -1184,5 +1191,44 @@ describe("PvpGuidePage comments", () => {
 		fireEvent.click(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: "All" }))
 		fireEvent.click(screen.getByRole("button", { name: "Open Front, 1 comment" }))
 		expect(screen.getByTestId("location").textContent).toContain("style=front")
+	})
+})
+
+/** The editor's current selection, read through the store's own hook. */
+function adminSelectionNow() {
+	let value: ReturnType<typeof adminSelection.useAdminSelection> = null
+	const Probe = () => {
+		value = adminSelection.useAdminSelection()
+		return null
+	}
+	render(<Probe />)
+	return value
+}
+
+describe("PvpGuidePage in Admin view (notes/admin-mode-plan.md, PR 6)", () => {
+	afterEach(() => {
+		act(() => {
+			adminModeStore.clearAdminFlags()
+			adminSelection.closeAdminEditor(true)
+		})
+	})
+
+	it("ends the event picker with a + that adds the next Champions Meeting", async () => {
+		act(() => {
+			adminModeStore.setAdminMode(true)
+			adminModeStore.setAdminView(true)
+		})
+		respond(404)
+		renderPage("/app/pvp?event=cm-10")
+		fireEvent.click(await screen.findByRole("button", { name: "Add a Champions Meeting" }))
+		const selection = adminSelectionNow()
+		expect(selection).toMatchObject({ kind: "record", resource: "championsmeeting", id: null, initial: { cm_number: "12" } })
+	})
+
+	it("draws no + for a player", async () => {
+		respond(404)
+		renderPage("/app/pvp?event=cm-10")
+		await screen.findByRole("combobox", { name: "Event" })
+		expect(screen.queryByRole("button", { name: "Add a Champions Meeting" })).toBeNull()
 	})
 })

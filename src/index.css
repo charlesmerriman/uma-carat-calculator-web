@@ -184,6 +184,11 @@ html:has([data-screen-tabs]) {
 	   the creator's yellow as its signature accent. Expressive alternatives live
 	   in their own named themes below. */
 	--color-brand: #E6D28A;
+	/* Admin mode's one colour (notes/admin-mode-plan.md): the outlines Admin
+	   view draws and the admin window's edge. A blue no theme uses for
+	   anything else, so an editor never mistakes the admin's marks for the
+	   page's own. Deeper on the light themes, below. */
+	--color-admin: #4a9eff;
 	--color-gray-50:  #f7f7fa;
 	--color-gray-100: #eeeeef;
 	--color-gray-200: #d6d6dd;
@@ -563,6 +568,8 @@ html:has([data-screen-tabs]) {
 /* THE COURSE MAP on the light themes: deeper fills for white cards, the
    theme's blue brand for the lit skill and the spurt chip, a navy beacon. */
 [data-theme-mode="light"] {
+	/* Admin mode's outline blue, deep enough to read on white cards. */
+	--color-admin: #1d64d8;
 	--color-course-early: #2f6db3;
 	--color-course-mid: #1f8a66;
 	--color-course-late: #d08f12;
@@ -1406,7 +1413,9 @@ html:has([data-screen-tabs]) {
 	[data-theme="violet"],
 	[data-theme="teal"],
 	[data-theme="winning-live"]
-) #root > .bg-gray-900 {
+	/* Never Admin mode's own windows: the editor card is a #root child with
+	   bg-gray-900 too, and a see-through card shows the page under its header. */
+) #root > .bg-gray-900:not([data-admin-chrome]) {
 	background-color: transparent;
 }
 
@@ -1608,4 +1617,72 @@ body:has(.adthrive-sticky.adthrive-footer) #root footer .adthrive-footer-message
 
 #root footer .adthrive-footer-message a:hover {
 	color: var(--color-brand);
+}
+
+/* ── ADMIN VIEW (notes/admin-mode-plan.md, Design 7) ──────────────────────
+   While Admin view is on, components/admin/AdminLayer.tsx sets
+   `data-admin-view` on <html>, and every record a page marked with
+   useAdminTarget (`data-admin`) is outlined. An outline takes no space, so
+   nothing on the page moves when the view turns on; a dashed one at rest
+   and a solid one under the pointer or keyboard focus. Without the
+   attribute (always, for a player) none of this matches. */
+html[data-admin-view] [data-admin],
+html[data-admin-view] [data-hover-card] {
+	outline: 1px dashed color-mix(in srgb, var(--color-admin) 70%, transparent);
+	outline-offset: 2px;
+	cursor: pointer;
+}
+
+html[data-admin-view] [data-admin]:hover,
+html[data-admin-view] [data-admin]:focus-visible,
+html[data-admin-view] [data-hover-card]:hover,
+html[data-admin-view] [data-hover-card]:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+/* What the game files own (useAdminLocked): shown, never opened, outlined in
+   grey so an editor sees it is not theirs to change here. */
+html[data-admin-view] [data-admin-locked] {
+	outline: 1px dashed var(--color-gray-500);
+	outline-offset: 2px;
+}
+
+/* Drawn with unsaved values (PR 13, services/adminPreviewStore.ts): never to be
+   taken for the live page. The chip sits just inside the top-right corner, not
+   on the outline: a Timeline card clips its overflow, and a chip half outside
+   it showed as a sliver with no words. A target that is
+   static becomes `relative` for it (no offset, so nothing moves); one that is
+   already absolute, fixed or sticky keeps its own position, which holds the
+   chip just as well. */
+html[data-admin-view] [data-admin-preview] {
+	outline: 2px dashed var(--color-admin);
+	outline-offset: 2px;
+}
+
+html[data-admin-view] [data-admin-preview]:not(.absolute, .fixed, .sticky, .relative) {
+	position: relative;
+}
+
+html[data-admin-view] [data-admin-preview]::after {
+	content: "Not saved";
+	position: absolute;
+	top: 0.25rem;
+	right: 0.5rem;
+	z-index: 5;
+	padding: 0 0.4rem;
+	border-radius: 9999px;
+	background: var(--color-admin);
+	color: #fff;
+	font-size: 0.65rem;
+	font-weight: 600;
+	line-height: 1.1rem;
+	pointer-events: none;
+}
+
+/* Picked for "edit many" (Shift-click, components/admin/adminPicks.ts): a
+   thick solid outline, so the picks read at a glance among the dashed ones. */
+html[data-admin-view] [data-admin-picked] {
+	outline: 3px solid var(--color-admin);
+	outline-offset: 2px;
 }

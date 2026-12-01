@@ -11,6 +11,7 @@ import type { GuideSaveState } from "../../../hooks/useGuideDocument"
 import type { GuideVisibility } from "../../../types/pvpGuide"
 import { visibilityLabel } from "../../../utils/guideDocument"
 import { ACTION_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./editorStyles"
+import { FormattingHelp } from "./FormattingHelp"
 
 export type EditorDialog = "visibility" | "copy" | "sheet" | "greens" | "revisions" | "delete"
 
@@ -104,6 +105,7 @@ export function EditorHeader({ visibility, toolsPublic, saveState, saveError, pr
 					<Eye className="h-4 w-4" aria-hidden="true" />
 					View as visitor
 				</button>
+				<FormattingHelp />
 				{/* Only where there is room for two columns (review item 18, 2026-11-24). */}
 				<button type="button" className={`${ACTION_BUTTON} hidden 2xl:inline-flex`} aria-pressed={beside} onClick={() => onBeside(!beside)}>
 					<Columns2 className="h-4 w-4" aria-hidden="true" />

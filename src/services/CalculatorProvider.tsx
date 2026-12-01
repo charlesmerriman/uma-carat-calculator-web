@@ -32,8 +32,10 @@ import type {
 	CalculationConstants
 } from "../types"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
+import { registerCatalogueRefresh } from "./catalogueRefresh"
 import {
 	CALCULATOR_DATA_TIMEOUT_MS,
+	freshCalculatorDataFetch,
 	initialCalculatorDataFetch,
 	resetCalculatorDataPrefetch,
 	userCalculatorDataPatch,
@@ -67,6 +69,9 @@ import type { PlanPost } from "../types/gallery"
 import type { PostPlanResult } from "../types/calculator"
 import { useAutoSave } from "../hooks/useAutoSave"
 import { withoutSkippedRaces } from "../utils/raceParticipation"
+import { overlayCatalogue } from "../utils/adminPreviewOverlay"
+import { useAdminView } from "./adminModeStore"
+import { useAdminPreviews } from "./adminPreviewStore"
 
 interface CalculatorProviderProps {
 	children: React.ReactNode
@@ -270,6 +275,104 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		delayMs: 5000
 	})
 
+	/**
+	 * The catalogue's half of /calculator-data: banners, events, campaigns,
+	 * ranks, the ledger and the constants, and the Timeline built from them.
+	 * Shared by the first load (applyData, below) and refreshCatalogue, so the
+	 * two cannot set different things. Touches nothing of the player's: their
+	 * stats, plans and planned rows are the other half, and the autosave
+	 * watches only those.
+	 */
+	const applyCatalogue = useCallback((data: CalculatorData): void => {
+		/**
+		 * TYPESCRIPT CONCEPT: Extending Objects with Extra Fields
+		 *
+		 * We add `_source` to each event for sorting purposes.
+		 * By defining these as inline objects with `as const` on the _source
+		 * value, TypeScript infers the literal types "banner" | "champions"
+		 * rather than just `string`. This helps with type narrowing later.
+		 */
+		const mergedEvents = [
+			...data.banner_timeline_data.map((event) => ({
+				...event,
+				_source: "banner" as const
+			})),
+			...data.champions_meeting_data.map((event) => ({
+				...event,
+				_source: "champions" as const
+			})),
+			...data.league_of_heroes_event_data.map((event) => ({
+				...event,
+				_source: "leagueofheroes" as const
+			}))
+		]
+
+		const sortedMergedEvents = mergedEvents.sort((a, b) => {
+			const timeDiff =
+				new Date(a.start_date).getTime() -
+				new Date(b.start_date).getTime()
+
+			if (timeDiff !== 0) return timeDiff
+
+			if (a._source === "champions" && b._source === "banner") return -1
+			if (a._source === "banner" && b._source === "champions") return 1
+
+			return 0
+		})
+
+		// These three rank types climb monotonically with income, so
+		// sorting by income descending puts the best rank first — the
+		// natural dropdown order.
+		setClubRankData([...data.club_rank_data].sort((a, b) => b.income_amount - a.income_amount))
+		setTeamTrialsRankData([...data.team_trials_rank_data].sort((a, b) => b.income_amount - a.income_amount))
+		setLeagueOfHeroesRankData([...data.league_of_heroes_rank_data].sort((a, b) => b.income_amount - a.income_amount))
+		// Champions Meeting placements DON'T sort logically by income (a
+		// top-league Third pays fewer carats than a Group B 1st), so the
+		// backend orders them by an explicit sort_order field. Trust that
+		// order as-is rather than re-sorting here.
+		setChampionsMeetingRankData(data.champions_meeting_rank_data)
+		setUmaBannerData(data.banner_uma_data)
+		setSupportBannerData(data.banner_support_data)
+		// ?? [] because an older API predates this key — the same tolerance
+		// calculation_constants gets. A missing catalogue must not blank the page.
+		setStepUpBannerData(data.banner_step_up_data ?? [])
+		// Defaulted, unlike the keys above, because these two arrived later
+		// than the rest of the payload. A backend running a build from
+		// before the selector planner omits them entirely, and an
+		// undefined here reaches useBannerResources' flatMap and takes
+		// down /app and /app/selectors together. Degrade to "no campaigns
+		// planned" instead — the rest of the calculator is still correct
+		// without them.
+		setAnniversaryEventData(data.anniversary_event_data ?? [])
+		// Defaulted for the same reason as the campaign keys above: this
+		// arrived later than the rest of the payload, so a backend build
+		// that predates it must degrade to "no scenarios" rather than
+		// putting undefined where the planner expects an array.
+		setScenarioData(data.scenario_data ?? [])
+		// Defaulted for the same reason again. The web deploy can land
+		// before the API one, and the Legend Races page must show its
+		// empty state then, not crash on undefined.
+		setDailyLegendRaceData(data.daily_legend_race_data ?? [])
+		// Defaulted like the legend races: the web deploy can land before
+		// the API's, and the Timeline then shows no story events.
+		setStoryEventData(data.story_event_data ?? [])
+		setGameEventsData(data.events_data)
+		setChampionsMeetingData(data.champions_meeting_data)
+		setLeagueOfHeroesData(data.league_of_heroes_event_data)
+		// Defaulted like the campaign keys above: an older API (or a
+		// deploy where the two sides are briefly out of step) should
+		// degrade to an empty projection, not crash the calculator.
+		setIncomeLedger(data.income_ledger ?? [])
+		// Overlaid rather than replaced: a constant the API doesn't know
+		// about yet keeps its built-in default instead of arriving
+		// undefined and turning every downstream total into NaN.
+		setCalculationConstants({
+			...DEFAULT_CONSTANTS,
+			...(data.calculation_constants ?? {}),
+		})
+		setOrganizedTimelineData(sortedMergedEvents)
+	}, [])
+
 	// Guards the guest-plan import against firing twice when React
 	// StrictMode double-runs the mount effect in dev.
 	const didMigrateRef = useRef(false)
@@ -278,108 +381,22 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		const controller = new AbortController()
 
 		const applyData = (data: CalculatorData): void => {
-				/**
-				 * TYPESCRIPT CONCEPT: Extending Objects with Extra Fields
-				 *
-				 * We add `_source` to each event for sorting purposes.
-				 * By defining these as inline objects with `as const` on the _source
-				 * value, TypeScript infers the literal types "banner" | "champions"
-				 * rather than just `string`. This helps with type narrowing later.
-				 */
-				const mergedEvents = [
-					...data.banner_timeline_data.map((event) => ({
-						...event,
-						_source: "banner" as const
-					})),
-					...data.champions_meeting_data.map((event) => ({
-						...event,
-						_source: "champions" as const
-					})),
-					...data.league_of_heroes_event_data.map((event) => ({
-						...event,
-						_source: "leagueofheroes" as const
-					}))
-				]
-
-				const sortedMergedEvents = mergedEvents.sort((a, b) => {
-					const timeDiff =
-						new Date(a.start_date).getTime() -
-						new Date(b.start_date).getTime()
-
-					if (timeDiff !== 0) return timeDiff
-
-					if (a._source === "champions" && b._source === "banner") return -1
-					if (a._source === "banner" && b._source === "champions") return 1
-
-					return 0
-				})
-
-				// Guests get null stats from the server — seed local defaults so
-				// downstream components never have to care who they're rendering for.
-				setUserStatsData(data.user_stats_data ?? DEFAULT_GUEST_STATS)
-				// These three rank types climb monotonically with income, so
-				// sorting by income descending puts the best rank first — the
-				// natural dropdown order.
-				setClubRankData([...data.club_rank_data].sort((a, b) => b.income_amount - a.income_amount))
-				setTeamTrialsRankData([...data.team_trials_rank_data].sort((a, b) => b.income_amount - a.income_amount))
-				setLeagueOfHeroesRankData([...data.league_of_heroes_rank_data].sort((a, b) => b.income_amount - a.income_amount))
-				// Champions Meeting placements DON'T sort logically by income (a
-				// top-league Third pays fewer carats than a Group B 1st), so the
-				// backend orders them by an explicit sort_order field. Trust that
-				// order as-is rather than re-sorting here.
-				setChampionsMeetingRankData(data.champions_meeting_rank_data)
-				setUmaBannerData(data.banner_uma_data)
-				setSupportBannerData(data.banner_support_data)
-				// ?? [] because an older API predates this key — the same tolerance
-				// calculation_constants gets. A missing catalogue must not blank the page.
-				setStepUpBannerData(data.banner_step_up_data ?? [])
-				setUserPlannedBannerData(data.user_planned_banner_data)
-				// Defaulted: an API from before plans existed sends neither key.
-				// [] and null is also the guest value, and it hides the switcher,
-				// which is the right way to degrade. Saves then omit plan_id and
-				// the server falls back to the account's only plan.
-				setPlans(data.user_plans ?? [])
-				setActivePlanId(data.active_plan_id ?? null)
-				// Defaulted, unlike the keys above, because these two arrived later
-				// than the rest of the payload. A backend running a build from
-				// before the selector planner omits them entirely, and an
-				// undefined here reaches useBannerResources' flatMap and takes
-				// down /app and /app/selectors together. Degrade to "no campaigns
-				// planned" instead — the rest of the calculator is still correct
-				// without them.
-				setAnniversaryEventData(data.anniversary_event_data ?? [])
-				// Defaulted for the same reason as the campaign keys above: this
-				// arrived later than the rest of the payload, so a backend build
-				// that predates it must degrade to "no scenarios" rather than
-				// putting undefined where the planner expects an array.
-				setScenarioData(data.scenario_data ?? [])
-				// Defaulted for the same reason again. The web deploy can land
-				// before the API one, and the Legend Races page must show its
-				// empty state then, not crash on undefined.
-				setDailyLegendRaceData(data.daily_legend_race_data ?? [])
-				// Defaulted like the legend races: the web deploy can land before
-				// the API's, and the Timeline then shows no story events.
-				setStoryEventData(data.story_event_data ?? [])
-				setUserPlannedPurchaseData(data.user_planned_purchase_data ?? [])
-				// Defaulted for the same reason as the two above: an API predating
-				// step-up selections omits the key entirely.
-				setUserStepUpSelectionData(data.user_step_up_selection_data ?? [])
-				setGameEventsData(data.events_data)
-				setChampionsMeetingData(data.champions_meeting_data)
-				setLeagueOfHeroesData(data.league_of_heroes_event_data)
-				// Defaulted like the campaign keys above: an older API (or a
-				// deploy where the two sides are briefly out of step) should
-				// degrade to an empty projection, not crash the calculator.
-				setIncomeLedger(data.income_ledger ?? [])
-				// Overlaid rather than replaced: a constant the API doesn't know
-				// about yet keeps its built-in default instead of arriving
-				// undefined and turning every downstream total into NaN.
-				setCalculationConstants({
-					...DEFAULT_CONSTANTS,
-					...(data.calculation_constants ?? {}),
-				})
-				setOrganizedTimelineData(sortedMergedEvents)
-				setIsLoading(false)
+			// Guests get null stats from the server — seed local defaults so
+			// downstream components never have to care who they're rendering for.
+			setUserStatsData(data.user_stats_data ?? DEFAULT_GUEST_STATS)
+			applyCatalogue(data)
+			setUserPlannedBannerData(data.user_planned_banner_data)
+			// Defaulted: an API from before plans existed sends neither key.
+			// [] and null is also the guest value, and it hides the switcher,
+			// which is the right way to degrade. Saves then omit plan_id and
+			// the server falls back to the account's only plan.
+			setPlans(data.user_plans ?? [])
+			setActivePlanId(data.active_plan_id ?? null)
+			setUserPlannedPurchaseData(data.user_planned_purchase_data ?? [])
+			// Defaulted for the same reason as the two above: an API predating
+			// step-up selections omits the key entirely.
+			setUserStepUpSelectionData(data.user_step_up_selection_data ?? [])
+			setIsLoading(false)
 		}
 
 		const fetchCatalogue = async (): Promise<CalculatorData> => {
@@ -448,7 +465,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		})
 
 		return () => controller.abort()
-	}, [loadAttempt])
+	}, [loadAttempt, applyCatalogue])
 
 	/**
 	 * The error page's "Try again": run the load above once more, in place.
@@ -463,6 +480,27 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		setIsLoading(true)
 		setLoadAttempt((attempt) => attempt + 1)
 	}, [])
+
+	/**
+	 * Fetch /calculator-data again and swap in its catalogue (banners, events,
+	 * ranks, constants: applyCatalogue), leaving the player's plan alone. For
+	 * Admin mode: after an editor saves, the page behind the editor redraws
+	 * with the saved values (notes/admin-mode-plan.md, Design 6). Never a
+	 * prefetch, which could be older than the save; never the loading gate,
+	 * so the page stays as it is until the new catalogue lands. The plan rows
+	 * and stats are not touched, so the autosave is not armed.
+	 */
+	const refreshCatalogue = useCallback(async (): Promise<void> => {
+		const response = await freshCalculatorDataFetch()
+		if (!response.ok) return
+		const data = (await response.json()) as CalculatorData
+		catalogueRef.current = data
+		applyCatalogue(data)
+	}, [applyCatalogue])
+
+	// Admin mode's editor lives outside this provider (it mounts at the app
+	// root), so it reaches the refresh through services/catalogueRefresh.ts.
+	useEffect(() => registerCatalogueRefresh(refreshCatalogue), [refreshCatalogue])
 
 	// prevStatsRef tracks what userStatsData was on the last effect run.
 	// When it's null, this is either the initial mount or the initial data load — both should
@@ -1034,26 +1072,53 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		[incomeLedger, skippedRaceEvents]
 	)
 
+	// Admin mode's "see it before you save" (notes/admin-mode-plan.md, PR 13):
+	// while Admin view is on and a form holds unsaved values, the public slices
+	// are handed out with those values laid over them. A value consumers read,
+	// never the stored state: the autosave watches only the player's own rows
+	// and stats, so a preview can't arm a save. A player never has a preview,
+	// and with none this is the stored slices exactly.
+	const adminView = useAdminView()
+	const previews = useAdminPreviews()
+	const previewed = useMemo(
+		() =>
+			adminView && previews.size > 0
+				? overlayCatalogue(
+						{
+							umaBannerData, supportBannerData, stepUpBannerData, gameEventsData, championsMeetingData,
+							leagueOfHeroesData, organizedTimelineData, storyEventData, dailyLegendRaceData,
+							anniversaryEventData, scenarioData,
+						},
+						previews
+					)
+				: null,
+		[
+			adminView, previews, umaBannerData, supportBannerData, stepUpBannerData, gameEventsData,
+			championsMeetingData, leagueOfHeroesData, organizedTimelineData, storyEventData,
+			dailyLegendRaceData, anniversaryEventData, scenarioData,
+		]
+	)
+
 	const value = {
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
-		umaBannerData,
-		supportBannerData,
-		stepUpBannerData,
+		umaBannerData: previewed?.umaBannerData ?? umaBannerData,
+		supportBannerData: previewed?.supportBannerData ?? supportBannerData,
+		stepUpBannerData: previewed?.stepUpBannerData ?? stepUpBannerData,
 		userPlannedBannerData,
 		stagedBanners,
-		anniversaryEventData,
-		scenarioData,
-		dailyLegendRaceData,
-		storyEventData,
+		anniversaryEventData: previewed?.anniversaryEventData ?? anniversaryEventData,
+		scenarioData: previewed?.scenarioData ?? scenarioData,
+		dailyLegendRaceData: previewed?.dailyLegendRaceData ?? dailyLegendRaceData,
+		storyEventData: previewed?.storyEventData ?? storyEventData,
 		userPlannedPurchaseData,
 		userStepUpSelectionData,
-		gameEventsData,
-		championsMeetingData,
-		leagueOfHeroesData,
+		gameEventsData: previewed?.gameEventsData ?? gameEventsData,
+		championsMeetingData: previewed?.championsMeetingData ?? championsMeetingData,
+		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
 		incomeLedger: projectionLedger,
 		fullIncomeLedger: incomeLedger,
 		calculationConstants,
@@ -1061,7 +1126,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		isLoading,
 		fetchError,
 		retryLoad,
-		organizedTimelineData,
+		refreshCatalogue,
+		organizedTimelineData: previewed?.organizedTimelineData ?? organizedTimelineData,
 		plans,
 		activePlanId,
 		isPlanBusy,

@@ -16,6 +16,7 @@ import type { PvpCatalogueIndex } from "../hooks/usePvpCatalogue"
 import type { CommunityGuideDocument, MyGuideRow } from "../types/guideDocument"
 import type { PvpGuide } from "../types/pvpGuide"
 import type { RaceEvent } from "../types"
+import { toast } from "sonner"
 
 const INDEX: PvpCatalogueIndex = {
 	catalogue: { umas: [], support_cards: [], skills: [] },
@@ -29,6 +30,7 @@ const EVENT = {
 	start_date: "2099-03-06T00:00:00Z", end_date: "2099-03-10T00:00:00Z", is_predicted: false,
 	track: "Tokyo", surface_type: "Turf", distance: "Mile", length: "1600m",
 	track_condition: "Good", season: "Spring", weather: "Sunny", direction: "Right", has_guide: true,
+	guide_visibility: "public",
 } as unknown as RaceEvent
 
 function document(extra: Partial<CommunityGuideDocument> = {}): CommunityGuideDocument {
@@ -277,12 +279,12 @@ describe("CommunityGuideWriter", () => {
 	})
 })
 
-function renderMine() {
+function renderMine(event: RaceEvent = EVENT) {
 	const onOpenDraft = vi.fn()
 	render(
 		<TestQueryProvider>
 			<MemoryRouter>
-				<MyGuides event={EVENT} onOpenDraft={onOpenDraft} />
+				<MyGuides event={event} onOpenDraft={onOpenDraft} />
 			</MemoryRouter>
 		</TestQueryProvider>
 	)
@@ -302,6 +304,27 @@ describe("MyGuides", () => {
 		fireEvent.click(within(dialog).getByRole("button", { name: "Start writing" }))
 		await waitFor(() => expect(onOpenDraft).toHaveBeenCalledWith(12))
 		expect(calledWith("POST", "/community-guides")[0].body).toEqual({ kind: "cm", event: 10, start: "official", title: "Late surge" })
+	})
+
+	it("never offers a Supporters site guide as a start: a post would hand it to everyone", async () => {
+		answers["GET /community-guides?kind=cm&event=10"] = respond(200, { guides: [], cap: 5, can_write: true })
+		renderMine({ ...EVENT, guide_visibility: "supporters" })
+		fireEvent.click(await screen.findByRole("button", { name: "Write a guide" }))
+		const dialog = await screen.findByRole("dialog")
+		expect(within(dialog).queryByLabelText(/The site's guide/)).not.toBeInTheDocument()
+		expect(within(dialog).getByLabelText(/Nothing/)).toBeChecked()
+	})
+
+	it("asks a guest to sign in, and asks the API nothing", () => {
+		auth.isLoggedIn = false
+		try {
+			renderMine()
+			fireEvent.click(screen.getByRole("button", { name: "Write a guide" }))
+			expect(toast).toHaveBeenCalledWith("Sign in to write a guide.", expect.anything())
+			expect(calls).toHaveLength(0)
+		} finally {
+			auth.isLoggedIn = true
+		}
 	})
 
 	it("lists the writer's guides with their state, and stops offering more at the cap", async () => {

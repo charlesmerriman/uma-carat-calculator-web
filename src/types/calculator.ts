@@ -187,6 +187,8 @@ export interface CalculatorContextType {
 	fetchError: boolean
 	/** Clear the error and run the initial fetch again, without a page reload. */
 	retryLoad: () => void
+	/** Fetch the catalogue again and swap it in, the plan untouched (Admin mode's refresh after a save). */
+	refreshCatalogue: () => Promise<void>
 	organizedTimelineData: OrganizedTimelineData
 	/**
 	 * The account's plans, and which one `userPlannedBannerData` belongs to.
