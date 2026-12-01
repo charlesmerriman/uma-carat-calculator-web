@@ -18,6 +18,8 @@ import { CaratForecastChart } from "./CaratForecastChart"
 import { useForecastPosition } from "../../hooks/useForecastPosition"
 import { EMPTY_BANNER_RESOURCES } from "../../hooks/bannerResources"
 import { useBannerProjection } from "../../hooks/useBannerResources"
+import { useAdminView } from "../../services/adminModeStore"
+import { TraceBridge } from "./TraceBridge"
 import {
 	nextTempId,
 	plannedBannerKey,
@@ -95,6 +97,8 @@ export const CaratCalculator: React.FC = () => {
 
 	// The rows, plus what the daily pulls on banners outside the plan took
 	// (the two projection-settings switches); the chart draws the latter.
+	// Admin view (PR 16): a row's figures open where they come from.
+	const adminView = useAdminView()
 	const { rows: bannerResources, backgroundSpends } = useBannerProjection({
 		userStatsData,
 		clubRankData,
@@ -268,6 +272,8 @@ export const CaratCalculator: React.FC = () => {
 
 	return (
 		<div className="w-full">
+			{/* Admin view: a picked row's income trace (PR 16). Draws nothing. */}
+			<TraceBridge />
 			{/* The calculator gets a wider desktop canvas without changing Timeline's
 			    shared .page-container. Income & Resources and the banner sheet share
 			    this same width so their edges stay aligned. */}
@@ -558,6 +564,8 @@ export const CaratCalculator: React.FC = () => {
 																resources={resources}
 																initialBannerType={plannedBanner.initialBannerType}
 																isLastRow={plannerRow.index === lastRowIndex}
+																// In Admin view, the row's figures trace its income (TraceBridge).
+																traceTarget={adminView ? `trace:${plannerRow.index}` : undefined}
 															/>
 														</motion.div>
 													)

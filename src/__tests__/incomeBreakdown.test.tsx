@@ -1,0 +1,128 @@
+/**
+ * "Where a number comes from" (notes/admin-mode-plan.md, PR 16): the
+ * projection's breakdown is the engine's own sum, never a second calculation.
+ * With every income source on (recurring parts, events, carats paid
+ * throughout, Champions Meetings and League of Heroes at a rank, a campaign
+ * purchase), for every end date over the next 120 days:
+ *
+ *   - the breakdown's totals ARE incomeTo's answer, to the last bit;
+ *   - its parts add up to those totals;
+ *   - each dated part's entries add up to the part.
+ *
+ * This PR changes no number: incomeTo's own tests (useBannerResources,
+ * cumulativeIncome, incomeLedger) run unchanged beside this one.
+ */
+import { fireEvent, render, screen, within } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+import { TraceCard } from "../components/admin/TraceCard"
+import { closeAdminEditor, currentAdminSelection } from "../components/admin/adminSelection"
+import { publishTrace } from "../components/admin/traceStore"
+import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
+import type {
+	AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
+	UserPlannedPurchase, UserStats,
+} from "../types"
+import { createIncomeProjection, type IncomePart, type IncomeTotals } from "../utils/incomeProjection"
+
+const NOW = new Date("2026-12-01T09:30:00Z")
+const day = (n: number, time = "T22:00:00Z") => {
+	const d = new Date(NOW)
+	d.setUTCDate(d.getUTCDate() + n)
+	return `${d.toISOString().split("T")[0]}${time}`
+}
+
+const stats = {
+	current_carat: 0, current_paid_carat: 0, uma_ticket: 0, support_ticket: 0, uma_selector_ticket: 0,
+	support_selector_ticket: 0, include_purchases_in_projection: true, webstore_bonus: true, daily_carat: true,
+	training_pass: true, misc_earnings: true, monthly_shop_tickets: true, spend_tickets_on_banners: true,
+	discounted_paid_pulls: false, full_price_paid_pulls: true, club_rank: 1, team_trials_rank: 1,
+	champions_meeting_rank: 1, league_of_heroes_rank: 1, ssr_crystals: 0, sr_crystals: 0, ssr_shards: 0, sr_shards: 0,
+} as unknown as UserStats
+
+const rank = { id: 1, name: "Rank", income_amount: 3000, uma_ticket_amount: 2, support_ticket_amount: 1, ssr_shard_amount: 5, sr_shard_amount: 3 }
+
+const row = (overrides: Partial<IncomeLedgerRow>): IncomeLedgerRow => ({
+	date: day(5), kind: "event", source_id: 1, name: "Event", is_predicted: false, throughout_end: null,
+	event_number: null, carats: 0, carats_throughout: 0, uma_tickets: 0, support_tickets: 0, ssr_shards: 0,
+	ssr_crystals: 0, sr_shards: 0, sr_crystals: 0, ...overrides,
+})
+
+const ledger: IncomeLedgerRow[] = [
+	row({ source_id: 11, name: "Story event", date: day(4), carats: 1200, uma_tickets: 3, ssr_crystals: 1 }),
+	row({ source_id: 12, name: "Login campaign", date: day(40), carats: 500, support_tickets: 2, ssr_shards: 10 }),
+	row({ source_id: 13, name: "Running event", date: day(-3), throughout_end: day(12, "T21:59:59Z"), carats_throughout: 3000 }),
+	row({ source_id: 14, name: "Later event", date: day(30), throughout_end: day(45, "T21:59:59Z"), carats_throughout: 2400 }),
+	row({ source_id: 21, kind: "champions_meeting", name: "CM", date: day(9, "T21:59:59Z"), event_number: 55 }),
+	row({ source_id: 22, kind: "league_of_heroes", name: "LoH", date: day(25, "T21:59:59Z"), event_number: 20 }),
+]
+
+const campaign = {
+	id: 1, name: "Anniversary", event_type: "anniversary", start_date: day(20), main_start_date: day(20),
+	products: [{ id: 7, name: "Pack", product_type: "carat_pack", usd_cost: 9.99, paid_carat_amount: 1000, webstore_multiplier: 1.1, opens_at: null, jp_cutoff_date: null }],
+} as unknown as AnniversaryEvent
+
+const projection = createIncomeProjection({
+	userStatsData: stats,
+	clubRankData: [{ id: 1, name: "Club", income_amount: 3000 }] as ClubRank[],
+	teamTrialsRankData: [{ id: 1, name: "TT", income_amount: 2500 }] as TeamTrialsRank[],
+	championsMeetingRankData: [rank] as unknown as ChampionsMeetingRank[],
+	leagueOfHeroesRankData: [rank] as unknown as LeagueOfHeroesRank[],
+	anniversaryEventData: [campaign],
+	userPlannedPurchaseData: [{ id: 1, product: 7, quantity: 2, target_uma: null, target_support: null }] as unknown as UserPlannedPurchase[],
+	incomeLedger: ledger,
+	constants: DEFAULT_CONSTANTS,
+	now: NOW,
+})
+
+const FIELDS = ["freeCarats", "paidCarats", "umaTickets", "supportTickets", "ssrShards", "ssrCrystals"] as const
+const sumOf = (parts: IncomePart[], field: (typeof FIELDS)[number]) => parts.reduce((sum, part) => sum + part[field], 0)
+
+describe("the income breakdown", () => {
+	const ends = Array.from({ length: 121 }, (_, n) => new Date(day(n, "T21:59:59Z")))
+
+	it("is the engine's own answer, and its parts add up to it, on every end date", () => {
+		for (const end of ends) {
+			const engine: IncomeTotals = projection.incomeTo(end)
+			const { totals, parts } = projection.incomeBreakdownTo(end)
+			expect(totals).toEqual(engine)
+			for (const field of FIELDS) expect(sumOf(parts, field)).toBeCloseTo(totals[field], 6)
+		}
+	})
+
+	it("lists each dated part's entries, adding up to the part", () => {
+		let sawEntries = 0
+		for (const end of ends) {
+			for (const part of projection.incomeBreakdownTo(end).parts.filter((item) => item.kind === "dated")) {
+				const entries = part.entries ?? []
+				sawEntries += entries.length
+				const carats = entries.reduce((sum, entry) => sum + entry.freeCarats, 0)
+				expect(carats).toBeCloseTo(part.key === "purchases" ? part.freeCarats + part.paidCarats : part.freeCarats, 6)
+				expect(entries.reduce((sum, entry) => sum + entry.umaTickets, 0)).toBe(part.umaTickets)
+			}
+		}
+		// The fixture really exercises every dated kind.
+		expect(sawEntries).toBeGreaterThan(100)
+		const far = projection.incomeBreakdownTo(ends[120]).parts
+		for (const key of ["events", "throughout", "champions_meeting", "league_of_heroes", "purchases"]) {
+			expect(far.find((part) => part.key === key)?.entries?.length, key).toBeGreaterThan(0)
+		}
+	})
+})
+
+describe("the trace card", () => {
+	it("shows the row's total, its parts by kind, and opens the record behind a line", () => {
+		const end = day(60, "T21:59:59Z")
+		const breakdown = projection.incomeBreakdownTo(new Date(end))
+		publishTrace({ id: "0", title: "A banner", end, breakdown, clubRankId: 1, teamTrialsRankId: 1 })
+		render(<TraceCard id="0" />)
+		expect(screen.getByText(`${Math.round(breakdown.totals.freeCarats).toLocaleString("en-US")} carats`, { exact: false })).toBeTruthy()
+		const daily = within(screen.getByRole("region", { name: "Every day" }))
+		fireEvent.click(daily.getByRole("button", { name: "Club rank" }))
+		expect(currentAdminSelection()).toMatchObject({ kind: "record", resource: "clubrank", id: "1" })
+		const dated = within(screen.getByRole("region", { name: "On their dates" }))
+		fireEvent.click(dated.getByRole("button", { name: "Story event" }))
+		expect(currentAdminSelection()).toMatchObject({ resource: "gameevent", id: "11" })
+		closeAdminEditor(true)
+		publishTrace(null)
+	})
+})

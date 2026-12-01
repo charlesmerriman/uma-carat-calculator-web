@@ -38,6 +38,7 @@ import { RecordForm } from "./form/RecordForm"
 import { encyclopediaHref, type EncyclopediaPageKind } from "../../utils/encyclopediaRoutes"
 import { capitalize } from "./form/adminStyles"
 import { ConfirmDatesTool } from "./tools/ConfirmDatesTool"
+import { TraceCard } from "./TraceCard"
 import { GameFilesTool } from "./tools/GameFilesTool"
 
 const WIDTH = 480
@@ -192,6 +193,21 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 	)
 }
 
+/** A planner row's "where this comes from" (PR 16): the trace, not a record. */
+const TraceScreen = ({ id }: { id: string | null }) => (
+	<>
+		<div className="flex items-center gap-2 border-b border-gray-700 px-3 py-2">
+			<div className="min-w-0 flex-1 truncate font-semibold text-gray-100">Where this comes from</div>
+			<button type="button" aria-label="Close" onClick={() => closeAdminEditor()} className="rounded p-1 text-gray-400 hover:bg-gray-700 hover:text-gray-100">
+				<X className="h-4 w-4" />
+			</button>
+		</div>
+		<div className="min-h-0 flex-1 overflow-y-auto p-3">
+			<TraceCard id={id} />
+		</div>
+	</>
+)
+
 const ToolScreen = ({ tool }: { tool: string }) => {
 	const entry = TOOLS[tool]
 	return (
@@ -236,7 +252,13 @@ export const EditorCard = () => {
 			style={{ ...place, width: WIDTH, maxHeight: `calc(100dvh - ${typeof place.top === "number" ? place.top : 72}px - ${GAP}px)` }}
 			className="fixed z-[61] flex flex-col overflow-hidden rounded-xl border border-admin/60 bg-gray-900 text-sm text-gray-200 shadow-2xl max-sm:inset-0! max-sm:top-0! max-sm:left-0! max-sm:h-dvh! max-sm:max-h-none! max-sm:w-auto! max-sm:transform-none! max-sm:rounded-none"
 		>
-			{selection.kind === "record" ? <RecordEditor selection={selection} /> : <ToolScreen tool={selection.tool} />}
+			{selection.kind === "record" && selection.resource === "trace" ? (
+				<TraceScreen id={selection.id} />
+			) : selection.kind === "record" ? (
+				<RecordEditor selection={selection} />
+			) : (
+				<ToolScreen tool={selection.tool} />
+			)}
 		</div>
 	)
 }
