@@ -33,13 +33,15 @@ interface RecordFormProps {
 	onSaved?: (record: AdminRecord) => void
 	/** Tells the page whether there is anything unsaved. */
 	onDirty?: (dirty: boolean) => void
+	/** Open an inline row's own record (the editor card steps into it). */
+	onOpenRow?: (resource: string, id: number) => void
 }
 
 type Problem =
 	| { kind: "conflict"; current: AdminRecord }
 	| { kind: "removals"; preview: DeletePreview }
 
-export const RecordForm = ({ record: loaded, onSaved, onDirty }: RecordFormProps) => {
+export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: RecordFormProps) => {
 	const publish = usePublish()
 	const [record, setRecord] = useState(loaded)
 	const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
@@ -131,7 +133,7 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty }: RecordFormProps
 
 			{record.inlines.map((inline) => (
 				<div key={inline.prefix} className={`${ADMIN_CARD} p-4`}>
-					<InlineRows record={record} inline={readOnly ? { ...inline, can_add: false, can_change: false, can_delete: false } : inline} draft={draft} onDraft={update} errors={errors} />
+					<InlineRows record={record} inline={readOnly ? { ...inline, can_add: false, can_change: false, can_delete: false } : inline} draft={draft} onDraft={update} errors={errors} onOpenRow={onOpenRow} />
 				</div>
 			))}
 

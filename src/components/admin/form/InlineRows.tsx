@@ -4,7 +4,7 @@
  * the page's own permissions allow. Edits go into the record's draft.
  */
 
-import { Plus, Trash2, Undo2 } from "lucide-react"
+import { ArrowUpRight, Plus, Trash2, Undo2 } from "lucide-react"
 import type { AdminRecord, InlineSchema } from "../../../types/siteAdmin"
 import { FieldInput } from "./FieldInput"
 import {
@@ -24,9 +24,12 @@ interface InlineRowsProps {
 	draft: Draft
 	onDraft: (draft: Draft) => void
 	errors: Map<string, string[]>
+	/** Open a row's own record (a banner of a window): the editor card's next step. */
+	onOpenRow?: (resource: string, id: number) => void
 }
 
-export const InlineRows = ({ record, inline, draft, onDraft, errors }: InlineRowsProps) => {
+export const InlineRows = ({ record, inline, draft, onDraft, errors, onOpenRow }: InlineRowsProps) => {
+	const openable = Boolean(onOpenRow && inline.resource)
 	const rows = record.rows[inline.prefix] ?? []
 	const pending = draft.rows[inline.prefix] ?? { change: {}, add: [], remove: [] }
 	const editable = inline.fields.filter((field) => !field.locked && field.type !== "display")
@@ -54,6 +57,7 @@ export const InlineRows = ({ record, inline, draft, onDraft, errors }: InlineRow
 							{shown.map((field) => (
 								<th key={field.name} scope="col" className="px-2 py-1.5 font-medium">{field.label}</th>
 							))}
+							{openable && <th scope="col" className="w-10 px-2 py-1.5"><span className="sr-only">Open</span></th>}
 							{inline.can_delete && <th scope="col" className="w-10 px-2 py-1.5"><span className="sr-only">Remove</span></th>}
 						</tr>
 					</thead>
@@ -75,6 +79,19 @@ export const InlineRows = ({ record, inline, draft, onDraft, errors }: InlineRow
 											/>
 										</td>
 									))}
+									{openable && (
+										<td className="px-2 py-1 align-top">
+											<button
+												type="button"
+												aria-label={`Open ${row.label}`}
+												title="Open this row's own page"
+												onClick={() => onOpenRow?.(inline.resource as string, row.id)}
+												className="rounded p-1 text-gray-400 hover:bg-gray-700 hover:text-gray-100"
+											>
+												<ArrowUpRight className="h-4 w-4" />
+											</button>
+										</td>
+									)}
 									{inline.can_delete && (
 										<td className="px-2 py-1 align-top">
 											<button
@@ -107,6 +124,8 @@ export const InlineRows = ({ record, inline, draft, onDraft, errors }: InlineRow
 										) : null}
 									</td>
 								))}
+								{/* No page of its own until it is saved. */}
+								{openable && <td />}
 								{inline.can_delete && (
 									<td className="px-2 py-1 align-top">
 										<button

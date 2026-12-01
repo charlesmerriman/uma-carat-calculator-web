@@ -16,6 +16,8 @@ export interface AdminTool {
 	label: string
 	icon?: LucideIcon
 	run: () => void
+	/** The resource the tool adds: the window hides it unless this account may add one. */
+	adds?: string
 }
 
 const byOwner = new Map<string, readonly AdminTool[]>()
@@ -44,8 +46,6 @@ export function useRegisteredAdminTools(): readonly AdminTool[] {
 /**
  * Registers `tools` under `owner` while the calling page is mounted and Admin
  * view is on. Pass a stable array (useMemo), or the window redraws each render.
- * The pages' editors call it from PR 5 on (notes/admin-mode-plan.md).
- * @public
  */
 export function useAdminTools(owner: string, tools: readonly AdminTool[]): void {
 	const view = useAdminView()

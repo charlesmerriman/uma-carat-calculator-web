@@ -23,6 +23,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CalculatorProvider } from '../services/CalculatorProvider'
 import { useCalculatorData } from '../services/CalculatorContext'
 import {
+	freshCalculatorDataFetch,
 	initialCalculatorDataFetch,
 	userCalculatorDataPatch,
 } from '../services/calculatorFetchCalls'
@@ -49,6 +50,7 @@ import type {
 vi.mock('../services/calculatorFetchCalls', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services/calculatorFetchCalls')>()),
 	initialCalculatorDataFetch: vi.fn(),
+	freshCalculatorDataFetch: vi.fn(),
 	userCalculatorDataPatch: vi.fn(),
 }))
 vi.mock('../services/planFetchCalls', () => ({
@@ -62,6 +64,7 @@ vi.mock('../services/planFetchCalls', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const mockedInitialFetch = vi.mocked(initialCalculatorDataFetch)
+const mockedFreshFetch = vi.mocked(freshCalculatorDataFetch)
 const mockedPatch = vi.mocked(userCalculatorDataPatch)
 const mockedActivate = vi.mocked(planActivate)
 const mockedCreate = vi.mocked(planCreate)
@@ -543,3 +546,26 @@ describe('CalculatorProvider leaves unchanged collections out of a save', () => 
 	})
 })
 
+
+
+describe('CalculatorProvider refreshCatalogue (Admin mode, notes/admin-mode-plan.md)', () => {
+	it('swaps in the new catalogue and leaves the plan alone, with no save armed', async () => {
+		await renderLoaded()
+		const fresh = {
+			...calculatorData(),
+			banner_uma_data: [{ id: 999 } as BannerUma],
+			// What the server says of the plan is NOT taken: the tab's plan stands.
+			user_planned_banner_data: [],
+			user_stats_data: { current_carat: 99999 },
+		}
+		mockedFreshFetch.mockResolvedValue(json(fresh))
+		await act(async () => {
+			await ctx().refreshCatalogue()
+		})
+		expect(ctx().umaBannerData.map((banner) => banner.id)).toEqual([999])
+		expect(ctx().userPlannedBannerData).toEqual(ROWS_A)
+		expect(ctx().userStatsData).toEqual({ current_carat: 0 })
+		expect(ctx().timerIsGoing).toBe(false)
+		expect(mockedPatch).not.toHaveBeenCalled()
+	})
+})

@@ -14,6 +14,7 @@
  * has, the two have stopped being the same card and should be split again.
  */
 
+import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { BookOpen, Loader2, Trophy } from "lucide-react"
 import { Link } from "react-router-dom"
 import PredictedBadge from "../PredictedBadge"
@@ -62,9 +63,11 @@ export function RaceEventCard({
 	// (see the hook), which is also when the switch above is missing.
 	const rewards = useRaceRewards(event)
 	const hasSidePanel = hasEventDetails || rewards !== null
+	// The two hold the same data; the backend's tag says which table.
+	const adminTarget = useAdminTarget(event.event_type === "champions_meeting" ? "championsmeeting" : "leagueofheroes", event.id)
 
 	return (
-		<TimelineCard focusRef={focusRef} isFocused={isFocused}>
+		<TimelineCard focusRef={focusRef} isFocused={isFocused} adminTarget={adminTarget}>
 			<TimelineCardHeader
 				icon={Trophy}
 				actions={

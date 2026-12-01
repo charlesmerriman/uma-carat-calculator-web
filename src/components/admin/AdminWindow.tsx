@@ -16,12 +16,13 @@
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { ChevronDown, ChevronUp, ExternalLink, LayoutDashboard, Wrench, X } from "lucide-react"
+import { ChevronDown, ChevronUp, LayoutDashboard, Wrench, X } from "lucide-react"
 import { isRemoteBackend } from "../../config/apiSource"
 import { setAdminView } from "../../services/adminModeStore"
-import { useAdminSelection, selectAdminTarget } from "./adminSelection"
+import { useSiteAdminSchema } from "../../services/siteAdminQueries"
+import { useAdminSelection } from "./adminSelection"
 import { useRegisteredAdminTools } from "./adminTools"
-import { ADMIN_PANEL_PATH, djangoAdminUrl, isAdminPath } from "./adminRoutes"
+import { ADMIN_PANEL_PATH, isAdminPath } from "./adminRoutes"
 
 const PLACE_KEY = "uma-planner-admin-window"
 const EDGE = 12
@@ -67,6 +68,12 @@ export const AdminWindow = () => {
 	const { pathname } = useLocation()
 	const selection = useAdminSelection()
 	const tools = useRegisteredAdminTools()
+	const schema = useSiteAdminSchema()
+	// A tool that adds a record shows only if this account may add one.
+	const shownTools = tools.filter((tool) => {
+		if (!tool.adds) return true
+		return Boolean(schema.data?.resources.find((resource) => resource.name === tool.adds)?.can.add)
+	})
 	const boxRef = useRef<HTMLDivElement>(null)
 	// Where it was left, or null for the CSS's bottom-left. Read at first
 	// render, which is safe HERE alone: this window never renders on a server
@@ -153,38 +160,17 @@ export const AdminWindow = () => {
 
 			{!folded && (
 				<div className="flex flex-col gap-2 p-3">
-					{selection ? (
-						<div className="flex flex-col gap-1.5 rounded-lg border border-gray-700 bg-gray-900 p-2">
-							<div className="flex items-center justify-between gap-2">
-								<span className="font-medium text-gray-100">
-									{selection.resource} #{selection.id}
-								</span>
-								<button
-									type="button"
-									aria-label="Clear the selection"
-									onClick={() => selectAdminTarget(null)}
-									className="rounded p-0.5 text-gray-400 hover:text-gray-100"
-								>
-									<X className="h-3.5 w-3.5" />
-								</button>
-							</div>
-							<a
-								href={djangoAdminUrl(selection.resource, selection.id)}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="flex items-center gap-1.5 text-xs text-admin hover:underline"
-							>
-								<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-								Open in the Django admin
-							</a>
-						</div>
-					) : (
-						<p className="text-xs text-gray-400">Nothing selected</p>
-					)}
+					<p className="text-xs text-gray-400">
+						{selection?.kind === "record"
+							? `${selection.id === null ? "Adding" : "Editing"} ${selection.resource}${selection.id === null ? "" : ` #${selection.id}`}`
+							: selection?.kind === "tool"
+								? "A tool is open"
+								: "Nothing selected"}
+					</p>
 
-					{tools.length > 0 && (
+					{shownTools.length > 0 && (
 						<div className="flex flex-col gap-1">
-							{tools.map((tool) => (
+							{shownTools.map((tool) => (
 								<button
 									key={tool.id}
 									type="button"

@@ -87,6 +87,29 @@ export function usePublish(): (edit: AdminEdit) => Promise<AdminRecord> {
 	return (edit) => publish(queryClient, edit)
 }
 
+/** One write of a batch (POST /site-admin/batch). */
+export interface BatchWrite {
+	op: "create" | "update" | "delete" | "action"
+	resource: string
+	id?: number
+	body?: AdminEdit["body"]
+	confirm?: number
+	name?: string
+	ids?: number[]
+}
+
+/**
+ * Several writes in ONE transaction, all or nothing: a tool that changes
+ * several records sends one of these, so the site rebuilds its catalogue
+ * once and History shows one entry. Throws SiteAdminError with the failing
+ * write's `index`.
+ */
+export async function runBatch(queryClient: QueryClient, writes: BatchWrite[]): Promise<{ batch: string; results: unknown[] }> {
+	const answer = await siteAdminFetch<{ batch: string; results: unknown[] }>("batch", { method: "POST", body: { writes } })
+	for (const resource of new Set(writes.map((write) => write.resource))) afterWrite(queryClient, resource)
+	return answer
+}
+
 export async function fetchDeletePreview(resource: string, id: number): Promise<DeletePreview> {
 	return siteAdminFetch<DeletePreview>(`${resource}/${id}/delete`)
 }

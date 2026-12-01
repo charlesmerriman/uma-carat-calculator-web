@@ -228,6 +228,15 @@ export function userCalculatorDataPatch(
  *      something different, the type annotation flags the error immediately)
  *   3. Speed up type checking (the compiler doesn't have to trace through the body)
  */
+/** /calculator-data straight from the API, never a prefetch: Admin mode's refresh after a save. */
+export function freshCalculatorDataFetch(): Promise<Response> {
+	return fetch(`${API_URL}/calculator-data`, {
+		method: "GET",
+		headers: { "Content-Type": "application/json", ...authHeaders() },
+		cache: "no-store",
+	})
+}
+
 export function initialCalculatorDataFetch(signal?: AbortSignal): Promise<Response> {
 	const early = takePrefetchedCalculatorData()
 	if (early) return early
