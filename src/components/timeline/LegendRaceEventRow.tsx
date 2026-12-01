@@ -6,13 +6,14 @@ import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { useAdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { AdminEventControls } from "./StoryEventStrip"
 import { formatDate } from "../../utils/dateFormat"
+import { legendRacesEventHref } from "../../utils/dailyLegendRaces"
 import type { LegendRaceEvent } from "../../types"
 
 /**
  * A limited-time Legend Race event as ONE row beneath the banner running when
  * it starts, all its races together, so an event is never split across
  * banners (the owner, 2026-12-01; Daptrius, 2026-11-30). The full card, with
- * rewards, is on the Legend Races page, which the row links to.
+ * rewards, is on the Legend Races page, and the row links to that card.
  */
 export function LegendRaceEventRow({ event }: { event: LegendRaceEvent }) {
 	const adminTarget = useAdminTarget("storyevent", event.id)
@@ -36,7 +37,7 @@ export function LegendRaceEventRow({ event }: { event: LegendRaceEvent }) {
 				</div>
 				<h4 className="mt-1 text-lg leading-snug font-semibold text-balance text-gray-100">{name}</h4>
 				<Link
-					to="/app/legend-races"
+					to={legendRacesEventHref(event.id)}
 					className="mt-0.5 inline-flex items-center gap-1 text-sm text-brand transition hover:text-brand/75"
 				>
 					On the Legend Races page
