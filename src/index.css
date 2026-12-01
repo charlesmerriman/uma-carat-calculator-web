@@ -1647,12 +1647,17 @@ html[data-admin-view] [data-admin-locked] {
 }
 
 /* Drawn with unsaved values (PR 13, services/adminPreviewStore.ts): never to be
-   taken for the live page. The chip sits on the outline; `position: relative`
-   with no offset moves nothing. */
+   taken for the live page. The chip sits on the outline. A target that is
+   static becomes `relative` for it (no offset, so nothing moves); one that is
+   already absolute, fixed or sticky keeps its own position, which holds the
+   chip just as well. */
 html[data-admin-view] [data-admin-preview] {
-	position: relative;
 	outline: 2px dashed var(--color-admin);
 	outline-offset: 2px;
+}
+
+html[data-admin-view] [data-admin-preview]:not(.absolute, .fixed, .sticky, .relative) {
+	position: relative;
 }
 
 html[data-admin-view] [data-admin-preview]::after {

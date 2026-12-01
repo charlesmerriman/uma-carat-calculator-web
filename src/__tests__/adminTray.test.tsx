@@ -94,6 +94,21 @@ describe("Add to changes", () => {
 	})
 })
 
+describe("an edit set aside before someone else saved", () => {
+	it("is never applied quietly: the form says so, and the editor chooses", async () => {
+		act(() => addToTray({ ...trayed("Mine"), body: { version: "older", fields: { name: "Mine" } } }))
+		renderIn(<RecordForm record={banner} />)
+		expect(screen.getByRole("alert")).toHaveTextContent("This changed since you set your edit aside.")
+		expect(screen.getByLabelText(/^Name/)).toHaveValue(banner.values.name as string)
+		fireEvent.click(screen.getByRole("button", { name: "Use my edit" }))
+		expect(screen.getByLabelText(/^Name/)).toHaveValue("Mine")
+		expect(screen.getByText("Unsaved changes")).toBeInTheDocument()
+		// Setting it aside again takes the current version.
+		fireEvent.click(await screen.findByRole("button", { name: "Add to changes" }))
+		expect(currentTray()[0].body.version).toBe(banner.version)
+	})
+})
+
 describe("the tray on the device", () => {
 	it("is each account's own, and survives a reload", () => {
 		act(() => addToTray(trayed("Kept")))

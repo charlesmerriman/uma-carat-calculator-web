@@ -7,7 +7,7 @@
  * until the editor presses Save. Every answer is a real one
  * (fixtures/siteAdmin/, dumped from the engine).
  */
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -33,7 +33,8 @@ function routes() {
 		if (path === "schema") return answer(200, SCHEMA)
 		if (path === "game-files/gachas") return answer(200, GACHAS)
 		if (path === "bannertimeline/new") return answer(200, newWindow)
-		if (path === "game-files/race/championsmeeting/50") return answer(200, RACE)
+		if (path === "game-files/race/championsmeeting/50" || path === "game-files/race/championsmeeting/52") return answer(200, RACE)
+		if (path === "game-files/race/championsmeeting/5") return answer(200, { values: { season: "Spring", weather: "Snowy" } })
 		return answer(404, { error: "Not found." })
 	})
 }
@@ -82,6 +83,31 @@ describe("Adding a Champions Meeting", () => {
 		const values = RACE.values as Record<string, string>
 		expect(screen.getByLabelText(/^Season/)).toHaveValue(values.season)
 		expect(screen.getByLabelText(/^Weather/)).toHaveValue(values.weather)
+	})
+})
+
+describe("the fill keeps an editor's work", () => {
+	const asked = (number: number) =>
+		fetchMock.mock.calls.filter(([url]) => String(url).endsWith(`/game-files/race/championsmeeting/${number}`)).length
+
+	it("asks only for the settled number, and keeps what was typed while it waited", async () => {
+		renderIn(<RecordForm record={NEW_CM as unknown as AdminRecord} />)
+		fireEvent.change(screen.getByLabelText(/^Meeting number/), { target: { value: "5" } })
+		fireEvent.change(screen.getByLabelText(/^Meeting number/), { target: { value: "52" } })
+		fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Taurus Cup" } })
+		expect(await screen.findByText(/^From the game files:/)).toBeInTheDocument()
+		expect(asked(5)).toBe(0)
+		expect(asked(52)).toBe(1)
+		expect(screen.getByLabelText(/^Name/)).toHaveValue("Taurus Cup")
+	})
+
+	it("takes the last fill back out for a number the file doesn't have", async () => {
+		renderIn(<RecordForm record={NEW_CM as unknown as AdminRecord} />)
+		fireEvent.change(screen.getByLabelText(/^Meeting number/), { target: { value: "50" } })
+		const values = RACE.values as Record<string, string>
+		await waitFor(() => expect(screen.getByLabelText(/^Season/)).toHaveValue(values.season))
+		fireEvent.change(screen.getByLabelText(/^Meeting number/), { target: { value: "53" } })
+		await waitFor(() => expect(screen.getByLabelText(/^Season/)).toHaveValue(""), { timeout: 2000 })
 	})
 })
 
