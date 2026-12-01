@@ -144,7 +144,15 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 	// An untitled post's `caption` is the readers' "Pull plan, N banners":
 	// the author's box starts empty instead.
 	const [caption, setCaption] = useState(initial?.untitled ? "" : (initial?.caption ?? ""))
-	const [level, setLevel] = useState<PlanVisibility>(plan.post_public_id != null ? (plan.post_visibility ?? "public") : "link")
+	// An API from before the levels sends no `post_visibility` key at all (the
+	// new one sends null for an unposted plan). Against it, every post is a
+	// Library post whatever is picked, so the choice isn't offered: a "link"
+	// would land in the Library under a "your link is ready" toast. Matters
+	// until the api ships, e.g. a dev:live server on develop's web.
+	const levelsKnown = plan.post_visibility !== undefined
+	const [level, setLevel] = useState<PlanVisibility>(
+		!levelsKnown ? "public" : plan.post_public_id != null ? (plan.post_visibility ?? "public") : "link"
+	)
 	const [about, setAbout] = useState(initial?.strategy ?? "")
 	const [spending, setSpending] = useState<PlanSpending | "">(initial?.spending ?? "")
 	const [sweat, setSweat] = useState<PlanSweat | "">(initial?.sweat ?? "")
@@ -250,6 +258,7 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 				void send()
 			}}
 		>
+			{levelsKnown && (
 			<fieldset className="flex flex-col gap-2 rounded-lg border border-gray-600 bg-gray-900/60 p-3">
 				<legend className="mb-1 font-semibold text-gray-100">Who can see it</legend>
 				{PLAN_LEVELS.map((choice) => (
@@ -265,6 +274,7 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 					</label>
 				))}
 			</fieldset>
+			)}
 			{namesShown && (
 				<p>
 					It shows with your display name, <span className="font-semibold text-gray-100">{displayName}</span>, your favorite uma

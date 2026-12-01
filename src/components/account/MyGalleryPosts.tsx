@@ -106,7 +106,9 @@ export function MyGalleryPosts({ className, titleClassName }: { className: strin
 									<span className="rounded-full bg-highlight/15 px-2 py-0.5 text-xs font-medium text-highlight">
 										Hidden while we review it
 									</span>
-								) : (
+								) : isPlanPost(post) && post.visibility && post.visibility !== "public" ? null : (
+									// A plan below the Library isn't "live" anywhere; its level
+									// control below says where it stands (say a state once).
 									<span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium text-brand">Live</span>
 								)}
 							</div>

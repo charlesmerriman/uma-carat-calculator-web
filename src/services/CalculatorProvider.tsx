@@ -1047,7 +1047,12 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				const post = (await response.json()) as PlanPost
 				setPlans((prev) =>
 					prev.map((plan) =>
-						plan.id === planId ? { ...plan, post_public_id: post.public_id, post_visibility: post.visibility ?? "public" } : plan
+						// The level only when the API sent one: an API from before the
+						// levels leaves the key absent, which is how the dialog knows
+						// not to offer them (PostPlanDialog, "levelsKnown").
+						plan.id === planId
+							? { ...plan, post_public_id: post.public_id, ...(post.visibility ? { post_visibility: post.visibility } : {}) }
+							: plan
 					)
 				)
 				result = { ok: true, post }
@@ -1060,7 +1065,11 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 
 	const forgetPlanPost = useCallback((publicId: string): void => {
 		setPlans((prev) =>
-			prev.map((plan) => (plan.post_public_id === publicId ? { ...plan, post_public_id: null, post_visibility: null } : plan))
+			prev.map((plan) =>
+				plan.post_public_id === publicId
+					? { ...plan, post_public_id: null, ...(plan.post_visibility !== undefined ? { post_visibility: null } : {}) }
+					: plan
+			)
 		)
 	}, [])
 

@@ -34,7 +34,7 @@ const FILTERS: PlanFeed["filters"] = {
 }
 const FEED: PlanFeed = { count: 0, sort: "top", window: "week", limit: 20, has_more: false, results: [], filters: FILTERS }
 
-const PLAN: Plan = { id: 7, name: "Main", is_active: true, updated_at: "2026-11-01T00:00:00Z", post_public_id: null }
+const PLAN: Plan = { id: 7, name: "Main", is_active: true, updated_at: "2026-11-01T00:00:00Z", post_public_id: null, post_visibility: null }
 
 const POSTED = {
 	public_id: "Post1234", kind: "plan", caption: "Skip until the anniversary", strategy: "Free carats only.",
@@ -150,6 +150,18 @@ describe("PostPlanDialog", () => {
 		renderDialog()
 		await screen.findByRole("button", { name: "Share by link" })
 		expect(screen.queryByLabelText(/Post it as a new plan/)).toBeNull()
+	})
+
+	it("offers no levels against an API from before them, where every post is in the Library", async () => {
+		// No post_visibility key at all: prod's API until the release.
+		const { value } = renderDialog({ plan: { id: 7, name: "Main", is_active: true, updated_at: "2026-11-01T00:00:00Z", post_public_id: null } })
+		const post = await screen.findByRole("button", { name: "Post to the Library" })
+		expect(screen.queryByRole("group", { name: "Who can see it" })).toBeNull()
+		expect(screen.queryByLabelText("Anyone with the link")).toBeNull()
+		fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: "Mine" } })
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(post)
+		await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ visibility: "public" })))
 	})
 
 	it("starts a new plan on a link, which needs no title", async () => {

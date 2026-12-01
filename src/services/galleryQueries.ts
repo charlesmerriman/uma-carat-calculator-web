@@ -386,6 +386,11 @@ export function useSetPostLevel() {
 					return { ...left, count: Math.max(feed.count - 1, 0) }
 				})
 			}
+			// Your posts show the new level at once, not after their refetch,
+			// so the control never snaps back to the old one.
+			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
+				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
+			)
 			rememberPublished(client, post)
 		},
 	})
