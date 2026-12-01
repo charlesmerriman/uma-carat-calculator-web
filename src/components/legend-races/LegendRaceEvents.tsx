@@ -1,9 +1,13 @@
-import { useState } from "react"
+import { useRef, useState, type RefObject } from "react"
+import { useSearchParams } from "react-router-dom"
 import PredictedBadge from "../PredictedBadge"
 import { FramedUma } from "../FramedUma"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { formatDate } from "../../utils/dateFormat"
+import { FOCUS_SCROLL_MARGIN, useFocusScroll } from "../../hooks/useFocusScroll"
+import { TIMELINE_FOCUS_HIGHLIGHT } from "../timeline/timelineShared"
+import { LEGEND_RACES_EVENT_PARAM, parseReleaseFocus } from "../../utils/dailyLegendRaces"
 import type { LegendRace, LegendRaceEvent } from "../../types/legendRaceEvent"
 
 /**
@@ -19,8 +23,16 @@ const SHOWN_AT_FIRST = 3
 export function LegendRaceEvents({ events, now }: { events: LegendRaceEvent[]; now: Date }) {
 	const [all, setAll] = useState(false)
 	const current = events.filter((event) => !event.end_date || new Date(event.end_date) >= now)
+	// A link from the event's Timeline row names it (`?event=`): its card is
+	// highlighted and scrolled to, and the list opens past the first few if
+	// that is where it is, as a batch's link does below.
+	const [searchParams] = useSearchParams()
+	const focusId = parseReleaseFocus(searchParams.get(LEGEND_RACES_EVENT_PARAM))
+	const focusIndex = focusId === null ? -1 : current.findIndex((event) => event.id === focusId)
+	const focusRef = useRef<HTMLElement | null>(null)
+	useFocusScroll(focusRef, focusIndex >= 0 ? focusId : null)
 	if (current.length === 0) return null
-	const shown = all ? current : current.slice(0, SHOWN_AT_FIRST)
+	const shown = all || focusIndex >= SHOWN_AT_FIRST ? current : current.slice(0, SHOWN_AT_FIRST)
 	const rest = current.length - shown.length
 	return (
 		<section aria-labelledby="legend-races-events" className="flex flex-col gap-3">
@@ -28,7 +40,12 @@ export function LegendRaceEvents({ events, now }: { events: LegendRaceEvent[]; n
 				Limited-time Legend Race events
 			</h2>
 			{shown.map((event) => (
-				<EventCard key={event.id} event={event} />
+				<EventCard
+					key={event.id}
+					event={event}
+					focusRef={event.id === focusId ? focusRef : undefined}
+					isFocused={event.id === focusId}
+				/>
 			))}
 			{rest > 0 && (
 				<button
@@ -61,12 +78,21 @@ function dateRange(start: string | null, end: string | null): string | null {
 	return end ? `${formatDate(start)} to ${formatDate(end)}` : formatDate(start)
 }
 
-function EventCard({ event }: { event: LegendRaceEvent }) {
+function EventCard({ event, focusRef, isFocused = false }: {
+	event: LegendRaceEvent
+	focusRef?: RefObject<HTMLElement | null>
+	isFocused?: boolean
+}) {
 	const adminTarget = useAdminTarget("storyevent", event.id)
 	const dates = dateRange(event.start_date, event.end_date)
 	const summary = [count(event.races.length, "race", "races"), ...rewardChips(event).slice(0, 1)].join(", ")
 	return (
-		<section {...adminTarget} aria-label={`Legend Race event: ${event.name}`} className="card-panel p-3 sm:p-4">
+		<section
+			{...adminTarget}
+			ref={focusRef}
+			aria-label={`Legend Race event: ${event.name}`}
+			className={`card-panel p-3 sm:p-4 ${FOCUS_SCROLL_MARGIN} ${isFocused ? TIMELINE_FOCUS_HIGHLIGHT : ""}`}
+		>
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 				<h3 className="text-lg font-bold text-gray-100">{event.name || "Legend Race event"}</h3>
 				{dates && <span className="text-sm text-gray-400">{dates}</span>}

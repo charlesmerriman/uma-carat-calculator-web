@@ -388,6 +388,15 @@ describe('Legend Race events', () => {
     expect(screen.getAllByRole('region', { name: /^Legend Race event: / })).toHaveLength(5)
   })
 
+  it("opens the list for a Timeline row's link and scrolls to that event", () => {
+    legendEvents = [1, 2, 3, 4, 5].map((id) => event(id, `Legend Race ${id}`, '2099-10-25T14:59:59Z'))
+    renderPage('/app/legend-races?event=5')
+    const card = screen.getByRole('region', { name: 'Legend Race event: Legend Race 5' })
+    expect(card.className).toContain('outline-brand')
+    expect(scrollIntoView).toHaveBeenCalled()
+    expect(screen.getAllByRole('region', { name: /^Legend Race event: / })).toHaveLength(5)
+  })
+
   it('draws nothing when there are none', () => {
     renderPage()
     expect(screen.queryByRole('heading', { name: 'Limited-time Legend Race events' })).toBeNull()

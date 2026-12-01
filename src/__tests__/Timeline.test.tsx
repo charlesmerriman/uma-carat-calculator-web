@@ -1263,7 +1263,7 @@ describe('Timeline Legend Race events', () => {
     expect(row).toHaveTextContent('Mejiro Palmer')
     expect(row).toHaveTextContent('Daiwa Scarlet')
     expect(row).toHaveTextContent('Race 2')
-    expect(within(row).getByRole('link')).toHaveAttribute('href', '/app/legend-races')
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/app/legend-races?event=70')
     const card = row.closest('.my-3') as HTMLElement
     expect(card).toContainElement(screen.getByAltText('Kitasan Black'))
     expect(card).not.toContainElement(screen.getByAltText('Rice Shower'))
