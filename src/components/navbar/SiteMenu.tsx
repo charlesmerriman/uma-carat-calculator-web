@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import {
-	ChevronDown, CircleHelp, Info, Library, LogIn, LogOut, Menu, MessageSquare, Palette, ScrollText, UserRound,
-	type LucideIcon,
+	ChevronDown, CircleHelp, Info, LayoutDashboard, Library, LogIn, LogOut, Menu, MessageSquare, Palette, ScrollText,
+	UserRound, Wrench, type LucideIcon,
 } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
+import { setAdminMode, useAdminMode } from "../../services/adminModeStore"
+import { ADMIN_PANEL_PATH, isSiteAdmin } from "../admin/adminRoutes"
+import { ToggleSwitch } from "../ToggleSwitch"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useTheme } from "../../services/ThemeContext"
 import { Avatar } from "../account/Avatar"
@@ -74,6 +77,7 @@ export const SiteMenu = () => {
 	const { isLoggedIn, account, signOut } = useAccount()
 	const calculatorData = useCalculatorDataSafe()
 	const { activeTheme, themes } = useTheme()
+	const adminMode = useAdminMode()
 	const [open, setOpen] = useState(false)
 	const [themeOpen, setThemeOpen] = useState(false)
 	const containerRef = useRef<HTMLDivElement>(null)
@@ -223,6 +227,26 @@ export const SiteMenu = () => {
 								<span className="block text-xs leading-snug text-gray-300">{signInBlurb}</span>
 							</span>
 						</Link>
+					)}
+
+					{/* Admin mode (notes/admin-mode-plan.md, Design 9): staff only, by
+					    the server's answer. The switch adds the Admin view button and the
+					    Admin place to the bar; on a phone the place is this row instead. */}
+					{isSiteAdmin(account) && (
+						<>
+							<div className="my-1 border-t border-gray-700" />
+							<div className={`${MENU_ITEM} cursor-default hover:bg-transparent`}>
+								<Wrench className="h-4 w-4" aria-hidden="true" />
+								<span className="flex-1">Admin mode</span>
+								<ToggleSwitch checked={adminMode} onChange={setAdminMode} ariaLabel="Admin mode" />
+							</div>
+							{adminMode && (
+								<Link role="menuitem" to={ADMIN_PANEL_PATH} onClick={close} className={`${MENU_ITEM} desktop-nav:hidden`}>
+									<LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+									Admin panel
+								</Link>
+							)}
+						</>
 					)}
 
 					<div className="my-1 border-t border-gray-700" />

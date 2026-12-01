@@ -30,6 +30,7 @@ import { AppRouteMeta } from "./AppRouteMeta"
 import { SharedPlanLanding } from "../components/shared-plan/SharedPlanLanding"
 import { isPublicId } from "../utils/appRoutes"
 import { encyclopediaPageOf, isEncyclopediaList } from "../utils/encyclopediaRoutes"
+import { isAdminPath } from "../components/admin/adminRoutes"
 import { PvpTeamsProvider } from "../services/PvpTeamsProvider"
 import { TeamDrawerProvider } from "../services/TeamDrawerProvider"
 import { useTeamDrawer } from "../services/TeamDrawerContext"
@@ -39,6 +40,8 @@ import { AnimatePresence } from "framer-motion"
 
 // Its own chunk, fetched the first time the page renders.
 const CommunityPlansPage = lazy(() => loadCommunityPlans().then((module) => ({ default: module.CommunityPlansPage })))
+// Staff only (notes/admin-mode-plan.md): a player's browser never fetches it.
+const AdminPanel = lazy(() => import("../components/admin/panel/AdminPanel"))
 
 /* The page area while the initial fetch is still out. Sized to roughly fill the
    space the calculator will occupy, so the footer doesn't ride up under the
@@ -102,7 +105,8 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 	// renders straight away: a player doesn't wait for the megabyte payload,
 	// and a build-time render (which never has it) draws the page itself
 	// instead of the spinner (notes/encyclopedia-open-plan.md, PR 3).
-	const ungated = encyclopediaPageOf(pathname) !== null
+	// The Admin panel needs nothing from /calculator-data either.
+	const ungated = encyclopediaPageOf(pathname) !== null || isAdminPath(pathname)
 	const showCalculatorTabs = isCalculatorScreen(pathname)
 	const showTimelineTabs = isTimelineScreen(pathname)
 	const showEncyclopediaTabs = isEncyclopediaList(pathname)
@@ -276,6 +280,16 @@ export const ApplicationViews = () => (
 			/>
 			{/* Account only, and off the navbar: the profile menu links it. */}
 			<Route path="collection" element={<CollectionPage />}/>
+			{/* Staff only, noindex, never prerendered (notes/admin-mode-plan.md).
+			    Static, so it outranks ":publicId". */}
+			<Route
+				path="admin/*"
+				element={
+					<Suspense fallback={<PageLoading />}>
+						<AdminPanel />
+					</Suspense>
+				}
+			/>
 		</Route>
 		<Route path=":publicId" element={<SharedPlanRoute />} />
 		{/* Unmatched path under /app. A SIBLING of the layout route, not a child:

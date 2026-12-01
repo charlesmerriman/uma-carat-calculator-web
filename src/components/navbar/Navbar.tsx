@@ -10,6 +10,9 @@ import { TeamDrawerButton } from "./TeamDrawerButton"
 import { SiteMenu } from "./SiteMenu"
 import { NotificationBell } from "./NotificationBell"
 import { navPlacesFor } from "./navPlaces"
+import { AdminViewButton } from "./AdminViewButton"
+import { useAdminMode } from "../../services/adminModeStore"
+import { isSiteAdmin } from "../admin/adminRoutes"
 import { NAV_BUTTON, NAV_SAVE_BUTTON } from "./navStyles"
 import { SiteSearchButton, SiteSearchDialog } from "../search/SiteSearch"
 import { useSiteSearch } from "../../hooks/useSiteSearch"
@@ -43,12 +46,18 @@ export const Navbar = () => {
 	// itself lives in SiteMenu now.
 	const { isLoggedIn, account } = useAccount()
 	const siteSearch = useSiteSearch()
+	const adminMode = useAdminMode()
 	// The places this reader gets (navPlaces.ts): the same list for the phone
 	// bar and the desktop bar. Rankings is Patreon only for now (owner,
 	// 2026-10-27), so it joins for early access alone. The account is unknown
 	// during the prerender and while it loads, so it appears after load and
-	// never flashes.
-	const places = navPlacesFor({ earlyAccess: Boolean(account?.early_access) })
+	// never flashes. The Admin panel joins the desktop bar for a staff account
+	// with Admin mode on; the phone's row stays at five (a menu row instead).
+	const places = navPlacesFor({
+		earlyAccess: Boolean(account?.early_access),
+		admin: adminMode && isSiteAdmin(account),
+	})
+	const phonePlaces = places.filter((place) => !place.desktopOnly)
 
 	// Search + team drawer, grouped so the desktop nav's branches render the
 	// same controls. TeamDrawerButton renders nothing outside app mode. The
@@ -57,7 +66,15 @@ export const Navbar = () => {
 	// a row of the calculator's Income & Resources panel now
 	// (carat-calculator/ProjectionSettings.tsx), since only the calculator
 	// reads them.
-	const searchButton = <SiteSearchButton onOpen={() => siteSearch.setOpen(true)} />
+	// The Admin view button (staff with Admin mode on, else nothing) sits beside
+	// Team on both bars, and on the pages outside /app too: the info pages and
+	// their content are editable as well (notes/admin-mode-plan.md, Design 9).
+	const searchButton = (
+		<>
+			<SiteSearchButton onOpen={() => siteSearch.setOpen(true)} />
+			<AdminViewButton />
+		</>
+	)
 	const navControls = (
 		<>
 			{searchButton}
@@ -246,7 +263,7 @@ export const Navbar = () => {
 			    between small labels; a portrait phone never reaches the cap. */}
 			<nav aria-label="Site" className="site-navbar border-b border-gray-700 bg-gray-900 px-2 py-2 desktop-nav:hidden">
 				<div className="mx-auto flex max-w-[32rem] gap-1">
-					{places.map((place) => {
+					{phonePlaces.map((place) => {
 						const isOpen = place.isOpen(location.pathname)
 						return (
 							<Link key={place.id} to={place.to} aria-current={isOpen ? "page" : undefined} className={mobileNavClass(isOpen)} {...prefetchOnIntent}>

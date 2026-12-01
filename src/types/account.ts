@@ -65,6 +65,17 @@ export interface SupporterStatus {
 	benefits?: string[]
 }
 
+/** The Admin panel's pages (backend site_admin/registry.SECTIONS), in order. */
+export type AdminSection = "today" | "content" | "site" | "people" | "history"
+
+/** GET /account's `site_admin` block (notes/admin-mode-plan.md). */
+export interface SiteAdmin {
+	on: boolean
+	sections: AdminSection[]
+	/** The authenticator unlock for people and settings: "none" until release 3. */
+	unlock: "none" | "locked" | "open"
+}
+
 export interface Account {
 	/** The generated handle ("user_a3f9c1"). Never a real name — see the API. */
 	username: string
@@ -139,6 +150,15 @@ export interface Account {
 	 * than the field sends nothing.
 	 */
 	guide_editor?: boolean
+	/**
+	 * Admin mode (backend site_admin/access.account_block). `on`: offer the
+	 * Admin mode switch (an active staff account, while the site has it
+	 * switched on). `sections`: the Admin panel pages this account's Django
+	 * permissions open. Draws the menu row, the navbar button and the panel's
+	 * pages only; every route checks again server side. Absent from an API
+	 * older than the feature, which reads as off.
+	 */
+	site_admin?: SiteAdmin
 	/**
 	 * Whether the PvP page offers community guides (players' own guides;
 	 * backend guide_gallery.can_use, early access for now). Draws the
