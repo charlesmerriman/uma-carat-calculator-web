@@ -42,6 +42,12 @@
    "label": "Offset",
    "sortable": true,
    "order_index": 7
+  },
+  {
+   "name": "source_links",
+   "label": "Sources",
+   "sortable": false,
+   "order_index": 8
   }
  ],
  "rows": [
@@ -55,7 +61,18 @@
     "2026-11-04T22:00:00Z",
     "2026-11-14T21:59:59Z",
     "Confirmed",
-    "—"
+    "—",
+    "2"
+   ],
+   "sources": [
+    {
+     "label": "JP source",
+     "url": "https://umamusume.jp/news/detail.php?id=1234"
+    },
+    {
+     "label": "Global X post",
+     "url": "https://x.com/umamusume_eng/status/1"
+    }
    ]
   },
   {
@@ -68,8 +85,10 @@
     "2026-11-04T22:00:00Z",
     "2026-11-14T21:59:59Z",
     "Confirmed",
+    "—",
     "—"
-   ]
+   ],
+   "sources": []
   },
   {
    "id": 207,
@@ -81,8 +100,10 @@
     "2026-10-27T22:00:00Z",
     "2026-11-06T21:59:59Z",
     "Confirmed",
+    "—",
     "—"
-   ]
+   ],
+   "sources": []
   },
   {
    "id": 69,
@@ -94,8 +115,10 @@
     "2026-10-24T06:00:00Z",
     "2026-11-06T21:59:59Z",
     "Confirmed",
+    "—",
     "—"
-   ]
+   ],
+   "sources": []
   }
  ],
  "count": 205,

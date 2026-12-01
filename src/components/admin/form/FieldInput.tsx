@@ -14,6 +14,7 @@ import type { DisplayValue, FieldSchema, RefEntry, WireValue } from "../../../ty
 import { ToggleSwitch } from "../../ToggleSwitch"
 import { PicturePicker } from "./PicturePicker"
 import { RecordPicker } from "./RecordPicker"
+import { LinkRows } from "./SourceLinks"
 import { ADMIN_INPUT } from "./adminStyles"
 
 interface FieldInputProps {
@@ -190,6 +191,9 @@ export const FieldInput = ({ field, value, onChange, display, refs, pickedUrl = 
 				break
 			case "json":
 				input = <JsonInput id={id} value={value} onChange={onChange} />
+				break
+			case "links":
+				input = <LinkRows value={value} onChange={onChange} label={field.label} />
 				break
 			default:
 				input = (

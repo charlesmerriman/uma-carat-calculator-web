@@ -9,7 +9,7 @@
  * name; and a 409 offers "Reload theirs" or "Keep mine", the latter saving
  * the same edit over the newer version.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -182,6 +182,31 @@ describe("RecordForm", () => {
 		const second = JSON.parse((fetchMock.mock.calls[1] as [string, RequestInit])[1].body as string)
 		expect(second.confirm_removals).toBe(3)
 		expect(second.inlines).toEqual({ uma_banners: { delete: [firstBanner.id] } })
+	})
+
+	it("shows a window's sources as links, and edits its other links as rows", async () => {
+		fetchMock.mockResolvedValueOnce(answer(200, banner))
+		renderForm(banner)
+		const jp = within(screen.getByRole("list", { name: "Sources" })).getByRole("link", { name: "JP source" })
+		expect(jp).toHaveAttribute("href", "https://umamusume.jp/news/detail.php?id=1234")
+		expect(jp).toHaveAttribute("target", "_blank")
+		const rows = screen.getByRole("group", { name: "Other sources" })
+		expect(within(rows).getByLabelText("Link 1 label")).toHaveValue("Global X post")
+		// A blank row is on screen while it is filled, and never sent.
+		fireEvent.click(screen.getByRole("button", { name: "Add a link" }))
+		expect(within(rows).getByLabelText("Link 2 address")).toHaveValue("")
+		fireEvent.change(within(rows).getByLabelText("Link 1 label"), { target: { value: "Global post" } })
+		expect(within(rows).getByLabelText("Link 2 address")).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+		const body = JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string)
+		expect(body.fields).toEqual({ extra_links: [{ label: "Global post", url: "https://x.com/umamusume_eng/status/1" }] })
+	})
+
+	it("draws no source that isn't a web address", () => {
+		renderForm({ ...banner, sources: [{ label: "Bad", url: "javascript:alert(1)" }, { label: "Good", url: "https://example.com/" }] })
+		expect(screen.queryByRole("link", { name: "Bad" })).toBeNull()
+		expect(screen.getByRole("link", { name: "Good" })).toBeInTheDocument()
 	})
 
 	it("adds an inline row", () => {

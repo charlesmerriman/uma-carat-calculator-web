@@ -3295,6 +3295,10 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   uploaded straight into it, the edit holding its key; a foreign key through `RecordPicker`),
   `InlineRows` per inline. The changes live in a `draft` (`draft.ts`, pure and tested): only
   what differs, and the save body is only that, with the version it was read at.
+- **Source links** (`form/SourceLinks.tsx`): a window's, CM's or LoH's `sources` are buttons
+  above its form, each in a new tab, http(s) only; a `links` field is label and address rows
+  (a blank row is never sent). The Library's "Open all sources" lists the links of the rows
+  in view in one dialog, since a browser blocks one click that opens many tabs.
 - **ONE save path: `publish(edit)`** (`services/siteAdminQueries.ts`). An edit is a value
   (`types/siteAdmin.AdminEdit`); every editor hands edits there, and it refreshes the
   table, the record and the trail. A 409 offers "Reload theirs" or "Keep mine" (the draft

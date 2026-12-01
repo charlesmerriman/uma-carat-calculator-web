@@ -35,6 +35,16 @@
    "fields": [
     "schedule_offset_days"
    ]
+  },
+  {
+   "title": "Sources and notes",
+   "description": "For the team: never shown on the site.",
+   "fields": [
+    "jp_link",
+    "global_link",
+    "extra_links",
+    "editor_notes"
+   ]
   }
  ],
  "fields": {
@@ -124,6 +134,40 @@
    "required": false,
    "locked": false
   },
+  "jp_link": {
+   "name": "jp_link",
+   "type": "url",
+   "label": "JP source",
+   "help": "Where the JP dates or details were announced.",
+   "required": false,
+   "locked": false,
+   "max_length": 500
+  },
+  "global_link": {
+   "name": "global_link",
+   "type": "url",
+   "label": "Global source",
+   "help": "Where global announced it, once it has.",
+   "required": false,
+   "locked": false,
+   "max_length": 500
+  },
+  "extra_links": {
+   "name": "extra_links",
+   "type": "links",
+   "label": "Other sources",
+   "help": "Any other links, as [{\"label\": \"...\", \"url\": \"https://...\"}].",
+   "required": false,
+   "locked": false
+  },
+  "editor_notes": {
+   "name": "editor_notes",
+   "type": "textarea",
+   "label": "Editor notes",
+   "help": "For the team only. Never shown on the site.",
+   "required": false,
+   "locked": false
+  },
   "image_preview": {
    "name": "image_preview",
    "type": "display",
@@ -141,7 +185,16 @@
   "jp_end_date": "2026-10-13T21:59:59Z",
   "global_start_date": null,
   "global_end_date": null,
-  "schedule_offset_days": 0
+  "schedule_offset_days": 0,
+  "jp_link": "https://umamusume.jp/news/detail.php?id=1234",
+  "global_link": "",
+  "extra_links": [
+   {
+    "label": "Global X post",
+    "url": "https://x.com/umamusume_eng/status/1"
+   }
+  ],
+  "editor_notes": ""
  },
  "display": {
   "image": {
@@ -260,6 +313,16 @@
   "change": true,
   "delete": true
  },
- "version": "61806ca6d654",
- "changes": []
+ "version": "c40b1976bd85",
+ "changes": [],
+ "sources": [
+  {
+   "label": "JP source",
+   "url": "https://umamusume.jp/news/detail.php?id=1234"
+  },
+  {
+   "label": "Global X post",
+   "url": "https://x.com/umamusume_eng/status/1"
+  }
+ ]
 }
