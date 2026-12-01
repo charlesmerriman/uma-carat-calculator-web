@@ -44,8 +44,10 @@ import { FieldInput } from "./FieldInput"
 import { InlineRows } from "./InlineRows"
 import { SaveImpact } from "./SaveImpact"
 import { previewsOf } from "./previewValues"
+import { RaceFill } from "./RaceFill"
+import type { EditorSeed } from "../adminSelection"
 import { SourceLinks } from "./SourceLinks"
-import { EMPTY_DRAFT, errorsByKey, fieldValue, isDirty, rebase, setField, toSaveBody, type Draft } from "./draft"
+import { EMPTY_DRAFT, addRow, errorsByKey, fieldValue, isDirty, rebase, setField, setNewRowField, toSaveBody, type Draft } from "./draft"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY } from "./adminStyles"
 
 interface RecordFormProps {
@@ -56,17 +58,34 @@ interface RecordFormProps {
 	onDirty?: (dirty: boolean) => void
 	/** Open an inline row's own record (the editor card steps into it). */
 	onOpenRow?: (resource: string, id: number) => void
+	/** Values the draft starts with, for review (adminSelection.EditorSeed). */
+	seed?: EditorSeed
+}
+
+/** The draft a seed starts: its fields set, its rows added, nothing saved. */
+function seededDraft(record: AdminRecord, seed: EditorSeed): Draft {
+	let draft = EMPTY_DRAFT
+	for (const [name, value] of Object.entries(seed.fields ?? {})) draft = setField(record, draft, name, value)
+	for (const [prefix, rows] of Object.entries(seed.rows ?? {})) {
+		for (const fields of rows) {
+			draft = addRow(draft, prefix)
+			const key = draft.rows[prefix].add[draft.rows[prefix].add.length - 1].key
+			for (const [name, value] of Object.entries(fields)) draft = setNewRowField(draft, prefix, key, name, value)
+		}
+	}
+	return draft
 }
 
 type Problem =
 	| { kind: "conflict"; current: AdminRecord }
 	| { kind: "removals"; preview: DeletePreview }
 
-export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: RecordFormProps) => {
+export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }: RecordFormProps) => {
 	const publish = usePublish()
 	const [record, setRecord] = useState(loaded)
 	// An edit set aside in the tray for this record is where the form starts.
-	const [draft, setDraft] = useState<Draft>(() => trayEditFor(loaded.resource, loaded.id)?.draft ?? EMPTY_DRAFT)
+	const [draft, setDraft] = useState<Draft>(() =>
+		seed ? seededDraft(loaded, seed) : (trayEditFor(loaded.resource, loaded.id)?.draft ?? EMPTY_DRAFT))
 	const [pictures, setPictures] = useState<Record<string, string | null>>(() => trayEditFor(loaded.resource, loaded.id)?.pictures ?? {})
 	const [errors, setErrors] = useState<Map<string, string[]>>(new Map())
 	const [saving, setSaving] = useState(false)
@@ -149,6 +168,8 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 				void save(record, draft)
 			}}
 		>
+			{seed?.note && dirty && <p className="rounded-lg border border-admin/40 bg-admin/10 px-3 py-2 text-sm text-gray-100">{seed.note}</p>}
+			{record.id === null && <RaceFill record={record} draft={draft} onFill={update} />}
 			{record.sources && <SourceLinks links={record.sources} />}
 			{record.layout.map((section, index) => (
 				<section key={`${section.title}-${index}`} className={`${ADMIN_CARD} flex flex-col gap-1 p-4`}>

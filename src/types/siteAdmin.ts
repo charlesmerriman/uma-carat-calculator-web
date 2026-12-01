@@ -190,7 +190,8 @@ interface AttentionCheckBase {
 /** A check of records, listed in the Library as `?attention=<key>`. */
 export interface AttentionRecordsCheck extends AttentionCheckBase {
 	kind: "records"
-	items: Array<{ id: number; label: string }>
+	/** `global_start`/`global_end`: the dates the game files have (window-global-dates-known). */
+	items: Array<{ id: number; label: string; global_start?: string | null; global_end?: string | null }>
 }
 
 /** Cards in the game snapshot no row holds: each opens a prefilled add. */

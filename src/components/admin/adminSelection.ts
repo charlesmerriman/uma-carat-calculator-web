@@ -19,6 +19,7 @@
  */
 
 import { useSyncExternalStore } from "react"
+import type { WireValue } from "../../types/siteAdmin"
 
 export interface ScreenBox {
 	top: number
@@ -27,8 +28,20 @@ export interface ScreenBox {
 	height: number
 }
 
+/**
+ * Values to start an editor's draft with, for the editor to review before
+ * saving (PR 15: a draft from the game's files). Never saved by themselves:
+ * they are unsaved edits like any other, and `note` says where they came from.
+ */
+export interface EditorSeed {
+	fields?: Record<string, WireValue>
+	/** New inline rows to add, by the inline's prefix. */
+	rows?: Record<string, Array<Record<string, WireValue>>>
+	note?: string
+}
+
 export type AdminSelection =
-	| { kind: "record"; resource: string; id: string | null; rect: ScreenBox | null; initial?: Record<string, string> }
+	| { kind: "record"; resource: string; id: string | null; rect: ScreenBox | null; initial?: Record<string, string>; seed?: EditorSeed }
 	| { kind: "tool"; tool: string }
 
 let selection: AdminSelection | null = null
@@ -72,8 +85,8 @@ export function selectAdminTarget(next: { resource: string; id: string; rect: Sc
  * A window tool's "Add a ...": the add form (prefilled with `initial`, as the
  * Django admin's add page takes `?field=value`), or a record by id.
  */
-export function openAdminEditor(resource: string, id: string | null = null, initial?: Record<string, string>): void {
-	set({ kind: "record", resource, id, rect: null, initial })
+export function openAdminEditor(resource: string, id: string | null = null, initial?: Record<string, string>, seed?: EditorSeed): void {
+	set({ kind: "record", resource, id, rect: null, initial, seed })
 }
 
 /** A window tool with a screen of its own. */

@@ -76,6 +76,7 @@ const PAGE_SIZE = 10
  */
 const TIMELINE_TOOLS: readonly AdminTool[] = [
 	{ id: "add-window", label: "Add a banner window", adds: "bannertimeline", run: () => openAdminEditor("bannertimeline") },
+	{ id: "game-files", label: "Add a banner from the game files", adds: "bannertimeline", run: () => openAdminTool("game-files") },
 	{ id: "confirm-dates", label: "Confirm global dates", run: () => openAdminTool("confirm-dates") },
 	{ id: "add-step-up", label: "Add a step-up", adds: "bannerstepup", run: () => openAdminEditor("bannerstepup") },
 	{ id: "add-cm", label: "Add a Champions Meeting", adds: "championsmeeting", run: () => openAdminEditor("championsmeeting") },
