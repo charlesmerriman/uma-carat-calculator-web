@@ -7,8 +7,8 @@ import { formatDate } from "../../utils/dateFormat"
 import type { LegendRace, LegendRaceEvent } from "../../types/legendRaceEvent"
 
 /**
- * The time-limited Legend Race events, above the daily batches on the Legend
- * Races page (notes/carat-data-sheet-plan.md, PR 7; laid out as the plan's
+ * The time-limited Legend Race events, at the top of the Legend Races page,
+ * above everything about the daily batches (notes/carat-data-sheet-plan.md, PR 7; laid out as the plan's
  * canvas): one card per event, its two to four races side by side, so an event
  * is never split. Only events still running or ahead are shown, the next
  * SHOWN_AT_FIRST of them until the button opens the rest: the sheet dates
@@ -25,7 +25,7 @@ export function LegendRaceEvents({ events, now }: { events: LegendRaceEvent[]; n
 	return (
 		<section aria-labelledby="legend-races-events" className="flex flex-col gap-3">
 			<h2 id="legend-races-events" className="text-base font-semibold text-gray-100">
-				Legend Race events
+				Limited-time Legend Race events
 			</h2>
 			{shown.map((event) => (
 				<EventCard key={event.id} event={event} />

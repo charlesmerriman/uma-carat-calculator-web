@@ -158,6 +158,11 @@ export const DailyLegendRaces = () => {
 				)}
 			</header>
 
+			{/* The time-limited events first, then everything about the daily
+			    batches (favorites, the search, the batches), so the search sits
+			    with the only thing it filters. */}
+			<LegendRaceEvents events={legendRaceEventData ?? []} now={now} />
+
 			{oshiReleases.length > 0 && (
 				<section aria-labelledby="legend-races-oshis" className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3">
 					<h2 id="legend-races-oshis" className="text-sm font-semibold text-gray-100">
@@ -202,11 +207,9 @@ export const DailyLegendRaces = () => {
 				/>
 			</div>
 
-			<LegendRaceEvents events={legendRaceEventData ?? []} now={now} />
-
 			<section aria-labelledby="legend-races-upcoming" className="flex flex-col gap-3">
 				<h2 id="legend-races-upcoming" className="text-base font-semibold text-gray-100">
-					Coming up
+					Coming to the daily races
 				</h2>
 				{shownUpcoming.length > 0 ? (
 					shownUpcoming.map((release, index) => renderCard(release, false, index < OPEN_UPCOMING))

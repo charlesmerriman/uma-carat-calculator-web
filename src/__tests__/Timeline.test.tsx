@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthContext, type AuthContextType } from '../services/AuthContext'
 import { TestQueryProvider } from '../test/TestQueryProvider'
@@ -13,6 +13,8 @@ import type {
   BannerTimelineForViewing,
   ChampionsMeeting,
   DailyLegendRaceRelease,
+  LegendRace,
+  LegendRaceEvent,
   Scenario,
   StoryEvent,
   SupportCard,
@@ -258,6 +260,7 @@ let scenarios: Scenario[] = []
 let campaigns: AnniversaryEvent[] = []
 let legendRaces: DailyLegendRaceRelease[] = []
 let storyEvents: StoryEvent[] = []
+let legendRaceEvents: LegendRaceEvent[] = []
 
 /** A dated scenario, which is all a marker needs from one. */
 function scenario(id: number, name: string): Scenario {
@@ -318,6 +321,7 @@ vi.mock('../services/CalculatorContext', () => ({
     anniversaryEventData: campaigns,
     dailyLegendRaceData: legendRaces,
     storyEventData: storyEvents,
+    legendRaceEventData: legendRaceEvents,
   }),
 }))
 
@@ -369,6 +373,7 @@ afterEach(() => {
   campaigns = []
   legendRaces = []
   storyEvents = []
+  legendRaceEvents = []
 })
 
 describe('Timeline infinite scroll', () => {
@@ -1214,6 +1219,77 @@ describe('Timeline legend race notes', () => {
     const card = notes[0].closest('.my-3') as HTMLElement
     expect(card).toContainElement(screen.getByAltText('Kitasan Black'))
     expect(card).not.toContainElement(screen.getByAltText('Rice Shower'))
+  })
+})
+
+describe('Timeline Legend Race events', () => {
+  function legendEvent(overrides: Partial<LegendRaceEvent> = {}): LegendRaceEvent {
+    const race = (id: number, name: string, start: string): LegendRace => ({
+      id, uma_id: id, name, game_id: null, portrait: null, image: null,
+      start_date: start, end_date: null, carat_amount: 250, ssr_shard_amount: 0, sr_shard_amount: 0,
+    })
+    return {
+      id: 70,
+      name: '16th Legend Race',
+      image: null,
+      start_date: '2099-01-02T22:00:00Z',
+      end_date: '2099-01-08T14:59:59Z',
+      is_predicted: false,
+      carat_amount: 500,
+      ssr_shard_amount: 0,
+      sr_shard_amount: 0,
+      races: [
+        race(1, 'Mejiro Palmer', '2099-01-02T22:00:00Z'),
+        race(2, 'Daiwa Scarlet', '2099-01-05T15:00:00Z'),
+      ],
+      banner_timeline: 2,
+      on_timeline: true,
+      ...overrides,
+    }
+  }
+
+  it('puts the whole event, every race, under the banner running at its start', () => {
+    events = [
+      categorised(1, 'standard', ['Rice Shower']),
+      categorised(2, 'standard', ['Kitasan Black']),
+    ]
+    legendRaceEvents = [legendEvent()]
+    renderTimeline()
+
+    const rows = screen.getAllByRole('region', { name: /^Legend Race event:/ })
+    expect(rows).toHaveLength(1)
+    const row = rows[0]
+    expect(row).toHaveAccessibleName('Legend Race event: 16th Legend Race')
+    expect(row).toHaveTextContent('Mejiro Palmer')
+    expect(row).toHaveTextContent('Daiwa Scarlet')
+    expect(row).toHaveTextContent('Race 2')
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/app/legend-races')
+    const card = row.closest('.my-3') as HTMLElement
+    expect(card).toContainElement(screen.getByAltText('Kitasan Black'))
+    expect(card).not.toContainElement(screen.getByAltText('Rice Shower'))
+  })
+
+  it('leaves out an event an editor hid, or one with no banner running', () => {
+    events = [categorised(2, 'standard', ['Kitasan Black'])]
+    legendRaceEvents = [legendEvent({ on_timeline: false }), legendEvent({ id: 71, banner_timeline: null })]
+    renderTimeline()
+
+    expect(screen.queryByRole('region', { name: /^Legend Race event:/ })).toBeNull()
+  })
+
+  it('keeps a hidden event in Admin view, its switch off', async () => {
+    const { publishAdminTimelineEvents } = await import('../services/adminTimelineEvents')
+    events = [categorised(2, 'standard', ['Kitasan Black'])]
+    legendRaceEvents = [legendEvent({ on_timeline: false })]
+    act(() => publishAdminTimelineEvents({ hidden: [], setShown: vi.fn(), startFrom: vi.fn() }))
+    try {
+      renderTimeline()
+      const row = screen.getByRole('region', { name: 'Legend Race event: 16th Legend Race' })
+      expect(within(row).getByRole('switch', { name: 'Show on Timeline' })).toHaveAttribute('aria-checked', 'false')
+      expect(row).toHaveTextContent('Hidden from players')
+    } finally {
+      act(() => publishAdminTimelineEvents(null))
+    }
   })
 })
 

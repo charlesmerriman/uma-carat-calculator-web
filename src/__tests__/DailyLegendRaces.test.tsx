@@ -390,6 +390,6 @@ describe('Legend Race events', () => {
 
   it('draws nothing when there are none', () => {
     renderPage()
-    expect(screen.queryByRole('heading', { name: 'Legend Race events' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Limited-time Legend Race events' })).toBeNull()
   })
 })

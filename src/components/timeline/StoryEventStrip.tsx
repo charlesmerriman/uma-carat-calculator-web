@@ -85,7 +85,9 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 						{label}
 					</span>
 					{event.is_predicted && <PredictedBadge />}
-					{admin && <AdminEventControls admin={admin} event={event} />}
+					{admin && (
+						<AdminEventControls admin={admin} id={event.id} shown={!admin.hidden.some((hidden) => hidden.id === event.id)} />
+					)}
 				</div>
 				<h4 className="mt-1 text-lg leading-snug font-semibold text-balance text-gray-100">{name}</h4>
 				{/* No claim date: players read it as the event's start (Daptrius,
@@ -318,15 +320,16 @@ function FreeRewardTile({ kind, id, href, art, name, title, purpose, mustGet, ta
  * event, its switch, and "start a new event from this one". The admin's own
  * controls (`data-admin-chrome`), so a click on them is theirs and a click
  * anywhere else on the row still opens the editor card. Nothing is dimmed: the
- * chip and the switch say it (notes/carat-data-sheet-plan.md, PR 8).
+ * chip and the switch say it (notes/carat-data-sheet-plan.md, PR 8). `shown`
+ * is the caller's: a story event is shown unless it is in Admin view's hidden
+ * list, a Legend Race event by its own `on_timeline` (its payload sends all).
  */
-function AdminEventControls({ admin, event }: { admin: AdminTimelineEvents; event: StoryEvent }) {
-	const shown = !admin.hidden.some((hidden) => hidden.id === event.id)
+export function AdminEventControls({ admin, id, shown }: { admin: AdminTimelineEvents; id: number; shown: boolean }) {
 	const [busy, setBusy] = useState(false)
 	const flip = async () => {
 		setBusy(true)
 		try {
-			await admin.setShown(event.id, !shown)
+			await admin.setShown(id, !shown)
 		} finally {
 			setBusy(false)
 		}
@@ -340,7 +343,7 @@ function AdminEventControls({ admin, event }: { admin: AdminTimelineEvents; even
 			)}
 			<button
 				type="button"
-				onClick={() => admin.startFrom(event.id)}
+				onClick={() => admin.startFrom(id)}
 				className="whitespace-nowrap text-gray-300 transition hover:text-admin"
 			>
 				New from this
