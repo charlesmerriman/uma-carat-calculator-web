@@ -1,3 +1,4 @@
+import { useState } from "react"
 import PredictedBadge from "../PredictedBadge"
 import { FramedUma } from "../FramedUma"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
@@ -9,20 +10,35 @@ import type { LegendRace, LegendRaceEvent } from "../../types/legendRaceEvent"
  * The time-limited Legend Race events, above the daily batches on the Legend
  * Races page (notes/carat-data-sheet-plan.md, PR 7; laid out as the plan's
  * canvas): one card per event, its two to four races side by side, so an event
- * is never split. Only events still running or ahead are shown; the API sends
- * every one.
+ * is never split. Only events still running or ahead are shown, the next
+ * SHOWN_AT_FIRST of them until the button opens the rest: the sheet dates
+ * events years ahead, and forty cards would bury the daily batches below.
  */
+const SHOWN_AT_FIRST = 3
+
 export function LegendRaceEvents({ events, now }: { events: LegendRaceEvent[]; now: Date }) {
+	const [all, setAll] = useState(false)
 	const current = events.filter((event) => !event.end_date || new Date(event.end_date) >= now)
 	if (current.length === 0) return null
+	const shown = all ? current : current.slice(0, SHOWN_AT_FIRST)
+	const rest = current.length - shown.length
 	return (
 		<section aria-labelledby="legend-races-events" className="flex flex-col gap-3">
 			<h2 id="legend-races-events" className="text-base font-semibold text-gray-100">
 				Legend Race events
 			</h2>
-			{current.map((event) => (
+			{shown.map((event) => (
 				<EventCard key={event.id} event={event} />
 			))}
+			{rest > 0 && (
+				<button
+					type="button"
+					onClick={() => setAll(true)}
+					className="self-start rounded-lg border border-gray-600 px-3 py-1.5 text-sm font-semibold text-gray-200 transition hover:border-brand hover:text-brand"
+				>
+					Show {rest} more
+				</button>
+			)}
 		</section>
 	)
 }

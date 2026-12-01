@@ -380,6 +380,14 @@ describe('Legend Race events', () => {
     expect(screen.queryByText('Long over')).toBeNull()
   })
 
+  it('shows the next three and the rest on a click', () => {
+    legendEvents = [1, 2, 3, 4, 5].map((id) => event(id, `Legend Race ${id}`, '2099-10-25T14:59:59Z'))
+    renderPage()
+    expect(screen.getAllByRole('region', { name: /^Legend Race event: / })).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }))
+    expect(screen.getAllByRole('region', { name: /^Legend Race event: / })).toHaveLength(5)
+  })
+
   it('draws nothing when there are none', () => {
     renderPage()
     expect(screen.queryByRole('heading', { name: 'Legend Race events' })).toBeNull()
