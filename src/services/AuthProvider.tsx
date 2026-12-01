@@ -40,6 +40,9 @@ import type { ReactNode } from "react"
 import { AuthContext } from "./AuthContext"
 import { accountFetch } from "./accountFetchCalls"
 import { applyAdFreeClass } from "./adFreeClass"
+import { clearAdminFlags } from "./adminModeStore"
+import { applyStaffMarker } from "./staffMarker"
+import { reloadPage } from "./reloadPage"
 import { clearAuthToken, getAuthToken, subscribeToAuthToken } from "./authToken"
 import { userLogout } from "./userServices"
 import type { Account, AccountStatus } from "../types/account"
@@ -123,6 +126,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	useEffect(() => {
 		if (status === "ready") applyAdFreeClass(account?.ad_free ?? false)
 		else if (status === "anonymous" && getAuthToken() === null) applyAdFreeClass(false)
+	}, [status, account])
+
+	// The staff marker (services/staffMarker.ts): a browser a staff account
+	// signs in on loads no ad script, because that account's token can change
+	// the site's content. From the server's answer, never the Admin mode
+	// switch. The load that first sets it reloads once, so the ad script that
+	// started before the account was known is gone. Losing the token (sign-out,
+	// a 401, another tab) clears the marker and both Admin mode switches, so
+	// the next person on this browser starts as a player. Same "anonymous is
+	// not proof" care as the ad-free class above.
+	useEffect(() => {
+		if (status === "ready") {
+			if (applyStaffMarker(account?.site_admin?.on ?? false)) reloadPage()
+		} else if (status === "anonymous" && getAuthToken() === null) {
+			applyStaffMarker(false)
+			clearAdminFlags()
+		}
 	}, [status, account])
 
 	const refresh = useCallback((): void => {

@@ -16,21 +16,32 @@
  * in the menu at the end of the bar (SiteMenu), never here.
  */
 
-import { BookOpen, CalendarDays, Calculator, ListOrdered, Swords, type LucideIcon } from "lucide-react"
+import { BookOpen, CalendarDays, Calculator, ListOrdered, Swords, Wrench, type LucideIcon } from "lucide-react"
 import { UMA_LIST_PATH, isEncyclopediaPath } from "../../utils/encyclopediaRoutes"
+import { ADMIN_PANEL_PATH, isAdminPath } from "../admin/adminRoutes"
 import { isCalculatorScreen } from "../carat-calculator/calculatorTabs"
 import { isTimelineScreen } from "../timeline/timelineTabs"
 
 export interface NavPlace {
-	id: "calculator" | "timeline" | "pvp" | "encyclopedia" | "rankings"
+	id: "calculator" | "timeline" | "pvp" | "encyclopedia" | "rankings" | "admin"
 	label: string
 	/** Where the place's link goes: the first of its pages. */
 	to: string
 	icon: LucideIcon
 	/** Whether `pathname` is one of the place's pages. */
 	isOpen: (pathname: string) => boolean
-	/** A place only some readers get. Rankings is early access for now (owner, 2026-10-27). */
-	gate?: "earlyAccess"
+	/**
+	 * A place only some readers get. Rankings is early access for now (owner,
+	 * 2026-10-27); the Admin panel is a staff account with Admin mode switched on
+	 * (notes/admin-mode-plan.md).
+	 */
+	gate?: "earlyAccess" | "admin"
+	/**
+	 * Drawn in the desktop bar only. A phone's row is five named places, the
+	 * most it can name (owner, 2026-11-24, icon-only places ruled out), so the
+	 * Admin panel is a row in the menu there and a button in the admin window.
+	 */
+	desktopOnly?: boolean
 }
 
 export const NAV_PLACES: readonly NavPlace[] = [
@@ -39,13 +50,18 @@ export const NAV_PLACES: readonly NavPlace[] = [
 	{ id: "pvp", label: "PvP", to: "/app/pvp", icon: Swords, isOpen: (pathname) => pathname === "/app/pvp" },
 	{ id: "encyclopedia", label: "Encyclopedia", to: UMA_LIST_PATH, icon: BookOpen, isOpen: isEncyclopediaPath },
 	{ id: "rankings", label: "Rankings", to: "/app/rankings", icon: ListOrdered, isOpen: (pathname) => pathname === "/app/rankings", gate: "earlyAccess" },
+	{ id: "admin", label: "Admin", to: ADMIN_PANEL_PATH, icon: Wrench, isOpen: isAdminPath, gate: "admin", desktopOnly: true },
 ]
 
 /**
  * The places this reader gets, in order. The account is unknown during the
  * prerender and while it loads, so a gated place joins after load and never
- * flashes.
+ * flashes. `admin`: a staff account with Admin mode switched on.
  */
-export function navPlacesFor({ earlyAccess }: { earlyAccess: boolean }): NavPlace[] {
-	return NAV_PLACES.filter((place) => place.gate !== "earlyAccess" || earlyAccess)
+export function navPlacesFor({ earlyAccess, admin = false }: { earlyAccess: boolean; admin?: boolean }): NavPlace[] {
+	return NAV_PLACES.filter((place) => {
+		if (place.gate === "earlyAccess") return earlyAccess
+		if (place.gate === "admin") return admin
+		return true
+	})
 }

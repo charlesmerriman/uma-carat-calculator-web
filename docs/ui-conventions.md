@@ -3243,6 +3243,50 @@ Rules that follow from it:
   change the `build` value the middleware returns, or test through `startUpdateWatch` with
   an injected fetch as the test file does.
 
+## Admin mode (`components/admin/`)
+
+Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the backend's
+`/site-admin/`, `api-reference.md` "Admin mode").
+
+- **Two switches, one store** (`services/adminModeStore.ts`, `useSyncExternalStore`, server
+  snapshot off for both): **Admin mode**, the menu's row (`SiteMenu`, shown only when
+  `account.site_admin.on`), and **Admin view**, the navbar's button (`navbar/AdminViewButton.tsx`,
+  filled in the brand colour while on). The view needs the mode; turning the mode off turns
+  the view off; losing the token (sign-out, a 401, another tab) clears both
+  (`AuthProvider`).
+- **Where it mounts**: `components/admin/AdminMount.tsx` at the app root (`App.tsx`),
+  beside the routes, because the info pages and the Encyclopedia's detail pages are outside
+  `/app`'s gate and editable too. It draws nothing unless the account is a site admin AND
+  the mode is on; only then is the admin chunk (`AdminChrome`: the click layer and the
+  window) fetched. A build-time render and a hydration draw none of it.
+- **Marking a record**: one line on the element that draws it,
+  `{...useAdminTarget("bannertimeline", id)}` (`hooks/useAdminTarget.ts`). With Admin view
+  off it returns nothing, so the markup is unchanged byte for byte; on, `data-admin` and a
+  `tabIndex`. `{ off: true }` for a picker's tiles. The resource word is the backend's
+  (the model name in lower case).
+- **The click layer** (`AdminLayer.tsx`): `data-admin-view` on `<html>` (the outline rules
+  at the end of `index.css`: outlines take no space), and capture-phase click and Enter
+  listeners: the innermost `[data-admin]` wins and the click goes no further; Alt-click goes
+  through; nothing inside `[data-admin-chrome]` (the window, the editor, the navbar button)
+  is a target. The selection is `adminSelection.ts`.
+- **The admin window** (`AdminWindow.tsx`): floats bottom-left over the page, dragged by its
+  header, folds to its header; its place is remembered per device (read at first render,
+  safe because it never renders on a server). A sheet along the bottom on a phone. A
+  page's own tools join it through `useAdminTools(owner, tools)` (`adminTools.ts`). A "Live"
+  chip under `npm run dev:live`, since edits there are production's.
+- **The Admin panel** is a place (`navPlaces.ts`, `gate: "admin"`), on the desktop bar only;
+  on a phone it is a menu row and a button in the window (the phone row stays at five
+  named places). `/app/admin/*`, lazy, outside the loading gate (`ungated`), `noindex`
+  (`AppRouteMeta`), never prerendered, not in the sitemap or `visits.KNOWN_ROUTES`. Its pages
+  are the screen header's tabs, one per `site_admin.sections`.
+- **A staff account's browser loads no ad script.** `services/staffMarker.ts` is written by
+  `AuthProvider` from `site_admin.on` (never from the switch: the token is there either
+  way), and `index.html` reads it, with the token, before Raptive's head tag and its two
+  recovery scripts run (`window.__umaStaff`). The load that first sets it reloads once.
+  `adminMode.test.tsx` pins the key and the guards.
+- **One colour**: `--color-admin` (`index.css`, deeper on the light themes), for the outlines
+  and the window's edge, and nothing else on the site.
+
 ## Team window (PvP)
 
 `components/pvp/TeamDrawer.tsx`, opened by the navbar's Team button

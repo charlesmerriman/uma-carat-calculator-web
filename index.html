@@ -142,9 +142,29 @@
       route (owner, 2026-11-03). Never add a cookie prompt of our own beside
       their dialog; the Consent Mode block above explains the arrangement.
     -->
+    <!--
+      A staff account's browser loads no ad script (notes/admin-mode-plan.md,
+      Design 2): its sign-in token can change the site's content, and a script
+      in the page can read localStorage. src/services/staffMarker.ts writes the
+      marker from the server's answer; this reads it, and the token, before
+      anything of Raptive's runs. The one line added to their head tag and the
+      `if` before each recovery script below are the only changes to their code.
+      adminMode.test.tsx keeps the key in step with staffMarker.ts.
+    -->
+    <script>
+      (function () {
+        try {
+          window.__umaStaff =
+            localStorage.getItem("uma-planner-staff") === "true" && !!localStorage.getItem("authToken");
+        } catch (e) {
+          window.__umaStaff = false;
+        }
+      })();
+    </script>
     <!-- Raptive Head Tag Manual -->
     <script data-no-optimize="1" data-cfasync="false">
     (function(w, d) {
+    	if (w.__umaStaff) return;
     	w.adthrive = w.adthrive || {};
     	w.adthrive.cmd = w.adthrive.cmd || [];
     	w.adthrive.plugin = 'adthrive-ads-manual';
@@ -286,7 +306,7 @@
       ("essential" never shows the wall and recovers less). Last in <body>, as
       Raptive asked ("the footer"), after the app bundle so it never delays it.
     -->
-    <script> !(function (e) { const t = '__adblocker'; if (-1 === e.cookie.indexOf(t)) { const n = new XMLHttpRequest(); (n.open('GET', 'https://ads.adthrive.com/abd/abd.js', !0), (n.onreadystatechange = function () { if (XMLHttpRequest.DONE === n.readyState) if (200 === n.status) { const t = e.createElement('script'); ((t.innerHTML = n.responseText), e.getElementsByTagName('head')[0].appendChild(t)); } else { const n = new Date(); (n.setTime(n.getTime() + 3e5), (e.cookie = t + '=true; expires=' + n.toUTCString() + '; path=/')); } }), n.send()); } })(document); </script>
+    <script> if (!window.__umaStaff) !(function (e) { const t = '__adblocker'; if (-1 === e.cookie.indexOf(t)) { const n = new XMLHttpRequest(); (n.open('GET', 'https://ads.adthrive.com/abd/abd.js', !0), (n.onreadystatechange = function () { if (XMLHttpRequest.DONE === n.readyState) if (200 === n.status) { const t = e.createElement('script'); ((t.innerHTML = n.responseText), e.getElementsByTagName('head')[0].appendChild(t)); } else { const n = new Date(); (n.setTime(n.getTime() + 3e5), (e.cookie = t + '=true; expires=' + n.toUTCString() + '; path=/')); } }), n.send()); } })(document); </script>
     <script data-cfasync="false" data-abr-mode="light">
 (function () {
   var currentScript = document.currentScript;
@@ -379,7 +399,8 @@
     }
   }
 
-  init();
+  // Not for a staff account's browser (window.__umaStaff, set in <head>).
+  if (!window.__umaStaff) init();
 })();
 </script>
   </body>

@@ -184,6 +184,11 @@ html:has([data-screen-tabs]) {
 	   the creator's yellow as its signature accent. Expressive alternatives live
 	   in their own named themes below. */
 	--color-brand: #E6D28A;
+	/* Admin mode's one colour (notes/admin-mode-plan.md): the outlines Admin
+	   view draws and the admin window's edge. A blue no theme uses for
+	   anything else, so an editor never mistakes the admin's marks for the
+	   page's own. Deeper on the light themes, below. */
+	--color-admin: #4a9eff;
 	--color-gray-50:  #f7f7fa;
 	--color-gray-100: #eeeeef;
 	--color-gray-200: #d6d6dd;
@@ -563,6 +568,8 @@ html:has([data-screen-tabs]) {
 /* THE COURSE MAP on the light themes: deeper fills for white cards, the
    theme's blue brand for the lit skill and the spurt chip, a navy beacon. */
 [data-theme-mode="light"] {
+	/* Admin mode's outline blue, deep enough to read on white cards. */
+	--color-admin: #1d64d8;
 	--color-course-early: #2f6db3;
 	--color-course-mid: #1f8a66;
 	--color-course-late: #d08f12;
@@ -1608,4 +1615,23 @@ body:has(.adthrive-sticky.adthrive-footer) #root footer .adthrive-footer-message
 
 #root footer .adthrive-footer-message a:hover {
 	color: var(--color-brand);
+}
+
+/* ── ADMIN VIEW (notes/admin-mode-plan.md, Design 7) ──────────────────────
+   While Admin view is on, components/admin/AdminLayer.tsx sets
+   `data-admin-view` on <html>, and every record a page marked with
+   useAdminTarget (`data-admin`) is outlined. An outline takes no space, so
+   nothing on the page moves when the view turns on; a dashed one at rest
+   and a solid one under the pointer or keyboard focus. Without the
+   attribute (always, for a player) none of this matches. */
+html[data-admin-view] [data-admin] {
+	outline: 1px dashed color-mix(in srgb, var(--color-admin) 70%, transparent);
+	outline-offset: 2px;
+	cursor: pointer;
+}
+
+html[data-admin-view] [data-admin]:hover,
+html[data-admin-view] [data-admin]:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
 }

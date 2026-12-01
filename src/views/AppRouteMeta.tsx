@@ -5,6 +5,7 @@ import { isPublicId } from "../utils/appRoutes"
 import { useEncyclopediaPage, type EncyclopediaPageState } from "../services/encyclopediaQueries"
 import { encyclopediaPageOf, type EncyclopediaPageKind } from "../utils/encyclopediaRoutes"
 import { cardPageMeta, skillPageMeta, umaPageMeta } from "../utils/encyclopediaMeta"
+import { isAdminPath } from "../components/admin/adminRoutes"
 
 /**
  * The owner of the /app routes' document titles and descriptions. Renders nothing.
@@ -37,7 +38,7 @@ interface RouteMeta {
 
 type AppPath =
 	| "/app" | "/app/timeline" | "/app/selectors" | "/app/legend-races" | "/app/pvp" | "/app/skills" | "/app/collection"
-	| "/app/rankings" | "/app/plans" | "/app/umas" | "/app/cards"
+	| "/app/rankings" | "/app/plans" | "/app/umas" | "/app/cards" | "/app/admin"
 
 const META: Record<AppPath, RouteMeta> = {
 	"/app": {
@@ -106,6 +107,12 @@ const META: Record<AppPath, RouteMeta> = {
 		description:
 			"The Uma Musume Encyclopedia's support card list. Every card on global and in JP, with its effects at every level, the skills it teaches and its banners.",
 	},
+	// Staff only (notes/admin-mode-plan.md): noindex below, never prerendered,
+	// and every page under it shares this.
+	"/app/admin": {
+		title: "Admin",
+		description: "The site's admin panel.",
+	},
 }
 
 /**
@@ -151,6 +158,7 @@ const SHARED_PLAN_META: RouteMeta = {
 function appPathFor(pathname: string): AppPath | "shared" {
 	const path = pathname.replace(/\/+$/, "")
 	if (path in META) return path as AppPath
+	if (isAdminPath(path)) return "/app/admin"
 	// Checked AFTER the tabs: "/app/timeline" has the shape of an id too.
 	const [, app, segment, extra] = path.split("/")
 	if (app === "app" && extra === undefined && isPublicId(segment)) return "shared"
@@ -201,7 +209,8 @@ export const AppRouteMeta = () => {
 		encyclopediaNoindex ||
 			path === "shared" ||
 			path === "/app/collection" ||
-			path === "/app/rankings"
+			path === "/app/rankings" ||
+			path === "/app/admin"
 	)
 	return null
 }
