@@ -82,6 +82,15 @@ export function markPicked(resource: string, ids: readonly number[]): void {
 	}
 }
 
+/** Mark the targets of records shown with unsaved values (`data-admin-preview`, "Not saved"). */
+export function markPreviewed(keys: ReadonlySet<string>): void {
+	for (const element of document.querySelectorAll<HTMLElement>(TARGETS)) {
+		const target = targetOf(element)
+		if (target && keys.has(`${target.resource}:${target.id}`)) element.setAttribute("data-admin-preview", "")
+		else element.removeAttribute("data-admin-preview")
+	}
+}
+
 /** The ids of one kind of record drawn on the page now (the window's "On this page"). */
 export function pageRecordIds(resource: string): Set<string> {
 	return new Set(pageTargets(resource).map((target) => target.id))

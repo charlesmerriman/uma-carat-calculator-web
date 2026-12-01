@@ -3318,6 +3318,13 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   a record's own issues with "Mark as fine" above its form (`form/RecordAttention.tsx`), and the
   window's "On this page" (`OnThisPage.tsx`, read from the page when the list opens). Marking
   fine and its Undo are writes noted for Ctrl+Z as blockers.
+- **See it before you save** (PR 13): an open form publishes its unsaved, previewable values
+  (`form/previewValues.ts`; never a date, an offset or a link) to `services/adminPreviewStore.ts`,
+  and `CalculatorProvider` hands out its public slices with them laid over
+  (`utils/adminPreviewOverlay.ts`), in one memo, only with Admin view on. The stored state is
+  never touched, so the autosave can't be armed (`calculatorProviderPlans.test.tsx` holds it).
+  Previewed targets wear "Not saved" (`data-admin-preview`). The Encyclopedia and PvP pages,
+  which read their own queries, show the saved values until Save.
 - **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin mode is on, caught
   in the capture phase so the site search's own Ctrl+K stays shut (its navbar button still
   works); the page's tools by name, then records by each table's own Django admin search.
