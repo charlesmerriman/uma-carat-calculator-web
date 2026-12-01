@@ -55,6 +55,15 @@ export interface IncomeLedgerRow {
 	 */
 	tickets_at?: string | null
 	shards_at?: string | null
+	/**
+	 * Set only while the planner reads the event rows themselves (the backend's
+	 * `CalculationConstants.event_income_source` is "events"): the event's kind,
+	 * and on a multi-day event the carats each of `payouts` brings (backend
+	 * `reward_schedule.py`). `carats` is then the WHOLE event. Null / [] /
+	 * absent otherwise, which means "all of `carats` at `date`".
+	 */
+	event_kind?: string | null
+	day_carats?: number[]
 
 	/** Lump carats on `date`. */
 	carats: number

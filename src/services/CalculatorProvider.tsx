@@ -356,7 +356,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// Defaulted like the legend races: the web deploy can land before
 		// the API's, and the Timeline then shows no story events.
 		setStoryEventData(data.story_event_data ?? [])
-		setGameEventsData(data.events_data)
+		// `?? []`: a later API drops game events (notes/carat-data-sheet-plan.md, PR 11).
+		setGameEventsData(data.events_data ?? [])
 		setChampionsMeetingData(data.champions_meeting_data)
 		setLeagueOfHeroesData(data.league_of_heroes_event_data)
 		// Defaulted like the campaign keys above: an older API (or a

@@ -5,7 +5,6 @@ import { cumulativeTrainingPassIncome } from "../utils/cumulativeIncome"
 import { startOfUtcDay } from "../utils/utcDates"
 import type {
 	UserStats,
-	GameEvent,
 	ChampionsMeetingRank,
 	LeagueOfHeroesRank,
 } from "../types"
@@ -27,6 +26,25 @@ import type { IncomeLedgerRow, LedgerRowKind } from "../types/ledger"
  * Undated events are already dropped server-side, so there is no invalid date
  * to guard against.
  */
+/**
+ * The ledger's event rows as the shard accrual reads them. The ledger, not
+ * `events_data`: the backend builds it from whichever source the planner reads
+ * (game events, or the event rows once `event_income_source` is "events"), so
+ * this panel follows the same switch as the banner rows and can never count
+ * shards from the other source.
+ */
+function eventShardRows(ledger: IncomeLedgerRow[]) {
+	return ledger
+		.filter((row) => row.kind === "event")
+		.map((row) => ({
+			parsedStart: new Date(row.date),
+			ssr_shard_amount: row.ssr_shards,
+			sr_shard_amount: row.sr_shards,
+			ssr_crystal_amount: row.ssr_crystals,
+			sr_crystal_amount: row.sr_crystals,
+		}))
+}
+
 function racePayoutDates(ledger: IncomeLedgerRow[], kind: LedgerRowKind) {
 	return ledger
 		.filter((row) => row.kind === kind)
@@ -45,8 +63,8 @@ export interface UncapCrystals {
  *
  * Starts from the user's current inventory, then adds shards/crystals from four
  * sources whose dates fall between now and the selected end date:
- *   1. GameEvent reward amounts (shards/crystals are always a lump on start_date --
- *      carats_throughout only ever affects carats, never shards/crystals)
+ *   1. The ledger's event rows (shards/crystals are always a lump on the
+ *      event's start; whichever source the backend built the ledger from)
  *   2. Champions Meeting payouts (based on the user's rank)
  *   3. League of Heroes payouts (based on the user's rank)
  *   4. The paid Training Pass's monthly SSR shard
@@ -64,7 +82,6 @@ export interface UncapCrystals {
  */
 export function useUncapCrystals(
 	userStatsData: UserStats | null,
-	gameEventsData: GameEvent[],
 	incomeLedger: IncomeLedgerRow[],
 	championsMeetingRankData: ChampionsMeetingRank[],
 	leagueOfHeroesRankData: LeagueOfHeroesRank[],
@@ -84,10 +101,7 @@ export function useUncapCrystals(
 		const accrual = sumUncapAccrual({
 			windowStart: now,
 			windowEnd: endDate,
-			events: gameEventsData.map((ge) => ({
-				...ge,
-				parsedStart: ge.start_date ? new Date(ge.start_date) : null,
-			})),
+			events: eventShardRows(incomeLedger),
 			meetings: racePayoutDates(incomeLedger, "champions_meeting"),
 			leagueEvents: racePayoutDates(incomeLedger, "league_of_heroes"),
 			championsMeetingRank: championsMeetingRankData.find(
@@ -122,7 +136,6 @@ export function useUncapCrystals(
 		}
 	}, [
 		userStatsData,
-		gameEventsData,
 		incomeLedger,
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
