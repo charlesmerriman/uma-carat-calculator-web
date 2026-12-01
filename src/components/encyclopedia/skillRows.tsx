@@ -29,6 +29,7 @@
  * row follows it, and the prerendered page still links every skill.
  */
 
+import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { useState, type MouseEvent, type ReactNode } from "react"
 import type { SkillOwnerUma, UnlockCondition } from "../../types/skills"
 import { FramedUma } from "../FramedUma"
@@ -137,8 +138,10 @@ export function SkillRow({ skill, sub, hint, face = false, colours, after, hintL
 	const oshiIds = useOshiIds()
 	const owner = face ? skill.owner_umas?.[0] : undefined
 	const line = sub ?? [SKILL_TYPE_WORDS[skill.type ?? ""], skill.owners?.join(", ")].filter(Boolean).join(" · ")
+	// Admin view: a skill row is its skill, on every list that draws one.
+	const adminTarget = useAdminTarget("skill", skill.id)
 	return (
-		<li>
+		<li {...adminTarget}>
 			<Link
 				{...referenceProps}
 				onClickCapture={keepPlainClickOnRow}

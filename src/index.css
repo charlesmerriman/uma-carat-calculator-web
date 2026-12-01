@@ -1624,14 +1624,24 @@ body:has(.adthrive-sticky.adthrive-footer) #root footer .adthrive-footer-message
    nothing on the page moves when the view turns on; a dashed one at rest
    and a solid one under the pointer or keyboard focus. Without the
    attribute (always, for a player) none of this matches. */
-html[data-admin-view] [data-admin] {
+html[data-admin-view] [data-admin],
+html[data-admin-view] [data-hover-card] {
 	outline: 1px dashed color-mix(in srgb, var(--color-admin) 70%, transparent);
 	outline-offset: 2px;
 	cursor: pointer;
 }
 
 html[data-admin-view] [data-admin]:hover,
-html[data-admin-view] [data-admin]:focus-visible {
+html[data-admin-view] [data-admin]:focus-visible,
+html[data-admin-view] [data-hover-card]:hover,
+html[data-admin-view] [data-hover-card]:focus-visible {
 	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+/* What the game files own (useAdminLocked): shown, never opened, outlined in
+   grey so an editor sees it is not theirs to change here. */
+html[data-admin-view] [data-admin-locked] {
+	outline: 1px dashed var(--color-gray-500);
 	outline-offset: 2px;
 }

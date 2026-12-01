@@ -9,6 +9,7 @@
  * lives beside it in facts.tsx and skillRows.tsx.
  */
 
+import type { AdminLockedProps, AdminTargetProps } from "../../hooks/useAdminTarget"
 import type { CSSProperties, ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { useReducedMotion } from "framer-motion"
@@ -91,7 +92,7 @@ export function Page({ colours, labelledBy, children }: {
  * The Rankings page's tabs open on one too (kit/RankHero.tsx): its name is an
  * h2 there, under the page's own h1, and `className` sizes it (rankings.css).
  */
-export function Hero({ accent, shape = "uma", level = 1, className = "", art, entry, ghost, eyebrow, name, nameId, nameLang, title, japanese, tags, lead, owned, facts }: {
+export function Hero({ accent, shape = "uma", level = 1, className = "", art, entry, ghost, eyebrow, name, nameId, nameLang, title, japanese, tags, lead, owned, facts, adminTarget }: {
 	accent?: string
 	/** How much room the art needs: a square portrait, a tall card, a small icon. */
 	shape?: "uma" | "card" | "skill"
@@ -118,10 +119,12 @@ export function Hero({ accent, shape = "uma", level = 1, className = "", art, en
 	owned?: ReactNode
 	/** <Fact> elements. */
 	facts?: ReactNode
+	/** Admin view's mark for the record the page is (hooks/useAdminTarget.ts): nothing while it is off. */
+	adminTarget?: AdminTargetProps
 }) {
 	const Name = level === 2 ? "h2" : "h1"
 	return (
-		<header className={`enc-hero enc-hero--${shape}${className ? ` ${className}` : ""}`} style={accent ? ({ "--c1": accent } as CSSProperties) : undefined}>
+		<header {...adminTarget} className={`enc-hero enc-hero--${shape}${className ? ` ${className}` : ""}`} style={accent ? ({ "--c1": accent } as CSSProperties) : undefined}>
 			<span className="enc-hero__field" aria-hidden="true"><i /><i /></span>
 			{/* Its length sizes it to fit beside the art (encyclopedia.css, .enc-hero__ghost). */}
 			{ghost && (
@@ -236,15 +239,17 @@ export function Stars({ count }: { count: number | null }) {
  * A titled card. Leave a section out when it has nothing: never draw it
  * empty. `count` sits small beside the title; `aside` (a switch) on its right.
  */
-export function Section({ id, title, count, aside, children }: {
+export function Section({ id, title, count, aside, children, admin }: {
 	id?: string
 	title: string
 	count?: number | string
 	aside?: ReactNode
 	children: ReactNode
+	/** Admin view: a record's mark, or the game files' grey "not editable here" (useAdminLocked). Nothing while it is off. */
+	admin?: AdminTargetProps | AdminLockedProps
 }) {
 	return (
-		<section id={id} className="enc-section">
+		<section {...admin} id={id} className="enc-section">
 			<div className="enc-section__head">
 				<h2 className="enc-section__title">
 					{title}

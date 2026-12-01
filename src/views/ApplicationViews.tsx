@@ -29,7 +29,8 @@ import { loadCommunityPlans } from "../components/community-plans/loadCommunityP
 import { AppRouteMeta } from "./AppRouteMeta"
 import { SharedPlanLanding } from "../components/shared-plan/SharedPlanLanding"
 import { isPublicId } from "../utils/appRoutes"
-import { encyclopediaPageOf, isEncyclopediaList } from "../utils/encyclopediaRoutes"
+import { encyclopediaPageOf, isEncyclopediaList, isEncyclopediaPath } from "../utils/encyclopediaRoutes"
+import { EncyclopediaAdminTools } from "../components/encyclopedia/EncyclopediaAdminTools"
 import { isAdminPath } from "../components/admin/adminRoutes"
 import { PvpTeamsProvider } from "../services/PvpTeamsProvider"
 import { TeamDrawerProvider } from "../services/TeamDrawerProvider"
@@ -184,6 +185,8 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 						{showTimelineTabs && <TimelineTabs />}
 						{/* The Encyclopedia's three lists (Umas, Support cards, Skills), the same way. */}
 						{showEncyclopediaTabs && <EncyclopediaScreenTabs />}
+						{/* The admin window's adds on every Encyclopedia page (nothing unless Admin view is on). */}
+						{isEncyclopediaPath(pathname) && <EncyclopediaAdminTools />}
 						{/* The routed pages mount only once the data is here — they
 						    all assume their collections are populated. The
 						    Encyclopedia's detail pages are the exception (`ungated`). */}
