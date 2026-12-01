@@ -62,7 +62,7 @@ export const ChangesTray = () => {
 								<X className="h-3.5 w-3.5" aria-hidden="true" />
 							</button>
 						</div>
-						<span className="text-gray-400">{Object.keys(edit.body.fields ?? {}).join(", ") || "Rows"}</span>
+						<span className="text-gray-400">{(edit.fieldLabels ?? Object.keys(edit.body.fields ?? {})).join(", ") || "Rows"}</span>
 						{edit.moved && <span role="alert" className="text-red-300">Changed since you opened it</span>}
 						<SaveImpact resource={edit.resource} id={edit.id} body={edit.body} />
 					</li>

@@ -252,11 +252,13 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }
 						)}
 						{trayable && dirty && !inTray && record.id !== null && (
 							<button type="button" className={ADMIN_BUTTON} onClick={() => {
+								const body = toSaveBody(record, draft)
 								addToTray({
 									resource: record.resource,
 									id: record.id as number,
 									label: record.label,
-									body: toSaveBody(record, draft),
+									fieldLabels: Object.keys(body.fields ?? {}).map((name) => record.fields[name]?.label ?? name),
+									body,
 									draft,
 									pictures,
 									previews: previewsOf(record, draft, pictures),
