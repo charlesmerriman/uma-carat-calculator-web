@@ -1,9 +1,8 @@
 import { useRef, useState, type RefObject } from "react"
 import { useSearchParams } from "react-router-dom"
 import PredictedBadge from "../PredictedBadge"
-import { FramedUma } from "../FramedUma"
+import { LegendRacePicture } from "./LegendRacePicture"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
-import { useOshiIds } from "../../hooks/useOshiIds"
 import { formatDate } from "../../utils/dateFormat"
 import { FOCUS_SCROLL_MARGIN, useFocusScroll } from "../../hooks/useFocusScroll"
 import { TIMELINE_FOCUS_HIGHLIGHT } from "../timeline/timelineShared"
@@ -111,17 +110,10 @@ function EventCard({ event, focusRef, isFocused = false }: {
 }
 
 function RaceCard({ race, number }: { race: LegendRace; number: number }) {
-	const oshiIds = useOshiIds()
 	const dates = dateRange(race.start_date, race.end_date)
 	return (
 		<div className="flex min-w-0 flex-[1_1_20rem] items-center gap-3.5 rounded-lg border border-gray-700 px-3 py-2.5">
-			{/* The game's own race art keeps its picture; an uma with none is drawn
-			    as every uma is, in the site's frame. */}
-			{race.image ? (
-				<img src={race.image} alt="" loading="lazy" decoding="async" className="h-24 w-auto shrink-0 object-contain" />
-			) : (
-				<FramedUma src={race.portrait} layers={race.portrait_layers} oshi={oshiIds.has(race.uma_id)} className="w-20 shrink-0" />
-			)}
+			<LegendRacePicture race={race} size="large" />
 			<div className="min-w-0">
 				<div className="text-lg leading-tight font-bold text-gray-100">{race.name}</div>
 				<div className="text-sm text-gray-400">
