@@ -65,7 +65,9 @@ export const TraceCard = ({ id }: { id: string | null }) => {
 	}
 	return (
 		<div className="flex flex-col gap-3 text-sm">
-			<p className="text-gray-300">Up to {formatDate(trace.end)}: <span className="text-gray-100">{amounts(breakdown.totals)}</span></p>
+			<p className="text-gray-300">
+				Income up to {formatDate(trace.end)}, before any spending: <span className="text-gray-100">{amounts(breakdown.totals)}</span>
+			</p>
 			{(["recurring", "dated"] as const).map((kind) => (
 				<section key={kind} aria-label={kind === "recurring" ? "Every day" : "On their dates"} className="flex flex-col gap-1.5">
 					<h3 className="text-xs font-semibold text-gray-400">{kind === "recurring" ? "Every day" : "On their dates"}</h3>

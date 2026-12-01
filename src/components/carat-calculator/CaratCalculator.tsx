@@ -540,9 +540,6 @@ export const CaratCalculator: React.FC = () => {
 															className={justArrived ? "row-arrival" : undefined}
 															// The forecast chart's jump target (handleSelectBanner).
 															data-planner-index={plannerRow.index}
-															// In Admin view, the row traces its income (TraceBridge).
-															data-admin={adminView ? `trace:${plannerRow.index}` : undefined}
-															tabIndex={adminView ? 0 : undefined}
 															onAnimationEnd={(event) => {
 																// CSS animationend bubbles up from every row's own
 																// animations; only the flash's own end clears it.
@@ -567,6 +564,8 @@ export const CaratCalculator: React.FC = () => {
 																resources={resources}
 																initialBannerType={plannedBanner.initialBannerType}
 																isLastRow={plannerRow.index === lastRowIndex}
+																// In Admin view, the row's figures trace its income (TraceBridge).
+																traceTarget={adminView ? `trace:${plannerRow.index}` : undefined}
 															/>
 														</motion.div>
 													)

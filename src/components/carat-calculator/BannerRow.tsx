@@ -118,6 +118,8 @@ interface BannerRowProps {
 	 * fields (CountStepper preferAbove), since below it is only the sheet's edge.
 	 */
 	isLastRow?: boolean
+	/** In Admin view, the figures open where this row's income comes from (`trace:<index>`, PR 16). */
+	traceTarget?: string
 }
 
 /**
@@ -148,6 +150,7 @@ export const BannerRow = ({
 	resources,
 	setUserPlannedBannerData,
 	initialBannerType,
+	traceTarget,
 	isLastRow = false
 }: BannerRowProps) => {
 	// The row's kind: from its FK when it has one, else the kind it was staged
@@ -612,7 +615,7 @@ export const BannerRow = ({
 		<>
 			{/* Three boxes, not four — the fourth (Max Pulls / Max Steps) is up in
 			    the number band, beside the field it bounds. */}
-			<div className="grid grid-cols-3">
+			<div className="grid grid-cols-3" data-admin={traceTarget} tabIndex={traceTarget ? 0 : undefined}>
 				{derivedStats.slice(0, 3).map(mobileStatCell)}
 			</div>
 			<div className="border-t border-gray-700">
@@ -980,7 +983,11 @@ export const BannerRow = ({
 			<div className={`flex min-w-0 items-center justify-center px-1 py-2 ${excluded ? "opacity-50" : ""}`}>
 				{/* Same `derivedStats` list as the mobile card above — one strip
 				    instead of 2x2, with rule dividers between the boxes. */}
-				<div className="flex items-stretch rounded-lg bg-gray-700 border border-gray-600 overflow-hidden w-full">
+				<div
+					className="flex items-stretch rounded-lg bg-gray-700 border border-gray-600 overflow-hidden w-full"
+					data-admin={traceTarget}
+					tabIndex={traceTarget ? 0 : undefined}
+				>
 					{derivedStats.map((stat, statIndex) => (
 						<React.Fragment key={stat.label}>
 							{statIndex > 0 && <div className="w-px bg-gray-600 self-stretch" />}
