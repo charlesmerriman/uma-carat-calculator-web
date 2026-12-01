@@ -38,6 +38,24 @@ export function useAdminTarget(
 	return { "data-admin": `${resource}:${id}`, tabIndex: 0 }
 }
 
+export interface AdminLockedProps {
+	"data-admin-locked"?: string
+	title?: string
+}
+
+const NOT_LOCKED: AdminLockedProps = {}
+const LOCKED: AdminLockedProps = { "data-admin-locked": "", title: "From the game files" }
+
+/**
+ * Marks a block the game files own (an uma's aptitudes and stats, a card's
+ * effects, a skill's condition): in Admin view it is outlined in grey and
+ * says "From the game files", and opens nothing, because the import writes
+ * it on every deploy. Nothing at all while Admin view is off.
+ */
+export function useAdminLocked(): AdminLockedProps {
+	return useAdminView() ? LOCKED : NOT_LOCKED
+}
+
 /** Reads a `data-admin` value back: { resource, id }, or null for anything else. */
 export function parseAdminTarget(value: string | null | undefined): { resource: string; id: string } | null {
 	if (!value) return null

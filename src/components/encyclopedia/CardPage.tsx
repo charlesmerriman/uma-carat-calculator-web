@@ -13,6 +13,7 @@
  * they are what a card is for.
  */
 
+import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { useParams } from "react-router-dom"
 import { FramedCard } from "../FramedCard"
 import { useCardPage } from "../../services/encyclopediaQueries"
@@ -57,6 +58,8 @@ export function CardDetail({ card }: { card: CardPageData }) {
 	// page doesn't wait for (it renders outside the /app loading gate). They
 	// draw once it lands; until then the dates hold their place.
 	const calculator = useCalculatorDataSafe()
+	// Admin view: the hero is the card.
+	const adminTarget = useAdminTarget("supportcard", card.id)
 	const datesPending = calculator?.isLoading ?? false
 	const limitBreak = useOwned().cards.get(card.id)
 	const releases = cardReleases(calculator?.supportBannerData ?? [], card.id)
@@ -82,6 +85,7 @@ export function CardDetail({ card }: { card: CardPageData }) {
 		<Page colours={card.colours}>
 			<Crumbs list="Support cards" listPath={CARD_LIST_PATH} name={card.title || card.name} />
 			<Hero
+				adminTarget={adminTarget}
 				// Her character's colours when the game files have them; a group card,
 				// which stands for several characters, wears its type's colour.
 				accent={card.colours ? undefined : CARD_TYPE_COLORS[card.card_type]}

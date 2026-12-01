@@ -17,7 +17,7 @@
  */
 
 import { useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { ChevronLeft, ExternalLink, LayoutDashboard, X } from "lucide-react"
 import { refreshCatalogueIfMounted } from "../../services/catalogueRefresh"
@@ -25,12 +25,17 @@ import { useRecord, useSiteAdminSchema } from "../../services/siteAdminQueries"
 import { OguriSpinner } from "../OguriSpinner"
 import { closeAdminEditor, useAdminSelection, type AdminSelection, type ScreenBox } from "./adminSelection"
 import { ADMIN_PANEL_PATH, djangoAdminUrl } from "./adminRoutes"
+import { DeleteRecord } from "./form/DeleteRecord"
 import { RecordForm } from "./form/RecordForm"
+import { encyclopediaHref, type EncyclopediaPageKind } from "../../utils/encyclopediaRoutes"
 import { capitalize } from "./form/adminStyles"
 import { ConfirmDatesTool } from "./tools/ConfirmDatesTool"
 
 const WIDTH = 480
 const GAP = 12
+
+/** The records with an Encyclopedia page: after an add, the new page opens. */
+const PAGE_KIND: Record<string, EncyclopediaPageKind> = { uma: "uma", supportcard: "card", skill: "skill" }
 
 /** Beside the clicked box, on the side with room; else the middle. */
 function placeBeside(rect: ScreenBox | null): React.CSSProperties {
@@ -54,6 +59,7 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 	// The first step's add form carries the tool's prefill (the next CM number).
 	const record = useRecord(top.resource, top.id, stack.length === 1 ? selection.initial : undefined)
 	const queryClient = useQueryClient()
+	const navigate = useNavigate()
 	const schema = useSiteAdminSchema()
 	const meta = schema.data?.resources.find((resource) => resource.name === top.resource)
 	const okToLeave = () => !dirty || window.confirm("Leave without saving your changes?")
@@ -86,6 +92,22 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 					>
 						<LayoutDashboard className="h-4 w-4" />
 					</Link>
+				)}
+				{top.id !== null && record.data?.can.delete && (
+					<DeleteRecord
+						compact
+						resource={top.resource}
+						id={Number(top.id)}
+						label={record.data.label}
+						// A skill the game files list comes back with the next deploy's import.
+						note={top.resource === "skill" && record.data.values.game_id ? "The next deploy's import brings this skill back." : undefined}
+						onDeleted={() => {
+							void refreshCatalogueIfMounted()
+							void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "site-admin" })
+							if (stack.length > 1) setStack((prev) => prev.slice(0, -1))
+							else closeAdminEditor()
+						}}
+					/>
 				)}
 				{top.id !== null && (
 					<a
@@ -126,9 +148,16 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 							void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "site-admin" })
 							if (top.id === null && saved.id !== null) {
 								setStack((prev) => [...prev.slice(0, -1), { resource: top.resource, id: String(saved.id) }])
+								// A new uma, card or skill: its own page opens, in Admin view.
+								const kind = PAGE_KIND[top.resource]
+								const gameId = saved.values.game_id
+								if (kind && typeof gameId === "number") navigate(encyclopediaHref(kind, gameId))
 							}
 						}}
 					/>
+				)}
+				{top.id === null && PAGE_KIND[top.resource] && (
+					<p className="mt-3 text-xs text-gray-400">Search engines see its page after the next rebuild.</p>
 				)}
 			</div>
 		</>

@@ -15,6 +15,7 @@
  * comes from (notes/encyclopedia-redesign-plan.md).
  */
 
+import { useAdminLocked, useAdminTarget } from "../../hooks/useAdminTarget"
 import { useParams } from "react-router-dom"
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -188,6 +189,9 @@ function skillNote(skill: PageSkill, byGameId: Map<number, PageSkill>): string |
 }
 
 export function UmaDetail({ uma }: { uma: UmaPageData }) {
+	// Admin view: the hero is the uma; what the game files own is outlined in grey.
+	const adminTarget = useAdminTarget("uma", uma.id)
+	const gameFiles = useAdminLocked()
 	const oshiIds = useOshiIds()
 	const owned = useOwned()
 	const hints = owned.hints.get(uma.id)
@@ -228,6 +232,7 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 		<Page colours={uma.colours}>
 			<Crumbs list="Umas" listPath={UMA_LIST_PATH} name={uma.name} />
 			<Hero
+				adminTarget={adminTarget}
 				art={<FramedUma src={uma.portrait} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} alt={uma.name} className="enc-hero__art" />}
 				entry={umaEntryNumber(uma.game_id)}
 				ghost={uma.jp_name || undefined}
@@ -251,7 +256,7 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 
 			{hasApt && (
 				<div className="enc-two">
-					<Section id="aptitudes" title="Aptitudes" aside={<span className="enc-section__key">A or better is highlighted</span>}>
+					<Section id="aptitudes" title="Aptitudes" admin={gameFiles} aside={<span className="enc-section__key">A or better is highlighted</span>}>
 						{/* No "from the JP game" note under these or the stats: the page's JP tag
 						    already says it (Daptrius, 2026-11-13). */}
 						<AptitudeGrid apt={uma.apt} />
@@ -282,7 +287,7 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 			)}
 
 			{goals.length > 0 && (
-				<Section id="career" title="Career objectives" count={goals.length === 1 ? "1 goal" : `${goals.length} goals`}>
+				<Section id="career" title="Career objectives" admin={gameFiles} count={goals.length === 1 ? "1 goal" : `${goals.length} goals`}>
 					<CareerObjectives goals={goals} hidden={uma.objectives_hidden ?? 0} />
 				</Section>
 			)}

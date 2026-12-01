@@ -28,6 +28,17 @@ interface InlineRowsProps {
 	onOpenRow?: (resource: string, id: number) => void
 }
 
+/**
+ * What an editor must know before removing a row of these tables: the game
+ * files' import adds an uma's and a card's skill rows and never deletes one,
+ * so a row the game lists comes back at the next deploy (a row added by hand
+ * stays gone).
+ */
+const ROW_NOTES: Record<string, string> = {
+	"calculatorapi.umaskill": "A skill the game files list comes back at the next deploy if removed.",
+	"calculatorapi.supportcardskill": "A skill the game files list comes back at the next deploy if removed.",
+}
+
 export const InlineRows = ({ record, inline, draft, onDraft, errors, onOpenRow }: InlineRowsProps) => {
 	const openable = Boolean(onOpenRow && inline.resource)
 	const rows = record.rows[inline.prefix] ?? []
@@ -47,6 +58,7 @@ export const InlineRows = ({ record, inline, draft, onDraft, errors, onOpenRow }
 					</button>
 				)}
 			</div>
+			{ROW_NOTES[inline.model] && inline.can_delete && <p className="text-xs text-gray-400">{ROW_NOTES[inline.model]}</p>}
 			{formErrors.map((message) => (
 				<span key={message} role="alert" className="text-xs text-red-300">{message}</span>
 			))}
