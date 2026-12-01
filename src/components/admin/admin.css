@@ -1,0 +1,445 @@
+/* ── ADMIN MODE: its roles, its parts and its marks ────────────────────────
+   notes/admin-overhaul-plan.md (2026-12-01). Imported by the admin's lazy
+   chunks only (AdminChrome.tsx, panel/AdminPanel.tsx), so a player's browser
+   never downloads a line of it.
+
+   ROLES, NEVER COLOURS. Every rule below names what a colour is for
+   (--admin-card, --admin-ink, --admin-warn) and never which colour it is. The
+   first build used fixed gray classes, and the editor went see-through on the
+   light themes (web #563); it would have again on the next theme. A role is
+   read from the theme's own tokens, so one set of rules draws all fourteen.
+
+   Two blocks, wrapped in :where() so they weigh nothing and a theme can set
+   its own value for a role in its ordinary [data-theme="x"] block. Not in
+   @theme: Tailwind drops a theme variable no utility uses.
+
+   The default family's key roles (--key-face, --well-fill) are read with a
+   fallback, because Tracen and Winning Live do not define them.
+
+     --admin-on            ink on a solid admin-blue fill
+     --admin-tint          a quiet admin-blue wash, for "this one" in a list
+     --admin-card          a surface (the editor, a panel card)
+     --admin-face / -hover a control's face
+     --admin-well          a field, a count, a tray: one step below the card
+     --admin-line          a surface's edge
+     --admin-line-strong   a control's edge
+     --admin-ink / -2 / -3 text: main, secondary, labels
+     --admin-ok / -warn / -bad   state colours, text and edges alike
+     --admin-warn-ink      ink on a solid warn fill
+     --admin-shadow        a floating window's shadow                       */
+:where(:root) {
+	--admin-on: #04162c;
+	--admin-tint: color-mix(in srgb, var(--color-admin) 14%, var(--color-gray-800));
+	--admin-card: var(--color-gray-800);
+	--admin-face: var(--key-face, var(--color-gray-700));
+	--admin-face-hover: var(--key-face-hover, var(--color-gray-600));
+	--admin-well: var(--well-fill, color-mix(in oklab, var(--color-gray-900) 65%, var(--color-gray-800)));
+	--admin-line: var(--color-edge);
+	--admin-line-strong: var(--key-line, var(--color-gray-600));
+	--admin-ink: var(--color-gray-100);
+	--admin-ink-2: var(--color-gray-300);
+	--admin-ink-3: var(--color-gray-400);
+	--admin-ok: var(--color-pull-ok);
+	--admin-warn: #f2b84b;
+	--admin-warn-ink: #201400;
+	--admin-bad: var(--color-pull-over);
+	--admin-shadow: 0 18px 40px -12px rgb(0 0 0 / 55%), 0 2px 6px rgb(0 0 0 / 25%);
+}
+
+:where(:root[data-theme-mode="light"]) {
+	--admin-on: #ffffff;
+	--admin-ok: #1c7a3d;
+	--admin-warn: #9a5b00;
+	--admin-warn-ink: #ffffff;
+	--admin-shadow: 0 18px 40px -14px rgb(30 30 60 / 30%), 0 2px 6px rgb(30 30 60 / 12%);
+}
+
+/* ── Buttons: the site's raised key ────────────────────────────────────── */
+.admin-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.375rem;
+	min-height: 2.125rem;
+	padding: 0 0.75rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: var(--radius-lg, 0.625rem);
+	font-size: 0.84rem;
+	font-weight: 600;
+	white-space: nowrap;
+	box-shadow: inset 0 1px 0 var(--key-lit, rgb(255 255 255 / 7%)), 0 1px 0 var(--key-seat, rgb(0 0 0 / 40%));
+	cursor: pointer;
+	transition: background-color 0.12s, border-color 0.12s;
+}
+
+/* The key's face and ink. Not on the primary button: its colours are the
+   site's own solid button's, and a face set here would paint over them (this
+   file is unlayered, so it outweighs the `bg-brand` utility). In :where(),
+   which weighs nothing, so each variant below still outweighs this. */
+.admin-btn:where(:not(.admin-btn--primary)) {
+	background: var(--admin-face);
+	color: var(--admin-ink);
+}
+
+.admin-btn:where(:not(.admin-btn--primary)):hover:not(:disabled) {
+	background: var(--admin-face-hover);
+	border-color: var(--key-line-hover, var(--admin-line-strong));
+}
+
+.admin-btn:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+.admin-btn svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+}
+
+/* Small: a row's own button (Undo, Open). */
+.admin-btn--sm {
+	min-height: 1.75rem;
+	padding: 0 0.55rem;
+	border-radius: var(--radius-md, 0.5rem);
+	font-size: 0.78rem;
+}
+
+/* An icon alone. The button names itself with aria-label and title. */
+.admin-btn--icon {
+	width: 2.125rem;
+	padding: 0;
+}
+
+.admin-btn--icon.admin-btn--sm {
+	width: 1.75rem;
+}
+
+/* The one solid button of a surface (Save). Its colours are the site's own
+   `bg-brand text-black`, which every theme already paints (Tracen's lime,
+   Winning Live's yellow), so this class sets the shape and nothing else. */
+.admin-btn--primary {
+	border-color: transparent;
+	font-weight: 700;
+}
+
+.admin-btn--primary:hover:not(:disabled) {
+	filter: var(--press-filter, brightness(1.08));
+}
+
+/* Admin blue: an action on the admin's own things (Publish, Apply to the picks). */
+.admin-btn--accent {
+	background: var(--color-admin);
+	border-color: var(--color-admin);
+	color: var(--admin-on);
+	box-shadow: none;
+}
+
+.admin-btn--accent:hover:not(:disabled) {
+	background: var(--color-admin);
+	border-color: var(--color-admin);
+	filter: brightness(1.08);
+}
+
+/* No face until the pointer is on it (Discard, Cancel, a header's icons). */
+.admin-btn--quiet {
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+	color: var(--admin-ink-2);
+}
+
+.admin-btn--quiet:hover:not(:disabled) {
+	background: var(--admin-face);
+	border-color: transparent;
+	color: var(--admin-ink);
+}
+
+.admin-btn--danger {
+	background: transparent;
+	border-color: color-mix(in srgb, var(--admin-bad) 70%, transparent);
+	box-shadow: none;
+	color: var(--admin-bad);
+}
+
+.admin-btn--danger:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--admin-bad) 12%, transparent);
+	border-color: var(--admin-bad);
+}
+
+/* Switched on: a filter that is narrowing the list, an open menu's button. */
+.admin-btn[aria-pressed="true"],
+.admin-btn[aria-expanded="true"],
+.admin-btn[data-on] {
+	background: var(--admin-tint);
+	border-color: var(--color-admin);
+}
+
+/* Unavailable is said with a dashed edge and no face, never by fading: the
+   words stay as readable as any other (owner, 2026-11-17). Doubled class and
+   !important, because a solid brand button's theme rules outweigh one class. */
+.admin-btn.admin-btn:disabled {
+	background: transparent !important;
+	border: 1px dashed var(--admin-line-strong) !important;
+	box-shadow: none !important;
+	color: var(--admin-ink-2) !important;
+	cursor: not-allowed;
+	filter: none;
+}
+
+/* ── Fields: a well ────────────────────────────────────────────────────── */
+.admin-field {
+	min-height: 2.25rem;
+	padding: 0.375rem 0.625rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: var(--radius-lg, 0.625rem);
+	background: var(--admin-well);
+	color: var(--admin-ink);
+	font-size: 0.84rem;
+}
+
+.admin-field::placeholder {
+	color: var(--admin-ink-3);
+}
+
+.admin-field:focus {
+	border-color: var(--color-admin);
+	outline: none;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-admin) 28%, transparent);
+}
+
+/* Edited and not saved yet: the admin's own colour on the edge. */
+.admin-field[data-edited] {
+	border-color: var(--color-admin);
+}
+
+.admin-field[aria-invalid="true"] {
+	border-color: var(--admin-bad);
+}
+
+/* Locked: dashed, no fill, fully readable. */
+.admin-field:disabled,
+.admin-field[readonly] {
+	background: transparent;
+	border-style: dashed;
+	color: var(--admin-ink-2);
+	cursor: not-allowed;
+}
+
+/* ── Surfaces ──────────────────────────────────────────────────────────── */
+.admin-card {
+	border: 1px solid var(--admin-line);
+	border-radius: var(--radius-xl, 0.875rem);
+	background: var(--admin-card);
+	box-shadow: var(--card-shadow);
+	color: var(--admin-ink);
+}
+
+.admin-well {
+	border: 1px solid var(--admin-line);
+	border-radius: var(--radius-lg, 0.625rem);
+	background: var(--admin-well);
+}
+
+/* ── States: one chip each, said once ──────────────────────────────────── */
+.admin-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	height: 1.375rem;
+	padding: 0 0.5rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 9999px;
+	background: var(--admin-well);
+	color: var(--admin-ink-2);
+	font-size: 0.72rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.admin-chip svg {
+	width: 0.75rem;
+	height: 0.75rem;
+	stroke-width: 2.4;
+}
+
+.admin-chip--ok {
+	border-color: color-mix(in srgb, var(--admin-ok) 55%, transparent);
+	background: color-mix(in srgb, var(--admin-ok) 10%, var(--admin-card));
+	color: var(--admin-ok);
+}
+
+.admin-chip--warn {
+	border-color: color-mix(in srgb, var(--admin-warn) 60%, transparent);
+	background: color-mix(in srgb, var(--admin-warn) 10%, var(--admin-card));
+	color: var(--admin-warn);
+}
+
+.admin-chip--bad {
+	border-color: color-mix(in srgb, var(--admin-bad) 60%, transparent);
+	background: color-mix(in srgb, var(--admin-bad) 10%, var(--admin-card));
+	color: var(--admin-bad);
+}
+
+.admin-chip--accent {
+	border-color: var(--color-admin);
+	background: var(--color-admin);
+	color: var(--admin-on);
+}
+
+/* A number beside a word (rows in a table, changes waiting). */
+.admin-count {
+	display: inline-grid;
+	place-items: center;
+	min-width: 1.375rem;
+	height: 1.25rem;
+	padding: 0 0.375rem;
+	border: 1px solid var(--admin-line);
+	border-radius: 9999px;
+	background: var(--admin-well);
+	color: var(--admin-ink-2);
+	font-size: 0.72rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-count--warn {
+	border-color: var(--admin-warn);
+	background: var(--admin-warn);
+	color: var(--admin-warn-ink);
+}
+
+.admin-count--accent {
+	border-color: var(--color-admin);
+	background: var(--color-admin);
+	color: var(--admin-on);
+}
+
+/* A key on the keyboard. */
+.admin-kbd {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.25rem;
+	height: 1.25rem;
+	padding: 0 0.3rem;
+	border: 1px solid var(--admin-line-strong);
+	border-bottom-width: 2px;
+	border-radius: 0.3rem;
+	background: var(--admin-well);
+	color: var(--admin-ink-2);
+	font: inherit;
+	font-size: 0.69rem;
+	font-weight: 700;
+}
+
+/* ── ADMIN VIEW: the marks on the page ─────────────────────────────────────
+   While Admin view is on, AdminLayer.tsx sets `data-admin-view` on <html>.
+   Every mark is an `outline`, which takes no space, so nothing on the page
+   moves when the view turns on. Without the attribute (always, for a player)
+   none of this matches.
+
+   Six marks, each with its own edge so none rests on colour alone:
+
+     idle      a thin solid line, on a record that holds no other record. A box
+               that only holds records (a banner window, a banner's panel) has
+               no line of its own until the pointer or the keyboard is on it:
+               drawn on everything, the page was nested dashed rectangles
+     hover     2px solid, and the floating label naming the record's kind
+     editing   2px solid, and a label that stays while its editor is open
+     picked    3px solid (Shift-click, for edit many)
+     not saved 2px dashed in the warn colour, with a "Not saved" chip
+     locked    1px dashed in the label ink: the game files own it            */
+html[data-admin-view] :is([data-admin], [data-hover-card]) {
+	outline: none;
+	cursor: pointer;
+}
+
+html[data-admin-view] :is([data-admin], [data-hover-card]):not(:has([data-admin], [data-hover-card])) {
+	outline: 1px solid color-mix(in srgb, var(--color-admin) 42%, transparent);
+	outline-offset: 3px;
+}
+
+html[data-admin-view] :is([data-admin], [data-hover-card]):is(:hover, :focus-visible),
+html[data-admin-view] [data-admin-editing] {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 3px;
+}
+
+/* The pointer is on a record INSIDE this box: the box steps back, so one
+   thing is outlined at a time. */
+html[data-admin-view] :is([data-admin], [data-hover-card]):hover:has(:is([data-admin], [data-hover-card]):hover):not([data-admin-editing]) {
+	outline: none;
+}
+
+html[data-admin-view] [data-admin-picked] {
+	outline: 3px solid var(--color-admin);
+	outline-offset: 3px;
+}
+
+/* What the game files own (useAdminLocked): shown, never opened. */
+html[data-admin-view] [data-admin-locked] {
+	outline: 1px dashed var(--admin-ink-3);
+	outline-offset: 3px;
+}
+
+/* Drawn with unsaved values (services/adminPreviewStore.ts): never to be
+   taken for the live page. The chip sits just inside the top-right corner,
+   not on the outline: a Timeline card clips its overflow, and a chip half
+   outside it showed as a sliver with no words. A target that is static
+   becomes `relative` for it (no offset, so nothing moves); one that is
+   already absolute, fixed or sticky keeps its own position, which holds the
+   chip just as well. */
+html[data-admin-view] [data-admin-preview] {
+	outline: 2px dashed var(--admin-warn);
+	outline-offset: 3px;
+}
+
+html[data-admin-view] [data-admin-preview]:not(.absolute, .fixed, .sticky, .relative) {
+	position: relative;
+}
+
+html[data-admin-view] [data-admin-preview]::after {
+	content: "Not saved";
+	position: absolute;
+	top: 0.25rem;
+	right: 0.5rem;
+	z-index: 5;
+	padding: 0 0.4rem;
+	border-radius: 9999px;
+	background: var(--admin-warn);
+	color: var(--admin-warn-ink);
+	font-size: 0.65rem;
+	font-weight: 700;
+	line-height: 1.1rem;
+	pointer-events: none;
+}
+
+/* The floating label (AdminLayer.tsx places it): what the record under the
+   pointer is and the key that opens it, or "Editing" on the open one. Fixed
+   and outside the page's flow, so it clips to nothing and moves nothing. */
+.admin-mark-label {
+	position: fixed;
+	z-index: 58;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	height: 1.375rem;
+	padding: 0 0.5rem;
+	border-radius: 0.375rem;
+	background: var(--color-admin);
+	color: var(--admin-on);
+	font-family: ui-sans-serif, system-ui, sans-serif;
+	font-size: 0.72rem;
+	font-weight: 700;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.admin-mark-label kbd {
+	padding: 0 0.25rem;
+	border-radius: 0.25rem;
+	background: color-mix(in srgb, var(--admin-on) 18%, transparent);
+	font: inherit;
+	font-weight: 800;
+}

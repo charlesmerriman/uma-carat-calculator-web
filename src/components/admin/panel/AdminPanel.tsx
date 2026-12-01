@@ -31,8 +31,12 @@ import type { AdminSection } from "../../../types/account"
 import { OguriSpinner } from "../../OguriSpinner"
 import { ScreenHeader } from "../../ScreenHeader"
 import { ADMIN_PANEL_PATH, adminSections, isSiteAdmin } from "../adminRoutes"
+// The admin's roles, parts and marks (also imported by AdminChrome): the panel
+// can open with Admin view off, when that chunk draws nothing.
+import "../admin.css"
 import { HistoryPage } from "./HistoryPage"
 import { LibraryTable } from "./LibraryTable"
+import { PartsPage } from "./PartsPage"
 import { RecordPage } from "./RecordPage"
 import { ScheduleBoard } from "./ScheduleBoard"
 import { SectionLayout } from "./SectionLayout"
@@ -83,6 +87,8 @@ const AdminPanel = () => {
 				<Routes>
 					{sections.includes("today") && <Route index element={<TodayPage />} />}
 					{sections.includes("history") && <Route path="history" element={<HistoryPage />} />}
+					{/* Every admin part on one page, for checking a theme. Linked from nowhere. */}
+					<Route path="parts" element={<PartsPage />} />
 					{TABLE_SECTIONS.filter((section) => sections.includes(section)).map((section) => (
 						<Route key={section} path={section} element={<SectionLayout section={section} />}>
 							{section === "content" && <Route path="schedule" element={<ScheduleBoard />} />}

@@ -7,11 +7,16 @@
  * pages too).
  */
 
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
+// The admin's roles, parts and marks. Imported here and by the panel, so the
+// stylesheet rides in the lazy chunks and never reaches a player.
+import "./admin.css"
 import { useAccount } from "../../services/AuthContext"
 import { useAdminView } from "../../services/adminModeStore"
 import { bindTray } from "../../services/adminTray"
+import { useSiteAdminSchema } from "../../services/siteAdminQueries"
 import { AdminLayer } from "./AdminLayer"
+import { capitalize } from "./form/adminStyles"
 import { AdminUndoKey } from "./AdminUndoKey"
 import { CommandBar } from "./CommandBar"
 import { AdminWindow } from "./AdminWindow"
@@ -28,13 +33,20 @@ const AdminChrome = () => {
 	const { account } = useAccount()
 	const handle = account?.username ?? null
 	useEffect(() => bindTray(handle), [handle])
+	// Each table's own name ("Uma banner"), for the label on the record under
+	// the pointer. From the schema, so the word is the admin's and lives once.
+	const schema = useSiteAdminSchema()
+	const labels = useMemo(
+		() => Object.fromEntries((schema.data?.resources ?? []).map((resource) => [resource.name, capitalize(resource.label)])),
+		[schema.data],
+	)
 	return (
 		<>
 			<AdminUndoKey />
 			<CommandBar />
 			{view && (
 				<>
-					<AdminLayer />
+					<AdminLayer labels={labels} />
 					<AdminWindow />
 					<AdminTimelineEvents />
 					<EditorCard key={serial} />
