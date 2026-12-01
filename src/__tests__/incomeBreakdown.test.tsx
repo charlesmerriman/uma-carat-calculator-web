@@ -107,6 +107,25 @@ describe("the income breakdown", () => {
 			expect(far.find((part) => part.key === key)?.entries?.length, key).toBeGreaterThan(0)
 		}
 	})
+
+	it("gives every recurring part its working, adding up to the part exactly, on every end date", () => {
+		// The working is shown only when it adds up (incomeWorking.addsUp), so a
+		// missing one here means the engine and the working have drifted apart.
+		for (const end of ends) {
+			for (const part of projection.incomeBreakdownTo(end).parts.filter((item) => item.kind === "recurring")) {
+				const pays = part.freeCarats || part.paidCarats || part.umaTickets || part.supportTickets || part.ssrShards
+				if (pays) expect(part.working, `${part.key} on ${end.toISOString()}`).toBeDefined()
+			}
+		}
+	})
+
+	it("works the daily carats as days x the blended rate, rounded up to the next 10", () => {
+		const end = new Date(day(24, "T21:59:59Z"))
+		const daily = projection.incomeBreakdownTo(end).parts.find((part) => part.key === "daily")
+		const rate = DEFAULT_CONSTANTS.daily_base_carats + DEFAULT_CONSTANTS.weekly_bonus_carats / 7
+		expect(daily?.working?.terms).toEqual([{ count: 24, unit: ["day", "days"], each: rate, pays: "freeCarats" }])
+		expect(daily?.freeCarats).toBe(Math.ceil((24 * rate) / 10) * 10)
+	})
 })
 
 describe("the trace card", () => {
@@ -123,6 +142,17 @@ describe("the trace card", () => {
 		fireEvent.click(dated.getByRole("button", { name: "Story event" }))
 		expect(currentAdminSelection()).toMatchObject({ resource: "gameevent", id: "11" })
 		closeAdminEditor(true)
+		publishTrace(null)
+	})
+
+	it("shows a recurring line's working under it", () => {
+		const end = day(24, "T21:59:59Z")
+		publishTrace({ id: "0", title: "A banner", end, breakdown: projection.incomeBreakdownTo(new Date(end)), clubRankId: 1, teamTrialsRankId: 1 })
+		render(<TraceCard id="0" />)
+		const daily = within(screen.getByRole("region", { name: "Every day" }))
+		// 24 days at 75 a day plus 150 a week: 2,314.29, rounded up to 2,320.
+		expect(daily.getByText("24 days × 96.43 carats = 2,314.29, rounded up to 2,320")).toBeInTheDocument()
+		expect(daily.getByText(/^\d+ weeks? × 2,500 carats$/)).toBeInTheDocument()
 		publishTrace(null)
 	})
 })

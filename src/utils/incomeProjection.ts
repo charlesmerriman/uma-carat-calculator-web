@@ -35,6 +35,7 @@ import {
 	raceRewardEntries,
 	throughoutEntries,
 } from "./incomeLedger"
+import { addsUp, recurringWorking, type IncomeWorking } from "./incomeWorking"
 import { startOfUtcDay } from "./utcDates"
 import { plannedBannerTimeline } from "./bannerHelpers"
 import { purchaseCarats } from "./campaignPurchases"
@@ -109,6 +110,8 @@ export interface IncomePart {
 	ssrCrystals: number
 	/** A dated part's rows: what each ledger row (or campaign purchase) adds. */
 	entries?: Array<{ name: string; at: Date; kind: string; sourceId: number | null; freeCarats: number; umaTickets: number; supportTickets: number; ssrShards: number }>
+	/** A recurring part's "count x amount", present only when it adds up to the part exactly (utils/incomeWorking.ts). */
+	working?: IncomeWorking
 }
 
 export interface IncomeBreakdown {
@@ -361,7 +364,27 @@ export function createIncomeProjection({
 				freeCarats: credit.freeCarats + credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
 			})),
 		}
-		return { totals, parts: parts.map((part) => (entries[part.key] ? { ...part, entries: entries[part.key] } : part)) }
+		// Each recurring part's working, from the engine's own counts and rates,
+		// kept only where it comes to the part exactly: never a sum that disagrees.
+		const working = recurringWorking(today, end, constants, {
+			teamTrialsPerWeek: teamTrialsRank?.income_amount ?? 0,
+			clubRankPerMonth: clubRank?.income_amount ?? 0,
+			dailyCaratPack: Boolean(userStatsData.daily_carat),
+			trainingPass: Boolean(userStatsData.training_pass),
+			monthlyShopTickets: Boolean(userStatsData.monthly_shop_tickets),
+			shopUmaTickets: userStatsData.shop_uma_tickets_bought,
+			shopSupportTickets: userStatsData.shop_support_tickets_bought,
+			miscEarnings: Boolean(userStatsData.misc_earnings),
+			customMiscEarningsMonthly: userStatsData.custom_misc_earnings_monthly,
+		})
+		return {
+			totals,
+			parts: parts.map((part) => {
+				const listed = entries[part.key] ? { ...part, entries: entries[part.key] } : part
+				const sum = working[part.key]
+				return sum && addsUp(sum, part) ? { ...listed, working: sum } : listed
+			}),
+		}
 	}
 
 	return { now, today, purchaseCredits, incomeTo, incomeBreakdownTo }

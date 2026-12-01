@@ -3332,7 +3332,10 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   breakdown from the same engine (`createIncomeProjection(...).incomeBreakdownTo(end)`) into
   `admin/traceStore.ts`, and the card draws `TraceCard`: recurring parts and dated parts with
   their ledger entries, each opening its record. `incomeTo` reads the same per-part values in
-  the same order, so no number changed (`incomeBreakdown.test.tsx`).
+  the same order, so no number changed (`incomeBreakdown.test.tsx`). A recurring part shows its
+  working ("24 days × 96.43 carats, rounded up to 2,320", `utils/incomeWorking.ts`), built
+  from the count functions `utils/cumulativeIncome.ts` sums with (`spanDays`,
+  `teamTrialsWeeks`, ...) and kept only when it adds up to the part exactly.
 - **Drafts from the game files** (PR 15): an editor opens with a seed (`adminSelection.EditorSeed`:
   fields, new inline rows, a note), which is only ever an unsaved draft. The Timeline's "Add a
   banner from the game files" (`tools/GameFilesTool.tsx`) drafts a window from an unmatched
