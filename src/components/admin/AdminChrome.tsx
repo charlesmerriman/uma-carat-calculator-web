@@ -7,7 +7,10 @@
  * pages too).
  */
 
+import { useEffect } from "react"
+import { useAccount } from "../../services/AuthContext"
 import { useAdminView } from "../../services/adminModeStore"
+import { bindTray } from "../../services/adminTray"
 import { AdminLayer } from "./AdminLayer"
 import { AdminUndoKey } from "./AdminUndoKey"
 import { CommandBar } from "./CommandBar"
@@ -20,6 +23,10 @@ const AdminChrome = () => {
 	// Keyed by the selection's serial: each new pick is a fresh card (its own
 	// stack of records, no draft carried over from the last).
 	const serial = useAdminSelectionSerial()
+	// The changes tray is this account's, kept on this device (PR 14).
+	const { account } = useAccount()
+	const handle = account?.username ?? null
+	useEffect(() => bindTray(handle), [handle])
 	return (
 		<>
 			<AdminUndoKey />

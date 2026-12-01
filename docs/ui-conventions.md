@@ -3325,6 +3325,11 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   never touched, so the autosave can't be armed (`calculatorProviderPlans.test.tsx` holds it).
   Previewed targets wear "Not saved" (`data-admin-preview`). The Encyclopedia and PvP pages,
   which read their own queries, show the saved values until Save.
+- **The changes tray** (PR 14, `services/adminTray.ts`, `ChangesTray.tsx` in the window): "Add
+  to changes" (content tables only, read from the cached schema's `tier`) sets an edit aside
+  with its version, draft and previews; it is kept in `localStorage` per account handle, shown
+  "Not saved" through the preview overlay, and reopening the record starts from it. "Publish
+  all" is one `/batch`; a 409 marks the moved record and writes nothing. Sign-out asks first.
 - **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin mode is on, caught
   in the capture phase so the site search's own Ctrl+K stays shut (its navbar button still
   works); the page's tools by name, then records by each table's own Django admin search.

@@ -22,15 +22,23 @@
  *
  * While there are edits, "What this save changes" sits above Save
  * (SaveImpact.tsx): the dates and bot posts that would move.
+ *
+ * THE CHANGES TRAY (PR 14, services/adminTray.ts): on a content table, "Add
+ * to changes" sets the edit aside to publish with others as one batch. The
+ * form then reads "In changes", and nothing is lost by closing it: reopening
+ * the record starts from the set-aside edit. Save still saves at once (and
+ * takes the edit out of the tray); Discard drops it from the tray too.
  */
 
 import { useEffect, useState } from "react"
-import { Save } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
+import { ListPlus, Save } from "lucide-react"
 import type { AdminRecord, DeletePreview } from "../../../types/siteAdmin"
 import { setFormUnsaved } from "../../../services/adminUndo"
 import { setPreviews } from "../../../services/adminPreviewStore"
-import { SiteAdminError } from "../../../services/siteAdminFetchCalls"
-import { usePublish } from "../../../services/siteAdminQueries"
+import { addToTray, dropFromTray, trayEditFor, useTray } from "../../../services/adminTray"
+import { SiteAdminError, type SiteAdminSchema } from "../../../services/siteAdminFetchCalls"
+import { siteAdminKeys, usePublish } from "../../../services/siteAdminQueries"
 import { AdminDialog } from "./AdminDialog"
 import { FieldInput } from "./FieldInput"
 import { InlineRows } from "./InlineRows"
@@ -54,11 +62,18 @@ type Problem =
 	| { kind: "conflict"; current: AdminRecord }
 	| { kind: "removals"; preview: DeletePreview }
 
+/** The record's set-aside edit, when it was made against this very version. */
+function currentTrayEdit(record: AdminRecord) {
+	const edit = trayEditFor(record.resource, record.id)
+	return edit && edit.body.version === record.version ? edit : undefined
+}
+
 export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: RecordFormProps) => {
 	const publish = usePublish()
 	const [record, setRecord] = useState(loaded)
-	const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
-	const [pictures, setPictures] = useState<Record<string, string | null>>({})
+	// An edit set aside in the tray for this record is where the form starts.
+	const [draft, setDraft] = useState<Draft>(() => currentTrayEdit(loaded)?.draft ?? EMPTY_DRAFT)
+	const [pictures, setPictures] = useState<Record<string, string | null>>(() => currentTrayEdit(loaded)?.pictures ?? {})
 	const [errors, setErrors] = useState<Map<string, string[]>>(new Map())
 	const [saving, setSaving] = useState(false)
 	const [problem, setProblem] = useState<Problem | null>(null)
@@ -66,6 +81,20 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 	const [token] = useState(() => Symbol("record form"))
 	const [seenVersion, setSeenVersion] = useState(loaded.version)
 	const dirty = isDirty(draft)
+	useTray()
+	const trayed = trayEditFor(record.resource, record.id)
+	// Set aside against an older version: someone saved since. Never applied
+	// quietly (a save would write over theirs): the form says so, and the
+	// editor chooses.
+	const stale = Boolean(trayed && trayed.body.version !== record.version)
+	const inTray = Boolean(trayed && !stale && JSON.stringify(trayed.draft) === JSON.stringify(draft))
+	// Edits not yet anywhere safe: not saved, not set aside in the tray.
+	const unsaved = dirty && !inTray
+	// Only content waits in the tray (tier A); a person's record saves at once.
+	// Read from the schema the panel and the window have already loaded: no
+	// request of the form's own (none at all if it isn't there yet).
+	const schema = useQueryClient().getQueryData<SiteAdminSchema>(siteAdminKeys.schema)
+	const trayable = record.id !== null && schema?.resources.find((item) => item.name === record.resource)?.tier === "A"
 
 	// A newer copy handed in from outside: shown when nothing would be lost.
 	if (loaded.version !== seenVersion) {
@@ -73,20 +102,20 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 		if (!dirty && !saving) setRecord(loaded)
 	}
 
-	useEffect(() => onDirty?.(dirty), [dirty, onDirty])
+	useEffect(() => onDirty?.(unsaved), [unsaved, onDirty])
 	useEffect(() => {
-		setFormUnsaved(token, dirty)
+		setFormUnsaved(token, unsaved)
 		return () => setFormUnsaved(token, false)
-	}, [token, dirty])
+	}, [token, unsaved])
 	// The page shows these edits before they are saved (PR 13), marked "Not saved".
 	useEffect(() => setPreviews(token, previewsOf(record, draft, pictures)), [token, record, draft, pictures])
 	useEffect(() => () => setPreviews(token, []), [token])
 	useEffect(() => {
-		if (!dirty) return
+		if (!unsaved) return
 		const warn = (event: BeforeUnloadEvent) => event.preventDefault()
 		window.addEventListener("beforeunload", warn)
 		return () => window.removeEventListener("beforeunload", warn)
-	}, [dirty])
+	}, [unsaved])
 
 	const save = async (base: AdminRecord, edits: Draft, confirmRemovals?: number) => {
 		setSaving(true)
@@ -98,6 +127,7 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 			setPictures({})
 			setProblem(null)
 			setSaved(true)
+			if (base.id !== null) dropFromTray(base.resource, base.id)
 			onSaved?.(next)
 		} catch (failure) {
 			if (failure instanceof SiteAdminError && failure.status === 409 && failure.body.code === "confirm_removals") {
@@ -129,6 +159,20 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 				void save(record, draft)
 			}}
 		>
+			{stale && trayed && (
+				<div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-gray-100">
+					<span className="mr-auto">This changed since you set your edit aside.</span>
+					<button type="button" className={ADMIN_BUTTON} onClick={() => {
+						update(trayed.draft)
+						setPictures(trayed.pictures)
+					}}>
+						Use my edit
+					</button>
+					<button type="button" className={ADMIN_BUTTON} onClick={() => dropFromTray(record.resource, record.id as number)}>
+						Drop it
+					</button>
+				</div>
+			)}
 			{record.sources && <SourceLinks links={record.sources} />}
 			{record.layout.map((section, index) => (
 				<section key={`${section.title}-${index}`} className={`${ADMIN_CARD} flex flex-col gap-1 p-4`}>
@@ -175,11 +219,30 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 					{record.id !== null && <SaveImpact resource={record.resource} id={record.id} body={dirty ? toSaveBody(record, draft) : null} />}
 					<div className="flex items-center justify-end gap-3">
 						<span className="mr-auto text-sm text-gray-400" aria-live="polite">
-							{dirty ? "Unsaved changes" : saved ? "Saved" : ""}
+							{inTray ? "In changes" : dirty ? "Unsaved changes" : saved ? "Saved" : ""}
 						</span>
 						{dirty && (
-							<button type="button" className={ADMIN_BUTTON} onClick={() => update(EMPTY_DRAFT)}>
+							<button type="button" className={ADMIN_BUTTON} onClick={() => {
+								update(EMPTY_DRAFT)
+								if (record.id !== null) dropFromTray(record.resource, record.id)
+							}}>
 								Discard
+							</button>
+						)}
+						{trayable && dirty && !inTray && record.id !== null && (
+							<button type="button" className={ADMIN_BUTTON} onClick={() => {
+								addToTray({
+									resource: record.resource,
+									id: record.id as number,
+									label: record.label,
+									body: toSaveBody(record, draft),
+									draft,
+									pictures,
+									previews: previewsOf(record, draft, pictures),
+								})
+							}}>
+								<ListPlus className="h-4 w-4" aria-hidden="true" />
+								Add to changes
 							</button>
 						)}
 						<button type="submit" className={ADMIN_PRIMARY} disabled={saving || (!dirty && record.id !== null)}>
