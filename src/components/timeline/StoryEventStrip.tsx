@@ -1,5 +1,6 @@
 import { useAdminTarget } from "../../hooks/useAdminTarget"
-import { useId, useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react"
+import { useAdminTimelineEvents, type AdminTimelineEvents } from "../../services/adminTimelineEvents"
+import { useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpRight } from "lucide-react"
 import type { StoryEvent, StoryEventCard, StoryEventUma } from "../../types"
@@ -60,6 +61,7 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 	const umas = storyEventUmas(event)
 	const oshiIds = useOshiIds()
 	const adminTarget = useAdminTarget("storyevent", event.id)
+	const admin = useAdminTimelineEvents()
 	return (
 		<section
 			{...adminTarget}
@@ -83,6 +85,7 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 						{label}
 					</span>
 					{event.is_predicted && <PredictedBadge />}
+					{admin && <AdminEventControls admin={admin} event={event} />}
 				</div>
 				<h4 className="mt-1 text-lg leading-snug font-semibold text-balance text-gray-100">{name}</h4>
 				{/* No claim date: players read it as the event's start (Daptrius,
@@ -307,5 +310,54 @@ function FreeRewardTile({ kind, id, href, art, name, title, purpose, mustGet, ta
 				"w-80"
 			)}
 		</>
+	)
+}
+
+/**
+ * Admin view only (`admin` is null for a player): whether players see this
+ * event, its switch, and "start a new event from this one". The admin's own
+ * controls (`data-admin-chrome`), so a click on them is theirs and a click
+ * anywhere else on the row still opens the editor card. Nothing is dimmed: the
+ * chip and the switch say it (notes/carat-data-sheet-plan.md, PR 8).
+ */
+function AdminEventControls({ admin, event }: { admin: AdminTimelineEvents; event: StoryEvent }) {
+	const shown = !admin.hidden.some((hidden) => hidden.id === event.id)
+	const [busy, setBusy] = useState(false)
+	const flip = async () => {
+		setBusy(true)
+		try {
+			await admin.setShown(event.id, !shown)
+		} finally {
+			setBusy(false)
+		}
+	}
+	return (
+		<span data-admin-chrome="" className="ml-auto flex items-center gap-3 text-xs font-semibold">
+			{!shown && (
+				<span className="rounded-full border border-admin px-2 py-px whitespace-nowrap text-admin">
+					Hidden from players
+				</span>
+			)}
+			<button
+				type="button"
+				onClick={() => admin.startFrom(event.id)}
+				className="whitespace-nowrap text-gray-300 transition hover:text-admin"
+			>
+				New from this
+			</button>
+			<button
+				type="button"
+				role="switch"
+				aria-checked={shown}
+				disabled={busy}
+				onClick={() => void flip()}
+				className="flex items-center gap-2 whitespace-nowrap text-gray-200 disabled:opacity-60"
+			>
+				Show on Timeline
+				<span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition ${shown ? "bg-admin" : "bg-gray-600"}`}>
+					<span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${shown ? "translate-x-4" : "translate-x-0.5"}`} />
+				</span>
+			</button>
+		</span>
 	)
 }

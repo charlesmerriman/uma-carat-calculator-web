@@ -77,6 +77,36 @@ function eventPaysInWindow(row: ParsedLedgerRow, now: Date, end: Date): boolean 
 	return row.kind === "event" && row.parsedDate >= now && row.parsedDate <= end
 }
 
+/**
+ * The carats an event row pays within `now <= instant <= end`.
+ *
+ * A row from the event rows themselves (the backend's `event_income_source`
+ * "events") may pay over several days: `day_carats[i]` lands at `payouts[i]`
+ * (backend `reward_schedule.py`), so a banner that ends two days into a
+ * four-day story event counts the two days paid by then. Any other row, or
+ * one whose lists don't line up, pays all of `carats` at `date`.
+ * notes/carat-data-sheet-plan.md, "The income rule".
+ */
+export function eventCaratsInWindow(row: ParsedLedgerRow, now: Date, end: Date): number {
+	if (row.kind !== "event") return 0
+	const days = row.day_carats
+	if (days?.length && days.length === row.parsedPayouts.length) {
+		let carats = 0
+		days.forEach((amount, index) => {
+			const at = row.parsedPayouts[index]
+			if (at >= now && at <= end) carats += amount
+		})
+		return carats
+	}
+	return eventPaysInWindow(row, now, end) ? row.carats : 0
+}
+
+/** Whether an event row pays anything within the window: the one rule the
+ * sum and the entry list below both read. */
+function eventCountsInWindow(row: ParsedLedgerRow, now: Date, end: Date): boolean {
+	return eventPaysInWindow(row, now, end) || eventCaratsInWindow(row, now, end) > 0
+}
+
 export function cumulativeEventRewards(
 	ledger: ParsedLedgerRow[],
 	now: Date,
@@ -85,8 +115,10 @@ export function cumulativeEventRewards(
 	const total = { ...NO_REWARDS }
 
 	for (const row of ledger) {
+		if (!eventCountsInWindow(row, now, end)) continue
+		total.carats += eventCaratsInWindow(row, now, end)
+		// Tickets, shards and crystals always arrive at the start.
 		if (!eventPaysInWindow(row, now, end)) continue
-		total.carats += row.carats
 		total.umaTickets += row.uma_tickets
 		total.supportTickets += row.support_tickets
 		total.ssrShards += row.ssr_shards
@@ -99,12 +131,19 @@ export function cumulativeEventRewards(
 }
 
 /**
- * The rows cumulativeEventRewards adds, one by one (Admin mode's "where a
- * number comes from", notes/admin-mode-plan.md PR 16). The same rule
- * (eventPaysInWindow), so the list and the sum cannot disagree.
+ * The rows cumulativeEventRewards adds, one by one, each with what it adds
+ * (Admin mode's "where a number comes from", notes/admin-mode-plan.md PR 16).
+ * The same rule (eventCountsInWindow, eventCaratsInWindow), so the list and
+ * the sum cannot disagree.
  */
-export function eventRewardEntries(ledger: ParsedLedgerRow[], now: Date, end: Date): ParsedLedgerRow[] {
-	return ledger.filter((row) => eventPaysInWindow(row, now, end))
+export function eventRewardEntries(
+	ledger: ParsedLedgerRow[],
+	now: Date,
+	end: Date
+): Array<{ row: ParsedLedgerRow; carats: number; itemsCount: boolean }> {
+	return ledger
+		.filter((row) => eventCountsInWindow(row, now, end))
+		.map((row) => ({ row, carats: eventCaratsInWindow(row, now, end), itemsCount: eventPaysInWindow(row, now, end) }))
 }
 
 /**

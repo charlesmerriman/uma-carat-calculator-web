@@ -63,6 +63,7 @@ import type {
 } from "../../types"
 import { nameMatches } from "../../utils/searchText"
 import { useAdminTools, type AdminTool } from "../admin/adminTools"
+import { useAdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { openAdminEditor, openAdminTool } from "../admin/adminSelection"
 
 const PAGE_SIZE = 10
@@ -81,7 +82,7 @@ const TIMELINE_TOOLS: readonly AdminTool[] = [
 	{ id: "add-step-up", label: "Add a step-up", adds: "bannerstepup", run: () => openAdminEditor("bannerstepup") },
 	{ id: "add-cm", label: "Add a Champions Meeting", adds: "championsmeeting", run: () => openAdminEditor("championsmeeting") },
 	{ id: "add-loh", label: "Add a League of Heroes", adds: "leagueofheroes", run: () => openAdminEditor("leagueofheroes") },
-	{ id: "add-free-card", label: "Add a free card event", adds: "storyevent", run: () => openAdminEditor("storyevent") },
+	{ id: "add-free-card", label: "Add an event", adds: "storyevent", run: () => openAdminEditor("storyevent") },
 	{ id: "add-campaign", label: "Add a campaign", adds: "anniversaryevent", run: () => openAdminEditor("anniversaryevent") },
 	{ id: "add-scenario", label: "Add a scenario", adds: "scenario", run: () => openAdminEditor("scenario") },
 	{ id: "add-legend-race", label: "Add a legend race batch", adds: "dailylegendracerelease", run: () => openAdminEditor("dailylegendracerelease") },
@@ -486,9 +487,13 @@ export const Timeline = () => {
 
 	// Story events by the banner they run with. Each shows as a row beneath
 	// that banner's card. Defaulted for test fixtures and older payloads.
+	// In Admin view the events players don't see join them, each marked and
+	// with its switch (notes/carat-data-sheet-plan.md, PR 8). Null for a
+	// player: the admin chunk fills it.
+	const adminEvents = useAdminTimelineEvents()
 	const storyEventsForBanner = useMemo(
-		() => storyEventsByBanner(storyEventData ?? []),
-		[storyEventData]
+		() => storyEventsByBanner([...(storyEventData ?? []), ...(adminEvents?.hidden ?? [])]),
+		[storyEventData, adminEvents]
 	)
 
 	// Banners nested inside BannerTimelineForViewing have banner_timeline omitted by the API serializer.

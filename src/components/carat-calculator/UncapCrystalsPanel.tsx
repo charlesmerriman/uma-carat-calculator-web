@@ -61,7 +61,7 @@ const CrystalCell = ({ value, selected, green, unit, className = "" }: { value: 
 )
 
 export const UncapCrystalsPanel = () => {
-	const { userStatsData, gameEventsData, incomeLedger, championsMeetingRankData, leagueOfHeroesRankData, supportBannerData, calculationConstants } =
+	const { userStatsData, incomeLedger, championsMeetingRankData, leagueOfHeroesRankData, supportBannerData, calculationConstants } =
 		useCalculatorData()
 	// Lazy initialiser: read storage once, on mount, not on every render.
 	const [selectedBannerId, setSelectedBannerId] = useState<string | null>(readSelectedBannerId)
@@ -98,7 +98,6 @@ export const UncapCrystalsPanel = () => {
 	// lists here would put this panel a day out of step with the banner rows.
 	const crystals = useUncapCrystals(
 		userStatsData,
-		gameEventsData,
 		incomeLedger,
 		championsMeetingRankData,
 		leagueOfHeroesRankData,

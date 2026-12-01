@@ -189,6 +189,15 @@ A flat, date-sorted row per reward instant, built server-side from `GameEvent`,
 `ChampionsMeeting` and `LeagueOfHeroes`. See `backend/docs/api-reference.md`
 (`IncomeLedgerRow`) for the field-by-field contract. Four things matter here:
 
+- **Event income has two sources, one at a time.** The backend builds the `event` rows
+  from `GameEvent` (the default) or from the event rows themselves once
+  `CalculationConstants.event_income_source` is `events`
+  (`notes/carat-data-sheet-plan.md`). The second kind of row may pay over several days:
+  `day_carats[i]` lands at `payouts[i]`, and `eventCaratsInWindow` counts the days with
+  `now <= instant <= E`, so a banner ending two days into a four-day story event gets two
+  days. Tickets and shards come at `date`. The Uncap Crystals panel reads its event shards
+  from the same ledger rows (`useUncapCrystals`), so it follows the same switch.
+
 - **`date` is when the reward lands** — an event's start; a race event's **end,
   less that kind's lead time**. A Champions Meeting pays out at the daily reset a
   day before its window closes (22:00:00, the end less 23:59:59), so its row is a

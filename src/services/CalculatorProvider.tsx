@@ -20,6 +20,7 @@ import type {
 	AnniversaryEvent,
 	Scenario,
 	DailyLegendRaceRelease,
+	LegendRaceEvent,
 	StoryEvent,
 	UserPlannedPurchase,
 	UserStepUpSelection,
@@ -128,6 +129,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const [anniversaryEventData, setAnniversaryEventData] = useState<AnniversaryEvent[]>([])
 	const [scenarioData, setScenarioData] = useState<Scenario[]>([])
 	const [dailyLegendRaceData, setDailyLegendRaceData] = useState<DailyLegendRaceRelease[]>([])
+	const [legendRaceEventData, setLegendRaceEventData] = useState<LegendRaceEvent[]>([])
 	const [storyEventData, setStoryEventData] = useState<StoryEvent[]>([])
 	const [userPlannedPurchaseData, setUserPlannedPurchaseData] = useState<UserPlannedPurchase[]>([])
 	const [userStepUpSelectionData, setUserStepUpSelectionData] = useState<UserStepUpSelection[]>([])
@@ -353,10 +355,12 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// before the API one, and the Legend Races page must show its
 		// empty state then, not crash on undefined.
 		setDailyLegendRaceData(data.daily_legend_race_data ?? [])
+		setLegendRaceEventData(data.legend_race_event_data ?? [])
 		// Defaulted like the legend races: the web deploy can land before
 		// the API's, and the Timeline then shows no story events.
 		setStoryEventData(data.story_event_data ?? [])
-		setGameEventsData(data.events_data)
+		// `?? []`: a later API drops game events (notes/carat-data-sheet-plan.md, PR 11).
+		setGameEventsData(data.events_data ?? [])
 		setChampionsMeetingData(data.champions_meeting_data)
 		setLeagueOfHeroesData(data.league_of_heroes_event_data)
 		// Defaulted like the campaign keys above: an older API (or a
@@ -1113,6 +1117,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		anniversaryEventData: previewed?.anniversaryEventData ?? anniversaryEventData,
 		scenarioData: previewed?.scenarioData ?? scenarioData,
 		dailyLegendRaceData: previewed?.dailyLegendRaceData ?? dailyLegendRaceData,
+		legendRaceEventData,
 		storyEventData: previewed?.storyEventData ?? storyEventData,
 		userPlannedPurchaseData,
 		userStepUpSelectionData,
