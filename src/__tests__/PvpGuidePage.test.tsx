@@ -1,5 +1,7 @@
+import * as adminModeStore from "../services/adminModeStore"
+import * as adminSelection from "../components/admin/adminSelection"
 import type { ReactNode } from "react"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, useLocation } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SiteContentContext } from "../services/SiteContentContext"
@@ -1184,5 +1186,44 @@ describe("PvpGuidePage comments", () => {
 		fireEvent.click(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: "All" }))
 		fireEvent.click(screen.getByRole("button", { name: "Open Front, 1 comment" }))
 		expect(screen.getByTestId("location").textContent).toContain("style=front")
+	})
+})
+
+/** The editor's current selection, read through the store's own hook. */
+function adminSelectionNow() {
+	let value: ReturnType<typeof adminSelection.useAdminSelection> = null
+	const Probe = () => {
+		value = adminSelection.useAdminSelection()
+		return null
+	}
+	render(<Probe />)
+	return value
+}
+
+describe("PvpGuidePage in Admin view (notes/admin-mode-plan.md, PR 6)", () => {
+	afterEach(() => {
+		act(() => {
+			adminModeStore.clearAdminFlags()
+			adminSelection.closeAdminEditor()
+		})
+	})
+
+	it("ends the event picker with a + that adds the next Champions Meeting", async () => {
+		act(() => {
+			adminModeStore.setAdminMode(true)
+			adminModeStore.setAdminView(true)
+		})
+		respond(404)
+		renderPage("/app/pvp?event=cm-10")
+		fireEvent.click(await screen.findByRole("button", { name: "Add a Champions Meeting" }))
+		const selection = adminSelectionNow()
+		expect(selection).toMatchObject({ kind: "record", resource: "championsmeeting", id: null, initial: { cm_number: "12" } })
+	})
+
+	it("draws no + for a player", async () => {
+		respond(404)
+		renderPage("/app/pvp?event=cm-10")
+		await screen.findByRole("combobox", { name: "Event" })
+		expect(screen.queryByRole("button", { name: "Add a Champions Meeting" })).toBeNull()
 	})
 })

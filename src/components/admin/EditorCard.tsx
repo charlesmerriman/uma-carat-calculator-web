@@ -18,6 +18,7 @@
 
 import { useState } from "react"
 import { Link } from "react-router-dom"
+import { useQueryClient } from "@tanstack/react-query"
 import { ChevronLeft, ExternalLink, LayoutDashboard, X } from "lucide-react"
 import { refreshCatalogueIfMounted } from "../../services/catalogueRefresh"
 import { useRecord, useSiteAdminSchema } from "../../services/siteAdminQueries"
@@ -50,7 +51,9 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 	])
 	const [dirty, setDirty] = useState(false)
 	const top = stack[stack.length - 1]
-	const record = useRecord(top.resource, top.id)
+	// The first step's add form carries the tool's prefill (the next CM number).
+	const record = useRecord(top.resource, top.id, stack.length === 1 ? selection.initial : undefined)
+	const queryClient = useQueryClient()
 	const schema = useSiteAdminSchema()
 	const meta = schema.data?.resources.find((resource) => resource.name === top.resource)
 	const okToLeave = () => !dirty || window.confirm("Leave without saving your changes?")
@@ -118,6 +121,9 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 						onOpenRow={(resource, id) => okToLeave() && setStack((prev) => [...prev, { resource, id: String(id) }])}
 						onSaved={(saved) => {
 							void refreshCatalogueIfMounted()
+							// The page's own caches too (a PvP guide's event, an Encyclopedia
+							// page): everything but the admin's, which the save refreshed.
+							void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "site-admin" })
 							if (top.id === null && saved.id !== null) {
 								setStack((prev) => [...prev.slice(0, -1), { resource: top.resource, id: String(saved.id) }])
 							}

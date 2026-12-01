@@ -117,9 +117,17 @@ export function isDirty(draft: Draft): boolean {
 	)
 }
 
-/** The save body: only what changed, with the version the record was read at. */
+/**
+ * The save body: only what changed, with the version the record was read at.
+ * A NEW record sends every value its form shows too, since the save is a
+ * fresh request: a value prefilled on the add form (the next CM number) that
+ * the editor left alone is still what they are saving.
+ */
 export function toSaveBody(record: AdminRecord, draft: Draft, confirmRemovals?: number): SaveBody {
-	const body: SaveBody = { fields: { ...draft.fields } }
+	const shown = record.id === null
+		? Object.fromEntries(Object.entries(record.values).filter(([, value]) => value !== null && value !== "" && !(Array.isArray(value) && value.length === 0)))
+		: {}
+	const body: SaveBody = { fields: { ...shown, ...draft.fields } }
 	if (record.version) body.version = record.version
 	const inlines: NonNullable<SaveBody["inlines"]> = {}
 	for (const [prefix, rows] of Object.entries(draft.rows)) {

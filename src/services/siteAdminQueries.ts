@@ -26,7 +26,7 @@ export const siteAdminKeys = {
 	resource: (resource: string) => [ROOT, "resource", resource] as const,
 	list: (resource: string, query: string) => [ROOT, "resource", resource, "list", query] as const,
 	record: (resource: string, id: number | string) => [ROOT, "resource", resource, "record", String(id)] as const,
-	blank: (resource: string) => [ROOT, "resource", resource, "new"] as const,
+	blank: (resource: string, initial = "") => [ROOT, "resource", resource, "new", initial] as const,
 	changes: (query: string) => [ROOT, "changes", query] as const,
 }
 
@@ -47,10 +47,13 @@ export function useResourceList(resource: string, query: string) {
 	})
 }
 
-export function useRecord(resource: string, id: number | string | null) {
+/** A record, or with id null the add form, prefilled by `initial` (field: value). */
+export function useRecord(resource: string, id: number | string | null, initial?: Record<string, string>) {
+	const prefill = initial ? new URLSearchParams(initial).toString() : ""
 	return useQuery({
-		queryKey: id === null ? siteAdminKeys.blank(resource) : siteAdminKeys.record(resource, id),
-		queryFn: ({ signal }) => siteAdminFetch<AdminRecord>(id === null ? `${resource}/new` : `${resource}/${id}`, { signal }),
+		queryKey: id === null ? siteAdminKeys.blank(resource, prefill) : siteAdminKeys.record(resource, id),
+		queryFn: ({ signal }) =>
+			siteAdminFetch<AdminRecord>(id === null ? `${resource}/new${prefill ? `?${prefill}` : ""}` : `${resource}/${id}`, { signal }),
 	})
 }
 

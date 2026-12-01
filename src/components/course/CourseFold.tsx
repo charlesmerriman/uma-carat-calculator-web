@@ -17,6 +17,7 @@
  *
  * PvP only: the Timeline's drawer draws its own map and never folds.
  */
+import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { useEffect } from "react"
 import { ChevronDown } from "lucide-react"
 import type { RaceCourse, RaceEvent } from "../../types"
@@ -51,15 +52,23 @@ export default function CourseFold({ course, event, guide, place }: {
 	// where no chip is left to click a pin off and it would hold the map open).
 	// Here and not in CourseSection, which unmounts on every fold.
 	useEffect(() => clearCoursePins, [course.id, place])
+	// Admin view: the map is its course record (notes/admin-mode-plan.md, PR 6).
+	const adminTarget = useAdminTarget("racecourse", course.id)
 	const open = lit || (choice ?? (place === "guide" && !narrow))
 
-	if (open) return <CourseSection course={course} event={event} guide={guide} onFold={() => {
-		// A pinned skill would hold the map open (`lit`), so hiding it unpins.
-		clearCoursePins()
-		setMapOpen(place, false)
-	}} />
+	if (open) {
+		const section = (
+			<CourseSection course={course} event={event} guide={guide} onFold={() => {
+				// A pinned skill would hold the map open (`lit`), so hiding it unpins.
+				clearCoursePins()
+				setMapOpen(place, false)
+			}} />
+		)
+		// Wrapped only while Admin view marks it: a player's markup is unchanged.
+		return adminTarget["data-admin"] ? <div {...adminTarget}>{section}</div> : section
+	}
 	return (
-		<div id={COURSE_MAP_ID} className="border-t border-gray-700/70 p-3 sm:p-4">
+		<div {...adminTarget} id={COURSE_MAP_ID} className="border-t border-gray-700/70 p-3 sm:p-4">
 			<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
 				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
 				<span className="text-sm text-gray-300">{courseName(course)}</span>
