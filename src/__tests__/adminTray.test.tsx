@@ -99,7 +99,7 @@ describe("an edit set aside before someone else saved", () => {
 		act(() => addToTray({ ...trayed("Mine"), body: { version: "older", fields: { name: "Mine" } } }))
 		renderIn(<RecordForm record={banner} />)
 		expect(screen.getByRole("alert")).toHaveTextContent("This changed since you set your edit aside.")
-		expect(screen.getByLabelText(/^Name/)).toHaveValue(banner.values.name)
+		expect(screen.getByLabelText(/^Name/)).toHaveValue(banner.values.name as string)
 		fireEvent.click(screen.getByRole("button", { name: "Use my edit" }))
 		expect(screen.getByLabelText(/^Name/)).toHaveValue("Mine")
 		expect(screen.getByText("Unsaved changes")).toBeInTheDocument()
