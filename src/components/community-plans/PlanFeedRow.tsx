@@ -19,13 +19,22 @@
  * (CommunityPlansPage passes it as `children`), so a screen reader meets it
  * right after the row that opened it.
  *
+ * A WAY BACK OUT, PINNED (Daptrius, 2026-11-30: "needs some kind of way to
+ * collapse it again once the user has scrolled past the top bit"). An open
+ * post can run to many screens, and its chevron scrolls away with the row.
+ * Once the row has gone up under the pinned bars, a "Collapse" button pins to
+ * the top of the open post (CollapsePin below). It sticks only while the post
+ * is on screen, because `sticky` stays inside its parent, the post. Clicking
+ * it scrolls back to the row and then closes the post, so the reader is on
+ * the row they just closed, not somewhere further down the list.
+ *
  * A supporter's row takes their gallery look from `poster.gallery_style`
  * alone (decision 15): `ssr` the quiet foil panel, `sr` / `rose` an edge from
  * `[data-gallery-style]`. The tier name stays as text in the poster line.
  */
 
-import type { ReactNode } from "react"
-import { ChevronRight } from "lucide-react"
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { ChevronRight, ChevronUp } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { formatDate } from "../../utils/dateFormat"
@@ -33,6 +42,7 @@ import { plural } from "../../utils/planTotals"
 import { FramedUma } from "../FramedUma"
 import { BannerTypeIcon } from "../carat-calculator/BannerTypeBadge"
 import { GalleryVote, PosterLine, YouChip } from "../pvp/gallery/GalleryBits"
+import { SECONDARY_BUTTON_SMALL } from "../pvp/gallery/galleryStyles"
 import type { PlanFilterChoices, PlanLeadBanner, PlanPostRow } from "../../types/gallery"
 import { FramedCard } from "../FramedCard"
 import { cardFrameArt } from "../../utils/cardFrame"
@@ -132,6 +142,90 @@ function LeadTile({ lead }: { lead: PlanLeadBanner }) {
 	return <span className={`${tile} rounded-md bg-gray-700`} aria-hidden="true" />
 }
 
+/**
+ * How far down the viewport the pinned bars reach: the navbar plus the
+ * screen's tab bar on the tallest layout (the phone, about 110px), with a
+ * little room. A row above this line is out of sight even though the browser
+ * still counts it as on screen, so the observer's box starts below it.
+ */
+const PINNED_BARS_MARGIN = "-120px 0px 0px 0px"
+
+/**
+ * The open post's "Collapse" button, pinned under the navbar and the screen
+ * bar while the row's own chevron is out of sight.
+ *
+ * WHY A ZERO-HEIGHT ANCHOR. The sticky box is zero tall and the button hangs
+ * below it (absolute), so showing or hiding the button never moves the post
+ * by a pixel. Same trick as ScreenHeader's compact bar.
+ *
+ * WHERE IT STICKS: the same three cases as the Encyclopedia's finder
+ * (encyclopedia.css, .enc-finder). Where the document scrolls: under the
+ * navbar, the phone's wordmark row while it shows (--navbar-reveal), and the
+ * screen bar. On a wide but short window there is no wordmark row. In the
+ * desktop /app shell the page scrolls inside its own box below the navbar,
+ * so only the screen bar.
+ */
+function CollapsePin({ headRef, rowRef, titleRef, onCollapse }: {
+	/** The row's top line (vote, title, chevron): the part that must be gone. */
+	headRef: RefObject<HTMLDivElement | null>
+	/** The whole <li>, scrolled back into view on collapse. */
+	rowRef: RefObject<HTMLLIElement | null>
+	/** The row's title button, where focus goes once this button is gone. */
+	titleRef: RefObject<HTMLButtonElement | null>
+	onCollapse: () => void
+}) {
+	const [rowGone, setRowGone] = useState(false)
+
+	useEffect(() => {
+		const head = headRef.current
+		// No observer in a browser without one: the button stays hidden and the
+		// row's own chevron is the only way to close.
+		if (!head || typeof IntersectionObserver === "undefined") return
+		const observer = new IntersectionObserver(
+			(entries) => {
+				// One target, but a fast scroll can queue several entries for it
+				// before the callback runs: the LAST is where the row is now.
+				const entry = entries[entries.length - 1]
+				// Gone = scrolled up past the bars. A row below the viewport is out of
+				// the box too, but then so is the post, so the pin couldn't show anyway;
+				// checking the direction keeps the state honest all the same.
+				const barsBottom = entry.rootBounds?.top ?? 0
+				setRowGone(!entry.isIntersecting && entry.boundingClientRect.bottom <= barsBottom)
+			},
+			{ rootMargin: PINNED_BARS_MARGIN },
+		)
+		observer.observe(head)
+		return () => observer.disconnect()
+	}, [headRef])
+
+	const collapse = () => {
+		// Scroll first, while the post still holds the page's height. Closing
+		// first would pull the list up under the reader and leave them wherever
+		// it lands. The scroll padding (index.css) parks the row below the bars.
+		rowRef.current?.scrollIntoView({ block: "start" })
+		// This button unmounts with the post, which would drop keyboard focus to
+		// <body>. The row's title is the control that reopens it, so focus goes
+		// there; preventScroll, because the scroll above already placed the row.
+		titleRef.current?.focus({ preventScroll: true })
+		onCollapse()
+	}
+
+	return (
+		<div className="sticky top-[calc(var(--navbar-h,4.125rem)_+_var(--navbar-reveal,0px)_+_var(--screen-tabs-h))] z-20 h-0 desktop-nav:top-[calc(var(--navbar-h,4.125rem)_+_var(--screen-tabs-h))] app-shell:top-(--screen-tabs-h)">
+			{rowGone && (
+				<button
+					type="button"
+					onClick={collapse}
+					className={`${SECONDARY_BUTTON_SMALL} absolute right-0 top-2 bg-gray-800 shadow-lg`}
+				>
+					<ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+					Collapse
+				</button>
+			)}
+		</div>
+	)
+}
+
 export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: {
 	row: PlanPostRow
 	/** The feed's filter choices: where each chip's words come from. */
@@ -158,9 +252,13 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 		row.plan.has_income && "Income",
 	].filter((chip): chip is string => typeof chip === "string" && chip !== "")
 	const spendingChip = label(choices?.spending, row.spending)
+	const rowRef = useRef<HTMLLIElement>(null)
+	const headRef = useRef<HTMLDivElement>(null)
+	const titleRef = useRef<HTMLButtonElement>(null)
 
 	return (
 		<li
+			ref={rowRef}
 			data-plan-row={row.public_id}
 			data-gallery-style={look ?? undefined}
 			className={`scroll-mt-4 ${look === "ssr" ? "ssr-panel ssr-panel--quiet rounded-xl border" : "card-panel"}`}
@@ -168,7 +266,7 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 			{/* One wrapper per part, so .ssr-panel's "every child above the
 			    surface" rule lands on them and the stretched button inside the
 			    row can still be absolute. */}
-			<div className={`${PLAN_ROW_GRID} relative px-3 py-2.5`}>
+			<div ref={headRef} className={`${PLAN_ROW_GRID} relative px-3 py-2.5`}>
 				<div className="relative z-[2] self-start @2xl/plans:self-center">
 					<GalleryVote post={row} layout="column" />
 				</div>
@@ -182,6 +280,7 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 				<div className="flex min-w-0 flex-col gap-1">
 					<h3 className="min-w-0">
 						<button
+							ref={titleRef}
 							type="button"
 							aria-expanded={open}
 							aria-controls={open ? bodyId : undefined}
@@ -235,6 +334,7 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 			</div>
 			{open && (
 				<div id={bodyId} className="border-t border-gray-700 px-3 pb-4 pt-3">
+					<CollapsePin headRef={headRef} rowRef={rowRef} titleRef={titleRef} onCollapse={onToggle} />
 					{children}
 				</div>
 			)}
