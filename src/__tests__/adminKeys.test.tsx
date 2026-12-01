@@ -173,14 +173,21 @@ describe("Ctrl+Z", () => {
 		expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/revert"))).toHaveLength(1)
 	})
 
-	it("never reaches past a write it can't undo", async () => {
-		routes({ "PATCH uma/281": { ...uma, saved_change: 77 }, "DELETE uma/5": { deleted: true }, "POST batch": { batch: "b", results: [] } })
+	it("never reaches past a write it can't undo, and undoes a batch as one", async () => {
+		routes({
+			"PATCH uma/281": { ...uma, saved_change: 77 },
+			"DELETE uma/5": { deleted: true },
+			"POST batch": { batch: "b", results: [] },
+			"POST changes/batch/b/revert": { batch: "u", undone: 1 },
+		})
 		const client = new QueryClient()
 		await publish(client, { resource: "uma", id: 281, body: { version: uma.version, fields: { name: "Renamed" } } })
 		await deleteRecord(client, "uma", 5, 1)
 		expect(await undoLastWrite(client)).toEqual({ ok: false, message: "A delete can't be undone." })
+		// A batch (PR 12) goes back as one: the whole batch, never the save before it.
 		await runBatch(client, [{ op: "update", resource: "uma", id: 281, body: { fields: {} } }])
-		expect((await undoLastWrite(client))?.message).toMatch(/several records at once/)
+		expect(await undoLastWrite(client)).toMatchObject({ ok: true })
+		expect(calls("POST", "/changes/batch/b/revert")).toHaveLength(1)
 		expect(calls("POST", "/changes/77/revert")).toHaveLength(0)
 	})
 

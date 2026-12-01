@@ -21,6 +21,8 @@ import { isRemoteBackend } from "../../config/apiSource"
 import { setAdminView } from "../../services/adminModeStore"
 import { useSiteAdminSchema } from "../../services/siteAdminQueries"
 import { OnThisPage } from "./OnThisPage"
+import { BulkBar } from "./form/BulkBar"
+import { clearPicks, useAdminPicks } from "./adminPicks"
 import { confirmLeaveEditor, useAdminSelection } from "./adminSelection"
 import { useRegisteredAdminTools } from "./adminTools"
 import { ADMIN_PANEL_PATH, isAdminPath } from "./adminRoutes"
@@ -70,6 +72,7 @@ export const AdminWindow = () => {
 	const selection = useAdminSelection()
 	const tools = useRegisteredAdminTools()
 	const schema = useSiteAdminSchema()
+	const picks = useAdminPicks()
 	// A tool that adds a record shows only if this account may add one.
 	const shownTools = tools.filter((tool) => {
 		if (!tool.adds) return true
@@ -182,6 +185,15 @@ export const AdminWindow = () => {
 									{tool.label}
 								</button>
 							))}
+						</div>
+					)}
+
+					{picks.ids.length > 0 && (
+						<div className="flex flex-col gap-1">
+							<BulkBar resource={picks.resource} ids={picks.ids} onDone={clearPicks} />
+							<button type="button" className="self-start text-xs text-gray-400 hover:text-gray-100" onClick={clearPicks}>
+								Clear the picks
+							</button>
 						</div>
 					)}
 

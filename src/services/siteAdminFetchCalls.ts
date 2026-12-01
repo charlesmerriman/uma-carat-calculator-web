@@ -50,6 +50,16 @@ export interface SiteAdminResource {
 	tier: "A" | "B" | "C"
 	can: { view: boolean; add: boolean; change: boolean; delete: boolean }
 	actions: Array<{ name: string; label: string }>
+	/** The fields set-field may set on many rows here (site_admin/bulk.py). */
+	bulk: BulkField[]
+}
+
+/** One field the Library offers to set on many rows at once. */
+export interface BulkField {
+	name: string
+	label: string
+	type: "boolean" | "choice"
+	choices?: Array<[string, string]>
 }
 
 export interface SiteAdminSchema {

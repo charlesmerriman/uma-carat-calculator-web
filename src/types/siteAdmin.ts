@@ -230,6 +230,14 @@ export interface BotMoment {
 	claimed: boolean
 }
 
+/** The command bar's record search (GET /site-admin/search?q=), one group per table. */
+export interface SearchGroup {
+	resource: string
+	label: string
+	section: string | null
+	results: Array<{ id: number; label: string }>
+}
+
 export interface ChangePage {
 	results: ChangeEntry[]
 	page: number

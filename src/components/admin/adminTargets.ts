@@ -22,7 +22,7 @@ export function adminTargetOf(node: EventTarget | null): HTMLElement | null {
 }
 
 /** A target's record: its own mark, else the hover card's uma or card. */
-function targetOf(element: HTMLElement): { resource: string; id: string } | null {
+export function targetOf(element: HTMLElement): { resource: string; id: string } | null {
 	const marked = parseAdminTarget(element.getAttribute("data-admin"))
 	if (marked) return marked
 	const hover = parseHoverCard(element.getAttribute("data-hover-card"))
@@ -69,6 +69,17 @@ export function adminNeighbour(step: 1 | -1): HTMLElement | null {
 	const list = pageTargets(current.resource)
 	const at = list.findIndex((item) => item.id === current.id)
 	return at < 0 ? null : (list[at + step]?.element ?? null)
+}
+
+/** Mark the picked records' targets (`data-admin-picked`, outlined in index.css), and only them. */
+export function markPicked(resource: string, ids: readonly number[]): void {
+	const wanted = new Set(ids.map(String))
+	for (const element of document.querySelectorAll<HTMLElement>(TARGETS)) {
+		const target = targetOf(element)
+		const picked = Boolean(target && target.resource === resource && wanted.has(target.id))
+		if (picked) element.setAttribute("data-admin-picked", "")
+		else element.removeAttribute("data-admin-picked")
+	}
 }
 
 /** The ids of one kind of record drawn on the page now (the window's "On this page"). */

@@ -18,7 +18,32 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": [
+    {
+     "name": "banner_category",
+     "label": "Banner category",
+     "type": "choice",
+     "choices": [
+      [
+       "standard",
+       "Standard"
+      ],
+      [
+       "race_prep_support",
+       "Race prep support rerun"
+      ],
+      [
+       "golden_week_revival",
+       "Golden Week revival"
+      ],
+      [
+       "rerun",
+       "Rerun"
+      ]
+     ]
+    }
+   ]
   },
   {
    "name": "banneruma",
@@ -32,7 +57,14 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": [
+    {
+     "name": "is_recommended",
+     "label": "Recommended",
+     "type": "boolean"
+    }
+   ]
   },
   {
    "name": "bannersupport",
@@ -46,7 +78,14 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": [
+    {
+     "name": "is_recommended",
+     "label": "Recommended",
+     "type": "boolean"
+    }
+   ]
   },
   {
    "name": "bannerstepup",
@@ -60,7 +99,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "championsmeeting",
@@ -74,7 +114,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "leagueofheroes",
@@ -88,7 +129,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "racecourse",
@@ -102,7 +144,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "pvpguide",
@@ -129,7 +172,8 @@
      "name": "make_private_selected",
      "label": "Make selected guides Private (back to draft)"
     }
-   ]
+   ],
+   "bulk": []
   },
   {
    "name": "gameevent",
@@ -143,7 +187,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "storyevent",
@@ -157,7 +202,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "scenario",
@@ -171,7 +217,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "dailylegendracerelease",
@@ -185,7 +232,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "anniversaryevent",
@@ -199,7 +247,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "uma",
@@ -213,7 +262,14 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": [
+    {
+     "name": "is_time_limited",
+     "label": "Time-limited",
+     "type": "boolean"
+    }
+   ]
   },
   {
    "name": "supportcard",
@@ -227,7 +283,14 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": [
+    {
+     "name": "is_placeholder",
+     "label": "Placeholder",
+     "type": "boolean"
+    }
+   ]
   },
   {
    "name": "skill",
@@ -241,7 +304,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "clubrank",
@@ -255,7 +319,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "teamtrialsrank",
@@ -269,7 +334,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "championsmeetingrank",
@@ -283,7 +349,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "leagueofheroesrank",
@@ -297,7 +364,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "sitepage",
@@ -311,7 +379,8 @@
     "change": true,
     "delete": false
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "faqcategory",
@@ -325,7 +394,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "changelogentry",
@@ -339,7 +409,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   },
   {
    "name": "patreontier",
@@ -353,7 +424,8 @@
     "change": true,
     "delete": true
    },
-   "actions": []
+   "actions": [],
+   "bulk": []
   }
  ]
 }

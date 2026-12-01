@@ -13,6 +13,11 @@
  *
  * `?attention=<key>` is a needs-attention check's rows (PR 10): the API swaps
  * the key for the ids, and a chip names the check, with a way back to every row.
+ *
+ * Rows can be ticked (PR 12) where the table has a field to set on many rows
+ * or a list action: the bar (form/BulkBar.tsx) then edits them all at once.
+ * Ticks belong to the list as shown: a new search, filter, sort or page
+ * starts with none.
  */
 
 import { useState } from "react"
@@ -27,6 +32,7 @@ import { ToggleSwitch } from "../../ToggleSwitch"
 import { ADMIN_BUTTON, ADMIN_FIELD, ADMIN_INPUT, ADMIN_PRIMARY, capitalize } from "../form/adminStyles"
 import { djangoAdminUrl } from "../adminRoutes"
 import { AdminDialog } from "../form/AdminDialog"
+import { BulkBar } from "../form/BulkBar"
 import { SourceLinks } from "../form/SourceLinks"
 
 function Cell({ value }: { value: DisplayValue }) {
@@ -86,6 +92,10 @@ export const LibraryTable = ({ section }: { section: string }) => {
 	const [search, setSearch] = useState(params.get("q") ?? "")
 	const [showSources, setShowSources] = useState(false)
 	const attention = useAttention()
+	// Ticked rows, for the list as shown (its query): another list starts empty.
+	const [ticks, setTicks] = useState<{ query: string; ids: number[] }>({ query: "", ids: [] })
+	const ticked = ticks.query === `${resource}?${query}` ? ticks.ids : []
+	const setTicked = (ids: number[]) => setTicks({ query: `${resource}?${query}`, ids })
 	// Warm the add form so "Add" opens straight away.
 	useRecord(resource, null)
 
@@ -99,6 +109,8 @@ export const LibraryTable = ({ section }: { section: string }) => {
 		next.delete("p")
 		setParams(next)
 	}
+	const tickable = Boolean(meta?.can.change && ((meta.bulk?.length ?? 0) > 0 || meta.actions.length > 0))
+	const allTicked = data.rows.length > 0 && data.rows.every((row) => ticked.includes(row.id))
 	const hasSources = data.rows.some((row) => row.sources)
 	const withSources = data.rows.filter((row) => row.sources?.length)
 	const goTo = (page: number) => {
@@ -200,10 +212,17 @@ export const LibraryTable = ({ section }: { section: string }) => {
 				</AdminDialog>
 			)}
 
+			{ticked.length > 0 && <BulkBar resource={resource} ids={ticked} onDone={() => setTicked([])} />}
+
 			<div className="overflow-x-auto rounded-lg border border-gray-700">
 				<table className="w-full min-w-max text-sm">
 					<thead className="bg-gray-900 text-left text-xs text-gray-400">
 						<tr>
+							{tickable && (
+								<th scope="col" className="w-8 px-3 py-2">
+									<input type="checkbox" aria-label="Tick every row shown" checked={allTicked} onChange={() => setTicked(allTicked ? [] : data.rows.map((row) => row.id))} />
+								</th>
+							)}
 							{data.columns.map((column) => {
 								const sorted = order === String(column.order_index) ? "up" : order === `-${column.order_index}` ? "down" : null
 								return (
@@ -223,6 +242,16 @@ export const LibraryTable = ({ section }: { section: string }) => {
 					<tbody>
 						{data.rows.map((row) => (
 							<tr key={row.id} className="border-t border-gray-700 hover:bg-gray-800/60">
+								{tickable && (
+									<td className="px-3 py-2 align-middle">
+										<input
+											type="checkbox"
+											aria-label={`Tick ${row.label}`}
+											checked={ticked.includes(row.id)}
+											onChange={() => setTicked(ticked.includes(row.id) ? ticked.filter((id) => id !== row.id) : [...ticked, row.id])}
+										/>
+									</td>
+								)}
 								{data.columns.map((column, index) => (
 									<td key={column.name} className="px-3 py-2 align-middle">
 										{data.editable.includes(column.name) && meta?.can.change ? (
@@ -244,7 +273,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 							</tr>
 						))}
 						{data.rows.length === 0 && (
-							<tr><td colSpan={data.columns.length} className="px-3 py-4 text-sm text-gray-500">Nothing matches</td></tr>
+							<tr><td colSpan={data.columns.length + (tickable ? 1 : 0)} className="px-3 py-4 text-sm text-gray-500">Nothing matches</td></tr>
 						)}
 					</tbody>
 				</table>

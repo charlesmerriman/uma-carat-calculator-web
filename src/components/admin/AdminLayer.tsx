@@ -13,7 +13,9 @@
  *   - does the same for Enter on a focused target (useAdminTarget gives each
  *     one a tabIndex), so it all works without a mouse;
  *   - E opens the target under the pointer, and J and K step the open editor
- *     to the next and previous record of its kind (adminKeys.ts, PR 9).
+ *     to the next and previous record of its kind (adminKeys.ts, PR 9);
+ *   - Shift-click picks a target for "edit many" instead of opening it
+ *     (adminPicks.ts, PR 12), and the picked ones stay marked.
  *
  * What a target is, and stepping, live in adminTargets.ts: every element
  * marked by useAdminTarget, and every uma and card tile on the site (the
@@ -24,7 +26,8 @@
 import { useEffect } from "react"
 import { selectAdminTarget } from "./adminSelection"
 import { adminKey } from "./adminKeys"
-import { adminTargetOf, selectElement, stepAdminTarget } from "./adminTargets"
+import { clearPicks, currentPicks, subscribePicks, togglePick } from "./adminPicks"
+import { adminTargetOf, markPicked, selectElement, stepAdminTarget, targetOf } from "./adminTargets"
 
 export const AdminLayer = () => {
 	useEffect(() => {
@@ -39,6 +42,15 @@ export const AdminLayer = () => {
 		const onClick = (event: MouseEvent) => {
 			if (event.altKey) return
 			const element = adminTargetOf(event.target)
+			if (element && event.shiftKey) {
+				const target = targetOf(element)
+				if (target && /^\d+$/.test(target.id)) {
+					togglePick(target.resource, Number(target.id))
+					event.preventDefault()
+					event.stopPropagation()
+				}
+				return
+			}
 			if (element && selectElement(element)) {
 				event.preventDefault()
 				event.stopPropagation()
@@ -61,11 +73,16 @@ export const AdminLayer = () => {
 				event.preventDefault()
 			}
 		}
+		const remark = () => markPicked(currentPicks().resource, currentPicks().ids)
+		const unsubscribePicks = subscribePicks(remark)
 		document.addEventListener("mouseover", onOver, true)
 		document.addEventListener("click", onClick, true)
 		document.addEventListener("keydown", onKeyDown, true)
 		return () => {
 			root.removeAttribute("data-admin-view")
+			unsubscribePicks()
+			clearPicks()
+			markPicked("", [])
 			document.removeEventListener("mouseover", onOver, true)
 			document.removeEventListener("click", onClick, true)
 			document.removeEventListener("keydown", onKeyDown, true)

@@ -22,6 +22,7 @@ import { refreshCatalogueIfMounted } from "./catalogueRefresh"
 import { SiteAdminError, siteAdminFetch, type SiteAdminSchema } from "./siteAdminFetchCalls"
 import type {
 	AdminEdit, AdminList, AdminRecord, AttentionAnswer, BotMoment, ChangePage, DeletePreview, DismissedRow, ImpactAnswer, SaveBody,
+	SearchGroup,
 } from "../types/siteAdmin"
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -39,6 +40,7 @@ export const siteAdminKeys = {
 	attention: [ROOT, "attention"] as const,
 	dismissed: [ROOT, "attention", "dismissed"] as const,
 	botPreview: [ROOT, "bot-preview"] as const,
+	search: (query: string) => [ROOT, "search", query] as const,
 }
 
 export function useSiteAdminSchema() {
@@ -124,8 +126,9 @@ export interface BatchWrite {
  */
 export async function runBatch(queryClient: QueryClient, writes: BatchWrite[]): Promise<{ batch: string; results: unknown[] }> {
 	const answer = await siteAdminFetch<{ batch: string; results: unknown[] }>("batch", { method: "POST", body: { writes } })
-	for (const resource of new Set(writes.map((write) => write.resource))) afterWrite(queryClient, resource)
-	noteWrite({ kind: "blocked", reason: "That changed several records at once. Undo them in History." })
+	const resources = [...new Set(writes.map((write) => write.resource))]
+	for (const resource of resources) afterWrite(queryClient, resource)
+	noteWrite({ kind: "batch", batch: answer.batch, resources, label: `${writes.length} changes made together` })
 	return answer
 }
 
@@ -144,6 +147,49 @@ async function revert(queryClient: QueryClient, change: { id: number; resource: 
 	await siteAdminFetch(`changes/${change.id}/revert`, { method: "POST", body: {} })
 	if (change.resource) afterWrite(queryClient, change.resource)
 	else void queryClient.invalidateQueries({ queryKey: siteAdminKeys.all })
+}
+
+async function revertWholeBatch(queryClient: QueryClient, batch: string, resources: readonly string[]): Promise<void> {
+	await siteAdminFetch(`changes/batch/${batch}/revert`, { method: "POST", body: {} })
+	for (const resource of resources) afterWrite(queryClient, resource)
+	if (resources.length === 0) void queryClient.invalidateQueries({ queryKey: siteAdminKeys.all })
+}
+
+/** History's Undo of a whole batch, as one (POST /site-admin/changes/batch/<id>/revert). */
+export async function revertBatch(queryClient: QueryClient, batch: string, resources: readonly string[]): Promise<void> {
+	await revertWholeBatch(queryClient, batch, resources)
+	noteWrite({ kind: "blocked", reason: "Your last change was an Undo in History." })
+}
+
+/**
+ * One field on many rows (POST /site-admin/<resource>/actions/set-field):
+ * with `preview`, how many would change; else one batch of saves, noted for
+ * Ctrl+Z as one.
+ */
+export async function setField(
+	queryClient: QueryClient, resource: string, change: { ids: number[]; field: string; value: string | boolean; preview?: boolean },
+): Promise<{ rows?: number; changing?: number; batch?: string | null; changed?: number }> {
+	const answer = await siteAdminFetch<{ rows?: number; changing?: number; batch?: string | null; changed?: number }>(
+		`${resource}/actions/set-field`, { method: "POST", body: change },
+	)
+	if (!change.preview) {
+		afterWrite(queryClient, resource)
+		if (answer.batch) noteWrite({ kind: "batch", batch: answer.batch, resources: [resource], label: `${answer.changed} rows` })
+	}
+	return answer
+}
+
+/** One of the Django admin's list actions on the ticked rows. It says which fields it changed, so it can't be undone. */
+export async function runAction(queryClient: QueryClient, resource: string, name: string, ids: number[]): Promise<{ messages?: string[] }> {
+	const answer = await siteAdminFetch<{ messages?: string[] }>(`${resource}/actions/${name}`, { method: "POST", body: { ids } })
+	afterWrite(queryClient, resource)
+	noteWrite({ kind: "blocked", reason: "A list action can't be undone." })
+	return answer
+}
+
+/** The command bar's record search. */
+export function searchRecords(query: string, signal?: AbortSignal): Promise<{ groups: SearchGroup[] }> {
+	return siteAdminFetch(`search?q=${encodeURIComponent(query)}`, { signal })
 }
 
 /** History's Undo of one change (POST /site-admin/changes/<id>/revert). */
@@ -173,7 +219,8 @@ export async function undoLastWrite(queryClient: QueryClient): Promise<{ ok: boo
 	if (anyUnsavedForm()) return { ok: false, message: "Save or discard your edits first." }
 	if (last.kind === "blocked") return { ok: false, message: last.reason }
 	try {
-		await revert(queryClient, last)
+		if (last.kind === "batch") await revertWholeBatch(queryClient, last.batch, last.resources)
+		else await revert(queryClient, last)
 	} catch (failure) {
 		return { ok: false, message: failure instanceof Error ? failure.message : "The undo failed." }
 	}
