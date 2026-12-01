@@ -15,7 +15,6 @@
 
 import { useMemo } from "react"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
-import { Link } from "react-router-dom"
 import { FramedCard } from "../FramedCard"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { allRateUps } from "../../utils/bannerHelpers"
@@ -28,7 +27,7 @@ import { cardIdKey, effectKey, groupsFor, letterKey, mergeSmallGroups, releaseKe
 import { Chips, Count, PickChips, SearchBox, SelectFilter, SortControl, Toolbar } from "./listFilters"
 import { useCardEffects } from "../../services/encyclopediaQueries"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
-import { EmptyNote, GridSkeleton, JpTag, OwnedMark, RarityTag, TranslationCredit } from "./pieces"
+import { EmptyNote, GridSkeleton, JpTag, OwnedMark, RarityTag, TileLink, TranslationCredit } from "./pieces"
 import { useOwned } from "../../hooks/useOwned"
 import {
 	CARD_SORT_OPTIONS, EFFECT_AT_OPTIONS, OWNED_OPTIONS, PAGE_CONTAINER, RARITY_OPTIONS, RARITY_WORDS, REVERSED_VALUES,
@@ -137,7 +136,7 @@ const CardListBody = () => {
 		const fact = sortFact(sort, card, dates)
 		return (
 			<li key={card.id}>
-				<Link to={cardHref(card.game_id as number)} className="enc-tile">
+				<TileLink resource="supportcard" recordId={card.id} to={cardHref(card.game_id as number)} className="enc-tile">
 					{limitBreak !== undefined && <OwnedMark />}
 					<FramedCard card={card} limitBreaks={limitBreak ?? null} className="enc-tile__art--card" />
 					<span className="enc-tile__name">{card.name}</span>
@@ -155,7 +154,7 @@ const CardListBody = () => {
 						</span>
 					)}
 					{fact && <span className="enc-tile__effect">{fact}</span>}
-				</Link>
+				</TileLink>
 			</li>
 		)
 
