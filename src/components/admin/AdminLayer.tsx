@@ -15,7 +15,8 @@
  *   - E opens the target under the pointer, and J and K step the open editor
  *     to the next and previous record of its kind (adminKeys.ts, PR 9);
  *   - Shift-click picks a target for "edit many" instead of opening it
- *     (adminPicks.ts, PR 12), and the picked ones stay marked.
+ *     (adminPicks.ts, PR 12), and the picked ones stay marked;
+ *   - a record drawn with unsaved values (PR 13) is marked "Not saved".
  *
  * What a target is, and stepping, live in adminTargets.ts: every element
  * marked by useAdminTarget, and every uma and card tile on the site (the
@@ -24,10 +25,11 @@
  */
 
 import { useEffect } from "react"
+import { currentPreviews, subscribePreviews } from "../../services/adminPreviewStore"
 import { selectAdminTarget } from "./adminSelection"
 import { adminKey } from "./adminKeys"
 import { clearPicks, currentPicks, subscribePicks, togglePick } from "./adminPicks"
-import { adminTargetOf, markPicked, selectElement, stepAdminTarget, targetOf } from "./adminTargets"
+import { adminTargetOf, markPicked, markPreviewed, selectElement, stepAdminTarget, targetOf } from "./adminTargets"
 
 export const AdminLayer = () => {
 	useEffect(() => {
@@ -75,6 +77,9 @@ export const AdminLayer = () => {
 		}
 		const remark = () => markPicked(currentPicks().resource, currentPicks().ids)
 		const unsubscribePicks = subscribePicks(remark)
+		// After React has drawn the previewed values, so the marks land on the new elements.
+		const remarkPreviews = () => requestAnimationFrame(() => markPreviewed(new Set(currentPreviews().keys())))
+		const unsubscribePreviews = subscribePreviews(remarkPreviews)
 		document.addEventListener("mouseover", onOver, true)
 		document.addEventListener("click", onClick, true)
 		document.addEventListener("keydown", onKeyDown, true)
@@ -83,6 +88,8 @@ export const AdminLayer = () => {
 			unsubscribePicks()
 			clearPicks()
 			markPicked("", [])
+			unsubscribePreviews()
+			markPreviewed(new Set())
 			document.removeEventListener("mouseover", onOver, true)
 			document.removeEventListener("click", onClick, true)
 			document.removeEventListener("keydown", onKeyDown, true)

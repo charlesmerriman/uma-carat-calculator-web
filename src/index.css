@@ -1646,6 +1646,31 @@ html[data-admin-view] [data-admin-locked] {
 	outline-offset: 2px;
 }
 
+/* Drawn with unsaved values (PR 13, services/adminPreviewStore.ts): never to be
+   taken for the live page. The chip sits on the outline; `position: relative`
+   with no offset moves nothing. */
+html[data-admin-view] [data-admin-preview] {
+	position: relative;
+	outline: 2px dashed var(--color-admin);
+	outline-offset: 2px;
+}
+
+html[data-admin-view] [data-admin-preview]::after {
+	content: "Not saved";
+	position: absolute;
+	top: -0.7rem;
+	right: 0.5rem;
+	z-index: 5;
+	padding: 0 0.4rem;
+	border-radius: 9999px;
+	background: var(--color-admin);
+	color: #fff;
+	font-size: 0.65rem;
+	font-weight: 600;
+	line-height: 1.1rem;
+	pointer-events: none;
+}
+
 /* Picked for "edit many" (Shift-click, components/admin/adminPicks.ts): a
    thick solid outline, so the picks read at a glance among the dashed ones. */
 html[data-admin-view] [data-admin-picked] {

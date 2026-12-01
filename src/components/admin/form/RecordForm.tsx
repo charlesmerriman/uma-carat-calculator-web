@@ -28,12 +28,14 @@ import { useEffect, useState } from "react"
 import { Save } from "lucide-react"
 import type { AdminRecord, DeletePreview } from "../../../types/siteAdmin"
 import { setFormUnsaved } from "../../../services/adminUndo"
+import { setPreviews } from "../../../services/adminPreviewStore"
 import { SiteAdminError } from "../../../services/siteAdminFetchCalls"
 import { usePublish } from "../../../services/siteAdminQueries"
 import { AdminDialog } from "./AdminDialog"
 import { FieldInput } from "./FieldInput"
 import { InlineRows } from "./InlineRows"
 import { SaveImpact } from "./SaveImpact"
+import { previewsOf } from "./previewValues"
 import { SourceLinks } from "./SourceLinks"
 import { EMPTY_DRAFT, errorsByKey, fieldValue, isDirty, rebase, setField, toSaveBody, type Draft } from "./draft"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY } from "./adminStyles"
@@ -76,6 +78,9 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow }: Reco
 		setFormUnsaved(token, dirty)
 		return () => setFormUnsaved(token, false)
 	}, [token, dirty])
+	// The page shows these edits before they are saved (PR 13), marked "Not saved".
+	useEffect(() => setPreviews(token, previewsOf(record, draft, pictures)), [token, record, draft, pictures])
+	useEffect(() => () => setPreviews(token, []), [token])
 	useEffect(() => {
 		if (!dirty) return
 		const warn = (event: BeforeUnloadEvent) => event.preventDefault()

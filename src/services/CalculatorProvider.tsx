@@ -69,6 +69,9 @@ import type { PlanPost } from "../types/gallery"
 import type { PostPlanResult } from "../types/calculator"
 import { useAutoSave } from "../hooks/useAutoSave"
 import { withoutSkippedRaces } from "../utils/raceParticipation"
+import { overlayCatalogue } from "../utils/adminPreviewOverlay"
+import { useAdminView } from "./adminModeStore"
+import { useAdminPreviews } from "./adminPreviewStore"
 
 interface CalculatorProviderProps {
 	children: React.ReactNode
@@ -1069,26 +1072,53 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		[incomeLedger, skippedRaceEvents]
 	)
 
+	// Admin mode's "see it before you save" (notes/admin-mode-plan.md, PR 13):
+	// while Admin view is on and a form holds unsaved values, the public slices
+	// are handed out with those values laid over them. A value consumers read,
+	// never the stored state: the autosave watches only the player's own rows
+	// and stats, so a preview can't arm a save. A player never has a preview,
+	// and with none this is the stored slices exactly.
+	const adminView = useAdminView()
+	const previews = useAdminPreviews()
+	const previewed = useMemo(
+		() =>
+			adminView && previews.size > 0
+				? overlayCatalogue(
+						{
+							umaBannerData, supportBannerData, stepUpBannerData, gameEventsData, championsMeetingData,
+							leagueOfHeroesData, organizedTimelineData, storyEventData, dailyLegendRaceData,
+							anniversaryEventData, scenarioData,
+						},
+						previews
+					)
+				: null,
+		[
+			adminView, previews, umaBannerData, supportBannerData, stepUpBannerData, gameEventsData,
+			championsMeetingData, leagueOfHeroesData, organizedTimelineData, storyEventData,
+			dailyLegendRaceData, anniversaryEventData, scenarioData,
+		]
+	)
+
 	const value = {
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
-		umaBannerData,
-		supportBannerData,
-		stepUpBannerData,
+		umaBannerData: previewed?.umaBannerData ?? umaBannerData,
+		supportBannerData: previewed?.supportBannerData ?? supportBannerData,
+		stepUpBannerData: previewed?.stepUpBannerData ?? stepUpBannerData,
 		userPlannedBannerData,
 		stagedBanners,
-		anniversaryEventData,
-		scenarioData,
-		dailyLegendRaceData,
-		storyEventData,
+		anniversaryEventData: previewed?.anniversaryEventData ?? anniversaryEventData,
+		scenarioData: previewed?.scenarioData ?? scenarioData,
+		dailyLegendRaceData: previewed?.dailyLegendRaceData ?? dailyLegendRaceData,
+		storyEventData: previewed?.storyEventData ?? storyEventData,
 		userPlannedPurchaseData,
 		userStepUpSelectionData,
-		gameEventsData,
-		championsMeetingData,
-		leagueOfHeroesData,
+		gameEventsData: previewed?.gameEventsData ?? gameEventsData,
+		championsMeetingData: previewed?.championsMeetingData ?? championsMeetingData,
+		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
 		incomeLedger: projectionLedger,
 		fullIncomeLedger: incomeLedger,
 		calculationConstants,
@@ -1097,7 +1127,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		fetchError,
 		retryLoad,
 		refreshCatalogue,
-		organizedTimelineData,
+		organizedTimelineData: previewed?.organizedTimelineData ?? organizedTimelineData,
 		plans,
 		activePlanId,
 		isPlanBusy,

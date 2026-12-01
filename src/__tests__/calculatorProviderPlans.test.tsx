@@ -35,6 +35,8 @@ import {
 	planSetSeparateIncome,
 } from '../services/planFetchCalls'
 import { setAuthToken } from '../services/authToken'
+import { clearAdminFlags, setAdminMode, setAdminView } from '../services/adminModeStore'
+import { resetPreviewsForTests, setPreviews } from '../services/adminPreviewStore'
 import type {
 	BannerUma,
 	CalculatorContextType,
@@ -547,6 +549,34 @@ describe('CalculatorProvider leaves unchanged collections out of a save', () => 
 })
 
 
+
+describe('CalculatorProvider with an admin preview open (notes/admin-mode-plan.md, PR 13)', () => {
+	it('hands out the previewed value only while Admin view is on, and never arms a save', async () => {
+		mockedInitialFetch.mockResolvedValue(json({
+			...calculatorData(),
+			banner_uma_data: [{ id: 40, name: 'Kitasan banner', free_pulls: 0, umas: [] } as unknown as BannerUma],
+		}))
+		await renderLoaded()
+		const owner = Symbol('form')
+		try {
+			act(() => {
+				setAdminMode(true)
+				setAdminView(true)
+				setPreviews(owner, [{ resource: 'banneruma', id: 40, values: { free_pulls: 10 } }])
+			})
+			expect(ctx().umaBannerData[0].free_pulls).toBe(10)
+			expect(ctx().timerIsGoing).toBe(false)
+			act(() => setAdminView(false))
+			expect(ctx().umaBannerData[0].free_pulls).toBe(0)
+			expect(mockedPatch).not.toHaveBeenCalled()
+		} finally {
+			act(() => {
+				resetPreviewsForTests()
+				clearAdminFlags()
+			})
+		}
+	})
+})
 
 describe('CalculatorProvider refreshCatalogue (Admin mode, notes/admin-mode-plan.md)', () => {
 	it('swaps in the new catalogue and leaves the plan alone, with no save armed', async () => {
