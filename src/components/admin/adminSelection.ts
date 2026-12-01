@@ -21,7 +21,7 @@ export interface ScreenBox {
 }
 
 export type AdminSelection =
-	| { kind: "record"; resource: string; id: string | null; rect: ScreenBox | null }
+	| { kind: "record"; resource: string; id: string | null; rect: ScreenBox | null; initial?: Record<string, string> }
 	| { kind: "tool"; tool: string }
 
 let selection: AdminSelection | null = null
@@ -39,9 +39,12 @@ export function selectAdminTarget(next: { resource: string; id: string; rect: Sc
 	set(next ? { kind: "record", ...next } : null)
 }
 
-/** A window tool's "Add a ...": the add form, or a record by id. */
-export function openAdminEditor(resource: string, id: string | null = null): void {
-	set({ kind: "record", resource, id, rect: null })
+/**
+ * A window tool's "Add a ...": the add form (prefilled with `initial`, as the
+ * Django admin's add page takes `?field=value`), or a record by id.
+ */
+export function openAdminEditor(resource: string, id: string | null = null, initial?: Record<string, string>): void {
+	set({ kind: "record", resource, id, rect: null, initial })
 }
 
 /** A window tool with a screen of its own. */

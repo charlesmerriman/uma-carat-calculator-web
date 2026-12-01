@@ -44,7 +44,7 @@
  */
 
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react"
-import { Link, Navigate, useLocation, useSearchParams, type NavigateOptions } from "react-router-dom"
+import { Link, Navigate, useLocation, useNavigate, useSearchParams, type NavigateOptions } from "react-router-dom"
 import { toast } from "sonner"
 import {
 	BookOpen,
@@ -58,6 +58,7 @@ import {
 	Link2,
 	Loader2,
 	PenLine,
+	Plus,
 	Swords,
 	Trophy,
 	Users,
@@ -128,6 +129,10 @@ import type { GuideSort } from "../../types/gallery"
 import type { BannerSupport, BannerUma, RaceEvent } from "../../types"
 import type { PvpGuide, PvpStyleTab } from "../../types/pvpGuide"
 import type { UseDeckRequest } from "../../utils/pvpTeams"
+import { useAdminTarget } from "../../hooks/useAdminTarget"
+import { useAdminView } from "../../services/adminModeStore"
+import { openAdminEditor } from "../admin/adminSelection"
+import { useAdminTools, type AdminTool } from "../admin/adminTools"
 
 /** The heading while the page's admin row has not loaded. Mirrors the seed's title. */
 const FALLBACK_TITLE = "PvP Guides"
@@ -328,6 +333,39 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	const select = (next: RaceEvent | undefined) => {
 		if (next) setParam(PVP_EVENT_PARAM, formatPvpEvent(refForRaceEvent(next)))
 	}
+
+	// Admin mode on this page (the owner's rule, named: "CMs/LoHs should be able
+	// to be added/adjusted from the pvp screen"). An add opens with its number
+	// prefilled as the last one plus one. The tools exist only while Admin view
+	// is on (useAdminTools), and the "+" at the end of the picker likewise.
+	const adminView = useAdminView()
+	const navigate = useNavigate()
+	const adminTools = useMemo<readonly AdminTool[]>(() => {
+		const nextCm = Math.max(0, ...events.flatMap((race) => (race.event_type === "champions_meeting" ? [race.cm_number] : []))) + 1
+		const nextLoh = Math.max(0, ...events.flatMap((race) => (race.event_type === "league_of_heroes" ? [race.loh_number] : []))) + 1
+		const tools: AdminTool[] = [
+			{ id: "add-cm", label: "Add a Champions Meeting", adds: "championsmeeting", run: () => openAdminEditor("championsmeeting", null, { cm_number: String(nextCm) }) },
+			{ id: "add-loh", label: "Add a League of Heroes", adds: "leagueofheroes", run: () => openAdminEditor("leagueofheroes", null, { loh_number: String(nextLoh) }) },
+		]
+		if (event?.course) {
+			const courseId = event.course.id
+			tools.push({ id: "course", label: "Edit this course", run: () => openAdminEditor("racecourse", String(courseId)) })
+		}
+		if (event) {
+			const ranks = event.event_type === "champions_meeting" ? "championsmeetingrank" : "leagueofheroesrank"
+			tools.push({ id: "rank-rewards", label: "Rank rewards", run: () => navigate(`/app/admin/content/${ranks}`) })
+		}
+		// The guide is the guide editor's (it exists): this hands off to it,
+		// where "Who can read it" lives too.
+		if (event && isEditor) {
+			tools.push({ id: "edit-guide", label: "Edit this guide", run: () => setParam(VIEW_PARAM, "editor") })
+		}
+		return tools
+		// setParam is rebuilt each render; the event and the editor flag decide it.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [events, event, navigate, isEditor])
+	useAdminTools("pvp", adminTools)
+	const addEvent = adminView ? adminTools[0].run : undefined
 	// A style is a tab inside the guide: `replace`, so Back leaves the page
 	// (or the event) instead of stepping back through every tab clicked.
 	const selectStyle = (next: PvpStyleTab) => setParam(PVP_STYLE_PARAM, next, { replace: true })
@@ -428,6 +466,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 				hasPast={hasPast}
 				onTogglePast={() => setShowPastChoice(!showPast)}
 				onSelect={select}
+				onAdd={addEvent}
 			/>
 
 			<div className="mx-auto mt-3 flex w-[calc(100%-1rem)] max-w-[96rem] flex-col gap-3 sm:w-[calc(100%-2rem)]">
@@ -719,7 +758,7 @@ function optionLabel(event: RaceEvent): string {
  * the owner chose desktop only, 2026-11-25). On a phone it scrolls away
  * (hooks/usePvpStickyOffsets.ts).
  */
-function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogglePast, onSelect }: {
+function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
 	ref: Ref<HTMLDivElement>
 	events: RaceEvent[]
 	event: RaceEvent | null
@@ -729,6 +768,8 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 	hasPast: boolean
 	onTogglePast: () => void
 	onSelect: (event: RaceEvent | undefined) => void
+	/** Admin view: add a CM after the last one. Absent for everyone else. */
+	onAdd?: () => void
 }) {
 	const upcoming = events.filter((candidate) => !hasEnded(candidate, now))
 	const past = events.filter((candidate) => hasEnded(candidate, now))
@@ -786,6 +827,18 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 						Next
 						<ChevronRight className="h-4 w-4" />
 					</button>
+					{onAdd && (
+						<button
+							type="button"
+							data-admin-chrome=""
+							aria-label="Add a Champions Meeting"
+							title="Add a Champions Meeting (the League of Heroes add is in the admin window)"
+							className={`${paginationButtonClass} border-admin/60 text-admin`}
+							onClick={onAdd}
+						>
+							<Plus className="h-4 w-4" />
+						</button>
+					)}
 				</div>
 			</div>
 		</div>
@@ -817,9 +870,10 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 	// The zone, named once for the whole strip (owner, 2026-10-28). Generic
 	// ("PT"), so it holds when the event crosses a clock change; see localZoneName.
 	const zone = keyDates.length > 0 ? localZoneName(keyDates[0].date) : ""
+	const adminTarget = useAdminTarget(event.event_type === "champions_meeting" ? "championsmeeting" : "leagueofheroes", event.id)
 
 	return (
-		<section className="card-panel overflow-hidden rounded-xl" aria-labelledby="pvp-event-name">
+		<section {...adminTarget} className="card-panel overflow-hidden rounded-xl" aria-labelledby="pvp-event-name">
 			<div className="flex items-center gap-4 p-3 sm:p-4">
 				{event.image && (
 					<img
