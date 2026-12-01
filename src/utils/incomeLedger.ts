@@ -73,6 +73,10 @@ const NO_REWARDS: LedgerRewards = {
  * `carats_throughout` is deliberately excluded: it is a pool, not a lump, and is
  * handled by cumulativeThroughoutCarats below.
  */
+function eventPaysInWindow(row: ParsedLedgerRow, now: Date, end: Date): boolean {
+	return row.kind === "event" && row.parsedDate >= now && row.parsedDate <= end
+}
+
 export function cumulativeEventRewards(
 	ledger: ParsedLedgerRow[],
 	now: Date,
@@ -81,8 +85,7 @@ export function cumulativeEventRewards(
 	const total = { ...NO_REWARDS }
 
 	for (const row of ledger) {
-		if (row.kind !== "event") continue
-		if (row.parsedDate < now || row.parsedDate > end) continue
+		if (!eventPaysInWindow(row, now, end)) continue
 		total.carats += row.carats
 		total.umaTickets += row.uma_tickets
 		total.supportTickets += row.support_tickets
@@ -93,6 +96,15 @@ export function cumulativeEventRewards(
 	}
 
 	return total
+}
+
+/**
+ * The rows cumulativeEventRewards adds, one by one (Admin mode's "where a
+ * number comes from", notes/admin-mode-plan.md PR 16). The same rule
+ * (eventPaysInWindow), so the list and the sum cannot disagree.
+ */
+export function eventRewardEntries(ledger: ParsedLedgerRow[], now: Date, end: Date): ParsedLedgerRow[] {
+	return ledger.filter((row) => eventPaysInWindow(row, now, end))
 }
 
 /**
@@ -279,31 +291,61 @@ export function cumulativeRaceRewards(
 		srShards: 0,
 	}
 	if (!userRank) return total
+	for (const row of ledger) {
+		if (row.kind !== kind) continue
+		const paid = raceRowRewards(row, userRank, today, end)
+		total.carats += paid.carats
+		total.umaTickets += paid.umaTickets
+		total.supportTickets += paid.supportTickets
+		total.ssrShards += paid.ssrShards
+		total.srShards += paid.srShards
+	}
+	return total
+}
+
+/**
+ * What ONE race event pays inside the window at the user's rank: the rule
+ * cumulativeRaceRewards adds up and raceRewardEntries lists.
+ */
+function raceRowRewards(row: ParsedLedgerRow, userRank: RaceRank, today: Date, end: Date): RaceRewards {
+	const paid: RaceRewards = { carats: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0, srShards: 0 }
 	// Carats day by day: every payout instant inside the window, whether or
 	// not the event's last day is, so a banner ending mid-event gets the days
 	// already paid and the next banner the rest (raceDayAmounts).
 	const from = startOfUtcDay(today).getTime()
 	const until = end.getTime()
 	const inWindow = (instant: Date) => instant.getTime() >= from && instant.getTime() <= until
-	for (const row of ledger) {
-		if (row.kind !== kind) continue
-		const days = raceDayAmounts(userRank, row.event_number, row.parsedPayouts.length)
-		row.parsedPayouts.forEach((instant, day) => {
-			if (inWindow(instant)) total.carats += days[day]
-		})
-		// Tickets and shards each arrive whole on their own day (Daptrius,
-		// 2026-10-22), so a banner ending after it gets them even when the
-		// event's last day is past the banner's end.
-		if (inWindow(row.parsedTicketsAt)) {
-			total.umaTickets += userRank.uma_ticket_amount
-			total.supportTickets += userRank.support_ticket_amount
-		}
-		if (inWindow(row.parsedShardsAt)) {
-			total.ssrShards += userRank.ssr_shard_amount
-			total.srShards += userRank.sr_shard_amount
-		}
+	const days = raceDayAmounts(userRank, row.event_number, row.parsedPayouts.length)
+	row.parsedPayouts.forEach((instant, day) => {
+		if (inWindow(instant)) paid.carats += days[day]
+	})
+	// Tickets and shards each arrive whole on their own day (Daptrius,
+	// 2026-10-22), so a banner ending after it gets them even when the
+	// event's last day is past the banner's end.
+	if (inWindow(row.parsedTicketsAt)) {
+		paid.umaTickets += userRank.uma_ticket_amount
+		paid.supportTickets += userRank.support_ticket_amount
 	}
-	return total
+	if (inWindow(row.parsedShardsAt)) {
+		paid.ssrShards += userRank.ssr_shard_amount
+		paid.srShards += userRank.sr_shard_amount
+	}
+	return paid
+}
+
+/** The race events that pay anything in the window, each with what it pays (PR 16). */
+export function raceRewardEntries(
+	ledger: ParsedLedgerRow[],
+	kind: LedgerRowKind,
+	today: Date,
+	end: Date,
+	userRank: RaceRank | undefined
+): Array<{ row: ParsedLedgerRow; paid: RaceRewards }> {
+	if (!userRank) return []
+	return ledger
+		.filter((row) => row.kind === kind)
+		.map((row) => ({ row, paid: raceRowRewards(row, userRank, today, end) }))
+		.filter(({ paid }) => paid.carats || paid.umaTickets || paid.supportTickets || paid.ssrShards || paid.srShards)
 }
 
 /** One payout instant of a race event, as the Timeline card lists it. */
@@ -423,11 +465,27 @@ export function cumulativeThroughoutCarats(
 ): number {
 	let total = 0
 	for (const row of ledger) {
-		const bannerEnd = row.parsedThroughoutEnd
-		if (!row.carats_throughout || !bannerEnd) continue
-		if (bannerEnd < now) continue
-		if (addUtcDays(bannerEnd, -k.throughout_filter_grace_days) > end) continue
+		if (!throughoutCountsBy(row, now, end, k)) continue
 		total += remainingThroughoutForRow(row, now, k)
 	}
 	return total
+}
+
+function throughoutCountsBy(row: ParsedLedgerRow, now: Date, end: Date, k: CalculationConstants): boolean {
+	const bannerEnd = row.parsedThroughoutEnd
+	if (!row.carats_throughout || !bannerEnd) return false
+	if (bannerEnd < now) return false
+	return addUtcDays(bannerEnd, -k.throughout_filter_grace_days) <= end
+}
+
+/** The rows cumulativeThroughoutCarats adds, each with what it still pays (PR 16). */
+export function throughoutEntries(
+	ledger: ParsedLedgerRow[],
+	now: Date,
+	end: Date,
+	k: CalculationConstants
+): Array<{ row: ParsedLedgerRow; carats: number }> {
+	return ledger
+		.filter((row) => throughoutCountsBy(row, now, end, k))
+		.map((row) => ({ row, carats: remainingThroughoutForRow(row, now, k) }))
 }

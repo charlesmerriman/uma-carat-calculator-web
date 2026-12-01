@@ -3325,6 +3325,12 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   never touched, so the autosave can't be armed (`calculatorProviderPlans.test.tsx` holds it).
   Previewed targets wear "Not saved" (`data-admin-preview`). The Encyclopedia and PvP pages,
   which read their own queries, show the saved values until Save.
+- **Where a number comes from** (PR 16): in Admin view a planner row is `trace:<row index>`;
+  `carat-calculator/TraceBridge.tsx` (inside the calculator's provider) builds the row's
+  breakdown from the same engine (`createIncomeProjection(...).incomeBreakdownTo(end)`) into
+  `admin/traceStore.ts`, and the card draws `TraceCard`: recurring parts and dated parts with
+  their ledger entries, each opening its record. `incomeTo` reads the same per-part values in
+  the same order, so no number changed (`incomeBreakdown.test.tsx`).
 - **Drafts from the game files** (PR 15): an editor opens with a seed (`adminSelection.EditorSeed`:
   fields, new inline rows, a note), which is only ever an unsaved draft. The Timeline's "Add a
   banner from the game files" (`tools/GameFilesTool.tsx`) drafts a window from an unmatched
