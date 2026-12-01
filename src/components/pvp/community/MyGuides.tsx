@@ -3,8 +3,11 @@
  * "Write a guide" until they have one, then "My guides", their working copies
  * for this event (posted or not), with Edit on each and "Write another" until
  * the cap (5 per event, the owner's 2026-11-27 call). Starting asks where
- * from: empty, the event's site guide (Henry's "copy from my guides"), or
- * another of their own for the event.
+ * from: empty, the event's site guide (Henry's "copy from my guides") while it
+ * is Public, or another of their own for the event.
+ *
+ * Anyone may write since 2026-12-01; a guest gets the same bar, and its button
+ * asks them to sign in.
  */
 
 import { useId, useState } from "react"
@@ -13,6 +16,9 @@ import { Loader2, PenLine } from "lucide-react"
 import { GalleryModal } from "../gallery/GalleryModal"
 import { FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../gallery/galleryStyles"
 import { forgetMyGuides, useMyGuides } from "../../../services/communityGuideQueries"
+import { useAccount } from "../../../services/AuthContext"
+import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
+import { canStartFromSiteGuide } from "../../../hooks/usePvpAccess"
 import { refusalText } from "../../../services/galleryFetchCalls"
 import { myGuideCreate, type GuideStart } from "../../../services/guideGalleryFetchCalls"
 import { formatDate } from "../../../utils/dateFormat"
@@ -26,6 +32,26 @@ const BUTTON =
 const TITLE_MAX = 140
 
 export function MyGuides({ event, onOpenDraft }: { event: RaceEvent; onOpenDraft: (guideId: number) => void }) {
+	const { isLoggedIn } = useAccount()
+	if (!isLoggedIn) return <GuestInvite event={event} />
+	return <WriterBar event={event} onOpenDraft={onOpenDraft} />
+}
+
+/** A guest's bar: the same line, and the button asks them to sign in. */
+function GuestInvite({ event }: { event: RaceEvent }) {
+	const { prompt } = useSignInPrompt()
+	return (
+		<div className={BAR}>
+			<span className="min-w-0 flex-1">Got your own build for {event.name}?</span>
+			<button type="button" className={`${BUTTON} ml-auto`} onClick={() => prompt("Sign in to write a guide.")}>
+				<PenLine className="h-4 w-4" aria-hidden="true" />
+				Write a guide
+			</button>
+		</div>
+	)
+}
+
+function WriterBar({ event, onOpenDraft }: { event: RaceEvent; onOpenDraft: (guideId: number) => void }) {
 	const ref = refForRaceEvent(event)
 	const mine = useMyGuides(ref)
 	const [starting, setStarting] = useState(false)
@@ -108,9 +134,10 @@ function StartDialog({ event, guides, onStarted, onClose }: {
 	const queryClient = useQueryClient()
 	const titleId = useId()
 	const [title, setTitle] = useState("")
-	// The site's guide first when the event has one: it is what most writers
+	// The site's guide first when it may be copied: it is what most writers
 	// build from (Henry, 2026-11-27).
-	const [start, setStart] = useState<GuideStart>(event.has_guide ? "official" : "empty")
+	const fromSite = canStartFromSiteGuide(event)
+	const [start, setStart] = useState<GuideStart>(fromSite ? "official" : "empty")
 	const [sending, setSending] = useState(false)
 	const [problem, setProblem] = useState<string | null>(null)
 
@@ -168,7 +195,7 @@ function StartDialog({ event, guides, onStarted, onClose }: {
 				</div>
 				<fieldset className="flex flex-col gap-2">
 					<legend className="mb-1">Start from</legend>
-					{event.has_guide && choice("official", "The site's guide", "A copy of this event's guide to build on.")}
+					{fromSite && choice("official", "The site's guide", "A copy of this event's guide to build on.")}
 					{choice("empty", "Nothing", "Every section empty.")}
 					{guides.map((guide) =>
 						choice(guide.id, `My guide: ${guide.title || "Untitled guide"}`, "A copy of one you already wrote for this event.")

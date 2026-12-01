@@ -41,6 +41,7 @@ import { EditorBody } from "./GuideEditor"
 import { SaveLine } from "./EditorHeader"
 import { ACTION_BUTTON, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./editorStyles"
 import { ConfirmDialog, PostGuideDialog, StartOverDialog } from "./CommunityWriterDialogs"
+import { canStartFromSiteGuide } from "../../../hooks/usePvpAccess"
 import type { EditorTab } from "../../../utils/guideDocument"
 import type { CommunityGuideDocument, GuideDocument } from "../../../types/guideDocument"
 import type { RaceEvent } from "../../../types"
@@ -364,7 +365,7 @@ function ReadyWriter({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 							/>
 						)}
 						{dialog === "start-over" && (
-							<StartOverDialog hasSiteGuide={Boolean(event.has_guide)} guides={others} onStart={startOver} onClose={() => onDialog(null)} />
+							<StartOverDialog hasSiteGuide={canStartFromSiteGuide(event)} guides={others} onStart={startOver} onClose={() => onDialog(null)} />
 						)}
 						{dialog === "take-down" && (
 							<ConfirmDialog

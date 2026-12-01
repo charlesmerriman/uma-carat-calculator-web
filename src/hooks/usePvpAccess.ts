@@ -28,6 +28,16 @@ export function guideOpenToEveryone(event: RaceEvent): boolean {
 	return event.guide_visibility === "public"
 }
 
+/**
+ * Whether a guide may start as a copy of the event's site guide: only while
+ * that guide is Public (the owner, 2026-12-01). A posted guide is public, so a
+ * copy of a Supporters guide would hand it to everyone. The API refuses the
+ * same; this keeps the option off screen.
+ */
+export function canStartFromSiteGuide(event: RaceEvent): boolean {
+	return Boolean(event.has_guide) && guideOpenToEveryone(event)
+}
+
 /** Whether My team, the Gallery and CM Runs for `event` are open to everyone. */
 export function toolsOpenToEveryone(event: RaceEvent): boolean {
 	return guideOpenToEveryone(event) && event.guide_tools_public === true

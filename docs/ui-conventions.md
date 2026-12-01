@@ -1912,8 +1912,9 @@ Players' own PvP guides (notes/community-guides-plan.md, 2026-11-28), inside the
 Recommendations view, never a tab of their own (owner, 2026-11-27).
 
 - **The switch.** "Site guide / Community guides" is the first row of Recommendations, drawn
-  only when `account.community_guides` is true (early access for now; the API refuses everyone
-  else on every route). The site's guide is the default. `GuideSwitch` (in `PvpGuidePage`)
+  for every reader, guests included, since 2026-12-01 (early access before), wherever that view
+  is open to them: on a Supporters guide a locked reader gets the early-access card and no
+  switch (the owner's call). The site's guide is the default. `GuideSwitch` (in `PvpGuidePage`)
   shows the event's count from the list's own route (`useGuideFeed`, kept a minute).
 - **The address.** `?guides=community` is the list, `&guide=<public_id>` one guide, `&sort=new`
   the list's other order (Top is the default and stays out of the address). A link to them for
@@ -1934,8 +1935,10 @@ Recommendations view, never a tab of their own (owner, 2026-11-27).
   otherwise look the id up in the site's guide. The press counts as a copy (`guideDeckUsed`).
 - **Writing one.** Over the list, `MyGuides` is "Write a guide" until the person has one for the
   event, then "My guides" (each working copy, Posted / Not posted, Edit, and "Write another" until
-  the cap of 5). Drawn only when `GET /community-guides` answers `can_write`. Starting asks where
-  from: the site's guide (the default when the event has one), nothing, or one of their own.
+  the cap of 5). Drawn only when `GET /community-guides` answers `can_write`; a guest gets the
+  same bar, whose button asks them to sign in. Starting asks where from: the site's guide (the
+  default, offered only while it is Public: `canStartFromSiteGuide`, since a post is public),
+  nothing, or one of their own.
   `&draft=<id>` opens `CommunityGuideWriter` (`editor/loadCommunityWriter.ts`, a lazy chunk with
   the editor's pieces), keyed by the id; a draft for another event shows a note, never the form.
 - **The writer is the site editor's body** (`EditorBody` in `GuideEditor.tsx`: checklist, tabs,

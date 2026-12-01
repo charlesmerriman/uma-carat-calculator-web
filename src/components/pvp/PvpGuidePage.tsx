@@ -249,9 +249,6 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	// again, so this only decides what is on screen.
 	const { account } = useAccount()
 	const isEditor = Boolean(account?.guide_editor)
-	// Whether this reader gets community guides (players' own guides; early
-	// access for now). The API refuses everyone else on every route anyway.
-	const canReadCommunity = Boolean(account?.community_guides)
 
 	// One clock reading per mount, so every label measures from the same "now".
 	const now = useMemo(() => new Date(), [])
@@ -521,10 +518,10 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 							{(viewLocked || (view === "recommendations" && guideState.status === "locked")) && (
 								<PvpEarlyAccess pending={false} freeEvent={locked ? lockedLandingEvent(events, now) : null} />
 							)}
-							{community && !viewLocked && !canReadCommunity && (
-								<PvpEarlyAccess pending={false} freeEvent={null} />
-							)}
-							{community && !viewLocked && canReadCommunity && (
+							{/* Community guides are open to everyone (2026-12-01), on any
+							    event whose site guide this reader can open: the switch
+							    lives in that view, so a locked view offers neither. */}
+							{community && !viewLocked && (
 								<Suspense
 									fallback={
 										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
@@ -560,7 +557,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 							)}
 							{view === "recommendations" && !community && (
 								<div className="flex flex-col gap-4">
-									{canReadCommunity && !viewLocked && (
+									{!viewLocked && (
 										<div className="flex flex-wrap items-center gap-2">
 											<GuideSwitch event={event} community={false} onChange={(next) => setParams({ [GUIDES_PARAM]: next ? COMMUNITY_GUIDES : null, [GUIDE_PARAM]: null })} />
 										</div>
