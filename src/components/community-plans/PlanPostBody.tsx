@@ -3,7 +3,8 @@
  * in a side panel or a dialog (decision 8). Top to bottom: About this plan,
  * the author's income when they posted it, every banner row (the share card's
  * PlanRows, with "Add to my plan" on each), Copy to my plans / Copy link /
- * Report, then the comments.
+ * Report (on your own post: its level, PostLevelControl, and Take down),
+ * then the comments.
  *
  * The full post (GET /gallery/posts/<id>) is fetched when the row opens, and
  * a view is counted once it has loaded: never for a row scrolling by.
@@ -42,6 +43,7 @@ import { GalleryComments } from "../pvp/gallery/GalleryComments"
 import { ReportDialog } from "../pvp/gallery/ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON, SMALL_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PostedIncome } from "./PostedIncome"
+import { PostLevelControl } from "./PostLevelControl"
 
 type Target = Exclude<PlannedBannerTarget, { type: "Empty" }>
 
@@ -198,6 +200,8 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 					<Link2 className="h-4 w-4" aria-hidden="true" />
 					Copy link
 				</button>
+				{/* The author's own level; an API older than the levels has none. */}
+				{post.is_mine && post.visibility && <PostLevelControl publicId={post.public_id} level={post.visibility} />}
 				{post.is_mine ? (
 					confirmTakeDown ? (
 						<span className="flex items-center gap-1.5 text-sm text-gray-300">
