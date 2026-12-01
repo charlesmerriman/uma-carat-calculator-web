@@ -1,26 +1,56 @@
 /**
- * The record the editor last clicked in Admin view: which resource and id,
- * and where it is on screen (so its editor card can open beside it). Set by
- * the admin layer, read by the window (and, from PR 5, the editor card).
- * A tiny external store: both readers live in the lazy admin chunk, but
- * outside one React subtree.
+ * What the editor card shows (components/admin/EditorCard.tsx):
+ *
+ *   a record   clicked in Admin view (the layer sets it, with where it was on
+ *              screen, so the card opens beside it), or opened by a window tool
+ *              (an add: `id` null, no place, so the card opens in the middle)
+ *   a tool     a window tool with a screen of its own ("confirm-dates")
+ *
+ * A tiny external store, small on purpose: the Timeline's tools (main bundle)
+ * open things through it, and the card that reads it lives in the lazy admin
+ * chunk.
  */
 
 import { useSyncExternalStore } from "react"
 
-export interface AdminSelection {
-	resource: string
-	id: string
-	/** The clicked element's box, in viewport pixels, at the moment of the click. */
-	rect: { top: number; left: number; width: number; height: number }
+export interface ScreenBox {
+	top: number
+	left: number
+	width: number
+	height: number
 }
 
+export type AdminSelection =
+	| { kind: "record"; resource: string; id: string | null; rect: ScreenBox | null }
+	| { kind: "tool"; tool: string }
+
 let selection: AdminSelection | null = null
+let serial = 0
 const listeners = new Set<() => void>()
 
-export function selectAdminTarget(next: AdminSelection | null): void {
+function set(next: AdminSelection | null): void {
 	selection = next
+	serial += 1
 	listeners.forEach((listener) => listener())
+}
+
+/** The layer's click: a record, and where it is on screen. */
+export function selectAdminTarget(next: { resource: string; id: string; rect: ScreenBox } | null): void {
+	set(next ? { kind: "record", ...next } : null)
+}
+
+/** A window tool's "Add a ...": the add form, or a record by id. */
+export function openAdminEditor(resource: string, id: string | null = null): void {
+	set({ kind: "record", resource, id, rect: null })
+}
+
+/** A window tool with a screen of its own. */
+export function openAdminTool(tool: string): void {
+	set({ kind: "tool", tool })
+}
+
+export function closeAdminEditor(): void {
+	set(null)
 }
 
 function subscribe(listener: () => void): () => void {
@@ -30,7 +60,14 @@ function subscribe(listener: () => void): () => void {
 
 const now = () => selection
 const none = () => null
+const serialNow = () => serial
+const zero = () => 0
 
 export function useAdminSelection(): AdminSelection | null {
 	return useSyncExternalStore(subscribe, now, none)
+}
+
+/** Bumps on every new selection, even of the same record: the card's key, so it starts fresh. */
+export function useAdminSelectionSerial(): number {
+	return useSyncExternalStore(subscribe, serialNow, zero)
 }

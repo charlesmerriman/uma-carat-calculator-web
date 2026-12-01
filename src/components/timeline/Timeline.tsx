@@ -62,8 +62,30 @@ import type {
 	TimelineEvent,
 } from "../../types"
 import { nameMatches } from "../../utils/searchText"
+import { useAdminTools, type AdminTool } from "../admin/adminTools"
+import { openAdminEditor, openAdminTool } from "../admin/adminSelection"
 
 const PAGE_SIZE = 10
+
+/**
+ * The admin window's tools on the Timeline (notes/admin-mode-plan.md, PR 5):
+ * an add for every record kind the Timeline draws, and Confirm dates. Only
+ * registered while Admin view is on (useAdminTools); the window hides an add
+ * this account may not make. A window with its banners is ONE add: the
+ * window's form takes its uma and support banners as rows, saved together.
+ */
+const TIMELINE_TOOLS: readonly AdminTool[] = [
+	{ id: "add-window", label: "Add a banner window", adds: "bannertimeline", run: () => openAdminEditor("bannertimeline") },
+	{ id: "confirm-dates", label: "Confirm global dates", run: () => openAdminTool("confirm-dates") },
+	{ id: "add-step-up", label: "Add a step-up", adds: "bannerstepup", run: () => openAdminEditor("bannerstepup") },
+	{ id: "add-cm", label: "Add a Champions Meeting", adds: "championsmeeting", run: () => openAdminEditor("championsmeeting") },
+	{ id: "add-loh", label: "Add a League of Heroes", adds: "leagueofheroes", run: () => openAdminEditor("leagueofheroes") },
+	{ id: "add-free-card", label: "Add a free card event", adds: "storyevent", run: () => openAdminEditor("storyevent") },
+	{ id: "add-campaign", label: "Add a campaign", adds: "anniversaryevent", run: () => openAdminEditor("anniversaryevent") },
+	{ id: "add-scenario", label: "Add a scenario", adds: "scenario", run: () => openAdminEditor("scenario") },
+	{ id: "add-legend-race", label: "Add a legend race batch", adds: "dailylegendracerelease", run: () => openAdminEditor("dailylegendracerelease") },
+	{ id: "add-event", label: "Add a game event", adds: "gameevent", run: () => openAdminEditor("gameevent") },
+]
 
 /**
  * How the list is chunked.
@@ -325,6 +347,7 @@ export const Timeline = () => {
 		dailyLegendRaceData,
 		storyEventData,
 	} = useCalculatorData()
+	useAdminTools("timeline", TIMELINE_TOOLS)
 	const { stage: stageBanner } = useStageBanner()
 	const [searchParams, setSearchParams] = useSearchParams()
 	/**

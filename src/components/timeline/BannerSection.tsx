@@ -1,3 +1,4 @@
+import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { Dumbbell, Flower2, Repeat, Sparkles, Star, Ticket } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { bannerKey, timelineSupportTiles } from "../../utils/bannerHelpers"
@@ -97,6 +98,11 @@ export function BannerSection({
 	const umaBanner = umaWindow.banner_umas[0]
 	const supportBanner = supportWindow.banner_supports[0]
 
+	// Admin view: the window is the section; each banner is its panel.
+	const windowTarget = useAdminTarget("bannertimeline", banner.id)
+	const umaTarget = useAdminTarget("banneruma", umaBanner?.id)
+	const supportTarget = useAdminTarget("bannersupport", supportBanner?.id)
+
 	const umaExpired = !umaBanner || new Date(umaWindow.end_date) <= today
 	const supportExpired = !supportBanner || new Date(supportWindow.end_date) <= today
 	const umaPlanned = umaBanner ? plannedBannerKeys.has(bannerKey("Uma", umaBanner.id)) : false
@@ -166,6 +172,7 @@ export function BannerSection({
 			// reads as not recommended.
 			recommended={umaBanner?.is_recommended === true}
 			freePulls={umaBanner?.free_pulls ?? 0}
+			adminTarget={umaTarget}
 		/>
 	)
 
@@ -190,6 +197,7 @@ export function BannerSection({
 			onAdd={() => supportBanner && onAddBanner(supportBanner, "Support")}
 			recommended={supportBanner?.is_recommended === true}
 			freePulls={supportBanner?.free_pulls ?? 0}
+			adminTarget={supportTarget}
 		/>
 	)
 
@@ -212,7 +220,7 @@ export function BannerSection({
 	)
 
 	return (
-		<div className={`flex flex-col ${layout.hasBand ? "gap-3" : "gap-2"}`}>
+		<div {...windowTarget} className={`flex flex-col ${layout.hasBand ? "gap-3" : "gap-2"}`}>
 			{header}
 
 			{hasColumnPanel &&

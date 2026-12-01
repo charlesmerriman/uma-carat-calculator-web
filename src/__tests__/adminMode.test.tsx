@@ -192,7 +192,7 @@ describe('the click layer', () => {
 
 	function Selected() {
 		const selection = useAdminSelection()
-		return <output>{selection ? `${selection.resource}:${selection.id}` : 'none'}</output>
+		return <output>{selection?.kind === 'record' ? `${selection.resource}:${selection.id}` : 'none'}</output>
 	}
 
 	it('selects the innermost record and stops the click there', () => {

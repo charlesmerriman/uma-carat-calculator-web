@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { FeaturedTile, type FeaturedCard } from "./FeaturedTile"
 import type { PanelLayout } from "./sectionLayout"
+import type { AdminTargetProps } from "../../hooks/useAdminTarget"
 import { getBannerStatusClasses, getBannerStatusLabel, type BannerCardStatus } from "./bannerCardStatus"
 
 /**
@@ -56,6 +57,8 @@ type FeaturePanelProps = {
 	 * The panel knows which it holds, so no tile has to guess from its shape.
 	 */
 	pageHref: (gameId: number) => string
+	/** Admin view's mark for the banner this panel draws (hooks/useAdminTarget.ts): nothing while it is off. */
+	adminTarget?: AdminTargetProps
 }
 
 export function FeaturePanel({
@@ -74,6 +77,7 @@ export function FeaturePanel({
 	onAdd,
 	recommended = false,
 	freePulls = 0,
+	adminTarget,
 }: FeaturePanelProps) {
 	// Count drives the layout. A narrow column tops out at two tiles across and
 	// grows downwards; a band is always exactly one line — see `.tl-band` in
@@ -134,7 +138,7 @@ export function FeaturePanel({
 	const hasChip = recommended || freePulls > 0
 
 	return (
-		<section data-kind={kind} data-layout={layout} className={`tl-panel flex min-w-0 flex-col rounded-xl border px-1.5 py-1.5 ${surfaceClass}`}>
+		<section {...adminTarget} data-kind={kind} data-layout={layout} className={`tl-panel flex min-w-0 flex-col rounded-xl border px-1.5 py-1.5 ${surfaceClass}`}>
 			{/* `@container` so the free-pulls chip can size itself to THIS line's
 			    width rather than the viewport's — see its note below. Inline-size
 			    containment only stops the line from ever pushing its column wider,

@@ -1,3 +1,4 @@
+import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { useId, useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpRight } from "lucide-react"
@@ -58,8 +59,10 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 	const rewards = storyEventRewards(event)
 	const umas = storyEventUmas(event)
 	const oshiIds = useOshiIds()
+	const adminTarget = useAdminTarget("storyevent", event.id)
 	return (
 		<section
+			{...adminTarget}
 			aria-label={`${label}: ${name}`}
 			className="flex flex-col gap-3 p-3 sm:px-4 md:flex-row md:items-center md:gap-5"
 		>
