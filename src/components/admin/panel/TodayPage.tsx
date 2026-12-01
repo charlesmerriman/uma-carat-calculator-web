@@ -1,8 +1,8 @@
 /**
  * Today: the panel's first page. Quick ways to add the records the team adds
  * most, what needs attention (AttentionList), the latest changes, and the
- * Discord bot's next posts (BotPreview). (What starts soon, with Confirmed or
- * Predicted, joins with the schedule board, PR 11.)
+ * Discord bot's next posts (BotPreview), and what starts soon (StartsSoon,
+ * with Confirmed or Estimated, PR 11).
  */
 
 import { Link } from "react-router-dom"
@@ -13,6 +13,7 @@ import { ADMIN_BUTTON } from "../form/adminStyles"
 import { AttentionList } from "./AttentionList"
 import { BotPreview } from "./BotPreview"
 import { ChangeList } from "./ChangeList"
+import { StartsSoon } from "./StartsSoon"
 
 /** The adds the team makes most, in the order they come up. */
 const QUICK_ADDS = ["bannertimeline", "championsmeeting", "leagueofheroes", "uma", "supportcard", "skill", "gameevent"]
@@ -36,6 +37,7 @@ export const TodayPage = () => {
 					))}
 				</section>
 			)}
+			<StartsSoon />
 			<AttentionList />
 			<section className="flex flex-col gap-2">
 				<h2 className="text-lg font-semibold text-gray-100">Latest changes</h2>
