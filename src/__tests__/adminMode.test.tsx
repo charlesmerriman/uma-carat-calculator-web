@@ -70,7 +70,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-	selectAdminTarget(null)
+	selectAdminTarget(null, true)
 })
 
 describe('the switches', () => {

@@ -9,6 +9,13 @@
  * A tiny external store, small on purpose: the Timeline's tools (main bundle)
  * open things through it, and the card that reads it lives in the lazy admin
  * chunk.
+ *
+ * UNSAVED EDITS ASK FIRST, HERE. The open editor registers whether it holds
+ * unsaved edits (`registerEditorGuard`), and every change of selection asks
+ * before dropping them: a click on another target, Enter, E, J and K, a
+ * window tool, Escape, the close button. One check in the store, so no new
+ * way of opening something can forget it. `force` is for when the edits are
+ * gone anyway (the record was just deleted).
  */
 
 import { useSyncExternalStore } from "react"
@@ -27,16 +34,38 @@ export type AdminSelection =
 let selection: AdminSelection | null = null
 let serial = 0
 const listeners = new Set<() => void>()
+let editorGuard: (() => boolean) | null = null
 
-function set(next: AdminSelection | null): void {
+/** The open editor says whether it holds unsaved edits; returns the unregister. */
+export function registerEditorGuard(hasUnsaved: () => boolean): () => void {
+	editorGuard = hasUnsaved
+	return () => {
+		if (editorGuard === hasUnsaved) editorGuard = null
+	}
+}
+
+/** True when nothing would be lost, or the editor agreed to lose it. */
+export function confirmLeaveEditor(): boolean {
+	return !editorGuard?.() || window.confirm("Leave without saving your changes?")
+}
+
+/** Answers whether the selection changed (false: the editor kept its edits). */
+function set(next: AdminSelection | null, force = false): boolean {
+	if (!force && !confirmLeaveEditor()) return false
 	selection = next
 	serial += 1
 	listeners.forEach((listener) => listener())
+	return true
+}
+
+/** What is open now, outside React (the keys and the step buttons). */
+export function currentAdminSelection(): AdminSelection | null {
+	return selection
 }
 
 /** The layer's click: a record, and where it is on screen. */
-export function selectAdminTarget(next: { resource: string; id: string; rect: ScreenBox } | null): void {
-	set(next ? { kind: "record", ...next } : null)
+export function selectAdminTarget(next: { resource: string; id: string; rect: ScreenBox } | null, force = false): boolean {
+	return set(next ? { kind: "record", ...next } : null, force)
 }
 
 /**
@@ -52,8 +81,8 @@ export function openAdminTool(tool: string): void {
 	set({ kind: "tool", tool })
 }
 
-export function closeAdminEditor(): void {
-	set(null)
+export function closeAdminEditor(force = false): boolean {
+	return set(null, force)
 }
 
 function subscribe(listener: () => void): () => void {

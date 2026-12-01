@@ -1204,7 +1204,7 @@ describe("PvpGuidePage in Admin view (notes/admin-mode-plan.md, PR 6)", () => {
 	afterEach(() => {
 		act(() => {
 			adminModeStore.clearAdminFlags()
-			adminSelection.closeAdminEditor()
+			adminSelection.closeAdminEditor(true)
 		})
 	})
 

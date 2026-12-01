@@ -10,8 +10,10 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ChangeList } from "../components/admin/panel/ChangeList"
 import { LibraryTable } from "../components/admin/panel/LibraryTable"
+import { RecordPage } from "../components/admin/panel/RecordPage"
 import { TodayPage } from "../components/admin/panel/TodayPage"
 import type { ChangePage } from "../types/siteAdmin"
+import BANNER from "./fixtures/siteAdmin/record_bannertimeline.json"
 import CHANGES from "./fixtures/siteAdmin/changes.json"
 import LIST_RANKS from "./fixtures/siteAdmin/list_clubrank.json"
 import LIST_WINDOWS from "./fixtures/siteAdmin/list_bannertimeline.json"
@@ -82,6 +84,28 @@ describe("LibraryTable", () => {
 		const links = within(dialog).getAllByRole("link")
 		expect(links).toHaveLength(withLinks.reduce((sum, row) => sum + row.sources.length, 0))
 		for (const link of links) expect(link).toHaveAttribute("target", "_blank")
+	})
+
+	it("hands the record page the rows it showed, to step through with J and K", async () => {
+		routeFetch(Object.fromEntries(LIST_WINDOWS.rows.map((row) => [`GET bannertimeline/${row.id}`, { ...BANNER, id: row.id, label: row.label }])))
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+		render(
+			<QueryClientProvider client={client}>
+				<MemoryRouter initialEntries={["/app/admin/content/bannertimeline"]}>
+					<Routes>
+						<Route path="/app/admin/content/:resource" element={<LibraryTable section="content" />} />
+						<Route path="/app/admin/content/:resource/:id" element={<RecordPage section="content" />} />
+					</Routes>
+				</MemoryRouter>
+			</QueryClientProvider>,
+		)
+		const [first, second] = LIST_WINDOWS.rows
+		fireEvent.click(await screen.findByRole("link", { name: first.label }))
+		expect(await screen.findByRole("heading", { level: 2, name: first.label })).toBeInTheDocument()
+		expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute("href", `/app/admin/content/bannertimeline/${second.id}`)
+		fireEvent.keyDown(document.body, { key: "j" })
+		expect(await screen.findByRole("heading", { level: 2, name: second.label })).toBeInTheDocument()
+		expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute("href", `/app/admin/content/bannertimeline/${first.id}`)
 	})
 
 	it("sorts by a column through the admin's own o parameter", async () => {

@@ -3299,6 +3299,21 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   above its form, each in a new tab, http(s) only; a `links` field is label and address rows
   (a blank row is never sent). The Library's "Open all sources" lists the links of the rows
   in view in one dialog, since a browser blocks one click that opens many tabs.
+- **Keys** (`adminKeys.ts`, one test of whether a press is Admin mode's: never while typing,
+  in a dialog or composing): E opens the target under the pointer, J/K step to the next or
+  previous record of the open kind on the page (`adminTargets.ts`; on the panel's record
+  page, through the Library rows it was opened from, a snapshot in the link's state), Escape
+  closes the card, Ctrl+Z / Cmd+Z undoes **this tab's last write** (`services/adminUndo.ts`:
+  every write is noted in `siteAdminQueries.ts`; a delete, a batch or a History Undo is a
+  blocker with its reason, so the key never reaches past it; a save's own trail row comes
+  back as `saved_change`).
+- **Unsaved edits ask first in ONE place**: the card registers `registerEditorGuard` with the
+  selection store, and every change of selection (click, keys, tools, close, the view or
+  mode switched off) goes through `confirmLeaveEditor()`. A form adopts a newer copy of its
+  record only when it holds no edits.
+- **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
+  impact route's answer for the edits as they stand (keyed by them, asked once they settle):
+  dates that move, the bot's posts, removals, notes.
 - **ONE save path: `publish(edit)`** (`services/siteAdminQueries.ts`). An edit is a value
   (`types/siteAdmin.AdminEdit`); every editor hands edits there, and it refreshes the
   table, the record and the trail. A 409 offers "Reload theirs" or "Keep mine" (the draft

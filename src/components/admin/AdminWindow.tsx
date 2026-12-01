@@ -19,6 +19,7 @@ import { Link, useLocation } from "react-router-dom"
 import { ChevronDown, ChevronUp, LayoutDashboard, Wrench, X } from "lucide-react"
 import { isRemoteBackend } from "../../config/apiSource"
 import { setAdminView } from "../../services/adminModeStore"
+import { confirmLeaveEditor } from "./adminSelection"
 import { useSiteAdminSchema } from "../../services/siteAdminQueries"
 import { useAdminSelection } from "./adminSelection"
 import { useRegisteredAdminTools } from "./adminTools"
@@ -151,7 +152,7 @@ export const AdminWindow = () => {
 					type="button"
 					aria-label="Turn off Admin view"
 					title="Turn off Admin view"
-					onClick={() => setAdminView(false)}
+					onClick={() => confirmLeaveEditor() && setAdminView(false)}
 					className="rounded p-1 text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
 				>
 					<X className="h-4 w-4" />

@@ -10,6 +10,7 @@
 import { MousePointerClick } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
 import { setAdminView, useAdminMode, useAdminView } from "../../services/adminModeStore"
+import { confirmLeaveEditor } from "../admin/adminSelection"
 import { isSiteAdmin } from "../admin/adminRoutes"
 import { NAV_BUTTON } from "./navStyles"
 
@@ -24,7 +25,8 @@ export const AdminViewButton = () => {
 			data-admin-chrome=""
 			aria-pressed={view}
 			title={view ? "Turn off Admin view (Alt-click uses a record as normal)" : "Turn on Admin view"}
-			onClick={() => setAdminView(!view)}
+			// Turning the view off closes the editor: unsaved edits ask first.
+			onClick={() => (view ? confirmLeaveEditor() && setAdminView(false) : setAdminView(true))}
 			className={`${NAV_BUTTON} px-2.5 ${view ? "border-brand bg-brand text-black hover:border-brand hover:bg-brand hover:text-black" : ""}`}
 		>
 			<MousePointerClick className="h-4 w-4" aria-hidden="true" />
