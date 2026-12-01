@@ -1960,6 +1960,11 @@ parameter reads as Recommendations and the tab is not drawn. "Copy link" never w
 The editor is one lazy chunk (`loadGuideEditor.ts`, like the forecast plot), keyed by the
 event, so switching events starts a fresh editor.
 
+- **Formatting help** (`editor/FormattingHelp.tsx`, 2026-12-01): a button in both strips (this
+  editor's and the community writer's) opening a non-modal window floating in a corner
+  (portalled to `<body>`, Escape or its X closes it). Its examples are drawn by the reader's own
+  components from an example document run through `hydrateGuide`, so they change when the
+  page's drawing does. A new mark or deck-note word gets an example there.
 - **One document, saved whole.** `hooks/useGuideDocument.ts` holds the guide as the API's
   document (`types/guideDocument.ts`: catalogue ids, `order` never sent, position is order),
   changes it with the pure edits in `utils/guideDocumentEdits.ts` (every edit a new
