@@ -58,6 +58,7 @@ import type {
 	BannerCategory,
 	BannerUma,
 	BannerSupport,
+	LegendRaceEvent,
 	RaceEvent,
 	TimelineEvent,
 } from "../../types"
@@ -348,6 +349,7 @@ export const Timeline = () => {
 		anniversaryEventData,
 		dailyLegendRaceData,
 		storyEventData,
+		legendRaceEventData,
 	} = useCalculatorData()
 	useAdminTools("timeline", TIMELINE_TOOLS)
 	const { stage: stageBanner } = useStageBanner()
@@ -491,6 +493,18 @@ export const Timeline = () => {
 	// with its switch (notes/carat-data-sheet-plan.md, PR 8). Null for a
 	// player: the admin chunk fills it.
 	const adminEvents = useAdminTimelineEvents()
+	// Limited-time Legend Race events by the banner running when each starts,
+	// one row each (the API places them). An editor's Hide takes one off for
+	// players; Admin view keeps it, with its switch off, as it does a story event.
+	const legendRaceEventsForBanner = useMemo(() => {
+		const byBanner = new Map<number, LegendRaceEvent[]>()
+		for (const event of legendRaceEventData ?? []) {
+			if (event.banner_timeline == null) continue
+			if (event.on_timeline === false && !adminEvents) continue
+			byBanner.set(event.banner_timeline, [...(byBanner.get(event.banner_timeline) ?? []), event])
+		}
+		return byBanner
+	}, [legendRaceEventData, adminEvents])
 	const storyEventsForBanner = useMemo(
 		() => storyEventsByBanner([...(storyEventData ?? []), ...(adminEvents?.hidden ?? [])]),
 		[storyEventData, adminEvents]
@@ -1306,6 +1320,9 @@ export const Timeline = () => {
 							)}
 							storyEvents={row.group.banners.flatMap(
 								(banner) => storyEventsForBanner.get(banner.id) ?? []
+							)}
+							legendRaceEvents={row.group.banners.flatMap(
+								(banner) => legendRaceEventsForBanner.get(banner.id) ?? []
 							)}
 							{...focusProps}
 						/>

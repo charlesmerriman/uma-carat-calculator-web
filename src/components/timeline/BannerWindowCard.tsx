@@ -12,7 +12,8 @@ import { CopyTimelineLink } from "./CopyTimelineLink"
 import { BannerSection } from "./BannerSection"
 import { TimelineCard, TimelineCardHeader, TimelineCountdown } from "./TimelineCard"
 import type { DatedRelease } from "../../utils/dailyLegendRaces"
-import type { StoryEvent } from "../../types"
+import type { LegendRaceEvent, StoryEvent } from "../../types"
+import { LegendRaceEventRow } from "./LegendRaceEventRow"
 import {
 	buildWindowSections,
 	featuredTitle,
@@ -50,6 +51,8 @@ type BannerWindowCardProps = {
 	legendRaces?: DatedRelease[]
 	/** Story events running with a banner in this window: the row beneath the card. */
 	storyEvents?: StoryEvent[]
+	/** Limited-time Legend Race events starting in this window, one row each. */
+	legendRaceEvents?: LegendRaceEvent[]
 } & TimelineFocusProps
 
 export function BannerWindowCard({
@@ -60,6 +63,7 @@ export function BannerWindowCard({
 	onAddBanner,
 	legendRaces = [],
 	storyEvents = [],
+	legendRaceEvents = [],
 	focusRef,
 	isFocused = false,
 }: BannerWindowCardProps) {
@@ -90,7 +94,7 @@ export function BannerWindowCard({
 	const rateUpBanners = sections.flatMap((section) =>
 		section.supportWindow.banner_supports.filter((banner) => timelineNamedRateUps(banner).length > 0)
 	)
-	const hasStrip = storyEvents.length > 0 || rateUpBanners.length > 0
+	const hasStrip = storyEvents.length > 0 || rateUpBanners.length > 0 || legendRaceEvents.length > 0
 
 	// How each side of a staggered release differs from the window in the
 	// header, e.g. "Support banner starts 2026/10/27". A side that matches the
@@ -142,9 +146,12 @@ export function BannerWindowCard({
 				hasStrip && (
 					<StoryEventStrip
 						events={storyEvents}
-						lead={rateUpBanners.map((banner) => (
-							<RateUpRow key={banner.id} banner={banner} label={rateUpBanners.length > 1 ? banner.name : null} />
-						))}
+						lead={[
+							...rateUpBanners.map((banner) => (
+								<RateUpRow key={banner.id} banner={banner} label={rateUpBanners.length > 1 ? banner.name : null} />
+							)),
+							...legendRaceEvents.map((event) => <LegendRaceEventRow key={`legend-${event.id}`} event={event} />),
+						]}
 					/>
 				)
 			}

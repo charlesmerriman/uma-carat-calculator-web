@@ -35,4 +35,9 @@ export interface LegendRaceEvent {
 	ssr_shard_amount: number
 	sr_shard_amount: number
 	races: LegendRace[]
+	/** The banner card it sits under on the Timeline: the one running at its
+	 * start. Null when none is; absent from an API older than the field. */
+	banner_timeline?: number | null
+	/** False when an editor hid it from the Timeline. */
+	on_timeline?: boolean
 }
