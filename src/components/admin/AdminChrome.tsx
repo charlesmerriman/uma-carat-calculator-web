@@ -15,6 +15,7 @@ import { AdminLayer } from "./AdminLayer"
 import { AdminUndoKey } from "./AdminUndoKey"
 import { CommandBar } from "./CommandBar"
 import { AdminWindow } from "./AdminWindow"
+import { AdminTimelineEvents } from "./AdminTimelineEvents"
 import { EditorCard } from "./EditorCard"
 import { useAdminSelectionSerial } from "./adminSelection"
 
@@ -35,6 +36,7 @@ const AdminChrome = () => {
 				<>
 					<AdminLayer />
 					<AdminWindow />
+					<AdminTimelineEvents />
 					<EditorCard key={serial} />
 				</>
 			)}
