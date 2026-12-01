@@ -34,6 +34,7 @@ import { ADMIN_PANEL_PATH, adminSections, isSiteAdmin } from "../adminRoutes"
 import { HistoryPage } from "./HistoryPage"
 import { LibraryTable } from "./LibraryTable"
 import { RecordPage } from "./RecordPage"
+import { ScheduleBoard } from "./ScheduleBoard"
 import { SectionLayout } from "./SectionLayout"
 import { TodayPage } from "./TodayPage"
 
@@ -84,6 +85,7 @@ const AdminPanel = () => {
 					{sections.includes("history") && <Route path="history" element={<HistoryPage />} />}
 					{TABLE_SECTIONS.filter((section) => sections.includes(section)).map((section) => (
 						<Route key={section} path={section} element={<SectionLayout section={section} />}>
+							{section === "content" && <Route path="schedule" element={<ScheduleBoard />} />}
 							<Route path=":resource" element={<LibraryTable section={section} />} />
 							<Route path=":resource/new" element={<RecordPage section={section} />} />
 							<Route path=":resource/:id" element={<RecordPage section={section} />} />

@@ -3318,6 +3318,11 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   a record's own issues with "Mark as fine" above its form (`form/RecordAttention.tsx`), and the
   window's "On this page" (`OnThisPage.tsx`, read from the page when the list opens). Marking
   fine and its Undo are writes noted for Ctrl+Z as blockers.
+- **The schedule board** (PR 11, `panel/ScheduleBoard.tsx` at `/app/admin/content/schedule`,
+  layout pure in `panel/scheduleLayout.ts`): windows, CMs and LoHs from the calculator's own
+  catalogue on first-fit lanes, Global or JP, three months at a time; a picked predicted row's
+  offset is stepped and the impact answer drawn under each row that moves before one save.
+  No dragging. A month list on a phone. Today's "Starts soon" reads the same catalogue.
 - **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
   impact route's answer for the edits as they stand (keyed by them, asked once they settle):
   dates that move, the bot's posts, removals, notes.
