@@ -28,6 +28,7 @@ import type { GameEvent, ChampionsMeeting, LeagueOfHeroes, RaceEvent } from "./e
 import type { AnniversaryEvent, UserPlannedPurchase } from "./anniversary"
 import type { Scenario } from "./scenario"
 import type { DailyLegendRaceRelease } from "./dailyLegendRace"
+import type { LegendRaceEvent } from "./legendRaceEvent"
 import type { PlanPost } from "./gallery"
 import type { PlanPublishBody } from "../services/galleryFetchCalls"
 
@@ -75,6 +76,9 @@ export interface CalculatorData {
 	 * defaults it to [] so the page shows its empty state instead of crashing.
 	 */
 	daily_legend_race_data?: DailyLegendRaceRelease[]
+	/** The time-limited Legend Race events and their races. Optional: an API
+	 * from before the Carat Data Sheet rework omits it. */
+	legend_race_event_data?: LegendRaceEvent[]
 	/**
 	 * Public reference data: story events and their free cards, the row under a
 	 * banner on the Timeline. Display only. Optional because an API from
@@ -159,6 +163,9 @@ export interface CalculatorContextType {
 	anniversaryEventData: AnniversaryEvent[]
 	scenarioData: Scenario[]
 	dailyLegendRaceData: DailyLegendRaceRelease[]
+	/** Legend Race events for the Legend Races page. Optional so a test's
+	 * context can leave it out. */
+	legendRaceEventData?: LegendRaceEvent[]
 	/** Story events for the Timeline's rows. Display only; never income. */
 	storyEventData: StoryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]

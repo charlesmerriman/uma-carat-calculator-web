@@ -22,6 +22,7 @@ import {
 } from "../../utils/dailyLegendRaces"
 import type { DailyLegendRaceRelease } from "../../types"
 import { LegendRaceReleaseCard } from "./LegendRaceReleaseCard"
+import { LegendRaceEvents } from "./LegendRaceEvents"
 import { nameMatches } from "../../utils/searchText"
 
 /** The heading while the page's admin row has not loaded. Mirrors the seed's title. */
@@ -45,7 +46,7 @@ const FALLBACK_TITLE = "Daily Legend Races"
  * clock and the account freely. Its head tags come from AppRouteMeta.
  */
 export const DailyLegendRaces = () => {
-	const { dailyLegendRaceData } = useCalculatorData()
+	const { dailyLegendRaceData, legendRaceEventData } = useCalculatorData()
 	const { account } = useAccount()
 	const page = useSiteContent().page("daily-legend-races")
 	const [searchParams] = useSearchParams()
@@ -200,6 +201,8 @@ export const DailyLegendRaces = () => {
 					className="w-full rounded-lg border border-gray-600 bg-gray-800 py-2 pl-9 pr-3 text-sm text-gray-100 placeholder-gray-500 focus:border-brand focus:outline-none"
 				/>
 			</div>
+
+			<LegendRaceEvents events={legendRaceEventData ?? []} now={now} />
 
 			<section aria-labelledby="legend-races-upcoming" className="flex flex-col gap-3">
 				<h2 id="legend-races-upcoming" className="text-base font-semibold text-gray-100">
