@@ -30,6 +30,7 @@ import {
 	galleryFeedFetch,
 	galleryMyPosts,
 	galleryPostFetch,
+	galleryPostSetLevel,
 	galleryPostTakeDown,
 	galleryVote,
 	planFeedFetch,
@@ -53,6 +54,7 @@ import type {
 	PlanFilters,
 	PlanPost,
 	PlanSort,
+	PlanVisibility,
 	PlanWindow,
 	VoteChoice,
 	VoteSplit,
@@ -361,6 +363,30 @@ export function useTakeDownPost() {
 			client.removeQueries({ queryKey: galleryKeys.post(publicId) })
 			client.removeQueries({ queryKey: galleryKeys.comments(publicId) })
 			void client.invalidateQueries({ queryKey: galleryKeys.feeds() })
+		},
+	})
+}
+
+/**
+ * Move your own plan post to another level. Leaving the Library takes it out
+ * of every cached feed at once, as a take-down does, so no list on screen
+ * shows a link-only plan while the refetch is out; then the post's cache
+ * takes the answer and the feeds and your posts refetch (rememberPublished).
+ */
+export function useSetPostLevel() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async ({ publicId, visibility, confirm }: { publicId: string; visibility: PlanVisibility; confirm: boolean }) =>
+			readJson<PlanPost>(await galleryPostSetLevel(publicId, visibility, confirm), "That didn't save. Try again in a moment."),
+		onSuccess: (post) => {
+			if (post.visibility !== "public") {
+				client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) => {
+					if (!feed || !(feed.results as GalleryRowBase[]).some((row) => row.public_id === post.public_id)) return feed
+					const left = mapRows(feed, (row) => (row.public_id === post.public_id ? null : row))
+					return { ...left, count: Math.max(feed.count - 1, 0) }
+				})
+			}
+			rememberPublished(client, post)
 		},
 	})
 }

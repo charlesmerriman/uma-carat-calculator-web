@@ -19,6 +19,7 @@ import { DEFAULT_GUEST_STATS } from "../services/guestMigration"
 import {
 	galleryCommentsFetch,
 	galleryPostFetch,
+	galleryPostSetLevel,
 	galleryView,
 	galleryVote,
 	planFeedFetch,
@@ -37,6 +38,7 @@ vi.mock("../services/galleryFetchCalls", async () => {
 		planFeedFetch: vi.fn(),
 		planPostCopy: vi.fn(),
 		galleryPostFetch: vi.fn(),
+		galleryPostSetLevel: vi.fn(),
 		galleryVote: vi.fn(),
 		galleryView: vi.fn(),
 		galleryCommentsFetch: vi.fn(),
@@ -182,6 +184,7 @@ function renderPage({ url = "/app/plans", context = {}, earlyAccess = true }: {
 		},
 		copyPostedPlan: vi.fn().mockResolvedValue(true),
 		deletePlan: vi.fn().mockResolvedValue(true),
+		notePlanPostLevel: vi.fn(),
 		...context,
 	} as unknown as CalculatorContextType
 	render(
@@ -414,6 +417,40 @@ describe("a post opens in place", () => {
 			scroll.mockRestore()
 			vi.unstubAllGlobals()
 		}
+	})
+
+	it("gives the author one level control on their own post, and moves it", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, visibility: "public" })))
+		vi.mocked(galleryPostSetLevel).mockImplementation((id, visibility) => json(full(id, { is_mine: true, visibility })))
+		const value = renderPage({ url: "/app/plans?post=P1" })
+		const first = await waitFor(() => rowOf("Plan P1"))
+		const level = await within(first).findByRole("combobox", { name: "Who can see it" })
+		expect(level).toHaveValue("public")
+		fireEvent.change(level, { target: { value: "link" } })
+		// Out of the Library, not out of "Only me": nothing to confirm.
+		await waitFor(() => expect(galleryPostSetLevel).toHaveBeenCalledWith("P1", "link", false))
+		await waitFor(() => expect(level).toHaveValue("link"))
+		// The plan menu's mark follows.
+		expect(value.notePlanPostLevel).toHaveBeenCalledWith("P1", "link")
+	})
+
+	it("asks before a draft starts showing the author's name", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, visibility: "private" })))
+		vi.mocked(galleryPostSetLevel).mockImplementation((id, visibility) => json(full(id, { is_mine: true, visibility })))
+		renderPage({ url: "/app/plans?post=P1" })
+		const first = await waitFor(() => rowOf("Plan P1"))
+		const level = await within(first).findByRole("combobox", { name: "Who can see it" })
+		fireEvent.change(level, { target: { value: "link" } })
+		expect(galleryPostSetLevel).not.toHaveBeenCalled()
+		fireEvent.click(within(rowOf("Plan P1")).getByRole("button", { name: "Show" }))
+		await waitFor(() => expect(galleryPostSetLevel).toHaveBeenCalledWith("P1", "link", true))
+	})
+
+	it("has no level control on someone else's post", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { visibility: "public" })))
+		renderPage({ url: "/app/plans?post=P1" })
+		await within(await waitFor(() => rowOf("Plan P1"))).findByText("About this plan")
+		expect(within(rowOf("Plan P1")).queryByRole("combobox", { name: "Who can see it" })).toBeNull()
 	})
 
 	it("scrolls to an opened row once, never again when a vote changes the list", async () => {

@@ -2,7 +2,9 @@
  * The account page's "Your gallery posts": every team and plan the person has
  * posted, with its umas (a team) or its totals (a plan), its numbers, whether
  * it is live or waiting for a moderator, and the ways to open, share or take
- * it down.
+ * it down. A plan also carries its level control (PostLevelControl): the
+ * only place to move an OLDER post of a plan, since the dialog updates a
+ * plan's newest.
  *
  * Read from the gallery's query cache (services/galleryQueries.ts), so a vote
  * or a take-down made on the PvP page in this tab is already reflected. The
@@ -25,7 +27,8 @@ import { formatTimeAgo } from "../../utils/relativeDate"
 import { countLabel } from "../../utils/plural"
 import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { hoverCardProps } from "../../utils/hoverCards"
-import { guidePostHref, isGuidePost, isTeamPost, planPostHref } from "../../utils/galleryPost"
+import { guidePostHref, isGuidePost, isPlanPost, isTeamPost, planPostHref } from "../../utils/galleryPost"
+import { PostLevelControl } from "../community-plans/PostLevelControl"
 import { planTotalsLine, plural } from "../../utils/planTotals"
 import type { AnyGalleryPost } from "../../types/gallery"
 
@@ -165,6 +168,8 @@ export function MyGalleryPosts({ className, titleClassName }: { className: strin
 									<Link2 className="h-4 w-4" aria-hidden="true" />
 									Copy link
 								</button>
+								{/* A plan's level, the same control as on the open post. */}
+								{isPlanPost(post) && post.visibility && <PostLevelControl publicId={post.public_id} level={post.visibility} />}
 								{confirming === post.public_id ? (
 									<span className="flex items-center gap-1.5 text-sm text-gray-300">
 										Take it down?

@@ -1,11 +1,22 @@
 /**
- * "Post this plan": the moment a person agrees to show a plan to everyone
- * in Community plans (notes/pull-plan-database-plan.md, PR 4; canvas r4-08).
- * The PublishDialog pattern, on GalleryModal, refusals shown inline.
+ * "Share or post this plan": the moment a person decides who sees a plan
+ * (notes/pull-plan-database-plan.md, PR 4; canvas r4-08). The PublishDialog
+ * pattern, on GalleryModal, refusals shown inline.
+ *
+ * ONE ACTION, THREE LEVELS (notes/pull-plan-database-plan-3.md, 2026-12-01).
+ * Sharing by link and posting to the Library are the same post at different
+ * levels: Only me (a draft), Anyone with the link, In the Library. The choice
+ * comes first, as bare labels; one line under it says what shows with the
+ * plan, and only when the name does (owner: say a state once). A plan with
+ * no post starts on "Anyone with the link", what people share most; a posted
+ * plan starts on its post's level. The level is sent on every save, updates
+ * included, because the server keeps a post's level only when none is named.
  *
  * WHAT IT ASKS, AND WHAT IT NEVER ASSUMES
  * ---------------------------------------
- *   Title            required, the row's headline
+ *   Who can see it   the level, above
+ *   Title            required for the Library only (an untitled post reads
+ *                    "Pull plan, N banners"); the row's headline
  *   About this plan  optional, only on the opened post
  *   Spending, Sweat, Strategy   optional picks, the list's filters; every
  *                    label and meaning from the feed's `filters` block
@@ -14,7 +25,11 @@
  *   Include my notes / Include my income   UNTICKED ON EVERY OPEN. Showing
  *                    them is the author's choice each time they post, never
  *                    carried over from a share link or an earlier post
- *   The agree box    their name, picture and tier show beside it
+ *   The agree box    their name, picture and tier show beside it; not for
+ *                    "Only me", which shows nothing to anyone
+ *
+ * A link-only plan that is already posted shows its link with Copy link
+ * above the buttons; a NEW one offers Copy link in the toast after saving.
  *
  * Updating keeps the link, the comments and the votes, and starts from the
  * post's current words (loaded first), so an update can't wipe a long
@@ -51,15 +66,26 @@ import {
 	type PlanSpending,
 	type PlanStrategy,
 	type PlanSweat,
+	type PlanVisibility,
 } from "../../types/gallery"
 import type { Plan } from "../../types"
+import { galleryShareUrl } from "../../services/galleryFetchCalls"
 import { planPostHref } from "../../utils/galleryPost"
+import { PLAN_LEVELS, showsName } from "../../utils/planPostLevel"
+import { plural } from "../../utils/planTotals"
 import { spendingOptionLabel } from "../../utils/planFeedView"
 import { planRange } from "../../utils/planRange"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 
 const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-400"
+
+/** A new post's button says what it does at each level. */
+const SUBMIT: Record<PlanVisibility, string> = {
+	private: "Save draft",
+	link: "Share by link",
+	public: "Post to the Library",
+}
 
 export function PostPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
 	const { account } = useAccount()
@@ -74,7 +100,7 @@ export function PostPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => v
 	const loading = (updating && existing.isPending) || feed.isPending
 
 	return (
-		<GalleryModal title="Post this plan to the Pull Plan Library" onClose={onClose}>
+		<GalleryModal title="Share or post this plan" onClose={onClose}>
 			{!displayName ? (
 				<div className="flex flex-col gap-4 text-sm text-gray-300">
 					<p>A post shows your display name, and you haven't set one yet.</p>
@@ -115,7 +141,10 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 	const queryClient = useQueryClient()
 	const navigate = useNavigate()
 	const takeDown = useTakeDownPost()
-	const [caption, setCaption] = useState(initial?.caption ?? "")
+	// An untitled post's `caption` is the readers' "Pull plan, N banners":
+	// the author's box starts empty instead.
+	const [caption, setCaption] = useState(initial?.untitled ? "" : (initial?.caption ?? ""))
+	const [level, setLevel] = useState<PlanVisibility>(plan.post_public_id != null ? (plan.post_visibility ?? "public") : "link")
 	const [about, setAbout] = useState(initial?.strategy ?? "")
 	const [spending, setSpending] = useState<PlanSpending | "">(initial?.spending ?? "")
 	const [sweat, setSweat] = useState<PlanSweat | "">(initial?.sweat ?? "")
@@ -136,6 +165,23 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 	// What the post's range will be, worked out from the rows on screen when
 	// they are this plan's (the dialog posts the open plan); else the post's own.
 	const range = plan.id === activePlanId ? planRange(userPlannedBannerData, scenarioData ?? [])?.name : initial?.range?.label
+	// Link and Library show the name, so they need the agree box.
+	const namesShown = showsName(level)
+	const needsTitle = level === "public"
+	// What an untitled post will read as, when the rows are the ones on screen.
+	const untitledAs = plan.id === activePlanId ? `Pull plan, ${plural(userPlannedBannerData.length, "banner", "banners")}` : "Pull plan"
+	// The link exists only for a plan already posted at that level.
+	const existingLink = updating && level === "link" && plan.post_visibility === "link" ? plan.post_public_id : null
+
+	// Built at click time: galleryShareUrl reads the page's own address.
+	const copyLink = async (publicId: string) => {
+		try {
+			await navigator.clipboard.writeText(galleryShareUrl(publicId))
+			toast.success("Link copied.")
+		} catch {
+			toast(galleryShareUrl(publicId))
+		}
+	}
 
 	/** Marks the box a refusal named, and points it at the message. */
 	const faultProps = (field: string) =>
@@ -152,8 +198,9 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 			strategies,
 			include_notes: includeNotes,
 			include_income: includeIncome,
-			confirm_public_identity: agreed,
+			confirm_public_identity: namesShown && agreed,
 			as_new: posted && asNew,
+			visibility: level,
 		})
 		setSending(false)
 		if (!result.ok) {
@@ -163,9 +210,11 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 		rememberPublished(queryClient, result.post)
 		onClose()
 		// After the close, so it is not hidden under the dialog.
-		toast.success(updating ? "Your post is updated." : "Your plan is in the Pull Plan Library.", {
-			action: { label: "Open", onClick: () => navigate(planPostHref(result.post.public_id)) },
-		})
+		const publicId = result.post.public_id
+		if (updating) toast.success("Your post is updated.")
+		else if (level === "private") toast.success("Saved. Only you can see it.")
+		else if (level === "link") toast.success("Your link is ready.", { action: { label: "Copy link", onClick: () => void copyLink(publicId) } })
+		else toast.success("Your plan is in the Pull Plan Library.", { action: { label: "Open", onClick: () => navigate(planPostHref(publicId)) } })
 	}
 
 	const remove = () => {
@@ -201,11 +250,27 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 				void send()
 			}}
 		>
-			<p>
-				Everyone who opens the Pull Plan Library will see this plan's banners and pulls with your display name,{" "}
-				<span className="font-semibold text-gray-100">{displayName}</span>, your favorite uma picture and, if you support us on
-				Patreon, your tier. You can take it down any time.
-			</p>
+			<fieldset className="flex flex-col gap-2 rounded-lg border border-gray-600 bg-gray-900/60 p-3">
+				<legend className="mb-1 font-semibold text-gray-100">Who can see it</legend>
+				{PLAN_LEVELS.map((choice) => (
+					<label key={choice.value} className="flex cursor-pointer items-center gap-2 text-gray-100">
+						<input
+							type="radio"
+							name="post-level"
+							checked={level === choice.value}
+							onChange={() => setLevel(choice.value)}
+							className="accent-brand"
+						/>
+						{choice.label}
+					</label>
+				))}
+			</fieldset>
+			{namesShown && (
+				<p>
+					It shows with your display name, <span className="font-semibold text-gray-100">{displayName}</span>, your favorite uma
+					picture and, if you support us on Patreon, your tier.
+				</p>
+			)}
 			{posted && (
 				<fieldset className="flex flex-col gap-2 rounded-lg border border-gray-600 bg-gray-900/60 p-3">
 					<legend className="sr-only">This plan is already posted</legend>
@@ -246,13 +311,13 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 			)}
 
 			<label className="flex flex-col gap-1">
-				Title
+				{needsTitle ? "Title" : "Title (optional)"}
 				<input
 					type="text"
 					value={caption}
 					maxLength={GALLERY_CAPTION_MAX}
 					onChange={(change) => setCaption(change.target.value)}
-					placeholder="F2P road to the anniversary"
+					placeholder={needsTitle ? "F2P road to the anniversary" : untitledAs}
 					className={`${FIELD} aria-invalid:border-highlight`}
 					{...faultProps("caption")}
 				/>
@@ -342,7 +407,7 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 					/>
 					<span>
 						Include my notes
-						<span className="block text-xs text-gray-400">Everyone will see the note on each banner.</span>
+						<span className="block text-xs text-gray-400">The note shows on each banner.</span>
 					</span>
 				</label>
 				{errorAt("notes")}
@@ -356,28 +421,51 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 					<span>
 						Include my income
 						<span className="block text-xs text-gray-400">
-							Everyone will see your ranks, your income settings and what they earn a month. Your carats, tickets and crystals
-							are never shown.
+							Your ranks, your income settings and what they earn a month. Your carats, tickets and crystals are never shown.
 						</span>
 					</span>
 				</label>
 			</div>
 
-			<label className="flex cursor-pointer items-start gap-2 text-gray-100">
-				<input type="checkbox" checked={agreed} onChange={(change) => setAgreed(change.target.checked)} className="mt-0.5 accent-brand" />
-				Show my name, picture and tier with this plan
-			</label>
-			<p className="text-xs text-gray-500">
-				You can hide your tier on your{" "}
-				<Link to="/account" className="text-brand hover:text-brand/75">
-					account page
-				</Link>
-				. Please keep to the{" "}
-				<Link to="/terms" className="text-brand hover:text-brand/75">
-					posting rules
-				</Link>
-				.
-			</p>
+			{namesShown && (
+				<>
+					<label className="flex cursor-pointer items-start gap-2 text-gray-100">
+						<input type="checkbox" checked={agreed} onChange={(change) => setAgreed(change.target.checked)} className="mt-0.5 accent-brand" />
+						Show my name, picture and tier with this plan
+					</label>
+					<p className="text-xs text-gray-500">
+						You can hide your tier on your{" "}
+						<Link to="/account" className="text-brand hover:text-brand/75">
+							account page
+						</Link>
+						. Please keep to the{" "}
+						<Link to="/terms" className="text-brand hover:text-brand/75">
+							posting rules
+						</Link>
+						.
+					</p>
+				</>
+			)}
+			{existingLink && (
+				<div className="flex flex-col gap-1">
+					Your link
+					<div className="flex items-center gap-2">
+						<input
+							type="text"
+							readOnly
+							aria-label="Your link"
+							// Safe in render: this dialog only mounts after a click,
+							// never in a build-time render (the share face's way).
+							value={galleryShareUrl(existingLink)}
+							onFocus={(focus) => focus.target.select()}
+							className={`${FIELD} min-w-0 flex-1`}
+						/>
+						<button type="button" onClick={() => void copyLink(existingLink)} className={PRIMARY_BUTTON}>
+							Copy link
+						</button>
+					</div>
+				</div>
+			)}
 			{errorElsewhere}
 
 			<div className="flex flex-wrap items-center justify-end gap-2">
@@ -400,9 +488,13 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 				<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
 					Cancel
 				</button>
-				<button type="submit" disabled={!agreed || sending || isPlanBusy || caption.trim() === ""} className={PRIMARY_BUTTON}>
+				<button
+					type="submit"
+					disabled={(namesShown && !agreed) || sending || isPlanBusy || (needsTitle && caption.trim() === "")}
+					className={PRIMARY_BUTTON}
+				>
 					{sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-					{updating ? "Update post" : "Post plan"}
+					{updating ? "Update post" : SUBMIT[level]}
 				</button>
 			</div>
 		</form>

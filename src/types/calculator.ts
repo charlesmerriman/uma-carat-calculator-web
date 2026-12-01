@@ -28,7 +28,7 @@ import type { GameEvent, ChampionsMeeting, LeagueOfHeroes, RaceEvent } from "./e
 import type { AnniversaryEvent, UserPlannedPurchase } from "./anniversary"
 import type { Scenario } from "./scenario"
 import type { DailyLegendRaceRelease } from "./dailyLegendRace"
-import type { PlanPost } from "./gallery"
+import type { PlanPost, PlanVisibility } from "./gallery"
 import type { PlanPublishBody } from "../services/galleryFetchCalls"
 
 /** What postPlan answers: the post, or why not (the API's sentence, and the field it names). */
@@ -241,6 +241,8 @@ export interface CalculatorContextType {
 	postPlan: (planId: number, body: PlanPublishBody) => Promise<PostPlanResult>
 	/** A plan post was taken down: clear the "Posted" mark from the plan that had it. */
 	forgetPlanPost: (publicId: string) => void
+	/** A plan post moved to another level: the plan menu's mark follows. */
+	notePlanPostLevel: (publicId: string, visibility: PlanVisibility) => void
 	/**
 	 * Guest only. False once a write to this device has failed (blocked or
 	 * full storage), so the navbar stops saying the plan is saved here.

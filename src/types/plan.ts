@@ -29,6 +29,7 @@
 import type { UserPlannedPurchase } from "./anniversary"
 import type { PlannedBannerPayload, PlannedPurchasePayload } from "../services/calculatorFetchCalls"
 import type { UserPlannedBanner, UserStats } from "./user"
+import type { PlanVisibility } from "./gallery"
 
 export interface Plan {
 	id: number
@@ -58,9 +59,11 @@ export interface Plan {
 	/**
 	 * The plan's Community plans post, or null when it isn't posted. Read-only:
 	 * posting is POST /plans/<id>/publish. Absent from an API older than
-	 * Community plans, which hides "Post this plan" (the share face's degrade).
+	 * Community plans, which hides "Share or post this plan" (the share face's degrade).
 	 */
 	post_public_id?: string | null
+	/** That post's level, or null. Absent from an API older than the levels. */
+	post_visibility?: PlanVisibility | null
 	/** ISO instant. Moves on rename, on activate, and when the rows are saved. */
 	updated_at: string
 }
