@@ -22,7 +22,7 @@ import { RecordForm } from "../form/RecordForm"
 import { ADMIN_BUTTON, capitalize } from "../form/adminStyles"
 import { adminKey } from "../adminKeys"
 import { djangoAdminUrl } from "../adminRoutes"
-import { currentAdminSelection } from "../adminSelection"
+import { currentAdminSelection, type EditorSeed } from "../adminSelection"
 import { ChangeList } from "./ChangeList"
 
 export const RecordPage = ({ section }: { section: string }) => {
@@ -42,8 +42,11 @@ export const RecordPage = ({ section }: { section: string }) => {
 		if (dirty && !window.confirm("Leave without saving your changes?")) event.preventDefault()
 	}
 
-	// The Library rows this page was opened from (LibraryTable's link state).
-	const step = (useLocation().state as { step?: number[] } | null)?.step
+	// The Library rows this page was opened from (LibraryTable's link state),
+	// and values to start the draft with ("Fill the dates", PR 15).
+	const routeState = useLocation().state as { step?: number[]; seed?: EditorSeed } | null
+	const step = routeState?.step
+	const seed = routeState?.seed
 	const at = step && id !== undefined ? step.indexOf(Number(id)) : -1
 	const previousId = step && at > 0 ? step[at - 1] : null
 	const nextId = step && at >= 0 && at < step.length - 1 ? step[at + 1] : null
@@ -107,7 +110,8 @@ export const RecordPage = ({ section }: { section: string }) => {
 
 			{!adding && data.id !== null && <RecordAttention resource={resource} id={data.id} />}
 			<RecordForm
-				key={`${resource}-${id ?? "new"}`}
+				key={`${resource}-${id ?? "new"}-${seed ? "seeded" : ""}`}
+				seed={seed}
 				record={data}
 				onDirty={setDirty}
 				onSaved={(saved) => {

@@ -38,6 +38,7 @@ import { RecordForm } from "./form/RecordForm"
 import { encyclopediaHref, type EncyclopediaPageKind } from "../../utils/encyclopediaRoutes"
 import { capitalize } from "./form/adminStyles"
 import { ConfirmDatesTool } from "./tools/ConfirmDatesTool"
+import { GameFilesTool } from "./tools/GameFilesTool"
 
 const WIDTH = 480
 const GAP = 12
@@ -57,6 +58,7 @@ function placeBeside(rect: ScreenBox | null): React.CSSProperties {
 
 const TOOLS: Record<string, { title: string; Screen: () => React.ReactElement }> = {
 	"confirm-dates": { title: "Confirm global dates", Screen: ConfirmDatesTool },
+	"game-files": { title: "From the game files", Screen: GameFilesTool },
 }
 
 const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind: "record" }> }) => {
@@ -164,6 +166,7 @@ const RecordEditor = ({ selection }: { selection: Extract<AdminSelection, { kind
 						<RecordForm
 							key={`${top.resource}-${top.id ?? "new"}`}
 							record={record.data}
+							seed={stack.length === 1 ? selection.seed : undefined}
 							onDirty={setDirty}
 							onOpenRow={(resource, id) => okToLeave() && setStack((prev) => [...prev, { resource, id: String(id) }])}
 							onSaved={(saved) => {

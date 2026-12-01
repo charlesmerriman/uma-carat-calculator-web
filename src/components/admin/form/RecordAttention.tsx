@@ -9,15 +9,22 @@
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Check, TriangleAlert } from "lucide-react"
+import { useLocation, useNavigate } from "react-router-dom"
+import { useAdminView } from "../../../services/adminModeStore"
+import { openAdminEditor } from "../adminSelection"
 import { dismissAttention, useAttention } from "../../../services/siteAdminQueries"
 import { SiteAdminError } from "../../../services/siteAdminFetchCalls"
+import type { AttentionRecordsCheck } from "../../../types/siteAdmin"
 
 export const RecordAttention = ({ resource, id }: { resource: string; id: number }) => {
 	const attention = useAttention()
 	const queryClient = useQueryClient()
 	const [error, setError] = useState("")
+	const view = useAdminView()
+	const navigate = useNavigate()
+	const { pathname } = useLocation()
 	const open = (attention.data?.checks ?? []).filter(
-		(check) => check.kind === "records" && check.resource === resource && check.items.some((item) => item.id === id),
+		(check): check is AttentionRecordsCheck => check.kind === "records" && check.resource === resource && check.items.some((item) => item.id === id),
 	)
 	if (open.length === 0) return null
 	return (
@@ -26,6 +33,25 @@ export const RecordAttention = ({ resource, id }: { resource: string; id: number
 				<div key={check.key} className="flex items-center gap-2">
 					<TriangleAlert className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
 					<span className="mr-auto text-gray-100">{check.issue}</span>
+					{check.key === "window-global-dates-known" && (() => {
+						const item = check.items.find((entry) => entry.id === id)
+						if (!item?.global_start) return null
+						// The file's dates as unsaved edits, to review; a staggered
+						// release is two windows, so the uma banner's day is the editor's to check.
+						const seed = {
+							fields: { global_start_date: item.global_start, global_end_date: item.global_end ?? null },
+							note: "From the support gacha in the game files. Check the uma banner starts the same day: a staggered release has two windows.",
+						}
+						return (
+							<button
+								type="button"
+								onClick={() => (view && !pathname.startsWith("/app/admin") ? openAdminEditor(resource, String(id), undefined, seed) : navigate(pathname, { state: { seed } }))}
+								className="rounded px-1.5 py-0.5 text-xs text-gray-300 hover:bg-gray-700 hover:text-gray-100"
+							>
+								Fill the dates
+							</button>
+						)
+					})()}
 					{check.can_dismiss && (
 						<button
 							type="button"

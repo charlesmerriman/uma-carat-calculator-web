@@ -1,0 +1,183 @@
+{
+ "gachas": [
+  {
+   "gacha": 30131,
+   "jp_start": "2022-10-17T22:00:00Z",
+   "jp_end": "2022-10-24T21:59:59Z",
+   "global_start": null,
+   "global_end": null,
+   "ssrs": [
+    {
+     "game_id": 30114,
+     "name": "Daiichi Ruby",
+     "id": 65
+    }
+   ],
+   "case": "new-window",
+   "windows": []
+  },
+  {
+   "gacha": 30277,
+   "jp_start": "2024-09-20T22:00:00Z",
+   "jp_end": "2024-09-30T21:59:59Z",
+   "global_start": null,
+   "global_end": null,
+   "ssrs": [
+    {
+     "game_id": 301,
+     "name": "",
+     "id": null
+    },
+    {
+     "game_id": 302,
+     "name": "",
+     "id": null
+    }
+   ],
+   "case": "window-lacks-ssrs",
+   "windows": [
+    {
+     "id": 163,
+     "label": "Durandal"
+    }
+   ]
+  },
+  {
+   "gacha": 30355,
+   "jp_start": "2025-07-22T22:00:00Z",
+   "jp_end": "2025-07-31T21:59:59Z",
+   "global_start": null,
+   "global_end": null,
+   "ssrs": [
+    {
+     "game_id": 301,
+     "name": "",
+     "id": null
+    },
+    {
+     "game_id": 302,
+     "name": "",
+     "id": null
+    }
+   ],
+   "case": "window-lacks-ssrs",
+   "windows": [
+    {
+     "id": 174,
+     "label": "Fusaichi Pandora"
+    }
+   ]
+  },
+  {
+   "gacha": 50002,
+   "jp_start": "2021-01-01T22:00:00Z",
+   "jp_end": "2023-03-30T21:59:59Z",
+   "global_start": "2021-01-01T15:00:00Z",
+   "global_end": "2050-01-01T15:00:00Z",
+   "ssrs": [
+    {
+     "game_id": 30001,
+     "name": "Special Week",
+     "id": 23
+    },
+    {
+     "game_id": 30002,
+     "name": "Silence Suzuka",
+     "id": 13
+    },
+    {
+     "game_id": 30003,
+     "name": "Tokai Teio",
+     "id": 24
+    },
+    {
+     "game_id": 30004,
+     "name": "Gold Ship",
+     "id": 87
+    },
+    {
+     "game_id": 30005,
+     "name": "Vodka",
+     "id": 20
+    },
+    {
+     "game_id": 30006,
+     "name": "Grass Wonder",
+     "id": 372
+    },
+    {
+     "game_id": 30007,
+     "name": "El Condor Pasa",
+     "id": 35
+    },
+    {
+     "game_id": 30008,
+     "name": "Seiun Sky",
+     "id": 17
+    },
+    {
+     "game_id": 30009,
+     "name": "Tamamo Cross",
+     "id": 14
+    },
+    {
+     "game_id": 30010,
+     "name": "Fine Motion",
+     "id": 44
+    },
+    {
+     "game_id": 30011,
+     "name": "Ines Fujin",
+     "id": 51
+    },
+    {
+     "game_id": 30012,
+     "name": "Winning Ticket",
+     "id": 22
+    },
+    {
+     "game_id": 30013,
+     "name": "Air Shakur",
+     "id": 373
+    },
+    {
+     "game_id": 30014,
+     "name": "Gold City",
+     "id": 80
+    },
+    {
+     "game_id": 30015,
+     "name": "Sakura Bakushin O",
+     "id": 28
+    },
+    {
+     "game_id": 30016,
+     "name": "Super Creek",
+     "id": 8
+    },
+    {
+     "game_id": 30017,
+     "name": "Smart Falcon",
+     "id": 64
+    },
+    {
+     "game_id": 30018,
+     "name": "Nishino Flower",
+     "id": 19
+    },
+    {
+     "game_id": 30020,
+     "name": "Biko Pegasus",
+     "id": 29
+    },
+    {
+     "game_id": 30021,
+     "name": "Tazuna Hayakawa",
+     "id": 9
+    }
+   ],
+   "case": "new-window",
+   "windows": []
+  }
+ ]
+}
