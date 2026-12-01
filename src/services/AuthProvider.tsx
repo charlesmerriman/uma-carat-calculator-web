@@ -138,7 +138,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	// not proof" care as the ad-free class above.
 	useEffect(() => {
 		if (status === "ready") {
-			if (applyStaffMarker(account?.site_admin?.on ?? false)) reloadPage()
+			// Never on the sign-in pages: a reload of /auth/callback would send
+			// its spent code again. The callback moves on to /app before
+			// /account answers anyway; this only makes sure. The marker is set
+			// either way, so the next full load skips the ad script.
+			const onSignInPage = /^\/(auth\/|login)/.test(window.location.pathname)
+			if (applyStaffMarker(account?.site_admin?.on ?? false) && !onSignInPage) reloadPage()
 		} else if (status === "anonymous" && getAuthToken() === null) {
 			applyStaffMarker(false)
 			clearAdminFlags()
