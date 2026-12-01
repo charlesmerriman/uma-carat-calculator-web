@@ -2108,8 +2108,9 @@ A player's logged Champions Meeting tickets and their win rates (Henry's ask; de
 **The profile card** (`ProfileCard.tsx`, on `GalleryModal`): `PosterLine` takes a `card` target, and
 the picture and name then open it. The open post and comments pass one; the feed doesn't, because
 its whole row is a link to the post. It's reached through a post or comment, since a person has no
-public address, and it shows their favorites, other teams and (if they opted in) shared plans. The
-name and tier come from the line it opened on.
+public address, and it shows their favorites and other posts (Library plans only: a link-only or
+private plan is listed nowhere, and the shared-plans list retired on 2026-12-01). The name and
+tier come from the line it opened on.
 
 Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gallery/<kind>/<id>`
 (`backend/docs/api-reference.md`, "Gallery").
@@ -3100,26 +3101,25 @@ The "Last updated" line formats `updated_at.slice(0, 10)`, the date half only. T
 renders in UTC and the browser in local time, and an instant near midnight would
 otherwise format to different days on the two sides of hydration.
 
-## Shared plans: the share face and the landing card
+## Shared plans: the old share links and their landing card
 
-A plan's owner shares it from the plan menu; anyone with the link takes a copy. Nobody
-opens somebody else's plan, so there is no read-only calculator: the two pieces of UI are
-the owner's settings and a card with one button. Provider side: `state-and-guest-mode.md`
-("Copying a shared plan").
+**Since 2026-12-01 sharing a plan is a Library post at a level** (Only me, Anyone with the
+link, In the Library; `notes/pull-plan-database-plan-3.md`), made from "Share or post this
+plan" (see "Community plans" below). This section is the OLDER share link, `Plan.is_shared`:
+about a thousand are still out there and keep working, no new ones are made (the API refuses
+turning one on and Reset link), and their owners can turn them off. Anyone with an old link
+takes a copy. Nobody opens somebody else's plan, so there is no read-only calculator.
+Provider side: `state-and-guest-mode.md` ("Copying a shared plan").
 
-**The share face** (`PlanSwitcher`, face `share`): the switch ("Share with a link"), the
-link in a read-only box with Copy, the two options ("Include my resources", "Include my
-notes"), the copy count, and Reset link, which asks first like Delete does because it breaks
-a link that may already be out. The options are off by default and greyed while sharing is
-off, so the owner can read what each would hand out before anything is on. The link is
+**The old link's face** (`PlanSwitcher`, face `share`), behind "Old share link" in the plan
+menu, shown only while the plan's link is on: the link in a read-only box with Copy, the copy
+count, and "Turn off", which closes back to the menu. The options a copy carries
+(`share_stats`, `share_notes`) stay as the owner set them and are no longer shown. The link is
 built from `window.location.origin` at click time (a dev server's link points at the dev
 server), never `SITE_ORIGIN`. Its path is `/plan/<id>` (`sharedPlanLinkPath`), not
 `/app/<id>`: the API serves `/plan` with a link preview of the plan (backend
 `views/plan_share.py`) and redirects to the card. The dev server has no ingress, so
-`vite.config.ts` redirects `/plan/<id>` to `/app/<id>` itself. "Include my notes" says the
-notes show in link previews too, because Discord keeps a preview after the owner turns
-notes off. The item is hidden on an API older than sharing (no
-`public_id` on the plan).
+`vite.config.ts` redirects `/plan/<id>` to `/app/<id>` itself.
 
 **The landing card** (`components/shared-plan/SharedPlanLanding.tsx`, at `/app/<id>`):
 
@@ -3201,9 +3201,20 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
 - Narrow a post with `isPlanPost()` / `isTeamPost()` (`utils/galleryPost.ts`), never by
   its keys: the account page's list and the profile card hold both kinds.
 - **The way in is the Calculator screen's bar** (owner, 2026-11-24, replacing decisions 1
-  and 11's Plans bar button): see "Screen bars" below. "Post this plan" in the plan
-  menu has a "Posted" mark from `post_public_id`; early access only, and hidden on an API
-  without the field. The page's heading has "Post a plan" (the open plan) and no "My plans":
+  and 11's Plans bar button): see "Screen bars" below. "Share or post this plan" in the plan
+  menu carries the post's level ("By link", "Only me", "In the Library", from
+  `post_visibility`; "Posted" on an API that sends no level), and is hidden on an API without
+  `post_public_id`.
+- **Three levels** (`notes/pull-plan-database-plan-3.md`, owner 2026-12-01). `PostPlanDialog`
+  opens on "Who can see it" (bare labels, `utils/planPostLevel.ts`), one line under it only
+  when the name shows, the agree box only then too, a title only for the Library (an untitled
+  post reads "Pull plan, N banners"; `untitled` starts the author's box empty), and a posted
+  link shows its link with Copy link. A new plan starts on "Anyone with the link". The level
+  is sent on every save. **The choice is offered only when the plan carries
+  `post_visibility`** (null counts; an absent key is an API from before the levels, where a
+  link pick would land in the Library). The author's own post, open and on the account page,
+  has `PostLevelControl`: a native select whose text IS the level (no sentence beside it),
+  through `useSetPostLevel`, which drops a post leaving the Library from every cached feed. The page's heading has "Post a plan" (the open plan) and no "My plans":
   the bar is the way back. The share card links "Browse the Pull Plan Library" under the
   same gate.
 - **A plan may have several posts** (owner, 2026-11-24, api `0145`). `post_public_id` is the
