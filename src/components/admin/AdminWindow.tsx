@@ -21,6 +21,8 @@ import { isRemoteBackend } from "../../config/apiSource"
 import { setAdminView } from "../../services/adminModeStore"
 import { useSiteAdminSchema } from "../../services/siteAdminQueries"
 import { OnThisPage } from "./OnThisPage"
+import { ChangesTray } from "./ChangesTray"
+import { useTray } from "../../services/adminTray"
 import { BulkBar } from "./form/BulkBar"
 import { clearPicks, useAdminPicks } from "./adminPicks"
 import { confirmLeaveEditor, useAdminSelection } from "./adminSelection"
@@ -73,6 +75,7 @@ export const AdminWindow = () => {
 	const tools = useRegisteredAdminTools()
 	const schema = useSiteAdminSchema()
 	const picks = useAdminPicks()
+	const tray = useTray()
 	// A tool that adds a record shows only if this account may add one.
 	const shownTools = tools.filter((tool) => {
 		if (!tool.adds) return true
@@ -137,6 +140,11 @@ export const AdminWindow = () => {
 			>
 				<Wrench className="h-4 w-4 text-admin" aria-hidden="true" />
 				<span className="font-semibold text-gray-100">Admin</span>
+				{tray.length > 0 && (
+					<span aria-label={`${tray.length} changes waiting`} className="rounded-full bg-admin px-1.5 text-[11px] font-bold text-white">
+						{tray.length}
+					</span>
+				)}
 				{import.meta.env.DEV && isRemoteBackend && (
 					<span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-red-300">
 						Live
@@ -187,6 +195,8 @@ export const AdminWindow = () => {
 							))}
 						</div>
 					)}
+
+					<ChangesTray />
 
 					{picks.ids.length > 0 && (
 						<div className="flex flex-col gap-1">

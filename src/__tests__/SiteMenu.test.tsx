@@ -13,6 +13,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteMenu } from '../components/navbar/SiteMenu'
 import { ThemeProvider } from '../services/ThemeProvider'
 import type { Account, AccountStatus } from '../types/account'
+import { addToTray, bindTray, currentTray, resetTrayForTests } from '../services/adminTray'
+import { EMPTY_DRAFT } from '../components/admin/form/draft'
 
 const auth = vi.hoisted(() => ({
 	isLoggedIn: true,
@@ -206,5 +208,25 @@ describe('SiteMenu for a guest', () => {
 		fireEvent.keyDown(document, { key: 'Escape' })
 		expect(screen.queryByRole('menu')).toBeNull()
 		expect(guestTrigger()).toHaveFocus()
+	})
+})
+
+describe('SiteMenu sign-out with unpublished admin changes (notes/admin-mode-plan.md, PR 14)', () => {
+	it('asks before dropping them, and keeps them when the answer is no', () => {
+		auth.account = account()
+		bindTray('user_tray')
+		addToTray({ resource: 'uma', id: 1, label: 'Kitasan Black', body: { fields: { name: 'x' } }, draft: EMPTY_DRAFT, pictures: {}, previews: [] })
+		const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+		try {
+			renderMenu()
+			fireEvent.click(trigger())
+			fireEvent.click(screen.getByRole('menuitem', { name: /sign out/i }))
+			expect(confirm).toHaveBeenCalledWith('Sign out and drop 1 unpublished admin change?')
+			expect(auth.signOut).not.toHaveBeenCalled()
+			expect(currentTray()).toHaveLength(1)
+		} finally {
+			confirm.mockRestore()
+			resetTrayForTests()
+		}
 	})
 })

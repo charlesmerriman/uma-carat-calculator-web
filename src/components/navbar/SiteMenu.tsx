@@ -8,6 +8,7 @@ import { useAccount } from "../../services/AuthContext"
 import { setAdminMode, useAdminMode } from "../../services/adminModeStore"
 import { ADMIN_PANEL_PATH, isSiteAdmin } from "../admin/adminRoutes"
 import { confirmLeaveEditor } from "../admin/adminSelection"
+import { clearTray, currentTray } from "../../services/adminTray"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useTheme } from "../../services/ThemeContext"
@@ -113,6 +114,13 @@ export const SiteMenu = () => {
 	const close = () => setOpen(false)
 
 	const handleSignOut = async (): Promise<void> => {
+		// Admin mode's changes tray (PR 14) is kept on this device for this
+		// account: signing out drops it, so ask first.
+		const waiting = currentTray().length
+		if (waiting > 0) {
+			if (!window.confirm(`Sign out and drop ${waiting} unpublished admin change${waiting === 1 ? "" : "s"}?`)) return
+			clearTray()
+		}
 		// signOut() owns the API call and clearing the token; the navigation is
 		// the navbar's decision. A full load rather than navigate(): inside /app
 		// a client-side navigation would not remount CalculatorProvider, and the
