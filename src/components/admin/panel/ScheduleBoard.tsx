@@ -61,12 +61,16 @@ function Lane({ bars, picked, moves, onPick, range }: {
 						<button
 							type="button"
 							aria-label={barLabel(bar)}
+							title={barLabel(bar)}
 							aria-pressed={chosen}
 							onClick={() => onPick(bar)}
 							style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%`, top: 2, height: 20 }}
-							className={`absolute truncate rounded px-1.5 text-left text-[11px] leading-[18px] ${bar.predicted ? PREDICTED : CONFIRMED} ${chosen ? "ring-2 ring-admin" : ""}`}
+							className={`@container absolute overflow-hidden rounded px-1.5 text-left text-[11px] leading-[18px] ${bar.predicted ? PREDICTED : CONFIRMED} ${chosen ? "ring-2 ring-admin" : ""}`}
 						>
-							{bar.name}
+							{/* A bar with no room for a letter or two shows no name: a window ending on
+							    the board's first day drew one stray letter, read as part of the next
+							    window's label ("SMr. C.B."). The name stays in the label and the tooltip. */}
+							<span className="hidden truncate @min-[1.5rem]:block">{bar.name}</span>
 						</button>
 						{ghostLeft !== null && ghostRight !== null && ghostRight > ghostLeft && (
 							<div
