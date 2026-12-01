@@ -80,13 +80,19 @@ type Problem =
 	| { kind: "conflict"; current: AdminRecord }
 	| { kind: "removals"; preview: DeletePreview }
 
+/** The record's set-aside edit, when it was made against this very version. */
+function currentTrayEdit(record: AdminRecord) {
+	const edit = trayEditFor(record.resource, record.id)
+	return edit && edit.body.version === record.version ? edit : undefined
+}
+
 export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }: RecordFormProps) => {
 	const publish = usePublish()
 	const [record, setRecord] = useState(loaded)
-	// An edit set aside in the tray for this record is where the form starts.
+	// A seed (a draft from the game files) or the record's set-aside edit is where the form starts.
 	const [draft, setDraft] = useState<Draft>(() =>
-		seed ? seededDraft(loaded, seed) : (trayEditFor(loaded.resource, loaded.id)?.draft ?? EMPTY_DRAFT))
-	const [pictures, setPictures] = useState<Record<string, string | null>>(() => trayEditFor(loaded.resource, loaded.id)?.pictures ?? {})
+		seed ? seededDraft(loaded, seed) : (currentTrayEdit(loaded)?.draft ?? EMPTY_DRAFT))
+	const [pictures, setPictures] = useState<Record<string, string | null>>(() => currentTrayEdit(loaded)?.pictures ?? {})
 	const [errors, setErrors] = useState<Map<string, string[]>>(new Map())
 	const [saving, setSaving] = useState(false)
 	const [problem, setProblem] = useState<Problem | null>(null)
@@ -96,7 +102,11 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }
 	const dirty = isDirty(draft)
 	useTray()
 	const trayed = trayEditFor(record.resource, record.id)
-	const inTray = Boolean(trayed && JSON.stringify(trayed.draft) === JSON.stringify(draft))
+	// Set aside against an older version: someone saved since. Never applied
+	// quietly (a save would write over theirs): the form says so, and the
+	// editor chooses.
+	const stale = Boolean(trayed && trayed.body.version !== record.version)
+	const inTray = Boolean(trayed && !stale && JSON.stringify(trayed.draft) === JSON.stringify(draft))
 	// Edits not yet anywhere safe: not saved, not set aside in the tray.
 	const unsaved = dirty && !inTray
 	// Only content waits in the tray (tier A); a person's record saves at once.
@@ -170,6 +180,20 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }
 		>
 			{seed?.note && dirty && <p className="rounded-lg border border-admin/40 bg-admin/10 px-3 py-2 text-sm text-gray-100">{seed.note}</p>}
 			{record.id === null && <RaceFill record={record} draft={draft} onFill={update} />}
+			{stale && trayed && (
+				<div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-gray-100">
+					<span className="mr-auto">This changed since you set your edit aside.</span>
+					<button type="button" className={ADMIN_BUTTON} onClick={() => {
+						update(trayed.draft)
+						setPictures(trayed.pictures)
+					}}>
+						Use my edit
+					</button>
+					<button type="button" className={ADMIN_BUTTON} onClick={() => dropFromTray(record.resource, record.id as number)}>
+						Drop it
+					</button>
+				</div>
+			)}
 			{record.sources && <SourceLinks links={record.sources} />}
 			{record.layout.map((section, index) => (
 				<section key={`${section.title}-${index}`} className={`${ADMIN_CARD} flex flex-col gap-1 p-4`}>
