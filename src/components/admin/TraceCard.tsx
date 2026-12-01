@@ -10,11 +10,14 @@
  * the account's rank, carats paid throughout, a campaign purchase). A line
  * opens the record that set it where there is one: a rank row, an event, a
  * Champions Meeting or a League of Heroes. The constants behind the formulas
- * are behind the code (release 3), so they are named, not opened.
+ * are behind the code (release 3), so they are named, not opened. A recurring
+ * line shows its working under it ("24 days x 96.43 carats"), the engine's own
+ * counts and rates, only when it adds up to the line (utils/incomeWorking.ts).
  */
 
 import { formatDate } from "../../utils/dateFormat"
 import type { IncomePart } from "../../utils/incomeProjection"
+import { rawSum, type IncomeCurrency, type IncomeWorking } from "../../utils/incomeWorking"
 import { openAdminEditor } from "./adminSelection"
 import { useIncomeTrace } from "./traceStore"
 
@@ -53,6 +56,37 @@ function amounts(part: Pick<IncomePart, "freeCarats" | "paidCarats" | "umaTicket
 	return out.join(", ")
 }
 
+const PAYS: Record<IncomeCurrency, [string, string]> = {
+	freeCarats: ["carat", "carats"],
+	paidCarats: ["paid carat", "paid carats"],
+	umaTickets: ["uma ticket", "uma tickets"],
+	supportTickets: ["support ticket", "support tickets"],
+	ssrShards: ["SSR shard", "SSR shards"],
+}
+
+/** Up to two decimals: the daily rate is 96.43, a count is whole. */
+const figure = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 })
+
+/**
+ * A recurring part's working (utils/incomeWorking.ts): "24 days x 96.43
+ * carats = 2,314.29, rounded up to 2,320". Terms that pay nothing are left out.
+ */
+const Working = ({ working, part }: { working: IncomeWorking; part: IncomePart }) => {
+	const terms = working.terms.filter((term) => term.count > 0 && term.each > 0)
+	if (terms.length === 0) return null
+	const sums = terms.map((term) => `${figure(term.count)} ${term.unit[term.count === 1 ? 0 : 1]} × ${figure(term.each)} ${PAYS[term.pays][term.each === 1 ? 0 : 1]}`)
+	const raw = rawSum(working, "freeCarats")
+	return (
+		<div className="flex flex-col pl-3 text-xs text-gray-400">
+			<span>
+				{sums.join(" + ")}
+				{working.roundedUpToTen && raw !== part.freeCarats && ` = ${figure(raw)}, rounded up to ${round(part.freeCarats)}`}
+			</span>
+			{working.note && <span>{working.note}</span>}
+		</div>
+	)
+}
+
 export const TraceCard = ({ id }: { id: string | null }) => {
 	const trace = useIncomeTrace()
 	if (!trace || trace.id !== id) return <p className="text-sm text-gray-400">Pick a row on the Calculator to see where its income comes from.</p>
@@ -86,6 +120,7 @@ export const TraceCard = ({ id }: { id: string | null }) => {
 										)}
 										<span className="text-gray-300">{amounts(part)}</span>
 									</div>
+									{part.working && <Working working={part.working} part={part} />}
 									{part.entries && part.entries.length > 0 && (
 										<ul className="flex flex-col gap-0.5 pl-3 text-xs">
 											{part.entries.map((entry, index) => {

@@ -50,8 +50,98 @@ import {
  * estimate depend on which weekday the user happened to open the page. The sheet
  * smears it, so we smear it.
  */
-function blendedDailyRate(k: CalculationConstants): number {
+export function blendedDailyRate(k: CalculationConstants): number {
 	return k.daily_base_carats + k.weekly_bonus_carats / 7
+}
+
+/*
+ * THE COUNTS. Each source below is (how many times it pays) x (what one time
+ * pays). The "how many" of each is its own exported function, read by the
+ * source's sum here AND by Admin mode's trace (utils/incomeWorking.ts), so the
+ * trace's "24 days x 96.43" is this file's count, never a second one. Each is
+ * 0, never negative, when the span has not started.
+ */
+
+/** Whole days from today to `end`: daily quests, the daily carat pack, the login cycles. */
+export function spanDays(today: Date, end: Date): number {
+	return Math.max(0, utcDaysBetween(today, end))
+}
+
+/** Team Trials payouts: complete weeks since this week's Monday (see below). */
+export function teamTrialsWeeks(today: Date, end: Date): number {
+	return Math.max(0, Math.floor(utcDaysBetween(startOfUtcWeek(today), end) / 7))
+}
+
+/** Club rank payouts: complete months since the 1st of this month (see below). */
+export function clubRankMonths(today: Date, end: Date): number {
+	return Math.max(0, utcMonthsBetween(startOfUtcMonth(today), end))
+}
+
+/** Misc earnings days: counted only after the ramp-in (see below). */
+export function miscEarningsDays(today: Date, end: Date, k: CalculationConstants): number {
+	return Math.max(0, utcDaysBetween(addUtcDays(today, k.misc_earnings_delay_days), end))
+}
+
+/** Misc earnings per day: the monthly figure over 30, floored, as the sheet does. */
+export function miscEarningsPerDay(custom: number | null | undefined, k: CalculationConstants): number {
+	return Math.floor(miscEarningsMonthly(custom, k) / 30)
+}
+
+export interface LoginAndGiftCounts {
+	/** Completed 50-day login campaigns. */
+	cycles: number
+	valentines: number
+	whiteDays: number
+}
+
+/** How many login campaigns and each annual gift the span holds (see below). */
+export function loginAndGiftCounts(today: Date, end: Date, k: CalculationConstants): LoginAndGiftCounts {
+	const days = spanDays(today, end)
+	if (days === 0) return { cycles: 0, valentines: 0, whiteDays: 0 }
+	// The constants are 1-indexed months, as a human editing the admin page
+	// expects; Date.UTC wants 0-indexed.
+	const giftTimes = (month: number, day: number): number => {
+		let occurrence = new Date(Date.UTC(today.getUTCFullYear(), month, day))
+		if (occurrence < startOfUtcDay(today)) {
+			occurrence = new Date(Date.UTC(today.getUTCFullYear() + 1, month, day))
+		}
+		return end < occurrence ? 0 : utcYearsBetween(occurrence, end) + 1
+	}
+	return {
+		cycles: Math.floor(days / k.fifty_day_login_cycle_days),
+		valentines: giftTimes(k.valentines_month - 1, k.valentines_day),
+		whiteDays: giftTimes(k.white_day_month - 1, k.white_day_day),
+	}
+}
+
+/** Daily carat pack: days of drip, and completed renewals for the bonus (see below). */
+export function dailyCaratPackCounts(today: Date, end: Date, k: CalculationConstants): { days: number; renewals: number } {
+	const days = spanDays(today, end)
+	return { days, renewals: Math.floor(days / k.daily_carat_pack_cycle_days) }
+}
+
+/** Monthly shop bundles: complete months since this month's restock day (see below). */
+export function shopMonths(today: Date, end: Date, k: CalculationConstants): number {
+	const restockDay = addUtcDays(startOfUtcMonth(today), k.monthly_shop_restock_day - 1)
+	return Math.max(0, utcMonthsBetween(restockDay, end))
+}
+
+/** Training Pass months: from today or the launch, whichever is later (see below). */
+export function trainingPassMonths(today: Date, end: Date, k: CalculationConstants): number {
+	const launch = trainingPassLaunch(k)
+	if (end <= launch) return 0
+	return Math.max(0, utcMonthsBetween(today > launch ? today : launch, end))
+}
+
+/** What one month of the Training Pass pays (see below). */
+export function trainingPassMonthly(hasPaidPass: boolean, k: CalculationConstants): TrainingPassIncome {
+	return {
+		freeCarats: hasPaidPass ? k.training_pass_monthly_free_carats : k.monthly_base_reward,
+		paidCarats: hasPaidPass ? k.training_pass_monthly_paid_carats : 0,
+		umaTickets: k.training_pass_free_uma_tickets + (hasPaidPass ? k.training_pass_paid_bonus_uma_tickets : 0),
+		supportTickets: k.training_pass_free_support_tickets + (hasPaidPass ? k.training_pass_paid_bonus_support_tickets : 0),
+		ssrShards: hasPaidPass ? k.training_pass_paid_ssr_shards : 0,
+	}
 }
 
 /**
@@ -78,8 +168,8 @@ export function cumulativeDailyCarats(
 	end: Date,
 	k: CalculationConstants
 ): number {
-	const days = utcDaysBetween(today, end)
-	if (days <= 0) return 0
+	const days = spanDays(today, end)
+	if (days === 0) return 0
 	return ceilToTen(days * blendedDailyRate(k))
 }
 
@@ -99,7 +189,7 @@ export function cumulativeTeamTrialsCarats(
 	end: Date,
 	incomePerWeek: number
 ): number {
-	const weeks = Math.floor(utcDaysBetween(startOfUtcWeek(today), end) / 7)
+	const weeks = teamTrialsWeeks(today, end)
 	return weeks > 0 ? weeks * incomePerWeek : 0
 }
 
@@ -117,7 +207,7 @@ export function cumulativeClubRankCarats(
 	end: Date,
 	incomePerMonth: number
 ): number {
-	const months = utcMonthsBetween(startOfUtcMonth(today), end)
+	const months = clubRankMonths(today, end)
 	return months > 0 ? months * incomePerMonth : 0
 }
 
@@ -144,9 +234,9 @@ export function cumulativeMiscEarningsCarats(
 	k: CalculationConstants,
 	custom?: number | null
 ): number {
-	const days = utcDaysBetween(addUtcDays(today, k.misc_earnings_delay_days), end)
-	if (days <= 0) return 0
-	return days * Math.floor(miscEarningsMonthly(custom, k) / 30)
+	const days = miscEarningsDays(today, end, k)
+	if (days === 0) return 0
+	return days * miscEarningsPerDay(custom, k)
 }
 
 /**
@@ -182,27 +272,12 @@ export function cumulativeLoginAndGiftCarats(
 	end: Date,
 	k: CalculationConstants
 ): number {
-	const days = utcDaysBetween(today, end)
-	if (days <= 0) return 0
-
-	const cycles = Math.floor(days / k.fifty_day_login_cycle_days)
-	let total = cycles * k.fifty_day_login_carats
-
-	// The constants are 1-indexed months, as a human editing the admin page
-	// expects; Date.UTC wants 0-indexed.
-	for (const [month, day, amount] of [
-		[k.valentines_month - 1, k.valentines_day, k.valentines_carats],
-		[k.white_day_month - 1, k.white_day_day, k.white_day_carats],
-	] as const) {
-		let occurrence = new Date(Date.UTC(today.getUTCFullYear(), month, day))
-		if (occurrence < startOfUtcDay(today)) {
-			occurrence = new Date(Date.UTC(today.getUTCFullYear() + 1, month, day))
-		}
-		if (end < occurrence) continue
-		total += (utcYearsBetween(occurrence, end) + 1) * amount
-	}
-
-	return total
+	const { cycles, valentines, whiteDays } = loginAndGiftCounts(today, end, k)
+	return (
+		cycles * k.fifty_day_login_carats +
+		valentines * k.valentines_carats +
+		whiteDays * k.white_day_carats
+	)
 }
 
 export interface DailyCaratPackIncome {
@@ -227,13 +302,11 @@ export function cumulativeDailyCaratPack(
 	end: Date,
 	k: CalculationConstants
 ): DailyCaratPackIncome {
-	const days = utcDaysBetween(today, end)
-	if (days <= 0) return { freeCarats: 0, paidCarats: 0 }
+	const { days, renewals } = dailyCaratPackCounts(today, end, k)
+	if (days === 0) return { freeCarats: 0, paidCarats: 0 }
 	return {
 		freeCarats: days * k.daily_carat_pack_per_day,
-		paidCarats:
-			Math.floor(days / k.daily_carat_pack_cycle_days) *
-			k.daily_carat_pack_paid_carats,
+		paidCarats: renewals * k.daily_carat_pack_paid_carats,
 	}
 }
 
@@ -293,12 +366,8 @@ export function cumulativeMonthlyShopTickets(
 	k: CalculationConstants,
 	bought: ShopTicketsBought = {}
 ): MonthlyShopTickets {
-	const restockDay = addUtcDays(
-		startOfUtcMonth(today),
-		k.monthly_shop_restock_day - 1
-	)
-	const months = utcMonthsBetween(restockDay, end)
-	if (months <= 0) return { umaTickets: 0, supportTickets: 0 }
+	const months = shopMonths(today, end, k)
+	if (months === 0) return { umaTickets: 0, supportTickets: 0 }
 	return {
 		umaTickets:
 			months *
@@ -364,28 +433,15 @@ export function cumulativeTrainingPassIncome(
 		supportTickets: 0,
 		ssrShards: 0,
 	}
-	const launch = trainingPassLaunch(k)
-	if (end <= launch) return empty
+	const months = trainingPassMonths(today, end, k)
+	if (months === 0) return empty
 
-	const start = today > launch ? today : launch
-	const months = utcMonthsBetween(start, end)
-	if (months <= 0) return empty
-
+	const each = trainingPassMonthly(hasPaidPass, k)
 	return {
-		freeCarats:
-			months *
-			(hasPaidPass
-				? k.training_pass_monthly_free_carats
-				: k.monthly_base_reward),
-		paidCarats: hasPaidPass ? months * k.training_pass_monthly_paid_carats : 0,
-		umaTickets:
-			months *
-			(k.training_pass_free_uma_tickets +
-				(hasPaidPass ? k.training_pass_paid_bonus_uma_tickets : 0)),
-		supportTickets:
-			months *
-			(k.training_pass_free_support_tickets +
-				(hasPaidPass ? k.training_pass_paid_bonus_support_tickets : 0)),
-		ssrShards: hasPaidPass ? months * k.training_pass_paid_ssr_shards : 0,
+		freeCarats: months * each.freeCarats,
+		paidCarats: months * each.paidCarats,
+		umaTickets: months * each.umaTickets,
+		supportTickets: months * each.supportTickets,
+		ssrShards: months * each.ssrShards,
 	}
 }
