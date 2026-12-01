@@ -9,9 +9,9 @@
  * lives beside it in facts.tsx and skillRows.tsx.
  */
 
-import type { AdminLockedProps, AdminTargetProps } from "../../hooks/useAdminTarget"
+import { useAdminTarget, type AdminLockedProps, type AdminTargetProps } from "../../hooks/useAdminTarget"
 import type { CSSProperties, ReactNode } from "react"
-import { Link } from "react-router-dom"
+import { Link, type LinkProps } from "react-router-dom"
 import { useReducedMotion } from "framer-motion"
 import { Check, ChevronRight } from "lucide-react"
 import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../utils/cardTypes"
@@ -216,6 +216,18 @@ export function OwnedLine({ detail, tab }: { detail: string; tab: "umas" | "card
 			<Link to={`/app/collection?tab=${tab}`} className="transition hover:opacity-75">Open your Collection</Link>
 		</p>
 	)
+}
+
+/**
+ * A list tile's link (the Umas and Support cards lists). In Admin view it is
+ * the record's admin target (hooks/useAdminTarget.ts): a click opens its
+ * editor and Alt-click follows the link. With the view off the hook adds
+ * nothing, so a player's tile, and the prerendered page, are the plain Link.
+ *
+ * A component and not a call in the list's map: a hook can't run in a loop.
+ */
+export function TileLink({ resource, recordId, ...link }: { resource: "uma" | "supportcard"; recordId: number } & LinkProps) {
+	return <Link {...link} {...useAdminTarget(resource, recordId)} />
 }
 
 /** The tick in an owned tile's corner. The word is for a screen reader. */

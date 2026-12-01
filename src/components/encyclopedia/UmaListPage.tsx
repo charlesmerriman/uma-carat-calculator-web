@@ -8,7 +8,6 @@
 
 import { useMemo } from "react"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
-import { Link } from "react-router-dom"
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
@@ -20,7 +19,7 @@ import { gradeKey, groupsFor, letterKey, releaseKey, umaIdKey } from "../../util
 import { Chips, Count, GradeSelect, PickChips, SearchBox, SortControl, Toolbar } from "./listFilters"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import type { AptitudeKey } from "../../types/pvpTeam"
-import { EmptyNote, GridSkeleton, JpTag, OwnedMark, Stars } from "./pieces"
+import { EmptyNote, GridSkeleton, JpTag, OwnedMark, Stars, TileLink } from "./pieces"
 import { useOwned } from "../../hooks/useOwned"
 import {
 	APTITUDE_GROUPS, APTITUDE_KEYS, GRADE_OPTIONS, OWNED_OPTIONS, PAGE_CONTAINER, REVERSED_VALUES, SHARED_OWNED_KEY,
@@ -101,7 +100,7 @@ const UmaListBody = () => {
 		return (
 			<li key={uma.id}>
 				{/* Her character's two colours as the bar under her frame; grey for one the game files don't cover. */}
-				<Link to={umaHref(uma.game_id as number)} className="enc-tile enc-tile--uma" style={colourStyle(colours?.[String(uma.character_id)])}>
+				<TileLink resource="uma" recordId={uma.id} to={umaHref(uma.game_id as number)} className="enc-tile enc-tile--uma" style={colourStyle(colours?.[String(uma.character_id)])}>
 					{showOwned && owned.umas.has(uma.id) && <OwnedMark />}
 					<FramedUma src={uma.portrait} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} className="enc-tile__art" />
 					<span className="enc-tile__silk" aria-hidden="true" />
@@ -112,7 +111,7 @@ const UmaListBody = () => {
 						{!uma.on_global && <JpTag />}
 					</span>
 					{fact && <span className="enc-tile__effect">{fact}</span>}
-				</Link>
+				</TileLink>
 			</li>
 		)
 	}
