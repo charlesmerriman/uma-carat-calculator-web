@@ -20,7 +20,9 @@ import { anyUnsavedForm, dropLastWrite, lastWrite, noteWrite } from "./adminUndo
 import { authHeaders } from "./authToken"
 import { refreshCatalogueIfMounted } from "./catalogueRefresh"
 import { SiteAdminError, siteAdminFetch, type SiteAdminSchema } from "./siteAdminFetchCalls"
-import type { AdminEdit, AdminList, AdminRecord, ChangePage, DeletePreview, ImpactAnswer, SaveBody } from "../types/siteAdmin"
+import type {
+	AdminEdit, AdminList, AdminRecord, AttentionAnswer, BotMoment, ChangePage, DeletePreview, DismissedRow, ImpactAnswer, SaveBody,
+} from "../types/siteAdmin"
 
 const API_URL = import.meta.env.VITE_API_URL
 const ROOT = "site-admin"
@@ -34,6 +36,9 @@ export const siteAdminKeys = {
 	blank: (resource: string, initial = "") => [ROOT, "resource", resource, "new", initial] as const,
 	changes: (query: string) => [ROOT, "changes", query] as const,
 	impact: (resource: string, id: number, body: string) => [ROOT, "impact", resource, String(id), body] as const,
+	attention: [ROOT, "attention"] as const,
+	dismissed: [ROOT, "attention", "dismissed"] as const,
+	botPreview: [ROOT, "bot-preview"] as const,
 }
 
 export function useSiteAdminSchema() {
@@ -70,10 +75,11 @@ export function useChanges(query: string) {
 	})
 }
 
-/** What a save changed, refreshed: that resource's lists and records, and the trail. */
+/** What a save changed, refreshed: that resource's lists and records, the trail, and what needs attention. */
 function afterWrite(queryClient: QueryClient, resource: string): void {
 	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.resource(resource) })
 	void queryClient.invalidateQueries({ queryKey: [ROOT, "changes"] })
+	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.attention })
 }
 
 /**
@@ -194,6 +200,46 @@ export function useImpact(resource: string, id: number | null, body: SaveBody | 
 		enabled: id !== null && body !== null,
 		staleTime: 60 * 1000,
 	})
+}
+
+/** What needs attention (site_admin/attention.py), only the checks this account may see. */
+export function useAttention() {
+	return useQuery({
+		queryKey: siteAdminKeys.attention,
+		queryFn: ({ signal }) => siteAdminFetch<AttentionAnswer>("attention", { signal }),
+		staleTime: 60 * 1000,
+	})
+}
+
+export function useDismissed(enabled: boolean) {
+	return useQuery({
+		queryKey: siteAdminKeys.dismissed,
+		queryFn: ({ signal }) => siteAdminFetch<{ dismissed: DismissedRow[] }>("attention?dismissed=1", { signal }),
+		enabled,
+	})
+}
+
+/** The Discord bot's moments for the next 14 days. */
+export function useBotPreview() {
+	return useQuery({
+		queryKey: siteAdminKeys.botPreview,
+		queryFn: ({ signal }) => siteAdminFetch<{ moments: BotMoment[] }>("bot-preview", { signal }),
+		staleTime: 5 * 60 * 1000,
+	})
+}
+
+/** Mark one row of one check as fine. A write, so Ctrl+Z is told (and stops here). */
+export async function dismissAttention(queryClient: QueryClient, check: string, objectId: number | string): Promise<void> {
+	await siteAdminFetch(`attention/${check}/${objectId}`, { method: "POST", body: {} })
+	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.attention })
+	noteWrite({ kind: "blocked", reason: "Ctrl+Z doesn't undo Mark as fine. Take it back under Show dismissed on Today." })
+}
+
+/** Take a "Mark as fine" back. */
+export async function undismissAttention(queryClient: QueryClient, check: string, objectId: number | string): Promise<void> {
+	await siteAdminFetch(`attention/${check}/${objectId}`, { method: "DELETE" })
+	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.attention })
+	noteWrite({ kind: "blocked", reason: "Ctrl+Z doesn't undo that. Mark the row fine again instead." })
 }
 
 export interface PickResult {

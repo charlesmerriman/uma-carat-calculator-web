@@ -19,9 +19,9 @@ import { Link, useLocation } from "react-router-dom"
 import { ChevronDown, ChevronUp, LayoutDashboard, Wrench, X } from "lucide-react"
 import { isRemoteBackend } from "../../config/apiSource"
 import { setAdminView } from "../../services/adminModeStore"
-import { confirmLeaveEditor } from "./adminSelection"
 import { useSiteAdminSchema } from "../../services/siteAdminQueries"
-import { useAdminSelection } from "./adminSelection"
+import { OnThisPage } from "./OnThisPage"
+import { confirmLeaveEditor, useAdminSelection } from "./adminSelection"
 import { useRegisteredAdminTools } from "./adminTools"
 import { ADMIN_PANEL_PATH, isAdminPath } from "./adminRoutes"
 
@@ -184,6 +184,8 @@ export const AdminWindow = () => {
 							))}
 						</div>
 					)}
+
+					{!isAdminPath(pathname) && <OnThisPage />}
 
 					{!isAdminPath(pathname) && (
 						<Link

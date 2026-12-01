@@ -153,6 +153,8 @@ export interface AdminList {
 	query: string
 	filters: Array<{ title: string; choices: ListFilterChoice[] }>
 	editable: string[]
+	/** The needs-attention check this list shows (`?attention=<key>`), or null. */
+	attention?: string | null
 }
 
 /** Where one dated row lands: its effective dates, and whether they are a prediction. */
@@ -171,6 +173,61 @@ export interface ImpactAnswer {
 	/** The inline rows the save removes, and what goes with them. */
 	removes: DeletePreview | null
 	notes: string[]
+}
+
+/** Fields every needs-attention check has (GET /site-admin/attention). */
+interface AttentionCheckBase {
+	key: string
+	resource: string
+	/** "Banner windows with no picture" */
+	title: string
+	/** One record's line: "No picture" */
+	issue: string
+	count: number
+	can_dismiss: boolean
+}
+
+/** A check of records, listed in the Library as `?attention=<key>`. */
+export interface AttentionRecordsCheck extends AttentionCheckBase {
+	kind: "records"
+	items: Array<{ id: number; label: string }>
+}
+
+/** Cards in the game snapshot no row holds: each opens a prefilled add. */
+export interface AttentionMissingCheck extends AttentionCheckBase {
+	kind: "missing"
+	/** `existing`: a row with no game id whose name fits (a hint: several outfits share a name). */
+	items: Array<{ game_id: number; name: string; existing: { id: number; label: string } | null }>
+}
+
+export type AttentionCheck = AttentionRecordsCheck | AttentionMissingCheck
+
+export interface AttentionAnswer {
+	checks: AttentionCheck[]
+	built_at: string
+}
+
+/** A row marked fine (GET /site-admin/attention?dismissed=1). */
+export interface DismissedRow {
+	check: string
+	title: string
+	resource: string | null
+	object_id: string
+	label: string
+	by: string | null
+	at: string
+}
+
+/** One of the Discord bot's moments (GET /site-admin/bot-preview). */
+export interface BotMoment {
+	key: string
+	kind: string
+	milestone: string
+	name: string
+	at: string
+	predicted: boolean
+	/** The bot already took this post's key: it won't post it again. */
+	claimed: boolean
 }
 
 export interface ChangePage {

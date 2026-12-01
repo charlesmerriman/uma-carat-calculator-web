@@ -3311,6 +3311,13 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   selection store, and every change of selection (click, keys, tools, close, the view or
   mode switched off) goes through `confirmLeaveEditor()`. A form adopts a newer copy of its
   record only when it holds no edits.
+- **Needs attention** (PR 10; the checks are the API's `site_admin/attention.py`): Today's list
+  (`panel/AttentionList.tsx`: each check links to the Library as `?attention=<key>`, a chip
+  there names it; missing game-file cards open a prefilled add, `?game_id=&name=` on the
+  record page's `/new`), "Show dismissed" with Undo, the bot's next posts (`panel/BotPreview.tsx`),
+  a record's own issues with "Mark as fine" above its form (`form/RecordAttention.tsx`), and the
+  window's "On this page" (`OnThisPage.tsx`, read from the page when the list opens). Marking
+  fine and its Undo are writes noted for Ctrl+Z as blockers.
 - **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
   impact route's answer for the edits as they stand (keyed by them, asked once they settle):
   dates that move, the bot's posts, removals, notes.

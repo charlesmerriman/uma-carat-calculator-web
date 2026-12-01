@@ -1,0 +1,285 @@
+{
+ "checks": [
+  {
+   "key": "window-no-picture",
+   "kind": "records",
+   "resource": "bannertimeline",
+   "title": "Banner windows with no picture",
+   "issue": "No picture",
+   "count": 4,
+   "items": [
+    {
+     "id": 207,
+     "label": "Agnes Tachyon + Tokai Teio"
+    },
+    {
+     "id": 151,
+     "label": "Gold City + Tosen Jordan + Mejiro Palmer + Daitaku Helios"
+    },
+    {
+     "id": 159,
+     "label": "Katsuragi Ace + Sakura Chiyono O + (Ballroom) + Hishi Amazon + (Wedding)"
+    },
+    {
+     "id": 206,
+     "label": "Duramente (Halloween)"
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "window-predicted-running",
+   "kind": "records",
+   "resource": "bannertimeline",
+   "title": "Banners running on predicted dates",
+   "issue": "Running on predicted dates",
+   "count": 1,
+   "items": [
+    {
+     "id": 150,
+     "label": "Shinko Windy"
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "uma-no-purpose",
+   "kind": "records",
+   "resource": "uma",
+   "title": "Umas on a banner soon with no purpose line",
+   "issue": "No purpose line",
+   "count": 4,
+   "items": [
+    {
+     "id": 96,
+     "label": "Daiichi Ruby"
+    },
+    {
+     "id": 94,
+     "label": "Mr. C.B."
+    },
+    {
+     "id": 220,
+     "label": "Shinko Windy"
+    },
+    {
+     "id": 95,
+     "label": "Twin Turbo"
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "card-no-purpose",
+   "kind": "records",
+   "resource": "supportcard",
+   "title": "Support cards on a banner soon with no purpose line",
+   "issue": "No purpose line",
+   "count": 11,
+   "items": [
+    {
+     "id": 334,
+     "label": "Agnes Tachyon (20059)"
+    },
+    {
+     "id": 223,
+     "label": "Jungle Pocket (10089)"
+    },
+    {
+     "id": 331,
+     "label": "Jungle Pocket (20056)"
+    },
+    {
+     "id": 225,
+     "label": "Katsuragi Ace (10091)"
+    },
+    {
+     "id": 59,
+     "label": "Maruzensky (30107)"
+    },
+    {
+     "id": 332,
+     "label": "Mejiro Dober (20057)"
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "uma-no-borderless",
+   "kind": "records",
+   "resource": "uma",
+   "title": "Umas with no borderless picture",
+   "issue": "No borderless picture",
+   "count": 1,
+   "items": [
+    {
+     "id": 39,
+     "label": "(All)"
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "card-no-borderless",
+   "kind": "records",
+   "resource": "supportcard",
+   "title": "Support cards with no borderless picture",
+   "issue": "No borderless picture",
+   "count": 563,
+   "items": [
+    {
+     "id": 125,
+     "label": "Admire Groove (30265)"
+    },
+    {
+     "id": 265,
+     "label": "Admire Groove (10133)"
+    },
+    {
+     "id": 562,
+     "label": "Admire Groove (30320)"
+    },
+    {
+     "id": 41,
+     "label": "Admire Vega (30077)"
+    },
+    {
+     "id": 209,
+     "label": "Admire Vega (10075)"
+    },
+    {
+     "id": 316,
+     "label": "Admire Vega (20041)"
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "event-no-rewards",
+   "kind": "records",
+   "resource": "gameevent",
+   "title": "Upcoming game events with every reward at zero",
+   "issue": "Every reward at zero",
+   "count": 11,
+   "items": [
+    {
+     "id": 82,
+     "label": "Gold City + Tosen Jordan + Mejiro Palmer + Daitaku Helios"
+    },
+    {
+     "id": 95,
+     "label": "Satono Diamond (Project L'Arc)"
+    },
+    {
+     "id": 107,
+     "label": "Nice Nature (New Year)"
+    },
+    {
+     "id": 118,
+     "label": "Katsuragi Ace + Sakura Chiyono O + (Ballroom) + Hishi Amazon + (Wedding)"
+    },
+    {
+     "id": 124,
+     "label": "Rice Shower (Great Food Festival)"
+    },
+    {
+     "id": 135,
+     "label": "Narita Taishin (Mecha)"
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "legend-batch-no-banner",
+   "kind": "records",
+   "resource": "dailylegendracerelease",
+   "title": "Legend race batches with no banner",
+   "issue": "No banner",
+   "count": 2,
+   "items": [
+    {
+     "id": 14,
+     "label": "6.5th Anniversary"
+    },
+    {
+     "id": 13,
+     "label": "6th Anniversary"
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "free-card-event-no-picture",
+   "kind": "records",
+   "resource": "storyevent",
+   "title": "Free card events with no picture",
+   "issue": "No picture",
+   "count": 79,
+   "items": [
+    {
+     "id": 69,
+     "label": "Main Story Act 1, Chapter 1"
+    },
+    {
+     "id": 70,
+     "label": "Main Story Act 1, Chapter 2"
+    },
+    {
+     "id": 79,
+     "label": "Top Umadol Project"
+    },
+    {
+     "id": 1,
+     "label": "Dashing towards Your Dreams"
+    },
+    {
+     "id": 2,
+     "label": "Brand New Friends"
+    },
+    {
+     "id": 71,
+     "label": "Main Story Act 1, Chapter 3"
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "uma-missing",
+   "kind": "missing",
+   "resource": "uma",
+   "title": "Umas in the game files but not on the site",
+   "issue": "Not on the site",
+   "count": 2,
+   "items": [
+    {
+     "game_id": 100101,
+     "name": "[Special Dreamer] Special Week",
+     "existing": {
+      "id": 198,
+      "label": "Special Week"
+     }
+    },
+    {
+     "game_id": 100102,
+     "name": "[Hopp'n♪Happy Heart] Special Week",
+     "existing": {
+      "id": 198,
+      "label": "Special Week"
+     }
+    }
+   ],
+   "can_dismiss": true
+  },
+  {
+   "key": "card-missing",
+   "kind": "missing",
+   "resource": "supportcard",
+   "title": "Support cards in the game files but not on the site",
+   "issue": "Not on the site",
+   "count": 0,
+   "items": [],
+   "can_dismiss": true
+  }
+ ],
+ "built_at": "2026-12-01T10:39:19.051601+00:00"
+}
