@@ -186,3 +186,33 @@ describe('firstEventGivingUma', () => {
     expect(firstEventGivingUma(events, 5)).toBeUndefined()
   })
 })
+
+// notes/carat-data-sheet-plan.md, PR 6: an event of a kind from the API's
+// Event kinds table draws with that kind's label and its own dates.
+describe('an event of a newer kind', () => {
+  const gift = event({
+    id: 50, kind: 'login_gift', kind_label: 'Login gift', kind_order: 10, name: '',
+    start_date: '2026-12-20T15:00:00Z', end_date: '2026-12-29T21:59:59Z',
+  })
+
+  it('reads its label from the API', () => {
+    expect(storyEventLabel(gift)).toBe('Login gift')
+    expect(storyEventName(gift)).toBe('Login gift')
+    // An unknown kind with no label still draws, as a story event.
+    expect(storyEventLabel(event({ kind: 'raffle' }))).toBe('Story event')
+  })
+
+  it('says when it starts and ends', () => {
+    const line = storyEventLine(gift)
+    expect(line).toMatch(/^Starts .+\. Ends .+\.$/)
+    expect(storyEventLine({ ...gift, start_date: null, end_date: null })).toBeNull()
+  })
+
+  it('stacks after the built-in kinds, in the order the API gives', () => {
+    const test = event({ id: 51, kind: 'trainer_skill_test', kind_label: 'Trainer Skill Test', kind_order: 80 })
+    const story = event({ id: 52, kind: 'story' })
+    const special = event({ id: 53, kind: 'special' })
+    const stacked = storyEventsByBanner([test, gift, special, story]).get(story.banner_timeline) ?? []
+    expect(stacked.map((row) => row.id)).toEqual([52, 53, 50, 51])
+  })
+})
