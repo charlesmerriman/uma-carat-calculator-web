@@ -344,9 +344,9 @@ export function createIncomeProjection({
 			name: row.name, at: row.parsedDate, kind: row.kind, sourceId: row.source_id,
 		})
 		const entries: Record<string, IncomePart["entries"]> = {
-			events: eventRewardEntries(ledger, now, end).map((row) => ({
-				...ledgerEntry(row), freeCarats: row.carats, umaTickets: row.uma_tickets,
-				supportTickets: row.support_tickets, ssrShards: row.ssr_shards,
+			events: eventRewardEntries(ledger, now, end).map(({ row, carats, itemsCount }) => ({
+				...ledgerEntry(row), freeCarats: carats, umaTickets: itemsCount ? row.uma_tickets : 0,
+				supportTickets: itemsCount ? row.support_tickets : 0, ssrShards: itemsCount ? row.ssr_shards : 0,
 			})),
 			throughout: throughoutEntries(ledger, now, end, constants).map(({ row, carats }) => ({
 				...ledgerEntry(row), freeCarats: carats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
