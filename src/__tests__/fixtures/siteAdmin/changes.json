@@ -1,0 +1,29 @@
+{
+ "results": [
+  {
+   "id": 1,
+   "at": "2026-12-01T09:00:02.686759Z",
+   "by": "fixture_admin",
+   "is_you": true,
+   "source": "site",
+   "action": "change",
+   "resource": "clubrank",
+   "object_id": "11",
+   "label": "None",
+   "note": "",
+   "before": {
+    "income_amount": 0
+   },
+   "after": {
+    "income_amount": 10
+   },
+   "rows": [],
+   "batch": null,
+   "reverts": null,
+   "undo_blocked": ""
+  }
+ ],
+ "page": 1,
+ "pages": 1,
+ "count": 1
+}

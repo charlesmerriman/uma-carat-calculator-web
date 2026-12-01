@@ -1,0 +1,83 @@
+{
+ "status": 409,
+ "body": {
+  "error": "Someone changed this since you opened it.",
+  "errors": [
+   {
+    "path": "",
+    "message": "Someone changed this since you opened it."
+   }
+  ],
+  "current": {
+   "resource": "clubrank",
+   "id": 11,
+   "label": "None",
+   "layout": [
+    {
+     "title": "",
+     "description": "",
+     "fields": [
+      "name",
+      "income_amount"
+     ]
+    }
+   ],
+   "fields": {
+    "name": {
+     "name": "name",
+     "type": "text",
+     "label": "Name",
+     "help": "",
+     "required": true,
+     "locked": false,
+     "max_length": 255
+    },
+    "income_amount": {
+     "name": "income_amount",
+     "type": "integer",
+     "label": "Income amount",
+     "help": "",
+     "required": true,
+     "locked": false
+    }
+   },
+   "values": {
+    "name": "None",
+    "income_amount": 10
+   },
+   "display": {},
+   "inlines": [],
+   "rows": {},
+   "refs": {},
+   "can": {
+    "change": true,
+    "delete": true
+   },
+   "version": "9ca483bef477",
+   "changes": [
+    {
+     "id": 1,
+     "at": "2026-12-01T09:00:02.686759Z",
+     "by": "fixture_admin",
+     "is_you": false,
+     "source": "site",
+     "action": "change",
+     "resource": "clubrank",
+     "object_id": "11",
+     "label": "None",
+     "note": "",
+     "before": {
+      "income_amount": 0
+     },
+     "after": {
+      "income_amount": 10
+     },
+     "rows": [],
+     "batch": null,
+     "reverts": null,
+     "undo_blocked": ""
+    }
+   ]
+  }
+ }
+}

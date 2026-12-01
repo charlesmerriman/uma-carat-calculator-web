@@ -1,0 +1,125 @@
+{
+ "resource": "clubrank",
+ "columns": [
+  {
+   "name": "name",
+   "label": "Name",
+   "sortable": true,
+   "order_index": 1
+  },
+  {
+   "name": "income_amount",
+   "label": "Income amount",
+   "sortable": true,
+   "order_index": 2
+  }
+ ],
+ "rows": [
+  {
+   "id": 12,
+   "label": "None",
+   "cells": [
+    "None",
+    0
+   ]
+  },
+  {
+   "id": 11,
+   "label": "None",
+   "cells": [
+    "None",
+    0
+   ]
+  },
+  {
+   "id": 1,
+   "label": "D+",
+   "cells": [
+    "D+",
+    225
+   ]
+  },
+  {
+   "id": 2,
+   "label": "C",
+   "cells": [
+    "C",
+    450
+   ]
+  },
+  {
+   "id": 3,
+   "label": "C+",
+   "cells": [
+    "C+",
+    900
+   ]
+  },
+  {
+   "id": 4,
+   "label": "B",
+   "cells": [
+    "B",
+    1350
+   ]
+  },
+  {
+   "id": 5,
+   "label": "B+",
+   "cells": [
+    "B+",
+    1800
+   ]
+  },
+  {
+   "id": 6,
+   "label": "A",
+   "cells": [
+    "A",
+    2250
+   ]
+  },
+  {
+   "id": 7,
+   "label": "A+",
+   "cells": [
+    "A+",
+    2700
+   ]
+  },
+  {
+   "id": 8,
+   "label": "S",
+   "cells": [
+    "S",
+    3150
+   ]
+  },
+  {
+   "id": 9,
+   "label": "S+",
+   "cells": [
+    "S+",
+    3600
+   ]
+  },
+  {
+   "id": 10,
+   "label": "SS",
+   "cells": [
+    "SS",
+    4500
+   ]
+  }
+ ],
+ "count": 12,
+ "total": 12,
+ "page": 1,
+ "pages": 1,
+ "search": false,
+ "query": "",
+ "filters": [],
+ "editable": [
+  "income_amount"
+ ]
+}

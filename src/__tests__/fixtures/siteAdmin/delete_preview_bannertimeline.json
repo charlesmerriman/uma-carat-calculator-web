@@ -1,0 +1,29 @@
+{
+ "counts": [
+  {
+   "label": "banner timelines",
+   "count": 1
+  },
+  {
+   "label": "uma banners",
+   "count": 1
+  },
+  {
+   "label": "umas on banner",
+   "count": 2
+  },
+  {
+   "label": "support card banners",
+   "count": 1
+  },
+  {
+   "label": "support cards on banner",
+   "count": 2
+  }
+ ],
+ "total": 7,
+ "others": 6,
+ "players": 0,
+ "protected": [],
+ "blocked": []
+}

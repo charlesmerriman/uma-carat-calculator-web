@@ -1,0 +1,12 @@
+{
+ "status": 400,
+ "body": {
+  "error": "Some fields need another look.",
+  "errors": [
+   {
+    "path": "fields.income_amount",
+    "message": "Enter a whole number."
+   }
+  ]
+ }
+}

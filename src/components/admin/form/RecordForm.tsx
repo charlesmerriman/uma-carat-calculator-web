@@ -1,0 +1,213 @@
+/**
+ * The editor for one record, drawn from its schema: each section of the
+ * Django admin's page with its fields, then each inline's rows, and a Save
+ * button (never automatic: notes/admin-mode-plan.md, Design 6). Every save is
+ * ONE `publish(edit)` (services/siteAdminQueries.ts).
+ *
+ * The refusals it handles, from the API's shapes:
+ *   400  each message under its field or row ("fields.name", "inlines.p.12.x")
+ *   409  someone saved first: "Reload theirs" drops this draft, "Keep mine"
+ *        lays it over their version and saves again
+ *   409 `confirm_removals`: the rows being removed take other records with
+ *        them (players' planned rows); the counts, then a confirmed save
+ *
+ * Unsaved edits: the browser asks before a reload or a closed tab. The panel's
+ * own links ask too (RecordPage); a link elsewhere on the site does not, since
+ * the site's router has no way to hold a navigation.
+ */
+
+import { useEffect, useState } from "react"
+import { Save } from "lucide-react"
+import type { AdminRecord, DeletePreview } from "../../../types/siteAdmin"
+import { SiteAdminError } from "../../../services/siteAdminFetchCalls"
+import { usePublish } from "../../../services/siteAdminQueries"
+import { AdminDialog } from "./AdminDialog"
+import { FieldInput } from "./FieldInput"
+import { InlineRows } from "./InlineRows"
+import { EMPTY_DRAFT, errorsByKey, fieldValue, isDirty, rebase, setField, toSaveBody, type Draft } from "./draft"
+import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY } from "./adminStyles"
+
+interface RecordFormProps {
+	record: AdminRecord
+	/** Called with the saved record: a new record's page moves to its id. */
+	onSaved?: (record: AdminRecord) => void
+	/** Tells the page whether there is anything unsaved. */
+	onDirty?: (dirty: boolean) => void
+}
+
+type Problem =
+	| { kind: "conflict"; current: AdminRecord }
+	| { kind: "removals"; preview: DeletePreview }
+
+export const RecordForm = ({ record: loaded, onSaved, onDirty }: RecordFormProps) => {
+	const publish = usePublish()
+	const [record, setRecord] = useState(loaded)
+	const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+	const [pictures, setPictures] = useState<Record<string, string | null>>({})
+	const [errors, setErrors] = useState<Map<string, string[]>>(new Map())
+	const [saving, setSaving] = useState(false)
+	const [problem, setProblem] = useState<Problem | null>(null)
+	const [saved, setSaved] = useState(false)
+	const dirty = isDirty(draft)
+
+	useEffect(() => onDirty?.(dirty), [dirty, onDirty])
+	useEffect(() => {
+		if (!dirty) return
+		const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+		window.addEventListener("beforeunload", warn)
+		return () => window.removeEventListener("beforeunload", warn)
+	}, [dirty])
+
+	const save = async (base: AdminRecord, edits: Draft, confirmRemovals?: number) => {
+		setSaving(true)
+		setErrors(new Map())
+		try {
+			const next = await publish({ resource: base.resource, id: base.id, body: toSaveBody(base, edits, confirmRemovals) })
+			setRecord(next)
+			setDraft(EMPTY_DRAFT)
+			setPictures({})
+			setProblem(null)
+			setSaved(true)
+			onSaved?.(next)
+		} catch (failure) {
+			if (failure instanceof SiteAdminError && failure.status === 409 && failure.body.code === "confirm_removals") {
+				setProblem({ kind: "removals", preview: failure.body.preview as DeletePreview })
+			} else if (failure instanceof SiteAdminError && failure.status === 409 && failure.body.current) {
+				setProblem({ kind: "conflict", current: failure.body.current as AdminRecord })
+			} else if (failure instanceof SiteAdminError) {
+				setErrors(errorsByKey(failure.body.errors ?? [{ path: "", message: failure.message }], edits))
+			} else {
+				setErrors(new Map([["", [failure instanceof Error ? failure.message : "The save failed."]]]))
+			}
+		} finally {
+			setSaving(false)
+		}
+	}
+
+	const update = (next: Draft) => {
+		setDraft(next)
+		setSaved(false)
+	}
+	const formErrors = errors.get("") ?? []
+	const readOnly = !record.can.change
+
+	return (
+		<form
+			className="flex flex-col gap-4"
+			onSubmit={(event) => {
+				event.preventDefault()
+				void save(record, draft)
+			}}
+		>
+			{record.layout.map((section, index) => (
+				<section key={`${section.title}-${index}`} className={`${ADMIN_CARD} flex flex-col gap-1 p-4`}>
+					{section.title && <h2 className="text-sm font-semibold text-gray-100">{section.title}</h2>}
+					{section.description && <p className="text-xs text-gray-400">{section.description}</p>}
+					<div className="grid gap-x-4 sm:grid-cols-2">
+						{section.fields.map((name) => {
+							const field = record.fields[name]
+							if (!field) return null
+							const wide = ["textarea", "json", "many", "image", "file"].includes(field.type)
+							return (
+								<div key={name} className={wide ? "sm:col-span-2" : ""}>
+									<FieldInput
+										field={readOnly ? { ...field, locked: true } : field}
+										value={fieldValue(record, draft, name)}
+										display={record.display[name]}
+										refs={record.refs}
+										pickedUrl={pictures[name] ?? null}
+										errors={errors.get(name)}
+										onChange={(value, url) => {
+											if (url !== undefined) setPictures((prev) => ({ ...prev, [name]: url }))
+											update(setField(record, draft, name, value))
+										}}
+									/>
+								</div>
+							)
+						})}
+					</div>
+				</section>
+			))}
+
+			{record.inlines.map((inline) => (
+				<div key={inline.prefix} className={`${ADMIN_CARD} p-4`}>
+					<InlineRows record={record} inline={readOnly ? { ...inline, can_add: false, can_change: false, can_delete: false } : inline} draft={draft} onDraft={update} errors={errors} />
+				</div>
+			))}
+
+			{formErrors.map((message) => (
+				<p key={message} role="alert" className="text-sm text-red-300">{message}</p>
+			))}
+
+			{!readOnly && (
+				<div className="sticky bottom-3 z-10 flex items-center justify-end gap-3 rounded-xl border border-gray-700 bg-gray-800/95 px-4 py-2.5 shadow-lg">
+					<span className="mr-auto text-sm text-gray-400" aria-live="polite">
+						{dirty ? "Unsaved changes" : saved ? "Saved" : ""}
+					</span>
+					{dirty && (
+						<button type="button" className={ADMIN_BUTTON} onClick={() => update(EMPTY_DRAFT)}>
+							Discard
+						</button>
+					)}
+					<button type="submit" className={ADMIN_PRIMARY} disabled={saving || (!dirty && record.id !== null)}>
+						<Save className="h-4 w-4" aria-hidden="true" />
+						{saving ? "Saving" : "Save"}
+					</button>
+				</div>
+			)}
+
+			{problem?.kind === "conflict" && (
+				<AdminDialog
+					title="Someone saved this first"
+					onClose={() => setProblem(null)}
+					actions={
+						<>
+							<button type="button" className={ADMIN_BUTTON} onClick={() => {
+								setRecord(problem.current)
+								setDraft(EMPTY_DRAFT)
+								setProblem(null)
+							}}>
+								Reload theirs
+							</button>
+							<button type="button" className={ADMIN_PRIMARY} onClick={() => {
+								const mine = rebase(draft, problem.current)
+								setRecord(problem.current)
+								setDraft(mine)
+								void save(problem.current, mine)
+							}}>
+								Keep mine
+							</button>
+						</>
+					}
+				>
+					{problem.current.changes?.[0]?.by
+						? `${problem.current.changes[0].by} changed this while you were editing.`
+						: "This changed while you were editing."}
+				</AdminDialog>
+			)}
+
+			{problem?.kind === "removals" && (
+				<AdminDialog
+					title="Removing those rows removes more"
+					onClose={() => setProblem(null)}
+					actions={
+						<>
+							<button type="button" className={ADMIN_BUTTON} onClick={() => setProblem(null)}>Cancel</button>
+							<button type="button" className={ADMIN_PRIMARY} onClick={() => void save(record, draft, problem.preview.others)}>
+								Remove them
+							</button>
+						</>
+					}
+				>
+					<ul className="flex flex-col gap-0.5">
+						{problem.preview.counts.map((count) => (
+							<li key={count.label}>{count.count} {count.label}</li>
+						))}
+					</ul>
+					{problem.preview.players > 0 && <p className="mt-2">Planned by {problem.preview.players} player{problem.preview.players === 1 ? "" : "s"}.</p>}
+					<p className="mt-2 text-gray-400">This can't be undone.</p>
+				</AdminDialog>
+			)}
+		</form>
+	)
+}
