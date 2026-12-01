@@ -380,6 +380,22 @@ describe('Legend Race events', () => {
     expect(screen.queryByText('Long over')).toBeNull()
   })
 
+  it("draws her portrait beside a name logo, and a banner with her in it alone", () => {
+    const base = event(1, 'Arima Kinen', '2099-10-25T14:59:59Z')
+    const [first, second] = base.races
+    legendEvents = [{
+      ...base,
+      races: [
+        { ...first, portrait: '/palmer.png', image: '/106401-logo.webp', image_is_logo: true },
+        { ...second, portrait: '/scarlet.png', image: '/100901-banner.webp', image_is_logo: false },
+      ],
+    }]
+    const { container } = renderPage()
+    const sources = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))
+    expect(sources).toEqual(expect.arrayContaining(['/palmer.png', '/106401-logo.webp', '/100901-banner.webp']))
+    expect(sources).not.toContain('/scarlet.png')
+  })
+
   it('shows the next three and the rest on a click', () => {
     legendEvents = [1, 2, 3, 4, 5].map((id) => event(id, `Legend Race ${id}`, '2099-10-25T14:59:59Z'))
     renderPage()

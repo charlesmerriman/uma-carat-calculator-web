@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom"
 import { ArrowUpRight, Trophy } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
-import { FramedUma } from "../FramedUma"
+import { LegendRacePicture } from "../legend-races/LegendRacePicture"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { useAdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { AdminEventControls } from "./StoryEventStrip"
@@ -47,11 +47,7 @@ export function LegendRaceEventRow({ event }: { event: LegendRaceEvent }) {
 			<ol className="flex min-w-0 flex-1 flex-wrap gap-3">
 				{event.races.map((race, index) => (
 					<li key={race.id} className="flex min-w-0 items-center gap-2.5">
-						{race.image ? (
-							<img src={race.image} alt="" loading="lazy" decoding="async" className="h-14 w-auto shrink-0 object-contain" />
-						) : (
-							<FramedUma src={race.portrait} layers={race.portrait_layers} className="w-12 shrink-0" />
-						)}
+						<LegendRacePicture race={race} size="small" />
 						<div className="min-w-0">
 							<div className="text-sm font-semibold text-gray-100">{race.name}</div>
 							<div className="text-xs text-gray-400">
