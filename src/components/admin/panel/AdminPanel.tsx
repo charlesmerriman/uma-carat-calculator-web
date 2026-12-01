@@ -5,30 +5,37 @@
  * (`site_admin.sections` on GET /account, from the account's own Django admin
  * permissions):
  *
- *   Today            what changed, what starts soon, what needs a look
- *   Content          the schedule, every content table, rank tables, constants
+ *   Today            quick adds and the latest changes
+ *   Content          the content tables (the Library), each record's editor
  *   Site             pages, FAQ, changelog, supporter tier names
  *   People           accounts, supporters, moderation (after the unlock)
- *   History & tools  the change trail with Undo, imports, security links
+ *   History & tools  the change trail with Undo, the security links
  *
  * Lazy, staff only (anyone else is sent to the calculator), never prerendered,
  * noindex (AppRouteMeta). Renders outside the /app loading gate: it needs
  * nothing from /calculator-data.
  *
- * This is the shell. Each page lists the tables it holds, with a link to the
- * Django admin's page for each, until the site's own tables replace those
- * links (PR 4, admin-panel-library).
+ * Routes, under /app/admin:
+ *   (index)                       Today
+ *   history                       History & tools
+ *   <section>                     the section's tables
+ *   <section>/<resource>          one table (LibraryTable)
+ *   <section>/<resource>/new      a new record (RecordPage)
+ *   <section>/<resource>/<id>     a record (RecordPage)
  */
 
 import { Navigate, Route, Routes } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
-import { Boxes, CalendarCheck, ExternalLink, Globe, History, ShieldCheck, Users, Wrench, type LucideIcon } from "lucide-react"
+import { Boxes, CalendarCheck, Globe, History, Users, Wrench, type LucideIcon } from "lucide-react"
 import { useAccount } from "../../../services/AuthContext"
-import { siteAdminFetch, type SiteAdminSchema } from "../../../services/siteAdminFetchCalls"
 import type { AdminSection } from "../../../types/account"
 import { OguriSpinner } from "../../OguriSpinner"
 import { ScreenHeader } from "../../ScreenHeader"
-import { ADMIN_PANEL_PATH, adminSections, djangoAdminUrl, isSiteAdmin } from "../adminRoutes"
+import { ADMIN_PANEL_PATH, adminSections, isSiteAdmin } from "../adminRoutes"
+import { HistoryPage } from "./HistoryPage"
+import { LibraryTable } from "./LibraryTable"
+import { RecordPage } from "./RecordPage"
+import { SectionLayout } from "./SectionLayout"
+import { TodayPage } from "./TodayPage"
 
 interface SectionTab {
 	label: string
@@ -45,65 +52,8 @@ const SECTION_TABS: Record<AdminSection, SectionTab> = {
 	history: { label: "History & tools", short: "History", path: "history", icon: History },
 }
 
-/** The Django admin's own security pages (tier C): linked, never on the site. */
-const SECURITY_LINKS: Array<{ label: string; path: string }> = [
-	{ label: "Groups and permissions", path: "auth/group/" },
-	{ label: "Sign-in log", path: "axes/accesslog/" },
-	{ label: "Lockouts", path: "axes/accessattempt/" },
-	{ label: "Your authenticator", path: "two-factor/" },
-]
-
-const LINK_ROW =
-	"flex items-center justify-between gap-3 rounded-lg border border-gray-700 bg-gray-800 px-3 py-2.5 text-sm text-gray-200 transition hover:border-gray-500"
-
-function useSiteAdminSchema() {
-	return useQuery({
-		queryKey: ["site-admin", "schema"],
-		queryFn: ({ signal }) => siteAdminFetch<SiteAdminSchema>("schema", { signal }),
-		staleTime: 5 * 60 * 1000,
-	})
-}
-
-const SectionPage = ({ section }: { section: AdminSection }) => {
-	const schema = useSiteAdminSchema()
-	if (schema.isPending) return <OguriSpinner />
-	if (schema.isError) return <p className="text-sm text-red-300">{schema.error.message}</p>
-	const resources = schema.data.resources.filter((resource) => section === "today" || resource.section === section)
-	return (
-		<div className="flex flex-col gap-6">
-			{resources.length > 0 && (
-				<ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-					{resources.map((resource) => (
-						<li key={resource.name}>
-							<a href={djangoAdminUrl(resource.name)} target="_blank" rel="noopener noreferrer" className={LINK_ROW}>
-								<span className="truncate">{resource.label_plural}</span>
-								<ExternalLink className="h-4 w-4 shrink-0 text-gray-400" aria-label="Opens the Django admin" />
-							</a>
-						</li>
-					))}
-				</ul>
-			)}
-			{section === "history" && (
-				<section className="flex flex-col gap-2">
-					<h2 className="flex items-center gap-2 text-sm font-semibold text-gray-300">
-						<ShieldCheck className="h-4 w-4" aria-hidden="true" />
-						Security
-					</h2>
-					<ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-						{SECURITY_LINKS.map((link) => (
-							<li key={link.path}>
-								<a href={`${djangoAdminUrl()}${link.path}`} target="_blank" rel="noopener noreferrer" className={LINK_ROW}>
-									<span className="truncate">{link.label}</span>
-									<ExternalLink className="h-4 w-4 shrink-0 text-gray-400" aria-label="Opens the Django admin" />
-								</a>
-							</li>
-						))}
-					</ul>
-				</section>
-			)}
-		</div>
-	)
-}
+/** The sections that hold tables, each with the Library's routes. */
+const TABLE_SECTIONS: readonly AdminSection[] = ["content", "site", "people"]
 
 const AdminPanel = () => {
 	const { account, status } = useAccount()
@@ -130,13 +80,15 @@ const AdminPanel = () => {
 			<ScreenHeader kind="links" title="Admin" icon={Wrench} label="Admin panel" column="max-w-[76rem]" tabs={tabs} />
 			<div className="mx-auto w-full max-w-[76rem] px-4 py-6">
 				<Routes>
-					{sections.map((section) =>
-						SECTION_TABS[section].path ? (
-							<Route key={section} path={SECTION_TABS[section].path} element={<SectionPage section={section} />} />
-						) : (
-							<Route key={section} index element={<SectionPage section={section} />} />
-						),
-					)}
+					{sections.includes("today") && <Route index element={<TodayPage />} />}
+					{sections.includes("history") && <Route path="history" element={<HistoryPage />} />}
+					{TABLE_SECTIONS.filter((section) => sections.includes(section)).map((section) => (
+						<Route key={section} path={section} element={<SectionLayout section={section} />}>
+							<Route path=":resource" element={<LibraryTable section={section} />} />
+							<Route path=":resource/new" element={<RecordPage section={section} />} />
+							<Route path=":resource/:id" element={<RecordPage section={section} />} />
+						</Route>
+					))}
 					<Route path="*" element={<Navigate to={ADMIN_PANEL_PATH} replace />} />
 				</Routes>
 			</div>

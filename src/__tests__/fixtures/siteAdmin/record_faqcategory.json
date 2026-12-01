@@ -1,0 +1,144 @@
+{
+ "resource": "faqcategory",
+ "id": 1,
+ "label": "Using The Calculator",
+ "layout": [
+  {
+   "title": "",
+   "description": "Each category is a section on the FAQ page, with its questions underneath. Tick \"Show on homepage\" on a question to put it in the short FAQ teaser on the homepage. Edits are live as soon as you save; press \"Rebuild website\" on the Pages list when you are done so search engines see them too.",
+   "fields": [
+    "title",
+    "slug",
+    "order"
+   ]
+  }
+ ],
+ "fields": {
+  "title": {
+   "name": "title",
+   "type": "text",
+   "label": "Title",
+   "help": "The section heading.",
+   "required": true,
+   "locked": false,
+   "max_length": 120
+  },
+  "slug": {
+   "name": "slug",
+   "type": "slug",
+   "label": "Slug",
+   "help": "Lowercase, hyphens, no spaces: the section's anchor on the FAQ page (/faq#the-numbers). Don't change it once published.",
+   "required": true,
+   "locked": false,
+   "max_length": 80
+  },
+  "order": {
+   "name": "order",
+   "type": "integer",
+   "label": "Order",
+   "help": "Sections appear lowest number first.",
+   "required": true,
+   "locked": false,
+   "min_value": 0
+  }
+ },
+ "values": {
+  "title": "Using The Calculator",
+  "slug": "using-the-calculator",
+  "order": 0
+ },
+ "display": {},
+ "inlines": [
+  {
+   "prefix": "items",
+   "label": "FAQ questions",
+   "model": "calculatorapi.faqitem",
+   "resource": null,
+   "fields": [
+    {
+     "name": "order",
+     "type": "integer",
+     "label": "Order",
+     "help": "Questions in a section appear lowest number first.",
+     "required": true,
+     "locked": false,
+     "min_value": 0
+    },
+    {
+     "name": "question",
+     "type": "text",
+     "label": "Question",
+     "help": "",
+     "required": true,
+     "locked": false,
+     "max_length": 200
+    },
+    {
+     "name": "slug",
+     "type": "slug",
+     "label": "Slug",
+     "help": "Lowercase, hyphens, no spaces: the question's anchor (/faq#do-i-need-an-account). Links elsewhere point at it, so don't change it once published, even if you reword the question.",
+     "required": true,
+     "locked": false,
+     "max_length": 80
+    },
+    {
+     "name": "answer",
+     "type": "textarea",
+     "label": "Answer",
+     "help": "Markdown. Blank line between paragraphs, **bold**, [link text](/privacy-policy).",
+     "required": true,
+     "locked": false
+    },
+    {
+     "name": "show_on_homepage",
+     "type": "boolean",
+     "label": "Show on homepage",
+     "help": "Show this question in the short FAQ teaser on the homepage.",
+     "required": false,
+     "locked": false
+    }
+   ],
+   "can_add": true,
+   "can_change": true,
+   "can_delete": true,
+   "min_num": 0,
+   "max_num": 1000
+  }
+ ],
+ "rows": {
+  "items": [
+   {
+    "id": 1,
+    "label": "What does this calculator actually do?",
+    "values": {
+     "order": 0,
+     "question": "What does this calculator actually do?",
+     "slug": "what-does-this-calculator-actually-do",
+     "answer": "It projects how many carats and tickets you will have by the end date of each banner. You tell it what your resources are today and which income sources apply to you, add the banners you are planning for, and it walks forward through the calendar, adding up everything the game will give you between now and then.\r\n\r\nThe point is to answer the question you actually have, \"Can I afford to go for both of these, or do I have to pick one?\", before the banner arrives rather than after.",
+     "show_on_homepage": false
+    },
+    "display": {}
+   },
+   {
+    "id": 2,
+    "label": "Do I need an account?",
+    "values": {
+     "order": 1,
+     "question": "Do I need an account?",
+     "slug": "do-i-need-an-account",
+     "answer": "The calculator is fully usable as a guest; an account only adds one thing: saving. As a guest, your plan lives in your browser for as long as the tab is open and is discarded when you leave or reload the page.\r\n\r\nIf you create an account the plan built with your guest account will not be lost. It will be transferred to your account.",
+     "show_on_homepage": true
+    },
+    "display": {}
+   }
+  ]
+ },
+ "refs": {},
+ "can": {
+  "change": true,
+  "delete": true
+ },
+ "version": "d04ceb5d9a13",
+ "changes": []
+}

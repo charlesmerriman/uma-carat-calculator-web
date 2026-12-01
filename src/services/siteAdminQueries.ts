@@ -1,0 +1,144 @@
+/**
+ * Admin mode's server state (TanStack Query, services/queryClient.ts) and the
+ * ONE way an edit is saved: `publish(edit)`.
+ *
+ * WHY ONE SAVE PATH. An edit is a value (types/siteAdmin.AdminEdit: the
+ * record and its changes). The record page, the editor card on a page, the
+ * preview overlay and the changes tray (later PRs) all hand edits here, so
+ * there is one place where a save is sent, one place that refreshes what the
+ * save changed, and no second path to drift.
+ *
+ * Every key starts with "site-admin", so a sign-out's cache reset (QueryProvider)
+ * drops all of it, and a save invalidates by prefix.
+ */
+
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { authHeaders } from "./authToken"
+import { SiteAdminError, siteAdminFetch, type SiteAdminSchema } from "./siteAdminFetchCalls"
+import type { AdminEdit, AdminList, AdminRecord, ChangePage, DeletePreview } from "../types/siteAdmin"
+
+const API_URL = import.meta.env.VITE_API_URL
+const ROOT = "site-admin"
+
+export const siteAdminKeys = {
+	all: [ROOT] as const,
+	schema: [ROOT, "schema"] as const,
+	resource: (resource: string) => [ROOT, "resource", resource] as const,
+	list: (resource: string, query: string) => [ROOT, "resource", resource, "list", query] as const,
+	record: (resource: string, id: number | string) => [ROOT, "resource", resource, "record", String(id)] as const,
+	blank: (resource: string) => [ROOT, "resource", resource, "new"] as const,
+	changes: (query: string) => [ROOT, "changes", query] as const,
+}
+
+export function useSiteAdminSchema() {
+	return useQuery({
+		queryKey: siteAdminKeys.schema,
+		queryFn: ({ signal }) => siteAdminFetch<SiteAdminSchema>("schema", { signal }),
+		staleTime: 5 * 60 * 1000,
+	})
+}
+
+/** A resource's list. `query` is the query string, as the Django admin's list reads it. */
+export function useResourceList(resource: string, query: string) {
+	return useQuery({
+		queryKey: siteAdminKeys.list(resource, query),
+		queryFn: ({ signal }) => siteAdminFetch<AdminList>(`${resource}${query ? `?${query}` : ""}`, { signal }),
+		placeholderData: (previous) => previous,
+	})
+}
+
+export function useRecord(resource: string, id: number | string | null) {
+	return useQuery({
+		queryKey: id === null ? siteAdminKeys.blank(resource) : siteAdminKeys.record(resource, id),
+		queryFn: ({ signal }) => siteAdminFetch<AdminRecord>(id === null ? `${resource}/new` : `${resource}/${id}`, { signal }),
+	})
+}
+
+export function useChanges(query: string) {
+	return useQuery({
+		queryKey: siteAdminKeys.changes(query),
+		queryFn: ({ signal }) => siteAdminFetch<ChangePage>(`changes${query ? `?${query}` : ""}`, { signal }),
+	})
+}
+
+/** What a save changed, refreshed: that resource's lists and records, and the trail. */
+function afterWrite(queryClient: QueryClient, resource: string): void {
+	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.resource(resource) })
+	void queryClient.invalidateQueries({ queryKey: [ROOT, "changes"] })
+}
+
+/**
+ * Save one edit: create (id null) or change. Answers the saved record and
+ * primes its cache entry; throws SiteAdminError on a refusal (400 with
+ * field errors, 409 with `current` or a removal `preview`).
+ */
+export async function publish(queryClient: QueryClient, edit: AdminEdit): Promise<AdminRecord> {
+	const record = await siteAdminFetch<AdminRecord>(
+		edit.id === null ? edit.resource : `${edit.resource}/${edit.id}`,
+		{ method: edit.id === null ? "POST" : "PATCH", body: edit.body },
+	)
+	if (record.id !== null) queryClient.setQueryData(siteAdminKeys.record(edit.resource, record.id), record)
+	afterWrite(queryClient, edit.resource)
+	return record
+}
+
+export function usePublish(): (edit: AdminEdit) => Promise<AdminRecord> {
+	const queryClient = useQueryClient()
+	return (edit) => publish(queryClient, edit)
+}
+
+export async function fetchDeletePreview(resource: string, id: number): Promise<DeletePreview> {
+	return siteAdminFetch<DeletePreview>(`${resource}/${id}/delete`)
+}
+
+export async function deleteRecord(queryClient: QueryClient, resource: string, id: number, confirm: number): Promise<void> {
+	await siteAdminFetch(`${resource}/${id}`, { method: "DELETE", body: { confirm } })
+	queryClient.removeQueries({ queryKey: siteAdminKeys.record(resource, id) })
+	afterWrite(queryClient, resource)
+}
+
+/** Undo one change (POST /site-admin/changes/<id>/revert). */
+export async function revertChange(queryClient: QueryClient, change: { id: number; resource: string | null }): Promise<void> {
+	await siteAdminFetch(`changes/${change.id}/revert`, { method: "POST", body: {} })
+	if (change.resource) afterWrite(queryClient, change.resource)
+	else void queryClient.invalidateQueries({ queryKey: siteAdminKeys.all })
+}
+
+export interface PickResult {
+	id: number
+	label: string
+	image: string | null
+}
+
+export function pickRecords(resource: string, query: string, signal?: AbortSignal): Promise<{ results: PickResult[] }> {
+	return siteAdminFetch(`pick/${resource}?q=${encodeURIComponent(query)}`, { signal })
+}
+
+export interface LibraryImage {
+	key: string
+	name: string
+	url: string
+}
+
+export function useImageFolder(prefix: string | undefined, enabled: boolean) {
+	return useQuery({
+		queryKey: [ROOT, "images", prefix ?? ""],
+		queryFn: ({ signal }) =>
+			siteAdminFetch<{ prefix: string; images: LibraryImage[]; available: boolean }>(
+				`images?prefix=${encodeURIComponent(prefix ?? "")}`, { signal },
+			),
+		enabled: enabled && Boolean(prefix),
+		staleTime: 60 * 1000,
+	})
+}
+
+/** Upload a picture into its folder; answers its key, to pick, and its address. */
+export async function uploadImage(prefix: string, file: File): Promise<{ key: string; url: string }> {
+	const form = new FormData()
+	form.append("prefix", prefix)
+	form.append("file", file)
+	const response = await fetch(`${API_URL}/site-admin/images`, { method: "POST", headers: authHeaders(), body: form })
+	const body = (await response.json().catch(() => ({}))) as Record<string, unknown>
+	if (!response.ok) throw new SiteAdminError(response.status, body)
+	return body as { key: string; url: string }
+}

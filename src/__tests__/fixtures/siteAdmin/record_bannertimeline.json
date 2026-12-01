@@ -1,0 +1,265 @@
+{
+ "resource": "bannertimeline",
+ "id": 205,
+ "label": "Air Groove (Halloween) + Symboli Rudolf (Halloween)",
+ "layout": [
+  {
+   "title": "",
+   "description": "",
+   "fields": [
+    "name",
+    "banner_category",
+    "image",
+    "image_preview"
+   ]
+  },
+  {
+   "title": "JP server dates (always known)",
+   "description": "",
+   "fields": [
+    "jp_start_date",
+    "jp_end_date"
+   ]
+  },
+  {
+   "title": "Global server dates (fill when confirmed)",
+   "description": "",
+   "fields": [
+    "global_start_date",
+    "global_end_date"
+   ]
+  },
+  {
+   "title": "Schedule offset (advanced)",
+   "description": "This is not a local edit. It pushes this row and every later banner, Champions Meeting and League of Heroes event forward by this many days, and stacks with any other offset. Use it only when global has actually delayed its schedule, so that every predicted date after the delay stays right. It has no effect once this row's global dates are confirmed.",
+   "fields": [
+    "schedule_offset_days"
+   ]
+  }
+ ],
+ "fields": {
+  "name": {
+   "name": "name",
+   "type": "text",
+   "label": "Name",
+   "help": "",
+   "required": true,
+   "locked": false,
+   "max_length": 255
+  },
+  "banner_category": {
+   "name": "banner_category",
+   "type": "choice",
+   "label": "Banner category",
+   "help": "What kind of banner window this is. Drives the timeline card's layout and the category filter. Leave as Standard unless this is a revival, a rerun, or a race-prep support batch.",
+   "required": true,
+   "locked": false,
+   "choices": [
+    [
+     "standard",
+     "Standard"
+    ],
+    [
+     "race_prep_support",
+     "Race prep support rerun"
+    ],
+    [
+     "golden_week_revival",
+     "Golden Week revival"
+    ],
+    [
+     "rerun",
+     "Rerun"
+    ]
+   ]
+  },
+  "image": {
+   "name": "image",
+   "type": "image",
+   "label": "Image",
+   "help": "",
+   "required": false,
+   "locked": false,
+   "max_length": 100,
+   "folder": "banner_timelines/",
+   "pickable": true
+  },
+  "jp_start_date": {
+   "name": "jp_start_date",
+   "type": "datetime",
+   "label": "Jp start date",
+   "help": "",
+   "required": false,
+   "locked": false
+  },
+  "jp_end_date": {
+   "name": "jp_end_date",
+   "type": "datetime",
+   "label": "Jp end date",
+   "help": "",
+   "required": false,
+   "locked": false
+  },
+  "global_start_date": {
+   "name": "global_start_date",
+   "type": "datetime",
+   "label": "Global start date",
+   "help": "",
+   "required": false,
+   "locked": false
+  },
+  "global_end_date": {
+   "name": "global_end_date",
+   "type": "datetime",
+   "label": "Global end date",
+   "help": "",
+   "required": false,
+   "locked": false
+  },
+  "schedule_offset_days": {
+   "name": "schedule_offset_days",
+   "type": "integer",
+   "label": "Schedule offset (days)",
+   "help": "Days to push this and every later date forward. Leave at 0 unless global has slipped its schedule. Ignored once global dates are confirmed.",
+   "required": false,
+   "locked": false
+  },
+  "image_preview": {
+   "name": "image_preview",
+   "type": "display",
+   "label": "Preview",
+   "help": "",
+   "required": false,
+   "locked": true
+  }
+ },
+ "values": {
+  "name": "Air Groove (Halloween) + Symboli Rudolf (Halloween)",
+  "banner_category": "standard",
+  "image": "banner_timelines/HTWjy-1aUAAtL8R.jfif",
+  "jp_start_date": "2026-09-30T22:00:00Z",
+  "jp_end_date": "2026-10-13T21:59:59Z",
+  "global_start_date": null,
+  "global_end_date": null,
+  "schedule_offset_days": 0
+ },
+ "display": {
+  "image": {
+   "image": "https://umacalculatorimages.nyc3.cdn.digitaloceanspaces.com/banner_timelines/HTWjy-1aUAAtL8R.jfif"
+  },
+  "image_preview": {
+   "image": "https://umacalculatorimages.nyc3.cdn.digitaloceanspaces.com/banner_timelines/HTWjy-1aUAAtL8R.jfif"
+  }
+ },
+ "inlines": [
+  {
+   "prefix": "uma_banners",
+   "label": "Uma banners",
+   "model": "calculatorapi.banneruma",
+   "resource": "banneruma",
+   "fields": [
+    {
+     "name": "name",
+     "type": "text",
+     "label": "Name",
+     "help": "",
+     "required": true,
+     "locked": false,
+     "max_length": 255
+    },
+    {
+     "name": "free_pulls",
+     "type": "integer",
+     "label": "Free pulls",
+     "help": "Free pulls players get on this banner — the calculator counts these toward affordability.",
+     "required": true,
+     "locked": false
+    },
+    {
+     "name": "is_recommended",
+     "type": "boolean",
+     "label": "Recommended",
+     "help": "Tick when this banner is exceptionally worth pulling on. Highlights it on the Timeline and in the calculator's banner dropdown.",
+     "required": false,
+     "locked": false
+    }
+   ],
+   "can_add": true,
+   "can_change": true,
+   "can_delete": true,
+   "min_num": 0,
+   "max_num": 1000
+  },
+  {
+   "prefix": "support_banners",
+   "label": "Support card banners",
+   "model": "calculatorapi.bannersupport",
+   "resource": "bannersupport",
+   "fields": [
+    {
+     "name": "name",
+     "type": "text",
+     "label": "Name",
+     "help": "",
+     "required": true,
+     "locked": false,
+     "max_length": 255
+    },
+    {
+     "name": "free_pulls",
+     "type": "integer",
+     "label": "Free pulls",
+     "help": "Free pulls players get on this banner — the calculator counts these toward affordability.",
+     "required": true,
+     "locked": false
+    },
+    {
+     "name": "is_recommended",
+     "type": "boolean",
+     "label": "Recommended",
+     "help": "Tick when this banner is exceptionally worth pulling on. Highlights it on the Timeline and in the calculator's banner dropdown.",
+     "required": false,
+     "locked": false
+    }
+   ],
+   "can_add": true,
+   "can_change": true,
+   "can_delete": true,
+   "min_num": 0,
+   "max_num": 1000
+  }
+ ],
+ "rows": {
+  "uma_banners": [
+   {
+    "id": 206,
+    "label": "Air Groove (Halloween) + Symboli Rudolf (Halloween)",
+    "values": {
+     "name": "Air Groove (Halloween) + Symboli Rudolf (Halloween)",
+     "free_pulls": 0,
+     "is_recommended": false
+    },
+    "display": {}
+   }
+  ],
+  "support_banners": [
+   {
+    "id": 229,
+    "label": "Narita Brian + Admire Groove",
+    "values": {
+     "name": "Narita Brian + Admire Groove",
+     "free_pulls": 0,
+     "is_recommended": false
+    },
+    "display": {}
+   }
+  ]
+ },
+ "refs": {},
+ "can": {
+  "change": true,
+  "delete": true
+ },
+ "version": "61806ca6d654",
+ "changes": []
+}

@@ -3286,6 +3286,23 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   `adminMode.test.tsx` pins the key and the guards.
 - **One colour**: `--color-admin` (`index.css`, deeper on the light themes), for the outlines
   and the window's edge, and nothing else on the site.
+- **The panel's pages** (`components/admin/panel/`): Today (quick adds, the latest changes),
+  each table section (`SectionLayout`: the tables down the left; `LibraryTable`: the Django
+  admin's own list, its search, filters, sort and pages in the address; `RecordPage`), and
+  History & tools (`ChangeList` with Undo, the Django admin's security links).
+- **The form is drawn from the record's schema** (`components/admin/form/`): `FieldInput`
+  per field type (a date-and-time in UTC, saying so; a picture picked from the library or
+  uploaded straight into it, the edit holding its key; a foreign key through `RecordPicker`),
+  `InlineRows` per inline. The changes live in a `draft` (`draft.ts`, pure and tested): only
+  what differs, and the save body is only that, with the version it was read at.
+- **ONE save path: `publish(edit)`** (`services/siteAdminQueries.ts`). An edit is a value
+  (`types/siteAdmin.AdminEdit`); every editor hands edits there, and it refreshes the
+  table, the record and the trail. A 409 offers "Reload theirs" or "Keep mine" (the draft
+  laid over their version, `rebase`); a 409 `confirm_removals` shows what removing those
+  rows takes with it. Save is a button, never automatic.
+- **The types are written from real answers**: `src/__tests__/fixtures/siteAdmin/` holds
+  them, dumped from the engine against a dev database, and the tests read them. A new route
+  or key: dump again rather than hand-write JSON.
 
 ## Team window (PvP)
 
