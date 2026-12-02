@@ -50,6 +50,7 @@ import { dockRankings, markRankingsSeen, pinRankings, useRankingsPin, useRanking
 import { movedCount } from "../../utils/rankingsWindow"
 import { Lens } from "./kit/Lens"
 import { RankRow } from "./kit/RankRow"
+import { SupporterLink } from "./kit/SupporterLink"
 import { parseSection, sectionHref, useVisibleSections, type SectionEntry } from "./sections"
 import { WindowSource, type WindowList } from "./WindowSources"
 import { nameMatches } from "../../utils/searchText"
@@ -182,6 +183,7 @@ function WindowBody({ entry, list, onNavigate }: { entry: SectionEntry; list: Wi
 	const [query, setQuery] = useState("")
 	const needle = query.trim().toLowerCase()
 	// Search reaches the whole list, not just the ten, and keeps each row's place.
+	// A free reader's whole list is the ten the server sent.
 	const placed = list.rows.map((row, index) => ({ row, place: index + 1 }))
 	const rows = (needle ? placed.filter(({ row }) => nameMatches(needle, row.name)) : placed).slice(0, TOP)
 
@@ -249,8 +251,13 @@ function WindowBody({ entry, list, onNavigate }: { entry: SectionEntry; list: Wi
 					</ol>
 				)}
 			</div>
-			<div className="flex items-center justify-between border-t border-edge pt-1.5 text-[11px] text-gray-400">
-				<span>{list.status === "ready" ? `Top ${Math.min(TOP, list.rows.length)} of ${list.rows.length.toLocaleString()}` : ""}</span>
+			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-edge pt-1.5 text-[11px] text-gray-400">
+				{/* A free reader's list is the server's top ten (kit/limited.ts): no "of N", and the way to the rest. */}
+				{list.status === "ready" && list.limited ? (
+					<SupporterLink />
+				) : (
+					<span>{list.status === "ready" ? `Top ${Math.min(TOP, list.rows.length)} of ${list.rows.length.toLocaleString()}` : ""}</span>
+				)}
 				<Link to={sectionHref(entry.id)} onClick={onNavigate} className="inline-flex items-center gap-1 text-brand transition hover:text-brand/75">
 					<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
 					Full page

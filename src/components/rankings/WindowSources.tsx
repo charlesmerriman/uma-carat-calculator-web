@@ -14,12 +14,13 @@
  * moved in the top ten, which needs the list either way.
  */
 
-import { useCallback, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useContext, useMemo, useState, type ReactNode } from "react"
 import type { RaceEvent } from "../../types"
 import type { PvpStyle } from "../../types/pvpGuide"
 import type { GuideRankingsPayload } from "../../types/guideRankings"
 import type { PullPlanRankingsPayload } from "../../types/pullPlanRankings"
-import type { PlayersRankingsPayload, PvpRankingsPayload } from "../../types/rankingsTabs"
+import { isLimited, type PlayersRankingsPayload, type PvpRankingsPayload } from "../../types/rankingsTabs"
+import { AuthContext } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { chooseRankings, GUIDE_LENSES, useRankingsChoices, type GuideLens, type RankingsSection } from "../../services/rankingsPinStore"
 import { useRankingsPayload, type RankingsState } from "../../hooks/useRankingsPayload"
@@ -31,7 +32,7 @@ import { allFilters, countedGuides, formatShare, rankCards, rankUmas } from "../
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { defaultPvpEvent, findEvent, raceEventsInOrder } from "../../utils/pvpGuide"
 import { formatPvpEvent, parsePvpEvent, refForRaceEvent, shortEventName, splitEventName } from "../../utils/pvpEvent"
-import { pullPlanRows, type PullPlanSort } from "../../utils/pullPlanRankings"
+import { pullPlanQuery, pullPlanRows, type PullPlanSort } from "../../utils/pullPlanRankings"
 import { eventsAround } from "../../utils/rankingsWindow"
 import { movedInTop, movement } from "../../utils/rankingsMovement"
 import { CardArt } from "./kit/CardArt"
@@ -76,6 +77,11 @@ export interface WindowList {
 	settings: WindowSetting[]
 	/** How many of the top ten moved this week; null with nothing to compare with yet. */
 	moved?: number | null
+	/**
+	 * The server cut this list for a free reader (kit/limited.ts): `rows` is
+	 * the top ten, so the window searches those and offers the supporter link.
+	 */
+	limited?: boolean
 }
 
 type Render = (list: WindowList) => ReactNode
@@ -90,11 +96,19 @@ function withFill<T>(items: T[], count: (item: T) => number, row: (item: T, fill
 	return items.map((item) => row(item, leader > 0 ? count(item) / leader : 0))
 }
 
-/** Each row's movement against `previous` (ids in the rows' own id form), and the top ten's count. */
-function withMovement(rows: WindowRow[], previous: string[] | null | undefined): { rows: WindowRow[]; moved: number | null } {
+/**
+ * Each row's movement against `previous` (ids in the rows' own id form; a
+ * limited answer's holds nulls for rows it didn't send), and the top ten's count.
+ */
+function withMovement(rows: WindowRow[], previous: (string | null)[] | null | undefined): { rows: WindowRow[]; moved: number | null } {
 	if (!previous) return { rows, moved: null }
 	const moves = movement(rows.map((row) => row.id), previous)
 	return { rows: rows.map((row) => ({ ...row, movement: moves.get(row.id) })), moved: movedInTop(rows.map((row) => row.id), moves) }
+}
+
+/** A previous list's ids in the window's id form ("uma-12"), a limited answer's nulls kept in place. */
+function prefixed(prefix: string, ids: (number | null)[] | undefined): (string | null)[] | undefined {
+	return ids?.map((id) => (id === null ? null : `${prefix}-${id}`))
 }
 
 /** A payload's state as the window's, before its rows are ready. */
@@ -200,15 +214,19 @@ const SORT_OPTIONS = [
 const KIND_CLASS = { uma: "banner-type-tile--uma", support: "banner-type-tile--support", step_up: "banner-type-tile--step-up" }
 
 function PullPlansSource({ children }: { children: Render }) {
-	const state = useRankingsPayload<PullPlanRankingsPayload>("/rankings/pull-plans")
 	const choices = useRankingsChoices()["pull-plans"]
 	const type = TYPE_OPTIONS.some((option) => option.id === choices?.type) ? (choices?.type ?? "all") : "all"
 	const sort: PullPlanSort = choices?.sort === "planners" ? "planners" : "date"
-	const ranked = useMemo((): { rows: WindowRow[]; moved: number | null } => {
-		if (state.status !== "ready") return { rows: [], moved: null }
-		const shown = pullPlanRows(state.payload.banners, { type: type === "all" ? null : (type as "uma" | "support" | "step_up"), sort, showEnded: false })
+	const filters = useMemo(() => ({ type: type === "all" ? null : (type as "uma" | "support" | "step_up"), sort, showEnded: false }), [type, sort])
+	// A free reader's rows are filtered and cut by the server (PullPlans.tsx does the same).
+	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
+	const state = useRankingsPayload<PullPlanRankingsPayload>(earlyAccess ? "/rankings/pull-plans" : `/rankings/pull-plans?${pullPlanQuery(filters)}`)
+	const ranked = useMemo((): { rows: WindowRow[]; moved: number | null; limited: boolean } => {
+		if (state.status !== "ready") return { rows: [], moved: null, limited: false }
+		const limited = isLimited(state.payload)
+		const shown = limited ? state.payload.banners : pullPlanRows(state.payload.banners, filters)
 		// The fill is planners against the most planned banner shown, whatever the order.
-		const leader = Math.max(0, ...shown.map((row) => row.share))
+		const leader = limited ? (state.payload.band?.leader ?? 0) : Math.max(0, ...shown.map((row) => row.share))
 		const rows = shown.map((row): WindowRow => ({
 			id: `${row.type}-${row.id}`,
 			name: row.name,
@@ -218,9 +236,11 @@ function PullPlansSource({ children }: { children: Render }) {
 			count: formatShare(row.share),
 		}))
 		// Movement is by planners, the order the server snapshots: drawn in that order only.
+		// A limited answer's previous is already filtered, nulls holding its indexes.
 		const ids = new Set(rows.map((row) => row.id))
-		return sort === "planners" ? withMovement(rows, state.payload.previous?.banners.filter((id) => ids.has(id))) : { rows, moved: null }
-	}, [state, type, sort])
+		const previous = limited ? state.payload.previous?.banners : state.payload.previous?.banners.filter((id) => id !== null && ids.has(id))
+		return { ...(sort === "planners" ? withMovement(rows, previous) : { rows, moved: null }), limited }
+	}, [state, filters, sort])
 	const base = {
 		context: `${SORT_OPTIONS.find((option) => option.id === sort)?.label} · ${TYPE_OPTIONS.find((option) => option.id === type)?.label}`,
 		tabName: "Pull plans",
@@ -272,7 +292,7 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 					count: formatShare(row.share),
 				}
 			})
-			return withMovement(cardRows, previous?.cards.map((id) => `card-${id}`))
+			return { ...withMovement(cardRows, prefixed("card", previous?.cards)), limited: isLimited(state.payload) }
 		}
 		const umaRows = withFill(built.umas.filter((row) => catalogue.umasById.has(row.uma)), (row) => row.share, (row, fill) => {
 			const uma = catalogue.umasById.get(row.uma)
@@ -286,7 +306,7 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 				count: formatShare(row.share),
 			}
 		})
-		return withMovement(umaRows, previous?.umas.map((id) => `uma-${id}`))
+		return { ...withMovement(umaRows, prefixed("uma", previous?.umas)), limited: isLimited(state.payload) }
 	}, [state, catalogue, list, oshiIds, hrefs])
 	const { title } = splitEventName(event)
 	const short = shortEventName(event)
@@ -336,7 +356,7 @@ function PlayersSource({ children }: { children: Render }) {
 				count: row.people.toLocaleString("en-US"),
 			}
 		})
-		return withMovement(favouriteRows, previous?.favourites.map((id) => `uma-${id}`))
+		return { ...withMovement(favouriteRows, prefixed("uma", previous?.favourites)), limited: isLimited(state.payload) }
 	}, [state, catalogue, oshiIds, hrefs])
 	const base = { context: "Favorite umas", tabName: "Players", settings: [] }
 	if (catalogue.status === "error") return children({ ...base, status: "error", rows: [] })

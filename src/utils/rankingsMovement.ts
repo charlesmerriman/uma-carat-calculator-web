@@ -15,7 +15,12 @@
 
 import type { MovementValue } from "../components/rankings/kit/Movement"
 
-export function movement<K>(current: readonly K[], previous: readonly K[] | null | undefined): Map<K, MovementValue> {
+/**
+ * A limited answer's `previous` (kit/limited.ts) holds only the rows sent, at
+ * their old index, null elsewhere: an index is all this reads, so it works
+ * unchanged.
+ */
+export function movement<K>(current: readonly K[], previous: readonly (K | null)[] | null | undefined): Map<K, MovementValue> {
 	const moves = new Map<K, MovementValue>()
 	if (!previous) return moves
 	const before = new Map(previous.map((id, index) => [id, index]))

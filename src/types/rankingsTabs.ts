@@ -11,6 +11,21 @@
 import type { PvpStyle } from "./pvpGuide"
 
 /**
+ * Every /rankings/* answer for a reader without early access is tagged
+ * `limited: true` (backend rankings_public.py, notes/rankings-public-plan.md):
+ * each list cut where the page's "Show all" sits, and `previous` holding only
+ * the rows sent, at their old index, null elsewhere.
+ */
+export interface LimitedTag {
+	limited?: boolean
+}
+
+/** Whether the server cut this answer for a free reader. Read the tag through this, never the account. */
+export function isLimited(payload: LimitedTag): boolean {
+	return payload.limited === true
+}
+
+/**
  * A set of teams, as shares (backend rankings_shares.team_shares): umas by
  * their share of the teams (and the share each strategy has), cards by their
  * share of member decks (with the share of those that borrowed it), and the
@@ -54,7 +69,7 @@ export interface BeatenByRow {
 	share: number
 }
 
-export interface PvpRankingsPayload {
+export interface PvpRankingsPayload extends LimitedTag {
 	generated_at: string
 	/** Every saved team for the event. */
 	built: TeamSharesData
@@ -68,16 +83,22 @@ export interface PvpRankingsPayload {
 	 * The lists at the start of the week, ids in rank order, for rank movement
 	 * (api #193): `runs` keys are "<uma>-<style>", ranked from 100 races.
 	 */
-	previous?: { generated_at: string; umas: number[]; cards: number[]; runs: string[] } | null
+	previous?: { generated_at: string; umas: (number | null)[]; cards: (number | null)[]; runs: (string | null)[] } | null
+	/**
+	 * A limited answer only: what a shown row opens beyond its own list. `runs`,
+	 * a shown built uma's other CM Runs rows; `umas`, a What wins uma's build
+	 * shares. Never drawn as list rows.
+	 */
+	lookup?: { runs: WinRateRow[]; umas: TeamSharesData["umas"] }
 }
 
-export interface PlayersRankingsPayload {
+export interface PlayersRankingsPayload extends LimitedTag {
 	generated_at: string
 	/** Each of the players who use the calculator. */
 	/** A COUNT of people per uma, the one list that sends one (owner, 2026-11-13; backend rankings_shares.py). */
 	favourites: Array<{ uma: number; people: number }>
 	/** Favourite umas in order at the start of the week, for rank movement (api #193). */
-	previous?: { generated_at: string; favourites: number[] } | null
+	previous?: { generated_at: string; favourites: (number | null)[] } | null
 	/** `share`: of every player, those who set the rank; a row's, of those who set it. */
 	ranks: Array<{ label: string; share: number; rows: Array<{ name: string; share: number }> }>
 	/** `default_on`: whether a new account starts with it on. */

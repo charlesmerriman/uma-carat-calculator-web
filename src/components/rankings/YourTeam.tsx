@@ -18,6 +18,7 @@ import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { pvpEventHref, refForRaceEvent, shortEventName } from "../../utils/pvpEvent"
 import { FramedUma } from "../FramedUma"
 import { Panel } from "./kit/Panel"
+import { useRankingsLimited } from "./kit/limited"
 import { hoverCardProps } from "../../utils/hoverCards"
 
 export function YourTeam({ event, ranked, catalogue }: {
@@ -27,6 +28,8 @@ export function YourTeam({ event, ranked, catalogue }: {
 	catalogue: PvpCatalogueIndex
 }) {
 	const { status, teams, ensureLoaded } = usePvpTeams()
+	// A free reader's ranking stops at ten (kit/limited.ts): "of 10" would read as all of it.
+	const limited = useRankingsLimited()
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()
 	useEffect(ensureLoaded, [ensureLoaded])
@@ -60,8 +63,11 @@ export function YourTeam({ event, ranked, catalogue }: {
 									<span className="text-xs tabular-nums text-gray-400">
 										{place > 0 ? (
 											<>
-												<b className="font-semibold text-brand">#{place}</b> of {ranked.length}
+												<b className="font-semibold text-brand">#{place}</b>
+												{limited ? "" : ` of ${ranked.length}`}
 											</>
+										) : limited ? (
+											`Not in the top ${ranked.length}`
 										) : (
 											"Not on the list"
 										)}{" "}
