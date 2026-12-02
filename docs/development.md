@@ -79,7 +79,7 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/app/selectors` | Selector tickets, campaign packs and step-up card picks (in the Calculator screen's bar, not the navbar) |
 | `/app/legend-races` | Daily legend races (in the Timeline screen's bar, not the navbar) |
 | `/app/pvp` | PvP guides, the team planner and the gallery |
-| `/app/rankings` | Rankings: what the guides recommend most (early access only, `noindex`, not prerendered) |
+| `/app/rankings` | Rankings: pull plans, PvP builds, players and guide picks; everyone sees each list's top, supporters the rest (prerendered) |
 | `/app/<public_id>` | A shared plan's landing page (not prerendered) |
 | `/app/collection` | Your veterans (each one's card: stats, aptitudes, skills, sparks, lineage, deck, career), umas and support cards (account only, `noindex`, not prerendered) |
 | `/faq` | Every income source, explained |

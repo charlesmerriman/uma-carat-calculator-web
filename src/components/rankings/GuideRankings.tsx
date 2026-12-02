@@ -19,16 +19,19 @@
  * Counting is utils/guideRankings.ts, which has the rules. This draws them.
  */
 
-import { useCallback, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useContext, useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { Loader2, Search } from "lucide-react"
 import type { RaceEvent } from "../../types"
 import type { PvpStyle } from "../../types/pvpGuide"
-import type { GuideRankingsPayload, RankingTier } from "../../types/guideRankings"
+import { isLimitedGuides, type GuideRankingsPayload, type LimitedGuideRankings, type RankingTier } from "../../types/guideRankings"
 import type { CatalogueSupportCard, CatalogueUma } from "../../types/pvpTeam"
+import { AuthContext } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { chooseRankings, useRankingsChoices, type GuideLens } from "../../services/rankingsPinStore"
 import { useGuideRankings } from "../../hooks/useGuideRankings"
+import { useLimitedGuides } from "../../hooks/useLimitedGuides"
+import { useRankingsPayload } from "../../hooks/useRankingsPayload"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
@@ -37,29 +40,33 @@ import { EncyclopediaName } from "../EncyclopediaLinks"
 const RESULT_NAME = "truncate text-sm font-bold text-gray-100"
 import { FramedUma } from "../FramedUma"
 import { STYLE_LABELS, defaultPvpEvent, hasEnded, isRunning, raceEventsInOrder } from "../../utils/pvpGuide"
-import { pvpEventHref, refForRaceEvent, sameEvent, shortEventName, type PvpEventKind } from "../../utils/pvpEvent"
+import { formatPvpEvent, pvpEventHref, refForRaceEvent, sameEvent, shortEventName, type PvpEventKind } from "../../utils/pvpEvent"
 import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import {
 	NO_SCENARIO,
 	RANKING_TIERS,
 	WINDOW_SIZES,
 	allFilters,
-	breakdown,
 	countedDecks,
 	countedGuides,
 	eventsWithGuide,
 	formatShare,
+	guideQuery,
 	hasUnsetScenario,
+	limitedCardRank,
+	limitedUmaRank,
 	rankCards,
 	rankUmas,
-	usageByEvent,
+	rowTotals,
 	type CardRank,
 	type EventWindow,
 	type GuideFilters,
-	type RankingAppearance,
 	type UmaRank,
 } from "../../utils/guideRankings"
 import { movement } from "../../utils/rankingsMovement"
+import type { MovementValue } from "./kit/Movement"
+import { RankingsLimited } from "./kit/limited"
+import { SupporterLink } from "./kit/SupporterLink"
 import { useReportUpdated } from "./rankingsUpdated"
 import { CardArt } from "./kit/CardArt"
 import { CardTypeChip } from "./kit/CardTypeChip"
@@ -103,39 +110,99 @@ const ASIDE = "rounded-xl border-l-[3px] border-(--c1-line) bg-(--card-fill) px-
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString()} ${count === 1 ? one : many}`
 
-export function GuideRankings() {
-	const rankings = useGuideRankings()
-	const catalogue = usePvpCatalogue()
-	const { championsMeetingData, leagueOfHeroesData } = useCalculatorData()
-	const events = useMemo(() => raceEventsInOrder(championsMeetingData, leagueOfHeroesData), [championsMeetingData, leagueOfHeroesData])
+/**
+ * Where the counting happens (notes/rankings-public-plan.md): in the browser
+ * for early access, over every guide's rows; on the server for a free reader,
+ * who never gets the rows (most guides are Supporters only), under the
+ * filters sent in the query string. The page below draws either the same way.
+ */
+type GuideSource =
+	| { kind: "full"; payload: GuideRankingsPayload }
+	| { kind: "limited"; initial: LimitedGuideRankings; initialQuery: string }
 
-	if (rankings.status === "refused") return <p className={PANEL_NOTE}>Rankings are open to supporters first.</p>
-	if (rankings.status === "error" || catalogue.status === "error") {
-		return <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
-	}
-	if (rankings.status !== "ready" || catalogue.status !== "ready") {
-		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Counting the guides...
-			</div>
-		)
-	}
-	// Keyed by the build, so a newer payload starts from fresh filters (its scenarios may differ).
-	return <GuideRankingsBody key={rankings.payload.generated_at} payload={rankings.payload} catalogue={catalogue} events={events} />
+const LOADING = (
+	<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
+		<Loader2 className="h-4 w-4 animate-spin" />
+		Counting the guides...
+	</div>
+)
+const FAILED = <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
+
+export function GuideRankings() {
+	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
+	return earlyAccess ? <SupporterGuides /> : <FreeGuides />
 }
 
-function GuideRankingsBody({ payload, catalogue, events }: {
-	payload: GuideRankingsPayload
+function useRaceEvents(): RaceEvent[] {
+	const { championsMeetingData, leagueOfHeroesData } = useCalculatorData()
+	return useMemo(() => raceEventsInOrder(championsMeetingData, leagueOfHeroesData), [championsMeetingData, leagueOfHeroesData])
+}
+
+function SupporterGuides() {
+	const rankings = useGuideRankings()
+	const catalogue = usePvpCatalogue()
+	const events = useRaceEvents()
+
+	if (rankings.status === "refused") return <p className={PANEL_NOTE}>Rankings are open to supporters first.</p>
+	if (rankings.status === "error" || catalogue.status === "error") return FAILED
+	if (rankings.status !== "ready" || catalogue.status !== "ready") return LOADING
+	// Keyed by the build, so a newer payload starts from fresh filters (its scenarios may differ).
+	return <GuideRankingsBody key={rankings.payload.generated_at} source={{ kind: "full", payload: rankings.payload }} catalogue={catalogue} events={events} />
+}
+
+function FreeGuides() {
+	const catalogue = usePvpCatalogue()
+	const events = useRaceEvents()
+	// The first request: every box ticked, every guide, the lens the tab opens on
+	// (read once, so a lens change refetches in the body and keeps the filters).
+	const lens = useRankingsChoices().guides?.lens ?? "overall"
+	const [firstLens] = useState(lens)
+	const initialQuery = useMemo(() => guideQuery({ events, window: { size: null }, lens: firstLens }), [events, firstLens])
+	const state = useRankingsPayload<GuideRankingsAnswer>(`/rankings/guides?${initialQuery}`)
+
+	if (state.status === "refused") return <p className={PANEL_NOTE}>Rankings are open to supporters first.</p>
+	if (state.status === "error" || catalogue.status === "error") return FAILED
+	if (state.status !== "ready" || catalogue.status !== "ready") return LOADING
+	const answer = state.payload
+	// The server decides: a supporter whose account is still loading gets the rows.
+	const source: GuideSource = isLimitedGuides(answer) ? { kind: "limited", initial: answer, initialQuery } : { kind: "full", payload: answer }
+	return <GuideRankingsBody key={answer.generated_at} source={source} catalogue={catalogue} events={events} />
+}
+
+/** What a page of counted guides draws, whoever counted them. */
+interface GuideRanks {
+	guidesCounted: number
+	deckCount: number
+	scenarioCount: number
+	countedEvents: RaceEvent[]
+	/** Overall, most decks first (a free reader's: the top ten). */
+	cards: CardRank[]
+	/** The lens's cards ([] under Umas). */
+	lensCards: CardRank[]
+	umas: UmaRank[]
+	lensCount: (lens: GuideLens) => number
+	moves: Map<number, MovementValue>
+	/** A free reader's filters left fewer decks than the server ranks. */
+	tooNarrow: boolean
+}
+
+function GuideRankingsBody({ source, catalogue, events }: {
+	source: GuideSource
 	catalogue: PvpCatalogueIndex
 	events: RaceEvent[]
 }) {
-	useReportUpdated(payload.generated_at)
+	const full = source.kind === "full" ? source.payload : null
+	const initial = source.kind === "limited" ? source.initial : null
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()
-	const defaults = useMemo(() => allFilters(payload, STYLES, CARD_TYPE_IDS), [payload])
+	const scenarios = (full ?? initial)?.scenarios ?? NO_SCENARIOS
+	const defaults = useMemo(() => allFilters({ scenarios }, STYLES, CARD_TYPE_IDS), [scenarios])
 	const [filters, setFilters] = useState<GuideFilters>(defaults)
-	const guided = useMemo(() => eventsWithGuide(events, payload), [events, payload])
+	const refOf = (event: RaceEvent) => formatPvpEvent(refForRaceEvent(event))
+	const guided = useMemo(
+		() => (full ? eventsWithGuide(events, full) : events.filter((event) => initial?.guided.includes(formatPvpEvent(refForRaceEvent(event))))),
+		[events, full, initial]
+	)
 	// One clock reading per mount: the window's default start.
 	const [now] = useState(() => new Date())
 	const [windowSize, setWindowSize] = useState<number | null>(null)
@@ -154,16 +221,19 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 	const pairs = catalogue.catalogue.character_colours
 	const coloursOf = (characterId: number | null | undefined) => (characterId != null ? pairs?.[String(characterId)] : undefined)
 
-	const guides = useMemo(() => countedGuides(events, payload, filters, eventWindow), [events, payload, filters, eventWindow])
-	const cards = useMemo(() => rankCards(guides, filters, typeOf), [guides, filters, typeOf])
-	const umas = useMemo(() => rankUmas(guides, filters, (id) => umasById.has(id)), [guides, filters, umasById])
-	const deckCount = useMemo(() => countedDecks(guides, filters), [guides, filters])
-	const countedEvents = useMemo(() => guides.map((counted) => counted.event), [guides])
+	// THE COUNT (GuideSource): the browser's for a supporter, the server's for a free
+	// reader, whose filters go to the server as a query string (backend rankings_guides.py).
+	const limitedQuery = initial ? guideQuery({ events, filters, defaults, window: eventWindow, lens }) : ""
+	const free = useLimitedGuides(initial ?? EMPTY_LIMITED, source.kind === "limited" ? source.initialQuery : "", limitedQuery)
+	const fullRanks = useFullRanks(full, events, filters, eventWindow, lens, typeOf, umasById)
+	const freeRanks = useMemo(() => limitedRanks(free.answer, events, lens), [free.answer, events, lens])
+	const ranks = full ? fullRanks : freeRanks
+	const { cards, umas, lensCards, deckCount, countedEvents, scenarioCount, moves, guidesCounted, tooNarrow } = ranks
+	useReportUpdated((full ?? free.answer).generated_at)
 	// The sparkline's mark: the first counted event still running or ahead.
 	const nextEvent = countedEvents.find((event) => !hasEnded(event, now)) ?? null
 	const nextLabel = nextEvent ? `${shortEventName(nextEvent)}, ${isRunning(nextEvent, now) ? "the event running now" : "the next event"}` : null
-	const scenarioCount = new Set(guides.map((counted) => counted.guide.scenario).filter((id) => id !== NO_SCENARIO)).size
-	const menuCounts = useMemo(() => countOptions(payload), [payload])
+	const menuCounts = useMemo(() => (full ? countOptions(full) : limitedMenuCounts(free.answer)), [full, free.answer])
 
 	const toggle = <K extends keyof GuideFilters>(key: K, value: GuideFilters[K] extends ReadonlySet<infer V> ? V : never) => {
 		const next = new Set(filters[key] as ReadonlySet<typeof value>)
@@ -177,9 +247,10 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 		setFilters(next)
 	}
 
+	const hasUnset = full ? hasUnsetScenario(full) : (initial?.unset.length ?? 0) > 0
 	const scenarioOptions = [
-		...payload.scenarios.map((scenario) => ({ id: scenario.id as number | null, label: scenario.name })),
-		...(hasUnsetScenario(payload) ? [{ id: NO_SCENARIO, label: "Not set" }] : []),
+		...scenarios.map((scenario) => ({ id: scenario.id as number | null, label: scenario.name })),
+		...(hasUnset ? [{ id: NO_SCENARIO, label: "Not set" }] : []),
 	]
 	const includeTotal = KINDS.length + RANKING_TIERS.length
 	const includeTicked = filters.kinds.size + filters.tiers.size
@@ -207,29 +278,10 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 
 	// THE LENS: Overall, a card type, or Umas; places are within what the lens shows.
 	const lensOptions: LensOption<GuideLens>[] = [
-		{ id: "overall", label: "Overall", count: cards.length },
-		...CARD_TYPE_IDS.map((type) => ({ id: type as GuideLens, label: CARD_TYPE_LABELS[type], count: cards.filter((rank) => typeOf(rank.card) === type).length })),
-		{ id: "umas", label: "Umas", count: umas.length },
+		{ id: "overall", label: "Overall", count: ranks.lensCount("overall") },
+		...CARD_TYPE_IDS.map((type) => ({ id: type as GuideLens, label: CARD_TYPE_LABELS[type], count: ranks.lensCount(type as GuideLens) })),
+		{ id: "umas", label: "Umas", count: ranks.lensCount("umas") },
 	]
-	const lensCards = useMemo(
-		() => (lens === "overall" ? cards : lens === "umas" ? [] : cards.filter((rank) => typeOf(rank.card) === lens)),
-		[lens, cards, typeOf]
-	)
-
-	// RANK MOVEMENT: the week's start counted under the same filters and lens, so a chip
-	// never reports a change the filters made.
-	const previousGuides = useMemo(
-		() => (payload.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, eventWindow) : null),
-		[events, payload, filters, eventWindow]
-	)
-	const moves = useMemo(() => {
-		if (!previousGuides) return new Map<number, number | "new">()
-		if (lens === "umas") {
-			return movement(umas.map((rank) => rank.uma), rankUmas(previousGuides, filters, (id) => umasById.has(id)).map((rank) => rank.uma))
-		}
-		const before = rankCards(previousGuides, filters, typeOf).filter((rank) => lens === "overall" || typeOf(rank.card) === lens)
-		return movement(lensCards.map((rank) => rank.card), before.map((rank) => rank.card))
-	}, [previousGuides, lens, umas, lensCards, filters, typeOf, umasById])
 	const leader = lens === "umas" ? (umas[0]?.picks ?? 0) : (lensCards[0]?.decks ?? 0)
 	const fillOf = (count: number) => (leader > 0 ? count / leader : 0)
 
@@ -252,7 +304,7 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 				barColor={card?.card_type ? CARD_TYPE_COLORS[card.card_type] : undefined}
 				count={plural(rank.decks, "deck")}
 				share={formatShare(rank.share)}
-				detail={<RowDetail appearances={rank.appearances} alternatives={rank.alternatives} events={countedEvents} next={nextEvent} nextLabel={nextLabel} isCard />}
+				detail={<RowDetail rank={rank} alternatives={rank.alternatives} events={countedEvents} next={nextEvent} nextLabel={nextLabel} isCard />}
 				href={hrefs.card(rank.card)}
 			/>
 		)
@@ -268,7 +320,7 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 				fill={fillOf(rank.picks)}
 				count={plural(rank.picks, "pick")}
 				share={formatShare(rank.share)}
-				detail={<RowDetail appearances={rank.appearances} alternatives={0} events={countedEvents} next={nextEvent} nextLabel={nextLabel} isCard={false} />}
+				detail={<RowDetail rank={rank} alternatives={0} events={countedEvents} next={nextEvent} nextLabel={nextLabel} isCard={false} />}
 				href={hrefs.uma(rank.uma)}
 			/>
 		)
@@ -357,7 +409,9 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 
 	// In event order, for the "no scenario yet" note.
 	const unset = events.filter((event) =>
-		payload.guides.some((guide) => guide.scenario === NO_SCENARIO && sameEvent({ kind: guide.kind, id: guide.event }, refForRaceEvent(event)))
+		full
+			? full.guides.some((guide) => guide.scenario === NO_SCENARIO && sameEvent({ kind: guide.kind, id: guide.event }, refForRaceEvent(event)))
+			: (initial?.unset.includes(refOf(event)) ?? false)
 	)
 
 	// THE FILTERS AS DATA: the toolbar's pills (desktop-nav up) and the phone sheet draw these.
@@ -445,6 +499,7 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 	}
 
 	return (
+		<RankingsLimited value={!full}>
 		<div className="flex flex-col gap-[1.125rem]">
 			{/* One filter card, as on the Encyclopedia's lists: the search first, then the pills. */}
 			<div className="rk-panel flex flex-col gap-3 px-4 py-4 @min-[40rem]:px-[1.125rem]">
@@ -471,9 +526,11 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 				</div>
 				<Tokens
 					summary={
-						guides.length === 0
-							? "No guide fits these filters."
-							: `Showing ${plural(guides.length, "guide")} and ${plural(deckCount, "deck")}${tokens.length > 0 ? " for" : "."}`
+						free.failed && !full
+							? "These filters didn't load. Try again."
+							: guidesCounted === 0
+								? "No guide fits these filters."
+								: `Showing ${plural(guidesCounted, "guide")} and ${plural(deckCount, "deck")}${tokens.length > 0 ? " for" : "."}`
 					}
 					tokens={tokens}
 					onReset={resetAll}
@@ -497,7 +554,7 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 				title="What the guides recommend"
 				top={top}
 				figures={[
-					{ label: "Guides counted", value: guides.length.toLocaleString() },
+					{ label: "Guides counted", value: guidesCounted.toLocaleString() },
 					{ label: "Decks", value: deckCount.toLocaleString() },
 					{ label: scenarioCount === 1 ? "Scenario" : "Scenarios", value: scenarioCount.toLocaleString() },
 				]}
@@ -515,7 +572,14 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 			</div>
 
 			<div className="grid items-start gap-3 @min-[56.25rem]:grid-cols-[minmax(0,1fr)_17rem]">
-				{lens === "umas" ? (
+				{/* A free reader's filters left too few decks to rank (the server's floor): one
+				    strategy, one tier and one guide is a single Supporters-only deck. */}
+				{tooNarrow ? (
+					<section aria-label={lensLabel} className={`${PANEL} gap-2`}>
+						<p className="px-1 py-2 text-sm text-gray-400">These filters leave too few decks to rank.</p>
+						<SupporterLink className="self-end px-1 text-[13px]" />
+					</section>
+				) : lens === "umas" ? (
 					<RankedList key="umas" label="Umas" items={umas} itemKey={(rank) => rank.uma} render={umaRow} empty="No uma fits these filters." />
 				) : (
 					<RankedList
@@ -528,7 +592,7 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 					/>
 				)}
 				<div className="flex min-w-0 flex-col gap-3">
-					<SearchPanel query={query} cards={cards} umas={umas} cardsById={cardsById} umasById={umasById} oshiIds={oshiIds} />
+					<SearchPanel query={query} cards={cards} umas={umas} cardsById={cardsById} umasById={umasById} oshiIds={oshiIds} limited={!full} />
 					<aside className={ASIDE}>
 						<b className="font-bold text-gray-50">Read the counts loosely.</b> A lot of scenarios still haven't been QC'd, so
 						some cards may be overrepresented. A score is how often a card or uma was used and found to be effective. It doesn't
@@ -545,6 +609,7 @@ function GuideRankingsBody({ payload, catalogue, events }: {
 				</div>
 			</div>
 		</div>
+		</RankingsLimited>
 	)
 }
 
@@ -555,8 +620,9 @@ function GuideRankingsBody({ payload, catalogue, events }: {
  * now or next (mock 04-guides-row-open.png; the span is the owner's call,
  * 2026-10-28).
  */
-function RowDetail({ appearances, alternatives, events, next, nextLabel, isCard }: {
-	appearances: RankingAppearance[]
+function RowDetail({ rank, alternatives, events, next, nextLabel, isCard }: {
+	/** A supporter's rank brings its appearances; a free reader's, the server's totals. */
+	rank: Pick<CardRank, "appearances" | "totals">
 	alternatives: number
 	events: RaceEvent[]
 	/** The counted event running now or next, marked on the sparkline. */
@@ -564,12 +630,11 @@ function RowDetail({ appearances, alternatives, events, next, nextLabel, isCard 
 	nextLabel: string | null
 	isCard: boolean
 }) {
-	const byEvent = breakdown(appearances, (appearance) => appearance.event)
-	const byStyle = breakdown(appearances, (appearance) => appearance.style).sort(([a], [b]) => STYLES.indexOf(a) - STYLES.indexOf(b))
-	const byTier = isCard
-		? breakdown(appearances, (appearance) => appearance.tier ?? "other").sort(([a], [b]) => RANKING_TIERS.indexOf(a) - RANKING_TIERS.indexOf(b))
-		: []
-	const usage = usageByEvent(appearances, events)
+	const totals = rank.totals ?? rowTotals(rank.appearances, events)
+	const byEvent = totals.byEvent
+	const byStyle = [...totals.byStyle].sort(([a], [b]) => STYLES.indexOf(a) - STYLES.indexOf(b))
+	const byTier = isCard ? [...totals.byTier].sort(([a], [b]) => RANKING_TIERS.indexOf(a) - RANKING_TIERS.indexOf(b)) : []
+	const usage = totals.usage
 	return (
 		<Detail>
 			<DetailBlock heading="By event">
@@ -625,15 +690,18 @@ function RowDetail({ appearances, alternatives, events, next, nextLabel, isCard 
  * The rail's search: any card or uma by name, with its place under the
  * current filters, so one outside the top ten (or the lens) can still be
  * found. Ranked ones first in rank order, then the rest by name. A
- * placeholder card is never a pick, so it never shows.
+ * placeholder card is never a pick, so it never shows. A free reader's
+ * `cards` and `umas` are the server's ten (kit/limited.ts), so the search
+ * finds places within them and says so for the rest.
  */
-function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds }: {
+function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds, limited }: {
 	query: string
 	cards: CardRank[]
 	umas: UmaRank[]
 	cardsById: Map<number, CatalogueSupportCard>
 	umasById: Map<number, CatalogueUma>
 	oshiIds: ReadonlySet<number>
+	limited: boolean
 }) {
 	const hrefs = useEncyclopediaHrefs()
 	const needle = query.trim().toLowerCase()
@@ -660,7 +728,11 @@ function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds }: {
 		<section aria-label="Search" className={`${PANEL} gap-3`}>
 			<h3 className="enc-section__title text-[1.3125rem]">Search</h3>
 			{!searching ? (
-				<p className="text-[13px] text-gray-400">Type a card or uma's name above to see where it ranks under these filters, even outside the top ten.</p>
+				<p className="text-[13px] text-gray-400">
+					{limited
+						? "Type a card or uma's name above to see if it's in the top ten under these filters."
+						: "Type a card or uma's name above to see where it ranks under these filters, even outside the top ten."}
+				</p>
 			) : results.length === 0 ? (
 				<p className="text-[13px] text-gray-400">Nothing by that name.</p>
 			) : (
@@ -674,7 +746,9 @@ function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds }: {
 									<span className="text-[11px] tabular-nums text-gray-400">
 										{entry.hit
 											? `#${entry.hit.place} overall · ${plural(entry.hit.rank.decks, "deck")} · ${formatShare(entry.hit.rank.share)}`
-											: "Not used with these filters"}
+											: limited
+												? "Not in the top 10"
+												: "Not used with these filters"}
 									</span>
 									{entry.hit && entry.hit.rank.borrows > 0 && (
 										<span className="text-[11px] tabular-nums text-gray-400">{entry.hit.rank.borrows} of them as the borrowed card</span>
@@ -689,7 +763,9 @@ function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds }: {
 									<span className="text-[11px] tabular-nums text-gray-400">
 										{entry.hit
 											? `#${entry.hit.place} of the umas · ${plural(entry.hit.rank.picks, "pick")} · ${formatShare(entry.hit.rank.share)}`
-											: "Not recommended with these filters"}
+											: limited
+												? "Not in the top 10"
+												: "Not recommended with these filters"}
 									</span>
 								</span>
 							</li>
@@ -719,4 +795,114 @@ function countOptions(payload: GuideRankingsPayload) {
 	}
 	const sizes = <K,>(map: Map<K, Set<number>>) => new Map([...map].map(([key, decks]) => [key, decks.size]))
 	return { kinds, scenarios, tiers: sizes(tierDecks), styles: sizes(styleDecks) }
+}
+
+/** The same counts from a free reader's answer (the server counts them over every guide). */
+function limitedMenuCounts(answer: LimitedGuideRankings): ReturnType<typeof countOptions> {
+	const counts = answer.menu_counts
+	return {
+		kinds: new Map(Object.entries(counts.kinds) as Array<[PvpEventKind, number]>),
+		scenarios: new Map(Object.entries(counts.scenarios).map(([key, count]): [number | null, number] => [key === "none" ? NO_SCENARIO : Number(key), count])),
+		tiers: new Map(Object.entries(counts.tiers) as Array<[RankingTier, number]>),
+		styles: new Map(Object.entries(counts.styles) as Array<[PvpStyle, number]>),
+	}
+}
+
+/** What GET /rankings/guides answers: the rows for early access, the count for anyone else. */
+type GuideRankingsAnswer = GuideRankingsPayload | LimitedGuideRankings
+
+const NO_SCENARIOS: GuideRankingsPayload["scenarios"] = []
+
+/** A free reader's answer before any: what useLimitedGuides holds on a supporter's page. */
+const EMPTY_LIMITED: LimitedGuideRankings = {
+	generated_at: "",
+	limited: true,
+	scenarios: [],
+	guided: [],
+	unset: [],
+	menu_counts: { kinds: {}, scenarios: {}, tiers: {}, styles: {} },
+	counted_events: [],
+	decks: 0,
+	scenario_count: 0,
+	too_narrow: false,
+	lens_counts: {},
+	cards: [],
+	lens_cards: [],
+	umas: [],
+	previous: null,
+}
+
+/**
+ * The supporter's count: every guide's rows under the filters, in the browser
+ * (utils/guideRankings.ts), with last week's counted under the same filters and
+ * lens so a chip never reports a change the filters made. Inert (empty) on a
+ * free reader's page, where `payload` is null.
+ */
+function useFullRanks(
+	payload: GuideRankingsPayload | null,
+	events: RaceEvent[],
+	filters: GuideFilters,
+	eventWindow: EventWindow,
+	lens: GuideLens,
+	typeOf: (card: number) => string | null | undefined,
+	umasById: ReadonlyMap<number, CatalogueUma>
+): GuideRanks {
+	const guides = useMemo(() => (payload ? countedGuides(events, payload, filters, eventWindow) : []), [events, payload, filters, eventWindow])
+	const cards = useMemo(() => rankCards(guides, filters, typeOf), [guides, filters, typeOf])
+	const umas = useMemo(() => rankUmas(guides, filters, (id) => umasById.has(id)), [guides, filters, umasById])
+	const deckCount = useMemo(() => countedDecks(guides, filters), [guides, filters])
+	const countedEvents = useMemo(() => guides.map((counted) => counted.event), [guides])
+	const lensCards = useMemo(
+		() => (lens === "overall" ? cards : lens === "umas" ? [] : cards.filter((rank) => typeOf(rank.card) === lens)),
+		[lens, cards, typeOf]
+	)
+	const previousGuides = useMemo(
+		() => (payload?.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, eventWindow) : null),
+		[events, payload, filters, eventWindow]
+	)
+	const moves = useMemo(() => {
+		if (!previousGuides) return new Map<number, MovementValue>()
+		if (lens === "umas") {
+			return movement(umas.map((rank) => rank.uma), rankUmas(previousGuides, filters, (id) => umasById.has(id)).map((rank) => rank.uma))
+		}
+		const before = rankCards(previousGuides, filters, typeOf).filter((rank) => lens === "overall" || typeOf(rank.card) === lens)
+		return movement(lensCards.map((rank) => rank.card), before.map((rank) => rank.card))
+	}, [previousGuides, lens, umas, lensCards, filters, typeOf, umasById])
+	return useMemo(
+		() => ({
+			guidesCounted: guides.length,
+			deckCount,
+			scenarioCount: new Set(guides.map((counted) => counted.guide.scenario).filter((id) => id !== NO_SCENARIO)).size,
+			countedEvents,
+			cards,
+			lensCards,
+			umas,
+			lensCount: (id: GuideLens) => (id === "overall" ? cards.length : id === "umas" ? umas.length : cards.filter((rank) => typeOf(rank.card) === id).length),
+			moves,
+			tooNarrow: false,
+		}),
+		[guides, deckCount, countedEvents, cards, lensCards, umas, moves, typeOf]
+	)
+}
+
+/** A free reader's answer as the page's ranks: the server counted, so this only maps refs to events. */
+function limitedRanks(answer: LimitedGuideRankings, events: RaceEvent[], lens: GuideLens): GuideRanks {
+	const byRef = new Map(events.map((event) => [formatPvpEvent(refForRaceEvent(event)), event]))
+	const eventOf = (ref: string) => byRef.get(ref)
+	const cards = answer.cards.map((rank) => limitedCardRank(rank, eventOf))
+	const lensCards = lens === "umas" ? [] : answer.lens_cards.map((rank) => limitedCardRank(rank, eventOf))
+	const umas = answer.umas.map((rank) => limitedUmaRank(rank, eventOf))
+	return {
+		guidesCounted: answer.counted_events.length,
+		deckCount: answer.decks,
+		scenarioCount: answer.scenario_count,
+		countedEvents: answer.counted_events.flatMap((ref) => eventOf(ref) ?? []),
+		cards,
+		lensCards,
+		umas,
+		lensCount: (id) => answer.lens_counts[id] ?? 0,
+		// `previous` holds the sent rows at their old places, null elsewhere (kit/limited.ts).
+		moves: lens === "umas" ? movement(umas.map((rank) => rank.uma), answer.previous?.umas) : movement(lensCards.map((rank) => rank.card), answer.previous?.cards),
+		tooNarrow: answer.too_narrow,
+	}
 }

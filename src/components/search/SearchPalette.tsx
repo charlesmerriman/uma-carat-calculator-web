@@ -13,7 +13,6 @@ import { useEffect, useMemo, useState } from "react"
 import { Command } from "cmdk"
 import { useNavigate } from "react-router-dom"
 import { ArrowLeft, CalendarDays, FileText, Loader2, Search, Sparkles, Swords } from "lucide-react"
-import { useAccount } from "../../services/AuthContext"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { readCalculatorCatalogue } from "../../services/calculatorFetchCalls"
 import { loadPvpCatalogue } from "../../services/pvpTeamFetchCalls"
@@ -70,8 +69,6 @@ function SkillPanel({ entry, catalogue, onBack }: { entry: SearchEntry; catalogu
 
 export default function SearchPalette({ onClose }: { onClose: () => void }) {
 	const navigate = useNavigate()
-	const { account } = useAccount()
-	const earlyAccess = Boolean(account?.early_access)
 	const inApp = useCalculatorDataSafe()
 	const oshiIds = useOshiIds()
 	const [query, setQuery] = useState("")
@@ -109,11 +106,11 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
 			umas: catalogue?.umas,
 			cards: catalogue?.support_cards,
 		}
-		return createSearcher(buildSearchEntries(sources, new Date(), earlyAccess))
-	}, [inApp, payload, catalogue, earlyAccess])
+		return createSearcher(buildSearchEntries(sources, new Date()))
+	}, [inApp, payload, catalogue])
 
 	const trimmed = query.trim()
-	const results = trimmed ? search(trimmed) : pageEntries(earlyAccess)
+	const results = trimmed ? search(trimmed) : pageEntries()
 
 	const pick = (entry: SearchEntry) => {
 		if (entry.href) {

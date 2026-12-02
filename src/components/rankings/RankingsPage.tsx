@@ -4,27 +4,26 @@
  * how they play. One tab on screen at a time, `?view=`, in this order (owner,
  * 2026-12-02); the bare URL opens the first (sections.LANDING_SECTION):
  *
- *   pull-plans   the banners players plan to pull on (PullPlans), behind
- *                the Raptive gate: guide editors only (useRankingsPullPlans)
+ *   pull-plans   the banners players plan to pull on (PullPlans)
  *   pvp          the teams players save, and what wins (PvpTab)
  *   players      favourite umas, ranks, income options, selectors (PlayersTab)
  *   guides       what the guides recommend, the source sheet's card table (GuideRankings)
  *
- * PATREON ONLY FOR NOW (owner, 2026-10-27): early access (`account.early_access`,
- * backend benefits.early_access) sees the page and its navbar item, and
- * every /rankings/* route checks the same on the server. Anyone else who
- * lands here gets a short note. Not prerendered and noindex, like the Skills
- * page: the content is behind an account.
+ * FOR EVERYONE, CUT FOR FREE READERS (owner, 2026-12-02, Henry's board post
+ * "Public Release for Rankings"; notes/rankings-public-plan.md): guests
+ * included, everyone sees the page and its navbar item. Early access gets every
+ * list whole; anyone else gets each list cut by the SERVER where "Show all"
+ * sits, with "Become a supporter to see more" in its place (kit/limited.ts).
+ * Prerendered and indexed like the other /app pages; the lists load in the
+ * browser.
  */
 
-import { useContext, useState } from "react"
+import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { ListOrdered, Pin, PinOff } from "lucide-react"
-import { AuthContext } from "../../services/AuthContext"
 import { pinRankings, useRankingsPin, type RankingsSection as Section } from "../../services/rankingsPinStore"
 import { formatDate } from "../../utils/dateFormat"
 import { formatTimeAgo } from "../../utils/relativeDate"
-import { SupportersFirstNote } from "../SupportersFirstNote"
 import { ScreenHeader } from "../ScreenHeader"
 import { FloatingBackToTop } from "../BackToTop"
 import { useBackToTop } from "../../hooks/useBackToTop"
@@ -42,18 +41,6 @@ const VIEW_PARAM = "view"
 const CONTAINER = "rk-vars mx-auto mb-3 mt-5 flex w-[calc(100%-1rem)] max-w-[76rem] flex-col gap-[1.125rem] sm:w-[calc(100%-2rem)]"
 
 export const RankingsPage = () => {
-	const auth = useContext(AuthContext)
-	if (!auth?.account?.early_access) {
-		return (
-			<div className={CONTAINER}>
-				<SupportersFirstNote feature="Rankings are" />
-			</div>
-		)
-	}
-	return <RankingsBody />
-}
-
-const RankingsBody = () => {
 	const [searchParams, setSearchParams] = useSearchParams()
 	const shown = useVisibleSections()
 	const view = parseSection(searchParams.get(VIEW_PARAM), shown)

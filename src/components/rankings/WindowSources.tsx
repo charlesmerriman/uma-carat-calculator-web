@@ -17,7 +17,7 @@
 import { useCallback, useContext, useMemo, useState, type ReactNode } from "react"
 import type { RaceEvent } from "../../types"
 import type { PvpStyle } from "../../types/pvpGuide"
-import type { GuideRankingsPayload } from "../../types/guideRankings"
+import { isLimitedGuides, type GuideRankingsPayload, type LimitedGuideRankings } from "../../types/guideRankings"
 import type { PullPlanRankingsPayload } from "../../types/pullPlanRankings"
 import { isLimited, type PlayersRankingsPayload, type PvpRankingsPayload } from "../../types/rankingsTabs"
 import { AuthContext } from "../../services/AuthContext"
@@ -28,7 +28,7 @@ import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { FramedUma } from "../FramedUma"
-import { allFilters, countedGuides, formatShare, rankCards, rankUmas } from "../../utils/guideRankings"
+import { allFilters, countedGuides, formatShare, guideQuery, rankCards, rankUmas } from "../../utils/guideRankings"
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { defaultPvpEvent, findEvent, raceEventsInOrder } from "../../utils/pvpGuide"
 import { formatPvpEvent, parsePvpEvent, refForRaceEvent, shortEventName, splitEventName } from "../../utils/pvpEvent"
@@ -125,48 +125,40 @@ export function WindowSource({ section, children }: { section: RankingsSection; 
 }
 
 function GuidesSource({ children }: { children: Render }) {
-	const state = useRankingsPayload<GuideRankingsPayload>("/rankings/guides")
 	const catalogue = usePvpCatalogue()
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()
 	const { championsMeetingData, leagueOfHeroesData } = useCalculatorData()
 	const events = useMemo(() => raceEventsInOrder(championsMeetingData, leagueOfHeroesData), [championsMeetingData, leagueOfHeroesData])
 	const lens: GuideLens = useRankingsChoices().guides?.lens ?? "overall"
+	// A free reader gets the server's count under the window's settings (every box
+	// ticked, the lens), never the rows (GuideRankings.tsx, kit/limited.ts).
+	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
+	const freeQuery = useMemo(() => guideQuery({ events, window: { size: null }, lens }), [events, lens])
+	const state = useRankingsPayload<GuideRankingsPayload | LimitedGuideRankings>(earlyAccess ? "/rankings/guides" : `/rankings/guides?${freeQuery}`)
 	// The payload and the catalogue's maps keep their identity between renders, so the count reruns only when they change.
-	const payload = state.status === "ready" ? state.payload : null
+	const answer = state.status === "ready" ? state.payload : null
 	const cardsById = catalogue.status === "ready" ? catalogue.cardsById : null
 	const umasById = catalogue.status === "ready" ? catalogue.umasById : null
 	const typeOf = useCallback((card: number) => cardsById?.get(card)?.card_type, [cardsById])
 
 	const list = useMemo(() => {
-		if (!payload || !cardsById || !umasById) return null
+		if (!answer || !cardsById || !umasById) return null
 		const index = { cardsById, umasById }
-		// Every box ticked, every guide: the window never shows the filters.
-		const filters = allFilters(payload, STYLES, CARD_TYPE_IDS)
-		const guides = countedGuides(events, payload, filters, { size: null })
-		// The week's start, counted the same way (every box ticked), for movement.
-		const before = payload.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, { size: null }) : null
-		if (lens === "umas") {
-			const previous = before?.length !== undefined ? rankUmas(before, filters, (id) => index.umasById.has(id)).map((rank) => `uma-${rank.uma}`) : null
-			const rows = withFill(rankUmas(guides, filters, (id) => index.umasById.has(id)), (rank) => rank.picks, (rank, fill) => {
-				const uma = index.umasById.get(rank.uma)
-				return {
-					id: `uma-${rank.uma}`,
-					name: uma?.name ?? "Unknown uma",
-					art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(rank.uma)} className="w-8" />,
-					href: hrefs.uma(rank.uma),
-					hover: hoverCardProps("uma", rank.uma),
-					fill,
-					count: rank.picks.toLocaleString(),
-					share: formatShare(rank.share),
-				}
-			})
-			return { ...withMovement(rows, previous), guides: guides.length }
+		const umaRow = (rank: { uma: number; picks?: number; share: number }, fill: number): WindowRow => {
+			const uma = index.umasById.get(rank.uma)
+			return {
+				id: `uma-${rank.uma}`,
+				name: uma?.name ?? "Unknown uma",
+				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(rank.uma)} className="w-8" />,
+				href: hrefs.uma(rank.uma),
+				hover: hoverCardProps("uma", rank.uma),
+				fill,
+				count: (rank.picks ?? 0).toLocaleString(),
+				share: formatShare(rank.share),
+			}
 		}
-		const ofLens = (ranks: ReturnType<typeof rankCards>) => ranks.filter((rank) => lens === "overall" || typeOf(rank.card) === lens)
-		const cards = ofLens(rankCards(guides, filters, typeOf))
-		const previous = before ? ofLens(rankCards(before, filters, typeOf)).map((rank) => `card-${rank.card}`) : null
-		const rows = withFill(cards, (rank) => rank.decks, (rank, fill) => {
+		const cardRow = (rank: { card: number; decks?: number; share: number }, fill: number): WindowRow => {
 			const card = index.cardsById.get(rank.card)
 			return {
 				id: `card-${rank.card}`,
@@ -175,12 +167,35 @@ function GuidesSource({ children }: { children: Render }) {
 				href: hrefs.card(card?.id),
 				hover: hoverCardProps("card", card?.id),
 				fill,
-				count: rank.decks.toLocaleString(),
+				count: (rank.decks ?? 0).toLocaleString(),
 				share: formatShare(rank.share),
 			}
-		})
-		return { ...withMovement(rows, previous), guides: guides.length }
-	}, [payload, cardsById, umasById, events, lens, typeOf, oshiIds, hrefs])
+		}
+		if (isLimitedGuides(answer)) {
+			// The server's ten, with last week's places for those ten only.
+			const rows =
+				lens === "umas"
+					? { ...withMovement(withFill(answer.umas, (rank) => rank.picks ?? 0, umaRow), prefixed("uma", answer.previous?.umas)) }
+					: { ...withMovement(withFill(answer.lens_cards, (rank) => rank.decks ?? 0, cardRow), prefixed("card", answer.previous?.cards)) }
+			return { ...rows, guides: answer.counted_events.length, limited: true }
+		}
+		const payload = answer
+		// Every box ticked, every guide: the window never shows the filters.
+		const filters = allFilters(payload, STYLES, CARD_TYPE_IDS)
+		const guides = countedGuides(events, payload, filters, { size: null })
+		// The week's start, counted the same way (every box ticked), for movement.
+		const before = payload.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, { size: null }) : null
+		if (lens === "umas") {
+			const previous = before?.length !== undefined ? rankUmas(before, filters, (id) => index.umasById.has(id)).map((rank) => `uma-${rank.uma}`) : null
+			const rows = withFill(rankUmas(guides, filters, (id) => index.umasById.has(id)), (rank) => rank.picks, umaRow)
+			return { ...withMovement(rows, previous), guides: guides.length, limited: false }
+		}
+		const ofLens = (ranks: ReturnType<typeof rankCards>) => ranks.filter((rank) => lens === "overall" || typeOf(rank.card) === lens)
+		const cards = ofLens(rankCards(guides, filters, typeOf))
+		const previous = before ? ofLens(rankCards(before, filters, typeOf)).map((rank) => `card-${rank.card}`) : null
+		const rows = withFill(cards, (rank) => rank.decks, cardRow)
+		return { ...withMovement(rows, previous), guides: guides.length, limited: false }
+	}, [answer, cardsById, umasById, events, lens, typeOf, oshiIds, hrefs])
 
 	const base = {
 		context: list ? `${LENS_LABELS[lens]} · all ${list.guides} guides` : LENS_LABELS[lens],
@@ -197,7 +212,7 @@ function GuidesSource({ children }: { children: Render }) {
 	}
 	if (catalogue.status === "error") return children({ ...base, status: "error", rows: [] })
 	return children(
-		pending(state, base) ?? (list ? { ...base, status: "ready", rows: list.rows, moved: list.moved } : { ...base, status: "loading", rows: [] })
+		pending(state, base) ?? (list ? { ...base, status: "ready", rows: list.rows, moved: list.moved, limited: list.limited } : { ...base, status: "loading", rows: [] })
 	)
 }
 

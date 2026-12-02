@@ -37,15 +37,14 @@
  *
  * Mounted in AppShell after the scroller, behind the loading gate (the lists
  * read the calculator's events), like the team window; never in Navbar. Not
- * drawn on the Rankings page itself, or without early access (a pin outlives
- * a lapsed pledge on the device and comes back with it).
+ * drawn on the Rankings page itself. Anyone may pin a tab since 2026-12-02: a
+ * free reader's lists are the server's top ten (kit/limited.ts).
  */
 
 import { useEffect, useRef, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { ExternalLink, Loader2, PinOff, Search, X } from "lucide-react"
-import { useAccount } from "../../services/AuthContext"
 import { dockRankings, markRankingsSeen, pinRankings, useRankingsPin, useRankingsSeen } from "../../services/rankingsPinStore"
 import { movedCount } from "../../utils/rankingsWindow"
 import { Lens } from "./kit/Lens"
@@ -59,14 +58,14 @@ import { nameMatches } from "../../utils/searchText"
 const TOP = 10
 
 export function RankingsDock() {
-	const { account } = useAccount()
 	const pin = useRankingsPin()
 	const shown = useVisibleSections()
 	const { pathname } = useLocation()
 
 	const onRankings = pathname.replace(/\/+$/, "") === "/app/rankings"
-	if (!account?.early_access || pin.section === null || onRankings) return null
-	// A pin on a tab this reader can no longer open (Pull plans after the gate) shows the first tab.
+	// Anyone may pin a tab since 2026-12-02; a free reader's window shows the server's ten (kit/limited.ts).
+	if (pin.section === null || onRankings) return null
+	// A pin on a tab that no longer exists shows the first tab.
 	const section = parseSection(pin.section, shown)
 	const entry = shown.find((candidate) => candidate.id === section) ?? shown[0]
 	return <WindowSource section={section}>{(list) => <Dock entry={entry} shown={shown} docked={pin.docked} list={list} />}</WindowSource>

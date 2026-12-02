@@ -42,7 +42,7 @@ const CATALOGUE_CARDS = [
 	{ id: 302, name: "Best SSR Speed", title: "", game_id: 31000, image: null, rarity: 3, card_type: "speed", placeholder: true },
 ] as unknown as CatalogueSupportCard[]
 
-const entries = buildSearchEntries(SOURCES, NOW, false)
+const entries = buildSearchEntries(SOURCES, NOW)
 const search = createSearcher(entries)
 const titles = (query: string) => search(query).map((entry) => entry.title)
 
@@ -82,24 +82,23 @@ describe("the site search", () => {
 
 	it("opens a skill's page for everyone, and the palette for a skill with no game id", () => {
 		expect(entries.find((entry) => entry.kind === "skill")?.href).toBe("/app/skills/200011")
-		const noId = buildSearchEntries({ ...SOURCES, skills: SOURCES.skills.map((skill) => ({ ...skill, game_id: null })) }, NOW, false)
+		const noId = buildSearchEntries({ ...SOURCES, skills: SOURCES.skills.map((skill) => ({ ...skill, game_id: null })) }, NOW)
 		expect(noId.find((entry) => entry.kind === "skill")?.href).toBeUndefined()
 	})
 
 	it("lists every uma in the catalogue for everyone, and only those on a banner until it loads", () => {
-		const withCatalogue = buildSearchEntries({ ...SOURCES, umas: CATALOGUE_UMAS, cards: CATALOGUE_CARDS }, NOW, false)
+		const withCatalogue = buildSearchEntries({ ...SOURCES, umas: CATALOGUE_UMAS, cards: CATALOGUE_CARDS }, NOW)
 		expect(withCatalogue.some((entry) => entry.title === "Rice Shower")).toBe(true)
 		expect(entries.some((entry) => entry.title === "Rice Shower")).toBe(false)
 	})
 
-	it("offers Rankings to early access only", () => {
-		expect(pageEntries(false).some((entry) => entry.title === "Rankings")).toBe(false)
-		expect(pageEntries(true).some((entry) => entry.title === "Rankings")).toBe(true)
+	it("offers Rankings to everyone (since 2026-12-02)", () => {
+		expect(pageEntries().some((entry) => entry.title === "Rankings")).toBe(true)
 	})
 
 	it("offers the Encyclopedia and the Skills page to everyone", () => {
-		expect(pageEntries(false).find((entry) => entry.title === "Encyclopedia")?.href).toBe("/app/umas")
-		expect(pageEntries(false).find((entry) => entry.title === "Skills")?.href).toBe("/app/skills")
+		expect(pageEntries().find((entry) => entry.title === "Encyclopedia")?.href).toBe("/app/umas")
+		expect(pageEntries().find((entry) => entry.title === "Skills")?.href).toBe("/app/skills")
 	})
 
 	it("names who teaches a skill, each once", () => {
@@ -116,7 +115,7 @@ describe("the site search", () => {
 })
 
 describe("the site search with early access (the Encyclopedia)", () => {
-	const early = buildSearchEntries({ ...SOURCES, umas: CATALOGUE_UMAS, cards: CATALOGUE_CARDS }, NOW, true)
+	const early = buildSearchEntries({ ...SOURCES, umas: CATALOGUE_UMAS, cards: CATALOGUE_CARDS }, NOW)
 	const find = (id: string) => early.find((entry) => entry.id === id)
 
 	it("opens an uma's page, keeping her banner in the detail line", () => {

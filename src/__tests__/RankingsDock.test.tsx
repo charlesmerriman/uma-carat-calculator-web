@@ -164,12 +164,14 @@ describe("RankingsDock", () => {
 		expect(localStorage.getItem("rankings-pin")).toBeNull()
 	})
 
-	it("stays off the Rankings page and away from anyone without early access", () => {
+	it("stays off the Rankings page, and shows for a reader without early access too", () => {
 		act(() => pinRankings("guides"))
 		const { container, unmount } = renderDock({ path: "/app/rankings" })
 		expect(container).toBeEmptyDOMElement()
 		unmount()
-		expect(renderDock({ earlyAccess: false }).container).toBeEmptyDOMElement()
+		// Anyone may pin a tab since 2026-12-02; the server cuts a free reader's lists.
+		renderDock({ earlyAccess: false })
+		expect(screen.getByRole("complementary", { name: "Rankings: Guides" })).toBeInTheDocument()
 	})
 
 	it("opens a Pull plans pin for any reader, editor or not", () => {
