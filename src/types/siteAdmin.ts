@@ -246,7 +246,8 @@ export interface SearchGroup {
 	resource: string
 	label: string
 	section: string | null
-	results: Array<{ id: number; label: string }>
+	/** `image`: the row's own picture (the overhaul's API); absent from an older one. */
+	results: Array<{ id: number; label: string; image?: string | null }>
 }
 
 export interface ChangePage {

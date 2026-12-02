@@ -3255,8 +3255,9 @@ Rules that follow from it:
 
 ## Admin mode (`components/admin/`)
 
-Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the backend's
-`/site-admin/`, `api-reference.md` "Admin mode").
+Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since the overhaul:
+`notes/admin-overhaul-plan.md`; the API is the backend's `/site-admin/`, `api-reference.md`
+"Admin mode").
 
 - **Two switches, one store** (`services/adminModeStore.ts`, `useSyncExternalStore`, server
   snapshot off for both): **Admin mode**, the menu's row (`SiteMenu`, shown only when
@@ -3267,39 +3268,69 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
 - **Where it mounts**: `components/admin/AdminMount.tsx` at the app root (`App.tsx`),
   beside the routes, because the info pages and the Encyclopedia's detail pages are outside
   `/app`'s gate and editable too. It draws nothing unless the account is a site admin AND
-  the mode is on; only then is the admin chunk (`AdminChrome`: the click layer and the
-  window) fetched. A build-time render and a hydration draw none of it.
+  the mode is on; only then is the admin chunk (`AdminChrome`: the click layer, the bar,
+  the editor window, the command bar) fetched. A build-time render and a hydration draw none of it.
 - **Marking a record**: one line on the element that draws it,
   `{...useAdminTarget("bannertimeline", id)}` (`hooks/useAdminTarget.ts`). With Admin view
   off it returns nothing, so the markup is unchanged byte for byte; on, `data-admin` and a
   `tabIndex`. `{ off: true }` for a picker's tiles. The resource word is the backend's
   (the model name in lower case).
-- **The click layer** (`AdminLayer.tsx`): `data-admin-view` on `<html>` (the outline rules
-  at the end of `index.css`: outlines take no space), and capture-phase click and Enter
-  listeners: the innermost `[data-admin]` wins and the click goes no further; Alt-click goes
-  through; nothing inside `[data-admin-chrome]` (the window, the editor, the navbar button)
-  is a target. The selection is `adminSelection.ts`.
-- **The admin window** (`AdminWindow.tsx`): floats bottom-left over the page, dragged by its
-  header, folds to its header; its place is remembered per device (read at first render,
-  safe because it never renders on a server). A sheet along the bottom on a phone. A
-  page's own tools join it through `useAdminTools(owner, tools)` (`adminTools.ts`). A "Live"
-  chip under `npm run dev:live`, since edits there are production's.
+- **The click layer** (`AdminLayer.tsx`): `data-admin-view` on `<html>` (the mark rules in
+  `components/admin/admin.css`, "ADMIN VIEW": outlines take no space), and capture-phase
+  click and Enter listeners: the innermost `[data-admin]` wins and the click goes no further;
+  Alt-click goes through; nothing inside `[data-admin-chrome]` (the bar, the editor, the
+  figures, the navbar button) is a target. The selection is `adminSelection.ts`. **The marks
+  are quiet**: a thin outline at rest, a floating label naming the record under the pointer
+  ("Uma banner", and the E key), and "Editing" on the open one. The labels are two fixed
+  elements on `<body>`, never pseudo-elements in the page.
+- **The admin bar** (`AdminBar.tsx`, `.admin-bar` in `admin.css`): one bar along the bottom
+  while Admin view is on. It floats and never pushes the page. A page's tools join it through
+  `useAdminTools(owner, tools)` (`adminTools.ts`): a tool that names the table it adds to
+  (`adds`) is listed under Add (hidden from an account that may not add there), every other
+  under Tools. Then Needs attention (this page's, `pageAttention.ts`), Changes (the tray) with
+  its Publish, Figures, Find (the command bar), Panel and the close. While tiles are picked
+  the middle is the edit-many controls. It sheds parts as the window narrows (measured:
+  1,252px full, 971px at 1024) and is a five-item strip on a phone, each list a sheet. A
+  "Live site" chip under `npm run dev:live`, since edits there are production's.
+- **The editor window** (`EditorCard.tsx`, `.admin-editor`): a window down one side, from
+  under the navbar to above the bar, opened on the side away from the click and swapped with
+  one button (remembered per device). It floats; it is never a column. The form inside is
+  `RecordForm variant="window"`: tabs (Details, each inline, each Django fieldset marked
+  `site-tab`, History), a foot row with Save, and a More menu (the panel page, the Django
+  admin, Delete). The whole screen on a phone.
 - **The Admin panel** is a place (`navPlaces.ts`, `gate: "admin"`), on the desktop bar only;
-  on a phone it is a menu row and a button in the window (the phone row stays at five
+  on a phone it is a menu row and the bar's Panel item (the phone row stays at five
   named places). `/app/admin/*`, lazy, outside the loading gate (`ungated`), `noindex`
   (`AppRouteMeta`), never prerendered, not in the sitemap or `visits.KNOWN_ROUTES`. Its pages
-  are the screen header's tabs, one per `site_admin.sections`.
+  are the screen header's tabs, one per `site_admin.pages` (Today, Schedule, Library, History,
+  and People once release 3 opens it; words, icons and addresses in `panelPages.ts`). The
+  addresses under a page keep the API's sections (`/app/admin/<section>/<resource>`).
 - **A staff account's browser loads no ad script.** `services/staffMarker.ts` is written by
   `AuthProvider` from `site_admin.on` (never from the switch: the token is there either
   way), and `index.html` reads it, with the token, before Raptive's head tag and its two
   recovery scripts run (`window.__umaStaff`). The load that first sets it reloads once.
   `adminMode.test.tsx` pins the key and the guards.
-- **One colour**: `--color-admin` (`index.css`, deeper on the light themes), for the outlines
-  and the window's edge, and nothing else on the site.
-- **The panel's pages** (`components/admin/panel/`): Today (quick adds, the latest changes),
-  each table section (`SectionLayout`: the tables down the left; `LibraryTable`: the Django
-  admin's own list, its search, filters, sort and pages in the address; `RecordPage`), and
-  History & tools (`ChangeList` with Undo, the Django admin's security links).
+- **One colour, and the admin's own roles**: `--color-admin` (`index.css`, deeper on the light
+  themes) is the admin's accent and nothing else on the site uses it. Every admin surface is
+  drawn from the `--admin-*` roles in `admin.css` (ink, lines, card, well, face, tint, good,
+  warn, bad), set once per theme family, so a part never names a colour. **`admin.css` is
+  unlayered and imported only by the lazy admin chunks**: its classes outweigh Tailwind's
+  layered utilities, so an element that also needs a `hover:` colour takes a utility that
+  reads a role (`text-(--admin-ink-2)`), never an `.admin-ink*` class. The parts
+  (`.admin-btn` and its variants, `.admin-field`, `.admin-card`, `.admin-well`, `.admin-chip`,
+  `.admin-count`, `.admin-kbd`) have their class strings in `form/adminStyles.ts`, and all of
+  them are on one page at `/app/admin/parts`.
+- **The panel's pages** (`components/admin/panel/`): **Today** (`StartsSoon` as "Up next": a
+  banner running or starting within 14 days and whether its dates, picture and purpose lines
+  are ready; `AttentionList` in the API's two urgency groups; the latest changes; the bot's
+  posts; one New menu). **Schedule** (the board, below). **Library** (`LibraryLayout`: the
+  tables in the API's groups down a rail with their counts; `LibraryTable`: the Django admin's
+  own list, its search, filters, sort and pages in the address, a picture column, and a grid
+  for the pictured tables drawn with `FramedUma`/`FramedCard`; `RecordPage`: the form beside
+  an "On the Timeline" card that shows unsaved values, and the record's last changes).
+  **History** (`ChangeList`: a row a change with each field's old and new value and Undo,
+  under a heading a day, filtered by `q`, `days`, `by` and `source` in the address; the Django
+  admin's security links; the keys).
 - **The form is drawn from the record's schema** (`components/admin/form/`): `FieldInput`
   per field type (a date-and-time in UTC, saying so; a picture picked from the library or
   uploaded straight into it, the edit holding its key; a foreign key through `RecordPicker`),
@@ -3326,7 +3357,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   there names it; missing game-file cards open a prefilled add, `?game_id=&name=` on the
   record page's `/new`), "Show dismissed" with Undo, the bot's next posts (`panel/BotPreview.tsx`),
   a record's own issues with "Mark as fine" above its form (`form/RecordAttention.tsx`), and the
-  window's "On this page" (`OnThisPage.tsx`, read from the page when the list opens). Marking
+  bar's "Needs attention" (`OnThisPage.tsx`, read from the page when the list opens). Marking
   fine and its Undo are writes noted for Ctrl+Z as blockers.
 - **See it before you save** (PR 13): an open form publishes its unsaved, previewable values
   (`form/previewValues.ts`; never a date, an offset or a link) to `services/adminPreviewStore.ts`,
@@ -3350,14 +3381,26 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   support gacha; a new CM or LoH fills its course and conditions once its number is in
   (`form/RaceFill.tsx`, empty fields only); "Fill the dates" seeds the Global dates the files
   already have. Only what a file states; the editor saves.
-- **The changes tray** (PR 14, `services/adminTray.ts`, `ChangesTray.tsx` in the window): "Add
+- **The changes tray** (PR 14, `services/adminTray.ts`, `ChangesTray.tsx` in the bar's Changes list): "Add
   to changes" (content tables only, read from the cached schema's `tier`) sets an edit aside
   with its version, draft and previews; it is kept in `localStorage` per account handle, shown
   "Not saved" through the preview overlay, and reopening the record starts from it. "Publish
-  all" is one `/batch`; a 409 marks the moved record and writes nothing. Sign-out asks first.
+  all" and the bar's own Publish are one send (`publishTray.ts`): one `/batch`; a 409 marks the
+  moved record, writes nothing and opens the list. Sign-out asks first.
 - **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin mode is on, caught
   in the capture phase so the site search's own Ctrl+K stays shut (its navbar button still
-  works); the page's tools by name, then records by each table's own Django admin search.
+  works), or the bar's Find. Before a letter: the page's first tools, the records this account
+  changed lately (the trail's own rows, `is_you`) and the panel's pages. Typed: tools and
+  pages by name, then records by each table's own Django admin search, a heading a table, a
+  banner's picture beside its name (an uma or card row shows its table's icon: they are drawn
+  framed or not at all). Enter opens here, Ctrl+Enter on the record's panel page.
+- **Figures on the page** (`adminFigures.ts`, `FiguresLayer.tsx`): the bar's Figures switch,
+  off by default and remembered. On, a dot on each record a needs-attention check names and
+  "Planned by N" under each uma and support banner (the Django admin list's own column, asked
+  for the ids on the page, `fetchPlannedBy`). One fixed layer of the admin's own elements on
+  `<body>`, placed from each target's box and shown only where the record itself is on show
+  (`elementsFromPoint`): no markup in the page, so the geometry checks are the same with it
+  on. Nothing is asked for while it is off. Not on a phone: the strip has no room for the switch.
 - **Edit many** (PR 12, `form/BulkBar.tsx`): ticked Library rows, or tiles Shift-clicked in
   Admin view (`adminPicks.ts`, marked `data-admin-picked`), get one field set (the schema's
   `bulk`, previewed first) or a list action. A set-field is one batch: History shows it as
@@ -3366,7 +3409,9 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   layout pure in `panel/scheduleLayout.ts`): windows, CMs and LoHs from the calculator's own
   catalogue on first-fit lanes, Global or JP, three months at a time; a picked predicted row's
   offset is stepped and the impact answer drawn under each row that moves before one save.
-  No dragging. A month list on a phone. Today's "Starts soon" reads the same catalogue.
+  No dragging. A month list on a phone. Today's "Up next" reads the same catalogue. Bars are
+  38px with the window's art, name and dates as each has room (container queries), striped
+  when the dates are estimated.
 - **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
   impact route's answer for the edits as they stand (keyed by them, asked once they settle):
   dates that move, the bot's posts, removals, notes.

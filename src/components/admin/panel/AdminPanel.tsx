@@ -32,12 +32,13 @@
  */
 
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
-import { Boxes, CalendarCheck, CalendarRange, History, Users, Wrench, type LucideIcon } from "lucide-react"
+import { Wrench } from "lucide-react"
 import { useAccount } from "../../../services/AuthContext"
 import type { AdminPage } from "../../../types/account"
 import { OguriSpinner } from "../../OguriSpinner"
 import { ScreenHeader } from "../../ScreenHeader"
-import { ADMIN_PANEL_PATH, ADMIN_SCHEDULE_PATH, adminPages, adminSections, isSiteAdmin } from "../adminRoutes"
+import { ADMIN_PANEL_PATH, adminPages, adminSections, isSiteAdmin } from "../adminRoutes"
+import { PAGE_TABS, pagePaths } from "../panelPages"
 // The admin's roles, parts and marks (also imported by AdminChrome): the panel
 // can open with Admin view off, when that chunk draws nothing.
 import "../admin.css"
@@ -48,14 +49,6 @@ import { PartsPage } from "./PartsPage"
 import { RecordPage } from "./RecordPage"
 import { ScheduleBoard } from "./ScheduleBoard"
 import { TodayPage } from "./TodayPage"
-
-const PAGE_TABS: Record<AdminPage, { label: string; icon: LucideIcon }> = {
-	today: { label: "Today", icon: CalendarCheck },
-	schedule: { label: "Schedule", icon: CalendarRange },
-	library: { label: "Library", icon: Boxes },
-	people: { label: "People", icon: Users },
-	history: { label: "History", icon: History },
-}
 
 /** The sections that hold tables, each with the Library's routes. */
 const TABLE_SECTIONS = ["content", "site", "people"] as const
@@ -85,13 +78,7 @@ const AdminPanel = () => {
 	const pages = adminPages(account)
 	const sections = adminSections(account)
 	// Where each page's tab goes: its first address.
-	const first: Record<AdminPage, string> = {
-		today: ADMIN_PANEL_PATH,
-		schedule: ADMIN_SCHEDULE_PATH,
-		library: `${ADMIN_PANEL_PATH}/${sections.includes("content") ? "content" : "site"}`,
-		people: `${ADMIN_PANEL_PATH}/people`,
-		history: `${ADMIN_PANEL_PATH}/history`,
-	}
+	const first = pagePaths(sections)
 	const open = pageOf(pathname)
 	return (
 		<>

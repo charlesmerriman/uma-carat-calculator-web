@@ -12,12 +12,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AdminLayer } from "../components/admin/AdminLayer"
 import { CommandBar } from "../components/admin/CommandBar"
 import { clearPicks, useAdminPicks } from "../components/admin/adminPicks"
+import { useAdminTools, type AdminTool } from "../components/admin/adminTools"
 import { closeAdminEditor, useAdminSelection } from "../components/admin/adminSelection"
 import { ChangeList } from "../components/admin/panel/ChangeList"
 import { LibraryTable } from "../components/admin/panel/LibraryTable"
 import { useSiteSearch } from "../hooks/useSiteSearch"
 import { clearAdminFlags, resetAdminModeStoreForTests, setAdminMode, setAdminView } from "../services/adminModeStore"
 import { undoLastWrite } from "../services/siteAdminQueries"
+import type { Account } from "../types/account"
 import type { ChangeEntry } from "../types/siteAdmin"
 import CHANGES_BATCH from "./fixtures/siteAdmin/changes_batch.json"
 import LIST_WINDOWS from "./fixtures/siteAdmin/list_bannertimeline.json"
@@ -26,6 +28,11 @@ import APPLIED from "./fixtures/siteAdmin/set_field_applied.json"
 import REVERTED from "./fixtures/siteAdmin/revert_batch.json"
 import SCHEMA from "./fixtures/siteAdmin/schema.json"
 import SEARCH from "./fixtures/siteAdmin/search_kitasan.json"
+
+// The command bar reads the account for its handle (the trail's "mine") and the panel's pages.
+const auth = vi.hoisted(() => ({ status: "ready", account: null as unknown, isSupporter: false, refresh: () => {}, signOut: () => {} }))
+vi.mock("../services/AuthContext", () => ({ useAccount: () => auth }))
+const ACCOUNT = { username: "fixture_admin", site_admin: { on: true, sections: ["content", "history"], pages: ["today", "schedule", "library", "history"] } } as unknown as Account
 
 const fetchMock = vi.fn()
 const answer = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body }) as unknown as Response
@@ -37,6 +44,7 @@ function routes() {
 		const method = init?.method ?? "GET"
 		if (path === "schema") return answer(200, SCHEMA)
 		if (path === "search") return answer(200, SEARCH)
+		if (path === "changes" && method === "GET") return answer(200, CHANGES_BATCH)
 		if (path === "bannertimeline" && method === "GET") return answer(200, LIST_WINDOWS)
 		if (path === "attention") return answer(200, { checks: [], built_at: "" })
 		if (path.endsWith("/actions/set-field")) {
@@ -53,7 +61,10 @@ const calls = (method: string, pattern: RegExp) =>
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 /** An option by its label and its table, since a window and its banner can share a name. */
-const optionName = (label: string, table: string) => new RegExp(`^${escape(label)}\\s*${escape(table)}$`)
+const optionName = (label: string, table: string) => new RegExp(`^${escape(label)}\\s*${escape(table)}$`, "i")
+/** A table's own name as each row says it: the schema's, one record's. */
+const tableName = (resource: string) => SCHEMA.resources.find((entry) => entry.name === resource)?.label ?? resource
+const WINDOWS = SEARCH.groups[0]
 
 const Where = () => <output data-testid="where">{useLocation().pathname}</output>
 
@@ -88,6 +99,7 @@ beforeEach(() => {
 	resetAdminModeStoreForTests()
 	clearAdminFlags()
 	clearPicks()
+	auth.account = ACCOUNT
 	routes()
 })
 afterEach(() => {
@@ -106,11 +118,64 @@ describe("the command bar", () => {
 		expect(screen.getByTestId("site-search")).toHaveTextContent("closed")
 		const box = screen.getByRole("combobox", { name: "Find a record or a tool" })
 		fireEvent.change(box, { target: { value: "kitasan" } })
-		const [first] = SEARCH.groups[0].results
-		expect(await screen.findByRole("option", { name: optionName(first.label, SEARCH.groups[0].label) })).toBeInTheDocument()
+		const [first] = WINDOWS.results
+		expect(await screen.findByRole("option", { name: optionName(first.label, tableName(WINDOWS.resource)) })).toBeInTheDocument()
+		// A heading a table, and the rows under it.
+		const group = screen.getByRole("group", { name: WINDOWS.label })
+		expect(within(group).getAllByRole("option")).toHaveLength(WINDOWS.results.length)
 		fireEvent.keyDown(box, { key: "Enter" })
-		expect(screen.getByTestId("selected")).toHaveTextContent(`${SEARCH.groups[0].resource}:${first.id}`)
+		expect(screen.getByTestId("selected")).toHaveTextContent(`${WINDOWS.resource}:${first.id}`)
 		expect(screen.queryByRole("dialog", { name: "Command bar" })).toBeNull()
+	})
+
+	it("opens a record on its panel page with Ctrl+Enter, the view on or not", async () => {
+		act(() => {
+			setAdminMode(true)
+			setAdminView(true)
+		})
+		renderIn(<CommandBar />)
+		fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })
+		const box = screen.getByRole("combobox")
+		fireEvent.change(box, { target: { value: "kitasan" } })
+		const [first] = WINDOWS.results
+		await screen.findByRole("option", { name: optionName(first.label, tableName(WINDOWS.resource)) })
+		fireEvent.keyDown(box, { key: "Enter", ctrlKey: true })
+		expect(screen.getByTestId("where")).toHaveTextContent(`/app/admin/${WINDOWS.section}/${WINDOWS.resource}/${first.id}`)
+		expect(screen.getByTestId("selected")).toHaveTextContent("none")
+	})
+
+	it("lists, before a letter is typed, the page's tools, what this account changed lately and the panel's pages", async () => {
+		act(() => {
+			setAdminMode(true)
+			setAdminView(true)
+		})
+		const ran = vi.fn()
+		const TOOLS: AdminTool[] = [{ id: "confirm", label: "Confirm global dates", run: ran }]
+		const Owner = () => {
+			useAdminTools("test", TOOLS)
+			return null
+		}
+		renderIn(<><Owner /><CommandBar /></>)
+		fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })
+		expect(within(screen.getByRole("group", { name: "On this page" })).getByRole("option", { name: /^Confirm global dates/ })).toBeInTheDocument()
+		// The trail's rows that are this account's, one a record: the fixture's two club rank rows are someone else's.
+		const lately = await screen.findByRole("group", { name: "You changed lately" })
+		const mine = CHANGES_BATCH.results.filter((change) => change.is_you)
+		expect(within(lately).getAllByRole("option").map((row) => row.textContent)).toEqual(mine.map((change) => `${change.label}Uma`))
+		const pages = within(screen.getByRole("group", { name: "Go to" })).getAllByRole("option")
+		expect(pages.map((row) => row.textContent)).toEqual(["TodayAdmin panel", "ScheduleAdmin panel", "LibraryAdmin panel", "HistoryAdmin panel"])
+		// The tool is first, so Enter runs it.
+		fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" })
+		expect(ran).toHaveBeenCalledTimes(1)
+	})
+
+	it("goes to a panel page by its name", () => {
+		act(() => setAdminMode(true))
+		renderIn(<CommandBar />)
+		fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })
+		fireEvent.change(screen.getByRole("combobox"), { target: { value: "hist" } })
+		fireEvent.click(screen.getByRole("option", { name: /^History/ }))
+		expect(screen.getByTestId("where")).toHaveTextContent("/app/admin/history")
 	})
 
 	it("opens the record's panel page when Admin view is off", async () => {
@@ -118,9 +183,9 @@ describe("the command bar", () => {
 		renderIn(<CommandBar />)
 		fireEvent.keyDown(document.body, { key: "k", metaKey: true })
 		fireEvent.change(screen.getByRole("combobox"), { target: { value: "kitasan" } })
-		const second = SEARCH.groups[0].results[1]
-		fireEvent.click(await screen.findByRole("option", { name: optionName(second.label, SEARCH.groups[0].label) }))
-		expect(screen.getByTestId("where")).toHaveTextContent(`/app/admin/${SEARCH.groups[0].section}/${SEARCH.groups[0].resource}/${second.id}`)
+		const second = WINDOWS.results[1]
+		fireEvent.click(await screen.findByRole("option", { name: optionName(second.label, tableName(WINDOWS.resource)) }))
+		expect(screen.getByTestId("where")).toHaveTextContent(`/app/admin/${WINDOWS.section}/${WINDOWS.resource}/${second.id}`)
 	})
 })
 

@@ -2,21 +2,18 @@
  * The changes tray, opened from the admin bar (notes/admin-mode-plan.md, PR 14):
  * every edit set aside with "Add to changes", by record, each with what it
  * would change (the impact route, PR 9) and a way to drop it, and "Publish
- * all", which sends them as ONE batch: one transaction, one History entry,
- * one Undo (and Ctrl+Z undoes it as one).
+ * all", which sends them as ONE batch (publishTray.ts, shared with the bar's
+ * own Publish button).
  *
  * If any record changed since its edit was set aside, the batch writes
  * nothing; the tray marks that edit, and reopening the record shows the
  * conflict the usual way.
  */
 
-import { useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
 import { Send, X } from "lucide-react"
-import { clearTray, dropFromTray, markMoved, useTray, type TrayEdit } from "../../services/adminTray"
-import { SiteAdminError } from "../../services/siteAdminFetchCalls"
-import { refreshPageBehind, runBatch } from "../../services/siteAdminQueries"
+import { dropFromTray, useTray, type TrayEdit } from "../../services/adminTray"
 import { openAdminEditor } from "./adminSelection"
+import { usePublishTray, type TrayPublishing } from "./publishTray"
 import { SaveImpact } from "./form/SaveImpact"
 import { ADMIN_ACCENT, ADMIN_ICON, ADMIN_QUIET, ADMIN_SMALL } from "./form/adminStyles"
 
@@ -36,33 +33,16 @@ function editedFields(edit: TrayEdit): Array<[string, string | null]> {
 	})
 }
 
-export const ChangesTray = () => {
-	const edits = useTray()
-	const queryClient = useQueryClient()
-	const [busy, setBusy] = useState(false)
-	const [message, setMessage] = useState("")
-	if (edits.length === 0) return null
+interface ChangesTrayProps {
+	/** The bar's own send (publishTray.ts), so its Publish button and this list share one state. Alone, the tray keeps its own. */
+	publishing?: TrayPublishing
+}
 
-	const publishAll = async () => {
-		setBusy(true)
-		setMessage("")
-		try {
-			await runBatch(queryClient, edits.map((edit) => ({ op: "update" as const, resource: edit.resource, id: edit.id, body: edit.body })))
-			clearTray()
-			refreshPageBehind(queryClient)
-			setMessage("Published")
-		} catch (failure) {
-			const index = failure instanceof SiteAdminError ? failure.body.index : undefined
-			if (typeof index === "number" && failure instanceof SiteAdminError && failure.status === 409) {
-				markMoved(index)
-				setMessage("Nothing was published: one record changed since you set its edit aside.")
-			} else {
-				setMessage(failure instanceof SiteAdminError ? failure.message : "Publishing failed.")
-			}
-		} finally {
-			setBusy(false)
-		}
-	}
+export const ChangesTray = ({ publishing }: ChangesTrayProps = {}) => {
+	const edits = useTray()
+	const own = usePublishTray()
+	const { busy, message, publishAll } = publishing ?? own
+	if (edits.length === 0) return null
 
 	return (
 		<section aria-label="Changes" className="flex flex-col gap-2 p-1">

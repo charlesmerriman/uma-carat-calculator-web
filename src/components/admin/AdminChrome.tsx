@@ -22,10 +22,13 @@ import { CommandBar } from "./CommandBar"
 import { AdminBar } from "./AdminBar"
 import { AdminTimelineEvents } from "./AdminTimelineEvents"
 import { EditorCard } from "./EditorCard"
+import { FiguresLayer } from "./FiguresLayer"
+import { useAdminFigures } from "./adminFigures"
 import { useAdminSelectionSerial } from "./adminSelection"
 
 const AdminChrome = () => {
 	const view = useAdminView()
+	const figures = useAdminFigures()
 	// Keyed by the selection's serial: each new pick is a fresh card (its own
 	// stack of records, no draft carried over from the last).
 	const serial = useAdminSelectionSerial()
@@ -47,6 +50,7 @@ const AdminChrome = () => {
 			{view && (
 				<>
 					<AdminLayer labels={labels} />
+					{figures && <FiguresLayer />}
 					<AdminBar />
 					<AdminTimelineEvents />
 					<EditorCard key={serial} />

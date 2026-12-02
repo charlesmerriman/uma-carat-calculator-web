@@ -111,6 +111,11 @@ export function markPreviewed(keys: ReadonlySet<string>): void {
 	}
 }
 
+/** One kind of record's targets on the page now, by id, in page order (the figures' anchors). */
+export function pageTargetElements(resource: string): Map<string, HTMLElement> {
+	return new Map(pageTargets(resource).map((target) => [target.id, target.element]))
+}
+
 /** The ids of one kind of record drawn on the page now (the window's "On this page"). */
 export function pageRecordIds(resource: string): Set<string> {
 	return new Set(pageTargets(resource).map((target) => target.id))

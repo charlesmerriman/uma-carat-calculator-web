@@ -21,6 +21,13 @@
  * the middle of the bar is the bulk controls, the same component the Library
  * uses above a table, and Clear brings the usual bar back.
  *
+ * FIGURES AND PUBLISH (notes/admin-overhaul-plan.md, PR 7). "Figures" is a
+ * switch, off by default and remembered: the dots and counts FiguresLayer.tsx
+ * draws on the page. "Publish" shows beside Changes while edits wait, and
+ * sends them as the tray's own "Publish all" does (publishTray.ts); a send
+ * that writes nothing opens the list, where the reason is. A phone's strip
+ * has room for neither: the list still publishes there.
+ *
  * A "Live" chip says when a dev server is talking to the real site
  * (`npm run dev:live`), since an edit there edits production.
  */
@@ -28,47 +35,29 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
 import {
-	Banknote, BookOpen, CalendarRange, ChevronUp, Gift, Layers, LayoutDashboard, Medal, MousePointerClick,
-	PartyPopper, Plus, Search, Star, Swords, Ticket, TriangleAlert, Trophy, Wrench, X, Zap, type LucideIcon,
+	ChartNoAxesColumn, ChevronUp, Layers, LayoutDashboard, MousePointerClick, Plus, Search, Send, TriangleAlert, Wrench, X,
+	type LucideIcon,
 } from "lucide-react"
 import { isRemoteBackend } from "../../config/apiSource"
 import { setAdminView } from "../../services/adminModeStore"
 import { useTray } from "../../services/adminTray"
 import { useSiteAdminSchema } from "../../services/siteAdminQueries"
-import { NAV_PLACES } from "../navbar/navPlaces"
 import { ChangesTray } from "./ChangesTray"
 import { OnThisPage } from "./OnThisPage"
 import { openCommandBar } from "./adminCommand"
+import { setAdminFigures, useAdminFigures } from "./adminFigures"
+import { RESOURCE_ICONS } from "./adminIcons"
+import { adminPlaceName } from "./adminPlace"
 import { clearPicks, useAdminPicks } from "./adminPicks"
 import { ADMIN_PANEL_PATH, isAdminPath } from "./adminRoutes"
 import { confirmLeaveEditor } from "./adminSelection"
 import { useRegisteredAdminTools, type AdminTool } from "./adminTools"
 import { usePageAttention } from "./pageAttention"
+import { usePublishTray } from "./publishTray"
 import { BulkBar } from "./form/BulkBar"
-import { ADMIN_ICON, ADMIN_KBD, ADMIN_QUIET, ADMIN_SMALL, adminChip, adminCount } from "./form/adminStyles"
+import { ADMIN_ACCENT, ADMIN_ICON, ADMIN_KBD, ADMIN_QUIET, ADMIN_SMALL, adminChip, adminCount } from "./form/adminStyles"
 
 type Menu = "add" | "tools" | "attention" | "changes"
-
-/** An add's picture, by the table it adds to. Here and not on the tool: the page's list stays in the main bundle, these icons in the admin's. */
-const ADD_ICONS: Readonly<Record<string, LucideIcon>> = {
-	bannertimeline: CalendarRange,
-	bannerstepup: Layers,
-	championsmeeting: Trophy,
-	leagueofheroes: Swords,
-	storyevent: Gift,
-	gameevent: PartyPopper,
-	anniversaryevent: Banknote,
-	scenario: BookOpen,
-	dailylegendracerelease: Medal,
-	uma: Star,
-	supportcard: Ticket,
-	skill: Zap,
-}
-
-/** The place the bar's blue end names: the navbar's own word for where you are. */
-function pageName(pathname: string): string {
-	return NAV_PLACES.find((place) => place.isOpen(pathname))?.label ?? "This page"
-}
 
 /**
  * "Add a banner window" under an Add heading reads "Banner window". The whole
@@ -126,6 +115,8 @@ export const AdminBar = () => {
 	const picks = useAdminPicks()
 	const tray = useTray()
 	const attention = usePageAttention()
+	const figures = useAdminFigures()
+	const publishing = usePublishTray()
 	// Which list is open, and on which page it was opened: a list belongs to
 	// the page it was opened on, so moving to another page closes it with no
 	// effect to do the closing.
@@ -133,7 +124,7 @@ export const AdminBar = () => {
 	const open = opened?.pathname === pathname ? opened.menu : null
 	const setOpen = (menu: Menu | null) => setOpened(menu ? { menu, pathname } : null)
 	const barRef = useRef<HTMLDivElement>(null)
-	const page = pageName(pathname)
+	const page = adminPlaceName(pathname)
 	const onPanel = isAdminPath(pathname)
 
 	// An add shows only if this account may add to that table.
@@ -196,7 +187,7 @@ export const AdminBar = () => {
 					{adds.length > 0 && (
 						<Slot id="add" open={open} toggle={toggle} icon={Plus} label="Add" title={`Add to ${page}`}>
 							{adds.map((tool) => {
-								const Icon = ADD_ICONS[tool.adds ?? ""] ?? Plus
+								const Icon = RESOURCE_ICONS[tool.adds ?? ""] ?? Plus
 								return (
 									<button key={tool.id} type="button" aria-label={tool.label} className="admin-bar__row" onClick={() => run(tool)}>
 										<Icon aria-hidden="true" />
@@ -232,12 +223,36 @@ export const AdminBar = () => {
 						id="changes" open={open} toggle={toggle} icon={Layers} label="Changes" title="Changes waiting" end
 						badge={<span className={adminCount(tray.length > 0 ? "accent" : undefined)} aria-label={`${tray.length} changes waiting`}>{tray.length}</span>}
 					>
-						{tray.length > 0 ? <ChangesTray /> : <p className="admin-ink-2 px-2.5 py-2 text-sm">Nothing set aside</p>}
+						{tray.length > 0 ? <ChangesTray publishing={publishing} /> : <p className="admin-ink-2 px-2.5 py-2 text-sm">Nothing set aside</p>}
 					</Slot>
+					{tray.length > 0 && (
+						<button
+							type="button"
+							className={`${ADMIN_ACCENT} ${ADMIN_SMALL} admin-bar__publish`}
+							disabled={publishing.busy}
+							// A send that wrote nothing opens the list: the reason is there, on the edit it is about.
+							onClick={() => void publishing.publishAll().then((published) => !published && setOpen("changes"))}
+						>
+							<Send aria-hidden="true" />
+							{publishing.busy ? "Publishing" : "Publish"}
+						</button>
+					)}
 				</>
 			)}
 
 			<span className="admin-bar__sep" />
+			{!onPanel && (
+				<button
+					type="button"
+					className="admin-bar__item admin-bar__figures"
+					aria-pressed={figures}
+					title="Figures on the page"
+					onClick={() => setAdminFigures(!figures)}
+				>
+					<ChartNoAxesColumn aria-hidden="true" />
+					<span className="admin-bar__word">Figures</span>
+				</button>
+			)}
 			<button type="button" className="admin-bar__item admin-bar__wide" onClick={openCommandBar}>
 				<Search aria-hidden="true" />
 				<span>Find</span>

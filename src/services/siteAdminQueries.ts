@@ -188,6 +188,25 @@ export async function runAction(queryClient: QueryClient, resource: string, name
 }
 
 /** The command bar's record search. */
+/**
+ * "Planned by" for the banners a page draws (the figures, FiguresLayer.tsx):
+ * the Django admin list's own column, found by its name, for these ids. An
+ * API whose list has no such column answers nothing, and no pill is drawn.
+ */
+export async function fetchPlannedBy(resource: string, ids: readonly string[], signal?: AbortSignal): Promise<Record<string, string>> {
+	const list = await siteAdminFetch<AdminList>(`${resource}?id__in=${ids.join(",")}`, { signal })
+	const at = list.columns.findIndex((column) => column.name === "planned_by")
+	if (at < 0) return {}
+	const wanted = new Set(ids)
+	const answer: Record<string, string> = {}
+	for (const row of list.rows) {
+		const cell = row.cells[at]
+		// Only the rows asked for: a server that ignored the filter must not label the wrong banner.
+		if (wanted.has(String(row.id)) && (typeof cell === "string" || typeof cell === "number")) answer[String(row.id)] = String(cell)
+	}
+	return answer
+}
+
 export function searchRecords(query: string, signal?: AbortSignal): Promise<{ groups: SearchGroup[] }> {
 	return siteAdminFetch(`search?q=${encodeURIComponent(query)}`, { signal })
 }
