@@ -151,7 +151,7 @@ describe("the board on a phone", () => {
 	})
 })
 
-describe("Starts soon on Today", () => {
+describe("Up next on Today", () => {
 	it("lists what starts on Global in the next 14 days, saying which dates are estimated", () => {
 		fetchMock.mockResolvedValue(answer(200, SCHEMA))
 		renderWith(<StartsSoon />, [

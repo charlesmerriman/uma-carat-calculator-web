@@ -5,8 +5,10 @@
  * (OnThisPage.tsx).
  *
  * The page is read when the bar draws, again when the list is opened
- * (`reread`), and a moment after a scroll, since a page like the Timeline
- * draws more cards as it goes.
+ * (`reread`), and a moment after a scroll or after the page's own elements
+ * change (another route, a filter, more cards), since a page like the
+ * Timeline draws more as it goes. The bar's "On this page" and the figures
+ * ride the same re-read.
  */
 
 import { useEffect, useState } from "react"
@@ -35,8 +37,19 @@ export function usePageAttention(): { groups: PageAttentionGroup[]; total: numbe
 		}
 		// Capture: an inner scroller's scroll does not bubble.
 		document.addEventListener("scroll", onScroll, { capture: true, passive: true })
+		// The page can change with no scroll at all: another route, a filter, a
+		// fold opened, more cards loaded. Its own elements changing is the signal;
+		// the admin's (the bar, the editor, the figures) are not the page.
+		const observer = typeof MutationObserver === "function"
+			? new MutationObserver((changes) => {
+				const pageChanged = changes.some((change) => !(change.target instanceof Element && change.target.closest("[data-admin-chrome]")))
+				if (pageChanged) onScroll()
+			})
+			: null
+		observer?.observe(document.body, { childList: true, subtree: true })
 		return () => {
 			window.clearTimeout(timer)
+			observer?.disconnect()
 			document.removeEventListener("scroll", onScroll, { capture: true })
 		}
 	}, [])

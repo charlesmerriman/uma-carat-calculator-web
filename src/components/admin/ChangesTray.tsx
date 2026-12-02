@@ -10,8 +10,9 @@
  * conflict the usual way.
  */
 
+import { useState } from "react"
 import { Send, X } from "lucide-react"
-import { dropFromTray, useTray, type TrayEdit } from "../../services/adminTray"
+import { clearTray, dropFromTray, useTray, type TrayEdit } from "../../services/adminTray"
 import { openAdminEditor } from "./adminSelection"
 import { usePublishTray, type TrayPublishing } from "./publishTray"
 import { SaveImpact } from "./form/SaveImpact"
@@ -42,6 +43,8 @@ export const ChangesTray = ({ publishing }: ChangesTrayProps = {}) => {
 	const edits = useTray()
 	const own = usePublishTray()
 	const { busy, message, publishAll } = publishing ?? own
+	// Drop all asks once, in its own words: one press too many loses every edit set aside.
+	const [dropping, setDropping] = useState(false)
 	if (edits.length === 0) return null
 
 	return (
@@ -71,10 +74,24 @@ export const ChangesTray = ({ publishing }: ChangesTrayProps = {}) => {
 					</li>
 				))}
 			</ul>
-			<button type="button" className={ADMIN_ACCENT} disabled={busy} onClick={() => void publishAll()}>
-				<Send className="h-4 w-4" aria-hidden="true" />
-				{busy ? "Publishing" : "Publish all"}
-			</button>
+			<div className="flex items-center gap-2">
+				<button
+					type="button"
+					className={`${ADMIN_QUIET} ${ADMIN_SMALL}`}
+					disabled={busy}
+					onBlur={() => setDropping(false)}
+					onClick={() => {
+						if (dropping) clearTray()
+						setDropping(!dropping)
+					}}
+				>
+					{dropping ? `Drop all ${edits.length}?` : "Drop all"}
+				</button>
+				<button type="button" className={`${ADMIN_ACCENT} ml-auto`} disabled={busy} onClick={() => void publishAll()}>
+					<Send className="h-4 w-4" aria-hidden="true" />
+					{busy ? "Publishing" : "Publish all"}
+				</button>
+			</div>
 			{message && <p role="status" className="admin-ink-2 text-xs">{message}</p>}
 		</section>
 	)

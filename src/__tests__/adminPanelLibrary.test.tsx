@@ -145,6 +145,25 @@ describe("the table's drawing", () => {
 		expect(screen.getByRole("link", { name: first.label })).toHaveAttribute("href", `/app/admin/content/bannertimeline/${first.id}`)
 	})
 
+	it("hides the columns an editor unticks, remembers them, and never offers to hide the name", async () => {
+		routeFetch(GROUPED)
+		const first = renderLibrary("/app/admin/content/bannertimeline")
+		const second = LIST_WINDOWS.columns[1].label
+		expect(await screen.findByRole("columnheader", { name: second })).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Columns" }))
+		const list = screen.getByRole("group", { name: "Columns shown" })
+		// The name is the row's link: it is not on the list.
+		expect(within(list).queryByRole("checkbox", { name: LIST_WINDOWS.columns[0].label })).toBeNull()
+		fireEvent.click(within(list).getByRole("checkbox", { name: second }))
+		expect(screen.queryByRole("columnheader", { name: second })).toBeNull()
+		expect(screen.getByRole("link", { name: LIST_WINDOWS.rows[0].label })).toBeInTheDocument()
+		// The same table, opened again on this device.
+		first.unmount()
+		renderLibrary("/app/admin/content/bannertimeline")
+		await screen.findByRole("link", { name: LIST_WINDOWS.rows[0].label })
+		expect(screen.queryByRole("columnheader", { name: second })).toBeNull()
+	})
+
 	it("offers no grid for a table that is not pictures", async () => {
 		routeFetch(GROUPED)
 		renderLibrary("/app/admin/content/bannertimeline")

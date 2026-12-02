@@ -31,10 +31,10 @@
  * bordered file. The choice is remembered on the device.
  */
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, ExternalLink, LayoutGrid, Plus, Rows3, Search, Sparkles, X } from "lucide-react"
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Columns3, ExternalLink, LayoutGrid, Plus, Rows3, Search, Sparkles, X } from "lucide-react"
 import { useAttention, useRecord, useResourceList, publish, siteAdminKeys, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { siteAdminFetch } from "../../../services/siteAdminFetchCalls"
 import type { AdminRecord, DisplayValue } from "../../../types/siteAdmin"
@@ -79,6 +79,8 @@ function Cell({ name, value }: { name: string; value: DisplayValue }) {
 const GRID_KINDS: Record<string, "uma" | "card"> = { uma: "uma", supportcard: "card" }
 
 const VIEW_KEY = "uma-planner-admin-library-view"
+/** The columns an editor has hidden, by table: `{ bannertimeline: ["schedule_offset_display"] }`. */
+const COLUMNS_KEY = "uma-planner-admin-library-columns"
 
 /**
  * A tile's art, in the site's own frame. The list sends only the bordered
@@ -196,6 +198,43 @@ export const LibraryTable = ({ section }: { section: string }) => {
 			// Remembered for this page only.
 		}
 	}
+	// The columns hidden on each table, remembered on the device the same way.
+	const [hidden, setHidden] = useState<Record<string, string[]>>(() => {
+		try {
+			const stored: unknown = JSON.parse(localStorage.getItem(COLUMNS_KEY) ?? "{}")
+			return stored && typeof stored === "object" ? (stored as Record<string, string[]>) : {}
+		} catch {
+			return {}
+		}
+	})
+	const hiddenHere = hidden[resource] ?? []
+	const toggleColumn = (name: string) => {
+		const next = { ...hidden, [resource]: hiddenHere.includes(name) ? hiddenHere.filter((item) => item !== name) : [...hiddenHere, name] }
+		setHidden(next)
+		try {
+			localStorage.setItem(COLUMNS_KEY, JSON.stringify(next))
+		} catch {
+			// Remembered for this page only.
+		}
+	}
+	// The Columns list closes on a press anywhere else and on Escape.
+	const [choosing, setChoosing] = useState(false)
+	const columnsRef = useRef<HTMLDivElement>(null)
+	useEffect(() => {
+		if (!choosing) return
+		const onDown = (event: PointerEvent) => {
+			if (!columnsRef.current?.contains(event.target as Node)) setChoosing(false)
+		}
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setChoosing(false)
+		}
+		document.addEventListener("pointerdown", onDown, true)
+		document.addEventListener("keydown", onKey)
+		return () => {
+			document.removeEventListener("pointerdown", onDown, true)
+			document.removeEventListener("keydown", onKey)
+		}
+	}, [choosing])
 
 	if (list.isPending) return <OguriSpinner />
 	if (list.isError) return <p role="alert" className="admin-error text-sm">{list.error.message}</p>
@@ -220,11 +259,13 @@ export const LibraryTable = ({ section }: { section: string }) => {
 	// The columns as drawn: a picture first, whatever place the API lists it in.
 	// Each keeps its own index into a row's cells, and its own `order_index`
 	// for the sort, so only the drawing moves.
-	const columns = data.columns
+	const everyColumn = data.columns
 		.map((column, index) => ({ column, index, picture: data.rows.some((row) => isPicture(row.cells[index])) }))
 		.sort((a, b) => Number(b.picture) - Number(a.picture))
 	// The column a row's link sits in: the first that is not a picture.
-	const nameAt = columns.find((item) => !item.picture)?.index ?? 0
+	const nameAt = everyColumn.find((item) => !item.picture)?.index ?? 0
+	// What the editor has hidden is not drawn. The name always is: it is the row's link.
+	const columns = everyColumn.filter((item) => item.index === nameAt || !hiddenHere.includes(item.column.name))
 	const gridKind = GRID_KINDS[resource]
 	const asGrid = Boolean(gridKind) && view === "grid"
 	// The rows a needs-attention check names, for the grid's mark.
@@ -323,6 +364,23 @@ export const LibraryTable = ({ section }: { section: string }) => {
 					<div role="group" aria-label="View" className="admin-seg">
 						<button type="button" aria-pressed={!asGrid} onClick={() => chooseView("table")}><Rows3 aria-hidden="true" />Table</button>
 						<button type="button" aria-pressed={asGrid} onClick={() => chooseView("grid")}><LayoutGrid aria-hidden="true" />Grid</button>
+					</div>
+				)}
+				{!asGrid && everyColumn.length > 2 && (
+					<div ref={columnsRef} className="relative">
+						<button type="button" aria-label="Columns" title="Columns" aria-expanded={choosing} className={`${ADMIN_BUTTON} ${ADMIN_ICON}`} onClick={() => setChoosing(!choosing)}>
+							<Columns3 aria-hidden="true" />
+						</button>
+						{choosing && (
+							<div className="admin-menu" role="group" aria-label="Columns shown">
+								{everyColumn.filter((item) => item.index !== nameAt).map(({ column }) => (
+									<label key={column.name} className="admin-menu__row">
+										<input type="checkbox" className="admin-tick" checked={!hiddenHere.includes(column.name)} onChange={() => toggleColumn(column.name)} />
+										{column.label}
+									</label>
+								))}
+							</div>
+						)}
 					</div>
 				)}
 			</div>

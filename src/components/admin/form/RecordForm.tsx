@@ -47,13 +47,13 @@
 
 import { useEffect, useState, type ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { ListPlus, Save } from "lucide-react"
+import { ListPlus, Save, Undo2 } from "lucide-react"
 import type { AdminRecord, DeletePreview, WireValue } from "../../../types/siteAdmin"
-import { setFormUnsaved } from "../../../services/adminUndo"
+import { lastWrite, setFormUnsaved } from "../../../services/adminUndo"
 import { setPreviews } from "../../../services/adminPreviewStore"
 import { addToTray, dropFromTray, trayEditFor, useTray } from "../../../services/adminTray"
 import { SiteAdminError, type SiteAdminSchema } from "../../../services/siteAdminFetchCalls"
-import { siteAdminKeys, usePublish } from "../../../services/siteAdminQueries"
+import { revertChange, siteAdminKeys, undoLastWrite, usePublish } from "../../../services/siteAdminQueries"
 import { AdminDialog } from "./AdminDialog"
 import { FieldInput } from "./FieldInput"
 import { InlineRows } from "./InlineRows"
@@ -64,7 +64,7 @@ import type { EditorSeed } from "../adminSelection"
 import { SourceLinks } from "./SourceLinks"
 import { EMPTY_DRAFT, addRow, errorsByKey, fieldValue, isDirty, rebase, setField, setNewRowField, toSaveBody, type Draft } from "./draft"
 import { ChangeList } from "../panel/ChangeList"
-import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY, ADMIN_QUIET, adminCount } from "./adminStyles"
+import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY, ADMIN_QUIET, ADMIN_SMALL, adminCount } from "./adminStyles"
 
 interface RecordFormProps {
 	record: AdminRecord
@@ -164,6 +164,9 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, 
 	const [saving, setSaving] = useState(false)
 	const [problem, setProblem] = useState<Problem | null>(null)
 	const [saved, setSaved] = useState(false)
+	// The trail row the last save wrote, for the Undo beside "Saved". None for a save that changed nothing.
+	const [savedChange, setSavedChange] = useState<number | null>(null)
+	const queryClient = useQueryClient()
 	const [token] = useState(() => Symbol("record form"))
 	const [tab, setTab] = useState(DETAILS)
 	const [seenVersion, setSeenVersion] = useState(loaded.version)
@@ -180,7 +183,7 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, 
 	// Only content waits in the tray (tier A); a person's record saves at once.
 	// Read from the schema the panel and the window have already loaded: no
 	// request of the form's own (none at all if it isn't there yet).
-	const schema = useQueryClient().getQueryData<SiteAdminSchema>(siteAdminKeys.schema)
+	const schema = queryClient.getQueryData<SiteAdminSchema>(siteAdminKeys.schema)
 	const trayable = record.id !== null && schema?.resources.find((item) => item.name === record.resource)?.tier === "A"
 
 	// A newer copy handed in from outside: shown when nothing would be lost.
@@ -215,6 +218,7 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, 
 			setPictures({})
 			setProblem(null)
 			setSaved(true)
+			setSavedChange(next.saved_change ?? null)
 			if (base.id !== null) dropFromTray(base.resource, base.id)
 			onSaved?.(next)
 		} catch (failure) {
@@ -238,6 +242,34 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, 
 	const update = (next: Draft) => {
 		setDraft(next)
 		setSaved(false)
+	}
+
+	/**
+	 * Undo the save this form just made. It is Ctrl+Z when that save is still
+	 * the tab's last write; if another write followed it (a batch from the bar,
+	 * say), it reverts this save's own trail row, as History's Undo would. Either
+	 * way the write goes through siteAdminQueries and is noted there, and a
+	 * refusal (an add, a save that removed rows) says why in the server's words.
+	 */
+	const undoSave = async () => {
+		if (savedChange === null) return
+		setSaving(true)
+		setErrors(new Map())
+		try {
+			const last = lastWrite()
+			if (last?.kind === "change" && last.id === savedChange) {
+				const result = await undoLastWrite(queryClient)
+				if (result && !result.ok) throw new Error(result.message)
+			} else {
+				await revertChange(queryClient, { id: savedChange, resource: record.resource })
+			}
+			setSaved(false)
+			setSavedChange(null)
+		} catch (failure) {
+			setErrors(new Map([["", [failure instanceof Error ? failure.message : "The undo failed."]]]))
+		} finally {
+			setSaving(false)
+		}
 	}
 	const formErrors = errors.get("") ?? []
 	const readOnly = !record.can.change
@@ -319,6 +351,12 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, 
 				<span className="mr-auto flex min-h-5 items-center gap-2 text-sm text-(--admin-ink-2)" aria-live="polite">
 					{inTray ? "In changes" : dirty ? "Unsaved changes" : saved ? "Saved" : ""}
 					{dirty && <span className={adminCount("accent")} aria-label={`${edits} edited`}>{edits}</span>}
+					{saved && !dirty && !inTray && savedChange !== null && (
+						<button type="button" className={`${ADMIN_QUIET} ${ADMIN_SMALL}`} disabled={saving} onClick={() => void undoSave()}>
+							<Undo2 aria-hidden="true" />
+							Undo
+						</button>
+					)}
 				</span>
 				<div className="flex items-center justify-end gap-2">
 				{dirty && (

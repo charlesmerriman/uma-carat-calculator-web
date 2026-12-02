@@ -35,6 +35,8 @@ vi.mock("../services/AuthContext", () => ({ useAccount: () => auth }))
 const ACCOUNT = { username: "fixture_admin", site_admin: { on: true, sections: ["content", "history"], pages: ["today", "schedule", "library", "history"] } } as unknown as Account
 
 const fetchMock = vi.fn()
+/** What the change trail answers: the fixture, or a test's own rows. */
+let trail: unknown = CHANGES_BATCH
 const answer = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body }) as unknown as Response
 
 function routes() {
@@ -44,7 +46,7 @@ function routes() {
 		const method = init?.method ?? "GET"
 		if (path === "schema") return answer(200, SCHEMA)
 		if (path === "search") return answer(200, SEARCH)
-		if (path === "changes" && method === "GET") return answer(200, CHANGES_BATCH)
+		if (path === "changes" && method === "GET") return answer(200, trail)
 		if (path === "bannertimeline" && method === "GET") return answer(200, LIST_WINDOWS)
 		if (path === "attention") return answer(200, { checks: [], built_at: "" })
 		if (path.endsWith("/actions/set-field")) {
@@ -100,6 +102,7 @@ beforeEach(() => {
 	clearAdminFlags()
 	clearPicks()
 	auth.account = ACCOUNT
+	trail = CHANGES_BATCH
 	routes()
 })
 afterEach(() => {
@@ -167,6 +170,18 @@ describe("the command bar", () => {
 		// The tool is first, so Enter runs it.
 		fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" })
 		expect(ran).toHaveBeenCalledTimes(1)
+	})
+
+	it("never lists a record this account has since deleted", async () => {
+		const [newest, older] = CHANGES_BATCH.results
+		// The newest row for one uma is its delete; its older change row must not bring it back.
+		trail = { ...CHANGES_BATCH, results: [{ ...newest, id: 99, action: "delete" }, newest, older] }
+		act(() => setAdminMode(true))
+		renderIn(<CommandBar />)
+		fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })
+		const lately = await screen.findByRole("group", { name: "You changed lately" })
+		// The one row left is the lit one, so its text ends with the Enter key cap.
+		expect(within(lately).getAllByRole("option").map((row) => row.textContent)).toEqual([`${older.label}UmaEnter`])
 	})
 
 	it("goes to a panel page by its name", () => {

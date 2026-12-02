@@ -3300,7 +3300,9 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   under the navbar to above the bar, opened on the side away from the click and swapped with
   one button (remembered per device). It floats; it is never a column. The form inside is
   `RecordForm variant="window"`: tabs (Details, each inline, each Django fieldset marked
-  `site-tab`, History), a foot row with Save, and a More menu (the panel page, the Django
+  `site-tab`, History), a foot row with Save (and, after a save, Undo beside "Saved": Ctrl+Z
+  when that save is still the tab's last write, else that save's own trail row reverted),
+  and a More menu (the panel page, the Django
   admin, Delete). The whole screen on a phone.
 - **The Admin panel** is a place (`navPlaces.ts`, `gate: "admin"`), on the desktop bar only;
   on a phone it is a menu row and the bar's Panel item (the phone row stays at five
@@ -3329,8 +3331,9 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   are ready; `AttentionList` in the API's two urgency groups; the latest changes; the bot's
   posts; one New menu). **Schedule** (the board, below). **Library** (`LibraryLayout`: the
   tables in the API's groups down a rail with their counts; `LibraryTable`: the Django admin's
-  own list, its search, filters, sort and pages in the address, a picture column, and a grid
-  for the pictured tables drawn with `FramedUma`/`FramedCard`; `RecordPage`: the form beside
+  own list, its search, filters, sort and pages in the address, a picture column, a Columns
+  list that hides columns per table on the device (never the name, which is the row's link),
+  and a grid for the pictured tables drawn with `FramedUma`/`FramedCard`; `RecordPage`: the form beside
   an "On the Timeline" card that shows unsaved values, and the record's last changes).
   **History** (`ChangeList`: a row a change with each field's old and new value and Undo,
   under a heading a day, filtered by `q`, `days`, `by` and `source` in the address; the Django
@@ -3390,7 +3393,8 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   with its version, draft and previews; it is kept in `localStorage` per account handle, shown
   "Not saved" through the preview overlay, and reopening the record starts from it. "Publish
   all" and the bar's own Publish are one send (`publishTray.ts`): one `/batch`; a 409 marks the
-  moved record, writes nothing and opens the list. Sign-out asks first.
+  moved record, writes nothing and opens the list. "Drop all" empties it on a second press.
+  Sign-out asks first.
 - **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin mode is on, caught
   in the capture phase so the site search's own Ctrl+K stays shut (its navbar button still
   works), or the bar's Find. Before a letter: the page's first tools, the records this account

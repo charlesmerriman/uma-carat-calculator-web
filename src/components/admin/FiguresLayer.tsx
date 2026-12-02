@@ -16,16 +16,17 @@
  * moves and the page's geometry is the same with the figures on.
  *
  * Nothing is asked for until the switch is on, and only for the banners the
- * page draws now (in page order, CHUNK at a time: the list route pages at
- * the Django admin's own size). A request that fails draws no pill.
+ * page draws (CHUNK at a time: the list route pages at the Django admin's own
+ * size), each id once. A request that fails draws no pill. Turning the switch
+ * off and on asks again, so a count is never older than the switch.
  *
  * A COMPUTER'S, NOT A PHONE'S: the phone's strip holds five items and has no
  * room for the switch, so below 640px the layer draws nothing.
  */
 
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
-import { useQueries } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { Users } from "lucide-react"
 import { fetchPlannedBy, siteAdminKeys } from "../../services/siteAdminQueries"
 import { pageTargetElements, selectRecordOnPage } from "./adminTargets"
@@ -99,40 +100,49 @@ const Figures = () => {
 		}
 	}, [])
 
-	// The banners on the page now, in page order, CHUNK ids a request.
+	// The banners on the page now. Each count is kept by id (`known`), so when
+	// the page draws more banners only the new ones are asked for and the pills
+	// already up stay up. An id is asked for once: a request that fails draws no
+	// pill and is not retried on every scroll.
+	const queryClient = useQueryClient()
+	const [known, setKnown] = useState<Record<string, string>>({})
+	const asked = useRef(new Set<string>())
 	const targets = PLANNED.map((resource) => ({ resource, elements: pageTargetElements(resource) }))
-	const chunks = targets.flatMap(({ resource, elements }) => {
-		const ids = [...elements.keys()]
-		const list: Array<{ resource: string; ids: string[] }> = []
-		for (let at = 0; at < ids.length; at += CHUNK) list.push({ resource, ids: ids.slice(at, at + CHUNK) })
-		return list
-	})
-	const planned = useQueries({
-		queries: chunks.map((chunk) => ({
-			queryKey: [...siteAdminKeys.resource(chunk.resource), "planned-by", chunk.ids.join(",")],
-			queryFn: ({ signal }: { signal: AbortSignal }) => fetchPlannedBy(chunk.resource, chunk.ids, signal),
-			staleTime: 60 * 1000,
-			retry: false,
-		})),
-	})
+	const wanted = targets.flatMap(({ resource, elements }) => [...elements.keys()].map((id) => `${resource}:${id}`)).join(",")
+	useEffect(() => {
+		for (const resource of PLANNED) {
+			const fresh = wanted.split(",").filter((key) => key.startsWith(`${resource}:`) && !asked.current.has(key)).map((key) => key.slice(resource.length + 1))
+			for (let at = 0; at < fresh.length; at += CHUNK) {
+				const ids = fresh.slice(at, at + CHUNK)
+				ids.forEach((id) => asked.current.add(`${resource}:${id}`))
+				void queryClient
+					.fetchQuery({
+						queryKey: [...siteAdminKeys.resource(resource), "planned-by", ids.join(",")],
+						queryFn: ({ signal }) => fetchPlannedBy(resource, ids, signal),
+						staleTime: 60 * 1000,
+						retry: false,
+					})
+					.then((answer) => setKnown((was) => ({ ...was, ...Object.fromEntries(Object.entries(answer).map(([id, cell]) => [`${resource}:${id}`, cell])) })))
+					.catch(() => {
+						// No pill for these; see above.
+					})
+			}
+		}
+	}, [wanted, queryClient])
 
 	const inView = (box: DOMRect) => box.width > 0 && box.bottom > 0 && box.top < window.innerHeight
 
 	const pills: Pill[] = []
-	chunks.forEach((chunk, index) => {
-		const answer = planned[index]?.data
-		if (!answer) return
-		const elements = targets.find((target) => target.resource === chunk.resource)?.elements
-		for (const id of chunk.ids) {
-			const cell = answer[id]
-			const element = elements?.get(id)
-			const box = element?.getBoundingClientRect()
+	for (const { resource, elements } of targets) {
+		for (const [id, element] of elements) {
+			const cell = known[`${resource}:${id}`]
+			const box = element.getBoundingClientRect()
 			// On the box's bottom edge, at its left: under the banner it counts.
-			if (cell && element && box && inView(box) && onShow(element, box.left + 24, box.bottom - 18)) {
-				pills.push({ key: `${chunk.resource}:${id}`, words: plannedWords(cell), top: box.bottom - 11, left: box.left + 14 })
+			if (cell && inView(box) && onShow(element, box.left + 24, box.bottom - 18)) {
+				pills.push({ key: `${resource}:${id}`, words: plannedWords(cell), top: box.bottom - 11, left: box.left + 14 })
 			}
 		}
-	})
+	}
 
 	// One dot a record, however many checks name it; its title lists them.
 	const dots = new Map<string, Dot>()

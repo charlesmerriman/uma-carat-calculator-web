@@ -134,7 +134,7 @@ export function pageTargetElements(resource: string): Map<string, HTMLElement> {
 	return new Map(pageTargets(resource).map((target) => [target.id, target.element]))
 }
 
-/** The ids of one kind of record drawn on the page now (the window's "On this page"). */
+/** The ids of one kind of record drawn on the page now (the bar's "Needs attention"). */
 export function pageRecordIds(resource: string): Set<string> {
 	return new Set(pageTargets(resource).map((target) => target.id))
 }

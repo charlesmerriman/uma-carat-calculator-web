@@ -161,10 +161,12 @@ const CommandDialog = ({ onClose }: { onClose: () => void }) => {
 		const seen = new Set<string>()
 		const lately: Item[] = []
 		for (const change of mine.data?.results ?? []) {
-			if (!change.is_you || !change.resource || change.action === "delete") continue
+			if (!change.is_you || !change.resource) continue
 			const key = `${change.resource}:${change.object_id}`
 			if (seen.has(key) || !resourceOf(change.resource)) continue
+			// Seen before the delete is skipped: the record's older rows must not list what is gone.
 			seen.add(key)
+			if (change.action === "delete") continue
 			lately.push(recordItem(change.resource, change.object_id, change.label, resourceOf(change.resource)?.section ?? null))
 			if (lately.length === LATELY) break
 		}

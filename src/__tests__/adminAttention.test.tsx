@@ -3,7 +3,7 @@
  * check linking to the Library by its key, the game files' missing cards
  * opening a prefilled add, "Show dismissed" with its Undo, the bot's next
  * posts, a record's own issues with "Mark as fine" (which Ctrl+Z refuses to
- * reach past), the Library's chip, and the window's "On this page". Every
+ * reach past), the Library's chip, and the bar's "Needs attention". Every
  * answer is a real one (fixtures/siteAdmin/, dumped from the engine).
  */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
