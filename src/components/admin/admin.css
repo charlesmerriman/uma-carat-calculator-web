@@ -1387,6 +1387,30 @@ html[data-admin-view] #root {
 	align-items: start;
 }
 
+/* A list with a narrow column of cards beside it (History). */
+.admin-two--aside {
+	grid-template-columns: minmax(0, 1fr) 18.5rem;
+}
+
+/* One column where two would squeeze: a class and not an inline style, so
+   this rule can win. */
+@media (max-width: 899px) {
+	.admin-two,
+	.admin-two--aside {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* A lane's heading on the schedule board: over the today line, on the card's
+   own ground, so the line never runs through its words. */
+.admin-sched-heading {
+	position: relative;
+	z-index: 11;
+	width: fit-content;
+	padding-right: 0.5rem;
+	background: var(--admin-card);
+}
+
 /* A needs-attention row: its count, what it is, the way in. Every count ends
    on one edge and every button on another, whatever the title's length. */
 .admin-attn {

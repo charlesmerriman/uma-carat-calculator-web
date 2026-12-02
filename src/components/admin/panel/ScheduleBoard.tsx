@@ -212,13 +212,15 @@ export const ScheduleBoard = () => {
 						{today >= 0 && today <= 1 && (
 							<div aria-label="Today" className="pointer-events-none absolute top-6 bottom-0 z-10 w-0.5" style={{ left: `${today * 100}%`, background: "var(--admin-bad)" }} />
 						)}
-						<h3 className="admin-heading pb-1">Banner windows</h3>
+						<h3 className="admin-heading admin-sched-heading pb-1">Banner windows</h3>
 						<div aria-label="Banner windows">
 							{layout.banners.map((lane, index) => (
 								<Lane key={index} bars={lane} picked={picked} moves={moves} onPick={pick} range={range} />
 							))}
 						</div>
-						<h3 className="admin-heading mt-2 border-t border-(--admin-line) pt-2 pb-1">Champions Meetings and League of Heroes</h3>
+						<div className="mt-2 border-t border-(--admin-line) pt-2">
+							<h3 className="admin-heading admin-sched-heading pb-1">Champions Meetings and League of Heroes</h3>
+						</div>
 						<div aria-label="Champions Meetings and League of Heroes">
 							{layout.races.map((lane, index) => (
 								<Lane key={index} bars={lane} picked={picked} moves={moves} onPick={pick} range={range} />

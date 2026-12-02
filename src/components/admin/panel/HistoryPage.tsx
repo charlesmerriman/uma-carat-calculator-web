@@ -93,7 +93,7 @@ export const HistoryPage = () => {
 	const filtered = Boolean(params.get("q") || source || days || params.get("by"))
 
 	return (
-		<div className="admin-two text-(--admin-ink)" style={{ gridTemplateColumns: "minmax(0, 1fr) 18.5rem" }}>
+		<div className="admin-two admin-two--aside text-(--admin-ink)">
 			<section className="flex min-w-0 flex-col gap-3" aria-labelledby="history">
 				<h2 id="history" className="sr-only">History</h2>
 				<div className="flex flex-wrap items-center gap-2">
