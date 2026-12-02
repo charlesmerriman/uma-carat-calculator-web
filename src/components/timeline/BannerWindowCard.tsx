@@ -53,6 +53,13 @@ type BannerWindowCardProps = {
 	storyEvents?: StoryEvent[]
 	/** Limited-time Legend Race events starting in this window, one row each. */
 	legendRaceEvents?: LegendRaceEvent[]
+	/**
+	 * The Legend Race event a deep link names (?focus=legend-624), when this
+	 * card is the link's row. The landing and the highlight then go to that
+	 * event's bars beneath the card, not to the card: on a phone the card's top
+	 * leaves them a screen or two below the fold.
+	 */
+	focusedLegendEvent?: number | null
 } & TimelineFocusProps
 
 export function BannerWindowCard({
@@ -64,9 +71,13 @@ export function BannerWindowCard({
 	legendRaces = [],
 	storyEvents = [],
 	legendRaceEvents = [],
+	focusedLegendEvent = null,
 	focusRef,
 	isFocused = false,
 }: BannerWindowCardProps) {
+	// Only when the event really is beneath this card: otherwise the card keeps
+	// the landing, so a link can never scroll to nothing.
+	const legendTarget = legendRaceEvents.some((event) => event.id === focusedLegendEvent) ? focusedLegendEvent : null
 	const countdownLabel = getCountdownLabel(group.start_date, group.end_date, today)
 	// A campaign strip sits flush above the card, so the card's own top corners
 	// have to square off or the two render as separate boxes with a seam between.
@@ -136,8 +147,8 @@ export function BannerWindowCard({
 		// beneath it, so the panel's corners on that side square off, or the two
 		// render as separate boxes with a seam between.
 		<TimelineCard
-			focusRef={focusRef}
-			isFocused={isFocused}
+			focusRef={legendTarget === null ? focusRef : undefined}
+			isFocused={legendTarget === null && isFocused}
 			panelClassName={`${attachedEvent ? "rounded-t-none" : ""} ${hasStrip ? "rounded-b-none" : ""}`}
 			before={attachedEvent && <AnniversaryEventStrip event={attachedEvent} stepUps={stepUps} />}
 			// Outside the panel, so the art row above can't grow.
@@ -150,7 +161,14 @@ export function BannerWindowCard({
 							...rateUpBanners.map((banner) => (
 								<RateUpRow key={banner.id} banner={banner} label={rateUpBanners.length > 1 ? banner.name : null} />
 							)),
-							...legendRaceEvents.map((event) => <LegendRaceEventRow key={`legend-${event.id}`} event={event} />),
+							...legendRaceEvents.map((event) => (
+								<LegendRaceEventRow
+									key={`legend-${event.id}`}
+									event={event}
+									focusRef={event.id === legendTarget ? focusRef : undefined}
+									isFocused={event.id === legendTarget && isFocused}
+								/>
+							)),
 						]}
 					/>
 				)

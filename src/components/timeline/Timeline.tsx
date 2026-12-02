@@ -50,6 +50,7 @@ import type { TimelineFocusProps, TimelineMarker, TimelineRow } from "./timeline
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { TIMELINE_FOCUS_PARAM, parseTimelineFocus } from "../../utils/timelineFocus"
+import type { TimelineRowFocus } from "../../utils/timelineFocus"
 import { refForRaceEvent } from "../../utils/pvpEvent"
 import { legendRacesByBanner } from "../../utils/dailyLegendRaces"
 import { storyEventMatchesSearch, storyEventsByBanner } from "../../utils/storyEvents"
@@ -423,7 +424,32 @@ export const Timeline = () => {
 	// the dependency lists below, and a fresh object each render would defeat
 	// every one of them.
 	const focusParam = searchParams.get(TIMELINE_FOCUS_PARAM)
-	const focus = useMemo(() => parseTimelineFocus(focusParam), [focusParam])
+	const linkFocus = useMemo(() => parseTimelineFocus(focusParam), [focusParam])
+	// Story events by the banner they run with (below) and this both read it.
+	// In Admin view the events players don't see join the list, each marked
+	// and with its switch (notes/carat-data-sheet-plan.md, PR 8). Null for a
+	// player: the admin chunk fills it.
+	const adminEvents = useAdminTimelineEvents()
+	/**
+	 * The ROW the link is aimed at. A Legend Race event has no row of its own:
+	 * its bars sit beneath the banner card running when it starts, so a link to
+	 * one (?focus=legend-624, from its card on the Legend Races page) becomes a
+	 * focus on that banner here. Everything that finds a row (past or future,
+	 * the reveal window, the page) then works as it does for a banner link, and
+	 * `focusedLegendEvent` tells the card which of its bars to land on.
+	 *
+	 * Null for an event the Timeline doesn't draw: no banner was running at its
+	 * start, or an editor hid it (Admin view still draws it, so it resolves there).
+	 */
+	const focus = useMemo<TimelineRowFocus | null>(() => {
+		if (linkFocus === null) return null
+		if (linkFocus.kind !== "legend") return { kind: linkFocus.kind, id: linkFocus.id }
+		const event = (legendRaceEventData ?? []).find((candidate) => candidate.id === linkFocus.id)
+		if (!event || event.banner_timeline == null) return null
+		if (event.on_timeline === false && !adminEvents) return null
+		return { kind: "banner", id: event.banner_timeline }
+	}, [linkFocus, legendRaceEventData, adminEvents])
+	const focusedLegendEvent = focus !== null && linkFocus?.kind === "legend" ? linkFocus.id : null
 
 	/**
 	 * Whether the focus target is behind us — null when there is no focus, or
@@ -489,10 +515,7 @@ export const Timeline = () => {
 
 	// Story events by the banner they run with. Each shows as a row beneath
 	// that banner's card. Defaulted for test fixtures and older payloads.
-	// In Admin view the events players don't see join them, each marked and
-	// with its switch (notes/carat-data-sheet-plan.md, PR 8). Null for a
-	// player: the admin chunk fills it.
-	const adminEvents = useAdminTimelineEvents()
+	// In Admin view the hidden ones join them (`adminEvents`, above).
 	// Limited-time Legend Race events by the banner running when each starts,
 	// one row each (the API places them). An editor's Hide takes one off for
 	// players; Admin view keeps it, with its switch off, as it does a story event.
@@ -1324,6 +1347,7 @@ export const Timeline = () => {
 							legendRaceEvents={row.group.banners.flatMap(
 								(banner) => legendRaceEventsForBanner.get(banner.id) ?? []
 							)}
+							focusedLegendEvent={focusedLegendEvent}
 							{...focusProps}
 						/>
 					)

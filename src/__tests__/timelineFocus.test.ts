@@ -53,6 +53,7 @@ describe('parseTimelineFocus', () => {
       { kind: 'anniversary' as const, id: 17 },
       { kind: 'cm' as const, id: 12 },
       { kind: 'loh' as const, id: 7 },
+      { kind: 'legend' as const, id: 624 },
     ]) {
       expect(parseTimelineFocus(formatTimelineFocus(focus))).toEqual(focus)
     }

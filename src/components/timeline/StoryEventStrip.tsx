@@ -93,20 +93,7 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 				{/* No claim date: players read it as the event's start (Daptrius,
 				    2026-11-18). The row sits under its banner, which carries the dates. */}
 				{line && <p className="mt-0.5 text-sm text-gray-400">{line}</p>}
-				{rewards.length > 0 && (
-					<div className="mt-2 flex flex-wrap items-center gap-1.5">
-						<span className="mr-0.5 text-xs font-semibold text-gray-400">Event rewards</span>
-						{rewards.map((reward) => (
-							<span
-								key={reward}
-								data-size="xs"
-								className="tl-pill border-gray-600 bg-gray-700 px-2.5 text-[13px] font-semibold whitespace-nowrap text-gray-100"
-							>
-								{reward}
-							</span>
-						))}
-					</div>
-				)}
+				<EventRewards rewards={rewards} />
 			</div>
 			{event.cards.length + umas.length > 0 && (
 				<div className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap md:flex-nowrap">
@@ -119,6 +106,30 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 				</div>
 			)}
 		</section>
+	)
+}
+
+/**
+ * "Event rewards" and what the event pays, a chip each (storyEventRewards
+ * words them). Shared by every row of the strip that pays something: a story
+ * event's row and each race of a Legend Race event (LegendRaceEventRow).
+ * Nothing when it pays nothing.
+ */
+export function EventRewards({ rewards }: { rewards: string[] }) {
+	if (rewards.length === 0) return null
+	return (
+		<div className="mt-2 flex flex-wrap items-center gap-1.5">
+			<span className="mr-0.5 text-xs font-semibold text-gray-400">Event rewards</span>
+			{rewards.map((reward) => (
+				<span
+					key={reward}
+					data-size="xs"
+					className="tl-pill border-gray-600 bg-gray-700 px-2.5 text-[13px] font-semibold whitespace-nowrap text-gray-100"
+				>
+					{reward}
+				</span>
+			))}
+		</div>
 	)
 }
 
