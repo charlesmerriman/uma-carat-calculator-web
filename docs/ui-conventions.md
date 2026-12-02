@@ -3287,10 +3287,14 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   while Admin view is on. It floats and never pushes the page. A page's tools join it through
   `useAdminTools(owner, tools)` (`adminTools.ts`): a tool that names the table it adds to
   (`adds`) is listed under Add (hidden from an account that may not add there), every other
-  under Tools. Then Needs attention (this page's, `pageAttention.ts`), Changes (the tray) with
-  its Publish, Figures, Find (the command bar), Panel and the close. While tiles are picked
-  the middle is the edit-many controls. It sheds parts as the window narrows (measured:
-  1,252px full, 971px at 1024) and is a five-item strip on a phone, each list a sheet. A
+  under Tools. Then On this page (every kind of record the page draws, counted from the
+  page's own marks, `adminTargets.pageKinds`; a row opens the first of its kind), Needs
+  attention (this page's, `pageAttention.ts`), Changes (the tray) with its Publish, Figures,
+  Find (the command bar), Panel and the close. While tiles are picked the middle is the
+  edit-many controls. It sheds in three tiers as the window narrows (measured with
+  everything in it: 1,428px whole; the list arrows and key caps go at 1480, the long words at
+  1320, every word at 960, each button keeping its icon, count and title) and is a five-item
+  strip on a phone, each list a sheet. A
   "Live site" chip under `npm run dev:live`, since edits there are production's.
 - **The editor window** (`EditorCard.tsx`, `.admin-editor`): a window down one side, from
   under the navbar to above the bar, opened on the side away from the click and swapped with

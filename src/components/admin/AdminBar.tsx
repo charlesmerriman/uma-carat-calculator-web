@@ -21,6 +21,11 @@
  * the middle of the bar is the bulk controls, the same component the Library
  * uses above a table, and Clear brings the usual bar back.
  *
+ * ON THIS PAGE. Every kind of record the page draws that this account may
+ * open, with how many of each (read from the page's own marks, adminTargets.ts,
+ * when the bar draws, when the list opens and a moment after a scroll). A row
+ * opens the first of its kind; J and K step on from there.
+ *
  * FIGURES AND PUBLISH (notes/admin-overhaul-plan.md, PR 7). "Figures" is a
  * switch, off by default and remembered: the dots and counts FiguresLayer.tsx
  * draws on the page. "Publish" shows beside Changes while edits wait, and
@@ -35,7 +40,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
 import {
-	ChartNoAxesColumn, ChevronUp, Layers, LayoutDashboard, MousePointerClick, Plus, Search, Send, TriangleAlert, Wrench, X,
+	ChartNoAxesColumn, ChevronUp, Layers, LayoutDashboard, List, MousePointerClick, Plus, Search, Send, TriangleAlert, Wrench, X,
 	type LucideIcon,
 } from "lucide-react"
 import { isRemoteBackend } from "../../config/apiSource"
@@ -46,18 +51,19 @@ import { ChangesTray } from "./ChangesTray"
 import { OnThisPage } from "./OnThisPage"
 import { openCommandBar } from "./adminCommand"
 import { setAdminFigures, useAdminFigures } from "./adminFigures"
-import { RESOURCE_ICONS } from "./adminIcons"
+import { RESOURCE_ICONS, resourceIcon } from "./adminIcons"
 import { adminPlaceName } from "./adminPlace"
 import { clearPicks, useAdminPicks } from "./adminPicks"
 import { ADMIN_PANEL_PATH, isAdminPath } from "./adminRoutes"
 import { confirmLeaveEditor } from "./adminSelection"
+import { pageKinds, selectRecordOnPage } from "./adminTargets"
 import { useRegisteredAdminTools, type AdminTool } from "./adminTools"
 import { usePageAttention } from "./pageAttention"
 import { usePublishTray } from "./publishTray"
 import { BulkBar } from "./form/BulkBar"
-import { ADMIN_ACCENT, ADMIN_ICON, ADMIN_KBD, ADMIN_QUIET, ADMIN_SMALL, adminChip, adminCount } from "./form/adminStyles"
+import { ADMIN_ACCENT, ADMIN_ICON, ADMIN_KBD, ADMIN_QUIET, ADMIN_SMALL, adminChip, adminCount, capitalize } from "./form/adminStyles"
 
-type Menu = "add" | "tools" | "attention" | "changes"
+type Menu = "add" | "tools" | "page" | "attention" | "changes"
 
 /**
  * "Add a banner window" under an Add heading reads "Banner window". The whole
@@ -80,6 +86,8 @@ interface SlotProps {
 	title: string
 	/** Opens leftward: for a slot near the bar's right end. */
 	end?: boolean
+	/** Not on a phone's strip, which holds five items. */
+	wide?: boolean
 	/**
 	 * A long word's short form. With one, the word is hidden (not removed) in a
 	 * narrow window, where the icon and the count say it, and a phone's strip
@@ -90,11 +98,11 @@ interface SlotProps {
 }
 
 /** One item of the bar and the list it opens above itself. */
-const Slot = ({ id, open, toggle, icon: Icon, label, badge, title, end = false, short, children }: SlotProps) => (
-	<div className="admin-bar__slot">
+const Slot = ({ id, open, toggle, icon: Icon, label, badge, title, end = false, wide = false, short, children }: SlotProps) => (
+	<div className={`admin-bar__slot ${wide ? "admin-bar__slot--wide" : ""}`}>
 		<button type="button" className="admin-bar__item" title={label} aria-expanded={open === id} onClick={() => toggle(id)}>
 			<Icon aria-hidden="true" />
-			<span className={short ? "admin-bar__word" : undefined}>{label}</span>
+			<span className={short ? "admin-bar__label admin-bar__word" : "admin-bar__label"}>{label}</span>
 			{short && <span className="admin-bar__short" aria-hidden="true">{short}</span>}
 			{badge}
 			<ChevronUp aria-hidden="true" />
@@ -134,8 +142,8 @@ export const AdminBar = () => {
 	const others = tools.filter((tool) => !tool.adds)
 
 	const toggle = (id: Menu) => {
-		// Opening the list reads the page again: the Timeline draws more cards as it scrolls.
-		if (id === "attention") attention.reread()
+		// Opening a list of what the page draws reads the page again: the Timeline draws more cards as it scrolls.
+		if (id === "attention" || id === "page") attention.reread()
 		setOpen(open === id ? null : id)
 	}
 	const run = (tool: AdminTool) => {
@@ -164,6 +172,12 @@ export const AdminBar = () => {
 	}, [open])
 
 	const picking = picks.ids.length > 0
+	// What the page draws, by kind: only tables this account may open, named as the admin names them.
+	const kinds = onPanel ? [] : pageKinds().flatMap((kind) => {
+		const resource = schema.data?.resources.find((entry) => entry.name === kind.resource)
+		return resource ? [{ ...kind, label: capitalize(resource.label) }] : []
+	})
+	const onPage = kinds.reduce((sum, kind) => sum + kind.count, 0)
 
 	return (
 		<div ref={barRef} data-admin-chrome="" role="toolbar" aria-label="Admin" className="admin-bar">
@@ -210,9 +224,35 @@ export const AdminBar = () => {
 							})}
 						</Slot>
 					)}
+					{kinds.length > 0 && (
+						<Slot
+							id="page" open={open} toggle={toggle} icon={List} label="On this page" title="On this page" short="Page" wide
+							badge={<span className={adminCount()}>{onPage}</span>}
+						>
+							{kinds.map((kind) => {
+								const Icon = resourceIcon(kind.resource)
+								return (
+									<button
+										key={kind.resource}
+										type="button"
+										className="admin-bar__row"
+										title="Open the first one"
+										onClick={() => {
+											setOpen(null)
+											selectRecordOnPage(kind.resource, kind.first)
+										}}
+									>
+										<Icon aria-hidden="true" />
+										<span className="mr-auto">{kind.label}</span>
+										<span className={adminCount()}>{kind.count}</span>
+									</button>
+								)
+							})}
+						</Slot>
+					)}
 					{!onPanel && attention.total > 0 && (
 						<Slot
-							id="attention" open={open} toggle={toggle} icon={TriangleAlert} label="Needs attention" title="On this page" short="Check"
+							id="attention" open={open} toggle={toggle} icon={TriangleAlert} label="Needs attention" title="Needs attention on this page" short="Check"
 							badge={<span className={adminCount("warn")}>{attention.total}</span>}
 						>
 							<OnThisPage groups={attention.groups} onPick={() => setOpen(null)} />
@@ -260,9 +300,9 @@ export const AdminBar = () => {
 				<kbd className={ADMIN_KBD}>K</kbd>
 			</button>
 			{!onPanel && (
-				<Link to={ADMIN_PANEL_PATH} className="admin-bar__item">
+				<Link to={ADMIN_PANEL_PATH} className="admin-bar__item" title="Admin panel">
 					<LayoutDashboard aria-hidden="true" />
-					<span>Panel</span>
+					<span className="admin-bar__label">Panel</span>
 				</Link>
 			)}
 			<button

@@ -655,19 +655,27 @@ html[data-admin-view] #root {
 	padding-bottom: 4.5rem;
 }
 
-/* A narrow window (measured: the full bar is 1,049px): the list arrows and
-   the key caps go, then the two longest words. Their counts and icons stay,
-   and each button keeps its name for a screen reader and its title. */
-@media (max-width: 1180px) {
+/* THE BAR SHEDS IN THREE TIERS as the window narrows. Measured with everything
+   in it (edits waiting, so Publish shows; Figures; On this page): 1,428px
+   whole, about 1,260 without the list arrows and key caps, about 920 without
+   the long words, about 560 as icons. Whatever goes, each button keeps its
+   icon, its count, its title and its name for a screen reader. */
+
+/* 1: the list arrows and the key caps. */
+@media (max-width: 1480px) {
 	.admin-bar__item > .lucide-chevron-up,
-	.admin-bar .admin-kbd,
+	.admin-bar .admin-kbd {
+		display: none;
+	}
+}
+
+/* 2: the long words ("On this page", "Needs attention", "Figures", "Find"). */
+@media (max-width: 1320px) {
 	.admin-bar__publish svg {
 		display: none;
 	}
 
-	/* The switch keeps its icon, its pressed look and its title (measured at
-	   1024 with edits waiting: the bar is 1,000px and Panel was cut off). */
-	.admin-bar__figures .admin-bar__word,
+	.admin-bar__word,
 	.admin-bar__wide > span {
 		position: absolute;
 		width: 1px;
@@ -678,13 +686,11 @@ html[data-admin-view] #root {
 	}
 }
 
-/* A long word's short form ("Attention"), for the phone's strip only. */
-.admin-bar__short {
-	display: none;
-}
-
-@media (max-width: 1000px) {
-	.admin-bar__word {
+/* 3: every word, the blue end's too, and the dividers. Not on a phone, whose
+   strip (below) puts each word under its icon. */
+@media (min-width: 640px) and (max-width: 960px) {
+	.admin-bar__label,
+	.admin-bar__mode > span {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -692,6 +698,19 @@ html[data-admin-view] #root {
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
+
+	.admin-bar__sep {
+		display: none;
+	}
+
+	.admin-bar__item {
+		padding: 0 0.5rem;
+	}
+}
+
+/* A long word's short form ("Attention"), for the phone's strip only. */
+.admin-bar__short {
+	display: none;
 }
 
 /* On a phone: a strip on the bottom edge, each item an icon over its word,
@@ -1813,7 +1832,8 @@ html[data-admin-view] #root {
    list publishes there. */
 @media (max-width: 639px) {
 	.admin-bar__figures,
-	.admin-bar__publish {
+	.admin-bar__publish,
+	.admin-bar__slot--wide {
 		display: none;
 	}
 }

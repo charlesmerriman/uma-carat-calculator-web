@@ -111,6 +111,24 @@ export function markPreviewed(keys: ReadonlySet<string>): void {
 	}
 }
 
+/**
+ * Every kind of record the page draws now, in the order each first appears,
+ * with how many records of it there are and the first one's id (the bar's
+ * "On this page"). One pass over the page, an uma drawn in five tiles counted once.
+ */
+export function pageKinds(): Array<{ resource: string; count: number; first: string }> {
+	const kinds = new Map<string, Set<string>>()
+	for (const element of document.querySelectorAll<HTMLElement>(TARGETS)) {
+		if (element.closest("[data-admin-chrome]")) continue
+		const target = targetOf(element)
+		if (!target) continue
+		const ids = kinds.get(target.resource) ?? new Set<string>()
+		ids.add(target.id)
+		kinds.set(target.resource, ids)
+	}
+	return [...kinds].map(([resource, ids]) => ({ resource, count: ids.size, first: [...ids][0] }))
+}
+
 /** One kind of record's targets on the page now, by id, in page order (the figures' anchors). */
 export function pageTargetElements(resource: string): Map<string, HTMLElement> {
 	return new Map(pageTargets(resource).map((target) => [target.id, target.element]))
