@@ -1,7 +1,14 @@
 /**
  * One GET /rankings/* payload (backend views/rankings.py), for a Rankings
- * tab or the PvP page's Rankings view. Every route there is early access
- * only on the server, so a 401/403 is "refused", never an error to retry.
+ * tab or the pinned window. Every route answers anyone: early access gets the
+ * whole payload, anyone else a `limited` cut (types/rankingsTabs.ts
+ * isLimited). A 401/403 (a stale token) is "refused", never an error to retry.
+ *
+ * ONE URL, TWO ANSWERS. The fetch runs again when early access changes (a
+ * sign-in or sign-out on the page), so a reader never keeps the other
+ * version's answer. A free reader's filters ride in `path`'s query string
+ * (Pull plans, Guides); a supporter's path has none, so their filters never
+ * refetch.
  *
  * Fetched when the tab mounts, never on /app load, and not cached here: the
  * server builds each payload at most once every half day and keeps it, so a refetch
@@ -9,8 +16,9 @@
  * PvP page's next event) shows loading, never the last path's numbers.
  */
 
-import { useEffect, useState } from "react"
+import { useContext, useEffect, useState } from "react"
 import { authHeaders } from "../services/authToken"
+import { AuthContext } from "../services/AuthContext"
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -22,12 +30,15 @@ export type RankingsState<T> =
 
 /** `path` after the API root, e.g. "/rankings/guides". */
 export function useRankingsPayload<T>(path: string): RankingsState<T> {
-	const [state, setState] = useState<{ path: string; value: RankingsState<T> }>({ path, value: { status: "loading" } })
+	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
+	// The answer belongs to the path AND who asked for it.
+	const key = `${earlyAccess ? "full" : "limited"} ${path}`
+	const [state, setState] = useState<{ key: string; value: RankingsState<T> }>({ key, value: { status: "loading" } })
 
 	useEffect(() => {
 		let live = true
 		const done = (value: RankingsState<T>) => {
-			if (live) setState({ path, value })
+			if (live) setState({ key, value })
 		}
 		fetch(`${API_URL}${path}`, { method: "GET", headers: authHeaders() })
 			.then(async (response) => {
@@ -42,7 +53,7 @@ export function useRankingsPayload<T>(path: string): RankingsState<T> {
 		return () => {
 			live = false
 		}
-	}, [path])
+	}, [path, key])
 
-	return state.path === path ? state.value : { status: "loading" }
+	return state.key === key ? state.value : { status: "loading" }
 }

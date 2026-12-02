@@ -1,13 +1,13 @@
 /**
  * The Rankings page's tabs, in order, shared by the page's tab bar and the
  * pinned panel's section menu. A plain module (no components) so both can
- * import it. A `gated` tab is drawn only for the Raptive gate
- * (useRankingsPullPlans).
+ * import it. Every tab is open to every reader since 2026-12-02 (Pull plans
+ * was guide editors only, the Raptive gate); a free reader's lists are cut by
+ * the server (kit/limited.ts).
  */
 
 import { useMemo, useState } from "react"
 import { BookOpen, CalendarRange, Swords, Users, type LucideIcon } from "lucide-react"
-import { useRankingsPullPlans } from "../../hooks/useRankingsPullPlans"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import type { RankingsSection } from "../../services/rankingsPinStore"
 import { defaultPvpEvent, findEvent, raceEventsInOrder } from "../../utils/pvpGuide"
@@ -17,13 +17,12 @@ export interface SectionEntry {
 	id: RankingsSection
 	label: string
 	icon: LucideIcon
-	gated?: boolean
 }
 
 // The owner's order (2026-12-02, notes/rankings-public-plan.md): Pull plans
 // first, Guides last.
 const SECTIONS: SectionEntry[] = [
-	{ id: "pull-plans", label: "Pull plans", icon: CalendarRange, gated: true },
+	{ id: "pull-plans", label: "Pull plans", icon: CalendarRange },
 	{ id: "pvp", label: "PvP", icon: Swords },
 	{ id: "players", label: "Players", icon: Users },
 	{ id: "guides", label: "Guides", icon: BookOpen },
@@ -32,15 +31,13 @@ const SECTIONS: SectionEntry[] = [
 /** The tab the bare /app/rankings opens on: the only one with no `?view=`. */
 export const LANDING_SECTION: RankingsSection = "pull-plans"
 
-/** The tabs this reader may open. */
+/** The tabs this reader may open: every one, for everyone (kept a hook so a future gate has one place to go). */
 export function useVisibleSections(): SectionEntry[] {
-	const pullPlans = useRankingsPullPlans()
-	return SECTIONS.filter((entry) => !entry.gated || pullPlans)
+	return SECTIONS
 }
 
-/** The section a `?view=` value (or a stored pin) names among `shown`; anything else is the first tab. */
+/** The section a `?view=` value (or a stored pin) names among `shown`; anything else is the landing tab. */
 export function parseSection(value: string | null, shown: SectionEntry[]): RankingsSection {
-	// Else the first tab shown: the landing tab, or the next one while it is gated off.
 	return shown.find((entry) => entry.id === value)?.id ?? shown[0]?.id ?? LANDING_SECTION
 }
 

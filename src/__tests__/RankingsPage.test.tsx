@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { RankingsPage } from "../components/rankings/RankingsPage"
+import { PullPlans } from "../components/rankings/PullPlans"
 import type { RaceEvent } from "../types"
 import type { GuideRankingsPayload } from "../types/guideRankings"
 import type { PullPlanRankingsPayload } from "../types/pullPlanRankings"
@@ -110,7 +111,8 @@ const GALLERY = {
 
 const BODIES: Array<[RegExp, unknown]> = [
 	[/\/rankings\/gallery\/cm\/21$/, GALLERY],
-	[/\/pull-plans$/, PULL_PLANS],
+	// A free reader's filters ride in the query string.
+	[/\/pull-plans(\?.*)?$/, PULL_PLANS],
 	[/\/rankings\/pvp\/cm\/21$/, PVP],
 	[/\/players$/, PLAYERS],
 ]
@@ -254,13 +256,8 @@ describe("RankingsPage", () => {
 		expect(within(screen.getByRole("region", { name: "Search" })).getByText("#2 overall · 1 deck · 50%")).toBeInTheDocument()
 	})
 
-	it("keeps Pull plans to the Raptive gate (guide editors)", () => {
-		const { unmount } = renderPage(true, { url: "/app/rankings?view=pull-plans" })
-		expect(screen.queryByRole("tab", { name: "Pull plans" })).not.toBeInTheDocument()
-		// The address alone doesn't open it: the first tab left shows.
-		expect(screen.getByRole("tab", { name: "PvP", selected: true })).toBeInTheDocument()
-		unmount()
-		renderPage(true, { editor: true, url: "/app/rankings?view=pull-plans" })
+	it("opens Pull plans to a reader who isn't a guide editor (the Raptive gate is gone)", () => {
+		renderPage(true, { url: "/app/rankings?view=pull-plans" })
 		expect(screen.getByRole("tab", { name: "Pull plans", selected: true })).toBeInTheDocument()
 	})
 
@@ -268,6 +265,39 @@ describe("RankingsPage", () => {
 		renderPage(true, { editor: true, url: "/app/rankings" })
 		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Players", "Guides"])
 		expect(screen.getByRole("tab", { name: "Pull plans", selected: true })).toBeInTheDocument()
+	})
+
+	it("draws a limited answer as the server cut it: the band from `band`, the link in place of Show all", async () => {
+		// Twenty banners, the server's first twenty; the band's figures come from every banner.
+		const banners = Array.from({ length: 20 }, (_, i) => ({ ...PULL_PLANS.banners[0], id: 200 + i, name: `Banner ${i}`, share: 0.1 }))
+		const limited: PullPlanRankingsPayload = {
+			...PULL_PLANS, limited: true, banners,
+			band: { ahead: 48, most_planned: { ...PULL_PLANS.banners[0], share: 0.6 }, leader: 0.2 },
+			previous: { generated_at: "2026-10-26T00:00:00Z", banners: [null, "uma-201"] },
+		}
+		fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(limited), { status: 200 })))
+		renderPage(true, { url: "/app/rankings?view=pull-plans" })
+		const list = await screen.findByRole("region", { name: "Banners players plan" })
+		expect(within(list).getAllByRole("listitem")).toHaveLength(20)
+		expect(within(list).getByRole("link", { name: "Become a supporter to see more" })).toBeInTheDocument()
+		expect(within(list).queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
+		expect(screen.getByText("48")).toBeInTheDocument()
+		expect(screen.getByText("60%")).toBeInTheDocument()
+	})
+
+	it("sends a free reader's Pull plans filters to the server", async () => {
+		const value = { isLoggedIn: false, status: "ready", account: null } as unknown as AuthContextType
+		render(
+			<AuthContext.Provider value={value}>
+				<MemoryRouter>
+					<PullPlans />
+				</MemoryRouter>
+			</AuthContext.Provider>
+		)
+		await screen.findByRole("region", { name: "Banners players plan" })
+		expect(fetchMock.mock.calls[0][0]).toMatch(/\/rankings\/pull-plans\?sort=date$/)
+		fireEvent.click(screen.getByRole("button", { name: "show" }))
+		await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toMatch(/\?sort=date&ended=1$/))
 	})
 
 	it("draws the planned banners with their share of everyone planning, a typical figure and no counts", async () => {
