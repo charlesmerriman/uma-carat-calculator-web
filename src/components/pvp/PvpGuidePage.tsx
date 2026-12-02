@@ -829,7 +829,7 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 							type="button"
 							data-admin-chrome=""
 							aria-label="Add a Champions Meeting"
-							title="Add a Champions Meeting (the League of Heroes add is in the admin window)"
+							title="Add a Champions Meeting (the League of Heroes add is under Add in the admin bar)"
 							className={`${paginationButtonClass} border-admin/60 text-admin`}
 							onClick={onAdd}
 						>

@@ -1,0 +1,264 @@
+/**
+ * The admin bar (notes/admin-overhaul-plan.md, "One bar"): one bar along the
+ * bottom of the screen while Admin view is on. It holds what has nothing to
+ * click on the page: the page's own adds and tools (adminTools.ts, registered
+ * by each page), what on this page needs attention, the changes set aside
+ * (the tray), the command bar, and the way to the Admin panel.
+ *
+ * IT REPLACED THE FLOATING WINDOW. The window sat on the page it was there to
+ * help edit: over the first banner on a computer, over everything under the
+ * filters on a phone. The bar is one row and its lists open upward, so the
+ * record being edited stays in view. It floats (admin.css `.admin-bar`): it
+ * never docks and never pushes the page aside. On a phone it is a strip on
+ * the bottom edge and a list opens as a sheet over the lower half.
+ *
+ * WHAT IS AN ADD AND WHAT IS A TOOL. A page registers one list. A tool that
+ * names the table it adds to (`adds`) goes under Add, and the bar hides it
+ * from an account that may not add to that table; every other tool goes
+ * under Tools. So a page says each tool once and the bar sorts them.
+ *
+ * EDIT MANY. While tiles are picked on the page (Shift-click, adminPicks.ts)
+ * the middle of the bar is the bulk controls, the same component the Library
+ * uses above a table, and Clear brings the usual bar back.
+ *
+ * A "Live" chip says when a dev server is talking to the real site
+ * (`npm run dev:live`), since an edit there edits production.
+ */
+
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Link, useLocation } from "react-router-dom"
+import {
+	Banknote, BookOpen, CalendarRange, ChevronUp, Gift, Layers, LayoutDashboard, Medal, MousePointerClick,
+	PartyPopper, Plus, Search, Star, Swords, Ticket, TriangleAlert, Trophy, Wrench, X, Zap, type LucideIcon,
+} from "lucide-react"
+import { isRemoteBackend } from "../../config/apiSource"
+import { setAdminView } from "../../services/adminModeStore"
+import { useTray } from "../../services/adminTray"
+import { useSiteAdminSchema } from "../../services/siteAdminQueries"
+import { NAV_PLACES } from "../navbar/navPlaces"
+import { ChangesTray } from "./ChangesTray"
+import { OnThisPage } from "./OnThisPage"
+import { openCommandBar } from "./adminCommand"
+import { clearPicks, useAdminPicks } from "./adminPicks"
+import { ADMIN_PANEL_PATH, isAdminPath } from "./adminRoutes"
+import { confirmLeaveEditor } from "./adminSelection"
+import { useRegisteredAdminTools, type AdminTool } from "./adminTools"
+import { usePageAttention } from "./pageAttention"
+import { BulkBar } from "./form/BulkBar"
+import { ADMIN_ICON, ADMIN_KBD, ADMIN_QUIET, ADMIN_SMALL, adminChip, adminCount } from "./form/adminStyles"
+
+type Menu = "add" | "tools" | "attention" | "changes"
+
+/** An add's picture, by the table it adds to. Here and not on the tool: the page's list stays in the main bundle, these icons in the admin's. */
+const ADD_ICONS: Readonly<Record<string, LucideIcon>> = {
+	bannertimeline: CalendarRange,
+	bannerstepup: Layers,
+	championsmeeting: Trophy,
+	leagueofheroes: Swords,
+	storyevent: Gift,
+	gameevent: PartyPopper,
+	anniversaryevent: Banknote,
+	scenario: BookOpen,
+	dailylegendracerelease: Medal,
+	uma: Star,
+	supportcard: Ticket,
+	skill: Zap,
+}
+
+/** The place the bar's blue end names: the navbar's own word for where you are. */
+function pageName(pathname: string): string {
+	return NAV_PLACES.find((place) => place.isOpen(pathname))?.label ?? "This page"
+}
+
+/**
+ * "Add a banner window" under an Add heading reads "Banner window". The whole
+ * label stays the button's name for a screen reader and for search.
+ */
+function withoutAdd(label: string): string {
+	const rest = label.replace(/^Add an? /, "")
+	return rest === label ? label : rest.charAt(0).toUpperCase() + rest.slice(1)
+}
+
+interface SlotProps {
+	id: Menu
+	open: Menu | null
+	toggle: (id: Menu) => void
+	icon: LucideIcon
+	label: string
+	/** A count beside the word. */
+	badge?: ReactNode
+	/** The heading over the list. */
+	title: string
+	/** Opens leftward: for a slot near the bar's right end. */
+	end?: boolean
+	/**
+	 * A long word's short form. With one, the word is hidden (not removed) in a
+	 * narrow window, where the icon and the count say it, and a phone's strip
+	 * shows the short form under the icon.
+	 */
+	short?: string
+	children: ReactNode
+}
+
+/** One item of the bar and the list it opens above itself. */
+const Slot = ({ id, open, toggle, icon: Icon, label, badge, title, end = false, short, children }: SlotProps) => (
+	<div className="admin-bar__slot">
+		<button type="button" className="admin-bar__item" title={label} aria-expanded={open === id} onClick={() => toggle(id)}>
+			<Icon aria-hidden="true" />
+			<span className={short ? "admin-bar__word" : undefined}>{label}</span>
+			{short && <span className="admin-bar__short" aria-hidden="true">{short}</span>}
+			{badge}
+			<ChevronUp aria-hidden="true" />
+		</button>
+		{open === id && (
+			<div className={`admin-bar__pop ${end ? "admin-bar__pop--end" : ""}`} role="group" aria-label={title}>
+				<h3 className="admin-heading">{title}</h3>
+				{children}
+			</div>
+		)}
+	</div>
+)
+
+export const AdminBar = () => {
+	const { pathname } = useLocation()
+	const tools = useRegisteredAdminTools()
+	const schema = useSiteAdminSchema()
+	const picks = useAdminPicks()
+	const tray = useTray()
+	const attention = usePageAttention()
+	// Which list is open, and on which page it was opened: a list belongs to
+	// the page it was opened on, so moving to another page closes it with no
+	// effect to do the closing.
+	const [opened, setOpened] = useState<{ menu: Menu; pathname: string } | null>(null)
+	const open = opened?.pathname === pathname ? opened.menu : null
+	const setOpen = (menu: Menu | null) => setOpened(menu ? { menu, pathname } : null)
+	const barRef = useRef<HTMLDivElement>(null)
+	const page = pageName(pathname)
+	const onPanel = isAdminPath(pathname)
+
+	// An add shows only if this account may add to that table.
+	const mayAdd = (tool: AdminTool) =>
+		Boolean(schema.data?.resources.find((resource) => resource.name === tool.adds)?.can.add)
+	const adds = tools.filter((tool) => tool.adds && mayAdd(tool))
+	const others = tools.filter((tool) => !tool.adds)
+
+	const toggle = (id: Menu) => {
+		// Opening the list reads the page again: the Timeline draws more cards as it scrolls.
+		if (id === "attention") attention.reread()
+		setOpen(open === id ? null : id)
+	}
+	const run = (tool: AdminTool) => {
+		setOpen(null)
+		tool.run()
+	}
+
+	// A list closes on a press anywhere else and on Escape.
+	useEffect(() => {
+		if (!open) return
+		const onDown = (event: PointerEvent) => {
+			if (!barRef.current?.contains(event.target as Node)) setOpened(null)
+		}
+		// Capture, and it stops there: this Escape is the list's, not the editor's.
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") return
+			event.stopPropagation()
+			setOpened(null)
+		}
+		document.addEventListener("pointerdown", onDown, true)
+		document.addEventListener("keydown", onKey, true)
+		return () => {
+			document.removeEventListener("pointerdown", onDown, true)
+			document.removeEventListener("keydown", onKey, true)
+		}
+	}, [open])
+
+	const picking = picks.ids.length > 0
+
+	return (
+		<div ref={barRef} data-admin-chrome="" role="toolbar" aria-label="Admin" className="admin-bar">
+			<span className="admin-bar__mode">
+				<MousePointerClick aria-hidden="true" />
+				<span>
+					<small>Admin view</small>
+					{page}
+				</span>
+			</span>
+			{import.meta.env.DEV && isRemoteBackend && <span className={adminChip("bad")}>Live site</span>}
+
+			{picking ? (
+				// Edit many: the picked tiles' controls take the bar's middle.
+				<>
+					<BulkBar inBar resource={picks.resource} ids={picks.ids} onDone={clearPicks} />
+					<button type="button" className={`${ADMIN_QUIET} ${ADMIN_SMALL}`} onClick={clearPicks}>Clear</button>
+				</>
+			) : (
+				<>
+					{adds.length > 0 && (
+						<Slot id="add" open={open} toggle={toggle} icon={Plus} label="Add" title={`Add to ${page}`}>
+							{adds.map((tool) => {
+								const Icon = ADD_ICONS[tool.adds ?? ""] ?? Plus
+								return (
+									<button key={tool.id} type="button" aria-label={tool.label} className="admin-bar__row" onClick={() => run(tool)}>
+										<Icon aria-hidden="true" />
+										{withoutAdd(tool.label)}
+									</button>
+								)
+							})}
+						</Slot>
+					)}
+					{others.length > 0 && (
+						<Slot id="tools" open={open} toggle={toggle} icon={Wrench} label="Tools" title={`Tools for ${page}`}>
+							{others.map((tool) => {
+								const Icon = tool.icon ?? Wrench
+								return (
+									<button key={tool.id} type="button" className="admin-bar__row" onClick={() => run(tool)}>
+										<Icon aria-hidden="true" />
+										{tool.label}
+									</button>
+								)
+							})}
+						</Slot>
+					)}
+					{!onPanel && attention.total > 0 && (
+						<Slot
+							id="attention" open={open} toggle={toggle} icon={TriangleAlert} label="Needs attention" title="On this page" short="Check"
+							badge={<span className={adminCount("warn")}>{attention.total}</span>}
+						>
+							<OnThisPage groups={attention.groups} onPick={() => setOpen(null)} />
+						</Slot>
+					)}
+					<span className="admin-bar__sep" />
+					<Slot
+						id="changes" open={open} toggle={toggle} icon={Layers} label="Changes" title="Changes waiting" end
+						badge={<span className={adminCount(tray.length > 0 ? "accent" : undefined)} aria-label={`${tray.length} changes waiting`}>{tray.length}</span>}
+					>
+						{tray.length > 0 ? <ChangesTray /> : <p className="admin-ink-2 px-2.5 py-2 text-sm">Nothing set aside</p>}
+					</Slot>
+				</>
+			)}
+
+			<span className="admin-bar__sep" />
+			<button type="button" className="admin-bar__item admin-bar__wide" onClick={openCommandBar}>
+				<Search aria-hidden="true" />
+				<span>Find</span>
+				<kbd className={ADMIN_KBD}>Ctrl</kbd>
+				<kbd className={ADMIN_KBD}>K</kbd>
+			</button>
+			{!onPanel && (
+				<Link to={ADMIN_PANEL_PATH} className="admin-bar__item">
+					<LayoutDashboard aria-hidden="true" />
+					<span>Panel</span>
+				</Link>
+			)}
+			<button
+				type="button"
+				aria-label="Turn off Admin view"
+				title="Turn off Admin view"
+				className={`${ADMIN_QUIET} ${ADMIN_ICON} admin-bar__close`}
+				onClick={() => confirmLeaveEditor() && setAdminView(false)}
+			>
+				<X aria-hidden="true" />
+			</button>
+		</div>
+	)
+}

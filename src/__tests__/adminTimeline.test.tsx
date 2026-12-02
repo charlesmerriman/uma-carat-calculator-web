@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { AdminWindow } from "../components/admin/AdminWindow"
+import { AdminBar } from "../components/admin/AdminBar"
 import { EditorCard } from "../components/admin/EditorCard"
 import { closeAdminEditor, openAdminEditor, openAdminTool } from "../components/admin/adminSelection"
 import { useAdminTools } from "../components/admin/adminTools"
@@ -126,7 +126,7 @@ describe("Confirm dates", () => {
 	})
 })
 
-describe("the admin window's tools", () => {
+describe("the admin bar's tools", () => {
 	const ToolOwner = () => {
 		useAdminTools("test", TOOLS)
 		return null
@@ -137,15 +137,58 @@ describe("the admin window's tools", () => {
 		{ id: "c", label: "Confirm global dates", run: () => {} },
 	]
 
-	it("lists a page's tools, hiding an add this account may not make", async () => {
+	it("sorts a page's tools into Add and Tools, hiding an add this account may not make", async () => {
 		act(() => {
 			setAdminMode(true)
 			setAdminView(true)
 		})
 		routeFetch()
-		renderWithClient(<><ToolOwner /><AdminWindow /></>)
-		expect(await screen.findByRole("button", { name: "Add a banner window" })).toBeInTheDocument()
-		expect(screen.getByRole("button", { name: "Confirm global dates" })).toBeInTheDocument()
+		renderWithClient(<><ToolOwner /><AdminBar /></>)
+		// A tool that names the table it adds to is an add; the rest are tools.
+		fireEvent.click(await screen.findByRole("button", { name: "Add" }))
+		const add = screen.getByRole("button", { name: "Add a banner window" })
+		// Under the Add heading it reads without the verb; its name keeps it.
+		expect(add).toHaveTextContent("Banner window")
 		expect(screen.queryByRole("button", { name: "Add a user" })).toBeNull()
+		expect(screen.queryByRole("button", { name: "Confirm global dates" })).toBeNull()
+		// One list at a time: opening Tools closes Add.
+		fireEvent.click(screen.getByRole("button", { name: "Tools" }))
+		expect(screen.getByRole("button", { name: "Confirm global dates" })).toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: "Add a banner window" })).toBeNull()
+	})
+
+	it("runs a tool and closes its list", async () => {
+		act(() => {
+			setAdminMode(true)
+			setAdminView(true)
+		})
+		routeFetch()
+		const ran = vi.fn()
+		const Owner = () => {
+			useAdminTools("run", RUN_TOOLS)
+			return null
+		}
+		const RUN_TOOLS = [{ id: "c", label: "Confirm global dates", run: ran }]
+		renderWithClient(<><Owner /><AdminBar /></>)
+		fireEvent.click(await screen.findByRole("button", { name: "Tools" }))
+		fireEvent.click(screen.getByRole("button", { name: "Confirm global dates" }))
+		expect(ran).toHaveBeenCalledTimes(1)
+		expect(screen.queryByRole("button", { name: "Confirm global dates" })).toBeNull()
+	})
+
+	it("closes an open list on Escape, and keeps that Escape from the editor", async () => {
+		act(() => {
+			setAdminMode(true)
+			setAdminView(true)
+		})
+		routeFetch()
+		const onDocument = vi.fn()
+		document.addEventListener("keydown", onDocument)
+		renderWithClient(<><ToolOwner /><AdminBar /></>)
+		fireEvent.click(await screen.findByRole("button", { name: "Tools" }))
+		fireEvent.keyDown(document.body, { key: "Escape" })
+		expect(screen.queryByRole("button", { name: "Confirm global dates" })).toBeNull()
+		expect(onDocument).not.toHaveBeenCalled()
+		document.removeEventListener("keydown", onDocument)
 	})
 })

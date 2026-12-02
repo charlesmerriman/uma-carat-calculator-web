@@ -185,7 +185,7 @@ html:has([data-screen-tabs]) {
 	   in their own named themes below. */
 	--color-brand: #E6D28A;
 	/* Admin mode's one colour (notes/admin-mode-plan.md): the outlines Admin
-	   view draws and the admin window's edge. A blue no theme uses for
+	   view draws and the admin bar's edge. A blue no theme uses for
 	   anything else, so an editor never mistakes the admin's marks for the
 	   page's own. Deeper on the light themes, below. */
 	--color-admin: #4a9eff;

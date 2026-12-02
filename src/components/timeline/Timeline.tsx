@@ -70,7 +70,7 @@ import { openAdminEditor, openAdminTool } from "../admin/adminSelection"
 const PAGE_SIZE = 10
 
 /**
- * The admin window's tools on the Timeline (notes/admin-mode-plan.md, PR 5):
+ * The admin bar's tools on the Timeline (notes/admin-mode-plan.md, PR 5):
  * an add for every record kind the Timeline draws, and Confirm dates. Only
  * registered while Admin view is on (useAdminTools); the window hides an add
  * this account may not make. A window with its banners is ONE add: the

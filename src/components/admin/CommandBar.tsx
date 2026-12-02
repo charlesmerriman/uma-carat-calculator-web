@@ -12,6 +12,7 @@
  * mode off nothing here is mounted, and Ctrl+K is the site search's again.
  */
 
+import { OPEN_COMMAND_BAR } from "./adminCommand"
 import { useEffect, useId, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -148,6 +149,12 @@ const CommandDialog = ({ onClose }: { onClose: () => void }) => {
 
 export const CommandBar = () => {
 	const [open, setOpen] = useState(false)
+	useEffect(() => {
+		// The admin bar's Find button (adminCommand.ts): the one way in besides Ctrl+K.
+		const onOpen = () => setOpen(true)
+		document.addEventListener(OPEN_COMMAND_BAR, onOpen)
+		return () => document.removeEventListener(OPEN_COMMAND_BAR, onOpen)
+	}, [])
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") return

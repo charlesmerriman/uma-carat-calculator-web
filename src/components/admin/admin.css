@@ -355,7 +355,10 @@ html[data-admin-view] :is([data-admin], [data-hover-card]) {
 	cursor: pointer;
 }
 
-html[data-admin-view] :is([data-admin], [data-hover-card]):not(:has([data-admin], [data-hover-card])) {
+/* The :has() test sits in :where(), which weighs nothing: unwrapped, this rule
+   outweighed every state below it and a picked tile kept the idle line (seen
+   in a browser, 2026-12-02; jsdom applies no CSS, so no test could). */
+html[data-admin-view] :is([data-admin], [data-hover-card]):where(:not(:has([data-admin], [data-hover-card]))) {
 	outline: 1px solid color-mix(in srgb, var(--color-admin) 42%, transparent);
 	outline-offset: 3px;
 }
@@ -368,11 +371,13 @@ html[data-admin-view] [data-admin-editing] {
 
 /* The pointer is on a record INSIDE this box: the box steps back, so one
    thing is outlined at a time. */
-html[data-admin-view] :is([data-admin], [data-hover-card]):hover:has(:is([data-admin], [data-hover-card]):hover):not([data-admin-editing]) {
+html[data-admin-view] :is([data-admin], [data-hover-card]):hover:has(:is([data-admin], [data-hover-card]):hover):not([data-admin-editing], [data-admin-picked], [data-admin-preview]) {
 	outline: none;
 }
 
-html[data-admin-view] [data-admin-picked] {
+/* The attribute is written twice for weight: a picked or unsaved record keeps
+   its own mark under the pointer too. */
+html[data-admin-view] [data-admin-picked][data-admin-picked] {
 	outline: 3px solid var(--color-admin);
 	outline-offset: 3px;
 }
@@ -390,7 +395,7 @@ html[data-admin-view] [data-admin-locked] {
    becomes `relative` for it (no offset, so nothing moves); one that is
    already absolute, fixed or sticky keeps its own position, which holds the
    chip just as well. */
-html[data-admin-view] [data-admin-preview] {
+html[data-admin-view] [data-admin-preview][data-admin-preview] {
 	outline: 2px dashed var(--admin-warn);
 	outline-offset: 3px;
 }
@@ -442,4 +447,313 @@ html[data-admin-view] [data-admin-preview]::after {
 	background: color-mix(in srgb, var(--admin-on) 18%, transparent);
 	font: inherit;
 	font-weight: 800;
+}
+
+/* ── Text in the admin's own inks ──────────────────────────────────────── */
+.admin-ink {
+	color: var(--admin-ink);
+}
+
+.admin-ink-2 {
+	color: var(--admin-ink-2);
+}
+
+.admin-ink-3 {
+	color: var(--admin-ink-3);
+}
+
+/* A group's heading inside a menu or a card: small capitals in the label ink. */
+.admin-heading {
+	color: var(--admin-ink-3);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+}
+
+/* ── THE ADMIN BAR (AdminBar.tsx) ──────────────────────────────────────────
+   One bar along the bottom while Admin view is on, in place of the floating
+   window (notes/admin-overhaul-plan.md, "One bar"). The window sat on the
+   page: over the first banner on a computer, over everything on a phone. The
+   bar is 52px tall and its lists open upward, so nothing covers what is being
+   edited.
+
+   It FLOATS (position: fixed), like the team window: it never docks and never
+   pushes the page (owner, 2026-10-13 and 2026-10-27). Centred, as wide as its
+   contents, so it sits clear of the team window (right) and the pinned
+   Rankings panel (left of centre).
+
+   Its left end is solid admin blue and names the page: with the navbar's
+   button, that is how the view being on is said.                         */
+.admin-bar {
+	position: fixed;
+	z-index: 60;
+	bottom: 0.875rem;
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	max-width: calc(100vw - 1.5rem);
+	height: 3.25rem;
+	padding-right: 0.5rem;
+	border: 1px solid color-mix(in srgb, var(--color-admin) 65%, var(--admin-line));
+	border-radius: 1rem;
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+	color: var(--admin-ink);
+	font-size: 0.84rem;
+	white-space: nowrap;
+}
+
+.admin-bar__mode {
+	display: flex;
+	align-items: center;
+	align-self: stretch;
+	gap: 0.5rem;
+	margin-right: 0.25rem;
+	padding: 0 0.875rem;
+	border-radius: 0.9375rem 0 0 0.9375rem;
+	background: var(--color-admin);
+	color: var(--admin-on);
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+.admin-bar__mode svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+}
+
+.admin-bar__mode small {
+	display: block;
+	font-size: 0.72rem;
+	font-weight: 600;
+}
+
+/* A slot holds one item and the list that opens above it. */
+.admin-bar__slot {
+	position: relative;
+	display: flex;
+}
+
+.admin-bar__item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	height: 2.25rem;
+	padding: 0 0.7rem;
+	border-radius: 0.625rem;
+	color: var(--admin-ink);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.admin-bar__item > svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+	color: var(--admin-ink-2);
+}
+
+.admin-bar__item:hover {
+	background: var(--admin-face);
+}
+
+.admin-bar__item[aria-expanded="true"] {
+	background: var(--admin-tint);
+	box-shadow: inset 0 0 0 1px var(--color-admin);
+}
+
+.admin-bar__item:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 1px;
+}
+
+.admin-bar__sep {
+	width: 1px;
+	height: 1.5rem;
+	margin: 0 0.25rem;
+	background: var(--admin-line-strong);
+}
+
+/* The list an item opens: above the bar, its left edge on the item's. */
+.admin-bar__pop {
+	position: absolute;
+	bottom: calc(100% + 0.6rem);
+	left: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 16rem;
+	max-width: min(26rem, calc(100vw - 1.5rem));
+	max-height: min(32rem, calc(100dvh - 9rem));
+	overflow-y: auto;
+	padding: 0.4rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.875rem;
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+	white-space: normal;
+}
+
+/* Near the bar's right end a list opens leftward, so it stays on screen. */
+.admin-bar__pop--end {
+	right: 0;
+	left: auto;
+}
+
+.admin-bar__pop > .admin-heading {
+	padding: 0.35rem 0.6rem 0.2rem;
+}
+
+.admin-bar__row {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 2.25rem;
+	padding: 0.25rem 0.6rem;
+	border-radius: 0.55rem;
+	color: var(--admin-ink);
+	font-weight: 550;
+	text-align: left;
+	cursor: pointer;
+}
+
+.admin-bar__row > svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+	color: var(--color-admin);
+}
+
+.admin-bar__row:hover,
+.admin-bar__row:focus-visible {
+	background: var(--admin-tint);
+	outline: none;
+}
+
+/* Sonner's toasts sit bottom-right, where a wide bar ends. With the view on
+   they rise above the bar, so "Saved" with its Undo is never on top of it.
+   !important: Sonner sets the offset inline on its own element. */
+html[data-admin-view] [data-sonner-toaster][data-y-position="bottom"] {
+	--offset-bottom: 5rem !important;
+	--mobile-offset-bottom: 5rem !important;
+}
+
+/* The bar covers the last 4rem of the screen: room to scroll the page's own
+   end out from under it. Below everything, so nothing above moves. */
+html[data-admin-view] #root {
+	padding-bottom: 4.5rem;
+}
+
+/* A narrow window (measured: the full bar is 1,049px): the list arrows and
+   the key caps go, then the two longest words. Their counts and icons stay,
+   and each button keeps its name for a screen reader and its title. */
+@media (max-width: 1180px) {
+	.admin-bar__item > .lucide-chevron-up,
+	.admin-bar .admin-kbd {
+		display: none;
+	}
+}
+
+/* A long word's short form ("Attention"), for the phone's strip only. */
+.admin-bar__short {
+	display: none;
+}
+
+@media (max-width: 1000px) {
+	.admin-bar__word {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
+/* On a phone: a strip on the bottom edge, each item an icon over its word,
+   and a list opens as a sheet over the lower half, the page still showing
+   above it. The inset keeps it clear of a phone's own bar. */
+@media (max-width: 639px) {
+	.admin-bar {
+		right: 0;
+		bottom: 0;
+		left: 0;
+		transform: none;
+		justify-content: space-between;
+		gap: 0;
+		max-width: none;
+		height: calc(3.625rem + env(safe-area-inset-bottom, 0px));
+		padding: 0 0.25rem env(safe-area-inset-bottom, 0px) 0;
+		border-width: 1px 0 0;
+		border-radius: 1rem 1rem 0 0;
+	}
+
+	.admin-bar__mode {
+		margin-right: 0;
+		padding: 0 0.6rem;
+		border-radius: 0.9375rem 0 0 0;
+	}
+
+	/* 402px holds the mode end and five items, no more (measured). The blue
+	   end says the view is on without its icon, and the navbar's Admin view
+	   button, in the top row, is the way to turn it off. */
+	.admin-bar__mode svg,
+	.admin-bar__close {
+		display: none;
+	}
+
+	.admin-bar__short {
+		display: inline;
+	}
+
+	.admin-bar__slot {
+		position: static;
+	}
+
+	.admin-bar__item {
+		position: relative;
+		flex-direction: column;
+		gap: 0.1rem;
+		height: 2.875rem;
+		padding: 0 0.45rem;
+		font-size: 0.66rem;
+	}
+
+	.admin-bar__item .admin-count {
+		position: absolute;
+		top: 0;
+		right: 0;
+		min-width: 1.1rem;
+		height: 1rem;
+		padding: 0 0.25rem;
+		font-size: 0.62rem;
+	}
+
+	.admin-bar__sep,
+	.admin-bar__wide {
+		display: none;
+	}
+
+	.admin-bar__pop,
+	.admin-bar__pop--end {
+		position: fixed;
+		right: 0;
+		bottom: calc(3.625rem + env(safe-area-inset-bottom, 0px));
+		left: 0;
+		min-width: 0;
+		max-width: none;
+		max-height: 60dvh;
+		border-width: 1px 0 0;
+		border-radius: 1.125rem 1.125rem 0 0;
+		padding: 0.6rem 0.5rem 0.75rem;
+	}
+
+	.admin-bar__row {
+		min-height: 2.75rem;
+		font-size: 0.94rem;
+	}
 }
