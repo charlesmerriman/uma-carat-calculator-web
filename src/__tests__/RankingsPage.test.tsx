@@ -117,7 +117,8 @@ const BODIES: Array<[RegExp, unknown]> = [
 
 const fetchMock = vi.fn()
 
-function renderPage(earlyAccess: boolean, { editor = false, url = "/app/rankings" } = {}) {
+// Most cases here are the Guides tab's; the bare address opens Pull plans.
+function renderPage(earlyAccess: boolean, { editor = false, url = "/app/rankings?view=guides" } = {}) {
 	const value = {
 		isLoggedIn: true, status: "ready", account: { early_access: earlyAccess, guide_editor: editor },
 	} as unknown as AuthContextType
@@ -256,10 +257,16 @@ describe("RankingsPage", () => {
 	it("keeps Pull plans to the Raptive gate (guide editors)", () => {
 		const { unmount } = renderPage(true, { url: "/app/rankings?view=pull-plans" })
 		expect(screen.queryByRole("tab", { name: "Pull plans" })).not.toBeInTheDocument()
-		// The address alone doesn't open it: the first tab shows.
-		expect(screen.getByRole("tab", { name: "Guides", selected: true })).toBeInTheDocument()
+		// The address alone doesn't open it: the first tab left shows.
+		expect(screen.getByRole("tab", { name: "PvP", selected: true })).toBeInTheDocument()
 		unmount()
 		renderPage(true, { editor: true, url: "/app/rankings?view=pull-plans" })
+		expect(screen.getByRole("tab", { name: "Pull plans", selected: true })).toBeInTheDocument()
+	})
+
+	it("opens the bare address on Pull plans, the first tab, with Guides last", () => {
+		renderPage(true, { editor: true, url: "/app/rankings" })
+		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Players", "Guides"])
 		expect(screen.getByRole("tab", { name: "Pull plans", selected: true })).toBeInTheDocument()
 	})
 
