@@ -44,7 +44,7 @@ const EVENTS = IMPACT.answer.dates.map((row) => ({
 })) as unknown as TimelineEvent[]
 
 function event(fields: Partial<Record<string, unknown>>): TimelineEvent {
-	return { event_type: "banner_timeline", jp_start_date: null, jp_end_date: null, is_predicted: false, schedule_offset_days: 0, ...fields } as unknown as TimelineEvent
+	return { event_type: "banner_timeline", jp_start_date: null, jp_end_date: null, is_predicted: false, schedule_offset_days: 0, banner_umas: [], banner_supports: [], image: null, ...fields } as unknown as TimelineEvent
 }
 
 const fetchMock = vi.fn()

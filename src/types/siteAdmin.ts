@@ -108,6 +108,8 @@ export interface ChangeEntry {
 	batch: string | null
 	reverts: number | null
 	undo_blocked: string
+	/** Each changed field's name as the Django admin words it (the overhaul's API). Absent: the key is tidied instead. */
+	labels?: Record<string, string>
 }
 
 /** One record as the editor needs it (GET /site-admin/<resource>/<id>, or /new). */
@@ -191,6 +193,8 @@ interface AttentionCheckBase {
 	issue: string
 	count: number
 	can_dismiss: boolean
+	/** Whether it is about something soon, or can wait (the overhaul's API). Absent: Today lists one group. */
+	urgency?: "soon" | "backlog"
 }
 
 /** A check of records, listed in the Library as `?attention=<key>`. */

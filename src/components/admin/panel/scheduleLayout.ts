@@ -31,6 +31,8 @@ export interface BoardBar {
 	resource: string
 	id: number
 	name: string
+	/** The row's own art (a banner window's), or null. */
+	image: string | null
 	start: string
 	end: string
 	predicted: boolean
@@ -114,6 +116,7 @@ export function layoutBoard(events: readonly TimelineEvent[], server: Server, ra
 			resource: resourceOf(event),
 			id: event.id,
 			name: event.name,
+			image: event.image ?? null,
 			start,
 			end,
 			predicted,

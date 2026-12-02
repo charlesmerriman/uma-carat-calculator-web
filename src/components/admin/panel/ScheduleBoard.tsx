@@ -29,12 +29,15 @@ import { formatDate, formatMonthName } from "../../../utils/dateFormat"
 import { OguriSpinner } from "../../OguriSpinner"
 import PredictedBadge from "../../PredictedBadge"
 import { SaveImpact } from "../form/SaveImpact"
-import { ADMIN_BUTTON, ADMIN_PRIMARY } from "../form/adminStyles"
+import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_ICON, ADMIN_PRIMARY } from "../form/adminStyles"
 import { boardRange, fractionOf, layoutBoard, monthStart, shiftRange, type BoardBar, type Server } from "./scheduleLayout"
 
-const LANE = 30
-const PREDICTED = "border border-dashed border-brand/60 bg-brand/10 text-brand"
-const CONFIRMED = "border border-gray-600 bg-gray-700 text-gray-100"
+/** A lane's height, and a bar's inside it: tall enough for a name over its dates (the first build's bars were 20px and cut most names). */
+const LANE = 48
+const BAR = 38
+/** Confirmed is a solid key; predicted is striped with a dashed edge (admin.css). */
+const PREDICTED = "admin-sched-bar admin-sched-bar--predicted"
+const CONFIRMED = "admin-sched-bar"
 
 type Picked = Pick<BoardBar, "resource" | "id" | "name" | "offset" | "predicted">
 
@@ -64,19 +67,24 @@ function Lane({ bars, picked, moves, onPick, range }: {
 							title={barLabel(bar)}
 							aria-pressed={chosen}
 							onClick={() => onPick(bar)}
-							style={{ left: `${bar.left * 100}%`, width: `${bar.width * 100}%`, top: 2, height: 20 }}
-							className={`@container absolute overflow-hidden rounded px-1.5 text-left text-[11px] leading-[18px] ${bar.predicted ? PREDICTED : CONFIRMED} ${chosen ? "ring-2 ring-admin" : ""}`}
+							style={{ left: `calc(${bar.left * 100}% + 1px)`, width: `calc(${bar.width * 100}% - 3px)`, top: 2, height: BAR }}
+							className={`@container ${bar.predicted ? PREDICTED : CONFIRMED}`}
 						>
-							{/* A bar with no room for a letter or two shows no name: a window ending on
-							    the board's first day drew one stray letter, read as part of the next
-							    window's label ("SMr. C.B."). The name stays in the label and the tooltip. */}
-							<span className="hidden truncate @min-[1.5rem]:block">{bar.name}</span>
+							{/* What a bar shows grows with its room. With none for a letter or two it
+							    shows no name: a window ending on the board's first day drew one stray
+							    letter, read as part of the next window's label ("SMr. C.B."). The name
+							    stays in the label and the tooltip. Its art needs a wider bar still. */}
+							{bar.image && <img src={bar.image} alt="" loading="lazy" className="hidden @min-[10rem]:block" />}
+							<span className="hidden min-w-0 @min-[1.5rem]:block">
+								<span className="block truncate">{bar.name}</span>
+								<small className="hidden truncate @min-[6rem]:block">{formatDate(bar.start)} to {formatDate(bar.end)}</small>
+							</span>
 						</button>
 						{ghostLeft !== null && ghostRight !== null && ghostRight > ghostLeft && (
 							<div
 								data-testid={`lands-${bar.resource}-${bar.id}`}
 								title={`Would start ${formatDate(move?.after.start)}`}
-								style={{ left: `${ghostLeft * 100}%`, width: `${(ghostRight - ghostLeft) * 100}%`, top: 24, height: 4 }}
+								style={{ left: `${ghostLeft * 100}%`, width: `${(ghostRight - ghostLeft) * 100}%`, top: BAR + 4, height: 4 }}
 								className="absolute rounded-full bg-admin"
 							/>
 						)}
@@ -140,22 +148,25 @@ export const ScheduleBoard = () => {
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			<div className="flex flex-wrap items-center gap-2">
-				<h2 className="mr-auto text-lg font-semibold text-gray-100">Schedule</h2>
-				<div role="group" aria-label="Server" className="flex overflow-hidden rounded-md border border-gray-600 text-sm">
+				<h2 className="sr-only">Schedule</h2>
+				<div role="group" aria-label="Server" className="admin-seg">
 					{(["global", "jp"] as const).map((value) => (
-						<button key={value} type="button" aria-pressed={server === value} onClick={() => setServer(value)}
-							className={`px-2.5 py-1 ${server === value ? "bg-admin/20 text-gray-100" : "text-gray-400 hover:text-gray-100"}`}>
+						<button key={value} type="button" aria-pressed={server === value} onClick={() => setServer(value)}>
 							{value === "global" ? "Global" : "JP"}
 						</button>
 					))}
 				</div>
-				<button type="button" aria-label="Earlier" className={ADMIN_BUTTON} onClick={() => setAnchor(shiftRange(anchor, -1))}>
-					<ChevronLeft className="h-4 w-4" />
+				<button type="button" aria-label="Earlier" title="Earlier" className={`${ADMIN_BUTTON} ${ADMIN_ICON}`} onClick={() => setAnchor(shiftRange(anchor, -1))}>
+					<ChevronLeft aria-hidden="true" />
 				</button>
-				<span className="text-sm text-gray-300">{formatMonthName(range.months[0].toISOString())} to {formatMonthName(range.months[2].toISOString())}</span>
-				<button type="button" aria-label="Later" className={ADMIN_BUTTON} onClick={() => setAnchor(shiftRange(anchor, 1))}>
-					<ChevronRight className="h-4 w-4" />
+				<button type="button" className={ADMIN_BUTTON} onClick={() => setAnchor(monthStart(now))}>Today</button>
+				<button type="button" aria-label="Later" title="Later" className={`${ADMIN_BUTTON} ${ADMIN_ICON}`} onClick={() => setAnchor(shiftRange(anchor, 1))}>
+					<ChevronRight aria-hidden="true" />
 				</button>
+				<span className="mr-auto text-sm font-semibold text-(--admin-ink-2)">{formatMonthName(range.months[0].toISOString())} to {formatMonthName(range.months[2].toISOString())}</span>
+				{/* The key: which bar is which, drawn with the bars' own classes. */}
+				<span className="flex items-center gap-1.5 text-xs text-(--admin-ink-2)"><span className={`${CONFIRMED} admin-sched-key`} aria-hidden="true" />Confirmed</span>
+				<span className="flex items-center gap-1.5 text-xs text-(--admin-ink-2)"><span className={`${PREDICTED} admin-sched-key`} aria-hidden="true" />Estimated</span>
 			</div>
 
 			{narrow ? (
@@ -167,14 +178,14 @@ export const ScheduleBoard = () => {
 							.sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
 						return (
 							<section key={month.getTime()} aria-label={formatMonthName(month.toISOString())}>
-								<h3 className="mb-1 text-sm font-semibold text-gray-300">{formatMonthName(month.toISOString())}</h3>
+								<h3 className="mb-1 text-sm font-semibold text-(--admin-ink-2)">{formatMonthName(month.toISOString())}</h3>
 								<ul className="flex flex-col gap-1">
 									{inMonth.map((bar) => (
 										<li key={`${bar.resource}-${bar.id}`}>
 											<button type="button" aria-pressed={picked?.resource === bar.resource && picked.id === bar.id} onClick={() => pick(bar)}
-												className="flex w-full flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-gray-800 aria-pressed:bg-admin/15">
-												<span className="text-gray-100">{bar.name}</span>
-												<span className="text-xs text-gray-400">{formatDate(bar.start)} to {formatDate(bar.end)}</span>
+												className="flex w-full flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-(--admin-face) aria-pressed:bg-(--admin-tint)">
+												<span className="text-(--admin-ink)">{bar.name}</span>
+												<span className="text-xs text-(--admin-ink-3)">{formatDate(bar.start)} to {formatDate(bar.end)}</span>
 												{bar.predicted && <PredictedBadge />}
 											</button>
 										</li>
@@ -185,24 +196,30 @@ export const ScheduleBoard = () => {
 					})}
 				</div>
 			) : (
-				<div className="overflow-x-auto rounded-lg border border-gray-700 bg-gray-900 p-2">
+				<div className={`${ADMIN_CARD} overflow-x-auto p-3`}>
 					<div className="relative min-w-[48rem]">
-						<div className="relative mb-1 h-5 text-xs text-gray-400">
+						<div className="relative mb-2 h-6 text-xs font-semibold text-(--admin-ink-2)">
 							{range.months.map((month) => (
-								<span key={month.getTime()} className="absolute border-l border-gray-700 pl-1" style={{ left: `${fractionOf(range, month) * 100}%` }}>
+								<span key={month.getTime()} className="absolute top-0 bottom-0 flex items-center border-l border-(--admin-line-strong) pl-1.5" style={{ left: `${fractionOf(range, month) * 100}%` }}>
 									{formatMonthName(month.toISOString())}
 								</span>
 							))}
 						</div>
+						{/* Each month's first day, down the whole board. */}
+						{range.months.slice(1).map((month) => (
+							<div key={month.getTime()} aria-hidden="true" className="pointer-events-none absolute top-6 bottom-0 w-px bg-(--admin-line)" style={{ left: `${fractionOf(range, month) * 100}%` }} />
+						))}
 						{today >= 0 && today <= 1 && (
-							<div aria-label="Today" className="pointer-events-none absolute top-0 bottom-0 z-10 w-px bg-admin" style={{ left: `${today * 100}%` }} />
+							<div aria-label="Today" className="pointer-events-none absolute top-6 bottom-0 z-10 w-0.5" style={{ left: `${today * 100}%`, background: "var(--admin-bad)" }} />
 						)}
+						<h3 className="admin-heading pb-1">Banner windows</h3>
 						<div aria-label="Banner windows">
 							{layout.banners.map((lane, index) => (
 								<Lane key={index} bars={lane} picked={picked} moves={moves} onPick={pick} range={range} />
 							))}
 						</div>
-						<div aria-label="Champions Meetings and League of Heroes" className="mt-2 border-t border-gray-700 pt-2">
+						<h3 className="admin-heading mt-2 border-t border-(--admin-line) pt-2 pb-1">Champions Meetings and League of Heroes</h3>
+						<div aria-label="Champions Meetings and League of Heroes">
 							{layout.races.map((lane, index) => (
 								<Lane key={index} bars={lane} picked={picked} moves={moves} onPick={pick} range={range} />
 							))}
@@ -212,16 +229,16 @@ export const ScheduleBoard = () => {
 			)}
 
 			{picked && (
-				<section aria-label="Offset" className="sticky bottom-3 flex flex-col gap-2 rounded-xl border border-gray-700 bg-gray-800/95 px-4 py-3 shadow-lg">
+				<section aria-label="Offset" className="admin-savebar">
 					<div className="flex flex-wrap items-center gap-3">
-						<span className="mr-auto font-medium text-gray-100">{picked.name}</span>
+						<span className="mr-auto font-medium text-(--admin-ink)">{picked.name}</span>
 						{picked.predicted ? (
 							<>
-								<span className="text-sm text-gray-400">Offset (days)</span>
+								<span className="text-sm text-(--admin-ink-3)">Offset (days)</span>
 								<button type="button" aria-label="One day earlier" className={ADMIN_BUTTON} onClick={() => setOffset(offset - 1)}>
 									<Minus className="h-4 w-4" />
 								</button>
-								<output aria-label="Offset" className="w-8 text-center text-gray-100">{offset}</output>
+								<output aria-label="Offset" className="w-8 text-center text-(--admin-ink)">{offset}</output>
 								<button type="button" aria-label="One day later" className={ADMIN_BUTTON} onClick={() => setOffset(offset + 1)}>
 									<Plus className="h-4 w-4" />
 								</button>
@@ -236,11 +253,11 @@ export const ScheduleBoard = () => {
 								</button>
 							</>
 						) : (
-							<span className="text-sm text-gray-400">Confirmed dates: an offset here moves nothing</span>
+							<span className="text-sm text-(--admin-ink-3)">Confirmed dates: an offset here moves nothing</span>
 						)}
 					</div>
 					{changed && <SaveImpact resource={picked.resource} id={picked.id} body={body} />}
-					{error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+					{error && <p role="alert" className="text-sm text-(--admin-bad)">{error}</p>}
 				</section>
 			)}
 		</div>

@@ -935,6 +935,9 @@ html[data-admin-view] #root {
 	padding: 0.2rem 0.6rem;
 	border-radius: 0.5rem;
 	color: var(--admin-ink);
+	/* Its own size: a row is also used outside a menu (History's Security card),
+	   where it would otherwise take the page's 16px. */
+	font-size: 0.875rem;
 	font-weight: 550;
 	text-align: left;
 	cursor: pointer;
@@ -1327,6 +1330,214 @@ html[data-admin-view] #root {
 @media (max-width: 1023px) {
 	.admin-library,
 	.admin-record {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ── TODAY (panel/TodayPage.tsx) ───────────────────────────────────────────
+   What is coming up, as cards across the top; then what needs attention on
+   the left and what changed on the right. */
+.admin-upnext {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+	gap: 0.75rem;
+}
+
+.admin-upnext__card {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.admin-upnext__art {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 7;
+	border-bottom: 1px solid var(--admin-line);
+	background: var(--admin-well);
+	object-fit: cover;
+}
+
+/* Is it ready: a mark, what it is about, the answer. The answers share one
+   right edge down the card. */
+.admin-ready {
+	display: grid;
+	grid-template-columns: 1rem minmax(0, 1fr) auto;
+	gap: 0.25rem 0.5rem;
+	align-items: center;
+	font-size: 0.8rem;
+}
+
+.admin-ready svg {
+	width: 0.9rem;
+	height: 0.9rem;
+}
+
+.admin-ready dd {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.admin-two {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	gap: 1rem;
+	align-items: start;
+}
+
+/* A needs-attention row: its count, what it is, the way in. Every count ends
+   on one edge and every button on another, whatever the title's length. */
+.admin-attn {
+	display: grid;
+	grid-template-columns: 3rem minmax(0, 1fr) auto;
+	gap: 0.75rem;
+	align-items: center;
+	padding: 0.55rem 0.75rem;
+	border-top: 1px solid var(--admin-line);
+}
+
+.admin-attn__count {
+	font-family: var(--font-display);
+	font-size: 1.05rem;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+/* ── A change (panel/ChangeList.tsx): who, what, old to new, Undo ─────────── */
+.admin-change {
+	display: grid;
+	grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+	gap: 0.6rem;
+	align-items: start;
+	padding: 0.6rem 0.75rem;
+	border-top: 1px solid var(--admin-line);
+}
+
+.admin-change:first-child {
+	border-top: 0;
+}
+
+/* Who made it: the first letter of their handle. */
+.admin-avatar {
+	display: grid;
+	width: 1.5rem;
+	height: 1.5rem;
+	place-items: center;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 9999px;
+	background: var(--admin-face);
+	color: var(--admin-ink);
+	font-size: 0.7rem;
+	font-weight: 800;
+	text-transform: uppercase;
+}
+
+/* A value as it was and as it is now. */
+.admin-diff {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+}
+
+.admin-diff__value {
+	max-width: 100%;
+	padding: 0 0.35rem;
+	overflow: hidden;
+	border: 1px solid var(--admin-line);
+	border-radius: 0.3rem;
+	background: var(--admin-well);
+	color: var(--admin-ink);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-diff__value--was {
+	text-decoration: line-through;
+	text-decoration-color: var(--admin-ink-3);
+}
+
+.admin-diff svg {
+	width: 0.75rem;
+	height: 0.75rem;
+	flex: none;
+}
+
+/* ── THE SCHEDULE BOARD (panel/ScheduleBoard.tsx) ──────────────────────── */
+/* A bar: a window or an event across its days. Confirmed is a solid key;
+   predicted is striped with a dashed edge, so the two differ in more than an
+   edge's style. */
+.admin-sched-bar {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	overflow: hidden;
+	padding: 0 0.4rem 0 0.2rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.5rem;
+	background: var(--admin-face);
+	color: var(--admin-ink);
+	font-size: 0.74rem;
+	font-weight: 650;
+	line-height: 1.2;
+	text-align: left;
+	cursor: pointer;
+}
+
+.admin-sched-bar--predicted {
+	border-style: dashed;
+	border-color: color-mix(in srgb, var(--admin-warn) 70%, var(--admin-line-strong));
+	background: repeating-linear-gradient(
+		135deg,
+		var(--admin-card) 0 7px,
+		color-mix(in srgb, var(--admin-warn) 16%, var(--admin-card)) 7px 14px
+	);
+}
+
+.admin-sched-bar[aria-pressed="true"] {
+	z-index: 3;
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+.admin-sched-bar:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+.admin-sched-bar img {
+	width: 3rem;
+	height: 1.75rem;
+	flex: none;
+	border-radius: 0.3rem;
+	object-fit: cover;
+}
+
+.admin-sched-bar small {
+	display: block;
+	color: var(--admin-ink-2);
+	font-size: 0.68rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The key under the controls: which bar is which. */
+.admin-sched-key {
+	position: static;
+	width: 2rem;
+	height: 1.1rem;
+	padding: 0;
+	cursor: default;
+}
+
+@media (max-width: 1023px) {
+	.admin-two {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }

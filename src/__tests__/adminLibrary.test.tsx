@@ -152,7 +152,10 @@ describe("ChangeList", () => {
 		const entry = within(screen.getAllByRole("listitem")[0])
 		expect(entry.getByText("Changed")).toBeInTheDocument()
 		expect(entry.getByText("you", { exact: false })).toBeInTheDocument()
-		expect(entry.getByText(`Income amount: ${changes[0].before.income_amount} → ${changes[0].after.income_amount}`)).toBeInTheDocument()
+		// The field, its old value struck through, and its new one.
+		expect(entry.getByText("Income amount")).toBeInTheDocument()
+		expect(entry.getByText(String(changes[0].before.income_amount))).toHaveClass("admin-diff__value--was")
+		expect(entry.getByText(String(changes[0].after.income_amount))).toBeInTheDocument()
 		// Linked into its table's panel page once the schema says which.
 		expect(await entry.findByRole("link", { name: changes[0].label })).toHaveAttribute(
 			"href", `/app/admin/content/clubrank/${changes[0].object_id}`,
@@ -186,6 +189,8 @@ describe("TodayPage", () => {
 	it("offers the adds this account may make, and the latest changes", async () => {
 		routeFetch()
 		renderAt("/app/admin", <TodayPage />, "/app/admin")
+		// The adds are one New menu.
+		fireEvent.click(await screen.findByRole("button", { name: "New" }))
 		expect(await screen.findByRole("link", { name: /Banner timeline/i })).toHaveAttribute("href", "/app/admin/content/bannertimeline/new")
 		expect(await screen.findByText("Latest changes")).toBeInTheDocument()
 	})

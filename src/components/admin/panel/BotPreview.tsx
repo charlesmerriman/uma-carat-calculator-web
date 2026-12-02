@@ -5,30 +5,37 @@
  * already claimed will not be sent again.
  */
 
+import { Bot } from "lucide-react"
 import { useBotPreview } from "../../../services/siteAdminQueries"
 import { formatDate, formatTime } from "../../../utils/dateFormat"
 import { OguriSpinner } from "../../OguriSpinner"
 import { botPostWords } from "../botWords"
+import { ADMIN_CARD, adminChip } from "../form/adminStyles"
 
 export const BotPreview = () => {
 	const preview = useBotPreview()
 	return (
-		<section className="flex flex-col gap-2" aria-labelledby="bot-preview">
-			<h2 id="bot-preview" className="text-lg font-semibold text-gray-100">The Discord bot, next 14 days</h2>
+		<section className={`${ADMIN_CARD} flex flex-col`} aria-labelledby="bot-preview">
+			<h2 id="bot-preview" className="font-display px-3 py-2.5 text-lg font-semibold">The Discord bot, next 14 days</h2>
 			{preview.isPending ? (
-				<OguriSpinner />
+				<div className="px-3 pb-3"><OguriSpinner /></div>
 			) : preview.isError ? (
-				<p role="alert" className="text-sm text-red-300">{preview.error.message}</p>
+				<p role="alert" className="admin-error px-3 pb-3 text-sm">{preview.error.message}</p>
 			) : preview.data.moments.length === 0 ? (
-				<p className="text-sm text-gray-500">No posts due</p>
+				<p className="px-3 pb-3 text-sm text-(--admin-ink-2)">No posts due</p>
 			) : (
-				<ul className="flex flex-col gap-1 text-sm">
+				<ul>
 					{preview.data.moments.map((moment) => (
-						<li key={moment.key} className="flex flex-wrap gap-x-2">
-							<span className="text-gray-400">{formatDate(moment.at)} {formatTime(moment.at)}</span>
-							<span className="text-gray-100">{botPostWords(moment.milestone, moment.name)}</span>
-							{moment.predicted && <span className="text-gray-400">(predicted)</span>}
-							{moment.claimed && <span className="text-gray-400">already posted</span>}
+						<li key={moment.key} className="admin-change">
+							<span className="admin-avatar" aria-hidden="true"><Bot className="h-3.5 w-3.5" /></span>
+							<div className="flex min-w-0 flex-col gap-0.5 text-sm">
+								<span className="font-semibold">{botPostWords(moment.milestone, moment.name)}</span>
+								<span className="text-xs text-(--admin-ink-2)">{formatDate(moment.at)} {formatTime(moment.at)}</span>
+							</div>
+							<div className="flex flex-col items-end gap-1">
+								{moment.predicted && <span className={adminChip("warn")}>(predicted)</span>}
+								{moment.claimed && <span className={adminChip()}>already posted</span>}
+							</div>
 						</li>
 					))}
 				</ul>
