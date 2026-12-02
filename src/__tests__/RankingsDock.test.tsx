@@ -164,7 +164,8 @@ describe("RankingsDock", () => {
 	it("shows the first tab for a pin on a tab this reader can't open", () => {
 		act(() => pinRankings("pull-plans"))
 		renderDock({ editor: false })
-		expect(screen.getByRole("complementary", { name: "Rankings: Guides" })).toBeInTheDocument()
+		// Pull plans is the first tab; without it, the next one (owner's order, 2026-12-02).
+		expect(screen.getByRole("complementary", { name: "Rankings: PvP" })).toBeInTheDocument()
 	})
 })
 

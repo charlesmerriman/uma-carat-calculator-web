@@ -20,12 +20,17 @@ export interface SectionEntry {
 	gated?: boolean
 }
 
+// The owner's order (2026-12-02, notes/rankings-public-plan.md): Pull plans
+// first, Guides last.
 const SECTIONS: SectionEntry[] = [
-	{ id: "guides", label: "Guides", icon: BookOpen },
 	{ id: "pull-plans", label: "Pull plans", icon: CalendarRange, gated: true },
 	{ id: "pvp", label: "PvP", icon: Swords },
 	{ id: "players", label: "Players", icon: Users },
+	{ id: "guides", label: "Guides", icon: BookOpen },
 ]
+
+/** The tab the bare /app/rankings opens on: the only one with no `?view=`. */
+export const LANDING_SECTION: RankingsSection = "pull-plans"
 
 /** The tabs this reader may open. */
 export function useVisibleSections(): SectionEntry[] {
@@ -35,12 +40,13 @@ export function useVisibleSections(): SectionEntry[] {
 
 /** The section a `?view=` value (or a stored pin) names among `shown`; anything else is the first tab. */
 export function parseSection(value: string | null, shown: SectionEntry[]): RankingsSection {
-	return shown.find((entry) => entry.id === value)?.id ?? "guides"
+	// Else the first tab shown: the landing tab, or the next one while it is gated off.
+	return shown.find((entry) => entry.id === value)?.id ?? shown[0]?.id ?? LANDING_SECTION
 }
 
 /** The Rankings page on one tab. */
 export function sectionHref(section: RankingsSection): string {
-	return section === "guides" ? "/app/rankings" : `/app/rankings?view=${section}`
+	return section === LANDING_SECTION ? "/app/rankings" : `/app/rankings?view=${section}`
 }
 
 /**
