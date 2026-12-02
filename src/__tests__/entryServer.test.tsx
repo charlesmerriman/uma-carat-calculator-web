@@ -38,6 +38,8 @@ const EXPECTED: Record<(typeof PRERENDER_ROUTES)[number], { title: string; phras
 	// The title is the admin page row's (snapshot.json carries the seed's).
 	"/app/legend-races": { title: `Daily Legend Races | ${SITE_NAME}`, phrase: "Loading your plan" },
 	"/app/pvp": { title: `PvP Guides | ${SITE_NAME}`, phrase: "Loading your plan" },
+	// Rankings, open to everyone since 2026-12-02 (the top of each list free).
+	"/app/rankings": { title: `Rankings | ${SITE_NAME}`, phrase: "Loading your plan" },
 	// The Encyclopedia's lists, open to everyone since 2026-11-18.
 	"/app/umas": { title: `Encyclopedia: Umas | ${SITE_NAME}`, phrase: "Loading your plan" },
 	"/app/cards": { title: `Encyclopedia: Support Cards | ${SITE_NAME}`, phrase: "Loading your plan" },

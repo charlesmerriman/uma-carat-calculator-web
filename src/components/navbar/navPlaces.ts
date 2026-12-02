@@ -49,7 +49,7 @@ export const NAV_PLACES: readonly NavPlace[] = [
 	{ id: "timeline", label: "Timeline", to: "/app/timeline", icon: CalendarDays, isOpen: isTimelineScreen },
 	{ id: "pvp", label: "PvP", to: "/app/pvp", icon: Swords, isOpen: (pathname) => pathname === "/app/pvp" },
 	{ id: "encyclopedia", label: "Encyclopedia", to: UMA_LIST_PATH, icon: BookOpen, isOpen: isEncyclopediaPath },
-	{ id: "rankings", label: "Rankings", to: "/app/rankings", icon: ListOrdered, isOpen: (pathname) => pathname === "/app/rankings", gate: "earlyAccess" },
+	{ id: "rankings", label: "Rankings", to: "/app/rankings", icon: ListOrdered, isOpen: (pathname) => pathname === "/app/rankings" },
 	{ id: "admin", label: "Admin", to: ADMIN_PANEL_PATH, icon: Wrench, isOpen: isAdminPath, gate: "admin", desktopOnly: true },
 ]
 

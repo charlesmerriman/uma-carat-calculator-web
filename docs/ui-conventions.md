@@ -1621,7 +1621,7 @@ takes. Plan and decisions: workspace-root `legend-races-plan.md`.
   so a row's numbers always share one line. A blank cell is an en dash.
 - **"New since <previous event>"** is computed client-side (`newCardsBetween`): a card's
   first global banner start, between the nearest earlier event of either kind and this one.
-- **The mobile bar has four tabs, five with Rankings** (`navbar/navPlaces.ts`), each with
+- **The mobile bar has five tabs, Rankings the fifth for everyone** (`navbar/navPlaces.ts`), each with
   its name at every phone width; see "Screen bars".
 - **Local test content**: `python manage.py load_sheet_pvp_guides` in `backend/` fills the
   local SQLite with the community sheet's guides (local only).
@@ -2303,14 +2303,26 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   never coloured text). The `--color-status-*` tokens (running, upcoming, ended, predicted)
   are `@theme`, redrawn for the light themes.
 
-- **Patreon only for now** (owner, 2026-10-27): `account.early_access` draws the page and its
-  navbar item (both bars, named at every width since 2026-11-24). Every `/rankings/*` route checks `benefits.early_access`
-  too. Not prerendered, not in the sitemap, `noindex` (`AppRouteMeta`), like the Skills page;
-  in the API's `visits.KNOWN_ROUTES` so landings count.
-- **Tabs, `?view=`**: Guides (default, no parameter), Pull plans (`pull-plans`, behind
-  the Raptive gate), PvP (`pvp`, with `?event=cm-21` like the PvP page) and Players
-  (`players`). One tab on screen. A tab the reader can't open is never drawn, and its `?view=`
-  falls back to the first tab. Every tab fetches through `useRankingsPayload(path)`. A tab's
+- **For everyone, cut for free readers** (owner, 2026-12-02, Henry's board post; Patreon only
+  before; `notes/rankings-public-plan.md`): the page and its navbar item for everyone, guests
+  included; prerendered, in the sitemap, indexed. Early access gets every list whole. Anyone
+  else gets each list cut **by the server** where "Show all" sits (10; Pull plans and the
+  favourites wall 20; the window 10), and "Become a supporter to see more"
+  (`kit/SupporterLink.tsx`, to the Patreon page) in its place. **The tag is the server's**:
+  each tab passes `isLimited(payload)` (`types/rankingsTabs.ts`) to `RankingsLimited`
+  (`kit/limited.ts`), which `RankedList`, `Wall` and `YourTeam` read; never the account. A
+  limited answer's `previous` holds only the rows sent, at their old index, null elsewhere, so
+  `movement()` works unchanged; PvP's `lookup` carries what a shown row opens. **Guides and
+  Pull plans are counted on the server for a free reader**: the filters ride in the query
+  string (`guideQuery`, `pullPlanQuery`), and the server's copies of `guideRankings.ts` and
+  `pullPlanRows` run the same fixtures (`src/__tests__/fixtures/guideRankingsParity.json`,
+  `pullPlanRowsParity.json`, copies of the api's). A free Guides answer never holds a deck
+  row: opened rows draw the server's totals (`CardRank.totals`, `rowTotals`), and under 30
+  counted decks it is `too_narrow` (one strategy, one tier and one guide is one deck).
+- **Tabs, `?view=`**: Pull plans (the landing tab, no parameter; owner, 2026-12-02), PvP
+  (`pvp`, with `?event=cm-21` like the PvP page), Players (`players`) and Guides (`guides`).
+  One tab on screen; an unknown `?view=` falls back to the first tab. Every tab fetches
+  through `useRankingsPayload(path)`, which refetches when early access changes. A tab's
   badge (`useSectionBadges`: events with a guide, the PvP event's short name) comes from the
   calculator's events, so no payload is fetched to draw the bar.
 - **PvP** (`PvpTab.tsx`), one event, picked on a sideways strip of event cards
@@ -2344,9 +2356,8 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   figures are STEPS and say so. A row opens to its pull spread (`spread`, labelled by
   `spreadLabel`; steps on a step-up) and "also planning" chips to each banner's Timeline card
   (its BannerTimeline, from the calculator's banners). "When the pulls fall due" is six divs (`monthShares`: this
-  month, the next four, Later), no chart library. **Hidden until Raptive approves** (Henry,
-  "similar to skills tab"): `useRankingsPullPlans()` (guide editors) and the API's
-  `views/rankings.sees_pull_plans`; un-gating is flipping both.
+  month, the next four, Later), no chart library. Open to everyone since 2026-12-02 (guide
+  editors only before, the Raptive gate); a free reader's band reads the server's `band`.
 - **Hourly**: each tab's payload is built at most once an hour on the server and never
   invalidated; the page says "Updated 40 minutes ago" from its `generated_at`, in the header
   for the open tab (`useReportUpdated`, `rankingsUpdated.ts`).
@@ -2371,7 +2382,8 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   snapshot "nothing pinned"). **A window over the page, never beside it**: the team window's
   mirror on the LEFT, 23rem wide, never taller than its ten rows; the page keeps its full
   width. Mounted in `AppShell` after the scroller, behind the loading gate, never in `Navbar`;
-  not drawn on the Rankings page or without early access. **Its own body, not the tab**:
+  not drawn on the Rankings page; anyone may pin (a free reader's lists are the server's ten,
+  with the supporter link in the footer). **Its own body, not the tab**:
   `WindowSources.tsx` ranks ONE list per section (Guides with every box ticked and the
   remembered lens; Pull plans by the remembered type and sort; PvP for the remembered event,
   umas or cards; Players' favourites) and the window draws four icon tabs, a context line
@@ -2439,8 +2451,8 @@ first, from 2026-11-12; `notes/encyclopedia-open-plan.md`).
   colours, a banner's status) live in `utils/encyclopedia.ts`, so the component files export
   components only.
 - **The navbar**: the Encyclopedia is everyone's fourth place since Selectors and Legend
-  Races moved into their screens' bars (2026-11-24), and Rankings the fifth for early
-  access. Its name shows at every desktop width now; see "Screen bars".
+  Races moved into their screens' bars (2026-11-24), and Rankings the fifth for everyone
+  (since 2026-12-02). Its name shows at every desktop width now; see "Screen bars".
 - **The catalogue is 106 KB on the wire** and the links and cards need it
   (`useEncyclopediaHrefs`). `HoverCardLayer` sits on every `/app` page, so it skips the load
   where no tile can open a card (`pageDrawsHoverCards`: the calculator and Selectors), and
@@ -2744,7 +2756,7 @@ page, although only the calculator reads these settings.
 could name, and two of them were icons without a word below 1536px on a desktop.
 
 - **The places are `navbar/navPlaces.ts`** (`NAV_PLACES`, `navPlacesFor`): Calculator,
-  Timeline, PvP, Encyclopedia, and Rankings for early access. One list for the phone bar and
+  Timeline, PvP, Encyclopedia and Rankings, for everyone. One list for the phone bar and
   the desktop bar. Each has an `isOpen(pathname)`, so a place stays lit on every page inside
   it. A new place is one entry there; something that is not a place (a setting, a link, the
   theme) goes in the menu (`SiteMenu`), never in the bar.
@@ -3165,9 +3177,8 @@ Pull plans players have posted (`notes/pull-plan-database-plan.md`, Design 6 to 
 canvas shots are in `notes/pull-plan-database/`). **Players see it as the Pull Plan
 Library** (renamed 2026-11-24, `notes/pull-plan-database-plan-2.md`): every visible string
 says that, while the folder, the components, the comments and `/app/plans` keep "Community
-plans" as the internal name. Site search still finds it by "community plans". Early access only until PR 5: the route
-exists, the page shows `SupportersFirstNote` without `account.early_access` or on the API's
-403, and it is noindex and out of `prerenderRoutes.ts` and the sitemap, like Rankings.
+plans" as the internal name. Site search still finds it by "community plans". Open to
+everyone, prerendered and indexed since 2026-11-30 (PR 5 of the plan).
 Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Navbar`).
 
 - **A list whose posts open in place**, never a side panel or a dialog (decision 8). The
