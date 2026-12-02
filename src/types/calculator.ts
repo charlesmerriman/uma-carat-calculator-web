@@ -24,7 +24,7 @@ import type {
 	LeagueOfHeroesRank
 } from "./ranks"
 import type { UserStats, UserPlannedBanner, UserStepUpSelection } from "./user"
-import type { GameEvent, ChampionsMeeting, LeagueOfHeroes, RaceEvent } from "./events"
+import type { ChampionsMeeting, LeagueOfHeroes, RaceEvent } from "./events"
 import type { AnniversaryEvent, UserPlannedPurchase } from "./anniversary"
 import type { Scenario } from "./scenario"
 import type { DailyLegendRaceRelease } from "./dailyLegendRace"
@@ -62,7 +62,6 @@ export interface CalculatorData {
 	user_plans?: Plan[]
 	/** Which plan `user_planned_banner_data` belongs to. `null` for guests. */
 	active_plan_id?: number | null
-	events_data: GameEvent[]
 	champions_meeting_data: ChampionsMeeting[]
 	league_of_heroes_event_data: LeagueOfHeroes[]
 	banner_timeline_data: BannerTimelineForViewing[]
@@ -92,7 +91,7 @@ export interface CalculatorData {
 	/**
 	 * Flat, date-sorted timeline of every reward instant. The projection queries
 	 * this for cumulative income totals rather than re-deriving a calendar from
-	 * events_data / champions_meeting_data / league_of_heroes_event_data.
+	 * the event rows / champions_meeting_data / league_of_heroes_event_data.
 	 */
 	income_ledger: IncomeLedgerRow[]
 	/** Admin-editable tunables. Absent on an older API; see DEFAULT_CONSTANTS. */
@@ -155,7 +154,6 @@ export interface CalculatorContextType {
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	stepUpBannerData: BannerStepUp[]
-	gameEventsData: GameEvent[]
 	championsMeetingData: ChampionsMeeting[]
 	leagueOfHeroesData: LeagueOfHeroes[]
 	userPlannedBannerData: UserPlannedBanner[]

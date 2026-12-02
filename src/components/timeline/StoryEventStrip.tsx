@@ -36,7 +36,7 @@ import { cardFrameArt } from "../../utils/cardFrame"
  * feature panels. The caller squares the panel's bottom corners to match.
  *
  * Display only. The rewards are the event's own, for reading; the planner's
- * income comes from elsewhere (GameEvent), so nothing here is counted twice.
+ * income comes from the API's ledger, so nothing here is counted twice.
  */
 export function StoryEventStrip({ events, lead }: {
 	events: StoryEvent[]

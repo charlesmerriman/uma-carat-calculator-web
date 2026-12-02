@@ -16,8 +16,8 @@ const stats = {
 
 function eventRow(date: string, ssr: number): IncomeLedgerRow {
   return {
-    date, kind: 'event', source_id: 1, name: 'Story', is_predicted: false, throughout_end: null,
-    event_number: null, carats: 0, carats_throughout: 0, uma_tickets: 0, support_tickets: 0,
+    date, kind: 'event', source_id: 1, name: 'Story', is_predicted: false,
+    event_number: null, carats: 0, uma_tickets: 0, support_tickets: 0,
     ssr_shards: ssr, ssr_crystals: 0, sr_shards: 0, sr_crystals: 0,
   }
 }

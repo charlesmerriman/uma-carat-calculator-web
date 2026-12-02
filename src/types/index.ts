@@ -44,7 +44,6 @@ export type {
 } from "./user"
 
 export type {
-	GameEvent,
 	ChampionsMeeting,
 	LeagueOfHeroes,
 	RaceCourse,

@@ -29,11 +29,9 @@ import {
 import {
 	cumulativeEventRewards,
 	cumulativeRaceRewards,
-	cumulativeThroughoutCarats,
 	eventRewardEntries,
 	parseLedger,
 	raceRewardEntries,
-	throughoutEntries,
 } from "./incomeLedger"
 import { addsUp, recurringWorking, type IncomeWorking } from "./incomeWorking"
 import { startOfUtcDay } from "./utcDates"
@@ -253,7 +251,6 @@ export function createIncomeProjection({
 			purchaseUsd += credit.usd
 		}
 
-		const throughout = cumulativeThroughoutCarats(ledger, now, end, constants)
 		const daily = cumulativeDailyCarats(today, end, constants)
 		const teamTrials = cumulativeTeamTrialsCarats(today, end, teamTrialsRank?.income_amount ?? 0)
 		const club = cumulativeClubRankCarats(today, end, clubRank?.income_amount ?? 0)
@@ -268,7 +265,6 @@ export function createIncomeProjection({
 		// unchanged to the last bit.
 		const freeCarats =
 			events.carats +
-			throughout +
 			cmRewards.carats +
 			lohRewards.carats +
 			daily +
@@ -324,7 +320,6 @@ export function createIncomeProjection({
 			{ ...none, key: "shop_tickets", kind: "recurring", umaTickets: shop.umaTickets, supportTickets: shop.supportTickets },
 			{ ...none, key: "events", kind: "dated", freeCarats: events.carats, umaTickets: events.umaTickets,
 				supportTickets: events.supportTickets, ssrShards: events.ssrShards, ssrCrystals: events.ssrCrystals },
-			{ ...none, key: "throughout", kind: "dated", freeCarats: throughout },
 			{ ...none, key: "champions_meeting", kind: "dated", freeCarats: cmRewards.carats, umaTickets: cmRewards.umaTickets,
 				supportTickets: cmRewards.supportTickets, ssrShards: cmRewards.ssrShards },
 			{ ...none, key: "league_of_heroes", kind: "dated", freeCarats: lohRewards.carats, umaTickets: lohRewards.umaTickets,
@@ -347,9 +342,6 @@ export function createIncomeProjection({
 			events: eventRewardEntries(ledger, now, end).map(({ row, carats, itemsCount }) => ({
 				...ledgerEntry(row), freeCarats: carats, umaTickets: itemsCount ? row.uma_tickets : 0,
 				supportTickets: itemsCount ? row.support_tickets : 0, ssrShards: itemsCount ? row.ssr_shards : 0,
-			})),
-			throughout: throughoutEntries(ledger, now, end, constants).map(({ row, carats }) => ({
-				...ledgerEntry(row), freeCarats: carats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
 			})),
 			champions_meeting: raceRewardEntries(ledger, "champions_meeting", today, end, championsMeetingRank).map(({ row, paid }) => ({
 				...ledgerEntry(row), freeCarats: paid.carats, umaTickets: paid.umaTickets,

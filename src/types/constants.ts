@@ -108,15 +108,8 @@ export interface CalculationConstants {
 	support_rate_up_rate_1: number
 	support_rate_up_pool_1: number
 
-	// Throughout-carat decay curve
-	throughout_end_offset_days: number
-	throughout_filter_grace_days: number
-	throughout_decay_k: number
-	throughout_decay_linear_slope: number
-
 	// Global date prediction (used server-side; served for reference)
 	prediction_factor: number
-	game_event_end_buffer_days: number
 
 	// PvP milestones: hours after a Champions Meeting / League of Heroes start
 	// date (negative = before it). Round 1 IS the start date. League of Heroes'
