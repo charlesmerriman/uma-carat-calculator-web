@@ -58,6 +58,12 @@ export interface LayoutSection {
 	title: string
 	description: string
 	fields: string[]
+	/**
+	 * Its own tab in the editor window: the Django admin's fieldset says so
+	 * (the `site-tab` class). Absent from an API older than the overhaul's,
+	 * which reads as "no".
+	 */
+	tab?: boolean
 }
 
 export interface InlineSchema {

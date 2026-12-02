@@ -28,9 +28,24 @@
  * form then reads "In changes", and nothing is lost by closing it: reopening
  * the record starts from the set-aside edit. Save still saves at once (and
  * takes the edit out of the tray); Discard drops it from the tray too.
+ *
+ * TWO SHAPES, ONE FORM (notes/admin-overhaul-plan.md, "The editor's side").
+ * On the panel's record page (`variant="page"`) every section is a card down
+ * the page and the Save row floats at its foot. In the editor window
+ * (`variant="window"`) the same sections are TABS, so a record is not one long
+ * scroll in a narrow column, and the Save row is the window's fixed foot:
+ *
+ *   Details    every fieldset the Django admin does not mark as a tab
+ *   <inline>   one tab per inline group, named by its own label
+ *   <fieldset> one tab per fieldset marked `tab` (today: Sources and notes)
+ *   History    the record's last changes, each with its Undo
+ *
+ * The tabs come from the record's own layout, so no table needs an editor
+ * written by hand. A save the API refuses opens the first tab holding one of
+ * its messages, and a tab with a message is marked, so none is out of sight.
  */
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ListPlus, Save } from "lucide-react"
 import type { AdminRecord, DeletePreview } from "../../../types/siteAdmin"
@@ -48,7 +63,8 @@ import { RaceFill } from "./RaceFill"
 import type { EditorSeed } from "../adminSelection"
 import { SourceLinks } from "./SourceLinks"
 import { EMPTY_DRAFT, addRow, errorsByKey, fieldValue, isDirty, rebase, setField, setNewRowField, toSaveBody, type Draft } from "./draft"
-import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY } from "./adminStyles"
+import { ChangeList } from "../panel/ChangeList"
+import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY, ADMIN_QUIET, adminCount } from "./adminStyles"
 
 interface RecordFormProps {
 	record: AdminRecord
@@ -60,6 +76,20 @@ interface RecordFormProps {
 	onOpenRow?: (resource: string, id: number) => void
 	/** Values the draft starts with, for review (adminSelection.EditorSeed). */
 	seed?: EditorSeed
+	/** A page of cards (the panel), or the editor window's tabs and fixed foot. */
+	variant?: "page" | "window"
+	/** Drawn first on the Details tab (the window only): what needs attention on this record. */
+	above?: ReactNode
+}
+
+const DETAILS = "details"
+const HISTORY = "history"
+
+/** How many things an edit touches: its fields, and each row changed, added or removed. */
+function editCount(draft: Draft): number {
+	const rows = Object.values(draft.rows).reduce(
+		(sum, row) => sum + Object.keys(row.change).length + row.add.length + row.remove.length, 0)
+	return Object.keys(draft.fields).length + rows
 }
 
 /** The draft a seed starts: its fields set, its rows added, nothing saved. */
@@ -76,6 +106,41 @@ function seededDraft(record: AdminRecord, seed: EditorSeed): Draft {
 	return draft
 }
 
+interface FormTab {
+	id: string
+	label: string
+	/** A number beside the name: rows in an inline, changes in History. */
+	count?: number
+	/** The layout sections this tab draws (Details, a marked fieldset). */
+	sections: number[]
+	/** The inline this tab draws. */
+	prefix?: string
+}
+
+/** The window's tabs, from the record's own layout (see the top of this file). */
+function tabsOf(record: AdminRecord): FormTab[] {
+	const plain = record.layout.flatMap((section, index) => (section.tab ? [] : [index]))
+	const tabs: FormTab[] = [{ id: DETAILS, label: "Details", sections: plain }]
+	for (const inline of record.inlines) {
+		tabs.push({ id: `inline:${inline.prefix}`, label: inline.label, count: (record.rows[inline.prefix] ?? []).length, sections: [], prefix: inline.prefix })
+	}
+	record.layout.forEach((section, index) => {
+		if (section.tab) tabs.push({ id: `section:${index}`, label: section.title || "More", sections: [index] })
+	})
+	if (record.id !== null && record.changes && record.changes.length > 0) {
+		tabs.push({ id: HISTORY, label: "History", count: record.changes.length, sections: [] })
+	}
+	return tabs
+}
+
+/** Whether one of a refused save's messages belongs to this tab. */
+function tabHasError(tab: FormTab, errors: Map<string, string[]>, record: AdminRecord): boolean {
+	if (errors.size === 0) return false
+	// A message about the save as a whole shows with the buttons; it belongs to no tab.
+	if (tab.prefix) return [...errors.keys()].some((key) => key === tab.prefix || key.startsWith(`${tab.prefix}.`))
+	return tab.sections.some((index) => record.layout[index].fields.some((name) => errors.has(name)))
+}
+
 type Problem =
 	| { kind: "conflict"; current: AdminRecord }
 	| { kind: "removals"; preview: DeletePreview }
@@ -86,7 +151,7 @@ function currentTrayEdit(record: AdminRecord) {
 	return edit && edit.body.version === record.version ? edit : undefined
 }
 
-export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }: RecordFormProps) => {
+export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, variant = "page", above }: RecordFormProps) => {
 	const publish = usePublish()
 	const [record, setRecord] = useState(loaded)
 	// A seed (a draft from the game files) or the record's set-aside edit is where the form starts.
@@ -98,6 +163,7 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }
 	const [problem, setProblem] = useState<Problem | null>(null)
 	const [saved, setSaved] = useState(false)
 	const [token] = useState(() => Symbol("record form"))
+	const [tab, setTab] = useState(DETAILS)
 	const [seenVersion, setSeenVersion] = useState(loaded.version)
 	const dirty = isDirty(draft)
 	useTray()
@@ -154,7 +220,10 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }
 			} else if (failure instanceof SiteAdminError && failure.status === 409 && failure.body.current) {
 				setProblem({ kind: "conflict", current: failure.body.current as AdminRecord })
 			} else if (failure instanceof SiteAdminError) {
-				setErrors(errorsByKey(failure.body.errors ?? [{ path: "", message: failure.message }], edits))
+				const refused = errorsByKey(failure.body.errors ?? [{ path: "", message: failure.message }], edits)
+				setErrors(refused)
+				const first = tabsOf(base).find((item) => tabHasError(item, refused, base))
+				if (first) setTab(first.id)
 			} else {
 				setErrors(new Map([["", [failure instanceof Error ? failure.message : "The save failed."]]]))
 			}
@@ -170,18 +239,17 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }
 	const formErrors = errors.get("") ?? []
 	const readOnly = !record.can.change
 
-	return (
-		<form
-			className="flex flex-col gap-4"
-			onSubmit={(event) => {
-				event.preventDefault()
-				void save(record, draft)
-			}}
-		>
-			{seed?.note && dirty && <p className="rounded-lg border border-admin/40 bg-admin/10 px-3 py-2 text-sm text-gray-100">{seed.note}</p>}
+	const tabs = tabsOf(record)
+	// A tab that has gone (the record's last change undone, say) falls back to Details.
+	const active = tabs.find((item) => item.id === tab) ?? tabs[0]
+	const edits = editCount(draft)
+
+	const notices = (
+		<>
+			{seed?.note && dirty && <p className="admin-tintbox px-3 py-2 text-sm">{seed.note}</p>}
 			{record.id === null && <RaceFill record={record} draft={draft} onFill={update} />}
 			{stale && trayed && (
-				<div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-gray-100">
+				<div role="alert" className="admin-note flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
 					<span className="mr-auto">This changed since you set your edit aside.</span>
 					<button type="button" className={ADMIN_BUTTON} onClick={() => {
 						update(trayed.draft)
@@ -194,86 +262,172 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }
 					</button>
 				</div>
 			)}
-			{record.sources && <SourceLinks links={record.sources} />}
-			{record.layout.map((section, index) => (
-				<section key={`${section.title}-${index}`} className={`${ADMIN_CARD} flex flex-col gap-1 p-4`}>
-					{section.title && <h2 className="text-sm font-semibold text-gray-100">{section.title}</h2>}
-					{section.description && <p className="text-xs text-gray-400">{section.description}</p>}
-					<div className="grid gap-x-4 sm:grid-cols-2">
-						{section.fields.map((name) => {
-							const field = record.fields[name]
-							if (!field) return null
-							const wide = ["textarea", "json", "links", "many", "image", "file"].includes(field.type)
+		</>
+	)
+
+	/** One fieldset's fields. `narrow`: the window's column, where a date and time needs the whole row. */
+	const fieldsOf = (index: number, narrow: boolean) => (
+		// One column that cannot grow past its box (a bare grid column is as wide
+		// as its longest word, and a picture's file name pushed a phone's form
+		// off the right edge), two from 640px.
+		<div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 sm:grid-cols-2">
+			{record.layout[index].fields.map((name) => {
+				const field = record.fields[name]
+				if (!field) return null
+				const wide = ["textarea", "json", "links", "many", "image", "file"].includes(field.type) || (narrow && field.type === "datetime")
+				return (
+					<div key={name} className={wide ? "sm:col-span-2" : ""}>
+						<FieldInput
+							field={readOnly ? { ...field, locked: true } : field}
+							value={fieldValue(record, draft, name)}
+							display={record.display[name]}
+							refs={record.refs}
+							pickedUrl={pictures[name] ?? null}
+							errors={errors.get(name)}
+							edited={name in draft.fields}
+							onChange={(value, url) => {
+								if (url !== undefined) setPictures((prev) => ({ ...prev, [name]: url }))
+								update(setField(record, draft, name, value))
+							}}
+						/>
+					</div>
+				)
+			})}
+		</div>
+	)
+
+	const inlineOf = (prefix: string) => {
+		const inline = record.inlines.find((item) => item.prefix === prefix)
+		if (!inline) return null
+		return <InlineRows cards={variant === "window"} record={record} inline={readOnly ? { ...inline, can_add: false, can_change: false, can_delete: false } : inline} draft={draft} onDraft={update} errors={errors} onOpenRow={onOpenRow} />
+	}
+
+	const formErrorLines = formErrors.map((message) => (
+		<p key={message} role="alert" className="admin-error text-sm">{message}</p>
+	))
+
+	/** What is unsaved and the ways out of it: the page's floating row, the window's foot. */
+	const saveRow = !readOnly && (
+		<>
+			{record.id !== null && <SaveImpact resource={record.resource} id={record.id} body={dirty ? toSaveBody(record, draft) : null} />}
+			{/* The window is narrow: there the state has a line of its own, so the
+			    buttons hold one row and never drop to a second one by one. */}
+			<div className={variant === "window" ? "flex flex-col gap-1.5" : "flex flex-wrap items-center gap-2"}>
+				<span className="mr-auto flex min-h-5 items-center gap-2 text-sm text-(--admin-ink-2)" aria-live="polite">
+					{inTray ? "In changes" : dirty ? "Unsaved changes" : saved ? "Saved" : ""}
+					{dirty && <span className={adminCount("accent")} aria-label={`${edits} edited`}>{edits}</span>}
+				</span>
+				<div className="flex items-center justify-end gap-2">
+				{dirty && (
+					<button type="button" className={ADMIN_QUIET} onClick={() => {
+						update(EMPTY_DRAFT)
+						if (record.id !== null) dropFromTray(record.resource, record.id)
+					}}>
+						Discard
+					</button>
+				)}
+				{trayable && dirty && !inTray && record.id !== null && (
+					<button type="button" className={ADMIN_BUTTON} onClick={() => {
+						const body = toSaveBody(record, draft)
+						addToTray({
+							resource: record.resource,
+							id: record.id as number,
+							label: record.label,
+							fieldLabels: Object.keys(body.fields ?? {}).map((name) => record.fields[name]?.label ?? name),
+							body,
+							draft,
+							pictures,
+							previews: previewsOf(record, draft, pictures),
+						})
+					}}>
+						<ListPlus className="h-4 w-4" aria-hidden="true" />
+						Add to changes
+					</button>
+				)}
+				<button type="submit" className={ADMIN_PRIMARY} disabled={saving || (!dirty && record.id !== null)}>
+					<Save className="h-4 w-4" aria-hidden="true" />
+					{saving ? "Saving" : "Save"}
+				</button>
+				</div>
+			</div>
+		</>
+	)
+
+	const submit = (event: React.FormEvent) => {
+		event.preventDefault()
+		void save(record, draft)
+	}
+
+	return (
+		<form className={variant === "window" ? "flex min-h-0 flex-1 flex-col" : "flex flex-col gap-4"} onSubmit={submit}>
+			{variant === "window" ? (
+				<>
+					{tabs.length > 1 && (
+						<div role="tablist" aria-label="Parts of this record" className="admin-tabs">
+							{tabs.map((item) => (
+								<button
+									key={item.id}
+									type="button"
+									role="tab"
+									id={`admin-tab-${item.id}`}
+									aria-selected={item.id === active.id}
+									className="admin-tab"
+									onClick={() => setTab(item.id)}
+								>
+									{item.label}
+									{item.count !== undefined && <span className={adminCount()}>{item.count}</span>}
+									{tabHasError(item, errors, record) && <span className={adminCount("warn")} aria-label="Has a problem">!</span>}
+								</button>
+							))}
+						</div>
+					)}
+					<div role="tabpanel" aria-labelledby={`admin-tab-${active.id}`} className="admin-editor__body">
+						{active.id === DETAILS && (
+							<>
+								{above}
+								{notices}
+								{/* A record with no Sources tab of its own shows its links here. */}
+								{record.sources && !tabs.some((item) => item.id.startsWith("section:")) && <SourceLinks links={record.sources} />}
+							</>
+						)}
+						{active.id.startsWith("section:") && record.sources && <SourceLinks links={record.sources} />}
+						{active.sections.map((index) => {
+							const section = record.layout[index]
 							return (
-								<div key={name} className={wide ? "sm:col-span-2" : ""}>
-									<FieldInput
-										field={readOnly ? { ...field, locked: true } : field}
-										value={fieldValue(record, draft, name)}
-										display={record.display[name]}
-										refs={record.refs}
-										pickedUrl={pictures[name] ?? null}
-										errors={errors.get(name)}
-										onChange={(value, url) => {
-											if (url !== undefined) setPictures((prev) => ({ ...prev, [name]: url }))
-											update(setField(record, draft, name, value))
-										}}
-									/>
-								</div>
+								<section key={index} className="flex flex-col gap-1">
+									{section.title && active.id === DETAILS && <h2 className="admin-heading">{section.title}</h2>}
+									{section.description && <p className="admin-help">{section.description}</p>}
+									{fieldsOf(index, true)}
+								</section>
 							)
 						})}
+						{active.prefix && inlineOf(active.prefix)}
+						{active.id === HISTORY && record.changes && <ChangeList changes={record.changes} />}
 					</div>
-				</section>
-			))}
-
-			{record.inlines.map((inline) => (
-				<div key={inline.prefix} className={`${ADMIN_CARD} p-4`}>
-					<InlineRows record={record} inline={readOnly ? { ...inline, can_add: false, can_change: false, can_delete: false } : inline} draft={draft} onDraft={update} errors={errors} onOpenRow={onOpenRow} />
-				</div>
-			))}
-
-			{formErrors.map((message) => (
-				<p key={message} role="alert" className="text-sm text-red-300">{message}</p>
-			))}
-
-			{!readOnly && (
-				<div className="sticky bottom-3 z-10 flex flex-col gap-2 rounded-xl border border-gray-700 bg-gray-800/95 px-4 py-2.5 shadow-lg">
-					{record.id !== null && <SaveImpact resource={record.resource} id={record.id} body={dirty ? toSaveBody(record, draft) : null} />}
-					<div className="flex items-center justify-end gap-3">
-						<span className="mr-auto text-sm text-gray-400" aria-live="polite">
-							{inTray ? "In changes" : dirty ? "Unsaved changes" : saved ? "Saved" : ""}
-						</span>
-						{dirty && (
-							<button type="button" className={ADMIN_BUTTON} onClick={() => {
-								update(EMPTY_DRAFT)
-								if (record.id !== null) dropFromTray(record.resource, record.id)
-							}}>
-								Discard
-							</button>
-						)}
-						{trayable && dirty && !inTray && record.id !== null && (
-							<button type="button" className={ADMIN_BUTTON} onClick={() => {
-								const body = toSaveBody(record, draft)
-								addToTray({
-									resource: record.resource,
-									id: record.id as number,
-									label: record.label,
-									fieldLabels: Object.keys(body.fields ?? {}).map((name) => record.fields[name]?.label ?? name),
-									body,
-									draft,
-									pictures,
-									previews: previewsOf(record, draft, pictures),
-								})
-							}}>
-								<ListPlus className="h-4 w-4" aria-hidden="true" />
-								Add to changes
-							</button>
-						)}
-						<button type="submit" className={ADMIN_PRIMARY} disabled={saving || (!dirty && record.id !== null)}>
-							<Save className="h-4 w-4" aria-hidden="true" />
-							{saving ? "Saving" : "Save"}
-						</button>
-					</div>
-				</div>
+					{(saveRow || formErrors.length > 0) && (
+						<div className="admin-editor__foot">
+							{formErrorLines}
+							{saveRow}
+						</div>
+					)}
+				</>
+			) : (
+				<>
+					{notices}
+					{record.sources && <SourceLinks links={record.sources} />}
+					{record.layout.map((section, index) => (
+						<section key={`${section.title}-${index}`} className={`${ADMIN_CARD} flex flex-col gap-1 p-4`}>
+							{section.title && <h2 className="font-display text-base font-semibold">{section.title}</h2>}
+							{section.description && <p className="admin-help">{section.description}</p>}
+							{fieldsOf(index, false)}
+						</section>
+					))}
+					{record.inlines.map((inline) => (
+						<div key={inline.prefix} className={`${ADMIN_CARD} p-4`}>{inlineOf(inline.prefix)}</div>
+					))}
+					{formErrorLines}
+					{saveRow && <div className="admin-savebar">{saveRow}</div>}
+				</>
 			)}
 
 			{problem?.kind === "conflict" && (
@@ -325,7 +479,7 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed }
 						))}
 					</ul>
 					{problem.preview.players > 0 && <p className="mt-2">Planned by {problem.preview.players} player{problem.preview.players === 1 ? "" : "s"}.</p>}
-					<p className="mt-2 text-gray-400">This can't be undone.</p>
+					<p className="mt-2 text-(--admin-ink-2)">This can't be undone.</p>
 				</AdminDialog>
 			)}
 		</form>

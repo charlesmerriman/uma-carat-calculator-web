@@ -92,10 +92,10 @@ const CommandDialog = ({ onClose }: { onClose: () => void }) => {
 				event.preventDefault()
 				onClose()
 			}}
-			className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-admin/60 bg-gray-800 p-0 text-gray-200 backdrop:bg-black/50"
+			className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-admin bg-(--admin-card) p-0 text-(--admin-ink) backdrop:bg-black/50"
 		>
-			<div className="relative border-b border-gray-700 p-2">
-				<Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+			<div className="relative border-b border-(--admin-line) p-2">
+				<Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-(--admin-ink-3)" aria-hidden="true" />
 				<input
 					autoFocus
 					role="combobox"
@@ -133,14 +133,14 @@ const CommandDialog = ({ onClose }: { onClose: () => void }) => {
 						aria-selected={index === at}
 						onMouseEnter={() => setActive(index)}
 						onClick={() => choose(item)}
-						className={`flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm ${index === at ? "bg-admin/20 text-gray-100" : "text-gray-300"}`}
+						className={`flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm ${index === at ? "bg-(--admin-tint) text-(--admin-ink)" : "text-(--admin-ink-2)"}`}
 					>
 						<span className="min-w-0 flex-1 truncate">{item.label}</span>
-						<span className="shrink-0 text-xs text-gray-500">{item.hint}</span>
+						<span className="shrink-0 text-xs text-(--admin-ink-3)">{item.hint}</span>
 					</li>
 				))}
 				{items.length === 0 && settled.length >= MIN_LENGTH && settled === query.trim() && !found.isFetching && (
-					<li className="px-2.5 py-1.5 text-sm text-gray-500">Nothing found</li>
+					<li className="px-2.5 py-1.5 text-sm text-(--admin-ink-3)">Nothing found</li>
 				)}
 			</ul>
 		</dialog>

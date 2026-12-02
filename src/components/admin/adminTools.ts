@@ -16,7 +16,7 @@ export interface AdminTool {
 	label: string
 	icon?: LucideIcon
 	run: () => void
-	/** The resource the tool adds: the window hides it unless this account may add one. */
+	/** The resource the tool adds: the bar lists it under Add, and hides it unless this account may add one. */
 	adds?: string
 }
 

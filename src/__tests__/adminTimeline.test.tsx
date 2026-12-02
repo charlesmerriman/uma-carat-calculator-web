@@ -83,6 +83,9 @@ describe("EditorCard", () => {
 		renderWithClient(<EditorCard />)
 		act(() => openAdminEditor("bannertimeline", String(BANNER.id)))
 		expect(await screen.findByText(BANNER.label)).toBeInTheDocument()
+		// A window's banners are their own tab of the editor, named by the inline's label.
+		expect(screen.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true")
+		fireEvent.click(screen.getByRole("tab", { name: /^Uma banners/ }))
 		fireEvent.click(screen.getByRole("button", { name: `Open ${firstBanner.label}` }))
 		expect(await screen.findByRole("button", { name: "Back" })).toBeInTheDocument()
 		await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith(`/site-admin/banneruma/${firstBanner.id}`))).toBe(true))

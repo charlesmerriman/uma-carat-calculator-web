@@ -57,10 +57,10 @@ export const RecordPicker = ({ resource, value, multiple, known, onChange, disab
 			{chosen.length > 0 && (
 				<ul className="flex flex-wrap gap-1.5">
 					{chosen.map((id) => (
-						<li key={String(id)} className="flex items-center gap-1.5 rounded-full border border-gray-600 bg-gray-900 py-0.5 pr-1 pl-2.5 text-sm">
+						<li key={String(id)} className="flex items-center gap-1.5 rounded-full border border-(--admin-line-strong) bg-(--admin-well) py-0.5 pr-1 pl-2.5 text-sm">
 							{nameOf(id)}
 							{!disabled && (
-								<button type="button" aria-label={`Remove ${nameOf(id)}`} onClick={() => drop(id)} className="rounded-full p-0.5 text-gray-400 hover:text-gray-100">
+								<button type="button" aria-label={`Remove ${nameOf(id)}`} onClick={() => drop(id)} className="rounded-full p-0.5 text-(--admin-ink-3) hover:text-(--admin-ink)">
 									<X className="h-3.5 w-3.5" />
 								</button>
 							)}
@@ -70,7 +70,7 @@ export const RecordPicker = ({ resource, value, multiple, known, onChange, disab
 			)}
 			{!disabled && (multiple || chosen.length === 0) && (
 				<div className="relative">
-					<Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+					<Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-(--admin-ink-3)" aria-hidden="true" />
 					<input
 						type="search"
 						aria-label={`Search ${label}`}
@@ -80,7 +80,7 @@ export const RecordPicker = ({ resource, value, multiple, known, onChange, disab
 						placeholder="Search"
 					/>
 					{query.trim() && results.length > 0 && (
-						<ul role="listbox" className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-gray-600 bg-gray-800 p-1 shadow-lg">
+						<ul role="listbox" className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-(--admin-line-strong) bg-(--admin-card) p-1 shadow-lg">
 							{results.map((result) => (
 								<li key={result.id}>
 									<button
@@ -88,7 +88,7 @@ export const RecordPicker = ({ resource, value, multiple, known, onChange, disab
 										role="option"
 										aria-selected={false}
 										onClick={() => choose(result)}
-										className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-gray-700"
+										className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-(--admin-face)"
 									>
 										{result.image && <img src={result.image} alt="" className="h-7 w-7 rounded object-cover" />}
 										{result.label}

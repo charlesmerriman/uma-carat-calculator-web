@@ -77,7 +77,7 @@ const Working = ({ working, part }: { working: IncomeWorking; part: IncomePart }
 	const sums = terms.map((term) => `${figure(term.count)} ${term.unit[term.count === 1 ? 0 : 1]} × ${figure(term.each)} ${PAYS[term.pays][term.each === 1 ? 0 : 1]}`)
 	const raw = rawSum(working, "freeCarats")
 	return (
-		<div className="flex flex-col pl-3 text-xs text-gray-400">
+		<div className="flex flex-col pl-3 text-xs text-(--admin-ink-3)">
 			<span>
 				{sums.join(" + ")}
 				{working.roundedUpToTen && raw !== part.freeCarats && ` = ${figure(raw)}, rounded up to ${round(part.freeCarats)}`}
@@ -89,7 +89,7 @@ const Working = ({ working, part }: { working: IncomeWorking; part: IncomePart }
 
 export const TraceCard = ({ id }: { id: string | null }) => {
 	const trace = useIncomeTrace()
-	if (!trace || trace.id !== id) return <p className="text-sm text-gray-400">Pick a row on the Calculator to see where its income comes from.</p>
+	if (!trace || trace.id !== id) return <p className="text-sm text-(--admin-ink-3)">Pick a row on the Calculator to see where its income comes from.</p>
 	const { breakdown } = trace
 	const shown = breakdown.parts.filter((part) => amounts(part) !== "")
 	const recordOf = (part: IncomePart): [string, number] | null => {
@@ -99,12 +99,12 @@ export const TraceCard = ({ id }: { id: string | null }) => {
 	}
 	return (
 		<div className="flex flex-col gap-3 text-sm">
-			<p className="text-gray-300">
-				Income up to {formatDate(trace.end)}, before any spending: <span className="text-gray-100">{amounts(breakdown.totals)}</span>
+			<p className="text-(--admin-ink-2)">
+				Income up to {formatDate(trace.end)}, before any spending: <span className="text-(--admin-ink)">{amounts(breakdown.totals)}</span>
 			</p>
 			{(["recurring", "dated"] as const).map((kind) => (
 				<section key={kind} aria-label={kind === "recurring" ? "Every day" : "On their dates"} className="flex flex-col gap-1.5">
-					<h3 className="text-xs font-semibold text-gray-400">{kind === "recurring" ? "Every day" : "On their dates"}</h3>
+					<h3 className="text-xs font-semibold text-(--admin-ink-3)">{kind === "recurring" ? "Every day" : "On their dates"}</h3>
 					<ul className="flex flex-col gap-1.5">
 						{shown.filter((part) => part.kind === kind).map((part) => {
 							const record = recordOf(part)
@@ -112,13 +112,13 @@ export const TraceCard = ({ id }: { id: string | null }) => {
 								<li key={part.key} className="flex flex-col gap-0.5">
 									<div className="flex flex-wrap items-baseline gap-x-2">
 										{record ? (
-											<button type="button" className="font-medium text-gray-100 hover:text-admin hover:underline" onClick={() => openAdminEditor(record[0], String(record[1]))}>
+											<button type="button" className="font-medium text-(--admin-ink) hover:text-admin hover:underline" onClick={() => openAdminEditor(record[0], String(record[1]))}>
 												{LABELS[part.key] ?? part.key}
 											</button>
 										) : (
-											<span className="font-medium text-gray-100">{LABELS[part.key] ?? part.key}</span>
+											<span className="font-medium text-(--admin-ink)">{LABELS[part.key] ?? part.key}</span>
 										)}
-										<span className="text-gray-300">{amounts(part)}</span>
+										<span className="text-(--admin-ink-2)">{amounts(part)}</span>
 									</div>
 									{part.working && <Working working={part.working} part={part} />}
 									{part.entries && part.entries.length > 0 && (
@@ -127,15 +127,15 @@ export const TraceCard = ({ id }: { id: string | null }) => {
 												const resource = ENTRY_RESOURCE[entry.kind]
 												return (
 													<li key={`${entry.kind}-${entry.sourceId}-${index}`} className="flex flex-wrap gap-x-2">
-														<span className="text-gray-400">{formatDate(entry.at.toISOString())}</span>
+														<span className="text-(--admin-ink-3)">{formatDate(entry.at.toISOString())}</span>
 														{resource && entry.sourceId !== null ? (
-															<button type="button" className="text-gray-200 hover:text-admin hover:underline" onClick={() => openAdminEditor(resource, String(entry.sourceId))}>
+															<button type="button" className="text-(--admin-ink) hover:text-admin hover:underline" onClick={() => openAdminEditor(resource, String(entry.sourceId))}>
 																{entry.name}
 															</button>
 														) : (
-															<span className="text-gray-200">{entry.name}</span>
+															<span className="text-(--admin-ink)">{entry.name}</span>
 														)}
-														<span className="text-gray-400">{amounts({ ...entry, paidCarats: 0 })}</span>
+														<span className="text-(--admin-ink-3)">{amounts({ ...entry, paidCarats: 0 })}</span>
 													</li>
 												)
 											})}
