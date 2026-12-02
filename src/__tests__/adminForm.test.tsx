@@ -164,7 +164,8 @@ describe("RecordForm", () => {
 		fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Mine" } })
 		fireEvent.click(screen.getByRole("button", { name: "Save" }))
 		expect(await screen.findByText("user_b2 changed this while you were editing.")).toBeInTheDocument()
-		fireEvent.click(screen.getByRole("button", { name: "Keep mine" }))
+		// findBy: on a slow CI runner the button can land a render after the message.
+		fireEvent.click(await screen.findByRole("button", { name: "Keep mine" }))
 		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
 		const second = JSON.parse((fetchMock.mock.calls[1] as [string, RequestInit])[1].body as string)
 		expect(second).toEqual({ version: "theirs", fields: { name: "Mine" } })

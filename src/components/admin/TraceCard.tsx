@@ -31,7 +31,6 @@ const LABELS: Record<string, string> = {
 	training_pass: "Training pass",
 	shop_tickets: "Shop tickets",
 	events: "Event rewards",
-	throughout: "Carats paid throughout events",
 	champions_meeting: "Champions Meetings, at your rank",
 	league_of_heroes: "League of Heroes, at your rank",
 	purchases: "Campaign purchases",

@@ -27,6 +27,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ExternalLink, Plus, Sear
 import { useAttention, useRecord, useResourceList, publish, siteAdminKeys, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { siteAdminFetch } from "../../../services/siteAdminFetchCalls"
 import type { AdminRecord, DisplayValue } from "../../../types/siteAdmin"
+import { formatDate, formatTime } from "../../../utils/dateFormat"
 import { OguriSpinner } from "../../OguriSpinner"
 import { ToggleSwitch } from "../../ToggleSwitch"
 import { ADMIN_BUTTON, ADMIN_FIELD, ADMIN_INPUT, ADMIN_PRIMARY, capitalize } from "../form/adminStyles"
@@ -39,8 +40,35 @@ function Cell({ value }: { value: DisplayValue }) {
 	if (value === null || value === undefined || value === "") return <span className="text-gray-600">None</span>
 	if (typeof value === "object") return <img src={value.image} alt="" className="h-10 w-10 rounded object-contain" />
 	if (typeof value === "boolean") return <span>{value ? "Yes" : "No"}</span>
-	return <span>{String(value)}</span>
+	// A date and time arrives as the API's own timestamp ("2023-01-20T22:00:00Z"):
+	// shown as every other date on the site is, with the time in the title.
+	if (typeof value === "string" && TIMESTAMP.test(value)) {
+		return <time dateTime={value} title={`${formatDate(value)} ${formatTime(value)}`} className="whitespace-nowrap">{formatDate(value)}</time>
+	}
+	return <span className={LONG_TEXT} title={String(value)}>{String(value)}</span>
 }
+
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+
+/**
+ * A text cell's width cap, with the full text in the title. Cells stay on one
+ * line, so without a cap a column is as wide as its longest value: one
+ * 131-character banner window name pushed the other seven columns off the
+ * right edge (measured at 1440: Name ran from 406 to 1412 in a box ending at 1312).
+ */
+const LONG_TEXT = "block max-w-[16rem] truncate"
+
+/**
+ * The name column takes the room the other columns leave, and no more: a cell
+ * with `max-w-0` asks the table for nothing, `w-full` hands it what is left,
+ * and its link truncates inside it. `min-w` keeps a name readable on a narrow
+ * screen, where the table scrolls sideways instead.
+ *
+ * The table itself must NOT be `min-w-max` with this: a `w-full` cell inside a
+ * max-content table has no width to be a percentage of, and the column ran to
+ * a million pixels (measured, 2026-12-01).
+ */
+const NAME_CELL = "w-full max-w-0 min-w-[12rem]"
 
 /** An in-place cell: a switch for yes/no, a box for anything else. */
 function EditableCell({ resource, id, name, value }: { resource: string; id: number; name: string; value: DisplayValue }) {
@@ -215,7 +243,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 			{ticked.length > 0 && <BulkBar resource={resource} ids={ticked} onDone={() => setTicked([])} />}
 
 			<div className="overflow-x-auto rounded-lg border border-gray-700">
-				<table className="w-full min-w-max text-sm">
+				<table className="w-full text-sm">
 					<thead className="bg-gray-900 text-left text-xs text-gray-400">
 						<tr>
 							{tickable && (
@@ -226,7 +254,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 							{data.columns.map((column) => {
 								const sorted = order === String(column.order_index) ? "up" : order === `-${column.order_index}` ? "down" : null
 								return (
-									<th key={column.name} scope="col" aria-sort={sorted === "up" ? "ascending" : sorted === "down" ? "descending" : undefined} className="px-3 py-2 font-medium">
+									<th key={column.name} scope="col" aria-sort={sorted === "up" ? "ascending" : sorted === "down" ? "descending" : undefined} className="px-3 py-2 font-medium whitespace-nowrap">
 										{column.sortable ? (
 											<button type="button" onClick={() => sortBy(column.order_index)} className="flex items-center gap-1 hover:text-gray-100">
 												{column.label}
@@ -239,7 +267,8 @@ export const LibraryTable = ({ section }: { section: string }) => {
 							})}
 						</tr>
 					</thead>
-					<tbody>
+					{/* A cell carries no colour of its own: without this it inherits the page's, which is near black on a dark theme. */}
+					<tbody className="text-gray-200">
 						{data.rows.map((row) => (
 							<tr key={row.id} className="border-t border-gray-700 hover:bg-gray-800/60">
 								{tickable && (
@@ -253,7 +282,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 									</td>
 								)}
 								{data.columns.map((column, index) => (
-									<td key={column.name} className="px-3 py-2 align-middle">
+									<td key={column.name} className={`px-3 py-2 align-middle whitespace-nowrap ${index === 0 ? NAME_CELL : ""}`}>
 										{data.editable.includes(column.name) && meta?.can.change ? (
 											<EditableCell resource={resource} id={row.id} name={column.name} value={row.cells[index]} />
 										) : index === 0 ? (
@@ -261,7 +290,8 @@ export const LibraryTable = ({ section }: { section: string }) => {
 												to={`/app/admin/${section}/${resource}/${row.id}`}
 												// The rows in view, for the record page's Previous and Next.
 												state={{ step: data.rows.map((item) => item.id) }}
-												className="font-medium text-gray-100 hover:text-admin hover:underline"
+												title={row.label}
+												className="block truncate font-medium text-gray-100 hover:text-admin hover:underline"
 											>
 												{typeof row.cells[0] === "string" || typeof row.cells[0] === "number" ? String(row.cells[0]) : row.label}
 											</Link>

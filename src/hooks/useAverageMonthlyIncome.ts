@@ -17,7 +17,6 @@ import {
 import {
 	cumulativeEventRewards,
 	cumulativeRaceRewards,
-	cumulativeThroughoutCarats,
 	parseLedger,
 } from "../utils/incomeLedger"
 import { startOfUtcDay } from "../utils/utcDates"
@@ -137,7 +136,6 @@ export function useAverageMonthlyIncome({
 		// different prices.
 		const carats =
 			events.carats +
-			cumulativeThroughoutCarats(ledger, now, end, constants) +
 			cmRewards.carats +
 			lohRewards.carats +
 			cumulativeDailyCarats(today, end, constants) +

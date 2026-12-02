@@ -31,7 +31,7 @@ type WithId = { id: number }
 
 export type CatalogueSlices = Pick<
 	CalculatorContextType,
-	| "umaBannerData" | "supportBannerData" | "stepUpBannerData" | "gameEventsData" | "championsMeetingData"
+	| "umaBannerData" | "supportBannerData" | "stepUpBannerData" | "championsMeetingData"
 	| "leagueOfHeroesData" | "organizedTimelineData" | "storyEventData" | "dailyLegendRaceData"
 	| "anniversaryEventData" | "scenarioData"
 >
@@ -126,7 +126,6 @@ export function overlayCatalogue(slices: CatalogueSlices, previews: ReadonlyMap<
 		umaBannerData: withUmas(slices.umaBannerData),
 		supportBannerData: withCards(slices.supportBannerData),
 		stepUpBannerData: patchList(slices.stepUpBannerData, of("bannerstepup")),
-		gameEventsData: patchList(slices.gameEventsData, of("gameevent")),
 		championsMeetingData: patchList(slices.championsMeetingData, of("championsmeeting")),
 		leagueOfHeroesData: patchList(slices.leagueOfHeroesData, of("leagueofheroes")),
 		organizedTimelineData: timelineChanged ? timeline : slices.organizedTimelineData,

@@ -27,11 +27,9 @@ import type { IncomeLedgerRow, LedgerRowKind } from "../types/ledger"
  * to guard against.
  */
 /**
- * The ledger's event rows as the shard accrual reads them. The ledger, not
- * `events_data`: the backend builds it from whichever source the planner reads
- * (game events, or the event rows once `event_income_source` is "events"), so
- * this panel follows the same switch as the banner rows and can never count
- * shards from the other source.
+ * The ledger's event rows as the shard accrual reads them: the same rows the
+ * banner projection reads, so this panel can never count shards from another
+ * source.
  */
 function eventShardRows(ledger: IncomeLedgerRow[]) {
 	return ledger

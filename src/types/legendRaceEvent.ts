@@ -15,6 +15,8 @@ export interface LegendRace {
 	portrait_layers?: PortraitLayers | null
 	/** The race's own picture from the game (her name, with or without her portrait). */
 	image: string | null
+	/** True when `image` is her name logo alone: the site draws her portrait beside it. */
+	image_is_logo?: boolean
 	/** From the event's start by the fixed step: three days apart, from the daily reset. */
 	start_date: string | null
 	end_date: string | null
@@ -35,4 +37,9 @@ export interface LegendRaceEvent {
 	ssr_shard_amount: number
 	sr_shard_amount: number
 	races: LegendRace[]
+	/** The banner card it sits under on the Timeline: the one running at its
+	 * start. Null when none is; absent from an API older than the field. */
+	banner_timeline?: number | null
+	/** False when an editor hid it from the Timeline. */
+	on_timeline?: boolean
 }

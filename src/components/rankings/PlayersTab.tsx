@@ -22,7 +22,7 @@
 
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
-import type { PlayersRankingsPayload } from "../../types/rankingsTabs"
+import { isLimited, type PlayersRankingsPayload } from "../../types/rankingsTabs"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import { useRankingsPayload } from "../../hooks/useRankingsPayload"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
@@ -40,6 +40,7 @@ import { OptionRows } from "./kit/OptionRows"
 import { PANEL, Panel, PanelHead } from "./kit/Panel"
 import { RankHero } from "./kit/RankHero"
 import { Wall } from "./kit/Wall"
+import { RankingsLimited } from "./kit/limited"
 import { hoverCardProps } from "../../utils/hoverCards"
 
 const PANEL_NOTE = "rk-panel p-4 text-sm text-gray-300"
@@ -62,7 +63,12 @@ export function PlayersTab() {
 			</div>
 		)
 	}
-	return <PlayersBody payload={state.payload} catalogue={catalogue} />
+	// A free reader's favourites wall is cut at twenty by the server (kit/limited.ts).
+	return (
+		<RankingsLimited value={isLimited(state.payload)}>
+			<PlayersBody payload={state.payload} catalogue={catalogue} />
+		</RankingsLimited>
+	)
 }
 
 function PlayersBody({ payload, catalogue }: { payload: PlayersRankingsPayload; catalogue: PvpCatalogueIndex }) {

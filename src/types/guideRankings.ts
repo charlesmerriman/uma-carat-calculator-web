@@ -6,6 +6,7 @@
 
 import type { PvpStyle } from "./pvpGuide"
 import type { PvpEventKind } from "../utils/pvpEvent"
+import { isLimited, type LimitedTag } from "./rankingsTabs"
 
 /**
  * A deck's tier, from its label: the three every guide keeps, the honorable
@@ -47,7 +48,68 @@ export interface RankingScenario {
 	name: string
 }
 
-export interface GuideRankingsPayload {
+/**
+ * A pick as the server counted it for a free reader (backend
+ * rankings_guides.py `_sent`): its figures, and an opened row's totals as
+ * [key, count] in the order first seen, never the decks themselves.
+ * Events are refs ("cm-21").
+ */
+export interface LimitedGuideRank {
+	decks?: number
+	borrows?: number
+	alternatives?: number
+	picks?: number
+	share: number
+	events: string[]
+	by_event: Array<[string, number]>
+	by_style: Array<[PvpStyle, number]>
+	by_tier: Array<[RankingTier, number]>
+	/** Uses per counted event, in `counted_events`' order, 0 where unused. */
+	usage: number[]
+}
+
+/**
+ * GET /rankings/guides for a reader without early access (backend
+ * rankings_guides.py): the server's count under the reader's filters, sent
+ * in the query string, the top ten of each list, never the rows. Under 30
+ * counted decks it is `too_narrow` and sends no rows (one strategy, one tier
+ * and one guide is a single deck).
+ */
+export interface LimitedGuideRankings {
+	generated_at: string
+	limited: true
+	scenarios: RankingScenario[]
+	/** Event refs with a guide, and those whose guide names no scenario. */
+	guided: string[]
+	unset: string[]
+	/** The filter menus' counts over every guide ("none": no scenario). */
+	menu_counts: {
+		kinds: Partial<Record<PvpEventKind, number>>
+		scenarios: Record<string, number>
+		tiers: Partial<Record<RankingTier, number>>
+		styles: Partial<Record<PvpStyle, number>>
+	}
+	counted_events: string[]
+	decks: number
+	scenario_count: number
+	too_narrow: boolean
+	/** How many picks each lens holds (the lens buttons' counts). */
+	lens_counts: Record<string, number>
+	/** The overall ten (the search's "#N overall"), the lens's ten, the umas' ten. */
+	cards: Array<LimitedGuideRank & { card: number }>
+	lens_cards: Array<LimitedGuideRank & { card: number }>
+	umas: Array<LimitedGuideRank & { uma: number }>
+	/** Last week's order under the same filters, the sent rows only (null elsewhere). */
+	previous: { generated_at: string; cards: (number | null)[]; umas: (number | null)[] } | null
+}
+
+/** GET /rankings/guides narrowed by the server's tag (rankingsTabs.ts isLimited), never by shape. */
+export function isLimitedGuides(answer: GuideRankingsPayload | LimitedGuideRankings): answer is LimitedGuideRankings {
+	return isLimited(answer)
+}
+
+/** Early access's answer: never tagged `limited` (types/rankingsTabs.ts isLimited). */
+export interface GuideRankingsPayload extends LimitedTag {
 	/** When the server built this payload (ISO 8601). It rebuilds at most once every half day. */
 	generated_at: string
 	/** The scenarios some guide names, in release order. */

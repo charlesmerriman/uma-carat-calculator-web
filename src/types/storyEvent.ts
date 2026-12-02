@@ -4,9 +4,9 @@
  * Four kinds share one shape (`kind`): the game's limited-time story event that
  * runs with a banner, a main story chapter, an anniversary's missions and a
  * special (fan) event. Each gives away free ("welfare") support cards, and a
- * main story chapter sometimes an uma outfit too. Display only: nothing here
- * touches the projection (GameEvent carries the income), and the cards never
- * reach selector eligibility, which reads banner cards only. Mirrors the API's
+ * main story chapter sometimes an uma outfit too. The planner's income comes
+ * from the same rows through the API's ledger, never from here, and the cards
+ * never reach selector eligibility, which reads banner cards only. Mirrors the API's
  * StoryEventSerializer (views/story_event.py). notes/story-events-plan.md and
  * notes/story-events-plan-2.md (the other kinds).
  */

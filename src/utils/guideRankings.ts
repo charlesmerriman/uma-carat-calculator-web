@@ -27,8 +27,8 @@
 
 import type { RaceEvent } from "../types"
 import type { PvpStyle } from "../types/pvpGuide"
-import type { GuideRankingsPayload, RankingGuide, RankingRole, RankingTier } from "../types/guideRankings"
-import { refForRaceEvent, sameEvent, type PvpEventKind } from "./pvpEvent"
+import type { GuideRankingsPayload, LimitedGuideRank, RankingGuide, RankingRole, RankingTier } from "../types/guideRankings"
+import { formatPvpEvent, refForRaceEvent, sameEvent, type PvpEventKind } from "./pvpEvent"
 
 export const RANKING_TIERS: readonly RankingTier[] = ["beginner", "standard", "whale", "honorable", "other"]
 /** The event window's sizes after "All guides". */
@@ -65,6 +65,19 @@ export interface RankingAppearance {
 	role: RankingRole | null
 }
 
+/**
+ * What an opened row draws: its count split by event, strategy and deck tier
+ * (alternatives out), and its use per counted event. Built from appearances
+ * for a supporter (rowTotals), sent as totals for a free reader (the server
+ * never sends a free reader the decks behind them).
+ */
+export interface RowTotals {
+	byEvent: Array<[RaceEvent, number]>
+	byStyle: Array<[PvpStyle, number]>
+	byTier: Array<[RankingTier, number]>
+	usage: number[]
+}
+
 export interface CardRank {
 	card: number
 	/** Decks it is the main pick or the borrowed card in. */
@@ -77,6 +90,8 @@ export interface CardRank {
 	share: number
 	events: RaceEvent[]
 	appearances: RankingAppearance[]
+	/** A free reader's rank: the server's totals, with no appearances behind them. */
+	totals?: RowTotals
 }
 
 export interface UmaRank {
@@ -87,10 +102,12 @@ export interface UmaRank {
 	share: number
 	events: RaceEvent[]
 	appearances: RankingAppearance[]
+	/** A free reader's rank: the server's totals, with no appearances behind them. */
+	totals?: RowTotals
 }
 
 /** Every box ticked: what the page starts with. */
-export function allFilters(payload: GuideRankingsPayload, styles: readonly PvpStyle[], cardTypes: readonly string[]): GuideFilters {
+export function allFilters(payload: Pick<GuideRankingsPayload, "scenarios">, styles: readonly PvpStyle[], cardTypes: readonly string[]): GuideFilters {
 	return {
 		kinds: new Set<PvpEventKind>(["cm", "loh"]),
 		scenarios: new Set<number | null>([...payload.scenarios.map((scenario) => scenario.id), NO_SCENARIO]),
@@ -241,6 +258,88 @@ export function breakdown<K>(appearances: RankingAppearance[], keyOf: (appearanc
  */
 export function usageByEvent(appearances: RankingAppearance[], events: RaceEvent[]): number[] {
 	return events.map((event) => appearances.filter((appearance) => appearance.event === event && appearance.role !== "alt").length)
+}
+
+/** An opened row's totals from its appearances (the supporter's path; RowTotals). */
+export function rowTotals(appearances: RankingAppearance[], events: RaceEvent[]): RowTotals {
+	return {
+		byEvent: breakdown(appearances, (appearance) => appearance.event),
+		byStyle: breakdown(appearances, (appearance) => appearance.style),
+		byTier: breakdown(appearances, (appearance) => appearance.tier ?? "other"),
+		usage: usageByEvent(appearances, events),
+	}
+}
+
+/**
+ * A free reader's rank as the page's own (backend rankings_guides.py `_sent`),
+ * its event refs read against the calendar. An event the calendar doesn't
+ * list is dropped, as countedGuides drops its guide.
+ */
+function limitedTotals(rank: LimitedGuideRank, eventOf: (ref: string) => RaceEvent | undefined): Pick<CardRank, "events" | "appearances" | "totals"> {
+	const known = <T,>(pairs: Array<[string, T]>) =>
+		pairs.flatMap(([ref, value]): Array<[RaceEvent, T]> => {
+			const event = eventOf(ref)
+			return event ? [[event, value]] : []
+		})
+	return {
+		events: rank.events.flatMap((ref) => eventOf(ref) ?? []),
+		appearances: [],
+		totals: { byEvent: known(rank.by_event), byStyle: rank.by_style, byTier: rank.by_tier, usage: rank.usage },
+	}
+}
+
+export function limitedCardRank(rank: LimitedGuideRank & { card: number }, eventOf: (ref: string) => RaceEvent | undefined): CardRank {
+	return {
+		card: rank.card,
+		decks: rank.decks ?? 0,
+		borrows: rank.borrows ?? 0,
+		alternatives: rank.alternatives ?? 0,
+		share: rank.share,
+		...limitedTotals(rank, eventOf),
+	}
+}
+
+export function limitedUmaRank(rank: LimitedGuideRank & { uma: number }, eventOf: (ref: string) => RaceEvent | undefined): UmaRank {
+	return { uma: rank.uma, picks: rank.picks ?? 0, share: rank.share, ...limitedTotals(rank, eventOf) }
+}
+
+const FILTER_PARAMS: Array<[keyof GuideFilters, string]> = [
+	["kinds", "kinds"],
+	["scenarios", "scenarios"],
+	["styles", "styles"],
+	["tiers", "tiers"],
+	["cardTypes", "types"],
+]
+
+/**
+ * A free reader's Guides request (backend rankings_guides.parse): the
+ * calendar's order as `events`, and each filter only when it differs from
+ * every box ticked (absent means all), the window, the lens. Without
+ * `filters` it is the page's first request, every box ticked.
+ */
+export function guideQuery({ events, filters, defaults, window, lens }: {
+	events: RaceEvent[]
+	filters?: GuideFilters
+	defaults?: GuideFilters
+	window: EventWindow
+	lens: string
+}): string {
+	const params = new URLSearchParams()
+	params.set("events", events.map((event) => formatPvpEvent(refForRaceEvent(event))).join(","))
+	if (filters && defaults) {
+		for (const [key, param] of FILTER_PARAMS) {
+			const now = filters[key] as ReadonlySet<string | number | null>
+			const all = defaults[key] as ReadonlySet<string | number | null>
+			if (now.size === all.size && [...now].every((value) => all.has(value))) continue
+			params.set(param, [...now].map((value) => (value === NO_SCENARIO ? "none" : String(value))).join(","))
+		}
+	}
+	if (window.size !== null) {
+		params.set("window", String(window.size))
+		params.set("from", formatPvpEvent(refForRaceEvent(window.from)))
+	}
+	if (lens !== "overall") params.set("lens", lens)
+	return params.toString()
 }
 
 /** "29%": a share for the tables, whole percent, "<1%" rather than a misleading 0. */

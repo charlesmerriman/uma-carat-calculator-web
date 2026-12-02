@@ -8,15 +8,9 @@ import {
   raceRewardAmount,
   raceRewardSchedule,
   upcomingRaceRewardRange,
-  cumulativeThroughoutCarats,
   parseLedger,
   raceEventsInWindow,
 } from '../utils/incomeLedger'
-import {
-  DEFAULT_CONSTANTS as K,
-  THROUGHOUT_FILTER_GRACE_DAYS,
-} from '../constants/gameConstants'
-import { addUtcDays } from '../utils/utcDates'
 import type { IncomeLedgerRow, LedgerRowKind } from '../types/ledger'
 
 const utc = (iso: string) => new Date(iso)
@@ -30,10 +24,8 @@ function row(
     source_id: 1,
     name: 'Row',
     is_predicted: false,
-    throughout_end: null,
     event_number: null,
     carats: 0,
-    carats_throughout: 0,
     uma_tickets: 0,
     support_tickets: 0,
     ssr_shards: 0,
@@ -72,11 +64,8 @@ describe('cumulativeEventRewards', () => {
     expect(cumulativeEventRewards(ledger, NOW, utc('2026-09-01T00:00:00Z')).carats).toBe(0)
   })
 
-  it('ignores race rows and the throughout pool', () => {
-    // carats_throughout is a pool spread by the decay curve, not a lump — it is
-    // handled by cumulativeThroughoutCarats and must not be counted twice.
+  it('ignores race rows', () => {
     const ledger = parseLedger([
-      row({ date: '2026-08-15T22:00:00Z', kind: 'event', carats_throughout: 5000 }),
       row({ date: '2026-08-15T22:00:00Z', kind: 'champions_meeting', carats: 9999 }),
     ])
     expect(cumulativeEventRewards(ledger, NOW, utc('2026-12-01T00:00:00Z')).carats).toBe(0)
@@ -258,61 +247,6 @@ describe('cumulativeRaceRewards', () => {
       loh(3, '2028-06-01T00:00:00Z'),
     ])
     expect(cumulativeRaceRewards(ledger, 'league_of_heroes', TODAY, END, PLATINUM_3).carats).toBe(0)
-  })
-})
-
-describe('cumulativeThroughoutCarats', () => {
-  const throughoutRow = (start: string, bannerEnd: string, pool: number) =>
-    row({
-      date: start,
-      kind: 'event',
-      carats_throughout: pool,
-      throughout_end: bannerEnd,
-    })
-
-  it('credits a whole pool to one checkpoint rather than splitting it', () => {
-    const ledger = parseLedger([
-      throughoutRow('2026-08-20T22:00:00Z', '2026-09-05T21:59:59Z', 1000),
-    ])
-    const early = cumulativeThroughoutCarats(ledger, NOW, utc('2026-09-10T00:00:00Z'), K)
-    const later = cumulativeThroughoutCarats(ledger, NOW, utc('2026-12-01T00:00:00Z'), K)
-    // Once the banner is inside the grace window it contributes its full
-    // remaining amount; extending the end date adds nothing more.
-    expect(early).toBeGreaterThan(0)
-    expect(later).toBe(early)
-  })
-
-  it('drops a banner that has already finished', () => {
-    const ledger = parseLedger([
-      throughoutRow('2026-06-01T22:00:00Z', '2026-06-15T21:59:59Z', 1000),
-    ])
-    expect(cumulativeThroughoutCarats(ledger, NOW, utc('2026-12-01T00:00:00Z'), K)).toBe(0)
-  })
-
-  it('does not credit a banner ending beyond the grace window', () => {
-    const bannerEnd = utc('2026-10-01T21:59:59Z')
-    const ledger = parseLedger([
-      throughoutRow('2026-09-20T22:00:00Z', bannerEnd.toISOString(), 1000),
-    ])
-    const justInside = addUtcDays(bannerEnd, -THROUGHOUT_FILTER_GRACE_DAYS)
-    expect(
-      cumulativeThroughoutCarats(ledger, NOW, addUtcDays(justInside, -1), K)
-    ).toBe(0)
-    expect(cumulativeThroughoutCarats(ledger, NOW, justInside, K)).toBeGreaterThan(0)
-  })
-
-  it('front-loads: a banner still to open has its whole pool left', () => {
-    const ledger = parseLedger([
-      throughoutRow('2026-11-01T22:00:00Z', '2026-11-15T21:59:59Z', 1000),
-    ])
-    expect(cumulativeThroughoutCarats(ledger, NOW, utc('2026-12-01T00:00:00Z'), K)).toBe(1000)
-  })
-
-  it('ignores rows carrying no pool', () => {
-    const ledger = parseLedger([
-      row({ date: '2026-08-20T22:00:00Z', kind: 'event', carats: 5000 }),
-    ])
-    expect(cumulativeThroughoutCarats(ledger, NOW, utc('2026-12-01T00:00:00Z'), K)).toBe(0)
   })
 })
 

@@ -47,6 +47,10 @@
 		<loc>https://umacaratcalculator.com/app/pvp</loc>
 		<priority>0.7</priority>
 	</url>
+	<url>
+		<loc>https://umacaratcalculator.com/app/rankings</loc>
+		<priority>0.6</priority>
+	</url>
 	<!-- The Encyclopedia's three lists: every uma, support card and skill. -->
 	<url>
 		<loc>https://umacaratcalculator.com/app/umas</loc>
