@@ -1258,6 +1258,11 @@ takes. Plan and decisions: workspace-root `legend-races-plan.md`.
   cannot resize the art. It reads "join" until the batch is out and "joined" after. It
   links to `?release=<id>`; the page card links back with a `banner` focus. A full-width marker card was tried first and floated between unrelated
   cards. The pill uses the `--color-legend-race` token.
+- **A limited-time Legend Race event's card is the link to its bars on the Timeline**
+  (`LegendRaceEvents`, the owner 2026-12-02): one link, in the heading, whose `::after` is
+  stretched over the card, to `?focus=legend-<id>`. No link when the Timeline doesn't draw the
+  event (`banner_timeline` null, or `on_timeline` false). The bars link back with `?event=<id>`.
+  timeline.md ("A Legend Race event is a bar per race") has the Timeline's side.
 - **The oshi strip reads the covered oshis only** (`oshis.slice(0, oshi_slots)`), the
   same cut as the account picture.
 - **Head tags come from `AppRouteMeta`**, which reads the site page as an OPTIONAL read
