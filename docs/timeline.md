@@ -431,8 +431,9 @@ can't grow. Plans: `notes/story-events-plan.md`, `notes/story-events-plan-2.md`.
   (`withEventDates`) and her page's Global date (`firstEventGivingUma`). The Collection's sort
   doesn't read events.
 
-- **Display only.** The rewards are the event's own and nothing reads them for the projection.
-  The cards carry no `first_jp_date`, and the selectors build their catalogue from banners, so
+- **The strip is display only.** The rewards are the event's own; the projection counts them
+  from `income_ledger` (every event with `in_income` on, shown or hidden), never from
+  `story_event_data`. The cards carry no `first_jp_date`, and the selectors build their catalogue from banners, so
   a free card never becomes selectable.
 - **On a computer a click on a free card opens the shared card** (`hoverCardProps("card", id)`,
   drawn by `HoverCardLayer` like every other tile), whose "Open its page" goes to its page.
