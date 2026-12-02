@@ -36,15 +36,27 @@
  * identifies a card from any of them.
  */
 export interface TimelineFocus {
-	kind: "banner" | "scenario" | "anniversary" | "cm" | "loh"
+	kind: "banner" | "scenario" | "anniversary" | "cm" | "loh" | "legend"
 	id: number
 }
+
+/**
+ * A focus that names a ROW of the list. "legend" is the one kind that doesn't:
+ * a Legend Race event is drawn beneath the banner card running when it starts,
+ * so the Timeline first resolves it to that banner (see `Timeline.tsx`) and
+ * everything that finds a row works from the result.
+ */
+export type TimelineRowFocus = TimelineFocus & { kind: Exclude<TimelineFocus["kind"], "legend"> }
 
 /*
  * "cm" / "loh" name a Champions Meeting or League of Heroes event by its id:
  * the PvP page's "View on Timeline" link. The same `cm-12` form as the PvP
  * page's own ?event= (utils/pvpEvent.ts), so a PvpEventRef IS a TimelineFocus
  * and neither side needs a translation.
+ *
+ * "legend" names a limited-time Legend Race event by its id (a `StoryEvent`
+ * row): the link on its card on the Legend Races page. The Timeline lands on
+ * the event's own bars, beneath its banner card.
  */
 
 /** The query parameter carrying the target. */
@@ -77,7 +89,10 @@ export function parseTimelineFocus(raw: string | null | undefined): TimelineFocu
 	if (separator <= 0) return null
 
 	const kind = raw.slice(0, separator)
-	if (kind !== "banner" && kind !== "scenario" && kind !== "anniversary" && kind !== "cm" && kind !== "loh") {
+	if (
+		kind !== "banner" && kind !== "scenario" && kind !== "anniversary" &&
+		kind !== "cm" && kind !== "loh" && kind !== "legend"
+	) {
 		return null
 	}
 
