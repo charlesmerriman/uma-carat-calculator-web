@@ -18,34 +18,85 @@
  * or a list action: the bar (form/BulkBar.tsx) then edits them all at once.
  * Ticks belong to the list as shown: a new search, filter, sort or page
  * starts with none.
+ *
+ * THE DRAWING (notes/admin-overhaul-plan.md). A picture column is drawn first,
+ * wherever the API lists it (only the drawing moves: a column keeps its own
+ * `order_index` for the sort). A Confirmed or Predicted status is a chip. The
+ * name takes the room the other columns leave. A ticked row wears the admin's
+ * wash.
+ *
+ * A GRID for the two tables that are pictures (umas, support cards): the same
+ * rows, ticks and bulk bar as tiles, each drawn in the site's own frame from
+ * the catalogue (FramedUma, FramedCard), since the list sends only the
+ * bordered file. The choice is remembered on the device.
  */
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ExternalLink, Plus, Search, X } from "lucide-react"
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, ExternalLink, LayoutGrid, Plus, Rows3, Search, Sparkles, X } from "lucide-react"
 import { useAttention, useRecord, useResourceList, publish, siteAdminKeys, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { siteAdminFetch } from "../../../services/siteAdminFetchCalls"
 import type { AdminRecord, DisplayValue } from "../../../types/siteAdmin"
 import { formatDate, formatTime } from "../../../utils/dateFormat"
 import { OguriSpinner } from "../../OguriSpinner"
 import { ToggleSwitch } from "../../ToggleSwitch"
-import { ADMIN_BUTTON, ADMIN_FIELD, ADMIN_INPUT, ADMIN_PRIMARY, capitalize } from "../form/adminStyles"
+import { usePvpCatalogue } from "../../../hooks/usePvpCatalogue"
+import { FramedCard } from "../../FramedCard"
+import { FramedUma } from "../../FramedUma"
+import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_ICON, ADMIN_INPUT, ADMIN_PRIMARY, ADMIN_QUIET, ADMIN_SMALL, adminChip, adminCount, capitalize } from "../form/adminStyles"
 import { djangoAdminUrl } from "../adminRoutes"
 import { AdminDialog } from "../form/AdminDialog"
 import { BulkBar } from "../form/BulkBar"
 import { SourceLinks } from "../form/SourceLinks"
 
-function Cell({ value }: { value: DisplayValue }) {
-	if (value === null || value === undefined || value === "") return <span className="text-gray-600">None</span>
-	if (typeof value === "object") return <img src={value.image} alt="" className="h-10 w-10 rounded object-contain" />
+/** A row's picture, as the list sends one. */
+function isPicture(value: DisplayValue | undefined): value is { image: string } {
+	return typeof value === "object" && value !== null && "image" in value
+}
+
+/** The API's own words in the status column of the JP-first tables. */
+const STATUS_CHIPS: Record<string, ReactNode> = {
+	Confirmed: <span className={adminChip("ok")}><Check aria-hidden="true" />Confirmed</span>,
+	Predicted: <span className={adminChip("warn")}><Sparkles aria-hidden="true" />Predicted</span>,
+}
+
+function Cell({ name, value }: { name: string; value: DisplayValue }) {
+	// Empty is an en dash at full strength, never a dimmed word.
+	if (value === null || value === undefined || value === "" || value === "\u2014") return <span className="text-(--admin-ink-2)">{"\u2013"}</span>
+	if (isPicture(value)) return <img src={value.image} alt="" loading="lazy" className="admin-thumb" />
 	if (typeof value === "boolean") return <span>{value ? "Yes" : "No"}</span>
+	if (name === "global_dates_status" && typeof value === "string" && STATUS_CHIPS[value]) return STATUS_CHIPS[value]
 	// A date and time arrives as the API's own timestamp ("2023-01-20T22:00:00Z"):
 	// shown as every other date on the site is, with the time in the title.
 	if (typeof value === "string" && TIMESTAMP.test(value)) {
-		return <time dateTime={value} title={`${formatDate(value)} ${formatTime(value)}`} className="whitespace-nowrap">{formatDate(value)}</time>
+		return <time dateTime={value} title={`${formatDate(value)} ${formatTime(value)}`} className="tabular-nums">{formatDate(value)}</time>
 	}
 	return <span className={LONG_TEXT} title={String(value)}>{String(value)}</span>
+}
+
+/** The tables drawn as a grid of pictures, and whose frame each tile wears. */
+const GRID_KINDS: Record<string, "uma" | "card"> = { uma: "uma", supportcard: "card" }
+
+const VIEW_KEY = "uma-planner-admin-library-view"
+
+/**
+ * A tile's art, in the site's own frame. The list sends only the bordered
+ * file, so the frame's art comes from the catalogue the Encyclopedia already
+ * loads, by the row's id. A row the catalogue does not hold (a placeholder
+ * card, "(All)") is not an uma or a card the site draws: it shows its file.
+ */
+function GridArt({ kind, id, fallback }: { kind: "uma" | "card"; id: number; fallback: string | null }) {
+	const catalogue = usePvpCatalogue()
+	if (catalogue.status === "ready") {
+		const uma = kind === "uma" ? catalogue.umasById.get(id) : undefined
+		if (uma) return <FramedUma src={uma.portrait} layers={uma.portrait_layers} className="w-full" />
+		const card = kind === "card" ? catalogue.cardsById.get(id) : undefined
+		if (card) return <FramedCard card={card} className="w-full" />
+	}
+	return fallback
+		? <img src={fallback} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-contain" />
+		: <div className="admin-well aspect-square w-full" />
 }
 
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
@@ -56,7 +107,7 @@ const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
  * 131-character banner window name pushed the other seven columns off the
  * right edge (measured at 1440: Name ran from 406 to 1412 in a box ending at 1312).
  */
-const LONG_TEXT = "block max-w-[16rem] truncate"
+const LONG_TEXT = "block max-w-[9.5rem] truncate"
 
 /**
  * The name column takes the room the other columns leave, and no more: a cell
@@ -68,7 +119,7 @@ const LONG_TEXT = "block max-w-[16rem] truncate"
  * max-content table has no width to be a percentage of, and the column ran to
  * a million pixels (measured, 2026-12-01).
  */
-const NAME_CELL = "w-full max-w-0 min-w-[12rem]"
+const NAME_CELL = "w-full max-w-0 min-w-[8.5rem]"
 
 /** An in-place cell: a switch for yes/no, a box for anything else. */
 function EditableCell({ resource, id, name, value }: { resource: string; id: number; name: string; value: DisplayValue }) {
@@ -105,7 +156,8 @@ function EditableCell({ resource, id, name, value }: { resource: string; id: num
 			onKeyDown={(event) => {
 				if (event.key === "Enter") event.currentTarget.blur()
 			}}
-			className={`${ADMIN_INPUT} w-28 ${state === "error" ? "border-red-500" : ""}`}
+			aria-invalid={state === "error" ? true : undefined}
+			className={`${ADMIN_INPUT} w-28`}
 		/>
 	)
 }
@@ -126,9 +178,27 @@ export const LibraryTable = ({ section }: { section: string }) => {
 	const setTicked = (ids: number[]) => setTicks({ query: `${resource}?${query}`, ids })
 	// Warm the add form so "Add" opens straight away.
 	useRecord(resource, null)
+	// Table or grid, remembered on the device. Read at first render, which is
+	// safe HERE alone: the panel is never prerendered and draws only once the
+	// account has loaded in the browser (AdminPanel).
+	const [view, setView] = useState<"table" | "grid">(() => {
+		try {
+			return localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "table"
+		} catch {
+			return "table"
+		}
+	})
+	const chooseView = (next: "table" | "grid") => {
+		setView(next)
+		try {
+			localStorage.setItem(VIEW_KEY, next)
+		} catch {
+			// Remembered for this page only.
+		}
+	}
 
 	if (list.isPending) return <OguriSpinner />
-	if (list.isError) return <p role="alert" className="text-sm text-red-300">{list.error.message}</p>
+	if (list.isError) return <p role="alert" className="admin-error text-sm">{list.error.message}</p>
 	const data = list.data
 	const order = params.get("o") ?? ""
 	const sortBy = (index: number) => {
@@ -139,6 +209,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 	}
 	const tickable = Boolean(meta?.can.change && ((meta.bulk?.length ?? 0) > 0 || meta.actions.length > 0))
 	const allTicked = data.rows.length > 0 && data.rows.every((row) => ticked.includes(row.id))
+	const toggle = (id: number) => setTicked(ticked.includes(id) ? ticked.filter((item) => item !== id) : [...ticked, id])
 	const hasSources = data.rows.some((row) => row.sources)
 	const withSources = data.rows.filter((row) => row.sources?.length)
 	const goTo = (page: number) => {
@@ -146,18 +217,39 @@ export const LibraryTable = ({ section }: { section: string }) => {
 		next.set("p", String(page))
 		setParams(next)
 	}
+	// The columns as drawn: a picture first, whatever place the API lists it in.
+	// Each keeps its own index into a row's cells, and its own `order_index`
+	// for the sort, so only the drawing moves.
+	const columns = data.columns
+		.map((column, index) => ({ column, index, picture: data.rows.some((row) => isPicture(row.cells[index])) }))
+		.sort((a, b) => Number(b.picture) - Number(a.picture))
+	// The column a row's link sits in: the first that is not a picture.
+	const nameAt = columns.find((item) => !item.picture)?.index ?? 0
+	const gridKind = GRID_KINDS[resource]
+	const asGrid = Boolean(gridKind) && view === "grid"
+	// The rows a needs-attention check names, for the grid's mark.
+	const flagged = new Set(
+		(attention.data?.checks ?? []).flatMap((check) =>
+			check.kind === "records" && check.resource === resource ? check.items.map((item) => item.id) : []),
+	)
+	const rowLink = (row: (typeof data.rows)[number]) => ({
+		to: `/app/admin/${section}/${resource}/${row.id}`,
+		// The rows in view, for the record page's Previous and Next.
+		state: { step: data.rows.map((item) => item.id) },
+	})
 
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			<div className="flex flex-wrap items-center gap-2">
-				<h2 className="mr-auto text-lg font-semibold text-gray-100">{capitalize(meta?.label_plural ?? resource)}</h2>
-				<a href={djangoAdminUrl(resource)} target="_blank" rel="noopener noreferrer" className={ADMIN_BUTTON}>
-					<ExternalLink className="h-4 w-4" aria-hidden="true" />
+				<h2 className="font-display text-xl font-semibold">{capitalize(meta?.label_plural ?? resource)}</h2>
+				<span className={`${adminCount()} mr-auto`}>{data.total}</span>
+				<a href={djangoAdminUrl(resource)} target="_blank" rel="noopener noreferrer" className={ADMIN_QUIET}>
+					<ExternalLink aria-hidden="true" />
 					Django admin
 				</a>
 				{meta?.can.add && (
 					<Link to={`/app/admin/${section}/${resource}/new`} className={ADMIN_PRIMARY}>
-						<Plus className="h-4 w-4" aria-hidden="true" />
+						<Plus aria-hidden="true" />
 						Add
 					</Link>
 				)}
@@ -177,49 +269,61 @@ export const LibraryTable = ({ section }: { section: string }) => {
 							setParams(next)
 						}}
 					>
-						<Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
-						<input type="search" aria-label="Search" value={search} onChange={(event) => setSearch(event.target.value)} className={`${ADMIN_INPUT} pl-8`} placeholder="Search" />
+						<Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-(--admin-ink-3)" aria-hidden="true" />
+						<input type="search" aria-label="Search" value={search} onChange={(event) => setSearch(event.target.value)} className={`${ADMIN_INPUT} admin-field--icon`} placeholder="Search" />
 					</form>
 				)}
-				{data.filters.map((filter) => (
-					<select
-						key={filter.title}
-						aria-label={filter.title}
-						value={filter.choices.find((choice) => choice.selected)?.query ?? ""}
-						onChange={(event) => setParams(new URLSearchParams(event.target.value.replace(/^\?/, "")))}
-						className={ADMIN_FIELD}
-					>
-						{filter.choices.map((choice) => (
-							<option key={choice.query} value={choice.query}>
-								{choice.label === "All" ? `${capitalize(filter.title)}: all` : choice.label}
-							</option>
-						))}
-					</select>
-				))}
+				{data.filters.map((filter) => {
+					const picked = filter.choices.find((choice) => choice.selected)
+					return (
+						<select
+							key={filter.title}
+							aria-label={filter.title}
+							value={picked?.query ?? ""}
+							// A filter that is narrowing the list wears the admin's edge.
+							data-edited={picked && picked.label !== "All" ? "" : undefined}
+							onChange={(event) => setParams(new URLSearchParams(event.target.value.replace(/^\?/, "")))}
+							className={ADMIN_FIELD}
+						>
+							{filter.choices.map((choice) => (
+								<option key={choice.query} value={choice.query}>
+									{choice.label === "All" ? `${capitalize(filter.title)}: all` : choice.label}
+								</option>
+							))}
+						</select>
+					)
+				})}
 				{data.attention && (
-					<span className="flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 py-0.5 pr-1 pl-2.5 text-xs text-gray-100">
+					<span className={`${adminChip("warn")} h-auto py-0.5 pr-1`}>
 						{attention.data?.checks.find((check) => check.key === data.attention)?.title ?? data.attention}
 						<button
 							type="button"
 							aria-label="Show every row"
+							title="Show every row"
 							onClick={() => {
 								const next = new URLSearchParams(params)
 								next.delete("attention")
 								next.delete("p")
 								setParams(next)
 							}}
-							className="rounded-full p-0.5 hover:bg-gray-700"
+							className="rounded-full p-0.5 hover:bg-(--admin-face)"
 						>
 							<X className="h-3.5 w-3.5" aria-hidden="true" />
 						</button>
 					</span>
 				)}
-				<span className="ml-auto text-xs text-gray-400">{data.count} of {data.total}</span>
+				<span className="ml-auto text-xs text-(--admin-ink-2) tabular-nums">{data.count} of {data.total}</span>
 				{hasSources && (
 					<button type="button" className={ADMIN_BUTTON} disabled={withSources.length === 0} onClick={() => setShowSources(true)}>
-						<ExternalLink className="h-4 w-4" aria-hidden="true" />
+						<ExternalLink aria-hidden="true" />
 						Open all sources
 					</button>
+				)}
+				{gridKind && (
+					<div role="group" aria-label="View" className="admin-seg">
+						<button type="button" aria-pressed={!asGrid} onClick={() => chooseView("table")}><Rows3 aria-hidden="true" />Table</button>
+						<button type="button" aria-pressed={asGrid} onClick={() => chooseView("grid")}><LayoutGrid aria-hidden="true" />Grid</button>
+					</div>
 				)}
 			</div>
 
@@ -232,7 +336,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 					<div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto">
 						{withSources.map((row) => (
 							<section key={row.id} className="flex flex-col gap-1.5">
-								<h3 className="text-sm font-medium text-gray-100">{row.label}</h3>
+								<h3 className="text-sm font-medium text-(--admin-ink)">{row.label}</h3>
 								<SourceLinks links={row.sources ?? []} />
 							</section>
 						))}
@@ -240,83 +344,91 @@ export const LibraryTable = ({ section }: { section: string }) => {
 				</AdminDialog>
 			)}
 
-			{ticked.length > 0 && <BulkBar resource={resource} ids={ticked} onDone={() => setTicked([])} />}
+			{ticked.length > 0 && (
+				<div className="admin-bulkbar px-2 py-1.5">
+					<BulkBar inBar resource={resource} ids={ticked} onDone={() => setTicked([])} />
+				</div>
+			)}
 
-			<div className="overflow-x-auto rounded-lg border border-gray-700">
-				<table className="w-full text-sm">
-					<thead className="bg-gray-900 text-left text-xs text-gray-400">
-						<tr>
+			{asGrid ? (
+				<ul className="admin-grid">
+					{data.rows.map((row) => (
+						<li key={row.id} className="admin-tile" data-ticked={ticked.includes(row.id) ? "" : undefined}>
 							{tickable && (
-								<th scope="col" className="w-8 px-3 py-2">
-									<input type="checkbox" aria-label="Tick every row shown" checked={allTicked} onChange={() => setTicked(allTicked ? [] : data.rows.map((row) => row.id))} />
-								</th>
+								<input type="checkbox" aria-label={`Tick ${row.label}`} checked={ticked.includes(row.id)} onChange={() => toggle(row.id)} className="admin-tick admin-tile__tick" />
 							)}
-							{data.columns.map((column) => {
-								const sorted = order === String(column.order_index) ? "up" : order === `-${column.order_index}` ? "down" : null
-								return (
-									<th key={column.name} scope="col" aria-sort={sorted === "up" ? "ascending" : sorted === "down" ? "descending" : undefined} className="px-3 py-2 font-medium whitespace-nowrap">
-										{column.sortable ? (
-											<button type="button" onClick={() => sortBy(column.order_index)} className="flex items-center gap-1 hover:text-gray-100">
-												{column.label}
-												{sorted === "up" && <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />}
-												{sorted === "down" && <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />}
-											</button>
-										) : column.label}
-									</th>
-								)
-							})}
-						</tr>
-					</thead>
-					{/* A cell carries no colour of its own: without this it inherits the page's, which is near black on a dark theme. */}
-					<tbody className="text-gray-200">
-						{data.rows.map((row) => (
-							<tr key={row.id} className="border-t border-gray-700 hover:bg-gray-800/60">
+							{flagged.has(row.id) && <span className={`${adminCount("warn")} admin-tile__mark`} title="Needs attention">!</span>}
+							<GridArt kind={gridKind} id={row.id} fallback={row.cells.find(isPicture)?.image ?? null} />
+							<Link {...rowLink(row)} className="admin-tile__name" title={row.label}>{String(row.cells[nameAt] ?? row.label)}</Link>
+						</li>
+					))}
+					{data.rows.length === 0 && <li className="admin-help">Nothing matches</li>}
+				</ul>
+			) : (
+				<div className={`${ADMIN_CARD} overflow-x-auto`}>
+					<table className="admin-table">
+						<thead>
+							<tr>
 								{tickable && (
-									<td className="px-3 py-2 align-middle">
-										<input
-											type="checkbox"
-											aria-label={`Tick ${row.label}`}
-											checked={ticked.includes(row.id)}
-											onChange={() => setTicked(ticked.includes(row.id) ? ticked.filter((id) => id !== row.id) : [...ticked, row.id])}
-										/>
-									</td>
+									<th scope="col" className="w-8">
+										<input type="checkbox" aria-label="Tick every row shown" checked={allTicked} onChange={() => setTicked(allTicked ? [] : data.rows.map((row) => row.id))} className="admin-tick" />
+									</th>
 								)}
-								{data.columns.map((column, index) => (
-									<td key={column.name} className={`px-3 py-2 align-middle whitespace-nowrap ${index === 0 ? NAME_CELL : ""}`}>
-										{data.editable.includes(column.name) && meta?.can.change ? (
-											<EditableCell resource={resource} id={row.id} name={column.name} value={row.cells[index]} />
-										) : index === 0 ? (
-											<Link
-												to={`/app/admin/${section}/${resource}/${row.id}`}
-												// The rows in view, for the record page's Previous and Next.
-												state={{ step: data.rows.map((item) => item.id) }}
-												title={row.label}
-												className="block truncate font-medium text-gray-100 hover:text-admin hover:underline"
-											>
-												{typeof row.cells[0] === "string" || typeof row.cells[0] === "number" ? String(row.cells[0]) : row.label}
-											</Link>
-										) : (
-											<Cell value={row.cells[index]} />
-										)}
-									</td>
-								))}
+								{columns.map(({ column }) => {
+									const sorted = order === String(column.order_index) ? "up" : order === `-${column.order_index}` ? "down" : null
+									return (
+										<th key={column.name} scope="col" aria-sort={sorted === "up" ? "ascending" : sorted === "down" ? "descending" : undefined}>
+											{column.sortable ? (
+												<button type="button" onClick={() => sortBy(column.order_index)} className="flex items-center gap-1 uppercase hover:text-(--admin-ink)">
+													{column.label}
+													{sorted === "up" && <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />}
+													{sorted === "down" && <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />}
+												</button>
+											) : column.label}
+										</th>
+									)
+								})}
 							</tr>
-						))}
-						{data.rows.length === 0 && (
-							<tr><td colSpan={data.columns.length + (tickable ? 1 : 0)} className="px-3 py-4 text-sm text-gray-500">Nothing matches</td></tr>
-						)}
-					</tbody>
-				</table>
-			</div>
+						</thead>
+						<tbody>
+							{data.rows.map((row) => (
+								<tr key={row.id} data-ticked={ticked.includes(row.id) ? "" : undefined}>
+									{tickable && (
+										<td>
+											<input type="checkbox" aria-label={`Tick ${row.label}`} checked={ticked.includes(row.id)} onChange={() => toggle(row.id)} className="admin-tick" />
+										</td>
+									)}
+									{columns.map(({ column, index }) => (
+										<td key={column.name} className={index === nameAt ? NAME_CELL : undefined}>
+											{data.editable.includes(column.name) && meta?.can.change ? (
+												<EditableCell resource={resource} id={row.id} name={column.name} value={row.cells[index]} />
+											) : index === nameAt ? (
+												<Link {...rowLink(row)} title={row.label} className="block truncate font-semibold hover:text-(--color-admin) hover:underline">
+													{typeof row.cells[index] === "string" || typeof row.cells[index] === "number" ? String(row.cells[index]) : row.label}
+												</Link>
+											) : (
+												<Cell name={column.name} value={row.cells[index]} />
+											)}
+										</td>
+									))}
+								</tr>
+							))}
+							{data.rows.length === 0 && (
+								<tr><td colSpan={columns.length + (tickable ? 1 : 0)} className="text-(--admin-ink-2)">Nothing matches</td></tr>
+							)}
+						</tbody>
+					</table>
+				</div>
+			)}
 
 			{data.pages > 1 && (
 				<nav aria-label="Pages" className="flex items-center justify-end gap-2 text-sm">
-					<button type="button" className={ADMIN_BUTTON} disabled={data.page <= 1} onClick={() => goTo(data.page - 1)} aria-label="Previous page">
-						<ChevronLeft className="h-4 w-4" />
+					<button type="button" className={`${ADMIN_BUTTON} ${ADMIN_SMALL} ${ADMIN_ICON}`} disabled={data.page <= 1} onClick={() => goTo(data.page - 1)} aria-label="Previous page">
+						<ChevronLeft aria-hidden="true" />
 					</button>
-					<span className="text-gray-400">{data.page} / {data.pages}</span>
-					<button type="button" className={ADMIN_BUTTON} disabled={data.page >= data.pages} onClick={() => goTo(data.page + 1)} aria-label="Next page">
-						<ChevronRight className="h-4 w-4" />
+					<span className="text-(--admin-ink-2) tabular-nums">{data.page} / {data.pages}</span>
+					<button type="button" className={`${ADMIN_BUTTON} ${ADMIN_SMALL} ${ADMIN_ICON}`} disabled={data.page >= data.pages} onClick={() => goTo(data.page + 1)} aria-label="Next page">
+						<ChevronRight aria-hidden="true" />
 					</button>
 				</nav>
 			)}

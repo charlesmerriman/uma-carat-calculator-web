@@ -121,7 +121,7 @@ const CommandDialog = ({ onClose }: { onClose: () => void }) => {
 							choose(items[at])
 						}
 					}}
-					className={`${ADMIN_INPUT} pl-8`}
+					className={`${ADMIN_INPUT} admin-field--icon`}
 				/>
 			</div>
 			<ul id={listId} role="listbox" aria-label="Results" className="max-h-[50vh] overflow-y-auto p-1">

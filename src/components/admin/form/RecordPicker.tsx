@@ -76,7 +76,7 @@ export const RecordPicker = ({ resource, value, multiple, known, onChange, disab
 						aria-label={`Search ${label}`}
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
-						className={`${ADMIN_INPUT} pl-8`}
+						className={`${ADMIN_INPUT} admin-field--icon`}
 						placeholder="Search"
 					/>
 					{query.trim() && results.length > 0 && (

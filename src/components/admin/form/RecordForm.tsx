@@ -48,7 +48,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ListPlus, Save } from "lucide-react"
-import type { AdminRecord, DeletePreview } from "../../../types/siteAdmin"
+import type { AdminRecord, DeletePreview, WireValue } from "../../../types/siteAdmin"
 import { setFormUnsaved } from "../../../services/adminUndo"
 import { setPreviews } from "../../../services/adminPreviewStore"
 import { addToTray, dropFromTray, trayEditFor, useTray } from "../../../services/adminTray"
@@ -80,6 +80,8 @@ interface RecordFormProps {
 	variant?: "page" | "window"
 	/** Drawn first on the Details tab (the window only): what needs attention on this record. */
 	above?: ReactNode
+	/** Told the unsaved fields and picked pictures whenever they change (the record page's preview). */
+	onUnsaved?: (fields: Record<string, WireValue>, pictures: Record<string, string | null>) => void
 }
 
 const DETAILS = "details"
@@ -151,7 +153,7 @@ function currentTrayEdit(record: AdminRecord) {
 	return edit && edit.body.version === record.version ? edit : undefined
 }
 
-export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, variant = "page", above }: RecordFormProps) => {
+export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, variant = "page", above, onUnsaved }: RecordFormProps) => {
 	const publish = usePublish()
 	const [record, setRecord] = useState(loaded)
 	// A seed (a draft from the game files) or the record's set-aside edit is where the form starts.
@@ -188,6 +190,7 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, 
 	}
 
 	useEffect(() => onDirty?.(unsaved), [unsaved, onDirty])
+	useEffect(() => onUnsaved?.(draft.fields, pictures), [draft.fields, pictures, onUnsaved])
 	useEffect(() => {
 		setFormUnsaved(token, unsaved)
 		return () => setFormUnsaved(token, false)
