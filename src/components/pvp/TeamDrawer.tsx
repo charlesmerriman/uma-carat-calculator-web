@@ -23,11 +23,9 @@
  * one edited last, if there are two), else an offer to build one. The
  * selector at the top IS the pin: "Next event (auto)" clears it.
  *
- * EARLY ACCESS. For someone the PvP page is locked to (hooks/usePvpAccess.ts)
- * the window only knows the events whose guide opened My team to everyone
- * (lockedTeamEvents, the guide's setting), so it never shows or offers a team
- * for an event whose My team is closed to them. The provider hides the Team
- * button for them once every such event has ended.
+ * EVERYONE. My team is open on every event, whatever the guide's setting
+ * (notes/guide-visibility-plan-2.md), so the window knows every event for
+ * every reader.
  *
  * NOT A DIALOG. No backdrop, no focus trap: the page behind stays usable.
  * Opening moves focus to the heading; Escape inside closes it and hands
@@ -44,7 +42,6 @@ import { focusTeamDrawerButton } from "../../services/TeamDrawerContext"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { usePvpGuide } from "../../hooks/usePvpGuide"
 import { useRoster } from "../../services/rosterQueries"
-import { lockedTeamEvents, usePvpAccess } from "../../hooks/usePvpAccess"
 import { formatDate } from "../../utils/dateFormat"
 import { hasEnded, raceEventsInOrder } from "../../utils/pvpGuide"
 import { formatPvpEvent, pvpEventHref, refForRaceEvent, sameEvent, shortEventName } from "../../utils/pvpEvent"
@@ -80,11 +77,10 @@ export function TeamDrawer({ onClose }: { onClose: () => void }) {
 
 	// One clock reading per opening, so every label measures from the same "now".
 	const now = useMemo(() => new Date(), [])
-	const access = usePvpAccess()
-	const events = useMemo(() => {
-		const all = raceEventsInOrder(championsMeetingData, leagueOfHeroesData)
-		return access === "open" ? all : lockedTeamEvents(all)
-	}, [championsMeetingData, leagueOfHeroesData, access])
+	const events = useMemo(
+		() => raceEventsInOrder(championsMeetingData, leagueOfHeroesData),
+		[championsMeetingData, leagueOfHeroesData]
+	)
 	const choice = drawerTeam(teams, events, now)
 	const shownEvent = choice.kind === "no-events" ? null : choice.event
 	// Stars in the grid and the pickers; usePvpGuide caches per event.

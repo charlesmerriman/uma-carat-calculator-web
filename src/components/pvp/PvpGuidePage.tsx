@@ -31,13 +31,12 @@
  * The header reads the calculator payload, so it renders even for an event
  * with no guide; only the guide is fetched (hooks/usePvpGuide.ts).
  *
- * In early access (hooks/usePvpAccess.ts) the page still renders for everyone,
- * but someone it is locked to opens only what each event's guide setting
- * allows (owner, 2026-11-02, notes/guide-visibility-plan.md): a Public guide's
- * Recommendations, and its My team, CM Runs and Gallery too when the editor
- * opened them (`guide_tools_public`). A bare /app/pvp lands on the Public
- * guide running now, else the next (`lockedLandingEvent`). Everything else
- * draws the early-access card in its panel instead.
+ * Early access (hooks/usePvpAccess.ts) holds back ONE thing: a site guide
+ * set to Supporters (Henry and the owner, 2026-12-03,
+ * notes/guide-visibility-plan-2.md). For a reader without it, that guide's
+ * place on the Guide tab draws the early-access card under the Site guide /
+ * Community guides switch. Every event is listed and every other view is
+ * open, the same as for a supporter, and a bare /app/pvp lands the same way.
  *
  * Inside the /app loading gate, so it is never prerendered and may read the
  * clock freely. Its head tags come from AppRouteMeta.
@@ -114,7 +113,7 @@ import {
 } from "../../utils/pvpGuide"
 import { PvpGuideView } from "./PvpGuideView"
 import { PvpEarlyAccess } from "./PvpEarlyAccess"
-import { guideOpenToEveryone, lockedLandingEvent, lockedPvpEvents, toolsOpenToEveryone, usePvpAccess } from "../../hooks/usePvpAccess"
+import { guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
 import { SupportTile, UmaTile } from "./PvpTiles"
 import { TeamBuilder } from "./TeamBuilder"
 import { RunsView } from "./RunsView"
@@ -227,9 +226,7 @@ export const PvpGuidePage = () => {
 	// A bare /app/pvp (the navbar link) goes back to where this tab left the
 	// page. Read at render: the route renders only behind the /app loading
 	// gate, never during the build. `replace`, so Back skips the bare address.
-	// Not while locked: a bare address then opens on the free guide, so the
-	// navbar link always lands somewhere readable.
-	const recalled = search === "" && !locked ? recalledPvpPage() : ""
+	const recalled = search === "" ? recalledPvpPage() : ""
 	if (recalled) return <Navigate to={{ search: recalled }} replace />
 	return <PvpGuide locked={locked} />
 }
@@ -257,42 +254,26 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 		[championsMeetingData, leagueOfHeroesData]
 	)
 
-	// Where a bare address opens: the event running now, else the next; while
-	// locked, the nearest Public guide instead, so the navbar link lands on
-	// something readable (the plain default, with its card, when none is).
-	const landing = (locked ? lockedLandingEvent(events, now) : null) ?? defaultPvpEvent(events, now)
+	// Where a bare address opens: the event running now, else the next, for
+	// every reader (the owner, 2026-12-03: its My team and map are what a
+	// player came for; the card links the nearest Public guide).
+	const landing = defaultPvpEvent(events, now)
 	const requested = findEvent(events, parsePvpEvent(searchParams.get(PVP_EVENT_PARAM)))
 	const event = requested ?? landing
 	const reader = { isEditor }
 	const view = parseView(searchParams.get(VIEW_PARAM), reader)
-	// Whether the view on screen is closed to this reader: while locked,
-	// Recommendations on anything but a Public guide, and My team, CM Runs and
-	// Gallery unless its editor opened them. An editor is staff, so never
-	// locked.
-	const viewLocked =
-		locked &&
-		!(
-			event !== null &&
-			(view === "recommendations" ? guideOpenToEveryone(event) : view !== "editor" && toolsOpenToEveryone(event))
-		)
-	// Whether My team would be closed to this reader on this event: then the
-	// guide's "Use this deck" is not offered (it would land on a lock card).
-	const teamLocked = locked && !(event !== null && toolsOpenToEveryone(event))
+	// Whether the site's guide is closed to this reader: a Supporters guide,
+	// without early access. Nothing else on the page is ever closed. The
+	// server refuses it too; this only spares the request.
+	const guideLocked = locked && event !== null && guideForSupporters(event)
 
-	// The events this reader can open: all of them, or while locked only the
-	// Public guides' (lockedPvpEvents), so the list never offers a lock card.
-	// The event on screen is always listed, so a link to a locked one still
-	// shows it selected (with its card).
-	const reachable = locked ? lockedPvpEvents(events) : events
 	// Past events stay out of the dropdown unless asked for, or unless the
 	// event on screen is itself past (a link to an old guide).
 	const [showPastChoice, setShowPastChoice] = useState(false)
 	const showPast = showPastChoice || (event !== null && hasEnded(event, now))
-	const choices = events.filter(
-		(candidate) => candidate === event || (reachable.includes(candidate) && (showPast || !hasEnded(candidate, now)))
-	)
-	// No past event to offer (a locked reader, before the open CM ends): no toggle.
-	const hasPast = reachable.some((candidate) => hasEnded(candidate, now))
+	const choices = events.filter((candidate) => candidate === event || showPast || !hasEnded(candidate, now))
+	// No past event to offer: no toggle.
+	const hasPast = events.some((candidate) => hasEnded(candidate, now))
 	const index = event ? choices.indexOf(event) : -1
 
 	// The running style asked for: the URL's, else the last one this tab was
@@ -393,7 +374,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	}
 
 	// Fetched only on the view that shows it (usePvpGuide caches it).
-	const guideState = usePvpGuide(event && view === "recommendations" && !viewLocked && !community ? refForRaceEvent(event) : null)
+	const guideState = usePvpGuide(event && view === "recommendations" && !guideLocked && !community ? refForRaceEvent(event) : null)
 
 	// The intro shows in full until a guide has been on screen once on this
 	// device, then folds behind a link (services/pvpPageMemory.ts). Read once
@@ -513,15 +494,9 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 						</div>
 
 						<div role="tabpanel" aria-label={viewLabel(VIEWS.find((entry) => entry.id === view) ?? VIEWS[0], event.event_type !== "champions_meeting")}>
-							{/* A locked guide fetches nothing (guideState stays idle), so
-							    only the card and the event's new cards show under it. */}
-							{(viewLocked || (view === "recommendations" && guideState.status === "locked")) && (
-								<PvpEarlyAccess pending={false} freeEvent={locked ? lockedLandingEvent(events, now) : null} />
-							)}
-							{/* Community guides are open to everyone (2026-12-01), on any
-							    event whose site guide this reader can open: the switch
-							    lives in that view, so a locked view offers neither. */}
-							{community && !viewLocked && (
+							{/* Community guides are open to everyone, on every event,
+							    a Supporters site guide's included (2026-12-03). */}
+							{community && (
 								<Suspense
 									fallback={
 										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
@@ -548,7 +523,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 										style={wantedStyle}
 										onStyleChange={selectStyle}
 										// The deck itself goes along: a community guide's deck ids are its own.
-										onUseDeck={teamLocked ? undefined : (deck) => setParam(VIEW_PARAM, "team", { state: { useDeck: { deckId: deck.id, deck } } satisfies UseDeckRequest })}
+										onUseDeck={(deck) => setParam(VIEW_PARAM, "team", { state: { useDeck: { deckId: deck.id, deck } } satisfies UseDeckRequest })}
 										top={<GuideSwitch event={event} community onChange={(next) => setParams({ [GUIDES_PARAM]: next ? COMMUNITY_GUIDES : null, [GUIDE_PARAM]: null, [GUIDE_SORT_PARAM]: null })} />}
 										onOpenDraft={(guideId) => setParams({ [DRAFT_PARAM]: String(guideId), [GUIDE_PARAM]: null })}
 									/>
@@ -557,10 +532,15 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 							)}
 							{view === "recommendations" && !community && (
 								<div className="flex flex-col gap-4">
-									{!viewLocked && (
-										<div className="flex flex-wrap items-center gap-2">
-											<GuideSwitch event={event} community={false} onChange={(next) => setParams({ [GUIDES_PARAM]: next ? COMMUNITY_GUIDES : null, [GUIDE_PARAM]: null })} />
-										</div>
+									<div className="flex flex-wrap items-center gap-2">
+										<GuideSwitch event={event} community={false} onChange={(next) => setParams({ [GUIDES_PARAM]: next ? COMMUNITY_GUIDES : null, [GUIDE_PARAM]: null })} />
+									</div>
+									{/* A Supporters guide fetches nothing for a reader without
+									    early access (guideState stays idle), so only the card and
+									    the event's new cards show under the switch. `locked` from
+									    the API covers a payload older than the setting. */}
+									{(guideLocked || guideState.status === "locked") && (
+										<PvpEarlyAccess pending={false} freeEvent={locked ? nearestFreeGuideEvent(events, now) : null} />
 									)}
 									{guideState.status === "loading" && (
 										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
@@ -585,9 +565,8 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 											onStyleChange={selectStyle}
 											event={event}
 											// To My team with the deck in the router state (never the
-											// URL), where TeamBuilder offers the spots. Not offered while
-											// My team is closed to this reader.
-											onUseDeck={teamLocked ? undefined : (deck) => setParam(VIEW_PARAM, "team", { state: { useDeck: { deckId: deck.id } } satisfies UseDeckRequest })}
+											// URL), where TeamBuilder offers the spots.
+											onUseDeck={(deck) => setParam(VIEW_PARAM, "team", { state: { useDeck: { deckId: deck.id } } satisfies UseDeckRequest })}
 										/>
 									)}
 
@@ -600,11 +579,11 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 									/>
 								</div>
 							)}
-							{view === "team" && !viewLocked && <TeamBuilder event={event} />}
-							{view === "runs" && !viewLocked && (
+							{view === "team" && <TeamBuilder event={event} />}
+							{view === "runs" && (
 								<RunsView event={event} onOpenMyTeam={() => setParam(VIEW_PARAM, "team")} />
 							)}
-							{view === "gallery" && !viewLocked && (
+							{view === "gallery" && (
 								<Suspense
 									fallback={
 										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
@@ -616,7 +595,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 									<GalleryView event={event} onOpenMyTeam={() => setParam(VIEW_PARAM, "team")} />
 								</Suspense>
 							)}
-							{view === "editor" && !viewLocked && (
+							{view === "editor" && (
 								<Suspense
 									fallback={
 										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">

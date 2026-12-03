@@ -88,8 +88,8 @@ export interface GuideEditor {
 	/** 409: save mine over theirs. */
 	keepMine: () => Promise<void>
 	create: (options: { scenario: number | null; copyFrom: number | null }) => Promise<string | null>
-	/** Who may read the guide, and whether My team and the Gallery open with it. */
-	setVisibility: (visibility: GuideVisibility, toolsPublic: boolean) => Promise<string | null>
+	/** Who may read the guide. */
+	setVisibility: (visibility: GuideVisibility) => Promise<string | null>
 	remove: () => Promise<string | null>
 	/** Flushes the autosave, runs the action, and takes the document it answers with. */
 	runAction: (name: GuideActionName, body: Record<string, unknown>) => Promise<GuideActionResult>
@@ -377,12 +377,12 @@ export function useGuideDocument(
 	)
 
 	const setVisibility = useCallback(
-		async (visibility: GuideVisibility, toolsPublic: boolean) => {
+		async (visibility: GuideVisibility) => {
 			const current = documentRef.current
 			if (!current) return null
 			await saveNow()
 			try {
-				const response = await guideSetVisibility(current.id, visibility, toolsPublic)
+				const response = await guideSetVisibility(current.id, visibility)
 				if (!response.ok) return guideRefusalText(response, "That didn't go through. Try again in a moment.")
 				const loaded = (await response.json()) as GuideDocument
 				// Keep local edits that landed meanwhile; take the setting and the version.

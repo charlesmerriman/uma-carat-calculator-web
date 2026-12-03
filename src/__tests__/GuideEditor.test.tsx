@@ -271,25 +271,21 @@ describe("GuideEditor", () => {
 		// The dialog closes, and the header names the new setting.
 		expect(await screen.findByRole("button", { name: "Visibility" })).toBeInTheDocument()
 		expect(screen.getByText("Supporters")).toBeInTheDocument()
-		expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ visibility: "supporters", tools_public: false })
+		expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ visibility: "supporters" })
 	})
 
-	it("offers My team and the Gallery only under Public", async () => {
+	it("sets the guide alone: no My team and Gallery switch under any choice", async () => {
+		// The switch is retired: they are open on every event (guide-visibility-plan-2.md).
 		answers["PATCH /pvp-guides/7"] = (body) => ({ status: 200, body: { ...document(), ...(body as object), version: 5 } })
 		renderEditor()
 		fireEvent.click(await screen.findByRole("button", { name: "Publish" }))
 		const dialog = within(screen.getByRole("dialog", { name: "Who can see this guide?" }))
-		const toolsBox = /Also open My team and the Gallery/
-		expect(dialog.queryByRole("checkbox", { name: toolsBox })).not.toBeInTheDocument()
 		fireEvent.click(dialog.getByRole("radio", { name: /Public/ }))
-		fireEvent.click(dialog.getByRole("checkbox", { name: toolsBox }))
-		// Ticked, then Supporters again: the switch goes with Public.
-		fireEvent.click(dialog.getByRole("radio", { name: /Supporters/ }))
-		expect(dialog.queryByRole("checkbox", { name: toolsBox })).not.toBeInTheDocument()
-		fireEvent.click(dialog.getByRole("radio", { name: /Public/ }))
+		expect(dialog.queryByRole("checkbox")).not.toBeInTheDocument()
 		fireEvent.click(dialog.getByRole("button", { name: "Save" }))
-		expect(await screen.findByText("Public, My team and Gallery open")).toBeInTheDocument()
-		expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ visibility: "public", tools_public: true })
+		expect(await screen.findByRole("button", { name: "Visibility" })).toBeInTheDocument()
+		expect(screen.getByText("Public")).toBeInTheDocument()
+		expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ visibility: "public" })
 	})
 
 	it("starts a guide for an event that has none", async () => {
