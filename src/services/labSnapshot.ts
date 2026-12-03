@@ -197,12 +197,16 @@ export function useLabTable(resource: string | null) {
 }
 
 /** Every dated row with the working behind its date (the Dates tool, the Overview's factor). */
-export function useLabDates() {
+export function useLabDates(options?: { alwaysFresh?: boolean }) {
 	return useQuery({
 		queryKey: labKeys.dates,
 		queryFn: ({ signal }) => siteAdminFetch<LabDates>("lab/dates", { signal }),
 		// Fresh until `as_of` moves, like the snapshot.
 		staleTime: Infinity,
+		// `alwaysFresh` is for a reader OUTSIDE the Lab's page (X-ray): nothing
+		// there asks `as-of`, so a change made in the Django admin or by another
+		// editor would never arrive. It reads again each time it opens.
+		refetchOnMount: options?.alwaysFresh ? "always" : true,
 	})
 }
 

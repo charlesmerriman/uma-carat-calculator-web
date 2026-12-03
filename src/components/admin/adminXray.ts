@@ -9,8 +9,13 @@
  * selection. So flipping the switch never swaps an open editor, with its
  * unsaved edits, for a read-only window.
  *
- * An external store like the figures' (adminFigures.ts), in the admin's lazy
- * chunk: only an editor's browser ever reads the key.
+ * An external store like the figures' (adminFigures.ts). Unlike it, this one
+ * is in the MAIN bundle: the selection store reads it, and so does
+ * `useXrayTarget` (hooks/useAdminTarget.ts), which the Calculator renders. A
+ * player's browser therefore reads the key once, finds nothing, and every
+ * reader also requires Admin view, so the answer changes nothing for them.
+ * The server snapshot is off, so a prerender and the first hydrating render
+ * never touch storage.
  */
 
 import { useSyncExternalStore } from "react"
