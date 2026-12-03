@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Check, Download, Link2, Pencil, Search, Sparkles, TriangleAlert, X } from "lucide-react"
 import type { LabDateRow, LabDates as LabDatesAnswer, LabSnapshot } from "../../../../services/labSnapshot"
-import { formatDate, formatTime } from "../../../../utils/dateFormat"
+import { formatDate, formatTime, localZoneName } from "../../../../utils/dateFormat"
 import { resourceIcon } from "../../adminIcons"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_SMALL, adminChip } from "../../form/adminStyles"
 import {
@@ -36,6 +36,7 @@ const day = (iso: string | null) => (iso ? formatDate(iso) : "–")
 const FORMAT: StepFormat = {
 	day,
 	instant: (iso) => (iso ? `${formatDate(iso)} ${formatTime(iso)}` : "–"),
+	zone: (iso) => localZoneName(iso),
 }
 
 /** A file the browser saves, from text built in the page. */

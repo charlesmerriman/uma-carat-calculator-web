@@ -460,9 +460,11 @@
 	line-height: 1.1;
 }
 
+/* Plain ink, not the warn colour: other tables keep other hours (a Champions
+   Meeting's confirmed dates sit at midnight UTC), so a time is a fact here, not a fault. */
 .lab-time {
 	display: block;
-	color: var(--admin-warn);
+	color: var(--admin-ink-2);
 	font-size: 0.68rem;
 	font-weight: 600;
 }
@@ -671,7 +673,7 @@
 }
 
 /* The two views are links, drawn as the segmented control's buttons (admin.css `.admin-seg > button`). */
-.admin-seg > a {
+.lab .admin-seg > a {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.35rem;
@@ -684,12 +686,12 @@
 	white-space: nowrap;
 }
 
-.admin-seg > a svg {
+.lab .admin-seg > a svg {
 	width: 0.9rem;
 	height: 0.9rem;
 }
 
-.admin-seg > a.active {
+.lab .admin-seg > a.active {
 	background: var(--admin-face);
 	box-shadow: inset 0 1px 0 var(--key-lit, rgb(255 255 255 / 7%)), 0 1px 0 var(--key-seat, rgb(0 0 0 / 40%));
 	color: var(--admin-ink);
