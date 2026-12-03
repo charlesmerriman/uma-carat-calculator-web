@@ -44,10 +44,14 @@ import { STEP_FORMAT } from "./stepFormat"
 /** The records the site works a date out for: the rows `GET /site-admin/lab/dates` answers. */
 const DATED: ReadonlySet<string> = new Set(["bannertimeline", "championsmeeting", "leagueofheroes"])
 
+/** UmaTL's English, wherever it is stored (the API's `lab.TRANSLATED_PREFIX`). */
+const TRANSLATED_PREFIX = "translated_"
+
 type Tab = "date" | "record" | "history"
 
 const WhyThisDate = ({ resource, id }: { resource: string; id: string }) => {
-	const dates = useLabDates()
+	// Read again on every open: no Lab page is mounted here to notice a change (useLabDates).
+	const dates = useLabDates({ alwaysFresh: true })
 	if (dates.isPending) return <OguriSpinner />
 	if (dates.isError) {
 		const hidden = dates.error instanceof SiteAdminError && dates.error.status === 404
@@ -133,7 +137,11 @@ const RecordFacts = ({ record }: { record: AdminRecord }) => {
 	const hanging = record.inlines.map((inline): [string, string] => [capitalize(inline.label), String(record.rows[inline.prefix]?.length ?? 0)])
 	const copy = async () => {
 		try {
-			await navigator.clipboard.writeText(JSON.stringify({ resource: record.resource, id: record.id, label: record.label, values: record.values }, null, 2))
+			// This JSON is what gets pasted into an AI tool, and UmaTL's text must
+			// never reach one (backend-models.md): its columns are left out by the
+			// snapshot's own rule, the `translated_` prefix (site_admin/lab.py).
+			const values = Object.fromEntries(Object.entries(record.values).filter(([name]) => !name.startsWith(TRANSLATED_PREFIX)))
+			await navigator.clipboard.writeText(JSON.stringify({ resource: record.resource, id: record.id, label: record.label, values }, null, 2))
 			setCopied(true)
 		} catch {
 			// No clipboard here (an insecure page, a refusal): the button stays as it was.

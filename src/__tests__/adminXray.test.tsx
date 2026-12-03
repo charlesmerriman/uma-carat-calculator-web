@@ -158,6 +158,35 @@ describe("X-ray", () => {
 		expect(await screen.findByText("No changes on record")).toBeInTheDocument()
 	})
 
+	it("copies the record as JSON without UmaTL's text", async () => {
+		const writeText = vi.fn(async (text: string) => void text)
+		vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } })
+		fetchMock.mockImplementation(async (url: string) => {
+			const path = new URL(url, "http://api.test").pathname.replace(/^.*\/site-admin\//, "")
+			if (path === "schema") return answer(200, SCHEMA)
+			return answer(200, { ...RECORD, values: { ...RECORD.values, translated_name: "From UmaTL" } })
+		})
+		renderPage()
+		act(() => setAdminXray(true))
+		click()
+		fireEvent.click(await screen.findByRole("tab", { name: "Record" }))
+		fireEvent.click(await screen.findByRole("button", { name: "Copy as JSON" }))
+		expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument()
+		const copied = JSON.parse(writeText.mock.calls[0][0] as string)
+		expect(copied.values.name).toBe(RECORD.label)
+		expect(copied.values).not.toHaveProperty("translated_name")
+	})
+
+	it("reads the date working again each time it opens", async () => {
+		renderPage()
+		act(() => setAdminXray(true))
+		click()
+		await screen.findByText("Measured from")
+		click(70)
+		await screen.findByText("Typed in as the Global start date. Nothing is worked out.")
+		expect(gets(/lab\/dates/).length).toBeGreaterThanOrEqual(2)
+	})
+
 	it("keeps the window that is open when the switch is flipped", async () => {
 		renderPage()
 		act(() => setAdminXray(true))
