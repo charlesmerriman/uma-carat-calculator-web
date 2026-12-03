@@ -7,6 +7,7 @@
  *   Today     what is coming up, what needs attention, the latest changes
  *   Schedule  banner windows, Champions Meetings and League of Heroes on one calendar
  *   Library   every table, listed by job, and each record's editor
+ *   Lab       work that spans records: a table as a sheet, dates, checks (lab/LabPage.tsx)
  *   People    accounts, supporters, moderation (after the unlock)
  *   History   the change trail with Undo, the security links
  *
@@ -27,10 +28,12 @@
  *   <section>/<resource>             Library: one table (LibraryTable)
  *   <section>/<resource>/new         Library: a new record (RecordPage)
  *   <section>/<resource>/<id>        Library: a record (RecordPage)
+ *   lab, lab/<tool>                  Lab (its own chunk)
  *   history                          History
  *   parts                            every admin part, for checking a theme (linked from nowhere)
  */
 
+import { lazy, Suspense } from "react"
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
 import { Wrench } from "lucide-react"
 import { useAccount } from "../../../services/AuthContext"
@@ -50,6 +53,10 @@ import { RecordPage } from "./RecordPage"
 import { ScheduleBoard } from "./ScheduleBoard"
 import { TodayPage } from "./TodayPage"
 
+// The Lab is its own chunk: its sheet, and later its ledger and its script
+// editor, load only for someone who opens it.
+const LabPage = lazy(() => import("./lab/LabPage"))
+
 /** The sections that hold tables, each with the Library's routes. */
 const TABLE_SECTIONS = ["content", "site", "people"] as const
 
@@ -59,6 +66,7 @@ function pageOf(pathname: string): AdminPage {
 	if (rest === "") return "today"
 	if (rest === "content/schedule") return "schedule"
 	if (rest === "history" || rest.startsWith("history/")) return "history"
+	if (rest === "lab" || rest.startsWith("lab/")) return "lab"
 	if (rest === "people" || rest.startsWith("people/")) return "people"
 	return "library"
 }
@@ -101,6 +109,9 @@ const AdminPanel = () => {
 					<Route path="parts" element={<PartsPage />} />
 					{/* The whole width, with no list beside it: a calendar wants the room. */}
 					{pages.includes("schedule") && <Route path="content/schedule" element={<ScheduleBoard />} />}
+					{pages.includes("lab") && (
+						<Route path="lab/*" element={<Suspense fallback={<OguriSpinner />}><LabPage /></Suspense>} />
+					)}
 					{TABLE_SECTIONS.filter((section) => sections.includes(section)).map((section) => (
 						<Route key={section} path={section} element={<LibraryLayout section={section} />}>
 							<Route path=":resource" element={<LibraryTable section={section} />} />

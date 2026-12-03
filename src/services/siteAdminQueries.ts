@@ -82,6 +82,8 @@ function afterWrite(queryClient: QueryClient, resource: string): void {
 	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.resource(resource) })
 	void queryClient.invalidateQueries({ queryKey: [ROOT, "changes"] })
 	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.attention })
+	// The Lab asks again whether its snapshot is behind (services/labSnapshot.ts).
+	void queryClient.invalidateQueries({ queryKey: [ROOT, "lab", "as-of"] })
 }
 
 /**

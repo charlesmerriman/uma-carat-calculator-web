@@ -3431,6 +3431,16 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   No dragging. A month list on a phone. Today's "Up next" reads the same catalogue. Bars are
   38px with the window's art, name and dates as each has room (container queries), striped
   when the dates are estimated.
+- **The Lab** (`panel/lab/`, at `/app/admin/lab`, `notes/data-lab-plan.md`): the content
+  tables as one snapshot (`services/labSnapshot.ts`, `GET /site-admin/lab/snapshot`, kept
+  until `lab/as-of` reports a newer write or the editor refreshes; a site save invalidates
+  `as-of`). Overview reads the figures off it; the Sheet (`LabSheet.tsx`, pure model in
+  `sheetModel.ts`) is a fixed-layout grid with a frozen name column, windowed by its own
+  `windowOf` (fixed 36px rows, no virtualisation library), whose table width is the sum of
+  the column widths. A worked-out column is marked `ƒ` and is the API's value, never
+  recomputed here. A stored date is drawn as its day; its time shows only when it is off
+  the daily reset (`onDailyReset`), since that is the odd one out. The Lab's styles are
+  `lab.css`, on the admin role tokens only.
 - **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
   impact route's answer for the edits as they stand (keyed by them, asked once they settle):
   dates that move, the bot's posts, removals, notes.

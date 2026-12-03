@@ -30,7 +30,9 @@ export function adminSections(account: Account | null | undefined): AdminSection
  */
 export function adminPages(account: Account | null | undefined): AdminPage[] {
 	if (!account?.site_admin?.on) return []
-	if (account.site_admin.pages) return account.site_admin.pages
+	// A page this build has no tab for (an API a release ahead) is left out: the
+	// api deploys before the web, and a tab with no name must never be drawn.
+	if (account.site_admin.pages) return account.site_admin.pages.filter((page) => KNOWN_PAGES.has(page))
 	const sections = account.site_admin.sections
 	const pages: AdminPage[] = ["today"]
 	if (sections.includes("content")) pages.push("schedule")
@@ -39,6 +41,12 @@ export function adminPages(account: Account | null | undefined): AdminPage[] {
 	pages.push("history")
 	return pages
 }
+
+/** Every page this build draws. */
+const KNOWN_PAGES: ReadonlySet<string> = new Set<AdminPage>(["today", "schedule", "library", "lab", "people", "history"])
+
+/** The Lab's address (notes/data-lab-plan.md). */
+export const ADMIN_LAB_PATH = `${ADMIN_PANEL_PATH}/lab`
 
 /** The schedule board's address: under the content section, where its tables are. */
 export const ADMIN_SCHEDULE_PATH = `${ADMIN_PANEL_PATH}/content/schedule`

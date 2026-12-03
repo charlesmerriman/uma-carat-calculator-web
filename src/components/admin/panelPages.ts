@@ -4,14 +4,15 @@
  * command bar's "Go to" (CommandBar.tsx).
  */
 
-import { Boxes, CalendarCheck, CalendarRange, History, Users, type LucideIcon } from "lucide-react"
+import { Boxes, CalendarCheck, CalendarRange, FlaskConical, History, Users, type LucideIcon } from "lucide-react"
 import type { AdminPage, AdminSection } from "../../types/account"
-import { ADMIN_PANEL_PATH, ADMIN_SCHEDULE_PATH } from "./adminRoutes"
+import { ADMIN_LAB_PATH, ADMIN_PANEL_PATH, ADMIN_SCHEDULE_PATH } from "./adminRoutes"
 
 export const PAGE_TABS: Readonly<Record<AdminPage, { label: string; icon: LucideIcon }>> = {
 	today: { label: "Today", icon: CalendarCheck },
 	schedule: { label: "Schedule", icon: CalendarRange },
 	library: { label: "Library", icon: Boxes },
+	lab: { label: "Lab", icon: FlaskConical },
 	people: { label: "People", icon: Users },
 	history: { label: "History", icon: History },
 }
@@ -22,6 +23,7 @@ export function pagePaths(sections: readonly AdminSection[]): Record<AdminPage, 
 		today: ADMIN_PANEL_PATH,
 		schedule: ADMIN_SCHEDULE_PATH,
 		library: `${ADMIN_PANEL_PATH}/${sections.includes("content") ? "content" : "site"}`,
+		lab: ADMIN_LAB_PATH,
 		people: `${ADMIN_PANEL_PATH}/people`,
 		history: `${ADMIN_PANEL_PATH}/history`,
 	}
