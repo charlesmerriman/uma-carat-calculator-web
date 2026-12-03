@@ -15,10 +15,13 @@
  * from the calculator's banners; a step-up has none), opening to its pull
  * spread and "also planning".
  *
- * BEHIND THE RAPTIVE GATE: guide editors only (useRankingsPullPlans) until
- * the owner lifts it; the API refuses everyone else the same way.
+ * OPEN TO EVERYONE since 2026-12-02 (guide editors only before, the Raptive
+ * gate). A supporter gets every banner and filters here; a free reader's
+ * filters ride in the query string and the server sends the first twenty
+ * (kit/limited.ts).
  *
- * Which rows show and their order is utils/pullPlanRankings.ts.
+ * Which rows show and their order is utils/pullPlanRankings.ts (the server's
+ * copy, rankings_public.pull_plan_rows, runs the same fixture).
  *
  * SHARES, NOT COUNTS (owner, 2026-10-28): no figure says how many people
  * plan or how many pulls they plan in all, since either would let a reader
@@ -27,9 +30,11 @@
  * they stay.
  */
 
-import { useMemo, useState, type ReactNode } from "react"
+import { useContext, useMemo, useState, type ReactNode } from "react"
 import { Loader2 } from "lucide-react"
 import { useRankingsPayload } from "../../hooks/useRankingsPayload"
+import { AuthContext } from "../../services/AuthContext"
+import { isLimited } from "../../types/rankingsTabs"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useCalculatorData } from "../../services/CalculatorContext"
@@ -38,7 +43,7 @@ import type { SupportCard, Uma } from "../../types/banner"
 import type { PlannedBannerType, PullPlanRankingsPayload } from "../../types/pullPlanRankings"
 import { cardFrameArt } from "../../utils/cardFrame"
 import { formatShare } from "../../utils/guideRankings"
-import { pullPlanRows, stripColumns, type PullPlanSort, type StripColumn } from "../../utils/pullPlanRankings"
+import { pullPlanQuery, pullPlanRows, stripColumns, type PullPlanSort, type StripColumn } from "../../utils/pullPlanRankings"
 import { movement } from "../../utils/rankingsMovement"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
@@ -46,6 +51,7 @@ import { useReportUpdated } from "./rankingsUpdated"
 import { Lens } from "./kit/Lens"
 import { Panel } from "./kit/Panel"
 import { RankedList } from "./kit/RankedList"
+import { RankingsLimited } from "./kit/limited"
 import { RankHero } from "./kit/RankHero"
 import { PullPlanRow } from "./PullPlanRow"
 
@@ -69,8 +75,19 @@ interface BannerFaces {
 	cards: SupportCard[]
 }
 
+const PATH = "/rankings/pull-plans"
+
 export function PullPlans() {
-	const state = useRankingsPayload<PullPlanRankingsPayload>("/rankings/pull-plans")
+	const choices = useRankingsChoices()["pull-plans"]
+	// A remembered value from an older build falls back to the default.
+	const type: TypeChoice = TYPES.some((option) => option.id === choices?.type) ? (choices?.type as TypeChoice) : "all"
+	const sort: PullPlanSort = choices?.sort === "planners" ? "planners" : "date"
+	const [showEnded, setShowEnded] = useState(false)
+	const filters = { type: type === "all" ? null : type, sort, showEnded }
+	// A supporter's rows are filtered here; a free reader's by the server, which
+	// sends the first twenty under these filters (kit/limited.ts).
+	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
+	const state = useRankingsPayload<PullPlanRankingsPayload>(earlyAccess ? PATH : `${PATH}?${pullPlanQuery(filters)}`)
 	if (state.status === "refused") return <p className={PANEL_NOTE}>Pull plans aren't open yet.</p>
 	if (state.status === "error") return <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
 	if (state.status === "loading") {
@@ -81,38 +98,51 @@ export function PullPlans() {
 			</div>
 		)
 	}
-	return <PullPlansBody payload={state.payload} />
+	return (
+		<RankingsLimited value={isLimited(state.payload)}>
+			<PullPlansBody payload={state.payload} type={type} sort={sort} showEnded={showEnded} onShowEnded={setShowEnded} />
+		</RankingsLimited>
+	)
 }
 
-function PullPlansBody({ payload }: { payload: PullPlanRankingsPayload }) {
+function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
+	payload: PullPlanRankingsPayload
+	type: TypeChoice
+	sort: PullPlanSort
+	showEnded: boolean
+	onShowEnded: (next: boolean) => void
+}) {
 	useReportUpdated(payload.generated_at)
-	const choices = useRankingsChoices()["pull-plans"]
-	// A remembered value from an older build falls back to the default.
-	const type: TypeChoice = TYPES.some((option) => option.id === choices?.type) ? (choices?.type as TypeChoice) : "all"
-	const sort: PullPlanSort = choices?.sort === "planners" ? "planners" : "date"
-	const [showEnded, setShowEnded] = useState(false)
 	// One clock reading per mount: which month is "now" on the strip.
 	const [now] = useState(() => new Date())
+	// A free reader's answer is already filtered, ordered and cut, with the band's
+	// figures from every banner beside it (types/pullPlanRankings.ts `band`).
+	const limited = isLimited(payload)
 
 	const rows = useMemo(
-		() => pullPlanRows(payload.banners, { type: type === "all" ? null : type, sort, showEnded }),
-		[payload, type, sort, showEnded]
+		() => (limited ? payload.banners : pullPlanRows(payload.banners, { type: type === "all" ? null : type, sort, showEnded })),
+		[payload, limited, type, sort, showEnded]
 	)
 	const ahead = payload.banners.filter((row) => row.status !== "ended")
-	const leader = Math.max(0, ...rows.map((row) => row.share))
+	const leader = limited ? (payload.band?.leader ?? 0) : Math.max(0, ...rows.map((row) => row.share))
 	// Movement is by planners (the order the server snapshots), so it shows in that order only.
 	const moves = useMemo(() => {
 		if (sort !== "planners") return new Map<string, number | "new">()
-		const shown = (key: string) => rows.some((row) => `${row.type}-${row.id}` === key)
-		return movement(rows.map((row) => `${row.type}-${row.id}`), payload.previous?.banners.filter(shown))
-	}, [sort, rows, payload])
+		const ids = rows.map((row) => `${row.type}-${row.id}`)
+		// A limited answer's previous is already filtered, and holds nulls: filtering again would shift its indexes.
+		if (limited) return movement(ids, payload.previous?.banners)
+		const shown = (key: string | null) => rows.some((row) => `${row.type}-${row.id}` === key)
+		return movement(ids, payload.previous?.banners.filter(shown))
+	}, [sort, rows, payload, limited])
 	const columns = useMemo(() => stripColumns(payload.demand, now), [payload, now])
 	// A month, never a quarter or Later: three months summed would outweigh any one.
 	const busiest = columns
 		.filter((column) => column.kind === "month")
 		.reduce<StripColumn | null>((best, month) => (best && best.share >= month.share ? best : month), null)
 	// The banner ahead the most players plan, as a share of everyone with a plan.
-	const mostPlanned = ahead.reduce<(typeof ahead)[number] | null>((best, row) => (best && best.share >= row.share ? best : row), null)
+	const mostPlanned = limited
+		? (payload.band?.most_planned ?? null)
+		: ahead.reduce<(typeof ahead)[number] | null>((best, row) => (best && best.share >= row.share ? best : row), null)
 	// A banner's Timeline card is its BannerTimeline, which the calculator's banners carry.
 	const { umaBannerData, supportBannerData, stepUpBannerData } = useCalculatorData()
 	const timelines = useMemo(() => {
@@ -181,7 +211,7 @@ function PullPlansBody({ payload }: { payload: PullPlanRankingsPayload }) {
 						: null
 				}
 				figures={[
-					{ label: "Banners ahead", value: ahead.length.toLocaleString() },
+					{ label: "Banners ahead", value: (limited ? (payload.band?.ahead ?? 0) : ahead.length).toLocaleString() },
 					...(busiest && busiest.share > 0 ? [{ label: "Busiest month", value: formatShare(busiest.share), suffix: busiest.label }] : []),
 				]}
 			/>
@@ -197,7 +227,7 @@ function PullPlansBody({ payload }: { payload: PullPlanRankingsPayload }) {
 				<Lens label="Order" options={SORTS} value={sort} onChange={(next) => chooseRankings("pull-plans", { sort: next })} />
 				<span className="text-[13px] text-gray-400">
 					{showEnded ? "Ended banners shown" : "Ended banners hidden"} ·{" "}
-					<button type="button" aria-pressed={showEnded} onClick={() => setShowEnded(!showEnded)} className="text-brand transition hover:text-brand/75">
+					<button type="button" aria-pressed={showEnded} onClick={() => onShowEnded(!showEnded)} className="text-brand transition hover:text-brand/75">
 						{showEnded ? "hide" : "show"}
 					</button>
 				</span>

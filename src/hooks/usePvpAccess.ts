@@ -3,29 +3,44 @@ import { defaultPvpEvent } from "../utils/pvpGuide"
 import type { RaceEvent } from "../types"
 
 /**
- * The PvP page (guides, My team, the gallery) opens to Patreon supporters and
- * staff first: the owner's call on 2026-10-14. What else a reader without
- * early access may open is each guide's own setting since 2026-11-02
- * (notes/guide-visibility-plan.md), chosen in the guide editor:
+ * Who may open what on the PvP page. ONE thing is held back from a reader
+ * without early access: a site guide set to Supporters (Henry and the owner,
+ * 2026-12-03, notes/guide-visibility-plan-2.md). Everything else on the page
+ * is open on every event, to everyone: the event header and course map,
+ * My team, CM Runs (an account still), the Gallery and the community guides.
+ *
+ * Each guide's setting is chosen in the guide editor or the admin:
  *
  *   Private     staff only; the payload says no guide
  *   Supporters  early access only; everyone else gets the early-access card
+ *               on the Guide tab, with the Community guides switch above it
  *   Public      everyone may read the guide
- *   Public + `guide_tools_public`   My team and the Gallery (and the event's
- *               CM Runs) open to everyone too
  *
  * The server says WHO is early (`account.early_access`: a supporter, staff,
  * or an account granted it in the admin; backend benefits.early_access_for)
- * and, per event, WHAT is open (`guide_visibility`, `guide_tools_public` on
- * the race arrays). Nothing here is a constant any more: the rolling free
- * guide and the one open CM were replaced by the setting (owner, 2026-11-02).
- * The API refuses a Supporters guide and its comments itself
- * (guide_access.py); My team and the Gallery are drawn or not here only.
+ * and, per event, the guide's setting (`guide_visibility` on the race
+ * arrays). The API refuses a Supporters guide and its comments itself
+ * (guide_access.py); this only spares the request that would be refused.
+ *
+ * History: round 1 (2026-11-02) also kept My team, CM Runs and the Gallery
+ * closed unless the guide was Public with a "My team and Gallery" switch on,
+ * and hid the community guides and the event itself with the guide. Round 2
+ * opened all of it; the switch is retired.
  */
 
-/** Whether everyone may read `event`'s guide: it is Public. */
+/** Whether everyone may read `event`'s site guide: it is Public. */
 export function guideOpenToEveryone(event: RaceEvent): boolean {
 	return event.guide_visibility === "public"
+}
+
+/**
+ * Whether a reader without early access is refused `event`'s site guide: it
+ * is set to Supporters. An event with no guide (or a Private one, which the
+ * payload reports as none) refuses nothing: its Guide tab says there is no
+ * guide yet, as it does for a supporter.
+ */
+export function guideForSupporters(event: RaceEvent): boolean {
+	return event.guide_visibility === "supporters"
 }
 
 /**
@@ -38,43 +53,21 @@ export function canStartFromSiteGuide(event: RaceEvent): boolean {
 	return Boolean(event.has_guide) && guideOpenToEveryone(event)
 }
 
-/** Whether My team, the Gallery and CM Runs for `event` are open to everyone. */
-export function toolsOpenToEveryone(event: RaceEvent): boolean {
-	return guideOpenToEveryone(event) && event.guide_tools_public === true
-}
-
 /**
- * The events someone the page is locked to can open at all, for the PvP
- * page's event list: those with a Public guide.
+ * The early-access card's "Read the X guide" link: the Public guide running
+ * now, else the next, else the latest (`defaultPvpEvent` over the Public
+ * ones). Null when no guide is Public. `events` in start order.
  */
-export function lockedPvpEvents(events: RaceEvent[]): RaceEvent[] {
-	return events.filter(guideOpenToEveryone)
+export function nearestFreeGuideEvent(events: RaceEvent[], now: Date): RaceEvent | null {
+	return defaultPvpEvent(events.filter(guideOpenToEveryone), now)
 }
 
 /**
- * The events someone the page is locked to can build a team for (My team and
- * the team window): a Public guide with My team and the Gallery opened.
- */
-export function lockedTeamEvents(events: RaceEvent[]): RaceEvent[] {
-	return events.filter(toolsOpenToEveryone)
-}
-
-/**
- * Where a bare /app/pvp lands for someone the page is locked to: the Public
- * guide running now, else the next, else the latest (`defaultPvpEvent` over
- * the Public ones), so the navbar link lands somewhere readable. Null when no
- * guide is Public. `events` in start order.
- */
-export function lockedLandingEvent(events: RaceEvent[], now: Date): RaceEvent | null {
-	return defaultPvpEvent(lockedPvpEvents(events), now)
-}
-
-/**
- * Whether this visitor may use the PvP page right now. `pending` while the
- * account is still loading, so a supporter never sees the gate flash up.
+ * Whether this visitor reads Supporters guides right now. `pending` while
+ * the account is still loading, so a supporter never sees the card flash up.
  * Fails closed otherwise: a guest, an account that didn't load, or one
- * without early access is `locked`, which the page reads as "what each
- * event's setting opens to everyone".
+ * without early access is `locked`, which the page reads as "every guide but
+ * a Supporters one".
  */
 export type PvpAccess = "open" | "pending" | "locked"
 

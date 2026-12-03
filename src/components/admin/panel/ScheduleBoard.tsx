@@ -11,6 +11,12 @@
  * save. There is no dragging on purpose: a drag that silently writes an
  * offset moving a hundred rows is the mistake this screen exists to prevent.
  *
+ * A BANNER PLACED AGAINST ANOTHER (a relative offset,
+ * notes/relative-offsets-plan.md) shows its rule as a sentence and the offset
+ * the API worked out for it, and the stepper steps the rule's days instead of
+ * a plain offset: the save writes `offset_relative_days`, and the impact
+ * preview answers the same way. Picking the reference stays in the editor.
+ *
  * The rows are the calculator's own catalogue (the Timeline's dates, offsets
  * applied), so the board shows exactly what players see; after a save the
  * catalogue is fetched again and the board redraws. On a phone, the same
@@ -30,7 +36,9 @@ import { OguriSpinner } from "../../OguriSpinner"
 import PredictedBadge from "../../PredictedBadge"
 import { SaveImpact } from "../form/SaveImpact"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_ICON, ADMIN_PRIMARY } from "../form/adminStyles"
-import { boardRange, fractionOf, layoutBoard, monthStart, shiftRange, type BoardBar, type Server } from "./scheduleLayout"
+import {
+	boardRange, fractionOf, layoutBoard, monthStart, ruleWords, shiftRange, signedDays, type BoardBar, type Server,
+} from "./scheduleLayout"
 
 /** A lane's height, and a bar's inside it: tall enough for a name over its dates (the first build's bars were 20px and cut most names). */
 const LANE = 48
@@ -39,7 +47,12 @@ const BAR = 38
 const PREDICTED = "admin-sched-bar admin-sched-bar--predicted"
 const CONFIRMED = "admin-sched-bar"
 
-type Picked = Pick<BoardBar, "resource" | "id" | "name" | "offset" | "predicted">
+type Picked = Pick<BoardBar, "resource" | "id" | "name" | "offset" | "predicted" | "rule">
+
+/** The field the stepper writes: a rule's days, or the plain offset. */
+const steppedField = (picked: Picked) => (picked.rule ? "offset_relative_days" : "schedule_offset_days")
+/** The stepper's starting value for a row. */
+const steppedValue = (bar: Pick<BoardBar, "offset" | "rule">) => (bar.rule ? bar.rule.days : bar.offset)
 
 const barLabel = (bar: BoardBar) =>
 	`${bar.name}, ${formatDate(bar.start)} to ${formatDate(bar.end)}${bar.predicted ? ", estimated" : ""}`
@@ -107,8 +120,8 @@ export const ScheduleBoard = () => {
 	const [offset, setOffset] = useState(0)
 	const [saving, setSaving] = useState(false)
 	const [error, setError] = useState("")
-	const changed = picked !== null && offset !== picked.offset
-	const body = changed ? { fields: { schedule_offset_days: offset } } : null
+	const changed = picked !== null && offset !== steppedValue(picked)
+	const body = changed && picked ? { fields: { [steppedField(picked)]: offset } } : null
 	const impact = useImpact(picked?.resource ?? "", picked?.id ?? null, body)
 
 	if (!calculator || calculator.isLoading) return <OguriSpinner />
@@ -119,8 +132,8 @@ export const ScheduleBoard = () => {
 	const moves = new Map((server === "global" && changed && impact.data ? impact.data.dates : []).map((row) => [`${row.resource}:${row.id}`, row]))
 
 	const pick = (bar: BoardBar) => {
-		setPicked({ resource: bar.resource, id: bar.id, name: bar.name, offset: bar.offset, predicted: bar.predicted })
-		setOffset(bar.offset)
+		setPicked({ resource: bar.resource, id: bar.id, name: bar.name, offset: bar.offset, predicted: bar.predicted, rule: bar.rule })
+		setOffset(steppedValue(bar))
 		setError("")
 	}
 	const save = async () => {
@@ -134,9 +147,11 @@ export const ScheduleBoard = () => {
 				queryFn: () => siteAdminFetch<AdminRecord>(`${picked.resource}/${picked.id}`),
 				staleTime: 0,
 			})
-			await publish(queryClient, { resource: picked.resource, id: picked.id, body: { version: record.version, fields: { schedule_offset_days: offset } } })
+			await publish(queryClient, { resource: picked.resource, id: picked.id, body: { version: record.version, fields: { [steppedField(picked)]: offset } } })
 			refreshPageBehind(queryClient)
-			setPicked({ ...picked, offset })
+			// The board redraws from the refetched catalogue; until then the
+			// panel keeps the saved value as the row's own.
+			setPicked(picked.rule ? { ...picked, rule: { ...picked.rule, days: offset } } : { ...picked, offset })
 		} catch (failure) {
 			setError(failure instanceof SiteAdminError ? failure.message : "The save failed.")
 		} finally {
@@ -236,16 +251,16 @@ export const ScheduleBoard = () => {
 						<span className="mr-auto font-medium text-(--admin-ink)">{picked.name}</span>
 						{picked.predicted ? (
 							<>
-								<span className="text-sm text-(--admin-ink-3)">Offset (days)</span>
+								<span className="text-sm text-(--admin-ink-3)">{picked.rule ? "Days" : "Offset (days)"}</span>
 								<button type="button" aria-label="One day earlier" className={ADMIN_BUTTON} onClick={() => setOffset(offset - 1)}>
 									<Minus className="h-4 w-4" />
 								</button>
-								<output aria-label="Offset" className="w-8 text-center text-(--admin-ink)">{offset}</output>
+								<output aria-label={picked.rule ? "Days" : "Offset"} className="w-8 text-center text-(--admin-ink)">{offset}</output>
 								<button type="button" aria-label="One day later" className={ADMIN_BUTTON} onClick={() => setOffset(offset + 1)}>
 									<Plus className="h-4 w-4" />
 								</button>
 								{changed && (
-									<button type="button" className={ADMIN_BUTTON} onClick={() => setOffset(picked.offset)}>
+									<button type="button" className={ADMIN_BUTTON} onClick={() => setOffset(steppedValue(picked))}>
 										Reset
 									</button>
 								)}
@@ -258,6 +273,18 @@ export const ScheduleBoard = () => {
 							<span className="text-sm text-(--admin-ink-3)">Confirmed dates: an offset here moves nothing</span>
 						)}
 					</div>
+					{picked.rule && picked.predicted && (
+						<p className="text-sm text-(--admin-ink-2)">
+							{ruleWords({ ...picked.rule, days: offset })}
+							{/* The worked-out number is for the saved rule, so it waits for a save. */}
+							{!changed && (picked.rule.worked === null
+								? <span className="text-(--admin-warn)">. This rule can't apply: that banner has no date, or doesn't start earlier.</span>
+								: <span className="text-(--admin-ink-3)">. Worked out: {signedDays(picked.rule.worked)} days</span>)}
+							{!changed && picked.rule.worked !== null && picked.rule.met === false && (
+								<span className="text-(--admin-warn)">, but the dates don't match it (another rule on the same day moves this one).</span>
+							)}
+						</p>
+					)}
 					{changed && <SaveImpact resource={picked.resource} id={picked.id} body={body} />}
 					{error && <p role="alert" className="text-sm text-(--admin-bad)">{error}</p>}
 				</section>

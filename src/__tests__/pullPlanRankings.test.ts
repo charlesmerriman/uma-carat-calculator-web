@@ -1,6 +1,26 @@
 import { describe, expect, it } from "vitest"
 import type { PlannedBannerRank } from "../types/pullPlanRankings"
-import { pullPlanRows, spreadLabel, stripColumns } from "../utils/pullPlanRankings"
+import { pullPlanQuery, pullPlanRows, spreadLabel, stripColumns } from "../utils/pullPlanRankings"
+import PARITY from "./fixtures/pullPlanRowsParity.json"
+
+describe("pullPlanRows parity with the server (backend rankings_public.pull_plan_rows)", () => {
+	// The same file is the api's tests/fixtures/pull_plan_rows_parity.json.
+	it.each(PARITY.cases)("$type, $sort, ended $showEnded", (fixtureCase) => {
+		const rows = pullPlanRows(PARITY.banners as PlannedBannerRank[], {
+			type: fixtureCase.type as PlannedBannerRank["type"] | null,
+			sort: fixtureCase.sort as "date" | "planners",
+			showEnded: fixtureCase.showEnded,
+		})
+		expect(rows.map((entry) => `${entry.type}-${entry.id}`)).toEqual(fixtureCase.expected)
+	})
+})
+
+describe("pullPlanQuery", () => {
+	it("writes a free reader's filters for the server, defaults left out", () => {
+		expect(pullPlanQuery({ type: null, sort: "date", showEnded: false })).toBe("sort=date")
+		expect(pullPlanQuery({ type: "step_up", sort: "planners", showEnded: true })).toBe("type=step_up&sort=planners&ended=1")
+	})
+})
 
 /** Pull plans' rows (utils/pullPlanRankings.ts): what shows, and the two orders. */
 

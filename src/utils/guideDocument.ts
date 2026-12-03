@@ -153,10 +153,6 @@ export const GUIDE_VISIBILITY_LABELS: Record<GuideVisibility, string> = {
 	public: "Public",
 }
 
-/** The editor header's chip: the setting, and the switch on a Public guide. */
-export function visibilityLabel(visibility: GuideVisibility, toolsPublic: boolean): string {
-	return visibility === "public" && toolsPublic ? "Public, My team and Gallery open" : GUIDE_VISIBILITY_LABELS[visibility]
-}
 
 /** " (private)" / " (supporters)" after a guide's name in a list; nothing for Public. */
 export function visibilityNote(visibility: GuideVisibility): string {

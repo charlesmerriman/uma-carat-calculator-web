@@ -6,6 +6,8 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { RankedList } from "../components/rankings/kit/RankedList"
+import { RankingsLimited } from "../components/rankings/kit/limited"
+import { PATREON_URL } from "../constants/links"
 
 function renderList(ranked: number, thin: number) {
 	const items = Array.from({ length: ranked }, (_, i) => `ranked ${i + 1}`)
@@ -21,6 +23,31 @@ function renderList(ranked: number, thin: number) {
 		/>
 	)
 }
+
+describe("RankedList for a free reader (kit/limited.ts)", () => {
+	function renderLimited(count: number) {
+		const items = Array.from({ length: count }, (_, i) => `row ${i + 1}`)
+		render(
+			<RankingsLimited value>
+				<RankedList label="Umas" items={items} itemKey={(item) => item} render={(item) => <span>{item}</span>} empty="Nothing yet." />
+			</RankingsLimited>
+		)
+	}
+
+	it("puts the supporter link where Show all was, to the Patreon page", () => {
+		renderLimited(10)
+		expect(screen.queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
+		const link = screen.getByRole("link", { name: "Become a supporter to see more" })
+		expect(link).toHaveAttribute("href", PATREON_URL)
+		expect(link).toHaveAttribute("target", "_blank")
+		expect(screen.getByText("Showing the top 10")).toBeInTheDocument()
+	})
+
+	it("offers no link when the list never reached the cut", () => {
+		renderLimited(6)
+		expect(screen.queryByRole("link", { name: "Become a supporter to see more" })).not.toBeInTheDocument()
+	})
+})
 
 describe("RankedList", () => {
 	it("cuts the thin rows with the ranked ones, then shows them all", () => {

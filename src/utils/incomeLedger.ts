@@ -9,16 +9,15 @@
  * deliberate: one anchor governs every income source rather than the server and
  * the client each holding their own.
  *
- * The sheet's equivalents are `Carat Calculator` cells AL42 (event lumps), AL43
- * (throughout carats) and AS42/AT42 (race events). Each bound below names the
+ * The sheet's equivalents are `Carat Calculator` cells AL42 (event lumps) and
+ * AS42/AT42 (race events). Each bound below names the
  * one it reproduces, because they are NOT all the same and the differences are
  * load-bearing.
  */
 
-import type { CalculationConstants } from "../types/constants"
 import type { IncomeLedgerRow, LedgerRowKind, ParsedLedgerRow } from "../types/ledger"
 import type { RaceRankReward } from "../types/ranks"
-import { addUtcDays, ceilToTen, startOfUtcDay, utcDaysBetween } from "./utcDates"
+import { startOfUtcDay } from "./utcDates"
 
 /**
  * Parse each row's dates once.
@@ -32,7 +31,6 @@ export function parseLedger(rows: IncomeLedgerRow[]): ParsedLedgerRow[] {
 		return {
 			...row,
 			parsedDate,
-			parsedThroughoutEnd: row.throughout_end ? new Date(row.throughout_end) : null,
 			parsedPayouts: row.payouts?.length ? row.payouts.map((instant) => new Date(instant)) : [parsedDate],
 			parsedTicketsAt: row.tickets_at ? new Date(row.tickets_at) : parsedDate,
 			parsedShardsAt: row.shards_at ? new Date(row.shards_at) : parsedDate,
@@ -69,9 +67,6 @@ const NO_REWARDS: LedgerRewards = {
  * opened earlier today has already paid out, so its carats are in the balance
  * the user typed in — counting them again would double them. This is the one
  * place the live instant is used rather than midnight.
- *
- * `carats_throughout` is deliberately excluded: it is a pool, not a lump, and is
- * handled by cumulativeThroughoutCarats below.
  */
 function eventPaysInWindow(row: ParsedLedgerRow, now: Date, end: Date): boolean {
 	return row.kind === "event" && row.parsedDate >= now && row.parsedDate <= end
@@ -80,8 +75,7 @@ function eventPaysInWindow(row: ParsedLedgerRow, now: Date, end: Date): boolean 
 /**
  * The carats an event row pays within `now <= instant <= end`.
  *
- * A row from the event rows themselves (the backend's `event_income_source`
- * "events") may pay over several days: `day_carats[i]` lands at `payouts[i]`
+ * An event row may pay over several days: `day_carats[i]` lands at `payouts[i]`
  * (backend `reward_schedule.py`), so a banner that ends two days into a
  * four-day story event counts the two days paid by then. Any other row, or
  * one whose lists don't line up, pays all of `carats` at `date`.
@@ -429,102 +423,4 @@ export function raceRewardSchedule(row: IncomeLedgerRow, rank: RaceRank, today: 
 		tickets: uma + support > 0 ? { uma, support, at: row.tickets_at ?? row.date } : null,
 		shards: ssr + sr > 0 ? { ssr, sr, at: row.shards_at ?? row.date } : null,
 	}
-}
-
-/**
- * How much of one event's `carats_throughout` pool is still collectable as of
- * `now` — a single figure per event, independent of any banner window.
- *
- * That independence is the point. An earlier model spread each pool across every
- * banner window it overlapped, so a banner's estimate depended on how the user
- * had sliced their plan. The sheet evaluates the curve once, from today, and
- * credits the result whole.
- *
- * The curve blends a fast exponential early decay with a slower linear tail,
- * taking whichever leg has MORE left at a given moment: the exponential
- * dominates just after the banner opens (front-loading the reward) and the
- * linear leg takes over for the rest. It self-clamps outside the span — before
- * the banner starts both legs exceed 1 so MIN caps at 1 (nothing collected yet),
- * after it both go negative so MAX floors at 0 (pool exhausted).
- *
- * The curve runs over the BANNER's span shortened by `throughout_end_offset_days`.
- * `throughout_end` already arrives as the banner's end rather than the event's
- * padded one — the backend strips that buffer, so there is no constant to keep
- * in sync here any more.
- */
-function remainingThroughoutForRow(
-	row: ParsedLedgerRow,
-	now: Date,
-	k: CalculationConstants
-): number {
-	if (!row.carats_throughout || !row.parsedThroughoutEnd) return 0
-
-	const bannerStart = row.parsedDate
-	const curveEnd = addUtcDays(row.parsedThroughoutEnd, -k.throughout_end_offset_days)
-
-	const span = utcDaysBetween(bannerStart, curveEnd)
-	// A banner shorter than the trim has no curve to walk; treat it as spent
-	// rather than dividing by zero or a negative.
-	if (span <= 0) return 0
-
-	const fraction = Math.min(Math.max(utcDaysBetween(bannerStart, now) / span, 0), 1)
-	const eNegK = Math.exp(-k.throughout_decay_k)
-	const exponential =
-		(Math.exp(-k.throughout_decay_k * fraction) - eNegK) / (1 - eNegK)
-	const linear = 1 - fraction
-
-	const share = Math.max(
-		0,
-		Math.min(1, exponential),
-		Math.min(1, linear * k.throughout_decay_linear_slope)
-	)
-
-	return ceilToTen(share * row.carats_throughout)
-}
-
-/**
- * Total throughout carats collectable by `end`, counting from `now` — sheet
- * `AL43`:
- *   `SUM(FILTER(Timeline!$AZ, $AG$2 <= Timeline!$BA, AH43 >= Timeline!$BA - $AQ$32))`
- *
- * An event qualifies when both hold:
- *   - its banner has not already finished (`bannerEnd >= now`) — carats from a
- *     closed banner are gone, not bankable;
- *   - its banner ends within `throughout_filter_grace_days` after `end`.
- *
- * There is deliberately no exclusion for banners already running: any number can
- * be in flight at once and all of them count, each contributing only what it has
- * left.
- */
-export function cumulativeThroughoutCarats(
-	ledger: ParsedLedgerRow[],
-	now: Date,
-	end: Date,
-	k: CalculationConstants
-): number {
-	let total = 0
-	for (const row of ledger) {
-		if (!throughoutCountsBy(row, now, end, k)) continue
-		total += remainingThroughoutForRow(row, now, k)
-	}
-	return total
-}
-
-function throughoutCountsBy(row: ParsedLedgerRow, now: Date, end: Date, k: CalculationConstants): boolean {
-	const bannerEnd = row.parsedThroughoutEnd
-	if (!row.carats_throughout || !bannerEnd) return false
-	if (bannerEnd < now) return false
-	return addUtcDays(bannerEnd, -k.throughout_filter_grace_days) <= end
-}
-
-/** The rows cumulativeThroughoutCarats adds, each with what it still pays (PR 16). */
-export function throughoutEntries(
-	ledger: ParsedLedgerRow[],
-	now: Date,
-	end: Date,
-	k: CalculationConstants
-): Array<{ row: ParsedLedgerRow; carats: number }> {
-	return ledger
-		.filter((row) => throughoutCountsBy(row, now, end, k))
-		.map((row) => ({ row, carats: remainingThroughoutForRow(row, now, k) }))
 }

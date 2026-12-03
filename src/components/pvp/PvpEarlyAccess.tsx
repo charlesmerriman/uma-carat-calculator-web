@@ -1,9 +1,11 @@
 /**
- * What the PvP page shows while it is in early access (hooks/usePvpAccess.ts)
- * to anyone who isn't a supporter or staff, in place of a part of the page
- * they can't open yet: what it is, who has it, the way in, and a link to the
- * nearest Public guide (the one running now, else the next, else the latest;
- * hooks/usePvpAccess.ts lockedLandingEvent). A guest is asked to sign in
+ * What the PvP page's Guide tab shows in place of a site guide set to
+ * Supporters (hooks/usePvpAccess.ts) to anyone who isn't a supporter or
+ * staff: who reads it, the way in, and a link to the nearest Public guide
+ * (the one running now, else the next, else the latest;
+ * hooks/usePvpAccess.ts nearestFreeGuideEvent). It is the only thing on the
+ * page held back, so it names only the guide (owner, 2026-12-03,
+ * notes/guide-visibility-plan-2.md). A guest is asked to sign in
  * first, since a supporter has to be signed in for the site to know; a
  * signed-in account without a pledge gets
  * the Patreon link, and a pointer to linking Patreon on the account page for
@@ -40,11 +42,10 @@ export function PvpEarlyAccess({ pending, freeEvent = null }: { pending: boolean
 				<section className="card-panel mx-auto flex max-w-lg flex-col items-center gap-4 p-6 text-center" aria-labelledby="pvp-early-access">
 					<Swords className="h-8 w-8 text-brand" aria-hidden="true" />
 					<h2 id="pvp-early-access" className="font-display text-lg font-bold text-gray-100">
-						This part is in early access
+						This guide is in early access
 					</h2>
 					<p className="text-sm leading-relaxed text-gray-300">
-						Our Patreon supporters get every PvP guide, the team builder and the team gallery first. Some guides
-						are free for everyone.
+						Our Patreon supporters read this guide first. Some guides are free for everyone.
 					</p>
 					<div className="flex flex-wrap justify-center gap-2">
 						{freeEvent && (

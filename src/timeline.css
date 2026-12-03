@@ -24,6 +24,8 @@
      tl-control        a button, select or search field in that band
      tl-readout        the "Showing 10 of 190" count and the page indicator
      tl-anchor         the wrapper around a card that a deep link scrolls to
+                       (and a Legend Race event's bars beneath a card, which
+                       a link from the Legend Races page lands on)
      tl-card           a card's panel (banner window, race event, marker)
      tl-icon-box       the 40px icon square in a card's header
      tl-title          a card's title
@@ -43,6 +45,10 @@
                        join between the art and the name.
      tl-rate-ups       the "Also on rate-up" row beneath a banner card, first
                        in the strip the story events use (RateUpRow)
+     tl-legend-art     a Legend Race's 2:1 picture at the start of its bar in
+                       that strip (LegendRaceEventRow); its height is in
+                       section 5. data-kind is which picture the game gave:
+                       "banner" or "logo"
      tl-stage          the "Stage banner" button; data-status is its state:
                        "available", "planned", "staged", "expired"
      tl-stat           a boxed course fact; tl-stat-label and tl-stat-value
@@ -268,6 +274,20 @@
 	   the intended outcome (20 across a 1490px card is 68px a tile). */
 	--tl-uma-band-min: 7rem;
 	--tl-support-band-min: 6rem;
+
+	/* A Legend Race's picture on its bar beneath a banner card. A height,
+	   because the picture is 2:1 and its box says so, so the width follows
+	   (192px here, 224px from md). A story event's picture beside it in the
+	   strip is 80px and 96px tall; this one is a step taller because it is the
+	   narrower shape (2:1 against about 2.5:1) and holds a face and a name,
+	   which were unreadable at the 56px it had first (owner, 2026-12-02). */
+	--tl-legend-art-h: 6rem;
+}
+
+@media (min-width: 48rem) {
+	:root {
+		--tl-legend-art-h: 7rem;
+	}
 }
 
 @media (min-width: 96rem) {
@@ -563,6 +583,16 @@
 		padding-inline: calc(var(--spacing) * 2);
 		padding-block: calc(var(--spacing) * 0.5);
 		font-size: 11px;
+	}
+
+	/* ── A Legend Race's picture ─────────────────────────────────────────
+	   At the start of each race's bar, in the strip beneath a banner card
+	   (LegendRaceEventRow). Only the height is here: the box declares its own
+	   2:1 (LegendRaceArt), so the bar is its full size before the picture
+	   loads and a deep link to it doesn't slip. The strip is outside the
+	   card's panel, so nothing here can reach the art row above it. */
+	.tl-legend-art {
+		height: var(--tl-legend-art-h);
 	}
 
 	/* ── The month heading ───────────────────────────────────────────────

@@ -31,7 +31,7 @@ import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import type { RaceEvent } from "../../types"
-import type { BeatenByRow, PvpRankingsPayload, WinRateRow } from "../../types/rankingsTabs"
+import { isLimited, type BeatenByRow, type PvpRankingsPayload, type WinRateRow } from "../../types/rankingsTabs"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { chooseRankings, useRankingsChoices } from "../../services/rankingsPinStore"
 import { useRankingsPayload } from "../../hooks/useRankingsPayload"
@@ -48,6 +48,7 @@ import { movement } from "../../utils/rankingsMovement"
 import { useReportUpdated } from "./rankingsUpdated"
 import { Bar } from "./kit/Bar"
 import { Detail, DetailBlock } from "./kit/Detail"
+import { RankingsLimited } from "./kit/limited"
 import { RankRow } from "./kit/RankRow"
 import { RankedList } from "./kit/RankedList"
 import { RankHero } from "./kit/RankHero"
@@ -138,7 +139,8 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 		const styles = stylesOf(row)
 		const inGallery = posted?.umas.find((entry) => entry.uma === row.uma)?.share ?? 0
 		// A rate per strategy: the server sends no races to add two of them up by.
-		const raced = runs.filter((entry) => entry.uma === row.uma)
+		// A free reader's What wins is cut, so her other rows come in `lookup`.
+		const raced = [...runs, ...(payload.lookup?.runs ?? [])].filter((entry) => entry.uma === row.uma)
 		return (
 			<Detail>
 				<DetailBlock heading="By strategy">
@@ -177,6 +179,7 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 	}
 
 	return (
+		<RankingsLimited value={isLimited(payload)}>
 		<div className="flex flex-col gap-[1.125rem]">
 			<RankHero
 				title={`${title}: what players build, and what wins`}
@@ -230,7 +233,8 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 			)}
 
 			<div className={GRID}>
-				<WhatWins runs={runs} umas={umas} catalogue={catalogue} previous={payload.previous?.runs} />
+				{/* A What wins uma past a free reader's ten built umas: her shares come in `lookup`. */}
+				<WhatWins runs={runs} umas={[...umas, ...(payload.lookup?.umas ?? [])]} catalogue={catalogue} previous={payload.previous?.runs} />
 				{/* Beside What wins at the top of the column (mock 05). A payload cached before api #321 has no list. */}
 				<div className="flex min-w-0 flex-col gap-3">
 					<WhatBeatsPlayers rows={payload.beaten_by ?? []} catalogue={catalogue} />
@@ -239,6 +243,7 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 				</div>
 			</div>
 		</div>
+		</RankingsLimited>
 	)
 }
 
@@ -253,7 +258,7 @@ function WhatWins({ runs, umas, catalogue, previous }: {
 	umas: PvpRankingsPayload["built"]["umas"]
 	catalogue: PvpCatalogueIndex
 	/** The ranked rows at the week's start, as "<uma>-<style>". */
-	previous: string[] | undefined
+	previous: (string | null)[] | undefined
 }) {
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()

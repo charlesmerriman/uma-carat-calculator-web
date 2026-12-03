@@ -108,6 +108,12 @@ const BASE_EVENTS: BannerTimelineForViewing[] = Array.from(
       // only — the dates above are already complete.
       schedule_offset_days: 0,
       applied_offset_days: 0,
+      offset_relative_to: null,
+      offset_reference_point: 'end',
+      offset_own_point: 'end',
+      offset_relative_days: 0,
+      rule_offset_days: null,
+      rule_met: null,
       image: null,
       banner_umas: [],
       banner_supports: [], anniversary_event: null,
@@ -1262,11 +1268,89 @@ describe('Timeline Legend Race events', () => {
     expect(row).toHaveAccessibleName('Legend Race event: 16th Legend Race')
     expect(row).toHaveTextContent('Mejiro Palmer')
     expect(row).toHaveTextContent('Daiwa Scarlet')
-    expect(row).toHaveTextContent('Race 2')
-    expect(within(row).getByRole('link')).toHaveAttribute('href', '/app/legend-races?event=70')
+    expect(row).toHaveTextContent('Race 2 of 2.')
+    // The event is named on each of its bars, and the name is the way to its card.
+    const links = within(row).getAllByRole('link', { name: '16th Legend Race' })
+    expect(links).toHaveLength(2)
+    for (const link of links) expect(link).toHaveAttribute('href', '/app/legend-races?event=70')
     const card = row.closest('.my-3') as HTMLElement
     expect(card).toContainElement(screen.getByAltText('Kitasan Black'))
     expect(card).not.toContainElement(screen.getByAltText('Rice Shower'))
+  })
+
+  it('draws a bar per race: her picture, then her name with what the race pays under it, then her portrait', () => {
+    // The owner, 2026-12-02: the bars read as the story rows beside them do.
+    events = [categorised(2, 'standard', ['Kitasan Black'])]
+    const base = legendEvent()
+    legendRaceEvents = [{
+      ...base,
+      races: [
+        { ...base.races[0], image: '/106401-banner.webp', portrait: '/palmer.png', game_id: 106401, uma_id: 56, sr_shard_amount: 1 },
+        { ...base.races[1], image: '/100901-logo.webp', image_is_logo: true, portrait: '/scarlet.png', uma_id: 206, ssr_shard_amount: 1 },
+      ],
+    }]
+    renderTimeline()
+
+    const row = screen.getByRole('region', { name: 'Legend Race event: 16th Legend Race' })
+    const [first, second] = within(row).getAllByRole('listitem')
+    expect(within(row).getAllByRole('listitem')).toHaveLength(2)
+
+    // The race's own art comes first, alone: her portrait is at the far end
+    // of the bar for a banner and a name logo alike.
+    const pictures = [...first.querySelectorAll('img')].map((img) => img.getAttribute('src'))
+    expect(pictures).toEqual(['/106401-banner.webp', '/palmer.png'])
+    expect(first.querySelector('.tl-legend-art')).toHaveAttribute('data-kind', 'banner')
+    expect(second.querySelector('.tl-legend-art')).toHaveAttribute('data-kind', 'logo')
+
+    expect(within(first).getByRole('heading', { level: 4, name: 'Mejiro Palmer' })).toBeInTheDocument()
+    expect(first).toHaveTextContent('Race 1 of 2.')
+    expect(first).toHaveTextContent('Event rewards250 carats1 SR shard')
+    expect(second).toHaveTextContent('Event rewards250 carats1 SSR shard')
+
+    // Her portrait is the link to her page, and a click or a tap opens her card.
+    const her = within(first).getByRole('link', { name: 'Mejiro Palmer' })
+    expect(her).toBe(first.lastElementChild)
+    expect(her).toHaveAttribute('href', '/app/umas/106401')
+    expect(her).toHaveAttribute('data-hover-card', 'uma:56')
+    expect(her).toHaveAttribute('data-hover-card-tap', 'on')
+    // With no page to open she is plain art that still opens the card.
+    expect(within(second).queryByRole('link', { name: 'Daiwa Scarlet' })).toBeNull()
+    expect(second.lastElementChild).toHaveAttribute('data-hover-card', 'uma:206')
+  })
+
+  /** The banner cards wearing the arrival ring (the bars wear one of their own). */
+  const ringedCards = () => document.querySelectorAll('.tl-card.outline-brand')
+
+  it("lands a link from the event's Legend Races card on its bars, not on the banner card", () => {
+    events = [
+      categorised(1, 'standard', ['Rice Shower']),
+      categorised(2, 'standard', ['Kitasan Black']),
+    ]
+    legendRaceEvents = [legendEvent()]
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    try {
+      renderTimeline('/app/timeline?focus=legend-70')
+
+      const row = screen.getByRole('region', { name: 'Legend Race event: 16th Legend Race' })
+      expect(row.className).toContain('outline-brand')
+      // The card above it keeps no ring: the bars are the target.
+      expect(ringedCards()).toHaveLength(0)
+      expect(scrollIntoView.mock.instances[0]).toBe(row)
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+    }
+  })
+
+  it('treats a link to an event the Timeline does not draw as no link at all', () => {
+    events = [categorised(2, 'standard', ['Kitasan Black'])]
+    legendRaceEvents = [legendEvent({ on_timeline: false }), legendEvent({ id: 71, banner_timeline: null })]
+    for (const id of [70, 71, 999]) {
+      const { unmount } = renderTimeline(`/app/timeline?focus=legend-${id}`)
+      expect(document.querySelectorAll('.outline-brand')).toHaveLength(0)
+      expect(screen.getByAltText('Kitasan Black')).toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('leaves out an event an editor hid, or one with no banner running', () => {

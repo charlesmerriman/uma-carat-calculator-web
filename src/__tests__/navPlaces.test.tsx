@@ -15,9 +15,10 @@ import { isTimelineScreen } from "../components/timeline/timelineTabs"
 const placeFor = (pathname: string) => NAV_PLACES.find((place) => place.isOpen(pathname))?.id ?? null
 
 describe("navPlaces", () => {
-	it("gives everyone four places, and early access Rankings as the fifth", () => {
-		expect(navPlacesFor({ earlyAccess: false }).map((place) => place.label)).toEqual(["Calculator", "Timeline", "PvP", "Encyclopedia"])
-		expect(navPlacesFor({ earlyAccess: true }).map((place) => place.label)).toEqual(["Calculator", "Timeline", "PvP", "Encyclopedia", "Rankings"])
+	it("gives everyone five places, Rankings the fifth (open to all since 2026-12-02)", () => {
+		const five = ["Calculator", "Timeline", "PvP", "Encyclopedia", "Rankings"]
+		expect(navPlacesFor({ earlyAccess: false }).map((place) => place.label)).toEqual(five)
+		expect(navPlacesFor({ earlyAccess: true }).map((place) => place.label)).toEqual(five)
 	})
 
 	it("keeps a place lit on every page inside it", () => {

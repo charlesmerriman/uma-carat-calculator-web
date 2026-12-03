@@ -36,6 +36,19 @@ export function pullPlanRows(rows: PlannedBannerRank[], filters: PullPlanFilters
 		: [...shown].sort((a, b) => startTime(a) - startTime(b))
 }
 
+/**
+ * The filters as a free reader's query string (backend
+ * rankings_public.pull_plan_filters): "type=uma&sort=date&ended=1", each
+ * left out at its default.
+ */
+export function pullPlanQuery(filters: PullPlanFilters): string {
+	const params = new URLSearchParams()
+	if (filters.type) params.set("type", filters.type)
+	params.set("sort", filters.sort)
+	if (filters.showEnded) params.set("ended", "1")
+	return params.toString()
+}
+
 /** "2026-11" as the site writes a month ("2026/11"); "Later" stays "Later". */
 export function monthLabel(month: string): string {
 	const date = new Date(`${month}-01T00:00:00Z`)

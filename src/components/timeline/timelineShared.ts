@@ -12,7 +12,7 @@ import { differenceInCalendarDays } from "date-fns"
 import { parseApiDate } from "../../utils/dateFormat"
 import { startOfUtcDay } from "../../utils/utcDates"
 import { isRaceEvent } from "../../types"
-import type { TimelineFocus } from "../../utils/timelineFocus"
+import type { TimelineRowFocus } from "../../utils/timelineFocus"
 import { refForRaceEvent } from "../../utils/pvpEvent"
 import type {
 	AnniversaryEvent,
@@ -234,7 +234,7 @@ export interface TimelineMarker {
 	 * Held alongside `key` rather than parsed back out of it: `key` is a React
 	 * identity string whose format is this module's business, and a deep link
 	 * has to survive that format changing. `kind` + `sourceId` is exactly a
-	 * TimelineFocus, which is what makes rowMatchesFocus a plain comparison.
+	 * TimelineRowFocus, which is what makes rowMatchesFocus a plain comparison.
 	 */
 	sourceId: number
 	name: string
@@ -291,9 +291,10 @@ export function timelineRowKey(row: TimelineRow): string {
  * pairSameDayMarkers) — the shared panel is the card the reader lands on. A
  * "cm" / "loh" focus (the PvP page's "View on Timeline") matches the race
  * event of that kind and id, through refForRaceEvent, the one place that maps
- * the backend's event_type onto the kind.
+ * the backend's event_type onto the kind. A "legend" focus never reaches here:
+ * the Timeline resolves it to its banner first (TimelineRowFocus).
  */
-export function rowMatchesFocus(row: TimelineRow, focus: TimelineFocus): boolean {
+export function rowMatchesFocus(row: TimelineRow, focus: TimelineRowFocus): boolean {
 	if (focus.kind === "cm" || focus.kind === "loh") {
 		if (row.kind !== "race") return false
 		const ref = refForRaceEvent(row.event)

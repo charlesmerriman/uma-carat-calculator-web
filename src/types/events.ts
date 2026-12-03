@@ -1,44 +1,7 @@
 /**
- * Game event types.
- *
- * Reward amounts used to live on a separate EventReward model (one-to-many
- * with GameEvent). In practice every event had at most one immediate reward
- * and one throughout-the-event reward, so the two were folded directly onto
- * GameEvent as fields — carat_amount is earned once the event's own resolved
- * start_date passes, while carats_throughout is a pool the banner pays out
- * gradually over its run. What survives of that pool is evaluated ONCE against
- * today via a front-loaded decay curve, then credited whole to a single banner
- * (see getRemainingThroughoutCarats / sumRemainingThroughoutCarats in
- * utils/incomeCalculationUtils.ts). Only carats are ever distributed this way —
- * tickets/shards/crystals are always earned as a lump on start_date.
+ * Race event types: Champions Meeting and League of Heroes. (GameEvent lived
+ * here until release 2 of the Carat Data Sheet rework, 2026-12-02.)
  */
-
-/**
- * `start_date`/`end_date` are derived entirely from the linked BannerTimeline
- * (resolved global dates, confirmed when available otherwise predicted from
- * the JP schedule; `end_date` trails the banner's own end date by 4 days) —
- * `banner_timeline` is null for events with no linked banner (e.g. Champions
- * Meeting tie-ins), in which case dates are null too.
- */
-export interface GameEvent {
-	id: number
-	name: string
-	image: string | null
-	start_date: string | null
-	end_date: string | null
-	is_predicted: boolean
-	// Inherited from the linked banner — a GameEvent has no offset of its own.
-	applied_offset_days: number
-	banner_timeline: number | null
-	carat_amount: number
-	carats_throughout: number
-	support_ticket_amount: number
-	uma_ticket_amount: number
-	sr_shard_amount: number
-	sr_crystal_amount: number
-	ssr_shard_amount: number
-	ssr_crystal_amount: number
-}
 
 /**
  * `start_date`/`end_date` are the RESOLVED global dates (confirmed when
@@ -114,11 +77,15 @@ export interface ChampionsMeeting {
 	has_guide?: boolean
 	/**
 	 * Who may read that guide: "supporters", "public", or null for no guide or
-	 * a Private one. With `guide_tools_public`, what the PvP page opens to a
-	 * reader without early access (hooks/usePvpAccess.ts). Optional, as above.
+	 * a Private one. A Supporters guide is the one thing the PvP page holds
+	 * back from a reader without early access (hooks/usePvpAccess.ts).
+	 * Optional, as above.
 	 */
 	guide_visibility?: "supporters" | "public" | null
-	/** Whether My team and the Gallery open to everyone with it (Public only). */
+	/**
+	 * The retired "My team and Gallery" switch (notes/guide-visibility-plan-2.md):
+	 * still sent, read by nothing, dropped with the API's column.
+	 */
 	guide_tools_public?: boolean
 	/**
 	 * The course the map draws, or null when the event has none yet (or an
@@ -173,11 +140,15 @@ export interface LeagueOfHeroes {
 	has_guide?: boolean
 	/**
 	 * Who may read that guide: "supporters", "public", or null for no guide or
-	 * a Private one. With `guide_tools_public`, what the PvP page opens to a
-	 * reader without early access (hooks/usePvpAccess.ts). Optional, as above.
+	 * a Private one. A Supporters guide is the one thing the PvP page holds
+	 * back from a reader without early access (hooks/usePvpAccess.ts).
+	 * Optional, as above.
 	 */
 	guide_visibility?: "supporters" | "public" | null
-	/** Whether My team and the Gallery open to everyone with it (Public only). */
+	/**
+	 * The retired "My team and Gallery" switch (notes/guide-visibility-plan-2.md):
+	 * still sent, read by nothing, dropped with the API's column.
+	 */
 	guide_tools_public?: boolean
 	/**
 	 * The course the map draws, or null when the event has none yet (or an

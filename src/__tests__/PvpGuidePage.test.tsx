@@ -41,12 +41,14 @@ const event = (id: number, name: string, start: string, extra: Partial<RaceEvent
 	}) as RaceEvent
 
 const OLD = event(5, "Virgo Cup", "2020-01-01T00:00:00Z")
-// The next event's guide is Public; the page's lock rules read only this
-// (guide-visibility-plan.md).
+// The next event's guide is Public; the page's lock rule reads only this
+// (guide-visibility-plan-2.md: a Supporters guide is the one thing held back).
 const NEXT = event(10, "Aquarius Cup", "2099-03-06T00:00:00Z", { has_guide: true, guide_visibility: "public" })
-// A Public guide whose editor opened My team and the Gallery too.
-const OPEN = event(21, "Capricorn Cup", "2100-06-01T00:00:00Z", { has_guide: true, guide_visibility: "public", guide_tools_public: true })
+const OPEN = event(21, "Capricorn Cup", "2100-06-01T00:00:00Z", { has_guide: true, guide_visibility: "public" })
 const LATER = event(11, "Pisces Cup", "2100-03-30T00:00:00Z")
+// The same event with its guide set to Supporters.
+const SUPPORTERS = event(11, "Pisces Cup", "2100-03-30T00:00:00Z", { has_guide: true, guide_visibility: "supporters" })
+const CARD = "This guide is in early access"
 
 const card = (id: number, name: string) => ({ id, name, image: null, card_type: "speed", rarity: 3 })
 
@@ -230,71 +232,77 @@ describe("PvpGuidePage", () => {
 		renderPage()
 		await screen.findByText("Recommended stats")
 		expect(guideCalls()[0]).toMatch(/\/pvp-guides\/cm\/10$/)
-		expect(screen.queryByRole("heading", { name: "This part is in early access" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("heading", { name: CARD })).not.toBeInTheDocument()
 	})
 
-	it("opens a bare address on the nearest Public guide while locked, not where the tab left the page", () => {
+	it("goes back to where the tab left the page while locked too", async () => {
 		access.value = "locked"
 		sessionStorage.setItem("pvp-page", "?event=cm-11&view=gallery")
-		respond(200, GUIDE)
 		renderPage()
-		expect(screen.getByTestId("location").textContent).toBe("/app/pvp")
-		expect(screen.getByRole("heading", { name: "Aquarius Cup" })).toBeInTheDocument()
+		expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-11&view=gallery")
+		expect(await screen.findByTestId("gallery-view")).toBeInTheDocument()
 	})
 
-	it("shows the card in place of any other guide, and fetches none", () => {
+	it("opens a bare address on the event running now or next while locked, its guide's card included", () => {
+		// The owner, 2026-12-03: the event a player came for, not the nearest
+		// free guide; the card links that one instead.
 		access.value = "locked"
+		events = [OLD, event(8, "Leo Cup", "2099-01-06T00:00:00Z", { has_guide: true, guide_visibility: "supporters" }), NEXT]
+		renderPage()
+		expect(screen.getByRole("heading", { name: "Leo Cup" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: CARD })).toBeInTheDocument()
+		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
+	})
+
+	it("shows the card in place of a Supporters guide, under the community guides switch, and fetches no guide", () => {
+		access.value = "locked"
+		events = [OLD, NEXT, SUPPORTERS]
+		respond(200, { count: 0, sort: "top", has_more: false, results: [] })
 		renderPage("/app/pvp?event=cm-11")
-		expect(screen.getByRole("heading", { name: "This part is in early access" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: CARD })).toBeInTheDocument()
+		expect(screen.getByText(/Our Patreon supporters read this guide first/)).toBeInTheDocument()
 		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
 		expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
 		expect(screen.getByRole("link", { name: /Support us on Patreon/ })).toHaveAttribute("href", expect.stringContaining("patreon.com"))
-		expect(fetchMock).not.toHaveBeenCalled()
+		const whose = screen.getByRole("group", { name: "Whose guide" })
+		expect(within(whose).getByRole("button", { name: "Site guide" })).toHaveAttribute("aria-pressed", "true")
+		// The switch comes first, the card under it.
+		expect(whose.compareDocumentPosition(screen.getByRole("heading", { name: CARD })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+		expect(guideCalls()).toEqual([])
 	})
 
-	it("keeps My team and the Gallery closed while locked on a Public guide without the switch", () => {
+	it("says an event with no guide has none while locked, with no card", async () => {
 		access.value = "locked"
-		renderPage("/app/pvp?event=cm-10&view=team")
-		expect(screen.getByRole("heading", { name: "This part is in early access" })).toBeInTheDocument()
-		expect(screen.queryByTestId("team-builder")).not.toBeInTheDocument()
-		fireEvent.click(screen.getByRole("tab", { name: "Gallery" }))
-		expect(screen.getByRole("heading", { name: "This part is in early access" })).toBeInTheDocument()
-		expect(screen.queryByTestId("gallery-view")).not.toBeInTheDocument()
+		respond(404, { error: "Guide not found" })
+		renderPage("/app/pvp?event=cm-11")
+		expect(await screen.findByText("No guide for this event yet.")).toBeInTheDocument()
+		expect(screen.queryByRole("heading", { name: CARD })).not.toBeInTheDocument()
 	})
 
-	it("opens a Public guide's My team and Gallery when its editor opened them", async () => {
+	it("opens My team, CM Runs and the Gallery on a Supporters guide's event while locked", async () => {
 		access.value = "locked"
-		events = [OLD, NEXT, LATER, OPEN]
-		respond(200, GUIDE)
-		renderPage(`/app/pvp?event=cm-${OPEN.id}&view=team`)
-		expect(screen.getByTestId("team-builder")).toBeInTheDocument()
+		events = [OLD, NEXT, SUPPORTERS]
+		renderPage("/app/pvp?event=cm-11&view=team")
+		expect(screen.getByTestId("team-builder")).toHaveTextContent("cm-11")
+		fireEvent.click(screen.getByRole("tab", { name: "CM Runs" }))
+		expect(screen.getByTestId("runs-view")).toHaveTextContent("cm-11")
 		fireEvent.click(screen.getByRole("tab", { name: "Gallery" }))
 		expect(await screen.findByTestId("gallery-view")).toBeInTheDocument()
-		fireEvent.click(screen.getByRole("tab", { name: "Recommendations" }))
-		await screen.findByText("Recommended stats")
-		expect(screen.queryByRole("heading", { name: "This part is in early access" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("heading", { name: CARD })).not.toBeInTheDocument()
 	})
 
-	it("lists only the Public guides' events while locked, with no past toggle", () => {
+	it("lists every event while locked, whatever its guide's setting", () => {
 		access.value = "locked"
-		events = [OLD, NEXT, LATER, OPEN]
+		events = [OLD, NEXT, SUPPORTERS, OPEN]
 		respond(200, GUIDE)
 		renderPage()
 		const options = within(screen.getByRole("combobox", { name: "Event" })).getAllByRole("option")
 		expect(options.map((option) => option.textContent)).toEqual([
 			expect.stringContaining("Aquarius Cup"),
+			expect.stringContaining("Pisces Cup"),
 			expect.stringContaining("Capricorn Cup"),
 		])
-		expect(screen.queryByRole("button", { name: "Show past events" })).not.toBeInTheDocument()
-	})
-
-	it("draws the card on a Supporters guide while locked, and fetches nothing", () => {
-		access.value = "locked"
-		events = [OLD, NEXT, event(11, "Pisces Cup", "2100-03-30T00:00:00Z", { has_guide: true, guide_visibility: "supporters" })]
-		renderPage("/app/pvp?event=cm-11")
-		expect(screen.getByRole("heading", { name: "This part is in early access" })).toBeInTheDocument()
-		expect(screen.getByText(/Some guides are free for everyone/)).toBeInTheDocument()
-		expect(fetchMock).not.toHaveBeenCalled()
+		expect(screen.getByRole("button", { name: "Show past events" })).toBeInTheDocument()
 	})
 
 	it("draws the card when the API says a guide the page thought open is for supporters", async () => {
@@ -302,21 +310,15 @@ describe("PvpGuidePage", () => {
 		access.value = "locked"
 		respond(403, { error: "This guide is for supporters for now.", supporters_only: true })
 		renderPage("/app/pvp?event=cm-10")
-		expect(await screen.findByRole("heading", { name: "This part is in early access" })).toBeInTheDocument()
+		expect(await screen.findByRole("heading", { name: CARD })).toBeInTheDocument()
 		expect(screen.queryByText("The guide didn't load. Try another event, or reload the page.")).not.toBeInTheDocument()
-	})
-
-	it("still lists a locked event a link opened, so the list shows what is on screen", () => {
-		access.value = "locked"
-		renderPage("/app/pvp?event=cm-11")
-		expect(screen.getByRole("combobox", { name: "Event" })).toHaveDisplayValue(/Pisces Cup/)
 	})
 
 	it("waits for the account rather than flashing the card at a supporter", () => {
 		access.value = "pending"
 		renderPage()
 		expect(screen.getByText("Checking your account…")).toBeInTheDocument()
-		expect(screen.queryByRole("heading", { name: "This part is in early access" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("heading", { name: CARD })).not.toBeInTheDocument()
 	})
 
 	it("opens on the next event and fetches its guide", async () => {
@@ -506,19 +508,19 @@ describe("PvpGuidePage views and layout", () => {
 		}
 	})
 
-	it("opens one community guide from its link, and keeps a locked Supporters guide's card", async () => {
+	it("opens one community guide from its link, on a Supporters guide's event too", async () => {
 		respond(200, { count: 0, sort: "top", has_more: false, results: [] })
 		access.value = "locked"
-		events = [OLD, NEXT, event(11, "Pisces Cup", "2100-03-30T00:00:00Z", { has_guide: true, guide_visibility: "supporters" })]
+		events = [OLD, NEXT, SUPPORTERS]
 		try {
 			const { unmount } = renderPage("/app/pvp?event=cm-10&guides=community&guide=AbCd1234")
 			expect(await screen.findByTestId("community-guides")).toHaveTextContent("AbCd1234")
 			unmount()
-			// The switch lives in the site guide's view: where that view is locked,
-			// community guides are not offered either (the owner, 2026-12-01).
+			// Community guides are on every event (guide-visibility-plan-2.md);
+			// only the site's own Supporters guide draws the card.
 			renderPage("/app/pvp?event=cm-11&guides=community&guide=AbCd1234")
-			expect(screen.getByRole("heading", { name: "This part is in early access" })).toBeInTheDocument()
-			expect(screen.queryByTestId("community-guides")).not.toBeInTheDocument()
+			expect(await screen.findByTestId("community-guides")).toHaveTextContent("AbCd1234")
+			expect(screen.queryByRole("heading", { name: CARD })).not.toBeInTheDocument()
 		} finally {
 			access.value = "open"
 		}
@@ -829,7 +831,7 @@ describe("PvpGuidePage decks", () => {
 		expect(screen.getByTestId("team-builder")).toHaveAttribute("data-state", JSON.stringify({ useDeck: { deckId: 1 } }))
 	})
 
-	it("offers Use this deck on a style's tab only, and not where My team is locked", async () => {
+	it("offers Use this deck on a style's tab only, to every reader", async () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		const first = renderPage()
 		await screen.findByText("Recommended stats")
@@ -837,13 +839,14 @@ describe("PvpGuidePage decks", () => {
 		expect(screen.queryByRole("button", { name: /Use this deck/ })).not.toBeInTheDocument()
 		first.unmount()
 
-		// Locked, this reader still has the Public guide, but not My team.
+		// Without early access too: My team is open on every event.
 		access.value = "locked"
 		try {
 			renderPage()
 			await screen.findByText("Recommended stats")
-			expect(screen.getByText("Mejiro Ardan")).toBeInTheDocument()
-			expect(screen.queryByRole("button", { name: /Use this deck/ })).not.toBeInTheDocument()
+			// The tab remembers All from above: back to a style's tab.
+			fireEvent.click(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: /Front/ }))
+			expect(await screen.findByRole("button", { name: "Use this deck (Beginner)" })).toBeInTheDocument()
 		} finally {
 			access.value = "open"
 		}

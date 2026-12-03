@@ -396,6 +396,23 @@ describe('Legend Race events', () => {
     expect(sources).not.toContain('/scarlet.png')
   })
 
+  it("makes the event's card the link to its bars on the Timeline, when the Timeline draws it", () => {
+    // The owner, 2026-12-02. One link, in the heading; its ::after covers the card.
+    legendEvents = [
+      { ...event(1, 'On the Timeline', '2099-10-25T14:59:59Z'), banner_timeline: 78, on_timeline: true },
+      { ...event(2, 'Hidden there', '2099-10-25T14:59:59Z'), banner_timeline: 78, on_timeline: false },
+      { ...event(3, 'No banner running', '2099-10-25T14:59:59Z'), banner_timeline: null },
+    ]
+    renderPage()
+    const linked = screen.getByRole('region', { name: 'Legend Race event: On the Timeline' })
+    expect(within(linked).getByRole('link', { name: 'On the Timeline' })).toHaveAttribute('href', '/app/timeline?focus=legend-1')
+    for (const name of ['Hidden there', 'No banner running']) {
+      const plain = screen.getByRole('region', { name: `Legend Race event: ${name}` })
+      expect(within(plain).queryByRole('link')).toBeNull()
+      expect(within(plain).getByRole('heading', { level: 3, name })).toBeInTheDocument()
+    }
+  })
+
   it('shows the next three and the rest on a click', () => {
     legendEvents = [1, 2, 3, 4, 5].map((id) => event(id, `Legend Race ${id}`, '2099-10-25T14:59:59Z'))
     renderPage()

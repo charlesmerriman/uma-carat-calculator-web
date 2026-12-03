@@ -431,8 +431,9 @@ can't grow. Plans: `notes/story-events-plan.md`, `notes/story-events-plan-2.md`.
   (`withEventDates`) and her page's Global date (`firstEventGivingUma`). The Collection's sort
   doesn't read events.
 
-- **Display only.** The rewards are the event's own and nothing reads them for the projection.
-  The cards carry no `first_jp_date`, and the selectors build their catalogue from banners, so
+- **The strip is display only.** The rewards are the event's own; the projection counts them
+  from `income_ledger` (every event with `in_income` on, shown or hidden), never from
+  `story_event_data`. The cards carry no `first_jp_date`, and the selectors build their catalogue from banners, so
   a free card never becomes selectable.
 - **On a computer a click on a free card opens the shared card** (`hoverCardProps("card", id)`,
   drawn by `HoverCardLayer` like every other tile), whose "Open its page" goes to its page.
@@ -447,6 +448,29 @@ can't grow. Plans: `notes/story-events-plan.md`, `notes/story-events-plan-2.md`.
 - **"Must get" is the one mark**, outlined in brand, never filled (black on brand fails on the
   light theme). No scale.
 - Search finds a banner by its events' names and their free cards' and umas' names.
+
+### A Legend Race event is a bar per race, in the same strip
+
+`LegendRaceEventRow` draws each limited-time Legend Race event (`legend_race_event_data`) under
+the banner running when it starts (the API's `banner_timeline`), as ONE section, so an event is
+never split across banners. Inside it there is one bar per race, laid out as a story event's
+row is, because the two are read together (the owner, 2026-12-02):
+
+- **The race's picture comes first** (`LegendRaceArt`, shared with the Legend Races page). The
+  game's art is 2:1 and is either a banner with her in it or her name logo (`image_is_logo`).
+  A logo sits in the middle of a mostly empty canvas, so it is scaled up 1.2 inside its box;
+  nothing clips, and the tallest of the 45 logos still clears the bar's padding at that scale.
+  The picture's height is `--tl-legend-art-h` in `timeline.css`, on the `tl-legend-art` hook.
+- **Then her name**, with the event's name above it as the link to the event's card on the
+  Legend Races page, and what THAT race pays under it (`EventRewards`, the story rows' own
+  chips, worded by `storyEventRewards`).
+- **Her framed portrait is at the far end of the bar**, for a banner and a logo alike. It is
+  the link to her page; a click opens her card, and so does a tap (`hoverCardProps` with
+  `tap`), as a tap on the story rows' free rewards does.
+- **The pill is `inline-flex`.** An `xs` pill sets no `display`, and an icon inside an inline
+  one drops onto a line above its words, which is how the first version's "Legend Race" pill
+  broke.
+- **It is a deep link's target**: `?focus=legend-<id>` (below).
 
 ### Other Timeline rules
 
@@ -497,6 +521,15 @@ can't grow. Plans: `notes/story-events-plan.md`, `notes/story-events-plan-2.md`.
 rows' card art both link through it, and so does the PvP page's "View on Timeline"
 (`cm-<id>` / `loh-<id>`, the same form as its own `?event=`, so a `PvpEventRef` is a
 `TimelineFocus`); the Timeline resolves the target.
+
+`legend-<id>` is the one kind that names no row: a Legend Race event's card on the Legend
+Races page links through it, and the event is drawn beneath a banner's card. `Timeline.tsx`
+turns it into a `banner` focus on the event's `banner_timeline` (a `TimelineRowFocus`, the
+only thing `rowMatchesFocus` takes), so past or future, the reveal window and the page all
+work as they do for a banner link. The card then hands the scroll ref and the highlight to
+the event's own section (`focusedLegendEvent`), because on a phone the card's top leaves the
+bars far below the fold. An event the Timeline doesn't draw (no banner at its start, or
+hidden by an editor) resolves to no focus, and its card on the page draws no link.
 
 Every Timeline card also carries a **Copy link** pill (`CopyTimelineLink`) that copies the
 same URL for itself: a banner window by its first banner, a race by its `cm`/`loh` ref, a

@@ -1,5 +1,6 @@
 import { useRef, useState, type RefObject } from "react"
-import { useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
+import { ArrowUpRight } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { LegendRacePicture } from "./LegendRacePicture"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
@@ -7,6 +8,7 @@ import { formatDate } from "../../utils/dateFormat"
 import { FOCUS_SCROLL_MARGIN, useFocusScroll } from "../../hooks/useFocusScroll"
 import { TIMELINE_FOCUS_HIGHLIGHT } from "../timeline/timelineShared"
 import { LEGEND_RACES_EVENT_PARAM, parseReleaseFocus } from "../../utils/dailyLegendRaces"
+import { timelineFocusHref } from "../../utils/timelineFocus"
 import type { LegendRace, LegendRaceEvent } from "../../types/legendRaceEvent"
 
 /**
@@ -85,20 +87,48 @@ function EventCard({ event, focusRef, isFocused = false }: {
 	const adminTarget = useAdminTarget("storyevent", event.id)
 	const dates = dateRange(event.start_date, event.end_date)
 	const summary = [count(event.races.length, "race", "races"), ...rewardChips(event).slice(0, 1)].join(", ")
+	const name = event.name || "Legend Race event"
+	// The Timeline draws the event beneath the banner running at its start,
+	// unless none was or an editor hid it there: then there is nowhere to go,
+	// and the card is plain.
+	const onTimeline = event.banner_timeline != null && event.on_timeline !== false
 	return (
 		<section
 			{...adminTarget}
 			ref={focusRef}
 			aria-label={`Legend Race event: ${event.name}`}
-			className={`card-panel p-3 sm:p-4 ${FOCUS_SCROLL_MARGIN} ${isFocused ? TIMELINE_FOCUS_HIGHLIGHT : ""}`}
+			className={`card-panel p-3 sm:p-4 ${onTimeline ? "group relative transition hover:border-brand/60" : ""} ${FOCUS_SCROLL_MARGIN} ${isFocused ? TIMELINE_FOCUS_HIGHLIGHT : ""}`}
 		>
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-				<h3 className="text-lg font-bold text-gray-100">{event.name || "Legend Race event"}</h3>
+				<h3 className="text-lg font-bold text-gray-100">
+					{onTimeline ? (
+						// The WHOLE card is the link (the owner, 2026-12-02: a click on
+						// the event goes to its place on the Timeline): the link's
+						// ::after is stretched over the card, so there is one link, in
+						// the heading, for a keyboard and a screen reader to find.
+						<Link
+							to={timelineFocusHref({ kind: "legend", id: event.id })}
+							title="See it on the Timeline"
+							className="outline-none transition group-hover:text-brand after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand"
+						>
+							{name}
+						</Link>
+					) : (
+						name
+					)}
+				</h3>
 				{dates && <span className="text-sm text-gray-400">{dates}</span>}
 				<span className="rounded-full border border-legend-race/50 bg-legend-race/15 px-2.5 py-0.5 text-xs font-semibold text-legend-race">
 					{summary}
 				</span>
 				{event.is_predicted && <PredictedBadge />}
+				{/* Says where the click goes. Not a second link: the heading's covers the card. */}
+				{onTimeline && (
+					<span aria-hidden="true" className="ml-auto inline-flex items-center gap-1 text-sm text-brand">
+						On the Timeline
+						<ArrowUpRight className="h-3.5 w-3.5" />
+					</span>
+				)}
 			</div>
 			<div className="mt-3 flex flex-wrap gap-3">
 				{event.races.map((race, index) => (
@@ -113,7 +143,7 @@ function RaceCard({ race, number }: { race: LegendRace; number: number }) {
 	const dates = dateRange(race.start_date, race.end_date)
 	return (
 		<div className="flex min-w-0 flex-[1_1_20rem] items-center gap-3.5 rounded-lg border border-gray-700 px-3 py-2.5">
-			<LegendRacePicture race={race} size="large" />
+			<LegendRacePicture race={race} />
 			<div className="min-w-0">
 				<div className="text-lg leading-tight font-bold text-gray-100">{race.name}</div>
 				<div className="text-sm text-gray-400">

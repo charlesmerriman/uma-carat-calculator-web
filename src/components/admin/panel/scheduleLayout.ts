@@ -14,6 +14,7 @@
  * and they are the viewer's months, as the Timeline's headings are.
  */
 
+import type { OffsetPoint } from "../../../types/banner"
 import type { TimelineEvent } from "../../../types/calculator"
 import { isBannerTimeline } from "../../../types/calculator"
 
@@ -38,9 +39,38 @@ export interface BoardBar {
 	predicted: boolean
 	/** This row's own schedule offset, in days. */
 	offset: number
+	/** A banner's relative offset, or null (notes/relative-offsets-plan.md). */
+	rule: BoardRule | null
 	/** Where the bar sits: fractions of the range, clipped to it. */
 	left: number
 	width: number
+}
+
+/**
+ * "This banner's end lands N days after that banner's end": the API works out
+ * the offset that makes it true (`worked`, a decimal such as 5.04, null when
+ * the rule can't apply) and says whether the final dates obey it (`met`).
+ */
+export interface BoardRule {
+	/** The reference banner's name. */
+	reference: string
+	ownPoint: OffsetPoint
+	referencePoint: OffsetPoint
+	days: number
+	worked: number | null
+	met: boolean | null
+}
+
+/** A rule as a sentence, the Django admin's wording: "End 0 days after Banner A's end". */
+export function ruleWords(rule: Pick<BoardRule, "reference" | "ownPoint" | "referencePoint" | "days">): string {
+	const count = Math.abs(rule.days)
+	const own = rule.ownPoint === "start" ? "Start" : "End"
+	return `${own} ${count} ${count === 1 ? "day" : "days"} ${rule.days < 0 ? "before" : "after"} ${rule.reference}'s ${rule.referencePoint}`
+}
+
+/** A number of days with its sign, as the admin shows an offset: "+5.04", "-1", "0". */
+export function signedDays(days: number): string {
+	return days > 0 ? `+${days}` : String(days)
 }
 
 export interface BoardLayout {
@@ -101,8 +131,23 @@ function pack(bars: BoardBar[]): BoardBar[][] {
 	return lanes
 }
 
+/** A banner's rule for the board, naming its reference from the whole catalogue. */
+function ruleOf(event: TimelineEvent, names: ReadonlyMap<number, string>): BoardRule | null {
+	if (!isBannerTimeline(event) || event.offset_relative_to == null) return null
+	return {
+		reference: names.get(event.offset_relative_to) ?? "a banner not in the calendar",
+		ownPoint: event.offset_own_point,
+		referencePoint: event.offset_reference_point,
+		days: event.offset_relative_days,
+		worked: event.rule_offset_days,
+		met: event.rule_met,
+	}
+}
+
 /** The bars in the range, on one server's dates, packed into lanes. */
 export function layoutBoard(events: readonly TimelineEvent[], server: Server, range: BoardRange): BoardLayout {
+	// Every banner's name, so a rule names its reference even off the three months shown.
+	const names = new Map(events.filter(isBannerTimeline).map((event) => [event.id, event.name]))
 	const banners: BoardBar[] = []
 	const races: BoardBar[] = []
 	for (const event of events) {
@@ -121,6 +166,7 @@ export function layoutBoard(events: readonly TimelineEvent[], server: Server, ra
 			end,
 			predicted,
 			offset: event.schedule_offset_days ?? 0,
+			rule: ruleOf(event, names),
 			left: clipped,
 			width: Math.max(Math.min(1, right) - clipped, 0.004),
 		}

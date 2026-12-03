@@ -14,7 +14,7 @@
  * still to end, else the latest. And a skill with no game id has no page, so
  * it has no `href`: the palette shows what it does and who teaches it.
  *
- * `earlyAccess` decides one thing now: whether Rankings is a page result.
+ * Every page is a result for everyone: Rankings opened to all on 2026-12-02.
  *
  * WHY FUSE
  * --------
@@ -84,14 +84,14 @@ const page = (title: string, href: string, keywords = ""): SearchEntry => ({
 })
 
 /** Every page a visitor can go to, in the order the empty palette lists them. */
-export function pageEntries(earlyAccess: boolean): SearchEntry[] {
+export function pageEntries(): SearchEntry[] {
 	return [
 		page("Calculator", "/app", "planner pull plan carats tickets"),
 		page("Timeline", "/app/timeline", "banners events calendar"),
 		page("Selectors", "/app/selectors", "selector tickets campaign packs step-up"),
 		page("Legend Races", "/app/legend-races", "daily"),
 		page("PvP", "/app/pvp", "guides teams gallery champions meeting league of heroes"),
-		...(earlyAccess ? [page("Rankings", "/app/rankings", "most used")] : []),
+		page("Rankings", "/app/rankings", "most used most planned"),
 		page("Pull Plan Library", "/app/plans", "community plans posted pull plans copy browse"),
 		page("Encyclopedia", UMA_LIST_PATH, "umas support cards skills characters wiki"),
 		page("Skills", "/app/skills", "encyclopedia"),
@@ -207,8 +207,8 @@ function encyclopediaEntries(
 	return entries
 }
 
-export function buildSearchEntries(sources: SearchSources, now: Date, earlyAccess: boolean): SearchEntry[] {
-	const entries = pageEntries(earlyAccess)
+export function buildSearchEntries(sources: SearchSources, now: Date): SearchEntry[] {
+	const entries = pageEntries()
 
 	if (sources.umas && sources.cards) {
 		entries.push(...encyclopediaEntries(sources, sources.umas, sources.cards, now))

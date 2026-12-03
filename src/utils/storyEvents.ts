@@ -106,12 +106,20 @@ export function storyEventLine(
 const count = (amount: number, one: string, many: string) =>
 	`${amount.toLocaleString("en-US")} ${amount === 1 ? one : many}`
 
+/**
+ * The amounts a rewards line reads. The tickets are optional so one race of a
+ * Legend Race event, which pays none, is worded by the same function as the
+ * story rows it sits among in the strip (LegendRaceEventRow).
+ */
+type RewardAmounts = Pick<StoryEvent, "carat_amount" | "ssr_shard_amount" | "sr_shard_amount"> &
+	Partial<Pick<StoryEvent, "uma_ticket_amount" | "support_ticket_amount">>
+
 /** The event's rewards as chip labels, the non-zero ones only, carats first. */
-export function storyEventRewards(event: StoryEvent): string[] {
+export function storyEventRewards(event: RewardAmounts): string[] {
 	return [
 		[event.carat_amount, "carat", "carats"],
-		[event.uma_ticket_amount, "uma ticket", "uma tickets"],
-		[event.support_ticket_amount, "support ticket", "support tickets"],
+		[event.uma_ticket_amount ?? 0, "uma ticket", "uma tickets"],
+		[event.support_ticket_amount ?? 0, "support ticket", "support tickets"],
 		[event.ssr_shard_amount, "SSR shard", "SSR shards"],
 		[event.sr_shard_amount, "SR shard", "SR shards"],
 	]

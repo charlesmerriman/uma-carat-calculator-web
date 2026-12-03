@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { RankingsPage } from "../components/rankings/RankingsPage"
+import { PullPlans } from "../components/rankings/PullPlans"
 import type { RaceEvent } from "../types"
-import type { GuideRankingsPayload } from "../types/guideRankings"
+import type { GuideRankingsPayload, LimitedGuideRankings } from "../types/guideRankings"
 import type { PullPlanRankingsPayload } from "../types/pullPlanRankings"
 import type { PlayersRankingsPayload, PvpRankingsPayload } from "../types/rankingsTabs"
 import { resetRankingsPinForTests } from "../services/rankingsPinStore"
@@ -50,6 +51,29 @@ vi.mock("../hooks/usePvpCatalogue", () => ({
 		]),
 	}),
 }))
+
+// A free reader's Guides answer (backend rankings_guides.py): the server's ten, never the rows.
+const limitedRank = (card: number, decks: number) => ({
+	card, decks, borrows: 0, alternatives: 0, share: decks / 40, events: ["cm-21"],
+	by_event: [["cm-21", decks]], by_style: [["front", decks]], by_tier: [["standard", decks]], usage: [decks],
+})
+const LIMITED_GUIDES = {
+	generated_at: "2026-10-27T20:00:00Z",
+	limited: true,
+	scenarios: [{ id: 12, name: "Trackblazer" }],
+	guided: ["cm-21"],
+	unset: [],
+	menu_counts: { kinds: { cm: 1 }, scenarios: { "12": 1 }, tiers: { standard: 40 }, styles: { front: 40 } },
+	counted_events: ["cm-21"],
+	decks: 40,
+	scenario_count: 1,
+	too_narrow: false,
+	lens_counts: { overall: 30, speed: 12, umas: 3 },
+	cards: Array.from({ length: 10 }, (_, index) => limitedRank(index + 1, 20 - index)),
+	lens_cards: Array.from({ length: 10 }, (_, index) => limitedRank(index + 1, 20 - index)),
+	umas: [{ uma: 41, picks: 2, share: 0.5, events: ["cm-21"], by_event: [["cm-21", 2]], by_style: [["front", 2]], by_tier: [], usage: [2] }],
+	previous: null,
+} as unknown as LimitedGuideRankings
 
 const PAYLOAD: GuideRankingsPayload = {
 	generated_at: "2026-10-27T20:00:00Z",
@@ -110,14 +134,16 @@ const GALLERY = {
 
 const BODIES: Array<[RegExp, unknown]> = [
 	[/\/rankings\/gallery\/cm\/21$/, GALLERY],
-	[/\/pull-plans$/, PULL_PLANS],
+	// A free reader's filters ride in the query string.
+	[/\/pull-plans(\?.*)?$/, PULL_PLANS],
 	[/\/rankings\/pvp\/cm\/21$/, PVP],
 	[/\/players$/, PLAYERS],
 ]
 
 const fetchMock = vi.fn()
 
-function renderPage(earlyAccess: boolean, { editor = false, url = "/app/rankings" } = {}) {
+// Most cases here are the Guides tab's; the bare address opens Pull plans.
+function renderPage(earlyAccess: boolean, { editor = false, url = "/app/rankings?view=guides" } = {}) {
 	const value = {
 		isLoggedIn: true, status: "ready", account: { early_access: earlyAccess, guide_editor: editor },
 	} as unknown as AuthContextType
@@ -145,10 +171,29 @@ afterEach(() => {
 })
 
 describe("RankingsPage", () => {
-	it("is a note for anyone without early access, and fetches nothing", () => {
+	it("gives a free reader the server's count, never the rows, with the supporter link", async () => {
+		fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(LIMITED_GUIDES), { status: 200 })))
 		renderPage(false)
-		expect(screen.getByText(/Rankings are for our Patreon supporters for now/)).toBeInTheDocument()
-		expect(fetchMock).not.toHaveBeenCalled()
+		const overall = await screen.findByRole("region", { name: "Overall" })
+		// Asked with the calendar's order and nothing else: every box ticked.
+		expect(fetchMock.mock.calls[0][0]).toMatch(/\/rankings\/guides\?events=cm-21$/)
+		const rows = within(overall).getAllByRole("listitem")
+		expect(rows).toHaveLength(10)
+		expect(rows[0]).toHaveTextContent("Kitasan Black")
+		expect(within(overall).getByRole("link", { name: "Become a supporter to see more" })).toBeInTheDocument()
+		expect(within(overall).queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
+		expect(screen.getByText("Showing 1 guide and 40 decks.")).toBeInTheDocument()
+	})
+
+	it("sends a free reader's filters to the server, and says when they are too narrow", async () => {
+		fetchMock.mockImplementation((url: string) =>
+			Promise.resolve(new Response(JSON.stringify(/lens=umas/.test(url) ? { ...LIMITED_GUIDES, too_narrow: true, decks: 3, cards: [], lens_cards: [], umas: [] } : LIMITED_GUIDES), { status: 200 }))
+		)
+		renderPage(false)
+		await screen.findByRole("region", { name: "Overall" })
+		fireEvent.click(screen.getByRole("tab", { name: /^Umas/ }))
+		await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toMatch(/lens=umas/))
+		expect(await screen.findByText("These filters leave too few decks to rank.")).toBeInTheDocument()
 	})
 
 	it("ranks the guides' cards with counts and shares, the leader's bar full", async () => {
@@ -253,14 +298,48 @@ describe("RankingsPage", () => {
 		expect(within(screen.getByRole("region", { name: "Search" })).getByText("#2 overall · 1 deck · 50%")).toBeInTheDocument()
 	})
 
-	it("keeps Pull plans to the Raptive gate (guide editors)", () => {
-		const { unmount } = renderPage(true, { url: "/app/rankings?view=pull-plans" })
-		expect(screen.queryByRole("tab", { name: "Pull plans" })).not.toBeInTheDocument()
-		// The address alone doesn't open it: the first tab shows.
-		expect(screen.getByRole("tab", { name: "Guides", selected: true })).toBeInTheDocument()
-		unmount()
-		renderPage(true, { editor: true, url: "/app/rankings?view=pull-plans" })
+	it("opens Pull plans to a reader who isn't a guide editor (the Raptive gate is gone)", () => {
+		renderPage(true, { url: "/app/rankings?view=pull-plans" })
 		expect(screen.getByRole("tab", { name: "Pull plans", selected: true })).toBeInTheDocument()
+	})
+
+	it("opens the bare address on Pull plans, the first tab, with Guides last", () => {
+		renderPage(true, { editor: true, url: "/app/rankings" })
+		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Players", "Guides"])
+		expect(screen.getByRole("tab", { name: "Pull plans", selected: true })).toBeInTheDocument()
+	})
+
+	it("draws a limited answer as the server cut it: the band from `band`, the link in place of Show all", async () => {
+		// Twenty banners, the server's first twenty; the band's figures come from every banner.
+		const banners = Array.from({ length: 20 }, (_, i) => ({ ...PULL_PLANS.banners[0], id: 200 + i, name: `Banner ${i}`, share: 0.1 }))
+		const limited: PullPlanRankingsPayload = {
+			...PULL_PLANS, limited: true, banners,
+			band: { ahead: 48, most_planned: { ...PULL_PLANS.banners[0], share: 0.6 }, leader: 0.2 },
+			previous: { generated_at: "2026-10-26T00:00:00Z", banners: [null, "uma-201"] },
+		}
+		fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(limited), { status: 200 })))
+		renderPage(true, { url: "/app/rankings?view=pull-plans" })
+		const list = await screen.findByRole("region", { name: "Banners players plan" })
+		expect(within(list).getAllByRole("listitem")).toHaveLength(20)
+		expect(within(list).getByRole("link", { name: "Become a supporter to see more" })).toBeInTheDocument()
+		expect(within(list).queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
+		expect(screen.getByText("48")).toBeInTheDocument()
+		expect(screen.getByText("60%")).toBeInTheDocument()
+	})
+
+	it("sends a free reader's Pull plans filters to the server", async () => {
+		const value = { isLoggedIn: false, status: "ready", account: null } as unknown as AuthContextType
+		render(
+			<AuthContext.Provider value={value}>
+				<MemoryRouter>
+					<PullPlans />
+				</MemoryRouter>
+			</AuthContext.Provider>
+		)
+		await screen.findByRole("region", { name: "Banners players plan" })
+		expect(fetchMock.mock.calls[0][0]).toMatch(/\/rankings\/pull-plans\?sort=date$/)
+		fireEvent.click(screen.getByRole("button", { name: "show" }))
+		await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toMatch(/\?sort=date&ended=1$/))
 	})
 
 	it("draws the planned banners with their share of everyone planning, a typical figure and no counts", async () => {
