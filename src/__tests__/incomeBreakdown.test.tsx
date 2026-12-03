@@ -22,7 +22,8 @@ import type {
 	AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
 	UserPlannedPurchase, UserStats,
 } from "../types"
-import { MONTHLY_WINDOW_MONTHS, averageMonthlyIncome, monthlyWindowEnd } from "../hooks/useAverageMonthlyIncome"
+import { traceFor, type TraceInputs } from "../components/carat-calculator/incomeTraces"
+import { averageMonthlyIncome, monthlyWindowEnd } from "../hooks/useAverageMonthlyIncome"
 import { createIncomeProjection, type IncomePart, type IncomeTotals } from "../utils/incomeProjection"
 
 const NOW = new Date("2026-12-01T09:30:00Z")
@@ -133,70 +134,81 @@ describe("the income breakdown", () => {
 	})
 })
 
-describe("the monthly tiles' breakdown (X-ray, notes/data-lab-plan.md PR 7)", () => {
-	// The tiles add their income up themselves (useAverageMonthlyIncome); X-ray
-	// sets the engine's breakdown beside them. This is what lets it: on every
-	// clock tried, the breakdown to the window's end, with no campaign
-	// purchases, divides down to the tiles' own figures.
-	const inputs = {
+describe("the traces X-ray opens on the Calculator (incomeTraces.traceFor, notes/data-lab-plan.md PR 7)", () => {
+	// The bridge publishes what `traceFor` answers, so this is the shipped code.
+	const purchases = [{ id: 1, product: 7, quantity: 2, target_uma: null, target_support: null }] as unknown as UserPlannedPurchase[]
+	const inputs: TraceInputs = {
 		userStatsData: stats,
 		clubRankData: [{ id: 1, name: "Club", income_amount: 3000 }] as ClubRank[],
 		teamTrialsRankData: [{ id: 1, name: "TT", income_amount: 2500 }] as TeamTrialsRank[],
 		championsMeetingRankData: [rank] as unknown as ChampionsMeetingRank[],
 		leagueOfHeroesRankData: [rank] as unknown as LeagueOfHeroesRank[],
+		anniversaryEventData: [campaign],
+		userPlannedPurchaseData: purchases,
 		incomeLedger: ledger,
 		constants: DEFAULT_CONSTANTS,
+		userPlannedBannerData: [],
 	}
-	const monthly = (total: number) => Math.round(total / MONTHLY_WINDOW_MONTHS)
 
-	it("divides down to the tiles' own figures, on every clock tried", () => {
+	it("the monthly tiles: the engine's breakdown divides down to the tiles' own figures, on every clock tried", () => {
+		// The tiles add their income up themselves (useAverageMonthlyIncome).
 		// 150 clocks: each of 50 days back from the fixture's, at three hours of the day.
 		for (let back = 0; back < 50; back += 1) {
 			for (const hour of [0, 9, 22]) {
 				const now = new Date(NOW)
 				now.setUTCDate(now.getUTCDate() - back)
 				now.setUTCHours(hour, 30, 0, 0)
-				const tiles = averageMonthlyIncome(inputs, now)
-				const { totals } = createIncomeProjection({ ...inputs, anniversaryEventData: [campaign], userPlannedPurchaseData: [], now })
-					.incomeBreakdownTo(monthlyWindowEnd(now))
+				const trace = traceFor("monthly", inputs, now)
 				const at = now.toISOString()
-				expect(monthly(totals.freeCarats + totals.paidCarats), at).toBe(tiles.carats)
-				expect(monthly(totals.umaTickets), at).toBe(tiles.umaTickets)
-				expect(monthly(totals.supportTickets), at).toBe(tiles.supportTickets)
-				expect(monthly(totals.ssrShards), at).toBe(tiles.ssrShards)
+				expect(trace?.monthly?.agrees, at).toBe(true)
+				// The figures beside the breakdown ARE the tiles', from the tiles' own function.
+				expect(trace?.monthly, at).toMatchObject(averageMonthlyIncome(inputs, now))
+				expect(trace?.end, at).toBe(monthlyWindowEnd(now).toISOString())
 			}
 		}
 	})
 
-	it("really pays in every currency, so the agreement above is not of zeroes", () => {
-		const tiles = averageMonthlyIncome(inputs, NOW)
-		for (const figure of [tiles.carats, tiles.umaTickets, tiles.supportTickets, tiles.ssrShards]) expect(figure).toBeGreaterThan(0)
+	it("the monthly tiles: every currency really pays, and campaign purchases are left out", () => {
+		const trace = traceFor("monthly", inputs, NOW)
+		const tiles = trace?.monthly
+		for (const figure of [tiles?.carats, tiles?.umaTickets, tiles?.supportTickets, tiles?.ssrShards]) expect(figure).toBeGreaterThan(0)
+		// The plan holds a purchase, and the rows' breakdown lists it; the tiles' never does.
+		expect(trace?.breakdown.parts.find((part) => part.key === "purchases")?.entries ?? []).toEqual([])
+		expect(trace?.breakdown.totals.paidCarats).toBe(
+			createIncomeProjection({ ...inputs, userPlannedPurchaseData: [], now: NOW }).incomeTo(monthlyWindowEnd(NOW)).paidCarats,
+		)
+	})
+
+	it("a chart day: the engine's answer to that instant, purchases included, read in UTC on a midnight", () => {
+		const midnight = new Date(day(60, "T00:00:00Z"))
+		const trace = traceFor(`day-${midnight.getTime()}`, inputs, NOW)
+		expect(trace?.breakdown.totals).toEqual(projection.incomeTo(midnight))
+		expect(trace?.utcDay).toBe(true)
+		expect(trace?.monthly).toBeUndefined()
+		// A banner's end is an instant, read on the viewer's clock like its row.
+		const instant = new Date(day(60, "T21:59:59Z"))
+		expect(traceFor(`day-${instant.getTime()}`, inputs, NOW)?.utcDay).toBe(false)
+		expect(traceFor("day-nonsense", inputs, NOW)).toBeNull()
+	})
+
+	it("a row that is not in the plan has no trace", () => {
+		expect(traceFor("3", inputs, NOW)).toBeNull()
 	})
 
 	it("the card shows the tiles' figures over the parts, and says the window", () => {
-		const end = monthlyWindowEnd(NOW)
-		const breakdown = createIncomeProjection({ ...inputs, anniversaryEventData: [campaign], userPlannedPurchaseData: [], now: NOW }).incomeBreakdownTo(end)
-		const tiles = averageMonthlyIncome(inputs, NOW)
-		publishTrace({
-			id: "monthly", title: "Average monthly income", end: end.toISOString(), utcDay: true, breakdown,
-			monthly: { months: MONTHLY_WINDOW_MONTHS, ...tiles, agrees: true }, clubRankId: 1, teamTrialsRankId: 1,
-		})
+		const trace = traceFor("monthly", inputs, NOW)!
+		publishTrace(trace)
 		render(<TraceCard id="monthly" />)
-		expect(screen.getByText(new RegExp(`^${tiles.carats.toLocaleString("en-US")} carats, .* a month$`))).toBeInTheDocument()
+		expect(screen.getByText(new RegExp(`^${trace.monthly!.carats.toLocaleString("en-US")} carats, .* a month$`))).toBeInTheDocument()
 		// The window ends on a UTC midnight and is read in UTC: 2027/5/1, whatever the viewer's zone.
 		expect(screen.getByText(/Income up to 2027\/5\/1, before any spending and with no campaign purchases/)).toBeInTheDocument()
 		expect(screen.getByText(/The tiles are this over 5 months\./)).toBeInTheDocument()
 		expect(screen.getByRole("region", { name: "Every day" })).toBeInTheDocument()
 	})
 
-	it("lists no parts when the two sums differ, and says so", () => {
-		const end = monthlyWindowEnd(NOW)
-		const breakdown = createIncomeProjection({ ...inputs, anniversaryEventData: [campaign], userPlannedPurchaseData: [], now: NOW }).incomeBreakdownTo(end)
-		publishTrace({
-			id: "monthly", title: "Average monthly income", end: end.toISOString(), utcDay: true, breakdown,
-			monthly: { months: MONTHLY_WINDOW_MONTHS, carats: 1, umaTickets: 0, supportTickets: 0, ssrShards: 0, srShards: 0, agrees: false },
-			clubRankId: 1, teamTrialsRankId: 1,
-		})
+	it("the card lists no parts when the two sums differ, and says so", () => {
+		const trace = traceFor("monthly", inputs, NOW)!
+		publishTrace({ ...trace, monthly: { ...trace.monthly!, carats: 1, agrees: false } })
 		render(<TraceCard id="monthly" />)
 		expect(screen.getByRole("alert")).toHaveTextContent("so the parts are not listed")
 		expect(screen.queryByRole("region", { name: "Every day" })).not.toBeInTheDocument()

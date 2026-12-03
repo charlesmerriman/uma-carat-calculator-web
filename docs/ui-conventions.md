@@ -3448,7 +3448,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   answer nothing unless Admin view AND the switch are on): the Average Monthly Income
   tiles (`trace:monthly`) and a day on the forecast chart (`trace:day-<ms>`, a click on the
   carats plot, handed up through `ForecastPlot`'s `onPickDay`, which a player's chart never
-  receives). `TraceBridge` answers both. The tiles keep their own sum
+  receives). `TraceBridge` publishes what `incomeTraces.ts`'s `traceFor` answers for both. The tiles keep their own sum
   (`averageMonthlyIncome`, the hook's body as a plain function): the bridge sets the
   engine's breakdown to `monthlyWindowEnd`, with no campaign purchases, beside it at the
   same `now`, checks that it divides down to the tiles' figures, and the card lists the
