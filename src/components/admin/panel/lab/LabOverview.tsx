@@ -9,16 +9,18 @@
  *   first place to look when a date reads wrong.
  * - Every table, with its row count, one click from the Sheet.
  *
- * Everything here is read off the snapshot. The prediction factor, the checks
- * and "moves N rows" join with the PRs that bring their data (Dates, Checks).
+ * The figures are read off the snapshot. The prediction factor and "moves N
+ * rows" come from the Dates answer (services/labSnapshot.ts `useLabDates`) and
+ * are drawn once it has arrived; the checks' summary joins with the Checks PR.
  */
 
 import { Link } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
-import type { LabRow, LabSnapshot, LabTable } from "../../../../services/labSnapshot"
+import type { LabDates, LabRow, LabSnapshot, LabTable } from "../../../../services/labSnapshot"
 import { formatDate } from "../../../../utils/dateFormat"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_SMALL, adminCount, capitalize } from "../../form/adminStyles"
+import { reachOf } from "./datesModel"
 
 /** The three calendars one offset pass resolves together, and what a row of each is called. */
 const CALENDARS: ReadonlyArray<{ resource: string; one: string; many: string }> = [
@@ -59,7 +61,12 @@ function anchorOf(banners: LabTable | undefined): LabRow | null {
 	return anchor
 }
 
-export const LabOverview = ({ snapshot }: { snapshot: LabSnapshot }) => {
+export const LabOverview = ({ snapshot, dates }: { snapshot: LabSnapshot; dates?: LabDates }) => {
+	// How many other rows each offset moves, by the row's key, from the API's working.
+	const reach = new Map<string, number>()
+	for (const row of dates?.rows ?? []) {
+		if (row.predicted && (row.offset !== 0 || row.rule !== null)) reach.set(`${row.resource}-${row.id}`, reachOf(dates?.rows ?? [], row))
+	}
 	const tables = new Map(snapshot.tables.map((table) => [table.resource, table]))
 	const anchor = anchorOf(tables.get("bannertimeline"))
 
@@ -88,12 +95,19 @@ export const LabOverview = ({ snapshot }: { snapshot: LabSnapshot }) => {
 
 	return (
 		<>
-			<div className="lab-stats" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+			<div className="lab-stats" style={dates ? undefined : { gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
 				<div className={`${ADMIN_CARD} lab-stat`}>
 					<span className="admin-heading">Predictions measured from</span>
 					<span className="lab-stat__value">{anchor ? formatDate(String(anchor.global_start_date)) : "–"}</span>
 					<span className="lab-stat__sub">{anchor ? `${anchor.label}, the newest confirmed banner` : "No confirmed banner yet"}</span>
 				</div>
+				{dates && (
+					<div className={`${ADMIN_CARD} lab-stat`}>
+						<span className="admin-heading">Prediction factor</span>
+						<span className="lab-stat__value">{dates.factor}</span>
+						<span className="lab-stat__sub">Global days for one JP day</span>
+					</div>
+				)}
 				<div className={`${ADMIN_CARD} lab-stat`}>
 					<span className="admin-heading">On predicted dates</span>
 					<span className="lab-stat__value">
@@ -123,6 +137,7 @@ export const LabOverview = ({ snapshot }: { snapshot: LabSnapshot }) => {
 								<span className="lab-row__title">{row.label}</span>
 								<span className="lab-row__sub">
 									Starts {formatDate(row.computed?.starts)}{rule ? ", by a rule" : ""}
+									{reach.get(`${resource}-${row.id}`) ? `, moves ${reach.get(`${resource}-${row.id}`)} later rows` : ""}
 								</span>
 							</div>
 							<span className={`lab-row__fig ${days === null ? "lab-warn" : ""}`}>

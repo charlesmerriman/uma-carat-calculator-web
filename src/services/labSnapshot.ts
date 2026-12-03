@@ -89,6 +89,77 @@ export interface LabSnapshot {
 	left_out: string[]
 }
 
+/** Another dated row, named: an anchor, an offset on the way, a rule's reference. */
+export interface LabNamedRow {
+	resource: string
+	id: number
+	label: string
+}
+
+/** One offset that reaches a row: an earlier row's number or rule, or its own. */
+export interface LabDateStepOffset extends LabNamedRow {
+	days: number
+	/** It comes from a rule, not a typed number. */
+	rule: boolean
+}
+
+/**
+ * The working behind one predicted row's date, as the functions that made it
+ * recorded it (backend lab.py `_steps_json`). Instants are ISO strings.
+ */
+export interface LabDateSteps {
+	/** The newest confirmed row of the same calendar: what the prediction is measured from. */
+	anchor: LabNamedRow & { jp_start: string | null; global_start: string | null }
+	/** JP days from the anchor's JP start to this row's. */
+	jp_days: number
+	factor: number
+	/** `jp_days` times `factor`. */
+	factor_days: number
+	/** The anchor's Global start plus `factor_days`: not yet rounded. */
+	raw_start: string | null
+	raw_end: string | null
+	/** The raw time rounded to the daily reset, before any offset: what the offset walk compares. */
+	base_start: string | null
+	base_end: string | null
+	offsets: LabDateStepOffset[]
+	/** Every offset added up. */
+	offset_days: number
+	/** The raw time plus `offset_days`: rounded once, last, into the row's date. */
+	shifted_start: string | null
+	shifted_end: string | null
+	/** The row's own rule as the walk worked it: where the reference stands, where this row does, the difference. */
+	rule: { target: string | null; own: string | null; days: number } | null
+}
+
+/** One dated row of `GET /site-admin/lab/dates`. */
+export interface LabDateRow extends LabNamedRow {
+	jp_start: string | null
+	jp_end: string | null
+	global_start: string | null
+	global_end: string | null
+	/** Its own schedule offset, in days. */
+	offset: number
+	/** Its relative offset as stored, or null. */
+	rule: (LabNamedRow & { reference_point: "start" | "end"; own_point: "start" | "end"; days: number }) | null
+	starts: string | null
+	ends: string | null
+	predicted: boolean
+	applied_offset_days: number
+	/** The rule's worked-out number; null when it can't apply or there is none. */
+	rule_offset_days: number | null
+	rule_met: boolean | null
+	/** Null on a confirmed row: nothing is worked out. */
+	steps: LabDateSteps | null
+}
+
+export interface LabDates {
+	as_of: number
+	/** Global days for one JP day. */
+	factor: number
+	/** In calendar order. */
+	rows: LabDateRow[]
+}
+
 const ROOT = "site-admin"
 
 export const labKeys = {
@@ -96,6 +167,7 @@ export const labKeys = {
 	snapshot: [ROOT, "lab", "snapshot"] as const,
 	table: (resource: string) => [ROOT, "lab", "table", resource] as const,
 	asOf: [ROOT, "lab", "as-of"] as const,
+	dates: [ROOT, "lab", "dates"] as const,
 }
 
 /** How often the Lab asks whether the data has moved. */
@@ -124,6 +196,16 @@ export function useLabTable(resource: string | null) {
 	})
 }
 
+/** Every dated row with the working behind its date (the Dates tool, the Overview's factor). */
+export function useLabDates() {
+	return useQuery({
+		queryKey: labKeys.dates,
+		queryFn: ({ signal }) => siteAdminFetch<LabDates>("lab/dates", { signal }),
+		// Fresh until `as_of` moves, like the snapshot.
+		staleTime: Infinity,
+	})
+}
+
 /**
  * Keeps the snapshot current: asks for the newest change's id, and reads the
  * snapshot again when it is newer than the one held. Mount it once, on the
@@ -144,6 +226,7 @@ export function useLabFreshness(): void {
 		// Everything read from the old data, the big tables included.
 		void queryClient.invalidateQueries({ queryKey: labKeys.snapshot })
 		void queryClient.invalidateQueries({ queryKey: [ROOT, "lab", "table"] })
+		void queryClient.invalidateQueries({ queryKey: labKeys.dates })
 	}, [held, newest, queryClient])
 }
 

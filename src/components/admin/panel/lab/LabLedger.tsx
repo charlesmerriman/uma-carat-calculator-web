@@ -21,23 +21,20 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
-import { NavLink, useNavigate } from "react-router-dom"
+import { NavLink } from "react-router-dom"
 import { ChartColumn, Download, Pencil, Table2, TriangleAlert } from "lucide-react"
-import { useAdminView } from "../../../../services/adminModeStore"
 import { useCalculatorData } from "../../../../services/CalculatorContext"
-import { useSiteAdminSchema } from "../../../../services/siteAdminQueries"
 import { formatDate } from "../../../../utils/dateFormat"
 import { createIncomeProjection } from "../../../../utils/incomeProjection"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
-import { openAdminEditor } from "../../adminSelection"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_ICON, ADMIN_SMALL, adminChip, adminCount } from "../../form/adminStyles"
 import { ENTRY_RESOURCE, INCOME_LABELS } from "../../incomeLines"
-import { recordPanelPath } from "../../panelPages"
 import { readSample, sampleStats, writeSample, type SampleProfile } from "./ledgerProfile"
 import {
 	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, ledgerFigure, oddCells, oddDays,
 	type Ledger, type LedgerCurrency, type LedgerEntry, type LedgerRow,
 } from "./ledgerRows"
+import { useOpenRecord } from "./openRecord"
 
 /** A column's heading: the part's name, cut to what fits a column. The full name is its tooltip. */
 const HEADINGS: Record<string, string> = {
@@ -81,18 +78,6 @@ function download(name: string, text: string): void {
 const cellFigure = (value: number) => (Math.round(value) === 0 ? "–" : ledgerFigure(value))
 
 const dateOf = (row: LedgerRow) => formatDate(row.end.end.toISOString())
-
-/** Opens a record: the editor at the side in Admin view, its page in the panel otherwise. */
-function useOpenRecord(): (resource: string, id: number) => void {
-	const navigate = useNavigate()
-	const adminView = useAdminView()
-	const schema = useSiteAdminSchema()
-	return (resource, id) => {
-		if (adminView) return openAdminEditor(resource, String(id))
-		const section = schema.data?.resources.find((item) => item.name === resource)?.section ?? "content"
-		navigate(recordPanelPath(section, resource, id))
-	}
-}
 
 export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 	const {

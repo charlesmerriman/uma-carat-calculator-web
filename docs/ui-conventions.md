@@ -3449,7 +3449,13 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   device (`ledgerProfile.ts`), never another player's. A dated cell over twice its
   column's usual is edged in the warn colour (`oddCells`; recurring columns follow the
   window's length and are never judged). The parts' names and the record behind an entry
-  are `components/admin/incomeLines.ts`, shared with `TraceCard`.
+  are `components/admin/incomeLines.ts`, shared with `TraceCard`. Dates (`LabDates.tsx`,
+  `datesModel.ts`) lists every dated row from `GET /site-admin/lab/dates`
+  (`useLabDates`, read with the page since the Overview shows the factor and each
+  offset's reach) and lays the API's `steps` out as sentences: it never works a date
+  out, the rule's sentence is the Schedule board's `ruleWords`, and a name inside a step
+  picks that row. `useOpenRecord` (`lab/openRecord.ts`) is how every Lab tool opens a
+  record: the side editor in Admin view, the record's panel page otherwise.
 - **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
   impact route's answer for the edits as they stand (keyed by them, asked once they settle):
   dates that move, the bot's posts, removals, notes.
