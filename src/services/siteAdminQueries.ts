@@ -84,6 +84,9 @@ function afterWrite(queryClient: QueryClient, resource: string): void {
 	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.attention })
 	// The Lab asks again whether its snapshot is behind (services/labSnapshot.ts).
 	void queryClient.invalidateQueries({ queryKey: [ROOT, "lab", "as-of"] })
+	// The date working (the Lab's Dates, X-ray's "Why this date") is held until
+	// told otherwise, and X-ray shows it with no Lab page mounted to notice.
+	void queryClient.invalidateQueries({ queryKey: [ROOT, "lab", "dates"] })
 }
 
 /**

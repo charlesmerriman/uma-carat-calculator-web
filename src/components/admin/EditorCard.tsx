@@ -28,6 +28,10 @@
  * the selection changes, asks first when there are unsaved edits: the editor
  * registers its guard with the selection store.
  *
+ * X-RAY (notes/data-lab-plan.md, PR 7). A selection made with the bar's X-ray
+ * switch on is flagged `xray` (adminSelection.ts), and this window then holds
+ * what the record is made of (XrayWindow.tsx), read-only, in place of its form.
+ *
  * THE HEADER holds what is done to the record as a whole. The things done
  * often have buttons (step, move the window, close); the rest are under More
  * (open it in the panel or the Django admin, delete it), so Delete is never
@@ -51,6 +55,7 @@ import { encyclopediaHref, type EncyclopediaPageKind } from "../../utils/encyclo
 import { ADMIN_BUTTON, ADMIN_ICON, ADMIN_QUIET, ADMIN_SMALL, capitalize } from "./form/adminStyles"
 import { ConfirmDatesTool } from "./tools/ConfirmDatesTool"
 import { TraceCard } from "./TraceCard"
+import { XrayWindow } from "./XrayWindow"
 import { GameFilesTool } from "./tools/GameFilesTool"
 
 type Side = "left" | "right"
@@ -303,6 +308,8 @@ export const EditorCard = () => {
 				<PlainScreen title="Where this comes from" side={side} onSwap={swap}>
 					<TraceCard id={selection.id} />
 				</PlainScreen>
+			) : selection.kind === "record" && selection.xray && selection.id !== null ? (
+				<XrayWindow selection={{ ...selection, id: selection.id }} controls={<SideAndClose side={side} onSwap={swap} closeLabel="Close" />} />
 			) : selection.kind === "record" ? (
 				<RecordEditor selection={selection} side={side} onSwap={swap} />
 			) : (

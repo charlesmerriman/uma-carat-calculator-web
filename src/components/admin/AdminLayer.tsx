@@ -198,11 +198,16 @@ export const AdminLayer = ({ labels }: AdminLayerProps = {}) => {
 	// open. A record the page does not draw (an add, a tool, a panel record) has
 	// no target, so nothing is marked.
 	const editingKey = selection?.kind === "record" && selection.id !== null ? `${selection.resource}:${selection.id}` : null
+	// An X-rayed record is open but not being edited, and its label says so.
+	const xrayed = selection?.kind === "record" && selection.xray === true
 	useEffect(() => {
 		editingTarget.current = markEditing(editingKey)
-		if (editingLabel.current) place(editingLabel.current, editingTarget.current)
+		if (editingLabel.current) {
+			editingLabel.current.textContent = xrayed ? "X-ray" : "Editing"
+			place(editingLabel.current, editingTarget.current)
+		}
 		if (hoverLabel.current && editingTarget.current) hoverLabel.current.hidden = true
-	}, [editingKey])
+	}, [editingKey, xrayed])
 
 	return null
 }

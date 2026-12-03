@@ -3431,6 +3431,19 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   No dragging. A month list on a phone. Today's "Up next" reads the same catalogue. Bars are
   38px with the window's art, name and dates as each has room (container queries), striped
   when the dates are estimated.
+- **X-ray** (`adminXray.ts`, `XrayWindow.tsx`, `notes/data-lab-plan.md`): the bar's X-ray
+  switch, off by default and remembered on the device. On, a click in Admin view opens
+  the editor's side window holding what the record is made of, read-only: Why this date
+  (a banner window, Champions Meeting or League of Heroes only; the Lab's own steps,
+  `DateSteps.tsx` with `dateSteps.css` and `stepFormat.ts`, from `useLabDates`), Record
+  (stored fields, what the admin works out, what hangs off it, Copy as JSON) and History.
+  The switch is read ONCE, in `selectAdminTarget`, and the answer travels in the
+  selection (`xray`), so flipping it never swaps an open editor; Edit is an ordinary
+  `openAdminEditor`, and a name inside a step is `openAdminXray`. It adds no mark to the
+  page: it reads the targets Admin view already has. The date working is the Lab's route,
+  so an account without the Lab reads a sentence there. Every site write invalidates the
+  date working (`afterWrite`), since X-ray shows it with no Lab page mounted. A planner
+  row's figures open the trace card with or without the switch.
 - **The Lab** (`panel/lab/`, at `/app/admin/lab`, `notes/data-lab-plan.md`): the content
   tables as one snapshot (`services/labSnapshot.ts`, `GET /site-admin/lab/snapshot`, kept
   until `lab/as-of` reports a newer write or the editor refreshes; a site save invalidates

@@ -39,10 +39,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
-import {
-	ChartNoAxesColumn, ChevronUp, Layers, LayoutDashboard, List, MousePointerClick, Plus, Search, Send, TriangleAlert, Wrench, X,
-	type LucideIcon,
-} from "lucide-react"
+import { ChartNoAxesColumn, ChevronUp, Layers, LayoutDashboard, List, MousePointerClick, Plus, ScanSearch, Search, Send, TriangleAlert, Wrench, X, type LucideIcon } from "lucide-react"
 import { isRemoteBackend } from "../../config/apiSource"
 import { setAdminView } from "../../services/adminModeStore"
 import { useTray } from "../../services/adminTray"
@@ -51,6 +48,7 @@ import { ChangesTray } from "./ChangesTray"
 import { OnThisPage } from "./OnThisPage"
 import { openCommandBar } from "./adminCommand"
 import { setAdminFigures, useAdminFigures } from "./adminFigures"
+import { setAdminXray, useAdminXray } from "./adminXray"
 import { RESOURCE_ICONS, resourceIcon } from "./adminIcons"
 import { adminPlaceName } from "./adminPlace"
 import { clearPicks, useAdminPicks } from "./adminPicks"
@@ -124,6 +122,7 @@ export const AdminBar = () => {
 	const tray = useTray()
 	const attention = usePageAttention()
 	const figures = useAdminFigures()
+	const xray = useAdminXray()
 	const publishing = usePublishTray()
 	// Which list is open, and on which page it was opened: a list belongs to
 	// the page it was opened on, so moving to another page closes it with no
@@ -291,6 +290,19 @@ export const AdminBar = () => {
 				>
 					<ChartNoAxesColumn aria-hidden="true" />
 					<span className="admin-bar__word">Figures</span>
+				</button>
+			)}
+			{!onPanel && (
+				// X-ray (notes/data-lab-plan.md, PR 7): on, a click opens what the record is made of.
+				<button
+					type="button"
+					className="admin-bar__item admin-bar__figures"
+					aria-pressed={xray}
+					title="X-ray: a click opens what it is made of"
+					onClick={() => setAdminXray(!xray)}
+				>
+					<ScanSearch aria-hidden="true" />
+					<span className="admin-bar__word">X-ray</span>
 				</button>
 			)}
 			<button type="button" className="admin-bar__item admin-bar__wide" onClick={openCommandBar}>

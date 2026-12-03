@@ -11,14 +11,16 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Check, Download, Link2, Pencil, Search, Sparkles, TriangleAlert, X } from "lucide-react"
 import type { LabDateRow, LabDates as LabDatesAnswer, LabSnapshot } from "../../../../services/labSnapshot"
-import { formatDate, formatTime, localZoneName } from "../../../../utils/dateFormat"
 import { resourceIcon } from "../../adminIcons"
+import { DateSteps } from "../../DateSteps"
+import { STEP_FORMAT as FORMAT } from "../../stepFormat"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_SMALL, adminChip } from "../../form/adminStyles"
 import {
 	dateKey, dateSteps, datesCsv, filterDates, offsetText, reachOf,
-	type DateStep, type DatesFilter, type StepFormat,
+	type DatesFilter,
 } from "./datesModel"
 import { useOpenRecord } from "./openRecord"
 
@@ -32,12 +34,7 @@ const FILTERS: ReadonlyArray<{ id: DatesFilter; label: string }> = [
 /** One row's height in px (lab.css `.lab-grid td`: 2.25rem). */
 const ROW_HEIGHT = 36
 
-const day = (iso: string | null) => (iso ? formatDate(iso) : "–")
-const FORMAT: StepFormat = {
-	day,
-	instant: (iso) => (iso ? `${formatDate(iso)} ${formatTime(iso)}` : "–"),
-	zone: (iso) => localZoneName(iso),
-}
+const day = FORMAT.day
 
 /** A file the browser saves, from text built in the page. */
 function download(name: string, text: string): void {
@@ -74,8 +71,12 @@ export const LabDates = ({ dates, snapshot }: { dates: LabDatesAnswer; snapshot:
 	const byKey = useMemo(() => new Map(dates.rows.map((row) => [dateKey(row), row])), [dates])
 	const rows = useMemo(() => filterDates(dates.rows, filter, search, movedBy), [dates, filter, search, movedBy])
 
-	// Opens on today: the first row that has not ended yet.
+	// Opens on the row the address names (X-ray's "Open in the Lab": `?row=bannertimeline-5`),
+	// else on today: the first row that has not ended yet.
+	const [params] = useSearchParams()
 	const [picked, setPicked] = useState<string | null>(() => {
+		const asked = params.get("row")
+		if (asked && byKey.has(asked)) return asked
 		const now = new Date().toISOString()
 		const first = dates.rows.find((row) => (row.ends ?? row.starts ?? "") >= now) ?? dates.rows[0]
 		return first ? dateKey(first) : null
@@ -221,7 +222,7 @@ export const LabDates = ({ dates, snapshot }: { dates: LabDatesAnswer; snapshot:
 								Open
 							</button>
 						</div>
-						<Steps steps={dateSteps(selected, FORMAT)} follow={follow} />
+						<DateSteps steps={dateSteps(selected, FORMAT)} follow={follow} />
 						<Ends row={selected} />
 						<Reach rows={dates.rows} row={selected} show={() => setMovedBy(dateKey(selected))} />
 					</section>
@@ -236,27 +237,6 @@ function offsetOf(days: number): string {
 	const rounded = Math.round(days * 100) / 100
 	return rounded > 0 ? `+${rounded}` : String(rounded)
 }
-
-const Steps = ({ steps, follow }: { steps: DateStep[]; follow: (resource: string, id: number) => void }) => (
-	<ol className="lab-steps">
-		{steps.map((step) => (
-			<li key={step.key} className={`lab-step ${step.result ? "lab-step--result" : ""}`}>
-				<span className="lab-step__dot" aria-hidden="true">{step.result ? <Check /> : step.key}</span>
-				<div>
-					<div className="lab-step__label">{step.label}</div>
-					{step.lines.map((line, at) => (
-						<div key={at} className="lab-step__work">
-							{line.map((part, index) => (typeof part === "string"
-								? <span key={index}>{part}</span>
-								: <button key={index} type="button" className="lab-step__link" onClick={() => follow(part.resource, part.id)}>{part.text}</button>))}
-						</div>
-					))}
-				</div>
-				<span className="lab-step__value">{step.value}</span>
-			</li>
-		))}
-	</ol>
-)
 
 /** The end: where it comes from, and whether a rule that places it is obeyed. */
 const Ends = ({ row }: { row: LabDateRow }) => {
