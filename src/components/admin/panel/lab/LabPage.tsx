@@ -9,6 +9,7 @@
  *
  *   lab                      Overview
  *   lab/sheet[/<resource>]   Sheet: one table, every row
+ *   lab/ledger[/days]        Ledger: each banner's income by source, or each day's
  *
  * A tool is listed here only once it exists; nothing is drawn greyed out.
  * Lazy (its own chunk and stylesheet), staff only like the rest of the panel.
@@ -16,12 +17,14 @@
 
 import { NavLink, Navigate, Route, Routes } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { LayoutGrid, RefreshCw, Table2, type LucideIcon } from "lucide-react"
+import { Coins, LayoutGrid, RefreshCw, Table2, type LucideIcon } from "lucide-react"
+import { refreshCatalogueIfMounted } from "../../../../services/catalogueRefresh"
 import { refreshLab, useLabFreshness, useLabSnapshot } from "../../../../services/labSnapshot"
 import { formatTime } from "../../../../utils/dateFormat"
 import { OguriSpinner } from "../../../OguriSpinner"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_ICON, ADMIN_SMALL } from "../../form/adminStyles"
+import { LabLedger } from "./LabLedger"
 import { LabOverview } from "./LabOverview"
 import { LabSheet } from "./LabSheet"
 import "./lab.css"
@@ -38,6 +41,7 @@ interface Tool {
 const LOOK: readonly Tool[] = [
 	{ path: "", label: "Overview", icon: LayoutGrid, end: true },
 	{ path: "sheet", label: "Sheet", icon: Table2 },
+	{ path: "ledger", label: "Ledger", icon: Coins },
 ]
 
 const LabPage = () => {
@@ -63,7 +67,11 @@ const LabPage = () => {
 							title="Read it again"
 							className={`${ADMIN_BUTTON} ${ADMIN_SMALL} ${ADMIN_ICON}`}
 							disabled={snapshot.isFetching}
-							onClick={() => void refreshLab(queryClient)}
+							onClick={() => {
+								void refreshLab(queryClient)
+								// The Ledger reads the calculator's own catalogue, so that is read again too.
+								void refreshCatalogueIfMounted()
+							}}
 						>
 							<RefreshCw aria-hidden="true" />
 						</button>
@@ -77,6 +85,8 @@ const LabPage = () => {
 					<Route index element={<LabOverview snapshot={snapshot.data} />} />
 					<Route path="sheet" element={<LabSheet snapshot={snapshot.data} />} />
 					<Route path="sheet/:resource" element={<LabSheet snapshot={snapshot.data} />} />
+					<Route path="ledger" element={<LabLedger view="banner" />} />
+					<Route path="ledger/days" element={<LabLedger view="day" />} />
 					<Route path="*" element={<Navigate to={ADMIN_LAB_PATH} replace />} />
 				</Routes>
 			)}

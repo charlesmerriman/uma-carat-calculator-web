@@ -144,7 +144,7 @@ describe("the trace card", () => {
 		expect(currentAdminSelection()).toMatchObject({ kind: "record", resource: "clubrank", id: "1" })
 		const dated = within(screen.getByRole("region", { name: "On their dates" }))
 		fireEvent.click(dated.getByRole("button", { name: "Story event" }))
-		expect(currentAdminSelection()).toMatchObject({ resource: "gameevent", id: "11" })
+		expect(currentAdminSelection()).toMatchObject({ resource: "storyevent", id: "11" })
 		closeAdminEditor(true)
 		publishTrace(null)
 	})

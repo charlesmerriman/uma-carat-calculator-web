@@ -3440,7 +3440,16 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   the column widths. A worked-out column is marked `ƒ` and is the API's value, never
   recomputed here. A stored date is drawn as its day; its time shows only when it is off
   the daily reset (`onDailyReset`), since that is the odd one out. The Lab's styles are
-  `lab.css`, on the admin role tokens only.
+  `lab.css`, on the admin role tokens only. The Ledger (`LabLedger.tsx`, pure model in
+  `ledgerRows.ts`) lays the planner's income out per banner window and per day: it builds
+  ONE `createIncomeProjection`, asks `incomeBreakdownTo` once per end date, and shows a
+  window as the difference between two answers ("To this date" is the engine's total,
+  untouched), so it is never a second engine and nothing reads a window back. It runs on
+  the calculator's own catalogue with the editor's plan or a sample profile kept on the
+  device (`ledgerProfile.ts`), never another player's. A dated cell over twice its
+  column's usual is edged in the warn colour (`oddCells`; recurring columns follow the
+  window's length and are never judged). The parts' names and the record behind an entry
+  are `components/admin/incomeLines.ts`, shared with `TraceCard`.
 - **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
   impact route's answer for the edits as they stand (keyed by them, asked once they settle):
   dates that move, the bot's posts, removals, notes.

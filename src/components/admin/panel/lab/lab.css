@@ -647,3 +647,225 @@
 		grid-template-columns: minmax(0, 1fr) !important;
 	}
 }
+
+/* ── The Ledger ─────────────────────────────────────────────────────────── */
+
+/* A sample profile's ranks and switches, under the Ledger's own controls. */
+.lab-sample {
+	flex-wrap: wrap;
+}
+
+.lab-check {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 2.25rem;
+	color: var(--admin-ink);
+	font-size: 0.8rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.lab-check input {
+	accent-color: var(--color-admin);
+}
+
+/* The two views are links, drawn as the segmented control's buttons (admin.css `.admin-seg > button`). */
+.admin-seg > a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	height: 1.625rem;
+	padding: 0 0.6rem;
+	border-radius: 0.45rem;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.admin-seg > a svg {
+	width: 0.9rem;
+	height: 0.9rem;
+}
+
+.admin-seg > a.active {
+	background: var(--admin-face);
+	box-shadow: inset 0 1px 0 var(--key-lit, rgb(255 255 255 / 7%)), 0 1px 0 var(--key-seat, rgb(0 0 0 / 40%));
+	color: var(--admin-ink);
+}
+
+/* A cell that opens: the whole cell is the button, its figure where a plain cell's is. */
+.lab-grid td:has(> .lab-cell) {
+	padding: 0;
+}
+
+.lab-cell {
+	display: block;
+	width: 100%;
+	height: 2.25rem;
+	padding: 0 0.5rem;
+	color: inherit;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	text-decoration: underline dotted var(--admin-ink-3);
+	text-underline-offset: 0.25em;
+	cursor: pointer;
+}
+
+.lab-cell--start {
+	font-weight: 650;
+	text-align: left;
+	text-decoration: none;
+}
+
+.lab-cell:hover {
+	background: var(--admin-tint);
+}
+
+.lab-cell:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+}
+
+/* The sums at a grid's right edge stay in view, as the name does at its left. */
+.lab-grid .lab-frozen-end {
+	position: sticky;
+	right: 0;
+	z-index: 1;
+	background: var(--admin-card);
+	box-shadow: -1px 0 0 var(--admin-line-strong);
+}
+
+.lab-grid thead .lab-frozen-end {
+	z-index: 3;
+	background: var(--admin-well);
+}
+
+/* The entries behind a cell, placed against the screen under it. */
+.lab-pop {
+	position: fixed;
+	z-index: 60;
+	width: 27rem;
+	max-width: calc(100vw - 1rem);
+	border-color: var(--color-admin);
+	box-shadow: var(--admin-shadow);
+}
+
+.lab-pop__list {
+	overflow: auto;
+	max-height: 18rem;
+}
+
+.lab-row__fig--sm {
+	font-size: 0.9rem;
+}
+
+.lab-card--picked {
+	align-self: start;
+	border-color: var(--color-admin);
+}
+
+/* A wide column and a side card (the day view's rows and the picked day). */
+.lab-cols--side {
+	grid-template-columns: minmax(0, 1fr) 25rem;
+}
+
+/* ── Days, as bars ──────────────────────────────────────────────────────── */
+.lab-days {
+	display: grid;
+	grid-template-columns: 3.25rem minmax(0, 1fr);
+	gap: 0 0.5rem;
+	padding: 0.875rem 0.875rem 0.5rem;
+}
+
+.lab-days__axis {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	height: 9.5rem;
+	color: var(--admin-ink-3);
+	font-size: 0.7rem;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.lab-days__bars {
+	display: flex;
+	align-items: flex-end;
+	gap: 3px;
+	height: 9.5rem;
+	border-bottom: 1px solid var(--admin-line-strong);
+	background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--admin-line) calc(25% - 1px) 25%);
+}
+
+.lab-day {
+	position: relative;
+	min-width: 0;
+	min-height: 2px;
+	flex: 1;
+	padding: 0;
+	border-radius: 3px 3px 0 0;
+	background: var(--admin-line-strong);
+	cursor: pointer;
+}
+
+.lab-day:hover {
+	background: var(--admin-ink-3);
+}
+
+.lab-day--odd,
+.lab-day--odd:hover {
+	background: var(--admin-warn);
+}
+
+.lab-day--sel,
+.lab-day--sel:hover {
+	background: var(--color-admin);
+}
+
+.lab-day--sel::after {
+	position: absolute;
+	inset: -0.4rem -3px -1px;
+	border: 1px solid var(--color-admin);
+	border-radius: 4px;
+	content: "";
+	pointer-events: none;
+}
+
+.lab-day:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+.lab-days__ticks {
+	display: flex;
+	grid-column: 2;
+	justify-content: space-between;
+	padding-top: 0.3rem;
+	color: var(--admin-ink-3);
+	font-size: 0.7rem;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 63.99rem) {
+	.lab-cols--side {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* A card's heading and its chip take a line each when one line is too short. */
+	.lab-card__head {
+		flex-wrap: wrap;
+	}
+
+	/* A phone has room for one frozen edge, and the name is it. */
+	.lab-grid .lab-frozen-end {
+		position: static;
+	}
+
+	/* Ten weeks of bars do not fit a phone: every other tick is dropped. */
+	.lab-days__ticks span:nth-child(even) {
+		display: none;
+	}
+}

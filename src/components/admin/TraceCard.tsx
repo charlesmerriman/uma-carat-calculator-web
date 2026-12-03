@@ -19,41 +19,12 @@ import { formatDate } from "../../utils/dateFormat"
 import type { IncomePart } from "../../utils/incomeProjection"
 import { rawSum, type IncomeCurrency, type IncomeWorking } from "../../utils/incomeWorking"
 import { openAdminEditor } from "./adminSelection"
+import { ENTRY_RESOURCE, INCOME_LABELS as LABELS, incomeAmounts as amounts } from "./incomeLines"
 import { useIncomeTrace } from "./traceStore"
 
-const LABELS: Record<string, string> = {
-	daily: "Daily carats",
-	team_trials: "Team Trials",
-	club_rank: "Club rank",
-	login_and_gifts: "Login and gifts",
-	misc_earnings: "Misc earnings",
-	daily_carat_pack: "Daily carat pack",
-	training_pass: "Training pass",
-	shop_tickets: "Shop tickets",
-	events: "Event rewards",
-	champions_meeting: "Champions Meetings, at your rank",
-	league_of_heroes: "League of Heroes, at your rank",
-	purchases: "Campaign purchases",
-}
-
-/** Where a ledger entry's record is opened. */
-const ENTRY_RESOURCE: Record<string, string> = {
-	event: "gameevent",
-	champions_meeting: "championsmeeting",
-	league_of_heroes: "leagueofheroes",
-}
-
+// The parts' names, the record behind an entry and "what it pays" are
+// incomeLines.ts's, shared with the Lab's Ledger.
 const round = (value: number) => Math.round(value).toLocaleString("en-US")
-
-function amounts(part: Pick<IncomePart, "freeCarats" | "paidCarats" | "umaTickets" | "supportTickets" | "ssrShards">): string {
-	const out: string[] = []
-	if (part.freeCarats) out.push(`${round(part.freeCarats)} carats`)
-	if (part.paidCarats) out.push(`${round(part.paidCarats)} paid carats`)
-	if (part.umaTickets) out.push(`${round(part.umaTickets)} uma tickets`)
-	if (part.supportTickets) out.push(`${round(part.supportTickets)} support tickets`)
-	if (part.ssrShards) out.push(`${round(part.ssrShards)} SSR shards`)
-	return out.join(", ")
-}
 
 const PAYS: Record<IncomeCurrency, [string, string]> = {
 	freeCarats: ["carat", "carats"],
