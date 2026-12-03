@@ -77,11 +77,15 @@ export interface ChampionsMeeting {
 	has_guide?: boolean
 	/**
 	 * Who may read that guide: "supporters", "public", or null for no guide or
-	 * a Private one. With `guide_tools_public`, what the PvP page opens to a
-	 * reader without early access (hooks/usePvpAccess.ts). Optional, as above.
+	 * a Private one. A Supporters guide is the one thing the PvP page holds
+	 * back from a reader without early access (hooks/usePvpAccess.ts).
+	 * Optional, as above.
 	 */
 	guide_visibility?: "supporters" | "public" | null
-	/** Whether My team and the Gallery open to everyone with it (Public only). */
+	/**
+	 * The retired "My team and Gallery" switch (notes/guide-visibility-plan-2.md):
+	 * still sent, read by nothing, dropped with the API's column.
+	 */
 	guide_tools_public?: boolean
 	/**
 	 * The course the map draws, or null when the event has none yet (or an
@@ -136,11 +140,15 @@ export interface LeagueOfHeroes {
 	has_guide?: boolean
 	/**
 	 * Who may read that guide: "supporters", "public", or null for no guide or
-	 * a Private one. With `guide_tools_public`, what the PvP page opens to a
-	 * reader without early access (hooks/usePvpAccess.ts). Optional, as above.
+	 * a Private one. A Supporters guide is the one thing the PvP page holds
+	 * back from a reader without early access (hooks/usePvpAccess.ts).
+	 * Optional, as above.
 	 */
 	guide_visibility?: "supporters" | "public" | null
-	/** Whether My team and the Gallery open to everyone with it (Public only). */
+	/**
+	 * The retired "My team and Gallery" switch (notes/guide-visibility-plan-2.md):
+	 * still sent, read by nothing, dropped with the API's column.
+	 */
 	guide_tools_public?: boolean
 	/**
 	 * The course the map draws, or null when the event has none yet (or an

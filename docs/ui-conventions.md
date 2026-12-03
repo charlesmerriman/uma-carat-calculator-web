@@ -1277,28 +1277,23 @@ takes. Plan and decisions: workspace-root `legend-races-plan.md`.
 `/app/pvp`: one Champions Meeting or League of Heroes event at a time, with its guide
 (`GET /pvp-guides/<kind>/<id>`, `backend/docs/api-reference.md`, "PvP guides").
 
-- **Early access (owner, 2026-10-14): supporters and staff; each guide says what else is
-  open (owner, 2026-11-02, `notes/guide-visibility-plan.md`).** `usePvpAccess()`
-  (`hooks/usePvpAccess.ts`) says WHO: `open`, `pending` (the account is still loading, so a
-  supporter never sees the gate flash; `PvpGuidePage` draws only a "checking" line) or
-  `locked` (`account.early_access`, `benefits.early_access_for`: any paid tier, staff, or the
-  admin's grant). Each event's guide says WHAT, from `/calculator-data`: `guide_visibility`
-  (`"supporters"`, `"public"`, null for none or Private) and `guide_tools_public`. Locked,
-  the page still renders and opens a Public guide's Recommendations
-  (`guideOpenToEveryone`), and its My team, CM Runs and Gallery only with the switch
-  (`toolsOpenToEveryone`); nothing in code opens a guide any more (the rolling free guide
-  and `PVP_OPEN_CM_NUMBER` are gone). The event list offers only Public guides' events
-  (`lockedPvpEvents`, plus whichever event a link opened) and hides "Show past events" when
-  none of them is past; the team window knows only events with My team opened
-  (`lockedTeamEvents`) and its Team button shows only while one is on. Everything else
-  draws `PvpEarlyAccess` in its panel (a link to the nearest Public guide, sign in,
-  Patreon, or "link your Patreon on your account page"), and a locked guide is never
-  fetched. A bare `/app/pvp` skips the tab's remembered address while locked and lands on
-  `lockedLandingEvent` (the Public guide running now, else the next, else the latest). The
-  API refuses a Supporters guide and its comments itself (a 403 `supporters_only`, which
-  `usePvpGuide` reads as `locked` and the page draws as the card); My team and the Gallery
-  are page-only gates. The team window and the navbar's Team button follow the same
-  answer (`TeamDrawerProvider`'s `available`).
+- **Early access holds back ONE thing: a site guide set to Supporters** (Henry and the owner,
+  2026-12-03, `notes/guide-visibility-plan-2.md`; round 1 was `notes/guide-visibility-plan.md`).
+  `usePvpAccess()` (`hooks/usePvpAccess.ts`) says WHO: `open`, `pending` (the account is still
+  loading, so a supporter never sees the card flash; `PvpGuidePage` draws only a "checking"
+  line) or `locked` (`account.early_access`, `benefits.early_access_for`: any paid tier, staff,
+  or the admin's grant). Each event's guide says WHAT, from `/calculator-data`:
+  `guide_visibility` (`"supporters"`, `"public"`, null for none or Private). Locked, the page is
+  the supporter's page but for one panel: on Recommendations, with the site's guide chosen and
+  `guideForSupporters(event)`, the Site guide / Community guides switch is drawn and
+  `PvpEarlyAccess` under it (a link to the nearest Public guide, `nearestFreeGuideEvent`, sign
+  in, Patreon, or "link your Patreon on your account page"), and that guide is never fetched.
+  Every event is listed, My team, CM Runs (an account still) and the Gallery are open, a bare
+  `/app/pvp` lands where it does for a supporter, and the team window and the navbar's Team
+  button wait only for the account (`TeamDrawerProvider`'s `available`). The API refuses a
+  Supporters guide and its comments itself (a 403 `supporters_only`, which `usePvpGuide` reads
+  as `locked` and the page draws as the card). Nothing in code opens a guide (the rolling free
+  guide, `PVP_OPEN_CM_NUMBER` and the "My team and Gallery" switch are gone).
 
 - **The event lives in the URL**: `?event=cm-12` / `loh-7`, the event's database id
   (`utils/pvpEvent.ts`). `refForRaceEvent` is the ONE place that maps `event_type` to the
@@ -1917,13 +1912,13 @@ Players' own PvP guides (notes/community-guides-plan.md, 2026-11-28), inside the
 Recommendations view, never a tab of their own (owner, 2026-11-27).
 
 - **The switch.** "Site guide / Community guides" is the first row of Recommendations, drawn
-  for every reader, guests included, since 2026-12-01 (early access before), wherever that view
-  is open to them: on a Supporters guide a locked reader gets the early-access card and no
-  switch (the owner's call). The site's guide is the default. `GuideSwitch` (in `PvpGuidePage`)
+  for every reader, guests included, on every event (2026-12-03; early access before
+  2026-12-01, and not on a Supporters guide's event until 2026-12-03): on a Supporters guide a
+  reader without early access gets the switch with the early-access card under it. The site's
+  guide is the default. `GuideSwitch` (in `PvpGuidePage`)
   shows the event's count from the list's own route (`useGuideFeed`, kept a minute).
 - **The address.** `?guides=community` is the list, `&guide=<public_id>` one guide, `&sort=new`
-  the list's other order (Top is the default and stays out of the address). A link to them for
-  a reader without access shows the early-access card. "Copy link" copies the post's
+  the list's other order (Top is the default and stays out of the address). "Copy link" copies the post's
   `/post/<public_id>` while a guide is open, else the list's address.
 - **One lazy chunk** (`loadCommunityGuides.ts`): the list, its rows and the reader. A row is the
   gallery's row with the guide's title leading, three lead umas (most stars first, from the API)

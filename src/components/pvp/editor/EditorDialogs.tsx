@@ -63,32 +63,29 @@ const VISIBILITY_CHOICES: Array<{ value: GuideVisibility; icon: LucideIcon; text
 ]
 
 /**
- * Who may read the guide, and on a Public guide whether My team and the
- * Gallery open to everyone with it. The switch shows only under Public:
- * supporters have both anyway, and the API refuses it anywhere else. Opened
+ * Who may read the guide. Only the guide: My team, CM Runs, the Gallery and
+ * the community guides are open to everyone on every event, whatever this
+ * says (notes/guide-visibility-plan-2.md retired their switch). Opened
  * on a Private guide (the header's Publish), Supporters is picked to start,
  * the step every published guide took before. Leaving Private shows the
  * checklist and refuses while the last save was refused, as publishing did.
  */
-export function VisibilityDialog({ visibility, toolsPublic, missing, errors, onConfirm, onClose }: {
+export function VisibilityDialog({ visibility, missing, errors, onConfirm, onClose }: {
 	visibility: GuideVisibility
-	toolsPublic: boolean
 	missing: ChecklistItem[]
 	errors: Map<EditorTab, number>
-	onConfirm: (visibility: GuideVisibility, toolsPublic: boolean) => Promise<string | null>
+	onConfirm: (visibility: GuideVisibility) => Promise<string | null>
 	onClose: () => void
 }) {
 	const [choice, setChoice] = useState<GuideVisibility>(visibility === "private" ? "supporters" : visibility)
-	const [tools, setTools] = useState(toolsPublic)
 	const [busy, setBusy] = useState(false)
 	const [problem, setProblem] = useState<string | null>(null)
 	const hasErrors = [...errors.values()].some((count) => count > 0)
 	const leavingPrivate = visibility === "private" && choice !== "private"
-	const toolsChosen = choice === "public" && tools
-	const unchanged = choice === visibility && toolsChosen === toolsPublic
+	const unchanged = choice === visibility
 	const confirm = async () => {
 		setBusy(true)
-		const refused = await onConfirm(choice, toolsChosen)
+		const refused = await onConfirm(choice)
 		setBusy(false)
 		if (refused) setProblem(refused)
 		else onClose()
@@ -118,15 +115,6 @@ export function VisibilityDialog({ visibility, toolsPublic, missing, errors, onC
 									<span className={SUBTLE}>{text}</span>
 								</span>
 							</label>
-							{value === "public" && choice === "public" && (
-								<label className="mt-2.5 ml-6 flex cursor-pointer items-start gap-2 border-t border-dashed border-gray-700 pt-2.5 text-gray-200">
-									<input type="checkbox" checked={tools} onChange={(change) => setTools(change.target.checked)} className="mt-1" />
-									<span className="flex flex-col">
-										Also open My team and the Gallery for this event to everyone.
-										<span className={SUBTLE}>Supporters always have them.</span>
-									</span>
-								</label>
-							)}
 						</div>
 					))}
 				</fieldset>

@@ -9,27 +9,21 @@
  *
  * `available` is false on the PvP page's My team view (?view=team), where the
  * builder already shows the team; the open state is kept, so the drawer comes
- * back on the next page. For anyone the PvP page is still locked to (early
- * access, hooks/usePvpAccess.ts) it is true only while an event they can
- * build a team for (lockedTeamEvents: a Public guide with My team opened) has
- * not ended; the window then shows those events alone. Never while the
- * account or the calculator data is loading, which is also how the
- * prerendered page has it, so the clock is read only after load.
+ * back on the next page. My team is open to everyone on every event since
+ * 2026-12-03 (notes/guide-visibility-plan-2.md), so the only wait is the
+ * account (`pending`), which is also how the prerendered page has it.
  */
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { useLocation } from "react-router-dom"
 import { TeamDrawerContext, isMyTeamView, type TeamDrawerContextType } from "./TeamDrawerContext"
-import { lockedTeamEvents, usePvpAccess } from "../hooks/usePvpAccess"
-import { useCalculatorData } from "./CalculatorContext"
-import { hasEnded, raceEventsInOrder } from "../utils/pvpGuide"
+import { usePvpAccess } from "../hooks/usePvpAccess"
 
 const STORAGE_KEY = "uma-planner-team-drawer"
 
 export function TeamDrawerProvider({ children }: { children: ReactNode }) {
 	const location = useLocation()
 	const access = usePvpAccess()
-	const { championsMeetingData, leagueOfHeroesData, isLoading } = useCalculatorData()
 	const [open, setOpenState] = useState(false)
 
 	useEffect(() => {
@@ -42,13 +36,7 @@ export function TeamDrawerProvider({ children }: { children: ReactNode }) {
 	}, [])
 
 	const value = useMemo<TeamDrawerContextType>(() => {
-		const allowed =
-			access === "open" ||
-			(access === "locked" &&
-				!isLoading &&
-				lockedTeamEvents(raceEventsInOrder(championsMeetingData, leagueOfHeroesData)).some(
-					(event) => !hasEnded(event, new Date())
-				))
+		const allowed = access !== "pending"
 		return {
 			open,
 			setOpen: (next: boolean) => {
@@ -62,7 +50,7 @@ export function TeamDrawerProvider({ children }: { children: ReactNode }) {
 			},
 			available: allowed && !isMyTeamView(location.pathname, location.search),
 		}
-	}, [open, access, isLoading, championsMeetingData, leagueOfHeroesData, location.pathname, location.search])
+	}, [open, access, location.pathname, location.search])
 
 	return <TeamDrawerContext.Provider value={value}>{children}</TeamDrawerContext.Provider>
 }

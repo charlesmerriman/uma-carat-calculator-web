@@ -46,9 +46,13 @@ export function guideDocumentPut(guideId: number, body: GuideDocumentPut): Promi
 	return send("PUT", `/pvp-guides/${guideId}/document`, body)
 }
 
-/** Who may read the guide; `toolsPublic` only with "public" (the API refuses it otherwise). */
-export function guideSetVisibility(guideId: number, visibility: GuideVisibility, toolsPublic: boolean): Promise<Response> {
-	return send("PATCH", `/pvp-guides/${guideId}`, { visibility, tools_public: toolsPublic })
+/**
+ * Who may read the guide. The "My team and Gallery" switch is retired (they
+ * are open on every event, notes/guide-visibility-plan-2.md), so the body is
+ * the setting alone; the API reads a missing `tools_public` as off.
+ */
+export function guideSetVisibility(guideId: number, visibility: GuideVisibility): Promise<Response> {
+	return send("PATCH", `/pvp-guides/${guideId}`, { visibility })
 }
 
 export function guideDelete(guideId: number): Promise<Response> {

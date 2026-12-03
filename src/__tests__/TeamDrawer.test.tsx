@@ -23,12 +23,12 @@ const LIBRA = {
 // Card 302's first banner lands in the middle of Libra Cup.
 const SUPPORT_BANNERS = [{ banner_timeline: { start_date: "2050-01-01T12:00:00Z" }, support_cards: [{ id: 302 }] }]
 
-// An event whose Public guide opened My team and the Gallery to everyone
-// (usePvpAccess.ts lockedTeamEvents), the one a locked reader may build a
-// team for; listed only by the tests that need it.
-const OPEN = {
+// A later event whose guide is for supporters: its My team is open to
+// everyone anyway (guide-visibility-plan-2.md); listed only by the tests
+// that need it.
+const SUPPORTERS = {
 	...LIBRA, id: 21, cm_number: 21, name: "Capricorn Cup",
-	has_guide: true, guide_visibility: "public", guide_tools_public: true,
+	has_guide: true, guide_visibility: "supporters",
 } as RaceEvent
 let cmEvents: RaceEvent[] = [LIBRA]
 
@@ -137,15 +137,15 @@ describe("TeamDrawerButton, locked (early access)", () => {
 			</MemoryRouter>
 		)
 
-	it("is hidden while no event with My team open is on", () => {
-		access.value = "locked"
+	it("is hidden while the account loads", () => {
+		access.value = "pending"
 		const { container } = renderButton()
 		expect(container).toBeEmptyDOMElement()
 	})
 
-	it("shows while an event with My team open is on", () => {
+	it("shows without early access, whatever the guides' settings", () => {
 		access.value = "locked"
-		cmEvents = [LIBRA, OPEN]
+		cmEvents = [LIBRA, SUPPORTERS]
 		renderButton()
 		expect(screen.getByRole("button", { name: "Show your PvP team" })).toBeInTheDocument()
 	})
@@ -161,15 +161,15 @@ describe("TeamDrawer", () => {
 		expect(useRosterSpy).toHaveBeenLastCalledWith(true)
 	})
 
-	it("shows and offers only events with My team open while locked", () => {
+	it("shows and offers every event without early access, a Supporters guide's included", () => {
 		access.value = "locked"
-		cmEvents = [LIBRA, OPEN]
+		cmEvents = [LIBRA, SUPPORTERS]
 		renderDrawer(teamsValue([team("a", { name: "Libra team" }), team("b", { event: 21, name: "Capricorn team" })]))
 		const select = screen.getByRole("combobox", { name: "Which event and team to show" })
-		expect(select).toHaveDisplayValue("Next event (auto): CM 21")
-		expect(within(select).queryByText(/Libra team/)).not.toBeInTheDocument()
+		expect(select).toHaveDisplayValue("Next event (auto): CM 19")
+		expect(within(select).getByText(/Libra team/)).toBeInTheDocument()
 		expect(within(select).getByText(/Capricorn team/)).toBeInTheDocument()
-		expect(screen.getByRole("link", { name: /Go to PvP/ })).toHaveAttribute("href", "/app/pvp?event=cm-21")
+		expect(screen.getByRole("link", { name: /Go to PvP/ })).toHaveAttribute("href", "/app/pvp?event=cm-19")
 	})
 
 	it("shows the team for the running event, editable, with a way to the PvP page", () => {
