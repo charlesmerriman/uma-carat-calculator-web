@@ -15,12 +15,12 @@
  * counts and rates, only when it adds up to the line (utils/incomeWorking.ts).
  */
 
-import { formatDate } from "../../utils/dateFormat"
+import { formatDate, formatUtcDay } from "../../utils/dateFormat"
 import type { IncomePart } from "../../utils/incomeProjection"
 import { rawSum, type IncomeCurrency, type IncomeWorking } from "../../utils/incomeWorking"
 import { openAdminEditor } from "./adminSelection"
 import { ENTRY_RESOURCE, INCOME_LABELS as LABELS, incomeAmounts as amounts } from "./incomeLines"
-import { useIncomeTrace } from "./traceStore"
+import { useIncomeTrace, type IncomeTrace } from "./traceStore"
 
 // The parts' names, the record behind an entry and "what it pays" are
 // incomeLines.ts's, shared with the Lab's Ledger.
@@ -57,10 +57,35 @@ const Working = ({ working, part }: { working: IncomeWorking; part: IncomePart }
 	)
 }
 
+/** The monthly tiles' own figures, as the tiles show them. SR shards are theirs alone: the engine's parts don't carry them. */
+const MonthlyFigures = ({ monthly }: { monthly: NonNullable<IncomeTrace["monthly"]> }) => (
+	<p className="text-(--admin-ink)">
+		{[
+			`${round(monthly.carats)} carats`,
+			`${round(monthly.umaTickets)} uma tickets`,
+			`${round(monthly.supportTickets)} support tickets`,
+			`${round(monthly.ssrShards)} SSR shards`,
+			`${round(monthly.srShards)} SR shards`,
+		].join(", ")} a month
+	</p>
+)
+
 export const TraceCard = ({ id }: { id: string | null }) => {
 	const trace = useIncomeTrace()
 	if (!trace || trace.id !== id) return <p className="text-sm text-(--admin-ink-3)">Pick a row on the Calculator to see where its income comes from.</p>
-	const { breakdown } = trace
+	const { breakdown, monthly } = trace
+	// The monthly window ends on a UTC midnight: read locally it would name the day before, west of Greenwich.
+	const end = trace.utcDay ? formatUtcDay(new Date(trace.end)) : formatDate(trace.end)
+	if (monthly && !monthly.agrees) {
+		return (
+			<div className="flex flex-col gap-3 text-sm">
+				<MonthlyFigures monthly={monthly} />
+				<p role="alert" className="admin-error">
+					The tiles add their income up themselves, and the engine's breakdown to {end} comes to something else ({amounts(breakdown.totals)} over {monthly.months} months), so the parts are not listed.
+				</p>
+			</div>
+		)
+	}
 	const shown = breakdown.parts.filter((part) => amounts(part) !== "")
 	const recordOf = (part: IncomePart): [string, number] | null => {
 		if (part.key === "club_rank" && trace.clubRankId) return ["clubrank", trace.clubRankId]
@@ -69,10 +94,13 @@ export const TraceCard = ({ id }: { id: string | null }) => {
 	}
 	return (
 		<div className="flex flex-col gap-3 text-sm">
+			{monthly && <MonthlyFigures monthly={monthly} />}
 			<p className="text-(--admin-ink-2)">
-				Income up to {formatDate(trace.end)}, before any spending: <span className="text-(--admin-ink)">{amounts(breakdown.totals)}</span>
+				Income up to {end}, before any spending{monthly ? " and with no campaign purchases" : ""}: <span className="text-(--admin-ink)">{amounts(breakdown.totals)}</span>
+				{monthly && `. The tiles are this over ${monthly.months} months.`}
 			</p>
-			{(["recurring", "dated"] as const).map((kind) => (
+			{/* A kind with nothing in it (no dated income before this end) gets no heading. */}
+			{(["recurring", "dated"] as const).filter((kind) => shown.some((part) => part.kind === kind)).map((kind) => (
 				<section key={kind} aria-label={kind === "recurring" ? "Every day" : "On their dates"} className="flex flex-col gap-1.5">
 					<h3 className="text-xs font-semibold text-(--admin-ink-3)">{kind === "recurring" ? "Every day" : "On their dates"}</h3>
 					<ul className="flex flex-col gap-1.5">

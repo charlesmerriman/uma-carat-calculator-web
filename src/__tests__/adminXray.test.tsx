@@ -15,6 +15,7 @@ import { AdminBar } from "../components/admin/AdminBar"
 import { EditorCard } from "../components/admin/EditorCard"
 import { closeAdminEditor, currentAdminSelection, selectAdminTarget, useAdminSelectionSerial } from "../components/admin/adminSelection"
 import { resetAdminXrayForTests, setAdminXray } from "../components/admin/adminXray"
+import { useXrayTarget } from "../hooks/useAdminTarget"
 import { clearAdminFlags, resetAdminModeStoreForTests, setAdminMode, setAdminView } from "../services/adminModeStore"
 import { resetTrayForTests } from "../services/adminTray"
 import { labKeys, type LabDateRow, type LabDates } from "../services/labSnapshot"
@@ -198,6 +199,21 @@ describe("X-ray", () => {
 		expect(await screen.findByRole("alert")).toHaveTextContent("The date working is part of the Lab, which this account can't open.")
 		fireEvent.click(screen.getByRole("tab", { name: "Record" }))
 		expect(await screen.findByRole("region", { name: "Stored" })).toBeInTheDocument()
+	})
+
+	it("marks a figure only while Admin view and X-ray are both on", () => {
+		const Tiles = () => <div data-testid="tiles" {...useXrayTarget("trace", "monthly")} />
+		render(<Tiles />)
+		const tiles = screen.getByTestId("tiles")
+		// Admin view on, X-ray off: the tiles are not a record, so nothing marks them.
+		expect(tiles).not.toHaveAttribute("data-admin")
+		expect(tiles).not.toHaveAttribute("tabindex")
+		act(() => setAdminXray(true))
+		expect(tiles).toHaveAttribute("data-admin", "trace:monthly")
+		// X-ray left on from last time, Admin view off: a player's markup, byte for byte.
+		act(() => setAdminView(false))
+		expect(tiles).not.toHaveAttribute("data-admin")
+		expect(tiles).not.toHaveAttribute("tabindex")
 	})
 
 	it("a save marks the date working stale, so an open X-ray reads it again", async () => {

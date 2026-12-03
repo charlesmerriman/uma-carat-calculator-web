@@ -3443,7 +3443,16 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   page: it reads the targets Admin view already has. The date working is the Lab's route,
   so an account without the Lab reads a sentence there. Every site write invalidates the
   date working (`afterWrite`), since X-ray shows it with no Lab page mounted. A planner
-  row's figures open the trace card with or without the switch.
+  row's figures open the trace card with or without the switch. Two figures are targets
+  only while X-ray is on (`useXrayTarget` / `useXrayOn` in `hooks/useAdminTarget.ts`, which
+  answer nothing unless Admin view AND the switch are on): the Average Monthly Income
+  tiles (`trace:monthly`) and a day on the forecast chart (`trace:day-<ms>`, a click on the
+  carats plot, handed up through `ForecastPlot`'s `onPickDay`, which a player's chart never
+  receives). `TraceBridge` answers both. The tiles keep their own sum
+  (`averageMonthlyIncome`, the hook's body as a plain function): the bridge sets the
+  engine's breakdown to `monthlyWindowEnd`, with no campaign purchases, beside it at the
+  same `now`, checks that it divides down to the tiles' figures, and the card lists the
+  parts only when it does. `incomeBreakdown.test.tsx` holds that agreement over 150 clocks.
 - **The Lab** (`panel/lab/`, at `/app/admin/lab`, `notes/data-lab-plan.md`): the content
   tables as one snapshot (`services/labSnapshot.ts`, `GET /site-admin/lab/snapshot`, kept
   until `lab/as-of` reports a newer write or the editor refreshes; a site save invalidates

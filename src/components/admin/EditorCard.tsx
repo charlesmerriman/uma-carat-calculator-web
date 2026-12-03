@@ -305,7 +305,7 @@ export const EditorCard = () => {
 		<div data-admin-chrome="" data-admin-editor="" data-side={side} role="dialog" aria-modal="false" aria-label="Editor" className="admin-editor">
 			{selection.kind === "record" && selection.resource === "trace" ? (
 				// A planner row's "where this comes from" (PR 16): the trace, not a record.
-				<PlainScreen title="Where this comes from" side={side} onSwap={swap}>
+				<PlainScreen title={selection.id === "monthly" ? "Average monthly income" : "Where this comes from"} side={side} onSwap={swap}>
 					<TraceCard id={selection.id} />
 				</PlainScreen>
 			) : selection.kind === "record" && selection.xray && selection.id !== null ? (

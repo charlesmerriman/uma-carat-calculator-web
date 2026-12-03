@@ -8,6 +8,7 @@ import Select from "react-select"
 import type { SingleValue, CSSObjectWithLabel, StylesConfig } from "react-select"
 import { Trophy, Gift, Diamond, TrendingUp, Sword, Crown, Carrot, Dumbbell, Ticket, Star, Sparkles, ChevronDown } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
+import { useXrayTarget } from "../../hooks/useAdminTarget"
 import { useAverageMonthlyIncome } from "../../hooks/useAverageMonthlyIncome"
 import { UncapCrystalsPanel } from "./UncapCrystalsPanel"
 import { ProjectionSettings } from "./ProjectionSettings"
@@ -403,6 +404,9 @@ export const IncomeForm = () => {
 		incomeLedger,
 		constants: calculationConstants,
 	})
+
+	// With Admin view's X-ray on, the tiles open what they are made of (TraceBridge). Nothing otherwise.
+	const monthlyTarget = useXrayTarget("trace", "monthly")
 
 	// Open by default on desktop, collapsed on mobile — this panel is roughly a
 	// screen and a half tall on a phone, and the banner sheet below it is what
@@ -867,7 +871,7 @@ export const IncomeForm = () => {
 							    NumberFlowGroup: each figure sits in its own grid cell, so one
 							    growing a digit never moves another, which is the only thing
 							    a group coordinates. */}
-							<div className="mx-auto w-full max-w-[34rem] flex-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-700 @income-wide:max-w-none @income-wide:grid-cols-5">
+							<div {...monthlyTarget} className="mx-auto w-full max-w-[34rem] flex-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-700 @income-wide:max-w-none @income-wide:grid-cols-5">
 								{monthlyItems.map((item) => (
 									<div
 										key={item.label}
