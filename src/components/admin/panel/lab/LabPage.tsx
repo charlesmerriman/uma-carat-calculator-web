@@ -23,7 +23,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { CalendarSearch, Coins, LayoutGrid, ListChecks, RefreshCw, Table2, type LucideIcon } from "lucide-react"
 import { refreshCatalogueIfMounted } from "../../../../services/catalogueRefresh"
 import { refreshLab, useLabDates, useLabFreshness, useLabSnapshot } from "../../../../services/labSnapshot"
-import { formatDate, formatTime } from "../../../../utils/dateFormat"
+import { formatDate, formatTime, localZoneName } from "../../../../utils/dateFormat"
 import { OguriSpinner } from "../../../OguriSpinner"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_ICON, ADMIN_SMALL, adminCount } from "../../form/adminStyles"
@@ -57,6 +57,7 @@ const LOOK: readonly Tool[] = [
 const CHECK_FORMAT: StepFormat = {
 	day: (iso) => (iso ? formatDate(iso) : "–"),
 	instant: (iso) => (iso ? `${formatDate(iso)} ${formatTime(iso)}` : "–"),
+	zone: (iso) => localZoneName(iso),
 }
 
 const LabPage = () => {

@@ -15,6 +15,7 @@ import type { LabDateRow, LabField, LabRow, LabSnapshot, LabTable } from "../ser
 const format: StepFormat = {
 	day: (iso) => (iso ? iso.slice(0, 10) : "–"),
 	instant: (iso) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)}` : "–"),
+	zone: () => "UTC",
 }
 
 const field = (name: string, type: LabField["type"] = "datetime", resource?: string): LabField => ({ name, label: name, type, editable: true, resource })
@@ -52,12 +53,15 @@ describe("each check", () => {
 		expect(found("end-before-start", { snapshot: snapshotOf(table("storyevent", [field("jp_start_at"), field("jp_end_at")], [{ id: 5, jp_start_at: "2026-10-13T03:00:00Z", jp_end_at: null }])) })).toEqual([])
 	})
 
-	it("a confirmed date off the daily reset, one line per record", () => {
+	it("a confirmed banner date off the daily reset, one line per record, on the UTC clock", () => {
 		const windows = (start: string, end: string) => snapshotOf(table("bannertimeline", DATE_FIELDS, [{ id: 3, label: "Hokko Tarumae", global_start_date: start, global_end_date: end }]))
 		const bad = found("confirmed-off-reset", { snapshot: windows("2026-10-24T06:00:00Z", "2026-11-01T06:00:00Z") })
 		expect(bad).toHaveLength(1)
-		expect(bad[0].note).toBe("Global start 2026-10-24 06:00, Global end 2026-11-01 06:00. A window opens at 22:00:00 UTC and closes at 21:59:59")
+		expect(bad[0].note).toBe("Global start 2026/10/24 06:00 UTC, Global end 2026/11/1 06:00 UTC. A window opens at 22:00 UTC and closes at 21:59:59")
 		expect(found("confirmed-off-reset", { snapshot: windows("2026-10-24T22:00:00Z", "2026-11-01T21:59:59Z") })).toEqual([])
+		// A Champions Meeting's confirmed dates sit at midnight UTC: another convention, not judged.
+		const races = snapshotOf(table("championsmeeting", DATE_FIELDS, [{ id: 16, global_start_date: "2026-07-15T00:00:00Z", global_end_date: "2026-07-21T00:00:00Z" }]))
+		expect(found("confirmed-off-reset", { snapshot: races })).toEqual([])
 	})
 
 	it("a predicted row older than the newest confirmed one, per calendar", () => {

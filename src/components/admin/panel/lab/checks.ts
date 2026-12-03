@@ -25,6 +25,7 @@
  */
 
 import type { LabDateRow, LabRow, LabSnapshot, LabTable } from "../../../../services/labSnapshot"
+import { formatUtcDay } from "../../../../utils/dateFormat"
 import { ruleWords } from "../scheduleLayout"
 import type { StepFormat } from "./datesModel"
 
@@ -67,6 +68,13 @@ const fromDate = (row: LabDateRow, note: string): CheckItem => ({ resource: row.
 /** A stored instant's UTC clock time, "22:00:00". */
 const utcClock = (iso: string) => new Date(iso).toISOString().slice(11, 19)
 
+/**
+ * An instant on the UTC clock, "2026/10/24 06:00 UTC". The reset check is
+ * about a UTC hour, so its note is written on that clock and says so; the
+ * viewer's own clock would put "6:00 AM" beside "22:00 UTC".
+ */
+const utcStamp = (iso: string) => `${formatUtcDay(new Date(iso))} ${utcClock(iso).slice(0, 5)} UTC`
+
 /** Field pairs that are a start and its end: "jp_start_date" and "jp_end_date", "global_start_at" and "global_end_at". */
 function startEndPairs(table: LabTable): Array<[string, string]> {
 	const names = new Set(table.fields.filter((field) => field.type === "datetime" || field.type === "date").map((field) => field.name))
@@ -101,18 +109,23 @@ export const CHECKS: readonly Check[] = [
 	},
 	{
 		key: "confirmed-off-reset",
-		title: "A confirmed date off the daily reset",
-		// A window opens at 22:00:00 UTC and closes at 21:59:59 UTC. A confirmed
-		// date typed at another hour makes every prediction after it start there too.
-		run: ({ snapshot, format }) => CALENDARS.flatMap((resource) => (tableOf(snapshot, resource)?.rows ?? []).flatMap((row) => {
+		title: "A confirmed banner date off the daily reset",
+		// A banner window opens at 22:00:00 UTC and closes at 21:59:59 UTC. A
+		// confirmed date typed at another hour is almost always a slip.
+		//
+		// BANNER WINDOWS ONLY, measured on the real data (2026-12-03): 71 of 72
+		// confirmed windows sit on the reset, while 16 of 21 confirmed Champions
+		// Meetings are stored at midnight UTC, start and end. That is another
+		// convention, not 32 mistakes, so the races are not judged here.
+		run: ({ snapshot }) => (tableOf(snapshot, "bannertimeline")?.rows ?? []).flatMap((row) => {
 			// One line per record, whichever of its two dates are off.
 			const off: string[] = []
 			const start = text(row, "global_start_date")
 			const end = text(row, "global_end_date")
-			if (start && utcClock(start) !== "22:00:00") off.push(`Global start ${format.instant(start)}`)
-			if (end && utcClock(end) !== "21:59:59") off.push(`Global end ${format.instant(end)}`)
-			return off.length > 0 ? [item(resource, row, `${off.join(", ")}. A window opens at 22:00:00 UTC and closes at 21:59:59`)] : []
-		})),
+			if (start && utcClock(start) !== "22:00:00") off.push(`Global start ${utcStamp(start)}`)
+			if (end && utcClock(end) !== "21:59:59") off.push(`Global end ${utcStamp(end)}`)
+			return off.length > 0 ? [item("bannertimeline", row, `${off.join(", ")}. A window opens at 22:00 UTC and closes at 21:59:59`)] : []
+		}),
 	},
 	{
 		key: "predicted-before-confirmed",
