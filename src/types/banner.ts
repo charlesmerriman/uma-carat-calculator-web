@@ -55,8 +55,14 @@ export interface BannerTimeline {
 	// are complete without them.
 	schedule_offset_days: number
 	applied_offset_days: number
+	// The API also sends a banner's relative offset here; only the Timeline's
+	// type (BannerTimelineForViewing) declares it, since nothing reads it off
+	// this one. `applied_offset_days` can be a decimal once a rule reaches it.
 	image: string
 }
+
+/** Which of a banner's dates a relative offset counts from or places. */
+export type OffsetPoint = "start" | "end"
 
 /**
  * The card's earliest JP banner appearance, which is what selector eligibility
@@ -285,9 +291,22 @@ export interface BannerTimelineForViewing {
 	jp_end_date: string | null
 	global_start_date: string | null
 	global_end_date: string | null
-	// See BannerTimeline for what these two mean.
+	// See BannerTimeline for what the first two mean. The rest are a
+	// relative offset (notes/relative-offsets-plan.md): this banner's own
+	// start or end is placed `offset_relative_days` after the reference
+	// banner's start or end, and the API works out the offset that makes it
+	// true. `rule_offset_days` is that number (a decimal such as 5.04; null
+	// with no rule or when the rule can't apply), `rule_met` whether the
+	// final dates obey it (null with no rule). One rule or a plain offset per
+	// banner, never both.
 	schedule_offset_days: number
 	applied_offset_days: number
+	offset_relative_to: number | null
+	offset_reference_point: OffsetPoint
+	offset_own_point: OffsetPoint
+	offset_relative_days: number
+	rule_offset_days: number | null
+	rule_met: boolean | null
 	// Null when a banner has no art uploaded yet (common for far-future,
 	// still-predicted banners); the DRF ImageField serializes empty as null.
 	image: string | null
