@@ -3455,7 +3455,13 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   offset's reach) and lays the API's `steps` out as sentences: it never works a date
   out, the rule's sentence is the Schedule board's `ruleWords`, and a name inside a step
   picks that row. `useOpenRecord` (`lab/openRecord.ts`) is how every Lab tool opens a
-  record: the side editor in Admin view, the record's panel page otherwise.
+  record: the side editor in Admin view, the record's panel page otherwise. Checks
+  (`checks.ts`, `LabChecks.tsx`) are pure functions over the snapshot and the Dates rows,
+  run once by `LabPage` and shared by the tool, the Overview's summary and the count on
+  the tool's name. A check lists records with one line on what is wrong, reads the API's
+  worked-out values (never re-runs the offset walk), and finds nothing when its table is
+  not in the snapshot. A new check is one entry in `CHECKS` and one failing and one
+  passing fixture in `labChecks.test.tsx`.
 - **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
   impact route's answer for the edits as they stand (keyed by them, asked once they settle):
   dates that move, the bot's posts, removals, notes.

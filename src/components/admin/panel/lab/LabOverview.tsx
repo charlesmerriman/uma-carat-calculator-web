@@ -15,11 +15,12 @@
  */
 
 import { Link } from "react-router-dom"
-import { ChevronRight } from "lucide-react"
+import { Check, ChevronRight } from "lucide-react"
 import type { LabDates, LabRow, LabSnapshot, LabTable } from "../../../../services/labSnapshot"
 import { formatDate } from "../../../../utils/dateFormat"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_SMALL, adminCount, capitalize } from "../../form/adminStyles"
+import type { CheckResult } from "./checks"
 import { reachOf } from "./datesModel"
 
 /** The three calendars one offset pass resolves together, and what a row of each is called. */
@@ -61,7 +62,8 @@ function anchorOf(banners: LabTable | undefined): LabRow | null {
 	return anchor
 }
 
-export const LabOverview = ({ snapshot, dates }: { snapshot: LabSnapshot; dates?: LabDates }) => {
+export const LabOverview = ({ snapshot, dates, checks }: { snapshot: LabSnapshot; dates?: LabDates; checks?: readonly CheckResult[] }) => {
+	const failing = (checks ?? []).filter((result) => result.items.length > 0)
 	// How many other rows each offset moves, by the row's key, from the API's working.
 	const reach = new Map<string, number>()
 	for (const row of dates?.rows ?? []) {
@@ -123,6 +125,36 @@ export const LabOverview = ({ snapshot, dates }: { snapshot: LabSnapshot; dates?
 					<span className="lab-stat__sub">{counted(snapshot.tables.length, "table", "tables")}</span>
 				</div>
 			</div>
+
+			{checks && (
+				<section className={`${ADMIN_CARD} lab-card`} aria-label="Checks">
+					<div className="lab-card__head">
+						Checks
+						{failing.length > 0 && <span className={adminCount("warn")}>{failing.length}</span>}
+						<span className="lab-spacer" />
+						<Link to={`${ADMIN_LAB_PATH}/checks`} className={`${ADMIN_BUTTON} ${ADMIN_SMALL}`}>
+							Open
+							<ChevronRight aria-hidden="true" />
+						</Link>
+					</div>
+					{failing.map((result) => (
+						<div key={result.key} className="lab-row lab-row--short">
+							<span className="lab-row__fig lab-row__fig--count lab-warn">{result.items.length}</span>
+							<div className="lab-row__main">
+								<span className="lab-row__title lab-row__title--plain">{result.title}</span>
+							</div>
+						</div>
+					))}
+					{failing.length === 0 && (
+						<div className="lab-row lab-row--short">
+							<span className="lab-row__fig lab-row__fig--count lab-ok"><Check aria-hidden="true" /></span>
+							<div className="lab-row__main">
+								<span className="lab-row__title lab-row__title--plain">All {checks.length} checks pass</span>
+							</div>
+						</div>
+					)}
+				</section>
+			)}
 
 			<div className="lab-cols" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
 				<section className={`${ADMIN_CARD} lab-card`} aria-label="Offsets in force">
