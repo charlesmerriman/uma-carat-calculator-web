@@ -21,6 +21,7 @@ import { formatDate } from "../utils/dateFormat"
 const FORMAT: StepFormat = {
 	day: (iso) => (iso ? iso.slice(0, 10) : "–"),
 	instant: (iso) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)}` : "–"),
+	zone: () => "UTC",
 }
 
 const HELIOS = { resource: "bannertimeline", id: 70, label: "Daitaku Helios" }
@@ -108,6 +109,8 @@ describe("a date's working", () => {
 		expect(words(steps[3].lines[0])).toBe("417 × 0.664 = 276.89 days")
 		expect(words(steps[6].lines[0])).toBe("2027-08-08 19:18 and +20.71 days")
 		expect(steps[7].result).toBe(true)
+		// The reset is a UTC time: the last line says where it falls on the clock the card is written in.
+		expect(words(steps[7].lines[0])).toBe("Rounded once, last, to its UTC day's 22:00 reset: 2027-08-29 22:00 UTC")
 	})
 
 	it("sums the earliest offsets into one line and names the last three, each a link", () => {

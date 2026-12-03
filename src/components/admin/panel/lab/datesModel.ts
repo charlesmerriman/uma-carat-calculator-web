@@ -18,7 +18,9 @@
  *   Starts                           rounded once, last, to the daily reset
  *
  * Dates are formatted by the caller (`StepFormat`), so this stays pure and the
- * screen stays on `formatDate` / `formatTime`.
+ * screen stays on `formatDate` / `formatTime`: the viewer's own clock, like
+ * every other date on the site. The reset is a UTC time, so the last step
+ * says where 22:00 UTC falls on that clock and names the zone, once.
  */
 
 import type { LabDateRow, LabDateStepOffset } from "../../../../services/labSnapshot"
@@ -77,6 +79,8 @@ export interface StepFormat {
 	day: (iso: string | null) => string
 	/** An instant as its day and time: `formatDate` and `formatTime`. */
 	instant: (iso: string | null) => string
+	/** The name of the clock the two above write in: `localZoneName`. */
+	zone: (iso: string | null) => string
 }
 
 /** A count of days to two places at most: 417, 276.89. */
@@ -160,7 +164,7 @@ export function dateSteps(row: LabDateRow, format: StepFormat): DateStep[] {
 	})
 	out.push({
 		key: "result", label: "Starts", value: format.day(row.starts), result: true,
-		lines: [["Rounded once, last, to that day's 22:00 UTC reset"]],
+		lines: [[`Rounded once, last, to its UTC day's 22:00 reset: ${`${format.instant(row.starts)} ${format.zone(row.starts)}`.trim()}`]],
 	})
 	return out
 }
