@@ -92,6 +92,10 @@ export function GuidePicksBody({ guideState, members, actions, draggable = false
 	}
 	if (guideState.status === "error") return <p className="text-sm text-gray-400">The guide didn't load.</p>
 	if (guideState.status === "none") return <p className="text-sm text-gray-400">No guide for this event yet.</p>
+	// My team is open on a Supporters guide's event to everyone since
+	// 2026-12-03 (notes/guide-visibility-plan-2.md), but the guide and its
+	// picks are not: the API's 403 arrives here as `locked`.
+	if (guideState.status === "locked") return <p className="text-sm text-gray-400">This event's guide is in early access, so its picks are too.</p>
 	if (!picks || (picks.umas.length === 0 && picks.cards.length === 0)) {
 		return <p className="text-sm text-gray-400">This event's guide has no uma or card picks yet.</p>
 	}
