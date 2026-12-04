@@ -120,6 +120,14 @@ interface BannerRowProps {
 	isLastRow?: boolean
 	/** In Admin view, the figures open where this row's income comes from (`trace:<index>`, PR 16). */
 	traceTarget?: string
+	/**
+	 * The figures open "where this comes from" (RowBreakdown.tsx), handed the
+	 * figures' box so the card can sit beside it. Absent, the figures are plain
+	 * text as they always were: no role, no tab stop, no listener. The caller
+	 * passes this OR `traceTarget`, never both (the breakdown carries the link
+	 * to the trace), so one click never has two meanings.
+	 */
+	onOpenBreakdown?: (box: DOMRect) => void
 }
 
 /**
@@ -151,8 +159,22 @@ export const BannerRow = ({
 	setUserPlannedBannerData,
 	initialBannerType,
 	traceTarget,
+	onOpenBreakdown,
 	isLastRow = false
 }: BannerRowProps) => {
+	// What turns the figures into a control, spread onto whichever strip is drawn (the card's or the table's).
+	const breakdownOpener = onOpenBreakdown && {
+		role: "button",
+		tabIndex: 0,
+		"aria-haspopup": "dialog" as const,
+		"aria-label": "Where these figures come from",
+		onClick: (event: React.MouseEvent<HTMLElement>) => onOpenBreakdown(event.currentTarget.getBoundingClientRect()),
+		onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+			if (event.key !== "Enter" && event.key !== " ") return
+			event.preventDefault()
+			onOpenBreakdown(event.currentTarget.getBoundingClientRect())
+		},
+	}
 	// The row's kind: from its FK when it has one, else the kind it was staged
 	// as. Never sniffed inline — see plannedBannerRowType for why the old
 	// `?? "Uma"` on the FK check was a latent bug.
@@ -615,7 +637,7 @@ export const BannerRow = ({
 		<>
 			{/* Three boxes, not four — the fourth (Max Pulls / Max Steps) is up in
 			    the number band, beside the field it bounds. */}
-			<div className="grid grid-cols-3" data-admin={traceTarget} tabIndex={traceTarget ? 0 : undefined}>
+			<div className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}`} data-admin={traceTarget} tabIndex={traceTarget ? 0 : undefined} {...breakdownOpener}>
 				{derivedStats.slice(0, 3).map(mobileStatCell)}
 			</div>
 			<div className="border-t border-gray-700">
@@ -984,9 +1006,10 @@ export const BannerRow = ({
 				{/* Same `derivedStats` list as the mobile card above — one strip
 				    instead of 2x2, with rule dividers between the boxes. */}
 				<div
-					className="flex items-stretch rounded-lg bg-gray-700 border border-gray-600 overflow-hidden w-full"
+					className={`flex items-stretch rounded-lg bg-gray-700 border border-gray-600 overflow-hidden w-full${breakdownOpener ? " cursor-pointer" : ""}`}
 					data-admin={traceTarget}
 					tabIndex={traceTarget ? 0 : undefined}
+					{...breakdownOpener}
 				>
 					{derivedStats.map((stat, statIndex) => (
 						<React.Fragment key={stat.label}>

@@ -1,5 +1,5 @@
 import type React from "react"
-import { Fragment, useMemo, useState } from "react"
+import { Fragment, useCallback, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight } from "lucide-react"
@@ -20,6 +20,9 @@ import { EMPTY_BANNER_RESOURCES } from "../../hooks/bannerResources"
 import { useBannerProjection } from "../../hooks/useBannerResources"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
+import { BREAKDOWN_SHEET_BELOW, RowBreakdown } from "./RowBreakdown"
+import { breakdownIsOpen } from "./rowBreakdown"
+import { openAdminEditor } from "../admin/adminSelection"
 import {
 	nextTempId,
 	plannedBannerKey,
@@ -99,6 +102,11 @@ export const CaratCalculator: React.FC = () => {
 	// (the two projection-settings switches); the chart draws the latter.
 	// Admin view (PR 16): a row's figures open where they come from.
 	const adminView = useAdminView()
+	// "Where this comes from" on a row (notes/data-lab-plan.md, PR 11). Which row it is open
+	// on, where that row's figures sat, and its shape, all fixed at the click that opened it.
+	const canBreakDown = breakdownIsOpen(adminView)
+	const [breakdownAt, setBreakdownAt] = useState<{ index: number; anchor: DOMRect; sheet: boolean } | null>(null)
+	const closeBreakdown = useCallback(() => setBreakdownAt(null), [])
 	const { rows: bannerResources, backgroundSpends } = useBannerProjection({
 		userStatsData,
 		clubRankData,
@@ -274,6 +282,21 @@ export const CaratCalculator: React.FC = () => {
 		<div className="w-full">
 			{/* Admin view: a picked row's income trace (PR 16). Draws nothing. */}
 			<TraceBridge />
+			{canBreakDown && breakdownAt && (
+				<RowBreakdown
+					// A new row is a new card: its tab and its opened lines start over.
+					key={breakdownAt.index}
+					index={breakdownAt.index}
+					rows={bannerResources}
+					anchor={breakdownAt.anchor}
+					sheet={breakdownAt.sheet}
+					onClose={closeBreakdown}
+					onOpenTrace={adminView ? () => {
+						openAdminEditor("trace", String(breakdownAt.index))
+						setBreakdownAt(null)
+					} : undefined}
+				/>
+			)}
 			{/* The calculator gets a wider desktop canvas without changing Timeline's
 			    shared .page-container. Income & Resources and the banner sheet share
 			    this same width so their edges stay aligned. */}
@@ -564,8 +587,10 @@ export const CaratCalculator: React.FC = () => {
 																resources={resources}
 																initialBannerType={plannedBanner.initialBannerType}
 																isLastRow={plannerRow.index === lastRowIndex}
-																// In Admin view, the row's figures trace its income (TraceBridge).
-																traceTarget={adminView ? `trace:${plannerRow.index}` : undefined}
+																// In Admin view the row's figures trace its income (TraceBridge). Where the
+																// breakdown is offered it takes that click and carries the link to the trace.
+																traceTarget={adminView && !canBreakDown ? `trace:${plannerRow.index}` : undefined}
+																onOpenBreakdown={canBreakDown ? (anchor) => setBreakdownAt({ index: plannerRow.index, anchor, sheet: window.innerWidth < BREAKDOWN_SHEET_BELOW }) : undefined}
 															/>
 														</motion.div>
 													)

@@ -3475,6 +3475,24 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   sentinels in each of those places. A date-and-time from a script must name its zone
   (`Z` or an offset): a bare one would be read on the editor's own clock.
   `labScriptCage.test.ts` pins the frame's `sandbox` and policy strings.
+- **"Where this comes from" on a planner row** (`carat-calculator/RowBreakdown.tsx`, model in
+  `rowBreakdown.ts`, `notes/data-lab-plan.md` PR 11): the row's figures open a read-only
+  card laying the figure out as what the account holds now, the income by the banner's end
+  and what the banners before it spend. **It is never a second sum**: the income is the
+  engine's `incomeBreakdownTo(end)`, the spending is each earlier row's own
+  `freeCaratsSpent` / `ticketsSpent` from the hook, added in `projectionWalkOrder`'s order
+  and skipping rows left out of the projection, as the hook's loop does. The model then
+  checks that the three come to the row's figure (`agrees`) and the card lists parts only
+  when they do. Free carats, uma tickets and support tickets only: paid carats are floored
+  at zero and spent by banners outside the plan too, so they do not add up in three lines.
+  The card ends on the figure the row shows (carats rounded down to the ten below).
+  **`breakdownIsOpen()` is the one switch for who sees it: Admin view only today.** With it
+  off the row is untouched (no role, no tab stop, no listener). Where it is on, the figures
+  are not a `trace:` target: the card carries "Open the trace" instead, so a click has one
+  meaning. It is written for players (site colours, no ids, no edit targets), a card beside
+  the figures from 640px and a sheet from the bottom below that, with no scrim; it closes
+  on Escape, its button and a press outside. `rowBreakdown.test.tsx` runs the real
+  `projectBannerResources` and fails if the engine ever charges in a way this does not mirror.
 - **X-ray** (`adminXray.ts`, `XrayWindow.tsx`, `notes/data-lab-plan.md`): the bar's X-ray
   switch, off by default and remembered on the device. On, a click in Admin view opens
   the editor's side window holding what the record is made of, read-only: Why this date
