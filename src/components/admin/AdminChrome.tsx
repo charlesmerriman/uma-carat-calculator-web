@@ -14,6 +14,7 @@ import "./admin.css"
 import { useAccount } from "../../services/AuthContext"
 import { useAdminView } from "../../services/adminModeStore"
 import { bindTray } from "../../services/adminTray"
+import { bindLabChanges } from "../../services/labChanges"
 import { useSiteAdminSchema } from "../../services/siteAdminQueries"
 import { AdminLayer } from "./AdminLayer"
 import { capitalize } from "./form/adminStyles"
@@ -36,6 +37,8 @@ const AdminChrome = () => {
 	const { account } = useAccount()
 	const handle = account?.username ?? null
 	useEffect(() => bindTray(handle), [handle])
+	// The Lab's staged changes too, so signing out anywhere finds them (SiteMenu).
+	useEffect(() => bindLabChanges(handle), [handle])
 	// Each table's own name ("Uma banner"), for the label on the record under
 	// the pointer. From the schema, so the word is the admin's and lives once.
 	const schema = useSiteAdminSchema()

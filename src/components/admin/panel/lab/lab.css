@@ -968,3 +968,105 @@
 		padding-left: 0.875rem;
 	}
 }
+
+/* ── Typing in the Sheet, and Review (PR 9) ──────────────────────────────── */
+
+.lab-sheet__scroll:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+}
+
+/* The open cell: the field fills it, edge to edge. */
+.lab-grid td.lab-typing {
+	padding: 0;
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+}
+
+.lab-grid td.lab-typing input,
+.lab-grid td.lab-typing select {
+	width: 100%;
+	height: 2.25rem;
+	padding: 0 0.5rem;
+	border: 0;
+	background: var(--admin-card);
+	color: var(--admin-ink);
+	font: inherit;
+	outline: none;
+}
+
+.lab-replace {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.lab-replace .admin-field {
+	width: 11rem;
+}
+
+.lab-review__record {
+	align-items: flex-start;
+}
+
+.lab-review__table {
+	margin-left: 0.5rem;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+	font-weight: 500;
+}
+
+.lab-row__title .admin-chip {
+	margin-left: 0.5rem;
+}
+
+.lab-review__cells {
+	display: grid;
+	gap: 0.2rem;
+	margin: 0.3rem 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.86rem;
+}
+
+.lab-review__cells li,
+.lab-review__move {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.lab-review__cells svg,
+.lab-review__move svg {
+	width: 0.85rem;
+	height: 0.85rem;
+	color: var(--admin-ink-2);
+}
+
+.lab-review__field {
+	min-width: 11rem;
+	color: var(--admin-ink-2);
+}
+
+.lab-review__was {
+	color: var(--admin-ink-2);
+	text-decoration: line-through;
+}
+
+.lab-review__now {
+	color: var(--admin-ink);
+	font-weight: 700;
+}
+
+.lab-review__publish {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.6rem;
+}
+
+.lab-review__note .admin-field {
+	width: 18rem;
+}

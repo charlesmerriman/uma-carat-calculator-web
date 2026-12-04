@@ -27,6 +27,10 @@ export interface SheetColumn {
 	/** A foreign key's table, when the snapshot may hold it. */
 	resource?: string | null
 	choices?: Map<string, string>
+	/** Each choice's stored value by its text form, so a typed choice goes back in its own type. */
+	choiceValues?: Map<string, LabValue>
+	/** Can be typed in (PR 9): the table's admin form takes it, and it is a kind a cell can hold. */
+	editable: boolean
 	/** In rem. Fixed, so the grid does not reflow as rows scroll in and out. */
 	width: number
 }
@@ -38,6 +42,11 @@ const WIDTHS: Record<LabFieldType, number> = {
 	text: 12, textarea: 16, integer: 6, number: 6.5, boolean: 5.5, date: 6.5, datetime: 7, time: 6,
 	choice: 9, one: 13, many: 12, image: 12, file: 12, json: 14,
 }
+
+/** The kinds a cell can be typed into. Pictures, files, lists and raw JSON are edited on the record. */
+export const TYPED: ReadonlySet<LabFieldType> = new Set([
+	"text", "textarea", "integer", "number", "boolean", "date", "datetime", "time", "choice", "one",
+])
 
 const NUMERIC: ReadonlySet<LabFieldType> = new Set(["integer", "number"])
 
@@ -71,6 +80,8 @@ export function columnsOf(table: LabTable): SheetColumn[] {
 		worked: false,
 		resource: field.resource,
 		choices: field.choices ? new Map(field.choices.map(([value, label]) => [String(value), label])) : undefined,
+		choiceValues: field.choices ? new Map(field.choices.map(([value]) => [String(value), value as LabValue])) : undefined,
+		editable: field.editable && TYPED.has(field.type),
 		width: OFFSET_NAMES.has(field.name) ? 7.5 : WIDTHS[field.type],
 	}))
 	const worked = table.computed.map((field): SheetColumn => ({
@@ -81,6 +92,7 @@ export function columnsOf(table: LabTable): SheetColumn[] {
 		heading: field.name === "predicted" ? "Status" : headingOf(field.label),
 		type: field.type,
 		worked: true,
+		editable: false,
 		// A worked-out date reads as a day: its time is always the daily reset.
 		width: field.name === "predicted" ? 7.75 : field.type === "datetime" ? 6.25 : WIDTHS[field.type],
 	}))

@@ -1,7 +1,6 @@
 /**
  * The Lab's Sheet (notes/data-lab-plan.md, PR 3, canvas shot 04): one table,
- * every row, as a spreadsheet. Read-only in this PR; typing in a cell arrives
- * with release B.
+ * every row, as a spreadsheet, and since PR 9 one that can be typed in.
  *
  * - Pick a table (the Library's groups). The three big ones (skills, support
  *   cards, umas) are read when opened, the rest are already in the snapshot.
@@ -15,21 +14,36 @@
  *   45,000 cells otherwise.
  * - A name opens the record: the editor at the side with Admin view on, the
  *   record's own page without it.
+ * - TYPING (PR 9). Click a cell to pick it; Enter, F2, a double click or just
+ *   typing opens it; Enter takes it, Escape leaves it. A block copied from
+ *   Google Sheets pastes from the picked cell. Shift and a click (or an
+ *   arrow) picks a run of rows in one column for Fill down (Ctrl+D). Find and
+ *   replace works on one column of the rows on screen. A column the site
+ *   works out, one the admin form does not take, a picture or a list cannot
+ *   be typed in. NOTHING HERE SAVES: each changed cell waits, marked, in the
+ *   Lab's staged changes (services/labChanges.ts) until Review publishes it.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import { useNavigate, useParams } from "react-router-dom"
-import { ArrowDown, ArrowUp, Check, Columns3, Copy, Download, Search, Sparkles } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Link, useNavigate, useParams } from "react-router-dom"
+import {
+	ArrowDown, ArrowDownToLine, ArrowUp, Check, ClipboardCheck, Columns3, Copy, Download, Replace, Search, Sparkles, Undo2,
+} from "lucide-react"
 import { toast } from "sonner"
 import { useAdminView } from "../../../../services/adminModeStore"
-import { useLabTable, type LabRow, type LabSnapshot, type LabTable } from "../../../../services/labSnapshot"
+import { countLabRecords, dropLabCell, stageCells, useLabChanges } from "../../../../services/labChanges"
+import { useLabTable, type LabRow, type LabSnapshot, type LabTable, type LabValue } from "../../../../services/labSnapshot"
 import { useSiteAdminSchema } from "../../../../services/siteAdminQueries"
 import { formatDate, formatTime } from "../../../../utils/dateFormat"
 import { OguriSpinner } from "../../../OguriSpinner"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { openAdminEditor } from "../../adminSelection"
-import { ADMIN_BUTTON, ADMIN_FIELD, ADMIN_ICON, adminChip, adminCount, capitalize } from "../../form/adminStyles"
+import { ADMIN_BUTTON, ADMIN_FIELD, ADMIN_ICON, ADMIN_PRIMARY, adminChip, adminCount, capitalize } from "../../form/adminStyles"
 import { recordPanelPath } from "../../panelPages"
+import { parseCell, type NameLookup } from "./cellParse"
+import {
+	fillDown, leftOut, matchesIn, parseBlock, pasteBlock, replaceInColumn, toEdits, type EditContext, type EditOutcome,
+} from "./sheetEdit"
 import {
 	NAME_KEY, cellText, columnsOf, defaultColumns, isDated, isNumeric, onDailyReset, toDelimited, valueOf, viewRows, windowOf,
 	type LabelLookup, type SheetColumn, type SheetView, type StateFilter,
@@ -37,6 +51,8 @@ import {
 
 /** One row's height in px (lab.css `.lab-grid td`: 2.25rem). */
 const ROW_HEIGHT = 36
+/** The two heading rows, which sit over the top of the scroller, in px. */
+const HEAD_HEIGHT = 76
 /** The frozen name column's width, in rem. */
 const NAME_WIDTH = 15
 /** The row-number column's width, in rem (lab.css `.lab-n`, and the frozen name's `left`). */
@@ -75,6 +91,20 @@ export const LabSheet = ({ snapshot }: { snapshot: LabSnapshot }) => {
 		return (name, id) => names.get(name)?.get(id)
 	}, [snapshot])
 
+	// A typed name finds its row the other way round, any case.
+	const names = useMemo<NameLookup>(() => {
+		const ids = new Map<string, Map<string, number[]>>()
+		for (const item of snapshot.tables) {
+			const byName = new Map<string, number[]>()
+			for (const row of item.rows) byName.set(row.label.toLowerCase(), [...(byName.get(row.label.toLowerCase()) ?? []), row.id])
+			ids.set(item.resource, byName)
+		}
+		return (name, text) => {
+			const held = ids.get(name)
+			return held ? held.get(text.trim().toLowerCase()) ?? [] : undefined
+		}
+	}, [snapshot])
+
 	// The picker: the Library's groups, with the big tables listed where they belong.
 	const byName = new Map(schema.data?.resources.map((item) => [item.name, item]))
 	const pickable = new Set([...snapshot.tables.map((item) => item.resource), ...snapshot.left_out])
@@ -110,18 +140,28 @@ export const LabSheet = ({ snapshot }: { snapshot: LabSnapshot }) => {
 		)
 	}
 	// Keyed by table: its columns, filters and scroll start again for another.
-	return <SheetBody key={table.resource} table={table} labels={labels} picker={picker} section={byName.get(table.resource)?.section ?? "content"} />
+	return <SheetBody key={table.resource} table={table} labels={labels} names={names} asOf={snapshot.as_of} picker={picker} section={byName.get(table.resource)?.section ?? "content"} />
 }
 
 interface BodyProps {
 	table: LabTable
 	labels: LabelLookup
+	names: NameLookup
+	/** The snapshot's `as_of`: what an edit made here was made on. */
+	asOf: number
 	picker: React.ReactNode
 	/** The API's section for the table, for a record's address in the panel. */
 	section: string
 }
 
-const SheetBody = ({ table, labels, picker, section }: BodyProps) => {
+/** The picked cell, by row id and column key (rows move under a sort), and the row a range runs to. */
+interface Cursor {
+	row: number
+	column: string
+	last?: number
+}
+
+const SheetBody = ({ table, labels, names, asOf, picker, section }: BodyProps) => {
 	const navigate = useNavigate()
 	const adminView = useAdminView()
 	const dated = isDated(table)
@@ -136,7 +176,33 @@ const SheetBody = ({ table, labels, picker, section }: BodyProps) => {
 		sort: dated ? { key: "=starts", descending: false } : null,
 	})
 	const shown = useMemo(() => columns.filter((column) => shownKeys.has(column.key)), [columns, shownKeys])
+	// Searched, filtered and sorted on what is STORED: a row does not jump away under the cell being typed in.
 	const rows = useMemo(() => viewRows(table, columns, shown, view, labels), [table, columns, shown, view, labels])
+
+	// What is typed here waits in the Lab's staged changes (services/labChanges.ts) until Review publishes it.
+	const allStaged = useLabChanges()
+	const staged = useMemo(() => {
+		const held = new Map<string, LabValue>()
+		for (const edit of allStaged) if (edit.resource === table.resource) held.set(`${edit.id}:${edit.field}`, edit.value)
+		return held
+	}, [allStaged, table.resource])
+	const valueAt = useCallback((row: LabRow, column: SheetColumn): LabValue => {
+		const key = `${row.id}:${column.name}`
+		return !column.worked && staged.has(key) ? (staged.get(key) as LabValue) : valueOf(row, column)
+	}, [staged])
+	const context = useMemo<EditContext>(() => ({ labels, names, valueAt }), [labels, names, valueAt])
+	const canType = columns.some((column) => column.editable)
+
+	const [cursor, setCursor] = useState<Cursor | null>(null)
+	/** The text in the open cell, or null when none is open. */
+	const [typing, setTyping] = useState<string | null>(null)
+	const [replacing, setReplacing] = useState(false)
+	const [find, setFind] = useState({ column: "", find: "", replace: "" })
+	const rowIndex = useMemo(() => new Map(rows.map((row, index) => [row.id, index])), [rows])
+	const at = cursor ? { row: rowIndex.get(cursor.row) ?? -1, column: shown.findIndex((column) => column.key === cursor.column) } : null
+	const here = at && at.row >= 0 && at.column >= 0 ? { ...at, lastRow: Math.max(at.row, cursor?.last !== undefined ? rowIndex.get(cursor.last) ?? at.row : at.row) } : null
+	const hereRow = here ? rows[here.row] : null
+	const hereColumn = here ? shown[here.column] : null
 
 	// Only the rows in view are drawn.
 	const scroller = useRef<HTMLDivElement>(null)
@@ -178,8 +244,113 @@ const SheetBody = ({ table, labels, picker, section }: BodyProps) => {
 		}
 	}
 
+	/** Stage what an edit made, and say what it left out. */
+	const stage = (result: EditOutcome) => {
+		const done = stageCells(toEdits(result.cells, table.resource, asOf))
+		if (done.inTray > 0) toast.error("That record already has an edit in the changes tray. Publish or drop that one first.")
+		const left = leftOut(result)
+		if (left) toast.warning(left)
+	}
+
+	/** Move the picked cell, keeping it on the grid and in view. */
+	const moveTo = (row: number, column: number, extend = false) => {
+		const nextRow = rows[Math.min(rows.length - 1, Math.max(0, row))]
+		const nextColumn = shown[Math.min(shown.length - 1, Math.max(0, column))]
+		if (!nextRow || !nextColumn) return
+		setCursor(extend && cursor ? { ...cursor, last: nextRow.id } : { row: nextRow.id, column: nextColumn.key })
+		const element = scroller.current
+		const index = rowIndex.get(nextRow.id) ?? 0
+		if (!element) return
+		// The two heading rows cover the top of the scroller.
+		const top = index * ROW_HEIGHT
+		if (top < element.scrollTop) element.scrollTop = top
+		else if (top + ROW_HEIGHT > element.scrollTop + element.clientHeight - HEAD_HEIGHT) element.scrollTop = top + ROW_HEIGHT - element.clientHeight + HEAD_HEIGHT
+	}
+
+	const startTyping = (text?: string) => {
+		if (!hereRow || !hereColumn?.editable) return
+		setCursor({ row: hereRow.id, column: hereColumn.key })
+		setTyping(text ?? cellText(valueAt(hereRow, hereColumn), hereColumn, labels))
+	}
+
+	/** Take what was typed. False when the cell refused it, and the cell stays open. */
+	const commit = (text: string): boolean => {
+		if (!hereRow || !hereColumn) return true
+		const parsed = parseCell(text, hereColumn, { current: valueAt(hereRow, hereColumn), labels, names })
+		if (!parsed.ok) {
+			toast.error(parsed.message)
+			return false
+		}
+		stage({ cells: [{ row: hereRow, column: hereColumn, value: parsed.value }], readOnly: 0, overflow: 0, refused: [] })
+		setTyping(null)
+		scroller.current?.focus()
+		return true
+	}
+
+	const fill = () => {
+		if (!here || !hereColumn || here.lastRow <= here.row) return
+		stage(fillDown(rows, hereColumn, here.row, here.lastRow, context))
+	}
+
+	const putBack = () => {
+		if (!here || !hereColumn) return
+		for (let index = here.row; index <= here.lastRow; index += 1) dropLabCell(table.resource, rows[index].id, hereColumn.name)
+	}
+
+	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		// Keys typed into a filter, a heading or the open cell are theirs.
+		if (event.target !== event.currentTarget || !here || typing !== null) return
+		const command = event.ctrlKey || event.metaKey
+		const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
+		if (moves[event.key]) {
+			event.preventDefault()
+			const [down, across] = moves[event.key]
+			// Shift and an up or down arrow grows the range, in one column.
+			if (event.shiftKey && across === 0) moveTo(here.lastRow + down, here.column, true)
+			else moveTo(here.row + down, here.column + across)
+		} else if (event.key === "Enter" || event.key === "F2") {
+			event.preventDefault()
+			startTyping()
+		} else if (event.key === "Escape") {
+			setCursor(null)
+		} else if (!canType) {
+			return
+		} else if (command && event.key.toLowerCase() === "d") {
+			event.preventDefault()
+			fill()
+		} else if (event.key === "Delete" || event.key === "Backspace") {
+			event.preventDefault()
+			if (hereColumn) stage(pasteBlock([[""]], rows, shown, here, context))
+		} else if (!command && !event.altKey && event.key.length === 1) {
+			// A character starts the cell over with it, as a spreadsheet does.
+			event.preventDefault()
+			startTyping(event.key)
+		}
+	}
+
+	const onPaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+		if (event.target !== event.currentTarget || !here || typing !== null || !canType) return
+		event.preventDefault()
+		const block = parseBlock(event.clipboardData.getData("text/plain"))
+		if (block.length > 0) stage(pasteBlock(block, rows, shown, here, context))
+	}
+
+	const onCopy = (event: React.ClipboardEvent<HTMLDivElement>) => {
+		if (event.target !== event.currentTarget || !here || !hereColumn || typing !== null) return
+		event.preventDefault()
+		const lines = rows.slice(here.row, here.lastRow + 1).map((row) => cellText(valueAt(row, hereColumn), hereColumn, labels))
+		event.clipboardData.setData("text/plain", lines.join("\n"))
+	}
+
 	const sortIcon = (key: string) => view.sort?.key === key && (view.sort.descending ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />)
 	const ariaSort = (key: string) => (view.sort?.key === key ? (view.sort.descending ? "descending" : "ascending") : undefined)
+
+	const typable = shown.filter((column) => column.editable)
+	const findColumn = typable.find((column) => column.key === find.column) ?? (hereColumn?.editable ? hereColumn : typable[0])
+	const found = replacing && findColumn ? matchesIn(rows, findColumn, find.find, context).length : 0
+	const rangeStaged = here && hereColumn
+		? rows.slice(here.row, here.lastRow + 1).some((row) => staged.has(`${row.id}:${hereColumn.name}`))
+		: false
 
 	return (
 		<>
@@ -240,10 +411,59 @@ const SheetBody = ({ table, labels, picker, section }: BodyProps) => {
 				</button>
 			</div>
 
+			{canType && (
+				<div className="lab-head lab-edit-bar" role="toolbar" aria-label="Edit">
+					<button type="button" className={ADMIN_BUTTON} title="Fill down (Ctrl+D)" disabled={!here || !hereColumn?.editable || here.lastRow <= here.row} onClick={fill}>
+						<ArrowDownToLine aria-hidden="true" />
+						Fill down
+					</button>
+					<button type="button" className={ADMIN_BUTTON} aria-expanded={replacing} onClick={() => setReplacing(!replacing)}>
+						<Replace aria-hidden="true" />
+						Find and replace
+					</button>
+					<button type="button" className={ADMIN_BUTTON} disabled={!rangeStaged} onClick={putBack}>
+						<Undo2 aria-hidden="true" />
+						Put back
+					</button>
+					{replacing && findColumn && (
+						<form
+							className="lab-replace"
+							onSubmit={(event) => {
+								event.preventDefault()
+								stage(replaceInColumn(rows, findColumn, find.find, find.replace, context))
+							}}
+						>
+							<select aria-label="Column" value={findColumn.key} onChange={(event) => setFind({ ...find, column: event.target.value })} className={ADMIN_FIELD}>
+								{typable.map((column) => <option key={column.key} value={column.key}>{column.label}</option>)}
+							</select>
+							<input type="text" aria-label="Find" placeholder="Find" value={find.find} onChange={(event) => setFind({ ...find, find: event.target.value })} className={ADMIN_FIELD} />
+							<input type="text" aria-label="Replace with" placeholder="Replace with" value={find.replace} onChange={(event) => setFind({ ...find, replace: event.target.value })} className={ADMIN_FIELD} />
+							<button type="submit" className={ADMIN_BUTTON} disabled={found === 0}>
+								{found === 1 ? "Replace in 1 row" : `Replace in ${found} rows`}
+							</button>
+						</form>
+					)}
+					<span className="lab-spacer" />
+					{allStaged.length > 0 && (
+						<Link to={`${ADMIN_LAB_PATH}/review`} className={ADMIN_PRIMARY}>
+							<ClipboardCheck aria-hidden="true" />
+							Review
+							<span className={adminCount()}>{countLabRecords(allStaged)}</span>
+						</Link>
+					)}
+				</div>
+			)}
+
 			<div className="lab-sheet">
 				<div
 					ref={scroller}
 					className="lab-sheet__scroll"
+					// Focusable, so the arrow keys, typing and a paste reach the picked cell.
+					tabIndex={0}
+					aria-label={`${capitalize(table.label_plural)}, cells`}
+					onKeyDown={onKeyDown}
+					onPaste={onPaste}
+					onCopy={onCopy}
 					onScroll={(event) => setScroll({ top: event.currentTarget.scrollTop, height: event.currentTarget.clientHeight })}
 				>
 					{/* A fixed layout needs a width of its own: the columns', added up. The sheet
@@ -295,6 +515,7 @@ const SheetBody = ({ table, labels, picker, section }: BodyProps) => {
 							{visible.before > 0 && <tr aria-hidden="true"><td colSpan={shown.length + 2} style={{ height: visible.before, padding: 0, border: 0 }} /></tr>}
 							{rows.slice(visible.first, visible.last).map((row, offset) => {
 								const index = visible.first + offset
+								const inRange = here !== null && index >= here.row && index <= here.lastRow
 								return (
 									<tr key={row.id} aria-rowindex={index + 1}>
 										<td className="lab-n">{index + 1}</td>
@@ -304,7 +525,37 @@ const SheetBody = ({ table, labels, picker, section }: BodyProps) => {
 												<button type="button" onClick={() => open(row)} title={row.label}>{row.label}</button>
 											</div>
 										</td>
-										{shown.map((column) => <Cell key={column.key} row={row} column={column} labels={labels} />)}
+										{shown.map((column) => {
+											const picked = inRange && cursor?.column === column.key
+											const isStaged = !column.worked && staged.has(`${row.id}:${column.name}`)
+											return (
+												<Cell
+													key={column.key}
+													row={row}
+													column={column}
+													labels={labels}
+													value={valueAt(row, column)}
+													picked={picked}
+													stored={isStaged ? cellText(valueOf(row, column), column, labels) : undefined}
+													typing={picked && index === here?.row ? typing : null}
+													onPick={(extend) => {
+														if (typing !== null) return
+														setCursor(extend && cursor?.column === column.key ? { ...cursor, last: row.id } : { row: row.id, column: column.key })
+													}}
+													onOpen={() => {
+														if (!column.editable) return
+														setCursor({ row: row.id, column: column.key })
+														setTyping(cellText(valueAt(row, column), column, labels))
+													}}
+													onType={setTyping}
+													onCommit={commit}
+													onCancel={() => {
+														setTyping(null)
+														scroller.current?.focus()
+													}}
+												/>
+											)
+										})}
 									</tr>
 								)
 							})}
@@ -315,6 +566,7 @@ const SheetBody = ({ table, labels, picker, section }: BodyProps) => {
 				<div className="lab-sheet__foot">
 					<span>{rows.length === table.count ? `${table.count} rows` : `${rows.length} of ${table.count} rows`}</span>
 					<span>{shown.length} of {columns.length} columns</span>
+					{staged.size > 0 && <span className="text-admin">{staged.size === 1 ? "1 cell not saved" : `${staged.size} cells not saved`}</span>}
 					<span className="lab-spacer" />
 					{dated && <span><span aria-hidden="true" className="text-admin">ƒ</span> Worked out by the site</span>}
 				</div>
@@ -323,13 +575,80 @@ const SheetBody = ({ table, labels, picker, section }: BodyProps) => {
 	)
 }
 
-const Cell = ({ row, column, labels }: { row: LabRow; column: SheetColumn; labels: LabelLookup }) => {
-	const value = valueOf(row, column)
-	const classes = `${isNumeric(column) ? "num" : ""} ${column.worked ? "is-worked" : ""}`
+interface CellProps {
+	row: LabRow
+	column: SheetColumn
+	labels: LabelLookup
+	/** What the cell holds now: a staged value, else the stored one. */
+	value: LabValue
+	picked: boolean
+	/** Set on a cell changed and not saved: what is stored, as text. */
+	stored?: string
+	/** The text being typed, when this cell is the open one. */
+	typing: string | null
+	onPick: (extend: boolean) => void
+	onOpen: () => void
+	onType: (text: string) => void
+	onCommit: (text: string) => boolean
+	onCancel: () => void
+}
+
+const Cell = ({ row, column, labels, value, picked, stored, typing, onPick, onOpen, onType, onCommit, onCancel }: CellProps) => {
+	const classes = [
+		isNumeric(column) ? "num" : "",
+		column.worked ? "is-worked" : "",
+		picked ? "is-sel" : "",
+		stored !== undefined ? "is-edited" : "",
+	].join(" ")
+	const pick = { onClick: (event: React.MouseEvent) => onPick(event.shiftKey), onDoubleClick: onOpen }
+	const notSaved = stored !== undefined ? `Not saved. Stored: ${stored === "" ? "–" : stored}` : undefined
+
+	if (typing !== null) {
+		const name = `${column.label}, ${row.label}`
+		// A choice or a yes/no is picked, not spelled.
+		if (column.type === "choice" || column.type === "boolean") {
+			const options = column.type === "boolean" ? [["Yes", "Yes"], ["No", "No"]] : [...(column.choices ?? [])].map(([, label]) => [label, label])
+			return (
+				<td className={`${classes} lab-typing`}>
+					<select
+						autoFocus
+						aria-label={name}
+						value={typing}
+						onChange={(event) => onCommit(event.target.value)}
+						onKeyDown={(event) => { if (event.key === "Escape") onCancel() }}
+						onBlur={onCancel}
+					>
+						<option value="">–</option>
+						{options.map(([text, label]) => <option key={text} value={text}>{label}</option>)}
+					</select>
+				</td>
+			)
+		}
+		return (
+			<td className={`${classes} lab-typing`}>
+				<input
+					type="text"
+					autoFocus
+					aria-label={name}
+					value={typing}
+					onChange={(event) => onType(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") {
+							event.preventDefault()
+							onCommit(typing)
+						} else if (event.key === "Escape") onCancel()
+					}}
+					// Leaving the cell takes what was typed; a value it can't hold is dropped with its reason shown.
+					onBlur={() => { if (!onCommit(typing)) onCancel() }}
+				/>
+			</td>
+		)
+	}
+
 	// Predicted or Confirmed is a state, so it is drawn as the state chip the Library uses.
 	if (column.worked && column.name === "predicted" && row.computed?.starts) {
 		return (
-			<td className={classes}>
+			<td className={classes} {...pick}>
 				{value
 					? <span className={adminChip("warn")}><Sparkles aria-hidden="true" />Predicted</span>
 					: <span className={adminChip("ok")}><Check aria-hidden="true" />Confirmed</span>}
@@ -341,7 +660,7 @@ const Cell = ({ row, column, labels }: { row: LabRow; column: SheetColumn; label
 	if (!column.worked && column.type === "datetime" && typeof value === "string" && value !== "") {
 		const full = `${formatDate(value)} ${formatTime(value)}`
 		return (
-			<td className={`${classes} lab-date`} title={full}>
+			<td className={`${classes} lab-date`} title={notSaved ?? full} {...pick}>
 				{formatDate(value)}
 				{!onDailyReset(value) && <span className="lab-time">{formatTime(value)}</span>}
 			</td>
@@ -349,5 +668,5 @@ const Cell = ({ row, column, labels }: { row: LabRow; column: SheetColumn; label
 	}
 	const text = column.worked && column.name === "predicted" ? "" : cellText(value, column, labels)
 	// An empty cell gets an en dash, so a blank reads as "nothing here" and not as a gap.
-	return <td className={classes} title={text.length > 18 ? text : undefined}>{text === "" ? "–" : text}</td>
+	return <td className={classes} title={notSaved ?? (text.length > 18 ? text : undefined)} {...pick}>{text === "" ? "–" : text}</td>
 }

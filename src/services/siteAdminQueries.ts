@@ -19,6 +19,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { anyUnsavedForm, dropLastWrite, lastWrite, noteWrite } from "./adminUndo"
 import { authHeaders } from "./authToken"
 import { refreshCatalogueIfMounted } from "./catalogueRefresh"
+import type { LabDryRun, LabWrite } from "./labChanges"
 import { SiteAdminError, siteAdminFetch, type SiteAdminSchema } from "./siteAdminFetchCalls"
 import type {
 	AdminEdit, AdminList, AdminRecord, AttentionAnswer, BotMoment, ChangePage, DeletePreview, DismissedRow, ImpactAnswer, SaveBody,
@@ -134,6 +135,32 @@ export async function runBatch(queryClient: QueryClient, writes: BatchWrite[]): 
 	const resources = [...new Set(writes.map((write) => write.resource))]
 	for (const resource of resources) afterWrite(queryClient, resource)
 	noteWrite({ kind: "batch", batch: answer.batch, resources, label: `${writes.length} changes made together` })
+	return answer
+}
+
+/**
+ * The Lab's change set, CHECKED and not saved (POST /site-admin/lab/dry-run):
+ * each write through the admin form's own validation, the calendar as it
+ * would be, and each record's current version for the publish. Writes
+ * nothing, so nothing is noted for Ctrl+Z and nothing is read again.
+ */
+export function checkLab(writes: readonly LabWrite[], asOf: number | undefined, signal?: AbortSignal): Promise<LabDryRun> {
+	return siteAdminFetch<LabDryRun>("lab/dry-run", { method: "POST", body: { writes, as_of: asOf }, signal })
+}
+
+/**
+ * The Lab's change set, SAVED (POST /site-admin/lab/publish): the ONLY way a
+ * Lab change reaches the site, called by Review alone after a dry run of the
+ * same writes. One transaction, one History entry, one Undo, so it is noted
+ * for Ctrl+Z as one batch.
+ */
+export async function publishLab(queryClient: QueryClient, writes: readonly LabWrite[], note: string): Promise<{ batch: string; results: unknown[] }> {
+	const answer = await siteAdminFetch<{ batch: string; results: unknown[] }>("lab/publish", { method: "POST", body: { writes, note } })
+	const resources = [...new Set(writes.map((write) => write.resource))]
+	for (const resource of resources) afterWrite(queryClient, resource)
+	// The Lab reads its own data again now: the sheet behind Review shows what was saved.
+	void queryClient.invalidateQueries({ queryKey: [ROOT, "lab"] })
+	noteWrite({ kind: "batch", batch: answer.batch, resources, label: `${writes.length} ${writes.length === 1 ? "change" : "changes"} from the Lab` })
 	return answer
 }
 

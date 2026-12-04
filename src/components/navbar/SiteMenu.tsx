@@ -9,6 +9,7 @@ import { setAdminMode, useAdminMode } from "../../services/adminModeStore"
 import { ADMIN_PANEL_PATH, isSiteAdmin } from "../admin/adminRoutes"
 import { confirmLeaveEditor } from "../admin/adminSelection"
 import { clearTray, currentTray } from "../../services/adminTray"
+import { clearLabChanges, countLabRecords, currentLabChanges } from "../../services/labChanges"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useTheme } from "../../services/ThemeContext"
@@ -116,10 +117,12 @@ export const SiteMenu = () => {
 	const handleSignOut = async (): Promise<void> => {
 		// Admin mode's changes tray (PR 14) is kept on this device for this
 		// account: signing out drops it, so ask first.
-		const waiting = currentTray().length
+		// The Lab's staged changes are kept the same way, and go with it.
+		const waiting = currentTray().length + countLabRecords(currentLabChanges())
 		if (waiting > 0) {
 			if (!window.confirm(`Sign out and drop ${waiting} unpublished admin change${waiting === 1 ? "" : "s"}?`)) return
 			clearTray()
+			clearLabChanges()
 		}
 		// signOut() owns the API call and clearing the token; the navigation is
 		// the navbar's decision. A full load rather than navigate(): inside /app

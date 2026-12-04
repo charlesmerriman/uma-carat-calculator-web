@@ -3431,6 +3431,20 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   No dragging. A month list on a phone. Today's "Up next" reads the same catalogue. Bars are
   38px with the window's art, name and dates as each has room (container queries), striped
   when the dates are estimated.
+- **Changing data in the Lab** (PR 9, `notes/data-lab-plan.md`): the Sheet takes typing, a
+  paste from Google Sheets, Fill down and Find and replace, and every one of them ends in
+  `parseCell` (`lab/cellParse.ts`, the inverse of `cellText`), which answers a value in the
+  snapshot's own shape and never guesses (no invented time, no name that is not exactly one
+  row). A changed cell is NOT saved: it waits in `services/labChanges.ts` (per account, on
+  the device, a store of its own beside the changes tray; one record waits in only one of
+  the two). **Review (`lab/LabReview.tsx`) is the only place a Lab change is published**:
+  it asks `POST /site-admin/lab/dry-run`, shows the form's verdict, the dates and Discord
+  posts that move and the checks that change, and sends exactly the checked writes to
+  `POST /site-admin/lab/publish` (`publishLab` in `siteAdminQueries.ts`, noted for Ctrl+Z
+  as one batch). The cap comes from the server's answers, never from the page. What the
+  site works out is never recomputed in the browser: the calendar "with the changes" is the
+  dry run's `dates.rows`. The Sheet sorts and filters on stored values, so a row never
+  jumps away under the cell being typed in.
 - **X-ray** (`adminXray.ts`, `XrayWindow.tsx`, `notes/data-lab-plan.md`): the bar's X-ray
   switch, off by default and remembered on the device. On, a click in Admin view opens
   the editor's side window holding what the record is made of, read-only: Why this date

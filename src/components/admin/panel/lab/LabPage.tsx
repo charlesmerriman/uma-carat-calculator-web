@@ -12,16 +12,19 @@
  *   lab/ledger[/days]        Ledger: each banner's income by source, or each day's
  *   lab/dates                Dates: every dated row, and the working behind its date
  *   lab/checks               Checks: what in the data cannot both be true
+ *   lab/review               Review: the changes staged in the Lab, checked, then published
  *
  * A tool is listed here only once it exists; nothing is drawn greyed out.
  * Lazy (its own chunk and stylesheet), staff only like the rest of the panel.
  */
 
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { NavLink, Navigate, Route, Routes } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { CalendarSearch, Coins, LayoutGrid, ListChecks, RefreshCw, Table2, type LucideIcon } from "lucide-react"
+import { CalendarSearch, ClipboardCheck, Coins, LayoutGrid, ListChecks, RefreshCw, Table2, type LucideIcon } from "lucide-react"
+import { useAccount } from "../../../../services/AuthContext"
 import { refreshCatalogueIfMounted } from "../../../../services/catalogueRefresh"
+import { bindLabChanges, countLabRecords, useLabChanges } from "../../../../services/labChanges"
 import { refreshLab, useLabDates, useLabFreshness, useLabSnapshot } from "../../../../services/labSnapshot"
 import { formatDate, formatTime, localZoneName } from "../../../../utils/dateFormat"
 import { OguriSpinner } from "../../../OguriSpinner"
@@ -33,6 +36,7 @@ import { LabChecks } from "./LabChecks"
 import { LabDates } from "./LabDates"
 import { LabLedger } from "./LabLedger"
 import { LabOverview } from "./LabOverview"
+import { LabReview } from "./LabReview"
 import { LabSheet } from "./LabSheet"
 import "./lab.css"
 
@@ -44,7 +48,7 @@ interface Tool {
 	end?: boolean
 }
 
-/** The tools that read. The tools that change join in release B, after a divider. */
+/** The tools that read. The ones that change come after a divider (release B). */
 const LOOK: readonly Tool[] = [
 	{ path: "", label: "Overview", icon: LayoutGrid, end: true },
 	{ path: "sheet", label: "Sheet", icon: Table2 },
@@ -66,6 +70,11 @@ const LabPage = () => {
 	// Read with the page, not with its tool: the Overview shows the factor and each offset's reach.
 	const dates = useLabDates()
 	useLabFreshness()
+	// The staged changes are this account's, kept on this device (services/labChanges.ts).
+	const { account } = useAccount()
+	const handle = account?.username ?? null
+	useEffect(() => bindLabChanges(handle), [handle])
+	const waiting = countLabRecords(useLabChanges())
 	// The checks run once per read of the data; the tool, the Overview and this row's count share the answer.
 	const checks = useMemo(
 		() => (snapshot.data && dates.data ? runChecks({ snapshot: snapshot.data, dates: dates.data.rows, format: CHECK_FORMAT }) : null),
@@ -83,6 +92,13 @@ const LabPage = () => {
 						{tool.path === "checks" && failing > 0 && <span className={adminCount("warn")}>{failing}</span>}
 					</NavLink>
 				))}
+				<span className="lab-nav__sep" aria-hidden="true" />
+				<span className="admin-heading">Change</span>
+				<NavLink to={`${ADMIN_LAB_PATH}/review`} className="lab-nav__item">
+					<ClipboardCheck aria-hidden="true" />
+					Review
+					{waiting > 0 && <span className={adminCount()}>{waiting}</span>}
+				</NavLink>
 				{snapshot.dataUpdatedAt > 0 && (
 					<span className="lab-nav__status">
 						Data as of {formatTime(new Date(snapshot.dataUpdatedAt).toISOString())}
@@ -124,6 +140,7 @@ const LabPage = () => {
 							? <LabChecks results={checks} />
 							: dates.isError ? <p role="alert" className="admin-error text-sm">{dates.error.message}</p> : <OguriSpinner />}
 					/>
+					<Route path="review" element={<LabReview snapshot={snapshot.data} dates={dates.data?.rows} checks={checks ?? undefined} format={CHECK_FORMAT} />} />
 					<Route path="*" element={<Navigate to={ADMIN_LAB_PATH} replace />} />
 				</Routes>
 			)}
