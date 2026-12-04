@@ -16,16 +16,18 @@ import { Play } from "lucide-react"
 import { runAction, setField, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { SiteAdminError } from "../../../services/siteAdminFetchCalls"
 import { ToggleSwitch } from "../../ToggleSwitch"
-import { ADMIN_BUTTON, ADMIN_FIELD, ADMIN_PRIMARY } from "./adminStyles"
+import { ADMIN_ACCENT, ADMIN_BUTTON, ADMIN_FIELD } from "./adminStyles"
 
 interface BulkBarProps {
 	resource: string
 	ids: number[]
 	/** After a write: the caller clears its ticks. */
 	onDone: () => void
+	/** Inside the admin bar: no box of its own, and one row (the bar is the box). */
+	inBar?: boolean
 }
 
-export const BulkBar = ({ resource, ids, onDone }: BulkBarProps) => {
+export const BulkBar = ({ resource, ids, onDone, inBar = false }: BulkBarProps) => {
 	const queryClient = useQueryClient()
 	const schema = useSiteAdminSchema()
 	const meta = schema.data?.resources.find((item) => item.name === resource)
@@ -55,12 +57,12 @@ export const BulkBar = ({ resource, ids, onDone }: BulkBarProps) => {
 	}
 
 	return (
-		<section aria-label="Edit many" className="flex flex-col gap-2 rounded-lg border border-admin/50 bg-gray-800 px-3 py-2 text-sm">
-			<div className="flex flex-wrap items-center gap-2">
-				<span className="font-medium text-gray-100">{ids.length} selected</span>
+		<section aria-label="Edit many" className={inBar ? "flex items-center gap-2 px-1 text-sm" : "admin-well flex flex-col gap-2 px-3 py-2 text-sm"}>
+			<div className={`flex items-center gap-2 ${inBar ? "" : "flex-wrap"}`}>
+				<span className="admin-ink font-semibold">{ids.length} selected</span>
 				{field && (
 					<>
-						<span className="text-gray-400">Set</span>
+						<span className="admin-ink-3">Set</span>
 						<select aria-label="Field" value={field.name} className={ADMIN_FIELD} onChange={(event) => {
 							setFieldName(event.target.value)
 							setValue(null)
@@ -68,7 +70,7 @@ export const BulkBar = ({ resource, ids, onDone }: BulkBarProps) => {
 						}}>
 							{fields.map((item) => <option key={item.name} value={item.name}>{item.label}</option>)}
 						</select>
-						<span className="text-gray-400">to</span>
+						<span className="admin-ink-3">to</span>
 						{field.type === "boolean" ? (
 							<ToggleSwitch checked={Boolean(current)} ariaLabel="Value" onChange={(checked) => {
 								setValue(checked)
@@ -91,8 +93,8 @@ export const BulkBar = ({ resource, ids, onDone }: BulkBarProps) => {
 							</button>
 						) : (
 							<>
-								<span className="text-gray-300">Changes {preview.changing} of {preview.rows}</span>
-								<button type="button" className={ADMIN_PRIMARY} disabled={busy || preview.changing === 0} onClick={() => void run(async () => {
+								<span className="admin-ink-2">Changes {preview.changing} of {preview.rows}</span>
+								<button type="button" className={ADMIN_ACCENT} disabled={busy || preview.changing === 0} onClick={() => void run(async () => {
 									const answer = await setField(queryClient, resource, { ids, field: field.name, value: current })
 									setPreview(null)
 									setMessage(`Changed ${answer.changed ?? 0}`)
@@ -120,7 +122,7 @@ export const BulkBar = ({ resource, ids, onDone }: BulkBarProps) => {
 					</>
 				)}
 			</div>
-			{message && <p role="status" className="text-xs text-gray-300">{message}</p>}
+			{message && <p role="status" className="admin-ink-2 text-xs">{message}</p>}
 		</section>
 	)
 }

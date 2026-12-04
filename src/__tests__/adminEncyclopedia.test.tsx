@@ -136,6 +136,8 @@ describe("the editor card on the Encyclopedia", () => {
 		})
 		renderCard()
 		act(() => openAdminEditor("skill", "5"))
+		// Delete is under More, away from Close.
+		fireEvent.click(await screen.findByRole("button", { name: "More" }))
 		fireEvent.click(await screen.findByRole("button", { name: "Delete Corner Recovery" }))
 		expect(await screen.findByText("The next deploy's import brings this skill back.")).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Delete" }))

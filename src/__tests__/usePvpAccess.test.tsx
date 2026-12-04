@@ -3,11 +3,10 @@ import { renderHook } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import {
+	canStartFromSiteGuide,
+	guideForSupporters,
 	guideOpenToEveryone,
-	lockedLandingEvent,
-	lockedPvpEvents,
-	lockedTeamEvents,
-	toolsOpenToEveryone,
+	nearestFreeGuideEvent,
 	usePvpAccess,
 } from "../hooks/usePvpAccess"
 import type { Account, AccountStatus } from "../types/account"
@@ -47,31 +46,27 @@ describe("usePvpAccess: who is early", () => {
 	})
 })
 
-describe("what each guide's setting opens to everyone (guide-visibility-plan.md)", () => {
+describe("what each guide's setting holds back (guide-visibility-plan-2.md)", () => {
 	const none = event(1, "2099-01-01T00:00:00Z")
 	const supporters = event(2, "2099-02-01T00:00:00Z", { has_guide: true, guide_visibility: "supporters" })
 	const publicGuide = event(3, "2099-03-01T00:00:00Z", { has_guide: true, guide_visibility: "public" })
-	const withTools = event(4, "2099-04-01T00:00:00Z", { has_guide: true, guide_visibility: "public", guide_tools_public: true })
-	const all = [none, supporters, publicGuide, withTools]
+	const laterPublic = event(4, "2099-04-01T00:00:00Z", { has_guide: true, guide_visibility: "public" })
+	const all = [none, supporters, publicGuide, laterPublic]
 
-	it("opens a Public guide only, and the tools only with the switch", () => {
+	it("holds back a Supporters guide and nothing else", () => {
+		expect(all.map(guideForSupporters)).toEqual([false, true, false, false])
 		expect(all.map(guideOpenToEveryone)).toEqual([false, false, true, true])
-		expect(all.map(toolsOpenToEveryone)).toEqual([false, false, false, true])
-		expect(lockedPvpEvents(all)).toEqual([publicGuide, withTools])
-		expect(lockedTeamEvents(all)).toEqual([withTools])
 	})
 
-	it("never trusts the switch without a Public guide", () => {
-		// The API never sends this; if a stale payload did, it opens nothing.
-		const stray = event(5, "2099-05-01T00:00:00Z", { guide_visibility: "supporters", guide_tools_public: true })
-		expect(toolsOpenToEveryone(stray)).toBe(false)
+	it("starts a community guide from the site's guide only while it is Public", () => {
+		expect(all.map(canStartFromSiteGuide)).toEqual([false, false, true, true])
 	})
 
-	it("lands a bare address on the nearest Public guide, or nowhere", () => {
+	it("links the card to the nearest Public guide, or nowhere", () => {
 		const now = new Date("2099-01-15T00:00:00Z")
-		expect(lockedLandingEvent(all, now)).toBe(publicGuide)
-		expect(lockedLandingEvent([none, supporters], now)).toBeNull()
+		expect(nearestFreeGuideEvent(all, now)).toBe(publicGuide)
+		expect(nearestFreeGuideEvent([none, supporters], now)).toBeNull()
 		// Every Public guide over: the latest one.
-		expect(lockedLandingEvent(all, new Date("2100-01-01T00:00:00Z"))).toBe(withTools)
+		expect(nearestFreeGuideEvent(all, new Date("2100-01-01T00:00:00Z"))).toBe(laterPublic)
 	})
 })

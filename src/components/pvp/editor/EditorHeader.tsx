@@ -1,7 +1,7 @@
 /**
  * The strip over the editor: Draft or Published, the save line, undo and
  * redo, Save now, View as visitor, Publish, and the Actions menu (copy
- * from another guide, load from the sheet, fill track greens, the revision
+ * from another guide, fill track greens, the revision
  * history, delete).
  */
 
@@ -9,11 +9,11 @@ import { useRef } from "react"
 import { CloudAlert, CloudCheck, Columns2, Eye, Globe, Heart, Loader2, Lock, MoreHorizontal, Redo2, TriangleAlert, Undo2 } from "lucide-react"
 import type { GuideSaveState } from "../../../hooks/useGuideDocument"
 import type { GuideVisibility } from "../../../types/pvpGuide"
-import { visibilityLabel } from "../../../utils/guideDocument"
+import { GUIDE_VISIBILITY_LABELS } from "../../../utils/guideDocument"
 import { ACTION_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./editorStyles"
 import { FormattingHelp } from "./FormattingHelp"
 
-export type EditorDialog = "visibility" | "copy" | "sheet" | "greens" | "revisions" | "delete"
+export type EditorDialog = "visibility" | "copy" | "greens" | "revisions" | "delete"
 
 const VISIBILITY_ICONS = { private: Lock, supporters: Heart, public: Globe } as const
 
@@ -48,9 +48,8 @@ export function SaveLine({ saveState, saveError, problems }: { saveState: GuideS
 	)
 }
 
-export function EditorHeader({ visibility, toolsPublic, saveState, saveError, problems, canUndo, canRedo, onUndo, onRedo, onSaveNow, onViewAsVisitor, beside, onBeside, onOpen }: {
+export function EditorHeader({ visibility, saveState, saveError, problems, canUndo, canRedo, onUndo, onRedo, onSaveNow, onViewAsVisitor, beside, onBeside, onOpen }: {
 	visibility: GuideVisibility
-	toolsPublic: boolean
 	saveState: GuideSaveState
 	saveError: string | null
 	problems: number
@@ -82,7 +81,7 @@ export function EditorHeader({ visibility, toolsPublic, saveState, saveError, pr
 				}`}
 			>
 				<VisibilityIcon className="h-3.5 w-3.5" aria-hidden="true" />
-				{visibilityLabel(visibility, toolsPublic)}
+				{GUIDE_VISIBILITY_LABELS[visibility]}
 			</span>
 			<SaveLine saveState={saveState} saveError={saveError} problems={problems} />
 			<span className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -125,7 +124,6 @@ export function EditorHeader({ visibility, toolsPublic, saveState, saveError, pr
 						{(
 							[
 								["copy", "Copy from another guide"],
-								["sheet", "Load from the sheet"],
 								["greens", "Fill track green skills"],
 								["revisions", "Revision history"],
 								["delete", "Delete this guide"],

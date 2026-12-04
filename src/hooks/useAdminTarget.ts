@@ -19,6 +19,7 @@
  * notes/admin-mode-plan.md, Design 7.
  */
 
+import { useAdminXray } from "../components/admin/adminXray"
 import { useAdminView } from "../services/adminModeStore"
 
 export interface AdminTargetProps {
@@ -35,6 +36,24 @@ export function useAdminTarget(
 ): AdminTargetProps {
 	const view = useAdminView()
 	if (!view || options?.off || id === null || id === undefined) return NONE
+	return { "data-admin": `${resource}:${id}`, tabIndex: 0 }
+}
+
+/** Whether a click may open X-ray here: Admin view and the bar's X-ray switch, both on. */
+export function useXrayOn(): boolean {
+	const view = useAdminView()
+	const xray = useAdminXray()
+	return view && xray
+}
+
+/**
+ * Marks a FIGURE, not a record: something X-ray can open and the editor
+ * cannot (the monthly income tiles' breakdown, `trace:monthly`). So it exists
+ * only while Admin view AND the bar's X-ray switch are on
+ * (components/admin/adminXray.ts); otherwise nothing, like useAdminTarget.
+ */
+export function useXrayTarget(resource: string, id: string): AdminTargetProps {
+	if (!useXrayOn()) return NONE
 	return { "data-admin": `${resource}:${id}`, tabIndex: 0 }
 }
 

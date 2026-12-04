@@ -54,7 +54,7 @@ const SUPPORT_BANNER = {
 	id: 300,
 	name: 'Satono support banner',
 	support_cards: [{ name: 'Satono Diamond', image: '/media/satono.png' }],
-	banner_timeline: { start_date: '2026-10-20T12:00:00Z', end_date: '2026-11-01T12:00:00Z' },
+	banner_timeline: { id: 30, start_date: '2026-10-20T12:00:00Z', end_date: '2026-11-01T12:00:00Z' },
 } as unknown as BannerSupport
 
 const SUMMARY: SharedPlanSummary = {
@@ -91,6 +91,8 @@ const renderCard = (overrides: Partial<CalculatorContextType> = {}) => {
 		umaBannerData: [UMA_BANNER],
 		supportBannerData: [SUPPORT_BANNER],
 		stepUpBannerData: [],
+		scenarioData: [],
+		anniversaryEventData: [],
 		isPlanBusy: false,
 		userPlannedBannerData: [],
 		userPlannedPurchaseData: [],
@@ -153,6 +155,24 @@ describe('SharedPlanLanding', () => {
 		expect(await screen.findByText('1,000 pulls · your max Passed')).toBeInTheDocument()
 		expect(screen.getByText('200 pulls · your max 301')).toBeInTheDocument()
 		expect(screen.getByText('Spark her')).toBeInTheDocument()
+	})
+
+	it('bands a scenario above the banner it launched with, as the calculator does', async () => {
+		renderCard({
+			scenarioData: [
+				// Pinned to Satono's timeline by id, as a real scenario is.
+				{ id: 7, name: "Project L'Arc", image: null, banner_timeline: 30, start_date: '2026-10-20T12:00:00Z' },
+			],
+		} as unknown as Partial<CalculatorContextType>)
+
+		const band = await screen.findByRole('link', { name: "Project L'Arc" })
+		const items = screen.getAllByRole('listitem')
+		const bandItem = items.findIndex((item) => item.contains(band))
+		// Between the two rows: after Kitasan's, before Satono's.
+		expect(items[bandItem - 1]).toHaveTextContent('Kitasan Black banner')
+		expect(items[bandItem + 1]).toHaveTextContent('Satono support banner')
+		// The band takes no row's place in the projection: each max is still its own row's.
+		expect(screen.getByText('200 pulls · your max 301')).toBeInTheDocument()
 	})
 
 	it('counts a step-up row in steps', async () => {

@@ -141,6 +141,12 @@ export interface PlotProps {
 	endDateOf: (marker: ForecastMarker) => string | null
 	/** Scroll to this banner's row and flash it. */
 	onSelectMarker: (marker: ForecastMarker) => void
+	/**
+	 * Admin view's X-ray only (absent for a player): a click on the carats plot
+	 * hands back the vertex under the pointer, its instant and where the click
+	 * was, and the caller opens what income reached that day.
+	 */
+	onPickDay?: (t: number, at: { x: number; y: number }) => void
 }
 
 const AXIS_TICK = { fill: "var(--color-gray-400)", fontSize: 11 }
@@ -169,6 +175,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	bannerName,
 	endDateOf,
 	onSelectMarker,
+	onPickDay,
 }) => {
 	const reduceMotion = useReducedMotion() ?? false
 	// ANIMATE ONCE PER VIEW. Recharts replays a series' animation whenever its
@@ -358,7 +365,15 @@ const ForecastPlot: React.FC<PlotProps> = ({
 		>
 			<ResponsiveContainer width="100%" height="100%">
 				{unit === "carats" ? (
-					<ComposedChart data={lineData} margin={{ top: 16, right: 20, bottom: 4, left: 4 }}>
+					<ComposedChart
+						data={lineData}
+						margin={{ top: 16, right: 20, bottom: 4, left: 4 }}
+						// A banner's dot keeps its own click (its row); the plot's is X-ray's, when it is on.
+						onClick={onPickDay ? (state, event) => {
+							const t = Number(state.activeLabel)
+							if (!hovered && Number.isFinite(t)) onPickDay(t, { x: event.clientX, y: event.clientY })
+						} : undefined}
+					>
 						<defs>
 							<linearGradient id={`${gradientId}-stroke`} x1="0" y1="0" x2="0" y2="1">
 								<stop offset={zeroOffset} style={{ stopColor: "var(--color-brand)" }} />

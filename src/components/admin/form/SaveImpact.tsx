@@ -55,7 +55,7 @@ function botText(moment: ImpactAnswer["bot"][number]): string {
 }
 
 function More({ total }: { total: number }) {
-	return total > SHOWN ? <li className="text-gray-500">and {total - SHOWN} more</li> : null
+	return total > SHOWN ? <li className="text-(--admin-ink-3)">and {total - SHOWN} more</li> : null
 }
 
 interface SaveImpactProps {
@@ -82,10 +82,10 @@ export const SaveImpact = ({ resource, id, body }: SaveImpactProps) => {
 	const zone = localZoneName(dates[0]?.after.start ?? bot[0]?.after ?? bot[0]?.before ?? null)
 
 	return (
-		<section aria-label="What this save changes" className="flex max-h-48 flex-col gap-2 overflow-y-auto text-xs text-gray-300">
+		<section aria-label="What this save changes" className="flex max-h-48 flex-col gap-2 overflow-y-auto text-xs text-(--admin-ink-2)">
 			{dates.length > 0 && (
 				<div>
-					<h3 className="font-semibold text-gray-100">
+					<h3 className="font-semibold text-(--admin-ink)">
 						{dates.length === 1 ? "1 window or event moves" : `${dates.length} windows and events move`}
 					</h3>
 					<ul className="flex flex-col gap-0.5">
@@ -100,7 +100,7 @@ export const SaveImpact = ({ resource, id, body }: SaveImpactProps) => {
 			)}
 			{bot.length > 0 && (
 				<div>
-					<h3 className="font-semibold text-gray-100">The Discord bot</h3>
+					<h3 className="font-semibold text-(--admin-ink)">The Discord bot</h3>
 					<ul className="flex flex-col gap-0.5">
 						{bot.slice(0, SHOWN).map((moment) => <li key={moment.key}>{botText(moment)}</li>)}
 						<More total={bot.length} />
@@ -109,7 +109,7 @@ export const SaveImpact = ({ resource, id, body }: SaveImpactProps) => {
 			)}
 			{removes && (
 				<div>
-					<h3 className="font-semibold text-gray-100">Also removed</h3>
+					<h3 className="font-semibold text-(--admin-ink)">Also removed</h3>
 					<ul className="flex flex-col gap-0.5">
 						{removes.counts.map((count) => <li key={count.label}>{count.count} {count.label}</li>)}
 					</ul>
@@ -117,7 +117,7 @@ export const SaveImpact = ({ resource, id, body }: SaveImpactProps) => {
 				</div>
 			)}
 			{notes.map((note) => <p key={note}>{note}</p>)}
-			{zone && (dates.length > 0 || bot.length > 0) && <p className="text-gray-500">Times in {zone}</p>}
+			{zone && (dates.length > 0 || bot.length > 0) && <p className="text-(--admin-ink-3)">Times in {zone}</p>}
 		</section>
 	)
 }

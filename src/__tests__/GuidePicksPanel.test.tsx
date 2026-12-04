@@ -40,6 +40,14 @@ function renderPanel(actions: Partial<GuidePickActions> = {}) {
 }
 
 describe("GuidePicksBody", () => {
+	it("says a Supporters guide's picks are in early access, not that it has none", () => {
+		// My team opens to everyone on its event; the guide answers 403 (`locked`).
+		const actions: GuidePickActions = { uma: vi.fn(() => []), card: vi.fn(() => []), emptyCardHint: "" }
+		render(<GuidePicksBody guideState={{ status: "locked" }} members={[]} actions={actions} />)
+		expect(screen.getByText("This event's guide is in early access, so its picks are too.")).toBeInTheDocument()
+		expect(screen.queryByText(/no uma or card picks/)).not.toBeInTheDocument()
+	})
+
 	it("lists each uma and card once", () => {
 		renderPanel()
 		expect(screen.getAllByRole("button", { name: /Maruzensky/ })).toHaveLength(1)

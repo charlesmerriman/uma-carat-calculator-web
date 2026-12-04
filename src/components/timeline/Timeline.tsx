@@ -71,7 +71,7 @@ import { openAdminEditor, openAdminTool } from "../admin/adminSelection"
 const PAGE_SIZE = 10
 
 /**
- * The admin window's tools on the Timeline (notes/admin-mode-plan.md, PR 5):
+ * The admin bar's tools on the Timeline (notes/admin-mode-plan.md, PR 5):
  * an add for every record kind the Timeline draws, and Confirm dates. Only
  * registered while Admin view is on (useAdminTools); the window hides an add
  * this account may not make. A window with its banners is ONE add: the
@@ -88,7 +88,6 @@ const TIMELINE_TOOLS: readonly AdminTool[] = [
 	{ id: "add-campaign", label: "Add a campaign", adds: "anniversaryevent", run: () => openAdminEditor("anniversaryevent") },
 	{ id: "add-scenario", label: "Add a scenario", adds: "scenario", run: () => openAdminEditor("scenario") },
 	{ id: "add-legend-race", label: "Add a legend race batch", adds: "dailylegendracerelease", run: () => openAdminEditor("dailylegendracerelease") },
-	{ id: "add-event", label: "Add a game event", adds: "gameevent", run: () => openAdminEditor("gameevent") },
 ]
 
 /**

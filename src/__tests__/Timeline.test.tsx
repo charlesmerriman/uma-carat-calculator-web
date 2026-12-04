@@ -108,6 +108,12 @@ const BASE_EVENTS: BannerTimelineForViewing[] = Array.from(
       // only — the dates above are already complete.
       schedule_offset_days: 0,
       applied_offset_days: 0,
+      offset_relative_to: null,
+      offset_reference_point: 'end',
+      offset_own_point: 'end',
+      offset_relative_days: 0,
+      rule_offset_days: null,
+      rule_met: null,
       image: null,
       banner_umas: [],
       banner_supports: [], anniversary_event: null,

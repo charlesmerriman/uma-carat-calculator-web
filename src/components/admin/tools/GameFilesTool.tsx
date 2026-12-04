@@ -43,23 +43,23 @@ export const GameFilesTool = () => {
 		queryFn: ({ signal }) => siteAdminFetch<{ gachas: Gacha[] }>("game-files/gachas", { signal }),
 	})
 	if (gachas.isPending) return <OguriSpinner />
-	if (gachas.isError) return <p role="alert" className="text-sm text-red-300">{gachas.error.message}</p>
-	if (gachas.data.gachas.length === 0) return <p className="text-sm text-gray-400">Every support gacha in the game files has its banner</p>
+	if (gachas.isError) return <p role="alert" className="text-sm text-(--admin-bad)">{gachas.error.message}</p>
+	if (gachas.data.gachas.length === 0) return <p className="text-sm text-(--admin-ink-3)">Every support gacha in the game files has its banner</p>
 	return (
 		<ul className="flex flex-col gap-3">
 			{gachas.data.gachas.map((gacha) => (
-				<li key={gacha.gacha} className="flex flex-col gap-1.5 rounded-lg border border-gray-700 p-3 text-sm">
+				<li key={gacha.gacha} className="flex flex-col gap-1.5 rounded-lg border border-(--admin-line) p-3 text-sm">
 					<div className="flex flex-wrap items-baseline gap-x-2">
-						<span className="font-medium text-gray-100">JP {formatDate(gacha.jp_start)} to {formatDate(gacha.jp_end)}</span>
-						{gacha.global_start && <span className="text-gray-400">Global {formatDate(gacha.global_start)}</span>}
+						<span className="font-medium text-(--admin-ink)">JP {formatDate(gacha.jp_start)} to {formatDate(gacha.jp_end)}</span>
+						{gacha.global_start && <span className="text-(--admin-ink-3)">Global {formatDate(gacha.global_start)}</span>}
 					</div>
 					<ul className="flex flex-col gap-0.5 text-xs">
 						{gacha.ssrs.map((card) => (
 							<li key={card.game_id} className="flex items-center gap-2">
 								{/* No name in any file: a select banner's placeholder, not a card. */}
-								<span className="text-gray-200">{card.name || "A select banner's placeholder"}</span>
+								<span className="text-(--admin-ink)">{card.name || "A select banner's placeholder"}</span>
 								{card.id === null && card.name && (
-									<button type="button" className="text-gray-400 hover:text-gray-100 hover:underline"
+									<button type="button" className="text-(--admin-ink-3) hover:text-(--admin-ink) hover:underline"
 										onClick={() => openAdminEditor("supportcard", null, { game_id: String(card.game_id), name: card.name })}>
 										Add this card
 									</button>
@@ -80,10 +80,10 @@ export const GameFilesTool = () => {
 							Draft a window
 						</button>
 					) : (
-						<div className="flex flex-wrap items-center gap-2 text-xs text-gray-400">
+						<div className="flex flex-wrap items-center gap-2 text-xs text-(--admin-ink-3)">
 							<span>A window that day lacks these cards:</span>
 							{gacha.windows.map((window) => (
-								<button key={window.id} type="button" className="text-gray-100 hover:underline" onClick={() => openAdminEditor("bannertimeline", String(window.id))}>
+								<button key={window.id} type="button" className="text-(--admin-ink) hover:underline" onClick={() => openAdminEditor("bannertimeline", String(window.id))}>
 									{window.label}
 								</button>
 							))}

@@ -22,6 +22,8 @@ import type {
 	AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
 	UserPlannedPurchase, UserStats,
 } from "../types"
+import { traceFor, type TraceInputs } from "../components/carat-calculator/incomeTraces"
+import { averageMonthlyIncome, monthlyWindowEnd } from "../hooks/useAverageMonthlyIncome"
 import { createIncomeProjection, type IncomePart, type IncomeTotals } from "../utils/incomeProjection"
 
 const NOW = new Date("2026-12-01T09:30:00Z")
@@ -132,6 +134,87 @@ describe("the income breakdown", () => {
 	})
 })
 
+describe("the traces X-ray opens on the Calculator (incomeTraces.traceFor, notes/data-lab-plan.md PR 7)", () => {
+	// The bridge publishes what `traceFor` answers, so this is the shipped code.
+	const purchases = [{ id: 1, product: 7, quantity: 2, target_uma: null, target_support: null }] as unknown as UserPlannedPurchase[]
+	const inputs: TraceInputs = {
+		userStatsData: stats,
+		clubRankData: [{ id: 1, name: "Club", income_amount: 3000 }] as ClubRank[],
+		teamTrialsRankData: [{ id: 1, name: "TT", income_amount: 2500 }] as TeamTrialsRank[],
+		championsMeetingRankData: [rank] as unknown as ChampionsMeetingRank[],
+		leagueOfHeroesRankData: [rank] as unknown as LeagueOfHeroesRank[],
+		anniversaryEventData: [campaign],
+		userPlannedPurchaseData: purchases,
+		incomeLedger: ledger,
+		constants: DEFAULT_CONSTANTS,
+		userPlannedBannerData: [],
+	}
+
+	it("the monthly tiles: the engine's breakdown divides down to the tiles' own figures, on every clock tried", () => {
+		// The tiles add their income up themselves (useAverageMonthlyIncome).
+		// 150 clocks: each of 50 days back from the fixture's, at three hours of the day.
+		for (let back = 0; back < 50; back += 1) {
+			for (const hour of [0, 9, 22]) {
+				const now = new Date(NOW)
+				now.setUTCDate(now.getUTCDate() - back)
+				now.setUTCHours(hour, 30, 0, 0)
+				const trace = traceFor("monthly", inputs, now)
+				const at = now.toISOString()
+				expect(trace?.monthly?.agrees, at).toBe(true)
+				// The figures beside the breakdown ARE the tiles', from the tiles' own function.
+				expect(trace?.monthly, at).toMatchObject(averageMonthlyIncome(inputs, now))
+				expect(trace?.end, at).toBe(monthlyWindowEnd(now).toISOString())
+			}
+		}
+	})
+
+	it("the monthly tiles: every currency really pays, and campaign purchases are left out", () => {
+		const trace = traceFor("monthly", inputs, NOW)
+		const tiles = trace?.monthly
+		for (const figure of [tiles?.carats, tiles?.umaTickets, tiles?.supportTickets, tiles?.ssrShards]) expect(figure).toBeGreaterThan(0)
+		// The plan holds a purchase, and the rows' breakdown lists it; the tiles' never does.
+		expect(trace?.breakdown.parts.find((part) => part.key === "purchases")?.entries ?? []).toEqual([])
+		expect(trace?.breakdown.totals.paidCarats).toBe(
+			createIncomeProjection({ ...inputs, userPlannedPurchaseData: [], now: NOW }).incomeTo(monthlyWindowEnd(NOW)).paidCarats,
+		)
+	})
+
+	it("a chart day: the engine's answer to that instant, purchases included, read in UTC on a midnight", () => {
+		const midnight = new Date(day(60, "T00:00:00Z"))
+		const trace = traceFor(`day-${midnight.getTime()}`, inputs, NOW)
+		expect(trace?.breakdown.totals).toEqual(projection.incomeTo(midnight))
+		expect(trace?.utcDay).toBe(true)
+		expect(trace?.monthly).toBeUndefined()
+		// A banner's end is an instant, read on the viewer's clock like its row.
+		const instant = new Date(day(60, "T21:59:59Z"))
+		expect(traceFor(`day-${instant.getTime()}`, inputs, NOW)?.utcDay).toBe(false)
+		expect(traceFor("day-nonsense", inputs, NOW)).toBeNull()
+	})
+
+	it("a row that is not in the plan has no trace", () => {
+		expect(traceFor("3", inputs, NOW)).toBeNull()
+	})
+
+	it("the card shows the tiles' figures over the parts, and says the window", () => {
+		const trace = traceFor("monthly", inputs, NOW)!
+		publishTrace(trace)
+		render(<TraceCard id="monthly" />)
+		expect(screen.getByText(new RegExp(`^${trace.monthly!.carats.toLocaleString("en-US")} carats, .* a month$`))).toBeInTheDocument()
+		// The window ends on a UTC midnight and is read in UTC: 2027/5/1, whatever the viewer's zone.
+		expect(screen.getByText(/Income up to 2027\/5\/1, before any spending and with no campaign purchases/)).toBeInTheDocument()
+		expect(screen.getByText(/The tiles are this over 5 months\./)).toBeInTheDocument()
+		expect(screen.getByRole("region", { name: "Every day" })).toBeInTheDocument()
+	})
+
+	it("the card lists no parts when the two sums differ, and says so", () => {
+		const trace = traceFor("monthly", inputs, NOW)!
+		publishTrace({ ...trace, monthly: { ...trace.monthly!, carats: 1, agrees: false } })
+		render(<TraceCard id="monthly" />)
+		expect(screen.getByRole("alert")).toHaveTextContent("so the parts are not listed")
+		expect(screen.queryByRole("region", { name: "Every day" })).not.toBeInTheDocument()
+	})
+})
+
 describe("the trace card", () => {
 	it("shows the row's total, its parts by kind, and opens the record behind a line", () => {
 		const end = day(60, "T21:59:59Z")
@@ -144,7 +227,7 @@ describe("the trace card", () => {
 		expect(currentAdminSelection()).toMatchObject({ kind: "record", resource: "clubrank", id: "1" })
 		const dated = within(screen.getByRole("region", { name: "On their dates" }))
 		fireEvent.click(dated.getByRole("button", { name: "Story event" }))
-		expect(currentAdminSelection()).toMatchObject({ resource: "gameevent", id: "11" })
+		expect(currentAdminSelection()).toMatchObject({ resource: "storyevent", id: "11" })
 		closeAdminEditor(true)
 		publishTrace(null)
 	})

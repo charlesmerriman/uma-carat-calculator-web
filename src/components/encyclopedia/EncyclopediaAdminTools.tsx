@@ -1,5 +1,5 @@
 /**
- * The admin window's tools on every Encyclopedia page, list or detail (the
+ * The admin bar's tools on every Encyclopedia page, list or detail (the
  * owner's rule, named: "Each individual page inside encyclopedia, with ease of
  * adding/removing umas/supports/skills, or editing individual ones"). Adding
  * opens the add form in the editor card; after the save the new record's own

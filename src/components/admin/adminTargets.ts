@@ -71,7 +71,7 @@ export function adminNeighbour(step: 1 | -1): HTMLElement | null {
 	return at < 0 ? null : (list[at + step]?.element ?? null)
 }
 
-/** Mark the picked records' targets (`data-admin-picked`, outlined in index.css), and only them. */
+/** Mark the picked records' targets (`data-admin-picked`, outlined in admin.css), and only them. */
 export function markPicked(resource: string, ids: readonly number[]): void {
 	const wanted = new Set(ids.map(String))
 	for (const element of document.querySelectorAll<HTMLElement>(TARGETS)) {
@@ -80,6 +80,26 @@ export function markPicked(resource: string, ids: readonly number[]): void {
 		if (picked) element.setAttribute("data-admin-picked", "")
 		else element.removeAttribute("data-admin-picked")
 	}
+}
+
+/**
+ * Mark the open record's targets (`data-admin-editing`), and only them; `key`
+ * is "resource:id", or null for none. Answers the first one on the page, where
+ * the layer hangs its "Editing" label (an uma drawn in five tiles is marked
+ * five times and labelled once).
+ */
+export function markEditing(key: string | null): HTMLElement | null {
+	let first: HTMLElement | null = null
+	for (const element of document.querySelectorAll<HTMLElement>(TARGETS)) {
+		const target = targetOf(element)
+		if (key !== null && target && `${target.resource}:${target.id}` === key) {
+			element.setAttribute("data-admin-editing", "")
+			first ??= element
+		} else {
+			element.removeAttribute("data-admin-editing")
+		}
+	}
+	return first
 }
 
 /** Mark the targets of records shown with unsaved values (`data-admin-preview`, "Not saved"). */
@@ -91,7 +111,30 @@ export function markPreviewed(keys: ReadonlySet<string>): void {
 	}
 }
 
-/** The ids of one kind of record drawn on the page now (the window's "On this page"). */
+/**
+ * Every kind of record the page draws now, in the order each first appears,
+ * with how many records of it there are and the first one's id (the bar's
+ * "On this page"). One pass over the page, an uma drawn in five tiles counted once.
+ */
+export function pageKinds(): Array<{ resource: string; count: number; first: string }> {
+	const kinds = new Map<string, Set<string>>()
+	for (const element of document.querySelectorAll<HTMLElement>(TARGETS)) {
+		if (element.closest("[data-admin-chrome]")) continue
+		const target = targetOf(element)
+		if (!target) continue
+		const ids = kinds.get(target.resource) ?? new Set<string>()
+		ids.add(target.id)
+		kinds.set(target.resource, ids)
+	}
+	return [...kinds].map(([resource, ids]) => ({ resource, count: ids.size, first: [...ids][0] }))
+}
+
+/** One kind of record's targets on the page now, by id, in page order (the figures' anchors). */
+export function pageTargetElements(resource: string): Map<string, HTMLElement> {
+	return new Map(pageTargets(resource).map((target) => [target.id, target.element]))
+}
+
+/** The ids of one kind of record drawn on the page now (the bar's "Needs attention"). */
 export function pageRecordIds(resource: string): Set<string> {
 	return new Set(pageTargets(resource).map((target) => target.id))
 }

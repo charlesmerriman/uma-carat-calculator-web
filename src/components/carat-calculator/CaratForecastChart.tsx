@@ -1,5 +1,7 @@
 import type React from "react"
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { useXrayOn } from "../../hooks/useAdminTarget"
+import { selectAdminTarget } from "../admin/adminSelection"
 import { AlertTriangle, ArrowDownToLine, ArrowUpToLine, ChevronDown } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import type { BannerResources } from "../../hooks/bannerResources"
@@ -287,6 +289,14 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		[forecast, fullIncomeLedger, userStatsData]
 	)
 
+	// Admin view's X-ray: a click on the plot opens what income reached that day
+	// (TraceBridge, `trace:day-<instant>`). It goes through the admin's one
+	// selection store, and for a player there is no handler at all.
+	const xrayOn = useXrayOn()
+	const pickDay = useCallback((t: number, at: { x: number; y: number }) => {
+		selectAdminTarget({ resource: "trace", id: `day-${t}`, rect: { top: at.y, left: at.x, width: 0, height: 0 } })
+	}, [])
+
 	// Carats or pulls, remembered per device, read in an effect like the rest.
 	const [unit, setUnit] = useState<ForecastUnit>("carats")
 	useEffect(() => {
@@ -508,6 +518,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 							bannerName={bannerName}
 							endDateOf={endDateOf}
 							onSelectMarker={selectMarker}
+							onPickDay={xrayOn ? pickDay : undefined}
 						/>
 					</Suspense>
 				</>

@@ -3,7 +3,7 @@
  * check linking to the Library by its key, the game files' missing cards
  * opening a prefilled add, "Show dismissed" with its Undo, the bot's next
  * posts, a record's own issues with "Mark as fine" (which Ctrl+Z refuses to
- * reach past), the Library's chip, and the window's "On this page". Every
+ * reach past), the Library's chip, and the bar's "Needs attention". Every
  * answer is a real one (fixtures/siteAdmin/, dumped from the engine).
  */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { OnThisPage } from "../components/admin/OnThisPage"
+import { usePageAttention } from "../components/admin/pageAttention"
 import { closeAdminEditor, useAdminSelection } from "../components/admin/adminSelection"
 import { RecordAttention } from "../components/admin/form/RecordAttention"
 import { LibraryTable } from "../components/admin/panel/LibraryTable"
@@ -147,26 +148,38 @@ describe("the Library's check chip", () => {
 	})
 })
 
-describe("the window's On this page", () => {
+describe("the bar's Needs attention", () => {
 	function Selected() {
 		const selection = useAdminSelection()
 		return <output data-testid="selected">{selection?.kind === "record" ? `${selection.resource}:${selection.id}` : "none"}</output>
 	}
 
-	it("lists only the records drawn on the page, and opens one beside it", async () => {
+	// What the bar does with the two halves: the count beside the word, the list under it.
+	function PageAttention() {
+		const attention = usePageAttention()
+		return (
+			<>
+				<output data-testid="total">{attention.total}</output>
+				<OnThisPage groups={attention.groups} />
+			</>
+		)
+	}
+
+	it("counts and lists only the records drawn on the page, and opens one", async () => {
 		const [shown, notShown] = windows.items
 		renderIn(
 			<>
 				<div data-admin={`bannertimeline:${shown.id}`}>A window on the page</div>
 				<div data-admin="bannertimeline:999999">A window with nothing wrong</div>
-				<OnThisPage />
+				<PageAttention />
 				<Selected />
 			</>,
 		)
-		const summary = await screen.findByText("On this page (1)")
-		fireEvent.click(summary)
+		// The count the bar shows, then the list it opens.
+		await waitFor(() => expect(screen.getByTestId("total")).toHaveTextContent("1"))
 		expect(screen.queryByText(notShown.label)).toBeNull()
-		fireEvent.click(screen.getByRole("button", { name: `${shown.label}: ${windows.issue}` }))
+		expect(screen.getByText(windows.issue)).toBeInTheDocument()
+		fireEvent.click(screen.getByText(shown.label))
 		expect(screen.getByTestId("selected")).toHaveTextContent(`bannertimeline:${shown.id}`)
 	})
 })

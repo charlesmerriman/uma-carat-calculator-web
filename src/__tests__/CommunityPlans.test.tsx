@@ -26,6 +26,7 @@ import {
 } from "../services/galleryFetchCalls"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { readView, writeView } from "../utils/planFeedView"
+import { cardHref, umaHref } from "../utils/encyclopediaRoutes"
 import { PLAN_CAP } from "../types"
 import type { BannerSupport, BannerUma, CalculatorContextType, Plan, UserPlannedBanner } from "../types"
 import type { PlanFeed, PlanPost, PlanPostRow } from "../types/gallery"
@@ -64,7 +65,7 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 const timeline = (start: string, end: string) => ({ start_date: `${start}T12:00:00Z`, end_date: `${end}T12:00:00Z` })
 const UMA_BANNER = {
 	id: 100, name: "Kitasan Black banner", banner_timeline: timeline("2026-10-14", "2026-10-30"),
-	umas: [{ id: 41, name: "Kitasan Black", image: "/k.png", portrait: "/kp.png" }],
+	umas: [{ id: 41, name: "Kitasan Black", image: "/k.png", portrait: "/kp.png", game_id: 106801 }],
 } as unknown as BannerUma
 const ENDED = {
 	id: 101, name: "Old banner", banner_timeline: timeline("2026-09-01", "2026-09-10"),
@@ -72,7 +73,7 @@ const ENDED = {
 } as unknown as BannerUma
 const SUPPORT_BANNER = {
 	id: 300, name: "Satono support banner", banner_timeline: timeline("2026-10-20", "2026-11-01"),
-	support_cards: [{ id: 7, name: "Satono Diamond", image: "/s.png" }],
+	support_cards: [{ id: 7, name: "Satono Diamond", image: "/s.png", game_id: 30028 }],
 } as unknown as BannerSupport
 
 const FILTERS: PlanFeed["filters"] = {
@@ -162,6 +163,8 @@ function renderPage({ url = "/app/plans", context = {}, earlyAccess = true }: {
 		umaBannerData: [UMA_BANNER, ENDED],
 		supportBannerData: [SUPPORT_BANNER],
 		stepUpBannerData: [],
+		scenarioData: [],
+		anniversaryEventData: [],
 		plans: [plan(1)],
 		activePlanId: 1,
 		isPlanBusy: false,
@@ -365,6 +368,23 @@ describe("a post opens in place", () => {
 		fireEvent.click(within(first).getByRole("button", { name: "NightRacer" }))
 		expect(screen.getByRole("dialog", { name: "NightRacer" })).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: "Plan P1" })).toHaveAttribute("aria-expanded", "false")
+	})
+
+	it("links each uma and card to its Encyclopedia page, in the row and in the open post", async () => {
+		renderPage()
+		const first = await waitFor(() => rowOf("Plan P1"))
+		// The lead tile (its z-index over the title button is CSS, which jsdom can't hit-test).
+		expect(within(first).getByRole("link", { name: "Kitasan Black" })).toHaveAttribute("href", umaHref(106801))
+
+		fireEvent.click(screen.getByRole("button", { name: "Plan P1" }))
+		await within(rowOf("Plan P1")).findByText("About this plan")
+		const row = rowOf("Plan P1")
+		// The lead tile and the opened post's banner row.
+		expect(within(row).getAllByRole("link", { name: "Kitasan Black" })).toHaveLength(2)
+		expect(within(row).getByRole("link", { name: "Satono Diamond" })).toHaveAttribute("href", cardHref(30028))
+		// No game id yet: plain art, no link.
+		expect(within(row).getByAltText("Old Uma")).toBeInTheDocument()
+		expect(within(row).queryByRole("link", { name: "Old Uma" })).toBeNull()
 	})
 
 	it("pins a Collapse button once the row has scrolled up, which goes back to the row and closes it", async () => {
