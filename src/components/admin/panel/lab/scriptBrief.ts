@@ -6,15 +6,22 @@
  *
  * WHAT NEVER GOES IN IT. UmaTL's translated text is credited wherever the
  * site shows it and is never sent to an AI feature (CLAUDE.md), and this
- * brief is written to be pasted into one. So a column the snapshot marks
- * `translated`, and any column whose name starts `translated_`, is left out
- * of the column list AND out of every sample row: neither its name's values
- * nor the text. A JSON column can carry the same text further down (a skill
- * condition's `translated_text`), so a sample value is scrubbed of such keys
- * at any depth. `isDenied` and `scrub` are the two tests; a unit test plants
- * a sentinel in each place and looks for it in the brief. There is nothing about a
- * person to leave out: the snapshot holds tier A content only, and the brief
- * is built from the snapshot alone (no account, no token).
+ * brief is written to be pasted into one. That text does not stay in its own
+ * columns (checked against the real data, 2026-12-03):
+ * - a row's `label` is the name a reader sees, and for a skill global has
+ *   not named yet that IS UmaTL's name (698 skills on that day);
+ * - a JSON column can carry it under a key that says nothing (an uma's
+ *   career objectives name a race in UmaTL's words, flagged only by a
+ *   `translated: true` beside it).
+ * So two rules, both by construction and neither by listing keys:
+ * 1. a table that has ANY translated column (`isDenied`) gives its column
+ *    list and NO sample rows. Today that is umas, support cards and skills.
+ * 2. no sample row, of any table, carries a JSON, list, image or file
+ *    column. A script cannot set those anyway.
+ * A translated column is also left out of the column list itself. A unit
+ * test plants a sentinel in every one of those places and looks for it in
+ * the brief. There is nothing about a person to leave out: the snapshot
+ * holds tier A content only, and the brief is built from it alone.
  */
 
 import type { LabField, LabTable } from "../../../../services/labSnapshot"
@@ -27,14 +34,13 @@ export function isDenied(field: Pick<LabField, "name" | "translated">): boolean 
 	return field.translated === true || field.name.startsWith(TRANSLATED_PREFIX)
 }
 
-/** A sample value without any key, at any depth, that holds translated text. */
-export function scrub(value: unknown): unknown {
-	if (Array.isArray(value)) return value.map(scrub)
-	if (value && typeof value === "object") {
-		return Object.fromEntries(Object.entries(value).filter(([key]) => !key.startsWith(TRANSLATED_PREFIX)).map(([key, item]) => [key, scrub(item)]))
-	}
-	return value
+/** Does this table hold UmaTL's text anywhere? Then the brief shows its columns and never a row of it. */
+export function holdsTranslations(table: Pick<LabTable, "fields">): boolean {
+	return table.fields.some(isDenied)
 }
+
+/** Column kinds whose values a sample row never carries: free-form, so nothing vouches for what is inside. */
+const NEVER_SAMPLED: ReadonlySet<string> = new Set(["json", "many", "image", "file"])
 
 const API = `A Lab script is plain JavaScript. It runs in a sandbox in the editor's browser with no network and no access to the page.
 It cannot save anything: it describes changes, the editor reviews them, and the site's own forms check each one before it is saved.
@@ -77,19 +83,23 @@ export function scriptBrief(tables: readonly LabTable[], unloaded: readonly stri
 		const fields = table.fields.filter((field) => !isDenied(field))
 		parts.push(`Table "${table.label_plural}" (${table.count} rows). Each row also has id and label.`)
 		for (const field of fields) {
-			const editable = field.editable && !["image", "file", "many", "json"].includes(field.type)
+			const editable = field.editable && !NEVER_SAMPLED.has(field.type)
 			parts.push(`  ${field.name}: ${kind(field, names)}${editable ? ", can change" : ", read-only"}`)
 		}
 		for (const field of table.computed) parts.push(`  ${field.name}: ${field.type === "datetime" ? "date and time" : field.type}, worked out, read-only`)
 		if (table.resource === "bannertimeline") parts.push(RULE_NOTE)
-		const allowed = new Set(fields.map((field) => field.name))
-		const samples = table.rows.slice(0, SAMPLE_ROWS).map((row) => {
-			const sample: Record<string, unknown> = { id: row.id, label: row.label }
-			for (const name of allowed) sample[name] = scrub(row[name])
-			if (row.computed) Object.assign(sample, { starts: row.computed.starts, ends: row.computed.ends, predicted: row.computed.predicted })
-			return sample
-		})
-		if (samples.length > 0) parts.push("  Sample rows:", ...samples.map((sample) => `  ${JSON.stringify(sample)}`))
+		if (holdsTranslations(table)) {
+			parts.push("  No sample rows: this table holds credited translations, which are never copied into a brief.")
+		} else {
+			const allowed = fields.filter((field) => !NEVER_SAMPLED.has(field.type)).map((field) => field.name)
+			const samples = table.rows.slice(0, SAMPLE_ROWS).map((row) => {
+				const sample: Record<string, unknown> = { id: row.id, label: row.label }
+				for (const name of allowed) sample[name] = row[name]
+				if (row.computed) Object.assign(sample, { starts: row.computed.starts, ends: row.computed.ends, predicted: row.computed.predicted })
+				return sample
+			})
+			if (samples.length > 0) parts.push("  Sample rows:", ...samples.map((sample) => `  ${JSON.stringify(sample)}`))
+		}
 		parts.push("")
 	}
 	if (unloaded.length > 0) parts.push(`Not loaded for this script (the editor can tick them): ${unloaded.join(", ")}.`, "")

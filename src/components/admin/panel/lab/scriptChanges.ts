@@ -62,6 +62,9 @@ function checkValue(value: unknown, column: SheetColumn, current: LabValue, adde
 		case "datetime": {
 			// A full instant only: a script that means a day says which time (the runtime's `at`).
 			if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value)) return no("needs a date and a time")
+			// And it names its zone. "2027-05-01T22:00:00" alone is read on the EDITOR'S clock by `new Date`,
+			// so the same script would stage a different instant in Tokyo and in New York.
+			if (!/(Z|[+-]\d{2}:?\d{2})$/.test(value)) return no('needs its zone: end it with Z for UTC, or use at("2027/5/1", "22:00:00")')
 			const made = new Date(value)
 			return Number.isNaN(made.getTime()) ? no("needs a date and a time") : { ok: true, value: made.toISOString().replace(/\.\d{3}Z$/, "Z") }
 		}

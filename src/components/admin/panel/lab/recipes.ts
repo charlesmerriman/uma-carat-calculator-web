@@ -69,7 +69,7 @@ const NAME = "Type the event's name here"
 const REWARDS = ["carat_amount", "uma_ticket_amount", "support_ticket_amount", "ssr_shard_amount", "sr_shard_amount"]
 
 const events = table("storyevent")
-const event = events.find((e) => e.name === NAME || e.working_name === NAME)
+const event = events.find((e) => [e.name, e.working_name, e.jp_name, e.label].includes(NAME))
 if (!event) log("No event is called", NAME)
 else {
   const earlier = events

@@ -15,7 +15,7 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { LabScripts } from "../components/admin/panel/lab/LabScripts"
 import { RECIPES } from "../components/admin/panel/lab/recipes"
-import { isDenied, scriptBrief, scrub } from "../components/admin/panel/lab/scriptBrief"
+import { holdsTranslations, isDenied, scriptBrief } from "../components/admin/panel/lab/scriptBrief"
 import type { CageResult } from "../components/admin/panel/lab/scriptCage"
 import { acceptScript } from "../components/admin/panel/lab/scriptChanges"
 import RUNTIME from "../components/admin/panel/lab/scriptRuntime.js?raw"
@@ -104,10 +104,23 @@ const SKILLS: LabTable = {
 		{ name: "conditions", label: "Conditions", type: "json", editable: true },
 	],
 	computed: [],
+	// The label is the name a reader sees, which for a skill global has not named is UmaTL's.
 	rows: [{
-		id: 9, label: "Right-Handed", picture: null, name: "Right-Handed", translated_name: "SENTINEL-COLUMN", blurb: "SENTINEL-FLAGGED",
+		id: 9, label: "SENTINEL-LABEL", picture: null, name: "", translated_name: "SENTINEL-COLUMN", blurb: "SENTINEL-FLAGGED",
 		conditions: [{ text: "", translated_text: "SENTINEL-NESTED", values: [{ translated_note: "SENTINEL-DEEP", amount: 3 }] }],
 	}] as unknown as LabTable["rows"],
+}
+
+/** A table with no translated column whose JSON still names a race in UmaTL's words, under a key that says nothing. */
+const RACES: LabTable = {
+	resource: "racecourse", label: "racecourse", label_plural: "racecourses", group: "characters", count: 1,
+	fields: [
+		{ name: "name", label: "Name", type: "text", editable: true },
+		{ name: "goals", label: "Goals", type: "json", editable: true },
+		{ name: "tags", label: "Tags", type: "many", editable: true },
+	],
+	computed: [],
+	rows: [{ id: 4, label: "Nakayama", picture: null, name: "Nakayama", goals: [{ race: "SENTINEL-JSON", translated: true }], tags: ["SENTINEL-LIST"] }] as unknown as LabTable["rows"],
 }
 
 const TABLES = [BANNERS, EVENTS]
@@ -252,6 +265,13 @@ describe("what a script's answer may become", () => {
 		// A date and time needs both, and goes in as a UTC instant in whole seconds.
 		expect(change("global_start_date", "2027-05-01").refused).toEqual(["Twin Turbo, Global start date: needs a date and a time"])
 		expect(change("global_start_date", "2027-05-01T22:00:00.000Z").cells[0].value).toBe("2027-05-01T22:00:00Z")
+		expect(change("global_start_date", "2027-05-02T07:00:00+09:00").cells[0].value).toBe("2027-05-01T22:00:00Z")
+		// With no zone it would be read on the editor's own clock, so it is not taken, wherever the editor sits.
+		for (const zone of ["Asia/Tokyo", "America/New_York", "UTC"]) {
+			vi.stubEnv("TZ", zone)
+			expect(change("global_start_date", "2027-05-01T22:00:00").refused).toEqual(['Twin Turbo, Global start date: needs its zone: end it with Z for UTC, or use at("2027/5/1", "22:00:00")'])
+		}
+		vi.unstubAllEnvs()
 		expect(change("offset_relative_to", 999).refused).toEqual(["Twin Turbo, Relative to banner: points at #999, which is not a row of banner timelines"])
 		expect(change("offset_relative_to", { id: 70 }).cells).toEqual([])
 		expect(change("offset_relative_to", null).cells).toEqual([])
@@ -293,7 +313,7 @@ describe("what a script's answer may become", () => {
 })
 
 describe("the brief for an AI tool", () => {
-	const brief = scriptBrief([BANNERS, SKILLS], ["Umas"], 'log("hi")')
+	const brief = scriptBrief([BANNERS, SKILLS, RACES], ["Umas"], 'log("hi")')
 
 	it("lists each table's columns, which can change, and three sample rows at most", () => {
 		expect(brief).toContain('Table "banner timelines" (3 rows)')
@@ -311,13 +331,19 @@ describe("the brief for an AI tool", () => {
 
 	it("never holds UmaTL's text: not the column, not its values, at any depth", () => {
 		expect(SKILLS.fields.filter(isDenied).map((field) => field.name)).toEqual(["translated_name", "blurb"])
+		// Planted in a translated column, a flagged column, a row's label, and JSON and list values under keys that say nothing.
 		expect(brief).not.toContain("SENTINEL")
 		expect(brief).not.toContain("translated_")
 		expect(brief).not.toContain("blurb")
-		// What is not translated in the same row and the same JSON is still there.
-		expect(brief).toContain('"name":"Right-Handed"')
-		expect(brief).toContain('"amount":3')
-		expect(scrub({ a: [{ translated_x: 1, b: { translated_y: 2, c: 3 } }] })).toEqual({ a: [{ b: { c: 3 } }] })
+		// A table that holds translations gives its columns and no row at all.
+		expect(holdsTranslations(SKILLS)).toBe(true)
+		expect(brief).toContain('Table "skills" (1 rows)')
+		expect(brief).toContain("  name: text, can change")
+		expect(brief).toContain("No sample rows: this table holds credited translations")
+		expect(brief).not.toContain('"id":9')
+		// Any other table keeps its rows, without the free-form columns.
+		expect(holdsTranslations(RACES)).toBe(false)
+		expect(brief).toContain('{"id":4,"label":"Nakayama","name":"Nakayama"}')
 	})
 })
 

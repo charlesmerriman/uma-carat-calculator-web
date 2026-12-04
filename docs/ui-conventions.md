@@ -3467,9 +3467,14 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   behind an error boundary, with a plain text box drawn until it loads and if it can't (the
   tests drive that box: jsdom can't lay CodeMirror out). Scripts and the draft are kept on
   the device per account (`lab/scriptStore.ts`). **"Copy a brief for my AI"
-  (`lab/scriptBrief.ts`) never carries UmaTL text**: `translated_*` columns and nested keys
-  are scrubbed, and a test plants sentinels to hold that. A new table or column with
-  credited text joins its deny list.
+  (`lab/scriptBrief.ts`) never carries UmaTL text**, and that text does not stay in its own
+  columns: a skill's `label` is UmaTL's name while global has none, and an uma's career
+  objectives carry it inside JSON. So a table with ANY translated column gives its column
+  list and no sample rows (`holdsTranslations`; today umas, support cards and skills), and
+  no sample row of any table carries a JSON, list, image or file column. A test plants
+  sentinels in each of those places. A date-and-time from a script must name its zone
+  (`Z` or an offset): a bare one would be read on the editor's own clock.
+  `labScriptCage.test.ts` pins the frame's `sandbox` and policy strings.
 - **X-ray** (`adminXray.ts`, `XrayWindow.tsx`, `notes/data-lab-plan.md`): the bar's X-ray
   switch, off by default and remembered on the device. On, a click in Admin view opens
   the editor's side window holding what the record is made of, read-only: Why this date
