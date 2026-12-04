@@ -45,6 +45,7 @@ import { GalleryVote, PosterLine, YouChip } from "../pvp/gallery/GalleryBits"
 import { SECONDARY_BUTTON_SMALL } from "../pvp/gallery/galleryStyles"
 import type { PlanFilterChoices, PlanLeadBanner, PlanPostRow } from "../../types/gallery"
 import { FramedCard } from "../FramedCard"
+import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { cardFrameArt } from "../../utils/cardFrame"
 
 /** The list's columns, shared by the heading line and every row. */
@@ -55,6 +56,8 @@ export const PLAN_ROW_GRID =
 
 const NUMBER = "hidden text-right text-sm font-semibold tabular-nums text-gray-100 @2xl/plans:block"
 const CHIP = "rounded-md border border-gray-700 bg-gray-900/70 px-1.5 py-0.5 text-[11px] text-gray-300"
+/** Above the title button's stretched ::after, so the control keeps its own click. */
+const ABOVE_ROW = "relative z-[2]"
 
 /** The column names, on the rows' grid. Hidden where the numbers fold into a line. */
 export function PlanFeedHeading() {
@@ -100,6 +103,11 @@ function foldedNumbers(row: PlanPostRow): string {
  * uma), a support banner's first card in its own art, a step-up's campaign
  * art or its kind's glyph. A banner that has left the catalogue is an empty
  * tile of the same size, so the row keeps its shape.
+ *
+ * An uma or a card is the way to its Encyclopedia page (EncyclopediaArt; Henry,
+ * 2026-12-04), so it sits above the row's stretched title button the way the
+ * vote and the poster's name do. A click on it opens its card, never the row.
+ * A step-up's art has no page and stays under the button.
  */
 function LeadTile({ lead }: { lead: PlanLeadBanner }) {
 	const { umaBannerData, supportBannerData, stepUpBannerData } = useCalculatorData()
@@ -109,23 +117,18 @@ function LeadTile({ lead }: { lead: PlanLeadBanner }) {
 		const uma = umaBannerData.find((banner) => banner.id === lead.banner_uma)?.umas[0]
 		if (uma) {
 			return (
-				<FramedUma
-					src={uma.portrait ?? uma.image}
-					layers={uma.portrait_layers}
-					alt={uma.name}
-					title={uma.name}
-					oshi={oshiIds.has(uma.id)}
-					className={tile}
-				/>
+				<EncyclopediaArt kind="uma" id={uma.id} gameId={uma.game_id} name={uma.name} className={`${ABOVE_ROW} block ${tile}`}>
+					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="h-12 w-12" />
+				</EncyclopediaArt>
 			)
 		}
 	} else if (lead.banner_support !== null) {
 		const card = supportBannerData.find((banner) => banner.id === lead.banner_support)?.support_cards[0]
 		if (card) {
 			return (
-				<span title={card.name} className="flex h-12 w-12 shrink-0 justify-center">
+				<EncyclopediaArt kind="card" id={card.id} gameId={card.game_id} name={card.name} className={`${ABOVE_ROW} flex justify-center ${tile}`}>
 					<FramedCard card={cardFrameArt(card)} alt={card.name} className="h-12" />
-				</span>
+				</EncyclopediaArt>
 			)
 		}
 	} else if (lead.banner_step_up !== null) {

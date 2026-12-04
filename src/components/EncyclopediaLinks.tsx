@@ -1,16 +1,62 @@
 /**
- * The two small ways into an uma or a card's Encyclopedia page, for places
- * where the tile itself can't be the link. Where it can (a Timeline tile, a
- * Legend Races face, a ranking row that doesn't open), the tile is a plain
- * <Link> and neither of these is needed. The hrefs come from
+ * The ways into an uma or a card's Encyclopedia page. Where the tile itself
+ * can be the link (a Timeline tile, a Legend Races face, a ranking row that
+ * doesn't open), the tile is a plain <Link>, and EncyclopediaArt below is
+ * that link for a tile with nothing else to do. The two small ones after it
+ * are for places where the tile can't be the link. The hrefs come from
  * useEncyclopediaHrefs (or the payload's game_id); a null href draws nothing.
  */
 
-import { useContext } from "react"
+import { useContext, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowRight, BookOpen } from "lucide-react"
 import { InsidePopupContext } from "./pvp/hoverPopup"
-import { CARD_LINK_TITLE } from "../utils/hoverCards"
+import { cardHref, umaHref } from "../utils/encyclopediaRoutes"
+import { CARD_LINK_TITLE, hoverCardProps, type HoverCardKind } from "../utils/hoverCards"
+
+/**
+ * An uma's or a card's art as the link to its page, for art that has no job
+ * of its own (a Pull Plan Library row's pictures). It behaves as every
+ * Timeline tile does: on a computer a click opens the site's shared card
+ * (hoverCardProps), whose "Open Encyclopedia" goes on to the page; a tap on a
+ * phone and the keyboard follow the link straight there.
+ *
+ * With no page to open (no game id yet) the art stays plain, inside a span
+ * that still opens the card, so the layout is the same either way.
+ *
+ * The art inside keeps its `alt` (the name): that is the link's accessible
+ * name, and the plain span's too. `className` sizes the box; the art sizes
+ * itself inside it.
+ */
+export function EncyclopediaArt({ kind, id, gameId, name, className = "", children }: {
+	kind: HoverCardKind
+	/** The site's row id (Uma.id or SupportCard.id), which the card opens by. */
+	id: number
+	/** The game's id, which keys the page. Null or absent: no page yet. */
+	gameId: number | null | undefined
+	name: string
+	className?: string
+	children: ReactNode
+}) {
+	const card = hoverCardProps(kind, id)
+	if (gameId == null) {
+		return (
+			<span {...card} title={name} className={className}>
+				{children}
+			</span>
+		)
+	}
+	return (
+		<Link
+			to={kind === "uma" ? umaHref(gameId) : cardHref(gameId)}
+			{...card}
+			title={CARD_LINK_TITLE}
+			className={`${className} rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`}
+		>
+			{children}
+		</Link>
+	)
+}
 
 /**
  * A book button over a tile's corner, for tiles that are already a

@@ -9,7 +9,7 @@
  * copy forms show.
  */
 
-import { useMemo, useState } from "react"
+import { Fragment, useMemo, useState } from "react"
 import type { ReactNode } from "react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { guestPlanToState } from "../../services/guestPlanStore"
@@ -28,6 +28,7 @@ import { useBannerProjection } from "../../hooks/useBannerResources"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { FramedCard } from "../FramedCard"
 import { cardFrameArt } from "../../utils/cardFrame"
+import { EncyclopediaArt } from "../EncyclopediaLinks"
 
 const TYPE_LABEL: Record<BannerRowType, string> = {
 	Uma: "Uma banner",
@@ -47,8 +48,10 @@ const ROW_GRID_WITH_ACTION =
 /** One banner of the plan as the card shows it: art, name, kind and end date.
  * The date is the catalogue's, so it says when the banner closes, which is
  * what a reader weighs a plan by. */
-const BannerLine = ({ target, planned, max, note, counted, action }: {
+const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
 	target: Exclude<PlannedBannerTarget, { type: "Empty" }>
+	/** Each uma and card links to its Encyclopedia page (PlanRows' `linkArt`). */
+	linkArt: boolean
 	/** "120" or "12 steps"; null on an API older than the table. */
 	planned: string | null
 	max: string | null
@@ -74,13 +77,29 @@ const BannerLine = ({ target, planned, max, note, counted, action }: {
 						<BannerTypeIcon type="StepUp" className="h-6 w-6 text-step-up" />
 					)
 				) : target.type === "Uma" ? (
-					target.banner.umas.slice(0, 2).map((uma) => (
-						<FramedUma key={uma.id} src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="h-full" />
-					))
+					target.banner.umas.slice(0, 2).map((uma) => {
+						const art = <FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="h-full" />
+						// The link box is the art's full height (block h-full), or
+						// the art's own h-full would have nothing to measure against.
+						return linkArt ? (
+							<EncyclopediaArt key={uma.id} kind="uma" id={uma.id} gameId={uma.game_id} name={uma.name} className="block h-full">
+								{art}
+							</EncyclopediaArt>
+						) : (
+							<Fragment key={uma.id}>{art}</Fragment>
+						)
+					})
 				) : (
-					target.banner.support_cards.slice(0, 2).map((card) => (
-						<FramedCard key={card.id} card={cardFrameArt(card)} alt={card.name} className="h-full" />
-					))
+					target.banner.support_cards.slice(0, 2).map((card) => {
+						const art = <FramedCard card={cardFrameArt(card)} alt={card.name} className="h-full" />
+						return linkArt ? (
+							<EncyclopediaArt key={card.id} kind="card" id={card.id} gameId={card.game_id} name={card.name} className="block h-full">
+								{art}
+							</EncyclopediaArt>
+						) : (
+							<Fragment key={card.id}>{art}</Fragment>
+						)
+					})
 				)}
 			</div>
 			<div className="min-w-0">
@@ -127,11 +146,16 @@ const maxText = (row: UserPlannedBanner, resources: BannerResources | undefined,
  * `action`, when given, draws one control per row in a column of its own
  * (Community plans' "Add to my plan"); the share card passes none and keeps
  * its three columns.
+ *
+ * `linkArt` makes each row's umas and cards links to their Encyclopedia
+ * pages (EncyclopediaArt). The Pull Plan Library passes it (Henry,
+ * 2026-12-04); the share card doesn't, though it could with this one prop.
  */
-export const PlanRows = ({ rows: payload, action }: {
+export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 	/** The share link's row shape: catalogue ids, counts, choices, `note` when shared. */
 	rows: PlannedBannerPayload[]
 	action?: (row: UserPlannedBanner, target: Exclude<PlannedBannerTarget, { type: "Empty" }>) => ReactNode
+	linkArt?: boolean
 }) => {
 	const {
 		umaBannerData,
@@ -216,6 +240,7 @@ export const PlanRows = ({ rows: payload, action }: {
 							note={row.note}
 							counted={!row.excluded_from_projection}
 							action={action?.(row, target)}
+							linkArt={linkArt}
 						/>
 					)
 				})}
