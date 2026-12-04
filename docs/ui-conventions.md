@@ -3487,7 +3487,9 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   at zero and spent by banners outside the plan too, so they do not add up in three lines.
   The card ends on the figure the row shows (carats rounded down to the ten below).
   **`breakdownIsOpen()` is the one switch for who sees it: Admin view only today.** With it
-  off the row is untouched (no role, no tab stop, no listener). Where it is on, the figures
+  off the row is untouched (no role, no tab stop, no listener), and a row with nothing to
+  break down (no banner, or one that has ended) never gets the opener. The opener has no
+  `aria-label`, so its spoken name stays the figures inside it. Where it is on, the figures
   are not a `trace:` target: the card carries "Open the trace" instead, so a click has one
   meaning. It is written for players (site colours, no ids, no edit targets), a card beside
   the figures from 640px and a sheet from the bottom below that, with no scrim; it closes
@@ -3505,7 +3507,8 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   page: it reads the targets Admin view already has. The date working is the Lab's route,
   so an account without the Lab reads a sentence there. Every site write invalidates the
   date working (`afterWrite`), since X-ray shows it with no Lab page mounted. A planner
-  row's figures open the trace card with or without the switch. Two figures are targets
+  row's figures open its breakdown, which carries the link to the trace card, with or
+  without the switch (they were a `trace:` target themselves until PR 11). Two figures are targets
   only while X-ray is on (`useXrayTarget` / `useXrayOn` in `hooks/useAdminTarget.ts`, which
   answer nothing unless Admin view AND the switch are on): the Average Monthly Income
   tiles (`trace:monthly`) and a day on the forecast chart (`trace:day-<ms>`, a click on the

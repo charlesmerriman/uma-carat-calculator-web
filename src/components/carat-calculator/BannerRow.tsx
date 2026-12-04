@@ -162,19 +162,6 @@ export const BannerRow = ({
 	onOpenBreakdown,
 	isLastRow = false
 }: BannerRowProps) => {
-	// What turns the figures into a control, spread onto whichever strip is drawn (the card's or the table's).
-	const breakdownOpener = onOpenBreakdown && {
-		role: "button",
-		tabIndex: 0,
-		"aria-haspopup": "dialog" as const,
-		"aria-label": "Where these figures come from",
-		onClick: (event: React.MouseEvent<HTMLElement>) => onOpenBreakdown(event.currentTarget.getBoundingClientRect()),
-		onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
-			if (event.key !== "Enter" && event.key !== " ") return
-			event.preventDefault()
-			onOpenBreakdown(event.currentTarget.getBoundingClientRect())
-		},
-	}
 	// The row's kind: from its FK when it has one, else the kind it was staged
 	// as. Never sniffed inline — see plannedBannerRowType for why the old
 	// `?? "Uma"` on the FK check was a latent bug.
@@ -217,6 +204,26 @@ export const BannerRow = ({
 		countStatus,
 		stats: derivedStats,
 	} = bannerRowFigures(plannedBanner, resources, isStepUp, currentDate)
+
+	// What turns the figures into a control, spread onto whichever strip is drawn (the card's or
+	// the table's). Only where there is something to break down: a row with a banner that has
+	// not ended (rowBreakdown.ts answers nothing for the others, so they get no dead button).
+	// No aria-label: the control's name stays the figures inside it, which is what it is about.
+	const breakdownOpener = onOpenBreakdown && !bannerHasEnded && plannedBannerTimeline(plannedBanner)?.end_date
+		? {
+			role: "button",
+			tabIndex: 0,
+			"aria-haspopup": "dialog" as const,
+			"data-breakdown-opener": "",
+			title: "Where these figures come from",
+			onClick: (event: React.MouseEvent<HTMLElement>) => onOpenBreakdown(event.currentTarget.getBoundingClientRect()),
+			onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+				if (event.key !== "Enter" && event.key !== " ") return
+				event.preventDefault()
+				onOpenBreakdown(event.currentTarget.getBoundingClientRect())
+			},
+		}
+		: undefined
 
 	const updateBannerInList = (
 		updater: (banner: UserPlannedBanner) => UserPlannedBanner
