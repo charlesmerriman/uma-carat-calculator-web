@@ -19,7 +19,7 @@ import { ChangeList } from "./ChangeList"
 import { StartsSoon } from "./StartsSoon"
 
 /** The adds the team makes most, in the order they come up. */
-const QUICK_ADDS = ["bannertimeline", "championsmeeting", "leagueofheroes", "uma", "supportcard", "skill", "gameevent"]
+const QUICK_ADDS = ["bannertimeline", "championsmeeting", "leagueofheroes", "uma", "supportcard", "skill"]
 
 /** How many of the latest changes Today shows; History has them all. */
 const LATEST = 5
