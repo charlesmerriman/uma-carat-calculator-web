@@ -163,6 +163,8 @@ function renderPage({ url = "/app/plans", context = {}, earlyAccess = true }: {
 		umaBannerData: [UMA_BANNER, ENDED],
 		supportBannerData: [SUPPORT_BANNER],
 		stepUpBannerData: [],
+		scenarioData: [],
+		anniversaryEventData: [],
 		plans: [plan(1)],
 		activePlanId: 1,
 		isPlanBusy: false,
