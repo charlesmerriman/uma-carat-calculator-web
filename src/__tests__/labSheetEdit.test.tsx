@@ -128,10 +128,9 @@ describe("what a typed cell means", () => {
 	it("keeps the cell's UTC time when only a day is typed, across the viewer's clock change", () => {
 		// The reset is a fixed UTC instant. Los Angeles changes its clock between these two days,
 		// so keeping the viewer's time of day would land an hour off it.
-		const zone = process.env.TZ
 		try {
 			for (const TZ of ["America/Los_Angeles", "Asia/Tokyo", "UTC"]) {
-				process.env.TZ = TZ
+				vi.stubEnv("TZ", TZ)
 				for (const [held, typed] of [["2026-11-14T21:59:59Z", "2027/3/20"], ["2026-11-04T22:00:00Z", "2027/3/20"], ["2027-03-20T22:00:00Z", "2026/12/1"]]) {
 					const moved = value(typed, "global_end_date", held) as string
 					expect(moved.slice(10), `${TZ} ${held}`).toBe(held.slice(10))
@@ -140,8 +139,7 @@ describe("what a typed cell means", () => {
 				}
 			}
 		} finally {
-			if (zone === undefined) delete process.env.TZ
-			else process.env.TZ = zone
+			vi.unstubAllEnvs()
 		}
 	})
 
