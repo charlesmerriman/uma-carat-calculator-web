@@ -115,11 +115,15 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 					const body = (
 						<>
 							<span className="w-7 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-400 @min-[50rem]:w-auto">#{index + 1}</span>
-							<span className="flex min-w-0 flex-1 items-center gap-1.5 @min-[50rem]:flex-none">
+							{/* max-w-full on the wide ladder: flex-none in an items-start column
+							    otherwise sizes to the whole name, and a long uma's ("Oguri Cap
+							    (Christmas)") ran past the step's edge (board, 2026-12-04). The
+							    name wraps to a second line instead of being clipped. */}
+							<span className="flex min-w-0 flex-1 items-center gap-1.5 @min-[50rem]:max-w-full @min-[50rem]:flex-none">
 								{/* The colour on a dot only where the name can't carry it (the light themes, .style-dot). */}
 								{style && <span aria-hidden="true" className="style-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: styleColor(style) }} />}
 								<span
-									className={`truncate font-display font-semibold leading-tight ${style ? "style-ink" : "text-gray-200"} ${
+									className={`min-w-0 wrap-break-word font-display font-semibold leading-tight ${style ? "style-ink" : "text-gray-200"} ${
 										first ? "text-[19px] @min-[50rem]:text-2xl" : "text-[17px] @min-[50rem]:text-xl"
 									}`}
 								>
