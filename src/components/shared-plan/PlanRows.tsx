@@ -5,6 +5,10 @@
  * on THESE rows with the VIEWER'S own resources. One component, so the two
  * pages can never show the same plan two ways.
  *
+ * The calculator's scenario bands sit between the rows here too, built by the
+ * same `buildPlannerRows`, so a reader sees which scenario each banner falls in
+ * exactly as the plan's owner did.
+ *
  * Also MakeRoom: the plan cap's "delete one to make room", which both pages'
  * copy forms show.
  */
@@ -29,6 +33,8 @@ import { useOshiIds } from "../../hooks/useOshiIds"
 import { FramedCard } from "../FramedCard"
 import { cardFrameArt } from "../../utils/cardFrame"
 import { EncyclopediaArt } from "../EncyclopediaLinks"
+import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
+import { PlannerSectionBand } from "../carat-calculator/PlannerSectionBand"
 
 const TYPE_LABEL: Record<BannerRowType, string> = {
 	Uma: "Uma banner",
@@ -162,6 +168,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 		supportBannerData,
 		stepUpBannerData,
 		anniversaryEventData,
+		scenarioData,
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
@@ -212,6 +219,18 @@ export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 		userStepUpSelectionData
 	})
 
+	// The rows with the scenario bands between them, as the calculator draws its
+	// sheet. The rows arrive in the planner's order: a post's snapshot and a
+	// share summary are both built through the API's planned_banners_in_order
+	// (start date, then kind), the order the builder places bands against. They
+	// are not re-sorted here, since the projection above walks them in that
+	// same order. A banner row keeps its ORIGINAL index, and
+	// `resources` is read by that index, never by its place in this list.
+	const plannerRows = useMemo(
+		() => buildPlannerRows(rows, scenarioData, anniversaryEventData, SCENARIO_BANDS_ONLY),
+		[rows, scenarioData, anniversaryEventData]
+	)
+
 	const now = new Date()
 	if (rows.length === 0) return <p className="mt-4 text-sm text-gray-400">This plan has no banners in it yet.</p>
 	return (
@@ -226,7 +245,17 @@ export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 				</>
 			)}
 			<ul className="mt-1.5 flex flex-col gap-1.5">
-				{rows.map((row, index) => {
+				{plannerRows.map((plannerRow) => {
+					if (plannerRow.kind === "band") {
+						// The band's own wrapper carries role="presentation"; the <li>
+						// only keeps the list's markup valid.
+						return (
+							<li key={plannerRow.key}>
+								<PlannerSectionBand markers={plannerRow.markers} />
+							</li>
+						)
+					}
+					const { banner: row, index } = plannerRow
 					const target = plannedBannerTarget(row)
 					if (target.type === "Empty") return null
 					const isStepUp = target.type === "StepUp"
