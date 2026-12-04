@@ -11,8 +11,10 @@
  * - Text that reads the same as the cell already does changes nothing. A
  *   stored instant is shown without its seconds, so a cell pasted back over
  *   itself must not lose them.
- * - A date typed with no time keeps the cell's own time of day. In an empty
- *   cell there is no time to keep, so it is refused: the time is asked for.
+ * - A date typed with no time keeps the cell's own time, IN UTC: the game's
+ *   reset is a fixed UTC instant (22:00), so the viewer's clock would carry a
+ *   date an hour off it across their daylight-saving change. In an empty cell
+ *   there is no time to keep, so it is refused: the time is asked for.
  * - A name that matches no row, or more than one, is refused. Never null.
  *
  * The site's rules (a required field, a date before another) are not checked
@@ -86,7 +88,13 @@ function parseInstant(text: string, current: LabValue): Parsed {
 	const heldOk = held !== null && !Number.isNaN(held.getTime())
 	if (rest.length === 0) {
 		if (!heldOk) return fail("Add a time, like 2027/5/1 15:00.")
-		return done(wireInstant(new Date(day.year, day.month - 1, day.day, held.getHours(), held.getMinutes(), held.getSeconds())))
+		// The cell's UTC time on the typed day. The day typed is the one the screen shows (the
+		// viewer's), which can be the UTC day before or after, so step until the screen agrees.
+		const made = new Date(Date.UTC(day.year, day.month - 1, day.day, held.getUTCHours(), held.getUTCMinutes(), held.getUTCSeconds()))
+		const shown = (date: Date) => date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate()
+		const wanted = day.year * 10000 + day.month * 100 + day.day
+		for (let tries = 0; tries < 2 && shown(made) !== wanted; tries += 1) made.setUTCDate(made.getUTCDate() + (shown(made) < wanted ? 1 : -1))
+		return done(wireInstant(made))
 	}
 	const clock = clockOf(rest.join(" "))
 	if (!clock) return fail("Not a time. Write it like 15:00 or 3:00 PM.")

@@ -269,15 +269,20 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 									{entry?.deferred && <span className={adminChip()}>Checked when published</span>}
 								</span>
 								<ul className="lab-review__cells">
-									{record.cells.map((cell) => (
+									{record.cells.map((cell) => {
+										// What the publish replaces: the server's value now, when the check has said it
+										// (someone may have changed the record since the Lab read it).
+										const now = entry?.changes.find((change) => change.field === cell.field)
+										return (
 										<li key={cell.field}>
 											<span className="lab-review__field">{cell.fieldLabel}</span>
-											<span className="lab-review__was">{say(record.resource, cell.field, cell.was)}</span>
+											<span className="lab-review__was">{say(record.resource, cell.field, now ? now.before : cell.was)}</span>
 											<ArrowRight aria-hidden="true" />
 											<span className="lab-review__now">{say(record.resource, cell.field, cell.value)}</span>
 											{entry?.import_owned.includes(cell.field) && <span className={adminChip("warn")}>The next deploy sets this again</span>}
 										</li>
-									))}
+										)
+									})}
 								</ul>
 								{entry?.errors.map((error, at) => (
 									<span key={at} role="alert" className="admin-error text-sm">

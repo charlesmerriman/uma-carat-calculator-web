@@ -125,13 +125,24 @@ describe("what a typed cell means", () => {
 		expect(value("0.750", "rate", "0.75")).toBe("0.75")
 	})
 
-	it("keeps the cell's own time of day when only a day is typed", () => {
-		const end = "2026-11-14T21:59:59Z"
-		const moved = value("2026/11/20", "global_end_date", end) as string
-		const [was, now] = [new Date(end), new Date(moved)]
-		expect(formatDate(moved)).toBe("2026/11/20")
-		expect([now.getHours(), now.getMinutes(), now.getSeconds()]).toEqual([was.getHours(), was.getMinutes(), was.getSeconds()])
-		expect(moved).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
+	it("keeps the cell's UTC time when only a day is typed, across the viewer's clock change", () => {
+		// The reset is a fixed UTC instant. Los Angeles changes its clock between these two days,
+		// so keeping the viewer's time of day would land an hour off it.
+		const zone = process.env.TZ
+		try {
+			for (const TZ of ["America/Los_Angeles", "Asia/Tokyo", "UTC"]) {
+				process.env.TZ = TZ
+				for (const [held, typed] of [["2026-11-14T21:59:59Z", "2027/3/20"], ["2026-11-04T22:00:00Z", "2027/3/20"], ["2027-03-20T22:00:00Z", "2026/12/1"]]) {
+					const moved = value(typed, "global_end_date", held) as string
+					expect(moved.slice(10), `${TZ} ${held}`).toBe(held.slice(10))
+					// And the day the screen shows is the day that was typed.
+					expect(formatDate(moved), `${TZ} ${held}`).toBe(typed)
+				}
+			}
+		} finally {
+			if (zone === undefined) delete process.env.TZ
+			else process.env.TZ = zone
+		}
 	})
 
 	it("never invents a time: a day alone in an empty date cell is refused", () => {

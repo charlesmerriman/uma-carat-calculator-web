@@ -971,9 +971,14 @@
 
 /* ── Typing in the Sheet, and Review (PR 9) ──────────────────────────────── */
 
+/* The ring goes round the whole sheet: on the scroller itself the pinned headings cover its top edge. */
 .lab-sheet__scroll:focus-visible {
+	outline: none;
+}
+
+.lab-sheet:has(> .lab-sheet__scroll:focus-visible) {
 	outline: 2px solid var(--color-admin);
-	outline-offset: -2px;
+	outline-offset: 1px;
 }
 
 /* The open cell: the field fills it, edge to edge. */
