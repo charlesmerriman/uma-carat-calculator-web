@@ -12,6 +12,7 @@
  *   lab/ledger[/days]        Ledger: each banner's income by source, or each day's
  *   lab/dates                Dates: every dated row, and the working behind its date
  *   lab/checks               Checks: what in the data cannot both be true
+ *   lab/scripts              Scripts: JavaScript, run in a cage, that works out changes
  *   lab/review               Review: the changes staged in the Lab, checked, then published
  *
  * A tool is listed here only once it exists; nothing is drawn greyed out.
@@ -21,7 +22,7 @@
 import { useEffect, useMemo } from "react"
 import { NavLink, Navigate, Route, Routes } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { CalendarSearch, ClipboardCheck, Coins, LayoutGrid, ListChecks, RefreshCw, Table2, type LucideIcon } from "lucide-react"
+import { CalendarSearch, ClipboardCheck, Coins, FileCode2, LayoutGrid, ListChecks, RefreshCw, Table2, type LucideIcon } from "lucide-react"
 import { useAccount } from "../../../../services/AuthContext"
 import { refreshCatalogueIfMounted } from "../../../../services/catalogueRefresh"
 import { bindLabChanges, countLabRecords, useLabChanges } from "../../../../services/labChanges"
@@ -37,6 +38,7 @@ import { LabDates } from "./LabDates"
 import { LabLedger } from "./LabLedger"
 import { LabOverview } from "./LabOverview"
 import { LabReview } from "./LabReview"
+import { LabScripts } from "./LabScripts"
 import { LabSheet } from "./LabSheet"
 import "./lab.css"
 
@@ -94,6 +96,10 @@ const LabPage = () => {
 				))}
 				<span className="lab-nav__sep" aria-hidden="true" />
 				<span className="admin-heading">Change</span>
+				<NavLink to={`${ADMIN_LAB_PATH}/scripts`} className="lab-nav__item">
+					<FileCode2 aria-hidden="true" />
+					Scripts
+				</NavLink>
 				<NavLink to={`${ADMIN_LAB_PATH}/review`} className="lab-nav__item">
 					<ClipboardCheck aria-hidden="true" />
 					Review
@@ -140,6 +146,7 @@ const LabPage = () => {
 							? <LabChecks results={checks} />
 							: dates.isError ? <p role="alert" className="admin-error text-sm">{dates.error.message}</p> : <OguriSpinner />}
 					/>
+					<Route path="scripts" element={<LabScripts snapshot={snapshot.data} />} />
 					<Route path="review" element={<LabReview snapshot={snapshot.data} dates={dates.data?.rows} checks={checks ?? undefined} format={CHECK_FORMAT} />} />
 					<Route path="*" element={<Navigate to={ADMIN_LAB_PATH} replace />} />
 				</Routes>

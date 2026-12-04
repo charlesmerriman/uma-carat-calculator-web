@@ -15,6 +15,9 @@
  * - The server caps a set (its `cap`, read from its answers, never written
  *   here). A bigger one goes in parts: this screen checks and publishes the
  *   first `cap` records, and the rest wait for the next part.
+ * - A set that ADDS records (a script's `add`) goes in one piece: a later part
+ *   could not point at a record an earlier part made. Over the cap, it is
+ *   not checked or published until some of it is dropped.
  * - A record someone changed between the check and the publish refuses the
  *   whole part (409): nothing is saved, and the check runs again.
  */
@@ -73,7 +76,9 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 	const all = useMemo(() => recordsOf(edits), [edits])
 	// The server's cap, once an answer or a refusal has said it.
 	const [cap, setCap] = useState<number | null>(null)
-	const part = useMemo(() => (cap !== null && all.length > cap ? all.slice(0, cap) : all), [all, cap])
+	const adds = all.some((record) => record.id < 0)
+	const tooBig = cap !== null && all.length > cap && adds
+	const part = useMemo(() => (cap !== null && all.length > cap && !adds ? all.slice(0, cap) : all), [all, cap, adds])
 	const writes = useMemo(() => writesOf(part), [part])
 	const signature = signatureOf(writes)
 
@@ -87,7 +92,7 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 	const latest = useRef(0)
 
 	useEffect(() => {
-		if (part.length === 0) {
+		if (part.length === 0 || tooBig) {
 			latest.current += 1
 			setChecked(null)
 			setChecking(false)
@@ -118,7 +123,7 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 		return () => stop.abort()
 		// `signature` stands for `writes` and `part`: the same records and values are the same check.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [signature, again])
+	}, [signature, again, tooBig])
 
 	const nameOf = useCallback((resource: string) => {
 		const found = schema.data?.resources.find((item) => item.name === resource)?.label
@@ -137,7 +142,9 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 		for (const table of snapshot.tables) for (const column of columnsOf(table)) if (!column.worked) found.set(`${table.resource}.${column.name}`, column)
 		return found
 	}, [snapshot])
-	const say = (resource: string, field: string, value: LabValue) => {
+	const say = (resource: string, field: string, value: LabValue, ref = false) => {
+		// A link to a record this set adds: that record's name.
+		if (ref) return all.find((record) => record.id === value)?.label ?? "A new record"
 		const column = columns.get(`${resource}.${field}`)
 		const text = column ? cellText(value, column, labels) : value === null || value === undefined ? "" : typeof value === "object" ? JSON.stringify(value) : String(value)
 		return text === "" ? "–" : text
@@ -232,6 +239,11 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 			</div>
 
 			{message && <p role="alert" className="admin-error text-sm">{message}</p>}
+			{tooBig && (
+				<p role="alert" className="admin-error text-sm">
+					This set adds records, so it is saved in one piece, and a set holds {cap} records at most. Drop some of its {all.length} first.
+				</p>
+			)}
 			{part.length < all.length && (
 				<p className="admin-help" role="status">
 					A set holds {cap} records at most. This is the first {part.length} of {all.length}; the rest are next.
@@ -265,6 +277,7 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 								<span className="lab-row__title">
 									{record.label}
 									<span className="lab-review__table">{nameOf(record.resource)}</span>
+									{record.id < 0 && <span className={adminChip()}>New</span>}
 									{entry?.stale && <span className={adminChip("warn")}>Changed since the Lab read it</span>}
 									{entry?.deferred && <span className={adminChip()}>Checked when published</span>}
 								</span>
@@ -278,7 +291,7 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 											<span className="lab-review__field">{cell.fieldLabel}</span>
 											<span className="lab-review__was">{say(record.resource, cell.field, now ? now.before : cell.was)}</span>
 											<ArrowRight aria-hidden="true" />
-											<span className="lab-review__now">{say(record.resource, cell.field, cell.value)}</span>
+											<span className="lab-review__now">{say(record.resource, cell.field, cell.value, cell.ref)}</span>
 											{entry?.import_owned.includes(cell.field) && <span className={adminChip("warn")}>The next deploy sets this again</span>}
 										</li>
 										)

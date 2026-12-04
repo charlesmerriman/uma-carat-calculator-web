@@ -38,6 +38,8 @@ export interface LabCellEdit {
 	was: LabValue
 	/** The snapshot's `as_of` the edit was made on: Review sends the oldest. */
 	asOf: number
+	/** `value` is the id (below zero) of a record this set adds: sent as a link to that write. */
+	ref?: boolean
 }
 
 /** One record's staged cells, as Review lists them and as one write. */
@@ -160,7 +162,11 @@ export function currentLabChanges(): readonly LabCellEdit[] {
 	return edits
 }
 
-/** The staged cells by record, in the order each record was first touched. */
+/**
+ * The staged cells by record, in the order each record was first touched,
+ * with the records the set ADDS first: a write may only point at one that
+ * ran before it.
+ */
 export function recordsOf(cells: readonly LabCellEdit[]): LabRecordChange[] {
 	const records = new Map<string, LabRecordChange>()
 	for (const cell of cells) {
@@ -169,7 +175,13 @@ export function recordsOf(cells: readonly LabCellEdit[]): LabRecordChange[] {
 		if (record) record.cells.push(cell)
 		else records.set(key, { resource: cell.resource, id: cell.id, label: cell.label, cells: [cell] })
 	}
-	return [...records.values()]
+	const all = [...records.values()]
+	return [...all.filter((record) => record.id < 0), ...all.filter((record) => record.id >= 0)]
+}
+
+/** The id for the next record the Lab adds: below zero, and below every one already waiting. */
+export function nextNewId(cells: readonly LabCellEdit[] = edits): number {
+	return Math.min(0, ...cells.map((cell) => cell.id)) - 1
 }
 
 /** How many records the staged cells touch. */
@@ -177,10 +189,18 @@ export function countLabRecords(cells: readonly LabCellEdit[]): number {
 	return new Set(cells.map(labRecordKey)).size
 }
 
-/** The records as writes, in order: an id below zero is a record to add. */
+/**
+ * The records as writes, in order: an id below zero is a record to add, and a
+ * cell that links to one is sent as `{"$ref": that write's place}` (the
+ * engine swaps in the id the create made, inside the one transaction).
+ */
 export function writesOf(records: readonly LabRecordChange[]): LabWrite[] {
+	const place = new Map(records.map((record, index) => [record.id, index] as const).filter(([id]) => id < 0))
 	return records.map((record) => {
-		const fields = Object.fromEntries(record.cells.map((cell) => [cell.field, cell.value]))
+		const fields = Object.fromEntries(record.cells.map((cell): [string, LabValue] => {
+			const made = cell.ref && typeof cell.value === "number" ? place.get(cell.value) : undefined
+			return [cell.field, made === undefined ? cell.value : { $ref: made }]
+		}))
 		return record.id < 0
 			? { op: "create" as const, resource: record.resource, body: { fields } }
 			: { op: "update" as const, resource: record.resource, id: record.id, body: { fields } }

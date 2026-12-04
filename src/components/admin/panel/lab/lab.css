@@ -1075,3 +1075,90 @@
 .lab-review__note .admin-field {
 	width: 18rem;
 }
+
+/* ── Scripts (PR 10) ─────────────────────────────────────────────────────── */
+
+.lab-script__text {
+	display: block;
+	width: 100%;
+	min-height: 22rem;
+	padding: 0.75rem 0.9rem;
+	border: 0;
+	border-bottom: 1px solid var(--admin-line);
+	border-radius: 0.875rem 0.875rem 0 0;
+	background: var(--admin-well, var(--admin-card));
+	color: var(--admin-ink);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 0.84rem;
+	line-height: 1.5;
+	tab-size: 2;
+	white-space: pre;
+	resize: vertical;
+}
+
+.lab-script__text:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+}
+
+.lab-script__bar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	padding: 0.6rem 0.75rem;
+}
+
+.lab-script__tables,
+.lab-script__save {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	color: var(--admin-ink-2);
+	font-size: 0.84rem;
+}
+
+.lab-script__tables label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	color: var(--admin-ink);
+}
+
+.lab-script__save .admin-field {
+	width: 12rem;
+}
+
+.lab-script__log {
+	max-height: 16rem;
+	margin: 0;
+	padding: 0.75rem 0.9rem;
+	overflow: auto;
+	color: var(--admin-ink);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 0.8rem;
+	line-height: 1.5;
+	white-space: pre-wrap;
+}
+
+.lab-script__shown {
+	max-height: 24rem;
+	overflow: auto;
+}
+
+.lab-script__shown .lab-grid {
+	width: 100%;
+	table-layout: auto;
+}
+
+.lab-script__shown .lab-grid th {
+	padding: 0 0.6rem;
+	text-align: left;
+}
+
+.lab-script__code {
+	border-bottom: 1px solid var(--admin-line);
+	border-radius: 0.875rem 0.875rem 0 0;
+	background: var(--admin-well, var(--admin-card));
+	overflow: hidden;
+}

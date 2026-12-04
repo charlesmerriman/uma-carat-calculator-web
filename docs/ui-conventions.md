@@ -3445,6 +3445,31 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   site works out is never recomputed in the browser: the calendar "with the changes" is the
   dry run's `dates.rows`. The Sheet sorts and filters on stored values, so a row never
   jumps away under the cell being typed in.
+- **Scripts in the Lab** (PR 10, `lab/LabScripts.tsx`): an editor writes JavaScript over the
+  snapshot and it can only STAGE cells, the same ones the Sheet stages. Three files hold the
+  line between the script and the site, and each has one job:
+  - `lab/scriptCage.ts` runs it: an iframe with `sandbox="allow-scripts"` (an opaque origin:
+    no token, no storage, no cookies) whose `srcdoc` carries its own CSP
+    (`default-src 'none'`, so no network at all), and inside it a blob Worker so a loop
+    cannot freeze the page. The PAGE's timer (`SCRIPT_TIMEOUT_MS`) removes the frame; the
+    cage never polices itself. Only a message whose `source` is that frame is read. Never
+    add `allow-same-origin` to the sandbox or a host to the CSP: either one is the whole
+    cage. Seen holding in Chrome and WebKit (the plan's PR 10 notes list what was tried).
+  - `lab/scriptRuntime.js` is the script's API (`table`, `row.set`, `add`, `show`, `log`,
+    the date helpers), plain JavaScript imported `?raw` and sent in as text. It is
+    convenience, not safety: a script can bypass all of it and post any message it likes.
+  - `lab/scriptChanges.ts` (`acceptScript`) is therefore the trusted half. It treats the
+    cage's answer as untrusted data, takes only table, record, field and value from a
+    described change, and reads the record's name, the stored value and `as_of` from the
+    snapshot itself. A value must be the column's kind; anything else is listed under
+    "Not taken". What it answers still only waits in `labChanges.ts` for Review.
+  The editor proper is CodeMirror 6 (`lab/ScriptEditor.tsx`), a lazy chunk of its own
+  behind an error boundary, with a plain text box drawn until it loads and if it can't (the
+  tests drive that box: jsdom can't lay CodeMirror out). Scripts and the draft are kept on
+  the device per account (`lab/scriptStore.ts`). **"Copy a brief for my AI"
+  (`lab/scriptBrief.ts`) never carries UmaTL text**: `translated_*` columns and nested keys
+  are scrubbed, and a test plants sentinels to hold that. A new table or column with
+  credited text joins its deny list.
 - **X-ray** (`adminXray.ts`, `XrayWindow.tsx`, `notes/data-lab-plan.md`): the bar's X-ray
   switch, off by default and remembered on the device. On, a click in Admin view opens
   the editor's side window holding what the record is made of, read-only: Why this date
