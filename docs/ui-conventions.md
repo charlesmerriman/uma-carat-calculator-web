@@ -3480,7 +3480,17 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   card, run one after another when the screen opens and cached per saved text and read of
   the data. They are not in `runChecks`, so the Overview, the Lab tab's count and Review's
   what-if read the built-in list only. A new way to run a team's script unprompted goes
-  through `runCheck`, never `runInCage` and `acceptScript`. **"Copy a brief for my AI"
+  through `runCheck`, never `runInCage` and `acceptScript`.
+  **A past day** (PR 15, `services/labDay.ts`, `lab/LabPastDay.tsx`): the nav's picker puts
+  the Lab on the data at the end of a day (UTC), which the API rebuilds from the change
+  trail. `useLabSnapshot`, `useLabTable` and `useLabDates` then read `?as_of=<day>` under
+  `labKeys.past`; `{ live: true }` reads now (X-ray always does). It is read-only at three
+  levels: a past answer's columns are all marked not editable as it is read, `stageCells`
+  refuses while a day is on, and the Ledger, Scripts and Review leave the nav with their
+  addresses going to the Overview. A new tool that writes checks `currentLabDay()` or is
+  left out the same way. The day is per tab, in memory, and cleared when the Lab's page
+  unmounts. "About this day" is drawn on every tool from `replay.gaps`: the day is what the
+  history knows, never a backup. **"Copy a brief for my AI"
   (`lab/scriptBrief.ts`) never carries UmaTL text**, and that text does not stay in its own
   columns: a skill's `label` is UmaTL's name while global has none, and an uma's career
   objectives carry it inside JSON. So a table with ANY translated column gives its column

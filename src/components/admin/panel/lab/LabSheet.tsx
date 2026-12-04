@@ -32,6 +32,7 @@ import {
 import { toast } from "sonner"
 import { useAdminView } from "../../../../services/adminModeStore"
 import { countLabRecords, dropLabCell, stageCells, useLabChanges } from "../../../../services/labChanges"
+import { useLabDay } from "../../../../services/labDay"
 import { useLabTable, type LabRow, type LabSnapshot, type LabTable, type LabValue } from "../../../../services/labSnapshot"
 import { useSiteAdminSchema } from "../../../../services/siteAdminQueries"
 import { formatDate, formatTime } from "../../../../utils/dateFormat"
@@ -181,11 +182,14 @@ const SheetBody = ({ table, labels, names, asOf, picker, section }: BodyProps) =
 
 	// What is typed here waits in the Lab's staged changes (services/labChanges.ts) until Review publishes it.
 	const allStaged = useLabChanges()
+	// On a past day (services/labDay.ts) the sheet shows that day and nothing typed since: what waits in Review is about now.
+	const pastDay = useLabDay() !== null
 	const staged = useMemo(() => {
 		const held = new Map<string, LabValue>()
+		if (pastDay) return held
 		for (const edit of allStaged) if (edit.resource === table.resource) held.set(`${edit.id}:${edit.field}`, edit.value)
 		return held
-	}, [allStaged, table.resource])
+	}, [allStaged, table.resource, pastDay])
 	const valueAt = useCallback((row: LabRow, column: SheetColumn): LabValue => {
 		const key = `${row.id}:${column.name}`
 		return !column.worked && staged.has(key) ? (staged.get(key) as LabValue) : valueOf(row, column)

@@ -13,10 +13,17 @@
  *   (siteAdminQueries' afterWrite drops these keys), and reads the snapshot
  *   again when it has moved. So someone else's save shows up without a
  *   megabyte being fetched every minute.
+ * - A PAST DAY (PR 15, services/labDay.ts). While one is on, the three reads
+ *   ask for `?as_of=<day>` under keys of their own (`labKeys.past`), so the
+ *   live answers stay cached beside them. A past answer is made read-only as
+ *   it is read (`readOnly`): no column of it is editable, so no tool that
+ *   draws it offers to type in it. `{ live: true }` reads now whatever day is
+ *   on: X-ray, and the Dates tool's "Moved since".
  */
 
 import { useEffect } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useLabDay } from "./labDay"
 import { siteAdminFetch } from "./siteAdminFetchCalls"
 
 /** One word for a column's kind (backend codec.field_type's vocabulary). */
@@ -81,12 +88,53 @@ export interface LabTable {
 	rows: LabRow[]
 }
 
+/** One record that differs between a past day and now. */
+export interface LabReplayChange {
+	resource: string
+	id: number
+	label: string
+	/** `added`: not there on the day. `removed`: there on the day, gone now. */
+	op: "changed" | "added" | "removed"
+	fields: string[]
+}
+
+/**
+ * What a past day's answer says about itself (backend site_admin/lab_replay.py):
+ * the day was rebuilt by undoing the change trail, and `gaps` is what the
+ * trail could not vouch for.
+ */
+export interface LabReplay {
+	day: string
+	/** The instant the day ended, UTC: the answer is the data as it stood then. */
+	until: string
+	undone: number
+	changed: LabReplayChange[]
+	changed_total: number
+	gaps: {
+		/** A field that does not hold what the last recorded change left in it: something wrote it with no record. `field` null: the record went the same way. */
+		mismatch: Array<{ resource: string; id: number; label: string; field: string | null }>
+		mismatch_total: number
+		/** Bulk actions since the day, which do not say what they changed. */
+		no_values: Array<{ resource: string; id: number; label: string; action: string; at: string }>
+		no_values_total: number
+		/** Removed records put back without some columns. */
+		partial: Array<{ resource: string; id: number; label: string; missing: string[] }>
+		partial_total: number
+		/** The constants changed since: the dates use today's factor. */
+		constants: boolean
+		/** The columns each deploy's import sets again, by table. */
+		import_columns: Record<string, string[]>
+	}
+}
+
 export interface LabSnapshot {
-	/** The newest change-trail row's id when this was read. */
+	/** The newest change-trail row's id when this was read. 0 on a past day's answer. */
 	as_of: number
 	tables: LabTable[]
 	/** Tables this account may view that are not in this answer. */
 	left_out: string[]
+	/** Only on a past day's answer. */
+	replay?: LabReplay
 }
 
 /** Another dated row, named: an anchor, an offset on the way, a rule's reference. */
@@ -158,6 +206,8 @@ export interface LabDates {
 	factor: number
 	/** In calendar order. */
 	rows: LabDateRow[]
+	/** Only on a past day's answer. */
+	replay?: LabReplay
 }
 
 const ROOT = "site-admin"
@@ -169,6 +219,8 @@ export const labKeys = {
 	asOf: [ROOT, "lab", "as-of"] as const,
 	dates: [ROOT, "lab", "dates"] as const,
 	scripts: [ROOT, "lab", "scripts"] as const,
+	/** A past day's reads, apart from the live ones: `what` is "snapshot", "dates" or a big table's name. */
+	past: (day: string, what: string) => [ROOT, "lab", "past", day, what] as const,
 	/** One team check's result, for one saved text over one read of the data. */
 	checkRun: (id: number, updatedAt: string, asOf: number, readAt: number) => [ROOT, "lab", "check-run", id, updatedAt, asOf, readAt] as const,
 }
@@ -176,40 +228,69 @@ export const labKeys = {
 /** How often the Lab asks whether the data has moved. */
 const FRESHNESS_MS = 60_000
 
-/** The snapshot: every content table but the three big ones. */
-export function useLabSnapshot() {
+/** A past day's table as the tools may draw it: no column of it can be typed in. */
+function readOnly(table: LabTable): LabTable {
+	return { ...table, fields: table.fields.map((field) => (field.editable ? { ...field, editable: false } : field)) }
+}
+
+/** The snapshot: every content table but the three big ones. The day on screen's, or now's with `live`. */
+export function useLabSnapshot(options?: { live?: boolean }) {
+	const onScreen = useLabDay()
+	const day = options?.live ? null : onScreen
 	return useQuery({
-		queryKey: labKeys.snapshot,
-		queryFn: ({ signal }) => siteAdminFetch<LabSnapshot>("lab/snapshot", { signal }),
-		// Fresh until `as_of` moves (useLabFreshness), not on a timer.
+		queryKey: day ? labKeys.past(day, "snapshot") : labKeys.snapshot,
+		queryFn: async ({ signal }) => {
+			if (!day) return siteAdminFetch<LabSnapshot>("lab/snapshot", { signal })
+			const answer = await siteAdminFetch<LabSnapshot>(`lab/snapshot?as_of=${day}`, { signal })
+			return { ...answer, tables: answer.tables.map(readOnly) }
+		},
+		// Fresh until `as_of` moves (useLabFreshness), not on a timer. A past day does not move.
 		staleTime: Infinity,
+		// A refused day (before the history starts) is refused every time.
+		...(day ? { retry: false } : {}),
 	})
 }
 
 /** One of the big tables, read when the sheet opens it. */
 export function useLabTable(resource: string | null) {
+	const day = useLabDay()
 	return useQuery({
-		queryKey: labKeys.table(resource ?? ""),
+		queryKey: day ? labKeys.past(day, resource ?? "") : labKeys.table(resource ?? ""),
 		queryFn: async ({ signal }) => {
-			const answer = await siteAdminFetch<LabSnapshot>(`lab/snapshot?tables=${encodeURIComponent(resource ?? "")}`, { signal })
-			return answer.tables[0] ?? null
+			const answer = await siteAdminFetch<LabSnapshot>(`lab/snapshot?tables=${encodeURIComponent(resource ?? "")}${day ? `&as_of=${day}` : ""}`, { signal })
+			const table = answer.tables[0] ?? null
+			return day && table ? readOnly(table) : table
 		},
 		enabled: resource !== null,
 		staleTime: Infinity,
+		...(day ? { retry: false } : {}),
 	})
 }
 
 /** Every dated row with the working behind its date (the Dates tool, the Overview's factor). */
-export function useLabDates(options?: { alwaysFresh?: boolean }) {
+export function useLabDates(options?: { alwaysFresh?: boolean; live?: boolean }) {
+	const onScreen = useLabDay()
+	// X-ray (`alwaysFresh`) is outside the Lab and always reads now.
+	const day = options?.live || options?.alwaysFresh ? null : onScreen
 	return useQuery({
-		queryKey: labKeys.dates,
-		queryFn: ({ signal }) => siteAdminFetch<LabDates>("lab/dates", { signal }),
+		queryKey: day ? labKeys.past(day, "dates") : labKeys.dates,
+		queryFn: ({ signal }) => siteAdminFetch<LabDates>(day ? `lab/dates?as_of=${day}` : "lab/dates", { signal }),
+		...(day ? { retry: false } : {}),
 		// Fresh until `as_of` moves, like the snapshot.
 		staleTime: Infinity,
 		// `alwaysFresh` is for a reader OUTSIDE the Lab's page (X-ray): nothing
 		// there asks `as-of`, so a change made in the Django admin or by another
 		// editor would never arrive. It reads again each time it opens.
 		refetchOnMount: options?.alwaysFresh ? "always" : true,
+	})
+}
+
+/** The newest change's id, and the first past day that can be shown (null: none yet). Asked once a minute. */
+export function useLabAsOf() {
+	return useQuery({
+		queryKey: labKeys.asOf,
+		queryFn: ({ signal }) => siteAdminFetch<{ as_of: number; earliest_day?: string | null }>("lab/as-of", { signal }),
+		refetchInterval: FRESHNESS_MS,
 	})
 }
 
@@ -220,12 +301,9 @@ export function useLabDates(options?: { alwaysFresh?: boolean }) {
  */
 export function useLabFreshness(): void {
 	const queryClient = useQueryClient()
-	const snapshot = useLabSnapshot()
-	const asOf = useQuery({
-		queryKey: labKeys.asOf,
-		queryFn: ({ signal }) => siteAdminFetch<{ as_of: number }>("lab/as-of", { signal }),
-		refetchInterval: FRESHNESS_MS,
-	})
+	// The LIVE snapshot's stamp, whatever day is on screen: a past answer's is 0 and would always look stale.
+	const snapshot = useLabSnapshot({ live: true })
+	const asOf = useLabAsOf()
 	const held = snapshot.data?.as_of
 	const newest = asOf.data?.as_of
 	useEffect(() => {

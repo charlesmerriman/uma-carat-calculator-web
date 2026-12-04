@@ -76,6 +76,47 @@
 	white-space: nowrap;
 }
 
+/* The time machine's control in the nav: the day on screen, the picker, the way back. */
+.lab-asof {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.lab-asof__on {
+	color: var(--admin-warn);
+	font-weight: 600;
+}
+
+.lab-asof__pick {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.lab-asof__pick svg {
+	width: 0.95rem;
+	height: 0.95rem;
+}
+
+.lab-asof__pick .admin-field {
+	width: auto;
+	padding-block: 0.2rem;
+	font-size: 0.78rem;
+}
+
+/* With no day on, the picker is its calendar button alone, so the nav's seven
+   tools and the refresh still fit one row; it opens to the typed date on focus. */
+.lab-asof__pick--idle .admin-field:not(:focus) {
+	width: 2.4rem;
+	padding-inline: 0.45rem;
+	color: transparent;
+}
+
+.lab-asof__pick--idle .admin-field:not(:focus)::-webkit-datetime-edit {
+	display: none;
+}
+
 /* ── A tool's heading row and its controls ──────────────────────────────── */
 .lab-head {
 	display: flex;

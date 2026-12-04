@@ -15,6 +15,12 @@
  *   lab/scripts              Scripts: JavaScript, run in a cage, that works out changes
  *   lab/review               Review: the changes staged in the Lab, checked, then published
  *
+ * A PAST DAY (PR 15, LabPastDay.tsx): the nav's picker puts the whole Lab on
+ * the data as it stood at the end of a day. Overview, Sheet, Dates and Checks
+ * then read that day; the Ledger (which reads today's catalogue), Scripts and
+ * Review leave the nav and their addresses go to the Overview, since nothing
+ * may be staged against the past. The page clears the day when it unmounts.
+ *
  * A tool is listed here only once it exists; nothing is drawn greyed out.
  * Lazy (its own chunk and stylesheet), staff only like the rest of the panel.
  */
@@ -26,6 +32,7 @@ import { CalendarSearch, ClipboardCheck, Coins, FileCode2, LayoutGrid, ListCheck
 import { useAccount } from "../../../../services/AuthContext"
 import { refreshCatalogueIfMounted } from "../../../../services/catalogueRefresh"
 import { bindLabChanges, countLabRecords, useLabChanges } from "../../../../services/labChanges"
+import { setLabDay, useLabDay } from "../../../../services/labDay"
 import { refreshLab, useLabDates, useLabFreshness, useLabSnapshot } from "../../../../services/labSnapshot"
 import { formatDate, formatTime, localZoneName } from "../../../../utils/dateFormat"
 import { OguriSpinner } from "../../../OguriSpinner"
@@ -37,6 +44,7 @@ import { LabChecks } from "./LabChecks"
 import { LabDates } from "./LabDates"
 import { LabLedger } from "./LabLedger"
 import { LabOverview } from "./LabOverview"
+import { LabDayPicker, MovedSince, PastDayGaps } from "./LabPastDay"
 import { LabReview } from "./LabReview"
 import { LabScripts } from "./LabScripts"
 import { LabSheet } from "./LabSheet"
@@ -72,6 +80,12 @@ const LabPage = () => {
 	// Read with the page, not with its tool: the Overview shows the factor and each offset's reach.
 	const dates = useLabDates()
 	useLabFreshness()
+	// The day on screen, or null for now. Gone with the page: nothing outside the Lab is ever on a past day.
+	const day = useLabDay()
+	useEffect(() => () => setLabDay(null), [])
+	// Today's dates beside a past day's, for "Moved since". Asked only while a day is on.
+	const nowDates = useLabDates({ live: true })
+	const look = day ? LOOK.filter((tool) => tool.path !== "ledger") : LOOK
 	// The staged changes are this account's, kept on this device (services/labChanges.ts).
 	const { account } = useAccount()
 	const handle = account?.username ?? null
@@ -87,26 +101,32 @@ const LabPage = () => {
 		<div className="lab">
 			<nav className="lab-nav" aria-label="Lab tools">
 				<span className="admin-heading">Look</span>
-				{LOOK.map((tool) => (
+				{look.map((tool) => (
 					<NavLink key={tool.path} to={tool.path ? `${ADMIN_LAB_PATH}/${tool.path}` : ADMIN_LAB_PATH} end={tool.end} className="lab-nav__item">
 						<tool.icon aria-hidden="true" />
 						{tool.label}
 						{tool.path === "checks" && failing > 0 && <span className={adminCount("warn")}>{failing}</span>}
 					</NavLink>
 				))}
-				<span className="lab-nav__sep" aria-hidden="true" />
-				<span className="admin-heading">Change</span>
-				<NavLink to={`${ADMIN_LAB_PATH}/scripts`} className="lab-nav__item">
-					<FileCode2 aria-hidden="true" />
-					Scripts
-				</NavLink>
-				<NavLink to={`${ADMIN_LAB_PATH}/review`} className="lab-nav__item">
-					<ClipboardCheck aria-hidden="true" />
-					Review
-					{waiting > 0 && <span className={adminCount()}>{waiting}</span>}
-				</NavLink>
-				{snapshot.dataUpdatedAt > 0 && (
-					<span className="lab-nav__status">
+				{!day && (
+					<>
+						<span className="lab-nav__sep" aria-hidden="true" />
+						<span className="admin-heading">Change</span>
+						<NavLink to={`${ADMIN_LAB_PATH}/scripts`} className="lab-nav__item">
+							<FileCode2 aria-hidden="true" />
+							Scripts
+						</NavLink>
+						<NavLink to={`${ADMIN_LAB_PATH}/review`} className="lab-nav__item">
+							<ClipboardCheck aria-hidden="true" />
+							Review
+							{waiting > 0 && <span className={adminCount()}>{waiting}</span>}
+						</NavLink>
+					</>
+				)}
+				<span className="lab-nav__status">
+					<LabDayPicker />
+					{!day && snapshot.dataUpdatedAt > 0 && (
+						<>
 						Data as of {formatTime(new Date(snapshot.dataUpdatedAt).toISOString())}
 						<button
 							type="button"
@@ -122,9 +142,11 @@ const LabPage = () => {
 						>
 							<RefreshCw aria-hidden="true" />
 						</button>
-					</span>
-				)}
+						</>
+					)}
+				</span>
 			</nav>
+			{day && snapshot.data?.replay && <PastDayGaps replay={snapshot.data.replay} />}
 			{snapshot.isPending && <OguriSpinner />}
 			{snapshot.isError && <p role="alert" className="admin-error text-sm">{snapshot.error.message}</p>}
 			{snapshot.data && (
@@ -132,12 +154,17 @@ const LabPage = () => {
 					<Route index element={<LabOverview snapshot={snapshot.data} dates={dates.data} checks={checks ?? undefined} />} />
 					<Route path="sheet" element={<LabSheet snapshot={snapshot.data} />} />
 					<Route path="sheet/:resource" element={<LabSheet snapshot={snapshot.data} />} />
-					<Route path="ledger" element={<LabLedger view="banner" />} />
-					<Route path="ledger/days" element={<LabLedger view="day" />} />
+					{!day && <Route path="ledger" element={<LabLedger view="banner" />} />}
+					{!day && <Route path="ledger/days" element={<LabLedger view="day" />} />}
 					<Route
 						path="dates"
 						element={dates.data
-							? <LabDates dates={dates.data} snapshot={snapshot.data} />
+							? (
+								<>
+									{day && <MovedSince then={dates.data} now={nowDates.data} />}
+									<LabDates dates={dates.data} snapshot={snapshot.data} />
+								</>
+							)
 							: dates.isError ? <p role="alert" className="admin-error text-sm">{dates.error.message}</p> : <OguriSpinner />}
 					/>
 					<Route
@@ -146,8 +173,8 @@ const LabPage = () => {
 							? <LabChecks results={checks} snapshot={snapshot.data} readAt={snapshot.dataUpdatedAt} />
 							: dates.isError ? <p role="alert" className="admin-error text-sm">{dates.error.message}</p> : <OguriSpinner />}
 					/>
-					<Route path="scripts" element={<LabScripts snapshot={snapshot.data} />} />
-					<Route path="review" element={<LabReview snapshot={snapshot.data} dates={dates.data?.rows} checks={checks ?? undefined} format={CHECK_FORMAT} />} />
+					{!day && <Route path="scripts" element={<LabScripts snapshot={snapshot.data} />} />}
+					{!day && <Route path="review" element={<LabReview snapshot={snapshot.data} dates={dates.data?.rows} checks={checks ?? undefined} format={CHECK_FORMAT} />} />}
 					<Route path="*" element={<Navigate to={ADMIN_LAB_PATH} replace />} />
 				</Routes>
 			)}

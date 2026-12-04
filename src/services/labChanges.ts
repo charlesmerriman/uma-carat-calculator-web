@@ -21,6 +21,7 @@
 
 import { useSyncExternalStore } from "react"
 import { trayEditFor } from "./adminTray"
+import { currentLabDay } from "./labDay"
 import type { LabValue } from "./labSnapshot"
 
 /** One cell, changed and not saved. */
@@ -120,6 +121,9 @@ export interface StageResult {
  */
 export function stageCells(cells: readonly LabCellEdit[]): StageResult {
 	const result: StageResult = { staged: 0, restored: 0, inTray: 0 }
+	// A past day is on screen (services/labDay.ts): what is shown is not what is stored now, so
+	// nothing typed against it may wait to be saved. The one place every way of staging passes.
+	if (currentLabDay() !== null) return result
 	const next = new Map(edits.map((edit) => [cellKey(edit), edit]))
 	for (const cell of cells) {
 		if (trayEditFor(cell.resource, cell.id)) {
