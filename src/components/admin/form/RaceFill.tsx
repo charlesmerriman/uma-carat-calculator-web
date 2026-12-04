@@ -87,7 +87,7 @@ export const RaceFill = ({ record, draft, onFill }: RaceFillProps) => {
 
 	if (!note || note.number !== number || note.names.length === 0) return null
 	return (
-		<p className="rounded-lg border border-admin/40 bg-admin/10 px-3 py-2 text-sm text-gray-100">
+		<p className="admin-tintbox px-3 py-2 text-sm text-(--admin-ink)">
 			From the game files: {note.names.join(", ")}
 		</p>
 	)

@@ -3266,8 +3266,9 @@ Rules that follow from it:
 
 ## Admin mode (`components/admin/`)
 
-Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the backend's
-`/site-admin/`, `api-reference.md` "Admin mode").
+Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since the overhaul:
+`notes/admin-overhaul-plan.md`; the API is the backend's `/site-admin/`, `api-reference.md`
+"Admin mode").
 
 - **Two switches, one store** (`services/adminModeStore.ts`, `useSyncExternalStore`, server
   snapshot off for both): **Admin mode**, the menu's row (`SiteMenu`, shown only when
@@ -3278,39 +3279,76 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
 - **Where it mounts**: `components/admin/AdminMount.tsx` at the app root (`App.tsx`),
   beside the routes, because the info pages and the Encyclopedia's detail pages are outside
   `/app`'s gate and editable too. It draws nothing unless the account is a site admin AND
-  the mode is on; only then is the admin chunk (`AdminChrome`: the click layer and the
-  window) fetched. A build-time render and a hydration draw none of it.
+  the mode is on; only then is the admin chunk (`AdminChrome`: the click layer, the bar,
+  the editor window, the command bar) fetched. A build-time render and a hydration draw none of it.
 - **Marking a record**: one line on the element that draws it,
   `{...useAdminTarget("bannertimeline", id)}` (`hooks/useAdminTarget.ts`). With Admin view
   off it returns nothing, so the markup is unchanged byte for byte; on, `data-admin` and a
   `tabIndex`. `{ off: true }` for a picker's tiles. The resource word is the backend's
   (the model name in lower case).
-- **The click layer** (`AdminLayer.tsx`): `data-admin-view` on `<html>` (the outline rules
-  at the end of `index.css`: outlines take no space), and capture-phase click and Enter
-  listeners: the innermost `[data-admin]` wins and the click goes no further; Alt-click goes
-  through; nothing inside `[data-admin-chrome]` (the window, the editor, the navbar button)
-  is a target. The selection is `adminSelection.ts`.
-- **The admin window** (`AdminWindow.tsx`): floats bottom-left over the page, dragged by its
-  header, folds to its header; its place is remembered per device (read at first render,
-  safe because it never renders on a server). A sheet along the bottom on a phone. A
-  page's own tools join it through `useAdminTools(owner, tools)` (`adminTools.ts`). A "Live"
-  chip under `npm run dev:live`, since edits there are production's.
+- **The click layer** (`AdminLayer.tsx`): `data-admin-view` on `<html>` (the mark rules in
+  `components/admin/admin.css`, "ADMIN VIEW": outlines take no space), and capture-phase
+  click and Enter listeners: the innermost `[data-admin]` wins and the click goes no further;
+  Alt-click goes through; nothing inside `[data-admin-chrome]` (the bar, the editor, the
+  figures, the navbar button) is a target. The selection is `adminSelection.ts`. **The marks
+  are quiet**: a thin outline at rest, a floating label naming the record under the pointer
+  ("Uma banner", and the E key), and "Editing" on the open one. The labels are two fixed
+  elements on `<body>`, never pseudo-elements in the page.
+- **The admin bar** (`AdminBar.tsx`, `.admin-bar` in `admin.css`): one bar along the bottom
+  while Admin view is on. It floats and never pushes the page. A page's tools join it through
+  `useAdminTools(owner, tools)` (`adminTools.ts`): a tool that names the table it adds to
+  (`adds`) is listed under Add (hidden from an account that may not add there), every other
+  under Tools. Then On this page (every kind of record the page draws, counted from the
+  page's own marks, `adminTargets.pageKinds`; a row opens the first of its kind), Needs
+  attention (this page's, `pageAttention.ts`), Changes (the tray) with its Publish, Figures,
+  Find (the command bar), Panel and the close. While tiles are picked the middle is the
+  edit-many controls. It sheds in three tiers as the window narrows (measured with
+  everything in it: 1,428px whole; the list arrows and key caps go at 1480, the long words at
+  1320, every word at 960, each button keeping its icon, count and title) and is a five-item
+  strip on a phone, each list a sheet. A
+  "Live site" chip under `npm run dev:live`, since edits there are production's.
+- **The editor window** (`EditorCard.tsx`, `.admin-editor`): a window down one side, from
+  under the navbar to above the bar, opened on the side away from the click and swapped with
+  one button (remembered per device). It floats; it is never a column. The form inside is
+  `RecordForm variant="window"`: tabs (Details, each inline, each Django fieldset marked
+  `site-tab`, History), a foot row with Save (and, after a save, Undo beside "Saved": Ctrl+Z
+  when that save is still the tab's last write, else that save's own trail row reverted),
+  and a More menu (the panel page, the Django
+  admin, Delete). The whole screen on a phone.
 - **The Admin panel** is a place (`navPlaces.ts`, `gate: "admin"`), on the desktop bar only;
-  on a phone it is a menu row and a button in the window (the phone row stays at five
+  on a phone it is a menu row and the bar's Panel item (the phone row stays at five
   named places). `/app/admin/*`, lazy, outside the loading gate (`ungated`), `noindex`
   (`AppRouteMeta`), never prerendered, not in the sitemap or `visits.KNOWN_ROUTES`. Its pages
-  are the screen header's tabs, one per `site_admin.sections`.
+  are the screen header's tabs, one per `site_admin.pages` (Today, Schedule, Library, History,
+  and People once release 3 opens it; words, icons and addresses in `panelPages.ts`). The
+  addresses under a page keep the API's sections (`/app/admin/<section>/<resource>`).
 - **A staff account's browser loads no ad script.** `services/staffMarker.ts` is written by
   `AuthProvider` from `site_admin.on` (never from the switch: the token is there either
   way), and `index.html` reads it, with the token, before Raptive's head tag and its two
   recovery scripts run (`window.__umaStaff`). The load that first sets it reloads once.
   `adminMode.test.tsx` pins the key and the guards.
-- **One colour**: `--color-admin` (`index.css`, deeper on the light themes), for the outlines
-  and the window's edge, and nothing else on the site.
-- **The panel's pages** (`components/admin/panel/`): Today (quick adds, the latest changes),
-  each table section (`SectionLayout`: the tables down the left; `LibraryTable`: the Django
-  admin's own list, its search, filters, sort and pages in the address; `RecordPage`), and
-  History & tools (`ChangeList` with Undo, the Django admin's security links).
+- **One colour, and the admin's own roles**: `--color-admin` (`index.css`, deeper on the light
+  themes) is the admin's accent and nothing else on the site uses it. Every admin surface is
+  drawn from the `--admin-*` roles in `admin.css` (ink, lines, card, well, face, tint, good,
+  warn, bad), set once per theme family, so a part never names a colour. **`admin.css` is
+  unlayered and imported only by the lazy admin chunks**: its classes outweigh Tailwind's
+  layered utilities, so an element that also needs a `hover:` colour takes a utility that
+  reads a role (`text-(--admin-ink-2)`), never an `.admin-ink*` class. The parts
+  (`.admin-btn` and its variants, `.admin-field`, `.admin-card`, `.admin-well`, `.admin-chip`,
+  `.admin-count`, `.admin-kbd`) have their class strings in `form/adminStyles.ts`, and all of
+  them are on one page at `/app/admin/parts`.
+- **The panel's pages** (`components/admin/panel/`): **Today** (`StartsSoon` as "Up next": a
+  banner running or starting within 14 days and whether its dates, picture and purpose lines
+  are ready; `AttentionList` in the API's two urgency groups; the latest changes; the bot's
+  posts; one New menu). **Schedule** (the board, below). **Library** (`LibraryLayout`: the
+  tables in the API's groups down a rail with their counts; `LibraryTable`: the Django admin's
+  own list, its search, filters, sort and pages in the address, a picture column, a Columns
+  list that hides columns per table on the device (never the name, which is the row's link),
+  and a grid for the pictured tables drawn with `FramedUma`/`FramedCard`; `RecordPage`: the form beside
+  an "On the Timeline" card that shows unsaved values, and the record's last changes).
+  **History** (`ChangeList`: a row a change with each field's old and new value and Undo,
+  under a heading a day, filtered by `q`, `days`, `by` and `source` in the address; the Django
+  admin's security links; the keys).
 - **The form is drawn from the record's schema** (`components/admin/form/`): `FieldInput`
   per field type (a date-and-time in UTC, saying so; a picture picked from the library or
   uploaded straight into it, the edit holding its key; a foreign key through `RecordPicker`),
@@ -3337,7 +3375,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   there names it; missing game-file cards open a prefilled add, `?game_id=&name=` on the
   record page's `/new`), "Show dismissed" with Undo, the bot's next posts (`panel/BotPreview.tsx`),
   a record's own issues with "Mark as fine" above its form (`form/RecordAttention.tsx`), and the
-  window's "On this page" (`OnThisPage.tsx`, read from the page when the list opens). Marking
+  bar's "Needs attention" (`OnThisPage.tsx`, read from the page when the list opens). Marking
   fine and its Undo are writes noted for Ctrl+Z as blockers.
 - **See it before you save** (PR 13): an open form publishes its unsaved, previewable values
   (`form/previewValues.ts`; never a date, an offset or a link) to `services/adminPreviewStore.ts`,
@@ -3361,14 +3399,27 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   support gacha; a new CM or LoH fills its course and conditions once its number is in
   (`form/RaceFill.tsx`, empty fields only); "Fill the dates" seeds the Global dates the files
   already have. Only what a file states; the editor saves.
-- **The changes tray** (PR 14, `services/adminTray.ts`, `ChangesTray.tsx` in the window): "Add
+- **The changes tray** (PR 14, `services/adminTray.ts`, `ChangesTray.tsx` in the bar's Changes list): "Add
   to changes" (content tables only, read from the cached schema's `tier`) sets an edit aside
   with its version, draft and previews; it is kept in `localStorage` per account handle, shown
   "Not saved" through the preview overlay, and reopening the record starts from it. "Publish
-  all" is one `/batch`; a 409 marks the moved record and writes nothing. Sign-out asks first.
+  all" and the bar's own Publish are one send (`publishTray.ts`): one `/batch`; a 409 marks the
+  moved record, writes nothing and opens the list. "Drop all" empties it on a second press.
+  Sign-out asks first.
 - **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin mode is on, caught
   in the capture phase so the site search's own Ctrl+K stays shut (its navbar button still
-  works); the page's tools by name, then records by each table's own Django admin search.
+  works), or the bar's Find. Before a letter: the page's first tools, the records this account
+  changed lately (the trail's own rows, `is_you`) and the panel's pages. Typed: tools and
+  pages by name, then records by each table's own Django admin search, a heading a table, a
+  banner's picture beside its name (an uma or card row shows its table's icon: they are drawn
+  framed or not at all). Enter opens here, Ctrl+Enter on the record's panel page.
+- **Figures on the page** (`adminFigures.ts`, `FiguresLayer.tsx`): the bar's Figures switch,
+  off by default and remembered. On, a dot on each record a needs-attention check names and
+  "Planned by N" under each uma and support banner (the Django admin list's own column, asked
+  for the ids on the page, `fetchPlannedBy`). One fixed layer of the admin's own elements on
+  `<body>`, placed from each target's box and shown only where the record itself is on show
+  (`elementsFromPoint`): no markup in the page, so the geometry checks are the same with it
+  on. Nothing is asked for while it is off. Not on a phone: the strip has no room for the switch.
 - **Edit many** (PR 12, `form/BulkBar.tsx`): ticked Library rows, or tiles Shift-clicked in
   Admin view (`adminPicks.ts`, marked `data-admin-picked`), get one field set (the schema's
   `bulk`, previewed first) or a list action. A set-field is one batch: History shows it as
@@ -3377,7 +3428,151 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   layout pure in `panel/scheduleLayout.ts`): windows, CMs and LoHs from the calculator's own
   catalogue on first-fit lanes, Global or JP, three months at a time; a picked predicted row's
   offset is stepped and the impact answer drawn under each row that moves before one save.
-  No dragging. A month list on a phone. Today's "Starts soon" reads the same catalogue.
+  No dragging. A month list on a phone. Today's "Up next" reads the same catalogue. Bars are
+  38px with the window's art, name and dates as each has room (container queries), striped
+  when the dates are estimated.
+- **Changing data in the Lab** (PR 9, `notes/data-lab-plan.md`): the Sheet takes typing, a
+  paste from Google Sheets, Fill down and Find and replace, and every one of them ends in
+  `parseCell` (`lab/cellParse.ts`, the inverse of `cellText`), which answers a value in the
+  snapshot's own shape and never guesses (no invented time, no name that is not exactly one
+  row). A changed cell is NOT saved: it waits in `services/labChanges.ts` (per account, on
+  the device, a store of its own beside the changes tray; one record waits in only one of
+  the two). **Review (`lab/LabReview.tsx`) is the only place a Lab change is published**:
+  it asks `POST /site-admin/lab/dry-run`, shows the form's verdict, the dates and Discord
+  posts that move and the checks that change, and sends exactly the checked writes to
+  `POST /site-admin/lab/publish` (`publishLab` in `siteAdminQueries.ts`, noted for Ctrl+Z
+  as one batch). The cap comes from the server's answers, never from the page. What the
+  site works out is never recomputed in the browser: the calendar "with the changes" is the
+  dry run's `dates.rows`. The Sheet sorts and filters on stored values, so a row never
+  jumps away under the cell being typed in.
+- **Scripts in the Lab** (PR 10, `lab/LabScripts.tsx`): an editor writes JavaScript over the
+  snapshot and it can only STAGE cells, the same ones the Sheet stages. Three files hold the
+  line between the script and the site, and each has one job:
+  - `lab/scriptCage.ts` runs it: an iframe with `sandbox="allow-scripts"` (an opaque origin:
+    no token, no storage, no cookies) whose `srcdoc` carries its own CSP
+    (`default-src 'none'`, so no network at all), and inside it a blob Worker so a loop
+    cannot freeze the page. The PAGE's timer (`SCRIPT_TIMEOUT_MS`) removes the frame; the
+    cage never polices itself. Only a message whose `source` is that frame is read. Never
+    add `allow-same-origin` to the sandbox or a host to the CSP: either one is the whole
+    cage. Seen holding in Chrome and WebKit (the plan's PR 10 notes list what was tried).
+  - `lab/scriptRuntime.js` is the script's API (`table`, `row.set`, `add`, `show`, `log`,
+    the date helpers), plain JavaScript imported `?raw` and sent in as text. It is
+    convenience, not safety: a script can bypass all of it and post any message it likes.
+  - `lab/scriptChanges.ts` (`acceptScript`) is therefore the trusted half. It treats the
+    cage's answer as untrusted data, takes only table, record, field and value from a
+    described change, and reads the record's name, the stored value and `as_of` from the
+    snapshot itself. A value must be the column's kind; anything else is listed under
+    "Not taken". What it answers still only waits in `labChanges.ts` for Review.
+  The editor proper is CodeMirror 6 (`lab/ScriptEditor.tsx`), a lazy chunk of its own
+  behind an error boundary, with a plain text box drawn until it loads and if it can't (the
+  tests drive that box: jsdom can't lay CodeMirror out). The draft is kept on the device per
+  account (`lab/scriptStore.ts`). **Save keeps a script on the server for the team** (PR 13,
+  `services/labScripts.ts` reads the list; the writes are `saveLabScript` /
+  `removeLabScript` in `siteAdminQueries.ts`, each noted for Ctrl+Z as a blocker). Server
+  scripts are keyed by id, since names may repeat; the same name on a script that is yours
+  changes it, anything else saves a copy. Scripts an earlier release saved on the device
+  are offered once to move across, and only the ones the server took leave it.
+  **A script saved as a Check is read-only, and the PAGE is what makes it so**
+  (`lab/scriptChecks.ts`): the runtime's `set` and `add` throw in check mode, but a script
+  shares their scope, so `runCheck` never reads a check's `changes` or `adds` and imports
+  nothing that could stage one. It reports with `flag(row, why)`; a flag is kept only for
+  a row the page sent, named by the page's own row. Checks draws them in a "Team checks"
+  card, run one after another when the screen opens and cached per saved text and read of
+  the data. They are not in `runChecks`, so the Overview, the Lab tab's count and Review's
+  what-if read the built-in list only. A new way to run a team's script unprompted goes
+  through `runCheck`, never `runInCage` and `acceptScript`.
+  **A past day** (PR 15, `services/labDay.ts`, `lab/LabPastDay.tsx`): the nav's picker puts
+  the Lab on the data at the end of a day (UTC), which the API rebuilds from the change
+  trail. `useLabSnapshot`, `useLabTable` and `useLabDates` then read `?as_of=<day>` under
+  `labKeys.past`; `{ live: true }` reads now (X-ray always does). It is read-only at three
+  levels: a past answer's columns are all marked not editable as it is read, `stageCells`
+  refuses while a day is on, and the Ledger, Scripts and Review leave the nav with their
+  addresses going to the Overview. A new tool that writes checks `currentLabDay()` or is
+  left out the same way. The day is per tab, in memory, and cleared when the Lab's page
+  unmounts. "About this day" is drawn on every tool from `replay.gaps`: the day is what the
+  history knows, never a backup. **"Copy a brief for my AI"
+  (`lab/scriptBrief.ts`) never carries UmaTL text**, and that text does not stay in its own
+  columns: a skill's `label` is UmaTL's name while global has none, and an uma's career
+  objectives carry it inside JSON. So a table with ANY translated column gives its column
+  list and no sample rows (`holdsTranslations`; today umas, support cards and skills), and
+  no sample row of any table carries a JSON, list, image or file column. A test plants
+  sentinels in each of those places. A date-and-time from a script must name its zone
+  (`Z` or an offset): a bare one would be read on the editor's own clock.
+  `labScriptCage.test.ts` pins the frame's `sandbox` and policy strings.
+- **"Where this comes from" on a planner row** (`carat-calculator/RowBreakdown.tsx`, model in
+  `rowBreakdown.ts`, `notes/data-lab-plan.md` PR 11): the row's figures open a read-only
+  card laying the figure out as what the account holds now, the income by the banner's end
+  and what the banners before it spend. **It is never a second sum**: the income is the
+  engine's `incomeBreakdownTo(end)`, the spending is each earlier row's own
+  `freeCaratsSpent` / `ticketsSpent` from the hook, added in `projectionWalkOrder`'s order
+  and skipping rows left out of the projection, as the hook's loop does. The model then
+  checks that the three come to the row's figure (`agrees`) and the card lists parts only
+  when they do. Free carats, uma tickets and support tickets only: paid carats are floored
+  at zero and spent by banners outside the plan too, so they do not add up in three lines.
+  The card ends on the figure the row shows (carats rounded down to the ten below).
+  **`breakdownIsOpen()` is the one switch for who sees it: Admin view only today.** With it
+  off the row is untouched (no role, no tab stop, no listener), and a row with nothing to
+  break down (no banner, or one that has ended) never gets the opener. The opener has no
+  `aria-label`, so its spoken name stays the figures inside it. Where it is on, the figures
+  are not a `trace:` target: the card carries "Open the trace" instead, so a click has one
+  meaning. It is written for players (site colours, no ids, no edit targets), a card beside
+  the figures from 640px and a sheet from the bottom below that, with no scrim; it closes
+  on Escape, its button and a press outside. `rowBreakdown.test.tsx` runs the real
+  `projectBannerResources` and fails if the engine ever charges in a way this does not mirror.
+- **X-ray** (`adminXray.ts`, `XrayWindow.tsx`, `notes/data-lab-plan.md`): the bar's X-ray
+  switch, off by default and remembered on the device. On, a click in Admin view opens
+  the editor's side window holding what the record is made of, read-only: Why this date
+  (a banner window, Champions Meeting or League of Heroes only; the Lab's own steps,
+  `DateSteps.tsx` with `dateSteps.css` and `stepFormat.ts`, from `useLabDates`), Record
+  (stored fields, what the admin works out, what hangs off it, Copy as JSON) and History.
+  The switch is read ONCE, in `selectAdminTarget`, and the answer travels in the
+  selection (`xray`), so flipping it never swaps an open editor; Edit is an ordinary
+  `openAdminEditor`, and a name inside a step is `openAdminXray`. It adds no mark to the
+  page: it reads the targets Admin view already has. The date working is the Lab's route,
+  so an account without the Lab reads a sentence there. Every site write invalidates the
+  date working (`afterWrite`), since X-ray shows it with no Lab page mounted. A planner
+  row's figures open its breakdown, which carries the link to the trace card, with or
+  without the switch (they were a `trace:` target themselves until PR 11). Two figures are targets
+  only while X-ray is on (`useXrayTarget` / `useXrayOn` in `hooks/useAdminTarget.ts`, which
+  answer nothing unless Admin view AND the switch are on): the Average Monthly Income
+  tiles (`trace:monthly`) and a day on the forecast chart (`trace:day-<ms>`, a click on the
+  carats plot, handed up through `ForecastPlot`'s `onPickDay`, which a player's chart never
+  receives). `TraceBridge` publishes what `incomeTraces.ts`'s `traceFor` answers for both. The tiles keep their own sum
+  (`averageMonthlyIncome`, the hook's body as a plain function): the bridge sets the
+  engine's breakdown to `monthlyWindowEnd`, with no campaign purchases, beside it at the
+  same `now`, checks that it divides down to the tiles' figures, and the card lists the
+  parts only when it does. `incomeBreakdown.test.tsx` holds that agreement over 150 clocks.
+- **The Lab** (`panel/lab/`, at `/app/admin/lab`, `notes/data-lab-plan.md`): the content
+  tables as one snapshot (`services/labSnapshot.ts`, `GET /site-admin/lab/snapshot`, kept
+  until `lab/as-of` reports a newer write or the editor refreshes; a site save invalidates
+  `as-of`). Overview reads the figures off it; the Sheet (`LabSheet.tsx`, pure model in
+  `sheetModel.ts`) is a fixed-layout grid with a frozen name column, windowed by its own
+  `windowOf` (fixed 36px rows, no virtualisation library), whose table width is the sum of
+  the column widths. A worked-out column is marked `ƒ` and is the API's value, never
+  recomputed here. A stored date is drawn as its day; its time shows only when it is off
+  the daily reset (`onDailyReset`), since that is the odd one out. The Lab's styles are
+  `lab.css`, on the admin role tokens only. The Ledger (`LabLedger.tsx`, pure model in
+  `ledgerRows.ts`) lays the planner's income out per banner window and per day: it builds
+  ONE `createIncomeProjection`, asks `incomeBreakdownTo` once per end date, and shows a
+  window as the difference between two answers ("To this date" is the engine's total,
+  untouched), so it is never a second engine and nothing reads a window back. It runs on
+  the calculator's own catalogue with the editor's plan or a sample profile kept on the
+  device (`ledgerProfile.ts`), never another player's. A dated cell over twice its
+  column's usual is edged in the warn colour (`oddCells`; recurring columns follow the
+  window's length and are never judged). The parts' names and the record behind an entry
+  are `components/admin/incomeLines.ts`, shared with `TraceCard`. Dates (`LabDates.tsx`,
+  `datesModel.ts`) lists every dated row from `GET /site-admin/lab/dates`
+  (`useLabDates`, read with the page since the Overview shows the factor and each
+  offset's reach) and lays the API's `steps` out as sentences: it never works a date
+  out, the rule's sentence is the Schedule board's `ruleWords`, and a name inside a step
+  picks that row. `useOpenRecord` (`lab/openRecord.ts`) is how every Lab tool opens a
+  record: the side editor in Admin view, the record's panel page otherwise. Checks
+  (`checks.ts`, `LabChecks.tsx`) are pure functions over the snapshot and the Dates rows,
+  run once by `LabPage` and shared by the tool, the Overview's summary and the count on
+  the tool's name. A check lists records with one line on what is wrong, reads the API's
+  worked-out values (never re-runs the offset walk), and finds nothing when its table is
+  not in the snapshot. A new check is one entry in `CHECKS` and one failing and one
+  passing fixture in `labChecks.test.tsx`.
 - **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
   impact route's answer for the edits as they stand (keyed by them, asked once they settle):
   dates that move, the bot's posts, removals, notes.

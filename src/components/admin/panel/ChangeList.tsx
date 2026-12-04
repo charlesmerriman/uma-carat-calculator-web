@@ -10,13 +10,13 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { Undo2 } from "lucide-react"
+import { ArrowRight, Undo2 } from "lucide-react"
 import { revertBatch, revertChange, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { SiteAdminError } from "../../../services/siteAdminFetchCalls"
 import type { ChangeEntry, WireValue } from "../../../types/siteAdmin"
 import { formatDate } from "../../../utils/dateFormat"
 import { formatTimeAgo } from "../../../utils/relativeDate"
-import { ADMIN_BUTTON } from "../form/adminStyles"
+import { ADMIN_BUTTON, ADMIN_SMALL } from "../form/adminStyles"
 
 const SOURCE: Record<ChangeEntry["source"], string> = { site: "On the site", django: "Django admin", import: "Import" }
 const VERB: Record<string, string> = { add: "Added", change: "Changed", delete: "Deleted", revert: "Undid a change to" }
@@ -25,6 +25,12 @@ const UNDOABLE = new Set(["change", "revert"])
 function fieldName(name: string): string {
 	const words = name.replace(/_/g, " ")
 	return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** A value in full, for the tooltip of one cut short. */
+function fullValue(value: WireValue | undefined): string {
+	if (value === null || value === undefined || value === "") return "none"
+	return typeof value === "string" ? value : JSON.stringify(value)
 }
 
 function shortValue(value: WireValue | undefined): string {
@@ -51,12 +57,12 @@ const BatchUndo = ({ group }: { group: ChangeEntry[] }) => {
 	const [error, setError] = useState("")
 	const batch = group[0].batch
 	if (!batch || group.every((change) => change.undo_blocked || !UNDOABLE.has(change.action))) return null
-	if (state === "undone") return <span className="ml-auto text-xs text-gray-400">Undone</span>
+	if (state === "undone") return <span className="ml-auto text-xs font-semibold text-(--admin-ink-2)">Undone</span>
 	return (
 		<>
 			<button
 				type="button"
-				className={`${ADMIN_BUTTON} ml-auto px-2 py-0.5 text-xs`}
+				className={`${ADMIN_BUTTON} ${ADMIN_SMALL} ml-auto`}
 				disabled={state === "undoing"}
 				onClick={() => {
 					setState("undoing")
@@ -70,14 +76,25 @@ const BatchUndo = ({ group }: { group: ChangeEntry[] }) => {
 						})
 				}}
 			>
-				<Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+				<Undo2 aria-hidden="true" />
 				Undo all
 			</button>
-			{error && <p role="alert" className="w-full text-xs text-red-300">{error}</p>}
+			{error && <p role="alert" className="w-full text-xs text-(--admin-bad)">{error}</p>}
 		</>
 	)
 }
 
+/** Who made a change, as a disc with their handle's first letter ("?" for a deleted account). */
+const Who = ({ change }: { change: ChangeEntry }) => (
+	<span className="admin-avatar" aria-hidden="true">{(change.by ?? "?").charAt(0)}</span>
+)
+
+/**
+ * One change: who and what on the first line, each field's old value struck
+ * through beside its new one, and its Undo at the row's right edge with the
+ * time under it. Every row's Undo is in the same column, so a list of them
+ * shares one edge (the first build's sat wherever each row's words ended).
+ */
 const ChangeRow = ({ change, href, inBatch = false }: { change: ChangeEntry; href: string | null; inBatch?: boolean }) => {
 	const queryClient = useQueryClient()
 	const [state, setState] = useState<"idle" | "undoing" | "undone">("idle")
@@ -86,27 +103,50 @@ const ChangeRow = ({ change, href, inBatch = false }: { change: ChangeEntry; hre
 	// A row of a batch is undone with its batch, from the group's header.
 	const canUndo = !inBatch && !change.undo_blocked && UNDOABLE.has(change.action)
 	return (
-		<li className="flex flex-col gap-1 border-t border-gray-700 px-3 py-2 first:border-t-0">
-			<div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
-				<span className="font-medium text-gray-100">{VERB[change.action] ?? change.action}</span>
-				{href ? (
-					<Link to={href} className="text-gray-200 hover:text-admin hover:underline">
-						{change.label || `#${change.object_id}`}
-					</Link>
-				) : (
-					<span className="text-gray-200">{change.label || `#${change.object_id}`}</span>
-				)}
-				<span className="text-xs text-gray-400">
+		<li className="admin-change">
+			<Who change={change} />
+			<div className="flex min-w-0 flex-col gap-1">
+				<div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
+					<span className="font-semibold">{VERB[change.action] ?? change.action}</span>
+					{href ? (
+						<Link to={href} className="font-semibold hover:text-(--color-admin) hover:underline">
+							{change.label || `#${change.object_id}`}
+						</Link>
+					) : (
+						<span className="font-semibold">{change.label || `#${change.object_id}`}</span>
+					)}
+				</div>
+				<span className="text-xs text-(--admin-ink-2)">
 					{change.is_you ? "you" : change.by ?? "a deleted account"}
-					{" · "}
-					<time dateTime={change.at} title={formatDate(change.at)}>{formatTimeAgo(change.at)}</time>
 					{" · "}
 					{SOURCE[change.source]}
 				</span>
+				{change.note && <p className="text-xs text-(--admin-ink-2)">{change.note}</p>}
+				{fields.length > 0 && change.action !== "add" && change.action !== "delete" && (
+					<ul className="flex flex-col gap-0.5">
+						{fields.map((name) => (
+							<li key={name} className="admin-diff">
+								<span>{change.labels?.[name] ?? fieldName(name)}</span>
+								<span className="admin-diff__value admin-diff__value--was" title={fullValue(change.before[name])}>{shortValue(change.before[name])}</span>
+								<ArrowRight aria-label="became" />
+								<span className="admin-diff__value" title={fullValue(change.after[name])}>{shortValue(change.after[name])}</span>
+							</li>
+						))}
+					</ul>
+				)}
+				{change.rows.length > 0 && (
+					<p className="text-xs text-(--admin-ink-2)">
+						{change.rows.map((row) => `${row.op === "add" ? "Added" : row.op === "delete" ? "Removed" : "Changed"} ${row.label}`).join("; ")}
+					</p>
+				)}
+				{!inBatch && !canUndo && change.undo_blocked && <p className="text-xs text-(--admin-ink-2)">{change.undo_blocked}</p>}
+				{error && <p role="alert" className="admin-error">{error}</p>}
+			</div>
+			<div className="flex flex-col items-end gap-1">
 				{canUndo && state !== "undone" && (
 					<button
 						type="button"
-						className={`${ADMIN_BUTTON} ml-auto px-2 py-0.5 text-xs`}
+						className={`${ADMIN_BUTTON} ${ADMIN_SMALL}`}
 						disabled={state === "undoing"}
 						onClick={() => {
 							setState("undoing")
@@ -119,29 +159,13 @@ const ChangeRow = ({ change, href, inBatch = false }: { change: ChangeEntry; hre
 								})
 						}}
 					>
-						<Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+						<Undo2 aria-hidden="true" />
 						Undo
 					</button>
 				)}
-				{state === "undone" && <span className="ml-auto text-xs text-gray-400">Undone</span>}
+				{state === "undone" && <span className="text-xs font-semibold text-(--admin-ink-2)">Undone</span>}
+				<time dateTime={change.at} title={formatDate(change.at)} className="text-xs whitespace-nowrap text-(--admin-ink-2)">{formatTimeAgo(change.at)}</time>
 			</div>
-			{change.note && <p className="text-xs text-gray-300">{change.note}</p>}
-			{fields.length > 0 && change.action !== "add" && change.action !== "delete" && (
-				<ul className="flex flex-col text-xs text-gray-400">
-					{fields.map((name) => (
-						<li key={name}>
-							{fieldName(name)}: {shortValue(change.before[name])} → {shortValue(change.after[name])}
-						</li>
-					))}
-				</ul>
-			)}
-			{change.rows.length > 0 && (
-				<p className="text-xs text-gray-400">
-					{change.rows.map((row) => `${row.op === "add" ? "Added" : row.op === "delete" ? "Removed" : "Changed"} ${row.label}`).join("; ")}
-				</p>
-			)}
-			{!inBatch && !canUndo && change.undo_blocked && <p className="text-xs text-gray-500">{change.undo_blocked}</p>}
-			{error && <p role="alert" className="text-xs text-red-300">{error}</p>}
 		</li>
 	)
 }
@@ -157,10 +181,10 @@ export const ChangeList = ({ changes }: { changes: ChangeEntry[] }) => {
 	return (
 		<ol className="flex flex-col gap-2">
 			{groupByBatch(changes).map((group) => (
-				<li key={group[0].id} className="rounded-lg border border-gray-700 bg-gray-800">
+				<li key={group[0].id} className="admin-well">
 					{group.length > 1 && (
-						<div className="flex flex-wrap items-center gap-2 border-b border-gray-700 px-3 py-1.5">
-							<p className="text-xs font-semibold text-gray-300">{group.length} changes made together</p>
+						<div className="flex flex-wrap items-center gap-2 border-b border-(--admin-line) px-3 py-1.5">
+							<p className="text-xs font-semibold text-(--admin-ink-2)">{group.length} changes made together</p>
 							<BatchUndo group={group} />
 						</div>
 					)}

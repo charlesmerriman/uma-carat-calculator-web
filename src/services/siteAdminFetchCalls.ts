@@ -47,6 +47,10 @@ export interface SiteAdminResource {
 	label: string
 	label_plural: string
 	section: string | null
+	/** The panel page the table is listed on, its group in the Library, and how many rows it holds (the overhaul's API). */
+	page?: string | null
+	group?: string | null
+	count?: number
 	tier: "A" | "B" | "C"
 	can: { view: boolean; add: boolean; change: boolean; delete: boolean }
 	actions: Array<{ name: string; label: string }>
@@ -62,7 +66,16 @@ export interface BulkField {
 	choices?: Array<[string, string]>
 }
 
+/** One group of the Library's list, with its tables' names in the order they are listed. */
+export interface SiteAdminGroup {
+	key: string
+	label: string
+	resources: string[]
+}
+
 export interface SiteAdminSchema {
 	sections: string[]
+	/** The Library's groups in order (the overhaul's API). Absent: the list falls back to one group per section. */
+	groups?: SiteAdminGroup[]
 	resources: SiteAdminResource[]
 }

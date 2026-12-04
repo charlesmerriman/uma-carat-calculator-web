@@ -1,0 +1,1205 @@
+/* The Lab (notes/data-lab-plan.md): a page of the Admin panel. Loaded with the Lab's own
+   chunk (LabPage.tsx), on top of admin.css, whose parts it reuses (admin-card, admin-btn,
+   admin-chip, admin-seg, admin-heading).
+
+   Every colour is one of the admin's ROLES (--admin-*), never a colour of its own, so one
+   set of rules draws every theme. The rules were first written as the canvas prototype
+   (notes/data-lab/proto/proto.css), which is the visual spec. */
+
+.lab {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	color: var(--admin-ink);
+	font-size: 0.84rem;
+}
+
+.lab svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+}
+
+.lab-mono {
+	font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+}
+
+/* ── The Lab's own row of tools, under the panel's tabs ─────────────────── */
+.lab-nav {
+	display: flex;
+	align-items: center;
+	gap: 0.125rem;
+	padding: 0.3rem;
+	border: 1px solid var(--admin-line);
+	border-radius: 0.875rem;
+	background: var(--admin-card);
+}
+
+.lab-nav > .admin-heading {
+	padding: 0 0.5rem 0 0.6rem;
+}
+
+.lab-nav__item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	height: 2.125rem;
+	padding: 0 0.7rem;
+	border-radius: 0.6rem;
+	color: var(--admin-ink-2);
+	font-size: 0.86rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.lab-nav__item[aria-current="page"] {
+	background: var(--admin-tint);
+	box-shadow: inset 0 0 0 1px var(--color-admin);
+	color: var(--admin-ink);
+}
+
+.lab-nav__sep {
+	width: 1px;
+	height: 1.25rem;
+	margin: 0 0.4rem;
+	background: var(--admin-line-strong);
+}
+
+.lab-nav__status {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-left: auto;
+	padding-right: 0.25rem;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+	white-space: nowrap;
+}
+
+/* The time machine's control in the nav: the day on screen, the picker, the way back. */
+.lab-asof {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.lab-asof__on {
+	color: var(--admin-warn);
+	font-weight: 600;
+}
+
+.lab-asof__pick {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.lab-asof__pick svg {
+	width: 0.95rem;
+	height: 0.95rem;
+}
+
+.lab-asof__pick .admin-field {
+	width: auto;
+	padding-block: 0.2rem;
+	font-size: 0.78rem;
+}
+
+/* With no day on, the picker is its calendar button alone, so the nav's seven
+   tools and the refresh still fit one row; it opens to the typed date on focus. */
+.lab-asof__pick--idle .admin-field:not(:focus) {
+	width: 2.4rem;
+	padding-inline: 0.45rem;
+	color: transparent;
+}
+
+.lab-asof__pick--idle .admin-field:not(:focus)::-webkit-datetime-edit {
+	display: none;
+}
+
+/* ── A tool's heading row and its controls ──────────────────────────────── */
+.lab-head {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 2.25rem;
+}
+
+.lab-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-family: var(--font-display);
+	font-size: 1.25rem;
+	font-weight: 650;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+.lab-spacer {
+	flex: 1;
+}
+
+.lab-bar {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.lab-pick {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	height: 2.125rem;
+	padding: 0 0.7rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.625rem;
+	background: var(--admin-well);
+	color: var(--admin-ink);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.lab-pick > span:first-child {
+	color: var(--admin-ink-2);
+	font-weight: 500;
+}
+
+.lab-search {
+	position: relative;
+	display: flex;
+	align-items: center;
+	width: 15rem;
+}
+
+.lab-search svg {
+	position: absolute;
+	left: 0.6rem;
+	color: var(--admin-ink-3);
+}
+
+.lab-search .admin-field {
+	width: 100%;
+}
+
+/* ── Cards and their rows ───────────────────────────────────────────────── */
+.lab-card {
+	overflow: hidden;
+}
+
+.lab-card__head {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 2.875rem;
+	padding: 0 0.875rem;
+	border-bottom: 1px solid var(--admin-line);
+	font-family: var(--font-display);
+	font-size: 1rem;
+	font-weight: 650;
+}
+
+.lab-card__head .admin-btn,
+.lab-card__head .admin-chip,
+.lab-card__head .admin-seg {
+	font-family: var(--font-sans, inherit);
+}
+
+.lab-row {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 2.875rem;
+	padding: 0.45rem 0.875rem;
+	border-top: 1px solid var(--admin-line);
+}
+
+.lab-row:first-of-type {
+	border-top: 0;
+}
+
+.lab-row__main {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.1rem;
+}
+
+.lab-row__title {
+	overflow: hidden;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lab-row__sub {
+	overflow: hidden;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lab-row__fig {
+	min-width: 2.75rem;
+	font-family: var(--font-display);
+	font-size: 1.05rem;
+	font-weight: 650;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.lab-ok {
+	color: var(--admin-ok);
+}
+
+.lab-warn {
+	color: var(--admin-warn);
+}
+
+.lab-bad {
+	color: var(--admin-bad);
+}
+
+.lab-cols {
+	display: grid;
+	gap: 1rem;
+	align-items: start;
+}
+
+/* ── Overview: the four figures every date rests on ─────────────────────── */
+.lab-stats {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.75rem;
+}
+
+.lab-stat {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	padding: 0.8rem 0.95rem 0.85rem;
+}
+
+.lab-stat__value {
+	font-family: var(--font-display);
+	font-size: 1.6rem;
+	font-weight: 650;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.15;
+}
+
+.lab-stat__sub {
+	overflow: hidden;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* ── The sheet: a table that reads as a spreadsheet ─────────────────────── */
+.lab-sheet {
+	overflow: hidden;
+	border: 1px solid var(--admin-line);
+	border-radius: 0.875rem;
+	background: var(--admin-card);
+}
+
+/* The name box and the cell's value, as a spreadsheet has above its grid. */
+.lab-fx {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 2.5rem;
+	padding: 0 0.6rem;
+	border-bottom: 1px solid var(--admin-line);
+	background: var(--admin-well);
+	font-size: 0.8rem;
+}
+
+.lab-fx__name {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	height: 1.625rem;
+	padding: 0 0.55rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.4rem;
+	background: var(--admin-card);
+	font-weight: 650;
+	white-space: nowrap;
+}
+
+.lab-fx__name b {
+	color: var(--admin-ink-2);
+	font-weight: 500;
+}
+
+.lab-fx__value {
+	font-weight: 600;
+}
+
+.lab-grid {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: 0.8rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.lab-grid th {
+	height: 2rem;
+	padding: 0 0.5rem;
+	border-right: 1px solid var(--admin-line);
+	border-bottom: 1px solid var(--admin-line);
+	background: var(--admin-well);
+	color: var(--admin-ink-3);
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-align: left;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.lab-grid th.num,
+.lab-grid td.num {
+	text-align: right;
+}
+
+.lab-grid th:last-child,
+.lab-grid td:last-child {
+	border-right: 0;
+}
+
+.lab-grid td {
+	position: relative;
+	height: 2.25rem;
+	padding: 0 0.5rem;
+	border-top: 1px solid var(--admin-line);
+	border-right: 1px solid var(--admin-line);
+	white-space: nowrap;
+}
+
+.lab-grid tbody tr:first-child td {
+	border-top: 0;
+}
+
+/* The row's number, down the left edge. */
+.lab-grid .lab-n {
+	width: 2.5rem;
+	background: var(--admin-well);
+	color: var(--admin-ink-3);
+	font-size: 0.7rem;
+	text-align: right;
+}
+
+.lab-name {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	max-width: 17rem;
+	font-weight: 650;
+}
+
+.lab-name span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.lab-name .admin-thumb {
+	height: 1.625rem;
+}
+
+/* A column the site works out. Its heading wears the mark; its cells sit on the well so
+   the eye separates "typed" from "worked out" without either being dimmed. */
+.lab-grid th.is-worked {
+	color: var(--color-admin);
+}
+
+.lab-grid td.is-worked {
+	background: var(--admin-well);
+}
+
+.lab-grid td.is-sel {
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+	background: var(--admin-tint);
+}
+
+/* A cell changed and not saved: the admin's wash, its edge, and a folded corner. */
+.lab-grid td.is-edited {
+	background: var(--admin-tint);
+	box-shadow: inset 0 0 0 1px var(--color-admin);
+}
+
+.lab-grid td.is-edited::after {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: 4px solid transparent;
+	border-top-color: var(--color-admin);
+	border-right-color: var(--color-admin);
+	content: "";
+}
+
+/* A figure far from its column's usual. */
+.lab-grid td.is-odd {
+	box-shadow: inset 0 0 0 1px var(--admin-warn);
+	background: color-mix(in srgb, var(--admin-warn) 10%, var(--admin-card));
+	color: var(--admin-warn);
+	font-weight: 700;
+}
+
+.lab-grid td.is-odd.is-sel {
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+}
+
+.lab-grid td.is-total {
+	font-weight: 700;
+}
+
+.lab-grid tr.is-row-sel td {
+	background: var(--admin-tint);
+}
+
+.lab-grid tr.is-row-sel td.lab-n {
+	box-shadow: inset 2px 0 0 var(--color-admin);
+	color: var(--admin-ink);
+}
+
+.lab-sheet__foot {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 2.25rem;
+	padding: 0 0.75rem;
+	border-top: 1px solid var(--admin-line);
+	background: var(--admin-well);
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+}
+
+/* ── The sheet's own scroller: only the rows on screen are drawn ─────────── */
+.lab-sheet__scroll {
+	overflow: auto;
+	max-height: min(70vh, 46rem);
+	/* The frozen heading row and first column sit above the cells they cover. */
+	isolation: isolate;
+}
+
+.lab-grid {
+	table-layout: fixed;
+	min-width: 100%;
+}
+
+/* A stored date whose time is off the daily reset: the time under the day. */
+.lab-grid td.lab-date {
+	line-height: 1.1;
+}
+
+/* Plain ink, not the warn colour: other tables keep other hours (a Champions
+   Meeting's confirmed dates sit at midnight UTC), so a time is a fact here, not a fault. */
+.lab-time {
+	display: block;
+	color: var(--admin-ink-2);
+	font-size: 0.68rem;
+	font-weight: 600;
+}
+
+.lab-grid thead th {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+}
+
+/* The frozen first columns: the row's number, then its name. */
+.lab-grid .lab-n {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+}
+
+.lab-grid .lab-frozen {
+	position: sticky;
+	left: 2.5rem;
+	z-index: 1;
+	background: var(--admin-card);
+	box-shadow: 1px 0 0 var(--admin-line-strong);
+}
+
+.lab-grid thead .lab-n,
+.lab-grid thead .lab-frozen {
+	z-index: 3;
+	background: var(--admin-well);
+}
+
+.lab-grid td {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.lab-grid th button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	cursor: pointer;
+}
+
+.lab-grid th button:hover {
+	color: var(--admin-ink);
+}
+
+.lab-grid th button svg {
+	width: 0.8rem;
+	height: 0.8rem;
+}
+
+/* The filter row, under the headings. */
+.lab-grid tr.lab-filters th {
+	top: 2rem;
+	height: 2.125rem;
+	padding: 0 0.25rem;
+	background: var(--admin-card);
+	text-transform: none;
+}
+
+.lab-grid tr.lab-filters input {
+	width: 100%;
+	height: 1.5rem;
+	padding: 0 0.35rem;
+	border: 1px solid var(--admin-line);
+	border-radius: 0.35rem;
+	background: var(--admin-well);
+	color: var(--admin-ink);
+	font-size: 0.76rem;
+	font-weight: 500;
+	letter-spacing: 0;
+}
+
+.lab-name button {
+	overflow: hidden;
+	min-width: 0;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.lab-name button:hover {
+	color: var(--color-admin);
+	text-decoration: underline;
+}
+
+/* The columns chooser: a list under its button. */
+.lab-columns {
+	position: relative;
+}
+
+.lab-columns__list {
+	position: absolute;
+	top: calc(100% + 0.35rem);
+	right: 0;
+	z-index: 20;
+	display: flex;
+	overflow: auto;
+	width: 16rem;
+	max-height: 22rem;
+	flex-direction: column;
+	gap: 0.1rem;
+	padding: 0.4rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.75rem;
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+}
+
+.lab-columns__list label {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 1.75rem;
+	padding: 0 0.4rem;
+	border-radius: 0.4rem;
+	font-size: 0.8rem;
+	cursor: pointer;
+}
+
+.lab-columns__list label:hover {
+	background: var(--admin-well);
+}
+
+.lab-pick select {
+	max-width: 14rem;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.lab-pick select:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+.lab-nav a {
+	cursor: pointer;
+}
+
+.lab-nav__item:hover {
+	color: var(--admin-ink);
+}
+
+/* A phone: the tools scroll sideways in their row, the figures stack. */
+@media (max-width: 48rem) {
+	.lab-nav {
+		overflow-x: auto;
+	}
+
+	.lab-nav__status {
+		padding-left: 0.75rem;
+	}
+
+	.lab-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.lab-head {
+		flex-wrap: wrap;
+	}
+
+	.lab-search {
+		width: 100%;
+	}
+
+	.lab-cols {
+		grid-template-columns: minmax(0, 1fr) !important;
+	}
+}
+
+/* ── The Ledger ─────────────────────────────────────────────────────────── */
+
+/* A sample profile's ranks and switches, under the Ledger's own controls. */
+.lab-sample {
+	flex-wrap: wrap;
+}
+
+.lab-check {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 2.25rem;
+	color: var(--admin-ink);
+	font-size: 0.8rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.lab-check input {
+	accent-color: var(--color-admin);
+}
+
+/* The two views are links, drawn as the segmented control's buttons (admin.css `.admin-seg > button`). */
+.lab .admin-seg > a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	height: 1.625rem;
+	padding: 0 0.6rem;
+	border-radius: 0.45rem;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.lab .admin-seg > a svg {
+	width: 0.9rem;
+	height: 0.9rem;
+}
+
+.lab .admin-seg > a.active {
+	background: var(--admin-face);
+	box-shadow: inset 0 1px 0 var(--key-lit, rgb(255 255 255 / 7%)), 0 1px 0 var(--key-seat, rgb(0 0 0 / 40%));
+	color: var(--admin-ink);
+}
+
+/* A cell that opens: the whole cell is the button, its figure where a plain cell's is. */
+.lab-grid td:has(> .lab-cell) {
+	padding: 0;
+}
+
+.lab-cell {
+	display: block;
+	width: 100%;
+	height: 2.25rem;
+	padding: 0 0.5rem;
+	color: inherit;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	text-decoration: underline dotted var(--admin-ink-3);
+	text-underline-offset: 0.25em;
+	cursor: pointer;
+}
+
+.lab-cell--start {
+	font-weight: 650;
+	text-align: left;
+	text-decoration: none;
+}
+
+.lab-cell:hover {
+	background: var(--admin-tint);
+}
+
+.lab-cell:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+}
+
+/* The sums at a grid's right edge stay in view, as the name does at its left. */
+.lab-grid .lab-frozen-end {
+	position: sticky;
+	right: 0;
+	z-index: 1;
+	background: var(--admin-card);
+	box-shadow: -1px 0 0 var(--admin-line-strong);
+}
+
+.lab-grid thead .lab-frozen-end {
+	z-index: 3;
+	background: var(--admin-well);
+}
+
+/* The entries behind a cell, placed against the screen under it. */
+.lab-pop {
+	position: fixed;
+	z-index: 60;
+	width: 27rem;
+	max-width: calc(100vw - 1rem);
+	border-color: var(--color-admin);
+	box-shadow: var(--admin-shadow);
+}
+
+.lab-pop__list {
+	overflow: auto;
+	max-height: 18rem;
+}
+
+.lab-row__fig--sm {
+	font-size: 0.9rem;
+}
+
+.lab-card--picked {
+	align-self: start;
+	border-color: var(--color-admin);
+}
+
+/* A wide column and a side card (the day view's rows and the picked day). */
+.lab-cols--side {
+	grid-template-columns: minmax(0, 1fr) 25rem;
+}
+
+/* ── Days, as bars ──────────────────────────────────────────────────────── */
+.lab-days {
+	display: grid;
+	grid-template-columns: 3.25rem minmax(0, 1fr);
+	gap: 0 0.5rem;
+	padding: 0.875rem 0.875rem 0.5rem;
+}
+
+.lab-days__axis {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	height: 9.5rem;
+	color: var(--admin-ink-3);
+	font-size: 0.7rem;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.lab-days__bars {
+	display: flex;
+	align-items: flex-end;
+	gap: 3px;
+	height: 9.5rem;
+	border-bottom: 1px solid var(--admin-line-strong);
+	background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--admin-line) calc(25% - 1px) 25%);
+}
+
+.lab-day {
+	position: relative;
+	min-width: 0;
+	min-height: 2px;
+	flex: 1;
+	padding: 0;
+	border-radius: 3px 3px 0 0;
+	background: var(--admin-line-strong);
+	cursor: pointer;
+}
+
+.lab-day:hover {
+	background: var(--admin-ink-3);
+}
+
+.lab-day--odd,
+.lab-day--odd:hover {
+	background: var(--admin-warn);
+}
+
+.lab-day--sel,
+.lab-day--sel:hover {
+	background: var(--color-admin);
+}
+
+.lab-day--sel::after {
+	position: absolute;
+	inset: -0.4rem -3px -1px;
+	border: 1px solid var(--color-admin);
+	border-radius: 4px;
+	content: "";
+	pointer-events: none;
+}
+
+.lab-day:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+.lab-days__ticks {
+	display: flex;
+	grid-column: 2;
+	justify-content: space-between;
+	padding-top: 0.3rem;
+	color: var(--admin-ink-3);
+	font-size: 0.7rem;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 63.99rem) {
+	.lab-cols--side {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* A card's heading and its chip take a line each when one line is too short. */
+	.lab-card__head {
+		flex-wrap: wrap;
+	}
+
+	/* A phone has room for one frozen edge, and the name is it. */
+	.lab-grid .lab-frozen-end {
+		position: static;
+	}
+
+	/* Ten weeks of bars do not fit a phone: every other tick is dropped. */
+	.lab-days__ticks span:nth-child(even) {
+		display: none;
+	}
+}
+
+/* ── Dates ──────────────────────────────────────────────────────────────── */
+
+/* The rows, and the picked row's working beside them. */
+.lab-cols--steps {
+	grid-template-columns: minmax(0, 1fr) 27rem;
+}
+
+.lab-card__name {
+	overflow: hidden;
+	min-width: 0;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* An offset that a rule works out, not a number somebody typed. */
+.lab-rule {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	color: var(--color-admin);
+	font-weight: 650;
+}
+
+.lab-rule.lab-warn {
+	color: var(--admin-warn);
+}
+
+.lab-rule svg {
+	width: 0.85rem;
+	height: 0.85rem;
+	flex: none;
+}
+
+/* ── A dot for a kind of dated row ──────────────────────────────────────── */
+.lab-kind {
+	display: inline-grid;
+	width: 1.5rem;
+	height: 1.5rem;
+	flex: none;
+	place-items: center;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.4rem;
+	background: var(--admin-well);
+	color: var(--admin-ink-2);
+}
+
+.lab-kind svg {
+	width: 0.85rem;
+	height: 0.85rem;
+}
+
+@media (max-width: 63.99rem) {
+	.lab-cols--steps {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ── Checks ─────────────────────────────────────────────────────────────── */
+
+/* A count, or a tick, in the column every check's row starts with. */
+.lab-row__fig--count {
+	display: flex;
+	flex: none;
+	justify-content: flex-end;
+	width: 2.75rem;
+}
+
+.lab-row__fig--count svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+/* A check's records, under it: indented to the title's edge, on the well. */
+.lab-row--nested {
+	padding-left: 4.375rem;
+	background: var(--admin-well);
+}
+
+.lab-row--short {
+	min-height: 2.375rem;
+}
+
+.lab-row__title--plain {
+	font-weight: 550;
+}
+
+/* A count on a tool's name in the Lab's row. */
+.lab-nav__item .admin-count {
+	margin-left: 0.1rem;
+}
+
+@media (max-width: 48rem) {
+	.lab-row--nested {
+		padding-left: 0.875rem;
+	}
+}
+
+/* ── Typing in the Sheet, and Review (PR 9) ──────────────────────────────── */
+
+/* The ring goes round the whole sheet: on the scroller itself the pinned headings cover its top edge. */
+.lab-sheet__scroll:focus-visible {
+	outline: none;
+}
+
+.lab-sheet:has(> .lab-sheet__scroll:focus-visible) {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 1px;
+}
+
+/* The open cell: the field fills it, edge to edge. */
+.lab-grid td.lab-typing {
+	padding: 0;
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+}
+
+.lab-grid td.lab-typing input,
+.lab-grid td.lab-typing select {
+	width: 100%;
+	height: 2.25rem;
+	padding: 0 0.5rem;
+	border: 0;
+	background: var(--admin-card);
+	color: var(--admin-ink);
+	font: inherit;
+	outline: none;
+}
+
+.lab-replace {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.lab-replace .admin-field {
+	width: 11rem;
+}
+
+.lab-review__record {
+	align-items: flex-start;
+}
+
+.lab-review__table {
+	margin-left: 0.5rem;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+	font-weight: 500;
+}
+
+.lab-row__title .admin-chip {
+	margin-left: 0.5rem;
+}
+
+.lab-review__cells {
+	display: grid;
+	gap: 0.2rem;
+	margin: 0.3rem 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.86rem;
+}
+
+.lab-review__cells li,
+.lab-review__move {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.lab-review__cells svg,
+.lab-review__move svg {
+	width: 0.85rem;
+	height: 0.85rem;
+	color: var(--admin-ink-2);
+}
+
+.lab-review__field {
+	min-width: 11rem;
+	color: var(--admin-ink-2);
+}
+
+.lab-review__was {
+	color: var(--admin-ink-2);
+	text-decoration: line-through;
+}
+
+.lab-review__now {
+	color: var(--admin-ink);
+	font-weight: 700;
+}
+
+.lab-review__publish {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.6rem;
+}
+
+.lab-review__note .admin-field {
+	width: 18rem;
+}
+
+/* ── Scripts (PR 10) ─────────────────────────────────────────────────────── */
+
+.lab-script__text {
+	display: block;
+	width: 100%;
+	min-height: 22rem;
+	padding: 0.75rem 0.9rem;
+	border: 0;
+	border-bottom: 1px solid var(--admin-line);
+	border-radius: 0.875rem 0.875rem 0 0;
+	background: var(--admin-well, var(--admin-card));
+	color: var(--admin-ink);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 0.84rem;
+	line-height: 1.5;
+	tab-size: 2;
+	white-space: pre;
+	resize: vertical;
+}
+
+.lab-script__text:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+}
+
+.lab-script__bar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	padding: 0.6rem 0.75rem;
+}
+
+.lab-script__tables,
+.lab-script__save {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	color: var(--admin-ink-2);
+	font-size: 0.84rem;
+}
+
+.lab-script__tables label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	color: var(--admin-ink);
+}
+
+.lab-script__save .admin-field {
+	width: 12rem;
+}
+
+.lab-script__log {
+	max-height: 16rem;
+	margin: 0;
+	padding: 0.75rem 0.9rem;
+	overflow: auto;
+	color: var(--admin-ink);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 0.8rem;
+	line-height: 1.5;
+	white-space: pre-wrap;
+}
+
+.lab-script__shown {
+	max-height: 24rem;
+	overflow: auto;
+}
+
+.lab-script__shown .lab-grid {
+	width: 100%;
+	table-layout: auto;
+}
+
+.lab-script__shown .lab-grid th {
+	padding: 0 0.6rem;
+	text-align: left;
+}
+
+.lab-script__code {
+	border-bottom: 1px solid var(--admin-line);
+	border-radius: 0.875rem 0.875rem 0 0;
+	background: var(--admin-well, var(--admin-card));
+	overflow: hidden;
+}

@@ -39,7 +39,7 @@ export interface NavPlace {
 	/**
 	 * Drawn in the desktop bar only. A phone's row is five named places, the
 	 * most it can name (owner, 2026-11-24, icon-only places ruled out), so the
-	 * Admin panel is a row in the menu there and a button in the admin window.
+	 * Admin panel is a row in the menu there and a button in the admin bar.
 	 */
 	desktopOnly?: boolean
 }

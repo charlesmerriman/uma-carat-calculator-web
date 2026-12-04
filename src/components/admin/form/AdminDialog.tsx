@@ -30,11 +30,11 @@ export const AdminDialog = ({ title, onClose, children, actions }: AdminDialogPr
 				event.preventDefault()
 				onClose()
 			}}
-			className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-gray-600 bg-gray-800 p-0 text-gray-200 backdrop:bg-black/50"
+			className="admin-dialog"
 		>
 			<div className="flex flex-col gap-3 p-4">
-				<h2 className="text-base font-semibold text-gray-100">{title}</h2>
-				<div className="text-sm text-gray-300">{children}</div>
+				<h2 className="font-display text-base font-semibold">{title}</h2>
+				<div className="text-sm text-(--admin-ink-2)">{children}</div>
 				<div className="flex flex-wrap justify-end gap-2">{actions}</div>
 			</div>
 		</dialog>

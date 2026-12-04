@@ -44,7 +44,7 @@ const EVENTS = IMPACT.answer.dates.map((row) => ({
 })) as unknown as TimelineEvent[]
 
 function event(fields: Partial<Record<string, unknown>>): TimelineEvent {
-	return { event_type: "banner_timeline", jp_start_date: null, jp_end_date: null, is_predicted: false, schedule_offset_days: 0, ...fields } as unknown as TimelineEvent
+	return { event_type: "banner_timeline", jp_start_date: null, jp_end_date: null, is_predicted: false, schedule_offset_days: 0, banner_umas: [], banner_supports: [], image: null, ...fields } as unknown as TimelineEvent
 }
 
 const fetchMock = vi.fn()
@@ -201,7 +201,7 @@ describe("the board on a phone", () => {
 	})
 })
 
-describe("Starts soon on Today", () => {
+describe("Up next on Today", () => {
 	it("lists what starts on Global in the next 14 days, saying which dates are estimated", () => {
 		fetchMock.mockResolvedValue(answer(200, SCHEMA))
 		renderWith(<StartsSoon />, [

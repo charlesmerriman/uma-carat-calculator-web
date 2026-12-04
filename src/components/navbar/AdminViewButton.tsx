@@ -27,7 +27,9 @@ export const AdminViewButton = () => {
 			title={view ? "Turn off Admin view (Alt-click uses a record as normal)" : "Turn on Admin view"}
 			// Turning the view off closes the editor: unsaved edits ask first.
 			onClick={() => (view ? confirmLeaveEditor() && setAdminView(false) : setAdminView(true))}
-			className={`${NAV_BUTTON} px-2.5 ${view ? "border-brand bg-brand text-black hover:border-brand hover:bg-brand hover:text-black" : ""}`}
+			// On is painted by a rule keyed off aria-pressed (index.css, "ADMIN VIEW
+			// BUTTON, ON"): the navbar's key style outweighs utilities here.
+			className={`${NAV_BUTTON} px-2.5`}
 		>
 			<MousePointerClick className="h-4 w-4" aria-hidden="true" />
 			<span className="hidden whitespace-nowrap desktop-nav:inline">Admin view</span>

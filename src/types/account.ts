@@ -68,10 +68,20 @@ export interface SupporterStatus {
 /** The Admin panel's pages (backend site_admin/registry.SECTIONS), in order. */
 export type AdminSection = "today" | "content" | "site" | "people" | "history"
 
+/**
+ * The Admin panel's pages as the overhaul draws them (backend
+ * site_admin/registry.PAGES, notes/admin-overhaul-plan.md): the schedule board
+ * has a page of its own, and the content and site tables share the Library.
+ * The Lab (notes/data-lab-plan.md) reads and stages content across tables.
+ */
+export type AdminPage = "today" | "schedule" | "library" | "lab" | "people" | "history"
+
 /** GET /account's `site_admin` block (notes/admin-mode-plan.md). */
 export interface SiteAdmin {
 	on: boolean
 	sections: AdminSection[]
+	/** The pages to draw. Absent from an API older than the overhaul's: then they are worked out from `sections`. */
+	pages?: AdminPage[]
 	/** The authenticator unlock for people and settings: "none" until release 3. */
 	unlock: "none" | "locked" | "open"
 }

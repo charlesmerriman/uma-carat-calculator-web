@@ -1,11 +1,11 @@
 /**
  * Tiles picked on a page for "edit many" (notes/admin-mode-plan.md, PR 12):
- * Shift-click a target in Admin view to pick or unpick it; the admin window
+ * Shift-click a target in Admin view to pick or unpick it; the admin bar
  * then offers the same bar as the Library's ticked rows (form/BulkBar.tsx).
  * One kind of record at a time: picking another kind starts again.
  *
  * A tiny external store, like adminSelection.ts, so the click layer and the
- * window share it without a provider.
+ * bar share it without a provider.
  */
 
 import { useSyncExternalStore } from "react"

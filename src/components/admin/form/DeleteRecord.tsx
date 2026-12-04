@@ -21,11 +21,11 @@ interface DeleteRecordProps {
 	onDeleted: () => void
 	/** One more line for the dialog (a skill the game files will bring back). */
 	note?: string
-	/** An icon-only button, for a tight header. */
-	compact?: boolean
+	/** A row of a menu (the editor's More), in place of a button of its own. */
+	row?: boolean
 }
 
-export const DeleteRecord = ({ resource, id, label, onDeleted, note, compact = false }: DeleteRecordProps) => {
+export const DeleteRecord = ({ resource, id, label, onDeleted, note, row = false }: DeleteRecordProps) => {
 	const queryClient = useQueryClient()
 	const [preview, setPreview] = useState<DeletePreview | null>(null)
 	const [error, setError] = useState("")
@@ -33,16 +33,15 @@ export const DeleteRecord = ({ resource, id, label, onDeleted, note, compact = f
 		<>
 			<button
 				type="button"
-				aria-label={compact ? `Delete ${label}` : undefined}
-				title={compact ? "Delete" : undefined}
-				className={compact ? "rounded p-1 text-red-500 hover:bg-red-500/10" : ADMIN_DANGER}
+				aria-label={row ? `Delete ${label}` : undefined}
+				className={row ? "admin-menu__row admin-menu__row--danger" : ADMIN_DANGER}
 				onClick={() => {
 					setError("")
 					void fetchDeletePreview(resource, id).then(setPreview)
 				}}
 			>
 				<Trash2 className="h-4 w-4" aria-hidden="true" />
-				{!compact && "Delete"}
+				Delete
 			</button>
 			{preview && (
 				<AdminDialog
@@ -76,11 +75,11 @@ export const DeleteRecord = ({ resource, id, label, onDeleted, note, compact = f
 						))}
 					</ul>
 					{preview.players > 0 && <p className="mt-2">Planned by {preview.players} player{preview.players === 1 ? "" : "s"}.</p>}
-					{preview.blocked.length > 0 && <p className="mt-2 text-red-300">Your account can't delete {preview.blocked.join(", ")}.</p>}
-					{preview.protected.length > 0 && <p className="mt-2 text-red-300">Other records need it: {preview.protected.join(", ")}.</p>}
+					{preview.blocked.length > 0 && <p className="mt-2 text-(--admin-bad)">Your account can't delete {preview.blocked.join(", ")}.</p>}
+					{preview.protected.length > 0 && <p className="mt-2 text-(--admin-bad)">Other records need it: {preview.protected.join(", ")}.</p>}
 					{note && <p className="mt-2">{note}</p>}
-					<p className="mt-2 text-gray-400">A delete can't be undone.</p>
-					{error && <p role="alert" className="mt-2 text-red-300">{error}</p>}
+					<p className="mt-2 text-(--admin-ink-3)">A delete can't be undone.</p>
+					{error && <p role="alert" className="mt-2 text-(--admin-bad)">{error}</p>}
 				</AdminDialog>
 			)}
 		</>

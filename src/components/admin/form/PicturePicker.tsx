@@ -50,11 +50,11 @@ export const PicturePicker = ({ folder, pickable, value, currentUrl, onChange, p
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex items-start gap-3">
-				<div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-700 bg-gray-900">
-					{shown ? <img src={shown} alt="" className="h-full w-full object-contain" /> : <ImageOff className="h-6 w-6 text-gray-600" aria-hidden="true" />}
+				<div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md border border-(--admin-line) bg-(--admin-well)">
+					{shown ? <img src={shown} alt="" className="h-full w-full object-contain" /> : <ImageOff className="h-6 w-6 text-(--admin-ink-3)" aria-hidden="true" />}
 				</div>
 				<div className="flex min-w-0 flex-col gap-1.5">
-					<span className="truncate font-mono text-xs text-gray-400">{typeof value === "string" && value ? value : "No picture"}</span>
+					<span className="truncate font-mono text-xs text-(--admin-ink-3)">{typeof value === "string" && value ? value : "No picture"}</span>
 					{pickable ? (
 						<div className="flex flex-wrap gap-1.5">
 							<button type="button" className={ADMIN_BUTTON} onClick={() => setBrowsing((open) => !open)}>
@@ -84,15 +84,15 @@ export const PicturePicker = ({ folder, pickable, value, currentUrl, onChange, p
 							/>
 						</div>
 					) : (
-						<span className="text-xs text-gray-400">Changed in the Django admin</span>
+						<span className="text-xs text-(--admin-ink-3)">Changed in the Django admin</span>
 					)}
-					{error && <span className="text-xs text-red-300">{error}</span>}
+					{error && <span className="text-xs text-(--admin-bad)">{error}</span>}
 				</div>
 			</div>
 			{browsing && (
-				<div className="max-h-72 overflow-y-auto rounded-md border border-gray-700 bg-gray-900 p-2">
+				<div className="max-h-72 overflow-y-auto rounded-md border border-(--admin-line) bg-(--admin-well) p-2">
 					{library.isPending ? (
-						<span className="text-xs text-gray-400">Loading</span>
+						<span className="text-xs text-(--admin-ink-3)">Loading</span>
 					) : (
 						<ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
 							{(library.data?.images ?? []).map((image) => (
@@ -104,7 +104,7 @@ export const PicturePicker = ({ folder, pickable, value, currentUrl, onChange, p
 											onChange(image.key, image.url)
 											setBrowsing(false)
 										}}
-										className={`flex w-full flex-col items-center gap-1 rounded-md border p-1 text-[11px] text-gray-300 transition hover:border-admin ${
+										className={`flex w-full flex-col items-center gap-1 rounded-md border p-1 text-[11px] text-(--admin-ink-2) transition hover:border-admin ${
 											image.key === value ? "border-admin" : "border-transparent"
 										}`}
 									>

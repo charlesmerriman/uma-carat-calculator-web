@@ -28,11 +28,11 @@ export const RecordAttention = ({ resource, id }: { resource: string; id: number
 	)
 	if (open.length === 0) return null
 	return (
-		<section aria-label="Needs attention" className="flex flex-col gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+		<section aria-label="Needs attention" className="flex flex-col gap-1.5 admin-note px-3 py-2 text-sm">
 			{open.map((check) => (
 				<div key={check.key} className="flex items-center gap-2">
-					<TriangleAlert className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-					<span className="mr-auto text-gray-100">{check.issue}</span>
+					<TriangleAlert className="h-4 w-4 shrink-0 text-(--admin-warn)" aria-hidden="true" />
+					<span className="mr-auto text-(--admin-ink)">{check.issue}</span>
 					{check.key === "window-global-dates-known" && (() => {
 						const item = check.items.find((entry) => entry.id === id)
 						if (!item?.global_start) return null
@@ -46,7 +46,7 @@ export const RecordAttention = ({ resource, id }: { resource: string; id: number
 							<button
 								type="button"
 								onClick={() => (view && !pathname.startsWith("/app/admin") ? openAdminEditor(resource, String(id), undefined, seed) : navigate(pathname, { state: { seed } }))}
-								className="rounded px-1.5 py-0.5 text-xs text-gray-300 hover:bg-gray-700 hover:text-gray-100"
+								className="rounded px-1.5 py-0.5 text-xs text-(--admin-ink-2) hover:bg-(--admin-face) hover:text-(--admin-ink)"
 							>
 								Fill the dates
 							</button>
@@ -61,7 +61,7 @@ export const RecordAttention = ({ resource, id }: { resource: string; id: number
 									setError(failure instanceof SiteAdminError ? failure.message : "That didn't save."),
 								)
 							}}
-							className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-gray-300 hover:bg-gray-700 hover:text-gray-100"
+							className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-(--admin-ink-2) hover:bg-(--admin-face) hover:text-(--admin-ink)"
 						>
 							<Check className="h-3.5 w-3.5" aria-hidden="true" />
 							Mark as fine
@@ -69,7 +69,7 @@ export const RecordAttention = ({ resource, id }: { resource: string; id: number
 					)}
 				</div>
 			))}
-			{error && <p role="alert" className="text-xs text-red-300">{error}</p>}
+			{error && <p role="alert" className="text-xs text-(--admin-bad)">{error}</p>}
 		</section>
 	)
 }

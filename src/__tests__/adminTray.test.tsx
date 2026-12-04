@@ -122,6 +122,41 @@ describe("the tray on the device", () => {
 	})
 })
 
+describe("Drop all", () => {
+	it("asks once in its own words, then empties the tray", () => {
+		act(() => {
+			addToTray(trayed("First"))
+			addToTray(trayed("Second", 999))
+		})
+		renderIn(<ChangesTray />)
+		fireEvent.click(screen.getByRole("button", { name: "Drop all" }))
+		// One press drops nothing.
+		expect(currentTray()).toHaveLength(2)
+		fireEvent.click(screen.getByRole("button", { name: "Drop all 2?" }))
+		expect(currentTray()).toEqual([])
+	})
+})
+
+describe("Undo beside Saved", () => {
+	it("undoes the save the form just made, through the tab's own undo", async () => {
+		const saved = { ...banner, version: "v2", values: { ...banner.values, name: "Renamed" }, saved_change: 41 }
+		routes({
+			[`PATCH ${banner.resource}/${banner.id}`]: () => answer(200, saved),
+			"POST changes/41/revert": () => answer(200, { id: 42 }),
+		})
+		renderIn(<RecordForm record={banner} />)
+		// Nothing to undo before a save.
+		expect(screen.queryByRole("button", { name: "Undo" })).toBeNull()
+		fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Renamed" } })
+		fireEvent.click(screen.getByRole("button", { name: "Save" }))
+		// Enabled once the save has settled: the button can be drawn a moment before, and a press then does nothing.
+		await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled())
+		fireEvent.click(screen.getByRole("button", { name: "Undo" }))
+		await waitFor(() => expect(calls("POST", "/changes/41/revert")).toHaveLength(1))
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull())
+	})
+})
+
 describe("Publish all", () => {
 	it("sends every edit as one batch, empties the tray, and Ctrl+Z undoes it as one", async () => {
 		routes({

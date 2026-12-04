@@ -13,11 +13,20 @@ import { useSyncExternalStore } from "react"
 import type { IncomeBreakdown } from "../../utils/incomeProjection"
 
 export interface IncomeTrace {
-	/** The selection id it answers (the row's index). */
+	/** The selection id it answers: a row's index, "monthly", or "day-<instant in ms>". */
 	id: string
 	title: string
 	end: string
 	breakdown: IncomeBreakdown
+	/**
+	 * The monthly tiles' trace only: the tiles' own figures, and whether the
+	 * breakdown beside them divides down to those figures. They are two sums
+	 * over the same primitives (the tiles' has no campaign purchases), so the
+	 * card checks instead of trusting, and shows the parts only when they agree.
+	 */
+	monthly?: { months: number; carats: number; umaTickets: number; supportTickets: number; ssrShards: number; srShards: number; agrees: boolean }
+	/** `end` is a UTC midnight (the monthly window's, a chart day's): the card reads its day in UTC. */
+	utcDay?: boolean
 	/** The records behind the recurring parts: the account's rank rows. */
 	clubRankId: number | null
 	teamTrialsRankId: number | null
