@@ -88,7 +88,6 @@ const TIMELINE_TOOLS: readonly AdminTool[] = [
 	{ id: "add-campaign", label: "Add a campaign", adds: "anniversaryevent", run: () => openAdminEditor("anniversaryevent") },
 	{ id: "add-scenario", label: "Add a scenario", adds: "scenario", run: () => openAdminEditor("scenario") },
 	{ id: "add-legend-race", label: "Add a legend race batch", adds: "dailylegendracerelease", run: () => openAdminEditor("dailylegendracerelease") },
-	{ id: "add-event", label: "Add a game event", adds: "gameevent", run: () => openAdminEditor("gameevent") },
 ]
 
 /**
