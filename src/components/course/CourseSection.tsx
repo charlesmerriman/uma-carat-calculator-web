@@ -210,6 +210,17 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 		query.addEventListener("change", update)
 		return () => query.removeEventListener("change", update)
 	}, [])
+	// Tailwind's `lg`, where the accels column sits beside the map (see
+	// `cardInColumn`). Read in an effect for the same reason as `narrow`.
+	const [wide, setWide] = useState(false)
+	useEffect(() => {
+		if (typeof window.matchMedia !== "function") return
+		const query = window.matchMedia("(min-width: 1024px)")
+		const update = () => setWide(query.matches)
+		update()
+		query.addEventListener("change", update)
+		return () => query.removeEventListener("change", update)
+	}, [])
 	// "Stick to top", and what the stuck bar shows (see STICK TO TOP below).
 	const sticky = useStickyMap()
 	const stuckView = useStuckView()
@@ -250,6 +261,15 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// the device). Its button carries the count only once the map is in hand,
 	// so a closed column still costs nothing.
 	const accelsOpen = useAccelsOpen()
+	// WHERE THE VERDICT CARD SITS (Henry, Discord, 2026-12-03: clicking through
+	// the accels, a long card outgrew its slot above the map and the track
+	// moved). With the accels column beside the map, the card is that column's
+	// foot: the column is held to the map's height and its rows scroll, so a
+	// card of any length takes room from the scroller's end and nothing else
+	// on the page moves, not the track and not the row under the pointer.
+	// Without the column (closed, or under the map below `lg`) the card keeps
+	// its slot above the map.
+	const cardInColumn = accelsOpen && wide
 	const cachedZones = useCachedCourseZones(course.id).data
 	const accelCount = cachedZones ? accelRows(cachedZones, "all").length : null
 	const accelsButton = (
@@ -627,6 +647,19 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 		document.body
 	)
 
+	// The lit skill's card, built once for whichever of its two places it is in.
+	const verdictCard = focus && (
+		<CourseVerdictCard
+			course={course}
+			focus={focus}
+			entry={zones?.[String(focus.skillId)]}
+			// Which of the two this card is, only while there are two: one lit skill's card looks as it always did.
+			colour={lit.length > 1 ? LIT_SLOT_COLOURS[carded!.slot] : undefined}
+			// The card of a pinned skill unpins it; a hovered one's just closes.
+			onClear={() => (carded!.pinned ? unpinCourseSkill(focus.skillId) : setCourseFocus(null))}
+		/>
+	)
+
 	return (
 		// The id is what "See it on the map" scrolls to (GuideSkillsPanel); one
 		// course block per page.
@@ -671,16 +704,17 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				)}
 			</div>
 			{/* The map's first job, in words, before the drawing (owner, 2026-11-03),
-			    and the lit skill's verdict card beside it. The row is `relative` for
+				    and the lit skill's verdict card beside it (unless the accels
+			    column holds it, see cardInColumn). The row is `relative` for
 			    popLayout: the card leaving a swap is lifted out of flow while it fades,
 			    or the row holds two cards for 200 ms, wraps, and the track jumps. */}
 			<div className="relative mb-3 flex flex-wrap items-start justify-between gap-3">
 				<CourseHeadline course={course} className="flex-1 basis-[22rem]" />
 				{/* Held while nothing is lit, so the card arriving fills it rather
 				    than pushing the track down (see reserveLit). */}
-				{reserveLit && !focus && <div aria-hidden="true" className="w-full max-w-[380px] min-h-[7rem]" />}
+				{reserveLit && !focus && !cardInColumn && <div aria-hidden="true" className="w-full max-w-[380px] min-h-[7rem]" />}
 				<AnimatePresence initial={false} mode="popLayout">
-					{focus && (
+					{focus && !cardInColumn && (
 						// Slides in from the headline's side; a plain fade under reduced motion.
 						// The slot keeps the height of a three-line verdict with its zone bar,
 						// so swapping a short verdict for a long one doesn't move the track
@@ -693,15 +727,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							exit={{ opacity: 0, x: reduceMotion ? 0 : 16 }}
 							transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
 						>
-							<CourseVerdictCard
-								course={course}
-								focus={focus}
-								entry={zones?.[String(focus.skillId)]}
-								// Which of the two this card is, only while there are two: one lit skill's card looks as it always did.
-								colour={lit.length > 1 ? LIT_SLOT_COLOURS[carded!.slot] : undefined}
-								// The card of a pinned skill unpins it; a hovered one's just closes.
-								onClear={() => (carded!.pinned ? unpinCourseSkill(focus.skillId) : setCourseFocus(null))}
-							/>
+							{verdictCard}
 						</motion.div>
 					)}
 				</AnimatePresence>
@@ -825,6 +851,8 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					// A place ("in the lead") becomes a share of the field by the
 					// event's field size; with no event (a test), a CM's.
 					fieldSize={event?.event_type === "league_of_heroes" ? FIELD_SIZE.loh : FIELD_SIZE.cm}
+					// Only while the column is beside the map (see cardInColumn).
+					foot={cardInColumn ? verdictCard : null}
 				/>
 			)}
 			</div>
