@@ -1,8 +1,11 @@
 /**
  * The Lab's scripts, kept on the device for the account (notes/data-lab-plan.md,
  * PR 10), like the changes tray: the one being written, and the ones saved by
- * name. A script is the editor's own text and is sent nowhere; nothing here
- * runs one, and none runs by itself.
+ * name before the team's list existed. Nothing here runs one.
+ *
+ * Since PR 13 Save keeps a script on the server (services/labScripts.ts), so
+ * nothing is ADDED to `saved` any more: it is what an earlier release left on
+ * this device, offered once to move across (`offered`) and listed until then.
  */
 
 export interface SavedScript {
@@ -14,10 +17,11 @@ export interface ScriptShelf {
 	/** The script in the editor, kept as it is typed. */
 	draft: string
 	saved: SavedScript[]
+	/** True once the editor answered the offer to move `saved` to the team's list. */
+	offered?: boolean
 }
 
 const KEY_PREFIX = "uma-planner-lab-scripts:"
-const MOST_SAVED = 50
 
 export function loadShelf(handle: string | null): ScriptShelf {
 	try {
@@ -28,6 +32,7 @@ export function loadShelf(handle: string | null): ScriptShelf {
 			saved: Array.isArray(held.saved)
 				? held.saved.filter((item): item is SavedScript => typeof item?.name === "string" && typeof item?.source === "string")
 				: [],
+			offered: held.offered === true,
 		}
 	} catch {
 		return { draft: "", saved: [] }
@@ -41,12 +46,6 @@ export function storeShelf(handle: string | null, shelf: ScriptShelf): void {
 	} catch {
 		// Kept for this page only.
 	}
-}
-
-/** The shelf with this script saved under its name, in place of any earlier one of that name. */
-export function withSaved(shelf: ScriptShelf, name: string, source: string): ScriptShelf {
-	const saved = [{ name, source }, ...shelf.saved.filter((item) => item.name !== name)].slice(0, MOST_SAVED)
-	return { ...shelf, saved }
 }
 
 export function withoutSaved(shelf: ScriptShelf, name: string): ScriptShelf {

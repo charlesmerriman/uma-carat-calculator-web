@@ -3,14 +3,20 @@
  * fails it and data that passes it. A check reads what the API worked out
  * (effective dates, a rule's number, whether it is met) and never re-derives it.
  */
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import { currentLabChanges } from "../services/labChanges"
+import { labKeys } from "../services/labSnapshot"
 import { LabChecks } from "../components/admin/panel/lab/LabChecks"
 import { CHECKS, runChecks, type CheckData } from "../components/admin/panel/lab/checks"
 import type { StepFormat } from "../components/admin/panel/lab/datesModel"
 import type { LabDateRow, LabField, LabRow, LabSnapshot, LabTable } from "../services/labSnapshot"
+
+// jsdom has no sandboxed frame and no Worker: the cage is stood in for, and what it answers is each test's to say.
+const cage = vi.hoisted(() => ({ runInCage: vi.fn() }))
+vi.mock("../components/admin/panel/lab/scriptCage", () => ({ SCRIPT_TIMEOUT_MS: 10_000, runInCage: cage.runInCage }))
 
 const format: StepFormat = {
 	day: (iso) => (iso ? iso.slice(0, 10) : "–"),
@@ -169,5 +175,50 @@ describe("the Checks screen", () => {
 		expect(within(failing).getByRole("button", { name: "Open Stuck" })).toBeInTheDocument()
 		expect(within(failing).queryByRole("button", { name: "Open Hishi Miracle" })).not.toBeInTheDocument()
 		expect(within(screen.getByRole("region", { name: "Passing" })).getByText("An end before its start")).toBeInTheDocument()
+		// Nobody saved a check, so the team's card is not drawn.
+		expect(screen.queryByRole("region", { name: "Team checks" })).not.toBeInTheDocument()
+	})
+
+	it("runs the team's checks read-only, one after another, with how long each took and the one that was stopped", async () => {
+		const events = table("storyevent", [field("jp_start_at")], [{ id: 5, label: "Event" }, { id: 6, label: "Another" }])
+		const snapshot = snapshotOf(events)
+		const script = (id: number, name: string, kind = "check") => ({ id, name, kind, source: name, by: id === 3 ? null : "ann", mine: false, can_change: false, updated_at: "2026-12-03T10:00:00Z" })
+		const none = { error: null, timedOut: false, logs: [], tables: [], changes: [], adds: [], flags: [] }
+		let running = 0
+		let most = 0
+		cage.runInCage.mockImplementation(async (source: string) => {
+			running += 1
+			most = Math.max(most, running)
+			await new Promise((done) => setTimeout(done, 5))
+			running -= 1
+			if (source === "Loops") return { ...none, error: "Stopped after 10 seconds. A loop in it never ends.", timedOut: true }
+			if (source === "Breaks") return { ...none, error: "nope is not defined" }
+			// A change planted in the answer goes nowhere: Checks reads the flags only.
+			if (source === "Finds one") return { ...none, flags: [{ resource: "storyevent", id: 5, why: "no end date" }, { resource: "storyevent", id: 77, why: "not a row" }], changes: [{ resource: "storyevent", id: 5, field: "jp_start_at", value: null }] }
+			return none
+		})
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+		client.setQueryData(labKeys.scripts, { scripts: [script(1, "Finds one"), script(2, "Loops"), script(3, "Passes"), script(4, "Breaks"), script(5, "Not a check", "script")], cap: 200 })
+		render(
+			<QueryClientProvider client={client}>
+				<MemoryRouter><LabChecks results={[]} snapshot={snapshot} readAt={1} /></MemoryRouter>
+			</QueryClientProvider>,
+		)
+		const team = screen.getByRole("region", { name: "Team checks" })
+		expect(within(team).getAllByRole("status")).toHaveLength(4)
+		await waitFor(() => expect(within(team).queryByRole("status")).not.toBeInTheDocument())
+		// Only the checks ran, each as a check, never two at once.
+		expect(cage.runInCage.mock.calls.map(([source, , , mode]) => [source, mode])).toEqual([["Finds one", "check"], ["Loops", "check"], ["Passes", "check"], ["Breaks", "check"]])
+		expect(most).toBe(1)
+		expect(within(team).queryByText("Not a check")).not.toBeInTheDocument()
+		expect(within(team).getAllByText(/^Saved by ann\. Took (under 0\.1|\d+\.\d) s$/)).toHaveLength(1)
+		expect(within(team).getByText(/^Took (under 0\.1|\d+\.\d) s$/)).toBeInTheDocument()
+		// The stopped one and the broken one are said, not dropped.
+		expect(within(team).getByText("Saved by ann. Stopped after 10 seconds. A loop in it never ends.")).toBeInTheDocument()
+		expect(within(team).getByText("Saved by ann. It failed: nope is not defined")).toBeInTheDocument()
+		fireEvent.click(within(team).getByRole("button", { name: "Show: Finds one" }))
+		expect(within(team).getByText("no end date")).toBeInTheDocument()
+		expect(within(team).getByRole("button", { name: "Open Event" })).toBeInTheDocument()
+		expect(currentLabChanges()).toEqual([])
 	})
 })

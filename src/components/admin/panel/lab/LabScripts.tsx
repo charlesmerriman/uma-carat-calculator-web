@@ -13,8 +13,15 @@
  * - Nothing is staged by running. "Send to Review" stages the run's cells in
  *   services/labChanges.ts, the same store the Sheet fills, and Review is
  *   still the only place they are published (after the server's dry run).
- * - A script never runs by itself: Run is a button, and a saved script is
- *   text on the device.
+ * - On this screen a script never runs by itself: Run is a button.
+ * - Save keeps the script on the server for the whole team (PR 13,
+ *   services/labScripts.ts). The server stores the text and never runs it.
+ *   Only its saver or an owner can change or remove one; anyone else's Save
+ *   makes a copy. The script being typed stays on the device.
+ * - "Runs as: Check" marks a script the Checks screen runs for every editor,
+ *   read-only (scriptChecks.ts). Run here uses the same read-only mode and
+ *   lists what it flagged, with nothing to send to Review, so its author sees
+ *   it first.
  *
  * The three big tables (skills, support cards, umas) are not in the
  * snapshot; a script gets one only when its box is ticked, and `table()` of
@@ -27,8 +34,10 @@ import { ArrowRight, ClipboardCheck, ClipboardCopy, Play, Save, Trash2, Triangle
 import { toast } from "sonner"
 import { useAccount } from "../../../../services/AuthContext"
 import { nextNewId, stageCells, useLabChanges } from "../../../../services/labChanges"
+import { useQueryClient } from "@tanstack/react-query"
+import { SCRIPT_NAME_MAX, useLabScripts, type LabScriptKind } from "../../../../services/labScripts"
 import { useLabTable, type LabSnapshot, type LabTable } from "../../../../services/labSnapshot"
-import { useSiteAdminSchema } from "../../../../services/siteAdminQueries"
+import { removeLabScript, saveLabScript, useSiteAdminSchema } from "../../../../services/siteAdminQueries"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_PRIMARY, ADMIN_SMALL, adminCount, capitalize } from "../../form/adminStyles"
 import { RECIPES } from "./recipes"
@@ -36,7 +45,9 @@ import { cellSayer } from "./reviewModel"
 import { scriptBrief } from "./scriptBrief"
 import { SCRIPT_TIMEOUT_MS, runInCage, type CageResult } from "./scriptCage"
 import { acceptScript, type Accepted } from "./scriptChanges"
-import { loadShelf, storeShelf, withSaved, withoutSaved, type ScriptShelf } from "./scriptStore"
+import { runCheck, tookText, type Flagged } from "./scriptChecks"
+import { useOpenRecord } from "./openRecord"
+import { loadShelf, storeShelf, withoutSaved, type ScriptShelf } from "./scriptStore"
 
 /** The editor proper (CodeMirror), a chunk of its own: only this screen needs it. */
 const ScriptEditor = lazy(() => import("./ScriptEditor"))
@@ -57,9 +68,14 @@ class EditorOrBox extends Component<{ box: ReactNode; children: ReactNode }, { f
 /** How many of a run's changes, and of its refusals, are listed before the count takes over. */
 const LISTED = 40
 
+/** What a run as a check shows: nothing in it can be sent to Review. */
+const NOTHING_STAGED: Accepted = { cells: [], refused: [] }
+
 interface Run {
-	result: CageResult
+	result: Pick<CageResult, "error" | "logs" | "tables">
 	accepted: Accepted
+	/** Set for a run as a check: the rows it flagged, and how long it took. */
+	flagged: (Flagged & { ms: number }) | null
 	/** Set once the run's cells went to Review. */
 	sent: boolean
 }
@@ -91,6 +107,74 @@ const Scripts = ({ snapshot, handle }: { snapshot: LabSnapshot; handle: string |
 	}
 	const [name, setName] = useState("")
 
+	// The team's saved scripts, from the server. Keyed by id: two may share a name.
+	const queryClient = useQueryClient()
+	const team = useLabScripts()
+	const scripts = team.data?.scripts ?? []
+	const [openId, setOpenId] = useState<number | null>(null)
+	const opened = scripts.find((item) => item.id === openId) ?? null
+	const [kind, setKind] = useState<LabScriptKind>("script")
+	const [saving, setSaving] = useState(false)
+	const openRecord = useOpenRecord()
+
+	// The same name on a script that is yours changes it; anything else is a new script (a copy of another editor's).
+	const wanted = name.trim()
+	const overwrites = opened !== null && opened.can_change && opened.name === wanted
+	const save = async () => {
+		if (saving || wanted === "" || shelf.draft.trim() === "") return
+		setSaving(true)
+		try {
+			const row = await saveLabScript(queryClient, { name: wanted, kind, source: shelf.draft }, overwrites ? opened.id : undefined)
+			setOpenId(row.id)
+			toast.success(overwrites ? "Saved" : "Saved to the team's list")
+		} catch (error) {
+			// The server's own words: the cap, a name too long, a script that is not yours.
+			toast.error(error instanceof Error ? error.message : "The script was not saved.")
+		} finally {
+			setSaving(false)
+		}
+	}
+	const remove = async () => {
+		if (!opened?.can_change || !window.confirm(`Remove "${opened.name}" from the team's list? Nothing keeps a copy.`)) return
+		try {
+			await removeLabScript(queryClient, opened.id)
+			setOpenId(null)
+			toast.success("Removed")
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "The script was not removed.")
+		}
+	}
+
+	// Scripts an earlier release saved on this device: moved one at a time, and only the ones the server took leave it.
+	const [moving, setMoving] = useState(false)
+	const moveAcross = async () => {
+		if (moving) return
+		setMoving(true)
+		let left = shelf
+		let refusal: string | null = null
+		for (const item of shelf.saved) {
+			try {
+				await saveLabScript(queryClient, { name: item.name.slice(0, SCRIPT_NAME_MAX), kind: "script", source: item.source })
+				left = withoutSaved(left, item.name)
+			} catch (error) {
+				refusal = error instanceof Error ? error.message : "The server refused one."
+				break
+			}
+		}
+		// Asked again only while some are still here because the server refused them.
+		const saved = left.saved
+		setShelf((current) => {
+			// Over the newest shelf: the script in the editor may have been typed in meanwhile.
+			const next = { ...current, saved, offered: refusal === null }
+			storeShelf(handle, next)
+			return next
+		})
+		setMoving(false)
+		const moved = shelf.saved.length - left.saved.length
+		if (moved > 0) toast.success(moved === 1 ? "1 script moved to the team's list" : `${moved} scripts moved to the team's list`)
+		if (refusal) toast.error(`${refusal} ${left.saved.length} stayed on this device.`)
+	}
+
 	// The big tables: read only when ticked. Three slots, since a hook can't be called in a loop of unknown length.
 	const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
 	const [first, second, third] = snapshot.left_out
@@ -118,10 +202,18 @@ const Scripts = ({ snapshot, handle }: { snapshot: LabSnapshot; handle: string |
 		const mine = ++latest.current
 		setRunning(true)
 		setRun(null)
+		if (kind === "check") {
+			// As Checks will run it: read-only, and whatever it tried to change is not in the answer.
+			const check = await runCheck(shelf.draft, tables)
+			if (mine !== latest.current) return
+			setRun({ result: { error: check.error, logs: check.logs, tables: [] }, accepted: NOTHING_STAGED, flagged: { items: check.items, left: check.left, ms: check.ms }, sent: false })
+			setRunning(false)
+			return
+		}
 		const result = await runInCage(shelf.draft, tables)
 		if (mine !== latest.current) return
 		// Checked against the tables the script was given, and built here: nothing it says about a change is taken on trust.
-		setRun({ result, accepted: acceptScript(result, tables, snapshot.as_of, nextNewId()), sent: false })
+		setRun({ result, accepted: acceptScript(result, tables, snapshot.as_of, nextNewId()), flagged: null, sent: false })
 		setRunning(false)
 	}
 
@@ -173,12 +265,19 @@ const Scripts = ({ snapshot, handle }: { snapshot: LabSnapshot; handle: string |
 					className={ADMIN_FIELD}
 					value=""
 					onChange={(event) => {
-						const [kind, key] = event.target.value.split(":")
-						const source = kind === "recipe" ? RECIPES.find((item) => item.key === key)?.source : shelf.saved.find((item) => item.name === key)?.source
+						// "team:12", "recipe:shift", "saved:a name that may hold a colon".
+						const at = event.target.value.indexOf(":")
+						const from = event.target.value.slice(0, at)
+						const key = event.target.value.slice(at + 1)
+						const shared = from === "team" ? scripts.find((item) => item.id === Number(key)) : undefined
+						const source = shared?.source ?? (from === "recipe" ? RECIPES.find((item) => item.key === key)?.source : from === "saved" ? shelf.saved.find((item) => item.name === key)?.source : undefined)
 						if (source === undefined) return
 						if (shelf.draft.trim() !== "" && !window.confirm("Replace the script in the editor?")) return
 						keep({ ...shelf, draft: source })
-						if (kind === "saved") setName(key)
+						setOpenId(shared?.id ?? null)
+						setKind(shared?.kind ?? "script")
+						if (shared) setName(shared.name)
+						else if (from === "saved") setName(key)
 						setRun(null)
 					}}
 				>
@@ -186,6 +285,15 @@ const Scripts = ({ snapshot, handle }: { snapshot: LabSnapshot; handle: string |
 					<optgroup label="Starters">
 						{RECIPES.map((recipe) => <option key={recipe.key} value={`recipe:${recipe.key}`}>{recipe.name}</option>)}
 					</optgroup>
+					{scripts.length > 0 && (
+						<optgroup label="Saved by the team">
+							{scripts.map((item) => (
+								<option key={item.id} value={`team:${item.id}`}>
+									{item.name}{item.kind === "check" ? " (check)" : ""}{item.by ? `, by ${item.by}` : ""}
+								</option>
+							))}
+						</optgroup>
+					)}
 					{shelf.saved.length > 0 && (
 						<optgroup label="Saved on this device">
 							{shelf.saved.map((item) => <option key={item.name} value={`saved:${item.name}`}>{item.name}</option>)}
@@ -204,6 +312,25 @@ const Scripts = ({ snapshot, handle }: { snapshot: LabSnapshot; handle: string |
 					</Link>
 				)}
 			</div>
+
+			{team.isError && <p role="alert" className="admin-error text-sm">The team's scripts didn't load: {team.error.message}</p>}
+
+			{shelf.saved.length > 0 && !shelf.offered && (
+				<div className={`${ADMIN_CARD} lab-card lab-row lab-row--short`} role="group" aria-label="Scripts on this device">
+					<span className="lab-row__fig lab-row__fig--count">{shelf.saved.length}</span>
+					<div className="lab-row__main">
+						<span className="lab-row__title lab-row__title--plain">
+							{shelf.saved.length === 1 ? "1 script is saved on this device only" : `${shelf.saved.length} scripts are saved on this device only`}
+						</span>
+					</div>
+					<button type="button" className={`${ADMIN_PRIMARY} ${ADMIN_SMALL}`} disabled={moving} onClick={() => void moveAcross()}>
+						{moving ? "Moving" : "Move to the team's list"}
+					</button>
+					<button type="button" className={`${ADMIN_BUTTON} ${ADMIN_SMALL}`} disabled={moving} onClick={() => keep({ ...shelf, offered: true })}>
+						Keep here
+					</button>
+				</div>
+			)}
 
 			<section className={`${ADMIN_CARD} lab-card lab-script`} aria-label="Script">
 				<EditorOrBox box={box}>
@@ -241,19 +368,25 @@ const Scripts = ({ snapshot, handle }: { snapshot: LabSnapshot; handle: string |
 						className="lab-script__save"
 						onSubmit={(event) => {
 							event.preventDefault()
-							const wanted = name.trim()
-							if (wanted === "" || shelf.draft.trim() === "") return
-							keep(withSaved(shelf, wanted, shelf.draft))
-							toast.success("Saved on this device")
+							void save()
 						}}
 					>
-						<input type="text" aria-label="Script name" placeholder="Name" maxLength={60} value={name} onChange={(event) => setName(event.target.value)} className={ADMIN_FIELD} />
-						<button type="submit" className={ADMIN_BUTTON} disabled={name.trim() === "" || shelf.draft.trim() === ""}>
+						<select aria-label="Runs as" className={ADMIN_FIELD} value={kind} onChange={(event) => { setKind(event.target.value as LabScriptKind); setRun(null) }}>
+							<option value="script">Script</option>
+							<option value="check">Check</option>
+						</select>
+						<input type="text" aria-label="Script name" placeholder="Name" maxLength={SCRIPT_NAME_MAX} value={name} onChange={(event) => setName(event.target.value)} className={ADMIN_FIELD} />
+						<button type="submit" className={ADMIN_BUTTON} disabled={saving || wanted === "" || shelf.draft.trim() === ""}>
 							<Save aria-hidden="true" />
-							Save
+							{opened && !overwrites ? "Save a copy" : "Save"}
 						</button>
-						{shelf.saved.some((item) => item.name === name.trim()) && (
-							<button type="button" className={ADMIN_BUTTON} aria-label={`Remove the saved script ${name.trim()}`} onClick={() => keep(withoutSaved(shelf, name.trim()))}>
+						{opened?.can_change && (
+							<button type="button" className={ADMIN_BUTTON} aria-label={`Remove ${opened.name} from the team's list`} title="Remove from the team's list" onClick={() => void remove()}>
+								<Trash2 aria-hidden="true" />
+							</button>
+						)}
+						{!opened && shelf.saved.some((item) => item.name === wanted) && (
+							<button type="button" className={ADMIN_BUTTON} aria-label={`Remove ${wanted} from this device`} title="Remove from this device" onClick={() => keep(withoutSaved(shelf, wanted))}>
 								<Trash2 aria-hidden="true" />
 							</button>
 						)}
@@ -341,7 +474,32 @@ const Scripts = ({ snapshot, handle }: { snapshot: LabSnapshot; handle: string |
 				</section>
 			)}
 
-			{run && !run.result.error && cells.length === 0 && refused.length === 0 && run.result.logs.length === 0 && run.result.tables.length === 0 && (
+			{run?.flagged && !run.result.error && (
+				<section className={`${ADMIN_CARD} lab-card`} aria-label="Flagged">
+					<div className="lab-card__head">
+						Flagged
+						<span className={adminCount(run.flagged.items.length > 0 ? "warn" : undefined)}>{run.flagged.items.length}</span>
+						<span className="lab-spacer" />
+						<span className="admin-help">Took {tookText(run.flagged.ms)}</span>
+					</div>
+					{run.flagged.items.slice(0, LISTED).map((item) => (
+						<div key={`${item.resource}:${item.id}`} className="lab-row lab-row--short">
+							<div className="lab-row__main">
+								<span className="lab-row__title">{item.label}</span>
+								{item.note && <span className="lab-row__sub">{item.note}</span>}
+							</div>
+							<button type="button" className={`${ADMIN_BUTTON} ${ADMIN_SMALL}`} aria-label={`Open ${item.label}`} onClick={() => openRecord(item.resource, item.id)}>
+								Open
+							</button>
+						</div>
+					))}
+					{run.flagged.items.length > LISTED && <p className="admin-help px-3.5 py-2">and {run.flagged.items.length - LISTED} more</p>}
+					{run.flagged.items.length === 0 && <p className="admin-help px-3.5 py-3">It flagged nothing, so it passes</p>}
+					{run.flagged.left > 0 && <p className="admin-help px-3.5 py-2" role="alert">{run.flagged.left} more were not rows of a loaded table, and are not listed</p>}
+				</section>
+			)}
+
+			{run && !run.flagged && !run.result.error && cells.length === 0 && refused.length === 0 && run.result.logs.length === 0 && run.result.tables.length === 0 && (
 				<p className="admin-help" role="status">The script ran and printed nothing. It changed nothing.</p>
 			)}
 			{running && <p className="admin-help" role="status">Running. A script is stopped after {SCRIPT_TIMEOUT_MS / 1000} seconds.</p>}

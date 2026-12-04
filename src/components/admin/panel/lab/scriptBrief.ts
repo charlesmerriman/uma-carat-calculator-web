@@ -51,6 +51,7 @@ Functions:
   row.set({ field: value })    stage a change to a row. A link field takes another row or its id
   add("Table name", { ... })   stage a new record; returns the new row, which other rows can link to
   changes()                    what is staged so far, as rows
+  flag(row, "why")             report a row as wrong. A script saved as a Check only reads: it uses flag, and set and add fail in it
   show(rows, "title")          print rows as a table
   log("text", value)           print a line
   rows(text)                   pasted text to rows of cells (cells split by a tab or by two or more spaces)

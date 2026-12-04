@@ -20,6 +20,7 @@ import { anyUnsavedForm, dropLastWrite, lastWrite, noteWrite } from "./adminUndo
 import { authHeaders } from "./authToken"
 import { refreshCatalogueIfMounted } from "./catalogueRefresh"
 import type { LabDryRun, LabWrite } from "./labChanges"
+import type { LabScriptKind, LabScriptList, LabScriptRow } from "./labScripts"
 import { SiteAdminError, siteAdminFetch, type SiteAdminSchema } from "./siteAdminFetchCalls"
 import type {
 	AdminEdit, AdminList, AdminRecord, AttentionAnswer, BotMoment, ChangePage, DeletePreview, DismissedRow, ImpactAnswer, SaveBody,
@@ -162,6 +163,32 @@ export async function publishLab(queryClient: QueryClient, writes: readonly LabW
 	void queryClient.invalidateQueries({ queryKey: [ROOT, "lab"] })
 	noteWrite({ kind: "batch", batch: answer.batch, resources, label: `${writes.length} ${writes.length === 1 ? "change" : "changes"} from the Lab` })
 	return answer
+}
+
+/** The Lab's shared scripts, as services/labSnapshot.ts keys them (`labKeys.scripts`). */
+const LAB_SCRIPTS = [ROOT, "lab", "scripts"] as const
+
+/**
+ * Save a Lab script for the team (POST), or change one (PATCH with its id).
+ * The server names the caller as its saver and stores the text; it never
+ * runs it. Not content, so nothing else is read again (`afterWrite` is not
+ * called). A write all the same, so Ctrl+Z is told and stops here.
+ */
+export async function saveLabScript(queryClient: QueryClient, body: { name: string; kind: LabScriptKind; source: string }, id?: number): Promise<LabScriptRow> {
+	const row = await siteAdminFetch<LabScriptRow>(id === undefined ? "lab/scripts" : `lab/scripts/${id}`, { method: id === undefined ? "POST" : "PATCH", body })
+	// The answer is the row as it now stands (a change by an owner makes the owner its saver): put it in the list now.
+	queryClient.setQueryData<LabScriptList>(LAB_SCRIPTS, (held) => held && { ...held, scripts: [row, ...held.scripts.filter((item) => item.id !== row.id)] })
+	void queryClient.invalidateQueries({ queryKey: LAB_SCRIPTS })
+	noteWrite({ kind: "blocked", reason: "Ctrl+Z doesn't undo saving a script. Open it in Scripts and save it the way it was." })
+	return row
+}
+
+/** Remove a shared script. Nothing keeps a copy. */
+export async function removeLabScript(queryClient: QueryClient, id: number): Promise<void> {
+	await siteAdminFetch(`lab/scripts/${id}`, { method: "DELETE" })
+	queryClient.setQueryData<LabScriptList>(LAB_SCRIPTS, (held) => held && { ...held, scripts: held.scripts.filter((item) => item.id !== id) })
+	void queryClient.invalidateQueries({ queryKey: LAB_SCRIPTS })
+	noteWrite({ kind: "blocked", reason: "Ctrl+Z doesn't bring back a removed script." })
 }
 
 export async function fetchDeletePreview(resource: string, id: number): Promise<DeletePreview> {

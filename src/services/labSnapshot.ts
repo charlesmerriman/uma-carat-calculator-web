@@ -168,6 +168,9 @@ export const labKeys = {
 	table: (resource: string) => [ROOT, "lab", "table", resource] as const,
 	asOf: [ROOT, "lab", "as-of"] as const,
 	dates: [ROOT, "lab", "dates"] as const,
+	scripts: [ROOT, "lab", "scripts"] as const,
+	/** One team check's result, for one saved text over one read of the data. */
+	checkRun: (id: number, updatedAt: string, asOf: number, readAt: number) => [ROOT, "lab", "check-run", id, updatedAt, asOf, readAt] as const,
 }
 
 /** How often the Lab asks whether the data has moved. */

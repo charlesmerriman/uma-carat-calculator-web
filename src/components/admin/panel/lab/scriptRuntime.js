@@ -13,11 +13,22 @@
  */
 "use strict"
 
-const __out = { logs: [], tables: [], changes: [], adds: [], error: null }
+const __out = { logs: [], tables: [], changes: [], adds: [], flags: [], error: null }
 const __tables = new Map()
+/** Which table each row came from, for `flag`. */
+const __rowTables = new WeakMap()
 const __MAX_LOGS = 500
 const __MAX_ROWS = 500
+const __MAX_FLAGS = 2000
 let __nextNew = -1
+/**
+ * "check" when the page runs this as a check. It only words the refusals
+ * below for the author: a script shares this scope and could set it back.
+ * What makes a check read-only is the PAGE, which asked for a check and so
+ * never looks at `changes` or `adds` (scriptChecks.ts).
+ */
+let __mode = "script"
+const __READ_ONLY = "A check only reads. Report a row with flag(row, \"why\")."
 
 function __text(value) {
 	if (typeof value === "string") return value
@@ -48,6 +59,7 @@ function __row(table, source) {
 	Object.defineProperty(row, "set", {
 		enumerable: false,
 		value(fields) {
+			if (__mode === "check") throw new Error(__READ_ONLY)
 			if (!fields || typeof fields !== "object") throw new Error("set() takes fields, like row.set({ schedule_offset_days: 3 })")
 			for (const field of Object.keys(fields)) {
 				const value = __plain(fields[field])
@@ -63,6 +75,7 @@ function __row(table, source) {
 			return row
 		},
 	})
+	__rowTables.set(row, table.resource)
 	return row
 }
 
@@ -81,6 +94,7 @@ function table(name) {
 
 /** A new record. Staged like a change; saved only from Review. */
 function add(name, fields) {
+	if (__mode === "check") throw new Error(__READ_ONLY)
 	const found = __find(name)
 	const id = __nextNew
 	__nextNew -= 1
@@ -98,6 +112,13 @@ function changes() {
 		...__out.changes.map((item) => ({ record: item.label, field: item.field, before: item.before, after: item.value })),
 		...__out.adds.map((item) => ({ record: "New record", field: Object.keys(item.fields).join(", "), before: null, after: JSON.stringify(item.fields) })),
 	]
+}
+
+/** Report a row as wrong, with one line on why. What a check is for; a script can use it too. */
+function flag(row, why) {
+	const resource = row && typeof row === "object" ? __rowTables.get(row) : undefined
+	if (!resource) throw new Error("flag() takes a row from table(), like flag(banner, \"ends before it starts\")")
+	if (__out.flags.length < __MAX_FLAGS) __out.flags.push({ resource, id: row.id, why: why === undefined ? "" : __text(why).slice(0, 500) })
 }
 
 function log(...parts) {
@@ -163,7 +184,8 @@ const SUM = (...values) => values.flat(Infinity).reduce((total, value) => total 
 const IF = (test, yes, no) => (test ? yes : no)
 
 /** Called by the cage's last line with the editor's script as a function. */
-function __run(script) {
+function __run(script, mode) {
+	__mode = mode === "check" ? "check" : "script"
 	self.onmessage = async (event) => {
 		self.onmessage = null
 		try {

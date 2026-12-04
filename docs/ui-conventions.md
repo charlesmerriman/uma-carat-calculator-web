@@ -3465,8 +3465,22 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
     "Not taken". What it answers still only waits in `labChanges.ts` for Review.
   The editor proper is CodeMirror 6 (`lab/ScriptEditor.tsx`), a lazy chunk of its own
   behind an error boundary, with a plain text box drawn until it loads and if it can't (the
-  tests drive that box: jsdom can't lay CodeMirror out). Scripts and the draft are kept on
-  the device per account (`lab/scriptStore.ts`). **"Copy a brief for my AI"
+  tests drive that box: jsdom can't lay CodeMirror out). The draft is kept on the device per
+  account (`lab/scriptStore.ts`). **Save keeps a script on the server for the team** (PR 13,
+  `services/labScripts.ts` reads the list; the writes are `saveLabScript` /
+  `removeLabScript` in `siteAdminQueries.ts`, each noted for Ctrl+Z as a blocker). Server
+  scripts are keyed by id, since names may repeat; the same name on a script that is yours
+  changes it, anything else saves a copy. Scripts an earlier release saved on the device
+  are offered once to move across, and only the ones the server took leave it.
+  **A script saved as a Check is read-only, and the PAGE is what makes it so**
+  (`lab/scriptChecks.ts`): the runtime's `set` and `add` throw in check mode, but a script
+  shares their scope, so `runCheck` never reads a check's `changes` or `adds` and imports
+  nothing that could stage one. It reports with `flag(row, why)`; a flag is kept only for
+  a row the page sent, named by the page's own row. Checks draws them in a "Team checks"
+  card, run one after another when the screen opens and cached per saved text and read of
+  the data. They are not in `runChecks`, so the Overview, the Lab tab's count and Review's
+  what-if read the built-in list only. A new way to run a team's script unprompted goes
+  through `runCheck`, never `runInCage` and `acceptScript`. **"Copy a brief for my AI"
   (`lab/scriptBrief.ts`) never carries UmaTL text**, and that text does not stay in its own
   columns: a skill's `label` is UmaTL's name while global has none, and an uma's career
   objectives carry it inside JSON. So a table with ANY translated column gives its column

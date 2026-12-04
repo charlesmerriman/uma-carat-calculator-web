@@ -50,6 +50,16 @@ export interface RawAdd {
 	fields?: unknown
 }
 
+/** One row a script reported with `flag`. Untrusted: `acceptFlags` checks it against the tables sent. */
+export interface RawFlag {
+	resource?: unknown
+	id?: unknown
+	why?: unknown
+}
+
+/** What the page asks a run to be. A check's changes are never read (scriptChecks.ts). */
+export type CageMode = "script" | "check"
+
 export interface ShownTable {
 	title: string
 	columns: string[]
@@ -66,6 +76,7 @@ export interface CageResult {
 	tables: ShownTable[]
 	changes: RawChange[]
 	adds: RawAdd[]
+	flags: RawFlag[]
 }
 
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:"
@@ -125,6 +136,7 @@ function tidy(answer: unknown): CageResult {
 		}),
 		changes: list(raw.changes, 20_000) as RawChange[],
 		adds: list(raw.adds, 2_000) as RawAdd[],
+		flags: list(raw.flags, 2_000) as RawFlag[],
 	}
 }
 
@@ -132,7 +144,7 @@ function tidy(answer: unknown): CageResult {
  * Run a script over a copy of these tables. Always answers (never throws):
  * a script that fails, never ends or never answers is a result with `error`.
  */
-export function runInCage(source: string, tables: readonly LabTable[], timeoutMs = SCRIPT_TIMEOUT_MS): Promise<CageResult> {
+export function runInCage(source: string, tables: readonly LabTable[], timeoutMs = SCRIPT_TIMEOUT_MS, mode: CageMode = "script"): Promise<CageResult> {
 	return new Promise((resolve) => {
 		const frame = document.createElement("iframe")
 		frame.setAttribute("sandbox", "allow-scripts")
@@ -151,7 +163,7 @@ export function runInCage(source: string, tables: readonly LabTable[], timeoutMs
 			frame.remove()
 			resolve(result)
 		}
-		const empty = { logs: [], tables: [], changes: [], adds: [] }
+		const empty = { logs: [], tables: [], changes: [], adds: [], flags: [] }
 		const timer = window.setTimeout(
 			() => finish({ ...empty, error: `Stopped after ${Math.round(timeoutMs / 1000)} seconds. A loop in it never ends.`, timedOut: true }),
 			timeoutMs,
@@ -162,7 +174,8 @@ export function runInCage(source: string, tables: readonly LabTable[], timeoutMs
 			const message = event.data as { cage?: unknown; answer?: unknown } | null
 			if (message?.cage === "ready") {
 				// The editor's script follows the runtime as a function the runtime calls once the data arrives.
-				const code = `${RUNTIME}\n__run(async function () {\n${source}\n})`
+				// The mode rides on the last line, so the lines before the editor's own stay where an error's line number expects them.
+				const code = `${RUNTIME}\n__run(async function () {\n${source}\n}, ${JSON.stringify(mode)})`
 				frame.contentWindow?.postMessage({ code, tables }, "*")
 			} else if (message?.cage === "done") {
 				finish(tidy(message.answer))

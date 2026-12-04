@@ -19,7 +19,11 @@ import { holdsTranslations, isDenied, scriptBrief } from "../components/admin/pa
 import type { CageResult } from "../components/admin/panel/lab/scriptCage"
 import { acceptScript } from "../components/admin/panel/lab/scriptChanges"
 import RUNTIME from "../components/admin/panel/lab/scriptRuntime.js?raw"
-import { loadShelf, storeShelf, withSaved, withoutSaved } from "../components/admin/panel/lab/scriptStore"
+import { acceptFlags, runCheck, tookText } from "../components/admin/panel/lab/scriptChecks"
+import { loadShelf, storeShelf, withoutSaved } from "../components/admin/panel/lab/scriptStore"
+import { clearAdminUndo, lastWrite } from "../services/adminUndo"
+import type { LabScriptRow } from "../services/labScripts"
+import { labKeys } from "../services/labSnapshot"
 import { clearAdminFlags } from "../services/adminModeStore"
 import { bindTray, resetTrayForTests } from "../services/adminTray"
 import { bindLabChanges, currentLabChanges, nextNewId, recordsOf, resetLabChangesForTests, stageCells, writesOf } from "../services/labChanges"
@@ -127,10 +131,10 @@ const TABLES = [BANNERS, EVENTS]
 const SNAPSHOT: LabSnapshot = { as_of: 12, tables: TABLES, left_out: ["skill"] }
 
 /** Run a script through the runtime's own text, as the cage's Worker does, and answer what it posted. */
-async function runtime(source: string, tables: readonly LabTable[] = TABLES): Promise<CageResult> {
+async function runtime(source: string, tables: readonly LabTable[] = TABLES, _timeoutMs?: number, mode = "script"): Promise<CageResult> {
 	const scope: { onmessage: ((event: { data: unknown }) => Promise<void>) | null; postMessage: (answer: unknown) => void } = { onmessage: null, postMessage: () => undefined }
 	const posted = new Promise<CageResult>((done) => { scope.postMessage = (answer) => done(answer as CageResult) })
-	new Function("self", `${RUNTIME}\n__run(async function () {\n${source}\n})`)(scope)
+	new Function("self", `${RUNTIME}\n__run(async function () {\n${source}\n}, ${JSON.stringify(mode)})`)(scope)
 	// A structured clone, as a real message is: the script never holds the page's own rows.
 	await scope.onmessage?.({ data: { tables: structuredClone(tables) } })
 	return posted
@@ -386,19 +390,97 @@ describe("the starters", () => {
 	})
 })
 
-describe("saved scripts", () => {
-	it("are kept on the device for the account", () => {
-		const shelf = withSaved(withSaved({ draft: "log(1)", saved: [] }, "One", "log(1)"), "Two", "log(2)")
-		storeShelf("user_a", withSaved(shelf, "One", "log(11)"))
-		expect(loadShelf("user_a")).toEqual({ draft: "log(1)", saved: [{ name: "One", source: "log(11)" }, { name: "Two", source: "log(2)" }] })
-		expect(loadShelf("user_b")).toEqual({ draft: "", saved: [] })
+describe("the device's shelf", () => {
+	it("keeps the script being typed, and what an earlier release saved, for the account", () => {
+		storeShelf("user_a", { draft: "log(1)", saved: [{ name: "One", source: "log(11)" }, { name: "Two", source: "log(2)" }] })
+		expect(loadShelf("user_a")).toEqual({ draft: "log(1)", saved: [{ name: "One", source: "log(11)" }, { name: "Two", source: "log(2)" }], offered: false })
+		expect(loadShelf("user_b")).toEqual({ draft: "", saved: [], offered: false })
 		expect(withoutSaved(loadShelf("user_a"), "One").saved.map((item) => item.name)).toEqual(["Two"])
 	})
 })
 
+describe("a script run as a check", () => {
+	it("reports rows with flag, and set and add fail with what to do instead", async () => {
+		const flagged = await runtime('const rows = table("Banner timelines"); flag(rows[1], "offset " + rows[1].schedule_offset_days); flag(rows[1])', TABLES, 0, "check")
+		expect(flagged.error).toBeNull()
+		expect(flagged.flags).toEqual([{ resource: "bannertimeline", id: 73, why: "offset 3" }, { resource: "bannertimeline", id: 73, why: "" }])
+		for (const source of ['table("Banner timelines")[0].set({ schedule_offset_days: 9 })', 'add("Banner timelines", { name: "x" })']) {
+			const refused = await runtime(source, TABLES, 0, "check")
+			expect(refused.error).toBe('A check only reads. Report a row with flag(row, "why").')
+			expect(refused.changes).toEqual([])
+			expect(refused.adds).toEqual([])
+		}
+		// Only a row from table(): a made-up object names no table.
+		expect((await runtime("flag({ id: 73 }, 'x')", TABLES, 0, "check")).error).toContain("flag() takes a row from table()")
+	})
+
+	it("keeps a flag only for a row the page sent, named by the page's own row", () => {
+		const taken = acceptFlags({
+			flags: [
+				{ resource: "bannertimeline", id: 73, why: "a" },
+				{ resource: "bannertimeline", id: 73, why: "b" },
+				{ resource: "bannertimeline", id: 999, why: "no such row" },
+				{ resource: "customuser", id: 1, why: "no such table" },
+				{ resource: "storyevent", id: "2", why: "an id that is not a number" },
+				{ resource: "storyevent", id: 2, why: "x".repeat(900), label: "A name the script made up" } as never,
+				null as never,
+			].filter(Boolean),
+		}, TABLES)
+		expect(taken.left).toBe(3)
+		expect(taken.items).toEqual([
+			{ resource: "bannertimeline", id: 73, label: "Twin Turbo", note: "a b" },
+			{ resource: "storyevent", id: 2, label: "Newer story", note: "x".repeat(300) },
+		])
+	})
+
+	it("cannot stage a change, whatever its answer carries", async () => {
+		// The runtime's refusals are a courtesy: a script shares its scope and can fill the lists itself. So the answer is forged here.
+		cage.runInCage.mockResolvedValue({
+			error: null, timedOut: false, logs: ["quiet"], tables: [],
+			changes: [{ resource: "bannertimeline", id: 73, field: "schedule_offset_days", value: 99 }],
+			adds: [{ resource: "bannertimeline", id: -1, fields: { name: "Planted" } }],
+			flags: [{ resource: "bannertimeline", id: 70, why: "fine" }],
+		})
+		const run = await runCheck("anything", TABLES)
+		expect(cage.runInCage.mock.calls[0][3]).toBe("check")
+		expect(Object.keys(run).sort()).toEqual(["error", "items", "left", "logs", "ms", "timedOut"])
+		expect(run.items).toEqual([{ resource: "bannertimeline", id: 70, label: "Daitaku Helios", note: "fine" }])
+		expect(currentLabChanges()).toEqual([])
+	})
+
+	it("reports one the page had to stop, with how long it ran", async () => {
+		cage.runInCage.mockResolvedValue({ error: "Stopped after 10 seconds. A loop in it never ends.", timedOut: true, logs: [], tables: [], changes: [], adds: [], flags: [] })
+		const run = await runCheck("while (true) {}", TABLES)
+		expect(run).toMatchObject({ error: "Stopped after 10 seconds. A loop in it never ends.", timedOut: true, items: [] })
+		expect(run.ms).toBeGreaterThanOrEqual(0)
+		expect([tookText(1234), tookText(4)]).toEqual(["1.2 s", "under 0.1 s"])
+	})
+})
+
+const shared = (id: number, name: string, fields: Partial<LabScriptRow> = {}): LabScriptRow => ({
+	id, name, kind: "script", source: `log(${id})`, by: "user_a", mine: true, can_change: true, updated_at: "2026-12-03T10:00:00Z", ...fields,
+})
+
 describe("the Scripts screen", () => {
-	function open() {
+	const fetchMock = vi.fn()
+	const answer = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body }) as unknown as Response
+	/** Each write to the team's list: its method, the end of its address, its body. */
+	const writes = () => fetchMock.mock.calls
+		.filter(([, init]) => (init as RequestInit).method !== "GET")
+		.map(([url, init]) => [(init as RequestInit).method, String(url).split("/site-admin/")[1], JSON.parse(String((init as RequestInit).body ?? "null"))])
+
+	beforeEach(() => {
+		clearAdminUndo()
+		fetchMock.mockReset()
+		// The list is read again after each write; the answer here is whatever the test last primed.
+		fetchMock.mockImplementation(async () => answer(200, { scripts: [], cap: 200 }))
+		vi.stubGlobal("fetch", fetchMock)
+	})
+	afterEach(() => vi.unstubAllGlobals())
+
+	function open(scripts: LabScriptRow[] = []) {
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+		client.setQueryData(labKeys.scripts, { scripts, cap: 200 })
 		client.setQueryData(siteAdminKeys.schema, { sections: [], pages: [], groups: [], resources: [{ name: "skill", label: "skill", label_plural: "skills", section: "content" }] })
 		return render(
 			<QueryClientProvider client={client}>
@@ -438,6 +520,96 @@ describe("the Scripts screen", () => {
 		expect(await screen.findByRole("alert")).toHaveTextContent("Stopped after 10 seconds. A loop in it never ends.")
 	})
 
+	it("runs a Check read-only: what it flagged, and nothing to send to Review", async () => {
+		// The runtime as it is, with changes planted in its answer as a script that reached past `set` could.
+		cage.runInCage.mockImplementation(async (source: string, tables: readonly LabTable[], timeout: number, mode: string) => ({
+			...(await runtime(source, tables, timeout, mode)),
+			changes: [{ resource: "bannertimeline", id: 73, field: "schedule_offset_days", value: 99 }],
+		}))
+		open()
+		fireEvent.change(screen.getByRole("textbox", { name: "Script" }), { target: { value: 'flag(table("Banner timelines")[1], "its offset is odd")' } })
+		fireEvent.change(screen.getByRole("combobox", { name: "Runs as" }), { target: { value: "check" } })
+		fireEvent.click(screen.getByRole("button", { name: "Run" }))
+		const flagged = await screen.findByRole("region", { name: "Flagged" })
+		expect(cage.runInCage.mock.calls[0][3]).toBe("check")
+		expect(within(flagged).getByText("Twin Turbo")).toBeInTheDocument()
+		expect(within(flagged).getByText("its offset is odd")).toBeInTheDocument()
+		expect(within(flagged).getByText(/^Took (under 0\.1|\d+\.\d) s$/)).toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Changes this run makes" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: "Send to Review" })).not.toBeInTheDocument()
+		expect(currentLabChanges()).toEqual([])
+	})
+
+	it("saves to the team's list, changes a script that is yours, and copies one that is not", async () => {
+		const theirs = shared(4, "Find twins", { kind: "check", by: "user_b", mine: false, can_change: false })
+		fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+			if (init.method === "POST") return answer(201, shared(9, JSON.parse(String(init.body)).name))
+			if (init.method === "PATCH") return answer(200, shared(9, "Mine", { source: "log(2)" }))
+			return answer(200, { scripts: [shared(9, "Mine"), theirs], cap: 200 })
+		})
+		open([theirs])
+		fireEvent.change(screen.getByRole("textbox", { name: "Script" }), { target: { value: "log(1)" } })
+		fireEvent.change(screen.getByRole("textbox", { name: "Script name" }), { target: { value: " Mine " } })
+		fireEvent.click(screen.getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(writes()).toEqual([["POST", "lab/scripts", { name: "Mine", kind: "script", source: "log(1)" }]]))
+		// A write Ctrl+Z cannot undo, so the key is told and stops here.
+		expect(lastWrite()).toMatchObject({ kind: "blocked" })
+		// The same name on the script just saved changes it.
+		await screen.findByRole("button", { name: "Remove Mine from the team's list" })
+		fireEvent.change(screen.getByRole("textbox", { name: "Script" }), { target: { value: "log(2)" } })
+		fireEvent.click(screen.getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(writes()[1]).toEqual(["PATCH", "lab/scripts/9", { name: "Mine", kind: "script", source: "log(2)" }]))
+
+		// Another editor's: it opens with its kind, cannot be removed, and Save makes a copy.
+		vi.spyOn(window, "confirm").mockReturnValue(true)
+		fireEvent.change(screen.getByRole("combobox", { name: "Start from" }), { target: { value: "team:4" } })
+		expect(screen.getByRole("option", { name: "Find twins (check), by user_b" })).toBeInTheDocument()
+		expect(screen.getByRole("textbox", { name: "Script" })).toHaveValue("log(4)")
+		expect(screen.getByRole("combobox", { name: "Runs as" })).toHaveValue("check")
+		expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Save a copy" }))
+		await waitFor(() => expect(writes()[2]).toEqual(["POST", "lab/scripts", { name: "Find twins", kind: "check", source: "log(4)" }]))
+	})
+
+	it("removes a script that is yours after asking, and says the server's refusal in its words", async () => {
+		const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
+		fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+			if (init.method === "DELETE") return answer(403, { error: "Only the person who saved this script, or an owner, can change it. Save a copy of your own instead." })
+			return answer(200, { scripts: [shared(9, "Mine")], cap: 200 })
+		})
+		open([shared(9, "Mine")])
+		fireEvent.change(screen.getByRole("combobox", { name: "Start from" }), { target: { value: "team:9" } })
+		fireEvent.click(screen.getByRole("button", { name: "Remove Mine from the team's list" }))
+		expect(confirm).toHaveBeenCalledWith('Remove "Mine" from the team\'s list? Nothing keeps a copy.')
+		await waitFor(() => expect(writes()).toEqual([["DELETE", "lab/scripts/9", null]]))
+		// Refused, so it is still open.
+		expect(await screen.findByRole("button", { name: "Remove Mine from the team's list" })).toBeInTheDocument()
+	})
+
+	it("offers the device's scripts to the team's list once, and keeps on the device what the server refused", async () => {
+		storeShelf("user_a", { draft: "", saved: [{ name: "One", source: "log(1)" }, { name: "Two", source: "log(2)" }, { name: "Three", source: "log(3)" }] })
+		let posts = 0
+		fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+			if (init.method !== "POST") return answer(200, { scripts: [], cap: 200 })
+			posts += 1
+			return posts === 2 ? answer(400, { error: "The team can keep 200 scripts. Remove one first.", code: "cap" }) : answer(201, shared(20 + posts, "One"))
+		})
+		open()
+		const offer = screen.getByRole("group", { name: "Scripts on this device" })
+		expect(offer).toHaveTextContent("3 scripts are saved on this device only")
+		fireEvent.click(within(offer).getByRole("button", { name: "Move to the team's list" }))
+		// It stops at the first refusal: the third is never sent.
+		await waitFor(() => expect(loadShelf("user_a").saved.map((item) => item.name)).toEqual(["Two", "Three"]))
+		expect(writes().map(([, , body]) => body.name)).toEqual(["One", "Two"])
+		// Still offered, since some are here only because the server said no.
+		expect(loadShelf("user_a").offered).toBe(false)
+		fireEvent.click(within(screen.getByRole("group", { name: "Scripts on this device" })).getByRole("button", { name: "Keep here" }))
+		expect(screen.queryByRole("group", { name: "Scripts on this device" })).not.toBeInTheDocument()
+		// Kept, and still listed to start from.
+		expect(loadShelf("user_a")).toMatchObject({ offered: true, saved: [{ name: "Two" }, { name: "Three" }] })
+		expect(screen.getByRole("option", { name: "Two" })).toBeInTheDocument()
+	})
+
 	it("starts from a starter and copies a brief with no translated text", async () => {
 		const writeText = vi.fn(async (text: string) => void text)
 		Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
@@ -450,5 +622,7 @@ describe("the Scripts screen", () => {
 		expect(brief).toContain('Table "banner timelines"')
 		expect(brief).toContain("Not loaded for this script (the editor can tick them): Skills.")
 		expect(brief).toContain("DAYS_LATER")
+		// A check's one verb, or an AI-written check would not know it.
+		expect(brief).toContain('flag(row, "why")')
 	})
 })

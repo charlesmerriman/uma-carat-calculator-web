@@ -143,7 +143,7 @@ const LabPage = () => {
 					<Route
 						path="checks"
 						element={checks
-							? <LabChecks results={checks} />
+							? <LabChecks results={checks} snapshot={snapshot.data} readAt={snapshot.dataUpdatedAt} />
 							: dates.isError ? <p role="alert" className="admin-error text-sm">{dates.error.message}</p> : <OguriSpinner />}
 					/>
 					<Route path="scripts" element={<LabScripts snapshot={snapshot.data} />} />
