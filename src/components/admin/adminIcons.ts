@@ -5,7 +5,7 @@
  */
 
 import {
-	Banknote, BookOpen, CalendarRange, FileText, Flag, Gift, Layers, Medal, PartyPopper, Star, Swords, Ticket, Trophy, Zap,
+	Banknote, BookOpen, CalendarRange, FileText, Flag, Gift, Layers, Medal, Star, Swords, Ticket, Trophy, Zap,
 	type LucideIcon,
 } from "lucide-react"
 
@@ -17,7 +17,6 @@ export const RESOURCE_ICONS: Readonly<Record<string, LucideIcon>> = {
 	championsmeeting: Trophy,
 	leagueofheroes: Swords,
 	storyevent: Gift,
-	gameevent: PartyPopper,
 	anniversaryevent: Banknote,
 	scenario: BookOpen,
 	dailylegendracerelease: Medal,
