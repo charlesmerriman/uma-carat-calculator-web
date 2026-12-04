@@ -1623,8 +1623,8 @@ takes. Plan and decisions: workspace-root `legend-races-plan.md`.
   first global banner start, between the nearest earlier event of either kind and this one.
 - **The mobile bar has five tabs, Rankings the fifth for everyone** (`navbar/navPlaces.ts`), each with
   its name at every phone width; see "Screen bars".
-- **Local test content**: `python manage.py load_sheet_pvp_guides` in `backend/` fills the
-  local SQLite with the community sheet's guides (local only).
+- **Local test content**: `python manage.py pull_prod_content` in `backend/` copies prod's
+  guides into the local SQLite (the sheet loader was removed on 2026-12-04).
 
 ### The course map (`components/course/`)
 
