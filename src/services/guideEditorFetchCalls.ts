@@ -67,7 +67,7 @@ export function guideRevisionFetch(guideId: number, number: number): Promise<Res
 	return send("GET", `/pvp-guides/${guideId}/revisions/${number}`)
 }
 
-export type GuideActionName = "copy-from" | "sheet" | "track-greens"
+export type GuideActionName = "copy-from" | "track-greens"
 
 export function guideAction(guideId: number, name: GuideActionName, body: Record<string, unknown>): Promise<Response> {
 	return send("POST", `/pvp-guides/${guideId}/actions/${name}`, body)

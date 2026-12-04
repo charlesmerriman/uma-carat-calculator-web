@@ -150,6 +150,8 @@ export interface EditableList {
 	events: EditableEvent[]
 }
 
+// "sheet" stays for history: revisions saved by "Load from the sheet", which was
+// removed on 2026-12-04 when the site stopped reading the Google Sheet.
 export type RevisionSource =
 	| "site" | "admin" | "sheet" | "copy" | "track_greens" | "restore" | "publish" | "unpublish"
 

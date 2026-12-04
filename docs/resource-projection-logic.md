@@ -674,9 +674,9 @@ series on one axis, and its job is the free balance the rows go red on.
 There is no longer a tiling requirement to satisfy — that was the old engine's
 step 7 and the source of most of its bugs.
 
-## Sheet parity
+## No sheet parity
 
-The numbers are not yet confirmed to match the spreadsheet end to end. The
-harness and the remaining known differences are documented in the `sheet-parity`
-skill (`.claude/skills/sheet-parity/SKILL.md`); the fetcher is
-`backend/scripts/fetch_sheet_parity_snapshot.py`.
+Since 2026-12-04 the site is its own source: the projection is no longer checked
+against the Google Sheet it grew out of, and the parity harness, its fixture and
+the snapshot fetcher are gone. A figure is debugged with the Lab and the planner's
+row breakdown in Admin view (`notes/data-lab-plan.md`).

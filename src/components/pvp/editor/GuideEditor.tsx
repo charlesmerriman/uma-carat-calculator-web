@@ -35,7 +35,7 @@ import { EditorTabs } from "./EditorTabs"
 import { GuideTab } from "./GuideTab"
 import { StartGuide } from "./StartGuide"
 import { StyleTab } from "./StyleTab"
-import { ConflictDialog, CopyFromDialog, DeleteDialog, RevisionsDialog, SheetDialog, TrackGreensDialog, VisibilityDialog } from "./EditorDialogs"
+import { ConflictDialog, CopyFromDialog, DeleteDialog, RevisionsDialog, TrackGreensDialog, VisibilityDialog } from "./EditorDialogs"
 import { communityCapErrors, errorsByTab, hydrateGuide, missingSummary, rowsByTab, validateDocument, type ChecklistItem, type EditorTab, editorTabsFor } from "../../../utils/guideDocument"
 import type { EditorError } from "../../../types/guideDocument"
 import type { RaceEvent } from "../../../types"
@@ -300,7 +300,6 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 						/>
 					)}
 					{dialog === "copy" && <CopyFromDialog guides={editor.guides} currentId={document.id} runAction={editor.runAction} onClose={closeDialog} />}
-					{dialog === "sheet" && <SheetDialog runAction={editor.runAction} onClose={closeDialog} />}
 					{dialog === "greens" && <TrackGreensDialog runAction={editor.runAction} onClose={closeDialog} />}
 					{dialog === "revisions" && (
 						<RevisionsDialog

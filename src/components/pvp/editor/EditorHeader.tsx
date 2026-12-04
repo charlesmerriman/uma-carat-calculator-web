@@ -1,7 +1,7 @@
 /**
  * The strip over the editor: Draft or Published, the save line, undo and
  * redo, Save now, View as visitor, Publish, and the Actions menu (copy
- * from another guide, load from the sheet, fill track greens, the revision
+ * from another guide, fill track greens, the revision
  * history, delete).
  */
 
@@ -13,7 +13,7 @@ import { GUIDE_VISIBILITY_LABELS } from "../../../utils/guideDocument"
 import { ACTION_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./editorStyles"
 import { FormattingHelp } from "./FormattingHelp"
 
-export type EditorDialog = "visibility" | "copy" | "sheet" | "greens" | "revisions" | "delete"
+export type EditorDialog = "visibility" | "copy" | "greens" | "revisions" | "delete"
 
 const VISIBILITY_ICONS = { private: Lock, supporters: Heart, public: Globe } as const
 
@@ -124,7 +124,6 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 						{(
 							[
 								["copy", "Copy from another guide"],
-								["sheet", "Load from the sheet"],
 								["greens", "Fill track green skills"],
 								["revisions", "Revision history"],
 								["delete", "Delete this guide"],
