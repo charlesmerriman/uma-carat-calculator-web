@@ -4,7 +4,7 @@ import {
 	ArrowUpRight,
 	CalendarPlus,
 	Carrot,
-	FileText,
+	Heart,
 	HelpCircle,
 	MessageSquare,
 	PlayCircle,
@@ -30,17 +30,13 @@ import type { ChangelogEntry } from "../../types"
 import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { useAccount } from "../../services/AuthContext"
+import { PATREON_URL } from "../../constants/links"
 
 const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@HenryHandsomeDerby"
 // A fixed video (Henry's walkthrough of this site), NOT the channel's uploads
 // playlist: the embed used to follow whatever he posted last, which was often
 // unrelated to the calculator.
 const YOUTUBE_FEATURED_VIDEO_ID = "vQJ0FLK0CKg"
-// The direct document URL, deliberately NOT umacaratcalculator.com. That domain
-// currently 301s here, but it is also the obvious candidate to repoint at this
-// site — at which point a vanity link would quietly become a self-link.
-const HENRY_SHEET_URL =
-	"https://docs.google.com/spreadsheets/d/100t3hnYl5Qm2UR8RtPlH-8Xd9KQbBlxEdXUOIR4d394/"
 
 /**
  * What the projection actually models, grouped the way a player thinks about it
@@ -85,11 +81,11 @@ const infoLinks = [
 ]
 
 // The four quick-link tiles under the video share one shape: icon chip, bold
-// label, muted caption. Built once here so the external sheet link and the three
+// label, muted caption. Built once here so the external Patreon link and the three
 // internal routes cannot end up a pixel apart.
 //
 // Two by two at every width. Four across left each tile ~155px on desktop and
-// ~80px on a phone, and both truncated their text ("Henry's Sh...", "Updated
+// ~80px on a phone, and both truncated their text ("Updated
 // yester..."). On a phone the caption is dropped as well: two columns fit the
 // label alone.
 const tileClass = `${HOME_TILE} flex min-w-0 items-center gap-2.5 px-3 py-2.5 text-left`
@@ -207,9 +203,12 @@ export const HomePage = () => {
 								</div>
 							</div>
 							<div className="mt-3 grid grid-cols-2 gap-2">
-								<a href={HENRY_SHEET_URL} target="_blank" rel="noopener noreferrer" className={tileClass}>
-									<span className={HOME_ICON_CHIP}><FileText className="h-4 w-4" aria-hidden="true" /></span>
-									<span className="min-w-0"><span className="block truncate text-sm font-semibold text-gray-100">Henry's Sheet</span><span className={tileCaptionClass}>Resource guide</span></span>
+								{/* This tile linked Henry's Google Sheet until the site stopped
+								    depending on it (Daptrius's request, board post 1577154420834304111);
+								    he suggested Patreon to keep the grid two by two. */}
+								<a href={PATREON_URL} target="_blank" rel="noopener noreferrer" className={tileClass}>
+									<span className={HOME_ICON_CHIP}><Heart className="h-4 w-4" aria-hidden="true" /></span>
+									<span className="min-w-0"><span className="block truncate text-sm font-semibold text-gray-100">Patreon</span><span className={tileCaptionClass}>Support the site</span></span>
 								</a>
 								{infoLinks.map((item) => {
 									const Icon = item.icon
