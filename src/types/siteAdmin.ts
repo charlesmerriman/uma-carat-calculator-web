@@ -58,6 +58,12 @@ export interface LayoutSection {
 	title: string
 	description: string
 	fields: string[]
+	/**
+	 * Its own tab in the editor window: the Django admin's fieldset says so
+	 * (the `site-tab` class). Absent from an API older than the overhaul's,
+	 * which reads as "no".
+	 */
+	tab?: boolean
 }
 
 export interface InlineSchema {
@@ -102,6 +108,8 @@ export interface ChangeEntry {
 	batch: string | null
 	reverts: number | null
 	undo_blocked: string
+	/** Each changed field's name as the Django admin words it (the overhaul's API). Absent: the key is tidied instead. */
+	labels?: Record<string, string>
 }
 
 /** One record as the editor needs it (GET /site-admin/<resource>/<id>, or /new). */
@@ -185,6 +193,8 @@ interface AttentionCheckBase {
 	issue: string
 	count: number
 	can_dismiss: boolean
+	/** Whether it is about something soon, or can wait (the overhaul's API). Absent: Today lists one group. */
+	urgency?: "soon" | "backlog"
 }
 
 /** A check of records, listed in the Library as `?attention=<key>`. */
@@ -236,7 +246,8 @@ export interface SearchGroup {
 	resource: string
 	label: string
 	section: string | null
-	results: Array<{ id: number; label: string }>
+	/** `image`: the row's own picture (the overhaul's API); absent from an older one. */
+	results: Array<{ id: number; label: string; image?: string | null }>
 }
 
 export interface ChangePage {

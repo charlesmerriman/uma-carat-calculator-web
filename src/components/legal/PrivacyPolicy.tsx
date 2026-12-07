@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 1, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 7, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -190,7 +190,7 @@ export const PrivacyPolicy: React.FC = () => {
 						from that moment: take the post down, or update it without the box, to remove something.
 					</p>
 					<p className={paragraph}>
-						Share links made before December 1, 2026 keep working until you turn them off in the plan
+						Share links made before December 7, 2026 keep working until you turn them off in the plan
 						menu. They show the plan as it is now, without your name, and anyone with the link can
 						copy it. A copy includes your notes, or your carats, tickets, ranks and planned
 						purchases, only if you ticked that when you made the link.
@@ -322,9 +322,9 @@ export const PrivacyPolicy: React.FC = () => {
 							example, the share of accounts that enable a given income option, which
 							banners are popular, or which umas win most in Champions Meeting). Basis: <strong>legitimate interest</strong>, Article
 							6(1)(f), in improving the Site. These figures are totals and typical figures
-							(medians) and never identify anyone. Patreon supporters can see some of these figures on
-							the Site&apos;s Rankings page: totals and medians only, never a name, an account or one
-							person&apos;s plan or team.
+							(medians) and never identify anyone. Anyone can see these figures on the Site&apos;s
+							Rankings page, with the full lists for Patreon supporters: totals and medians only, never
+							a name, an account or one person&apos;s plan or team.
 						</li>
 						<li>
 							<strong>Google Analytics</strong> and <strong>advertising cookies</strong>.

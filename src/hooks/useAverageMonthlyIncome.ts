@@ -17,7 +17,6 @@ import {
 import {
 	cumulativeEventRewards,
 	cumulativeRaceRewards,
-	cumulativeThroughoutCarats,
 	parseLedger,
 } from "../utils/incomeLedger"
 import { startOfUtcDay } from "../utils/utcDates"
@@ -49,7 +48,20 @@ interface AverageMonthlyIncomeParams {
 	constants: CalculationConstants
 }
 
-const WINDOW_MONTHS = 5
+/** The window the tiles average over, in months. */
+export const MONTHLY_WINDOW_MONTHS = 5
+const WINDOW_MONTHS = MONTHLY_WINDOW_MONTHS
+
+/**
+ * The window's end: the same calendar day five months out, at UTC midnight.
+ * Date.UTC rolls a month overflow forward, so no clamp is needed. One
+ * function, read by the sum below and by Admin mode's breakdown of it
+ * (TraceBridge), so the two measure to the same instant.
+ */
+export function monthlyWindowEnd(now: Date): Date {
+	const today = startOfUtcDay(now)
+	return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + WINDOW_MONTHS, today.getUTCDate()))
+}
 
 /**
  * Average monthly income over a fixed 5-month window starting today.
@@ -80,21 +92,47 @@ export function useAverageMonthlyIncome({
 	incomeLedger,
 	constants,
 }: AverageMonthlyIncomeParams): AverageMonthlyIncome {
-	return useMemo(() => {
+	return useMemo(() => averageMonthlyIncome({
+		userStatsData,
+		clubRankData,
+		teamTrialsRankData,
+		championsMeetingRankData,
+		leagueOfHeroesRankData,
+		incomeLedger,
+		constants,
+	}), [
+		userStatsData,
+		clubRankData,
+		teamTrialsRankData,
+		championsMeetingRankData,
+		leagueOfHeroesRankData,
+		incomeLedger,
+		constants,
+	])
+}
+
+/**
+ * The tiles' sum, as a plain function of its inputs and the clock: the hook
+ * above is this in a memo. Apart so Admin mode's X-ray can ask for the same
+ * figures at the same `now` as the breakdown it sets beside them
+ * (components/carat-calculator/TraceBridge.tsx), without a second hook
+ * running for every player.
+ */
+export function averageMonthlyIncome({
+	userStatsData,
+	clubRankData,
+	teamTrialsRankData,
+	championsMeetingRankData,
+	leagueOfHeroesRankData,
+	incomeLedger,
+	constants,
+}: AverageMonthlyIncomeParams, now: Date = new Date()): AverageMonthlyIncome {
+	{
 		const zero = { carats: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0, srShards: 0 }
 		if (!userStatsData) return zero
 
-		const now = new Date()
 		const today = startOfUtcDay(now)
-		// Date.UTC rolls a month overflow forward, so this is the same calendar
-		// day five months out without needing a clamp.
-		const end = new Date(
-			Date.UTC(
-				today.getUTCFullYear(),
-				today.getUTCMonth() + WINDOW_MONTHS,
-				today.getUTCDate()
-			)
-		)
+		const end = monthlyWindowEnd(now)
 
 		const ledger = parseLedger(incomeLedger)
 		const clubRank = clubRankData.find((r) => r.id === userStatsData.club_rank)
@@ -137,7 +175,6 @@ export function useAverageMonthlyIncome({
 		// different prices.
 		const carats =
 			events.carats +
-			cumulativeThroughoutCarats(ledger, now, end, constants) +
 			cmRewards.carats +
 			lohRewards.carats +
 			cumulativeDailyCarats(today, end, constants) +
@@ -180,13 +217,5 @@ export function useAverageMonthlyIncome({
 			ssrShards: Math.round(ssrShards / WINDOW_MONTHS),
 			srShards: Math.round(srShards / WINDOW_MONTHS),
 		}
-	}, [
-		userStatsData,
-		clubRankData,
-		teamTrialsRankData,
-		championsMeetingRankData,
-		leagueOfHeroesRankData,
-		incomeLedger,
-		constants,
-	])
+	}
 }

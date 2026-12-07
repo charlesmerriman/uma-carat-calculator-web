@@ -37,7 +37,7 @@ export const ConfirmDatesTool = () => {
 	const [message, setMessage] = useState("")
 
 	if (list.isPending) return <OguriSpinner />
-	if (list.isError) return <p role="alert" className="text-red-300">{list.error.message}</p>
+	if (list.isError) return <p role="alert" className="text-(--admin-bad)">{list.error.message}</p>
 	const jpColumn = list.data.columns.findIndex((column) => column.name === "jp_start_date")
 	const rows = list.data.rows.slice(0, SHOWN)
 	const filled = Object.entries(typed).filter(([, dates]) => dates.start || dates.end)
@@ -79,7 +79,7 @@ export const ConfirmDatesTool = () => {
 	return (
 		<div className="flex flex-col gap-3">
 			{rows.length === 0 ? (
-				<p className="text-gray-400">Every window has its global dates.</p>
+				<p className="text-(--admin-ink-3)">Every window has its global dates.</p>
 			) : (
 				<ul className="flex flex-col gap-3">
 					{rows.map((row) => {
@@ -88,17 +88,17 @@ export const ConfirmDatesTool = () => {
 						const set = (next: Partial<{ start: string; end: string }>) =>
 							setTyped((prev) => ({ ...prev, [row.id]: { ...dates, ...next } }))
 						return (
-							<li key={row.id} className="flex flex-col gap-1.5 rounded-lg border border-gray-700 p-2.5">
+							<li key={row.id} className="flex flex-col gap-1.5 rounded-lg border border-(--admin-line) p-2.5">
 								<div className="flex items-baseline justify-between gap-2">
-									<span className="font-medium text-gray-100">{row.label}</span>
-									{typeof jp === "string" && <span className="shrink-0 text-xs text-gray-400">JP {formatDate(jp)}</span>}
+									<span className="font-medium text-(--admin-ink)">{row.label}</span>
+									{typeof jp === "string" && <span className="shrink-0 text-xs text-(--admin-ink-3)">JP {formatDate(jp)}</span>}
 								</div>
 								<div className="grid grid-cols-2 gap-2">
-									<label className="flex flex-col gap-0.5 text-xs text-gray-400">
+									<label className="flex flex-col gap-0.5 text-xs text-(--admin-ink-3)">
 										Global start (UTC)
 										<input type="datetime-local" step={1} value={dates.start} onChange={(event) => set({ start: event.target.value })} className={ADMIN_INPUT} />
 									</label>
-									<label className="flex flex-col gap-0.5 text-xs text-gray-400">
+									<label className="flex flex-col gap-0.5 text-xs text-(--admin-ink-3)">
 										Global end (UTC)
 										<input type="datetime-local" step={1} value={dates.end} onChange={(event) => set({ end: event.target.value })} className={ADMIN_INPUT} />
 									</label>
@@ -109,7 +109,7 @@ export const ConfirmDatesTool = () => {
 				</ul>
 			)}
 			<div className="flex items-center justify-end gap-3">
-				{message && <span role="status" className="mr-auto text-xs text-gray-300">{message}</span>}
+				{message && <span role="status" className="mr-auto text-xs text-(--admin-ink-2)">{message}</span>}
 				<button type="button" className={ADMIN_PRIMARY} disabled={state === "saving" || filled.length === 0} onClick={() => void save()}>
 					<Save className="h-4 w-4" aria-hidden="true" />
 					{state === "saving" ? "Saving" : `Save ${filled.length || ""}`.trim()}

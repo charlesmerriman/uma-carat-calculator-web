@@ -13,13 +13,13 @@ import type {
 	BannerUma,
 	BannerSupport,
 	BannerStepUp,
-	GameEvent,
 	ChampionsMeeting,
 	LeagueOfHeroes,
 	OrganizedTimelineData,
 	AnniversaryEvent,
 	Scenario,
 	DailyLegendRaceRelease,
+	LegendRaceEvent,
 	StoryEvent,
 	UserPlannedPurchase,
 	UserStepUpSelection,
@@ -122,12 +122,12 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	// The impermanence is stated in the UI instead: see the hint under the
 	// "Staging" heading in CaratCalculator.
 	const [stagedBanners, setStagedBanners] = useState<UserPlannedBanner[]>([])
-	const [gameEventsData, setGameEventsData] = useState<GameEvent[]>([])
 	const [championsMeetingData, setChampionsMeetingData] = useState<ChampionsMeeting[]>([])
 	const [leagueOfHeroesData, setLeagueOfHeroesData] = useState<LeagueOfHeroes[]>([])
 	const [anniversaryEventData, setAnniversaryEventData] = useState<AnniversaryEvent[]>([])
 	const [scenarioData, setScenarioData] = useState<Scenario[]>([])
 	const [dailyLegendRaceData, setDailyLegendRaceData] = useState<DailyLegendRaceRelease[]>([])
+	const [legendRaceEventData, setLegendRaceEventData] = useState<LegendRaceEvent[]>([])
 	const [storyEventData, setStoryEventData] = useState<StoryEvent[]>([])
 	const [userPlannedPurchaseData, setUserPlannedPurchaseData] = useState<UserPlannedPurchase[]>([])
 	const [userStepUpSelectionData, setUserStepUpSelectionData] = useState<UserStepUpSelection[]>([])
@@ -353,10 +353,10 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// before the API one, and the Legend Races page must show its
 		// empty state then, not crash on undefined.
 		setDailyLegendRaceData(data.daily_legend_race_data ?? [])
+		setLegendRaceEventData(data.legend_race_event_data ?? [])
 		// Defaulted like the legend races: the web deploy can land before
 		// the API's, and the Timeline then shows no story events.
 		setStoryEventData(data.story_event_data ?? [])
-		setGameEventsData(data.events_data)
 		setChampionsMeetingData(data.champions_meeting_data)
 		setLeagueOfHeroesData(data.league_of_heroes_event_data)
 		// Defaulted like the campaign keys above: an older API (or a
@@ -1104,7 +1104,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 			adminView && previews.size > 0
 				? overlayCatalogue(
 						{
-							umaBannerData, supportBannerData, stepUpBannerData, gameEventsData, championsMeetingData,
+							umaBannerData, supportBannerData, stepUpBannerData, championsMeetingData,
 							leagueOfHeroesData, organizedTimelineData, storyEventData, dailyLegendRaceData,
 							anniversaryEventData, scenarioData,
 						},
@@ -1112,7 +1112,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					)
 				: null,
 		[
-			adminView, previews, umaBannerData, supportBannerData, stepUpBannerData, gameEventsData,
+			adminView, previews, umaBannerData, supportBannerData, stepUpBannerData,
 			championsMeetingData, leagueOfHeroesData, organizedTimelineData, storyEventData,
 			dailyLegendRaceData, anniversaryEventData, scenarioData,
 		]
@@ -1132,10 +1132,10 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		anniversaryEventData: previewed?.anniversaryEventData ?? anniversaryEventData,
 		scenarioData: previewed?.scenarioData ?? scenarioData,
 		dailyLegendRaceData: previewed?.dailyLegendRaceData ?? dailyLegendRaceData,
+		legendRaceEventData,
 		storyEventData: previewed?.storyEventData ?? storyEventData,
 		userPlannedPurchaseData,
 		userStepUpSelectionData,
-		gameEventsData: previewed?.gameEventsData ?? gameEventsData,
 		championsMeetingData: previewed?.championsMeetingData ?? championsMeetingData,
 		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
 		incomeLedger: projectionLedger,

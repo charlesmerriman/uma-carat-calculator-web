@@ -12,7 +12,7 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ScheduleBoard } from "../components/admin/panel/ScheduleBoard"
 import { StartsSoon } from "../components/admin/panel/StartsSoon"
-import { boardRange, layoutBoard, shiftRange } from "../components/admin/panel/scheduleLayout"
+import { boardRange, layoutBoard, ruleWords, shiftRange } from "../components/admin/panel/scheduleLayout"
 import { CalculatorContext } from "../services/CalculatorContext"
 import { clearAdminFlags } from "../services/adminModeStore"
 import type { CalculatorContextType, TimelineEvent } from "../types/calculator"
@@ -44,7 +44,7 @@ const EVENTS = IMPACT.answer.dates.map((row) => ({
 })) as unknown as TimelineEvent[]
 
 function event(fields: Partial<Record<string, unknown>>): TimelineEvent {
-	return { event_type: "banner_timeline", jp_start_date: null, jp_end_date: null, is_predicted: false, schedule_offset_days: 0, ...fields } as unknown as TimelineEvent
+	return { event_type: "banner_timeline", jp_start_date: null, jp_end_date: null, is_predicted: false, schedule_offset_days: 0, banner_umas: [], banner_supports: [], image: null, ...fields } as unknown as TimelineEvent
 }
 
 const fetchMock = vi.fn()
@@ -140,6 +140,56 @@ describe("trying an offset on the board", () => {
 	})
 })
 
+describe("a banner placed against another (relative offset)", () => {
+	const reference = event({ id: 7, name: "Duramente", start_date: "2026-11-02T22:00:00Z", end_date: "2026-11-28T21:59:59Z", is_predicted: true })
+	const placed = event({
+		id: 8, name: "Transcend", start_date: "2026-11-19T22:00:00Z", end_date: "2026-11-28T21:59:59Z", is_predicted: true,
+		offset_relative_to: 7, offset_own_point: "end", offset_reference_point: "end", offset_relative_days: 0,
+		rule_offset_days: 5.71, rule_met: true,
+	})
+
+	beforeEach(() => {
+		fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+			const path = new URL(url, "http://api.test").pathname.replace(/^.*\/site-admin\//, "")
+			const method = init?.method ?? "GET"
+			if (method === "POST" && path.endsWith("/impact")) return answer(200, { ...IMPACT.answer, dates: [] })
+			if (method === "GET" && path === "bannertimeline/8") return answer(200, { ...BANNER, id: 8 })
+			if (method === "PATCH") return answer(200, { ...BANNER, id: 8, saved_change: 9 })
+			if (path === "schema") return answer(200, SCHEMA)
+			return answer(404, {})
+		})
+	})
+
+	it("words the rule the way the Django admin does", () => {
+		const bar = layoutBoard([reference, placed], "global", boardRange(new Date(2026, 10, 1))).banners.flat().find((row) => row.id === 8)
+		expect(bar?.rule).toMatchObject({ reference: "Duramente", worked: 5.71, met: true })
+		expect(ruleWords({ reference: "Part 1", ownPoint: "start", referencePoint: "end", days: -1 })).toBe("Start 1 day before Part 1's end")
+	})
+
+	it("shows the worked-out offset, and steps and saves the rule's days", async () => {
+		renderWith(<ScheduleBoard />, [reference, placed])
+		fireEvent.click(screen.getByRole("button", { name: /^Transcend,/ }))
+		const panel = screen.getByRole("region", { name: "Offset" })
+		expect(within(panel).getByText(/End 0 days after Duramente's end/)).toHaveTextContent("Worked out: +5.71 days")
+		fireEvent.click(within(panel).getByRole("button", { name: "One day later" }))
+		expect(within(panel).getByLabelText("Days")).toHaveTextContent("1")
+		expect(within(panel).getByText(/End 1 day after Duramente's end/)).not.toHaveTextContent("Worked out")
+		await waitFor(() => expect(calls("POST", "/bannertimeline/8/impact")).not.toHaveLength(0))
+		const asked = calls("POST", "/bannertimeline/8/impact").at(-1) as [string, RequestInit]
+		expect(JSON.parse(asked[1].body as string)).toEqual({ fields: { offset_relative_days: 1 }, inlines: {} })
+		fireEvent.click(within(panel).getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(calls("PATCH", "/bannertimeline/8")).toHaveLength(1))
+		const [, init] = calls("PATCH", "/bannertimeline/8")[0] as [string, RequestInit]
+		expect(JSON.parse(init.body as string)).toEqual({ version: BANNER.version, fields: { offset_relative_days: 1 } })
+	})
+
+	it("says when a rule can't apply", () => {
+		renderWith(<ScheduleBoard />, [reference, { ...placed, rule_offset_days: null, rule_met: false } as TimelineEvent])
+		fireEvent.click(screen.getByRole("button", { name: /^Transcend,/ }))
+		expect(screen.getByText(/This rule can't apply/)).toBeInTheDocument()
+	})
+})
+
 describe("the board on a phone", () => {
 	it("lists the same rows by month instead of drawing bars", () => {
 		vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
@@ -151,7 +201,7 @@ describe("the board on a phone", () => {
 	})
 })
 
-describe("Starts soon on Today", () => {
+describe("Up next on Today", () => {
 	it("lists what starts on Global in the next 14 days, saying which dates are estimated", () => {
 		fetchMock.mockResolvedValue(answer(200, SCHEMA))
 		renderWith(<StartsSoon />, [

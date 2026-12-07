@@ -14,6 +14,8 @@ import { FramedUma } from "../../FramedUma"
 import { useEncyclopediaHrefs } from "../../../hooks/useEncyclopediaHrefs"
 import { hoverCardProps } from "../../../utils/hoverCards"
 import { colourStyle } from "../../../utils/encyclopedia"
+import { useRankingsLimited } from "./limited"
+import { SupporterLink } from "./SupporterLink"
 
 export function Wall({ entries, start = 20, label, colours }: {
 	entries: Array<{ uma: CatalogueUma; count: string }>
@@ -26,6 +28,7 @@ export function Wall({ entries, start = 20, label, colours }: {
 	// Each face opens her Encyclopedia page (early access).
 	const hrefs = useEncyclopediaHrefs()
 	const [all, setAll] = useState(false)
+	const limited = useRankingsLimited()
 	const shown = all ? entries : entries.slice(0, start)
 	return (
 		<>
@@ -63,11 +66,14 @@ export function Wall({ entries, start = 20, label, colours }: {
 					)
 				})}
 			</ol>
-			{entries.length > start && (
-				<button type="button" onClick={() => setAll(!all)} className="self-end px-1 text-[13px] font-semibold text-brand transition hover:text-brand/75">
-					{all ? `Show the top ${start}` : `Show all ${entries.length}`}
-				</button>
-			)}
+			{/* A free reader's wall was cut by the server at `start` (kit/limited.ts). */}
+			{limited
+				? entries.length >= start && <SupporterLink className="self-end px-1 text-[13px]" />
+				: entries.length > start && (
+					<button type="button" onClick={() => setAll(!all)} className="self-end px-1 text-[13px] font-semibold text-brand transition hover:text-brand/75">
+						{all ? `Show the top ${start}` : `Show all ${entries.length}`}
+					</button>
+				)}
 		</>
 	)
 }

@@ -19,6 +19,8 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { anyUnsavedForm, dropLastWrite, lastWrite, noteWrite } from "./adminUndo"
 import { authHeaders } from "./authToken"
 import { refreshCatalogueIfMounted } from "./catalogueRefresh"
+import type { LabDryRun, LabWrite } from "./labChanges"
+import type { LabScriptKind, LabScriptList, LabScriptRow } from "./labScripts"
 import { SiteAdminError, siteAdminFetch, type SiteAdminSchema } from "./siteAdminFetchCalls"
 import type {
 	AdminEdit, AdminList, AdminRecord, AttentionAnswer, BotMoment, ChangePage, DeletePreview, DismissedRow, ImpactAnswer, SaveBody,
@@ -82,6 +84,11 @@ function afterWrite(queryClient: QueryClient, resource: string): void {
 	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.resource(resource) })
 	void queryClient.invalidateQueries({ queryKey: [ROOT, "changes"] })
 	void queryClient.invalidateQueries({ queryKey: siteAdminKeys.attention })
+	// The Lab asks again whether its snapshot is behind (services/labSnapshot.ts).
+	void queryClient.invalidateQueries({ queryKey: [ROOT, "lab", "as-of"] })
+	// The date working (the Lab's Dates, X-ray's "Why this date") is held until
+	// told otherwise, and X-ray shows it with no Lab page mounted to notice.
+	void queryClient.invalidateQueries({ queryKey: [ROOT, "lab", "dates"] })
 }
 
 /**
@@ -130,6 +137,58 @@ export async function runBatch(queryClient: QueryClient, writes: BatchWrite[]): 
 	for (const resource of resources) afterWrite(queryClient, resource)
 	noteWrite({ kind: "batch", batch: answer.batch, resources, label: `${writes.length} changes made together` })
 	return answer
+}
+
+/**
+ * The Lab's change set, CHECKED and not saved (POST /site-admin/lab/dry-run):
+ * each write through the admin form's own validation, the calendar as it
+ * would be, and each record's current version for the publish. Writes
+ * nothing, so nothing is noted for Ctrl+Z and nothing is read again.
+ */
+export function checkLab(writes: readonly LabWrite[], asOf: number | undefined, signal?: AbortSignal): Promise<LabDryRun> {
+	return siteAdminFetch<LabDryRun>("lab/dry-run", { method: "POST", body: { writes, as_of: asOf }, signal })
+}
+
+/**
+ * The Lab's change set, SAVED (POST /site-admin/lab/publish): the ONLY way a
+ * Lab change reaches the site, called by Review alone after a dry run of the
+ * same writes. One transaction, one History entry, one Undo, so it is noted
+ * for Ctrl+Z as one batch.
+ */
+export async function publishLab(queryClient: QueryClient, writes: readonly LabWrite[], note: string): Promise<{ batch: string; results: unknown[] }> {
+	const answer = await siteAdminFetch<{ batch: string; results: unknown[] }>("lab/publish", { method: "POST", body: { writes, note } })
+	const resources = [...new Set(writes.map((write) => write.resource))]
+	for (const resource of resources) afterWrite(queryClient, resource)
+	// The Lab reads its own data again now: the sheet behind Review shows what was saved.
+	void queryClient.invalidateQueries({ queryKey: [ROOT, "lab"] })
+	noteWrite({ kind: "batch", batch: answer.batch, resources, label: `${writes.length} ${writes.length === 1 ? "change" : "changes"} from the Lab` })
+	return answer
+}
+
+/** The Lab's shared scripts, as services/labSnapshot.ts keys them (`labKeys.scripts`). */
+const LAB_SCRIPTS = [ROOT, "lab", "scripts"] as const
+
+/**
+ * Save a Lab script for the team (POST), or change one (PATCH with its id).
+ * The server names the caller as its saver and stores the text; it never
+ * runs it. Not content, so nothing else is read again (`afterWrite` is not
+ * called). A write all the same, so Ctrl+Z is told and stops here.
+ */
+export async function saveLabScript(queryClient: QueryClient, body: { name: string; kind: LabScriptKind; source: string }, id?: number): Promise<LabScriptRow> {
+	const row = await siteAdminFetch<LabScriptRow>(id === undefined ? "lab/scripts" : `lab/scripts/${id}`, { method: id === undefined ? "POST" : "PATCH", body })
+	// The answer is the row as it now stands (a change by an owner makes the owner its saver): put it in the list now.
+	queryClient.setQueryData<LabScriptList>(LAB_SCRIPTS, (held) => held && { ...held, scripts: [row, ...held.scripts.filter((item) => item.id !== row.id)] })
+	void queryClient.invalidateQueries({ queryKey: LAB_SCRIPTS })
+	noteWrite({ kind: "blocked", reason: "Ctrl+Z doesn't undo saving a script. Open it in Scripts and save it the way it was." })
+	return row
+}
+
+/** Remove a shared script. Nothing keeps a copy. */
+export async function removeLabScript(queryClient: QueryClient, id: number): Promise<void> {
+	await siteAdminFetch(`lab/scripts/${id}`, { method: "DELETE" })
+	queryClient.setQueryData<LabScriptList>(LAB_SCRIPTS, (held) => held && { ...held, scripts: held.scripts.filter((item) => item.id !== id) })
+	void queryClient.invalidateQueries({ queryKey: LAB_SCRIPTS })
+	noteWrite({ kind: "blocked", reason: "Ctrl+Z doesn't bring back a removed script." })
 }
 
 export async function fetchDeletePreview(resource: string, id: number): Promise<DeletePreview> {
@@ -188,6 +247,25 @@ export async function runAction(queryClient: QueryClient, resource: string, name
 }
 
 /** The command bar's record search. */
+/**
+ * "Planned by" for the banners a page draws (the figures, FiguresLayer.tsx):
+ * the Django admin list's own column, found by its name, for these ids. An
+ * API whose list has no such column answers nothing, and no pill is drawn.
+ */
+export async function fetchPlannedBy(resource: string, ids: readonly string[], signal?: AbortSignal): Promise<Record<string, string>> {
+	const list = await siteAdminFetch<AdminList>(`${resource}?id__in=${ids.join(",")}`, { signal })
+	const at = list.columns.findIndex((column) => column.name === "planned_by")
+	if (at < 0) return {}
+	const wanted = new Set(ids)
+	const answer: Record<string, string> = {}
+	for (const row of list.rows) {
+		const cell = row.cells[at]
+		// Only the rows asked for: a server that ignored the filter must not label the wrong banner.
+		if (wanted.has(String(row.id)) && (typeof cell === "string" || typeof cell === "number")) answer[String(row.id)] = String(cell)
+	}
+	return answer
+}
+
 export function searchRecords(query: string, signal?: AbortSignal): Promise<{ groups: SearchGroup[] }> {
 	return siteAdminFetch(`search?q=${encodeURIComponent(query)}`, { signal })
 }

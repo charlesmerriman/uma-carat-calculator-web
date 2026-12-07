@@ -130,49 +130,6 @@ export const WHITE_DAY_CARATS = 500
 const WHITE_DAY_MONTH = 2
 const WHITE_DAY_DAY = 14
 
-// ── Game event "throughout" carats ────────────────────────────────────────────
-//
-// A GameEvent's `carats_throughout` is a pool the event pays out gradually over
-// its banner's run rather than as a lump. All three offsets below exist to
-// reconstruct the BANNER's window from the event row the API hands us, because
-// the source sheet's decay curve runs over the banner, not the event.
-
-/**
- * Days an event's `end_date` trails its banner's own end date.
- *
- * LEGACY ENGINE ONLY. It used this to strip the API's padding back off and
- * recover the banner window the throughout curve runs over. The ledger engine
- * doesn't need it: `income_ledger` serves `throughout_end` with the buffer
- * already removed, and the live value is admin-editable
- * (`CalculationConstants.game_event_end_buffer_days`) rather than duplicated
- * across two repositories.
- *
- * Delete this with `useBannerResources`.
- */
-const GAME_EVENT_END_DATE_BUFFER_DAYS = 4
-
-/**
- * Extra days trimmed off the banner's end before the decay curve is measured,
- * so the pool reaches zero slightly BEFORE the banner closes rather than
- * exactly on its last second.
- *
- * Mirrors the source sheet's `end_date - ('Carat Calculator'!$G$25 + 1)`, where
- * G25 is its "Filter End Date / Days" setting (3, so the offset is 4).
- */
-const THROUGHOUT_END_OFFSET_DAYS = 4
-
-/**
- * Grace period on the crediting filter: a banner's throughout carats count
- * toward a projection checkpoint if the banner ends no more than this many days
- * AFTER it. Mirrors the sheet's `>= rowEnd - $AQ$32`, described there as
- * letting the filter "get data from other banners with similar end dates".
- *
- * Fitted to 4 by matching the sheet's published per-banner figures; its own
- * settings cell reads 3, so one of the offsets above may be absorbing a day.
- * Confirm before treating this as authoritative.
- */
-export const THROUGHOUT_FILTER_GRACE_DAYS = 4
-
 // ── Pull costs ────────────────────────────────────────────────────────────────
 
 /**
@@ -355,13 +312,7 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	support_rate_up_rate_1: 0.0375,
 	support_rate_up_pool_1: 0.05,
 
-	throughout_end_offset_days: THROUGHOUT_END_OFFSET_DAYS,
-	throughout_filter_grace_days: THROUGHOUT_FILTER_GRACE_DAYS,
-	throughout_decay_k: 2,
-	throughout_decay_linear_slope: 0.8,
-
 	prediction_factor: 0.664,
-	game_event_end_buffer_days: GAME_EVENT_END_DATE_BUFFER_DAYS,
 
 	cm_registration_opens_hours: -72,
 	cm_round_two_hours: 48,

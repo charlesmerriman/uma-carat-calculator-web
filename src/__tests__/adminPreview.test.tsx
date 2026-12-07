@@ -51,7 +51,6 @@ describe("the catalogue with previews laid over it", () => {
 		umaBannerData: [umaBanner],
 		supportBannerData: [],
 		stepUpBannerData: [],
-		gameEventsData: [],
 		championsMeetingData: [{ id: 5, name: "Taurus Cup" }],
 		leagueOfHeroesData: [],
 		organizedTimelineData: [

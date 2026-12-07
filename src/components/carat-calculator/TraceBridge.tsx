@@ -6,14 +6,15 @@
  * the same inputs useBannerProjection takes) and hands it to the editor card
  * (components/admin/traceStore.ts). It draws nothing. A player never has a
  * selection, so it does nothing for them.
+ * What it works out is incomeTraces.ts (`traceFor`), a plain function, so the
+ * tests run the code that ships.
  */
 
 import { useEffect } from "react"
 import { useCalculatorData } from "../../services/CalculatorContext"
-import { plannedBannerTimeline } from "../../utils/bannerHelpers"
-import { createIncomeProjection } from "../../utils/incomeProjection"
 import { useAdminSelection } from "../admin/adminSelection"
 import { publishTrace } from "../admin/traceStore"
+import { traceFor } from "./incomeTraces"
 
 export const TraceBridge = () => {
 	const selection = useAdminSelection()
@@ -25,24 +26,10 @@ export const TraceBridge = () => {
 
 	useEffect(() => {
 		if (id === null || !userStatsData) return
-		const banner = userPlannedBannerData[Number(id)]
-		const timeline = banner ? plannedBannerTimeline(banner) : null
-		if (!timeline?.end_date) {
-			publishTrace(null)
-			return
-		}
-		const projection = createIncomeProjection({
+		publishTrace(traceFor(id, {
 			userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-			anniversaryEventData, userPlannedPurchaseData, incomeLedger, constants: calculationConstants,
-		})
-		publishTrace({
-			id,
-			title: timeline.name,
-			end: timeline.end_date,
-			breakdown: projection.incomeBreakdownTo(new Date(timeline.end_date)),
-			clubRankId: userStatsData.club_rank ?? null,
-			teamTrialsRankId: userStatsData.team_trials_rank ?? null,
-		})
+			anniversaryEventData, userPlannedPurchaseData, incomeLedger, constants: calculationConstants, userPlannedBannerData,
+		}))
 	}, [
 		id, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,

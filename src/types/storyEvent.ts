@@ -4,9 +4,9 @@
  * Four kinds share one shape (`kind`): the game's limited-time story event that
  * runs with a banner, a main story chapter, an anniversary's missions and a
  * special (fan) event. Each gives away free ("welfare") support cards, and a
- * main story chapter sometimes an uma outfit too. Display only: nothing here
- * touches the projection (GameEvent carries the income), and the cards never
- * reach selector eligibility, which reads banner cards only. Mirrors the API's
+ * main story chapter sometimes an uma outfit too. The planner's income comes
+ * from the same rows through the API's ledger, never from here, and the cards
+ * never reach selector eligibility, which reads banner cards only. Mirrors the API's
  * StoryEventSerializer (views/story_event.py). notes/story-events-plan.md and
  * notes/story-events-plan-2.md (the other kinds).
  */
@@ -71,7 +71,15 @@ export interface StoryEvent {
 	 * (api #302), which sent story events only: read it through
 	 * `storyEventKind()`, never directly.
 	 */
-	kind?: StoryEventKind
+	kind?: StoryEventKind | string
+	/**
+	 * A kind from the API's Event kinds table (a login gift, a Trainer Skill
+	 * Test) brings its own label and its place among a banner's events. Null
+	 * for the four built-in kinds, whose words live in utils/storyEvents.ts;
+	 * absent from an API older than the Carat Data Sheet rework.
+	 */
+	kind_label?: string | null
+	kind_order?: number | null
 	/** The game's id for the event, unique within its kind; null for one an editor made by hand. */
 	game_id: number | null
 	/** Global's name, else the editors' working name, else "" (shown as the kind's label). */

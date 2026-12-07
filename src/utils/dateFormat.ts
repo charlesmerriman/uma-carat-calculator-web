@@ -55,6 +55,22 @@ export function formatDate(dateStr: string | null | undefined): string {
 	return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`
 }
 
+/**
+ * An API date as `YYYY-MM-DD` (with `withTime`, `YYYY-MM-DD HH:MM` on a
+ * 24-hour clock): the form Google Sheets reads as a date in every locale.
+ * Only for text written OUT to a spreadsheet (the Lab's Copy for Sheets and
+ * CSV download, Daptrius 2026-12-04); the screen keeps `formatDate`. Same day
+ * and zone as `formatDate`, so a paste names the day the grid showed.
+ */
+export function formatSheetsDate(dateStr: string | null | undefined, withTime = false): string {
+	if (dateStr == null) return ""
+	const date = parseApiDate(dateStr)
+	if (!date) return dateStr
+	const pad = (value: number) => String(value).padStart(2, "0")
+	const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+	return withTime ? `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}` : day
+}
+
 /*
  * Times of day: the one place the site follows the VIEWER'S conventions
  * instead of a fixed format (owner, 2026-10-28). Their time zone, like

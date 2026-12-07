@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
@@ -25,6 +25,8 @@ const list = (section: string): WindowList => ({
 	search: section === "players" ? undefined : "Find a card or uma",
 	rows: NAMES.map((name, index) => ({ id: `id-${index}`, name, art: null, fill: 1 - index / 12, count: String(100 - index), share: "1%", movement: index === 0 ? 2 : undefined })),
 	moved: section === "guides" ? 3 : null,
+	// The PvP list stands in for a free reader's cut one (kit/limited.ts).
+	limited: section === "pvp",
 	settings:
 		section === "guides"
 			? [{ label: "List", options: [{ id: "overall", label: "Overall" }, { id: "umas", label: "Umas" }], value: "overall", onChange: (value) => chooseRankings("guides", { lens: value as "umas" }) }]
@@ -61,6 +63,14 @@ describe("RankingsDock", () => {
 		expect(container).toBeEmptyDOMElement()
 	})
 
+	it("offers the supporter link in place of the count on a free reader's cut list", () => {
+		act(() => pinRankings("pvp"))
+		renderDock()
+		const window = screen.getByRole("complementary", { name: "Rankings: PvP" })
+		expect(window).not.toHaveTextContent("Top 10 of")
+		expect(within(window).getByRole("link", { name: "Become a supporter to see more" })).toBeInTheDocument()
+	})
+
 	it("shows the pinned list's top ten, its context and the full page link", () => {
 		act(() => pinRankings("players"))
 		renderDock()
@@ -71,10 +81,11 @@ describe("RankingsDock", () => {
 		expect(screen.getByRole("link", { name: "Full page" })).toHaveAttribute("href", "/app/rankings?view=players")
 	})
 
-	it("switches section from its icon tabs, never drawing one the reader can't open", () => {
+	it("switches section from its icon tabs, every tab open to every reader", () => {
 		act(() => pinRankings("guides"))
 		renderDock()
-		expect(screen.queryByRole("button", { name: "Pull plans" })).not.toBeInTheDocument()
+		// Pull plans was guide editors only until 2026-12-02.
+		expect(screen.getByRole("button", { name: "Pull plans" })).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "PvP" }))
 		expect(screen.getByRole("complementary", { name: "Rankings: PvP" })).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: "PvP", pressed: true })).toBeInTheDocument()
@@ -153,18 +164,20 @@ describe("RankingsDock", () => {
 		expect(localStorage.getItem("rankings-pin")).toBeNull()
 	})
 
-	it("stays off the Rankings page and away from anyone without early access", () => {
+	it("stays off the Rankings page, and shows for a reader without early access too", () => {
 		act(() => pinRankings("guides"))
 		const { container, unmount } = renderDock({ path: "/app/rankings" })
 		expect(container).toBeEmptyDOMElement()
 		unmount()
-		expect(renderDock({ earlyAccess: false }).container).toBeEmptyDOMElement()
+		// Anyone may pin a tab since 2026-12-02; the server cuts a free reader's lists.
+		renderDock({ earlyAccess: false })
+		expect(screen.getByRole("complementary", { name: "Rankings: Guides" })).toBeInTheDocument()
 	})
 
-	it("shows the first tab for a pin on a tab this reader can't open", () => {
+	it("opens a Pull plans pin for any reader, editor or not", () => {
 		act(() => pinRankings("pull-plans"))
 		renderDock({ editor: false })
-		expect(screen.getByRole("complementary", { name: "Rankings: Guides" })).toBeInTheDocument()
+		expect(screen.getByRole("complementary", { name: "Rankings: Pull plans" })).toBeInTheDocument()
 	})
 })
 

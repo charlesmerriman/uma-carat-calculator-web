@@ -57,7 +57,7 @@ running spend total — it just stops carrying income.
 | `backend/calculatorapi/ledger.py` | Builds the flat dated timeline; served as `income_ledger` |
 | `utils/utcDates.ts` | `DATEDIF` / `EOMONTH` / `WEEKDAY` / `CEILING` equivalents, in UTC |
 | `utils/cumulativeIncome.ts` | One closed form per income source |
-| `utils/incomeLedger.ts` | Queries over the ledger (event lumps, race counts, throughout decay) |
+| `utils/incomeLedger.ts` | Queries over the ledger (event payouts, race counts) |
 | `utils/incomeProjection.ts` | `incomeTo(end)`, the campaign credits and the walk order, shared by the rows and the forecast chart |
 | `hooks/useBannerResources.ts` | The engine: income − spend, per banner |
 | `utils/caratForecast.ts` | The forecast chart's line: the same `incomeTo` per day, anchored to each row (see "The carat forecast") |
@@ -162,8 +162,7 @@ Each is a closed form from `today` to the banner's end date `E`.
 | Champions Meeting / LoH | Count of ledger rows × the user's rank payout | `AS42`/`AT42` |
 | 50-day login + Valentine's + White Day | Completed cycles, plus each gift the window reaches | `AU42` |
 | Misc earnings | Daily drip after a ramp-in; **monthly** figure ÷ 30 (the player's own `custom_misc_earnings_monthly` when set, else the constant; `miscEarningsMonthly`) | `AV42` |
-| Event lump rewards | Ledger rows with `now ≤ date ≤ E` | `AL42` |
-| Throughout carats | Decay curve, evaluated once from today | `AL43` |
+| Event rewards | Each event payout with `now ≤ instant ≤ E`; tickets and shards at the event's start | `AL42`/`AL43` (ours pays by the day; see "Event payouts") |
 | Campaign purchases | Paid carats (plus free carats for the webstore bonus), credited at the campaign's resolved **main part** start | `AM42`/`AY42` |
 
 **The daily rate is blended, not day-by-day.** The legacy engine walked each day
@@ -185,9 +184,16 @@ local reading makes estimates depend on the viewer's timezone.
 
 ## The ledger
 
-A flat, date-sorted row per reward instant, built server-side from `GameEvent`,
-`ChampionsMeeting` and `LeagueOfHeroes`. See `backend/docs/api-reference.md`
-(`IncomeLedgerRow`) for the field-by-field contract. Four things matter here:
+A flat, date-sorted row per reward instant, built server-side from the event rows
+(`StoryEvent` with `in_income` on), `ChampionsMeeting` and `LeagueOfHeroes`. See
+`backend/docs/api-reference.md` (`IncomeLedgerRow`) for the field-by-field contract. These
+things matter here:
+
+- **An event row may pay over several days.** `day_carats[i]` lands at `payouts[i]`, and
+  `eventCaratsInWindow` counts the days with `now <= instant <= E`, so a banner ending two
+  days into a four-day story event gets two days. Tickets and shards come at `date`. The
+  Uncap Crystals panel reads its event shards from the same ledger rows
+  (`useUncapCrystals`), so it can't disagree with the banner rows. See "Event payouts" below.
 
 - **`date` is when the reward lands** — an event's start; a race event's **end,
   less that kind's lead time**. A Champions Meeting pays out at the daily reset a
@@ -226,28 +232,33 @@ A flat, date-sorted row per reward instant, built server-side from `GameEvent`,
   every row, for the Timeline switch alone (it must find a skipped event to offer
   it back); never project from it. The switch is drawn only while the row's date is
   `>= today`, the same bound `raceEventsInWindow` uses.
-- **`throughout_end` is the linked banner's end**, with the game-event buffer
-  already removed, because the decay curve runs over the banner rather than the
-  event. The client no longer keeps its own copy of that constant.
 - **No row is filtered by "today" server-side.** The ledger is a set of dated
-  facts; the projection applies `today < date ≤ E` client-side so the whole
-  calculation shares one anchor.
+  facts; the projection applies its window client-side (`now ≤ instant ≤ E` for event
+  payouts, `today ≤ date ≤ E` for race rows) so the whole calculation shares one anchor.
 
-### The throughout curve
+### Event payouts
 
-An event's `carats_throughout` is a *pool*, not a lump. The curve blends a fast
-exponential early decay with a slower linear tail, taking whichever leg has more
-left — so it front-loads just after a banner opens and tapers after.
+Each event pays on the days the game pays it, and the backend dates every payout
+(`reward_schedule.py`), so the client only counts. The full rule and its worked table are
+in `notes/carat-data-sheet-plan.md` ("The income rule"); in short:
 
-It is evaluated **once, from today**, and the result credited whole to a single
-banner. An earlier model spread each pool across every banner window it
-overlapped, which made a banner's estimate depend on how the user had sliced
-their plan.
+- Day 1, at the event's start, pays `first_day_carats` plus the first share of the rest,
+  and every ticket and shard.
+- Days 2 to `payout_days` pay one share each, at the start's time of day or at the 15:00
+  UTC reset (`later_days_at`). Shares are whole numbers that add up exactly (2,160 over 4
+  days is 540 a day).
+- A Legend Race event pays each race's carats and shards at that race's start.
+- A payout counts toward a banner when `now <= instant <= E`. Only the banner's end is
+  read, so income stays a pure function of `E`, and a banner that overlaps an event is
+  credited the days already paid by its end.
 
-> The curve's shape (`throughout_decay_k`, `throughout_decay_linear_slope`) and
-> its two offsets are admin-editable. `ceilToTen` exists because the sheet's
-> `CEILING(..., 10)` is what its published figures are rounded to, and matching a
-> specific banner's 1,120 exactly is what confirmed the rest of the model.
+Worked example: a story event paying 540 a day for 4 days, starting Monday 22:00. A banner
+ending Wednesday 21:59 gets Monday's and Tuesday's 540 (1,080); one ending Saturday gets all
+2,160; a banner that ended before Monday gets none.
+
+> This replaced the "throughout" curve on 2026-12-02: `GameEvent` held one carat pool per
+> banner window, front-loaded by an exponential-plus-linear decay curve evaluated once from
+> today. Its four constants and `game_event_end_buffer_days` went with it.
 
 ---
 
@@ -663,9 +674,9 @@ series on one axis, and its job is the free balance the rows go red on.
 There is no longer a tiling requirement to satisfy — that was the old engine's
 step 7 and the source of most of its bugs.
 
-## Sheet parity
+## No sheet parity
 
-The numbers are not yet confirmed to match the spreadsheet end to end. The
-harness and the remaining known differences are documented in the `sheet-parity`
-skill (`.claude/skills/sheet-parity/SKILL.md`); the fetcher is
-`backend/scripts/fetch_sheet_parity_snapshot.py`.
+Since 2026-12-04 the site is its own source: the projection is no longer checked
+against the Google Sheet it grew out of, and the parity harness, its fixture and
+the snapshot fetcher are gone. A figure is debugged with the Lab and the planner's
+row breakdown in Admin view (`notes/data-lab-plan.md`).

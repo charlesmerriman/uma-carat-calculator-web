@@ -12,7 +12,8 @@ import { CopyTimelineLink } from "./CopyTimelineLink"
 import { BannerSection } from "./BannerSection"
 import { TimelineCard, TimelineCardHeader, TimelineCountdown } from "./TimelineCard"
 import type { DatedRelease } from "../../utils/dailyLegendRaces"
-import type { StoryEvent } from "../../types"
+import type { LegendRaceEvent, StoryEvent } from "../../types"
+import { LegendRaceEventRow } from "./LegendRaceEventRow"
 import {
 	buildWindowSections,
 	featuredTitle,
@@ -50,6 +51,15 @@ type BannerWindowCardProps = {
 	legendRaces?: DatedRelease[]
 	/** Story events running with a banner in this window: the row beneath the card. */
 	storyEvents?: StoryEvent[]
+	/** Limited-time Legend Race events starting in this window, one row each. */
+	legendRaceEvents?: LegendRaceEvent[]
+	/**
+	 * The Legend Race event a deep link names (?focus=legend-624), when this
+	 * card is the link's row. The landing and the highlight then go to that
+	 * event's bars beneath the card, not to the card: on a phone the card's top
+	 * leaves them a screen or two below the fold.
+	 */
+	focusedLegendEvent?: number | null
 } & TimelineFocusProps
 
 export function BannerWindowCard({
@@ -60,9 +70,14 @@ export function BannerWindowCard({
 	onAddBanner,
 	legendRaces = [],
 	storyEvents = [],
+	legendRaceEvents = [],
+	focusedLegendEvent = null,
 	focusRef,
 	isFocused = false,
 }: BannerWindowCardProps) {
+	// Only when the event really is beneath this card: otherwise the card keeps
+	// the landing, so a link can never scroll to nothing.
+	const legendTarget = legendRaceEvents.some((event) => event.id === focusedLegendEvent) ? focusedLegendEvent : null
 	const countdownLabel = getCountdownLabel(group.start_date, group.end_date, today)
 	// A campaign strip sits flush above the card, so the card's own top corners
 	// have to square off or the two render as separate boxes with a seam between.
@@ -90,7 +105,7 @@ export function BannerWindowCard({
 	const rateUpBanners = sections.flatMap((section) =>
 		section.supportWindow.banner_supports.filter((banner) => timelineNamedRateUps(banner).length > 0)
 	)
-	const hasStrip = storyEvents.length > 0 || rateUpBanners.length > 0
+	const hasStrip = storyEvents.length > 0 || rateUpBanners.length > 0 || legendRaceEvents.length > 0
 
 	// How each side of a staggered release differs from the window in the
 	// header, e.g. "Support banner starts 2026/10/27". A side that matches the
@@ -132,8 +147,8 @@ export function BannerWindowCard({
 		// beneath it, so the panel's corners on that side square off, or the two
 		// render as separate boxes with a seam between.
 		<TimelineCard
-			focusRef={focusRef}
-			isFocused={isFocused}
+			focusRef={legendTarget === null ? focusRef : undefined}
+			isFocused={legendTarget === null && isFocused}
 			panelClassName={`${attachedEvent ? "rounded-t-none" : ""} ${hasStrip ? "rounded-b-none" : ""}`}
 			before={attachedEvent && <AnniversaryEventStrip event={attachedEvent} stepUps={stepUps} />}
 			// Outside the panel, so the art row above can't grow.
@@ -142,9 +157,19 @@ export function BannerWindowCard({
 				hasStrip && (
 					<StoryEventStrip
 						events={storyEvents}
-						lead={rateUpBanners.map((banner) => (
-							<RateUpRow key={banner.id} banner={banner} label={rateUpBanners.length > 1 ? banner.name : null} />
-						))}
+						lead={[
+							...rateUpBanners.map((banner) => (
+								<RateUpRow key={banner.id} banner={banner} label={rateUpBanners.length > 1 ? banner.name : null} />
+							)),
+							...legendRaceEvents.map((event) => (
+								<LegendRaceEventRow
+									key={`legend-${event.id}`}
+									event={event}
+									focusRef={event.id === legendTarget ? focusRef : undefined}
+									isFocused={event.id === legendTarget && isFocused}
+								/>
+							)),
+						]}
 					/>
 				)
 			}

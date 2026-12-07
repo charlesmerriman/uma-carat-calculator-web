@@ -31,12 +31,20 @@ export const FREE_CARD_COPIES = 5
  * the row still draws.
  */
 export function storyEventKind(event: Pick<StoryEvent, "kind">): StoryEventKind {
-	return event.kind && event.kind in STORY_EVENT_KINDS ? event.kind : "story"
+	return event.kind && event.kind in STORY_EVENT_KINDS ? (event.kind as StoryEventKind) : "story"
 }
 
-/** The pill's words for an event's kind. */
-export function storyEventLabel(event: Pick<StoryEvent, "kind">): string {
-	return STORY_EVENT_KINDS[storyEventKind(event)].label
+/** The pill's words for an event's kind: the API's label for a kind from its
+ * Event kinds table, else the built-in kind's. */
+export function storyEventLabel(event: Pick<StoryEvent, "kind" | "kind_label">): string {
+	return event.kind_label || STORY_EVENT_KINDS[storyEventKind(event)].label
+}
+
+/** Where an event stacks under its banner: the four built-in kinds first, in
+ * their order, then the newer kinds in the order the API gives them. */
+function storyEventOrder(event: Pick<StoryEvent, "kind" | "kind_label" | "kind_order">): number {
+	if (event.kind_label) return Object.keys(STORY_EVENT_KINDS).length + (event.kind_order ?? 0)
+	return STORY_EVENT_KINDS[storyEventKind(event)].order
 }
 
 /** The umas an event gives; [] from an API older than the kinds. */
@@ -55,13 +63,13 @@ export function storyEventsByBanner(events: StoryEvent[]): Map<number, StoryEven
 		byBanner.set(event.banner_timeline, [...(byBanner.get(event.banner_timeline) ?? []), event])
 	}
 	for (const list of byBanner.values()) {
-		list.sort((a, b) => STORY_EVENT_KINDS[storyEventKind(a)].order - STORY_EVENT_KINDS[storyEventKind(b)].order)
+		list.sort((a, b) => storyEventOrder(a) - storyEventOrder(b))
 	}
 	return byBanner
 }
 
 /** The name a player reads: the API's, else the kind's label. Never the Japanese title. */
-export function storyEventName(event: Pick<StoryEvent, "name" | "kind">): string {
+export function storyEventName(event: Pick<StoryEvent, "name" | "kind" | "kind_label">): string {
 	return event.name.trim() || storyEventLabel(event)
 }
 
@@ -73,8 +81,16 @@ export function storyEventName(event: Pick<StoryEvent, "name" | "kind">): string
  * daily reset (Daptrius, 2026-11-20). Null when there is nothing to say (a
  * special event with no end date yet).
  */
-export function storyEventLine(event: Pick<StoryEvent, "kind" | "end_date">): string | null {
+export function storyEventLine(
+	event: Pick<StoryEvent, "kind" | "kind_label" | "start_date" | "end_date">
+): string | null {
 	const ends = event.end_date ? `Ends ${formatDate(event.end_date)}.` : null
+	// A newer kind (a login gift, a race mission) keeps dates of its own, which
+	// need not match its banner's: say when it starts and ends.
+	if (event.kind_label) {
+		const starts = event.start_date ? `Starts ${formatDate(event.start_date)}.` : null
+		return [starts, ends].filter(Boolean).join(" ") || null
+	}
 	switch (storyEventKind(event)) {
 		case "main_story":
 			return "Added with this banner. Read it any time."
@@ -90,12 +106,20 @@ export function storyEventLine(event: Pick<StoryEvent, "kind" | "end_date">): st
 const count = (amount: number, one: string, many: string) =>
 	`${amount.toLocaleString("en-US")} ${amount === 1 ? one : many}`
 
+/**
+ * The amounts a rewards line reads. The tickets are optional so one race of a
+ * Legend Race event, which pays none, is worded by the same function as the
+ * story rows it sits among in the strip (LegendRaceEventRow).
+ */
+type RewardAmounts = Pick<StoryEvent, "carat_amount" | "ssr_shard_amount" | "sr_shard_amount"> &
+	Partial<Pick<StoryEvent, "uma_ticket_amount" | "support_ticket_amount">>
+
 /** The event's rewards as chip labels, the non-zero ones only, carats first. */
-export function storyEventRewards(event: StoryEvent): string[] {
+export function storyEventRewards(event: RewardAmounts): string[] {
 	return [
 		[event.carat_amount, "carat", "carats"],
-		[event.uma_ticket_amount, "uma ticket", "uma tickets"],
-		[event.support_ticket_amount, "support ticket", "support tickets"],
+		[event.uma_ticket_amount ?? 0, "uma ticket", "uma tickets"],
+		[event.support_ticket_amount ?? 0, "support ticket", "support tickets"],
 		[event.ssr_shard_amount, "SSR shard", "SSR shards"],
 		[event.sr_shard_amount, "SR shard", "SR shards"],
 	]

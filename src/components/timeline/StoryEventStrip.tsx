@@ -1,5 +1,6 @@
 import { useAdminTarget } from "../../hooks/useAdminTarget"
-import { useId, useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react"
+import { useAdminTimelineEvents, type AdminTimelineEvents } from "../../services/adminTimelineEvents"
+import { useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpRight } from "lucide-react"
 import type { StoryEvent, StoryEventCard, StoryEventUma } from "../../types"
@@ -35,7 +36,7 @@ import { cardFrameArt } from "../../utils/cardFrame"
  * feature panels. The caller squares the panel's bottom corners to match.
  *
  * Display only. The rewards are the event's own, for reading; the planner's
- * income comes from elsewhere (GameEvent), so nothing here is counted twice.
+ * income comes from the API's ledger, so nothing here is counted twice.
  */
 export function StoryEventStrip({ events, lead }: {
 	events: StoryEvent[]
@@ -60,6 +61,7 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 	const umas = storyEventUmas(event)
 	const oshiIds = useOshiIds()
 	const adminTarget = useAdminTarget("storyevent", event.id)
+	const admin = useAdminTimelineEvents()
 	return (
 		<section
 			{...adminTarget}
@@ -83,25 +85,15 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 						{label}
 					</span>
 					{event.is_predicted && <PredictedBadge />}
+					{admin && (
+						<AdminEventControls admin={admin} id={event.id} shown={!admin.hidden.some((hidden) => hidden.id === event.id)} />
+					)}
 				</div>
 				<h4 className="mt-1 text-lg leading-snug font-semibold text-balance text-gray-100">{name}</h4>
 				{/* No claim date: players read it as the event's start (Daptrius,
 				    2026-11-18). The row sits under its banner, which carries the dates. */}
 				{line && <p className="mt-0.5 text-sm text-gray-400">{line}</p>}
-				{rewards.length > 0 && (
-					<div className="mt-2 flex flex-wrap items-center gap-1.5">
-						<span className="mr-0.5 text-xs font-semibold text-gray-400">Event rewards</span>
-						{rewards.map((reward) => (
-							<span
-								key={reward}
-								data-size="xs"
-								className="tl-pill border-gray-600 bg-gray-700 px-2.5 text-[13px] font-semibold whitespace-nowrap text-gray-100"
-							>
-								{reward}
-							</span>
-						))}
-					</div>
-				)}
+				<EventRewards rewards={rewards} />
 			</div>
 			{event.cards.length + umas.length > 0 && (
 				<div className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap md:flex-nowrap">
@@ -114,6 +106,30 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 				</div>
 			)}
 		</section>
+	)
+}
+
+/**
+ * "Event rewards" and what the event pays, a chip each (storyEventRewards
+ * words them). Shared by every row of the strip that pays something: a story
+ * event's row and each race of a Legend Race event (LegendRaceEventRow).
+ * Nothing when it pays nothing.
+ */
+export function EventRewards({ rewards }: { rewards: string[] }) {
+	if (rewards.length === 0) return null
+	return (
+		<div className="mt-2 flex flex-wrap items-center gap-1.5">
+			<span className="mr-0.5 text-xs font-semibold text-gray-400">Event rewards</span>
+			{rewards.map((reward) => (
+				<span
+					key={reward}
+					data-size="xs"
+					className="tl-pill border-gray-600 bg-gray-700 px-2.5 text-[13px] font-semibold whitespace-nowrap text-gray-100"
+				>
+					{reward}
+				</span>
+			))}
+		</div>
 	)
 }
 
@@ -307,5 +323,55 @@ function FreeRewardTile({ kind, id, href, art, name, title, purpose, mustGet, ta
 				"w-80"
 			)}
 		</>
+	)
+}
+
+/**
+ * Admin view only (`admin` is null for a player): whether players see this
+ * event, its switch, and "start a new event from this one". The admin's own
+ * controls (`data-admin-chrome`), so a click on them is theirs and a click
+ * anywhere else on the row still opens the editor card. Nothing is dimmed: the
+ * chip and the switch say it (notes/carat-data-sheet-plan.md, PR 8). `shown`
+ * is the caller's: a story event is shown unless it is in Admin view's hidden
+ * list, a Legend Race event by its own `on_timeline` (its payload sends all).
+ */
+export function AdminEventControls({ admin, id, shown }: { admin: AdminTimelineEvents; id: number; shown: boolean }) {
+	const [busy, setBusy] = useState(false)
+	const flip = async () => {
+		setBusy(true)
+		try {
+			await admin.setShown(id, !shown)
+		} finally {
+			setBusy(false)
+		}
+	}
+	return (
+		<span data-admin-chrome="" className="ml-auto flex items-center gap-3 text-xs font-semibold">
+			{!shown && (
+				<span className="rounded-full border border-admin px-2 py-px whitespace-nowrap text-admin">
+					Hidden from players
+				</span>
+			)}
+			<button
+				type="button"
+				onClick={() => admin.startFrom(id)}
+				className="whitespace-nowrap text-gray-300 transition hover:text-admin"
+			>
+				New from this
+			</button>
+			<button
+				type="button"
+				role="switch"
+				aria-checked={shown}
+				disabled={busy}
+				onClick={() => void flip()}
+				className="flex items-center gap-2 whitespace-nowrap text-gray-200 disabled:opacity-60"
+			>
+				Show on Timeline
+				<span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition ${shown ? "bg-admin" : "bg-gray-600"}`}>
+					<span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${shown ? "translate-x-4" : "translate-x-0.5"}`} />
+				</span>
+			</button>
+		</span>
 	)
 }

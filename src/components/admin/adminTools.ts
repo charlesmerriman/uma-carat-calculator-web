@@ -1,8 +1,8 @@
 /**
- * The admin window's tools for the page you are on (notes/admin-mode-plan.md,
+ * The admin bar's tools for the page you are on (notes/admin-mode-plan.md,
  * Design 1: "a thing that makes or changes several records at once is a window
  * tool on the page it shows up on"). A page registers its tools while it is
- * mounted, with `useAdminTools`, and the window lists them. Nothing is
+ * mounted, with `useAdminTools`, and the bar lists them: one that names the table it adds to (`adds`) under Add, the rest under Tools. Nothing is
  * registered while Admin view is off: the hook is a no-op then, so a player's
  * page does no admin work at all.
  */
@@ -16,7 +16,7 @@ export interface AdminTool {
 	label: string
 	icon?: LucideIcon
 	run: () => void
-	/** The resource the tool adds: the window hides it unless this account may add one. */
+	/** The resource the tool adds: the bar lists it under Add, and hides it unless this account may add one. */
 	adds?: string
 }
 

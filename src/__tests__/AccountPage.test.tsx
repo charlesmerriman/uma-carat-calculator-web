@@ -108,9 +108,9 @@ function signedIn(acct: Account) {
 	auth.account = acct
 }
 
-function renderPage() {
+function renderPage(path = '/account') {
 	return render(
-		<MemoryRouter initialEntries={['/account']}>
+		<MemoryRouter initialEntries={[path]}>
 			<TestQueryProvider>
 				<AccountPage />
 			</TestQueryProvider>
@@ -626,3 +626,19 @@ describe('AccountPage gallery', () => {
 	})
 })
 
+describe('AccountPage deep link', () => {
+	// The bell's "Settings" link. A client-side navigation never scrolls to a
+	// #hash by itself, so the page does it once the section exists.
+	it('scrolls to the notifications section from /account#notifications', () => {
+		const scrolled: Element[] = []
+		const original = Element.prototype.scrollIntoView
+		Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
+		try {
+			signedIn(account())
+			renderPage('/account#notifications')
+			expect(scrolled.map((el) => el.id)).toEqual(['notifications'])
+		} finally {
+			Element.prototype.scrollIntoView = original
+		}
+	})
+})

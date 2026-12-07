@@ -6,6 +6,12 @@
  *              (an add: `id` null, no place, so the card opens in the middle)
  *   a tool     a window tool with a screen of its own ("confirm-dates")
  *
+ * X-RAY IS DECIDED HERE, ONCE (adminXray.ts). A click on the page with the
+ * bar's X-ray switch on makes a selection flagged `xray`, and the card draws
+ * the read-only X-ray window for it. The flag is the selection's, so flipping
+ * the switch never swaps an open editor for a window, and "Open the record"
+ * is an ordinary `openAdminEditor`.
+ *
  * A tiny external store, small on purpose: the Timeline's tools (main bundle)
  * open things through it, and the card that reads it lives in the lazy admin
  * chunk.
@@ -20,6 +26,7 @@
 
 import { useSyncExternalStore } from "react"
 import type { WireValue } from "../../types/siteAdmin"
+import { adminXrayIsOn } from "./adminXray"
 
 export interface ScreenBox {
 	top: number
@@ -41,7 +48,7 @@ export interface EditorSeed {
 }
 
 export type AdminSelection =
-	| { kind: "record"; resource: string; id: string | null; rect: ScreenBox | null; initial?: Record<string, string>; seed?: EditorSeed }
+	| { kind: "record"; resource: string; id: string | null; rect: ScreenBox | null; initial?: Record<string, string>; seed?: EditorSeed; xray?: boolean }
 	| { kind: "tool"; tool: string }
 
 let selection: AdminSelection | null = null
@@ -78,7 +85,12 @@ export function currentAdminSelection(): AdminSelection | null {
 
 /** The layer's click: a record, and where it is on screen. */
 export function selectAdminTarget(next: { resource: string; id: string; rect: ScreenBox } | null, force = false): boolean {
-	return set(next ? { kind: "record", ...next } : null, force)
+	return set(next ? { kind: "record", ...next, xray: adminXrayIsOn() } : null, force)
+}
+
+/** X-ray on a record named inside the X-ray window (a step's "measured from"): no place on screen. */
+export function openAdminXray(resource: string, id: string): void {
+	set({ kind: "record", resource, id, rect: null, xray: true })
 }
 
 /**

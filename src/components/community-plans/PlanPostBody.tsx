@@ -155,7 +155,7 @@ function StagedRows({ post }: { post: PlanPost }) {
 		)
 	}
 
-	return <PlanRows rows={post.rows} action={action} />
+	return <PlanRows rows={post.rows} action={action} linkArt />
 }
 
 /** Copy to my plans, Copy link, and Report (or Take down, on your own). */

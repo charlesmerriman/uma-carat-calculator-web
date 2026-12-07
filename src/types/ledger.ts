@@ -27,12 +27,6 @@ export interface IncomeLedgerRow {
 	name: string
 	is_predicted: boolean
 	/**
-	 * End of the curve a `carats_throughout` pool decays over: the linked
-	 * BANNER's end, with the game-event buffer already removed by the backend.
-	 * Null on rows carrying no throughout pool.
-	 */
-	throughout_end: string | null
-	/**
 	 * Which race event this is (its `cm_number` / `loh_number`), and null on
 	 * `event` rows. The engine needs it because what a rank pays depends on
 	 * the event's number (`raceRewardAmount` in utils/incomeLedger). Absent on a
@@ -55,11 +49,17 @@ export interface IncomeLedgerRow {
 	 */
 	tickets_at?: string | null
 	shards_at?: string | null
+	/**
+	 * On an event row: the event's kind, and on a multi-day event the carats
+	 * each of `payouts` brings (backend `reward_schedule.py`). `carats` is then
+	 * the WHOLE event. Null / [] / absent otherwise, which means "all of
+	 * `carats` at `date`".
+	 */
+	event_kind?: string | null
+	day_carats?: number[]
 
 	/** Lump carats on `date`. */
 	carats: number
-	/** Pool spread across the event's life by the decay curve; not a lump. */
-	carats_throughout: number
 	uma_tickets: number
 	support_tickets: number
 	ssr_shards: number
@@ -76,7 +76,6 @@ export interface IncomeLedgerRow {
  */
 export interface ParsedLedgerRow extends IncomeLedgerRow {
 	parsedDate: Date
-	parsedThroughoutEnd: Date | null
 	/** `payouts` parsed; `[parsedDate]` when the row has none. */
 	parsedPayouts: Date[]
 	/** `tickets_at` / `shards_at` parsed; `parsedDate` when the row has none. */

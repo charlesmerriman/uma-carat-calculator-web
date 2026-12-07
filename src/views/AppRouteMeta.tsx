@@ -75,10 +75,11 @@ const META: Record<AppPath, RouteMeta> = {
 		title: "Collection",
 		description: "Your Uma Musume veterans, with their stats, aptitudes and skills, to link to your PvP teams and CM runs.",
 	},
-	// Early access only (Patreon supporters): noindex below, and not prerendered.
+	// Open to everyone, prerendered and indexed since 2026-12-02 (the top of each
+	// list free, the rest for supporters: notes/rankings-public-plan.md).
 	"/app/rankings": {
 		title: "Rankings",
-		description: "Which Uma Musume support cards and umas the PvP guides recommend most, across every guide or the next few events.",
+		description: "The Uma Musume banners players plan to pull on, what they build for PvP, and the support cards and umas the guides recommend most.",
 	},
 	// Open to everyone, prerendered and indexed since 2026-11-30 (PR 5 of
 	// notes/pull-plan-database-plan.md).
@@ -209,7 +210,6 @@ export const AppRouteMeta = () => {
 		encyclopediaNoindex ||
 			path === "shared" ||
 			path === "/app/collection" ||
-			path === "/app/rankings" ||
 			path === "/app/admin"
 	)
 	return null

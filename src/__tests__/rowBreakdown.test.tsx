@@ -1,0 +1,210 @@
+/**
+ * "Where this comes from" on a planner row (notes/data-lab-plan.md, PR 11).
+ *
+ * The claim under test is ONE sentence: what the account holds, plus the
+ * engine's income by the row's end, minus what the rows before it spend,
+ * is the row's own figure. The rows here come from the real hook's function
+ * (`projectBannerResources`) with every income source on, so if the engine
+ * ever charges or pays in a way the breakdown does not mirror, `agrees`
+ * goes false and this file fails.
+ *
+ * Then the card: it draws those sums, never lists parts that do not add up,
+ * and closes the ways a card with no scrim has to.
+ */
+import { fireEvent, render, screen, within } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { RowBreakdown } from "../components/carat-calculator/RowBreakdown"
+import { BALANCES, breakdownIsOpen, rowBreakdown, type BreakdownInputs } from "../components/carat-calculator/rowBreakdown"
+import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
+import { projectBannerResources } from "../hooks/useBannerResources"
+import type {
+	AnniversaryEvent, BannerTimeline, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
+	UserPlannedBanner, UserPlannedPurchase, UserStats,
+} from "../types"
+
+/** ISO instant N days from now (the hook reads the real clock), at the time banners end. */
+function day(n: number, time = "T21:59:59Z"): string {
+	const d = new Date()
+	d.setUTCDate(d.getUTCDate() + n)
+	return `${d.toISOString().split("T")[0]}${time}`
+}
+
+const stats = {
+	current_carat: 8400, current_paid_carat: 300, uma_ticket: 12, support_ticket: 7, uma_selector_ticket: 0,
+	support_selector_ticket: 0, include_purchases_in_projection: true, webstore_bonus: true, daily_carat: true,
+	training_pass: true, misc_earnings: true, monthly_shop_tickets: true, spend_tickets_on_banners: true,
+	discounted_paid_pulls: false, full_price_paid_pulls: true, club_rank: 1, team_trials_rank: 1,
+	champions_meeting_rank: 1, league_of_heroes_rank: 1, ssr_crystals: 0, sr_crystals: 0, ssr_shards: 0, sr_shards: 0,
+} as unknown as UserStats
+
+const rank = { id: 1, name: "Rank", income_amount: 3000, uma_ticket_amount: 2, support_ticket_amount: 1, ssr_shard_amount: 5, sr_shard_amount: 3 }
+
+const ledgerRow = (overrides: Partial<IncomeLedgerRow>): IncomeLedgerRow => ({
+	date: day(5), kind: "event", source_id: 1, name: "Event", is_predicted: false,
+	event_number: null, carats: 0, uma_tickets: 0, support_tickets: 0, ssr_shards: 0,
+	ssr_crystals: 0, sr_shards: 0, sr_crystals: 0, ...overrides,
+})
+
+function timeline(id: number, name: string, startDay: number, endDay: number): BannerTimeline {
+	return {
+		id, name, banner_category: "standard", start_date: day(startDay, "T22:00:00Z"), end_date: day(endDay), is_predicted: false,
+		jp_start_date: null, jp_end_date: null, global_start_date: day(startDay, "T22:00:00Z"), global_end_date: day(endDay),
+		schedule_offset_days: 0, applied_offset_days: 0, image: "",
+	} as BannerTimeline
+}
+
+const uma = (id: number, name: string, start: number, end: number, pulls: number, extra: Partial<UserPlannedBanner> = {}) => ({
+	id, user: 1, number_of_pulls: pulls, reserved_copies: 0,
+	banner_uma: { id, name, admin_comments: "", umas: [], free_pulls: 0, is_recommended: false, banner_timeline: timeline(id, name, start, end) },
+	...extra,
+}) as UserPlannedBanner
+
+const support = (id: number, name: string, start: number, end: number, pulls: number) => ({
+	id, user: 1, number_of_pulls: pulls, reserved_copies: 0,
+	banner_support: { id, name, admin_comments: "", support_cards: [], free_pulls: 0, is_recommended: false, banner_timeline: timeline(id, name, start, end) },
+}) as UserPlannedBanner
+
+// In the plan's order, which is NOT the order they start in: the walk sorts them.
+const PLAN: UserPlannedBanner[] = [
+	uma(1, "Second Uma", 14, 24, 60),
+	uma(2, "First Uma", 2, 12, 100),
+	support(3, "A Support", 20, 30, 80),
+	// Left out of the projection: it shows what it would cost and commits nothing.
+	uma(4, "Left Out", 5, 15, 200, { excluded_from_projection: true }),
+	uma(5, "Last Uma", 40, 50, 30),
+]
+
+const INPUTS: BreakdownInputs = {
+	userStatsData: stats,
+	clubRankData: [{ id: 1, name: "Club", income_amount: 3000 }] as ClubRank[],
+	teamTrialsRankData: [{ id: 1, name: "TT", income_amount: 2500 }] as TeamTrialsRank[],
+	championsMeetingRankData: [rank] as unknown as ChampionsMeetingRank[],
+	leagueOfHeroesRankData: [rank] as unknown as LeagueOfHeroesRank[],
+	anniversaryEventData: [] as AnniversaryEvent[],
+	userPlannedPurchaseData: [] as UserPlannedPurchase[],
+	incomeLedger: [
+		ledgerRow({ source_id: 11, name: "Story event", date: day(4, "T22:00:00Z"), carats: 1200, uma_tickets: 3 }),
+		ledgerRow({ source_id: 12, name: "Login campaign", date: day(18, "T22:00:00Z"), carats: 500, support_tickets: 2 }),
+		ledgerRow({ source_id: 21, kind: "champions_meeting", name: "CM", date: day(9), event_number: 55 }),
+		ledgerRow({ source_id: 22, kind: "league_of_heroes", name: "LoH", date: day(25), event_number: 20 }),
+	],
+	constants: DEFAULT_CONSTANTS,
+	userPlannedBannerData: PLAN,
+}
+
+const ROWS = projectBannerResources(INPUTS).rows
+
+vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorData: () => ({ ...INPUTS, calculationConstants: INPUTS.constants }),
+}))
+
+describe("a row's breakdown", () => {
+	it("comes to the row's own figure, for every row and every balance", () => {
+		for (const index of PLAN.keys()) {
+			const model = rowBreakdown(index, INPUTS, ROWS)
+			expect(model, `row ${index}`).not.toBeNull()
+			for (const { key, field } of BALANCES) {
+				const side = model!.sides[key]
+				expect(side.agrees, `row ${index}, ${key}`).toBe(true)
+				expect(side.total).toBe(ROWS[index][field])
+				expect(side.held + side.income - side.spentTotal).toBeCloseTo(side.total, 6)
+				// The lines are the income, and the listed banners are the spending.
+				expect(side.lines.reduce((sum, line) => sum + line.amount, 0)).toBeCloseTo(side.income, 6)
+				expect(side.spent.reduce((sum, item) => sum + item.amount, 0)).toBe(side.spentTotal)
+				for (const line of side.lines) {
+					if (line.entries.length > 0) expect(line.entries.reduce((sum, entry) => sum + entry.amount, 0)).toBeCloseTo(line.amount, 6)
+				}
+			}
+		}
+	})
+
+	it("counts the banners charged before it, in the order they start, and never one left out", () => {
+		// "Second Uma" is first in the plan and second to start: only "First Uma" spends before it.
+		expect(rowBreakdown(0, INPUTS, ROWS)!.sides.carats.spent.map((item) => item.name)).toEqual(["First Uma"])
+		expect(rowBreakdown(1, INPUTS, ROWS)!.sides.carats.spent).toEqual([])
+		// The last banner: everything before it bar the row left out of the projection.
+		const last = rowBreakdown(4, INPUTS, ROWS)!.sides
+		expect(last.carats.spent.map((item) => item.name)).not.toContain("Left Out")
+		expect(ROWS[3].freeCaratsSpent).toBeGreaterThan(0)
+		// Tickets are spent by the banners of their own kind.
+		expect(last.umaTickets.spent.every((item) => item.name.endsWith("Uma"))).toBe(true)
+		expect(last.supportTickets.spent.map((item) => item.name)).toEqual(["A Support"])
+	})
+
+	it("says so when the sums do not come to the row", () => {
+		const off = ROWS.map((row, index) => (index === 0 ? { ...row, freeCarats: row.freeCarats + 500 } : row))
+		const sides = rowBreakdown(0, INPUTS, off)!.sides
+		expect(sides.carats.agrees).toBe(false)
+		expect(sides.umaTickets.agrees).toBe(true)
+	})
+
+	it("has nothing for a row with no banner, or one that has ended", () => {
+		expect(rowBreakdown(9, INPUTS, ROWS)).toBeNull()
+		const ended = { ...INPUTS, userPlannedBannerData: [uma(1, "Gone", -20, -3, 10)] }
+		expect(rowBreakdown(0, ended, projectBannerResources(ended).rows)).toBeNull()
+	})
+
+	it("is offered only in Admin view, for now", () => {
+		expect(breakdownIsOpen(false)).toBe(false)
+		expect(breakdownIsOpen(true)).toBe(true)
+	})
+})
+
+describe("the breakdown card", () => {
+	const anchor = { top: 100, left: 300, right: 500, bottom: 144 }
+	const onClose = vi.fn()
+	beforeEach(() => onClose.mockClear())
+	const open = (extra: Partial<Parameters<typeof RowBreakdown>[0]> = {}) => render(<RowBreakdown index={0} rows={ROWS} anchor={anchor} sheet={false} onClose={onClose} {...extra} />)
+
+	it("lays the figure out as three sums and ends on the row's figure", () => {
+		open()
+		const card = screen.getByRole("dialog", { name: "Second Uma" })
+		const side = rowBreakdown(0, INPUTS, ROWS)!.sides.carats
+		expect(within(card).getByText("You have now").nextSibling).toHaveTextContent("8,400")
+		expect(within(card).getByText(/^Income by /).nextSibling).toHaveTextContent(`+${Math.round(side.income).toLocaleString("en-US")}`)
+		expect(within(card).getByText("Spent on earlier banners").nextSibling).toHaveTextContent(`-${Math.round(side.spentTotal).toLocaleString("en-US")}`)
+		// The same figure the row shows: rounded down to the ten below.
+		expect(within(card).getByText(/^Carat Est\. by /).nextSibling).toHaveTextContent((Math.floor(side.total / 10) * 10).toLocaleString("en-US"))
+		// Written for players: no admin link unless the caller hands one in.
+		expect(within(card).queryByRole("button", { name: "Open the trace" })).toBeNull()
+	})
+
+	it("opens a dated line to its entries, and switches balance", () => {
+		open()
+		const events = screen.getByRole("button", { name: /Event rewards/ })
+		expect(events).toHaveAttribute("aria-expanded", "false")
+		expect(screen.queryByText("Story event")).toBeNull()
+		fireEvent.click(events)
+		expect(screen.getByText("Story event")).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole("tab", { name: "Uma tickets" }))
+		expect(screen.getByRole("tab", { name: "Uma tickets" })).toHaveAttribute("aria-selected", "true")
+		expect(screen.getByText("You have now").nextSibling).toHaveTextContent("12")
+		expect(screen.getByText(/^Uma tickets by /)).toBeInTheDocument()
+	})
+
+	it("lists no parts when they do not add up to the row", () => {
+		const off = ROWS.map((row, index) => (index === 0 ? { ...row, freeCarats: row.freeCarats + 500 } : row))
+		open({ rows: off })
+		expect(screen.getByText(/don't add up/)).toBeInTheDocument()
+		expect(screen.queryByText(/^Income by /)).toBeNull()
+		expect(screen.queryByText("Daily carats")).toBeNull()
+	})
+
+	it("closes on Escape, on its button and on a press outside, and not on a press inside", () => {
+		open()
+		fireEvent.pointerDown(screen.getByText("You have now"))
+		expect(onClose).not.toHaveBeenCalled()
+		fireEvent.keyDown(document, { key: "Escape" })
+		fireEvent.click(screen.getByRole("button", { name: "Close" }))
+		fireEvent.pointerDown(document.body)
+		expect(onClose).toHaveBeenCalledTimes(3)
+	})
+
+	it("carries the link to the admin's trace only when it is handed one", () => {
+		const onOpenTrace = vi.fn()
+		open({ onOpenTrace })
+		fireEvent.click(screen.getByRole("button", { name: "Open the trace" }))
+		expect(onOpenTrace).toHaveBeenCalledTimes(1)
+	})
+})

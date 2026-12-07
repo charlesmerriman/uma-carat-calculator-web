@@ -1258,6 +1258,11 @@ takes. Plan and decisions: workspace-root `legend-races-plan.md`.
   cannot resize the art. It reads "join" until the batch is out and "joined" after. It
   links to `?release=<id>`; the page card links back with a `banner` focus. A full-width marker card was tried first and floated between unrelated
   cards. The pill uses the `--color-legend-race` token.
+- **A limited-time Legend Race event's card is the link to its bars on the Timeline**
+  (`LegendRaceEvents`, the owner 2026-12-02): one link, in the heading, whose `::after` is
+  stretched over the card, to `?focus=legend-<id>`. No link when the Timeline doesn't draw the
+  event (`banner_timeline` null, or `on_timeline` false). The bars link back with `?event=<id>`.
+  timeline.md ("A Legend Race event is a bar per race") has the Timeline's side.
 - **The oshi strip reads the covered oshis only** (`oshis.slice(0, oshi_slots)`), the
   same cut as the account picture.
 - **Head tags come from `AppRouteMeta`**, which reads the site page as an OPTIONAL read
@@ -1272,28 +1277,23 @@ takes. Plan and decisions: workspace-root `legend-races-plan.md`.
 `/app/pvp`: one Champions Meeting or League of Heroes event at a time, with its guide
 (`GET /pvp-guides/<kind>/<id>`, `backend/docs/api-reference.md`, "PvP guides").
 
-- **Early access (owner, 2026-10-14): supporters and staff; each guide says what else is
-  open (owner, 2026-11-02, `notes/guide-visibility-plan.md`).** `usePvpAccess()`
-  (`hooks/usePvpAccess.ts`) says WHO: `open`, `pending` (the account is still loading, so a
-  supporter never sees the gate flash; `PvpGuidePage` draws only a "checking" line) or
-  `locked` (`account.early_access`, `benefits.early_access_for`: any paid tier, staff, or the
-  admin's grant). Each event's guide says WHAT, from `/calculator-data`: `guide_visibility`
-  (`"supporters"`, `"public"`, null for none or Private) and `guide_tools_public`. Locked,
-  the page still renders and opens a Public guide's Recommendations
-  (`guideOpenToEveryone`), and its My team, CM Runs and Gallery only with the switch
-  (`toolsOpenToEveryone`); nothing in code opens a guide any more (the rolling free guide
-  and `PVP_OPEN_CM_NUMBER` are gone). The event list offers only Public guides' events
-  (`lockedPvpEvents`, plus whichever event a link opened) and hides "Show past events" when
-  none of them is past; the team window knows only events with My team opened
-  (`lockedTeamEvents`) and its Team button shows only while one is on. Everything else
-  draws `PvpEarlyAccess` in its panel (a link to the nearest Public guide, sign in,
-  Patreon, or "link your Patreon on your account page"), and a locked guide is never
-  fetched. A bare `/app/pvp` skips the tab's remembered address while locked and lands on
-  `lockedLandingEvent` (the Public guide running now, else the next, else the latest). The
-  API refuses a Supporters guide and its comments itself (a 403 `supporters_only`, which
-  `usePvpGuide` reads as `locked` and the page draws as the card); My team and the Gallery
-  are page-only gates. The team window and the navbar's Team button follow the same
-  answer (`TeamDrawerProvider`'s `available`).
+- **Early access holds back ONE thing: a site guide set to Supporters** (Henry and the owner,
+  2026-12-03, `notes/guide-visibility-plan-2.md`; round 1 was `notes/guide-visibility-plan.md`).
+  `usePvpAccess()` (`hooks/usePvpAccess.ts`) says WHO: `open`, `pending` (the account is still
+  loading, so a supporter never sees the card flash; `PvpGuidePage` draws only a "checking"
+  line) or `locked` (`account.early_access`, `benefits.early_access_for`: any paid tier, staff,
+  or the admin's grant). Each event's guide says WHAT, from `/calculator-data`:
+  `guide_visibility` (`"supporters"`, `"public"`, null for none or Private). Locked, the page is
+  the supporter's page but for one panel: on Recommendations, with the site's guide chosen and
+  `guideForSupporters(event)`, the Site guide / Community guides switch is drawn and
+  `PvpEarlyAccess` under it (a link to the nearest Public guide, `nearestFreeGuideEvent`, sign
+  in, Patreon, or "link your Patreon on your account page"), and that guide is never fetched.
+  Every event is listed, My team, CM Runs (an account still) and the Gallery are open, a bare
+  `/app/pvp` lands where it does for a supporter, and the team window and the navbar's Team
+  button wait only for the account (`TeamDrawerProvider`'s `available`). The API refuses a
+  Supporters guide and its comments itself (a 403 `supporters_only`, which `usePvpGuide` reads
+  as `locked` and the page draws as the card). Nothing in code opens a guide (the rolling free
+  guide, `PVP_OPEN_CM_NUMBER` and the "My team and Gallery" switch are gone).
 
 - **The event lives in the URL**: `?event=cm-12` / `loh-7`, the event's database id
   (`utils/pvpEvent.ts`). `refForRaceEvent` is the ONE place that maps `event_type` to the
@@ -1621,10 +1621,10 @@ takes. Plan and decisions: workspace-root `legend-races-plan.md`.
   so a row's numbers always share one line. A blank cell is an en dash.
 - **"New since <previous event>"** is computed client-side (`newCardsBetween`): a card's
   first global banner start, between the nearest earlier event of either kind and this one.
-- **The mobile bar has four tabs, five with Rankings** (`navbar/navPlaces.ts`), each with
+- **The mobile bar has five tabs, Rankings the fifth for everyone** (`navbar/navPlaces.ts`), each with
   its name at every phone width; see "Screen bars".
-- **Local test content**: `python manage.py load_sheet_pvp_guides` in `backend/` fills the
-  local SQLite with the community sheet's guides (local only).
+- **Local test content**: `python manage.py pull_prod_content` in `backend/` copies prod's
+  guides into the local SQLite (the sheet loader was removed on 2026-12-04).
 
 ### The course map (`components/course/`)
 
@@ -1695,7 +1695,12 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   and capped at 240 px with the lit card under the strip so the strip keeps its room. Never
   `compact` (its padding shrinks the drawing); the caps are `CourseTrack`'s `maxHeightPx`. By its OWN remembered switch (`useStuckView`),
   never the in-place Strip | Track | Both: changing that while stuck resizes the block
-  above the reader and jumps the page. Desktop only. Every skill in the guide (`SkillCell`,
+  above the reader and jumps the page. **On a phone** (owner, 2026-12-07) the bar is the
+  phone's bare `compact` track alone, capped at 180 px, with no switch: it docks once the
+  phone track's foot (`data-phone-anchor`) passes the line, which there is the navbar's
+  pinned row. The line is measured from the shell's scroller only while it scrolls
+  (`shellScrollerOf`): below the shell the document scrolls, and measuring from the div
+  kept the bar from ever docking on tablets (web #611). Every skill in the guide (`SkillCell`,
   `SkillChip`, a mention, an uma's unique) lights the map while its detail is open.
 - **The overlay contract**: the strip draws the record, then `courseFacts(course)` plus any
   `overlays` (`{spans, markers}` in metres) and an optional `cursor` (a metre or a motion
@@ -1912,13 +1917,13 @@ Players' own PvP guides (notes/community-guides-plan.md, 2026-11-28), inside the
 Recommendations view, never a tab of their own (owner, 2026-11-27).
 
 - **The switch.** "Site guide / Community guides" is the first row of Recommendations, drawn
-  for every reader, guests included, since 2026-12-01 (early access before), wherever that view
-  is open to them: on a Supporters guide a locked reader gets the early-access card and no
-  switch (the owner's call). The site's guide is the default. `GuideSwitch` (in `PvpGuidePage`)
+  for every reader, guests included, on every event (2026-12-03; early access before
+  2026-12-01, and not on a Supporters guide's event until 2026-12-03): on a Supporters guide a
+  reader without early access gets the switch with the early-access card under it. The site's
+  guide is the default. `GuideSwitch` (in `PvpGuidePage`)
   shows the event's count from the list's own route (`useGuideFeed`, kept a minute).
 - **The address.** `?guides=community` is the list, `&guide=<public_id>` one guide, `&sort=new`
-  the list's other order (Top is the default and stays out of the address). A link to them for
-  a reader without access shows the early-access card. "Copy link" copies the post's
+  the list's other order (Top is the default and stays out of the address). "Copy link" copies the post's
   `/post/<public_id>` while a guide is open, else the list's address.
 - **One lazy chunk** (`loadCommunityGuides.ts`): the list, its rows and the reader. A row is the
   gallery's row with the guide's title leading, three lead umas (most stars first, from the API)
@@ -1960,6 +1965,11 @@ parameter reads as Recommendations and the tab is not drawn. "Copy link" never w
 The editor is one lazy chunk (`loadGuideEditor.ts`, like the forecast plot), keyed by the
 event, so switching events starts a fresh editor.
 
+- **Formatting help** (`editor/FormattingHelp.tsx`, 2026-12-01): a button in both strips (this
+  editor's and the community writer's) opening a non-modal window floating in a corner
+  (portalled to `<body>`, Escape or its X closes it). Its examples are drawn by the reader's own
+  components from an example document run through `hydrateGuide`, so they change when the
+  page's drawing does. A new mark or deck-note word gets an example there.
 - **One document, saved whole.** `hooks/useGuideDocument.ts` holds the guide as the API's
   document (`types/guideDocument.ts`: catalogue ids, `order` never sent, position is order),
   changes it with the pure edits in `utils/guideDocumentEdits.ts` (every edit a new
@@ -2299,14 +2309,26 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   never coloured text). The `--color-status-*` tokens (running, upcoming, ended, predicted)
   are `@theme`, redrawn for the light themes.
 
-- **Patreon only for now** (owner, 2026-10-27): `account.early_access` draws the page and its
-  navbar item (both bars, named at every width since 2026-11-24). Every `/rankings/*` route checks `benefits.early_access`
-  too. Not prerendered, not in the sitemap, `noindex` (`AppRouteMeta`), like the Skills page;
-  in the API's `visits.KNOWN_ROUTES` so landings count.
-- **Tabs, `?view=`**: Guides (default, no parameter), Pull plans (`pull-plans`, behind
-  the Raptive gate), PvP (`pvp`, with `?event=cm-21` like the PvP page) and Players
-  (`players`). One tab on screen. A tab the reader can't open is never drawn, and its `?view=`
-  falls back to the first tab. Every tab fetches through `useRankingsPayload(path)`. A tab's
+- **For everyone, cut for free readers** (owner, 2026-12-02, Henry's board post; Patreon only
+  before; `notes/rankings-public-plan.md`): the page and its navbar item for everyone, guests
+  included; prerendered, in the sitemap, indexed. Early access gets every list whole. Anyone
+  else gets each list cut **by the server** where "Show all" sits (10; Pull plans and the
+  favourites wall 20; the window 10), and "Become a supporter to see more"
+  (`kit/SupporterLink.tsx`, to the Patreon page) in its place. **The tag is the server's**:
+  each tab passes `isLimited(payload)` (`types/rankingsTabs.ts`) to `RankingsLimited`
+  (`kit/limited.ts`), which `RankedList`, `Wall` and `YourTeam` read; never the account. A
+  limited answer's `previous` holds only the rows sent, at their old index, null elsewhere, so
+  `movement()` works unchanged; PvP's `lookup` carries what a shown row opens. **Guides and
+  Pull plans are counted on the server for a free reader**: the filters ride in the query
+  string (`guideQuery`, `pullPlanQuery`), and the server's copies of `guideRankings.ts` and
+  `pullPlanRows` run the same fixtures (`src/__tests__/fixtures/guideRankingsParity.json`,
+  `pullPlanRowsParity.json`, copies of the api's). A free Guides answer never holds a deck
+  row: opened rows draw the server's totals (`CardRank.totals`, `rowTotals`), and under 30
+  counted decks it is `too_narrow` (one strategy, one tier and one guide is one deck).
+- **Tabs, `?view=`**: Pull plans (the landing tab, no parameter; owner, 2026-12-02), PvP
+  (`pvp`, with `?event=cm-21` like the PvP page), Players (`players`) and Guides (`guides`).
+  One tab on screen; an unknown `?view=` falls back to the first tab. Every tab fetches
+  through `useRankingsPayload(path)`, which refetches when early access changes. A tab's
   badge (`useSectionBadges`: events with a guide, the PvP event's short name) comes from the
   calculator's events, so no payload is fetched to draw the bar.
 - **PvP** (`PvpTab.tsx`), one event, picked on a sideways strip of event cards
@@ -2340,9 +2362,8 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   figures are STEPS and say so. A row opens to its pull spread (`spread`, labelled by
   `spreadLabel`; steps on a step-up) and "also planning" chips to each banner's Timeline card
   (its BannerTimeline, from the calculator's banners). "When the pulls fall due" is six divs (`monthShares`: this
-  month, the next four, Later), no chart library. **Hidden until Raptive approves** (Henry,
-  "similar to skills tab"): `useRankingsPullPlans()` (guide editors) and the API's
-  `views/rankings.sees_pull_plans`; un-gating is flipping both.
+  month, the next four, Later), no chart library. Open to everyone since 2026-12-02 (guide
+  editors only before, the Raptive gate); a free reader's band reads the server's `band`.
 - **Hourly**: each tab's payload is built at most once an hour on the server and never
   invalidated; the page says "Updated 40 minutes ago" from its `generated_at`, in the header
   for the open tab (`useReportUpdated`, `rankingsUpdated.ts`).
@@ -2367,7 +2388,8 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   snapshot "nothing pinned"). **A window over the page, never beside it**: the team window's
   mirror on the LEFT, 23rem wide, never taller than its ten rows; the page keeps its full
   width. Mounted in `AppShell` after the scroller, behind the loading gate, never in `Navbar`;
-  not drawn on the Rankings page or without early access. **Its own body, not the tab**:
+  not drawn on the Rankings page; anyone may pin (a free reader's lists are the server's ten,
+  with the supporter link in the footer). **Its own body, not the tab**:
   `WindowSources.tsx` ranks ONE list per section (Guides with every box ticked and the
   remembered lens; Pull plans by the remembered type and sort; PvP for the remembered event,
   umas or cards; Players' favourites) and the window draws four icon tabs, a context line
@@ -2435,8 +2457,8 @@ first, from 2026-11-12; `notes/encyclopedia-open-plan.md`).
   colours, a banner's status) live in `utils/encyclopedia.ts`, so the component files export
   components only.
 - **The navbar**: the Encyclopedia is everyone's fourth place since Selectors and Legend
-  Races moved into their screens' bars (2026-11-24), and Rankings the fifth for early
-  access. Its name shows at every desktop width now; see "Screen bars".
+  Races moved into their screens' bars (2026-11-24), and Rankings the fifth for everyone
+  (since 2026-12-02). Its name shows at every desktop width now; see "Screen bars".
 - **The catalogue is 106 KB on the wire** and the links and cards need it
   (`useEncyclopediaHrefs`). `HoverCardLayer` sits on every `/app` page, so it skips the load
   where no tile can open a card (`pageDrawsHoverCards`: the calculator and Selectors), and
@@ -2740,7 +2762,7 @@ page, although only the calculator reads these settings.
 could name, and two of them were icons without a word below 1536px on a desktop.
 
 - **The places are `navbar/navPlaces.ts`** (`NAV_PLACES`, `navPlacesFor`): Calculator,
-  Timeline, PvP, Encyclopedia, and Rankings for early access. One list for the phone bar and
+  Timeline, PvP, Encyclopedia and Rankings, for everyone. One list for the phone bar and
   the desktop bar. Each has an `isOpen(pathname)`, so a place stays lit on every page inside
   it. A new place is one entry there; something that is not a place (a setting, a link, the
   theme) goes in the menu (`SiteMenu`), never in the bar.
@@ -3160,9 +3182,8 @@ Pull plans players have posted (`notes/pull-plan-database-plan.md`, Design 6 to 
 canvas shots are in `notes/pull-plan-database/`). **Players see it as the Pull Plan
 Library** (renamed 2026-11-24, `notes/pull-plan-database-plan-2.md`): every visible string
 says that, while the folder, the components, the comments and `/app/plans` keep "Community
-plans" as the internal name. Site search still finds it by "community plans". Early access only until PR 5: the route
-exists, the page shows `SupportersFirstNote` without `account.early_access` or on the API's
-403, and it is noindex and out of `prerenderRoutes.ts` and the sitemap, like Rankings.
+plans" as the internal name. Site search still finds it by "community plans". Open to
+everyone, prerendered and indexed since 2026-11-30 (PR 5 of the plan).
 Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Navbar`).
 
 - **A list whose posts open in place**, never a side panel or a dialog (decision 8). The
@@ -3261,8 +3282,9 @@ Rules that follow from it:
 
 ## Admin mode (`components/admin/`)
 
-Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the backend's
-`/site-admin/`, `api-reference.md` "Admin mode").
+Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since the overhaul:
+`notes/admin-overhaul-plan.md`; the API is the backend's `/site-admin/`, `api-reference.md`
+"Admin mode").
 
 - **Two switches, one store** (`services/adminModeStore.ts`, `useSyncExternalStore`, server
   snapshot off for both): **Admin mode**, the menu's row (`SiteMenu`, shown only when
@@ -3273,39 +3295,76 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
 - **Where it mounts**: `components/admin/AdminMount.tsx` at the app root (`App.tsx`),
   beside the routes, because the info pages and the Encyclopedia's detail pages are outside
   `/app`'s gate and editable too. It draws nothing unless the account is a site admin AND
-  the mode is on; only then is the admin chunk (`AdminChrome`: the click layer and the
-  window) fetched. A build-time render and a hydration draw none of it.
+  the mode is on; only then is the admin chunk (`AdminChrome`: the click layer, the bar,
+  the editor window, the command bar) fetched. A build-time render and a hydration draw none of it.
 - **Marking a record**: one line on the element that draws it,
   `{...useAdminTarget("bannertimeline", id)}` (`hooks/useAdminTarget.ts`). With Admin view
   off it returns nothing, so the markup is unchanged byte for byte; on, `data-admin` and a
   `tabIndex`. `{ off: true }` for a picker's tiles. The resource word is the backend's
   (the model name in lower case).
-- **The click layer** (`AdminLayer.tsx`): `data-admin-view` on `<html>` (the outline rules
-  at the end of `index.css`: outlines take no space), and capture-phase click and Enter
-  listeners: the innermost `[data-admin]` wins and the click goes no further; Alt-click goes
-  through; nothing inside `[data-admin-chrome]` (the window, the editor, the navbar button)
-  is a target. The selection is `adminSelection.ts`.
-- **The admin window** (`AdminWindow.tsx`): floats bottom-left over the page, dragged by its
-  header, folds to its header; its place is remembered per device (read at first render,
-  safe because it never renders on a server). A sheet along the bottom on a phone. A
-  page's own tools join it through `useAdminTools(owner, tools)` (`adminTools.ts`). A "Live"
-  chip under `npm run dev:live`, since edits there are production's.
+- **The click layer** (`AdminLayer.tsx`): `data-admin-view` on `<html>` (the mark rules in
+  `components/admin/admin.css`, "ADMIN VIEW": outlines take no space), and capture-phase
+  click and Enter listeners: the innermost `[data-admin]` wins and the click goes no further;
+  Alt-click goes through; nothing inside `[data-admin-chrome]` (the bar, the editor, the
+  figures, the navbar button) is a target. The selection is `adminSelection.ts`. **The marks
+  are quiet**: a thin outline at rest, a floating label naming the record under the pointer
+  ("Uma banner", and the E key), and "Editing" on the open one. The labels are two fixed
+  elements on `<body>`, never pseudo-elements in the page.
+- **The admin bar** (`AdminBar.tsx`, `.admin-bar` in `admin.css`): one bar along the bottom
+  while Admin view is on. It floats and never pushes the page. A page's tools join it through
+  `useAdminTools(owner, tools)` (`adminTools.ts`): a tool that names the table it adds to
+  (`adds`) is listed under Add (hidden from an account that may not add there), every other
+  under Tools. Then On this page (every kind of record the page draws, counted from the
+  page's own marks, `adminTargets.pageKinds`; a row opens the first of its kind), Needs
+  attention (this page's, `pageAttention.ts`), Changes (the tray) with its Publish, Figures,
+  Find (the command bar), Panel and the close. While tiles are picked the middle is the
+  edit-many controls. It sheds in three tiers as the window narrows (measured with
+  everything in it: 1,428px whole; the list arrows and key caps go at 1480, the long words at
+  1320, every word at 960, each button keeping its icon, count and title) and is a five-item
+  strip on a phone, each list a sheet. A
+  "Live site" chip under `npm run dev:live`, since edits there are production's.
+- **The editor window** (`EditorCard.tsx`, `.admin-editor`): a window down one side, from
+  under the navbar to above the bar, opened on the side away from the click and swapped with
+  one button (remembered per device). It floats; it is never a column. The form inside is
+  `RecordForm variant="window"`: tabs (Details, each inline, each Django fieldset marked
+  `site-tab`, History), a foot row with Save (and, after a save, Undo beside "Saved": Ctrl+Z
+  when that save is still the tab's last write, else that save's own trail row reverted),
+  and a More menu (the panel page, the Django
+  admin, Delete). The whole screen on a phone.
 - **The Admin panel** is a place (`navPlaces.ts`, `gate: "admin"`), on the desktop bar only;
-  on a phone it is a menu row and a button in the window (the phone row stays at five
+  on a phone it is a menu row and the bar's Panel item (the phone row stays at five
   named places). `/app/admin/*`, lazy, outside the loading gate (`ungated`), `noindex`
   (`AppRouteMeta`), never prerendered, not in the sitemap or `visits.KNOWN_ROUTES`. Its pages
-  are the screen header's tabs, one per `site_admin.sections`.
+  are the screen header's tabs, one per `site_admin.pages` (Today, Schedule, Library, History,
+  and People once release 3 opens it; words, icons and addresses in `panelPages.ts`). The
+  addresses under a page keep the API's sections (`/app/admin/<section>/<resource>`).
 - **A staff account's browser loads no ad script.** `services/staffMarker.ts` is written by
   `AuthProvider` from `site_admin.on` (never from the switch: the token is there either
   way), and `index.html` reads it, with the token, before Raptive's head tag and its two
   recovery scripts run (`window.__umaStaff`). The load that first sets it reloads once.
   `adminMode.test.tsx` pins the key and the guards.
-- **One colour**: `--color-admin` (`index.css`, deeper on the light themes), for the outlines
-  and the window's edge, and nothing else on the site.
-- **The panel's pages** (`components/admin/panel/`): Today (quick adds, the latest changes),
-  each table section (`SectionLayout`: the tables down the left; `LibraryTable`: the Django
-  admin's own list, its search, filters, sort and pages in the address; `RecordPage`), and
-  History & tools (`ChangeList` with Undo, the Django admin's security links).
+- **One colour, and the admin's own roles**: `--color-admin` (`index.css`, deeper on the light
+  themes) is the admin's accent and nothing else on the site uses it. Every admin surface is
+  drawn from the `--admin-*` roles in `admin.css` (ink, lines, card, well, face, tint, good,
+  warn, bad), set once per theme family, so a part never names a colour. **`admin.css` is
+  unlayered and imported only by the lazy admin chunks**: its classes outweigh Tailwind's
+  layered utilities, so an element that also needs a `hover:` colour takes a utility that
+  reads a role (`text-(--admin-ink-2)`), never an `.admin-ink*` class. The parts
+  (`.admin-btn` and its variants, `.admin-field`, `.admin-card`, `.admin-well`, `.admin-chip`,
+  `.admin-count`, `.admin-kbd`) have their class strings in `form/adminStyles.ts`, and all of
+  them are on one page at `/app/admin/parts`.
+- **The panel's pages** (`components/admin/panel/`): **Today** (`StartsSoon` as "Up next": a
+  banner running or starting within 14 days and whether its dates, picture and purpose lines
+  are ready; `AttentionList` in the API's two urgency groups; the latest changes; the bot's
+  posts; one New menu). **Schedule** (the board, below). **Library** (`LibraryLayout`: the
+  tables in the API's groups down a rail with their counts; `LibraryTable`: the Django admin's
+  own list, its search, filters, sort and pages in the address, a picture column, a Columns
+  list that hides columns per table on the device (never the name, which is the row's link),
+  and a grid for the pictured tables drawn with `FramedUma`/`FramedCard`; `RecordPage`: the form beside
+  an "On the Timeline" card that shows unsaved values, and the record's last changes).
+  **History** (`ChangeList`: a row a change with each field's old and new value and Undo,
+  under a heading a day, filtered by `q`, `days`, `by` and `source` in the address; the Django
+  admin's security links; the keys).
 - **The form is drawn from the record's schema** (`components/admin/form/`): `FieldInput`
   per field type (a date-and-time in UTC, saying so; a picture picked from the library or
   uploaded straight into it, the edit holding its key; a foreign key through `RecordPicker`),
@@ -3332,7 +3391,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   there names it; missing game-file cards open a prefilled add, `?game_id=&name=` on the
   record page's `/new`), "Show dismissed" with Undo, the bot's next posts (`panel/BotPreview.tsx`),
   a record's own issues with "Mark as fine" above its form (`form/RecordAttention.tsx`), and the
-  window's "On this page" (`OnThisPage.tsx`, read from the page when the list opens). Marking
+  bar's "Needs attention" (`OnThisPage.tsx`, read from the page when the list opens). Marking
   fine and its Undo are writes noted for Ctrl+Z as blockers.
 - **See it before you save** (PR 13): an open form publishes its unsaved, previewable values
   (`form/previewValues.ts`; never a date, an offset or a link) to `services/adminPreviewStore.ts`,
@@ -3356,14 +3415,27 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   support gacha; a new CM or LoH fills its course and conditions once its number is in
   (`form/RaceFill.tsx`, empty fields only); "Fill the dates" seeds the Global dates the files
   already have. Only what a file states; the editor saves.
-- **The changes tray** (PR 14, `services/adminTray.ts`, `ChangesTray.tsx` in the window): "Add
+- **The changes tray** (PR 14, `services/adminTray.ts`, `ChangesTray.tsx` in the bar's Changes list): "Add
   to changes" (content tables only, read from the cached schema's `tier`) sets an edit aside
   with its version, draft and previews; it is kept in `localStorage` per account handle, shown
   "Not saved" through the preview overlay, and reopening the record starts from it. "Publish
-  all" is one `/batch`; a 409 marks the moved record and writes nothing. Sign-out asks first.
+  all" and the bar's own Publish are one send (`publishTray.ts`): one `/batch`; a 409 marks the
+  moved record, writes nothing and opens the list. "Drop all" empties it on a second press.
+  Sign-out asks first.
 - **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin mode is on, caught
   in the capture phase so the site search's own Ctrl+K stays shut (its navbar button still
-  works); the page's tools by name, then records by each table's own Django admin search.
+  works), or the bar's Find. Before a letter: the page's first tools, the records this account
+  changed lately (the trail's own rows, `is_you`) and the panel's pages. Typed: tools and
+  pages by name, then records by each table's own Django admin search, a heading a table, a
+  banner's picture beside its name (an uma or card row shows its table's icon: they are drawn
+  framed or not at all). Enter opens here, Ctrl+Enter on the record's panel page.
+- **Figures on the page** (`adminFigures.ts`, `FiguresLayer.tsx`): the bar's Figures switch,
+  off by default and remembered. On, a dot on each record a needs-attention check names and
+  "Planned by N" under each uma and support banner (the Django admin list's own column, asked
+  for the ids on the page, `fetchPlannedBy`). One fixed layer of the admin's own elements on
+  `<body>`, placed from each target's box and shown only where the record itself is on show
+  (`elementsFromPoint`): no markup in the page, so the geometry checks are the same with it
+  on. Nothing is asked for while it is off. Not on a phone: the strip has no room for the switch.
 - **Edit many** (PR 12, `form/BulkBar.tsx`): ticked Library rows, or tiles Shift-clicked in
   Admin view (`adminPicks.ts`, marked `data-admin-picked`), get one field set (the schema's
   `bulk`, previewed first) or a list action. A set-field is one batch: History shows it as
@@ -3372,7 +3444,151 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; the API is the
   layout pure in `panel/scheduleLayout.ts`): windows, CMs and LoHs from the calculator's own
   catalogue on first-fit lanes, Global or JP, three months at a time; a picked predicted row's
   offset is stepped and the impact answer drawn under each row that moves before one save.
-  No dragging. A month list on a phone. Today's "Starts soon" reads the same catalogue.
+  No dragging. A month list on a phone. Today's "Up next" reads the same catalogue. Bars are
+  38px with the window's art, name and dates as each has room (container queries), striped
+  when the dates are estimated.
+- **Changing data in the Lab** (PR 9, `notes/data-lab-plan.md`): the Sheet takes typing, a
+  paste from Google Sheets, Fill down and Find and replace, and every one of them ends in
+  `parseCell` (`lab/cellParse.ts`, the inverse of `cellText`), which answers a value in the
+  snapshot's own shape and never guesses (no invented time, no name that is not exactly one
+  row). A changed cell is NOT saved: it waits in `services/labChanges.ts` (per account, on
+  the device, a store of its own beside the changes tray; one record waits in only one of
+  the two). **Review (`lab/LabReview.tsx`) is the only place a Lab change is published**:
+  it asks `POST /site-admin/lab/dry-run`, shows the form's verdict, the dates and Discord
+  posts that move and the checks that change, and sends exactly the checked writes to
+  `POST /site-admin/lab/publish` (`publishLab` in `siteAdminQueries.ts`, noted for Ctrl+Z
+  as one batch). The cap comes from the server's answers, never from the page. What the
+  site works out is never recomputed in the browser: the calendar "with the changes" is the
+  dry run's `dates.rows`. The Sheet sorts and filters on stored values, so a row never
+  jumps away under the cell being typed in.
+- **Scripts in the Lab** (PR 10, `lab/LabScripts.tsx`): an editor writes JavaScript over the
+  snapshot and it can only STAGE cells, the same ones the Sheet stages. Three files hold the
+  line between the script and the site, and each has one job:
+  - `lab/scriptCage.ts` runs it: an iframe with `sandbox="allow-scripts"` (an opaque origin:
+    no token, no storage, no cookies) whose `srcdoc` carries its own CSP
+    (`default-src 'none'`, so no network at all), and inside it a blob Worker so a loop
+    cannot freeze the page. The PAGE's timer (`SCRIPT_TIMEOUT_MS`) removes the frame; the
+    cage never polices itself. Only a message whose `source` is that frame is read. Never
+    add `allow-same-origin` to the sandbox or a host to the CSP: either one is the whole
+    cage. Seen holding in Chrome and WebKit (the plan's PR 10 notes list what was tried).
+  - `lab/scriptRuntime.js` is the script's API (`table`, `row.set`, `add`, `show`, `log`,
+    the date helpers), plain JavaScript imported `?raw` and sent in as text. It is
+    convenience, not safety: a script can bypass all of it and post any message it likes.
+  - `lab/scriptChanges.ts` (`acceptScript`) is therefore the trusted half. It treats the
+    cage's answer as untrusted data, takes only table, record, field and value from a
+    described change, and reads the record's name, the stored value and `as_of` from the
+    snapshot itself. A value must be the column's kind; anything else is listed under
+    "Not taken". What it answers still only waits in `labChanges.ts` for Review.
+  The editor proper is CodeMirror 6 (`lab/ScriptEditor.tsx`), a lazy chunk of its own
+  behind an error boundary, with a plain text box drawn until it loads and if it can't (the
+  tests drive that box: jsdom can't lay CodeMirror out). The draft is kept on the device per
+  account (`lab/scriptStore.ts`). **Save keeps a script on the server for the team** (PR 13,
+  `services/labScripts.ts` reads the list; the writes are `saveLabScript` /
+  `removeLabScript` in `siteAdminQueries.ts`, each noted for Ctrl+Z as a blocker). Server
+  scripts are keyed by id, since names may repeat; the same name on a script that is yours
+  changes it, anything else saves a copy. Scripts an earlier release saved on the device
+  are offered once to move across, and only the ones the server took leave it.
+  **A script saved as a Check is read-only, and the PAGE is what makes it so**
+  (`lab/scriptChecks.ts`): the runtime's `set` and `add` throw in check mode, but a script
+  shares their scope, so `runCheck` never reads a check's `changes` or `adds` and imports
+  nothing that could stage one. It reports with `flag(row, why)`; a flag is kept only for
+  a row the page sent, named by the page's own row. Checks draws them in a "Team checks"
+  card, run one after another when the screen opens and cached per saved text and read of
+  the data. They are not in `runChecks`, so the Overview, the Lab tab's count and Review's
+  what-if read the built-in list only. A new way to run a team's script unprompted goes
+  through `runCheck`, never `runInCage` and `acceptScript`.
+  **A past day** (PR 15, `services/labDay.ts`, `lab/LabPastDay.tsx`): the nav's picker puts
+  the Lab on the data at the end of a day (UTC), which the API rebuilds from the change
+  trail. `useLabSnapshot`, `useLabTable` and `useLabDates` then read `?as_of=<day>` under
+  `labKeys.past`; `{ live: true }` reads now (X-ray always does). It is read-only at three
+  levels: a past answer's columns are all marked not editable as it is read, `stageCells`
+  refuses while a day is on, and the Ledger, Scripts and Review leave the nav with their
+  addresses going to the Overview. A new tool that writes checks `currentLabDay()` or is
+  left out the same way. The day is per tab, in memory, and cleared when the Lab's page
+  unmounts. "About this day" is drawn on every tool from `replay.gaps`: the day is what the
+  history knows, never a backup. **"Copy a brief for my AI"
+  (`lab/scriptBrief.ts`) never carries UmaTL text**, and that text does not stay in its own
+  columns: a skill's `label` is UmaTL's name while global has none, and an uma's career
+  objectives carry it inside JSON. So a table with ANY translated column gives its column
+  list and no sample rows (`holdsTranslations`; today umas, support cards and skills), and
+  no sample row of any table carries a JSON, list, image or file column. A test plants
+  sentinels in each of those places. A date-and-time from a script must name its zone
+  (`Z` or an offset): a bare one would be read on the editor's own clock.
+  `labScriptCage.test.ts` pins the frame's `sandbox` and policy strings.
+- **"Where this comes from" on a planner row** (`carat-calculator/RowBreakdown.tsx`, model in
+  `rowBreakdown.ts`, `notes/data-lab-plan.md` PR 11): the row's figures open a read-only
+  card laying the figure out as what the account holds now, the income by the banner's end
+  and what the banners before it spend. **It is never a second sum**: the income is the
+  engine's `incomeBreakdownTo(end)`, the spending is each earlier row's own
+  `freeCaratsSpent` / `ticketsSpent` from the hook, added in `projectionWalkOrder`'s order
+  and skipping rows left out of the projection, as the hook's loop does. The model then
+  checks that the three come to the row's figure (`agrees`) and the card lists parts only
+  when they do. Free carats, uma tickets and support tickets only: paid carats are floored
+  at zero and spent by banners outside the plan too, so they do not add up in three lines.
+  The card ends on the figure the row shows (carats rounded down to the ten below).
+  **`breakdownIsOpen()` is the one switch for who sees it: Admin view only today.** With it
+  off the row is untouched (no role, no tab stop, no listener), and a row with nothing to
+  break down (no banner, or one that has ended) never gets the opener. The opener has no
+  `aria-label`, so its spoken name stays the figures inside it. Where it is on, the figures
+  are not a `trace:` target: the card carries "Open the trace" instead, so a click has one
+  meaning. It is written for players (site colours, no ids, no edit targets), a card beside
+  the figures from 640px and a sheet from the bottom below that, with no scrim; it closes
+  on Escape, its button and a press outside. `rowBreakdown.test.tsx` runs the real
+  `projectBannerResources` and fails if the engine ever charges in a way this does not mirror.
+- **X-ray** (`adminXray.ts`, `XrayWindow.tsx`, `notes/data-lab-plan.md`): the bar's X-ray
+  switch, off by default and remembered on the device. On, a click in Admin view opens
+  the editor's side window holding what the record is made of, read-only: Why this date
+  (a banner window, Champions Meeting or League of Heroes only; the Lab's own steps,
+  `DateSteps.tsx` with `dateSteps.css` and `stepFormat.ts`, from `useLabDates`), Record
+  (stored fields, what the admin works out, what hangs off it, Copy as JSON) and History.
+  The switch is read ONCE, in `selectAdminTarget`, and the answer travels in the
+  selection (`xray`), so flipping it never swaps an open editor; Edit is an ordinary
+  `openAdminEditor`, and a name inside a step is `openAdminXray`. It adds no mark to the
+  page: it reads the targets Admin view already has. The date working is the Lab's route,
+  so an account without the Lab reads a sentence there. Every site write invalidates the
+  date working (`afterWrite`), since X-ray shows it with no Lab page mounted. A planner
+  row's figures open its breakdown, which carries the link to the trace card, with or
+  without the switch (they were a `trace:` target themselves until PR 11). Two figures are targets
+  only while X-ray is on (`useXrayTarget` / `useXrayOn` in `hooks/useAdminTarget.ts`, which
+  answer nothing unless Admin view AND the switch are on): the Average Monthly Income
+  tiles (`trace:monthly`) and a day on the forecast chart (`trace:day-<ms>`, a click on the
+  carats plot, handed up through `ForecastPlot`'s `onPickDay`, which a player's chart never
+  receives). `TraceBridge` publishes what `incomeTraces.ts`'s `traceFor` answers for both. The tiles keep their own sum
+  (`averageMonthlyIncome`, the hook's body as a plain function): the bridge sets the
+  engine's breakdown to `monthlyWindowEnd`, with no campaign purchases, beside it at the
+  same `now`, checks that it divides down to the tiles' figures, and the card lists the
+  parts only when it does. `incomeBreakdown.test.tsx` holds that agreement over 150 clocks.
+- **The Lab** (`panel/lab/`, at `/app/admin/lab`, `notes/data-lab-plan.md`): the content
+  tables as one snapshot (`services/labSnapshot.ts`, `GET /site-admin/lab/snapshot`, kept
+  until `lab/as-of` reports a newer write or the editor refreshes; a site save invalidates
+  `as-of`). Overview reads the figures off it; the Sheet (`LabSheet.tsx`, pure model in
+  `sheetModel.ts`) is a fixed-layout grid with a frozen name column, windowed by its own
+  `windowOf` (fixed 36px rows, no virtualisation library), whose table width is the sum of
+  the column widths. A worked-out column is marked `ƒ` and is the API's value, never
+  recomputed here. A stored date is drawn as its day; its time shows only when it is off
+  the daily reset (`onDailyReset`), since that is the odd one out. The Lab's styles are
+  `lab.css`, on the admin role tokens only. The Ledger (`LabLedger.tsx`, pure model in
+  `ledgerRows.ts`) lays the planner's income out per banner window and per day: it builds
+  ONE `createIncomeProjection`, asks `incomeBreakdownTo` once per end date, and shows a
+  window as the difference between two answers ("To this date" is the engine's total,
+  untouched), so it is never a second engine and nothing reads a window back. It runs on
+  the calculator's own catalogue with the editor's plan or a sample profile kept on the
+  device (`ledgerProfile.ts`), never another player's. A dated cell over twice its
+  column's usual is edged in the warn colour (`oddCells`; recurring columns follow the
+  window's length and are never judged). The parts' names and the record behind an entry
+  are `components/admin/incomeLines.ts`, shared with `TraceCard`. Dates (`LabDates.tsx`,
+  `datesModel.ts`) lists every dated row from `GET /site-admin/lab/dates`
+  (`useLabDates`, read with the page since the Overview shows the factor and each
+  offset's reach) and lays the API's `steps` out as sentences: it never works a date
+  out, the rule's sentence is the Schedule board's `ruleWords`, and a name inside a step
+  picks that row. `useOpenRecord` (`lab/openRecord.ts`) is how every Lab tool opens a
+  record: the side editor in Admin view, the record's panel page otherwise. Checks
+  (`checks.ts`, `LabChecks.tsx`) are pure functions over the snapshot and the Dates rows,
+  run once by `LabPage` and shared by the tool, the Overview's summary and the count on
+  the tool's name. A check lists records with one line on what is wrong, reads the API's
+  worked-out values (never re-runs the offset walk), and finds nothing when its table is
+  not in the snapshot. A new check is one entry in `CHECKS` and one failing and one
+  passing fixture in `labChecks.test.tsx`.
 - **What this save changes** (`form/SaveImpact.tsx`): above Save while there are edits, the
   impact route's answer for the edits as they stand (keyed by them, asked once they settle):
   dates that move, the bot's posts, removals, notes.

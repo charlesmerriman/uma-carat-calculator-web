@@ -14,12 +14,13 @@
  * moved in the top ten, which needs the list either way.
  */
 
-import { useCallback, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useContext, useMemo, useState, type ReactNode } from "react"
 import type { RaceEvent } from "../../types"
 import type { PvpStyle } from "../../types/pvpGuide"
-import type { GuideRankingsPayload } from "../../types/guideRankings"
+import { isLimitedGuides, type GuideRankingsPayload, type LimitedGuideRankings } from "../../types/guideRankings"
 import type { PullPlanRankingsPayload } from "../../types/pullPlanRankings"
-import type { PlayersRankingsPayload, PvpRankingsPayload } from "../../types/rankingsTabs"
+import { isLimited, type PlayersRankingsPayload, type PvpRankingsPayload } from "../../types/rankingsTabs"
+import { AuthContext } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { chooseRankings, GUIDE_LENSES, useRankingsChoices, type GuideLens, type RankingsSection } from "../../services/rankingsPinStore"
 import { useRankingsPayload, type RankingsState } from "../../hooks/useRankingsPayload"
@@ -27,11 +28,11 @@ import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { FramedUma } from "../FramedUma"
-import { allFilters, countedGuides, formatShare, rankCards, rankUmas } from "../../utils/guideRankings"
+import { allFilters, countedGuides, formatShare, guideQuery, rankCards, rankUmas } from "../../utils/guideRankings"
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { defaultPvpEvent, findEvent, raceEventsInOrder } from "../../utils/pvpGuide"
 import { formatPvpEvent, parsePvpEvent, refForRaceEvent, shortEventName, splitEventName } from "../../utils/pvpEvent"
-import { pullPlanRows, type PullPlanSort } from "../../utils/pullPlanRankings"
+import { pullPlanQuery, pullPlanRows, type PullPlanSort } from "../../utils/pullPlanRankings"
 import { eventsAround } from "../../utils/rankingsWindow"
 import { movedInTop, movement } from "../../utils/rankingsMovement"
 import { CardArt } from "./kit/CardArt"
@@ -76,6 +77,11 @@ export interface WindowList {
 	settings: WindowSetting[]
 	/** How many of the top ten moved this week; null with nothing to compare with yet. */
 	moved?: number | null
+	/**
+	 * The server cut this list for a free reader (kit/limited.ts): `rows` is
+	 * the top ten, so the window searches those and offers the supporter link.
+	 */
+	limited?: boolean
 }
 
 type Render = (list: WindowList) => ReactNode
@@ -90,11 +96,19 @@ function withFill<T>(items: T[], count: (item: T) => number, row: (item: T, fill
 	return items.map((item) => row(item, leader > 0 ? count(item) / leader : 0))
 }
 
-/** Each row's movement against `previous` (ids in the rows' own id form), and the top ten's count. */
-function withMovement(rows: WindowRow[], previous: string[] | null | undefined): { rows: WindowRow[]; moved: number | null } {
+/**
+ * Each row's movement against `previous` (ids in the rows' own id form; a
+ * limited answer's holds nulls for rows it didn't send), and the top ten's count.
+ */
+function withMovement(rows: WindowRow[], previous: (string | null)[] | null | undefined): { rows: WindowRow[]; moved: number | null } {
 	if (!previous) return { rows, moved: null }
 	const moves = movement(rows.map((row) => row.id), previous)
 	return { rows: rows.map((row) => ({ ...row, movement: moves.get(row.id) })), moved: movedInTop(rows.map((row) => row.id), moves) }
+}
+
+/** A previous list's ids in the window's id form ("uma-12"), a limited answer's nulls kept in place. */
+function prefixed(prefix: string, ids: (number | null)[] | undefined): (string | null)[] | undefined {
+	return ids?.map((id) => (id === null ? null : `${prefix}-${id}`))
 }
 
 /** A payload's state as the window's, before its rows are ready. */
@@ -111,48 +125,40 @@ export function WindowSource({ section, children }: { section: RankingsSection; 
 }
 
 function GuidesSource({ children }: { children: Render }) {
-	const state = useRankingsPayload<GuideRankingsPayload>("/rankings/guides")
 	const catalogue = usePvpCatalogue()
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()
 	const { championsMeetingData, leagueOfHeroesData } = useCalculatorData()
 	const events = useMemo(() => raceEventsInOrder(championsMeetingData, leagueOfHeroesData), [championsMeetingData, leagueOfHeroesData])
 	const lens: GuideLens = useRankingsChoices().guides?.lens ?? "overall"
+	// A free reader gets the server's count under the window's settings (every box
+	// ticked, the lens), never the rows (GuideRankings.tsx, kit/limited.ts).
+	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
+	const freeQuery = useMemo(() => guideQuery({ events, window: { size: null }, lens }), [events, lens])
+	const state = useRankingsPayload<GuideRankingsPayload | LimitedGuideRankings>(earlyAccess ? "/rankings/guides" : `/rankings/guides?${freeQuery}`)
 	// The payload and the catalogue's maps keep their identity between renders, so the count reruns only when they change.
-	const payload = state.status === "ready" ? state.payload : null
+	const answer = state.status === "ready" ? state.payload : null
 	const cardsById = catalogue.status === "ready" ? catalogue.cardsById : null
 	const umasById = catalogue.status === "ready" ? catalogue.umasById : null
 	const typeOf = useCallback((card: number) => cardsById?.get(card)?.card_type, [cardsById])
 
 	const list = useMemo(() => {
-		if (!payload || !cardsById || !umasById) return null
+		if (!answer || !cardsById || !umasById) return null
 		const index = { cardsById, umasById }
-		// Every box ticked, every guide: the window never shows the filters.
-		const filters = allFilters(payload, STYLES, CARD_TYPE_IDS)
-		const guides = countedGuides(events, payload, filters, { size: null })
-		// The week's start, counted the same way (every box ticked), for movement.
-		const before = payload.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, { size: null }) : null
-		if (lens === "umas") {
-			const previous = before?.length !== undefined ? rankUmas(before, filters, (id) => index.umasById.has(id)).map((rank) => `uma-${rank.uma}`) : null
-			const rows = withFill(rankUmas(guides, filters, (id) => index.umasById.has(id)), (rank) => rank.picks, (rank, fill) => {
-				const uma = index.umasById.get(rank.uma)
-				return {
-					id: `uma-${rank.uma}`,
-					name: uma?.name ?? "Unknown uma",
-					art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(rank.uma)} className="w-8" />,
-					href: hrefs.uma(rank.uma),
-					hover: hoverCardProps("uma", rank.uma),
-					fill,
-					count: rank.picks.toLocaleString(),
-					share: formatShare(rank.share),
-				}
-			})
-			return { ...withMovement(rows, previous), guides: guides.length }
+		const umaRow = (rank: { uma: number; picks?: number; share: number }, fill: number): WindowRow => {
+			const uma = index.umasById.get(rank.uma)
+			return {
+				id: `uma-${rank.uma}`,
+				name: uma?.name ?? "Unknown uma",
+				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(rank.uma)} className="w-8" />,
+				href: hrefs.uma(rank.uma),
+				hover: hoverCardProps("uma", rank.uma),
+				fill,
+				count: (rank.picks ?? 0).toLocaleString(),
+				share: formatShare(rank.share),
+			}
 		}
-		const ofLens = (ranks: ReturnType<typeof rankCards>) => ranks.filter((rank) => lens === "overall" || typeOf(rank.card) === lens)
-		const cards = ofLens(rankCards(guides, filters, typeOf))
-		const previous = before ? ofLens(rankCards(before, filters, typeOf)).map((rank) => `card-${rank.card}`) : null
-		const rows = withFill(cards, (rank) => rank.decks, (rank, fill) => {
+		const cardRow = (rank: { card: number; decks?: number; share: number }, fill: number): WindowRow => {
 			const card = index.cardsById.get(rank.card)
 			return {
 				id: `card-${rank.card}`,
@@ -161,12 +167,35 @@ function GuidesSource({ children }: { children: Render }) {
 				href: hrefs.card(card?.id),
 				hover: hoverCardProps("card", card?.id),
 				fill,
-				count: rank.decks.toLocaleString(),
+				count: (rank.decks ?? 0).toLocaleString(),
 				share: formatShare(rank.share),
 			}
-		})
-		return { ...withMovement(rows, previous), guides: guides.length }
-	}, [payload, cardsById, umasById, events, lens, typeOf, oshiIds, hrefs])
+		}
+		if (isLimitedGuides(answer)) {
+			// The server's ten, with last week's places for those ten only.
+			const rows =
+				lens === "umas"
+					? { ...withMovement(withFill(answer.umas, (rank) => rank.picks ?? 0, umaRow), prefixed("uma", answer.previous?.umas)) }
+					: { ...withMovement(withFill(answer.lens_cards, (rank) => rank.decks ?? 0, cardRow), prefixed("card", answer.previous?.cards)) }
+			return { ...rows, guides: answer.counted_events.length, limited: true }
+		}
+		const payload = answer
+		// Every box ticked, every guide: the window never shows the filters.
+		const filters = allFilters(payload, STYLES, CARD_TYPE_IDS)
+		const guides = countedGuides(events, payload, filters, { size: null })
+		// The week's start, counted the same way (every box ticked), for movement.
+		const before = payload.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, { size: null }) : null
+		if (lens === "umas") {
+			const previous = before?.length !== undefined ? rankUmas(before, filters, (id) => index.umasById.has(id)).map((rank) => `uma-${rank.uma}`) : null
+			const rows = withFill(rankUmas(guides, filters, (id) => index.umasById.has(id)), (rank) => rank.picks, umaRow)
+			return { ...withMovement(rows, previous), guides: guides.length, limited: false }
+		}
+		const ofLens = (ranks: ReturnType<typeof rankCards>) => ranks.filter((rank) => lens === "overall" || typeOf(rank.card) === lens)
+		const cards = ofLens(rankCards(guides, filters, typeOf))
+		const previous = before ? ofLens(rankCards(before, filters, typeOf)).map((rank) => `card-${rank.card}`) : null
+		const rows = withFill(cards, (rank) => rank.decks, cardRow)
+		return { ...withMovement(rows, previous), guides: guides.length, limited: false }
+	}, [answer, cardsById, umasById, events, lens, typeOf, oshiIds, hrefs])
 
 	const base = {
 		context: list ? `${LENS_LABELS[lens]} · all ${list.guides} guides` : LENS_LABELS[lens],
@@ -183,7 +212,7 @@ function GuidesSource({ children }: { children: Render }) {
 	}
 	if (catalogue.status === "error") return children({ ...base, status: "error", rows: [] })
 	return children(
-		pending(state, base) ?? (list ? { ...base, status: "ready", rows: list.rows, moved: list.moved } : { ...base, status: "loading", rows: [] })
+		pending(state, base) ?? (list ? { ...base, status: "ready", rows: list.rows, moved: list.moved, limited: list.limited } : { ...base, status: "loading", rows: [] })
 	)
 }
 
@@ -200,15 +229,19 @@ const SORT_OPTIONS = [
 const KIND_CLASS = { uma: "banner-type-tile--uma", support: "banner-type-tile--support", step_up: "banner-type-tile--step-up" }
 
 function PullPlansSource({ children }: { children: Render }) {
-	const state = useRankingsPayload<PullPlanRankingsPayload>("/rankings/pull-plans")
 	const choices = useRankingsChoices()["pull-plans"]
 	const type = TYPE_OPTIONS.some((option) => option.id === choices?.type) ? (choices?.type ?? "all") : "all"
 	const sort: PullPlanSort = choices?.sort === "planners" ? "planners" : "date"
-	const ranked = useMemo((): { rows: WindowRow[]; moved: number | null } => {
-		if (state.status !== "ready") return { rows: [], moved: null }
-		const shown = pullPlanRows(state.payload.banners, { type: type === "all" ? null : (type as "uma" | "support" | "step_up"), sort, showEnded: false })
+	const filters = useMemo(() => ({ type: type === "all" ? null : (type as "uma" | "support" | "step_up"), sort, showEnded: false }), [type, sort])
+	// A free reader's rows are filtered and cut by the server (PullPlans.tsx does the same).
+	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
+	const state = useRankingsPayload<PullPlanRankingsPayload>(earlyAccess ? "/rankings/pull-plans" : `/rankings/pull-plans?${pullPlanQuery(filters)}`)
+	const ranked = useMemo((): { rows: WindowRow[]; moved: number | null; limited: boolean } => {
+		if (state.status !== "ready") return { rows: [], moved: null, limited: false }
+		const limited = isLimited(state.payload)
+		const shown = limited ? state.payload.banners : pullPlanRows(state.payload.banners, filters)
 		// The fill is planners against the most planned banner shown, whatever the order.
-		const leader = Math.max(0, ...shown.map((row) => row.share))
+		const leader = limited ? (state.payload.band?.leader ?? 0) : Math.max(0, ...shown.map((row) => row.share))
 		const rows = shown.map((row): WindowRow => ({
 			id: `${row.type}-${row.id}`,
 			name: row.name,
@@ -218,9 +251,11 @@ function PullPlansSource({ children }: { children: Render }) {
 			count: formatShare(row.share),
 		}))
 		// Movement is by planners, the order the server snapshots: drawn in that order only.
+		// A limited answer's previous is already filtered, nulls holding its indexes.
 		const ids = new Set(rows.map((row) => row.id))
-		return sort === "planners" ? withMovement(rows, state.payload.previous?.banners.filter((id) => ids.has(id))) : { rows, moved: null }
-	}, [state, type, sort])
+		const previous = limited ? state.payload.previous?.banners : state.payload.previous?.banners.filter((id) => id !== null && ids.has(id))
+		return { ...(sort === "planners" ? withMovement(rows, previous) : { rows, moved: null }), limited }
+	}, [state, filters, sort])
 	const base = {
 		context: `${SORT_OPTIONS.find((option) => option.id === sort)?.label} · ${TYPE_OPTIONS.find((option) => option.id === type)?.label}`,
 		tabName: "Pull plans",
@@ -272,7 +307,7 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 					count: formatShare(row.share),
 				}
 			})
-			return withMovement(cardRows, previous?.cards.map((id) => `card-${id}`))
+			return { ...withMovement(cardRows, prefixed("card", previous?.cards)), limited: isLimited(state.payload) }
 		}
 		const umaRows = withFill(built.umas.filter((row) => catalogue.umasById.has(row.uma)), (row) => row.share, (row, fill) => {
 			const uma = catalogue.umasById.get(row.uma)
@@ -286,7 +321,7 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 				count: formatShare(row.share),
 			}
 		})
-		return withMovement(umaRows, previous?.umas.map((id) => `uma-${id}`))
+		return { ...withMovement(umaRows, prefixed("uma", previous?.umas)), limited: isLimited(state.payload) }
 	}, [state, catalogue, list, oshiIds, hrefs])
 	const { title } = splitEventName(event)
 	const short = shortEventName(event)
@@ -336,7 +371,7 @@ function PlayersSource({ children }: { children: Render }) {
 				count: row.people.toLocaleString("en-US"),
 			}
 		})
-		return withMovement(favouriteRows, previous?.favourites.map((id) => `uma-${id}`))
+		return { ...withMovement(favouriteRows, prefixed("uma", previous?.favourites)), limited: isLimited(state.payload) }
 	}, [state, catalogue, oshiIds, hrefs])
 	const base = { context: "Favorite umas", tabName: "Players", settings: [] }
 	if (catalogue.status === "error") return children({ ...base, status: "error", rows: [] })

@@ -185,7 +185,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 						{showTimelineTabs && <TimelineTabs />}
 						{/* The Encyclopedia's three lists (Umas, Support cards, Skills), the same way. */}
 						{showEncyclopediaTabs && <EncyclopediaScreenTabs />}
-						{/* The admin window's adds on every Encyclopedia page (nothing unless Admin view is on). */}
+						{/* The admin bar's adds on every Encyclopedia page (nothing unless Admin view is on). */}
 						{isEncyclopediaPath(pathname) && <EncyclopediaAdminTools />}
 						{/* The routed pages mount only once the data is here — they
 						    all assume their collections are populated. The

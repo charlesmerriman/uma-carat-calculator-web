@@ -39,7 +39,7 @@ export interface NavPlace {
 	/**
 	 * Drawn in the desktop bar only. A phone's row is five named places, the
 	 * most it can name (owner, 2026-11-24, icon-only places ruled out), so the
-	 * Admin panel is a row in the menu there and a button in the admin window.
+	 * Admin panel is a row in the menu there and a button in the admin bar.
 	 */
 	desktopOnly?: boolean
 }
@@ -49,7 +49,7 @@ export const NAV_PLACES: readonly NavPlace[] = [
 	{ id: "timeline", label: "Timeline", to: "/app/timeline", icon: CalendarDays, isOpen: isTimelineScreen },
 	{ id: "pvp", label: "PvP", to: "/app/pvp", icon: Swords, isOpen: (pathname) => pathname === "/app/pvp" },
 	{ id: "encyclopedia", label: "Encyclopedia", to: UMA_LIST_PATH, icon: BookOpen, isOpen: isEncyclopediaPath },
-	{ id: "rankings", label: "Rankings", to: "/app/rankings", icon: ListOrdered, isOpen: (pathname) => pathname === "/app/rankings", gate: "earlyAccess" },
+	{ id: "rankings", label: "Rankings", to: "/app/rankings", icon: ListOrdered, isOpen: (pathname) => pathname === "/app/rankings" },
 	{ id: "admin", label: "Admin", to: ADMIN_PANEL_PATH, icon: Wrench, isOpen: isAdminPath, gate: "admin", desktopOnly: true },
 ]
 

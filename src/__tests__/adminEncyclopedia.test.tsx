@@ -14,6 +14,7 @@ import { AdminLayer } from "../components/admin/AdminLayer"
 import { EditorCard } from "../components/admin/EditorCard"
 import { closeAdminEditor, openAdminEditor, useAdminSelection } from "../components/admin/adminSelection"
 import { RecordForm } from "../components/admin/form/RecordForm"
+import { TileLink } from "../components/encyclopedia/pieces"
 import { useAdminLocked } from "../hooks/useAdminTarget"
 import { clearAdminFlags, resetAdminModeStoreForTests, setAdminMode, setAdminView } from "../services/adminModeStore"
 import type { AdminRecord } from "../types/siteAdmin"
@@ -81,6 +82,37 @@ describe("every uma and card on the site", () => {
 		fireEvent.click(screen.getByText("Kitasan Black (card)"))
 		expect(screen.getByTestId("selected")).toHaveTextContent("supportcard:30")
 	})
+
+	// The Umas and Support cards lists: their tiles carry no hover card, so
+	// they are marked through TileLink (they had no mark at all until 2026-12-01).
+	it("a list tile is a plain link for a player", () => {
+		const { container } = render(
+			<MemoryRouter>
+				<TileLink resource="uma" recordId={198} to="/app/umas/100101" className="enc-tile">Kitasan Black</TileLink>
+			</MemoryRouter>,
+		)
+		expect(container.innerHTML).toBe('<a class="enc-tile" href="/app/umas/100101" data-discover="true">Kitasan Black</a>')
+	})
+
+	it("a list tile opens its record in Admin view", () => {
+		act(() => {
+			setAdminMode(true)
+			setAdminView(true)
+		})
+		render(
+			<MemoryRouter>
+				<AdminLayer />
+				<TileLink resource="uma" recordId={198} to="/app/umas/100101">Kitasan Black</TileLink>
+				<TileLink resource="supportcard" recordId={30} to="/app/cards/30028">Kitasan Black (card)</TileLink>
+				<Selected />
+			</MemoryRouter>,
+		)
+		expect(screen.getByText("Kitasan Black")).toHaveAttribute("data-admin", "uma:198")
+		fireEvent.click(screen.getByText("Kitasan Black"))
+		expect(screen.getByTestId("selected")).toHaveTextContent("uma:198")
+		fireEvent.click(screen.getByText("Kitasan Black (card)"))
+		expect(screen.getByTestId("selected")).toHaveTextContent("supportcard:30")
+	})
 })
 
 describe("the game files' blocks", () => {
@@ -104,6 +136,8 @@ describe("the editor card on the Encyclopedia", () => {
 		})
 		renderCard()
 		act(() => openAdminEditor("skill", "5"))
+		// Delete is under More, away from Close.
+		fireEvent.click(await screen.findByRole("button", { name: "More" }))
 		fireEvent.click(await screen.findByRole("button", { name: "Delete Corner Recovery" }))
 		expect(await screen.findByText("The next deploy's import brings this skill back.")).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Delete" }))

@@ -9,7 +9,7 @@
  *         so a flag left on a shared browser opens nothing.
  *   view  The Admin view button. On, records on the page are outlined and a
  *         click opens their editor instead of doing what it does for a player,
- *         and the admin window shows. Off, the page is exactly what a player
+ *         and the admin bar shows. Off, the page is exactly what a player
  *         sees, which is also the preview.
  *
  * An external store (useSyncExternalStore) like themeStore.ts and

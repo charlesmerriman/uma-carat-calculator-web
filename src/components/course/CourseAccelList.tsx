@@ -31,7 +31,7 @@
  * Henry: "Not the other spd skills?") turns the column into the speed skills,
  * ranked by the API's `speed_rank` (speedRows), the title following it.
  */
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { FramedUma } from "../FramedUma"
 import type { RaceCourse } from "../../types"
 import type { CatalogueUma } from "../../types/pvpTeam"
@@ -205,8 +205,16 @@ function AccelRows({ course, rows, all, list, style, searching, owners, skillsBy
 export default function CourseAccelList({
 	course,
 	fieldSize,
+	foot,
 }: {
 	course: RaceCourse
+	/**
+	 * The lit skill's verdict card while the column is beside the map
+	 * (CourseSection's cardInColumn). At the foot, outside the scroller: it
+	 * takes its room from the scroller's end, so the rows above never move
+	 * under the pointer, whatever the card's length.
+	 */
+	foot?: ReactNode
 	/** Runners in the event's race, for the style pills' placing check (FIELD_SIZE). */
 	fieldSize?: number
 }) {
@@ -358,6 +366,7 @@ export default function CourseAccelList({
 					{all ? "Show fewer" : `Show all ${found.length}`}
 				</button>
 			)}
+			{foot && <div className="mt-2 shrink-0 border-t border-gray-700 pt-2">{foot}</div>}
 		</div>
 		</aside>
 	)

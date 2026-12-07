@@ -1,0 +1,1839 @@
+/* ── ADMIN MODE: its roles, its parts and its marks ────────────────────────
+   notes/admin-overhaul-plan.md (2026-12-01). Imported by the admin's lazy
+   chunks only (AdminChrome.tsx, panel/AdminPanel.tsx), so a player's browser
+   never downloads a line of it.
+
+   ROLES, NEVER COLOURS. Every rule below names what a colour is for
+   (--admin-card, --admin-ink, --admin-warn) and never which colour it is. The
+   first build used fixed gray classes, and the editor went see-through on the
+   light themes (web #563); it would have again on the next theme. A role is
+   read from the theme's own tokens, so one set of rules draws all fourteen.
+
+   Two blocks, wrapped in :where() so they weigh nothing and a theme can set
+   its own value for a role in its ordinary [data-theme="x"] block. Not in
+   @theme: Tailwind drops a theme variable no utility uses.
+
+   The default family's key roles (--key-face, --well-fill) are read with a
+   fallback, because Tracen and Winning Live do not define them.
+
+     --admin-on            ink on a solid admin-blue fill
+     --admin-tint          a quiet admin-blue wash, for "this one" in a list
+     --admin-card          a surface (the editor, a panel card)
+     --admin-face / -hover a control's face
+     --admin-well          a field, a count, a tray: one step below the card
+     --admin-line          a surface's edge
+     --admin-line-strong   a control's edge
+     --admin-ink / -2 / -3 text: main, secondary, labels
+     --admin-ok / -warn / -bad   state colours, text and edges alike
+     --admin-warn-ink      ink on a solid warn fill
+     --admin-shadow        a floating window's shadow                       */
+:where(:root) {
+	--admin-on: #04162c;
+	--admin-tint: color-mix(in srgb, var(--color-admin) 14%, var(--color-gray-800));
+	--admin-card: var(--color-gray-800);
+	--admin-face: var(--key-face, var(--color-gray-700));
+	--admin-face-hover: var(--key-face-hover, var(--color-gray-600));
+	--admin-well: var(--well-fill, color-mix(in oklab, var(--color-gray-900) 65%, var(--color-gray-800)));
+	--admin-line: var(--color-edge);
+	--admin-line-strong: var(--key-line, var(--color-gray-600));
+	--admin-ink: var(--color-gray-100);
+	--admin-ink-2: var(--color-gray-300);
+	--admin-ink-3: var(--color-gray-400);
+	--admin-ok: var(--color-pull-ok);
+	--admin-warn: #f2b84b;
+	--admin-warn-ink: #201400;
+	--admin-bad: var(--color-pull-over);
+	--admin-shadow: 0 18px 40px -12px rgb(0 0 0 / 55%), 0 2px 6px rgb(0 0 0 / 25%);
+}
+
+:where(:root[data-theme-mode="light"]) {
+	--admin-on: #ffffff;
+	--admin-ok: #1c7a3d;
+	--admin-warn: #9a5b00;
+	--admin-warn-ink: #ffffff;
+	--admin-shadow: 0 18px 40px -14px rgb(30 30 60 / 30%), 0 2px 6px rgb(30 30 60 / 12%);
+}
+
+/* ── Buttons: the site's raised key ────────────────────────────────────── */
+.admin-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.375rem;
+	min-height: 2.125rem;
+	padding: 0 0.75rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: var(--radius-lg, 0.625rem);
+	font-size: 0.84rem;
+	font-weight: 600;
+	white-space: nowrap;
+	box-shadow: inset 0 1px 0 var(--key-lit, rgb(255 255 255 / 7%)), 0 1px 0 var(--key-seat, rgb(0 0 0 / 40%));
+	cursor: pointer;
+	transition: background-color 0.12s, border-color 0.12s;
+}
+
+/* The key's face and ink. Not on the primary button: its colours are the
+   site's own solid button's, and a face set here would paint over them (this
+   file is unlayered, so it outweighs the `bg-brand` utility). In :where(),
+   which weighs nothing, so each variant below still outweighs this. */
+.admin-btn:where(:not(.admin-btn--primary)) {
+	background: var(--admin-face);
+	color: var(--admin-ink);
+}
+
+.admin-btn:where(:not(.admin-btn--primary)):hover:not(:disabled) {
+	background: var(--admin-face-hover);
+	border-color: var(--key-line-hover, var(--admin-line-strong));
+}
+
+.admin-btn:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+.admin-btn svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+}
+
+/* Small: a row's own button (Undo, Open). */
+.admin-btn--sm {
+	min-height: 1.75rem;
+	padding: 0 0.55rem;
+	border-radius: var(--radius-md, 0.5rem);
+	font-size: 0.78rem;
+}
+
+/* An icon alone. The button names itself with aria-label and title. */
+.admin-btn--icon {
+	width: 2.125rem;
+	padding: 0;
+}
+
+.admin-btn--icon.admin-btn--sm {
+	width: 1.75rem;
+}
+
+/* The one solid button of a surface (Save). Its colours are the site's own
+   `bg-brand text-black`, which every theme already paints (Tracen's lime,
+   Winning Live's yellow), so this class sets the shape and nothing else. */
+.admin-btn--primary {
+	border-color: transparent;
+	font-weight: 700;
+}
+
+.admin-btn--primary:hover:not(:disabled) {
+	filter: var(--press-filter, brightness(1.08));
+}
+
+/* Admin blue: an action on the admin's own things (Publish, Apply to the picks). */
+.admin-btn--accent {
+	background: var(--color-admin);
+	border-color: var(--color-admin);
+	color: var(--admin-on);
+	box-shadow: none;
+}
+
+.admin-btn--accent:hover:not(:disabled) {
+	background: var(--color-admin);
+	border-color: var(--color-admin);
+	filter: brightness(1.08);
+}
+
+/* No face until the pointer is on it (Discard, Cancel, a header's icons). */
+.admin-btn--quiet {
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+	color: var(--admin-ink-2);
+}
+
+.admin-btn--quiet:hover:not(:disabled) {
+	background: var(--admin-face);
+	border-color: transparent;
+	color: var(--admin-ink);
+}
+
+.admin-btn--danger {
+	background: transparent;
+	border-color: color-mix(in srgb, var(--admin-bad) 70%, transparent);
+	box-shadow: none;
+	color: var(--admin-bad);
+}
+
+.admin-btn--danger:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--admin-bad) 12%, transparent);
+	border-color: var(--admin-bad);
+}
+
+/* Switched on: a filter that is narrowing the list, an open menu's button. */
+.admin-btn[aria-pressed="true"],
+.admin-btn[aria-expanded="true"],
+.admin-btn[data-on] {
+	background: var(--admin-tint);
+	border-color: var(--color-admin);
+}
+
+/* Unavailable is said with a dashed edge and no face, never by fading: the
+   words stay as readable as any other (owner, 2026-11-17). Doubled class and
+   !important, because a solid brand button's theme rules outweigh one class. */
+.admin-btn.admin-btn:disabled {
+	background: transparent !important;
+	border: 1px dashed var(--admin-line-strong) !important;
+	box-shadow: none !important;
+	color: var(--admin-ink-2) !important;
+	cursor: not-allowed;
+	filter: none;
+}
+
+/* ── Fields: a well ────────────────────────────────────────────────────── */
+.admin-field {
+	min-height: 2.25rem;
+	padding: 0.375rem 0.625rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: var(--radius-lg, 0.625rem);
+	background: var(--admin-well);
+	color: var(--admin-ink);
+	font-size: 0.84rem;
+}
+
+/* Room for an icon laid over the field's left end (a search box). A class
+   here and not a `pl-8` utility: this file is unlayered, so the field's own
+   padding would win and the icon sat on the first letter. */
+.admin-field--icon {
+	padding-left: 2rem;
+}
+
+.admin-field::placeholder {
+	color: var(--admin-ink-3);
+}
+
+.admin-field:focus {
+	border-color: var(--color-admin);
+	outline: none;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-admin) 28%, transparent);
+}
+
+/* Edited and not saved yet: the admin's own colour on the edge. */
+.admin-field[data-edited] {
+	border-color: var(--color-admin);
+}
+
+.admin-field[aria-invalid="true"] {
+	border-color: var(--admin-bad);
+}
+
+/* Locked: dashed, no fill, fully readable. */
+.admin-field:disabled,
+.admin-field[readonly] {
+	background: transparent;
+	border-style: dashed;
+	color: var(--admin-ink-2);
+	cursor: not-allowed;
+}
+
+/* ── Surfaces ──────────────────────────────────────────────────────────── */
+.admin-card {
+	border: 1px solid var(--admin-line);
+	border-radius: var(--radius-xl, 0.875rem);
+	background: var(--admin-card);
+	box-shadow: var(--card-shadow);
+	color: var(--admin-ink);
+}
+
+.admin-well {
+	border: 1px solid var(--admin-line);
+	border-radius: var(--radius-lg, 0.625rem);
+	background: var(--admin-well);
+}
+
+/* ── States: one chip each, said once ──────────────────────────────────── */
+.admin-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	height: 1.375rem;
+	padding: 0 0.5rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 9999px;
+	background: var(--admin-well);
+	color: var(--admin-ink-2);
+	font-size: 0.72rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.admin-chip svg {
+	width: 0.75rem;
+	height: 0.75rem;
+	stroke-width: 2.4;
+}
+
+.admin-chip--ok {
+	border-color: color-mix(in srgb, var(--admin-ok) 55%, transparent);
+	background: color-mix(in srgb, var(--admin-ok) 10%, var(--admin-card));
+	color: var(--admin-ok);
+}
+
+.admin-chip--warn {
+	border-color: color-mix(in srgb, var(--admin-warn) 60%, transparent);
+	background: color-mix(in srgb, var(--admin-warn) 10%, var(--admin-card));
+	color: var(--admin-warn);
+}
+
+.admin-chip--bad {
+	border-color: color-mix(in srgb, var(--admin-bad) 60%, transparent);
+	background: color-mix(in srgb, var(--admin-bad) 10%, var(--admin-card));
+	color: var(--admin-bad);
+}
+
+.admin-chip--accent {
+	border-color: var(--color-admin);
+	background: var(--color-admin);
+	color: var(--admin-on);
+}
+
+/* A number beside a word (rows in a table, changes waiting). */
+.admin-count {
+	display: inline-grid;
+	place-items: center;
+	min-width: 1.375rem;
+	height: 1.25rem;
+	padding: 0 0.375rem;
+	border: 1px solid var(--admin-line);
+	border-radius: 9999px;
+	background: var(--admin-well);
+	color: var(--admin-ink-2);
+	font-size: 0.72rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.admin-count--warn {
+	border-color: var(--admin-warn);
+	background: var(--admin-warn);
+	color: var(--admin-warn-ink);
+}
+
+.admin-count--accent {
+	border-color: var(--color-admin);
+	background: var(--color-admin);
+	color: var(--admin-on);
+}
+
+/* A key on the keyboard. */
+.admin-kbd {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.25rem;
+	height: 1.25rem;
+	padding: 0 0.3rem;
+	border: 1px solid var(--admin-line-strong);
+	border-bottom-width: 2px;
+	border-radius: 0.3rem;
+	background: var(--admin-well);
+	color: var(--admin-ink-2);
+	font: inherit;
+	font-size: 0.69rem;
+	font-weight: 700;
+}
+
+/* ── ADMIN VIEW: the marks on the page ─────────────────────────────────────
+   While Admin view is on, AdminLayer.tsx sets `data-admin-view` on <html>.
+   Every mark is an `outline`, which takes no space, so nothing on the page
+   moves when the view turns on. Without the attribute (always, for a player)
+   none of this matches.
+
+   Six marks, each with its own edge so none rests on colour alone:
+
+     idle      a thin solid line, on a record that holds no other record. A box
+               that only holds records (a banner window, a banner's panel) has
+               no line of its own until the pointer or the keyboard is on it:
+               drawn on everything, the page was nested dashed rectangles
+     hover     2px solid, and the floating label naming the record's kind
+     editing   2px solid, and a label that stays while its editor is open
+     picked    3px solid (Shift-click, for edit many)
+     not saved 2px dashed in the warn colour, with a "Not saved" chip
+     locked    1px dashed in the label ink: the game files own it            */
+html[data-admin-view] :is([data-admin], [data-hover-card]) {
+	outline: none;
+	cursor: pointer;
+}
+
+/* The :has() test sits in :where(), which weighs nothing: unwrapped, this rule
+   outweighed every state below it and a picked tile kept the idle line (seen
+   in a browser, 2026-12-02; jsdom applies no CSS, so no test could). */
+html[data-admin-view] :is([data-admin], [data-hover-card]):where(:not(:has([data-admin], [data-hover-card]))) {
+	outline: 1px solid color-mix(in srgb, var(--color-admin) 42%, transparent);
+	outline-offset: 3px;
+}
+
+html[data-admin-view] :is([data-admin], [data-hover-card]):is(:hover, :focus-visible),
+html[data-admin-view] [data-admin-editing] {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 3px;
+}
+
+/* The pointer is on a record INSIDE this box: the box steps back, so one
+   thing is outlined at a time. */
+html[data-admin-view] :is([data-admin], [data-hover-card]):hover:has(:is([data-admin], [data-hover-card]):hover):not([data-admin-editing], [data-admin-picked], [data-admin-preview]) {
+	outline: none;
+}
+
+/* The attribute is written twice for weight: a picked or unsaved record keeps
+   its own mark under the pointer too. */
+html[data-admin-view] [data-admin-picked][data-admin-picked] {
+	outline: 3px solid var(--color-admin);
+	outline-offset: 3px;
+}
+
+/* What the game files own (useAdminLocked): shown, never opened. */
+html[data-admin-view] [data-admin-locked] {
+	outline: 1px dashed var(--admin-ink-3);
+	outline-offset: 3px;
+}
+
+/* Drawn with unsaved values (services/adminPreviewStore.ts): never to be
+   taken for the live page. The chip sits just inside the top-right corner,
+   not on the outline: a Timeline card clips its overflow, and a chip half
+   outside it showed as a sliver with no words. A target that is static
+   becomes `relative` for it (no offset, so nothing moves); one that is
+   already absolute, fixed or sticky keeps its own position, which holds the
+   chip just as well. */
+html[data-admin-view] [data-admin-preview][data-admin-preview] {
+	outline: 2px dashed var(--admin-warn);
+	outline-offset: 3px;
+}
+
+html[data-admin-view] [data-admin-preview]:not(.absolute, .fixed, .sticky, .relative) {
+	position: relative;
+}
+
+html[data-admin-view] [data-admin-preview]::after {
+	content: "Not saved";
+	position: absolute;
+	top: 0.25rem;
+	right: 0.5rem;
+	z-index: 5;
+	padding: 0 0.4rem;
+	border-radius: 9999px;
+	background: var(--admin-warn);
+	color: var(--admin-warn-ink);
+	font-size: 0.65rem;
+	font-weight: 700;
+	line-height: 1.1rem;
+	pointer-events: none;
+}
+
+/* The floating label (AdminLayer.tsx places it): what the record under the
+   pointer is and the key that opens it, or "Editing" on the open one. Fixed
+   and outside the page's flow, so it clips to nothing and moves nothing. */
+.admin-mark-label {
+	position: fixed;
+	z-index: 58;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	height: 1.375rem;
+	padding: 0 0.5rem;
+	border-radius: 0.375rem;
+	background: var(--color-admin);
+	color: var(--admin-on);
+	font-family: ui-sans-serif, system-ui, sans-serif;
+	font-size: 0.72rem;
+	font-weight: 700;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.admin-mark-label kbd {
+	padding: 0 0.25rem;
+	border-radius: 0.25rem;
+	background: color-mix(in srgb, var(--admin-on) 18%, transparent);
+	font: inherit;
+	font-weight: 800;
+}
+
+/* ── Text in the admin's own inks ──────────────────────────────────────── */
+.admin-ink {
+	color: var(--admin-ink);
+}
+
+.admin-ink-2 {
+	color: var(--admin-ink-2);
+}
+
+.admin-ink-3 {
+	color: var(--admin-ink-3);
+}
+
+/* A group's heading inside a menu or a card: small capitals in the label ink. */
+.admin-heading {
+	color: var(--admin-ink-3);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+}
+
+/* ── THE ADMIN BAR (AdminBar.tsx) ──────────────────────────────────────────
+   One bar along the bottom while Admin view is on, in place of the floating
+   window (notes/admin-overhaul-plan.md, "One bar"). The window sat on the
+   page: over the first banner on a computer, over everything on a phone. The
+   bar is 52px tall and its lists open upward, so nothing covers what is being
+   edited.
+
+   It FLOATS (position: fixed), like the team window: it never docks and never
+   pushes the page (owner, 2026-10-13 and 2026-10-27). Centred, as wide as its
+   contents, so it sits clear of the team window (right) and the pinned
+   Rankings panel (left of centre).
+
+   Its left end is solid admin blue and names the page: with the navbar's
+   button, that is how the view being on is said.                         */
+.admin-bar {
+	position: fixed;
+	z-index: 60;
+	bottom: 0.875rem;
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	max-width: calc(100vw - 1.5rem);
+	height: 3.25rem;
+	padding-right: 0.5rem;
+	border: 1px solid color-mix(in srgb, var(--color-admin) 65%, var(--admin-line));
+	border-radius: 1rem;
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+	color: var(--admin-ink);
+	font-size: 0.84rem;
+	white-space: nowrap;
+}
+
+.admin-bar__mode {
+	display: flex;
+	align-items: center;
+	align-self: stretch;
+	gap: 0.5rem;
+	margin-right: 0.25rem;
+	padding: 0 0.875rem;
+	border-radius: 0.9375rem 0 0 0.9375rem;
+	background: var(--color-admin);
+	color: var(--admin-on);
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+.admin-bar__mode svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+}
+
+.admin-bar__mode small {
+	display: block;
+	font-size: 0.72rem;
+	font-weight: 600;
+}
+
+/* A slot holds one item and the list that opens above it. */
+.admin-bar__slot {
+	position: relative;
+	display: flex;
+}
+
+.admin-bar__item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	height: 2.25rem;
+	padding: 0 0.7rem;
+	border-radius: 0.625rem;
+	color: var(--admin-ink);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.admin-bar__item > svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+	color: var(--admin-ink-2);
+}
+
+.admin-bar__item:hover {
+	background: var(--admin-face);
+}
+
+.admin-bar__item[aria-expanded="true"] {
+	background: var(--admin-tint);
+	box-shadow: inset 0 0 0 1px var(--color-admin);
+}
+
+.admin-bar__item:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 1px;
+}
+
+.admin-bar__sep {
+	width: 1px;
+	height: 1.5rem;
+	margin: 0 0.25rem;
+	background: var(--admin-line-strong);
+}
+
+/* The list an item opens: above the bar, its left edge on the item's. */
+.admin-bar__pop {
+	position: absolute;
+	bottom: calc(100% + 0.6rem);
+	left: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 16rem;
+	max-width: min(26rem, calc(100vw - 1.5rem));
+	max-height: min(32rem, calc(100dvh - 9rem));
+	overflow-y: auto;
+	padding: 0.4rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.875rem;
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+	white-space: normal;
+}
+
+/* Near the bar's right end a list opens leftward, so it stays on screen. */
+.admin-bar__pop--end {
+	right: 0;
+	left: auto;
+}
+
+.admin-bar__pop > .admin-heading {
+	padding: 0.35rem 0.6rem 0.2rem;
+}
+
+.admin-bar__row {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 2.25rem;
+	padding: 0.25rem 0.6rem;
+	border-radius: 0.55rem;
+	color: var(--admin-ink);
+	font-weight: 550;
+	text-align: left;
+	cursor: pointer;
+}
+
+.admin-bar__row > svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+	color: var(--color-admin);
+}
+
+.admin-bar__row:hover,
+.admin-bar__row:focus-visible {
+	background: var(--admin-tint);
+	outline: none;
+}
+
+/* Sonner's toasts sit bottom-right, where a wide bar ends. With the view on
+   they rise above the bar, so "Saved" with its Undo is never on top of it.
+   !important: Sonner sets the offset inline on its own element. */
+html[data-admin-view] [data-sonner-toaster][data-y-position="bottom"] {
+	--offset-bottom: 5rem !important;
+	--mobile-offset-bottom: 5rem !important;
+}
+
+/* The bar covers the last 4rem of the screen: room to scroll the page's own
+   end out from under it. Below everything, so nothing above moves. */
+html[data-admin-view] #root {
+	padding-bottom: 4.5rem;
+}
+
+/* THE BAR SHEDS IN THREE TIERS as the window narrows. Measured with everything
+   in it (edits waiting, so Publish shows; Figures; On this page): 1,428px
+   whole, about 1,260 without the list arrows and key caps, about 920 without
+   the long words, about 560 as icons. Whatever goes, each button keeps its
+   icon, its count, its title and its name for a screen reader. */
+
+/* 1: the list arrows and the key caps. */
+@media (max-width: 1480px) {
+	.admin-bar__item > .lucide-chevron-up,
+	.admin-bar .admin-kbd {
+		display: none;
+	}
+}
+
+/* 2: the long words ("On this page", "Needs attention", "Figures", "Find"). */
+@media (max-width: 1320px) {
+	.admin-bar__publish svg {
+		display: none;
+	}
+
+	.admin-bar__word,
+	.admin-bar__wide > span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
+/* 3: every word, the blue end's too, and the dividers. Not on a phone, whose
+   strip (below) puts each word under its icon. */
+@media (min-width: 640px) and (max-width: 960px) {
+	.admin-bar__label,
+	.admin-bar__mode > span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.admin-bar__sep {
+		display: none;
+	}
+
+	.admin-bar__item {
+		padding: 0 0.5rem;
+	}
+}
+
+/* A long word's short form ("Attention"), for the phone's strip only. */
+.admin-bar__short {
+	display: none;
+}
+
+/* On a phone: a strip on the bottom edge, each item an icon over its word,
+   and a list opens as a sheet over the lower half, the page still showing
+   above it. The inset keeps it clear of a phone's own bar. */
+@media (max-width: 639px) {
+	.admin-bar {
+		right: 0;
+		bottom: 0;
+		left: 0;
+		transform: none;
+		justify-content: space-between;
+		gap: 0;
+		max-width: none;
+		height: calc(3.625rem + env(safe-area-inset-bottom, 0px));
+		padding: 0 0.25rem env(safe-area-inset-bottom, 0px) 0;
+		border-width: 1px 0 0;
+		border-radius: 1rem 1rem 0 0;
+	}
+
+	.admin-bar__mode {
+		margin-right: 0;
+		padding: 0 0.6rem;
+		border-radius: 0.9375rem 0 0 0;
+	}
+
+	/* 402px holds the mode end and five items, no more (measured). The blue
+	   end says the view is on without its icon, and the navbar's Admin view
+	   button, in the top row, is the way to turn it off. */
+	.admin-bar__mode svg,
+	.admin-bar__close {
+		display: none;
+	}
+
+	.admin-bar__short {
+		display: inline;
+	}
+
+	.admin-bar__slot {
+		position: static;
+	}
+
+	.admin-bar__item {
+		position: relative;
+		flex-direction: column;
+		gap: 0.1rem;
+		height: 2.875rem;
+		padding: 0 0.45rem;
+		font-size: 0.66rem;
+	}
+
+	.admin-bar__item .admin-count {
+		position: absolute;
+		top: 0;
+		right: 0;
+		min-width: 1.1rem;
+		height: 1rem;
+		padding: 0 0.25rem;
+		font-size: 0.62rem;
+	}
+
+	.admin-bar__sep,
+	.admin-bar__wide {
+		display: none;
+	}
+
+	.admin-bar__pop,
+	.admin-bar__pop--end {
+		position: fixed;
+		right: 0;
+		bottom: calc(3.625rem + env(safe-area-inset-bottom, 0px));
+		left: 0;
+		min-width: 0;
+		max-width: none;
+		max-height: 60dvh;
+		border-width: 1px 0 0;
+		border-radius: 1.125rem 1.125rem 0 0;
+		padding: 0.6rem 0.5rem 0.75rem;
+	}
+
+	.admin-bar__row {
+		min-height: 2.75rem;
+		font-size: 0.94rem;
+	}
+}
+
+/* ── Lines in the admin's own edges ────────────────────────────────────── */
+.admin-line {
+	border-color: var(--admin-line);
+}
+
+.admin-line-strong {
+	border-color: var(--admin-line-strong);
+}
+
+/* ── A field's frame: label, input, help, the API's message ────────────── */
+.admin-label {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	color: var(--admin-ink-2);
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+
+/* "Edited", beside the label of a field changed and not saved yet. */
+.admin-label__edited {
+	color: var(--color-admin);
+	font-size: 0.66rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+/* The same state on the input's edge: the frame carries the mark, so every
+   kind of input (a box, a select, a picker) wears it with no code of its own. */
+[data-admin-edited] .admin-field {
+	border-color: var(--color-admin);
+}
+
+.admin-help {
+	color: var(--admin-ink-3);
+	font-size: 0.75rem;
+}
+
+.admin-error {
+	color: var(--admin-bad);
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+/* A line that needs a look (a check on this record, a stale edit): the warn
+   colour on the edge and a wash of it behind, the words at full strength. */
+.admin-note {
+	border: 1px solid color-mix(in srgb, var(--admin-warn) 60%, transparent);
+	border-radius: var(--radius-lg, 0.625rem);
+	background: color-mix(in srgb, var(--admin-warn) 9%, var(--admin-card));
+	color: var(--admin-ink);
+}
+
+/* What a save would change, a draft's source: the admin's own wash. */
+.admin-tintbox {
+	border: 1px solid var(--color-admin);
+	border-radius: var(--radius-lg, 0.625rem);
+	background: var(--admin-tint);
+	color: var(--admin-ink);
+}
+
+/* ── A dialog (AdminDialog.tsx): a question that must be answered ──────── */
+.admin-dialog {
+	width: min(28rem, calc(100vw - 2rem));
+	margin: auto;
+	padding: 0;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: var(--radius-xl, 0.875rem);
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+	color: var(--admin-ink);
+}
+
+.admin-dialog::backdrop {
+	background: rgb(0 0 0 / 50%);
+}
+
+/* ── THE EDITOR (EditorCard.tsx) ───────────────────────────────────────────
+   What a click in Admin view opens: a window down one side of the screen,
+   from under the navbar to above the admin bar (notes/admin-overhaul-plan.md,
+   "The editor's side"). The first build opened a card beside the click, which
+   in practice landed on top of the record being edited. A fixed place is
+   learned once and leaves the record in view.
+
+   It FLOATS: fixed, over the page, never a column that pushes the site aside
+   (owner, 2026-10-13 and 2026-10-27). It opens on the side away from the
+   click; `data-side` says which, and one button moves it across.
+
+   `#root > .bg-gray-900` is cleared on the light and glow themes, which made
+   the first card see-through (web #563). This surface is a role, not a gray
+   class, so that rule has nothing to clear.                               */
+.admin-editor {
+	position: fixed;
+	z-index: 61;
+	top: calc(var(--navbar-h, 4.125rem) + 0.75rem);
+	right: 0.75rem;
+	bottom: 5rem;
+	display: flex;
+	flex-direction: column;
+	width: min(29.25rem, calc(100vw - 1.5rem));
+	overflow: hidden;
+	border: 1px solid color-mix(in srgb, var(--color-admin) 65%, var(--admin-line));
+	border-radius: 1rem;
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+	color: var(--admin-ink);
+	font-size: 0.84rem;
+}
+
+.admin-editor[data-side="left"] {
+	right: auto;
+	left: 0.75rem;
+}
+
+.admin-editor__head {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+	padding: 0.75rem 0.6rem 0.6rem 0.875rem;
+}
+
+.admin-editor__title {
+	overflow: hidden;
+	font-family: var(--font-display);
+	font-size: 1.15rem;
+	font-weight: 650;
+	line-height: 1.2;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-editor__thumb {
+	width: 4.5rem;
+	height: 2.75rem;
+	flex: none;
+	border: 1px solid var(--admin-line);
+	border-radius: 0.4rem;
+	background: var(--admin-well);
+	object-fit: cover;
+}
+
+/* The header's menu (More): the things done to the record as a whole. */
+.admin-menu {
+	position: absolute;
+	z-index: 2;
+	top: calc(100% + 0.3rem);
+	right: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	/* As wide as its longest row: hung off a 28px button, it would otherwise
+	   shrink to that and wrap every row. */
+	width: max-content;
+	min-width: 14rem;
+	padding: 0.35rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.75rem;
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+}
+
+.admin-menu__row {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	min-height: 2.1rem;
+	padding: 0.2rem 0.6rem;
+	border-radius: 0.5rem;
+	color: var(--admin-ink);
+	/* Its own size: a row is also used outside a menu (History's Security card),
+	   where it would otherwise take the page's 16px. */
+	font-size: 0.875rem;
+	font-weight: 550;
+	text-align: left;
+	cursor: pointer;
+}
+
+.admin-menu__row svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+	color: var(--admin-ink-2);
+}
+
+.admin-menu__row:hover,
+.admin-menu__row:focus-visible {
+	background: var(--admin-face);
+	outline: none;
+}
+
+.admin-menu__row--danger,
+.admin-menu__row--danger svg {
+	color: var(--admin-bad);
+}
+
+/* Tabs: the record's parts, one at a time, so the form is not one long scroll. */
+/* They wrap: four tabs with the Django admin's names do not fit one row of the
+   window, and a row that scrolls hid its last tab with nothing to say so. */
+.admin-tabs {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	gap: 0 0.125rem;
+	padding: 0 0.6rem;
+	border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	height: 2.125rem;
+	margin-bottom: -1px;
+	padding: 0 0.5rem;
+	border-bottom: 2px solid transparent;
+	color: var(--admin-ink-2);
+	font-size: 0.82rem;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.admin-tab:hover {
+	color: var(--admin-ink);
+}
+
+.admin-tab[aria-selected="true"] {
+	border-bottom-color: var(--color-admin);
+	color: var(--admin-ink);
+}
+
+.admin-tab:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: -2px;
+}
+
+/* The one part of the window that scrolls. */
+.admin-editor__body {
+	display: flex;
+	min-height: 0;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.875rem;
+	overflow-y: auto;
+	padding: 0.875rem;
+}
+
+/* Always in view: what is unsaved, and the ways out of that. */
+.admin-editor__foot {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.6rem 0.75rem 0.6rem 0.875rem;
+	border-top: 1px solid var(--admin-line);
+	background: var(--admin-well);
+}
+
+/* The record page's own Save row (the panel): the same row, floating at the
+   bottom of the page it belongs to. */
+.admin-savebar {
+	position: sticky;
+	z-index: 10;
+	bottom: 0.75rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.6rem 0.75rem 0.6rem 1rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: var(--radius-xl, 0.875rem);
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+}
+
+/* On a phone the editor covers the screen, as the card did, above the strip. */
+@media (max-width: 639px) {
+	.admin-editor,
+	.admin-editor[data-side="left"] {
+		z-index: 63;
+		inset: 0;
+		width: auto;
+		border: 0;
+		border-radius: 0;
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+
+	.admin-editor__swap {
+		display: none;
+	}
+}
+
+/* ── THE PANEL'S PAGES (components/admin/panel/) ───────────────────────────
+   The Library: every table, listed by job down the left, and the chosen
+   table beside the list. The list is the page's own column (it is in the
+   page's grid, not a window over the site), so it may sit beside the table. */
+.admin-library {
+	display: grid;
+	grid-template-columns: 14.75rem minmax(0, 1fr);
+	gap: 1.25rem;
+	align-items: start;
+	color: var(--admin-ink);
+}
+
+/* A record's own page takes the whole width: the list has done its job. */
+.admin-library--wide {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.admin-rail {
+	display: flex;
+	flex-direction: column;
+	gap: 0.875rem;
+}
+
+.admin-rail__group {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.admin-rail__group > .admin-heading {
+	padding: 0 0.5rem 0.3rem;
+}
+
+/* A long name wraps (the Django admin's names run long, and one cut short is
+   a guess). The count keeps its line's right edge. */
+.admin-rail__item {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 1.875rem;
+	padding: 0.25rem 0.5rem;
+	line-height: 1.2;
+	border-radius: 0.5rem;
+	color: var(--admin-ink-2);
+	font-size: 0.86rem;
+	font-weight: 550;
+}
+
+.admin-rail__item:hover {
+	background: var(--admin-face);
+	color: var(--admin-ink);
+}
+
+/* The table you are on: the admin's wash, and a bar on its left edge. */
+.admin-rail__item[aria-current="page"] {
+	background: var(--admin-tint);
+	box-shadow: inset 2px 0 0 var(--color-admin);
+	color: var(--admin-ink);
+	font-weight: 650;
+}
+
+.admin-rail__item:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 1px;
+}
+
+/* A table's row count: one right edge down the whole list. */
+.admin-rail__count {
+	margin-left: auto;
+	color: var(--admin-ink-3);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ── A table of records ────────────────────────────────────────────────── */
+.admin-table {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: 0.84rem;
+}
+
+.admin-table th {
+	padding: 0.55rem 0.5rem;
+	border-bottom: 1px solid var(--admin-line);
+	background: var(--admin-well);
+	color: var(--admin-ink-3);
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	line-height: 1.15;
+	text-align: left;
+	text-transform: uppercase;
+	/* A heading of two words takes two lines: in capitals it is wider than
+	   the dates under it, and one line each pushed the last column off. */
+	white-space: normal;
+	vertical-align: bottom;
+}
+
+.admin-table th button {
+	text-align: left;
+}
+
+.admin-table td {
+	padding: 0.45rem 0.5rem;
+	border-top: 1px solid var(--admin-line);
+	color: var(--admin-ink);
+	vertical-align: middle;
+	white-space: nowrap;
+}
+
+.admin-table tbody tr:first-child td {
+	border-top: 0;
+}
+
+.admin-table tbody tr:hover td {
+	background: color-mix(in srgb, var(--admin-face) 55%, transparent);
+}
+
+/* A ticked row: the admin's wash across it. */
+.admin-table tr[data-ticked] td,
+.admin-table tr[data-ticked]:hover td {
+	background: var(--admin-tint);
+}
+
+/* A record's picture in a row: its art at one height, never stretched. */
+.admin-thumb {
+	display: block;
+	width: auto;
+	max-width: 3.5rem;
+	height: 2rem;
+	border: 1px solid var(--admin-line);
+	border-radius: 0.375rem;
+	background: var(--admin-well);
+	object-fit: cover;
+}
+
+/* The browser's own tick box, in the admin's colour. */
+.admin-tick {
+	width: 1.05rem;
+	height: 1.05rem;
+	accent-color: var(--color-admin);
+	cursor: pointer;
+}
+
+/* The bar over a table while rows are ticked: what can be done to all of them. */
+.admin-bulkbar {
+	border: 1px solid var(--color-admin);
+	border-radius: var(--radius-lg, 0.625rem);
+	background: var(--admin-tint);
+}
+
+/* Table or Grid: two buttons that read as one switch. */
+.admin-seg {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--admin-line);
+	border-radius: var(--radius-lg, 0.625rem);
+	background: var(--admin-well);
+}
+
+.admin-seg > button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	height: 1.625rem;
+	padding: 0 0.6rem;
+	border-radius: 0.45rem;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.admin-seg > button svg {
+	width: 0.9rem;
+	height: 0.9rem;
+}
+
+.admin-seg > button[aria-pressed="true"] {
+	background: var(--admin-face);
+	box-shadow: inset 0 1px 0 var(--key-lit, rgb(255 255 255 / 7%)), 0 1px 0 var(--key-seat, rgb(0 0 0 / 40%));
+	color: var(--admin-ink);
+}
+
+/* ── A grid of records, for the tables that are pictures (umas, cards) ─── */
+.admin-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+	gap: 0.625rem;
+}
+
+.admin-tile {
+	position: relative;
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.5rem 0.5rem 0.55rem;
+	border: 1px solid var(--admin-line);
+	border-radius: 0.75rem;
+	background: var(--admin-card);
+}
+
+.admin-tile[data-ticked] {
+	border-color: var(--color-admin);
+	background: var(--admin-tint);
+	box-shadow: 0 0 0 1px var(--color-admin);
+}
+
+.admin-tile__name {
+	display: -webkit-box;
+	min-height: 2.4em;
+	overflow: hidden;
+	color: var(--admin-ink);
+	font-size: 0.78rem;
+	font-weight: 650;
+	line-height: 1.2;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.admin-tile__name:hover {
+	color: var(--color-admin);
+}
+
+.admin-tile__tick {
+	position: absolute;
+	z-index: 1;
+	top: 0.7rem;
+	left: 0.7rem;
+}
+
+.admin-tile__mark {
+	position: absolute;
+	z-index: 1;
+	top: 0.6rem;
+	right: 0.6rem;
+}
+
+/* ── A record's own page: the form, and beside it what is about the record ── */
+.admin-record {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 19.5rem;
+	gap: 1rem;
+	align-items: start;
+}
+
+.admin-record__side {
+	display: flex;
+	flex-direction: column;
+	gap: 0.875rem;
+}
+
+/* How the record reads on the Timeline: its art, its name, its dates. */
+.admin-preview {
+	overflow: hidden;
+	border: 1px solid var(--admin-line);
+	border-radius: 0.75rem;
+	background: var(--color-gray-900);
+}
+
+.admin-preview img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 8;
+	object-fit: cover;
+}
+
+@media (max-width: 1023px) {
+	.admin-library,
+	.admin-record {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ── TODAY (panel/TodayPage.tsx) ───────────────────────────────────────────
+   What is coming up, as cards across the top; then what needs attention on
+   the left and what changed on the right. */
+.admin-upnext {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+	gap: 0.75rem;
+}
+
+.admin-upnext__card {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.admin-upnext__art {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 7;
+	border-bottom: 1px solid var(--admin-line);
+	background: var(--admin-well);
+	object-fit: cover;
+}
+
+/* Is it ready: a mark, what it is about, the answer. The answers share one
+   right edge down the card. */
+.admin-ready {
+	display: grid;
+	grid-template-columns: 1rem minmax(0, 1fr) auto;
+	gap: 0.25rem 0.5rem;
+	align-items: center;
+	font-size: 0.8rem;
+}
+
+.admin-ready svg {
+	width: 0.9rem;
+	height: 0.9rem;
+}
+
+.admin-ready dd {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.admin-two {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	gap: 1rem;
+	align-items: start;
+}
+
+/* A list with a narrow column of cards beside it (History). */
+.admin-two--aside {
+	grid-template-columns: minmax(0, 1fr) 18.5rem;
+}
+
+/* One column where two would squeeze: a class and not an inline style, so
+   this rule can win. */
+@media (max-width: 899px) {
+	.admin-two,
+	.admin-two--aside {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* A lane's heading on the schedule board: over the today line, on the card's
+   own ground, so the line never runs through its words. */
+.admin-sched-heading {
+	position: relative;
+	z-index: 11;
+	width: fit-content;
+	padding-right: 0.5rem;
+	background: var(--admin-card);
+}
+
+/* A needs-attention row: its count, what it is, the way in. Every count ends
+   on one edge and every button on another, whatever the title's length. */
+.admin-attn {
+	display: grid;
+	grid-template-columns: 3rem minmax(0, 1fr) auto;
+	gap: 0.75rem;
+	align-items: center;
+	padding: 0.55rem 0.75rem;
+	border-top: 1px solid var(--admin-line);
+}
+
+.admin-attn__count {
+	font-family: var(--font-display);
+	font-size: 1.05rem;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+/* ── A change (panel/ChangeList.tsx): who, what, old to new, Undo ─────────── */
+.admin-change {
+	display: grid;
+	grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+	gap: 0.6rem;
+	align-items: start;
+	padding: 0.6rem 0.75rem;
+	border-top: 1px solid var(--admin-line);
+}
+
+.admin-change:first-child {
+	border-top: 0;
+}
+
+/* Who made it: the first letter of their handle. */
+.admin-avatar {
+	display: grid;
+	width: 1.5rem;
+	height: 1.5rem;
+	place-items: center;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 9999px;
+	background: var(--admin-face);
+	color: var(--admin-ink);
+	font-size: 0.7rem;
+	font-weight: 800;
+	text-transform: uppercase;
+}
+
+/* A value as it was and as it is now. */
+.admin-diff {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	color: var(--admin-ink-2);
+	font-size: 0.78rem;
+}
+
+.admin-diff__value {
+	max-width: 100%;
+	padding: 0 0.35rem;
+	overflow: hidden;
+	border: 1px solid var(--admin-line);
+	border-radius: 0.3rem;
+	background: var(--admin-well);
+	color: var(--admin-ink);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.admin-diff__value--was {
+	text-decoration: line-through;
+	text-decoration-color: var(--admin-ink-3);
+}
+
+.admin-diff svg {
+	width: 0.75rem;
+	height: 0.75rem;
+	flex: none;
+}
+
+/* ── THE SCHEDULE BOARD (panel/ScheduleBoard.tsx) ──────────────────────── */
+/* A bar: a window or an event across its days. Confirmed is a solid key;
+   predicted is striped with a dashed edge, so the two differ in more than an
+   edge's style. */
+.admin-sched-bar {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	overflow: hidden;
+	padding: 0 0.4rem 0 0.2rem;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.5rem;
+	background: var(--admin-face);
+	color: var(--admin-ink);
+	font-size: 0.74rem;
+	font-weight: 650;
+	line-height: 1.2;
+	text-align: left;
+	cursor: pointer;
+}
+
+.admin-sched-bar--predicted {
+	border-style: dashed;
+	border-color: color-mix(in srgb, var(--admin-warn) 70%, var(--admin-line-strong));
+	background: repeating-linear-gradient(
+		135deg,
+		var(--admin-card) 0 7px,
+		color-mix(in srgb, var(--admin-warn) 16%, var(--admin-card)) 7px 14px
+	);
+}
+
+.admin-sched-bar[aria-pressed="true"] {
+	z-index: 3;
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+.admin-sched-bar:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 2px;
+}
+
+.admin-sched-bar img {
+	width: 3rem;
+	height: 1.75rem;
+	flex: none;
+	border-radius: 0.3rem;
+	object-fit: cover;
+}
+
+.admin-sched-bar small {
+	display: block;
+	color: var(--admin-ink-2);
+	font-size: 0.68rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The key under the controls: which bar is which. */
+.admin-sched-key {
+	position: static;
+	width: 2rem;
+	height: 1.1rem;
+	padding: 0;
+	cursor: default;
+}
+
+@media (max-width: 1023px) {
+	.admin-two {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ── THE COMMAND BAR (CommandBar.tsx) ──────────────────────────────────────
+   Ctrl+K: one box, and under it what is nearest to hand or what the typed
+   word found, a heading per kind. */
+.admin-command {
+	width: min(41rem, calc(100vw - 1.5rem));
+	max-height: min(40rem, calc(100dvh - 8rem));
+	margin: 6rem auto auto;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--color-admin);
+	border-radius: 1rem;
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+	color: var(--admin-ink);
+}
+
+/* A dialog's `display` is the browser's until it is open: only then a column. */
+.admin-command[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+.admin-command::backdrop {
+	background: rgb(0 0 0 / 50%);
+}
+
+.admin-command__head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.9rem 1rem;
+	border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-command__head > svg {
+	width: 1.25rem;
+	height: 1.25rem;
+	flex: none;
+	color: var(--color-admin);
+}
+
+.admin-command__head input {
+	min-width: 0;
+	flex: 1;
+	border: 0;
+	background: none;
+	color: var(--admin-ink);
+	font-size: 1.0625rem;
+	outline: none;
+}
+
+/* The box is the dialog's whole head: the lit edge is the dialog's own, so
+   the site's focus ring on the field would be a second one inside it. */
+.admin-command .admin-command__head input:focus,
+.admin-command .admin-command__head input:focus-visible {
+	outline: none;
+	box-shadow: none;
+}
+
+.admin-command__head input::placeholder {
+	color: var(--admin-ink-3);
+}
+
+.admin-command__list {
+	min-height: 0;
+	flex: 1;
+	padding: 0.25rem 0.5rem 0.5rem;
+	overflow-y: auto;
+}
+
+.admin-command__list .admin-heading {
+	padding: 0.6rem 0.6rem 0.3rem;
+}
+
+.admin-command__row {
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	min-height: 2.75rem;
+	padding: 0.3rem 0.6rem 0.3rem 0.45rem;
+	border: 1px solid transparent;
+	border-radius: 0.625rem;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.admin-command__row[aria-selected="true"] {
+	border-color: var(--color-admin);
+	background: var(--admin-tint);
+}
+
+.admin-command__row mark {
+	background: none;
+	color: var(--color-admin);
+}
+
+.admin-command__icon {
+	display: grid;
+	width: 2.75rem;
+	height: 1.75rem;
+	flex: none;
+	place-items: center;
+	overflow: hidden;
+	border: 1px solid var(--admin-line-strong);
+	border-radius: 0.375rem;
+	background: var(--admin-well);
+	color: var(--color-admin);
+}
+
+.admin-command__icon svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+.admin-command__icon img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.admin-command__hint {
+	flex: none;
+	color: var(--admin-ink-2);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.admin-command__foot {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem 1.1rem;
+	padding: 0.6rem 1rem;
+	border-top: 1px solid var(--admin-line);
+	color: var(--admin-ink-2);
+	font-size: 0.8125rem;
+}
+
+.admin-command__foot > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+@media (max-width: 639px) {
+	.admin-command {
+		margin-top: 1rem;
+		max-height: calc(100dvh - 2rem);
+	}
+}
+
+/* ── FIGURES ON THE PAGE (FiguresLayer.tsx) ────────────────────────────────
+   The admin's own elements in one fixed layer over the page, placed from
+   each record's box: nothing is added to the page's own markup, so nothing a
+   player sees moves. Under the bar, the editor and the marks' labels. */
+.admin-figures {
+	position: fixed;
+	z-index: 56;
+	inset: 0;
+	pointer-events: none;
+}
+
+.admin-figure-pill {
+	position: fixed;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	height: 1.375rem;
+	padding: 0 0.6rem 0 0.5rem;
+	border: 1px solid var(--color-admin);
+	border-radius: 999px;
+	background: var(--admin-card);
+	box-shadow: var(--admin-shadow);
+	color: var(--admin-ink);
+	font-size: 0.75rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.admin-figure-pill svg {
+	width: 0.8125rem;
+	height: 0.8125rem;
+	color: var(--color-admin);
+}
+
+.admin-figure-dot {
+	position: fixed;
+	display: grid;
+	width: 1.25rem;
+	height: 1.25rem;
+	place-items: center;
+	border: 2px solid var(--admin-card);
+	border-radius: 999px;
+	background: var(--admin-warn);
+	color: var(--admin-warn-ink, #1a1300);
+	font-size: 0.75rem;
+	font-weight: 800;
+	line-height: 1;
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+/* On a name in a line of text (a rate-up row): the corner alone, so the
+   words beside it stay readable. */
+.admin-figure-dot--small {
+	width: 0.75rem;
+	height: 0.75rem;
+	font-size: 0;
+}
+
+.admin-figure-dot:focus-visible {
+	outline: 2px solid var(--color-admin);
+	outline-offset: 1px;
+}
+
+/* The bar's Figures switch, on. */
+.admin-bar__item[aria-pressed="true"] {
+	background: var(--admin-tint);
+	box-shadow: inset 0 0 0 1px var(--color-admin);
+}
+
+.admin-bar__item[aria-pressed="true"] > svg {
+	color: var(--color-admin);
+}
+
+/* A phone's strip holds five items (measured): neither fits, and the Changes
+   list publishes there. */
+@media (max-width: 639px) {
+	.admin-bar__figures,
+	.admin-bar__publish,
+	.admin-bar__slot--wide {
+		display: none;
+	}
+}

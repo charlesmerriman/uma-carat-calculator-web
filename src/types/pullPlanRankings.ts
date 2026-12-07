@@ -4,6 +4,8 @@
  * count of planners or pulls (backend rankings_shares.pull_plan_shares).
  */
 
+import type { LimitedTag } from "./rankingsTabs"
+
 export type PlannedBannerType = "uma" | "support" | "step_up"
 
 export interface PlannedBannerRank {
@@ -39,10 +41,24 @@ export interface DemandMonth {
 	share: number
 }
 
-export interface PullPlanRankingsPayload {
+export interface PullPlanRankingsPayload extends LimitedTag {
 	generated_at: string
+	/**
+	 * Every banner anyone plans; for a limited answer, the first 20 under the
+	 * reader's ?type= &sort= &ended= (the server's pull_plan_rows), in order.
+	 */
 	banners: PlannedBannerRank[]
 	demand: DemandMonth[]
-	/** "<type>-<id>" by planners at the start of the week, for rank movement (api #193). */
-	previous?: { generated_at: string; banners: string[] } | null
+	/**
+	 * "<type>-<id>" by planners at the start of the week, for rank movement (api
+	 * #193). A limited answer's is already filtered to the reader's type and
+	 * holds only the rows sent, null elsewhere.
+	 */
+	previous?: { generated_at: string; banners: (string | null)[] } | null
+	/**
+	 * A limited answer only: what the band reads from every banner. `ahead`,
+	 * banners not ended; `most_planned`, the one ahead planned most; `leader`,
+	 * the largest share under the filters (the bars' scale).
+	 */
+	band?: { ahead: number; most_planned: PlannedBannerRank | null; leader: number }
 }

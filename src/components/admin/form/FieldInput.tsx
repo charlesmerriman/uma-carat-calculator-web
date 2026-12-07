@@ -30,6 +30,8 @@ interface FieldInputProps {
 	errors?: string[]
 	/** In a row of an inline table: no label above, one line. */
 	compact?: boolean
+	/** Changed in this edit and not saved yet: marked beside the label and on the input's edge. */
+	edited?: boolean
 }
 
 /** "2026-12-01T15:00:00Z" <-> the value a datetime-local input holds, in UTC. */
@@ -69,12 +71,12 @@ const JsonInput = ({ value, onChange, id }: { value: WireValue; onChange: (value
 				}}
 				className={`${ADMIN_INPUT} font-mono text-xs`}
 			/>
-			{invalid && <span className="text-xs text-red-300">That isn't valid JSON yet.</span>}
+			{invalid && <span className="text-xs text-(--admin-bad)">That isn't valid JSON yet.</span>}
 		</>
 	)
 }
 
-export const FieldInput = ({ field, value, onChange, display, refs, pickedUrl = null, errors = [], compact = false }: FieldInputProps) => {
+export const FieldInput = ({ field, value, onChange, display, refs, pickedUrl = null, errors = [], compact = false, edited = false }: FieldInputProps) => {
 	const id = useId()
 	const text = typeof value === "string" || typeof value === "number" ? String(value) : ""
 
@@ -82,8 +84,8 @@ export const FieldInput = ({ field, value, onChange, display, refs, pickedUrl = 
 	if (field.locked || field.type === "display") {
 		const image = display && typeof display === "object" ? display.image : null
 		input = (
-			<div className="flex min-h-8 items-center gap-2 text-sm text-gray-300">
-				<Lock className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-label="Read-only" />
+			<div className="flex min-h-8 items-center gap-2 text-sm text-(--admin-ink-2)">
+				<Lock className="h-3.5 w-3.5 shrink-0 text-(--admin-ink-3)" aria-label="Read-only" />
 				{image ? <img src={image} alt="" className="h-12 w-12 rounded object-contain" /> : <span className="whitespace-pre-wrap">{displayText(display) || displayText(value as DisplayValue)}</span>}
 			</div>
 		)
@@ -118,7 +120,7 @@ export const FieldInput = ({ field, value, onChange, display, refs, pickedUrl = 
 				input = (
 					<div className="flex items-center gap-2">
 						<input id={id} type="datetime-local" step={1} value={toLocalInput(value)} onChange={(event) => onChange(fromLocalInput(event.target.value))} className={ADMIN_INPUT} />
-						<span className="text-xs font-semibold text-gray-400">UTC</span>
+						<span className="text-xs font-semibold text-(--admin-ink-3)">UTC</span>
 					</div>
 				)
 				break
@@ -210,17 +212,23 @@ export const FieldInput = ({ field, value, onChange, display, refs, pickedUrl = 
 	}
 
 	return (
-		<div className={`flex min-w-0 flex-col gap-1 ${compact ? "" : "py-1"}`}>
+		// `data-admin-edited` on the frame: every kind of input inside wears the
+		// edited edge from one rule (admin.css), with no code of its own.
+		<div data-admin-edited={edited ? "" : undefined} className={`flex min-w-0 flex-col gap-1 ${compact ? "" : "py-1"}`}>
 			{!compact && (
-				<label htmlFor={id} className="text-sm font-medium text-gray-200">
-					{field.label}
-					{field.required && !field.locked && <span className="text-gray-500"> *</span>}
-				</label>
+				<div className="admin-label">
+					<label htmlFor={id}>
+						{field.label}
+						{field.required && !field.locked && <span className="text-(--admin-ink-3)"> *</span>}
+					</label>
+					{/* Beside the label, not inside it: the field keeps its own name. */}
+					{edited && <span className="admin-label__edited">Edited</span>}
+				</div>
 			)}
 			{input}
-			{!compact && field.help && <span className="text-xs text-gray-400">{field.help}</span>}
+			{!compact && field.help && <span className="admin-help">{field.help}</span>}
 			{errors.map((message) => (
-				<span key={message} role="alert" className="text-xs text-red-300">{message}</span>
+				<span key={message} role="alert" className="admin-error">{message}</span>
 			))}
 		</div>
 	)

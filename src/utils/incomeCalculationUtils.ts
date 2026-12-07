@@ -64,8 +64,8 @@ export interface UncapAccrualInput {
  * but it is still what makes the window's arithmetic unambiguous, and the
  * panel's own start/end are user-supplied, so it stays as specified.
  *
- * Shards and crystals are always a lump on an event's start date — there is no
- * shard equivalent of carats_throughout, so nothing here is prorated.
+ * Shards and crystals are always a lump on an event's start date, so nothing
+ * here is prorated.
  *
  * The window is half-open on the left: `(a,b]` then `(b,c]` counts everything
  * in `(a,c]` exactly once, with no double-counted boundary day.

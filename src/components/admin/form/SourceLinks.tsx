@@ -92,7 +92,7 @@ export const LinkRows = ({ value, onChange, label }: { value: WireValue; onChang
 						type="button"
 						aria-label={`Remove link ${index + 1}`}
 						onClick={() => edit(rows.filter((_, at) => at !== index))}
-						className="rounded p-1 text-gray-400 hover:bg-gray-700 hover:text-gray-100"
+						className="rounded p-1 text-(--admin-ink-3) hover:bg-(--admin-face) hover:text-(--admin-ink)"
 					>
 						<X className="h-4 w-4" aria-hidden="true" />
 					</button>

@@ -35,6 +35,9 @@ export const PRERENDER_ROUTES = [
 	"/app/plans",
 	"/app/legend-races",
 	"/app/pvp",
+	// Open to everyone since 2026-12-02; the lists load in the browser, the
+	// prerender carries the page's frame and head tags.
+	"/app/rankings",
 	// The Encyclopedia's three lists. Its uma, card and skill pages are not
 	// here: there are about 3,000, listed by the API, not by hand.
 	"/app/umas",

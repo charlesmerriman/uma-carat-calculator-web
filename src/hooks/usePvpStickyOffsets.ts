@@ -49,6 +49,20 @@ import { NAVBAR_REVEAL_EVENT, navbarRevealPx } from "./useNavbarReveal"
 /** Sent on `window` by the course block when its strip docks, leaves or changes height. */
 export const STICKY_CHANGE = "pvp-sticky-change"
 
+/**
+ * The shell's scroller (views/ApplicationViews.tsx) when it is the one
+ * scrolling, else null: the document scrolls. The div is in the page at every
+ * width but scrolls only in the desktop shell (its app-shell:overflow-auto,
+ * from 64rem wide AND 32rem tall), so its computed overflow is the test, never
+ * its presence. The course strip's dock measured from it whenever it existed,
+ * so below the shell (a tablet, a short desktop window) its line scrolled away
+ * with the page and Stick to top never docked (Henry, 2026-12-07).
+ */
+export function shellScrollerOf(element: Element): HTMLElement | null {
+	const scroller = element.closest<HTMLElement>(APP_SCROLLER_SELECTOR)
+	return scroller !== null && /auto|scroll/.test(getComputedStyle(scroller).overflowY) ? scroller : null
+}
+
 export function usePvpStickyOffsets(
 	root: RefObject<HTMLElement | null>,
 	band: RefObject<HTMLElement | null>,
@@ -65,11 +79,9 @@ export function usePvpStickyOffsets(
 		const navbar = document.querySelector<HTMLElement>("[data-sticky-navbar]")
 
 		const update = () => {
-			// The shell's scroller (views/ApplicationViews.tsx) scrolls only in the
-			// desktop shell (its app-shell:overflow-auto), which makes its computed
-			// overflow the test for which set-up is live.
-			const shellScroller = rootElement.closest<HTMLElement>(APP_SCROLLER_SELECTOR)
-			const shell = shellScroller !== null && /auto|scroll/.test(getComputedStyle(shellScroller).overflowY)
+			// Which set-up is live: the shell's inner scroller, or the document.
+			const shellScroller = shellScrollerOf(rootElement)
+			const shell = shellScroller !== null
 			// In the shell the navbar is outside the scroller, so the top is its top.
 			// Outside it the top is the navbar's pinned part, plus the phone's
 			// wordmark row while scrolling up has brought it back (useNavbarReveal).

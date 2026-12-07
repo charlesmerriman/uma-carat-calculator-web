@@ -172,7 +172,19 @@ export function legendRacesReleaseHref(releaseId: number): string {
 }
 
 /**
- * Parse a `release` parameter, or null for anything unrecognised. Same rules
+ * The query parameter naming one limited-time Legend Race event's card, for
+ * the link on its Timeline row. Its own name, so an event id is never read as
+ * a batch's.
+ */
+export const LEGEND_RACES_EVENT_PARAM = "event"
+
+/** The `to` for a react-router `<Link>` to one Legend Race event's card. */
+export function legendRacesEventHref(eventId: number): string {
+	return `${LEGEND_RACES_PATH}?${LEGEND_RACES_EVENT_PARAM}=${eventId}`
+}
+
+/**
+ * Parse a `release` (or `event`) parameter, or null for anything unrecognised. Same rules
  * as parseCampaignFocus: off the URL, so a malformed value degrades to "no
  * target", and `Number("")` is 0, which the positivity check turns away.
  */

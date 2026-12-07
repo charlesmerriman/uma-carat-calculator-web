@@ -35,7 +35,7 @@ import { EditorTabs } from "./EditorTabs"
 import { GuideTab } from "./GuideTab"
 import { StartGuide } from "./StartGuide"
 import { StyleTab } from "./StyleTab"
-import { ConflictDialog, CopyFromDialog, DeleteDialog, RevisionsDialog, SheetDialog, TrackGreensDialog, VisibilityDialog } from "./EditorDialogs"
+import { ConflictDialog, CopyFromDialog, DeleteDialog, RevisionsDialog, TrackGreensDialog, VisibilityDialog } from "./EditorDialogs"
 import { communityCapErrors, errorsByTab, hydrateGuide, missingSummary, rowsByTab, validateDocument, type ChecklistItem, type EditorTab, editorTabsFor } from "../../../utils/guideDocument"
 import type { EditorError } from "../../../types/guideDocument"
 import type { RaceEvent } from "../../../types"
@@ -267,7 +267,6 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 			strip={({ document, errors, beside, setBeside }) => (
 				<EditorHeader
 					visibility={document.visibility}
-					toolsPublic={document.tools_public}
 					saveState={editor.saveState}
 					saveError={editor.saveError}
 					problems={errors.length}
@@ -290,11 +289,10 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 					{dialog === "visibility" && (
 						<VisibilityDialog
 							visibility={document.visibility}
-							toolsPublic={document.tools_public}
 							missing={missing}
 							errors={problemsByTab}
-							onConfirm={async (visibility, toolsPublic) => {
-								const refused = await editor.setVisibility(visibility, toolsPublic)
+							onConfirm={async (visibility) => {
+								const refused = await editor.setVisibility(visibility)
 								if (!refused) toast.success(VISIBILITY_TOASTS[visibility])
 								return refused
 							}}
@@ -302,7 +300,6 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 						/>
 					)}
 					{dialog === "copy" && <CopyFromDialog guides={editor.guides} currentId={document.id} runAction={editor.runAction} onClose={closeDialog} />}
-					{dialog === "sheet" && <SheetDialog runAction={editor.runAction} onClose={closeDialog} />}
 					{dialog === "greens" && <TrackGreensDialog runAction={editor.runAction} onClose={closeDialog} />}
 					{dialog === "revisions" && (
 						<RevisionsDialog

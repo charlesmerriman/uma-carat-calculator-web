@@ -50,6 +50,7 @@ import type { TimelineFocusProps, TimelineMarker, TimelineRow } from "./timeline
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { TIMELINE_FOCUS_PARAM, parseTimelineFocus } from "../../utils/timelineFocus"
+import type { TimelineRowFocus } from "../../utils/timelineFocus"
 import { refForRaceEvent } from "../../utils/pvpEvent"
 import { legendRacesByBanner } from "../../utils/dailyLegendRaces"
 import { storyEventMatchesSearch, storyEventsByBanner } from "../../utils/storyEvents"
@@ -58,17 +59,19 @@ import type {
 	BannerCategory,
 	BannerUma,
 	BannerSupport,
+	LegendRaceEvent,
 	RaceEvent,
 	TimelineEvent,
 } from "../../types"
 import { nameMatches } from "../../utils/searchText"
 import { useAdminTools, type AdminTool } from "../admin/adminTools"
+import { useAdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { openAdminEditor, openAdminTool } from "../admin/adminSelection"
 
 const PAGE_SIZE = 10
 
 /**
- * The admin window's tools on the Timeline (notes/admin-mode-plan.md, PR 5):
+ * The admin bar's tools on the Timeline (notes/admin-mode-plan.md, PR 5):
  * an add for every record kind the Timeline draws, and Confirm dates. Only
  * registered while Admin view is on (useAdminTools); the window hides an add
  * this account may not make. A window with its banners is ONE add: the
@@ -81,11 +84,10 @@ const TIMELINE_TOOLS: readonly AdminTool[] = [
 	{ id: "add-step-up", label: "Add a step-up", adds: "bannerstepup", run: () => openAdminEditor("bannerstepup") },
 	{ id: "add-cm", label: "Add a Champions Meeting", adds: "championsmeeting", run: () => openAdminEditor("championsmeeting") },
 	{ id: "add-loh", label: "Add a League of Heroes", adds: "leagueofheroes", run: () => openAdminEditor("leagueofheroes") },
-	{ id: "add-free-card", label: "Add a free card event", adds: "storyevent", run: () => openAdminEditor("storyevent") },
+	{ id: "add-free-card", label: "Add an event", adds: "storyevent", run: () => openAdminEditor("storyevent") },
 	{ id: "add-campaign", label: "Add a campaign", adds: "anniversaryevent", run: () => openAdminEditor("anniversaryevent") },
 	{ id: "add-scenario", label: "Add a scenario", adds: "scenario", run: () => openAdminEditor("scenario") },
 	{ id: "add-legend-race", label: "Add a legend race batch", adds: "dailylegendracerelease", run: () => openAdminEditor("dailylegendracerelease") },
-	{ id: "add-event", label: "Add a game event", adds: "gameevent", run: () => openAdminEditor("gameevent") },
 ]
 
 /**
@@ -347,6 +349,7 @@ export const Timeline = () => {
 		anniversaryEventData,
 		dailyLegendRaceData,
 		storyEventData,
+		legendRaceEventData,
 	} = useCalculatorData()
 	useAdminTools("timeline", TIMELINE_TOOLS)
 	const { stage: stageBanner } = useStageBanner()
@@ -420,7 +423,32 @@ export const Timeline = () => {
 	// the dependency lists below, and a fresh object each render would defeat
 	// every one of them.
 	const focusParam = searchParams.get(TIMELINE_FOCUS_PARAM)
-	const focus = useMemo(() => parseTimelineFocus(focusParam), [focusParam])
+	const linkFocus = useMemo(() => parseTimelineFocus(focusParam), [focusParam])
+	// Story events by the banner they run with (below) and this both read it.
+	// In Admin view the events players don't see join the list, each marked
+	// and with its switch (notes/carat-data-sheet-plan.md, PR 8). Null for a
+	// player: the admin chunk fills it.
+	const adminEvents = useAdminTimelineEvents()
+	/**
+	 * The ROW the link is aimed at. A Legend Race event has no row of its own:
+	 * its bars sit beneath the banner card running when it starts, so a link to
+	 * one (?focus=legend-624, from its card on the Legend Races page) becomes a
+	 * focus on that banner here. Everything that finds a row (past or future,
+	 * the reveal window, the page) then works as it does for a banner link, and
+	 * `focusedLegendEvent` tells the card which of its bars to land on.
+	 *
+	 * Null for an event the Timeline doesn't draw: no banner was running at its
+	 * start, or an editor hid it (Admin view still draws it, so it resolves there).
+	 */
+	const focus = useMemo<TimelineRowFocus | null>(() => {
+		if (linkFocus === null) return null
+		if (linkFocus.kind !== "legend") return { kind: linkFocus.kind, id: linkFocus.id }
+		const event = (legendRaceEventData ?? []).find((candidate) => candidate.id === linkFocus.id)
+		if (!event || event.banner_timeline == null) return null
+		if (event.on_timeline === false && !adminEvents) return null
+		return { kind: "banner", id: event.banner_timeline }
+	}, [linkFocus, legendRaceEventData, adminEvents])
+	const focusedLegendEvent = focus !== null && linkFocus?.kind === "legend" ? linkFocus.id : null
 
 	/**
 	 * Whether the focus target is behind us — null when there is no focus, or
@@ -486,9 +514,22 @@ export const Timeline = () => {
 
 	// Story events by the banner they run with. Each shows as a row beneath
 	// that banner's card. Defaulted for test fixtures and older payloads.
+	// In Admin view the hidden ones join them (`adminEvents`, above).
+	// Limited-time Legend Race events by the banner running when each starts,
+	// one row each (the API places them). An editor's Hide takes one off for
+	// players; Admin view keeps it, with its switch off, as it does a story event.
+	const legendRaceEventsForBanner = useMemo(() => {
+		const byBanner = new Map<number, LegendRaceEvent[]>()
+		for (const event of legendRaceEventData ?? []) {
+			if (event.banner_timeline == null) continue
+			if (event.on_timeline === false && !adminEvents) continue
+			byBanner.set(event.banner_timeline, [...(byBanner.get(event.banner_timeline) ?? []), event])
+		}
+		return byBanner
+	}, [legendRaceEventData, adminEvents])
 	const storyEventsForBanner = useMemo(
-		() => storyEventsByBanner(storyEventData ?? []),
-		[storyEventData]
+		() => storyEventsByBanner([...(storyEventData ?? []), ...(adminEvents?.hidden ?? [])]),
+		[storyEventData, adminEvents]
 	)
 
 	// Banners nested inside BannerTimelineForViewing have banner_timeline omitted by the API serializer.
@@ -1302,6 +1343,10 @@ export const Timeline = () => {
 							storyEvents={row.group.banners.flatMap(
 								(banner) => storyEventsForBanner.get(banner.id) ?? []
 							)}
+							legendRaceEvents={row.group.banners.flatMap(
+								(banner) => legendRaceEventsForBanner.get(banner.id) ?? []
+							)}
+							focusedLegendEvent={focusedLegendEvent}
 							{...focusProps}
 						/>
 					)
