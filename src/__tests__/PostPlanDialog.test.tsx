@@ -34,7 +34,7 @@ const FILTERS: PlanFeed["filters"] = {
 }
 const FEED: PlanFeed = { count: 0, sort: "top", window: "week", limit: 20, has_more: false, results: [], filters: FILTERS }
 
-const PLAN: Plan = { id: 7, name: "Main", is_active: true, updated_at: "2026-11-01T00:00:00Z", post_public_id: null }
+const PLAN: Plan = { id: 7, name: "Main", is_active: true, updated_at: "2026-11-01T00:00:00Z", post_public_id: null, post_visibility: null }
 
 const POSTED = {
 	public_id: "Post1234", kind: "plan", caption: "Skip until the anniversary", strategy: "Free carats only.",
@@ -90,7 +90,8 @@ describe("PostPlanDialog", () => {
 
 	it("posts with the author's picks, and both boxes unticked unless ticked", async () => {
 		const { value, onClose } = renderDialog()
-		const post = await screen.findByRole("button", { name: "Post plan" })
+		fireEvent.click(await screen.findByLabelText("In the Library"))
+		const post = screen.getByRole("button", { name: "Post to the Library" })
 		expect(post).toBeDisabled()
 		fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: "  F2P road  " } })
 		fireEvent.change(screen.getByLabelText(/^Spending level/), { target: { value: "f2p" } })
@@ -105,7 +106,7 @@ describe("PostPlanDialog", () => {
 		await waitFor(() => expect(value.postPlan).toHaveBeenCalled())
 		expect(value.postPlan).toHaveBeenCalledWith(7, {
 			caption: "F2P road", strategy: "", spending: "f2p", sweat: "", strategies: ["front", "late"],
-			include_notes: false, include_income: false, confirm_public_identity: true, as_new: false,
+			include_notes: false, include_income: false, confirm_public_identity: true, as_new: false, visibility: "public",
 		})
 		await waitFor(() => expect(onClose).toHaveBeenCalled())
 		expect(toast.success).toHaveBeenCalledWith("Your plan is in the Pull Plan Library.", expect.anything())
@@ -139,15 +140,74 @@ describe("PostPlanDialog", () => {
 		// A new post: nothing to take down, and the button says so.
 		expect(screen.queryByRole("button", { name: "Take it down" })).toBeNull()
 		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
-		fireEvent.click(screen.getByRole("button", { name: "Post plan" }))
-		await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ as_new: true })))
+		// A post from before the levels is in the Library, so that's where the new one starts.
+		fireEvent.click(screen.getByRole("button", { name: "Post to the Library" }))
+		await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ as_new: true, visibility: "public" })))
 		await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Your plan is in the Pull Plan Library.", expect.anything()))
 	})
 
 	it("never asks on a plan that isn't posted", async () => {
 		renderDialog()
-		await screen.findByRole("button", { name: "Post plan" })
+		await screen.findByRole("button", { name: "Share by link" })
 		expect(screen.queryByLabelText(/Post it as a new plan/)).toBeNull()
+	})
+
+	it("offers no levels against an API from before them, where every post is in the Library", async () => {
+		// No post_visibility key at all: prod's API until the release.
+		const { value } = renderDialog({ plan: { id: 7, name: "Main", is_active: true, updated_at: "2026-11-01T00:00:00Z", post_public_id: null } })
+		const post = await screen.findByRole("button", { name: "Post to the Library" })
+		expect(screen.queryByRole("group", { name: "Who can see it" })).toBeNull()
+		expect(screen.queryByLabelText("Anyone with the link")).toBeNull()
+		fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: "Mine" } })
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(post)
+		await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ visibility: "public" })))
+	})
+
+	it("starts a new plan on a link, which needs no title", async () => {
+		const { value } = renderDialog()
+		expect(await screen.findByLabelText("Anyone with the link")).toBeChecked()
+		expect(screen.getByLabelText(/^Title \(optional\)/)).toHaveValue("")
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(screen.getByRole("button", { name: "Share by link" }))
+		await waitFor(() =>
+			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ caption: "", visibility: "link", confirm_public_identity: true }))
+		)
+		await waitFor(() =>
+			expect(toast.success).toHaveBeenCalledWith("Your link is ready.", { action: expect.objectContaining({ label: "Copy link" }) })
+		)
+	})
+
+	it("saves a draft with no agree box, since nobody sees it", async () => {
+		const { value } = renderDialog()
+		fireEvent.click(await screen.findByLabelText("Only me"))
+		expect(screen.queryByLabelText("Show my name, picture and tier with this plan")).toBeNull()
+		expect(screen.queryByText(/It shows with your display name/)).toBeNull()
+		fireEvent.click(screen.getByRole("button", { name: "Save draft" }))
+		await waitFor(() =>
+			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ visibility: "private", confirm_public_identity: false }))
+		)
+	})
+
+	it("asks for a title only in the Library", async () => {
+		renderDialog()
+		fireEvent.click(await screen.findByLabelText("Show my name, picture and tier with this plan"))
+		expect(screen.getByRole("button", { name: "Share by link" })).toBeEnabled()
+		fireEvent.click(screen.getByLabelText("In the Library"))
+		expect(screen.getByRole("button", { name: "Post to the Library" })).toBeDisabled()
+		fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: "Mine" } })
+		expect(screen.getByRole("button", { name: "Post to the Library" })).toBeEnabled()
+	})
+
+	it("starts a link post on its level, with its link and an empty title box", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation(() => json({ ...POSTED, caption: "Pull plan, 2 banners", untitled: true, visibility: "link" }))
+		const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234", post_visibility: "link" } })
+		expect(await screen.findByLabelText("Anyone with the link")).toBeChecked()
+		expect(screen.getByLabelText(/^Title \(optional\)/)).toHaveValue("")
+		expect(screen.getByRole("textbox", { name: "Your link" })).toHaveValue(`${window.location.origin}/post/Post1234`)
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(screen.getByRole("button", { name: "Update post" }))
+		await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ visibility: "link", caption: "" })))
 	})
 
 	it("says what range a new post will have, from the open plan's rows", async () => {
@@ -171,7 +231,7 @@ describe("PostPlanDialog", () => {
 		fireEvent.change(await screen.findByLabelText(/^Title/), { target: { value: "Mine" } })
 		fireEvent.click(screen.getByLabelText(/Include my notes/))
 		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
-		fireEvent.click(screen.getByRole("button", { name: "Post plan" }))
+		fireEvent.click(screen.getByRole("button", { name: "Share by link" }))
 		const alert = await screen.findByRole("alert")
 		expect(alert).toHaveTextContent("Check the note on Kitasan Black.")
 		expect(screen.getByLabelText(/Include my notes/)).toHaveAttribute("aria-invalid", "true")

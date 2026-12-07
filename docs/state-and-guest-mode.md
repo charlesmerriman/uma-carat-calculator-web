@@ -177,9 +177,12 @@ plan has no rows to make the box taller than the menu.
 
 ### Copying a shared plan
 
-A plan's owner can switch on a link, `/app/<public_id>` (copied as `/plan/<public_id>`,
-which the API serves with a link preview and redirects here), from the plan menu ("Share this
-plan", `setPlanSharing` / `resetPlanLink`). **A shared plan is copied, never viewed**:
+An OLD share link, `/app/<public_id>` (copied as `/plan/<public_id>`, which the API serves
+with a link preview and redirects here), still works for the plans whose owner switched one on
+before 2026-12-01. No new ones are made: sharing is a Library post at a level since then
+(`ui-conventions.md`, "Community plans"), and the plan menu's "Old share link" only turns one
+off (`setPlanSharing`; `resetPlanLink` is left in the provider unused until the old links
+retire). **A shared plan is copied, never viewed**:
 nobody but its owner ever has it on screen, so there is no read-only mode anywhere in the
 provider and no save path to gate. The link opens `SharedPlanLanding` (a card, see
 `ui-conventions.md`), and its one action is `copySharedPlan(publicId, name?)`. Opening the

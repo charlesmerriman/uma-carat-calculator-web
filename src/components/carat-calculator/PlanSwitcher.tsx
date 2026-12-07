@@ -5,11 +5,11 @@ import { Check, ChevronDown, Copy, Ellipsis, Megaphone, Pencil, Plus, Share2, Tr
 import { toast } from "sonner"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { PLAN_CAP, PLAN_NAME_MAX_LENGTH } from "../../types"
-import type { PlanSharingChanges } from "../../types"
 import { sharedPlanLinkPath } from "../../utils/appRoutes"
 import { hasPlansBar } from "../../utils/plansBar"
 import { NAV_POPOVER } from "../navbar/navStyles"
 import { PostPlanDialog } from "../community-plans/PostPlanDialog"
+import { LEVEL_MARKS } from "../../utils/planPostLevel"
 
 /**
  * The PLANS bar above the banner sheet: one tab per plan, a "New" button, and
@@ -24,22 +24,18 @@ import { PostPlanDialog } from "../community-plans/PostPlanDialog"
  * resources carries a small wallet glyph, because otherwise nothing on screen
  * says which numbers the resources form above is editing.
  *
- * SHARING. "Share this plan" opens a face with the link switch, the link and
- * its Copy button, the two things a copy may carry besides the banners (the
- * owner's resources, their notes; both off until ticked, and only tickable
- * while sharing is on), the copy count, and Reset link, which asks first like
- * Delete does because it breaks a link that may already be out there. Nobody
- * opens a shared plan: the link leads to a card whose one action is "copy"
- * (SharedPlanLanding). The face is hidden on an API older than sharing (no
- * `public_id`), the same degrade income_profile_id gets.
+ * SHARING IS POSTING (notes/pull-plan-database-plan-3.md, owner 2026-12-01).
+ * "Share or post this plan" opens PostPlanDialog, where the person picks who
+ * sees it: Only me, Anyone with the link, In the Library. The item carries
+ * the plan's post's level ("By link"), or "Posted" on an API that sends no
+ * level; it is hidden on an API without `post_public_id`.
  *
- * COMMUNITY PLANS (notes/pull-plan-database-plan.md; players see it as the
- * Pull Plan Library since -plan-2.md). The way in is the Calculator screen's
- * own bar (CalculatorTabs, owner 2026-11-24), no longer a button on this one.
- * "Post this plan" in the menu opens PostPlanDialog for the open plan,
- * and says "Posted" while the plan has a post (`post_public_id`). Both show
- * only with early access until the page opens to everyone (the server checks
- * too), and "Post this plan" is hidden on an API without the field.
+ * THE OLD SHARE LINKS. Before that, a plan had its own share link
+ * (`is_shared`), and about a thousand are still out there. They keep
+ * working and no new ones are made: "Old share link" shows only while a
+ * plan's link is on, and its face holds the link with Copy, the copy count
+ * and "Turn off". Nobody opens a shared plan: the link leads to a card whose
+ * one action is "copy" (SharedPlanLanding).
  *
  * WHY TABS. The site grew out of a spreadsheet, and sheet tabs are how a
  * spreadsheet says "several versions of this". With the cap at five they
@@ -105,7 +101,6 @@ type Face =
 	| "delete"
 	| "resourcesOff"
 	| "share"
-	| "resetLink"
 type NameFormFace = "new" | "duplicate" | "rename"
 
 const isNameForm = (face: Face): face is NameFormFace =>
@@ -162,8 +157,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 		renamePlan,
 		deletePlan,
 		setSeparateIncome,
-		setPlanSharing,
-		resetPlanLink
+		setPlanSharing
 	} = useCalculatorData()
 
 	const [posting, setPosting] = useState(false)
@@ -270,7 +264,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 	// Undefined on an API older than sharing, which hides the Share item.
 	const publicId = activePlan.public_id
 	const isShared = activePlan.is_shared === true
-	// Undefined on an API older than Community plans, which hides "Post this plan".
+	// Undefined on an API older than Community plans, which hides "Share or post this plan".
 	// Any account may post since the opening release (2026-11-30); the server
 	// still asks for a display name.
 	const canPost = activePlan.post_public_id !== undefined
@@ -335,13 +329,10 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 		if (await setSeparateIncome(activePlan.id, on)) close()
 	}
 
-	// The share face stays open on success: it shows the change it made.
-	const handleSharing = (changes: PlanSharingChanges): void => {
-		void setPlanSharing(activePlan.id, changes)
-	}
-
-	const handleResetLink = async (): Promise<void> => {
-		if (await resetPlanLink(activePlan.id)) setFace("share")
+	// The old link's one action. Its menu item goes with it, so the face
+	// closes back to the menu.
+	const handleTurnOffLink = async (): Promise<void> => {
+		if (await setPlanSharing(activePlan.id, { is_shared: false })) goBack()
 	}
 
 	// Read at click time, from the page the person is on, so a link copied on a
@@ -403,7 +394,8 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 					<Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
 				)}
 			</button>
-			{publicId !== undefined && (
+			{/* Only while the plan still has an old link: no new ones are made. */}
+			{publicId !== undefined && isShared && (
 				<button
 					type="button"
 					role="menuitem"
@@ -412,8 +404,8 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 					className={MENU_ITEM}
 				>
 					<Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-					<span className="flex-1">Share this plan</span>
-					{isShared && <span className="text-xs font-semibold text-brand">On</span>}
+					<span className="flex-1">Old share link</span>
+					<span className="text-xs font-semibold text-brand">On</span>
 				</button>
 			)}
 			{canPost && (
@@ -428,8 +420,12 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 					className={MENU_ITEM}
 				>
 					<Megaphone className="h-4 w-4 shrink-0" aria-hidden="true" />
-					<span className="flex-1">Post this plan</span>
-					{isPosted && <span className="text-xs font-semibold text-brand">Posted</span>}
+					<span className="flex-1">Share or post this plan</span>
+					{isPosted && (
+						<span className="text-xs font-semibold text-brand">
+							{activePlan.post_visibility ? LEVEL_MARKS[activePlan.post_visibility] : "Posted"}
+						</span>
+					)}
 				</button>
 			)}
 			<button
@@ -660,25 +656,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 
 					{face === "share" && publicId !== undefined && (
 						<div className="p-2">
-							<p className="text-sm font-semibold text-gray-100">
-								Share <span className="font-semibold">{activePlan.name}</span>
-							</p>
-							<label className="mt-3 flex cursor-pointer items-start gap-2.5">
-								<input
-									type="checkbox"
-									role="switch"
-									checked={isShared}
-									disabled={isPlanBusy}
-									onChange={(e) => handleSharing({ is_shared: e.target.checked })}
-									className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-								/>
-								<span>
-									<span className="block text-sm text-gray-200">Share with a link</span>
-									<span className="block text-xs leading-snug text-gray-400">
-										Anyone with the link can copy this plan into their own. They can't change yours.
-									</span>
-								</span>
-							</label>
+							<p className="text-sm font-semibold text-gray-100">Old share link</p>
 
 							{isShared && (
 								<div className="mt-3 flex gap-2">
@@ -700,83 +678,18 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 								</div>
 							)}
 
-							{/* Off and greyed until sharing is on, so the owner can read what
-							    each one would hand out before turning anything on. */}
-							<label className={`mt-3 flex items-start gap-2.5 ${isShared ? "cursor-pointer" : "opacity-50"}`}>
-								<input
-									type="checkbox"
-									checked={activePlan.share_stats === true}
-									disabled={isPlanBusy || !isShared}
-									onChange={(e) => handleSharing({ share_stats: e.target.checked })}
-									className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-								/>
-								<span>
-									<span className="block text-sm text-gray-200">Include my resources</span>
-									<span className="block text-xs leading-snug text-gray-400">
-										Copies start with your carats, tickets, ranks and planned purchases.
-									</span>
-								</span>
-							</label>
-							<label className={`mt-2 flex items-start gap-2.5 ${isShared ? "cursor-pointer" : "opacity-50"}`}>
-								<input
-									type="checkbox"
-									checked={activePlan.share_notes === true}
-									disabled={isPlanBusy || !isShared}
-									onChange={(e) => handleSharing({ share_notes: e.target.checked })}
-									className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-								/>
-								<span>
-									<span className="block text-sm text-gray-200">Include my notes</span>
-									<span className="block text-xs leading-snug text-gray-400">
-										Copies keep the notes you wrote on each banner. Link previews in Discord and other apps show them too.
-									</span>
-								</span>
-							</label>
-
 							<p className="mt-3 text-xs text-gray-400">
 								{copiedLine(activePlan.copy_count ?? 0)}
 							</p>
 
+							{/* Turning it off is the one thing left to do with an old link:
+							    it can't be turned back on (no new links since 2026-12-01). */}
 							<div className="mt-3 flex justify-between gap-2">
-								{isShared ? (
-									<button
-										type="button"
-										disabled={isPlanBusy}
-										onClick={() => setFace("resetLink")}
-										className={BUTTON_GHOST}
-									>
-										Reset link
-									</button>
-								) : (
-									<span />
-								)}
+								<button type="button" disabled={isPlanBusy} onClick={() => void handleTurnOffLink()} className={BUTTON_DANGER}>
+									Turn off
+								</button>
 								<button type="button" onClick={goBack} className={BUTTON_GHOST}>
 									{homeFace ? "Back" : "Close"}
-								</button>
-							</div>
-						</div>
-					)}
-
-					{face === "resetLink" && (
-						<div className="p-2">
-							<p className="text-sm text-gray-200">
-								Reset the link for <span className="font-semibold">{activePlan.name}</span>?
-							</p>
-							<p className="mt-1 text-xs leading-snug text-gray-400">
-								The old link stops working, so anyone you sent it to will need the new one.
-								Copies people already made are theirs to keep.
-							</p>
-							<div className="mt-3 flex justify-end gap-2">
-								<button type="button" onClick={() => setFace("share")} className={BUTTON_GHOST}>
-									Back
-								</button>
-								<button
-									type="button"
-									disabled={isPlanBusy}
-									onClick={() => void handleResetLink()}
-									className={BUTTON_DANGER}
-								>
-									Reset link
 								</button>
 							</div>
 						</div>

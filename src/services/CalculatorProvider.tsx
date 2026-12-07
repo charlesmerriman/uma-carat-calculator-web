@@ -65,7 +65,7 @@ import {
 	sharedPlanCopy
 } from "./planFetchCalls"
 import { planPostCopy, planPublish, refusal, type PlanPublishBody } from "./galleryFetchCalls"
-import type { PlanPost } from "../types/gallery"
+import type { PlanPost, PlanVisibility } from "../types/gallery"
 import type { PostPlanResult } from "../types/calculator"
 import { useAutoSave } from "../hooks/useAutoSave"
 import { withoutSkippedRaces } from "../utils/raceParticipation"
@@ -1045,7 +1045,16 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					return false
 				}
 				const post = (await response.json()) as PlanPost
-				setPlans((prev) => prev.map((plan) => (plan.id === planId ? { ...plan, post_public_id: post.public_id } : plan)))
+				setPlans((prev) =>
+					prev.map((plan) =>
+						// The level only when the API sent one: an API from before the
+						// levels leaves the key absent, which is how the dialog knows
+						// not to offer them (PostPlanDialog, "levelsKnown").
+						plan.id === planId
+							? { ...plan, post_public_id: post.public_id, ...(post.visibility ? { post_visibility: post.visibility } : {}) }
+							: plan
+					)
+				)
 				result = { ok: true, post }
 				return true
 			})
@@ -1056,8 +1065,18 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 
 	const forgetPlanPost = useCallback((publicId: string): void => {
 		setPlans((prev) =>
-			prev.map((plan) => (plan.post_public_id === publicId ? { ...plan, post_public_id: null } : plan))
+			prev.map((plan) =>
+				plan.post_public_id === publicId
+					? { ...plan, post_public_id: null, ...(plan.post_visibility !== undefined ? { post_visibility: null } : {}) }
+					: plan
+			)
 		)
+	}, [])
+
+	// A post's level changed outside the dialog (its own control): the plan
+	// menu's mark follows, for the plan whose newest post it is.
+	const notePlanPostLevel = useCallback((publicId: string, visibility: PlanVisibility): void => {
+		setPlans((prev) => prev.map((plan) => (plan.post_public_id === publicId ? { ...plan, post_visibility: visibility } : plan)))
 	}, [])
 
 	// The ledger every projection consumer reads, with the race events the
@@ -1142,6 +1161,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		copyPostedPlan,
 		postPlan,
 		forgetPlanPost,
+		notePlanPostLevel,
 		isGuestPlanStored,
 		resetGuestPlan,
 		saveNow,

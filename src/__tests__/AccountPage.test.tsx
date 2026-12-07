@@ -593,14 +593,10 @@ describe('AccountPage gallery', () => {
 		expect(mockedTakeDown).toHaveBeenCalledWith('k3Df8aQ2')
 	})
 
-	it('offers every account the shared plans switch, off to start', async () => {
-		mockedPatch.mockResolvedValue(response(200, {}))
-		signedIn(account())
+	it('has no shared plans switch since the old share links retired (2026-12-01)', () => {
+		signedIn(account({ show_shared_plans_on_card: true }))
 		renderPage()
-		const toggle = screen.getByRole('checkbox', { name: 'Show my shared plans on my profile card' })
-		expect(toggle).not.toBeChecked()
-		fireEvent.click(toggle)
-		await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith({ show_shared_plans_on_card: true }))
+		expect(screen.queryByRole('checkbox', { name: /shared plans/i })).toBeNull()
 	})
 
 	it('has a switch per notification kind, stored as the kinds turned off', async () => {

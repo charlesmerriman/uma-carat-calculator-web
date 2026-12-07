@@ -220,7 +220,9 @@ describe('PlanSwitcher', () => {
 		})
 	})
 
-	describe('sharing', () => {
+	// The old share links (notes/pull-plan-database-plan-3.md): they keep
+	// working, no new ones are made, and turning one off is all that's left.
+	describe('old share links', () => {
 		const shareable = (sharing: Partial<Plan> = {}): Plan => ({
 			...plan(1, 'Main plan', true),
 			public_id: 'AbCd1234',
@@ -230,55 +232,38 @@ describe('PlanSwitcher', () => {
 			copy_count: 0,
 			...sharing,
 		})
-		const openShare = async (): Promise<void> => {
+		const openOldLink = async (): Promise<void> => {
 			await openOptions()
-			await userEvent.click(screen.getByRole('menuitem', { name: /Share this plan/ }))
+			await userEvent.click(screen.getByRole('menuitem', { name: /Old share link/ }))
 		}
+
+		it('is offered only while the plan still has a link on', async () => {
+			renderSwitcher({ plans: [shareable(), plan(2, 'What if')] })
+			await openOptions()
+			expect(screen.queryByRole('menuitem', { name: /share link/i })).not.toBeInTheDocument()
+		})
 
 		it('is not offered by an API older than sharing', async () => {
 			renderSwitcher()
 			await openOptions()
-			expect(screen.queryByRole('menuitem', { name: /Share this plan/ })).not.toBeInTheDocument()
+			expect(screen.queryByRole('menuitem', { name: /share link/i })).not.toBeInTheDocument()
 		})
 
-		it('starts off, with the options greyed and no link shown', async () => {
-			renderSwitcher({ plans: [shareable(), plan(2, 'What if')] })
-			await openShare()
-			expect(screen.getByRole('switch', { name: /Share with a link/ })).not.toBeChecked()
-			expect(screen.getByRole('checkbox', { name: /Include my resources/ })).toBeDisabled()
-			expect(screen.getByRole('checkbox', { name: /Include my notes/ })).toBeDisabled()
-			expect(screen.queryByRole('textbox', { name: 'Share link' })).not.toBeInTheDocument()
-		})
-
-		it('turns sharing on for the open plan', async () => {
-			const value = renderSwitcher({ plans: [shareable(), plan(2, 'What if')] })
-			await openShare()
-			await userEvent.click(screen.getByRole('switch', { name: /Share with a link/ }))
-			expect(value.setPlanSharing).toHaveBeenCalledWith(1, { is_shared: true })
-		})
-
-		it('shows the link, the count, and sets an option', async () => {
-			const value = renderSwitcher({
-				plans: [shareable({ is_shared: true, copy_count: 3 }), plan(2, 'What if')],
-			})
-			await openShare()
-			expect(screen.getByRole('textbox', { name: 'Share link' })).toHaveValue(
-				`${window.location.origin}/plan/AbCd1234`
-			)
+		it('shows the link and the count, with no options and no reset', async () => {
+			renderSwitcher({ plans: [shareable({ is_shared: true, copy_count: 3 }), plan(2, 'What if')] })
+			await openOldLink()
+			expect(screen.getByRole('textbox', { name: 'Share link' })).toHaveValue(`${window.location.origin}/plan/AbCd1234`)
 			expect(screen.getByText('Copied 3 times.')).toBeInTheDocument()
-			await userEvent.click(screen.getByRole('checkbox', { name: /Include my notes/ }))
-			expect(value.setPlanSharing).toHaveBeenCalledWith(1, { share_notes: true })
+			expect(screen.queryByRole('checkbox', { name: /Include my/ })).toBeNull()
+			expect(screen.queryByRole('switch')).toBeNull()
+			expect(screen.queryByRole('button', { name: 'Reset link' })).toBeNull()
 		})
 
-		it('asks before resetting the link', async () => {
+		it('turns the link off', async () => {
 			const value = renderSwitcher({ plans: [shareable({ is_shared: true }), plan(2, 'What if')] })
-			await openShare()
-			await userEvent.click(screen.getByRole('button', { name: 'Reset link' }))
-			// Nothing yet: the confirmation is showing.
-			expect(value.resetPlanLink).not.toHaveBeenCalled()
-			expect(screen.getByText(/The old link stops working/)).toBeInTheDocument()
-			await userEvent.click(screen.getByRole('button', { name: 'Reset link' }))
-			expect(value.resetPlanLink).toHaveBeenCalledWith(1)
+			await openOldLink()
+			await userEvent.click(screen.getByRole('button', { name: 'Turn off' }))
+			expect(value.setPlanSharing).toHaveBeenCalledWith(1, { is_shared: false })
 		})
 	})
 
@@ -337,43 +322,53 @@ describe('PlanSwitcher', () => {
 			)
 		}
 
-		it('offers "Post this plan" to any account, early access or not', async () => {
+		it('offers "Share or post this plan" to any account, early access or not', async () => {
 			// Open to everyone since 2026-11-30; the server still asks for a display name.
 			withAccess(false)
 			await openOptions()
-			expect(screen.getByRole('menuitem', { name: 'Post this plan' })).toBeInTheDocument()
+			expect(screen.getByRole('menuitem', { name: 'Share or post this plan' })).toBeInTheDocument()
 		})
 
-		it('puts "Post this plan" in the menu, and no Library button on the bar', async () => {
+		it('puts the one share item in the menu, and no Library button on the bar', async () => {
 			withAccess(true)
 			// The way in is the Calculator screen's own bar now (CalculatorTabs).
 			expect(screen.queryByRole('link', { name: /Pull Plan Library|Library/ })).toBeNull()
 			await openOptions()
-			const item = screen.getByRole('menuitem', { name: 'Post this plan' })
-			expect(within(item).queryByText('Posted')).toBeNull()
+			const item = screen.getByRole('menuitem', { name: 'Share or post this plan' })
+			expect(within(item).queryByText(/Posted|By link|Only me|In the Library/)).toBeNull()
 		})
 
-		it('marks a posted plan', async () => {
+		it.each([
+			['link', 'By link'],
+			['private', 'Only me'],
+			['public', 'In the Library'],
+		] as const)("marks a plan posted at %s with its level", async (level, mark) => {
+			withAccess(true, { plans: [{ ...plan(1, 'Main plan', true), post_public_id: 'Post1234', post_visibility: level }] })
+			await openOptions()
+			expect(within(screen.getByRole('menuitem', { name: /Share or post this plan/ })).getByText(mark)).toBeInTheDocument()
+		})
+
+		it('says "Posted" on an API that sends no level', async () => {
 			withAccess(true, { plans: [{ ...plan(1, 'Main plan', true), post_public_id: 'Post1234' }] })
 			await openOptions()
-			expect(within(screen.getByRole('menuitem', { name: /Post this plan/ })).getByText('Posted')).toBeInTheDocument()
+			expect(within(screen.getByRole('menuitem', { name: /Share or post this plan/ })).getByText('Posted')).toBeInTheDocument()
 		})
 
-		it('hides "Post this plan" on an API without the field', async () => {
+		it('hides the share item on an API without the field', async () => {
 			withAccess(true, { plans: [plan(1, 'Main plan', true)] })
 			await openOptions()
-			expect(screen.queryByRole('menuitem', { name: /Post this plan/ })).toBeNull()
+			expect(screen.queryByRole('menuitem', { name: /Share or post this plan/ })).toBeNull()
 		})
 
-		it('opens the posting dialog from the menu', async () => {
+		it('opens the dialog from the menu', async () => {
 			vi.mocked(planFeedFetch).mockImplementation(() =>
 				Promise.resolve(new Response(JSON.stringify({ count: 0, sort: 'top', window: 'week', limit: 20, has_more: false, results: [],
 					filters: { spending: [], sweat: [], strategies: [], ranges: [] } })))
 			)
 			withAccess(true)
 			await openOptions()
-			await userEvent.click(screen.getByRole('menuitem', { name: 'Post this plan' }))
-			expect(screen.getByRole('dialog', { name: 'Post this plan to the Pull Plan Library' })).toBeInTheDocument()
+			await userEvent.click(screen.getByRole('menuitem', { name: 'Share or post this plan' }))
+			expect(screen.getByRole('dialog', { name: 'Share or post this plan' })).toBeInTheDocument()
 		})
 	})
 })
