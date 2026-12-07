@@ -392,9 +392,10 @@ const SheetBody = ({ table, labels, names, asOf, picker, section }: BodyProps) =
 							{/* Name is the grid's frozen column (it opens the record), so it
 							    stays on screen; this leaves it out of the copy and the CSV,
 							    for a clean "ƒ Starts, ƒ Ends" paste (Daptrius, 2026-12-04). */}
+							{/* Not just "Name": a table with a `name` field lists that as Name below. */}
 							<label title="The grid always shows it. Untick to leave it out of Copy for Sheets and the CSV.">
 								<input type="checkbox" checked={copyName} onChange={(event) => setCopyName(event.target.checked)} />
-								Name
+								Copy the Name column
 							</label>
 							{columns.map((column) => (
 								<label key={column.key}>
