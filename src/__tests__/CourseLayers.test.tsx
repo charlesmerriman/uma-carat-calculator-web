@@ -411,6 +411,28 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		await waitFor(() => expect(within(bar).queryByRole("list", { name: "Lit skills" })).toBeNull())
 	})
 
+	it("docks below the desktop shell, where the shell's div is in the page but the document scrolls (Henry, 2026-12-07)", async () => {
+		// A tablet: the page is 2,000px down, so the shell's div (not scrolling:
+		// jsdom's computed overflow is visible) has its top far above the screen.
+		// Measured from it, the line scrolled away with the page and nothing docked.
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+			const top = this.hasAttribute("data-strip-anchor") ? 80 : this.hasAttribute("data-app-scroller") ? -2000 : 0
+			return { x: 0, y: top, top, left: 16, right: 1016, width: 1000, height: 300, bottom: top + 300, toJSON: () => ({}) } as DOMRect
+		})
+		act(() => setStickyMap(true))
+		render(
+			<div data-app-scroller="">
+				<div style={{ "--pvp-stick-line": "120px" } as React.CSSProperties}>
+					<CourseSection course={CHUKYO_1200} />
+				</div>
+			</div>,
+			{ wrapper: TestQueryProvider }
+		)
+		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		// On the line, from the viewport's top.
+		expect(bar).toHaveStyle({ top: "120px" })
+	})
+
 	it("stays in place while the strip is still below the line", () => {
 		act(() => setStickyMap(true))
 		onPage(400)

@@ -58,8 +58,7 @@ import type { CourseMarker } from "../../utils/courseGeometry"
 import { schematicShape } from "../../utils/courseSchematic"
 import { heldSkillMeetsPick } from "../../utils/pvpGuide"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
-import { APP_SCROLLER_SELECTOR } from "../../hooks/useScrollReset"
-import { STICKY_CHANGE } from "../../hooks/usePvpStickyOffsets"
+import { shellScrollerOf, STICKY_CHANGE } from "../../hooks/usePvpStickyOffsets"
 import CourseAccelList from "./CourseAccelList"
 import CourseFactsList from "./CourseFactsList"
 import CourseHeadline from "./CourseHeadline"
@@ -463,8 +462,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			const block = blockRef.current
 			const root = block?.closest<HTMLElement>("[style*='--pvp-stick-line']")
 			if (!block || !root) return
-			// In the desktop shell an inner div scrolls; the line is measured from its top.
-			const scroller = root.closest<HTMLElement>(APP_SCROLLER_SELECTOR)
+			// In the desktop shell an inner div scrolls; the line is measured from its
+			// top. Anywhere else the document scrolls and the line is the viewport's.
+			const scroller = shellScrollerOf(root)
 			const line = (scroller ? scroller.getBoundingClientRect().top : 0) + (parseFloat(root.style.getPropertyValue("--pvp-stick-line")) || 0)
 			const box = block.getBoundingClientRect()
 			// The strip's top in Strip or Both; in Track view the block's bottom, once the track has gone.
