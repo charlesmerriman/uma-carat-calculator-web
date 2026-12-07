@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type React from "react"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 import { toast } from "sonner"
 import { ArrowUpRight, Bell, Heart, ImagePlus, LogOut, Star, Trash2, X } from "lucide-react"
 import { Navbar } from "../navbar/Navbar"
@@ -189,6 +189,18 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 	// Which slot the picker is open for (null: closed). Slot 0 is the picture.
 	const [pickerSlot, setPickerSlot] = useState<number | null>(null)
 	const [savingOshis, setSavingOshis] = useState(false)
+
+	// The bell's "Settings" link is /account#notifications. React Router
+	// changes the URL without the navigation the browser would scroll on, and
+	// useScrollReset leaves a #hash landing to the page, so scroll by hand (as
+	// the FAQ does). This lives in AccountDetails, not the page, because the
+	// section only exists once the account has loaded; mounting here is "it
+	// landed". The section's scroll-mt-24 keeps it clear of the navbar.
+	const { hash } = useLocation()
+	useEffect(() => {
+		if (!hash) return
+		document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: "smooth", block: "start" })
+	}, [hash])
 	const trimmedName = nameDraft.trim()
 	// `?? ""` / `?? []` / `?? 0`: an API from before these fields exist sends
 	// none of them, and the page must read that as "nothing set, no slots",
@@ -420,20 +432,9 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 						{savingName ? "Saving…" : "Save"}
 					</button>
 				</form>
-				{/* Here rather than with the tier's switch: that card is supporters' only. */}
-				<div className="mt-4 flex items-center justify-between gap-3">
-					<span className="text-sm text-gray-300">Show my shared plans on my profile card</span>
-					<ToggleSwitch
-						checked={account.show_shared_plans_on_card ?? false}
-						ariaLabel="Show my shared plans on my profile card"
-						onChange={(checked) =>
-							void savePreferences(
-								{ show_shared_plans_on_card: checked },
-								checked ? "Your shared plans show on your profile card." : "Your shared plans are off your profile card."
-							)
-						}
-					/>
-				</div>
+				{/* The "shared plans on my profile card" switch retired with the old
+				    share links (owner, 2026-12-01, notes/pull-plan-database-plan-3.md):
+				    a card lists Library posts, and those are listed already. */}
 			</section>
 
 			{/* Favorites: one tile per covered slot (everyone has at least one),

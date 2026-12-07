@@ -31,7 +31,7 @@ import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_ICON, ADMIN_SMALL, adminChip, adminCoun
 import { ENTRY_RESOURCE, INCOME_LABELS } from "../../incomeLines"
 import { readSample, sampleStats, writeSample, type SampleProfile } from "./ledgerProfile"
 import {
-	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, ledgerFigure, oddCells, oddDays,
+	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, ledgerFigure, ledgerTotals, oddCells, oddDays,
 	type Ledger, type LedgerCurrency, type LedgerEntry, type LedgerRow,
 } from "./ledgerRows"
 import { useOpenRecord } from "./openRecord"
@@ -249,11 +249,18 @@ const LedgerBanners = ({ ledger }: { ledger: Ledger }) => {
 	const openRecord = useOpenRecord()
 	const [open, setOpen] = useState<OpenCell | null>(null)
 	const odd = useMemo(() => oddCells(ledger), [ledger])
+	const totals = useMemo(() => ledgerTotals(ledger), [ledger])
 
 	// The card is placed against the screen, so anything that moves the cell closes it.
+	// Its own list scrolling moves nothing: before this was skipped, a long list's
+	// scroll bar closed the card on the first drag (Daptrius, 2026-12-04).
 	useEffect(() => {
 		if (!open) return
 		const close = () => setOpen(null)
+		const onScroll = (event: Event) => {
+			if (event.target instanceof Element && event.target.closest(".lab-pop")) return
+			close()
+		}
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key === "Escape") close()
 		}
@@ -261,12 +268,12 @@ const LedgerBanners = ({ ledger }: { ledger: Ledger }) => {
 			if (event.target instanceof Element && event.target.closest(".lab-pop, .lab-cell")) return
 			close()
 		}
-		window.addEventListener("scroll", close, true)
+		window.addEventListener("scroll", onScroll, true)
 		window.addEventListener("resize", close)
 		window.addEventListener("keydown", onKey)
 		window.addEventListener("pointerdown", onPointer)
 		return () => {
-			window.removeEventListener("scroll", close, true)
+			window.removeEventListener("scroll", onScroll, true)
 			window.removeEventListener("resize", close)
 			window.removeEventListener("keydown", onKey)
 			window.removeEventListener("pointerdown", onPointer)
@@ -346,6 +353,16 @@ const LedgerBanners = ({ ledger }: { ledger: Ledger }) => {
 							</tr>
 						))}
 					</tbody>
+					<tfoot>
+						<tr>
+							<td className="lab-n" />
+							<td className="lab-frozen">Total</td>
+							<td />
+							{ledger.columns.map((column) => <td key={column.key} className="num">{ledgerFigure(totals.cells[column.key])}</td>)}
+							<td className="num is-total lab-frozen-end" style={{ right: `${TOTAL_WIDTH}rem` }}>{ledgerFigure(totals.window)}</td>
+							<td className="lab-frozen-end" />
+						</tr>
+					</tfoot>
 				</table>
 			</div>
 			<div className="lab-sheet__foot">

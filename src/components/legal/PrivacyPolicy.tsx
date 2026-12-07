@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 2, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 7, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -182,11 +182,18 @@ export const PrivacyPolicy: React.FC = () => {
 						can see who gave it.
 					</p>
 					<p className={paragraph}>
-						When you post a pull plan to the Pull Plan Library, its banners and pull counts are shown with
-						your name, picture and tier. Your notes, and your ranks and income settings, are shown
-						only if you tick the box for each when you post. Your carats, tickets and crystals are
-						never shown. What is shown is a copy from that moment: take the post down, or post again
-						without the box, to remove it.
+						When you share or post a pull plan, you pick who can see it: only you, anyone with its
+						link (it isn&apos;t listed anywhere), or everyone in the Pull Plan Library. When someone
+						other than you can see it, its banners and pull counts are shown with your name, picture
+						and tier. Your notes, and your ranks and income settings, are shown only if you tick the
+						box for each. Your carats, tickets and crystals are never shown. What is shown is a copy
+						from that moment: take the post down, or update it without the box, to remove something.
+					</p>
+					<p className={paragraph}>
+						Share links made before December 7, 2026 keep working until you turn them off in the plan
+						menu. They show the plan as it is now, without your name, and anyone with the link can
+						copy it. A copy includes your notes, or your carats, tickets, ranks and planned
+						purchases, only if you ticked that when you made the link.
 					</p>
 					<p className={paragraph}>
 						If you write your own PvP guide, it is kept on your account and only you can see it
@@ -197,8 +204,8 @@ export const PrivacyPolicy: React.FC = () => {
 					</p>
 					<p className={paragraph}>
 						Anyone who can see your post or comment can open your profile card. It shows the same
-						name, picture and tier, your favorite characters and your other gallery posts. It lists
-						your shared plans only if you turn that on in your account.
+						name, picture and tier, your favorite characters and your other gallery posts. A plan
+						that only you, or only people with its link, can see never appears there.
 					</p>
 					<ul className={list}>
 						<li>

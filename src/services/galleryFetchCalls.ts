@@ -16,6 +16,7 @@ import type {
 	PlanSpending,
 	PlanStrategy,
 	PlanSweat,
+	PlanVisibility,
 	PlanWindow,
 	ProfileCardTarget,
 	VoteChoice,
@@ -144,11 +145,29 @@ export interface PlanPublishBody {
 	 * since 2026-11-24). False: a posted plan updates its newest post.
 	 */
 	as_new: boolean
+	/**
+	 * Who can see it. Always sent, updates included: the server keeps a
+	 * post's level only when the body names none (an older client).
+	 */
+	visibility: PlanVisibility
 }
 
 /** Post one of your plans, or update its newest post: 201 for a new post, 200 for an update. */
 export function planPublish(planId: number, body: PlanPublishBody): Promise<Response> {
 	return post(`/plans/${planId}/publish`, body)
+}
+
+/**
+ * Move your own plan post to another level (PATCH /gallery/posts/<id>). The
+ * answer is the post in full. `confirm_public_identity` is needed only when
+ * it comes out of "Only me" (the name starts showing).
+ */
+export function galleryPostSetLevel(publicId: string, visibility: PlanVisibility, confirmPublicIdentity: boolean): Promise<Response> {
+	return post(
+		`/gallery/posts/${encodeURIComponent(publicId)}`,
+		{ visibility, confirm_public_identity: confirmPublicIdentity },
+		"PATCH"
+	)
 }
 
 export function galleryPostFetch(publicId: string): Promise<Response> {

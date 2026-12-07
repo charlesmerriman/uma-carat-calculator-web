@@ -217,9 +217,23 @@ export type PostedIncome = Pick<
 	| "monthly_shop_tickets" | "shop_uma_tickets_bought" | "shop_support_tickets_bought"
 >
 
+/**
+ * Who may read a plan post (notes/pull-plan-database-plan-3.md): its author
+ * alone, anyone holding its link, or everyone in the Library.
+ */
+export type PlanVisibility = "private" | "link" | "public"
+
 /** One Community plans post in the feed: enough to draw the whole row. */
 export interface PlanPostRow extends GalleryRowBase {
 	kind: "plan"
+	/** Absent from an API older than the levels, where every post is public. */
+	visibility?: PlanVisibility
+	/**
+	 * The author left the title blank (allowed below the Library). `caption`
+	 * then carries "Pull plan, N banners" for readers, and the author's own
+	 * dialog starts the box empty.
+	 */
+	untitled?: boolean
 	plan: {
 		row_count: number
 		pull_count: number

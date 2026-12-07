@@ -168,6 +168,22 @@ describe("the support card's card", () => {
 		expect(screen.getByText("Hints · 1")).toBeInTheDocument()
 		expect(screen.getByRole("link", { name: /Professor of Curvature/ })).toBeInTheDocument()
 	})
+
+	it("says what a unique effect needs, after the parts it covers", () => {
+		// Yamanin Zephyr's shape: a gauge-gated part beside an always-on one.
+		const gated = {
+			...KITASAN,
+			unique_effect: {
+				level: 30, text: "Skill Point Bonus (Friendship Gauge 80+)", translated: false,
+				amounts: [
+					{ type: 8, name: "Training Effectiveness", value: 5, format: "percent", condition: null, line: "Training Effectiveness 5%" },
+					{ type: 30, name: "Skill Point Bonus", value: 2, format: "number", condition: "Friendship Gauge 80+", line: "Skill Point Bonus 2" },
+				],
+			},
+		} as unknown as CardPageData
+		render(shell(<CardHoverCard card={gated} page={gated} href="/app/cards/30028" ownedLimitBreak={null} />))
+		expect(screen.getByText("Training Effectiveness 5%, Skill Point Bonus 2 (Friendship Gauge 80+)")).toBeInTheDocument()
+	})
 })
 
 describe("the hover card layer", () => {

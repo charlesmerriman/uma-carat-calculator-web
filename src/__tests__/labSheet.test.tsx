@@ -18,7 +18,7 @@ import { clearAdminFlags } from "../services/adminModeStore"
 import type { LabSnapshot, LabTable } from "../services/labSnapshot"
 import { siteAdminKeys } from "../services/siteAdminQueries"
 import type { Account } from "../types/account"
-import { formatDate } from "../utils/dateFormat"
+import { formatDate, formatSheetsDate } from "../utils/dateFormat"
 
 const COMPUTED = [
 	{ name: "starts", label: "Starts", type: "datetime" as const },
@@ -194,6 +194,18 @@ describe("the rows the sheet shows", () => {
 		const comma = [{ ...BANNERS.rows[0], label: 'Helios, "the sun"' }]
 		expect(toDelimited(comma, [], ",").split("\n")[1]).toBe('"Helios, ""the sun"""')
 		expect(toDelimited(comma, [], "\t").split("\n")[1]).toBe('Helios, "the sun"')
+	})
+
+	it("writes dates as YYYY-MM-DD for Sheets, and can leave the name out", () => {
+		const dates = columns.filter((column) => column.key === "=starts" || column.key === "=ends")
+		const [heading, helios] = toDelimited(BANNERS.rows.slice(0, 1), dates, "\t", labels, { withName: false }).split("\n")
+		expect(heading).toBe("Starts\tEnds")
+		// The same day the grid shows (the viewer's zone), in the form Sheets reads anywhere.
+		expect(helios).toBe(`${formatSheetsDate("2026-11-04T22:00:00Z")}\t${formatSheetsDate("2026-11-14T21:59:59Z")}`)
+		expect(helios).toMatch(/^\d{4}-\d{2}-\d{2}\t\d{4}-\d{2}-\d{2}$/)
+		// A stored instant keeps its time, on a 24-hour clock.
+		const stored = columns.filter((column) => column.key === "global_start_date")
+		expect(toDelimited(BANNERS.rows.slice(0, 1), stored, "\t").split("\n")[1]).toMatch(/^Daitaku Helios\t\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)
 	})
 })
 

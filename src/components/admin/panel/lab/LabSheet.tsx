@@ -169,6 +169,8 @@ const SheetBody = ({ table, labels, names, asOf, picker, section }: BodyProps) =
 	const columns = useMemo(() => columnsOf(table), [table])
 	const [shownKeys, setShownKeys] = useState(() => new Set(defaultColumns(columns)))
 	const [choosing, setChoosing] = useState(false)
+	// Whether Copy for Sheets and the CSV start with the Name column.
+	const [copyName, setCopyName] = useState(true)
 	const [view, setView] = useState<SheetView>({
 		search: "",
 		filters: {},
@@ -241,7 +243,7 @@ const SheetBody = ({ table, labels, names, asOf, picker, section }: BodyProps) =
 
 	const copy = async () => {
 		try {
-			await navigator.clipboard.writeText(toDelimited(rows, shown, "\t", labels))
+			await navigator.clipboard.writeText(toDelimited(rows, shown, "\t", labels, { withName: copyName }))
 			toast.success(`Copied ${rows.length} rows. Paste them into a sheet.`)
 		} catch {
 			toast.error("The browser didn't allow the copy. Download the CSV instead.")
@@ -387,6 +389,14 @@ const SheetBody = ({ table, labels, names, asOf, picker, section }: BodyProps) =
 					</button>
 					{choosing && (
 						<div className="lab-columns__list" role="group" aria-label="Columns shown">
+							{/* Name is the grid's frozen column (it opens the record), so it
+							    stays on screen; this leaves it out of the copy and the CSV,
+							    for a clean "ƒ Starts, ƒ Ends" paste (Daptrius, 2026-12-04). */}
+							{/* Not just "Name": a table with a `name` field lists that as Name below. */}
+							<label title="The grid always shows it. Untick to leave it out of Copy for Sheets and the CSV.">
+								<input type="checkbox" checked={copyName} onChange={(event) => setCopyName(event.target.checked)} />
+								Copy the Name column
+							</label>
 							{columns.map((column) => (
 								<label key={column.key}>
 									<input
@@ -409,7 +419,7 @@ const SheetBody = ({ table, labels, names, asOf, picker, section }: BodyProps) =
 					<Copy aria-hidden="true" />
 					Copy for Sheets
 				</button>
-				<button type="button" className={ADMIN_BUTTON} onClick={() => download(`${table.resource}.csv`, toDelimited(rows, shown, ",", labels))}>
+				<button type="button" className={ADMIN_BUTTON} onClick={() => download(`${table.resource}.csv`, toDelimited(rows, shown, ",", labels, { withName: copyName }))}>
 					<Download aria-hidden="true" />
 					Download CSV
 				</button>
