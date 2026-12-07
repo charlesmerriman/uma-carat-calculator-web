@@ -12,7 +12,7 @@
  */
 
 import type { LabComputed, LabFieldType, LabRow, LabTable, LabValue } from "../../../../services/labSnapshot"
-import { formatDate, formatTime } from "../../../../utils/dateFormat"
+import { formatDate, formatSheetsDate, formatTime } from "../../../../utils/dateFormat"
 
 export interface SheetColumn {
 	/** Unique in the table: a field's name, or `=name` for a worked-out column. */
@@ -257,6 +257,15 @@ export function viewRows(
 /** The key the frozen first column sorts by. */
 export const NAME_KEY = "#name"
 
+/** A cell as written out to a spreadsheet: `cellText`, but dates as YYYY-MM-DD (toDelimited). */
+function sheetsText(value: LabValue, column: SheetColumn, labels?: LabelLookup): string {
+	if (value === null || value === undefined || value === "") return ""
+	if (column.type === "date") return formatSheetsDate(String(value))
+	// A worked-out date is a day; a stored one keeps its time, as on screen.
+	if (column.type === "datetime") return formatSheetsDate(String(value), !column.worked)
+	return cellText(value, column, labels)
+}
+
 function quote(text: string, separator: string): string {
 	// A tab-separated paste into Google Sheets needs no quotes unless the cell
 	// itself holds a tab or a line break; a CSV quotes commas and quotes too.
@@ -267,14 +276,21 @@ function quote(text: string, separator: string): string {
 /**
  * Rows as text, a heading line first: tab-separated for the clipboard
  * ("Copy for Sheets"), comma-separated for a file. What is written is what
- * the grid shows, so a paste lands as the screen read.
+ * the grid shows, so a paste lands as the screen read, with two exceptions
+ * for the spreadsheet's sake (Daptrius, 2026-12-04):
+ * - dates are written YYYY-MM-DD, which Sheets reads as a date in any
+ *   locale, instead of the grid's YYYY/M/D (same day, same zone);
+ * - `withName: false` leaves the Name column out, so "ƒ Starts, ƒ Ends"
+ *   pastes as two clean columns. The grid keeps its frozen Name either way.
  */
 export function toDelimited(
 	rows: readonly LabRow[], shown: readonly SheetColumn[], separator: "\t" | ",", labels?: LabelLookup,
+	{ withName = true }: { withName?: boolean } = {},
 ): string {
-	const lines = [["Name", ...shown.map((column) => column.label)]]
+	const name = (text: string) => (withName ? [text] : [])
+	const lines = [[...name("Name"), ...shown.map((column) => column.label)]]
 	for (const row of rows) {
-		lines.push([row.label, ...shown.map((column) => cellText(valueOf(row, column), column, labels))])
+		lines.push([...name(row.label), ...shown.map((column) => sheetsText(valueOf(row, column), column, labels))])
 	}
 	return lines.map((line) => line.map((cell) => quote(cell, separator)).join(separator)).join("\n")
 }
