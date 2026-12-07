@@ -433,6 +433,53 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		expect(bar).toHaveStyle({ top: "120px" })
 	})
 
+	describe("on a phone (owner, 2026-12-07)", () => {
+		// A phone-wide screen: under sm, and so under lg too. Read in an effect.
+		const phone = () => vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query.includes("max-width"), addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+		// The phone track's foot at `phoneTop`. The desktop strip's anchor sits in
+		// the hidden desktop map, where a real browser reads its box as 0: on the line.
+		const onPhone = (phoneTop: number) => {
+			vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+				const top = this.hasAttribute("data-phone-anchor") ? phoneTop : 0
+				return { x: 0, y: top, top, left: 16, right: 374, width: 358, height: 300, bottom: top + 300, toJSON: () => ({}) } as DOMRect
+			})
+			return render(
+				<div style={{ "--pvp-stick-line": "56px" } as React.CSSProperties}>
+					<CourseSection course={CHUKYO_1200} />
+				</div>,
+				{ wrapper: TestQueryProvider }
+			)
+		}
+		afterEach(() => vi.unstubAllGlobals())
+
+		it("offers Stick to top, and docks the small track alone once the phone's track has gone under the line", async () => {
+			phone()
+			// No path file for this course: the phone draws the schematic.
+			vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ shape: null })))
+			onPhone(40)
+			// One button per layout: the desktop row's (hidden on a phone) and the phone's.
+			fireEvent.click(screen.getAllByRole("button", { name: "Stick to top" })[1])
+			const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+			expect(bar).toHaveStyle({ top: "56px", width: "358px" })
+			// The track only: no strip, no view switch, and the way out.
+			await waitFor(() => expect(bar.querySelector('polygon[data-course="direction"]')).not.toBeNull())
+			expect(within(bar).queryByText("Phase")).toBeNull()
+			expect(within(bar).queryByRole("group", { name: "Stuck map view" })).toBeNull()
+			fireEvent.click(within(bar).getByRole("button", { name: "Unstick" }))
+			await waitFor(() => expect(screen.queryByRole("region", { name: "Course map, stuck to the top" })).toBeNull())
+		})
+
+		it("stays in place while the phone's track is still below the line, whatever the hidden desktop strip reads", async () => {
+			phone()
+			vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ shape: null })))
+			act(() => setStickyMap(true))
+			onPhone(400)
+			// The phone's track has drawn, so its anchor is the one measured.
+			await waitFor(() => expect(document.querySelector("[data-phone-anchor]")).not.toBeNull())
+			expect(screen.queryByRole("region", { name: "Course map, stuck to the top" })).toBeNull()
+		})
+	})
+
 	it("stays in place while the strip is still below the line", () => {
 		act(() => setStickyMap(true))
 		onPage(400)
