@@ -59,6 +59,7 @@ import { schematicShape } from "../../utils/courseSchematic"
 import { heldSkillMeetsPick } from "../../utils/pvpGuide"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { shellScrollerOf, STICKY_CHANGE } from "../../hooks/usePvpStickyOffsets"
+import { NAVBAR_REVEAL_EVENT } from "../../hooks/useNavbarReveal"
 import CourseAccelList from "./CourseAccelList"
 import CourseFactsList from "./CourseFactsList"
 import CourseHeadline from "./CourseHeadline"
@@ -95,6 +96,12 @@ const STUCK_TRACK_ALONE_PX = { width: 900, height: 360 }
 // The stuck strip's race width beside that track (a 1440 screen leaves it
 // about 780), what its words and metres are spaced for.
 const STUCK_BOTH_STRIP_PX = 720
+// A phone's stuck bar: the small bare track alone (owner, 2026-12-07, for
+// Henry's "mobile view does not get pin option"). The height is the cap: a
+// phone already pins its places row, the View tabs and the style tabs, about
+// 150px, so the bar is kept near 230px with its header row. A long, tall
+// course (Nakayama's laps) shrinks to fit; a wide one keeps the full width.
+const STUCK_PHONE_TRACK_PX = { width: PHONE_TRACK_PX, height: 180 }
 
 // The strip's row names: Phase colours the track like the Phase row, Course like the Course row.
 const TRACK_COLOUR_OPTIONS: { value: TrackColours; label: string }[] = [{ value: "phase", label: "Phase" }, { value: "course", label: "Course" }]
@@ -446,16 +453,21 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// (a fixed box under this block's framer-motion transforms would be placed
 	// against them), shown while the real strip is above the line. The slim
 	// strip (no height or section rows) and the lit skill's card beside it,
-	// where it sits in place, so the strip keeps its width when it docks. Not
-	// on a phone, where a stuck strip would take most of the screen.
+	// where it sits in place, so the strip keeps its width when it docks.
 	// The bar shows the strip, a small track or both, by its own switch
 	// (Henry, 2026-11-24; `stuckView`, apart from the in-place view).
+	// On a phone it shows the small bare track only, with no switch (owner,
+	// 2026-12-07): a stuck strip there would take most of the screen, and the
+	// phone's strip reads only in its own sideways scroller. It docks once the
+	// phone's track has gone under the line (`phoneAnchorRef`), and the line
+	// is the navbar's pinned row, since a phone's event band scrolls away.
 	const stripAnchorRef = useRef<HTMLDivElement>(null)
+	const phoneAnchorRef = useRef<HTMLDivElement>(null)
 	const [docked, setDocked] = useState<{ top: number; left: number; width: number } | null>(null)
-	// Only while it's on and the screen is wide; a stale measurement is replaced on the next frame.
-	const stuck = sticky && !narrow ? docked : null
+	// Only while it's on; a stale measurement is replaced on the next frame.
+	const stuck = sticky ? docked : null
 	useEffect(() => {
-		if (!sticky || narrow) return
+		if (!sticky) return
 		let frame = 0
 		const measure = () => {
 			frame = 0
@@ -467,8 +479,11 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			const scroller = shellScrollerOf(root)
 			const line = (scroller ? scroller.getBoundingClientRect().top : 0) + (parseFloat(root.style.getPropertyValue("--pvp-stick-line")) || 0)
 			const box = block.getBoundingClientRect()
-			// The strip's top in Strip or Both; in Track view the block's bottom, once the track has gone.
-			const anchor = stripAnchorRef.current
+			// The strip's top in Strip or Both; in Track view the block's bottom, once
+			// the track has gone. On a phone the foot of its track (the strip anchor
+			// is in the hidden desktop map there, where its box reads 0 and would
+			// dock at once); while the phone's track is still loading, the block's bottom.
+			const anchor = narrow ? phoneAnchorRef.current : stripAnchorRef.current
 			const reached = anchor ? anchor.getBoundingClientRect().top <= line : box.bottom <= line
 			setDocked((was) => {
 				if (!reached) return null
@@ -482,12 +497,18 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 		// Scroll events don't bubble: caught on the document in the capture phase.
 		document.addEventListener("scroll", schedule, true)
 		window.addEventListener("resize", schedule)
+		// A phone's wordmark row coming back moves the line (usePvpStickyOffsets
+		// re-measures on it first: its listener is on the page, set up after this one's).
+		window.addEventListener(NAVBAR_REVEAL_EVENT, schedule)
 		return () => {
 			cancelAnimationFrame(frame)
 			document.removeEventListener("scroll", schedule, true)
 			window.removeEventListener("resize", schedule)
+			window.removeEventListener(NAVBAR_REVEAL_EVENT, schedule)
 		}
-	}, [sticky, narrow, view])
+		// The phone's anchor arrives with its track's shape: measured again then,
+		// not at the next scroll.
+	}, [sticky, narrow, view, phoneShape])
 	// The page's sticky rows move when the strip docks, leaves or switches view.
 	const stuckOn = stuck !== null
 	useLayoutEffect(() => {
@@ -572,26 +593,29 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			data-popup-top-bar=""
 			role="region"
 			aria-label="Course map, stuck to the top"
-			className="fixed z-30 rounded-b-xl border-x border-b border-gray-700/70 bg-gray-900 px-4 pb-3 pt-2 shadow-lg"
+			className={`fixed z-30 rounded-b-xl border-x border-b border-gray-700/70 bg-gray-900 pb-3 pt-2 shadow-lg ${narrow ? "px-3" : "px-4"}`}
 			style={{ top: stuck.top, left: stuck.left, width: stuck.width }}
 		>
 			<div className="mb-1 flex items-center gap-3">
-				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
+				<h3 className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
 				<span className="min-w-0 truncate text-xs text-gray-300">{courseName(course)}</span>
 				{/* The track's arcs carry icons only, so in Track and Both their
 				    names sit here, in the row the bar already has (owner,
 				    2026-11-29). One line, clipped rather than wrapped: a second
-				    line would change the bar's height. The strip names its own. */}
-				{stuckView !== "strip" && litSkills.some((skill) => skill.lit) && (
+				    line would change the bar's height. The strip names its own.
+				    Not on a phone: the course's name already fills the row. */}
+				{!narrow && stuckView !== "strip" && litSkills.some((skill) => skill.lit) && (
 					<LitSkillChips skills={litSkills.filter((skill) => skill.lit)} preview={preview} onPreview={setPreview} className="min-w-0 shrink flex-nowrap overflow-hidden" />
 				)}
 				<div className="ml-auto flex shrink-0 items-center gap-2">
-					<Segmented<StuckView>
-						label="Stuck map view"
-						value={stuckView}
-						onChange={setStuckView}
-						options={[{ value: "strip", label: "Strip" }, { value: "track", label: "Track" }, { value: "both", label: "Both" }]}
-					/>
+					{!narrow && (
+						<Segmented<StuckView>
+							label="Stuck map view"
+							value={stuckView}
+							onChange={setStuckView}
+							options={[{ value: "strip", label: "Strip" }, { value: "track", label: "Track" }, { value: "both", label: "Both" }]}
+						/>
+					)}
 					<button
 						type="button"
 						onClick={() => setStickyMap(false)}
@@ -606,7 +630,28 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			    verdict card: a hovered chip already carries the verdict in its own
 			    popup, so the card beside the track repeated it (owner, 2026-11-25).
 			    Strip: the strip. Track: the track, centred. Both: the track, then
-			    the strip in the room beside it. */}
+			    the strip in the room beside it. A phone: its small bare track,
+			    centred, the spinner holding its place while the shape is out. */}
+			{narrow ? (
+				<div className="flex justify-center">
+					{phoneShape ? (
+						<CourseTrack
+							course={course}
+							shape={phoneShape}
+							widthPx={STUCK_PHONE_TRACK_PX.width}
+							maxHeightPx={STUCK_PHONE_TRACK_PX.height}
+							compact
+							showWords={false}
+							colours={trackColours}
+							overlays={layer.overlays}
+						/>
+					) : (
+						<div className="flex items-center justify-center" style={{ height: STUCK_PHONE_TRACK_PX.height }}>
+							<Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading the course map" />
+						</div>
+					)}
+				</div>
+			) : (
 			<div className={`flex items-start gap-4 ${stuckView === "track" ? "justify-center" : ""}`}>
 				{stuckView !== "strip" && (
 					<div className="shrink-0">
@@ -643,6 +688,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					<CourseStrip course={course} orientation="horizontal" slim overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} className="min-w-0 flex-1" />
 				)}
 			</div>
+			)}
 		</div>,
 		document.body
 	)
@@ -732,7 +778,11 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					)}
 				</AnimatePresence>
 			</div>
-			<div className="mb-2 sm:hidden">{accelsButton}</div>
+			{/* A phone's controls row is hidden, so its two buttons sit here. */}
+			<div className="mb-2 flex flex-wrap items-center gap-2 sm:hidden">
+				{accelsButton}
+				{stickyButton}
+			</div>
 			<div className={`grid gap-4 ${accelsOpen ? "lg:grid-cols-[minmax(0,1fr)_330px]" : ""}`}>
 			<div className="min-w-0">
 			<div className="hidden sm:block">
@@ -809,6 +859,8 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						<Segmented<TrackColours> label="Track colours" value={trackColours} onChange={setTrackColours} options={TRACK_COLOUR_OPTIONS} />
 					</div>
 				)}
+				{/* The phone track's foot: "Stick to top" docks the small track once this reaches the line. */}
+				{narrow && phoneShape && <div ref={phoneAnchorRef} data-phone-anchor="" aria-hidden="true" />}
 				<div className="mb-2 flex items-center justify-between gap-2">
 					<span className="text-[11px] text-gray-500">{stripDown ? "" : "Scroll sideways for the whole race"}</span>
 					<div role="group" aria-label="Strip direction" className="flex rounded-lg border border-gray-600 p-0.5 text-xs font-semibold">
