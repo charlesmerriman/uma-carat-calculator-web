@@ -1695,7 +1695,12 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   and capped at 240 px with the lit card under the strip so the strip keeps its room. Never
   `compact` (its padding shrinks the drawing); the caps are `CourseTrack`'s `maxHeightPx`. By its OWN remembered switch (`useStuckView`),
   never the in-place Strip | Track | Both: changing that while stuck resizes the block
-  above the reader and jumps the page. Desktop only. Every skill in the guide (`SkillCell`,
+  above the reader and jumps the page. **On a phone** (owner, 2026-12-07) the bar is the
+  phone's bare `compact` track alone, capped at 180 px, with no switch: it docks once the
+  phone track's foot (`data-phone-anchor`) passes the line, which there is the navbar's
+  pinned row. The line is measured from the shell's scroller only while it scrolls
+  (`shellScrollerOf`): below the shell the document scrolls, and measuring from the div
+  kept the bar from ever docking on tablets (web #611). Every skill in the guide (`SkillCell`,
   `SkillChip`, a mention, an uma's unique) lights the map while its detail is open.
 - **The overlay contract**: the strip draws the record, then `courseFacts(course)` plus any
   `overlays` (`{spans, markers}` in metres) and an optional `cursor` (a metre or a motion
