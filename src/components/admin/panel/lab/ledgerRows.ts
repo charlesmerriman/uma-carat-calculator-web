@@ -238,6 +238,20 @@ export function oddDays(ledger: Ledger, factor = ODD_DAY_FACTOR): Set<string> {
 }
 
 /** A figure as the Ledger shows it: whole, grouped. Rounded for the eye only. */
+/**
+ * Each column's sum over the rows, and the windows' sum: the By banner view's
+ * Total line (Daptrius, 2026-12-04). Windows don't overlap, so these add up to
+ * everything paid between now and the last end. "To this date" has no total:
+ * it is already a running one.
+ */
+export function ledgerTotals(ledger: Ledger): { cells: Record<string, number>; window: number } {
+	const cells: Record<string, number> = {}
+	for (const column of ledger.columns) {
+		cells[column.key] = ledger.rows.reduce((sum, row) => sum + row.cells[column.key].amount, 0)
+	}
+	return { cells, window: ledger.rows.reduce((sum, row) => sum + row.window, 0) }
+}
+
 export function ledgerFigure(value: number): string {
 	return Math.round(value).toLocaleString("en-US")
 }

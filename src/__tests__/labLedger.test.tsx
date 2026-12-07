@@ -16,7 +16,7 @@
  */
 import { describe, expect, it } from "vitest"
 import {
-	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, oddCells, oddDays,
+	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, ledgerTotals, oddCells, oddDays,
 	type Ledger, type LedgerCurrency,
 } from "../components/admin/panel/lab/ledgerRows"
 import { EMPTY_SAMPLE, sampleStats } from "../components/admin/panel/lab/ledgerProfile"
@@ -121,6 +121,17 @@ describe("the Ledger's rows", () => {
 		// Each source's column is the engine's part for the last banner.
 		const last = projection.incomeBreakdownTo(ends[ends.length - 1].end)
 		for (const part of last.parts) expect(columnSum(ledger, part.key), part.key).toBeCloseTo(part[currency], 6)
+	})
+
+	it("totals each column, and the windows, to the engine's figures for the last end", () => {
+		const ledger = buildLedger(projection, ends, "freeCarats")
+		const totals = ledgerTotals(ledger)
+		const last = projection.incomeBreakdownTo(ends[ends.length - 1].end)
+		for (const part of last.parts) {
+			if (part.key in totals.cells) expect(totals.cells[part.key], part.key).toBeCloseTo(part.freeCarats, 6)
+		}
+		expect(Object.keys(totals.cells)).toEqual(ledger.columns.map((column) => column.key))
+		expect(totals.window).toBeCloseTo(ledger.rows.reduce((sum, item) => sum + item.window, 0), 6)
 	})
 
 	it("lists only the sources that pay in the balance shown", () => {
