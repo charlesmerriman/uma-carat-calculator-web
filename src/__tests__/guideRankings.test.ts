@@ -10,6 +10,7 @@ import {
 	eventsWithGuide,
 	formatShare,
 	hasUnsetScenario,
+	openingFilters,
 	rankCards,
 	rankUmas,
 	usageByEvent,
@@ -113,6 +114,45 @@ describe("allFilters", () => {
 	it("knows when a guide has no scenario", () => {
 		expect(hasUnsetScenario(PAYLOAD)).toBe(true)
 		expect(hasUnsetScenario({ ...PAYLOAD, guides: PAYLOAD.guides.slice(0, 2) })).toBe(false)
+	})
+})
+
+describe("openingFilters", () => {
+	// Henry, board, 2026-11-30: what the page shows before the reader changes anything.
+	const now = new Date("2026-11-15T00:00:00Z")
+
+	it("leaves out Beginner decks and keeps every other box", () => {
+		const opening = openingFilters(ALL, [], now)
+		expect([...opening.tiers]).toEqual(["standard", "whale", "honorable", "other"])
+		expect(opening.styles).toBe(ALL.styles)
+		expect(opening.kinds).toBe(ALL.kinds)
+		expect(opening.scenarios).toEqual(ALL.scenarios)
+	})
+
+	it("leaves out a scenario whose every guide's event has ended", () => {
+		// Grand Live's only guide is CM 20 (over); Trackblazer has CM 21 (over) and CM 23 (ahead).
+		const opening = openingFilters(ALL, [
+			{ event: CM20, scenario: GRAND_LIVE },
+			{ event: CM21, scenario: TRACKBLAZER },
+			{ event: CM23, scenario: TRACKBLAZER },
+		], now)
+		// "Not set" names no guide here, so nothing about it is past.
+		expect([...opening.scenarios]).toEqual([TRACKBLAZER, NO_SCENARIO])
+	})
+
+	it("treats Not set like any scenario", () => {
+		const opening = openingFilters(ALL, [{ event: CM20, scenario: NO_SCENARIO }, { event: CM23, scenario: GRAND_LIVE }], now)
+		expect([...opening.scenarios]).toEqual([GRAND_LIVE, TRACKBLAZER])
+	})
+
+	it("keeps every scenario when no guide is ahead", () => {
+		// Not set is a box with no guide here, yet it alone isn't what to open on.
+		const opening = openingFilters(ALL, [
+			{ event: CM20, scenario: GRAND_LIVE },
+			{ event: CM21, scenario: TRACKBLAZER },
+			{ event: CM21, scenario: NO_SCENARIO },
+		], now)
+		expect(opening.scenarios).toBe(ALL.scenarios)
 	})
 })
 

@@ -44,6 +44,7 @@ import { formatPvpEvent, pvpEventHref, refForRaceEvent, sameEvent, shortEventNam
 import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import {
 	NO_SCENARIO,
+	OPENING_WINDOW,
 	RANKING_TIERS,
 	WINDOW_SIZES,
 	allFilters,
@@ -55,6 +56,8 @@ import {
 	hasUnsetScenario,
 	limitedCardRank,
 	limitedUmaRank,
+	openingFilters,
+	openingQuery,
 	rankCards,
 	rankUmas,
 	rowTotals,
@@ -153,11 +156,13 @@ function SupporterGuides() {
 function FreeGuides() {
 	const catalogue = usePvpCatalogue()
 	const events = useRaceEvents()
-	// The first request: every box ticked, every guide, the lens the tab opens on
-	// (read once, so a lens change refetches in the body and keeps the filters).
+	// The first request: the opening window and tiers (openingQuery), the lens the
+	// tab opens on (read once, so a lens change refetches in the body and keeps the
+	// filters). The body adds the opening scenarios once this answer names them.
 	const lens = useRankingsChoices().guides?.lens ?? "overall"
 	const [firstLens] = useState(lens)
-	const initialQuery = useMemo(() => guideQuery({ events, window: { size: null }, lens: firstLens }), [events, firstLens])
+	const [opened] = useState(() => new Date())
+	const initialQuery = useMemo(() => openingQuery(events, opened, firstLens), [events, opened, firstLens])
 	const state = useRankingsPayload<GuideRankingsAnswer>(`/rankings/guides?${initialQuery}`)
 
 	if (state.status === "refused") return <p className={PANEL_NOTE}>Rankings are open to supporters first.</p>
@@ -196,17 +201,31 @@ function GuideRankingsBody({ source, catalogue, events }: {
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()
 	const scenarios = (full ?? initial)?.scenarios ?? NO_SCENARIOS
+	// Every box ticked: the wire's "absent", the token line's baseline, Reset's target.
 	const defaults = useMemo(() => allFilters({ scenarios }, STYLES, CARD_TYPE_IDS), [scenarios])
-	const [filters, setFilters] = useState<GuideFilters>(defaults)
 	const refOf = (event: RaceEvent) => formatPvpEvent(refForRaceEvent(event))
 	const guided = useMemo(
 		() => (full ? eventsWithGuide(events, full) : events.filter((event) => initial?.guided.includes(formatPvpEvent(refForRaceEvent(event))))),
 		[events, full, initial]
 	)
-	// One clock reading per mount: the window's default start.
+	// One clock reading per mount: the window's default start, and what counts as past.
 	const [now] = useState(() => new Date())
-	const [windowSize, setWindowSize] = useState<number | null>(null)
+	// The page opens on narrower filters than every box (openingFilters): no
+	// Beginner decks, no past scenarios, the next five events. Read once: a new
+	// build remounts the body (its key), and the reader's changes are theirs.
+	const [filters, setFilters] = useState<GuideFilters>(() => {
+		const scenarioOf = (event: RaceEvent) =>
+			full
+				? full.guides.find((guide) => sameEvent({ kind: guide.kind, id: guide.event }, refForRaceEvent(event)))?.scenario
+				: initial?.guide_scenarios?.[refOf(event)]
+		const named = guided.flatMap((event) => {
+			const scenario = scenarioOf(event)
+			return scenario === undefined ? [] : [{ event, scenario }]
+		})
+		return openingFilters(defaults, named, now)
+	})
 	const [from, setFrom] = useState<RaceEvent | null>(() => defaultPvpEvent(guided, now))
+	const [windowSize, setWindowSize] = useState<number | null>(() => (from === null ? null : OPENING_WINDOW))
 	const [query, setQuery] = useState("")
 	const lens: GuideLens = useRankingsChoices().guides?.lens ?? "overall"
 	const setLens = (next: GuideLens) => chooseRankings("guides", { lens: next })
