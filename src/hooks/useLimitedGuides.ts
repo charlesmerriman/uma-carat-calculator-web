@@ -4,7 +4,10 @@
  * filter change is a request (about 4 ms on the server). The answer on
  * screen stays until the next one lands, so a tick box never blanks the page;
  * `loading` says one is on its way. The first answer is the one the tab
- * opened with (`initial`, every box ticked), so opening the tab is one request.
+ * opened with (`initial`: the opening window and tiers, openingQuery). The
+ * opening scenarios need that answer's `guide_scenarios`, so when a scenario
+ * is past, opening the tab is two requests, the second counting the same
+ * guides (the window already starts after every ended event).
  */
 
 import { useEffect, useState } from "react"

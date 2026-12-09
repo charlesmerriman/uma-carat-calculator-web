@@ -9,8 +9,10 @@
  * THE RULES
  *   - Which guides: the event window first (every guide, or the next N
  *     events with a guide from a picked one), then the sheet's tick boxes:
- *     CM / LoH, and scenario ("Not set" for a guide without one). Every box
- *     starts ticked.
+ *     CM / LoH, and scenario ("Not set" for a guide without one). The page
+ *     opens on the next five events, every deck tier but Beginner and every
+ *     scenario but the past ones (openingFilters); a token's x or Reset
+ *     ticks every box.
  *   - Within a guide: strategy (running style) and deck tier (Beginner,
  *     Standard, Whale, Honorable Mentions, other one-off decks) pick the
  *     decks; card type picks the cards.
@@ -29,6 +31,7 @@ import type { RaceEvent } from "../types"
 import type { PvpStyle } from "../types/pvpGuide"
 import type { GuideRankingsPayload, LimitedGuideRank, RankingGuide, RankingRole, RankingTier } from "../types/guideRankings"
 import { formatPvpEvent, refForRaceEvent, sameEvent, type PvpEventKind } from "./pvpEvent"
+import { defaultPvpEvent, hasEnded } from "./pvpGuide"
 
 export const RANKING_TIERS: readonly RankingTier[] = ["beginner", "standard", "whale", "honorable", "other"]
 /** The event window's sizes after "All guides". */
@@ -106,7 +109,7 @@ export interface UmaRank {
 	totals?: RowTotals
 }
 
-/** Every box ticked: what the page starts with. */
+/** Every box ticked: what "absent" means on the wire, and what a token's x and Reset go back to. */
 export function allFilters(payload: Pick<GuideRankingsPayload, "scenarios">, styles: readonly PvpStyle[], cardTypes: readonly string[]): GuideFilters {
 	return {
 		kinds: new Set<PvpEventKind>(["cm", "loh"]),
@@ -115,6 +118,61 @@ export function allFilters(payload: Pick<GuideRankingsPayload, "scenarios">, sty
 		tiers: new Set(RANKING_TIERS),
 		cardTypes: new Set(cardTypes),
 	}
+}
+
+/** The window the page opens on: the next five events from the running or next one (Henry, board, 2026-11-30). */
+export const OPENING_WINDOW = 5
+/** The deck tiers the page opens on: Beginner decks left out (Henry, board, 2026-11-30). */
+export const OPENING_TIERS: readonly RankingTier[] = RANKING_TIERS.filter((tier) => tier !== "beginner")
+
+/** A guided event and its guide's scenario (NO_SCENARIO when unset). */
+export interface GuidedScenario {
+	event: RaceEvent
+	scenario: number | null
+}
+
+/**
+ * The filters the page opens on, before the reader changes anything (Henry,
+ * board, 2026-11-30): every box, less Beginner decks and the past scenarios.
+ * A past scenario is one with guides, every one of them for an event that
+ * has ended: Pisces Cup's builds stop counting once it's over. A scenario no
+ * guide names stays ticked (nothing about it is past). With no guide ahead at
+ * all, every scenario stays ticked: nothing is current to keep.
+ *
+ * Past events themselves need no box: the opening window starts at the
+ * running or next event (OPENING_WINDOW), so an ended event's guide is out of
+ * it, and "All" or an earlier start is the reader's own choice.
+ */
+export function openingFilters(all: GuideFilters, guided: readonly GuidedScenario[], now: Date): GuideFilters {
+	const named = new Set<number | null>()
+	const live = new Set<number | null>()
+	for (const { event, scenario } of guided) {
+		named.add(scenario)
+		if (!hasEnded(event, now)) live.add(scenario)
+	}
+	const current = [...all.scenarios].filter((scenario) => !named.has(scenario) || live.has(scenario))
+	return {
+		...all,
+		scenarios: live.size > 0 ? new Set(current) : all.scenarios,
+		tiers: new Set([...all.tiers].filter((tier) => OPENING_TIERS.includes(tier))),
+	}
+}
+
+/**
+ * A free reader's first request (before any answer says which scenarios are
+ * past): the opening window from the calendar's running or next event, and
+ * the opening tiers. The page then sends its scenarios too, once it knows
+ * them (openingFilters), as one more request with the same counts.
+ */
+export function openingQuery(events: RaceEvent[], now: Date, lens: string): string {
+	const from = defaultPvpEvent(events, now)
+	return guideQuery({
+		events,
+		filters: { tiers: new Set(OPENING_TIERS) },
+		defaults: { tiers: new Set(RANKING_TIERS) },
+		window: from === null ? { size: null } : { size: OPENING_WINDOW, from },
+		lens,
+	})
 }
 
 /** Whether any guide has no scenario, so "Not set" is worth a box. */
@@ -315,12 +373,13 @@ const FILTER_PARAMS: Array<[keyof GuideFilters, string]> = [
  * A free reader's Guides request (backend rankings_guides.parse): the
  * calendar's order as `events`, and each filter only when it differs from
  * every box ticked (absent means all), the window, the lens. Without
- * `filters` it is the page's first request, every box ticked.
+ * `filters` every box is ticked; a filter left out of a partial `filters`
+ * is too (openingQuery's tiers alone).
  */
 export function guideQuery({ events, filters, defaults, window, lens }: {
 	events: RaceEvent[]
-	filters?: GuideFilters
-	defaults?: GuideFilters
+	filters?: Partial<GuideFilters>
+	defaults?: Partial<GuideFilters>
 	window: EventWindow
 	lens: string
 }): string {
@@ -328,8 +387,9 @@ export function guideQuery({ events, filters, defaults, window, lens }: {
 	params.set("events", events.map((event) => formatPvpEvent(refForRaceEvent(event))).join(","))
 	if (filters && defaults) {
 		for (const [key, param] of FILTER_PARAMS) {
-			const now = filters[key] as ReadonlySet<string | number | null>
-			const all = defaults[key] as ReadonlySet<string | number | null>
+			const now = filters[key] as ReadonlySet<string | number | null> | undefined
+			const all = defaults[key] as ReadonlySet<string | number | null> | undefined
+			if (!now || !all) continue
 			if (now.size === all.size && [...now].every((value) => all.has(value))) continue
 			params.set(param, [...now].map((value) => (value === NO_SCENARIO ? "none" : String(value))).join(","))
 		}

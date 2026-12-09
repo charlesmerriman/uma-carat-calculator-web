@@ -3,8 +3,9 @@
  * (notes/rankings-redesign-plan.md step 3, mocks 12 to 15): each fetches its
  * section's payload, ranks ONE list the way the full page does, and hands it
  * to the window as rows, a context line and the one or two settings that
- * change it. The window never shows the full filters: Guides counts every
- * guide with every box ticked, and the settings are the ones the page
+ * change it. The window never shows the full filters: Guides counts under
+ * the page's opening filters (openingFilters: the next five events, no
+ * Beginner decks, no past scenarios), and the settings are the ones the page
  * remembers (rankingsPinStore choices: the Guides lens, the PvP event and
  * list, the Pull plans type and sort), so the page opens on what the window
  * showed.
@@ -28,10 +29,21 @@ import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { FramedUma } from "../FramedUma"
-import { allFilters, countedGuides, formatShare, guideQuery, rankCards, rankUmas } from "../../utils/guideRankings"
+import {
+	OPENING_WINDOW,
+	allFilters,
+	countedGuides,
+	eventsWithGuide,
+	formatShare,
+	openingFilters,
+	openingQuery,
+	rankCards,
+	rankUmas,
+	type EventWindow,
+} from "../../utils/guideRankings"
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { defaultPvpEvent, findEvent, raceEventsInOrder } from "../../utils/pvpGuide"
-import { formatPvpEvent, parsePvpEvent, refForRaceEvent, shortEventName, splitEventName } from "../../utils/pvpEvent"
+import { formatPvpEvent, parsePvpEvent, refForRaceEvent, sameEvent, shortEventName, splitEventName } from "../../utils/pvpEvent"
 import { pullPlanQuery, pullPlanRows, type PullPlanSort } from "../../utils/pullPlanRankings"
 import { eventsAround } from "../../utils/rankingsWindow"
 import { movedInTop, movement } from "../../utils/rankingsMovement"
@@ -131,10 +143,13 @@ function GuidesSource({ children }: { children: Render }) {
 	const { championsMeetingData, leagueOfHeroesData } = useCalculatorData()
 	const events = useMemo(() => raceEventsInOrder(championsMeetingData, leagueOfHeroesData), [championsMeetingData, leagueOfHeroesData])
 	const lens: GuideLens = useRankingsChoices().guides?.lens ?? "overall"
-	// A free reader gets the server's count under the window's settings (every box
-	// ticked, the lens), never the rows (GuideRankings.tsx, kit/limited.ts).
+	// A free reader gets the server's count under the page's opening window and
+	// tiers, and the lens, never the rows (GuideRankings.tsx, kit/limited.ts). No
+	// scenarios: the window starts after every ended event, so a past scenario's
+	// guides are out of it already, and the count is the page's.
 	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
-	const freeQuery = useMemo(() => guideQuery({ events, window: { size: null }, lens }), [events, lens])
+	const [now] = useState(() => new Date())
+	const freeQuery = useMemo(() => openingQuery(events, now, lens), [events, now, lens])
 	const state = useRankingsPayload<GuideRankingsPayload | LimitedGuideRankings>(earlyAccess ? "/rankings/guides" : `/rankings/guides?${freeQuery}`)
 	// The payload and the catalogue's maps keep their identity between renders, so the count reruns only when they change.
 	const answer = state.status === "ready" ? state.payload : null
@@ -180,11 +195,18 @@ function GuidesSource({ children }: { children: Render }) {
 			return { ...rows, guides: answer.counted_events.length, limited: true }
 		}
 		const payload = answer
-		// Every box ticked, every guide: the window never shows the filters.
-		const filters = allFilters(payload, STYLES, CARD_TYPE_IDS)
-		const guides = countedGuides(events, payload, filters, { size: null })
-		// The week's start, counted the same way (every box ticked), for movement.
-		const before = payload.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, { size: null }) : null
+		// The page's opening filters and window: the window never shows the filters.
+		const guided = eventsWithGuide(events, payload)
+		const named = guided.flatMap((event) => {
+			const guide = payload.guides.find((candidate) => sameEvent({ kind: candidate.kind, id: candidate.event }, refForRaceEvent(event)))
+			return guide ? [{ event, scenario: guide.scenario }] : []
+		})
+		const filters = openingFilters(allFilters(payload, STYLES, CARD_TYPE_IDS), named, now)
+		const from = defaultPvpEvent(guided, now)
+		const window: EventWindow = from === null ? { size: null } : { size: OPENING_WINDOW, from }
+		const guides = countedGuides(events, payload, filters, window)
+		// The week's start, counted the same way, for movement.
+		const before = payload.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, window) : null
 		if (lens === "umas") {
 			const previous = before?.length !== undefined ? rankUmas(before, filters, (id) => index.umasById.has(id)).map((rank) => `uma-${rank.uma}`) : null
 			const rows = withFill(rankUmas(guides, filters, (id) => index.umasById.has(id)), (rank) => rank.picks, umaRow)
@@ -195,7 +217,7 @@ function GuidesSource({ children }: { children: Render }) {
 		const previous = before ? ofLens(rankCards(before, filters, typeOf)).map((rank) => `card-${rank.card}`) : null
 		const rows = withFill(cards, (rank) => rank.decks, cardRow)
 		return { ...withMovement(rows, previous), guides: guides.length, limited: false }
-	}, [answer, cardsById, umasById, events, lens, typeOf, oshiIds, hrefs])
+	}, [answer, cardsById, umasById, events, lens, typeOf, oshiIds, hrefs, now])
 
 	const base = {
 		context: list ? `${LENS_LABELS[lens]} · all ${list.guides} guides` : LENS_LABELS[lens],

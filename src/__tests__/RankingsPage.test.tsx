@@ -83,7 +83,7 @@ const PAYLOAD: GuideRankingsPayload = {
 		event: 21,
 		scenario: 12,
 		cards: [
-			{ card: 1, deck: 1, style: "front", tier: "beginner", role: "main" },
+			{ card: 1, deck: 1, style: "front", tier: "standard", role: "main" },
 			{ card: 1, deck: 2, style: "front", tier: "whale", role: "main" },
 			{ card: 2, deck: 2, style: "front", tier: "whale", role: "borrow" },
 		],
@@ -175,14 +175,16 @@ describe("RankingsPage", () => {
 		fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(LIMITED_GUIDES), { status: 200 })))
 		renderPage(false)
 		const overall = await screen.findByRole("region", { name: "Overall" })
-		// Asked with the calendar's order and nothing else: every box ticked.
-		expect(fetchMock.mock.calls[0][0]).toMatch(/\/rankings\/guides\?events=cm-21$/)
+		// Asked with the calendar's order and the opening filters: the next five
+		// events from CM 21 (the last, every event being over), Beginner left out.
+		expect(fetchMock.mock.calls[0][0]).toMatch(/\/rankings\/guides\?events=cm-21&tiers=standard%2Cwhale%2Chonorable%2Cother&window=5&from=cm-21$/)
 		const rows = within(overall).getAllByRole("listitem")
 		expect(rows).toHaveLength(10)
 		expect(rows[0]).toHaveTextContent("Kitasan Black")
 		expect(within(overall).getByRole("link", { name: "Become a supporter to see more" })).toBeInTheDocument()
 		expect(within(overall).queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
-		expect(screen.getByText("Showing 1 guide and 40 decks.")).toBeInTheDocument()
+		// The opening filters are tokens, so the line reads on into them.
+		expect(screen.getByText("Showing 1 guide and 40 decks for")).toBeInTheDocument()
 	})
 
 	it("sends a free reader's filters to the server, and says when they are too narrow", async () => {
@@ -233,9 +235,9 @@ describe("RankingsPage", () => {
 		const previousGuides = [{
 			...PAYLOAD.guides[0],
 			cards: [
-				{ card: 2, deck: 1, style: "front" as const, tier: "beginner" as const, role: "main" as const },
+				{ card: 2, deck: 1, style: "front" as const, tier: "standard" as const, role: "main" as const },
 				{ card: 2, deck: 2, style: "front" as const, tier: "whale" as const, role: "main" as const },
-				{ card: 1, deck: 1, style: "front" as const, tier: "beginner" as const, role: "main" as const },
+				{ card: 1, deck: 1, style: "front" as const, tier: "standard" as const, role: "main" as const },
 			],
 		}]
 		fetchMock.mockImplementation(() =>
@@ -263,6 +265,25 @@ describe("RankingsPage", () => {
 		expect(JSON.parse(localStorage.getItem("rankings-choices") ?? "{}")).toEqual({ guides: { lens: "umas" } })
 	})
 
+	it("opens without Beginner decks on the next five events, and Reset ticks every box", async () => {
+		// Henry, board, 2026-11-30. Fine Motion's own deck is a Beginner one.
+		const beginner = { card: 2, deck: 3, style: "front" as const, tier: "beginner" as const, role: "main" as const }
+		fetchMock.mockImplementation(() =>
+			Promise.resolve(new Response(JSON.stringify({ ...PAYLOAD, guides: [{ ...PAYLOAD.guides[0], cards: [...PAYLOAD.guides[0].cards, beginner] }] }), { status: 200 }))
+		)
+		renderPage(true)
+		const overall = await screen.findByRole("region", { name: "Overall" })
+		const fine = within(overall).getAllByRole("listitem")[1]
+		expect(fine).toHaveTextContent("Fine Motion")
+		expect(within(fine).getByText("1 deck")).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: /^Include/ })).toHaveTextContent("Include 6 of 7")
+		expect(screen.getByRole("button", { name: /^Events/ })).toHaveTextContent("Next 5")
+		fireEvent.click(screen.getByRole("button", { name: "Reset" }))
+		expect(within(overall).getAllByRole("listitem")[1]).toHaveTextContent("Fine Motion")
+		expect(within(within(overall).getAllByRole("listitem")[1]).getByText("2 decks")).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: /^Events/ })).toHaveTextContent("All guides")
+	})
+
 	it("recounts when a tick box goes off, says so in a token, and resets", async () => {
 		renderPage(true)
 		const overall = await screen.findByRole("region", { name: "Overall" })
@@ -271,7 +292,8 @@ describe("RankingsPage", () => {
 		const rows = within(overall).getAllByRole("listitem")
 		expect(rows).toHaveLength(1)
 		expect(within(rows[0]).getByText("1 deck")).toBeInTheDocument()
-		expect(screen.getByRole("button", { name: /^Include/ })).toHaveTextContent("Include 6 of 7")
+		// Beginner opens off (openingFilters), so Whale is the second box off.
+		expect(screen.getByRole("button", { name: /^Include/ })).toHaveTextContent("Include 5 of 7")
 		expect(screen.getByText(/Showing 1 guide and 1 deck for/)).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Reset" }))
 		expect(within(overall).getAllByRole("listitem")).toHaveLength(2)
@@ -281,13 +303,14 @@ describe("RankingsPage", () => {
 	it("puts the filters in a sheet on a phone, the same filters as the pills", async () => {
 		renderPage(true)
 		const overall = await screen.findByRole("region", { name: "Overall" })
-		fireEvent.click(screen.getByRole("button", { name: "Filters" }))
+		// Two filters differ from every box at opening: Next 5, and Beginner off.
+		fireEvent.click(screen.getByRole("button", { name: "Filters · 2" }))
 		const sheet = screen.getByRole("dialog", { name: "Filters", hidden: true })
 		fireEvent.click(within(sheet).getByRole("button", { name: "Whale", pressed: true, hidden: true }))
 		expect(within(overall).getAllByRole("listitem")).toHaveLength(1)
-		// The pill says so too, and the button counts the changed filter.
-		expect(screen.getByRole("button", { name: /^Include/ })).toHaveTextContent("Include 6 of 7")
-		expect(screen.getByRole("button", { name: "Filters · 1" })).toBeInTheDocument()
+		// The pill says so too, and the button counts the changed filters.
+		expect(screen.getByRole("button", { name: /^Include/ })).toHaveTextContent("Include 5 of 7")
+		expect(screen.getByRole("button", { name: "Filters · 2" })).toBeInTheDocument()
 		fireEvent.click(within(sheet).getByRole("button", { name: "Show 1 deck", hidden: true }))
 		expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument()
 	})

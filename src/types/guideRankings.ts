@@ -82,6 +82,12 @@ export interface LimitedGuideRankings {
 	/** Event refs with a guide, and those whose guide names no scenario. */
 	guided: string[]
 	unset: string[]
+	/**
+	 * Each guided event's scenario (null when unset), for the opening scenario
+	 * boxes. Optional: an api deployed before it sends none, and then every
+	 * scenario opens ticked.
+	 */
+	guide_scenarios?: Record<string, number | null>
 	/** The filter menus' counts over every guide ("none": no scenario). */
 	menu_counts: {
 		kinds: Partial<Record<PvpEventKind, number>>

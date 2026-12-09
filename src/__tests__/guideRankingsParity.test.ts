@@ -17,6 +17,7 @@ import {
 	countedDecks,
 	countedGuides,
 	guideQuery,
+	openingQuery,
 	rankCards,
 	rankUmas,
 	rowTotals,
@@ -112,6 +113,20 @@ describe("guideQuery", () => {
 		expect(Object.fromEntries(query)).toEqual({
 			events: "cm-1,loh-1,cm-2,cm-3", styles: "front", scenarios: "11,none", window: "3", from: "loh-1", lens: "speed",
 		})
+	})
+
+	it("opens a free reader on the next five events from the running or next one, Beginner left out", () => {
+		// A week apart from Nov 1; on Nov 5, cm-1 is over and loh-1 (Nov 8) is next.
+		const dated = EVENTS.map((event, index) => {
+			const start = Date.UTC(2026, 10, 1 + 7 * index)
+			return { ...event, start_date: new Date(start).toISOString(), end_date: new Date(start + 2 * 86_400_000).toISOString() }
+		})
+		const now = new Date(Date.UTC(2026, 10, 5))
+		expect(Object.fromEntries(new URLSearchParams(openingQuery(dated, now, "overall")))).toEqual({
+			events: "cm-1,loh-1,cm-2,cm-3", tiers: "standard,whale,honorable,other", window: "5", from: "loh-1",
+		})
+		// No calendar at all: every guide, still without Beginner.
+		expect(openingQuery([], now, "speed")).toBe("events=&tiers=standard%2Cwhale%2Chonorable%2Cother&lens=speed")
 	})
 
 	it("is the first request's query when nothing is changed", () => {

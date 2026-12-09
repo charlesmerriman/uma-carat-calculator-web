@@ -2372,7 +2372,10 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   guide from a picked one), Include (CM, LoH, Beginner, Standard, Whale, Honorable Mentions,
   plus "Other decks" for one-off decks the sheet has no column for), Strategy, Scenario ("Not
   set" for a guide without one), Card type ("Friend", as elsewhere on the site, for the
-  sheet's "Pal"); every box ticked to start, and a changed one draws a token. The pills sit
+  sheet's "Pal"). It opens on the next five events from the running or next one, without
+  Beginner decks or past scenarios (one whose every guide's event has ended), Henry's
+  defaults of 2026-11-30 (`openingFilters`); each filter that differs from every box ticked
+  draws a token, and Reset ticks every box. The pills sit
   in one filter card with the search first; then the hero (first place, with what is
   counted), second and third, and ONE list with a lens (Overall, each card type, Umas), the lens
   remembered on the device (`rankingsPinStore` choices, `rankings-choices`), beside a rail:
@@ -2390,7 +2393,7 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   width. Mounted in `AppShell` after the scroller, behind the loading gate, never in `Navbar`;
   not drawn on the Rankings page; anyone may pin (a free reader's lists are the server's ten,
   with the supporter link in the footer). **Its own body, not the tab**:
-  `WindowSources.tsx` ranks ONE list per section (Guides with every box ticked and the
+  `WindowSources.tsx` ranks ONE list per section (Guides under the page's opening filters and the
   remembered lens; Pull plans by the remembered type and sort; PvP for the remembered event,
   umas or cards; Players' favourites) and the window draws four icon tabs, a context line
   with "Change" (the list's one or two settings, which are the page's remembered choices,
