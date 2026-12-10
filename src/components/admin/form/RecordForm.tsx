@@ -310,8 +310,11 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, 
 				const field = record.fields[name]
 				if (!field) return null
 				const wide = ["textarea", "json", "links", "many", "image", "file"].includes(field.type) || (narrow && field.type === "datetime")
+				// A fieldset row's first field starts a new line, so the row's
+				// fields line up under the row above (JP start under Global start).
+				const opensRow = record.layout[index].row_starts?.includes(name) ?? false
 				return (
-					<div key={name} className={wide ? "sm:col-span-2" : ""}>
+					<div key={name} className={wide ? "sm:col-span-2" : opensRow ? "sm:col-start-1" : ""}>
 						<FieldInput
 							field={readOnly ? { ...field, locked: true } : field}
 							value={fieldValue(record, draft, name)}

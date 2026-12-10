@@ -340,13 +340,17 @@ describe('BannerRow — reserved copies', () => {
     renderReserved(5, { selectors: 2, crystals: 0, unfunded: 3 })
 
     // Two funded copies were paid for, so the certainty lands on 2x — not on the
-    // 5x the user asked for and can't afford.
+    // 5x the user asked for and can't afford. 5x is out of reach, so its cell is
+    // blank (an en dash), not "0.0%".
     screen
       .getAllByText('2x')
       .forEach((label) => expect(label.parentElement).toHaveTextContent('100.0%'))
     screen
       .getAllByText('5x')
-      .forEach((label) => expect(label.parentElement).toHaveTextContent('0.0%'))
+      .forEach((label) => {
+        expect(label.parentElement).toHaveTextContent('–')
+        expect(label.parentElement).not.toHaveTextContent('%')
+      })
   })
 })
 

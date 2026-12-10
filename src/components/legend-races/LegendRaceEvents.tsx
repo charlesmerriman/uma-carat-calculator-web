@@ -18,11 +18,14 @@ import type { LegendRace, LegendRaceEvent } from "../../types/legendRaceEvent"
  * is never split. Only events still running or ahead are shown, the next
  * SHOWN_AT_FIRST of them until the button opens the rest: the sheet dates
  * events years ahead, and forty cards would bury the daily batches below.
+ * Once open, the same button folds the list back (Daptrius, 2026-12-08).
  */
 const SHOWN_AT_FIRST = 3
 
 export function LegendRaceEvents({ events, now }: { events: LegendRaceEvent[]; now: Date }) {
-	const [all, setAll] = useState(false)
+	// null until the reader clicks: the list then follows the click, else it
+	// opens only when a Timeline link names an event past the first few.
+	const [all, setAll] = useState<boolean | null>(null)
 	const current = events.filter((event) => !event.end_date || new Date(event.end_date) >= now)
 	// A link from the event's Timeline row names it (`?event=`): its card is
 	// highlighted and scrolled to, and the list opens past the first few if
@@ -33,8 +36,9 @@ export function LegendRaceEvents({ events, now }: { events: LegendRaceEvent[]; n
 	const focusRef = useRef<HTMLElement | null>(null)
 	useFocusScroll(focusRef, focusIndex >= 0 ? focusId : null)
 	if (current.length === 0) return null
-	const shown = all || focusIndex >= SHOWN_AT_FIRST ? current : current.slice(0, SHOWN_AT_FIRST)
-	const rest = current.length - shown.length
+	const open = all ?? focusIndex >= SHOWN_AT_FIRST
+	const shown = open ? current : current.slice(0, SHOWN_AT_FIRST)
+	const rest = current.length - SHOWN_AT_FIRST
 	return (
 		<section aria-labelledby="legend-races-events" className="flex flex-col gap-3">
 			<h2 id="legend-races-events" className="text-base font-semibold text-gray-100">
@@ -51,10 +55,11 @@ export function LegendRaceEvents({ events, now }: { events: LegendRaceEvent[]; n
 			{rest > 0 && (
 				<button
 					type="button"
-					onClick={() => setAll(true)}
+					aria-expanded={open}
+					onClick={() => setAll(!open)}
 					className="self-start rounded-lg border border-gray-600 px-3 py-1.5 text-sm font-semibold text-gray-200 transition hover:border-brand hover:text-brand"
 				>
-					Show {rest} more
+					{open ? "Show fewer" : `Show ${rest} more`}
 				</button>
 			)}
 		</section>

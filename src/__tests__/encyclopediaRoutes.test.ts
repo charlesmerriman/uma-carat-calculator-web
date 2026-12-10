@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { cardHref, isEncyclopediaList, isEncyclopediaPath, parseGameId, umaHref } from "../utils/encyclopediaRoutes"
+import { cardHref, isEncyclopediaList, isEncyclopediaPath, parseGameId, umaHref, umaPageId } from "../utils/encyclopediaRoutes"
 import { cardReleases, umaReleases } from "../utils/encyclopediaBanners"
 import type { BannerSupport, BannerUma } from "../types"
 
@@ -9,6 +9,15 @@ describe("encyclopedia routes", () => {
 	it("builds a page's address from the game's id", () => {
 		expect(umaHref(100101)).toBe("/app/umas/100101")
 		expect(cardHref(30001)).toBe("/app/cards/30001")
+	})
+
+	it("gives an uma a page only where the API has one", () => {
+		// The API's _uma_pages(): a trainee's game id, a picture, not "(All)".
+		expect(umaPageId({ game_id: 100101, name: "Special Week", image: "umas/100101.png" })).toBe(100101)
+		expect(umaPageId({ game_id: 100000, name: "(All)", image: "umas/1-101000.png" })).toBeNull()
+		expect(umaPageId({ game_id: 110201, name: "New uma", image: "" })).toBeNull()
+		expect(umaPageId({ game_id: null, name: "No id yet", image: "umas/x.png" })).toBeNull()
+		expect(umaPageId({ game_id: 900101, name: "An NPC", image: "umas/npc.png" })).toBeNull()
 	})
 
 	it("reads the id, and only the leading digits, so a readable suffix still works", () => {

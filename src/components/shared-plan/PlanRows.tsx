@@ -35,6 +35,7 @@ import { cardFrameArt } from "../../utils/cardFrame"
 import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
 import { PlannerSectionBand } from "../carat-calculator/PlannerSectionBand"
+import { umaPageId } from "../../utils/encyclopediaRoutes"
 
 const TYPE_LABEL: Record<BannerRowType, string> = {
 	Uma: "Uma banner",
@@ -88,7 +89,7 @@ const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
 						// The link box is the art's full height (block h-full), or
 						// the art's own h-full would have nothing to measure against.
 						return linkArt ? (
-							<EncyclopediaArt key={uma.id} kind="uma" id={uma.id} gameId={uma.game_id} name={uma.name} className="block h-full">
+							<EncyclopediaArt key={uma.id} kind="uma" id={uma.id} gameId={umaPageId(uma)} name={uma.name} className="block h-full">
 								{art}
 							</EncyclopediaArt>
 						) : (

@@ -60,12 +60,16 @@ export function HomeHero(props: HeroProps) {
 					    it, in the same unbreakable run so it never wraps alone. */}
 					<span className="whitespace-nowrap">
 						<span className="text-brand">carats</span>.
+						{/* The icon draws its own rounded frame with transparent corners:
+						    no border-radius (it clipped the frame's corners, board
+						    2026-12-02), and a drop shadow that follows the frame
+						    rather than a box shadow's square. */}
 						<img
 							src="/item_icon_00043.png"
 							alt=""
 							width={256}
 							height={256}
-							className="ml-3 inline-block h-[0.95em] w-[0.95em] -translate-y-[0.08em] rounded-[22%] align-middle shadow-lg"
+							className="ml-3 inline-block h-[0.95em] w-[0.95em] -translate-y-[0.08em] align-middle drop-shadow-lg"
 						/>
 					</span>
 				</span>
