@@ -4,14 +4,22 @@ import type { LucideIcon } from "lucide-react"
 import { bannerKey, timelineSupportTiles } from "../../utils/bannerHelpers"
 import type { BannerKey } from "../../utils/bannerHelpers"
 import { formatDate } from "../../utils/dateFormat"
-import { cardHref, umaHref } from "../../utils/encyclopediaRoutes"
+import { cardHref, umaHref, umaPageId } from "../../utils/encyclopediaRoutes"
 import type { BannerCategory, BannerSupport, BannerUma, UserPlannedBanner } from "../../types"
 import { BannerArtPlaceholder } from "./BannerArtPlaceholder"
 import { FeaturePanel } from "./FeaturePanel"
+import type { FeaturedCard } from "./FeaturedTile"
 import { getBannerCardStatus } from "./bannerCardStatus"
 import { sectionLayout } from "./sectionLayout"
 import { CATEGORY_LABELS } from "./timelineShared"
 import type { BannerWindowSection } from "./timelineShared"
+
+/** A Featured tile's page: an uma's only when the Encyclopedia has one ("(All)" has none). */
+const umaTileHref = (item: FeaturedCard): string | null => {
+	const id = umaPageId(item)
+	return id === null ? null : umaHref(id)
+}
+const cardTileHref = (item: FeaturedCard): string | null => (item.game_id ? cardHref(item.game_id) : null)
 
 /**
  * One banner inside a Timeline card: an optional chip line, then the art and
@@ -158,7 +166,7 @@ export function BannerSection({
 			kind="uma"
 			title="Featured Umamusume"
 			items={umaBanner?.umas ?? []}
-			pageHref={umaHref}
+			pageHref={umaTileHref}
 			hasBanner={!!umaBanner}
 			framed
 			emptyText="No Umamusume banner"
@@ -182,7 +190,7 @@ export function BannerSection({
 			kind="support"
 			title="Featured Support Cards"
 			items={supportTiles}
-			pageHref={cardHref}
+			pageHref={cardTileHref}
 			hasBanner={!!supportBanner}
 			emptyText="No Support Banner"
 			tileAspectClass="aspect-[3/4]"

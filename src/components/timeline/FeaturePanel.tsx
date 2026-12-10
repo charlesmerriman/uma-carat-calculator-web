@@ -53,10 +53,11 @@ type FeaturePanelProps = {
 	 */
 	freePulls?: number
 	/**
-	 * A tile's Encyclopedia address from its game id: `umaHref` or `cardHref`.
-	 * The panel knows which it holds, so no tile has to guess from its shape.
+	 * A tile's Encyclopedia address, or null when it has no page: the uma rule
+	 * (utils/encyclopediaRoutes.ts umaPageId) or the card one. The panel knows
+	 * which it holds, so no tile has to guess from its shape.
 	 */
-	pageHref: (gameId: number) => string
+	pageHref: (item: FeaturedCard) => string | null
 	/** Admin view's mark for the banner this panel draws (hooks/useAdminTarget.ts): nothing while it is off. */
 	adminTarget?: AdminTargetProps
 }
@@ -107,7 +108,7 @@ export function FeaturePanel({
 		const tile = (
 			<FeaturedTile
 				item={item}
-				href={item.game_id ? pageHref(item.game_id) : null}
+				href={pageHref(item)}
 				tileAspectClass={tileAspectClass}
 				nameClass={nameClass}
 				framed={framed}

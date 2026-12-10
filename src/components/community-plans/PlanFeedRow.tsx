@@ -47,6 +47,7 @@ import type { PlanFilterChoices, PlanLeadBanner, PlanPostRow } from "../../types
 import { FramedCard } from "../FramedCard"
 import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { cardFrameArt } from "../../utils/cardFrame"
+import { umaPageId } from "../../utils/encyclopediaRoutes"
 
 /** The list's columns, shared by the heading line and every row. */
 export const PLAN_ROW_GRID =
@@ -117,7 +118,7 @@ function LeadTile({ lead }: { lead: PlanLeadBanner }) {
 		const uma = umaBannerData.find((banner) => banner.id === lead.banner_uma)?.umas[0]
 		if (uma) {
 			return (
-				<EncyclopediaArt kind="uma" id={uma.id} gameId={uma.game_id} name={uma.name} className={`${ABOVE_ROW} block ${tile}`}>
+				<EncyclopediaArt kind="uma" id={uma.id} gameId={umaPageId(uma)} name={uma.name} className={`${ABOVE_ROW} block ${tile}`}>
 					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="h-12 w-12" />
 				</EncyclopediaArt>
 			)
