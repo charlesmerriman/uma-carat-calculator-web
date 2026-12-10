@@ -16,6 +16,27 @@ export const SKILL_LIST_PATH = "/app/skills"
 export const umaHref = (gameId: number): string => `${UMA_LIST_PATH}/${gameId}`
 export const cardHref = (gameId: number): string => `${CARD_LIST_PATH}/${gameId}`
 
+/** The game ids of trainee outfits, end exclusive: the API's TRAINEE_IDS (models/uma.py). */
+const TRAINEE_IDS = [100_000, 200_000] as const
+/** The banner row that stands for every uma: the API's Uma.ALL_PLACEHOLDER_NAME. */
+const ALL_UMAS_NAME = "(All)"
+
+/**
+ * An uma's page id, or null when the Encyclopedia has no page for her. The
+ * same rule as the API's `_uma_pages()` (views/encyclopedia.py, through
+ * Uma.trainees() and Uma.pickable()): a trainee's game id, a picture, and not
+ * the "(All)" row. A link built from a payload's game id without it opened a
+ * "no page" screen for "(All)" on the Timeline, and for a new uma whose art
+ * isn't in yet (Daptrius, 2026-12-05). The PvP catalogue's index
+ * (hooks/useEncyclopediaHrefs.ts) already holds only these.
+ */
+export function umaPageId(uma: { game_id?: number | null; name: string; image?: string | null }): number | null {
+	const id = uma.game_id
+	if (id == null || id < TRAINEE_IDS[0] || id >= TRAINEE_IDS[1]) return null
+	if (!uma.image || uma.name === ALL_UMAS_NAME) return null
+	return id
+}
+
 /**
  * A route's `:gameId` as a number, or null for anything that isn't a plain
  * positive whole number. Only the leading digits are read, so a readable
