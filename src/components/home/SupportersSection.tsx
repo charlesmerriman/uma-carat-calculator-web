@@ -16,16 +16,19 @@ import { PATREON_URL } from "../../constants/links"
  * that tier is the one the dense chip field is designed around — a wall of
  * quiet chips reads as a crowd, which is the impression the block wants.
  *
- * Accents go through `brand` with a slash opacity rather than a stock palette
- * class. The seven themes override only --color-brand and the gray ramp, so a
- * literal `border-amber-400` would survive one theme and fail the other six.
- * A brand-FILLED chip is deliberately avoided too: black-on-brand drops to
- * ~3.5:1 against the light theme's bronze, which is fine on a large button and
- * not fine on 13px of name.
+ * The top two tiers wear the colours Henry picked for them (2026-12-08):
+ * Senior Class #992d22, Classic Class #fa8fb3, the tiers' Discord role
+ * colours. They are fixed on purpose, the same on every theme, like a role
+ * colour. Only the edge and a faint tint carry the colour; the name stays the
+ * theme's own text colour, because a dark red name on the dark themes (or a
+ * pink one on the light ones) would be hard to read at this size.
+ *
+ * When a tier is added above Senior Class (Champion Class, planned), these
+ * move down one place with the ranks: give the new tier its own entry first.
  */
 const TIER_STYLES = [
-	"border-brand/55 bg-brand/10 text-brand",
-	"border-brand/25 bg-gray-700 text-gray-100",
+	"border-[#992d22] bg-[#992d22]/15 text-gray-100",
+	"border-[#fa8fb3] bg-[#fa8fb3]/15 text-gray-100",
 ]
 const BASE_TIER_STYLE = "border-gray-600 bg-gray-700 text-gray-200"
 
