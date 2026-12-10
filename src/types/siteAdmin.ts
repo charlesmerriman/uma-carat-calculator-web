@@ -59,6 +59,12 @@ export interface LayoutSection {
 	description: string
 	fields: string[]
 	/**
+	 * The fields that open a new line in the form: the first field of each
+	 * row the Django admin's fieldset groups (JP's dates under Global's).
+	 * Absent from an older API, which reads as none.
+	 */
+	row_starts?: string[]
+	/**
 	 * Its own tab in the editor window: the Django admin's fieldset says so
 	 * (the `site-tab` class). Absent from an API older than the overhaul's,
 	 * which reads as "no".
