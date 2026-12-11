@@ -624,6 +624,32 @@ describe('AccountPage gallery', () => {
 		fireEvent.click(toggle)
 		await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith({ show_supporter_badge: false }))
 	})
+
+	it('lets a named supporter hide their name from the supporter list', async () => {
+		mockedPatch.mockResolvedValue(response(200, {}))
+		signedIn(account({
+			display_name: 'Tylina',
+			supporter: { is_supporter: true, tier: 'Junior Class', benefits: [] },
+		}))
+		renderPage()
+		const toggle = screen.getByRole('checkbox', { name: 'Show my name in the supporter list' })
+		expect(toggle).toBeChecked()
+		fireEvent.click(toggle)
+		await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith({ show_name_on_supporters: false }))
+	})
+
+	it('tells a supporter with no display name how to be listed, with no switch', () => {
+		signedIn(account({ supporter: { is_supporter: true, tier: 'Junior Class', benefits: [] } }))
+		renderPage()
+		expect(screen.queryByRole('checkbox', { name: 'Show my name in the supporter list' })).toBeNull()
+		expect(screen.getByText('Set a display name above to be listed by it in the supporter list.')).toBeInTheDocument()
+	})
+
+	it('says the display name is public', () => {
+		signedIn(account())
+		renderPage()
+		expect(screen.getByText(/Your display name is public/)).toBeInTheDocument()
+	})
 })
 
 describe('AccountPage deep link', () => {

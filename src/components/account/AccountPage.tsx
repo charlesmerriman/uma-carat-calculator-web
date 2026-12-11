@@ -409,6 +409,12 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 					will be refused. Leave it blank to go by your handle,{" "}
 					<span className="font-mono text-gray-300">{account.username}</span>.
 				</p>
+				{/* Henry's ask (2026-12-11): setting a name is agreeing to be seen by it,
+				    which is why the supporter list shows it by default. */}
+				<p className="mt-1 text-sm text-gray-400">
+					Your display name is public: it shows beside your gallery posts and comments, and in
+					the supporter list if you support us on Patreon.
+				</p>
 				<form
 					className="mt-4 flex flex-wrap items-end gap-3"
 					onSubmit={(event) => {
@@ -663,6 +669,30 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 								}
 							/>
 						</div>
+						{/* Their switch for being thanked by name on the home page. The list
+						    names only a display name set here, so without one there is
+						    nothing to switch: say how to get listed instead. */}
+						{account.display_name ? (
+							<div className="mt-3 flex items-center justify-between gap-3">
+								<span className="text-sm text-gray-300">Show my name in the supporter list</span>
+								<ToggleSwitch
+									checked={account.show_name_on_supporters ?? true}
+									ariaLabel="Show my name in the supporter list"
+									onChange={(checked) =>
+										void savePreferences(
+											{ show_name_on_supporters: checked },
+											checked
+												? "Your name shows in the supporter list."
+												: "Your name is hidden from the supporter list."
+										)
+									}
+								/>
+							</div>
+						) : (
+							<p className="mt-3 text-sm text-gray-400">
+								Set a display name above to be listed by it in the supporter list.
+							</p>
+						)}
 						{/* Honest about timing: the key is real, the ads are not yet. */}
 						<p className="mt-3 text-xs leading-relaxed text-gray-500">
 							Ads aren't running on the site yet. When they start, supporters won't see them.
