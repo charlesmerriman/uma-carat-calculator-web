@@ -101,6 +101,12 @@ export interface Account {
 	 */
 	show_supporter_badge: boolean
 	/**
+	 * Whether the home page's supporter list thanks them by `display_name`
+	 * while their Patreon is linked. Their own switch, on by default. Absent
+	 * from an older API (read it as on).
+	 */
+	show_name_on_supporters?: boolean
+	/**
 	 * Whether their shared plans are listed on their profile card. Their own
 	 * switch, off until they turn it on. Absent from an older API.
 	 */
@@ -195,6 +201,7 @@ export interface AccountPreferencesPatch {
 	oshis?: number[]
 	show_supporter_badge?: boolean
 	show_shared_plans_on_card?: boolean
+	show_name_on_supporters?: boolean
 	/** The whole list of kinds switched off; the server keeps its own order. */
 	notifications_off?: NotificationKind[]
 }
