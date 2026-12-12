@@ -2811,7 +2811,7 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   - **From 64rem, the masthead.** The title large at the left, the tabs at the right on the
     rule, one line each: icon, name, and a chip for a badge ("51", "CM 22"). It scrolls away.
     Once its bottom reaches the bar's line (the stick line plus `--screen-tabs-h`), the
-    compact bar (`.enc-pin`: the same tab a size down, one equal grid column each, no chips)
+    compact bar (`.enc-pin`: the masthead's tabs, chips and all, at the same widths and places, only shorter)
     slides in pinned under the navbar. **The compact bar lives in a zero-height sticky
     anchor**, so showing it moves nothing: a box that shrank as it stuck would move the page,
     the scroll position with it, and flicker at the threshold.
@@ -2865,8 +2865,10 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   Timeline deep link lands where it did before the bar existed, relative to the bands, at
   1440px and 390px.
 - A phone shows "Library"; the full "Pull Plan Library" stays the link's name.
-- **The compact bar's tabs share its whole width**, one equal grid column each, like the PvP
-  rows (owner, 2026-11-24); never bunched at the left. The phone's bar fills its row too.
+- **The compact bar's tabs sit where the masthead's do**: right-aligned in the same column,
+  each the same width, so a tab never moves sideways as the bar pins (Daptrius, 2026-12-08;
+  it replaced the equal grid columns of 2026-11-24, which made every tab jump between a
+  scrolled page and one at its top). Never bunched at the left. The phone's bar fills its row.
 
 ## Selectors page (`components/selectors/`)
 
