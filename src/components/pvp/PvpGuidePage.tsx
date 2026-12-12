@@ -789,7 +789,7 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 					</button>
 					<select
 						aria-label="Event"
-						className={`${categorySelectClass} min-w-0 max-w-[22rem] flex-1 md:w-[22rem] md:flex-none`}
+						className={`${categorySelectClass} min-w-0 max-w-[22rem] flex-1 md:w-[22rem] md:flex-none lg:max-w-[24rem] lg:w-[24rem]`}
 						value={event ? formatPvpEvent(refForRaceEvent(event)) : ""}
 						onChange={(change) =>
 							onSelect(events.find((candidate) => formatPvpEvent(refForRaceEvent(candidate)) === change.target.value))
