@@ -180,7 +180,7 @@ describe("RecordForm", () => {
 		fireEvent.click(screen.getByRole("button", { name: `Remove ${firstBanner.label}` }))
 		fireEvent.click(screen.getByRole("button", { name: "Save" }))
 		expect(await screen.findByText("Planned by 2 players.")).toBeInTheDocument()
-		fireEvent.click(screen.getByRole("button", { name: "Remove them" }))
+		fireEvent.click(await screen.findByRole("button", { name: "Remove them" }))
 		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
 		const second = JSON.parse((fetchMock.mock.calls[1] as [string, RequestInit])[1].body as string)
 		expect(second.confirm_removals).toBe(3)
