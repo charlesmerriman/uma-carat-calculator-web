@@ -156,10 +156,31 @@ export function firstEventGivingUma<E extends Pick<StoryEvent, "start_date" | "u
 	events: readonly E[],
 	umaId: number
 ): E | undefined {
+	return firstEventGiving(events, storyEventUmas, umaId)
+}
+
+/**
+ * The earliest dated event that gives this support card, or undefined: an
+ * event's free SSR is on no banner, so without this the card page fell back to
+ * the game's own date, not the event's (Daptrius, 2026-12-05).
+ */
+export function firstEventGivingCard<E extends Pick<StoryEvent, "start_date" | "cards">>(
+	events: readonly E[],
+	cardId: number
+): E | undefined {
+	return firstEventGiving(events, (event) => event.cards, cardId)
+}
+
+/** The shared walk: the earliest event whose `listOf` holds `id`, skipping undated events. */
+function firstEventGiving<E extends Pick<StoryEvent, "start_date">>(
+	events: readonly E[],
+	listOf: (event: E) => readonly { id: number }[],
+	id: number
+): E | undefined {
 	let first: E | undefined
 	let firstTime = Infinity
 	for (const event of events) {
-		if (!storyEventUmas(event).some((uma) => uma.id === umaId)) continue
+		if (!listOf(event).some((entry) => entry.id === id)) continue
 		const time = event.start_date ? parseApiDate(event.start_date)?.getTime() : undefined
 		if (time !== undefined && !Number.isNaN(time) && time < firstTime) {
 			first = event

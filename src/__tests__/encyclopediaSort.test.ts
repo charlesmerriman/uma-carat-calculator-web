@@ -98,6 +98,19 @@ describe("withEventDates", () => {
 		expect(dates.has(5)).toBe(false)
 		expect(DATES.has(4)).toBe(false) // a copy, the banners' map untouched
 	})
+	it("dates a card by its event when the card list passes the cards", () => {
+		// Daptrius, 2026-12-05: an event's free SSR took the game's date, not its event's.
+		const cards = (...ids: number[]) => ids.map((id) => ({ id }))
+		const events = [
+			{ start_date: "2026-03-01T00:00:00Z", is_predicted: false, umas: [], cards: cards(4) },
+			{ start_date: "2026-02-01T00:00:00Z", is_predicted: false, umas: cards(6), cards: cards(2) },
+		] as unknown as Parameters<typeof withEventDates>[1]
+		const dates = withEventDates(DATES, events, (event) => (event as unknown as { cards: { id: number }[] }).cards)
+		expect(dates.get(4)).toEqual({ global: Date.UTC(2026, 2, 1), jp: null, predicted: false })
+		// A banner still wins, and the umas are not read.
+		expect(dates.get(2)?.global).toBe(Date.UTC(2025, 5, 1))
+		expect(dates.has(6)).toBe(false)
+	})
 })
 
 describe("sortFact", () => {

@@ -382,19 +382,24 @@ export function withGameDates(
  * Daptrius, 2026-11-20: sorted by date, Special Week (Commander) and Rhein
  * Kraft (Alt Version) showed none. The event's date may be the site's estimate,
  * badged the same way as a banner's. Selectors never read this.
+ *
+ * The card list reads it too, with `listOf` picking `event.cards`: an event's
+ * free SSR is dated by its event before the game's own date fills the rest
+ * (Daptrius, 2026-12-05). The default reads the umas, as the uma list does.
  */
-export function withEventDates(
+export function withEventDates<E extends Pick<StoryEvent, "start_date" | "is_predicted" | "umas">>(
 	dates: Map<number, ReleaseDates>,
-	events: readonly Pick<StoryEvent, "start_date" | "is_predicted" | "umas">[],
+	events: readonly E[],
+	listOf: (event: E) => readonly { id: number }[] = (event) => event.umas ?? [],
 ): Map<number, ReleaseDates> {
-	// The earliest event per uma first, so the banners' dates are checked once.
+	// The earliest event per entry first, so the banners' dates are checked once.
 	const fromEvents = new Map<number, { start: number; predicted: boolean }>()
 	for (const event of events) {
 		const start = event.start_date ? parseApiDate(event.start_date)?.getTime() ?? null : null
 		if (start === null || Number.isNaN(start)) continue
-		for (const uma of event.umas ?? []) {
-			const seen = fromEvents.get(uma.id)
-			if (!seen || start < seen.start) fromEvents.set(uma.id, { start, predicted: event.is_predicted })
+		for (const entry of listOf(event)) {
+			const seen = fromEvents.get(entry.id)
+			if (!seen || start < seen.start) fromEvents.set(entry.id, { start, predicted: event.is_predicted })
 		}
 	}
 	const merged = new Map(dates)

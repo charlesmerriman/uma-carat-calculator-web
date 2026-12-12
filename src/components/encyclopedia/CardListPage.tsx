@@ -33,7 +33,7 @@ import {
 	CARD_SORT_OPTIONS, EFFECT_AT_OPTIONS, OWNED_OPTIONS, PAGE_CONTAINER, RARITY_OPTIONS, RARITY_WORDS, REVERSED_VALUES,
 	SHARED_OWNED_KEY, SHARED_WHERE_KEY, SHARED_WHERE_VALUES, TYPE_OPTIONS, WHERE_OPTIONS,
 	countLine, effectReading, effectValue, filterCards, listWhere, ownedMatches, releaseDates, sortByEffect, sortFact,
-	sortList, values, withGameDates,
+	sortList, values, withEventDates, withGameDates,
 	type CardSortOrder, type EffectAt, type OwnedFilter, type SharedWhere,
 } from "../../utils/encyclopedia"
 
@@ -69,13 +69,19 @@ const CardListBody = () => {
 	const effects = useCardEffects(byEffect)
 	const effectData = byEffect ? effects.data ?? null : null
 	const effectType = effectData?.types.find((entry) => String(entry.type) === effectPick) ?? effectData?.types[0] ?? null
-	// Release dates from the banners the calculator already loaded, else the game's own date
-	// (an SR, an R, a welfare SSR: on no banner); with neither, a card sorts as undated.
-	const banners = useCalculatorDataSafe()?.supportBannerData
+	// Release dates from the banners the calculator already loaded, else the first event
+	// that gives the card (an event's free SSR), else the game's own date (an SR, an R:
+	// on no banner); with none, a card sorts as undated. The card page reads the same order.
+	const calculator = useCalculatorDataSafe()
+	const banners = calculator?.supportBannerData
+	const storyEvents = calculator?.storyEventData
 	const catalogueCards = catalogue.status === "ready" ? catalogue.catalogue.support_cards : null
 	const dates = useMemo(
-		() => withGameDates(releaseDates(banners ?? [], allRateUps), catalogueCards ?? []),
-		[banners, catalogueCards]
+		() => withGameDates(
+			withEventDates(releaseDates(banners ?? [], allRateUps), storyEvents ?? [], (event) => event.cards),
+			catalogueCards ?? []
+		),
+		[banners, storyEvents, catalogueCards]
 	)
 	// The Collection filter and the ticks only for a signed-in player with something in their Collection.
 	const showOwned = owned.signedIn && !owned.empty
