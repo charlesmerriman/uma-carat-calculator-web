@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  firstEventGivingCard,
   firstEventGivingUma,
   rarityLabel,
   starLabel,
@@ -184,6 +185,21 @@ describe('firstEventGivingUma', () => {
     ]
     expect(firstEventGivingUma(events, 199)?.id).toBe(3)
     expect(firstEventGivingUma(events, 5)).toBeUndefined()
+  })
+})
+
+describe('firstEventGivingCard', () => {
+  it("finds the earliest dated event that gives the card, so the card page shows the event's date", () => {
+    // Daptrius, 2026-12-05: an event's free SSR showed the game's date, not its event's.
+    const events = [
+      event({ id: 1, start_date: '2026-06-25T22:00:00Z', cards: [card({ id: 7 })] }),
+      event({ id: 2, start_date: '2026-01-01T00:00:00Z', cards: [card({ id: 7 })] }),
+      event({ id: 3, start_date: null, cards: [card({ id: 8 })] }),
+    ]
+    expect(firstEventGivingCard(events, 7)?.id).toBe(2)
+    // An undated event dates nothing, and a card no event gives has no event.
+    expect(firstEventGivingCard(events, 8)).toBeUndefined()
+    expect(firstEventGivingCard(events, 9)).toBeUndefined()
   })
 })
 

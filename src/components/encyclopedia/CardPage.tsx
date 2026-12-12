@@ -22,6 +22,7 @@ import type { CardPageData } from "../../types/encyclopedia"
 import { CARD_TYPE_COLORS } from "../../utils/cardTypes"
 import { cardReleases } from "../../utils/encyclopediaBanners"
 import { CARD_LIST_PATH, parseGameId } from "../../utils/encyclopediaRoutes"
+import { firstEventGivingCard } from "../../utils/storyEvents"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import {
 	Crumbs, EmptyNote, Hero, JapaneseName, JumpBar, NotFound, OwnedLine, PageSkeleton, RarityTag, Section, SubHeading,
@@ -66,8 +67,12 @@ export function CardDetail({ card }: { card: CardPageData }) {
 	const isGroup = card.card_type === "group"
 	const hints = card.skills.filter((skill) => skill.source === "hint")
 	const events = card.skills.filter((skill) => skill.source === "event")
-	// A card on no banner (most Rs, SRs and event SSRs) still has the game's own Global date.
-	const globalDate = releases.globalDate ?? card.released_at
+	// A card on no banner is dated by the first event that gives it (an event's free
+	// SSR, as the card list sorts it: withEventDates), else the game's own Global date
+	// (most Rs and SRs). Only a banner's or an event's date can be the site's estimate.
+	const givenBy = releases.globalDate ? undefined : firstEventGivingCard(calculator?.storyEventData ?? [], card.id)
+	const globalDate = releases.globalDate ?? givenBy?.start_date ?? card.released_at
+	const predicted = releases.globalDate !== null ? releases.predicted : Boolean(givenBy?.is_predicted)
 
 	const effects = card.effects ?? []
 	const caps = card.caps ?? []
@@ -111,7 +116,7 @@ export function CardDetail({ card }: { card: CardPageData }) {
 						pending={datesPending}
 						jpDate={releases.jpDate}
 						globalDate={globalDate}
-						predicted={releases.globalDate !== null && releases.predicted}
+						predicted={predicted}
 					/>
 				}
 			/>
