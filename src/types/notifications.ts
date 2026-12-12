@@ -45,7 +45,9 @@ export interface CommentWhere {
 
 export interface CommentNotification extends ItemBase {
 	kind: "comments"
-	reason: "post" | "reply"
+	/** "guide": a comment on one of the site's guides, sent to every guide editor. It reads
+	 * like "post" ("commented on the CM 21 guide, Pace"); only "reply" changes the verb. */
+	reason: "post" | "reply" | "guide"
 	who: GalleryPoster
 	snippet: string
 	where: CommentWhere
