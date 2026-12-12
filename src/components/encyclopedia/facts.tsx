@@ -17,6 +17,7 @@ import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
 import { StatusPill } from "../rankings/kit/StatusPill"
 import { useOshiIds } from "../../hooks/useOshiIds"
+import type { ChampionsMeeting } from "../../types"
 import type { PageCard, PageOutfit, StarStats, StatKey } from "../../types/encyclopedia"
 import type { AptitudeKey } from "../../types/pvpTeam"
 import { aptitudeLetter } from "../../utils/courseAptitude"
@@ -24,6 +25,7 @@ import { formatDate } from "../../utils/dateFormat"
 import { bannerStatus, cardLine, isTopAptitude } from "../../utils/encyclopedia"
 import type { BannerLink } from "../../utils/encyclopediaBanners"
 import { cardHref, umaHref } from "../../utils/encyclopediaRoutes"
+import { pvpEventHref, refForRaceEvent, shortEventName, splitEventName } from "../../utils/pvpEvent"
 import { STAT_ICON_PATHS } from "../../utils/statIcons"
 import { APTITUDE_GROUPS, STAT_KEYS, STAT_LABELS } from "../../utils/trainedUmas"
 import { Fact, JpTag, Section, Switch } from "./pieces"
@@ -122,10 +124,12 @@ export function StatsSection({ id, stars, growth, initialStar }: {
  * (on a phone the facts are a row under the name). A built document carries
  * this state too, because a build-time render has no calculator data.
  */
-export function ReleaseFacts({ jpDate, globalDate, predicted, pending = false }: {
+export function ReleaseFacts({ jpDate, globalDate, predicted, firstMeeting, pending = false }: {
 	jpDate: string | null
 	globalDate: string | null
 	predicted: boolean
+	/** The first CM it can be used in (cardRelease.firstMeetingFor), a link to that CM's guide. */
+	firstMeeting?: ChampionsMeeting
 	pending?: boolean
 }) {
 	if (pending) {
@@ -146,8 +150,21 @@ export function ReleaseFacts({ jpDate, globalDate, predicted, pending = false }:
 					{predicted && <PredictedBadge />}
 				</Fact>
 			)}
+			{firstMeeting && (
+				<Fact label="First CM">
+					<Link to={pvpEventHref(refForRaceEvent(firstMeeting))} className="enc-fact__link">
+						{meetingLabel(firstMeeting)}
+					</Link>
+				</Fact>
+			)}
 		</>
 	)
+}
+
+/** "CM 24 Gemini Cup"; a CM with no cup in its name is just "CM 3". */
+function meetingLabel(meeting: ChampionsMeeting): string {
+	const { kicker, title } = splitEventName(meeting)
+	return kicker ? `${shortEventName(meeting)} ${title}` : shortEventName(meeting)
 }
 
 /** A fact's value still on its way: a blank bar one line tall (the no-break space gives it the line's height). */

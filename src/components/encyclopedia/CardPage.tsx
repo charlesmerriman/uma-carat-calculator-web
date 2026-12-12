@@ -23,6 +23,7 @@ import { CARD_TYPE_COLORS } from "../../utils/cardTypes"
 import { cardReleases } from "../../utils/encyclopediaBanners"
 import { CARD_LIST_PATH, parseGameId } from "../../utils/encyclopediaRoutes"
 import { firstEventGivingCard } from "../../utils/storyEvents"
+import { firstMeetingFor } from "../../utils/cardRelease"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import {
 	Crumbs, EmptyNote, Hero, JapaneseName, JumpBar, NotFound, OwnedLine, PageSkeleton, RarityTag, Section, SubHeading,
@@ -73,6 +74,7 @@ export function CardDetail({ card }: { card: CardPageData }) {
 	const givenBy = releases.globalDate ? undefined : firstEventGivingCard(calculator?.storyEventData ?? [], card.id)
 	const globalDate = releases.globalDate ?? givenBy?.start_date ?? card.released_at
 	const predicted = releases.globalDate !== null ? releases.predicted : Boolean(givenBy?.is_predicted)
+	const firstMeeting = firstMeetingFor(globalDate, calculator?.championsMeetingData ?? [])
 
 	const effects = card.effects ?? []
 	const caps = card.caps ?? []
@@ -117,6 +119,7 @@ export function CardDetail({ card }: { card: CardPageData }) {
 						jpDate={releases.jpDate}
 						globalDate={globalDate}
 						predicted={predicted}
+						firstMeeting={firstMeeting}
 					/>
 				}
 			/>
