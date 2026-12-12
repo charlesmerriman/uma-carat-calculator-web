@@ -18,11 +18,11 @@
  *   - FROM 64rem, THE MASTHEAD. The title large at the left, the tabs at the
  *     right on the rule, one line each (icon, name, and a chip where a tab has
  *     a badge). It scrolls away with the page, and once it has gone up under
- *     the navbar the COMPACT BAR takes over: the tabs alone, pinned, each the
- *     masthead's tab at the same width and place, only shorter. They used to
- *     spread out into one equal column each, and a click between a scrolled
- *     page and one at its top made every tab jump sideways (Daptrius, board
- *     "Change to the Top Bar Navigation", 2026-12-08).
+ *     the navbar the COMPACT BAR takes over: the tabs alone, pinned, a size
+ *     down, right-aligned on the masthead's right edge. They used to spread
+ *     out into one equal column each, and a click between a scrolled page and
+ *     one at its top made every tab jump sideways (Daptrius, board "Change to
+ *     the Top Bar Navigation", 2026-12-08).
  *
  * WHY THE MASTHEAD HAS A SECOND COPY INSTEAD OF SHRINKING. A sticky box that
  * changes height as it sticks moves everything under it by the difference,

@@ -55,8 +55,8 @@
 	     FROM 64rem, THE MASTHEAD. The title large in the display face at the
 	     left, the pages at the right on the rule, one line each. It scrolls
 	     away, and the compact bar (.enc-pin) pins in its place: the same tabs
-	     at the same widths and places, right-aligned in the same column, only
-	     shorter, so nothing moves sideways as it pins (Daptrius, 2026-12-08).
+	     a size down, right-aligned in the same column, so they shrink toward
+	     the same right edge instead of spreading out (Daptrius, 2026-12-08).
 
 	   ONE TAB (.enc-tab) IN ALL THREE ROWS: an icon, a name, a chip for a badge
 	   where the row has room. Every tab is at full strength (nothing is dimmed
@@ -234,10 +234,11 @@
 		}
 
 		/* The compact bar (the box is ScreenHeader's `data-screen-tabs`): today's
-		   height, and the masthead's tabs as they are, right-aligned like the
-		   masthead's (.enc-head__in), with its gap. Only the height is set here:
-		   padding, type size and chips stay the masthead's, so each tab keeps its
-		   width and its place. */
+		   height, the masthead's tabs a size down, right-aligned like the
+		   masthead's (.enc-head__in), with its gap. The right edge stays put and
+		   the tabs only shrink toward it, so nothing spreads or jumps sideways as
+		   it pins. The masthead's full-size tabs can't go in as they are: a 48px
+		   tab squeezed into this 34px bar looks crushed (owner, 2026-12-11). */
 		.enc-pinbox {
 			box-shadow: 0 10px 24px -12px rgb(0 0 0 / 45%);
 		}
@@ -251,6 +252,13 @@
 		}
 		.enc-pin .enc-tab {
 			height: calc(var(--screen-tabs-h) - 0.25rem);
+			padding: 0 0.75rem;
+			font-size: 0.8125rem;
+		}
+		.enc-pin .enc-tab[aria-current="page"]::after,
+		.enc-pin .enc-tab[aria-selected="true"]::after {
+			right: 0.75rem;
+			left: 0.75rem;
 		}
 	}
 
