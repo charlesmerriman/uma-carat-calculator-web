@@ -1127,6 +1127,17 @@
 		font-variant-numeric: tabular-nums;
 		color: var(--color-gray-50);
 	}
+	/* "First CM": the value is a link to that CM's guide, in the value's own type. */
+	.enc-fact__link {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: var(--color-gray-600);
+		text-underline-offset: 0.2em;
+		transition: color 0.15s;
+	}
+	.enc-fact__link:hover {
+		color: var(--color-brand);
+	}
 	@media (min-width: 64rem) {
 		.enc-hero {
 			--slant: 6rem;

@@ -136,6 +136,36 @@ export function releaseStatus(
 	return released <= end ? { kind: "during", date } : { kind: "after", date }
 }
 
+/**
+ * The first Champions Meeting an outfit or card can be used in, by the rule
+ * above: the earliest CM it is out by the last day of (released before the
+ * start, or during it). `globalDate` is the date its Encyclopedia page shows
+ * (first banner, else the event that gives it, else the game's own date); with
+ * none, or after every CM the site knows, there is no answer and nothing is
+ * shown (no guessing). Henry, board 2026-12-11: "what CM a card / uma comes
+ * out on", as the old spreadsheet's dropdown showed.
+ */
+export function firstMeetingFor<E extends Pick<RaceEvent, "start_date" | "end_date">>(
+	globalDate: string | null,
+	meetings: readonly E[]
+): E | undefined {
+	const released = globalDate ? parseApiDate(globalDate)?.getTime() : undefined
+	if (released === undefined || Number.isNaN(released)) return undefined
+	let first: E | undefined
+	let firstStart = Infinity
+	for (const meeting of meetings) {
+		const start = parseApiDate(meeting.start_date)?.getTime()
+		// An undated CM, or one that ended before the release, is not an answer.
+		if (start === undefined || Number.isNaN(start)) continue
+		if (releaseStatus(released, meeting).kind === "after") continue
+		if (start < firstStart) {
+			first = meeting
+			firstStart = start
+		}
+	}
+	return first
+}
+
 /** Why a card can't be picked for the event, or null. */
 export function releaseBlockReason(status: ReleaseStatus): string | null {
 	if (status.kind === "after") return `Out ${status.date}, after this event`

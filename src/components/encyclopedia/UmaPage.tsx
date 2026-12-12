@@ -24,6 +24,7 @@ import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import type { PageSkill, UmaPageData } from "../../types/encyclopedia"
 import { umaReleases } from "../../utils/encyclopediaBanners"
 import { firstEventGivingUma } from "../../utils/storyEvents"
+import { firstMeetingFor } from "../../utils/cardRelease"
 import { UMA_LIST_PATH, parseGameId } from "../../utils/encyclopediaRoutes"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import {
@@ -209,6 +210,8 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 	const releases = givenBy
 		? { ...bannerReleases, globalDate: givenBy.start_date, predicted: givenBy.is_predicted }
 		: bannerReleases
+	// The first CM it can run in, by the PvP picker's rule (cardRelease.firstMeetingFor).
+	const firstMeeting = firstMeetingFor(releases.globalDate, calculator?.championsMeetingData ?? [])
 	const hasApt = Object.values(uma.apt).some((value) => value != null)
 	const hasStats = hasApt && uma.star_stats.length > 0
 	const style = uma.running_style ? RUNNING_STYLE_WORDS[uma.running_style] : null
@@ -250,7 +253,7 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 				}
 				lead={uma.purpose || undefined}
 				owned={owned.umas.has(uma.id) && <OwnedLine tab="umas" detail={ownedStars(owned.umas.get(uma.id))} />}
-				facts={<ReleaseFacts pending={datesPending} jpDate={releases.jpDate} globalDate={releases.globalDate} predicted={releases.predicted} />}
+				facts={<ReleaseFacts pending={datesPending} jpDate={releases.jpDate} globalDate={releases.globalDate} predicted={releases.predicted} firstMeeting={firstMeeting} />}
 			/>
 			<JumpBar items={jump} />
 
