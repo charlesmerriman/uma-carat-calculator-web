@@ -429,13 +429,15 @@ describe("PvpGuidePage", () => {
 		expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-5")
 	})
 
-	it("stars events with a guide in the dropdown", () => {
+	it("labels every event by its name and date, with no star", () => {
 		respond(404)
 		renderPage()
 		const select = screen.getByRole("combobox", { name: "Event" })
 		const labels = within(select).getAllByRole("option").map((option) => option.textContent)
-		expect(labels.some((label) => label?.startsWith("★ Aquarius Cup"))).toBe(true)
-		expect(labels.some((label) => label?.startsWith("Pisces Cup"))).toBe(true)
+		// Aquarius has a guide and Pisces doesn't: both read the same way.
+		expect(labels.some((label) => label?.startsWith("Aquarius Cup ("))).toBe(true)
+		expect(labels.some((label) => label?.startsWith("Pisces Cup ("))).toBe(true)
+		expect(labels.some((label) => label?.includes("★"))).toBe(false)
 	})
 
 	it("retries after an error instead of caching it", async () => {

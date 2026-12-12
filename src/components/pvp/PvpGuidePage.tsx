@@ -722,9 +722,13 @@ function ViewTabs({ view, reader, league, onChange }: { view: PvpView; reader: R
 	)
 }
 
-/** "Champions Meeting 20 Sagittarius Cup (2026/10/10)", starred when it has a guide. */
+/**
+ * "Champions Meeting 20 Sagittarius Cup (2026/10/10)". No mark for "has a
+ * guide" any more: the star sat in front of CM and LoH alike and read as the
+ * event's kind (Daptrius, board "PvP by Scenario", 2026-12-08).
+ */
 function optionLabel(event: RaceEvent): string {
-	return `${event.has_guide ? "★ " : ""}${event.name} (${formatDate(event.start_date)})`
+	return `${event.name} (${formatDate(event.start_date)})`
 }
 
 /**
