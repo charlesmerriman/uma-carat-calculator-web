@@ -769,27 +769,39 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 			    site's logo, and Previous / the event / Next centred, the right column
 			    empty to balance them. The toggle sat right beside Previous for a
 			    while, and a reader stepping back through events kept clicking it
-			    instead (Daptrius, 2026-11-04). Stacked on a phone, toggle first. */}
+			    instead (Daptrius, 2026-11-04). Stacked on a phone, toggle first.
+			    The picker is 24rem, wide enough for the longest event's name and
+			    date. On a tablet (md to lg) that leaves no room for the buttons'
+			    words, so Previous and Next show their arrows alone and the toggle
+			    says "Show past"; each keeps its full words as its name. */}
 			<div className="mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2">
 				{hasPast && (
-					<button type="button" className={`${controlButtonClass} w-full md:col-start-1 md:w-auto md:justify-self-start`} onClick={onTogglePast}>
+					<button
+						type="button"
+						aria-label={showPast ? "Hide past events" : "Show past events"}
+						className={`${controlButtonClass} w-full md:col-start-1 md:w-auto md:justify-self-start`}
+						onClick={onTogglePast}
+					>
 						<History className="h-4 w-4 text-brand" />
-						{showPast ? "Hide past events" : "Show past events"}
+						<span>
+							{showPast ? "Hide past" : "Show past"}
+							<span className="md:max-lg:hidden"> events</span>
+						</span>
 					</button>
 				)}
 				<div className="flex items-center justify-center gap-2 md:col-start-2">
 					<button
 						type="button"
-						className={paginationButtonClass}
+						className={`${paginationButtonClass} md:max-lg:min-w-0`}
 						disabled={index <= 0}
 						onClick={() => onSelect(events[index - 1])}
 					>
 						<ChevronLeft className="h-4 w-4" />
-						Previous
+						<span className="md:max-lg:sr-only">Previous</span>
 					</button>
 					<select
 						aria-label="Event"
-						className={`${categorySelectClass} min-w-0 max-w-[22rem] flex-1 md:w-[22rem] md:flex-none lg:max-w-[24rem] lg:w-[24rem]`}
+						className={`${categorySelectClass} min-w-0 max-w-[24rem] flex-1 md:w-[24rem] md:flex-none`}
 						value={event ? formatPvpEvent(refForRaceEvent(event)) : ""}
 						onChange={(change) =>
 							onSelect(events.find((candidate) => formatPvpEvent(refForRaceEvent(candidate)) === change.target.value))
@@ -800,11 +812,11 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 					</select>
 					<button
 						type="button"
-						className={paginationButtonClass}
+						className={`${paginationButtonClass} md:max-lg:min-w-0`}
 						disabled={index < 0 || index >= events.length - 1}
 						onClick={() => onSelect(events[index + 1])}
 					>
-						Next
+						<span className="md:max-lg:sr-only">Next</span>
 						<ChevronRight className="h-4 w-4" />
 					</button>
 					{onAdd && (
