@@ -18,8 +18,11 @@
  *   - FROM 64rem, THE MASTHEAD. The title large at the left, the tabs at the
  *     right on the rule, one line each (icon, name, and a chip where a tab has
  *     a badge). It scrolls away with the page, and once it has gone up under
- *     the navbar the COMPACT BAR takes over: the tabs alone, small, one equal
- *     column each, pinned.
+ *     the navbar the COMPACT BAR takes over: the tabs alone, pinned, each the
+ *     masthead's tab at the same width and place, only shorter. They used to
+ *     spread out into one equal column each, and a click between a scrolled
+ *     page and one at its top made every tab jump sideways (Daptrius, board
+ *     "Change to the Top Bar Navigation", 2026-12-08).
  *
  * WHY THE MASTHEAD HAS A SECOND COPY INSTEAD OF SHRINKING. A sticky box that
  * changes height as it sticks moves everything under it by the difference,
@@ -136,9 +139,6 @@ export type ScreenHeaderProps<Id extends string> = {
 	column: string
 } & ScreenHeaderTabs<Id>
 
-// Literal strings so Tailwind sees them. One equal column per tab in the compact
-// bar (owner, 2026-11-24: not bunched at the left).
-const GRID_COLUMNS: Record<number, string> = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5" }
 
 /** "/app/" is "/app": the bare path with no trailing slash. */
 function normalPath(pathname: string): string {
@@ -224,7 +224,7 @@ export function ScreenHeader<Id extends string>(props: ScreenHeaderProps<Id>) {
 				{/* The ruler: the bar's full height at the bar's place, shown or not. */}
 				<div ref={rulerRef} data-screen-bar-line="" aria-hidden="true" className="pointer-events-none invisible absolute h-(--screen-tabs-h) w-0" />
 				<div data-screen-tabs="" className={past ? "enc-pinbox h-(--screen-tabs-h) bg-gray-900" : "h-0"}>
-					{past && <Tabs {...props} className={`enc-pin grid ${GRID_COLUMNS[props.tabs.length] ?? "grid-cols-3"} ${width}`} />}
+					{past && <Tabs {...props} className={`enc-pin ${width}`} chips />}
 				</div>
 			</div>
 			{/* The header's own box is the full width (the phone's bar is opaque edge to
