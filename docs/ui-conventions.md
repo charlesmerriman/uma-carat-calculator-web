@@ -2307,6 +2307,21 @@ left on both PvP pages; the switch is drawn only for a reader who can open Team 
 - **The class is read, never chosen**: `runnersPerRace` takes the account's class NAME
   (`team_trials_rank`) and the rules' class table; a guest or an unreadable name gets three.
 - Under 768px the board is five columns of portraits and a slot's window is a bottom sheet.
+- **The Score check reads the lineup against the game's tables and names nobody.**
+  `utils/teamTrialsFindings.ts` builds the lines (a letter under A, an empty or planned slot,
+  two runners of one race on one strategy); each has at most one button, which only opens the
+  slot it is about, and a fact has none. No line puts a veteran forward: its test holds that
+  with a stronger bench waiting. `utils/teamTrialsOffer.ts` adds up what a veteran's skills on
+  record can score in a slot "if all of it fires" (the slot window's lines), a ceiling and
+  never a forecast. `utils/teamTrialsScoreTable.ts` writes the score table from the API's rows,
+  so a figure the game changes is changed here by the next rules import.
+- **Skills per slot are an optional input** (`SkillGates`). Until the API reads which slots a
+  skill can fire in, every skill on record counts, and the "Skills that cannot fire" group,
+  the tab's tag and the compare's "can fire here" rows stay undrawn.
+- **Compare is the player's own move.** The picker's "Compare with ..." opens `CompareWindow`
+  over the picker (`GameWindow`'s `covered` keeps the picker mounted and undrawn); the page
+  never opens it, it never says which of the two is better, and "Swap her in" is `placeRunner`,
+  the same as picking her.
 
 ## Rankings page (`components/rankings/`)
 

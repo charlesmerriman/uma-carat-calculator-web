@@ -47,7 +47,7 @@ export type PickerSort = { key: string; label: string; compare: (a: PickerRow, b
 
 const lower = (text: string | null | undefined) => (text ?? "").toLowerCase()
 
-export function TrialsPicker({ rules, book, veterans, races, place, startTab, sorts, cardExtra, cardAction, onPick, onClose }: {
+export function TrialsPicker({ rules, book, veterans, races, place, startTab, sorts, covered, cardExtra, cardAction, onPick, onClose }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	veterans: TrainedUma[]
@@ -57,6 +57,8 @@ export function TrialsPicker({ rules, book, veterans, races, place, startTab, so
 	startTab?: PickerTab
 	/** Other orders offered before "Team Rank" (the Score check's "points on offer"). The first is the default. */
 	sorts?: PickerSort[]
+	/** The compare window is open over the picker (gamePieces' GameWindow). */
+	covered?: boolean
 	/** A line under a veteran's figures (her points on offer here). */
 	cardExtra?: (row: PickerRow) => ReactNode
 	/** A button under a veteran's card ("Compare with ..."). */
@@ -68,7 +70,7 @@ export function TrialsPicker({ rules, book, veterans, races, place, startTab, so
 	const [tab, setTab] = useState<PickerTab>(startTab ?? (veterans.length ? "mine" : "plan"))
 	const title = `${race.label} · Slot ${place.index + 1}${place.index === 0 ? " · Ace" : ""}`
 	return (
-		<GameWindow title={title} wide onClose={onClose}>
+		<GameWindow title={title} wide covered={covered} onClose={onClose}>
 			<div className="g-seg g-seg--tabs" role="tablist">
 				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => setTab("mine")}>
 					My veterans<small>{veterans.length}</small>

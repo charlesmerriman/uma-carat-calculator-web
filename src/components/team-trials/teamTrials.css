@@ -668,3 +668,6 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 /* "Show more" under a picker's list: the prototype drew thirty cards and stopped. */
 .g-pick__more { flex: none; padding: 0 1rem 0.8rem; }
 .g-empty .g-link { margin-left: 0; }
+
+/* A window with another open over it (the picker under the compare). */
+.tt-game[hidden] { display: none; }
