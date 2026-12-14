@@ -108,8 +108,10 @@ describe("the home page's video (notes/latest-video-plan.md)", () => {
 	const VIDEO = { video_id: "aaaaaaaaaaa", title: "Pisces Cup guide", published_at: "2026-12-06T17:00:12Z" }
 
 	it("plays the fixed fallback when the content has no latest video", () => {
-		// The committed snapshot has none, as a CI build's content will not.
-		const { recoverable } = hydrate("/")
+		// As a CI build's snapshot (content:pull drops the key); removed here too,
+		// so the case holds whatever the committed file carries.
+		const { latest_video: _dropped, ...withoutVideo } = CONTENT
+		const { recoverable } = hydrate("/", undefined, withoutVideo)
 		expect(recoverable).not.toHaveBeenCalled()
 		const frame = container.querySelector("iframe")
 		expect(frame?.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/vQJ0FLK0CKg")
