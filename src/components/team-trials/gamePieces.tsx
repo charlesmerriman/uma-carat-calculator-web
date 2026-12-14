@@ -109,16 +109,24 @@ export function CloseButton({ onClose }: { onClose: () => void }) {
  * the shade close it), not a native <dialog>: toasts render beneath the top
  * layer, and a refused save must be readable while a window is open.
  */
-export function GameWindow({ title, wide = false, onClose, children, foot }: {
+const IGNORE = () => undefined
+
+export function GameWindow({ title, wide = false, covered = false, onClose, children, foot }: {
 	title: string
 	wide?: boolean
+	/**
+	 * Another window is open over this one (the compare, over the picker). It
+	 * stays mounted, so its search and filters are as the player left them, but
+	 * it is not drawn and Escape belongs to the window on top.
+	 */
+	covered?: boolean
 	onClose: () => void
 	children: ReactNode
 	foot?: ReactNode
 }) {
-	useEscape(onClose)
+	useEscape(covered ? IGNORE : onClose)
 	return createPortal(
-		<div className={GAME_ROOT}>
+		<div className={GAME_ROOT} hidden={covered}>
 			<div
 				className="g-shade"
 				onMouseDown={(mouse) => {

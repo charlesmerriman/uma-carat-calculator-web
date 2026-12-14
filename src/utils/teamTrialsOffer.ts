@@ -1,0 +1,188 @@
+/**
+ * Points on offer: what a veteran's own skills can add in ONE race in THE
+ * SLOT she is placed in, if every one of them fires, plus the start and
+ * position lines every runner can take. It is never a forecast: no placing,
+ * no margin, no time (notes/team-trials-plan.md, "The Score check").
+ *
+ * Worked example (an Ace, 3★, unique level 5, 4 gold skills, 16 white):
+ *
+ *   Unique Skill Lvl 5 (3★+)   2,500
+ *   Rare Skill x4              4,800
+ *   Skill x16                  8,000
+ *   Strong Start               1,000
+ *   Good Positioning, twice    2,000
+ *   on offer                  18,300   (and the Ace's own points count 10% more)
+ *
+ * WHERE THE NUMBERS COME FROM. Every figure is a row of the game's score
+ * table, which arrives from the API (`rules.scores`), never a constant here.
+ * A "skill fired" row is condition type 8: value 1 is the skill's rarity
+ * (1 white, 2 gold, 3 a 1-2★ uma's unique, 4 and 5 a 3★+ uma's, 6 evolved)
+ * and, for a unique, value 2 is its level.
+ *
+ * A NEGATIVE SKILL (the catalogue's `tier` -1) is left out: the game's own
+ * line says "negative skills not included".
+ *
+ * A VETERAN WITH NO SKILLS ON RECORD is "unknown", never 0: a hand entry that
+ * lists none has not been told to the site, which is not the same as having none.
+ *
+ * WHETHER A SKILL CAN FIRE IN A SLOT (`gates`, optional). A slot fixes the
+ * distance type, the surface and the strategy for good. When the API sends,
+ * per skill, the slots it can fire in and those where it needs the right day
+ * (two bit masks, the layout below), a skill that cannot fire here is left
+ * out and listed, and one that needs the day's draw is counted and listed.
+ * Without the masks every skill on record is counted. Reading skills per slot
+ * is the plan's open question 2; this util is ready for either answer.
+ *
+ * Pure: no React, no fetch, no clock.
+ */
+
+import type { CatalogueSkill } from "../types/pvpTeam"
+import type { TeamTrialsRules, TrialsRaceKey, TrialsStyle } from "../types/teamTrials"
+import type { TrainedUma } from "../types/trainedUma"
+import { TRIALS_STYLES, type TrialsRace } from "./teamTrialsRating"
+
+// The score table's condition types.
+const LINE_SKILL = 8
+const LINE_START = 7
+const LINE_POSITION = 9
+// The bonus table's condition type for the Ace.
+const BONUS_ACE = 1
+
+const RARITY_WHITE = 1
+const RARITY_GOLD = 2
+const RARITY_EVOLVED = 6
+const isUnique = (rarity: number) => rarity >= 3 && rarity <= 5
+
+/**
+ * Per skill id: the slots it can fire in (`can`) and those where it needs
+ * the day's course, season or weather to (`day`). Bit
+ * `(distance - 1) * 8 + (surface - 1) * 4 + (strategy - 1)`, with the skill
+ * conditions' own numbers: distance 1..4 (Sprint, Mile, Medium, Long),
+ * surface 1 Turf and 2 Dirt, strategy 1..4 (Front, Pace, Late, End).
+ */
+export type SkillGates = Map<number, { can: number; day: number }>
+
+/** What a slot fixes, in the skill conditions' numbers: [distance type, surface]. The Dirt race is a Mile. */
+const SLOT_GATE: Record<TrialsRaceKey, [number, number]> = {
+	sprint: [1, 1], mile: [2, 1], medium: [3, 1], long: [4, 1], dirt: [2, 2],
+}
+const DISTANCE_WORDS = ["", "Sprint", "Mile", "Medium", "Long"]
+
+const gateBit = (distance: number, surface: number, strategy: number) => (distance - 1) * 8 + (surface - 1) * 4 + (strategy - 1)
+const styleNumber = (style: TrialsStyle) => TRIALS_STYLES.findIndex((entry) => entry.key === style) + 1
+const bitSet = (mask: number, bit: number) => ((mask >>> bit) & 1) === 1
+
+/** "yes", "day" (it needs the day's draw) or "no" (it can never fire in this slot). */
+export function firesIn(gate: { can: number; day: number } | undefined, race: TrialsRaceKey, style: TrialsStyle): "yes" | "day" | "no" {
+	if (!gate) return "yes"
+	const bit = gateBit(...SLOT_GATE[race], styleNumber(style))
+	if (!bitSet(gate.can, bit)) return "no"
+	return bitSet(gate.day, bit) ? "day" : "yes"
+}
+
+/** What a skill asks for, in plain words: "Front only", "Medium only", "Pace or Late, Medium only". */
+export function asksFor(gate: { can: number }): string {
+	const ok = (distance: number, surface: number, strategy: number) => bitSet(gate.can, gateBit(distance, surface, strategy))
+	const four = [1, 2, 3, 4]
+	const two = [1, 2]
+	const strategies = four.filter((strategy) => four.some((distance) => two.some((surface) => ok(distance, surface, strategy))))
+	const distances = four.filter((distance) => four.some((strategy) => two.some((surface) => ok(distance, surface, strategy))))
+	const surfaces = two.filter((surface) => four.some((distance) => four.some((strategy) => ok(distance, surface, strategy))))
+	const parts: string[] = []
+	if (strategies.length < 4) parts.push(strategies.map((strategy) => TRIALS_STYLES[strategy - 1].label).join(" or "))
+	if (distances.length < 4) parts.push(distances.map((distance) => DISTANCE_WORDS[distance]).join(" or "))
+	if (surfaces.length < 2) parts.push(surfaces[0] === 1 ? "Turf" : "Dirt")
+	return `${parts.join(", ")} only`
+}
+
+/** The game's line for one skill firing: by rarity, and by level for a unique. 0 when the table has no row. */
+export function skillPoints(rules: TeamTrialsRules, rarity: number, level: number): number {
+	const lines = rules.scores.filter((line) => line.condition_type === LINE_SKILL && line.condition_value_1 === rarity)
+	if (!isUnique(rarity)) return lines[0]?.score ?? 0
+	// A level the table doesn't list takes the nearest level under it.
+	const byLevel = [...lines].sort((a, b) => b.condition_value_2 - a.condition_value_2)
+	return (byLevel.find((line) => line.condition_value_2 <= level) ?? byLevel[byLevel.length - 1])?.score ?? 0
+}
+
+/** Strong Start, and the two Good Positioning lines together. */
+export function startAndPosition(rules: TeamTrialsRules): { start: number; position: number } {
+	const sum = (type: number) => rules.scores.filter((line) => line.condition_type === type).reduce((total, line) => total + line.score, 0)
+	return { start: sum(LINE_START), position: sum(LINE_POSITION) }
+}
+
+/** The Ace's bonus as a fraction (0.1 for 10%). */
+export function aceBonus(rules: TeamTrialsRules): number {
+	const row = rules.bonuses.find((bonus) => bonus.condition_type === BONUS_ACE)
+	return row ? row.score_rate / 10000 : 0
+}
+
+export interface LockedSkill {
+	name: string
+	points: number
+	/** "Front only", "Pace, Medium only". */
+	why: string
+}
+
+export interface SlotOffer {
+	/** Her unique, when it can fire here. */
+	unique: { name: string; level: number; points: number } | null
+	gold: number
+	evolved: number
+	white: number
+	/** One gold, evolved or white skill's line, for "4 × 1,200". */
+	each: { gold: number; evolved: number; white: number }
+	/** Skills counted, and skills on record (negatives aside). */
+	counted: number
+	owned: number
+	/** Her counted skills' points, if all of them fire. */
+	skillPoints: number
+	start: number
+	position: number
+	/** `skillPoints` plus the start and position lines, before her placing and before the Ace's bonus. */
+	total: number
+	/** Counted, and needs the right day: names. */
+	day: string[]
+	/** Cannot fire in this slot: left out of every figure above. */
+	locked: LockedSkill[]
+	lockedPoints: number
+}
+
+export function slotOffer(
+	rules: TeamTrialsRules,
+	veteran: Pick<TrainedUma, "skills">,
+	race: TrialsRace,
+	style: TrialsStyle,
+	skillsById: Map<number, CatalogueSkill>,
+	gates?: SkillGates
+): SlotOffer | "unknown" {
+	if (veteran.skills.length === 0) return "unknown"
+	const { start, position } = startAndPosition(rules)
+	const offer: SlotOffer = {
+		unique: null, gold: 0, evolved: 0, white: 0,
+		each: { gold: skillPoints(rules, RARITY_GOLD, 1), evolved: skillPoints(rules, RARITY_EVOLVED, 1), white: skillPoints(rules, RARITY_WHITE, 1) },
+		counted: 0, owned: 0, skillPoints: 0, start, position, total: 0, day: [], locked: [], lockedPoints: 0,
+	}
+	for (const owned of veteran.skills) {
+		const skill = skillsById.get(owned.skill)
+		// A skill the catalogue doesn't have can't be priced; a negative one never scores.
+		if (!skill || skill.tier === -1) continue
+		offer.owned += 1
+		const points = skillPoints(rules, skill.rarity, owned.level)
+		const gate = gates?.get(owned.skill)
+		const fires = firesIn(gate, race.key, style)
+		if (fires === "no" && gate) {
+			offer.locked.push({ name: skill.name, points, why: asksFor(gate) })
+			offer.lockedPoints += points
+			continue
+		}
+		if (fires === "day") offer.day.push(skill.name)
+		if (isUnique(skill.rarity)) offer.unique = { name: skill.name, level: owned.level, points }
+		else if (skill.rarity === RARITY_GOLD) offer.gold += 1
+		else if (skill.rarity === RARITY_EVOLVED) offer.evolved += 1
+		else offer.white += 1
+		offer.counted += 1
+		offer.skillPoints += points
+	}
+	offer.total = offer.skillPoints + start + position
+	return offer
+}

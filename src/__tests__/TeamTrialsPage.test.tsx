@@ -30,13 +30,19 @@ vi.mock("../services/AuthContext", async () => ({
 		account: session.signedIn ? { early_access: session.earlyAccess } : null,
 	}),
 }))
+/** The catalogue's skills: a gold, a white and a unique, enough for a slot's "on offer" lines. */
+const SKILLS = [
+	{ id: 501, name: "Gold Skill", description: "", image: null, rarity: 2, tier: 2, group_id: 1, cost: 180 },
+	{ id: 502, name: "White Skill", description: "", image: null, rarity: 1, tier: 1, group_id: 2, cost: 90 },
+	{ id: 503, name: "Her Unique", description: "", image: null, rarity: 5, tier: null, group_id: 3, cost: null },
+]
 vi.mock("../hooks/usePvpCatalogue", () => ({
 	usePvpCatalogue: () => ({
 		status: "ready",
-		catalogue: { umas: UMAS, support_cards: [], skills: [] },
+		catalogue: { umas: UMAS, support_cards: [], skills: SKILLS },
 		umasById: new Map(UMAS.map((each) => [each.id, each])),
 		cardsById: new Map(),
-		skillsById: new Map(),
+		skillsById: new Map(SKILLS.map((each) => [each.id, each])),
 	}),
 }))
 const account = vi.hoisted(() => ({ className: "Class 6" as string | null }))
@@ -242,5 +248,102 @@ describe("a slot's window", () => {
 		fireEvent.click(within(screen.getByRole("complementary", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Remove" }))
 		expect(screen.getByRole("button", { name: "Mile slot 1, empty" })).toBeInTheDocument()
 		expect(screen.queryByRole("complementary")).not.toBeInTheDocument()
+	})
+})
+
+describe("the Score check", () => {
+	it("lists what the lineup's letters cost, and a line's button opens that slot on the board", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 17611, rank_grade: 17, apt: { ...ALL_A, dirt: 6 } })]
+		saved = lineup({ dirt: [newSlot(1, "pace", 11), null, null] })
+		show()
+		const tabs = await screen.findByRole("tablist", { name: "Team Trials" })
+		// One letter under A, and fourteen empty slots.
+		expect(within(tabs).getByRole("tab", { name: /Score check/ })).toHaveTextContent("15")
+		fireEvent.click(within(tabs).getByRole("tab", { name: /Score check/ }))
+		const check = screen.getByRole("region", { name: "Score check" })
+		const line = within(check).getByText("Oguri Cap is Dirt B").closest("li") as HTMLElement
+		expect(line).toHaveTextContent("-1,762")
+		expect(within(check).queryByRole("heading", { name: "Skills that cannot fire" })).not.toBeInTheDocument()
+		fireEvent.click(within(line).getByRole("button", { name: "Open the slot" }))
+		expect(within(tabs).getByRole("tab", { name: /Lineup/ })).toHaveAttribute("aria-selected", "true")
+		expect(screen.getByRole("complementary", { name: "Dirt · Slot 1 · Ace" })).toBeInTheDocument()
+	})
+
+	it("says a shared strategy once, as a fact with no button", async () => {
+		veterans = [makeVeteran(11, 1), makeVeteran(12, 2)]
+		saved = lineup({ mile: [newSlot(1, "pace", 11), newSlot(2, "pace", 12), null] })
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: /Score check/ }))
+		const line = screen.getByText("Oguri Cap and Gold Ship both run Pace").closest("li") as HTMLElement
+		expect(within(line).queryByRole("button")).not.toBeInTheDocument()
+	})
+
+	it("shows the score table from the game's own figures, on the tab and behind the (i)", async () => {
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: /Score check/ }))
+		const table = screen.getByRole("complementary", { name: "What scores in a race" })
+		expect(within(table).getByRole("rowheader", { name: "A gold skill" }).parentElement).toHaveTextContent("1,200")
+		fireEvent.click(screen.getByRole("tab", { name: /Lineup/ }))
+		fireEvent.click(screen.getByRole("button", { name: "What scores in a race" }))
+		expect(within(screen.getByRole("dialog", { name: "What scores in a race" })).getByRole("rowheader", { name: "Strong Start" })).toBeInTheDocument()
+	})
+})
+
+describe("what a slot has on offer", () => {
+	it("adds up her skills on record, with the Ace's bonus", async () => {
+		veterans = [
+			makeVeteran(11, 1, {
+				skills: [
+					{ skill: 501, level: 1 },
+					{ skill: 502, level: 1 },
+					{ skill: 503, level: 3 },
+				],
+			}),
+		]
+		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null] })
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
+		const panel = screen.getByRole("complementary", { name: "Mile · Slot 1 · Ace" })
+		expect(within(panel).getByText("On offer in one Mile race")).toBeInTheDocument()
+		expect(within(panel).getByText("Her Unique").closest("li")).toHaveTextContent("Unique, level 3")
+		expect(within(panel).getByText("Gold skills").closest("li")).toHaveTextContent("1 × 1,200")
+		expect(within(panel).getByText("As the Ace").closest("li")).toHaveTextContent("10% more")
+	})
+
+	it("says so when her skills are not on record", async () => {
+		veterans = [makeVeteran(11, 1, { source: "manual" })]
+		saved = lineup({ mile: [null, newSlot(1, "pace", 11), null] })
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 2: Oguri Cap, Pace" }))
+		expect(within(screen.getByRole("complementary", { name: "Mile · Slot 2" })).getByText(/Her skills are not on record/)).toBeInTheDocument()
+	})
+})
+
+describe("comparing two veterans", () => {
+	it("is offered only against the veteran in the slot, shows both and swaps her in on the player's say", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 15000 }), makeVeteran(12, 2, { rank_score: 20000, running_style: 4 })]
+		saved = lineup({ long: [newSlot(1, "pace", 11), null, null] })
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Long slot 1: Oguri Cap, Pace" }))
+		fireEvent.click(screen.getByRole("button", { name: "Change veteran" }))
+		const picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
+		// One button: Gold Ship's. Oguri Cap is not compared with herself.
+		const compare = within(picker).getAllByRole("button", { name: "Compare with Oguri Cap" })
+		expect(compare).toHaveLength(1)
+		fireEvent.click(compare[0])
+		const table = screen.getByRole("table")
+		expect(within(table).getByText("In the slot now")).toBeInTheDocument()
+		expect(within(table).getByText("On your bench")).toBeInTheDocument()
+		expect(within(table).getByRole("rowheader", { name: "Adds to Team Rank" }).parentElement).toHaveTextContent("15,00020,000")
+		fireEvent.click(screen.getByRole("button", { name: "Swap her in" }))
+		expect(screen.getByRole("button", { name: "Long slot 1: Gold Ship, End" })).toBeInTheDocument()
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+	})
+
+	it("is not offered for an empty slot", async () => {
+		veterans = [makeVeteran(11, 1)]
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Long slot 1, empty" }))
+		expect(screen.queryByRole("button", { name: /Compare with/ })).not.toBeInTheDocument()
 	})
 })
