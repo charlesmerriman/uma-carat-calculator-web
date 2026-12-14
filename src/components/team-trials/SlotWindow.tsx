@@ -14,7 +14,7 @@ import { useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { ArrowLeftRight, Crown, Trash2 } from "lucide-react"
 import type { TeamTrialsRules, TrialsPlace, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
-import { slotSubject, type TrialsBook } from "../../utils/teamTrialsLineup"
+import { TARGET_SCORE_MAX, slotSubject, type TrialsBook } from "../../utils/teamTrialsLineup"
 import {
 	TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, styleLabel, trialsRace,
 } from "../../utils/teamTrialsRating"
@@ -23,20 +23,19 @@ import { GAME_ROOT, useEscape } from "./gameArt"
 import { Chip, CloseButton, GameButton, Letter, StyleMark } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
 
-/** The API's ceiling on a target evaluation (models/team_trials.py TEAM_TRIALS_TARGET_SCORE_MAX). */
-const TARGET_MAX = 99_999
-
 const percent = (rate: number | null) => (rate === null ? "?" : `${Math.round(rate * 100)}%`)
 
-export function SlotWindow({ rules, book, place, slot, goal, goalChoice, extra, onStyle, onTarget, onChange, onAce, onRemove, onClose }: {
+export function SlotWindow({ rules, book, place, slot, goal, goalChoice, afterTarget, extra, onStyle, onTarget, onChange, onAce, onRemove, onClose }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	place: TrialsPlace
 	slot: TrialsSlot
 	/** The Goal lineup is showing: a target counts. */
 	goal: boolean
-	/** The Goal's three-way choice and its letters, drawn under her name. */
+	/** The Goal's three-way choice, drawn under her name. */
 	goalChoice?: ReactNode
+	/** What follows the target evaluation: the Goal's letters to aim for. */
+	afterTarget?: ReactNode
 	/** What follows the strategies: her skills' points on offer here. */
 	extra?: ReactNode
 	onStyle: (style: TrialsStyle) => void
@@ -106,6 +105,7 @@ export function SlotWindow({ rules, book, place, slot, goal, goalChoice, extra, 
 							onChange={onTarget}
 						/>
 					)}
+					{afterTarget}
 
 					<h3 className="g-sub">
 						How {usesTarget ? "her target would count" : "she counts"} in {race.label}
@@ -200,7 +200,7 @@ function TargetField({ value, now, onChange }: { value: number | null; now: numb
 				onChange={(change) => {
 					const digits = change.target.value.replace(/\D/g, "").slice(0, 5)
 					setText(digits)
-					onChange(digits === "" ? null : Math.min(TARGET_MAX, Number(digits)))
+					onChange(digits === "" ? null : Math.min(TARGET_SCORE_MAX, Number(digits)))
 				}}
 				onBlur={() => setText(value != null ? formatPoints(value) : "")}
 			/>

@@ -2322,6 +2322,19 @@ left on both PvP pages; the switch is drawn only for a reader who can open Team 
   over the picker (`GameWindow`'s `covered` keeps the picker mounted and undrawn); the page
   never opens it, it never says which of the two is better, and "Swap her in" is `placeRunner`,
   the same as picking her.
+- **Two lineups, one board.** The bar's toggle (`TrialsBar`) swaps the board between Current
+  and Goal. A Goal that holds nothing READS AS the Current lineup (`TrialsPlanner`), so it
+  starts as "the same as now" with nothing written; its first edit saves the copy. A Goal slot
+  is one of three things against the Current slot in its place (`goalMode`): the same, the
+  same uma stronger (`makeStronger`: her veteran stays linked and a target evaluation, with
+  any of the three letters, counts in her place on the Goal only), or someone else. "Same
+  team, all stronger" is `allStronger`: every target starts at her evaluation today, so the
+  Goal equals the Current lineup until a number is raised.
+- **Train next reads the Current lineup, always**, and sizes a gap by Team Rank and nothing
+  more (`utils/teamTrialsTrainNext.ts`): each race's weakest place against the average of the
+  player's fifteen best evaluations. All four strategies are listed with the race-mates' ones
+  marked; none is left out. The umas listed are the catalogue's starting letters, never a pick
+  from the player's bench.
 
 ## Rankings page (`components/rankings/`)
 

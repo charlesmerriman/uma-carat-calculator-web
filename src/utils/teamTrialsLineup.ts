@@ -29,7 +29,7 @@
 import type { CatalogueUma } from "../types/pvpTeam"
 import type { TeamTrialsRules, TrialsPlace, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
-import { TRIALS_RACES, ratingOf, type Aptitudes, type TrialsRace } from "./teamTrialsRating"
+import { TRIALS_RACES, formatPoints, ratingOf, type Aptitudes, type TrialsRace } from "./teamTrialsRating"
 
 /** The game's limit on a race, and the length every race's list is kept at. */
 export const RACE_SIZE = 3
@@ -232,4 +232,122 @@ export function setTargets(
 ): TrialsRaces {
 	const slot = slotAt(races, place)
 	return slot ? withSlot(races, place, { ...slot, ...targets }) : races
+}
+
+// ── The Goal lineup ──────────────────────────────────────────────────────────
+//
+// The Goal is the team the player is building toward. Each of its slots is
+// one of three things against the Current lineup's slot in the same place:
+// the same as now, the same uma trained again and stronger (her veteran stays
+// linked, and a target evaluation counts in her place), or someone else.
+
+/** The API's ceiling on a target evaluation (models/team_trials.py TEAM_TRIALS_TARGET_SCORE_MAX). */
+export const TARGET_SCORE_MAX = 99_999
+
+export type GoalMode = "same" | "stronger" | "else"
+
+/** Which of the three a Goal slot is, against the Current lineup's slot in its place. */
+export function goalMode(goalSlot: TrialsSlot | null, currentSlot: TrialsSlot | null): GoalMode {
+	if (sameSlot(goalSlot, currentSlot)) return "same"
+	const stronger =
+		goalSlot && currentSlot && goalSlot.trained_uma != null && goalSlot.trained_uma === currentSlot.trained_uma && goalSlot.target_score != null
+	return stronger ? "stronger" : "else"
+}
+
+/**
+ * Where a "stronger" target starts when the player asks for one slot: the
+ * next round 500 at least 1,000 over her evaluation today, a figure to edit.
+ * Worked: 17,611 gives 19,000; 18,000 gives 19,000; 18,001 gives 19,500.
+ */
+export function strongerStart(score: number | null): number {
+	return Math.min(TARGET_SCORE_MAX, Math.ceil(((score ?? 0) + 1000) / 500) * 500)
+}
+
+/** The Current slot as her own stronger self: same uma, strategy and veteran, counted at `target`. */
+function strongerSlot(current: TrialsSlot, target: number): TrialsSlot {
+	return { ...newSlot(current.uma, current.style, current.trained_uma), target_score: target }
+}
+
+/**
+ * Make the Goal's `place` the Current runner there, stronger. Nothing happens
+ * when the Current place holds no veteran (there is nobody to train again).
+ * If the Goal has her somewhere else she moves here, and the two trade.
+ */
+export function makeStronger(goal: TrialsRaces, place: TrialsPlace, current: TrialsRaces, book: TrialsBook, target?: number): TrialsRaces {
+	const now = slotAt(current, place)
+	const veteran = now?.trained_uma != null ? book.veteransById.get(now.trained_uma) : undefined
+	if (!now || !veteran) return goal
+	return placeRunner(goal, place, strongerSlot(now, target ?? strongerStart(veteran.rank_score)), book)
+}
+
+/** Make the Goal's `place` the same as the Current lineup's (empty when that is empty). */
+export function makeSame(goal: TrialsRaces, place: TrialsPlace, current: TrialsRaces, book: TrialsBook): TrialsRaces {
+	const now = slotAt(current, place)
+	return now ? placeRunner(goal, place, { ...now }, book) : removeRunner(goal, place)
+}
+
+/**
+ * "Same team, all stronger": every place becomes the Current runner's own
+ * stronger self, each target starting at her evaluation today, so the Goal
+ * equals the Current lineup until a number is raised.
+ *
+ * Two kinds of place are left as they are. A Current runner with no veteran
+ * or no evaluation is copied as she is (there is no figure to start from).
+ * And a plan the Goal already holds stays, unless her character runs on the
+ * Current team, where she would end up on the Goal twice.
+ */
+export function allStronger(goal: TrialsRaces, current: TrialsRaces, book: TrialsBook): TrialsRaces {
+	const out = emptyRaces()
+	for (const race of TRIALS_RACES) {
+		for (let index = 0; index < RACE_SIZE; index++) {
+			const place = { race: race.key, index }
+			const planned = slotAt(goal, place)
+			const now = slotAt(current, place)
+			if (planned && planned.trained_uma == null && !whereOnTeam(current, planned.uma, book)) {
+				out[race.key][index] = planned
+				continue
+			}
+			const score = now?.trained_uma != null ? book.veteransById.get(now.trained_uma)?.rank_score : null
+			out[race.key][index] = now && score != null ? strongerSlot(now, score) : now
+		}
+	}
+	return out
+}
+
+export interface GoalSummary {
+	/** The Current lineup's Team Rank figure, and the Goal's with its targets counted. */
+	now: number
+	then: number
+	/** Places that differ between the two. */
+	changed: number
+	/** Goal places that are a plan or a stronger self: veterans still to train. */
+	toTrain: number
+}
+
+export function goalSummary(rules: TeamTrialsRules, current: TrialsRaces, goal: TrialsRaces, perRace: number, book: TrialsBook): GoalSummary {
+	let changed = 0
+	let toTrain = 0
+	for (const race of TRIALS_RACES) {
+		for (let index = 0; index < perRace; index++) {
+			const then = goal[race.key][index]
+			if (!sameSlot(current[race.key][index], then)) changed++
+			if (then && slotSubject(then, race, book).kind !== "veteran") toTrain++
+		}
+	}
+	return { now: teamRating(rules, current, perRace, book), then: teamRating(rules, goal, perRace, book, true), changed, toTrain }
+}
+
+/**
+ * What a Goal place changes against the Current lineup's: "+3,150", "-420",
+ * "Changed" when the figure is the same, or null when the two are the same slot.
+ */
+export function goalChange(rules: TeamTrialsRules, current: TrialsRaces, goal: TrialsRaces, place: TrialsPlace, book: TrialsBook): string | null {
+	const now = slotAt(current, place)
+	const then = slotAt(goal, place)
+	if (sameSlot(now, then)) return null
+	const race = TRIALS_RACES.find((entry) => entry.key === place.race)
+	if (!race) return null
+	const gap = slotRating(rules, then, race, book, true) - slotRating(rules, now, race, book)
+	if (gap === 0) return "Changed"
+	return `${gap > 0 ? "+" : "-"}${formatPoints(Math.abs(gap))}`
 }

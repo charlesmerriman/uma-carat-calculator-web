@@ -28,39 +28,21 @@
  * Inside the /app loading gate, so it may read the account freely.
  */
 
-import { useMemo, useState } from "react"
-import { ArrowLeftRight, ClipboardCheck, Loader2, Users } from "lucide-react"
+import { useMemo } from "react"
+import { Loader2 } from "lucide-react"
 import "./teamTrials.css"
 import { usePvpAccess } from "../../hooks/usePvpAccess"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
-import { useTrialsLineups, type TrialsLineups } from "../../hooks/useTrialsLineups"
+import { useTrialsLineups } from "../../hooks/useTrialsLineups"
 import { useCalculatorData } from "../../services/CalculatorContext"
-import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
 import { useTeamTrialsRules } from "../../services/teamTrialsQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
-import type { CatalogueSkill } from "../../types/pvpTeam"
-import type { TeamTrialsRules, TrialsPlace, TrialsRaces, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
-import type { TrainedUma } from "../../types/trainedUma"
-import { findings } from "../../utils/teamTrialsFindings"
-import {
-	isEmpty, makeAce, newSlot, placeRunner, placedCount, removeRunner, setStyle, setTargets, slotAt, slotSubject, teamRating,
-	type TrialsBook,
-} from "../../utils/teamTrialsLineup"
-import { slotOffer } from "../../utils/teamTrialsOffer"
-import { TRIALS_RACES, runnersPerRace, runnersText, trialsRace } from "../../utils/teamTrialsRating"
+import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
+import type { TrialsBook } from "../../utils/teamTrialsLineup"
 import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PvpEarlyAccess } from "../pvp/PvpEarlyAccess"
-import { PvpSwitch } from "../pvp/PvpSwitch"
-import { SaveStatus } from "../pvp/SaveStatus"
-import { CompareWindow } from "./CompareWindow"
-import { GAME_ROOT } from "./gameArt"
-import { RulesWindow, ScoreCheck } from "./ScoreCheck"
-import { SlotOfferLines } from "./SlotOfferLines"
-import { SlotWindow } from "./SlotWindow"
-import { TrialsBoard } from "./TrialsBoard"
-import { TrialsPicker } from "./TrialsPicker"
-import { RankEmblem, TitleBar, TrialsStage } from "./TrialsStage"
-import { TrialsTabs, type TrialsTab } from "./TrialsTabs"
+import { TrialsBar } from "./TrialsBar"
+import { TrialsPlanner } from "./TrialsPlanner"
 
 export function TeamTrialsPage() {
 	const access = usePvpAccess()
@@ -78,6 +60,7 @@ export function TeamTrialsPage() {
 }
 
 const NO_SKILLS = new Map<number, CatalogueSkill>()
+const NO_UMAS: CatalogueUma[] = []
 
 /** The four reads. The planner draws once all of them are in. */
 function TrialsLoader() {
@@ -135,215 +118,12 @@ function TrialsLoader() {
 			rules={rules.data}
 			book={book}
 			veterans={veterans.data}
+			umas={catalogue.status === "ready" ? catalogue.catalogue.umas : NO_UMAS}
 			skillsById={catalogue.status === "ready" ? catalogue.skillsById : NO_SKILLS}
 			lineups={saved.lineups}
 			saveState={saved.saveState}
 			className={className}
-			onLineup={(races) => saved.setLineup("current", races)}
+			onLineup={saved.setLineup}
 		/>
-	)
-}
-
-/**
- * The bar under the navbar: the site's own, as on /app/pvp. The PvP switch at
- * the left, the class the page is following and the save state at the right.
- */
-function TrialsBar({ classText, saveState, hasLineup = false }: { classText?: React.ReactNode; saveState?: PvpTeamsSaveState; hasLineup?: boolean }) {
-	return (
-		<div data-popup-top-bar="" className="border-y border-gray-700/60 bg-gray-950/40 md:bg-gray-950 md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
-			<div className="mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2">
-				<PvpSwitch page="team-trials" className="md:col-start-1 md:justify-self-start" />
-				<p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-400 md:col-start-3 md:justify-self-end md:pr-2">
-					{classText}
-					{saveState && <SaveStatus mode="account" saveState={saveState} hasTeam={hasLineup} />}
-				</p>
-			</div>
-		</div>
-	)
-}
-
-/** The (i) on the title bar: the score table, from any tab. */
-function InfoButton({ onClick }: { onClick: () => void }) {
-	return (
-		<button type="button" className="g-i" aria-label="What scores in a race" title="What scores in a race" onClick={onClick}>
-			i
-		</button>
-	)
-}
-
-type TabKey = "lineup" | "check"
-
-function TrialsPlanner({ rules, book, veterans, skillsById, lineups, saveState, className, onLineup }: {
-	rules: TeamTrialsRules
-	book: TrialsBook
-	veterans: TrainedUma[]
-	skillsById: Map<number, CatalogueSkill>
-	lineups: TrialsLineups
-	saveState: PvpTeamsSaveState
-	className: string | null
-	onLineup: (races: TrialsRaces) => void
-}) {
-	const races = lineups.current
-	const perRace = runnersPerRace(rules, className)
-	const [tab, setTab] = useState<TabKey>("lineup")
-	// The slot whose window is open, and the place the picker is choosing for.
-	const [selected, setSelected] = useState<TrialsPlace | null>(null)
-	const [picking, setPicking] = useState<TrialsPlace | null>(null)
-	// A veteran from the picker, side by side with the runner in the place being picked for.
-	const [comparing, setComparing] = useState<{ veteran: TrainedUma; style: TrialsStyle } | null>(null)
-	const [rulesOpen, setRulesOpen] = useState(false)
-
-	const found = useMemo(() => findings({ rules, races, perRace, book, skillsById }), [rules, races, perRace, book, skillsById])
-
-	const openPlace = (place: TrialsPlace) => {
-		// An empty place goes straight to the picker; a filled one opens (or closes) her window.
-		if (!slotAt(races, place)) setPicking(place)
-		else setSelected(selected?.race === place.race && selected.index === place.index ? null : place)
-	}
-	const pick = (place: TrialsPlace, slot: TrialsSlot) => {
-		onLineup(placeRunner(races, place, slot, book))
-		setPicking(null)
-		setComparing(null)
-		setSelected(place)
-	}
-	/** From a Score check line: back to the board, with that slot open. */
-	const goToPlace = (place: TrialsPlace) => {
-		setTab("lineup")
-		if (slotAt(races, place)) setSelected(place)
-		else setPicking(place)
-	}
-
-	const selectedSlot = selected ? slotAt(races, selected) : null
-	const selectedVeteran = selected && selectedSlot ? slotSubject(selectedSlot, trialsRace(selected.race), book).veteran : undefined
-	// The runner the picker would replace, when she is one of the player's veterans: who "Compare with" compares to.
-	const pickingSlot = picking ? slotAt(races, picking) : null
-	const pickingVeteran = picking && pickingSlot ? slotSubject(pickingSlot, trialsRace(picking.race), book).veteran : undefined
-	// "Saved" shows for a lineup that exists; an untouched empty board says nothing.
-	const hasLineup = saveState !== "idle" || !isEmpty(races)
-
-	const tabs: Array<TrialsTab<TabKey>> = [
-		{ key: "lineup", icon: Users, label: "Lineup", figure: String(placedCount(races, perRace)), note: `of ${perRace * TRIALS_RACES.length} placed` },
-		{ key: "check", icon: ClipboardCheck, label: "Score check", narrow: "Check", figure: String(found.length), note: "to look at" },
-	]
-	const info = <InfoButton onClick={() => setRulesOpen(true)} />
-
-	return (
-		<>
-			<TrialsBar
-				classText={
-					<span>
-						{className && <b className="font-semibold text-gray-200">{className}</b>}
-						{className ? " · " : ""}
-						{runnersText(perRace)}
-					</span>
-				}
-				saveState={saveState}
-				hasLineup={hasLineup}
-			/>
-			<div className={`${GAME_ROOT} g-page`}>
-				<TrialsTabs
-					tabs={tabs}
-					value={tab}
-					onChange={(next) => {
-						setTab(next)
-						setSelected(null)
-					}}
-				/>
-				<section className="g-screen" data-view={tab} role="tabpanel" aria-label={tabs.find((entry) => entry.key === tab)?.label}>
-					{tab === "lineup" ? (
-						<>
-							<TrialsStage
-								book={book}
-								races={races}
-								ranks={<RankEmblem rules={rules} value={teamRating(rules, races, perRace, book)} label="Your team" />}
-								info={info}
-								onOpen={openPlace}
-							/>
-							<TrialsBoard rules={rules} book={book} races={races} perRace={perRace} goal={false} selected={selected} onOpen={openPlace} />
-						</>
-					) : (
-						<>
-							<header className="g-head">
-								{/* The score table is on this tab already, so its (i) is left off. */}
-								<TitleBar />
-							</header>
-							<div className="g-body">
-								<ScoreCheck rules={rules} book={book} found={found} onOpen={goToPlace} />
-							</div>
-						</>
-					)}
-				</section>
-			</div>
-
-			{tab === "lineup" && selected && selectedSlot && !picking && (
-				<SlotWindow
-					rules={rules}
-					book={book}
-					place={selected}
-					slot={selectedSlot}
-					goal={false}
-					extra={
-						selectedVeteran && (
-							<SlotOfferLines
-								rules={rules}
-								offer={slotOffer(rules, selectedVeteran, trialsRace(selected.race), selectedSlot.style, skillsById)}
-								race={trialsRace(selected.race)}
-								ace={selected.index === 0}
-							/>
-						)
-					}
-					onStyle={(style) => onLineup(setStyle(races, selected, style))}
-					onTarget={(score) => onLineup(setTargets(races, selected, { target_score: score }))}
-					onChange={() => setPicking(selected)}
-					onAce={() => {
-						onLineup(makeAce(races, selected))
-						setSelected({ race: selected.race, index: 0 })
-					}}
-					onRemove={() => {
-						onLineup(removeRunner(races, selected))
-						setSelected(null)
-					}}
-					onClose={() => setSelected(null)}
-				/>
-			)}
-			{picking && (
-				<TrialsPicker
-					rules={rules}
-					book={book}
-					veterans={veterans}
-					races={races}
-					place={picking}
-					cardAction={
-						pickingVeteran
-							? (row) =>
-									row.veteran.id !== pickingVeteran.id && (
-										<button type="button" className="g-vet__cmp" onClick={() => setComparing({ veteran: row.veteran, style: row.style })}>
-											<ArrowLeftRight aria-hidden="true" />
-											Compare with {book.umasById.get(pickingVeteran.uma)?.name ?? "her"}
-										</button>
-									)
-							: undefined
-					}
-					// The compare opens over the picker, which keeps its search and filters for the way back.
-					covered={comparing != null}
-					onPick={(slot) => pick(picking, slot)}
-					onClose={() => setPicking(null)}
-				/>
-			)}
-			{picking && pickingSlot && pickingVeteran && comparing && (
-				<CompareWindow
-					rules={rules}
-					book={book}
-					races={races}
-					place={picking}
-					current={{ veteran: pickingVeteran, uma: book.umasById.get(pickingVeteran.uma), style: pickingSlot.style }}
-					other={{ veteran: comparing.veteran, uma: book.umasById.get(comparing.veteran.uma), style: comparing.style }}
-					skillsById={skillsById}
-					onSwap={() => pick(picking, newSlot(comparing.veteran.uma, comparing.style, comparing.veteran.id))}
-					onClose={() => setComparing(null)}
-				/>
-			)}
-			{rulesOpen && <RulesWindow rules={rules} onClose={() => setRulesOpen(false)} />}
-		</>
 	)
 }

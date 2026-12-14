@@ -347,3 +347,108 @@ describe("comparing two veterans", () => {
 		expect(screen.queryByRole("button", { name: /Compare with/ })).not.toBeInTheDocument()
 	})
 })
+
+describe("the Goal lineup", () => {
+	const dirtB = () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 17611, rank_grade: 17, apt: { ...ALL_A, dirt: 6 } })]
+		saved = lineup({ dirt: [newSlot(1, "pace", 11), null, null] })
+	}
+	const toGoal = async () => {
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+	}
+
+	it("starts as the current lineup, with nothing written", async () => {
+		dirtB()
+		show()
+		await toGoal()
+		expect(screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" })).toBeInTheDocument()
+		expect(screen.getByText("0 slots change · 0 still to train")).toBeInTheDocument()
+		expect(screen.getByRole("tab", { name: "Goal lineup" })).toHaveAttribute("aria-selected", "true")
+		expect(screen.getByRole("button", { name: /Start over from current/ })).toBeDisabled()
+		expect(puts).toHaveLength(0)
+	})
+
+	it("makes a slot the same uma, stronger: her veteran stays, a target and its letters count, and the goal is saved", async () => {
+		dirtB()
+		show()
+		await toGoal()
+		fireEvent.click(screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" }))
+		let panel = screen.getByRole("complementary", { name: "Dirt · Slot 1 · Ace" })
+		const choice = within(panel).getByRole("group", { name: "In the goal" })
+		expect(within(choice).getByRole("button", { name: "Same as now" })).toHaveAttribute("aria-pressed", "true")
+		fireEvent.click(within(choice).getByRole("button", { name: "Same uma, stronger" }))
+		panel = screen.getByRole("complementary", { name: "Dirt · Slot 1 · Ace" })
+		// 17,611 starts at 19,000; Dirt B still counts 90% of it: 17,100.
+		expect(within(panel).getByLabelText("Target evaluation")).toHaveValue("19,000")
+		expect(within(panel).getByText("now 17,611")).toBeInTheDocument()
+		expect(within(panel).getByText("Adds to Team Rank").parentElement).toHaveTextContent("17,100")
+		// Aim for Dirt A and the whole target counts.
+		fireEvent.change(within(panel).getByLabelText("Dirt letter to aim for"), { target: { value: "7" } })
+		expect(within(screen.getByRole("complementary", { name: "Dirt · Slot 1 · Ace" })).getByText("Adds to Team Rank").parentElement).toHaveTextContent("19,000")
+		const slot = screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" })
+		expect(within(slot).getByText("Stronger")).toBeInTheDocument()
+		expect(within(slot).getByText("+3,151")).toBeInTheDocument()
+		expect(screen.getByText("1 slot changes · 1 still to train")).toBeInTheDocument()
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0].kind).toBe("goal")
+		expect(puts[0].races.dirt[0]).toMatchObject({ uma: 1, trained_uma: 11, target_score: 19000, target_surface: 7 })
+		// The current lineup is untouched.
+		fireEvent.click(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Current lineup" }))
+		expect(within(screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" })).getByText("15,849")).toBeInTheDocument()
+	})
+
+	it("turns the whole team stronger in one press, and starts over after a confirm", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 15000 }), makeVeteran(12, 2, { rank_score: 20000 })]
+		saved = lineup({ mile: [newSlot(1, "pace", 11), newSlot(2, "end", 12), null] })
+		show()
+		await toGoal()
+		fireEvent.click(screen.getByRole("button", { name: /Same team, all stronger/ }))
+		// Each target starts at her evaluation, so the figure has not moved.
+		expect(screen.getByText("2 slots change · 2 still to train")).toBeInTheDocument()
+		expect(screen.getByText("+0")).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: /Start over from current/ }))
+		const confirm = screen.getByRole("dialog", { name: "Start over from current" })
+		fireEvent.click(within(confirm).getByRole("button", { name: "Start over" }))
+		expect(screen.getByText("0 slots change · 0 still to train")).toBeInTheDocument()
+	})
+
+	it("offers Same as now and Stronger only where the current lineup has someone to keep", async () => {
+		veterans = [makeVeteran(11, 1)]
+		saved = {
+			current: lineup({ mile: [newSlot(1, "pace", 11), null, null] }).current,
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [newSlot(1, "pace", 11), newSlot(2, "end"), null] } },
+		}
+		show()
+		await toGoal()
+		fireEvent.click(screen.getByRole("button", { name: "Mile slot 2: Gold Ship, End" }))
+		const choice = within(screen.getByRole("complementary", { name: "Mile · Slot 2" })).getByRole("group", { name: "In the goal" })
+		expect(within(choice).getByRole("button", { name: "Someone else" })).toHaveAttribute("aria-pressed", "true")
+		expect(within(choice).getByRole("button", { name: "Same as now" })).toBeDisabled()
+		expect(within(choice).getByRole("button", { name: "Same uma, stronger" })).toBeDisabled()
+	})
+})
+
+describe("Train next", () => {
+	it("names each race's weakest place as a Team Rank gap, with all four strategies", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 20000 }), makeVeteran(12, 2, { rank_score: 16000 })]
+		saved = lineup({ long: [newSlot(1, "pace", 11), newSlot(2, "end", 12), null] })
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
+		expect(screen.getByText("Sized by Team Rank only. It says nothing about who wins a race.")).toBeInTheDocument()
+		// The level is (20,000 + 16,000) / 2 = 18,000, and Long's third place is empty.
+		const long = screen.getByRole("region", { name: "Long, slot 3" })
+		expect(within(long).getByText("+18,000")).toBeInTheDocument()
+		expect(within(long).getByText("Team Rank, at your top fifteen's average of 18,000")).toBeInTheDocument()
+		// Both race-mates' strategies are marked, and neither is left out.
+		const strategies = within(long).getByText("Strategies").parentElement as HTMLElement
+		expect(strategies).toHaveTextContent("FrontPace · in the raceLateEnd · in the race")
+		// Smart Falcon starts with Turf E, so she is not listed; nobody else is off the team.
+		expect(within(long).getByText("None that aren't on the team already")).toBeInTheDocument()
+	})
+
+	it("asks for a veteran with an evaluation when there is no level to measure against", async () => {
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
+		expect(screen.getByText(/Add a veteran with an evaluation/)).toBeInTheDocument()
+	})
+})
