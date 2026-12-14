@@ -69,6 +69,25 @@ describe("selectEmbedded", () => {
 	it("does not invent a row the content lacks", () => {
 		expect(selectEmbedded({ pages: [] }, ["page:about", "faq"])).toEqual({})
 	})
+
+	it("embeds the latest video the home page read, null included, and nothing when absent", () => {
+		const video = { video_id: "aaaaaaaaaaa", title: "Pisces Cup guide", published_at: "2026-12-06T17:00:12Z" }
+		expect(selectEmbedded({ ...CONTENT, latest_video: video }, ["latest_video"])).toEqual({ latest_video: video })
+		expect(selectEmbedded({ ...CONTENT, latest_video: null }, ["latest_video"])).toEqual({ latest_video: null })
+		expect(selectEmbedded(CONTENT, ["latest_video"])).toEqual({})
+	})
+})
+
+describe("latestVideo", () => {
+	it("is the video, or null with no throw even when strict, and records its key", () => {
+		const read: ContentKey[] = []
+		const video = { video_id: "aaaaaaaaaaa", title: "Pisces Cup guide", published_at: "2026-12-06T17:00:12Z" }
+		expect(buildSiteContentValue({ latest_video: video }, { onRead: (key) => read.push(key) }).latestVideo()).toEqual(video)
+		expect(read).toEqual(["latest_video"])
+		// A snapshot build has no such key: the fallback video, never a failed build.
+		expect(buildSiteContentValue(CONTENT, { strict: true }).latestVideo()).toBeNull()
+		expect(buildSiteContentValue(null).latestVideo()).toBeNull()
+	})
 })
 
 describe("homepageFaqItems", () => {

@@ -60,6 +60,8 @@ const ITEMS: NotificationItem[] = [
 	{ id: "changelog-3", kind: "changelog", created_at: HOUR_AGO, read: true, link: "/changelog", version: "v2.28" },
 	{ id: "cm-22-registration", kind: "pvp_registration", created_at: HOUR_AGO, read: true,
 		link: "/app/pvp?event=cm-22", event: "CM 22" },
+	{ id: "video-aaaaaaaaaaa", kind: "new_video", created_at: HOUR_AGO, read: true,
+		link: "https://www.youtube.com/watch?v=aaaaaaaaaaa", title: "Pisces Cup guide" },
 ]
 
 let fetchMock: ReturnType<typeof vi.fn>
@@ -137,6 +139,11 @@ describe("NotificationBell", () => {
 		expect(banner).toHaveAttribute("href", "/app/timeline?focus=banner-7")
 		expect(screen.getByRole("link", { name: /The changelog has been updated \(v2\.28\)/ })).toHaveAttribute("href", "/changelog")
 		expect(screen.getByRole("link", { name: /Registration for CM 22 is open/ })).not.toHaveAttribute("data-unread")
+		// Henry's video leaves the site: YouTube, in a new tab.
+		const video = screen.getByRole("link", { name: /Henry Handsome Derby posted a new video: Pisces Cup guide/ })
+		expect(video).toHaveAttribute("href", "https://www.youtube.com/watch?v=aaaaaaaaaaa")
+		expect(video).toHaveAttribute("target", "_blank")
+		expect(video).toHaveAttribute("rel", "noopener noreferrer")
 		await waitFor(() =>
 			expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/notifications\/read$/), expect.objectContaining({ method: "POST" })),
 		)

@@ -3164,7 +3164,10 @@ Three sources feed one context, in this order:
    As pages read, `buildSiteContentValue`'s reporter records which keys they touched
    (`page:about`, `faq`), the same trick `HeadMetaContext` uses for the head tags, and
    `selectEmbedded` cuts the response down to those. The About document carries the About
-   row, the homepage and `/faq` carry the FAQ, `/terms` carries `{}`.
+   row, the homepage and `/faq` carry the FAQ, `/terms` carries `{}`. The homepage also
+   reads `latestVideo()` (key `latest_video`: Henry's newest video, read by the API from
+   YouTube, never strict, `null` in the snapshot), so its iframe hydrates with the video it
+   was built with and falls back to a fixed one when there is none.
 2. **The embedded block.** `injectContent` writes that subset into each document as
    `<script id="site-content" type="application/json">`, with every `<` as `\u003c` so
    an answer containing `</script>` cannot end it. `main.tsx` reads it back and hands it
