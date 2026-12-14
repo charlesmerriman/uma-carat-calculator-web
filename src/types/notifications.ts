@@ -19,6 +19,7 @@ export const NOTIFICATION_KINDS = [
 	"banner_ending",
 	"pvp_registration",
 	"pvp_guide",
+	"new_video",
 ] as const
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
@@ -28,7 +29,7 @@ interface ItemBase {
 	id: string
 	created_at: string
 	read: boolean
-	/** An in-app path. */
+	/** An in-app path, except a `new_video`'s, which is the video's YouTube watch page. */
 	link: string
 }
 
@@ -78,11 +79,19 @@ export interface EventNotification extends ItemBase {
 	event: string
 }
 
+/** Henry Handsome Derby posted a long-form video (notes/latest-video-plan.md). */
+export interface VideoNotification extends ItemBase {
+	kind: "new_video"
+	/** The video's own title. */
+	title: string
+}
+
 export type NotificationItem =
 	| CommentNotification
 	| BannerNotification
 	| ChangelogNotification
 	| EventNotification
+	| VideoNotification
 
 export interface NotificationList {
 	unread: number

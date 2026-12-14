@@ -65,8 +65,12 @@ afterEach(() => {
  *   (stale, as main.tsx will, so it refetches after), the way a built document
  *   will carry it (notes/encyclopedia-open-plan.md, PR 4).
  */
-function hydrate(route: string, pageData?: unknown): { recoverable: ReturnType<typeof vi.fn>; errors: string[] } {
-	const { html, content } = render(route, CONTENT, pageData)
+function hydrate(
+	route: string,
+	pageData?: unknown,
+	siteContent: SiteContent = CONTENT,
+): { recoverable: ReturnType<typeof vi.fn>; errors: string[]; embedded: SiteContent } {
+	const { html, content } = render(route, siteContent, pageData)
 	container.innerHTML = html
 
 	const page = encyclopediaPageOf(route)
@@ -97,8 +101,33 @@ function hydrate(route: string, pageData?: unknown): { recoverable: ReturnType<t
 			),
 		)
 	})
-	return { recoverable, errors: errors.filter((line) => /hydrat|did not match|server/i.test(line)) }
+	return { recoverable, errors: errors.filter((line) => /hydrat|did not match|server/i.test(line)), embedded: content }
 }
+
+describe("the home page's video (notes/latest-video-plan.md)", () => {
+	const VIDEO = { video_id: "aaaaaaaaaaa", title: "Pisces Cup guide", published_at: "2026-12-06T17:00:12Z" }
+
+	it("plays the fixed fallback when the content has no latest video", () => {
+		// The committed snapshot has none, as a CI build's content will not.
+		const { recoverable } = hydrate("/")
+		expect(recoverable).not.toHaveBeenCalled()
+		const frame = container.querySelector("iframe")
+		expect(frame?.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/vQJ0FLK0CKg")
+		expect(frame?.getAttribute("title")).toBe("Henry Handsome Derby's video about this site")
+		expect(container.textContent).toContain("Open the channel on YouTube")
+	})
+
+	it("plays the latest video, embedded so hydration draws the same one", () => {
+		const { recoverable, errors, embedded } = hydrate("/", undefined, { ...CONTENT, latest_video: VIDEO })
+		expect(recoverable).not.toHaveBeenCalled()
+		expect(errors).toEqual([])
+		expect(embedded.latest_video).toEqual(VIDEO)
+		const frame = container.querySelector("iframe")
+		expect(frame?.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/aaaaaaaaaaa")
+		expect(frame?.getAttribute("title")).toBe("Henry Handsome Derby's latest video")
+		expect(container.textContent).toContain("Pisces Cup guide")
+	})
+})
 
 describe("hydrating the prerendered markup", () => {
 	it.each(PRERENDER_ROUTES)("%s hydrates cleanly as a guest with the default theme", (route) => {

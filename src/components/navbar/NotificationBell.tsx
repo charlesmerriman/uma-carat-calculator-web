@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Bell, BookOpen, ScrollText, Trophy } from "lucide-react"
+import { ArrowUpRight, Bell, BookOpen, PlayCircle, ScrollText, Trophy } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
 import { useMarkRead, useNotificationList, useUnreadCount } from "../../services/notificationQueries"
 import { Avatar } from "../account/Avatar"
@@ -129,13 +129,28 @@ export const NotificationBell = () => {
 
 /** One row: a link to whatever it's about, new ones on a tinted ground. */
 function NotificationRow({ item, onFollow }: { item: NotificationItem; onFollow: () => void }) {
+	const className = `flex gap-3 px-4 py-3 transition hover:bg-gray-700/60 ${item.read ? "" : "bg-brand/10"}`
+	// Henry's new video is the one row that leaves the site: a plain link to
+	// YouTube in a new tab (the router's <Link> is for in-app paths). Decided
+	// by the kind, never by sniffing the link's shape.
+	if (item.kind === "new_video") {
+		return (
+			<a
+				href={item.link}
+				target="_blank"
+				rel="noopener noreferrer"
+				onClick={onFollow}
+				data-unread={item.read ? undefined : ""}
+				className={className}
+			>
+				<RowBody item={item} />
+				{/* The off-site arrow the home page's video header uses. */}
+				<ArrowUpRight className="ml-auto h-4 w-4 shrink-0 self-center text-gray-400" aria-hidden="true" />
+			</a>
+		)
+	}
 	return (
-		<Link
-			to={item.link}
-			onClick={onFollow}
-			data-unread={item.read ? undefined : ""}
-			className={`flex gap-3 px-4 py-3 transition hover:bg-gray-700/60 ${item.read ? "" : "bg-brand/10"}`}
-		>
+		<Link to={item.link} onClick={onFollow} data-unread={item.read ? undefined : ""} className={className}>
 			<RowBody item={item} />
 		</Link>
 	)
@@ -165,6 +180,15 @@ function RowBody({ item }: { item: NotificationItem }) {
 			return (
 				<IconRow icon={<BookOpen className="h-4 w-4" />} when={item.created_at}>
 					The <strong className="font-semibold text-gray-100">{item.event}</strong> guide is up.
+				</IconRow>
+			)
+		case "new_video":
+			// YouTube's red, like the home page's video chip: it points off-site.
+			// Text only, no thumbnail (a thumbnail would be every reader's
+			// browser asking Google for a picture).
+			return (
+				<IconRow icon={<PlayCircle className="h-4 w-4 text-red-500" />} when={item.created_at}>
+					Henry Handsome Derby posted a new video: <strong className="font-semibold text-gray-100">{item.title}</strong>
 				</IconRow>
 			)
 	}

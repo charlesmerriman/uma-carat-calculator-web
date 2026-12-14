@@ -615,6 +615,18 @@ describe('AccountPage gallery', () => {
 		await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith({ notifications_off: [] }))
 	})
 
+	it("has Henry's new videos as the last switch, on by default", async () => {
+		mockedPatch.mockResolvedValue(response(200, {}))
+		signedIn(account({ notifications_off: ['changelog'] }))
+		renderPage()
+		const videos = screen.getByRole('checkbox', { name: "Henry's new videos" })
+		expect(videos).toBeChecked()
+		fireEvent.click(videos)
+		await waitFor(() =>
+			expect(mockedPatch).toHaveBeenCalledWith({ notifications_off: ['changelog', 'new_video'] }),
+		)
+	})
+
 	it('lets a supporter hide their tier in the gallery', async () => {
 		mockedPatch.mockResolvedValue(response(200, {}))
 		signedIn(account({ supporter: { is_supporter: true, tier: 'Junior Class', benefits: [] } }))

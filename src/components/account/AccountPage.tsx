@@ -33,6 +33,7 @@ const NOTIFICATION_LABELS: Record<NotificationKind, string> = {
 	banner_ending: "A banner on your plan ends within a day",
 	pvp_registration: "Champions Meeting and League of Heroes registration opens",
 	pvp_guide: "A new PvP guide is up",
+	new_video: "Henry's new videos",
 }
 
 /**

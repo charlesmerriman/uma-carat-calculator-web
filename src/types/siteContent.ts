@@ -1,5 +1,6 @@
 /**
- * The admin-editable site content: the prose pages and the FAQ.
+ * The admin-editable site content: the prose pages and the FAQ, plus Henry's
+ * latest video, the one part the server reads from YouTube instead of the admin.
  *
  * Mirrors GET /site-content. The team edits these rows in the Django admin
  * (Site content -> Pages / FAQ); the frontend never writes them. `body` and
@@ -39,8 +40,16 @@ export interface FaqCategory {
 	items: FaqItem[]
 }
 
+/** Henry Handsome Derby's newest long-form upload (no streams, no Shorts). */
+export interface LatestVideo {
+	/** YouTube's 11-character id, for the embed URL. */
+	video_id: string
+	title: string
+	published_at: string
+}
+
 /**
- * What the API returns, and also what a prerendered page embeds. Both keys are
+ * What the API returns, and also what a prerendered page embeds. Every key is
  * optional because the embed carries only what that page read: the About
  * document holds the About row and no FAQ. A missing key means "not loaded
  * here", never "empty"; the runtime fetch fills it in.
@@ -48,4 +57,7 @@ export interface FaqCategory {
 export interface SiteContent {
 	pages?: SitePage[]
 	faq?: FaqCategory[]
+	/** Null when the server has never read the feed. Absent from the committed
+	 * snapshot (CI builds) and from an API older than the field. */
+	latest_video?: LatestVideo | null
 }

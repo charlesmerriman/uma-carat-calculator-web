@@ -12,7 +12,7 @@
  *
  * No React in this file: entry-server.ts and node-environment tests use it.
  */
-import type { FaqCategory, FaqItem, SiteContent, SitePage, SitePageSlug } from "../types/siteContent"
+import type { FaqCategory, FaqItem, LatestVideo, SiteContent, SitePage, SitePageSlug } from "../types/siteContent"
 
 /** What a page can ask the content for. Null means not loaded here yet. */
 export interface SiteContentValue {
@@ -24,6 +24,12 @@ export interface SiteContentValue {
 	 */
 	page(slug: SitePageSlug, options?: { optional?: boolean }): SitePage | null
 	faq(): FaqCategory[] | null
+	/**
+	 * Henry's latest video, or null. Never strict: null is a real answer (the
+	 * server has never read the feed, or a snapshot build has no such key) and
+	 * the home page falls back to its fixed video.
+	 */
+	latestVideo(): LatestVideo | null
 }
 
 /**
@@ -31,7 +37,7 @@ export interface SiteContentValue {
  * "faq". The prerender embeds exactly the keys that were read, so the About
  * document is not carrying the whole FAQ.
  */
-export type ContentKey = `page:${SitePageSlug}` | "faq"
+export type ContentKey = `page:${SitePageSlug}` | "faq" | "latest_video"
 
 export interface BuildValueOptions {
 	/** Called with each key as it is read. The build-time reporter. */
@@ -66,6 +72,12 @@ export function buildSiteContentValue(
 			}
 			return faq
 		},
+		latestVideo() {
+			// Recorded like the rest, so the home page's document embeds the
+			// video it was built with and hydration draws the same iframe.
+			onRead?.("latest_video")
+			return content?.latest_video ?? null
+		},
 	}
 }
 
@@ -79,6 +91,12 @@ export function selectEmbedded(content: SiteContent, keys: Iterable<ContentKey>)
 	for (const key of keys) {
 		if (key === "faq") {
 			if (content.faq) embedded.faq = content.faq
+			continue
+		}
+		if (key === "latest_video") {
+			// Null is embedded as null (the build rendered the fallback);
+			// only an absent key stays absent.
+			if (content.latest_video !== undefined) embedded.latest_video = content.latest_video
 			continue
 		}
 		const slug = key.slice("page:".length)
