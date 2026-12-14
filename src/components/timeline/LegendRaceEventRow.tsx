@@ -143,7 +143,9 @@ function RaceBar({ event, eventName, race, number, oshi, admin }: {
  */
 function RaceUma({ race, oshi }: { race: LegendRace; oshi: boolean }) {
 	const card = hoverCardProps("uma", race.uma_id, { tap: true })
-	const size = "w-16 shrink-0 md:w-20"
+	// Too narrow for both pictures on a phone: the race's own art stays and her
+	// portrait goes (the owner, 2026-12-14). A race with no art keeps her.
+	const size = `w-16 shrink-0 md:w-20 ${race.image ? "max-md:hidden" : ""}`
 	if (race.game_id == null) {
 		return <FramedUma src={race.portrait} layers={race.portrait_layers} oshi={oshi} alt={race.name} className={size} hover={card} />
 	}

@@ -2,7 +2,7 @@ import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { useAdminTimelineEvents, type AdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ArrowUpRight } from "lucide-react"
+import { ArrowUpRight, ChevronDown } from "lucide-react"
 import type { StoryEvent, StoryEventCard, StoryEventUma } from "../../types"
 import PredictedBadge from "../PredictedBadge"
 import { FramedUma } from "../FramedUma"
@@ -62,11 +62,29 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 	const oshiIds = useOshiIds()
 	const adminTarget = useAdminTarget("storyevent", event.id)
 	const admin = useAdminTimelineEvents()
+	const [open, setOpen] = useState(false)
+	const detailsId = useId()
+	const hasTiles = event.cards.length + umas.length > 0
+	// On a phone the rewards and the free cards wait behind a "Rewards" toggle,
+	// so a row is its picture, tag and name (the owner's pick, 2026-12-14,
+	// from Daptrius's "Events Mobile Layout"; the canvas is
+	// https://claude.ai/artifact/MRPP3U58rA4nLgBET3UsfL). From md they always
+	// show and the toggle is gone.
+	const foldable = rewards.length > 0 || hasTiles
+	const folded = foldable && !open ? "max-md:hidden" : ""
 	return (
 		<section
 			{...adminTarget}
 			aria-label={`${label}: ${name}`}
-			className="flex flex-col gap-3 p-3 sm:px-4 md:flex-row md:items-center md:gap-5"
+			// A phone lays the row out as a grid: the picture is a thumbnail in
+			// the first column, the words stack in the second (the column below
+			// goes `contents` on a phone, so each line is a grid item), and the
+			// rewards and the free cards span both. From md it is the flex row it
+			// always was: only max-md: classes (and md: ones that put a phone
+			// value back) change here, so nothing moves from md up.
+			className={`${
+				event.image ? "max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-x-3" : "max-md:flow-root"
+			} p-3 sm:px-4 md:flex md:flex-row md:items-center md:gap-5`}
 		>
 			{/* Every kind's picture in the one slot, at one size: the art is 2:1
 			    for all of them (Daptrius, 2026-11-20). None, no box. */}
@@ -76,10 +94,10 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 					alt=""
 					loading="lazy"
 					decoding="async"
-					className="mx-auto h-20 w-auto max-w-full shrink-0 object-contain md:mx-0 md:h-24"
+					className="h-14 w-28 max-w-full shrink-0 object-contain max-md:row-span-4 md:h-24 md:w-auto"
 				/>
 			)}
-			<div className="min-w-0 flex-1">
+			<div className="min-w-0 flex-1 max-md:contents">
 				<div className="flex flex-wrap items-center gap-2">
 					<span data-size="xs" className="tl-pill border-brand/50 font-semibold uppercase tracking-wide text-brand">
 						{label}
@@ -89,14 +107,29 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 						<AdminEventControls admin={admin} id={event.id} shown={!admin.hidden.some((hidden) => hidden.id === event.id)} />
 					)}
 				</div>
-				<h4 className="mt-1 text-lg leading-snug font-semibold text-balance text-gray-100">{name}</h4>
+				<h4 className="mt-1 text-base leading-snug font-semibold text-balance text-gray-100 md:text-lg">{name}</h4>
 				{/* No claim date: players read it as the event's start (Daptrius,
 				    2026-11-18). The row sits under its banner, which carries the dates. */}
 				{line && <p className="mt-0.5 text-sm text-gray-400">{line}</p>}
-				<EventRewards rewards={rewards} />
+				{foldable && (
+					<button
+						type="button"
+						aria-expanded={open}
+						aria-controls={detailsId}
+						onClick={() => setOpen((was) => !was)}
+						className="mt-1.5 inline-flex items-center gap-1 justify-self-start text-sm font-semibold text-brand md:hidden"
+					>
+						Rewards
+						<ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+					</button>
+				)}
+				{/* Under the thumbnail, the full width of the row. */}
+				<EventRewards rewards={rewards} id={detailsId} className={`max-md:col-span-2 ${folded}`} />
 			</div>
-			{event.cards.length + umas.length > 0 && (
-				<div className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap md:flex-nowrap">
+			{hasTiles && (
+				<div
+					className={`flex shrink-0 flex-col gap-2.5 max-md:col-span-2 max-md:mt-3 sm:flex-row sm:flex-wrap md:flex-nowrap ${folded}`}
+				>
 					{event.cards.map((card) => (
 						<FreeCardTile key={`card-${card.id}`} card={card} eventName={name} />
 					))}
@@ -115,10 +148,15 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
  * event's row and each race of a Legend Race event (LegendRaceEventRow).
  * Nothing when it pays nothing.
  */
-export function EventRewards({ rewards }: { rewards: string[] }) {
+export function EventRewards({ rewards, id, className = "" }: {
+	rewards: string[]
+	/** The story row's "Rewards" toggle names it (aria-controls). */
+	id?: string
+	className?: string
+}) {
 	if (rewards.length === 0) return null
 	return (
-		<div className="mt-2 flex flex-wrap items-center gap-1.5">
+		<div id={id} className={`mt-2 flex flex-wrap items-center gap-1.5 ${className}`}>
 			<span className="mr-0.5 text-xs font-semibold text-gray-400">Event rewards</span>
 			{rewards.map((reward) => (
 				<span
