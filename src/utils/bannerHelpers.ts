@@ -346,6 +346,27 @@ export function bannerTargetFields(
 }
 
 /**
+ * What a planner dropdown finds a banner by, beside its own name (Daptrius,
+ * board "Design Parity with the Encyclopedia", part 4): every uma or card on
+ * it, the SR and R rate-ups included, by name and by game ID. A banner's name
+ * is written by hand and names only some of what it carries, so "maruzensky"
+ * missed the select banners she is one of ten on, and "30107" found nothing.
+ *
+ * An uma's game ID starts with her 4-digit character ID (100101 is 1001), and
+ * nameMatches() finds a word anywhere in a term, so typing the character ID
+ * finds every banner with one of her outfits.
+ *
+ * Narrowed on the row's KIND, as isRecommendedBanner() is. A step-up has no
+ * featured cards (its candidates are the back catalogue), so only its name.
+ */
+export function bannerSearchTerms(banner: PlannableBanner, type: BannerRowType): string[] {
+	if (type === "StepUp") return []
+	const featured: Array<{ name: string; game_id?: number | null }> =
+		type === "Uma" ? (banner as BannerUma).umas : allRateUps(banner as BannerSupport)
+	return featured.flatMap(({ name, game_id }) => (game_id == null ? [name] : [name, String(game_id)]))
+}
+
+/**
  * Whether a banner is still selectable — its window has not closed yet.
  *
  * All three kinds carry the same `banner_timeline`, so this is one rule rather

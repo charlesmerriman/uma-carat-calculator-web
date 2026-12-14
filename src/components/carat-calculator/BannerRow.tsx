@@ -33,6 +33,7 @@ import { formatDate } from "../../utils/dateFormat"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { timelineFocusHref } from "../../utils/timelineFocus"
 import {
+	bannerSearchTerms,
 	bannerKey,
 	bannerTargetFields,
 	bannersForRowType,
@@ -44,6 +45,7 @@ import {
 	comparePlannedBanners,
 	plannedBannerTimeline,
 } from "../../utils/bannerHelpers"
+import { nameMatches } from "../../utils/searchText"
 import type {
 	BannerKey,
 	BannerRowType,
@@ -538,6 +540,11 @@ export const BannerRow = ({
 					: null
 			}
 			onChange={handleBannerSelect}
+			// Its name, or anything on it: an uma's or card's name or game ID
+			// (bannerSearchTerms), matched the site's one way (nameMatches).
+			filterOption={(option, input) =>
+				nameMatches(input, option.label, ...bannerSearchTerms(option.data.value, bannerType))
+			}
 			formatOptionLabel={(option) => {
 				const planned = alreadyPlannedBannerKeys.has(optionKey(option))
 				return (
