@@ -671,3 +671,12 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 
 /* A window with another open over it (the picker under the compare). */
 .tt-game[hidden] { display: none; }
+
+/* A window that only asks: one centred line over its two buttons. */
+.g-confirm { padding: 0.6rem 0.4rem 0.3rem; font-size: 0.92rem; font-weight: 800; line-height: 1.5; text-align: center; color: var(--ink); }
+/* Train next: the one line that says what the figures are, and a strategy a race-mate already runs. */
+.g-gap__note { margin: 0 0.2rem 0.7rem; }
+.g-gap__with .g-chip small { font-weight: 800; color: var(--ink-2); }
+/* A button with nothing to do keeps its shape; only its label goes quiet, as a switch's does. */
+.g-btn:disabled { cursor: not-allowed; color: #b5a48f; }
+.g-btn:disabled svg { color: #b5a48f; }

@@ -1,0 +1,48 @@
+/**
+ * The bar under the navbar: the site's own, as on /app/pvp, following the
+ * theme. The PvP switch at the left; the lineup toggle (Current, Goal) in the
+ * middle once the planner is up; the class the page follows and the save
+ * state at the right.
+ */
+
+import type { ReactNode } from "react"
+import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
+import type { TrialsLineupKind } from "../../types/teamTrials"
+import { PvpSwitch } from "../pvp/PvpSwitch"
+import { BAR_PILLS, barPill } from "../pvp/pvpSwitchParts"
+import { SaveStatus } from "../pvp/SaveStatus"
+
+const LINEUPS: Array<{ key: TrialsLineupKind; label: string }> = [
+	{ key: "current", label: "Current lineup" },
+	{ key: "goal", label: "Goal lineup" },
+]
+
+export function TrialsBar({ which, onWhich, classText, saveState, hasLineup = false }: {
+	/** The lineup on the board, and its toggle. Left out while the page loads. */
+	which?: TrialsLineupKind
+	onWhich?: (kind: TrialsLineupKind) => void
+	classText?: ReactNode
+	saveState?: PvpTeamsSaveState
+	hasLineup?: boolean
+}) {
+	return (
+		<div data-popup-top-bar="" className="border-y border-gray-700/60 bg-gray-950/40 md:bg-gray-950 md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
+			<div className="mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2">
+				<PvpSwitch page="team-trials" className="md:col-start-1 md:justify-self-start" />
+				{which && onWhich && (
+					<div className={`${BAR_PILLS} md:col-start-2`} role="group" aria-label="Lineup">
+						{LINEUPS.map(({ key, label }) => (
+							<button key={key} type="button" aria-pressed={which === key} className={barPill(which === key)} onClick={() => onWhich(key)}>
+								{label}
+							</button>
+						))}
+					</div>
+				)}
+				<p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-400 md:col-start-3 md:justify-self-end md:pr-2">
+					{classText}
+					{saveState && <SaveStatus mode="account" saveState={saveState} hasTeam={hasLineup} />}
+				</p>
+			</div>
+		</div>
+	)
+}
