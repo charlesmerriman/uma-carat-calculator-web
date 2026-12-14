@@ -452,6 +452,17 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-log__head div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .g-log .g-fig b { font-size: 1.15rem; }
 .g-log .g-table td .g-gauge { min-width: 6rem; }
+/* How a finished week ended: a select wearing a chip's clothes, so the column reads like the rest of the page's chips. */
+.g-log__end { min-height: 1.7rem; padding: 0 0.5rem; border-radius: 999px; border: 1.5px solid #dcd3c2; background: #fff; font: inherit; font-size: 0.72rem; font-weight: 900; color: var(--ink); }
+.g-log__end[data-tone="good"] { border-color: #a5dc5a; background: #efface; color: #2f7d00; }
+.g-log__end[data-tone="warn"] { border-color: #ff9dbb; background: #ffe6ee; color: #c2185b; }
+.g-log__end:focus-visible { outline: 2px solid #5db60a; outline-offset: 1px; }
+.g-log__del { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 9px; border: 0; background: none; color: var(--ink-2); }
+.g-log__del:hover, .g-log__del:focus-visible { background: #ffe6ee; color: #c2185b; outline: none; }
+.g-log__del svg { width: 1rem; height: 1rem; }
+/* "Add a match": the selects and boxes share one right edge, wider than a slot window's target box. */
+.g-matchform .g-field .g-input { width: 13rem; }
+.g-matchform select.g-input { text-align: left; }
 
 /* ---------- Dialogs: the green header, the white body, the buttons on a lavender foot ---------- */
 .g-shade { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(34, 28, 64, 0.66); }

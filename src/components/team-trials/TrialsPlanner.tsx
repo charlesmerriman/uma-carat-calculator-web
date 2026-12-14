@@ -17,9 +17,10 @@
  */
 
 import { useMemo, useState } from "react"
-import { ArrowLeftRight, ChevronsUp, ClipboardCheck, Copy, Dumbbell, Users } from "lucide-react"
+import { ArrowLeftRight, CalendarDays, ChevronsUp, ClipboardCheck, Copy, Dumbbell, Users } from "lucide-react"
 import type { TrialsLineups } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
+import { useTeamTrialsWeeks } from "../../services/teamTrialsQueries"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import type { TeamTrialsRules, TrialsLineupKind, TrialsPlace, TrialsRaces, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
@@ -45,6 +46,7 @@ import { TrialsBoard } from "./TrialsBoard"
 import { TrialsPicker } from "./TrialsPicker"
 import { RankEmblem, TitleBar, TrialsStage } from "./TrialsStage"
 import { TrialsTabs, type TrialsTab } from "./TrialsTabs"
+import { WeeklyLog } from "./WeeklyLog"
 
 /** The (i) on the title bar: the score table, from any tab. */
 function InfoButton({ onClick }: { onClick: () => void }) {
@@ -55,7 +57,7 @@ function InfoButton({ onClick }: { onClick: () => void }) {
 	)
 }
 
-type TabKey = "lineup" | "check" | "train"
+type TabKey = "lineup" | "check" | "train" | "log"
 
 export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups, saveState, className, onLineup }: {
 	rules: TeamTrialsRules
@@ -94,6 +96,20 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 		[rules, current, perRace, book, veterans, umas]
 	)
 	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])
+
+	// The Weekly log: read here, not in its tab, because the tab's cell shows this week's best.
+	const log = useTeamTrialsWeeks(true)
+	const thisWeek = log.data?.weeks.find((week) => week.week_start === log.data.this_week)
+	// Who "Top runner" offers: the Current lineup's umas, each once, in board order.
+	const runners = useMemo(() => {
+		const ids = new Set(TRIALS_RACES.flatMap((race) => current[race.key]).flatMap((slot) => (slot ? [slot.uma] : [])))
+		return [...ids].map((id) => ({ id, name: book.umasById.get(id)?.name ?? "Unknown uma" }))
+	}, [current, book])
+	// The game's classes by name, lowest first.
+	const classNames = useMemo(
+		() => rules.classes.map((entry) => entry.team_class).sort((a, b) => a - b).map((number) => `Class ${number}`),
+		[rules]
+	)
 
 	const openPlace = (place: TrialsPlace) => {
 		// An empty place goes straight to the picker; a filled one opens (or closes) her window.
@@ -138,6 +154,7 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 		},
 		{ key: "check", icon: ClipboardCheck, label: "Score check", narrow: "Check", figure: String(found.length), note: "to look at" },
 		{ key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: String(gaps.length), note: gaps.length === 1 ? "slot under your level" : "slots under your level" },
+		{ key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: thisWeek ? formatPoints(thisWeek.best_score) : "No match", note: "this week" },
 	]
 	const info = <InfoButton onClick={() => setRulesOpen(true)} />
 	const gain = goal.then - goal.now
@@ -241,6 +258,24 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 							</header>
 							<div className="g-body">
 								<TrainNext gaps={gaps} book={book} average={average} />
+							</div>
+						</>
+					)}
+					{tab === "log" && (
+						<>
+							<header className="g-head">
+								<TitleBar info={info} />
+							</header>
+							<div className="g-body">
+								<WeeklyLog
+									log={log.data ?? null}
+									status={log.isError ? "error" : log.data ? "ready" : "loading"}
+									onRetry={() => void log.refetch()}
+									umasById={book.umasById}
+									runners={runners}
+									classNames={classNames}
+									className={className}
+								/>
 							</div>
 						</>
 					)}

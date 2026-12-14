@@ -2335,6 +2335,13 @@ left on both PvP pages; the switch is drawn only for a reader who can open Team 
   player's fifteen best evaluations. All four strategies are listed with the race-mates' ones
   marked; none is left out. The umas listed are the catalogue's starting letters, never a pick
   from the player's bench.
+- **The Weekly log holds a week's BEST match, one row a week** (`WeeklyLog.tsx`, `MatchWindow.tsx`;
+  the rules are `utils/teamTrialsWeeks.ts`). A week turns on Monday at 15:00 UTC and is named
+  by that Monday; the API says which week is running (`this_week`), and `weekStart()` is the
+  same rule for a moment the page has to place itself (a match file's date). Every way a
+  match reaches the log goes through `addMatch`: it always counts, and replaces the row's
+  figures only when it beat them. A row is saved whole, so Undo after a remove sends the
+  row back as it was.
 
 ## Rankings page (`components/rankings/`)
 
