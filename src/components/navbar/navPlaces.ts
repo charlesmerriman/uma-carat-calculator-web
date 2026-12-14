@@ -47,7 +47,8 @@ export interface NavPlace {
 export const NAV_PLACES: readonly NavPlace[] = [
 	{ id: "calculator", label: "Calculator", to: "/app", icon: Calculator, isOpen: isCalculatorScreen },
 	{ id: "timeline", label: "Timeline", to: "/app/timeline", icon: CalendarDays, isOpen: isTimelineScreen },
-	{ id: "pvp", label: "PvP", to: "/app/pvp", icon: Swords, isOpen: (pathname) => pathname === "/app/pvp" },
+	// Two pages: the event guides and the Team Trials planner, switched by the bar under the navbar (pvp/PvpSwitch.tsx).
+	{ id: "pvp", label: "PvP", to: "/app/pvp", icon: Swords, isOpen: (pathname) => pathname === "/app/pvp" || pathname === "/app/team-trials" },
 	{ id: "encyclopedia", label: "Encyclopedia", to: UMA_LIST_PATH, icon: BookOpen, isOpen: isEncyclopediaPath },
 	{ id: "rankings", label: "Rankings", to: "/app/rankings", icon: ListOrdered, isOpen: (pathname) => pathname === "/app/rankings" },
 	{ id: "admin", label: "Admin", to: ADMIN_PANEL_PATH, icon: Wrench, isOpen: isAdminPath, gate: "admin", desktopOnly: true },

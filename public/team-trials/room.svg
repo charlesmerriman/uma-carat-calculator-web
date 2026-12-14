@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" preserveAspectRatio="xMidYMid slice">
+	<!-- The team room behind the Aces, drawn flat: wall, window, whiteboard, lockers. A drawing for the
+	     prototype, standing where the game shows its 3D room. -->
+	<defs>
+		<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf4df"/><stop offset="1" stop-color="#f0dcb4"/></linearGradient>
+		<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="0.7" stop-color="#eaf8ff"/><stop offset="1" stop-color="#f6fff0"/></linearGradient>
+		<linearGradient id="locker" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9d3da"/><stop offset="1" stop-color="#aebac4"/></linearGradient>
+		<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9cf9c"/><stop offset="1" stop-color="#d9b77c"/></linearGradient>
+		<radialGradient id="glow" cx="0.5" cy="0.4" r="0.6"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+		<linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+	</defs>
+	<rect width="1200" height="340" fill="url(#wall)"/>
+	<!-- ceiling line -->
+	<rect width="1200" height="16" fill="#fffaf0"/>
+	<rect y="16" width="1200" height="5" fill="#e6d3aa"/>
+	<!-- the window -->
+	<rect x="402" y="42" width="396" height="196" rx="5" fill="#e3d6ba"/>
+	<rect x="412" y="52" width="376" height="176" fill="url(#sky)"/>
+	<path d="M412 190 q60 -34 120 -8 t110 -10 t146 -6 V228 H412z" fill="#bfe3a4"/>
+	<path d="M412 204 q90 -22 180 -4 t196 -8 V228 H412z" fill="#a5d488"/>
+	<ellipse cx="520" cy="92" rx="44" ry="12" fill="#fff" opacity="0.9"/><ellipse cx="552" cy="84" rx="30" ry="11" fill="#fff" opacity="0.9"/>
+	<ellipse cx="700" cy="118" rx="36" ry="9" fill="#fff" opacity="0.85"/>
+	<rect x="534" y="52" width="9" height="176" fill="#efe5cf"/><rect x="657" y="52" width="9" height="176" fill="#efe5cf"/>
+	<rect x="412" y="134" width="376" height="7" fill="#efe5cf"/>
+	<rect x="392" y="236" width="416" height="12" rx="3" fill="#efe2c4"/>
+	<rect x="402" y="42" width="396" height="196" rx="5" fill="url(#glow)"/>
+	<!-- the whiteboard -->
+	<rect x="78" y="62" width="250" height="150" rx="5" fill="#c9b78f"/>
+	<rect x="86" y="70" width="234" height="134" fill="#fdfefe"/>
+	<path d="M104 96 h120 M104 114 h168 M104 132 h92" stroke="#9ec3e6" stroke-width="5" stroke-linecap="round"/>
+	<path d="M104 160 q20 -22 40 0 t40 0 t40 0" stroke="#f3a5b8" stroke-width="5" fill="none" stroke-linecap="round"/>
+	<circle cx="290" cy="92" r="7" fill="#ff8f6b"/><circle cx="290" cy="114" r="7" fill="#8fd16a"/><circle cx="290" cy="136" r="7" fill="#6fb4f0"/>
+	<rect x="150" y="212" width="106" height="8" rx="3" fill="#b9a67d"/>
+	<!-- a poster and the clock -->
+	<rect x="848" y="66" width="74" height="100" rx="3" fill="#fff"/><rect x="854" y="72" width="62" height="52" fill="#ffd9a0"/><path d="M858 136 h54 M858 148 h38" stroke="#d9c9a6" stroke-width="5" stroke-linecap="round"/>
+	<circle cx="364" cy="52" r="0" fill="none"/>
+	<!-- lockers -->
+	<rect x="962" y="34" width="238" height="306" fill="#9fabb5"/>
+	<g fill="url(#locker)"><rect x="968" y="40" width="72" height="300"/><rect x="1046" y="40" width="72" height="300"/><rect x="1124" y="40" width="76" height="300"/></g>
+	<g stroke="#8e9aa5" stroke-width="3" stroke-linecap="round"><path d="M986 62 h36 M986 72 h36 M986 82 h36 M1064 62 h36 M1064 72 h36 M1064 82 h36 M1142 62 h36 M1142 72 h36 M1142 82 h36"/></g>
+	<g fill="#7f8b96"><rect x="1026" y="170" width="6" height="22" rx="3"/><rect x="1104" y="170" width="6" height="22" rx="3"/><rect x="1182" y="170" width="6" height="22" rx="3"/></g>
+	<!-- the rail and the lower wall -->
+	<rect y="262" width="962" height="78" fill="url(#wood)"/>
+	<rect y="256" width="962" height="8" fill="#f6e7c4"/>
+	<rect y="264" width="962" height="3" fill="#cdb07a"/>
+	<!-- daylight across the room -->
+	<path d="M420 238 L160 340 H520 L640 238z" fill="url(#shaft)"/>
+	<path d="M660 238 L620 340 H900 L790 238z" fill="url(#shaft)"/>
+</svg>

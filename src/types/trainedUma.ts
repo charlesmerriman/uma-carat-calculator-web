@@ -40,6 +40,12 @@ export interface TrainedUma extends VeteranInput {
 	memo: string
 	/** Another player's veteran (a rental), from the game. */
 	is_borrowed: boolean
+	/**
+	 * The strategy she was trained on, the game's 1..4 (Front, Pace, Late,
+	 * End), from an import; null for a hand entry. Team Trials starts her on
+	 * it. Absent from an API older than the field.
+	 */
+	running_style?: number | null
 	/** When the game says she finished training (ISO), null for a hand entry. The list's order. */
 	trained_at: string | null
 	/** Whether the raw game object is kept (GET /trained-umas/<id> sends it as `game_data`). */

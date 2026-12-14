@@ -113,6 +113,7 @@ import {
 } from "../../utils/pvpGuide"
 import { PvpGuideView } from "./PvpGuideView"
 import { PvpEarlyAccess } from "./PvpEarlyAccess"
+import { PvpSwitch } from "./PvpSwitch"
 import { guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
 import { SupportTile, UmaTile } from "./PvpTiles"
 import { TeamBuilder } from "./TeamBuilder"
@@ -775,20 +776,25 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 			    words, so Previous and Next show their arrows alone and the toggle
 			    says "Show past"; each keeps its full words as its name. */}
 			<div className="mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2">
-				{hasPast && (
-					<button
-						type="button"
-						aria-label={showPast ? "Hide past events" : "Show past events"}
-						className={`${controlButtonClass} w-full md:col-start-1 md:w-auto md:justify-self-start`}
-						onClick={onTogglePast}
-					>
-						<History className="h-4 w-4 text-brand" />
-						<span>
-							{showPast ? "Hide past" : "Show past"}
-							<span className="md:max-lg:hidden"> events</span>
-						</span>
-					</button>
-				)}
+				{/* The first column: the PvP switch (Events, Team Trials; drawn only for
+				    a reader who can open Team Trials, PvpSwitch.tsx) and the past toggle. */}
+				<div className="flex flex-col items-stretch gap-2 md:col-start-1 md:flex-row md:items-center md:justify-self-start">
+					<PvpSwitch page="events" />
+					{hasPast && (
+						<button
+							type="button"
+							aria-label={showPast ? "Hide past events" : "Show past events"}
+							className={`${controlButtonClass} w-full md:w-auto`}
+							onClick={onTogglePast}
+						>
+							<History className="h-4 w-4 text-brand" />
+							<span>
+								{showPast ? "Hide past" : "Show past"}
+								<span className="md:max-lg:hidden"> events</span>
+							</span>
+						</button>
+					)}
+				</div>
 				<div className="flex items-center justify-center gap-2 md:col-start-2">
 					<button
 						type="button"

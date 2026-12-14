@@ -2275,6 +2275,39 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 - **Notes** (`TeamNotes.tsx`): ten per team, read-only until the pen, `==red==` and line breaks
   kept, the eraser's Undo in a toast. Colours are the `--color-note-*` tokens.
 
+## Team Trials page (`components/team-trials/`, `/app/team-trials`)
+
+The PvP place's second page (plan: `notes/team-trials-plan.md` in the notes repo). The bar
+under the navbar is the site's own, with `pvp/PvpSwitch.tsx` (Events, Team Trials) at its
+left on both PvP pages; the switch is drawn only for a reader who can open Team Trials
+(`useTeamTrialsOpen`, early access for now).
+
+- **Below the bar the page is drawn the game's way and keeps the game's colours on every
+  theme** (owner, 2026-12-11). `teamTrials.css` is the page's own stylesheet, scoped under
+  `.tt-game`, its palette custom properties of that class and not theme tokens. A window is
+  portalled to the body, so it wears `.tt-game` itself (`GAME_ROOT`). The only thing borrowed
+  from the theme is `--color-style-*`, so colour-blind mode still applies. The page is a lazy
+  chunk, so the stylesheet loads with it.
+- **`RoundPortrait` is the page's one uma drawing and the listed exception to `FramedUma`**:
+  one borderless bust drawn twice (clipped inside the ring, and its top over it), with the
+  game's pins. Sizes are a share of `--s`. The art is `public/team-trials/`: 48 rank badges
+  (named by `gradeLabel`, `+` spelled `p`), 75 Team Rank icons and 12 frames (by the rules'
+  `step` and `group`), four strategy icons, and the room (a drawing).
+- **The rules are a parameter.** `GET /team-trials/rules` (`useTeamTrialsRules`) feeds every
+  sum; `utils/teamTrialsRating.ts` holds the formula: per runner, `floor(evaluation ×
+  distance rate × surface rate × strategy rate)`, in whole numbers (BigInt), summed. Its test
+  holds the owner's real team to the game's 284,204.
+- **A lineup is ids only and is saved whole.** `utils/teamTrialsLineup.ts` holds every edit as
+  a function from lineup to lineup (place, trade places, make Ace, remove, set a strategy or a
+  target) and reads a slot as a veteran, a "stronger" goal or a plan through `slotSubject`
+  with a `TrialsBook` (the catalogue's umas and the player's veterans). One character runs
+  once on the whole team: placing her again moves her and the two trade. `hooks/useTrialsLineups.ts`
+  debounces one whole-lineup PUT per burst of edits and sends a waiting save when the page
+  is left.
+- **The class is read, never chosen**: `runnersPerRace` takes the account's class NAME
+  (`team_trials_rank`) and the rules' class table; a guest or an unreadable name gets three.
+- Under 768px the board is five columns of portraits and a slot's window is a bottom sheet.
+
 ## Rankings page (`components/rankings/`)
 
 Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; the redesign
