@@ -1,12 +1,13 @@
 /**
- * The Team Trials planner's routes: the game's rule tables (public) and a
- * signed-in player's two lineups. Shapes and refusals:
- * backend/docs/api-reference.md ("/team-trials/rules", "/team-trials/lineups").
+ * The Team Trials planner's routes: the game's rule tables (public), a
+ * signed-in player's two lineups and their weekly log. Shapes and refusals:
+ * backend/docs/api-reference.md ("/team-trials/rules", "/team-trials/lineups",
+ * "/team-trials/weeks").
  * Raw Responses, like the other fetch modules; services/teamTrialsQueries.ts
  * reads them.
  */
 import { authHeaders } from "./authToken"
-import type { TrialsLineupKind, TrialsRaces } from "../types/teamTrials"
+import type { TrialsLineupKind, TrialsRaces, TrialsWeekInput } from "../types/teamTrials"
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -35,4 +36,21 @@ export function teamTrialsLineupPut(kind: TrialsLineupKind, races: TrialsRaces):
 		headers: jsonHeaders(),
 		body: JSON.stringify({ races }),
 	})
+}
+
+export function teamTrialsWeeksFetch(): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/weeks`, { method: "GET", headers: jsonHeaders() })
+}
+
+/** Save one week's row WHOLE. `week` is its Monday ("2026-12-14"). */
+export function teamTrialsWeekPut(week: string, row: TrialsWeekInput): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/weeks/${week}`, {
+		method: "PUT",
+		headers: jsonHeaders(),
+		body: JSON.stringify(row),
+	})
+}
+
+export function teamTrialsWeekDelete(week: string): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/weeks/${week}`, { method: "DELETE", headers: jsonHeaders() })
 }

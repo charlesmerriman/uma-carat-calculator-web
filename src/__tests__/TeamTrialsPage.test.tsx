@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
-import type { TrialsLineupsPayload, TrialsRaces } from "../types/teamTrials"
+import type { TrialsLineupsPayload, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 
@@ -60,6 +60,10 @@ let veterans: TrainedUma[] = []
 let saved: TrialsLineupsPayload = { current: null, goal: null }
 /** Every PUT's body, by lineup kind. */
 let puts: Array<{ kind: string; races: TrialsRaces }> = []
+/** The weekly log the server holds, and every request that changed it. */
+let weeks: TrialsWeek[] = []
+let weekCalls: Array<{ method: string; week: string; row?: TrialsWeekInput }> = []
+const THIS_WEEK = "2026-12-14"
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
@@ -70,6 +74,8 @@ beforeEach(() => {
 	veterans = []
 	saved = { current: null, goal: null }
 	puts = []
+	weeks = []
+	weekCalls = []
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
@@ -80,6 +86,17 @@ beforeEach(() => {
 			const races = (JSON.parse(String(init.body)) as { races: TrialsRaces }).races
 			puts.push({ kind: put[1], races })
 			return json({ kind: put[1], updated_at: "2026-12-14T00:00:00Z", races })
+		}
+		if (path.endsWith("/team-trials/weeks")) return json({ this_week: THIS_WEEK, weeks })
+		const week = /\/team-trials\/weeks\/(\d{4}-\d{2}-\d{2})$/.exec(path)
+		if (week && init?.method === "PUT") {
+			const row = JSON.parse(String(init.body)) as TrialsWeekInput
+			weekCalls.push({ method: "PUT", week: week[1], row })
+			return json({ ...row, week_start: week[1], updated_at: "2026-12-14T00:00:00Z" })
+		}
+		if (week && init?.method === "DELETE") {
+			weekCalls.push({ method: "DELETE", week: week[1] })
+			return Promise.resolve(new Response(null, { status: 204 }))
 		}
 		return json({ error: "Not found" }, 404)
 	})
@@ -450,5 +467,89 @@ describe("Train next", () => {
 		show()
 		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
 		expect(screen.getByText(/Add a veteran with an evaluation/)).toBeInTheDocument()
+	})
+})
+
+describe("the Weekly log", () => {
+	const logged = (over: Partial<TrialsWeek> = {}): TrialsWeek => ({
+		week_start: "2026-12-07", class_name: "Class 6", best_score: 512640, races_won: 5, matches: 5,
+		top_uma: 1, top_score: 43110, ended: "", updated_at: "2026-12-08T00:00:00Z", ...over,
+	})
+
+	it("lists each week's best match, and the tab carries this week's", async () => {
+		weeks = [logged({ week_start: THIS_WEEK, best_score: 498200, races_won: 3, matches: 2 }), logged({ ended: "stayed" })]
+		show()
+		const tab = await screen.findByRole("tab", { name: "Weekly log" })
+		await waitFor(() => expect(tab).toHaveTextContent("498,200"))
+		fireEvent.click(tab)
+		const rows = within(screen.getByRole("table")).getAllByRole("row")
+		// The running week first: it says Running, and has no "ended" to set.
+		expect(rows[1]).toHaveTextContent("2026/12/14Class 6498,2003 of 52Oguri Cap43,110Running")
+		expect(within(rows[2]).getByRole("combobox", { name: "How the week of 2026/12/7 ended" })).toHaveValue("stayed")
+		expect(rows[2]).toHaveTextContent("Stayed in Class 6")
+	})
+
+	it("says so when nothing is logged, and adds a first match by hand", async () => {
+		saved = lineup({ long: [newSlot(1, "pace"), null, null] })
+		show()
+		const tab = await screen.findByRole("tab", { name: "Weekly log" })
+		await waitFor(() => expect(tab).toHaveTextContent("No match"))
+		fireEvent.click(tab)
+		expect(await screen.findByText("No weeks logged yet.")).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole("button", { name: "Add a match" }))
+		const window = screen.getByRole("dialog", { name: "Add a match" })
+		// Nothing to add until the match has points.
+		expect(within(window).getByRole("button", { name: "Add match" })).toBeDisabled()
+		// The account's class is the default, and the lineup's umas are who can be the top runner.
+		expect(within(window).getByRole("combobox", { name: "Class" })).toHaveValue("Class 6")
+		fireEvent.change(within(window).getByRole("textbox", { name: "Match points" }), { target: { value: "512,640" } })
+		fireEvent.change(within(window).getByRole("combobox", { name: "Races won" }), { target: { value: "4" } })
+		fireEvent.change(within(window).getByRole("combobox", { name: "Top runner" }), { target: { value: "1" } })
+		fireEvent.change(within(window).getByRole("textbox", { name: "Her points" }), { target: { value: "43110" } })
+		fireEvent.click(within(window).getByRole("button", { name: "Add match" }))
+
+		await waitFor(() => expect(weekCalls).toHaveLength(1))
+		expect(weekCalls[0]).toEqual({
+			method: "PUT", week: THIS_WEEK,
+			row: { class_name: "Class 6", best_score: 512640, races_won: 4, matches: 1, top_uma: 1, top_score: 43110, ended: "" },
+		})
+		// The window closes, and the row and the tab's figure come from the save's answer.
+		await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add a match" })).not.toBeInTheDocument())
+		expect(within(screen.getByRole("table")).getByText("512,640")).toBeInTheDocument()
+		expect(screen.getByRole("tab", { name: "Weekly log" })).toHaveTextContent("512,640")
+	})
+
+	it("counts a lower match without replacing the week's best, and says so before it is added", async () => {
+		weeks = [logged({ week_start: THIS_WEEK, matches: 2 })]
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: "Weekly log" }))
+		fireEvent.click(await screen.findByRole("button", { name: "Add a match" }))
+		const window = screen.getByRole("dialog", { name: "Add a match" })
+		// The week has its class already, so the window does not ask for one.
+		expect(within(window).queryByRole("combobox", { name: "Class" })).not.toBeInTheDocument()
+		fireEvent.change(within(window).getByRole("textbox", { name: "Match points" }), { target: { value: "480000" } })
+		expect(within(window).getByText("The week's best stays 512,640.")).toBeInTheDocument()
+		fireEvent.click(within(window).getByRole("button", { name: "Add match" }))
+		await waitFor(() => expect(weekCalls).toHaveLength(1))
+		expect(weekCalls[0].row).toMatchObject({ best_score: 512640, races_won: 5, matches: 3, top_uma: 1 })
+	})
+
+	it("marks how a finished week ended, and removes a week", async () => {
+		weeks = [logged({ class_name: "Class 5" })]
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: "Weekly log" }))
+		const ended = await screen.findByRole("combobox", { name: "How the week of 2026/12/7 ended" })
+		expect(within(ended).getAllByRole("option").map((option) => option.textContent)).toEqual([
+			"Not set", "Up to Class 6", "Stayed in Class 5", "Down to Class 4",
+		])
+		fireEvent.change(ended, { target: { value: "up" } })
+		await waitFor(() => expect(weekCalls).toHaveLength(1))
+		expect(weekCalls[0].row).toMatchObject({ ended: "up", best_score: 512640, matches: 5 })
+
+		fireEvent.click(screen.getByRole("button", { name: "Remove the week of 2026/12/7" }))
+		await waitFor(() => expect(weekCalls).toHaveLength(2))
+		expect(weekCalls[1]).toEqual({ method: "DELETE", week: "2026-12-07" })
+		expect(await screen.findByText("No weeks logged yet.")).toBeInTheDocument()
 	})
 })

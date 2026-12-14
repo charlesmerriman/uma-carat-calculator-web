@@ -120,3 +120,34 @@ export interface TrialsLineupPayload {
 
 /** GET /team-trials/lineups: a kind never saved is null. */
 export type TrialsLineupsPayload = Record<TrialsLineupKind, TrialsLineupPayload | null>
+
+/** How a finished week left the player's class. Blank while the week runs, or when nobody said. */
+export type TrialsWeekEnd = "" | "up" | "stayed" | "down"
+
+/**
+ * One week of the log: the BEST match of that week, since only a week's best
+ * counts toward the class. `week_start` is the Monday the week opened on
+ * ("2026-12-14"); the week itself turns at 15:00 UTC that day.
+ */
+export interface TrialsWeek {
+	week_start: string
+	class_name: string
+	best_score: number
+	/** Of the match's five races. Null when it was not written down. */
+	races_won: number | null
+	matches: number
+	/** The trainee (an uma id) who scored most in that match, and her points. */
+	top_uma: number | null
+	top_score: number | null
+	ended: TrialsWeekEnd
+	updated_at: string
+}
+
+/** What a save sends: the row whole, bar the two fields the server owns. */
+export type TrialsWeekInput = Omit<TrialsWeek, "week_start" | "updated_at">
+
+/** GET /team-trials/weeks: the running week's Monday, and every logged week, newest first. */
+export interface TrialsWeeksPayload {
+	this_week: string
+	weeks: TrialsWeek[]
+}
