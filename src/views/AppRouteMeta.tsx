@@ -38,7 +38,7 @@ interface RouteMeta {
 
 type AppPath =
 	| "/app" | "/app/timeline" | "/app/selectors" | "/app/legend-races" | "/app/pvp" | "/app/skills" | "/app/collection"
-	| "/app/rankings" | "/app/plans" | "/app/umas" | "/app/cards" | "/app/admin"
+	| "/app/rankings" | "/app/plans" | "/app/umas" | "/app/cards" | "/app/admin" | "/app/team-trials"
 
 const META: Record<AppPath, RouteMeta> = {
 	"/app": {
@@ -74,6 +74,12 @@ const META: Record<AppPath, RouteMeta> = {
 	"/app/collection": {
 		title: "Collection",
 		description: "Your Uma Musume veterans, with their stats, aptitudes and skills, to link to your PvP teams and CM runs.",
+	},
+	// Early access for now: noindex below, and not prerendered until the page
+	// opens to everyone (notes/team-trials-plan.md, PR 6).
+	"/app/team-trials": {
+		title: "Team Trials Planner",
+		description: "Lay out your fifteen Uma Musume Team Trials runners by race, from your own veterans or umas you plan to train, and see your Team Rank.",
 	},
 	// Open to everyone, prerendered and indexed since 2026-12-02 (the top of each
 	// list free, the rest for supporters: notes/rankings-public-plan.md).
@@ -210,6 +216,7 @@ export const AppRouteMeta = () => {
 		encyclopediaNoindex ||
 			path === "shared" ||
 			path === "/app/collection" ||
+			path === "/app/team-trials" ||
 			path === "/app/admin"
 	)
 	return null

@@ -43,6 +43,9 @@ import { AnimatePresence } from "framer-motion"
 const CommunityPlansPage = lazy(() => loadCommunityPlans().then((module) => ({ default: module.CommunityPlansPage })))
 // Staff only (notes/admin-mode-plan.md): a player's browser never fetches it.
 const AdminPanel = lazy(() => import("../components/admin/panel/AdminPanel"))
+// The Team Trials planner brings its own stylesheet (the game's look), so it
+// loads with the page, not with the app.
+const TeamTrialsPage = lazy(() => import("../components/team-trials/TeamTrialsPage").then((module) => ({ default: module.TeamTrialsPage })))
 
 /* The page area while the initial fetch is still out. Sized to roughly fill the
    space the calculator will occupy, so the footer doesn't ride up under the
@@ -278,6 +281,17 @@ export const ApplicationViews = () => (
 				element={
 					<Suspense fallback={<PageLoading />}>
 						<CommunityPlansPage />
+					</Suspense>
+				}
+			/>
+			{/* The PvP place's second page (notes/team-trials-plan.md). Early
+			    access for now, and noindex: not prerendered or in the sitemap
+			    until it opens to everyone. Static, so it outranks ":publicId". */}
+			<Route
+				path="team-trials"
+				element={
+					<Suspense fallback={<PageLoading />}>
+						<TeamTrialsPage />
 					</Suspense>
 				}
 			/>

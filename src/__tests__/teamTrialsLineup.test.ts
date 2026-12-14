@@ -1,0 +1,174 @@
+import { describe, expect, it } from "vitest"
+import { ALL_A, BLANK, RULES, makeBook, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
+import {
+	emptyRaces, isEmpty, makeAce, newSlot, normaliseRaces, placeRunner, placedCount, removeRunner, sameRaces, setStyle,
+	setTargets, sharedStyles, slotRating, slotSubject, teamRating, whereOnTeam,
+} from "../utils/teamTrialsLineup"
+import { trialsRace } from "../utils/teamTrialsRating"
+
+/**
+ * A lineup's edits and what each kind of slot counts (utils/teamTrialsLineup.ts).
+ * The hand-entry states are the plan's table, one test each
+ * (notes/team-trials-plan.md, "A veteran typed in by hand, and an empty Collection").
+ */
+
+const medium = trialsRace("medium")
+const dirt = trialsRace("dirt")
+
+// Umas 1 and 2 are two outfits of one character; 3 and 4 stand alone.
+const umas = [makeUma(1, { character_id: 1001 }), makeUma(2, { character_id: 1001 }), makeUma(3), makeUma(4, { apt: { ...ALL_A, dirt: 3, late: 8 } })]
+const veterans = [
+	makeVeteran(11, 1, { rank_score: 20000 }),
+	makeVeteran(12, 2, { rank_score: 15000 }),
+	makeVeteran(13, 3, { rank_score: 10000, apt: { ...ALL_A, turf: 6 } }),
+]
+const book = makeBook(umas, veterans)
+
+describe("what a slot counts", () => {
+	it("counts a linked veteran at her evaluation times the rates", () => {
+		expect(slotRating(RULES, newSlot(3, "pace", 13), medium, book)).toBe(9000)
+	})
+
+	it("counts a plan as nothing on the current lineup, and her target on the goal", () => {
+		const plan = { ...newSlot(4, "late"), target_score: 20000 }
+		expect(slotSubject(plan, dirt, book).kind).toBe("plan")
+		expect(slotRating(RULES, plan, dirt, book)).toBe(0)
+		// Uma 4 starts with Dirt E (50%) and Late S (102%): 20,000 × 100% × 50% × 102%.
+		expect(slotRating(RULES, plan, dirt, book, true)).toBe(10200)
+	})
+
+	it("counts a plan with no target as nothing, even on the goal", () => {
+		expect(slotRating(RULES, newSlot(4, "late"), dirt, book, true)).toBe(0)
+	})
+
+	it("counts the same uma, stronger, at her target and her target letters on the goal only", () => {
+		const stronger = { ...newSlot(3, "pace", 13), target_score: 12000, target_surface: 7 }
+		expect(slotSubject(stronger, medium, book).kind).toBe("stronger")
+		expect(slotRating(RULES, stronger, medium, book)).toBe(9000)
+		expect(slotRating(RULES, stronger, medium, book, true)).toBe(12000)
+	})
+
+	it("reads a veteran the Collection no longer has as a plan", () => {
+		const gone = newSlot(3, "pace", 999)
+		expect(slotSubject(gone, medium, book).kind).toBe("plan")
+		expect(slotRating(RULES, gone, medium, book)).toBe(0)
+	})
+})
+
+describe("a veteran typed in by hand", () => {
+	it("with a score and no grade counts her score times the rates", () => {
+		const hand = makeBook(umas, [makeVeteran(21, 3, { source: "manual", rank_grade: null, rank_score: 12345 })])
+		expect(slotRating(RULES, newSlot(3, "pace", 21), medium, hand)).toBe(12345)
+	})
+
+	it("with no score counts 0, like a plan", () => {
+		const hand = makeBook(umas, [makeVeteran(21, 3, { source: "manual", rank_grade: null, rank_score: null })])
+		const slot = newSlot(3, "pace", 21)
+		expect(slotSubject(slot, medium, hand).kind).toBe("veteran")
+		expect(slotSubject(slot, medium, hand).score).toBeNull()
+		expect(slotRating(RULES, slot, medium, hand)).toBe(0)
+	})
+
+	it("with a blank aptitude leaves that rate out of the sum", () => {
+		const hand = makeBook(umas, [makeVeteran(21, 3, { source: "manual", rank_score: 10000, apt: { ...BLANK, turf: 6, pace: 7 } })])
+		// Medium is blank, Turf B is 90%, Pace A is 100%.
+		expect(slotRating(RULES, newSlot(3, "pace", 21), medium, hand)).toBe(9000)
+	})
+})
+
+describe("an empty Collection", () => {
+	it("still plans a full team that counts nothing yet", () => {
+		const nobody = makeBook(umas, [])
+		let races = emptyRaces()
+		races = placeRunner(races, { race: "medium", index: 0 }, newSlot(3, "pace"), nobody)
+		races = placeRunner(races, { race: "dirt", index: 0 }, newSlot(4, "late"), nobody)
+		expect(placedCount(races, 3)).toBe(2)
+		expect(teamRating(RULES, races, 3, nobody)).toBe(0)
+	})
+})
+
+describe("placeRunner", () => {
+	const at = (race: "medium" | "dirt" | "long", index: number) => ({ race, index })
+
+	it("fills an empty place", () => {
+		const races = placeRunner(emptyRaces(), at("medium", 1), newSlot(3, "pace", 13), book)
+		expect(races.medium[1]?.trained_uma).toBe(13)
+		expect(placedCount(races, 3)).toBe(1)
+	})
+
+	it("moves a runner who is already on the team, and the two trade places", () => {
+		let races = emptyRaces()
+		races = placeRunner(races, at("medium", 0), newSlot(1, "front", 11), book)
+		races = placeRunner(races, at("dirt", 0), newSlot(3, "pace", 13), book)
+		races = placeRunner(races, at("dirt", 0), newSlot(1, "front", 11), book)
+		expect(races.dirt[0]?.uma).toBe(1)
+		expect(races.medium[0]?.uma).toBe(3)
+		expect(placedCount(races, 3)).toBe(2)
+	})
+
+	it("treats another outfit of the same character as the same runner", () => {
+		let races = placeRunner(emptyRaces(), at("medium", 0), newSlot(1, "front", 11), book)
+		races = placeRunner(races, at("long", 2), newSlot(2, "pace", 12), book)
+		expect(races.medium[0]).toBeNull()
+		expect(races.long[2]?.uma).toBe(2)
+		expect(whereOnTeam(races, 1, book)).toEqual(at("long", 2))
+	})
+
+	it("replaces the runner in the place when the newcomer was not on the team", () => {
+		let races = placeRunner(emptyRaces(), at("medium", 0), newSlot(3, "pace", 13), book)
+		races = placeRunner(races, at("medium", 0), newSlot(4, "late"), book)
+		expect(races.medium[0]?.uma).toBe(4)
+		expect(placedCount(races, 3)).toBe(1)
+	})
+
+	it("never mutates the lineup it was given", () => {
+		const before = emptyRaces()
+		placeRunner(before, at("medium", 0), newSlot(3, "pace", 13), book)
+		expect(isEmpty(before)).toBe(true)
+	})
+})
+
+describe("the other edits", () => {
+	const start = placeRunner(
+		placeRunner(emptyRaces(), { race: "medium", index: 0 }, newSlot(3, "pace", 13), book),
+		{ race: "medium", index: 2 }, newSlot(4, "late"), book
+	)
+
+	it("makes a runner the Ace by trading with the Ace", () => {
+		const races = makeAce(start, { race: "medium", index: 2 })
+		expect(races.medium.map((slot) => slot?.uma ?? null)).toEqual([4, null, 3])
+		expect(makeAce(start, { race: "medium", index: 0 })).toBe(start)
+	})
+
+	it("removes a runner and leaves the places after her where they are", () => {
+		const races = removeRunner(start, { race: "medium", index: 0 })
+		expect(races.medium.map((slot) => slot?.uma ?? null)).toEqual([null, null, 4])
+	})
+
+	it("changes a strategy and drops the old strategy's target letter", () => {
+		const aimed = setTargets(start, { race: "medium", index: 2 }, { target_score: 19000, target_style: 8 })
+		const races = setStyle(aimed, { race: "medium", index: 2 }, "end")
+		expect(races.medium[2]).toMatchObject({ style: "end", target_score: 19000, target_style: null })
+	})
+
+	it("says which strategies a race's runners share", () => {
+		const shared = sharedStyles([newSlot(1, "end"), newSlot(3, "end"), newSlot(4, "pace")])
+		expect([...shared]).toEqual([["end", 2]])
+		expect(sharedStyles([newSlot(1, "end"), null, newSlot(4, "pace")]).size).toBe(0)
+	})
+
+	it("counts only the rows the class fields", () => {
+		expect(placedCount(start, 3)).toBe(2)
+		expect(placedCount(start, 1)).toBe(1)
+		expect(teamRating(RULES, start, 1, book)).toBe(9000)
+	})
+})
+
+describe("normaliseRaces", () => {
+	it("pads a short or missing race to three places", () => {
+		const races = normaliseRaces({ medium: [newSlot(3, "pace", 13)] })
+		expect(races.medium).toHaveLength(3)
+		expect(races.sprint).toEqual([null, null, null])
+		expect(sameRaces(normaliseRaces(null), emptyRaces())).toBe(true)
+	})
+})
