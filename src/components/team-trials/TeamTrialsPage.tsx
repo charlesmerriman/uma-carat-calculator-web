@@ -32,6 +32,7 @@ import { useMemo } from "react"
 import { Loader2 } from "lucide-react"
 import "./teamTrials.css"
 import { usePvpAccess } from "../../hooks/usePvpAccess"
+import { useAccount } from "../../services/AuthContext"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useTrialsLineups } from "../../hooks/useTrialsLineups"
 import { useCalculatorData } from "../../services/CalculatorContext"
@@ -69,6 +70,7 @@ function TrialsLoader() {
 	const veterans = useTrainedUmas(true)
 	const saved = useTrialsLineups(true)
 	const { userStatsData, teamTrialsRankData } = useCalculatorData()
+	const { account } = useAccount()
 
 	const book = useMemo<TrialsBook | null>(() => {
 		if (catalogue.status !== "ready" || !veterans.data) return null
@@ -115,6 +117,7 @@ function TrialsLoader() {
 	const className = teamTrialsRankData.find((rank) => rank.id === userStatsData?.team_trials_rank)?.name ?? null
 	return (
 		<TrialsPlanner
+			owner={account?.username ?? ""}
 			rules={rules.data}
 			book={book}
 			veterans={veterans.data}

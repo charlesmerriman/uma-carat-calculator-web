@@ -70,12 +70,15 @@ export function useTeamTrialsLineups(enabled: boolean) {
 		queryKey: teamTrialsKeys.lineups,
 		enabled,
 		staleTime: Infinity,
-		queryFn: async (): Promise<TrialsLineupsPayload> => {
-			const response = await teamTrialsLineupsFetch()
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your lineups didn't load."))
-			return (await response.json()) as TrialsLineupsPayload
-		},
+		queryFn: fetchTeamTrialsLineups,
 	})
+}
+
+/** Both lineups from the server. The hook above reads it; so does the Collection's import, to know what a match replaces. */
+export async function fetchTeamTrialsLineups(): Promise<TrialsLineupsPayload> {
+	const response = await teamTrialsLineupsFetch()
+	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your lineups didn't load."))
+	return (await response.json()) as TrialsLineupsPayload
 }
 
 /** Save one lineup whole. Throws an HttpError carrying the API's own sentence when it refuses. */

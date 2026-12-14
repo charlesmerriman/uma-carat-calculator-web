@@ -6,6 +6,8 @@
  *   trained_chara_data.json   veterans      (umadumpVeterans.ts)
  *   card_data.json            umas owned    (umadumpRoster.ts)
  *   support_card_data.json    cards owned   (umadumpRoster.ts)
+ *   TT-<date>_<time>.json     a Team Trials match (umadumpTeamTrials.ts),
+ *                             while the planner is open to the account
  *
  * An inline panel on the Collection page, like the add form. Everything each
  * file says is sent, the player's own game account id and memos included;
@@ -18,12 +20,19 @@
  * 2026-10-26: "if it doesn't exist in the file, it doesn't exist"); a list with
  * no file is left alone. The panel says both before Save. No limit on how many
  * an account keeps.
+ *
+ * A match file is not kept on the account. It sets the Team Trials Current
+ * lineup (services/trialsMatchImport.ts), AFTER the veterans are saved so its
+ * runners are found among them; with several picked, the newest one does.
  */
 
 import { useMemo, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { FileUp, Loader2 } from "lucide-react"
-import { useImportVeterans } from "../../services/trainedUmaQueries"
+import { useAccount } from "../../services/AuthContext"
+import { trainedUmaKeys, useImportVeterans } from "../../services/trainedUmaQueries"
+import { fillLineupFromMatch, type PickedMatchFile } from "../../services/trialsMatchImport"
 import { useImportRoster } from "../../services/rosterQueries"
 import { failureText } from "../../services/galleryQueries"
 import { readVeteranFile, toImportItem, type ImportedVeteran } from "../../utils/gameImport/umadumpVeterans"
@@ -35,7 +44,11 @@ import {
 	type OwnedUmaItem,
 	type RosterFileResult,
 } from "../../utils/gameImport/umadumpRoster"
+import { isTeamTrialsMatch, matchFileTime } from "../../utils/gameImport/umadumpTeamTrials"
+import { matchPlayedText } from "../../utils/teamTrialsMatch"
 import { statLine } from "../../utils/trainedUmas"
+import type { TrainedUma } from "../../types/trainedUma"
+import { useTeamTrialsOpen } from "../pvp/pvpSwitchParts"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 
@@ -53,6 +66,8 @@ interface ReadFiles {
 	veterans?: ReadVeterans
 	umas?: RosterFileResult<OwnedUmaItem>
 	supportCards?: RosterFileResult<OwnedCardItem>
+	/** The newest Team Trials match among the files, when there is one. */
+	match?: PickedMatchFile
 	/** One sentence per file that was not one of the three. */
 	problems: string[]
 }
@@ -65,6 +80,11 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 	const [read, setRead] = useState<ReadFiles>({ problems: [] })
 	const [ticked, setTicked] = useState<Set<number>>(new Set())
 	const [saving, setSaving] = useState(false)
+	const [matchError, setMatchError] = useState("")
+	const client = useQueryClient()
+	const { account } = useAccount()
+	// A match file is read only for an account the Team Trials planner is open to.
+	const teamTrialsOpen = useTeamTrialsOpen()
 
 	// The game's ids to the site's, from the catalogue already loaded.
 	const lookups = useMemo(() => {
@@ -97,6 +117,10 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 				next.umas = readOwnedUmas(json as Array<Record<string, unknown>>, lookups.umas)
 			} else if (kind === "support_cards") {
 				next.supportCards = readOwnedCards(json as Array<Record<string, unknown>>, lookups.cards)
+			} else if (teamTrialsOpen && isTeamTrialsMatch(json)) {
+				// Several matches picked: the newest one is the team as it is now.
+				const playedAt = matchFileTime(file.name, file.lastModified)
+				if (!next.match || playedAt > next.match.playedAt) next.match = { name: file.name, playedAt, json }
 			} else {
 				next.problems.push(
 					`${file.name} isn't one of the files this reads. Pick trained_chara_data.json, card_data.json or support_card_data.json.`
@@ -115,16 +139,20 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 			return next
 		})
 
-	const hasSomething = Boolean(read.veterans || read.umas || read.supportCards)
+	const hasSomething = Boolean(read.veterans || read.umas || read.supportCards || read.match)
 
 	/** Veterans first, then the roster; each says how it went in one toast. */
 	const submit = async () => {
 		setSaving(true)
+		setMatchError("")
 		const lines: string[] = []
 		try {
+			// The Collection after this import: what a match file's runners are looked up in.
+			let collection = client.getQueryData<TrainedUma[]>(trainedUmaKeys.all) ?? []
 			if (read.veterans) {
 				const items = read.veterans.veterans.filter((veteran) => ticked.has(veteran.import_key)).map(toImportItem)
 				const outcome = await saveVeterans.mutateAsync(items)
+				collection = outcome.veterans
 				const parts = [
 					outcome.created && `${outcome.created} added`,
 					outcome.updated && `${outcome.updated} updated`,
@@ -152,10 +180,16 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 					lines.push(`${label}: ${parts.length ? parts.join(", ") : "no change"}.`)
 				}
 			}
+			if (read.match && account) {
+				// Last, so the veterans it names are already in the Collection.
+				const filled = await fillLineupFromMatch({ client, owner: account.username, file: read.match, umas: index.catalogue.umas, veterans: collection })
+				lines.push(filled.ok ? `Team Trials: lineup filled from your match of ${matchPlayedText(filled.playedAt)}.` : `Team Trials: ${filled.error}`)
+			}
 			toast.success("Imported from the game.", { description: lines.join(" ") })
 			onDone()
-		} catch {
-			// The mutation's error is shown below the preview.
+		} catch (failure) {
+			// A veteran or roster mutation's error is shown below the preview. The lineup's has no mutation to hold it.
+			setMatchError(failureText(failure, "Your Team Trials lineup wasn't saved."))
 		} finally {
 			setSaving(false)
 		}
@@ -174,7 +208,16 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 				</a>{" "}
 				wrote (a community tool we don&apos;t make, for the Steam version): <code className="text-gray-300">trained_chara_data.json</code>{" "}
 				for veterans, <code className="text-gray-300">card_data.json</code> for your umas,{" "}
-				<code className="text-gray-300">support_card_data.json</code> for your cards. One or all three. The files are read here, in
+				<code className="text-gray-300">support_card_data.json</code> for your cards. One or all three.{" "}
+				{teamTrialsOpen && (
+					<>
+						A Team Trials match file can go in with them and sets your Team Trials lineup. Those are in umadump&apos;s{" "}
+						<code className="text-gray-300">race_replays\team_stadium</code> folder, named TT and the date. If umadump runs as
+						administrator, that folder is under <code className="text-gray-300">C:\Windows\System32</code>, away from your veteran
+						file.{" "}
+					</>
+				)}
+				The files are read here, in
 				your browser. Everything they say is kept on your account, your memos and game account id included. Other players&apos;
 				account ids are removed before anything is sent.
 			</p>
@@ -257,10 +300,26 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 				</section>
 			)}
 
-			{error && (
+			{read.match && (
+				<section className="flex flex-col gap-1 text-sm text-gray-300" aria-label="Team Trials match in the files">
+					<p>A Team Trials match, played {matchPlayedText(read.match.playedAt)}.</p>
+					<p className="text-xs text-gray-400">
+						Saving sets your Team Trials current lineup to this team. The Team Trials page can undo it. The match itself is not kept
+						on your account.
+					</p>
+				</section>
+			)}
+
+			{error ? (
 				<p className="text-sm text-highlight" role="alert">
 					{failureText(error, "The import wasn't saved.")}
 				</p>
+			) : (
+				matchError && (
+					<p className="text-sm text-highlight" role="alert">
+						{matchError}
+					</p>
+				)
 			)}
 			<div className="flex justify-end gap-2">
 				<button type="button" className={ACTION_BUTTON} onClick={onDone}>

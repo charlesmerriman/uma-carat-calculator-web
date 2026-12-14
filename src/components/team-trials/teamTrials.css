@@ -506,6 +506,10 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-tick--row { align-items: flex-start; }
 .g-tick--row input { margin-top: 0.1rem; }
 .g-tick small { display: block; font-size: 0.78rem; font-weight: 700; color: var(--ink-2); }
+/* The match window before a file is chosen: its two ways in, side by side. */
+.g-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.g-names code { font-weight: 800; color: var(--ink); }
+label.g-btn, label.g-link { cursor: pointer; }
 .g-file { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.86rem; font-weight: 800; color: var(--ink-2); }
 .g-file svg { font-size: 1.15rem; color: #4f9f08; }
 .g-file code { font-weight: 800; color: var(--ink); }
