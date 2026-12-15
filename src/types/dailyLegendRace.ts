@@ -15,6 +15,8 @@ import type { PortraitLayers } from "./portraitLayers"
 export interface DailyLegendRaceUma {
 	id: number
 	name: string
+	/** Her outfit's game id, for her nicknames in search. Absent from an older API. */
+	game_id?: number | null
 	image: string | null
 	/** The borderless art (else the bordered), for FramedUma. Optional for older fixtures. */
 	portrait?: string | null

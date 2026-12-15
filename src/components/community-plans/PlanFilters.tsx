@@ -1,6 +1,7 @@
 /**
- * Community plans' four filters (Henry's notes, decision 12): Range,
- * Strategy, Spending level, Sweat level. From `lg` up they are a column
+ * Community plans' filters (Henry's notes, decision 12): Sticker (first,
+ * 2026-12-15, notes/plan-post-stickers-plan.md), Range, Strategy, Spending
+ * level, Sweat level. From `lg` up they are a column
  * beside the list, in the page's flow; below it the page shows a "Filters"
  * button that opens the same controls in a sheet (GalleryModal).
  *
@@ -9,13 +10,13 @@
  * here is hard-coded and a new level needs no client change. The values live in the page's address (CommunityPlansPage
  * reads and writes them); this only draws them.
  *
- * How each matches is the server's (plan_gallery.filtered): Spending and
- * Sweat, the post has that value; Strategy, the post has ANY ticked one;
+ * How each matches is the server's (plan_gallery.filtered): Sticker,
+ * Spending and Sweat, the post has that value; Strategy, the post has ANY ticked one;
  * Range, the post runs up to that scenario or an earlier one.
  */
 
 import { useId } from "react"
-import type { PlanFilterChoices, PlanFilters as Filters, PlanSpending, PlanStrategy, PlanSweat } from "../../types/gallery"
+import type { PlanFilterChoices, PlanFilters as Filters, PlanSpending, PlanSticker, PlanStrategy, PlanSweat } from "../../types/gallery"
 import { NO_PLAN_FILTERS } from "../../types/gallery"
 import { filtersSet, spendingOptionLabel } from "../../utils/planFeedView"
 
@@ -28,7 +29,7 @@ export function PlanFilters({ choices, value, onChange }: {
 	value: Filters
 	onChange: (next: Filters) => void
 }) {
-	const ids = { range: useId(), spending: useId(), sweat: useId() }
+	const ids = { sticker: useId(), range: useId(), spending: useId(), sweat: useId() }
 
 	const toggleStrategy = (style: PlanStrategy, on: boolean) =>
 		onChange({
@@ -42,6 +43,28 @@ export function PlanFilters({ choices, value, onChange }: {
 
 	return (
 		<div className="flex flex-col gap-4">
+			{/* An API older than stickers sends no choices: no filter. */}
+			{choices.stickers && (
+				<div className="flex flex-col gap-1.5">
+					<label htmlFor={ids.sticker} className={HEADING}>
+						Sticker
+					</label>
+					<select
+						id={ids.sticker}
+						value={value.sticker ?? ""}
+						onChange={(e) => onChange({ ...value, sticker: (e.target.value || null) as PlanSticker | null })}
+						className={SELECT}
+					>
+						<option value="">Any</option>
+						{choices.stickers.map((choice) => (
+							<option key={choice.value} value={choice.value}>
+								{choice.label}
+							</option>
+						))}
+					</select>
+				</div>
+			)}
+
 			<div className="flex flex-col gap-1.5">
 				<label htmlFor={ids.range} className={HEADING}>
 					Range

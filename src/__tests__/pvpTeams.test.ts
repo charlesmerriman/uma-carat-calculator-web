@@ -12,6 +12,7 @@ import {
 	dropUma,
 	firstOpenCardSlot,
 	memberStyleFrom,
+	moveMember,
 	recommendedIds,
 	recommendedForPlace,
 	setCard,
@@ -20,6 +21,8 @@ import {
 	teamSkillSources,
 	umaBlockReason,
 	whiteSkillPairs,
+	isPostable,
+	setMemberDebuffer,
 } from "../utils/pvpTeams"
 import type { PvpDeck, PvpGuide } from "../types/pvpGuide"
 import type { PvpTeam, PvpTeamMember } from "../types/pvpTeam"
@@ -66,6 +69,21 @@ describe("pvpTeams", () => {
 		// The deck stays; a veteran would not (none was linked here).
 		expect(members).toEqual([{ position: 1, uma: 3, style: "late", cards: [{ slot: 6, support_card: 302 }], trained_uma: null }])
 		expect(clearMember(members, 1)).toEqual([])
+	})
+
+	it("moves a member up or down with her deck, into an empty spot, and never past an end", () => {
+		const team = setCard(setMemberUma(setMemberUma([], 0, OGURI), 1, MARU), 1, 6, 302)
+		// Up: the two trade places, each keeping her own deck and style.
+		expect(moveMember(team, 1, -1)).toEqual([
+			{ position: 0, uma: 3, style: "front", cards: [{ slot: 6, support_card: 302 }] },
+			{ position: 1, uma: 1, style: "late", cards: [] },
+		])
+		// Down into the empty third spot.
+		expect(moveMember(team, 1, 1).map((member) => [member.position, member.uma])).toEqual([[0, 1], [2, 3]])
+		// Past an end, or from an empty spot: nothing changes.
+		expect(moveMember(team, 0, -1)).toBe(team)
+		expect(moveMember(moveMember(team, 1, 1), 2, 1).map((member) => member.position)).toEqual([0, 2])
+		expect(moveMember(team, 2, -1)).toBe(team)
 	})
 
 	it("drops the veteran when the uma changes, and keeps it when she stays", () => {
@@ -514,5 +532,31 @@ describe("dropUma", () => {
 	it("leaves the team alone when she lands on her own spot", () => {
 		const team = [member(0, MARU.id)]
 		expect(dropUma(team, { umaId: MARU.id }, { position: 0 }, LOOKUPS)).toEqual({ members: team })
+	})
+})
+
+describe("the debuffer", () => {
+	const deck = [1, 2, 3, 4, 5, 6].map((slot) => ({ slot, support_card: 300 + slot }))
+	const members: PvpTeamMember[] = [
+		{ position: 0, uma: 1, style: "front", cards: deck },
+		{ position: 1, uma: 2, style: "pace", cards: deck },
+		{ position: 2, uma: 3, style: "end", cards: [] },
+	]
+
+	it("is set and cleared per member, and keeps her deck", () => {
+		const marked = setMemberDebuffer(members, 2, true)
+		expect(marked[2]).toEqual({ ...members[2], is_debuffer: true })
+		expect(marked[0]).toBe(members[0])
+		expect(setMemberDebuffer(marked, 2, false)[2].is_debuffer).toBe(false)
+	})
+
+	it("needs no deck to post; everyone else still needs six cards", () => {
+		expect(isPostable(members)).toBe(false)
+		expect(isPostable(setMemberDebuffer(members, 2, true))).toBe(true)
+		const short = setMemberDebuffer(members, 2, true).map((member) =>
+			member.position === 0 ? { ...member, cards: deck.slice(0, 5) } : member
+		)
+		expect(isPostable(short)).toBe(false)
+		expect(isPostable(setMemberDebuffer(members, 2, true).slice(0, 2))).toBe(false)
 	})
 })

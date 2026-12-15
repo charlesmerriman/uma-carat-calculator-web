@@ -8,6 +8,7 @@
 import type { StoryEvent, StoryEventKind, StoryEventUma } from "../types"
 import { formatDate, parseApiDate } from "./dateFormat"
 import { nameMatches } from "./searchText"
+import { nicknamesOf, outfitCharacter, type CharacterNicknameMap } from "./characterNicknames"
 
 /**
  * The one place each kind's words live: the pill on the row, and the order the
@@ -137,12 +138,15 @@ export function starLabel(rarity: number | null): string {
 	return `${rarity && rarity >= 1 && rarity <= 3 ? rarity : 3}★`
 }
 
-/** Does a Timeline search match this event, by its name, a free card's or a free uma's? */
-export function storyEventMatchesSearch(event: StoryEvent, query: string): boolean {
+/**
+ * Does a Timeline search match this event, by its name, a free card's or a
+ * free uma's (or her nicknames)?
+ */
+export function storyEventMatchesSearch(event: StoryEvent, query: string, nicknames?: CharacterNicknameMap): boolean {
 	return (
 		nameMatches(query, storyEventName(event)) ||
 		event.cards.some((card) => nameMatches(query, card.name)) ||
-		storyEventUmas(event).some((uma) => nameMatches(query, uma.name))
+		storyEventUmas(event).some((uma) => nameMatches(query, uma.name, ...nicknamesOf(outfitCharacter(uma.game_id), nicknames)))
 	)
 }
 
@@ -156,10 +160,31 @@ export function firstEventGivingUma<E extends Pick<StoryEvent, "start_date" | "u
 	events: readonly E[],
 	umaId: number
 ): E | undefined {
+	return firstEventGiving(events, storyEventUmas, umaId)
+}
+
+/**
+ * The earliest dated event that gives this support card, or undefined: an
+ * event's free SSR is on no banner, so without this the card page fell back to
+ * the game's own date, not the event's (Daptrius, 2026-12-05).
+ */
+export function firstEventGivingCard<E extends Pick<StoryEvent, "start_date" | "cards">>(
+	events: readonly E[],
+	cardId: number
+): E | undefined {
+	return firstEventGiving(events, (event) => event.cards, cardId)
+}
+
+/** The shared walk: the earliest event whose `listOf` holds `id`, skipping undated events. */
+function firstEventGiving<E extends Pick<StoryEvent, "start_date">>(
+	events: readonly E[],
+	listOf: (event: E) => readonly { id: number }[],
+	id: number
+): E | undefined {
 	let first: E | undefined
 	let firstTime = Infinity
 	for (const event of events) {
-		if (!storyEventUmas(event).some((uma) => uma.id === umaId)) continue
+		if (!listOf(event).some((entry) => entry.id === id)) continue
 		const time = event.start_date ? parseApiDate(event.start_date)?.getTime() : undefined
 		if (time !== undefined && !Number.isNaN(time) && time < firstTime) {
 			first = event

@@ -4,6 +4,7 @@ import {
   applyPullStrategy,
   applyStepUpStrategy,
   bannerKey,
+  bannerSearchTerms,
   comparePlannedBanners,
   getPullCountStatus,
   getReservedStatus,
@@ -20,7 +21,8 @@ import {
 import type { PullStrategyInput } from '../utils/bannerHelpers'
 import { DEFAULT_CONSTANTS as C } from '../constants/gameConstants'
 import type { SelectorTicketBucket } from '../utils/selectorTickets'
-import type { BannerSupport, BannerUma, BannerStepUp, UserPlannedBanner } from '../types'
+import type { BannerSupport, BannerUma, BannerStepUp, SupportCard, Uma, UserPlannedBanner } from '../types'
+import { nameMatches } from '../utils/searchText'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -903,5 +905,56 @@ describe('applyStepUpStrategy', () => {
     const result = applyStepUpStrategy({ ...base, bannerCount: 1, plannedSteps: 12 })
     expect(result.chargeableSteps).toBe(5)
     expect(result.stepLabel).toBe('5x1')
+  })
+})
+
+// Daptrius, board "Design Parity with the Encyclopedia", part 4: a planner
+// dropdown finds a banner by anything on it, not only its hand-written name.
+describe('bannerSearchTerms', () => {
+  const card = (name: string, game_id: number | null) => ({ name, game_id }) as SupportCard
+  const uma = (name: string, game_id: number | null) => ({ name, game_id }) as Uma
+  // Only the fields the search reads.
+  const select = {
+    name: 'Kitasan Black & Satono Diamond',
+    support_cards: [card('Kitasan Black', 30028), card('Satono Diamond', 30029)],
+    other_rate_ups: [{ ...card('Maruzensky', 20012), display: 'hidden' as const }],
+  } as unknown as BannerSupport
+  const outfit = { name: 'Summer banner', umas: [uma('Maruzensky (Summer)', 101302), uma('No id yet', null)] } as unknown as BannerUma
+  const finds = (query: string, banner: BannerSupport | BannerUma, type: 'Uma' | 'Support') =>
+    nameMatches(query, banner.name, ...bannerSearchTerms(banner, type))
+
+  it('finds a support banner by a card its name leaves out, SR and R rate-ups included', () => {
+    expect(finds('maruzensky', select, 'Support')).toBe(true)
+  })
+
+  it("finds a card by its game ID, and an uma by her character ID's four digits", () => {
+    expect(finds('30029', select, 'Support')).toBe(true)
+    expect(finds('1013', outfit, 'Uma')).toBe(true)
+    expect(finds('99999', select, 'Support')).toBe(false)
+  })
+
+  it('skips an id the API does not send', () => {
+    expect(bannerSearchTerms(outfit, 'Uma')).toEqual(['Maruzensky (Summer)', '101302', 'No id yet'])
+  })
+
+  it('gives a step-up nothing beyond its own name', () => {
+    expect(bannerSearchTerms({ name: 'Step-up' } as unknown as BannerStepUp, 'StepUp')).toEqual([])
+  })
+
+  it("finds a banner by a nickname of an uma or card on it, by her character's id", () => {
+    const nicknames = { '1013': ['Supercar'], '1068': ['Kita-chan'] }
+    const withCharacter = {
+      ...select,
+      support_cards: [{ ...card('Kitasan Black', 30028), character_id: 1068 }, card('Satono Diamond', 30029)],
+    } as unknown as BannerSupport
+    const findsNamed = (query: string, banner: BannerSupport | BannerUma, type: 'Uma' | 'Support') =>
+      nameMatches(query, banner.name, ...bannerSearchTerms(banner, type, nicknames))
+    // An uma's character comes from her outfit id (101302 is 1013).
+    expect(findsNamed('supercar', outfit, 'Uma')).toBe(true)
+    expect(findsNamed('kita chan', withCharacter, 'Support')).toBe(true)
+    // A card without its character id finds nothing by a nickname.
+    expect(findsNamed('kita chan', select, 'Support')).toBe(false)
+    // Without the map, names and ids alone.
+    expect(finds('supercar', outfit, 'Uma')).toBe(false)
   })
 })

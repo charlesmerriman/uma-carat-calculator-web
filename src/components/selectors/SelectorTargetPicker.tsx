@@ -15,6 +15,8 @@ import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { EncyclopediaIconLink } from "../EncyclopediaLinks"
 import { nameMatches } from "../../utils/searchText"
 import { FramedCard } from "../FramedCard"
+import { nicknamesOf } from "../../utils/characterNicknames"
+import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 
 interface SelectorTargetPickerProps {
 	product: AnniversaryEventProduct
@@ -74,7 +76,8 @@ export const SelectorTargetPicker = ({
 	// the Selectors page otherwise never makes (utils/hoverCards.ts,
 	// pageDrawsHoverCards, has the numbers).
 	const hrefs = useEncyclopediaHrefs({ load: isOpen || selected !== null })
-	const matchingOptions = options.filter((option) => nameMatches(search, option.label))
+	const nicknames = useCalculatorDataSafe()?.characterNicknames
+	const matchingOptions = options.filter((option) => nameMatches(search, option.label, ...nicknamesOf(option.character, nicknames)))
 
 	useEffect(() => {
 		if (!isOpen) return undefined

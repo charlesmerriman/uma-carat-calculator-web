@@ -1,0 +1,2163 @@
+/* ==========================================================================
+   THE PVP GUIDE'S OWN RULES (components/pvp/): what utilities can't say.
+
+   The PvP restyle (notes/pvp-restyle-options/, the canvas the owner and the
+   team settled on 2026-12-15). Its rule, from the team: no solid saturated
+   fill unless it is the game's own art or a control the site already has.
+   Colour is a dot, a thin edge or a light tint. Nothing is dimmed.
+
+   Layout here reads CONTAINER queries, never the window: the guide is drawn
+   full width on the page, half width beside the guide editor, and inside the
+   community guide reader, and each piece sizes itself to the room it has.
+
+   In @layer components, imported by App.tsx after rankings.css, so a utility
+   at the call site still wins.
+   ========================================================================== */
+
+@layer components {
+	:root {
+		/* The five stats, sampled from the game's own icons (public/0N_CM*.png). */
+		--pvp-speed: #2f9ff2;
+		--pvp-stamina: #f2664f;
+		--pvp-power: #f5a11c;
+		--pvp-guts: #f4668f;
+		--pvp-wit: #18b78f;
+		/* The inset a box of steps sits in: a shade under the panel. */
+		--pvp-inset: color-mix(in oklab, var(--color-gray-900) 70%, var(--color-gray-700));
+		--pvp-edge: var(--color-gray-600);
+	}
+
+	/* A theme whose display face runs wide. Winning Live's is about a quarter
+	   wider than Tracen's, so a figure sized to its column is drawn that much
+	   smaller there (measured on the canvas: 32 cases, 4 guides, 4 widths). */
+	[data-theme="winning-live"] {
+		--pvp-figw: 0.8;
+	}
+
+	/* ---- The event header (PvpGuidePage.tsx, EventHeader) ---------------------
+	   The event's art on the right behind a slanted cut with two stripes, its
+	   name large on the left with the guide's scenario beside it, the course's
+	   four facts beside the name where there is room and under it where not.
+	   Then the schedule as one rail, then the course map (open or folded).
+	   Under 40rem of card (a phone) the art goes on top at its own 16:9, the
+	   facts two by two, and the rail runs down the card. */
+	.pvp-event {
+		container: pvp-event / inline-size;
+	}
+
+	.pvp-hero {
+		--cut: 3.4rem;
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pvp-hero__body {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.9rem;
+		padding: 1rem 1rem 1.1rem;
+	}
+
+	.pvp-hero__id {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.2rem;
+	}
+
+	.pvp-hero__kicker {
+		font-size: 0.8125rem;
+		font-weight: 800;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--color-brand);
+	}
+
+	.pvp-hero__namerow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.2rem 1rem;
+	}
+
+	.pvp-hero__name {
+		min-width: 0;
+		font-family: var(--font-display);
+		font-size: 2.25rem;
+		font-weight: 800;
+		line-height: 1.05;
+		letter-spacing: -0.02em;
+		color: var(--color-gray-50);
+	}
+
+	/* The guide's scenario, on the name's line; it drops under a long name. */
+	.pvp-hero__scenario {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.3rem;
+		font-family: var(--font-display);
+		font-size: 0.9375rem;
+		font-weight: 700;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-hero__scenario small {
+		font-family: var(--font-sans);
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-hero__scenario img {
+		width: 2.5rem;
+		height: 1.5rem;
+		flex: none;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.3rem;
+		object-fit: cover;
+	}
+
+	.pvp-hero__facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem 1rem;
+	}
+
+	.pvp-hero__fact dt {
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-hero__fact .v {
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-hero__fact .s {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-300);
+	}
+
+	/* Phone: the art on top, whole, at its own 16:9. */
+	.pvp-hero__art {
+		position: relative;
+		order: -1;
+		aspect-ratio: 16 / 9;
+		max-height: 13rem;
+	}
+
+	.pvp-hero__art img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.pvp-hero__stripes {
+		display: none;
+	}
+
+	/* The countdown sits on the art (or, with no art, top right of the card). */
+	.pvp-hero__count {
+		position: absolute;
+		top: 0.6rem;
+		right: 0.6rem;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.35rem 0.75rem;
+		border-radius: 999px;
+		background: rgb(10 10 14 / 78%);
+		font-family: var(--font-display);
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: #fff;
+	}
+
+	.pvp-hero__count svg {
+		width: 0.9rem;
+		height: 0.9rem;
+	}
+
+	/* No art: the countdown is a plain chip on the card. */
+	.pvp-hero:not([data-art]) .pvp-hero__count {
+		border: 1px solid var(--color-gray-600);
+		background: var(--color-gray-700);
+		color: var(--color-gray-100);
+	}
+
+	.pvp-hero:not([data-art]) .pvp-hero__body {
+		padding-right: 7.5rem;
+	}
+
+	/* The schedule: a list down the card on a phone, the line on its left. */
+	.pvp-rail {
+		padding: 0.9rem 1rem 1rem;
+		border-top: 1px solid color-mix(in oklab, var(--color-gray-700) 70%, transparent);
+		background: color-mix(in oklab, var(--color-gray-900) 30%, transparent);
+	}
+
+	.pvp-rail__label {
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-gray-500);
+	}
+
+	.pvp-rail__label span {
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	/* On a phone the zone follows the word on its line. */
+	.pvp-rail__zone::before {
+		content: " · ";
+	}
+
+	.pvp-rail ol {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.85rem;
+		margin-top: 0.75rem;
+	}
+
+	.pvp-stop {
+		position: relative;
+		display: grid;
+		min-width: 0;
+		grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+		align-items: start;
+		column-gap: 0.75rem;
+	}
+
+	/* The line from this stop's dot to the next one's. */
+	.pvp-stop::before {
+		position: absolute;
+		top: 0.6rem;
+		bottom: -1.45rem;
+		left: 0.45rem;
+		width: 3px;
+		border-radius: 2px;
+		background: var(--color-gray-600);
+		content: "";
+	}
+
+	.pvp-stop:last-child::before {
+		display: none;
+	}
+
+	.pvp-stop[data-state="done"]::before {
+		background: var(--color-brand);
+	}
+
+	.pvp-stop__dot {
+		position: relative;
+		display: block;
+		width: 1.1rem;
+		height: 1.1rem;
+		border: 3px solid var(--color-gray-500);
+		border-radius: 999px;
+		background: var(--card-fill);
+	}
+
+	.pvp-stop[data-state="done"] .pvp-stop__dot {
+		border-color: var(--color-brand);
+		background: var(--color-brand);
+	}
+
+	.pvp-stop[data-state="next"] .pvp-stop__dot {
+		border-color: var(--color-brand);
+		box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-brand) 22%, transparent);
+	}
+
+	.pvp-stop[data-state="next"] .pvp-stop__dot::after {
+		position: absolute;
+		inset: 2px;
+		border-radius: 999px;
+		background: var(--color-brand);
+		content: "";
+	}
+
+	.pvp-stop__what {
+		font-size: 0.875rem;
+		font-weight: 600;
+		line-height: 1.15rem;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-stop[data-state="next"] .pvp-stop__what {
+		font-weight: 800;
+		color: var(--color-brand);
+	}
+
+	.pvp-stop__when {
+		display: flex;
+		align-items: baseline;
+		gap: 0.45rem;
+		text-align: right;
+	}
+
+	.pvp-stop__date {
+		font-family: var(--font-display);
+		font-size: 0.9375rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-stop[data-state="done"] .pvp-stop__date {
+		color: var(--color-gray-300);
+	}
+
+	.pvp-stop__time {
+		font-size: 0.75rem;
+		color: var(--color-gray-400);
+	}
+
+	/* From 40rem of card (a tablet up): the art beside the body, cut on a slant. */
+	@container pvp-event (min-width: 40rem) {
+		.pvp-hero[data-art] {
+			grid-template-columns: minmax(0, 1fr) minmax(0, clamp(15rem, 32cqw, 27rem));
+			min-height: 10.5rem;
+		}
+
+		/* The name block and the facts: one row where there is room, the facts
+		   under the name where not. The right padding keeps both clear of the
+		   stripes, which hang 2.4rem left of the art. */
+		.pvp-hero__body {
+			flex-flow: row wrap;
+			align-items: center;
+			align-content: center;
+			gap: 0.7rem 2rem;
+			padding: 1rem 3.25rem 1rem 1.75rem;
+		}
+
+		.pvp-hero__name {
+			font-size: clamp(2rem, 3.6cqw, 2.75rem);
+		}
+
+		.pvp-hero__facts {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem 1.5rem;
+		}
+
+		.pvp-hero__fact .v,
+		.pvp-hero__fact .s {
+			white-space: nowrap;
+		}
+
+		.pvp-hero__art {
+			order: 0;
+			aspect-ratio: auto;
+			min-height: 10.5rem;
+		}
+
+		.pvp-hero__art img {
+			clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+		}
+
+		/* The two stripes along the cut. */
+		.pvp-hero__stripes {
+			position: absolute;
+			inset: 0 auto 0 -2.4rem;
+			display: block;
+			width: calc(var(--cut) + 2.4rem);
+			pointer-events: none;
+		}
+
+		.pvp-hero__stripes i {
+			position: absolute;
+			inset: 0;
+		}
+
+		.pvp-hero__stripes i:first-child {
+			background: var(--color-brand);
+			clip-path: polygon(calc(100% - 1.35rem) 0, calc(100% - 0.45rem) 0, 1.95rem 100%, 1.05rem 100%);
+		}
+
+		.pvp-hero__stripes i:last-child {
+			background: color-mix(in oklab, var(--color-brand) 45%, var(--color-gray-400));
+			clip-path: polygon(calc(100% - 2.15rem) 0, calc(100% - 1.7rem) 0, 0.7rem 100%, 0.25rem 100%);
+		}
+
+	}
+
+	/* From 45rem: the rail across the card, a stop a column. Under it five
+	   stops crowd (Winning Live's wide dates ran past their column at 42rem),
+	   so the list down the card holds a little past the hero's switch. */
+	@container pvp-event (min-width: 45rem) {
+		/* Its label on the left. */
+		.pvp-rail {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			column-gap: 1.75rem;
+			padding: 0.7rem 1.75rem;
+		}
+
+		.pvp-rail__zone {
+			display: block;
+			margin-top: 0.1rem;
+			font-weight: 500;
+		}
+
+		.pvp-rail__zone::before {
+			content: none;
+		}
+
+		.pvp-rail ol {
+			grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+			gap: 0;
+			margin-top: 0;
+		}
+
+		.pvp-stop {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			column-gap: 0.6rem;
+			row-gap: 0.1rem;
+			padding-right: 0.6rem;
+		}
+
+		/* Across, the line is drawn after each label instead (below), so it
+		   runs from the label's end to the next dot and never under words. */
+		.pvp-stop::before {
+			display: none;
+		}
+
+		.pvp-stop__dot {
+			grid-row: 1 / span 2;
+			align-self: start;
+		}
+
+		.pvp-stop__what {
+			display: flex;
+			min-width: 0;
+			align-items: center;
+			gap: 0.5rem;
+			font-size: 0.75rem;
+			line-height: 1.1rem;
+		}
+
+		.pvp-stop__what::after {
+			height: 3px;
+			min-width: 0.75rem;
+			flex: 1 1 0;
+			border-radius: 2px;
+			background: var(--color-gray-600);
+			content: "";
+		}
+
+		.pvp-stop:last-child .pvp-stop__what::after {
+			visibility: hidden;
+		}
+
+		.pvp-stop[data-state="done"] .pvp-stop__what::after {
+			background: var(--color-brand);
+		}
+
+		.pvp-stop__when {
+			text-align: left;
+		}
+
+		.pvp-stop__date {
+			font-size: 1rem;
+		}
+	}
+
+	/* Under 60rem across, five stops would crowd: each drops its time under
+	   its date, and the rail's label goes over the rail. */
+	@container pvp-event (min-width: 45rem) and (max-width: 60rem) {
+		.pvp-stop__when {
+			flex-direction: column;
+			gap: 0;
+		}
+
+		.pvp-stop__date {
+			font-size: 0.875rem;
+		}
+
+		/* The label on a line of its own over the rail, so the stops get the
+		   card's whole width. */
+		.pvp-rail {
+			display: block;
+		}
+
+		.pvp-rail ol {
+			margin-top: 0.6rem;
+		}
+
+		.pvp-rail__zone {
+			display: inline;
+		}
+
+		.pvp-rail__zone::before {
+			content: " · ";
+		}
+	}
+
+	/* ---- The folded course map (CourseFold): its answer and its figures ---- */
+	.pvp-fold__lead {
+		font-family: var(--font-display);
+		font-size: 1.125rem;
+		font-weight: 700;
+		letter-spacing: -0.01em;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-fold__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-top: 0.5rem;
+	}
+
+	.pvp-fold__facts li {
+		padding: 0.2rem 0.65rem;
+		border-radius: 999px;
+		background: var(--pvp-inset);
+		box-shadow: inset 0 0 0 1px var(--pvp-edge);
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var(--color-gray-200);
+	}
+
+	.pvp-fold__facts b {
+		font-family: var(--font-display);
+		font-weight: 800;
+		color: var(--color-gray-50);
+	}
+
+	@container pvp-event (min-width: 40rem) {
+		.pvp-fold__lead {
+			font-size: 1.375rem;
+		}
+	}
+
+	/* ---- Chapter headings (guideStyles.ts CHAPTER) ----------------------------
+	   One heading for every chapter of the guide, larger than the labels it
+	   replaced. The bar beside it says whose chapter it is: the theme's accent
+	   for the whole team's, the style's colour for a style's (its pane sets
+	   --ch). A jump lands it clear of the pinned rows above. */
+	.pvp-chapter {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 800;
+		line-height: 1.2;
+		color: var(--color-gray-50);
+		scroll-margin-top: calc(var(--pvp-below-tabs, 3.5rem) + 4.5rem);
+	}
+
+	.pvp-chapter::before {
+		width: 0.3rem;
+		height: 1.2em;
+		flex: none;
+		border-radius: 2px;
+		background: var(--ch, var(--color-brand));
+		content: "";
+	}
+
+	/* ---- Jump links (PvpGuideView.tsx, JumpLinks) -----------------------------
+	   Beside the style tabs in their pinned row, only with room for both (a
+	   wide window); a phone never draws them. */
+	.pvp-stylerow {
+		container: pvp-stylerow / inline-size;
+	}
+
+	.pvp-stylerow__line {
+		display: flex;
+		align-items: stretch;
+		gap: 0.5rem;
+	}
+
+	.pvp-stylerow__line > [role="tablist"] {
+		min-width: 0;
+		flex: 1 1 auto;
+	}
+
+	.pvp-jump {
+		display: none;
+	}
+
+	@container pvp-stylerow (min-width: 46rem) {
+		.pvp-jump {
+			display: flex;
+			flex: none;
+			align-items: center;
+			gap: 0.15rem;
+			padding: 0.25rem 0.35rem 0.25rem 0.85rem;
+			border: 1px solid var(--color-gray-700);
+			border-radius: 0.75rem;
+			background: color-mix(in oklab, var(--color-gray-800) 60%, var(--color-gray-900));
+		}
+	}
+
+	.pvp-jump__label {
+		margin-right: 0.45rem;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-jump button {
+		padding: 0.35rem 0.8rem;
+		border-radius: 0.5rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-200);
+		transition: background-color 120ms;
+	}
+
+	.pvp-jump button:hover {
+		background: color-mix(in oklab, var(--color-gray-700) 60%, transparent);
+	}
+
+	/* The chapter the reader is in: a thin edge in the style's colour. */
+	.pvp-jump button[aria-current] {
+		background: var(--color-gray-700);
+		box-shadow: inset 0 -3px 0 var(--ch, var(--color-brand));
+		font-weight: 800;
+		color: var(--color-gray-50);
+	}
+
+	/* ---- The style ranking (GuideBand.tsx, RankingLine) -----------------------
+	   One line from 40rem of room: every step one width, the steps that sit
+	   close sharing a box, a clear gap splitting the boxes with its mark in the
+	   space between. The umas take their size from the room each step has.
+	   Under 40rem (a phone, or the editor's half of the page), a list: a step a
+	   row, the same boxes stacked, a clear gap as a line of its own between them.
+
+	   No borders take room: the box's edges are inset shadows, so a step at the
+	   end of a box is as wide as one in its middle. */
+	.pvp-rank {
+		container: pvp-rank / inline-size;
+		margin-top: 0.5rem;
+	}
+
+	/* The sizes live on the line, not the wrapper: a container query styles
+	   only what is inside its container. What a step keeps clear on its right
+	   (--pad) and left (--padl) for a mark on its edge; the space a clear gap
+	   takes (--gapw); the rank's size (--row), a mark's (--mk), a name's. */
+	.pvp-rank__line {
+		--pad: 1rem;
+		--padl: 1.3rem;
+		--gapw: 3rem;
+		--row: 1.875rem;
+		--mk: 1.25rem;
+		--name: 1.25rem;
+		--face: 2rem;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.pvp-rank__cell {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		background: var(--pvp-inset);
+		box-shadow:
+			inset 1px 0 0 var(--pvp-edge),
+			inset -1px 0 0 var(--pvp-edge);
+	}
+
+	.pvp-rank__cell[data-start] {
+		border-top-left-radius: 0.75rem;
+		border-top-right-radius: 0.75rem;
+		box-shadow:
+			inset 1px 0 0 var(--pvp-edge),
+			inset -1px 0 0 var(--pvp-edge),
+			inset 0 1px 0 var(--pvp-edge);
+	}
+
+	.pvp-rank__cell[data-end] {
+		border-bottom-left-radius: 0.75rem;
+		border-bottom-right-radius: 0.75rem;
+		box-shadow:
+			inset 1px 0 0 var(--pvp-edge),
+			inset -1px 0 0 var(--pvp-edge),
+			inset 0 -1px 0 var(--pvp-edge);
+	}
+
+	.pvp-rank__cell[data-start][data-end] {
+		box-shadow: inset 0 0 0 1px var(--pvp-edge);
+	}
+
+	/* A clear gap opens a new box, a line's height below the last. */
+	.pvp-rank__cell[data-gap] {
+		margin-top: 1.875rem;
+	}
+
+	.pvp-rank__step {
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: 0.6rem;
+		width: 100%;
+		height: 100%;
+		padding: 0.55rem 0.75rem;
+		border-radius: inherit;
+		text-align: left;
+	}
+
+	button.pvp-rank__step {
+		cursor: pointer;
+		transition: background-color 120ms;
+	}
+
+	button.pvp-rank__step:hover {
+		background: color-mix(in oklab, var(--card-fill) 55%, transparent);
+	}
+
+	/* The style on screen: a thin edge in its colour and the panel's own fill. */
+	.pvp-rank__step[aria-pressed="true"] {
+		background: var(--card-fill);
+		box-shadow: inset 3px 0 0 var(--style-color);
+	}
+
+	.pvp-rank__no {
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		font-weight: 800;
+		line-height: 1;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-rank__name {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	/* A long name takes a second line. It never breaks inside a word. */
+	.pvp-rank__label {
+		min-width: 0;
+		font-family: var(--font-display);
+		font-size: 1.0625rem;
+		font-weight: 700;
+		line-height: 1.15;
+		overflow-wrap: normal;
+	}
+
+	.pvp-rank__faces {
+		display: flex;
+		gap: 0.25rem;
+	}
+
+	.pvp-rank__face {
+		width: var(--face);
+		flex: none;
+	}
+
+	/* The marks. On the list, a gap's sits in the space above its box and a
+	   level's on a line of its own at the top of the step; an ordinary step
+	   ("›") draws nothing there, the next row says it. */
+	.pvp-rank__mark {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-family: var(--font-display);
+		color: var(--color-gray-300);
+	}
+
+	.pvp-rank__mark b {
+		font-size: 1rem;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	.pvp-rank__mark small {
+		font-family: var(--font-sans);
+		font-size: 0.625rem;
+		font-weight: 700;
+		line-height: 1;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-rank__mark[data-kind="gap"] {
+		position: absolute;
+		bottom: 100%;
+		left: 0;
+		height: 1.875rem;
+		padding-left: 0.85rem;
+		color: var(--color-brand);
+	}
+
+	.pvp-rank__mark[data-kind="gap"] b {
+		font-size: 1.25rem;
+	}
+
+	.pvp-rank__mark[data-kind="level"] {
+		padding: 0.45rem 0 0 calc(0.75rem + 2rem + 0.6rem);
+	}
+
+	.pvp-rank__mark[data-kind="step"] {
+		display: none;
+	}
+
+	/* ---- One line, from 40rem ---- */
+	@container pvp-rank (min-width: 40rem) {
+		/* The umas take the room a step has: the line's width less the gaps, over
+		   the steps, less the step's own margins, over three faces. */
+		.pvp-rank__line {
+			--face: clamp(
+				1.25rem,
+				calc((((100cqw - var(--gaps, 0) * var(--gapw)) / var(--steps, 4)) - var(--pad) - var(--padl) - 0.5rem) / 3),
+				var(--facemax, 3rem)
+			);
+			flex-direction: row;
+			align-items: stretch;
+		}
+
+		.pvp-rank__cell {
+			flex: 1 1 0;
+			box-shadow:
+				inset 0 1px 0 var(--pvp-edge),
+				inset 0 -1px 0 var(--pvp-edge);
+			border-radius: 0;
+		}
+
+		.pvp-rank__cell[data-start] {
+			border-radius: 0.75rem 0 0 0.75rem;
+			box-shadow:
+				inset 0 1px 0 var(--pvp-edge),
+				inset 0 -1px 0 var(--pvp-edge),
+				inset 1px 0 0 var(--pvp-edge);
+		}
+
+		.pvp-rank__cell[data-end] {
+			border-radius: 0 0.75rem 0.75rem 0;
+			box-shadow:
+				inset 0 1px 0 var(--pvp-edge),
+				inset 0 -1px 0 var(--pvp-edge),
+				inset -1px 0 0 var(--pvp-edge);
+		}
+
+		.pvp-rank__cell[data-start][data-end] {
+			border-radius: 0.75rem;
+			box-shadow: inset 0 0 0 1px var(--pvp-edge);
+		}
+
+		.pvp-rank__cell[data-gap] {
+			margin-top: 0;
+			margin-left: var(--gapw);
+		}
+
+		/* The rank and the name on one row, the umas under them at the foot. */
+		.pvp-rank__step {
+			grid-template-columns: auto minmax(0, 1fr);
+			grid-template-rows: 1fr auto;
+			align-items: baseline;
+			row-gap: 0.5rem;
+			column-gap: 0.55rem;
+			padding: 0.6rem var(--pad) 0.55rem var(--padl);
+		}
+
+		.pvp-rank__step[aria-pressed="true"] {
+			box-shadow: inset 0 -3px 0 var(--style-color);
+		}
+
+		.pvp-rank__no {
+			font-size: var(--row);
+		}
+
+		.pvp-rank__label {
+			font-size: var(--name);
+		}
+
+		.pvp-rank__faces {
+			grid-column: 1 / -1;
+			align-self: end;
+		}
+
+		/* A mark inside a box sits on the edge between its two steps, on the
+		   rank's row, so the umas under it keep clear air on both sides. */
+		.pvp-rank__mark,
+		.pvp-rank__mark[data-kind="level"],
+		.pvp-rank__mark[data-kind="step"] {
+			position: absolute;
+			top: calc(0.6rem + (var(--row) - var(--mk)) / 2);
+			left: 0;
+			z-index: 1;
+			display: flex;
+			flex-direction: column;
+			gap: 0.1rem;
+			padding: 0;
+			transform: translateX(-50%);
+		}
+
+		.pvp-rank__mark b {
+			font-size: var(--mk);
+		}
+
+		.pvp-rank__mark small {
+			font-size: 0.5625rem;
+			letter-spacing: 0.05em;
+		}
+
+		/* A clear gap's mark fills the space between the boxes. */
+		.pvp-rank__mark[data-kind="gap"] {
+			top: 0;
+			bottom: 0;
+			left: calc(-1 * var(--gapw));
+			width: var(--gapw);
+			height: auto;
+			padding: calc(0.6rem + (var(--row) - 1.75rem) / 2) 0 0;
+			transform: none;
+		}
+
+		.pvp-rank__mark[data-kind="gap"] b {
+			font-size: 1.75rem;
+		}
+
+		/* Five steps or more: the rank and the name step down a size. */
+		.pvp-rank[data-many] .pvp-rank__line {
+			--row: 1.5rem;
+			--mk: 1.125rem;
+			--name: 1.0625rem;
+		}
+
+		.pvp-rank[data-many] .pvp-rank__step {
+			row-gap: 0.6rem;
+		}
+	}
+
+	/* Five steps on a line under 48rem (a 1,280 window): tighter margins, the
+	   name a size down, and a mark inside a box keeps its sign and drops its
+	   word. The name takes the theme's width factor. */
+	@container pvp-rank (min-width: 40rem) and (max-width: 48rem) {
+		.pvp-rank[data-many] .pvp-rank__line {
+			--pad: 0.8rem;
+			--padl: 1rem;
+			--mk: 1.0625rem;
+			--name: calc(1rem * var(--pvp-figw, 1));
+		}
+
+		.pvp-rank[data-many] .pvp-rank__mark:not([data-kind="gap"]) small {
+			display: none;
+		}
+	}
+
+	/* Under 42rem (a 1,100 window): tighter again. */
+	@container pvp-rank (min-width: 40rem) and (max-width: 42rem) {
+		.pvp-rank[data-many] .pvp-rank__line {
+			--pad: 0.6rem;
+			--padl: 0.7rem;
+			--gapw: 2.5rem;
+			--row: 1.25rem;
+			--mk: 1rem;
+			--name: calc(0.9375rem * var(--pvp-figw, 1));
+		}
+	}
+
+	/* The line across a whole panel (56rem and up, a 1,100 window or wider):
+	   the ranking is the panel's headline, so the rank, the name and the marks
+	   go up a size and the umas may grow to 4rem. */
+	@container pvp-rank (min-width: 56rem) {
+		.pvp-rank__line {
+			--row: 2.25rem;
+			--mk: 1.375rem;
+			--name: 1.5rem;
+			--facemax: 4rem;
+		}
+
+		.pvp-rank[data-many] .pvp-rank__line {
+			--row: 2rem;
+			--mk: 1.25rem;
+			--name: 1.3125rem;
+		}
+
+		.pvp-rank__step {
+			padding-top: 0.75rem;
+			padding-bottom: 0.7rem;
+		}
+
+		.pvp-rank__mark,
+		.pvp-rank__mark[data-kind="level"],
+		.pvp-rank__mark[data-kind="step"] {
+			top: calc(0.75rem + (var(--row) - var(--mk)) / 2);
+		}
+
+		.pvp-rank__mark[data-kind="gap"] {
+			padding-top: calc(0.75rem + (var(--row) - 1.75rem) / 2);
+		}
+
+		.pvp-rank__mark small {
+			font-size: 0.625rem;
+		}
+	}
+
+	/* ---- The band (GuideBand.tsx): one panel ----------------------------------
+	   The ranking across the top, the Meta analysis under it, then Team comps
+	   and the stats side by side (comps on the left) once the panel has room
+	   for both, the stats keeping 30rem for their name column. Narrower (a
+	   phone, the editor's half of the page) the two stack, comps first. */
+	.pvp-band {
+		container: pvp-band / inline-size;
+	}
+
+	.pvp-band__pair {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+	}
+
+	/* Something above it: a rule between, as between the band's other parts. */
+	.pvp-band__pair:not(:first-child) {
+		margin-top: 1rem;
+		padding-top: 1rem;
+		border-top: 1px solid color-mix(in oklab, var(--color-gray-700) 70%, transparent);
+	}
+
+	.pvp-band__side {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	@container pvp-band (min-width: 52rem) {
+		.pvp-band__pair[data-both] {
+			display: grid;
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			column-gap: 2rem;
+		}
+
+		/* Stats alone keep a reading width: five columns across a whole wide
+		   panel would leave each figure an island. */
+		.pvp-band__pair:not([data-both]) .pvp-band__side {
+			max-width: 46rem;
+		}
+	}
+
+	/* ---- Recommended umas (PvpGuideView.tsx UmaTiers, PvpTiles.tsx UmaTile tier)
+	   Each star tier a plate over its tiles, on a gold ramp (5 gold, 4 pale
+	   gold, 3 a gold edge, fewer plain). The tiers sit side by side and wrap;
+	   the tiles are one size (9rem), three abreast on a phone. A tile is plain:
+	   no colours behind the uma (the team, 2026-12-15), a neutral role badge,
+	   and a foot strip for the skill her note picks or her unique. Nothing in a
+	   tile clips: a layered uma's ears reach above her frame. */
+	.pvp-tiers {
+		container: pvp-tiers / inline-size;
+		margin-top: 0.6rem;
+	}
+
+	.pvp-tiers__list {
+		--tile: 9rem;
+		--tgap: 0.6rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+	}
+
+	/* A phone: three tiles to a row, the gaps between tiers the same as
+	   between tiles, so three one-uma tiers fill a row exactly. */
+	@container pvp-tiers (max-width: 34rem) {
+		.pvp-tiers__list {
+			--tile: calc((100cqw - 2 * var(--tgap)) / 3);
+			gap: 0.75rem var(--tgap);
+		}
+	}
+
+	.pvp-tier {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.pvp-tier__plate {
+		display: flex;
+		height: 2rem;
+		align-items: center;
+		gap: 0.5rem;
+		overflow: hidden;
+		padding: 0 0.75rem;
+		border-radius: 0.6rem;
+		background: var(--color-gray-700);
+		white-space: nowrap;
+		color: var(--color-gray-100);
+	}
+
+	.pvp-tier__plate[data-empty] {
+		visibility: hidden;
+	}
+
+	.pvp-tier__plate b {
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 800;
+		line-height: 1;
+	}
+
+	.pvp-tier__plate span {
+		font-size: 0.8125rem;
+		letter-spacing: 0.08em;
+	}
+
+	.pvp-tier[data-stars="5"] .pvp-tier__plate {
+		background: linear-gradient(100deg, #f7cf55, #eea91c);
+		color: #2a1a00;
+	}
+
+	.pvp-tier[data-stars="4"] .pvp-tier__plate {
+		background: #f6dc8f;
+		color: #2a1a00;
+	}
+
+	.pvp-tier[data-stars="3"] .pvp-tier__plate {
+		background: color-mix(in oklab, #f5c542 24%, var(--card-fill));
+		box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #eea91c 70%, var(--card-fill));
+	}
+
+	.pvp-tier__tiles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--tgap);
+	}
+
+	.pvp-tier__cell {
+		display: flex;
+		width: var(--tile);
+	}
+
+	.pvp-tier__cell > * {
+		width: 100%;
+	}
+
+	.pvp-utile {
+		position: relative;
+		display: flex;
+		height: 100%;
+		flex-direction: column;
+		align-items: center;
+		padding-top: 1.1rem;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.85rem;
+		background: var(--card-fill);
+		box-shadow: var(--card-shadow);
+		text-align: center;
+	}
+
+	.pvp-utile__face {
+		width: min(5.75rem, calc(var(--tile) - 1.5rem));
+	}
+
+	.pvp-utile__role {
+		position: absolute;
+		top: 0.4rem;
+		left: 0.4rem;
+		z-index: 3;
+		max-width: calc(100% - 0.8rem);
+		overflow: hidden;
+		padding: 0.1rem 0.45rem;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 999px;
+		background: var(--card-fill);
+		font-size: 0.6875rem;
+		font-weight: 700;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--color-gray-100);
+	}
+
+	/* Two lines' room, a one-line name centred in it. */
+	.pvp-utile__name {
+		display: flex;
+		height: 2.1rem;
+		align-items: center;
+		justify-content: center;
+		margin-top: 0.4rem;
+		padding: 0 0.4rem;
+		font-family: var(--font-display);
+		font-size: 0.875rem;
+		font-weight: 700;
+		line-height: 1.05rem;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-utile__name > span {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+
+	.pvp-utile__outfit {
+		display: block;
+		width: 100%;
+		height: 1rem;
+		overflow: hidden;
+		padding: 0 0.4rem;
+		font-size: 0.6875rem;
+		line-height: 1rem;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-utile > :not(.pvp-utile__foot, .pvp-utile__role):last-child {
+		margin-bottom: 0.5rem;
+	}
+
+	.pvp-utile__foot {
+		display: flex;
+		width: 100%;
+		height: 2.4rem;
+		align-items: center;
+		gap: 0.35rem;
+		margin-top: auto;
+		padding: 0 0.5rem;
+		border-top: 1px solid var(--color-gray-600);
+		border-radius: 0 0 calc(0.85rem - 1px) calc(0.85rem - 1px);
+		background: var(--pvp-inset);
+		font-size: 0.6875rem;
+		font-weight: 600;
+		line-height: 1.15;
+		color: var(--color-gray-100);
+		text-align: left;
+	}
+
+	/* The letters' line, then air before the foot. */
+	.pvp-utile__outfit + * {
+		margin-top: 0.3rem;
+		margin-bottom: 0.45rem;
+	}
+
+	.pvp-utile__foot img {
+		width: 1.4rem;
+		height: 1.4rem;
+		flex: none;
+	}
+
+	/* A one-word name ("Cherry☆Scramble") breaks onto the second line. */
+	.pvp-utile__foot span {
+		display: -webkit-box;
+		min-width: 0;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+
+	/* A phone's narrower tile: a size down, and the plate's stars closer. */
+	@container pvp-tiers (max-width: 34rem) {
+		.pvp-utile__name {
+			font-size: 0.8125rem;
+		}
+
+		.pvp-utile__foot {
+			gap: 0.25rem;
+			padding: 0 0.35rem;
+			font-size: 0.625rem;
+		}
+
+		.pvp-utile__foot img {
+			width: 1.15rem;
+			height: 1.15rem;
+		}
+
+		.pvp-tier__plate {
+			gap: 0.35rem;
+			padding: 0 0.55rem;
+		}
+
+		.pvp-tier__plate span {
+			font-size: 0.6875rem;
+			letter-spacing: 0;
+		}
+	}
+
+	/* ---- Skill tiers (PvpGuideView.tsx SkillCategories) -----------------------
+	   The groups by type, the same-size cells and the T0 to T4 words stay
+	   (Henry, 2026-10-23). The tier's plate runs the row's height on the gold
+	   ramp, and T0's row is lightly tinted gold. */
+	.pvp-tierrow {
+		--tb: var(--color-gray-700);
+		--ti: var(--color-gray-100);
+		display: grid;
+		grid-template-columns: 3rem minmax(0, 1fr);
+		align-items: stretch;
+		gap: 0.5rem;
+		padding: 0.4rem;
+		border-radius: 0.8rem;
+		background: color-mix(in oklab, var(--color-gray-900) 55%, transparent);
+	}
+
+	.pvp-tierrow__plate {
+		display: grid;
+		min-height: 2.5rem;
+		place-items: center;
+		border-radius: 0.55rem;
+		background: var(--tb);
+		font-family: var(--font-display);
+		font-size: 1.125rem;
+		font-weight: 800;
+		color: var(--ti);
+	}
+
+	.pvp-tierrow[data-tier="0"] {
+		--tb: linear-gradient(160deg, #f7cf55, #eea91c);
+		--ti: #2a1a00;
+		background: color-mix(in oklab, #f5c542 16%, var(--card-fill));
+		box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #eea91c 55%, var(--card-fill));
+	}
+
+	.pvp-tierrow[data-tier="1"] {
+		--tb: #f6dc8f;
+		--ti: #2a1a00;
+	}
+
+	.pvp-tierrow[data-tier="2"] .pvp-tierrow__plate {
+		background: color-mix(in oklab, #f5c542 22%, var(--card-fill));
+		box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #eea91c 70%, var(--card-fill));
+	}
+
+
+	/* ---- Recommended stats (GuideBand.tsx, Stats) ------------------------------
+	   The game's stat icon as it is, a light tint of its colour down the column,
+	   the figures large. No bar, no solid fill.
+
+	   The figures take their size from their column, so they fit at any width.
+	   With room for it (30rem) a statline's name leads its row in a column of
+	   its own; narrower, it sits on a line of its own over its five figures,
+	   and the five columns get the panel's whole width. */
+	.pvp-stats {
+		container: pvp-stats / inline-size;
+	}
+
+	/* --col, one stat column's width, lives on the table and the tiles (a
+	   container query reaches only inside its container), and the sizes that
+	   read it are worked out where they are used: a custom property's var()
+	   is settled on the element that declares it. */
+	.pvp-stats__table,
+	.pvp-stats__tiles {
+		--col: calc((100cqw - 1.5rem) / 5);
+	}
+
+	.pvp-stats__table {
+		width: calc(100% + 0.75rem);
+		margin: 0.5rem -0.375rem 0;
+		table-layout: fixed;
+		border-collapse: separate;
+		border-spacing: 0.375rem 0;
+		text-align: left;
+	}
+
+	.pvp-stats__corner,
+	.pvp-stats__rowhead {
+		display: none;
+	}
+
+	.pvp-stats__head {
+		padding: 0.55rem 0.25rem 0.4rem;
+		border-radius: 0.6rem;
+		background: color-mix(in oklab, var(--stat) 11%, var(--card-fill));
+		text-align: center;
+		vertical-align: middle;
+	}
+
+	.pvp-stats__head img {
+		width: 1.75rem;
+		height: 1.75rem;
+		margin: 0 auto;
+	}
+
+	.pvp-stats__statname {
+		display: block;
+		margin-top: 0.25rem;
+		overflow: hidden;
+		font-size: min(0.75rem, var(--col) * 0.21 * var(--pvp-figw, 1));
+		font-weight: 700;
+		line-height: 1.2;
+		white-space: nowrap;
+		color: var(--color-gray-200);
+	}
+
+	.pvp-stats__namerow th {
+		padding: 0.6rem 0.125rem 0.3rem;
+		text-align: left;
+	}
+
+	.pvp-stats__cell {
+		padding: 0.6rem 0.25rem;
+		border-radius: 0.6rem;
+		background: color-mix(in oklab, var(--stat) 11%, var(--card-fill));
+		text-align: center;
+		vertical-align: top;
+	}
+
+	/* With room for it: the name column, and each stat one column from icon to foot. */
+	@container pvp-stats (min-width: 30rem) {
+		.pvp-stats__table {
+			--col: calc((100cqw - 9.625rem) / 5);
+		}
+
+		.pvp-stats__corner,
+		.pvp-stats__rowhead {
+			display: table-cell;
+		}
+
+		.pvp-stats__corner {
+			width: 7rem;
+		}
+
+		.pvp-stats__namerow {
+			display: none;
+		}
+
+		.pvp-stats__rowhead {
+			padding: 0.65rem 0.25rem 0.65rem 0;
+			vertical-align: top;
+		}
+
+		.pvp-stats__head {
+			border-radius: 0.7rem 0.7rem 0 0;
+		}
+
+		.pvp-stats__cell {
+			padding: 0.65rem 0.25rem;
+			border-top: 1px solid color-mix(in oklab, var(--stat) 24%, var(--card-fill));
+			border-radius: 0;
+		}
+
+		.pvp-stats__table tbody tr:last-child .pvp-stats__cell {
+			border-radius: 0 0 0.7rem 0.7rem;
+		}
+	}
+
+	.pvp-stats__fig {
+		font-family: var(--font-display);
+		font-size: calc(min(1.3125rem, var(--col) * 0.36 - 0.2875rem) * var(--pvp-figw, 1));
+		font-weight: 800;
+		line-height: 1.1;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-stats__fig sup {
+		margin-left: 1px;
+		font-size: 0.5714em;
+		font-weight: 800;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-stats__extra {
+		display: block;
+		margin-top: 0.15rem;
+		font-size: 0.625rem;
+		line-height: 1.2;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-stats__none {
+		color: var(--color-gray-500);
+	}
+
+	/* A statline's name, and under it whom it is for when the name is its own. */
+	.pvp-stats__linename {
+		display: block;
+		font-size: 0.875rem;
+		font-weight: 700;
+		line-height: 1.25rem;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-stats__scope {
+		display: block;
+		font-size: 0.6875rem;
+		line-height: 1.1;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-stats__namerow .pvp-stats__linename,
+	.pvp-stats__namerow .pvp-stats__scope {
+		display: inline;
+	}
+
+	.pvp-stats__namerow .pvp-stats__scope {
+		margin-left: 0.4rem;
+	}
+
+	/* One plain row (the whole team, nothing else): five tiles, each the same
+	   tinted column with no names beside it. */
+	.pvp-stats__tiles {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0.375rem;
+		margin-top: 0.5rem;
+	}
+
+	.pvp-stats__tile {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.55rem 0.25rem 0.65rem;
+		border-radius: 0.7rem;
+		background: color-mix(in oklab, var(--stat) 11%, var(--card-fill));
+		text-align: center;
+	}
+
+	.pvp-stats__tile img {
+		width: 1.75rem;
+		height: 1.75rem;
+	}
+
+	.pvp-stats__tile .pvp-stats__statname {
+		margin-top: -0.2rem;
+	}
+
+
+	/* ---- Example decks (PvpGuideView.tsx, DeckLadder and DeckGrid) ------------
+	   The decks sit in a tray: the heading, the budget tabs and the deck's
+	   card-type tally with "Use this deck" on one line, then the six cards, each
+	   a section of its own with no type label over it (the card's frame names
+	   its type). A borrowed card's section has a heavier edge and a plate on its
+	   top edge. Honorable Mentions follow as the same sections, smaller, in a
+	   tray of their own. On a phone the budget tabs take the whole line, the
+	   tally and the button wrap under them, and the cards go three abreast. */
+	.pvp-decks {
+		container: pvp-decks / inline-size;
+	}
+
+	.pvp-tray {
+		padding: 1rem;
+		border-radius: 1rem;
+		background: var(--pvp-inset);
+		box-shadow: inset 0 0 0 1px var(--pvp-edge);
+	}
+
+	.pvp-tray__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1rem;
+	}
+
+	/* The budget tabs as the site draws them, a size up. */
+	.pvp-budget {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0.125rem;
+		padding: 0.2rem;
+		border: 1px solid var(--color-gray-700);
+		border-radius: 0.7rem;
+		background: var(--color-gray-900);
+	}
+
+	.pvp-budget button {
+		padding: 0.4rem 1rem;
+		border-radius: 0.55rem;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: var(--color-gray-400);
+		transition: background-color 0.15s, color 0.15s;
+	}
+
+	.pvp-budget button:hover {
+		background: var(--color-gray-800);
+		color: var(--color-gray-100);
+	}
+
+	.pvp-budget button[aria-pressed="true"] {
+		background: var(--color-gray-700);
+		color: var(--color-brand);
+	}
+
+	.pvp-decktools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6rem 1rem;
+		margin-left: auto;
+	}
+
+	/* "Use this deck": a tint and an edge (its colours are utilities). */
+	.pvp-use {
+		padding: 0.375rem 0.875rem;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+	}
+
+	.pvp-mix {
+		display: flex;
+		align-items: center;
+		gap: 0.85rem;
+	}
+
+	.pvp-mix li {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		font-family: var(--font-display);
+		font-size: 1.0625rem;
+		font-weight: 800;
+		line-height: 1;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-mix img {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+
+	.pvp-slot {
+		container: pvp-slot / inline-size;
+		position: relative;
+		padding: 0.6rem 0.5rem;
+		border-radius: 0.85rem;
+		background: var(--card-fill);
+		box-shadow: var(--card-shadow), inset 0 0 0 1px var(--pvp-edge);
+	}
+
+	/* The slot is a container (above) so its name can size to the slot: a
+	   name such as "Progenitors" is one word, and in Winning Live's wide face
+	   it would be cut in a slot about 100px wide (a phone, or six abreast at
+	   768). */
+	.pvp-slot__name {
+		font-size: 0.875rem;
+	}
+
+	@container pvp-slot (max-width: 8rem) {
+		.pvp-slot__name {
+			font-size: 0.75rem;
+			line-height: 0.95rem;
+		}
+	}
+
+	@container pvp-slot (max-width: 8rem) {
+		[data-theme="winning-live"] .pvp-slot__name {
+			font-size: 0.6875rem;
+		}
+	}
+
+	.pvp-slot[data-borrow] {
+		box-shadow: var(--card-shadow), inset 0 0 0 2px var(--color-gray-100);
+	}
+
+	.pvp-slot__borrow {
+		position: absolute;
+		top: -0.55rem;
+		left: 50%;
+		z-index: 3;
+		padding: 0.25rem 0.7rem;
+		transform: translateX(-50%);
+		border-radius: 999px;
+		background: var(--color-gray-100);
+		font-size: 0.625rem;
+		font-weight: 800;
+		line-height: 1;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		white-space: nowrap;
+		color: var(--color-gray-900);
+	}
+
+	.pvp-mentions {
+		margin-top: 1rem;
+		padding: 0.9rem 1rem 1rem;
+		border-radius: 1rem;
+		background: var(--pvp-inset);
+		box-shadow: inset 0 0 0 1px var(--pvp-edge);
+	}
+
+	.pvp-mentions__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, 7.75rem);
+		gap: 0.6rem;
+		margin-top: 0.75rem;
+	}
+
+	.pvp-mention {
+		padding: 0.6rem 0.4rem 0.55rem;
+		border-radius: 0.7rem;
+		background: var(--card-fill);
+		box-shadow: var(--card-shadow), inset 0 0 0 1px var(--pvp-edge);
+	}
+
+	@container pvp-decks (max-width: 34rem) {
+		.pvp-tray,
+		.pvp-mentions {
+			padding: 0.75rem;
+		}
+
+		.pvp-budget {
+			display: flex;
+			width: 100%;
+		}
+
+		.pvp-budget button {
+			flex: 1 1 0;
+			padding: 0.4rem 0.5rem;
+		}
+
+		/* The tally on the left and the button on the right, one line. */
+		.pvp-decktools {
+			width: 100%;
+			justify-content: space-between;
+			gap: 0.5rem;
+			margin-left: 0;
+		}
+
+		.pvp-use {
+			padding-inline: 0.6rem;
+		}
+
+		.pvp-mix {
+			gap: 0.55rem;
+		}
+
+		.pvp-mix li {
+			gap: 0.2rem;
+			font-size: 1rem;
+		}
+
+		.pvp-mix img {
+			width: 1.125rem;
+			height: 1.125rem;
+		}
+
+		.pvp-slot {
+			padding: 0.45rem 0.3rem 0.5rem;
+			border-radius: 0.7rem;
+		}
+
+	}
+
+	/* Below 48rem the mentions stretch to fill their rows, six abreast where
+	   the deck above has six (768) and three on a phone, so none is left on
+	   a row alone. */
+	@container pvp-decks (max-width: 48rem) {
+		.pvp-mentions__grid {
+			grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+			gap: 0.5rem;
+		}
+	}
+
+
+	/* ---- My team (TeamGrid.tsx, MemberPanel) ----------------------------------
+	   No colours of her own (the team: they did not blend): her portrait on an
+	   inset plate with her number, her name in the display face with the
+	   outfit beside it, then the deck's card-type tally, her style, the
+	   debuffer toggle, the up and down arrows, and Remove. From 40rem of team
+	   the plate is a column on the left; narrower, the header runs across the
+	   top on two lines and the portrait sits beside the cards, three by two. */
+	.pvp-team {
+		container: pvp-team / inline-size;
+	}
+
+	.pvp-member {
+		display: grid;
+		grid-template-columns: minmax(0, 2.7fr) minmax(0, 3fr);
+		grid-template-areas:
+			"head head"
+			"plate cards";
+		gap: 0.625rem 0.375rem;
+		padding: 0.625rem;
+	}
+
+	/* Her layered ears rise a sixth of the portrait above it: room for them. */
+	.pvp-member[data-layers] {
+		row-gap: 1.5rem;
+	}
+
+	.pvp-member__plate {
+		position: relative;
+		grid-area: plate;
+		min-width: 0;
+	}
+
+	.pvp-member__num {
+		display: grid;
+		width: 1.5rem;
+		height: 1.5rem;
+		flex: none;
+		place-items: center;
+		border: 1px solid var(--color-gray-500);
+		border-radius: 999px;
+		background: var(--card-fill);
+		font-family: var(--font-display);
+		font-size: 0.8125rem;
+		font-weight: 800;
+		line-height: 1;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-member__plate > .pvp-member__num {
+		display: none;
+	}
+
+	/* Phone: "1 | name ... | arrows | x" over "  | tally | style | D". */
+	.pvp-member__head {
+		display: grid;
+		grid-area: head;
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		grid-template-areas:
+			"num who move remove"
+			"num tally style deb";
+		align-items: center;
+		gap: 0.4rem 0.5rem;
+		min-width: 0;
+	}
+
+	.pvp-member__head > .pvp-member__num {
+		grid-area: num;
+		align-self: start;
+	}
+
+	.pvp-member__who {
+		grid-area: who;
+		min-width: 0;
+	}
+
+	.pvp-member__tally {
+		grid-area: tally;
+		min-width: 0;
+	}
+
+	.pvp-member__style {
+		grid-area: style;
+		justify-self: end;
+	}
+
+	.pvp-member__deb {
+		display: flex;
+		grid-area: deb;
+		justify-content: center;
+	}
+
+	.pvp-member__head > .pvp-move {
+		grid-area: move;
+		justify-self: end;
+	}
+
+	.pvp-member__remove {
+		grid-area: remove;
+	}
+
+	.pvp-member__name {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: 0.5rem;
+		font-family: var(--font-display);
+		font-size: 1.125rem;
+		font-weight: 800;
+		line-height: 1.2;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-member__outfit {
+		font-family: var(--font-sans);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-mix--sm {
+		gap: 0.6rem;
+	}
+
+	.pvp-mix--sm li {
+		gap: 0.2rem;
+		font-size: 0.9375rem;
+	}
+
+	.pvp-mix--sm img {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+
+	.pvp-member__cards {
+		display: grid;
+		grid-area: cards;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		align-items: start;
+		gap: 0.375rem;
+		min-width: 0;
+	}
+
+	.pvp-member__divider {
+		display: none;
+	}
+
+	/* Up and down, as one small control. */
+	.pvp-move {
+		display: inline-flex;
+		flex: none;
+		overflow: hidden;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.5rem;
+		background: var(--card-fill);
+	}
+
+	.pvp-move button {
+		display: grid;
+		width: 1.75rem;
+		height: 1.75rem;
+		place-items: center;
+		color: var(--color-gray-100);
+		transition: background-color 0.15s;
+	}
+
+	.pvp-move button + button {
+		border-left: 1px solid var(--color-gray-600);
+	}
+
+	.pvp-move button:hover:not(:disabled) {
+		background: var(--color-gray-700);
+	}
+
+	/* An end of the team has nowhere to go: the arrow goes grey, not faint. */
+	.pvp-move button:disabled {
+		color: var(--color-gray-500);
+		cursor: default;
+	}
+
+	.pvp-move svg {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	@container pvp-team (min-width: 40rem) {
+		.pvp-member {
+			grid-template-columns: 9.25rem minmax(0, 1fr);
+			grid-template-areas:
+				"plate head"
+				"plate cards";
+			gap: 0.6rem 0;
+			padding: 0;
+		}
+
+		.pvp-member[data-layers] {
+			row-gap: 0.6rem;
+		}
+
+		.pvp-member__plate {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 1.75rem 0.9rem 0.9rem;
+			border-right: 1px solid var(--pvp-edge);
+			border-radius: 0.75rem 0 0 0.75rem;
+			background: var(--pvp-inset);
+		}
+
+		.pvp-member__plate > .pvp-member__num {
+			display: grid;
+			position: absolute;
+			top: 0.5rem;
+			left: 0.5rem;
+		}
+
+		.pvp-member__plate > :last-child {
+			width: 100%;
+		}
+
+		/* Two lines to 50rem, as on a phone but with the number on the
+		   plate: one line squeezed a name like "Kitasan Black" onto two. */
+		.pvp-member__head {
+			grid-template-columns: minmax(0, 1fr) auto auto;
+			grid-template-areas:
+				"who move remove"
+				"tally style deb";
+			column-gap: 0.75rem;
+			padding: 0.7rem 0.75rem 0 0.9rem;
+		}
+
+		.pvp-member__head > .pvp-member__num {
+			display: none;
+		}
+
+		.pvp-member__name {
+			font-size: 1.25rem;
+		}
+
+		.pvp-member__cards {
+			grid-template-columns: repeat(5, minmax(0, 1fr)) 2px minmax(0, 1fr);
+			gap: 0.5rem;
+			padding: 0 0.9rem 0.8rem;
+		}
+
+		.pvp-member__divider {
+			display: block;
+			align-self: stretch;
+			border-radius: 999px;
+			background: var(--color-gray-600);
+		}
+	}
+
+	/* From 50rem one line: name, tally, style, D, arrows, x. */
+	@container pvp-team (min-width: 50rem) {
+		.pvp-member__head {
+			grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
+			grid-template-areas: "who tally style deb move remove";
+		}
+	}
+
+	/* A team's tab: its name, then its three faces. */
+	.pvp-teamfaces {
+		display: inline-flex;
+		flex: none;
+		gap: 2px;
+		padding-top: 0.2rem;
+	}
+
+
+	/* ---- The Gallery's teams as cards (gallery/GalleryView.tsx, GalleryRow) ---
+	   The three umas across the top, each framed, with her name, outfit and
+	   style; then who posted it, when, and the caption; the vote and the
+	   counts along the foot. The card is a container so the portraits size to
+	   it: about 5.75rem in a card a third of a wide feed, less on a phone. */
+	.pvp-gcard {
+		container: pvp-gcard / inline-size;
+		position: relative;
+		display: flex;
+		height: 100%;
+		flex-direction: column;
+	}
+
+	/* Three cells split by hairlines; the top corners follow the card's. */
+	.pvp-gcard__team {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1px;
+		border-bottom: 1px solid var(--color-gray-600);
+		border-radius: 0.75rem 0.75rem 0 0;
+		background: var(--color-gray-600);
+	}
+
+	.pvp-gm {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		padding: 1.1rem 0.4rem 0.7rem;
+		background: var(--card-fill);
+		text-align: center;
+	}
+
+	.pvp-gm:first-child {
+		border-top-left-radius: 0.75rem;
+	}
+
+	.pvp-gm:last-child {
+		border-top-right-radius: 0.75rem;
+	}
+
+	.pvp-gm__face {
+		width: clamp(3.75rem, 20cqw, 5.75rem);
+	}
+
+	.pvp-gm__name {
+		display: flex;
+		height: 2.1rem;
+		width: 100%;
+		align-items: center;
+		justify-content: center;
+		margin-top: 0.4rem;
+		font-family: var(--font-display);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		line-height: 1.05rem;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-gm__name > span {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow-wrap: anywhere;
+	}
+
+	/* Every cell keeps the outfit's line, filled or not, so the styles line up. */
+	.pvp-gm__outfit {
+		height: 1rem;
+		max-width: 100%;
+		overflow: hidden;
+		font-size: 0.6875rem;
+		line-height: 1rem;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-gm .pvp-style {
+		margin-top: 0.3rem;
+	}
+
+	/* A running style: a dot in its colour, then the word. */
+	.pvp-style {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--color-gray-100);
+	}
+
+	.pvp-style::before {
+		width: 0.6rem;
+		height: 0.6rem;
+		flex: none;
+		border-radius: 50%;
+		background: var(--style-color, var(--color-gray-500));
+		content: "";
+	}
+
+	.pvp-gcard__body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.45rem;
+		padding: 0.8rem 0.9rem 0.7rem;
+	}
+
+	.pvp-gcard__foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+		padding: 0.55rem 0.9rem 0.7rem;
+		border-top: 1px solid var(--color-gray-700);
+		font-size: 0.8125rem;
+		color: var(--color-gray-400);
+	}
+
+	@container pvp-gcard (max-width: 22rem) {
+		.pvp-gm {
+			padding-inline: 0.25rem;
+		}
+
+		.pvp-gm__name {
+			font-size: 0.75rem;
+		}
+	}
+}

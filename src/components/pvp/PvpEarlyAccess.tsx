@@ -27,7 +27,13 @@ import { ACTION_BUTTON, PRIMARY_BUTTON } from "./gallery/galleryStyles"
  * `freeEvent` is the nearest Public guide's event; null hides the link (no
  * guide is Public, or the reader can already read every guide).
  */
-export function PvpEarlyAccess({ pending, freeEvent = null }: { pending: boolean; freeEvent?: RaceEvent | null }) {
+export function PvpEarlyAccess({ pending, freeEvent = null, title = "This guide is in early access", text = "Our Patreon supporters read this guide first. Some guides are free for everyone." }: {
+	pending: boolean
+	freeEvent?: RaceEvent | null
+	/** The card's heading and its one sentence. The Team Trials page passes its own (TeamTrialsPage.tsx). */
+	title?: string
+	text?: string
+}) {
 	const { isLoggedIn } = useAccount()
 	const { signInState } = useSignInPrompt()
 
@@ -42,11 +48,9 @@ export function PvpEarlyAccess({ pending, freeEvent = null }: { pending: boolean
 				<section className="card-panel mx-auto flex max-w-lg flex-col items-center gap-4 p-6 text-center" aria-labelledby="pvp-early-access">
 					<Swords className="h-8 w-8 text-brand" aria-hidden="true" />
 					<h2 id="pvp-early-access" className="font-display text-lg font-bold text-gray-100">
-						This guide is in early access
+						{title}
 					</h2>
-					<p className="text-sm leading-relaxed text-gray-300">
-						Our Patreon supporters read this guide first. Some guides are free for everyone.
-					</p>
+					<p className="text-sm leading-relaxed text-gray-300">{text}</p>
 					<div className="flex flex-wrap justify-center gap-2">
 						{freeEvent && (
 							<Link to={pvpEventHref(refForRaceEvent(freeEvent))} className={PRIMARY_BUTTON}>

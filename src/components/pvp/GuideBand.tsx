@@ -2,25 +2,24 @@
  * The top of a guide, above the styles (release 3 of guide-visuals-plan.md):
  * what the guide says before a reader picks a style.
  *
- * Left, the style ranking as a ladder (parseStyleRanking: "Pace>>End>Late>Front"),
- * each step a button to that style's tab with its top umas beside it, then the
- * short description and the meta analysis. Henry liked the ladder as mocked.
- * Right, one panel: the recommended stats (every row and footnote the guide
- * has; one plain row as five big tiles), the scenario, the team comps as three
- * places in each style's colour.
+ * Left, the style ranking as one line (parseStyleRanking: "Pace>>End>Late>Front"),
+ * each step a button to that style's tab with its top umas, then the short
+ * description and the meta analysis. Right, one panel: the recommended stats
+ * (every row and footnote the guide has; one plain row as five tiles), the
+ * scenario, the team comps as three places in each style's colour. The look is
+ * the PvP restyle's (notes/pvp-restyle-options/, 2026-12-15), in pvp.css.
  *
  * Style colours are Hakuraku's (the --color-style-* tokens): on a name only
  * through .style-ink, which leaves text alone on the light themes; always
  * beside the word.
  */
 
-import { useEffect, useRef, useState, type CSSProperties } from "react"
-import { Users } from "lucide-react"
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react"
 import { MarkdownContent } from "../info/MarkdownContent"
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { InlineNote, SkillMention, UmaMention } from "./PvpTiles"
-import { HEADING, PARAGRAPH, SECTION, SUBHEADING } from "./guideStyles"
+import { CHAPTER, PARAGRAPH, SECTION, SUBHEADING } from "./guideStyles"
 import { useUmaMentions } from "./skillMentionsContext"
 import { umaStepName } from "../../utils/remarkHighlight"
 import { STYLE_LABELS, compPlaceColor, compPlaceLetter, parseStyleRanking, parseTeamComp, styleColor, umasByStars, type RankingStep } from "../../utils/pvpGuide"
@@ -41,49 +40,41 @@ function styleVar(style: RankedStyle): CSSProperties {
 }
 
 /**
- * The mark between two steps, as the mock drew it: "≫" over a small "gap" in
- * the brand gold for a clear gap, "=" / "≥" over "level", "›" for an ordinary
- * step. On a phone's list only a gap or a level shows, as a line between rows.
- * Words for a screen reader either way.
+ * The mark before a step: "≫" over "gap" in the brand gold for a clear gap,
+ * "=" / "≥" over "level", "›" for an ordinary step. Where it sits is the
+ * stylesheet's (pvp.css, "The style ranking"): on the line, a clear gap's in
+ * the space between two boxes and the others on the edge between two steps;
+ * on the phone's list, a gap's above its box, a level's on a line of its own,
+ * an ordinary step's nowhere. Words for a screen reader either way.
  */
-function GapMark({ gap }: { gap: RankingStep["gap"] }) {
-	if (!gap) return null
+function RankMark({ gap }: { gap: RankingStep["gap"] }) {
 	const big = gap === ">>"
 	const level = gap === "=" || gap === ">="
 	const glyph = big ? "≫" : gap === ">=" ? "≥" : gap === "=" ? "=" : "›"
 	const words = big ? "A clear gap, then" : level ? "Level with it" : "Then"
 	return (
-		<span
-			className={`shrink-0 items-center font-display @min-[50rem]:flex-col @min-[50rem]:justify-center @min-[50rem]:px-1.5 ${
-				big || level ? "flex gap-1.5 py-0.5 pl-3 @min-[50rem]:py-0 @min-[50rem]:pl-1.5" : "hidden @min-[50rem]:flex"
-			} ${big ? "text-brand" : "text-gray-500"}`}
-		>
-			<span aria-hidden="true" className={big ? "text-xl leading-none @min-[50rem]:text-2xl" : "text-lg leading-none"}>
-				{glyph}
-			</span>
-			{(big || level) && (
-				<span aria-hidden="true" className="font-sans text-[9px] font-semibold uppercase tracking-wider text-gray-500">
-					{big ? "gap" : "level"}
-				</span>
-			)}
+		<span className="pvp-rank__mark" data-kind={big ? "gap" : level ? "level" : "step"}>
+			<b aria-hidden="true">{glyph}</b>
+			{(big || level) && <small aria-hidden="true">{big ? "gap" : "level"}</small>}
 			<span className="sr-only">{words}</span>
 		</span>
 	)
 }
 
 /**
- * The ranking ladder, as mocked and approved (Henry: "style ranking portion
- * looks great"): a row of equal steps once it has 50rem (a container query on
- * the wrapper: a query reads an ANCESTOR), each the rank, the style's name in
- * its colour and up to three of its top-starred umas, with the gap marks
- * between; narrower, a list, one line a step. 50rem because five steps with
- * three faces each and two "LEVEL" marks need about 800px: at the old 36rem
- * the faces spilled out of their steps in the half-width editor and its
- * preview (2026-11-29). A step for a style is a
- * button to its tab; a word that names no style (CM 20's "Blaze") is a plain
- * step.
+ * The style ranking as one line (the PvP restyle, the team's comments of
+ * 2026-12-15: the podium was clear but read as "vibecoded"; this says the
+ * same with position). The rank is a numeral in ink, the style's colour only
+ * where the site already puts it (its dot, or the name on a dark theme).
+ * Steps that sit close share a box; a clear gap (">>") opens a new one. From
+ * 40rem of room every step is one width on one line and the umas take their
+ * size from it (pvp.css); narrower, the same boxes stack as a list.
+ *
+ * A step for a style is a button to its tab; a word that names no style
+ * (CM 20's "Blaze", CM 19's "C. Oguri") is a plain step, and ((Uma name))
+ * draws her picture where a style's umas go.
  */
-function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }: {
+function RankingLine({ guide, steps, active, onStyleChange, label = "Style ranking" }: {
 	guide: PvpGuide
 	/** The list's accessible name; the editor's preview names its own. */
 	label?: string
@@ -97,54 +88,50 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 		umasByStars(guide.uma_recommendations.filter((row) => row.style === style))
 			.flatMap((group) => group.rows)
 			.slice(0, 3)
+	const gaps = steps.filter((step, index) => index > 0 && step.gap === ">>").length
 	return (
-		<div className="@container mt-2">
-			<ol aria-label={label} className="flex flex-col gap-1 @min-[50rem]:flex-row @min-[50rem]:items-stretch @min-[50rem]:gap-0">
+		<div
+			className="pvp-rank"
+			data-many={steps.length > 4 ? "" : undefined}
+			style={{ "--steps": steps.length, "--gaps": gaps } as CSSProperties}
+		>
+			<ol aria-label={label} className="pvp-rank__line">
 				{steps.map((step, index) => {
 					const style = step.style
-					const first = index === 0
 					const shown = style ? faces(style) : []
 					// A step written ((Uma name)) names an uma (Henry's ask, review
 					// item 6): her picture where a style's faces go, her name as
 					// the step's. Unmatched, the words stay as written.
 					const umaName = style ? null : umaStepName(step.label)
 					const named = umaName ? (umaMentions[umaName.toLowerCase()] ?? null) : null
-					const rung = `flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] border bg-gray-800 px-2.5 py-1.5 text-left @min-[50rem]:flex-col @min-[50rem]:items-start @min-[50rem]:gap-1.5 @min-[50rem]:p-2.5 ${
-						style && active === style ? "border-(--style-color) ring-1 ring-inset ring-(--style-color)" : "border-gray-700"
-					}`
+					// Where a box starts and ends: the first step, and every clear gap, opens one.
+					const opensBox = index === 0 || step.gap === ">>"
+					const closesBox = index === steps.length - 1 || steps[index + 1].gap === ">>"
 					const body = (
 						<>
-							<span className="w-7 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-400 @min-[50rem]:w-auto">#{index + 1}</span>
-							{/* max-w-full on the wide ladder: flex-none in an items-start column
-							    otherwise sizes to the whole name, and a long uma's ("Oguri Cap
-							    (Christmas)") ran past the step's edge (board, 2026-12-04). The
-							    name wraps to a second line instead of being clipped. */}
-							<span className="flex min-w-0 flex-1 items-center gap-1.5 @min-[50rem]:max-w-full @min-[50rem]:flex-none">
+							<span className="pvp-rank__no">{index + 1}</span>
+							<span className="pvp-rank__name">
 								{/* The colour on a dot only where the name can't carry it (the light themes, .style-dot). */}
 								{style && <span aria-hidden="true" className="style-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: styleColor(style) }} />}
-								<span
-									className={`min-w-0 wrap-break-word font-display font-semibold leading-tight ${style ? "style-ink" : "text-gray-200"} ${
-										first ? "text-[19px] @min-[50rem]:text-2xl" : "text-[17px] @min-[50rem]:text-xl"
-									}`}
-								>
+								<span className={`pvp-rank__label ${style ? "style-ink" : "text-gray-100"}`}>
 									{named ? named.name : (umaName ?? step.label)}
 								</span>
 							</span>
 							{named && (
-								<span className="flex shrink-0 gap-1">
+								<span className="pvp-rank__faces">
 									<span className="inline-block" {...hoverCardProps("uma", named.id, { tap: true })}>
 										<FramedUma
 											src={named.portrait} layers={named.portrait_layers}
 											alt=""
 											title={named.name}
 											oshi={oshiIds.has(named.id)}
-											className={first ? "w-[1.875rem] @min-[50rem]:w-10" : "w-7 @min-[50rem]:w-[2.125rem]"}
+											className="pvp-rank__face"
 										/>
 									</span>
 								</span>
 							)}
 							{shown.length > 0 && (
-								<span className="flex shrink-0 gap-1">
+								<span className="pvp-rank__faces">
 									{shown.map((row) => (
 										// The span carries her card (early access): a box the popup
 										// can measure. It opens on a click only where the step is
@@ -155,7 +142,7 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 												alt=""
 												title={row.uma.name}
 												oshi={oshiIds.has(row.uma.id)}
-												className={first ? "w-[1.875rem] @min-[50rem]:w-10" : "w-7 @min-[50rem]:w-[2.125rem]"}
+												className="pvp-rank__face"
 											/>
 										</span>
 									))}
@@ -164,8 +151,14 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 						</>
 					)
 					return (
-						<li key={index} className="flex min-w-0 flex-col @min-[50rem]:flex-1 @min-[50rem]:flex-row @min-[50rem]:items-stretch">
-							<GapMark gap={step.gap} />
+						<li
+							key={index}
+							className="pvp-rank__cell"
+							data-start={opensBox ? "" : undefined}
+							data-end={closesBox ? "" : undefined}
+							data-gap={index > 0 && step.gap === ">>" ? "" : undefined}
+						>
+							{index > 0 && <RankMark gap={step.gap} />}
 							{style ? (
 								<button
 									type="button"
@@ -173,12 +166,12 @@ function Ladder({ guide, steps, active, onStyleChange, label = "Style ranking" }
 									aria-pressed={active === style}
 									onClick={() => onStyleChange(style)}
 									style={styleVar(style)}
-									className={`${rung} transition hover:border-gray-500`}
+									className="pvp-rank__step"
 								>
 									{body}
 								</button>
 							) : (
-								<div className={rung}>{body}</div>
+								<div className="pvp-rank__step">{body}</div>
 							)}
 						</li>
 					)
@@ -272,7 +265,8 @@ function GuideText({ guide }: { guide: PvpGuide }) {
 }
 
 // The five stats in game order, headed by the game's own stat icons
-// (public/0N_CM*.png, 84px squares).
+// (public/0N_CM*.png, 84px squares), each with its colour for the tint down
+// its column (the --pvp-* tokens in pvp.css, sampled from the icons).
 const STAT_COLUMNS: Array<{ key: keyof PvpStatConfig; label: string; icon: string }> = [
 	{ key: "speed", label: "Speed", icon: "/00_CMSPEED1.png" },
 	{ key: "stamina", label: "Stamina", icon: "/01_CMStamina1.png" },
@@ -280,6 +274,11 @@ const STAT_COLUMNS: Array<{ key: keyof PvpStatConfig; label: string; icon: strin
 	{ key: "guts", label: "Guts", icon: "/03_CMGUTS1.png" },
 	{ key: "wit", label: "Wit", icon: "/04_CMWits1.png" },
 ]
+
+/** A stat's colour, as the tint its column reads (`--stat`). */
+function statVar(key: keyof PvpStatConfig): CSSProperties {
+	return { "--stat": `var(--pvp-${key})` } as CSSProperties
+}
 
 /**
  * "1100+" -> 1100, marks "+"; "901*+1 Gold" -> 901, marks "*", extra
@@ -293,33 +292,41 @@ function splitStat(value: string): { number: string; marks: string; extra: strin
 	return match ? { number: match[1], marks: match[2], extra: match[3].trim() } : { number: "", marks: "", extra: value.trim() }
 }
 
-function StatValue({ value, label, large = false }: { value: string; label: string; large?: boolean }) {
+function StatValue({ value, label }: { value: string; label: string }) {
 	// An en dash for a stat the guide says nothing about.
-	if (!value) return <span className="text-gray-600">–</span>
+	if (!value) return <span className="pvp-stats__none">–</span>
 	const { number, marks, extra } = splitStat(value)
 	return (
 		<span title={`${label}: ${value}`}>
 			{number && (
-				<span className={`font-semibold tabular-nums text-gray-100 ${large ? "font-display text-lg" : "text-[13px] sm:text-sm"}`}>
+				<span className="pvp-stats__fig tabular-nums">
 					{number}
-					{marks && <sup className="ml-px text-[10px] font-medium text-gray-400">{marks}</sup>}
+					{marks && <sup>{marks}</sup>}
 				</span>
 			)}
-			{extra && (
-				<span className={number ? "block text-[10px] leading-tight text-gray-400" : "text-sm text-gray-100"}>{extra}</span>
-			)}
+			{extra && (number ? <span className="pvp-stats__extra">{extra}</span> : <span className="text-sm text-gray-100">{extra}</span>)}
 		</span>
 	)
 }
 
-/** One plain row (the whole team, no variant, no footnote): five big tiles. */
+/** A stat's icon as the game draws it, its name under it. */
+function StatHead({ column }: { column: (typeof STAT_COLUMNS)[number] }) {
+	return (
+		<>
+			<img src={column.icon} alt="" width={28} height={28} />
+			<span className="pvp-stats__statname">{column.label}</span>
+		</>
+	)
+}
+
+/** One plain row (the whole team, no variant, no footnote): five tiles. */
 function StatTiles({ row }: { row: PvpStatConfig }) {
 	return (
-		<div className="mt-2 grid grid-cols-5 gap-1.5">
+		<div className="pvp-stats__tiles">
 			{STAT_COLUMNS.map((column) => (
-				<div key={column.key} className="flex flex-col items-center gap-1 rounded-lg border border-gray-700 bg-gray-800 px-0.5 py-2 text-center">
-					<img src={column.icon} alt={column.label} width={28} height={28} className="h-7 w-7" />
-					<StatValue value={row[column.key] as string} label={column.label} large />
+				<div key={column.key} className="pvp-stats__tile" style={statVar(column.key)}>
+					<StatHead column={column} />
+					<StatValue value={row[column.key] as string} label={column.label} />
 				</div>
 			))}
 		</div>
@@ -327,46 +334,69 @@ function StatTiles({ row }: { row: PvpStatConfig }) {
 }
 
 /**
+ * A statline's name, and whom it is for. A guide names its lines after a
+ * build or an uma ("Guts Build", "C. Oguri"), so a named line leads with
+ * that and says its style ("Everyone") small under it; an unnamed line is
+ * its style (the team, 2026-12-15).
+ */
+function StatLineName({ row }: { row: PvpStatConfig }) {
+	return row.label ? (
+		<>
+			<span className="pvp-stats__linename">{row.label}</span>{" "}
+			<span className="pvp-stats__scope">{STYLE_LABELS[row.style]}</span>
+		</>
+	) : (
+		<span className="pvp-stats__linename">{STYLE_LABELS[row.style]}</span>
+	)
+}
+
+/**
  * Every row the guide gives (per style, or a labelled variant such as "+ 1
  * GOLD" or "Monster": Henry, 2026-10-23, "as long as I can add more than 1 stat
- * requirement"). Squeezed to a phone's width the five columns were about 50px
- * beside the style column (design polish item 26): below sm the style column is
- * 4.75rem and the numbers 13px, and under 20rem the table scrolls sideways
- * inside the panel rather than squeezing them together.
+ * requirement"), as five tinted columns. Each line's name is drawn twice and
+ * the stylesheet shows one: a column of its own beside the figures from 30rem
+ * of room, and under that a line of its own over them, so a phone gives the
+ * five figures the whole width (pvp.css, "Recommended stats").
  */
 function StatTable({ rows }: { rows: PvpStatConfig[] }) {
 	return (
-		<div className="mt-2 overflow-x-auto">
-			<table className="w-full min-w-[20rem] table-fixed border-collapse text-left">
-				<thead>
-					<tr className="border-b border-gray-600">
-						<th className="w-[4.75rem] pb-2 align-middle text-xs font-bold uppercase tracking-wider text-gray-300 sm:w-[5.5rem]">Style</th>
+		<table className="pvp-stats__table">
+			<thead>
+				<tr>
+					<th className="pvp-stats__corner">
+						<span className="sr-only">Statline</span>
+					</th>
+					{STAT_COLUMNS.map((column) => (
+						<th key={column.key} className="pvp-stats__head" style={statVar(column.key)} title={column.label}>
+							<StatHead column={column} />
+						</th>
+					))}
+				</tr>
+			</thead>
+			<tbody>
+			{rows.map((row, index) => (
+				<Fragment key={index}>
+					<tr className="pvp-stats__namerow">
+						<th colSpan={5} scope="colgroup">
+							<StatLineName row={row} />
+						</th>
+					</tr>
+					<tr>
+						{/* Top-aligned cells: the figures share one line even when a
+						    cell or the name wraps below it. */}
+						<th scope="row" className="pvp-stats__rowhead">
+							<StatLineName row={row} />
+						</th>
 						{STAT_COLUMNS.map((column) => (
-							<th key={column.key} className="pb-2 text-center" title={column.label}>
-								<img src={column.icon} alt={column.label} width={28} height={28} className="mx-auto h-7 w-7" />
-							</th>
+							<td key={column.key} className="pvp-stats__cell" style={statVar(column.key)}>
+								<StatValue value={row[column.key] as string} label={column.label} />
+							</td>
 						))}
 					</tr>
-				</thead>
-				<tbody>
-					{rows.map((row, index) => (
-						<tr key={index} className="border-b border-gray-700/80 last:border-b-0">
-							{/* align-top on every cell: the numbers share one line even
-							    when a cell or the label wraps below it. */}
-							<th scope="row" className="py-2 pr-1 align-top font-normal">
-								<span className="block text-sm font-semibold leading-5 text-gray-100">{STYLE_LABELS[row.style]}</span>
-								{row.label && <span className="block text-[11px] leading-tight text-gray-400">{row.label}</span>}
-							</th>
-							{STAT_COLUMNS.map((column) => (
-								<td key={column.key} className="py-2 text-center align-top leading-5">
-									<StatValue value={row[column.key] as string} label={column.label} />
-								</td>
-							))}
-						</tr>
-					))}
-				</tbody>
-			</table>
-		</div>
+				</Fragment>
+			))}
+			</tbody>
+		</table>
 	)
 }
 
@@ -375,8 +405,8 @@ function Stats({ rows }: { rows: PvpStatConfig[] }) {
 	const footnotes = [...new Set(rows.map((row) => row.footnote).filter(Boolean))]
 	const plain = rows.length === 1 && rows[0].style === "everyone" && !rows[0].label && !rows[0].footnote
 	return (
-		<div aria-labelledby="pvp-stats" role="group">
-			<h3 id="pvp-stats" className={HEADING}>Recommended stats</h3>
+		<div aria-labelledby="pvp-stats" role="group" className="pvp-stats">
+			<h3 id="pvp-stats" className={CHAPTER}>Recommended stats</h3>
 			{plain ? <StatTiles row={rows[0]} /> : <StatTable rows={rows} />}
 			{footnotes.length > 0 && (
 				<ul className="mt-2 space-y-0.5 border-t border-gray-700/70 pt-2 text-xs text-gray-400">
@@ -425,10 +455,7 @@ function CompPlaces({ text }: { text: string }) {
 function TeamComps({ guide, className = "" }: { guide: PvpGuide; className?: string }) {
 	return (
 		<div role="group" aria-labelledby="pvp-team-comps" className={className}>
-			<h3 id="pvp-team-comps" className={`flex items-center gap-1.5 ${HEADING}`}>
-				<Users className="h-4 w-4" />
-				Team comps
-			</h3>
+			<h3 id="pvp-team-comps" className={CHAPTER}>Team comps</h3>
 			<ul className="mt-2 space-y-1.5 text-sm text-gray-300">
 				{guide.team_comps.map((comp, index) => (
 					<li key={index} className="flex items-center gap-2.5">
@@ -453,14 +480,14 @@ function TeamComps({ guide, className = "" }: { guide: PvpGuide; className?: str
  * The ranking strip alone, for the guide editor (review item 17, 2026-11-24):
  * drawn under the Style ranking field from the document as typed, so `>>`,
  * `>=` and `((Uma name))` show what they become without leaving the editor.
- * The same Ladder the guide draws; its style steps don't switch tabs here.
+ * The same line the guide draws; its style steps don't switch tabs here.
  */
 export function RankingPreview({ guide }: { guide: PvpGuide }) {
 	const steps = parseStyleRanking(guide.style_ranking)
 	if (steps.length === 0) return null
 	return (
 		<div aria-label="How the ranking will look" role="group">
-			<Ladder guide={guide} steps={steps} active={null} onStyleChange={() => {}} label="Ranking preview" />
+			<RankingLine guide={guide} steps={steps} active={null} onStyleChange={() => {}} label="Ranking preview" />
 		</div>
 	)
 }
@@ -472,56 +499,44 @@ export function GuideBand({ guide, active, onStyleChange }: {
 	onStyleChange: (style: PvpStyleTab) => void
 }) {
 	const steps = parseStyleRanking(guide.style_ranking)
-	const hasLeft = steps.length > 0 || Boolean(guide.short_description || guide.meta_analysis)
 	const hasText = steps.length > 0 || Boolean(guide.short_description || guide.meta_analysis)
-	// Team comps join the ranking's box whenever there is one (TeamComps).
-	const compsLeft = hasText && guide.team_comps.length > 0
-	const hasRight = guide.stat_configs.length > 0 || guide.scenario !== null || (!compsLeft && guide.team_comps.length > 0)
-	if (!hasLeft && !hasRight) return null
+	const hasComps = guide.team_comps.length > 0
+	const hasSide = guide.stat_configs.length > 0
+	if (!hasText && !hasComps && !hasSide) return null
 	return (
-		// The two boxes stretch to the taller one (a grid's default), so their
-		// bottoms line up whichever side holds more; the shorter keeps its room at
-		// the bottom (owner, 2026-10-24: the ranking box stopped short of the stats).
-		// Split by the band's own width, not the window's: beside the editor
-		// (2xl, half the page) a window-wide split squeezed five stat figures
-		// into one another.
-		<div className="@container">
-		<div className={hasLeft && hasRight ? "grid gap-4 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : "flex flex-col gap-4"}>
-			{hasLeft && (
-				<section className={SECTION} aria-labelledby="pvp-ranking">
-					<h3 id="pvp-ranking" className={HEADING}>{steps.length > 0 ? "Style ranking" : "About this guide"}</h3>
-					{steps.length > 0 && <Ladder guide={guide} steps={steps} active={active} onStyleChange={onStyleChange} />}
-					<div className={steps.length > 0 ? "mt-1" : ""}>
-						<GuideText guide={guide} />
-					</div>
-					{compsLeft && <TeamComps guide={guide} className="mt-4 border-t border-gray-700/70 pt-3" />}
-				</section>
+		// One panel (owner, 2026-12-15): the ranking across the top, the Meta
+		// analysis under it, then Team comps on the left and the stats on the
+		// right; the scenario sits by the event's name (EventHeader). The pair
+		// stacks, comps first, when the panel is too narrow for both (pvp.css,
+		// "The band"). Headed "Style ranking" when the guide ranks
+		// its styles, and not at all when it doesn't: the Meta analysis has a
+		// heading of its own ("About this guide" should not be a header).
+		<section
+			className={`${SECTION} pvp-band`}
+			aria-labelledby={steps.length > 0 ? "pvp-ranking" : undefined}
+			aria-label={steps.length > 0 ? undefined : "About this guide"}
+		>
+			{steps.length > 0 && (
+				<>
+					<h3 id="pvp-ranking" className={CHAPTER}>Style ranking</h3>
+					<RankingLine guide={guide} steps={steps} active={active} onStyleChange={onStyleChange} />
+				</>
 			)}
-			{hasRight && (
-				<section className={`${SECTION} flex flex-col divide-y divide-gray-700/70 [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0`} aria-label="For the whole team">
-					{guide.stat_configs.length > 0 && <Stats rows={guide.stat_configs} />}
-					{guide.scenario && (
-						<div role="group" aria-labelledby="pvp-scenario">
-							<h3 id="pvp-scenario" className={HEADING}>Scenario</h3>
-							<div className="mt-2 flex items-center gap-3">
-								{guide.scenario.image && (
-									<img src={guide.scenario.image} alt="" className="h-12 w-20 shrink-0 rounded-md border border-gray-700 object-cover" loading="lazy" decoding="async" />
-								)}
-								<div className="min-w-0">
-									<div className="font-semibold text-gray-100">{guide.scenario.name}</div>
-									<div className="text-xs text-gray-400">
-										Cards marked{" "}
-										<span className="rounded bg-brand px-1 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-black">Link</span>{" "}
-										are linked to it.
-									</div>
-								</div>
-							</div>
+			{(guide.short_description || guide.meta_analysis) && (
+				<div className={steps.length > 0 ? "mt-3" : ""}>
+					<GuideText guide={guide} />
+				</div>
+			)}
+			{(hasComps || hasSide) && (
+				<div className="pvp-band__pair" data-both={hasComps && hasSide ? "" : undefined}>
+					{hasComps && <TeamComps guide={guide} />}
+					{hasSide && (
+						<div className="pvp-band__side">
+							<Stats rows={guide.stat_configs} />
 						</div>
 					)}
-					{!compsLeft && guide.team_comps.length > 0 && <TeamComps guide={guide} />}
-				</section>
+				</div>
 			)}
-		</div>
-		</div>
+		</section>
 	)
 }

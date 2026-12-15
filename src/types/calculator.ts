@@ -38,6 +38,7 @@ import type { StoryEvent } from "./storyEvent"
 import type { Plan, PlanSharingChanges, SharedPlanCopyOptions } from "./plan"
 import type { IncomeLedgerRow } from "./ledger"
 import type { CalculationConstants } from "./constants"
+import type { CharacterNicknameMap } from "../utils/characterNicknames"
 
 /** The full payload returned by GET /calculator-data.
  * `user_stats_data` is null for anonymous (guest) requests — the provider
@@ -69,6 +70,8 @@ export interface CalculatorData {
 	anniversary_event_data: AnniversaryEvent[]
 	/** Public reference data — training scenarios. Markers only, no resources. */
 	scenario_data: Scenario[]
+	/** Search-only nicknames by character id, never shown (utils/characterNicknames.ts). Absent from an older API. */
+	character_nicknames?: CharacterNicknameMap
 	/**
 	 * Public reference data: batches of umas joining the daily legend races.
 	 * Optional because an API from before the feature omits it; the provider
@@ -160,6 +163,8 @@ export interface CalculatorContextType {
 	stagedBanners: UserPlannedBanner[]
 	anniversaryEventData: AnniversaryEvent[]
 	scenarioData: Scenario[]
+	/** Search-only nicknames by character id, never shown. Optional so a test's context can leave it out. */
+	characterNicknames?: CharacterNicknameMap
 	dailyLegendRaceData: DailyLegendRaceRelease[]
 	/** Legend Race events for the Legend Races page. Optional so a test's
 	 * context can leave it out. */

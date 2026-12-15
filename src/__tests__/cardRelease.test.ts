@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { cardReleases, collectionCardRelease, earliestRelease, releaseBlockReason, releaseNote, releaseStatus } from "../utils/cardRelease"
+import { cardReleases, collectionCardRelease, earliestRelease, firstMeetingFor, releaseBlockReason, releaseNote, releaseStatus } from "../utils/cardRelease"
 import type { BannerSupport, BannerUma } from "../types"
 
 /** Libra Cup runs Nov 1 to Nov 8 (UTC noon, so local dates read the same). */
@@ -115,5 +115,29 @@ describe("the Collection's release dates", () => {
 	it("finds Global's launch from the banners", () => {
 		expect(earliestRelease(new Map([[1, MARCH], [2, 5]]))).toBe(5)
 		expect(earliestRelease(new Map())).toBeUndefined()
+	})
+})
+
+describe("firstMeetingFor", () => {
+	// Listed out of order on purpose: the earliest qualifying CM wins, not the first listed.
+	const meetings = [
+		{ id: 3, start_date: "2026-03-10T00:00:00Z", end_date: "2026-03-15T00:00:00Z" },
+		{ id: 1, start_date: "2026-01-10T00:00:00Z", end_date: "2026-01-15T00:00:00Z" },
+		{ id: 2, start_date: "2026-02-10T00:00:00Z", end_date: "2026-02-15T00:00:00Z" },
+	]
+
+	it("names the first CM the card is out by the last day of", () => {
+		// Out before CM 2 starts.
+		expect(firstMeetingFor("2026-02-01T00:00:00Z", meetings)?.id).toBe(2)
+		// Out mid CM 1: pickable there, by the PvP picker's rule.
+		expect(firstMeetingFor("2026-01-12T00:00:00Z", meetings)?.id).toBe(1)
+		// Out the day after CM 2 ends: CM 3.
+		expect(firstMeetingFor("2026-02-16T00:00:00Z", meetings)?.id).toBe(3)
+	})
+
+	it("gives no answer without a date, or after every known CM", () => {
+		expect(firstMeetingFor(null, meetings)).toBeUndefined()
+		expect(firstMeetingFor("2026-04-01T00:00:00Z", meetings)).toBeUndefined()
+		expect(firstMeetingFor("2026-01-01T00:00:00Z", [])).toBeUndefined()
 	})
 })

@@ -25,10 +25,9 @@ import { ownedForPicker } from "../../utils/roster"
 import { PublishDialog } from "./gallery/PublishDialog"
 import {
 	PVP_BORROW_SLOT,
-	PVP_DECK_SIZE,
 	PVP_TEAM_CAP_PER_EVENT,
-	PVP_TEAM_SIZE,
 	firstOpenCardSlot,
+	isPostable,
 	memberAt,
 	preferredTeam,
 	memberStyleFrom,
@@ -66,6 +65,8 @@ import { TeamNotes } from "./TeamNotes"
 import { ShareTeamButton } from "./share/ShareTeamButton"
 import type { RaceEvent } from "../../types"
 import type { CatalogueUma, MemberStyle, PvpTeam, PvpTeamMember } from "../../types/pvpTeam"
+import { FramedUma } from "../FramedUma"
+import { useOshiIds } from "../../hooks/useOshiIds"
 import type { PvpTeamsContextType } from "../../services/PvpTeamsContext"
 
 // Long enough for the six cards to deal in (TeamGrid: about 0.12s apart, 0.4s each).
@@ -444,6 +445,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 						/>
 					)}
 					<TeamToolbar
+						umasById={index.umasById}
 						leading={
 							<>
 								{/* Below xl: opens the drawer. From xl: only while the column is collapsed. */}
@@ -764,7 +766,26 @@ function SkillSearchPicker({ target, onTab, index, event, member, releaseFor, me
 	)
 }
 
-function TeamToolbar({ leading, trailing, share, teams, selected, mode, saveState, onSelect, onCreate, onDuplicate, onRename, onDelete }: {
+/**
+ * A team's umas as three small faces on its tab, in team order (the
+ * 2026-12-15 restyle). Decoration for a sighted reader: the tab's name is
+ * what a screen reader hears.
+ */
+function TeamFaces({ members, umasById, oshiIds }: { members: PvpTeamMember[]; umasById: Map<number, CatalogueUma>; oshiIds: ReadonlySet<number> }) {
+	const umas = [...members].sort((a, b) => a.position - b.position).flatMap((member) => umasById.get(member.uma) ?? [])
+	if (umas.length === 0) return null
+	return (
+		<span className="pvp-teamfaces" aria-hidden="true">
+			{umas.map((uma) => (
+				<FramedUma key={uma.id} src={uma.portrait ?? uma.image ?? null} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} alt="" className="w-6" />
+			))}
+		</span>
+	)
+}
+
+function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode, saveState, onSelect, onCreate, onDuplicate, onRename, onDelete }: {
+	/** For each team tab's three faces, so two teams are told apart at a glance. */
+	umasById: Map<number, CatalogueUma>
 	/** Drawn first: the Guide picks button, below xl. */
 	leading?: ReactNode
 	/** Drawn last: the Skills button, below 2xl. */
@@ -786,6 +807,7 @@ function TeamToolbar({ leading, trailing, share, teams, selected, mode, saveStat
 	const atCap = teams.length >= PVP_TEAM_CAP_PER_EVENT
 	const capReason = `You can keep up to ${PVP_TEAM_CAP_PER_EVENT} teams for one event.`
 	const selectedIndex = selected ? teams.indexOf(selected) : -1
+	const oshiIds = useOshiIds()
 
 	return (
 		<div className="card-panel flex flex-wrap items-center gap-2 p-2">
@@ -805,13 +827,14 @@ function TeamToolbar({ leading, trailing, share, teams, selected, mode, saveStat
 									setRenaming(false)
 									setConfirmingDelete(false)
 								}}
-								className={`max-w-[12rem] truncate rounded-md px-3 py-1.5 text-sm font-medium transition ${
+								className={`flex max-w-[18rem] items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition ${
 									team === selected
 										? "bg-gray-700 text-brand shadow-sm"
 										: "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
 								}`}
 							>
-								{teamLabel(team, index)}
+								<span className="min-w-0 truncate">{teamLabel(team, index)}</span>
+								<TeamFaces members={team.members} umasById={umasById} oshiIds={oshiIds} />
 							</button>
 						))}
 					</div>
@@ -894,9 +917,14 @@ function GalleryPostBar({ team, eventHref, saving, onPublish }: {
 	saving: boolean
 	onPublish: () => void
 }) {
-	const complete =
-		team.members.length === PVP_TEAM_SIZE && team.members.every((member) => member.cards.length === PVP_DECK_SIZE)
-	const blocked = team.id === null || saving ? "Saving your team first…" : complete ? null : "Fill all three umas and their six cards to post this team."
+	// A debuffer's deck is optional (isPostable; the API checks the same).
+	const complete = isPostable(team.members)
+	const blocked =
+		team.id === null || saving
+			? "Saving your team first…"
+			: complete
+				? null
+				: "Fill all three umas, and six cards for each uma that isn't a debuffer, to post this team."
 	const button = (
 		<button
 			type="button"

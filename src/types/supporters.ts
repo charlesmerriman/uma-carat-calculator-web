@@ -1,11 +1,11 @@
 /**
  * Patreon supporters (the public thank-you list on the home page).
  *
- * Mirrors the GET /supporters response. Note what is NOT here: the backend
- * deliberately never sends `is_public`, `is_active` or `patron_since` — those
- * decide what appears, and none of them are the page's business. Supporters
- * who have not been cleared for publication are represented only by
- * `anonymousCount`, never by a row.
+ * Mirrors the GET /supporters response. A row's `display_name` is the name the
+ * supporter set on their own site account (never their Patreon name); a
+ * supporter with no linked account, no display name, or the Account page's
+ * switch off is represented only by `anonymousCount`, never by a row.
+ * `is_active` and `patron_since` are never sent.
  */
 
 export interface PatreonTier {

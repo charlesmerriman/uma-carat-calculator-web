@@ -30,6 +30,10 @@ if (!response.ok) {
 }
 const content = await response.json()
 assertContent(content, url)
+// Henry's latest video is not admin words and changes whenever he posts: kept
+// out, so a snapshot build (CI) renders the home page's fixed fallback video and
+// the committed file doesn't churn with his uploads (notes/latest-video-plan.md).
+delete content.latest_video
 // Tab-indented like the rest of the repo; the trailing newline keeps git diffs clean.
 writeFileSync(target, `${JSON.stringify(content, null, "\t")}\n`)
 console.log(`content:pull: wrote ${target} (${content.pages.length} pages, ${content.faq.length} FAQ categories) from ${url}`)

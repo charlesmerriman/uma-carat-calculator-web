@@ -14,6 +14,7 @@ import { CARD_TYPE_LABELS } from "./cardTypes"
 import { formatDate, parseApiDate } from "./dateFormat"
 import { nameMatches } from "./searchText"
 import { compareNames } from "./nameOrder"
+import { nicknamesOf, type CharacterNicknameMap } from "./characterNicknames"
 
 export const PAGE_CONTAINER = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-6xl flex-col gap-4 sm:w-[calc(100%-2rem)]"
 
@@ -199,12 +200,18 @@ function whereMatches(where: WhereFilter, onGlobal: boolean | undefined): boolea
  * Does an entry match the search box? A query of digits only is an id
  * (Daptrius, board "Add Searchable Aliases", 2026-11-17): it matches the start
  * of any of `ids`, so "1068" finds every outfit and card of that character and
- * "30" every card id starting 30. Anything else matches the name text.
+ * "30" every card id starting 30. Anything else matches the name text, or one
+ * of `aliases` (her nicknames, never shown: utils/characterNicknames.ts).
  */
-export function searchMatches(query: string, text: string, ids: Array<number | null | undefined>): boolean {
+export function searchMatches(
+	query: string,
+	text: string,
+	ids: Array<number | null | undefined>,
+	aliases: readonly string[] = [],
+): boolean {
 	const trimmed = query.trim()
 	if (/^\d+$/.test(trimmed)) return ids.some((id) => id != null && String(id).startsWith(trimmed))
-	return nameMatches(query, text)
+	return nameMatches(query, text, ...aliases)
 }
 
 /** A multi-pick filter: nothing picked passes everything, else any pick does. */
@@ -231,10 +238,16 @@ export const STAR_OPTIONS: { value: StarFilter; label: string }[] = [
  * filtered and by name. The search box also takes an outfit id (100101) or its
  * character's (1001), which the outfit id starts with.
  */
-export function filterUmas(umas: CatalogueUma[], query: string, where: WhereFilter, stars: readonly StarFilter[]): CatalogueUma[] {
+export function filterUmas(
+	umas: CatalogueUma[],
+	query: string,
+	where: WhereFilter,
+	stars: readonly StarFilter[],
+	nicknames?: CharacterNicknameMap,
+): CatalogueUma[] {
 	return umas
 		.filter((uma) => uma.game_id != null)
-		.filter((uma) => searchMatches(query, `${uma.name} ${uma.title ?? ""}`, [uma.game_id, uma.character_id]))
+		.filter((uma) => searchMatches(query, `${uma.name} ${uma.title ?? ""}`, [uma.game_id, uma.character_id], nicknamesOf(uma.character_id, nicknames)))
 		.filter((uma) => whereMatches(where, uma.on_global))
 		// A blank rarity counts as ★3, the rule Uma.is_three_star follows.
 		.filter((uma) => picked(stars, String(uma.rarity ?? 3) as StarFilter))
@@ -268,10 +281,11 @@ export function filterCards(
 	types: readonly TypeFilter[],
 	rarities: readonly RarityFilter[],
 	where: WhereFilter,
+	nicknames?: CharacterNicknameMap,
 ): CatalogueSupportCard[] {
 	return cards
 		.filter((card) => card.game_id != null && !card.placeholder)
-		.filter((card) => searchMatches(query, `${card.name} ${card.title}`, [card.game_id, card.character_id]))
+		.filter((card) => searchMatches(query, `${card.name} ${card.title}`, [card.game_id, card.character_id], nicknamesOf(card.character_id, nicknames)))
 		.filter((card) => picked(types, card.card_type ?? ""))
 		.filter((card) => picked(rarities, String(card.rarity) as RarityFilter))
 		.filter((card) => whereMatches(where, card.on_global))
@@ -382,19 +396,24 @@ export function withGameDates(
  * Daptrius, 2026-11-20: sorted by date, Special Week (Commander) and Rhein
  * Kraft (Alt Version) showed none. The event's date may be the site's estimate,
  * badged the same way as a banner's. Selectors never read this.
+ *
+ * The card list reads it too, with `listOf` picking `event.cards`: an event's
+ * free SSR is dated by its event before the game's own date fills the rest
+ * (Daptrius, 2026-12-05). The default reads the umas, as the uma list does.
  */
-export function withEventDates(
+export function withEventDates<E extends Pick<StoryEvent, "start_date" | "is_predicted" | "umas">>(
 	dates: Map<number, ReleaseDates>,
-	events: readonly Pick<StoryEvent, "start_date" | "is_predicted" | "umas">[],
+	events: readonly E[],
+	listOf: (event: E) => readonly { id: number }[] = (event) => event.umas ?? [],
 ): Map<number, ReleaseDates> {
-	// The earliest event per uma first, so the banners' dates are checked once.
+	// The earliest event per entry first, so the banners' dates are checked once.
 	const fromEvents = new Map<number, { start: number; predicted: boolean }>()
 	for (const event of events) {
 		const start = event.start_date ? parseApiDate(event.start_date)?.getTime() ?? null : null
 		if (start === null || Number.isNaN(start)) continue
-		for (const uma of event.umas ?? []) {
-			const seen = fromEvents.get(uma.id)
-			if (!seen || start < seen.start) fromEvents.set(uma.id, { start, predicted: event.is_predicted })
+		for (const entry of listOf(event)) {
+			const seen = fromEvents.get(entry.id)
+			if (!seen || start < seen.start) fromEvents.set(entry.id, { start, predicted: event.is_predicted })
 		}
 	}
 	const merged = new Map(dates)

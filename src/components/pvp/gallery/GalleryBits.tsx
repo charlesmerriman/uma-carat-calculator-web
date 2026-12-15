@@ -1,18 +1,20 @@
 /**
  * The small pieces the gallery's feed, post panel and comments share: who
- * posted (picture, name, tier chip), the upvote, an uma's picture and style,
- * and a read-only team.
+ * posted (picture, name, tier chip), the upvote, the Save button, an uma's
+ * picture and style, and a read-only team.
  */
 
-import { useState, type ReactNode } from "react"
-import { ArrowBigDown, ArrowBigUp, Heart } from "lucide-react"
+import { useState, type CSSProperties, type ReactNode } from "react"
+import { ArrowBigDown, ArrowBigUp, Bookmark, Heart } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar } from "../../account/Avatar"
 import { STYLE_LABELS } from "../../../utils/pvpGuide"
 import { PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../../utils/pvpTeams"
 import { posterName, splitText } from "../../../utils/galleryText"
-import { failureText, useGalleryVote } from "../../../services/galleryQueries"
+import { failureText, useGallerySave, useGalleryVote } from "../../../services/galleryQueries"
+import { ACTION_BUTTON } from "./galleryStyles"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
+import { useAccount } from "../../../services/AuthContext"
 import { useOshiIds } from "../../../hooks/useOshiIds"
 import { FramedUma } from "../../FramedUma"
 import { Link } from "react-router-dom"
@@ -24,6 +26,7 @@ import { isGuidePost, isPlanPost } from "../../../utils/galleryPost"
 import type { CatalogueUma, MemberStyle, PvpTeamMember } from "../../../types/pvpTeam"
 import { hoverCardProps } from "../../../utils/hoverCards"
 import { FramedCard } from "../../FramedCard"
+import { DebufferMark } from "../DebufferMark"
 
 /**
  * The tier chip: the tier's NAME on the look's colours. The name is the
@@ -125,10 +128,16 @@ export function UmaPortrait({ uma, className, frame = true }: {
 	)
 }
 
-export function StyleChip({ style }: { style: MemberStyle }) {
+/**
+ * An uma's running style as a dot in the style's colour and the word (the
+ * 2026-12-15 restyle: colour as a dot, never a filled chip), and the guides'
+ * red "D" beside it when she is the team's debuffer.
+ */
+export function StyleChip({ style, debuffer = false }: { style: MemberStyle; debuffer?: boolean }) {
 	return (
-		<span className="rounded-full bg-gray-700 px-2 py-0.5 text-[11px] font-medium text-gray-200">
+		<span className="pvp-style" style={{ "--style-color": `var(--color-style-${style})` } as CSSProperties}>
 			{STYLE_LABELS[style]}
+			{debuffer && <DebufferMark />}
 		</span>
 	)
 }
@@ -211,6 +220,53 @@ export function GalleryVote({ post, layout }: { post: GalleryRowBase; layout: "c
 	)
 }
 
+/**
+ * Save the open post, to find it again on the account page (Daptrius's ask,
+ * notes/saved-posts-plan.md). On the open post's action row only, before Copy
+ * link, for every kind and your own posts too. A guest is asked to sign in.
+ * Nothing shows how many people saved a post: a save is the saver's alone.
+ * An API older than saves sends no `my_save`, and gets no button.
+ */
+export function SaveButton({ post }: { post: GalleryRowBase }) {
+	const save = useGallerySave()
+	const { prompt } = useSignInPrompt()
+	if (post.my_save === undefined) return null
+	const saved = post.my_save === true
+
+	const press = () => {
+		if (post.my_save === null) {
+			prompt("Sign in to save posts.")
+			return
+		}
+		save.mutate(
+			{ publicId: post.public_id, save: !saved },
+			{ onError: (error) => toast.error(failureText(error, "That didn't save. Try again in a moment.")) }
+		)
+	}
+
+	return (
+		<button type="button" aria-pressed={saved} disabled={save.isPending} onClick={press} className={ACTION_BUTTON}>
+			<Bookmark className={`h-4 w-4 ${saved ? "fill-current text-brand" : ""}`} aria-hidden="true" />
+			{saved ? "Saved" : "Save"}
+		</button>
+	)
+}
+
+/**
+ * The way to your saved posts from a gallery's header: the account page's
+ * Saved tab. Signed in only (a guest has nothing saved).
+ */
+export function SavedLink({ className = ACTION_BUTTON }: { className?: string }) {
+	const { isLoggedIn } = useAccount()
+	if (!isLoggedIn) return null
+	return (
+		<Link to="/account?posts=saved" className={className}>
+			<Bookmark className="h-4 w-4" aria-hidden="true" />
+			Saved
+		</Link>
+	)
+}
+
 const POSITIONS = Array.from({ length: PVP_TEAM_SIZE }, (_, index) => index)
 const SLOTS = [1, 2, 3, 4, 5, PVP_BORROW_SLOT]
 
@@ -218,7 +274,8 @@ const SLOTS = [1, 2, 3, 4, 5, PVP_BORROW_SLOT]
  * A posted team, read-only: each uma with its name and running style, then
  * its six cards with their names (the borrowed card last, set apart). Drawn
  * from the catalogue; an id the catalogue no longer has shows as an empty
- * tile. The deck is capped in width so a wide pane does not blow the cards
+ * tile, and an empty slot (only a debuffer's deck has one) as the builder's
+ * dashed one. The deck is capped in width so a wide pane does not blow the cards
  * up to poster size.
  *
  * On a phone the deck is three by two (design polish item 26a). Six across
@@ -257,7 +314,7 @@ export function GalleryTeam({ members, index }: {
 							) : (
 								umaFace
 							)}
-							<StyleChip style={member.style} />
+							<StyleChip style={member.style} debuffer={member.is_debuffer === true} />
 						</div>
 						<ul
 							className="grid min-w-0 max-w-xl flex-1 grid-cols-3 gap-1.5 sm:grid-cols-[repeat(5,minmax(0,1fr))_2px_minmax(0,1fr)]"
@@ -272,8 +329,11 @@ export function GalleryTeam({ members, index }: {
 									<>
 										{art?.image || art?.image_borderless ? (
 											<FramedCard card={art} className="w-full" />
-										) : (
+										) : card ? (
 											<div className="aspect-[3/4] w-full rounded-md bg-gray-700" />
+										) : (
+											// An empty slot (a debuffer's deck may have them), drawn as the builder draws one.
+											<div className="aspect-[3/4] w-full rounded-md border border-dashed border-gray-600 bg-gray-900/50" />
 										)}
 										<span className={`line-clamp-2 text-[10px] leading-tight text-gray-400 ${cardPage ? "transition-colors group-hover:text-brand" : ""}`} title={art?.name}>
 											{art ? (borrowed ? `${art.name} (borrowed)` : art.name) : "Empty"}

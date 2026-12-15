@@ -15,6 +15,7 @@ import type {
 	PlanSort,
 	PlanSpending,
 	PlanStrategy,
+	PlanSticker,
 	PlanSweat,
 	PlanVisibility,
 	PlanWindow,
@@ -118,6 +119,7 @@ export function planFeedFetch({
 	if (filters.strategies.length) query.set("strategy", filters.strategies.join(","))
 	if (filters.spending) query.set("spending", filters.spending)
 	if (filters.sweat) query.set("sweat", filters.sweat)
+	if (filters.sticker) query.set("sticker", filters.sticker)
 	return fetch(`${API_URL}/plan-gallery?${query}`, { headers: jsonHeaders() })
 }
 
@@ -136,6 +138,8 @@ export interface PlanPublishBody {
 	strategy: string
 	spending: PlanSpending | ""
 	sweat: PlanSweat | ""
+	/** "" for none. Always sent, so an update can take one off. */
+	sticker: PlanSticker | ""
 	strategies: PlanStrategy[]
 	include_notes: boolean
 	include_income: boolean
@@ -170,6 +174,15 @@ export function galleryPostSetLevel(publicId: string, visibility: PlanVisibility
 	)
 }
 
+/**
+ * Change your own plan post's sticker without posting it again (PATCH
+ * /gallery/posts/<id>); "" takes it off. Moves no date. The answer is the
+ * post in full.
+ */
+export function galleryPostSetSticker(publicId: string, sticker: PlanSticker | ""): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { sticker }, "PATCH")
+}
+
 export function galleryPostFetch(publicId: string): Promise<Response> {
 	return fetch(`${API_URL}/gallery/posts/${encodeURIComponent(publicId)}`, { headers: jsonHeaders() })
 }
@@ -180,6 +193,19 @@ export function galleryPostTakeDown(publicId: string): Promise<Response> {
 
 export function galleryMyPosts(): Promise<Response> {
 	return fetch(`${API_URL}/gallery/my-posts`, { headers: jsonHeaders() })
+}
+
+/**
+ * Save a post (PUT) or take the save back (DELETE). Answers {my_save}. A save
+ * is the saver's alone: nothing counts them and nobody else sees them.
+ */
+export function galleryPostSave(publicId: string, save: boolean): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}/save`, undefined, save ? "PUT" : "DELETE")
+}
+
+/** Your saved posts, newest save first, or the posts you upvoted, newest vote first. */
+export function galleryOwnList(list: "saved" | "upvoted", limit: number): Promise<Response> {
+	return fetch(`${API_URL}/gallery/${list}?limit=${limit}`, { headers: jsonHeaders() })
 }
 
 /** Vote up or down (PUT), or take the vote back ("none", a DELETE). */

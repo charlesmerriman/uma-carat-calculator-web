@@ -15,6 +15,7 @@ import { MEMBER_STYLES, PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../u
 import { PageName, ReleaseFlag, type TeamGridProps } from "./TeamGrid"
 import type { MemberStyle } from "../../types/pvpTeam"
 import { FramedUma } from "../FramedUma"
+import { DebufferMark } from "./DebufferMark"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { hoverCardProps, ringFor } from "../../utils/hoverCards"
 import { FramedCard } from "../FramedCard"
@@ -100,12 +101,16 @@ export function CompactTeamGrid({
 											</label>
 										</div>
 									</div>
-									<p className="mt-1 truncate text-center text-xs font-medium text-gray-100">
-										<PageName
-										href={pages.uma(member.uma)}
-										name={uma?.name ?? "Unknown uma"}
-										hover={hoverCardProps("uma", member.uma, { ring: ringFor(course, member.style) })}
-									/>
+									{/* A debuffer's "D" before her name; it is set on My team. */}
+									<p className="mt-1 flex items-center justify-center gap-1 text-center text-xs font-medium text-gray-100">
+										{member.is_debuffer && <DebufferMark size="sm" />}
+										<span className="min-w-0 truncate">
+											<PageName
+												href={pages.uma(member.uma)}
+												name={uma?.name ?? "Unknown uma"}
+												hover={hoverCardProps("uma", member.uma, { ring: ringFor(course, member.style) })}
+											/>
+										</span>
 									</p>
 								</>
 							) : (

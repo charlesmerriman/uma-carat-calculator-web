@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 7, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 11, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -213,6 +213,10 @@ export const PrivacyPolicy: React.FC = () => {
 							counts once. Nobody else can see who upvoted what.
 						</li>
 						<li>
+							<strong>Saved posts</strong>: we store which posts you saved, so you can find
+							them again. Nobody else can see what you saved.
+						</li>
+						<li>
 							<strong>Views</strong>: we count how often each post is opened. To count each
 							person once a day, the server keeps a scrambled value in its memory for a day.
 							It is never written to our database.
@@ -235,7 +239,7 @@ export const PrivacyPolicy: React.FC = () => {
 					</ul>
 					<p className={paragraph}>
 						Taking a post down deletes it with its votes and comments. Deleting your account
-						deletes your posts, the guides you wrote, your votes, and your comments, except that a comment someone
+						deletes your posts, the guides you wrote, your votes, your saved posts, and your comments, except that a comment someone
 						has replied to stays in its thread as &quot;[deleted]&quot;, with no text and no
 						name.
 					</p>
@@ -267,14 +271,15 @@ export const PrivacyPolicy: React.FC = () => {
 						never shown on the Site, and we never use it to contact you.
 					</p>
 					<p className={paragraph}>
-						Your name appears in the supporter list on the home page only if you have agreed
-						to it. Everyone else is counted without a name. If you link Patreon to your
-						account, your tier can also show next to your gallery posts, and you can switch
-						that off on your Account page.
+						The supporter list on the home page names you by the display name you set on your
+						Site account, if your Patreon is linked to it. You can switch that off on your
+						Account page. Everyone else is counted without a name. Your Patreon name is never
+						shown. If you link Patreon to your account, your tier can also show next to your
+						gallery posts, and you can switch that off on your Account page too.
 					</p>
 					<p className={paragraph}>
 						When a pledge ends, we keep your entry marked as inactive, so your start date
-						and your choice about being named are still there if you come back. Deleting
+						is still there if you come back. Deleting
 						your Site account unlinks your entry but does not delete it. To see what we hold
 						about you as a supporter, correct it, or have it deleted, email us from the
 						address on your Patreon account.

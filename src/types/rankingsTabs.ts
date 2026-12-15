@@ -9,6 +9,7 @@
  */
 
 import type { PvpStyle } from "./pvpGuide"
+import type { TrialsRaceKey, TrialsStyle } from "./teamTrials"
 
 /**
  * Every /rankings/* answer for a reader without early access is tagged
@@ -121,4 +122,46 @@ export interface PlayersRankingsPayload extends LimitedTag {
 		status?: "on_sale" | "upcoming" | "past"
 		end_date?: string | null
 	}>
+}
+
+/** An uma's share of the lineups a Team Trials list counts. */
+export interface TrialsShareRow {
+	uma: number
+	share: number
+}
+
+/**
+ * One race of GET /rankings/team-trials. Every share is out of the lineups
+ * with a runner in THIS race, so a player still building Dirt does not pull
+ * Sprint's shares down.
+ */
+export interface TrialsRankingsRace {
+	race: TrialsRaceKey
+	/** How many more lineups the race waits for before it is listed; 0 once it is. */
+	needs: number
+	umas: TrialsShareRow[]
+	/** The uma in the race's first place. */
+	aces: TrialsShareRow[]
+	/** Each strategy's share of the race's runners; empty under the floor. */
+	styles: Partial<Record<TrialsStyle, number>>
+	/** Of the lineups with three runners here, the share on three different strategies; null under its own floor. */
+	spread: number | null
+}
+
+/**
+ * GET /rankings/team-trials (backend rankings_shares.team_trials_shares): who
+ * players run in their saved Current lineups, linked veterans only. A list
+ * drawn from fewer than `floor` lineups is not sent, and `needs` is the one
+ * figure here that is not a share: how many more lineups it waits for.
+ */
+export interface TeamTrialsRankingsPayload extends LimitedTag {
+	generated_at: string
+	floor: number
+	needs: number
+	/** In any race, most run first. */
+	umas: TrialsShareRow[]
+	/** The game's race order. */
+	by_race: TrialsRankingsRace[]
+	/** The lists at the start of the week, ids in rank order: `umas`, and one per race. */
+	previous?: ({ generated_at: string; umas?: (number | null)[] } & Partial<Record<TrialsRaceKey, (number | null)[]>>) | null
 }

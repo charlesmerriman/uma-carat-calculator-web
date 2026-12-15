@@ -28,6 +28,8 @@ import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { Link } from "react-router-dom"
 import { nameMatches } from "../../utils/searchText"
 import { FramedCard } from "../FramedCard"
+import { nicknamesOf } from "../../utils/characterNicknames"
+import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 
 interface StepUpSelectionPickerProps {
 	stepUp: BannerStepUp
@@ -103,7 +105,8 @@ export const StepUpSelectionPicker = ({
 		(selection) => !cardsById.has(cardIdOf(selection) ?? -1)
 	).length
 
-	const matchingOptions = options.filter((option) => nameMatches(search, option.label))
+	const nicknames = useCalculatorDataSafe()?.characterNicknames
+	const matchingOptions = options.filter((option) => nameMatches(search, option.label, ...nicknamesOf(option.character, nicknames)))
 
 	const cardSizeClass = isUma ? "h-24 w-24" : "h-24 w-[4.5rem]"
 	const slotSizeClass = isUma ? "h-16 w-16" : "h-16 w-12"

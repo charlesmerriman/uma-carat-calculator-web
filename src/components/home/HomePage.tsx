@@ -33,10 +33,13 @@ import { useAccount } from "../../services/AuthContext"
 import { PATREON_URL } from "../../constants/links"
 
 const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@HenryHandsomeDerby"
-// A fixed video (Henry's walkthrough of this site), NOT the channel's uploads
-// playlist: the embed used to follow whatever he posted last, which was often
-// unrelated to the calculator.
-const YOUTUBE_FEATURED_VIDEO_ID = "vQJ0FLK0CKg"
+// The embed plays Henry's latest long-form video, which the API reads from his
+// channel's feed (`latest_video` in /site-content; notes/latest-video-plan.md).
+// This fixed video (his walkthrough of the site) is the fallback for when the
+// API has none: a build from the committed snapshot, or a server that has never
+// managed to read the feed. From 2026-09-21 it was the only video, until Henry
+// asked for his latest one back (2026-12-14).
+const YOUTUBE_FALLBACK_VIDEO_ID = "vQJ0FLK0CKg"
 
 /**
  * What the projection actually models, grouped the way a player thinks about it
@@ -106,8 +109,16 @@ export const HomePage = () => {
 	const { isLoggedIn } = useAccount()
 	// The FAQ teaser. Null only on the empty shell before the fetch lands; the
 	// prerendered homepage embeds the FAQ, so a normal load always has it.
-	const faq = useSiteContent().faq()
+	const siteContent = useSiteContent()
+	const faq = siteContent.faq()
 	const teaserItems = faq ? homepageFaqItems(faq) : []
+	// Baked into the prerendered page with the rest of the site content, so the
+	// build's video and the hydrated one match; the fetch after hydration swaps
+	// in a newer one only if Henry posted since the build.
+	const latestVideo = siteContent.latestVideo()
+	const videoId = latestVideo?.video_id ?? YOUTUBE_FALLBACK_VIDEO_ID
+	// The fallback is his video about the site, not his latest, so it keeps its own words.
+	const videoLabel = latestVideo ? "Henry Handsome Derby's latest video" : "Henry Handsome Derby's video about this site"
 	const [latestChangelogDate, setLatestChangelogDate] = useState<string | null>(null)
 
 	useEffect(() => {
@@ -188,8 +199,8 @@ export const HomePage = () => {
 											<PlayCircle className="h-4 w-4" aria-hidden="true" />
 										</span>
 										<span className="min-w-0">
-											<span className="block truncate text-sm font-semibold text-gray-100">Henry Handsome Derby's video about this site</span>
-											<span className="block truncate text-xs text-gray-500">Open the channel on YouTube</span>
+											<span className="block truncate text-sm font-semibold text-gray-100">{videoLabel}</span>
+											<span className="block truncate text-xs text-gray-500">{latestVideo?.title ?? "Open the channel on YouTube"}</span>
 										</span>
 									</span>
 									<ArrowUpRight className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
@@ -199,7 +210,7 @@ export const HomePage = () => {
 									    player loads, but sets no advertising cookies before the
 									    visitor presses play. Plain youtube.com/embed set them on
 									    page load for everyone. */}
-									<iframe className="h-full w-full" src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_FEATURED_VIDEO_ID}`} title="Henry Handsome Derby's video about this site" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+									<iframe className="h-full w-full" src={`https://www.youtube-nocookie.com/embed/${videoId}`} title={videoLabel} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
 								</div>
 							</div>
 							<div className="mt-3 grid grid-cols-2 gap-2">

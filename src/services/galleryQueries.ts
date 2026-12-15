@@ -29,8 +29,11 @@ import {
 	galleryCommentsFetch,
 	galleryFeedFetch,
 	galleryMyPosts,
+	galleryOwnList,
+	galleryPostSave,
 	galleryPostFetch,
 	galleryPostSetLevel,
+	galleryPostSetSticker,
 	galleryPostTakeDown,
 	galleryVote,
 	planFeedFetch,
@@ -50,10 +53,12 @@ import type {
 	GuideFeed,
 	GuidePost,
 	GuideSort,
+	OwnPostList,
 	PlanFeed,
 	PlanFilters,
 	PlanPost,
 	PlanSort,
+	PlanSticker,
 	PlanVisibility,
 	PlanWindow,
 	VoteChoice,
@@ -93,7 +98,7 @@ export const galleryKeys = {
 	planFeed: (sort: PlanSort, window: PlanWindow, filters: PlanFilters, limit: number) =>
 		[
 			"gallery", "feed", "plans", sort, sort === "top" ? window : null,
-			filters.range, filters.strategies.join(","), filters.spending, filters.sweat, limit,
+			filters.range, filters.strategies.join(","), filters.spending, filters.sweat, filters.sticker, limit,
 		] as const,
 	/**
 	 * One event's community guides, under the same "feed" prefix so a vote,
@@ -104,6 +109,9 @@ export const galleryKeys = {
 	post: (publicId: string) => ["gallery", "post", publicId] as const,
 	comments: (publicId: string) => ["gallery", "comments", publicId] as const,
 	mine: () => ["gallery", "mine"] as const,
+	/** Your saved and upvoted lists, under one prefix so a patch reaches both. */
+	own: () => ["gallery", "own"] as const,
+	ownList: (list: "saved" | "upvoted", limit: number) => ["gallery", "own", list, limit] as const,
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────
@@ -243,6 +251,19 @@ export function useMyGalleryPosts() {
 	})
 }
 
+/**
+ * Your saved posts or the posts you upvoted (the account page's two tabs).
+ * "Load more" grows `limit`; the rows already shown stay while it loads.
+ */
+export function useOwnPostList(list: "saved" | "upvoted", limit: number) {
+	return useQuery({
+		queryKey: galleryKeys.ownList(list, limit),
+		queryFn: async () =>
+			readJson<OwnPostList>(await galleryOwnList(list, limit), list === "saved" ? "Your saved posts didn't load." : "Your upvoted posts didn't load."),
+		placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === list ? previous : undefined),
+	})
+}
+
 // ── Writing to every copy of a post ──────────────────────────────────────
 
 /**
@@ -256,6 +277,7 @@ interface PostPatch {
 	votes?: VoteAnswer
 	scoreDelta?: number
 	commentsDelta?: number
+	my_save?: boolean
 }
 
 /** What a vote PUT or DELETE answers, on a post or a comment. */
@@ -282,6 +304,7 @@ function patched<T extends GalleryRowBase>(row: T, patch: PostPatch): T {
 	return {
 		...row,
 		my_vote: patch.votes?.my_vote ?? patch.my_vote ?? row.my_vote,
+		my_save: patch.my_save ?? row.my_save,
 		stats: {
 			...row.stats,
 			score: Math.max(score, 0),
@@ -312,6 +335,9 @@ function patchPost(client: QueryClient, publicId: string, patch: PostPatch): voi
 	client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
 		posts?.map((post) => (post.public_id === publicId ? patched(post, patch) : post))
 	)
+	client.setQueriesData<OwnPostList>({ queryKey: galleryKeys.own() }, (list) =>
+		list && { ...list, results: list.results.map((post) => (post.public_id === publicId ? patched(post, patch) : post)) }
+	)
 }
 
 // ── Writes ───────────────────────────────────────────────────────────────
@@ -338,7 +364,31 @@ export function useGalleryVote() {
 			patchPost(client, publicId, { my_vote: choice, scoreDelta: voteDelta(previous, choice) }),
 		onError: (_error, { publicId, choice, previous }) =>
 			patchPost(client, publicId, { my_vote: previous ?? "none", scoreDelta: -voteDelta(previous, choice) }),
-		onSuccess: (votes, { publicId }) => patchPost(client, publicId, { votes }),
+		onSuccess: (votes, { publicId }) => {
+			patchPost(client, publicId, { votes })
+			void client.invalidateQueries({ queryKey: [...galleryKeys.own(), "upvoted"] })
+		},
+	})
+}
+
+/**
+ * Save a post or take the save back. Optimistic, like a vote: every place
+ * the post is drawn flips at once and steps back on a refusal (past the cap,
+ * the server's sentence shows). Then the saved list refetches, so a post
+ * saved on the PvP page is on the account page's tab, and one taken back
+ * leaves it.
+ */
+export function useGallerySave() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async ({ publicId, save }: { publicId: string; save: boolean }) =>
+			readJson<{ my_save: boolean }>(await galleryPostSave(publicId, save), "That didn't save. Try again in a moment."),
+		onMutate: ({ publicId, save }) => patchPost(client, publicId, { my_save: save }),
+		onError: (_error, { publicId, save }) => patchPost(client, publicId, { my_save: !save }),
+		onSuccess: ({ my_save }, { publicId }) => {
+			patchPost(client, publicId, { my_save })
+			void client.invalidateQueries({ queryKey: [...galleryKeys.own(), "saved"] })
+		},
 	})
 }
 
@@ -359,6 +409,9 @@ export function useTakeDownPost() {
 			})
 			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
 				posts?.filter((post) => post.public_id !== publicId)
+			)
+			client.setQueriesData<OwnPostList>({ queryKey: galleryKeys.own() }, (list) =>
+				list && { ...list, results: list.results.filter((post) => post.public_id !== publicId) }
 			)
 			client.removeQueries({ queryKey: galleryKeys.post(publicId) })
 			client.removeQueries({ queryKey: galleryKeys.comments(publicId) })
@@ -388,6 +441,29 @@ export function useSetPostLevel() {
 			}
 			// Your posts show the new level at once, not after their refetch,
 			// so the control never snaps back to the old one.
+			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
+				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
+			)
+			rememberPublished(client, post)
+		},
+	})
+}
+
+/**
+ * Change your own plan post's sticker. The rows on screen take the new
+ * sticker at once (no list waits on a refetch to show it), then the post's
+ * cache takes the answer and the feeds refetch, since a sticker filter may
+ * now leave the post out. The sticker moves no date and no vote.
+ */
+export function useSetPostSticker() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async ({ publicId, sticker }: { publicId: string; sticker: PlanSticker | null }) =>
+			readJson<PlanPost>(await galleryPostSetSticker(publicId, sticker ?? ""), "That didn't save. Try again in a moment."),
+		onSuccess: (post) => {
+			client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) =>
+				feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, sticker: post.sticker ?? null } as GalleryRowBase : row))
+			)
 			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
 				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
 			)

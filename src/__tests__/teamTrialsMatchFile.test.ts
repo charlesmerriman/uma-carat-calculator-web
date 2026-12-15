@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest"
+import fixture from "./fixtures/teamTrialsMatch.json"
+import { decodeReplay } from "../utils/gameImport/teamTrialsReplay"
+import { isTeamTrialsMatch, matchFileTime, readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
+
+/**
+ * The match parser on the owner's own match of 2026-12-11 (fixtures/
+ * teamTrialsMatch.json: no account id, no name, nothing of the other side's
+ * builds, and the other runners' skill events cut from the replay by
+ * notes/team-trials/tools/sanitise_match.py --public). The figures asserted
+ * are the ones the plan records for that match.
+ */
+
+/** The player's fifteen veterans, by the game's id. */
+const OWN_KEYS = new Set(
+	fixture.race_start_params_array.flatMap((start) => start.race_horse_data_array.filter((horse) => horse.team_id === 1).map((horse) => horse.trained_chara_id))
+)
+// The game's score lines for a skill firing: white 57, gold 56, evolved 97, a unique by level 26 to 55.
+const isSkillLine = (id: number) => id === 56 || id === 57 || id === 97 || (id >= 26 && id <= 55)
+const STRONG_START = 25
+const POSITION = { mid: 58, late: 59 }
+
+async function read(): Promise<TrialsMatch> {
+	const result = await readTeamTrialsMatch(fixture, OWN_KEYS, 0)
+	if (!result.ok) throw new Error(result.error)
+	return result.match
+}
+
+describe("recognising a match file", () => {
+	it("goes by shape", () => {
+		expect(isTeamTrialsMatch(fixture)).toBe(true)
+		expect(isTeamTrialsMatch([])).toBe(false)
+		expect(isTeamTrialsMatch({ race_result_array: [] })).toBe(false)
+		// A CM replay has neither array.
+		expect(isTeamTrialsMatch({ raceType: "Champions", raceHorse: [] })).toBe(false)
+	})
+
+	it("reads when it was played from the stamp in the file's name, on the player's own clock", () => {
+		expect(matchFileTime("TT-20261211_013507_344.json", 5)).toBe(new Date(2026, 11, 11, 1, 35, 7).getTime())
+		expect(matchFileTime("my match.json", 5)).toBe(5)
+	})
+
+	it("refuses a match none of whose runners are in the Collection", async () => {
+		const result = await readTeamTrialsMatch(fixture, new Set([1, 2, 3]), 0)
+		expect(result).toEqual({ ok: false, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." })
+	})
+
+	it("refuses a file that is not a match", async () => {
+		expect(await readTeamTrialsMatch({ hello: 1 }, OWN_KEYS, 0)).toEqual({ ok: false, error: "That isn't a Team Trials match file." })
+	})
+})
+
+describe("the player's side of the match", () => {
+	it("adds up to the game's own totals", async () => {
+		const match = await read()
+		expect(match.total).toBe(881171)
+		expect(match.won).toBe(4)
+		expect(match.support).toBe(1229)
+		expect(match.races.map((race) => [race.key, race.won, race.total])).toEqual([
+			["medium", true, 175696], ["dirt", false, 164303], ["sprint", true, 170415], ["mile", true, 188549], ["long", true, 182208],
+		])
+	})
+
+	it("has three runners a race, Ace first, each with her own score sheet", async () => {
+		const match = await read()
+		expect(match.races.every((race) => race.runners.length === 3 && race.replay)).toBe(true)
+		const [bourbon] = match.races[0].runners
+		expect(bourbon).toMatchObject({ card: 102602, trainedCharaId: 2427, style: "front", place: 4, total: 53472 })
+		// Three runners' lines plus the team's own line are the race's total, exactly (165,294 + 10,402).
+		expect(match.races[0].runners.reduce((sum, runner) => sum + runner.total, 0)).toBe(165294)
+	})
+
+	it("holds the replay's fired skills to the game's own skill lines, for all fifteen", async () => {
+		const match = await read()
+		const runners = match.races.flatMap((race) => race.runners)
+		expect(runners).toHaveLength(15)
+		for (const runner of runners) {
+			const scored = runner.lines.filter((line) => isSkillLine(line.id)).reduce((sum, line) => sum + line.count, 0)
+			const owned = new Set(runner.skills.map((skill) => skill.id))
+			// Every skill that fired is one she carries, none twice, and the count is the score sheet's.
+			expect(runner.fired.every((id) => owned.has(id))).toBe(true)
+			expect(new Set(runner.fired).size).toBe(runner.fired.length)
+			expect(runner.fired.length).toBe(scored)
+		}
+		// Mihono Bourbon fired 14 of her 17.
+		expect(match.races[0].runners[0].fired).toHaveLength(14)
+		expect(match.races[0].runners[0].skills).toHaveLength(17)
+	})
+
+	it("says who was ahead at each Good Positioning mark, and agrees with the lines she took, 30 of 30", async () => {
+		const match = await read()
+		for (const runner of match.races.flatMap((race) => race.runners)) {
+			for (const phase of ["mid", "late"] as const) {
+				const took = runner.lines.some((line) => line.id === POSITION[phase])
+				// Nobody ahead of her on her strategy is exactly when she took the line.
+				expect(runner.ahead[phase] === null).toBe(took)
+			}
+		}
+		// Long: two of the player's own ran End, and the one behind is told which team-mate led her.
+		const long = match.races.find((race) => race.key === "long")!
+		expect(long.runners[1]).toMatchObject({ card: 102101, style: "end", ahead: { mid: 100701, late: 100701 } })
+		// Dirt: Oguri Cap, alone of her team on Pace, was behind a runner who is not the player's.
+		const dirt = match.races.find((race) => race.key === "dirt")!
+		expect(dirt.runners[0]).toMatchObject({ card: 100602, place: 3, total: 40778, ahead: { mid: "other", late: "other" } })
+	})
+
+	it("reads each start delay: Strong Start went to the four at 0.016 s or less", async () => {
+		const match = await read()
+		const runners = match.races.flatMap((race) => race.runners)
+		const strong = runners.filter((runner) => runner.lines.some((line) => line.id === STRONG_START))
+		expect(strong).toHaveLength(4)
+		expect(Math.max(...strong.map((runner) => runner.startDelay ?? 1))).toBeLessThanOrEqual(0.016)
+		expect(Math.min(...runners.filter((runner) => !strong.includes(runner)).map((runner) => runner.startDelay ?? 0))).toBeGreaterThanOrEqual(0.026)
+		expect(match.races.find((race) => race.key === "dirt")!.runners[0].startDelay).toBeCloseTo(0.061, 3)
+	})
+
+	it("keeps nothing of anyone else", async () => {
+		const text = JSON.stringify(await read())
+		// Only the player's fifteen outfits appear, and no account id, name or evaluation field exists to copy.
+		expect(text).not.toMatch(/viewer|trainer|opponent|evaluate/)
+		const cards = new Set((await read()).races.flatMap((race) => race.runners.map((runner) => runner.card)))
+		expect(cards.size).toBe(15)
+	})
+})
+
+describe("the replay", () => {
+	it("is null for anything that does not unpack", async () => {
+		expect(await decodeReplay("")).toBeNull()
+		expect(await decodeReplay("not base64 at all !!")).toBeNull()
+		expect(await decodeReplay(btoa("plain text, not gzip"))).toBeNull()
+		expect(await decodeReplay(42)).toBeNull()
+	})
+
+	it("still reads the score sheets when a race's replay is missing", async () => {
+		const broken = structuredClone(fixture)
+		broken.race_result_array[0].race_scenario = ""
+		const result = await readTeamTrialsMatch(broken, OWN_KEYS, 0)
+		if (!result.ok) throw new Error(result.error)
+		expect(result.match.total).toBe(881171)
+		expect(result.match.races[0]).toMatchObject({ replay: false })
+		expect(result.match.races[0].runners[0]).toMatchObject({ fired: [], startDelay: null, ahead: { mid: null, late: null } })
+	})
+})

@@ -105,6 +105,7 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
 			skills: catalogue?.skills ?? [],
 			umas: catalogue?.umas,
 			cards: catalogue?.support_cards,
+			nicknames: catalogue?.character_nicknames,
 		}
 		return createSearcher(buildSearchEntries(sources, new Date()))
 	}, [inApp, payload, catalogue])

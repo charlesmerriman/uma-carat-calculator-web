@@ -19,7 +19,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, Flag, Link2, Loader2, MessageSquare, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { GalleryComments } from "./GalleryComments"
-import { GalleryTeam, GalleryVote, PosterLine, YouChip } from "./GalleryBits"
+import { GalleryTeam, GalleryVote, PosterLine, SaveButton, YouChip } from "./GalleryBits"
 import { ReportDialog } from "./ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
@@ -316,6 +316,7 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 					{copying ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
 					Copy to My team
 				</button>
+				<SaveButton post={post} />
 				<button type="button" onClick={() => void share()} className={ACTION_BUTTON}>
 					<Link2 className="h-4 w-4" aria-hidden="true" />
 					Copy link

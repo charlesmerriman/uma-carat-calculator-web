@@ -89,6 +89,8 @@ import { StyleLegend } from "./kit/StyleLegend"
 import { stylePart } from "./kit/stylePart"
 import { hoverCardProps } from "../../utils/hoverCards"
 import { nameMatches } from "../../utils/searchText"
+import { nicknamesOf } from "../../utils/characterNicknames"
+import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 
 const STYLES: PvpStyle[] = ["runaway", "front", "pace", "late", "end"]
 const KINDS: Array<{ id: PvpEventKind; label: string }> = [
@@ -723,6 +725,7 @@ function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds, limited
 	limited: boolean
 }) {
 	const hrefs = useEncyclopediaHrefs()
+	const nicknames = useCharacterNicknames()
 	const needle = query.trim().toLowerCase()
 	const searching = needle.length >= 2
 	const results = useMemo(() => {
@@ -731,17 +734,17 @@ function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds, limited
 		const umaPlaces = new Map(umas.map((rank, index) => [rank.uma, { rank, place: index + 1 }]))
 		const found = [
 			...[...cardsById.values()]
-				.filter((card) => !card.placeholder && nameMatches(needle, card.name))
+				.filter((card) => !card.placeholder && nameMatches(needle, card.name, ...nicknamesOf(card.character_id, nicknames)))
 				.map((card) => ({ kind: "card" as const, card, hit: cardPlaces.get(card.id) ?? null })),
 			...[...umasById.values()]
-				.filter((uma) => nameMatches(needle, uma.name))
+				.filter((uma) => nameMatches(needle, uma.name, ...nicknamesOf(uma.character_id, nicknames)))
 				.map((uma) => ({ kind: "uma" as const, uma, hit: umaPlaces.get(uma.id) ?? null })),
 		]
 		const nameOf = (entry: (typeof found)[number]) => (entry.kind === "card" ? entry.card.name : entry.uma.name)
 		return found
 			.sort((a, b) => (a.hit?.place ?? Infinity) - (b.hit?.place ?? Infinity) || nameOf(a).localeCompare(nameOf(b)))
 			.slice(0, SEARCH_RESULTS)
-	}, [searching, needle, cards, umas, cardsById, umasById])
+	}, [searching, needle, cards, umas, cardsById, umasById, nicknames])
 
 	return (
 		<section aria-label="Search" className={`${PANEL} gap-3`}>

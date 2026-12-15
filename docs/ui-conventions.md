@@ -2126,17 +2126,19 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 (`backend/docs/api-reference.md`, "Gallery").
 
 - **One full-width feed until a post opens, then two panes from `lg` up.** With nothing
-  open the feed spans the page and each row is one short band. Open a post and the feed
+  open the feed spans the page in a grid of team cards. Open a post and the feed
   moves to the left with the post (`GalleryPostPanel`) beside it, inline and sticky 1rem under
   the PvP page's pinned View tabs (`--pvp-below-tabs`, see "Pinned rows" under "PvP page").
   Below `lg` the post takes the feed's place (the feed stays mounted, hidden) with an "All
   teams" button.
-- **Rows take their shape from the feed's width, not the screen's**: the feed is
-  `@container/feed`, and `GalleryRow` stacks below `@4xl/feed` (56rem) and lays out as a band
-  above it; the toolbar does the same at `@2xl/feed`. So the narrow left pane and a phone get
-  the stacked row with no extra rules.
-- **Opening and closing morph (two panes only).** Framer Motion layout animations: the row
-  card animates its size and the pieces inside only their position (`Glide`,
+- **Each team is a card, the feed's width sets how many go abreast** (the 2026-12-15
+  restyle, `pvp.css` "The Gallery's teams as cards"): the feed is `@container/feed`, one card a
+  row below `@2xl/feed` (42rem), two from there, three from `@6xl/feed` (72rem); the toolbar
+  switches at `@2xl/feed` too. A card is the same shape at every width (its three umas across
+  the top, each a dot-and-word style from `StyleChip`, no colour fields; poster and caption;
+  the vote and counts along the foot), so the narrow left pane and a phone need no extra rules.
+- **Opening and closing morph (two panes only).** Framer Motion layout animations: each
+  card glides to its new place in the grid, the toolbar's pieces only their position (`Glide`,
   `layout="position"`, so text is never stretched), measured only when `split` flips
   (`layoutDependency`); the post slides in and out (`AnimatePresence mode="popLayout"`, which
   lifts a closing post out of the grid so the feed widens under it). Below two panes the
@@ -2240,6 +2242,13 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   account's veterans of her outfit, from the Collection. Linked, the member's aptitude letters
   are the VETERAN's, so a D that inheritance fixed reads as fixed. Changing the uma drops the
   link (`setMemberUma`); a guest's team never holds one. The team window does not draw it.
+- **The debuffer** (`is_debuffer`, owner 2026-12-10; `notes/debuffer-position-plan.md`): a
+  toggle beside each uma's style on My team (`TeamGrid`'s `onDebufferChange`,
+  `setMemberDebuffer`), a flag and never a fifth style. On, it is the guides' red "D"
+  (`DebufferMark`, from `compPlaceColor`/`compPlaceLetter`, `--color-role-debuffer`); the team
+  window, the gallery (feed and post), the share picture and CM Runs draw the same mark, never
+  a toggle. Her deck is optional when posting (`isPostable`; the API's `snapshot_from_team`
+  agrees), and a lineup copied into CM Runs carries the flag (`lineupFromTeam`, `sameLineup`).
 - **What can be picked** is `utils/cardRelease.ts`: a card counts if its first global banner
   starts by the event's last day. Mid-event releases are pickable and tagged with the date; later
   ones are greyed out and sorted last. A story event's free card is dated by the event's
@@ -2274,6 +2283,105 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   and the team window keep the keys and stay instant; `useReducedMotion()` zeroes it.
 - **Notes** (`TeamNotes.tsx`): ten per team, read-only until the pen, `==red==` and line breaks
   kept, the eraser's Undo in a toast. Colours are the `--color-note-*` tokens.
+
+## Team Trials page (`components/team-trials/`, `/app/team-trials`)
+
+The PvP place's second page (plan: `notes/team-trials-plan.md` in the notes repo). The bar
+under the navbar is the site's own, with `pvp/PvpSwitch.tsx` (Events, Team Trials) at its
+left on both PvP pages; the switch is drawn only for a reader who can open Team Trials
+(`useTeamTrialsOpen`, early access for now).
+
+**The switch has a bar of its own on both pages, one box** (`PVP_BAR`, `PVP_BAR_ROW` in
+`pvpSwitchParts.ts`; owner, 2026-12-15): `PvpSwitchBar` on Events, above the event picker,
+and `TrialsBar` here, which adds the lineup toggle and the class beside it. So the switch
+sits in the same spot on either page. It never goes back into the event picker's bar: that
+bar has no room for it ("Show past events" wrapped and a tablet lost Next, web #631 to
+#643). The Events bar scrolls away with the page; the picker under it is what pins. A
+reader with no switch gets no bar.
+
+- **Below the bar the page is drawn the game's way and keeps the game's colours on every
+  theme** (owner, 2026-12-11). `teamTrials.css` is the page's own stylesheet, scoped under
+  `.tt-game`, its palette custom properties of that class and not theme tokens. A window is
+  portalled to the body, so it wears `.tt-game` itself (`GAME_ROOT`). The only thing borrowed
+  from the theme is `--color-style-*`, so colour-blind mode still applies. The page is a lazy
+  chunk, so the stylesheet loads with it.
+- **`RoundPortrait` is the page's one uma drawing and the listed exception to `FramedUma`**:
+  one borderless bust drawn twice (clipped inside the ring, and its top over it), with the
+  game's pins. Sizes are a share of `--s`. The art is `public/team-trials/`: 48 rank badges
+  (named by `gradeLabel`, `+` spelled `p`), 75 Team Rank icons and 12 frames (by the rules'
+  `step` and `group`), four strategy icons, and the room (a drawing).
+- **The rules are a parameter.** `GET /team-trials/rules` (`useTeamTrialsRules`) feeds every
+  sum; `utils/teamTrialsRating.ts` holds the formula: per runner, `floor(evaluation ×
+  distance rate × surface rate × strategy rate)`, in whole numbers (BigInt), summed. Its test
+  holds the owner's real team to the game's 284,204.
+- **A lineup is ids only and is saved whole.** `utils/teamTrialsLineup.ts` holds every edit as
+  a function from lineup to lineup (place, trade places, make Ace, remove, set a strategy or a
+  target) and reads a slot as a veteran, a "stronger" goal or a plan through `slotSubject`
+  with a `TrialsBook` (the catalogue's umas and the player's veterans). One character runs
+  once on the whole team: placing her again moves her and the two trade. `hooks/useTrialsLineups.ts`
+  debounces one whole-lineup PUT per burst of edits and sends a waiting save when the page
+  is left.
+- **The class is read, never chosen**: `runnersPerRace` takes the account's class NAME
+  (`team_trials_rank`) and the rules' class table; a guest or an unreadable name gets three.
+- Under 768px the board is five columns of portraits and a slot's window is a bottom sheet.
+- **The Score check reads the lineup against the game's tables and names nobody.**
+  `utils/teamTrialsFindings.ts` builds the lines (a letter under A, an empty or planned slot,
+  two runners of one race on one strategy); each has at most one button, which only opens the
+  slot it is about, and a fact has none. No line puts a veteran forward: its test holds that
+  with a stronger bench waiting. `utils/teamTrialsOffer.ts` adds up what a veteran's skills on
+  record can score in a slot "if all of it fires" (the slot window's lines), a ceiling and
+  never a forecast. `utils/teamTrialsScoreTable.ts` writes the score table from the API's rows,
+  so a figure the game changes is changed here by the next rules import.
+- **Skills per slot are an optional input** (`SkillGates`). Until the API reads which slots a
+  skill can fire in, every skill on record counts, and the "Skills that cannot fire" group,
+  the tab's tag and the compare's "can fire here" rows stay undrawn.
+- **The picker lists veterans by skill points on offer first.** `TrialsPlanner` hands
+  `TrialsPicker` its `sorts` ("Skill points on offer in <race>", the default; "Team Rank in
+  <race>" is the picker's own and stays the second) and a `cardExtra` line under each card's
+  Team Rank figure ("20,700 on offer here"; "Skills not on record" for a hand entry, which
+  sorts under everyone with skills). The offers are `slotOffer`'s totals, worked out once when
+  the picker opens.
+- **Compare is the player's own move.** The picker's "Compare with ..." opens `CompareWindow`
+  over the picker (`GameWindow`'s `covered` keeps the picker mounted and undrawn); the page
+  never opens it, it never says which of the two is better, and "Swap her in" is `placeRunner`,
+  the same as picking her.
+- **Two lineups, one board.** The bar's toggle (`TrialsBar`) swaps the board between Current
+  and Goal. A Goal that holds nothing READS AS the Current lineup (`TrialsPlanner`), so it
+  starts as "the same as now" with nothing written; its first edit saves the copy. A Goal slot
+  is one of three things against the Current slot in its place (`goalMode`): the same, the
+  same uma stronger (`makeStronger`: her veteran stays linked and a target evaluation, with
+  any of the three letters, counts in her place on the Goal only), or someone else. "Same
+  team, all stronger" is `allStronger`: every target starts at her evaluation today, so the
+  Goal equals the Current lineup until a number is raised.
+- **Train next reads the Current lineup, always**, and sizes a gap by Team Rank and nothing
+  more (`utils/teamTrialsTrainNext.ts`): each race's weakest place against the average of the
+  player's fifteen best evaluations. All four strategies are listed with the race-mates' ones
+  marked; none is left out. The umas listed are the catalogue's starting letters, never a pick
+  from the player's bench.
+- **The Weekly log holds a week's BEST match, one row a week** (`WeeklyLog.tsx`, `MatchWindow.tsx`;
+  the rules are `utils/teamTrialsWeeks.ts`). A week turns on Monday at 15:00 UTC and is named
+  by that Monday; the API says which week is running (`this_week`), and `weekStart()` is the
+  same rule for a moment the page has to place itself (a match file's date). Every way a
+  match reaches the log goes through `addMatch`: it always counts, and replaces the row's
+  figures only when it beat them. A row is saved whole, so Undo after a remove sends the
+  row back as it was.
+- **A match file is read in the browser and only the player's side comes out of it**
+  (`utils/gameImport/umadumpTeamTrials.ts`, with the replay decoded by `teamTrialsReplay.ts`).
+  Recognised by shape; refused unless one of its runners is in the Collection by
+  `import_key`. Of the other runners one thing is used and none is kept: where each was at
+  the two Good Positioning marks. Nothing compares the player to the other team, so
+  `opponent_evaluate` is never read. The fixture in `__tests__/fixtures/` is the owner's own
+  match through `notes/team-trials/tools/sanitise_match.py --public` (no ids, no names, the
+  other runners' skill events cut from the replay); a new fixture goes through it too.
+- **One match does three things, each the player's tick** (`MatchFileWindow.tsx`, applied by
+  `hooks/useTrialsMatchFile.ts`): it sets the Current lineup (through the page's own
+  auto-save, with one notice and one Undo), adds itself to the Weekly log (through
+  `addMatch`), and becomes Train next's "From your last match" (`utils/teamTrialsReview.ts`,
+  `MatchReview.tsx`). The match, the lineup it replaced and which matches were logged are
+  kept ON THE DEVICE (`services/trialsMatchStore.ts`, tagged with the account's handle),
+  never on the server. The Collection's import takes a match file beside the veteran file
+  and does the first of the three after the veterans are saved
+  (`services/trialsMatchImport.ts`).
 
 ## Rankings page (`components/rankings/`)
 
@@ -2354,6 +2462,17 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   never sent), and the selector on sale (`status`, else the most recent past one) with its
   top picks, the rest behind "Show earlier".
   All from the admin analytics, staff out.
+- **Team Trials** (`TeamTrialsTab.tsx`, helpers in `utils/teamTrialsRankings.ts`): who players
+  run in their saved Current lineups, linked veterans only (`GET /rankings/team-trials`). A
+  `Lens` picks every race or one. Every race: the most run as a `Wall`, each race's
+  strategies as a split bar in the running-style colours, and each race's most common Ace.
+  One race: its most run and its Aces as `RankedList`s, its strategies, and how many full
+  teams there run three different strategies. Shares only, like the rest of the page; the
+  one count is the line a list shows under the server's floor ("Opens at 30 saved lineups.
+  12 to go."), for the whole tab first and then per race. **The tab shows only to whoever
+  may open the Team Trials planner** (`useVisibleSections` reads `useTeamTrialsOpen()`), so
+  it opens to everyone in the same change the planner does. The site's look, every uma a
+  `FramedUma`: the game's look is the planner's alone. Its pinned window lists the most run.
 - **Pull plans** (`PullPlans.tsx`) is the admin's Popular banners tables for supporters, as
   one list of `PullPlanRow`s: the date block, the kind badge (`.banner-type-tile--*`), the
   status pill, planners with their share of everyone planning (the payload's `planners`),
@@ -2811,7 +2930,7 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   - **From 64rem, the masthead.** The title large at the left, the tabs at the right on the
     rule, one line each: icon, name, and a chip for a badge ("51", "CM 22"). It scrolls away.
     Once its bottom reaches the bar's line (the stick line plus `--screen-tabs-h`), the
-    compact bar (`.enc-pin`: the same tab a size down, one equal grid column each, no chips)
+    compact bar (`.enc-pin`: the masthead's tabs, chips and all, a size down and right-aligned on the same edge)
     slides in pinned under the navbar. **The compact bar lives in a zero-height sticky
     anchor**, so showing it moves nothing: a box that shrank as it stuck would move the page,
     the scroll position with it, and flicker at the threshold.
@@ -2865,8 +2984,11 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   Timeline deep link lands where it did before the bar existed, relative to the bands, at
   1440px and 390px.
 - A phone shows "Library"; the full "Pull Plan Library" stays the link's name.
-- **The compact bar's tabs share its whole width**, one equal grid column each, like the PvP
-  rows (owner, 2026-11-24); never bunched at the left. The phone's bar fills its row too.
+- **The compact bar's tabs sit where the masthead's do**: right-aligned on the same right
+  edge, a size down, so they shrink toward it and never spread out as the bar pins (Daptrius,
+  2026-12-08; it replaced the equal grid columns of 2026-11-24, which made every tab jump
+  between a scrolled page and one at its top). The full-size tab can't go in as it is: a
+  48px tab in the 34px bar looks crushed (owner, 2026-12-11). Never bunched at the left. The phone's bar fills its row.
 
 ## Selectors page (`components/selectors/`)
 
@@ -3093,7 +3215,10 @@ Three sources feed one context, in this order:
    As pages read, `buildSiteContentValue`'s reporter records which keys they touched
    (`page:about`, `faq`), the same trick `HeadMetaContext` uses for the head tags, and
    `selectEmbedded` cuts the response down to those. The About document carries the About
-   row, the homepage and `/faq` carry the FAQ, `/terms` carries `{}`.
+   row, the homepage and `/faq` carry the FAQ, `/terms` carries `{}`. The homepage also
+   reads `latestVideo()` (key `latest_video`: Henry's newest video, read by the API from
+   YouTube, never strict, `null` in the snapshot), so its iframe hydrates with the video it
+   was built with and falls back to a fixed one when there is none.
 2. **The embedded block.** `injectContent` writes that subset into each document as
    `<script id="site-content" type="application/json">`, with every `<` as `\u003c` so
    an answer containing `</script>` cannot end it. `main.tsx` reads it back and hands it
@@ -3727,6 +3852,20 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   (`utils/shareFileName.ts`: the plan's or team's name, the player's only when shown, and
   the minute, so two pictures never share a name). A third picture
   is a third wrapper, never a copy of the panel.
+
+- **The third is a Team Trials lineup** (`team-trials/share/ShareLineupButton.tsx`,
+  `LineupPicture.tsx`): the same frame, and inside it one card in the game's look (the
+  stage with the five Aces, then five columns of the board's `RoundPortrait`s). The card
+  wears the game's root class itself, because the picture is mounted outside the page's
+  root. Either lineup can be posted from either board (owner, 2026-12-15): the panel opens
+  on the one on the board and offers the other as a pair of radios (`ShareChoice`, in
+  `SharePictureButton.tsx`), each drawn with its own Team Rank. A picture is one lineup
+  drawn plainly, never one marked against the other: no "Planned" or "Stronger" tag and no
+  dashed ring, which are the board's (owner, 2026-12-15). The choice is left out while
+  the Goal has nothing of its own, since an empty Goal reads as the Current lineup. "Show
+  Team Rank" is on by default and the name off. The card's sizes are `.g-pic*` in
+  `teamTrials.css`, fixed for the frame's 880px and never the viewport's. The button wears
+  the game's look (`g-btn`); the panel stays the site's.
 
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads

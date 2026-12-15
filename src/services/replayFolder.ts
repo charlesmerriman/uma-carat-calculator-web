@@ -96,6 +96,26 @@ export async function replayFolderOf(picked: DirectoryHandle): Promise<Directory
 	return picked
 }
 
+/**
+ * The Team Trials matches' folder inside the folder picked for CM Runs
+ * (`race_replays/team_stadium`, beside `champions_race`; owner's files,
+ * 2026-12-11). Null when the picked folder does not hold it: someone who
+ * picked `champions_race` itself has nothing above it the page may read.
+ */
+export async function teamStadiumFolderOf(picked: DirectoryHandle): Promise<DirectoryHandle | null> {
+	if (picked.name === "team_stadium") return picked
+	for (const path of [["race_replays", "team_stadium"], ["team_stadium"]]) {
+		try {
+			let folder = picked
+			for (const name of path) folder = await folder.getDirectoryHandle(name)
+			return folder
+		} catch {
+			// Not this layout: try the next.
+		}
+	}
+	return null
+}
+
 /** The folder's .json files, with their modified times. Opening a File's text is the caller's (only new ones need it). */
 export async function listReplayFiles(folder: DirectoryHandle): Promise<File[]> {
 	const files: File[] = []

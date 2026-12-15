@@ -21,6 +21,7 @@ import {
 import { formatDate } from "../../utils/dateFormat"
 import { timelineFocusHref } from "../../utils/timelineFocus"
 import {
+	bannerSearchTerms,
 	bannerKey,
 	bannerTargetFields,
 	bannersForRowType,
@@ -33,6 +34,7 @@ import {
 	plannedBannerTarget,
 	plannedBannerTimeline,
 } from "../../utils/bannerHelpers"
+import { nameMatches } from "../../utils/searchText"
 import type {
 	BannerKey,
 	BannerRowType,
@@ -47,6 +49,7 @@ import { BannerTypeBadge } from "./BannerTypeBadge"
 import { TrashIcon } from "./TrashIcon"
 import { FramedCard } from "../FramedCard"
 import { cardFrameArt } from "../../utils/cardFrame"
+import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 
 // Static, so built once rather than per render.
 const copyChips = buildCopyChips()
@@ -81,6 +84,8 @@ export const StagedBannerRow = ({
 	userPlannedBannerData,
 	stagedBanners
 }: StagedBannerRowProps) => {
+	// Search-only nicknames for the banner dropdown (utils/characterNicknames.ts).
+	const nicknames = useCalculatorDataSafe()?.characterNicknames
 	const target = plannedBannerTarget(stagedBanner)
 	const bannerType: BannerRowType = plannedBannerRowType(stagedBanner)
 
@@ -258,6 +263,11 @@ export const StagedBannerRow = ({
 					: null
 			}
 			onChange={handleBannerSelect}
+			// Its name, or anything on it: an uma's or card's name or game ID
+			// (bannerSearchTerms), matched the site's one way (nameMatches).
+			filterOption={(option, input) =>
+				nameMatches(input, option.label, ...bannerSearchTerms(option.data.value, bannerType, nicknames))
+			}
 			formatOptionLabel={(option) => {
 				const conflict = unavailableBanners.get(optionKey(option))
 				return (

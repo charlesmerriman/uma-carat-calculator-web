@@ -24,9 +24,10 @@ import type { RaceCourse, RaceEvent } from "../../types"
 import type { PvpGuide } from "../../types/pvpGuide"
 import { clearCoursePins, COURSE_MAP_ID, setCourseMapOnPage, setMapOpen, useLitSkills, useMapOpenChoice, type MapPlace } from "../../services/courseMapStore"
 import { useNarrowScreen } from "../../hooks/useNarrowScreen"
-import CourseHeadline from "./CourseHeadline"
+import CourseIcon from "./CourseIcon"
 import CourseSection from "./CourseSection"
 import { courseName } from "./courseName"
+import { derivedFacts } from "../../utils/courseGeometry"
 
 const FOLD_BUTTON =
 	"flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-600 px-2.5 py-1 text-xs font-semibold text-gray-200 transition hover:bg-gray-700/60"
@@ -74,7 +75,7 @@ export default function CourseFold({ course, event, guide, place }: {
 				<span className="text-sm text-gray-300">{courseName(course)}</span>
 			</div>
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<CourseHeadline course={course} leadOnly className="flex-1 basis-[16rem]" />
+				<FoldedHeadline course={course} />
 				<button type="button" className={FOLD_BUTTON} aria-expanded={false} onClick={() => setMapOpen(place, true)}>
 					Show the map
 					<ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -82,4 +83,37 @@ export default function CourseFold({ course, event, guide, place }: {
 			</div>
 		</div>
 	)
+}
+
+/**
+ * The folded map's answer: the spurt sentence large, and the course's other
+ * figures kept as small pills under it (the 2026-12-15 restyle; folded, the
+ * figures used to go). Its figures in bold, so the eye finds the numbers.
+ * The same facts and the same label as the open map's CourseHeadline.
+ */
+function FoldedHeadline({ course }: { course: RaceCourse }) {
+	const facts = derivedFacts(course)
+	if (facts.length === 0) return null
+	const lead = facts.find((fact) => fact.startsWith("Last spurt can start")) ?? facts[0]
+	const rest = facts.filter((fact) => fact !== lead)
+	return (
+		<div className="min-w-0 flex-1 basis-[16rem]" aria-label="Read off the course">
+			<p className="pvp-fold__lead flex items-center gap-2 leading-tight">
+				<CourseIcon name="flag" className="h-5 w-5 shrink-0 text-brand" />
+				<span>{lead}</span>
+			</p>
+			{rest.length > 0 && (
+				<ul className="pvp-fold__facts">
+					{rest.map((fact) => (
+						<li key={fact}>{boldFigures(fact)}</li>
+					))}
+				</ul>
+			)}
+		</div>
+	)
+}
+
+/** "Final straight 310m" with "310m" in bold: a distance or a percentage. */
+function boldFigures(text: string) {
+	return text.split(/(\d[\d,.]*\s?(?:m|%))/).map((part, index) => (index % 2 === 1 ? <b key={index}>{part}</b> : part))
 }

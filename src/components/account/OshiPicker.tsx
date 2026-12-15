@@ -7,6 +7,8 @@ import type { OshiOption } from "../../types/account"
 import { FramedUma } from "../FramedUma"
 import { useOshiPickIds } from "../../hooks/useOshiIds"
 import { nameMatches } from "../../utils/searchText"
+import { nicknamesOf, outfitCharacter, type CharacterNicknameMap } from "../../utils/characterNicknames"
+import { loadPvpCatalogue } from "../../services/pvpTeamFetchCalls"
 
 /**
  * The modal for choosing a favorite uma ("oshi" in the code and on the wire;
@@ -106,6 +108,24 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 		return () => controller.abort()
 	}, [open, attempt])
 
+	// Search-only nicknames (utils/characterNicknames.ts). The account page is
+	// outside /app, so it has no /calculator-data: the PvP catalogue's copy of
+	// the map, asked for on the first open only. An extra: a failure leaves
+	// the search matching names alone.
+	const [nicknames, setNicknames] = useState<CharacterNicknameMap | undefined>(undefined)
+	useEffect(() => {
+		if (!open || nicknames) return undefined
+		let live = true
+		loadPvpCatalogue()
+			.then((loadedCatalogue) => {
+				if (live) setNicknames(loadedCatalogue.character_nicknames ?? {})
+			})
+			.catch(() => undefined)
+		return () => {
+			live = false
+		}
+	}, [open, nicknames])
+
 	useEffect(() => {
 		if (!open) return undefined
 		const closeOnEscape = (event: KeyboardEvent) => {
@@ -128,7 +148,9 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 
 	const options = catalogue.state === "ready" ? catalogue.options : []
 	const needle = search.trim().toLocaleLowerCase()
-	const matching = needle ? options.filter((option) => nameMatches(needle, option.name)) : options
+	const matching = needle
+		? options.filter((option) => nameMatches(needle, option.name, ...nicknamesOf(outfitCharacter(option.game_id), nicknames)))
+		: options
 
 	let body: React.ReactNode
 	if (catalogue.state === "loading" || catalogue.state === "idle") {

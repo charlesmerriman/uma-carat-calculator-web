@@ -255,3 +255,48 @@ describe("a member's veteran", () => {
 	})
 })
 
+
+describe("the debuffer", () => {
+	afterEach(() => vi.unstubAllGlobals())
+	beforeEach(() => {
+		vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("[]", { status: 200 }))))
+	})
+
+	const deck = [1, 2, 3, 4, 5, 6].map((slot) => ({ slot, support_card: 300 + slot }))
+	const full = (debuffer: boolean): PvpTeamMember[] => [
+		{ position: 0, uma: 1, style: "late", cards: deck },
+		{ position: 1, uma: 3, style: "front", cards: deck },
+		{ position: 2, uma: 6, style: "end", cards: [{ slot: 1, support_card: 304 }], ...(debuffer ? { is_debuffer: true } : {}) },
+	]
+	const saved = (members: PvpTeamMember[]): PvpTeam => ({ ...team("t1", members), id: 9 })
+	const postButton = () => screen.getByRole("button", { name: /Post to gallery/ })
+
+	it("is a toggle beside each uma's style", () => {
+		const value = renderBuilder(teamsValue([team("t1")]), null)
+		const toggle = screen.getByRole("button", { name: "Debuffer: Maruzensky" })
+		expect(toggle).toHaveAttribute("aria-pressed", "false")
+		fireEvent.click(toggle)
+		expect(value.editTeam).toHaveBeenCalledWith("t1", { members: [MEMBERS[0], { ...MEMBERS[1], is_debuffer: true }] })
+	})
+
+	it("shows the guides' D when on, and a second press takes it off", () => {
+		const marked = team("t1", [MEMBERS[0], { ...MEMBERS[1], is_debuffer: true }])
+		const value = renderBuilder(teamsValue([marked]), null)
+		const toggle = screen.getByRole("button", { name: "Debuffer: Maruzensky" })
+		expect(toggle).toHaveAttribute("aria-pressed", "true")
+		expect(within(toggle).getByRole("img", { name: "Debuffer" })).toHaveTextContent("D")
+		fireEvent.click(toggle)
+		expect(value.editTeam).toHaveBeenCalledWith("t1", { members: [MEMBERS[0], { ...MEMBERS[1], is_debuffer: false }] })
+	})
+
+	it("lets a team post without the debuffer's six cards", () => {
+		renderBuilder({ ...teamsValue([saved(full(true))]), mode: "account" }, null)
+		expect(postButton()).toBeEnabled()
+	})
+
+	it("still asks for six cards from every uma that isn't a debuffer", () => {
+		renderBuilder({ ...teamsValue([saved(full(false))]), mode: "account" }, null)
+		expect(postButton()).toBeDisabled()
+		expect(screen.getByText("Fill all three umas, and six cards for each uma that isn't a debuffer, to post this team.")).toBeInTheDocument()
+	})
+})

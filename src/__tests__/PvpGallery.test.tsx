@@ -394,12 +394,42 @@ describe("the post panel", () => {
 		expect(toast.success).toHaveBeenCalledWith("Copied to My team.", expect.anything())
 	})
 
+	it("marks a debuffer with the guides' D in the feed and the post, her empty slots drawn, and a copy keeps her mark", async () => {
+		const debuffer: PvpTeamMember = { position: 1, uma: 12, style: "end", cards: [], is_debuffer: true }
+		vi.mocked(galleryFeedFetch).mockImplementation(() =>
+			feed([row("aaaaaaa1", { umas: [{ uma: 41, style: "front" }, { uma: 12, style: "end", is_debuffer: true }] })])
+		)
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(fullPost(id, { team: [...TEAM, debuffer] })))
+		vi.mocked(galleryCopy).mockImplementation(() => json({ kind: "cm", event: 19, members: [...TEAM, debuffer] }))
+		const { teams } = renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
+		const open = await panel()
+		await within(open).findByText("Maruzensky")
+		const decks = within(open).getAllByRole("list", { name: /deck$/ })
+		expect(within(decks[1]).getAllByText("Empty")).toHaveLength(6)
+		expect(within(open).getAllByRole("img", { name: "Debuffer" })).toHaveLength(1)
+		const [article] = await screen.findAllByRole("article")
+		expect(within(article).getAllByRole("img", { name: "Debuffer" })).toHaveLength(1)
+		fireEvent.click(await screen.findByRole("button", { name: "Copy to My team" }))
+		await waitFor(() => expect(teams.createTeam).toHaveBeenCalled())
+		const [, content] = vi.mocked(teams.createTeam).mock.calls[0]
+		expect(content?.members?.[1]).toEqual(debuffer)
+	})
+
 	it("copies the permanent /post link", async () => {
 		const writeText = vi.fn(() => Promise.resolve())
 		Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
 		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
 		fireEvent.click(await screen.findByRole("button", { name: "Copy link" }))
 		await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/post/aaaaaaa1`))
+	})
+
+	it("shows the viewer's own save on the open team, before Copy link", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(fullPost(id, { my_save: true })))
+		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
+		const saved = await screen.findByRole("button", { name: "Saved" })
+		expect(saved).toHaveAttribute("aria-pressed", "true")
+		const copy = screen.getByRole("button", { name: "Copy link" })
+		expect(saved.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 	})
 
 	it("says when a post is not available", async () => {

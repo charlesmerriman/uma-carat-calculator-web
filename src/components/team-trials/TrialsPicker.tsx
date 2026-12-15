@@ -1,0 +1,319 @@
+/**
+ * Who goes in a slot: a window with two lists.
+ *
+ * "My veterans" is the player's Collection, each on the strategy she was
+ * trained on (a hand entry starts on her best letter), sorted by what she
+ * would add to Team Rank in THIS slot. Two filters are on to start: A or
+ * better on the race's surface and distance, and the best of each uma. A
+ * veteran already on the team says where; picking her moves her, and the two
+ * trade places (utils/teamTrialsLineup.ts placeRunner).
+ *
+ * "Plan ahead" is every uma with the letters she starts with, for a runner
+ * the player has not trained yet. With no veterans at all the window opens
+ * here, and "My veterans" holds one line and a link to the Collection.
+ *
+ * Veterans are added and edited on the Collection page, only picked here
+ * (the site's rule: manage there, pick elsewhere).
+ */
+
+import { useMemo, useState, type ReactNode } from "react"
+import { Link } from "react-router-dom"
+import { Check, Search } from "lucide-react"
+import type { CatalogueUma } from "../../types/pvpTeam"
+import type { TeamTrialsRules, TrialsPlace, TrialsRaces, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
+import type { TrainedUma } from "../../types/trainedUma"
+import { newSlot, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
+import { bestStyle, formatPoints, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
+import { gradeLabel } from "../../utils/veteranGrade"
+import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
+import { RoundPortrait } from "./RoundPortrait"
+import { nicknamesOf } from "../../utils/characterNicknames"
+import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
+import { nameMatches } from "../../utils/searchText"
+
+/** How many cards a list draws before "Show more": a long Collection is hundreds of portraits. */
+const PAGE = 30
+/** A on the game's 1..8 letters. */
+const LETTER_A = 7
+
+export type PickerTab = "mine" | "plan"
+
+/** One veteran as the list ranks her: her starting strategy here and what she would add. */
+export interface PickerRow {
+	veteran: TrainedUma
+	uma: CatalogueUma
+	style: TrialsStyle
+	rating: number
+}
+
+export type PickerSort = { key: string; label: string; compare: (a: PickerRow, b: PickerRow) => number }
+
+const lower = (text: string | null | undefined) => (text ?? "").toLowerCase()
+
+export function TrialsPicker({ rules, book, veterans, races, place, startTab, sorts, covered, cardExtra, cardAction, onPick, onClose }: {
+	rules: TeamTrialsRules
+	book: TrialsBook
+	veterans: TrainedUma[]
+	/** The lineup being edited, to say where a veteran already runs. */
+	races: TrialsRaces
+	place: TrialsPlace
+	startTab?: PickerTab
+	/** Other orders offered before "Team Rank" (the Score check's "points on offer"). The first is the default. */
+	sorts?: PickerSort[]
+	/** The compare window is open over the picker (gamePieces' GameWindow). */
+	covered?: boolean
+	/** A line under a veteran's figures (her points on offer here). */
+	cardExtra?: (row: PickerRow) => ReactNode
+	/** A button under a veteran's card ("Compare with ..."). */
+	cardAction?: (row: PickerRow) => ReactNode
+	onPick: (slot: TrialsSlot) => void
+	onClose: () => void
+}) {
+	const race = trialsRace(place.race)
+	const [tab, setTab] = useState<PickerTab>(startTab ?? (veterans.length ? "mine" : "plan"))
+	const title = `${race.label} · Slot ${place.index + 1}${place.index === 0 ? " · Ace" : ""}`
+	return (
+		<GameWindow title={title} wide covered={covered} onClose={onClose}>
+			<div className="g-seg g-seg--tabs" role="tablist">
+				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => setTab("mine")}>
+					My veterans<small>{veterans.length}</small>
+				</button>
+				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => setTab("plan")}>
+					Plan ahead<small>no veteran needed</small>
+				</button>
+			</div>
+			{tab === "mine" ? (
+				<VeteranList
+					rules={rules}
+					book={book}
+					veterans={veterans}
+					races={races}
+					place={place}
+					race={race}
+					sorts={sorts}
+					cardExtra={cardExtra}
+					cardAction={cardAction}
+					onPick={onPick}
+				/>
+			) : (
+				<PlanList book={book} race={race} onPick={onPick} />
+			)}
+		</GameWindow>
+	)
+}
+
+function SearchBox({ label, hint, value, onChange }: { label: string; hint: string; value: string; onChange: (text: string) => void }) {
+	return (
+		<label className="g-search">
+			<span className="sr-only">{label}</span>
+			<Search aria-hidden="true" />
+			<input className="g-input" type="search" placeholder={hint} value={value} onChange={(change) => onChange(change.target.value)} />
+		</label>
+	)
+}
+
+function Toggle({ on, onChange, children }: { on: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
+	return (
+		<button type="button" className="g-toggle" aria-pressed={on} onClick={() => onChange(!on)}>
+			<Check aria-hidden="true" />
+			{children}
+		</button>
+	)
+}
+
+function VeteranList({ rules, book, veterans, races, place, race, sorts = [], cardExtra, cardAction, onPick }: {
+	rules: TeamTrialsRules
+	book: TrialsBook
+	veterans: TrainedUma[]
+	races: TrialsRaces
+	place: TrialsPlace
+	race: TrialsRace
+	sorts?: PickerSort[]
+	cardExtra?: (row: PickerRow) => ReactNode
+	cardAction?: (row: PickerRow) => ReactNode
+	onPick: (slot: TrialsSlot) => void
+}) {
+	const [query, setQuery] = useState("")
+	const nicknames = useCharacterNicknames()
+	const [onlyA, setOnlyA] = useState(true)
+	const [bestOf, setBestOf] = useState(true)
+	const [shown, setShown] = useState(PAGE)
+	const allSorts = useMemo<PickerSort[]>(
+		() => [...sorts, { key: "rank", label: `Team Rank in ${race.label}`, compare: (a, b) => b.rating - a.rating }],
+		[sorts, race.label]
+	)
+	const [sortKey, setSortKey] = useState(allSorts[0].key)
+	const sort = allSorts.find((entry) => entry.key === sortKey) ?? allSorts[0]
+
+	const rows = useMemo(() => {
+		const text = query.trim().toLowerCase()
+		let list: PickerRow[] = []
+		for (const veteran of veterans) {
+			const uma = book.umasById.get(veteran.uma)
+			if (!uma) continue
+			if (
+				text &&
+				![uma.name, uma.title, veteran.label, veteran.memo].some((field) => lower(field).includes(text)) &&
+				!nameMatches(query, ...nicknamesOf(uma.character_id, nicknames))
+			)
+				continue
+			if (onlyA && ((veteran.apt[race.distance] ?? 0) < LETTER_A || (veteran.apt[race.surface] ?? 0) < LETTER_A)) continue
+			// The strategy she was trained on; a hand entry has none and starts on her best letter.
+			const style = bestStyle(veteran.apt, veteran.running_style, uma.apt)
+			list.push({ veteran, uma, style, rating: ratingOf(rules, veteran.rank_score, veteran.apt, race, style) })
+		}
+		list.sort((a, b) => sort.compare(a, b) || b.rating - a.rating)
+		if (bestOf) {
+			// Sorted best first, so the first of each uma is her best.
+			const seen = new Set<number>()
+			list = list.filter((row) => (seen.has(row.uma.id) ? false : Boolean(seen.add(row.uma.id))))
+		}
+		return list
+	}, [veterans, book, query, onlyA, bestOf, rules, race, sort, nicknames])
+
+	if (veterans.length === 0) {
+		return (
+			<p className="g-empty">
+				You have no veterans yet.{" "}
+				<Link className="g-link" to="/app/collection">
+					Add them in your Collection
+				</Link>
+			</p>
+		)
+	}
+
+	return (
+		<>
+			<div className="g-pick__bar">
+				<SearchBox label="Search veterans" hint="Search a name, label or memo" value={query} onChange={setQuery} />
+				{allSorts.length > 1 && (
+					<label className="g-sort">
+						Sort
+						<select className="g-input" value={sort.key} onChange={(change) => setSortKey(change.target.value)}>
+							{allSorts.map((entry) => (
+								<option key={entry.key} value={entry.key}>
+									{entry.label}
+								</option>
+							))}
+						</select>
+					</label>
+				)}
+			</div>
+			<div className="g-pick__bar">
+				<Toggle on={onlyA} onChange={setOnlyA}>
+					{race.surfaceName} and {race.distanceName} A or better
+				</Toggle>
+				<Toggle on={bestOf} onChange={setBestOf}>
+					Best of each uma
+				</Toggle>
+				<span className="g-pick__count">
+					Showing {Math.min(shown, rows.length)} of {veterans.length}
+				</span>
+			</div>
+			<ul className="g-pick__list">
+				{rows.slice(0, shown).map((row) => {
+					const { veteran, uma, style, rating } = row
+					const where = whereOnTeam(races, uma.id, book, place)
+					const tag = veteran.label || veteran.memo
+					return (
+						<li key={veteran.id} className="g-vetwrap">
+							<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style, veteran.id))}>
+								<span className="g-vet__top">
+									<RoundPortrait size="md" src={uma.portrait ?? uma.image} grade={gradeLabel(veteran.rank_grade)} style={style} />
+									<span className="g-vet__text">
+										<b title={uma.name}>{uma.name}</b>
+										<small>{tag ? `${styleLabel(style)} · ${tag}` : styleLabel(style)}</small>
+										{veteran.rank_score == null ? (
+											<small>No score</small>
+										) : (
+											<span className="g-fig">
+												<b>{formatPoints(rating)}</b>
+												<small>{rating < veteran.rank_score ? `of ${formatPoints(veteran.rank_score)}` : "Team Rank"}</small>
+											</span>
+										)}
+										{cardExtra?.(row)}
+									</span>
+								</span>
+								{where && <Chip tone="info">In {trialsRace(where.race).label} now, she would move</Chip>}
+								<AptitudeRow apt={veteran.apt} race={race} style={style} />
+							</button>
+							{cardAction?.(row)}
+						</li>
+					)
+				})}
+			</ul>
+			{rows.length === 0 && <p className="g-empty">No veteran fits. Try turning a filter off.</p>}
+			{rows.length > shown && (
+				<div className="g-center g-pick__more">
+					<GameButton small onClick={() => setShown(shown + PAGE)}>
+						Show more
+					</GameButton>
+				</div>
+			)}
+		</>
+	)
+}
+
+function PlanList({ book, race, onPick }: { book: TrialsBook; race: TrialsRace; onPick: (slot: TrialsSlot) => void }) {
+	const [query, setQuery] = useState("")
+	const nicknames = useCharacterNicknames()
+	const [byName, setByName] = useState(false)
+	const [shown, setShown] = useState(PAGE)
+
+	const umas = useMemo(() => {
+		const text = query.trim().toLowerCase()
+		const letters = (uma: CatalogueUma) => (uma.apt[race.distance] ?? 0) + (uma.apt[race.surface] ?? 0)
+		return [...book.umasById.values()]
+			.filter(
+				(uma) =>
+					!text ||
+					lower(uma.name).includes(text) ||
+					lower(uma.title).includes(text) ||
+					nameMatches(query, ...nicknamesOf(uma.character_id, nicknames)),
+			)
+			.sort((a, b) => (byName ? 0 : letters(b) - letters(a)) || a.name.localeCompare(b.name))
+	}, [book, query, byName, race, nicknames])
+
+	return (
+		<>
+			<div className="g-pick__bar">
+				<SearchBox label="Search umas" hint="Search an uma" value={query} onChange={setQuery} />
+				<label className="g-sort">
+					Sort
+					<select className="g-input" value={byName ? "name" : "letters"} onChange={(change) => setByName(change.target.value === "name")}>
+						<option value="letters">Best letters for {race.label}</option>
+						<option value="name">Name</option>
+					</select>
+				</label>
+			</div>
+			<ul className="g-pick__list">
+				{umas.slice(0, shown).map((uma) => {
+					const style = bestStyle(uma.apt)
+					return (
+						<li key={uma.id}>
+							<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style))}>
+								<span className="g-vet__top">
+									<RoundPortrait size="md" src={uma.portrait ?? uma.image} style={style} plan />
+									<span className="g-vet__text">
+										<b title={uma.name}>{uma.name}</b>
+										<small>{uma.title ? `${styleLabel(style)} · ${uma.title}` : styleLabel(style)}</small>
+										<Chip tone="plan">No veteran yet</Chip>
+									</span>
+								</span>
+								<AptitudeRow apt={uma.apt} race={race} style={style} />
+							</button>
+						</li>
+					)
+				})}
+			</ul>
+			{umas.length === 0 && <p className="g-empty">No uma by that name.</p>}
+			{umas.length > shown && (
+				<div className="g-center g-pick__more">
+					<GameButton small onClick={() => setShown(shown + PAGE)}>
+						Show more
+					</GameButton>
+				</div>
+			)}
+		</>
+	)
+}

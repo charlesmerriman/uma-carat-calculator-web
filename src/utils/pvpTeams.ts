@@ -92,6 +92,23 @@ export function clearMember(members: PvpTeamMember[], position: number): PvpTeam
 	return members.filter((member) => member.position !== position)
 }
 
+/**
+ * Move the member at `position` one place up (-1) or down (1), with her deck,
+ * style and veteran: two members trade places, or she moves into an empty
+ * spot. Past either end of the team it changes nothing. The API rewrites a
+ * team's members on every save, so a swap needs nothing more.
+ */
+export function moveMember(members: PvpTeamMember[], position: number, by: -1 | 1): PvpTeamMember[] {
+	const target = position + by
+	const moving = memberAt(members, position)
+	if (!moving || target < 0 || target >= PVP_TEAM_SIZE) return members
+	return sortMembers(
+		members.map((member) =>
+			member.position === position ? { ...member, position: target } : member.position === target ? { ...member, position } : member
+		)
+	)
+}
+
 /** Link the veteran `trainedUma` (one of the member's own outfit) to the member, or `null` to unlink. */
 export function setMemberVeteran(members: PvpTeamMember[], position: number, trainedUma: number | null): PvpTeamMember[] {
 	return members.map((member) => (member.position === position ? { ...member, trained_uma: trainedUma } : member))
@@ -99,6 +116,19 @@ export function setMemberVeteran(members: PvpTeamMember[], position: number, tra
 
 export function setMemberStyle(members: PvpTeamMember[], position: number, style: MemberStyle): PvpTeamMember[] {
 	return members.map((member) => (member.position === position ? { ...member, style } : member))
+}
+
+/** Mark the member at `position` as a debuffer, or not. Her deck stays as it is. */
+export function setMemberDebuffer(members: PvpTeamMember[], position: number, debuffer: boolean): PvpTeamMember[] {
+	return members.map((member) => (member.position === position ? { ...member, is_debuffer: debuffer } : member))
+}
+
+/**
+ * Is the team ready to post: three umas, and six cards for each one that
+ * isn't a debuffer (her deck is optional; the API's gallery.snapshot_from_team).
+ */
+export function isPostable(members: PvpTeamMember[]): boolean {
+	return members.length === PVP_TEAM_SIZE && members.every((member) => member.is_debuffer === true || member.cards.length === PVP_DECK_SIZE)
 }
 
 /** Put a card in one slot of a member's deck. No member there: no change. */

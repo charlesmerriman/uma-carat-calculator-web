@@ -24,9 +24,11 @@ import {
 	cardBlockReason,
 	clearCard,
 	clearMember,
+	moveMember,
 	memberAt,
 	recommendedForPlace,
 	setCard,
+	setMemberDebuffer,
 	setMemberStyle,
 	setMemberVeteran,
 	setMemberUma,
@@ -100,7 +102,9 @@ export function TeamEditor({ event, members, index, guide, layout = "full", deal
 					setPicker({ pool: "support", position, slot })
 				}}
 				onStyleChange={(position, style) => onChange(setMemberStyle(members, position, style))}
+				onDebufferChange={(position, debuffer) => onChange(setMemberDebuffer(members, position, debuffer))}
 				onClearUma={(position) => onChange(clearMember(members, position))}
+				onMoveUma={(position, by) => onChange(moveMember(members, position, by))}
 				onClearCard={(position, slot) => onChange(clearCard(members, position, slot))}
 				deal={deal}
 				veterans={veterans}
