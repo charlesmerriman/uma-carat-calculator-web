@@ -34,6 +34,524 @@
 		--pvp-figw: 0.8;
 	}
 
+	/* ---- The event header (PvpGuidePage.tsx, EventHeader) ---------------------
+	   The event's art on the right behind a slanted cut with two stripes, its
+	   name large on the left with the guide's scenario beside it, the course's
+	   four facts beside the name where there is room and under it where not.
+	   Then the schedule as one rail, then the course map (open or folded).
+	   Under 40rem of card (a phone) the art goes on top at its own 16:9, the
+	   facts two by two, and the rail runs down the card. */
+	.pvp-event {
+		container: pvp-event / inline-size;
+	}
+
+	.pvp-hero {
+		--cut: 3.4rem;
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pvp-hero__body {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.9rem;
+		padding: 1rem 1rem 1.1rem;
+	}
+
+	.pvp-hero__id {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.2rem;
+	}
+
+	.pvp-hero__kicker {
+		font-size: 0.8125rem;
+		font-weight: 800;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--color-brand);
+	}
+
+	.pvp-hero__namerow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.2rem 1rem;
+	}
+
+	.pvp-hero__name {
+		min-width: 0;
+		font-family: var(--font-display);
+		font-size: 2.25rem;
+		font-weight: 800;
+		line-height: 1.05;
+		letter-spacing: -0.02em;
+		color: var(--color-gray-50);
+	}
+
+	/* The guide's scenario, on the name's line; it drops under a long name. */
+	.pvp-hero__scenario {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.3rem;
+		font-family: var(--font-display);
+		font-size: 0.9375rem;
+		font-weight: 700;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-hero__scenario small {
+		font-family: var(--font-sans);
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-hero__scenario img {
+		width: 2.5rem;
+		height: 1.5rem;
+		flex: none;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.3rem;
+		object-fit: cover;
+	}
+
+	.pvp-hero__facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem 1rem;
+	}
+
+	.pvp-hero__fact dt {
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-hero__fact .v {
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-hero__fact .s {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-300);
+	}
+
+	/* Phone: the art on top, whole, at its own 16:9. */
+	.pvp-hero__art {
+		position: relative;
+		order: -1;
+		aspect-ratio: 16 / 9;
+		max-height: 13rem;
+	}
+
+	.pvp-hero__art img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.pvp-hero__stripes {
+		display: none;
+	}
+
+	/* The countdown sits on the art (or, with no art, top right of the card). */
+	.pvp-hero__count {
+		position: absolute;
+		top: 0.6rem;
+		right: 0.6rem;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.35rem 0.75rem;
+		border-radius: 999px;
+		background: rgb(10 10 14 / 78%);
+		font-family: var(--font-display);
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: #fff;
+	}
+
+	.pvp-hero__count svg {
+		width: 0.9rem;
+		height: 0.9rem;
+	}
+
+	/* No art: the countdown is a plain chip on the card. */
+	.pvp-hero:not([data-art]) .pvp-hero__count {
+		border: 1px solid var(--color-gray-600);
+		background: var(--color-gray-700);
+		color: var(--color-gray-100);
+	}
+
+	.pvp-hero:not([data-art]) .pvp-hero__body {
+		padding-right: 7.5rem;
+	}
+
+	/* The schedule: a list down the card on a phone, the line on its left. */
+	.pvp-rail {
+		padding: 0.9rem 1rem 1rem;
+		border-top: 1px solid color-mix(in oklab, var(--color-gray-700) 70%, transparent);
+		background: color-mix(in oklab, var(--color-gray-900) 30%, transparent);
+	}
+
+	.pvp-rail__label {
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-gray-500);
+	}
+
+	.pvp-rail__label span {
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	/* On a phone the zone follows the word on its line. */
+	.pvp-rail__zone::before {
+		content: " · ";
+	}
+
+	.pvp-rail ol {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.85rem;
+		margin-top: 0.75rem;
+	}
+
+	.pvp-stop {
+		position: relative;
+		display: grid;
+		min-width: 0;
+		grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+		align-items: start;
+		column-gap: 0.75rem;
+	}
+
+	/* The line from this stop's dot to the next one's. */
+	.pvp-stop::before {
+		position: absolute;
+		top: 0.6rem;
+		bottom: -1.45rem;
+		left: 0.45rem;
+		width: 3px;
+		border-radius: 2px;
+		background: var(--color-gray-600);
+		content: "";
+	}
+
+	.pvp-stop:last-child::before {
+		display: none;
+	}
+
+	.pvp-stop[data-state="done"]::before {
+		background: var(--color-brand);
+	}
+
+	.pvp-stop__dot {
+		position: relative;
+		display: block;
+		width: 1.1rem;
+		height: 1.1rem;
+		border: 3px solid var(--color-gray-500);
+		border-radius: 999px;
+		background: var(--card-fill);
+	}
+
+	.pvp-stop[data-state="done"] .pvp-stop__dot {
+		border-color: var(--color-brand);
+		background: var(--color-brand);
+	}
+
+	.pvp-stop[data-state="next"] .pvp-stop__dot {
+		border-color: var(--color-brand);
+		box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-brand) 22%, transparent);
+	}
+
+	.pvp-stop[data-state="next"] .pvp-stop__dot::after {
+		position: absolute;
+		inset: 2px;
+		border-radius: 999px;
+		background: var(--color-brand);
+		content: "";
+	}
+
+	.pvp-stop__what {
+		font-size: 0.875rem;
+		font-weight: 600;
+		line-height: 1.15rem;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-stop[data-state="next"] .pvp-stop__what {
+		font-weight: 800;
+		color: var(--color-brand);
+	}
+
+	.pvp-stop__when {
+		display: flex;
+		align-items: baseline;
+		gap: 0.45rem;
+		text-align: right;
+	}
+
+	.pvp-stop__date {
+		font-family: var(--font-display);
+		font-size: 0.9375rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-stop[data-state="done"] .pvp-stop__date {
+		color: var(--color-gray-300);
+	}
+
+	.pvp-stop__time {
+		font-size: 0.75rem;
+		color: var(--color-gray-400);
+	}
+
+	/* From 40rem of card (a tablet up): the art beside the body, cut on a slant. */
+	@container pvp-event (min-width: 40rem) {
+		.pvp-hero[data-art] {
+			grid-template-columns: minmax(0, 1fr) minmax(0, clamp(15rem, 32cqw, 27rem));
+			min-height: 10.5rem;
+		}
+
+		/* The name block and the facts: one row where there is room, the facts
+		   under the name where not. The right padding keeps both clear of the
+		   stripes, which hang 2.4rem left of the art. */
+		.pvp-hero__body {
+			flex-flow: row wrap;
+			align-items: center;
+			align-content: center;
+			gap: 0.7rem 2rem;
+			padding: 1rem 3.25rem 1rem 1.75rem;
+		}
+
+		.pvp-hero__name {
+			font-size: clamp(2rem, 3.6cqw, 2.75rem);
+		}
+
+		.pvp-hero__facts {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem 1.5rem;
+		}
+
+		.pvp-hero__fact .v,
+		.pvp-hero__fact .s {
+			white-space: nowrap;
+		}
+
+		.pvp-hero__art {
+			order: 0;
+			aspect-ratio: auto;
+			min-height: 10.5rem;
+		}
+
+		.pvp-hero__art img {
+			clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+		}
+
+		/* The two stripes along the cut. */
+		.pvp-hero__stripes {
+			position: absolute;
+			inset: 0 auto 0 -2.4rem;
+			display: block;
+			width: calc(var(--cut) + 2.4rem);
+			pointer-events: none;
+		}
+
+		.pvp-hero__stripes i {
+			position: absolute;
+			inset: 0;
+		}
+
+		.pvp-hero__stripes i:first-child {
+			background: var(--color-brand);
+			clip-path: polygon(calc(100% - 1.35rem) 0, calc(100% - 0.45rem) 0, 1.95rem 100%, 1.05rem 100%);
+		}
+
+		.pvp-hero__stripes i:last-child {
+			background: color-mix(in oklab, var(--color-brand) 45%, var(--color-gray-400));
+			clip-path: polygon(calc(100% - 2.15rem) 0, calc(100% - 1.7rem) 0, 0.7rem 100%, 0.25rem 100%);
+		}
+
+	}
+
+	/* From 45rem: the rail across the card, a stop a column. Under it five
+	   stops crowd (Winning Live's wide dates ran past their column at 42rem),
+	   so the list down the card holds a little past the hero's switch. */
+	@container pvp-event (min-width: 45rem) {
+		/* Its label on the left. */
+		.pvp-rail {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			column-gap: 1.75rem;
+			padding: 0.7rem 1.75rem;
+		}
+
+		.pvp-rail__zone {
+			display: block;
+			margin-top: 0.1rem;
+			font-weight: 500;
+		}
+
+		.pvp-rail__zone::before {
+			content: none;
+		}
+
+		.pvp-rail ol {
+			grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+			gap: 0;
+			margin-top: 0;
+		}
+
+		.pvp-stop {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			column-gap: 0.6rem;
+			row-gap: 0.1rem;
+			padding-right: 0.6rem;
+		}
+
+		/* Across, the line is drawn after each label instead (below), so it
+		   runs from the label's end to the next dot and never under words. */
+		.pvp-stop::before {
+			display: none;
+		}
+
+		.pvp-stop__dot {
+			grid-row: 1 / span 2;
+			align-self: start;
+		}
+
+		.pvp-stop__what {
+			display: flex;
+			min-width: 0;
+			align-items: center;
+			gap: 0.5rem;
+			font-size: 0.75rem;
+			line-height: 1.1rem;
+		}
+
+		.pvp-stop__what::after {
+			height: 3px;
+			min-width: 0.75rem;
+			flex: 1 1 0;
+			border-radius: 2px;
+			background: var(--color-gray-600);
+			content: "";
+		}
+
+		.pvp-stop:last-child .pvp-stop__what::after {
+			visibility: hidden;
+		}
+
+		.pvp-stop[data-state="done"] .pvp-stop__what::after {
+			background: var(--color-brand);
+		}
+
+		.pvp-stop__when {
+			text-align: left;
+		}
+
+		.pvp-stop__date {
+			font-size: 1rem;
+		}
+	}
+
+	/* Under 60rem across, five stops would crowd: each drops its time under
+	   its date, and the rail's label goes over the rail. */
+	@container pvp-event (min-width: 45rem) and (max-width: 60rem) {
+		.pvp-stop__when {
+			flex-direction: column;
+			gap: 0;
+		}
+
+		.pvp-stop__date {
+			font-size: 0.875rem;
+		}
+
+		/* The label on a line of its own over the rail, so the stops get the
+		   card's whole width. */
+		.pvp-rail {
+			display: block;
+		}
+
+		.pvp-rail ol {
+			margin-top: 0.6rem;
+		}
+
+		.pvp-rail__zone {
+			display: inline;
+		}
+
+		.pvp-rail__zone::before {
+			content: " · ";
+		}
+	}
+
+	/* ---- The folded course map (CourseFold): its answer and its figures ---- */
+	.pvp-fold__lead {
+		font-family: var(--font-display);
+		font-size: 1.125rem;
+		font-weight: 700;
+		letter-spacing: -0.01em;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-fold__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-top: 0.5rem;
+	}
+
+	.pvp-fold__facts li {
+		padding: 0.2rem 0.65rem;
+		border-radius: 999px;
+		background: var(--pvp-inset);
+		box-shadow: inset 0 0 0 1px var(--pvp-edge);
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var(--color-gray-200);
+	}
+
+	.pvp-fold__facts b {
+		font-family: var(--font-display);
+		font-weight: 800;
+		color: var(--color-gray-50);
+	}
+
+	@container pvp-event (min-width: 40rem) {
+		.pvp-fold__lead {
+			font-size: 1.375rem;
+		}
+	}
+
 	/* ---- The style ranking (GuideBand.tsx, RankingLine) -----------------------
 	   One line from 40rem of room: every step one width, the steps that sit
 	   close sharing a box, a clear gap splitting the boxes with its mark in the
@@ -431,12 +949,6 @@
 		min-width: 0;
 		flex-direction: column;
 		gap: 1rem;
-	}
-
-	/* The scenario under the stats, a rule between them. */
-	.pvp-band__side > * + .pvp-band__scenario {
-		padding-top: 0.75rem;
-		border-top: 1px solid color-mix(in oklab, var(--color-gray-700) 70%, transparent);
 	}
 
 	@container pvp-band (min-width: 52rem) {

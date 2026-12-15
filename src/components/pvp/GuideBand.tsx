@@ -505,13 +505,14 @@ export function GuideBand({ guide, active, onStyleChange }: {
 	const steps = parseStyleRanking(guide.style_ranking)
 	const hasText = steps.length > 0 || Boolean(guide.short_description || guide.meta_analysis)
 	const hasComps = guide.team_comps.length > 0
-	const hasSide = guide.stat_configs.length > 0 || guide.scenario !== null
+	const hasSide = guide.stat_configs.length > 0
 	if (!hasText && !hasComps && !hasSide) return null
 	return (
 		// One panel (owner, 2026-12-15): the ranking across the top, the Meta
 		// analysis under it, then Team comps on the left and the stats on the
-		// right. The pair stacks, comps first, when the panel is too narrow for
-		// both (pvp.css, "The band"). Headed "Style ranking" when the guide ranks
+		// right; the scenario sits by the event's name (EventHeader). The pair
+		// stacks, comps first, when the panel is too narrow for both (pvp.css,
+		// "The band"). Headed "Style ranking" when the guide ranks
 		// its styles, and not at all when it doesn't: the Meta analysis has a
 		// heading of its own ("About this guide" should not be a header).
 		<section
@@ -535,25 +536,7 @@ export function GuideBand({ guide, active, onStyleChange }: {
 					{hasComps && <TeamComps guide={guide} />}
 					{hasSide && (
 						<div className="pvp-band__side">
-							{guide.stat_configs.length > 0 && <Stats rows={guide.stat_configs} />}
-							{guide.scenario && (
-								<div role="group" aria-labelledby="pvp-scenario" className="pvp-band__scenario">
-									<h3 id="pvp-scenario" className={HEADING}>Scenario</h3>
-									<div className="mt-2 flex items-center gap-3">
-										{guide.scenario.image && (
-											<img src={guide.scenario.image} alt="" className="h-12 w-20 shrink-0 rounded-md border border-gray-700 object-cover" loading="lazy" decoding="async" />
-										)}
-										<div className="min-w-0">
-											<div className="font-semibold text-gray-100">{guide.scenario.name}</div>
-											<div className="text-xs text-gray-400">
-												Cards marked{" "}
-												<span className="rounded bg-brand px-1 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-black">Link</span>{" "}
-												are linked to it.
-											</div>
-										</div>
-									</div>
-								</div>
-							)}
+							<Stats rows={guide.stat_configs} />
 						</div>
 					)}
 				</div>
