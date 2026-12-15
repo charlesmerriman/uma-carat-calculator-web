@@ -3857,7 +3857,9 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   wears the game's root class itself, because the picture is mounted outside the page's
   root. Either lineup can be posted from either board (owner, 2026-12-15): the panel opens
   on the one on the board and offers the other as a pair of radios (`ShareChoice`, in
-  `SharePictureButton.tsx`), each drawn with its own Team Rank. The choice is left out while
+  `SharePictureButton.tsx`), each drawn with its own Team Rank. A picture is one lineup
+  drawn plainly, never one marked against the other: no "Planned" or "Stronger" tag and no
+  dashed ring, which are the board's (owner, 2026-12-15). The choice is left out while
   the Goal has nothing of its own, since an empty Goal reads as the Current lineup. "Show
   Team Rank" is on by default and the name off. The card's sizes are `.g-pic*` in
   `teamTrials.css`, fixed for the frame's 880px and never the viewport's. The button wears
