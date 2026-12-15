@@ -245,6 +245,28 @@ describe("the drawn popup", () => {
 		await user.keyboard("{Escape}")
 		await waitFor(() => expect(drawnPopup()).toBeNull())
 	})
+
+	// A skill's card taller than a phone's free room ran off the window with
+	// nothing to scroll it (Henry, 2026-12-15). Every card scrolls inside
+	// itself; one a finger opened takes the finger, so the swipe reaches it,
+	// and one the mouse's hover opened still lets the pointer through.
+	it("scrolls inside itself, and takes the finger only when a tap opened it", async () => {
+		const user = userEvent.setup()
+		render(inGuide(<SkillChip skill={skill()} note="" />))
+		const chip = screen.getByRole("group", { name: "Dominator" })
+
+		await user.hover(chip)
+		await waitFor(() => expect(drawnPopup()).not.toBeNull())
+		// The portal's root holds the popup's own box.
+		expect(drawnPopup()?.firstElementChild).toHaveClass("overflow-y-auto", "pointer-events-none")
+		await user.unhover(chip)
+		await waitFor(() => expect(drawnPopup()).toBeNull())
+
+		await user.pointer({ keys: "[TouchA]", target: chip })
+		await waitFor(() => expect(drawnPopup()).not.toBeNull())
+		expect(drawnPopup()?.firstElementChild).toHaveClass("overflow-y-auto")
+		expect(drawnPopup()?.firstElementChild).not.toHaveClass("pointer-events-none")
+	})
 })
 
 describe("an uma mention in a guide", () => {
