@@ -29,11 +29,11 @@
 
 import { useSyncExternalStore } from "react"
 
-export type RankingsSection = "guides" | "pull-plans" | "pvp" | "players"
+export type RankingsSection = "guides" | "pull-plans" | "pvp" | "team-trials" | "players"
 
 const SECTION_KEY = "rankings-pin"
 const DOCK_KEY = "rankings-pin-docked"
-const SECTIONS: readonly RankingsSection[] = ["guides", "pull-plans", "pvp", "players"]
+const SECTIONS: readonly RankingsSection[] = ["guides", "pull-plans", "pvp", "team-trials", "players"]
 
 /** The Guides tab's lens: one list at a time (components/rankings/GuideRankings.tsx). */
 export type GuideLens = "overall" | "speed" | "stamina" | "power" | "guts" | "wit" | "friend" | "group" | "umas"

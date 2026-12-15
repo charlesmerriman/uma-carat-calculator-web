@@ -20,7 +20,7 @@ import type { RaceEvent } from "../../types"
 import type { PvpStyle } from "../../types/pvpGuide"
 import { isLimitedGuides, type GuideRankingsPayload, type LimitedGuideRankings } from "../../types/guideRankings"
 import type { PullPlanRankingsPayload } from "../../types/pullPlanRankings"
-import { isLimited, type PlayersRankingsPayload, type PvpRankingsPayload } from "../../types/rankingsTabs"
+import { isLimited, type PlayersRankingsPayload, type PvpRankingsPayload, type TeamTrialsRankingsPayload } from "../../types/rankingsTabs"
 import { AuthContext } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { chooseRankings, GUIDE_LENSES, useRankingsChoices, type GuideLens, type RankingsSection } from "../../services/rankingsPinStore"
@@ -133,6 +133,7 @@ export function WindowSource({ section, children }: { section: RankingsSection; 
 	if (section === "guides") return <GuidesSource>{children}</GuidesSource>
 	if (section === "pull-plans") return <PullPlansSource>{children}</PullPlansSource>
 	if (section === "pvp") return <PvpSource>{children}</PvpSource>
+	if (section === "team-trials") return <TeamTrialsSource>{children}</TeamTrialsSource>
 	return <PlayersSource>{children}</PlayersSource>
 }
 
@@ -396,6 +397,35 @@ function PlayersSource({ children }: { children: Render }) {
 		return { ...withMovement(favouriteRows, prefixed("uma", previous?.favourites)), limited: isLimited(state.payload) }
 	}, [state, catalogue, oshiIds, hrefs])
 	const base = { context: "Favorite umas", tabName: "Players", settings: [] }
+	if (catalogue.status === "error") return children({ ...base, status: "error", rows: [] })
+	return children(pending(state, base) ?? (rows ? { ...base, status: "ready", ...rows } : { ...base, status: "loading", rows: [] }))
+}
+
+/** The Team Trials tab's most-run umas, in any race. Empty until the list clears the server's floor. */
+function TeamTrialsSource({ children }: { children: Render }) {
+	const state = useRankingsPayload<TeamTrialsRankingsPayload>("/rankings/team-trials")
+	const catalogue = usePvpCatalogue()
+	const oshiIds = useOshiIds()
+	const hrefs = useEncyclopediaHrefs()
+	const rows = useMemo(() => {
+		if (state.status !== "ready" || catalogue.status !== "ready") return null
+		const { umas, previous } = state.payload
+		const umaRows = withFill(umas.filter((row) => catalogue.umasById.has(row.uma)), (row) => row.share, (row, fill) => {
+			const uma = catalogue.umasById.get(row.uma)
+			return {
+				id: `uma-${row.uma}`,
+				name: uma?.name ?? "Unknown uma",
+				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
+				href: hrefs.uma(row.uma),
+				hover: hoverCardProps("uma", row.uma),
+				fill,
+				// The share of saved lineups that run her: the list's own figure, so no second line.
+				count: formatShare(row.share),
+			}
+		})
+		return { ...withMovement(umaRows, prefixed("uma", previous?.umas)), limited: isLimited(state.payload) }
+	}, [state, catalogue, oshiIds, hrefs])
+	const base = { context: "Most run", tabName: "Team Trials", settings: [] }
 	if (catalogue.status === "error") return children({ ...base, status: "error", rows: [] })
 	return children(pending(state, base) ?? (rows ? { ...base, status: "ready", ...rows } : { ...base, status: "loading", rows: [] }))
 }

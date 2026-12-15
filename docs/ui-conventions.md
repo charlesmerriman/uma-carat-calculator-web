@@ -2446,6 +2446,17 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   never sent), and the selector on sale (`status`, else the most recent past one) with its
   top picks, the rest behind "Show earlier".
   All from the admin analytics, staff out.
+- **Team Trials** (`TeamTrialsTab.tsx`, helpers in `utils/teamTrialsRankings.ts`): who players
+  run in their saved Current lineups, linked veterans only (`GET /rankings/team-trials`). A
+  `Lens` picks every race or one. Every race: the most run as a `Wall`, each race's
+  strategies as a split bar in the running-style colours, and each race's most common Ace.
+  One race: its most run and its Aces as `RankedList`s, its strategies, and how many full
+  teams there run three different strategies. Shares only, like the rest of the page; the
+  one count is the line a list shows under the server's floor ("Opens at 30 saved lineups.
+  12 to go."), for the whole tab first and then per race. **The tab shows only to whoever
+  may open the Team Trials planner** (`useVisibleSections` reads `useTeamTrialsOpen()`), so
+  it opens to everyone in the same change the planner does. The site's look, every uma a
+  `FramedUma`: the game's look is the planner's alone. Its pinned window lists the most run.
 - **Pull plans** (`PullPlans.tsx`) is the admin's Popular banners tables for supporters, as
   one list of `PullPlanRow`s: the date block, the kind badge (`.banner-type-tile--*`), the
   status pill, planners with their share of everyone planning (the payload's `planners`),
