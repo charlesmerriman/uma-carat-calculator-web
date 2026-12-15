@@ -17,7 +17,7 @@
 
 import { Link } from "react-router-dom"
 import { useSkillsPreview } from "../../hooks/useSkillsPreview"
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { Construction, Eye, Layers } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { MarkdownContent } from "../info/MarkdownContent"
@@ -26,7 +26,7 @@ import { useIsCommunityGuide } from "./communityGuideContext"
 import { GuideBand } from "./GuideBand"
 import { AllStylesPreview } from "./AllStylesPreview"
 import { CHAPTER, PARAGRAPH, SECTION } from "./guideStyles"
-import { AlternateCard, AnyTypeLine, InlineNote, NoteOnlyTile, SkillCell, SkillMention, UmaMention, Stars, SupportTile, SwapInCard, UmaTile } from "./PvpTiles"
+import { AlternateCard, AnyTypeLine, InlineNote, NoteOnlyTile, SkillCell, SkillMention, UmaMention, SupportTile, SwapInCard, UmaTile } from "./PvpTiles"
 import { recalledDeckBudget, rememberDeckBudget } from "../../services/pvpPageMemory"
 import { parseSlotNote, type DeckStatType } from "../../utils/deckNotes"
 import { SkillMentionsContext, UmaMentionsContext } from "./skillMentionsContext"
@@ -42,7 +42,6 @@ import {
 	guideUmaAptitudes,
 	isAptitudeOnlyRole,
 	listWords,
-	layoutStarRows,
 	parseStyleRanking,
 	pickStyle,
 	skillsForPosition,
@@ -90,13 +89,6 @@ function byCategory(rows: PvpSkillRecommendation[]): Array<[PvpSkillCategory, Pv
 	]).filter(([, list]) => list.length > 0)
 }
 
-// A tier badge's weight: the first tier in brand, fading to grey by the last.
-function tierBadgeClass(tier: number): string {
-	if (tier === 0) return "border-brand/50 text-brand"
-	if (tier <= 2) return "border-gray-600 text-gray-300"
-	return "border-gray-700 text-gray-500"
-}
-
 /**
  * Skill rows split by type, as the guide has always shown them (Henry,
  * 2026-10-23: "I don't want them to be combined"), each type's tiers a row:
@@ -104,6 +96,9 @@ function tierBadgeClass(tier: number): string {
  * in a grid (SkillCell). A long tier wraps under its own badge; before, the
  * wrapped chips sat on a line with no badge and read as untiered. Untiered
  * skills (greens, every sheet-era guide) are the grid with no badge column.
+ * A tier's weight (pvp.css, "Skill tiers"): its plate on a gold ramp, T0 in
+ * gold with its row lightly tinted, T1 pale gold, T2 a gold edge, T3 and T4
+ * plain (the team liked these, 2026-12-15).
  *
  * Cells are at least 9.5rem wide, 13rem once the list has 32rem to itself:
  * two columns in the side column and on a phone, three or four in a style
@@ -118,14 +113,8 @@ function SkillCategories({ rows }: { rows: PvpSkillRecommendation[] }) {
 					<h5 className="text-xs font-semibold uppercase tracking-wide text-gray-400">{CATEGORY_LABELS[category]}</h5>
 					<div className="mt-1.5 flex flex-col gap-1.5">
 						{groupSkillsByTier(list).map((group, index) => (
-							<div key={index} className={group.tier === null ? "" : "grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-1.5"}>
-								{group.tier !== null && (
-									<div className="flex h-10 items-center">
-										<span className={`rounded border bg-gray-900 px-1.5 py-0.5 text-xs font-bold ${tierBadgeClass(group.tier)}`}>
-											{tierLabel(group.tier)}
-										</span>
-									</div>
-								)}
+							<div key={index} className={group.tier === null ? "" : "pvp-tierrow"} data-tier={group.tier ?? undefined}>
+								{group.tier !== null && <span className="pvp-tierrow__plate">{tierLabel(group.tier)}</span>}
 								<div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-1.5 @lg:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">
 									{group.skills.map((row) => (
 										<SkillCell key={`${row.style}-${row.skill.id}-${row.order}`} skill={row.skill} note={row.note} />
@@ -441,91 +430,42 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	)
 }
 
-// A tile is at least 6.5rem: three abreast on a phone, where 7.5rem fitted
-// two. The tiles share the pane's width as the old auto-fill grid's 1fr
-// columns did, so they are the size they were. Between two groups on a row,
-// at least UMA_GROUP_GAP (a little more than between tiles, so the groups read
-// apart); a row shares out what it has left between its groups.
-const UMA_TILE_MIN = 104
-const UMA_TILE_GAP = 8
-const UMA_GROUP_GAP = 20
-
 /**
- * A style's umas under their stars headers, the groups packed into rows
- * (packStarRows): a group follows the one before it on the same row only when
- * all of it fits there, the least gap included (owner, 2026-10-24; a group a
- * row each left most of a wide pane empty). The first row's room over is
- * shared out evenly, at its edges as between its groups, and its edges hold
- * for every row (layoutStarRows; moved out only where a later row needs more
- * room): a later row starts at the same left and, with several groups,
- * reaches the same right (space-between inside them). A lone group on a later
- * row sits at the left edge. The header sits over the group's first tile; a
- * group that wraps carries no header on its later rows.
- *
- * The pane is measured, since whether a group fits depends on how many tiles
- * a row holds. Measured before paint (useLayoutEffect), so the rows never
- * jump; with no ResizeObserver (jsdom) or no width yet, one tile a row.
+ * A style's umas by stars, each tier a plate over its tiles (the 2026-12-15
+ * restyle; the team: the plates "fix the gaps"). The tiers sit side by side
+ * and wrap, a tier's own tiles wrapping under its plate when it has more than
+ * a row holds; the tiles are one size, three abreast on a phone (pvp.css,
+ * "Recommended umas"). A tier with no stars gets no plate, but keeps the
+ * plate's height beside tiers that have one, so every tile starts level.
  */
-function UmaStarRows({ groups, renderTile }: {
+function UmaTiers({ groups, renderTile }: {
 	groups: Array<{ stars: number; rows: PvpUmaRecommendation[] }>
 	renderTile: (row: PvpUmaRecommendation) => ReactNode
 }) {
-	const boxRef = useRef<HTMLDivElement>(null)
-	const [width, setWidth] = useState(0)
-	useLayoutEffect(() => {
-		const box = boxRef.current
-		if (!box) return
-		const measure = () => setWidth(box.clientWidth)
-		measure()
-		if (typeof ResizeObserver === "undefined") return
-		const observer = new ResizeObserver(measure)
-		observer.observe(box)
-		return () => observer.disconnect()
-	}, [])
-	const columns = Math.max(1, Math.floor((width + UMA_TILE_GAP) / (UMA_TILE_MIN + UMA_TILE_GAP)))
-	// The tile the 1fr columns would make; unmeasured, the least one.
-	const tile = width > 0 ? Math.floor(((width - (columns - 1) * UMA_TILE_GAP) / columns) * 100) / 100 : UMA_TILE_MIN
-	const measures = { width, tile, gap: UMA_TILE_GAP, groupGap: UMA_GROUP_GAP }
-	// The first row's edges, kept by every row (layoutStarRows): its room over
-	// shared out evenly, at the edges as between the groups.
-	const { rows, inset } = layoutStarRows(groups.map((group) => group.rows.length), measures)
+	const plated = groups.some((group) => group.stars > 0)
 	return (
-		<div ref={boxRef} className="mt-2 flex flex-col gap-3">
-			{rows.map((parts, index) => {
-				// Every part of a row keeps a header's height once any part has
-				// one, so the row's tiles stay level.
-				const headed = parts.some((part) => part.from === 0 && groups[part.group].stars > 0)
-				return (
-					<div
-						key={index}
-						className="flex"
-						style={{ paddingInline: inset, columnGap: UMA_GROUP_GAP, justifyContent: parts.length > 1 ? "space-between" : "flex-start" }}
-					>
-						{parts.map((part) => (
-							<div key={`${part.group}-${part.from}`} className="flex shrink-0 flex-col gap-1.5">
-								{headed && (
-									<div className="h-3">
-										{part.from === 0 && groups[part.group].stars > 0 && (
-											<div className="w-fit">
-												<Stars count={groups[part.group].stars} />
-											</div>
-										)}
-									</div>
-								)}
-								{/* flex-1 and a stretched wrapper per tile: every tile on the row
-								    is as tall as the tallest, so their note slots line up. */}
-								<div className="flex flex-1" style={{ gap: UMA_TILE_GAP }}>
-									{groups[part.group].rows.slice(part.from, part.from + part.count).map((row) => (
-										<div key={row.uma.id} className="flex" style={{ width: tile }}>
-											{renderTile(row)}
-										</div>
-									))}
-								</div>
+		<div className="pvp-tiers">
+			<div className="pvp-tiers__list">
+				{groups.map((group) => (
+					<div key={group.stars} className="pvp-tier" data-stars={group.stars}>
+						{group.stars > 0 ? (
+							<div className="pvp-tier__plate" role="img" aria-label={`${group.stars} of 5 stars`}>
+								<b aria-hidden="true">{group.stars}</b>
+								<span aria-hidden="true">{"\u2605".repeat(group.stars)}</span>
 							</div>
-						))}
+						) : (
+							plated && <div className="pvp-tier__plate" data-empty="" aria-hidden="true" />
+						)}
+						<div className="pvp-tier__tiles">
+							{group.rows.map((row) => (
+								<div key={row.uma.id} className="pvp-tier__cell">
+									{renderTile(row)}
+								</div>
+							))}
+						</div>
 					</div>
-				)
-			})}
+				))}
+			</div>
 		</div>
 	)
 }
@@ -544,9 +484,10 @@ function StylePane({ guide, style, budget, onBudget, event, onUseDeck }: {
 	// The position's own picks; the general ones are in the side column.
 	const skills = skillsForPosition(guide.skill_recommendations, style)
 	const decks = guide.decks.filter((row) => row.style === style)
-	// Every tile keeps a row for its note only when one of this style's umas
-	// has a note: the tiles stay one size, without an empty band under each.
-	const hasUmaNotes = umas.some((row) => row.note)
+	// Every tile keeps its foot strip only when one of this style's umas has
+	// something for it (a note, or her unique): the tiles stay one size,
+	// without an empty band under each.
+	const hasFoot = umas.some((row) => row.note || row.uma.unique)
 	// Each uma's letters for this course and style (null without aptitudes);
 	// the row shows on every tile once any of them has letters.
 	const letters = new Map(umas.map((row) => [row.uma.id, guideUmaAptitudes(row.uma.apt, event, style)]))
@@ -556,7 +497,7 @@ function StylePane({ guide, style, budget, onBudget, event, onUseDeck }: {
 			{umas.length > 0 && (
 				<div>
 					<h4 className={CHAPTER} data-chapter="Umas">Recommended umas</h4>
-					<UmaStarRows
+					<UmaTiers
 						groups={umasByStars(umas)}
 						renderTile={(row) => (
 							<UmaTile
@@ -568,8 +509,9 @@ function StylePane({ guide, style, budget, onBudget, event, onUseDeck }: {
 								role={letters.get(row.uma.id)?.length && isAptitudeOnlyRole(row.role) ? "" : row.role}
 								note={row.note}
 								showStars={false}
-								noteSlot={hasUmaNotes}
+								noteSlot={hasFoot}
 								aptitudes={hasLetters ? (letters.get(row.uma.id) ?? []) : null}
+								tier
 								className="w-full"
 							/>
 						)}
