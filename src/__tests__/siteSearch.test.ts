@@ -142,3 +142,36 @@ describe("the site search with early access (the Encyclopedia)", () => {
 		expect(searchEarly("rose dreams").map((entry) => entry.id)).toContain("uma-44")
 	})
 })
+
+describe("the site search by id and by nickname", () => {
+	const umas = [
+		{ ...CATALOGUE_UMAS[0], character_id: 1068 },
+		{ ...CATALOGUE_UMAS[1], character_id: 1030 },
+	] as unknown as CatalogueUma[]
+	const cards = [{ ...CATALOGUE_CARDS[0], character_id: 1045 }] as unknown as CatalogueSupportCard[]
+	const nicknames = { "1068": ["Kita-chan"], "1045": ["Creek mama"] }
+	const withNames = createSearcher(buildSearchEntries({ ...SOURCES, umas, cards, nicknames }, NOW))
+	const ids = (query: string) => withNames(query).map((entry) => entry.id)
+
+	it("finds every outfit and card of a character by her 4-digit id, and an outfit by its own", () => {
+		expect(ids("1068")).toEqual(["uma-41"])
+		expect(ids("103001")).toEqual(["uma-44"])
+		expect(ids("1045")).toEqual(["card-301"])
+	})
+
+	it("still finds a skill by its id alone", () => {
+		expect(ids("200011")).toEqual(early("200011"))
+	})
+
+	it("finds a character by a nickname, and never shows it", () => {
+		expect(ids("kita chan")).toContain("uma-41")
+		expect(ids("creek mama")).toContain("card-301")
+		const kita = withNames("kita chan").find((entry) => entry.id === "uma-41")
+		expect(kita?.title).toBe("Kitasan Black")
+		expect(kita?.detail).not.toMatch(/Kita-chan/)
+	})
+
+	function early(query: string) {
+		return createSearcher(buildSearchEntries({ ...SOURCES, umas, cards }, NOW))(query).map((entry) => entry.id)
+	}
+})

@@ -6,6 +6,7 @@
  * shapes and refusals in backend/docs/api-reference.md ("/pvp-teams").
  */
 
+import type { CharacterNicknameMap } from "../utils/characterNicknames"
 import type { SkillAvailability } from "./pvpGuide"
 import type { PvpEventKind } from "../utils/pvpEvent"
 import type { PvpStyle } from "./pvpGuide"
@@ -124,6 +125,11 @@ export interface PvpCatalogue {
 	character_colours?: Record<string, [string, string]>
 	/** How many skills GET /skills lists, for the Encyclopedia's Skills tab. Absent from an older API. */
 	skill_count?: number
+	/**
+	 * Each character's nicknames, by character id: words a search finds her
+	 * by, never shown (utils/characterNicknames.ts). Absent from an older API.
+	 */
+	character_nicknames?: CharacterNicknameMap
 }
 
 // ── A team ───────────────────────────────────────────────────────────────────

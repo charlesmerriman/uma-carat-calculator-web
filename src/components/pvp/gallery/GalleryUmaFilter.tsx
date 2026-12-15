@@ -22,6 +22,8 @@ import { UmaPortrait } from "./GalleryBits"
 import { countLabel } from "../../../utils/plural"
 import type { PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
 import { nameMatches } from "../../../utils/searchText"
+import { nicknamesOf } from "../../../utils/characterNicknames"
+import { useCharacterNicknames } from "../../../hooks/useCharacterNicknames"
 
 type TallyEntry = { uma: number; count: number }
 
@@ -104,6 +106,7 @@ function UmaFilterDialog({ uma, options, nameOf, index, onPick, onClose }: {
 	onClose: () => void
 }) {
 	const [search, setSearch] = useState("")
+	const nicknames = useCharacterNicknames()
 
 	useEffect(() => {
 		const closeOnEscape = (keydown: KeyboardEvent) => {
@@ -114,7 +117,11 @@ function UmaFilterDialog({ uma, options, nameOf, index, onPick, onClose }: {
 	}, [onClose])
 
 	const needle = search.trim().toLocaleLowerCase()
-	const matching = needle ? options.filter((entry) => nameMatches(needle, nameOf(entry.uma))) : options
+	const matching = needle
+		? options.filter((entry) =>
+			nameMatches(needle, nameOf(entry.uma), ...nicknamesOf(index.umasById.get(entry.uma)?.character_id, nicknames)),
+		)
+		: options
 
 	// Shared by the "Any uma" tile and the uma tiles: the applied one wears
 	// the brand border, the way OshiPicker marks the uma already in a slot.

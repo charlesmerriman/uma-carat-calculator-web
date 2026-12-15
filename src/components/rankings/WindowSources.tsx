@@ -56,6 +56,8 @@ export interface WindowRow {
 	id: string
 	name: string
 	art: ReactNode
+	/** The uma's or card's character, whose nicknames the search also reads (never shown). */
+	character?: number | null
 	/** Rank movement over the week (utils/rankingsMovement.ts). */
 	movement?: MovementValue
 	/** count / the list's leader. */
@@ -166,6 +168,7 @@ function GuidesSource({ children }: { children: Render }) {
 			return {
 				id: `uma-${rank.uma}`,
 				name: uma?.name ?? "Unknown uma",
+				character: uma?.character_id,
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(rank.uma)} className="w-8" />,
 				href: hrefs.uma(rank.uma),
 				hover: hoverCardProps("uma", rank.uma),
@@ -179,6 +182,7 @@ function GuidesSource({ children }: { children: Render }) {
 			return {
 				id: `card-${rank.card}`,
 				name: card?.name ?? "Unknown card",
+				character: card?.character_id,
 				art: <CardArt card={card} className="w-7" />,
 				href: hrefs.card(card?.id),
 				hover: hoverCardProps("card", card?.id),
@@ -323,6 +327,7 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 				return {
 					id: `card-${row.card}`,
 					name: card?.name ?? "Unknown card",
+					character: card?.character_id,
 					art: <CardArt card={card} className="w-7" />,
 					href: hrefs.card(card?.id),
 					hover: hoverCardProps("card", card?.id),
@@ -337,6 +342,7 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 			return {
 				id: `uma-${row.uma}`,
 				name: uma?.name ?? "Unknown uma",
+				character: uma?.character_id,
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
 				href: hrefs.uma(row.uma),
 				hover: hoverCardProps("uma", row.uma),
@@ -387,6 +393,7 @@ function PlayersSource({ children }: { children: Render }) {
 			return {
 				id: `uma-${row.uma}`,
 				name: uma?.name ?? "Unknown uma",
+				character: uma?.character_id,
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
 				href: hrefs.uma(row.uma),
 				hover: hoverCardProps("uma", row.uma),
@@ -415,6 +422,7 @@ function TeamTrialsSource({ children }: { children: Render }) {
 			return {
 				id: `uma-${row.uma}`,
 				name: uma?.name ?? "Unknown uma",
+				character: uma?.character_id,
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
 				href: hrefs.uma(row.uma),
 				hover: hoverCardProps("uma", row.uma),

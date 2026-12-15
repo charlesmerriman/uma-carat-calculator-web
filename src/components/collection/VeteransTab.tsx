@@ -29,6 +29,7 @@ import { failureText } from "../../services/galleryQueries"
 import { NO_FILTER, shownVeterans, type VeteranFilter } from "../../utils/veteranList"
 import { draftFromVeteran, draftToInput, emptyDraft, type VeteranDraft } from "../../utils/trainedUmas"
 import type { TrainedUma } from "../../types/trainedUma"
+import { nicknamesOf } from "../../utils/characterNicknames"
 
 /** What the panel is doing: nothing, adding, or editing one veteran. */
 export type Editing = null | "new" | TrainedUma
@@ -62,7 +63,8 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 
 	const veterans = list.data ?? []
 	const umaName = (uma: number) => index?.umasById.get(uma)?.name ?? ""
-	const shown = shownVeterans(veterans, filter, umaName)
+	const umaNicknames = (uma: number) => nicknamesOf(index?.umasById.get(uma)?.character_id, index?.catalogue.character_nicknames)
+	const shown = shownVeterans(veterans, filter, umaName, umaNicknames)
 	const asked = Number(params.get("veteran")) || null
 	// The one a link or a tap opened, else (side by side only) the first shown.
 	const chosen = veterans.find((veteran) => veteran.id === asked)
