@@ -72,7 +72,7 @@ vi.mock("../services/PvpTeamsContext", () => ({
 	usePvpTeams: () => ({ teams: teams.list, ensureLoaded: () => {} }),
 }))
 vi.mock("../hooks/usePvpCatalogue", () => ({
-	usePvpCatalogue: () => ({ status: "ready", umasById: new Map(UMAS.map((entry) => [entry.id, entry])), skillsById: new Map() }),
+	usePvpCatalogue: () => ({ status: "ready", catalogue: { umas: UMAS, support_cards: [], skills: [] }, umasById: new Map(UMAS.map((entry) => [entry.id, entry])), skillsById: new Map() }),
 }))
 
 const { RunsView } = await import("../components/pvp/RunsView")

@@ -46,6 +46,8 @@ import type { CatalogueSupportCard, CatalogueUma } from "../../types/pvpTeam"
 import type { OwnedCardRow, OwnedUmaRow, RosterChanges } from "../../types/roster"
 import { CARD_LINK_TITLE, hoverCardProps } from "../../utils/hoverCards"
 import { nameMatches } from "../../utils/searchText"
+import { nicknamesOf } from "../../utils/characterNicknames"
+import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 
 const CARD_TYPES = ["speed", "stamina", "power", "guts", "wit", "friend", "group"] as const
 const CARD_TYPE_LABELS: Record<string, string> = {
@@ -70,7 +72,8 @@ const PILL = (on: boolean) =>
 		on ? "border-brand bg-brand/15 text-brand" : "border-gray-600 text-gray-200 hover:border-gray-500"
 	}`
 
-const matches = (name: string, query: string) => nameMatches(query, name)
+/** A name, or one of her nicknames (never shown), holds the query. */
+const matches = (name: string, query: string, nicknames: readonly string[] = []) => nameMatches(query, name, ...nicknames)
 const time = (iso: string | null | undefined) => (iso ? (parseApiDate(iso)?.getTime() ?? null) : null)
 const inView = (view: RosterView, owned: boolean) => view === "all" || (view === "owned") === owned
 
@@ -523,6 +526,7 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 	onClear: () => void
 }) {
 	const [query, setQuery] = useState("")
+	const nicknames = useCharacterNicknames()
 	const [view, setView] = useState<RosterView>("all")
 	const [steps, setSteps] = useState<Array<SortStep<UmaSortKey>>>([{ ...DEFAULT_SORT[0] }])
 	const [editing, setEditing] = useState<number | null>(null)
@@ -532,7 +536,7 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 	const summary = umaSummary(ownedOffered)
 	const launch = earliestRelease(releases)
 	const shown = sortBySteps(
-		offered.filter((uma) => matches(uma.name, query) && inView(view, byUma.has(uma.id))),
+		offered.filter((uma) => matches(uma.name, query, nicknamesOf(uma.character_id, nicknames)) && inView(view, byUma.has(uma.id))),
 		steps,
 		(key, uma) => {
 			const row = byUma.get(uma.id)
@@ -721,6 +725,7 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 	onClear: () => void
 }) {
 	const [query, setQuery] = useState("")
+	const nicknames = useCharacterNicknames()
 	const [view, setView] = useState<RosterView>("all")
 	const [cardType, setCardType] = useState<string | null>(null)
 	const [rarity, setRarity] = useState<number | null>(null)
@@ -732,7 +737,7 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 	const shown = sortBySteps(
 		offered.filter(
 			(card) =>
-				(matches(card.name, query) || matches(card.title, query)) &&
+				(matches(card.name, query, nicknamesOf(card.character_id, nicknames)) || matches(card.title, query)) &&
 				inView(view, byCard.has(card.id)) &&
 				(cardType === null || card.card_type === cardType) &&
 				(rarity === null || card.rarity === rarity)

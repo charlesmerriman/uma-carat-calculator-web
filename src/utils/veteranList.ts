@@ -44,15 +44,20 @@ export const NO_FILTER: VeteranFilter = { query: "", uma: null, goodAt: null, so
  * The veterans that match, in order. `veterans` arrives newest trained first
  * (the API's order), which is the "trained" sort; every other sort is highest
  * first, a hand entry with no score last. `umaName` gives an outfit's name,
- * for the search.
+ * for the search, and `umaNicknames` her nicknames (never shown).
  */
-export function shownVeterans(veterans: TrainedUma[], filter: VeteranFilter, umaName: (uma: number) => string): TrainedUma[] {
+export function shownVeterans(
+	veterans: TrainedUma[],
+	filter: VeteranFilter,
+	umaName: (uma: number) => string,
+	umaNicknames: (uma: number) => readonly string[] = () => [],
+): TrainedUma[] {
 	const words = filter.query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
 	const shown = veterans.filter((veteran) => {
 		if (filter.uma !== null && veteran.uma !== filter.uma) return false
 		if (filter.goodAt !== null && (veteran.apt[filter.goodAt] ?? 0) < A_GRADE) return false
 		if (words.length === 0) return true
-		return nameMatches(filter.query, [umaName(veteran.uma), veteran.label, veteran.memo].join(" "))
+		return nameMatches(filter.query, [umaName(veteran.uma), veteran.label, veteran.memo].join(" "), ...umaNicknames(veteran.uma))
 	})
 	const { sort } = filter
 	if (sort === "trained") return shown

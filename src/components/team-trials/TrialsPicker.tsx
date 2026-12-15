@@ -27,6 +27,9 @@ import { bestStyle, formatPoints, ratingOf, styleLabel, trialsRace, type TrialsR
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
+import { nicknamesOf } from "../../utils/characterNicknames"
+import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
+import { nameMatches } from "../../utils/searchText"
 
 /** How many cards a list draws before "Show more": a long Collection is hundreds of portraits. */
 const PAGE = 30
@@ -131,6 +134,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], ca
 	onPick: (slot: TrialsSlot) => void
 }) {
 	const [query, setQuery] = useState("")
+	const nicknames = useCharacterNicknames()
 	const [onlyA, setOnlyA] = useState(true)
 	const [bestOf, setBestOf] = useState(true)
 	const [shown, setShown] = useState(PAGE)
@@ -147,7 +151,12 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], ca
 		for (const veteran of veterans) {
 			const uma = book.umasById.get(veteran.uma)
 			if (!uma) continue
-			if (text && ![uma.name, uma.title, veteran.label, veteran.memo].some((field) => lower(field).includes(text))) continue
+			if (
+				text &&
+				![uma.name, uma.title, veteran.label, veteran.memo].some((field) => lower(field).includes(text)) &&
+				!nameMatches(query, ...nicknamesOf(uma.character_id, nicknames))
+			)
+				continue
 			if (onlyA && ((veteran.apt[race.distance] ?? 0) < LETTER_A || (veteran.apt[race.surface] ?? 0) < LETTER_A)) continue
 			// The strategy she was trained on; a hand entry has none and starts on her best letter.
 			const style = bestStyle(veteran.apt, veteran.running_style, uma.apt)
@@ -160,7 +169,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], ca
 			list = list.filter((row) => (seen.has(row.uma.id) ? false : Boolean(seen.add(row.uma.id))))
 		}
 		return list
-	}, [veterans, book, query, onlyA, bestOf, rules, race, sort])
+	}, [veterans, book, query, onlyA, bestOf, rules, race, sort, nicknames])
 
 	if (veterans.length === 0) {
 		return (
@@ -247,6 +256,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], ca
 
 function PlanList({ book, race, onPick }: { book: TrialsBook; race: TrialsRace; onPick: (slot: TrialsSlot) => void }) {
 	const [query, setQuery] = useState("")
+	const nicknames = useCharacterNicknames()
 	const [byName, setByName] = useState(false)
 	const [shown, setShown] = useState(PAGE)
 
@@ -254,9 +264,15 @@ function PlanList({ book, race, onPick }: { book: TrialsBook; race: TrialsRace; 
 		const text = query.trim().toLowerCase()
 		const letters = (uma: CatalogueUma) => (uma.apt[race.distance] ?? 0) + (uma.apt[race.surface] ?? 0)
 		return [...book.umasById.values()]
-			.filter((uma) => !text || lower(uma.name).includes(text) || lower(uma.title).includes(text))
+			.filter(
+				(uma) =>
+					!text ||
+					lower(uma.name).includes(text) ||
+					lower(uma.title).includes(text) ||
+					nameMatches(query, ...nicknamesOf(uma.character_id, nicknames)),
+			)
 			.sort((a, b) => (byName ? 0 : letters(b) - letters(a)) || a.name.localeCompare(b.name))
-	}, [book, query, byName, race])
+	}, [book, query, byName, race, nicknames])
 
 	return (
 		<>

@@ -34,6 +34,7 @@ import { CardEffects } from "./CardEffects"
 import { SkillList } from "./skillRows"
 import { PAGE_CONTAINER, limitBreakWords } from "../../utils/encyclopedia"
 import { useOwned } from "../../hooks/useOwned"
+import { useNicknamesTool } from "../../hooks/useNicknamesTool"
 
 export const CardPage = () => (
 	<EncyclopediaFrame>
@@ -62,6 +63,7 @@ export function CardDetail({ card }: { card: CardPageData }) {
 	const calculator = useCalculatorDataSafe()
 	// Admin view: the hero is the card.
 	const adminTarget = useAdminTarget("supportcard", card.id)
+	useNicknamesTool({ kind: "card", character: card.character_id }, card.name)
 	const datesPending = calculator?.isLoading ?? false
 	const limitBreak = useOwned().cards.get(card.id)
 	const releases = cardReleases(calculator?.supportBannerData ?? [], card.id)

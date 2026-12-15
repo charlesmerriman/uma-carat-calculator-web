@@ -24,6 +24,7 @@
  * matters can sit anywhere in a name.
  */
 
+import { nicknamesOf, type CharacterNicknameMap } from "./characterNicknames"
 import Fuse from "fuse.js"
 import { formatDate, parseApiDate } from "./dateFormat"
 import { pvpEventHref, refForRaceEvent, shortEventName } from "./pvpEvent"
@@ -59,6 +60,13 @@ export interface SearchEntry {
 	skillId?: number
 	/** Set on a skill: the game's id, which a query of just that number finds. */
 	gameId?: number
+	/**
+	 * Set on an uma or a card: its game id and its character's 4-digit id,
+	 * which a query of just that number finds, as a skill's id does.
+	 */
+	ids?: number[]
+	/** Set on an uma or a card: her nicknames, which find her and are never shown. */
+	aliases?: readonly string[]
 }
 
 export interface SearchSources {
@@ -72,6 +80,8 @@ export interface SearchSources {
 	/** The PvP catalogue's outfits and cards: the Encyclopedia's entries, early access only. */
 	umas?: CatalogueUma[]
 	cards?: CatalogueSupportCard[]
+	/** The catalogue's nickname map, by character id. */
+	nicknames?: CharacterNicknameMap
 }
 
 const page = (title: string, href: string, keywords = ""): SearchEntry => ({
@@ -176,13 +186,16 @@ function encyclopediaEntries(
 	for (const uma of umas) {
 		if (uma.game_id == null) continue
 		const banners = umaBanners.get(uma.id)?.banners
+		const aliases = nicknamesOf(uma.character_id, sources.nicknames)
 		entries.push({
 			id: `uma-${uma.id}`,
 			kind: "uma",
 			title: uma.name,
 			// The outfit's title, Global's or UmaTL's, so a title finds it as a card's does, and
 			// its ids, as a skill's (board "Add Searchable Aliases", 2026-11-17).
-			keywords: [uma.title, uma.game_id, uma.character_id].filter((part) => part != null && part !== "").join(" "),
+			keywords: [uma.title, uma.game_id, uma.character_id, ...aliases].filter((part) => part != null && part !== "").join(" "),
+			ids: [uma.game_id, uma.character_id].filter((id): id is number => id != null),
+			aliases,
 			image: uma.portrait ?? uma.image,
 			layers: uma.portrait_layers,
 			umaId: uma.id,
@@ -194,11 +207,14 @@ function encyclopediaEntries(
 		if (card.game_id == null || card.placeholder) continue
 		const banners = cardBanners.get(card.id)?.banners
 		const line = [card.title, cardLine(card)].filter(Boolean).join(" · ")
+		const aliases = nicknamesOf(card.character_id, sources.nicknames)
 		entries.push({
 			id: `card-${card.id}`,
 			kind: "card",
 			title: card.name,
-			keywords: [card.title, card.game_id, card.character_id].filter((part) => part != null && part !== "").join(" "),
+			keywords: [card.title, card.game_id, card.character_id, ...aliases].filter((part) => part != null && part !== "").join(" "),
+			ids: [card.game_id, card.character_id].filter((id): id is number => id != null),
+			aliases,
 			image: card.image,
 			detail: banners ? `${line} · ${onBanner("Support banner", pickBanner(banners, now)).detail}` : `${line}${where(card.on_global)}`,
 			href: cardHref(card.game_id),
@@ -285,14 +301,18 @@ export function createSearcher(entries: SearchEntry[]): (query: string) => Searc
 		ignoreLocation: true,
 	})
 	return (query) => {
-		// A skill id: that skill alone. Fuse would score near-miss ids as hits.
+		// An id: that skill, outfit or card alone, or every outfit and card of
+		// a character by her 4-digit id. Fuse would score near-miss ids as hits.
 		const id = query.trim()
-		if (/^\d+$/.test(id)) return entries.filter((entry) => entry.gameId === Number(id))
+		if (/^\d+$/.test(id)) {
+			const wanted = Number(id)
+			return entries.filter((entry) => entry.gameId === wanted || entry.ids?.includes(wanted)).slice(0, MAX_RESULTS)
+		}
 		// Fuse's ranking first, then any name the shared rule finds that Fuse's
 		// fuzzy score missed ("mr cb" is "Mr. C.B.", utils/searchText.ts).
 		const fuzzy = fuse.search(query, { limit: MAX_RESULTS }).map((result) => result.item)
 		const seen = new Set(fuzzy)
-		const missed = entries.filter((entry) => !seen.has(entry) && nameMatches(query, entry.title))
+		const missed = entries.filter((entry) => !seen.has(entry) && nameMatches(query, entry.title, ...(entry.aliases ?? [])))
 		return [...fuzzy, ...missed].slice(0, MAX_RESULTS)
 	}
 }

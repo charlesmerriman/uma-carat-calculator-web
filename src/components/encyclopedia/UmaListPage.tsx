@@ -64,7 +64,7 @@ const UmaListBody = () => {
 	const showOwned = owned.signedIn && !owned.empty
 	const umas = useMemo(() => {
 		if (catalogue.status !== "ready") return []
-		const found = filterUmas(catalogue.catalogue.umas, query, where, stars)
+		const found = filterUmas(catalogue.catalogue.umas, query, where, stars, catalogue.catalogue.character_nicknames)
 			.filter((uma) => ownedMatches(showOwned ? ownedFilter : "all", owned.umas, uma.id))
 			.filter((uma) => aptitudes.picks.every((pick) => aptitudeMatches(uma.apt, pick.key, pick.min)))
 		// An aptitude sort reads the grade, best first; an unimported one goes last.

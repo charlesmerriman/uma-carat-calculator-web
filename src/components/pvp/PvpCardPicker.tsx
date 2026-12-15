@@ -54,6 +54,8 @@ import { EncyclopediaIconLink } from "../EncyclopediaLinks"
 import { hoverCardProps, ringFor } from "../../utils/hoverCards"
 import type { PortraitLayers } from "../../types/portraitLayers"
 import { nameMatches } from "../../utils/searchText"
+import { nicknamesOf } from "../../utils/characterNicknames"
+import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 
 /** The guide's pick, named for a screen reader and the tile's title. */
 const RECOMMENDED_LABEL = "Recommended by the guide"
@@ -87,6 +89,8 @@ interface PickerItem {
 	name: string
 	/** Extra text the name search also reads (a card's title). */
 	alias: string
+	/** Her character id, whose nicknames the search also reads (never shown). */
+	characterId: number | null
 	image: string | null
 	/** An uma's borderless art, drawn in the site's frame (FramedUma); null for a support card. */
 	portrait: string | null
@@ -176,6 +180,7 @@ function toItems(props: PvpCardPickerProps): PickerItem[] {
 			id: uma.id,
 			name: uma.name,
 			alias: "",
+			characterId: uma.character_id,
 			image: uma.image,
 			portrait: uma.portrait ?? uma.image,
 			portrait_layers: uma.portrait_layers ?? null,
@@ -191,6 +196,7 @@ function toItems(props: PvpCardPickerProps): PickerItem[] {
 		id: card.id,
 		name: card.name,
 		alias: card.title,
+		characterId: card.character_id ?? null,
 		image: card.image,
 		portrait: null,
 		portrait_layers: null,
@@ -243,6 +249,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	const items = useMemo(() => toItems(props), [props.items, props.pool])
 	const query = search.trim().toLocaleLowerCase()
+	const nicknames = useCharacterNicknames()
 	// Skill id -> its ○/◎ pair, so either answers for the other. Built once:
 	// the catalogue never changes while the dialog is open.
 	const pairs = useMemo(() => whiteSkillPairs(skillsById.values()), [skillsById])
@@ -282,7 +289,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 				} else if (item.placeholder || (rarity !== null && (item.rarity ?? 3) !== rarity)) return false
 			}
 			if (!query) return true
-			if (nameMatches(query, item.name, item.alias)) return true
+			if (nameMatches(query, item.name, item.alias, ...nicknamesOf(item.characterId, nicknames))) return true
 			return item.skills.some((link) => matchingSkillIds.has(link.skill))
 		})
 		// Stable: what can be picked before what can't, the guide's picks
