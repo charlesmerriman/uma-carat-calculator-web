@@ -67,6 +67,7 @@ import { nameMatches } from "../../utils/searchText"
 import { useAdminTools, type AdminTool } from "../admin/adminTools"
 import { useAdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { openAdminEditor, openAdminTool } from "../admin/adminSelection"
+import { nicknamesOf, outfitCharacter, type CharacterNicknameMap } from "../../utils/characterNicknames"
 
 const PAGE_SIZE = 10
 
@@ -320,19 +321,19 @@ function PaginationControls({
 	)
 }
 
-function eventMatchesSearch(event: TimelineEvent, query: string): boolean {
+function eventMatchesSearch(event: TimelineEvent, query: string, nicknames?: CharacterNicknameMap): boolean {
 	if (isRaceEvent(event)) return nameMatches(query, event.name, event.track)
 	const bannerEvent = event
 	if (nameMatches(query, bannerEvent.name)) return true
 	for (const banner of bannerEvent.banner_umas) {
 		for (const uma of banner.umas) {
-			if (nameMatches(query, uma.name)) return true
+			if (nameMatches(query, uma.name, ...nicknamesOf(outfitCharacter(uma.game_id), nicknames))) return true
 		}
 	}
 	// Every rate-up: a search for an SR finds the banner that lists it.
 	for (const banner of bannerEvent.banner_supports) {
 		for (const card of allRateUps(banner)) {
-			if (nameMatches(query, card.name)) return true
+			if (nameMatches(query, card.name, ...nicknamesOf(card.character_id, nicknames))) return true
 		}
 	}
 	return false
@@ -350,6 +351,7 @@ export const Timeline = () => {
 		dailyLegendRaceData,
 		storyEventData,
 		legendRaceEventData,
+		characterNicknames,
 	} = useCalculatorData()
 	useAdminTools("timeline", TIMELINE_TOOLS)
 	const { stage: stageBanner } = useStageBanner()
@@ -691,12 +693,12 @@ export const Timeline = () => {
 				.filter(
 					(event) =>
 						searchQuery === "" ||
-						eventMatchesSearch(event, searchQuery) ||
+						eventMatchesSearch(event, searchQuery, characterNicknames) ||
 						// A banner is also found by the story event running with it
 						// and its free cards ("akebono" finds Sweet Memories Teatime).
 						(!isRaceEvent(event) &&
 							(storyEventsForBanner.get(event.id) ?? []).some((storyEvent) =>
-								storyEventMatchesSearch(storyEvent, searchQuery)
+								storyEventMatchesSearch(storyEvent, searchQuery, characterNicknames)
 							))
 				)
 		)
@@ -763,6 +765,7 @@ export const Timeline = () => {
 		activeFilter,
 		today,
 		storyEventsForBanner,
+		characterNicknames,
 	])
 
 	/**

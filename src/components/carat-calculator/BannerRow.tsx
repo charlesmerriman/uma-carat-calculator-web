@@ -75,6 +75,7 @@ import { stepUpPool } from "../../utils/stepUpSelection"
 import { TrashIcon } from "./TrashIcon"
 import { CountStepper } from "./CountStepper"
 import { buildCopyChips, buildCountChips, coarsePullDelta } from "../../utils/countChips"
+import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 
 // Static, so built once rather than per render.
 const copyChips = buildCopyChips()
@@ -164,6 +165,8 @@ export const BannerRow = ({
 	onOpenBreakdown,
 	isLastRow = false
 }: BannerRowProps) => {
+	// Search-only nicknames for the banner dropdown (utils/characterNicknames.ts).
+	const nicknames = useCalculatorDataSafe()?.characterNicknames
 	// The row's kind: from its FK when it has one, else the kind it was staged
 	// as. Never sniffed inline — see plannedBannerRowType for why the old
 	// `?? "Uma"` on the FK check was a latent bug.
@@ -543,7 +546,7 @@ export const BannerRow = ({
 			// Its name, or anything on it: an uma's or card's name or game ID
 			// (bannerSearchTerms), matched the site's one way (nameMatches).
 			filterOption={(option, input) =>
-				nameMatches(input, option.label, ...bannerSearchTerms(option.data.value, bannerType))
+				nameMatches(input, option.label, ...bannerSearchTerms(option.data.value, bannerType, nicknames))
 			}
 			formatOptionLabel={(option) => {
 				const planned = alreadyPlannedBannerKeys.has(optionKey(option))

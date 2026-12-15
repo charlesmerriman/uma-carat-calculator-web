@@ -21,6 +21,7 @@ import type {
 	OtherRateUp,
 	SupportCard,
 } from "../types"
+import { nicknamesOf, outfitCharacter, type CharacterNicknameMap } from "./characterNicknames"
 
 /**
  * EVERY rate-up on a support banner: its SSRs (`support_cards`), then its SR
@@ -356,14 +357,23 @@ export function bannerTargetFields(
  * nameMatches() finds a word anywhere in a term, so typing the character ID
  * finds every banner with one of her outfits.
  *
+ * Each one's nicknames too (never shown, utils/characterNicknames.ts): an
+ * uma's character comes from her game id, a card carries its own.
+ *
  * Narrowed on the row's KIND, as isRecommendedBanner() is. A step-up has no
  * featured cards (its candidates are the back catalogue), so only its name.
  */
-export function bannerSearchTerms(banner: PlannableBanner, type: BannerRowType): string[] {
+export function bannerSearchTerms(banner: PlannableBanner, type: BannerRowType, nicknames?: CharacterNicknameMap): string[] {
 	if (type === "StepUp") return []
-	const featured: Array<{ name: string; game_id?: number | null }> =
-		type === "Uma" ? (banner as BannerUma).umas : allRateUps(banner as BannerSupport)
-	return featured.flatMap(({ name, game_id }) => (game_id == null ? [name] : [name, String(game_id)]))
+	const featured: Array<{ name: string; game_id?: number | null; character: number | null }> =
+		type === "Uma"
+			? (banner as BannerUma).umas.map((uma) => ({ ...uma, character: outfitCharacter(uma.game_id) }))
+			: allRateUps(banner as BannerSupport).map((card) => ({ ...card, character: card.character_id ?? null }))
+	return featured.flatMap(({ name, game_id, character }) => [
+		name,
+		...(game_id == null ? [] : [String(game_id)]),
+		...nicknamesOf(character, nicknames),
+	])
 }
 
 /**

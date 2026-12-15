@@ -4,12 +4,15 @@ import { useMemo } from "react"
 import { isCardEligible, isCardSelectable } from "../utils/selectorTickets"
 import type { BannerUma, BannerSupport, Uma, SupportCard } from "../types"
 import type { PortraitLayers } from "../types/portraitLayers"
+import { outfitCharacter } from "../utils/characterNicknames"
 
 /** One selectable card, flattened out of the banner catalogues. */
 export interface EligibleCard {
 	/** The card's own id — `Uma.id` or `SupportCard.id` depending on `pool`. */
 	value: number
 	label: string
+	/** Her character's id, whose nicknames the picker's search also reads (never shown). */
+	character: number | null
 	image: string
 	/**
 	 * An uma's borderless art, drawn in the site's frame (FramedUma); null for
@@ -111,7 +114,9 @@ export function buildEligibleCardCatalogue({
 		cards: Card[],
 		portraitOf: (card: Card) => string | null,
 		layersOf: (card: Card) => PortraitLayers | null = () => null,
-		frameOf: (card: Card) => FramedCardArt | null = () => null
+		frameOf: (card: Card) => FramedCardArt | null = () => null,
+		// An uma has her outfit's game id; a card carries its character.
+		characterOf: (card: Card) => number | null = () => null
 	): void => {
 		for (const card of cards) {
 			if (seen.has(card.id)) continue
@@ -122,6 +127,7 @@ export function buildEligibleCardCatalogue({
 			if (!isCardEligible(card.first_jp_date, jpCutoffDate)) continue
 			seen.set(card.id, {
 				label: card.name,
+				character: characterOf(card),
 				image: card.image,
 				portrait: portraitOf(card),
 				portrait_layers: layersOf(card),
@@ -134,12 +140,12 @@ export function buildEligibleCardCatalogue({
 	if (pool === "uma") {
 		for (const banner of umaBannerData) {
 			if (!isGachaBanner(banner.name)) continue
-			addEligibleCards(banner.umas, (uma) => uma.portrait ?? uma.image, (uma) => uma.portrait_layers ?? null)
+			addEligibleCards(banner.umas, (uma) => uma.portrait ?? uma.image, (uma) => uma.portrait_layers ?? null, undefined, (uma) => outfitCharacter(uma.game_id))
 		}
 	} else {
 		for (const banner of supportBannerData) {
 			if (!isGachaBanner(banner.name)) continue
-			addEligibleCards(banner.support_cards, () => null, () => null, cardFrameArt)
+			addEligibleCards(banner.support_cards, () => null, () => null, cardFrameArt, (card) => card.character_id ?? null)
 		}
 	}
 

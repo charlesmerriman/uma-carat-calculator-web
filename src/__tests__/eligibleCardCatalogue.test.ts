@@ -149,6 +149,14 @@ describe('buildEligibleCardCatalogue', () => {
     expect(cards).toHaveLength(1)
   })
 
+  it("carries each card's character, which the picker's nickname search reads", () => {
+    const umas = [umaBanner('Uma Banner', [{ ...makeUma('An Uma', '2024-01-01'), game_id: 100701 }])]
+    const supports = [supportBanner('SSR Banner', [{ ...makeSupport('An SSR', '2024-01-01'), character_id: 1068 }])]
+    // An uma's character is her outfit id's first four digits; a card carries its own.
+    expect(build('uma', null, umas, supports).map((c) => c.character)).toEqual([1007])
+    expect(build('support', null, umas, supports).map((c) => c.character)).toEqual([1068])
+  })
+
   it('draws from the pool it was asked for and not the other one', () => {
     const umas = [umaBanner('Uma Banner', [makeUma('An Uma', '2024-01-01')])]
     const supports = [supportBanner('SSR Banner', [makeSupport('An SSR', '2024-01-01')])]
