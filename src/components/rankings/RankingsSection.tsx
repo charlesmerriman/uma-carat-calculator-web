@@ -12,6 +12,7 @@ import { GuideRankings } from "./GuideRankings"
 import { PullPlans } from "./PullPlans"
 import { PvpTab } from "./PvpTab"
 import { PlayersTab } from "./PlayersTab"
+import { TeamTrialsTab } from "./TeamTrialsTab"
 
 export function RankingsSection({ section }: { section: Section }) {
 	return (
@@ -19,6 +20,7 @@ export function RankingsSection({ section }: { section: Section }) {
 			{section === "guides" && <GuideRankings />}
 			{section === "pull-plans" && <PullPlans />}
 			{section === "pvp" && <PvpTab />}
+			{section === "team-trials" && <TeamTrialsTab />}
 			{section === "players" && <PlayersTab />}
 		</div>
 	)

@@ -7,7 +7,7 @@ import { PullPlans } from "../components/rankings/PullPlans"
 import type { RaceEvent } from "../types"
 import type { GuideRankingsPayload, LimitedGuideRankings } from "../types/guideRankings"
 import type { PullPlanRankingsPayload } from "../types/pullPlanRankings"
-import type { PlayersRankingsPayload, PvpRankingsPayload } from "../types/rankingsTabs"
+import type { PlayersRankingsPayload, PvpRankingsPayload, TeamTrialsRankingsPayload } from "../types/rankingsTabs"
 import { resetRankingsPinForTests } from "../services/rankingsPinStore"
 
 /**
@@ -132,7 +132,25 @@ const GALLERY = {
 	umas: [{ uma: 41, share: 0.5, styles: { pace: 0.5 } }], cards: [],
 }
 
+// Who players run in Team Trials: Maruzensky in most lineups, Mile's lists open, Dirt four lineups short.
+const trialsRace = (race: string, extra: object = {}) => ({ race, needs: 0, umas: [], aces: [], styles: { front: 0.44, pace: 0.31, late: 0.19, end: 0.06 }, spread: null, ...extra })
+const TEAM_TRIALS = {
+	generated_at: "2026-10-27T20:00:00Z",
+	floor: 30,
+	needs: 0,
+	umas: [{ uma: 41, share: 0.63 }],
+	by_race: [
+		trialsRace("sprint"),
+		trialsRace("mile", { umas: [{ uma: 41, share: 0.58 }], aces: [{ uma: 41, share: 0.38 }], spread: 0.52 }),
+		trialsRace("medium"),
+		trialsRace("long"),
+		trialsRace("dirt", { needs: 4, styles: {} }),
+	],
+	previous: null,
+} as TeamTrialsRankingsPayload
+
 const BODIES: Array<[RegExp, unknown]> = [
+	[/\/rankings\/team-trials$/, TEAM_TRIALS],
 	[/\/rankings\/gallery\/cm\/21$/, GALLERY],
 	// A free reader's filters ride in the query string.
 	[/\/pull-plans(\?.*)?$/, PULL_PLANS],
@@ -328,7 +346,7 @@ describe("RankingsPage", () => {
 
 	it("opens the bare address on Pull plans, the first tab, with Guides last", () => {
 		renderPage(true, { editor: true, url: "/app/rankings" })
-		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Players", "Guides"])
+		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Team Trials", "Players", "Guides"])
 		expect(screen.getByRole("tab", { name: "Pull plans", selected: true })).toBeInTheDocument()
 	})
 
@@ -433,6 +451,56 @@ describe("RankingsPage", () => {
 		fireEvent.click(within(umas).getByRole("button", { expanded: false }))
 		expect((await within(umas).findByText("Posted to the gallery")).parentElement).toHaveTextContent("In 50% of the 2 posted teams")
 		expect(within(umas).getByText("In CM Runs").parentElement).toHaveTextContent("Pace wins 40%")
+	})
+
+	it("keeps the Team Trials tab for whoever may open the planner", async () => {
+		const { unmount } = renderPage(false, { url: "/app/rankings?view=team-trials" })
+		// A free reader has no such tab, and its address opens the first one.
+		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Players", "Guides"])
+		expect(await screen.findByRole("tabpanel", { name: "Pull plans" })).toBeInTheDocument()
+		unmount()
+
+		renderPage(true, { url: "/app/rankings?view=team-trials" })
+		expect(await screen.findByRole("tabpanel", { name: "Team Trials" })).toBeInTheDocument()
+	})
+
+	it("shows who players run in Team Trials, as shares", async () => {
+		renderPage(true, { url: "/app/rankings?view=team-trials" })
+		const hero = await screen.findByRole("region", { name: "Who players run in Team Trials" })
+		expect(within(hero).getByRole("heading", { level: 2, name: "Maruzensky" })).toBeInTheDocument()
+		expect(hero).toHaveTextContent("In 63% of saved lineups")
+		// Where she runs most, and how often she is that race's Ace.
+		expect(hero).toHaveTextContent("Runs her in Mile")
+		expect(hero).toHaveTextContent("Their Mile Ace")
+		expect(within(screen.getByRole("region", { name: "Most run" })).getByText("63%")).toBeInTheDocument()
+
+		const strategies = screen.getByRole("region", { name: "Strategies in each race" })
+		expect(within(strategies).getAllByRole("img", { name: "Front 44, Pace 31, Late 19, End 6" })).toHaveLength(4)
+		// Dirt is four lineups short of the floor: its count to go, and no bar.
+		expect(within(strategies).getByText("Opens at 30 lineups with a Dirt runner. 4 to go.")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "The Ace of each race" })).getByText("38%")).toBeInTheDocument()
+
+		// One race: its own lists, and how many full teams spread three strategies.
+		fireEvent.click(screen.getByRole("tab", { name: "Mile" }))
+		const mile = screen.getByRole("region", { name: "Who players run in Mile" })
+		expect(mile).toHaveTextContent("In 58% of lineups with a Mile runner")
+		expect(mile).toHaveTextContent("As the Ace")
+		expect(within(screen.getByRole("region", { name: "Most run in Mile" })).getByText("Maruzensky")).toBeInTheDocument()
+		expect(screen.getByText("52% of full Mile teams run three different strategies.")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Mile Aces" })).getByText("38%")).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole("tab", { name: "Dirt" }))
+		expect(screen.getByText("Opens at 30 lineups with a Dirt runner. 4 to go.")).toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Most run in Dirt" })).not.toBeInTheDocument()
+	})
+
+	it("counts down to the floor while too few Team Trials lineups are saved", async () => {
+		fetchMock.mockImplementation(() =>
+			Promise.resolve(new Response(JSON.stringify({ ...TEAM_TRIALS, needs: 12, umas: [], by_race: TEAM_TRIALS.by_race.map((race) => ({ ...race, needs: 12, umas: [], aces: [], styles: {} })) }), { status: 200 }))
+		)
+		renderPage(true, { url: "/app/rankings?view=team-trials" })
+		expect(await screen.findByText("Opens at 30 saved lineups. 12 to go.")).toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Most run" })).not.toBeInTheDocument()
 	})
 
 	it("shows the players' ranks, favourites, income options and selectors", async () => {
