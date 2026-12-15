@@ -16,17 +16,23 @@ import { Link } from "react-router-dom"
 import { Flag, Swords } from "lucide-react"
 import { BAR_PILLS, TEAM_TRIALS_PATH, barPill, useTeamTrialsOpen } from "./pvpSwitchParts"
 
-export function PvpSwitch({ page, className = "" }: { page: "events" | "team-trials"; className?: string }) {
+export function PvpSwitch({ page, tight = false, className = "" }: {
+	page: "events" | "team-trials"
+	/** Drops the two icons on a tablet (md to lg), where the Events bar has no room to spare. */
+	tight?: boolean
+	className?: string
+}) {
 	const open = useTeamTrialsOpen()
 	if (!open) return null
+	const icon = `h-4 w-4 ${tight ? "md:max-lg:hidden" : ""}`
 	return (
 		<nav className={`${BAR_PILLS} ${className}`} aria-label="PvP">
 			<Link to="/app/pvp" aria-current={page === "events" ? "page" : undefined} className={barPill(page === "events")}>
-				<Swords className="h-4 w-4" aria-hidden="true" />
+				<Swords className={icon} aria-hidden="true" />
 				Events
 			</Link>
 			<Link to={TEAM_TRIALS_PATH} aria-current={page === "team-trials" ? "page" : undefined} className={barPill(page === "team-trials")}>
-				<Flag className="h-4 w-4" aria-hidden="true" />
+				<Flag className={icon} aria-hidden="true" />
 				Team Trials
 			</Link>
 		</nav>
