@@ -673,10 +673,16 @@ function PageArt({ href, hover, className, children }: {
  * is the guide's scenario, for the badge's words. `limitBreak` is the least the
  * guide recommends, drawn as the game's diamonds on the card.
  */
-export function SupportTile({ card, note, borrow = false, scenarioName = null, limitBreak = null, pageLink = true }: {
+export function SupportTile({ card, note, borrow = false, slot = false, scenarioName = null, limitBreak = null, pageLink = true }: {
 	card: PvpSupportCardRef
 	note: string
 	borrow?: boolean
+	/**
+	 * Drawn as a guide deck's slot (the 2026-12-15 restyle, pvp.css "Example
+	 * decks"): the card fills its section's width at its own 3:4, and the name
+	 * is in the display face. The slot's section draws the borrow plate.
+	 */
+	slot?: boolean
 	scenarioName?: string | null
 	limitBreak?: number | null
 	/**
@@ -692,10 +698,11 @@ export function SupportTile({ card, note, borrow = false, scenarioName = null, l
 		<div className="flex min-w-0 flex-col items-center gap-1">
 			{/* The card is its own frame (FramedCard), so no box of ours round it:
 			    only a slot with no art yet gets the grey square. The card (3:4) is
-			    drawn full height in a square, centred, and the borrow tab wraps the
-			    card itself, not the square, so it is as wide as the card. */}
+			    drawn full height in a square, centred (in a 3:4 box as a deck's
+			    slot, so it fills the width), and the borrow tab wraps the card
+			    itself, not the square, so it is as wide as the card. */}
 			{card.image || card.image_borderless ? (
-				<div className="flex aspect-square w-full justify-center">
+				<div className={`flex w-full justify-center ${slot ? "aspect-[3/4]" : "aspect-square"}`}>
 					<BorrowTab borrow={borrow} className="h-full">
 						<span className="relative block h-full">
 							{/* `tap`: a phone's tap opens the card here too, as the All
@@ -720,7 +727,10 @@ export function SupportTile({ card, note, borrow = false, scenarioName = null, l
 			    cut "Marvelous Sun…" on a phone (2026-10-24). The rarity rides
 			    the last word (a no-break space), so it wraps with the name and
 			    is never the part cut. */}
-			<div className="flex h-8 w-full items-center justify-center text-xs font-medium leading-4" title={card.name}>
+			<div
+				className={`flex w-full items-center justify-center ${slot ? "pvp-slot__name h-9 font-display font-bold leading-[1.125rem]" : "h-8 text-xs font-medium leading-4"}`}
+				title={card.name}
+			>
 				<span className="line-clamp-2 text-balance text-center text-gray-100">
 					{card.name}
 					{rarityLabel(card.rarity) && <span className="text-gray-400">{" "}{rarityLabel(card.rarity)}</span>}
@@ -744,8 +754,8 @@ export function SwapInCard({ card, note, scenarioName, limitBreak = null }: {
 	const linked = parseSlotNote(note).scenarioLink
 	const page = useEncyclopediaHrefs().card(card.id)
 	return (
-		<div className="flex min-w-0 flex-col items-center gap-1 text-center">
-			<span className="relative block w-16">
+		<div className="pvp-mention flex min-w-0 flex-col items-center gap-1 text-center">
+			<span className="relative block w-[4.75rem]">
 				{card.image || card.image_borderless ? (
 					<PageArt href={page} hover={hoverCardProps("card", card.id)} className="w-full">
 						<FramedCard card={card} limitBreaks={limitBreak} alt={card.name} className="w-full" />
@@ -758,7 +768,7 @@ export function SwapInCard({ card, note, scenarioName, limitBreak = null }: {
 			{/* Two lines' room for every name, balanced ("Sakura / Bakushin O",
 			    never "Sakura Bakushin / O"), so the reasons in a row start level. */}
 			<span className="flex h-7 w-full min-w-0 items-center justify-center">
-				<span className="line-clamp-2 text-balance text-[11px] font-semibold leading-tight text-gray-100" title={card.name}>
+				<span className="line-clamp-2 text-balance font-display text-xs font-bold leading-tight text-gray-100" title={card.name}>
 					{card.name}
 				</span>
 			</span>
