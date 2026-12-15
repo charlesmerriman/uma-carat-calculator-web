@@ -858,6 +858,9 @@ describe("PvpGuidePage decks", () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		renderPage()
 		await screen.findByText("Recommended stats")
+		// Beside the button, the deck's card types counted (the fixture's cards are all Speed).
+		expect(screen.getByRole("list", { name: "Card types in this deck" }).textContent).toMatch(/^\d+$/)
+		expect(within(screen.getByRole("list", { name: "Card types in this deck" })).getByAltText("Speed")).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Use this deck (Beginner)" }))
 		expect(screen.getByTestId("location").textContent).toContain("view=team")
 		expect(screen.getByTestId("location").textContent).not.toContain("deck")

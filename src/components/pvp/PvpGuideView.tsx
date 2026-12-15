@@ -29,6 +29,8 @@ import { CHAPTER, PARAGRAPH, SECTION } from "./guideStyles"
 import { AlternateCard, AnyTypeLine, InlineNote, NoteOnlyTile, SkillCell, SkillMention, UmaMention, SupportTile, SwapInCard, UmaTile } from "./PvpTiles"
 import { recalledDeckBudget, rememberDeckBudget } from "../../services/pvpPageMemory"
 import { parseSlotNote, type DeckStatType } from "../../utils/deckNotes"
+import { CARD_TYPE_ICONS } from "../../utils/cardTypeIcons"
+import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { SkillMentionsContext, UmaMentionsContext } from "./skillMentionsContext"
 import {
 	ALL_STYLES_LABEL,
@@ -154,9 +156,11 @@ function changeLine(change: DeckChange): string {
  * budget control above already names the one deck on screen. `change`: what it
  * changes from the deck before it in the ladder.
  */
-function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
+function DeckGrid({ deck, showLabel, tools, change, scenarioName, onUse }: {
 	deck: PvpDeck
 	showLabel: boolean
+	/** The card-type tally and "Use this deck" on the deck's own line (All); otherwise the tray's header carries them. */
+	tools: boolean
 	change: DeckChange | undefined
 	scenarioName: string | null
 	/** "Use this deck": hands it to My team. None where My team is closed to the reader. */
@@ -182,14 +186,15 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 	const motionFor = (seconds: number, delay = 0) => ({ duration: reduceMotion ? 0 : seconds, delay: reduceMotion ? 0 : delay, ease: "easeOut" as const })
 	return (
 		<div className="pt-3">
-			{(showLabel || deck.note) && (
-				<div className="flex flex-wrap items-baseline gap-2">
+			{(showLabel || deck.note || tools) && (
+				<div className="flex flex-wrap items-center gap-2">
 					{showLabel && (
 						<span className="rounded-full border border-brand/50 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
 							{deck.label}
 						</span>
 					)}
 					{deck.note && <InlineNote text={deck.note.replace(/==/g, "")} className="text-xs text-gray-400" />}
+					{tools && <DeckTools deck={deck} onUse={onUse} />}
 				</div>
 			)}
 			{/* Keyed by deck, so the line fades in anew with each budget. */}
@@ -204,14 +209,17 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 					{changeLine(change)}
 				</motion.p>
 			)}
-			{/* Rows sit 1rem apart, and the grid 1rem below the label: room for the
-			    borrow tab, which peeks out above its card. Six a row only when the
-			    pane has room (a container query on StylePane): a style's box on the
-			    All tab is half the width, where six cards were about 55px and their
-			    notes ran into each other (2026-10-23). */}
+			{/* Each card is a section of its own (the 2026-12-15 restyle; the team
+			    liked a section per card), with no type label over it: the card's
+			    frame already names its type. Rows sit 1rem apart and the grid 1rem
+			    below the label: room for the borrow plate on a section's top edge.
+			    Six a row only when the pane has room (a container query on
+			    StylePane): on a phone, or a style's half-width box on the All tab,
+			    six cards were about 55px and their notes ran into each other
+			    (2026-10-23). */}
 			{/* relative: popLayout lifts a leaving card out of the grid to its
 			    last spot, measured against this box, while the rest move up. */}
-			<div className="relative mt-4 grid max-w-3xl grid-cols-3 gap-x-2 gap-y-4 @2xl:grid-cols-6">
+			<div className="relative mt-4 grid max-w-5xl grid-cols-3 gap-x-2 gap-y-4 @2xl:grid-cols-6 @2xl:gap-x-3">
 				<AnimatePresence initial={false} mode="popLayout">
 				{[1, 2, 3, 4, 5, 6].map((number) => {
 					const [main, ...alternates] = slots.get(number) ?? []
@@ -234,16 +242,18 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 							animate={{ opacity: 1, scale: 1, transition: motionFor(0.2, 0.12) }}
 							exit={{ opacity: 0, scale: 0.9, transition: motionFor(0.15) }}
 							transition={{ layout: motionFor(0.3) }}
-							className="flex min-w-0 flex-col gap-1"
+							className={`flex min-w-0 flex-col gap-1 ${main ? "pvp-slot" : ""}`}
+							data-borrow={main?.is_borrow ? "" : undefined}
 						>
+							{main?.is_borrow && <span className="pvp-slot__borrow">Borrow</span>}
 							{main ? (
 								main.support_card ? (
-									<SupportTile card={main.support_card} note={main.note} borrow={main.is_borrow} scenarioName={scenarioName} limitBreak={main.limit_break ?? null} />
+									<SupportTile card={main.support_card} note={main.note} slot scenarioName={scenarioName} limitBreak={main.limit_break ?? null} />
 								) : (
-									<NoteOnlyTile note={main.note} borrow={main.is_borrow} />
+									<NoteOnlyTile note={main.note} />
 								)
 							) : (
-								<div className="aspect-square w-full rounded-lg border border-dashed border-gray-700" aria-hidden="true" />
+								<div className="aspect-[3/4] w-full rounded-lg border border-dashed border-gray-700" aria-hidden="true" />
 							)}
 							{shownAlternates.map((alt, index) => (
 								<AlternateCard key={index} card={alt.support_card} note={alt.note} />
@@ -256,20 +266,53 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 				})}
 				</AnimatePresence>
 			</div>
+		</div>
+	)
+}
+
+/** The tally's order: the game's stat order, then Friend and Group. */
+const MIX_ORDER = ["speed", "stamina", "power", "guts", "wit", "friend", "group"]
+
+/**
+ * How many cards of each type a deck holds (its main cards, not the "or"s),
+ * as the type's icon and a count: "[Speed] 2 [Guts] 1 [Wit] 2 [Group] 1".
+ * Then "Use this deck", as a tint and an edge.
+ */
+function DeckTools({ deck, onUse }: { deck: PvpDeck; onUse?: () => void }) {
+	const counts = new Map<string, number>()
+	const seenSlots = new Set<number>()
+	for (const row of deck.slots) {
+		// A slot's first row is its card, the rest its alternatives (as DeckGrid reads them).
+		if (seenSlots.has(row.slot)) continue
+		seenSlots.add(row.slot)
+		const type = row.support_card?.card_type
+		if (type && CARD_TYPE_ICONS[type]) counts.set(type, (counts.get(type) ?? 0) + 1)
+	}
+	const mix = MIX_ORDER.filter((type) => counts.has(type))
+	return (
+		<div className="pvp-decktools">
+			{mix.length > 0 && (
+				<ul className="pvp-mix" aria-label="Card types in this deck">
+					{mix.map((type) => (
+						<li key={type}>
+							<img src={CARD_TYPE_ICONS[type]} alt={CARD_TYPE_LABELS[type]} />
+							{counts.get(type)}
+						</li>
+					))}
+				</ul>
+			)}
 			{onUse && (
-				<div className="mt-3 flex max-w-3xl justify-end">
-					<button
-						type="button"
-						onClick={onUse}
-						// The visible words first, so a voice command saying them works;
-						// the deck's label tells the buttons apart under All.
-						aria-label={deck.label ? `Use this deck (${deck.label})` : undefined}
-						className="inline-flex items-center gap-1.5 rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand/20"
-					>
-						<Layers className="h-3.5 w-3.5" aria-hidden="true" />
-						Use this deck
-					</button>
-				</div>
+				<button
+					type="button"
+					onClick={onUse}
+					// The visible words first, so a voice command saying them works;
+					// the deck's label tells the buttons apart under All.
+					aria-label={deck.label ? `Use this deck (${deck.label})` : undefined}
+					className="pvp-use inline-flex items-center gap-1.5 rounded-lg border border-brand/50 bg-brand/10 font-semibold text-brand transition hover:bg-brand/20"
+				>
+					<Layers className="h-4 w-4" aria-hidden="true" />
+					Use this deck
+				</button>
 			)}
 		</div>
 	)
@@ -287,19 +330,19 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 function SwapInRow({ deck, scenarioName }: { deck: PvpDeck; scenarioName: string | null }) {
 	const rows = [...deck.slots].sort((a, b) => a.slot - b.slot || a.order - b.order)
 	return (
-		<section aria-label={deck.label || "Swap-ins"} className="mt-4 rounded-xl border border-gray-700 bg-gray-900 p-3">
+		<section aria-label={deck.label || "Swap-ins"} className="pvp-mentions">
 			<div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-				{deck.label && <h5 className="text-sm font-semibold text-gray-200">{deck.label}</h5>}
+				{deck.label && <h5 className="font-display text-base font-extrabold text-gray-50">{deck.label}</h5>}
 				{deck.note && <InlineNote text={deck.note.replace(/==/g, "")} className="text-xs text-gray-400" />}
 			</div>
-			{/* A grid of at least 6.25rem a card: three abreast on a phone, where
-			    a fixed width fitted two. */}
-			<div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-2.5 gap-y-3">
+			{/* Each card a small section of its own, a fixed 7.75rem wide; on a
+			    phone a grid of at least 6.25rem, three abreast (pvp.css). */}
+			<div className="pvp-mentions__grid">
 				{rows.map((row, index) =>
 					row.support_card ? (
 						<SwapInCard key={index} card={row.support_card} note={row.note} scenarioName={scenarioName} limitBreak={row.limit_break ?? null} />
 					) : (
-						<div key={index} className="flex items-center justify-center rounded-lg border border-dashed border-gray-600 p-1 text-center text-[11px] text-gray-300">
+						<div key={index} className="pvp-mention flex items-center justify-center text-center text-[11px] text-gray-300">
 							<InlineNote text={row.note.replace(/==/g, "")} />
 						</div>
 					)
@@ -367,62 +410,67 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	if (!showAll && picked && picked.id !== anchorId) setAnchorId(picked.id)
 	const anchor = (showAll ? ladder.find((deck) => deck.id === anchorId) : picked) ?? picked
 	return (
-		<div>
-			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-				<h4 className={CHAPTER} data-chapter="Decks">Example decks</h4>
-				{ladder.length > 1 && (
-					<div role="group" aria-label="Deck budget" className="inline-flex flex-wrap gap-0.5 rounded-lg border border-gray-700 bg-gray-900 p-0.5">
-						{[...ladder.map((deck) => deck.label), ALL_DECKS].map((label, index) => {
-							const pressed = label === ALL_DECKS ? showAll : !showAll && (label === picked?.label) && index === ladder.indexOf(picked)
-							return (
-								<button
-									key={`${label}-${index}`}
-									type="button"
-									aria-pressed={pressed}
-									onClick={() => onBudget(label)}
-									className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
-										pressed ? "bg-gray-700 text-brand" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
-									}`}
-								>
-									{label || "Untitled"}
-								</button>
-							)
-						})}
-					</div>
+		<div className="pvp-decks">
+			{/* The decks in a tray of their own (the 2026-12-15 restyle): the
+			    heading, the budget tabs, and the deck on screen's card-type tally
+			    and "Use this deck" on one line, the cards below. Under All each
+			    deck carries its own tally and button. */}
+			<div className="pvp-tray">
+				<div className="pvp-tray__head">
+					<h4 className={CHAPTER} data-chapter="Decks">Example decks</h4>
+					{ladder.length > 1 && (
+						<div role="group" aria-label="Deck budget" className="pvp-budget">
+							{[...ladder.map((deck) => deck.label), ALL_DECKS].map((label, index) => {
+								const pressed = label === ALL_DECKS ? showAll : !showAll && (label === picked?.label) && index === ladder.indexOf(picked)
+								return (
+									<button
+										key={`${label}-${index}`}
+										type="button"
+										aria-pressed={pressed}
+										onClick={() => onBudget(label)}
+									>
+										{label || "Untitled"}
+									</button>
+								)
+							})}
+						</div>
+					)}
+					{!showAll && picked && <DeckTools deck={picked} onUse={onUseDeck && (() => onUseDeck(picked))} />}
+				</div>
+				{everyDeck.length > 0 && (
+					<p className="mt-2 text-[13px] leading-snug text-gray-400">
+						<span className="font-semibold text-gray-200">In every {STYLE_LABELS[style]} deck:</span>{" "}
+						{listWords(everyDeck.map((card) => card.name))}.
+					</p>
 				)}
+				{linked && (
+					<p className="mt-1.5 text-xs text-gray-400">
+						Cards marked{" "}
+						<span className="rounded bg-brand px-1 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-black">Link</span>{" "}
+						are linked to {scenarioName}.
+					</p>
+				)}
+				<AnimatePresence initial={false}>
+					{shown.map((deck) => (
+						<motion.div
+							key={deck === anchor ? "one" : deck.id}
+							initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+							animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
+							exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+							transition={transition}
+						>
+							<DeckGrid
+								deck={deck}
+								showLabel={showAll || ladder.length === 1}
+								tools={showAll}
+								change={showAll || deck !== ladder[0] ? changes.get(deck.id) : undefined}
+								scenarioName={scenarioName}
+								onUse={onUseDeck && (() => onUseDeck(deck))}
+							/>
+						</motion.div>
+					))}
+				</AnimatePresence>
 			</div>
-			{everyDeck.length > 0 && (
-				<p className="mt-2 text-[13px] leading-snug text-gray-400">
-					<span className="font-semibold text-gray-200">In every {STYLE_LABELS[style]} deck:</span>{" "}
-					{listWords(everyDeck.map((card) => card.name))}.
-				</p>
-			)}
-			{linked && (
-				<p className="mt-1.5 text-xs text-gray-400">
-					Cards marked{" "}
-					<span className="rounded bg-brand px-1 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-black">Link</span>{" "}
-					are linked to {scenarioName}.
-				</p>
-			)}
-			<AnimatePresence initial={false}>
-				{shown.map((deck) => (
-					<motion.div
-						key={deck === anchor ? "one" : deck.id}
-						initial={{ height: 0, opacity: 0, overflow: "hidden" }}
-						animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
-						exit={{ height: 0, opacity: 0, overflow: "hidden" }}
-						transition={transition}
-					>
-						<DeckGrid
-							deck={deck}
-							showLabel={showAll || ladder.length === 1}
-							change={showAll || deck !== ladder[0] ? changes.get(deck.id) : undefined}
-							scenarioName={scenarioName}
-							onUse={onUseDeck && (() => onUseDeck(deck))}
-						/>
-					</motion.div>
-				))}
-			</AnimatePresence>
 			{swapIns.map((deck) => (
 				<SwapInRow key={deck.id} deck={deck} scenarioName={scenarioName} />
 			))}
