@@ -236,6 +236,27 @@ describe("the picker", () => {
 		expect(names()).toHaveLength(3)
 	})
 
+	it("lists first by skill points on offer here, with Team Rank as the other order", async () => {
+		veterans = [
+			// A gold, a white and her unique on record: 1,200 + 500 + her unique, plus the start and position lines.
+			makeVeteran(11, 1, { rank_score: 15000, skills: [{ skill: 501, level: 1 }, { skill: 502, level: 1 }, { skill: 503, level: 3 }] }),
+			makeVeteran(12, 2, { rank_score: 20000 }),
+		]
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Long slot 1, empty" }))
+		const picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
+		const cards = () => within(picker).getAllByRole("button").map((button) => button.textContent ?? "").filter((text) => /Team Rank/.test(text))
+		// Oguri Cap adds less to Team Rank and still leads: her skills are on record.
+		expect(cards()[0]).toContain("Oguri Cap")
+		expect(cards()[0]).toMatch(/[\d,]+ on offer here/)
+		expect(cards()[1]).toContain("Gold Ship")
+		expect(cards()[1]).toContain("Skills not on record")
+		const sort = within(picker).getByRole("combobox", { name: /Sort/ })
+		expect(sort).toHaveDisplayValue("Skill points on offer in Long")
+		fireEvent.change(sort, { target: { value: "rank" } })
+		expect(cards()[0]).toContain("Gold Ship")
+	})
+
 	it("moves a runner who is already on the team, and the two trade places", async () => {
 		veterans = [makeVeteran(11, 1, { rank_score: 15000 }), makeVeteran(12, 2, { rank_score: 20000 })]
 		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null], long: [newSlot(2, "end", 12), null, null] })

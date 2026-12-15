@@ -16,7 +16,7 @@
  * this component only holds what is open and hands the result to the saver.
  */
 
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { ArrowLeftRight, CalendarDays, ChevronsUp, ClipboardCheck, Copy, Dumbbell, FileUp, Undo2, Users } from "lucide-react"
 import { useTrialsMatchFile } from "../../hooks/useTrialsMatchFile"
 import type { TrialsLineups } from "../../hooks/useTrialsLineups"
@@ -33,7 +33,7 @@ import {
 } from "../../utils/teamTrialsLineup"
 import { lastMatchLine, matchPlayedText } from "../../utils/teamTrialsMatch"
 import { slotOffer } from "../../utils/teamTrialsOffer"
-import { TRIALS_RACES, formatPoints, runnersPerRace, runnersText, trialsRace } from "../../utils/teamTrialsRating"
+import { TRIALS_RACES, TRIALS_STYLES, formatPoints, runnersPerRace, runnersText, trialsRace } from "../../utils/teamTrialsRating"
 import { trainGaps, usualLevel } from "../../utils/teamTrialsTrainNext"
 import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
@@ -48,7 +48,7 @@ import { SlotWindow } from "./SlotWindow"
 import { TrainNext } from "./TrainNext"
 import { TrialsBar } from "./TrialsBar"
 import { TrialsBoard } from "./TrialsBoard"
-import { TrialsPicker } from "./TrialsPicker"
+import { TrialsPicker, type PickerRow, type PickerSort } from "./TrialsPicker"
 import { RankEmblem, TitleBar, TrialsStage } from "./TrialsStage"
 import { TrialsTabs, type TrialsTab } from "./TrialsTabs"
 import { WeeklyLog } from "./WeeklyLog"
@@ -177,6 +177,39 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	// The runner the picker would replace, when she is one of the player's veterans: who "Compare with" compares to.
 	const pickingSlot = picking ? slotAt(races, picking) : null
 	const pickingVeteran = picking && pickingSlot ? slotSubject(pickingSlot, trialsRace(picking.race), book).veteran : undefined
+	// The picker's first order: what a veteran's skills on record could score in the
+	// place being picked for, on the strategy her card shows. Worked out once when
+	// the picker opens, for every veteran on each strategy (a sort asks for each
+	// many times over, and a few hundred short sums cost nothing).
+	const pickingRace = picking?.race ?? null
+	const pickerOffers = useMemo(() => {
+		const offers = new Map<string, number | null>()
+		if (!pickingRace) return offers
+		const race = trialsRace(pickingRace)
+		for (const veteran of veterans) {
+			for (const style of TRIALS_STYLES) {
+				const offer = slotOffer(rules, veteran, race, style.key, skillsById)
+				// Null when her skills are not on record: never a 0 she did not earn.
+				offers.set(`${veteran.id}|${style.key}`, offer === "unknown" ? null : offer.total)
+			}
+		}
+		return offers
+	}, [pickingRace, veterans, rules, skillsById])
+	const pickerOffer = useCallback((row: PickerRow) => pickerOffers.get(`${row.veteran.id}|${row.style}`) ?? null, [pickerOffers])
+	const pickerSorts = useMemo<PickerSort[]>(
+		() =>
+			pickingRace
+				? [
+						{
+							key: "offer",
+							label: `Skill points on offer in ${trialsRace(pickingRace).label}`,
+							// A veteran with no skills on record goes under everyone who has them.
+							compare: (a, b) => (pickerOffer(b) ?? -1) - (pickerOffer(a) ?? -1),
+						},
+					]
+				: [],
+		[pickingRace, pickerOffer]
+	)
 	// "Saved" shows for a lineup that exists; an untouched empty board says nothing.
 	const hasLineup = saveState !== "idle" || !isEmpty(current) || !isEmpty(lineups.goal)
 
@@ -426,6 +459,11 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 					veterans={veterans}
 					races={races}
 					place={picking}
+					sorts={pickerSorts}
+					cardExtra={(row) => {
+						const points = pickerOffer(row)
+						return <small>{points == null ? "Skills not on record" : `${formatPoints(points)} on offer here`}</small>
+					}}
 					cardAction={
 						pickingVeteran
 							? (row) =>
