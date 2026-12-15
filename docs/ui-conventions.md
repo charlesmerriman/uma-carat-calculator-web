@@ -2240,6 +2240,13 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   account's veterans of her outfit, from the Collection. Linked, the member's aptitude letters
   are the VETERAN's, so a D that inheritance fixed reads as fixed. Changing the uma drops the
   link (`setMemberUma`); a guest's team never holds one. The team window does not draw it.
+- **The debuffer** (`is_debuffer`, owner 2026-12-10; `notes/debuffer-position-plan.md`): a
+  toggle beside each uma's style on My team (`TeamGrid`'s `onDebufferChange`,
+  `setMemberDebuffer`), a flag and never a fifth style. On, it is the guides' red "D"
+  (`DebufferMark`, from `compPlaceColor`/`compPlaceLetter`, `--color-role-debuffer`); the team
+  window, the gallery (feed and post), the share picture and CM Runs draw the same mark, never
+  a toggle. Her deck is optional when posting (`isPostable`; the API's `snapshot_from_team`
+  agrees), and a lineup copied into CM Runs carries the flag (`lineupFromTeam`, `sameLineup`).
 - **What can be picked** is `utils/cardRelease.ts`: a card counts if its first global banner
   starts by the event's last day. Mid-event releases are pickable and tagged with the date; later
   ones are greyed out and sorted last. A story event's free card is dated by the event's

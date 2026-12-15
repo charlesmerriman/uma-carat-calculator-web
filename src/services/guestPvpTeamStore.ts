@@ -74,7 +74,10 @@ function readMember(raw: unknown): PvpTeamMember | null {
 		cards.push(card)
 	}
 	cards.sort((a, b) => a.slot - b.slot)
-	return { position: row.position, uma: row.uma, style: row.style as MemberStyle, cards }
+	const member: PvpTeamMember = { position: row.position, uma: row.uma, style: row.style as MemberStyle, cards }
+	// Only a debuffer carries the key, so a team stored before the flag reads the same.
+	if (row.is_debuffer === true) member.is_debuffer = true
+	return member
 }
 
 function readNote(raw: unknown): PvpNote | null {

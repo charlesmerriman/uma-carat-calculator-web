@@ -20,6 +20,8 @@ import {
 	teamSkillSources,
 	umaBlockReason,
 	whiteSkillPairs,
+	isPostable,
+	setMemberDebuffer,
 } from "../utils/pvpTeams"
 import type { PvpDeck, PvpGuide } from "../types/pvpGuide"
 import type { PvpTeam, PvpTeamMember } from "../types/pvpTeam"
@@ -514,5 +516,31 @@ describe("dropUma", () => {
 	it("leaves the team alone when she lands on her own spot", () => {
 		const team = [member(0, MARU.id)]
 		expect(dropUma(team, { umaId: MARU.id }, { position: 0 }, LOOKUPS)).toEqual({ members: team })
+	})
+})
+
+describe("the debuffer", () => {
+	const deck = [1, 2, 3, 4, 5, 6].map((slot) => ({ slot, support_card: 300 + slot }))
+	const members: PvpTeamMember[] = [
+		{ position: 0, uma: 1, style: "front", cards: deck },
+		{ position: 1, uma: 2, style: "pace", cards: deck },
+		{ position: 2, uma: 3, style: "end", cards: [] },
+	]
+
+	it("is set and cleared per member, and keeps her deck", () => {
+		const marked = setMemberDebuffer(members, 2, true)
+		expect(marked[2]).toEqual({ ...members[2], is_debuffer: true })
+		expect(marked[0]).toBe(members[0])
+		expect(setMemberDebuffer(marked, 2, false)[2].is_debuffer).toBe(false)
+	})
+
+	it("needs no deck to post; everyone else still needs six cards", () => {
+		expect(isPostable(members)).toBe(false)
+		expect(isPostable(setMemberDebuffer(members, 2, true))).toBe(true)
+		const short = setMemberDebuffer(members, 2, true).map((member) =>
+			member.position === 0 ? { ...member, cards: deck.slice(0, 5) } : member
+		)
+		expect(isPostable(short)).toBe(false)
+		expect(isPostable(setMemberDebuffer(members, 2, true).slice(0, 2))).toBe(false)
 	})
 })

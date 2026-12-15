@@ -64,6 +64,7 @@ import { PvpCardPicker } from "./PvpCardPicker"
 import { ReplayImport } from "./ReplayImport"
 import { useReplayContext, useReplayWatch, type ReplayWatch } from "../../hooks/useReplayWatch"
 import { SaveStatus } from "./SaveStatus"
+import { DebufferMark } from "./DebufferMark"
 import { STYLE_LABELS, styleColor } from "../../utils/pvpGuide"
 import { formatDate, parseApiDate } from "../../utils/dateFormat"
 import { refForRaceEvent, sameEvent, splitEventName } from "../../utils/pvpEvent"
@@ -1291,7 +1292,7 @@ function LineupBlock({ title, eyebrow, run, choices, shared, onWrite }: {
 								<span className="line-clamp-2 max-w-full text-xs font-semibold text-gray-100 sm:line-clamp-1 sm:text-sm" title={uma?.name}>
 									{uma?.name ?? "Unknown uma"}
 								</span>
-								<StyleTag style={runner.style} />
+								<StyleTag style={runner.style} debuffer={runner.is_debuffer === true} />
 								<VeteranPicker
 									uma={uma}
 									value={runner.trained_uma}
@@ -1322,12 +1323,17 @@ function LineupBlock({ title, eyebrow, run, choices, shared, onWrite }: {
 	)
 }
 
-/** A running style's word with a dot in its Hakuraku colour (index.css, --color-style-*). */
-function StyleTag({ style }: { style: MemberStyle }) {
+/**
+ * A running style's word with a dot in its Hakuraku colour (index.css,
+ * --color-style-*), and the debuffer's "D" after it. The small mark (16px) is
+ * the style line's own height, so the card's 72px column still holds.
+ */
+function StyleTag({ style, debuffer = false }: { style: MemberStyle; debuffer?: boolean }) {
 	return (
 		<span className="flex items-center gap-1.25 text-[11px] text-gray-300 sm:gap-1.5 sm:text-xs">
 			<span className="size-1.75 shrink-0 rounded-full sm:size-2" style={{ background: styleColor(style) }} aria-hidden="true" />
 			{STYLE_LABELS[style]}
+			{debuffer && <DebufferMark size="sm" />}
 		</span>
 	)
 }
@@ -1548,7 +1554,7 @@ function RaceGrid({ title, run, shared, onWrite }: {
 								<span className="hidden truncate text-xs font-semibold text-gray-200 sm:block" title={uma?.name}>
 									{uma?.name ?? "Unknown uma"}
 								</span>
-								<StyleTag style={runner.style} />
+								<StyleTag style={runner.style} debuffer={runner.is_debuffer === true} />
 							</span>
 						</div>
 					)

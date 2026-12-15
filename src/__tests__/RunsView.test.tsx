@@ -197,9 +197,9 @@ describe("logging a ticket", () => {
 		await waitFor(() => expect(puts()).toHaveLength(1))
 		expect(puts()[0].path).toBe("/pvp-runs/cm/10/day/1/ticket/1")
 		expect(puts()[0].body.runners).toEqual([
-			{ position: 0, uma: 41, style: "pace", trained_uma: null },
-			{ position: 1, uma: 42, style: "front", trained_uma: null },
-			{ position: 2, uma: 43, style: "end", trained_uma: null },
+			{ position: 0, uma: 41, style: "pace", is_debuffer: false, trained_uma: null },
+			{ position: 1, uma: 42, style: "front", is_debuffer: false, trained_uma: null },
+			{ position: 2, uma: 43, style: "end", is_debuffer: false, trained_uma: null },
 		])
 
 		// The ticket just started is the open one: one button per uma and Loss, per race.

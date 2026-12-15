@@ -267,6 +267,8 @@ function writeWhole(current: PvpRunContent | null, races: ReplayRace[], umas: nu
 			uma,
 			// The replay says how she ran; a team's style only fills a gap.
 			style: runner.style ?? member?.style ?? "pace",
+			// A replay can't tell a debuffer; the matching team's mark carries over.
+			...(member?.is_debuffer ? { is_debuffer: true } : {}),
 			trained_uma: runner.trainedCharaId !== null ? (ctx.veteranByKey.get(runner.trainedCharaId) ?? null) : null,
 		}
 	})

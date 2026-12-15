@@ -143,13 +143,22 @@ describe("editing a ticket", () => {
 		expect(setRace(raced, 1, undefined)).toEqual([{ race: 3, winner: 2 }])
 	})
 
-	it("copies a team's umas, styles and veterans into a lineup, in spot order, without the deck", () => {
+	it("copies a team's umas, styles, debuffer and veterans into a lineup, in spot order, without the deck", () => {
 		expect(
 			lineupFromTeam([
-				{ position: 1, uma: MARU, style: "front", cards: [{ slot: 1, support_card: 9 }], trained_uma: 7 },
+				{ position: 1, uma: MARU, style: "front", cards: [{ slot: 1, support_card: 9 }], trained_uma: 7, is_debuffer: true },
 				{ position: 0, uma: OGURI, style: "pace", cards: [] },
 			])
-		).toEqual([{ ...LINEUP[0], trained_uma: null }, { ...LINEUP[1], trained_uma: 7 }])
+		).toEqual([
+			{ ...LINEUP[0], is_debuffer: false, trained_uma: null },
+			{ ...LINEUP[1], is_debuffer: true, trained_uma: 7 },
+		])
+	})
+
+	it("counts a different debuffer as a different lineup, and a missing flag as no", () => {
+		const marked = LINEUP.map((runner) => ({ ...runner, is_debuffer: runner.position === 1 }))
+		expect(sameLineup(LINEUP, LINEUP.map((runner) => ({ ...runner, is_debuffer: false })))).toBe(true)
+		expect(sameLineup(LINEUP, marked)).toBe(false)
 	})
 
 	it("counts a different veteran as a different lineup", () => {

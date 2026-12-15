@@ -25,10 +25,9 @@ import { ownedForPicker } from "../../utils/roster"
 import { PublishDialog } from "./gallery/PublishDialog"
 import {
 	PVP_BORROW_SLOT,
-	PVP_DECK_SIZE,
 	PVP_TEAM_CAP_PER_EVENT,
-	PVP_TEAM_SIZE,
 	firstOpenCardSlot,
+	isPostable,
 	memberAt,
 	preferredTeam,
 	memberStyleFrom,
@@ -894,9 +893,14 @@ function GalleryPostBar({ team, eventHref, saving, onPublish }: {
 	saving: boolean
 	onPublish: () => void
 }) {
-	const complete =
-		team.members.length === PVP_TEAM_SIZE && team.members.every((member) => member.cards.length === PVP_DECK_SIZE)
-	const blocked = team.id === null || saving ? "Saving your team first…" : complete ? null : "Fill all three umas and their six cards to post this team."
+	// A debuffer's deck is optional (isPostable; the API checks the same).
+	const complete = isPostable(team.members)
+	const blocked =
+		team.id === null || saving
+			? "Saving your team first…"
+			: complete
+				? null
+				: "Fill all three umas, and six cards for each uma that isn't a debuffer, to post this team."
 	const button = (
 		<button
 			type="button"
