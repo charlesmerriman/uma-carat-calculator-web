@@ -12,6 +12,7 @@ import {
 	dropUma,
 	firstOpenCardSlot,
 	memberStyleFrom,
+	moveMember,
 	recommendedIds,
 	recommendedForPlace,
 	setCard,
@@ -68,6 +69,21 @@ describe("pvpTeams", () => {
 		// The deck stays; a veteran would not (none was linked here).
 		expect(members).toEqual([{ position: 1, uma: 3, style: "late", cards: [{ slot: 6, support_card: 302 }], trained_uma: null }])
 		expect(clearMember(members, 1)).toEqual([])
+	})
+
+	it("moves a member up or down with her deck, into an empty spot, and never past an end", () => {
+		const team = setCard(setMemberUma(setMemberUma([], 0, OGURI), 1, MARU), 1, 6, 302)
+		// Up: the two trade places, each keeping her own deck and style.
+		expect(moveMember(team, 1, -1)).toEqual([
+			{ position: 0, uma: 3, style: "front", cards: [{ slot: 6, support_card: 302 }] },
+			{ position: 1, uma: 1, style: "late", cards: [] },
+		])
+		// Down into the empty third spot.
+		expect(moveMember(team, 1, 1).map((member) => [member.position, member.uma])).toEqual([[0, 1], [2, 3]])
+		// Past an end, or from an empty spot: nothing changes.
+		expect(moveMember(team, 0, -1)).toBe(team)
+		expect(moveMember(moveMember(team, 1, 1), 2, 1).map((member) => member.position)).toEqual([0, 2])
+		expect(moveMember(team, 2, -1)).toBe(team)
 	})
 
 	it("drops the veteran when the uma changes, and keeps it when she stays", () => {

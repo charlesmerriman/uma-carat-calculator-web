@@ -52,3 +52,28 @@ describe("TeamGrid dealing", () => {
 		expect(slotOne("Kitasan Black")).toBeInTheDocument()
 	})
 })
+
+describe("TeamGrid order", () => {
+	it("moves an uma up or down, with the arrow at an end of the team off", () => {
+		const onMoveUma = vi.fn()
+		render(
+			<TeamGrid
+				members={[{ position: 0, uma: 1, style: "late", cards: [] }]}
+				umasById={new Map([[1, OGURI]])}
+				cardsById={CARDS}
+				onPickUma={vi.fn()}
+				onPickCard={vi.fn()}
+				onStyleChange={vi.fn()}
+				onClearUma={vi.fn()}
+				onMoveUma={onMoveUma}
+				onClearCard={vi.fn()}
+			/>
+		)
+		// First on the team: nowhere to go up.
+		expect(screen.getByRole("button", { name: "Move Oguri Cap up" })).toBeDisabled()
+		screen.getByRole("button", { name: "Move Oguri Cap down" }).click()
+		expect(onMoveUma).toHaveBeenCalledWith(0, 1)
+		// The deck's types, counted beside her name (no cards yet: none).
+		expect(screen.queryByRole("list", { name: "Card types in this deck" })).toBeNull()
+	})
+})
