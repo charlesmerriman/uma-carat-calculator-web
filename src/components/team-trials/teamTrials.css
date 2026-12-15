@@ -535,24 +535,28 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-vet .g-apts { max-width: none; }
 .g-vet > .g-chip { align-self: flex-start; }
 
-/* ---------- The picture to post ---------- */
-.g-dialog__body--pic { background: #ebe8f6; }
-.g-pic { --s: 4.6rem; width: 100%; max-width: 46rem; margin: 0 auto; border-radius: 14px; background: linear-gradient(180deg, #fff, #f6f4fc); box-shadow: 0 0 0 2px var(--lav-line), 0 6px 16px rgba(40, 30, 80, 0.2); overflow: hidden; }
-.g-pic__stage { height: 14.5rem; }
-.g-pic__stage .g-emblem { width: 6.4rem; }
-.g-pic__stage .g-num { font-size: 2.2rem; -webkit-text-stroke-width: 6px; }
+/* ---------- The picture to post (share/LineupPicture.tsx) ---------- */
+/* One card in the game's look inside the site's 960px poster frame: the stage with the Aces,
+   then the five races. It is 880px wide there (the frame's 40px margins), and never follows
+   the viewport, since the picture is drawn off screen at one size. The card has a line and no
+   soft shadow: WebKit draws a blurred shadow as a hard grey band when the picture is made. */
+.g-pic { --s: 5.5rem; border-radius: 14px; background: linear-gradient(180deg, #fff, #f6f4fc); box-shadow: 0 0 0 2px var(--lav-line); overflow: hidden; }
+.g-pic__stage { height: 17.25rem; }
+/* Without Team Rank nothing stands above the Aces, so the room is only as tall as they are. */
+.g-pic__stage[data-bare] { height: 13.5rem; }
+.g-pic__stage .g-emblem { width: 7.6rem; }
+.g-pic__stage .g-num { font-size: 2.6rem; -webkit-text-stroke-width: 6px; }
 .g-pic__stage .g-rank__next .g-gauge { display: none; }
 .g-pic__stage .g-aces { left: 0.75rem; right: 0.75rem; gap: 0.45rem; }
 .g-pic__stage .g-aces li > span { bottom: -1.3rem; width: 118%; }
+/* A drawn picture is one frame: the Aces must already be standing in it. */
 .g-pic__stage .g-aces img { animation: none; }
-.g-pic__mark { position: absolute; right: 0.8rem; top: 0.5rem; z-index: 6; text-align: right; font-weight: 1000; font-size: 0.9rem; color: var(--num); -webkit-text-stroke: 4px #fff; paint-order: stroke fill; line-height: 1.2; }
-.g-pic__mark small { display: block; font-size: 0.7rem; font-weight: 900; }
 .g-pic__board { margin-top: -1.2rem; padding: 0 0.75rem 0.75rem; gap: 0.45rem; }
-.g-pic__board .g-col__tab { height: 2rem; } .g-pic__board .g-col__tab h2 { font-size: 1.1rem; }
-.g-pic__board .g-slot { padding: 0.75rem 0.2rem 0.3rem; }
-.g-pic__board .g-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.4em; margin-top: 0.2rem; white-space: normal; text-align: center; font-size: 0.68rem; line-height: 1.2; }
-.g-pic__board .g-col__body ol li + li::before { border-width: 0.32rem; border-top-width: 0.38rem; }
-.g-pic__board .g-tag { font-size: 0.5rem; border-width: 1.5px; }
+.g-pic__board .g-col__tab { height: 2.3rem; } .g-pic__board .g-col__tab h2 { font-size: 1.25rem; }
+.g-pic__board .g-slot { padding: 0.85rem 0.2rem 0.35rem; }
+.g-pic__board .g-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.4em; margin-top: 0.25rem; white-space: normal; text-align: center; font-size: 0.8rem; line-height: 1.2; }
+.g-pic__board .g-col__body ol li + li::before { border-width: 0.36rem; border-top-width: 0.42rem; }
+.g-pic__board .g-tag { font-size: 0.56rem; border-width: 1.5px; }
 
 /* ---------- Narrower than a desktop ---------- */
 /* ---------- The Score check after Daptrius's comments: facts wear no warning, and a bench veteran is compared, not pushed ---------- */

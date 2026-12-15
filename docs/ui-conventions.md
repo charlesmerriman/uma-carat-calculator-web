@@ -3826,6 +3826,15 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   the minute, so two pictures never share a name). A third picture
   is a third wrapper, never a copy of the panel.
 
+- **The third is a Team Trials lineup** (`team-trials/share/ShareLineupButton.tsx`,
+  `LineupPicture.tsx`): the same frame, and inside it one card in the game's look (the
+  stage with the five Aces, then five columns of the board's `RoundPortrait`s). The card
+  wears the game's root class itself, because the picture is mounted outside the page's
+  root. It is the lineup on the board, Current or Goal, with that lineup's Team Rank; "Show
+  Team Rank" is on by default and the name off. The card's sizes are `.g-pic*` in
+  `teamTrials.css`, fixed for the frame's 880px and never the viewport's. The button wears
+  the game's look (`g-btn`); the panel stays the site's.
+
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads
   there: the totals as headline tiles (pulls, free and paid carats spent, and the

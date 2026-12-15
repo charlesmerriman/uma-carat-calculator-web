@@ -27,7 +27,7 @@ vi.mock("../services/AuthContext", async () => ({
 	useAccount: () => ({
 		isLoggedIn: session.signedIn,
 		status: session.signedIn ? "ready" : "anonymous",
-		account: session.signedIn ? { early_access: session.earlyAccess } : null,
+		account: session.signedIn ? { early_access: session.earlyAccess, display_name: "", avatar_url: null } : null,
 	}),
 }))
 /** The catalogue's skills: a gold, a white and a unique, enough for a slot's "on offer" lines. */
@@ -157,6 +157,8 @@ describe("the board", () => {
 		expect(within(slot).getByAltText("SS")).toHaveAttribute("src", "/team-trials/rank/SS.webp")
 		expect(screen.getByAltText("Team Rank E2")).toHaveAttribute("src", "/team-trials/teamrank/icon-04.webp")
 		expect(screen.getByText("4,151 to E3")).toBeInTheDocument()
+		// The stage offers the lineup as a picture, beside the match file.
+		expect(screen.getByRole("button", { name: "Share picture" })).toBeInTheDocument()
 	})
 
 	it("fields as many rows as the account's class does", async () => {

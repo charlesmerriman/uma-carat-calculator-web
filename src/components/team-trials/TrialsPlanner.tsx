@@ -37,6 +37,7 @@ import { TRIALS_RACES, formatPoints, runnersPerRace, runnersText, trialsRace } f
 import { trainGaps, usualLevel } from "../../utils/teamTrialsTrainNext"
 import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
+import { ShareLineupButton } from "./share/ShareLineupButton"
 import { GameButton, GameWindow } from "./gamePieces"
 import { GoalChoice, TargetLetters } from "./GoalChoice"
 import { MatchFileWindow } from "./MatchFileWindow"
@@ -124,6 +125,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		[rules, current, perRace, book, veterans, umas]
 	)
 	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])
+	const currentRating = teamRating(rules, current, perRace, book)
 
 	const openPlace = (place: TrialsPlace) => {
 		// An empty place goes straight to the picker; a filled one opens (or closes) her window.
@@ -232,11 +234,25 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 											<RankEmblem rules={rules} value={goal.then} label="Goal" />
 										</>
 									) : (
-										<RankEmblem rules={rules} value={teamRating(rules, current, perRace, book)} label="Your team" />
+										<RankEmblem rules={rules} value={currentRating} label="Your team" />
 									)
 								}
 								info={info}
-								tools={matchButton}
+								tools={
+									<>
+										{matchButton}
+										{/* The picture is of the lineup on the board, with that lineup's Team Rank. */}
+										<ShareLineupButton
+											rules={rules}
+											book={book}
+											races={races}
+											perRace={perRace}
+											goal={onGoal}
+											className={className}
+											rating={onGoal ? goal.then : currentRating}
+										/>
+									</>
+								}
 								onOpen={openPlace}
 							/>
 							{!onGoal && matchFile.filled && (
