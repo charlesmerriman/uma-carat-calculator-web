@@ -31,6 +31,7 @@ import {
 	galleryMyPosts,
 	galleryPostFetch,
 	galleryPostSetLevel,
+	galleryPostSetSticker,
 	galleryPostTakeDown,
 	galleryVote,
 	planFeedFetch,
@@ -54,6 +55,7 @@ import type {
 	PlanFilters,
 	PlanPost,
 	PlanSort,
+	PlanSticker,
 	PlanVisibility,
 	PlanWindow,
 	VoteChoice,
@@ -93,7 +95,7 @@ export const galleryKeys = {
 	planFeed: (sort: PlanSort, window: PlanWindow, filters: PlanFilters, limit: number) =>
 		[
 			"gallery", "feed", "plans", sort, sort === "top" ? window : null,
-			filters.range, filters.strategies.join(","), filters.spending, filters.sweat, limit,
+			filters.range, filters.strategies.join(","), filters.spending, filters.sweat, filters.sticker, limit,
 		] as const,
 	/**
 	 * One event's community guides, under the same "feed" prefix so a vote,
@@ -388,6 +390,29 @@ export function useSetPostLevel() {
 			}
 			// Your posts show the new level at once, not after their refetch,
 			// so the control never snaps back to the old one.
+			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
+				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
+			)
+			rememberPublished(client, post)
+		},
+	})
+}
+
+/**
+ * Change your own plan post's sticker. The rows on screen take the new
+ * sticker at once (no list waits on a refetch to show it), then the post's
+ * cache takes the answer and the feeds refetch, since a sticker filter may
+ * now leave the post out. The sticker moves no date and no vote.
+ */
+export function useSetPostSticker() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async ({ publicId, sticker }: { publicId: string; sticker: PlanSticker | null }) =>
+			readJson<PlanPost>(await galleryPostSetSticker(publicId, sticker ?? ""), "That didn't save. Try again in a moment."),
+		onSuccess: (post) => {
+			client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) =>
+				feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, sticker: post.sticker ?? null } as GalleryRowBase : row))
+			)
 			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
 				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
 			)

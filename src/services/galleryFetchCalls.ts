@@ -15,6 +15,7 @@ import type {
 	PlanSort,
 	PlanSpending,
 	PlanStrategy,
+	PlanSticker,
 	PlanSweat,
 	PlanVisibility,
 	PlanWindow,
@@ -118,6 +119,7 @@ export function planFeedFetch({
 	if (filters.strategies.length) query.set("strategy", filters.strategies.join(","))
 	if (filters.spending) query.set("spending", filters.spending)
 	if (filters.sweat) query.set("sweat", filters.sweat)
+	if (filters.sticker) query.set("sticker", filters.sticker)
 	return fetch(`${API_URL}/plan-gallery?${query}`, { headers: jsonHeaders() })
 }
 
@@ -136,6 +138,8 @@ export interface PlanPublishBody {
 	strategy: string
 	spending: PlanSpending | ""
 	sweat: PlanSweat | ""
+	/** "" for none. Always sent, so an update can take one off. */
+	sticker: PlanSticker | ""
 	strategies: PlanStrategy[]
 	include_notes: boolean
 	include_income: boolean
@@ -168,6 +172,15 @@ export function galleryPostSetLevel(publicId: string, visibility: PlanVisibility
 		{ visibility, confirm_public_identity: confirmPublicIdentity },
 		"PATCH"
 	)
+}
+
+/**
+ * Change your own plan post's sticker without posting it again (PATCH
+ * /gallery/posts/<id>); "" takes it off. Moves no date. The answer is the
+ * post in full.
+ */
+export function galleryPostSetSticker(publicId: string, sticker: PlanSticker | ""): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { sticker }, "PATCH")
 }
 
 export function galleryPostFetch(publicId: string): Promise<Response> {

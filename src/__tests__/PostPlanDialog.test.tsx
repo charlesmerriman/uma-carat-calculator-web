@@ -29,6 +29,7 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 const FILTERS: PlanFeed["filters"] = {
 	spending: [{ value: "f2p", label: "F2P", meaning: "No purchases" }, { value: "minnow", label: "Minnow", meaning: "Daily Carat Pack only" }],
 	sweat: [{ value: "casual", label: "Casual" }],
+	stickers: [{ value: "advice", label: "Advice Wanted" }, { value: "plan_guide", label: "Guide" }, { value: "oshi", label: "Oshi Player" }],
 	strategies: [{ value: "front", label: "Front" }, { value: "pace", label: "Pace" }, { value: "late", label: "Late" }, { value: "end", label: "End" }],
 	ranges: [],
 }
@@ -42,7 +43,7 @@ const POSTED = {
 	stats: { views: 1, score: 0, comments: 0, copies: 0 }, my_vote: "none",
 	poster: { display_name: "Me", portrait: null, tier_name: null, gallery_style: null },
 	plan: { row_count: 2, pull_count: 400, step_count: 0, lead: [], has_notes: true, has_income: true },
-	spending: "minnow", sweat: "casual", strategies: ["pace"], range: { id: 3, label: "Grand Masters" },
+	spending: "minnow", sweat: "casual", sticker: "oshi", strategies: ["pace"], range: { id: 3, label: "Grand Masters" },
 	rows: [], income: null,
 } as unknown as PlanPost
 
@@ -98,6 +99,7 @@ describe("PostPlanDialog", () => {
 		// Each level says what it means in its own option, before it is picked.
 		expect(screen.getByRole("option", { name: "Minnow - Daily Carat Pack only" })).toBeInTheDocument()
 		expect(screen.getByLabelText(/^Spending level/)).toHaveValue("f2p")
+		fireEvent.change(screen.getByLabelText(/^Sticker/), { target: { value: "advice" } })
 		fireEvent.click(screen.getByLabelText("Late"))
 		fireEvent.click(screen.getByLabelText("Front"))
 		expect(post).toBeDisabled()
@@ -105,7 +107,7 @@ describe("PostPlanDialog", () => {
 		fireEvent.click(post)
 		await waitFor(() => expect(value.postPlan).toHaveBeenCalled())
 		expect(value.postPlan).toHaveBeenCalledWith(7, {
-			caption: "F2P road", strategy: "", spending: "f2p", sweat: "", strategies: ["front", "late"],
+			caption: "F2P road", strategy: "", spending: "f2p", sweat: "", sticker: "advice", strategies: ["front", "late"],
 			include_notes: false, include_income: false, confirm_public_identity: true, as_new: false, visibility: "public",
 		})
 		await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -117,6 +119,7 @@ describe("PostPlanDialog", () => {
 		expect(await screen.findByDisplayValue("Skip until the anniversary")).toBeInTheDocument()
 		expect(screen.getByDisplayValue("Free carats only.")).toBeInTheDocument()
 		expect(screen.getByLabelText(/^Spending level/)).toHaveValue("minnow")
+		expect(screen.getByLabelText(/^Sticker/)).toHaveValue("oshi")
 		expect(screen.getByLabelText("Pace")).toBeChecked()
 		expect(screen.getByText(/Runs up to Grand Masters/)).toBeInTheDocument()
 		// The post had notes and income; this post shows them only if ticked again.
@@ -128,7 +131,7 @@ describe("PostPlanDialog", () => {
 		expect(screen.getByLabelText(/Update my post/)).toBeChecked()
 		fireEvent.click(screen.getByRole("button", { name: "Update post" }))
 		await waitFor(() =>
-			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_income: true, include_notes: false, as_new: false }))
+			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_income: true, include_notes: false, as_new: false, sticker: "oshi" }))
 		)
 	})
 
@@ -144,6 +147,14 @@ describe("PostPlanDialog", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Post to the Library" }))
 		await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ as_new: true, visibility: "public" })))
 		await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Your plan is in the Pull Plan Library.", expect.anything()))
+	})
+
+	it("offers no sticker against an API from before them", async () => {
+		const { stickers: _gone, ...older } = FILTERS
+		vi.mocked(planFeedFetch).mockImplementation(() => json({ ...FEED, filters: older }))
+		renderDialog()
+		await screen.findByLabelText(/^Spending level/)
+		expect(screen.queryByLabelText(/^Sticker/)).toBeNull()
 	})
 
 	it("never asks on a plan that isn't posted", async () => {

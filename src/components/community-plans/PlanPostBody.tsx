@@ -44,6 +44,7 @@ import { ReportDialog } from "../pvp/gallery/ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON, SMALL_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PostedIncome } from "./PostedIncome"
 import { PostLevelControl } from "./PostLevelControl"
+import { StickerControl } from "./PlanSticker"
 
 type Target = Exclude<PlannedBannerTarget, { type: "Empty" }>
 
@@ -202,6 +203,9 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 				</button>
 				{/* The author's own level; an API older than the levels has none. */}
 				{post.is_mine && post.visibility && <PostLevelControl publicId={post.public_id} level={post.visibility} />}
+				{/* The author's sticker, changed here without posting again; an API
+				    older than stickers sends no key, and gets no control. */}
+				{post.is_mine && post.sticker !== undefined && <StickerControl publicId={post.public_id} sticker={post.sticker} />}
 				{post.is_mine ? (
 					confirmTakeDown ? (
 						<span className="flex items-center gap-1.5 text-sm text-gray-300">
