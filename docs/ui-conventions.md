@@ -2342,6 +2342,23 @@ left on both PvP pages; the switch is drawn only for a reader who can open Team 
   match reaches the log goes through `addMatch`: it always counts, and replaces the row's
   figures only when it beat them. A row is saved whole, so Undo after a remove sends the
   row back as it was.
+- **A match file is read in the browser and only the player's side comes out of it**
+  (`utils/gameImport/umadumpTeamTrials.ts`, with the replay decoded by `teamTrialsReplay.ts`).
+  Recognised by shape; refused unless one of its runners is in the Collection by
+  `import_key`. Of the other runners one thing is used and none is kept: where each was at
+  the two Good Positioning marks. Nothing compares the player to the other team, so
+  `opponent_evaluate` is never read. The fixture in `__tests__/fixtures/` is the owner's own
+  match through `notes/team-trials/tools/sanitise_match.py --public` (no ids, no names, the
+  other runners' skill events cut from the replay); a new fixture goes through it too.
+- **One match does three things, each the player's tick** (`MatchFileWindow.tsx`, applied by
+  `hooks/useTrialsMatchFile.ts`): it sets the Current lineup (through the page's own
+  auto-save, with one notice and one Undo), adds itself to the Weekly log (through
+  `addMatch`), and becomes Train next's "From your last match" (`utils/teamTrialsReview.ts`,
+  `MatchReview.tsx`). The match, the lineup it replaced and which matches were logged are
+  kept ON THE DEVICE (`services/trialsMatchStore.ts`, tagged with the account's handle),
+  never on the server. The Collection's import takes a match file beside the veteran file
+  and does the first of the three after the veterans are saved
+  (`services/trialsMatchImport.ts`).
 
 ## Rankings page (`components/rankings/`)
 

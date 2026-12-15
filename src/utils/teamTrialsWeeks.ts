@@ -98,6 +98,16 @@ export function classNumber(className: string | null | undefined): number | null
 }
 
 /**
+ * The account's class by the GAME's name, picked from the game's own classes
+ * (`classNames`, "Class 1" ... "Class 6"): the calculator's "Class 5.5" is
+ * Class 5 here. "" when the account has none.
+ */
+export function gameClassName(className: string | null | undefined, classNames: string[]): string {
+	const own = classNumber(className)
+	return own != null ? classNames.find((name) => classNumber(name) === own) ?? "" : ""
+}
+
+/**
  * How a week ended, in words: "Stayed in Class 6", "Up to Class 6", "Down to
  * Class 5". `class_name` is the class the week was PLAYED in, so a move names
  * the class next to it. Without a class the move is told on its own.

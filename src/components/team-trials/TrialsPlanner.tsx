@@ -17,7 +17,8 @@
  */
 
 import { useMemo, useState } from "react"
-import { ArrowLeftRight, CalendarDays, ChevronsUp, ClipboardCheck, Copy, Dumbbell, Users } from "lucide-react"
+import { ArrowLeftRight, CalendarDays, ChevronsUp, ClipboardCheck, Copy, Dumbbell, FileUp, Undo2, Users } from "lucide-react"
+import { useTrialsMatchFile } from "../../hooks/useTrialsMatchFile"
 import type { TrialsLineups } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
 import { useTeamTrialsWeeks } from "../../services/teamTrialsQueries"
@@ -30,6 +31,7 @@ import {
 	placedCount, removeRunner, sameRaces, setStyle, setTargets, slotAt, slotSubject, teamRating, type GoalMode,
 	type TrialsBook,
 } from "../../utils/teamTrialsLineup"
+import { lastMatchLine, matchPlayedText } from "../../utils/teamTrialsMatch"
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import { TRIALS_RACES, formatPoints, runnersPerRace, runnersText, trialsRace } from "../../utils/teamTrialsRating"
 import { trainGaps, usualLevel } from "../../utils/teamTrialsTrainNext"
@@ -37,6 +39,8 @@ import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
 import { GameButton, GameWindow } from "./gamePieces"
 import { GoalChoice, TargetLetters } from "./GoalChoice"
+import { MatchFileWindow } from "./MatchFileWindow"
+import { MatchReview } from "./MatchReview"
 import { RulesWindow, ScoreCheck } from "./ScoreCheck"
 import { SlotOfferLines } from "./SlotOfferLines"
 import { SlotWindow } from "./SlotWindow"
@@ -59,7 +63,9 @@ function InfoButton({ onClick }: { onClick: () => void }) {
 
 type TabKey = "lineup" | "check" | "train" | "log"
 
-export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups, saveState, className, onLineup }: {
+export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, lineups, saveState, className, onLineup }: {
+	/** The account's handle: whose match the device remembers. */
+	owner: string
 	rules: TeamTrialsRules
 	book: TrialsBook
 	veterans: TrainedUma[]
@@ -81,6 +87,7 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 	const [comparing, setComparing] = useState<{ veteran: TrainedUma; style: TrialsStyle } | null>(null)
 	const [rulesOpen, setRulesOpen] = useState(false)
 	const [confirmingReset, setConfirmingReset] = useState(false)
+	const [readingMatch, setReadingMatch] = useState(false)
 
 	const current = lineups.current
 	// A Goal that holds nothing reads as the Current lineup (the header comment).
@@ -88,14 +95,6 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 	const onGoal = which === "goal"
 	const races = onGoal ? goalRaces : current
 	const save = (next: TrialsRaces) => onLineup(which, next)
-
-	const found = useMemo(() => findings({ rules, races, perRace, book, skillsById }), [rules, races, perRace, book, skillsById])
-	const average = useMemo(() => usualLevel(veterans), [veterans])
-	const gaps = useMemo(
-		() => trainGaps({ rules, races: current, perRace, book, veterans, umas }),
-		[rules, current, perRace, book, veterans, umas]
-	)
-	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])
 
 	// The Weekly log: read here, not in its tab, because the tab's cell shows this week's best.
 	const log = useTeamTrialsWeeks(true)
@@ -110,6 +109,21 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 		() => rules.classes.map((entry) => entry.team_class).sort((a, b) => a - b).map((number) => `Class ${number}`),
 		[rules]
 	)
+
+	// A read match file: what the device remembers of it, and what a Save does.
+	const matchFile = useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, log: log.data ?? null, onLineup })
+
+	const found = useMemo(
+		() => findings({ rules, races, perRace, book, skillsById, lastMatch: matchFile.forAce }),
+		[rules, races, perRace, book, skillsById, matchFile.forAce]
+	)
+
+	const average = useMemo(() => usualLevel(veterans), [veterans])
+	const gaps = useMemo(
+		() => trainGaps({ rules, races: current, perRace, book, veterans, umas }),
+		[rules, current, perRace, book, veterans, umas]
+	)
+	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])
 
 	const openPlace = (place: TrialsPlace) => {
 		// An empty place goes straight to the picker; a filled one opens (or closes) her window.
@@ -128,6 +142,23 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 		if (slotAt(races, place)) setSelected(place)
 		else setPicking(place)
 	}
+	/** From a match review card: to that place on a lineup's board, with her window open. */
+	const showPlace = (kind: TrialsLineupKind, place: TrialsPlace) => {
+		setWhich(kind)
+		setTab("lineup")
+		setPicking(null)
+		setSelected(place)
+	}
+	const showPlaceless = (kind: TrialsLineupKind, next: TabKey) => {
+		setWhich(kind)
+		setTab(next)
+		closeAll()
+	}
+	const matchButton = (
+		<GameButton icon={FileUp} small narrow="Match file" onClick={() => setReadingMatch(true)}>
+			Read a match file
+		</GameButton>
+	)
 	const closeAll = () => {
 		setSelected(null)
 		setPicking(null)
@@ -205,8 +236,25 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 									)
 								}
 								info={info}
+								tools={matchButton}
 								onOpen={openPlace}
 							/>
+							{!onGoal && matchFile.filled && (
+								<p className="g-note">
+									<FileUp aria-hidden="true" />
+									<span>Lineup filled from your match of {matchPlayedText(matchFile.filled.playedAt)}.</span>
+									<GameButton
+										icon={Undo2}
+										small
+										onClick={() => {
+											matchFile.undoFill()
+											setSelected(null)
+										}}
+									>
+										Undo
+									</GameButton>
+								</p>
+							)}
 							{onGoal && (
 								<div className="g-goalbar">
 									<p>
@@ -257,7 +305,26 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 								<TitleBar info={info} />
 							</header>
 							<div className="g-body">
-								<TrainNext gaps={gaps} book={book} average={average} />
+								<TrainNext
+									gaps={gaps}
+									book={book}
+									average={average}
+									review={
+										matchFile.match &&
+										matchFile.review && (
+											<MatchReview
+												match={matchFile.match}
+												rows={matchFile.review}
+												current={current}
+												onStronger={(place) => {
+													onLineup("goal", makeStronger(goalRaces, place, current, book))
+													showPlace("goal", place)
+												}}
+												onOpen={(place) => showPlace("current", place)}
+											/>
+										)
+									}
+								/>
 							</div>
 						</>
 					)}
@@ -275,6 +342,7 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 									runners={runners}
 									classNames={classNames}
 									className={className}
+									tools={matchButton}
 								/>
 							</div>
 						</>
@@ -368,11 +436,28 @@ export function TrialsPlanner({ rules, book, veterans, umas, skillsById, lineups
 					current={{ veteran: pickingVeteran, uma: book.umasById.get(pickingVeteran.uma), style: pickingSlot.style }}
 					other={{ veteran: comparing.veteran, uma: book.umasById.get(comparing.veteran.uma), style: comparing.style }}
 					skillsById={skillsById}
+					lastMatchLine={matchFile.match ? (veteran) => lastMatchLine(matchFile.match as NonNullable<typeof matchFile.match>, veteran) : undefined}
 					onSwap={() => pick(picking, newSlot(comparing.veteran.uma, comparing.style, comparing.veteran.id))}
 					onClose={() => setComparing(null)}
 				/>
 			)}
 			{rulesOpen && <RulesWindow rules={rules} onClose={() => setRulesOpen(false)} />}
+			{readingMatch && (
+				<MatchFileWindow
+					book={matchFile.matchBook}
+					log={log.data ?? null}
+					logged={matchFile.logged}
+					saving={matchFile.saving}
+					onSave={(choice) => {
+						matchFile.apply(choice)
+						setReadingMatch(false)
+						// Land where the first thing ticked shows: the board, else the review. A log-only save stays put.
+						if (choice.lineup) showPlaceless("current", "lineup")
+						else if (choice.review) showPlaceless(which, "train")
+					}}
+					onClose={() => setReadingMatch(false)}
+				/>
+			)}
 			{confirmingReset && (
 				<GameWindow
 					title="Start over from current"

@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest"
+import fixture from "./fixtures/teamTrialsMatch.json"
+import rarities from "./fixtures/teamTrialsMatchSkills.json"
+import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
+import type { CatalogueSkill } from "../types/pvpTeam"
+import { readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
+import { basePoints, knownRunners, lastMatchLine, lineupFromMatch, loggedMatch, makeMatchBook, matchForAce, ordinal } from "../utils/teamTrialsMatch"
+import { matchReview, type ReviewBook } from "../utils/teamTrialsReview"
+
+/**
+ * The match review and the match's other uses, on the owner's match of
+ * 2026-12-11. The catalogue here is made up to fit it: every outfit that ran
+ * is an uma whose site id is its place in the match (1 to 15), every skill
+ * keeps the game's own rarity (fixtures/teamTrialsMatchSkills.json) under a
+ * made-up name, and a veteran's id is her uma's.
+ */
+
+const OWN = fixture.race_start_params_array.flatMap((start) =>
+	start.race_horse_data_array.filter((horse) => horse.team_id === 1).sort((a, b) => a.team_member_id - b.team_member_id)
+)
+const UMAS = OWN.map((horse, at) => makeUma(at + 1, { name: `Uma ${horse.card_id}`, game_id: horse.card_id }))
+const VETERANS = OWN.map((horse, at) => makeVeteran(at + 1, at + 1, { import_key: horse.trained_chara_id }))
+const SKILLS: CatalogueSkill[] = Object.entries(rarities).map(([gameId, rarity]) => ({
+	id: Number(gameId), game_id: Number(gameId), name: `Skill ${gameId}`, description: "", image: null, rarity, tier: null, group_id: null, cost: null,
+}))
+
+const book = (veterans = VETERANS): ReviewBook => ({
+	...makeMatchBook(UMAS, veterans),
+	rules: RULES,
+	skillsByGameId: new Map(SKILLS.map((skill) => [skill.game_id as number, skill])),
+})
+
+async function read(): Promise<TrialsMatch> {
+	const result = await readTeamTrialsMatch(fixture, new Set(OWN.map((horse) => horse.trained_chara_id)), new Date(2026, 11, 11, 1, 35, 7).getTime())
+	if (!result.ok) throw new Error(result.error)
+	return result.match
+}
+
+describe("the match review", () => {
+	it("lists all fifteen, the lowest scorer first", async () => {
+		const rows = matchReview(await read(), book())
+		expect(rows).toHaveLength(15)
+		expect(rows.map((row) => row.runner.total)).toEqual([...rows.map((row) => row.runner.total)].sort((a, b) => a - b))
+		expect(rows[0].runner.total).toBe(40778)
+		expect(rows[14].runner.total).toBe(67740)
+	})
+
+	it("says what the lowest scorer did not take: the plan's worked example", async () => {
+		// Oguri Cap (Christmas), Dirt, 3rd, 40,778: her unique fired, two gold and four white
+		// skills did not, no Strong Start (0.061 s), neither Good Positioning line.
+		const [oguri] = matchReview(await read(), book())
+		expect(oguri).toMatchObject({ index: 0, fired: 11, owned: 17 })
+		expect(oguri.race.key).toBe("dirt")
+		expect(oguri.left.map((line) => [line.kind, line.title, line.points])).toEqual([
+			["gold", "2 gold skills did not fire", 2400],
+			["white", "4 white skills did not fire", 2000],
+			["position", "No Good Positioning, mid-race", 1000],
+			["position", "No Good Positioning, late-race", 1000],
+			["start", "No Strong Start", 1000],
+		])
+		expect(oguri.left[0].note.split(" · ")).toHaveLength(2)
+		expect(oguri.left[2].note).toBe("Behind a Pace runner who isn't yours")
+		expect(oguri.left[4].note).toBe("Left the gate 0.061 s late")
+	})
+
+	it("splits her base points into three piles that add up to her sheet", async () => {
+		const match = await read()
+		for (const row of matchReview(match, book())) {
+			expect(row.placing + row.skills + row.startAndPosition).toBe(basePoints(row.runner))
+		}
+	})
+
+	it("names the team-mate who led her, and a unique that did not fire", async () => {
+		const rows = matchReview(await read(), book())
+		// Long: two of the player's own ran End. The one behind is told which of hers was ahead.
+		const behind = rows.find((row) => row.runner.card === 102101)!
+		expect(behind.left.find((line) => line.kind === "position")?.note).toBe("Behind Uma 100701, your own End runner")
+		// Sakura Bakushin O's unique did not fire (the plan's example): a unique line with its own points.
+		const silent = rows.flatMap((row) => row.left).filter((line) => line.kind === "unique")
+		expect(silent.length).toBeGreaterThan(0)
+		expect(silent.every((line) => /^Her unique, level \d$/.test(line.note) && line.points >= 1500)).toBe(true)
+	})
+
+	it("leaves nothing for a runner who took everything on offer", async () => {
+		const rows = matchReview(await read(), book())
+		// The Mile Ace fired 16 of 16; all she missed was a start and a position line.
+		const top = rows[14]
+		expect(top).toMatchObject({ fired: 16, owned: 16 })
+		expect(top.left.every((line) => line.kind === "position" || line.kind === "start")).toBe(true)
+	})
+
+	it("says nothing about skills for a race whose replay could not be read", async () => {
+		const match = await read()
+		match.races[0].replay = false
+		const rows = matchReview(match, book()).filter((row) => row.race.key === match.races[0].key)
+		expect(rows.every((row) => row.fired === null)).toBe(true)
+		expect(rows.flatMap((row) => row.left).every((line) => line.kind === "position" || line.kind === "start")).toBe(true)
+	})
+})
+
+describe("what else a match becomes", () => {
+	it("fills the Current lineup: each race's runners in order, on the strategy they ran", async () => {
+		const { races, plans } = lineupFromMatch(await read(), book())
+		expect(plans).toBe(0)
+		// The fixture's first race is Medium: uma 1 (the Ace, Front), 2 (Late), 3 (Pace).
+		expect(races.medium).toEqual([
+			expect.objectContaining({ uma: 1, style: "front", trained_uma: 1 }),
+			expect.objectContaining({ uma: 2, style: "late", trained_uma: 2 }),
+			expect.objectContaining({ uma: 3, style: "pace", trained_uma: 3 }),
+		])
+		expect(Object.values(races).flat().filter(Boolean)).toHaveLength(15)
+	})
+
+	it("places a runner who is not in the Collection as a plan", async () => {
+		const match = await read()
+		const some = book(VETERANS.slice(0, 11))
+		const { races, plans } = lineupFromMatch(match, some)
+		expect(plans).toBe(4)
+		expect(knownRunners(match, some)).toBe(11)
+		expect(Object.values(races).flat().filter((slot) => slot && slot.trained_uma == null)).toHaveLength(4)
+	})
+
+	it("becomes one match for the Weekly log, with the top runner and her points", async () => {
+		expect(loggedMatch(await read(), book(), "Class 6")).toEqual({ score: 881171, racesWon: 4, topUma: 10, topScore: 67740, className: "Class 6" })
+	})
+
+	it("feeds the Ace note each runner's base points by veteran, Ace first", async () => {
+		const match = await read()
+		const forAce = matchForAce(match, book(), "2026/12/11")
+		expect(forAce.playedText).toBe("2026/12/11")
+		expect(forAce.races[0]).toEqual({
+			race: "medium",
+			runners: match.races[0].runners.map((runner, at) => ({ veteran: at + 1, base: basePoints(runner) })),
+		})
+	})
+
+	it("says what a veteran did in it, for the compare window", async () => {
+		const match = await read()
+		expect(lastMatchLine(match, VETERANS[3])).toBe("3rd, 40,778 points")
+		expect(lastMatchLine(match, makeVeteran(99, 1, { import_key: 99 }))).toBe("Did not run")
+	})
+
+	it("counts places the way people say them", () => {
+		expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd"])
+	})
+})

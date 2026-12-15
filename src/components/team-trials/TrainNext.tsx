@@ -5,8 +5,12 @@
  * start with both letters (utils/teamTrialsTrainNext.ts).
  *
  * A Team Rank figure and nothing more: the one line at the top says so.
+ *
+ * Once a match has been read the tab opens on "From your last match"
+ * (MatchReview.tsx) instead, with a switch back to the letters.
  */
 
+import { useState, type ReactNode } from "react"
 import { slotSubject, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { formatPoints } from "../../utils/teamTrialsRating"
 import type { TrainGap } from "../../utils/teamTrialsTrainNext"
@@ -84,12 +88,8 @@ function Gap({ gap, book, average }: { gap: TrainGap; book: TrialsBook; average:
 	)
 }
 
-export function TrainNext({ gaps, book, average }: {
-	gaps: TrainGap[]
-	book: TrialsBook
-	/** The player's usual level (utils/teamTrialsTrainNext.ts usualLevel), null with no evaluation on record. */
-	average: number | null
-}) {
+/** The "By letters" view: each race's weakest place against the player's own usual level. */
+function ByLetters({ gaps, book, average }: { gaps: TrainGap[]; book: TrialsBook; average: number | null }) {
 	if (average === null) {
 		return <p className="g-card g-empty">Add a veteran with an evaluation to your Collection and this tab has a level to measure against.</p>
 	}
@@ -102,6 +102,31 @@ export function TrainNext({ gaps, book, average }: {
 				))}
 				{gaps.length === 0 && <p className="g-card g-empty">No slot is far enough under your top fifteen's average to call a gap.</p>}
 			</div>
+		</>
+	)
+}
+
+export function TrainNext({ gaps, book, average, review }: {
+	gaps: TrainGap[]
+	book: TrialsBook
+	/** The player's usual level (utils/teamTrialsTrainNext.ts usualLevel), null with no evaluation on record. */
+	average: number | null
+	/** The last match's review (MatchReview), when one has been read: it shows first, with a switch to the letters. */
+	review?: ReactNode
+}) {
+	const [view, setView] = useState<"match" | "letters">("match")
+	if (!review) return <ByLetters gaps={gaps} book={book} average={average} />
+	return (
+		<>
+			<div className="g-seg" role="group" aria-label="Train next">
+				<button type="button" aria-pressed={view === "match"} onClick={() => setView("match")}>
+					From your last match
+				</button>
+				<button type="button" aria-pressed={view === "letters"} onClick={() => setView("letters")}>
+					By letters
+				</button>
+			</div>
+			{view === "match" ? review : <ByLetters gaps={gaps} book={book} average={average} />}
 		</>
 	)
 }

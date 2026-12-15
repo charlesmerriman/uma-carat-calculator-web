@@ -12,7 +12,7 @@ import { Plus } from "lucide-react"
 import type { TrialsWeek } from "../../types/teamTrials"
 import { formatDate } from "../../utils/dateFormat"
 import { formatPoints } from "../../utils/teamTrialsRating"
-import { MATCH_SCORE_MAX, RACES_PER_MATCH, classNumber, recentWeeks, type LoggedMatch } from "../../utils/teamTrialsWeeks"
+import { MATCH_SCORE_MAX, RACES_PER_MATCH, gameClassName, recentWeeks, type LoggedMatch } from "../../utils/teamTrialsWeeks"
 import { GameButton, GameWindow } from "./gamePieces"
 
 /** A runner "Top runner" can name: a trainee's id and her name. */
@@ -40,9 +40,7 @@ export function MatchWindow({ thisWeek, weeks, runners, classNames, className, s
 	onAdd: (week: string, match: LoggedMatch) => void
 	onClose: () => void
 }) {
-	// The account's class by the game's own name: the calculator's "Class 5.5" is Class 5 here.
-	const ownNumber = classNumber(className)
-	const ownClass = ownNumber != null ? classNames.find((name) => classNumber(name) === ownNumber) ?? "" : ""
+	const ownClass = gameClassName(className, classNames)
 
 	const [week, setWeek] = useState(thisWeek)
 	const [played, setPlayed] = useState(ownClass)
