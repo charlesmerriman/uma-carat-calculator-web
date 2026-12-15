@@ -552,6 +552,97 @@
 		}
 	}
 
+	/* ---- Chapter headings (guideStyles.ts CHAPTER) ----------------------------
+	   One heading for every chapter of the guide, larger than the labels it
+	   replaced. The bar beside it says whose chapter it is: the theme's accent
+	   for the whole team's, the style's colour for a style's (its pane sets
+	   --ch). A jump lands it clear of the pinned rows above. */
+	.pvp-chapter {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 800;
+		line-height: 1.2;
+		color: var(--color-gray-50);
+		scroll-margin-top: calc(var(--pvp-below-tabs, 3.5rem) + 4.5rem);
+	}
+
+	.pvp-chapter::before {
+		width: 0.3rem;
+		height: 1.2em;
+		flex: none;
+		border-radius: 2px;
+		background: var(--ch, var(--color-brand));
+		content: "";
+	}
+
+	/* ---- Jump links (PvpGuideView.tsx, JumpLinks) -----------------------------
+	   Beside the style tabs in their pinned row, only with room for both (a
+	   wide window); a phone never draws them. */
+	.pvp-stylerow {
+		container: pvp-stylerow / inline-size;
+	}
+
+	.pvp-stylerow__line {
+		display: flex;
+		align-items: stretch;
+		gap: 0.5rem;
+	}
+
+	.pvp-stylerow__line > [role="tablist"] {
+		min-width: 0;
+		flex: 1 1 auto;
+	}
+
+	.pvp-jump {
+		display: none;
+	}
+
+	@container pvp-stylerow (min-width: 46rem) {
+		.pvp-jump {
+			display: flex;
+			flex: none;
+			align-items: center;
+			gap: 0.15rem;
+			padding: 0.25rem 0.35rem 0.25rem 0.85rem;
+			border: 1px solid var(--color-gray-700);
+			border-radius: 0.75rem;
+			background: color-mix(in oklab, var(--color-gray-800) 60%, var(--color-gray-900));
+		}
+	}
+
+	.pvp-jump__label {
+		margin-right: 0.45rem;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-jump button {
+		padding: 0.35rem 0.8rem;
+		border-radius: 0.5rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-200);
+		transition: background-color 120ms;
+	}
+
+	.pvp-jump button:hover {
+		background: color-mix(in oklab, var(--color-gray-700) 60%, transparent);
+	}
+
+	/* The chapter the reader is in: a thin edge in the style's colour. */
+	.pvp-jump button[aria-current] {
+		background: var(--color-gray-700);
+		box-shadow: inset 0 -3px 0 var(--ch, var(--color-brand));
+		font-weight: 800;
+		color: var(--color-gray-50);
+	}
+
 	/* ---- The style ranking (GuideBand.tsx, RankingLine) -----------------------
 	   One line from 40rem of room: every step one width, the steps that sit
 	   close sharing a box, a clear gap splitting the boxes with its mark in the
