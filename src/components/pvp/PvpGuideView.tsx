@@ -29,8 +29,7 @@ import { CHAPTER, PARAGRAPH, SECTION } from "./guideStyles"
 import { AlternateCard, AnyTypeLine, InlineNote, NoteOnlyTile, SkillCell, SkillMention, UmaMention, SupportTile, SwapInCard, UmaTile } from "./PvpTiles"
 import { recalledDeckBudget, rememberDeckBudget } from "../../services/pvpPageMemory"
 import { parseSlotNote, type DeckStatType } from "../../utils/deckNotes"
-import { CARD_TYPE_ICONS } from "../../utils/cardTypeIcons"
-import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
+import { CardTypeTally } from "./CardTypeTally"
 import { SkillMentionsContext, UmaMentionsContext } from "./skillMentionsContext"
 import {
 	ALL_STYLES_LABEL,
@@ -270,37 +269,17 @@ function DeckGrid({ deck, showLabel, tools, change, scenarioName, onUse }: {
 	)
 }
 
-/** The tally's order: the game's stat order, then Friend and Group. */
-const MIX_ORDER = ["speed", "stamina", "power", "guts", "wit", "friend", "group"]
-
 /**
- * How many cards of each type a deck holds (its main cards, not the "or"s),
- * as the type's icon and a count: "[Speed] 2 [Guts] 1 [Wit] 2 [Group] 1".
- * Then "Use this deck", as a tint and an edge.
+ * The deck's card-type tally (CardTypeTally, its main cards, not the "or"s),
+ * then "Use this deck", as a tint and an edge.
  */
 function DeckTools({ deck, onUse }: { deck: PvpDeck; onUse?: () => void }) {
-	const counts = new Map<string, number>()
-	const seenSlots = new Set<number>()
-	for (const row of deck.slots) {
-		// A slot's first row is its card, the rest its alternatives (as DeckGrid reads them).
-		if (seenSlots.has(row.slot)) continue
-		seenSlots.add(row.slot)
-		const type = row.support_card?.card_type
-		if (type && CARD_TYPE_ICONS[type]) counts.set(type, (counts.get(type) ?? 0) + 1)
-	}
-	const mix = MIX_ORDER.filter((type) => counts.has(type))
+	// A slot's first row is its card, the rest its alternatives (as DeckGrid reads them).
+	const mains = new Map<number, PvpDeckSlot>()
+	for (const row of deck.slots) if (!mains.has(row.slot)) mains.set(row.slot, row)
 	return (
 		<div className="pvp-decktools">
-			{mix.length > 0 && (
-				<ul className="pvp-mix" aria-label="Card types in this deck">
-					{mix.map((type) => (
-						<li key={type}>
-							<img src={CARD_TYPE_ICONS[type]} alt={CARD_TYPE_LABELS[type]} />
-							{counts.get(type)}
-						</li>
-					))}
-				</ul>
-			)}
+			<CardTypeTally types={[...mains.values()].map((row) => row.support_card?.card_type)} />
 			{onUse && (
 				<button
 					type="button"

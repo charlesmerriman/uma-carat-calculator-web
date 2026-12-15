@@ -15,7 +15,7 @@
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { ChevronDown, Handshake, Heart, Plus, UserPlus, X } from "lucide-react"
+import { ChevronDown, ChevronUp, Handshake, Heart, Plus, UserPlus, X } from "lucide-react"
 import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { MEMBER_STYLES, PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../utils/pvpTeams"
 import { aptitudeKeysForEvent, aptitudeLetter } from "../../utils/courseAptitude"
@@ -25,6 +25,8 @@ import type { ReleaseCheck } from "../../hooks/useCardReleases"
 import type { CatalogueSupportCard, CatalogueUma, MemberStyle, PvpTeamMember } from "../../types/pvpTeam"
 import { CardDropSlot, DraggableCard, UmaDropSpot } from "./CardDrag"
 import { FramedUma } from "../FramedUma"
+import { CardTypeTally } from "./CardTypeTally"
+import { splitOutfit } from "../../utils/umaName"
 import { DebufferMark } from "./DebufferMark"
 import { FramedCard, type FramedCardArt } from "../FramedCard"
 import { VeteranPicker } from "../collection/VeteranPicker"
@@ -67,6 +69,8 @@ export interface TeamGridProps {
 	 */
 	onDebufferChange?: (position: number, debuffer: boolean) => void
 	onClearUma: (position: number) => void
+	/** Move the uma at `position` up (-1) or down (1), trading places (moveMember). Omitted: no arrows. */
+	onMoveUma?: (position: number, by: -1 | 1) => void
 	onClearCard: (position: number, slot: number) => void
 	/** A guide deck being dealt (TeamBuilder's "Use this deck"); none elsewhere. */
 	deal?: DeckDeal
@@ -87,25 +91,21 @@ const DEAL_STEP = 0.12
 const DEAL_RISE = 28
 
 /**
- * Two layouts, as Tailwind classes so a breakpoint can switch them.
+ * Two layouts (pvp.css "My team"), switched by the team's own width.
  *
- * From `sm:` the row is ONE line: the portrait is a little wider than a card
- * so it reads as the row's subject, and at 1.35fr its square is as tall as a
- * 1fr card at 3:4 (1.33), so the row's tops and bottoms line up. The 2px
- * column is the divider before the borrowed card.
+ * From 40rem of team the portrait is a plate on the left, as tall as the
+ * header and the row of cards beside it, and the cards are ONE line, the 2px
+ * column the divider before the borrowed card.
  *
- * Below `sm:` that line made seven ~40px tiles per uma, too small to tell the
+ * Narrower, that line made seven ~40px tiles per uma, too small to tell the
  * cards apart. A phone gets a large portrait with the six cards 3x2 beside
- * it: the portrait spans both card rows, and at 2.7fr its square is about as
- * tall as two 1fr cards at 3:4 (2 x 1.33, plus the gap). The divider goes; the
- * borrowed card keeps its handshake badge, which is what marks it anyway.
+ * it: the portrait at 2.7fr is about as tall as two 1fr cards at 3:4 (2 x
+ * 1.33, plus the gap). The divider goes; the borrowed card keeps its
+ * handshake badge, which is what marks it anyway.
  */
-const ROW_GRID =
-	"grid-cols-[minmax(0,2.7fr)_repeat(3,minmax(0,1fr))] sm:grid-cols-[minmax(0,1.35fr)_repeat(5,minmax(0,1fr))_2px_minmax(0,1fr)]"
-
 export function TeamGrid(props: TeamGridProps) {
 	return (
-		<div className="flex flex-col gap-3" aria-label="Your team">
+		<div className="pvp-team flex flex-col gap-3" aria-label="Your team">
 			{POSITIONS.map((position) => (
 				<MemberPanel key={position} position={position} {...props} />
 			))}
@@ -126,6 +126,7 @@ function MemberPanel({
 	onStyleChange,
 	onDebufferChange,
 	onClearUma,
+	onMoveUma,
 	onClearCard,
 	deal,
 	veterans,
@@ -227,25 +228,55 @@ function MemberPanel({
 		)
 	}
 
+	const number = (
+		<span className="pvp-member__num" aria-hidden="true">
+			{position + 1}
+		</span>
+	)
+	const { base, outfit } = splitOutfit(umaLabel)
+	const canMove = (by: -1 | 1) => position + by >= 0 && position + by < PVP_TEAM_SIZE
+
 	return (
-		<section className="card-panel p-2.5 sm:p-3" aria-label={umaLabel}>
-			{/* mb-6: the big tile's layered ears (a sixth of it, FramedUma) rise into this gap. */}
-			<header className={`${uma?.portrait_layers ? "mb-6" : "mb-2.5"} flex items-center gap-2`}>
-				<span
-					className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-black"
-					aria-hidden="true"
-				>
-					{position + 1}
-				</span>
-				<div className="min-w-0 flex-1">
-					<h3 className="truncate text-sm font-semibold text-gray-100">
+		// The 2026-12-15 restyle (pvp.css "My team"): no colours of her own, her
+		// portrait on an inset plate. From 40rem of team the plate is a column
+		// on the left and the header and cards share the right; narrower (a
+		// phone) the header runs across the top and the portrait sits beside
+		// her cards, three by two. data-layers: her ears rise above the
+		// portrait, so the stylesheet leaves them room.
+		<section className="card-panel pvp-member" aria-label={umaLabel} data-layers={uma?.portrait_layers ? "" : undefined}>
+			<div className="pvp-member__plate">
+				{number}
+				{/* Dropping an uma here swaps her in and keeps the deck, like Replace. */}
+				<UmaDropSpot position={position} className="min-w-0">
+					<Tile
+						art={uma?.portrait ?? uma?.image ?? null}
+						layers={uma?.portrait_layers}
+						framed
+						large
+						page={{ href: pages.uma(member.uma), name: umaLabel, hover: hoverCardProps("uma", member.uma, { ring: ringFor(course, member.style) }) }}
+						flag={releaseFor?.("uma", member.uma)}
+						favorite={isFavorite?.(member.uma) ?? false}
+						label={`Change uma ${position + 1}: ${umaLabel}`}
+						onClick={() => onPickUma(position)}
+						empty={null}
+					/>
+				</UmaDropSpot>
+			</div>
+
+			{/* A grid of named areas, so a phone can put the tally and the style
+			    on a second line under her name and the arrows beside it. */}
+			<header className="pvp-member__head">
+				{number}
+				<div className="pvp-member__who">
+					<h3 className="pvp-member__name">
 						{/* Her tile opens the picker, so her name opens her card: it
 						    rings what this race asks of her at the style she runs. */}
 						<PageName
 							href={pages.uma(member.uma)}
-							name={umaLabel}
+							name={base}
 							hover={hoverCardProps("uma", member.uma, { ring: ringFor(course, member.style) })}
 						/>
+						{outfit && <span className="pvp-member__outfit">{" "}{outfit}</span>}
 					</h3>
 					{course && uma && (
 						<AptitudeLetters
@@ -265,12 +296,15 @@ function MemberPanel({
 						/>
 					)}
 				</div>
-				<label className="relative shrink-0">
+				<div className="pvp-member__tally">
+					<CardTypeTally types={member.cards.map((entry) => cardsById.get(entry.support_card)?.card_type)} small />
+				</div>
+				<label className="pvp-member__style relative">
 					<span className="sr-only">Running style for {umaLabel}</span>
 					<select
 						value={member.style}
 						onChange={(change) => onStyleChange(position, change.target.value as MemberStyle)}
-						className="cursor-pointer appearance-none rounded-full border border-gray-600 bg-gray-900 py-1 pl-3 pr-7 text-xs font-semibold text-brand outline-none transition hover:border-gray-500 focus-visible:border-brand"
+						className="cursor-pointer appearance-none rounded-lg border border-gray-500 bg-(--card-fill) py-1.5 pl-3 pr-7 text-xs font-extrabold text-gray-50 outline-none transition hover:border-gray-400 focus-visible:border-brand"
 					>
 						{MEMBER_STYLES.map((style) => (
 							<option key={style} value={style}>
@@ -280,57 +314,57 @@ function MemberPanel({
 					</select>
 					<ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
 				</label>
-				{onDebufferChange ? (
-					// The debuffer toggle (owner, 2026-12-10: beside the style). On,
-					// it is the guides' "D" itself; off, the same letter in outline.
-					<button
-						type="button"
-						aria-pressed={member.is_debuffer === true}
-						aria-label={`Debuffer: ${umaLabel}`}
-						title="Debuffer"
-						onClick={() => onDebufferChange(position, member.is_debuffer !== true)}
-						className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full outline-none transition hover:bg-gray-700 focus-visible:ring-2 focus-visible:ring-brand"
-					>
-						{member.is_debuffer ? (
-							<DebufferMark />
-						) : (
-							<span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded border border-gray-500 text-[9px] font-bold text-gray-300">
-								D
-							</span>
-						)}
-					</button>
-				) : (
-					member.is_debuffer && <DebufferMark />
+				<span className="pvp-member__deb">
+					{onDebufferChange ? (
+						// The debuffer toggle (owner, 2026-12-10: beside the style). On,
+						// it is the guides' "D" itself; off, the same letter in outline.
+						<button
+							type="button"
+							aria-pressed={member.is_debuffer === true}
+							aria-label={`Debuffer: ${umaLabel}`}
+							title="Debuffer"
+							onClick={() => onDebufferChange(position, member.is_debuffer !== true)}
+							className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full outline-none transition hover:bg-gray-700 focus-visible:ring-2 focus-visible:ring-brand"
+						>
+							{member.is_debuffer ? (
+								<DebufferMark />
+							) : (
+								<span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded border border-gray-500 text-[9px] font-bold text-gray-300">
+									D
+								</span>
+							)}
+						</button>
+					) : (
+						member.is_debuffer && <DebufferMark />
+					)}
+				</span>
+				{onMoveUma && (
+					// Up and down: she trades places with the uma above or below,
+					// each keeping her deck (the team's ask: no way to reorder).
+					// An end of the team has nowhere to go, so its arrow is off.
+					<span className="pvp-move" role="group" aria-label={`Move ${umaLabel}`}>
+						<button type="button" aria-label={`Move ${umaLabel} up`} title="Move up" disabled={!canMove(-1)} onClick={() => onMoveUma(position, -1)}>
+							<ChevronUp aria-hidden="true" />
+						</button>
+						<button type="button" aria-label={`Move ${umaLabel} down`} title="Move down" disabled={!canMove(1)} onClick={() => onMoveUma(position, 1)}>
+							<ChevronDown aria-hidden="true" />
+						</button>
+					</span>
 				)}
 				<button
 					type="button"
 					aria-label={`Remove ${umaLabel} from the team`}
 					title="Remove from the team"
 					onClick={() => onClearUma(position)}
-					className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
+					className="pvp-member__remove flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
 				>
 					<X className="h-4 w-4" />
 				</button>
 			</header>
 
-			<div className={`grid items-start gap-1.5 sm:gap-2 ${ROW_GRID}`}>
-				{/* Dropping an uma here swaps her in and keeps the deck, like Replace. */}
-				<UmaDropSpot position={position} className="row-span-2 min-w-0 sm:row-span-1">
-					<Tile
-						art={uma?.portrait ?? uma?.image ?? null}
-						layers={uma?.portrait_layers}
-						framed
-						large
-						page={{ href: pages.uma(member.uma), name: umaLabel, hover: hoverCardProps("uma", member.uma, { ring: ringFor(course, member.style) }) }}
-						flag={releaseFor?.("uma", member.uma)}
-						favorite={isFavorite?.(member.uma) ?? false}
-						label={`Change uma ${position + 1}: ${umaLabel}`}
-						onClick={() => onPickUma(position)}
-						empty={null}
-					/>
-				</UmaDropSpot>
+			<div className="pvp-member__cards">
 				{OWNED_SLOTS.map(cardTile)}
-				<span className="hidden self-stretch rounded-full bg-gray-600 sm:block" aria-hidden="true" />
+				<span className="pvp-member__divider" aria-hidden="true" />
 				{cardTile(PVP_BORROW_SLOT)}
 			</div>
 		</section>

@@ -1759,4 +1759,273 @@
 			gap: 0.5rem;
 		}
 	}
+
+
+	/* ---- My team (TeamGrid.tsx, MemberPanel) ----------------------------------
+	   No colours of her own (the team: they did not blend): her portrait on an
+	   inset plate with her number, her name in the display face with the
+	   outfit beside it, then the deck's card-type tally, her style, the
+	   debuffer toggle, the up and down arrows, and Remove. From 40rem of team
+	   the plate is a column on the left; narrower, the header runs across the
+	   top on two lines and the portrait sits beside the cards, three by two. */
+	.pvp-team {
+		container: pvp-team / inline-size;
+	}
+
+	.pvp-member {
+		display: grid;
+		grid-template-columns: minmax(0, 2.7fr) minmax(0, 3fr);
+		grid-template-areas:
+			"head head"
+			"plate cards";
+		gap: 0.625rem 0.375rem;
+		padding: 0.625rem;
+	}
+
+	/* Her layered ears rise a sixth of the portrait above it: room for them. */
+	.pvp-member[data-layers] {
+		row-gap: 1.5rem;
+	}
+
+	.pvp-member__plate {
+		position: relative;
+		grid-area: plate;
+		min-width: 0;
+	}
+
+	.pvp-member__num {
+		display: grid;
+		width: 1.5rem;
+		height: 1.5rem;
+		flex: none;
+		place-items: center;
+		border: 1px solid var(--color-gray-500);
+		border-radius: 999px;
+		background: var(--card-fill);
+		font-family: var(--font-display);
+		font-size: 0.8125rem;
+		font-weight: 800;
+		line-height: 1;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-member__plate > .pvp-member__num {
+		display: none;
+	}
+
+	/* Phone: "1 | name ... | arrows | x" over "  | tally | style | D". */
+	.pvp-member__head {
+		display: grid;
+		grid-area: head;
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		grid-template-areas:
+			"num who move remove"
+			"num tally style deb";
+		align-items: center;
+		gap: 0.4rem 0.5rem;
+		min-width: 0;
+	}
+
+	.pvp-member__head > .pvp-member__num {
+		grid-area: num;
+		align-self: start;
+	}
+
+	.pvp-member__who {
+		grid-area: who;
+		min-width: 0;
+	}
+
+	.pvp-member__tally {
+		grid-area: tally;
+		min-width: 0;
+	}
+
+	.pvp-member__style {
+		grid-area: style;
+		justify-self: end;
+	}
+
+	.pvp-member__deb {
+		display: flex;
+		grid-area: deb;
+		justify-content: center;
+	}
+
+	.pvp-member__head > .pvp-move {
+		grid-area: move;
+		justify-self: end;
+	}
+
+	.pvp-member__remove {
+		grid-area: remove;
+	}
+
+	.pvp-member__name {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: 0.5rem;
+		font-family: var(--font-display);
+		font-size: 1.125rem;
+		font-weight: 800;
+		line-height: 1.2;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-member__outfit {
+		font-family: var(--font-sans);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-mix--sm {
+		gap: 0.6rem;
+	}
+
+	.pvp-mix--sm li {
+		gap: 0.2rem;
+		font-size: 0.9375rem;
+	}
+
+	.pvp-mix--sm img {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+
+	.pvp-member__cards {
+		display: grid;
+		grid-area: cards;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		align-items: start;
+		gap: 0.375rem;
+		min-width: 0;
+	}
+
+	.pvp-member__divider {
+		display: none;
+	}
+
+	/* Up and down, as one small control. */
+	.pvp-move {
+		display: inline-flex;
+		flex: none;
+		overflow: hidden;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.5rem;
+		background: var(--card-fill);
+	}
+
+	.pvp-move button {
+		display: grid;
+		width: 1.75rem;
+		height: 1.75rem;
+		place-items: center;
+		color: var(--color-gray-100);
+		transition: background-color 0.15s;
+	}
+
+	.pvp-move button + button {
+		border-left: 1px solid var(--color-gray-600);
+	}
+
+	.pvp-move button:hover:not(:disabled) {
+		background: var(--color-gray-700);
+	}
+
+	/* An end of the team has nowhere to go: the arrow goes grey, not faint. */
+	.pvp-move button:disabled {
+		color: var(--color-gray-500);
+		cursor: default;
+	}
+
+	.pvp-move svg {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	@container pvp-team (min-width: 40rem) {
+		.pvp-member {
+			grid-template-columns: 9.25rem minmax(0, 1fr);
+			grid-template-areas:
+				"plate head"
+				"plate cards";
+			gap: 0.6rem 0;
+			padding: 0;
+		}
+
+		.pvp-member[data-layers] {
+			row-gap: 0.6rem;
+		}
+
+		.pvp-member__plate {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 1.75rem 0.9rem 0.9rem;
+			border-right: 1px solid var(--pvp-edge);
+			border-radius: 0.75rem 0 0 0.75rem;
+			background: var(--pvp-inset);
+		}
+
+		.pvp-member__plate > .pvp-member__num {
+			display: grid;
+			position: absolute;
+			top: 0.5rem;
+			left: 0.5rem;
+		}
+
+		.pvp-member__plate > :last-child {
+			width: 100%;
+		}
+
+		/* Two lines to 50rem, as on a phone but with the number on the
+		   plate: one line squeezed a name like "Kitasan Black" onto two. */
+		.pvp-member__head {
+			grid-template-columns: minmax(0, 1fr) auto auto;
+			grid-template-areas:
+				"who move remove"
+				"tally style deb";
+			column-gap: 0.75rem;
+			padding: 0.7rem 0.75rem 0 0.9rem;
+		}
+
+		.pvp-member__head > .pvp-member__num {
+			display: none;
+		}
+
+		.pvp-member__name {
+			font-size: 1.25rem;
+		}
+
+		.pvp-member__cards {
+			grid-template-columns: repeat(5, minmax(0, 1fr)) 2px minmax(0, 1fr);
+			gap: 0.5rem;
+			padding: 0 0.9rem 0.8rem;
+		}
+
+		.pvp-member__divider {
+			display: block;
+			align-self: stretch;
+			border-radius: 999px;
+			background: var(--color-gray-600);
+		}
+	}
+
+	/* From 50rem one line: name, tally, style, D, arrows, x. */
+	@container pvp-team (min-width: 50rem) {
+		.pvp-member__head {
+			grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
+			grid-template-areas: "who tally style deb move remove";
+		}
+	}
+
+	/* A team's tab: its name, then its three faces. */
+	.pvp-teamfaces {
+		display: inline-flex;
+		flex: none;
+		gap: 2px;
+		padding-top: 0.2rem;
+	}
 }
