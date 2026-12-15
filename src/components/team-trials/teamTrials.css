@@ -371,7 +371,8 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 @media (min-width: 1024px) { .g-check { flex-direction: row; align-items: flex-start; } .g-check > section { flex: 1; min-width: 0; } .g-rules { width: 21.5rem; flex: none; } }
 .g-group { padding-top: 0.75rem; }
 .g-group + .g-group { border-top: 2px dotted #e3d5b8; }
-.g-find { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) 5.4rem 8.8rem; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem 0.6rem; }
+/* The figure's column grows to its caption ("Team Rank for now"), which never wraps: a fixed width let it run into the text. */
+.g-find { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) minmax(5.4rem, max-content) 8.8rem; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem 0.6rem; }
 .g-find + .g-find { border-top: 2px solid #f3eee4; }
 .g-find__who { display: flex; gap: 0.3rem; padding-top: 0.35rem; }
 .g-find__text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
@@ -589,7 +590,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-slot .g-fig__x { position: static; margin: 0; }
 	.g-col__foot { flex-wrap: wrap; justify-content: center; gap: 0.15rem 0.4rem; }
 	.g-col__foot b { margin-left: 0; }
-	.g-find { grid-template-columns: 7.4rem minmax(0, 1fr) 5.6rem; }
+	.g-find { grid-template-columns: 7.4rem minmax(0, 1fr) minmax(5.6rem, max-content); }
 	.g-find .g-btn { grid-column: 2 / -1; width: auto; justify-self: start; }
 	.g-match__races { grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; }
 }

@@ -2335,6 +2335,12 @@ switch that puts the page, the bar's switch and the Rankings tab back behind ear
 - **Skills per slot are an optional input** (`SkillGates`). Until the API reads which slots a
   skill can fire in, every skill on record counts, and the "Skills that cannot fire" group,
   the tab's tag and the compare's "can fire here" rows stay undrawn.
+- **The picker lists veterans by skill points on offer first.** `TrialsPlanner` hands
+  `TrialsPicker` its `sorts` ("Skill points on offer in <race>", the default; "Team Rank in
+  <race>" is the picker's own and stays the second) and a `cardExtra` line under each card's
+  Team Rank figure ("20,700 on offer here"; "Skills not on record" for a hand entry, which
+  sorts under everyone with skills). The offers are `slotOffer`'s totals, worked out once when
+  the picker opens.
 - **Compare is the player's own move.** The picker's "Compare with ..." opens `CompareWindow`
   over the picker (`GameWindow`'s `covered` keeps the picker mounted and undrawn); the page
   never opens it, it never says which of the two is better, and "Swap her in" is `placeRunner`,
