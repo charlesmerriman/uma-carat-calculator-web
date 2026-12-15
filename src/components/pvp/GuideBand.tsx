@@ -15,12 +15,11 @@
  */
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react"
-import { Users } from "lucide-react"
 import { MarkdownContent } from "../info/MarkdownContent"
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { InlineNote, SkillMention, UmaMention } from "./PvpTiles"
-import { HEADING, PARAGRAPH, SECTION, SUBHEADING } from "./guideStyles"
+import { CHAPTER, PARAGRAPH, SECTION, SUBHEADING } from "./guideStyles"
 import { useUmaMentions } from "./skillMentionsContext"
 import { umaStepName } from "../../utils/remarkHighlight"
 import { STYLE_LABELS, compPlaceColor, compPlaceLetter, parseStyleRanking, parseTeamComp, styleColor, umasByStars, type RankingStep } from "../../utils/pvpGuide"
@@ -407,7 +406,7 @@ function Stats({ rows }: { rows: PvpStatConfig[] }) {
 	const plain = rows.length === 1 && rows[0].style === "everyone" && !rows[0].label && !rows[0].footnote
 	return (
 		<div aria-labelledby="pvp-stats" role="group" className="pvp-stats">
-			<h3 id="pvp-stats" className={HEADING}>Recommended stats</h3>
+			<h3 id="pvp-stats" className={CHAPTER}>Recommended stats</h3>
 			{plain ? <StatTiles row={rows[0]} /> : <StatTable rows={rows} />}
 			{footnotes.length > 0 && (
 				<ul className="mt-2 space-y-0.5 border-t border-gray-700/70 pt-2 text-xs text-gray-400">
@@ -456,10 +455,7 @@ function CompPlaces({ text }: { text: string }) {
 function TeamComps({ guide, className = "" }: { guide: PvpGuide; className?: string }) {
 	return (
 		<div role="group" aria-labelledby="pvp-team-comps" className={className}>
-			<h3 id="pvp-team-comps" className={`flex items-center gap-1.5 ${HEADING}`}>
-				<Users className="h-4 w-4" />
-				Team comps
-			</h3>
+			<h3 id="pvp-team-comps" className={CHAPTER}>Team comps</h3>
 			<ul className="mt-2 space-y-1.5 text-sm text-gray-300">
 				{guide.team_comps.map((comp, index) => (
 					<li key={index} className="flex items-center gap-2.5">
@@ -522,7 +518,7 @@ export function GuideBand({ guide, active, onStyleChange }: {
 		>
 			{steps.length > 0 && (
 				<>
-					<h3 id="pvp-ranking" className={HEADING}>Style ranking</h3>
+					<h3 id="pvp-ranking" className={CHAPTER}>Style ranking</h3>
 					<RankingLine guide={guide} steps={steps} active={active} onStyleChange={onStyleChange} />
 				</>
 			)}

@@ -17,7 +17,7 @@
 
 import { Link } from "react-router-dom"
 import { useSkillsPreview } from "../../hooks/useSkillsPreview"
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { Construction, Eye, Layers } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { MarkdownContent } from "../info/MarkdownContent"
@@ -25,7 +25,7 @@ import { GuideComments } from "./GuideComments"
 import { useIsCommunityGuide } from "./communityGuideContext"
 import { GuideBand } from "./GuideBand"
 import { AllStylesPreview } from "./AllStylesPreview"
-import { HEADING, PARAGRAPH, SECTION, SUBHEADING } from "./guideStyles"
+import { CHAPTER, PARAGRAPH, SECTION } from "./guideStyles"
 import { AlternateCard, AnyTypeLine, InlineNote, NoteOnlyTile, SkillCell, SkillMention, UmaMention, Stars, SupportTile, SwapInCard, UmaTile } from "./PvpTiles"
 import { recalledDeckBudget, rememberDeckBudget } from "../../services/pvpPageMemory"
 import { parseSlotNote, type DeckStatType } from "../../utils/deckNotes"
@@ -144,7 +144,7 @@ function SkillCategories({ rows }: { rows: PvpSkillRecommendation[] }) {
 function RecommendedSkills({ rows }: { rows: PvpSkillRecommendation[] }) {
 	return (
 		<section aria-label="Recommended skills">
-			<h4 className={SUBHEADING}>Recommended skills</h4>
+			<h4 className={CHAPTER} data-chapter="Skills">Recommended skills</h4>
 			<SkillCategories rows={rows} />
 		</section>
 	)
@@ -380,7 +380,7 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	return (
 		<div>
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-				<h4 className={SUBHEADING}>Example decks</h4>
+				<h4 className={CHAPTER} data-chapter="Decks">Example decks</h4>
 				{ladder.length > 1 && (
 					<div role="group" aria-label="Deck budget" className="inline-flex flex-wrap gap-0.5 rounded-lg border border-gray-700 bg-gray-900 p-0.5">
 						{[...ladder.map((deck) => deck.label), ALL_DECKS].map((label, index) => {
@@ -555,7 +555,7 @@ function StylePane({ guide, style, budget, onBudget, event, onUseDeck }: {
 		<div className="@container flex flex-col gap-4">
 			{umas.length > 0 && (
 				<div>
-					<h4 className={SUBHEADING}>Recommended umas</h4>
+					<h4 className={CHAPTER} data-chapter="Umas">Recommended umas</h4>
 					<UmaStarRows
 						groups={umasByStars(umas)}
 						renderTile={(row) => (
@@ -637,6 +637,61 @@ function StyleTabs({ styles, active, onChange, label, ranks }: {
 	)
 }
 
+/**
+ * The style's chapters (Umas, Skills, Decks) as links in the pinned style row
+ * (the 2026-12-15 restyle), the one the reader is in marked. Drawn only with
+ * room for them beside the tabs (pvp.css), so not on a phone. A chapter the
+ * style lacks gets no link. The headings carry `data-chapter`; found inside
+ * this style's pane, never by id, since a community guide can be on the page
+ * beside the site's.
+ */
+function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | null>; style: PvpStyleTab }) {
+	const navRef = useRef<HTMLElement>(null)
+	const [names, setNames] = useState<string[]>([])
+	const [at, setAt] = useState(-1)
+	useEffect(() => {
+		const pane = paneRef.current
+		if (!pane) return
+		const targets = [...pane.querySelectorAll<HTMLElement>("[data-chapter]")]
+		setNames(targets.map((heading) => heading.dataset.chapter ?? ""))
+		// The chapter the reader is in: the last whose heading has passed
+		// under the pinned row (with a little air, so a heading just landed
+		// on by a jump counts).
+		const spy = () => {
+			const line = (navRef.current?.closest(".pvp-stylerow")?.getBoundingClientRect().bottom ?? 0) + 48
+			let found = -1
+			targets.forEach((heading, index) => {
+				if (heading.getBoundingClientRect().top <= line) found = index
+			})
+			setAt(found)
+		}
+		spy()
+		const scroller = document.querySelector("[data-app-scroller]")
+		scroller?.addEventListener("scroll", spy, { passive: true })
+		window.addEventListener("scroll", spy, { passive: true })
+		return () => {
+			scroller?.removeEventListener("scroll", spy)
+			window.removeEventListener("scroll", spy)
+		}
+	}, [paneRef, style])
+	if (names.length === 0) return null
+	return (
+		<nav ref={navRef} aria-label="Jump to" className="pvp-jump">
+			<span className="pvp-jump__label" aria-hidden="true">Jump to</span>
+			{names.map((name, index) => (
+				<button
+					key={name}
+					type="button"
+					aria-current={index === at ? "location" : undefined}
+					onClick={() => paneRef.current?.querySelector<HTMLElement>(`[data-chapter="${name}"]`)?.scrollIntoView({ block: "start" })}
+				>
+					{name}
+				</button>
+			))}
+		</nav>
+	)
+}
+
 function StyleColumn({ guide, styles, style, onStyleChange, budget, onBudget, event, onUseDeck }: {
 	guide: PvpGuide
 	styles: Array<Exclude<PvpStyle, "everyone">>
@@ -652,20 +707,27 @@ function StyleColumn({ guide, styles, style, onStyleChange, budget, onBudget, ev
 	// style shows. The ranking only labels the tabs.
 	const ranking = parseStyleRanking(guide.style_ranking)
 	const shown = pickStyle(styles, style) ?? styles[0]
+	const paneRef = useRef<HTMLDivElement>(null)
+	// The style's colour for its chapter headings and the jump links' mark.
+	const chapterColour = shown === ALL_STYLES_TAB ? undefined : ({ "--ch": styleColor(shown) } as CSSProperties)
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			{/* Pinned under the View tabs while this style's column scrolls by
 			    (Daptrius, 2026-10-22). The opaque strip behind the tabs' own
-			    see-through box keeps the page from showing through it. */}
-			<div className="sticky top-(--pvp-below-tabs,0px) z-10 -mt-1 bg-gray-900 pt-1">
-				<StyleTabs styles={styleTabs(styles)} active={shown} onChange={onStyleChange} label="Running style" ranks={styleRanks(ranking)} />
+			    see-through box keeps the page from showing through it. With room
+			    (pvp.css, "Jump links"), the style's chapters are links beside it. */}
+			<div className="pvp-stylerow sticky top-(--pvp-below-tabs,0px) z-10 -mt-1 bg-gray-900 pt-1" style={chapterColour}>
+				<div className="pvp-stylerow__line">
+					<StyleTabs styles={styleTabs(styles)} active={shown} onChange={onStyleChange} label="Running style" ranks={styleRanks(ranking)} />
+					{shown !== ALL_STYLES_TAB && <JumpLinks paneRef={paneRef} style={shown} />}
+				</div>
 			</div>
 			{shown === ALL_STYLES_TAB ? (
 				// Every style at a glance (owner, 2026-10-24): a box per style in
 				// the tabs' order, faces, top skills and every deck one line each.
 				<AllStylesPreview guide={guide} styles={styles} onStyleChange={onStyleChange} scenarioName={guide.scenario?.name ?? null} />
 			) : (
-				<div role="tabpanel" aria-label={STYLE_LABELS[shown]} className={SECTION}>
+				<div ref={paneRef} role="tabpanel" aria-label={STYLE_LABELS[shown]} className={SECTION} style={chapterColour}>
 					{/* Keyed by style: another style is another pane, drawn at once.
 					    Unkeyed, its decks kept their box and the cards of Pace's deck
 					    "traded places" with Front's. */}
@@ -749,7 +811,7 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 		<section className={SECTION} aria-labelledby="pvp-general-skills">
 			<details open={!narrow || generalOpen} onToggle={(toggle) => narrow && setGeneralOpen(toggle.currentTarget.open)} className="group/general">
 				<summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-					<h3 id="pvp-general-skills" className={HEADING}>General skills</h3>
+					<h3 id="pvp-general-skills" className={CHAPTER}>General skills</h3>
 					<span className="ml-auto text-xs text-gray-400 xl:hidden">
 						{generalSkills.length} {generalSkills.length === 1 ? "skill" : "skills"} · <span className="group-open/general:hidden">Show</span>
 						<span className="hidden group-open/general:inline">Hide</span>
