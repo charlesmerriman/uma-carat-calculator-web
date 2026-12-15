@@ -194,11 +194,17 @@ export function openingTab(runs: PvpRun[], today: number | null, shape: RunShape
 	return "final"
 }
 
-/** A team's members as a ticket's lineup: the uma, style and veteran per spot, no deck. */
+/** A team's members as a ticket's lineup: the uma, style, debuffer flag and veteran per spot, no deck. */
 export function lineupFromTeam(members: PvpTeamMember[]): PvpRunRunner[] {
 	return [...members]
 		.sort((a, b) => a.position - b.position)
-		.map(({ position, uma, style, trained_uma }) => ({ position, uma, style, trained_uma: trained_uma ?? null }))
+		.map(({ position, uma, style, is_debuffer, trained_uma }) => ({
+			position,
+			uma,
+			style,
+			is_debuffer: is_debuffer ?? false,
+			trained_uma: trained_uma ?? null,
+		}))
 }
 
 /**
@@ -217,7 +223,7 @@ export function registeredLineups(runs: PvpRun[]): PvpRun[] {
 	return found
 }
 
-/** Two lineups with the same uma, style and veteran in every spot. */
+/** Two lineups with the same uma, style, debuffer flag and veteran in every spot (the API's lineup entry). */
 export function sameLineup(a: PvpRunRunner[], b: PvpRunRunner[]): boolean {
 	if (a.length !== b.length) return false
 	const sorted = (lineup: PvpRunRunner[]) => [...lineup].sort((x, y) => x.position - y.position)
@@ -229,6 +235,7 @@ export function sameLineup(a: PvpRunRunner[], b: PvpRunRunner[]): boolean {
 			runner.position === other.position &&
 			runner.uma === other.uma &&
 			runner.style === other.style &&
+			(runner.is_debuffer ?? false) === (other.is_debuffer ?? false) &&
 			(runner.trained_uma ?? null) === (other.trained_uma ?? null)
 		)
 	})

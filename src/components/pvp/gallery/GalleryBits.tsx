@@ -24,6 +24,7 @@ import { isGuidePost, isPlanPost } from "../../../utils/galleryPost"
 import type { CatalogueUma, MemberStyle, PvpTeamMember } from "../../../types/pvpTeam"
 import { hoverCardProps } from "../../../utils/hoverCards"
 import { FramedCard } from "../../FramedCard"
+import { DebufferMark } from "../DebufferMark"
 
 /**
  * The tier chip: the tier's NAME on the look's colours. The name is the
@@ -125,10 +126,18 @@ export function UmaPortrait({ uma, className, frame = true }: {
 	)
 }
 
-export function StyleChip({ style }: { style: MemberStyle }) {
-	return (
+/** An uma's running style, and the guides' red "D" beside it when she is the team's debuffer. */
+export function StyleChip({ style, debuffer = false }: { style: MemberStyle; debuffer?: boolean }) {
+	const chip = (
 		<span className="rounded-full bg-gray-700 px-2 py-0.5 text-[11px] font-medium text-gray-200">
 			{STYLE_LABELS[style]}
+		</span>
+	)
+	if (!debuffer) return chip
+	return (
+		<span className="flex items-center gap-1">
+			{chip}
+			<DebufferMark />
 		</span>
 	)
 }
@@ -218,7 +227,8 @@ const SLOTS = [1, 2, 3, 4, 5, PVP_BORROW_SLOT]
  * A posted team, read-only: each uma with its name and running style, then
  * its six cards with their names (the borrowed card last, set apart). Drawn
  * from the catalogue; an id the catalogue no longer has shows as an empty
- * tile. The deck is capped in width so a wide pane does not blow the cards
+ * tile, and an empty slot (only a debuffer's deck has one) as the builder's
+ * dashed one. The deck is capped in width so a wide pane does not blow the cards
  * up to poster size.
  *
  * On a phone the deck is three by two (design polish item 26a). Six across
@@ -257,7 +267,7 @@ export function GalleryTeam({ members, index }: {
 							) : (
 								umaFace
 							)}
-							<StyleChip style={member.style} />
+							<StyleChip style={member.style} debuffer={member.is_debuffer === true} />
 						</div>
 						<ul
 							className="grid min-w-0 max-w-xl flex-1 grid-cols-3 gap-1.5 sm:grid-cols-[repeat(5,minmax(0,1fr))_2px_minmax(0,1fr)]"
@@ -272,8 +282,11 @@ export function GalleryTeam({ members, index }: {
 									<>
 										{art?.image || art?.image_borderless ? (
 											<FramedCard card={art} className="w-full" />
-										) : (
+										) : card ? (
 											<div className="aspect-[3/4] w-full rounded-md bg-gray-700" />
+										) : (
+											// An empty slot (a debuffer's deck may have them), drawn as the builder draws one.
+											<div className="aspect-[3/4] w-full rounded-md border border-dashed border-gray-600 bg-gray-900/50" />
 										)}
 										<span className={`line-clamp-2 text-[10px] leading-tight text-gray-400 ${cardPage ? "transition-colors group-hover:text-brand" : ""}`} title={art?.name}>
 											{art ? (borrowed ? `${art.name} (borrowed)` : art.name) : "Empty"}

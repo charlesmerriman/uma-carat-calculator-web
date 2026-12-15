@@ -39,6 +39,19 @@ describe("guestPvpTeamStore", () => {
 		expect(read[1].kind).toBe("loh")
 	})
 
+	it("keeps a debuffer's mark, and reads a team stored without it as no debuffer", () => {
+		const marked = team({
+			members: [
+				{ position: 0, uma: 41, style: "front", cards: [] },
+				{ position: 1, uma: 42, style: "end", cards: [], is_debuffer: true },
+			],
+		})
+		writeGuestPvpTeams([marked])
+		expect(readGuestPvpTeams()[0]).toEqual(marked)
+		store([{ ...team(), members: [{ position: 0, uma: 41, style: "front", cards: [], is_debuffer: "yes" }] }])
+		expect(readGuestPvpTeams()[0].members[0]).not.toHaveProperty("is_debuffer")
+	})
+
 	it("removes the key when there are no teams", () => {
 		writeGuestPvpTeams([team()])
 		writeGuestPvpTeams([])

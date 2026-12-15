@@ -730,7 +730,7 @@ export function GalleryRow({ row, index, selected, link, glide = {} }: {
 								<li key={member.uma} className="flex min-w-0 flex-col items-center gap-1 text-center">
 									<UmaPortrait uma={uma} className="w-14" />
 									<span className="w-full truncate text-xs text-gray-200">{uma?.name ?? "Unknown uma"}</span>
-									<StyleChip style={member.style} />
+									<StyleChip style={member.style} debuffer={member.is_debuffer === true} />
 								</li>
 							)
 						})}

@@ -18,6 +18,7 @@ import { Avatar } from "../../account/Avatar"
 import { FramedUma } from "../../FramedUma"
 import { Wordmark } from "../../Wordmark"
 import { FavoriteHeart } from "../TeamGrid"
+import { DebufferMark } from "../DebufferMark"
 import type { PortraitLayers } from "../../../types/portraitLayers"
 
 /**
@@ -280,12 +281,15 @@ function MemberColumn({ member, uma, event, cardsById, favorite, veteran }: {
 					<h3 className="font-display text-[21px] leading-[1.1] font-semibold text-gray-50">{name}</h3>
 					{outfit && <p className="mt-[3px] text-[13.5px] text-gray-400">{outfit}</p>}
 				</div>
-				<span
-					className="style-ink inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--style-color)_45%,transparent)] bg-[color-mix(in_srgb,var(--style-color)_12%,transparent)] py-1 pr-2.5 pl-2 text-xs font-bold tracking-wide uppercase"
-					style={styleVars(member.style)}
-				>
-					<span className="h-[7px] w-[7px] rounded-full bg-(--style-color)" />
-					{STYLE_LABELS[member.style]}
+				<span className="flex shrink-0 items-center gap-1.5">
+					<span
+						className="style-ink inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--style-color)_45%,transparent)] bg-[color-mix(in_srgb,var(--style-color)_12%,transparent)] py-1 pr-2.5 pl-2 text-xs font-bold tracking-wide uppercase"
+						style={styleVars(member.style)}
+					>
+						<span className="h-[7px] w-[7px] rounded-full bg-(--style-color)" />
+						{STYLE_LABELS[member.style]}
+					</span>
+					{member.is_debuffer && <DebufferMark />}
 				</span>
 			</div>
 

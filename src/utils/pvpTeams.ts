@@ -101,6 +101,19 @@ export function setMemberStyle(members: PvpTeamMember[], position: number, style
 	return members.map((member) => (member.position === position ? { ...member, style } : member))
 }
 
+/** Mark the member at `position` as a debuffer, or not. Her deck stays as it is. */
+export function setMemberDebuffer(members: PvpTeamMember[], position: number, debuffer: boolean): PvpTeamMember[] {
+	return members.map((member) => (member.position === position ? { ...member, is_debuffer: debuffer } : member))
+}
+
+/**
+ * Is the team ready to post: three umas, and six cards for each one that
+ * isn't a debuffer (her deck is optional; the API's gallery.snapshot_from_team).
+ */
+export function isPostable(members: PvpTeamMember[]): boolean {
+	return members.length === PVP_TEAM_SIZE && members.every((member) => member.is_debuffer === true || member.cards.length === PVP_DECK_SIZE)
+}
+
 /** Put a card in one slot of a member's deck. No member there: no change. */
 export function setCard(members: PvpTeamMember[], position: number, slot: number, cardId: number): PvpTeamMember[] {
 	return members.map((member) =>

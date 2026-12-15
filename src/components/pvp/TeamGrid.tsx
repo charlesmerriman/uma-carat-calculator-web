@@ -25,6 +25,7 @@ import type { ReleaseCheck } from "../../hooks/useCardReleases"
 import type { CatalogueSupportCard, CatalogueUma, MemberStyle, PvpTeamMember } from "../../types/pvpTeam"
 import { CardDropSlot, DraggableCard, UmaDropSpot } from "./CardDrag"
 import { FramedUma } from "../FramedUma"
+import { DebufferMark } from "./DebufferMark"
 import { FramedCard, type FramedCardArt } from "../FramedCard"
 import { VeteranPicker } from "../collection/VeteranPicker"
 import type { TrainedUma } from "../../types/trainedUma"
@@ -60,6 +61,11 @@ export interface TeamGridProps {
 	onPickUma: (position: number) => void
 	onPickCard: (position: number, slot: number) => void
 	onStyleChange: (position: number, style: MemberStyle) => void
+	/**
+	 * Mark an uma as the team's debuffer, or not (My team's toggle beside her
+	 * style). Omitted: the mark shows when set, with no toggle.
+	 */
+	onDebufferChange?: (position: number, debuffer: boolean) => void
 	onClearUma: (position: number) => void
 	onClearCard: (position: number, slot: number) => void
 	/** A guide deck being dealt (TeamBuilder's "Use this deck"); none elsewhere. */
@@ -118,6 +124,7 @@ function MemberPanel({
 	onPickUma,
 	onPickCard,
 	onStyleChange,
+	onDebufferChange,
 	onClearUma,
 	onClearCard,
 	deal,
@@ -273,6 +280,28 @@ function MemberPanel({
 					</select>
 					<ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
 				</label>
+				{onDebufferChange ? (
+					// The debuffer toggle (owner, 2026-12-10: beside the style). On,
+					// it is the guides' "D" itself; off, the same letter in outline.
+					<button
+						type="button"
+						aria-pressed={member.is_debuffer === true}
+						aria-label={`Debuffer: ${umaLabel}`}
+						title="Debuffer"
+						onClick={() => onDebufferChange(position, member.is_debuffer !== true)}
+						className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full outline-none transition hover:bg-gray-700 focus-visible:ring-2 focus-visible:ring-brand"
+					>
+						{member.is_debuffer ? (
+							<DebufferMark />
+						) : (
+							<span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded border border-gray-500 text-[9px] font-bold text-gray-300">
+								D
+							</span>
+						)}
+					</button>
+				) : (
+					member.is_debuffer && <DebufferMark />
+				)}
 				<button
 					type="button"
 					aria-label={`Remove ${umaLabel} from the team`}

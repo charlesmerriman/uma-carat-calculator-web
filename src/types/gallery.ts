@@ -99,7 +99,8 @@ export interface GalleryRowBase {
 /** One TEAM post in a feed: a compact row. */
 export interface GalleryRow extends GalleryRowBase {
 	kind?: "pvp_team"
-	umas: Array<{ uma: number; style: MemberStyle }>
+	/** `is_debuffer` is sent only for a debuffer. */
+	umas: Array<{ uma: number; style: MemberStyle; is_debuffer?: boolean }>
 }
 
 /** One post in full, for the post panel. */

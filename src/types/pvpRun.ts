@@ -15,6 +15,8 @@ export interface PvpRunRunner {
 	position: number
 	uma: number
 	style: MemberStyle
+	/** Ran as the team's debuffer, copied from the team like the style. Absent means no. */
+	is_debuffer?: boolean
 	/** The veteran that ran (the Collection page), or null/absent. */
 	trained_uma?: number | null
 }

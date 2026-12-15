@@ -149,6 +149,13 @@ export interface PvpTeamMember {
 	position: number
 	uma: number
 	style: MemberStyle
+	/**
+	 * The team's debuffer (notes/debuffer-position-plan.md): a flag beside her
+	 * style, never a fifth style. Her deck is optional when posting. Absent
+	 * (an older API, a gallery post's other members, a guest's older team)
+	 * means no.
+	 */
+	is_debuffer?: boolean
 	/** Filled slots only, any order on the wire; kept sorted by slot here. */
 	cards: PvpTeamCardSlot[]
 	/**
