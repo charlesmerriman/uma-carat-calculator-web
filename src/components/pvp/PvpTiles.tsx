@@ -416,7 +416,7 @@ const FIRST_MENTION = /\[\[([^[\]\n]+)\]\]/
  * `showStars={false}`; the editor and the New-cards list keep the stars on
  * the tile. The width is the caller's (`className`); the rows are fixed.
  */
-export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = true, aptitudes = null, className = "w-[7.5rem] shrink-0" }: {
+export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = true, aptitudes = null, tier = false, className = "w-[7.5rem] shrink-0" }: {
 	uma: PvpUmaRef
 	stars: number
 	role: string
@@ -429,6 +429,13 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 	 * out; an empty list keeps an empty row, so the tiles beside stay level.
 	 */
 	aptitudes?: UmaAptitude[] | null
+	/**
+	 * The guide's tier look (pvp.css, "Recommended umas"): a plain tile under
+	 * its star plate, larger art, and a foot strip that names the skill the
+	 * note picks or, with none, her unique. Elsewhere (the editor, new cards)
+	 * the compact tile.
+	 */
+	tier?: boolean
 	className?: string
 }) {
 	const oshiIds = useOshiIds()
@@ -476,9 +483,35 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 			// for the map"). Focus still opens the small one for the keyboard.
 			hover={!known}
 		>
-			{/* h-full: in a grid the tile fills its row, so when one tile's
-			    letters wrap the others grow with it and every note slot, pinned
-			    to the bottom (mt-auto), stays level. */}
+			{tier ? (
+				<div className="pvp-utile">
+					{role && <span className="pvp-utile__role">{role}</span>}
+					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="pvp-utile__face" />
+					<span className="pvp-utile__name" title={uma.name}><span>{base}</span></span>
+					<span className="pvp-utile__outfit">{outfit ?? "\u00a0"}</span>
+					{aptitudes && <AptitudeLine aptitudes={aptitudes} />}
+					{noteSlot && (
+						<span className="pvp-utile__foot">
+							{skill ? (
+								<>
+									{skill.image && <img src={skill.image} alt="" loading="lazy" decoding="async" />}
+									<span>{skill.name}</span>
+								</>
+							) : note ? (
+								<span>{plainNoteText(note)}</span>
+							) : uma.unique ? (
+								<>
+									{uma.unique.image && <img src={uma.unique.image} alt="" loading="lazy" decoding="async" />}
+									<span>{uma.unique.name}</span>
+								</>
+							) : null}
+						</span>
+					)}
+				</div>
+			) : (
+			// h-full: in a grid the tile fills its row, so when one tile's
+			// letters wrap the others grow with it and every note slot, pinned
+			// to the bottom (mt-auto), stays level.
 			<div className="flex h-full flex-col gap-0.5 overflow-hidden rounded-lg border border-gray-600 bg-gray-700 p-1.5 text-center">
 				{/* Her layered art's ears (FramedUma) land in this strip, inside the tile. */}
 				{uma.portrait_layers && <div aria-hidden="true" className="-mb-0.5 aspect-[6/1] w-full shrink-0" />}
@@ -512,6 +545,7 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 					</div>
 				)}
 			</div>
+			)}
 		</WithDetail>
 	)
 }
