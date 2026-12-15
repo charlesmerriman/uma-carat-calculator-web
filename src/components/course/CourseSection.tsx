@@ -36,6 +36,9 @@ import {
 	useAccelsOpen,
 	useStickyMap,
 	useStuckView,
+	usePhoneStuckView,
+	setPhoneStuckView,
+	type PhoneStuckView,
 	type StuckView,
 	subscribeCourseMap,
 	useLitSkills,
@@ -230,6 +233,8 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// "Stick to top", and what the stuck bar shows (see STICK TO TOP below).
 	const sticky = useStickyMap()
 	const stuckView = useStuckView()
+	// A phone's own pick, the track until the reader picks the strip (courseMapStore).
+	const phoneStuckView = usePhoneStuckView()
 	// The real shape, fetched the first time Track is chosen on a desktop (most
 	// readers stay on the strip), in place or for the stuck bar, and right away
 	// on a phone.
@@ -456,9 +461,10 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// where it sits in place, so the strip keeps its width when it docks.
 	// The bar shows the strip, a small track or both, by its own switch
 	// (Henry, 2026-11-24; `stuckView`, apart from the in-place view).
-	// On a phone it shows the small bare track only, with no switch (owner,
-	// 2026-12-07): a stuck strip there would take most of the screen, and the
-	// phone's strip reads only in its own sideways scroller. It docks once the
+	// On a phone it shows the small bare track, or the slim strip in a
+	// sideways scroller by its own switch (owner, 2026-12-15, for Henry; the
+	// track only from 2026-12-07): about as tall as the track, it is the
+	// in-place phone strip's width, too wide for the screen. It docks once the
 	// phone's track has gone under the line (`phoneAnchorRef`), and the line
 	// is the navbar's pinned row, since a phone's event band scrolls away.
 	const stripAnchorRef = useRef<HTMLDivElement>(null)
@@ -513,7 +519,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const stuckOn = stuck !== null
 	useLayoutEffect(() => {
 		window.dispatchEvent(new Event(STICKY_CHANGE))
-	}, [stuckOn, stuckView])
+	}, [stuckOn, stuckView, phoneStuckView])
 	useEffect(() => () => {
 		window.dispatchEvent(new Event(STICKY_CHANGE))
 	}, [])
@@ -597,7 +603,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			style={{ top: stuck.top, left: stuck.left, width: stuck.width }}
 		>
 			<div className="mb-1 flex items-center gap-3">
-				<h3 className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
+				{/* Not on a phone: its row holds the course's name, a switch and
+				    Unstick, and the region's own name says what the bar is. */}
+				{!narrow && <h3 className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>}
 				<span className="min-w-0 truncate text-xs text-gray-300">{courseName(course)}</span>
 				{/* The track's arcs carry icons only, so in Track and Both their
 				    names sit here, in the row the bar already has (owner,
@@ -608,7 +616,14 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					<LitSkillChips skills={litSkills.filter((skill) => skill.lit)} preview={preview} onPreview={setPreview} className="min-w-0 shrink flex-nowrap overflow-hidden" />
 				)}
 				<div className="ml-auto flex shrink-0 items-center gap-2">
-					{!narrow && (
+					{narrow ? (
+						<Segmented<PhoneStuckView>
+							label="Stuck map view"
+							value={phoneStuckView}
+							onChange={setPhoneStuckView}
+							options={[{ value: "strip", label: "Strip" }, { value: "track", label: "Track" }]}
+						/>
+					) : (
 						<Segmented<StuckView>
 							label="Stuck map view"
 							value={stuckView}
@@ -631,8 +646,26 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			    popup, so the card beside the track repeated it (owner, 2026-11-25).
 			    Strip: the strip. Track: the track, centred. Both: the track, then
 			    the strip in the room beside it. A phone: its small bare track,
-			    centred, the spinner holding its place while the shape is out. */}
-			{narrow ? (
+			    centred, the spinner holding its place while the shape is out, or
+			    the slim strip at the in-place phone strip's width, scrolled
+			    sideways (overscroll-x-contain: a swipe at its end never turns into
+			    the browser's back gesture). */}
+			{narrow && phoneStuckView === "strip" ? (
+				<div className="-mx-3 overflow-x-auto overscroll-x-contain px-3">
+					<CourseStrip
+						course={course}
+						orientation="horizontal"
+						slim
+						className="w-[720px]"
+						widthPx={PHONE_STRIP_PX}
+						overlays={layer.overlays}
+						laneHeads={layer.heads}
+						reservedLanes={shownLanes}
+						preview={preview}
+						onPreview={setPreview}
+					/>
+				</div>
+			) : narrow ? (
 				<div className="flex justify-center">
 					{phoneShape ? (
 						<CourseTrack
