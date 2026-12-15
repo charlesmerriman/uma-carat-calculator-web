@@ -19,6 +19,7 @@ import { DEFAULT_GUEST_STATS } from "../services/guestMigration"
 import {
 	galleryCommentsFetch,
 	galleryPostFetch,
+	galleryPostSave,
 	galleryPostSetLevel,
 	galleryPostSetSticker,
 	galleryView,
@@ -26,6 +27,7 @@ import {
 	planFeedFetch,
 	planPostCopy,
 } from "../services/galleryFetchCalls"
+import { toast } from "sonner"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { readView, writeView } from "../utils/planFeedView"
 import { cardHref, umaHref } from "../utils/encyclopediaRoutes"
@@ -40,6 +42,7 @@ vi.mock("../services/galleryFetchCalls", async () => {
 		planFeedFetch: vi.fn(),
 		planPostCopy: vi.fn(),
 		galleryPostFetch: vi.fn(),
+		galleryPostSave: vi.fn(),
 		galleryPostSetLevel: vi.fn(),
 		galleryPostSetSticker: vi.fn(),
 		galleryVote: vi.fn(),
@@ -503,6 +506,29 @@ describe("a post opens in place", () => {
 		fireEvent.change(control, { target: { value: "" } })
 		await waitFor(() => expect(galleryPostSetSticker).toHaveBeenLastCalledWith("P1", ""))
 		await waitFor(() => expect(rowOf("Plan P1").querySelector("[data-sticker]")).toBeNull())
+	})
+
+	it("saves the open post from its action row, and the button says so", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { my_save: false })))
+		vi.mocked(galleryPostSave).mockImplementation(() => json({ my_save: true }))
+		renderPage({ url: "/app/plans?post=P1" })
+		const first = await waitFor(() => rowOf("Plan P1"))
+		const save = await within(first).findByRole("button", { name: "Save" })
+		expect(save).toHaveAttribute("aria-pressed", "false")
+		fireEvent.click(save)
+		await waitFor(() => expect(galleryPostSave).toHaveBeenCalledWith("P1", true))
+		expect(await within(rowOf("Plan P1")).findByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true")
+	})
+
+	it("asks a guest to sign in to save, and shows no Save against an API from before saves", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { my_save: id === "P1" ? null : undefined })))
+		renderPage({ url: "/app/plans?post=P1" })
+		fireEvent.click(await within(await waitFor(() => rowOf("Plan P1"))).findByRole("button", { name: "Save" }))
+		expect(toast).toHaveBeenCalledWith("Sign in to save posts.", expect.anything())
+		expect(galleryPostSave).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByRole("button", { name: "Plan P2" }))
+		await within(rowOf("Plan P2")).findByText("About this plan")
+		expect(within(rowOf("Plan P2")).queryByRole("button", { name: "Save" })).toBeNull()
 	})
 
 	it("has no level control on someone else's post", async () => {

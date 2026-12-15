@@ -195,6 +195,19 @@ export function galleryMyPosts(): Promise<Response> {
 	return fetch(`${API_URL}/gallery/my-posts`, { headers: jsonHeaders() })
 }
 
+/**
+ * Save a post (PUT) or take the save back (DELETE). Answers {my_save}. A save
+ * is the saver's alone: nothing counts them and nobody else sees them.
+ */
+export function galleryPostSave(publicId: string, save: boolean): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}/save`, undefined, save ? "PUT" : "DELETE")
+}
+
+/** Your saved posts, newest save first, or the posts you upvoted, newest vote first. */
+export function galleryOwnList(list: "saved" | "upvoted", limit: number): Promise<Response> {
+	return fetch(`${API_URL}/gallery/${list}?limit=${limit}`, { headers: jsonHeaders() })
+}
+
 /** Vote up or down (PUT), or take the vote back ("none", a DELETE). */
 export function galleryVote(publicId: string, choice: VoteChoice): Promise<Response> {
 	return voteRequest(`/gallery/posts/${encodeURIComponent(publicId)}/vote`, choice)

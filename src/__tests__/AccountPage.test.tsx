@@ -13,7 +13,7 @@ import { AccountPage } from '../components/account/AccountPage'
 import { startAccountLink, unlinkProvider } from '../services/accountLinking'
 import { accountDelete, accountPatch } from '../services/accountFetchCalls'
 import { umasFetch } from '../services/umasFetchCalls'
-import { galleryMyPosts, galleryPostTakeDown } from '../services/galleryFetchCalls'
+import { galleryMyPosts, galleryOwnList, galleryPostSave, galleryPostTakeDown, galleryVote } from '../services/galleryFetchCalls'
 import { TestQueryProvider } from '../test/TestQueryProvider'
 import { getAuthToken, setAuthToken } from '../services/authToken'
 import type { Account, AccountStatus } from '../types/account'
@@ -27,6 +27,9 @@ vi.mock('../services/umasFetchCalls', () => ({ umasFetch: vi.fn() }))
 vi.mock('../services/galleryFetchCalls', () => ({
 	galleryMyPosts: vi.fn(),
 	galleryPostTakeDown: vi.fn(),
+	galleryOwnList: vi.fn(),
+	galleryPostSave: vi.fn(),
+	galleryVote: vi.fn(),
 	galleryShareUrl: (id: string) => `https://site.example/post/${id}`,
 }))
 // Navbar and Footer pull in contexts this page does not need under test.
@@ -56,6 +59,9 @@ const mockedPatch = vi.mocked(accountPatch)
 const mockedUmas = vi.mocked(umasFetch)
 const mockedMyPosts = vi.mocked(galleryMyPosts)
 const mockedTakeDown = vi.mocked(galleryPostTakeDown)
+const mockedOwnList = vi.mocked(galleryOwnList)
+const mockedSave = vi.mocked(galleryPostSave)
+const mockedVote = vi.mocked(galleryVote)
 const mockedToast = vi.mocked(toast)
 
 function account(overrides: Partial<Account> = {}): Account {
@@ -121,6 +127,9 @@ function renderPage(path = '/account') {
 beforeEach(() => {
 	mockedMyPosts.mockReset().mockResolvedValue(response(200, []))
 	mockedTakeDown.mockReset()
+	mockedOwnList.mockReset()
+	mockedSave.mockReset()
+	mockedVote.mockReset()
 	auth.isLoggedIn = false
 	auth.status = 'anonymous'
 	auth.account = null
@@ -591,6 +600,59 @@ describe('AccountPage gallery', () => {
 		fireEvent.click(within(section).getByRole('button', { name: 'Take down' }))
 		await waitFor(() => expect(within(section).queryByText('Libra Cup')).not.toBeInTheDocument())
 		expect(mockedTakeDown).toHaveBeenCalledWith('k3Df8aQ2')
+	})
+
+	const theirs = {
+		...post, public_id: 'Th31rP0s', is_mine: false, hidden: false, my_vote: 'up', my_save: true,
+		poster: { display_name: 'GateNine', portrait: null, tier_name: null, gallery_style: null },
+		event: { kind: 'cm', id: 20, label: 'Sagittarius Cup' },
+	}
+
+	it('opens on the Saved tab from the address, with each author, and Remove takes the save back', async () => {
+		// The server's side: what is still saved, so a refetch agrees.
+		let saved = [theirs]
+		mockedOwnList.mockImplementation(async () => response(200, { results: saved, has_more: false }))
+		mockedSave.mockImplementation(async () => {
+			saved = []
+			return response(200, { my_save: false })
+		})
+		signedIn(account())
+		renderPage('/account?posts=saved')
+		const section = await screen.findByRole('region', { name: 'Your gallery posts' })
+		expect(within(section).getByRole('tab', { name: 'Saved' })).toHaveAttribute('aria-selected', 'true')
+		expect(await within(section).findByText('Sagittarius Cup')).toBeInTheDocument()
+		expect(within(section).getByText('by GateNine')).toBeInTheDocument()
+		expect(mockedOwnList).toHaveBeenCalledWith('saved', 20)
+		fireEvent.click(within(section).getByRole('button', { name: 'Remove' }))
+		await waitFor(() => expect(mockedSave).toHaveBeenCalledWith('Th31rP0s', false))
+		await waitFor(() => expect(within(section).queryByText('Sagittarius Cup')).toBeNull())
+		expect(within(section).getByText(/Nothing saved yet/)).toBeInTheDocument()
+	})
+
+	it('lists the upvoted posts, and Remove there takes the upvote back', async () => {
+		let upvoted = [theirs]
+		mockedOwnList.mockImplementation(async () => response(200, { results: upvoted, has_more: false }))
+		mockedVote.mockImplementation(async () => {
+			upvoted = []
+			return response(200, { score: 13, my_vote: 'none' })
+		})
+		signedIn(account())
+		renderPage()
+		const section = await screen.findByRole('region', { name: 'Your gallery posts' })
+		fireEvent.click(within(section).getByRole('tab', { name: 'Upvoted' }))
+		expect(await within(section).findByText('Sagittarius Cup')).toBeInTheDocument()
+		expect(mockedOwnList).toHaveBeenCalledWith('upvoted', 20)
+		fireEvent.click(within(section).getByRole('button', { name: 'Remove' }))
+		await waitFor(() => expect(mockedVote).toHaveBeenCalledWith('Th31rP0s', 'none'))
+		await waitFor(() => expect(within(section).queryByText('Sagittarius Cup')).toBeNull())
+	})
+
+	it('grows the list with Load more', async () => {
+		mockedOwnList.mockResolvedValue(response(200, { results: [theirs], has_more: true }))
+		signedIn(account())
+		renderPage('/account?posts=saved')
+		fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
+		await waitFor(() => expect(mockedOwnList).toHaveBeenLastCalledWith('saved', 40))
 	})
 
 	it('has no shared plans switch since the old share links retired (2026-12-01)', () => {

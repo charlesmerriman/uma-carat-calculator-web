@@ -42,7 +42,7 @@ import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } fr
 import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion, type MotionProps } from "framer-motion"
 import { Eye, Loader2, MessageSquare, Send, Users } from "lucide-react"
 import { GalleryPostPanel } from "./GalleryPostPanel"
-import { GalleryVote, PosterLine, StyleChip, UmaPortrait, YouChip } from "./GalleryBits"
+import { GalleryVote, PosterLine, SavedLink, StyleChip, UmaPortrait, YouChip } from "./GalleryBits"
 import { GalleryUmaFilter } from "./GalleryUmaFilter"
 import { ACTION_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
@@ -598,6 +598,7 @@ function YourPostBar({ eventRef, eventName, postHref, onOpenMyTeam, glide = {} }
 						</>
 					)}
 				</span>
+				<SavedLink />
 				<Link to={postHref(posted)} state={{ galleryFromFeed: true } satisfies FeedHistoryState} preventScrollReset className={ACTION_BUTTON}>
 					Open
 				</Link>
@@ -608,6 +609,7 @@ function YourPostBar({ eventRef, eventName, postHref, onOpenMyTeam, glide = {} }
 	return (
 		<Bar glide={glide}>
 			<span className="min-w-0 flex-1">Got a team for {eventName}? Post it from My team.</span>
+			<SavedLink />
 			<button type="button" onClick={onOpenMyTeam} className={ACTION_BUTTON}>
 				<Send className="h-4 w-4" aria-hidden="true" />
 				Post a team

@@ -93,6 +93,11 @@ export interface GalleryRowBase {
 	stats: GalleryStats
 	/** null for a guest: "not voted" and "can't vote" are drawn differently. */
 	my_vote: VoteChoice | null
+	/**
+	 * Whether the viewer saved it; null for a guest, absent from an API older
+	 * than saves. Only ever the viewer's own: no post carries a save count.
+	 */
+	my_save?: boolean | null
 	poster: GalleryPoster
 }
 
@@ -315,6 +320,12 @@ export interface GuideFeed {
 export type AnyGalleryPost = GalleryPost | PlanPost | GuidePost
 
 /** Every choice the sidebar offers, from the API so nothing is hard-coded. */
+/** One of your own lists (GET /gallery/saved, /gallery/upvoted): newest first, any kind. */
+export interface OwnPostList {
+	results: AnyGalleryPost[]
+	has_more: boolean
+}
+
 export interface PlanFilterChoices {
 	spending: Array<{ value: PlanSpending; label: string; meaning: string }>
 	sweat: Array<{ value: PlanSweat; label: string }>

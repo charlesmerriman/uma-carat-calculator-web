@@ -172,7 +172,7 @@ describe("the list", () => {
 
 describe("one guide", () => {
 	it("draws the band, the guide as a player's, and one thread, and counts a view", async () => {
-		vi.mocked(galleryPostFetch).mockImplementation(() => json(post("AAA11111")))
+		vi.mocked(galleryPostFetch).mockImplementation(() => json({ ...post("AAA11111"), my_save: false }))
 		renderGuides({ openGuide: "AAA11111" })
 		expect(await screen.findByRole("heading", { name: "Guide AAA11111" })).toBeInTheDocument()
 		const view = screen.getByTestId("guide-view")
@@ -183,6 +183,7 @@ describe("one guide", () => {
 		await waitFor(() => expect(galleryCommentsFetch).toHaveBeenCalledWith("AAA11111", 1))
 		expect(galleryView).toHaveBeenCalledWith("AAA11111")
 		expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("aria-pressed", "false")
 	})
 
 	it("hands the deck itself to My team, and counts it", async () => {
