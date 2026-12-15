@@ -1,34 +1,55 @@
 /**
  * The Team Trials page's two lineups (Current and Goal) and their auto-save.
  *
- * Loaded once, then the page's own copy is the truth: every edit replaces one
- * lineup, and a short while after the last edit that lineup is saved WHOLE
- * (the API replaces every slot in one transaction, so there is nothing to
- * merge and no slot ids to keep in step). The save state is the bar's
- * "Saving…" / "Saved" / "Not saved", the same words My team uses.
+ * A TAB SAVES THE WAY IT LOADED. An account's lineups live on the server; a
+ * guest's live on this device (services/guestTeamTrialsStore.ts). `mode` is
+ * decided once by the page, before this hook mounts, and never changes for
+ * the life of the mount (TeamTrialsPage keys its loader by it), so an
+ * account's lineup can never be written to the device store and a guest's
+ * edit can never be sent with a token that arrived halfway through.
  *
+ * ACCOUNT. Loaded once, then the page's own copy is the truth: every edit
+ * replaces one lineup, and a short while after the last edit that lineup is
+ * saved WHOLE (the API replaces every slot in one transaction, so there is
+ * nothing to merge and no slot ids to keep in step). The save state is the
+ * bar's "Saving…" / "Saved" / "Not saved", the same words My team uses.
  * A refused save (the API's sentence is toasted) leaves the lineup marked
  * unsaved, and the next change tries again with everything since. Leaving
  * the page with a save still waiting sends it on the way out.
  *
- * Why not an optimistic mutation per edit: an edit here is a click on a
- * board, several a second while a team is laid out. One debounced whole-
- * lineup PUT is one request for the burst and cannot arrive out of order.
+ * Before the board is shown, whatever this device holds from a signed-out
+ * visit is handed to the account, once (services/guestTrialsImport.ts: only
+ * into a lineup the account has empty, never over one it has).
+ *
+ * GUEST. Read from the device at mount and written back on every edit, at
+ * once: a write is one synchronous localStorage call, and a guest who closes
+ * the tab a second after their last click should still find it. A browser
+ * that refuses the write is told so, once.
+ *
+ * Why not an optimistic mutation per edit (account): an edit here is a click
+ * on a board, several a second while a team is laid out. One debounced
+ * whole-lineup PUT is one request for the burst and cannot arrive out of
+ * order.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { failureText } from "../services/galleryQueries"
+import { readGuestTrialsLineups, subscribeToGuestTrialsLineups, writeGuestTrialsLineups } from "../services/guestTeamTrialsStore"
+import { importGuestTrialsLineups } from "../services/guestTrialsImport"
 import type { PvpTeamsSaveState } from "../services/PvpTeamsContext"
 import { saveTeamTrialsLineup, teamTrialsKeys, useTeamTrialsLineups } from "../services/teamTrialsQueries"
 import type { TrialsLineupKind, TrialsLineupsPayload, TrialsRaces } from "../types/teamTrials"
-import { normaliseRaces } from "../utils/teamTrialsLineup"
+import { emptyRaces, normaliseRaces } from "../utils/teamTrialsLineup"
 import { useAutoSave } from "./useAutoSave"
 
 const SAVE_DELAY_MS = 1200
 
 export type TrialsLineups = Record<TrialsLineupKind, TrialsRaces>
+
+/** Where this mount of the page keeps its lineups: the account, or this device. */
+export type TrialsSaveMode = "account" | "guest"
 
 export interface TrialsLineupsState {
 	status: "loading" | "error" | "ready"
@@ -40,15 +61,28 @@ export interface TrialsLineupsState {
 	retry: () => void
 }
 
-export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
+/** The device's two lineups as the page keeps them; two empty boards when it holds none. */
+function deviceLineups(): TrialsLineups {
+	const stored = readGuestTrialsLineups()
+	return { current: stored?.current ?? emptyRaces(), goal: stored?.goal ?? emptyRaces() }
+}
+
+export function useTrialsLineups(mode: TrialsSaveMode): TrialsLineupsState {
+	const guest = mode === "guest"
 	const client = useQueryClient()
-	const query = useTeamTrialsLineups(enabled)
+	// A guest asks the server for nothing: the route needs an account.
+	const query = useTeamTrialsLineups(!guest)
+
+	// A guest's lineups, read once at mount. The page is inside the /app
+	// loading gate, so this initialiser never runs in the build-time render.
+	const [device, setDevice] = useState<TrialsLineups | null>(() => (guest ? deviceLineups() : null))
 
 	// What the server last sent, as the page keeps a lineup (five races, three places each).
-	const loaded = useMemo<TrialsLineups>(
+	const fromServer = useMemo<TrialsLineups>(
 		() => ({ current: normaliseRaces(query.data?.current?.races), goal: normaliseRaces(query.data?.goal?.races) }),
 		[query.data]
 	)
+	const loaded = device ?? fromServer
 	// The page's own copy, from the first edit on. Until then the loaded one shows.
 	const [edited, setEdited] = useState<TrialsLineups | null>(null)
 	const lineups = edited ?? loaded
@@ -61,6 +95,33 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 	useEffect(() => {
 		box.current.lineups = lineups
 	}, [lineups])
+
+	// ACCOUNT, once per mount: hand over what a signed-out visit left on this
+	// device. The board waits for it (status below), so the player never sees
+	// an empty board fill in, and cannot edit a lineup the import is saving.
+	const [handedOver, setHandedOver] = useState(guest)
+	const handOverStarted = useRef(false)
+	useEffect(() => {
+		if (guest || !query.data || handOverStarted.current) return
+		handOverStarted.current = true
+		void importGuestTrialsLineups(query.data, saveTeamTrialsLineup)
+			.then(({ lineups: after, message }) => {
+				if (!message) return
+				client.setQueryData<TrialsLineupsPayload>(teamTrialsKeys.lineups, after)
+				toast(message)
+			})
+			.finally(() => setHandedOver(true))
+	}, [guest, query.data, client])
+
+	// GUEST: another tab changed the device's lineups. This tab shows them,
+	// since the next write from here would replace them anyway.
+	useEffect(() => {
+		if (!guest) return undefined
+		return subscribeToGuestTrialsLineups(() => {
+			setDevice(deviceLineups())
+			setEdited(null)
+		})
+	}, [guest])
 
 	// One lineup to the server, and its answer into the cache, so coming back
 	// to the page shows what was saved.
@@ -91,21 +152,35 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 
 	const { timerIsGoing, startTimer } = useAutoSave({ saveFn: saveDirty, delayMs: SAVE_DELAY_MS })
 
+	// Said once: a browser that refuses one write refuses them all.
+	const warnedDevice = useRef(false)
+
 	const setLineup = useCallback(
 		(kind: TrialsLineupKind, races: TrialsRaces) => {
 			const next = { ...box.current.lineups, [kind]: races }
 			// The box is updated here too, not only by the effect: a save timer
 			// that fires before the next render must send this edit.
 			box.current.lineups = next
-			box.current.dirty.add(kind)
 			setEdited(next)
+			if (guest) {
+				// Whatever the sign-in import marked as already offered stays marked.
+				const landed = writeGuestTrialsLineups({ ...next, declined: readGuestTrialsLineups()?.declined ?? [] })
+				setRequestState(landed ? "saved" : "error")
+				if (!landed && !warnedDevice.current) {
+					warnedDevice.current = true
+					toast.error("This browser won't keep your lineup. Sign in to save it to your account.")
+				}
+				return
+			}
+			box.current.dirty.add(kind)
 			startTimer()
 		},
-		[startTimer]
+		[guest, startTimer]
 	)
 
-	// Leaving the page with a save still waiting: send it on the way out.
-	// useAutoSave drops its timer on unmount without running it.
+	// ACCOUNT: leaving the page with a save still waiting sends it on the way
+	// out. useAutoSave drops its timer on unmount without running it. (A guest
+	// never has one waiting: every edit is written as it is made.)
 	useEffect(() => {
 		const state = box.current
 		return () => {
@@ -114,8 +189,14 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 		}
 	}, [persist])
 
+	let status: TrialsLineupsState["status"] = "ready"
+	if (!guest) {
+		if (query.isError) status = "error"
+		else if (query.isPending || !handedOver) status = "loading"
+	}
+
 	return {
-		status: query.isPending && enabled ? "loading" : query.isError ? "error" : "ready",
+		status,
 		lineups,
 		saveState: timerIsGoing ? "pending" : requestState,
 		setLineup,

@@ -47,6 +47,8 @@ import { SlotOfferLines } from "./SlotOfferLines"
 import { SlotWindow } from "./SlotWindow"
 import { TrainNext } from "./TrainNext"
 import { TrialsBar } from "./TrialsBar"
+import { TrialsGuestContext } from "./trialsGuest"
+import { TrialsSignIn } from "./TrialsSignIn"
 import { TrialsBoard } from "./TrialsBoard"
 import { TrialsPicker } from "./TrialsPicker"
 import { RankEmblem, TitleBar, TrialsStage } from "./TrialsStage"
@@ -64,9 +66,15 @@ function InfoButton({ onClick }: { onClick: () => void }) {
 
 type TabKey = "lineup" | "check" | "train" | "log"
 
-export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, lineups, saveState, className, onLineup }: {
+export function TrialsPlanner({ owner, guest = false, rules, book, veterans, umas, skillsById, lineups, saveState, className, onLineup }: {
 	/** The account's handle: whose match the device remembers. */
 	owner: string
+	/**
+	 * A signed-out visitor, whose lineups are on this device. They plan with
+	 * umas only: veterans, a match file and the Weekly log are an account's,
+	 * so those offer sign-in instead of asking the server for anything.
+	 */
+	guest?: boolean
 	rules: TeamTrialsRules
 	book: TrialsBook
 	veterans: TrainedUma[]
@@ -98,7 +106,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	const save = (next: TrialsRaces) => onLineup(which, next)
 
 	// The Weekly log: read here, not in its tab, because the tab's cell shows this week's best.
-	const log = useTeamTrialsWeeks(true)
+	const log = useTeamTrialsWeeks(!guest)
 	const thisWeek = log.data?.weeks.find((week) => week.week_start === log.data.this_week)
 	// Who "Top runner" offers: the Current lineup's umas, each once, in board order.
 	const runners = useMemo(() => {
@@ -115,8 +123,8 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	const matchFile = useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, log: log.data ?? null, onLineup })
 
 	const found = useMemo(
-		() => findings({ rules, races, perRace, book, skillsById, lastMatch: matchFile.forAce }),
-		[rules, races, perRace, book, skillsById, matchFile.forAce]
+		() => findings({ rules, races, perRace, book, skillsById, lastMatch: matchFile.forAce, guest }),
+		[rules, races, perRace, book, skillsById, matchFile.forAce, guest]
 	)
 
 	const average = useMemo(() => usualLevel(veterans), [veterans])
@@ -156,7 +164,8 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		setTab(next)
 		closeAll()
 	}
-	const matchButton = (
+	// A match file fills a lineup with veterans and a row of the log: an account's, both.
+	const matchButton = guest ? null : (
 		<GameButton icon={FileUp} small narrow="Match file" onClick={() => setReadingMatch(true)}>
 			Read a match file
 		</GameButton>
@@ -186,14 +195,18 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 			figure: String(placedCount(races, perRace)), note: `of ${perRace * TRIALS_RACES.length} placed`,
 		},
 		{ key: "check", icon: ClipboardCheck, label: "Score check", narrow: "Check", figure: String(found.length), note: "to look at" },
-		{ key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: String(gaps.length), note: gaps.length === 1 ? "slot under your level" : "slots under your level" },
-		{ key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: thisWeek ? formatPoints(thisWeek.best_score) : "No match", note: "this week" },
+		guest
+			? { key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: "Sign in", note: "to use it" }
+			: { key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: String(gaps.length), note: gaps.length === 1 ? "slot under your level" : "slots under your level" },
+		guest
+			? { key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: "Sign in", note: "to keep one" }
+			: { key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: thisWeek ? formatPoints(thisWeek.best_score) : "No match", note: "this week" },
 	]
 	const info = <InfoButton onClick={() => setRulesOpen(true)} />
 	const gain = goal.then - goal.now
 
 	return (
-		<>
+		<TrialsGuestContext value={guest}>
 			<TrialsBar
 				which={which}
 				onWhich={(kind) => {
@@ -208,6 +221,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 					</span>
 				}
 				saveState={saveState}
+				saveMode={guest ? "guest" : "account"}
 				hasLineup={hasLineup}
 			/>
 			<div className={`${GAME_ROOT} g-page`}>
@@ -321,26 +335,30 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 								<TitleBar info={info} />
 							</header>
 							<div className="g-body">
-								<TrainNext
-									gaps={gaps}
-									book={book}
-									average={average}
-									review={
-										matchFile.match &&
-										matchFile.review && (
-											<MatchReview
-												match={matchFile.match}
-												rows={matchFile.review}
-												current={current}
-												onStronger={(place) => {
-													onLineup("goal", makeStronger(goalRaces, place, current, book))
-													showPlace("goal", place)
-												}}
-												onOpen={(place) => showPlace("current", place)}
-											/>
-										)
-									}
-								/>
+								{guest ? (
+									<TrialsSignIn card text="Train next measures your lineup against your own veterans." />
+								) : (
+									<TrainNext
+										gaps={gaps}
+										book={book}
+										average={average}
+										review={
+											matchFile.match &&
+											matchFile.review && (
+												<MatchReview
+													match={matchFile.match}
+													rows={matchFile.review}
+													current={current}
+													onStronger={(place) => {
+														onLineup("goal", makeStronger(goalRaces, place, current, book))
+														showPlace("goal", place)
+													}}
+													onOpen={(place) => showPlace("current", place)}
+												/>
+											)
+										}
+									/>
+								)}
 							</div>
 						</>
 					)}
@@ -350,16 +368,20 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 								<TitleBar info={info} />
 							</header>
 							<div className="g-body">
-								<WeeklyLog
-									log={log.data ?? null}
-									status={log.isError ? "error" : log.data ? "ready" : "loading"}
-									onRetry={() => void log.refetch()}
-									umasById={book.umasById}
-									runners={runners}
-									classNames={classNames}
-									className={className}
-									tools={matchButton}
-								/>
+								{guest ? (
+									<TrialsSignIn card text="The Weekly log keeps your best match of each week on your account." />
+								) : (
+									<WeeklyLog
+										log={log.data ?? null}
+										status={log.isError ? "error" : log.data ? "ready" : "loading"}
+										onRetry={() => void log.refetch()}
+										umasById={book.umasById}
+										runners={runners}
+										classNames={classNames}
+										className={className}
+										tools={matchButton}
+									/>
+								)}
 							</div>
 						</>
 					)}
@@ -500,6 +522,6 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 					</div>
 				</GameWindow>
 			)}
-		</>
+		</TrialsGuestContext>
 	)
 }

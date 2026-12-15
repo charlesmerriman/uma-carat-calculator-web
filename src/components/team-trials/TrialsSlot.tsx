@@ -20,6 +20,7 @@ import { formatPoints, styleLabel, type TrialsRace } from "../../utils/teamTrial
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow } from "./gamePieces"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
+import { useTrialsGuest } from "./trialsGuest"
 
 export function TrialsSlot({ rules, book, race, index, slot, goal, shared, pressed, change, onOpen }: {
 	rules: TeamTrialsRules
@@ -37,12 +38,14 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 	change?: string | null
 	onOpen: () => void
 }) {
+	// A guest has no veterans, so an empty place asks for a runner.
+	const guest = useTrialsGuest()
 	if (!slot) {
 		return (
 			<li>
 				<button type="button" className="g-slot" aria-pressed={pressed} aria-label={`${race.label} slot ${index + 1}, empty`} onClick={onOpen}>
 					<EmptyPortrait ace={index === 0} />
-					<span className="g-name">Add a veteran</span>
+					<span className="g-name">{guest ? "Add a runner" : "Add a veteran"}</span>
 					<span className="g-figrow" />
 					<span className="g-apts" />
 				</button>

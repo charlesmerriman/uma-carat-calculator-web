@@ -75,11 +75,10 @@ const META: Record<AppPath, RouteMeta> = {
 		title: "Collection",
 		description: "Your Uma Musume veterans, with their stats, aptitudes and skills, to link to your PvP teams and CM runs.",
 	},
-	// Early access for now: noindex below, and not prerendered until the page
-	// opens to everyone (notes/team-trials-plan.md, PR 6).
+	// Open to everyone, prerendered and indexed (notes/team-trials-plan.md, PR 6).
 	"/app/team-trials": {
 		title: "Team Trials Planner",
-		description: "Lay out your fifteen Uma Musume Team Trials runners by race, from your own veterans or umas you plan to train, and see your Team Rank.",
+		description: "Lay out your fifteen Uma Musume Team Trials runners by race, from your own veterans or umas you plan to train, and see your Team Rank and what to train next.",
 	},
 	// Open to everyone, prerendered and indexed since 2026-12-02 (the top of each
 	// list free, the rest for supporters: notes/rankings-public-plan.md).
@@ -216,7 +215,6 @@ export const AppRouteMeta = () => {
 		encyclopediaNoindex ||
 			path === "shared" ||
 			path === "/app/collection" ||
-			path === "/app/team-trials" ||
 			path === "/app/admin"
 	)
 	return null

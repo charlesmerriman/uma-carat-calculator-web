@@ -5,6 +5,7 @@ import { TestQueryProvider } from "../test/TestQueryProvider"
 import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { TrialsLineupsPayload, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
+import { readGuestTrialsLineups, writeGuestTrialsLineups } from "../services/guestTeamTrialsStore"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 
 /**
@@ -76,6 +77,8 @@ beforeEach(() => {
 	puts = []
 	weeks = []
 	weekCalls = []
+	// Each test reads only its own requests (asked(), below).
+	fetchMock.mockClear()
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
@@ -105,7 +108,11 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals()
+	localStorage.clear()
 })
+
+/** The paths the page asked the server for, in order. */
+const asked = () => fetchMock.mock.calls.map(([url]) => new URL(String(url), "http://test").pathname)
 
 function show() {
 	return render(
@@ -123,25 +130,110 @@ const lineup = (races: Partial<TrialsRaces>): TrialsLineupsPayload => ({
 })
 
 describe("who gets in", () => {
-	it("shows the early access card to an account without it, and asks for nothing", async () => {
+	it("opens for an account without early access", async () => {
 		session.earlyAccess = false
 		show()
-		expect(await screen.findByRole("heading", { name: "Team Trials is in early access" })).toBeInTheDocument()
-		expect(screen.queryByRole("navigation", { name: "PvP" })).not.toBeInTheDocument()
-		expect(fetchMock).not.toHaveBeenCalled()
+		expect(await screen.findByRole("button", { name: "Sprint slot 1, empty" })).toBeInTheDocument()
+		expect(screen.queryByRole("heading", { name: "Team Trials is in early access" })).not.toBeInTheDocument()
 	})
 
-	it("asks a guest to sign in", async () => {
-		session.signedIn = false
-		show()
-		expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument()
-	})
-
-	it("opens for an account with early access, with the PvP switch on Team Trials", async () => {
+	it("opens for an account, with the PvP switch on Team Trials", async () => {
 		show()
 		const pvp = await screen.findByRole("navigation", { name: "PvP" })
 		expect(within(pvp).getByRole("link", { name: "Team Trials" })).toHaveAttribute("aria-current", "page")
 		expect(within(pvp).getByRole("link", { name: "Events" })).toHaveAttribute("href", "/app/pvp")
+	})
+})
+
+describe("a guest", () => {
+	beforeEach(() => {
+		session.signedIn = false
+	})
+
+	it("gets the planner and asks the server for nothing an account owns", async () => {
+		show()
+		// No veterans to add, so an empty place asks for a runner.
+		expect(await screen.findByRole("button", { name: "Sprint slot 1, empty" })).toHaveTextContent("Add a runner")
+		const paths = asked()
+		expect(paths.some((path) => path.endsWith("/team-trials/rules"))).toBe(true)
+		expect(paths.filter((path) => /trained-umas|lineups|weeks/.test(path))).toEqual([])
+	})
+
+	it("keeps a placed plan on this device, at once, and never sends it", async () => {
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Long slot 2, empty" }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Long · Slot 2" })).getByRole("button", { name: /Gold Ship/ }))
+		expect(screen.getByRole("button", { name: "Long slot 2: Gold Ship, End" })).toBeInTheDocument()
+		expect(readGuestTrialsLineups()?.current.long[1]).toMatchObject({ uma: 2, style: "end", trained_uma: null })
+		expect(screen.getByText("On this device")).toBeInTheDocument()
+		expect(puts).toEqual([])
+		// Her window swaps the uma: there is no veteran to link.
+		expect(screen.getByRole("button", { name: "Change uma" })).toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: "Link a veteran" })).not.toBeInTheDocument()
+	})
+
+	it("leaves \"is planned\" out of the Score check, where every runner is a plan", async () => {
+		writeGuestTrialsLineups({ current: { ...emptyRaces(), dirt: [newSlot(3, "front", null), null, null] }, goal: emptyRaces(), declined: [] })
+		show()
+		fireEvent.click(within(await screen.findByRole("tablist", { name: "Team Trials" })).getByRole("tab", { name: /Score check/ }))
+		const check = screen.getByRole("region", { name: "Score check" })
+		expect(within(check).queryByText(/is planned/)).not.toBeInTheDocument()
+		expect(within(check).getAllByRole("button", { name: "Add a runner" }).length).toBeGreaterThan(0)
+	})
+
+	it("draws what this device holds", async () => {
+		writeGuestTrialsLineups({ current: { ...emptyRaces(), dirt: [newSlot(3, "front", null), null, null] }, goal: emptyRaces(), declined: [] })
+		show()
+		expect(await screen.findByRole("button", { name: "Dirt slot 1: Smart Falcon, Front" })).toBeInTheDocument()
+		expect(screen.getByText("On this device")).toBeInTheDocument()
+	})
+
+	it("offers sign-in where an account is needed: veterans, Train next and the Weekly log", async () => {
+		show()
+		const tabs = await screen.findByRole("tablist", { name: "Team Trials" })
+		// No match file for a guest: it fills a lineup with veterans.
+		expect(screen.queryByRole("button", { name: /Read a match file/ })).not.toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole("button", { name: "Sprint slot 1, empty" }))
+		const picker = screen.getByRole("dialog", { name: "Sprint · Slot 1 · Ace" })
+		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
+		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		expect(within(picker).getByText(/Sign in to pick from your own veterans/)).toBeInTheDocument()
+		expect(within(picker).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
+		fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
+
+		fireEvent.click(within(tabs).getByRole("tab", { name: /Train next/ }))
+		expect(screen.getByText(/Train next measures your lineup against your own veterans/)).toBeInTheDocument()
+		fireEvent.click(within(tabs).getByRole("tab", { name: /Weekly log/ }))
+		expect(screen.getByText(/The Weekly log keeps your best match of each week on your account/)).toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: /Add a match/ })).not.toBeInTheDocument()
+	})
+})
+
+describe("signing in with a lineup on this device", () => {
+	const onDevice = { ...emptyRaces(), dirt: [newSlot(3, "front", null), null, null] }
+
+	it("adds it to an account that has none, and takes it off the device", async () => {
+		writeGuestTrialsLineups({ current: onDevice, goal: emptyRaces(), declined: [] })
+		show()
+		expect(await screen.findByRole("button", { name: "Dirt slot 1: Smart Falcon, Front" })).toBeInTheDocument()
+		expect(puts).toHaveLength(1)
+		expect(puts[0]).toMatchObject({ kind: "current" })
+		expect(puts[0].races.dirt[0]).toMatchObject({ uma: 3, style: "front", trained_uma: null })
+		expect(readGuestTrialsLineups()).toBeNull()
+	})
+
+	it("never replaces the account's own lineup, and leaves the device's where it is", async () => {
+		writeGuestTrialsLineups({ current: onDevice, goal: emptyRaces(), declined: [] })
+		saved = lineup({ long: [null, newSlot(2, "end", null), null] })
+		show()
+		expect(await screen.findByRole("button", { name: "Long slot 2: Gold Ship, End" })).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Dirt slot 1, empty" })).toBeInTheDocument()
+		expect(puts).toEqual([])
+		const kept = readGuestTrialsLineups()
+		expect(kept?.current.dirt[0]).toMatchObject({ uma: 3 })
+		// Offered once: the next load says nothing and sends nothing.
+		expect(kept?.declined).toEqual(["current"])
 	})
 })
 

@@ -22,6 +22,7 @@ import { gradeLabel } from "../../utils/veteranGrade"
 import { GAME_ROOT, useEscape } from "./gameArt"
 import { Chip, CloseButton, GameButton, Letter, StyleMark } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
+import { useTrialsGuest } from "./trialsGuest"
 
 const percent = (rate: number | null) => (rate === null ? "?" : `${Math.round(rate * 100)}%`)
 
@@ -45,6 +46,8 @@ export function SlotWindow({ rules, book, place, slot, goal, goalChoice, afterTa
 	onRemove: () => void
 	onClose: () => void
 }) {
+	// A guest has no veteran to link: the button only swaps the uma.
+	const guest = useTrialsGuest()
 	useEscape(onClose)
 	const race = trialsRace(place.race)
 	const subject = slotSubject(slot, race, book)
@@ -164,7 +167,7 @@ export function SlotWindow({ rules, book, place, slot, goal, goalChoice, afterTa
 				</div>
 				<footer className="g-dialog__foot">
 					<GameButton icon={ArrowLeftRight} go small onClick={onChange}>
-						{subject.kind === "plan" ? "Link a veteran" : "Change veteran"}
+						{guest ? "Change uma" : subject.kind === "plan" ? "Link a veteran" : "Change veteran"}
 					</GameButton>
 					{place.index > 0 && (
 						<GameButton icon={Crown} small onClick={onAce}>

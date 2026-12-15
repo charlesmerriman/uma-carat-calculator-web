@@ -27,6 +27,8 @@ import { bestStyle, formatPoints, ratingOf, styleLabel, trialsRace, type TrialsR
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
+import { useTrialsGuest } from "./trialsGuest"
+import { TrialsSignIn } from "./TrialsSignIn"
 
 /** How many cards a list draws before "Show more": a long Collection is hundreds of portraits. */
 const PAGE = 30
@@ -130,6 +132,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], ca
 	cardAction?: (row: PickerRow) => ReactNode
 	onPick: (slot: TrialsSlot) => void
 }) {
+	const guest = useTrialsGuest()
 	const [query, setQuery] = useState("")
 	const [onlyA, setOnlyA] = useState(true)
 	const [bestOf, setBestOf] = useState(true)
@@ -162,6 +165,8 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], ca
 		return list
 	}, [veterans, book, query, onlyA, bestOf, rules, race, sort])
 
+	// A guest has no veterans to list: one line and the way in.
+	if (guest) return <TrialsSignIn text="Sign in to pick from your own veterans." />
 	if (veterans.length === 0) {
 		return (
 			<p className="g-empty">
