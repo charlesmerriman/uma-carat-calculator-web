@@ -8,7 +8,7 @@
  * a default is left out of the address, so a plain visit has a plain address.
  */
 
-import type { PlanFilters as Filters, PlanSort, PlanSpending, PlanStrategy, PlanSweat, PlanWindow } from "../types/gallery"
+import type { PlanFilters as Filters, PlanSort, PlanSpending, PlanSticker, PlanStrategy, PlanSweat, PlanWindow } from "../types/gallery"
 
 export interface PlanView {
 	sort: PlanSort
@@ -21,9 +21,10 @@ const DEFAULT_WINDOW: PlanWindow = "week"
 const STRATEGIES: readonly PlanStrategy[] = ["front", "pace", "late", "end"]
 const SPENDING: readonly PlanSpending[] = ["f2p", "minnow", "dolphin", "orca", "whale"]
 const SWEAT: readonly PlanSweat[] = ["casual", "semi_comp", "comp", "no_life"]
+const STICKERS: readonly PlanSticker[] = ["advice", "plan_guide", "oshi"]
 
 /** The view's parameters; `post` is not one (it is a place, not a view). */
-export const VIEW_PARAMS = ["sort", "window", "range", "strategy", "spending", "sweat"] as const
+export const VIEW_PARAMS = ["sort", "window", "range", "strategy", "spending", "sweat", "sticker"] as const
 export const REMEMBER_KEY = "community-plans-view"
 
 const pick = <T extends string>(allowed: readonly T[], value: string | null): T | null =>
@@ -40,6 +41,7 @@ export function readView(params: URLSearchParams): PlanView {
 			strategies: STRATEGIES.filter((style) => (params.get("strategy") ?? "").split(",").includes(style)),
 			spending: pick(SPENDING, params.get("spending")),
 			sweat: pick(SWEAT, params.get("sweat")),
+			sticker: pick(STICKERS, params.get("sticker")),
 		},
 	}
 }
@@ -54,6 +56,7 @@ export function writeView(params: URLSearchParams, view: PlanView): URLSearchPar
 	if (view.filters.strategies.length) next.set("strategy", view.filters.strategies.join(","))
 	if (view.filters.spending) next.set("spending", view.filters.spending)
 	if (view.filters.sweat) next.set("sweat", view.filters.sweat)
+	if (view.filters.sticker) next.set("sticker", view.filters.sticker)
 	return next
 }
 
@@ -71,6 +74,6 @@ export function spendingOptionLabel(level: { label: string; meaning: string }): 
 
 /** How many of the four are set: the "Filters (2)" button's number. */
 export function filtersSet(filters: Filters): number {
-	return [filters.range !== null, filters.strategies.length > 0, filters.spending !== null, filters.sweat !== null].filter(Boolean)
+	return [filters.range !== null, filters.strategies.length > 0, filters.spending !== null, filters.sweat !== null, filters.sticker !== null].filter(Boolean)
 		.length
 }

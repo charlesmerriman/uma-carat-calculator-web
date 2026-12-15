@@ -20,6 +20,7 @@ import {
 	galleryCommentsFetch,
 	galleryPostFetch,
 	galleryPostSetLevel,
+	galleryPostSetSticker,
 	galleryView,
 	galleryVote,
 	planFeedFetch,
@@ -40,6 +41,7 @@ vi.mock("../services/galleryFetchCalls", async () => {
 		planPostCopy: vi.fn(),
 		galleryPostFetch: vi.fn(),
 		galleryPostSetLevel: vi.fn(),
+		galleryPostSetSticker: vi.fn(),
 		galleryVote: vi.fn(),
 		galleryView: vi.fn(),
 		galleryCommentsFetch: vi.fn(),
@@ -84,6 +86,7 @@ const FILTERS: PlanFeed["filters"] = {
 		{ value: "minnow", label: "Minnow", meaning: "Daily Carat Pack only" },
 	],
 	sweat: [{ value: "casual", label: "Casual" }, { value: "comp", label: "Comp" }],
+	stickers: [{ value: "advice", label: "Advice Wanted" }, { value: "plan_guide", label: "Guide" }, { value: "oshi", label: "Oshi Player" }],
 	strategies: [
 		{ value: "front", label: "Front" }, { value: "pace", label: "Pace" },
 		{ value: "late", label: "Late" }, { value: "end", label: "End" },
@@ -297,7 +300,7 @@ describe("the address holds the view", () => {
 		await waitFor(() => expect(lastFeedCall()?.filters.strategies).toEqual(["front", "late"]))
 		fireEvent.change(within(sidebar).getByLabelText("Range"), { target: { value: "7" } })
 		fireEvent.change(within(sidebar).getByLabelText("Sweat level"), { target: { value: "comp" } })
-		await waitFor(() => expect(lastFeedCall()?.filters).toEqual({ range: 7, strategies: ["front", "late"], spending: "f2p", sweat: "comp" }))
+		await waitFor(() => expect(lastFeedCall()?.filters).toEqual({ range: 7, strategies: ["front", "late"], spending: "f2p", sweat: "comp", sticker: null }))
 		expect(screen.getByTestId("address")).toHaveTextContent("strategy=front%2Clate")
 
 		fireEvent.click(screen.getByRole("button", { name: "New" }))
@@ -311,8 +314,23 @@ describe("the address holds the view", () => {
 		expect(lastFeedCall()).toMatchObject({
 			sort: "top",
 			window: "month",
-			filters: { range: null, strategies: ["front", "pace"], spending: null, sweat: null },
+			filters: { range: null, strategies: ["front", "pace"], spending: null, sweat: null, sticker: null },
 		})
+	})
+
+	it("draws a row's sticker above its title, and filters by it from the first box", async () => {
+		vi.mocked(planFeedFetch).mockImplementation(() => json(feed([row("P1", { sticker: "oshi" }), row("P2")])))
+		renderPage()
+		const first = await waitFor(() => rowOf("Plan P1"))
+		expect(within(first).getByText("Oshi Player")).toBeInTheDocument()
+		expect(within(rowOf("Plan P2")).queryByText("Oshi Player")).toBeNull()
+
+		const sidebar = screen.getByRole("complementary", { name: "Filters" })
+		// Sticker is the sidebar's first filter.
+		expect(within(sidebar).getAllByRole("combobox")[0]).toHaveAccessibleName("Sticker")
+		fireEvent.change(within(sidebar).getByLabelText("Sticker"), { target: { value: "oshi" } })
+		await waitFor(() => expect(lastFeedCall()?.filters.sticker).toBe("oshi"))
+		expect(screen.getByTestId("address")).toHaveTextContent("sticker=oshi")
 	})
 
 	it("leaves the defaults out of the address", () => {
@@ -466,11 +484,33 @@ describe("a post opens in place", () => {
 		await waitFor(() => expect(galleryPostSetLevel).toHaveBeenCalledWith("P1", "link", true))
 	})
 
+	it("lets the author change the sticker on their own post, and the row follows", async () => {
+		// The server's side: what it holds after each save, so a refetch agrees.
+		let saved: PlanPostRow["sticker"] = "advice"
+		vi.mocked(planFeedFetch).mockImplementation(() => json(feed([row("P1", { is_mine: true, sticker: saved })])))
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, visibility: "public", sticker: saved })))
+		vi.mocked(galleryPostSetSticker).mockImplementation((id, sticker) => {
+			saved = sticker === "" ? null : sticker
+			return json(full(id, { is_mine: true, visibility: "public", sticker: saved }))
+		})
+		renderPage({ url: "/app/plans?post=P1" })
+		const first = await waitFor(() => rowOf("Plan P1"))
+		const control = await within(first).findByRole("combobox", { name: "Sticker" })
+		expect(control).toHaveValue("advice")
+		fireEvent.change(control, { target: { value: "plan_guide" } })
+		await waitFor(() => expect(galleryPostSetSticker).toHaveBeenCalledWith("P1", "plan_guide"))
+		await waitFor(() => expect(rowOf("Plan P1").querySelector("[data-sticker]")).toHaveAttribute("data-sticker", "plan_guide"))
+		fireEvent.change(control, { target: { value: "" } })
+		await waitFor(() => expect(galleryPostSetSticker).toHaveBeenLastCalledWith("P1", ""))
+		await waitFor(() => expect(rowOf("Plan P1").querySelector("[data-sticker]")).toBeNull())
+	})
+
 	it("has no level control on someone else's post", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { visibility: "public" })))
 		renderPage({ url: "/app/plans?post=P1" })
 		await within(await waitFor(() => rowOf("Plan P1"))).findByText("About this plan")
 		expect(within(rowOf("Plan P1")).queryByRole("combobox", { name: "Who can see it" })).toBeNull()
+		expect(within(rowOf("Plan P1")).queryByRole("combobox", { name: "Sticker" })).toBeNull()
 	})
 
 	it("scrolls to an opened row once, never again when a vote changes the list", async () => {

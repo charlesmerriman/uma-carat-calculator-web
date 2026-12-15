@@ -29,6 +29,7 @@ import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { hoverCardProps } from "../../utils/hoverCards"
 import { guidePostHref, isGuidePost, isPlanPost, isTeamPost, planPostHref } from "../../utils/galleryPost"
 import { PostLevelControl } from "../community-plans/PostLevelControl"
+import { PlanStickerPill } from "../community-plans/PlanSticker"
 import { planTotalsLine, plural } from "../../utils/planTotals"
 import type { AnyGalleryPost } from "../../types/gallery"
 
@@ -101,6 +102,7 @@ export function MyGalleryPosts({ className, titleClassName }: { className: strin
 					{posts.data.map((post) => (
 						<li key={post.public_id} className="flex flex-col gap-2 rounded-lg border border-gray-700 bg-gray-900/40 p-3">
 							<div className="flex flex-wrap items-center gap-2">
+								{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
 								<span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100">{postPlace(post).label}</span>
 								{post.hidden ? (
 									<span className="rounded-full bg-highlight/15 px-2 py-0.5 text-xs font-medium text-highlight">

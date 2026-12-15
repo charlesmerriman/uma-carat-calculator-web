@@ -45,6 +45,7 @@ import { GalleryVote, PosterLine, YouChip } from "../pvp/gallery/GalleryBits"
 import { SECONDARY_BUTTON_SMALL } from "../pvp/gallery/galleryStyles"
 import type { PlanFilterChoices, PlanLeadBanner, PlanPostRow } from "../../types/gallery"
 import { FramedCard } from "../FramedCard"
+import { PlanStickerPill } from "./PlanSticker"
 import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { cardFrameArt } from "../../utils/cardFrame"
 import { umaPageId } from "../../utils/encyclopediaRoutes"
@@ -282,6 +283,8 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 					))}
 				</ul>
 				<div className="flex min-w-0 flex-col gap-1">
+					{/* Above the title, so it reads first: what the post is for. */}
+					{row.sticker && <PlanStickerPill sticker={row.sticker} className="relative z-[2]" />}
 					<h3 className="min-w-0">
 						<button
 							ref={titleRef}
