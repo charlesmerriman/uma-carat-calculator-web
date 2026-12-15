@@ -53,8 +53,6 @@ import { SupporterLink } from "./kit/SupporterLink"
 import { parseSection, sectionHref, useVisibleSections, type SectionEntry } from "./sections"
 import { WindowSource, type WindowList } from "./WindowSources"
 import { nameMatches } from "../../utils/searchText"
-import { nicknamesOf } from "../../utils/characterNicknames"
-import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 
 /** Rows the window shows, and the edge tab watches. */
 const TOP = 10
@@ -186,10 +184,7 @@ function WindowBody({ entry, list, onNavigate }: { entry: SectionEntry; list: Wi
 	// Search reaches the whole list, not just the ten, and keeps each row's place.
 	// A free reader's whole list is the ten the server sent.
 	const placed = list.rows.map((row, index) => ({ row, place: index + 1 }))
-	const nicknames = useCharacterNicknames()
-	const rows = (
-		needle ? placed.filter(({ row }) => nameMatches(needle, row.name, ...nicknamesOf(row.character, nicknames))) : placed
-	).slice(0, TOP)
+	const rows = (needle ? placed.filter(({ row }) => nameMatches(needle, row.name, ...(row.aliases ?? []))) : placed).slice(0, TOP)
 
 	return (
 		<div className="flex min-h-0 flex-col gap-2 p-2.5">
