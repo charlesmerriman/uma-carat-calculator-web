@@ -1,0 +1,648 @@
+/* ==========================================================================
+   THE PVP GUIDE'S OWN RULES (components/pvp/): what utilities can't say.
+
+   The PvP restyle (notes/pvp-restyle-options/, the canvas the owner and the
+   team settled on 2026-12-15). Its rule, from the team: no solid saturated
+   fill unless it is the game's own art or a control the site already has.
+   Colour is a dot, a thin edge or a light tint. Nothing is dimmed.
+
+   Layout here reads CONTAINER queries, never the window: the guide is drawn
+   full width on the page, half width beside the guide editor, and inside the
+   community guide reader, and each piece sizes itself to the room it has.
+
+   In @layer components, imported by App.tsx after rankings.css, so a utility
+   at the call site still wins.
+   ========================================================================== */
+
+@layer components {
+	:root {
+		/* The five stats, sampled from the game's own icons (public/0N_CM*.png). */
+		--pvp-speed: #2f9ff2;
+		--pvp-stamina: #f2664f;
+		--pvp-power: #f5a11c;
+		--pvp-guts: #f4668f;
+		--pvp-wit: #18b78f;
+		/* The inset a box of steps sits in: a shade under the panel. */
+		--pvp-inset: color-mix(in oklab, var(--color-gray-900) 70%, var(--color-gray-700));
+		--pvp-edge: var(--color-gray-600);
+	}
+
+	/* A theme whose display face runs wide. Winning Live's is about a quarter
+	   wider than Tracen's, so a figure sized to its column is drawn that much
+	   smaller there (measured on the canvas: 32 cases, 4 guides, 4 widths). */
+	[data-theme="winning-live"] {
+		--pvp-figw: 0.8;
+	}
+
+	/* ---- The style ranking (GuideBand.tsx, RankingLine) -----------------------
+	   One line from 40rem of room: every step one width, the steps that sit
+	   close sharing a box, a clear gap splitting the boxes with its mark in the
+	   space between. The umas take their size from the room each step has.
+	   Under 40rem (a phone, or the editor's half of the page), a list: a step a
+	   row, the same boxes stacked, a clear gap as a line of its own between them.
+
+	   No borders take room: the box's edges are inset shadows, so a step at the
+	   end of a box is as wide as one in its middle. */
+	.pvp-rank {
+		container: pvp-rank / inline-size;
+		margin-top: 0.5rem;
+	}
+
+	/* The sizes live on the line, not the wrapper: a container query styles
+	   only what is inside its container. What a step keeps clear on its right
+	   (--pad) and left (--padl) for a mark on its edge; the space a clear gap
+	   takes (--gapw); the rank's size (--row), a mark's (--mk), a name's. */
+	.pvp-rank__line {
+		--pad: 1rem;
+		--padl: 1.3rem;
+		--gapw: 3rem;
+		--row: 1.875rem;
+		--mk: 1.25rem;
+		--name: 1.25rem;
+		--face: 2rem;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.pvp-rank__cell {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		background: var(--pvp-inset);
+		box-shadow:
+			inset 1px 0 0 var(--pvp-edge),
+			inset -1px 0 0 var(--pvp-edge);
+	}
+
+	.pvp-rank__cell[data-start] {
+		border-top-left-radius: 0.75rem;
+		border-top-right-radius: 0.75rem;
+		box-shadow:
+			inset 1px 0 0 var(--pvp-edge),
+			inset -1px 0 0 var(--pvp-edge),
+			inset 0 1px 0 var(--pvp-edge);
+	}
+
+	.pvp-rank__cell[data-end] {
+		border-bottom-left-radius: 0.75rem;
+		border-bottom-right-radius: 0.75rem;
+		box-shadow:
+			inset 1px 0 0 var(--pvp-edge),
+			inset -1px 0 0 var(--pvp-edge),
+			inset 0 -1px 0 var(--pvp-edge);
+	}
+
+	.pvp-rank__cell[data-start][data-end] {
+		box-shadow: inset 0 0 0 1px var(--pvp-edge);
+	}
+
+	/* A clear gap opens a new box, a line's height below the last. */
+	.pvp-rank__cell[data-gap] {
+		margin-top: 1.875rem;
+	}
+
+	.pvp-rank__step {
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: 0.6rem;
+		width: 100%;
+		height: 100%;
+		padding: 0.55rem 0.75rem;
+		border-radius: inherit;
+		text-align: left;
+	}
+
+	button.pvp-rank__step {
+		cursor: pointer;
+		transition: background-color 120ms;
+	}
+
+	button.pvp-rank__step:hover {
+		background: color-mix(in oklab, var(--card-fill) 55%, transparent);
+	}
+
+	/* The style on screen: a thin edge in its colour and the panel's own fill. */
+	.pvp-rank__step[aria-pressed="true"] {
+		background: var(--card-fill);
+		box-shadow: inset 3px 0 0 var(--style-color);
+	}
+
+	.pvp-rank__no {
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		font-weight: 800;
+		line-height: 1;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-rank__name {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	/* A long name takes a second line. It never breaks inside a word. */
+	.pvp-rank__label {
+		min-width: 0;
+		font-family: var(--font-display);
+		font-size: 1.0625rem;
+		font-weight: 700;
+		line-height: 1.15;
+		overflow-wrap: normal;
+	}
+
+	.pvp-rank__faces {
+		display: flex;
+		gap: 0.25rem;
+	}
+
+	.pvp-rank__face {
+		width: var(--face);
+		flex: none;
+	}
+
+	/* The marks. On the list, a gap's sits in the space above its box and a
+	   level's on a line of its own at the top of the step; an ordinary step
+	   ("›") draws nothing there, the next row says it. */
+	.pvp-rank__mark {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-family: var(--font-display);
+		color: var(--color-gray-300);
+	}
+
+	.pvp-rank__mark b {
+		font-size: 1rem;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	.pvp-rank__mark small {
+		font-family: var(--font-sans);
+		font-size: 0.625rem;
+		font-weight: 700;
+		line-height: 1;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-rank__mark[data-kind="gap"] {
+		position: absolute;
+		bottom: 100%;
+		left: 0;
+		height: 1.875rem;
+		padding-left: 0.85rem;
+		color: var(--color-brand);
+	}
+
+	.pvp-rank__mark[data-kind="gap"] b {
+		font-size: 1.25rem;
+	}
+
+	.pvp-rank__mark[data-kind="level"] {
+		padding: 0.45rem 0 0 calc(0.75rem + 2rem + 0.6rem);
+	}
+
+	.pvp-rank__mark[data-kind="step"] {
+		display: none;
+	}
+
+	/* ---- One line, from 40rem ---- */
+	@container pvp-rank (min-width: 40rem) {
+		/* The umas take the room a step has: the line's width less the gaps, over
+		   the steps, less the step's own margins, over three faces. */
+		.pvp-rank__line {
+			--face: clamp(
+				1.25rem,
+				calc((((100cqw - var(--gaps, 0) * var(--gapw)) / var(--steps, 4)) - var(--pad) - var(--padl) - 0.5rem) / 3),
+				var(--facemax, 3rem)
+			);
+			flex-direction: row;
+			align-items: stretch;
+		}
+
+		.pvp-rank__cell {
+			flex: 1 1 0;
+			box-shadow:
+				inset 0 1px 0 var(--pvp-edge),
+				inset 0 -1px 0 var(--pvp-edge);
+			border-radius: 0;
+		}
+
+		.pvp-rank__cell[data-start] {
+			border-radius: 0.75rem 0 0 0.75rem;
+			box-shadow:
+				inset 0 1px 0 var(--pvp-edge),
+				inset 0 -1px 0 var(--pvp-edge),
+				inset 1px 0 0 var(--pvp-edge);
+		}
+
+		.pvp-rank__cell[data-end] {
+			border-radius: 0 0.75rem 0.75rem 0;
+			box-shadow:
+				inset 0 1px 0 var(--pvp-edge),
+				inset 0 -1px 0 var(--pvp-edge),
+				inset -1px 0 0 var(--pvp-edge);
+		}
+
+		.pvp-rank__cell[data-start][data-end] {
+			border-radius: 0.75rem;
+			box-shadow: inset 0 0 0 1px var(--pvp-edge);
+		}
+
+		.pvp-rank__cell[data-gap] {
+			margin-top: 0;
+			margin-left: var(--gapw);
+		}
+
+		/* The rank and the name on one row, the umas under them at the foot. */
+		.pvp-rank__step {
+			grid-template-columns: auto minmax(0, 1fr);
+			grid-template-rows: 1fr auto;
+			align-items: baseline;
+			row-gap: 0.5rem;
+			column-gap: 0.55rem;
+			padding: 0.6rem var(--pad) 0.55rem var(--padl);
+		}
+
+		.pvp-rank__step[aria-pressed="true"] {
+			box-shadow: inset 0 -3px 0 var(--style-color);
+		}
+
+		.pvp-rank__no {
+			font-size: var(--row);
+		}
+
+		.pvp-rank__label {
+			font-size: var(--name);
+		}
+
+		.pvp-rank__faces {
+			grid-column: 1 / -1;
+			align-self: end;
+		}
+
+		/* A mark inside a box sits on the edge between its two steps, on the
+		   rank's row, so the umas under it keep clear air on both sides. */
+		.pvp-rank__mark,
+		.pvp-rank__mark[data-kind="level"],
+		.pvp-rank__mark[data-kind="step"] {
+			position: absolute;
+			top: calc(0.6rem + (var(--row) - var(--mk)) / 2);
+			left: 0;
+			z-index: 1;
+			display: flex;
+			flex-direction: column;
+			gap: 0.1rem;
+			padding: 0;
+			transform: translateX(-50%);
+		}
+
+		.pvp-rank__mark b {
+			font-size: var(--mk);
+		}
+
+		.pvp-rank__mark small {
+			font-size: 0.5625rem;
+			letter-spacing: 0.05em;
+		}
+
+		/* A clear gap's mark fills the space between the boxes. */
+		.pvp-rank__mark[data-kind="gap"] {
+			top: 0;
+			bottom: 0;
+			left: calc(-1 * var(--gapw));
+			width: var(--gapw);
+			height: auto;
+			padding: calc(0.6rem + (var(--row) - 1.75rem) / 2) 0 0;
+			transform: none;
+		}
+
+		.pvp-rank__mark[data-kind="gap"] b {
+			font-size: 1.75rem;
+		}
+
+		/* Five steps or more: the rank and the name step down a size. */
+		.pvp-rank[data-many] .pvp-rank__line {
+			--row: 1.5rem;
+			--mk: 1.125rem;
+			--name: 1.0625rem;
+		}
+
+		.pvp-rank[data-many] .pvp-rank__step {
+			row-gap: 0.6rem;
+		}
+	}
+
+	/* Five steps on a line under 48rem (a 1,280 window): tighter margins, the
+	   name a size down, and a mark inside a box keeps its sign and drops its
+	   word. The name takes the theme's width factor. */
+	@container pvp-rank (min-width: 40rem) and (max-width: 48rem) {
+		.pvp-rank[data-many] .pvp-rank__line {
+			--pad: 0.8rem;
+			--padl: 1rem;
+			--mk: 1.0625rem;
+			--name: calc(1rem * var(--pvp-figw, 1));
+		}
+
+		.pvp-rank[data-many] .pvp-rank__mark:not([data-kind="gap"]) small {
+			display: none;
+		}
+	}
+
+	/* Under 42rem (a 1,100 window): tighter again. */
+	@container pvp-rank (min-width: 40rem) and (max-width: 42rem) {
+		.pvp-rank[data-many] .pvp-rank__line {
+			--pad: 0.6rem;
+			--padl: 0.7rem;
+			--gapw: 2.5rem;
+			--row: 1.25rem;
+			--mk: 1rem;
+			--name: calc(0.9375rem * var(--pvp-figw, 1));
+		}
+	}
+
+	/* The line across a whole panel (56rem and up, a 1,100 window or wider):
+	   the ranking is the panel's headline, so the rank, the name and the marks
+	   go up a size and the umas may grow to 4rem. */
+	@container pvp-rank (min-width: 56rem) {
+		.pvp-rank__line {
+			--row: 2.25rem;
+			--mk: 1.375rem;
+			--name: 1.5rem;
+			--facemax: 4rem;
+		}
+
+		.pvp-rank[data-many] .pvp-rank__line {
+			--row: 2rem;
+			--mk: 1.25rem;
+			--name: 1.3125rem;
+		}
+
+		.pvp-rank__step {
+			padding-top: 0.75rem;
+			padding-bottom: 0.7rem;
+		}
+
+		.pvp-rank__mark,
+		.pvp-rank__mark[data-kind="level"],
+		.pvp-rank__mark[data-kind="step"] {
+			top: calc(0.75rem + (var(--row) - var(--mk)) / 2);
+		}
+
+		.pvp-rank__mark[data-kind="gap"] {
+			padding-top: calc(0.75rem + (var(--row) - 1.75rem) / 2);
+		}
+
+		.pvp-rank__mark small {
+			font-size: 0.625rem;
+		}
+	}
+
+	/* ---- The band (GuideBand.tsx): one panel ----------------------------------
+	   The ranking across the top, the Meta analysis under it, then Team comps
+	   and the stats side by side (comps on the left) once the panel has room
+	   for both, the stats keeping 30rem for their name column. Narrower (a
+	   phone, the editor's half of the page) the two stack, comps first. */
+	.pvp-band {
+		container: pvp-band / inline-size;
+	}
+
+	.pvp-band__pair {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+	}
+
+	/* Something above it: a rule between, as between the band's other parts. */
+	.pvp-band__pair:not(:first-child) {
+		margin-top: 1rem;
+		padding-top: 1rem;
+		border-top: 1px solid color-mix(in oklab, var(--color-gray-700) 70%, transparent);
+	}
+
+	.pvp-band__side {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	/* The scenario under the stats, a rule between them. */
+	.pvp-band__side > * + .pvp-band__scenario {
+		padding-top: 0.75rem;
+		border-top: 1px solid color-mix(in oklab, var(--color-gray-700) 70%, transparent);
+	}
+
+	@container pvp-band (min-width: 52rem) {
+		.pvp-band__pair[data-both] {
+			display: grid;
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			column-gap: 2rem;
+		}
+
+		/* Stats alone keep a reading width: five columns across a whole wide
+		   panel would leave each figure an island. */
+		.pvp-band__pair:not([data-both]) .pvp-band__side {
+			max-width: 46rem;
+		}
+	}
+
+	/* ---- Recommended stats (GuideBand.tsx, Stats) ------------------------------
+	   The game's stat icon as it is, a light tint of its colour down the column,
+	   the figures large. No bar, no solid fill.
+
+	   The figures take their size from their column, so they fit at any width.
+	   With room for it (30rem) a statline's name leads its row in a column of
+	   its own; narrower, it sits on a line of its own over its five figures,
+	   and the five columns get the panel's whole width. */
+	.pvp-stats {
+		container: pvp-stats / inline-size;
+	}
+
+	/* --col, one stat column's width, lives on the table and the tiles (a
+	   container query reaches only inside its container), and the sizes that
+	   read it are worked out where they are used: a custom property's var()
+	   is settled on the element that declares it. */
+	.pvp-stats__table,
+	.pvp-stats__tiles {
+		--col: calc((100cqw - 1.5rem) / 5);
+	}
+
+	.pvp-stats__table {
+		width: calc(100% + 0.75rem);
+		margin: 0.5rem -0.375rem 0;
+		table-layout: fixed;
+		border-collapse: separate;
+		border-spacing: 0.375rem 0;
+		text-align: left;
+	}
+
+	.pvp-stats__corner,
+	.pvp-stats__rowhead {
+		display: none;
+	}
+
+	.pvp-stats__head {
+		padding: 0.55rem 0.25rem 0.4rem;
+		border-radius: 0.6rem;
+		background: color-mix(in oklab, var(--stat) 11%, var(--card-fill));
+		text-align: center;
+		vertical-align: middle;
+	}
+
+	.pvp-stats__head img {
+		width: 1.75rem;
+		height: 1.75rem;
+		margin: 0 auto;
+	}
+
+	.pvp-stats__statname {
+		display: block;
+		margin-top: 0.25rem;
+		overflow: hidden;
+		font-size: min(0.75rem, var(--col) * 0.21 * var(--pvp-figw, 1));
+		font-weight: 700;
+		line-height: 1.2;
+		white-space: nowrap;
+		color: var(--color-gray-200);
+	}
+
+	.pvp-stats__namerow th {
+		padding: 0.6rem 0.125rem 0.3rem;
+		text-align: left;
+	}
+
+	.pvp-stats__cell {
+		padding: 0.6rem 0.25rem;
+		border-radius: 0.6rem;
+		background: color-mix(in oklab, var(--stat) 11%, var(--card-fill));
+		text-align: center;
+		vertical-align: top;
+	}
+
+	/* With room for it: the name column, and each stat one column from icon to foot. */
+	@container pvp-stats (min-width: 30rem) {
+		.pvp-stats__table {
+			--col: calc((100cqw - 9.625rem) / 5);
+		}
+
+		.pvp-stats__corner,
+		.pvp-stats__rowhead {
+			display: table-cell;
+		}
+
+		.pvp-stats__corner {
+			width: 7rem;
+		}
+
+		.pvp-stats__namerow {
+			display: none;
+		}
+
+		.pvp-stats__rowhead {
+			padding: 0.65rem 0.25rem 0.65rem 0;
+			vertical-align: top;
+		}
+
+		.pvp-stats__head {
+			border-radius: 0.7rem 0.7rem 0 0;
+		}
+
+		.pvp-stats__cell {
+			padding: 0.65rem 0.25rem;
+			border-top: 1px solid color-mix(in oklab, var(--stat) 24%, var(--card-fill));
+			border-radius: 0;
+		}
+
+		.pvp-stats__table tbody tr:last-child .pvp-stats__cell {
+			border-radius: 0 0 0.7rem 0.7rem;
+		}
+	}
+
+	.pvp-stats__fig {
+		font-family: var(--font-display);
+		font-size: calc(min(1.3125rem, var(--col) * 0.36 - 0.2875rem) * var(--pvp-figw, 1));
+		font-weight: 800;
+		line-height: 1.1;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-stats__fig sup {
+		margin-left: 1px;
+		font-size: 0.5714em;
+		font-weight: 800;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-stats__extra {
+		display: block;
+		margin-top: 0.15rem;
+		font-size: 0.625rem;
+		line-height: 1.2;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-stats__none {
+		color: var(--color-gray-500);
+	}
+
+	/* A statline's name, and under it whom it is for when the name is its own. */
+	.pvp-stats__linename {
+		display: block;
+		font-size: 0.875rem;
+		font-weight: 700;
+		line-height: 1.25rem;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-stats__scope {
+		display: block;
+		font-size: 0.6875rem;
+		line-height: 1.1;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-stats__namerow .pvp-stats__linename,
+	.pvp-stats__namerow .pvp-stats__scope {
+		display: inline;
+	}
+
+	.pvp-stats__namerow .pvp-stats__scope {
+		margin-left: 0.4rem;
+	}
+
+	/* One plain row (the whole team, nothing else): five tiles, each the same
+	   tinted column with no names beside it. */
+	.pvp-stats__tiles {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0.375rem;
+		margin-top: 0.5rem;
+	}
+
+	.pvp-stats__tile {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.55rem 0.25rem 0.65rem;
+		border-radius: 0.7rem;
+		background: color-mix(in oklab, var(--stat) 11%, var(--card-fill));
+		text-align: center;
+	}
+
+	.pvp-stats__tile img {
+		width: 1.75rem;
+		height: 1.75rem;
+	}
+
+	.pvp-stats__tile .pvp-stats__statname {
+		margin-top: -0.2rem;
+	}
+}

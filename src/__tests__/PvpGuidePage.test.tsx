@@ -700,13 +700,13 @@ describe("PvpGuidePage band", () => {
 		renderPage()
 		await screen.findByText("Recommended stats")
 		expect(screen.queryByRole("region", { name: "Overview" })).not.toBeInTheDocument()
-		const team = within(screen.getByRole("region", { name: "For the whole team" }))
-		expect(team.getByText("Recommended stats")).toBeInTheDocument()
-		expect(team.getByText("Trackblazer")).toBeInTheDocument()
-		// Team comps sit with the ranking and the Meta analysis (review item 5).
-		expect(team.queryByText("2 Front + 1 Late")).not.toBeInTheDocument()
-		const ranking = within(screen.getByRole("region", { name: "Style ranking" }))
-		expect(ranking.getByText("2 Front + 1 Late")).toBeInTheDocument()
+		// One panel (owner, 2026-12-15): the ranking, the Meta analysis, the team
+		// comps, the stats and the scenario, under the ranking's heading.
+		expect(screen.queryByRole("region", { name: "For the whole team" })).not.toBeInTheDocument()
+		const band = within(screen.getByRole("region", { name: "Style ranking" }))
+		expect(band.getByText("Recommended stats")).toBeInTheDocument()
+		expect(band.getByText("Trackblazer")).toBeInTheDocument()
+		expect(band.getByText("2 Front + 1 Late")).toBeInTheDocument()
 	})
 
 	it("draws one plain stats row as five tiles, and more rows as the table", async () => {
@@ -723,7 +723,10 @@ describe("PvpGuidePage band", () => {
 		renderPage()
 		await screen.findByText("Recommended stats")
 		expect(screen.getByRole("table")).toBeInTheDocument()
-		expect(screen.getByText("Monster")).toBeInTheDocument()
+		// A named statline leads with its name, its style under it. The name is
+		// drawn twice (beside the figures, or over them on a narrow panel) and
+		// the stylesheet shows one; the row header is the one a table reads.
+		expect(screen.getByRole("rowheader", { name: "Monster Everyone" })).toBeInTheDocument()
 		expect(screen.getByText("For Monster Trainer.")).toBeInTheDocument()
 	})
 })
@@ -1085,7 +1088,7 @@ describe("PvpGuidePage style links and memory", () => {
 		renderPage("/app/pvp?event=cm-10")
 		const ranking = within(await screen.findByRole("list", { name: "Style ranking" }))
 		const first = ranking.getAllByRole("listitem")[0]
-		expect(first).toHaveTextContent("#1Gold Ship")
+		expect(first).toHaveTextContent("1Gold Ship")
 		expect(first).not.toHaveTextContent("((")
 		expect(first.querySelector('[title="Gold Ship"]')).not.toBeNull()
 	})

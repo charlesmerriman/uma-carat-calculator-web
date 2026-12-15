@@ -175,11 +175,12 @@ describe("GuideEditor", () => {
 		renderEditor()
 		const ranking = await screen.findByLabelText("Style ranking")
 		const preview = () => within(screen.getByRole("group", { name: "How the ranking will look" }))
-		const names = () => preview().getAllByRole("listitem").map((step) => step.textContent?.replace(/^.*(#\d)/, "$1"))
-		expect(names()).toEqual(["#1Front", "#2End"])
+		// Each step's rank and name, past the mark before it ("≫ gap", read as "A clear gap, then").
+		const names = () => preview().getAllByRole("listitem").map((step) => step.textContent?.replace(/^.*?(?=\d+[A-Z])/, ""))
+		expect(names()).toEqual(["1Front", "2End"])
 		expect(preview().getByText("A clear gap, then")).toBeInTheDocument()
 		fireEvent.change(ranking, { target: { value: "End >= Front" } })
-		expect(names()).toEqual(["#1End", "#2Front"])
+		expect(names()).toEqual(["1End", "2Front"])
 		expect(preview().getByText("Level with it")).toBeInTheDocument()
 	})
 	it("draws the guide beside the form, following the editor's tab (review item 18)", async () => {
