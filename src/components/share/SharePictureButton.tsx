@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Copy, Download, ImageDown, Loader2, Share2 } from "lucide-react"
@@ -298,6 +298,32 @@ export function ShareOption({ checked, onChange, children }: { checked: boolean;
 			<input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
 			{children}
 		</label>
+	)
+}
+
+/**
+ * A pick of one among a few, above the panel's checkboxes: which of two
+ * things the picture is of (the Team Trials lineup, Current or Goal). Radios,
+ * so the choice reads as one or the other, never both.
+ */
+export function ShareChoice<Value extends string>({ legend, value, choices, onChange }: {
+	/** What is being chosen, for a screen reader; the choices say it on screen. */
+	legend: string
+	value: Value
+	choices: ReadonlyArray<{ value: Value; label: string }>
+	onChange: (value: Value) => void
+}) {
+	const name = useId()
+	return (
+		<fieldset className="flex flex-wrap gap-x-4 gap-y-1.5">
+			<legend className="sr-only">{legend}</legend>
+			{choices.map((choice) => (
+				<label key={choice.value} className="flex items-center gap-2">
+					<input type="radio" name={name} checked={choice.value === value} onChange={() => onChange(choice.value)} />
+					{choice.label}
+				</label>
+			))}
+		</fieldset>
 	)
 }
 

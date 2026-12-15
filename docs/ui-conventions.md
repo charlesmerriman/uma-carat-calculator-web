@@ -2299,6 +2299,14 @@ switch that puts the page, the bar's switch and the Rankings tab back behind ear
   show one line and a sign-in link (`TrialsSignIn.tsx`), and "Read a match file" is not drawn
   (a match file fills a lineup with veterans and a row of the log). The share picture works.
 
+**The switch has a bar of its own on both pages, one box** (`PVP_BAR`, `PVP_BAR_ROW` in
+`pvpSwitchParts.ts`; owner, 2026-12-15): `PvpSwitchBar` on Events, above the event picker,
+and `TrialsBar` here, which adds the lineup toggle and the class beside it. So the switch
+sits in the same spot on either page. It never goes back into the event picker's bar: that
+bar has no room for it ("Show past events" wrapped and a tablet lost Next, web #631 to
+#643). The Events bar scrolls away with the page; the picker under it is what pins. A
+reader with no switch gets no bar.
+
 - **Below the bar the page is drawn the game's way and keeps the game's colours on every
   theme** (owner, 2026-12-11). `teamTrials.css` is the page's own stylesheet, scoped under
   `.tt-game`, its palette custom properties of that class and not theme tokens. A window is
@@ -3858,7 +3866,10 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   `LineupPicture.tsx`): the same frame, and inside it one card in the game's look (the
   stage with the five Aces, then five columns of the board's `RoundPortrait`s). The card
   wears the game's root class itself, because the picture is mounted outside the page's
-  root. It is the lineup on the board, Current or Goal, with that lineup's Team Rank; "Show
+  root. Either lineup can be posted from either board (owner, 2026-12-15): the panel opens
+  on the one on the board and offers the other as a pair of radios (`ShareChoice`, in
+  `SharePictureButton.tsx`), each drawn with its own Team Rank. The choice is left out while
+  the Goal has nothing of its own, since an empty Goal reads as the Current lineup. "Show
   Team Rank" is on by default and the name off. The card's sizes are `.g-pic*` in
   `teamTrials.css`, fixed for the frame's 880px and never the viewport's. The button wears
   the game's look (`g-btn`); the panel stays the site's.

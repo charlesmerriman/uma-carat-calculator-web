@@ -10,7 +10,7 @@ import type { TrialsSaveMode } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
 import type { TrialsLineupKind } from "../../types/teamTrials"
 import { PvpSwitch } from "../pvp/PvpSwitch"
-import { BAR_PILLS, barPill } from "../pvp/pvpSwitchParts"
+import { BAR_PILLS, PVP_BAR, PVP_BAR_ROW, barPill } from "../pvp/pvpSwitchParts"
 import { SaveStatus } from "../pvp/SaveStatus"
 
 const LINEUPS: Array<{ key: TrialsLineupKind; label: string }> = [
@@ -29,8 +29,8 @@ export function TrialsBar({ which, onWhich, classText, saveState, saveMode = "ac
 	hasLineup?: boolean
 }) {
 	return (
-		<div data-popup-top-bar="" className="border-y border-gray-700/60 bg-gray-950/40 md:bg-gray-950 md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
-			<div className="mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2">
+		<div data-popup-top-bar="" className={`${PVP_BAR} border-b md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]`}>
+			<div className={PVP_BAR_ROW}>
 				<PvpSwitch page="team-trials" className="md:col-start-1 md:justify-self-start" />
 				{which && onWhich && (
 					<div className={`${BAR_PILLS} md:col-start-2`} role="group" aria-label="Lineup">

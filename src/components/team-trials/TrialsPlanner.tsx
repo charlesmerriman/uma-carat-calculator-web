@@ -288,15 +288,16 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 								tools={
 									<>
 										{matchButton}
-										{/* The picture is of the lineup on the board, with that lineup's Team Rank. */}
+										{/* Either lineup, each with its own Team Rank; the panel starts on the board's. */}
 										<ShareLineupButton
 											rules={rules}
 											book={book}
-											races={races}
+											current={{ races: current, rating: currentRating }}
+											goal={{ races: goalRaces, rating: goal.then }}
+											hasGoal={!sameRaces(goalRaces, current)}
 											perRace={perRace}
-											goal={onGoal}
+											onBoard={which}
 											className={className}
-											rating={onGoal ? goal.then : currentRating}
 										/>
 									</>
 								}
