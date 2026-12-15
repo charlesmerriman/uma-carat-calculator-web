@@ -30,7 +30,7 @@ const SKILLS = Object.entries(rarities).map(([gameId, rarity]) => ({
 const session = vi.hoisted(() => ({ username: "user_0", count: 0 }))
 vi.mock("../services/AuthContext", async () => ({
 	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),
-	useAccount: () => ({ isLoggedIn: true, status: "ready", account: { early_access: true, username: session.username } }),
+	useAccount: () => ({ isLoggedIn: true, status: "ready", account: { early_access: true, username: session.username, display_name: "", avatar_url: null } }),
 }))
 vi.mock("../hooks/usePvpCatalogue", () => ({
 	usePvpCatalogue: () => ({
