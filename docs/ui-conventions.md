@@ -1695,8 +1695,10 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   and capped at 240 px with the lit card under the strip so the strip keeps its room. Never
   `compact` (its padding shrinks the drawing); the caps are `CourseTrack`'s `maxHeightPx`. By its OWN remembered switch (`useStuckView`),
   never the in-place Strip | Track | Both: changing that while stuck resizes the block
-  above the reader and jumps the page. **On a phone** (owner, 2026-12-07) the bar is the
-  phone's bare `compact` track alone, capped at 180 px, with no switch: it docks once the
+  above the reader and jumps the page. **On a phone** the bar is the phone's bare `compact`
+  track, capped at 180 px (owner, 2026-12-07), or the slim strip in a sideways scroller at the
+  in-place phone strip's width (owner, 2026-12-15, web #658), by a Strip | Track switch of its
+  own (`usePhoneStuckView`, Track by default, never the computer's key; no Both): it docks once the
   phone track's foot (`data-phone-anchor`) passes the line, which there is the navbar's
   pinned row. The line is measured from the shell's scroller only while it scrolls
   (`shellScrollerOf`): below the shell the document scrolls, and measuring from the div
