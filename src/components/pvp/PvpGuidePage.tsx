@@ -114,6 +114,7 @@ import {
 import { PvpGuideView } from "./PvpGuideView"
 import { PvpEarlyAccess } from "./PvpEarlyAccess"
 import { PvpSwitch } from "./PvpSwitch"
+import { useTeamTrialsOpen } from "./pvpSwitchParts"
 import { guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
 import { SupportTile, UmaTile } from "./PvpTiles"
 import { TeamBuilder } from "./TeamBuilder"
@@ -752,6 +753,8 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 	/** Admin view: add a CM after the last one. Absent for everyone else. */
 	onAdd?: () => void
 }) {
+	// Whether the PvP switch is drawn in this bar's first column (PvpSwitch.tsx).
+	const withSwitch = useTeamTrialsOpen()
 	const upcoming = events.filter((candidate) => !hasEnded(candidate, now))
 	const past = events.filter((candidate) => hasEnded(candidate, now))
 	const option = (candidate: RaceEvent) => {
@@ -774,23 +777,28 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 			    The picker is 24rem, wide enough for the longest event's name and
 			    date. On a tablet (md to lg) that leaves no room for the buttons'
 			    words, so Previous and Next show their arrows alone and the toggle
-			    says "Show past"; each keeps its full words as its name. */}
+			    says "Show past"; each keeps its full words as its name.
+			    With the PvP switch in the first column there is less room still:
+			    the toggle is its icon alone up to `xl` and "Show past" up to `2xl`,
+			    and never wraps. Before that it wrapped to three lines at 1024 and
+			    pushed Next off a tablet's screen. */}
 			<div className="mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2">
 				{/* The first column: the PvP switch (Events, Team Trials; drawn only for
 				    a reader who can open Team Trials, PvpSwitch.tsx) and the past toggle. */}
 				<div className="flex flex-col items-stretch gap-2 md:col-start-1 md:flex-row md:items-center md:justify-self-start">
-					<PvpSwitch page="events" />
+					<PvpSwitch page="events" tight />
 					{hasPast && (
 						<button
 							type="button"
 							aria-label={showPast ? "Hide past events" : "Show past events"}
-							className={`${controlButtonClass} w-full md:w-auto`}
+							title={showPast ? "Hide past events" : "Show past events"}
+							className={`${controlButtonClass} w-full whitespace-nowrap md:w-auto`}
 							onClick={onTogglePast}
 						>
-							<History className="h-4 w-4 text-brand" />
-							<span>
+							<History className="h-4 w-4 shrink-0 text-brand" />
+							<span className={withSwitch ? "md:max-xl:sr-only" : undefined}>
 								{showPast ? "Hide past" : "Show past"}
-								<span className="md:max-lg:hidden"> events</span>
+								<span className={withSwitch ? "xl:max-2xl:hidden" : "md:max-lg:hidden"}> events</span>
 							</span>
 						</button>
 					)}
