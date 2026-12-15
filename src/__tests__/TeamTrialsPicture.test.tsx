@@ -80,6 +80,22 @@ describe("the lineup's share picture", () => {
 		expect(two.container.querySelectorAll(".g-board .g-por")).toHaveLength(10)
 	})
 
+	it("draws either lineup plainly: no Planned or Stronger mark on a runner", () => {
+		const [ace, second, third] = races.sprint
+		if (!ace || !second || !third) throw new Error("the fixture's Sprint race is full")
+		// A Goal with the same uma stronger and an uma not trained yet.
+		const marked = { ...races, sprint: [ace, { ...second, target_score: 21000 }, { ...third, trained_uma: null }] }
+		for (const goal of [false, true]) {
+			const { container, unmount } = draw({ races: marked, goal })
+			expect(container.querySelectorAll(".g-board .g-por")).toHaveLength(15)
+			expect(container.querySelector(".g-tag")).toBeNull()
+			expect(container.querySelector("[data-ring]")).toBeNull()
+			expect(screen.queryByText("Planned")).not.toBeInTheDocument()
+			expect(screen.queryByText("Stronger")).not.toBeInTheDocument()
+			unmount()
+		}
+	})
+
 	it("has no class in its kicker until the player has said one", () => {
 		draw({ className: null })
 		expect(screen.getByText("Team Trials")).toBeInTheDocument()

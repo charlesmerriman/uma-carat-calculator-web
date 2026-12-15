@@ -557,7 +557,6 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pic__board .g-slot { padding: 0.85rem 0.2rem 0.35rem; }
 .g-pic__board .g-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.4em; margin-top: 0.25rem; white-space: normal; text-align: center; font-size: 0.8rem; line-height: 1.2; }
 .g-pic__board .g-col__body ol li + li::before { border-width: 0.36rem; border-top-width: 0.42rem; }
-.g-pic__board .g-tag { font-size: 0.56rem; border-width: 1.5px; }
 
 /* ---------- Narrower than a desktop ---------- */
 /* ---------- The Score check after Daptrius's comments: facts wear no warning, and a bench veteran is compared, not pushed ---------- */
