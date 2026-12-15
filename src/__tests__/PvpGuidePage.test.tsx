@@ -614,7 +614,8 @@ describe("PvpGuidePage views and layout", () => {
 		expect(steps[1]).not.toHaveAttribute("aria-current")
 		// Each step shows a time under its date, and the zone is named once, above.
 		for (const step of steps) expect(step.textContent).toMatch(/\d:\d\d/)
-		expect(screen.getAllByText(/^· times in \S/)).toHaveLength(1)
+		// (the " · " before it on a phone is drawn by the stylesheet).
+		expect(screen.getAllByText(/^times in \S/)).toHaveLength(1)
 	})
 
 	it("splits a meeting's number from its cup name", () => {
@@ -695,18 +696,21 @@ describe("PvpGuidePage band", () => {
 		expect(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: "End" })).toHaveAttribute("aria-selected", "true")
 	})
 
-	it("puts the team-wide parts in the band, with the scenario, and no Overview box", async () => {
+	it("puts the team-wide parts in one panel, the scenario by the event's name, and no Overview box", async () => {
 		respond(200, GUIDE)
 		renderPage()
 		await screen.findByText("Recommended stats")
 		expect(screen.queryByRole("region", { name: "Overview" })).not.toBeInTheDocument()
 		// One panel (owner, 2026-12-15): the ranking, the Meta analysis, the team
-		// comps, the stats and the scenario, under the ranking's heading.
+		// comps and the stats, under the ranking's heading. The scenario is the
+		// guide's, drawn by the event's name (the team: "scenario near the top name").
 		expect(screen.queryByRole("region", { name: "For the whole team" })).not.toBeInTheDocument()
 		const band = within(screen.getByRole("region", { name: "Style ranking" }))
 		expect(band.getByText("Recommended stats")).toBeInTheDocument()
-		expect(band.getByText("Trackblazer")).toBeInTheDocument()
 		expect(band.getByText("2 Front + 1 Late")).toBeInTheDocument()
+		expect(band.queryByText("Trackblazer")).not.toBeInTheDocument()
+		const header = screen.getByRole("heading", { level: 1 }).closest("section")!
+		expect(within(header).getByText("Trackblazer")).toBeInTheDocument()
 	})
 
 	it("draws one plain stats row as five tiles, and more rows as the table", async () => {

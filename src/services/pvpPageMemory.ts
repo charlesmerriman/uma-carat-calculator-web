@@ -76,10 +76,11 @@ export function recalledPvpStyle(): PvpStyleTab | null {
 /**
  * Whether a guide has been on screen on this device. The page's intro (the
  * admin's "pvp-guides" text, two paragraphs above the event card) shows in full
- * until one has, and after that folds behind an "About these guides" link: a
- * returning reader has read it, and on a phone it pushed the event card below
- * the fold on every visit. localStorage, unlike the keys above, because "has
- * this person read it" should outlast the tab.
+ * until one has, and after that is gone (its "About these guides" link went
+ * with the title line in the 2026-12-15 restyle): a returning reader has read
+ * it, and on a phone it pushed the event card below the fold on every visit.
+ * localStorage, unlike the keys above, because "has this person read it"
+ * should outlast the tab.
  */
 const INTRO_KEY = "uma-planner-pvp-intro-seen"
 

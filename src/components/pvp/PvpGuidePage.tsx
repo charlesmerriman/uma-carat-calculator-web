@@ -58,7 +58,6 @@ import {
 	Loader2,
 	PenLine,
 	Plus,
-	Swords,
 	Trophy,
 	Users,
 	type LucideIcon,
@@ -85,7 +84,6 @@ import {
 import { usePvpGuide } from "../../hooks/usePvpGuide"
 import { usePvpStickyOffsets } from "../../hooks/usePvpStickyOffsets"
 import { announcedCoursePairs } from "../../utils/courseDetails"
-import { CoursePairs } from "../timeline/CourseDetails"
 import CourseFold from "../course/CourseFold"
 import { formatDate, formatTime, localZoneName } from "../../utils/dateFormat"
 import { timelineFocusHref } from "../../utils/timelineFocus"
@@ -383,7 +381,6 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	// the /app loading gate. Marking it does not fold the intro on this visit;
 	// the next one opens folded.
 	const [introSeen] = useState(pvpIntroSeen)
-	const [introOpen, setIntroOpen] = useState(false)
 	useEffect(() => {
 		if (guideState.status === "ready") markPvpIntroSeen()
 	}, [guideState.status])
@@ -450,34 +447,22 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 			/>
 
 			<div className="mx-auto mt-3 flex w-[calc(100%-1rem)] max-w-[96rem] flex-col gap-3 sm:w-[calc(100%-2rem)]">
-				<header>
-					<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-						<h1 className="font-display flex items-center gap-2 text-lg font-bold text-brand">
-							<Swords className="h-5 w-5 shrink-0" />
-							{page?.title ?? FALLBACK_TITLE}
-						</h1>
-						{page && introSeen && (
-							<button
-								type="button"
-								aria-expanded={introOpen}
-								onClick={() => setIntroOpen((open) => !open)}
-								className="text-xs font-medium text-gray-400 underline-offset-2 transition hover:text-gray-100 hover:underline"
-							>
-								{introOpen ? "Hide the intro" : "About these guides"}
-							</button>
-						)}
+				{/* No title line over the event (the 2026-12-15 restyle): the event's
+				    name is the page's h1. A first visit still gets the admin's intro
+				    once, until a guide has been on screen. */}
+				{page && !introSeen && (
+					<div className="text-sm">
+						<MarkdownContent markdown={page.body} paragraphClassName="mt-1 leading-relaxed text-gray-400" />
 					</div>
-					{page && (!introSeen || introOpen) && (
-						<div className="text-sm">
-							<MarkdownContent markdown={page.body} paragraphClassName="mt-1 leading-relaxed text-gray-400" />
-						</div>
-					)}
-				</header>
+				)}
 
 				{event === null ? (
-					<p className="text-sm text-gray-400">
-						No Champions Meeting or League of Heroes events are listed yet.
-					</p>
+					<div>
+						<h1 className="font-display text-lg font-bold text-brand">{page?.title ?? FALLBACK_TITLE}</h1>
+						<p className="mt-1 text-sm text-gray-400">
+							No Champions Meeting or League of Heroes events are listed yet.
+						</p>
+					</div>
 				) : (
 					<>
 						<EventHeader
@@ -842,8 +827,6 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 	)
 }
 
-const PANEL_LABEL = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500"
-
 /**
  * The event: art, name and countdown, then the course and the schedule side
  * by side. Kept light on purpose (the owner, 2026-10-13: boxed grids, then
@@ -861,7 +844,6 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 	guide: PvpGuide | null
 }) {
 	const { kicker, title } = splitEventName(event)
-	const hasCourse = announcedCoursePairs(event).length > 0
 	// The first milestone still ahead is "next"; everything before it is done.
 	const nextIndex = keyDates.findIndex((milestone) => new Date(milestone.date).getTime() > now.getTime())
 	// The zone, named once for the whole strip (owner, 2026-10-28). Generic
@@ -869,24 +851,36 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 	const zone = keyDates.length > 0 ? localZoneName(keyDates[0].date) : ""
 	const adminTarget = useAdminTarget(event.event_type === "champions_meeting" ? "championsmeeting" : "leagueofheroes", event.id)
 
+	const pairs = announcedCoursePairs(event)
+	const countdown = (
+		<span className="pvp-hero__count">
+			{getCountdownLabel(event.start_date, event.end_date, now)}
+			<Clock3 aria-hidden="true" />
+		</span>
+	)
+	// The scenario is the guide's, not the event's: it follows the guide on
+	// screen, and is left out until one has loaded (the team, 2026-12-15:
+	// "scenario near the top name").
+	const scenario = guide?.scenario ?? null
+
 	return (
-		<section {...adminTarget} className="card-panel overflow-hidden rounded-xl" aria-labelledby="pvp-event-name">
-			<div className="flex items-center gap-4 p-3 sm:p-4">
-				{event.image && (
-					<img
-						src={event.image}
-						alt=""
-						loading="lazy"
-						decoding="async"
-						className="hidden aspect-[16/9] w-36 shrink-0 rounded-lg object-cover sm:block"
-					/>
-				)}
-				<div className="min-w-0 flex-1">
-					{kicker && <p className="text-xs font-semibold uppercase tracking-wider text-brand">{kicker}</p>}
-					<h2 id="pvp-event-name" className="truncate text-xl font-bold text-gray-100 sm:text-2xl">
-						{title}
-					</h2>
-					<p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-gray-400">
+		<section {...adminTarget} className="card-panel pvp-event overflow-hidden rounded-xl" aria-labelledby="pvp-event-name">
+			<div className="pvp-hero" data-art={event.image ? "" : undefined}>
+				<div className="pvp-hero__body">
+				<div className="pvp-hero__id">
+					{kicker && <p className="pvp-hero__kicker">{kicker}</p>}
+					<div className="pvp-hero__namerow">
+						{/* The page's one h1: the event is what the page is about. */}
+						<h1 id="pvp-event-name" className="pvp-hero__name">{title}</h1>
+						{scenario && (
+							<p className="pvp-hero__scenario">
+								<small>Scenario</small>
+								{scenario.image && <img src={scenario.image} alt="" loading="lazy" decoding="async" />}
+								<span className="min-w-0">{scenario.name}</span>
+							</p>
+						)}
+					</div>
+					<p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-400">
 						{formatDate(event.start_date)} through {formatDate(event.end_date)}
 						{event.is_predicted && <PredictedBadge />}
 						{/* The way back to the event's Timeline card. A PvpEventRef is
@@ -908,83 +902,61 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 						</button>
 					</p>
 				</div>
-				<span className="flex shrink-0 items-center gap-1.5 self-start rounded-full border border-gray-600 bg-gray-700 px-3 py-1 text-xs font-semibold text-gray-100">
-					{getCountdownLabel(event.start_date, event.end_date, now)}
-					<Clock3 className="h-3.5 w-3.5 text-brand" />
-				</span>
-			</div>
-
-			<div className="grid gap-4 border-t border-gray-700/70 bg-gray-900/30 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-8">
-				<div className="min-w-0">
-					<h3 className={PANEL_LABEL}>Course</h3>
-					{hasCourse ? (
-						<CoursePairs event={event} />
-					) : (
-						<p className="text-sm text-gray-400">Not announced yet.</p>
-					)}
+				{pairs.length > 0 ? (
+					<dl className="pvp-hero__facts" aria-label="Course">
+						{pairs.map((pair) => (
+							<div key={pair.label} className="pvp-hero__fact min-w-0">
+								<dt>{pair.label}</dt>
+								<dd className="v" title={pair.value ?? undefined}>{pair.value ?? "TBD"}</dd>
+								{pair.detail && <dd className="s">{pair.detail}</dd>}
+							</div>
+						))}
+					</dl>
+				) : (
+					<p className="text-sm text-gray-400">Course not announced yet.</p>
+				)}
 				</div>
-
-				{keyDates.length > 0 && (
-					<div className="min-w-0">
-						<h3 className={PANEL_LABEL}>
-							Schedule{event.is_predicted && <span className="normal-case tracking-normal"> (estimated)</span>}
-							{zone && <span className="normal-case tracking-normal"> · times in {zone}</span>}
-						</h3>
-						{/* A rail across from sm; below sm a list DOWN the page with the
-						    rail on its left (design polish item 26). Five milestones
-						    across 350px overlapped: "Round 1 2026/10/31Round 2 2026/11/2".
-						    The column count is a variable so the grid template can be an
-						    sm: class; an inline grid-template would apply at every width. */}
-						<ol
-							className="flex flex-col gap-3 sm:grid sm:grid-cols-[repeat(var(--schedule-columns),minmax(0,1fr))] sm:gap-y-2"
-							style={{ "--schedule-columns": keyDates.length } as CSSProperties}
-							aria-label="Key dates"
-						>
-							{keyDates.map((milestone, position) => {
-								const done = nextIndex === -1 || position < nextIndex
-								const isNext = position === nextIndex
-								return (
-									<li key={milestone.label} className="relative flex min-w-0 items-start gap-3 sm:block sm:pr-2" aria-current={isNext ? "step" : undefined}>
-										{/* The line runs from this dot to the next one: down the
-										    left edge on a phone (through the 12px gap to the next
-										    dot), across on wider screens. */}
-										{position < keyDates.length - 1 && (
-											<span
-												aria-hidden="true"
-												className={`absolute -bottom-3.5 left-[5px] top-3.5 w-0.5 sm:bottom-auto sm:left-1.5 sm:right-0 sm:top-[5px] sm:h-0.5 sm:w-auto ${done ? "bg-brand/60" : "bg-gray-700"}`}
-											/>
-										)}
-										<span
-											aria-hidden="true"
-											className={`relative mt-0.5 block h-3 w-3 shrink-0 rounded-full border-2 sm:mt-0 ${
-												isNext
-													? "border-brand bg-gray-900 ring-4 ring-brand/20"
-													: done
-														? "border-brand bg-brand"
-														: "border-gray-600 bg-gray-800"
-											}`}
-										/>
-										<div className="flex min-w-0 flex-1 items-baseline justify-between gap-3 sm:block">
-											<div className={`text-sm leading-tight sm:mt-1.5 sm:text-[11px] ${isNext ? "text-brand" : "text-gray-400"}`}>
-												{milestone.label}
-											</div>
-											{/* Date over time, in the viewer's own zone and clock (Henry,
-											    2026-10-14). On a line of its own so the rail's five
-											    columns never have to fit "2026/11/5 10:00 PM". */}
-											<div className="shrink-0 text-right sm:text-left">
-												<div className={`text-xs font-semibold ${done && !isNext ? "text-gray-400" : "text-gray-100"}`}>
-													{formatDate(milestone.date)}
-												</div>
-												<div className="text-[11px] text-gray-400">{formatTime(milestone.date)}</div>
-											</div>
-										</div>
-									</li>
-								)
-							})}
-						</ol>
+				{event.image ? (
+					<div className="pvp-hero__art">
+						<span className="pvp-hero__stripes" aria-hidden="true"><i /><i /></span>
+						<img src={event.image} alt="" decoding="async" />
+						{countdown}
 					</div>
+				) : (
+					countdown
 				)}
 			</div>
+
+			{keyDates.length > 0 && (
+				<div className="pvp-rail">
+					<h3 className="pvp-rail__label">
+						Schedule{event.is_predicted && <span> (estimated)</span>}
+						{zone && <span className="pvp-rail__zone">times in {zone}</span>}
+					</h3>
+					<ol style={{ "--n": keyDates.length } as CSSProperties} aria-label="Key dates">
+						{keyDates.map((milestone, position) => {
+							const done = nextIndex === -1 || position < nextIndex
+							const isNext = position === nextIndex
+							return (
+								<li
+									key={milestone.label}
+									className="pvp-stop"
+									data-state={isNext ? "next" : done ? "done" : "later"}
+									aria-current={isNext ? "step" : undefined}
+								>
+									<span className="pvp-stop__dot" aria-hidden="true" />
+									<div className="pvp-stop__what">{milestone.label}</div>
+									{/* In the viewer's own zone and clock (Henry, 2026-10-14). */}
+									<div className="pvp-stop__when">
+										<span className="pvp-stop__date">{formatDate(milestone.date)}</span>
+										<span className="pvp-stop__time">{formatTime(milestone.date)}</span>
+									</div>
+								</li>
+							)
+						})}
+					</ol>
+				</div>
+			)}
 
 			{/* The course map (notes/course-map-plan.md): only for an event the
 			    admin's "Link courses" has given a course. */}

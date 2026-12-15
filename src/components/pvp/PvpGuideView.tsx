@@ -353,6 +353,9 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	const shown = showAll ? ladder : picked ? [picked] : []
 	const changes = deckChanges(ladder)
 	const everyDeck = cardsInEveryDeck(ladder)
+	// The scenario is named by the event's name (EventHeader); here, where the
+	// Link tags are, one line says what the tag means.
+	const linked = scenarioName !== null && decks.some((deck) => deck.slots.some((row) => parseSlotNote(row.note).scenarioLink))
 	const transition = { duration: reduceMotion ? 0 : 0.28, ease: "easeOut" as const }
 	// The deck last shown on its own holds one fixed key ("one"), so a budget
 	// switch keeps its box and only the cards inside trade places (DeckGrid);
@@ -403,6 +406,13 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 				<p className="mt-2 text-[13px] leading-snug text-gray-400">
 					<span className="font-semibold text-gray-200">In every {STYLE_LABELS[style]} deck:</span>{" "}
 					{listWords(everyDeck.map((card) => card.name))}.
+				</p>
+			)}
+			{linked && (
+				<p className="mt-1.5 text-xs text-gray-400">
+					Cards marked{" "}
+					<span className="rounded bg-brand px-1 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-black">Link</span>{" "}
+					are linked to {scenarioName}.
 				</p>
 			)}
 			<AnimatePresence initial={false}>
