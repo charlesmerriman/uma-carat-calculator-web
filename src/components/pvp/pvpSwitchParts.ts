@@ -14,6 +14,15 @@ export function useTeamTrialsOpen(): boolean {
 	return Boolean(account?.early_access)
 }
 
+/**
+ * The box of the bar the switch sits on, on both pages (PvpSwitchBar on
+ * Events, TrialsBar on Team Trials): one string, so the switch is in the same
+ * spot whichever page it is on.
+ */
+export const PVP_BAR = "border-t border-gray-700/60 bg-gray-950/40 md:bg-gray-950"
+export const PVP_BAR_ROW =
+	"mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2"
+
 /** The pill pair the bar's switches share: the site's own look, following the theme. */
 export const BAR_PILLS = "inline-flex rounded-full border border-edge bg-(--card-fill) p-[3px] shadow-(--card-shadow)"
 const PILL =

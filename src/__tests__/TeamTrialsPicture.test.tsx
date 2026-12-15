@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest"
-import { render, screen, within } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { LineupPicture } from "../components/team-trials/share/LineupPicture"
+import { ShareLineupButton } from "../components/team-trials/share/ShareLineupButton"
 import { OWNER_TEAM_RANK, RULES, ownerLineup } from "./fixtures/teamTrialsFixture"
 
 /**
@@ -8,6 +9,20 @@ import { OWNER_TEAM_RANK, RULES, ownerLineup } from "./fixtures/teamTrialsFixtur
  * its two options. The drawing to a PNG is SharePictureButton's, covered by
  * SharePlan.test.tsx.
  */
+
+// The panel's drawing is SharePictureButton's own (SharePlan.test.tsx); here it only has to open.
+vi.mock("../utils/shareImage", () => ({
+	renderNodeToPng: vi.fn(() => Promise.resolve({ blob: new Blob(["png"], { type: "image/png" }), missingArt: 0 })),
+	shareSupport: vi.fn(() => ({ copy: false, share: false, preferShare: false })),
+	newDrawCache: () => ({ fonts: new Map(), images: new Map() }),
+	copyImage: vi.fn(),
+	shareImageFile: vi.fn(),
+	downloadImage: vi.fn(),
+}))
+vi.mock("../services/AuthContext", async () => ({
+	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),
+	useAccount: () => ({ account: null, isLoggedIn: false }),
+}))
 
 const NOW = new Date(2026, 11, 15, 12)
 const { races, book } = ownerLineup()
@@ -68,5 +83,57 @@ describe("the lineup's share picture", () => {
 	it("has no class in its kicker until the player has said one", () => {
 		draw({ className: null })
 		expect(screen.getByText("Team Trials")).toBeInTheDocument()
+	})
+})
+
+describe("the share panel's choice of lineup", () => {
+	// A Goal of its own: the Sprint Ace alone, with a Team Rank no other test uses.
+	const goalRaces = { ...races, sprint: [races.sprint[0], null, null] }
+
+	function open(extra: Partial<React.ComponentProps<typeof ShareLineupButton>> = {}) {
+		render(
+			<ShareLineupButton
+				rules={RULES}
+				book={book}
+				current={{ races, rating: OWNER_TEAM_RANK }}
+				goal={{ races: goalRaces, rating: 123456 }}
+				hasGoal
+				perRace={3}
+				onBoard="current"
+				className="Class 6"
+				{...extra}
+			/>
+		)
+		fireEvent.click(screen.getByRole("button", { name: "Share picture" }))
+	}
+	// The picture is mounted off screen and hidden from screen readers.
+	const heading = (name: string) => screen.queryByRole("heading", { name, hidden: true })
+
+	it("starts on the lineup on the board and posts the other when picked, with its own Team Rank", () => {
+		open()
+		const which = within(screen.getByRole("group", { name: "Which lineup" }))
+		expect(which.getByRole("radio", { name: "Current lineup" })).toBeChecked()
+		expect(heading("My Team Trials lineup")).toBeInTheDocument()
+		expect(screen.getByText("284,204")).toBeInTheDocument()
+
+		fireEvent.click(which.getByRole("radio", { name: "Goal lineup" }))
+		expect(which.getByRole("radio", { name: "Goal lineup" })).toBeChecked()
+		expect(heading("My Team Trials goal")).toBeInTheDocument()
+		expect(heading("My Team Trials lineup")).not.toBeInTheDocument()
+		expect(screen.getByText("123,456")).toBeInTheDocument()
+		expect(screen.queryByText("284,204")).not.toBeInTheDocument()
+	})
+
+	it("starts on the Goal from the Goal board", () => {
+		open({ onBoard: "goal" })
+		expect(screen.getByRole("radio", { name: "Goal lineup" })).toBeChecked()
+		expect(heading("My Team Trials goal")).toBeInTheDocument()
+	})
+
+	it("offers no choice while the Goal has nothing of its own", () => {
+		open({ hasGoal: false })
+		expect(screen.queryByRole("group", { name: "Which lineup" })).not.toBeInTheDocument()
+		expect(screen.getByRole("checkbox", { name: "Show Team Rank" })).toBeChecked()
+		expect(heading("My Team Trials lineup")).toBeInTheDocument()
 	})
 })
