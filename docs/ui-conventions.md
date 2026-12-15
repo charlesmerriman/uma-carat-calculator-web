@@ -2126,17 +2126,19 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 (`backend/docs/api-reference.md`, "Gallery").
 
 - **One full-width feed until a post opens, then two panes from `lg` up.** With nothing
-  open the feed spans the page and each row is one short band. Open a post and the feed
+  open the feed spans the page in a grid of team cards. Open a post and the feed
   moves to the left with the post (`GalleryPostPanel`) beside it, inline and sticky 1rem under
   the PvP page's pinned View tabs (`--pvp-below-tabs`, see "Pinned rows" under "PvP page").
   Below `lg` the post takes the feed's place (the feed stays mounted, hidden) with an "All
   teams" button.
-- **Rows take their shape from the feed's width, not the screen's**: the feed is
-  `@container/feed`, and `GalleryRow` stacks below `@4xl/feed` (56rem) and lays out as a band
-  above it; the toolbar does the same at `@2xl/feed`. So the narrow left pane and a phone get
-  the stacked row with no extra rules.
-- **Opening and closing morph (two panes only).** Framer Motion layout animations: the row
-  card animates its size and the pieces inside only their position (`Glide`,
+- **Each team is a card, the feed's width sets how many go abreast** (the 2026-12-15
+  restyle, `pvp.css` "The Gallery's teams as cards"): the feed is `@container/feed`, one card a
+  row below `@2xl/feed` (42rem), two from there, three from `@6xl/feed` (72rem); the toolbar
+  switches at `@2xl/feed` too. A card is the same shape at every width (its three umas across
+  the top, each a dot-and-word style from `StyleChip`, no colour fields; poster and caption;
+  the vote and counts along the foot), so the narrow left pane and a phone need no extra rules.
+- **Opening and closing morph (two panes only).** Framer Motion layout animations: each
+  card glides to its new place in the grid, the toolbar's pieces only their position (`Glide`,
   `layout="position"`, so text is never stretched), measured only when `split` flips
   (`layoutDependency`); the post slides in and out (`AnimatePresence mode="popLayout"`, which
   lifts a closing post out of the grid so the feed widens under it). Below two panes the

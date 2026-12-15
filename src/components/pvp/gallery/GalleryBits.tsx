@@ -4,7 +4,7 @@
  * picture and style, and a read-only team.
  */
 
-import { useState, type ReactNode } from "react"
+import { useState, type CSSProperties, type ReactNode } from "react"
 import { ArrowBigDown, ArrowBigUp, Bookmark, Heart } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar } from "../../account/Avatar"
@@ -128,18 +128,16 @@ export function UmaPortrait({ uma, className, frame = true }: {
 	)
 }
 
-/** An uma's running style, and the guides' red "D" beside it when she is the team's debuffer. */
+/**
+ * An uma's running style as a dot in the style's colour and the word (the
+ * 2026-12-15 restyle: colour as a dot, never a filled chip), and the guides'
+ * red "D" beside it when she is the team's debuffer.
+ */
 export function StyleChip({ style, debuffer = false }: { style: MemberStyle; debuffer?: boolean }) {
-	const chip = (
-		<span className="rounded-full bg-gray-700 px-2 py-0.5 text-[11px] font-medium text-gray-200">
-			{STYLE_LABELS[style]}
-		</span>
-	)
-	if (!debuffer) return chip
 	return (
-		<span className="flex items-center gap-1">
-			{chip}
-			<DebufferMark />
+		<span className="pvp-style" style={{ "--style-color": `var(--color-style-${style})` } as CSSProperties}>
+			{STYLE_LABELS[style]}
+			{debuffer && <DebufferMark />}
 		</span>
 	)
 }

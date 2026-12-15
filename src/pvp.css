@@ -2028,4 +2028,136 @@
 		gap: 2px;
 		padding-top: 0.2rem;
 	}
+
+
+	/* ---- The Gallery's teams as cards (gallery/GalleryView.tsx, GalleryRow) ---
+	   The three umas across the top, each framed, with her name, outfit and
+	   style; then who posted it, when, and the caption; the vote and the
+	   counts along the foot. The card is a container so the portraits size to
+	   it: about 5.75rem in a card a third of a wide feed, less on a phone. */
+	.pvp-gcard {
+		container: pvp-gcard / inline-size;
+		position: relative;
+		display: flex;
+		height: 100%;
+		flex-direction: column;
+	}
+
+	/* Three cells split by hairlines; the top corners follow the card's. */
+	.pvp-gcard__team {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1px;
+		border-bottom: 1px solid var(--color-gray-600);
+		border-radius: 0.75rem 0.75rem 0 0;
+		background: var(--color-gray-600);
+	}
+
+	.pvp-gm {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		padding: 1.1rem 0.4rem 0.7rem;
+		background: var(--card-fill);
+		text-align: center;
+	}
+
+	.pvp-gm:first-child {
+		border-top-left-radius: 0.75rem;
+	}
+
+	.pvp-gm:last-child {
+		border-top-right-radius: 0.75rem;
+	}
+
+	.pvp-gm__face {
+		width: clamp(3.75rem, 20cqw, 5.75rem);
+	}
+
+	.pvp-gm__name {
+		display: flex;
+		height: 2.1rem;
+		width: 100%;
+		align-items: center;
+		justify-content: center;
+		margin-top: 0.4rem;
+		font-family: var(--font-display);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		line-height: 1.05rem;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-gm__name > span {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow-wrap: anywhere;
+	}
+
+	/* Every cell keeps the outfit's line, filled or not, so the styles line up. */
+	.pvp-gm__outfit {
+		height: 1rem;
+		max-width: 100%;
+		overflow: hidden;
+		font-size: 0.6875rem;
+		line-height: 1rem;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-gm .pvp-style {
+		margin-top: 0.3rem;
+	}
+
+	/* A running style: a dot in its colour, then the word. */
+	.pvp-style {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--color-gray-100);
+	}
+
+	.pvp-style::before {
+		width: 0.6rem;
+		height: 0.6rem;
+		flex: none;
+		border-radius: 50%;
+		background: var(--style-color, var(--color-gray-500));
+		content: "";
+	}
+
+	.pvp-gcard__body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.45rem;
+		padding: 0.8rem 0.9rem 0.7rem;
+	}
+
+	.pvp-gcard__foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+		padding: 0.55rem 0.9rem 0.7rem;
+		border-top: 1px solid var(--color-gray-700);
+		font-size: 0.8125rem;
+		color: var(--color-gray-400);
+	}
+
+	@container pvp-gcard (max-width: 22rem) {
+		.pvp-gm {
+			padding-inline: 0.25rem;
+		}
+
+		.pvp-gm__name {
+			font-size: 0.75rem;
+		}
+	}
 }

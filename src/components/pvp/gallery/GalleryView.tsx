@@ -43,6 +43,7 @@ import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion, type 
 import { Eye, Loader2, MessageSquare, Send, Users } from "lucide-react"
 import { GalleryPostPanel } from "./GalleryPostPanel"
 import { GalleryVote, PosterLine, SavedLink, StyleChip, UmaPortrait, YouChip } from "./GalleryBits"
+import { splitOutfit } from "../../../utils/umaName"
 import { GalleryUmaFilter } from "./GalleryUmaFilter"
 import { ACTION_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
@@ -240,12 +241,14 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 			) : (
 				<>
 					<ol
-						className={`flex flex-col gap-3 transition-opacity ${feed.isPlaceholderData ? "opacity-60" : ""}`}
+						// Cards: one a row on a phone or beside an open post, two from
+						// 42rem of feed, three from 72rem (the 2026-12-15 restyle).
+						className={`grid grid-cols-1 gap-3 transition-opacity @2xl/feed:grid-cols-2 @2xl/feed:gap-4 @6xl/feed:grid-cols-3 ${feed.isPlaceholderData ? "opacity-60" : ""}`}
 						aria-label={`Teams for ${event.name}`}
 						aria-busy={feed.isPlaceholderData}
 					>
 						{rows.map((row) => (
-							<li key={row.public_id}>
+							<li key={row.public_id} className="min-w-0">
 								<GalleryRow
 									row={row}
 									index={catalogue}
@@ -652,25 +655,17 @@ function FeedSkeleton() {
 }
 
 /**
- * One post in the feed. The whole row opens the post through `link`, an
- * empty link stretched over it (a link wrapped around the row would put
- * lists and paragraphs inside an <a> or <button>, which is invalid and makes
- * a screen reader read the whole row as its name); the upvote sits above it.
+ * One team as a card (the 2026-12-15 restyle): its three umas across the
+ * top, each framed with her name, outfit and style (a dot and the word; no
+ * colour fields, the team's call), then the poster, when, and the caption,
+ * then the vote and the counts along the foot. The same shape at every
+ * width; the feed sets how many go abreast. A card's foot sits at its
+ * bottom, so cards side by side end level.
  *
- * TWO SHAPES, by the feed's width (`@4xl/feed`, 56rem). Narrow (beside an
- * open post, or a phone) it stacks: poster, caption, umas, counts. Wide (the
- * feed with nothing open) it is one band about half as tall: poster and
- * caption, then the umas, then the counts, side by side, everything centred
- * on the band's middle. The time sits right after the name rather than at
- * the far end of the poster's column (which is most of the row), and the
- * picture and name are a size up. The poster and caption share a wrapper
- * that is `contents` when stacked, so both shapes keep the same reading
- * order.
- *
- * `glide` morphs one shape into the other: the card animates its size, and
- * each piece inside only its position, so text is never stretched. The
- * border radius is inline because Framer can only keep a corner round
- * through the morph when it owns the value.
+ * `glide`: while the feed narrows or widens beside an open post, each card
+ * glides to its new place in the grid. The border radius is inline because
+ * Framer can only keep a corner round through the move when it owns the
+ * value.
  */
 export function GalleryRow({ row, index, selected, link, glide = {} }: {
 	row: Row
@@ -687,69 +682,64 @@ export function GalleryRow({ row, index, selected, link, glide = {} }: {
 			layout={glide.layout ? true : undefined}
 			style={glide.layout ? { borderRadius: 12 } : undefined}
 			data-gallery-style={look ?? undefined}
-			className={`${look === "ssr" ? "ssr-panel ssr-panel--quiet rounded-xl border" : "card-panel"} ${
+			className={`h-full ${look === "ssr" ? "ssr-panel ssr-panel--quiet rounded-xl border" : "card-panel"} ${
 				selected ? "outline-2 outline-offset-2 outline-brand" : ""
 			}`}
 		>
 			{/* One child, so .ssr-panel's "every child above the surface" rule
 			    lands here and the link inside can still be absolute. */}
-			<div className="relative flex gap-3 p-3">
+			<div className="pvp-gcard">
 				{link}
-				<motion.div {...glide} className="relative z-[2] self-start @4xl/feed:self-center">
-					<GalleryVote post={row} layout="column" />
-				</motion.div>
-				<div className="flex min-w-0 flex-1 flex-col gap-2 @4xl/feed:flex-row @4xl/feed:items-center @4xl/feed:gap-6">
-					<div className="contents @4xl/feed:flex @4xl/feed:min-w-0 @4xl/feed:flex-1 @4xl/feed:flex-col @4xl/feed:gap-2">
-						<motion.div {...glide} className="flex items-center gap-2 @4xl/feed:gap-3">
-							<div className="min-w-0 flex-1 @4xl/feed:flex-initial">
-								<PosterLine
-									poster={row.poster}
-									mine={row.is_mine}
-									extra={row.is_mine && <YouChip />}
-									avatarClassName="@4xl/feed:h-11 @4xl/feed:w-11"
-									nameClassName="@4xl/feed:text-base"
-								/>
-							</div>
-							<time
-								dateTime={row.published_at}
-								title={`Posted ${formatDate(row.published_at)}${updated ? `, edited ${formatDate(row.content_updated_at)}` : ""}`}
-								className="shrink-0 text-xs text-gray-500"
-							>
-								{formatTimeAgo(row.published_at)}
-								{updated ? ", edited" : ""}
-							</time>
-						</motion.div>
-						{row.caption && (
-							<motion.p {...glide} className="line-clamp-2 break-words text-sm text-gray-200">
-								{row.caption}
-							</motion.p>
-						)}
+				<ul className="pvp-gcard__team" aria-label="Umas">
+					{row.umas.map((member) => {
+						const uma = index.umasById.get(member.uma)
+						const { base, outfit } = splitOutfit(uma?.name ?? "Unknown uma")
+						return (
+							<li key={member.uma} className="pvp-gm">
+								<UmaPortrait uma={uma} className="pvp-gm__face" />
+								<span className="pvp-gm__name" title={uma?.name}>
+									<span>{base}</span>
+								</span>
+								<span className="pvp-gm__outfit">{outfit}</span>
+								<StyleChip style={member.style} debuffer={member.is_debuffer === true} />
+							</li>
+						)
+					})}
+				</ul>
+				<div className="pvp-gcard__body">
+					<div className="flex items-center gap-2">
+						<div className="min-w-0 flex-1">
+							<PosterLine
+								poster={row.poster}
+								mine={row.is_mine}
+								extra={row.is_mine && <YouChip />}
+								nameClassName="font-display text-base"
+							/>
+						</div>
+						<time
+							dateTime={row.published_at}
+							title={`Posted ${formatDate(row.published_at)}${updated ? `, edited ${formatDate(row.content_updated_at)}` : ""}`}
+							className="shrink-0 text-xs text-gray-500"
+						>
+							{formatTimeAgo(row.published_at)}
+							{updated ? ", edited" : ""}
+						</time>
 					</div>
-					<motion.ul {...glide} className="grid grid-cols-3 gap-2 @4xl/feed:w-80 @4xl/feed:shrink-0 @6xl/feed:w-[30rem]" aria-label="Umas">
-						{row.umas.map((member) => {
-							const uma = index.umasById.get(member.uma)
-							return (
-								<li key={member.uma} className="flex min-w-0 flex-col items-center gap-1 text-center">
-									<UmaPortrait uma={uma} className="w-14" />
-									<span className="w-full truncate text-xs text-gray-200">{uma?.name ?? "Unknown uma"}</span>
-									<StyleChip style={member.style} debuffer={member.is_debuffer === true} />
-								</li>
-							)
-						})}
-					</motion.ul>
-					<motion.p
-						{...glide}
-						className="flex flex-wrap items-center gap-3 text-xs text-gray-400 @4xl/feed:w-28 @4xl/feed:shrink-0 @4xl/feed:flex-col @4xl/feed:items-start @4xl/feed:gap-1.5"
-					>
-						<span className="flex items-center gap-1">
-							<Eye className="h-3.5 w-3.5" aria-hidden="true" />
-							{countLabel(row.stats.views, "view")}
-						</span>
-						<span className="flex items-center gap-1">
-							<MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-							{countLabel(row.stats.comments, "comment")}
-						</span>
-					</motion.p>
+					{row.caption && <p className="line-clamp-2 break-words text-sm text-gray-200">{row.caption}</p>}
+				</div>
+				<div className="pvp-gcard__foot">
+					{/* Above the card's link, so a vote is a vote, not an open. */}
+					<div className="relative z-[2]">
+						<GalleryVote post={row} layout="row" />
+					</div>
+					<span className="ml-auto flex items-center gap-1">
+						<Eye className="h-3.5 w-3.5" aria-hidden="true" />
+						{countLabel(row.stats.views, "view")}
+					</span>
+					<span className="flex items-center gap-1">
+						<MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+						{countLabel(row.stats.comments, "comment")}
+					</span>
 				</div>
 			</div>
 		</motion.article>
