@@ -29,8 +29,10 @@ async function openNicknames(target: { kind: "uma"; id: number } | { kind: "card
 			return
 		}
 		const list = await siteAdminFetch<AdminList>(`characternicknames?character_id=${character}`)
-		const record = list.rows[0]
-		// Her record, or (her first nickname) the add form with her id filled in.
+		// Her record (its label is "Character <id>", so a list that ignored the
+		// filter can't hand over someone else's), or for her first nickname the
+		// add form with her id filled in.
+		const record = list.rows.find((row) => row.label === `Character ${character}`)
 		if (record) openAdminEditor("characternicknames", String(record.id))
 		else openAdminEditor("characternicknames", null, { character_id: String(character) })
 	} catch (error) {

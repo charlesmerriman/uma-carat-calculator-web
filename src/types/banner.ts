@@ -143,6 +143,8 @@ export interface SupportCard extends JpDated {
 	rarity?: number | null
 	/** See Uma.game_id. Also null for a placeholder card, which has no page. */
 	game_id?: number | null
+	/** Its character's 4-digit id, for her nicknames in search; null for a group card. Absent from an older API. */
+	character_id?: number | null
 	/**
 	 * What FramedCard builds the card from (utils/cardFrame.ts): the game's art
 	 * with no frame, null until uploaded, and the card's type. Absent from an

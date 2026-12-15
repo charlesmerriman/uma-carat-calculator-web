@@ -940,4 +940,21 @@ describe('bannerSearchTerms', () => {
   it('gives a step-up nothing beyond its own name', () => {
     expect(bannerSearchTerms({ name: 'Step-up' } as unknown as BannerStepUp, 'StepUp')).toEqual([])
   })
+
+  it("finds a banner by a nickname of an uma or card on it, by her character's id", () => {
+    const nicknames = { '1013': ['Supercar'], '1068': ['Kita-chan'] }
+    const withCharacter = {
+      ...select,
+      support_cards: [{ ...card('Kitasan Black', 30028), character_id: 1068 }, card('Satono Diamond', 30029)],
+    } as unknown as BannerSupport
+    const findsNamed = (query: string, banner: BannerSupport | BannerUma, type: 'Uma' | 'Support') =>
+      nameMatches(query, banner.name, ...bannerSearchTerms(banner, type, nicknames))
+    // An uma's character comes from her outfit id (101302 is 1013).
+    expect(findsNamed('supercar', outfit, 'Uma')).toBe(true)
+    expect(findsNamed('kita chan', withCharacter, 'Support')).toBe(true)
+    // A card without its character id finds nothing by a nickname.
+    expect(findsNamed('kita chan', select, 'Support')).toBe(false)
+    // Without the map, names and ids alone.
+    expect(finds('supercar', outfit, 'Uma')).toBe(false)
+  })
 })

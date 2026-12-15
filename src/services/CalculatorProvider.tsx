@@ -72,6 +72,7 @@ import { withoutSkippedRaces } from "../utils/raceParticipation"
 import { overlayCatalogue } from "../utils/adminPreviewOverlay"
 import { useAdminView } from "./adminModeStore"
 import { useAdminPreviews } from "./adminPreviewStore"
+import type { CharacterNicknameMap } from "../utils/characterNicknames"
 
 interface CalculatorProviderProps {
 	children: React.ReactNode
@@ -126,6 +127,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const [leagueOfHeroesData, setLeagueOfHeroesData] = useState<LeagueOfHeroes[]>([])
 	const [anniversaryEventData, setAnniversaryEventData] = useState<AnniversaryEvent[]>([])
 	const [scenarioData, setScenarioData] = useState<Scenario[]>([])
+	const [characterNicknames, setCharacterNicknames] = useState<CharacterNicknameMap>({})
 	const [dailyLegendRaceData, setDailyLegendRaceData] = useState<DailyLegendRaceRelease[]>([])
 	const [legendRaceEventData, setLegendRaceEventData] = useState<LegendRaceEvent[]>([])
 	const [storyEventData, setStoryEventData] = useState<StoryEvent[]>([])
@@ -344,6 +346,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// planned" instead — the rest of the calculator is still correct
 		// without them.
 		setAnniversaryEventData(data.anniversary_event_data ?? [])
+		// Later than the rest too: an older API sends none, and search matches names alone.
+		setCharacterNicknames(data.character_nicknames ?? {})
 		// Defaulted for the same reason as the campaign keys above: this
 		// arrived later than the rest of the payload, so a backend build
 		// that predates it must degrade to "no scenarios" rather than
@@ -1131,6 +1135,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		stagedBanners,
 		anniversaryEventData: previewed?.anniversaryEventData ?? anniversaryEventData,
 		scenarioData: previewed?.scenarioData ?? scenarioData,
+		characterNicknames,
 		dailyLegendRaceData: previewed?.dailyLegendRaceData ?? dailyLegendRaceData,
 		legendRaceEventData,
 		storyEventData: previewed?.storyEventData ?? storyEventData,

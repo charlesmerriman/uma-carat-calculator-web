@@ -16,6 +16,15 @@ export type CharacterNicknameMap = Record<string, string[]>
 const NONE: readonly string[] = []
 
 /**
+ * An outfit's character, from its game id: an outfit id is
+ * `<character><outfit>` (100701 is 1007), the rule `Uma.character_id` is on
+ * the server. For a payload that sends an uma's game id and not her character.
+ */
+export function outfitCharacter(gameId: number | null | undefined): number | null {
+	return gameId ? Math.floor(gameId / 100) : null
+}
+
+/**
  * Her nicknames, for a search to match beside her name. Empty when she has
  * none, when the row has no character id, or against an API older than
  * nicknames (no map).
