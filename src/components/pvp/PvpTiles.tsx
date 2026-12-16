@@ -1072,7 +1072,6 @@ export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSki
 }
 
 export function SkillCell({ skill, note, size = "regular" }: { skill: PvpSkillRef; note: string; size?: "regular" | "small" }) {
-	const preview = useSkillsPreview()
 	// A click pins it, where there is a map to pin it on ("PINNING A SKILL" above).
 	const canPin = useCourseMapOnPage()
 	const detail = (
@@ -1096,7 +1095,11 @@ export function SkillCell({ skill, note, size = "regular" }: { skill: PvpSkillRe
 			detailClassName="w-80"
 			onOpenChange={(open) => lightOnCourseMap(skill, open)}
 			onPress={canPin ? () => pinOnCourseMap(skill) : undefined}
-			interactive={preview && skill.game_id != null}
+			// Every reader's card takes the mouse, not just early access's (which
+			// holds "Open Encyclopedia"): a tall card is capped under the stuck
+			// course map and scrolls, and a card the mouse passes through can't be
+			// scrolled (owner, 2026-12-16).
+			interactive
 		>
 			<SkillFace skill={skill} sub={sub} size={size} />
 		</WithDetail>
@@ -1125,7 +1128,11 @@ export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string })
 			detailClassName="w-80"
 			onOpenChange={(open) => lightOnCourseMap(skill, open)}
 			onPress={canPin ? () => pinOnCourseMap(skill) : undefined}
-			interactive={preview && skill.game_id != null}
+			// Every reader's card takes the mouse, not just early access's (which
+			// holds "Open Encyclopedia"): a tall card is capped under the stuck
+			// course map and scrolls, and a card the mouse passes through can't be
+			// scrolled (owner, 2026-12-16).
+			interactive
 		>
 			{/* rounded-lg, not a capsule: the square icon's corners stuck out
 			    through a capsule's round ends. The skills panel's rows and the
