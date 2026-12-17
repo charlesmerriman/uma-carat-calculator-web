@@ -10,14 +10,23 @@
  * A SLOT IS ONE OF THREE THINGS (types/teamTrials.ts, `TrialsSlot`):
  *
  *   veteran    her own veteran is linked: she counts her evaluation
- *   stronger   a veteran is linked AND a target evaluation is set: the Goal
- *              lineup's "same uma, stronger". Counts the target, on the Goal only
+ *   stronger   a veteran is linked AND `retrain` is set: the Goal lineup's
+ *              "same uma, stronger". Counts her target on the Goal only, or
+ *              her evaluation today while she has none
  *   plan       no veteran: an uma the player means to train. Counts nothing
  *              on the Current lineup, and her target on the Goal
  *
+ * THE KIND IS READ FROM THE TAG (`retrain`), never from whether a target is
+ * set: a stronger runner whose target is cleared stays stronger.
+ *
  * A veteran the Collection no longer has (deleted, or dropped by a re-import)
  * reads as a plan: the server nulls the link, and a stale id is treated the
- * same way here.
+ * same way here. That holds with `retrain` set too.
+ *
+ * EVERY FIGURE READS HER LETTERS AS THEY ARE TODAY: the veteran's own, else
+ * the uma's starting ones. The Goal used to take three "letters to aim for";
+ * they are gone (notes/team-trials-plan-2.md, PR 5), so a target counts at
+ * today's letters.
  *
  * ONE CHARACTER ONCE, ON THE WHOLE TEAM (the game's rule and the API's:
  * pvp_teams.check_lineup). Placing someone who already runs elsewhere MOVES
@@ -53,32 +62,34 @@ export interface SlotSubject {
 	uma: CatalogueUma | undefined
 	/** The linked veteran, when the Collection still has her. */
 	veteran: TrainedUma | undefined
-	/** Her letters as they are today: the veteran's own, else the uma's starting ones. */
+	/** Her letters as they are today: the veteran's own, else the uma's starting ones. Every figure reads these. */
 	apt: Aptitudes
-	/** Her letters with the slot's targets applied (the same as `apt` when it has none). */
-	goalApt: Aptitudes
 	/** Her evaluation today, null for a plan and for a hand entry without one. */
 	score: number | null
 	/** The evaluation the slot aims for, null when none is set. */
 	target: number | null
+	/**
+	 * What she counts on the Goal: her target, and a stronger runner with no
+	 * target yet her evaluation today (she is no weaker than now). A veteran
+	 * counts her evaluation; a plan with no target, null.
+	 */
+	goalScore: number | null
 }
 
-export function slotSubject(slot: TrialsSlot, race: TrialsRace, book: TrialsBook): SlotSubject {
+export function slotSubject(slot: TrialsSlot, book: TrialsBook): SlotSubject {
 	const uma = book.umasById.get(slot.uma)
 	const veteran = slot.trained_uma != null ? book.veteransById.get(slot.trained_uma) : undefined
 	const apt = veteran ? veteran.apt : uma?.apt ?? BLANK_APTITUDES
-	const goalApt: Aptitudes = { ...apt }
-	if (slot.target_distance != null) goalApt[race.distance] = slot.target_distance
-	if (slot.target_surface != null) goalApt[race.surface] = slot.target_surface
-	if (slot.target_style != null) goalApt[slot.style] = slot.target_style
+	const kind: SlotKind = !veteran ? "plan" : slot.retrain ? "stronger" : "veteran"
+	const score = veteran ? veteran.rank_score : null
 	return {
-		kind: !veteran ? "plan" : slot.target_score != null ? "stronger" : "veteran",
+		kind,
 		uma,
 		veteran,
 		apt,
-		goalApt,
-		score: veteran ? veteran.rank_score : null,
+		score,
 		target: slot.target_score,
+		goalScore: kind === "plan" ? slot.target_score : kind === "stronger" ? slot.target_score ?? score : score,
 	}
 }
 
@@ -88,10 +99,10 @@ export function slotSubject(slot: TrialsSlot, race: TrialsRace, book: TrialsBook
  */
 export function slotRating(rules: TeamTrialsRules, slot: TrialsSlot | null, race: TrialsRace, book: TrialsBook, withTargets = false): number {
 	if (!slot) return 0
-	const subject = slotSubject(slot, race, book)
+	const subject = slotSubject(slot, book)
 	if (subject.kind === "veteran") return ratingOf(rules, subject.score, subject.apt, race, slot.style)
 	if (!withTargets) return subject.kind === "stronger" ? ratingOf(rules, subject.score, subject.apt, race, slot.style) : 0
-	return ratingOf(rules, subject.target, subject.goalApt, race, slot.style)
+	return ratingOf(rules, subject.goalScore, subject.apt, race, slot.style)
 }
 
 /** One race's sum over the rows the account's class fields. */
@@ -147,19 +158,46 @@ export function emptyRaces(): TrialsRaces {
 	return { sprint: [null, null, null], mile: [null, null, null], medium: [null, null, null], long: [null, null, null], dirt: [null, null, null] }
 }
 
+/** A slot as the server (or a store) may send it: the old letters, or no `retrain` yet. */
+type WireSlot = Omit<TrialsSlot, "retrain"> & { retrain?: boolean | null }
+
+/**
+ * One slot rebuilt with only the fields the page keeps. The lineup is saved
+ * whole by sending these objects back, so a field left on them would ride out
+ * in every PUT: this is where the server's three old target letters are
+ * dropped.
+ *
+ * A slot with no `retrain` (a server or store from before the field) is read
+ * the way the server reads an old tab's save (team_trials_lineups._retrain): a
+ * veteran with a target is her stronger self. That needs no lineup kind,
+ * because the server clears a target on the Current lineup's veterans.
+ */
+function keptSlot(slot: WireSlot): TrialsSlot {
+	return {
+		uma: slot.uma,
+		style: slot.style,
+		trained_uma: slot.trained_uma,
+		target_score: slot.target_score,
+		retrain: slot.retrain ?? (slot.trained_uma != null && slot.target_score != null),
+	}
+}
+
 /** A lineup off the wire or the device as the page keeps it: every race there, three places each. */
-export function normaliseRaces(races: Partial<Record<TrialsRaceKey, Array<TrialsSlot | null>>> | null | undefined): TrialsRaces {
+export function normaliseRaces(races: Partial<Record<TrialsRaceKey, Array<WireSlot | null>>> | null | undefined): TrialsRaces {
 	const out = emptyRaces()
 	for (const race of TRIALS_RACES) {
 		const list = races?.[race.key] ?? []
-		for (let index = 0; index < RACE_SIZE; index++) out[race.key][index] = list[index] ?? null
+		for (let index = 0; index < RACE_SIZE; index++) {
+			const slot = list[index]
+			out[race.key][index] = slot ? keptSlot(slot) : null
+		}
 	}
 	return out
 }
 
-/** A new slot with no targets: a veteran's, or a plan when `trainedUma` is null. */
+/** A new slot with no target: a veteran's, or a plan when `trainedUma` is null. */
 export function newSlot(uma: number, style: TrialsStyle, trainedUma: number | null = null): TrialsSlot {
-	return { uma, style, trained_uma: trainedUma, target_score: null, target_distance: null, target_surface: null, target_style: null }
+	return { uma, style, trained_uma: trainedUma, target_score: null, retrain: false }
 }
 
 export function slotAt(races: TrialsRaces, place: TrialsPlace): TrialsSlot | null {
@@ -170,7 +208,7 @@ export function sameSlot(a: TrialsSlot | null, b: TrialsSlot | null): boolean {
 	if (!a || !b) return a === b
 	return (
 		a.uma === b.uma && a.style === b.style && a.trained_uma === b.trained_uma && a.target_score === b.target_score &&
-		a.target_distance === b.target_distance && a.target_surface === b.target_surface && a.target_style === b.target_style
+		a.retrain === b.retrain
 	)
 }
 
@@ -214,22 +252,15 @@ export function removeRunner(races: TrialsRaces, place: TrialsPlace): TrialsRace
 	return withSlot(races, place, null)
 }
 
-/**
- * Change the runner's strategy. A target letter for the strategy belonged to
- * the old one, so it is dropped.
- */
+/** Change the runner's strategy. */
 export function setStyle(races: TrialsRaces, place: TrialsPlace, style: TrialsStyle): TrialsRaces {
 	const slot = slotAt(races, place)
 	if (!slot || slot.style === style) return races
-	return withSlot(races, place, { ...slot, style, target_style: null })
+	return withSlot(races, place, { ...slot, style })
 }
 
-/** Set any of a slot's four targets. */
-export function setTargets(
-	races: TrialsRaces,
-	place: TrialsPlace,
-	targets: Partial<Pick<TrialsSlot, "target_score" | "target_distance" | "target_surface" | "target_style">>
-): TrialsRaces {
+/** Set the slot's target evaluation (null clears it; a stronger runner stays stronger). */
+export function setTargets(races: TrialsRaces, place: TrialsPlace, targets: Partial<Pick<TrialsSlot, "target_score">>): TrialsRaces {
 	const slot = slotAt(races, place)
 	return slot ? withSlot(races, place, { ...slot, ...targets }) : races
 }
@@ -239,7 +270,9 @@ export function setTargets(
 // The Goal is the team the player is building toward. Each of its slots is
 // one of three things against the Current lineup's slot in the same place:
 // the same as now, the same uma trained again and stronger (her veteran stays
-// linked, and a target evaluation counts in her place), or someone else.
+// linked, `retrain` is set, and her target counts in her place), or someone
+// else. Switching "stronger" off (back to "same as now") copies the Current
+// slot, whose `retrain` is false; nothing else is deleted.
 
 /** The API's ceiling on a target evaluation (models/team_trials.py TEAM_TRIALS_TARGET_SCORE_MAX). */
 export const TARGET_SCORE_MAX = 99_999
@@ -249,8 +282,7 @@ export type GoalMode = "same" | "stronger" | "else"
 /** Which of the three a Goal slot is, against the Current lineup's slot in its place. */
 export function goalMode(goalSlot: TrialsSlot | null, currentSlot: TrialsSlot | null): GoalMode {
 	if (sameSlot(goalSlot, currentSlot)) return "same"
-	const stronger =
-		goalSlot && currentSlot && goalSlot.trained_uma != null && goalSlot.trained_uma === currentSlot.trained_uma && goalSlot.target_score != null
+	const stronger = goalSlot && currentSlot && goalSlot.retrain && goalSlot.trained_uma != null && goalSlot.trained_uma === currentSlot.trained_uma
 	return stronger ? "stronger" : "else"
 }
 
@@ -263,9 +295,9 @@ export function strongerStart(score: number | null): number {
 	return Math.min(TARGET_SCORE_MAX, Math.ceil(((score ?? 0) + 1000) / 500) * 500)
 }
 
-/** The Current slot as her own stronger self: same uma, strategy and veteran, counted at `target`. */
+/** The Current slot as her own stronger self: same uma, strategy and veteran, tagged `retrain`, counted at `target`. */
 function strongerSlot(current: TrialsSlot, target: number): TrialsSlot {
-	return { ...newSlot(current.uma, current.style, current.trained_uma), target_score: target }
+	return { ...newSlot(current.uma, current.style, current.trained_uma), target_score: target, retrain: true }
 }
 
 /**
@@ -331,7 +363,7 @@ export function goalSummary(rules: TeamTrialsRules, current: TrialsRaces, goal: 
 		for (let index = 0; index < perRace; index++) {
 			const then = goal[race.key][index]
 			if (!sameSlot(current[race.key][index], then)) changed++
-			if (then && slotSubject(then, race, book).kind !== "veteran") toTrain++
+			if (then && slotSubject(then, book).kind !== "veteran") toTrain++
 		}
 	}
 	return { now: teamRating(rules, current, perRace, book), then: teamRating(rules, goal, perRace, book, true), changed, toTrain }

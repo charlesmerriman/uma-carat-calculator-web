@@ -53,7 +53,7 @@ import { pastRunners, statsKey, type PastRunner, type RunnerStats } from "../../
 import { readVeteranGame, type GameIdIndex } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
-import { GoalChoice, TargetLetters } from "./GoalChoice"
+import { GoalChoice } from "./GoalChoice"
 import { Chip, GameButton, Letter, StyleMark } from "./gamePieces"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
@@ -314,12 +314,16 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	onAce: () => void
 }) {
 	const title = placeTitle(race, place.index)
-	const subject = slotSubject(slot, race, book)
+	const subject = slotSubject(slot, book)
 	const name = subject.uma?.name ?? "Unknown uma"
-	// What the sum starts from: her evaluation, or the target where a target counts.
+	// What the sum starts from: her evaluation, or the target where a target counts
+	// (a stronger runner with no target yet counts her evaluation: goalScore).
+	// Her letters are today's either way.
 	const usesTarget = subject.kind === "plan" || (goal && subject.kind === "stronger")
-	const score = usesTarget ? subject.target : subject.score
-	const apt = usesTarget ? subject.goalApt : subject.apt
+	const score = usesTarget ? subject.goalScore : subject.score
+	// The sum is a target's unless she is stronger with none typed (then it is her evaluation).
+	const countsTarget = usesTarget && (subject.kind === "plan" || subject.target != null)
+	const apt = subject.apt
 	const rates = slotRates(rules, apt, race, slot.style)
 
 	return (
@@ -373,22 +377,13 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 						onChange={(target) => onEdit((races) => setTargets(races, place, { target_score: target }))}
 					/>
 				)}
-				{goal && subject.kind !== "veteran" && (
-					<TargetLetters
-						apt={subject.apt}
-						goalApt={subject.goalApt}
-						race={race}
-						style={slot.style}
-						onChange={(targets) => onEdit((races) => setTargets(races, place, targets))}
-					/>
-				)}
 
 				<h3 className="g-sub">
-					How {usesTarget ? "her target would count" : "she counts"} in {race.label}
+					How {countsTarget ? "her target would count" : "she counts"} in {race.label}
 				</h3>
 				<div className="g-eq">
 					<div className="g-box">
-						<small>{usesTarget ? "Target" : "Evaluation"}</small>
+						<small>{countsTarget ? "Target" : "Evaluation"}</small>
 						<b>{score != null ? formatPoints(score) : "?"}</b>
 					</div>
 					<i>×</i>

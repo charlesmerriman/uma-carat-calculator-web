@@ -113,7 +113,7 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, ra
 								<ol>
 									{races[race.key].slice(0, perRace).map((slot, index) => {
 										if (!slot) return null
-										const subject = slotSubject(slot, race, book)
+										const subject = slotSubject(slot, book)
 										return (
 											// Keyed by place: a lineup holds a character once, but a place is the surer key.
 											<li key={index}>
