@@ -789,7 +789,8 @@ label.g-btn, label.g-link { cursor: pointer; }
    was 196px with a six-digit sum and 209.5px with a seven-digit one, and that didn't fit beside the
    number at any width: the stage stops growing at 1088px, and the centred row pushes the Goal number
    right when the Goal's own "to" line is empty (the top rank, 15px) or the Now side's is long ("9,000 to
-   UD9", 5px). With all three the one-line pill met the number even at 1440.
+   UD9", 5px). With all three the one-line pill overlapped the number up to about 1115px and was 1.3px
+   clear of it at 1440.
    The switch is at 980px, where the two spots are about equally clear: at 979px under the line the pill
    is 14.5px above the Aces, and at 980px the stacked pill is 12.6px from the number's drawn edge in that
    worst case, growing half a pixel per pixel of width. */
