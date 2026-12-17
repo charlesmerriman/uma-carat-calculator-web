@@ -244,7 +244,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 						<li key={veteran.id} className="g-vetwrap">
 							<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style, veteran.id))}>
 								<span className="g-vet__top">
-									<RoundPortrait size="md" src={uma.portrait ?? uma.image} grade={gradeLabel(veteran.rank_grade)} style={style} />
+									<RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} grade={gradeLabel(veteran.rank_grade)} style={style} />
 									<span className="g-vet__text">
 										<b title={uma.name}>{uma.name}</b>
 										<small>{tag ? `${styleLabel(style)} · ${tag}` : styleLabel(style)}</small>
@@ -324,7 +324,7 @@ function PlanList({ book, race, query, onQuery, onPick }: {
 						<li key={uma.id}>
 							<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style))}>
 								<span className="g-vet__top">
-									<RoundPortrait size="md" src={uma.portrait ?? uma.image} style={style} plan />
+									<RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} style={style} plan />
 									<span className="g-vet__text">
 										<b title={uma.name}>{uma.name}</b>
 										<small>{uma.title ? `${styleLabel(style)} · ${uma.title}` : styleLabel(style)}</small>

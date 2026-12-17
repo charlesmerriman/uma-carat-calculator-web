@@ -2315,8 +2315,10 @@ reader with no switch gets no bar.
   from the theme is `--color-style-*`, so colour-blind mode still applies. The page is a lazy
   chunk, so the stylesheet loads with it.
 - **`RoundPortrait` is the page's one uma drawing and the listed exception to `FramedUma`**:
-  one borderless bust drawn twice (clipped inside the ring, and its top over it), with the
-  game's pins. Sizes are a share of `--s`. The art is `public/team-trials/`: 48 rank badges
+  the game's own horseshoe icon (`trained_icon`, frame and ears baked in) when the uma has
+  one, else one borderless bust drawn twice (clipped inside the drawn gold ring, and its top
+  over it), with the game's pins. A plan always gets the drawn dashed blue ring, never the
+  icon. Sizes are a share of `--s`. The art is `public/team-trials/`: 48 rank badges
   (named by `gradeLabel`, `+` spelled `p`), 75 Team Rank icons and 12 frames (by the rules'
   `step` and `group`), four strategy icons, and the room (a drawing).
 - **The rules are a parameter.** `GET /team-trials/rules` (`useTeamTrialsRules`) feeds every

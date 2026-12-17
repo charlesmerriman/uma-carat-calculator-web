@@ -33,6 +33,8 @@ export interface PvpUmaMention {
 	name: string
 	portrait: string | null
 	portrait_layers?: PortraitLayers | null
+	/** The game's horseshoe portrait (Uma.trained_icon), drawn only by Team Trials' RoundPortrait. Absent from an older API. */
+	trained_icon?: string | null
 }
 
 export interface PvpUmaRef {
@@ -43,6 +45,8 @@ export interface PvpUmaRef {
 	portrait?: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** The game's horseshoe portrait (Uma.trained_icon), drawn only by Team Trials' RoundPortrait. Absent from an older API. */
+	trained_icon?: string | null
 	/**
 	 * Its ten aptitudes, 1..8 (G..S) or null, as /pvp-catalogue sends them: the
 	 * guide prints this course's distance and the row's style as letters.

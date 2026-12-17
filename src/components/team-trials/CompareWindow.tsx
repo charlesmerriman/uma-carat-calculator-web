@@ -96,7 +96,7 @@ export function CompareWindow({ rules, book, races, place, current, other, skill
 							{sides.map((each) => (
 								<th key={each.veteran.id} scope="col">
 									<small>{each.label}</small>
-									<RoundPortrait size="md" src={each.uma?.portrait ?? each.uma?.image} grade={gradeLabel(each.veteran.rank_grade)} style={each.style} />
+									<RoundPortrait size="md" src={each.uma?.portrait ?? each.uma?.image} trained={each.uma?.trained_icon} grade={gradeLabel(each.veteran.rank_grade)} style={each.style} />
 									<b>{each.uma?.name ?? "Unknown uma"}</b>
 									<AptitudeRow apt={each.veteran.apt} race={race} style={each.style} />
 								</th>
