@@ -1067,6 +1067,15 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-stars li[data-spark="stat"] { border-color: #8fcdf0; background: #eaf6fd; color: #1668a3; }
 .g-stars li[data-spark="aptitude"] { border-color: #ffa9c4; background: #fff0f5; color: #c2185b; }
 
+/* Her affinity with the two parents (PlanAffinity): the number, then the game's mark in a light
+   tint of its band's colour with an edge (never a solid block). */
+.g-affinity { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.5rem; font-size: 0.8rem; font-weight: 900; color: var(--ink-2); }
+.g-affinity b { font-size: 1.05rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-affinity__mark { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; border: 1.5px solid #dcd3c2; background: #fff; font-size: 1rem; font-weight: 900; line-height: 1; color: var(--ink); }
+.g-affinity[data-band="3"] .g-affinity__mark { border-color: #ffa9c4; background: #fff0f5; color: #c2185b; }
+.g-affinity[data-band="2"] .g-affinity__mark { border-color: #ffd27a; background: #fff8e6; color: #b26a00; }
+.g-affinity[data-band="1"] .g-affinity__mark { border-color: #8fcdf0; background: #eaf6fd; color: #1668a3; }
+
 /* A borrowed parent's typed sparks, under her button (the same chips as the totals, plus her green
    and a count of her whites), or a dashed "Sparks" button to add them. The cell stacks the two. */
 .g-parent-cell { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }

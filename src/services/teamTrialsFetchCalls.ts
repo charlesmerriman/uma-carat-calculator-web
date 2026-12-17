@@ -27,6 +27,11 @@ export function teamTrialsSparksFetch(): Promise<Response> {
 	return fetch(`${API_URL}/team-trials/sparks`, { method: "GET" })
 }
 
+/** The game's affinity tables (utils/affinity.ts). Public, browser-cached for an hour like the rules. */
+export function teamTrialsAffinityFetch(): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/affinity`, { method: "GET" })
+}
+
 export function teamTrialsLineupsFetch(): Promise<Response> {
 	return fetch(`${API_URL}/team-trials/lineups`, { method: "GET", headers: jsonHeaders() })
 }

@@ -28,6 +28,7 @@ import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
 import { PvpCardPicker } from "../pvp/PvpCardPicker"
 import { Chip, GameButton, Letter, StyleMark } from "./gamePieces"
+import { PlanAffinity } from "./PlanAffinity"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
 import { ParentPicker } from "./TrialsPicker"
@@ -155,7 +156,8 @@ const NO_PICKS = new Set<number>()
  * two parents, each opening the parent window; under a borrowed parent (no
  * veteran linked) the sparks the player typed from the game's screen, opening
  * the spark window; and under them the blue and pink stars she would
- * inherit, with no predicted letter.
+ * inherit, with no predicted letter, and her affinity with the two
+ * (PlanAffinity).
  *
  * Drawn on a bench plan's column and on a runner's column whose slot runs a
  * plan (or is a bare plan slot, whose first edit here makes her one: the
@@ -242,6 +244,7 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 						})}
 					</div>
 					<InheritedStars parents={plan.parents} book={book} sparkBook={sparkBook} />
+					<PlanAffinity runner={runner} parents={plan.parents} book={book} />
 					{refusal && (
 						<p className="g-refused" role="alert">
 							<CircleAlert aria-hidden="true" />
