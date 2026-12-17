@@ -412,36 +412,45 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 					</select>
 				</label>
 			</div>
-			{plans}
-			{plans && <h3 className="g-sub">New plan</h3>}
-			<ul className="g-pick__list">
-				{umas.slice(0, shown).map((uma) => {
-					const style = bestStyle(uma.apt)
-					return (
-						<li key={uma.id}>
-							<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style))}>
-								<span className="g-vet__top">
-									<RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} style={style} plan />
-									<span className="g-vet__text">
-										<b title={uma.name}>{uma.name}</b>
-										<small>{uma.title ? `${styleLabel(style)} · ${uma.title}` : styleLabel(style)}</small>
-										<Chip tone="plan">No veteran yet</Chip>
+			{/* With the race's plans above, the two lists and "Show more" scroll as one: the window's
+			    list is otherwise its own scroll area, and two of them squeeze each other. */}
+			<Scroll whole={plans !== undefined}>
+				{plans}
+				{plans && <h3 className="g-sub">New plan</h3>}
+				<ul className="g-pick__list">
+					{umas.slice(0, shown).map((uma) => {
+						const style = bestStyle(uma.apt)
+						return (
+							<li key={uma.id}>
+								<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style))}>
+									<span className="g-vet__top">
+										<RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} style={style} plan />
+										<span className="g-vet__text">
+											<b title={uma.name}>{uma.name}</b>
+											<small>{uma.title ? `${styleLabel(style)} · ${uma.title}` : styleLabel(style)}</small>
+											<Chip tone="plan">No veteran yet</Chip>
+										</span>
 									</span>
-								</span>
-								<AptitudeRow apt={uma.apt} race={race} style={style} />
-							</button>
-						</li>
-					)
-				})}
-			</ul>
-			{umas.length === 0 && <p className="g-empty">No uma by that name.</p>}
-			{umas.length > shown && (
-				<div className="g-center g-pick__more">
-					<GameButton small onClick={() => setShown(shown + PAGE)}>
-						Show more
-					</GameButton>
-				</div>
-			)}
+									<AptitudeRow apt={uma.apt} race={race} style={style} />
+								</button>
+							</li>
+						)
+					})}
+				</ul>
+				{umas.length === 0 && <p className="g-empty">No uma by that name.</p>}
+				{umas.length > shown && (
+					<div className="g-center g-pick__more">
+						<GameButton small onClick={() => setShown(shown + PAGE)}>
+							Show more
+						</GameButton>
+					</div>
+				)}
+			</Scroll>
 		</>
 	)
+}
+
+/** One scroll area around what it holds when `whole`, else nothing around it. */
+function Scroll({ whole, children }: { whole: boolean; children: ReactNode }) {
+	return whole ? <div className="g-pick__scroll">{children}</div> : <>{children}</>
 }

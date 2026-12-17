@@ -535,6 +535,11 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-toggle[aria-pressed="true"] svg { background: #5db60a; }
 .g-pick__count { margin-left: auto; font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
 .g-pick__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.6rem; min-height: 0; overflow-y: auto; padding: 0.8rem 1rem 1rem; }
+/* Plan ahead with the race's plans: one scroll area for both lists (TrialsPicker.tsx PlanList). */
+.g-pick__scroll { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+.g-pick__scroll > .g-pick__list { flex: none; overflow: visible; }
+.g-pick__scroll > .g-sub { margin: 0.9rem 1rem 0; }
+.g-pick__scroll > .g-pick__list + .g-sub { margin-top: 0.1rem; }
 .g-vet { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; min-width: 0; padding: 0.9rem 0.7rem 0.6rem; border-radius: 14px; border: 2px solid var(--line); background: #fff; text-align: left; }
 .g-vet:hover { border-color: #5db60a; background: #f9fdee; }
 .g-vet__top { display: flex; align-items: center; gap: 0.9rem; min-width: 0; }

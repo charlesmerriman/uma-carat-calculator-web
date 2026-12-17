@@ -8,15 +8,15 @@
  * Her deck and her two parents come in PR 5.5, under the strategies; the
  * column leaves that space and draws nothing for it yet.
  *
- * Also home to the two pieces a runner's column shares with it: the target
- * box and the four strategy buttons.
+ * Also home to the three pieces a runner's column shares with it: the target
+ * box, the sum behind what she adds, and the four strategy buttons.
  */
 
 import { useState } from "react"
 import { Trash2 } from "lucide-react"
 import type { TeamTrialsRules, TrialsPlannedRunner, TrialsStyle } from "../../types/teamTrials"
 import { TARGET_SCORE_MAX, type TrialsBook } from "../../utils/teamTrialsLineup"
-import { TRIALS_STYLES, formatPoints, ratingOf, styleLabel, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
+import { TRIALS_STYLES, formatPoints, ratingOf, slotRates, styleLabel, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
 import { Chip, GameButton, Letter, StyleMark } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
 
@@ -61,6 +61,9 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 					now={null}
 					onChange={onTarget}
 				/>
+				<h3 className="g-sub">How her target would count in {race.label}</h3>
+				{/* A plan has no veteran: her letters are the ones the uma starts with. */}
+				{apt && <RatingSum rules={rules} race={race} apt={apt} style={plan.style} score={plan.target_score} label="Target" />}
 				<p className="g-total">
 					Would add to Team Rank
 					<b>{apt ? formatPoints(ratingOf(rules, plan.target_score, apt, race, plan.style)) : "?"}</b>
@@ -93,6 +96,49 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 				)}
 			</footer>
 		</section>
+	)
+}
+
+const percent = (rate: number | null) => (rate === null ? "?" : `${Math.round(rate * 100)}%`)
+
+/** The sum behind what a runner adds: her evaluation or target, times her distance, surface and strategy rates. */
+export function RatingSum({ rules, race, apt, style, score, label }: {
+	rules: TeamTrialsRules
+	race: TrialsRace
+	apt: Aptitudes
+	style: TrialsStyle
+	score: number | null
+	label: string
+}) {
+	const rates = slotRates(rules, apt, race, style)
+	return (
+		<div className="g-eq">
+			<div className="g-box">
+				<small>{label}</small>
+				<b>{score != null ? formatPoints(score) : "?"}</b>
+			</div>
+			<i>×</i>
+			<div className="g-box">
+				<small>
+					{race.distanceName} <Letter value={apt[race.distance]} />
+				</small>
+				<b>{percent(rates.distance)}</b>
+			</div>
+			<i>×</i>
+			<div className="g-box">
+				<small>
+					{race.surfaceName} <Letter value={apt[race.surface]} />
+				</small>
+				<b>{percent(rates.surface)}</b>
+			</div>
+			<i>×</i>
+			<div className="g-box">
+				<small>
+					{styleLabel(style)} <Letter value={apt[style]} />
+				</small>
+				<b>{percent(rates.style)}</b>
+			</div>
+		</div>
 	)
 }
 

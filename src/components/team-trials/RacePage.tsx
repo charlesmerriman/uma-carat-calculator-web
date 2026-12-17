@@ -55,20 +55,18 @@ import {
 import { benchFull, heldBy, plansOf, removePlan, slotToPlan, updatePlan, withPlanStyle, PLANS_PER_RACE } from "../../utils/teamTrialsPlans"
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import {
-	TRIALS_RACES, formatPoints, ratingIsCeiling, ratingOf, slotRates, styleLabel, trialsRace, type TrialsRace,
+	TRIALS_RACES, formatPoints, ratingIsCeiling, ratingOf, styleLabel, trialsRace, type TrialsRace,
 } from "../../utils/teamTrialsRating"
 import { pastRunners, statsKey, type PastRunner, type RunnerStats } from "../../utils/teamTrialsStats"
 import { readVeteranGame, type GameIdIndex } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
 import { GoalChoice } from "./GoalChoice"
-import { Chip, GameButton, Letter } from "./gamePieces"
-import { PlannedRunnerColumn, StyleButtons, TargetField } from "./PlannedRunnerColumn"
+import { Chip, GameButton } from "./gamePieces"
+import { PlannedRunnerColumn, RatingSum, StyleButtons, TargetField } from "./PlannedRunnerColumn"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
-
-const percent = (rate: number | null) => (rate === null ? "?" : `${Math.round(rate * 100)}%`)
 
 /** What the page knows of the account's stored matches: not read yet, failed, or in. */
 export type RaceMatches =
@@ -409,7 +407,6 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	// The sum is a target's unless she is stronger with none typed (then it is her evaluation).
 	const countsTarget = usesTarget && (subject.kind === "plan" || subject.target != null)
 	const apt = subject.apt
-	const rates = slotRates(rules, apt, race, slot.style)
 
 	return (
 		<section className="g-lane" data-shown={shown ? "" : undefined} aria-label={title}>
@@ -466,33 +463,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 				<h3 className="g-sub">
 					How {countsTarget ? "her target would count" : "she counts"} in {race.label}
 				</h3>
-				<div className="g-eq">
-					<div className="g-box">
-						<small>{countsTarget ? "Target" : "Evaluation"}</small>
-						<b>{score != null ? formatPoints(score) : "?"}</b>
-					</div>
-					<i>×</i>
-					<div className="g-box">
-						<small>
-							{race.distanceName} <Letter value={apt[race.distance]} />
-						</small>
-						<b>{percent(rates.distance)}</b>
-					</div>
-					<i>×</i>
-					<div className="g-box">
-						<small>
-							{race.surfaceName} <Letter value={apt[race.surface]} />
-						</small>
-						<b>{percent(rates.surface)}</b>
-					</div>
-					<i>×</i>
-					<div className="g-box">
-						<small>
-							{styleLabel(slot.style)} <Letter value={apt[slot.style]} />
-						</small>
-						<b>{percent(rates.style)}</b>
-					</div>
-				</div>
+				<RatingSum rules={rules} race={race} apt={apt} style={slot.style} score={score} label={countsTarget ? "Target" : "Evaluation"} />
 				<p className="g-total">
 					{subject.kind === "plan" && !goal ? "Would add to Team Rank" : "Adds to Team Rank"}
 					<b>{formatPoints(ratingOf(rules, score, apt, race, slot.style))}</b>
