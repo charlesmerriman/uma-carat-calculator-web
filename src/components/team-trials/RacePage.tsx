@@ -545,14 +545,17 @@ function DeckAndParents({ veteran, byGameId, oshiIds }: { veteran: TrainedUma; b
 	let body: ReactNode
 	if (!veteran.has_game_data) body = <p className="g-names">No deck or parents on record.</p>
 	else if (detail.isError) body = <p className="g-names">Her deck didn&apos;t load.</p>
-	else if (!game) {
+	// Still on its way. Once it is in, a record with no game object (an import may carry
+	// none: the API takes `game_data: null`) has nothing to draw and says so, never spins.
+	else if (!detail.data) {
 		body = (
 			<p className="g-names g-loading" role="status">
 				<Loader2 aria-hidden="true" />
 				Loading her deck…
 			</p>
 		)
-	} else {
+	} else if (!game) body = <p className="g-names">No deck or parents on record.</p>
+	else {
 		body = (
 			<>
 				{game.deck.length > 0 ? <TrainingDeck deck={game.deck} byGameId={byGameId} /> : <p className="g-names">No deck on record.</p>}

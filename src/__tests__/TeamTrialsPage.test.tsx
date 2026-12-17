@@ -72,8 +72,8 @@ let puts: Array<{ kind: string; races: TrialsRaces }> = []
 let weeks: TrialsWeek[] = []
 let weekCalls: Array<{ method: string; week: string; row?: TrialsWeekInput }> = []
 const THIS_WEEK = "2026-12-14"
-/** A veteran's game data, by her id, as GET /trained-umas/<id> serves it (none: a 404). */
-let gameData: Record<number, Record<string, unknown>> = {}
+/** A veteran's game data, by her id, as GET /trained-umas/<id> serves it (not listed: a 404; null: an import with none). */
+let gameData: Record<number, Record<string, unknown> | null> = {}
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
@@ -94,7 +94,7 @@ beforeEach(() => {
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/trained-umas")) return json(veterans)
 		const one = /\/trained-umas\/(\d+)$/.exec(path)
-		if (one && gameData[Number(one[1])]) {
+		if (one && Number(one[1]) in gameData) {
 			const veteran = veterans.find((each) => each.id === Number(one[1]))
 			return json({ ...veteran, game_data: gameData[Number(one[1])], sparks: { "103": { name: "Speed", kind: "stat", stars: 3 } } })
 		}
@@ -600,6 +600,17 @@ describe("a race's page", () => {
 		expect(within(ace).getByText("Smart Falcon")).toBeInTheDocument()
 		// A hand entry has no game data to read.
 		expect(within(screen.getByRole("region", { name: "Mile · Slot 2" })).getByText("No deck or parents on record.")).toBeInTheDocument()
+	})
+
+	it("settles to a plain line when an imported veteran came with no game data", async () => {
+		// The import takes `game_data: null`: her record loads, and has no deck to read.
+		veterans = [makeVeteran(11, 1)]
+		gameData[11] = null
+		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null] })
+		show("/app/team-trials?race=mile")
+		const ace = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		expect(await within(ace).findByText("No deck or parents on record.")).toBeInTheDocument()
+		expect(within(ace).queryByText(/Loading her deck/)).not.toBeInTheDocument()
 	})
 })
 
