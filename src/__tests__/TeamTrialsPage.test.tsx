@@ -714,7 +714,7 @@ describe("the Goal lineup", () => {
 		expect(puts).toHaveLength(0)
 	})
 
-	it("makes a slot the same uma, stronger: her veteran stays, a target and its letters count, and the goal is saved", async () => {
+	it("makes a slot the same uma, stronger: her veteran stays, her target counts at her letters today, and the goal is saved", async () => {
 		dirtB()
 		show()
 		await toGoal()
@@ -728,17 +728,17 @@ describe("the Goal lineup", () => {
 		expect(within(panel).getByLabelText("Target evaluation")).toHaveValue("19,000")
 		expect(within(panel).getByText("now 17,611")).toBeInTheDocument()
 		expect(within(panel).getByText("Adds to Team Rank").parentElement).toHaveTextContent("17,100")
-		// Aim for Dirt A and the whole target counts.
-		fireEvent.change(within(panel).getByLabelText("Dirt letter to aim for"), { target: { value: "7" } })
-		expect(within(screen.getByRole("region", { name: "Dirt · Slot 1 · Ace" })).getByText("Adds to Team Rank").parentElement).toHaveTextContent("19,000")
+		// No letters to aim for any more: the target counts at the letters she has.
+		expect(within(panel).queryByLabelText("Dirt letter to aim for")).not.toBeInTheDocument()
 		browserBack()
 		const slot = screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" })
 		expect(within(slot).getByText("Stronger")).toBeInTheDocument()
-		expect(within(slot).getByText("+3,151")).toBeInTheDocument()
+		expect(within(slot).getByText("+1,251")).toBeInTheDocument()
 		expect(screen.getByText("1 slot changes · 1 still to train")).toBeInTheDocument()
 		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
 		expect(puts[0].kind).toBe("goal")
-		expect(puts[0].races.dirt[0]).toMatchObject({ uma: 1, trained_uma: 11, target_score: 19000, target_surface: 7 })
+		// The tag goes out explicitly, and nothing else: no target letters.
+		expect(puts[0].races.dirt[0]).toEqual({ uma: 1, style: "pace", trained_uma: 11, target_score: 19000, retrain: true })
 		// The current lineup is untouched.
 		fireEvent.click(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Current lineup" }))
 		expect(within(screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" })).getByText("15,849")).toBeInTheDocument()
@@ -757,6 +757,26 @@ describe("the Goal lineup", () => {
 		const confirm = screen.getByRole("dialog", { name: "Start over from current" })
 		fireEvent.click(within(confirm).getByRole("button", { name: "Start over" }))
 		expect(screen.getByText("0 slots change · 0 still to train")).toBeInTheDocument()
+	})
+
+	it("sends retrain on every slot and drops the target letters a goal was saved with", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 17611 })]
+		// As the server sends a goal saved before the letters went: letters stored, a stronger runner tagged.
+		const aimed = { ...newSlot(1, "pace", 11), target_score: 19000, retrain: true, target_distance: 8, target_surface: 8, target_style: 8 }
+		saved = {
+			current: lineup({ mile: [newSlot(1, "pace", 11), null, null] }).current,
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [aimed, { ...newSlot(2, "end"), target_score: 15000 }, null] } },
+		}
+		show()
+		await toGoal()
+		// Any edit saves the whole goal: make Gold Ship the Mile's Ace.
+		fireEvent.click(screen.getByRole("button", { name: "Mile slot 2: Gold Ship, End" }))
+		fireEvent.click(within(screen.getByRole("region", { name: "Mile · Slot 2" })).getByRole("button", { name: "Make her the Ace" }))
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0].races.mile.slice(0, 2)).toEqual([
+			{ uma: 2, style: "end", trained_uma: null, target_score: 15000, retrain: false },
+			{ uma: 1, style: "pace", trained_uma: 11, target_score: 19000, retrain: true },
+		])
 	})
 
 	it("offers Same as now and Stronger only where the current lineup has someone to keep", async () => {

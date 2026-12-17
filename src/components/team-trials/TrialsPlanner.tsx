@@ -265,7 +265,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 			: { status: "loading" }
 	// The runner the picker would replace, when she is one of the player's veterans: who "Compare with" compares to.
 	const pickingSlot = picking ? slotAt(races, picking) : null
-	const pickingVeteran = picking && pickingSlot ? slotSubject(pickingSlot, trialsRace(picking.race), book).veteran : undefined
+	const pickingVeteran = picking && pickingSlot ? slotSubject(pickingSlot, book).veteran : undefined
 	// The picker's first order: what a veteran's skills on record could score in the
 	// place being picked for, on the strategy her card shows. Worked out once when
 	// the picker opens, for every veteran on each strategy (a sort asks for each

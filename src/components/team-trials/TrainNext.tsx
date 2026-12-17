@@ -21,14 +21,14 @@ import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 /** What the place holds now, in a few words. */
 function stateOf(gap: TrainGap, book: TrialsBook): string {
 	if (!gap.slot) return "Empty"
-	const subject = slotSubject(gap.slot, gap.race, book)
+	const subject = slotSubject(gap.slot, book)
 	if (subject.kind === "plan") return "Planned, not trained yet"
 	if (subject.score == null) return "No evaluation on record"
 	return `counts ${formatPoints(gap.counts)} of ${formatPoints(subject.score)}`
 }
 
 function Gap({ gap, book, average }: { gap: TrainGap; book: TrialsBook; average: number }) {
-	const subject = gap.slot ? slotSubject(gap.slot, gap.race, book) : null
+	const subject = gap.slot ? slotSubject(gap.slot, book) : null
 	return (
 		<section className="g-col g-gap" aria-label={`${gap.race.label}, slot ${gap.index + 1}`}>
 			<header className="g-col__tab">

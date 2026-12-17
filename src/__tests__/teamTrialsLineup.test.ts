@@ -31,7 +31,7 @@ describe("what a slot counts", () => {
 
 	it("counts a plan as nothing on the current lineup, and her target on the goal", () => {
 		const plan = { ...newSlot(4, "late"), target_score: 20000 }
-		expect(slotSubject(plan, dirt, book).kind).toBe("plan")
+		expect(slotSubject(plan, book).kind).toBe("plan")
 		expect(slotRating(RULES, plan, dirt, book)).toBe(0)
 		// Uma 4 starts with Dirt E (50%) and Late S (102%): 20,000 × 100% × 50% × 102%.
 		expect(slotRating(RULES, plan, dirt, book, true)).toBe(10200)
@@ -41,16 +41,34 @@ describe("what a slot counts", () => {
 		expect(slotRating(RULES, newSlot(4, "late"), dirt, book, true)).toBe(0)
 	})
 
-	it("counts the same uma, stronger, at her target and her target letters on the goal only", () => {
-		const stronger = { ...newSlot(3, "pace", 13), target_score: 12000, target_surface: 7 }
-		expect(slotSubject(stronger, medium, book).kind).toBe("stronger")
+	it("counts the same uma, stronger, at her target and her letters today, on the goal only", () => {
+		const stronger = { ...newSlot(3, "pace", 13), target_score: 12000, retrain: true }
+		expect(slotSubject(stronger, book).kind).toBe("stronger")
 		expect(slotRating(RULES, stronger, medium, book)).toBe(9000)
-		expect(slotRating(RULES, stronger, medium, book, true)).toBe(12000)
+		// Her Turf is still B (90%): 12,000 × 90%. No aimed letter lifts it any more.
+		expect(slotRating(RULES, stronger, medium, book, true)).toBe(10800)
+	})
+
+	it("reads stronger from the tag: a target alone leaves a veteran a veteran", () => {
+		const targetOnly = { ...newSlot(3, "pace", 13), target_score: 12000 }
+		expect(slotSubject(targetOnly, book).kind).toBe("veteran")
+		expect(slotRating(RULES, targetOnly, medium, book, true)).toBe(9000)
+	})
+
+	it("counts a stronger runner with no target at her evaluation today", () => {
+		const stronger = { ...newSlot(3, "pace", 13), retrain: true }
+		expect(slotSubject(stronger, book)).toMatchObject({ kind: "stronger", target: null, goalScore: 10000 })
+		expect(slotRating(RULES, stronger, medium, book, true)).toBe(9000)
+	})
+
+	it("reads a stronger runner whose veteran is gone as a plan", () => {
+		const gone = { ...newSlot(3, "pace", 999), target_score: 12000, retrain: true }
+		expect(slotSubject(gone, book).kind).toBe("plan")
 	})
 
 	it("reads a veteran the Collection no longer has as a plan", () => {
 		const gone = newSlot(3, "pace", 999)
-		expect(slotSubject(gone, medium, book).kind).toBe("plan")
+		expect(slotSubject(gone, book).kind).toBe("plan")
 		expect(slotRating(RULES, gone, medium, book)).toBe(0)
 	})
 })
@@ -64,8 +82,8 @@ describe("a veteran typed in by hand", () => {
 	it("with no score counts 0, like a plan", () => {
 		const hand = makeBook(umas, [makeVeteran(21, 3, { source: "manual", rank_grade: null, rank_score: null })])
 		const slot = newSlot(3, "pace", 21)
-		expect(slotSubject(slot, medium, hand).kind).toBe("veteran")
-		expect(slotSubject(slot, medium, hand).score).toBeNull()
+		expect(slotSubject(slot, hand).kind).toBe("veteran")
+		expect(slotSubject(slot, hand).score).toBeNull()
 		expect(slotRating(RULES, slot, medium, hand)).toBe(0)
 	})
 
@@ -145,10 +163,10 @@ describe("the other edits", () => {
 		expect(races.medium.map((slot) => slot?.uma ?? null)).toEqual([null, null, 4])
 	})
 
-	it("changes a strategy and drops the old strategy's target letter", () => {
-		const aimed = setTargets(start, { race: "medium", index: 2 }, { target_score: 19000, target_style: 8 })
+	it("changes a strategy and keeps the target", () => {
+		const aimed = setTargets(start, { race: "medium", index: 2 }, { target_score: 19000 })
 		const races = setStyle(aimed, { race: "medium", index: 2 }, "end")
-		expect(races.medium[2]).toMatchObject({ style: "end", target_score: 19000, target_style: null })
+		expect(races.medium[2]).toMatchObject({ style: "end", target_score: 19000 })
 	})
 
 	it("says which strategies a race's runners share", () => {
@@ -170,5 +188,16 @@ describe("normaliseRaces", () => {
 		expect(races.medium).toHaveLength(3)
 		expect(races.sprint).toEqual([null, null, null])
 		expect(sameRaces(normaliseRaces(null), emptyRaces())).toBe(true)
+	})
+
+	it("keeps only the fields a save sends: the server's old target letters are dropped", () => {
+		const wire = { uma: 3, style: "pace" as const, trained_uma: 13, target_score: 12000, retrain: true, target_distance: 8, target_surface: 7, target_style: null }
+		expect(normaliseRaces({ medium: [wire] }).medium[0]).toEqual({ uma: 3, style: "pace", trained_uma: 13, target_score: 12000, retrain: true })
+	})
+
+	it("reads a slot with no retrain the old way: a veteran with a target is her stronger self", () => {
+		const old = { uma: 3, style: "pace" as const, trained_uma: 13, target_score: 12000 }
+		const races = normaliseRaces({ medium: [old, { ...old, target_score: null }, { ...old, trained_uma: null }] })
+		expect(races.medium.map((slot) => slot?.retrain)).toEqual([true, false, false])
 	})
 })

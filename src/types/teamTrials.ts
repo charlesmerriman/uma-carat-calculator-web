@@ -87,19 +87,23 @@ export type TrialsLineupKind = "current" | "goal"
  * veteran of that outfit. Without a veteran it is a PLAN: it adds nothing to
  * the current Team Rank.
  *
- * The four targets are the Goal lineup's: an evaluation to train toward and
- * the three letters to aim for (1..8, G..S). With a veteran linked they mean
- * "the same uma, stronger". The server clears them on the Current lineup's
- * linked slots.
+ * `target_score` is the evaluation to train toward: a plan's, or a stronger
+ * runner's. The server clears it on the Current lineup's linked slots.
+ *
+ * `retrain` is "the same uma, stronger": her veteran stays linked and the Goal
+ * counts her target. The server keeps it only on the Goal with a veteran.
+ * ALWAYS SENT: the server reads a save with no `retrain` key as an old tab's
+ * and works it out from the target (views/team_trials.py).
+ *
+ * The server still stores and sends three target letters; the page stopped
+ * reading and sending them (utils/teamTrialsLineup.ts normaliseRaces drops them).
  */
 export interface TrialsSlot {
 	uma: number
 	style: TrialsStyle
 	trained_uma: number | null
 	target_score: number | null
-	target_distance: number | null
-	target_surface: number | null
-	target_style: number | null
+	retrain: boolean
 }
 
 /** Every race's three places, in order: index 0 is the Ace. An empty place is null. */

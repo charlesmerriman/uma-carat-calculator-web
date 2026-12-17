@@ -111,7 +111,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 				})
 				return
 			}
-			const subject = slotSubject(slot, race, book)
+			const subject = slotSubject(slot, book)
 			const name = subject.uma?.name ?? "Unknown uma"
 			if (subject.kind === "plan") {
 				if (guest) return

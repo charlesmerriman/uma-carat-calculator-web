@@ -7,8 +7,8 @@
  *   a veteran            her rating; "of 17,611" beside it when a letter costs her
  *   a veteran, no score  "No score" (a hand entry): she counts 0, like a plan
  *   a plan, current      0, and "target 19,500" when she has one
- *   a plan or stronger,  her target's rating, since the Goal counts targets
- *   goal
+ *   a plan or stronger,  her target's rating, since the Goal counts targets;
+ *   goal                 a stronger runner with no target counts her evaluation
  *
  * With the board's "Match averages" switch on, the row says instead what
  * she scored here on average over the account's stored matches, as one line
@@ -65,14 +65,16 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, chang
 		)
 	}
 
-	const subject = slotSubject(slot, race, book)
+	const subject = slotSubject(slot, book)
 	const name = subject.uma?.name ?? "Unknown uma"
 	const counted = slotRating(rules, slot, race, book, goal)
 	const showsTarget = goal && subject.kind !== "veteran"
 
 	let figure: React.ReactNode
 	let beside: React.ReactNode = null
-	if (subject.kind === "plan" && subject.target == null) {
+	// "No target yet": a plan without one, or a stronger runner with neither a
+	// target nor an evaluation to fall back on (subject.goalScore).
+	if (subject.kind === "plan" ? subject.target == null : showsTarget && subject.goalScore == null) {
 		figure = <small>No target yet</small>
 	} else if (subject.kind !== "plan" && subject.score == null && !showsTarget) {
 		figure = <small>No score</small>
@@ -135,7 +137,7 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, chang
 						</span>
 					</span>
 				)}
-				<AptitudeRow apt={showsTarget ? subject.goalApt : subject.apt} race={race} style={slot.style} />
+				<AptitudeRow apt={subject.apt} race={race} style={slot.style} />
 			</button>
 		</li>
 	)
