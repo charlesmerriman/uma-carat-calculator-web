@@ -215,11 +215,20 @@ describe("reading a match file", () => {
 		const row = await screen.findByRole("row", { name: /^2026\/12\/7/ })
 		expect(row).toHaveTextContent("905,945")
 		fireEvent.click(await within(row).findByRole("button", { name: "Matches in the week of 2026/12/7" }))
-		const list = screen.getByRole("list", { name: "Matches in the week of 2026/12/7" })
-		expect(list).toHaveTextContent("905,945")
-		expect(list).toHaveTextContent("4 of 5")
+		// The match is a row of its own, each figure under its column's header.
+		const match = screen.getByRole("row", { name: /^2026\/12\/11/ })
+		const headers = screen.getAllByRole("columnheader").map((header) => header.textContent)
+		const under = (header: string) => match.children[headers.indexOf(header)]
+		expect(match.children).toHaveLength(headers.length)
+		expect(under("Week of")).toHaveTextContent(/^2026\/12\/11, /)
+		expect(under("Best match")).toHaveTextContent("905,945")
+		expect(under("Races won")).toHaveTextContent("4 of 5")
+		expect(under("Week ended")).toBeEmptyDOMElement()
+		// The same cells hide on a narrow screen as the week's own row.
+		const wide = (row: HTMLElement) => [...row.children].map((cell) => cell.classList.contains("wide"))
+		expect(wide(match)).toEqual(wide(row))
 		// Removing it takes the match away and leaves the week's row.
-		fireEvent.click(within(list).getByRole("button", { name: /^Remove the match of 2026\/12\/11/ }))
+		fireEvent.click(within(match.children[headers.length - 1] as HTMLElement).getByRole("button", { name: /^Remove the match of 2026\/12\/11/ }))
 		await waitFor(() => expect(stored).toHaveLength(0))
 		expect(screen.getByRole("row", { name: /^2026\/12\/7/ })).toHaveTextContent("905,945")
 	})

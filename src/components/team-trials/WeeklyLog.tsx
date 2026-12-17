@@ -4,8 +4,9 @@
  * ("Add a match", by hand; a match file fills the same row), and a finished
  * week can be marked with how it left the class.
  *
- * A week with matches stored from match files unfolds into a list of them
- * (date, points, races won), each with its own remove. Removing one leaves
+ * A week with matches stored from match files unfolds into a row for each,
+ * under the week's own and in its columns (date under "Week of", points under
+ * "Best match", races won under "Races won"), each with its own remove. Removing one leaves
  * the week's row as it is: the row is a tally, never rebuilt from stored
  * matches (notes/team-trials-plan-2.md, "Statistics over many matches"). A
  * typed match leaves no row of its own, so a typed week has nothing to list.
@@ -33,9 +34,6 @@ import { RoundPortrait } from "./RoundPortrait"
 const BLANK = "–"
 
 const END_TONE: Record<TrialsWeekEnd, string> = { "": "", up: "good", stayed: "", down: "warn" }
-
-/** The table's column count: an unfolded week's list spans them all. */
-const COLUMNS = 9
 
 export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames, className, matches, tools }: {
 	/** The log as loaded; null until it is. */
@@ -213,35 +211,39 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 												</button>
 											</td>
 										</tr>
-										{open && (
-											<tr className="g-log__matches">
-												<td colSpan={COLUMNS}>
-													<ul aria-label={`Matches in the week of ${date}`}>
-														{stored.map((match) => {
-															const played = matchPlayedText(new Date(match.played_at).getTime())
-															return (
-																<li key={match.id}>
-																	<span>{played}</span>
-																	<b>{formatPoints(match.score)}</b>
-																	<span>
-																		{match.races_won} of {RACES_PER_MATCH}
-																	</span>
-																	<button
-																		type="button"
-																		className="g-log__del"
-																		aria-label={`Remove the match of ${played}`}
-																		disabled={removeMatch.isPending}
-																		onClick={() => removeMatch.mutate(match.id, { onError: refused })}
-																	>
-																		<Trash2 aria-hidden="true" />
-																	</button>
-																</li>
-															)
-														})}
-													</ul>
-												</td>
-											</tr>
-										)}
+										{open &&
+											stored.map((match, at) => {
+												const played = matchPlayedText(new Date(match.played_at).getTime())
+												// One cell per header, in the header's order, with the same `wide`
+												// cells, so a narrow screen hides the same columns here as above.
+												return (
+													<tr key={match.id} className="g-log__match" data-last={at === stored.length - 1 ? "" : undefined}>
+														<td>{played}</td>
+														<td />
+														<td className="num">
+															<b>{formatPoints(match.score)}</b>
+														</td>
+														<td className="wide" />
+														<td className="num">
+															{match.races_won} of {RACES_PER_MATCH}
+														</td>
+														<td className="wide" />
+														<td />
+														<td />
+														<td className="num">
+															<button
+																type="button"
+																className="g-log__del"
+																aria-label={`Remove the match of ${played}`}
+																disabled={removeMatch.isPending}
+																onClick={() => removeMatch.mutate(match.id, { onError: refused })}
+															>
+																<Trash2 aria-hidden="true" />
+															</button>
+														</td>
+													</tr>
+												)
+											})}
 									</Fragment>
 								)
 							})}

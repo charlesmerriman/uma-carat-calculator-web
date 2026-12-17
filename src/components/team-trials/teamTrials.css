@@ -259,7 +259,9 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-name { max-width: 100%; margin-top: 0.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; font-weight: 900; line-height: 1.25; letter-spacing: -0.005em; }
 .g-figrow { display: flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 1.7rem; max-width: 100%; white-space: nowrap; }
 .g-fig { position: relative; display: inline-flex; align-items: baseline; gap: 0.3rem; font-variant-numeric: tabular-nums; }
-/* On the board the figure itself stays centred under her portrait; what follows it hangs to its right. */
+/* On the board the figure itself stays centred under her portrait; what follows it hangs to its right.
+   That suits the short words it was built for ("of 17,611", "+1,200"); a match count sits in the row's
+   flow instead (see "the average and its count" below). */
 .g-slot .g-fig__x { position: absolute; left: 100%; bottom: 0.05rem; display: flex; align-items: baseline; gap: 0.3rem; margin-left: 0.3rem; white-space: nowrap; }
 .g-fig__x em { font-style: normal; font-weight: 900; font-size: 0.78rem; }
 .g-fig b { font-size: 1.3rem; font-weight: 1000; line-height: 1; color: var(--num); }
@@ -711,9 +713,28 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-log__fold svg { width: 1rem; height: 1rem; transition: transform 0.15s; }
 .g-log__fold[aria-expanded="true"] svg { transform: rotate(180deg); }
 .g-log__fold:hover, .g-log__fold:focus-visible { background: #f2fbdd; outline: none; }
-.g-table tbody tr.g-log__matches { background: #fff; }
-.g-log__matches td { padding: 0 0.75rem 0.5rem 2rem; }
-.g-log__matches ul { display: flex; flex-direction: column; border-left: 2px dotted #e3d5b8; }
-.g-log__matches li { display: grid; grid-template-columns: minmax(9rem, auto) 6rem 4rem 2rem; align-items: center; gap: 0.75rem; padding: 0.1rem 0 0.1rem 0.75rem; font-size: 0.8rem; }
-.g-log__matches li b { text-align: right; font-weight: 900; color: var(--num); font-variant-numeric: tabular-nums; }
-.g-log__matches li > span:nth-of-type(2) { text-align: right; color: var(--ink-2); }
+/* An unfolded week's matches: a table row each, so every figure sits in its own column (date under
+   "Week of", points under "Best match", races won under "Races won", remove in the last). White, so the
+   week's stripe never runs into them; tighter than a week's row, since they are its details. */
+.g-table tbody tr.g-log__match { background: #fff; }
+.g-log__match td { padding-top: 0.1rem; padding-bottom: 0.1rem; font-size: 0.8rem; }
+/* The week's last match keeps a little room before the next week's row. */
+.g-log__match[data-last] td { padding-bottom: 0.5rem; }
+/* The date, indented under the week's, on a dotted line that runs down the whole list: the line is on
+   the cell (top to bottom), so consecutive rows join with no gap. */
+.g-log__match td:first-child { position: relative; padding-left: 2rem; color: var(--ink); }
+.g-log__match td:first-child::before { content: ""; position: absolute; left: 1.25rem; top: 0; bottom: 0; border-left: 2px dotted #e3d5b8; }
+.g-log__match b { font-weight: 900; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-log__match td.num { color: var(--ink-2); }
+
+/* The average and its count (the board's "Match averages" switch), from 1100px. Hung past a centred
+   figure like the words above, "10 matches" (about 63px) runs out of room: the slot is about 176px
+   wide at 1100px, so right of a centred 68px figure and the 4.8px gap there is only 88 - 34 - 4.8 =
+   49px, and the column clips the rest. So the count joins the row's flow and the figure and count
+   are centred as one pair: 68 + 4.8 + 63 = 136px for "10 matches", about 143px for "999 matches",
+   inside 176px. It is still one line, so the row keeps its 1.7rem and the five columns stay level.
+   Under 1100px the 1099px block already puts the count on a line of its own that every slot
+   reserves, and under 768px the phone block hides it. */
+@media (min-width: 1100px) {
+	.g-slot .g-figrow[data-average] .g-fig__x { position: static; margin-left: 0; }
+}
