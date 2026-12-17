@@ -10,11 +10,12 @@
  *     Team Rank figure, the four strategies, her skills on offer), her figures
  *     across stored matches, and her deck and parents, read only, from her
  *     game data;
- *   - the race's planned runners no slot of that lineup holds (the bench,
- *     PlannedRunnerColumn.tsx; PR 5.4), each a column of her target and what
- *     it would add, with "New plan" under the columns;
  *   - the past runners the player pinned from "Ran it before", each a column
  *     of her figures, deck and parents beside the active ones.
+ * Under them, in a grid of its own so a plan never takes a place in the
+ * runners' row: the race's planned runners no slot of that lineup holds (the
+ * bench, PlannedRunnerColumn.tsx; PR 5.4), each a column of her target and
+ * what it would add, then "New plan".
  * Under the columns, "Ran it before": every veteran with figures in this race
  * who is not one of its runners now, with a pin to compare her.
  *
@@ -267,23 +268,6 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 						</section>
 					)
 				})}
-				{bench.map((plan) => {
-					const id = `plan-${plan.key}`
-					return (
-						<PlannedRunnerColumn
-							key={id}
-							shown={id === shownId}
-							rules={rules}
-							book={book}
-							race={race}
-							plan={plan}
-							heldElsewhere={heldBy(other, plan.key) ? otherName : null}
-							onTarget={(target) => onCommit({ plans: updatePlan(plans, plan.key, { target_score: target }) })}
-							onStyle={(style) => planStyle(plan.key, style)}
-							onDelete={() => onCommit({ plans: removePlan(plans, plan.key) })}
-						/>
-					)
-				})}
 				{pinned.map((runner) => {
 					const id = `pin-${runner.stats.importKey}`
 					return (
@@ -300,6 +284,29 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 					)
 				})}
 			</div>
+
+			{/* The bench: its own grid under the runners, so a plan never takes a place in their row. */}
+			{bench.length > 0 && (
+				<div className="g-lanes g-lanes--bench">
+					{bench.map((plan) => {
+						const id = `plan-${plan.key}`
+						return (
+							<PlannedRunnerColumn
+								key={id}
+								shown={id === shownId}
+								rules={rules}
+								book={book}
+								race={race}
+								plan={plan}
+								heldElsewhere={heldBy(other, plan.key) ? otherName : null}
+								onTarget={(target) => onCommit({ plans: updatePlan(plans, plan.key, { target_score: target }) })}
+								onStyle={(style) => planStyle(plan.key, style)}
+								onDelete={() => onCommit({ plans: removePlan(plans, plan.key) })}
+							/>
+						)
+					})}
+				</div>
+			)}
 
 			<div className="g-bench">
 				<GameButton icon={Plus} small disabled={full} onClick={onNewPlan}>

@@ -966,6 +966,8 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-kin > ul { gap: 0.4rem; }
 .g-kin__parents { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; }
 
+/* The bench's own grid: auto-fill, so one plan keeps a column's width instead of the row's. */
+.g-lanes--bench { grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
 /* Under the columns: the bench's "New plan" (and, at the cap, why it is off). */
 .g-bench { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .g-bench .g-names { margin: 0; }
@@ -994,5 +996,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-race__tabs button { display: block; flex: 1 1 0; min-width: 5.5rem; padding: 0.35rem 0.5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; }
 	.g-lanes { grid-template-columns: minmax(0, 1fr); }
 	.g-lane:not([data-shown]) { display: none; }
+	/* A plan's tab shows nothing in the runners' grid (and a runner's, nothing on the bench): no empty row. */
+	.g-lanes:not(:has(> [data-shown])) { display: none; }
 	.g-past__list li { gap: 0.5rem; padding: 0.4rem 0.5rem; }
 }
