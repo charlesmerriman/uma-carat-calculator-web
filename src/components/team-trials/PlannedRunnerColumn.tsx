@@ -19,7 +19,9 @@ import type { TeamTrialsRules, TrialsPlannedParent, TrialsPlannedRunner, TrialsS
 import { cardBlockReason } from "../../utils/pvpTeams"
 import { ownedForPicker } from "../../utils/roster"
 import { TARGET_SCORE_MAX, type TrialsBook } from "../../utils/teamTrialsLineup"
-import { BORROW_SLOT, DECK_SLOTS, inheritedStars, withCard, withParent } from "../../utils/teamTrialsPlans"
+import { useTeamTrialsSparks } from "../../services/teamTrialsQueries"
+import { BORROW_SLOT, DECK_SLOTS, inheritedStars, withCard, withParent, withParentSparks } from "../../utils/teamTrialsPlans"
+import { typedLegacy, typedSparks, type SparkBook } from "../../utils/typedSparks"
 import { TRIALS_STYLES, formatPoints, ratingOf, slotRates, styleLabel, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
 import { legacyOf, readVeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
@@ -27,6 +29,7 @@ import { FramedCard } from "../FramedCard"
 import { PvpCardPicker } from "../pvp/PvpCardPicker"
 import { Chip, GameButton, Letter, StyleMark } from "./gamePieces"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
+import { SparkWindow } from "./SparkWindow"
 import { ParentPicker } from "./TrialsPicker"
 
 /** The catalogue's support cards, for a plan's deck: the picker's list and the deck rules' lookup. */
@@ -124,16 +127,18 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 	)
 }
 
-/** Which of the kit's two windows is open. */
-type KitWindow = { kind: "card"; slot: number } | { kind: "parent"; position: 1 | 2 } | null
+/** Which of the kit's windows is open. */
+type KitWindow = { kind: "card"; slot: number } | { kind: "parent"; position: 1 | 2 } | { kind: "sparks"; position: 1 | 2 } | null
 
 const NO_PICKS = new Set<number>()
 
 /**
  * A plan's deck and parents, editable (PR 5.5): six card slots (the sixth
  * borrowed), each opening the team builder's card picker in the game's skin;
- * two parents, each opening the parent window; and under them the blue and
- * pink stars she would inherit, with no predicted letter.
+ * two parents, each opening the parent window; under a borrowed parent (no
+ * veteran linked) the sparks the player typed from the game's screen, opening
+ * the spark window; and under them the blue and pink stars she would
+ * inherit, with no predicted letter.
  *
  * Drawn on a bench plan's column and on a runner's column whose slot runs a
  * plan (or is a bare plan slot, whose first edit here makes her one: the
@@ -158,6 +163,9 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 	const [open, setOpen] = useState<KitWindow>(null)
 	// The Collection's cards, for the picker's Owned filter and limit breaks. Fetched once a card window opens.
 	const roster = useRoster(open?.kind === "card")
+	// The game's spark list names typed sparks: fetched once a parent has some, or the spark window opens.
+	const typed = plan.parents.some((parent) => parent.trained_uma == null && (parent.sparks?.length ?? 0) > 0)
+	const sparkBook = useTeamTrialsSparks(typed || open?.kind === "sparks").data ?? null
 	const parentAt = (position: 1 | 2) => plan.parents.find((parent) => parent.position === position)
 	const cardAt = (slot: number) => plan.cards.find((card) => card.slot === slot)?.support_card ?? null
 	const slotName = (slot: number) => (slot === BORROW_SLOT ? "Borrowed card" : `Card ${slot}`)
@@ -198,11 +206,18 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 
 			<h3 className="g-sub">Parents</h3>
 			<div className="g-parents">
-				{([1, 2] as const).map((position) => (
-					<ParentButton key={position} book={book} position={position} parent={parentAt(position)} onClick={() => setOpen({ kind: "parent", position })} />
-				))}
+				{([1, 2] as const).map((position) => {
+					const parent = parentAt(position)
+					const borrowed = parent && parent.trained_uma == null
+					return (
+						<div key={position} className="g-parent-cell">
+							<ParentButton book={book} position={position} parent={parent} typed={borrowed ? (parent.sparks?.length ?? 0) > 0 : false} onClick={() => setOpen({ kind: "parent", position })} />
+							{borrowed && <TypedSparks position={position} sparks={parent.sparks} sparkBook={sparkBook} onClick={() => setOpen({ kind: "sparks", position })} />}
+						</div>
+					)
+				})}
 			</div>
-			<InheritedStars parents={plan.parents} book={book} />
+			<InheritedStars parents={plan.parents} book={book} sparkBook={sparkBook} />
 			{refusal && (
 				<p className="g-refused" role="alert">
 					<CircleAlert aria-hidden="true" />
@@ -245,16 +260,37 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 					onClose={() => setOpen(null)}
 				/>
 			)}
+			{open?.kind === "sparks" && sparkBook && (() => {
+				const parent = parentAt(open.position)
+				const uma = parent ? book.umasById.get(parent.uma) : undefined
+				return uma ? (
+					<SparkWindow
+						book={sparkBook}
+						uma={uma}
+						sparks={parent?.sparks}
+						// Every tap is saved, like the rest of the plan; the window stays open.
+						onChange={(sparks) => onEdit((next) => withParentSparks(next, open.position, sparks))}
+						onClose={() => setOpen(null)}
+					/>
+				) : null
+			})()}
 		</>
 	)
 }
 
 /** One parent: her portrait and name, and whether she is the player's own veteran; or an empty place to add one. */
-function ParentButton({ book, position, parent, onClick }: { book: TrialsBook; position: 1 | 2; parent: TrialsPlannedParent | undefined; onClick: () => void }) {
+function ParentButton({ book, position, parent, typed, onClick }: {
+	book: TrialsBook
+	position: 1 | 2
+	parent: TrialsPlannedParent | undefined
+	/** A borrowed parent with typed sparks: they show under her, so her button adds no line. */
+	typed: boolean
+	onClick: () => void
+}) {
 	const uma = parent ? book.umasById.get(parent.uma) : undefined
 	const veteran = parent?.trained_uma != null ? book.veteransById.get(parent.trained_uma) : undefined
 	// A linked veteran wears her grade badge, so only her own label or memo is added; a bare outfit says so (it adds no stars).
-	const line = !parent ? null : veteran ? veteran.label || veteran.memo || null : "Outfit only"
+	const line = !parent || typed ? null : veteran ? veteran.label || veteran.memo || null : "Outfit only"
 	return (
 		<button type="button" className="g-parent" aria-label={parent ? `Parent ${position}: ${uma?.name ?? "Unknown uma"}` : `Add parent ${position}`} onClick={onClick}>
 			{parent ? (
@@ -270,25 +306,63 @@ function ParentButton({ book, position, parent, onClick }: { book: TrialsBook; p
 	)
 }
 
-/** What one linked parent passes on (legacyOf), once her record is in; null for a bare outfit or a hand entry. */
-function useParentLegacy(parent: TrialsPlannedParent | undefined, book: TrialsBook) {
+/**
+ * A borrowed parent's typed sparks under her button: her blue, pink and green
+ * as the totals draw them, and a count of the white ones; or a button to add
+ * them. Opens the spark window either way.
+ */
+function TypedSparks({ position, sparks, sparkBook, onClick }: { position: 1 | 2; sparks: number[] | undefined; sparkBook: SparkBook | null; onClick: () => void }) {
+	const named = sparkBook ? typedSparks(sparks, sparkBook) : []
+	const colours = named.filter((spark) => spark.kind === "stat" || spark.kind === "aptitude" || spark.kind === "unique")
+	const whites = named.length - colours.length
+	return (
+		<button type="button" className="g-parent__sparks" aria-label={`Sparks of parent ${position}`} onClick={onClick}>
+			{named.length === 0 ? (
+				<>
+					<Plus aria-hidden="true" />
+					Sparks
+				</>
+			) : (
+				// Spans, not a list: a button holds phrasing content only.
+				<span className="g-stars">
+					{colours.map((spark) => (
+						<span key={spark.id} data-spark={spark.kind}>
+							{spark.name}
+							<b>{spark.stars}★</b>
+						</span>
+					))}
+					{whites > 0 && <span>+{whites}</span>}
+				</span>
+			)}
+		</button>
+	)
+}
+
+/**
+ * What one parent passes on: a linked veteran's legacy (legacyOf) once her
+ * record is in, or a borrowed parent's typed sparks once the spark list is;
+ * null for a bare outfit with nothing typed, or a hand entry.
+ */
+function useParentLegacy(parent: TrialsPlannedParent | undefined, book: TrialsBook, sparkBook: SparkBook | null) {
 	const veteran = parent?.trained_uma != null ? book.veteransById.get(parent.trained_uma) : undefined
 	const detail = useVeteran(veteran?.has_game_data ? veteran.id : null)
+	const typed = parent && parent.trained_uma == null ? parent.sparks : undefined
 	return useMemo(() => {
+		if (typed?.length) return sparkBook ? typedLegacy(typed, sparkBook) : null
 		const game = detail.data ? readVeteranGame(detail.data.game_data, detail.data.sparks) : null
 		return game ? legacyOf(game) : null
-	}, [detail.data])
+	}, [detail.data, typed, sparkBook])
 }
 
 /**
  * The blue and pink stars from her two parents, summed (inheritedStars). A
- * bare outfit has no sparks on record, so with no linked parent (or none
- * loaded yet) nothing is drawn.
+ * bare outfit with nothing typed has no sparks on record, so with no linked
+ * or typed parent (or none loaded yet) nothing is drawn.
  */
-function InheritedStars({ parents, book }: { parents: TrialsPlannedParent[]; book: TrialsBook }) {
+function InheritedStars({ parents, book, sparkBook }: { parents: TrialsPlannedParent[]; book: TrialsBook; sparkBook: SparkBook | null }) {
 	// One hook per position, so the count never changes between renders.
-	const first = useParentLegacy(parents.find((parent) => parent.position === 1), book)
-	const second = useParentLegacy(parents.find((parent) => parent.position === 2), book)
+	const first = useParentLegacy(parents.find((parent) => parent.position === 1), book, sparkBook)
+	const second = useParentLegacy(parents.find((parent) => parent.position === 2), book, sparkBook)
 	const stars = inheritedStars([first, second].flatMap((legacy) => (legacy ? [legacy] : [])))
 	if (stars.length === 0) return null
 	return (

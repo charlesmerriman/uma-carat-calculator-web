@@ -37,6 +37,7 @@ import {
 	teamTrialsPlanDelete,
 	teamTrialsPlanPut,
 	teamTrialsRulesFetch,
+	teamTrialsSparksFetch,
 	teamTrialsWeekDelete,
 	teamTrialsWeekPut,
 	teamTrialsWeeksFetch,
@@ -56,10 +57,13 @@ import type {
 	TrialsWeekInput,
 	TrialsWeeksPayload,
 } from "../types/teamTrials"
+import { sparkBook, type SparkBook } from "../utils/typedSparks"
 import { withWeek } from "../utils/teamTrialsWeeks"
+import type { Spark } from "../utils/veteranGameData"
 
 export const teamTrialsKeys = {
 	rules: ["teamTrials", "rules"] as const,
+	sparks: ["teamTrials", "sparks"] as const,
 	lineups: ["teamTrials", "lineups"] as const,
 	weeks: ["teamTrials", "weeks"] as const,
 	matches: ["teamTrials", "matches"] as const,
@@ -85,6 +89,25 @@ export async function fetchTeamTrialsRules(): Promise<TeamTrialsRules> {
 /** The game's tables. Every sum on the page takes them as a parameter. */
 export function useTeamTrialsRules() {
 	return useQuery({ queryKey: teamTrialsKeys.rules, staleTime: RULES_STALE_MS, queryFn: fetchTeamTrialsRules })
+}
+
+/**
+ * The game's spark list, grouped for typing a borrowed parent's sparks
+ * (utils/typedSparks.ts). About 1,200 rows, so it is fetched only when a
+ * plan has typed sparks to name or the spark window opens, then kept like
+ * the rules.
+ */
+export function useTeamTrialsSparks(enabled: boolean) {
+	return useQuery<SparkBook>({
+		queryKey: teamTrialsKeys.sparks,
+		enabled,
+		staleTime: RULES_STALE_MS,
+		queryFn: async () => {
+			const response = await teamTrialsSparksFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The spark list didn't load."))
+			return sparkBook(((await response.json()) as { sparks: Spark[] }).sparks)
+		},
+	})
 }
 
 /**
@@ -121,7 +144,11 @@ export async function saveTeamTrialsLineup(kind: TrialsLineupKind, races: Trials
  * never wipes her deck. Throws an HttpError with the API's sentence.
  */
 export async function saveTeamTrialsPlan(plan: TrialsPlannedRunner): Promise<TrialsPlannedRunner> {
-	const { key, race, uma, style, target_score, cards, parents } = plan
+	const { key, race, uma, style, target_score, cards } = plan
+	// Every parent names her sparks, `[]` included: the API reads a parent
+	// WITHOUT the key as a page older than the field and keeps what that
+	// place held, which would bring back sparks this page has dropped.
+	const parents = plan.parents.map((parent) => ({ ...parent, sparks: parent.trained_uma == null ? (parent.sparks ?? []) : [] }))
 	const response = await teamTrialsPlanPut(key, { race, uma, style, target_score, cards, parents })
 	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your plan wasn't saved."))
 	return (await response.json()) as TrialsPlannedRunner

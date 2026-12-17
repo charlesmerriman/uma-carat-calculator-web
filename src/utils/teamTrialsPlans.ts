@@ -220,15 +220,33 @@ export function withCard(plan: TrialsPlannedRunner, slot: number, card: number |
 	return { ...plan, cards: cards.sort((a, b) => a.slot - b.slot) }
 }
 
-/** Her parent at `position` set to an outfit (and maybe the player's veteran of it), or emptied with null. */
+/**
+ * Her parent at `position` set to an outfit (and maybe the player's veteran
+ * of it), or emptied with null. A borrowed parent's typed sparks stay only
+ * when the same outfit is picked again with no veteran: they are that uma's,
+ * and a linked veteran's come from her file (the server keeps the same rule,
+ * team_trials_plans._sparks_to_write).
+ */
 export function withParent(
 	plan: TrialsPlannedRunner,
 	position: 1 | 2,
 	parent: Pick<TrialsPlannedParent, "uma" | "trained_uma"> | null
 ): TrialsPlannedRunner {
+	const old = plan.parents.find((each) => each.position === position)
 	const parents = plan.parents.filter((each) => each.position !== position)
-	if (parent) parents.push({ position, uma: parent.uma, trained_uma: parent.trained_uma })
+	if (parent) {
+		const keep = parent.trained_uma == null && old && old.trained_uma == null && old.uma === parent.uma && old.sparks?.length ? old.sparks : null
+		parents.push({ position, uma: parent.uma, trained_uma: parent.trained_uma, ...(keep ? { sparks: keep } : {}) })
+	}
 	return { ...plan, parents: parents.sort((a, b) => a.position - b.position) }
+}
+
+/** A borrowed parent's typed sparks (utils/typedSparks.ts) replaced. A linked veteran, or no parent there, is left as she is. */
+export function withParentSparks(plan: TrialsPlannedRunner, position: 1 | 2, sparks: number[]): TrialsPlannedRunner {
+	return {
+		...plan,
+		parents: plan.parents.map((each) => (each.position === position && each.trained_uma == null ? { ...each, sparks } : each)),
+	}
 }
 
 /**
@@ -283,9 +301,10 @@ export function planFromVeteran(
 /**
  * The blue (stat) and pink (aptitude) stars a planned runner inherits: each
  * linked parent's legacy (legacyOf: her sparks and her own two parents',
- * the way the game counts what a parent passes on) summed by name across the
- * two. Blue first, then pink, most stars first within each. A bare outfit
- * has no sparks on record, so it adds nothing, and no stars at all is an
+ * the way the game counts what a parent passes on), or a borrowed parent's
+ * typed sparks (typedSparks.typedLegacy), summed by name across the two.
+ * Blue first, then pink, most stars first within each. A bare outfit with
+ * nothing typed adds nothing, and no stars at all is an
  * empty list (the column then draws nothing).
  */
 export function inheritedStars(legacies: readonly Pick<Legacy, "totals">[]): LegacyTotal[] {

@@ -140,6 +140,14 @@ export interface TrialsPlannedParent {
 	position: 1 | 2
 	uma: number
 	trained_uma: number | null
+	/**
+	 * A BORROWED parent's own sparks as the player typed them (utils/typedSparks.ts):
+	 * the game's factor ids. Empty on a linked veteran, whose sparks come from
+	 * her file. Optional: a parent made before the field, or by a picker that
+	 * doesn't set it, has none, and a save without the key keeps what the
+	 * server holds for the same outfit in the same place.
+	 */
+	sparks?: number[]
 }
 
 /**
