@@ -23,7 +23,7 @@ import { RankEmblem } from "../TrialsStage"
  * a poster's size: the team room with the five Aces standing over their
  * columns, the Team Rank emblem above them (only while the box is ticked),
  * and the five races, each with its runners as the board's round portraits,
- * the Ace wearing her ribbon.
+ * the Ace wearing the game's ACE mark.
  *
  * The card wears the game's root class itself, because the picture is mounted
  * off screen, outside the page's own root (the same reason a window does).

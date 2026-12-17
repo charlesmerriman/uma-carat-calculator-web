@@ -51,7 +51,7 @@ export function RoundPortrait({ src, size, ace = false, mvp = false, grade, styl
 					<img className="g-por__top" alt="" aria-hidden="true" src={src} draggable={false} />
 				</>
 			)}
-			{ace && <AceRibbon />}
+			{ace && <AceMark />}
 			{grade && <img className="g-rk" src={rankBadgeSrc(grade)} alt={grade} title={grade} />}
 			{style && <StyleMark style={style} />}
 			{tag && (
@@ -70,17 +70,17 @@ export function RoundPortrait({ src, size, ace = false, mvp = false, grade, styl
 }
 
 /** The game's ACE sprite. Its alt keeps the name the drawn ribbon's text gave it. */
-function AceRibbon() {
+function AceMark() {
 	return <img className="g-ace" src={ACE_SRC} alt="ACE" draggable={false} />
 }
 
-/** An empty place: a dashed ring with a plus, and the ACE ribbon when it is the race's first. */
+/** An empty place: a dashed ring with a plus, and the ACE mark when it is the race's first. */
 export function EmptyPortrait({ ace = false, size, children }: { ace?: boolean; size?: "lg" | "md" | "sm" | "xs"; children?: ReactNode }) {
 	return (
 		<span className={`g-por g-por--empty${size ? ` g-por--${size}` : ""}`}>
 			<span className="g-por__ring" />
 			<Plus aria-hidden="true" />
-			{ace && <AceRibbon />}
+			{ace && <AceMark />}
 			{children}
 		</span>
 	)
