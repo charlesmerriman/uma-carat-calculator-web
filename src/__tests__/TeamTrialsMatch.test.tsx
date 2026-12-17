@@ -173,8 +173,15 @@ describe("reading a match file", () => {
 		expect(cards[0]).toHaveTextContent("Dirt · finished 3rd · 11 of 17 skills fired")
 		expect(within(cards[0]).getByText("2 gold skills did not fire")).toBeInTheDocument()
 		expect(within(cards[0]).getByText("Left the gate 0.061 s late")).toBeInTheDocument()
+		// The top scorer is the last card, so her MVP medal waits for "Show all".
+		expect(screen.queryByAltText("MVP")).not.toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Show all 15" }))
-		expect(screen.getAllByRole("region").filter((region) => region.classList.contains("g-review"))).toHaveLength(15)
+		const all = screen.getAllByRole("region").filter((region) => region.classList.contains("g-review"))
+		expect(all).toHaveLength(15)
+		// Exactly one MVP, on the match's top scorer (67,740, the plan's worked example's high end).
+		expect(screen.getAllByAltText("MVP")).toHaveLength(1)
+		expect(within(all[14]).getByAltText("MVP")).toHaveAttribute("src", "/team-trials/sprites/mvp.webp")
+		expect(all[14]).toHaveTextContent("67,740")
 
 		// "Plan a stronger one": her Goal slot becomes the same uma, stronger, and the Goal board opens on her.
 		fireEvent.click(within(cards[0]).getByRole("button", { name: "Plan a stronger one" }))

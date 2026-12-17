@@ -7,6 +7,8 @@
  *   rank/      the game's 48 rank badges (G to SS+, UG to UE9), cut from its badge sheet
  *   teamrank/  the game's 75 Team Rank icons and their 12 frames
  *   style/     the game's four running style icons
+ *   sprites/   the game's ACE and MVP marks and the list-label plate behind a race tab
+ *              (teamstadium atlas sprites from Daptrius's Drive; notes/team-trials-plan-2.md, PR 2)
  *   room.svg   the stage's room, a drawing until a real one turns up
  */
 
@@ -22,6 +24,12 @@ const ART = "/team-trials"
 export function rankBadgeSrc(label: string): string {
 	return `${ART}/rank/${label.replace("+", "p")}.webp`
 }
+
+/** The game's ACE mark, pinned on a race's first runner. */
+export const ACE_SRC = `${ART}/sprites/ace.webp`
+
+/** The game's MVP medal, pinned on a match's top scorer. */
+export const MVP_SRC = `${ART}/sprites/mvp.webp`
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")
 

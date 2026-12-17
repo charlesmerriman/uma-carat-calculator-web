@@ -5,7 +5,7 @@ import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { CatalogueSkill } from "../types/pvpTeam"
 import { readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 import { basePoints, knownRunners, lastMatchLine, lineupFromMatch, loggedMatch, makeMatchBook, matchForAce, ordinal } from "../utils/teamTrialsMatch"
-import { matchReview, type ReviewBook } from "../utils/teamTrialsReview"
+import { matchReview, topScorer, type ReviewBook, type ReviewRow } from "../utils/teamTrialsReview"
 
 /**
  * The match review and the match's other uses, on the owner's match of
@@ -43,6 +43,18 @@ describe("the match review", () => {
 		expect(rows.map((row) => row.runner.total)).toEqual([...rows.map((row) => row.runner.total)].sort((a, b) => a - b))
 		expect(rows[0].runner.total).toBe(40778)
 		expect(rows[14].runner.total).toBe(67740)
+	})
+
+	it("names one MVP, the top scorer: the last of a tie, and nobody when nobody scored", async () => {
+		const rows = matchReview(await read(), book())
+		expect(topScorer(rows)).toBe(rows[14])
+		expect(topScorer(rows)?.runner.total).toBe(67740)
+
+		const scoring = (row: ReviewRow, total: number): ReviewRow => ({ ...row, runner: { ...row.runner, total } })
+		const tied = [scoring(rows[0], 500), scoring(rows[1], 900), scoring(rows[2], 900)]
+		expect(topScorer(tied)).toBe(tied[2])
+		expect(topScorer([scoring(rows[0], 0), scoring(rows[1], 0)])).toBeNull()
+		expect(topScorer([])).toBeNull()
 	})
 
 	it("says what the lowest scorer did not take: the plan's worked example", async () => {
