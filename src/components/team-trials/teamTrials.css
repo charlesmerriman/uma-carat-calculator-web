@@ -898,6 +898,14 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane .g-eq > i { display: none; }
 .g-lane .g-box small { white-space: normal; line-height: 1.2; }
 .g-lane .g-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* The slot window these pieces came from was 26rem wide; a column can be under 19rem. The Goal's
+   three-way choice, the target box and the letters wrap in place of clipping, and "On offer"
+   gives its middle labels less room so the line names keep one line. */
+.g-lane .g-seg--fill button { white-space: normal; line-height: 1.15; min-height: 2.5rem; }
+.g-lane .g-field { flex-wrap: wrap; row-gap: 0.4rem; white-space: normal; }
+.g-lane .g-field > .g-input { width: 6.5rem; margin-left: auto; }
+.g-lane .g-field__set { flex-wrap: wrap; gap: 0.35rem; margin-left: auto; }
+.g-lane .g-lines--offer li > small { width: 5.4rem; }
 .g-lane__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.45rem; margin-top: auto; padding: 0.6rem 0.7rem 0.75rem; background: #f1eef8; border-top: 2px solid var(--lav-line); }
 
 .g-loading { display: inline-flex; align-items: center; gap: 0.4rem; }
