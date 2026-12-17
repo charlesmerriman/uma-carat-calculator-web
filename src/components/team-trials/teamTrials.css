@@ -361,6 +361,10 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-lines--offer li > small { width: 7.2rem; flex: none; }
 /* The bonus lines sit under the pink total, the second table of the same points. */
 .g-lines--bonus { margin-top: 0.5rem; }
+/* The fold under a long list ("+9"): a row of the list, the whole row its button. */
+.g-lines li.g-lines__more { padding: 0; }
+.g-lines__more button { flex: 1; padding: 0.35rem 0.75rem; border: 0; background: none; font-size: 0.82rem; font-weight: 900; color: var(--ink-2); }
+.g-lines__more button:hover, .g-lines__more button:focus-visible { color: #3d8a08; outline: none; }
 .g-dot { display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; flex: none; border-radius: 50%; background: #b9906a; color: #fff; font-size: 0.95rem; }
 .g-dot svg { stroke-width: 2.6; }
 .g-dot[data-tone="unique"] { background: linear-gradient(135deg, #ff7eb6, #a56bff 55%, #45b7ff); }
@@ -913,16 +917,18 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* The columns: as many 18rem-or-wider columns as fit, sharing the width (auto-fit folds
    the empty tracks away, so three runners fill the row). More than fit wrap onto a new
    row, never a sideways scroll.
-   Each column spans three rows of this grid (head, body, foot) and lays its own three
-   parts on them through a subgrid, so every column in a row has its foot on the same
-   line and at the same height, whether it holds two buttons or three. The row gap is 0
-   because a subgrid shares it: the space between wrapped rows is each column's margin. */
+   Each column spans five rows of this grid (head, body, deck, parents, foot) and lays its
+   own five parts on them through a subgrid (KitRows in PlannedRunnerColumn.tsx), so in a
+   row of columns the decks start on one line, the parents on another, and the feet share
+   theirs at one height, whatever each column holds above them: repeated art shares one
+   edge. The row gap is 0 because a subgrid shares it: the space between wrapped rows is
+   each column's margin. */
 .g-lanes {
 	display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
 	column-gap: 0.75rem; row-gap: 0;
 }
 .g-lane {
-	display: grid; grid-row: span 3; grid-template-rows: subgrid; margin-bottom: 0.75rem;
+	display: grid; grid-row: span 5; grid-template-rows: subgrid; margin-bottom: 0.75rem;
 	min-width: 0; border: 2px solid #e6e1f0; border-radius: 14px; background: #fff; overflow: hidden;
 	filter: drop-shadow(0 3px 0 rgba(60, 40, 100, 0.08));
 }
@@ -934,12 +940,18 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* A planned runner on the bench: the game's sky band, the blue of a plan's dashed ring. */
 .g-lane__head[data-tone="plan"] { background: linear-gradient(180deg, #8ccbf2, #5aa6dc); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1), inset 0 2px 0 rgba(255, 255, 255, 0.45); }
 .g-lane__head[data-tone="plan"] h2 { text-shadow: 0 2px 0 #2f78ad, 0 -1px 0 #2f78ad, 1px 0 0 #2f78ad, -1px 0 0 #2f78ad; }
-.g-lane__body { display: flex; flex-direction: column; padding: 0.3rem 0.8rem 0.9rem; }
+.g-lane__body { display: flex; flex-direction: column; padding: 0.3rem 0.8rem 0; }
 .g-lane__body > .g-sub:first-child { margin-top: 0.5rem; }
-.g-lane__body--empty { align-items: center; padding: 1.2rem 0.8rem; }
+/* An empty place has no deck, parents or foot: its body takes all four rows. */
+.g-lane__body--empty { grid-row: span 4; align-items: center; padding: 1.2rem 0.8rem; }
+/* The deck and parents rows; the parents row ends the column, so it carries the bottom padding. */
+.g-lane__deck, .g-lane__kin { display: flex; flex-direction: column; min-width: 0; padding: 0 0.8rem; }
+.g-lane__kin { padding-bottom: 0.9rem; }
 .g-lane .g-who { gap: 1.1rem; padding: 0.9rem 0 0.2rem 0.3rem; }
 .g-lane .g-who h3 { font-size: 1.12rem; }
 .g-lane .g-eq { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; }
+/* A sum that starts from the target field above it: three boxes. */
+.g-lane .g-eq[data-boxes="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g-lane .g-eq > i { display: none; }
 .g-lane .g-box small { white-space: normal; line-height: 1.2; }
 .g-lane .g-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1027,6 +1039,12 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-deck__empty { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 2px dashed #b9b2cc; background: #f6f4fa; color: #a59dbd; }
 .g-deck__empty svg { width: 1.4rem; height: 1.4rem; stroke-width: 3; }
 .g-deck__slot:hover .g-deck__empty, .g-deck__slot:focus-visible .g-deck__empty { border-color: #5db60a; background: #f9fdee; color: #4f9f08; }
+/* An untouched deck: the six slots in one row, small, so an empty plan's column stays short.
+   Too narrow for "Borrowed" under the sixth; its button's name still says it. */
+.g-deck[data-empty] { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.3rem; }
+.g-deck[data-empty] li > small { display: none; }
+.g-deck[data-empty] .g-deck__empty { border-radius: 6px; }
+.g-deck[data-empty] .g-deck__empty svg { width: 1rem; height: 1rem; }
 
 /* Side by side where a column is wide enough for both names, else one above the other (a bench
    column at 1440 is about 16rem, too narrow for two names and their lines). */
@@ -1063,7 +1081,8 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-sparks__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .g-sparks__chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .g-sparks__chip { padding: 0.25rem 0.7rem; border-radius: 999px; border: 2px solid var(--line); background: #fff; font-size: 0.8rem; font-weight: 800; color: var(--ink); }
-.g-sparks__chip:hover, .g-sparks__chip:focus-visible { border-color: #5db60a; outline: none; }
+.g-sparks__chip:not(:disabled):hover, .g-sparks__chip:focus-visible { border-color: #5db60a; outline: none; }
+.g-sparks__chip:disabled { cursor: default; }
 .g-sparks__chip[aria-pressed="true"][data-spark="stat"] { border-color: #5aaee0; background: #eaf6fd; color: #1668a3; }
 .g-sparks__chip[aria-pressed="true"][data-spark="aptitude"] { border-color: #f27aa0; background: #fff0f5; color: #c2185b; }
 .g-sparks__chip[aria-pressed="true"][data-spark="unique"] { border-color: #7fc23a; background: #efface; color: #2f7d00; }

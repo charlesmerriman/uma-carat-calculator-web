@@ -455,6 +455,26 @@ describe("match averages on the board", () => {
 		expect(rows.map((row) => row.textContent)).toEqual([`${second.name}2 of 2`, `${first.name}1 of 2`])
 	})
 
+	it("shows her five most fired skills and folds the rest behind one button", async () => {
+		const races = emptyRaces()
+		races.medium = [newSlot(1, "front", 1), null, null]
+		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+		const key = VETERANS[0].import_key as number
+		stored = [storedMatch(1, "2026-12-09T10:00:00Z", key, 40000)]
+		// Eight skills, fired 8 down to 1 times of 8.
+		tally = { runners: [{ import_key: key, race: "medium", skills: SKILLS.slice(0, 8).map((skill, at) => [skill.game_id, 8 - at, 8] as [number, number, number]) }] }
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
+		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
+		const list = (await within(side).findByText("Skills fired")).nextElementSibling as HTMLElement
+		expect(within(list).getAllByText(/ of 8$/)).toHaveLength(5)
+		expect(within(list).getByText("8 of 8")).toBeInTheDocument()
+		expect(within(list).queryByText("1 of 8")).not.toBeInTheDocument()
+		fireEvent.click(within(list).getByRole("button", { name: "+3 more skills" }))
+		expect(within(list).getAllByText(/ of 8$/)).toHaveLength(8)
+		expect(within(list).queryByRole("button")).not.toBeInTheDocument()
+	})
+
 	it("reads like a receipt: count then average in each slot, the column's sum in its foot, the team's in a pill", async () => {
 		const races = emptyRaces()
 		races.medium = [newSlot(1, "front", 1), newSlot(2, "pace", 2), newSlot(3, "late", 3)]

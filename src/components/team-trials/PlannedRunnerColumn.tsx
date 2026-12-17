@@ -10,7 +10,7 @@
  * box, the sum behind what she adds, and the four strategy buttons.
  */
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { CircleAlert, Plus, Trash2 } from "lucide-react"
 import { useRoster } from "../../services/rosterQueries"
 import { useVeteran } from "../../services/trainedUmaQueries"
@@ -84,8 +84,8 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 					now={null}
 					onChange={onTarget}
 				/>
-				{/* A plan has no veteran: her letters are the ones the uma starts with. */}
-				{apt && <RatingSum rules={rules} race={race} apt={apt} style={plan.style} score={plan.target_score} label="Target" />}
+				{/* A plan has no veteran: her letters are the ones the uma starts with. The field above is the sum's first term. */}
+				{apt && <RatingSum rules={rules} race={race} apt={apt} style={plan.style} />}
 				{/* With no target there is nothing to add up: no "0". */}
 				{apt && plan.target_score != null && (
 					<p className="g-total">
@@ -95,8 +95,8 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 				)}
 				<h3 className="g-sub">Strategy</h3>
 				{apt && <StyleButtons rules={rules} score={plan.target_score} apt={apt} race={race} value={plan.style} onChange={onStyle} />}
-				{uma && <PlanKit book={book} runner={uma} plan={plan} cards={cards} skillsById={skillsById} refusal={refusal} onEdit={onPlanEdit} />}
 			</div>
+			{uma ? <PlanKit book={book} runner={uma} plan={plan} cards={cards} skillsById={skillsById} refusal={refusal} onEdit={onPlanEdit} /> : <KitRows />}
 			<footer className="g-lane__foot">
 				{confirming ? (
 					<>
@@ -124,6 +124,23 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 				)}
 			</footer>
 		</section>
+	)
+}
+
+/**
+ * A column's Deck and Parents rows (RacePage.tsx): every column on the race
+ * page spans the same grid rows (head, body, deck, parents, foot) through a
+ * subgrid, so the decks in a row of columns start on one line and so do the
+ * parents, whatever each column holds above them. A column with nothing to
+ * show there still draws both, empty, so it spans the same rows; the parents
+ * row also carries the body's bottom padding.
+ */
+export function KitRows({ deck, parents }: { deck?: ReactNode; parents?: ReactNode }) {
+	return (
+		<>
+			<div className="g-lane__deck">{deck}</div>
+			<div className="g-lane__kin">{parents}</div>
+		</>
 	)
 }
 
@@ -165,7 +182,8 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 	const roster = useRoster(open?.kind === "card")
 	// The game's spark list names typed sparks: fetched once a parent has some, or the spark window opens.
 	const typed = plan.parents.some((parent) => parent.trained_uma == null && (parent.sparks?.length ?? 0) > 0)
-	const sparkBook = useTeamTrialsSparks(typed || open?.kind === "sparks").data ?? null
+	const sparkList = useTeamTrialsSparks(typed || open?.kind === "sparks")
+	const sparkBook = sparkList.data ?? null
 	const parentAt = (position: 1 | 2) => plan.parents.find((parent) => parent.position === position)
 	const cardAt = (slot: number) => plan.cards.find((card) => card.slot === slot)?.support_card ?? null
 	const slotName = (slot: number) => (slot === BORROW_SLOT ? "Borrowed card" : `Card ${slot}`)
@@ -175,106 +193,116 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 	}
 
 	return (
-		<>
-			<h3 className="g-sub">Deck</h3>
-			<ul className="g-deck">
-				{DECK_SLOTS.map((slot) => {
-					const id = cardAt(slot)
-					const card = id != null ? cards.byId.get(id) : undefined
-					return (
-						<li key={slot}>
-							<button
-								type="button"
-								className="g-deck__slot"
-								aria-label={card ? `${slotName(slot)}: ${card.name}${card.title ? ` (${card.title})` : ""}` : `Add ${slotName(slot).toLowerCase()}`}
-								title={card ? card.name : undefined}
-								onClick={() => setOpen({ kind: "card", slot })}
-							>
-								{card ? (
-									<FramedCard card={card} className="w-full" />
-								) : (
-									<span className="g-deck__empty">
-										<Plus aria-hidden="true" />
-									</span>
-								)}
-							</button>
-							{slot === BORROW_SLOT && <small>Borrowed</small>}
-						</li>
-					)
-				})}
-			</ul>
+		<KitRows
+			deck={
+				<>
+					<h3 className="g-sub">Deck</h3>
+					{/* An untouched deck is one row of small slots; from its first card, the cards' own size. */}
+					<ul className="g-deck" data-empty={plan.cards.length === 0 ? "" : undefined}>
+						{DECK_SLOTS.map((slot) => {
+							const id = cardAt(slot)
+							const card = id != null ? cards.byId.get(id) : undefined
+							return (
+								<li key={slot}>
+									<button
+										type="button"
+										className="g-deck__slot"
+										aria-label={card ? `${slotName(slot)}: ${card.name}${card.title ? ` (${card.title})` : ""}` : `Add ${slotName(slot).toLowerCase()}`}
+										title={card ? card.name : undefined}
+										onClick={() => setOpen({ kind: "card", slot })}
+									>
+										{card ? (
+											<FramedCard card={card} className="w-full" />
+										) : (
+											<span className="g-deck__empty">
+												<Plus aria-hidden="true" />
+											</span>
+										)}
+									</button>
+									{slot === BORROW_SLOT && <small>Borrowed</small>}
+								</li>
+							)
+						})}
+					</ul>
+				</>
+			}
+			parents={
+				<>
+					<h3 className="g-sub">Parents</h3>
+					<div className="g-parents">
+						{([1, 2] as const).map((position) => {
+							const parent = parentAt(position)
+							const borrowed = parent && parent.trained_uma == null
+							return (
+								<div key={position} className="g-parent-cell">
+									<ParentButton book={book} position={position} parent={parent} typed={borrowed ? (parent.sparks?.length ?? 0) > 0 : false} onClick={() => setOpen({ kind: "parent", position })} />
+									{borrowed && <TypedSparks position={position} sparks={parent.sparks} sparkBook={sparkBook} onClick={() => setOpen({ kind: "sparks", position })} />}
+								</div>
+							)
+						})}
+					</div>
+					<InheritedStars parents={plan.parents} book={book} sparkBook={sparkBook} />
+					{refusal && (
+						<p className="g-refused" role="alert">
+							<CircleAlert aria-hidden="true" />
+							{refusal}
+						</p>
+					)}
 
-			<h3 className="g-sub">Parents</h3>
-			<div className="g-parents">
-				{([1, 2] as const).map((position) => {
-					const parent = parentAt(position)
-					const borrowed = parent && parent.trained_uma == null
-					return (
-						<div key={position} className="g-parent-cell">
-							<ParentButton book={book} position={position} parent={parent} typed={borrowed ? (parent.sparks?.length ?? 0) > 0 : false} onClick={() => setOpen({ kind: "parent", position })} />
-							{borrowed && <TypedSparks position={position} sparks={parent.sparks} sparkBook={sparkBook} onClick={() => setOpen({ kind: "sparks", position })} />}
-						</div>
-					)
-				})}
-			</div>
-			<InheritedStars parents={plan.parents} book={book} sparkBook={sparkBook} />
-			{refusal && (
-				<p className="g-refused" role="alert">
-					<CircleAlert aria-hidden="true" />
-					{refusal}
-				</p>
-			)}
-
-			{open?.kind === "card" && (
-				<PvpCardPicker
-					pool="support"
-					items={cards.list}
-					owned={ownedForPicker(roster.data, "support")}
-					place={open.slot === BORROW_SLOT ? "borrow" : "card"}
-					title={`${slotName(open.slot)} for ${runner.name}`}
-					skillsById={skillsById}
-					// Read only for an uma's letters; a support card has none.
-					event={{ surface_type: "", distance: "", length: "" }}
-					style={null}
-					recommended={NO_PICKS}
-					// The deck rules a PvP team's deck follows (the server checks the same: pvp_teams.check_deck).
-					blockReason={(id) =>
-						cardBlockReason({ position: 0, uma: plan.uma, style: plan.style, cards: plan.cards }, open.slot, id, { umasById: book.umasById, cardsById: cards.byId })
-					}
-					selectedId={cardAt(open.slot)}
-					onPick={(id) => edit((next) => withCard(next, open.slot, id))}
-					onRemove={cardAt(open.slot) != null ? () => edit((next) => withCard(next, open.slot, null)) : undefined}
-					skin="g-cards"
-					onClose={() => setOpen(null)}
-				/>
-			)}
-			{open?.kind === "parent" && (
-				<ParentPicker
-					book={book}
-					runner={runner}
-					position={open.position}
-					current={parentAt(open.position)}
-					otherVeteran={parentAt(open.position === 1 ? 2 : 1)?.trained_uma ?? null}
-					onPick={(parent) => edit((next) => withParent(next, open.position, parent))}
-					onRemove={() => edit((next) => withParent(next, open.position, null))}
-					onClose={() => setOpen(null)}
-				/>
-			)}
-			{open?.kind === "sparks" && sparkBook && (() => {
-				const parent = parentAt(open.position)
-				const uma = parent ? book.umasById.get(parent.uma) : undefined
-				return uma ? (
-					<SparkWindow
-						book={sparkBook}
-						uma={uma}
-						sparks={parent?.sparks}
-						// Every tap is saved, like the rest of the plan; the window stays open.
-						onChange={(sparks) => onEdit((next) => withParentSparks(next, open.position, sparks))}
-						onClose={() => setOpen(null)}
-					/>
-				) : null
-			})()}
-		</>
+					{open?.kind === "card" && (
+						<PvpCardPicker
+							pool="support"
+							items={cards.list}
+							owned={ownedForPicker(roster.data, "support")}
+							place={open.slot === BORROW_SLOT ? "borrow" : "card"}
+							title={`${slotName(open.slot)} for ${runner.name}`}
+							skillsById={skillsById}
+							// Read only for an uma's letters; a support card has none.
+							event={{ surface_type: "", distance: "", length: "" }}
+							style={null}
+							recommended={NO_PICKS}
+							// The deck rules a PvP team's deck follows (the server checks the same: pvp_teams.check_deck).
+							blockReason={(id) =>
+								cardBlockReason({ position: 0, uma: plan.uma, style: plan.style, cards: plan.cards }, open.slot, id, { umasById: book.umasById, cardsById: cards.byId })
+							}
+							selectedId={cardAt(open.slot)}
+							onPick={(id) => edit((next) => withCard(next, open.slot, id))}
+							onRemove={cardAt(open.slot) != null ? () => edit((next) => withCard(next, open.slot, null)) : undefined}
+							skin="g-cards"
+							onClose={() => setOpen(null)}
+						/>
+					)}
+					{open?.kind === "parent" && (
+						<ParentPicker
+							book={book}
+							runner={runner}
+							position={open.position}
+							current={parentAt(open.position)}
+							otherVeteran={parentAt(open.position === 1 ? 2 : 1)?.trained_uma ?? null}
+							onPick={(parent) => edit((next) => withParent(next, open.position, parent))}
+							onRemove={() => edit((next) => withParent(next, open.position, null))}
+							onClose={() => setOpen(null)}
+						/>
+					)}
+					{open?.kind === "sparks" && (() => {
+						const parent = parentAt(open.position)
+						const uma = parent ? book.umasById.get(parent.uma) : undefined
+						return uma ? (
+							<SparkWindow
+								// Null while the list loads or when it failed: the window says which.
+								book={sparkBook}
+								failed={sparkList.isError}
+								uma={uma}
+								sparks={parent?.sparks}
+								// Every tap is saved, like the rest of the plan; the window stays open.
+								onChange={(sparks) => onEdit((next) => withParentSparks(next, open.position, sparks))}
+								onClose={() => setOpen(null)}
+							/>
+						) : null
+					})()}
+				</>
+			}
+		/>
 	)
 }
 
@@ -379,23 +407,30 @@ function InheritedStars({ parents, book, sparkBook }: { parents: TrialsPlannedPa
 
 const percent = (rate: number | null) => (rate === null ? "?" : `${Math.round(rate * 100)}%`)
 
-/** The sum behind what a runner adds: her evaluation or target, times her distance, surface and strategy rates. */
-export function RatingSum({ rules, race, apt, style, score, label }: {
+/**
+ * The sum behind what a runner adds: her evaluation or target, times her
+ * distance, surface and strategy rates. With no `first`, the sum starts from
+ * the target field above it, so no box repeats "Target" and its number.
+ */
+export function RatingSum({ rules, race, apt, style, first }: {
 	rules: TeamTrialsRules
 	race: TrialsRace
 	apt: Aptitudes
 	style: TrialsStyle
-	score: number | null
-	label: string
+	first?: { label: string; score: number | null }
 }) {
 	const rates = slotRates(rules, apt, race, style)
 	return (
-		<div className="g-eq">
-			<div className="g-box">
-				<small>{label}</small>
-				<b>{score != null ? formatPoints(score) : "?"}</b>
-			</div>
-			<i>×</i>
+		<div className="g-eq" data-boxes={first ? 4 : 3}>
+			{first && (
+				<>
+					<div className="g-box">
+						<small>{first.label}</small>
+						<b>{first.score != null ? formatPoints(first.score) : "?"}</b>
+					</div>
+					<i>×</i>
+				</>
+			)}
 			<div className="g-box">
 				<small>
 					{race.distanceName} <Letter value={apt[race.distance]} />
