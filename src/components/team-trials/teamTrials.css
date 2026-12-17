@@ -239,6 +239,19 @@
 	color: #fff;
 }
 .g-col__tab::after { content: ""; position: absolute; inset: 0 0 0 66%; background: linear-gradient(112deg, transparent 0 18%, rgba(255, 255, 255, 0.3) 18% 58%, transparent 58% 70%, rgba(255, 255, 255, 0.18) 70% 100%); pointer-events: none; }
+/* The game's list-label plate (utx_frm_listlabel_target_ss_00_sl, 66 x 48: rounded top, square
+   bottom, its sheen in the right 48 px) behind each race tab, drawn on the tab's ::after where the
+   drawn sheen was, so the label keeps the whole tab. Sliced so only a solid 2 px column stretches
+   and the sheen stays as drawn.
+   NOT IN THE SHARED PICTURE: html-to-image inlines only <img> and background/mask URLs on real
+   nodes, so a border-image on a pseudo-element would come out blank and leave white names on
+   nothing. The picture keeps the drawn tab above. */
+.g-col__tab:not(.g-pic__board *) { background: none; box-shadow: none; border-radius: 0; }
+.g-col__tab:not(.g-pic__board *)::after {
+	inset: 0; z-index: 0; background: none;
+	border-style: solid; border-width: 9px 42px 4px 14px;
+	border-image: url("/team-trials/sprites/tab-plate.webp") 10 48 4 16 fill / 9px 42px 4px 14px stretch;
+}
 .g-col__tab h2 { position: relative; z-index: 1; font-size: 1.4rem; font-weight: 900; line-height: 1; text-shadow: 0 2px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1.5px 0 0 var(--green-edge), -1.5px 0 0 var(--green-edge); }
 .g-col__tab b { position: relative; z-index: 1; font-size: 1.2rem; font-weight: 1000; text-shadow: 0 2px 0 var(--green-edge); }
 .g-col__body { display: flex; flex: 1; flex-direction: column; border: 2px solid #e6e1f0; border-top: 0; border-radius: 0 0 14px 14px; background: #fff; overflow: hidden; }
@@ -280,14 +293,10 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 	mask-image: linear-gradient(to bottom, #000 38%, transparent 49%), linear-gradient(to right, transparent 6%, #000 14%, #000 86%, transparent 94%);
 	-webkit-mask-composite: source-in; mask-composite: intersect;
 }
-.g-ace {
-	position: absolute; left: -7%; top: 3%; z-index: 3;
-	padding: 0 0.42em; border-radius: 0.3em;
-	background: linear-gradient(180deg, #ffc64d 0%, #ff9a26 45%, #f26a08 100%);
-	box-shadow: 0 0.12em 0 #b44a00, inset 0 0.08em 0 rgba(255, 255, 255, 0.55);
-	font-size: calc(var(--s) * 0.155); font-weight: 1000; line-height: 1.32; letter-spacing: 0.02em; color: #fff;
-	text-shadow: 0 0.06em 0 #a84300, 0 -0.05em 0 #a84300, 0.06em 0 0 #a84300, -0.06em 0 0 #a84300;
-}
+/* The game's ACE sprite (utx_txt_team_ace, 108 x 41), pinned top left where the drawn ribbon was. */
+.g-ace { position: absolute; left: -9%; top: 2%; z-index: 3; width: calc(var(--s) * 0.5); max-width: none; height: auto; filter: drop-shadow(0 1px 1px rgba(80, 30, 0, 0.35)); }
+/* The game's MVP medal (utx_txt_mvp_00, 89 x 108) on a match's top scorer, bottom right where nothing else sits. */
+.g-mvp { position: absolute; right: -20%; bottom: -14%; z-index: 4; width: 50%; max-width: none; height: auto; filter: drop-shadow(0 1px 2px rgba(80, 40, 0, 0.35)); }
 .g-rk { position: absolute; right: -9%; top: -7%; z-index: 3; width: 47%; height: auto; filter: drop-shadow(0 1px 1px rgba(60, 30, 0, 0.3)); }
 .g-mark { position: absolute; left: -2%; bottom: 2%; z-index: 3; width: 30%; height: 30%; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
 .g-tag { position: absolute; right: -8%; bottom: 2%; z-index: 3; padding: 0.05em 0.5em; border-radius: 999px; border: 2px dashed #5aa6dc; background: #fff; font-size: calc(var(--s) * 0.098); font-weight: 900; color: #1f6fa8; white-space: nowrap; }
@@ -637,6 +646,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-goalbar p b { font-size: 1.2rem; }
 	.g-board { gap: 0.25rem; margin-top: -0.9rem; padding: 0 0.35rem 0.5rem; }
 	.g-col__tab { height: 1.75rem; border-radius: 8px 8px 0 0; padding: 0; }
+	.g-col__tab:not(.g-pic__board *)::after { border-width: 6px 28px 3px 9px; border-image-width: 6px 28px 3px 9px; }
 	.g-col__tab h2 { font-size: 0.86rem; text-shadow: 0 1px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1px 0 0 var(--green-edge), -1px 0 0 var(--green-edge); }
 	.g-col__body { border-width: 1.5px; border-radius: 0 0 9px 9px; }
 	.g-col__body ol { padding: 0.15rem 0 0.1rem; }
@@ -656,6 +666,16 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-slot[data-changed] { box-shadow: inset 0 0 0 2px #9bdc3c; }
 	.g-tag { font-size: 0.44rem; border-width: 1px !important; right: -5%; bottom: 3%; padding: 0 0.3em; }
 	.g-rk { width: 42%; right: -6%; top: -5%; }
+	/* The ACE sprite at left -9% (-5.8px on the 64px board portrait) lost ~2px of its rounded end to the
+	   column's edge (still 10: sprite from 9.2px, column from 11.3px). From -4% it starts 3.2px further in,
+	   at 12.4px; the narrower width keeps its right end at 41% of the portrait, as on desktop, so it covers
+	   no more of the face. */
+	.g-slot .g-ace { left: -4%; width: calc(var(--s) * 0.45); }
+	/* The MVP medal at right -20% ended 6px into "16 skills fired" (still 27: 145.6px vs the text at 139.6px):
+	   the review card's 70.4px portrait sits only 8px from its text on a phone (12px on desktop). At right -8%
+	   it ends 76px from the portrait's left, 137.2px on the still, 2.4px clear of the text and the gauge.
+	   At 38% wide its left edge stays where it was (49.3px in), so it covers no more of the portrait. */
+	.g-mvp { right: -8%; width: 38%; }
 	.g-body { padding: 0.6rem; gap: 0.7rem; }
 	.g-shade { padding: 0.4rem; }
 	.g-eq { grid-template-columns: repeat(4, minmax(0, 1fr)); }
