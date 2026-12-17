@@ -669,6 +669,16 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-slot[data-changed] { box-shadow: inset 0 0 0 2px #9bdc3c; }
 	.g-tag { font-size: 0.44rem; border-width: 1px !important; right: -5%; bottom: 3%; padding: 0 0.3em; }
 	.g-rk { width: 42%; right: -6%; top: -5%; }
+	/* The ACE sprite at left -9% (-5.8px on the 64px board portrait) lost ~2px of its rounded end to the
+	   column's edge (still 10: sprite from 9.2px, column from 11.3px). From -4% it starts 3.2px further in,
+	   at 12.4px; the narrower width keeps its right end at 41% of the portrait, as on desktop, so it covers
+	   no more of the face. */
+	.g-slot .g-ace { left: -4%; width: calc(var(--s) * 0.45); }
+	/* The MVP medal at right -20% ended 6px into "16 skills fired" (still 27: 145.6px vs the text at 139.6px):
+	   the review card's 70.4px portrait sits only 8px from its text on a phone (12px on desktop). At right -8%
+	   it ends 76px from the portrait's left, 137.2px on the still, 2.4px clear of the text and the gauge.
+	   At 38% wide its left edge stays where it was (49.3px in), so it covers no more of the portrait. */
+	.g-mvp { right: -8%; width: 38%; }
 	.g-slot[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #ff8fb4; }
 	.g-body { padding: 0.6rem; gap: 0.7rem; }
 	.g-float, .g-float[data-side] { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: 76vh; border-radius: 18px 18px 0 0; }
