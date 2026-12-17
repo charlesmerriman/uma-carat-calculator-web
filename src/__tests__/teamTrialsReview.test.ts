@@ -4,7 +4,7 @@ import rarities from "./fixtures/teamTrialsMatchSkills.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { CatalogueSkill } from "../types/pvpTeam"
 import { readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
-import { basePoints, knownRunners, lastMatchLine, lineupFromMatch, loggedMatch, makeMatchBook, matchForAce, ordinal } from "../utils/teamTrialsMatch"
+import { basePoints, knownRunners, lastMatchLine, lineupFromMatch, makeMatchBook, matchForAce, matchPost, ordinal } from "../utils/teamTrialsMatch"
 import { matchReview, topScorer, type ReviewBook, type ReviewRow } from "../utils/teamTrialsReview"
 
 /**
@@ -132,8 +132,36 @@ describe("what else a match becomes", () => {
 		expect(Object.values(races).flat().filter((slot) => slot && slot.trained_uma == null)).toHaveLength(4)
 	})
 
-	it("becomes one match for the Weekly log, with the top runner and her points", async () => {
-		expect(loggedMatch(await read(), book(), "Class 6")).toEqual({ score: 905945, racesWon: 4, topUma: 10, topScore: 67740, className: "Class 6" })
+	it("becomes the match the account stores: game ids, places by order, both points", async () => {
+		const match = await read()
+		const post = matchPost(match, "Class 6", false)
+		expect(post).toMatchObject({
+			played_at: new Date(2026, 11, 11, 1, 35, 7).toISOString(),
+			score: 905945,
+			victory: match.victory,
+			races_won: 4,
+			support: 1229,
+			class_name: "Class 6",
+			counted: false,
+		})
+		// The Dirt race was lost; the other four were won, in the match's own race order.
+		expect(post.won_races).toEqual(match.races.filter((race) => race.key !== "dirt").map((race) => race.key))
+		expect(post.won_races).not.toContain("dirt")
+		// Fifteen runners, each race's three numbered by their order in the file (1 is the Ace).
+		expect(post.runners).toHaveLength(15)
+		for (const race of match.races) {
+			const posted = post.runners.filter((runner) => runner.race === race.key)
+			expect(posted.map((runner) => runner.position)).toEqual([1, 2, 3])
+			race.runners.forEach((runner, at) => {
+				expect(posted[at]).toMatchObject({ card: runner.card, import_key: runner.trainedCharaId, place: runner.place, score: runner.total })
+				// Before bonuses: the sum of her score lines' bases.
+				expect(posted[at].base).toBe(runner.lines.reduce((sum, line) => sum + line.base, 0))
+			})
+		}
+		// The Dirt runner who scored least: 40,778 shown.
+		expect(post.runners.find((runner) => runner.race === "dirt" && runner.score === 40778)).toBeDefined()
+		// `counted` is passed straight through.
+		expect(matchPost(match, "Class 6", true).counted).toBe(true)
 	})
 
 	it("feeds the Ace note each runner's base points by veteran, Ace first", async () => {

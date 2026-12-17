@@ -2370,10 +2370,13 @@ reader with no switch gets no bar.
 - **The Weekly log holds a week's BEST match, one row a week** (`WeeklyLog.tsx`, `MatchWindow.tsx`;
   the rules are `utils/teamTrialsWeeks.ts`). A week turns on Monday at 15:00 UTC and is named
   by that Monday; the API says which week is running (`this_week`), and `weekStart()` is the
-  same rule for a moment the page has to place itself (a match file's date). Every way a
-  match reaches the log goes through `addMatch`: it always counts, and replaces the row's
-  figures only when it beat them. A row is saved whole, so Undo after a remove sends the
-  row back as it was.
+  same rule for a moment the page has to place itself (a match file's date). A typed match
+  goes through `addMatch` and a week PUT: it always counts, and replaces the row's figures
+  only when it beat them. A match from a FILE goes only through `POST /team-trials/matches`
+  (`useSaveTrialsMatches`), where the server counts a match it has not seen into its week the
+  same way and answers the changed weeks; the page never also PUTs the week for it. A row is
+  saved whole, so Undo after a remove sends the row back as it was. A week with stored
+  matches unfolds into a list of them; removing one leaves the row (a tally, never rebuilt).
 - **A match file is read in the browser and only the player's side comes out of it**
   (`utils/gameImport/umadumpTeamTrials.ts`, with the replay decoded by `teamTrialsReplay.ts`).
   Recognised by shape; refused unless one of its runners is in the Collection by
@@ -2384,13 +2387,22 @@ reader with no switch gets no bar.
   other runners' skill events cut from the replay); a new fixture goes through it too.
 - **One match does three things, each the player's tick** (`MatchFileWindow.tsx`, applied by
   `hooks/useTrialsMatchFile.ts`): it sets the Current lineup (through the page's own
-  auto-save, with one notice and one Undo), adds itself to the Weekly log (through
-  `addMatch`), and becomes Train next's "From your last match" (`utils/teamTrialsReview.ts`,
-  `MatchReview.tsx`). The match, the lineup it replaced and which matches were logged are
-  kept ON THE DEVICE (`services/trialsMatchStore.ts`, tagged with the account's handle),
-  never on the server. The Collection's import takes a match file beside the veteran file
-  and does the first of the three after the veterans are saved
+  auto-save, with one notice and one Undo), is stored on the account and counted into the
+  Weekly log (`matchPost`, above), and becomes Train next's "From your last match"
+  (`utils/teamTrialsReview.ts`, `MatchReview.tsx`). Train next's match and the lineup it
+  replaced are kept ON THE DEVICE (`services/trialsMatchStore.ts`, tagged with the account's
+  handle). Its `logged` list (matches logged before matches were stored) no longer grows; a
+  match in it is posted with `counted: true`. The Collection's import takes a match file
+  beside the veteran file and does the first of the three after the veterans are saved
   (`services/trialsMatchImport.ts`).
+- **Several files at once** (`MatchFileWindow.tsx`, notes/team-trials-plan-2.md PR 8): two or
+  more files, or "All new matches" from the CM Runs folder, show a short list and one Save
+  stores them all; a batch never changes the lineup, and skips a file with no umadump stamp
+  in its name (`hasMatchStamp`: `played_at` is the match's address across browsers).
+- **A runner's figures over stored matches** (`utils/teamTrialsStats.ts`) are keyed by the
+  game's id for the veteran and the race, never by slot. The board's "Match averages" switch
+  and the slot window's `RunnerStatsLines` read them; stored matches are fetched only while
+  one of those, the Weekly log or the match file window is showing.
 
 ## Rankings page (`components/rankings/`)
 

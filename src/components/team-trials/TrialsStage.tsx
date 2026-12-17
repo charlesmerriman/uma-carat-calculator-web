@@ -9,14 +9,28 @@
  */
 
 import type { ReactNode } from "react"
+import { ChartColumn } from "lucide-react"
 import type { TeamTrialsRules, TrialsPlace, TrialsRaces } from "../../types/teamTrials"
 import { type TrialsBook } from "../../utils/teamTrialsLineup"
 import { TRIALS_RACES, formatPoints, rankOf } from "../../utils/teamTrialsRating"
 import { teamRankFrameSrc, teamRankIconSrc } from "./gameArt"
 import { Gauge } from "./gamePieces"
 
-/** Team Rank the way the game heads its Edit Team screen. */
-export function RankEmblem({ rules, value, label }: { rules: TeamTrialsRules; value: number; label: string }) {
+/**
+ * Team Rank the way the game heads its Edit Team screen.
+ *
+ * `average` is the team's sum with the board's "Match averages" switch on (the
+ * five columns' sums added up): a pill beside the figure's line. It is placed
+ * out of the flow (teamTrials.css, "Match averages: the receipt"), so the
+ * emblem and its figure stay exactly where they are with the switch either way.
+ */
+export function RankEmblem({ rules, value, label, average }: {
+	rules: TeamTrialsRules
+	value: number
+	label: string
+	/** With match averages on: the team's averages added up. */
+	average?: number
+}) {
 	const rank = rankOf(rules, value)
 	return (
 		<div className="g-rank">
@@ -35,6 +49,13 @@ export function RankEmblem({ rules, value, label }: { rules: TeamTrialsRules; va
 					<Gauge percent={rank.progress * 100} />
 					<small>{rank.next ? `${formatPoints(rank.toNext)} to ${rank.next.name}` : ""}</small>
 				</span>
+				{average !== undefined && (
+					<span className="g-rank__avg">
+						<ChartColumn aria-hidden="true" />
+						<small>Match averages</small>
+						<b>{formatPoints(average)}</b>
+					</span>
+				)}
 			</span>
 		</div>
 	)

@@ -1,7 +1,8 @@
 /**
  * What one read match (utils/gameImport/umadumpTeamTrials.ts) becomes on the
- * page: the Current lineup, a match for the Weekly log, the Ace note's input
- * and the compare window's "last match" row.
+ * page: the Current lineup, the Ace note's input,
+ * the compare window's "last match" row, and the match as the account stores
+ * it (`matchPost`).
  *
  * A match speaks in the GAME's ids (an outfit's `card`, a veteran's
  * `trained_chara_id`); the page works in the site's. `MatchBook` is the two
@@ -12,14 +13,13 @@
  */
 
 import type { CatalogueUma } from "../types/pvpTeam"
-import type { TrialsRaces } from "../types/teamTrials"
+import type { TrialsMatchPost, TrialsRaces } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { formatDate, formatTime } from "./dateFormat"
 import type { MatchRunner, TrialsMatch } from "./gameImport/umadumpTeamTrials"
 import type { MatchForAce } from "./teamTrialsFindings"
 import { RACE_SIZE, emptyRaces, newSlot } from "./teamTrialsLineup"
 import { formatPoints } from "./teamTrialsRating"
-import type { LoggedMatch } from "./teamTrialsWeeks"
 
 export interface MatchBook {
 	/** The catalogue's umas by the game's outfit id. */
@@ -79,12 +79,41 @@ export function knownRunners(match: TrialsMatch, book: MatchBook): number {
 	return match.races.flatMap((race) => race.runners).filter((runner) => veteranOf(runner, book)).length
 }
 
-/** The match as the Weekly log takes one: its points, races won, and who scored most. */
-export function loggedMatch(match: TrialsMatch, book: MatchBook, className: string): LoggedMatch {
-	const runners = match.races.flatMap((race) => race.runners)
-	const top = runners.reduce<MatchRunner | null>((best, runner) => (!best || runner.total > best.total ? runner : best), null)
-	const uma = top ? book.umasByGameId.get(top.card) : undefined
-	return { score: match.total, racesWon: match.won, topUma: uma?.id ?? null, topScore: uma && top ? top.total : null, className }
+/** The API keeps at most this many skill ids a runner, carried or fired. */
+const SKILLS_KEPT = 60
+
+/**
+ * The match as POST /team-trials/matches stores it: the game's ids only (the
+ * server links the uma and the veteran), each runner's points as the game
+ * shows them and before bonuses, and the skills she carried and fired.
+ * `counted` says the page logged it into its week before the account stored
+ * matches, so the server keeps it without counting it again.
+ */
+export function matchPost(match: TrialsMatch, className: string, counted: boolean): TrialsMatchPost {
+	return {
+		played_at: new Date(match.playedAt).toISOString(),
+		score: match.total,
+		victory: match.victory,
+		races_won: match.won,
+		won_races: match.races.filter((race) => race.won).map((race) => race.key),
+		support: match.support,
+		class_name: className,
+		counted,
+		runners: match.races.flatMap((race) =>
+			race.runners.map((runner, at) => ({
+				race: race.key,
+				position: at + 1,
+				card: runner.card,
+				import_key: runner.trainedCharaId,
+				style: runner.style,
+				place: runner.place,
+				score: runner.total,
+				base: basePoints(runner),
+				skills: runner.skills.slice(0, SKILLS_KEPT).map((skill): [number, number] => [skill.id, skill.level]),
+				fired: [...new Set(runner.fired)].slice(0, SKILLS_KEPT),
+			}))
+		),
+	}
 }
 
 /** The match as the Score check's Ace note reads it (utils/teamTrialsFindings.ts `aceNote`). */

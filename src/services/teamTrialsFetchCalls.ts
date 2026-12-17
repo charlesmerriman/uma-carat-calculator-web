@@ -1,13 +1,13 @@
 /**
  * The Team Trials planner's routes: the game's rule tables (public), a
- * signed-in player's two lineups and their weekly log. Shapes and refusals:
- * backend/docs/api-reference.md ("/team-trials/rules", "/team-trials/lineups",
- * "/team-trials/weeks").
+ * signed-in player's two lineups, their weekly log and their stored matches.
+ * Shapes and refusals: backend/docs/api-reference.md ("/team-trials/rules",
+ * "/team-trials/lineups", "/team-trials/weeks", "/team-trials/matches").
  * Raw Responses, like the other fetch modules; services/teamTrialsQueries.ts
  * reads them.
  */
 import { authHeaders } from "./authToken"
-import type { TrialsLineupKind, TrialsRaces, TrialsWeekInput } from "../types/teamTrials"
+import type { TrialsLineupKind, TrialsMatchPost, TrialsRaces, TrialsWeekInput } from "../types/teamTrials"
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -53,4 +53,21 @@ export function teamTrialsWeekPut(week: string, row: TrialsWeekInput): Promise<R
 
 export function teamTrialsWeekDelete(week: string): Promise<Response> {
 	return fetch(`${API_URL}/team-trials/weeks/${week}`, { method: "DELETE", headers: jsonHeaders() })
+}
+
+export function teamTrialsMatchesFetch(): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/matches`, { method: "GET", headers: jsonHeaders() })
+}
+
+/** Store up to 50 matches. A new one counts into its week on the server; one seen before is updated. */
+export function teamTrialsMatchesPost(matches: TrialsMatchPost[]): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/matches`, {
+		method: "POST",
+		headers: jsonHeaders(),
+		body: JSON.stringify({ matches }),
+	})
+}
+
+export function teamTrialsMatchDelete(id: number): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/matches/${id}`, { method: "DELETE", headers: jsonHeaders() })
 }
