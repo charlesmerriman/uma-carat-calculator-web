@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import fixture from "./fixtures/teamTrialsMatch.json"
-import { makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
+import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import { makeQueryClient } from "../services/queryClient"
 import { teamTrialsKeys } from "../services/teamTrialsQueries"
 import { fillLineupFromMatch } from "../services/trialsMatchImport"
@@ -30,6 +30,7 @@ beforeEach(() => {
 	puts = []
 	vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
+		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/team-trials/lineups")) {
 			return json({ current: { kind: "current", updated_at: "", races: before }, goal: null } satisfies TrialsLineupsPayload)
 		}
@@ -57,7 +58,7 @@ describe("a match file in the Collection's import", () => {
 		expect(cached?.goal).toBeNull()
 
 		const memory = trialsMatchMemory("user_import")
-		expect(memory.match?.total).toBe(881171)
+		expect(memory.match?.total).toBe(905945)
 		expect(memory.filled?.playedAt).toBe(PLAYED)
 		expect(memory.filled?.previous.long[0]).toMatchObject({ uma: 1, style: "pace", trained_uma: 1 })
 		expect(memory.filled?.result).toEqual(cached?.current?.races)

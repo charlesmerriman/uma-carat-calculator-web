@@ -21,7 +21,7 @@
 import { useEffect, useId, useState } from "react"
 import { Check, FileUp, FolderOpen } from "lucide-react"
 import { canWatchFolder, folderPermission, listReplayFiles, savedFolder, teamStadiumFolderOf, type DirectoryHandle } from "../../services/replayFolder"
-import type { TrialsWeeksPayload } from "../../types/teamTrials"
+import type { TeamTrialsRules, TrialsWeeksPayload } from "../../types/teamTrials"
 import { formatDate } from "../../utils/dateFormat"
 import { matchFileTime, readTeamTrialsMatch, type TrialsMatch } from "../../utils/gameImport/umadumpTeamTrials"
 import { knownRunners, lineupFromMatch, matchPlayedText, ordinal, veteranOf, type MatchBook } from "../../utils/teamTrialsMatch"
@@ -45,7 +45,9 @@ interface ReadFile {
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many)
 
-export function MatchFileWindow({ book, log, logged, saving, onSave, onClose }: {
+export function MatchFileWindow({ rules, book, log, logged, saving, onSave, onClose }: {
+	/** The game's score table: the match's Victory line reads its points from it. */
+	rules: TeamTrialsRules
 	book: MatchBook
 	/** The Weekly log as loaded, to say what adding the match would do. Null while it loads. */
 	log: TrialsWeeksPayload | null
@@ -86,7 +88,7 @@ export function MatchFileWindow({ book, log, logged, saving, onSave, onClose }: 
 			setProblem(`${picked.name} isn't JSON.`)
 			return
 		}
-		const result = await readTeamTrialsMatch(json, importKeys, matchFileTime(picked.name, picked.lastModified))
+		const result = await readTeamTrialsMatch(json, importKeys, matchFileTime(picked.name, picked.lastModified), rules)
 		if (!result.ok) {
 			setProblem(result.error)
 			return

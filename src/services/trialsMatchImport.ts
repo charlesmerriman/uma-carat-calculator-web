@@ -20,7 +20,7 @@ import type { TrainedUma } from "../types/trainedUma"
 import { readTeamTrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 import { normaliseRaces } from "../utils/teamTrialsLineup"
 import { lineupFromMatch, makeMatchBook } from "../utils/teamTrialsMatch"
-import { fetchTeamTrialsLineups, saveTeamTrialsLineup, teamTrialsKeys } from "./teamTrialsQueries"
+import { fetchTeamTrialsLineups, fetchTeamTrialsRules, RULES_STALE_MS, saveTeamTrialsLineup, teamTrialsKeys } from "./teamTrialsQueries"
 import { rememberTrialsMatch } from "./trialsMatchStore"
 
 /** A match file as the import panel holds it until Save. */
@@ -35,7 +35,8 @@ export type MatchImportResult = { ok: true; playedAt: number; plans: number } | 
 
 /**
  * Set the Current lineup from one match file. Throws (an HttpError with the
- * API's own sentence) when the lineup could not be read or saved; a file that
+ * API's own sentence) when the game's tables or the lineup could not be read,
+ * or the lineup could not be saved; a file that
  * is not the player's match comes back as `ok: false`.
  */
 export async function fillLineupFromMatch({ client, owner, file, umas, veterans }: {
@@ -48,7 +49,9 @@ export async function fillLineupFromMatch({ client, owner, file, umas, veterans 
 	veterans: TrainedUma[]
 }): Promise<MatchImportResult> {
 	const book = makeMatchBook(umas, veterans)
-	const read = await readTeamTrialsMatch(file.json, new Set(book.veteransByKey.keys()), file.playedAt)
+	// The match's Victory line reads its points from the game's score table. Same cache entry as the page's own.
+	const rules = await client.fetchQuery({ queryKey: teamTrialsKeys.rules, queryFn: fetchTeamTrialsRules, staleTime: RULES_STALE_MS })
+	const read = await readTeamTrialsMatch(file.json, new Set(book.veteransByKey.keys()), file.playedAt, rules)
 	if (!read.ok) return read
 	const { races, plans } = lineupFromMatch(read.match, book)
 

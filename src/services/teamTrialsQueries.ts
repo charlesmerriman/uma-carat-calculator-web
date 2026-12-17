@@ -47,17 +47,19 @@ export const teamTrialsKeys = {
 
 const HOUR_MS = 60 * 60 * 1000
 
+/** How long the game's tables stay fresh: they change only with a game update. */
+export const RULES_STALE_MS = HOUR_MS
+
+/** The fetch behind the rules query, exported for code that is not a hook (the Collection's match import). */
+export async function fetchTeamTrialsRules(): Promise<TeamTrialsRules> {
+	const response = await teamTrialsRulesFetch()
+	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The Team Trials tables didn't load."))
+	return (await response.json()) as TeamTrialsRules
+}
+
 /** The game's tables. Every sum on the page takes them as a parameter. */
 export function useTeamTrialsRules() {
-	return useQuery({
-		queryKey: teamTrialsKeys.rules,
-		staleTime: HOUR_MS,
-		queryFn: async (): Promise<TeamTrialsRules> => {
-			const response = await teamTrialsRulesFetch()
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The Team Trials tables didn't load."))
-			return (await response.json()) as TeamTrialsRules
-		},
-	})
+	return useQuery({ queryKey: teamTrialsKeys.rules, staleTime: RULES_STALE_MS, queryFn: fetchTeamTrialsRules })
 }
 
 /**

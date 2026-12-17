@@ -31,7 +31,7 @@ const book = (veterans = VETERANS): ReviewBook => ({
 })
 
 async function read(): Promise<TrialsMatch> {
-	const result = await readTeamTrialsMatch(fixture, new Set(OWN.map((horse) => horse.trained_chara_id)), new Date(2026, 11, 11, 1, 35, 7).getTime())
+	const result = await readTeamTrialsMatch(fixture, new Set(OWN.map((horse) => horse.trained_chara_id)), new Date(2026, 11, 11, 1, 35, 7).getTime(), RULES)
 	if (!result.ok) throw new Error(result.error)
 	return result.match
 }
@@ -121,7 +121,7 @@ describe("what else a match becomes", () => {
 	})
 
 	it("becomes one match for the Weekly log, with the top runner and her points", async () => {
-		expect(loggedMatch(await read(), book(), "Class 6")).toEqual({ score: 881171, racesWon: 4, topUma: 10, topScore: 67740, className: "Class 6" })
+		expect(loggedMatch(await read(), book(), "Class 6")).toEqual({ score: 905945, racesWon: 4, topUma: 10, topScore: 67740, className: "Class 6" })
 	})
 
 	it("feeds the Ace note each runner's base points by veteran, Ace first", async () => {
