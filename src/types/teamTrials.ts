@@ -151,3 +151,76 @@ export interface TrialsWeeksPayload {
 	this_week: string
 	weeks: TrialsWeek[]
 }
+
+/**
+ * A runner in a stored match (GET /team-trials/matches). `import_key` is the
+ * game's id for the veteran, the statistics' key; `uma` and `trained_uma` are
+ * the server's links, null when the site has no such row. `score` is hers as
+ * the game shows it, `base` before bonuses.
+ */
+export interface StoredRunner {
+	race: TrialsRaceKey
+	/** 1 is the Ace. */
+	position: number
+	/** The outfit's game id. */
+	card: number
+	uma: number | null
+	trained_uma: number | null
+	import_key: number | null
+	style: TrialsStyle | ""
+	place: number
+	score: number
+	base: number
+}
+
+/** A match the account stored from a match file. `score` is the game's total, Victory included. */
+export interface StoredMatch {
+	id: number
+	/** ISO moment: the match's address. */
+	played_at: string
+	week_start: string
+	score: number
+	victory: number
+	races_won: number
+	won_races: TrialsRaceKey[]
+	support: number
+	class_name: string
+	/** In the game's race order, Ace first. */
+	runners: StoredRunner[]
+}
+
+/** GET /team-trials/matches: the newest 500, newest first. */
+export interface TrialsMatchesPayload {
+	matches: StoredMatch[]
+}
+
+/** One match as a POST sends it (utils/teamTrialsMatch.ts `matchPost`). */
+export interface TrialsMatchPost {
+	played_at: string
+	score: number
+	victory: number
+	races_won: number
+	won_races: TrialsRaceKey[]
+	support: number
+	class_name: string
+	/** The page logged it into its week before: store it, don't count it again. */
+	counted: boolean
+	runners: Array<{
+		race: TrialsRaceKey
+		position: number
+		card: number
+		import_key: number | null
+		style: TrialsStyle | null
+		place: number
+		score: number
+		base: number
+		skills: Array<[number, number]>
+		fired: number[]
+	}>
+}
+
+/** POST /team-trials/matches: each match in the order sent, and the week rows the save changed. */
+export interface TrialsMatchesSaved {
+	matches: Array<{ id: number; played_at: string; new: boolean }>
+	weeks: TrialsWeek[]
+}
