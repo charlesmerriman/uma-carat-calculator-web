@@ -24,26 +24,43 @@ const LINEUPS: Array<{ key: TrialsLineupKind; label: string }> = [
  * The match folder watch (hooks/useTrialsFolderWatch.ts) as one small button,
  * in the save state's look: "Watch match folder" to start, a dot and
  * "Watching" while it runs (a press stops it), "Resume watching" when the
- * browser dropped the grant (asking again needs the press). Not drawn where
- * the browser can't read a folder.
+ * browser dropped the grant (asking again needs the press), with a "Stop"
+ * beside it so a player who is done needn't grant it again to forget it.
+ * The watched folder's name is the tooltip, and in each button's accessible
+ * name. Not drawn where the browser can't read a folder.
+ *
+ * The pair sits in a <span>, never a <div>: the bar's right side is a <p>.
  */
 function WatchControl({ watch }: { watch: TrialsFolderWatch }) {
 	if (!watch.supported) return null
 	const look = "flex min-h-7 items-center gap-1.5 rounded-md border border-edge px-2 text-xs font-medium text-gray-300 hover:border-gray-500 hover:text-gray-100"
+	const folder = watch.folderName ?? "match folder"
+	const stopLabel = `Stop watching ${folder}`
 	if (watch.state === "watching") {
 		return (
-			<button type="button" className={look} aria-label="Stop watching match folder" title="Stop watching" onClick={watch.stop}>
+			<button type="button" className={look} aria-label={stopLabel} title={folder} onClick={watch.stop}>
 				<span className="size-2 rounded-full bg-status-running" aria-hidden="true" />
 				Watching
 			</button>
 		)
 	}
-	const regrant = watch.state === "needs-grant"
-	const Icon = regrant ? FolderKey : FolderSync
+	if (watch.state === "needs-grant") {
+		return (
+			<span className="flex items-center gap-1">
+				<button type="button" className={look} aria-label={`Resume watching ${folder}`} title={folder} onClick={watch.regrant}>
+					<FolderKey className="h-4 w-4" aria-hidden="true" />
+					Resume watching
+				</button>
+				<button type="button" className={look} aria-label={stopLabel} title={folder} onClick={watch.stop}>
+					Stop
+				</button>
+			</span>
+		)
+	}
 	return (
-		<button type="button" className={look} onClick={regrant ? watch.regrant : watch.start}>
-			<Icon className="h-4 w-4" aria-hidden="true" />
-			{regrant ? "Resume watching" : "Watch match folder"}
+		<button type="button" className={look} onClick={watch.start}>
+			<FolderSync className="h-4 w-4" aria-hidden="true" />
+			Watch match folder
 		</button>
 	)
 }

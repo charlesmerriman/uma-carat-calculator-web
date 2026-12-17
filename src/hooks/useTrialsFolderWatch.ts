@@ -12,9 +12,15 @@
  * picker), but CM Runs' grant alone never starts posting here, and each
  * page's Stop forgets only its own folder.
  *
- * THE POLL. There is no watch API, so the folder is listed every POLL_MS
- * while the tab is visible (and at once when it comes back). Names alone say
- * which files are new (utils/teamTrialsWatch.ts); only those are opened.
+ * THE POLL. There is no watch API, so the folder is listed every POLL_MS.
+ * A hidden tab keeps polling, every HIDDEN_POLL_MS: players run the game in
+ * front of the browser, so a covered tab is the normal case while matches
+ * land. (Browsers throttle a background tab's timers to about once a minute
+ * after a while, which is still prompt enough.) The tab coming back polls at
+ * once. Names alone say which files are new (utils/teamTrialsWatch.ts); only
+ * those are opened. Nothing on the save path waits for the tab to be visible
+ * (useSaveTrialsMatches doesn't await its refetch for that reason), and
+ * Sonner holds a hidden tab's notices until the player comes back.
  *   - A file that isn't whole JSON yet (umadump still writing it) is tried
  *     again next poll.
  *   - A file that reads but isn't one of the player's matches is settled
@@ -64,6 +70,9 @@ import { addedText } from "./useTrialsMatchFile"
 /** A match takes minutes to play; ten seconds is prompt enough and costs one folder listing. */
 export const POLL_MS = 10_000
 
+/** While the tab is hidden: the player is in the game, and the browser slows timers there anyway. */
+export const HIDDEN_POLL_MS = 30_000
+
 /** The first pause after a failed save, and the longest (it doubles between). */
 const RETRY_MS = 60_000
 const RETRY_MAX_MS = 15 * 60_000
@@ -79,6 +88,8 @@ export interface TrialsFolderWatch {
 	/** Chrome and Edge only; false on the server and in other browsers. */
 	supported: boolean
 	state: TrialsWatchState
+	/** The folder the player picked, by its own name; null with none. */
+	folderName: string | null
 	start: () => void
 	/** Ask the browser again (it needs the click). */
 	regrant: () => void
@@ -152,7 +163,7 @@ export function useTrialsFolderWatch({ rules, importKeys, store, enabled = true 
 		let busy = false
 		let stopped = false
 		const poll = async () => {
-			if (busy || document.hidden || Date.now() < retry.current.at) return
+			if (busy || Date.now() < retry.current.at) return
 			busy = true
 			try {
 				// teamStadiumFolderOf reads a taken-back grant as "no folder yet", so ask first.
@@ -217,15 +228,22 @@ export function useTrialsFolderWatch({ rules, importKeys, store, enabled = true 
 				busy = false
 			}
 		}
-		void poll()
-		const timer = window.setInterval(() => void poll(), POLL_MS)
+		// One timer, set again after each poll: its wait depends on whether the tab is hidden then.
+		let timer = 0
+		const tick = () => {
+			window.clearTimeout(timer)
+			void poll()
+			timer = window.setTimeout(tick, document.hidden ? HIDDEN_POLL_MS : POLL_MS)
+		}
+		tick()
+		// Back in view: look now, not at the end of a hidden wait.
 		const onVisible = () => {
-			if (!document.hidden) void poll()
+			if (!document.hidden) tick()
 		}
 		document.addEventListener("visibilitychange", onVisible)
 		return () => {
 			stopped = true
-			window.clearInterval(timer)
+			window.clearTimeout(timer)
 			document.removeEventListener("visibilitychange", onVisible)
 		}
 	}, [state, folder, ready])
@@ -243,6 +261,7 @@ export function useTrialsFolderWatch({ rules, importKeys, store, enabled = true 
 	return {
 		supported,
 		state,
+		folderName: folder?.name ?? null,
 		start: () => {
 			const runs = runsFolder.current
 			if (runs) {
