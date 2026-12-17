@@ -414,14 +414,14 @@ describe("match averages on the board", () => {
 		// Her race's page lists the full figures.
 		fireEvent.click(first)
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
-		expect(within(side).getByText("Her matches")).toBeInTheDocument()
+		expect(within(side).getByText("2 matches")).toBeInTheDocument()
 		const line = (name: string) => within(side).getByText(name).closest("li")
 		expect(line("Average")).toHaveTextContent("45,000")
 		expect(line("Median")).toHaveTextContent("45,000")
 		expect(line("Best")).toHaveTextContent("50,000")
 		expect(line("Lowest")).toHaveTextContent("40,000")
 		expect(line("Average place")).toHaveTextContent("2")
-		expect(line("Top of her race")).toHaveTextContent("2 of 2")
+		expect(line("Top of race")).toHaveTextContent("2 of 2")
 
 		// Back on the board, the switch is as it was; off again, her usual figure is back.
 		fireEvent.click(screen.getByRole("button", { name: "Board" }))
@@ -520,7 +520,7 @@ describe("a race's page: who ran it before", () => {
 		const past = await openMedium()
 		fireEvent.click(await within(past).findByRole("button", { name: `Pin ${UMAS[2].name} to compare` }))
 		const column = screen.getByRole("region", { name: `${UMAS[2].name}, ran Medium before` })
-		expect(within(column).getByText("Her matches")).toBeInTheDocument()
+		expect(within(column).getByText(/^\d+ match(es)?$/)).toBeInTheDocument()
 		expect(within(column).getByText("Average").closest("li")).toHaveTextContent("50,000")
 		// On a phone she is one more runner tab.
 		expect(within(screen.getByRole("tablist", { name: "Medium runners" })).getByRole("tab", { name: UMAS[2].name })).toBeInTheDocument()
@@ -541,6 +541,6 @@ describe("a race's page: who ran it before", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		fireEvent.click(screen.getByRole("link", { name: /^Long/ }))
-		expect(await within(screen.getByRole("region", { name: "Ran it before" })).findByText("No other veteran has matches in Long.")).toBeInTheDocument()
+		expect(await within(screen.getByRole("region", { name: "Ran it before" })).findByText("None yet")).toBeInTheDocument()
 	})
 })

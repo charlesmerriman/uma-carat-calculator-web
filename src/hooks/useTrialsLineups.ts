@@ -28,8 +28,17 @@
  *   3. the plans removed (DELETE).
  *
  * A flush starts only when the one before it has finished, so a lineup never
- * overtakes a plan PUT still on the wire. If a plan PUT is refused the flush
- * stops there: the lineups after it would name a plan the server lacks.
+ * overtakes a plan PUT still on the wire.
+ *
+ * A REFUSED PLAN (PR 5.5: a deck or parent the server's rules turn down, a
+ * 400 with its sentence) is held where the player made it: its sentence goes
+ * in `refusals` under the plan's key, for her column to show, and is not
+ * toasted. The page keeps the refused edit, so the player sees what was
+ * turned down and fixes it there; the bar says "Not saved" until they do.
+ * The refused plan is not sent again until it is edited (the same body
+ * would be refused again), and the other plans and the lineups still save,
+ * except a lineup that names a plan the server has never stored, which
+ * waits for her (the server would refuse the whole lineup for her).
  *
  * Every lineup edit passes through `settlePlans` first (utils/teamTrialsPlans.ts):
  * a slot carried into another race by a trade gets a copy of her plan there.
@@ -39,6 +48,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { failureText } from "../services/galleryQueries"
+import { HttpError } from "../services/queryClient"
 import type { PvpTeamsSaveState } from "../services/PvpTeamsContext"
 import {
 	removeTeamTrialsPlan, saveTeamTrialsLineup, saveTeamTrialsPlan, teamTrialsKeys, useTeamTrialsLineups,
@@ -70,6 +80,8 @@ export interface TrialsLineupsState {
 	/** Every planned runner on the account, every race. */
 	plans: readonly TrialsPlannedRunner[]
 	saveState: PvpTeamsSaveState
+	/** The server's sentence for each plan it refused, by key, until she saves. */
+	refusals: ReadonlyMap<string, string>
 	/** Replace one lineup and schedule its save. */
 	setLineup: (kind: TrialsLineupKind, races: TrialsRaces) => void
 	/** Apply one edit to the lineups and plans together, and schedule what changed. */
@@ -91,6 +103,13 @@ interface SaveBox {
 /** A fresh key for a plan the page makes (the server upserts by it). */
 const newKey = () => crypto.randomUUID()
 
+const NO_REFUSALS: ReadonlyMap<string, string> = new Map()
+
+/** The plan keys a lineup's slots name. */
+function namedPlans(races: TrialsRaces): string[] {
+	return Object.values(races).flatMap((slots) => slots.flatMap((slot) => (slot?.planned_runner != null ? [slot.planned_runner] : [])))
+}
+
 export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 	const client = useQueryClient()
 	const query = useTeamTrialsLineups(enabled)
@@ -107,6 +126,15 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 	const [edited, setEdited] = useState<{ lineups: TrialsLineups; plans: readonly TrialsPlannedRunner[] } | null>(null)
 	const shown = edited ?? loaded
 	const [requestState, setRequestState] = useState<"idle" | "saving" | "saved" | "error">("idle")
+	// Refused plans (the header). A ref for the saver, which runs between renders, and state to draw.
+	const refused = useRef(new Map<string, string>())
+	const [refusals, setRefusals] = useState<ReadonlyMap<string, string>>(NO_REFUSALS)
+	const setRefused = useCallback((key: string, sentence: string | null) => {
+		if (sentence === null ? !refused.current.has(key) : refused.current.get(key) === sentence) return
+		if (sentence === null) refused.current.delete(key)
+		else refused.current.set(key, sentence)
+		setRefusals(new Map(refused.current))
+	}, [])
 
 	// One box, so the leave-the-page flush below can hold it without reading a ref in a cleanup.
 	const box = useRef<SaveBox>({ lineups: shown.lineups, plans: shown.plans, dirty: new Set(), dirtyPlans: new Set(), gone: new Set() })
@@ -137,31 +165,52 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 		state.dirtyPlans.clear()
 		state.dirty.clear()
 		state.gone.clear()
+		// The plans answered (saved, or refused and held), so a failure part way re-queues only the rest.
+		const sentPlans = new Set<string>()
 		try {
 			for (const key of keys) {
 				const plan = state.plans.find((each) => each.key === key)
+				sentPlans.add(key)
 				// Removed since it was edited: its DELETE is owed instead.
 				if (!plan) continue
-				const saved = await saveTeamTrialsPlan(plan)
-				cache((old) => ({ ...old, planned_runners: [...(old.planned_runners ?? []).filter((each) => each.key !== key), saved] }))
+				try {
+					const saved = await saveTeamTrialsPlan(plan)
+					cache((old) => ({ ...old, planned_runners: [...(old.planned_runners ?? []).filter((each) => each.key !== key), saved] }))
+					setRefused(key, null)
+				} catch (error) {
+					// The rules turned her down: held in her column (the header), not re-sent as is.
+					if (error instanceof HttpError && error.status === 400) setRefused(key, error.message)
+					else {
+						sentPlans.delete(key)
+						throw error
+					}
+				}
 			}
+			// The plans the server holds now (the cached GET is written on every success).
+			const stored = new Set((client.getQueryData<TrialsLineupsPayload>(teamTrialsKeys.lineups)?.planned_runners ?? []).map((plan) => plan.key))
 			for (const kind of kinds) {
+				// It names a plan the server has never stored (one it refused): it waits for her.
+				if (namedPlans(state.lineups[kind]).some((key) => !stored.has(key))) {
+					state.dirty.add(kind)
+					continue
+				}
 				const saved = await saveTeamTrialsLineup(kind, state.lineups[kind])
 				cache((old) => ({ ...old, [kind]: saved }))
 			}
 			for (const key of gone) {
 				await removeTeamTrialsPlan(key)
+				setRefused(key, null)
 				cache((old) => ({ ...old, planned_runners: (old.planned_runners ?? []).filter((each) => each.key !== key) }))
 			}
 		} catch (error) {
 			// Still owed: the next change sends everything since. Every write is
 			// an upsert or a delete, so sending one twice does no harm.
-			for (const key of keys) state.dirtyPlans.add(key)
+			for (const key of keys) if (!sentPlans.has(key)) state.dirtyPlans.add(key)
 			for (const kind of kinds) state.dirty.add(kind)
 			for (const key of gone) state.gone.add(key)
 			throw error
 		}
-	}, [cache])
+	}, [cache, client, setRefused])
 
 	/** Queue a flush behind the one before it. */
 	const enqueue = useCallback(() => {
@@ -175,7 +224,8 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 		setRequestState("saving")
 		try {
 			await enqueue()
-			setRequestState("saved")
+			// A refused plan (shown in her column) or a lineup waiting for her: not everything is saved.
+			setRequestState(refused.current.size > 0 || box.current.dirty.size > 0 ? "error" : "saved")
 		} catch (error) {
 			setRequestState("error")
 			toast.error(failureText(error, "Your lineup wasn't saved."))
@@ -240,6 +290,7 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 		lineups: shown.lineups,
 		plans: shown.plans,
 		saveState: timerIsGoing ? "pending" : requestState,
+		refusals,
 		setLineup,
 		commit,
 		retry: () => void query.refetch(),

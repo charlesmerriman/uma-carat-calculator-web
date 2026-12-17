@@ -44,6 +44,7 @@ import { plansByKey } from "../../utils/teamTrialsPlans"
 import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PvpEarlyAccess } from "../pvp/PvpEarlyAccess"
+import type { DeckCatalogue } from "./PlannedRunnerColumn"
 import { TrialsBar } from "./TrialsBar"
 import { TrialsPlanner } from "./TrialsPlanner"
 
@@ -64,6 +65,7 @@ export function TeamTrialsPage() {
 
 const NO_SKILLS = new Map<number, CatalogueSkill>()
 const NO_UMAS: CatalogueUma[] = []
+const NO_CARDS: DeckCatalogue = { list: [], byId: new Map() }
 
 /** The four reads. The planner draws once all of them are in. */
 function TrialsLoader() {
@@ -83,6 +85,11 @@ function TrialsLoader() {
 		}
 	}, [catalogue, veterans.data, saved.plans])
 
+	// The support cards, for a plan's deck on a race page.
+	const cards = useMemo<DeckCatalogue>(
+		() => (catalogue.status === "ready" ? { list: catalogue.catalogue.support_cards, byId: catalogue.cardsById } : NO_CARDS),
+		[catalogue]
+	)
 	// The catalogue by the game's ids, for a race page's decks and parents.
 	const byGameId = useMemo<GameIdIndex | null>(() => (catalogue.status === "ready" ? gameIdIndex(catalogue.catalogue) : null), [catalogue])
 
@@ -132,9 +139,11 @@ function TrialsLoader() {
 			veterans={veterans.data}
 			umas={catalogue.status === "ready" ? catalogue.catalogue.umas : NO_UMAS}
 			skillsById={catalogue.status === "ready" ? catalogue.skillsById : NO_SKILLS}
+			cards={cards}
 			byGameId={byGameId}
 			lineups={saved.lineups}
 			plans={saved.plans}
+			refusals={saved.refusals}
 			saveState={saved.saveState}
 			className={className}
 			onLineup={saved.setLineup}

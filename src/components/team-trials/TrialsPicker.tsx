@@ -24,16 +24,21 @@
  *
  * Veterans are added and edited on the Collection page, only picked here
  * (the site's rule: manage there, pick elsewhere).
+ *
+ * `ParentPicker` (PR 5.5) is the same window for one of a plan's two
+ * parents: the player's veterans, or any outfit with no veteran linked.
  */
 
 import { useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Check, Search } from "lucide-react"
+import { Check, Search, Trash2 } from "lucide-react"
 import type { CatalogueUma } from "../../types/pvpTeam"
-import type { TeamTrialsRules, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
+import type {
+	TeamTrialsRules, TrialsPlace, TrialsPlannedParent, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
+} from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import { newSlot, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
-import { heldBy } from "../../utils/teamTrialsPlans"
+import { heldBy, sameCharacter } from "../../utils/teamTrialsPlans"
 import { bestStyle, formatPoints, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
@@ -124,7 +129,7 @@ export function TrialsPicker({ rules, book, veterans, races, race: raceKey, plac
 					My veterans<small>{veterans.length}</small>
 				</button>
 				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
-					Plan ahead<small>no veteran needed</small>
+					Plan ahead
 				</button>
 			</div>
 			{tab === "mine" ? (
@@ -294,7 +299,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 										{cardExtra?.(row)}
 									</span>
 								</span>
-								{where && <Chip tone="info">In {trialsRace(where.race).label} now, she would move</Chip>}
+								{where && <Chip tone="info">In {trialsRace(where.race).label} now</Chip>}
 								<AptitudeRow apt={veteran.apt} race={race} style={style} />
 							</button>
 							{cardAction?.(row)}
@@ -302,7 +307,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 					)
 				})}
 			</ul>
-			{rows.length === 0 && <p className="g-empty">No veteran fits. Try turning a filter off.</p>}
+			{rows.length === 0 && <p className="g-empty">None fit the filters</p>}
 			{rows.length > shown && (
 				<div className="g-center g-pick__more">
 					<GameButton small onClick={() => setShown(shown + PAGE)}>
@@ -336,7 +341,7 @@ function RacePlans({ book, race, races, place, plans, query, onPick }: {
 	})
 	return (
 		<>
-			<h3 className="g-sub">Your {race.label} plans</h3>
+			<h3 className="g-sub">{race.label} plans</h3>
 			<ul className="g-pick__list">
 				{shown.map((plan) => {
 					const uma = book.umasById.get(plan.uma)
@@ -360,14 +365,14 @@ function RacePlans({ book, race, races, place, plans, query, onPick }: {
 										)}
 									</span>
 								</span>
-								{at && !here && <Chip tone="info">In slot {at.index + 1} now, she would move</Chip>}
+								{at && !here && <Chip tone="info">In slot {at.index + 1} now</Chip>}
 								{uma && <AptitudeRow apt={uma.apt} race={race} style={plan.style} />}
 							</button>
 						</li>
 					)
 				})}
 			</ul>
-			{shown.length === 0 && <p className="g-empty">No plan by that name.</p>}
+			{shown.length === 0 && <p className="g-empty">No match</p>}
 		</>
 	)
 }
@@ -428,7 +433,6 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 										<span className="g-vet__text">
 											<b title={uma.name}>{uma.name}</b>
 											<small>{uma.title ? `${styleLabel(style)} · ${uma.title}` : styleLabel(style)}</small>
-											<Chip tone="plan">No veteran yet</Chip>
 										</span>
 									</span>
 									<AptitudeRow apt={uma.apt} race={race} style={style} />
@@ -437,7 +441,7 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 						)
 					})}
 				</ul>
-				{umas.length === 0 && <p className="g-empty">No uma by that name.</p>}
+				{umas.length === 0 && <p className="g-empty">No match</p>}
 				{umas.length > shown && (
 					<div className="g-center g-pick__more">
 						<GameButton small onClick={() => setShown(shown + PAGE)}>
@@ -453,4 +457,140 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 /** One scroll area around what it holds when `whole`, else nothing around it. */
 function Scroll({ whole, children }: { whole: boolean; children: ReactNode }) {
 	return whole ? <div className="g-pick__scroll">{children}</div> : <>{children}</>
+}
+
+/**
+ * One of a plan's two parents (PR 5.5): "My veterans", a parent the player
+ * has trained (linked, so her sparks count toward the stars), or "Any uma",
+ * an outfit alone (a friend's veteran, or one not trained yet).
+ *
+ * What the server would refuse is never offered (team_trials_plans.py):
+ * the runner's own character, in any outfit, on both lists, and on My
+ * veterans the veteran already picked as the other parent. Two parents of
+ * one character are fine, so the other parent's outfit stays. Every outfit in
+ * the catalogue can be trained (pvp_catalogue sends trainees only).
+ *
+ * Sorted the Collection's way (newest first) and by name: a parent is picked
+ * for her sparks, which the list rows don't carry, so there is no figure to
+ * rank by. Opens on My veterans when there are any; not remembered, so the
+ * slot picker's remembered tab is left alone.
+ */
+export function ParentPicker({ book, runner, position, current, otherVeteran, onPick, onRemove, onClose }: {
+	book: TrialsBook
+	/** The planned runner. */
+	runner: CatalogueUma
+	position: 1 | 2
+	/** The parent there now, if any (Remove empties it). */
+	current: TrialsPlannedParent | undefined
+	/** The other parent's veteran: one veteran is never both parents. */
+	otherVeteran: number | null
+	onPick: (parent: Pick<TrialsPlannedParent, "uma" | "trained_uma">) => void
+	onRemove: () => void
+	onClose: () => void
+}) {
+	const nicknames = useCharacterNicknames()
+	const [query, setQuery] = useState("")
+	const [shown, setShown] = useState(PAGE)
+	const text = query.trim().toLowerCase()
+	const found = (uma: CatalogueUma, ...more: Array<string | null | undefined>) =>
+		!text ||
+		[uma.name, uma.title, ...more].some((field) => lower(field).includes(text)) ||
+		nameMatches(query, ...nicknamesOf(uma.character_id, nicknames))
+
+	const veterans = useMemo(
+		() =>
+			[...book.veteransById.values()].flatMap((veteran) => {
+				const uma = book.umasById.get(veteran.uma)
+				return uma && !sameCharacter(uma, runner) && veteran.id !== otherVeteran ? [{ veteran, uma }] : []
+			}),
+		[book, runner, otherVeteran]
+	)
+	const umas = useMemo(
+		() => [...book.umasById.values()].filter((uma) => !sameCharacter(uma, runner)).sort((a, b) => a.name.localeCompare(b.name)),
+		[book, runner]
+	)
+	const [chosen, setChosen] = useState<PickerTab | null>(null)
+	const tab: PickerTab = chosen ?? (veterans.length > 0 ? "mine" : "plan")
+	const choose = (next: PickerTab) => {
+		setChosen(next)
+		setShown(PAGE)
+	}
+	const vetRows = veterans.filter(({ veteran, uma }) => found(uma, veteran.label, veteran.memo))
+	const umaRows = umas.filter((uma) => found(uma))
+	const rows = tab === "mine" ? vetRows.length : umaRows.length
+
+	return (
+		<GameWindow
+			title={`${runner.name} · Parent ${position}`}
+			wide
+			onClose={onClose}
+			foot={
+				current && (
+					<GameButton icon={Trash2} small onClick={onRemove}>
+						Remove
+					</GameButton>
+				)
+			}
+		>
+			<div className="g-seg g-seg--tabs" role="tablist">
+				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
+					My veterans<small>{veterans.length}</small>
+				</button>
+				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
+					Any uma
+				</button>
+			</div>
+			<div className="g-pick__bar">
+				<SearchBox label={tab === "mine" ? "Search veterans" : "Search umas"} hint={tab === "mine" ? "Search a name, label or memo" : "Search an uma"} value={query} onChange={setQuery} />
+			</div>
+			<ul className="g-pick__list">
+				{tab === "mine"
+					? vetRows.slice(0, shown).map(({ veteran, uma }) => {
+							const tag = veteran.label || veteran.memo
+							const here = current?.trained_uma === veteran.id
+							return (
+								<li key={veteran.id}>
+									<button type="button" className="g-vet" aria-pressed={here} onClick={() => onPick({ uma: uma.id, trained_uma: veteran.id })}>
+										<span className="g-vet__top">
+											<RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} grade={gradeLabel(veteran.rank_grade)} />
+											<span className="g-vet__text">
+												<b title={uma.name}>{uma.name}</b>
+												{uma.title && <small>{uma.title}</small>}
+												{tag && <small>{tag}</small>}
+												{veteran.is_borrowed && <Chip>Borrowed</Chip>}
+											</span>
+										</span>
+									</button>
+								</li>
+							)
+						})
+					: umaRows.slice(0, shown).map((uma) => {
+							const here = current != null && current.trained_uma == null && current.uma === uma.id
+							return (
+								<li key={uma.id}>
+									<button type="button" className="g-vet" aria-pressed={here} onClick={() => onPick({ uma: uma.id, trained_uma: null })}>
+										<span className="g-vet__top">
+											<RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} />
+											<span className="g-vet__text">
+												<b title={uma.name}>{uma.name}</b>
+												{uma.title && <small>{uma.title}</small>}
+											</span>
+										</span>
+									</button>
+								</li>
+							)
+						})}
+			</ul>
+			{rows === 0 && (
+				<p className="g-empty">{tab === "mine" && veterans.length === 0 ? "None" : "No match"}</p>
+			)}
+			{rows > shown && (
+				<div className="g-center g-pick__more">
+					<GameButton small onClick={() => setShown(shown + PAGE)}>
+						Show more
+					</GameButton>
+				</div>
+			)}
+		</GameWindow>
+	)
 }
