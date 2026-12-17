@@ -23,7 +23,26 @@
  *   fans, scenario_id, running_style (1 front, 2 pace, 3 late, 4 end)
  */
 
+import type { CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { SparkKind, SparkName } from "../types/trainedUma"
+
+/**
+ * The catalogue by the GAME's ids: her lineage names outfits, and her deck
+ * cards, by those. Built once per page from the team builder's catalogue
+ * (`gameIdIndex`); the Collection's veteran card and the Team Trials race page
+ * both read a veteran's deck and parents through it.
+ */
+export interface GameIdIndex {
+	umas: ReadonlyMap<number, CatalogueUma>
+	cards: ReadonlyMap<number, CatalogueSupportCard>
+}
+
+/** The catalogue's umas and support cards by their game id. A row with no game id is left out. */
+export function gameIdIndex(catalogue: { umas: CatalogueUma[]; support_cards: CatalogueSupportCard[] }): GameIdIndex {
+	const byGame = <T extends { game_id?: number | null }>(rows: T[]) =>
+		new Map(rows.flatMap((row) => (row.game_id ? [[row.game_id, row] as const] : [])))
+	return { umas: byGame(catalogue.umas), cards: byGame(catalogue.support_cards) }
+}
 
 export interface Spark extends SparkName {
 	id: number

@@ -6,6 +6,7 @@ import fixture from "./fixtures/teamTrialsMatch.json"
 import rarities from "./fixtures/teamTrialsMatchSkills.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import { trialsMatchMemory } from "../services/trialsMatchStore"
+import { resetPinsForTests } from "../services/trialsPinStore"
 import type { StoredMatch, TrialsLineupsPayload, TrialsMatchPost, TrialsRaceKey, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
@@ -141,6 +142,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals()
+	// Pins live on the device: one test's pin must not show on the next test's page.
+	resetPinsForTests()
 })
 
 function show() {
@@ -251,9 +254,9 @@ describe("reading a match file", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Show all 15" }))
 		expect(screen.getAllByRole("region").filter((region) => region.classList.contains("g-review"))).toHaveLength(15)
 
-		// "Plan a stronger one": her Goal slot becomes the same uma, stronger, and the Goal board opens on her.
+		// "Plan a stronger one": her Goal slot becomes the same uma, stronger, and her race's page opens on the Goal.
 		fireEvent.click(within(cards[0]).getByRole("button", { name: "Plan a stronger one" }))
-		expect(await screen.findByRole("complementary", { name: /Dirt · Slot 1/ })).toBeInTheDocument()
+		expect(await screen.findByRole("region", { name: /Dirt · Slot 1/ })).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: "Goal lineup" })).toHaveAttribute("aria-pressed", "true")
 		await waitFor(() => expect(puts.some((put) => put.kind === "goal")).toBe(true), { timeout: 4000 })
 		const goal = puts.filter((put) => put.kind === "goal").at(-1)!
@@ -380,7 +383,7 @@ describe("match averages on the board", () => {
 		runners: [{ race, position: 1, card: 1, uma: 1, trained_uma: 1, import_key: importKey, style: "front", place: 2, score, base: score }],
 	})
 
-	it("shows each veteran's average and match count, and her figures in her window", async () => {
+	it("shows each veteran's average and match count, and her figures on her race's page", async () => {
 		const races = emptyRaces()
 		races.medium = [newSlot(1, "front", 1), newSlot(2, "pace", 2), null]
 		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
@@ -401,9 +404,9 @@ describe("match averages on the board", () => {
 		// Her team-mate has no stored match.
 		expect(screen.getByRole("button", { name: /^Medium slot 2:/ })).toHaveTextContent("No matches")
 
-		// Her window lists the full figures.
+		// Her race's page lists the full figures.
 		fireEvent.click(first)
-		const side = await screen.findByRole("complementary", { name: /Medium · Slot 1/ })
+		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
 		expect(within(side).getByText("Her matches")).toBeInTheDocument()
 		const line = (name: string) => within(side).getByText(name).closest("li")
 		expect(line("Average")).toHaveTextContent("45,000")
@@ -413,9 +416,12 @@ describe("match averages on the board", () => {
 		expect(line("Average place")).toHaveTextContent("2")
 		expect(line("Top of her race")).toHaveTextContent("2 of 2")
 
-		// Off again: her usual figure is back.
-		fireEvent.click(toggle)
-		expect(first).not.toHaveTextContent("2 matches")
+		// Back on the board, the switch is as it was; off again, her usual figure is back.
+		fireEvent.click(screen.getByRole("button", { name: "Board" }))
+		const again = await screen.findByRole("button", { name: /Match averages/ })
+		expect(again).toHaveAttribute("aria-pressed", "true")
+		fireEvent.click(again)
+		expect(screen.getByRole("button", { name: /^Medium slot 1:/ })).not.toHaveTextContent("2 matches")
 	})
 
 	it("reads like a receipt: count then average in each slot, the column's sum in its foot, the team's in a pill", async () => {
@@ -459,5 +465,75 @@ describe("match averages on the board", () => {
 		expect(within(medium).getByTitle("What Medium adds to Team Rank")).toHaveTextContent(rating ?? "")
 		expect(within(medium).queryByTitle("Medium: the averages added up")).not.toBeInTheDocument()
 		expect(screen.getAllByText("Match averages").every((label) => label.closest("button"))).toBe(true)
+	})
+})
+
+describe("a race's page: who ran it before", () => {
+	/** A stored match: each runner is [game id for the veteran, race, her points], with `uma` as the server links it. */
+	const storedMatch = (id: number, playedAt: string, runners: Array<[number, TrialsRaceKey, number, number | null]>): StoredMatch => ({
+		id, played_at: playedAt, week_start: "2026-12-07", score: 900000, victory: 0, races_won: 3, won_races: [], support: 0, class_name: "Class 6",
+		runners: runners.map(([importKey, race, score, uma], at) => ({
+			race, position: at + 1, card: 1, uma, trained_uma: null, import_key: importKey, style: "front", place: 2, score, base: score,
+		})),
+	})
+	const key = (at: number) => VETERANS[at].import_key as number
+	/** Medium holds veterans 0 and 1. Veteran 2 ran Medium before; so did a veteran since deleted (game id 999, uma 5). */
+	const setUp = () => {
+		const races = emptyRaces()
+		races.medium = [newSlot(1, "front", 1), newSlot(2, "pace", 2), null]
+		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+		stored = [
+			storedMatch(2, "2026-12-10T10:00:00Z", [[key(0), "medium", 40000, 1], [key(2), "medium", 52000, 3], [key(3), "sprint", 61000, 4]]),
+			storedMatch(1, "2026-12-09T10:00:00Z", [[key(2), "medium", 48000, 3], [999, "medium", 30000, 5]]),
+		]
+	}
+	const openMedium = async () => {
+		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
+		return screen.findByRole("region", { name: "Ran it before" })
+	}
+
+	it("lists every veteran with figures here who is not running it now, best average first", async () => {
+		setUp()
+		show()
+		const past = await openMedium()
+		const rows = await within(past).findAllByRole("listitem")
+		// Veteran 0 runs Medium now, and veteran 3's figures are Sprint's: neither is listed.
+		expect(rows).toHaveLength(2)
+		expect(rows[0]).toHaveTextContent(UMAS[2].name)
+		expect(rows[0]).toHaveTextContent("2 matches · best 52,000")
+		expect(rows[0]).toHaveTextContent("50,000")
+		// A veteran no longer in the Collection keeps her figures, named from the stored match.
+		expect(rows[1]).toHaveTextContent(UMAS[4].name)
+		expect(rows[1]).toHaveTextContent("30,000")
+	})
+
+	it("pins one beside the runners, keeps the pin on the device, and unpins her", async () => {
+		setUp()
+		const { unmount } = show()
+		const past = await openMedium()
+		fireEvent.click(await within(past).findByRole("button", { name: `Pin ${UMAS[2].name} to compare` }))
+		const column = screen.getByRole("region", { name: `${UMAS[2].name}, ran Medium before` })
+		expect(within(column).getByText("Her matches")).toBeInTheDocument()
+		expect(within(column).getByText("Average").closest("li")).toHaveTextContent("50,000")
+		// On a phone she is one more runner tab.
+		expect(within(screen.getByRole("tablist", { name: "Medium runners" })).getByRole("tab", { name: UMAS[2].name })).toBeInTheDocument()
+		expect(JSON.parse(localStorage.getItem("uma-team-trials-pins") ?? "{}")).toEqual({ medium: [key(2)] })
+
+		// Kept on the device: a fresh page shows her pinned.
+		unmount()
+		show()
+		await openMedium()
+		const kept = await screen.findByRole("region", { name: `${UMAS[2].name}, ran Medium before` })
+		fireEvent.click(within(kept).getByRole("button", { name: "Unpin" }))
+		expect(screen.queryByRole("region", { name: `${UMAS[2].name}, ran Medium before` })).not.toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Ran it before" })).getByRole("button", { name: `Pin ${UMAS[2].name} to compare` })).toHaveAttribute("aria-pressed", "false")
+	})
+
+	it("says so when nobody else has run the race", async () => {
+		setUp()
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
+		fireEvent.click(screen.getByRole("link", { name: /^Long/ }))
+		expect(await within(screen.getByRole("region", { name: "Ran it before" })).findByText("No other veteran has matches in Long.")).toBeInTheDocument()
 	})
 })

@@ -33,7 +33,7 @@ import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow } from "./gamePieces"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 
-export function TrialsSlot({ rules, book, race, index, slot, goal, shared, pressed, change, average, onOpen }: {
+export function TrialsSlot({ rules, book, race, index, slot, goal, shared, change, average, onOpen }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	race: TrialsRace
@@ -43,8 +43,6 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 	goal: boolean
 	/** Another of this race's runners is on her strategy. */
 	shared: boolean
-	/** Her window is open. */
-	pressed: boolean
 	/** On the Goal: what this slot changes against the Current lineup's ("+1,200", "Changed"), or null. */
 	change?: string | null
 	/** With match averages on: her figures in this race, or null for none. Undefined draws her usual figure. */
@@ -54,7 +52,7 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 	if (!slot) {
 		return (
 			<li>
-				<button type="button" className="g-slot" aria-pressed={pressed} aria-label={`${race.label} slot ${index + 1}, empty`} onClick={onOpen}>
+				<button type="button" className="g-slot" aria-label={`${race.label} slot ${index + 1}, empty`} onClick={onOpen}>
 					<EmptyPortrait ace={index === 0} />
 					<span className="g-name">Add a veteran</span>
 					<span className="g-figrow" />
@@ -87,7 +85,6 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 				type="button"
 				className="g-slot"
 				data-changed={change ? "" : undefined}
-				aria-pressed={pressed}
 				aria-label={`${race.label} slot ${index + 1}: ${name}, ${styleLabel(slot.style)}`}
 				onClick={onOpen}
 			>

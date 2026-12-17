@@ -3,9 +3,9 @@
  * (utils/teamTrialsStats.ts): matches, average, median, best, lowest, her
  * average place, and how often her points before bonuses topped her race.
  *
- * Self-contained on purpose. It sits in the slot window today (through its
- * `extra`), and the race page per distance (notes/team-trials-plan-2.md,
- * PR 4) will take it as it is when that page replaces the window. It reads
+ * Self-contained on purpose. It sat in the slot window first and moved, as it
+ * was, to each runner's column on the race page per distance (RacePage.tsx;
+ * notes/team-trials-plan-2.md, PR 4) when that page replaced the window. It reads
  * nothing but its one prop: the caller looks her figures up by the game's id
  * for the veteran and the race, never by slot.
  */
