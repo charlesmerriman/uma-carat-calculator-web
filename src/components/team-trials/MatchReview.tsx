@@ -146,6 +146,8 @@ export function MatchReview({ match, rows, current, onStronger, onOpen }: {
 					<span>
 						{match.won} of {RACES_PER_MATCH} races won
 					</span>
+					{/* The five race figures beside this don't hold Victory, so the sum would look wrong without it. */}
+					{match.victory > 0 && <span>Victory +{formatPoints(match.victory)}</span>}
 				</div>
 				<ol className="g-match__races">
 					{TRIALS_RACES.map((race) => {

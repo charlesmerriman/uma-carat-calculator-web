@@ -499,6 +499,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 			{rulesOpen && <RulesWindow rules={rules} onClose={() => setRulesOpen(false)} />}
 			{readingMatch && (
 				<MatchFileWindow
+					rules={rules}
 					book={matchFile.matchBook}
 					log={log.data ?? null}
 					logged={matchFile.logged}

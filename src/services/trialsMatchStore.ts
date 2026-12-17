@@ -52,7 +52,9 @@ function read(): TrialsMatchMemory | null {
 		if (typeof parsed !== "object" || parsed === null) return null
 		const memory = parsed as Partial<TrialsMatchMemory>
 		if (typeof memory.owner !== "string") return null
-		return { owner: memory.owner, match: memory.match ?? null, filled: memory.filled ?? null, logged: Array.isArray(memory.logged) ? memory.logged : [] }
+		// A match remembered before the Victory line was read has no `victory`: it reads as 0 until the file is read again.
+		const match = memory.match ? { ...memory.match, victory: memory.match.victory ?? 0 } : null
+		return { owner: memory.owner, match, filled: memory.filled ?? null, logged: Array.isArray(memory.logged) ? memory.logged : [] }
 	} catch {
 		// Storage blocked or a hand-edited value: nothing remembered.
 		return null

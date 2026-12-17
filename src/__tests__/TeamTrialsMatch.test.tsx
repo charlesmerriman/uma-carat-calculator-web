@@ -109,7 +109,7 @@ async function readMatch(): Promise<HTMLElement> {
 	fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
 	const window = screen.getByRole("dialog", { name: "Read a match file" })
 	fireEvent.change(within(window).getByLabelText("Choose a match file"), { target: { files: [matchFile()] } })
-	await within(window).findByText("881,171")
+	await within(window).findByText("905,945")
 	return screen.getByRole("dialog", { name: "Read a match file" })
 }
 
@@ -131,7 +131,7 @@ describe("reading a match file", () => {
 			expect(within(window).getByRole("checkbox", { name: new RegExp(label) })).toBeChecked()
 		}
 		// The match was played in the week of 7 December, which has nothing logged.
-		expect(within(window).getByText("It becomes the best for the week of 2026/12/7: 881,171.")).toBeInTheDocument()
+		expect(within(window).getByText("It becomes the best for the week of 2026/12/7: 905,945.")).toBeInTheDocument()
 	})
 
 	it("fills the lineup, logs the match and keeps it for Train next, then puts the lineup back on Undo", async () => {
@@ -143,7 +143,7 @@ describe("reading a match file", () => {
 		await waitFor(() => expect(weekPuts).toHaveLength(1))
 		expect(weekPuts[0]).toEqual({
 			week: "2026-12-07",
-			row: { class_name: "Class 6", best_score: 881171, races_won: 4, matches: 1, top_uma: 10, top_score: 67740, ended: "" },
+			row: { class_name: "Class 6", best_score: 905945, races_won: 4, matches: 1, top_uma: 10, top_score: 67740, ended: "" },
 		})
 		// The board: all fifteen placed, and one notice saying which match did it.
 		expect(await screen.findByText(/^Lineup filled from your match of 2026\/12\/11, /)).toBeInTheDocument()
@@ -165,7 +165,7 @@ describe("reading a match file", () => {
 		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
 
 		expect(screen.getByRole("button", { name: "From your last match" })).toHaveAttribute("aria-pressed", "true")
-		expect(screen.getByRole("region", { name: "The match" })).toHaveTextContent("881,171")
+		expect(screen.getByRole("region", { name: "The match" })).toHaveTextContent("905,945")
 		// Six cards to start, the lowest scorer first: the plan's worked example.
 		const cards = screen.getAllByRole("region").filter((region) => region.classList.contains("g-review"))
 		expect(cards).toHaveLength(6)
@@ -209,15 +209,15 @@ describe("reading a match file", () => {
 
 	it("counts a lower match without replacing the week's best", async () => {
 		weeks = [{
-			week_start: "2026-12-07", class_name: "Class 6", best_score: 900000, races_won: 5, matches: 2,
+			week_start: "2026-12-07", class_name: "Class 6", best_score: 950000, races_won: 5, matches: 2,
 			top_uma: 1, top_score: 70000, ended: "stayed", updated_at: "2026-12-08T00:00:00Z",
 		}]
 		show()
 		const window = await readMatch()
-		expect(await within(window).findByText("The best for the week of 2026/12/7 stays 900,000.")).toBeInTheDocument()
+		expect(await within(window).findByText("The best for the week of 2026/12/7 stays 950,000.")).toBeInTheDocument()
 		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
 		await waitFor(() => expect(weekPuts).toHaveLength(1))
-		expect(weekPuts[0].row).toMatchObject({ best_score: 900000, races_won: 5, matches: 3, top_uma: 1, ended: "stayed" })
+		expect(weekPuts[0].row).toMatchObject({ best_score: 950000, races_won: 5, matches: 3, top_uma: 1, ended: "stayed" })
 	})
 
 	it("places a runner who is not in the Collection as a plan, and says so first", async () => {
