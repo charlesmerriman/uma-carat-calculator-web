@@ -1,13 +1,14 @@
 /**
  * The Team Trials planner's routes: the game's rule tables (public), a
- * signed-in player's two lineups, their weekly log and their stored matches.
+ * signed-in player's two lineups and planned runners, their weekly log and
+ * their stored matches.
  * Shapes and refusals: backend/docs/api-reference.md ("/team-trials/rules",
- * "/team-trials/lineups", "/team-trials/weeks", "/team-trials/matches").
+ * "/team-trials/lineups", "/team-trials/planned-runners", "/team-trials/weeks", "/team-trials/matches").
  * Raw Responses, like the other fetch modules; services/teamTrialsQueries.ts
  * reads them.
  */
 import { authHeaders } from "./authToken"
-import type { TrialsLineupKind, TrialsMatchPost, TrialsRaces, TrialsWeekInput } from "../types/teamTrials"
+import type { TrialsLineupKind, TrialsMatchPost, TrialsPlannedRunnerInput, TrialsRaces, TrialsWeekInput } from "../types/teamTrials"
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -36,6 +37,23 @@ export function teamTrialsLineupPut(kind: TrialsLineupKind, races: TrialsRaces):
 		headers: jsonHeaders(),
 		body: JSON.stringify({ races }),
 	})
+}
+
+/**
+ * Create or replace one planned runner, WHOLE (its cards and parents too).
+ * `key` is the page's own UUID: a retried PUT updates the same row.
+ */
+export function teamTrialsPlanPut(key: string, plan: TrialsPlannedRunnerInput): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/planned-runners/${key}`, {
+		method: "PUT",
+		headers: jsonHeaders(),
+		body: JSON.stringify(plan),
+	})
+}
+
+/** Remove one planned runner. Refused (400) while a slot in either lineup holds her. */
+export function teamTrialsPlanDelete(key: string): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/planned-runners/${key}`, { method: "DELETE", headers: jsonHeaders() })
 }
 
 export function teamTrialsWeeksFetch(): Promise<Response> {

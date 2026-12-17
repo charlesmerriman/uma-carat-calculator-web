@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { ALL_A, BLANK, RULES, makeBook, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import {
-	emptyRaces, isEmpty, makeAce, newSlot, normaliseRaces, placeRunner, placedCount, removeRunner, sameRaces, setStyle,
-	setTargets, sharedStyles, slotRating, slotSubject, teamRating, whereOnTeam,
+	emptyRaces, goalMode, isEmpty, makeAce, newSlot, normaliseRaces, placeRunner, placedCount, removeRunner, sameRaces, sameSlot,
+	setStyle, setTargets, sharedStyles, slotRating, slotSubject, teamRating, whereOnTeam,
 } from "../utils/teamTrialsLineup"
+import { newPlan, planSlot, plansByKey, settlePlans } from "../utils/teamTrialsPlans"
 import { trialsRace } from "../utils/teamTrialsRating"
 
 /**
@@ -192,12 +193,57 @@ describe("normaliseRaces", () => {
 
 	it("keeps only the fields a save sends: the server's old target letters are dropped", () => {
 		const wire = { uma: 3, style: "pace" as const, trained_uma: 13, target_score: 12000, retrain: true, target_distance: 8, target_surface: 7, target_style: null }
-		expect(normaliseRaces({ medium: [wire] }).medium[0]).toEqual({ uma: 3, style: "pace", trained_uma: 13, target_score: 12000, retrain: true })
+		// A slot from before plans has no planned_runner: it reads as none.
+		expect(normaliseRaces({ medium: [wire] }).medium[0]).toEqual({ uma: 3, style: "pace", trained_uma: 13, target_score: 12000, retrain: true, planned_runner: null })
 	})
 
 	it("reads a slot with no retrain the old way: a veteran with a target is her stronger self", () => {
 		const old = { uma: 3, style: "pace" as const, trained_uma: 13, target_score: 12000 }
 		const races = normaliseRaces({ medium: [old, { ...old, target_score: null }, { ...old, trained_uma: null }] })
 		expect(races.medium.map((slot) => slot?.retrain)).toEqual([true, false, false])
+	})
+})
+
+describe("a slot that runs a planned runner", () => {
+	// Uma 4 planned for Medium with a target of 16,000; her slot's own target is null, as the server saves it.
+	const plan = newPlan([], { key: "p-medium", race: "medium", uma: 4, style: "late", target_score: 16000 })
+	const withPlans = { ...book, plansByKey: plansByKey([plan]) }
+
+	it("reads the plan's target, not the slot's", () => {
+		const subject = slotSubject(planSlot(plan), withPlans)
+		expect(subject.kind).toBe("plan")
+		expect(subject.plan?.key).toBe("p-medium")
+		expect(subject.target).toBe(16000)
+		// On the Goal she counts her plan's target: Medium A, Turf A, Late S 102%.
+		expect(slotRating(RULES, planSlot(plan), medium, withPlans, true)).toBe(16320)
+	})
+
+	it("reads its own target when the book doesn't know the plan", () => {
+		const slot = { ...planSlot(plan), target_score: 9000 }
+		expect(slotSubject(slot, book).target).toBe(9000)
+	})
+
+	it("is a different slot from the same uma with no plan, so the Goal reads it as someone else", () => {
+		const bare = newSlot(4, "late")
+		expect(sameSlot(planSlot(plan), bare)).toBe(false)
+		expect(sameSlot(planSlot(plan), { ...planSlot(plan) })).toBe(true)
+		const current = { ...emptyRaces(), medium: [bare, null, null] }
+		const goal = { ...emptyRaces(), medium: [planSlot(plan), null, null] }
+		expect(goalMode(goal.medium[0], current.medium[0])).toBe("else")
+	})
+
+	it("is copied into the new race when a trade carries her there, and the copy is slotted", () => {
+		// Uma 4 runs Medium on her plan; uma 1 runs Dirt. Putting uma 1 in Medium's place sends uma 4 to Dirt.
+		let races = { ...emptyRaces(), medium: [planSlot(plan), null, null] }
+		races = placeRunner(races, { race: "dirt", index: 0 }, newSlot(1, "front", 11), book)
+		races = placeRunner(races, { race: "medium", index: 0 }, newSlot(1, "front", 11), book)
+		// placeRunner itself only trades: she is in Dirt still pointing at her Medium plan.
+		expect(races.dirt[0]?.planned_runner).toBe("p-medium")
+		const settled = settlePlans(races, [plan], () => "p-dirt")
+		expect(settled.races.dirt[0]?.planned_runner).toBe("p-dirt")
+		expect(settled.plans.map((each) => [each.key, each.race, each.target_score])).toEqual([
+			["p-medium", "medium", 16000],
+			["p-dirt", "dirt", 16000],
+		])
 	})
 })

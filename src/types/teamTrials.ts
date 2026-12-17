@@ -95,6 +95,12 @@ export type TrialsLineupKind = "current" | "goal"
  * ALWAYS SENT: the server reads a save with no `retrain` key as an old tab's
  * and works it out from the target (views/team_trials.py).
  *
+ * `planned_runner` is the key of the planned runner the slot runs (below), or
+ * null. With one, the plan owns her style and target: the server saves the
+ * slot's `target_score` null and its style from the plan. ALWAYS SENT, like
+ * `retrain`: a save with no `planned_runner` key is an old tab's, and the
+ * server carries the old slot's plan over.
+ *
  * The server still stores and sends three target letters; the page stopped
  * reading and sending them (utils/teamTrialsLineup.ts normaliseRaces drops them).
  */
@@ -104,6 +110,7 @@ export interface TrialsSlot {
 	trained_uma: number | null
 	target_score: number | null
 	retrain: boolean
+	planned_runner: string | null
 }
 
 /** Every race's three places, in order: index 0 is the Ace. An empty place is null. */
@@ -122,8 +129,55 @@ export interface TrialsLineupPayload {
 	races: TrialsRaces
 }
 
-/** GET /team-trials/lineups: a kind never saved is null. */
-export type TrialsLineupsPayload = Record<TrialsLineupKind, TrialsLineupPayload | null>
+/** One card of a planned runner's deck. `slot` 1..6; 6 is the borrowed card. */
+export interface TrialsPlannedCard {
+	slot: number
+	support_card: number
+}
+
+/** One of a planned runner's two parents: an outfit, and optionally the player's own veteran of it. */
+export interface TrialsPlannedParent {
+	position: 1 | 2
+	uma: number
+	trained_uma: number | null
+}
+
+/**
+ * An uma the player plans for one race (notes/team-trials-plan-2.md, PR 5):
+ * the race page's bench. One list per account and race, shared by both
+ * lineups; a slot points at one by `key`.
+ *
+ * `key` is a UUID the PAGE makes (crypto.randomUUID), and a PUT to it is an
+ * upsert, so a plan made and slotted in one gesture needs no server id.
+ * `race` and `uma` are fixed once made. A PUT replaces the plan WHOLE, cards
+ * and parents included: always send back the ones loaded.
+ */
+export interface TrialsPlannedRunner {
+	key: string
+	race: TrialsRaceKey
+	uma: number
+	style: TrialsStyle
+	target_score: number | null
+	/** Her place on the race's bench. A new plan goes to the foot. */
+	order: number
+	updated_at: string
+	cards: TrialsPlannedCard[]
+	parents: TrialsPlannedParent[]
+}
+
+/** What a plan PUT sends (the server owns `key` from the path, `order` and `updated_at`). */
+export type TrialsPlannedRunnerInput = Pick<TrialsPlannedRunner, "race" | "uma" | "style" | "target_score" | "cards" | "parents">
+
+/**
+ * GET /team-trials/lineups: a kind never saved is null, and every planned
+ * runner on the account. `planned_runners` is read as optional: a cache
+ * written before the field, or a test, may not have it.
+ */
+export interface TrialsLineupsPayload {
+	current: TrialsLineupPayload | null
+	goal: TrialsLineupPayload | null
+	planned_runners?: TrialsPlannedRunner[]
+}
 
 /** How a finished week left the player's class. Blank while the week runs, or when nobody said. */
 export type TrialsWeekEnd = "" | "up" | "stayed" | "down"
