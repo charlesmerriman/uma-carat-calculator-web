@@ -65,6 +65,7 @@ import { GameButton, GameWindow } from "./gamePieces"
 import { MatchFileWindow } from "./MatchFileWindow"
 import { MatchReview } from "./MatchReview"
 import { RulesWindow, ScoreCheck } from "./ScoreCheck"
+import type { DeckCatalogue } from "./PlannedRunnerColumn"
 import { RacePage, type RaceMatches, type RacePageChange } from "./RacePage"
 import { TrainNext } from "./TrainNext"
 import { TrialsBar } from "./TrialsBar"
@@ -95,7 +96,7 @@ interface RaceState {
 /** `?race=` as one of the five races, or null for the board (an unknown key included). */
 const raceFromParam = (value: string | null): TrialsRaceKey | null => TRIALS_RACES.find((race) => race.key === value)?.key ?? null
 
-export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, byGameId, lineups, plans, saveState, className, onLineup, onCommit }: {
+export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, cards, byGameId, lineups, plans, refusals, saveState, className, onLineup, onCommit }: {
 	/** The account's handle: whose match the device remembers. */
 	owner: string
 	rules: TeamTrialsRules
@@ -104,11 +105,15 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	/** The catalogue's umas, in its own order: what Train next lists from. */
 	umas: CatalogueUma[]
 	skillsById: Map<number, CatalogueSkill>
+	/** The catalogue's support cards: a plan's deck. */
+	cards: DeckCatalogue
 	/** The catalogue by the game's ids: a race page's decks and parents. */
 	byGameId: GameIdIndex
 	lineups: TrialsLineups
 	/** Every planned runner on the account (hooks/useTrialsLineups.ts). */
 	plans: readonly TrialsPlannedRunner[]
+	/** The server's sentence for each plan it turned down, by key. */
+	refusals: ReadonlyMap<string, string>
 	saveState: PvpTeamsSaveState
 	className: string | null
 	onLineup: (kind: TrialsLineupKind, races: TrialsRaces) => void
@@ -376,9 +381,11 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 							other={otherRaces}
 							otherName={onGoal ? "On your current lineup" : "On your goal lineup"}
 							plans={plans}
+							refusals={refusals}
 							perRace={perRace}
 							goal={onGoal}
 							skillsById={skillsById}
+							cards={cards}
 							byGameId={byGameId}
 							matches={raceMatches}
 							support={matchFile.match?.support ?? null}
