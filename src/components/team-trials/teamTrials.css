@@ -723,6 +723,9 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* The date, indented under the week's, on a dotted line that runs down the whole list: the line is on
    the cell (top to bottom), so consecutive rows join with no gap. */
 .g-log__match td:first-child { position: relative; padding-left: 2rem; color: var(--ink); }
+/* A match row's date and time would widen the first column and push the remove buttons out of the card;
+   zero width lets the time run into the empty Class cell beside it instead. */
+.g-log__match td:first-child { width: 0; max-width: 0; overflow: visible; }
 .g-log__match td:first-child::before { content: ""; position: absolute; left: 1.25rem; top: 0; bottom: 0; border-left: 2px dotted #e3d5b8; }
 .g-log__match b { font-weight: 900; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-log__match td.num { color: var(--ink-2); }
@@ -776,6 +779,11 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-colsum { position: relative; }
 	.g-colsum::after { content: attr(data-fit); visibility: hidden; }
 	.g-colsum > span { position: absolute; top: 0; right: 0; }
+	/* A sum a digit wider than the Team Rank figure reaches left out of its box, and where the foot just
+	   fits on one line (about 835 to 865px, and 1016 to 1060px for a "Two on End" chip) it ran into the
+	   last square or the chip by up to 6px. A slightly smaller total clears both (measured 7.4px at 840
+	   and 1020) without touching the height. */
+	.g-colsum > span { font-size: 1.1rem; }
 }
 @media (max-width: 767px) {
 	/* The phone's grid has no room for a line: the averages stay centred (one width, so one edge anyway),
@@ -791,6 +799,9 @@ label.g-btn, label.g-link { cursor: pointer; }
 	/* On the Goal the right-hand figure starts about 280px into a 392px stage and the pill is about 165px
 	   wide, so hung from its left it would run off the stage. It hangs from the figure's right edge here. */
 	.g-stage[data-goal] .g-rank__avg { left: auto; right: 0; }
+	/* Hung right under the figure, the pill covered the bottom 11px of the Goal emblem's ribbon. Must come
+	   after the shared margin-top line above, which has the same specificity. */
+	.g-stage[data-goal] .g-rank__avg { margin-top: 1rem; }
 	.g-rank__avg svg { width: 0.75rem; height: 0.75rem; }
 	.g-rank__avg b { font-size: 0.72rem; }
 }
