@@ -22,8 +22,6 @@ export interface DailyLegendRaceUma {
 	portrait?: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
-	/** The game's horseshoe portrait (Uma.trained_icon), drawn only by Team Trials' RoundPortrait. Absent from an older API. */
-	trained_icon?: string | null
 	/**
 	 * Initial star count, 1-3. Resolved on the server (a blank rarity counts
 	 * as 3), so the client groups on it as-is and never repeats that rule.

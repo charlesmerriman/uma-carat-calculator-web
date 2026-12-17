@@ -43,8 +43,6 @@ export interface PageOutfit {
 	portrait: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
-	/** The game's horseshoe portrait (Uma.trained_icon), drawn only by Team Trials' RoundPortrait. Absent from an older API. */
-	trained_icon?: string | null
 	rarity: number | null
 	on_global: boolean
 }
@@ -97,8 +95,6 @@ export interface UmaPageData {
 	portrait: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
-	/** The game's horseshoe portrait (Uma.trained_icon), drawn only by Team Trials' RoundPortrait. Absent from an older API. */
-	trained_icon?: string | null
 	image: string | null
 	rarity: number | null
 	running_style: number | null

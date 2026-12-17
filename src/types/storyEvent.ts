@@ -55,8 +55,6 @@ export interface StoryEventUma {
 	image: string | null
 	portrait: string | null
 	portrait_layers: PortraitLayers | null
-	/** The game's horseshoe portrait (Uma.trained_icon), drawn only by Team Trials' RoundPortrait. Absent from an older API. */
-	trained_icon?: string | null
 	/** Its stars, 1 to 3. */
 	rarity: number | null
 	purpose: string
