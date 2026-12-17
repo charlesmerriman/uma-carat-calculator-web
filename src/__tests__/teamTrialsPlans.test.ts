@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest"
+import type { CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { TrialsPlannedRunner } from "../types/teamTrials"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import {
-	PLANS_PER_RACE, addPlan, benchFull, heldBy, newPlan, planSlot, plansOf, removePlan, settlePlans, slotToPlan, updatePlan, withPlanStyle,
+	PLANS_PER_RACE, addPlan, benchFull, editPlan, heldBy, inheritedStars, newPlan, planFromVeteran, planSlot, plansOf, removePlan, sameCharacter,
+	settlePlans, slotToPlan, updatePlan, withCard, withParent, withPlanStyle,
 } from "../utils/teamTrialsPlans"
+import type { GameIdIndex } from "../utils/veteranGameData"
 
 /**
  * The planned runners' list edits and the rules that keep slots in step with
@@ -141,5 +144,108 @@ describe("settling a lineup's plans before it is saved", () => {
 		const settled = settlePlans(races, plans, keys())
 		expect(settled.races.long[0]).toMatchObject({ planned_runner: null, target_score: 18000 })
 		expect(settled.plans).toBe(plans)
+	})
+})
+
+describe("a plan's deck and parents (PR 5.5)", () => {
+	const plan = newPlan([], { key: "a", race: "mile", uma: 1, style: "pace" })
+
+	it("puts a card in a slot, replaces it, and empties it, in slot order", () => {
+		let next = withCard(plan, 6, 77)
+		next = withCard(next, 1, 501)
+		expect(next.cards).toEqual([{ slot: 1, support_card: 501 }, { slot: 6, support_card: 77 }])
+		next = withCard(next, 1, 502)
+		expect(next.cards).toEqual([{ slot: 1, support_card: 502 }, { slot: 6, support_card: 77 }])
+		expect(withCard(next, 6, null).cards).toEqual([{ slot: 1, support_card: 502 }])
+		// Nothing mutated: the saver tells a changed plan by a new object.
+		expect(plan.cards).toEqual([])
+	})
+
+	it("sets a parent, links or unlinks her veteran, and empties the place", () => {
+		let next = withParent(plan, 2, { uma: 8, trained_uma: null })
+		next = withParent(next, 1, { uma: 31, trained_uma: 340 })
+		expect(next.parents).toEqual([{ position: 1, uma: 31, trained_uma: 340 }, { position: 2, uma: 8, trained_uma: null }])
+		expect(withParent(next, 1, null).parents).toEqual([{ position: 2, uma: 8, trained_uma: null }])
+	})
+
+	it("edits one plan of the list, by key", () => {
+		const plans = mile(mile([], 1, "a"), 2, "b")
+		const next = editPlan(plans, "b", (each) => withCard(each, 1, 9))
+		expect(next[0]).toBe(plans[0])
+		expect(next[1].cards).toEqual([{ slot: 1, support_card: 9 }])
+	})
+
+	it("matches a character the server's way: the same outfit, or the same character id", () => {
+		const oguri = { id: 1, character_id: 1006 }
+		expect(sameCharacter(oguri, { id: 1, character_id: 1006 })).toBe(true)
+		// Oguri Cap (Christmas): another outfit of her.
+		expect(sameCharacter(oguri, { id: 40, character_id: 1006 })).toBe(true)
+		expect(sameCharacter(oguri, { id: 2, character_id: 1001 })).toBe(false)
+		// No character id: matched by herself alone.
+		expect(sameCharacter({ id: 5, character_id: null }, { id: 6, character_id: null })).toBe(false)
+	})
+
+	describe("a stronger runner's plan, from her veteran", () => {
+		const uma = (id: number, gameId: number, character: number) => ({ id, game_id: gameId, character_id: character }) as CatalogueUma
+		const card = (id: number, gameId: number) => ({ id, game_id: gameId }) as CatalogueSupportCard
+		const byGameId: GameIdIndex = {
+			umas: new Map([[102301, uma(23, 102301, 1023)], [101401, uma(14, 101401, 1014)], [100601, uma(6, 100601, 1006)]]),
+			cards: new Map([[30036, card(501, 30036)], [30074, card(502, 30074)], [30078, card(506, 30078)]]),
+		}
+		const runner = { id: 1, character_id: 1006 }
+		const relative = (position: number, cardId: number | null) => ({ position, cardId, grade: null, sparks: [], grandparents: [] })
+
+		it("copies her deck by slot and her parents as bare outfits, through the game's ids", () => {
+			const game = {
+				deck: [
+					{ position: 1, cardId: 30036, limitBreak: 4 },
+					{ position: 2, cardId: 30074, limitBreak: 2 },
+					// A card the site doesn't have yet: left out.
+					{ position: 3, cardId: 39999, limitBreak: 4 },
+					{ position: 6, cardId: 30078, limitBreak: 4 },
+				],
+				parents: [relative(10, 102301), relative(20, 101401)],
+			}
+			expect(planFromVeteran(game, byGameId, runner)).toEqual({
+				cards: [{ slot: 1, support_card: 501 }, { slot: 2, support_card: 502 }, { slot: 6, support_card: 506 }],
+				parents: [{ position: 1, uma: 23, trained_uma: null }, { position: 2, uma: 14, trained_uma: null }],
+			})
+		})
+
+		it("leaves out a parent the server would refuse, and an outfit the site doesn't have", () => {
+			const game = { deck: [], parents: [relative(10, 100601), relative(20, null)] }
+			expect(planFromVeteran(game, byGameId, runner)).toEqual({ cards: [], parents: [] })
+		})
+
+		it("starts empty with no game data on record", () => {
+			expect(planFromVeteran(null, byGameId, runner)).toEqual({ cards: [], parents: [] })
+		})
+
+		it("becomes her plan, holding her target; her slot keeps its veteran and stays stronger", () => {
+			const goal = { ...emptyRaces(), mile: [{ ...newSlot(1, "late", 340), retrain: true, target_score: 21000 }, null, null] }
+			const start = { cards: [{ slot: 1, support_card: 501 }], parents: [{ position: 1 as const, uma: 23, trained_uma: null }] }
+			const made = slotToPlan(goal, { race: "mile", index: 0 }, [], "p2", 21000, start)
+			expect(made?.plans).toEqual([expect.objectContaining({ key: "p2", uma: 1, style: "late", target_score: 21000, ...start })])
+			expect(made?.races.mile[0]).toEqual({ uma: 1, style: "late", trained_uma: 340, target_score: null, retrain: true, planned_runner: "p2" })
+		})
+	})
+
+	describe("the stars she inherits", () => {
+		const total = (kind: "stat" | "aptitude", name: string, stars: number) => ({ kind, name, stars })
+
+		it("sums both parents' legacies by name, blue first, most stars first", () => {
+			const first = { totals: [total("stat", "Speed", 7), total("aptitude", "Turf", 3), total("stat", "Power", 2)] }
+			const second = { totals: [total("aptitude", "Mile", 6), total("stat", "Speed", 2), total("aptitude", "Turf", 2)] }
+			expect(inheritedStars([first, second])).toEqual([
+				total("stat", "Speed", 9),
+				total("stat", "Power", 2),
+				total("aptitude", "Mile", 6),
+				total("aptitude", "Turf", 5),
+			])
+		})
+
+		it("is empty with no linked parent", () => {
+			expect(inheritedStars([])).toEqual([])
+		})
 	})
 })

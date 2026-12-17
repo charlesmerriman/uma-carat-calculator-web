@@ -17,7 +17,7 @@
 import type { ReactNode } from "react"
 import type { TeamTrialsRules } from "../../types/teamTrials"
 import { aceBonus, offerBonuses, type SlotOffer } from "../../utils/teamTrialsOffer"
-import { formatPoints, type TrialsRace } from "../../utils/teamTrialsRating"
+import { formatPoints } from "../../utils/teamTrialsRating"
 
 function Line({ name, note, points }: { name: string; note?: string; points: ReactNode }) {
 	return (
@@ -36,10 +36,9 @@ function percentText(rate: number, places: number): string {
 	return `${Number((rate * 100).toFixed(places))}%`
 }
 
-export function SlotOfferLines({ rules, offer, race, ace, support, teamRank }: {
+export function SlotOfferLines({ rules, offer, ace, support, teamRank }: {
 	rules: TeamTrialsRules
 	offer: SlotOffer | "unknown"
-	race: TrialsRace
 	ace: boolean
 	/** The last match file's support card bonus, hundredths of a percent; null when none was read. */
 	support: number | null
@@ -49,8 +48,8 @@ export function SlotOfferLines({ rules, offer, race, ace, support, teamRank }: {
 	if (offer === "unknown") {
 		return (
 			<>
-				<h3 className="g-sub">On offer in one {race.label} race</h3>
-				<p className="g-names">No skills on record.</p>
+				<h3 className="g-sub">On offer</h3>
+				<p className="g-names">No skills</p>
 			</>
 		)
 	}
@@ -59,7 +58,7 @@ export function SlotOfferLines({ rules, offer, race, ace, support, teamRank }: {
 	const times = (count: number, each: number) => `${count} × ${formatPoints(each)}`
 	return (
 		<>
-			<h3 className="g-sub">On offer in one {race.label} race</h3>
+			<h3 className="g-sub">On offer</h3>
 			<ul className="g-lines g-lines--offer">
 				{offer.unique && <Line name={offer.unique.name} note={`Unique, level ${offer.unique.level}`} points={formatPoints(offer.unique.points)} />}
 				{offer.gold > 0 && <Line name="Gold skills" note={times(offer.gold, offer.each.gold)} points={formatPoints(offer.gold * offer.each.gold)} />}
@@ -70,7 +69,7 @@ export function SlotOfferLines({ rules, offer, race, ace, support, teamRank }: {
 				{ace && bonus > 0 && <Line name="As the Ace" note={`${Math.round(bonus * 100)}% more`} points={`+${formatPoints(bonuses.ace)}`} />}
 			</ul>
 			<p className="g-total" data-tone="pink">
-				If everything fires, before placing
+				If all fire, before placing
 				<b>{formatPoints(offer.total + bonuses.ace)}</b>
 			</p>
 			<ul className="g-lines g-lines--offer g-lines--bonus">
@@ -91,13 +90,13 @@ export function SlotOfferLines({ rules, offer, race, ace, support, teamRank }: {
 			</p>
 			{offer.day.length > 0 && (
 				<>
-					<h3 className="g-sub">Counted, and needs the right day</h3>
+					<h3 className="g-sub">Needs the right day</h3>
 					<p className="g-names">{offer.day.join(" · ")}</p>
 				</>
 			)}
 			{offer.locked.length > 0 && (
 				<>
-					<h3 className="g-sub">Cannot fire in this slot</h3>
+					<h3 className="g-sub">Can&apos;t fire here</h3>
 					<ul className="g-lines g-lines--offer g-lines--dead">
 						{offer.locked.map((skill) => (
 							<Line key={skill.name} name={skill.name} note={skill.why} points={formatPoints(skill.points)} />

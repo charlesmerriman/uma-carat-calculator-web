@@ -30,19 +30,17 @@ export function RunnerStatsLines({ stats }: {
 }) {
 	return (
 		<>
-			<h3 className="g-sub">Her matches</h3>
-			{stats ? (
+			{/* The count is the heading ("8 matches"), so no line repeats it. */}
+			<h3 className="g-sub">{stats ? (stats.matches === 1 ? "1 match" : `${stats.matches} matches`) : "No matches"}</h3>
+			{stats && (
 				<ul className="g-lines g-lines--offer">
-					<Line name="Matches" value={String(stats.matches)} />
 					<Line name="Average" value={formatPoints(stats.average)} />
 					<Line name="Median" value={formatPoints(stats.median)} />
 					<Line name="Best" value={formatPoints(stats.best)} />
 					<Line name="Lowest" value={formatPoints(stats.lowest)} />
 					<Line name="Average place" value={String(stats.averagePlace)} />
-					<Line name="Top of her race" value={`${stats.topOfThree} of ${stats.matches}`} />
+					<Line name="Top of race" value={`${stats.topOfThree} of ${stats.matches}`} />
 				</ul>
-			) : (
-				<p className="g-names">No matches</p>
 			)}
 		</>
 	)

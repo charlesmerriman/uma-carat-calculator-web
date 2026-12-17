@@ -23,9 +23,13 @@
  * and nothing mutates. Pure: no React, no fetch, no clock.
  */
 
-import type { TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../types/teamTrials"
+import type { CatalogueUma } from "../types/pvpTeam"
+import type {
+	TrialsPlace, TrialsPlannedCard, TrialsPlannedParent, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
+} from "../types/teamTrials"
 import { RACE_SIZE, slotAt } from "./teamTrialsLineup"
 import { TRIALS_RACES } from "./teamTrialsRating"
+import type { GameIdIndex, Legacy, LegacyTotal, VeteranGame } from "./veteranGameData"
 
 /** The API's cap on one race's list (team_trials_plans.py), against a runaway script. */
 export const PLANS_PER_RACE = 30
@@ -128,11 +132,13 @@ export function slotToPlan(
 	place: TrialsPlace,
 	plans: readonly TrialsPlannedRunner[],
 	key: string,
-	target: number | null
+	target: number | null,
+	/** A deck and parents to start her with (planFromVeteran's, for a stronger runner). */
+	start?: Pick<TrialsPlannedRunner, "cards" | "parents">
 ): { races: TrialsRaces; plans: TrialsPlannedRunner[] } | null {
 	const slot = slotAt(races, place)
 	if (!slot || slot.planned_runner != null || benchFull(plans, place.race)) return null
-	const plan = newPlan(plans, { key, race: place.race, uma: slot.uma, style: slot.style, target_score: target })
+	const plan = { ...newPlan(plans, { key, race: place.race, uma: slot.uma, style: slot.style, target_score: target }), ...start }
 	const list = [...races[place.race]]
 	list[place.index] = { ...slot, target_score: null, planned_runner: key }
 	return { races: { ...races, [place.race]: list }, plans: addPlan(plans, plan) }
@@ -185,4 +191,111 @@ export function settlePlans(
 		}
 	}
 	return { races: outRaces, plans: outPlans }
+}
+
+// ── A plan's deck and parents (PR 5.5) ───────────────────────────────────────
+
+/** The deck's six slots; the sixth is the borrowed card (as on a PvP team). */
+export const DECK_SLOTS = [1, 2, 3, 4, 5, 6] as const
+export const BORROW_SLOT = 6
+
+/** One plan changed by `edit`, the rest of the list as it was (the saver PUTs the new object). */
+export function editPlan(
+	plans: readonly TrialsPlannedRunner[],
+	key: string,
+	edit: (plan: TrialsPlannedRunner) => TrialsPlannedRunner
+): TrialsPlannedRunner[] {
+	return plans.map((plan) => (plan.key === key ? edit(plan) : plan))
+}
+
+/**
+ * Her deck with `card` in `slot`, or that slot emptied when `card` is null.
+ * Kept in slot order, one card a slot. Whether the card may go there (twice
+ * in a deck, her own card) is the picker's to say first, and the server's
+ * (pvp_teams.check_deck) in the end.
+ */
+export function withCard(plan: TrialsPlannedRunner, slot: number, card: number | null): TrialsPlannedRunner {
+	const cards = plan.cards.filter((each) => each.slot !== slot)
+	if (card !== null) cards.push({ slot, support_card: card })
+	return { ...plan, cards: cards.sort((a, b) => a.slot - b.slot) }
+}
+
+/** Her parent at `position` set to an outfit (and maybe the player's veteran of it), or emptied with null. */
+export function withParent(
+	plan: TrialsPlannedRunner,
+	position: 1 | 2,
+	parent: Pick<TrialsPlannedParent, "uma" | "trained_uma"> | null
+): TrialsPlannedRunner {
+	const parents = plan.parents.filter((each) => each.position !== position)
+	if (parent) parents.push({ position, uma: parent.uma, trained_uma: parent.trained_uma })
+	return { ...plan, parents: parents.sort((a, b) => a.position - b.position) }
+}
+
+/**
+ * The same character, by the server's test (team_trials_plans._check_parents):
+ * the same outfit, or two outfits of one character. An uma with no character
+ * id is matched by herself alone. An uma can't be her own parent in any
+ * outfit, so the parent pickers leave her character out.
+ */
+export function sameCharacter(a: Pick<CatalogueUma, "id" | "character_id">, b: Pick<CatalogueUma, "id" | "character_id">): boolean {
+	return a.id === b.id || (a.character_id != null && a.character_id === b.character_id)
+}
+
+/**
+ * A stronger runner's plan, copied ONCE from her veteran's game data
+ * (readVeteranGame): the deck she was trained with and the two outfits she
+ * inherited from, as the start of what she will be retrained with.
+ *
+ *   - The game names cards and outfits by ITS ids, so each goes through
+ *     `byGameId` to the site's; one the site doesn't have is left out.
+ *   - A deck card's game position (1..6, the sixth the borrowed card) is its
+ *     slot. The limit breaks are not copied: a plan has none.
+ *   - A parent is copied as a bare outfit. The game file doesn't say which of
+ *     the player's veterans she was (its succession ids are 0 in every export
+ *     checked, 2026-12-17), and guessing by outfit could link the wrong one.
+ *   - A parent of her own character (no export has one) is left out, since
+ *     the server would refuse the whole plan.
+ */
+export function planFromVeteran(
+	game: Pick<VeteranGame, "deck" | "parents"> | null,
+	byGameId: GameIdIndex,
+	runner: Pick<CatalogueUma, "id" | "character_id">
+): Pick<TrialsPlannedRunner, "cards" | "parents"> {
+	if (!game) return { cards: [], parents: [] }
+	const cards: TrialsPlannedCard[] = []
+	for (const entry of game.deck) {
+		const card = byGameId.cards.get(entry.cardId)
+		const slot = entry.position
+		if (!card || slot < 1 || slot > BORROW_SLOT || cards.some((each) => each.slot === slot)) continue
+		cards.push({ slot, support_card: card.id })
+	}
+	const parents: TrialsPlannedParent[] = []
+	for (const parent of game.parents) {
+		// The game's positions are 10 and 20; a plan's are 1 and 2.
+		const position = parent.position === 10 ? 1 : parent.position === 20 ? 2 : null
+		const uma = parent.cardId === null ? undefined : byGameId.umas.get(parent.cardId)
+		if (position === null || !uma || sameCharacter(uma, runner)) continue
+		parents.push({ position, uma: uma.id, trained_uma: null })
+	}
+	return { cards: cards.sort((a, b) => a.slot - b.slot), parents: parents.sort((a, b) => a.position - b.position) }
+}
+
+/**
+ * The blue (stat) and pink (aptitude) stars a planned runner inherits: each
+ * linked parent's legacy (legacyOf: her sparks and her own two parents',
+ * the way the game counts what a parent passes on) summed by name across the
+ * two. Blue first, then pink, most stars first within each. A bare outfit
+ * has no sparks on record, so it adds nothing, and no stars at all is an
+ * empty list (the column then draws nothing).
+ */
+export function inheritedStars(legacies: readonly Pick<Legacy, "totals">[]): LegacyTotal[] {
+	const sums = new Map<string, LegacyTotal>()
+	for (const legacy of legacies) {
+		for (const total of legacy.totals) {
+			const key = `${total.kind}:${total.name}`
+			const sum = sums.get(key) ?? { kind: total.kind, name: total.name, stars: 0 }
+			sums.set(key, { ...sum, stars: sum.stars + total.stars })
+		}
+	}
+	return [...sums.values()].sort((a, b) => (a.kind === b.kind ? b.stars - a.stars : a.kind === "stat" ? -1 : 1))
 }
