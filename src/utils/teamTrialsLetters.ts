@@ -1,0 +1,109 @@
+/**
+ * The letters a planned runner starts her career with, from the pink sparks
+ * of her six legacies (notes/team-trials/inheritance-research.md, section (a);
+ * confirmed by Daptrius and by the game's own careers, 2026-12-17).
+ *
+ * THE RULE: for each aptitude, add the pink stars of all six legacies (both
+ * parents and all four grandparents), look the step up ONCE on that sum, and
+ * move her own letter up by it, never past A:
+ *
+ *   0 stars      +0
+ *   1 to 3       +1
+ *   4 to 6       +2
+ *   7 to 9       +3
+ *   10 or more   +4
+ *
+ * The order matters: a step looked up per parent and then added is one of the
+ * readings real careers disproved (1★ on each parent is 2★, so +1, not +2).
+ * A letter never goes down during a career and S only comes mid-run, so this
+ * is a floor: the letter she starts at, which events can still lift.
+ *
+ * Worked example (the note's Smart Falcon): Late Surger G with 2★ + 2★ from
+ * parent 1's side is 4★, +2, so E; Pace Chaser D with 3★ from a grandparent
+ * is +1, so C; Dirt A with 2★ stays A (capped).
+ *
+ * The input is the two parents' legacies already summed by name
+ * (teamTrialsPlans.inheritedStars over legacyOf, which counts a parent and her
+ * own two parents): that sum IS the six legacies. A borrowed parent's typed
+ * sparks count as her side (her parents aren't typed), and a bare outfit adds
+ * nothing.
+ *
+ * The step table is a parameter with the game's table as its default
+ * (`succession_initial_factor` rows 4 to 7). It is written here until the
+ * API's game-file snapshot carries that table; a game update to it would
+ * need this default changed.
+ *
+ * Pure: no React, no fetch.
+ */
+
+import type { AptitudeKey } from "../types/pvpTeam"
+import type { Aptitudes } from "./teamTrialsRating"
+import type { LegacyTotal } from "./veteranGameData"
+
+/** One row of the step table: from this many stars, this many letters up. */
+interface StartStep {
+	stars: number
+	up: number
+}
+
+/** The game's table (`succession_initial_factor`, factor_type 2), lowest first. */
+const START_STEPS: readonly StartStep[] = [
+	{ stars: 1, up: 1 },
+	{ stars: 4, up: 2 },
+	{ stars: 7, up: 3 },
+	{ stars: 10, up: 4 },
+]
+
+/** 7 is A on the game's 1..8 (G..S) scale: the most a start can reach. */
+const LETTER_A = 7
+
+/**
+ * A pink spark's name (the API's Spark table, the game's own words) to the
+ * aptitude it raises. Sprint is the `short` column.
+ */
+const PINK_APTITUDES: Readonly<Record<string, AptitudeKey>> = {
+	Turf: "turf",
+	Dirt: "dirt",
+	Sprint: "short",
+	Mile: "mile",
+	Medium: "medium",
+	Long: "long",
+	"Front Runner": "front",
+	"Pace Chaser": "pace",
+	"Late Surger": "late",
+	"End Closer": "end",
+}
+
+/** The aptitude a pink spark of this name raises, or null for a name this list doesn't know. */
+export function pinkAptitude(name: string): AptitudeKey | null {
+	return PINK_APTITUDES[name] ?? null
+}
+
+/** How many letters up this many stars move her: the highest row the sum reaches. */
+function stepFor(stars: number, steps: readonly StartStep[]): number {
+	let up = 0
+	for (const step of steps) if (stars >= step.stars) up = step.up
+	return up
+}
+
+/**
+ * Her letters at the start of a career: her own (`apt`, the outfit's) moved
+ * up by the step for each aptitude's summed pink stars, capped at A. A blank
+ * letter stays blank, and one already above A (an outfit's own S) is never
+ * lowered. Blue totals and names it doesn't know are passed over.
+ */
+export function startingLetters(apt: Aptitudes, totals: readonly LegacyTotal[], steps: readonly StartStep[] = START_STEPS): Aptitudes {
+	const stars = new Map<AptitudeKey, number>()
+	for (const total of totals) {
+		if (total.kind !== "aptitude") continue
+		const key = pinkAptitude(total.name)
+		if (key) stars.set(key, (stars.get(key) ?? 0) + total.stars)
+	}
+	const start = { ...apt }
+	for (const [key, sum] of stars) {
+		const own = apt[key]
+		if (own == null || own >= LETTER_A) continue
+		start[key] = Math.min(LETTER_A, own + stepFor(sum, steps))
+	}
+	return start
+}
