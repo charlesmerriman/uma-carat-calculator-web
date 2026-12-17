@@ -28,10 +28,12 @@
  * reads as a plan: the server nulls the link, and a stale id is treated the
  * same way here. That holds with `retrain` set too.
  *
- * EVERY FIGURE READS HER LETTERS AS THEY ARE TODAY: the veteran's own, else
- * the uma's starting ones. The Goal used to take three "letters to aim for";
- * they are gone (notes/team-trials-plan-2.md, PR 5), so a target counts at
- * today's letters.
+ * EVERY FIGURE READS ONE SET OF LETTERS PER SLOT (`SlotSubject.apt`): a
+ * veteran's own (a stronger runner's too, plan or not); for a plan, the
+ * letters she starts her career with once a parent is picked, else the
+ * outfit's (`plannedLetters`; the owner's rule of 2026-12-17,
+ * utils/teamTrialsLetters.ts). The Goal used to take three "letters to aim
+ * for"; they are gone (notes/team-trials-plan-2.md, PR 5).
  *
  * ONE CHARACTER ONCE, ON THE WHOLE TEAM (the game's rule and the API's:
  * pvp_teams.check_lineup). Placing someone who already runs elsewhere MOVES
@@ -58,6 +60,12 @@ export interface TrialsBook {
 	 * held no plan (its own target).
 	 */
 	plansByKey?: ReadonlyMap<string, TrialsPlannedRunner>
+	/**
+	 * The letters each plan with a parent picked starts her career with, by
+	 * plan key (hooks/usePlanLetters.ts, from her parents' records as they
+	 * load). Optional, like the plans: a plan not here reads her own letters.
+	 */
+	lettersByPlan?: ReadonlyMap<string, Aptitudes>
 }
 
 const BLANK_APTITUDES: Aptitudes = {
@@ -65,6 +73,16 @@ const BLANK_APTITUDES: Aptitudes = {
 }
 
 // ── Reading a slot ───────────────────────────────────────────────────────────
+
+/**
+ * The letters a planned runner's figures read: the ones she starts with when
+ * her parents are picked (`book.lettersByPlan`), else her outfit's. The one
+ * source for a plan's Team Rank, wherever it is drawn: a slot (slotSubject),
+ * the bench column, the picker's list of plans.
+ */
+export function plannedLetters(plan: Pick<TrialsPlannedRunner, "key" | "uma">, book: TrialsBook): Aptitudes {
+	return book.lettersByPlan?.get(plan.key) ?? book.umasById.get(plan.uma)?.apt ?? BLANK_APTITUDES
+}
 
 export type SlotKind = "veteran" | "stronger" | "plan"
 
@@ -75,7 +93,11 @@ export interface SlotSubject {
 	veteran: TrainedUma | undefined
 	/** The planned runner the slot runs, when it has one the book knows. */
 	plan: TrialsPlannedRunner | undefined
-	/** Her letters as they are today: the veteran's own, else the uma's starting ones. Every figure reads these. */
+	/**
+	 * The letters every figure reads: the veteran's own; a plan's from
+	 * plannedLetters (her starting letters once a parent is picked); else the
+	 * outfit's.
+	 */
 	apt: Aptitudes
 	/** Her evaluation today, null for a plan and for a hand entry without one. */
 	score: number | null
@@ -92,10 +114,12 @@ export interface SlotSubject {
 export function slotSubject(slot: TrialsSlot, book: TrialsBook): SlotSubject {
 	const uma = book.umasById.get(slot.uma)
 	const veteran = slot.trained_uma != null ? book.veteransById.get(slot.trained_uma) : undefined
-	const apt = veteran ? veteran.apt : uma?.apt ?? BLANK_APTITUDES
 	const kind: SlotKind = !veteran ? "plan" : slot.retrain ? "stronger" : "veteran"
 	const score = veteran ? veteran.rank_score : null
 	const plan = slot.planned_runner != null ? book.plansByKey?.get(slot.planned_runner) : undefined
+	// A veteran keeps her real letters, even a stronger one running a plan: her
+	// evaluation was earned at them, and a copied parent is a bare outfit.
+	const apt = veteran ? veteran.apt : plan ? plannedLetters(plan, book) : uma?.apt ?? BLANK_APTITUDES
 	// The plan owns the target (the server saves a linked slot's own as null).
 	const target = plan ? plan.target_score : slot.target_score
 	return {

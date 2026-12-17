@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { AptitudeKey } from "../types/pvpTeam"
-import { startingLetters } from "../utils/teamTrialsLetters"
+import type { TrialsPlannedParent } from "../types/teamTrials"
+import type { VeteranDetail } from "../types/trainedUma"
+import { parentLegacy, planStartLetters, startingLetters } from "../utils/teamTrialsLetters"
 import { inheritedStars } from "../utils/teamTrialsPlans"
 import type { Aptitudes } from "../utils/teamTrialsRating"
-import { sparkBook, typedLegacy } from "../utils/typedSparks"
+import { sparkBook, typedLegacy, type SparkBook } from "../utils/typedSparks"
 import { legacyOf, type Spark } from "../utils/veteranGameData"
 
 /**
@@ -92,5 +94,56 @@ describe("startingLetters", () => {
 		expect(start).toEqual(letters({ dirt: D, mile: B }))
 		// The same runner with the borrowed parent as a bare outfit: Taiki's side alone, 5 stars, +2.
 		expect(startingLetters(letters({ dirt: G }), inheritedStars([taiki])).dirt).toBe(E)
+	})
+})
+
+/**
+ * What a plan's Team Rank reads (the owner, 2026-12-17): her own letters
+ * until a parent is picked, then the ones she starts with over the legacies on
+ * record, each parent read as the page reads her (parentLegacy).
+ */
+describe("planStartLetters", () => {
+	const own = letters({ dirt: G, mile: C, turf: A })
+	const book = sparkBook([pink("Dirt", 3), pink("Mile", 3), blue("Speed", 3)])
+	const borrowed = (sparks: number[]): TrialsPlannedParent => ({ position: 1, uma: 1, trained_uma: null, sparks })
+	const outfitOnly: TrialsPlannedParent = { position: 2, uma: 2, trained_uma: null, sparks: [] }
+	/** A plan's parents, each read the way the page reads her (no veteran records here). */
+	const startOf = (parents: TrialsPlannedParent[], spark: SparkBook | null = book) =>
+		planStartLetters(own, parents, parents.flatMap((each) => parentLegacy(each, undefined, spark) ?? []))
+
+	it("gives a plan with no parents her own letters", () => {
+		expect(startOf([])).toBe(own)
+	})
+
+	it("raises a letter from one parent's pinks", () => {
+		// Dirt 3 stars: G up one, to F. Mile and Turf have no pinks.
+		expect(startOf([borrowed([1203, 103])])).toEqual({ ...own, dirt: F })
+	})
+
+	it("counts an outfit-only parent as nothing", () => {
+		expect(startOf([outfitOnly])).toEqual(own)
+		expect(startOf([borrowed([1203]), outfitOnly])).toEqual({ ...own, dirt: F })
+	})
+
+	it("counts what is on record while the rest loads: a partial sum is a floor, never blank", () => {
+		// The spark list not in yet: her typed parent adds nothing, so her own letters.
+		expect(startOf([borrowed([1203])], null)).toEqual(own)
+		// A linked parent whose record is still loading adds nothing; the typed one still counts.
+		const linked: TrialsPlannedParent = { position: 2, uma: 2, trained_uma: 11 }
+		expect(parentLegacy(linked, undefined, book)).toBeNull()
+		expect(startOf([borrowed([1203]), linked])).toEqual({ ...own, dirt: F })
+	})
+
+	it("reads a linked parent's record once it is in: her own sparks and her parents'", () => {
+		const linked: TrialsPlannedParent = { position: 2, uma: 2, trained_uma: 11 }
+		const detail = {
+			id: 11,
+			// Her own Mile 3★, and her parent's Mile 2★ (positions 10 and 20 are her parents).
+			game_data: { factor_info_array: [{ factor_id: 3203 }], succession_chara_array: [{ position_id: 10, card_id: 100101, factor_info_array: [{ factor_id: 3202 }] }] },
+			sparks: { "3203": { name: "Mile", kind: "aptitude", stars: 3 }, "3202": { name: "Mile", kind: "aptitude", stars: 2 } },
+		} as unknown as VeteranDetail
+		const legacy = parentLegacy(linked, detail, null)
+		// Mile 5 stars: C up two, to A.
+		expect(planStartLetters(own, [linked], legacy ? [legacy] : [])).toEqual({ ...own, mile: A })
 	})
 })

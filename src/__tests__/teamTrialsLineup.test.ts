@@ -218,6 +218,27 @@ describe("a slot that runs a planned runner", () => {
 		expect(slotRating(RULES, planSlot(plan), medium, withPlans, true)).toBe(16320)
 	})
 
+	it("counts the letters she starts with once her parents are picked, on the slot and the board", () => {
+		// Uma 4's Dirt E, raised to C by her parents' pinks (the page's book carries the letters: hooks/usePlanLetters.ts).
+		const dirtPlan = newPlan([], { key: "p-dirt", race: "dirt", uma: 4, style: "late", target_score: 20000 })
+		const raised = { ...book, plansByKey: plansByKey([dirtPlan]), lettersByPlan: new Map([["p-dirt", { ...ALL_A, dirt: 5, late: 8 }]]) }
+		const races = { ...emptyRaces(), dirt: [planSlot(dirtPlan), null, null] }
+		expect(slotSubject(planSlot(dirtPlan), raised).apt.dirt).toBe(5)
+		// Dirt C is 70%: 20,000 × 100% × 70% × 102%, where her own Dirt E (50%) gave 10,200.
+		expect(slotRating(RULES, planSlot(dirtPlan), dirt, raised, true)).toBe(14280)
+		expect(teamRating(RULES, races, 3, raised, true)).toBe(14280)
+		expect(teamRating(RULES, races, 3, { ...raised, lettersByPlan: undefined }, true)).toBe(10200)
+	})
+
+	it("keeps a veteran's own letters, even a stronger one whose slot runs a plan", () => {
+		const strongerPlan = newPlan([], { key: "p-stronger", race: "medium", uma: 3, style: "pace", target_score: 12000 })
+		const slot = { ...planSlot(strongerPlan), trained_uma: 13, retrain: true }
+		const raised = { ...book, plansByKey: plansByKey([strongerPlan]), lettersByPlan: new Map([["p-stronger", ALL_A]]) }
+		// Her Turf B stands: 12,000 × 90%.
+		expect(slotSubject(slot, raised).apt.turf).toBe(6)
+		expect(slotRating(RULES, slot, medium, raised, true)).toBe(10800)
+	})
+
 	it("reads its own target when the book doesn't know the plan", () => {
 		const slot = { ...planSlot(plan), target_score: 9000 }
 		expect(slotSubject(slot, book).target).toBe(9000)

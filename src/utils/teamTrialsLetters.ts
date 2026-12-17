@@ -33,12 +33,22 @@
  * API's game-file snapshot carries that table; a game update to it would
  * need this default changed.
  *
+ * TEAM RANK READS THESE TOO (the owner, 2026-12-17: "If the planned uma is
+ * just herself, use hers, but if her planned parents are selected, then use
+ * the ones she'd start with, as it's guaranteed at the start of their career
+ * run"). `planStartLetters` is that rule, and every Team Rank figure of a
+ * plan reads it through the page's TrialsBook (teamTrialsLineup.plannedLetters).
+ *
  * Pure: no React, no fetch.
  */
 
 import type { AptitudeKey } from "../types/pvpTeam"
+import type { TrialsPlannedParent } from "../types/teamTrials"
+import type { VeteranDetail } from "../types/trainedUma"
+import { inheritedStars } from "./teamTrialsPlans"
 import type { Aptitudes } from "./teamTrialsRating"
-import type { LegacyTotal } from "./veteranGameData"
+import { typedLegacy, type SparkBook } from "./typedSparks"
+import { legacyOf, readVeteranGame, type Legacy, type LegacyTotal } from "./veteranGameData"
 
 /** One row of the step table: from this many stars, this many letters up. */
 interface StartStep {
@@ -106,4 +116,33 @@ export function startingLetters(apt: Aptitudes, totals: readonly LegacyTotal[], 
 		start[key] = Math.min(LETTER_A, own + stepFor(sum, steps))
 	}
 	return start
+}
+
+/**
+ * What one planned parent passes on, from what is on record: a borrowed
+ * parent's typed sparks once the spark list is in, a linked veteran's legacy
+ * (legacyOf, her own sparks and her two parents') once her record is in.
+ * Null for a bare outfit with nothing typed, a hand entry, or a record or
+ * list not in yet (or failed): she adds nothing until it is.
+ */
+export function parentLegacy(parent: TrialsPlannedParent, detail: VeteranDetail | undefined, sparkBook: SparkBook | null): Legacy | null {
+	if (parent.trained_uma == null) return parent.sparks?.length && sparkBook ? typedLegacy(parent.sparks, sparkBook) : null
+	const game = detail ? readVeteranGame(detail.game_data, detail.sparks) : null
+	return game ? legacyOf(game) : null
+}
+
+/**
+ * The letters a plan's Team Rank reads. No parent picked: her own (`own`,
+ * the outfit's). Any parent picked: the letters she starts her career with
+ * over the legacies on record (`legacies`, one per parent whose sparks are
+ * known), so an outfit-only parent adds nothing.
+ *
+ * A partial sum is still right as far as it goes: pinks only ever raise a
+ * letter, so the stars known so far are a floor the rest can only lift. The
+ * page counts what it has (one parent loaded, the other a bare outfit or
+ * still loading) and the letter rises when the rest arrives; it never blanks.
+ */
+export function planStartLetters(own: Aptitudes, parents: readonly TrialsPlannedParent[], legacies: readonly Pick<Legacy, "totals">[]): Aptitudes {
+	if (parents.length === 0) return own
+	return startingLetters(own, inheritedStars(legacies))
 }

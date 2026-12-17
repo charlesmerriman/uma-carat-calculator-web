@@ -478,7 +478,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	const name = subject.uma?.name ?? "Unknown uma"
 	// What the sum starts from: her evaluation, or the target where a target counts
 	// (a stronger runner with no target yet counts her evaluation: goalScore).
-	// Her letters are today's either way.
+	// Her letters are the subject's either way (a plan's are the ones she starts with once a parent is picked).
 	const usesTarget = subject.kind === "plan" || (goal && subject.kind === "stronger")
 	const score = usesTarget ? subject.goalScore : subject.score
 	// The sum is a target's unless she is stronger with none typed (then it is her evaluation).

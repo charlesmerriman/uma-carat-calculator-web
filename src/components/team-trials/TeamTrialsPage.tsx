@@ -33,6 +33,7 @@ import { Loader2 } from "lucide-react"
 import "./teamTrials.css"
 import { usePvpAccess } from "../../hooks/usePvpAccess"
 import { useAccount } from "../../services/AuthContext"
+import { usePlanLetters } from "../../hooks/usePlanLetters"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useTrialsLineups } from "../../hooks/useTrialsLineups"
 import { useCalculatorData } from "../../services/CalculatorContext"
@@ -76,14 +77,18 @@ function TrialsLoader() {
 	const { userStatsData, teamTrialsRankData } = useCalculatorData()
 	const { account } = useAccount()
 
+	const veteransById = useMemo(() => (veterans.data ? new Map(veterans.data.map((veteran) => [veteran.id, veteran])) : null), [veterans.data])
+	// A plan with parents picked counts the letters she starts with (her parents' records load behind the page).
+	const lettersByPlan = usePlanLetters(saved.plans, veteransById, catalogue.status === "ready" ? catalogue.umasById : null)
 	const book = useMemo<TrialsBook | null>(() => {
-		if (catalogue.status !== "ready" || !veterans.data) return null
+		if (catalogue.status !== "ready" || !veteransById) return null
 		return {
 			umasById: catalogue.umasById,
-			veteransById: new Map(veterans.data.map((veteran) => [veteran.id, veteran])),
+			veteransById,
 			plansByKey: plansByKey(saved.plans),
+			lettersByPlan,
 		}
-	}, [catalogue, veterans.data, saved.plans])
+	}, [catalogue, veteransById, saved.plans, lettersByPlan])
 
 	// The support cards, for a plan's deck on a race page.
 	const cards = useMemo<DeckCatalogue>(
