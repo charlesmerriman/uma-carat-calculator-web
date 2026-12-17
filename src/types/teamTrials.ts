@@ -252,6 +252,16 @@ export interface TrialsMatchesPayload {
 	matches: StoredMatch[]
 }
 
+/**
+ * GET /team-trials/matches/skills: how often each veteran's skills fired, by
+ * veteran and race, over the same newest 500 matches as the list. Each skill
+ * is `[game id, fired, of]`: `of` the matches she carried it in, `fired` how
+ * many of those it fired in. A match with no readable replay is left out.
+ */
+export interface TrialsSkillTally {
+	runners: Array<{ import_key: number; race: TrialsRaceKey; skills: Array<[number, number, number]> }>
+}
+
 /** One match as a POST sends it (utils/teamTrialsMatch.ts `matchPost`). */
 export interface TrialsMatchPost {
 	played_at: string

@@ -3,7 +3,7 @@
  * signed-in player's two lineups and planned runners, their weekly log and
  * their stored matches.
  * Shapes and refusals: backend/docs/api-reference.md ("/team-trials/rules",
- * "/team-trials/lineups", "/team-trials/planned-runners", "/team-trials/weeks", "/team-trials/matches").
+ * "/team-trials/lineups", "/team-trials/planned-runners", "/team-trials/weeks", "/team-trials/matches", "/team-trials/matches/skills").
  * Raw Responses, like the other fetch modules; services/teamTrialsQueries.ts
  * reads them.
  */
@@ -75,6 +75,11 @@ export function teamTrialsWeekDelete(week: string): Promise<Response> {
 
 export function teamTrialsMatchesFetch(): Promise<Response> {
 	return fetch(`${API_URL}/team-trials/matches`, { method: "GET", headers: jsonHeaders() })
+}
+
+/** How often each veteran's skills fired across the stored matches (the race page's "4 of 6"). */
+export function teamTrialsMatchSkillsFetch(): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/matches/skills`, { method: "GET", headers: jsonHeaders() })
 }
 
 /** Store up to 50 matches. A new one counts into its week on the server; one seen before is updated. */

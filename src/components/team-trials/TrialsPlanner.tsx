@@ -30,6 +30,8 @@
  * before"), the Weekly log (its match lists) and the match file window
  * ("Already saved", "All new matches"). The figures are worked out once here
  * (utils/teamTrialsStats.ts) and handed down; nothing below computes them.
+ * How often each runner's skills fired is a separate, smaller read, made only
+ * while a race page is open (the list leaves the skill ids out).
  *
  * Every edit is a function from lineup to lineup (utils/teamTrialsLineup.ts);
  * this component only holds what is open and hands the result to the saver.
@@ -41,7 +43,7 @@ import { ArrowLeftRight, CalendarDays, ChartColumn, ChevronsUp, ClipboardCheck, 
 import { useTrialsMatchFile } from "../../hooks/useTrialsMatchFile"
 import type { TrialsChange, TrialsLineups } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
-import { useTeamTrialsMatches, useTeamTrialsWeeks } from "../../services/teamTrialsQueries"
+import { useTeamTrialsMatchSkills, useTeamTrialsMatches, useTeamTrialsWeeks } from "../../services/teamTrialsQueries"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import type {
 	TeamTrialsRules, TrialsLineupKind, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
@@ -56,7 +58,7 @@ import { lastMatchLine, matchPlayedText } from "../../utils/teamTrialsMatch"
 import { addPlan, newPlan, planSlot, plansOf } from "../../utils/teamTrialsPlans"
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import { TRIALS_RACES, TRIALS_STYLES, formatPoints, runnersPerRace, runnersText, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
-import { averageSums, runnerStats, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
+import { averageSums, runnerStats, skillFires, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
 import { trainGaps, usualLevel } from "../../utils/teamTrialsTrainNext"
 import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
@@ -282,8 +284,17 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		() => (averagesOn && stats ? averageSums(races, perRace, statsOf) : null),
 		[averagesOn, stats, races, perRace, statsOf]
 	)
+	// Each runner's skills with how often they fired, named from the catalogue by
+	// the game's id. Null until both the tally and the catalogue are in; the
+	// race page then shows her figures without the skill lines.
+	const matchSkills = useTeamTrialsMatchSkills(racePageOpen)
+	const fires = useMemo(() => {
+		if (!matchSkills.data || skillsById.size === 0) return null
+		const byGameId = new Map([...skillsById.values()].flatMap((skill) => (skill.game_id != null ? [[skill.game_id, skill] as const] : [])))
+		return skillFires(matchSkills.data, byGameId)
+	}, [matchSkills.data, skillsById])
 	const raceMatches: RaceMatches = storedMatches.data && stats
-		? { status: "ready", matches: storedMatches.data.matches, stats }
+		? { status: "ready", matches: storedMatches.data.matches, stats, fires }
 		: storedMatches.isError
 			? { status: "error" }
 			: { status: "loading" }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import type { StoredMatch, StoredRunner, TrialsRaceKey } from "../types/teamTrials"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
-import { averageSums, pastRunners, runnerStats, statsKey, type RunnerStats } from "../utils/teamTrialsStats"
+import type { CatalogueSkill } from "../types/pvpTeam"
+import { averageSums, pastRunners, PERCENTILE_FLOOR, percentile, runnerStats, skillFires, statsKey, type RunnerStats } from "../utils/teamTrialsStats"
 import { makeVeteran } from "./fixtures/teamTrialsFixture"
 
 /**
@@ -32,6 +33,9 @@ describe("runnerStats", () => {
 			matches: 4,
 			average: 49750,
 			median: 49000,
+			// Four matches is under the floor.
+			p25: null,
+			p75: null,
 			best: 61000,
 			lowest: 40000,
 			averagePlace: 1.8,
@@ -85,10 +89,65 @@ describe("runnerStats", () => {
 	})
 })
 
+describe("percentiles", () => {
+	it("works the module's example: six matches, 25th 43,000, 75th 54,250", () => {
+		const scores = [61000, 40000, 55000, 42000, 52000, 46000]
+		const matches = scores.map((score, at) => match(`2026-12-1${at}T10:00:00Z`, [runner("mile", 1, 7001, score)]))
+		expect(runnerStats(matches).get(statsKey(7001, "mile"))).toMatchObject({ matches: 6, p25: 43000, median: 49000, p75: 54250 })
+	})
+
+	it("makes the 50th the median, odd and even", () => {
+		expect(percentile([40000, 46000, 49000, 52000, 61000], 0.5)).toBe(49000)
+		expect(percentile([40000, 46000, 52000, 61000], 0.5)).toBe(49000)
+	})
+
+	it("lands on her own scores when the count allows: five matches", () => {
+		const sorted = [40000, 46000, 49000, 52000, 61000]
+		expect([percentile(sorted, 0.25), percentile(sorted, 0.75)]).toEqual([46000, 52000])
+	})
+
+	it("starts at the floor, never under it", () => {
+		const at = (count: number) =>
+			runnerStats(Array.from({ length: count }, (_, i) => match(`2026-12-${10 + i}T10:00:00Z`, [runner("dirt", 1, 7004, 40000 + i * 1000)]))).get(statsKey(7004, "dirt"))
+		expect(at(PERCENTILE_FLOOR - 1)).toMatchObject({ p25: null, p75: null })
+		expect(at(PERCENTILE_FLOOR)).toMatchObject({ p25: 41000, p75: 43000 })
+	})
+})
+
+describe("skillFires", () => {
+	const skill = (gameId: number, name: string): CatalogueSkill => ({
+		id: gameId, game_id: gameId, name, description: "", image: null, rarity: 1, tier: null, group_id: null, cost: null,
+	})
+	const book = new Map([10, 20, 30, 40].map((id) => [id, skill(id, `Skill ${id}`)] as const))
+
+	it("puts the most often fired first by share, a tie in her order, and names only what the catalogue knows", () => {
+		const fires = skillFires(
+			{ runners: [{ import_key: 7001, race: "mile", skills: [[10, 5, 8], [20, 4, 6], [30, 2, 3], [99, 6, 6], [40, 6, 6]] }] },
+			book
+		)
+		// 40 at 6 of 6; 20 and 30 both two thirds, in her order; 10 at 5 of 8. 99 is unknown.
+		expect(fires.get(statsKey(7001, "mile"))?.map((row) => [row.skill.name, row.fired, row.of])).toEqual([
+			["Skill 40", 6, 6],
+			["Skill 20", 4, 6],
+			["Skill 30", 2, 3],
+			["Skill 10", 5, 8],
+		])
+	})
+
+	it("keeps each veteran's races apart", () => {
+		const fires = skillFires(
+			{ runners: [{ import_key: 7001, race: "mile", skills: [[10, 1, 1]] }, { import_key: 7001, race: "long", skills: [[10, 0, 2]] }] },
+			book
+		)
+		expect(fires.get(statsKey(7001, "long"))?.[0]).toMatchObject({ fired: 0, of: 2 })
+		expect(fires.get(statsKey(7001, "mile"))?.[0]).toMatchObject({ fired: 1, of: 1 })
+	})
+})
+
 describe("averageSums", () => {
 	/** Just the figure the sums read; the rest of a runner's figures don't matter here. */
 	const figures = (average: number): RunnerStats => ({
-		importKey: 0, race: "sprint", matches: 10, average, median: average, best: average, lowest: average, averagePlace: 1, topOfThree: 0, lastPlayed: "",
+		importKey: 0, race: "sprint", matches: 10, average, median: average, p25: null, p75: null, best: average, lowest: average, averagePlace: 1, topOfThree: 0, lastPlayed: "",
 	})
 	// Each place's average by the slot's uma id; uma 9 has no matches.
 	const AVERAGES = new Map<number, number>([[1, 60956], [2, 58957], [3, 56817], [4, 52747], [5, 46896], [6, 42278]])

@@ -17,7 +17,9 @@
  * board's match averages, the log, the match file window): the list can run
  * to 500 matches. Storing matches changes the weekly log on the server, and
  * the answer carries the changed weeks, which go into the log's cache the
- * same way a week's own save does.
+ * same way a week's own save does. How often each runner's skills fired is
+ * its own small read (the list leaves the skill ids out), made only on a race
+ * page.
  *
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
@@ -29,6 +31,7 @@ import {
 	teamTrialsLineupPut,
 	teamTrialsLineupsFetch,
 	teamTrialsMatchDelete,
+	teamTrialsMatchSkillsFetch,
 	teamTrialsMatchesFetch,
 	teamTrialsMatchesPost,
 	teamTrialsPlanDelete,
@@ -48,6 +51,7 @@ import type {
 	TrialsMatchesSaved,
 	TrialsPlannedRunner,
 	TrialsRaces,
+	TrialsSkillTally,
 	TrialsWeek,
 	TrialsWeekInput,
 	TrialsWeeksPayload,
@@ -59,6 +63,8 @@ export const teamTrialsKeys = {
 	lineups: ["teamTrials", "lineups"] as const,
 	weeks: ["teamTrials", "weeks"] as const,
 	matches: ["teamTrials", "matches"] as const,
+	// Under `matches`, so whatever reads the list again reads this again too.
+	matchSkills: ["teamTrials", "matches", "skills"] as const,
 }
 
 /** How many matches one POST carries: the API's own cap. */
@@ -187,6 +193,19 @@ export function useTeamTrialsMatches(enabled: boolean) {
 	})
 }
 
+/** How often each veteran's skills fired, by veteran and race. Read only while `enabled`. */
+export function useTeamTrialsMatchSkills(enabled: boolean) {
+	return useQuery({
+		queryKey: teamTrialsKeys.matchSkills,
+		enabled,
+		queryFn: async (): Promise<TrialsSkillTally> => {
+			const response = await teamTrialsMatchSkillsFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your skills didn't load."))
+			return (await response.json()) as TrialsSkillTally
+		},
+	})
+}
+
 /**
  * Store matches, MATCHES_PER_SAVE a request, oldest first so a week's count
  * goes up in the order the matches were played. Each answer's weeks go into
@@ -224,10 +243,13 @@ export function useRemoveTrialsMatch() {
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That match wasn't removed."))
 			return id
 		},
-		onSuccess: (removed) =>
+		onSuccess: (removed) => {
 			client.setQueryData<TrialsMatchesPayload>(
 				teamTrialsKeys.matches,
 				(list) => list && { matches: list.matches.filter((match) => match.id !== removed) }
-			),
+			)
+			// The tally is the server's sum, so it is read again, not patched.
+			void client.invalidateQueries({ queryKey: teamTrialsKeys.matchSkills })
+		},
 	})
 }
