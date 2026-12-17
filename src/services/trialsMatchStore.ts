@@ -10,8 +10,12 @@
  *   filled   when a match set the Current lineup: the lineup it replaced
  *            (what Undo puts back) and the one it wrote (the notice shows
  *            only while the board still holds it)
- *   logged   the matches already added to the Weekly log, by when they were
- *            played, so reading one file twice does not count it twice
+ *   logged   the matches this device added to the Weekly log before the
+ *            account stored matches (notes/team-trials-plan-2.md, PR 8), by
+ *            when they were played. It no longer grows: a stored match is
+ *            the server's to know. It is only read, so one of these matches
+ *            read again is sent as already counted and its week is not
+ *            counted twice.
  *
  * It is tagged with the account's handle and read back only for that
  * account: a second person signing in on the same browser starts with none.
@@ -26,8 +30,6 @@ import type { TrialsRaces } from "../types/teamTrials"
 import type { TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 
 const KEY = "uma-team-trials-match"
-/** Enough to cover a season of re-reads; older stamps fall off the front. */
-const LOGGED_KEPT = 60
 
 export interface MatchFill {
 	/** When the match that filled the lineup was played (ms). */
@@ -83,16 +85,17 @@ export function trialsMatchMemory(owner: string): TrialsMatchMemory {
 }
 
 /**
- * Change what is remembered for `owner`. `logged` ADDS a match's stamp; the
- * other two replace (null forgets). Another account's memory is dropped.
+ * Change what is remembered for `owner`: each given field replaces (null
+ * forgets), and `logged` is carried over as it is. Another account's memory
+ * is dropped.
  */
-export function rememberTrialsMatch(owner: string, change: { match?: TrialsMatch | null; filled?: MatchFill | null; logged?: number }): void {
+export function rememberTrialsMatch(owner: string, change: { match?: TrialsMatch | null; filled?: MatchFill | null }): void {
 	const before = trialsMatchMemory(owner)
 	const next: TrialsMatchMemory = {
 		owner,
 		match: change.match !== undefined ? change.match : before.match,
 		filled: change.filled !== undefined ? change.filled : before.filled,
-		logged: change.logged !== undefined ? [...before.logged.filter((stamp) => stamp !== change.logged), change.logged].slice(-LOGGED_KEPT) : before.logged,
+		logged: before.logged,
 	}
 	snapshot = next
 	try {
