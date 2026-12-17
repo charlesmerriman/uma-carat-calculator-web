@@ -74,7 +74,7 @@ export function ScoreCheck({ rules, book, found, onOpen }: {
 											{finding.who.length === 0 && <EmptyPortrait size="sm" />}
 											{finding.who.map((umaId) => {
 												const uma = book.umasById.get(umaId)
-												return <RoundPortrait key={umaId} size="sm" src={uma?.portrait ?? uma?.image} />
+												return <RoundPortrait key={umaId} size="sm" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} />
 											})}
 										</span>
 										<span className="g-find__text">

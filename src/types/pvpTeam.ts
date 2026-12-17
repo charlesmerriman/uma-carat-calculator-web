@@ -37,6 +37,8 @@ export interface CatalogueUma {
 	portrait: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** The game's horseshoe portrait (Uma.trained_icon), or null until linked: Team Trials' RoundPortrait draws it. Only /pvp-catalogue sends it. */
+	trained_icon?: string | null
 	/** The outfit's title: Global's or an editor's, else UmaTL's. Search matches it. Absent from an older API. */
 	title?: string
 	rarity: number | null

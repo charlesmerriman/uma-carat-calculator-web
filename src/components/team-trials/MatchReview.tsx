@@ -61,6 +61,7 @@ function Card({ row, order, top, mvp, place, onStronger, onOpen }: {
 				<RoundPortrait
 					size="md"
 					src={uma?.portrait ?? uma?.image}
+					trained={uma?.trained_icon}
 					ace={row.index === 0}
 					mvp={mvp}
 					grade={row.veteran ? gradeLabel(row.veteran.rank_grade) : null}

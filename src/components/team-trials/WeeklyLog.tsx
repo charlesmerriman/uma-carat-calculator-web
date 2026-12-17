@@ -175,7 +175,7 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 											<td>
 												{top ? (
 													<span className="g-runner">
-														<RoundPortrait size="xs" src={top.portrait ?? top.image} />
+														<RoundPortrait size="xs" src={top.portrait ?? top.image} trained={top.trained_icon} />
 														<span>
 															<b>{top.name}</b>
 															{week.top_score != null && <small>{formatPoints(week.top_score)}</small>}

@@ -69,6 +69,7 @@ export function SlotWindow({ rules, book, place, slot, goal, goalChoice, afterTa
 						<RoundPortrait
 							size="lg"
 							src={subject.uma?.portrait ?? subject.uma?.image}
+							trained={subject.uma?.trained_icon}
 							ace={place.index === 0}
 							grade={subject.veteran ? gradeLabel(subject.veteran.rank_grade) : null}
 							style={slot.style}

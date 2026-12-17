@@ -9,9 +9,15 @@
  * way. Everywhere else on the site, the Collection and this page's Rankings
  * tab included, an uma is `FramedUma`.
  *
- * How the ears get over the ring: ONE borderless bust drawn twice. The first
- * copy is clipped to the ring's inside; the second shows only its top part
- * and sits above the ring. Every offset is a share of the portrait's size
+ * THE GAME'S OWN PORTRAIT FIRST (notes/team-trials-plan-2.md, PR 3): an uma
+ * with a `trained_icon` is drawn as that one picture, the game's icon of her
+ * with the gold (or silver) horseshoe frame and her ears already in it, so no
+ * ring is drawn. Without one she gets the drawn gold ring below. A planned
+ * runner always keeps the drawn dashed blue ring: it says she is not run yet.
+ *
+ * How the ears get over the drawn ring: ONE borderless bust drawn twice. The
+ * first copy is clipped to the ring's inside; the second shows only its top
+ * part and sits above the ring. Every offset is a share of the portrait's size
  * (`--s` in teamTrials.css), so the same rules serve every size.
  */
 
@@ -25,9 +31,11 @@ export type PortraitTag = "planned" | "stronger"
 
 const TAG_TEXT: Record<PortraitTag, string> = { planned: "Planned", stronger: "Stronger" }
 
-export function RoundPortrait({ src, size, ace = false, mvp = false, grade, style, tag, shared = false, plan = false }: {
+export function RoundPortrait({ src, trained, size, ace = false, mvp = false, grade, style, tag, shared = false, plan = false }: {
 	/** The uma's borderless art (`portrait`, else `image`). Null draws the ring alone. */
 	src: string | null | undefined
+	/** The game's horseshoe portrait (`trained_icon`). Drawn in place of the ring and `src`, except on a plan. */
+	trained?: string | null
 	/** Fixed sizes for windows and lists; the board's portraits follow the page's own `--s`. */
 	size?: "lg" | "md" | "sm" | "xs"
 	ace?: boolean
@@ -42,13 +50,20 @@ export function RoundPortrait({ src, size, ace = false, mvp = false, grade, styl
 	/** A plan wears a dashed blue ring. */
 	plan?: boolean
 }) {
+	const icon = plan ? null : trained
 	return (
 		<span className={`g-por${size ? ` g-por--${size}` : ""}`} data-ring={plan ? "plan" : undefined}>
-			<span className="g-por__ring" />
-			{src && (
+			{icon ? (
+				<img className="g-por__tr" alt="" src={icon} draggable={false} />
+			) : (
 				<>
-					<img className="g-por__in" alt="" src={src} draggable={false} />
-					<img className="g-por__top" alt="" aria-hidden="true" src={src} draggable={false} />
+					<span className="g-por__ring" />
+					{src && (
+						<>
+							<img className="g-por__in" alt="" src={src} draggable={false} />
+							<img className="g-por__top" alt="" aria-hidden="true" src={src} draggable={false} />
+						</>
+					)}
 				</>
 			)}
 			{ace && <AceMark />}

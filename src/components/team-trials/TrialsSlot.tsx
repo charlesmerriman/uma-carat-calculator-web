@@ -93,6 +93,7 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 			>
 				<RoundPortrait
 					src={subject.uma?.portrait ?? subject.uma?.image}
+					trained={subject.uma?.trained_icon}
 					ace={index === 0}
 					grade={subject.veteran ? gradeLabel(subject.veteran.rank_grade) : null}
 					style={slot.style}
