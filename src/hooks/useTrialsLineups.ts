@@ -191,11 +191,12 @@ export function useTrialsLineups(mode: TrialsSaveMode): TrialsLineupsState {
 	useEffect(() => {
 		if (guest || !query.data || handOverStarted.current) return
 		handOverStarted.current = true
-		void importGuestTrialsLineups(query.data, { saveLineup: saveTeamTrialsLineup, savePlan: saveTeamTrialsPlan })
+		const account = query.data
+		void importGuestTrialsLineups(account, { saveLineup: saveTeamTrialsLineup, savePlan: saveTeamTrialsPlan })
 			.then(({ lineups: after, message }) => {
-				if (!message) return
-				client.setQueryData<TrialsLineupsPayload>(teamTrialsKeys.lineups, after)
-				toast(message)
+				// Whatever the server took, said or not (a plan sent for a lineup it then refused is on the account).
+				if (after !== account) client.setQueryData<TrialsLineupsPayload>(teamTrialsKeys.lineups, after)
+				if (message) toast(message)
 			})
 			.finally(() => setHandedOver(true))
 	}, [guest, query.data, client])

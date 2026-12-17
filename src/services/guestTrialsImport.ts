@@ -22,8 +22,11 @@
  *
  * A PLAN NO DEVICE LINEUP RUNS (the bench) is added beside the account's own,
  * as a guest's PvP team is: plans are a list keyed by fresh UUIDs, so adding
- * one never replaces anything the account has. One the server refuses (a
- * race's list at its 30) stays on the device.
+ * one never replaces anything the account has. One whose key the account
+ * already holds (sent with a lineup at an earlier sign-in, and kept here for
+ * a lineup that stayed) is the account's now: it leaves the device unsent,
+ * so a stale copy never overwrites it. One the server refuses (a race's list
+ * at its 30) stays on the device.
  *
  * Every device slot is a plan (the store never keeps a veteran), so the
  * server's own checks are the only ones that can refuse one.
@@ -39,7 +42,10 @@ const KINDS: readonly TrialsLineupKind[] = ["current", "goal"]
 const NAMES: Record<TrialsLineupKind, string> = { current: "Current lineup", goal: "Goal lineup" }
 
 export interface GuestTrialsImport {
-	/** The account's lineups and plans after the import: what the page should show. */
+	/**
+	 * The account's lineups and plans after the import: what the page should
+	 * show. The `account` passed in, the same object, when nothing was saved.
+	 */
 	lineups: TrialsLineupsPayload
 	/** One sentence for the player, or null when nothing happened worth saying. */
 	message: string | null
@@ -102,9 +108,16 @@ export async function importGuestTrialsLineups(account: TrialsLineupsPayload, { 
 
 	// The bench: added beside the account's own, plan by plan.
 	const run = new Set([...keysOf(stored.current), ...keysOf(stored.goal)])
+	const accountHas = new Set((account.planned_runners ?? []).map((plan) => plan.key))
+	// Bench plans the account holds already: off the device, never sent (the header comment).
+	const theirs = new Set<string>()
 	let benchSent = 0
 	for (const plan of stored.plans) {
 		if (run.has(plan.key)) continue
+		if (accountHas.has(plan.key)) {
+			theirs.add(plan.key)
+			continue
+		}
 		try {
 			await send(plan)
 			benchSent += 1
@@ -113,10 +126,11 @@ export async function importGuestTrialsLineups(account: TrialsLineupsPayload, { 
 		}
 	}
 
-	if (added.length > 0 || left.length > 0 || sent.size > 0) {
+	if (added.length > 0 || left.length > 0 || sent.size > 0 || theirs.size > 0) {
 		// What stays: every plan a lineup still on the device runs, and every plan the server did not take.
 		const kept = new Set([...keysOf(remaining.current), ...keysOf(remaining.goal)])
-		writeGuestTrialsLineups({ ...remaining, plans: stored.plans.filter((plan) => kept.has(plan.key) || !sent.has(plan.key)) })
+		const gone = (key: string) => sent.has(key) || theirs.has(key)
+		writeGuestTrialsLineups({ ...remaining, plans: stored.plans.filter((plan) => kept.has(plan.key) || !gone(plan.key)) })
 		if (sent.size > 0) {
 			const own = (account.planned_runners ?? []).filter((plan) => !sent.has(plan.key))
 			lineups.planned_runners = [...own, ...sent.values()]
@@ -124,14 +138,15 @@ export async function importGuestTrialsLineups(account: TrialsLineupsPayload, { 
 	}
 
 	const things = added.map((kind) => NAMES[kind])
-	if (benchSent > 0) things.push("planned runners")
+	if (benchSent > 0) things.push(benchSent === 1 ? "planned runner" : "planned runners")
 	const parts: string[] = []
 	if (things.length > 0) {
-		const plural = things.length > 1 || added.length === 0
+		const plural = things.length > 1 || benchSent > 1
 		parts.push(`Your ${listed(things)} from this device ${plural ? "were" : "was"} added to your account.`)
 	}
 	if (left.length > 0) {
 		parts.push(`Your account already has a ${listed(left.map((kind) => NAMES[kind]))}, so the one${left.length > 1 ? "s" : ""} on this device stayed there. Sign out to see ${left.length > 1 ? "them" : "it"}.`)
 	}
-	return { lineups, message: parts.length > 0 ? parts.join(" ") : null }
+	// The same object when the server took nothing, so the page can tell nothing changed.
+	return { lineups: added.length > 0 || sent.size > 0 ? lineups : account, message: parts.length > 0 ? parts.join(" ") : null }
 }

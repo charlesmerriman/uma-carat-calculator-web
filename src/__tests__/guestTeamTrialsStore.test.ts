@@ -227,7 +227,7 @@ describe("handing a guest's plans to an account at sign-in", () => {
 		// Sent whole: her deck, parents and sparks go with her.
 		expect(savePlan).toHaveBeenCalledWith(goldShip)
 		expect(result.lineups.planned_runners?.map((plan) => plan.key)).toEqual([KEY_A, KEY_B])
-		expect(result.message).toBe("Your Current lineup and planned runners from this device were added to your account.")
+		expect(result.message).toBe("Your Current lineup and planned runner from this device were added to your account.")
 		expect(readGuestTrialsLineups()).toBeNull()
 	})
 
@@ -236,8 +236,32 @@ describe("handing a guest's plans to an account at sign-in", () => {
 		const own = { ...newPlan([], { key: "c3d4e5f6-0000-4000-8000-000000000000", race: "sprint", uma: 9, style: "pace" }) }
 		const result = await importGuestTrialsLineups({ current: null, goal: null, planned_runners: [own] }, savers(vi.fn()))
 		expect(result.lineups.planned_runners?.map((plan) => plan.key)).toEqual([own.key, KEY_B])
-		expect(result.message).toBe("Your planned runners from this device were added to your account.")
+		expect(result.message).toBe("Your planned runner from this device was added to your account.")
 		expect(readGuestTrialsLineups()).toBeNull()
+	})
+
+	it("never sends a bench plan the account holds already: the account's copy stays, and the device lets go of it", async () => {
+		writeGuestTrialsLineups(stored(emptyRaces(), emptyRaces(), [], [goldShip, falcon]))
+		const theirs = { ...goldShip, target_score: 21000 }
+		const savePlan = vi.fn(async (plan: TrialsPlannedRunner) => plan)
+		const result = await importGuestTrialsLineups({ current: null, goal: null, planned_runners: [theirs] }, { saveLineup: vi.fn(), savePlan })
+		expect(savePlan).toHaveBeenCalledExactlyOnceWith(falcon)
+		expect(result.lineups.planned_runners).toEqual([theirs, falcon])
+		expect(result.message).toBe("Your planned runner from this device was added to your account.")
+		expect(readGuestTrialsLineups()).toBeNull()
+	})
+
+	it("hands back the plans the server took even when it refused their lineup", async () => {
+		writeGuestTrialsLineups(stored(device, emptyRaces(), [], [goldShip]))
+		const saveLineup = vi.fn(async () => {
+			throw new Error("refused")
+		})
+		const result = await importGuestTrialsLineups(NOTHING, { saveLineup, savePlan: vi.fn(async (plan: TrialsPlannedRunner) => plan) })
+		expect(result.message).toBeNull()
+		expect(result.lineups).not.toBe(NOTHING)
+		expect(result.lineups.planned_runners).toEqual([goldShip])
+		// The lineup and her plan stay, to be tried again.
+		expect(readGuestTrialsLineups()).toEqual(stored(device, emptyRaces(), [], [goldShip]))
 	})
 
 	it("keeps a lineup and her plans on the device when a plan is refused, and sends no lineup", async () => {

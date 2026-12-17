@@ -353,6 +353,23 @@ describe("a guest's planned runners", () => {
 		await waitFor(() => expect(within(again).getByRole("button", { name: "Sparks of parent 1" })).toHaveTextContent("Stamina3★"))
 	})
 
+	it("gets no match folder watch, even in a browser that could watch one", async () => {
+		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn()
+		try {
+			// An account in the same browser gets the control: the stub is enough to offer it.
+			session.signedIn = true
+			const view = show()
+			expect(await screen.findByRole("button", { name: "Watch match folder" })).toBeInTheDocument()
+			view.unmount()
+			session.signedIn = false
+			show()
+			await screen.findByRole("button", { name: "Sprint slot 1, empty" })
+			expect(screen.queryByRole("button", { name: /Watch match folder|Resume watching|Stop watching/ })).not.toBeInTheDocument()
+		} finally {
+			delete (window as unknown as Record<string, unknown>).showDirectoryPicker
+		}
+	})
+
 	it("turns a placed uma into a planned runner on her first target, on the device", async () => {
 		writeGuestTrialsLineups({ current: { ...emptyRaces(), mile: [newSlot(2, "end", null), null, null] }, goal: emptyRaces(), plans: [], declined: [] })
 		show("/app/team-trials?race=mile")
