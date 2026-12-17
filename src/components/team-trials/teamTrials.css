@@ -792,3 +792,16 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-rank__avg b { font-size: 0.72rem; }
 }
 
+/* ---------- The stage's tools at tablet widths ----------
+   Between 768 and 1099px the three buttons at full size and with their long labels ("Read a match file",
+   "Match averages", "Share picture", about 470px with the gaps) reach left over the centred Team Rank
+   emblem: at 800px they covered its "TEAM RANK" lettering, the switch on or off. Here they take the
+   phone's smaller form and the first two their short labels ("Match file", "Averages"), about 340px, so
+   at 768px their left edge stays some 60px right of the emblem. They still pass over the figure beside
+   it, but above it: the smaller buttons end about 2.4rem down and the figure's digits start lower. */
+@media (min-width: 768px) and (max-width: 1099px) {
+	.g-stage__tools { right: 0.4rem; top: 0.3rem; gap: 0.3rem; }
+	.g-stage__tools .g-btn--sm { min-height: 1.9rem; padding: 0.1rem 0.55rem; font-size: 0.76rem; }
+	.g-stage__tools .g-narrow { display: inline; }
+	.g-stage__tools .g-wide { display: none; }
+}
