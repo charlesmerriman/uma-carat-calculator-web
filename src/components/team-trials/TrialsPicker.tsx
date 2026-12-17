@@ -8,9 +8,17 @@
  * veteran already on the team says where; picking her moves her, and the two
  * trade places (utils/teamTrialsLineup.ts placeRunner).
  *
- * "Plan ahead" is every uma with the letters she starts with, for a runner
- * the player has not trained yet. With no veterans at all the window opens
- * here, and "My veterans" holds one line and a link to the Collection.
+ * "Plan ahead" is the race's planned runners first (the race page's bench,
+ * utils/teamTrialsPlans.ts; picking one puts her in the slot), then, under
+ * "New plan", every uma with the letters she starts with, for a runner the
+ * player has not trained yet. An uma picked there is a bare plan slot, as
+ * before plans: it becomes a planned runner on the player's first edit of it
+ * (the owner's rule), so trying umas out leaves nothing behind on the bench.
+ * With no veterans at all the window opens here, and "My veterans" holds one
+ * line and a link to the Collection.
+ *
+ * Opened from the bench's "New plan" (no place), the window is the uma list
+ * alone, and a pick adds a plan to the bench.
  * Otherwise it opens on the list last used on this device, and one search
  * box serves both lists, so switching keeps what was typed.
  *
@@ -22,9 +30,10 @@ import { useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { Check, Search } from "lucide-react"
 import type { CatalogueUma } from "../../types/pvpTeam"
-import type { TeamTrialsRules, TrialsPlace, TrialsRaces, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
+import type { TeamTrialsRules, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import { newSlot, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
+import { heldBy } from "../../utils/teamTrialsPlans"
 import { bestStyle, formatPoints, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
@@ -51,13 +60,17 @@ export type PickerSort = { key: string; label: string; compare: (a: PickerRow, b
 
 const lower = (text: string | null | undefined) => (text ?? "").toLowerCase()
 
-export function TrialsPicker({ rules, book, veterans, races, place, startTab, sorts, covered, cardExtra, cardAction, onPick, onClose }: {
+export function TrialsPicker({ rules, book, veterans, races, race: raceKey, place, plans = [], startTab, sorts, covered, cardExtra, cardAction, onPick, onPickPlan, onNewPlan, onClose }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	veterans: TrainedUma[]
 	/** The lineup being edited, to say where a veteran already runs. */
 	races: TrialsRaces
-	place: TrialsPlace
+	race: TrialsRaceKey
+	/** The place being filled; null when the window makes a new plan for the bench. */
+	place: TrialsPlace | null
+	/** The race's planned runners, in bench order. */
+	plans?: readonly TrialsPlannedRunner[]
 	startTab?: PickerTab
 	/** Other orders offered before "Team Rank" (the Score check's "points on offer"). The first is the default. */
 	sorts?: PickerSort[]
@@ -68,9 +81,13 @@ export function TrialsPicker({ rules, book, veterans, races, place, startTab, so
 	/** A button under a veteran's card ("Compare with ..."). */
 	cardAction?: (row: PickerRow) => ReactNode
 	onPick: (slot: TrialsSlot) => void
+	/** A planned runner picked for the place. */
+	onPickPlan?: (plan: TrialsPlannedRunner) => void
+	/** An uma picked with no place: a new plan for the bench, on this strategy. */
+	onNewPlan?: (uma: number, style: TrialsStyle) => void
 	onClose: () => void
 }) {
-	const race = trialsRace(place.race)
+	const race = trialsRace(raceKey)
 	// Which list shows, first match wins:
 	//   1. the tab clicked in THIS window (`chosen`);
 	//   2. `startTab`, a caller that asks for a list on purpose;
@@ -92,6 +109,13 @@ export function TrialsPicker({ rules, book, veterans, races, place, startTab, so
 	// away on every switch. Held here, it carries across and filters both.
 	// It is not remembered: a new window starts with an empty box.
 	const [query, setQuery] = useState("")
+	if (!place) {
+		return (
+			<GameWindow title={`${race.label} · New plan`} wide covered={covered} onClose={onClose}>
+				<PlanList book={book} race={race} query={query} onQuery={setQuery} onPick={(slot) => onNewPlan?.(slot.uma, slot.style)} />
+			</GameWindow>
+		)
+	}
 	const title = `${race.label} · Slot ${place.index + 1}${place.index === 0 ? " · Ace" : ""}`
 	return (
 		<GameWindow title={title} wide covered={covered} onClose={onClose}>
@@ -119,7 +143,18 @@ export function TrialsPicker({ rules, book, veterans, races, place, startTab, so
 					onPick={onPick}
 				/>
 			) : (
-				<PlanList book={book} race={race} query={query} onQuery={setQuery} onPick={onPick} />
+				<PlanList
+					book={book}
+					race={race}
+					query={query}
+					onQuery={setQuery}
+					onPick={onPick}
+					plans={
+						plans.length > 0 ? (
+							<RacePlans book={book} race={race} races={races} place={place} plans={plans} query={query} onPick={(plan) => onPickPlan?.(plan)} />
+						) : undefined
+					}
+				/>
 			)}
 		</GameWindow>
 	)
@@ -279,12 +314,72 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 	)
 }
 
-function PlanList({ book, race, query, onQuery, onPick }: {
+/**
+ * The race's planned runners, to put one in the place. One the lineup holds
+ * elsewhere in the race says where; picking her moves her, as a veteran moves.
+ * The search box above filters these too.
+ */
+function RacePlans({ book, race, races, place, plans, query, onPick }: {
+	book: TrialsBook
+	race: TrialsRace
+	races: TrialsRaces
+	place: TrialsPlace
+	plans: readonly TrialsPlannedRunner[]
+	query: string
+	onPick: (plan: TrialsPlannedRunner) => void
+}) {
+	const nicknames = useCharacterNicknames()
+	const text = query.trim().toLowerCase()
+	const shown = plans.filter((plan) => {
+		const uma = book.umasById.get(plan.uma)
+		return !text || (uma && (lower(uma.name).includes(text) || lower(uma.title).includes(text) || nameMatches(query, ...nicknamesOf(uma.character_id, nicknames))))
+	})
+	return (
+		<>
+			<h3 className="g-sub">Your {race.label} plans</h3>
+			<ul className="g-pick__list">
+				{shown.map((plan) => {
+					const uma = book.umasById.get(plan.uma)
+					const at = heldBy(races, plan.key)
+					const here = at?.race === place.race && at.index === place.index
+					return (
+						<li key={plan.key}>
+							<button type="button" className="g-vet" aria-pressed={here} onClick={() => onPick(plan)}>
+								<span className="g-vet__top">
+									<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} style={plan.style} plan />
+									<span className="g-vet__text">
+										<b title={uma?.name}>{uma?.name ?? "Unknown uma"}</b>
+										<small>{styleLabel(plan.style)}</small>
+										{plan.target_score != null ? (
+											<span className="g-fig">
+												<b>{formatPoints(plan.target_score)}</b>
+												<small>target</small>
+											</span>
+										) : (
+											<small>No target</small>
+										)}
+									</span>
+								</span>
+								{at && !here && <Chip tone="info">In slot {at.index + 1} now, she would move</Chip>}
+								{uma && <AptitudeRow apt={uma.apt} race={race} style={plan.style} />}
+							</button>
+						</li>
+					)
+				})}
+			</ul>
+			{shown.length === 0 && <p className="g-empty">No plan by that name.</p>}
+		</>
+	)
+}
+
+function PlanList({ book, race, query, onQuery, plans, onPick }: {
 	book: TrialsBook
 	race: TrialsRace
 	/** The window's search box, shared with My veterans (TrialsPicker holds it). */
 	query: string
 	onQuery: (text: string) => void
+	/** The race's plans, between the search bar and the umas, which are then titled "New plan". */
+	plans?: ReactNode
 	onPick: (slot: TrialsSlot) => void
 }) {
 	const nicknames = useCharacterNicknames()
@@ -317,6 +412,8 @@ function PlanList({ book, race, query, onQuery, onPick }: {
 					</select>
 				</label>
 			</div>
+			{plans}
+			{plans && <h3 className="g-sub">New plan</h3>}
 			<ul className="g-pick__list">
 				{umas.slice(0, shown).map((uma) => {
 					const style = bestStyle(uma.apt)

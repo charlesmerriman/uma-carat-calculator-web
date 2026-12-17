@@ -19,6 +19,11 @@
  * THE KIND IS READ FROM THE TAG (`retrain`), never from whether a target is
  * set: a stronger runner whose target is cleared stays stronger.
  *
+ * ANY OF THE THREE MAY RUN A PLANNED RUNNER (`planned_runner`, utils/
+ * teamTrialsPlans.ts): a plan slot, or a stronger runner with her new deck.
+ * The plan then owns her style and target, so a slot's target is read from
+ * its plan when it has one (`slotSubject`). A plain veteran never holds one.
+ *
  * A veteran the Collection no longer has (deleted, or dropped by a re-import)
  * reads as a plan: the server nulls the link, and a stale id is treated the
  * same way here. That holds with `retrain` set too.
@@ -36,17 +41,23 @@
  */
 
 import type { CatalogueUma } from "../types/pvpTeam"
-import type { TeamTrialsRules, TrialsPlace, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../types/teamTrials"
+import type { TeamTrialsRules, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { TRIALS_RACES, formatPoints, ratingOf, type Aptitudes, type TrialsRace } from "./teamTrialsRating"
 
 /** The game's limit on a race, and the length every race's list is kept at. */
 export const RACE_SIZE = 3
 
-/** What a slot's ids are looked up in: the catalogue's umas and the player's veterans. */
+/** What a slot's ids are looked up in: the catalogue's umas, the player's veterans and planned runners. */
 export interface TrialsBook {
 	umasById: Map<number, CatalogueUma>
 	veteransById: Map<number, TrainedUma>
+	/**
+	 * The account's planned runners by key. Optional: a book built for a match
+	 * file or a test has none, and a slot whose key is not here reads as if it
+	 * held no plan (its own target).
+	 */
+	plansByKey?: ReadonlyMap<string, TrialsPlannedRunner>
 }
 
 const BLANK_APTITUDES: Aptitudes = {
@@ -62,11 +73,13 @@ export interface SlotSubject {
 	uma: CatalogueUma | undefined
 	/** The linked veteran, when the Collection still has her. */
 	veteran: TrainedUma | undefined
+	/** The planned runner the slot runs, when it has one the book knows. */
+	plan: TrialsPlannedRunner | undefined
 	/** Her letters as they are today: the veteran's own, else the uma's starting ones. Every figure reads these. */
 	apt: Aptitudes
 	/** Her evaluation today, null for a plan and for a hand entry without one. */
 	score: number | null
-	/** The evaluation the slot aims for, null when none is set. */
+	/** The evaluation the slot aims for: its plan's when it has one, else its own. Null when none is set. */
 	target: number | null
 	/**
 	 * What she counts on the Goal: her target, and a stronger runner with no
@@ -82,14 +95,18 @@ export function slotSubject(slot: TrialsSlot, book: TrialsBook): SlotSubject {
 	const apt = veteran ? veteran.apt : uma?.apt ?? BLANK_APTITUDES
 	const kind: SlotKind = !veteran ? "plan" : slot.retrain ? "stronger" : "veteran"
 	const score = veteran ? veteran.rank_score : null
+	const plan = slot.planned_runner != null ? book.plansByKey?.get(slot.planned_runner) : undefined
+	// The plan owns the target (the server saves a linked slot's own as null).
+	const target = plan ? plan.target_score : slot.target_score
 	return {
 		kind,
 		uma,
 		veteran,
+		plan,
 		apt,
 		score,
-		target: slot.target_score,
-		goalScore: kind === "plan" ? slot.target_score : kind === "stronger" ? slot.target_score ?? score : score,
+		target,
+		goalScore: kind === "plan" ? target : kind === "stronger" ? target ?? score : score,
 	}
 }
 
@@ -158,8 +175,8 @@ export function emptyRaces(): TrialsRaces {
 	return { sprint: [null, null, null], mile: [null, null, null], medium: [null, null, null], long: [null, null, null], dirt: [null, null, null] }
 }
 
-/** A slot as the server (or a store) may send it: the old letters, or no `retrain` yet. */
-type WireSlot = Omit<TrialsSlot, "retrain"> & { retrain?: boolean | null }
+/** A slot as the server (or a store) may send it: the old letters, or no `retrain` or `planned_runner` yet. */
+type WireSlot = Omit<TrialsSlot, "retrain" | "planned_runner"> & { retrain?: boolean | null; planned_runner?: string | null }
 
 /**
  * One slot rebuilt with only the fields the page keeps. The lineup is saved
@@ -179,6 +196,8 @@ function keptSlot(slot: WireSlot): TrialsSlot {
 		trained_uma: slot.trained_uma,
 		target_score: slot.target_score,
 		retrain: slot.retrain ?? (slot.trained_uma != null && slot.target_score != null),
+		// A store from before plans has none.
+		planned_runner: slot.planned_runner ?? null,
 	}
 }
 
@@ -197,7 +216,7 @@ export function normaliseRaces(races: Partial<Record<TrialsRaceKey, Array<WireSl
 
 /** A new slot with no target: a veteran's, or a plan when `trainedUma` is null. */
 export function newSlot(uma: number, style: TrialsStyle, trainedUma: number | null = null): TrialsSlot {
-	return { uma, style, trained_uma: trainedUma, target_score: null, retrain: false }
+	return { uma, style, trained_uma: trainedUma, target_score: null, retrain: false, planned_runner: null }
 }
 
 export function slotAt(races: TrialsRaces, place: TrialsPlace): TrialsSlot | null {
@@ -208,7 +227,7 @@ export function sameSlot(a: TrialsSlot | null, b: TrialsSlot | null): boolean {
 	if (!a || !b) return a === b
 	return (
 		a.uma === b.uma && a.style === b.style && a.trained_uma === b.trained_uma && a.target_score === b.target_score &&
-		a.retrain === b.retrain
+		a.retrain === b.retrain && a.planned_runner === b.planned_runner
 	)
 }
 
@@ -232,6 +251,11 @@ function withSlot(races: TrialsRaces, place: TrialsPlace, slot: TrialsSlot | nul
  * Put `slot` in `place`. If her character already runs somewhere else she
  * moves, and whoever was in `place` takes the place she left (the two trade),
  * so the team never holds one character twice.
+ *
+ * A trade can carry a planned runner into another race. That is not settled
+ * here: the page's saver copies her into the new race's list and slots the
+ * copy (utils/teamTrialsPlans.ts `settlePlans`), which catches every edit that
+ * moves a slot, not only this one.
  */
 export function placeRunner(races: TrialsRaces, place: TrialsPlace, slot: TrialsSlot, book: TrialsBook): TrialsRaces {
 	const from = whereOnTeam(races, slot.uma, book, place)

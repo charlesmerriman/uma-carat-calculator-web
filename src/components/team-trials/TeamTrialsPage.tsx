@@ -40,6 +40,7 @@ import { useTeamTrialsRules } from "../../services/teamTrialsQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import type { TrialsBook } from "../../utils/teamTrialsLineup"
+import { plansByKey } from "../../utils/teamTrialsPlans"
 import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PvpEarlyAccess } from "../pvp/PvpEarlyAccess"
@@ -75,8 +76,12 @@ function TrialsLoader() {
 
 	const book = useMemo<TrialsBook | null>(() => {
 		if (catalogue.status !== "ready" || !veterans.data) return null
-		return { umasById: catalogue.umasById, veteransById: new Map(veterans.data.map((veteran) => [veteran.id, veteran])) }
-	}, [catalogue, veterans.data])
+		return {
+			umasById: catalogue.umasById,
+			veteransById: new Map(veterans.data.map((veteran) => [veteran.id, veteran])),
+			plansByKey: plansByKey(saved.plans),
+		}
+	}, [catalogue, veterans.data, saved.plans])
 
 	// The catalogue by the game's ids, for a race page's decks and parents.
 	const byGameId = useMemo<GameIdIndex | null>(() => (catalogue.status === "ready" ? gameIdIndex(catalogue.catalogue) : null), [catalogue])
@@ -129,9 +134,11 @@ function TrialsLoader() {
 			skillsById={catalogue.status === "ready" ? catalogue.skillsById : NO_SKILLS}
 			byGameId={byGameId}
 			lineups={saved.lineups}
+			plans={saved.plans}
 			saveState={saved.saveState}
 			className={className}
 			onLineup={saved.setLineup}
+			onCommit={saved.commit}
 		/>
 	)
 }

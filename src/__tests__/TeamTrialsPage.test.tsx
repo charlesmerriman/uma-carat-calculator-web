@@ -3,9 +3,10 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
-import type { TrialsLineupsPayload, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
+import type { TrialsLineupsPayload, TrialsPlannedRunner, TrialsPlannedRunnerInput, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
+import { newPlan, planSlot } from "../utils/teamTrialsPlans"
 import { resetPickerTabForTests } from "../services/trialsPickerStore"
 import { resetPinsForTests } from "../services/trialsPinStore"
 
@@ -71,6 +72,12 @@ let puts: Array<{ kind: string; races: TrialsRaces }> = []
 let weeks: TrialsWeek[] = []
 let weekCalls: Array<{ method: string; week: string; row?: TrialsWeekInput }> = []
 const THIS_WEEK = "2026-12-14"
+/** Every plan PUT's body, by key. */
+let planPuts: Array<{ key: string; body: TrialsPlannedRunnerInput }> = []
+/** Every write the page sent, in order: "plan <key>", "lineup <kind>", "delete <key>". */
+let writes: string[] = []
+/** While set, plan PUTs are held until it resolves (the saver's order under a slow plan save). */
+let planGate: Promise<void> | null = null
 /** A veteran's game data, by her id, as GET /trained-umas/<id> serves it (not listed: a 404; null: an import with none). */
 let gameData: Record<number, Record<string, unknown> | null> = {}
 
@@ -86,6 +93,9 @@ beforeEach(() => {
 	weeks = []
 	weekCalls = []
 	gameData = {}
+	planPuts = []
+	writes = []
+	planGate = null
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
@@ -97,9 +107,21 @@ beforeEach(() => {
 		}
 		if (path.endsWith("/team-trials/matches")) return json({ matches: [] })
 		if (path.endsWith("/team-trials/lineups")) return json(saved)
+		const plan = /\/team-trials\/planned-runners\/([\w-]+)$/.exec(path)
+		if (plan && init?.method === "PUT") {
+			const body = JSON.parse(String(init.body)) as TrialsPlannedRunnerInput
+			writes.push(`plan ${plan[1]}`)
+			planPuts.push({ key: plan[1], body })
+			return (planGate ?? Promise.resolve()).then(() => json({ key: plan[1], ...body, order: 0, updated_at: "2026-12-17T00:00:00Z" }, 201))
+		}
+		if (plan && init?.method === "DELETE") {
+			writes.push(`delete ${plan[1]}`)
+			return Promise.resolve(new Response(null, { status: 204 }))
+		}
 		const put = /\/team-trials\/lineups\/(current|goal)$/.exec(path)
 		if (put && init?.method === "PUT") {
 			const races = (JSON.parse(String(init.body)) as { races: TrialsRaces }).races
+			writes.push(`lineup ${put[1]}`)
 			puts.push({ kind: put[1], races })
 			return json({ kind: put[1], updated_at: "2026-12-14T00:00:00Z", races })
 		}
@@ -638,7 +660,7 @@ describe("the Goal lineup", () => {
 		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
 		expect(puts[0].kind).toBe("goal")
 		// The tag goes out explicitly, and nothing else: no target letters.
-		expect(puts[0].races.dirt[0]).toEqual({ uma: 1, style: "pace", trained_uma: 11, target_score: 19000, retrain: true })
+		expect(puts[0].races.dirt[0]).toEqual({ uma: 1, style: "pace", trained_uma: 11, target_score: 19000, retrain: true, planned_runner: null })
 		// The current lineup is untouched.
 		fireEvent.click(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Current lineup" }))
 		expect(within(screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" })).getByText("15,849")).toBeInTheDocument()
@@ -674,8 +696,8 @@ describe("the Goal lineup", () => {
 		fireEvent.click(within(screen.getByRole("region", { name: "Mile · Slot 2" })).getByRole("button", { name: "Make her the Ace" }))
 		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
 		expect(puts[0].races.mile.slice(0, 2)).toEqual([
-			{ uma: 2, style: "end", trained_uma: null, target_score: 15000, retrain: false },
-			{ uma: 1, style: "pace", trained_uma: 11, target_score: 19000, retrain: true },
+			{ uma: 2, style: "end", trained_uma: null, target_score: 15000, retrain: false, planned_runner: null },
+			{ uma: 1, style: "pace", trained_uma: 11, target_score: 19000, retrain: true, planned_runner: null },
 		])
 	})
 
@@ -801,5 +823,108 @@ describe("the Weekly log", () => {
 		await waitFor(() => expect(weekCalls).toHaveLength(2))
 		expect(weekCalls[1]).toEqual({ method: "DELETE", week: "2026-12-07" })
 		expect(await screen.findByText("No weeks logged yet.")).toBeInTheDocument()
+	})
+})
+
+describe("planned runners", () => {
+	/** Gold Ship planned for the Mile on Pace, aiming at 18,000. */
+	const goldShip: TrialsPlannedRunner = { ...newPlan([], { key: "plan-gold", race: "mile", uma: 2, style: "pace", target_score: 18000 }), updated_at: "2026-12-17T00:00:00Z" }
+	const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+	it("sits on the race page's bench beside the runners, and a new one is added from the umas", async () => {
+		veterans = [makeVeteran(11, 1)]
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		expect(within(bench).getByLabelText("Target evaluation")).toHaveValue("18,000")
+		expect(within(bench).getByText("Would add to Team Rank").parentElement).toHaveTextContent("18,000")
+		fireEvent.click(screen.getByRole("button", { name: "New plan" }))
+		const picker = screen.getByRole("dialog", { name: "Mile · New plan" })
+		fireEvent.click(within(picker).getByRole("button", { name: /Smart Falcon/ }))
+		expect(screen.queryByRole("dialog", { name: "Mile · New plan" })).not.toBeInTheDocument()
+		expect(await screen.findByRole("region", { name: "Smart Falcon, planned for Mile" })).toBeInTheDocument()
+		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
+		expect(planPuts[0].key).toMatch(UUID)
+		expect(planPuts[0].body).toEqual({ race: "mile", uma: 3, style: expect.any(String), target_score: null, cards: [], parents: [] })
+		// On the bench, on no slot: no lineup is saved.
+		expect(puts).toHaveLength(0)
+	})
+
+	it("changes her strategy and target on the plan, which a PUT saves whole", async () => {
+		veterans = [makeVeteran(11, 1)]
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [{ ...goldShip, cards: [{ slot: 1, support_card: 901 }] }] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		fireEvent.change(within(bench).getByLabelText("Target evaluation"), { target: { value: "20000" } })
+		fireEvent.click(within(bench).getByRole("button", { name: /End/ }))
+		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
+		// Gold Ship's End is S: 20,000 x 102%. Her deck rides along so the PUT never wipes it.
+		expect(within(bench).getByText("Would add to Team Rank").parentElement).toHaveTextContent("20,400")
+		expect(planPuts[0]).toEqual({ key: "plan-gold", body: { race: "mile", uma: 2, style: "end", target_score: 20000, cards: [{ slot: 1, support_card: 901 }], parents: [] } })
+	})
+
+	it("makes a bare plan slot a planned runner on its first target, and saves her before the lineup that names her", async () => {
+		veterans = [makeVeteran(11, 1)]
+		saved = lineup({ mile: [newSlot(2, "end"), null, null] })
+		let release = () => undefined as void
+		planGate = new Promise<void>((resolve) => {
+			release = resolve
+		})
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		fireEvent.change(within(column).getByLabelText("Target evaluation"), { target: { value: "19000" } })
+		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
+		const key = planPuts[0].key
+		expect(key).toMatch(UUID)
+		expect(planPuts[0].body).toMatchObject({ race: "mile", uma: 2, style: "end", target_score: 19000 })
+		// The plan's PUT is still on the wire: the lineup that names her waits.
+		await wait(300)
+		expect(puts).toHaveLength(0)
+		release()
+		await waitFor(() => expect(puts).toHaveLength(1))
+		expect(writes).toEqual([`plan ${key}`, "lineup current"])
+		expect(puts[0].races.mile[0]).toEqual({ uma: 2, style: "end", trained_uma: null, target_score: null, retrain: false, planned_runner: key })
+		// She is on the lineup, so not on the bench.
+		expect(screen.queryByRole("region", { name: "Gold Ship, planned for Mile" })).not.toBeInTheDocument()
+	})
+
+	it("puts one of the race's plans on the Goal board from the picker", async () => {
+		veterans = [makeVeteran(11, 1)]
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip] }
+		show()
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(screen.getByRole("button", { name: "Mile slot 2, empty" }))
+		const picker = screen.getByRole("dialog", { name: "Mile · Slot 2" })
+		fireEvent.click(within(picker).getByRole("tab", { name: /Plan ahead/ }))
+		const plans = within(picker).getByRole("heading", { name: "Your Mile plans" }).nextElementSibling as HTMLElement
+		fireEvent.click(within(plans).getByRole("button", { name: /Gold Ship/ }))
+		expect(screen.getByRole("button", { name: "Mile slot 2: Gold Ship, Pace" })).toBeInTheDocument()
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0].kind).toBe("goal")
+		expect(puts[0].races.mile[1]).toEqual({ ...planSlot(goldShip) })
+		// The plan was saved already: nothing to PUT for her.
+		expect(planPuts).toHaveLength(0)
+	})
+
+	it("won't delete a plan the other lineup holds, and deletes one nobody holds after a second press", async () => {
+		const falcon = { ...goldShip, key: "plan-falcon", uma: 3, order: 1 }
+		veterans = [makeVeteran(11, 1)]
+		saved = {
+			current: lineup({ mile: [planSlot(goldShip), null, null] }).current,
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [newSlot(1, "pace", 11), null, null] } },
+			planned_runners: [goldShip, falcon],
+		}
+		show()
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
+		const held = screen.getByRole("region", { name: "Gold Ship, planned for Mile" })
+		expect(within(held).getByText("On your current lineup")).toBeInTheDocument()
+		expect(within(held).getByRole("button", { name: "Delete" })).toBeDisabled()
+		const free = screen.getByRole("region", { name: "Smart Falcon, planned for Mile" })
+		fireEvent.click(within(free).getByRole("button", { name: "Delete" }))
+		fireEvent.click(within(free).getByRole("button", { name: "Delete her" }))
+		expect(screen.queryByRole("region", { name: "Smart Falcon, planned for Mile" })).not.toBeInTheDocument()
+		await waitFor(() => expect(writes).toEqual(["delete plan-falcon"]), { timeout: 4000 })
 	})
 })

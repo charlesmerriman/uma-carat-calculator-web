@@ -1,6 +1,6 @@
 /**
  * The Team Trials planner's server state (TanStack Query): the game's rule
- * tables and the player's two lineups.
+ * tables, the player's two lineups and their planned runners.
  *
  * The rules are the same for everyone and change only with a game update, so
  * they are fetched once a visit. The lineups are read once, when the page
@@ -31,6 +31,8 @@ import {
 	teamTrialsMatchDelete,
 	teamTrialsMatchesFetch,
 	teamTrialsMatchesPost,
+	teamTrialsPlanDelete,
+	teamTrialsPlanPut,
 	teamTrialsRulesFetch,
 	teamTrialsWeekDelete,
 	teamTrialsWeekPut,
@@ -44,6 +46,7 @@ import type {
 	TrialsMatchPost,
 	TrialsMatchesPayload,
 	TrialsMatchesSaved,
+	TrialsPlannedRunner,
 	TrialsRaces,
 	TrialsWeek,
 	TrialsWeekInput,
@@ -104,6 +107,24 @@ export async function saveTeamTrialsLineup(kind: TrialsLineupKind, races: Trials
 	const response = await teamTrialsLineupPut(kind, races)
 	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your lineup wasn't saved."))
 	return (await response.json()) as TrialsLineupPayload
+}
+
+/**
+ * Save one planned runner whole. The hook (useTrialsLineups.ts) sends the
+ * plan as the page holds it, cards and parents included, so a target edit
+ * never wipes her deck. Throws an HttpError with the API's sentence.
+ */
+export async function saveTeamTrialsPlan(plan: TrialsPlannedRunner): Promise<TrialsPlannedRunner> {
+	const { key, race, uma, style, target_score, cards, parents } = plan
+	const response = await teamTrialsPlanPut(key, { race, uma, style, target_score, cards, parents })
+	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your plan wasn't saved."))
+	return (await response.json()) as TrialsPlannedRunner
+}
+
+/** Remove one planned runner. A 204 also for a key the server never had. */
+export async function removeTeamTrialsPlan(key: string): Promise<void> {
+	const response = await teamTrialsPlanDelete(key)
+	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That plan wasn't removed."))
 }
 
 /** The weekly log: the running week's Monday and every logged week, newest first. */
