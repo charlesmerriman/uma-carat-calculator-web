@@ -65,7 +65,7 @@ import {
 } from "../../utils/teamTrialsPlans"
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import {
-	TRIALS_RACES, formatPoints, ratingIsCeiling, ratingOf, styleLabel, trialsRace, type TrialsRace,
+	TRIALS_RACES, formatPoints, ratingIsCeiling, ratingOf, trialsRace, type TrialsRace,
 } from "../../utils/teamTrialsRating"
 import { pastRunners, statsKey, type PastRunner, type RunnerStats } from "../../utils/teamTrialsStats"
 import { readVeteranGame, type GameIdIndex, type VeteranGame } from "../../utils/veteranGameData"
@@ -295,7 +295,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 						/>
 					) : (
 						<section key={id} className="g-lane" data-shown={id === shownId ? "" : undefined} aria-label={placeTitle(race, index)}>
-							<RunnerHead title={placeTitle(race, index)} />
+							<RunnerHead title={bandTitle(index)} />
 							<div className="g-lane__body g-lane__body--empty">
 								<button type="button" className="g-slot" aria-label="Add a veteran" onClick={() => onPick(place)}>
 									<EmptyPortrait ace={index === 0} size="md" />
@@ -353,7 +353,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 				<GameButton icon={Plus} small disabled={full} onClick={onNewPlan}>
 					New plan
 				</GameButton>
-				{full && <span className="g-names">{PLANS_PER_RACE} plans is the most a race holds.</span>}
+				{full && <span className="g-names">Plans full ({PLANS_PER_RACE})</span>}
 			</div>
 
 			<RanBefore race={race} matches={matches} past={past} book={book} pinned={pins[race.key] ?? []} />
@@ -361,8 +361,10 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	)
 }
 
-/** "Mile · Slot 2", "Mile · Slot 1 · Ace": a column's name, as the slot window's title was. */
+/** "Mile · Slot 2", "Mile · Slot 1 · Ace": a column's name for a screen reader, as the slot window's title was. */
 const placeTitle = (race: TrialsRace, index: number) => `${race.label} · Slot ${index + 1}${index === 0 ? " · Ace" : ""}`
+/** What the column's band shows: "Slot 2". The strip above already names the race, and the Ace wears the Ace mark. */
+const bandTitle = (index: number) => `Slot ${index + 1}`
 
 const pastName = (runner: PastRunner, book: TrialsBook) => (runner.uma != null ? book.umasById.get(runner.uma)?.name : undefined) ?? "Unknown uma"
 
@@ -400,7 +402,7 @@ function RaceStrip({ rules, book, races, perRace, goal, on, fromBoard, onBack }:
 							aria-current={race.key === on ? "page" : undefined}
 						>
 							<b>{race.label}</b>
-							<small title={`What ${race.label} adds to Team Rank`}>{formatPoints(raceRating(rules, races, race, perRace, book, goal))}</small>
+							<small title="Team Rank">{formatPoints(raceRating(rules, races, race, perRace, book, goal))}</small>
 						</Link>
 					</li>
 				))}
@@ -459,6 +461,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	onAce: () => void
 }) {
 	const title = placeTitle(race, place.index)
+	const band = bandTitle(place.index)
 	const subject = slotSubject(slot, book)
 	const name = subject.uma?.name ?? "Unknown uma"
 	// What the sum starts from: her evaluation, or the target where a target counts
@@ -472,7 +475,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 
 	return (
 		<section className="g-lane" data-shown={shown ? "" : undefined} aria-label={title}>
-			<RunnerHead title={title} />
+			<RunnerHead title={band} />
 			<div className="g-lane__body">
 				<div className="g-who">
 					<RoundPortrait
@@ -487,18 +490,20 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					/>
 					<div>
 						<h3>{name}</h3>
-						{/* "Planned" and "Stronger" are the portrait's tag, said once. */}
-						<p>
-							{subject.kind === "plan" ? null : subject.score != null ? (
-								<span className="g-fig">
-									<b>{formatPoints(subject.score)}</b>
-									<small>evaluation</small>
-								</span>
-							) : (
-								<Chip>No score</Chip>
-							)}
-							<Chip>{styleLabel(slot.style)}</Chip>
-						</p>
+						{/* Her evaluation, bare: a number under her name needs no caption. "Planned" and
+						    "Stronger" are the portrait's tag and her strategy is the pressed button below,
+						    so neither is said again here. */}
+						{subject.kind !== "plan" && (
+							<p>
+								{subject.score != null ? (
+									<span className="g-fig">
+										<b>{formatPoints(subject.score)}</b>
+									</span>
+								) : (
+									<Chip>No score</Chip>
+								)}
+							</p>
+						)}
 					</div>
 				</div>
 
@@ -520,18 +525,15 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					/>
 				)}
 
-				<h3 className="g-sub">
-					How {countsTarget ? "her target would count" : "she counts"} in {race.label}
-				</h3>
 				<RatingSum rules={rules} race={race} apt={apt} style={slot.style} score={score} label={countsTarget ? "Target" : "Evaluation"} />
 				{/* With no score or target there is nothing to add up: no "0". */}
 				{score != null && (
 					<p className="g-total">
-						{subject.kind === "plan" && !goal ? "Would add to Team Rank" : "Adds to Team Rank"}
+						Team Rank
 						<b>{formatPoints(ratingOf(rules, score, apt, race, slot.style))}</b>
 					</p>
 				)}
-				{score != null && ratingIsCeiling(apt, race, slot.style) && <p className="g-names">At most: a letter is blank.</p>}
+				{score != null && ratingIsCeiling(apt, race, slot.style) && <p className="g-names">At most (a letter is blank)</p>}
 
 				<h3 className="g-sub">Strategy</h3>
 				<StyleButtons rules={rules} score={score} apt={apt} race={race} value={slot.style} onChange={onStyle} />
@@ -541,7 +543,6 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 						<SlotOfferLines
 							rules={rules}
 							offer={slotOffer(rules, subject.veteran, race, slot.style, skillsById)}
-							race={race}
 							ace={place.index === 0}
 							support={support}
 							teamRank={teamRank}
@@ -552,7 +553,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 				{subject.uma && (subject.plan || subject.kind === "plan") ? (
 					// Her plan's deck and parents, to edit. A bare plan slot starts empty, and its first edit makes the plan.
 					!subject.plan && full ? (
-						<p className="g-names">{PLANS_PER_RACE} plans is the most a race holds.</p>
+						<p className="g-names">Plans full ({PLANS_PER_RACE})</p>
 					) : (
 						<PlanKit
 							book={book}
@@ -582,7 +583,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 				</GameButton>
 				{place.index > 0 && (
 					<GameButton icon={Crown} small onClick={onAce}>
-						Make her the Ace
+						Make Ace
 					</GameButton>
 				)}
 				<GameButton icon={Trash2} small onClick={() => onEdit((races) => removeRunner(races, place))}>
@@ -599,7 +600,7 @@ function Figures({ stats }: { stats: RunnerStats | null | undefined }) {
 		return (
 			<p className="g-names g-loading" role="status">
 				<Loader2 aria-hidden="true" />
-				Loading her matches…
+				Loading…
 			</p>
 		)
 	}
@@ -620,7 +621,7 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
 	const name = pastName(runner, book)
 	return (
 		<section className="g-lane" data-past="" data-shown={shown ? "" : undefined} aria-label={`${name}, ran ${race.label} before`}>
-			<RunnerHead title="Ran it before" tone="past" />
+			<RunnerHead title="Pinned" tone="past" />
 			<div className="g-lane__body">
 				<div className="g-who">
 					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
@@ -630,10 +631,9 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
 							{runner.veteran?.rank_score != null ? (
 								<span className="g-fig">
 									<b>{formatPoints(runner.veteran.rank_score)}</b>
-									<small>evaluation</small>
 								</span>
 							) : (
-								!runner.veteran && <Chip>Not in your Collection</Chip>
+								!runner.veteran && <Chip>Not in Collection</Chip>
 							)}
 						</p>
 					</div>
@@ -666,22 +666,23 @@ function DeckAndParents({ veteran, byGameId, oshiIds, onPlan }: {
 	const detail = useVeteran(veteran.has_game_data ? veteran.id : null)
 	const game = useMemo(() => (detail.data ? readVeteranGame(detail.data.game_data, detail.data.sparks) : null), [detail.data])
 	let body: ReactNode
-	if (!veteran.has_game_data) body = <p className="g-names">No deck or parents on record.</p>
-	else if (detail.isError) body = <p className="g-names">Her deck didn&apos;t load.</p>
+	// Nothing on record draws nothing: an empty space says it (no "Deck" heading over a blank).
+	if (!veteran.has_game_data) body = null
+	else if (detail.isError) body = <p className="g-names">Didn&apos;t load</p>
 	// Still on its way. Once it is in, a record with no game object (an import may carry
 	// none: the API takes `game_data: null`) has nothing to draw and says so, never spins.
 	else if (!detail.data) {
 		body = (
 			<p className="g-names g-loading" role="status">
 				<Loader2 aria-hidden="true" />
-				Loading her deck…
+				Loading…
 			</p>
 		)
-	} else if (!game) body = <p className="g-names">No deck or parents on record.</p>
+	} else if (!game) body = null
 	else {
 		body = (
 			<>
-				{game.deck.length > 0 ? <TrainingDeck deck={game.deck} byGameId={byGameId} /> : <p className="g-names">No deck on record.</p>}
+				{game.deck.length > 0 && <TrainingDeck deck={game.deck} byGameId={byGameId} />}
 				{game.parents.length > 0 && (
 					<>
 						<h3 className="g-sub">Parents</h3>
@@ -699,13 +700,17 @@ function DeckAndParents({ veteran, byGameId, oshiIds, onPlan }: {
 	const ready = !veteran.has_game_data || detail.isError || Boolean(detail.data)
 	return (
 		<>
-			<h3 className="g-sub">Deck</h3>
-			{/* The Collection's pieces draw in the theme's colours; .g-kin points those at the game's palette. */}
-			<div className="g-kin">{body}</div>
+			{body && (
+				<>
+					<h3 className="g-sub">Deck</h3>
+					{/* The Collection's pieces draw in the theme's colours; .g-kin points those at the game's palette. */}
+					<div className="g-kin">{body}</div>
+				</>
+			)}
 			{onPlan && ready && (
 				<div className="g-center g-plannew">
 					<GameButton icon={Copy} small onClick={() => onPlan(game)}>
-						Plan her new deck
+						Plan new deck
 					</GameButton>
 				</div>
 			)}
@@ -727,12 +732,12 @@ function RanBefore({ race, matches, past, book, pinned }: {
 			{matches.status === "loading" ? (
 				<p className="g-names g-loading" role="status">
 					<Loader2 aria-hidden="true" />
-					Loading your matches…
+					Loading…
 				</p>
 			) : matches.status === "error" ? (
-				<p className="g-names">Your matches didn&apos;t load.</p>
+				<p className="g-names">Didn&apos;t load</p>
 			) : past.length === 0 ? (
-				<p className="g-names">No other veteran has matches in {race.label}.</p>
+				<p className="g-names">None yet</p>
 			) : (
 				<ul className="g-past__list">
 					{past.map((runner) => {

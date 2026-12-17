@@ -129,7 +129,7 @@ export function TrialsPicker({ rules, book, veterans, races, race: raceKey, plac
 					My veterans<small>{veterans.length}</small>
 				</button>
 				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
-					Plan ahead<small>no veteran needed</small>
+					Plan ahead
 				</button>
 			</div>
 			{tab === "mine" ? (
@@ -299,7 +299,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 										{cardExtra?.(row)}
 									</span>
 								</span>
-								{where && <Chip tone="info">In {trialsRace(where.race).label} now, she would move</Chip>}
+								{where && <Chip tone="info">In {trialsRace(where.race).label} now</Chip>}
 								<AptitudeRow apt={veteran.apt} race={race} style={style} />
 							</button>
 							{cardAction?.(row)}
@@ -307,7 +307,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 					)
 				})}
 			</ul>
-			{rows.length === 0 && <p className="g-empty">No veteran fits. Try turning a filter off.</p>}
+			{rows.length === 0 && <p className="g-empty">None fit the filters</p>}
 			{rows.length > shown && (
 				<div className="g-center g-pick__more">
 					<GameButton small onClick={() => setShown(shown + PAGE)}>
@@ -341,7 +341,7 @@ function RacePlans({ book, race, races, place, plans, query, onPick }: {
 	})
 	return (
 		<>
-			<h3 className="g-sub">Your {race.label} plans</h3>
+			<h3 className="g-sub">{race.label} plans</h3>
 			<ul className="g-pick__list">
 				{shown.map((plan) => {
 					const uma = book.umasById.get(plan.uma)
@@ -365,14 +365,14 @@ function RacePlans({ book, race, races, place, plans, query, onPick }: {
 										)}
 									</span>
 								</span>
-								{at && !here && <Chip tone="info">In slot {at.index + 1} now, she would move</Chip>}
+								{at && !here && <Chip tone="info">In slot {at.index + 1} now</Chip>}
 								{uma && <AptitudeRow apt={uma.apt} race={race} style={plan.style} />}
 							</button>
 						</li>
 					)
 				})}
 			</ul>
-			{shown.length === 0 && <p className="g-empty">No plan by that name.</p>}
+			{shown.length === 0 && <p className="g-empty">No match</p>}
 		</>
 	)
 }
@@ -433,7 +433,6 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 										<span className="g-vet__text">
 											<b title={uma.name}>{uma.name}</b>
 											<small>{uma.title ? `${styleLabel(style)} · ${uma.title}` : styleLabel(style)}</small>
-											<Chip tone="plan">No veteran yet</Chip>
 										</span>
 									</span>
 									<AptitudeRow apt={uma.apt} race={race} style={style} />
@@ -442,7 +441,7 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 						)
 					})}
 				</ul>
-				{umas.length === 0 && <p className="g-empty">No uma by that name.</p>}
+				{umas.length === 0 && <p className="g-empty">No match</p>}
 				{umas.length > shown && (
 					<div className="g-center g-pick__more">
 						<GameButton small onClick={() => setShown(shown + PAGE)}>
@@ -538,7 +537,7 @@ export function ParentPicker({ book, runner, position, current, otherVeteran, on
 					My veterans<small>{veterans.length}</small>
 				</button>
 				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
-					Any uma<small>no veteran linked</small>
+					Any uma
 				</button>
 			</div>
 			<div className="g-pick__bar">
@@ -583,7 +582,7 @@ export function ParentPicker({ book, runner, position, current, otherVeteran, on
 						})}
 			</ul>
 			{rows === 0 && (
-				<p className="g-empty">{tab === "mine" && veterans.length === 0 ? "None of your veterans can be her parent." : "Nothing by that name."}</p>
+				<p className="g-empty">{tab === "mine" && veterans.length === 0 ? "None" : "No match"}</p>
 			)}
 			{rows > shown && (
 				<div className="g-center g-pick__more">

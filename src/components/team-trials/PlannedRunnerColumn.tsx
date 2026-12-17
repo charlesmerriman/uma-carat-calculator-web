@@ -69,11 +69,9 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 			<div className="g-lane__body">
 				<div className="g-who">
 					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} style={plan.style} plan />
+					{/* Her strategy is the pressed button below; no chip repeats it. */}
 					<div>
 						<h3>{name}</h3>
-						<p>
-							<Chip>{styleLabel(plan.style)}</Chip>
-						</p>
 					</div>
 				</div>
 				<TargetField
@@ -83,13 +81,12 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 					now={null}
 					onChange={onTarget}
 				/>
-				<h3 className="g-sub">How her target would count in {race.label}</h3>
 				{/* A plan has no veteran: her letters are the ones the uma starts with. */}
 				{apt && <RatingSum rules={rules} race={race} apt={apt} style={plan.style} score={plan.target_score} label="Target" />}
 				{/* With no target there is nothing to add up: no "0". */}
 				{apt && plan.target_score != null && (
 					<p className="g-total">
-						Would add to Team Rank
+						Team Rank
 						<b>{formatPoints(ratingOf(rules, plan.target_score, apt, race, plan.style))}</b>
 					</p>
 				)}
@@ -101,10 +98,10 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 				{confirming ? (
 					<>
 						<GameButton small onClick={() => setConfirming(false)}>
-							Keep her
+							Keep
 						</GameButton>
 						<GameButton icon={Trash2} small onClick={onDelete}>
-							Delete her
+							Yes, delete
 						</GameButton>
 					</>
 				) : (
@@ -114,9 +111,8 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 						<GameButton
 							icon={Trash2}
 							small
-							// The server refuses the same (team_trials_plans.py); its sentence is the button's title.
+							// The server refuses the same (team_trials_plans.py); the chip beside it says why.
 							disabled={heldElsewhere !== null}
-							title={heldElsewhere ? "Take her off the lineup first." : undefined}
 							onClick={() => setConfirming(true)}
 						>
 							Delete
@@ -257,7 +253,8 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 function ParentButton({ book, position, parent, onClick }: { book: TrialsBook; position: 1 | 2; parent: TrialsPlannedParent | undefined; onClick: () => void }) {
 	const uma = parent ? book.umasById.get(parent.uma) : undefined
 	const veteran = parent?.trained_uma != null ? book.veteransById.get(parent.trained_uma) : undefined
-	const line = !parent ? `Parent ${position}` : veteran ? veteran.label || veteran.memo || "Your veteran" : "Outfit only"
+	// A linked veteran wears her grade badge, so only her own label or memo is added; a bare outfit says so (it adds no stars).
+	const line = !parent ? null : veteran ? veteran.label || veteran.memo || null : "Outfit only"
 	return (
 		<button type="button" className="g-parent" aria-label={parent ? `Parent ${position}: ${uma?.name ?? "Unknown uma"}` : `Add parent ${position}`} onClick={onClick}>
 			{parent ? (
@@ -266,8 +263,8 @@ function ParentButton({ book, position, parent, onClick }: { book: TrialsBook; p
 				<EmptyPortrait size="sm" />
 			)}
 			<span className="g-parent__text">
-				<b>{parent ? (uma?.name ?? "Unknown uma") : "Add a parent"}</b>
-				<small>{line}</small>
+				<b>{parent ? (uma?.name ?? "Unknown uma") : `Parent ${position}`}</b>
+				{line && <small>{line}</small>}
 			</span>
 		</button>
 	)
@@ -384,7 +381,7 @@ export function TargetField({ value, now, onChange }: { value: number | null; no
 	const [text, setText] = useState(value != null ? formatPoints(value) : "")
 	return (
 		<label className="g-field">
-			Target evaluation
+			Target
 			{now != null && <small>now {formatPoints(now)}</small>}
 			<input
 				className="g-input"
