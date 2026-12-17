@@ -218,8 +218,12 @@ export interface Legacy {
  * the game counts a legacy (her grandparents are too far back to count).
  * Blue and pink sparks are summed by name, most stars first; unique and white
  * ones are counted.
+ *
+ * `parents` needs only their sparks, so one of a veteran's own parents goes
+ * through here too, with her grandparents as `parents` (a Stronger runner's
+ * copied parent: teamTrialsLetters.lineageParent).
  */
-export function legacyOf(game: Pick<VeteranGame, "sparks" | "parents">): Legacy {
+export function legacyOf(game: { sparks: readonly Spark[]; parents: readonly Pick<Relative, "sparks">[] }): Legacy {
 	const totals = new Map<string, LegacyTotal>()
 	let uniques = 0
 	let whites = 0

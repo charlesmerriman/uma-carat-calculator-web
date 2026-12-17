@@ -21,9 +21,10 @@ import { ownedForPicker } from "../../utils/roster"
 import { TARGET_SCORE_MAX, plannedLetters, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { useTeamTrialsSparks } from "../../services/teamTrialsQueries"
 import { BORROW_SLOT, DECK_SLOTS, inheritedStars, withCard, withParent, withParentSparks } from "../../utils/teamTrialsPlans"
-import { parentLegacy, pinkAptitude, planStartLetters } from "../../utils/teamTrialsLetters"
+import { lineageParent, parentLegacy, pinkAptitude, planStartLetters, type Lineage } from "../../utils/teamTrialsLetters"
 import { typedSparks, type SparkBook } from "../../utils/typedSparks"
 import { TRIALS_STYLES, formatPoints, ratingOf, slotRates, styleLabel, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
+import { readVeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
 import { PvpCardPicker } from "../pvp/PvpCardPicker"
@@ -172,8 +173,8 @@ const NO_PICKS = new Set<number>()
 export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit }: {
 	book: TrialsBook
 	runner: CatalogueUma
-	/** Her plan, or a bare plan slot's empty start. */
-	plan: Pick<TrialsPlannedRunner, "uma" | "style" | "cards" | "parents">
+	/** Her plan, or a bare plan slot's empty start (no key). */
+	plan: Pick<TrialsPlannedRunner, "uma" | "style" | "cards" | "parents"> & { key?: string }
 	cards: DeckCatalogue
 	skillsById: Map<number, CatalogueSkill>
 	refusal: string | null
@@ -187,6 +188,8 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 	const sparkList = useTeamTrialsSparks(typed || open?.kind === "sparks")
 	const sparkBook = sparkList.data ?? null
 	const parentAt = (position: 1 | 2) => plan.parents.find((parent) => parent.position === position)
+	// A Stronger runner's plan: her copied parents are read from her veteran's file.
+	const lineage = useLineage(plan.key, book)
 	const cardAt = (slot: number) => plan.cards.find((card) => card.slot === slot)?.support_card ?? null
 	const slotName = (slot: number) => (slot === BORROW_SLOT ? "Borrowed card" : `Card ${slot}`)
 	const edit = (change: PlanEdit) => {
@@ -237,13 +240,20 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 							const borrowed = parent && parent.trained_uma == null
 							return (
 								<div key={position} className="g-parent-cell">
-									<ParentButton book={book} position={position} parent={parent} typed={borrowed ? (parent.sparks?.length ?? 0) > 0 : false} onClick={() => setOpen({ kind: "parent", position })} />
+									<ParentButton
+										book={book}
+										position={position}
+										parent={parent}
+										typed={borrowed ? (parent.sparks?.length ?? 0) > 0 : false}
+										copied={parent ? lineageParent(parent, lineage) !== null : false}
+										onClick={() => setOpen({ kind: "parent", position })}
+									/>
 									{borrowed && <TypedSparks position={position} sparks={parent.sparks} sparkBook={sparkBook} onClick={() => setOpen({ kind: "sparks", position })} />}
 								</div>
 							)
 						})}
 					</div>
-					<InheritedStars parents={plan.parents} book={book} sparkBook={sparkBook} apt={runner.apt} />
+					<InheritedStars parents={plan.parents} book={book} sparkBook={sparkBook} lineage={lineage} apt={runner.apt} />
 					<PlanAffinity runner={runner} parents={plan.parents} book={book} />
 					{refusal && (
 						<p className="g-refused" role="alert">
@@ -310,18 +320,20 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 }
 
 /** One parent: her portrait and name, and whether she is the player's own veteran; or an empty place to add one. */
-function ParentButton({ book, position, parent, typed, onClick }: {
+function ParentButton({ book, position, parent, typed, copied, onClick }: {
 	book: TrialsBook
 	position: 1 | 2
 	parent: TrialsPlannedParent | undefined
 	/** A borrowed parent with typed sparks: they show under her, so her button adds no line. */
 	typed: boolean
+	/** A Stronger runner's copied parent, read from her veteran's file: her stars count, so she is no bare outfit. */
+	copied: boolean
 	onClick: () => void
 }) {
 	const uma = parent ? book.umasById.get(parent.uma) : undefined
 	const veteran = parent?.trained_uma != null ? book.veteransById.get(parent.trained_uma) : undefined
 	// A linked veteran wears her grade badge, so only her own label or memo is added; a bare outfit says so (it adds no stars).
-	const line = !parent || typed ? null : veteran ? veteran.label || veteran.memo || null : "Outfit only"
+	const line = !parent || typed || copied ? null : veteran ? veteran.label || veteran.memo || null : "Outfit only"
 	return (
 		<button type="button" className="g-parent" aria-label={parent ? `Parent ${position}: ${uma?.name ?? "Unknown uma"}` : `Add parent ${position}`} onClick={onClick}>
 			{parent ? (
@@ -370,16 +382,34 @@ function TypedSparks({ position, sparks, sparkBook, onClick }: { position: 1 | 2
 }
 
 /**
- * What one parent passes on (teamTrialsLetters.parentLegacy): a linked
- * veteran's legacy once her record is in, or a borrowed parent's typed
- * sparks once the spark list is; null for a bare outfit with nothing typed, a
- * hand entry, or a record not in yet.
+ * A Stronger runner's lineage (teamTrialsLetters.Lineage): the game file of
+ * the veteran her slot links (`book.lineageByPlan`), once it is in. Null for
+ * any other plan, a bare plan slot (no key yet), or while it loads.
  */
-function useParentLegacy(parent: TrialsPlannedParent | undefined, book: TrialsBook, sparkBook: SparkBook | null) {
+function useLineage(key: string | undefined, book: TrialsBook): Lineage | null {
+	const id = key != null ? book.lineageByPlan?.get(key) : undefined
+	const veteran = id != null ? book.veteransById.get(id) : undefined
+	// The same query the page's letters read (hooks/usePlanLetters.ts): one fetch between them.
+	const detail = useVeteran(veteran?.has_game_data ? veteran.id : null)
+	const umasById = book.umasById
+	return useMemo(() => {
+		const game = detail.data ? readVeteranGame(detail.data.game_data, detail.data.sparks) : null
+		return game ? { game, umasById } : null
+	}, [detail.data, umasById])
+}
+
+/**
+ * What one parent passes on (teamTrialsLetters.parentLegacy): a linked
+ * veteran's legacy once her record is in, a borrowed parent's typed sparks
+ * once the spark list is, or a Stronger runner's copied parent's from her
+ * lineage; null for a bare outfit with nothing typed, a hand entry, or a
+ * record not in yet.
+ */
+function useParentLegacy(parent: TrialsPlannedParent | undefined, book: TrialsBook, sparkBook: SparkBook | null, lineage: Lineage | null) {
 	const veteran = parent?.trained_uma != null ? book.veteransById.get(parent.trained_uma) : undefined
 	// The same query the page's letters read (hooks/usePlanLetters.ts): one fetch between them.
 	const detail = useVeteran(veteran?.has_game_data ? veteran.id : null)
-	return useMemo(() => (parent ? parentLegacy(parent, detail.data, sparkBook) : null), [parent, detail.data, sparkBook])
+	return useMemo(() => (parent ? parentLegacy(parent, detail.data, sparkBook, lineage) : null), [parent, detail.data, sparkBook, lineage])
 }
 
 /**
@@ -393,10 +423,17 @@ function useParentLegacy(parent: TrialsPlannedParent | undefined, book: TrialsBo
  * already at A shows its stars alone. Like the figures, the moves count what
  * has loaded and rise as the rest arrives (a partial sum is a floor).
  */
-function InheritedStars({ parents, book, sparkBook, apt }: { parents: TrialsPlannedParent[]; book: TrialsBook; sparkBook: SparkBook | null; apt: Aptitudes }) {
+function InheritedStars({ parents, book, sparkBook, lineage, apt }: {
+	parents: TrialsPlannedParent[]
+	book: TrialsBook
+	sparkBook: SparkBook | null
+	lineage: Lineage | null
+	/** Her outfit's letters: a new career starts from them, a Stronger runner's too. */
+	apt: Aptitudes
+}) {
 	// One hook per position, so the count never changes between renders.
-	const first = useParentLegacy(parents.find((parent) => parent.position === 1), book, sparkBook)
-	const second = useParentLegacy(parents.find((parent) => parent.position === 2), book, sparkBook)
+	const first = useParentLegacy(parents.find((parent) => parent.position === 1), book, sparkBook, lineage)
+	const second = useParentLegacy(parents.find((parent) => parent.position === 2), book, sparkBook, lineage)
 	const legacies = [first, second].flatMap((legacy) => (legacy ? [legacy] : []))
 	const stars = inheritedStars(legacies)
 	const start = planStartLetters(apt, parents, legacies)

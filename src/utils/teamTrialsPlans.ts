@@ -284,6 +284,9 @@ export function canBeParent(
  *   - A parent is copied as a bare outfit. The game file doesn't say which of
  *     the player's veterans she was (its succession ids are 0 in every export
  *     checked, 2026-12-17), and guessing by outfit could link the wrong one.
+ *     Her sparks and her parents' still count: while the Stronger slot holds
+ *     the plan, a parent left as copied is read from this same file
+ *     (teamTrialsLetters.lineageParent), so nothing is stored twice.
  *   - A parent of her own character, or of the other parent's (no export has
  *     either), is left out, since the server would refuse the whole plan.
  */

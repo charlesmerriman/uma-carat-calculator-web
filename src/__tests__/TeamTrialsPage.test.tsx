@@ -128,7 +128,7 @@ beforeEach(() => {
 		const one = /\/trained-umas\/(\d+)$/.exec(path)
 		if (one && Number(one[1]) in gameData) {
 			const veteran = veterans.find((each) => each.id === Number(one[1]))
-			return json({ ...veteran, game_data: gameData[Number(one[1])], sparks: { "103": { name: "Speed", kind: "stat", stars: 3 } } })
+			return json({ ...veteran, game_data: gameData[Number(one[1])], sparks: { "103": { name: "Speed", kind: "stat", stars: 3 }, "1102": { name: "Turf", kind: "aptitude", stars: 2 } } })
 		}
 		if (path.endsWith("/team-trials/matches")) return json({ matches: [] })
 		if (path.endsWith("/team-trials/lineups")) return json(saved)
@@ -878,6 +878,48 @@ describe("planned runners", () => {
 		fireEvent.click(screen.getByRole("button", { name: /^Mile slot 1: Smart Falcon/ }))
 		const column = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
 		expect(within(column).getByText("Team Rank").parentElement).toHaveTextContent("6,000")
+	})
+
+	it("counts a Stronger runner's starting letters, her copied parents bringing all six legacies' pinks", async () => {
+		// Smart Falcon (outfit Turf E) finished her career at Turf A. Retrained for the Mile at 10,000 on a plan
+		// copied from her veteran: Oguri Cap and Gold Ship, stored as bare outfits.
+		veterans = [makeVeteran(13, 3, { rank_score: 9000 })]
+		gameData = {
+			13: {
+				succession_chara_array: [
+					// Oguri Cap: Turf 2★, and her own parent Turf 2★. Gold Ship: nothing pink.
+					{ position_id: 10, card_id: 100101, factor_info_array: [{ factor_id: 1102 }] },
+					{ position_id: 11, card_id: 100301, factor_info_array: [{ factor_id: 1102 }] },
+					{ position_id: 20, card_id: 100701, factor_info_array: [{ factor_id: 103 }] },
+				],
+			},
+		}
+		const retrain: TrialsPlannedRunner = {
+			...newPlan([], { key: "plan-retrain", race: "mile", uma: 3, style: "pace", target_score: 10000 }),
+			updated_at: "2026-12-17T00:00:00Z",
+			parents: [{ position: 1, uma: 1, trained_uma: null, sparks: [] }, { position: 2, uma: 2, trained_uma: null, sparks: [] }],
+		}
+		saved = {
+			...lineup({ mile: [newSlot(3, "pace", 13), null, null] }),
+			goal: {
+				kind: "goal",
+				updated_at: "2026-12-14T00:00:00Z",
+				races: { ...emptyRaces(), mile: [{ ...newSlot(3, "pace", 13), retrain: true, planned_runner: "plan-retrain" }, null, null] },
+			},
+			planned_runners: [retrain],
+		}
+		show()
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		// Turf 4★ over the two legacies of parent 1's side: E up two, to C (70%). Her finished Turf A would say 10,000.
+		await waitFor(() => expect(screen.getByTitle("What Mile adds to Team Rank")).toHaveTextContent("7,000"))
+		fireEvent.click(screen.getByRole("button", { name: /^Mile slot 1: Smart Falcon/ }))
+		const column = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
+		expect(within(column).getByText("Team Rank").parentElement).toHaveTextContent("7,000")
+		// Her pink chip says the same letters her figure reads, and her copied parents are no bare outfits.
+		const stars = within(column).getByRole("list", { name: "Stars from her parents" })
+		expect(stars).toHaveTextContent("Turf4★E→C")
+		expect(within(column).getByRole("button", { name: "Parent 1: Oguri Cap" })).not.toHaveTextContent("Outfit only")
+		expect(within(column).getByRole("button", { name: "Parent 2: Gold Ship" })).not.toHaveTextContent("Outfit only")
 	})
 
 	it("sits on the race page's bench beside the runners, and a new one is added from the umas", async () => {

@@ -40,7 +40,7 @@ import { useCalculatorData } from "../../services/CalculatorContext"
 import { useTeamTrialsRules } from "../../services/teamTrialsQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
-import type { TrialsBook } from "../../utils/teamTrialsLineup"
+import { planLineages, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { plansByKey } from "../../utils/teamTrialsPlans"
 import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
@@ -67,6 +67,7 @@ export function TeamTrialsPage() {
 const NO_SKILLS = new Map<number, CatalogueSkill>()
 const NO_UMAS: CatalogueUma[] = []
 const NO_CARDS: DeckCatalogue = { list: [], byId: new Map() }
+const NO_LINEAGES: ReadonlyMap<string, number> = new Map()
 
 /** The four reads. The planner draws once all of them are in. */
 function TrialsLoader() {
@@ -78,8 +79,13 @@ function TrialsLoader() {
 	const { account } = useAccount()
 
 	const veteransById = useMemo(() => (veterans.data ? new Map(veterans.data.map((veteran) => [veteran.id, veteran])) : null), [veterans.data])
+	// A Stronger runner's plan reads her copied parents from her veteran's file: the slot holding both is the link.
+	const lineageByPlan = useMemo(
+		() => (veteransById ? planLineages([saved.lineups.goal, saved.lineups.current], { veteransById }) : NO_LINEAGES),
+		[saved.lineups, veteransById]
+	)
 	// A plan with parents picked counts the letters she starts with (her parents' records load behind the page).
-	const lettersByPlan = usePlanLetters(saved.plans, veteransById, catalogue.status === "ready" ? catalogue.umasById : null)
+	const lettersByPlan = usePlanLetters(saved.plans, veteransById, catalogue.status === "ready" ? catalogue.umasById : null, lineageByPlan)
 	const book = useMemo<TrialsBook | null>(() => {
 		if (catalogue.status !== "ready" || !veteransById) return null
 		return {
@@ -87,8 +93,9 @@ function TrialsLoader() {
 			veteransById,
 			plansByKey: plansByKey(saved.plans),
 			lettersByPlan,
+			lineageByPlan,
 		}
-	}, [catalogue, veteransById, saved.plans, lettersByPlan])
+	}, [catalogue, veteransById, saved.plans, lettersByPlan, lineageByPlan])
 
 	// The support cards, for a plan's deck on a race page.
 	const cards = useMemo<DeckCatalogue>(

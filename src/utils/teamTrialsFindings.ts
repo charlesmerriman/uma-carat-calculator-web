@@ -122,12 +122,15 @@ export function facts({ rules, races, perRace, book, skillsById, gates }: Findin
 					text: "Add her evaluation in your Collection.", amount: "0", sub: "Team Rank for now", place, action: "Open the slot",
 				})
 			} else {
-				const rates = slotRates(rules, subject.apt, race, slot.style)
-				const counted = ratingOf(rules, subject.score, subject.apt, race, slot.style)
+				// Her evaluation today, at the letters it was earned at: her veteran's, a
+				// Stronger runner's too (subject.apt may be the ones her new career starts with).
+				const apt = veteran.apt
+				const rates = slotRates(rules, apt, race, slot.style)
+				const counted = ratingOf(rules, subject.score, apt, race, slot.style)
 				const low: string[] = []
-				if (rates.distance !== null && rates.distance < 1) low.push(`${race.distanceName} ${aptitudeLetter(subject.apt[race.distance])}`)
-				if (rates.surface !== null && rates.surface < 1) low.push(`${race.surfaceName} ${aptitudeLetter(subject.apt[race.surface])}`)
-				if (rates.style !== null && rates.style < 1) low.push(`${styleLabel(slot.style)} ${aptitudeLetter(subject.apt[slot.style])}`)
+				if (rates.distance !== null && rates.distance < 1) low.push(`${race.distanceName} ${aptitudeLetter(apt[race.distance])}`)
+				if (rates.surface !== null && rates.surface < 1) low.push(`${race.surfaceName} ${aptitudeLetter(apt[race.surface])}`)
+				if (rates.style !== null && rates.style < 1) low.push(`${styleLabel(slot.style)} ${aptitudeLetter(apt[slot.style])}`)
 				if (low.length) {
 					out.push({
 						kind: "rank", race, weight: subject.score - counted, who: [slot.uma], title: `${name} is ${low.join(" and ")}`,
@@ -135,7 +138,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates }: Findin
 						amount: `-${formatPoints(subject.score - counted)}`, sub: "Team Rank", place, action: "Open the slot",
 					})
 				}
-				if (ratingIsCeiling(subject.apt, race, slot.style)) {
+				if (ratingIsCeiling(apt, race, slot.style)) {
 					out.push({
 						kind: "rank", race, weight: 0, who: [slot.uma], title: `${name} has a blank letter`,
 						text: "Fill in her letter in your Collection.",

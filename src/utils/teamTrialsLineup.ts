@@ -29,10 +29,11 @@
  * same way here. That holds with `retrain` set too.
  *
  * EVERY FIGURE READS ONE SET OF LETTERS PER SLOT (`SlotSubject.apt`): a
- * veteran's own (a stronger runner's too, plan or not); for a plan, the
- * letters she starts her career with once a parent is picked, else the
- * outfit's (`plannedLetters`; the owner's rule of 2026-12-17,
- * utils/teamTrialsLetters.ts). The Goal used to take three "letters to aim
+ * veteran's own (a stronger runner's too, until her slot runs a plan with a
+ * parent picked); for a plan, the letters she starts her career with once a
+ * parent is picked, else the outfit's (`plannedLetters`; the owner's rules of
+ * 2026-12-17, utils/teamTrialsLetters.ts). A Stronger runner's plan counts
+ * her copied parents from her veteran's file (`planLineages`). The Goal used to take three "letters to aim
  * for"; they are gone (notes/team-trials-plan-2.md, PR 5).
  *
  * ONE CHARACTER ONCE, ON THE WHOLE TEAM (the game's rule and the API's:
@@ -66,6 +67,13 @@ export interface TrialsBook {
 	 * load). Optional, like the plans: a plan not here reads her own letters.
 	 */
 	lettersByPlan?: ReadonlyMap<string, Aptitudes>
+	/**
+	 * The veteran whose lineage each Stronger runner's plan was copied from,
+	 * by plan key (planLineages: the slot that holds both). Optional, like the
+	 * plans: a plan not here has no lineage, and her copied parents count as
+	 * the bare outfits they are stored as.
+	 */
+	lineageByPlan?: ReadonlyMap<string, number>
 }
 
 const BLANK_APTITUDES: Aptitudes = {
@@ -76,12 +84,39 @@ const BLANK_APTITUDES: Aptitudes = {
 
 /**
  * The letters a planned runner's figures read: the ones she starts with when
- * her parents are picked (`book.lettersByPlan`), else her outfit's. The one
- * source for a plan's Team Rank, wherever it is drawn: a slot (slotSubject),
- * the bench column, the picker's list of plans.
+ * her parents are picked (`book.lettersByPlan`), else her outfit's (a
+ * Stronger runner's plan: her veteran's). The one source for a plan's Team
+ * Rank, wherever it is drawn: a slot (slotSubject), the bench column, the
+ * picker's list of plans.
  */
 export function plannedLetters(plan: Pick<TrialsPlannedRunner, "key" | "uma">, book: TrialsBook): Aptitudes {
-	return book.lettersByPlan?.get(plan.key) ?? book.umasById.get(plan.uma)?.apt ?? BLANK_APTITUDES
+	const start = book.lettersByPlan?.get(plan.key)
+	if (start) return start
+	// A Stronger runner's plan with no parent (or her lineage still loading) keeps her veteran's letters.
+	const lineage = book.lineageByPlan?.get(plan.key)
+	const veteran = lineage != null ? book.veteransById.get(lineage) : undefined
+	return veteran?.apt ?? book.umasById.get(plan.uma)?.apt ?? BLANK_APTITUDES
+}
+
+/**
+ * Each Stronger runner's plan, by key, to the veteran her slot links: the
+ * one "Plan new deck" copied the plan's parents from (teamTrialsPlans.
+ * planFromVeteran). The plan stores no link of its own, so the slot that
+ * holds both is the link (teamTrialsLetters.lineageParent). The lineups are
+ * read in the order given (the Goal first: only it makes Stronger runners),
+ * the first slot winning. A veteran the Collection no longer has is no link.
+ */
+export function planLineages(lineups: readonly TrialsRaces[], book: Pick<TrialsBook, "veteransById">): Map<string, number> {
+	const links = new Map<string, number>()
+	for (const races of lineups) {
+		for (const race of TRIALS_RACES) {
+			for (const slot of races[race.key]) {
+				if (!slot?.retrain || slot.planned_runner == null || slot.trained_uma == null || links.has(slot.planned_runner)) continue
+				if (book.veteransById.has(slot.trained_uma)) links.set(slot.planned_runner, slot.trained_uma)
+			}
+		}
+	}
+	return links
 }
 
 export type SlotKind = "veteran" | "stronger" | "plan"
@@ -96,7 +131,10 @@ export interface SlotSubject {
 	/**
 	 * The letters every figure reads: the veteran's own; a plan's from
 	 * plannedLetters (her starting letters once a parent is picked); else the
-	 * outfit's.
+	 * outfit's. A Stronger runner whose plan has a target and a parent reads
+	 * the letters that new career starts with, since the target is that
+	 * career's figure; with no target she counts her evaluation today, at the
+	 * letters it was earned at (her veteran's).
 	 */
 	apt: Aptitudes
 	/** Her evaluation today, null for a plan and for a hand entry without one. */
@@ -117,11 +155,18 @@ export function slotSubject(slot: TrialsSlot, book: TrialsBook): SlotSubject {
 	const kind: SlotKind = !veteran ? "plan" : slot.retrain ? "stronger" : "veteran"
 	const score = veteran ? veteran.rank_score : null
 	const plan = slot.planned_runner != null ? book.plansByKey?.get(slot.planned_runner) : undefined
-	// A veteran keeps her real letters, even a stronger one running a plan: her
-	// evaluation was earned at them, and a copied parent is a bare outfit.
-	const apt = veteran ? veteran.apt : plan ? plannedLetters(plan, book) : uma?.apt ?? BLANK_APTITUDES
 	// The plan owns the target (the server saves a linked slot's own as null).
 	const target = plan ? plan.target_score : slot.target_score
+	// A veteran keeps her real letters: her evaluation was earned at them. A
+	// Stronger runner whose slot runs a plan is a new career, and her target is
+	// that career's figure, so with a target she counts the letters it starts
+	// with once a parent is picked (her finished ones may hold mid-career procs
+	// a new career can't count on; the owner, 2026-12-17). With no parent, while
+	// her records load, or with no target (she then counts her evaluation today,
+	// goalScore), she keeps her veteran's: a score is never read at letters
+	// from another career.
+	const started = veteran && kind === "stronger" && plan && target != null ? book.lettersByPlan?.get(plan.key) : undefined
+	const apt = started ?? (veteran ? veteran.apt : plan ? plannedLetters(plan, book) : uma?.apt ?? BLANK_APTITUDES)
 	return {
 		kind,
 		uma,
@@ -142,7 +187,8 @@ export function slotRating(rules: TeamTrialsRules, slot: TrialsSlot | null, race
 	if (!slot) return 0
 	const subject = slotSubject(slot, book)
 	if (subject.kind === "veteran") return ratingOf(rules, subject.score, subject.apt, race, slot.style)
-	if (!withTargets) return subject.kind === "stronger" ? ratingOf(rules, subject.score, subject.apt, race, slot.style) : 0
+	// Off the Goal a stronger runner is her veteran today: her evaluation, at her veteran's letters.
+	if (!withTargets) return subject.kind === "stronger" ? ratingOf(rules, subject.score, subject.veteran?.apt ?? subject.apt, race, slot.style) : 0
 	return ratingOf(rules, subject.goalScore, subject.apt, race, slot.style)
 }
 
