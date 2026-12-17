@@ -11,6 +11,8 @@
  * "Plan ahead" is every uma with the letters she starts with, for a runner
  * the player has not trained yet. With no veterans at all the window opens
  * here, and "My veterans" holds one line and a link to the Collection.
+ * Otherwise it opens on the list last used on this device, and one search
+ * box serves both lists, so switching keeps what was typed.
  *
  * Veterans are added and edited on the Collection page, only picked here
  * (the site's rule: manage there, pick elsewhere).
@@ -30,13 +32,12 @@ import { RoundPortrait } from "./RoundPortrait"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 import { nameMatches } from "../../utils/searchText"
+import { rememberPickerTab, useRememberedPickerTab, type PickerTab } from "../../services/trialsPickerStore"
 
 /** How many cards a list draws before "Show more": a long Collection is hundreds of portraits. */
 const PAGE = 30
 /** A on the game's 1..8 letters. */
 const LETTER_A = 7
-
-export type PickerTab = "mine" | "plan"
 
 /** One veteran as the list ranks her: her starting strategy here and what she would add. */
 export interface PickerRow {
@@ -70,15 +71,35 @@ export function TrialsPicker({ rules, book, veterans, races, place, startTab, so
 	onClose: () => void
 }) {
 	const race = trialsRace(place.race)
-	const [tab, setTab] = useState<PickerTab>(startTab ?? (veterans.length ? "mine" : "plan"))
+	// Which list shows, first match wins:
+	//   1. the tab clicked in THIS window (`chosen`);
+	//   2. `startTab`, a caller that asks for a list on purpose;
+	//   3. an empty Collection opens on Plan ahead, even over a remembered
+	//      "My veterans" (that list would only say there are none);
+	//   4. the list last used on this device (services/trialsPickerStore.ts);
+	//   5. My veterans.
+	// Derived on every render rather than copied into state once, so the
+	// remembered tab still lands if the store answers after the first render.
+	const remembered = useRememberedPickerTab()
+	const [chosen, setChosen] = useState<PickerTab | null>(null)
+	const tab: PickerTab = chosen ?? startTab ?? (veterans.length === 0 ? "plan" : (remembered ?? "mine"))
+	const choose = (next: PickerTab) => {
+		setChosen(next)
+		rememberPickerTab(next)
+	}
+	// The search box belongs to the window, not to a list: the two lists swap
+	// by unmounting one for the other, so text held inside a list was thrown
+	// away on every switch. Held here, it carries across and filters both.
+	// It is not remembered: a new window starts with an empty box.
+	const [query, setQuery] = useState("")
 	const title = `${race.label} · Slot ${place.index + 1}${place.index === 0 ? " · Ace" : ""}`
 	return (
 		<GameWindow title={title} wide covered={covered} onClose={onClose}>
 			<div className="g-seg g-seg--tabs" role="tablist">
-				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => setTab("mine")}>
+				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
 					My veterans<small>{veterans.length}</small>
 				</button>
-				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => setTab("plan")}>
+				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
 					Plan ahead<small>no veteran needed</small>
 				</button>
 			</div>
@@ -91,12 +112,14 @@ export function TrialsPicker({ rules, book, veterans, races, place, startTab, so
 					place={place}
 					race={race}
 					sorts={sorts}
+					query={query}
+					onQuery={setQuery}
 					cardExtra={cardExtra}
 					cardAction={cardAction}
 					onPick={onPick}
 				/>
 			) : (
-				<PlanList book={book} race={race} onPick={onPick} />
+				<PlanList book={book} race={race} query={query} onQuery={setQuery} onPick={onPick} />
 			)}
 		</GameWindow>
 	)
@@ -121,7 +144,7 @@ function Toggle({ on, onChange, children }: { on: boolean; onChange: (on: boolea
 	)
 }
 
-function VeteranList({ rules, book, veterans, races, place, race, sorts = [], cardExtra, cardAction, onPick }: {
+function VeteranList({ rules, book, veterans, races, place, race, sorts = [], query, onQuery, cardExtra, cardAction, onPick }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	veterans: TrainedUma[]
@@ -129,11 +152,13 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], ca
 	place: TrialsPlace
 	race: TrialsRace
 	sorts?: PickerSort[]
+	/** The window's search box, shared with Plan ahead (TrialsPicker holds it). */
+	query: string
+	onQuery: (text: string) => void
 	cardExtra?: (row: PickerRow) => ReactNode
 	cardAction?: (row: PickerRow) => ReactNode
 	onPick: (slot: TrialsSlot) => void
 }) {
-	const [query, setQuery] = useState("")
 	const nicknames = useCharacterNicknames()
 	const [onlyA, setOnlyA] = useState(true)
 	const [bestOf, setBestOf] = useState(true)
@@ -185,7 +210,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], ca
 	return (
 		<>
 			<div className="g-pick__bar">
-				<SearchBox label="Search veterans" hint="Search a name, label or memo" value={query} onChange={setQuery} />
+				<SearchBox label="Search veterans" hint="Search a name, label or memo" value={query} onChange={onQuery} />
 				{allSorts.length > 1 && (
 					<label className="g-sort">
 						Sort
@@ -254,8 +279,14 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], ca
 	)
 }
 
-function PlanList({ book, race, onPick }: { book: TrialsBook; race: TrialsRace; onPick: (slot: TrialsSlot) => void }) {
-	const [query, setQuery] = useState("")
+function PlanList({ book, race, query, onQuery, onPick }: {
+	book: TrialsBook
+	race: TrialsRace
+	/** The window's search box, shared with My veterans (TrialsPicker holds it). */
+	query: string
+	onQuery: (text: string) => void
+	onPick: (slot: TrialsSlot) => void
+}) {
 	const nicknames = useCharacterNicknames()
 	const [byName, setByName] = useState(false)
 	const [shown, setShown] = useState(PAGE)
@@ -277,7 +308,7 @@ function PlanList({ book, race, onPick }: { book: TrialsBook; race: TrialsRace; 
 	return (
 		<>
 			<div className="g-pick__bar">
-				<SearchBox label="Search umas" hint="Search an uma" value={query} onChange={setQuery} />
+				<SearchBox label="Search umas" hint="Search an uma" value={query} onChange={onQuery} />
 				<label className="g-sort">
 					Sort
 					<select className="g-input" value={byName ? "name" : "letters"} onChange={(change) => setByName(change.target.value === "name")}>

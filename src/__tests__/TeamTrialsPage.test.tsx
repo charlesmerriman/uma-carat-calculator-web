@@ -6,6 +6,7 @@ import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture
 import type { TrialsLineupsPayload, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
+import { resetPickerTabForTests } from "../services/trialsPickerStore"
 
 /**
  * The Team Trials page as a player meets it: who gets in, the board drawn
@@ -105,6 +106,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals()
+	// The picker remembers its list on the device: one test's choice must not open the next test's picker.
+	resetPickerTabForTests()
 })
 
 function show() {
@@ -268,6 +271,61 @@ describe("the picker", () => {
 		fireEvent.click(within(picker).getByRole("button", { name: /Oguri Cap/ }))
 		expect(screen.getByRole("button", { name: /^Long slot 1: Oguri Cap/ })).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: /^Mile slot 1: Gold Ship/ })).toBeInTheDocument()
+	})
+
+	it("keeps the search when switching lists, and the new list is filtered by it", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 15000 }), makeVeteran(12, 2, { rank_score: 20000 })]
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Long slot 1, empty" }))
+		const picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
+		fireEvent.change(within(picker).getByRole("searchbox", { name: "Search veterans" }), { target: { value: "Gold" } })
+		expect(within(picker).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
+		// Plan ahead lists every uma; the typed name came along and narrows it to one.
+		fireEvent.click(within(picker).getByRole("tab", { name: /Plan ahead/ }))
+		expect(within(picker).getByRole("searchbox", { name: "Search umas" })).toHaveValue("Gold")
+		expect(within(picker).getByRole("button", { name: /Gold Ship/ })).toBeInTheDocument()
+		expect(within(picker).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
+		expect(within(picker).queryByRole("button", { name: /Smart Falcon/ })).not.toBeInTheDocument()
+		// And back again.
+		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		expect(within(picker).getByRole("searchbox", { name: "Search veterans" })).toHaveValue("Gold")
+		expect(within(picker).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
+	})
+
+	it("opens on the list last used on this device", async () => {
+		// Veterans on record, so the window would open on My veterans without the memory.
+		veterans = [makeVeteran(11, 1, { rank_score: 15000 })]
+		show()
+		const open = async () => {
+			fireEvent.click(await screen.findByRole("button", { name: "Long slot 1, empty" }))
+			return screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
+		}
+		let picker = await open()
+		expect(within(picker).getByRole("tab", { name: /My veterans/ })).toHaveAttribute("aria-selected", "true")
+		fireEvent.click(within(picker).getByRole("tab", { name: /Plan ahead/ }))
+		fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
+		expect(screen.queryByRole("dialog", { name: "Long · Slot 1 · Ace" })).not.toBeInTheDocument()
+		// Kept on the device, not only in this page's memory.
+		expect(localStorage.getItem("uma-team-trials-picker-tab")).toBe("plan")
+		picker = await open()
+		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
+		// A new window starts with an empty box.
+		expect(within(picker).getByRole("searchbox", { name: "Search umas" })).toHaveValue("")
+		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
+		picker = await open()
+		expect(within(picker).getByRole("tab", { name: /My veterans/ })).toHaveAttribute("aria-selected", "true")
+	})
+
+	it("opens on Plan ahead for an empty Collection even when My veterans was used last", async () => {
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Long slot 1, empty" }))
+		let picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
+		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
+		fireEvent.click(screen.getByRole("button", { name: "Long slot 1, empty" }))
+		picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
+		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
 	})
 })
 
