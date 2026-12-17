@@ -459,7 +459,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 											return (
 												<td key={runner.card}>
 													<span className="g-runner">
-														<RoundPortrait size="xs" src={uma?.portrait ?? uma?.image} />
+														<RoundPortrait size="xs" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} />
 														<span>
 															<b>{uma?.name ?? "Unknown uma"}</b>
 															<small>

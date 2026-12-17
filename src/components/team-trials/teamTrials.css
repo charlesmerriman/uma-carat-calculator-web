@@ -293,6 +293,10 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 	mask-image: linear-gradient(to bottom, #000 38%, transparent 49%), linear-gradient(to right, transparent 6%, #000 14%, #000 86%, transparent 94%);
 	-webkit-mask-composite: source-in; mask-composite: intersect;
 }
+/* The game's horseshoe portrait (trained_chr_icon, 232 x 256), in place of the drawn ring. Its circle is centred
+   at (115.5, 144) with a radius of about 110, so this lays that circle where the drawn ring sits (inset 1%); the
+   box stays --s, and her ears and the horseshoe's feet hang outside it, as the game's do. From the art canvas. */
+.g-por__tr { position: absolute; left: -1.2%; top: -13.9%; width: 102.9%; max-width: none; height: auto; pointer-events: none; }
 /* The game's ACE sprite (utx_txt_team_ace, 108 x 41), pinned top left where the drawn ribbon was. */
 .g-ace { position: absolute; left: -9%; top: 2%; z-index: 3; width: calc(var(--s) * 0.5); max-width: none; height: auto; filter: drop-shadow(0 1px 1px rgba(80, 30, 0, 0.35)); }
 /* The game's MVP medal (utx_txt_mvp_00, 89 x 108) on a match's top scorer, bottom right where nothing else sits. */

@@ -44,6 +44,7 @@ function Gap({ gap, book, average }: { gap: TrainGap; book: TrialsBook; average:
 						<RoundPortrait
 							size="md"
 							src={subject.uma?.portrait ?? subject.uma?.image}
+							trained={subject.uma?.trained_icon}
 							grade={subject.veteran ? gradeLabel(subject.veteran.rank_grade) : null}
 							style={gap.slot.style}
 							plan={subject.kind === "plan"}
@@ -76,7 +77,7 @@ function Gap({ gap, book, average }: { gap: TrainGap; book: TrialsBook; average:
 				<ul className="g-gap__fits">
 					{gap.fits.map((uma) => (
 						<li key={uma.id}>
-							<RoundPortrait size="md" src={uma.portrait ?? uma.image} />
+							<RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} />
 							<span>{uma.name}</span>
 						</li>
 					))}

@@ -330,6 +330,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					<RoundPortrait
 						size="md"
 						src={subject.uma?.portrait ?? subject.uma?.image}
+						trained={subject.uma?.trained_icon}
 						ace={place.index === 0}
 						grade={subject.veteran ? gradeLabel(subject.veteran.rank_grade) : null}
 						style={slot.style}
@@ -501,7 +502,7 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
 			<RunnerHead title="Ran it before" tone="past" />
 			<div className="g-lane__body">
 				<div className="g-who">
-					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
+					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
 					<div>
 						<h3>{name}</h3>
 						<p>
@@ -601,7 +602,7 @@ function RanBefore({ race, matches, past, book, pinned }: {
 						const isPinned = pinned.includes(runner.stats.importKey)
 						return (
 							<li key={runner.stats.importKey}>
-								<RoundPortrait size="xs" src={uma?.portrait ?? uma?.image} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
+								<RoundPortrait size="xs" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
 								<span className="g-past__who">
 									<b>{name}</b>
 									<small>
