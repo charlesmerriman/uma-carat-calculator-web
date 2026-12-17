@@ -116,7 +116,8 @@ export interface TrialsMatch {
 	races: MatchRace[]
 }
 
-export type MatchFileResult = { ok: true; match: TrialsMatch } | { ok: false; error: string }
+/** A refusal's `notTheirs` marks a real match file with none of the player's veterans in it (a batch counts those apart). */
+export type MatchFileResult = { ok: true; match: TrialsMatch } | { ok: false; error: string; notTheirs?: boolean }
 
 type Json = Record<string, unknown>
 
@@ -132,13 +133,26 @@ export function isTeamTrialsMatch(json: unknown): boolean {
 	return Boolean(start && result && Array.isArray(start.race_horse_data_array) && Array.isArray(result.chara_result_array) && "team_total_score" in result)
 }
 
+/** umadump's stamp in a match file's name: YYYYMMDD_HHMMSS. */
+const STAMP = /(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/
+
+/**
+ * Whether a file's name carries umadump's stamp. Reading many files at once
+ * skips the ones without it: `played_at` is a match's address on the account
+ * (the same match read in another browser must land on the same row), and a
+ * file's modified time changes when it is copied, so only the stamp is stable.
+ */
+export function hasMatchStamp(name: string): boolean {
+	return STAMP.test(name)
+}
+
 /**
  * When a match was played, from the stamp umadump puts in the file's name
  * ("TT-20261211_013507_344.json" is 11 December 2026, 01:35:07 on the
  * player's own clock), else the file's modified time.
  */
 export function matchFileTime(name: string, modified: number): number {
-	const stamp = /(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/.exec(name)
+	const stamp = STAMP.exec(name)
 	if (!stamp) return modified
 	const [year, month, day, hour, minute, second] = stamp.slice(1).map(Number)
 	const time = new Date(year, month - 1, day, hour, minute, second).getTime()
@@ -280,7 +294,7 @@ export async function readTeamTrialsMatch(json: unknown, importKeys: ReadonlySet
 	// Another player's file is refused: at least one runner has to be the player's own veteran.
 	const known = races.some((race) => race.runners.some((runner) => runner.trainedCharaId != null && importKeys.has(runner.trainedCharaId)))
 	if (!known) {
-		return { ok: false, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." }
+		return { ok: false, notTheirs: true, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." }
 	}
 
 	// "Getting more wins than your opponent" (the Victory line's own description).

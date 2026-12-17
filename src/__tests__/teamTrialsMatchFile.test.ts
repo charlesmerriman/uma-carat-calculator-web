@@ -3,7 +3,7 @@ import fixture from "./fixtures/teamTrialsMatch.json"
 import wonFixture from "./fixtures/teamTrialsMatchWon.json"
 import { RULES } from "./fixtures/teamTrialsFixture"
 import { decodeReplay } from "../utils/gameImport/teamTrialsReplay"
-import { isTeamTrialsMatch, matchFileTime, readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
+import { hasMatchStamp, isTeamTrialsMatch, matchFileTime, readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 
 /**
  * The match parser on the owner's own match of 2026-12-11 (fixtures/
@@ -42,9 +42,16 @@ describe("recognising a match file", () => {
 		expect(matchFileTime("my match.json", 5)).toBe(5)
 	})
 
+	it("tells a name with umadump's stamp from one without, for reading many at once", () => {
+		expect(hasMatchStamp("TT-20261211_013507_344.json")).toBe(true)
+		expect(hasMatchStamp("my match.json")).toBe(false)
+		expect(hasMatchStamp("TT-2026-12-11.json")).toBe(false)
+	})
+
 	it("refuses a match none of whose runners are in the Collection", async () => {
 		const result = await readTeamTrialsMatch(fixture, new Set([1, 2, 3]), 0, RULES)
-		expect(result).toEqual({ ok: false, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." })
+		// Marked as another player's, so a batch counts it apart from files that are no match at all.
+		expect(result).toEqual({ ok: false, notTheirs: true, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." })
 	})
 
 	it("refuses a file that is not a match", async () => {

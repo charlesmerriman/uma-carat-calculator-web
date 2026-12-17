@@ -701,3 +701,19 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* A button with nothing to do keeps its shape; only its label goes quiet, as a switch's does. */
 .g-btn:disabled { cursor: not-allowed; color: #b5a48f; }
 .g-btn:disabled svg { color: #b5a48f; }
+
+/* ---------- Stored matches (notes/team-trials-plan-2.md, PR 8) ---------- */
+/* The board's "Match averages" switch: a light tint when on, like the picker's toggles. */
+.g-btn[aria-pressed="true"] { border-color: #5db60a; background: #f2fbdd; }
+/* A week's fold button and its list of stored matches. */
+.g-log__week { display: inline-flex; align-items: center; gap: 0.3rem; }
+.g-log__fold { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 8px; border: 0; background: none; color: var(--ink-2); }
+.g-log__fold svg { width: 1rem; height: 1rem; transition: transform 0.15s; }
+.g-log__fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+.g-log__fold:hover, .g-log__fold:focus-visible { background: #f2fbdd; outline: none; }
+.g-table tbody tr.g-log__matches { background: #fff; }
+.g-log__matches td { padding: 0 0.75rem 0.5rem 2rem; }
+.g-log__matches ul { display: flex; flex-direction: column; border-left: 2px dotted #e3d5b8; }
+.g-log__matches li { display: grid; grid-template-columns: minmax(9rem, auto) 6rem 4rem 2rem; align-items: center; gap: 0.75rem; padding: 0.1rem 0 0.1rem 0.75rem; font-size: 0.8rem; }
+.g-log__matches li b { text-align: right; font-weight: 900; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-log__matches li > span:nth-of-type(2) { text-align: right; color: var(--ink-2); }

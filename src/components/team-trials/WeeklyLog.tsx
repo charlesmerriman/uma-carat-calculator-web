@@ -4,18 +4,25 @@
  * ("Add a match", by hand; a match file fills the same row), and a finished
  * week can be marked with how it left the class.
  *
+ * A week with matches stored from match files unfolds into a list of them
+ * (date, points, races won), each with its own remove. Removing one leaves
+ * the week's row as it is: the row is a tally, never rebuilt from stored
+ * matches (notes/team-trials-plan-2.md, "Statistics over many matches"). A
+ * typed match leaves no row of its own, so a typed week has nothing to list.
+ *
  * The rules (which week a moment is in, what one more match does to a row)
  * are utils/teamTrialsWeeks.ts; this file only draws and sends.
  */
 
-import { useState, type ReactNode } from "react"
-import { Loader2, Plus, Trash2 } from "lucide-react"
+import { Fragment, useMemo, useState, type ReactNode } from "react"
+import { ChevronDown, Loader2, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { failureText } from "../../services/galleryQueries"
-import { useRemoveTrialsWeek, useSaveTrialsWeek } from "../../services/teamTrialsQueries"
+import { useRemoveTrialsMatch, useRemoveTrialsWeek, useSaveTrialsWeek } from "../../services/teamTrialsQueries"
 import type { CatalogueUma } from "../../types/pvpTeam"
-import type { TrialsWeek, TrialsWeekEnd, TrialsWeeksPayload } from "../../types/teamTrials"
+import type { StoredMatch, TrialsWeek, TrialsWeekEnd, TrialsWeeksPayload } from "../../types/teamTrials"
 import { formatDate } from "../../utils/dateFormat"
+import { matchPlayedText } from "../../utils/teamTrialsMatch"
 import { formatPoints } from "../../utils/teamTrialsRating"
 import { RACES_PER_MATCH, addMatch, weekEndChoices, weekEndText, weekInput, type LoggedMatch } from "../../utils/teamTrialsWeeks"
 import { Chip, GameButton, Gauge } from "./gamePieces"
@@ -27,7 +34,10 @@ const BLANK = "–"
 
 const END_TONE: Record<TrialsWeekEnd, string> = { "": "", up: "good", stayed: "", down: "warn" }
 
-export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames, className, tools }: {
+/** The table's column count: an unfolded week's list spans them all. */
+const COLUMNS = 9
+
+export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames, className, matches, tools }: {
 	/** The log as loaded; null until it is. */
 	log: TrialsWeeksPayload | null
 	status: "loading" | "error" | "ready"
@@ -39,12 +49,25 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 	classNames: string[]
 	/** The account's own class, the default for a new week. */
 	className: string | null
+	/** The account's stored matches, newest first; undefined while they load. */
+	matches?: StoredMatch[]
 	/** More buttons for the card's head (the match file reader). */
 	tools?: ReactNode
 }) {
 	const [adding, setAdding] = useState(false)
+	// The weeks whose match lists are open, by week_start.
+	const [unfolded, setUnfolded] = useState<string[]>([])
 	const save = useSaveTrialsWeek()
 	const remove = useRemoveTrialsWeek()
+	const removeMatch = useRemoveTrialsMatch()
+
+	// Stored matches by the week they count in, newest first as the API sends them.
+	const matchesByWeek = useMemo(() => {
+		const byWeek = new Map<string, StoredMatch[]>()
+		for (const match of matches ?? []) byWeek.set(match.week_start, [...(byWeek.get(match.week_start) ?? []), match])
+		return byWeek
+	}, [matches])
+	const toggle = (week: string) => setUnfolded((open) => (open.includes(week) ? open.filter((each) => each !== week) : [...open, week]))
 
 	const weeks = log?.weeks ?? []
 	const best = Math.max(1, ...weeks.map((week) => week.best_score))
@@ -119,59 +142,107 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 							{weeks.map((week) => {
 								const top = week.top_uma != null ? umasById.get(week.top_uma) : undefined
 								const date = formatDate(week.week_start)
+								const stored = matchesByWeek.get(week.week_start) ?? []
+								const open = stored.length > 0 && unfolded.includes(week.week_start)
 								return (
-									<tr key={week.week_start}>
-										<th scope="row">{date}</th>
-										<td>{week.class_name || BLANK}</td>
-										<td className="num">
-											<b className="g-fig">
-												<b>{formatPoints(week.best_score)}</b>
-											</b>
-										</td>
-										<td className="wide">
-											<Gauge percent={(week.best_score / best) * 100} />
-										</td>
-										<td className="num">{week.races_won != null ? `${week.races_won} of ${RACES_PER_MATCH}` : BLANK}</td>
-										<td className="wide num">{week.matches}</td>
-										<td>
-											{top ? (
-												<span className="g-runner">
-													<RoundPortrait size="xs" src={top.portrait ?? top.image} />
-													<span>
-														<b>{top.name}</b>
-														{week.top_score != null && <small>{formatPoints(week.top_score)}</small>}
-													</span>
+									<Fragment key={week.week_start}>
+										<tr>
+											<th scope="row">
+												<span className="g-log__week">
+													{date}
+													{stored.length > 0 && (
+														<button
+															type="button"
+															className="g-log__fold"
+															aria-expanded={open}
+															aria-label={`Matches in the week of ${date}`}
+															onClick={() => toggle(week.week_start)}
+														>
+															<ChevronDown aria-hidden="true" />
+														</button>
+													)}
 												</span>
-											) : (
-												BLANK
-											)}
-										</td>
-										<td>
-											{week.week_start === log.this_week ? (
-												<Chip tone="info">Running</Chip>
-											) : (
-												<select
-													className="g-log__end"
-													data-tone={END_TONE[week.ended]}
-													aria-label={`How the week of ${date} ended`}
-													value={week.ended}
-													onChange={(change) => setEnded(week, change.target.value as TrialsWeekEnd)}
-												>
-													<option value="">Not set</option>
-													{weekEndChoices(week.class_name, classNames.length).map((end) => (
-														<option key={end} value={end}>
-															{weekEndText(end, week.class_name)}
-														</option>
-													))}
-												</select>
-											)}
-										</td>
-										<td className="num">
-											<button type="button" className="g-log__del" aria-label={`Remove the week of ${date}`} onClick={() => removeWeek(week)}>
-												<Trash2 aria-hidden="true" />
-											</button>
-										</td>
-									</tr>
+											</th>
+											<td>{week.class_name || BLANK}</td>
+											<td className="num">
+												<b className="g-fig">
+													<b>{formatPoints(week.best_score)}</b>
+												</b>
+											</td>
+											<td className="wide">
+												<Gauge percent={(week.best_score / best) * 100} />
+											</td>
+											<td className="num">{week.races_won != null ? `${week.races_won} of ${RACES_PER_MATCH}` : BLANK}</td>
+											<td className="wide num">{week.matches}</td>
+											<td>
+												{top ? (
+													<span className="g-runner">
+														<RoundPortrait size="xs" src={top.portrait ?? top.image} />
+														<span>
+															<b>{top.name}</b>
+															{week.top_score != null && <small>{formatPoints(week.top_score)}</small>}
+														</span>
+													</span>
+												) : (
+													BLANK
+												)}
+											</td>
+											<td>
+												{week.week_start === log.this_week ? (
+													<Chip tone="info">Running</Chip>
+												) : (
+													<select
+														className="g-log__end"
+														data-tone={END_TONE[week.ended]}
+														aria-label={`How the week of ${date} ended`}
+														value={week.ended}
+														onChange={(change) => setEnded(week, change.target.value as TrialsWeekEnd)}
+													>
+														<option value="">Not set</option>
+														{weekEndChoices(week.class_name, classNames.length).map((end) => (
+															<option key={end} value={end}>
+																{weekEndText(end, week.class_name)}
+															</option>
+														))}
+													</select>
+												)}
+											</td>
+											<td className="num">
+												<button type="button" className="g-log__del" aria-label={`Remove the week of ${date}`} onClick={() => removeWeek(week)}>
+													<Trash2 aria-hidden="true" />
+												</button>
+											</td>
+										</tr>
+										{open && (
+											<tr className="g-log__matches">
+												<td colSpan={COLUMNS}>
+													<ul aria-label={`Matches in the week of ${date}`}>
+														{stored.map((match) => {
+															const played = matchPlayedText(new Date(match.played_at).getTime())
+															return (
+																<li key={match.id}>
+																	<span>{played}</span>
+																	<b>{formatPoints(match.score)}</b>
+																	<span>
+																		{match.races_won} of {RACES_PER_MATCH}
+																	</span>
+																	<button
+																		type="button"
+																		className="g-log__del"
+																		aria-label={`Remove the match of ${played}`}
+																		disabled={removeMatch.isPending}
+																		onClick={() => removeMatch.mutate(match.id, { onError: refused })}
+																	>
+																		<Trash2 aria-hidden="true" />
+																	</button>
+																</li>
+															)
+														})}
+													</ul>
+												</td>
+											</tr>
+										)}
+									</Fragment>
 								)
 							})}
 						</tbody>

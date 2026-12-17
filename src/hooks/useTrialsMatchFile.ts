@@ -1,34 +1,48 @@
 /**
  * Everything the Team Trials page does with a read match file
- * (notes/team-trials-plan.md, PR 9), in one place so the planner only draws:
+ * (notes/team-trials-plan.md, PR 9; notes/team-trials-plan-2.md, PR 8), in
+ * one place so the planner only draws:
  *
  *   what the device remembers   the last match, the lineup it filled, the
- *                               matches already logged (services/trialsMatchStore.ts)
+ *                               matches it logged before the account stored
+ *                               matches (services/trialsMatchStore.ts)
  *   what is worked out from it  the review's rows, the Ace note's input, and
  *                               whether the "Lineup filled from your match"
  *                               notice still applies
- *   what a Save does            `apply`: fill the Current lineup, add the
- *                               match to the Weekly log, keep it for Train next
+ *   what a Save does            `apply`: fill the Current lineup, store the
+ *                               match on the account, keep it for Train next
+ *   what a batch Save does      `applyMany`: store every match read, and keep
+ *                               the newest for Train next; the lineup is left
  *
- * The lineup goes through the page's own `onLineup` (its auto-save), and the
- * log through the same mutation "Add a match" uses, so a match file is just
- * another way to make the edits a player could make by hand.
+ * ONE COUNTING PATH. A match from a file reaches the Weekly log only through
+ * POST /team-trials/matches: the server counts a match it has not seen into
+ * its week (matches + 1, best raised if beaten) and answers the changed weeks,
+ * which `useSaveTrialsMatches` writes into the log's cache. The page never
+ * also PUTs the week for it, or the match would count twice. The typed "Add a
+ * match" (WeeklyLog) leaves no match row, so it keeps its own week PUT.
+ *
+ * A match this device logged into its week BEFORE matches were stored is in
+ * the device's `logged` list; it is sent with `counted: true`, so the server
+ * stores it without counting it again. The list no longer grows.
+ *
+ * The lineup goes through the page's own `onLineup` (its auto-save), so a
+ * match file is just another way to make the edits a player could make by hand.
  */
 
 import { useMemo } from "react"
 import { toast } from "sonner"
 import { failureText } from "../services/galleryQueries"
-import { useSaveTrialsWeek } from "../services/teamTrialsQueries"
+import { useSaveTrialsMatches } from "../services/teamTrialsQueries"
 import { rememberTrialsMatch, useTrialsMatchMemory, type MatchFill } from "../services/trialsMatchStore"
 import type { CatalogueSkill, CatalogueUma } from "../types/pvpTeam"
-import type { TeamTrialsRules, TrialsLineupKind, TrialsRaces, TrialsWeeksPayload } from "../types/teamTrials"
+import type { TeamTrialsRules, TrialsLineupKind, TrialsRaces } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import type { TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 import type { MatchForAce } from "../utils/teamTrialsFindings"
 import { sameRaces } from "../utils/teamTrialsLineup"
-import { lineupFromMatch, loggedMatch, makeMatchBook, matchForAce, matchPlayedText, type MatchBook } from "../utils/teamTrialsMatch"
+import { lineupFromMatch, makeMatchBook, matchForAce, matchPlayedText, matchPost, type MatchBook } from "../utils/teamTrialsMatch"
 import { matchReview, type ReviewRow } from "../utils/teamTrialsReview"
-import { addMatch, gameClassName, weekStart } from "../utils/teamTrialsWeeks"
+import { gameClassName } from "../utils/teamTrialsWeeks"
 
 export interface MatchFileState {
 	matchBook: MatchBook
@@ -39,15 +53,23 @@ export interface MatchFileState {
 	forAce: MatchForAce | null
 	/** The match that filled the Current lineup, while the board still holds what it wrote. */
 	filled: MatchFill | null
-	/** The matches this device already added to the Weekly log. */
+	/** The matches this device logged before the account stored matches, by when they were played. */
 	logged: number[]
 	saving: boolean
 	apply: (choice: { match: TrialsMatch; lineup: boolean; log: boolean; review: boolean }) => void
+	/** Store many read matches at once. The lineup is not changed. */
+	applyMany: (matches: TrialsMatch[]) => void
 	/** Put back the lineup the match replaced. */
 	undoFill: () => void
 }
 
-export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, log, onLineup }: {
+/** The toast after a batch: how many of the matches were new to the account. */
+function addedText(added: number): string {
+	if (added === 0) return "No new matches. Those were saved already."
+	return added === 1 ? "1 new match saved." : `${added} new matches saved.`
+}
+
+export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, onLineup }: {
 	/** The account's handle: whose memory this is. */
 	owner: string
 	rules: TeamTrialsRules
@@ -57,11 +79,10 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 	current: TrialsRaces
 	className: string | null
 	classNames: string[]
-	log: TrialsWeeksPayload | null
 	onLineup: (kind: TrialsLineupKind, races: TrialsRaces) => void
 }): MatchFileState {
 	const memory = useTrialsMatchMemory(owner)
-	const saveWeek = useSaveTrialsWeek()
+	const saveMatches = useSaveTrialsMatches()
 
 	const matchBook = useMemo(() => makeMatchBook(umas, veterans), [umas, veterans])
 	const skillsByGameId = useMemo(
@@ -72,6 +93,10 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 	const review = useMemo(() => (match ? matchReview(match, { ...matchBook, rules, skillsByGameId }) : null), [match, matchBook, rules, skillsByGameId])
 	const forAce = useMemo(() => (match ? matchForAce(match, matchBook, matchPlayedText(match.playedAt, true)) : null), [match, matchBook])
 
+	// What the account stores for a read match. `counted` is the device's word
+	// that this match is in its week already (the header comment).
+	const postOf = (played: TrialsMatch) => matchPost(played, gameClassName(className, classNames), memory.logged.includes(played.playedAt))
+
 	const apply: MatchFileState["apply"] = (choice) => {
 		const played = choice.match
 		if (choice.lineup) {
@@ -80,18 +105,23 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 			rememberTrialsMatch(owner, { filled: { playedAt: played.playedAt, previous: current, result: races } })
 		}
 		if (choice.review) rememberTrialsMatch(owner, { match: played })
+		// With the log tick off nothing is posted: the match is neither counted nor stored.
 		if (choice.log) {
-			const week = weekStart(new Date(played.playedAt))
-			const row = log?.weeks.find((entry) => entry.week_start === week) ?? null
-			saveWeek.mutate(
-				{ week, row: addMatch(row, loggedMatch(played, matchBook, gameClassName(className, classNames))) },
-				{
-					// Remembered only once the server has it, so a refused save can be tried again.
-					onSuccess: () => rememberTrialsMatch(owner, { logged: played.playedAt }),
-					onError: (error) => toast.error(failureText(error, "The match wasn't added to your weekly log.")),
-				}
-			)
+			saveMatches.mutate([postOf(played)], {
+				onError: (error) => toast.error(failureText(error, "The match wasn't added to your weekly log.")),
+			})
 		}
+	}
+
+	const applyMany: MatchFileState["applyMany"] = (matches) => {
+		if (matches.length === 0) return
+		saveMatches.mutate(matches.map(postOf), {
+			onSuccess: (added) => toast.success(addedText(added)),
+			onError: (error) => toast.error(failureText(error, "Your matches weren't saved.")),
+		})
+		// Train next reads one match, the newest: a batch of older files leaves a newer one in place.
+		const newest = matches.reduce((best, each) => (each.playedAt > best.playedAt ? each : best))
+		if (!match || newest.playedAt > match.playedAt) rememberTrialsMatch(owner, { match: newest })
 	}
 
 	return {
@@ -101,8 +131,9 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 		forAce,
 		filled: filled && sameRaces(current, filled.result) ? filled : null,
 		logged: memory.logged,
-		saving: saveWeek.isPending,
+		saving: saveMatches.isPending,
 		apply,
+		applyMany,
 		undoFill: () => {
 			if (!filled) return
 			onLineup("current", filled.previous)

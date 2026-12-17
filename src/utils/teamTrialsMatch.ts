@@ -1,6 +1,6 @@
 /**
  * What one read match (utils/gameImport/umadumpTeamTrials.ts) becomes on the
- * page: the Current lineup, a match for the Weekly log, the Ace note's input,
+ * page: the Current lineup, the Ace note's input,
  * the compare window's "last match" row, and the match as the account stores
  * it (`matchPost`).
  *
@@ -20,7 +20,6 @@ import type { MatchRunner, TrialsMatch } from "./gameImport/umadumpTeamTrials"
 import type { MatchForAce } from "./teamTrialsFindings"
 import { RACE_SIZE, emptyRaces, newSlot } from "./teamTrialsLineup"
 import { formatPoints } from "./teamTrialsRating"
-import type { LoggedMatch } from "./teamTrialsWeeks"
 
 export interface MatchBook {
 	/** The catalogue's umas by the game's outfit id. */
@@ -78,14 +77,6 @@ export function lineupFromMatch(match: TrialsMatch, book: MatchBook): { races: T
 /** How many of the match's runners are the Collection's own veterans. */
 export function knownRunners(match: TrialsMatch, book: MatchBook): number {
 	return match.races.flatMap((race) => race.runners).filter((runner) => veteranOf(runner, book)).length
-}
-
-/** The match as the Weekly log takes one: its points, races won, and who scored most. */
-export function loggedMatch(match: TrialsMatch, book: MatchBook, className: string): LoggedMatch {
-	const runners = match.races.flatMap((race) => race.runners)
-	const top = runners.reduce<MatchRunner | null>((best, runner) => (!best || runner.total > best.total ? runner : best), null)
-	const uma = top ? book.umasByGameId.get(top.card) : undefined
-	return { score: match.total, racesWon: match.won, topUma: uma?.id ?? null, topScore: uma && top ? top.total : null, className }
 }
 
 /** The API keeps at most this many skill ids a runner, carried or fired. */

@@ -10,6 +10,11 @@
  *   a plan or stronger,  her target's rating, since the Goal counts targets
  *   goal
  *
+ * With the board's "Match averages" switch on, the row says instead what
+ * she scored here on average over the account's stored matches, with how many
+ * ("49,750", "4 matches"), or "No matches". The figures come in as `average`,
+ * looked up by the planner; the slot only draws them.
+ *
  * The row and the letters keep their height when empty, so the five columns
  * stay level whatever each slot holds.
  */
@@ -17,11 +22,12 @@
 import type { TeamTrialsRules, TrialsSlot as Slot } from "../../types/teamTrials"
 import { slotRating, slotSubject, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { formatPoints, styleLabel, type TrialsRace } from "../../utils/teamTrialsRating"
+import type { RunnerStats } from "../../utils/teamTrialsStats"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow } from "./gamePieces"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 
-export function TrialsSlot({ rules, book, race, index, slot, goal, shared, pressed, change, onOpen }: {
+export function TrialsSlot({ rules, book, race, index, slot, goal, shared, pressed, change, average, onOpen }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	race: TrialsRace
@@ -35,6 +41,8 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 	pressed: boolean
 	/** On the Goal: what this slot changes against the Current lineup's ("+1,200", "Changed"), or null. */
 	change?: string | null
+	/** With match averages on: her figures in this race, or null for none. Undefined draws her usual figure. */
+	average?: RunnerStats | null
 	onOpen: () => void
 }) {
 	if (!slot) {
@@ -57,7 +65,14 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 
 	let figure: React.ReactNode
 	let beside: React.ReactNode = null
-	if (subject.kind === "plan" && subject.target == null) {
+	if (average !== undefined) {
+		if (average) {
+			figure = <b>{formatPoints(average.average)}</b>
+			beside = <small>{average.matches === 1 ? "1 match" : `${average.matches} matches`}</small>
+		} else {
+			figure = <small>No matches</small>
+		}
+	} else if (subject.kind === "plan" && subject.target == null) {
 		figure = <small>No target yet</small>
 	} else if (subject.kind !== "plan" && subject.score == null && !showsTarget) {
 		figure = <small>No score</small>
