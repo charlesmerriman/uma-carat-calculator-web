@@ -28,6 +28,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { refusalText } from "./galleryFetchCalls"
 import { HttpError } from "./queryClient"
 import {
+	teamTrialsAffinityFetch,
 	teamTrialsLineupPut,
 	teamTrialsLineupsFetch,
 	teamTrialsMatchDelete,
@@ -43,6 +44,7 @@ import {
 	teamTrialsWeeksFetch,
 } from "./teamTrialsFetchCalls"
 import type {
+	AffinityTables,
 	TeamTrialsRules,
 	TrialsLineupKind,
 	TrialsLineupPayload,
@@ -57,6 +59,7 @@ import type {
 	TrialsWeekInput,
 	TrialsWeeksPayload,
 } from "../types/teamTrials"
+import { affinityBook, type AffinityBook } from "../utils/affinity"
 import { sparkBook, type SparkBook } from "../utils/typedSparks"
 import { withWeek } from "../utils/teamTrialsWeeks"
 import type { Spark } from "../utils/veteranGameData"
@@ -64,6 +67,7 @@ import type { Spark } from "../utils/veteranGameData"
 export const teamTrialsKeys = {
 	rules: ["teamTrials", "rules"] as const,
 	sparks: ["teamTrials", "sparks"] as const,
+	affinity: ["teamTrials", "affinity"] as const,
 	lineups: ["teamTrials", "lineups"] as const,
 	weeks: ["teamTrials", "weeks"] as const,
 	matches: ["teamTrials", "matches"] as const,
@@ -106,6 +110,24 @@ export function useTeamTrialsSparks(enabled: boolean) {
 			const response = await teamTrialsSparksFetch()
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The spark list didn't load."))
 			return sparkBook(((await response.json()) as { sparks: Spark[] }).sparks)
+		},
+	})
+}
+
+/**
+ * The game's affinity tables, indexed for the sum (utils/affinity.ts). About
+ * a thousand small groups, so they are fetched only once a plan has both
+ * parents, then kept like the rules.
+ */
+export function useTeamTrialsAffinity(enabled: boolean) {
+	return useQuery<AffinityBook>({
+		queryKey: teamTrialsKeys.affinity,
+		enabled,
+		staleTime: RULES_STALE_MS,
+		queryFn: async () => {
+			const response = await teamTrialsAffinityFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Affinity didn't load."))
+			return affinityBook((await response.json()) as AffinityTables)
 		},
 	})
 }

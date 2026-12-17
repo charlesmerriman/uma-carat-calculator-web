@@ -225,7 +225,7 @@ describe("a plan's deck and parents (PR 5.5)", () => {
 			cards: new Map([[30036, card(501, 30036)], [30074, card(502, 30074)], [30078, card(506, 30078)]]),
 		}
 		const runner = { id: 1, character_id: 1006 }
-		const relative = (position: number, cardId: number | null) => ({ position, cardId, grade: null, sparks: [], grandparents: [] })
+		const relative = (position: number, cardId: number | null) => ({ position, cardId, grade: null, sparks: [], saddles: null, grandparents: [] })
 
 		it("copies her deck by slot and her parents as bare outfits, through the game's ids", () => {
 			const game = {

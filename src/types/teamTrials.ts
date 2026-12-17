@@ -73,6 +73,18 @@ export interface TeamTrialsRules {
 	classes: TrialsClass[]
 }
 
+/**
+ * GET /team-trials/affinity: what a lineage's affinity is added up from
+ * (utils/affinity.ts). `members` are character ids; a saddle's `group` is
+ * shared by the same race at another venue, `type` 3 is a single G1 and
+ * `grade` its first race's (100 G1). backend/docs/api-reference.md has the rest.
+ */
+export interface AffinityTables {
+	relations: Array<{ type: number; point: number; members: number[] }>
+	ranks: Array<{ rank: number; min: number; max: number }>
+	saddles: Array<{ id: number; group: number; type: number; grade: number | null }>
+}
+
 // ── A lineup ─────────────────────────────────────────────────────────────────
 
 export type TrialsRaceKey = "sprint" | "mile" | "medium" | "long" | "dirt"

@@ -85,6 +85,17 @@ const SPARKS = (
 	[[1, "stat", "Speed"], [2, "stat", "Stamina"], [32, "aptitude", "Mile"], [104601, "unique", "Victory Cheer!"], [20036, "skill", "Straightaway Adept"]] as const
 ).flatMap(([family, kind, name]) => [1, 2, 3].map((stars) => ({ id: family * 100 + stars, kind, stars, name })))
 
+/**
+ * GET /team-trials/affinity, made up around the test umas (character 1000 + id): Gold Ship (1002)
+ * planned from Oguri Cap (1001) and Smart Falcon (1003), whose veterans' parents are characters
+ * 1004 and 1005, and 1004 and 1006. One G1 (saddle 10).
+ */
+const AFFINITY = {
+	relations: [{ type: 1, point: 8, members: [1001, 1002, 1003, 1004] }, { type: 2, point: 1, members: [1002, 1005, 1006] }],
+	ranks: [{ rank: 1, min: 0, max: 50 }, { rank: 2, min: 51, max: 150 }, { rank: 3, min: 151, max: 9999 }],
+	saddles: [{ id: 10, group: 37, type: 3, grade: 100 }],
+}
+
 /** While set, GET /team-trials/sparks fails (a 500). */
 let sparksDown = false
 
@@ -112,6 +123,7 @@ beforeEach(() => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/team-trials/sparks")) return sparksDown ? json({ error: "Down" }, 500) : json({ sparks: SPARKS })
+		if (path.endsWith("/team-trials/affinity")) return json(AFFINITY)
 		if (path.endsWith("/trained-umas")) return json(veterans)
 		const one = /\/trained-umas\/(\d+)$/.exec(path)
 		if (one && Number(one[1]) in gameData) {
@@ -998,6 +1010,34 @@ describe("planned runners", () => {
 
 		await waitFor(() => expect(stars).toHaveTextContent("Speed6★Stamina3★Mile3★"))
 		await waitFor(() => expect(planPuts.at(-1)?.body.parents[1]).toEqual({ position: 2, uma: 3, trained_uma: null, sparks: [3203, 203, 10460103, 2003601] }), { timeout: 4000 })
+	})
+
+	it("adds up her affinity with two linked parents, and a bare outfit makes it a floor with no mark", async () => {
+		veterans = [makeVeteran(11, 1, { has_game_data: true }), makeVeteran(12, 3, { has_game_data: true })]
+		const lineage = (cards: [number, number], wins: [number[], number[]]) => ({
+			succession_chara_array: [
+				{ position_id: 10, card_id: cards[0], win_saddle_id_array: wins[0] },
+				{ position_id: 20, card_id: cards[1], win_saddle_id_array: wins[1] },
+			],
+		})
+		gameData = {
+			11: { win_saddle_id_array: [10], ...lineage([100401, 100501], [[10], []]) },
+			12: { win_saddle_id_array: [10, 1], ...lineage([100401, 100601], [[], []]) },
+		}
+		const linked: TrialsPlannedRunner = { ...goldShip, parents: [{ position: 1, uma: 1, trained_uma: 11 }, { position: 2, uma: 3, trained_uma: 12 }] }
+		saved = { ...lineup({}), planned_runners: [linked] }
+		const view = show("/app/team-trials?race=mile")
+		let bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		// Five relation sums of 8 (Gold Ship with each parent, the parents together, two trios with 1004),
+		// and two shared G1s at 3: the parents', and Oguri Cap's with her first parent. 46, △.
+		expect(await within(bench).findByText("Affinity")).toHaveTextContent("Affinity46△")
+
+		view.unmount()
+		saved = { ...lineup({}), planned_runners: [{ ...linked, parents: [linked.parents[0], { position: 2, uma: 3, trained_uma: null }] }] }
+		show("/app/team-trials?race=mile")
+		bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		// Smart Falcon as an outfit: her trios and G1s are unknown, so 35 is a floor, and no mark yet.
+		expect(await within(bench).findByText("Affinity")).toHaveTextContent(/^Affinity35\+$/)
 	})
 
 	it("opens a borrowed parent's spark window when the spark list didn't load, and says so", async () => {
