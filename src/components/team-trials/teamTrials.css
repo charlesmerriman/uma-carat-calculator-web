@@ -1066,6 +1066,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-stars li b { font-weight: 1000; font-variant-numeric: tabular-nums; }
 .g-stars li[data-spark="stat"] { border-color: #8fcdf0; background: #eaf6fd; color: #1668a3; }
 .g-stars li[data-spark="aptitude"] { border-color: #ffa9c4; background: #fff0f5; color: #c2185b; }
+/* A pink that moves one of her letters: her own letter to the one she starts with, in the game's
+   letter colours (PlannedRunnerColumn.tsx InheritedStars; utils/teamTrialsLetters.ts). */
+.g-stars__move { display: inline-flex; align-items: baseline; gap: 0.15rem; margin-left: 0.1rem; line-height: 1; }
+.g-stars__move .g-letter { font-size: 0.9rem; }
 
 /* Her affinity with the two parents (PlanAffinity): the number, then the game's mark in a light
    tint of its band's colour with an edge (never a solid block). */
