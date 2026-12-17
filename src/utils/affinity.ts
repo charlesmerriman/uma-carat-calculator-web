@@ -13,23 +13,22 @@
  *                 the four grandparents. A grandparent of the trainee's own
  *                 character scores 0 here (CONFIRMED, Daptrius 2026-12-17;
  *                 her sparks still pass down);
- *                 parent + parent: UNCONFIRMED, a switch (below).
+ *                 parent + parent (CONFIRMED, the JP breakdown screen).
  *   shared G1s  3 points for each G1 both of two legacies won (CONFIRMED by
  *               the guide): G1 only, never a G2, G3 or title (CONFIRMED,
  *               Daptrius); each race once however many times or venues
  *               (CONFIRMED: the saddle's `group`). The pairs:
  *                 parent + parent (CONFIRMED by the guide);
- *                 a parent + her own parent, four pairs: UNCONFIRMED, a
- *                 switch (below).
+ *                 a parent + her own parent, four pairs (CONFIRMED, the
+ *                 JP breakdown screen).
  *   the band    the total's place in the game's ranks: 0 to 50 △, 51 to 150
  *               ○, 151 and up ◎ (CONFIRMED, the game file).
  *
- * THE TWO SWITCHES are the parts only a JP breakdown screenshot can settle
- * (asked of Daptrius 2026-12-17). Both default ON, following the leads: the
- * two open-source tools that add up the whole total (hakuraku and
- * uma-it-optimizer) count both, and the guide's "P1->gp1 + respective
- * bonuses" points the same way for the G1 pairs. Neither is shown to a player
- * as fact while the page that draws this stays unmerged.
+ * THE TWO SWITCHES were the parts only a JP breakdown screen could settle.
+ * The guide's own screen (◎460, notes/affinity/jp-breakdown-460.png, read
+ * 2026-12-17) adds exactly with both ON: relations 157 with a parent + parent
+ * row of 22, and G1s 303 over the five pairs. They stay switches so a later
+ * game change is one flag, not a rewrite.
  *
  * UNKNOWN IS NOT 0. A part is unknown when a character in it is one the
  * tables don't list (the client lists only the characters out on Global), or
@@ -49,13 +48,13 @@ import type { Parent, VeteranGame } from "./veteranGameData"
 // ── The switches ─────────────────────────────────────────────────────────────
 
 export interface AffinitySwitches {
-	/** A parent + parent relation sum is a part of the total. UNCONFIRMED (notes/affinity-notes.md, question 4). */
+	/** A parent + parent relation sum is a part of the total. CONFIRMED (notes/affinity-notes.md, "The JP breakdown screen"). */
 	parentPairRelation: boolean
-	/** G1s a parent shares with her own parent count, 3 each. UNCONFIRMED (notes/affinity-notes.md, question 5). */
+	/** G1s a parent shares with her own parent count, 3 each. CONFIRMED (notes/affinity-notes.md, "The JP breakdown screen"). */
 	parentOwnParentG1s: boolean
 }
 
-/** The leads' reading (see the top). Flip one here once Daptrius's screenshot settles it. */
+/** As the JP breakdown screen adds up (see the top). */
 export const AFFINITY_SWITCHES: Readonly<AffinitySwitches> = { parentPairRelation: true, parentOwnParentG1s: true }
 
 /** Points per G1 two legacies share (the guide, Chapter 1: "+3 points each"). */
