@@ -490,10 +490,11 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					/>
 					<div>
 						<h3>{name}</h3>
-						{/* Her evaluation, bare: a number under her name needs no caption. "Planned" and
-						    "Stronger" are the portrait's tag and her strategy is the pressed button below,
-						    so neither is said again here. */}
-						{subject.kind !== "plan" && (
+						{/* Her evaluation shows here only when the sum below starts from her target
+						    instead; otherwise the sum's Evaluation box already says it. "Planned" and
+						    "Stronger" are the portrait's tag and her strategy is the pressed button
+						    below, so neither is said again here. */}
+						{subject.kind !== "plan" && (subject.score == null || countsTarget) && (
 							<p>
 								{subject.score != null ? (
 									<span className="g-fig">
