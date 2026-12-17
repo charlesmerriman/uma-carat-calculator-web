@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { ALL_A, BLANK, RULES, makeBook, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import {
 	emptyRaces, goalMode, isEmpty, makeAce, newSlot, normaliseRaces, placeRunner, placedCount, removeRunner, sameRaces, sameSlot,
-	setStyle, setTargets, sharedStyles, slotRating, slotSubject, teamRating, whereOnTeam,
+	planLineages, plannedLetters, setStyle, setTargets, sharedStyles, slotRating, slotSubject, teamRating, whereOnTeam,
 } from "../utils/teamTrialsLineup"
 import { newPlan, planSlot, plansByKey, settlePlans } from "../utils/teamTrialsPlans"
 import { trialsRace } from "../utils/teamTrialsRating"
@@ -230,13 +230,36 @@ describe("a slot that runs a planned runner", () => {
 		expect(teamRating(RULES, races, 3, { ...raised, lettersByPlan: undefined }, true)).toBe(10200)
 	})
 
-	it("keeps a veteran's own letters, even a stronger one whose slot runs a plan", () => {
+	describe("a Stronger runner whose slot runs a plan (the owner, 2026-12-17)", () => {
 		const strongerPlan = newPlan([], { key: "p-stronger", race: "medium", uma: 3, style: "pace", target_score: 12000 })
 		const slot = { ...planSlot(strongerPlan), trained_uma: 13, retrain: true }
-		const raised = { ...book, plansByKey: plansByKey([strongerPlan]), lettersByPlan: new Map([["p-stronger", ALL_A]]) }
-		// Her Turf B stands: 12,000 × 90%.
-		expect(slotSubject(slot, raised).apt.turf).toBe(6)
-		expect(slotRating(RULES, slot, medium, raised, true)).toBe(10800)
+		const withPlan = { ...book, plansByKey: plansByKey([strongerPlan]), lineageByPlan: planLineages([{ ...emptyRaces(), medium: [slot, null, null] }], book) }
+
+		it("counts the letters her new career starts with once a parent is picked", () => {
+			// Her copied parents' pinks start her at Turf C (her veteran finished at B): 12,000 × 70%.
+			const started = { ...withPlan, lettersByPlan: new Map([["p-stronger", { ...ALL_A, turf: 5 }]]) }
+			expect(slotSubject(slot, started).apt.turf).toBe(5)
+			expect(slotRating(RULES, slot, medium, started, true)).toBe(8400)
+			expect(teamRating(RULES, { ...emptyRaces(), medium: [slot, null, null] }, 3, started, true)).toBe(8400)
+			// The bench and the picker read the same helper.
+			expect(plannedLetters(strongerPlan, started).turf).toBe(5)
+		})
+
+		it("keeps her veteran's letters with no parent (her plan isn't in the letters)", () => {
+			// Her Turf B stands: 12,000 × 90%.
+			expect(slotSubject(slot, withPlan).apt.turf).toBe(6)
+			expect(slotRating(RULES, slot, medium, withPlan, true)).toBe(10800)
+			expect(plannedLetters(strongerPlan, withPlan).turf).toBe(6)
+		})
+
+		it("links a plan to the veteran of the Stronger slot that holds her, and nothing else", () => {
+			expect(withPlan.lineageByPlan).toEqual(new Map([["p-stronger", 13]]))
+			// A plain plan slot, a veteran slot without the tag, and a veteran the Collection lost: no link.
+			const plain = { ...planSlot(strongerPlan), planned_runner: "p-plain" }
+			const untagged = { ...slot, retrain: false, planned_runner: "p-untagged" }
+			const lost = { ...slot, trained_uma: 99, planned_runner: "p-lost" }
+			expect(planLineages([{ ...emptyRaces(), medium: [plain, untagged, lost] }], book).size).toBe(0)
+		})
 	})
 
 	it("reads its own target when the book doesn't know the plan", () => {
