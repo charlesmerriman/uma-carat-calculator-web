@@ -45,8 +45,9 @@ import { TRIALS_STYLES, type TrialsRace } from "./teamTrialsRating"
 const LINE_SKILL = 8
 const LINE_START = 7
 const LINE_POSITION = 9
-// The bonus table's condition type for the Ace.
+// The bonus table's condition types: the Ace, and the Opponent Rating Bonus.
 const BONUS_ACE = 1
+const BONUS_OPPONENT = 3
 
 const RARITY_WHITE = 1
 const RARITY_GOLD = 2
@@ -185,4 +186,79 @@ export function slotOffer(
 	}
 	offer.total = offer.skillPoints + start + position
 	return offer
+}
+
+/**
+ * The bonuses a slot's offer would take in a match (owner, 2026-12-16:
+ * "add both", notes/team-trials-plan-2.md, "Bonuses on On offer").
+ *
+ * The rule the match files proved (notes/team-trials-plan.md, "What a real
+ * match says"): every bonus is a share of a line's base, rounded UP, and
+ * the bonuses add. They are taken here on the offer's total in one go, so a
+ * figure can sit a few points off the game's line-by-line sum, which is
+ * within what "about" already says.
+ *
+ *   Ace             the bonus table's own rate (10%), only in an Ace slot
+ *   Support Bonus   the account's support card bonus, as a match file gives
+ *                   it in hundredths of a percent (2941 is 29.41%). Null
+ *                   when no match has been read: the line shows nothing.
+ *   Opponent Rating the first-hand formula is opponent / (yours + 200,000 -
+ *                   opponent). Against an opponent rated the same as you
+ *                   that is yours / 200,000, which needs no figure about any
+ *                   opponent: only the player's own Team Rank. The 200,000 is
+ *                   the bonus table's `score_rate`, never a constant here.
+ *
+ * Streak bonuses (2% to 5%) are left out: they depend on the order of a
+ * match's wins.
+ *
+ * Worked example, Daptrius's Ace from the release screenshot (19,200 base,
+ * support 2941, Team Rank 323,170):
+ *
+ *   base                     19,200
+ *   Ace, 10%                 +1,920
+ *   Support Bonus, 29.41%    +5,647   (19,200 x 0.2941 = 5,646.72, up)
+ *   Opponent, 161.585%      +31,025   (19,200 x 1.61585 = 31,024.32, up)
+ *   with bonuses             57,792
+ */
+export interface OfferBonuses {
+	ace: number
+	/** As a fraction (0.2941), and its points; both null without a match read. */
+	supportRate: number | null
+	support: number | null
+	/** As a fraction (1.61585), and its points; both null without a Team Rank. */
+	opponentRate: number | null
+	opponent: number | null
+	/** The base plus every bonus that is known. */
+	total: number
+}
+
+export function offerBonuses(rules: TeamTrialsRules, base: number, { ace, support, teamRank }: {
+	ace: boolean
+	/** The match file's `support_card_bonus`, hundredths of a percent; null when none was read. */
+	support: number | null
+	/** The player's own Team Rank; null or 0 when the lineup counts nothing yet. */
+	teamRank: number | null
+}): OfferBonuses {
+	// Each share as a ratio of whole numbers, divided once. Multiplying by a
+	// rate first can land a hair over a whole number (10,000 x 0.0061 is
+	// 61.00000000000001), and rounding that UP gives one point too many. An
+	// integer over an integer comes out exact whenever it divides.
+	const share = (over: number, under: number) => Math.ceil((base * over) / under)
+	const aceRow = rules.bonuses.find((bonus) => bonus.condition_type === BONUS_ACE)
+	const acePoints = ace && aceRow ? share(aceRow.score_rate, 10000) : 0
+	const hasSupport = support != null && support > 0
+	const opponentRow = rules.bonuses.find((bonus) => bonus.condition_type === BONUS_OPPONENT)
+	const hasOpponent = teamRank != null && teamRank > 0 && opponentRow != null && opponentRow.score_rate > 0
+	const supportRate = hasSupport ? support / 10000 : null
+	const opponentRate = hasOpponent ? teamRank / opponentRow.score_rate : null
+	const supportPoints = hasSupport ? share(support, 10000) : null
+	const opponentPoints = hasOpponent ? share(teamRank, opponentRow.score_rate) : null
+	return {
+		ace: acePoints,
+		supportRate,
+		support: supportPoints,
+		opponentRate,
+		opponent: opponentPoints,
+		total: base + acePoints + (supportPoints ?? 0) + (opponentPoints ?? 0),
+	}
 }

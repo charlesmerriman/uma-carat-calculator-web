@@ -348,6 +348,11 @@ describe("what a slot has on offer", () => {
 		expect(within(panel).getByText("Her Unique").closest("li")).toHaveTextContent("Unique, level 3")
 		expect(within(panel).getByText("Gold skills").closest("li")).toHaveTextContent("1 × 1,200")
 		expect(within(panel).getByText("As the Ace").closest("li")).toHaveTextContent("10% more")
+		// The match's bonuses (owner, 2026-12-16): no match file read on this device yet, and a
+		// Team Rank from the lineup itself.
+		expect(within(panel).getByText("Support Bonus").closest("li")).toHaveTextContent("no match read")
+		expect(within(panel).getByText("Opponent Rating Bonus").closest("li")).toHaveTextContent(/about \d+%/)
+		expect(within(panel).getByText("With bonuses")).toBeInTheDocument()
 	})
 
 	it("says so when her skills are not on record", async () => {
