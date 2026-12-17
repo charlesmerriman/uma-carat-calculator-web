@@ -838,7 +838,7 @@ label.g-btn, label.g-link { cursor: pointer; }
    past runner after them, scrolling sideways when there are more than fit), then
    "Ran it before". Under 768px one column shows at a time, picked by the runner tabs
    (every column is in the markup; the stylesheet hides all but `[data-shown]`). */
-.g-race { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; }
+.g-race { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; scroll-margin-top: calc(var(--navbar-h, 65px) + 0.75rem); }
 /* A race page is wider than the board, so a pinned past runner fits beside the three at 1440. */
 .g-page:has(.g-race) { max-width: 90rem; }
 

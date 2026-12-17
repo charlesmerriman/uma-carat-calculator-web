@@ -32,7 +32,7 @@
  * handed back through `onEdit`, as on the board.
  */
 
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowLeft, ArrowLeftRight, Crown, Loader2, Pin, PinOff, Trash2 } from "lucide-react"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -134,6 +134,15 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 	// A tab that went away (her pin removed) falls back to the first.
 	const shownId = tabs.some((tab) => tab.id === shown) ? shown : tabs[0]?.id
 
+	// Opened from a slot low on the board, the window keeps the board's scroll and the strip
+	// is off screen: bring the page's top into view once, on arrival (an effect, never at render).
+	// A switch on the strip remounts the page too (keyed by race), but the strip was in view then.
+	const top = useRef<HTMLDivElement>(null)
+	useEffect(() => {
+		const page = top.current
+		if (page && page.getBoundingClientRect().top < 0) page.scrollIntoView({ block: "start" })
+	}, [])
+
 	const statsOf = (slot: TrialsSlot): RunnerStats | null | undefined => {
 		if (matches.status !== "ready") return undefined
 		const key = slot.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null
@@ -141,7 +150,7 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 	}
 
 	return (
-		<div className="g-race">
+		<div className="g-race" ref={top}>
 			<RaceStrip rules={rules} book={book} races={races} perRace={perRace} goal={goal} on={race.key} fromBoard={fromBoard} onBack={onBack} />
 
 			{tabs.length > 1 && (
