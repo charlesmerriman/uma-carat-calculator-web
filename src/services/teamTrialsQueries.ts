@@ -144,7 +144,11 @@ export async function saveTeamTrialsLineup(kind: TrialsLineupKind, races: Trials
  * never wipes her deck. Throws an HttpError with the API's sentence.
  */
 export async function saveTeamTrialsPlan(plan: TrialsPlannedRunner): Promise<TrialsPlannedRunner> {
-	const { key, race, uma, style, target_score, cards, parents } = plan
+	const { key, race, uma, style, target_score, cards } = plan
+	// Every parent names her sparks, `[]` included: the API reads a parent
+	// WITHOUT the key as a page older than the field and keeps what that
+	// place held, which would bring back sparks this page has dropped.
+	const parents = plan.parents.map((parent) => ({ ...parent, sparks: parent.trained_uma == null ? (parent.sparks ?? []) : [] }))
 	const response = await teamTrialsPlanPut(key, { race, uma, style, target_score, cards, parents })
 	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your plan wasn't saved."))
 	return (await response.json()) as TrialsPlannedRunner

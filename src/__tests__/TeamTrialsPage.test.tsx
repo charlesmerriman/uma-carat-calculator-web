@@ -956,7 +956,8 @@ describe("planned runners", () => {
 		await waitFor(() => expect(planPuts.length).toBeGreaterThan(0), { timeout: 4000 })
 		expect(planPuts.at(-1)?.body).toMatchObject({
 			cards: [{ slot: 1, support_card: 901 }],
-			parents: [{ position: 1, uma: 1, trained_uma: 11 }, { position: 2, uma: 3, trained_uma: null }],
+			// Every parent names her sparks, so the API never keeps a list this page dropped.
+			parents: [{ position: 1, uma: 1, trained_uma: 11, sparks: [] }, { position: 2, uma: 3, trained_uma: null, sparks: [] }],
 		})
 	})
 
@@ -1038,7 +1039,7 @@ describe("planned runners", () => {
 		const key = planPuts[0].key
 		expect(planPuts[0].body).toEqual({
 			race: "mile", uma: 1, style: "pace", target_score: 19000,
-			cards: [{ slot: 1, support_card: 901 }], parents: [{ position: 1, uma: 2, trained_uma: null }],
+			cards: [{ slot: 1, support_card: 901 }], parents: [{ position: 1, uma: 2, trained_uma: null, sparks: [] }],
 		})
 		expect(writes).toEqual([`plan ${key}`, "lineup goal"])
 		expect(puts[0].races.mile[0]).toEqual({ uma: 1, style: "pace", trained_uma: 11, target_score: null, retrain: true, planned_runner: key })
