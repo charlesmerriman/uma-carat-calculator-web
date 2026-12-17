@@ -1400,7 +1400,13 @@ takes. Plan and decisions: workspace-root `legend-races-plan.md`.
   phone (a container query on a WRAPPER: a query reads an ancestor, so `@xl:` on the list's
   own classes never fired), each step the rank, the name in its colour and three top-star
   faces, a button to the tab ("Pace, rank 1"); `>>` is "≫ gap", `=`/`>=` "level", with
-  words for screen readers; a non-style word is a plain step. Then the short description
+  words for screen readers; a non-style word is a plain step. **A mark inside a box sits on
+  the hairline between its two steps, on an opaque ground of its own** (a disc on the line, a
+  pill with its word on the phone's list), and the box's edges are a layer OVER the steps
+  (`.pvp-rank__cell::after`), so no step's fill hides an edge or runs under a mark (Henry's
+  report, web #663, 2026-12-16). The marks are drawn (`MARK_PATHS`), never typed, and
+  `--pad` + `--padl` come out of the umas' size: change them only as a pair that keeps the
+  sum. Then the short description
   and the meta analysis (on a phone cut at the last whole line under 5.25rem, with no fade,
   and "Read more" when longer), then the team comps with three places in the styles' colours
   (`parseTeamComp`; a comp it can't count stays words only). They sat in the right panel
