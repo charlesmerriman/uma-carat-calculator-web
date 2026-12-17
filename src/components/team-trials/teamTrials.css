@@ -839,6 +839,8 @@ label.g-btn, label.g-link { cursor: pointer; }
    "Ran it before". Under 768px one column shows at a time, picked by the runner tabs
    (every column is in the markup; the stylesheet hides all but `[data-shown]`). */
 .g-race { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; }
+/* A race page is wider than the board, so a pinned past runner fits beside the three at 1440. */
+.g-page:has(.g-race) { max-width: 90rem; }
 
 /* The strip: the way back, then the five races, the open one lit like the board's tabs. */
 .g-strip { display: flex; align-items: stretch; gap: 0.5rem; }
@@ -873,7 +875,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 
 /* The columns: side by side, each at least 18rem; more than fit scroll sideways. */
 .g-lanes {
-	display: grid; grid-auto-flow: column; grid-auto-columns: minmax(18rem, 1fr); gap: 0.75rem; align-items: start;
+	display: grid; grid-auto-flow: column; grid-auto-columns: minmax(18rem, 1fr); gap: 0.75rem;
 	overflow-x: auto; padding-bottom: 0.25rem; scroll-snap-type: x proximity;
 }
 .g-lanes__planned:empty { display: none; }
@@ -943,7 +945,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-strip__race b { font-size: 0.8rem; }
 	.g-strip__race small { font-size: 0.62rem; }
 	.g-race__tabs { display: flex; align-self: stretch; overflow-x: auto; }
-	.g-race__tabs button { flex: 1 1 0; min-width: 5.5rem; padding: 0.35rem 0.5rem; overflow: hidden; text-overflow: ellipsis; font-size: 0.8rem; }
+	.g-race__tabs button { display: block; flex: 1 1 0; min-width: 5.5rem; padding: 0.35rem 0.5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; }
 	.g-lanes { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow: visible; }
 	.g-lane:not([data-shown]) { display: none; }
 	.g-past__list li { gap: 0.5rem; padding: 0.4rem 0.5rem; }
