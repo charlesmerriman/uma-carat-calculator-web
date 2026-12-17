@@ -1045,6 +1045,38 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-stars li[data-spark="stat"] { border-color: #8fcdf0; background: #eaf6fd; color: #1668a3; }
 .g-stars li[data-spark="aptitude"] { border-color: #ffa9c4; background: #fff0f5; color: #c2185b; }
 
+/* A borrowed parent's typed sparks, under her button (the same chips as the totals, plus her green
+   and a count of her whites), or a dashed "Sparks" button to add them. The cell stacks the two. */
+.g-parent-cell { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.g-parent__sparks { display: flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 10px; border: 2px dashed #cfc9dd; background: #fff; font-size: 0.76rem; font-weight: 900; color: var(--ink-2); text-align: left; }
+.g-parent__sparks svg { width: 0.9rem; height: 0.9rem; stroke-width: 3; }
+.g-parent__sparks:hover, .g-parent__sparks:focus-visible { border-color: #5db60a; background: #f9fdee; outline: none; }
+.g-parent__sparks .g-stars { margin-top: 0; }
+.g-stars > span { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1.5px solid #dcd3c2; background: #fff; font-size: 0.72rem; font-weight: 800; color: var(--ink); }
+.g-stars > span b { font-weight: 1000; font-variant-numeric: tabular-nums; }
+.g-stars > span[data-spark="stat"] { border-color: #8fcdf0; background: #eaf6fd; color: #1668a3; }
+.g-stars > span[data-spark="aptitude"] { border-color: #ffa9c4; background: #fff0f5; color: #c2185b; }
+.g-stars > span[data-spark="unique"] { border-color: #a5dc5a; background: #efface; color: #2f7d00; }
+
+/* The spark window: each colour's names as chips (the chosen one tinted in its colour, a light
+   tint with an edge, never a solid block), its stars beside them, then the white ones. */
+.g-sparks__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.g-sparks__chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.g-sparks__chip { padding: 0.25rem 0.7rem; border-radius: 999px; border: 2px solid var(--line); background: #fff; font-size: 0.8rem; font-weight: 800; color: var(--ink); }
+.g-sparks__chip:hover, .g-sparks__chip:focus-visible { border-color: #5db60a; outline: none; }
+.g-sparks__chip[aria-pressed="true"][data-spark="stat"] { border-color: #5aaee0; background: #eaf6fd; color: #1668a3; }
+.g-sparks__chip[aria-pressed="true"][data-spark="aptitude"] { border-color: #f27aa0; background: #fff0f5; color: #c2185b; }
+.g-sparks__chip[aria-pressed="true"][data-spark="unique"] { border-color: #7fc23a; background: #efface; color: #2f7d00; }
+.g-sparks__stars button { padding: 0.25rem 0.6rem; font-size: 0.8rem; letter-spacing: -0.05em; }
+.g-sparks__whites { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.5rem; }
+.g-sparks__whites li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; font-weight: 800; }
+.g-sparks__whites li > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-sparks__drop { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 999px; border: 2px solid var(--line); background: #fff; color: var(--ink-2); }
+.g-sparks__drop svg { width: 0.9rem; height: 0.9rem; stroke-width: 3; }
+.g-sparks__drop:hover, .g-sparks__drop:focus-visible { border-color: #ff9dbb; color: #c2185b; outline: none; }
+.g-sparks__found { margin-top: 0.5rem; }
+.g-sparks .g-search { flex: none; }
+
 /* A save the server turned down, said under what was edited. */
 .g-refused { display: flex; align-items: flex-start; gap: 0.4rem; margin-top: 0.55rem; padding: 0.4rem 0.6rem; border-radius: 10px; border: 1.5px solid #ffa9c4; background: #fff0f5; font-size: 0.82rem; font-weight: 800; line-height: 1.35; color: #c2185b; }
 .g-refused svg { width: 1rem; height: 1rem; margin-top: 0.1rem; }

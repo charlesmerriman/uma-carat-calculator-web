@@ -3,7 +3,7 @@
  * signed-in player's two lineups and planned runners, their weekly log and
  * their stored matches.
  * Shapes and refusals: backend/docs/api-reference.md ("/team-trials/rules",
- * "/team-trials/lineups", "/team-trials/planned-runners", "/team-trials/weeks", "/team-trials/matches", "/team-trials/matches/skills").
+ * "/team-trials/sparks", "/team-trials/lineups", "/team-trials/planned-runners", "/team-trials/weeks", "/team-trials/matches", "/team-trials/matches/skills").
  * Raw Responses, like the other fetch modules; services/teamTrialsQueries.ts
  * reads them.
  */
@@ -20,6 +20,11 @@ const jsonHeaders = (): HeadersInit => ({
 /** The game's tables. No account needed, and the API lets a browser cache it for an hour. */
 export function teamTrialsRulesFetch(): Promise<Response> {
 	return fetch(`${API_URL}/team-trials/rules`, { method: "GET" })
+}
+
+/** Every spark the game has, for typing a borrowed parent's. Public, browser-cached for an hour like the rules. */
+export function teamTrialsSparksFetch(): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/sparks`, { method: "GET" })
 }
 
 export function teamTrialsLineupsFetch(): Promise<Response> {

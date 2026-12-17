@@ -80,6 +80,11 @@ let writes: string[] = []
 let planGate: Promise<void> | null = null
 /** While set, every plan PUT is turned down with this sentence (a 400), as the server's rules do. */
 let planRefusal: string | null = null
+/** GET /team-trials/sparks: a few of the game's sparks, each at its three star levels (the id ends in the stars). */
+const SPARKS = (
+	[[1, "stat", "Speed"], [2, "stat", "Stamina"], [32, "aptitude", "Mile"], [104601, "unique", "Victory Cheer!"], [20036, "skill", "Straightaway Adept"]] as const
+).flatMap(([family, kind, name]) => [1, 2, 3].map((stars) => ({ id: family * 100 + stars, kind, stars, name })))
+
 /** A veteran's game data, by her id, as GET /trained-umas/<id> serves it (not listed: a 404; null: an import with none). */
 let gameData: Record<number, Record<string, unknown> | null> = {}
 
@@ -102,6 +107,7 @@ beforeEach(() => {
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
+		if (path.endsWith("/team-trials/sparks")) return json({ sparks: SPARKS })
 		if (path.endsWith("/trained-umas")) return json(veterans)
 		const one = /\/trained-umas\/(\d+)$/.exec(path)
 		if (one && Number(one[1]) in gameData) {
@@ -952,6 +958,41 @@ describe("planned runners", () => {
 			cards: [{ slot: 1, support_card: 901 }],
 			parents: [{ position: 1, uma: 1, trained_uma: 11 }, { position: 2, uma: 3, trained_uma: null }],
 		})
+	})
+
+	it("types a borrowed parent's sparks, and her stars join the totals", async () => {
+		veterans = [makeVeteran(11, 1, { has_game_data: true })]
+		// Oguri Cap's veteran passes on Speed 3 + 3 stars.
+		gameData = { 11: { factor_info_array: [{ factor_id: 103 }], succession_chara_array: [{ position_id: 10, card_id: 104601, factor_info_array: [{ factor_id: 103 }] }] } }
+		const typed: TrialsPlannedRunner = {
+			...goldShip,
+			parents: [{ position: 1, uma: 1, trained_uma: 11 }, { position: 2, uma: 3, trained_uma: null, sparks: [102, 3203] }],
+		}
+		saved = { ...lineup({}), planned_runners: [typed] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+
+		const falcon = await within(bench).findByRole("button", { name: "Sparks of parent 2" })
+		await waitFor(() => expect(falcon).toHaveTextContent("Speed2★Mile3★"))
+		expect(within(bench).getByRole("button", { name: "Parent 2: Smart Falcon" })).not.toHaveTextContent("Outfit only")
+		// A veteran's sparks come from her file: no spark button under her.
+		expect(within(bench).queryByRole("button", { name: "Sparks of parent 1" })).not.toBeInTheDocument()
+		const stars = await within(bench).findByRole("list", { name: "Stars from her parents" })
+		await waitFor(() => expect(stars).toHaveTextContent("Speed8★Mile3★"))
+
+		fireEvent.click(falcon)
+		const sparkWindow = screen.getByRole("dialog", { name: "Smart Falcon's sparks" })
+		// One stat: Stamina takes Speed's place at the same stars.
+		fireEvent.click(within(within(sparkWindow).getByRole("group", { name: "Stat" })).getByRole("button", { name: "Stamina" }))
+		fireEvent.click(within(within(sparkWindow).getByRole("group", { name: "Stamina stars" })).getByRole("button", { name: "3 stars" }))
+		// Her green is her own unique skill.
+		fireEvent.click(within(within(sparkWindow).getByRole("group", { name: "Unique" })).getByRole("button", { name: "Victory Cheer!" }))
+		fireEvent.change(within(sparkWindow).getByRole("searchbox"), { target: { value: "straight" } })
+		fireEvent.click(within(sparkWindow).getByRole("button", { name: "Straightaway Adept" }))
+		fireEvent.click(within(sparkWindow).getByRole("button", { name: "Done" }))
+
+		await waitFor(() => expect(stars).toHaveTextContent("Speed6★Stamina3★Mile3★"))
+		await waitFor(() => expect(planPuts.at(-1)?.body.parents[1]).toEqual({ position: 2, uma: 3, trained_uma: null, sparks: [3203, 203, 10460103, 2003601] }), { timeout: 4000 })
 	})
 
 	it("shows a refused plan's sentence in her column, and clears it once she saves", async () => {

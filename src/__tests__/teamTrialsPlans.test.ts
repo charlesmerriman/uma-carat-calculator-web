@@ -4,7 +4,7 @@ import type { TrialsPlannedRunner } from "../types/teamTrials"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import {
 	PLANS_PER_RACE, addPlan, benchFull, editPlan, heldBy, inheritedStars, newPlan, planFromVeteran, planSlot, plansOf, removePlan, sameCharacter,
-	settlePlans, slotToPlan, updatePlan, withCard, withParent, withPlanStyle,
+	settlePlans, slotToPlan, updatePlan, withCard, withParent, withParentSparks, withPlanStyle,
 } from "../utils/teamTrialsPlans"
 import type { GameIdIndex } from "../utils/veteranGameData"
 
@@ -166,6 +166,23 @@ describe("a plan's deck and parents (PR 5.5)", () => {
 		next = withParent(next, 1, { uma: 31, trained_uma: 340 })
 		expect(next.parents).toEqual([{ position: 1, uma: 31, trained_uma: 340 }, { position: 2, uma: 8, trained_uma: null }])
 		expect(withParent(next, 1, null).parents).toEqual([{ position: 2, uma: 8, trained_uma: null }])
+	})
+
+	it("keeps a borrowed parent's typed sparks only for the same outfit with no veteran", () => {
+		const typed = withParentSparks(withParent(plan, 2, { uma: 8, trained_uma: null }), 2, [103, 3202])
+		expect(typed.parents).toEqual([{ position: 2, uma: 8, trained_uma: null, sparks: [103, 3202] }])
+		// Picked again: still hers.
+		expect(withParent(typed, 2, { uma: 8, trained_uma: null }).parents[0].sparks).toEqual([103, 3202])
+		// Another outfit, or her as the player's veteran: none carried over.
+		expect(withParent(typed, 2, { uma: 9, trained_uma: null }).parents).toEqual([{ position: 2, uma: 9, trained_uma: null }])
+		expect(withParent(typed, 2, { uma: 8, trained_uma: 340 }).parents).toEqual([{ position: 2, uma: 8, trained_uma: 340 }])
+	})
+
+	it("types sparks on a borrowed parent only", () => {
+		const both = withParent(withParent(plan, 1, { uma: 31, trained_uma: 340 }), 2, { uma: 8, trained_uma: null })
+		const next = withParentSparks(withParentSparks(both, 1, [101]), 2, [202])
+		expect(next.parents).toEqual([{ position: 1, uma: 31, trained_uma: 340 }, { position: 2, uma: 8, trained_uma: null, sparks: [202] }])
+		expect(withParentSparks(plan, 1, [101])).toEqual(plan)
 	})
 
 	it("edits one plan of the list, by key", () => {
