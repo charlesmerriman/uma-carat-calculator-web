@@ -58,8 +58,9 @@ const MARK_PATHS: Record<NonNullable<RankingStep["gap"]>, string> = {
  * "=" / "≥" for two steps about level, ">" for an ordinary step. Where it
  * sits is the stylesheet's (pvp.css, "The style ranking"): a clear gap's in
  * the space between two boxes; the others on the hairline between two steps,
- * a disc on the line and, on the phone's list, a pill with a level's word (an
- * ordinary step draws none there). Words for a screen reader either way.
+ * ">" as a disc and a level's as a tag with its word (five steps on a narrow
+ * line: a disc too; on the phone's list an ordinary step draws none). Words
+ * for a screen reader either way.
  */
 function RankMark({ gap }: { gap: NonNullable<RankingStep["gap"]> }) {
 	const big = gap === ">>"
@@ -69,7 +70,7 @@ function RankMark({ gap }: { gap: NonNullable<RankingStep["gap"]> }) {
 		<span
 			className="pvp-rank__mark"
 			data-kind={big ? "gap" : level ? "level" : "step"}
-			// On the line a level's disc has no room for its word, so a mouse gets it here.
+			// Five steps on a narrow line draw a level's as a disc with no word, so a mouse gets it here.
 			title={level ? "About level" : undefined}
 		>
 			<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

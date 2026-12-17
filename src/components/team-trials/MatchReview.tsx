@@ -1,7 +1,8 @@
 /**
  * Train next, "From your last match": the read match as a banner (its points
  * and the five races) and one card per runner, the lowest scorer first, with
- * the base points she did not take and why (utils/teamTrialsReview.ts).
+ * the base points she did not take and why (utils/teamTrialsReview.ts). The
+ * match's top scorer wears the game's MVP medal (topScorer).
  *
  * A card's two buttons act on the board, so they are drawn only while her
  * veteran still holds a place in the Current lineup.
@@ -13,7 +14,7 @@ import type { TrialsPlace, TrialsRaces } from "../../types/teamTrials"
 import type { TrialsMatch } from "../../utils/gameImport/umadumpTeamTrials"
 import { matchPlayedText, ordinal } from "../../utils/teamTrialsMatch"
 import { TRIALS_RACES, formatPoints } from "../../utils/teamTrialsRating"
-import type { ReviewLineKind, ReviewRow } from "../../utils/teamTrialsReview"
+import { topScorer, type ReviewLineKind, type ReviewRow } from "../../utils/teamTrialsReview"
 import { RACES_PER_MATCH } from "../../utils/teamTrialsWeeks"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { GameButton, Gauge } from "./gamePieces"
@@ -40,11 +41,13 @@ function placeOf(row: ReviewRow, current: TrialsRaces): TrialsPlace | null {
 	return null
 }
 
-function Card({ row, order, top, place, onStronger, onOpen }: {
+function Card({ row, order, top, mvp, place, onStronger, onOpen }: {
 	row: ReviewRow
 	order: number
 	/** The match's highest scorer's points: what every gauge is drawn against. */
 	top: number
+	/** She is the match's top scorer (topScorer) and wears the game's MVP medal. */
+	mvp: boolean
 	place: TrialsPlace | null
 	onStronger: (place: TrialsPlace) => void
 	onOpen: (place: TrialsPlace) => void
@@ -59,6 +62,7 @@ function Card({ row, order, top, place, onStronger, onOpen }: {
 					size="md"
 					src={uma?.portrait ?? uma?.image}
 					ace={row.index === 0}
+					mvp={mvp}
 					grade={row.veteran ? gradeLabel(row.veteran.rank_grade) : null}
 					style={runner.style ?? undefined}
 				/>
@@ -135,6 +139,7 @@ export function MatchReview({ match, rows, current, onStronger, onOpen }: {
 }) {
 	const [all, setAll] = useState(false)
 	const top = Math.max(1, ...rows.map((row) => row.runner.total))
+	const mvp = topScorer(rows)
 	const shown = all ? rows : rows.slice(0, FIRST_SHOWN)
 	const byKey = new Map(match.races.map((race) => [race.key, race]))
 	return (
@@ -169,7 +174,7 @@ export function MatchReview({ match, rows, current, onStronger, onOpen }: {
 			</div>
 			<div className="g-grid2">
 				{shown.map((row, at) => (
-					<Card key={`${row.race.key}-${row.index}`} row={row} order={at + 1} top={top} place={placeOf(row, current)} onStronger={onStronger} onOpen={onOpen} />
+					<Card key={`${row.race.key}-${row.index}`} row={row} order={at + 1} top={top} mvp={row === mvp} place={placeOf(row, current)} onStronger={onStronger} onOpen={onOpen} />
 				))}
 			</div>
 			{!all && rows.length > FIRST_SHOWN && (
