@@ -21,7 +21,7 @@ import { useSearchParams } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import { VeteranForm } from "./VeteranForm"
 import { VeteranList } from "./VeteranList"
-import { VeteranCard, type GameIdIndex } from "./VeteranCard"
+import { VeteranCard } from "./VeteranCard"
 import { useCreateVeteran, useDeleteVeteran, useTrainedUmas, useUpdateVeteran } from "../../services/trainedUmaQueries"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -30,6 +30,7 @@ import { NO_FILTER, shownVeterans, type VeteranFilter } from "../../utils/vetera
 import { draftFromVeteran, draftToInput, emptyDraft, type VeteranDraft } from "../../utils/trainedUmas"
 import type { TrainedUma } from "../../types/trainedUma"
 import { nicknamesOf } from "../../utils/characterNicknames"
+import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 
 /** What the panel is doing: nothing, adding, or editing one veteran. */
 export type Editing = null | "new" | TrainedUma
@@ -54,12 +55,7 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 	const cardRef = useRef<HTMLDivElement>(null)
 
 	const index = catalogue.status === "ready" ? catalogue : null
-	const byGameId = useMemo<GameIdIndex | null>(() => {
-		if (!index) return null
-		const byGame = <T extends { game_id?: number | null }>(rows: T[]) =>
-			new Map(rows.flatMap((row) => (row.game_id ? [[row.game_id, row] as const] : [])))
-		return { umas: byGame(index.catalogue.umas), cards: byGame(index.catalogue.support_cards) }
-	}, [index])
+	const byGameId = useMemo<GameIdIndex | null>(() => (index ? gameIdIndex(index.catalogue) : null), [index])
 
 	const veterans = list.data ?? []
 	const umaName = (uma: number) => index?.umasById.get(uma)?.name ?? ""

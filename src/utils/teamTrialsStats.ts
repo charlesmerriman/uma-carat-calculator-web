@@ -24,6 +24,7 @@
  */
 
 import type { StoredMatch, TrialsRaceKey, TrialsRaces, TrialsSlot } from "../types/teamTrials"
+import type { TrainedUma } from "../types/trainedUma"
 import { TRIALS_RACES, type TrialsRace } from "./teamTrialsRating"
 
 export interface RunnerStats {
@@ -128,4 +129,48 @@ export function averageSums(
 		team += sum
 	}
 	return { columns, team }
+}
+
+/** A veteran who ran a race before and is not one of its runners now: the race page's "Ran it before". */
+export interface PastRunner {
+	stats: RunnerStats
+	/** Her row in the Collection, found by the game's id; null when she is no longer in it. */
+	veteran: TrainedUma | null
+	/** Her outfit, from her veteran, else from the newest stored match she ran (null if the site has no such uma). */
+	uma: number | null
+}
+
+/**
+ * Everyone with figures in `race` who is not one of its runners now, best
+ * average first (the list is there to compare, so the strongest leads); a tie
+ * goes to the one who ran it most recently.
+ *
+ * `active` is the game ids of the race's runners on the board's lineup. A
+ * veteran running ANOTHER race now still counts as having run this one.
+ *
+ * Her name and art come from her Collection row when she still has one, else
+ * from the stored match (a veteran deleted from the Collection keeps her
+ * figures, so she is still listed; the page just has no deck or parents for
+ * her). Matches arrive newest first, so the first runner seen is the newest.
+ */
+export function pastRunners(
+	stats: ReadonlyMap<string, RunnerStats>,
+	matches: StoredMatch[],
+	race: TrialsRaceKey,
+	active: ReadonlySet<number>,
+	veteransByKey: ReadonlyMap<number, TrainedUma>
+): PastRunner[] {
+	const umaOf = new Map<number, number | null>()
+	for (const match of matches) {
+		for (const runner of match.runners) {
+			if (runner.race === race && runner.import_key != null && !umaOf.has(runner.import_key)) umaOf.set(runner.import_key, runner.uma)
+		}
+	}
+	const past: PastRunner[] = []
+	for (const entry of stats.values()) {
+		if (entry.race !== race || active.has(entry.importKey)) continue
+		const veteran = veteransByKey.get(entry.importKey) ?? null
+		past.push({ stats: entry, veteran, uma: veteran?.uma ?? umaOf.get(entry.importKey) ?? null })
+	}
+	return past.sort((a, b) => b.stats.average - a.stats.average || b.stats.lastPlayed.localeCompare(a.stats.lastPlayed))
 }

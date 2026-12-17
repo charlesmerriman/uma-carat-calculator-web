@@ -6,7 +6,7 @@
  * "Two on End" chip instead, when two share one: a fact, never a warning)
  * and what the race adds to Team Rank. Under 768px the stylesheet turns the
  * board into the game's five-column grid of portraits alone; the names, the
- * letters and the foot's chips are left to a slot's bottom sheet.
+ * letters and the foot's chips are left to the race's page (RacePage.tsx).
  *
  * `averageOf` is the "Match averages" switch: given, each filled slot shows
  * her average over the stored matches in place of her evaluation, and `sums`
@@ -31,13 +31,12 @@ import { TrialsSlot } from "./TrialsSlot"
 /** A filled slot's figures over the stored matches in one race, or null for none. */
 export type AverageOf = (slot: Slot, race: TrialsRace) => RunnerStats | null
 
-export function TrialsBoard({ rules, book, races, perRace, goal, selected, changeOf, averageOf, sums, onOpen }: {
+export function TrialsBoard({ rules, book, races, perRace, goal, changeOf, averageOf, sums, onOpen }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	races: TrialsRaces
 	perRace: number
 	goal: boolean
-	selected: TrialsPlace | null
 	/** On the Goal: what a place changes against the Current lineup, or null. */
 	changeOf?: (place: TrialsPlace) => string | null
 	/** With match averages on (and the matches loaded): each slot's figures. */
@@ -57,7 +56,6 @@ export function TrialsBoard({ rules, book, races, perRace, goal, selected, chang
 					races={races}
 					perRace={perRace}
 					goal={goal}
-					selected={selected}
 					changeOf={changeOf}
 					averageOf={averageOf}
 					sum={sums?.[race.key]}
@@ -68,14 +66,13 @@ export function TrialsBoard({ rules, book, races, perRace, goal, selected, chang
 	)
 }
 
-function Column({ rules, book, race, races, perRace, goal, selected, changeOf, averageOf, sum, onOpen }: {
+function Column({ rules, book, race, races, perRace, goal, changeOf, averageOf, sum, onOpen }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	race: TrialsRace
 	races: TrialsRaces
 	perRace: number
 	goal: boolean
-	selected: TrialsPlace | null
 	changeOf?: (place: TrialsPlace) => string | null
 	averageOf?: AverageOf
 	/** With match averages on: this column's averages added up. */
@@ -104,7 +101,6 @@ function Column({ rules, book, race, races, perRace, goal, selected, changeOf, a
 							slot={slot}
 							goal={goal}
 							shared={Boolean(slot && shared.has(slot.style))}
-							pressed={selected?.race === race.key && selected.index === index}
 							change={changeOf?.({ race: race.key, index })}
 							average={slot && averageOf ? averageOf(slot, race) : undefined}
 							onOpen={() => onOpen({ race: race.key, index })}

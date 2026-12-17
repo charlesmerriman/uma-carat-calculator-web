@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import type { StoredMatch, StoredRunner, TrialsRaceKey } from "../types/teamTrials"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
-import { averageSums, runnerStats, statsKey, type RunnerStats } from "../utils/teamTrialsStats"
+import { averageSums, pastRunners, runnerStats, statsKey, type RunnerStats } from "../utils/teamTrialsStats"
+import { makeVeteran } from "./fixtures/teamTrialsFixture"
 
 /**
  * A runner's figures over many stored matches (utils/teamTrialsStats.ts),
@@ -118,5 +119,35 @@ describe("averageSums", () => {
 		races.sprint = [newSlot(3, "front"), newSlot(4, "pace"), newSlot(5, "late")]
 		// One runner a race: the stored second and third places are left out.
 		expect(averageSums(races, 1, lookup)).toEqual({ columns: { sprint: 56817, mile: 0, medium: 0, long: 0, dirt: 0 }, team: 56817 })
+	})
+})
+
+describe("pastRunners", () => {
+	// Newest first, as the API sends them. Game ids 1 and 2 have Collection rows; 3 was deleted from it.
+	const matches = [
+		match("2026-12-11T10:00:00Z", [runner("long", 1, 1, 50000, { uma: 41 }), runner("long", 2, 3, 30000, { uma: 43 }), runner("mile", 1, 2, 70000, { uma: 42 })]),
+		match("2026-12-10T10:00:00Z", [runner("long", 1, 2, 40000, { uma: 42 }), runner("long", 2, 3, 34000, { uma: 99 })]),
+	]
+	const stats = runnerStats(matches)
+	const byKey = new Map([[1, makeVeteran(201, 41, { import_key: 1 })], [2, makeVeteran(202, 42, { import_key: 2 })]])
+
+	it("lists who ran the race and is not running it now, best average first", () => {
+		const past = pastRunners(stats, matches, "long", new Set([1]), byKey)
+		// Game id 1 runs Long now; 2 averages 40,000 there, 3 averages 32,000. 2's Mile figures are another race's.
+		expect(past.map((each) => [each.stats.importKey, each.stats.average])).toEqual([[2, 40000], [3, 32000]])
+		expect(past[0].veteran?.id).toBe(202)
+		expect(past[0].uma).toBe(42)
+	})
+
+	it("names a veteran no longer in the Collection from her newest stored match", () => {
+		const past = pastRunners(stats, matches, "long", new Set(), byKey)
+		const gone = past.find((each) => each.stats.importKey === 3)
+		expect(gone).toMatchObject({ veteran: null, uma: 43 })
+	})
+
+	it("counts a runner active in another race as having run this one", () => {
+		// Game id 2 is on the team (in the Mile, say); in Long she is past.
+		expect(pastRunners(stats, matches, "long", new Set([1]), byKey).some((each) => each.stats.importKey === 2)).toBe(true)
+		expect(pastRunners(stats, matches, "mile", new Set([2]), byKey)).toEqual([])
 	})
 })

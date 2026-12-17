@@ -12,10 +12,18 @@
  * Train next always reads the Current lineup: it is about what to train for
  * the team that runs today.
  *
+ * A RACE'S PAGE is `?race=<key>` on this route (RacePage.tsx; the plan's
+ * PR 4), read here from the URL so the browser's Back and a shared link both
+ * work. A filled place on the board PUSHES its race's page (with the place in
+ * the history entry's state, so a phone opens on her tab); the page's strip
+ * REPLACES as it switches races, so one Back always returns to the board. An
+ * unknown key reads as the board, never as Sprint. The picker stays a window
+ * over either view, and a pick lands where the picker was opened from.
+ *
  * STORED MATCHES are read only while something shows them: the board's
- * "Match averages" switch, a slot window on a veteran (her figures), the
- * Weekly log (its match lists) and the match file window ("Already saved",
- * "All new matches"). The figures are worked out once here
+ * "Match averages" switch, a race page (its runners' figures and "Ran it
+ * before"), the Weekly log (its match lists) and the match file window
+ * ("Already saved", "All new matches"). The figures are worked out once here
  * (utils/teamTrialsStats.ts) and handed down; nothing below computes them.
  *
  * Every edit is a function from lineup to lineup (utils/teamTrialsLineup.ts);
@@ -23,19 +31,19 @@
  */
 
 import { useCallback, useMemo, useState } from "react"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowLeftRight, CalendarDays, ChartColumn, ChevronsUp, ClipboardCheck, Copy, Dumbbell, FileUp, Undo2, Users } from "lucide-react"
 import { useTrialsMatchFile } from "../../hooks/useTrialsMatchFile"
 import type { TrialsLineups } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
 import { useTeamTrialsMatches, useTeamTrialsWeeks } from "../../services/teamTrialsQueries"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
-import type { TeamTrialsRules, TrialsLineupKind, TrialsPlace, TrialsRaces, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
+import type { TeamTrialsRules, TrialsLineupKind, TrialsPlace, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import { findings } from "../../utils/teamTrialsFindings"
 import {
-	allStronger, goalChange, goalMode, goalSummary, isEmpty, makeAce, makeSame, makeStronger, newSlot, placeRunner,
-	placedCount, removeRunner, sameRaces, setStyle, setTargets, slotAt, slotSubject, teamRating, type GoalMode,
-	type TrialsBook,
+	allStronger, goalChange, goalSummary, isEmpty, makeStronger, newSlot, placeRunner, placedCount, sameRaces, slotAt,
+	slotSubject, teamRating, type TrialsBook,
 } from "../../utils/teamTrialsLineup"
 import { lastMatchLine, matchPlayedText } from "../../utils/teamTrialsMatch"
 import { slotOffer } from "../../utils/teamTrialsOffer"
@@ -46,13 +54,10 @@ import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
 import { ShareLineupButton } from "./share/ShareLineupButton"
 import { GameButton, GameWindow } from "./gamePieces"
-import { GoalChoice, TargetLetters } from "./GoalChoice"
 import { MatchFileWindow } from "./MatchFileWindow"
 import { MatchReview } from "./MatchReview"
-import { RunnerStatsLines } from "./RunnerStatsLines"
 import { RulesWindow, ScoreCheck } from "./ScoreCheck"
-import { SlotOfferLines } from "./SlotOfferLines"
-import { SlotWindow } from "./SlotWindow"
+import { RacePage, type RaceMatches } from "./RacePage"
 import { TrainNext } from "./TrainNext"
 import { TrialsBar } from "./TrialsBar"
 import { TrialsBoard } from "./TrialsBoard"
@@ -60,6 +65,7 @@ import { TrialsPicker, type PickerRow, type PickerSort } from "./TrialsPicker"
 import { RankEmblem, TitleBar, TrialsStage } from "./TrialsStage"
 import { TrialsTabs, type TrialsTab } from "./TrialsTabs"
 import { WeeklyLog } from "./WeeklyLog"
+import type { GameIdIndex } from "../../utils/veteranGameData"
 
 /** The (i) on the title bar: the score table, from any tab. */
 function InfoButton({ onClick }: { onClick: () => void }) {
@@ -72,7 +78,16 @@ function InfoButton({ onClick }: { onClick: () => void }) {
 
 type TabKey = "lineup" | "check" | "train" | "log"
 
-export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, lineups, saveState, className, onLineup }: {
+/** What a race page's history entry carries: it was opened from the board, and on which place. */
+interface RaceState {
+	fromBoard?: boolean
+	slot?: number
+}
+
+/** `?race=` as one of the five races, or null for the board (an unknown key included). */
+const raceFromParam = (value: string | null): TrialsRaceKey | null => TRIALS_RACES.find((race) => race.key === value)?.key ?? null
+
+export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, byGameId, lineups, saveState, className, onLineup }: {
 	/** The account's handle: whose match the device remembers. */
 	owner: string
 	rules: TeamTrialsRules
@@ -81,6 +96,8 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	/** The catalogue's umas, in its own order: what Train next lists from. */
 	umas: CatalogueUma[]
 	skillsById: Map<number, CatalogueSkill>
+	/** The catalogue by the game's ids: a race page's decks and parents. */
+	byGameId: GameIdIndex
 	lineups: TrialsLineups
 	saveState: PvpTeamsSaveState
 	className: string | null
@@ -89,8 +106,12 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	const perRace = runnersPerRace(rules, className)
 	const [which, setWhich] = useState<TrialsLineupKind>("current")
 	const [tab, setTab] = useState<TabKey>("lineup")
-	// The slot whose window is open, and the place the picker is choosing for.
-	const [selected, setSelected] = useState<TrialsPlace | null>(null)
+	// The race page that is open, from the URL (the header comment), and the place the picker is choosing for.
+	const [params, setParams] = useSearchParams()
+	const location = useLocation()
+	const navigate = useNavigate()
+	const raceState = (location.state ?? {}) as RaceState
+	const openRace = raceFromParam(params.get("race"))
 	const [picking, setPicking] = useState<TrialsPlace | null>(null)
 	// A veteran from the picker, side by side with the runner in the place being picked for.
 	const [comparing, setComparing] = useState<{ veteran: TrainedUma; style: TrialsStyle } | null>(null)
@@ -137,34 +158,53 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])
 	const currentRating = teamRating(rules, current, perRace, book)
 
-	const openPlace = (place: TrialsPlace) => {
-		// An empty place goes straight to the picker; a filled one opens (or closes) her window.
-		if (!slotAt(races, place)) setPicking(place)
-		else setSelected(selected?.race === place.race && selected.index === place.index ? null : place)
+	/** Open a place's race page as a new history entry, so Back returns to where the player was. */
+	const goToRace = (place: TrialsPlace) => {
+		navigate({ search: `?race=${place.race}` }, { state: { fromBoard: true, slot: place.index } satisfies RaceState })
 	}
+	/**
+	 * Back to the board. Opened from the board, that is the browser's own Back
+	 * (so the history holds no extra board entry); reached by a link, the race
+	 * page is swapped for the board in place, since Back would leave the site.
+	 */
+	const leaveRace = () => {
+		if (!openRace) return
+		if (raceState.fromBoard) navigate(-1)
+		else {
+			const next = new URLSearchParams(params)
+			next.delete("race")
+			setParams(next, { replace: true })
+		}
+	}
+	const openPlace = (place: TrialsPlace) => {
+		// An empty place goes straight to the picker; a filled one opens her race's page.
+		if (!slotAt(races, place)) setPicking(place)
+		else goToRace(place)
+	}
+	// A pick lands where the picker was opened from: the board stays the board, a race page stays open.
 	const pick = (place: TrialsPlace, slot: TrialsSlot) => {
 		save(placeRunner(races, place, slot, book))
 		setPicking(null)
 		setComparing(null)
-		setSelected(place)
 	}
-	/** From a Score check line: back to the board, with that slot open. */
+	/** From a Score check line: that slot's race page, or the picker for an empty place. */
 	const goToPlace = (place: TrialsPlace) => {
 		setTab("lineup")
-		if (slotAt(races, place)) setSelected(place)
+		if (slotAt(races, place)) goToRace(place)
 		else setPicking(place)
 	}
-	/** From a match review card: to that place on a lineup's board, with her window open. */
+	/** From a match review card: to that place's race page on a lineup. */
 	const showPlace = (kind: TrialsLineupKind, place: TrialsPlace) => {
 		setWhich(kind)
 		setTab("lineup")
 		setPicking(null)
-		setSelected(place)
+		goToRace(place)
 	}
 	const showPlaceless = (kind: TrialsLineupKind, next: TabKey) => {
 		setWhich(kind)
 		setTab(next)
 		closeAll()
+		leaveRace()
 	}
 	const matchButton = (
 		<GameButton icon={FileUp} small narrow="Match file" onClick={() => setReadingMatch(true)}>
@@ -172,22 +212,15 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		</GameButton>
 	)
 	const closeAll = () => {
-		setSelected(null)
 		setPicking(null)
 		setComparing(null)
 	}
-	const chooseGoal = (place: TrialsPlace, mode: GoalMode) => {
-		if (mode === "same") save(makeSame(goalRaces, place, current, book))
-		else if (mode === "stronger") save(makeStronger(goalRaces, place, current, book))
-		else setPicking(place)
-	}
 
-	const selectedSlot = selected ? slotAt(races, selected) : null
-	const selectedSubject = selected && selectedSlot ? slotSubject(selectedSlot, trialsRace(selected.race), book) : null
+	// A race page shows only on the Lineup tab; another tab is the way off it (see TrialsTabs below).
+	const racePageOpen = tab === "lineup" && openRace !== null
 
 	// Stored matches, read only while something shows them (the header comment).
-	const slotWindowOnVeteran = tab === "lineup" && !picking && Boolean(selectedSubject?.veteran)
-	const storedMatches = useTeamTrialsMatches(averagesOn || tab === "log" || readingMatch || slotWindowOnVeteran)
+	const storedMatches = useTeamTrialsMatches(averagesOn || tab === "log" || readingMatch || racePageOpen)
 	const stats = useMemo(() => (storedMatches.data ? runnerStats(storedMatches.data.matches) : null), [storedMatches.data])
 	/**
 	 * A slot's figures in its race: by the game's id for her veteran, never by
@@ -213,6 +246,11 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		() => (averagesOn && stats ? averageSums(races, perRace, statsOf) : null),
 		[averagesOn, stats, races, perRace, statsOf]
 	)
+	const raceMatches: RaceMatches = storedMatches.data && stats
+		? { status: "ready", matches: storedMatches.data.matches, stats }
+		: storedMatches.isError
+			? { status: "error" }
+			: { status: "loading" }
 	// The runner the picker would replace, when she is one of the player's veterans: who "Compare with" compares to.
 	const pickingSlot = picking ? slotAt(races, picking) : null
 	const pickingVeteran = picking && pickingSlot ? slotSubject(pickingSlot, trialsRace(picking.race), book).veteran : undefined
@@ -268,6 +306,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		<>
 			<TrialsBar
 				which={which}
+				// A race page stays open across the switch, showing that lineup's runners.
 				onWhich={(kind) => {
 					setWhich(kind)
 					closeAll()
@@ -286,13 +325,38 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 				<TrialsTabs
 					tabs={tabs}
 					value={tab}
+					// Any tab, the Lineup one included, leaves a race page for the board.
 					onChange={(next) => {
 						setTab(next)
 						closeAll()
+						leaveRace()
 					}}
 				/>
 				<section className="g-screen" data-view={tab} role="tabpanel" aria-label={tabs.find((entry) => entry.key === tab)?.label}>
-					{tab === "lineup" && (
+					{racePageOpen && (
+						<RacePage
+							// Keyed by race, so a phone's runner tab starts over on each race.
+							key={openRace}
+							raceKey={openRace}
+							rules={rules}
+							book={book}
+							races={races}
+							current={current}
+							perRace={perRace}
+							goal={onGoal}
+							skillsById={skillsById}
+							byGameId={byGameId}
+							matches={raceMatches}
+							support={matchFile.match?.support ?? null}
+							teamRank={currentRating}
+							startAt={raceState.slot ?? 0}
+							fromBoard={raceState.fromBoard === true}
+							onEdit={save}
+							onPick={setPicking}
+							onBack={leaveRace}
+						/>
+					)}
+					{tab === "lineup" && !racePageOpen && (
 						<>
 							<TrialsStage
 								book={book}
@@ -339,10 +403,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 									<GameButton
 										icon={Undo2}
 										small
-										onClick={() => {
-											matchFile.undoFill()
-											setSelected(null)
-										}}
+										onClick={() => matchFile.undoFill()}
 									>
 										Undo
 									</GameButton>
@@ -375,7 +436,6 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 								races={races}
 								perRace={perRace}
 								goal={onGoal}
-								selected={selected}
 								changeOf={onGoal ? (place) => goalChange(rules, current, goalRaces, place, book) : undefined}
 								// Until the matches land the board keeps its usual figures: never "No matches" for a list not read yet.
 								averageOf={averages ? statsOf : undefined}
@@ -447,64 +507,6 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 				</section>
 			</div>
 
-			{tab === "lineup" && selected && selectedSlot && selectedSubject && !picking && (
-				<SlotWindow
-					rules={rules}
-					book={book}
-					place={selected}
-					slot={selectedSlot}
-					goal={onGoal}
-					goalChoice={
-						onGoal && (
-							<GoalChoice
-								mode={goalMode(selectedSlot, slotAt(current, selected))}
-								hasCurrent={slotAt(current, selected) !== null}
-								hasVeteran={slotAt(current, selected)?.trained_uma != null}
-								onChoose={(mode) => chooseGoal(selected, mode)}
-							/>
-						)
-					}
-					afterTarget={
-						onGoal &&
-						selectedSubject.kind !== "veteran" && (
-							<TargetLetters
-								apt={selectedSubject.apt}
-								goalApt={selectedSubject.goalApt}
-								race={trialsRace(selected.race)}
-								style={selectedSlot.style}
-								onChange={(targets) => save(setTargets(races, selected, targets))}
-							/>
-						)
-					}
-					extra={
-						selectedSubject.veteran && (
-							<>
-								<SlotOfferLines
-									rules={rules}
-									offer={slotOffer(rules, selectedSubject.veteran, trialsRace(selected.race), selectedSlot.style, skillsById)}
-									race={trialsRace(selected.race)}
-									ace={selected.index === 0}
-									support={matchFile.match?.support ?? null}
-									teamRank={currentRating}
-								/>
-								{stats && <RunnerStatsLines stats={statsOf(selectedSlot, trialsRace(selected.race))} />}
-							</>
-						)
-					}
-					onStyle={(style) => save(setStyle(races, selected, style))}
-					onTarget={(score) => save(setTargets(races, selected, { target_score: score }))}
-					onChange={() => setPicking(selected)}
-					onAce={() => {
-						save(makeAce(races, selected))
-						setSelected({ race: selected.race, index: 0 })
-					}}
-					onRemove={() => {
-						save(removeRunner(races, selected))
-						setSelected(null)
-					}}
-					onClose={() => setSelected(null)}
-				/>
-			)}
 			{picking && (
 				<TrialsPicker
 					rules={rules}
@@ -584,7 +586,6 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 								onClick={() => {
 									onLineup("goal", current)
 									setConfirmingReset(false)
-									setSelected(null)
 								}}
 							>
 								Start over

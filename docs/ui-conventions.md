@@ -2334,13 +2334,24 @@ reader with no switch gets no bar.
   is left.
 - **The class is read, never chosen**: `runnersPerRace` takes the account's class NAME
   (`team_trials_rank`) and the rules' class table; a guest or an unreadable name gets three.
-- Under 768px the board is five columns of portraits and a slot's window is a bottom sheet.
+- **A filled slot opens its race's page** (`RacePage.tsx`, notes/team-trials-plan-2.md PR 4):
+  `?race=<key>` on the same route, read in `TrialsPlanner` with `useSearchParams` (an unknown key
+  is the board). The board PUSHES the page (with the slot in the history state) and the strip of
+  races REPLACES, so one Back returns to the board; the page's Board button is Back when it came
+  from the board and a replace on a deep link. Each runner is a column: her sum, strategies,
+  skills on offer, `RunnerStatsLines`, and her deck and parents read only from her game data
+  through the Collection's `TrainingDeck` and `ParentCard`, under `.g-kin`, which points the
+  theme's colour tokens at the game's palette. "Ran it before" (`pastRunners`) lists veterans
+  with figures in the race who are not running it now; a pin (`services/trialsPinStore.ts`, per
+  device, by `import_key`) puts one beside the runners.
+- Under 768px the board is five columns of portraits, and a race's page shows one column at a
+  time behind runner tabs (CSS only: every column is in the markup, the shown one `data-shown`).
 - **The Score check reads the lineup against the game's tables and names nobody.**
   `utils/teamTrialsFindings.ts` builds the lines (a letter under A, an empty or planned slot,
   two runners of one race on one strategy); each has at most one button, which only opens the
   slot it is about, and a fact has none. No line puts a veteran forward: its test holds that
   with a stronger bench waiting. `utils/teamTrialsOffer.ts` adds up what a veteran's skills on
-  record can score in a slot "if all of it fires" (the slot window's lines), a ceiling and
+  record can score in a slot "if all of it fires" (a race page's "On offer" lines), a ceiling and
   never a forecast. `utils/teamTrialsScoreTable.ts` writes the score table from the API's rows,
   so a figure the game changes is changed here by the next rules import.
 - **Skills per slot are an optional input** (`SkillGates`). Until the API reads which slots a
@@ -2403,8 +2414,8 @@ reader with no switch gets no bar.
   in its name (`hasMatchStamp`: `played_at` is the match's address across browsers).
 - **A runner's figures over stored matches** (`utils/teamTrialsStats.ts`) are keyed by the
   game's id for the veteran and the race, never by slot. The board's "Match averages" switch
-  and the slot window's `RunnerStatsLines` read them; stored matches are fetched only while
-  one of those, the Weekly log or the match file window is showing.
+  and a race page's `RunnerStatsLines` and "Ran it before" read them; stored matches are fetched
+  only while one of those, the Weekly log or the match file window is showing.
 
 ## Rankings page (`components/rankings/`)
 
