@@ -215,6 +215,8 @@ export function MatchFileWindow({ rules, book, log, logged, saving, onSave, onCl
 					<div className="g-box">
 						<small>Your points</small>
 						<b>{formatPoints(match.total)}</b>
+						{/* The race rows below don't hold Victory, so say where the rest of the total is. */}
+						{match.victory > 0 && <small>Victory +{formatPoints(match.victory)}</small>}
 					</div>
 					<div className="g-box">
 						<small>Races won</small>
