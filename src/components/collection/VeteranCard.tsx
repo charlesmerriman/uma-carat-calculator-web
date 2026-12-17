@@ -167,11 +167,15 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 					</FromTheGame>
 				) : detail.isError ? (
 					<p className="text-sm text-gray-300">Her details didn&apos;t load. Open her again to retry.</p>
-				) : !game ? (
+				) : !detail.data ? (
 					<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
 						<Loader2 className="h-4 w-4 animate-spin" />
 						Loading her details…
 					</p>
+				) : !game ? (
+					// Loaded, but an import may carry no game object (the API takes `game_data: null`):
+					// nothing to draw, said once, never an endless loading line.
+					<p className="text-sm text-gray-300">Nothing from the game on record for her.</p>
 				) : tab === "sparks" ? (
 					<Sparks game={game} byGameId={byGameId} oshiIds={oshiIds} />
 				) : (

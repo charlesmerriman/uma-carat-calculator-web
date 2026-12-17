@@ -520,6 +520,16 @@ describe("her card", () => {
 		expect(calls("GET").filter((call) => call.path === "/trained-umas/1")).toHaveLength(1)
 	})
 
+	it("says so, and stops loading, when an imported veteran came with no game data", async () => {
+		// The import takes `game_data: null`; her record loads with nothing in it to read.
+		stored = [veteran(1, { source: "import", import_key: 12, has_game_data: true })]
+		show()
+		const card = within(await screen.findByRole("article"))
+		fireEvent.click(card.getByRole("tab", { name: /Sparks/ }))
+		expect(await card.findByText("Nothing from the game on record for her.")).toBeInTheDocument()
+		expect(card.queryByText(/Loading her details/)).not.toBeInTheDocument()
+	})
+
 	it("says a hand entry's sparks come from the game, and fetches nothing more", async () => {
 		stored = [veteran(1)]
 		show()
