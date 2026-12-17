@@ -154,7 +154,7 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 				</div>
 			)}
 
-			<div className="g-runners">
+			<div className="g-lanes">
 				{places.map((slot, index) => {
 					const place = { race: race.key, index }
 					const id = `place-${index}`
@@ -189,9 +189,9 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 							}}
 						/>
 					) : (
-						<section key={id} className="g-runner" data-shown={id === shownId ? "" : undefined} aria-label={placeTitle(race, index)}>
+						<section key={id} className="g-lane" data-shown={id === shownId ? "" : undefined} aria-label={placeTitle(race, index)}>
 							<RunnerHead title={placeTitle(race, index)} />
-							<div className="g-runner__body g-runner__body--empty">
+							<div className="g-lane__body g-lane__body--empty">
 								<button type="button" className="g-slot" aria-label="Add a veteran" onClick={() => onPick(place)}>
 									<EmptyPortrait ace={index === 0} size="md" />
 									<span className="g-name">Add a veteran</span>
@@ -201,7 +201,7 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 					)
 				})}
 				{/* Planned umas go here (notes/team-trials-plan-2.md, PR 5). Empty until then, and the stylesheet hides it. */}
-				<div className="g-runners__planned" />
+				<div className="g-lanes__planned" />
 				{pinned.map((runner) => {
 					const id = `pin-${runner.stats.importKey}`
 					return (
@@ -275,7 +275,7 @@ function RaceStrip({ rules, book, races, perRace, goal, on, fromBoard, onBack }:
 /** A column's header band: the place's name, or "Ran it before" over a pinned runner. */
 function RunnerHead({ title, tone }: { title: string; tone?: "past" }) {
 	return (
-		<header className="g-runner__head" data-tone={tone}>
+		<header className="g-lane__head" data-tone={tone}>
 			<h2>{title}</h2>
 		</header>
 	)
@@ -314,9 +314,9 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	const rates = slotRates(rules, apt, race, slot.style)
 
 	return (
-		<section className="g-runner" data-shown={shown ? "" : undefined} aria-label={title}>
+		<section className="g-lane" data-shown={shown ? "" : undefined} aria-label={title}>
 			<RunnerHead title={title} />
-			<div className="g-runner__body">
+			<div className="g-lane__body">
 				<div className="g-who">
 					<RoundPortrait
 						size="md"
@@ -445,7 +445,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					</>
 				)}
 			</div>
-			<footer className="g-runner__foot">
+			<footer className="g-lane__foot">
 				<GameButton icon={ArrowLeftRight} go small onClick={onPick}>
 					{subject.kind === "plan" ? "Link a veteran" : "Change veteran"}
 				</GameButton>
@@ -488,9 +488,9 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
 	const uma = runner.uma != null ? book.umasById.get(runner.uma) : undefined
 	const name = pastName(runner, book)
 	return (
-		<section className="g-runner" data-past="" data-shown={shown ? "" : undefined} aria-label={`${name}, ran ${race.label} before`}>
+		<section className="g-lane" data-past="" data-shown={shown ? "" : undefined} aria-label={`${name}, ran ${race.label} before`}>
 			<RunnerHead title="Ran it before" tone="past" />
-			<div className="g-runner__body">
+			<div className="g-lane__body">
 				<div className="g-who">
 					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
 					<div>
@@ -510,7 +510,7 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
 				<RunnerStatsLines stats={runner.stats} />
 				{runner.veteran && <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} />}
 			</div>
-			<footer className="g-runner__foot">
+			<footer className="g-lane__foot">
 				<GameButton icon={PinOff} small onClick={onUnpin}>
 					Unpin
 				</GameButton>
