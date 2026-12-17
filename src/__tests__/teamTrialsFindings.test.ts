@@ -75,7 +75,7 @@ describe("worth knowing", () => {
 		expect(note).toMatchObject({
 			kind: "note", title: "Tamamo Cross outscored your Long Ace", amount: "+700", sub: "in that match", place: { race: "long", index: 1 },
 		})
-		expect(note?.text).toBe("In your match of 2026/12/11 she took 22,100 points before bonuses to Oguri Cap's 15,100. The Ace's own points count 10% more.")
+		expect(note?.text).toBe("Match of 2026/12/11: 22,100 to Oguri Cap's 15,100, before bonuses. The Ace's points count 10% more.")
 	})
 
 	it("is silent without a match, and once that race's lineup has changed", () => {

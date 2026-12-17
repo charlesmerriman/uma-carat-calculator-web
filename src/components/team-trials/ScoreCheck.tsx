@@ -58,7 +58,7 @@ export function ScoreCheck({ rules, book, found, onOpen }: {
 	return (
 		<div className="g-check">
 			<section className="g-card" aria-label="Score check">
-				{found.length === 0 && <p className="g-empty">Nothing to look at. Every slot is filled and every letter is A or better.</p>}
+				{found.length === 0 && <p className="g-empty">Nothing to flag.</p>}
 				{GROUPS.map(({ kind, title, tone }) => {
 					const rows = found.filter((finding) => finding.kind === kind)
 					if (rows.length === 0) return null

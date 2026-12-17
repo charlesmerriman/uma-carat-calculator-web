@@ -108,7 +108,7 @@ function Card({ row, order, top, place, onStronger, onOpen }: {
 					})}
 				</ul>
 			) : (
-				<p className="g-review__clean">Everything she has fired, and she took every start and position line.</p>
+				<p className="g-review__clean">Nothing missed.</p>
 			)}
 			{place && (
 				<footer className="g-review__foot">
@@ -165,7 +165,7 @@ export function MatchReview({ match, rows, current, onStronger, onOpen }: {
 			</section>
 			<div className="g-listhead">
 				<h2 className="g-band">Lowest scorers first</h2>
-				<p>Base points she did not take in this one match, before bonuses. Some of these skills could not have fired on the day.</p>
+				<p>Points missed in this match, before bonuses. Some skills could not have fired that day.</p>
 			</div>
 			<div className="g-grid2">
 				{shown.map((row, at) => (

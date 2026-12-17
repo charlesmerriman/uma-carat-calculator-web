@@ -188,7 +188,7 @@ describe("reading a match file", () => {
 		// The letters are one press away.
 		fireEvent.click(screen.getByRole("tab", { name: "Train next" }))
 		fireEvent.click(screen.getByRole("button", { name: "By letters" }))
-		expect(screen.getByText("Sized by Team Rank only. It says nothing about who wins a race.")).toBeInTheDocument()
+		expect(screen.getByText("Gaps in Team Rank")).toBeInTheDocument()
 	})
 
 	it("does only what is ticked, and does not log one file twice", async () => {

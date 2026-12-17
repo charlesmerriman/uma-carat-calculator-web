@@ -91,16 +91,16 @@ function Gap({ gap, book, average }: { gap: TrainGap; book: TrialsBook; average:
 /** The "By letters" view: each race's weakest place against the player's own usual level. */
 function ByLetters({ gaps, book, average }: { gaps: TrainGap[]; book: TrialsBook; average: number | null }) {
 	if (average === null) {
-		return <p className="g-card g-empty">Add a veteran with an evaluation to your Collection and this tab has a level to measure against.</p>
+		return <p className="g-card g-empty">Add a veteran with an evaluation to your Collection first.</p>
 	}
 	return (
 		<>
-			<p className="g-gap__basis g-gap__note">Sized by Team Rank only. It says nothing about who wins a race.</p>
+			<p className="g-gap__basis g-gap__note">Gaps in Team Rank</p>
 			<div className="g-grid2">
 				{gaps.map((gap) => (
 					<Gap key={gap.race.key} gap={gap} book={book} average={average} />
 				))}
-				{gaps.length === 0 && <p className="g-card g-empty">No slot is far enough under your top fifteen's average to call a gap.</p>}
+				{gaps.length === 0 && <p className="g-card g-empty">No gaps.</p>}
 			</div>
 		</>
 	)
