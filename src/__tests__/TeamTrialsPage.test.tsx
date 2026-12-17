@@ -947,10 +947,10 @@ describe("planned runners", () => {
 		fireEvent.click(within(parents).getByRole("button", { name: /Oguri Cap/ }))
 		fireEvent.click(within(bench).getByRole("button", { name: "Add parent 2" }))
 		parents = screen.getByRole("dialog", { name: "Gold Ship · Parent 2" })
-		// Oguri Cap's veteran is parent 1 already; on Any uma her outfit is still there (two of one character are fine).
+		// Oguri Cap is parent 1 already, so neither list offers her again (the two parents are never one character).
 		expect(within(parents).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
 		fireEvent.click(within(parents).getByRole("tab", { name: /Any uma/ }))
-		expect(within(parents).getByRole("button", { name: /Oguri Cap/ })).toBeInTheDocument()
+		expect(within(parents).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
 		expect(within(parents).queryByRole("button", { name: /Gold Ship/ })).not.toBeInTheDocument()
 		fireEvent.click(within(parents).getByRole("button", { name: /Smart Falcon/ }))
 

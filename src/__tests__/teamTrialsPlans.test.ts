@@ -3,7 +3,7 @@ import type { CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { TrialsPlannedRunner } from "../types/teamTrials"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import {
-	PLANS_PER_RACE, addPlan, benchFull, editPlan, heldBy, inheritedStars, newPlan, planFromVeteran, planSlot, plansOf, removePlan, sameCharacter,
+	PLANS_PER_RACE, addPlan, benchFull, canBeParent, editPlan, heldBy, inheritedStars, newPlan, planFromVeteran, planSlot, plansOf, removePlan, sameCharacter,
 	settlePlans, slotToPlan, updatePlan, withCard, withParent, withParentSparks, withPlanStyle,
 } from "../utils/teamTrialsPlans"
 import type { GameIdIndex } from "../utils/veteranGameData"
@@ -202,6 +202,21 @@ describe("a plan's deck and parents (PR 5.5)", () => {
 		expect(sameCharacter({ id: 5, character_id: null }, { id: 6, character_id: null })).toBe(false)
 	})
 
+	it("never offers a parent of the runner's character or of the other parent's", () => {
+		const oguri = { id: 1, character_id: 1006 }
+		const maruzensky = { id: 2, character_id: 1004 }
+		const maruSummer = { id: 20, character_id: 1004 }
+		const goldShip = { id: 3, character_id: 1007 }
+		expect(canBeParent(maruzensky, oguri, undefined)).toBe(true)
+		expect(canBeParent({ id: 40, character_id: 1006 }, oguri, undefined)).toBe(false)
+		// Beside Maruzensky: not her again, not her Summer outfit, anyone else.
+		expect(canBeParent(maruzensky, oguri, maruzensky)).toBe(false)
+		expect(canBeParent(maruSummer, oguri, maruzensky)).toBe(false)
+		expect(canBeParent(goldShip, oguri, maruzensky)).toBe(true)
+		// No character id: matched by herself alone.
+		expect(canBeParent({ id: 5, character_id: null }, oguri, { id: 6, character_id: null })).toBe(true)
+	})
+
 	describe("a stronger runner's plan, from her veteran", () => {
 		const uma = (id: number, gameId: number, character: number) => ({ id, game_id: gameId, character_id: character }) as CatalogueUma
 		const card = (id: number, gameId: number) => ({ id, game_id: gameId }) as CatalogueSupportCard
@@ -232,6 +247,11 @@ describe("a plan's deck and parents (PR 5.5)", () => {
 		it("leaves out a parent the server would refuse, and an outfit the site doesn't have", () => {
 			const game = { deck: [], parents: [relative(10, 100601), relative(20, null)] }
 			expect(planFromVeteran(game, byGameId, runner)).toEqual({ cards: [], parents: [] })
+		})
+
+		it("leaves out a second parent of the first one's character", () => {
+			const game = { deck: [], parents: [relative(10, 102301), relative(20, 102301)] }
+			expect(planFromVeteran(game, byGameId, runner)).toEqual({ cards: [], parents: [{ position: 1, uma: 23, trained_uma: null }] })
 		})
 
 		it("starts empty with no game data on record", () => {

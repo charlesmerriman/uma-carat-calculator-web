@@ -252,11 +252,24 @@ export function withParentSparks(plan: TrialsPlannedRunner, position: 1 | 2, spa
 /**
  * The same character, by the server's test (team_trials_plans._check_parents):
  * the same outfit, or two outfits of one character. An uma with no character
- * id is matched by herself alone. An uma can't be her own parent in any
- * outfit, so the parent pickers leave her character out.
+ * id is matched by herself alone.
  */
 export function sameCharacter(a: Pick<CatalogueUma, "id" | "character_id">, b: Pick<CatalogueUma, "id" | "character_id">): boolean {
 	return a.id === b.id || (a.character_id != null && a.character_id === b.character_id)
+}
+
+/**
+ * Can `uma` be a parent of `runner`, beside `other` (the other parent's
+ * outfit, if any)? Never the runner's own character, and never the other
+ * parent's (Daptrius, 2026-12-17), in any outfit: the server refuses both
+ * (team_trials_plans._check_parents), so the parent pickers don't offer them.
+ */
+export function canBeParent(
+	uma: Pick<CatalogueUma, "id" | "character_id">,
+	runner: Pick<CatalogueUma, "id" | "character_id">,
+	other: Pick<CatalogueUma, "id" | "character_id"> | undefined
+): boolean {
+	return !sameCharacter(uma, runner) && !(other && sameCharacter(uma, other))
 }
 
 /**
@@ -271,8 +284,8 @@ export function sameCharacter(a: Pick<CatalogueUma, "id" | "character_id">, b: P
  *   - A parent is copied as a bare outfit. The game file doesn't say which of
  *     the player's veterans she was (its succession ids are 0 in every export
  *     checked, 2026-12-17), and guessing by outfit could link the wrong one.
- *   - A parent of her own character (no export has one) is left out, since
- *     the server would refuse the whole plan.
+ *   - A parent of her own character, or of the other parent's (no export has
+ *     either), is left out, since the server would refuse the whole plan.
  */
 export function planFromVeteran(
 	game: Pick<VeteranGame, "deck" | "parents"> | null,
@@ -288,12 +301,14 @@ export function planFromVeteran(
 		cards.push({ slot, support_card: card.id })
 	}
 	const parents: TrialsPlannedParent[] = []
+	let first: CatalogueUma | undefined
 	for (const parent of game.parents) {
 		// The game's positions are 10 and 20; a plan's are 1 and 2.
 		const position = parent.position === 10 ? 1 : parent.position === 20 ? 2 : null
 		const uma = parent.cardId === null ? undefined : byGameId.umas.get(parent.cardId)
-		if (position === null || !uma || sameCharacter(uma, runner)) continue
+		if (position === null || !uma || !canBeParent(uma, runner, first)) continue
 		parents.push({ position, uma: uma.id, trained_uma: null })
+		first = uma
 	}
 	return { cards: cards.sort((a, b) => a.slot - b.slot), parents: parents.sort((a, b) => a.position - b.position) }
 }
