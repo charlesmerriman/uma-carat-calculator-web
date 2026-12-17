@@ -1030,9 +1030,13 @@ label.g-btn, label.g-link { cursor: pointer; }
    Six card slots three to a row (a column can be under 19rem, too narrow for six across), the
    borrowed sixth named under it; two parents side by side; the stars they pass on; and, when the
    server turned the plan down, its sentence. */
-.g-deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
-.g-deck li { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 0; }
-.g-deck li > small { font-size: 0.7rem; font-weight: 800; color: var(--ink-2); }
+/* The gaps and the label line are a veteran's deck's (VeteranCard.tsx TrainingDeck inside .g-kin), and
+   every card keeps a label line, empty but for the sixth's "Borrowed": a plan's second row of cards
+   then starts on the same line as a veteran's, whose cards each carry their limit break. */
+.g-deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.g-deck li { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; }
+.g-deck li > small, .g-deck li:not(:has(> small))::after { font-size: 0.6875rem; font-weight: 800; color: var(--ink-2); }
+.g-deck li:not(:has(> small))::after { content: "\00a0"; }
 .g-deck__slot { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: none; }
 .g-deck__slot:hover .card-frame, .g-deck__slot:focus-visible .card-frame { outline: 2px solid #5db60a; outline-offset: 1px; }
 /* An empty slot: the card's own 3:4, dashed like an empty portrait. */
@@ -1042,7 +1046,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* An untouched deck: the six slots in one row, small, so an empty plan's column stays short.
    Too narrow for "Borrowed" under the sixth; its button's name still says it. */
 .g-deck[data-empty] { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.3rem; }
-.g-deck[data-empty] li > small { display: none; }
+.g-deck[data-empty] li > small, .g-deck[data-empty] li::after { display: none; }
 .g-deck[data-empty] .g-deck__empty { border-radius: 6px; }
 .g-deck[data-empty] .g-deck__empty svg { width: 1rem; height: 1rem; }
 
