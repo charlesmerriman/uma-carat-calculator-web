@@ -42,7 +42,7 @@ export function RunnerStatsLines({ stats }: {
 					<Line name="Top of her race" value={`${stats.topOfThree} of ${stats.matches}`} />
 				</ul>
 			) : (
-				<p className="g-names">No matches yet.</p>
+				<p className="g-names">No matches</p>
 			)}
 		</>
 	)
