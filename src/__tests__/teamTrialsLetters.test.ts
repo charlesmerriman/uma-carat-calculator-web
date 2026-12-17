@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { AptitudeKey } from "../types/pvpTeam"
 import type { TrialsPlannedParent } from "../types/teamTrials"
 import type { VeteranDetail } from "../types/trainedUma"
-import { parentLegacy, planStartLetters, startingLetters } from "../utils/teamTrialsLetters"
+import { lineageParent, parentLegacy, planStartLetters, startingLetters } from "../utils/teamTrialsLetters"
 import { inheritedStars } from "../utils/teamTrialsPlans"
 import type { Aptitudes } from "../utils/teamTrialsRating"
 import { sparkBook, typedLegacy, type SparkBook } from "../utils/typedSparks"
@@ -27,7 +27,7 @@ const blue = (name: string, stars: number): Spark => ({ id: 100 + stars, kind: "
 
 /** A linked parent: her own sparks, then her two parents'. */
 const parent = (own: Spark[], first: Spark[] = [], second: Spark[] = []) =>
-	legacyOf({ sparks: own, parents: [{ position: 11, cardId: null, grade: null, sparks: first, saddles: null, grandparents: [] }, { position: 12, cardId: null, grade: null, sparks: second, saddles: null, grandparents: [] }] })
+	legacyOf({ sparks: own, parents: [{ sparks: first }, { sparks: second }] })
 
 const letters = (apt: Partial<Aptitudes>): Aptitudes => ({
 	turf: null, dirt: null, short: null, mile: null, medium: null, long: null, front: null, pace: null, late: null, end: null, ...apt,
@@ -145,5 +145,65 @@ describe("planStartLetters", () => {
 		const legacy = parentLegacy(linked, detail, null)
 		// Mile 5 stars: C up two, to A.
 		expect(planStartLetters(own, [linked], legacy ? [legacy] : [])).toEqual({ ...own, mile: A })
+	})
+})
+
+/**
+ * A Stronger runner's plan (the owner, 2026-12-17): her copied parents are
+ * bare outfits on the plan, so they are read from her veteran's game file,
+ * all six legacies (lineageParent; the slot is the link).
+ */
+describe("a Stronger runner's copied parents", () => {
+	// Her outfit's own letters: a new career starts from these, never from her veteran's finished ones.
+	const own = letters({ turf: E, dirt: A, mile: C, late: G })
+	// Site umas 2 and 3 are game outfits 100201 and 100301.
+	const umasById = new Map([[2, { game_id: 100201 }], [3, { game_id: 100301 }]])
+	const row = (position: number, cardId: number, sparks: Spark[]) => ({ position, cardId, grade: null, sparks, saddles: null })
+	// Parent 10 (outfit 2): Late Surger 2★, her parents Late 2★ and Turf 1★. Parent 20 (outfit 3): Mile 1★, her parents Late 3★ and nothing.
+	const game = {
+		parents: [
+			{ ...row(10, 100201, [pink("Late Surger", 2), blue("Speed", 3)]), grandparents: [row(11, 900, [pink("Late Surger", 2)]), row(12, 901, [pink("Turf", 1)])] },
+			{ ...row(20, 100301, [pink("Mile", 1)]), grandparents: [row(21, 902, [pink("Late Surger", 3)]), row(22, 903, [])] },
+		],
+	}
+	const lineage = { game, umasById }
+	const copied: TrialsPlannedParent[] = [
+		{ position: 1, uma: 2, trained_uma: null, sparks: [] },
+		{ position: 2, uma: 3, trained_uma: null },
+	]
+	const startOf = (parents: TrialsPlannedParent[], from = lineage as typeof lineage | null, spark: SparkBook | null = null) =>
+		planStartLetters(own, parents, parents.flatMap((each) => parentLegacy(each, undefined, spark, from) ?? []))
+
+	it("counts all six legacies' pinks, grandparents included", () => {
+		// Late 2+2+3 = 7★: G up three, to D. Turf 1★: E to D. Mile 1★: C to B. Parents alone would say Late 2★, +1.
+		expect(changed(own, startOf(copied))).toEqual({ late: D, turf: D, mile: B })
+		expect(lineageParent(copied[0], lineage)?.position).toBe(10)
+	})
+
+	it("counts a swapped parent by the usual rule", () => {
+		// Parent 2 picked again as another outfit (uma 4, a bare outfit): she adds nothing, parent 1's side still counts.
+		const swapped = [copied[0], { position: 2 as const, uma: 4, trained_uma: null }]
+		expect(lineageParent(swapped[1], lineage)).toBeNull()
+		// Late 2+2 = 4★: +2, to E; Turf 1★: D. No Mile.
+		expect(changed(own, startOf(swapped))).toEqual({ late: E, turf: D })
+		// The same outfit with a veteran of the player's linked is hers, not the file's (her record isn't in here: nothing).
+		expect(lineageParent({ position: 2, uma: 3, trained_uma: 11 }, lineage)).toBeNull()
+	})
+
+	it("lets typed sparks win: they are what the player said that parent holds", () => {
+		const typed = { ...copied[1], sparks: [3203] }
+		expect(lineageParent(typed, lineage)).toBeNull()
+		// Mile 3★ typed: C to B; parent 2's side in the file (Late 3★) is no longer counted.
+		expect(changed(own, startOf([copied[0], typed], lineage, sparkBook([pink("Mile", 3)])))).toEqual({ late: E, turf: D, mile: B })
+	})
+
+	it("matches the outfit in the same place only", () => {
+		// The two parents swapped places on the plan: neither is the copy any more.
+		const crossed: TrialsPlannedParent[] = [{ position: 1, uma: 3, trained_uma: null }, { position: 2, uma: 2, trained_uma: null }]
+		expect(startOf(crossed)).toEqual(own)
+	})
+
+	it("counts nothing with no lineage (a plan no Stronger slot holds)", () => {
+		expect(startOf(copied, null)).toEqual(own)
 	})
 })
