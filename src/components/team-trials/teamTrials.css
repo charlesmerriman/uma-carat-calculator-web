@@ -772,8 +772,25 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-rank__avg svg { width: 0.95rem; height: 0.95rem; color: #4f9f08; stroke-width: 2.6; }
 .g-rank__avg b { font-size: 0.95rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 /* The Goal sets two emblems side by side with an arrow between, and the pill (on the Goal's emblem, the
-   right one) would run off the stage beside it, so on the Goal it hangs under the line at every width. */
+   right one) would run off the stage beside it, so on the Goal it hangs under the line up to 1049px. */
 .g-stage[data-goal] .g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
+/* The Aces grow with the stage, and from about 1036px the tallest of them reach up under the line: at
+   1440 the pill covered the top 20px of the fourth Ace's head. Beside the figure there's no room either
+   (about 195px to the stage's edge for a pill of 196px or more). So here the pill leaves the figure: with
+   the figure no longer positioned, the pill's box is the row of emblems (.g-ranks, the stage's full
+   width), its right edge lines up with the buttons above and its bottom sits on the row's middle line,
+   which is the figure's own middle, since the row centres it. That puts it beside the big number, above
+   the "to S5" line, with the Aces 50px or more below. The switch is at 1050px because the band in
+   between fits neither way: under the line the pill clips up to 3px of an Ace at 1049px, and from 1050px
+   a seven-digit average reaches the Goal number until about 1066px (a six-digit one clears it by 5.6px). */
+@media (min-width: 1050px) {
+	.g-stage[data-goal] .g-rank__fig { position: static; }
+	.g-stage[data-goal] .g-rank__avg { left: auto; right: 0.4rem; top: auto; bottom: 50%; margin-top: 0; }
+}
+/* The buttons' own right edge: 0.4rem in the tablet block below 1100px, 0.75rem from there. */
+@media (min-width: 1100px) {
+	.g-stage[data-goal] .g-rank__avg { right: 0.75rem; }
+}
 @media (max-width: 1099px) {
 	/* The count drops under her average, both on the right edge: the row reserves two lines here anyway. */
 	.g-slot .g-figrow[data-average] { flex-direction: column-reverse; align-items: flex-end; gap: 0.05rem; }
