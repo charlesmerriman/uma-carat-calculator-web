@@ -131,11 +131,55 @@ export interface TrialsShareRow {
 }
 
 /**
+ * An uma's average score in a race's stored matches, the game's figure with
+ * bonuses, in whole points. From 10 runs she is `ranked` (sorted by average);
+ * thinner rows follow, most runs first. `marks` is how much to trust it.
+ */
+export interface TrialsScoreRow {
+	uma: number
+	average: number
+	marks: 1 | 2 | 3
+	ranked: boolean
+}
+
+/** A skill (the site's id): `rate`, its fires out of the runners carrying it; `carried`, its share of runners. */
+export interface TrialsSkillRow {
+	skill: number
+	rate: number
+	carried: number
+}
+
+/** A support card's share of the fielded veterans' decks. */
+export interface TrialsCardRow {
+	card: number
+	share: number
+}
+
+/**
+ * Across every player (backend analytics/team_trials_sitewide.py): no floor,
+ * so these are sent under the lineup lists' floor too. Optional: a payload
+ * from before they existed has none.
+ */
+export interface TrialsSitewide {
+	skills?: TrialsSkillRow[]
+	cards?: TrialsCardRow[]
+	/** An uma's share of the fielded veterans with a lineage, as a parent. */
+	parents?: TrialsShareRow[]
+}
+
+/** One uma's own veterans: her top cards and parents, for an opened row of hers. */
+export interface TrialsUmaTraining {
+	uma: number
+	cards: TrialsCardRow[]
+	parents: TrialsShareRow[]
+}
+
+/**
  * One race of GET /rankings/team-trials. Every share is out of the lineups
  * with a runner in THIS race, so a player still building Dirt does not pull
  * Sprint's shares down.
  */
-export interface TrialsRankingsRace {
+export interface TrialsRankingsRace extends TrialsSitewide {
 	race: TrialsRaceKey
 	/** How many more lineups the race waits for before it is listed; 0 once it is. */
 	needs: number
@@ -146,6 +190,7 @@ export interface TrialsRankingsRace {
 	styles: Partial<Record<TrialsStyle, number>>
 	/** Of the lineups with three runners here, the share on three different strategies; null under its own floor. */
 	spread: number | null
+	scores?: TrialsScoreRow[]
 }
 
 /**
@@ -154,7 +199,7 @@ export interface TrialsRankingsRace {
  * drawn from fewer than `floor` lineups is not sent, and `needs` is the one
  * figure here that is not a share: how many more lineups it waits for.
  */
-export interface TeamTrialsRankingsPayload extends LimitedTag {
+export interface TeamTrialsRankingsPayload extends LimitedTag, TrialsSitewide {
 	generated_at: string
 	floor: number
 	needs: number
@@ -162,6 +207,8 @@ export interface TeamTrialsRankingsPayload extends LimitedTag {
 	umas: TrialsShareRow[]
 	/** The game's race order. */
 	by_race: TrialsRankingsRace[]
+	/** Each uma's own deck and parents. A free reader gets the umas of the race lists sent. */
+	by_uma?: TrialsUmaTraining[]
 	/** The lists at the start of the week, ids in rank order: `umas`, and one per race. */
 	previous?: ({ generated_at: string; umas?: (number | null)[] } & Partial<Record<TrialsRaceKey, (number | null)[]>>) | null
 }

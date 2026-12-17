@@ -49,6 +49,7 @@ vi.mock("../hooks/usePvpCatalogue", () => ({
 			[1, { id: 1, name: "Kitasan Black", card_type: "speed", image: null, character_id: 1068 }],
 			[2, { id: 2, name: "Fine Motion", card_type: "wit", image: null, character_id: null }],
 		]),
+		skillsById: new Map([[7, { id: 7, name: "Groundwork", image: null, game_id: 200011 }]]),
 	}),
 }))
 
@@ -141,11 +142,22 @@ const TEAM_TRIALS = {
 	umas: [{ uma: 41, share: 0.63 }],
 	by_race: [
 		trialsRace("sprint"),
-		trialsRace("mile", { umas: [{ uma: 41, share: 0.58 }], aces: [{ uma: 41, share: 0.38 }], spread: 0.52 }),
+		trialsRace("mile", {
+			umas: [{ uma: 41, share: 0.58 }], aces: [{ uma: 41, share: 0.38 }], spread: 0.52,
+			// Across every player: no floor, so Dirt below has these too while it waits.
+			scores: [{ uma: 41, average: 8412, marks: 2, ranked: true }],
+			skills: [{ skill: 7, rate: 0.62, carried: 0.4 }],
+			cards: [{ card: 1, share: 0.71 }],
+			parents: [{ uma: 41, share: 0.33 }],
+		}),
 		trialsRace("medium"),
 		trialsRace("long"),
-		trialsRace("dirt", { needs: 4, styles: {} }),
+		trialsRace("dirt", { needs: 4, styles: {}, scores: [{ uma: 41, average: 6100, marks: 1, ranked: false }] }),
 	],
+	skills: [{ skill: 7, rate: 0.55, carried: 0.35 }],
+	cards: [{ card: 1, share: 0.66 }],
+	parents: [{ uma: 41, share: 0.3 }],
+	by_uma: [{ uma: 41, cards: [{ card: 1, share: 0.8 }], parents: [{ uma: 41, share: 0.5 }] }],
 	previous: null,
 } as TeamTrialsRankingsPayload
 
@@ -492,6 +504,37 @@ describe("RankingsPage", () => {
 		fireEvent.click(screen.getByRole("tab", { name: "Dirt" }))
 		expect(screen.getByText("Opens at 30 lineups with a Dirt runner. 4 to go.")).toBeInTheDocument()
 		expect(screen.queryByRole("region", { name: "Most run in Dirt" })).not.toBeInTheDocument()
+	})
+
+	it("shows Team Trials across every player, with no floor", async () => {
+		renderPage(true, { url: "/app/rankings?view=team-trials" })
+		// Every race's best average, on its race.
+		const best = await screen.findByRole("region", { name: "Best average score" })
+		expect(best).toHaveTextContent("Maruzensky")
+		expect(best).toHaveTextContent("Mile")
+		expect(best).toHaveTextContent("8,412")
+		const skills = screen.getByRole("region", { name: "How often skills fire" })
+		expect(skills).toHaveTextContent("Groundwork")
+		expect(skills).toHaveTextContent("Carried by 35%")
+		expect(within(skills).getByText("55%")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Support cards" })).getByText("66%")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Parents" })).getByText("30%")).toBeInTheDocument()
+
+		// One race: her average with how much to trust it, and her row opens on her deck and parents.
+		fireEvent.click(screen.getByRole("tab", { name: "Mile" }))
+		const mile = screen.getByRole("region", { name: "Best average score" })
+		expect(within(mile).getByRole("img", { name: "Trust 2 of 3" })).toBeInTheDocument()
+		fireEvent.click(within(mile).getByRole("button", { name: /Maruzensky/ }))
+		expect(within(mile).getByText("Deck")).toBeInTheDocument()
+		expect(within(mile).getByText("80%")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "How often skills fire" })).getByText("62%")).toBeInTheDocument()
+
+		// Dirt's lineup lists wait for their thirty; its average doesn't, unplaced under ten runs.
+		fireEvent.click(screen.getByRole("tab", { name: "Dirt" }))
+		const dirt = screen.getByRole("region", { name: "Best average score" })
+		expect(dirt).toHaveTextContent("6,100")
+		expect(within(dirt).queryByLabelText("Place 1")).not.toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "How often skills fire" })).getByText("No matches yet.")).toBeInTheDocument()
 	})
 
 	it("counts down to the floor while too few Team Trials lineups are saved", async () => {

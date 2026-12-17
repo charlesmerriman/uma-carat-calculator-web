@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest"
 import type { TeamTrialsRankingsPayload, TrialsRankingsRace } from "../types/rankingsTabs"
-import { mostRun, needsLine, needsOf, styleShares, topAces, topStyle, whereSheRuns } from "../utils/teamTrialsRankings"
+import {
+	mostRun,
+	needsLine,
+	needsOf,
+	scoresOf,
+	sitewideOf,
+	styleShares,
+	topAces,
+	topScorers,
+	topStyle,
+	trainingOf,
+	whereSheRuns,
+} from "../utils/teamTrialsRankings"
 
 /** The Team Trials tab's helpers (utils/teamTrialsRankings.ts), on a payload shaped like the server's. */
 
@@ -64,5 +76,33 @@ describe("the Team Trials rankings helpers", () => {
 			{ race: "sprint", uma: 2, share: 0.3 },
 			{ race: "long", uma: 1, share: 0.38 },
 		])
+	})
+
+	it("reads the figures across every player for a view, and copes with a payload that has none", () => {
+		const scored = {
+			...PAYLOAD,
+			skills: [{ skill: 7, rate: 0.5, carried: 0.2 }],
+			by_race: [
+				race("sprint", {
+					scores: [{ uma: 2, average: 9000, marks: 2, ranked: true }, { uma: 1, average: 9900, marks: 1, ranked: false }],
+					cards: [{ card: 3, share: 0.4 }],
+				}),
+				race("mile"),
+				race("dirt", { needs: 4, scores: [{ uma: 1, average: 7000, marks: 1, ranked: false }] }),
+			],
+			by_uma: [{ uma: 2, cards: [{ card: 3, share: 1 }], parents: [] }],
+		}
+		expect(sitewideOf(scored, "all")).toEqual({ skills: [{ skill: 7, rate: 0.5, carried: 0.2 }], cards: [], parents: [] })
+		expect(sitewideOf(scored, "sprint").cards).toEqual([{ card: 3, share: 0.4 }])
+		expect(sitewideOf(PAYLOAD, "long")).toEqual({ skills: [], cards: [], parents: [] })
+		// A thin row with a higher average stays under the ranked one.
+		expect(scoresOf(scored, "sprint")).toEqual({
+			ranked: [{ uma: 2, average: 9000, marks: 2, ranked: true }],
+			thin: [{ uma: 1, average: 9900, marks: 1, ranked: false }],
+		})
+		// One row a race that has any, even under the lineups' floor.
+		expect(topScorers(scored).map((entry) => [entry.race, entry.row.uma])).toEqual([["sprint", 2], ["dirt", 1]])
+		expect(trainingOf(scored, 2)?.cards).toEqual([{ card: 3, share: 1 }])
+		expect(trainingOf(scored, 1)).toBeUndefined()
 	})
 })
