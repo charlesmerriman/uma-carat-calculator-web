@@ -40,7 +40,7 @@ import {
 import { lastMatchLine, matchPlayedText } from "../../utils/teamTrialsMatch"
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import { TRIALS_RACES, TRIALS_STYLES, formatPoints, runnersPerRace, runnersText, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
-import { runnerStats, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
+import { averageSums, runnerStats, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
 import { trainGaps, usualLevel } from "../../utils/teamTrialsTrainNext"
 import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
@@ -202,6 +202,17 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		},
 		[book, stats]
 	)
+	/**
+	 * With "Match averages" on and the matches loaded: each column's averages
+	 * added up (its foot) and the team's (the pill by the Team Rank), for the
+	 * lineup on the board. Null while off or still loading, which is also what
+	 * keeps the board on its usual figures: the slots, the feet and the pill
+	 * switch together, never some of them.
+	 */
+	const averages = useMemo(
+		() => (averagesOn && stats ? averageSums(races, perRace, statsOf) : null),
+		[averagesOn, stats, races, perRace, statsOf]
+	)
 	// The runner the picker would replace, when she is one of the player's veterans: who "Compare with" compares to.
 	const pickingSlot = picking ? slotAt(races, picking) : null
 	const pickingVeteran = picking && pickingSlot ? slotSubject(pickingSlot, trialsRace(picking.race), book).veteran : undefined
@@ -292,10 +303,11 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 										<>
 											<RankEmblem rules={rules} value={goal.now} label="Now" />
 											<span className="g-to" aria-hidden="true" />
-											<RankEmblem rules={rules} value={goal.then} label="Goal" />
+											{/* The pill goes on the board's lineup's emblem: on the Goal, the Goal's. */}
+											<RankEmblem rules={rules} value={goal.then} label="Goal" average={averages?.team} />
 										</>
 									) : (
-										<RankEmblem rules={rules} value={currentRating} label="Your team" />
+										<RankEmblem rules={rules} value={currentRating} label="Your team" average={averages?.team} />
 									)
 								}
 								info={info}
@@ -366,7 +378,8 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 								selected={selected}
 								changeOf={onGoal ? (place) => goalChange(rules, current, goalRaces, place, book) : undefined}
 								// Until the matches land the board keeps its usual figures: never "No matches" for a list not read yet.
-								averageOf={averagesOn && stats ? statsOf : undefined}
+								averageOf={averages ? statsOf : undefined}
+								sums={averages?.columns}
 								onOpen={openPlace}
 							/>
 						</>

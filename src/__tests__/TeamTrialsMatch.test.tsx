@@ -6,7 +6,7 @@ import fixture from "./fixtures/teamTrialsMatch.json"
 import rarities from "./fixtures/teamTrialsMatchSkills.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import { trialsMatchMemory } from "../services/trialsMatchStore"
-import type { StoredMatch, TrialsLineupsPayload, TrialsMatchPost, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
+import type { StoredMatch, TrialsLineupsPayload, TrialsMatchPost, TrialsRaceKey, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import { weekStart } from "../utils/teamTrialsWeeks"
@@ -374,10 +374,10 @@ describe("several match files at once", () => {
 })
 
 describe("match averages on the board", () => {
-	/** A stored match with one Medium runner, the veteran whose game id is `importKey`. */
-	const storedMatch = (id: number, playedAt: string, importKey: number, score: number): StoredMatch => ({
+	/** A stored match with one runner (Medium unless said), the veteran whose game id is `importKey`. */
+	const storedMatch = (id: number, playedAt: string, importKey: number, score: number, race: TrialsRaceKey = "medium"): StoredMatch => ({
 		id, played_at: playedAt, week_start: "2026-12-07", score: 900000, victory: 0, races_won: 3, won_races: [], support: 0, class_name: "Class 6",
-		runners: [{ race: "medium", position: 1, card: 1, uma: 1, trained_uma: 1, import_key: importKey, style: "front", place: 2, score, base: score }],
+		runners: [{ race, position: 1, card: 1, uma: 1, trained_uma: 1, import_key: importKey, style: "front", place: 2, score, base: score }],
 	})
 
 	it("shows each veteran's average and match count, and her figures in her window", async () => {
@@ -416,5 +416,48 @@ describe("match averages on the board", () => {
 		// Off again: her usual figure is back.
 		fireEvent.click(toggle)
 		expect(first).not.toHaveTextContent("2 matches")
+	})
+
+	it("reads like a receipt: count then average in each slot, the column's sum in its foot, the team's in a pill", async () => {
+		const races = emptyRaces()
+		races.medium = [newSlot(1, "front", 1), newSlot(2, "pace", 2), newSlot(3, "late", 3)]
+		races.sprint = [newSlot(4, "front", 4), null, null]
+		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+		const key = (at: number) => VETERANS[at].import_key as number
+		// Medium: 45,000 over two matches, 30,000 over one, and one runner with none. Sprint: 20,000.
+		stored = [
+			storedMatch(4, "2026-12-11T10:00:00Z", key(3), 20000, "sprint"),
+			storedMatch(3, "2026-12-10T12:00:00Z", key(1), 30000),
+			storedMatch(2, "2026-12-10T10:00:00Z", key(0), 50000),
+			storedMatch(1, "2026-12-09T10:00:00Z", key(0), 40000),
+		]
+		show()
+		const toggle = await screen.findByRole("button", { name: /Match averages/ })
+		const medium = screen.getByRole("region", { name: "Medium" })
+		// Off: the foot shows what the race adds to Team Rank.
+		const rating = within(medium).getByTitle("What Medium adds to Team Rank").textContent
+		expect(rating).toMatch(/\d/)
+
+		fireEvent.click(toggle)
+		const first = screen.getByRole("button", { name: /^Medium slot 1:/ })
+		await waitFor(() => expect(first).toHaveTextContent(/2 matches\s*45,000/))
+		expect(screen.getByRole("button", { name: /^Medium slot 2:/ })).toHaveTextContent(/1 match\s*30,000/)
+		expect(screen.getByRole("button", { name: /^Medium slot 3:/ })).toHaveTextContent("No matches")
+
+		// Each foot adds up its column's averages (the runner with none adds nothing) in place of the Team Rank figure.
+		expect(within(medium).getByTitle("Medium: the averages added up")).toHaveTextContent("75,000")
+		expect(within(medium).queryByTitle("What Medium adds to Team Rank")).not.toBeInTheDocument()
+		const sprint = screen.getByRole("region", { name: "Sprint" })
+		expect(within(sprint).getByTitle("Sprint: the averages added up")).toHaveTextContent("20,000")
+
+		// The pill by the Team Rank adds up the five columns. Its label is also the switch's, so skip the button.
+		const pill = screen.getAllByText("Match averages").find((label) => !label.closest("button"))?.parentElement
+		expect(pill).toHaveTextContent("95,000")
+
+		// Off again: the Team Rank figure is back in the foot, and the pill is gone.
+		fireEvent.click(toggle)
+		expect(within(medium).getByTitle("What Medium adds to Team Rank")).toHaveTextContent(rating ?? "")
+		expect(within(medium).queryByTitle("Medium: the averages added up")).not.toBeInTheDocument()
+		expect(screen.getAllByText("Match averages").every((label) => label.closest("button"))).toBe(true)
 	})
 })

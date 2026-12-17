@@ -11,13 +11,15 @@
  *   goal
  *
  * With the board's "Match averages" switch on, the row says instead what
- * she scored here on average over the account's stored matches, with how many
- * ("49,750", "4 matches"), or "No matches". The figures come in as `average`,
- * looked up by the planner; the slot only draws them. While averages show, the
- * Goal's change ("+1,200") is left off the row: it is a change in rating, which
- * would read as a change in her average, and the slot's green tint still marks
- * it. The count then sits beside the figure in the row's flow instead of
- * hanging past it (teamTrials.css, "the average and its count").
+ * she scored here on average over the account's stored matches, as one line
+ * of a receipt: how many matches on the left ("4 matches"), her average on the
+ * right ("49,750"), so the column's averages and the sum in its foot share one
+ * right edge (TrialsBoard.tsx, teamTrials.css "Match averages: the receipt").
+ * A runner with no matches reads "No matches" with nothing on the right. The
+ * figures come in as `average`, looked up by the planner; the slot only draws
+ * them. While averages show, the Goal's change ("+1,200") is left off the row:
+ * it is a change in rating, which would read as a change in her average, and
+ * the slot's green tint still marks it.
  *
  * The row and the letters keep their height when empty, so the five columns
  * stay level whatever each slot holds.
@@ -67,19 +69,9 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 	const counted = slotRating(rules, slot, race, book, goal)
 	const showsTarget = goal && subject.kind !== "veteran"
 
-	const averages = average !== undefined
-	// The rating change has no place beside an average; see the header.
-	const shownChange = averages ? null : change
 	let figure: React.ReactNode
 	let beside: React.ReactNode = null
-	if (averages) {
-		if (average) {
-			figure = <b>{formatPoints(average.average)}</b>
-			beside = <small>{average.matches === 1 ? "1 match" : `${average.matches} matches`}</small>
-		} else {
-			figure = <small>No matches</small>
-		}
-	} else if (subject.kind === "plan" && subject.target == null) {
+	if (subject.kind === "plan" && subject.target == null) {
 		figure = <small>No target yet</small>
 	} else if (subject.kind !== "plan" && subject.score == null && !showsTarget) {
 		figure = <small>No score</small>
@@ -111,17 +103,37 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 				<span className="g-name" title={name}>
 					{name}
 				</span>
-				<span className="g-figrow" data-average={averages ? "" : undefined}>
-					<span className="g-fig">
-						{figure}
-						{(beside || shownChange) && (
-							<span className="g-fig__x">
-								{beside}
-								{shownChange && <em className={shownChange.startsWith("-") ? "g-down" : "g-up"}>{shownChange}</em>}
-							</span>
+				{average !== undefined ? (
+					// The receipt's line: the count first, the average last, pushed apart to the
+					// row's two edges. With no matches the empty <b> keeps the line's two-part
+					// shape, so the narrower widths' rules (count under, count hidden) place
+					// "No matches" where a count would sit. The rating change is left off (header).
+					<span className="g-figrow" data-average="">
+						{average ? (
+							<>
+								<small>{average.matches === 1 ? "1 match" : `${average.matches} matches`}</small>
+								<b>{formatPoints(average.average)}</b>
+							</>
+						) : (
+							<>
+								<small data-none="">No matches</small>
+								<b aria-hidden="true" />
+							</>
 						)}
 					</span>
-				</span>
+				) : (
+					<span className="g-figrow">
+						<span className="g-fig">
+							{figure}
+							{(beside || change) && (
+								<span className="g-fig__x">
+									{beside}
+									{change && <em className={change.startsWith("-") ? "g-down" : "g-up"}>{change}</em>}
+								</span>
+							)}
+						</span>
+					</span>
+				)}
 				<AptitudeRow apt={showsTarget ? subject.goalApt : subject.apt} race={race} style={slot.style} />
 			</button>
 		</li>

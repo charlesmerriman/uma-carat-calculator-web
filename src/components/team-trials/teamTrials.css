@@ -260,8 +260,8 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-figrow { display: flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 1.7rem; max-width: 100%; white-space: nowrap; }
 .g-fig { position: relative; display: inline-flex; align-items: baseline; gap: 0.3rem; font-variant-numeric: tabular-nums; }
 /* On the board the figure itself stays centred under her portrait; what follows it hangs to its right.
-   That suits the short words it was built for ("of 17,611", "+1,200"); a match count sits in the row's
-   flow instead (see "the average and its count" below). */
+   That suits the short words it was built for ("of 17,611", "+1,200"). With "Match averages" on the row
+   is a receipt's line instead (see "Match averages: the receipt" at the end). */
 .g-slot .g-fig__x { position: absolute; left: 100%; bottom: 0.05rem; display: flex; align-items: baseline; gap: 0.3rem; margin-left: 0.3rem; white-space: nowrap; }
 .g-fig__x em { font-style: normal; font-weight: 900; font-size: 0.78rem; }
 .g-fig b { font-size: 1.3rem; font-weight: 1000; line-height: 1; color: var(--num); }
@@ -727,14 +727,68 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-log__match b { font-weight: 900; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-log__match td.num { color: var(--ink-2); }
 
-/* The average and its count (the board's "Match averages" switch), from 1100px. Hung past a centred
-   figure like the words above, "10 matches" (about 63px) runs out of room: the slot is about 176px
-   wide at 1100px, so right of a centred 68px figure and the 4.8px gap there is only 88 - 34 - 4.8 =
-   49px, and the column clips the rest. So the count joins the row's flow and the figure and count
-   are centred as one pair: 68 + 4.8 + 63 = 136px for "10 matches", about 143px for "999 matches",
-   inside 176px. It is still one line, so the row keeps its 1.7rem and the five columns stay level.
-   Under 1100px the 1099px block already puts the count on a line of its own that every slot
-   reserves, and under 768px the phone block hides it. */
-@media (min-width: 1100px) {
-	.g-slot .g-figrow[data-average] .g-fig__x { position: static; margin-left: 0; }
+/* ---------- Match averages: the receipt (notes/team-trials/foot-canvas, Option B, the owner's 2026-12-17 pick) ----------
+   With the board's "Match averages" switch on, each slot's figure row is one line of a receipt: her match
+   count at the left, her average at the right. The column's averages and the total in its foot share one
+   right edge: the slot's 0.3rem padding plus the list's 0.3rem is the foot's 0.6rem. The total wears a short
+   rule over it, the line under a sum, and a pill by the Team Rank adds up the five totals.
+
+   WHY NO COLUMN CHANGES HEIGHT WHEN THE SWITCH FLIPS (the canvas measured it at 1440, 1100, 1000, 800, 402):
+   - The slot's row keeps its min-height (1.7rem wide, 2.7rem under 1100px, 2.15rem on a phone), and the
+     receipt's line is shorter than that at every width: one line wide (a 1.3rem figure with line-height 1),
+     the figure over the count under 1100px (the same two lines the switch-off row reserves there), one
+     small figure on a phone.
+   - The total's rule is a positioned ::before, so it takes no room. A border would add 2px to the foot.
+   - The pill by the Team Rank is positioned too, so the emblem, its figure and the stage don't move.
+   - The foot is the one place a width could change a height: between 768 and 1099px it may wrap onto two
+     lines, and a sum is usually a digit wider than the race's Team Rank figure (156,460 against 51,988),
+     so it could wrap where the switch-off foot does not. See that range's block below. */
+.g-slot .g-figrow[data-average] { align-self: stretch; justify-content: space-between; align-items: baseline; gap: 0.4rem; }
+.g-figrow[data-average] b { font-size: 1.3rem; font-weight: 1000; line-height: 1; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-figrow[data-average] small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); }
+/* The rule hangs off the figure's own span, so it is as wide as the sum whatever box the sum sits in. */
+.g-colsum > span { position: relative; white-space: nowrap; }
+.g-colsum > span::before { content: ""; position: absolute; left: -0.1em; right: -0.1em; top: 0.02em; border-top: 2px solid var(--num); border-radius: 2px; }
+/* Out of the flow, so the emblem and its figure stay where they are: beside the Team Rank line on a wide
+   screen (clear of the Aces' ears), under it below 1100px. */
+.g-rank__fig { position: relative; }
+.g-rank__avg { position: absolute; left: calc(100% + 0.5rem); bottom: 0; display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: #f2fbdd; border: 1.5px solid #9bd44a; box-shadow: 0 2px 0 rgba(122, 68, 22, 0.18); font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
+.g-rank__avg svg { width: 0.95rem; height: 0.95rem; color: #4f9f08; stroke-width: 2.6; }
+.g-rank__avg b { font-size: 0.95rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
+/* The Goal sets two emblems side by side with an arrow between, and the pill (on the Goal's emblem, the
+   right one) would run off the stage beside it, so on the Goal it hangs under the line at every width. */
+.g-stage[data-goal] .g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
+@media (max-width: 1099px) {
+	/* The count drops under her average, both on the right edge: the row reserves two lines here anyway. */
+	.g-slot .g-figrow[data-average] { flex-direction: column-reverse; align-items: flex-end; gap: 0.05rem; }
+	/* The 1099px block above centres the foot; the receipt keeps its total on the averages' edge. */
+	.g-col__foot[data-sum] { justify-content: space-between; }
+	.g-col__foot b.g-colsum { margin-left: auto; }
+	/* Too narrow to sit beside the Team Rank line: it hangs under it. */
+	.g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
 }
+@media (min-width: 768px) and (max-width: 1099px) {
+	/* The foot's wrap, kept the switch-off foot's. The total's box is sized by the race's Team Rank figure
+	   (its data-fit, drawn invisibly by ::after), and the sum is laid over that box at its right edge. The
+	   foot then wraps at exactly the width it would with the switch off, whatever the two figures are,
+	   so its height can't change. When the sum is a digit wider it reaches a little left of the box, into
+	   the free space or the gap before the squares. */
+	.g-colsum { position: relative; }
+	.g-colsum::after { content: attr(data-fit); visibility: hidden; }
+	.g-colsum > span { position: absolute; top: 0; right: 0; }
+}
+@media (max-width: 767px) {
+	/* The phone's grid has no room for a line: the averages stay centred (one width, so one edge anyway),
+	   the counts hide, and "No matches" stays, small, as the phone shows "No score". */
+	.g-slot .g-figrow[data-average] { flex-direction: column; align-items: center; }
+	.g-col__foot[data-sum] { justify-content: center; }
+	.g-col__foot b.g-colsum { margin: 0; }
+	.g-figrow[data-average] b { font-size: 0.86rem; }
+	.g-figrow[data-average] small { display: none; }
+	.g-slot .g-figrow[data-average] > small[data-none] { display: block; font-size: 0.58rem; white-space: normal; text-align: center; line-height: 1.1; }
+	.g-colsum > span::before { top: -0.05em; border-top-width: 1.5px; }
+	.g-rank__avg, .g-stage[data-goal] .g-rank__avg { margin-top: 0.15rem; padding: 0 0.4rem; font-size: 0.6rem; gap: 0.25rem; }
+	.g-rank__avg svg { width: 0.75rem; height: 0.75rem; }
+	.g-rank__avg b { font-size: 0.72rem; }
+}
+

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { StoredMatch, StoredRunner, TrialsRaceKey } from "../types/teamTrials"
-import { runnerStats, statsKey } from "../utils/teamTrialsStats"
+import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
+import { averageSums, runnerStats, statsKey, type RunnerStats } from "../utils/teamTrialsStats"
 
 /**
  * A runner's figures over many stored matches (utils/teamTrialsStats.ts),
@@ -80,5 +81,42 @@ describe("runnerStats", () => {
 		expect([...stats.keys()]).toEqual([statsKey(7005, "medium")])
 		// She still counts as a team-mate: the nameless runner's points beat hers.
 		expect(stats.get(statsKey(7005, "medium"))?.topOfThree).toBe(0)
+	})
+})
+
+describe("averageSums", () => {
+	/** Just the figure the sums read; the rest of a runner's figures don't matter here. */
+	const figures = (average: number): RunnerStats => ({
+		importKey: 0, race: "sprint", matches: 10, average, median: average, best: average, lowest: average, averagePlace: 1, topOfThree: 0, lastPlayed: "",
+	})
+	// Each place's average by the slot's uma id; uma 9 has no matches.
+	const AVERAGES = new Map<number, number>([[1, 60956], [2, 58957], [3, 56817], [4, 52747], [5, 46896], [6, 42278]])
+	const lookup = (slot: { uma: number }) => {
+		const average = AVERAGES.get(slot.uma)
+		return average == null ? null : figures(average)
+	}
+
+	it("adds a column's averages, and a runner with no matches adds nothing", () => {
+		const races = emptyRaces()
+		// The canvas's Long column: Kitasan Black 60,956, Tamamo Cross no matches, Gold Ship 58,957.
+		races.long = [newSlot(1, "front"), newSlot(9, "end"), newSlot(2, "end")]
+		expect(averageSums(races, 3, lookup).columns.long).toBe(119913)
+	})
+
+	it("makes the team sum the five column sums added up", () => {
+		const races = emptyRaces()
+		races.sprint = [newSlot(3, "front"), newSlot(4, "pace"), newSlot(5, "late")]
+		races.long = [newSlot(1, "front"), newSlot(9, "end"), newSlot(2, "end")]
+		races.dirt = [newSlot(6, "pace"), null, null]
+		const sums = averageSums(races, 3, lookup)
+		expect(sums.columns).toEqual({ sprint: 156460, mile: 0, medium: 0, long: 119913, dirt: 42278 })
+		expect(sums.team).toBe(156460 + 0 + 0 + 119913 + 42278)
+	})
+
+	it("counts only the places the class shows", () => {
+		const races = emptyRaces()
+		races.sprint = [newSlot(3, "front"), newSlot(4, "pace"), newSlot(5, "late")]
+		// One runner a race: the stored second and third places are left out.
+		expect(averageSums(races, 1, lookup)).toEqual({ columns: { sprint: 56817, mile: 0, medium: 0, long: 0, dirt: 0 }, team: 56817 })
 	})
 })

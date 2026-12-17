@@ -23,7 +23,8 @@
  * Pure: no React, no fetch, no clock.
  */
 
-import type { StoredMatch, TrialsRaceKey } from "../types/teamTrials"
+import type { StoredMatch, TrialsRaceKey, TrialsRaces, TrialsSlot } from "../types/teamTrials"
+import { TRIALS_RACES, type TrialsRace } from "./teamTrialsRating"
 
 export interface RunnerStats {
 	importKey: number
@@ -86,4 +87,45 @@ export function runnerStats(matches: StoredMatch[]): Map<string, RunnerStats> {
 		})
 	}
 	return stats
+}
+
+/** What the board's "Match averages" switch adds up (the "receipt" on the board). */
+export interface AverageSums {
+	/** Each race's runners' averages added up, by race: the figure in that column's foot. */
+	columns: Record<TrialsRaceKey, number>
+	/** The five columns' sums added up: the figure in the pill beside the Team Rank. */
+	team: number
+}
+
+/**
+ * The board's sums with "Match averages" on: each column's runners' averages
+ * added up, and the five columns added up for the team.
+ *
+ * It adds the ROUNDED averages, the ones the slots show, so a column's total
+ * is always the three figures above it added up, to the point. Adding the
+ * unrounded means could put the total one point off what a player adds by eye.
+ *
+ * Only the first `perRace` places count (a stored lineup can hold places the
+ * account's class doesn't show), and a runner with no matches, or an empty
+ * place, adds nothing.
+ *
+ * Worked example, the Long column of the 2026-12-16 canvas: Kitasan Black
+ * 60,956, Tamamo Cross no matches, Gold Ship 58,957: 60,956 + 0 + 58,957 = 119,913.
+ */
+export function averageSums(
+	races: TrialsRaces,
+	perRace: number,
+	averageOf: (slot: TrialsSlot, race: TrialsRace) => RunnerStats | null
+): AverageSums {
+	const columns = {} as Record<TrialsRaceKey, number>
+	let team = 0
+	for (const race of TRIALS_RACES) {
+		let sum = 0
+		for (const slot of races[race.key].slice(0, perRace)) {
+			if (slot) sum += averageOf(slot, race)?.average ?? 0
+		}
+		columns[race.key] = sum
+		team += sum
+	}
+	return { columns, team }
 }
