@@ -38,7 +38,7 @@ import type {
 } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import { newSlot, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
-import { heldBy, sameCharacter } from "../../utils/teamTrialsPlans"
+import { canBeParent, heldBy } from "../../utils/teamTrialsPlans"
 import { bestStyle, formatPoints, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
@@ -465,9 +465,10 @@ function Scroll({ whole, children }: { whole: boolean; children: ReactNode }) {
  * an outfit alone (a friend's veteran, or one not trained yet).
  *
  * What the server would refuse is never offered (team_trials_plans.py):
- * the runner's own character, in any outfit, on both lists, and on My
- * veterans the veteran already picked as the other parent. Two parents of
- * one character are fine, so the other parent's outfit stays. Every outfit in
+ * the runner's own character and the other parent's, in any outfit, on
+ * both lists (canBeParent), and on My veterans the veteran already picked as
+ * the other parent. A plan saved with two of one character before that rule
+ * still draws; its next save shows the server's refusal. Every outfit in
  * the catalogue can be trained (pvp_catalogue sends trainees only).
  *
  * Sorted the Collection's way (newest first) and by name: a parent is picked
@@ -475,15 +476,15 @@ function Scroll({ whole, children }: { whole: boolean; children: ReactNode }) {
  * rank by. Opens on My veterans when there are any; not remembered, so the
  * slot picker's remembered tab is left alone.
  */
-export function ParentPicker({ book, runner, position, current, otherVeteran, onPick, onRemove, onClose }: {
+export function ParentPicker({ book, runner, position, current, other, onPick, onRemove, onClose }: {
 	book: TrialsBook
 	/** The planned runner. */
 	runner: CatalogueUma
 	position: 1 | 2
 	/** The parent there now, if any (Remove empties it). */
 	current: TrialsPlannedParent | undefined
-	/** The other parent's veteran: one veteran is never both parents. */
-	otherVeteran: number | null
+	/** The other parent, if any: her character, and her veteran, are never offered here. */
+	other: TrialsPlannedParent | undefined
 	onPick: (parent: Pick<TrialsPlannedParent, "uma" | "trained_uma">) => void
 	onRemove: () => void
 	onClose: () => void
@@ -497,17 +498,20 @@ export function ParentPicker({ book, runner, position, current, otherVeteran, on
 		[uma.name, uma.title, ...more].some((field) => lower(field).includes(text)) ||
 		nameMatches(query, ...nicknamesOf(uma.character_id, nicknames))
 
+	// Undefined when there is no other parent, or her outfit has left the catalogue.
+	const otherUma = other ? book.umasById.get(other.uma) : undefined
+	const otherVeteran = other?.trained_uma ?? null
 	const veterans = useMemo(
 		() =>
 			[...book.veteransById.values()].flatMap((veteran) => {
 				const uma = book.umasById.get(veteran.uma)
-				return uma && !sameCharacter(uma, runner) && veteran.id !== otherVeteran ? [{ veteran, uma }] : []
+				return uma && canBeParent(uma, runner, otherUma) && veteran.id !== otherVeteran ? [{ veteran, uma }] : []
 			}),
-		[book, runner, otherVeteran]
+		[book, runner, otherUma, otherVeteran]
 	)
 	const umas = useMemo(
-		() => [...book.umasById.values()].filter((uma) => !sameCharacter(uma, runner)).sort((a, b) => a.name.localeCompare(b.name)),
-		[book, runner]
+		() => [...book.umasById.values()].filter((uma) => canBeParent(uma, runner, otherUma)).sort((a, b) => a.name.localeCompare(b.name)),
+		[book, runner, otherUma]
 	)
 	const [chosen, setChosen] = useState<PickerTab | null>(null)
 	const tab: PickerTab = chosen ?? (veterans.length > 0 ? "mine" : "plan")

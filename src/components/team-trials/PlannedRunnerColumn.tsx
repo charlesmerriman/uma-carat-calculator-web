@@ -278,7 +278,7 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 							runner={runner}
 							position={open.position}
 							current={parentAt(open.position)}
-							otherVeteran={parentAt(open.position === 1 ? 2 : 1)?.trained_uma ?? null}
+							other={parentAt(open.position === 1 ? 2 : 1)}
 							onPick={(parent) => edit((next) => withParent(next, open.position, parent))}
 							onRemove={() => edit((next) => withParent(next, open.position, null))}
 							onClose={() => setOpen(null)}
