@@ -67,7 +67,7 @@ import { slotOffer } from "../../utils/teamTrialsOffer"
 import {
 	TRIALS_RACES, formatPoints, ratingIsCeiling, ratingOf, trialsRace, type TrialsRace,
 } from "../../utils/teamTrialsRating"
-import { pastRunners, statsKey, type PastRunner, type RunnerStats } from "../../utils/teamTrialsStats"
+import { pastRunners, statsKey, type PastRunner, type RunnerStats, type SkillFire } from "../../utils/teamTrialsStats"
 import { readVeteranGame, type GameIdIndex, type VeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
@@ -82,7 +82,7 @@ import { SlotOfferLines } from "./SlotOfferLines"
 export type RaceMatches =
 	| { status: "loading" }
 	| { status: "error" }
-	| { status: "ready"; matches: StoredMatch[]; stats: ReadonlyMap<string, RunnerStats> }
+	| { status: "ready"; matches: StoredMatch[]; stats: ReadonlyMap<string, RunnerStats>; fires: ReadonlyMap<string, SkillFire[]> | null }
 
 /**
  * An edit that touches plans: the new plan list, and either lineup when a
@@ -229,11 +229,16 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 		if (page && page.getBoundingClientRect().top < 0) page.scrollIntoView({ block: "start" })
 	}, [])
 
+	/** The game's id for the slot's veteran: her figures' key. A plan has none. */
+	const keyOf = (slot: TrialsSlot) => (slot.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null)
 	const statsOf = (slot: TrialsSlot): RunnerStats | null | undefined => {
 		if (matches.status !== "ready") return undefined
-		const key = slot.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null
+		const key = keyOf(slot)
 		return key != null ? (matches.stats.get(statsKey(key, race.key)) ?? null) : null
 	}
+	/** Her skills with how often they fired here; null while they load, or when no match of hers had a replay. */
+	const firesOf = (key: number | null | undefined): SkillFire[] | null =>
+		matches.status === "ready" && key != null ? (matches.fires?.get(statsKey(key, race.key)) ?? null) : null
 
 	return (
 		<div className="g-race" ref={top}>
@@ -268,6 +273,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 							byGameId={byGameId}
 							oshiIds={oshiIds}
 							stats={statsOf(slot)}
+							fires={firesOf(keyOf(slot))}
 							support={support}
 							teamRank={teamRank}
 							cards={cards}
@@ -316,6 +322,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 							book={book}
 							byGameId={byGameId}
 							oshiIds={oshiIds}
+							fires={firesOf(runner.stats.importKey)}
 							onUnpin={() => togglePin(race.key, runner.stats.importKey)}
 						/>
 					)
@@ -426,7 +433,7 @@ function RunnerHead({ title, tone }: { title: string; tone?: "past" }) {
  * plan slot's, a stronger runner's once she has a plan) are the plan's, to
  * edit (PlanKit).
  */
-function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot, skillsById, byGameId, oshiIds, stats, support, teamRank, cards, full, refusal, onEdit, onTarget, onStyle, onPlanEdit, onPlanFrom, onGoalMode, onPick, onAce }: {
+function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot, skillsById, byGameId, oshiIds, stats, fires, support, teamRank, cards, full, refusal, onEdit, onTarget, onStyle, onPlanEdit, onPlanFrom, onGoalMode, onPick, onAce }: {
 	shown: boolean
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -441,6 +448,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	oshiIds: ReadonlySet<number>
 	/** Her figures here; null for none, undefined while the matches load. */
 	stats: RunnerStats | null | undefined
+	fires: SkillFire[] | null
 	support: number | null
 	teamRank: number
 	cards: DeckCatalogue
@@ -548,7 +556,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 							support={support}
 							teamRank={teamRank}
 						/>
-						<Figures stats={stats} />
+						<Figures stats={stats} fires={fires} />
 					</>
 				)}
 				{subject.uma && (subject.plan || subject.kind === "plan") ? (
@@ -596,7 +604,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 }
 
 /** Her figures across stored matches, once they have loaded (RunnerStatsLines draws them as they are). */
-function Figures({ stats }: { stats: RunnerStats | null | undefined }) {
+function Figures({ stats, fires }: { stats: RunnerStats | null | undefined; fires: SkillFire[] | null }) {
 	if (stats === undefined) {
 		return (
 			<p className="g-names g-loading" role="status">
@@ -605,17 +613,18 @@ function Figures({ stats }: { stats: RunnerStats | null | undefined }) {
 			</p>
 		)
 	}
-	return <RunnerStatsLines stats={stats} />
+	return <RunnerStatsLines stats={stats} fires={fires} />
 }
 
 /** A past runner the player pinned: who she is, her figures here, her deck and parents. */
-function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
+function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnpin }: {
 	shown: boolean
 	race: TrialsRace
 	runner: PastRunner
 	book: TrialsBook
 	byGameId: GameIdIndex
 	oshiIds: ReadonlySet<number>
+	fires: SkillFire[] | null
 	onUnpin: () => void
 }) {
 	const uma = runner.uma != null ? book.umasById.get(runner.uma) : undefined
@@ -639,7 +648,7 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
 						</p>
 					</div>
 				</div>
-				<RunnerStatsLines stats={runner.stats} />
+				<RunnerStatsLines stats={runner.stats} fires={fires} />
 				{runner.veteran && <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} />}
 			</div>
 			<footer className="g-lane__foot">

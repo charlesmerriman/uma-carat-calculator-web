@@ -1,16 +1,22 @@
 /**
  * One runner's figures over the account's stored matches, in one race
- * (utils/teamTrialsStats.ts): matches, average, median, best, lowest, her
- * average place, and how often her points before bonuses topped her race.
+ * (utils/teamTrialsStats.ts): her match count (the heading), average, best, 75th percentile,
+ * median, 25th percentile, lowest (a ladder, top down), her average place, how
+ * often her points before bonuses topped her race, and how often each of her
+ * skills fired ("4 of 6", over the matches with a replay she carried it in).
+ *
+ * A percentile under PERCENTILE_FLOOR matches is a dash: the line stays, so
+ * the runners' columns keep their lines level, and a dash says "not yet"
+ * without a sentence.
  *
  * Self-contained on purpose. It sat in the slot window first and moved, as it
  * was, to each runner's column on the race page per distance (RacePage.tsx;
  * notes/team-trials-plan-2.md, PR 4) when that page replaced the window. It reads
- * nothing but its one prop: the caller looks her figures up by the game's id
+ * nothing but its props: the caller looks her figures up by the game's id
  * for the veteran and the race, never by slot.
  */
 
-import type { RunnerStats } from "../../utils/teamTrialsStats"
+import type { RunnerStats, SkillFire } from "../../utils/teamTrialsStats"
 import { formatPoints } from "../../utils/teamTrialsRating"
 
 function Line({ name, value }: { name: string; value: string }) {
@@ -24,9 +30,14 @@ function Line({ name, value }: { name: string; value: string }) {
 	)
 }
 
-export function RunnerStatsLines({ stats }: {
+/** A figure, or the en dash an empty cell gets (copy.md). */
+const pointsOr = (points: number | null) => (points == null ? "–" : formatPoints(points))
+
+export function RunnerStatsLines({ stats, fires }: {
 	/** Her figures in this race; null when no stored match has her in it. */
 	stats: RunnerStats | null
+	/** Her skills, most often fired first; null while they load or with no replay of hers. */
+	fires: SkillFire[] | null
 }) {
 	return (
 		<>
@@ -35,12 +46,24 @@ export function RunnerStatsLines({ stats }: {
 			{stats && (
 				<ul className="g-lines g-lines--offer">
 					<Line name="Average" value={formatPoints(stats.average)} />
-					<Line name="Median" value={formatPoints(stats.median)} />
 					<Line name="Best" value={formatPoints(stats.best)} />
+					<Line name="75th percentile" value={pointsOr(stats.p75)} />
+					<Line name="Median" value={formatPoints(stats.median)} />
+					<Line name="25th percentile" value={pointsOr(stats.p25)} />
 					<Line name="Lowest" value={formatPoints(stats.lowest)} />
 					<Line name="Average place" value={String(stats.averagePlace)} />
 					<Line name="Top of race" value={`${stats.topOfThree} of ${stats.matches}`} />
 				</ul>
+			)}
+			{stats && fires && fires.length > 0 && (
+				<>
+					<h3 className="g-sub">Skills fired</h3>
+					<ul className="g-lines g-lines--offer">
+						{fires.map((row) => (
+							<Line key={row.skill.id} name={row.skill.name} value={`${row.fired} of ${row.of}`} />
+						))}
+					</ul>
+				</>
 			)}
 		</>
 	)
