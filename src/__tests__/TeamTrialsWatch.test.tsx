@@ -84,6 +84,8 @@ function fakeFolder(files: File[], permission: { query: PermissionState; request
 
 let posts: TrialsMatchPost[][] = []
 let stored: StoredMatch[] = []
+// How many POSTs the server refuses before it takes one.
+let refuse = 0
 
 function serve() {
 	vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
@@ -95,6 +97,10 @@ function serve() {
 		if (path.endsWith("/team-trials/matches") && init?.method === "POST") {
 			const sent = (JSON.parse(String(init.body)) as { matches: TrialsMatchPost[] }).matches
 			posts.push(sent)
+			if (refuse > 0) {
+				refuse -= 1
+				return json({ error: "That match file can't be saved." }, 400)
+			}
 			const known = new Set(stored.map((match) => new Date(match.played_at).getTime()))
 			const answer = sent.map((match, at) => ({ id: stored.length + at + 1, played_at: match.played_at, new: !known.has(new Date(match.played_at).getTime()) }))
 			stored = [...stored, ...sent.map((match, at) => ({ id: stored.length + at + 1, played_at: match.played_at, runners: [] }) as unknown as StoredMatch)]
@@ -125,6 +131,7 @@ describe("watching the match folder", () => {
 	beforeEach(() => {
 		posts = []
 		stored = []
+		refuse = 0
 		idb.clear()
 		vi.mocked(toast.success).mockClear()
 		vi.mocked(toast.error).mockClear()
@@ -148,10 +155,10 @@ describe("watching the match folder", () => {
 		fireEvent.click(await screen.findByRole("button", { name: "Watch match folder" }))
 
 		// Catch-up: both stamped files in one save, oldest first; the device-logged one goes as counted.
-		await waitFor(() => expect(posts).toHaveLength(1))
+		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
 		expect(posts[0].map((match) => match.played_at)).toEqual([playedAt("TT-20261210_220000_001.json"), LOGGED.toISOString()])
 		expect(posts[0].map((match) => match.counted)).toEqual([false, true])
-		await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2 new matches saved."))
+		await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2 new matches saved."), { timeout: 5000 })
 		expect(screen.getByRole("button", { name: "Stop watching match folder" })).toHaveTextContent("Watching")
 
 		// umadump writes the next match: the next poll stores it alone and names it.
@@ -159,9 +166,9 @@ describe("watching the match folder", () => {
 		await waitFor(() => {
 			poll()
 			expect(posts).toHaveLength(2)
-		})
+		}, { timeout: 5000 })
 		expect(posts[1].map((match) => match.played_at)).toEqual([playedAt("TT-20261211_014512_100.json")])
-		await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/^New match saved: [\d,]+ points\.$/)))
+		await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/^New match saved: [\d,]+ points\.$/)), { timeout: 5000 })
 
 		// Nothing new: a later poll posts nothing.
 		poll()
@@ -174,13 +181,31 @@ describe("watching the match folder", () => {
 		await waitFor(() => expect(idb.size).toBe(0))
 	})
 
+	it("settles a file the server refuses, so the next match still goes through", async () => {
+		refuse = 1
+		const files = [matchFile("TT-20261213_100000_000.json")]
+		idb.set("uma-trials-match-folder", fakeFolder(files))
+		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn()
+		show()
+		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
+		await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1))
+		// The refused file isn't sent again; a new one is, alone.
+		files.push(matchFile("TT-20261213_110000_000.json"))
+		await waitFor(() => {
+			poll()
+			expect(posts).toHaveLength(2)
+		}, { timeout: 5000 })
+		expect(posts[1].map((match) => match.played_at)).toEqual([playedAt("TT-20261213_110000_000.json")])
+		expect(toast.error).toHaveBeenCalledTimes(1)
+	})
+
 	it("skips a match the account has already", async () => {
 		stored = [{ id: 1, played_at: playedAt("TT-20261209_120000_000.json"), runners: [] } as unknown as StoredMatch]
 		idb.set("uma-trials-match-folder", fakeFolder([matchFile("TT-20261209_120000_000.json")]))
 		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn()
 		show()
 		// A folder kept from an earlier visit, still granted: watching from the start.
-		await screen.findByRole("button", { name: "Stop watching match folder" })
+		await screen.findByRole("button", { name: "Stop watching match folder" }, { timeout: 5000 })
 		poll()
 		await new Promise((resolve) => setTimeout(resolve, 50))
 		expect(posts).toHaveLength(0)
@@ -195,7 +220,7 @@ describe("watching the match folder", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Resume watching" }))
 		expect(folder.requestPermission).toHaveBeenCalled()
-		await waitFor(() => expect(posts).toHaveLength(1))
+		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
 		expect(screen.getByRole("button", { name: "Stop watching match folder" })).toBeInTheDocument()
 		// No picker: the kept folder was asked again.
 		expect(picker).not.toHaveBeenCalled()

@@ -21,8 +21,14 @@
  *     (`done`) for this visit, so 400 KB isn't decoded every few seconds.
  *   - Read matches are stored in one request through useTrialsMatchFile
  *     (`storeWatched`), so the one counting path and its `counted` flag hold.
- *     They are settled only once the server has them; a failed save is tried
- *     again next poll, with one error notice until a save goes through.
+ *     They are settled once the server has them, and their moments count as
+ *     stored until the list is read again (a copy of a file has the same
+ *     stamp under another name).
+ *   - A save the API refuses (a 4xx: the same reply would come every time)
+ *     settles its files for this visit, so one bad file never blocks the
+ *     matches after it. Any other failure (offline, a 5xx) is tried again
+ *     after a pause that doubles, a minute to start, up to fifteen. One
+ *     error notice until a save goes through.
  * One poll runs at a time (`busy`), so a slow save never overlaps the next.
  *
  * CATCH-UP. The first poll after the page opens (or after the watch starts)
@@ -43,6 +49,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { toast } from "sonner"
 import { failureText } from "../services/galleryQueries"
+import { HttpError } from "../services/queryClient"
 import {
 	TRIALS_FOLDER_KEY, canWatchFolder, folderPermission, forgetFolder, keepFolder, listJsonEntries, pickFolder, savedFolder,
 	teamStadiumFolderOf, type DirectoryHandle,
@@ -56,6 +63,10 @@ import { addedText } from "./useTrialsMatchFile"
 
 /** A match takes minutes to play; ten seconds is prompt enough and costs one folder listing. */
 export const POLL_MS = 10_000
+
+/** The first pause after a failed save, and the longest (it doubles between). */
+const RETRY_MS = 60_000
+const RETRY_MAX_MS = 15 * 60_000
 
 /** More new matches than this in one poll get one notice, not one each. */
 const NAMED_AT_MOST = 3
@@ -97,6 +108,10 @@ export function useTrialsFolderWatch({ rules, importKeys, store }: {
 	const catchingUp = useRef(true)
 	// One error notice until a save goes through.
 	const failed = useRef(false)
+	// Moments posted this visit: stored, whether or not the list has been read again.
+	const posted = useRef(new Set<number>())
+	// After a failed save: no save before `at`, and the next pause.
+	const retry = useRef({ at: 0, wait: RETRY_MS })
 	const ready = stored !== undefined
 
 	// CM Runs' folder, when it is granted and holds the matches: Watch takes it with no second picker.
@@ -130,7 +145,7 @@ export function useTrialsFolderWatch({ rules, importKeys, store }: {
 		let busy = false
 		let stopped = false
 		const poll = async () => {
-			if (busy || document.hidden) return
+			if (busy || document.hidden || Date.now() < retry.current.at) return
 			busy = true
 			try {
 				// teamStadiumFolderOf reads a taken-back grant as "no folder yet", so ask first.
@@ -144,14 +159,16 @@ export function useTrialsFolderWatch({ rules, importKeys, store }: {
 				const entries = new Map((await listJsonEntries(matchesFolder)).map((entry) => [entry.name, entry]))
 				const { rules: tables, importKeys: keys, store: save, stored: list } = live.current
 				const { saved, floor } = storedMoments(list ?? [])
+				for (const moment of posted.current) saved.add(moment)
 				const read: Array<{ name: string; match: TrialsMatch }> = []
 				for (const name of namesToOpen([...entries.keys()], saved, floor, done.current)) {
-					const file = await (entries.get(name) as NonNullable<ReturnType<typeof entries.get>>).getFile()
+					let file: File
 					let json: unknown
 					try {
+						file = await (entries.get(name) as NonNullable<ReturnType<typeof entries.get>>).getFile()
 						json = JSON.parse(await file.text())
 					} catch {
-						// Not whole yet: next poll.
+						// Not whole yet, or gone since the listing: next poll.
 						continue
 					}
 					const result = await readTeamTrialsMatch(json, keys, matchFileTime(name, file.lastModified), tables)
@@ -169,10 +186,20 @@ export function useTrialsFolderWatch({ rules, importKeys, store }: {
 				} catch (error) {
 					if (!failed.current) toast.error(failureText(error, "Your matches weren't saved."))
 					failed.current = true
+					if (error instanceof HttpError && error.status >= 400 && error.status < 500) {
+						// Refused: the same files would be refused every time (the header comment).
+						for (const each of read) done.current.add(each.name)
+					} else {
+						retry.current = { at: Date.now() + retry.current.wait, wait: Math.min(retry.current.wait * 2, RETRY_MAX_MS) }
+					}
 					return
 				}
 				failed.current = false
-				for (const each of read) done.current.add(each.name)
+				retry.current = { at: 0, wait: RETRY_MS }
+				for (const each of read) {
+					done.current.add(each.name)
+					posted.current.add(each.match.playedAt)
+				}
 				if (added.length === 0) return
 				if (wasCatchUp || added.length > NAMED_AT_MOST) toast.success(addedText(added.length))
 				else for (const match of added) toast.success(`New match saved: ${formatPoints(match.total)} points.`)
@@ -198,8 +225,10 @@ export function useTrialsFolderWatch({ rules, importKeys, store }: {
 
 	const begin = (handle: DirectoryHandle) => {
 		done.current = new Set()
+		posted.current = new Set()
 		catchingUp.current = true
 		failed.current = false
+		retry.current = { at: 0, wait: RETRY_MS }
 		setFolder(handle)
 		setState("watching")
 	}

@@ -35,6 +35,12 @@ describe("namesToOpen", () => {
 		expect(namesToOpen(names, new Set(), -Infinity, new Set())).toEqual([at(10, 23).name, at(11, 5).name, at(12, 9).name])
 	})
 
+	it("opens one file per match, the original over its copy", () => {
+		const a = at(11, 1)
+		const copy = a.name.replace(".json", " (1).json")
+		expect(namesToOpen([copy, a.name], new Set(), -Infinity, new Set())).toEqual([a.name])
+	})
+
 	it("takes a file no newer than the floor as stored", () => {
 		const old = at(10, 1)
 		const floor = at(10, 5)

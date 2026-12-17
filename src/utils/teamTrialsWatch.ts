@@ -17,6 +17,10 @@
  *     posted again on every visit. The server would only dedupe it, but each
  *     one costs a 400 KB read and a request.
  *
+ * One name per moment: a copy of a file (`TT-…_344 (1).json`) has the same
+ * stamp, and the API refuses a list holding one match twice, which would
+ * leave every later match stuck behind that refusal.
+ *
  * What is left is opened oldest first, so a catch-up counts a week's
  * matches in the order they were played (the POST sorts the same way).
  */
@@ -36,12 +40,14 @@ export function storedMoments(stored: ReadonlyArray<{ played_at: string }>): { s
 	return { saved, floor }
 }
 
-/** The stamped names to open, oldest match first. */
+/** The stamped names to open, oldest match first, one per moment (the shortest name, the original over its copies). */
 export function namesToOpen(names: readonly string[], saved: ReadonlySet<number>, floor: number, done: ReadonlySet<string>): string[] {
+	const seen = new Set<number>()
 	return names
 		.filter((name) => hasMatchStamp(name) && !done.has(name))
 		.map((name) => ({ name, at: matchFileTime(name, 0) }))
 		.filter(({ at }) => at > floor && !saved.has(at))
-		.sort((a, b) => a.at - b.at || a.name.localeCompare(b.name))
+		.sort((a, b) => a.at - b.at || a.name.length - b.name.length || a.name.localeCompare(b.name))
+		.filter(({ at }) => !seen.has(at) && Boolean(seen.add(at)))
 		.map(({ name }) => name)
 }
