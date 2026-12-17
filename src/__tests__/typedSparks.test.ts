@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { findWhites, sparkBook, sparkOf, typedLegacy, typedSparks, withSpark } from "../utils/typedSparks"
+import { findWhites, sparkBook, sparkOf, typedLegacy, typedSparks, withSpark, TYPED_SPARKS_MAX } from "../utils/typedSparks"
 import type { Spark } from "../utils/veteranGameData"
 
 // The game's ids: the spark's own number, then its stars.
@@ -55,6 +55,15 @@ describe("withSpark", () => {
 
 	it("keeps ids the list does not know yet", () => {
 		expect(withSpark([999901], book, family("Speed"), 1)).toEqual([999901, 101])
+	})
+
+	it("adds nothing past the server's cap, but still changes stars and swaps one of a kind", () => {
+		// 29 sparks the list doesn't know, then Speed 1: thirty.
+		const full = [...Array.from({ length: TYPED_SPARKS_MAX - 1 }, (_, n) => 9000001 + n * 100), 101]
+		expect(withSpark(full, book, family("Right-Handed"), 1)).toEqual(full)
+		expect(withSpark(full, book, family("Speed"), 3)).toHaveLength(TYPED_SPARKS_MAX)
+		expect(withSpark(full, book, family("Stamina"), 2)).toContain(202)
+		expect(withSpark(full, book, family("Speed"), null)).toHaveLength(TYPED_SPARKS_MAX - 1)
 	})
 })
 

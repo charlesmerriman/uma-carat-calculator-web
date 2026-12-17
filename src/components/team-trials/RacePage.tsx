@@ -33,6 +33,10 @@
  * it swaps the page for the board. The planner owns the URL; this component
  * only calls back.
  *
+ * EVERY COLUMN spans the same five rows of its grid (head, body, deck,
+ * parents, foot) through a subgrid, so in a row of columns the decks start on
+ * one line, the parents on another, and the feet share theirs (KitRows).
+ *
  * A PHONE (under 768px) shows one column at a time, the runners as tabs over
  * them. That is the stylesheet's doing (every column is in the markup, the
  * hidden ones `data-shown` absent), so nothing here reads the screen size at
@@ -73,7 +77,7 @@ import { gradeLabel } from "../../utils/veteranGrade"
 import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
 import { GoalChoice } from "./GoalChoice"
 import { Chip, GameButton } from "./gamePieces"
-import { PlanKit, PlannedRunnerColumn, RatingSum, StyleButtons, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
+import { KitRows, PlanKit, PlannedRunnerColumn, RatingSum, StyleButtons, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
@@ -534,7 +538,8 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					/>
 				)}
 
-				<RatingSum rules={rules} race={race} apt={apt} style={slot.style} score={score} label={countsTarget ? "Target" : "Evaluation"} />
+				{/* A counted target is the field above, so the sum starts from it; else from her evaluation's box. */}
+				<RatingSum rules={rules} race={race} apt={apt} style={slot.style} first={countsTarget ? undefined : { label: "Evaluation", score }} />
 				{/* With no score or target there is nothing to add up: no "0". */}
 				{score != null && (
 					<p className="g-total">
@@ -559,33 +564,33 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 						<Figures stats={stats} fires={fires} />
 					</>
 				)}
-				{subject.uma && (subject.plan || subject.kind === "plan") ? (
-					// Her plan's deck and parents, to edit. A bare plan slot starts empty, and its first edit makes the plan.
-					!subject.plan && full ? (
-						<p className="g-names">Plans full ({PLANS_PER_RACE})</p>
-					) : (
-						<PlanKit
-							book={book}
-							runner={subject.uma}
-							plan={subject.plan ?? { uma: slot.uma, style: slot.style, cards: [], parents: [] }}
-							cards={cards}
-							skillsById={skillsById}
-							refusal={refusal}
-							onEdit={onPlanEdit}
-						/>
-					)
-				) : (
-					subject.veteran && (
-						<DeckAndParents
-							veteran={subject.veteran}
-							byGameId={byGameId}
-							oshiIds={oshiIds}
-							// A stronger runner is retrained: her new deck and parents start as a copy of these.
-							onPlan={subject.kind === "stronger" && !full ? onPlanFrom : undefined}
-						/>
-					)
-				)}
 			</div>
+			{subject.uma && (subject.plan || subject.kind === "plan") ? (
+				// Her plan's deck and parents, to edit. A bare plan slot starts empty, and its first edit makes the plan.
+				!subject.plan && full ? (
+					<KitRows deck={<p className="g-names">Plans full ({PLANS_PER_RACE})</p>} />
+				) : (
+					<PlanKit
+						book={book}
+						runner={subject.uma}
+						plan={subject.plan ?? { uma: slot.uma, style: slot.style, cards: [], parents: [] }}
+						cards={cards}
+						skillsById={skillsById}
+						refusal={refusal}
+						onEdit={onPlanEdit}
+					/>
+				)
+			) : subject.veteran ? (
+				<DeckAndParents
+					veteran={subject.veteran}
+					byGameId={byGameId}
+					oshiIds={oshiIds}
+					// A stronger runner is retrained: her new deck and parents start as a copy of these.
+					onPlan={subject.kind === "stronger" && !full ? onPlanFrom : undefined}
+				/>
+			) : (
+				<KitRows />
+			)}
 			<footer className="g-lane__foot">
 				<GameButton icon={ArrowLeftRight} go small onClick={onPick}>
 					{subject.kind === "plan" ? "Link a veteran" : "Change veteran"}
@@ -649,8 +654,8 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnp
 					</div>
 				</div>
 				<RunnerStatsLines stats={runner.stats} fires={fires} />
-				{runner.veteran && <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} />}
 			</div>
+			{runner.veteran ? <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} /> : <KitRows />}
 			<footer className="g-lane__foot">
 				<GameButton icon={PinOff} small onClick={onUnpin}>
 					Unpin
@@ -675,56 +680,65 @@ function DeckAndParents({ veteran, byGameId, oshiIds, onPlan }: {
 }) {
 	const detail = useVeteran(veteran.has_game_data ? veteran.id : null)
 	const game = useMemo(() => (detail.data ? readVeteranGame(detail.data.game_data, detail.data.sparks) : null), [detail.data])
-	let body: ReactNode
+	// Her deck, and her parents, as the column's two kit rows (KitRows).
+	let deck: ReactNode = null
+	let parents: ReactNode = null
 	// Nothing on record draws nothing: an empty space says it (no "Deck" heading over a blank).
-	if (!veteran.has_game_data) body = null
-	else if (detail.isError) body = <p className="g-names">Didn&apos;t load</p>
+	if (!veteran.has_game_data) deck = null
+	else if (detail.isError) deck = <p className="g-names">Didn&apos;t load</p>
 	// Still on its way. Once it is in, a record with no game object (an import may carry
 	// none: the API takes `game_data: null`) has nothing to draw and says so, never spins.
 	else if (!detail.data) {
-		body = (
+		deck = (
 			<p className="g-names g-loading" role="status">
 				<Loader2 aria-hidden="true" />
 				Loading…
 			</p>
 		)
-	} else if (!game) body = null
-	else {
-		body = (
-			<>
-				{game.deck.length > 0 && <TrainingDeck deck={game.deck} byGameId={byGameId} />}
-				{game.parents.length > 0 && (
-					<>
-						<h3 className="g-sub">Parents</h3>
-						<div className="g-kin__parents">
-							{game.parents.map((parent) => (
-								<ParentCard key={parent.position} parent={parent} byGameId={byGameId} oshiIds={oshiIds} />
-							))}
-						</div>
-					</>
-				)}
-			</>
-		)
+	} else if (game) {
+		// A record with no game object has nothing to draw (deck and parents stay null).
+		if (game.deck.length > 0) deck = <TrainingDeck deck={game.deck} byGameId={byGameId} />
+		if (game.parents.length > 0) {
+			parents = (
+				<div className="g-kin__parents">
+					{game.parents.map((parent) => (
+						<ParentCard key={parent.position} parent={parent} byGameId={byGameId} oshiIds={oshiIds} />
+					))}
+				</div>
+			)
+		}
 	}
 	// Offered once her record is in (or she has none), so the copy is never of a deck still loading.
 	const ready = !veteran.has_game_data || detail.isError || Boolean(detail.data)
+	// The Collection's pieces draw in the theme's colours; .g-kin points those at the game's palette.
 	return (
-		<>
-			{body && (
+		<KitRows
+			deck={
+				deck && (
+					<>
+						<h3 className="g-sub">Deck</h3>
+						<div className="g-kin">{deck}</div>
+					</>
+				)
+			}
+			parents={
 				<>
-					<h3 className="g-sub">Deck</h3>
-					{/* The Collection's pieces draw in the theme's colours; .g-kin points those at the game's palette. */}
-					<div className="g-kin">{body}</div>
+					{parents && (
+						<>
+							<h3 className="g-sub">Parents</h3>
+							<div className="g-kin">{parents}</div>
+						</>
+					)}
+					{onPlan && ready && (
+						<div className="g-center g-plannew">
+							<GameButton icon={Copy} small onClick={() => onPlan(game)}>
+								Plan new deck
+							</GameButton>
+						</div>
+					)}
 				</>
-			)}
-			{onPlan && ready && (
-				<div className="g-center g-plannew">
-					<GameButton icon={Copy} small onClick={() => onPlan(game)}>
-						Plan new deck
-					</GameButton>
-				</div>
-			)}
-		</>
+			}
+		/>
 	)
 }
 

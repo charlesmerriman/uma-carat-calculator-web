@@ -85,6 +85,9 @@ const SPARKS = (
 	[[1, "stat", "Speed"], [2, "stat", "Stamina"], [32, "aptitude", "Mile"], [104601, "unique", "Victory Cheer!"], [20036, "skill", "Straightaway Adept"]] as const
 ).flatMap(([family, kind, name]) => [1, 2, 3].map((stars) => ({ id: family * 100 + stars, kind, stars, name })))
 
+/** While set, GET /team-trials/sparks fails (a 500). */
+let sparksDown = false
+
 /** A veteran's game data, by her id, as GET /trained-umas/<id> serves it (not listed: a 404; null: an import with none). */
 let gameData: Record<number, Record<string, unknown> | null> = {}
 
@@ -104,10 +107,11 @@ beforeEach(() => {
 	writes = []
 	planGate = null
 	planRefusal = null
+	sparksDown = false
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
-		if (path.endsWith("/team-trials/sparks")) return json({ sparks: SPARKS })
+		if (path.endsWith("/team-trials/sparks")) return sparksDown ? json({ error: "Down" }, 500) : json({ sparks: SPARKS })
 		if (path.endsWith("/trained-umas")) return json(veterans)
 		const one = /\/trained-umas\/(\d+)$/.exec(path)
 		if (one && Number(one[1]) in gameData) {
@@ -994,6 +998,19 @@ describe("planned runners", () => {
 
 		await waitFor(() => expect(stars).toHaveTextContent("Speed6★Stamina3★Mile3★"))
 		await waitFor(() => expect(planPuts.at(-1)?.body.parents[1]).toEqual({ position: 2, uma: 3, trained_uma: null, sparks: [3203, 203, 10460103, 2003601] }), { timeout: 4000 })
+	})
+
+	it("opens a borrowed parent's spark window when the spark list didn't load, and says so", async () => {
+		sparksDown = true
+		const borrowed: TrialsPlannedRunner = { ...goldShip, parents: [{ position: 2, uma: 3, trained_uma: null }] }
+		saved = { ...lineup({}), planned_runners: [borrowed] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		fireEvent.click(within(bench).getByRole("button", { name: "Sparks of parent 2" }))
+		const sparkWindow = screen.getByRole("dialog", { name: "Smart Falcon's sparks" })
+		expect(within(sparkWindow).getByText("Loading…")).toBeInTheDocument()
+		// A 5xx is tried once more before it fails.
+		expect(await within(sparkWindow).findByText("Didn't load", {}, { timeout: 4000 })).toBeInTheDocument()
 	})
 
 	it("shows a refused plan's sentence in her column, and clears it once she saves", async () => {

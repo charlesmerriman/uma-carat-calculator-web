@@ -40,6 +40,13 @@ export interface SparkBook {
 	whites: SparkFamily[]
 }
 
+/**
+ * The most sparks one parent's list holds: the server's cap
+ * (TEAM_TRIALS_TYPED_SPARKS_MAX), so its raw "no more than 30 elements"
+ * never reaches the window.
+ */
+export const TYPED_SPARKS_MAX = 30
+
 /** The kinds an uma carries at most one of. */
 const ONE_EACH: ReadonlySet<SparkKind> = new Set(["stat", "aptitude", "unique"])
 /** The white kinds a player can type. The carnival bonus is an event's, and its rows share one name, so it is left out. */
@@ -95,6 +102,7 @@ export function sparkOf(ids: readonly number[] | undefined, family: number): num
  * Her sparks with `family` set to `stars`, or taken off with null. A stat,
  * aptitude or unique replaces the one of its kind she had (she carries one
  * each); a white replaces only itself. Ids the book doesn't know are kept.
+ * At TYPED_SPARKS_MAX a new spark is not added.
  */
 export function withSpark(ids: readonly number[] | undefined, book: SparkBook, family: SparkFamily, stars: 1 | 2 | 3 | null): number[] {
 	const one = ONE_EACH.has(family.kind)
@@ -103,7 +111,9 @@ export function withSpark(ids: readonly number[] | undefined, book: SparkBook, f
 		return !(one && book.byId.get(id)?.kind === family.kind)
 	})
 	const id = stars === null ? undefined : family.ids[stars]
-	return id === undefined ? kept : [...kept, id]
+	if (id === undefined) return kept
+	// A spark that would go past the cap is not added; a change of stars or a swap adds nothing.
+	return kept.length >= TYPED_SPARKS_MAX ? [...(ids ?? [])] : [...kept, id]
 }
 
 /** The white sparks whose name holds `query` (any case), at most `limit`, leaving out the ones she has. */
