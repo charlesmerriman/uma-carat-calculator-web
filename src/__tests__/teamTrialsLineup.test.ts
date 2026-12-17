@@ -245,6 +245,17 @@ describe("a slot that runs a planned runner", () => {
 			expect(plannedLetters(strongerPlan, started).turf).toBe(5)
 		})
 
+		it("counts her evaluation today at her veteran's letters when her plan has no target", () => {
+			// "No weaker than now": 10,000 today at Turf B, never 10,000 at the new career's Turf C.
+			const untargeted = { ...strongerPlan, target_score: null }
+			const book2 = { ...withPlan, plansByKey: plansByKey([untargeted]), lettersByPlan: new Map([["p-stronger", { ...ALL_A, turf: 5 }]]) }
+			expect(slotSubject(slot, book2).apt.turf).toBe(6)
+			expect(slotRating(RULES, slot, medium, book2, true)).toBe(9000)
+			// Off the Goal she is her veteran today whatever her plan says.
+			const started = { ...withPlan, lettersByPlan: new Map([["p-stronger", { ...ALL_A, turf: 5 }]]) }
+			expect(slotRating(RULES, slot, medium, started)).toBe(9000)
+		})
+
 		it("keeps her veteran's letters with no parent (her plan isn't in the letters)", () => {
 			// Her Turf B stands: 12,000 × 90%.
 			expect(slotSubject(slot, withPlan).apt.turf).toBe(6)

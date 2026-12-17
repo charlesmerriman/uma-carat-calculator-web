@@ -131,7 +131,10 @@ export interface SlotSubject {
 	/**
 	 * The letters every figure reads: the veteran's own; a plan's from
 	 * plannedLetters (her starting letters once a parent is picked); else the
-	 * outfit's.
+	 * outfit's. A Stronger runner whose plan has a target and a parent reads
+	 * the letters that new career starts with, since the target is that
+	 * career's figure; with no target she counts her evaluation today, at the
+	 * letters it was earned at (her veteran's).
 	 */
 	apt: Aptitudes
 	/** Her evaluation today, null for a plan and for a hand entry without one. */
@@ -152,18 +155,18 @@ export function slotSubject(slot: TrialsSlot, book: TrialsBook): SlotSubject {
 	const kind: SlotKind = !veteran ? "plan" : slot.retrain ? "stronger" : "veteran"
 	const score = veteran ? veteran.rank_score : null
 	const plan = slot.planned_runner != null ? book.plansByKey?.get(slot.planned_runner) : undefined
-	// A veteran keeps her real letters: her evaluation was earned at them. A
-	// Stronger runner whose slot runs a plan is a new career, so she counts the
-	// letters it starts with once a parent is picked (her finished ones may hold
-	// mid-career procs a new career can't count on; the owner, 2026-12-17), and
-	// keeps her veteran's with none, or while her parents' records load.
-	const apt =
-		veteran && kind === "stronger" && plan ? book.lettersByPlan?.get(plan.key) ?? veteran.apt
-		: veteran ? veteran.apt
-		: plan ? plannedLetters(plan, book)
-		: uma?.apt ?? BLANK_APTITUDES
 	// The plan owns the target (the server saves a linked slot's own as null).
 	const target = plan ? plan.target_score : slot.target_score
+	// A veteran keeps her real letters: her evaluation was earned at them. A
+	// Stronger runner whose slot runs a plan is a new career, and her target is
+	// that career's figure, so with a target she counts the letters it starts
+	// with once a parent is picked (her finished ones may hold mid-career procs
+	// a new career can't count on; the owner, 2026-12-17). With no parent, while
+	// her records load, or with no target (she then counts her evaluation today,
+	// goalScore), she keeps her veteran's: a score is never read at letters
+	// from another career.
+	const started = veteran && kind === "stronger" && plan && target != null ? book.lettersByPlan?.get(plan.key) : undefined
+	const apt = started ?? (veteran ? veteran.apt : plan ? plannedLetters(plan, book) : uma?.apt ?? BLANK_APTITUDES)
 	return {
 		kind,
 		uma,
@@ -184,7 +187,8 @@ export function slotRating(rules: TeamTrialsRules, slot: TrialsSlot | null, race
 	if (!slot) return 0
 	const subject = slotSubject(slot, book)
 	if (subject.kind === "veteran") return ratingOf(rules, subject.score, subject.apt, race, slot.style)
-	if (!withTargets) return subject.kind === "stronger" ? ratingOf(rules, subject.score, subject.apt, race, slot.style) : 0
+	// Off the Goal a stronger runner is her veteran today: her evaluation, at her veteran's letters.
+	if (!withTargets) return subject.kind === "stronger" ? ratingOf(rules, subject.score, subject.veteran?.apt ?? subject.apt, race, slot.style) : 0
 	return ratingOf(rules, subject.goalScore, subject.apt, race, slot.style)
 }
 
