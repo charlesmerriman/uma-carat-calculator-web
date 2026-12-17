@@ -40,21 +40,41 @@ function styleVar(style: RankedStyle): CSSProperties {
 }
 
 /**
- * The mark before a step: "≫" over "gap" in the brand gold for a clear gap,
- * "=" / "≥" over "level", "›" for an ordinary step. Where it sits is the
- * stylesheet's (pvp.css, "The style ranking"): on the line, a clear gap's in
- * the space between two boxes and the others on the edge between two steps;
- * on the phone's list, a gap's above its box, a level's on a line of its own,
- * an ordinary step's nowhere. Words for a screen reader either way.
+ * The four marks, drawn and not typed: one stroke for all of them, the same
+ * in every theme's display face (Winning Live's runs a quarter wider). In a
+ * 16-unit box: ">" then, "≫" a clear gap, "=" and "≥" about level. Typed,
+ * the old "›" came out half the size of the other three and read as a speck
+ * beside them (Henry, 2026-12-15).
  */
-function RankMark({ gap }: { gap: RankingStep["gap"] }) {
+const MARK_PATHS: Record<NonNullable<RankingStep["gap"]>, string> = {
+	">": "M6 3.5 10.5 8 6 12.5",
+	">>": "M3.5 3.5 8 8l-4.5 4.5M8.5 3.5 13 8l-4.5 4.5",
+	"=": "M4 5.75h8M4 10.25h8",
+	">=": "M4.5 2.5 11.5 6 4.5 9.5M4.5 13.25h7",
+}
+
+/**
+ * The mark before a step: "≫" over "gap" in the brand gold for a clear gap,
+ * "=" / "≥" for two steps about level, ">" for an ordinary step. Where it
+ * sits is the stylesheet's (pvp.css, "The style ranking"): a clear gap's in
+ * the space between two boxes; the others on the hairline between two steps,
+ * a disc on the line and, on the phone's list, a pill with a level's word (an
+ * ordinary step draws none there). Words for a screen reader either way.
+ */
+function RankMark({ gap }: { gap: NonNullable<RankingStep["gap"]> }) {
 	const big = gap === ">>"
 	const level = gap === "=" || gap === ">="
-	const glyph = big ? "≫" : gap === ">=" ? "≥" : gap === "=" ? "=" : "›"
 	const words = big ? "A clear gap, then" : level ? "Level with it" : "Then"
 	return (
-		<span className="pvp-rank__mark" data-kind={big ? "gap" : level ? "level" : "step"}>
-			<b aria-hidden="true">{glyph}</b>
+		<span
+			className="pvp-rank__mark"
+			data-kind={big ? "gap" : level ? "level" : "step"}
+			// On the line a level's disc has no room for its word, so a mouse gets it here.
+			title={level ? "About level" : undefined}
+		>
+			<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+				<path d={MARK_PATHS[gap]} />
+			</svg>
 			{(big || level) && <small aria-hidden="true">{big ? "gap" : "level"}</small>}
 			<span className="sr-only">{words}</span>
 		</span>
@@ -66,9 +86,10 @@ function RankMark({ gap }: { gap: RankingStep["gap"] }) {
  * 2026-12-15: the podium was clear but read as "vibecoded"; this says the
  * same with position). The rank is a numeral in ink, the style's colour only
  * where the site already puts it (its dot, or the name on a dark theme).
- * Steps that sit close share a box; a clear gap (">>") opens a new one. From
- * 40rem of room every step is one width on one line and the umas take their
- * size from it (pvp.css); narrower, the same boxes stack as a list.
+ * Steps that sit close share a box, a hairline between them with their mark
+ * on it; a clear gap (">>") opens a new one. From 40rem of room every step is
+ * one width on one line and the umas take their size from it (pvp.css);
+ * narrower, the same boxes stack as a list.
  *
  * A step for a style is a button to its tab; a word that names no style
  * (CM 20's "Blaze", CM 19's "C. Oguri") is a plain step, and ((Uma name))
@@ -158,7 +179,7 @@ function RankingLine({ guide, steps, active, onStyleChange, label = "Style ranki
 							data-end={closesBox ? "" : undefined}
 							data-gap={index > 0 && step.gap === ">>" ? "" : undefined}
 						>
-							{index > 0 && <RankMark gap={step.gap} />}
+							{index > 0 && <RankMark gap={step.gap ?? ">"} />}
 							{style ? (
 								<button
 									type="button"
