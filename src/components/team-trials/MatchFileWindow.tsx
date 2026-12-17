@@ -14,9 +14,10 @@
  * (TrialsPlanner `applyMatch`), so the Collection's import can do the first
  * without this window.
  *
- * With a folder already picked for CM Runs (services/replayFolder.ts) the
- * newest match in its `team_stadium` folder is one press away, no second
- * picker, and so is every match newer than the newest the account stored.
+ * With a folder already picked (the one Team Trials watches, else CM Runs';
+ * services/replayFolder.ts) the newest match in its `team_stadium` folder is
+ * one press away, no second picker, and so is every match newer than the
+ * newest the account stored.
  *
  * SEVERAL FILES AT ONCE (notes/team-trials-plan-2.md, PR 8). One file keeps
  * the view above. Two or more show a short list instead, and one Save stores
@@ -30,7 +31,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react"
 import { Check, FileUp, FolderOpen, FolderSync } from "lucide-react"
-import { canWatchFolder, folderPermission, listReplayFiles, savedFolder, teamStadiumFolderOf, type DirectoryHandle } from "../../services/replayFolder"
+import { TRIALS_FOLDER_KEY, canWatchFolder, folderPermission, listReplayFiles, savedFolder, teamStadiumFolderOf, type DirectoryHandle } from "../../services/replayFolder"
 import type { StoredMatch, TeamTrialsRules, TrialsWeeksPayload } from "../../types/teamTrials"
 import { formatDate } from "../../utils/dateFormat"
 import { hasMatchStamp, isTeamTrialsMatch, matchFileTime, readTeamTrialsMatch, type TrialsMatch } from "../../utils/gameImport/umadumpTeamTrials"
@@ -108,7 +109,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 	// follows whether the match is saved already: the stored list can land
 	// after the file is read.
 	const [ticks, setTicks] = useState<{ lineup: boolean; log: boolean | null; review: boolean }>({ lineup: true, log: null, review: true })
-	// The folder picked for CM Runs, when this browser kept its permission.
+	// The folder Team Trials watches, else the one picked for CM Runs, when this browser kept its permission.
 	const [folder, setFolder] = useState<DirectoryHandle | null>(null)
 	const inputId = useId()
 
@@ -122,8 +123,12 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 		let live = true
 		if (!canWatchFolder()) return
 		void (async () => {
-			const saved = await savedFolder()
-			if (saved && live && (await folderPermission(saved)) === "granted") setFolder(saved)
+			for (const saved of [await savedFolder(TRIALS_FOLDER_KEY), await savedFolder()]) {
+				if (saved && (await folderPermission(saved)) === "granted") {
+					if (live) setFolder(saved)
+					return
+				}
+			}
 		})()
 		return () => {
 			live = false
@@ -200,7 +205,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 		const matches = await teamStadiumFolderOf(folder)
 		const files = matches ? await listReplayFiles(matches).catch(() => []) : []
 		if (files.length === 0) {
-			setProblem("No match files in the folder you picked for CM Runs. Choose the file instead.")
+			setProblem("No match files in your umadump folder. Choose the file instead.")
 			return null
 		}
 		return files

@@ -31,6 +31,12 @@
  * ("Already saved", "All new matches"). The figures are worked out once here
  * (utils/teamTrialsStats.ts) and handed down; nothing below computes them.
  *
+ * WATCHING THE MATCH FOLDER (hooks/useTrialsFolderWatch.ts) runs here, not in
+ * a tab, so new matches are stored whichever tab is open; its one control is
+ * in the bar, beside the save state, on every tab (TrialsBar.tsx). The board's
+ * tools row has no room for a fourth button: it would cover the title on a
+ * phone and the Team Rank crest on a wide screen.
+ *
  * Every edit is a function from lineup to lineup (utils/teamTrialsLineup.ts);
  * this component only holds what is open and hands the result to the saver.
  */
@@ -38,6 +44,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowLeftRight, CalendarDays, ChartColumn, ChevronsUp, ClipboardCheck, Copy, Dumbbell, FileUp, Undo2, Users } from "lucide-react"
+import { useTrialsFolderWatch } from "../../hooks/useTrialsFolderWatch"
 import { useTrialsMatchFile } from "../../hooks/useTrialsMatchFile"
 import type { TrialsChange, TrialsLineups } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
@@ -174,6 +181,10 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 
 	// A read match file: what the device remembers of it, and what a Save does.
 	const matchFile = useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, onLineup })
+
+	// New match files in the player's umadump folder, stored as they land (the header comment).
+	const importKeys = useMemo(() => new Set(matchFile.matchBook.veteransByKey.keys()), [matchFile.matchBook])
+	const watch = useTrialsFolderWatch({ rules, importKeys, store: matchFile.storeWatched })
 
 	const found = useMemo(
 		() => findings({ rules, races, perRace, book, skillsById, lastMatch: matchFile.forAce }),
@@ -351,6 +362,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 				}
 				saveState={saveState}
 				hasLineup={hasLineup}
+				watch={watch}
 			/>
 			<div className={`${GAME_ROOT} g-page`}>
 				<TrialsTabs
