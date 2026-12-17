@@ -25,7 +25,7 @@ const blue = (name: string, stars: number): Spark => ({ id: 100 + stars, kind: "
 
 /** A linked parent: her own sparks, then her two parents'. */
 const parent = (own: Spark[], first: Spark[] = [], second: Spark[] = []) =>
-	legacyOf({ sparks: own, parents: [{ position: 11, cardId: null, grade: null, sparks: first, grandparents: [] }, { position: 12, cardId: null, grade: null, sparks: second, grandparents: [] }] })
+	legacyOf({ sparks: own, parents: [{ position: 11, cardId: null, grade: null, sparks: first, saddles: null, grandparents: [] }, { position: 12, cardId: null, grade: null, sparks: second, saddles: null, grandparents: [] }] })
 
 const letters = (apt: Partial<Aptitudes>): Aptitudes => ({
 	turf: null, dirt: null, short: null, mile: null, medium: null, long: null, front: null, pace: null, late: null, end: null, ...apt,
