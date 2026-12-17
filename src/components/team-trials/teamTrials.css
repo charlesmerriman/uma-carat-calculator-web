@@ -507,12 +507,8 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-style[aria-pressed="true"] { border-color: #5db60a; background: #f2fbdd; box-shadow: 0 0 0 2px #c4ec86; }
 .g-field { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.6rem; font-size: 0.86rem; font-weight: 900; white-space: nowrap; }
 .g-field small { margin-right: auto; font-size: 0.76rem; font-weight: 800; color: var(--ink-2); }
-.g-field__set { display: flex; gap: 0.35rem; }
-.g-field__set .g-input { padding: 0 0.3rem; }
-.g-field__set label { display: flex; align-items: center; gap: 0.25rem; font-size: 0.76rem; color: var(--ink-2); }
 .g-input { min-height: 2.2rem; padding: 0 0.6rem; border-radius: 10px; border: 2px solid #cfc9dd; background: #fff; font: inherit; font-weight: 800; font-size: 0.88rem; color: var(--ink); }
 .g-field .g-input { width: 7rem; text-align: right; }
-.g-field__set .g-input { width: auto; }
 .g-input:focus { outline: none; border-color: #5db60a; }
 .g-tick { display: flex; align-items: center; gap: 0.5rem; margin-right: auto; font-size: 0.88rem; font-weight: 900; }
 .g-tick input { width: 1.15rem; height: 1.15rem; accent-color: #5db60a; flex: none; }
@@ -904,7 +900,6 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane .g-seg--fill button { white-space: normal; line-height: 1.15; min-height: 2.5rem; }
 .g-lane .g-field { flex-wrap: wrap; row-gap: 0.4rem; white-space: normal; }
 .g-lane .g-field > .g-input { width: 6.5rem; margin-left: auto; }
-.g-lane .g-field__set { flex-wrap: wrap; gap: 0.35rem; margin-left: auto; }
 .g-lane .g-lines--offer li > small { width: 5.4rem; }
 .g-lane__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.45rem; margin-top: auto; padding: 0.6rem 0.7rem 0.75rem; background: #f1eef8; border-top: 2px solid var(--lav-line); }
 
