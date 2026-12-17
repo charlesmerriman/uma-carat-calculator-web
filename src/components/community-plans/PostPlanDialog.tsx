@@ -65,6 +65,7 @@ import {
 	type PlanPost,
 	type PlanSpending,
 	type PlanStrategy,
+	type PlanSticker,
 	type PlanSweat,
 	type PlanVisibility,
 } from "../../types/gallery"
@@ -156,6 +157,7 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 	const [about, setAbout] = useState(initial?.strategy ?? "")
 	const [spending, setSpending] = useState<PlanSpending | "">(initial?.spending ?? "")
 	const [sweat, setSweat] = useState<PlanSweat | "">(initial?.sweat ?? "")
+	const [sticker, setSticker] = useState<PlanSticker | "">(initial?.sticker ?? "")
 	const [strategies, setStrategies] = useState<PlanStrategy[]>(initial?.strategies ?? [])
 	// Unticked on every open: see the header.
 	const [includeNotes, setIncludeNotes] = useState(false)
@@ -203,6 +205,7 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 			strategy: about.trim(),
 			spending,
 			sweat,
+			sticker,
 			strategies,
 			include_notes: includeNotes,
 			include_income: includeIncome,
@@ -357,6 +360,21 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 			{/* One box per line: "Orca - Discounted packs only" is wider than half
 			    of the dialog's 32rem, and a closed select cuts its text off. */}
 			<div className="grid gap-3">
+				{/* What the post is for; the labels come from the feed's filters,
+				    and an API older than stickers sends none, so no field. */}
+				{choices.stickers && (
+					<label className="flex flex-col gap-1">
+						Sticker (optional)
+						<select value={sticker} onChange={(change) => setSticker(change.target.value as PlanSticker | "")} className={FIELD}>
+							<option value="">None</option>
+							{choices.stickers.map((choice) => (
+								<option key={choice.value} value={choice.value}>
+									{choice.label}
+								</option>
+							))}
+						</select>
+					</label>
+				)}
 				<label className="flex flex-col gap-1">
 					Spending level (optional)
 					<select value={spending} onChange={(change) => setSpending(change.target.value as PlanSpending | "")} className={FIELD}>

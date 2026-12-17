@@ -1,18 +1,20 @@
 /**
  * The small pieces the gallery's feed, post panel and comments share: who
- * posted (picture, name, tier chip), the upvote, an uma's picture and style,
- * and a read-only team.
+ * posted (picture, name, tier chip), the upvote, the Save button, an uma's
+ * picture and style, and a read-only team.
  */
 
-import { useState, type ReactNode } from "react"
-import { ArrowBigDown, ArrowBigUp, Heart } from "lucide-react"
+import { useState, type CSSProperties, type ReactNode } from "react"
+import { ArrowBigDown, ArrowBigUp, Bookmark, Heart } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar } from "../../account/Avatar"
 import { STYLE_LABELS } from "../../../utils/pvpGuide"
 import { PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../../utils/pvpTeams"
 import { posterName, splitText } from "../../../utils/galleryText"
-import { failureText, useGalleryVote } from "../../../services/galleryQueries"
+import { failureText, useGallerySave, useGalleryVote } from "../../../services/galleryQueries"
+import { ACTION_BUTTON } from "./galleryStyles"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
+import { useAccount } from "../../../services/AuthContext"
 import { useOshiIds } from "../../../hooks/useOshiIds"
 import { FramedUma } from "../../FramedUma"
 import { Link } from "react-router-dom"
@@ -126,18 +128,16 @@ export function UmaPortrait({ uma, className, frame = true }: {
 	)
 }
 
-/** An uma's running style, and the guides' red "D" beside it when she is the team's debuffer. */
+/**
+ * An uma's running style as a dot in the style's colour and the word (the
+ * 2026-12-15 restyle: colour as a dot, never a filled chip), and the guides'
+ * red "D" beside it when she is the team's debuffer.
+ */
 export function StyleChip({ style, debuffer = false }: { style: MemberStyle; debuffer?: boolean }) {
-	const chip = (
-		<span className="rounded-full bg-gray-700 px-2 py-0.5 text-[11px] font-medium text-gray-200">
-			{STYLE_LABELS[style]}
-		</span>
-	)
-	if (!debuffer) return chip
 	return (
-		<span className="flex items-center gap-1">
-			{chip}
-			<DebufferMark />
+		<span className="pvp-style" style={{ "--style-color": `var(--color-style-${style})` } as CSSProperties}>
+			{STYLE_LABELS[style]}
+			{debuffer && <DebufferMark />}
 		</span>
 	)
 }
@@ -217,6 +217,53 @@ export function GalleryVote({ post, layout }: { post: GalleryRowBase; layout: "c
 			{number}
 			{arrow("down")}
 		</span>
+	)
+}
+
+/**
+ * Save the open post, to find it again on the account page (Daptrius's ask,
+ * notes/saved-posts-plan.md). On the open post's action row only, before Copy
+ * link, for every kind and your own posts too. A guest is asked to sign in.
+ * Nothing shows how many people saved a post: a save is the saver's alone.
+ * An API older than saves sends no `my_save`, and gets no button.
+ */
+export function SaveButton({ post }: { post: GalleryRowBase }) {
+	const save = useGallerySave()
+	const { prompt } = useSignInPrompt()
+	if (post.my_save === undefined) return null
+	const saved = post.my_save === true
+
+	const press = () => {
+		if (post.my_save === null) {
+			prompt("Sign in to save posts.")
+			return
+		}
+		save.mutate(
+			{ publicId: post.public_id, save: !saved },
+			{ onError: (error) => toast.error(failureText(error, "That didn't save. Try again in a moment.")) }
+		)
+	}
+
+	return (
+		<button type="button" aria-pressed={saved} disabled={save.isPending} onClick={press} className={ACTION_BUTTON}>
+			<Bookmark className={`h-4 w-4 ${saved ? "fill-current text-brand" : ""}`} aria-hidden="true" />
+			{saved ? "Saved" : "Save"}
+		</button>
+	)
+}
+
+/**
+ * The way to your saved posts from a gallery's header: the account page's
+ * Saved tab. Signed in only (a guest has nothing saved).
+ */
+export function SavedLink({ className = ACTION_BUTTON }: { className?: string }) {
+	const { isLoggedIn } = useAccount()
+	if (!isLoggedIn) return null
+	return (
+		<Link to="/account?posts=saved" className={className}>
+			<Bookmark className="h-4 w-4" aria-hidden="true" />
+			Saved
+		</Link>
 	)
 }
 

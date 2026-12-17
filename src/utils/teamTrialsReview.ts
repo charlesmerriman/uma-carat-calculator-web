@@ -154,3 +154,15 @@ export function matchReview(match: TrialsMatch, book: ReviewBook): ReviewRow[] {
 		.flatMap((race) => race.runners.map((runner, index) => reviewRunner(runner, trialsRace(race.key), index, race.replay, book)))
 		.sort((a, b) => a.runner.total - b.runner.total)
 }
+
+/**
+ * The one runner who wears the MVP medal: the most points as the game shows
+ * them (`runner.total`, the sum of her score lines). Exactly one, so a tie
+ * goes to the last of the tied rows, the one the lowest-first list shows
+ * highest. A match where nobody scored marks nobody.
+ */
+export function topScorer(rows: ReviewRow[]): ReviewRow | null {
+	let best: ReviewRow | null = null
+	for (const row of rows) if (row.runner.total > 0 && (!best || row.runner.total >= best.runner.total)) best = row
+	return best
+}

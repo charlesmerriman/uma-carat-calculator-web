@@ -2,6 +2,8 @@ import "./App.css"
 import "./encyclopedia.css"
 // The Rankings page's own rules, on top of the Encyclopedia's look it reuses.
 import "./rankings.css"
+// The PvP guide's own rules (the 2026-12-15 restyle).
+import "./pvp.css"
 // The Timeline's own rules. Before the themes, so a theme's shape rules still win.
 import "./timeline.css"
 // Last on purpose: the palette themes' shape rules outrank App.css by order.

@@ -94,7 +94,7 @@ const CardListBody = () => {
 	const cards = useMemo(
 		() => (catalogue.status === "ready"
 			? sortList(
-				filterCards(catalogue.catalogue.support_cards, query, types, rarities, where)
+				filterCards(catalogue.catalogue.support_cards, query, types, rarities, where, catalogue.catalogue.character_nicknames)
 					.filter((card) => ownedMatches(showOwned ? ownedFilter : "all", owned.cards, card.id)),
 				// Until the effects land, "By effect" keeps name order.
 				sort === "effect" ? "name" : sort,

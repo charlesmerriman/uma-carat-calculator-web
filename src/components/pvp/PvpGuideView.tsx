@@ -17,7 +17,7 @@
 
 import { Link } from "react-router-dom"
 import { useSkillsPreview } from "../../hooks/useSkillsPreview"
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { Construction, Eye, Layers } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { MarkdownContent } from "../info/MarkdownContent"
@@ -25,10 +25,11 @@ import { GuideComments } from "./GuideComments"
 import { useIsCommunityGuide } from "./communityGuideContext"
 import { GuideBand } from "./GuideBand"
 import { AllStylesPreview } from "./AllStylesPreview"
-import { HEADING, PARAGRAPH, SECTION, SUBHEADING } from "./guideStyles"
-import { AlternateCard, AnyTypeLine, InlineNote, NoteOnlyTile, SkillCell, SkillMention, UmaMention, Stars, SupportTile, SwapInCard, UmaTile } from "./PvpTiles"
+import { CHAPTER, PARAGRAPH, SECTION } from "./guideStyles"
+import { AlternateCard, AnyTypeLine, InlineNote, NoteOnlyTile, SkillCell, SkillMention, UmaMention, SupportTile, SwapInCard, UmaTile } from "./PvpTiles"
 import { recalledDeckBudget, rememberDeckBudget } from "../../services/pvpPageMemory"
 import { parseSlotNote, type DeckStatType } from "../../utils/deckNotes"
+import { CardTypeTally } from "./CardTypeTally"
 import { SkillMentionsContext, UmaMentionsContext } from "./skillMentionsContext"
 import {
 	ALL_STYLES_LABEL,
@@ -42,7 +43,6 @@ import {
 	guideUmaAptitudes,
 	isAptitudeOnlyRole,
 	listWords,
-	layoutStarRows,
 	parseStyleRanking,
 	pickStyle,
 	skillsForPosition,
@@ -90,13 +90,6 @@ function byCategory(rows: PvpSkillRecommendation[]): Array<[PvpSkillCategory, Pv
 	]).filter(([, list]) => list.length > 0)
 }
 
-// A tier badge's weight: the first tier in brand, fading to grey by the last.
-function tierBadgeClass(tier: number): string {
-	if (tier === 0) return "border-brand/50 text-brand"
-	if (tier <= 2) return "border-gray-600 text-gray-300"
-	return "border-gray-700 text-gray-500"
-}
-
 /**
  * Skill rows split by type, as the guide has always shown them (Henry,
  * 2026-10-23: "I don't want them to be combined"), each type's tiers a row:
@@ -104,6 +97,9 @@ function tierBadgeClass(tier: number): string {
  * in a grid (SkillCell). A long tier wraps under its own badge; before, the
  * wrapped chips sat on a line with no badge and read as untiered. Untiered
  * skills (greens, every sheet-era guide) are the grid with no badge column.
+ * A tier's weight (pvp.css, "Skill tiers"): its plate on a gold ramp, T0 in
+ * gold with its row lightly tinted, T1 pale gold, T2 a gold edge, T3 and T4
+ * plain (the team liked these, 2026-12-15).
  *
  * Cells are at least 9.5rem wide, 13rem once the list has 32rem to itself:
  * two columns in the side column and on a phone, three or four in a style
@@ -118,14 +114,8 @@ function SkillCategories({ rows }: { rows: PvpSkillRecommendation[] }) {
 					<h5 className="text-xs font-semibold uppercase tracking-wide text-gray-400">{CATEGORY_LABELS[category]}</h5>
 					<div className="mt-1.5 flex flex-col gap-1.5">
 						{groupSkillsByTier(list).map((group, index) => (
-							<div key={index} className={group.tier === null ? "" : "grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-1.5"}>
-								{group.tier !== null && (
-									<div className="flex h-10 items-center">
-										<span className={`rounded border bg-gray-900 px-1.5 py-0.5 text-xs font-bold ${tierBadgeClass(group.tier)}`}>
-											{tierLabel(group.tier)}
-										</span>
-									</div>
-								)}
+							<div key={index} className={group.tier === null ? "" : "pvp-tierrow"} data-tier={group.tier ?? undefined}>
+								{group.tier !== null && <span className="pvp-tierrow__plate">{tierLabel(group.tier)}</span>}
 								<div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-1.5 @lg:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]">
 									{group.skills.map((row) => (
 										<SkillCell key={`${row.style}-${row.skill.id}-${row.order}`} skill={row.skill} note={row.note} />
@@ -144,7 +134,7 @@ function SkillCategories({ rows }: { rows: PvpSkillRecommendation[] }) {
 function RecommendedSkills({ rows }: { rows: PvpSkillRecommendation[] }) {
 	return (
 		<section aria-label="Recommended skills">
-			<h4 className={SUBHEADING}>Recommended skills</h4>
+			<h4 className={CHAPTER} data-chapter="Skills">Recommended skills</h4>
 			<SkillCategories rows={rows} />
 		</section>
 	)
@@ -165,9 +155,11 @@ function changeLine(change: DeckChange): string {
  * budget control above already names the one deck on screen. `change`: what it
  * changes from the deck before it in the ladder.
  */
-function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
+function DeckGrid({ deck, showLabel, tools, change, scenarioName, onUse }: {
 	deck: PvpDeck
 	showLabel: boolean
+	/** The card-type tally and "Use this deck" on the deck's own line (All); otherwise the tray's header carries them. */
+	tools: boolean
 	change: DeckChange | undefined
 	scenarioName: string | null
 	/** "Use this deck": hands it to My team. None where My team is closed to the reader. */
@@ -193,14 +185,15 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 	const motionFor = (seconds: number, delay = 0) => ({ duration: reduceMotion ? 0 : seconds, delay: reduceMotion ? 0 : delay, ease: "easeOut" as const })
 	return (
 		<div className="pt-3">
-			{(showLabel || deck.note) && (
-				<div className="flex flex-wrap items-baseline gap-2">
+			{(showLabel || deck.note || tools) && (
+				<div className="flex flex-wrap items-center gap-2">
 					{showLabel && (
 						<span className="rounded-full border border-brand/50 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
 							{deck.label}
 						</span>
 					)}
 					{deck.note && <InlineNote text={deck.note.replace(/==/g, "")} className="text-xs text-gray-400" />}
+					{tools && <DeckTools deck={deck} onUse={onUse} />}
 				</div>
 			)}
 			{/* Keyed by deck, so the line fades in anew with each budget. */}
@@ -215,14 +208,17 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 					{changeLine(change)}
 				</motion.p>
 			)}
-			{/* Rows sit 1rem apart, and the grid 1rem below the label: room for the
-			    borrow tab, which peeks out above its card. Six a row only when the
-			    pane has room (a container query on StylePane): a style's box on the
-			    All tab is half the width, where six cards were about 55px and their
-			    notes ran into each other (2026-10-23). */}
+			{/* Each card is a section of its own (the 2026-12-15 restyle; the team
+			    liked a section per card), with no type label over it: the card's
+			    frame already names its type. Rows sit 1rem apart and the grid 1rem
+			    below the label: room for the borrow plate on a section's top edge.
+			    Six a row only when the pane has room (a container query on
+			    StylePane): on a phone, or a style's half-width box on the All tab,
+			    six cards were about 55px and their notes ran into each other
+			    (2026-10-23). */}
 			{/* relative: popLayout lifts a leaving card out of the grid to its
 			    last spot, measured against this box, while the rest move up. */}
-			<div className="relative mt-4 grid max-w-3xl grid-cols-3 gap-x-2 gap-y-4 @2xl:grid-cols-6">
+			<div className="relative mt-4 grid max-w-5xl grid-cols-3 gap-x-2 gap-y-4 @2xl:grid-cols-6 @2xl:gap-x-3">
 				<AnimatePresence initial={false} mode="popLayout">
 				{[1, 2, 3, 4, 5, 6].map((number) => {
 					const [main, ...alternates] = slots.get(number) ?? []
@@ -245,16 +241,18 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 							animate={{ opacity: 1, scale: 1, transition: motionFor(0.2, 0.12) }}
 							exit={{ opacity: 0, scale: 0.9, transition: motionFor(0.15) }}
 							transition={{ layout: motionFor(0.3) }}
-							className="flex min-w-0 flex-col gap-1"
+							className={`flex min-w-0 flex-col gap-1 ${main ? "pvp-slot" : ""}`}
+							data-borrow={main?.is_borrow ? "" : undefined}
 						>
+							{main?.is_borrow && <span className="pvp-slot__borrow">Borrow</span>}
 							{main ? (
 								main.support_card ? (
-									<SupportTile card={main.support_card} note={main.note} borrow={main.is_borrow} scenarioName={scenarioName} limitBreak={main.limit_break ?? null} />
+									<SupportTile card={main.support_card} note={main.note} slot scenarioName={scenarioName} limitBreak={main.limit_break ?? null} />
 								) : (
-									<NoteOnlyTile note={main.note} borrow={main.is_borrow} />
+									<NoteOnlyTile note={main.note} />
 								)
 							) : (
-								<div className="aspect-square w-full rounded-lg border border-dashed border-gray-700" aria-hidden="true" />
+								<div className="aspect-[3/4] w-full rounded-lg border border-dashed border-gray-700" aria-hidden="true" />
 							)}
 							{shownAlternates.map((alt, index) => (
 								<AlternateCard key={index} card={alt.support_card} note={alt.note} />
@@ -267,20 +265,33 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 				})}
 				</AnimatePresence>
 			</div>
+		</div>
+	)
+}
+
+/**
+ * The deck's card-type tally (CardTypeTally, its main cards, not the "or"s),
+ * then "Use this deck", as a tint and an edge.
+ */
+function DeckTools({ deck, onUse }: { deck: PvpDeck; onUse?: () => void }) {
+	// A slot's first row is its card, the rest its alternatives (as DeckGrid reads them).
+	const mains = new Map<number, PvpDeckSlot>()
+	for (const row of deck.slots) if (!mains.has(row.slot)) mains.set(row.slot, row)
+	return (
+		<div className="pvp-decktools">
+			<CardTypeTally types={[...mains.values()].map((row) => row.support_card?.card_type)} />
 			{onUse && (
-				<div className="mt-3 flex max-w-3xl justify-end">
-					<button
-						type="button"
-						onClick={onUse}
-						// The visible words first, so a voice command saying them works;
-						// the deck's label tells the buttons apart under All.
-						aria-label={deck.label ? `Use this deck (${deck.label})` : undefined}
-						className="inline-flex items-center gap-1.5 rounded-lg border border-brand/50 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand/20"
-					>
-						<Layers className="h-3.5 w-3.5" aria-hidden="true" />
-						Use this deck
-					</button>
-				</div>
+				<button
+					type="button"
+					onClick={onUse}
+					// The visible words first, so a voice command saying them works;
+					// the deck's label tells the buttons apart under All.
+					aria-label={deck.label ? `Use this deck (${deck.label})` : undefined}
+					className="pvp-use inline-flex items-center gap-1.5 rounded-lg border border-brand/50 bg-brand/10 font-semibold text-brand transition hover:bg-brand/20"
+				>
+					<Layers className="h-4 w-4" aria-hidden="true" />
+					Use this deck
+				</button>
 			)}
 		</div>
 	)
@@ -298,19 +309,19 @@ function DeckGrid({ deck, showLabel, change, scenarioName, onUse }: {
 function SwapInRow({ deck, scenarioName }: { deck: PvpDeck; scenarioName: string | null }) {
 	const rows = [...deck.slots].sort((a, b) => a.slot - b.slot || a.order - b.order)
 	return (
-		<section aria-label={deck.label || "Swap-ins"} className="mt-4 rounded-xl border border-gray-700 bg-gray-900 p-3">
+		<section aria-label={deck.label || "Swap-ins"} className="pvp-mentions">
 			<div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-				{deck.label && <h5 className="text-sm font-semibold text-gray-200">{deck.label}</h5>}
+				{deck.label && <h5 className="font-display text-base font-extrabold text-gray-50">{deck.label}</h5>}
 				{deck.note && <InlineNote text={deck.note.replace(/==/g, "")} className="text-xs text-gray-400" />}
 			</div>
-			{/* A grid of at least 6.25rem a card: three abreast on a phone, where
-			    a fixed width fitted two. */}
-			<div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-2.5 gap-y-3">
+			{/* Each card a small section of its own, a fixed 7.75rem wide; on a
+			    phone a grid of at least 6.25rem, three abreast (pvp.css). */}
+			<div className="pvp-mentions__grid">
 				{rows.map((row, index) =>
 					row.support_card ? (
 						<SwapInCard key={index} card={row.support_card} note={row.note} scenarioName={scenarioName} limitBreak={row.limit_break ?? null} />
 					) : (
-						<div key={index} className="flex items-center justify-center rounded-lg border border-dashed border-gray-600 p-1 text-center text-[11px] text-gray-300">
+						<div key={index} className="pvp-mention flex items-center justify-center text-center text-[11px] text-gray-300">
 							<InlineNote text={row.note.replace(/==/g, "")} />
 						</div>
 					)
@@ -353,6 +364,9 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	const shown = showAll ? ladder : picked ? [picked] : []
 	const changes = deckChanges(ladder)
 	const everyDeck = cardsInEveryDeck(ladder)
+	// The scenario is named by the event's name (EventHeader); here, where the
+	// Link tags are, one line says what the tag means.
+	const linked = scenarioName !== null && decks.some((deck) => deck.slots.some((row) => parseSlotNote(row.note).scenarioLink))
 	const transition = { duration: reduceMotion ? 0 : 0.28, ease: "easeOut" as const }
 	// The deck last shown on its own holds one fixed key ("one"), so a budget
 	// switch keeps its box and only the cards inside trade places (DeckGrid);
@@ -375,55 +389,67 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	if (!showAll && picked && picked.id !== anchorId) setAnchorId(picked.id)
 	const anchor = (showAll ? ladder.find((deck) => deck.id === anchorId) : picked) ?? picked
 	return (
-		<div>
-			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-				<h4 className={SUBHEADING}>Example decks</h4>
-				{ladder.length > 1 && (
-					<div role="group" aria-label="Deck budget" className="inline-flex flex-wrap gap-0.5 rounded-lg border border-gray-700 bg-gray-900 p-0.5">
-						{[...ladder.map((deck) => deck.label), ALL_DECKS].map((label, index) => {
-							const pressed = label === ALL_DECKS ? showAll : !showAll && (label === picked?.label) && index === ladder.indexOf(picked)
-							return (
-								<button
-									key={`${label}-${index}`}
-									type="button"
-									aria-pressed={pressed}
-									onClick={() => onBudget(label)}
-									className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
-										pressed ? "bg-gray-700 text-brand" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
-									}`}
-								>
-									{label || "Untitled"}
-								</button>
-							)
-						})}
-					</div>
+		<div className="pvp-decks">
+			{/* The decks in a tray of their own (the 2026-12-15 restyle): the
+			    heading, the budget tabs, and the deck on screen's card-type tally
+			    and "Use this deck" on one line, the cards below. Under All each
+			    deck carries its own tally and button. */}
+			<div className="pvp-tray">
+				<div className="pvp-tray__head">
+					<h4 className={CHAPTER} data-chapter="Decks">Example decks</h4>
+					{ladder.length > 1 && (
+						<div role="group" aria-label="Deck budget" className="pvp-budget">
+							{[...ladder.map((deck) => deck.label), ALL_DECKS].map((label, index) => {
+								const pressed = label === ALL_DECKS ? showAll : !showAll && (label === picked?.label) && index === ladder.indexOf(picked)
+								return (
+									<button
+										key={`${label}-${index}`}
+										type="button"
+										aria-pressed={pressed}
+										onClick={() => onBudget(label)}
+									>
+										{label || "Untitled"}
+									</button>
+								)
+							})}
+						</div>
+					)}
+					{!showAll && picked && <DeckTools deck={picked} onUse={onUseDeck && (() => onUseDeck(picked))} />}
+				</div>
+				{everyDeck.length > 0 && (
+					<p className="mt-2 text-[13px] leading-snug text-gray-400">
+						<span className="font-semibold text-gray-200">In every {STYLE_LABELS[style]} deck:</span>{" "}
+						{listWords(everyDeck.map((card) => card.name))}.
+					</p>
 				)}
+				{linked && (
+					<p className="mt-1.5 text-xs text-gray-400">
+						Cards marked{" "}
+						<span className="rounded bg-brand px-1 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-black">Link</span>{" "}
+						are linked to {scenarioName}.
+					</p>
+				)}
+				<AnimatePresence initial={false}>
+					{shown.map((deck) => (
+						<motion.div
+							key={deck === anchor ? "one" : deck.id}
+							initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+							animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
+							exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+							transition={transition}
+						>
+							<DeckGrid
+								deck={deck}
+								showLabel={showAll || ladder.length === 1}
+								tools={showAll}
+								change={showAll || deck !== ladder[0] ? changes.get(deck.id) : undefined}
+								scenarioName={scenarioName}
+								onUse={onUseDeck && (() => onUseDeck(deck))}
+							/>
+						</motion.div>
+					))}
+				</AnimatePresence>
 			</div>
-			{everyDeck.length > 0 && (
-				<p className="mt-2 text-[13px] leading-snug text-gray-400">
-					<span className="font-semibold text-gray-200">In every {STYLE_LABELS[style]} deck:</span>{" "}
-					{listWords(everyDeck.map((card) => card.name))}.
-				</p>
-			)}
-			<AnimatePresence initial={false}>
-				{shown.map((deck) => (
-					<motion.div
-						key={deck === anchor ? "one" : deck.id}
-						initial={{ height: 0, opacity: 0, overflow: "hidden" }}
-						animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
-						exit={{ height: 0, opacity: 0, overflow: "hidden" }}
-						transition={transition}
-					>
-						<DeckGrid
-							deck={deck}
-							showLabel={showAll || ladder.length === 1}
-							change={showAll || deck !== ladder[0] ? changes.get(deck.id) : undefined}
-							scenarioName={scenarioName}
-							onUse={onUseDeck && (() => onUseDeck(deck))}
-						/>
-					</motion.div>
-				))}
-			</AnimatePresence>
 			{swapIns.map((deck) => (
 				<SwapInRow key={deck.id} deck={deck} scenarioName={scenarioName} />
 			))}
@@ -431,91 +457,42 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	)
 }
 
-// A tile is at least 6.5rem: three abreast on a phone, where 7.5rem fitted
-// two. The tiles share the pane's width as the old auto-fill grid's 1fr
-// columns did, so they are the size they were. Between two groups on a row,
-// at least UMA_GROUP_GAP (a little more than between tiles, so the groups read
-// apart); a row shares out what it has left between its groups.
-const UMA_TILE_MIN = 104
-const UMA_TILE_GAP = 8
-const UMA_GROUP_GAP = 20
-
 /**
- * A style's umas under their stars headers, the groups packed into rows
- * (packStarRows): a group follows the one before it on the same row only when
- * all of it fits there, the least gap included (owner, 2026-10-24; a group a
- * row each left most of a wide pane empty). The first row's room over is
- * shared out evenly, at its edges as between its groups, and its edges hold
- * for every row (layoutStarRows; moved out only where a later row needs more
- * room): a later row starts at the same left and, with several groups,
- * reaches the same right (space-between inside them). A lone group on a later
- * row sits at the left edge. The header sits over the group's first tile; a
- * group that wraps carries no header on its later rows.
- *
- * The pane is measured, since whether a group fits depends on how many tiles
- * a row holds. Measured before paint (useLayoutEffect), so the rows never
- * jump; with no ResizeObserver (jsdom) or no width yet, one tile a row.
+ * A style's umas by stars, each tier a plate over its tiles (the 2026-12-15
+ * restyle; the team: the plates "fix the gaps"). The tiers sit side by side
+ * and wrap, a tier's own tiles wrapping under its plate when it has more than
+ * a row holds; the tiles are one size, three abreast on a phone (pvp.css,
+ * "Recommended umas"). A tier with no stars gets no plate, but keeps the
+ * plate's height beside tiers that have one, so every tile starts level.
  */
-function UmaStarRows({ groups, renderTile }: {
+function UmaTiers({ groups, renderTile }: {
 	groups: Array<{ stars: number; rows: PvpUmaRecommendation[] }>
 	renderTile: (row: PvpUmaRecommendation) => ReactNode
 }) {
-	const boxRef = useRef<HTMLDivElement>(null)
-	const [width, setWidth] = useState(0)
-	useLayoutEffect(() => {
-		const box = boxRef.current
-		if (!box) return
-		const measure = () => setWidth(box.clientWidth)
-		measure()
-		if (typeof ResizeObserver === "undefined") return
-		const observer = new ResizeObserver(measure)
-		observer.observe(box)
-		return () => observer.disconnect()
-	}, [])
-	const columns = Math.max(1, Math.floor((width + UMA_TILE_GAP) / (UMA_TILE_MIN + UMA_TILE_GAP)))
-	// The tile the 1fr columns would make; unmeasured, the least one.
-	const tile = width > 0 ? Math.floor(((width - (columns - 1) * UMA_TILE_GAP) / columns) * 100) / 100 : UMA_TILE_MIN
-	const measures = { width, tile, gap: UMA_TILE_GAP, groupGap: UMA_GROUP_GAP }
-	// The first row's edges, kept by every row (layoutStarRows): its room over
-	// shared out evenly, at the edges as between the groups.
-	const { rows, inset } = layoutStarRows(groups.map((group) => group.rows.length), measures)
+	const plated = groups.some((group) => group.stars > 0)
 	return (
-		<div ref={boxRef} className="mt-2 flex flex-col gap-3">
-			{rows.map((parts, index) => {
-				// Every part of a row keeps a header's height once any part has
-				// one, so the row's tiles stay level.
-				const headed = parts.some((part) => part.from === 0 && groups[part.group].stars > 0)
-				return (
-					<div
-						key={index}
-						className="flex"
-						style={{ paddingInline: inset, columnGap: UMA_GROUP_GAP, justifyContent: parts.length > 1 ? "space-between" : "flex-start" }}
-					>
-						{parts.map((part) => (
-							<div key={`${part.group}-${part.from}`} className="flex shrink-0 flex-col gap-1.5">
-								{headed && (
-									<div className="h-3">
-										{part.from === 0 && groups[part.group].stars > 0 && (
-											<div className="w-fit">
-												<Stars count={groups[part.group].stars} />
-											</div>
-										)}
-									</div>
-								)}
-								{/* flex-1 and a stretched wrapper per tile: every tile on the row
-								    is as tall as the tallest, so their note slots line up. */}
-								<div className="flex flex-1" style={{ gap: UMA_TILE_GAP }}>
-									{groups[part.group].rows.slice(part.from, part.from + part.count).map((row) => (
-										<div key={row.uma.id} className="flex" style={{ width: tile }}>
-											{renderTile(row)}
-										</div>
-									))}
-								</div>
+		<div className="pvp-tiers">
+			<div className="pvp-tiers__list">
+				{groups.map((group) => (
+					<div key={group.stars} className="pvp-tier" data-stars={group.stars}>
+						{group.stars > 0 ? (
+							<div className="pvp-tier__plate" role="img" aria-label={`${group.stars} of 5 stars`}>
+								<b aria-hidden="true">{group.stars}</b>
+								<span aria-hidden="true">{"\u2605".repeat(group.stars)}</span>
 							</div>
-						))}
+						) : (
+							plated && <div className="pvp-tier__plate" data-empty="" aria-hidden="true" />
+						)}
+						<div className="pvp-tier__tiles">
+							{group.rows.map((row) => (
+								<div key={row.uma.id} className="pvp-tier__cell">
+									{renderTile(row)}
+								</div>
+							))}
+						</div>
 					</div>
-				)
-			})}
+				))}
+			</div>
 		</div>
 	)
 }
@@ -534,9 +511,10 @@ function StylePane({ guide, style, budget, onBudget, event, onUseDeck }: {
 	// The position's own picks; the general ones are in the side column.
 	const skills = skillsForPosition(guide.skill_recommendations, style)
 	const decks = guide.decks.filter((row) => row.style === style)
-	// Every tile keeps a row for its note only when one of this style's umas
-	// has a note: the tiles stay one size, without an empty band under each.
-	const hasUmaNotes = umas.some((row) => row.note)
+	// Every tile keeps its foot strip only when one of this style's umas has
+	// something for it (a note, or her unique): the tiles stay one size,
+	// without an empty band under each.
+	const hasFoot = umas.some((row) => row.note || row.uma.unique)
 	// Each uma's letters for this course and style (null without aptitudes);
 	// the row shows on every tile once any of them has letters.
 	const letters = new Map(umas.map((row) => [row.uma.id, guideUmaAptitudes(row.uma.apt, event, style)]))
@@ -545,8 +523,8 @@ function StylePane({ guide, style, budget, onBudget, event, onUseDeck }: {
 		<div className="@container flex flex-col gap-4">
 			{umas.length > 0 && (
 				<div>
-					<h4 className={SUBHEADING}>Recommended umas</h4>
-					<UmaStarRows
+					<h4 className={CHAPTER} data-chapter="Umas">Recommended umas</h4>
+					<UmaTiers
 						groups={umasByStars(umas)}
 						renderTile={(row) => (
 							<UmaTile
@@ -558,8 +536,9 @@ function StylePane({ guide, style, budget, onBudget, event, onUseDeck }: {
 								role={letters.get(row.uma.id)?.length && isAptitudeOnlyRole(row.role) ? "" : row.role}
 								note={row.note}
 								showStars={false}
-								noteSlot={hasUmaNotes}
+								noteSlot={hasFoot}
 								aptitudes={hasLetters ? (letters.get(row.uma.id) ?? []) : null}
+								tier
 								className="w-full"
 							/>
 						)}
@@ -627,6 +606,61 @@ function StyleTabs({ styles, active, onChange, label, ranks }: {
 	)
 }
 
+/**
+ * The style's chapters (Umas, Skills, Decks) as links in the pinned style row
+ * (the 2026-12-15 restyle), the one the reader is in marked. Drawn only with
+ * room for them beside the tabs (pvp.css), so not on a phone. A chapter the
+ * style lacks gets no link. The headings carry `data-chapter`; found inside
+ * this style's pane, never by id, since a community guide can be on the page
+ * beside the site's.
+ */
+function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | null>; style: PvpStyleTab }) {
+	const navRef = useRef<HTMLElement>(null)
+	const [names, setNames] = useState<string[]>([])
+	const [at, setAt] = useState(-1)
+	useEffect(() => {
+		const pane = paneRef.current
+		if (!pane) return
+		const targets = [...pane.querySelectorAll<HTMLElement>("[data-chapter]")]
+		setNames(targets.map((heading) => heading.dataset.chapter ?? ""))
+		// The chapter the reader is in: the last whose heading has passed
+		// under the pinned row (with a little air, so a heading just landed
+		// on by a jump counts).
+		const spy = () => {
+			const line = (navRef.current?.closest(".pvp-stylerow")?.getBoundingClientRect().bottom ?? 0) + 48
+			let found = -1
+			targets.forEach((heading, index) => {
+				if (heading.getBoundingClientRect().top <= line) found = index
+			})
+			setAt(found)
+		}
+		spy()
+		const scroller = document.querySelector("[data-app-scroller]")
+		scroller?.addEventListener("scroll", spy, { passive: true })
+		window.addEventListener("scroll", spy, { passive: true })
+		return () => {
+			scroller?.removeEventListener("scroll", spy)
+			window.removeEventListener("scroll", spy)
+		}
+	}, [paneRef, style])
+	if (names.length === 0) return null
+	return (
+		<nav ref={navRef} aria-label="Jump to" className="pvp-jump">
+			<span className="pvp-jump__label" aria-hidden="true">Jump to</span>
+			{names.map((name, index) => (
+				<button
+					key={name}
+					type="button"
+					aria-current={index === at ? "location" : undefined}
+					onClick={() => paneRef.current?.querySelector<HTMLElement>(`[data-chapter="${name}"]`)?.scrollIntoView({ block: "start" })}
+				>
+					{name}
+				</button>
+			))}
+		</nav>
+	)
+}
+
 function StyleColumn({ guide, styles, style, onStyleChange, budget, onBudget, event, onUseDeck }: {
 	guide: PvpGuide
 	styles: Array<Exclude<PvpStyle, "everyone">>
@@ -642,20 +676,27 @@ function StyleColumn({ guide, styles, style, onStyleChange, budget, onBudget, ev
 	// style shows. The ranking only labels the tabs.
 	const ranking = parseStyleRanking(guide.style_ranking)
 	const shown = pickStyle(styles, style) ?? styles[0]
+	const paneRef = useRef<HTMLDivElement>(null)
+	// The style's colour for its chapter headings and the jump links' mark.
+	const chapterColour = shown === ALL_STYLES_TAB ? undefined : ({ "--ch": styleColor(shown) } as CSSProperties)
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			{/* Pinned under the View tabs while this style's column scrolls by
 			    (Daptrius, 2026-10-22). The opaque strip behind the tabs' own
-			    see-through box keeps the page from showing through it. */}
-			<div className="sticky top-(--pvp-below-tabs,0px) z-10 -mt-1 bg-gray-900 pt-1">
-				<StyleTabs styles={styleTabs(styles)} active={shown} onChange={onStyleChange} label="Running style" ranks={styleRanks(ranking)} />
+			    see-through box keeps the page from showing through it. With room
+			    (pvp.css, "Jump links"), the style's chapters are links beside it. */}
+			<div className="pvp-stylerow sticky top-(--pvp-below-tabs,0px) z-10 -mt-1 bg-gray-900 pt-1" style={chapterColour}>
+				<div className="pvp-stylerow__line">
+					<StyleTabs styles={styleTabs(styles)} active={shown} onChange={onStyleChange} label="Running style" ranks={styleRanks(ranking)} />
+					{shown !== ALL_STYLES_TAB && <JumpLinks paneRef={paneRef} style={shown} />}
+				</div>
 			</div>
 			{shown === ALL_STYLES_TAB ? (
 				// Every style at a glance (owner, 2026-10-24): a box per style in
 				// the tabs' order, faces, top skills and every deck one line each.
 				<AllStylesPreview guide={guide} styles={styles} onStyleChange={onStyleChange} scenarioName={guide.scenario?.name ?? null} />
 			) : (
-				<div role="tabpanel" aria-label={STYLE_LABELS[shown]} className={SECTION}>
+				<div ref={paneRef} role="tabpanel" aria-label={STYLE_LABELS[shown]} className={SECTION} style={chapterColour}>
 					{/* Keyed by style: another style is another pane, drawn at once.
 					    Unkeyed, its decks kept their box and the cards of Pace's deck
 					    "traded places" with Front's. */}
@@ -739,7 +780,7 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 		<section className={SECTION} aria-labelledby="pvp-general-skills">
 			<details open={!narrow || generalOpen} onToggle={(toggle) => narrow && setGeneralOpen(toggle.currentTarget.open)} className="group/general">
 				<summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-					<h3 id="pvp-general-skills" className={HEADING}>General skills</h3>
+					<h3 id="pvp-general-skills" className={CHAPTER}>General skills</h3>
 					<span className="ml-auto text-xs text-gray-400 xl:hidden">
 						{generalSkills.length} {generalSkills.length === 1 ? "skill" : "skills"} · <span className="group-open/general:hidden">Show</span>
 						<span className="hidden group-open/general:inline">Hide</span>

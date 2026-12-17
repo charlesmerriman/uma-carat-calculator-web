@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Loader2, PenLine } from "lucide-react"
 import { GalleryModal } from "../gallery/GalleryModal"
 import { FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../gallery/galleryStyles"
+import { SavedLink } from "../gallery/GalleryBits"
 import { forgetMyGuides, useMyGuides } from "../../../services/communityGuideQueries"
 import { useAccount } from "../../../services/AuthContext"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
@@ -69,6 +70,7 @@ function WriterBar({ event, onOpenDraft }: { event: RaceEvent; onOpenDraft: (gui
 				<div className={BAR}>
 					<span className="min-w-0 flex-1">Got your own build for {event.name}?</span>
 					{start}
+					<SavedLink className={BUTTON} />
 				</div>
 			) : (
 				<section className="rounded-xl border border-gray-700 bg-gray-900/40 px-3 py-2 text-sm text-gray-300" aria-label="My guides">
@@ -78,6 +80,7 @@ function WriterBar({ event, onOpenDraft }: { event: RaceEvent; onOpenDraft: (gui
 							{guides.length} of {cap}
 						</span>
 						{guides.length < cap && start}
+						<SavedLink className={guides.length < cap ? BUTTON : `${BUTTON} ml-auto`} />
 					</div>
 					<ul>
 						{guides.map((guide) => (

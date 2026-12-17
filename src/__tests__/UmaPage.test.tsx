@@ -206,6 +206,22 @@ describe("UmaPage", () => {
 		expect(screen.queryByText("Banners")).toBeNull()
 	})
 
+	it("never prints her nicknames, even with them in the catalogue", async () => {
+		fetchMock.mockImplementation((url: string) =>
+			Promise.resolve(
+				url.endsWith("/encyclopedia/umas/100101")
+					? new Response(JSON.stringify(SPECIAL_WEEK), { status: 200 })
+					: url.includes("/pvp-catalogue")
+						? new Response(JSON.stringify({ umas: [], support_cards: [], skills: [], character_nicknames: { "1001": ["Spe-chan"] } }), { status: 200 })
+						: new Response("{}", { status: 404 })
+			)
+		)
+		renderAt("/app/umas/100101")
+		expect(await screen.findByRole("heading", { level: 1, name: "Special Week" })).toBeInTheDocument()
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(document.body).not.toHaveTextContent("Spe-chan")
+	})
+
 	it("says so for an id with no page", async () => {
 		renderAt("/app/umas/999999")
 		expect(await screen.findByText(/There's no page for that/)).toBeInTheDocument()

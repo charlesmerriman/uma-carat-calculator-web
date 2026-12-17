@@ -213,6 +213,10 @@ export const PrivacyPolicy: React.FC = () => {
 							counts once. Nobody else can see who upvoted what.
 						</li>
 						<li>
+							<strong>Saved posts</strong>: we store which posts you saved, so you can find
+							them again. Nobody else can see what you saved.
+						</li>
+						<li>
 							<strong>Views</strong>: we count how often each post is opened. To count each
 							person once a day, the server keeps a scrambled value in its memory for a day.
 							It is never written to our database.
@@ -235,7 +239,7 @@ export const PrivacyPolicy: React.FC = () => {
 					</ul>
 					<p className={paragraph}>
 						Taking a post down deletes it with its votes and comments. Deleting your account
-						deletes your posts, the guides you wrote, your votes, and your comments, except that a comment someone
+						deletes your posts, the guides you wrote, your votes, your saved posts, and your comments, except that a comment someone
 						has replied to stays in its thread as &quot;[deleted]&quot;, with no text and no
 						name.
 					</p>

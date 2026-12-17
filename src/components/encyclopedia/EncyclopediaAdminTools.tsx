@@ -21,3 +21,4 @@ export const EncyclopediaAdminTools = () => {
 	useAdminTools("encyclopedia", TOOLS)
 	return null
 }
+

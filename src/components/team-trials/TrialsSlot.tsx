@@ -10,6 +10,17 @@
  *   a plan or stronger,  her target's rating, since the Goal counts targets
  *   goal
  *
+ * With the board's "Match averages" switch on, the row says instead what
+ * she scored here on average over the account's stored matches, as one line
+ * of a receipt: how many matches on the left ("4 matches"), her average on the
+ * right ("49,750"), so the column's averages and the sum in its foot share one
+ * right edge (TrialsBoard.tsx, teamTrials.css "Match averages: the receipt").
+ * A runner with no matches reads "No matches" with nothing on the right. The
+ * figures come in as `average`, looked up by the planner; the slot only draws
+ * them. While averages show, the Goal's change ("+1,200") is left off the row:
+ * it is a change in rating, which would read as a change in her average, and
+ * the slot's green tint still marks it.
+ *
  * The row and the letters keep their height when empty, so the five columns
  * stay level whatever each slot holds.
  */
@@ -17,12 +28,13 @@
 import type { TeamTrialsRules, TrialsSlot as Slot } from "../../types/teamTrials"
 import { slotRating, slotSubject, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { formatPoints, styleLabel, type TrialsRace } from "../../utils/teamTrialsRating"
+import type { RunnerStats } from "../../utils/teamTrialsStats"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow } from "./gamePieces"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { useTrialsGuest } from "./trialsGuest"
 
-export function TrialsSlot({ rules, book, race, index, slot, goal, shared, pressed, change, onOpen }: {
+export function TrialsSlot({ rules, book, race, index, slot, goal, shared, change, average, onOpen }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	race: TrialsRace
@@ -32,10 +44,10 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 	goal: boolean
 	/** Another of this race's runners is on her strategy. */
 	shared: boolean
-	/** Her window is open. */
-	pressed: boolean
 	/** On the Goal: what this slot changes against the Current lineup's ("+1,200", "Changed"), or null. */
 	change?: string | null
+	/** With match averages on: her figures in this race, or null for none. Undefined draws her usual figure. */
+	average?: RunnerStats | null
 	onOpen: () => void
 }) {
 	// A guest has no veterans, so an empty place asks for a runner.
@@ -43,7 +55,7 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 	if (!slot) {
 		return (
 			<li>
-				<button type="button" className="g-slot" aria-pressed={pressed} aria-label={`${race.label} slot ${index + 1}, empty`} onClick={onOpen}>
+				<button type="button" className="g-slot" aria-label={`${race.label} slot ${index + 1}, empty`} onClick={onOpen}>
 					<EmptyPortrait ace={index === 0} />
 					<span className="g-name">{guest ? "Add a runner" : "Add a veteran"}</span>
 					<span className="g-figrow" />
@@ -76,12 +88,12 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 				type="button"
 				className="g-slot"
 				data-changed={change ? "" : undefined}
-				aria-pressed={pressed}
 				aria-label={`${race.label} slot ${index + 1}: ${name}, ${styleLabel(slot.style)}`}
 				onClick={onOpen}
 			>
 				<RoundPortrait
 					src={subject.uma?.portrait ?? subject.uma?.image}
+					trained={subject.uma?.trained_icon}
 					ace={index === 0}
 					grade={subject.veteran ? gradeLabel(subject.veteran.rank_grade) : null}
 					style={slot.style}
@@ -92,17 +104,37 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, press
 				<span className="g-name" title={name}>
 					{name}
 				</span>
-				<span className="g-figrow">
-					<span className="g-fig">
-						{figure}
-						{(beside || change) && (
-							<span className="g-fig__x">
-								{beside}
-								{change && <em className={change.startsWith("-") ? "g-down" : "g-up"}>{change}</em>}
-							</span>
+				{average !== undefined ? (
+					// The receipt's line: the count first, the average last, pushed apart to the
+					// row's two edges. With no matches the empty <b> keeps the line's two-part
+					// shape, so the narrower widths' rules (count under, count hidden) place
+					// "No matches" where a count would sit. The rating change is left off (header).
+					<span className="g-figrow" data-average="">
+						{average ? (
+							<>
+								<small>{average.matches === 1 ? "1 match" : `${average.matches} matches`}</small>
+								<b>{formatPoints(average.average)}</b>
+							</>
+						) : (
+							<>
+								<small data-none="">No matches</small>
+								<b aria-hidden="true" />
+							</>
 						)}
 					</span>
-				</span>
+				) : (
+					<span className="g-figrow">
+						<span className="g-fig">
+							{figure}
+							{(beside || change) && (
+								<span className="g-fig__x">
+									{beside}
+									{change && <em className={change.startsWith("-") ? "g-down" : "g-up"}>{change}</em>}
+								</span>
+							)}
+						</span>
+					</span>
+				)}
 				<AptitudeRow apt={showsTarget ? subject.goalApt : subject.apt} race={race} style={slot.style} />
 			</button>
 		</li>

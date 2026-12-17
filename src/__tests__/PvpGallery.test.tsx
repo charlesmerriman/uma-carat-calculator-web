@@ -423,6 +423,15 @@ describe("the post panel", () => {
 		await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/post/aaaaaaa1`))
 	})
 
+	it("shows the viewer's own save on the open team, before Copy link", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(fullPost(id, { my_save: true })))
+		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
+		const saved = await screen.findByRole("button", { name: "Saved" })
+		expect(saved).toHaveAttribute("aria-pressed", "true")
+		const copy = screen.getByRole("button", { name: "Copy link" })
+		expect(saved.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+	})
+
 	it("says when a post is not available", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation(() => json({ error: "This team isn't available any more." }, 404))
 		renderGallery("/app/pvp?event=cm-19&view=gallery&post=gone0000")

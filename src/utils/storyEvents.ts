@@ -8,6 +8,7 @@
 import type { StoryEvent, StoryEventKind, StoryEventUma } from "../types"
 import { formatDate, parseApiDate } from "./dateFormat"
 import { nameMatches } from "./searchText"
+import { nicknamesOf, outfitCharacter, type CharacterNicknameMap } from "./characterNicknames"
 
 /**
  * The one place each kind's words live: the pill on the row, and the order the
@@ -137,12 +138,15 @@ export function starLabel(rarity: number | null): string {
 	return `${rarity && rarity >= 1 && rarity <= 3 ? rarity : 3}★`
 }
 
-/** Does a Timeline search match this event, by its name, a free card's or a free uma's? */
-export function storyEventMatchesSearch(event: StoryEvent, query: string): boolean {
+/**
+ * Does a Timeline search match this event, by its name, a free card's or a
+ * free uma's (or her nicknames)?
+ */
+export function storyEventMatchesSearch(event: StoryEvent, query: string, nicknames?: CharacterNicknameMap): boolean {
 	return (
 		nameMatches(query, storyEventName(event)) ||
 		event.cards.some((card) => nameMatches(query, card.name)) ||
-		storyEventUmas(event).some((uma) => nameMatches(query, uma.name))
+		storyEventUmas(event).some((uma) => nameMatches(query, uma.name, ...nicknamesOf(outfitCharacter(uma.game_id), nicknames)))
 	)
 }
 

@@ -24,6 +24,7 @@ import type { DailyLegendRaceRelease } from "../../types"
 import { LegendRaceReleaseCard } from "./LegendRaceReleaseCard"
 import { LegendRaceEvents } from "./LegendRaceEvents"
 import { nameMatches } from "../../utils/searchText"
+import { nicknamesOf, outfitCharacter } from "../../utils/characterNicknames"
 
 /** The heading while the page's admin row has not loaded. Mirrors the seed's title. */
 const FALLBACK_TITLE = "Daily Legend Races"
@@ -46,7 +47,7 @@ const FALLBACK_TITLE = "Daily Legend Races"
  * clock and the account freely. Its head tags come from AppRouteMeta.
  */
 export const DailyLegendRaces = () => {
-	const { dailyLegendRaceData, legendRaceEventData } = useCalculatorData()
+	const { dailyLegendRaceData, legendRaceEventData, characterNicknames } = useCalculatorData()
 	const { account } = useAccount()
 	const page = useSiteContent().page("daily-legend-races")
 	const [searchParams] = useSearchParams()
@@ -102,7 +103,9 @@ export const DailyLegendRaces = () => {
 			: releases
 				.map((release) => ({
 					...release,
-					umas: release.umas.filter((uma) => nameMatches(search, uma.name)),
+					umas: release.umas.filter((uma) =>
+						nameMatches(search, uma.name, ...nicknamesOf(outfitCharacter(uma.game_id), characterNicknames))
+					),
 				}))
 				.filter((release) => release.umas.length > 0)
 	const shownUpcoming = narrow(upcoming)

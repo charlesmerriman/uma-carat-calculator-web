@@ -5,12 +5,18 @@ import { TestQueryProvider } from "../test/TestQueryProvider"
 import fixture from "./fixtures/teamTrialsMatch.json"
 import rarities from "./fixtures/teamTrialsMatchSkills.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
-import type { TrialsLineupsPayload, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
+import { trialsMatchMemory } from "../services/trialsMatchStore"
+import { resetPinsForTests } from "../services/trialsPinStore"
+import type { StoredMatch, TrialsLineupsPayload, TrialsMatchPost, TrialsRaceKey, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
+import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
+import { weekStart } from "../utils/teamTrialsWeeks"
 
 /**
  * A match file on the Team Trials page, end to end: the window, its three
- * ticks, the notice with Undo, the Weekly log's row and Train next's review.
+ * ticks, the notice with Undo, the stored match and the Weekly log's row it
+ * changed, Train next's review, several files at once, and the board's
+ * "Match averages".
  * The file is the owner's own match of 2026-12-11 (fixtures/teamTrialsMatch.json);
  * the catalogue is made up to fit it, as in teamTrialsReview.test.ts (an
  * uma's site id is her place in the match, 1 to 15). The parser and the
@@ -55,6 +61,40 @@ let veterans: TrainedUma[] = []
 let puts: Array<{ kind: string; races: TrialsRaces }> = []
 let weeks: TrialsWeek[] = []
 let weekPuts: Array<{ week: string; row: TrialsWeekInput }> = []
+let lineups: TrialsLineupsPayload = { current: null, goal: null }
+/** The account's stored matches, newest first, and every POST's matches. */
+let stored: StoredMatch[] = []
+let posts: TrialsMatchPost[][] = []
+
+/**
+ * POST /team-trials/matches as the API answers it: a match not seen before
+ * is stored and, unless sent as counted, counted into its week (matches + 1,
+ * the best raised if beaten); the answer carries the weeks it changed.
+ */
+function storeMatches(sent: TrialsMatchPost[]) {
+	posts.push(sent)
+	const changed = new Map<string, TrialsWeek>()
+	const answer = sent.map((match) => {
+		const seen = stored.find((each) => each.played_at === match.played_at)
+		const week_start = weekStart(new Date(match.played_at))
+		const row: StoredMatch = {
+			id: seen?.id ?? stored.length + 1, played_at: match.played_at, week_start, score: match.score, victory: match.victory,
+			races_won: match.races_won, won_races: match.won_races, support: match.support, class_name: match.class_name,
+			runners: match.runners.map((runner) => ({ ...runner, style: runner.style ?? "", uma: null, trained_uma: null })),
+		}
+		stored = [row, ...stored.filter((each) => each !== seen)].sort((a, b) => b.played_at.localeCompare(a.played_at))
+		if (!seen && !match.counted) {
+			const before = weeks.find((week) => week.week_start === week_start)
+			const after: TrialsWeek = before
+				? { ...before, matches: before.matches + 1, ...(match.score > before.best_score ? { best_score: match.score, races_won: match.races_won } : {}) }
+				: { week_start, class_name: match.class_name, best_score: match.score, races_won: match.races_won, matches: 1, top_uma: null, top_score: null, ended: "", updated_at: "" }
+			weeks = [after, ...weeks.filter((week) => week !== before)]
+			changed.set(week_start, after)
+		}
+		return { id: row.id, played_at: match.played_at, new: !seen }
+	})
+	return { matches: answer, weeks: [...changed.values()] }
+}
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
@@ -65,11 +105,23 @@ beforeEach(() => {
 	puts = []
 	weeks = []
 	weekPuts = []
+	lineups = { current: null, goal: null }
+	stored = []
+	posts = []
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/trained-umas")) return json(veterans)
-		if (path.endsWith("/team-trials/lineups")) return json({ current: null, goal: null } satisfies TrialsLineupsPayload)
+		if (path.endsWith("/team-trials/lineups")) return json(lineups)
+		if (path.endsWith("/team-trials/matches") && init?.method === "POST") {
+			return json(storeMatches((JSON.parse(String(init.body)) as { matches: TrialsMatchPost[] }).matches))
+		}
+		if (path.endsWith("/team-trials/matches")) return json({ matches: stored })
+		const removed = /\/team-trials\/matches\/(\d+)$/.exec(path)
+		if (removed && init?.method === "DELETE") {
+			stored = stored.filter((match) => match.id !== Number(removed[1]))
+			return Promise.resolve(new Response(null, { status: 204 }))
+		}
 		if (path.endsWith("/team-trials/weeks")) return json({ this_week: "2026-12-14", weeks })
 		const lineup = /\/team-trials\/lineups\/(current|goal)$/.exec(path)
 		if (lineup && init?.method === "PUT") {
@@ -90,6 +142,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals()
+	// Pins live on the device: one test's pin must not show on the next test's page.
+	resetPinsForTests()
 })
 
 function show() {
@@ -102,14 +156,16 @@ function show() {
 	)
 }
 
-const matchFile = () => new File([JSON.stringify(fixture)], "TT-20261211_013507_344.json", { type: "application/json" })
+const matchFile = (name = "TT-20261211_013507_344.json") => new File([JSON.stringify(fixture)], name, { type: "application/json" })
+/** When the fixture's match was played, as the page stores it (the name's stamp is on the player's own clock). */
+const PLAYED_AT = new Date(2026, 11, 11, 1, 35, 7).toISOString()
 
 /** Open the window and hand it the file; resolves once the match is read. */
 async function readMatch(): Promise<HTMLElement> {
 	fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
 	const window = screen.getByRole("dialog", { name: "Read a match file" })
 	fireEvent.change(within(window).getByLabelText("Choose a match file"), { target: { files: [matchFile()] } })
-	await within(window).findByText("881,171")
+	await within(window).findByText("905,945")
 	return screen.getByRole("dialog", { name: "Read a match file" })
 }
 
@@ -131,7 +187,7 @@ describe("reading a match file", () => {
 			expect(within(window).getByRole("checkbox", { name: new RegExp(label) })).toBeChecked()
 		}
 		// The match was played in the week of 7 December, which has nothing logged.
-		expect(within(window).getByText("It becomes the best for the week of 2026/12/7: 881,171.")).toBeInTheDocument()
+		expect(within(window).getByText("It becomes the best for the week of 2026/12/7: 905,945.")).toBeInTheDocument()
 	})
 
 	it("fills the lineup, logs the match and keeps it for Train next, then puts the lineup back on Undo", async () => {
@@ -139,12 +195,12 @@ describe("reading a match file", () => {
 		const window = await readMatch()
 		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
 
-		// The Weekly log: the match's week, its points, races won and top runner.
-		await waitFor(() => expect(weekPuts).toHaveLength(1))
-		expect(weekPuts[0]).toEqual({
-			week: "2026-12-07",
-			row: { class_name: "Class 6", best_score: 881171, races_won: 4, matches: 1, top_uma: 10, top_score: 67740, ended: "" },
-		})
+		// The match is stored on the account, which counts it into its week: one POST, never a week PUT.
+		await waitFor(() => expect(posts).toHaveLength(1))
+		expect(posts[0]).toHaveLength(1)
+		expect(posts[0][0]).toMatchObject({ played_at: PLAYED_AT, score: 905945, races_won: 4, class_name: "Class 6", counted: false })
+		expect(posts[0][0].runners).toHaveLength(15)
+		expect(weekPuts).toHaveLength(0)
 		// The board: all fifteen placed, and one notice saying which match did it.
 		expect(await screen.findByText(/^Lineup filled from your match of 2026\/12\/11, /)).toBeInTheDocument()
 		expect(screen.getByRole("tab", { name: "Lineup" })).toHaveTextContent("15")
@@ -156,6 +212,28 @@ describe("reading a match file", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Undo" }))
 		expect(screen.queryByText(/^Lineup filled from your match/)).not.toBeInTheDocument()
 		expect(screen.getByRole("tab", { name: "Lineup" })).toHaveTextContent("0")
+
+		// The Weekly log shows the week the API's answer changed, and the stored match under it.
+		fireEvent.click(screen.getByRole("tab", { name: "Weekly log" }))
+		const row = await screen.findByRole("row", { name: /^2026\/12\/7/ })
+		expect(row).toHaveTextContent("905,945")
+		fireEvent.click(await within(row).findByRole("button", { name: "Matches in the week of 2026/12/7" }))
+		// The match is a row of its own, each figure under its column's header.
+		const match = screen.getByRole("row", { name: /^2026\/12\/11/ })
+		const headers = screen.getAllByRole("columnheader").map((header) => header.textContent)
+		const under = (header: string) => match.children[headers.indexOf(header)]
+		expect(match.children).toHaveLength(headers.length)
+		expect(under("Week of")).toHaveTextContent(/^2026\/12\/11, /)
+		expect(under("Best match")).toHaveTextContent("905,945")
+		expect(under("Races won")).toHaveTextContent("4 of 5")
+		expect(under("Week ended")).toBeEmptyDOMElement()
+		// The same cells hide on a narrow screen as the week's own row.
+		const wide = (row: HTMLElement) => [...row.children].map((cell) => cell.classList.contains("wide"))
+		expect(wide(match)).toEqual(wide(row))
+		// Removing it takes the match away and leaves the week's row.
+		fireEvent.click(within(match.children[headers.length - 1] as HTMLElement).getByRole("button", { name: /^Remove the match of 2026\/12\/11/ }))
+		await waitFor(() => expect(stored).toHaveLength(0))
+		expect(screen.getByRole("row", { name: /^2026\/12\/7/ })).toHaveTextContent("905,945")
 	})
 
 	it("opens Train next on the match: lowest scorer first, with what she did not take", async () => {
@@ -165,7 +243,7 @@ describe("reading a match file", () => {
 		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
 
 		expect(screen.getByRole("button", { name: "From your last match" })).toHaveAttribute("aria-pressed", "true")
-		expect(screen.getByRole("region", { name: "The match" })).toHaveTextContent("881,171")
+		expect(screen.getByRole("region", { name: "The match" })).toHaveTextContent("905,945")
 		// Six cards to start, the lowest scorer first: the plan's worked example.
 		const cards = screen.getAllByRole("region").filter((region) => region.classList.contains("g-review"))
 		expect(cards).toHaveLength(6)
@@ -173,12 +251,19 @@ describe("reading a match file", () => {
 		expect(cards[0]).toHaveTextContent("Dirt · finished 3rd · 11 of 17 skills fired")
 		expect(within(cards[0]).getByText("2 gold skills did not fire")).toBeInTheDocument()
 		expect(within(cards[0]).getByText("Left the gate 0.061 s late")).toBeInTheDocument()
+		// The top scorer is the last card, so her MVP medal waits for "Show all".
+		expect(screen.queryByAltText("MVP")).not.toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Show all 15" }))
-		expect(screen.getAllByRole("region").filter((region) => region.classList.contains("g-review"))).toHaveLength(15)
+		const all = screen.getAllByRole("region").filter((region) => region.classList.contains("g-review"))
+		expect(all).toHaveLength(15)
+		// Exactly one MVP, on the match's top scorer (67,740, the plan's worked example's high end).
+		expect(screen.getAllByAltText("MVP")).toHaveLength(1)
+		expect(within(all[14]).getByAltText("MVP")).toHaveAttribute("src", "/team-trials/sprites/mvp.webp")
+		expect(all[14]).toHaveTextContent("67,740")
 
-		// "Plan a stronger one": her Goal slot becomes the same uma, stronger, and the Goal board opens on her.
+		// "Plan a stronger one": her Goal slot becomes the same uma, stronger, and her race's page opens on the Goal.
 		fireEvent.click(within(cards[0]).getByRole("button", { name: "Plan a stronger one" }))
-		expect(await screen.findByRole("complementary", { name: /Dirt · Slot 1/ })).toBeInTheDocument()
+		expect(await screen.findByRole("region", { name: /Dirt · Slot 1/ })).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: "Goal lineup" })).toHaveAttribute("aria-pressed", "true")
 		await waitFor(() => expect(puts.some((put) => put.kind === "goal")).toBe(true), { timeout: 4000 })
 		const goal = puts.filter((put) => put.kind === "goal").at(-1)!
@@ -188,7 +273,7 @@ describe("reading a match file", () => {
 		// The letters are one press away.
 		fireEvent.click(screen.getByRole("tab", { name: "Train next" }))
 		fireEvent.click(screen.getByRole("button", { name: "By letters" }))
-		expect(screen.getByText("Sized by Team Rank only. It says nothing about who wins a race.")).toBeInTheDocument()
+		expect(screen.getByText("Gaps in Team Rank")).toBeInTheDocument()
 	})
 
 	it("does only what is ticked, and does not log one file twice", async () => {
@@ -197,27 +282,40 @@ describe("reading a match file", () => {
 		fireEvent.click(within(window).getByRole("checkbox", { name: /Set my current lineup/ }))
 		fireEvent.click(within(window).getByRole("checkbox", { name: /Use it for Train next/ }))
 		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
-		await waitFor(() => expect(weekPuts).toHaveLength(1))
+		await waitFor(() => expect(posts).toHaveLength(1))
 		// The board was left alone, and Train next still has only its letters.
 		expect(screen.getByRole("tab", { name: "Lineup" })).toHaveTextContent("0")
 		expect(screen.queryByText(/^Lineup filled from your match/)).not.toBeInTheDocument()
 
+		// Read again: the account has it stored, so the log tick starts off.
 		window = await readMatch()
-		expect(within(window).getByText("This match is already in your weekly log.")).toBeInTheDocument()
+		expect(await within(window).findByText("This match is already in your weekly log.")).toBeInTheDocument()
 		expect(within(window).getByRole("checkbox", { name: /Add the match to the weekly log/ })).not.toBeChecked()
+	})
+
+	it("posts nothing with the log tick off", async () => {
+		show()
+		const window = await readMatch()
+		fireEvent.click(within(window).getByRole("checkbox", { name: /Add the match to the weekly log/ }))
+		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(puts.some((put) => put.kind === "current")).toBe(true), { timeout: 4000 })
+		expect(posts).toHaveLength(0)
+		expect(weekPuts).toHaveLength(0)
 	})
 
 	it("counts a lower match without replacing the week's best", async () => {
 		weeks = [{
-			week_start: "2026-12-07", class_name: "Class 6", best_score: 900000, races_won: 5, matches: 2,
+			week_start: "2026-12-07", class_name: "Class 6", best_score: 950000, races_won: 5, matches: 2,
 			top_uma: 1, top_score: 70000, ended: "stayed", updated_at: "2026-12-08T00:00:00Z",
 		}]
 		show()
 		const window = await readMatch()
-		expect(await within(window).findByText("The best for the week of 2026/12/7 stays 900,000.")).toBeInTheDocument()
+		expect(await within(window).findByText("The best for the week of 2026/12/7 stays 950,000.")).toBeInTheDocument()
 		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
-		await waitFor(() => expect(weekPuts).toHaveLength(1))
-		expect(weekPuts[0].row).toMatchObject({ best_score: 900000, races_won: 5, matches: 3, top_uma: 1, ended: "stayed" })
+		await waitFor(() => expect(posts).toHaveLength(1))
+		// The server counted it: three matches, the best kept.
+		expect(weeks[0]).toMatchObject({ best_score: 950000, races_won: 5, matches: 3, top_uma: 1, ended: "stayed" })
+		expect(weekPuts).toHaveLength(0)
 	})
 
 	it("places a runner who is not in the Collection as a plan, and says so first", async () => {
@@ -242,5 +340,207 @@ describe("reading a match file", () => {
 		fireEvent.change(input, { target: { files: [new File(["nope"], "notes.json")] } })
 		await waitFor(() => expect(within(window).getByRole("alert")).toHaveTextContent("notes.json isn't JSON."))
 		expect(puts).toHaveLength(0)
+	})
+})
+
+describe("several match files at once", () => {
+	it("lists what it read and what it skipped, then stores them all without touching the lineup", async () => {
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
+		const window = screen.getByRole("dialog", { name: "Read a match file" })
+		const files = [
+			matchFile(),
+			matchFile("TT-20261212_200000_000.json"),
+			new File(["nope"], "notes.json"),
+			// A copy without umadump's stamp: no stable address, so a batch skips it.
+			matchFile("copy.json"),
+		]
+		fireEvent.change(within(window).getByLabelText("Choose a match file"), { target: { files } })
+		expect(await within(window).findByText("2 matches read")).toBeInTheDocument()
+		expect(within(window).getByText("Skipped 2 files: 1 not JSON, 1 with no date in the name.")).toBeInTheDocument()
+		// Newest first, each with its points and races won.
+		const rows = within(window).getAllByRole("row").slice(1)
+		expect(rows.map((row) => row.textContent)).toEqual([expect.stringMatching(/^2026\/12\/12, .*905,9454 of 5$/), expect.stringMatching(/^2026\/12\/11, .*905,9454 of 5$/)])
+
+		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
+		// One POST, oldest first, neither counted before.
+		await waitFor(() => expect(posts).toHaveLength(1))
+		expect(posts[0].map((match) => [match.played_at, match.counted])).toEqual([
+			[PLAYED_AT, false],
+			[new Date(2026, 11, 12, 20, 0, 0).toISOString(), false],
+		])
+		expect(weekPuts).toHaveLength(0)
+		// The newest is Train next's match; the board was left alone.
+		expect(trialsMatchMemory(session.username).match?.playedAt).toBe(new Date(2026, 11, 12, 20, 0, 0).getTime())
+		expect(screen.getByRole("tab", { name: "Lineup" })).toHaveTextContent("0")
+		expect(puts).toHaveLength(0)
+
+		// Read again, both show as saved.
+		fireEvent.click(screen.getByRole("button", { name: /Read a match file$/ }))
+		const again = screen.getByRole("dialog", { name: "Read a match file" })
+		fireEvent.change(within(again).getByLabelText("Choose a match file"), { target: { files: [matchFile(), matchFile("TT-20261212_200000_000.json")] } })
+		await waitFor(() => expect(within(again).getAllByText("Already saved")).toHaveLength(2))
+	})
+})
+
+describe("match averages on the board", () => {
+	/** A stored match with one runner (Medium unless said), the veteran whose game id is `importKey`. */
+	const storedMatch = (id: number, playedAt: string, importKey: number, score: number, race: TrialsRaceKey = "medium"): StoredMatch => ({
+		id, played_at: playedAt, week_start: "2026-12-07", score: 900000, victory: 0, races_won: 3, won_races: [], support: 0, class_name: "Class 6",
+		runners: [{ race, position: 1, card: 1, uma: 1, trained_uma: 1, import_key: importKey, style: "front", place: 2, score, base: score }],
+	})
+
+	it("shows each veteran's average and match count, and her figures on her race's page", async () => {
+		const races = emptyRaces()
+		races.medium = [newSlot(1, "front", 1), newSlot(2, "pace", 2), null]
+		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+		stored = [
+			storedMatch(2, "2026-12-10T10:00:00Z", VETERANS[0].import_key as number, 50000),
+			storedMatch(1, "2026-12-09T10:00:00Z", VETERANS[0].import_key as number, 40000),
+		]
+		show()
+		const toggle = await screen.findByRole("button", { name: /Match averages/ })
+		expect(toggle).toHaveAttribute("aria-pressed", "false")
+		expect(screen.queryByText("2 matches")).not.toBeInTheDocument()
+
+		fireEvent.click(toggle)
+		expect(toggle).toHaveAttribute("aria-pressed", "true")
+		const first = await screen.findByRole("button", { name: /^Medium slot 1:/ })
+		await waitFor(() => expect(first).toHaveTextContent("45,000"))
+		expect(first).toHaveTextContent("2 matches")
+		// Her team-mate has no stored match.
+		expect(screen.getByRole("button", { name: /^Medium slot 2:/ })).toHaveTextContent("No matches")
+
+		// Her race's page lists the full figures.
+		fireEvent.click(first)
+		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
+		expect(within(side).getByText("Her matches")).toBeInTheDocument()
+		const line = (name: string) => within(side).getByText(name).closest("li")
+		expect(line("Average")).toHaveTextContent("45,000")
+		expect(line("Median")).toHaveTextContent("45,000")
+		expect(line("Best")).toHaveTextContent("50,000")
+		expect(line("Lowest")).toHaveTextContent("40,000")
+		expect(line("Average place")).toHaveTextContent("2")
+		expect(line("Top of her race")).toHaveTextContent("2 of 2")
+
+		// Back on the board, the switch is as it was; off again, her usual figure is back.
+		fireEvent.click(screen.getByRole("button", { name: "Board" }))
+		const again = await screen.findByRole("button", { name: /Match averages/ })
+		expect(again).toHaveAttribute("aria-pressed", "true")
+		fireEvent.click(again)
+		expect(screen.getByRole("button", { name: /^Medium slot 1:/ })).not.toHaveTextContent("2 matches")
+	})
+
+	it("reads like a receipt: count then average in each slot, the column's sum in its foot, the team's in a pill", async () => {
+		const races = emptyRaces()
+		races.medium = [newSlot(1, "front", 1), newSlot(2, "pace", 2), newSlot(3, "late", 3)]
+		races.sprint = [newSlot(4, "front", 4), null, null]
+		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+		const key = (at: number) => VETERANS[at].import_key as number
+		// Medium: 45,000 over two matches, 30,000 over one, and one runner with none. Sprint: 20,000.
+		stored = [
+			storedMatch(4, "2026-12-11T10:00:00Z", key(3), 20000, "sprint"),
+			storedMatch(3, "2026-12-10T12:00:00Z", key(1), 30000),
+			storedMatch(2, "2026-12-10T10:00:00Z", key(0), 50000),
+			storedMatch(1, "2026-12-09T10:00:00Z", key(0), 40000),
+		]
+		show()
+		const toggle = await screen.findByRole("button", { name: /Match averages/ })
+		const medium = screen.getByRole("region", { name: "Medium" })
+		// Off: the foot shows what the race adds to Team Rank.
+		const rating = within(medium).getByTitle("What Medium adds to Team Rank").textContent
+		expect(rating).toMatch(/\d/)
+
+		fireEvent.click(toggle)
+		const first = screen.getByRole("button", { name: /^Medium slot 1:/ })
+		await waitFor(() => expect(first).toHaveTextContent(/2 matches\s*45,000/))
+		expect(screen.getByRole("button", { name: /^Medium slot 2:/ })).toHaveTextContent(/1 match\s*30,000/)
+		expect(screen.getByRole("button", { name: /^Medium slot 3:/ })).toHaveTextContent("No matches")
+
+		// Each foot adds up its column's averages (the runner with none adds nothing) in place of the Team Rank figure.
+		expect(within(medium).getByTitle("Medium: the averages added up")).toHaveTextContent("75,000")
+		expect(within(medium).queryByTitle("What Medium adds to Team Rank")).not.toBeInTheDocument()
+		const sprint = screen.getByRole("region", { name: "Sprint" })
+		expect(within(sprint).getByTitle("Sprint: the averages added up")).toHaveTextContent("20,000")
+
+		// The pill by the Team Rank adds up the five columns. Its label is also the switch's, so skip the button.
+		const pill = screen.getAllByText("Match averages").find((label) => !label.closest("button"))?.parentElement
+		expect(pill).toHaveTextContent("95,000")
+
+		// Off again: the Team Rank figure is back in the foot, and the pill is gone.
+		fireEvent.click(toggle)
+		expect(within(medium).getByTitle("What Medium adds to Team Rank")).toHaveTextContent(rating ?? "")
+		expect(within(medium).queryByTitle("Medium: the averages added up")).not.toBeInTheDocument()
+		expect(screen.getAllByText("Match averages").every((label) => label.closest("button"))).toBe(true)
+	})
+})
+
+describe("a race's page: who ran it before", () => {
+	/** A stored match: each runner is [game id for the veteran, race, her points], with `uma` as the server links it. */
+	const storedMatch = (id: number, playedAt: string, runners: Array<[number, TrialsRaceKey, number, number | null]>): StoredMatch => ({
+		id, played_at: playedAt, week_start: "2026-12-07", score: 900000, victory: 0, races_won: 3, won_races: [], support: 0, class_name: "Class 6",
+		runners: runners.map(([importKey, race, score, uma], at) => ({
+			race, position: at + 1, card: 1, uma, trained_uma: null, import_key: importKey, style: "front", place: 2, score, base: score,
+		})),
+	})
+	const key = (at: number) => VETERANS[at].import_key as number
+	/** Medium holds veterans 0 and 1. Veteran 2 ran Medium before; so did a veteran since deleted (game id 999, uma 5). */
+	const setUp = () => {
+		const races = emptyRaces()
+		races.medium = [newSlot(1, "front", 1), newSlot(2, "pace", 2), null]
+		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+		stored = [
+			storedMatch(2, "2026-12-10T10:00:00Z", [[key(0), "medium", 40000, 1], [key(2), "medium", 52000, 3], [key(3), "sprint", 61000, 4]]),
+			storedMatch(1, "2026-12-09T10:00:00Z", [[key(2), "medium", 48000, 3], [999, "medium", 30000, 5]]),
+		]
+	}
+	const openMedium = async () => {
+		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
+		return screen.findByRole("region", { name: "Ran it before" })
+	}
+
+	it("lists every veteran with figures here who is not running it now, best average first", async () => {
+		setUp()
+		show()
+		const past = await openMedium()
+		const rows = await within(past).findAllByRole("listitem")
+		// Veteran 0 runs Medium now, and veteran 3's figures are Sprint's: neither is listed.
+		expect(rows).toHaveLength(2)
+		expect(rows[0]).toHaveTextContent(UMAS[2].name)
+		expect(rows[0]).toHaveTextContent("2 matches · best 52,000")
+		expect(rows[0]).toHaveTextContent("50,000")
+		// A veteran no longer in the Collection keeps her figures, named from the stored match.
+		expect(rows[1]).toHaveTextContent(UMAS[4].name)
+		expect(rows[1]).toHaveTextContent("30,000")
+	})
+
+	it("pins one beside the runners, keeps the pin on the device, and unpins her", async () => {
+		setUp()
+		const { unmount } = show()
+		const past = await openMedium()
+		fireEvent.click(await within(past).findByRole("button", { name: `Pin ${UMAS[2].name} to compare` }))
+		const column = screen.getByRole("region", { name: `${UMAS[2].name}, ran Medium before` })
+		expect(within(column).getByText("Her matches")).toBeInTheDocument()
+		expect(within(column).getByText("Average").closest("li")).toHaveTextContent("50,000")
+		// On a phone she is one more runner tab.
+		expect(within(screen.getByRole("tablist", { name: "Medium runners" })).getByRole("tab", { name: UMAS[2].name })).toBeInTheDocument()
+		expect(JSON.parse(localStorage.getItem("uma-team-trials-pins") ?? "{}")).toEqual({ medium: [key(2)] })
+
+		// Kept on the device: a fresh page shows her pinned.
+		unmount()
+		show()
+		await openMedium()
+		const kept = await screen.findByRole("region", { name: `${UMAS[2].name}, ran Medium before` })
+		fireEvent.click(within(kept).getByRole("button", { name: "Unpin" }))
+		expect(screen.queryByRole("region", { name: `${UMAS[2].name}, ran Medium before` })).not.toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Ran it before" })).getByRole("button", { name: `Pin ${UMAS[2].name} to compare` })).toHaveAttribute("aria-pressed", "false")
+	})
+
+	it("says so when nobody else has run the race", async () => {
+		setUp()
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
+		fireEvent.click(screen.getByRole("link", { name: /^Long/ }))
+		expect(await within(screen.getByRole("region", { name: "Ran it before" })).findByText("No other veteran has matches in Long.")).toBeInTheDocument()
 	})
 })

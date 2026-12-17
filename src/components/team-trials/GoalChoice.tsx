@@ -1,5 +1,5 @@
 /**
- * The Goal lineup's two extra pieces of a slot's window.
+ * The Goal lineup's two extra pieces of a runner's column on her race's page (RacePage.tsx).
  *
  * `GoalChoice`: a Goal slot is one of three things against the Current
  * lineup's slot in the same place. The middle one is the common case: the

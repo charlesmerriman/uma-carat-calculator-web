@@ -49,6 +49,7 @@ import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import type { TrainedUma } from "../../types/trainedUma"
 import type { TrialsBook } from "../../utils/teamTrialsLineup"
+import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PvpEarlyAccess } from "../pvp/PvpEarlyAccess"
 import { TEAM_TRIALS_EARLY_ACCESS_ONLY } from "../pvp/pvpSwitchParts"
@@ -97,6 +98,9 @@ function TrialsLoader({ mode }: { mode: TrialsSaveMode }) {
 		return { umasById: catalogue.umasById, veteransById: new Map(veterans.map((veteran) => [veteran.id, veteran])) }
 	}, [catalogue, veterans])
 
+	// The catalogue by the game's ids, for a race page's decks and parents.
+	const byGameId = useMemo<GameIdIndex | null>(() => (catalogue.status === "ready" ? gameIdIndex(catalogue.catalogue) : null), [catalogue])
+
 	const veteransFailed = !guest && veteransQuery.isError
 	const failed = rules.isError || catalogue.status === "error" || veteransFailed || saved.status === "error"
 	if (failed) {
@@ -122,7 +126,7 @@ function TrialsLoader({ mode }: { mode: TrialsSaveMode }) {
 			</>
 		)
 	}
-	if (!rules.data || !book || !veterans || saved.status === "loading") {
+	if (!rules.data || !book || !byGameId || !veterans || saved.status === "loading") {
 		return (
 			<>
 				<TrialsBar />
@@ -145,6 +149,7 @@ function TrialsLoader({ mode }: { mode: TrialsSaveMode }) {
 			veterans={veterans}
 			umas={catalogue.status === "ready" ? catalogue.catalogue.umas : NO_UMAS}
 			skillsById={catalogue.status === "ready" ? catalogue.skillsById : NO_SKILLS}
+			byGameId={byGameId}
 			lineups={saved.lineups}
 			saveState={saved.saveState}
 			className={className}

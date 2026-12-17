@@ -416,7 +416,7 @@ const FIRST_MENTION = /\[\[([^[\]\n]+)\]\]/
  * `showStars={false}`; the editor and the New-cards list keep the stars on
  * the tile. The width is the caller's (`className`); the rows are fixed.
  */
-export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = true, aptitudes = null, className = "w-[7.5rem] shrink-0" }: {
+export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = true, aptitudes = null, tier = false, className = "w-[7.5rem] shrink-0" }: {
 	uma: PvpUmaRef
 	stars: number
 	role: string
@@ -429,6 +429,13 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 	 * out; an empty list keeps an empty row, so the tiles beside stay level.
 	 */
 	aptitudes?: UmaAptitude[] | null
+	/**
+	 * The guide's tier look (pvp.css, "Recommended umas"): a plain tile under
+	 * its star plate, larger art, and a foot strip that names the skill the
+	 * note picks or, with none, her unique. Elsewhere (the editor, new cards)
+	 * the compact tile.
+	 */
+	tier?: boolean
 	className?: string
 }) {
 	const oshiIds = useOshiIds()
@@ -476,9 +483,35 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 			// for the map"). Focus still opens the small one for the keyboard.
 			hover={!known}
 		>
-			{/* h-full: in a grid the tile fills its row, so when one tile's
-			    letters wrap the others grow with it and every note slot, pinned
-			    to the bottom (mt-auto), stays level. */}
+			{tier ? (
+				<div className="pvp-utile">
+					{role && <span className="pvp-utile__role">{role}</span>}
+					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="pvp-utile__face" />
+					<span className="pvp-utile__name" title={uma.name}><span>{base}</span></span>
+					<span className="pvp-utile__outfit">{outfit ?? "\u00a0"}</span>
+					{aptitudes && <AptitudeLine aptitudes={aptitudes} />}
+					{noteSlot && (
+						<span className="pvp-utile__foot">
+							{skill ? (
+								<>
+									{skill.image && <img src={skill.image} alt="" loading="lazy" decoding="async" />}
+									<span>{skill.name}</span>
+								</>
+							) : note ? (
+								<span>{plainNoteText(note)}</span>
+							) : uma.unique ? (
+								<>
+									{uma.unique.image && <img src={uma.unique.image} alt="" loading="lazy" decoding="async" />}
+									<span>{uma.unique.name}</span>
+								</>
+							) : null}
+						</span>
+					)}
+				</div>
+			) : (
+			// h-full: in a grid the tile fills its row, so when one tile's
+			// letters wrap the others grow with it and every note slot, pinned
+			// to the bottom (mt-auto), stays level.
 			<div className="flex h-full flex-col gap-0.5 overflow-hidden rounded-lg border border-gray-600 bg-gray-700 p-1.5 text-center">
 				{/* Her layered art's ears (FramedUma) land in this strip, inside the tile. */}
 				{uma.portrait_layers && <div aria-hidden="true" className="-mb-0.5 aspect-[6/1] w-full shrink-0" />}
@@ -512,6 +545,7 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 					</div>
 				)}
 			</div>
+			)}
 		</WithDetail>
 	)
 }
@@ -639,10 +673,16 @@ function PageArt({ href, hover, className, children }: {
  * is the guide's scenario, for the badge's words. `limitBreak` is the least the
  * guide recommends, drawn as the game's diamonds on the card.
  */
-export function SupportTile({ card, note, borrow = false, scenarioName = null, limitBreak = null, pageLink = true }: {
+export function SupportTile({ card, note, borrow = false, slot = false, scenarioName = null, limitBreak = null, pageLink = true }: {
 	card: PvpSupportCardRef
 	note: string
 	borrow?: boolean
+	/**
+	 * Drawn as a guide deck's slot (the 2026-12-15 restyle, pvp.css "Example
+	 * decks"): the card fills its section's width at its own 3:4, and the name
+	 * is in the display face. The slot's section draws the borrow plate.
+	 */
+	slot?: boolean
 	scenarioName?: string | null
 	limitBreak?: number | null
 	/**
@@ -658,10 +698,11 @@ export function SupportTile({ card, note, borrow = false, scenarioName = null, l
 		<div className="flex min-w-0 flex-col items-center gap-1">
 			{/* The card is its own frame (FramedCard), so no box of ours round it:
 			    only a slot with no art yet gets the grey square. The card (3:4) is
-			    drawn full height in a square, centred, and the borrow tab wraps the
-			    card itself, not the square, so it is as wide as the card. */}
+			    drawn full height in a square, centred (in a 3:4 box as a deck's
+			    slot, so it fills the width), and the borrow tab wraps the card
+			    itself, not the square, so it is as wide as the card. */}
 			{card.image || card.image_borderless ? (
-				<div className="flex aspect-square w-full justify-center">
+				<div className={`flex w-full justify-center ${slot ? "aspect-[3/4]" : "aspect-square"}`}>
 					<BorrowTab borrow={borrow} className="h-full">
 						<span className="relative block h-full">
 							{/* `tap`: a phone's tap opens the card here too, as the All
@@ -686,7 +727,10 @@ export function SupportTile({ card, note, borrow = false, scenarioName = null, l
 			    cut "Marvelous Sun…" on a phone (2026-10-24). The rarity rides
 			    the last word (a no-break space), so it wraps with the name and
 			    is never the part cut. */}
-			<div className="flex h-8 w-full items-center justify-center text-xs font-medium leading-4" title={card.name}>
+			<div
+				className={`flex w-full items-center justify-center ${slot ? "pvp-slot__name h-9 font-display font-bold leading-[1.125rem]" : "h-8 text-xs font-medium leading-4"}`}
+				title={card.name}
+			>
 				<span className="line-clamp-2 text-balance text-center text-gray-100">
 					{card.name}
 					{rarityLabel(card.rarity) && <span className="text-gray-400">{" "}{rarityLabel(card.rarity)}</span>}
@@ -710,8 +754,8 @@ export function SwapInCard({ card, note, scenarioName, limitBreak = null }: {
 	const linked = parseSlotNote(note).scenarioLink
 	const page = useEncyclopediaHrefs().card(card.id)
 	return (
-		<div className="flex min-w-0 flex-col items-center gap-1 text-center">
-			<span className="relative block w-16">
+		<div className="pvp-mention flex min-w-0 flex-col items-center gap-1 text-center">
+			<span className="relative block w-[4.75rem]">
 				{card.image || card.image_borderless ? (
 					<PageArt href={page} hover={hoverCardProps("card", card.id)} className="w-full">
 						<FramedCard card={card} limitBreaks={limitBreak} alt={card.name} className="w-full" />
@@ -724,7 +768,7 @@ export function SwapInCard({ card, note, scenarioName, limitBreak = null }: {
 			{/* Two lines' room for every name, balanced ("Sakura / Bakushin O",
 			    never "Sakura Bakushin / O"), so the reasons in a row start level. */}
 			<span className="flex h-7 w-full min-w-0 items-center justify-center">
-				<span className="line-clamp-2 text-balance text-[11px] font-semibold leading-tight text-gray-100" title={card.name}>
+				<span className="line-clamp-2 text-balance font-display text-xs font-bold leading-tight text-gray-100" title={card.name}>
 					{card.name}
 				</span>
 			</span>
@@ -1028,7 +1072,6 @@ export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSki
 }
 
 export function SkillCell({ skill, note, size = "regular" }: { skill: PvpSkillRef; note: string; size?: "regular" | "small" }) {
-	const preview = useSkillsPreview()
 	// A click pins it, where there is a map to pin it on ("PINNING A SKILL" above).
 	const canPin = useCourseMapOnPage()
 	const detail = (
@@ -1052,7 +1095,11 @@ export function SkillCell({ skill, note, size = "regular" }: { skill: PvpSkillRe
 			detailClassName="w-80"
 			onOpenChange={(open) => lightOnCourseMap(skill, open)}
 			onPress={canPin ? () => pinOnCourseMap(skill) : undefined}
-			interactive={preview && skill.game_id != null}
+			// Every reader's card takes the mouse, not just early access's (which
+			// holds "Open Encyclopedia"): a tall card is capped under the stuck
+			// course map and scrolls, and a card the mouse passes through can't be
+			// scrolled (owner, 2026-12-16).
+			interactive
 		>
 			<SkillFace skill={skill} sub={sub} size={size} />
 		</WithDetail>
@@ -1081,7 +1128,11 @@ export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string })
 			detailClassName="w-80"
 			onOpenChange={(open) => lightOnCourseMap(skill, open)}
 			onPress={canPin ? () => pinOnCourseMap(skill) : undefined}
-			interactive={preview && skill.game_id != null}
+			// Every reader's card takes the mouse, not just early access's (which
+			// holds "Open Encyclopedia"): a tall card is capped under the stuck
+			// course map and scrolls, and a card the mouse passes through can't be
+			// scrolled (owner, 2026-12-16).
+			interactive
 		>
 			{/* rounded-lg, not a capsule: the square icon's corners stuck out
 			    through a capsule's round ends. The skills panel's rows and the

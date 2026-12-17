@@ -43,6 +43,7 @@ import { LIT_SLOT_COLOURS, toggleCoursePin, useCoursePins, useStyleTab, type Sty
 import { accelRows, grade, speedRows, verdictLines, type AccelRow } from "../../utils/courseLayers"
 import { GradePill, ZoneBar } from "./CourseVerdictCard"
 import { nameMatches } from "../../utils/searchText"
+import { nicknamesOf } from "../../utils/characterNicknames"
 
 const STYLES: { value: StyleChoice; label: string }[] = [
 	{ value: "all", label: "All" },
@@ -264,8 +265,8 @@ export default function CourseAccelList({
 		const words = skillSearchWords(needle)
 		return rows.filter(({ skillId }) => {
 			const skill = ready?.skillsById.get(skillId) ?? { name: `Skill ${skillId}` }
-			const owner = owners.get(skillId)?.uma.name ?? ""
-			return skillMatches(skill, words) || nameMatches(needle, owner)
+			const ownerUma = owners.get(skillId)?.uma
+			return skillMatches(skill, words) || nameMatches(needle, ownerUma?.name ?? "", ...nicknamesOf(ownerUma?.character_id, ready?.catalogue.character_nicknames))
 		})
 	}, [rows, needle, ready, owners])
 	const loaded = zones.data !== undefined && ready !== null

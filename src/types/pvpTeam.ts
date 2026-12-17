@@ -6,6 +6,7 @@
  * shapes and refusals in backend/docs/api-reference.md ("/pvp-teams").
  */
 
+import type { CharacterNicknameMap } from "../utils/characterNicknames"
 import type { SkillAvailability } from "./pvpGuide"
 import type { PvpEventKind } from "../utils/pvpEvent"
 import type { PvpStyle } from "./pvpGuide"
@@ -36,6 +37,8 @@ export interface CatalogueUma {
 	portrait: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** The game's horseshoe portrait (Uma.trained_icon), or null until linked: Team Trials' RoundPortrait draws it. Only /pvp-catalogue sends it. */
+	trained_icon?: string | null
 	/** The outfit's title: Global's or an editor's, else UmaTL's. Search matches it. Absent from an older API. */
 	title?: string
 	rarity: number | null
@@ -124,6 +127,11 @@ export interface PvpCatalogue {
 	character_colours?: Record<string, [string, string]>
 	/** How many skills GET /skills lists, for the Encyclopedia's Skills tab. Absent from an older API. */
 	skill_count?: number
+	/**
+	 * Each character's nicknames, by character id: words a search finds her
+	 * by, never shown (utils/characterNicknames.ts). Absent from an older API.
+	 */
+	character_nicknames?: CharacterNicknameMap
 }
 
 // ── A team ───────────────────────────────────────────────────────────────────

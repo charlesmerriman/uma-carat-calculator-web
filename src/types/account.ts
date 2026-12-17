@@ -215,6 +215,8 @@ export interface AccountPreferencesPatch {
 export interface OshiOption {
 	id: number
 	name: string
+	/** Her outfit's game id, for her nicknames in search. Absent from an older API. */
+	game_id?: number | null
 	image: string
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null

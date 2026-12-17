@@ -26,7 +26,7 @@ import { ArrowLeft, Eye, Flag, Link2, Loader2, MessageSquare, Trash2 } from "luc
 import { toast } from "sonner"
 import { useQueryClient } from "@tanstack/react-query"
 import { GalleryComments } from "../gallery/GalleryComments"
-import { GalleryVote, PosterLine, UmaPortrait, YouChip } from "../gallery/GalleryBits"
+import { GalleryVote, PosterLine, SaveButton, UmaPortrait, YouChip } from "../gallery/GalleryBits"
 import { ReportDialog } from "../gallery/ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "../gallery/galleryStyles"
 import { PvpGuideView } from "../PvpGuideView"
@@ -349,6 +349,7 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 						</div>
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
+						<SaveButton post={guidePost} />
 						<button type="button" onClick={() => void share()} className={ACTION_BUTTON}>
 							<Link2 className="h-4 w-4" aria-hidden="true" />
 							Copy link

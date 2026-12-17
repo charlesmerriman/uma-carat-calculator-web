@@ -23,10 +23,16 @@ import { RankEmblem } from "../TrialsStage"
  * a poster's size: the team room with the five Aces standing over their
  * columns, the Team Rank emblem above them (only while the box is ticked),
  * and the five races, each with its runners as the board's round portraits,
- * the Ace wearing her ribbon.
+ * the Ace wearing the game's ACE mark.
  *
  * The card wears the game's root class itself, because the picture is mounted
  * off screen, outside the page's own root (the same reason a window does).
+ *
+ * ONE LINEUP, DRAWN PLAINLY (owner, 2026-12-15): the picture is the Current
+ * lineup or the Goal lineup, never one marked against the other. So it leaves
+ * out what the board draws to compare them: no "Planned" or "Stronger" tag and
+ * no dashed ring. Every runner is her portrait, her strategy and, when a
+ * veteran is linked, that veteran's rank badge.
  *
  * Draws only: the caller picks the lineup and the options. A place nobody is
  * in is left out, so a part-built lineup posts without holes drawn as boxes.
@@ -114,11 +120,10 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, ra
 												<span className="g-slot">
 													<RoundPortrait
 														src={subject.uma?.portrait ?? subject.uma?.image}
+														trained={subject.uma?.trained_icon}
 														ace={index === 0}
 														grade={subject.veteran ? gradeLabel(subject.veteran.rank_grade) : null}
 														style={slot.style}
-														tag={subject.kind === "plan" ? "planned" : subject.kind === "stronger" ? "stronger" : undefined}
-														plan={subject.kind === "plan"}
 													/>
 													<span className="g-name">{subject.uma?.name ?? "Unknown uma"}</span>
 												</span>

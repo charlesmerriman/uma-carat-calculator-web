@@ -13,6 +13,12 @@
  * when the page opens, and each change is one request whose answer is
  * written into the cached list.
  *
+ * Stored matches are read only when something on the page needs them (the
+ * board's match averages, the log, the match file window): the list can run
+ * to 500 matches. Storing matches changes the weekly log on the server, and
+ * the answer carries the changed weeks, which go into the log's cache the
+ * same way a week's own save does.
+ *
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
 
@@ -22,6 +28,9 @@ import { HttpError } from "./queryClient"
 import {
 	teamTrialsLineupPut,
 	teamTrialsLineupsFetch,
+	teamTrialsMatchDelete,
+	teamTrialsMatchesFetch,
+	teamTrialsMatchesPost,
 	teamTrialsRulesFetch,
 	teamTrialsWeekDelete,
 	teamTrialsWeekPut,
@@ -32,6 +41,9 @@ import type {
 	TrialsLineupKind,
 	TrialsLineupPayload,
 	TrialsLineupsPayload,
+	TrialsMatchPost,
+	TrialsMatchesPayload,
+	TrialsMatchesSaved,
 	TrialsRaces,
 	TrialsWeek,
 	TrialsWeekInput,
@@ -43,21 +55,27 @@ export const teamTrialsKeys = {
 	rules: ["teamTrials", "rules"] as const,
 	lineups: ["teamTrials", "lineups"] as const,
 	weeks: ["teamTrials", "weeks"] as const,
+	matches: ["teamTrials", "matches"] as const,
 }
+
+/** How many matches one POST carries: the API's own cap. */
+export const MATCHES_PER_SAVE = 50
 
 const HOUR_MS = 60 * 60 * 1000
 
+/** How long the game's tables stay fresh: they change only with a game update. */
+export const RULES_STALE_MS = HOUR_MS
+
+/** The fetch behind the rules query, exported for code that is not a hook (the Collection's match import). */
+export async function fetchTeamTrialsRules(): Promise<TeamTrialsRules> {
+	const response = await teamTrialsRulesFetch()
+	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The Team Trials tables didn't load."))
+	return (await response.json()) as TeamTrialsRules
+}
+
 /** The game's tables. Every sum on the page takes them as a parameter. */
 export function useTeamTrialsRules() {
-	return useQuery({
-		queryKey: teamTrialsKeys.rules,
-		staleTime: HOUR_MS,
-		queryFn: async (): Promise<TeamTrialsRules> => {
-			const response = await teamTrialsRulesFetch()
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The Team Trials tables didn't load."))
-			return (await response.json()) as TeamTrialsRules
-		},
-	})
+	return useQuery({ queryKey: teamTrialsKeys.rules, staleTime: RULES_STALE_MS, queryFn: fetchTeamTrialsRules })
 }
 
 /**
@@ -131,6 +149,64 @@ export function useRemoveTrialsWeek() {
 			client.setQueryData<TrialsWeeksPayload>(
 				teamTrialsKeys.weeks,
 				(log) => log && { ...log, weeks: log.weeks.filter((week) => week.week_start !== removed) }
+			),
+	})
+}
+
+/** The account's stored matches, newest first. Read only while `enabled`. */
+export function useTeamTrialsMatches(enabled: boolean) {
+	return useQuery({
+		queryKey: teamTrialsKeys.matches,
+		enabled,
+		queryFn: async (): Promise<TrialsMatchesPayload> => {
+			const response = await teamTrialsMatchesFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your matches didn't load."))
+			return (await response.json()) as TrialsMatchesPayload
+		},
+	})
+}
+
+/**
+ * Store matches, MATCHES_PER_SAVE a request, oldest first so a week's count
+ * goes up in the order the matches were played. Each answer's weeks go into
+ * the log's cache, and the matches list is read again once all are in.
+ * Resolves to how many were new to the account.
+ */
+export function useSaveTrialsMatches() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async (matches: TrialsMatchPost[]): Promise<number> => {
+			const ordered = [...matches].sort((a, b) => a.played_at.localeCompare(b.played_at))
+			let added = 0
+			for (let at = 0; at < ordered.length; at += MATCHES_PER_SAVE) {
+				const response = await teamTrialsMatchesPost(ordered.slice(at, at + MATCHES_PER_SAVE))
+				if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your matches weren't saved."))
+				const saved = (await response.json()) as TrialsMatchesSaved
+				added += saved.matches.filter((match) => match.new).length
+				client.setQueryData<TrialsWeeksPayload>(
+					teamTrialsKeys.weeks,
+					(log) => log && { ...log, weeks: saved.weeks.reduce((weeks, week) => withWeek(weeks, week), log.weeks) }
+				)
+			}
+			return added
+		},
+		onSettled: () => client.invalidateQueries({ queryKey: teamTrialsKeys.matches }),
+	})
+}
+
+/** Remove one stored match. Its week stays as it is (the API's rule). */
+export function useRemoveTrialsMatch() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async (id: number): Promise<number> => {
+			const response = await teamTrialsMatchDelete(id)
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That match wasn't removed."))
+			return id
+		},
+		onSuccess: (removed) =>
+			client.setQueryData<TrialsMatchesPayload>(
+				teamTrialsKeys.matches,
+				(list) => list && { matches: list.matches.filter((match) => match.id !== removed) }
 			),
 	})
 }

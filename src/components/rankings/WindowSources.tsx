@@ -26,6 +26,7 @@ import { useCalculatorData } from "../../services/CalculatorContext"
 import { chooseRankings, GUIDE_LENSES, useRankingsChoices, type GuideLens, type RankingsSection } from "../../services/rankingsPinStore"
 import { useRankingsPayload, type RankingsState } from "../../hooks/useRankingsPayload"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
+import { nicknamesOf } from "../../utils/characterNicknames"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { FramedUma } from "../FramedUma"
@@ -56,6 +57,8 @@ export interface WindowRow {
 	id: string
 	name: string
 	art: ReactNode
+	/** The uma's or card's nicknames, which the window's search also reads (never shown). */
+	aliases?: readonly string[]
 	/** Rank movement over the week (utils/rankingsMovement.ts). */
 	movement?: MovementValue
 	/** count / the list's leader. */
@@ -156,6 +159,7 @@ function GuidesSource({ children }: { children: Render }) {
 	const answer = state.status === "ready" ? state.payload : null
 	const cardsById = catalogue.status === "ready" ? catalogue.cardsById : null
 	const umasById = catalogue.status === "ready" ? catalogue.umasById : null
+	const nicknames = catalogue.status === "ready" ? catalogue.catalogue.character_nicknames : undefined
 	const typeOf = useCallback((card: number) => cardsById?.get(card)?.card_type, [cardsById])
 
 	const list = useMemo(() => {
@@ -166,6 +170,7 @@ function GuidesSource({ children }: { children: Render }) {
 			return {
 				id: `uma-${rank.uma}`,
 				name: uma?.name ?? "Unknown uma",
+				aliases: nicknamesOf(uma?.character_id, nicknames),
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(rank.uma)} className="w-8" />,
 				href: hrefs.uma(rank.uma),
 				hover: hoverCardProps("uma", rank.uma),
@@ -179,6 +184,7 @@ function GuidesSource({ children }: { children: Render }) {
 			return {
 				id: `card-${rank.card}`,
 				name: card?.name ?? "Unknown card",
+				aliases: nicknamesOf(card?.character_id, nicknames),
 				art: <CardArt card={card} className="w-7" />,
 				href: hrefs.card(card?.id),
 				hover: hoverCardProps("card", card?.id),
@@ -218,7 +224,7 @@ function GuidesSource({ children }: { children: Render }) {
 		const previous = before ? ofLens(rankCards(before, filters, typeOf)).map((rank) => `card-${rank.card}`) : null
 		const rows = withFill(cards, (rank) => rank.decks, cardRow)
 		return { ...withMovement(rows, previous), guides: guides.length, limited: false }
-	}, [answer, cardsById, umasById, events, lens, typeOf, oshiIds, hrefs, now])
+	}, [answer, cardsById, umasById, nicknames, events, lens, typeOf, oshiIds, hrefs, now])
 
 	const base = {
 		context: list ? `${LENS_LABELS[lens]} · all ${list.guides} guides` : LENS_LABELS[lens],
@@ -323,6 +329,7 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 				return {
 					id: `card-${row.card}`,
 					name: card?.name ?? "Unknown card",
+					aliases: nicknamesOf(card?.character_id, catalogue.catalogue.character_nicknames),
 					art: <CardArt card={card} className="w-7" />,
 					href: hrefs.card(card?.id),
 					hover: hoverCardProps("card", card?.id),
@@ -337,6 +344,7 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 			return {
 				id: `uma-${row.uma}`,
 				name: uma?.name ?? "Unknown uma",
+				aliases: nicknamesOf(uma?.character_id, catalogue.catalogue.character_nicknames),
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
 				href: hrefs.uma(row.uma),
 				hover: hoverCardProps("uma", row.uma),
@@ -387,6 +395,7 @@ function PlayersSource({ children }: { children: Render }) {
 			return {
 				id: `uma-${row.uma}`,
 				name: uma?.name ?? "Unknown uma",
+				aliases: nicknamesOf(uma?.character_id, catalogue.catalogue.character_nicknames),
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
 				href: hrefs.uma(row.uma),
 				hover: hoverCardProps("uma", row.uma),
@@ -415,6 +424,7 @@ function TeamTrialsSource({ children }: { children: Render }) {
 			return {
 				id: `uma-${row.uma}`,
 				name: uma?.name ?? "Unknown uma",
+				aliases: nicknamesOf(uma?.character_id, catalogue.catalogue.character_nicknames),
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
 				href: hrefs.uma(row.uma),
 				hover: hoverCardProps("uma", row.uma),

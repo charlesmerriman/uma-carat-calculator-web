@@ -97,7 +97,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 			out.push({
 				kind: "note", race, weight: 3, who: sharing.map((slot) => slot.uma),
 				title: `${names.join(" and ")} ${count === 2 ? "both" : "all"} run ${styleLabel(style)}`,
-				text: "Good Positioning goes to one runner per strategy, and other teams' runners contest it too.",
+				text: "Only one runner per strategy takes Good Positioning.",
 				amount: formatPoints(position * (count - 1)), sub: "a race at most",
 			})
 		}
@@ -107,7 +107,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 			if (!slot) {
 				out.push({
 					kind: "rank", race, weight: 1, who: [], title: `${race.label}, slot ${index + 1} is empty`,
-					text: "An empty slot adds nothing to Team Rank and scores nothing.", amount: "0", sub: "Team Rank", place, action: guest ? "Add a runner" : "Add a veteran",
+					text: "Nothing here counts.", amount: "0", sub: "Team Rank", place, action: guest ? "Add a runner" : "Add a veteran",
 				})
 				return
 			}
@@ -117,7 +117,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 				if (guest) return
 				out.push({
 					kind: "rank", race, weight: 2, who: [slot.uma], title: `${name} is planned`,
-					text: "She counts toward Team Rank once one of your veterans is linked to the slot.", amount: "0", sub: "Team Rank for now", place, action: "Open the slot",
+					text: "Link one of your veterans to count her.", amount: "0", sub: "Team Rank for now", place, action: "Open the slot",
 				})
 				return
 			}
@@ -126,7 +126,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 			if (subject.score == null) {
 				out.push({
 					kind: "rank", race, weight: 2, who: [slot.uma], title: `${name} has no evaluation`,
-					text: "Add her evaluation in your Collection and she counts toward Team Rank.", amount: "0", sub: "Team Rank for now", place, action: "Open the slot",
+					text: "Add her evaluation in your Collection.", amount: "0", sub: "Team Rank for now", place, action: "Open the slot",
 				})
 			} else {
 				const rates = slotRates(rules, subject.apt, race, slot.style)
@@ -145,7 +145,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 				if (ratingIsCeiling(subject.apt, race, slot.style)) {
 					out.push({
 						kind: "rank", race, weight: 0, who: [slot.uma], title: `${name} has a blank letter`,
-						text: `Her ${formatPoints(counted)} here is the most she can count. Her real letter may lower it.`,
+						text: "Fill in her letter in your Collection.",
 						amount: formatPoints(counted), sub: "at most", place, action: "Open the slot",
 					})
 				}
@@ -194,7 +194,7 @@ export function aceNote({ rules, races, perRace, book, lastMatch }: FindingsInpu
 	return {
 		kind: "note", race: found.race, weight: 5, who: [found.uma, found.aceUma],
 		title: `${name(found.uma)} outscored your ${found.race.label} Ace`,
-		text: `In your match of ${lastMatch.playedText} she took ${formatPoints(found.hers)} points before bonuses to ${name(found.aceUma)}'s ${formatPoints(found.aces)}. The Ace's own points count ${Math.round(bonus * 100)}% more.`,
+		text: `Match of ${lastMatch.playedText}: ${formatPoints(found.hers)} to ${name(found.aceUma)}'s ${formatPoints(found.aces)}, before bonuses. The Ace's points count ${Math.round(bonus * 100)}% more.`,
 		amount: `+${formatPoints(found.gap * bonus)}`, sub: "in that match", place: { race: found.race.key, index: found.index }, action: "Open the slot",
 	}
 }

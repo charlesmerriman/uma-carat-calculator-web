@@ -466,6 +466,16 @@ html:has([data-screen-tabs]) {
 	   utility uses it, and these are read through inline var() (a dot's fill,
 	   .style-ink), so under @theme all but one went missing (2026-10-23). */
 	--color-style-runaway: #b266ff;
+	/* Plan post stickers (PlanSticker.tsx, notes/plan-post-stickers-plan.md):
+	   a thin edge, a light tint and ink in the sticker's hue, never a solid
+	   block (the team, 2026-12-15: no solid neon). Amber asks, green teaches,
+	   pink is the oshi heart. The light override deepens the ink. */
+	--sticker-advice: #d9a54c;
+	--sticker-advice-ink: #f1cf8f;
+	--sticker-plan_guide: #62b394;
+	--sticker-plan_guide-ink: #9fdcc2;
+	--sticker-oshi: #e496b0;
+	--sticker-oshi-ink: #f5bfd1;
 	--color-style-front: #5e98e7;
 	--color-style-pace: #a4db22;
 	--color-style-late: #fdde34;
@@ -859,6 +869,9 @@ html:has([data-screen-tabs]) {
    Blue supplies the base ramp. The original Light palette and the other light
    options override its surfaces and ink below; status colors stay shared. */
 [data-theme-mode="light"] {
+	--sticker-advice-ink: #7d5410;
+	--sticker-plan_guide-ink: #1f6449;
+	--sticker-oshi-ink: #98385c;
 	--light-glow-start: color-mix(in srgb, var(--color-brand) 7%, transparent);
 	--light-glow-end: color-mix(in srgb, var(--color-brand) 4%, transparent);
 	--light-button-ink: #ffffff;

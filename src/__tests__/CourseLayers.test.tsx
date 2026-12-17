@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 import CourseLayersMenu from "../components/course/CourseLayersMenu"
 import CourseSection from "../components/course/CourseSection"
-import { clearCoursePins, setAccelsOpen, setCourseFocus, toggleCoursePin, unpinCourseSkill, setCourseLayers, setStickyMap, setStuckView, useVeteranPicks } from "../services/courseMapStore"
+import { clearCoursePins, setAccelsOpen, setCourseFocus, toggleCoursePin, unpinCourseSkill, setCourseLayers, setStickyMap, setStuckView, setPhoneStuckView, useVeteranPicks } from "../services/courseMapStore"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { SkillZoneMap } from "../utils/courseLayers"
 import { CHUKYO_1200 } from "./courseFixtures"
@@ -24,6 +24,7 @@ afterEach(() => {
 		setAccelsOpen(false)
 		setStickyMap(false)
 		setStuckView("strip")
+		setPhoneStuckView("track")
 	})
 	vi.restoreAllMocks()
 })
@@ -433,7 +434,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		expect(bar).toHaveStyle({ top: "120px" })
 	})
 
-	describe("on a phone (owner, 2026-12-07)", () => {
+	describe("on a phone (owner, 2026-12-07; the strip 2026-12-15)", () => {
 		// A phone-wide screen: under sm, and so under lg too. Read in an effect.
 		const phone = () => vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query.includes("max-width"), addEventListener: vi.fn(), removeEventListener: vi.fn() })))
 		// The phone track's foot at `phoneTop`. The desktop strip's anchor sits in
@@ -452,7 +453,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		}
 		afterEach(() => vi.unstubAllGlobals())
 
-		it("offers Stick to top, and docks the small track alone once the phone's track has gone under the line", async () => {
+		it("offers Stick to top, and docks the small track once the phone's track has gone under the line", async () => {
 			phone()
 			// No path file for this course: the phone draws the schematic.
 			vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ shape: null })))
@@ -461,12 +462,34 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 			fireEvent.click(screen.getAllByRole("button", { name: "Stick to top" })[1])
 			const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
 			expect(bar).toHaveStyle({ top: "56px", width: "358px" })
-			// The track only: no strip, no view switch, and the way out.
+			// The track until the reader picks the strip, and the way out.
 			await waitFor(() => expect(bar.querySelector('polygon[data-course="direction"]')).not.toBeNull())
 			expect(within(bar).queryByText("Phase")).toBeNull()
-			expect(within(bar).queryByRole("group", { name: "Stuck map view" })).toBeNull()
+			const views = within(bar).getByRole("group", { name: "Stuck map view" })
+			expect(within(views).getByRole("button", { name: "Track" })).toHaveAttribute("aria-pressed", "true")
+			// No Both: a phone has no room beside the track.
+			expect(within(views).queryByRole("button", { name: "Both" })).toBeNull()
 			fireEvent.click(within(bar).getByRole("button", { name: "Unstick" }))
 			await waitFor(() => expect(screen.queryByRole("region", { name: "Course map, stuck to the top" })).toBeNull())
+		})
+
+		// Henry, 2026-12-15: "on mobile, we dont get an option to see strip view on pinned".
+		it("switches to the slim strip, scrolled sideways, remembered apart from a computer's pick", async () => {
+			phone()
+			vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ shape: null })))
+			onPhone(40)
+			fireEvent.click(screen.getAllByRole("button", { name: "Stick to top" })[1])
+			const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+			await waitFor(() => expect(bar.querySelector('polygon[data-course="direction"]')).not.toBeNull())
+
+			fireEvent.click(within(within(bar).getByRole("group", { name: "Stuck map view" })).getByRole("button", { name: "Strip" }))
+			// The strip's rows, and no track.
+			await waitFor(() => expect(within(bar).getByText("Phase")).toBeInTheDocument())
+			expect(bar.querySelector('polygon[data-course="direction"]')).toBeNull()
+			expect(within(bar).getByText("Phase").closest(".overflow-x-auto")).not.toBeNull()
+			expect(localStorage.getItem("uma-course-map-stuck-view-phone")).toBe("strip")
+			// The computer's pick is its own (it starts on the strip; untouched here).
+			expect(localStorage.getItem("uma-course-map-stuck-view")).not.toBe("track")
 		})
 
 		it("stays in place while the phone's track is still below the line, whatever the hidden desktop strip reads", async () => {

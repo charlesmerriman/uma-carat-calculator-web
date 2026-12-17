@@ -93,6 +93,11 @@ export interface GalleryRowBase {
 	stats: GalleryStats
 	/** null for a guest: "not voted" and "can't vote" are drawn differently. */
 	my_vote: VoteChoice | null
+	/**
+	 * Whether the viewer saved it; null for a guest, absent from an API older
+	 * than saves. Only ever the viewer's own: no post carries a save count.
+	 */
+	my_save?: boolean | null
 	poster: GalleryPoster
 }
 
@@ -197,6 +202,12 @@ export type PlanWindow = "day" | "week" | "month" | "all"
 export type PlanSpending = "f2p" | "minnow" | "dolphin" | "orca" | "whale"
 export type PlanSweat = "casual" | "semi_comp" | "comp" | "no_life"
 export type PlanStrategy = "front" | "pace" | "late" | "end"
+/**
+ * What a plan post is FOR, its author's pick (Henry's three,
+ * notes/plan-post-stickers-plan.md): Advice Wanted, Guide, Oshi Player. One
+ * at most, changed on the post without re-posting.
+ */
+export type PlanSticker = "advice" | "plan_guide" | "oshi"
 
 /** A banner a plan's row draws: exactly one id is set. */
 export interface PlanLeadBanner {
@@ -246,6 +257,8 @@ export interface PlanPostRow extends GalleryRowBase {
 	}
 	spending: PlanSpending | null
 	sweat: PlanSweat | null
+	/** Absent from an API older than stickers. */
+	sticker?: PlanSticker | null
 	strategies: PlanStrategy[]
 	/** The scenario the plan runs up to; "label", never "name". */
 	range: { id: number; label: string } | null
@@ -307,9 +320,17 @@ export interface GuideFeed {
 export type AnyGalleryPost = GalleryPost | PlanPost | GuidePost
 
 /** Every choice the sidebar offers, from the API so nothing is hard-coded. */
+/** One of your own lists (GET /gallery/saved, /gallery/upvoted): newest first, any kind. */
+export interface OwnPostList {
+	results: AnyGalleryPost[]
+	has_more: boolean
+}
+
 export interface PlanFilterChoices {
 	spending: Array<{ value: PlanSpending; label: string; meaning: string }>
 	sweat: Array<{ value: PlanSweat; label: string }>
+	/** Absent from an API older than stickers. */
+	stickers?: Array<{ value: PlanSticker; label: string }>
 	strategies: Array<{ value: PlanStrategy; label: string }>
 	/** Only the scenarios some visible plan reaches, in release order. */
 	ranges: Array<{ value: number; label: string }>
@@ -321,9 +342,10 @@ export interface PlanFilters {
 	strategies: PlanStrategy[]
 	spending: PlanSpending | null
 	sweat: PlanSweat | null
+	sticker: PlanSticker | null
 }
 
-export const NO_PLAN_FILTERS: PlanFilters = { range: null, strategies: [], spending: null, sweat: null }
+export const NO_PLAN_FILTERS: PlanFilters = { range: null, strategies: [], spending: null, sweat: null, sticker: null }
 
 /** GET /plan-gallery: the top `limit` plans for one sort and set of filters. */
 export interface PlanFeed {

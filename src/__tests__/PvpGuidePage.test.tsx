@@ -614,7 +614,8 @@ describe("PvpGuidePage views and layout", () => {
 		expect(steps[1]).not.toHaveAttribute("aria-current")
 		// Each step shows a time under its date, and the zone is named once, above.
 		for (const step of steps) expect(step.textContent).toMatch(/\d:\d\d/)
-		expect(screen.getAllByText(/^· times in \S/)).toHaveLength(1)
+		// (the " · " before it on a phone is drawn by the stylesheet).
+		expect(screen.getAllByText(/^times in \S/)).toHaveLength(1)
 	})
 
 	it("splits a meeting's number from its cup name", () => {
@@ -685,18 +686,21 @@ describe("PvpGuidePage band", () => {
 		expect(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: "End" })).toHaveAttribute("aria-selected", "true")
 	})
 
-	it("puts the team-wide parts in the band, with the scenario, and no Overview box", async () => {
+	it("puts the team-wide parts in one panel, the scenario by the event's name, and no Overview box", async () => {
 		respond(200, GUIDE)
 		renderPage()
 		await screen.findByText("Recommended stats")
 		expect(screen.queryByRole("region", { name: "Overview" })).not.toBeInTheDocument()
-		const team = within(screen.getByRole("region", { name: "For the whole team" }))
-		expect(team.getByText("Recommended stats")).toBeInTheDocument()
-		expect(team.getByText("Trackblazer")).toBeInTheDocument()
-		// Team comps sit with the ranking and the Meta analysis (review item 5).
-		expect(team.queryByText("2 Front + 1 Late")).not.toBeInTheDocument()
-		const ranking = within(screen.getByRole("region", { name: "Style ranking" }))
-		expect(ranking.getByText("2 Front + 1 Late")).toBeInTheDocument()
+		// One panel (owner, 2026-12-15): the ranking, the Meta analysis, the team
+		// comps and the stats, under the ranking's heading. The scenario is the
+		// guide's, drawn by the event's name (the team: "scenario near the top name").
+		expect(screen.queryByRole("region", { name: "For the whole team" })).not.toBeInTheDocument()
+		const band = within(screen.getByRole("region", { name: "Style ranking" }))
+		expect(band.getByText("Recommended stats")).toBeInTheDocument()
+		expect(band.getByText("2 Front + 1 Late")).toBeInTheDocument()
+		expect(band.queryByText("Trackblazer")).not.toBeInTheDocument()
+		const header = screen.getByRole("heading", { level: 1 }).closest("section")!
+		expect(within(header).getByText("Trackblazer")).toBeInTheDocument()
 	})
 
 	it("draws one plain stats row as five tiles, and more rows as the table", async () => {
@@ -713,7 +717,10 @@ describe("PvpGuidePage band", () => {
 		renderPage()
 		await screen.findByText("Recommended stats")
 		expect(screen.getByRole("table")).toBeInTheDocument()
-		expect(screen.getByText("Monster")).toBeInTheDocument()
+		// A named statline leads with its name, its style under it. The name is
+		// drawn twice (beside the figures, or over them on a narrow panel) and
+		// the stylesheet shows one; the row header is the one a table reads.
+		expect(screen.getByRole("rowheader", { name: "Monster Everyone" })).toBeInTheDocument()
 		expect(screen.getByText("For Monster Trainer.")).toBeInTheDocument()
 	})
 })
@@ -841,6 +848,9 @@ describe("PvpGuidePage decks", () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		renderPage()
 		await screen.findByText("Recommended stats")
+		// Beside the button, the deck's card types counted (the fixture's cards are all Speed).
+		expect(screen.getByRole("list", { name: "Card types in this deck" }).textContent).toMatch(/^\d+$/)
+		expect(within(screen.getByRole("list", { name: "Card types in this deck" })).getByAltText("Speed")).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Use this deck (Beginner)" }))
 		expect(screen.getByTestId("location").textContent).toContain("view=team")
 		expect(screen.getByTestId("location").textContent).not.toContain("deck")
@@ -1075,7 +1085,7 @@ describe("PvpGuidePage style links and memory", () => {
 		renderPage("/app/pvp?event=cm-10")
 		const ranking = within(await screen.findByRole("list", { name: "Style ranking" }))
 		const first = ranking.getAllByRole("listitem")[0]
-		expect(first).toHaveTextContent("#1Gold Ship")
+		expect(first).toHaveTextContent("1Gold Ship")
 		expect(first).not.toHaveTextContent("((")
 		expect(first.querySelector('[title="Gold Ship"]')).not.toBeNull()
 	})

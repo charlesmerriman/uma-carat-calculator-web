@@ -5,7 +5,7 @@
  */
 
 import {
-	Banknote, BookOpen, CalendarRange, FileText, Flag, Gift, Layers, Medal, Star, Swords, Ticket, Trophy, Zap,
+	Banknote, BookOpen, CalendarRange, FileText, Flag, Gift, Layers, Medal, Star, Swords, Tag, Ticket, Trophy, Zap,
 	type LucideIcon,
 } from "lucide-react"
 
@@ -24,6 +24,7 @@ export const RESOURCE_ICONS: Readonly<Record<string, LucideIcon>> = {
 	uma: Star,
 	supportcard: Ticket,
 	skill: Zap,
+	characternicknames: Tag,
 }
 
 /** The table's icon, or a plain record's. */
