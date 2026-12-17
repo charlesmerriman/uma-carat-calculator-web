@@ -171,6 +171,13 @@ type PvpCardPickerProps = {
 	 * picker, so the search and the pinned skills carry across.
 	 */
 	tabs?: ReactNode
+	/**
+	 * A class for the dialog's root, to draw it in another page's palette (Team
+	 * Trials' game look: teamTrials.css `.g-cards` points the gray and brand
+	 * tokens this dialog is drawn with at the game's colours). The dialog is
+	 * portalled to the body, so a page's own wrapper never reaches it.
+	 */
+	skin?: string
 	onClose: () => void
 } & ({ pool: "uma"; items: CatalogueUma[] } | { pool: "support"; items: CatalogueSupportCard[] })
 
@@ -210,7 +217,7 @@ function toItems(props: PvpCardPickerProps): PickerItem[] {
 }
 
 export function PvpCardPicker(props: PvpCardPickerProps) {
-	const { title, skillsById, event, style, recommended, recommendedByStyle, blockReason, noteFor, selectedId, onPick, onRemove, onClose, pool, initialSearch, tabs, owned, place, pageLinks = false } = props
+	const { title, skillsById, event, style, recommended, recommendedByStyle, blockReason, noteFor, selectedId, onPick, onRemove, onClose, pool, initialSearch, tabs, owned, place, pageLinks = false, skin } = props
 	const [search, setSearch] = useState(initialSearch ?? "")
 	// The person's favorite umas get the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
@@ -427,7 +434,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 
 	return createPortal(
 		<div
-			className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
+			className={`fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4${skin ? ` ${skin}` : ""}`}
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}

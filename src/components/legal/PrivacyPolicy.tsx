@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 11, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 17, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -150,7 +150,9 @@ export const PrivacyPolicy: React.FC = () => {
 						see it, and it is deleted with your account. We also count it into totals across
 						all players, such as how often an uma wins in Champions Meeting. Your saved PvP
 						teams count toward these totals too, whether or not you post them to the gallery.
-						A total never shows anyone&apos;s own runs, teams or Collection. If you import from files the game
+						Your Team Trials lineups and matches count too, and so do the decks and parents of
+						the veterans you run in them. A total never names anyone, but where few players run an
+						uma, her figures can be one player&apos;s own. If you import from files the game
 						data tool umadump wrote, the files are read in your browser and we keep everything
 						they say about your veterans, umas and cards, including your game account id and
 						the notes you wrote on your veterans. Other players&apos; account ids in them (a
@@ -159,7 +161,11 @@ export const PrivacyPolicy: React.FC = () => {
 						your browser, and only your own umas&apos; places, running styles and the reasons
 						they lost, and the uma that won each race, reach us. Other players&apos; names,
 						account ids and builds in those files never
-						leave your device.
+						leave your device. If you read Team Trials match files, they are read in your
+						browser too, and we store each match on your account: when it was played, its
+						score and class, and for each of your runners which uma and veteran she is, her
+						race, place, score and running style, the skills she carried and which of them
+						fired. Your opponents&apos; teams never leave your device.
 					</p>
 					<p className={paragraph}>
 						If you&apos;re signed in, the notification bell keeps a list of the comments left
@@ -325,10 +331,11 @@ export const PrivacyPolicy: React.FC = () => {
 						<li>
 							<strong>Aggregate statistics</strong> about how the calculator is used (for
 							example, the share of accounts that enable a given income option, which
-							banners are popular, or which umas win most in Champions Meeting). Basis: <strong>legitimate interest</strong>, Article
-							6(1)(f), in improving the Site. These figures are totals and typical figures
-							(medians) and never identify anyone. Anyone can see these figures on the Site&apos;s
-							Rankings page, with the full lists for Patreon supporters: totals and medians only, never
+							banners are popular, which umas win most in Champions Meeting, or how often a skill
+							fires in Team Trials). Basis: <strong>legitimate interest</strong>, Article
+							6(1)(f), in improving the Site. These figures are totals, averages and typical
+							figures (medians) and never identify anyone. Anyone can see these figures on the Site&apos;s
+							Rankings page, with the full lists for Patreon supporters: totals, averages and medians only, never
 							a name, an account or one person&apos;s plan or team.
 						</li>
 						<li>

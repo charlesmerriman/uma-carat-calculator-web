@@ -11,6 +11,11 @@
  *               bar, and each race's most common Ace
  *   one race    its most run and its Aces as ranked lists, and its strategies
  *
+ * and under them, for either view, the figures across every player
+ * (TeamTrialsSitewide.tsx): average scores and skill fire rates from stored
+ * matches, the cards and parents of fielded veterans. They have no floor, so
+ * they show while the lists above still count down to theirs.
+ *
  * SHARES, NEVER A COUNT OF LINEUPS (the page's rule, owner 2026-10-28): the
  * still drew "On 261 of 412 saved lineups", and the tab says "In 63% of saved
  * lineups". The one count is the line a list shows before it has enough
@@ -42,10 +47,13 @@ import {
 	styleShares,
 	topAces,
 	topStyle,
+	drawnTraining,
+	trainingOf,
 	whereSheRuns,
 	type TrialsRankingsView,
 } from "../../utils/teamTrialsRankings"
 import { FramedUma } from "../FramedUma"
+import { TrainingDetail, TrialsSitewide } from "./TeamTrialsSitewide"
 import { useReportUpdated } from "./rankingsUpdated"
 import { Bar } from "./kit/Bar"
 import { Lens } from "./kit/Lens"
@@ -183,6 +191,7 @@ function TeamTrialsBody({ payload, catalogue }: { payload: TeamTrialsRankingsPay
 							moves={moves}
 							catalogue={catalogue}
 							empty={`Nobody has a ${raceLabel} runner yet.`}
+							training={payload}
 						/>
 						<div className="flex min-w-0 flex-col gap-3.5">
 							<Panel
@@ -202,6 +211,8 @@ function TeamTrialsBody({ payload, catalogue }: { payload: TeamTrialsRankingsPay
 					</div>
 				)
 			)}
+
+			<TrialsSitewide payload={payload} view={view} catalogue={catalogue} />
 		</div>
 	)
 }
@@ -218,18 +229,26 @@ function StyleSplit({ race }: { race: TrialsRankingsRace }) {
 	)
 }
 
-/** Umas as ranked rows: her frame, her name, a bar against the list's leader and her share. */
-function UmaList({ label, hint, rows, moves, catalogue, empty }: {
+/**
+ * Umas as ranked rows: her frame, her name, a bar against the list's leader and her share.
+ * With `training`, a row opens on her veterans' deck and parents.
+ */
+function UmaList({ label, hint, rows, moves, catalogue, empty, training }: {
 	label: string
 	hint: string
 	rows: TrialsShareRow[]
 	moves?: ReadonlyMap<number, MovementValue>
 	catalogue: PvpCatalogueIndex
 	empty: string
+	training?: TeamTrialsRankingsPayload
 }) {
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()
 	const leader = rows[0]?.share ?? 0
+	const drawn = (uma: number) => {
+		const shown = training && drawnTraining(trainingOf(training, uma), catalogue)
+		return shown && <TrainingDetail {...shown} catalogue={catalogue} />
+	}
 	return (
 		<RankedList
 			label={label}
@@ -248,6 +267,7 @@ function UmaList({ label, hint, rows, moves, catalogue, empty }: {
 						movement={moves?.get(row.uma) ?? null}
 						fill={leader > 0 ? row.share / leader : 0}
 						count={formatShare(row.share)}
+						detail={drawn(row.uma)}
 						href={hrefs.uma(row.uma)}
 						hover={hoverCardProps("uma", row.uma)}
 					/>

@@ -7,7 +7,7 @@ import rarities from "./fixtures/teamTrialsMatchSkills.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import { trialsMatchMemory } from "../services/trialsMatchStore"
 import { resetPinsForTests } from "../services/trialsPinStore"
-import type { StoredMatch, TrialsLineupsPayload, TrialsMatchPost, TrialsRaceKey, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
+import type { StoredMatch, TrialsLineupsPayload, TrialsMatchPost, TrialsRaceKey, TrialsRaces, TrialsSkillTally, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import { weekStart } from "../utils/teamTrialsWeeks"
@@ -65,6 +65,8 @@ let lineups: TrialsLineupsPayload = { current: null, goal: null }
 /** The account's stored matches, newest first, and every POST's matches. */
 let stored: StoredMatch[] = []
 let posts: TrialsMatchPost[][] = []
+/** GET /team-trials/matches/skills: how often each veteran's skills fired. */
+let tally: TrialsSkillTally = { runners: [] }
 
 /**
  * POST /team-trials/matches as the API answers it: a match not seen before
@@ -108,11 +110,13 @@ beforeEach(() => {
 	lineups = { current: null, goal: null }
 	stored = []
 	posts = []
+	tally = { runners: [] }
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/trained-umas")) return json(veterans)
 		if (path.endsWith("/team-trials/lineups")) return json(lineups)
+		if (path.endsWith("/team-trials/matches/skills")) return json(tally)
 		if (path.endsWith("/team-trials/matches") && init?.method === "POST") {
 			return json(storeMatches((JSON.parse(String(init.body)) as { matches: TrialsMatchPost[] }).matches))
 		}
@@ -414,14 +418,17 @@ describe("match averages on the board", () => {
 		// Her race's page lists the full figures.
 		fireEvent.click(first)
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
-		expect(within(side).getByText("Her matches")).toBeInTheDocument()
+		expect(within(side).getByText("2 matches")).toBeInTheDocument()
 		const line = (name: string) => within(side).getByText(name).closest("li")
 		expect(line("Average")).toHaveTextContent("45,000")
 		expect(line("Median")).toHaveTextContent("45,000")
 		expect(line("Best")).toHaveTextContent("50,000")
 		expect(line("Lowest")).toHaveTextContent("40,000")
 		expect(line("Average place")).toHaveTextContent("2")
-		expect(line("Top of her race")).toHaveTextContent("2 of 2")
+		expect(line("Top of race")).toHaveTextContent("2 of 2")
+		// Two matches is under the percentiles' floor: a dash, no sentence.
+		expect(line("75th percentile")).toHaveTextContent("–")
+		expect(line("25th percentile")).toHaveTextContent("–")
 
 		// Back on the board, the switch is as it was; off again, her usual figure is back.
 		fireEvent.click(screen.getByRole("button", { name: "Board" }))
@@ -429,6 +436,23 @@ describe("match averages on the board", () => {
 		expect(again).toHaveAttribute("aria-pressed", "true")
 		fireEvent.click(again)
 		expect(screen.getByRole("button", { name: /^Medium slot 1:/ })).not.toHaveTextContent("2 matches")
+	})
+
+	it("lists how often each of her skills fired on her race's page, most often first", async () => {
+		const races = emptyRaces()
+		races.medium = [newSlot(1, "front", 1), null, null]
+		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+		const key = VETERANS[0].import_key as number
+		stored = [storedMatch(1, "2026-12-09T10:00:00Z", key, 40000)]
+		const [first, second] = SKILLS
+		// The third is a skill the catalogue does not know: it cannot be named, so it is left out.
+		tally = { runners: [{ import_key: key, race: "medium", skills: [[first.game_id, 1, 2], [second.game_id, 2, 2], [99999999, 1, 1]] }] }
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
+		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
+		const heading = await within(side).findByText("Skills fired")
+		const rows = within(heading.nextElementSibling as HTMLElement).getAllByRole("listitem")
+		expect(rows.map((row) => row.textContent)).toEqual([`${second.name}2 of 2`, `${first.name}1 of 2`])
 	})
 
 	it("reads like a receipt: count then average in each slot, the column's sum in its foot, the team's in a pill", async () => {
@@ -520,7 +544,7 @@ describe("a race's page: who ran it before", () => {
 		const past = await openMedium()
 		fireEvent.click(await within(past).findByRole("button", { name: `Pin ${UMAS[2].name} to compare` }))
 		const column = screen.getByRole("region", { name: `${UMAS[2].name}, ran Medium before` })
-		expect(within(column).getByText("Her matches")).toBeInTheDocument()
+		expect(within(column).getByText(/^\d+ match(es)?$/)).toBeInTheDocument()
 		expect(within(column).getByText("Average").closest("li")).toHaveTextContent("50,000")
 		// On a phone she is one more runner tab.
 		expect(within(screen.getByRole("tablist", { name: "Medium runners" })).getByRole("tab", { name: UMAS[2].name })).toBeInTheDocument()
@@ -541,6 +565,6 @@ describe("a race's page: who ran it before", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		fireEvent.click(screen.getByRole("link", { name: /^Long/ }))
-		expect(await within(screen.getByRole("region", { name: "Ran it before" })).findByText("No other veteran has matches in Long.")).toBeInTheDocument()
+		expect(await within(screen.getByRole("region", { name: "Ran it before" })).findByText("None yet")).toBeInTheDocument()
 	})
 })

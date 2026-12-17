@@ -11,14 +11,25 @@
  *     across stored matches, and her deck and parents, read only, from her
  *     game data;
  *   - the past runners the player pinned from "Ran it before", each a column
- *     of her figures, deck and parents beside the active ones;
- *   - a space for planned umas (PR 5 fills it; nothing is drawn until then).
+ *     of her figures, deck and parents beside the active ones.
+ * Under them, in a grid of its own so a plan never takes a place in the
+ * runners' row: the race's planned runners no slot of that lineup holds (the
+ * bench, PlannedRunnerColumn.tsx; PR 5.4), each a column of her target, what
+ * it would add, and her deck and parents (PR 5.5), then "New plan".
+ *
+ * A PLAN'S DECK AND PARENTS (PR 5.5) are edited in her column, wherever she
+ * is: on the bench, in a slot that runs her, in a bare plan slot (whose first
+ * edit makes her a planned runner, as a first target does), and for a
+ * "Stronger" runner on the Goal, whose plan is made on purpose, by a button,
+ * from the deck and parents her veteran has now (planFromVeteran). Her
+ * target moves onto that plan with her.
  * Under the columns, "Ran it before": every veteran with figures in this race
  * who is not one of its runners now, with a pin to compare her.
  *
- * A GUEST (trialsGuest.ts) gets the runners and the strip and nothing that
- * needs an account: every runner is a plan, so there is no deck, no figures
- * and no "Ran it before", and her button swaps the uma.
+ * A GUEST (trialsGuest.ts) gets the runners, the bench and the strip, and
+ * nothing that needs an account: every runner is a plan (a deck and parents
+ * as an account's, a parent never a veteran), with no figures, no skill
+ * lines and no "Ran it before", and her button swaps the uma.
  *
  * MOVING AROUND. The strip at the top switches races in place (it replaces
  * the history entry, so the browser's Back still returns to the board in one
@@ -33,46 +44,64 @@
  * render time (frontend-ui.md: /app is prerendered).
  *
  * Every edit is a function from lineup to lineup (utils/teamTrialsLineup.ts)
- * handed back through `onEdit`, as on the board.
+ * handed back through `onEdit`, as on the board. An edit that touches a plan
+ * goes through `onCommit` instead, with the plan list and both lineups
+ * together (utils/teamTrialsPlans.ts): a plan's strategy is every slot's that
+ * holds her, on either lineup, and a bare plan slot's first target makes it a
+ * planned runner.
  */
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ArrowLeft, ArrowLeftRight, Crown, Loader2, Pin, PinOff, Trash2 } from "lucide-react"
+import { ArrowLeft, ArrowLeftRight, Copy, Crown, Loader2, Pin, PinOff, Plus, Trash2 } from "lucide-react"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useVeteran } from "../../services/trainedUmaQueries"
 import { togglePin, useTrialsPins } from "../../services/trialsPinStore"
 import type { CatalogueSkill } from "../../types/pvpTeam"
-import type { StoredMatch, TeamTrialsRules, TrialsPlace, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../../types/teamTrials"
+import type {
+	StoredMatch, TeamTrialsRules, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
+} from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import {
-	TARGET_SCORE_MAX, goalMode, makeAce, makeSame, makeStronger, raceRating, removeRunner, setStyle, setTargets, slotAt,
-	slotSubject, type TrialsBook,
+	goalMode, makeAce, makeSame, makeStronger, raceRating, removeRunner, setStyle, setTargets, slotAt, slotSubject, type TrialsBook,
 } from "../../utils/teamTrialsLineup"
+import {
+	benchFull, editPlan, heldBy, planFromVeteran, plansOf, removePlan, slotToPlan, updatePlan, withPlanStyle, PLANS_PER_RACE,
+} from "../../utils/teamTrialsPlans"
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import {
-	TRIALS_RACES, TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, styleLabel, trialsRace, type TrialsRace,
+	TRIALS_RACES, formatPoints, ratingIsCeiling, ratingOf, trialsRace, type TrialsRace,
 } from "../../utils/teamTrialsRating"
-import { pastRunners, statsKey, type PastRunner, type RunnerStats } from "../../utils/teamTrialsStats"
-import { readVeteranGame, type GameIdIndex } from "../../utils/veteranGameData"
+import { pastRunners, statsKey, type PastRunner, type RunnerStats, type SkillFire } from "../../utils/teamTrialsStats"
+import { readVeteranGame, type GameIdIndex, type VeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
 import { GoalChoice } from "./GoalChoice"
-import { Chip, GameButton, Letter, StyleMark } from "./gamePieces"
+import { Chip, GameButton } from "./gamePieces"
+import { PlanKit, PlannedRunnerColumn, RatingSum, StyleButtons, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
 import { useTrialsGuest } from "./trialsGuest"
 
-const percent = (rate: number | null) => (rate === null ? "?" : `${Math.round(rate * 100)}%`)
-
 /** What the page knows of the account's stored matches: not read yet, failed, or in. */
 export type RaceMatches =
 	| { status: "loading" }
 	| { status: "error" }
-	| { status: "ready"; matches: StoredMatch[]; stats: ReadonlyMap<string, RunnerStats> }
+	| { status: "ready"; matches: StoredMatch[]; stats: ReadonlyMap<string, RunnerStats>; fires: ReadonlyMap<string, SkillFire[]> | null }
 
-export function RacePage({ raceKey, rules, book, races, current, perRace, goal, skillsById, byGameId, matches, support, teamRank, startAt, fromBoard, onEdit, onPick, onBack }: {
+/**
+ * An edit that touches plans: the new plan list, and either lineup when a
+ * slot changed with it. `races` is the lineup on the board, `other` the
+ * other one (the planner works out which is which).
+ */
+export interface RacePageChange {
+	plans: readonly TrialsPlannedRunner[]
+	races?: TrialsRaces
+	other?: TrialsRaces
+}
+
+export function RacePage({ raceKey, rules, book, races, current, other, otherName, plans, refusals, perRace, goal, skillsById, cards, byGameId, matches, support, teamRank, startAt, fromBoard, onEdit, onCommit, onPick, onNewPlan, onBack }: {
 	raceKey: TrialsRaceKey
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -80,10 +109,20 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 	races: TrialsRaces
 	/** The Current lineup: what the Goal's three-way choice compares a place with. */
 	current: TrialsRaces
+	/** The lineup NOT on the board: a bench plan it holds can't be deleted, and her strategy changes there too. */
+	other: TrialsRaces
+	/** What a bench plan the other lineup holds says ("On your goal lineup"). */
+	otherName: string
+	/** Every planned runner on the account (the page shows this race's). */
+	plans: readonly TrialsPlannedRunner[]
+	/** The server's sentence for each plan it turned down, by key (hooks/useTrialsLineups.ts). */
+	refusals: ReadonlyMap<string, string>
 	perRace: number
 	/** The Goal lineup is showing: targets count. */
 	goal: boolean
 	skillsById: Map<number, CatalogueSkill>
+	/** The support cards, for a plan's deck. */
+	cards: DeckCatalogue
 	byGameId: GameIdIndex
 	matches: RaceMatches
 	/** The newest match's support bonus, for "On offer"; null before a match file is read. */
@@ -95,8 +134,11 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 	/** The page was opened from the board, so going back is the browser's Back. */
 	fromBoard: boolean
 	onEdit: (next: TrialsRaces) => void
+	onCommit: (change: RacePageChange) => void
 	/** Open the picker for a place on this race. */
 	onPick: (place: TrialsPlace) => void
+	/** Open the picker for a new plan on this race's bench. */
+	onNewPlan: () => void
 	onBack: () => void
 }) {
 	const race = trialsRace(raceKey)
@@ -127,6 +169,50 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 	// Pins are filtered against the figures at render: a pin whose runner is active again, or
 	// has no figures (yet), draws nothing, and storage keeps it (trialsPinStore.ts).
 	const pinned = (pins[race.key] ?? []).flatMap((key) => past.find((runner) => runner.stats.importKey === key) ?? [])
+	// The bench: this race's plans that no slot of the board's lineup holds, in bench order.
+	const bench = plansOf(plans, race.key).filter((plan) => !heldBy(races, plan.key))
+	const full = benchFull(plans, race.key)
+
+	/** A plan's strategy, on her and on every slot of either lineup that holds her (the plan owns it). */
+	const planStyle = (key: string, style: TrialsStyle) =>
+		onCommit({ plans: updatePlan(plans, key, { style }), races: withPlanStyle(races, key, style), other: withPlanStyle(other, key, style) })
+	/**
+	 * A slot's target. A slot with a plan writes the plan's. A bare plan slot's
+	 * first target makes her a planned runner (the owner's rule: a plan slot
+	 * becomes one on the player's first edit of it), unless the race's list is
+	 * full, when the target stays on the slot as before. A stronger runner's
+	 * stays on her slot (her plan comes with her deck, PR 5.5).
+	 */
+	const slotTarget = (place: TrialsPlace, slot: TrialsSlot, target: number | null) => {
+		if (slot.planned_runner != null && book.plansByKey?.has(slot.planned_runner)) {
+			onCommit({ plans: updatePlan(plans, slot.planned_runner, { target_score: target }) })
+			return
+		}
+		const made = slotSubject(slot, book).kind === "plan" ? slotToPlan(races, place, plans, crypto.randomUUID(), target) : null
+		if (made) onCommit(made)
+		else onEdit(setTargets(races, place, { target_score: target }))
+	}
+	/**
+	 * A deck or parent edit for the plan a slot runs. A bare plan slot has none
+	 * yet: the first such edit makes her one, as a first target does. So does
+	 * a stronger runner's "Plan her new deck" (with `start`, her veteran's deck
+	 * and parents), her target moving onto the plan. Nothing happens when the
+	 * race's list is full; the column says so instead of offering the edit.
+	 */
+	const slotPlanEdit = (place: TrialsPlace, slot: TrialsSlot, edit: PlanEdit, start?: Pick<TrialsPlannedRunner, "cards" | "parents">) => {
+		if (slot.planned_runner != null && book.plansByKey?.has(slot.planned_runner)) {
+			onCommit({ plans: editPlan(plans, slot.planned_runner, edit) })
+			return
+		}
+		const key = crypto.randomUUID()
+		const made = slotToPlan(races, place, plans, key, slot.target_score, start)
+		if (made) onCommit({ races: made.races, plans: editPlan(made.plans, key, edit) })
+	}
+	/** A slot's strategy: her plan's when she has one. */
+	const slotStyle = (place: TrialsPlace, slot: TrialsSlot, style: TrialsStyle) => {
+		if (slot.planned_runner != null && book.plansByKey?.has(slot.planned_runner)) planStyle(slot.planned_runner, style)
+		else onEdit(setStyle(races, place, style))
+	}
 
 	// The phone's tab: a place by its index, or a pinned runner by her game id.
 	const [shown, setShown] = useState<string>(`place-${Math.min(startAt, places.length - 1)}`)
@@ -135,6 +221,7 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 			id: `place-${index}`,
 			label: slot ? (book.umasById.get(slot.uma)?.name ?? "Unknown uma") : `Slot ${index + 1}`,
 		})),
+		...bench.map((plan) => ({ id: `plan-${plan.key}`, label: book.umasById.get(plan.uma)?.name ?? "Unknown uma" })),
 		...pinned.map((runner) => ({ id: `pin-${runner.stats.importKey}`, label: pastName(runner, book) })),
 	]
 	// A tab that went away (her pin removed) falls back to the first.
@@ -149,11 +236,16 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 		if (page && page.getBoundingClientRect().top < 0) page.scrollIntoView({ block: "start" })
 	}, [])
 
+	/** The game's id for the slot's veteran: her figures' key. A plan has none. */
+	const keyOf = (slot: TrialsSlot) => (slot.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null)
 	const statsOf = (slot: TrialsSlot): RunnerStats | null | undefined => {
 		if (matches.status !== "ready") return undefined
-		const key = slot.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null
+		const key = keyOf(slot)
 		return key != null ? (matches.stats.get(statsKey(key, race.key)) ?? null) : null
 	}
+	/** Her skills with how often they fired here; null while they load, or when no match of hers had a replay. */
+	const firesOf = (key: number | null | undefined): SkillFire[] | null =>
+		matches.status === "ready" && key != null ? (matches.fires?.get(statsKey(key, race.key)) ?? null) : null
 
 	return (
 		<div className="g-race" ref={top}>
@@ -188,9 +280,20 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 							byGameId={byGameId}
 							oshiIds={oshiIds}
 							stats={statsOf(slot)}
+							fires={firesOf(keyOf(slot))}
 							support={support}
 							teamRank={teamRank}
+							cards={cards}
+							full={full}
+							refusal={slot.planned_runner != null ? (refusals.get(slot.planned_runner) ?? null) : null}
 							onEdit={(edit) => onEdit(edit(races))}
+							onPlanEdit={(edit) => slotPlanEdit(place, slot, edit)}
+							onPlanFrom={(game) => {
+								const uma = book.umasById.get(slot.uma)
+								if (uma) slotPlanEdit(place, slot, (plan) => plan, planFromVeteran(game, byGameId, uma))
+							}}
+							onTarget={(target) => slotTarget(place, slot, target)}
+							onStyle={(style) => slotStyle(place, slot, style)}
 							onGoalMode={(mode) => {
 								if (mode === "same") onEdit(makeSame(races, place, current, book))
 								else if (mode === "stronger") onEdit(makeStronger(races, place, current, book))
@@ -205,7 +308,7 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 						/>
 					) : (
 						<section key={id} className="g-lane" data-shown={id === shownId ? "" : undefined} aria-label={placeTitle(race, index)}>
-							<RunnerHead title={placeTitle(race, index)} />
+							<RunnerHead title={bandTitle(index)} />
 							<div className="g-lane__body g-lane__body--empty">
 								<button type="button" className="g-slot" aria-label={guest ? "Add a runner" : "Add a veteran"} onClick={() => onPick(place)}>
 									<EmptyPortrait ace={index === 0} size="md" />
@@ -215,8 +318,6 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 						</section>
 					)
 				})}
-				{/* Planned umas go here (notes/team-trials-plan-2.md, PR 5). Empty until then, and the stylesheet hides it. */}
-				<div className="g-lanes__planned" />
 				{pinned.map((runner) => {
 					const id = `pin-${runner.stats.importKey}`
 					return (
@@ -228,10 +329,45 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 							book={book}
 							byGameId={byGameId}
 							oshiIds={oshiIds}
+							fires={firesOf(runner.stats.importKey)}
 							onUnpin={() => togglePin(race.key, runner.stats.importKey)}
 						/>
 					)
 				})}
+			</div>
+
+			{/* The bench: its own grid under the runners, so a plan never takes a place in their row. */}
+			{bench.length > 0 && (
+				<div className="g-lanes g-lanes--bench">
+					{bench.map((plan) => {
+						const id = `plan-${plan.key}`
+						return (
+							<PlannedRunnerColumn
+								key={id}
+								shown={id === shownId}
+								rules={rules}
+								book={book}
+								race={race}
+								plan={plan}
+								heldElsewhere={heldBy(other, plan.key) ? otherName : null}
+								cards={cards}
+								skillsById={skillsById}
+								refusal={refusals.get(plan.key) ?? null}
+								onTarget={(target) => onCommit({ plans: updatePlan(plans, plan.key, { target_score: target }) })}
+								onStyle={(style) => planStyle(plan.key, style)}
+								onPlanEdit={(edit) => onCommit({ plans: editPlan(plans, plan.key, edit) })}
+								onDelete={() => onCommit({ plans: removePlan(plans, plan.key) })}
+							/>
+						)
+					})}
+				</div>
+			)}
+
+			<div className="g-bench">
+				<GameButton icon={Plus} small disabled={full} onClick={onNewPlan}>
+					New plan
+				</GameButton>
+				{full && <span className="g-names">Plans full ({PLANS_PER_RACE})</span>}
 			</div>
 
 			{/* A guest has no stored matches, so nobody "ran it before". */}
@@ -240,8 +376,10 @@ export function RacePage({ raceKey, rules, book, races, current, perRace, goal, 
 	)
 }
 
-/** "Mile · Slot 2", "Mile · Slot 1 · Ace": a column's name, as the slot window's title was. */
+/** "Mile · Slot 2", "Mile · Slot 1 · Ace": a column's name for a screen reader, as the slot window's title was. */
 const placeTitle = (race: TrialsRace, index: number) => `${race.label} · Slot ${index + 1}${index === 0 ? " · Ace" : ""}`
+/** What the column's band shows: "Slot 2". The strip above already names the race, and the Ace wears the Ace mark. */
+const bandTitle = (index: number) => `Slot ${index + 1}`
 
 const pastName = (runner: PastRunner, book: TrialsBook) => (runner.uma != null ? book.umasById.get(runner.uma)?.name : undefined) ?? "Unknown uma"
 
@@ -279,7 +417,7 @@ function RaceStrip({ rules, book, races, perRace, goal, on, fromBoard, onBack }:
 							aria-current={race.key === on ? "page" : undefined}
 						>
 							<b>{race.label}</b>
-							<small title={`What ${race.label} adds to Team Rank`}>{formatPoints(raceRating(rules, races, race, perRace, book, goal))}</small>
+							<small title="Team Rank">{formatPoints(raceRating(rules, races, race, perRace, book, goal))}</small>
 						</Link>
 					</li>
 				))}
@@ -297,8 +435,13 @@ function RunnerHead({ title, tone }: { title: string; tone?: "past" }) {
 	)
 }
 
-/** One active runner: what the slot window held, her figures, then her deck and parents. */
-function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot, skillsById, byGameId, oshiIds, stats, support, teamRank, onEdit, onGoalMode, onPick, onAce }: {
+/**
+ * One active runner: what the slot window held, her figures, then her deck
+ * and parents. A veteran's are read only, from her game data. A plan's (a
+ * plan slot's, a stronger runner's once she has a plan) are the plan's, to
+ * edit (PlanKit).
+ */
+function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot, skillsById, byGameId, oshiIds, stats, fires, support, teamRank, cards, full, refusal, onEdit, onTarget, onStyle, onPlanEdit, onPlanFrom, onGoalMode, onPick, onAce }: {
 	shown: boolean
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -313,9 +456,22 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	oshiIds: ReadonlySet<number>
 	/** Her figures here; null for none, undefined while the matches load. */
 	stats: RunnerStats | null | undefined
+	fires: SkillFire[] | null
 	support: number | null
 	teamRank: number
+	cards: DeckCatalogue
+	/** The race's list of plans is full: a slot with no plan can't become one. */
+	full: boolean
+	/** The server's sentence for her plan's last save, when it turned her down. */
+	refusal: string | null
 	onEdit: (edit: (races: TrialsRaces) => TrialsRaces) => void
+	/** Her target and strategy: the page decides whether they are the slot's or her plan's. */
+	onTarget: (target: number | null) => void
+	onStyle: (style: TrialsStyle) => void
+	/** A deck or parent edit for her plan (the page makes the plan when she has none). */
+	onPlanEdit: (edit: PlanEdit) => void
+	/** A stronger runner's plan, from her veteran's game data (null: none on record, the plan starts empty). */
+	onPlanFrom: (game: VeteranGame | null) => void
 	onGoalMode: (mode: "same" | "stronger" | "else") => void
 	onPick: () => void
 	onAce: () => void
@@ -323,6 +479,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	// A guest has no veteran to link: the button only swaps the uma.
 	const guest = useTrialsGuest()
 	const title = placeTitle(race, place.index)
+	const band = bandTitle(place.index)
 	const subject = slotSubject(slot, book)
 	const name = subject.uma?.name ?? "Unknown uma"
 	// What the sum starts from: her evaluation, or the target where a target counts
@@ -333,11 +490,10 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	// The sum is a target's unless she is stronger with none typed (then it is her evaluation).
 	const countsTarget = usesTarget && (subject.kind === "plan" || subject.target != null)
 	const apt = subject.apt
-	const rates = slotRates(rules, apt, race, slot.style)
 
 	return (
 		<section className="g-lane" data-shown={shown ? "" : undefined} aria-label={title}>
-			<RunnerHead title={title} />
+			<RunnerHead title={band} />
 			<div className="g-lane__body">
 				<div className="g-who">
 					<RoundPortrait
@@ -352,20 +508,21 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					/>
 					<div>
 						<h3>{name}</h3>
-						<p>
-							{subject.kind === "plan" ? (
-								<Chip tone="plan">Planned</Chip>
-							) : subject.score != null ? (
-								<span className="g-fig">
-									<b>{formatPoints(subject.score)}</b>
-									<small>evaluation</small>
-								</span>
-							) : (
-								<Chip>No score</Chip>
-							)}
-							{subject.kind === "stronger" && <Chip tone="good">Stronger</Chip>}
-							<Chip>{styleLabel(slot.style)}</Chip>
-						</p>
+						{/* Her evaluation shows here only when the sum below starts from her target
+						    instead; otherwise the sum's Evaluation box already says it. "Planned" and
+						    "Stronger" are the portrait's tag and her strategy is the pressed button
+						    below, so neither is said again here. */}
+						{subject.kind !== "plan" && (subject.score == null || countsTarget) && (
+							<p>
+								{subject.score != null ? (
+									<span className="g-fig">
+										<b>{formatPoints(subject.score)}</b>
+									</span>
+								) : (
+									<Chip>No score</Chip>
+								)}
+							</p>
+						)}
 					</div>
 				</div>
 
@@ -383,80 +540,60 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 						key={`${place.race}:${place.index}:${slot.uma}`}
 						value={subject.target}
 						now={subject.kind === "stronger" ? subject.score : null}
-						onChange={(target) => onEdit((races) => setTargets(races, place, { target_score: target }))}
+						onChange={onTarget}
 					/>
 				)}
 
-				<h3 className="g-sub">
-					How {countsTarget ? "her target would count" : "she counts"} in {race.label}
-				</h3>
-				<div className="g-eq">
-					<div className="g-box">
-						<small>{countsTarget ? "Target" : "Evaluation"}</small>
-						<b>{score != null ? formatPoints(score) : "?"}</b>
-					</div>
-					<i>×</i>
-					<div className="g-box">
-						<small>
-							{race.distanceName} <Letter value={apt[race.distance]} />
-						</small>
-						<b>{percent(rates.distance)}</b>
-					</div>
-					<i>×</i>
-					<div className="g-box">
-						<small>
-							{race.surfaceName} <Letter value={apt[race.surface]} />
-						</small>
-						<b>{percent(rates.surface)}</b>
-					</div>
-					<i>×</i>
-					<div className="g-box">
-						<small>
-							{styleLabel(slot.style)} <Letter value={apt[slot.style]} />
-						</small>
-						<b>{percent(rates.style)}</b>
-					</div>
-				</div>
-				<p className="g-total">
-					{subject.kind === "plan" && !goal ? "Would add to Team Rank" : "Adds to Team Rank"}
-					<b>{formatPoints(ratingOf(rules, score, apt, race, slot.style))}</b>
-				</p>
-				{score != null && ratingIsCeiling(apt, race, slot.style) && <p className="g-names">At most: a letter is blank.</p>}
+				<RatingSum rules={rules} race={race} apt={apt} style={slot.style} score={score} label={countsTarget ? "Target" : "Evaluation"} />
+				{/* With no score or target there is nothing to add up: no "0". */}
+				{score != null && (
+					<p className="g-total">
+						Team Rank
+						<b>{formatPoints(ratingOf(rules, score, apt, race, slot.style))}</b>
+					</p>
+				)}
+				{score != null && ratingIsCeiling(apt, race, slot.style) && <p className="g-names">At most (a letter is blank)</p>}
 
 				<h3 className="g-sub">Strategy</h3>
-				<div className="g-styles">
-					{TRIALS_STYLES.map((style) => (
-						<button
-							key={style.key}
-							type="button"
-							className="g-style"
-							aria-pressed={style.key === slot.style}
-							onClick={() => onEdit((races) => setStyle(races, place, style.key as TrialsStyle))}
-						>
-							<span className="g-style__top">
-								<StyleMark style={style.key} />
-								<span>{style.label}</span>
-								<Letter value={apt[style.key]} />
-							</span>
-							{/* A non-breaking space keeps the four buttons one height when there is no figure. */}
-							<span className="g-style__fig">{score != null ? formatPoints(ratingOf(rules, score, apt, race, style.key)) : " "}</span>
-						</button>
-					))}
-				</div>
+				<StyleButtons rules={rules} score={score} apt={apt} race={race} value={slot.style} onChange={onStyle} />
 
 				{subject.veteran && (
 					<>
 						<SlotOfferLines
 							rules={rules}
 							offer={slotOffer(rules, subject.veteran, race, slot.style, skillsById)}
-							race={race}
 							ace={place.index === 0}
 							support={support}
 							teamRank={teamRank}
 						/>
-						<Figures stats={stats} />
-						<DeckAndParents veteran={subject.veteran} byGameId={byGameId} oshiIds={oshiIds} />
+						<Figures stats={stats} fires={fires} />
 					</>
+				)}
+				{subject.uma && (subject.plan || subject.kind === "plan") ? (
+					// Her plan's deck and parents, to edit. A bare plan slot starts empty, and its first edit makes the plan.
+					!subject.plan && full ? (
+						<p className="g-names">Plans full ({PLANS_PER_RACE})</p>
+					) : (
+						<PlanKit
+							book={book}
+							runner={subject.uma}
+							plan={subject.plan ?? { uma: slot.uma, style: slot.style, cards: [], parents: [] }}
+							cards={cards}
+							skillsById={skillsById}
+							refusal={refusal}
+							onEdit={onPlanEdit}
+						/>
+					)
+				) : (
+					subject.veteran && (
+						<DeckAndParents
+							veteran={subject.veteran}
+							byGameId={byGameId}
+							oshiIds={oshiIds}
+							// A stronger runner is retrained: her new deck and parents start as a copy of these.
+							onPlan={subject.kind === "stronger" && !full ? onPlanFrom : undefined}
+						/>
+					)
 				)}
 			</div>
 			<footer className="g-lane__foot">
@@ -465,7 +602,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 				</GameButton>
 				{place.index > 0 && (
 					<GameButton icon={Crown} small onClick={onAce}>
-						Make her the Ace
+						Make Ace
 					</GameButton>
 				)}
 				<GameButton icon={Trash2} small onClick={() => onEdit((races) => removeRunner(races, place))}>
@@ -477,33 +614,34 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 }
 
 /** Her figures across stored matches, once they have loaded (RunnerStatsLines draws them as they are). */
-function Figures({ stats }: { stats: RunnerStats | null | undefined }) {
+function Figures({ stats, fires }: { stats: RunnerStats | null | undefined; fires: SkillFire[] | null }) {
 	if (stats === undefined) {
 		return (
 			<p className="g-names g-loading" role="status">
 				<Loader2 aria-hidden="true" />
-				Loading her matches…
+				Loading…
 			</p>
 		)
 	}
-	return <RunnerStatsLines stats={stats} />
+	return <RunnerStatsLines stats={stats} fires={fires} />
 }
 
 /** A past runner the player pinned: who she is, her figures here, her deck and parents. */
-function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
+function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnpin }: {
 	shown: boolean
 	race: TrialsRace
 	runner: PastRunner
 	book: TrialsBook
 	byGameId: GameIdIndex
 	oshiIds: ReadonlySet<number>
+	fires: SkillFire[] | null
 	onUnpin: () => void
 }) {
 	const uma = runner.uma != null ? book.umasById.get(runner.uma) : undefined
 	const name = pastName(runner, book)
 	return (
 		<section className="g-lane" data-past="" data-shown={shown ? "" : undefined} aria-label={`${name}, ran ${race.label} before`}>
-			<RunnerHead title="Ran it before" tone="past" />
+			<RunnerHead title="Pinned" tone="past" />
 			<div className="g-lane__body">
 				<div className="g-who">
 					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
@@ -513,15 +651,14 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
 							{runner.veteran?.rank_score != null ? (
 								<span className="g-fig">
 									<b>{formatPoints(runner.veteran.rank_score)}</b>
-									<small>evaluation</small>
 								</span>
 							) : (
-								!runner.veteran && <Chip>Not in your Collection</Chip>
+								!runner.veteran && <Chip>Not in Collection</Chip>
 							)}
 						</p>
 					</div>
 				</div>
-				<RunnerStatsLines stats={runner.stats} />
+				<RunnerStatsLines stats={runner.stats} fires={fires} />
 				{runner.veteran && <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} />}
 			</div>
 			<footer className="g-lane__foot">
@@ -539,26 +676,33 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, onUnpin }: {
  * of veterans carries no game data, so each runner's record is fetched here,
  * once, the way her Collection card fetches it (and from the same cache).
  */
-function DeckAndParents({ veteran, byGameId, oshiIds }: { veteran: TrainedUma; byGameId: GameIdIndex; oshiIds: ReadonlySet<number> }) {
+function DeckAndParents({ veteran, byGameId, oshiIds, onPlan }: {
+	veteran: TrainedUma
+	byGameId: GameIdIndex
+	oshiIds: ReadonlySet<number>
+	/** A stronger runner: "Plan her new deck", copied from these once (null when she has none on record). */
+	onPlan?: (game: VeteranGame | null) => void
+}) {
 	const detail = useVeteran(veteran.has_game_data ? veteran.id : null)
 	const game = useMemo(() => (detail.data ? readVeteranGame(detail.data.game_data, detail.data.sparks) : null), [detail.data])
 	let body: ReactNode
-	if (!veteran.has_game_data) body = <p className="g-names">No deck or parents on record.</p>
-	else if (detail.isError) body = <p className="g-names">Her deck didn&apos;t load.</p>
+	// Nothing on record draws nothing: an empty space says it (no "Deck" heading over a blank).
+	if (!veteran.has_game_data) body = null
+	else if (detail.isError) body = <p className="g-names">Didn&apos;t load</p>
 	// Still on its way. Once it is in, a record with no game object (an import may carry
 	// none: the API takes `game_data: null`) has nothing to draw and says so, never spins.
 	else if (!detail.data) {
 		body = (
 			<p className="g-names g-loading" role="status">
 				<Loader2 aria-hidden="true" />
-				Loading her deck…
+				Loading…
 			</p>
 		)
-	} else if (!game) body = <p className="g-names">No deck or parents on record.</p>
+	} else if (!game) body = null
 	else {
 		body = (
 			<>
-				{game.deck.length > 0 ? <TrainingDeck deck={game.deck} byGameId={byGameId} /> : <p className="g-names">No deck on record.</p>}
+				{game.deck.length > 0 && <TrainingDeck deck={game.deck} byGameId={byGameId} />}
 				{game.parents.length > 0 && (
 					<>
 						<h3 className="g-sub">Parents</h3>
@@ -572,11 +716,24 @@ function DeckAndParents({ veteran, byGameId, oshiIds }: { veteran: TrainedUma; b
 			</>
 		)
 	}
+	// Offered once her record is in (or she has none), so the copy is never of a deck still loading.
+	const ready = !veteran.has_game_data || detail.isError || Boolean(detail.data)
 	return (
 		<>
-			<h3 className="g-sub">Deck</h3>
-			{/* The Collection's pieces draw in the theme's colours; .g-kin points those at the game's palette. */}
-			<div className="g-kin">{body}</div>
+			{body && (
+				<>
+					<h3 className="g-sub">Deck</h3>
+					{/* The Collection's pieces draw in the theme's colours; .g-kin points those at the game's palette. */}
+					<div className="g-kin">{body}</div>
+				</>
+			)}
+			{onPlan && ready && (
+				<div className="g-center g-plannew">
+					<GameButton icon={Copy} small onClick={() => onPlan(game)}>
+						Plan new deck
+					</GameButton>
+				</div>
+			)}
 		</>
 	)
 }
@@ -595,12 +752,12 @@ function RanBefore({ race, matches, past, book, pinned }: {
 			{matches.status === "loading" ? (
 				<p className="g-names g-loading" role="status">
 					<Loader2 aria-hidden="true" />
-					Loading your matches…
+					Loading…
 				</p>
 			) : matches.status === "error" ? (
-				<p className="g-names">Your matches didn&apos;t load.</p>
+				<p className="g-names">Didn&apos;t load</p>
 			) : past.length === 0 ? (
-				<p className="g-names">No other veteran has matches in {race.label}.</p>
+				<p className="g-names">None yet</p>
 			) : (
 				<ul className="g-past__list">
 					{past.map((runner) => {
@@ -633,32 +790,5 @@ function RanBefore({ race, matches, past, book, pinned }: {
 				</ul>
 			)}
 		</section>
-	)
-}
-
-/**
- * The target evaluation. Typed as text so an emptied box is empty, not 0;
- * every keystroke that reads as a number is saved, and an empty box clears
- * the target. (Moved here unchanged from the slot window.)
- */
-function TargetField({ value, now, onChange }: { value: number | null; now: number | null; onChange: (score: number | null) => void }) {
-	const [text, setText] = useState(value != null ? formatPoints(value) : "")
-	return (
-		<label className="g-field">
-			Target evaluation
-			{now != null && <small>now {formatPoints(now)}</small>}
-			<input
-				className="g-input"
-				inputMode="numeric"
-				aria-label="Target evaluation"
-				value={text}
-				onChange={(change) => {
-					const digits = change.target.value.replace(/\D/g, "").slice(0, 5)
-					setText(digits)
-					onChange(digits === "" ? null : Math.min(TARGET_SCORE_MAX, Number(digits)))
-				}}
-				onBlur={() => setText(value != null ? formatPoints(value) : "")}
-			/>
-		</label>
 	)
 }

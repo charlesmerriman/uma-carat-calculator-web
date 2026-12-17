@@ -2308,9 +2308,11 @@ switch that puts the page, the bar's switch and the Rankings tab back behind ear
   mount saves one way. A guest plans with umas only and the page asks the server for no
   veterans, lineups, weeks or stored matches: the picker's "My veterans", Train next and the
   Weekly log each show one line led by a sign-in link (`TrialsSignIn.tsx`), and "Read a match
-  file" and "Match averages" are not drawn (a match file fills a lineup with veterans and a
-  row of the log; averages come from matches stored on an account). A guest's race page has
-  the runners, the strip and the way back, with no figures, deck or "Ran it before", and its
+  file", "Match averages" and the match folder watch are not drawn (a match file fills a
+  lineup with veterans and a row of the log; averages, skill lines and percentiles come from
+  matches stored on an account). A guest's race page has the runners, the bench and "New
+  plan", each plan's deck, parents and typed sparks (the parent window is "Any uma" alone,
+  with no tabs), the strip and the way back, with no figures or "Ran it before", and its
   Goal offers no "stronger" (a veteran trained again), nor "Same team, all stronger". The
   share picture works.
 

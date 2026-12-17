@@ -13,6 +13,10 @@
  *
  * Only reads, and only the folder picked: nothing is written to the player's
  * disk.
+ *
+ * Team Trials keeps its own folder under its own key (TRIALS_FOLDER_KEY,
+ * hooks/useTrialsFolderWatch.ts): each page's Stop forgets only its own, and
+ * picking for one never starts the other's watch on its next visit.
  */
 
 import { del, get, set } from "idb-keyval"
@@ -33,7 +37,11 @@ export interface FileHandle {
 	getFile(): Promise<File>
 }
 
+/** CM Runs' folder: the default of every function below that takes a key. */
 const STORE_KEY = "uma-runs-replay-folder"
+
+/** The folder Team Trials watches for match files. */
+export const TRIALS_FOLDER_KEY = "uma-trials-match-folder"
 
 /** Whether this browser can watch a folder (Chrome and Edge). Call it in an effect or a handler. */
 export function canWatchFolder(): boolean {
@@ -41,12 +49,11 @@ export function canWatchFolder(): boolean {
 }
 
 /** The player picks the folder (umadump's, or the replay folder inside it); kept for the next visit. Null when they cancel. */
-export async function pickFolder(): Promise<DirectoryHandle | null> {
+export async function pickFolder(key = STORE_KEY): Promise<DirectoryHandle | null> {
 	const picker = (window as unknown as { showDirectoryPicker(options: object): Promise<DirectoryHandle> }).showDirectoryPicker
 	try {
 		const handle = await picker({ id: "umadump", mode: "read" })
-		// Storage blocked: it works for this visit only.
-		await set(STORE_KEY, handle).catch(() => undefined)
+		await keepFolder(handle, key)
 		return handle
 	} catch {
 		// The player closed the picker (AbortError), or the browser refused.
@@ -54,17 +61,23 @@ export async function pickFolder(): Promise<DirectoryHandle | null> {
 	}
 }
 
+/** Keep a folder for the next visit (one picked for CM Runs, reused by Team Trials). */
+export async function keepFolder(handle: DirectoryHandle, key = STORE_KEY): Promise<void> {
+	// Storage blocked: it works for this visit only.
+	await set(key, handle).catch(() => undefined)
+}
+
 /** The folder picked on an earlier visit, or null. */
-export async function savedFolder(): Promise<DirectoryHandle | null> {
+export async function savedFolder(key = STORE_KEY): Promise<DirectoryHandle | null> {
 	try {
-		return (await get<DirectoryHandle>(STORE_KEY)) ?? null
+		return (await get<DirectoryHandle>(key)) ?? null
 	} catch {
 		return null
 	}
 }
 
-export async function forgetFolder(): Promise<void> {
-	await del(STORE_KEY).catch(() => undefined)
+export async function forgetFolder(key = STORE_KEY): Promise<void> {
+	await del(key).catch(() => undefined)
 }
 
 /** Whether the page may read the folder; with `ask`, the browser asks the player (needs a click). */
@@ -116,11 +129,20 @@ export async function teamStadiumFolderOf(picked: DirectoryHandle): Promise<Dire
 	return null
 }
 
+/**
+ * The folder's .json entries, unopened. A caller that can tell a new file by
+ * its name alone (Team Trials' stamped names) opens only those: a folder of
+ * a few hundred matches costs one listing a poll, not a few hundred opens.
+ */
+export async function listJsonEntries(folder: DirectoryHandle): Promise<FileHandle[]> {
+	const entries: FileHandle[] = []
+	for await (const entry of folder.values()) {
+		if (entry.kind === "file" && entry.name.toLowerCase().endsWith(".json")) entries.push(entry)
+	}
+	return entries
+}
+
 /** The folder's .json files, with their modified times. Opening a File's text is the caller's (only new ones need it). */
 export async function listReplayFiles(folder: DirectoryHandle): Promise<File[]> {
-	const files: File[] = []
-	for await (const entry of folder.values()) {
-		if (entry.kind === "file" && entry.name.toLowerCase().endsWith(".json")) files.push(await entry.getFile())
-	}
-	return files
+	return Promise.all((await listJsonEntries(folder)).map((entry) => entry.getFile()))
 }
