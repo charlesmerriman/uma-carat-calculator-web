@@ -777,22 +777,35 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-rank__avg svg { width: 0.95rem; height: 0.95rem; color: #4f9f08; stroke-width: 2.6; }
 .g-rank__avg b { font-size: 0.95rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 /* The Goal sets two emblems side by side with an arrow between, and the pill (on the Goal's emblem, the
-   right one) would run off the stage beside it, so on the Goal it hangs under the line up to 1049px. */
+   right one) would run off the stage beside it, so on the Goal it hangs under the line below 980px. */
 .g-stage[data-goal] .g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
 /* The Aces grow with the stage, and from about 1036px the tallest of them reach up under the line: at
-   1440 the pill covered the top 20px of the fourth Ace's head. Beside the figure there's no room either
-   (about 195px to the stage's edge for a pill of 196px or more). So here the pill leaves the figure: with
-   the figure no longer positioned, the pill's box is the row of emblems (.g-ranks, the stage's full
+   1440 the pill covered the top 20px of the fourth Ace's head. So from 980px the pill leaves the figure:
+   with the figure no longer positioned, the pill's box is the row of emblems (.g-ranks, the stage's full
    width), its right edge lines up with the buttons above and its bottom sits on the row's middle line,
    which is the figure's own middle, since the row centres it. That puts it beside the big number, above
-   the "to S5" line, with the Aces 44px or more below. The switch is at 1050px because the band in
-   between fits neither way: under the line the pill clips up to 3px of an Ace at 1049px, and from 1050px
-   a seven-digit average reaches the Goal number until about 1066px (a six-digit one clears it by 5.6px).
-   A longer "to" line on the Now side pushes the centred row's Goal number right by half its growth,
-   which stretches that to about 1085px. From 1100px the gap is 25px or more. */
-@media (min-width: 1050px) {
+   the "to" line.
+   Here it stacks its label over the sum (the block below), which makes it about 133px wide whatever the sum. On one line it
+   was 196px with a six-digit sum and 209.5px with a seven-digit one, and that didn't fit beside the
+   number at any width: the stage stops growing at 1088px, and the centred row pushes the Goal number
+   right when the Goal's own "to" line is empty (the top rank, 15px) or the Now side's is long ("9,000 to
+   UD9", 5px). With all three the one-line pill overlapped the number up to about 1115px and was 1.3px
+   clear of it at 1440.
+   The switch is at 980px, where the two spots are about equally clear: at 979px under the line the pill
+   is 14.5px above the Aces, and at 980px the stacked pill is 12.6px from the number's drawn edge in that
+   worst case, growing half a pixel per pixel of width. */
+@media (min-width: 980px) {
 	.g-stage[data-goal] .g-rank__fig { position: static; }
 	.g-stage[data-goal] .g-rank__avg { left: auto; right: 0.4rem; top: auto; bottom: 50%; margin-top: 0; }
+}
+/* The stacked form, beside the number from 980px and under the line from 768 to 899px. Hung from the
+   figure's left edge on a narrow tablet, the one-line pill ran up to 15px off the stage's right edge at
+   768px (a seven-digit sum and an empty Goal "to" line). From 900px the one-line pill has 50px or more
+   to spare there, and under the line it keeps the Aces 11px further off than the taller stacked one. */
+@media (min-width: 768px) and (max-width: 899px), (min-width: 980px) {
+	.g-stage[data-goal] .g-rank__avg { display: grid; grid-template-columns: auto auto; gap: 0 0.4rem; padding: 0.2rem 0.8rem 0.25rem 0.6rem; line-height: 1.1; }
+	.g-stage[data-goal] .g-rank__avg svg { grid-row: 1 / 3; }
+	.g-stage[data-goal] .g-rank__avg small, .g-stage[data-goal] .g-rank__avg b { grid-column: 2; }
 }
 /* The buttons' own right edge: 0.4rem in the tablet block below 1100px, 0.75rem from there. */
 @media (min-width: 1100px) {
