@@ -12,7 +12,8 @@ import type { StoredMatch, TrialsMatchPost } from "../types/teamTrials"
  * (hooks/useTrialsFolderWatch.ts), with the File System Access API faked: a
  * folder is an object whose `team_stadium` lists the files the test puts in
  * it, and idb-keyval is an in-memory map. A poll after the first is the tab
- * coming back (`visibilitychange`), so nothing waits on the real interval.
+ * coming back (`visibilitychange`), so nothing waits on the real interval,
+ * except where a test is about the interval itself (fake timers).
  *
  * The match file is the owner's own (fixtures/teamTrialsMatch.json), copied
  * under other stamped names: a match's address is the stamp in its name.
@@ -53,6 +54,7 @@ vi.mock("../services/CalculatorContext", () => ({
 }))
 
 const { TeamTrialsPage } = await import("../components/team-trials/TeamTrialsPage")
+const { HIDDEN_POLL_MS, POLL_MS } = await import("../hooks/useTrialsFolderWatch")
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 const matchFile = (name: string) => new File([JSON.stringify(fixture)], name, { type: "application/json", lastModified: 1 })
@@ -122,6 +124,13 @@ function show() {
 }
 
 const poll = () => fireEvent(document, new Event("visibilitychange"))
+/** A moment of real time for a poll's reads and save to finish (the faked clock moves with it). */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 300))
+/** The tab behind the game: what the hook and TanStack Query read, with no event sent. */
+const hiddenTab = () => {
+	Object.defineProperty(document, "hidden", { configurable: true, get: () => true })
+	Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" })
+}
 const playedAt = (name: string) => {
 	const [, y, mo, d, h, mi, s] = /(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/.exec(name) as RegExpExecArray
 	return new Date(+y, +mo - 1, +d, +h, +mi, +s).toISOString()
@@ -140,6 +149,10 @@ describe("watching the match folder", () => {
 	afterEach(() => {
 		delete (window as unknown as Record<string, unknown>).showDirectoryPicker
 		vi.unstubAllGlobals()
+		vi.useRealTimers()
+		// The own properties hiddenTab() set; the prototype's getters show again.
+		delete (document as unknown as Record<string, unknown>).hidden
+		delete (document as unknown as Record<string, unknown>).visibilityState
 	})
 
 	it("isn't offered in a browser without folder access", async () => {
@@ -159,7 +172,9 @@ describe("watching the match folder", () => {
 		expect(posts[0].map((match) => match.played_at)).toEqual([playedAt("TT-20261210_220000_001.json"), LOGGED.toISOString()])
 		expect(posts[0].map((match) => match.counted)).toEqual([false, true])
 		await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2 new matches saved."), { timeout: 5000 })
-		expect(screen.getByRole("button", { name: "Stop watching match folder" })).toHaveTextContent("Watching")
+		// The watched folder's name is the tooltip; the label stays one word.
+		expect(screen.getByRole("button", { name: "Stop watching umadump" })).toHaveTextContent("Watching")
+		expect(screen.getByRole("button", { name: "Stop watching umadump" })).toHaveAttribute("title", "umadump")
 
 		// umadump writes the next match: the next poll stores it alone and names it.
 		files.push(matchFile("TT-20261211_014512_100.json"))
@@ -176,7 +191,7 @@ describe("watching the match folder", () => {
 		expect(posts).toHaveLength(2)
 
 		// Stop forgets the folder on this device.
-		fireEvent.click(screen.getByRole("button", { name: "Stop watching match folder" }))
+		fireEvent.click(screen.getByRole("button", { name: "Stop watching umadump" }))
 		expect(screen.getByRole("button", { name: "Watch match folder" })).toBeInTheDocument()
 		await waitFor(() => expect(idb.size).toBe(0))
 	})
@@ -205,7 +220,7 @@ describe("watching the match folder", () => {
 		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn()
 		show()
 		// A folder kept from an earlier visit, still granted: watching from the start.
-		await screen.findByRole("button", { name: "Stop watching match folder" }, { timeout: 5000 })
+		await screen.findByRole("button", { name: "Stop watching umadump" }, { timeout: 5000 })
 		poll()
 		await new Promise((resolve) => setTimeout(resolve, 50))
 		expect(posts).toHaveLength(0)
@@ -218,11 +233,51 @@ describe("watching the match folder", () => {
 		const picker = vi.fn()
 		;(window as unknown as Record<string, unknown>).showDirectoryPicker = picker
 		show()
-		fireEvent.click(await screen.findByRole("button", { name: "Resume watching" }))
+		fireEvent.click(await screen.findByRole("button", { name: "Resume watching umadump" }))
 		expect(folder.requestPermission).toHaveBeenCalled()
 		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
-		expect(screen.getByRole("button", { name: "Stop watching match folder" })).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Stop watching umadump" })).toBeInTheDocument()
 		// No picker: the kept folder was asked again.
 		expect(picker).not.toHaveBeenCalled()
+	})
+
+	it("stops from the resume state without asking the browser first", async () => {
+		const folder = fakeFolder([matchFile("TT-20261212_090000_000.json")], { query: "prompt" })
+		idb.set("uma-trials-match-folder", folder)
+		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn()
+		show()
+		expect(await screen.findByRole("button", { name: "Resume watching umadump" })).toHaveAttribute("title", "umadump")
+		fireEvent.click(screen.getByRole("button", { name: "Stop watching umadump" }))
+		expect(screen.getByRole("button", { name: "Watch match folder" })).toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: "Resume watching umadump" })).toBeNull()
+		await waitFor(() => expect(idb.size).toBe(0))
+		expect(folder.requestPermission).not.toHaveBeenCalled()
+		expect(posts).toHaveLength(0)
+	})
+
+	it("keeps watching while the tab is hidden, at the slower pace", async () => {
+		// The real clock still runs underneath, so waitFor and the reads settle.
+		vi.useFakeTimers({ shouldAdvanceTime: true })
+		const files = [matchFile("TT-20261214_100000_000.json")]
+		idb.set("uma-trials-match-folder", fakeFolder(files))
+		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn()
+		show()
+		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
+
+		// The player goes back to the game. No visibilitychange is sent: only the timer polls.
+		hiddenTab()
+		// The wait set while the tab was visible runs out, and polls hidden (nothing new).
+		// Each step lets the poll's reads finish before the next timer, so a poll isn't skipped as busy.
+		await vi.advanceTimersByTimeAsync(POLL_MS)
+		await settle()
+		files.push(matchFile("TT-20261214_101500_000.json"))
+		// Hidden, the next poll is HIDDEN_POLL_MS away, not POLL_MS.
+		await vi.advanceTimersByTimeAsync(HIDDEN_POLL_MS - 5_000)
+		await settle()
+		expect(posts).toHaveLength(1)
+		await vi.advanceTimersByTimeAsync(5_000)
+		await waitFor(() => expect(posts).toHaveLength(2), { timeout: 5000 })
+		expect(posts[1].map((match) => match.played_at)).toEqual([playedAt("TT-20261214_101500_000.json")])
+		await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/^New match saved: /)), { timeout: 5000 })
 	})
 })

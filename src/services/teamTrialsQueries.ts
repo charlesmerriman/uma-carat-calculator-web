@@ -259,7 +259,12 @@ export function useSaveTrialsMatches() {
 			}
 			return added
 		},
-		onSettled: () => client.invalidateQueries({ queryKey: teamTrialsKeys.matches }),
+		// Not awaited: a failed refetch's retry waits for the tab to be visible
+		// (TanStack's focusManager), so awaiting it would hold a hidden tab's
+		// folder watch (hooks/useTrialsFolderWatch.ts) until the player came back.
+		onSettled: () => {
+			void client.invalidateQueries({ queryKey: teamTrialsKeys.matches })
+		},
 	})
 }
 
