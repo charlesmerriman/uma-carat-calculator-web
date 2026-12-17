@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { RULES, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { CatalogueSkill } from "../types/pvpTeam"
-import { aceBonus, asksFor, firesIn, skillPoints, slotOffer, startAndPosition, type SkillGates } from "../utils/teamTrialsOffer"
+import { aceBonus, asksFor, firesIn, offerBonuses, skillPoints, slotOffer, startAndPosition, type SkillGates } from "../utils/teamTrialsOffer"
 import { trialsRace } from "../utils/teamTrialsRating"
 import { scoreTable } from "../utils/teamTrialsScoreTable"
 
@@ -140,5 +140,46 @@ describe("scoreTable", () => {
 		const without = scoreTable({ ...RULES, scores: RULES.scores.filter((line) => line.condition_type !== 7), bonuses: [] })
 		expect(without.map(([label]) => label)).not.toContain("Strong Start")
 		expect(without.map(([label]) => label)).not.toContain("The Ace")
+	})
+})
+
+/**
+ * The match's bonuses on a slot's offer (owner, 2026-12-16; notes/team-trials-plan-2.md,
+ * PR 6). The worked example is Daptrius's Ace from his screenshot of the release: 19,200
+ * on offer, his match file's support bonus (2941) and his Team Rank worked back from that
+ * match (about 323,170).
+ */
+describe("offerBonuses", () => {
+	it("adds the Ace, Support and Opponent Rating bonuses as shares of the base, each rounded up", () => {
+		const bonuses = offerBonuses(RULES, 19200, { ace: true, support: 2941, teamRank: 323170 })
+		expect(bonuses).toEqual({
+			ace: 1920,
+			supportRate: 0.2941,
+			// 19,200 x 0.2941 = 5,646.72, up.
+			support: 5647,
+			opponentRate: 323170 / 200000,
+			// 19,200 x 1.61585 = 31,024.32, up.
+			opponent: 31025,
+			total: 19200 + 1920 + 5647 + 31025,
+		})
+	})
+
+	it("rounds a share that divides evenly to itself, not one point up", () => {
+		// 10,000 x 0.0061 is 61.00000000000001 in floating point: rate first, then up, gives 62.
+		expect(10000 * (61 / 10000)).toBeGreaterThan(61)
+		expect(offerBonuses(RULES, 10000, { ace: false, support: 61, teamRank: null }).support).toBe(61)
+		expect(offerBonuses(RULES, 19200, { ace: true, support: null, teamRank: null }).ace).toBe(1920)
+	})
+
+	it("reads the opponent formula's 200,000 from the bonus table", () => {
+		// Against an opponent rated the same as you: yours / (yours + 200,000 - yours).
+		const rules = { ...RULES, bonuses: RULES.bonuses.map((bonus) => (bonus.condition_type === 3 ? { ...bonus, score_rate: 100000 } : bonus)) }
+		expect(offerBonuses(rules, 10000, { ace: false, support: null, teamRank: 150000 }).opponent).toBe(15000)
+	})
+
+	it("leaves out what is not known: no Ace bonus off the Ace, no match read, no Team Rank", () => {
+		expect(offerBonuses(RULES, 10000, { ace: false, support: null, teamRank: 0 })).toEqual({
+			ace: 0, supportRate: null, support: null, opponentRate: null, opponent: null, total: 10000,
+		})
 	})
 })

@@ -436,6 +436,8 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 								offer={slotOffer(rules, selectedSubject.veteran, trialsRace(selected.race), selectedSlot.style, skillsById)}
 								race={trialsRace(selected.race)}
 								ace={selected.index === 0}
+								support={matchFile.match?.support ?? null}
+								teamRank={currentRating}
 							/>
 						)
 					}

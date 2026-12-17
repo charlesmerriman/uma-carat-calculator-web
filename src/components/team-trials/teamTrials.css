@@ -346,6 +346,8 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-lines em { font-style: normal; font-weight: 1000; font-size: 1rem; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-lines--offer { border-radius: 10px; border: 2px solid var(--cream-line); overflow: hidden; }
 .g-lines--offer li > small { width: 7.2rem; flex: none; }
+/* The bonus lines sit under the pink total, the second table of the same points. */
+.g-lines--bonus { margin-top: 0.5rem; }
 .g-dot { display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; flex: none; border-radius: 50%; background: #b9906a; color: #fff; font-size: 0.95rem; }
 .g-dot svg { stroke-width: 2.6; }
 .g-dot[data-tone="unique"] { background: linear-gradient(135deg, #ff7eb6, #a56bff 55%, #45b7ff); }
