@@ -1401,8 +1401,9 @@ takes. Plan and decisions: workspace-root `legend-races-plan.md`.
   own classes never fired), each step the rank, the name in its colour and three top-star
   faces, a button to the tab ("Pace, rank 1"); `>>` is "≫ gap", `=`/`>=` "level", with
   words for screen readers; a non-style word is a plain step. **A mark inside a box sits on
-  the hairline between its two steps, on an opaque ground of its own** (a disc on the line, a
-  pill with its word on the phone's list), and the box's edges are a layer OVER the steps
+  the hairline between its two steps, on an opaque ground of its own** (">" a disc; a level's
+  a tag with its word, the owner's call of 2026-12-16, a disc only where five steps share a
+  line under 48rem), and the box's edges are a layer OVER the steps
   (`.pvp-rank__cell::after`), so no step's fill hides an edge or runs under a mark (Henry's
   report, web #663, 2026-12-16). The marks are drawn (`MARK_PATHS`), never typed, and
   `--pad` + `--padl` come out of the umas' size: change them only as a pair that keeps the

@@ -674,12 +674,13 @@
 	   (--gapw); the rank's size (--row), a disc's (--node), a name's.
 
 	   --pad and --padl come out of the umas' size (the --face sum below), so
-	   they are spent with care: half a disc fits in --pad with a little over,
-	   and --padl leaves the disc clear air before the rank. Together they are
-	   what the line kept before it had discs, so no uma is drawn smaller. */
+	   they are spent with care: --padl is the larger, since a mark reads as
+	   crowding the rank after it long before it crowds the end of a name's
+	   column, and a level's tag is wider than a disc. Together they are what
+	   the line kept before it had discs, so no uma is drawn smaller. */
 	.pvp-rank__line {
-		--pad: 0.85rem;
-		--padl: 1.45rem;
+		--pad: 0.7rem;
+		--padl: 1.6rem;
 		--padt: 0.6rem;
 		--gapw: 3rem;
 		--row: 1.875rem;
@@ -994,8 +995,7 @@
 		}
 
 		/* A disc on the hairline between its two steps, on the rank's row, so
-		   the umas under it keep clear air on both sides. No word: half a disc
-		   is all the room a step's margin has. */
+		   the umas under it keep clear air on both sides. */
 		.pvp-rank__mark:not([data-kind="gap"]) {
 			top: calc(var(--padt) + (var(--row) - var(--node)) / 2);
 			left: 0;
@@ -1012,13 +1012,35 @@
 			height: calc(var(--node) * 0.62);
 		}
 
-		.pvp-rank__mark:not([data-kind="gap"]) small {
-			display: none;
-		}
-
 		.pvp-rank__mark small {
 			font-size: 0.5625rem;
 			letter-spacing: 0.05em;
+		}
+
+		/* A level's keeps its word under the sign, as a clear gap's does
+		   (the owner, 2026-12-16: "put the LEVEL word back"): a tag on the
+		   hairline, no wider than the word, its middle on the rank's row. It
+		   reaches past --pad, so the word stays at this size on every tier. */
+		.pvp-rank__mark[data-kind="level"] {
+			top: calc(var(--padt) + var(--row) / 2);
+			flex-direction: column;
+			gap: 0.125rem;
+			width: auto;
+			height: auto;
+			padding: 0.2rem 0.15rem 0.25rem;
+			border-radius: 0.5rem;
+			transform: translate(-50%, -50%);
+		}
+
+		.pvp-rank__mark[data-kind="level"] svg {
+			width: 0.8125rem;
+			height: 0.8125rem;
+		}
+
+		.pvp-rank__mark[data-kind="level"] small {
+			font-size: 0.5625rem;
+			letter-spacing: 0.02em;
+			color: var(--color-gray-200);
 		}
 
 		/* A clear gap's mark fills the space between the boxes. */
@@ -1051,13 +1073,32 @@
 	}
 
 	/* Five steps on a line under 48rem (a 1,280 window): tighter margins and
-	   the name a size down. The name takes the theme's width factor. */
+	   the name a size down. The name takes the theme's width factor. A level's
+	   mark has no room for its word here, so it is a disc like the others. */
 	@container pvp-rank (min-width: 40rem) and (max-width: 48rem) {
 		.pvp-rank[data-many] .pvp-rank__line {
 			--pad: 0.7rem;
 			--padl: 1.1rem;
 			--node: 1.25rem;
 			--name: calc(1rem * var(--pvp-figw, 1));
+		}
+
+		.pvp-rank[data-many] .pvp-rank__mark[data-kind="level"] {
+			top: calc(var(--padt) + (var(--row) - var(--node)) / 2);
+			width: var(--node);
+			height: var(--node);
+			padding: 0;
+			border-radius: 999px;
+			transform: translateX(-50%);
+		}
+
+		.pvp-rank[data-many] .pvp-rank__mark[data-kind="level"] svg {
+			width: calc(var(--node) * 0.62);
+			height: calc(var(--node) * 0.62);
+		}
+
+		.pvp-rank[data-many] .pvp-rank__mark[data-kind="level"] small {
+			display: none;
 		}
 	}
 
