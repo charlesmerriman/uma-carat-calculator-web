@@ -191,19 +191,21 @@ export function useTeamTrialsMatches(enabled: boolean) {
  * Store matches, MATCHES_PER_SAVE a request, oldest first so a week's count
  * goes up in the order the matches were played. Each answer's weeks go into
  * the log's cache, and the matches list is read again once all are in.
- * Resolves to how many were new to the account.
+ * Resolves to when each match new to the account was played (ms), so a
+ * caller can name them; `.length` is how many were new.
  */
 export function useSaveTrialsMatches() {
 	const client = useQueryClient()
 	return useMutation({
-		mutationFn: async (matches: TrialsMatchPost[]): Promise<number> => {
+		mutationFn: async (matches: TrialsMatchPost[]): Promise<number[]> => {
 			const ordered = [...matches].sort((a, b) => a.played_at.localeCompare(b.played_at))
-			let added = 0
+			const added: number[] = []
 			for (let at = 0; at < ordered.length; at += MATCHES_PER_SAVE) {
 				const response = await teamTrialsMatchesPost(ordered.slice(at, at + MATCHES_PER_SAVE))
 				if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your matches weren't saved."))
 				const saved = (await response.json()) as TrialsMatchesSaved
-				added += saved.matches.filter((match) => match.new).length
+				// As moments, not strings: the server writes `played_at` its own way ("Z" for ".000Z").
+				for (const match of saved.matches) if (match.new) added.push(new Date(match.played_at).getTime())
 				client.setQueryData<TrialsWeeksPayload>(
 					teamTrialsKeys.weeks,
 					(log) => log && { ...log, weeks: saved.weeks.reduce((weeks, week) => withWeek(weeks, week), log.weeks) }
