@@ -659,26 +659,16 @@ describe("PvpGuidePage skill mentions", () => {
 })
 
 describe("PvpGuidePage PvP switch", () => {
-	it("has a bar of its own above the event picker, only for a reader who can open Team Trials", () => {
+	it("has a bar of its own above the event picker, for a guest too now the planner is open", () => {
 		respond(404)
-		const first = renderPage("/app/pvp?event=cm-10")
-		expect(screen.queryByRole("navigation", { name: "PvP" })).not.toBeInTheDocument()
-		first.unmount()
-
-		session.account = { early_access: true }
-		try {
-			respond(404)
-			renderPage("/app/pvp?event=cm-10")
-			const pvp = screen.getByRole("navigation", { name: "PvP" })
-			expect(within(pvp).getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page")
-			expect(within(pvp).getByRole("link", { name: "Team Trials" })).toHaveAttribute("href", "/app/team-trials")
-			// Above the picker's bar and outside it: that bar keeps its room for its own controls.
-			const picker = screen.getByRole("combobox", { name: "Event" })
-			expect(picker.closest("[data-popup-top-bar]")?.contains(pvp)).toBe(false)
-			expect(pvp.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-		} finally {
-			session.account = null
-		}
+		renderPage("/app/pvp?event=cm-10")
+		const pvp = screen.getByRole("navigation", { name: "PvP" })
+		expect(within(pvp).getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page")
+		expect(within(pvp).getByRole("link", { name: "Team Trials" })).toHaveAttribute("href", "/app/team-trials")
+		// Above the picker's bar and outside it: that bar keeps its room for its own controls.
+		const picker = screen.getByRole("combobox", { name: "Event" })
+		expect(picker.closest("[data-popup-top-bar]")?.contains(pvp)).toBe(false)
+		expect(pvp.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 	})
 })
 

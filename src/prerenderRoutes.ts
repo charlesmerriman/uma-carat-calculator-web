@@ -35,6 +35,10 @@ export const PRERENDER_ROUTES = [
 	"/app/plans",
 	"/app/legend-races",
 	"/app/pvp",
+	// The Team Trials planner, open to everyone (a guest's lineup is kept on
+	// their device). Behind the loading gate, so the prerender carries the
+	// page's frame and head tags.
+	"/app/team-trials",
 	// Open to everyone since 2026-12-02; the lists load in the browser, the
 	// prerender carries the page's frame and head tags.
 	"/app/rankings",

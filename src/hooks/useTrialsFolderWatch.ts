@@ -96,14 +96,21 @@ export interface TrialsFolderWatch {
 	stop: () => void
 }
 
-export function useTrialsFolderWatch({ rules, importKeys, store }: {
+export function useTrialsFolderWatch({ rules, importKeys, store, enabled = true }: {
 	rules: TeamTrialsRules
 	/** The game's ids for the player's veterans: a file with none of them isn't theirs. */
 	importKeys: ReadonlySet<number>
 	/** useTrialsMatchFile's `storeWatched`. */
 	store: (matches: TrialsMatch[]) => Promise<TrialsMatch[]>
+	/**
+	 * False for a guest: a watched match is stored on the account. Off, it
+	 * reads as a browser that can't watch, so a folder an account picked on
+	 * this device is never picked up again while signed out.
+	 */
+	enabled?: boolean
 }): TrialsFolderWatch {
-	const supported = useSyncExternalStore(noSubscription, canWatchFolder, () => false)
+	const canWatch = useSyncExternalStore(noSubscription, canWatchFolder, () => false)
+	const supported = enabled && canWatch
 	const [folder, setFolder] = useState<DirectoryHandle | null>(null)
 	const [state, setState] = useState<TrialsWatchState>("off")
 	// Read here too (one cache with the planner's): the poll needs it whatever the page shows.

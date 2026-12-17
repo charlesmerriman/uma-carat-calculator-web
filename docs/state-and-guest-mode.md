@@ -401,6 +401,39 @@ team drawer (R2b) edit the same teams and must save through one queue.
   clears the ones that landed and toasts "Your teams from this device were added to your
   account." A refused one stays on the device and is offered again next load.
 
+## Guest lineups (the Team Trials planner)
+
+The planner's two lineups (Current and Goal) and its planned runners (each race page's
+bench) are loaded and saved by one hook, `hooks/useTrialsLineups.ts`, which takes the mode
+as its argument. Every edit, a guest's included, goes through its one `commit` (with
+`settlePlans`), so a plan behaves the same either way.
+
+- **A tab saves the way it loaded.** `TeamTrialsPage` decides account or guest from the
+  token and gives its loader that mode as a React `key`, so signing in or out mounts a
+  fresh loader and no mount ever saves two ways.
+- **Guest:** `services/guestTeamTrialsStore.ts`, localStorage key `guestTeamTrials.v1`. Ids
+  only, read back field by field, and **every slot is a plan**: `trained_uma` is never read
+  off a device (a guest has no veterans, and a veteran id is some account's row). Each edit
+  is written at once, with no timer, so closing the tab loses nothing. A refused write is
+  toasted once and the bar says "Not saved on this device"; otherwise "On this device".
+  `subscribeToGuestTrialsLineups` takes another tab's copy. **Planned runners** are kept in
+  the same envelope (`plans`), as the server keeps an account's: keyed by the page's UUIDs,
+  with target, strategy, order, deck (card ids) and parents (an outfit and its typed sparks,
+  never a veteran), at most 30 a race. A slot's plan key is read only when a plan of that
+  race and uma is there too.
+- **Account:** the `/team-trials/lineups` routes, one whole-lineup `PUT` 1.2 s after the last
+  edit. Never written to the device store.
+- **Signing in with a lineup on the device** (`services/guestTrialsImport.ts`, run once by
+  the hook before the board is shown): an account has ONE lineup of each kind and a save
+  replaces it whole, so a device lineup goes only into a kind the account has **empty**.
+  Where the account has its own, it is left as it is: the device's copy stays on the device,
+  is marked `declined` so it is offered once, and the player is told where it is. A refused
+  save stays on the device and is tried at the next load. **A lineup takes its plans with
+  it**: the plans its slots run are PUT first (the server refuses a lineup naming a key it
+  has not seen), then the lineup; a refused plan keeps the lineup, and its plans, on the
+  device. A plan no device lineup runs (the bench) is added beside the account's own, since
+  plans are a list of fresh keys and adding one replaces nothing.
+
 The catalogue the builder draws from (`GET /pvp-catalogue`) is a module-level promise in
 `pvpTeamFetchCalls.ts`, read through `hooks/usePvpCatalogue.ts`: one request per tab, made
 when the builder first mounts.

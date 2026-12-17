@@ -8,10 +8,19 @@ import { useAccount } from "../../services/AuthContext"
 
 export const TEAM_TRIALS_PATH = "/app/team-trials"
 
+/**
+ * The planner's one gate on the web. `false` since it opened to everyone
+ * (notes/team-trials-plan.md, PR 6): guests and free accounts get the page,
+ * its switch on the PvP bar and its Rankings tab. `true` puts all three back
+ * behind early access in one line; the API has the same switch for its own
+ * routes (views/team_trials.py EARLY_ACCESS_ONLY), and the two move together.
+ */
+export const TEAM_TRIALS_EARLY_ACCESS_ONLY: boolean = false
+
 /** Whether this reader may open the Team Trials planner. */
 export function useTeamTrialsOpen(): boolean {
 	const { account } = useAccount()
-	return Boolean(account?.early_access)
+	return !TEAM_TRIALS_EARLY_ACCESS_ONLY || Boolean(account?.early_access)
 }
 
 /**

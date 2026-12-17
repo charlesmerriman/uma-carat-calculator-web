@@ -26,6 +26,11 @@
  * Under the columns, "Ran it before": every veteran with figures in this race
  * who is not one of its runners now, with a pin to compare her.
  *
+ * A GUEST (trialsGuest.ts) gets the runners, the bench and the strip, and
+ * nothing that needs an account: every runner is a plan (a deck and parents
+ * as an account's, a parent never a veteran), with no figures, no skill
+ * lines and no "Ran it before", and her button swaps the uma.
+ *
  * MOVING AROUND. The strip at the top switches races in place (it replaces
  * the history entry, so the browser's Back still returns to the board in one
  * step). Its first button goes back to the board the way the browser would
@@ -77,6 +82,7 @@ import { PlanKit, PlannedRunnerColumn, RatingSum, StyleButtons, TargetField, typ
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
+import { useTrialsGuest } from "./trialsGuest"
 
 /** What the page knows of the account's stored matches: not read yet, failed, or in. */
 export type RaceMatches =
@@ -136,6 +142,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	onBack: () => void
 }) {
 	const race = trialsRace(raceKey)
+	const guest = useTrialsGuest()
 	const pins = useTrialsPins()
 	const oshiIds = useOshiIds()
 	const column = races[race.key]
@@ -303,9 +310,9 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 						<section key={id} className="g-lane" data-shown={id === shownId ? "" : undefined} aria-label={placeTitle(race, index)}>
 							<RunnerHead title={bandTitle(index)} />
 							<div className="g-lane__body g-lane__body--empty">
-								<button type="button" className="g-slot" aria-label="Add a veteran" onClick={() => onPick(place)}>
+								<button type="button" className="g-slot" aria-label={guest ? "Add a runner" : "Add a veteran"} onClick={() => onPick(place)}>
 									<EmptyPortrait ace={index === 0} size="md" />
-									<span className="g-name">Add a veteran</span>
+									<span className="g-name">{guest ? "Add a runner" : "Add a veteran"}</span>
 								</button>
 							</div>
 						</section>
@@ -363,7 +370,8 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 				{full && <span className="g-names">Plans full ({PLANS_PER_RACE})</span>}
 			</div>
 
-			<RanBefore race={race} matches={matches} past={past} book={book} pinned={pins[race.key] ?? []} />
+			{/* A guest has no stored matches, so nobody "ran it before". */}
+			{!guest && <RanBefore race={race} matches={matches} past={past} book={book} pinned={pins[race.key] ?? []} />}
 		</div>
 	)
 }
@@ -468,6 +476,8 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	onPick: () => void
 	onAce: () => void
 }) {
+	// A guest has no veteran to link: the button only swaps the uma.
+	const guest = useTrialsGuest()
 	const title = placeTitle(race, place.index)
 	const band = bandTitle(place.index)
 	const subject = slotSubject(slot, book)
@@ -588,7 +598,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 			</div>
 			<footer className="g-lane__foot">
 				<GameButton icon={ArrowLeftRight} go small onClick={onPick}>
-					{subject.kind === "plan" ? "Link a veteran" : "Change veteran"}
+					{guest ? "Change uma" : subject.kind === "plan" ? "Link a veteran" : "Change veteran"}
 				</GameButton>
 				{place.index > 0 && (
 					<GameButton icon={Crown} small onClick={onAce}>

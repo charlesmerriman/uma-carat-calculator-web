@@ -8,6 +8,7 @@
 import type { ReactNode } from "react"
 import { FolderKey, FolderSync } from "lucide-react"
 import type { TrialsFolderWatch } from "../../hooks/useTrialsFolderWatch"
+import type { TrialsSaveMode } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
 import type { TrialsLineupKind } from "../../types/teamTrials"
 import { PvpSwitch } from "../pvp/PvpSwitch"
@@ -64,14 +65,16 @@ function WatchControl({ watch }: { watch: TrialsFolderWatch }) {
 	)
 }
 
-export function TrialsBar({ which, onWhich, classText, saveState, hasLineup = false, watch }: {
+export function TrialsBar({ which, onWhich, classText, saveState, saveMode = "account", hasLineup = false, watch }: {
 	/** The lineup on the board, and its toggle. Left out while the page loads. */
 	which?: TrialsLineupKind
 	onWhich?: (kind: TrialsLineupKind) => void
 	classText?: ReactNode
 	saveState?: PvpTeamsSaveState
+	/** Where the lineups are kept: a guest's chip reads "On this device". */
+	saveMode?: TrialsSaveMode
 	hasLineup?: boolean
-	/** The match folder watch. Left out while the page loads. */
+	/** The match folder watch. Left out while the page loads, and for a guest (no stored matches). */
 	watch?: TrialsFolderWatch
 }) {
 	return (
@@ -89,7 +92,7 @@ export function TrialsBar({ which, onWhich, classText, saveState, hasLineup = fa
 				)}
 				<p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-gray-400 md:col-start-3 md:justify-self-end md:pr-2">
 					{classText}
-					{saveState && <SaveStatus mode="account" saveState={saveState} hasTeam={hasLineup} />}
+					{saveState && <SaveStatus mode={saveMode} saveState={saveState} hasTeam={hasLineup} />}
 					{watch && <WatchControl watch={watch} />}
 				</p>
 			</div>

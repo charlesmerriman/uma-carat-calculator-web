@@ -31,6 +31,7 @@ import { Chip, GameButton, Letter, StyleMark } from "./gamePieces"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
 import { ParentPicker } from "./TrialsPicker"
+import { useTrialsGuest } from "./trialsGuest"
 
 /** The catalogue's support cards, for a plan's deck: the picker's list and the deck rules' lookup. */
 export interface DeckCatalogue {
@@ -161,8 +162,10 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 	onEdit: (edit: PlanEdit) => void
 }) {
 	const [open, setOpen] = useState<KitWindow>(null)
-	// The Collection's cards, for the picker's Owned filter and limit breaks. Fetched once a card window opens.
-	const roster = useRoster(open?.kind === "card")
+	// The Collection's cards, for the picker's Owned filter and limit breaks. Fetched once a card
+	// window opens; never for a guest, who has no Collection (the route needs an account).
+	const guest = useTrialsGuest()
+	const roster = useRoster(!guest && open?.kind === "card")
 	// The game's spark list names typed sparks: fetched once a parent has some, or the spark window opens.
 	const typed = plan.parents.some((parent) => parent.trained_uma == null && (parent.sparks?.length ?? 0) > 0)
 	const sparkBook = useTeamTrialsSparks(typed || open?.kind === "sparks").data ?? null

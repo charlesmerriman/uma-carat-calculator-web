@@ -465,15 +465,16 @@ describe("RankingsPage", () => {
 		expect(within(umas).getByText("In CM Runs").parentElement).toHaveTextContent("Pace wins 40%")
 	})
 
-	it("keeps the Team Trials tab for whoever may open the planner", async () => {
-		const { unmount } = renderPage(false, { url: "/app/rankings?view=team-trials" })
-		// A free reader has no such tab, and its address opens the first one.
-		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Players", "Guides"])
-		expect(await screen.findByRole("tabpanel", { name: "Pull plans" })).toBeInTheDocument()
-		unmount()
-
-		renderPage(true, { url: "/app/rankings?view=team-trials" })
+	it("shows the Team Trials tab to a free reader too, cut the way the server cut it", async () => {
+		// The planner is open to everyone, so its tab is too (pvpSwitchParts' one switch).
+		fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ ...TEAM_TRIALS, limited: true }), { status: 200 })))
+		renderPage(false, { url: "/app/rankings?view=team-trials" })
+		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Team Trials", "Players", "Guides"])
 		expect(await screen.findByRole("tabpanel", { name: "Team Trials" })).toBeInTheDocument()
+		// The limited answer draws like any other; where a list reaches its cut, the kit
+		// swaps Show all for the supporter link (rankingsKit.test.tsx).
+		expect(await screen.findByRole("region", { name: "Who players run in Team Trials" })).toHaveTextContent("In 63% of saved lineups")
+		expect(within(screen.getByRole("region", { name: "Most run" })).queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
 	})
 
 	it("shows who players run in Team Trials, as shares", async () => {

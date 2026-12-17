@@ -2298,7 +2298,23 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 The PvP place's second page (plan: `notes/team-trials-plan.md` in the notes repo). The bar
 under the navbar is the site's own, with `pvp/PvpSwitch.tsx` (Events, Team Trials) at its
 left on both PvP pages; the switch is drawn only for a reader who can open Team Trials
-(`useTeamTrialsOpen`, early access for now).
+(`useTeamTrialsOpen`). **Open to everyone, a guest included, and prerendered**; the one
+switch that puts the page, the bar's switch and the Rankings tab back behind early access is
+`pvpSwitchParts.TEAM_TRIALS_EARLY_ACCESS_ONLY`, and the API has its own for the lineup routes
+(`views/team_trials.py` `EARLY_ACCESS_ONLY`): the two move together.
+
+- **A guest's lineups are on their device** (`docs/state-and-guest-mode.md`, "Guest lineups").
+  `TeamTrialsPage` picks account or guest from the token and keys its loader by it, so one
+  mount saves one way. A guest plans with umas only and the page asks the server for no
+  veterans, lineups, weeks or stored matches: the picker's "My veterans", Train next and the
+  Weekly log each show one line led by a sign-in link (`TrialsSignIn.tsx`), and "Read a match
+  file", "Match averages" and the match folder watch are not drawn (a match file fills a
+  lineup with veterans and a row of the log; averages, skill lines and percentiles come from
+  matches stored on an account). A guest's race page has the runners, the bench and "New
+  plan", each plan's deck, parents and typed sparks (the parent window is "Any uma" alone,
+  with no tabs), the strip and the way back, with no figures or "Ran it before", and its
+  Goal offers no "stronger" (a veteran trained again), nor "Same team, all stronger". The
+  share picture works.
 
 **The switch has a bar of its own on both pages, one box** (`PVP_BAR`, `PVP_BAR_ROW` in
 `pvpSwitchParts.ts`; owner, 2026-12-15): `PvpSwitchBar` on Events, above the event picker,
@@ -2504,8 +2520,9 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   teams there run three different strategies. Shares only, like the rest of the page; the
   one count is the line a list shows under the server's floor ("Opens at 30 saved lineups.
   12 to go."), for the whole tab first and then per race. **The tab shows only to whoever
-  may open the Team Trials planner** (`useVisibleSections` reads `useTeamTrialsOpen()`), so
-  it opens to everyone in the same change the planner does. The site's look, every uma a
+  may open the Team Trials planner** (`useVisibleSections` reads `useTeamTrialsOpen()`):
+  everyone, since the planner opened, a free reader's lists cut by the server like every
+  other tab's. The site's look, every uma a
   `FramedUma`: the game's look is the planner's alone. Its pinned window lists the most run.
 - **Pull plans** (`PullPlans.tsx`) is the admin's Popular banners tables for supporters, as
   one list of `PullPlanRow`s: the date block, the kind badge (`.banner-type-tile--*`), the

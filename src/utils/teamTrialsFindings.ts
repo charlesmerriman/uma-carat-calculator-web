@@ -72,12 +72,18 @@ export interface FindingsInput {
 	skillsById: Map<number, CatalogueSkill>
 	gates?: SkillGates
 	lastMatch?: MatchForAce | null
+	/**
+	 * A guest's lineup: every runner is a plan, because a guest has no
+	 * veterans. "She is planned" on all fifteen is noise there, so those lines
+	 * are left out, and an empty slot asks for a runner.
+	 */
+	guest?: boolean
 }
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many)
 
 /** Every line that is a plain fact of the lineup as it stands. */
-export function facts({ rules, races, perRace, book, skillsById, gates }: FindingsInput): Finding[] {
+export function facts({ rules, races, perRace, book, skillsById, gates, guest = false }: FindingsInput): Finding[] {
 	const out: Finding[] = []
 	// Good Positioning is one line mid-race and one late: what a second runner on a strategy can miss.
 	const { position } = startAndPosition(rules)
@@ -101,13 +107,14 @@ export function facts({ rules, races, perRace, book, skillsById, gates }: Findin
 			if (!slot) {
 				out.push({
 					kind: "rank", race, weight: 1, who: [], title: `${race.label}, slot ${index + 1} is empty`,
-					text: "Nothing here counts.", amount: "0", sub: "Team Rank", place, action: "Add a veteran",
+					text: "Nothing here counts.", amount: "0", sub: "Team Rank", place, action: guest ? "Add a runner" : "Add a veteran",
 				})
 				return
 			}
 			const subject = slotSubject(slot, book)
 			const name = subject.uma?.name ?? "Unknown uma"
 			if (subject.kind === "plan") {
+				if (guest) return
 				out.push({
 					kind: "rank", race, weight: 2, who: [slot.uma], title: `${name} is planned`,
 					text: "Link one of your veterans to count her.", amount: "0", sub: "Team Rank for now", place, action: "Open the slot",

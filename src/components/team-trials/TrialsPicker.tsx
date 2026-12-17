@@ -47,6 +47,8 @@ import { nicknamesOf } from "../../utils/characterNicknames"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 import { nameMatches } from "../../utils/searchText"
 import { rememberPickerTab, useRememberedPickerTab, type PickerTab } from "../../services/trialsPickerStore"
+import { useTrialsGuest } from "./trialsGuest"
+import { TrialsSignIn } from "./TrialsSignIn"
 
 /** How many cards a list draws before "Show more": a long Collection is hundreds of portraits. */
 const PAGE = 30
@@ -199,6 +201,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 	cardAction?: (row: PickerRow) => ReactNode
 	onPick: (slot: TrialsSlot) => void
 }) {
+	const guest = useTrialsGuest()
 	const nicknames = useCharacterNicknames()
 	const [onlyA, setOnlyA] = useState(true)
 	const [bestOf, setBestOf] = useState(true)
@@ -236,6 +239,8 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 		return list
 	}, [veterans, book, query, onlyA, bestOf, rules, race, sort, nicknames])
 
+	// A guest has no veterans to list: one line and the way in.
+	if (guest) return <TrialsSignIn text="to pick from your own veterans." />
 	if (veterans.length === 0) {
 		return (
 			<p className="g-empty">
@@ -488,6 +493,8 @@ export function ParentPicker({ book, runner, position, current, otherVeteran, on
 	onRemove: () => void
 	onClose: () => void
 }) {
+	// A guest has no veterans: the window is "Any uma" alone, with no tabs.
+	const guest = useTrialsGuest()
 	const nicknames = useCharacterNicknames()
 	const [query, setQuery] = useState("")
 	const [shown, setShown] = useState(PAGE)
@@ -510,7 +517,7 @@ export function ParentPicker({ book, runner, position, current, otherVeteran, on
 		[book, runner]
 	)
 	const [chosen, setChosen] = useState<PickerTab | null>(null)
-	const tab: PickerTab = chosen ?? (veterans.length > 0 ? "mine" : "plan")
+	const tab: PickerTab = guest ? "plan" : (chosen ?? (veterans.length > 0 ? "mine" : "plan"))
 	const choose = (next: PickerTab) => {
 		setChosen(next)
 		setShown(PAGE)
@@ -532,14 +539,16 @@ export function ParentPicker({ book, runner, position, current, otherVeteran, on
 				)
 			}
 		>
-			<div className="g-seg g-seg--tabs" role="tablist">
-				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
-					My veterans<small>{veterans.length}</small>
-				</button>
-				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
-					Any uma
-				</button>
-			</div>
+			{!guest && (
+				<div className="g-seg g-seg--tabs" role="tablist">
+					<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
+						My veterans<small>{veterans.length}</small>
+					</button>
+					<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
+						Any uma
+					</button>
+				</div>
+			)}
 			<div className="g-pick__bar">
 				<SearchBox label={tab === "mine" ? "Search veterans" : "Search umas"} hint={tab === "mine" ? "Search a name, label or memo" : "Search an uma"} value={query} onChange={setQuery} />
 			</div>
