@@ -82,7 +82,7 @@ let planGate: Promise<void> | null = null
 let planRefusal: string | null = null
 /** GET /team-trials/sparks: a few of the game's sparks, each at its three star levels (the id ends in the stars). */
 const SPARKS = (
-	[[1, "stat", "Speed"], [2, "stat", "Stamina"], [32, "aptitude", "Mile"], [104601, "unique", "Victory Cheer!"], [20036, "skill", "Straightaway Adept"]] as const
+	[[1, "stat", "Speed"], [2, "stat", "Stamina"], [32, "aptitude", "Mile"], [11, "aptitude", "Turf"], [104601, "unique", "Victory Cheer!"], [20036, "skill", "Straightaway Adept"]] as const
 ).flatMap(([family, kind, name]) => [1, 2, 3].map((stars) => ({ id: family * 100 + stars, kind, stars, name })))
 
 /**
@@ -858,6 +858,27 @@ describe("planned runners", () => {
 	const goldShip: TrialsPlannedRunner = { ...newPlan([], { key: "plan-gold", race: "mile", uma: 2, style: "pace", target_score: 18000 }), updated_at: "2026-12-17T00:00:00Z" }
 	const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+	it("counts the letters her parents' pinks start her at, on the board and her column", async () => {
+		// Smart Falcon (Turf E) planned for the Mile at 10,000: a borrowed parent typed Turf 3★ and an outfit-only one.
+		const falcon: TrialsPlannedRunner = {
+			...newPlan([], { key: "plan-falcon", race: "mile", uma: 3, style: "pace", target_score: 10000 }),
+			updated_at: "2026-12-17T00:00:00Z",
+			parents: [{ position: 1, uma: 1, trained_uma: null, sparks: [1103] }, { position: 2, uma: 2, trained_uma: null, sparks: [] }],
+		}
+		saved = {
+			current: null,
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [planSlot(falcon), null, null] } },
+			planned_runners: [falcon],
+		}
+		show()
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		// Turf E (50%) would be 5,000; 3 stars start her at D (60%).
+		await waitFor(() => expect(screen.getByTitle("What Mile adds to Team Rank")).toHaveTextContent("6,000"))
+		fireEvent.click(screen.getByRole("button", { name: /^Mile slot 1: Smart Falcon/ }))
+		const column = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
+		expect(within(column).getByText("Team Rank").parentElement).toHaveTextContent("6,000")
+	})
 
 	it("sits on the race page's bench beside the runners, and a new one is added from the umas", async () => {
 		veterans = [makeVeteran(11, 1)]

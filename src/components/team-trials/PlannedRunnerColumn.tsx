@@ -18,13 +18,12 @@ import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../../t
 import type { TeamTrialsRules, TrialsPlannedParent, TrialsPlannedRunner, TrialsStyle } from "../../types/teamTrials"
 import { cardBlockReason } from "../../utils/pvpTeams"
 import { ownedForPicker } from "../../utils/roster"
-import { TARGET_SCORE_MAX, type TrialsBook } from "../../utils/teamTrialsLineup"
+import { TARGET_SCORE_MAX, plannedLetters, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { useTeamTrialsSparks } from "../../services/teamTrialsQueries"
 import { BORROW_SLOT, DECK_SLOTS, inheritedStars, withCard, withParent, withParentSparks } from "../../utils/teamTrialsPlans"
-import { pinkAptitude, startingLetters } from "../../utils/teamTrialsLetters"
-import { typedLegacy, typedSparks, type SparkBook } from "../../utils/typedSparks"
+import { parentLegacy, pinkAptitude, planStartLetters } from "../../utils/teamTrialsLetters"
+import { typedSparks, type SparkBook } from "../../utils/typedSparks"
 import { TRIALS_STYLES, formatPoints, ratingOf, slotRates, styleLabel, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
-import { legacyOf, readVeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
 import { PvpCardPicker } from "../pvp/PvpCardPicker"
@@ -62,8 +61,8 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 }) {
 	const uma = book.umasById.get(plan.uma)
 	const name = uma?.name ?? "Unknown uma"
-	// A plan has no veteran: every figure reads the letters she starts with.
-	const apt = uma?.apt
+	// A plan has no veteran: every figure reads the letters she starts with (her parents' pinks, once one is picked).
+	const apt = uma ? plannedLetters(plan, book) : undefined
 	const [confirming, setConfirming] = useState(false)
 	return (
 		<section className="g-lane" data-plan="" data-shown={shown ? "" : undefined} aria-label={`${name}, planned for ${race.label}`}>
@@ -86,7 +85,7 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 					now={null}
 					onChange={onTarget}
 				/>
-				{/* A plan has no veteran: her letters are the ones the uma starts with. The field above is the sum's first term. */}
+				{/* A plan has no veteran: her letters are the ones she starts with. The field above is the sum's first term. */}
 				{apt && <RatingSum rules={rules} race={race} apt={apt} style={plan.style} />}
 				{/* With no target there is nothing to add up: no "0". */}
 				{apt && plan.target_score != null && (
@@ -371,22 +370,16 @@ function TypedSparks({ position, sparks, sparkBook, onClick }: { position: 1 | 2
 }
 
 /**
- * What one parent passes on: a linked veteran's legacy (legacyOf) once her
- * record is in, or a borrowed parent's typed sparks once the spark list is;
- * null for a bare outfit with nothing typed, or a hand entry. `loading` while
- * a record or the spark list she needs is not in yet (or failed to come):
- * her stars are missing from the sum until then.
+ * What one parent passes on (teamTrialsLetters.parentLegacy): a linked
+ * veteran's legacy once her record is in, or a borrowed parent's typed
+ * sparks once the spark list is; null for a bare outfit with nothing typed, a
+ * hand entry, or a record not in yet.
  */
 function useParentLegacy(parent: TrialsPlannedParent | undefined, book: TrialsBook, sparkBook: SparkBook | null) {
 	const veteran = parent?.trained_uma != null ? book.veteransById.get(parent.trained_uma) : undefined
+	// The same query the page's letters read (hooks/usePlanLetters.ts): one fetch between them.
 	const detail = useVeteran(veteran?.has_game_data ? veteran.id : null)
-	const typed = parent && parent.trained_uma == null ? parent.sparks : undefined
-	return useMemo(() => {
-		if (typed?.length) return { legacy: sparkBook ? typedLegacy(typed, sparkBook) : null, loading: !sparkBook }
-		const game = detail.data ? readVeteranGame(detail.data.game_data, detail.data.sparks) : null
-		// `!detail.data`, never isPending: a failed fetch is not pending, and a sum without her would be a wrong letter.
-		return { legacy: game ? legacyOf(game) : null, loading: Boolean(veteran?.has_game_data) && !detail.data }
-	}, [detail.data, typed, sparkBook, veteran?.has_game_data])
+	return useMemo(() => (parent ? parentLegacy(parent, detail.data, sparkBook) : null), [parent, detail.data, sparkBook])
 }
 
 /**
@@ -395,29 +388,31 @@ function useParentLegacy(parent: TrialsPlannedParent | undefined, book: TrialsBo
  * or typed parent (or none loaded yet) nothing is drawn.
  *
  * A pink that moves one of her letters also shows the move, her own letter
- * to the one she starts with (teamTrialsLetters.startingLetters). Only the
- * moves: a pink on a letter already at A shows its stars alone. The moves
- * wait until both parents are in, since a partial sum is a wrong letter.
+ * to the one she starts with, by the rule Team Rank reads
+ * (teamTrialsLetters.planStartLetters). Only the moves: a pink on a letter
+ * already at A shows its stars alone. Like the figures, the moves count what
+ * has loaded and rise as the rest arrives (a partial sum is a floor).
  */
 function InheritedStars({ parents, book, sparkBook, apt }: { parents: TrialsPlannedParent[]; book: TrialsBook; sparkBook: SparkBook | null; apt: Aptitudes }) {
 	// One hook per position, so the count never changes between renders.
 	const first = useParentLegacy(parents.find((parent) => parent.position === 1), book, sparkBook)
 	const second = useParentLegacy(parents.find((parent) => parent.position === 2), book, sparkBook)
-	const stars = inheritedStars([first.legacy, second.legacy].flatMap((legacy) => (legacy ? [legacy] : [])))
-	const start = first.loading || second.loading ? null : startingLetters(apt, stars)
+	const legacies = [first, second].flatMap((legacy) => (legacy ? [legacy] : []))
+	const stars = inheritedStars(legacies)
+	const start = planStartLetters(apt, parents, legacies)
 	if (stars.length === 0) return null
 	return (
 		<ul className="g-stars" aria-label="Stars from her parents">
 			{stars.map((total) => {
 				const key = total.kind === "aptitude" ? pinkAptitude(total.name) : null
-				const moved = start && key && start[key] !== apt[key] ? key : null
+				const moved = key && start[key] !== apt[key] ? key : null
 				return (
 					<li key={`${total.kind}:${total.name}`} data-spark={total.kind}>
 						{total.name}
 						<b>{total.stars}★</b>
 						{moved && (
 							<span className="g-stars__move">
-								<Letter value={apt[moved]} />→<Letter value={start?.[moved]} />
+								<Letter value={apt[moved]} />→<Letter value={start[moved]} />
 							</span>
 						)}
 					</li>

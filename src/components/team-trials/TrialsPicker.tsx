@@ -37,7 +37,7 @@ import type {
 	TeamTrialsRules, TrialsPlace, TrialsPlannedParent, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
 } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
-import { newSlot, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
+import { newSlot, plannedLetters, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { canBeParent, heldBy } from "../../utils/teamTrialsPlans"
 import { bestStyle, formatPoints, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { gradeLabel } from "../../utils/veteranGrade"
@@ -366,7 +366,7 @@ function RacePlans({ book, race, races, place, plans, query, onPick }: {
 									</span>
 								</span>
 								{at && !here && <Chip tone="info">In slot {at.index + 1} now</Chip>}
-								{uma && <AptitudeRow apt={uma.apt} race={race} style={plan.style} />}
+								{uma && <AptitudeRow apt={plannedLetters(plan, book)} race={race} style={plan.style} />}
 							</button>
 						</li>
 					)
