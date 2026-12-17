@@ -355,7 +355,7 @@ describe("what a slot has on offer", () => {
 		saved = lineup({ mile: [null, newSlot(1, "pace", 11), null] })
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 2: Oguri Cap, Pace" }))
-		expect(within(screen.getByRole("complementary", { name: "Mile · Slot 2" })).getByText(/Her skills are not on record/)).toBeInTheDocument()
+		expect(within(screen.getByRole("complementary", { name: "Mile · Slot 2" })).getByText("No skills on record.")).toBeInTheDocument()
 	})
 })
 
@@ -474,7 +474,7 @@ describe("Train next", () => {
 		saved = lineup({ long: [newSlot(1, "pace", 11), newSlot(2, "end", 12), null] })
 		show()
 		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
-		expect(screen.getByText("Sized by Team Rank only. It says nothing about who wins a race.")).toBeInTheDocument()
+		expect(screen.getByText("Gaps in Team Rank")).toBeInTheDocument()
 		// The level is (20,000 + 16,000) / 2 = 18,000, and Long's third place is empty.
 		const long = screen.getByRole("region", { name: "Long, slot 3" })
 		expect(within(long).getByText("+18,000")).toBeInTheDocument()

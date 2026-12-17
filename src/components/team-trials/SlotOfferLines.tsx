@@ -1,7 +1,7 @@
 /**
  * A slot's "on offer" table, inside its window: what her own skills can add
  * in one race in THIS slot if all of them fire, with the start and position
- * lines and the Ace's bonus. Labelled as what it is ("If all of it fires"),
+ * lines and the Ace's bonus. Labelled as what it is ("If everything fires"),
  * never a forecast (utils/teamTrialsOffer.ts).
  *
  * The two lists under it (needs the right day; cannot fire in this slot) are
@@ -30,7 +30,7 @@ export function SlotOfferLines({ rules, offer, race, ace }: { rules: TeamTrialsR
 		return (
 			<>
 				<h3 className="g-sub">On offer in one {race.label} race</h3>
-				<p className="g-names">Her skills are not on record, so there is nothing to add up.</p>
+				<p className="g-names">No skills on record.</p>
 			</>
 		)
 	}
@@ -49,7 +49,7 @@ export function SlotOfferLines({ rules, offer, race, ace }: { rules: TeamTrialsR
 				{ace && bonus > 0 && <Line name="As the Ace" note={`${Math.round(bonus * 100)}% more`} points={`+${formatPoints(offer.total * bonus)}`} />}
 			</ul>
 			<p className="g-total" data-tone="pink">
-				If all of it fires, before her placing
+				If everything fires, before placing
 				<b>{formatPoints(offer.total * (ace ? 1 + bonus : 1))}</b>
 			</p>
 			{offer.day.length > 0 && (

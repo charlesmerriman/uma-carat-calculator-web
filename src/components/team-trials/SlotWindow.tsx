@@ -142,7 +142,7 @@ export function SlotWindow({ rules, book, place, slot, goal, goalChoice, afterTa
 						<b>{formatPoints(ratingOf(rules, score, apt, race, slot.style))}</b>
 					</p>
 					{score != null && ratingIsCeiling(apt, race, slot.style) && (
-						<p className="g-names">A letter is blank, so this is the most she can count.</p>
+						<p className="g-names">At most: a letter is blank.</p>
 					)}
 
 					<h3 className="g-sub">Strategy</h3>
