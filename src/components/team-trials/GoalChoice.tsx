@@ -11,6 +11,7 @@
  */
 
 import type { GoalMode } from "../../utils/teamTrialsLineup"
+import { useTrialsGuest } from "./trialsGuest"
 
 const MODES: Array<{ key: GoalMode; label: string }> = [
 	{ key: "same", label: "Same as now" },
@@ -25,12 +26,14 @@ export function GoalChoice({ mode, hasCurrent, hasVeteran, onChoose }: {
 	hasVeteran: boolean
 	onChoose: (mode: GoalMode) => void
 }) {
+	// A guest has no veterans, so "stronger" could never be chosen: it is left out, not greyed.
+	const guest = useTrialsGuest()
 	const offered = (key: GoalMode) => key === "else" || (key === "same" ? hasCurrent : hasVeteran)
 	return (
 		<>
 			<h3 className="g-sub">In the goal</h3>
 			<div className="g-seg g-seg--fill" role="group" aria-label="In the goal">
-				{MODES.map(({ key, label }) => (
+				{MODES.filter(({ key }) => !(guest && key === "stronger")).map(({ key, label }) => (
 					<button key={key} type="button" aria-pressed={mode === key} disabled={!offered(key)} onClick={() => onChoose(key)}>
 						{label}
 					</button>

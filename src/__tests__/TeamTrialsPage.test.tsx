@@ -228,6 +228,17 @@ describe("a guest", () => {
 		expect(at()).toBe("board")
 	})
 
+	it("plans a Goal with no \"stronger\" anywhere: that is a veteran trained again", async () => {
+		writeGuestTrialsLineups({ current: { ...emptyRaces(), mile: [newSlot(2, "end", null), null, null] }, goal: emptyRaces(), declined: [] })
+		show()
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		expect(screen.queryByRole("button", { name: /Same team, all stronger/ })).not.toBeInTheDocument()
+		expect(screen.getByRole("button", { name: /Start over from current/ })).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Gold Ship, End" }))
+		const choice = within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("group", { name: "In the goal" })
+		expect(within(choice).getAllByRole("button").map((button) => button.textContent)).toEqual(["Same as now", "Someone else"])
+	})
+
 	it("leaves \"is planned\" out of the Score check, where every runner is a plan", async () => {
 		writeGuestTrialsLineups({ current: { ...emptyRaces(), dirt: [newSlot(3, "front", null), null, null] }, goal: emptyRaces(), declined: [] })
 		show()

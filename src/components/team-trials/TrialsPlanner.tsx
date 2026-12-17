@@ -440,9 +440,12 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 										</span>
 									</p>
 									<div>
-										<GameButton icon={ChevronsUp} small narrow="All stronger" onClick={() => save(allStronger(goalRaces, current, book))}>
-											Same team, all stronger
-										</GameButton>
+										{/* Stronger means a veteran trained again, and a guest has none. */}
+										{!guest && (
+											<GameButton icon={ChevronsUp} small narrow="All stronger" onClick={() => save(allStronger(goalRaces, current, book))}>
+												Same team, all stronger
+											</GameButton>
+										)}
 										<GameButton icon={Copy} small narrow="Start over" disabled={sameRaces(goalRaces, current)} onClick={() => setConfirmingReset(true)}>
 											Start over from current
 										</GameButton>

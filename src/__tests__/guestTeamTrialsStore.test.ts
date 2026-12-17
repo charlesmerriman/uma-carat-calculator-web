@@ -22,20 +22,20 @@ beforeEach(() => localStorage.clear())
 
 describe("a guest's lineups on the device", () => {
 	it("round-trips both lineups, ids only", () => {
-		const current = lineup({ mile: [newSlot(4, "front"), null, { ...newSlot(9, "late"), target_score: 19500, target_surface: 7 }] })
+		const current = lineup({ mile: [newSlot(4, "front"), null, { ...newSlot(9, "late"), target_score: 19500 }] })
 		const goal = lineup({ dirt: [newSlot(12, "end"), null, null] })
 		expect(writeGuestTrialsLineups(stored(current, goal))).toBe(true)
 		expect(readGuestTrialsLineups()).toEqual(stored(current, goal))
-		// Nothing but ids, a strategy and the targets is on the device.
+		// Nothing but ids, a strategy and the target is on the device.
 		const slot = JSON.parse(localStorage.getItem(KEY)!).current.mile[0]
-		expect(Object.keys(slot).sort()).toEqual(["style", "target_distance", "target_score", "target_style", "target_surface", "trained_uma", "uma"])
+		expect(Object.keys(slot).sort()).toEqual(["retrain", "style", "target_score", "trained_uma", "uma"])
 	})
 
 	it("never keeps a veteran: a guest's slot is always a plan", () => {
-		writeGuestTrialsLineups(stored(lineup({ mile: [newSlot(4, "front", 77), null, null] })))
-		expect(JSON.parse(localStorage.getItem(KEY)!).current.mile[0].trained_uma).toBeNull()
+		writeGuestTrialsLineups(stored(lineup({ mile: [{ ...newSlot(4, "front", 77), retrain: true }, null, null] })))
+		expect(JSON.parse(localStorage.getItem(KEY)!).current.mile[0]).toMatchObject({ trained_uma: null, retrain: false })
 		// And one put there by hand is not read back.
-		localStorage.setItem(KEY, JSON.stringify({ version: 1, savedAt: 1, current: { mile: [{ uma: 4, style: "front", trained_uma: 77 }] }, goal: {}, declined: [] }))
+		localStorage.setItem(KEY, JSON.stringify({ version: 1, savedAt: 1, current: { mile: [{ uma: 4, style: "front", trained_uma: 77, retrain: true }] }, goal: {}, declined: [] }))
 		expect(readGuestTrialsLineups()?.current.mile[0]).toEqual(newSlot(4, "front"))
 	})
 

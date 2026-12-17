@@ -2310,7 +2310,8 @@ switch that puts the page, the bar's switch and the Rankings tab back behind ear
   Weekly log each show one line led by a sign-in link (`TrialsSignIn.tsx`), and "Read a match
   file" and "Match averages" are not drawn (a match file fills a lineup with veterans and a
   row of the log; averages come from matches stored on an account). A guest's race page has
-  the runners, the strip and the way back, with no figures, deck or "Ran it before". The
+  the runners, the strip and the way back, with no figures, deck or "Ran it before", and its
+  Goal offers no "stronger" (a veteran trained again), nor "Same team, all stronger". The
   share picture works.
 
 **The switch has a bar of its own on both pages, one box** (`PVP_BAR`, `PVP_BAR_ROW` in

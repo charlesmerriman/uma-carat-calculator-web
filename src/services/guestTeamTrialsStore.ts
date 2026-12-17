@@ -6,8 +6,8 @@
  * and plan (services/guestPlanStore.ts), for the same reasons:
  *
  *   1. IDS, NEVER OBJECTS. A slot stores the uma's catalogue id, a strategy
- *      and the targets typed for her; names and art come from the catalogue
- *      when the board is drawn.
+ *      and the target evaluation typed for her; names and art come from the
+ *      catalogue when the board is drawn.
  *   2. ONLY WHAT WAS LAID OUT WHILE SIGNED OUT. An account's lineups never
  *      land here; useTrialsLineups picks device or server once, at load.
  *   3. LOCALSTORAGE IS NOT DURABLE. Every call is wrapped, a failed write is
@@ -15,8 +15,11 @@
  *      costs that slot, never the lineup.
  *
  * A GUEST HAS NO VETERANS, so every slot here is a plan: `trained_uma` is
- * always null, whatever storage says. That also keeps a veteran id (which is
- * some account's row) from ever being read off a device and sent at sign-in.
+ * always null and `retrain` always false (a stronger runner is a veteran
+ * trained again), whatever storage says. That also keeps a veteran id (which
+ * is some account's row) from ever being read off a device and sent at sign-in.
+ * The three target letters an earlier build stored are not read (the page
+ * stopped using them, notes/team-trials-plan-2.md PR 5).
  *
  * Read field by field, so anything a later bundle (or a hand edit) put in
  * storage stays out of what the page draws and the sign-in import sends.
@@ -28,8 +31,6 @@ import { TRIALS_RACES, TRIALS_STYLES } from "../utils/teamTrialsRating"
 
 const STORAGE_KEY = "guestTeamTrials.v1"
 const KINDS: readonly TrialsLineupKind[] = ["current", "goal"]
-/** An aptitude letter as a number: G is 1, S is 8. */
-const LETTER_MAX = 8
 
 export interface GuestTrialsLineups {
 	current: TrialsRaces
@@ -66,9 +67,7 @@ function readSlot(raw: unknown): TrialsSlot | null {
 		// Never read: a guest has no veterans (the header comment).
 		trained_uma: null,
 		target_score: inRange(row.target_score, 1, TARGET_SCORE_MAX),
-		target_distance: inRange(row.target_distance, 1, LETTER_MAX),
-		target_surface: inRange(row.target_surface, 1, LETTER_MAX),
-		target_style: inRange(row.target_style, 1, LETTER_MAX),
+		retrain: false,
 	}
 }
 
@@ -125,7 +124,9 @@ export function writeGuestTrialsLineups(lineups: GuestTrialsLineups): boolean {
 			for (const race of TRIALS_RACES) {
 				for (let index = 0; index < RACE_SIZE; index++) {
 					const slot = races[race.key][index]
-					out[race.key][index] = slot ? { ...slot, trained_uma: null } : null
+					out[race.key][index] = slot
+						? { uma: slot.uma, style: slot.style, trained_uma: null, target_score: slot.target_score, retrain: false }
+						: null
 				}
 			}
 			return out
