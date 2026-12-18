@@ -1137,7 +1137,10 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   raw `game_data` and the API's `sparks` names), never with the list, and read only through
   `utils/veteranGameData.ts`, which trusts nothing about the shape. Her lineage and deck name
   outfits and cards by the GAME's id (the catalogue's `game_id`). An edit or delete updates
-  that cache; an import drops every one.
+  that cache; an import drops every one. **Several veterans asked for in the same moment
+  travel in one request** (`services/veteranBatch.ts`, GET /trained-umas/details): the Team
+  Trials page reads every plan's linked parents that way. Each is still her own query under
+  her own key, so read one with `useVeteran` or `veteranQuery` and never fetch her yourself.
 - **Colours** (`index.css` `:root`: `--color-stat-*`, `--color-spark-*`; `App.css`:
   `.grade-badge` / `.grade-band` by `data-tier`, `.spark-chip` / `.spark-dot` by
   `data-spark`, `.place-square` by `data-place`) are fills and edges only, never text, so one

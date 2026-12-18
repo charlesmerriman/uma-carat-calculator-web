@@ -9,6 +9,7 @@ import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import { newPlan, planSlot } from "../utils/teamTrialsPlans"
 import { resetPickerTabForTests } from "../services/trialsPickerStore"
 import { resetPinsForTests } from "../services/trialsPinStore"
+import { resetVeteranBatchForTests } from "../services/veteranBatch"
 
 /**
  * The Team Trials page as a player meets it: who gets in, the board drawn
@@ -99,10 +100,21 @@ const AFFINITY = {
 /** While set, GET /team-trials/sparks fails (a 500). */
 let sparksDown = false
 
-/** A veteran's game data, by her id, as GET /trained-umas/<id> serves it (not listed: a 404; null: an import with none). */
+/**
+ * A veteran's game data, by her id, as GET /trained-umas/<id> serves it (not listed: a 404; null: an import with none).
+ * GET /trained-umas/details serves the same records for several ids at once, and leaves a not-listed one out.
+ */
 let gameData: Record<number, Record<string, unknown> | null> = {}
+/** Every request for a veteran's full record, as "path?query": her own route's and the batch's. */
+let recordRequests: string[] = []
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
+/** One veteran's full record, the same from her own route and from the batch. */
+const recordOf = (id: number) => ({
+	...veterans.find((each) => each.id === id),
+	game_data: gameData[id],
+	sparks: { "103": { name: "Speed", kind: "stat", stars: 3 }, "1102": { name: "Turf", kind: "aptitude", stars: 2 } },
+})
 
 beforeEach(() => {
 	session.earlyAccess = true
@@ -119,17 +131,22 @@ beforeEach(() => {
 	planGate = null
 	planRefusal = null
 	sparksDown = false
+	recordRequests = []
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
-		const path = new URL(url, "http://test").pathname
+		const { pathname: path, searchParams } = new URL(url, "http://test")
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/team-trials/sparks")) return sparksDown ? json({ error: "Down" }, 500) : json({ sparks: SPARKS })
 		if (path.endsWith("/team-trials/affinity")) return json(AFFINITY)
 		if (path.endsWith("/trained-umas")) return json(veterans)
-		const one = /\/trained-umas\/(\d+)$/.exec(path)
-		if (one && Number(one[1]) in gameData) {
-			const veteran = veterans.find((each) => each.id === Number(one[1]))
-			return json({ ...veteran, game_data: gameData[Number(one[1])], sparks: { "103": { name: "Speed", kind: "stat", stars: 3 }, "1102": { name: "Turf", kind: "aptitude", stars: 2 } } })
+		// Several veterans' records in one request: the listed ones, a not-listed one left out.
+		if (path.endsWith("/trained-umas/details")) {
+			recordRequests.push(`/trained-umas/details?ids=${searchParams.get("ids")}`)
+			const ids = (searchParams.get("ids") ?? "").split(",").map(Number)
+			return json(ids.filter((id) => id in gameData).map(recordOf))
 		}
+		const one = /\/trained-umas\/(\d+)$/.exec(path)
+		if (one) recordRequests.push(`/trained-umas/${one[1]}`)
+		if (one && Number(one[1]) in gameData) return json(recordOf(Number(one[1])))
 		if (path.endsWith("/team-trials/matches")) return json({ matches: [] })
 		if (path.endsWith("/team-trials/lineups")) return json(saved)
 		const plan = /\/team-trials\/planned-runners\/([\w-]+)$/.exec(path)
@@ -172,6 +189,8 @@ afterEach(() => {
 	// The picker remembers its list on the device: one test's choice must not open the next test's picker.
 	resetPickerTabForTests()
 	resetPinsForTests()
+	// Veteran records leave a few milliseconds after they are asked for: none may land in the next test.
+	resetVeteranBatchForTests()
 })
 
 /**
@@ -1101,6 +1120,62 @@ describe("planned runners", () => {
 		bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
 		// Smart Falcon as an outfit: her trios and G1s are unknown, so 35 is a floor, and no mark yet.
 		expect(await within(bench).findByText("Affinity")).toHaveTextContent(/^Affinity35\+$/)
+	})
+
+	it("reads every linked parent and a Stronger runner's veteran in one request", async () => {
+		// Gold Ship's plan links two parents (veterans 11 and 12). Smart Falcon's veteran (13) holds the Mile's
+		// Ace slot and is retrained on a plan with parents, so her own record is read for her lineage.
+		veterans = [makeVeteran(11, 1), makeVeteran(12, 3), makeVeteran(13, 3, { rank_score: 9000 })]
+		const lineage = (cards: [number, number], wins: [number[], number[]]) => ({
+			succession_chara_array: [
+				{ position_id: 10, card_id: cards[0], win_saddle_id_array: wins[0] },
+				{ position_id: 20, card_id: cards[1], win_saddle_id_array: wins[1] },
+			],
+		})
+		gameData = {
+			11: { win_saddle_id_array: [10], ...lineage([100401, 100501], [[10], []]) },
+			12: { win_saddle_id_array: [10, 1], ...lineage([100401, 100601], [[], []]) },
+			13: lineage([100101, 100701], [[], []]),
+		}
+		const linked: TrialsPlannedRunner = { ...goldShip, parents: [{ position: 1, uma: 1, trained_uma: 11 }, { position: 2, uma: 3, trained_uma: 12 }] }
+		const retrain: TrialsPlannedRunner = {
+			...newPlan([], { key: "plan-retrain", race: "mile", uma: 3, style: "pace", target_score: 10000 }),
+			updated_at: "2026-12-17T00:00:00Z",
+			parents: [{ position: 1, uma: 1, trained_uma: null, sparks: [] }, { position: 2, uma: 2, trained_uma: null, sparks: [] }],
+		}
+		saved = {
+			...lineup({ mile: [newSlot(3, "pace", 13), null, null] }),
+			goal: {
+				kind: "goal",
+				updated_at: "2026-12-14T00:00:00Z",
+				races: { ...emptyRaces(), mile: [{ ...newSlot(3, "pace", 13), retrain: true, planned_runner: "plan-retrain" }, null, null] },
+			},
+			planned_runners: [linked, retrain],
+		}
+		show("/app/team-trials?race=mile")
+		// Her column is open, so its own readers of 11 and 12 (her parents' stars, her affinity) and the Ace
+		// slot's reader of 13 are asking too. Both parents' records are in once her affinity has its mark.
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		expect(await within(bench).findByText("Affinity")).toHaveTextContent("Affinity46△")
+		await wait(50)
+		// One request for all three, and never one each.
+		expect(recordRequests).toEqual(["/trained-umas/details?ids=11,12,13"])
+	})
+
+	it("settles each veteran of a shared request on her own: one left out didn't load, one with no game data draws nothing", async () => {
+		veterans = [makeVeteran(11, 1), makeVeteran(12, 2), makeVeteran(13, 3)]
+		// 12 is not listed, so the answer leaves her out (her own route would say 404). 13 came with no game data.
+		gameData = { 11: { support_card_list: [{ position: 1, support_card_id: 30028, limit_break_count: 4 }] }, 13: null }
+		saved = lineup({ mile: [newSlot(1, "pace", 11), newSlot(2, "end", 12), newSlot(3, "pace", 13)] })
+		show("/app/team-trials?race=mile")
+		const ace = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		expect(await within(ace).findByAltText("Kitasan Black (Fire at My Heels), MLB")).toBeInTheDocument()
+		// The line a failed record has always drawn, and nothing left spinning anywhere.
+		expect(await within(screen.getByRole("region", { name: "Mile · Slot 2" })).findByText("Didn't load")).toBeInTheDocument()
+		await waitFor(() => expect(screen.queryAllByText("Loading…")).toHaveLength(0))
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 3" })).queryByRole("heading", { name: "Deck" })).not.toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 3" })).queryByText("Didn't load")).not.toBeInTheDocument()
+		expect(recordRequests).toEqual(["/trained-umas/details?ids=11,12,13"])
 	})
 
 	it("opens a borrowed parent's spark window when the spark list didn't load, and says so", async () => {
