@@ -17,13 +17,26 @@
  * already holds what was sent); a failure refetches the event so the screen
  * shows what the server kept, and the view says it wasn't saved.
  *
+ * MANY TICKETS AT ONCE
+ * --------------------
+ * "Use Team 1 for all of them", "Clear them", their Undo and the replay
+ * import's Save change up to 30 tickets in one click. `saveMany` is the same
+ * save for a list: every change is applied to the cache in one go, and the
+ * whole list goes out as ONE request (PUT .../slots) in the same queue, where
+ * it used to be one request per ticket. Thirty requests from a click, and
+ * thirty more from its Undo, are what kept the API's per-account request
+ * limit high (the api repo's calculatorapi/rate_limit.py). The server saves
+ * the list all or nothing, so a refused ticket means none of them was saved;
+ * the screen then shows what the server kept, exactly as after one refused
+ * ticket. A list of one is sent on the single ticket's own route.
+ *
  * Account only. The QueryProvider resets every query on a sign-in change, so a
  * run never outlives the account it belongs to.
  */
 
 import { useCallback } from "react"
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { pvpRunDelete, pvpRunHistoryFetch, pvpRunPut, pvpRunsFetch } from "./pvpRunFetchCalls"
+import { pvpRunDelete, pvpRunHistoryFetch, pvpRunPut, pvpRunSlotsPut, pvpRunsFetch } from "./pvpRunFetchCalls"
 import { refusalText } from "./galleryFetchCalls"
 import { HttpError } from "./queryClient"
 import { contentOf, emptyContent, sameSlot, slotOf } from "../utils/pvpRuns"
@@ -96,9 +109,24 @@ function withRun(runs: PvpRun[], ref: PvpEventRef, write: RunWrite, previous: Pv
  */
 export type RunChange = (current: PvpRunContent) => PvpRunContent | null
 
+/** One slot and the change to make there: an entry of `saveMany`'s list. */
+export interface SlotChange {
+	slot: PvpRunSlot
+	change: RunChange
+}
+
+/** One request for `writes`: a single ticket on its own route, several on the bulk one. */
+function sendWrites(ref: PvpEventRef, writes: RunWrite[]): Promise<Response> {
+	if (writes.length > 1) return pvpRunSlotsPut(ref, writes)
+	const [{ slot, content }] = writes
+	return content ? pvpRunPut(ref, slot, content) : pvpRunDelete(ref, slot)
+}
+
 /**
  * Save or clear slots. `save(slot, change)` updates the screen at once and
- * queues the write; `onError` gets the API's sentence when it sent one.
+ * queues the write; `saveMany(changes)` does the same for a list of slots, as
+ * one request (the header, "MANY TICKETS AT ONCE"). `onError` gets the API's
+ * sentence when it sent one.
  */
 export function useSaveRun(ref: PvpEventRef, onError: (message: string) => void) {
 	const client = useQueryClient()
@@ -107,10 +135,9 @@ export function useSaveRun(ref: PvpEventRef, onError: (message: string) => void)
 		mutationKey: pvpRunKeys.event({ kind, id }),
 		// One queue per event: see the header.
 		scope: { id: pvpRunKeys.event({ kind, id }).join(":") },
-		mutationFn: async (write: RunWrite) => {
-			const response = write.content
-				? await pvpRunPut({ kind, id }, write.slot, write.content)
-				: await pvpRunDelete({ kind, id }, write.slot)
+		// One mutation is one request, whether it carries one ticket or thirty.
+		mutationFn: async (writes: RunWrite[]) => {
+			const response = await sendWrites({ kind, id }, writes)
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That run wasn't saved."))
 		},
 		// Stale, not refetched: the history isn't on screen while CM Runs is.
@@ -121,21 +148,32 @@ export function useSaveRun(ref: PvpEventRef, onError: (message: string) => void)
 		},
 	})
 
-	return useCallback(
-		(slot: PvpRunSlot, change: RunChange) => {
+	const saveMany = useCallback(
+		(changes: SlotChange[]) => {
+			// Nothing to change is nothing to send.
+			if (changes.length === 0) return
 			const key = pvpRunKeys.event({ kind, id })
 			// A GET still out would land after this and undo it on screen.
 			// Kept as it is (no revert), so the data below is what stays.
 			void client.cancelQueries({ queryKey: key }, { revert: false })
-			const runs = client.getQueryData<PvpRun[]>(key) ?? []
-			const previous = runs.find((run) => sameSlot(slotOf(run), slot))
-			const content = change(previous ? contentOf(previous) : emptyContent())
-			const write = { slot, content }
-			client.setQueryData<PvpRun[]>(key, withRun(runs, { kind, id }, write, previous))
-			mutate(write)
+			// Each change starts from the cache as the changes before it left
+			// it, the way separate saves would have found it.
+			let runs = client.getQueryData<PvpRun[]>(key) ?? []
+			const writes: RunWrite[] = []
+			for (const { slot, change } of changes) {
+				const previous = runs.find((run) => sameSlot(slotOf(run), slot))
+				const write = { slot, content: change(previous ? contentOf(previous) : emptyContent()) }
+				runs = withRun(runs, { kind, id }, write, previous)
+				writes.push(write)
+			}
+			client.setQueryData<PvpRun[]>(key, runs)
+			mutate(writes)
 		},
 		[client, kind, id, mutate]
 	)
+	const save = useCallback((slot: PvpRunSlot, change: RunChange) => saveMany([{ slot, change }]), [saveMany])
+
+	return { save, saveMany }
 }
 
 /** True while any save for the event is queued or out: the "Saving…" line. */

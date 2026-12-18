@@ -106,6 +106,30 @@ function puts(): Array<{ path: string; body: Record<string, unknown> }> {
 		}))
 }
 
+/** One entry of a bulk save: its slot, and the ticket's body (null clears it). */
+type SentSlot = { stage: string; day?: number; ticket?: number; run: { runners: unknown[] } | null }
+
+/**
+ * Every bulk save sent so far (PUT .../slots), as its list of slots. One
+ * entry here is ONE request, however many tickets it carries.
+ */
+function bulkSaves(): SentSlot[][] {
+	return puts()
+		.filter((put) => put.path === "/pvp-runs/cm/10/slots")
+		.map((put) => put.body.slots as SentSlot[])
+}
+
+/** How many requests that write were sent (everything but the GETs). */
+function writesSent(): number {
+	return fetchMock.mock.calls.filter(([, init]) => ((init as RequestInit | undefined)?.method ?? "GET") !== "GET").length
+}
+
+/** The latest success toast's Undo. */
+function undo() {
+	const [, options] = toastSuccess.mock.calls.at(-1) as [string, { action: { onClick: () => void } }]
+	options.action.onClick()
+}
+
 function show(event: RaceEvent = CM) {
 	return render(
 		<MemoryRouter>
@@ -220,16 +244,61 @@ describe("logging a ticket", () => {
 		expect(within(bar).getByText("16 tickets and the Finals not raced yet.")).toBeTruthy()
 		fireEvent.click(within(bar).getByRole("button", { name: "Use Team 1 for all of them" }))
 
-		await waitFor(() => expect(puts()).toHaveLength(17))
-		const paths = puts().map((put) => put.path)
-		expect(paths[0]).toBe("/pvp-runs/cm/10/day/1/ticket/1")
-		expect(paths).toContain("/pvp-runs/cm/10/day/4/ticket/4")
-		expect(paths[16]).toBe("/pvp-runs/cm/10/final")
-		expect(puts().every((put) => (put.body.runners as unknown[]).length === 3)).toBe(true)
+		// Seventeen tickets, ONE request (it was seventeen, which is what kept
+		// the API's request limit high).
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		expect(writesSent()).toBe(1)
+		const [slots] = bulkSaves()
+		expect(slots).toHaveLength(17)
+		expect(slots[0]).toMatchObject({ stage: "day", day: 1, ticket: 1 })
+		expect(slots).toContainEqual(expect.objectContaining({ stage: "day", day: 4, ticket: 4 }))
+		expect(slots[16]).toMatchObject({ stage: "final" })
+		expect(slots.every((slot) => slot.run?.runners.length === 3)).toBe(true)
 		expect(toastSuccess).toHaveBeenCalledWith("Team 1 is on every ticket left.", expect.objectContaining({ action: expect.anything() }))
 		// Nothing is raced yet, so the bar stays, now offering Clear; Ticket 1 is open with its race buttons.
 		await waitFor(() => expect(within(bar).getByRole("button", { name: "Clear them" })).toBeTruthy())
 		expect(screen.getByRole("button", { name: "Ticket 1, race 1: Oguri Cap won" })).toBeTruthy()
+
+		// Undo is one request too: nothing was on any of them, so each is cleared.
+		undo()
+		await waitFor(() => expect(bulkSaves()).toHaveLength(2))
+		expect(writesSent()).toBe(2)
+		expect(bulkSaves()[1]).toHaveLength(17)
+		expect(bulkSaves()[1].every((slot) => slot.run === null)).toBe(true)
+		expect(bulkSaves()[1][16]).toMatchObject({ stage: "final" })
+		// The screen is back where it started.
+		await waitFor(() => expect(within(bar).queryByRole("button", { name: "Clear them" })).toBeNull())
+		expect(within(bar).getByText("16 tickets and the Finals not raced yet.")).toBeTruthy()
+	})
+
+	it("puts everything back and says so when the bulk save is refused", async () => {
+		show()
+		const bar = await screen.findByRole("region", { name: "Every ticket left" })
+		// The server saves a list all or nothing: a refusal means none of the
+		// seventeen was kept, so the runs it answers afterwards are still empty.
+		fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
+			Promise.resolve(
+				init?.method === "PUT"
+					? new Response(
+							JSON.stringify({ error: "That team isn't one of yours for this event.", slot: { stage: "day", day: 1, ticket: 1 } }),
+							{ status: 400 }
+						)
+					: new Response("[]", { status: 200 })
+			)
+		)
+		fireEvent.click(within(bar).getByRole("button", { name: "Use Team 1 for all of them" }))
+		// At once, before the answer: the team is on every ticket.
+		expect(within(bar).getByText("16 tickets and the Finals not raced yet, 17 with a team on.")).toBeTruthy()
+
+		// One request, so one message (the API's own sentence), not seventeen.
+		await waitFor(() => expect(toastError).toHaveBeenCalledWith("That team isn't one of yours for this event."))
+		expect(toastError).toHaveBeenCalledTimes(1)
+		expect(writesSent()).toBe(1)
+		expect(await screen.findByText("Not saved")).toBeTruthy()
+		// The runs are read again, and the screen shows what the server kept: nothing.
+		await waitFor(() => expect(within(bar).getByText("16 tickets and the Finals not raced yet.")).toBeTruthy())
+		expect(within(bar).queryByRole("button", { name: "Clear them" })).toBeNull()
+		expect(screen.queryByRole("button", { name: "Ticket 1, race 1: Oguri Cap won" })).toBeNull()
 	})
 
 	it("offers every team as its own button, and replaces tickets that only hold a team", async () => {
@@ -240,9 +309,11 @@ describe("logging a ticket", () => {
 		const bar = await screen.findByRole("region", { name: "Every ticket left" })
 		fireEvent.click(within(bar).getByRole("button", { name: "Use Plan B for all of them" }))
 
-		await waitFor(() => expect(puts()).toHaveLength(16))
-		expect(puts().every((put) => (put.body.runners as unknown[]).length === 2)).toBe(true)
-		expect(puts().map((put) => put.path)).not.toContain("/pvp-runs/cm/10/day/1/ticket/2")
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		const [slots] = bulkSaves()
+		expect(slots).toHaveLength(16)
+		expect(slots.every((slot) => slot.run?.runners.length === 2)).toBe(true)
+		expect(slots).not.toContainEqual(expect.objectContaining({ day: 1, ticket: 2 }))
 	})
 
 	it("clears every ticket left, and Undo puts them back", async () => {
@@ -250,12 +321,30 @@ describe("logging a ticket", () => {
 		show()
 		const bar = await screen.findByRole("region", { name: "Every ticket left" })
 		fireEvent.click(within(bar).getByRole("button", { name: "Clear them" }))
-		await waitFor(() => expect(deletes()).toEqual(["/pvp-runs/cm/10/day/1/ticket/1", "/pvp-runs/cm/10/day/1/ticket/2"]))
+		// Both tickets cleared in one request (`run: null`), no DELETE each.
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		expect(bulkSaves()[0]).toEqual([
+			{ stage: "day", day: 1, ticket: 1, run: null },
+			{ stage: "day", day: 1, ticket: 2, run: null },
+		])
+		expect(deletes()).toEqual([])
 
-		const [message, options] = toastSuccess.mock.calls.at(-1) as [string, { action: { onClick: () => void } }]
-		expect(message).toBe("Cleared the teams from every ticket left.")
-		options.action.onClick()
-		await waitFor(() => expect(puts().map((put) => put.path)).toEqual(["/pvp-runs/cm/10/day/1/ticket/1", "/pvp-runs/cm/10/day/1/ticket/2"]))
+		expect(toastSuccess.mock.calls.at(-1)?.[0]).toBe("Cleared the teams from every ticket left.")
+		undo()
+		// And one request puts both lineups back.
+		await waitFor(() => expect(bulkSaves()).toHaveLength(2))
+		expect(writesSent()).toBe(2)
+		expect(bulkSaves()[1].map(({ day, ticket, run }) => [day, ticket, run?.runners.length])).toEqual([[1, 1, 3], [1, 2, 3]])
+	})
+
+	it("clears a single ticket on that ticket's own route", async () => {
+		// A list of one is not worth the bulk route: it is the DELETE a tap sends.
+		runs.list = [logged(1, [])]
+		show()
+		const bar = await screen.findByRole("region", { name: "Every ticket left" })
+		fireEvent.click(within(bar).getByRole("button", { name: "Clear them" }))
+		await waitFor(() => expect(deletes()).toEqual(["/pvp-runs/cm/10/day/1/ticket/1"]))
+		expect(bulkSaves()).toEqual([])
 	})
 
 	it("puts a team on one day's tickets", async () => {
@@ -263,8 +352,11 @@ describe("logging a ticket", () => {
 		show()
 		const day = await screen.findByRole("group", { name: "All of Day 1" })
 		fireEvent.click(within(day).getByRole("button", { name: "Plan B" }))
-		await waitFor(() => expect(puts()).toHaveLength(4))
-		expect(puts().every((put) => put.path.startsWith("/pvp-runs/cm/10/day/1/"))).toBe(true)
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		expect(writesSent()).toBe(1)
+		expect(bulkSaves()[0].map(({ stage, day, ticket }) => [stage, day, ticket])).toEqual([
+			["day", 1, 1], ["day", 1, 2], ["day", 1, 3], ["day", 1, 4],
+		])
 		expect(toastSuccess).toHaveBeenCalledWith("Plan B is on Day 1's tickets.", expect.anything())
 	})
 
@@ -635,6 +727,26 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		expect(placesOf(lastRaces()[0])).toEqual([[0, 8], [1, 9], [2, 7]])
 		// Nothing about another player is sent.
 		expect(JSON.stringify(puts()[0].body)).not.toMatch(/Trainer|viewer/)
+	})
+
+	it("saves every ticket the replays fill in one request", async () => {
+		show()
+		const panel = await screen.findByRole("region", { name: "Fill from replays" })
+		// The same race seen on Day 1 and on Day 2: two tickets to fill.
+		const files = [6, 7].map(
+			(date) => new File([JSON.stringify(replayFixture)], `day-${date}.json`, { lastModified: Date.UTC(2099, 2, date, 2) })
+		)
+		fireEvent.change(within(panel).getByLabelText("Choose files"), { target: { files } })
+		const preview = await within(panel).findByRole("region", { name: "What the replays fill" })
+		expect(preview).toHaveTextContent("Day 1: 1 race")
+		expect(preview).toHaveTextContent("Day 2: 1 race")
+		fireEvent.click(within(panel).getByRole("button", { name: "Save 2 races" }))
+
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		expect(writesSent()).toBe(1)
+		expect(bulkSaves()[0].map(({ stage, day, ticket }) => [stage, day, ticket])).toEqual([["day", 1, 1], ["day", 2, 1]])
+		expect(bulkSaves()[0].every((slot) => slot.run?.runners.length === 3)).toBe(true)
+		expect(toastSuccess).toHaveBeenCalledWith("Filled 2 tickets from 2 races.")
 	})
 
 	describe("watching the umadump folder (Chrome and Edge)", () => {

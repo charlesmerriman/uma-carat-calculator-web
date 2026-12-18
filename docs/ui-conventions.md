@@ -2048,6 +2048,12 @@ A player's logged Champions Meeting tickets and their win rates (Henry's ask; de
   today and later days, and the Finals. Past days are left alone, since a lineup with no
   races reads "started" and would hide "Mark the rest skipped". With several lineups to
   offer it opens the picker first; with fewer than two empty slots it isn't shown.
+  **A change to many tickets is ONE request** (`saveMany` in `services/pvpRunQueries.ts`,
+  `PUT /pvp-runs/<kind>/<event>/slots`): the bulk tools, their Undo and the replay panel's
+  Save. It was one request per ticket, 30 a click in a League of Heroes, which kept the
+  API's per-account request limit high. The API saves the list all or nothing, so a refusal
+  keeps none of them. A new tool that changes several tickets goes through `saveMany`,
+  never a loop of `save`.
 - **The Finals**: radio buttons for the group (A / B) and the placement (1st to 3rd), a tap
   on the chosen one clears it, and the same tap row for the race; a winner fills a blank 1st.
 - **Places and Won by** (`notes/cm-runs-plan-2.md`, mocks in `notes/cm-runs-plan-2/mocks/`).
@@ -2073,7 +2079,7 @@ A player's logged Champions Meeting tickets and their win rates (Henry's ask; de
   `utils/gameImport/umadumpReplays.ts` (by shape; only the player's three and the winning
   uma ever leave a file), slotted by `utils/replayTickets.ts` (the day from each file's
   modified time; five races a ticket or a new three; a logged ticket that agrees race for
-  race claims a group, else the next free one, past a ticket skipped whole), previewed per day, then saved ticket by ticket through `useSaveRun`, each
+  race claims a group, else the next free one, past a ticket skipped whole), previewed per day, then saved through `useSaveRun` (every ticket the files fill in one request), each
   change merged again on the ticket as it is at save time. **A tapped result is never
   overwritten**: a ticket that disagrees is shown and left alone, and the import only adds
   races, places, loss reasons and a blank Won by. The totals then show "Why she lost" per uma
