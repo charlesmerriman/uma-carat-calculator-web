@@ -13,7 +13,9 @@
  * easy to fill a collection with things the player doesn't have.
  *
  * Every change is a grid edit through services/rosterQueries.ts: on screen at
- * once, saved in order. An import later REPLACES the list (ImportPanel says so).
+ * once, saved in order a moment later, several taps to a request
+ * (services/rosterSaveQueue.ts). An import later REPLACES the list (ImportPanel
+ * says so).
  *
  * JP-only umas and cards (`on_global: false`) are not offered: nobody owns
  * them on Global. Unowned tiles are greyed; the uma tiles keep the site's

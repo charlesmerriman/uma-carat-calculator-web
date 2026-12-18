@@ -1071,8 +1071,12 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   type chips on cards, and **Start over** in the ⋯ menu, which empties that list after an
   inline confirmation. An uma tile with veterans links to them (`?uma=`, outside the tile's
   button). **No "mark everything" button** (owner: too easy to fill a collection with things
-  you don't have). Edits are optimistic and queued in order (`services/rosterQueries.ts`, the
-  CM Runs pattern).
+  you don't have). Edits are optimistic and saved in order (`services/rosterQueries.ts`), but
+  not one request per tap: taps are gathered and sent together a second after the last one,
+  every three seconds at most under steady tapping, and at once when the page is hidden or
+  closed, the grid leaves the screen, or the roster is about to be fetched, imported over or
+  emptied (`services/rosterSaveQueue.ts`, which also says how two changes to one uma or card
+  become one).
 - **Sorts combine** (`utils/rosterSort.ts`): chips in the order added, each flips direction,
   "then by" adds one, Reset goes back to **newest released first** (the default; a release is
   the first Global banner's start, `utils/cardRelease.cardReleases`, else the game's own date for a

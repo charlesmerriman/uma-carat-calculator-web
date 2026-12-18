@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { toast } from "sonner"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { PvpRun } from "../types/pvpRun"
@@ -74,6 +75,10 @@ let stored: TrainedUma[] = []
 let details: Record<number, Partial<Pick<VeteranDetail, "game_data" | "sparks">>> = {}
 let roster: Roster = { umas: [], support_cards: [] }
 let runs: PvpRun[] = []
+/** When set, PATCH /roster is refused with this sentence. */
+let rosterRefusal: string | null = null
+/** When set, the next GET /roster reads the roster at once but answers only when this resolves. */
+let holdNextRosterLoad: Promise<void> | null = null
 
 /** Every request as the mock received it, bodies parsed (and unzipped). */
 let sent: Array<{ method: string; path: string; body: unknown }> = []
@@ -95,6 +100,20 @@ function calls(method: string) {
 	return sent.filter((call) => call.method === method).map(({ path, body }) => ({ path, body: body as SentBody }))
 }
 
+/**
+ * Hide the page, as switching to another browser tab does. Grid taps are
+ * gathered for a second before they are sent (services/rosterSaveQueue.ts);
+ * hiding the page sends them at once, so a test need not wait that second.
+ */
+function hidePage() {
+	const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+	fireEvent(document, new Event("visibilitychange"))
+	hidden.mockRestore()
+}
+
+/** The requests that wrote to the roster, in the order they were made. */
+const rosterWrites = () => sent.filter((call) => call.path.startsWith("/roster") && call.method !== "GET").map((call) => `${call.method} ${call.path}`)
+
 function show(path = "/app/collection") {
 	return render(
 		<MemoryRouter initialEntries={[path]}>
@@ -111,6 +130,8 @@ beforeEach(() => {
 	details = {}
 	roster = { umas: [], support_cards: [] }
 	runs = []
+	rosterRefusal = null
+	holdNextRosterLoad = null
 	sent = []
 	fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
 		const method = init?.method ?? "GET"
@@ -118,8 +139,17 @@ beforeEach(() => {
 		const body = await readBody(init)
 		sent.push({ method, path, body })
 		if (path === "/pvp-runs") return new Response(JSON.stringify(runs), { status: 200 })
-		if (path === "/roster" && method === "GET") return new Response(JSON.stringify(roster), { status: 200 })
-		if (path === "/roster" && method === "PATCH") return new Response(JSON.stringify(roster), { status: 200 })
+		if (path === "/roster" && method === "GET") {
+			const answer = JSON.stringify(roster)
+			const hold = holdNextRosterLoad
+			holdNextRosterLoad = null
+			if (hold) await hold
+			return new Response(answer, { status: 200 })
+		}
+		if (path === "/roster" && method === "PATCH") {
+			if (rosterRefusal) return new Response(JSON.stringify({ error: rosterRefusal }), { status: 400 })
+			return new Response(JSON.stringify(roster), { status: 200 })
+		}
 		if (path.startsWith("/roster/") && method === "DELETE") {
 			roster = path.endsWith("/umas") ? { ...roster, umas: [] } : { ...roster, support_cards: [] }
 			return new Response(JSON.stringify(roster), { status: 200 })
@@ -327,6 +357,7 @@ describe("the Umas and Support cards tabs", () => {
 		const grid = within(await screen.findByRole("region", { name: "Umas you own" }))
 		expect(grid.queryByRole("button", { name: /JP Only/ })).toBeNull()
 		fireEvent.click(grid.getByRole("button", { name: "Maruzensky" }))
+		hidePage()
 		await waitFor(() => expect(calls("PATCH")).toHaveLength(1))
 		expect(calls("PATCH")[0].body).toEqual({ umas: [{ uma: 42, owned: true, stars: 3 }] })
 		// On screen at once: she is owned, and a tap now opens her editor.
@@ -334,9 +365,11 @@ describe("the Umas and Support cards tabs", () => {
 		const editor = within(grid.getByRole("dialog", { name: "Maruzensky: stars and potential" }))
 		expect(editor.getByRole("button", { name: "3 stars" })).toHaveAttribute("aria-pressed", "true")
 		fireEvent.click(editor.getByRole("button", { name: "4 stars" }))
+		hidePage()
 		await waitFor(() => expect(calls("PATCH")).toHaveLength(2))
 		expect(calls("PATCH")[1].body).toEqual({ umas: [{ uma: 42, owned: true, stars: 4 }] })
 		fireEvent.click(editor.getByRole("button", { name: "Potential 2" }))
+		hidePage()
 		await waitFor(() => expect(calls("PATCH")).toHaveLength(3))
 		expect(calls("PATCH")[2].body).toEqual({ umas: [{ uma: 42, owned: true, talent_level: 2 }] })
 		fireEvent.click(editor.getByRole("button", { name: "Done" }))
@@ -353,15 +386,18 @@ describe("the Umas and Support cards tabs", () => {
 		expect(within(grid.getByRole("region", { name: "Your umas at a glance" })).getByText("at potential 5").previousSibling).toHaveTextContent("2")
 		fireEvent.click(grid.getByRole("button", { name: "Oguri Cap, owned" }))
 		fireEvent.click(grid.getByRole("button", { name: "Remove" }))
-		await waitFor(() => expect(calls("PATCH")).toHaveLength(1))
-		expect(calls("PATCH")[0].body).toEqual({ umas: [{ uma: 41, owned: false }] })
+		// On screen at once, and not sent yet: the save waits a moment for more taps.
+		expect(grid.getByRole("button", { name: "Owned 1" })).toBeInTheDocument()
+		expect(calls("PATCH")).toHaveLength(0)
 
 		fireEvent.click(grid.getByRole("button", { name: "More list actions" }))
 		fireEvent.click(grid.getByRole("button", { name: "Start over" }))
 		expect(grid.getByText(/Remove all 1 umas\? This can't be undone\./)).toBeInTheDocument()
 		expect(calls("DELETE")).toHaveLength(0)
 		fireEvent.click(grid.getByRole("button", { name: "Remove all" }))
-		await waitFor(() => expect(calls("DELETE").map((call) => call.path)).toEqual(["/roster/umas"]))
+		// The remove still waiting is sent, and answered, before the list is emptied.
+		await waitFor(() => expect(rosterWrites()).toEqual(["PATCH /roster", "DELETE /roster/umas"]))
+		expect(calls("PATCH")[0].body).toEqual({ umas: [{ uma: 41, owned: false }] })
 		await waitFor(() => expect(grid.getByRole("button", { name: "Owned 0" })).toBeInTheDocument())
 	})
 
@@ -405,10 +441,12 @@ describe("the Umas and Support cards tabs", () => {
 		fireEvent.click(grid.getByRole("button", { name: "Kitasan Black, owned" }))
 		const editor = within(grid.getByRole("dialog", { name: "Kitasan Black: limit break and spare copies" }))
 		fireEvent.click(editor.getByRole("button", { name: "MLB" }))
+		hidePage()
 		await waitFor(() => expect(calls("PATCH")).toHaveLength(1))
 		expect(calls("PATCH")[0].body).toEqual({ support_cards: [{ support_card: 9, owned: true, limit_break: 4 }] })
 		expect(grid.getByTestId("limit-break-badge")).toHaveTextContent("MLB")
 		fireEvent.click(editor.getByRole("button", { name: "One more spare copy" }))
+		hidePage()
 		await waitFor(() => expect(calls("PATCH")).toHaveLength(2))
 		expect(calls("PATCH")[1].body).toEqual({ support_cards: [{ support_card: 9, owned: true, spare_copies: 1 }] })
 		expect(grid.getByTitle("Spare copies")).toHaveTextContent("+1")
@@ -448,6 +486,133 @@ describe("the Umas and Support cards tabs", () => {
 			umas: [{ uma: 42, stars: 4, talent_level: 5 }],
 			support_cards: [{ support_card: 9, limit_break: 4, spare_copies: 1 }],
 		})
+	})
+})
+
+describe("saving grid taps together", () => {
+	it("sends several taps as one request a moment later, and says Saving until it is answered", async () => {
+		show("/app/collection?tab=umas")
+		const grid = within(await screen.findByRole("region", { name: "Umas you own" }))
+		const status = () => within(grid.getByRole("region", { name: "Your umas at a glance" })).getByRole("status")
+		expect(status()).toHaveTextContent("Saved")
+		fireEvent.click(grid.getByRole("button", { name: "Maruzensky" }))
+		fireEvent.click(grid.getByRole("button", { name: "Oguri Cap" }))
+		// Both on screen at once; nothing sent yet, and the line already says so.
+		expect(grid.getByRole("button", { name: "Owned 2" })).toBeInTheDocument()
+		expect(calls("PATCH")).toHaveLength(0)
+		expect(status()).toHaveTextContent("Saving…")
+		// A change to one of them joins the same request.
+		fireEvent.click(grid.getByRole("button", { name: "Maruzensky, owned" }))
+		fireEvent.click(within(grid.getByRole("dialog", { name: "Maruzensky: stars and potential" })).getByRole("button", { name: "5 stars" }))
+		// About a second after the last tap (the real timer: this is the one test that waits for it).
+		await waitFor(() => expect(calls("PATCH")).toHaveLength(1), { timeout: 3000 })
+		expect(calls("PATCH")[0].body).toEqual({
+			umas: [
+				{ uma: 42, owned: true, stars: 5 },
+				{ uma: 41, owned: true, stars: 3 },
+			],
+		})
+		await waitFor(() => expect(status()).toHaveTextContent("Saved"))
+		expect(calls("PATCH")).toHaveLength(1)
+	})
+
+	it("sends what is waiting when the grid leaves the screen", async () => {
+		show("/app/collection?tab=umas")
+		const grid = within(await screen.findByRole("region", { name: "Umas you own" }))
+		fireEvent.click(grid.getByRole("button", { name: "Maruzensky" }))
+		expect(calls("PATCH")).toHaveLength(0)
+		fireEvent.click(screen.getByRole("tab", { name: /Veterans/ }))
+		await waitFor(() => expect(calls("PATCH")).toHaveLength(1))
+		expect(calls("PATCH")[0].body).toEqual({ umas: [{ uma: 42, owned: true, stars: 3 }] })
+	})
+
+	it("sends what is waiting when the page is closed, as a request that outlives it", async () => {
+		show("/app/collection?tab=cards")
+		const grid = within(await screen.findByRole("region", { name: "Support cards you own" }))
+		fireEvent.click(grid.getByRole("button", { name: "Kitasan Black" }))
+		expect(calls("PATCH")).toHaveLength(0)
+		fireEvent(window, new Event("pagehide"))
+		// In the same tick: a closing page gets no other.
+		const patches = fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "PATCH")
+		expect(patches).toHaveLength(1)
+		expect(patches[0][1]).toMatchObject({ keepalive: true, body: JSON.stringify({ support_cards: [{ support_card: 9, owned: true }] }) })
+		// Leaving again, or coming back, sends nothing more.
+		fireEvent(window, new Event("pagehide"))
+		hidePage()
+		await waitFor(() => expect(within(grid.getByRole("region", { name: "Your support cards at a glance" })).getByRole("status")).toHaveTextContent("Saved"))
+		expect(calls("PATCH")).toHaveLength(1)
+	})
+
+	it("says once that a refused request wasn't saved, and shows the roster the server has", async () => {
+		const toastError = vi.spyOn(toast, "error").mockImplementation(() => "")
+		rosterRefusal = "One of those umas isn't on the site any more."
+		show("/app/collection?tab=umas")
+		const grid = within(await screen.findByRole("region", { name: "Umas you own" }))
+		const loads = () => calls("GET").filter((call) => call.path === "/roster").length
+		const loadsBefore = loads()
+		fireEvent.click(grid.getByRole("button", { name: "Maruzensky" }))
+		fireEvent.click(grid.getByRole("button", { name: "Oguri Cap" }))
+		expect(grid.getByRole("button", { name: "Owned 2" })).toBeInTheDocument()
+		hidePage()
+		// Two taps, one request, one message.
+		await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1))
+		expect(toastError).toHaveBeenCalledWith("One of those umas isn't on the site any more.")
+		expect(calls("PATCH")).toHaveLength(1)
+		// The roster is asked for again, and the two tiles go back to not owned.
+		await waitFor(() => expect(loads()).toBe(loadsBefore + 1))
+		await waitFor(() => expect(grid.getByRole("button", { name: "Owned 0" })).toBeInTheDocument())
+		expect(within(grid.getByRole("region", { name: "Your umas at a glance" })).getByRole("status")).toHaveTextContent("Not saved")
+		expect(toastError).toHaveBeenCalledTimes(1)
+		toastError.mockRestore()
+	})
+
+	it("keeps a tap made while the roster is being fetched again, and fetches once more after saving it", async () => {
+		const toastError = vi.spyOn(toast, "error").mockImplementation(() => "")
+		show("/app/collection?tab=umas")
+		const grid = within(await screen.findByRole("region", { name: "Umas you own" }))
+		const loads = () => calls("GET").filter((call) => call.path === "/roster").length
+		// A refused save, whose refetch is slow to answer.
+		rosterRefusal = "One of those umas isn't on the site any more."
+		let answerSlowLoad = () => {}
+		holdNextRosterLoad = new Promise((resolve) => (answerSlowLoad = resolve))
+		const loadsBefore = loads()
+		fireEvent.click(grid.getByRole("button", { name: "Maruzensky" }))
+		hidePage()
+		await waitFor(() => expect(loads()).toBe(loadsBefore + 1))
+
+		// A tap while that fetch is out. It stays on screen, and the page does not fall over.
+		rosterRefusal = null
+		fireEvent.click(grid.getByRole("button", { name: "Oguri Cap" }))
+		expect(grid.getByRole("button", { name: "Oguri Cap, owned" })).toBeInTheDocument()
+		// The server after this save: Oguri Cap only (Maruzensky was refused).
+		roster = { umas: [{ uma: 41, stars: 3, talent_level: null, source: "manual", obtained_at: null }], support_cards: [] }
+		hidePage()
+		// The roster is fetched again AFTER the tap is saved, so the screen ends on the truth.
+		await waitFor(() => expect(loads()).toBe(loadsBefore + 2))
+		await waitFor(() => expect(grid.getByRole("button", { name: "Owned 1" })).toBeInTheDocument())
+		expect(grid.getByRole("button", { name: "Oguri Cap, owned" })).toBeInTheDocument()
+		expect(sent.filter((call) => call.path === "/roster").map((call) => call.method).slice(-4)).toEqual(["PATCH", "GET", "PATCH", "GET"])
+
+		// The slow fetch answers at last, with the roster from before the tap: ignored.
+		answerSlowLoad()
+		await new Promise((resolve) => setTimeout(resolve, 20))
+		expect(grid.getByRole("button", { name: "Owned 1" })).toBeInTheDocument()
+		expect(screen.queryByText(/Your collection didn't load/)).toBeNull()
+		toastError.mockRestore()
+	})
+
+	it("saves a tap before an import that follows it", async () => {
+		show("/app/collection?tab=cards")
+		const grid = within(await screen.findByRole("region", { name: "Support cards you own" }))
+		fireEvent.click(grid.getByRole("button", { name: "Agnes Tachyon" }))
+		fireEvent.click(screen.getByRole("button", { name: /Import from the game/ }))
+		const panel = within(screen.getByRole("region", { name: "Import from the game" }))
+		const file = new File([JSON.stringify([{ viewer_id: 7, support_card_id: 30028, limit_break_count: 4, stock: 1 }])], "support_card_data.json")
+		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: [file] } })
+		expect(await panel.findByText("1 support card you own, 1 at MLB.")).toBeInTheDocument()
+		expect(calls("PATCH")).toHaveLength(0)
+		fireEvent.click(panel.getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(rosterWrites()).toEqual(["PATCH /roster", "POST /roster/import"]))
 	})
 })
 
