@@ -1,7 +1,8 @@
 /**
  * CM Runs' "Fill from replays" (notes/cm-runs-plan-2.md, PR 5): umadump's race
  * replay files, dropped or chosen, read in the browser, previewed per day,
- * then saved ticket by ticket through useSaveRun, the path every tap takes.
+ * then saved through useSaveRun, the path every tap takes: every ticket the
+ * files fill in one request (services/pvpRunQueries.ts, "MANY TICKETS AT ONCE").
  *
  * Read: utils/gameImport/umadumpReplays.ts (only the player's own three and
  * the winning uma ever leave a file). Slotted and merged:
@@ -24,7 +25,7 @@ import { ChevronDown, Eye, FileUp, FolderOpen } from "lucide-react"
 import { readReplayFile, type ReplayRace } from "../../utils/gameImport/umadumpReplays"
 import { mergeReplays, planReplays, type PlannedGroup, type ReplayContext } from "../../utils/replayTickets"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "./gallery/galleryStyles"
-import type { RunChange } from "../../services/pvpRunQueries"
+import type { SlotChange } from "../../services/pvpRunQueries"
 import type { PvpRun, PvpRunSlot } from "../../types/pvpRun"
 
 /** Where umadump is published: a community tool the site does not make. */
@@ -58,7 +59,8 @@ export function ReplayImport({ open, onToggle, ctx, runs, initialRaces, watch, o
 	initialRaces?: ReplayRace[]
 	/** "Watch the umadump folder" (Chrome and Edge), drawn only while the watch is off. */
 	watch?: { onStart: () => void }
-	onSave: (slot: PvpRunSlot, change: RunChange) => void
+	/** Every ticket the files fill, saved together. */
+	onSave: (changes: SlotChange[]) => void
 	/** After saving: the first day written, to show it. */
 	onSaved: (day: number | "final") => void
 	/** Start over: the view remounts the panel empty (after Save, or Clear). */
@@ -108,11 +110,13 @@ export function ReplayImport({ open, onToggle, ctx, runs, initialRaces, watch, o
 	}
 
 	const save = () => {
-		for (const group of saving) {
-			const slot = group.slot as PvpRunSlot
-			// Merged again on the ticket as it is when the save runs: a tap still wins.
-			onSave(slot, (current) => mergeReplays(current, group.races, ctx, slot.stage === "final").content ?? current)
-		}
+		onSave(
+			saving.map((group) => {
+				const slot = group.slot as PvpRunSlot
+				// Merged again on the ticket as it is when the save runs: a tap still wins.
+				return { slot, change: (current) => mergeReplays(current, group.races, ctx, slot.stage === "final").content ?? current }
+			})
+		)
 		toast.success(`Filled ${plural(saving.length, "ticket")} from ${plural(savedRaces, "race")}.`)
 		if (saving[0]) onSaved(saving[0].day)
 		onClear()

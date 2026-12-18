@@ -50,7 +50,7 @@ import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Loader2, Repeat, Tras
 import { useAccount } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
-import { usePvpRuns, useRunsSaving, useSaveRun, type RunChange } from "../../services/pvpRunQueries"
+import { usePvpRuns, useRunsSaving, useSaveRun, type RunChange, type SlotChange } from "../../services/pvpRunQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import { statsTitle, veteranText } from "../../utils/veteranGrade"
 import { veteransOf } from "../../utils/trainedUmas"
@@ -272,7 +272,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	const catalogueUmas = useMemo(() => [...(catalogueById?.values() ?? [])], [catalogueById])
 	const saving = useRunsSaving(ref)
 	const [failed, setFailed] = useState(false)
-	const save = useSaveRun(ref, (message) => {
+	const { save, saveMany } = useSaveRun(ref, (message) => {
 		setFailed(true)
 		toast.error(message)
 	})
@@ -303,9 +303,15 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 
 	// Replays: one context for the files and the folder watch (notes/cm-runs-plan-2.md, PRs 5 and 6).
 	const replayContext = useReplayContext(event, calculationConstants, catalogueUmas, veterans, eventTeams)
+	// The folder watch saves a ticket as each race lands; the panel's Save
+	// sends every ticket it fills as one request.
 	const saveReplay = (slot: PvpRunSlot, change: RunChange) => {
 		setFailed(false)
 		save(slot, change)
+	}
+	const saveReplays = (changes: SlotChange[]) => {
+		setFailed(false)
+		saveMany(changes)
 	}
 	const watch = useReplayWatch({
 		// A CM only, and never against runs or a catalogue not loaded yet.
@@ -359,18 +365,19 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 		}
 		save(slot, change)
 	}
-	// One change on many unraced tickets (EveryTicketLeft, DayBulk). Each slot
-	// saves on its own, through the event's one save queue; Undo writes back
-	// what each held, from the runs as they are now.
+	// One change on many unraced tickets (EveryTicketLeft, DayBulk). The slots
+	// go out together as ONE request through the event's save queue, and so
+	// does Undo, which writes back what each held (null: nothing, so it is
+	// cleared), from the runs as they are now.
 	const bulk = (slots: PvpRunSlot[], change: RunChange, message: string) => {
 		setFailed(false)
 		const before = slots.map((slot) => {
 			const run = findRun(runs, slot)
 			return { slot, content: run ? contentOf(run) : null }
 		})
-		for (const slot of slots) save(slot, change)
+		saveMany(slots.map((slot) => ({ slot, change })))
 		toast.success(message, {
-			action: { label: "Undo", onClick: () => before.forEach(({ slot, content }) => save(slot, () => content)) },
+			action: { label: "Undo", onClick: () => saveMany(before.map(({ slot, content }) => ({ slot, change: () => content }))) },
 		})
 	}
 	const bulkTeam = (slots: PvpRunSlot[], choice: LineupChoice, where: string) =>
@@ -414,7 +421,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 					runs={runs}
 					initialRaces={replaySource.from === "watch" ? watch.races : undefined}
 					watch={watch.supported && watch.state === "off" ? { onStart: watch.start } : undefined}
-					onSave={saveReplay}
+					onSave={saveReplays}
 					onSaved={(day) => setTab(day)}
 					onClear={() => setReplaySource({ from: "files", round: replaySource.round + 1 })}
 				/>
