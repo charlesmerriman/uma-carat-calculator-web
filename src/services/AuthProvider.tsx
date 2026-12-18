@@ -44,6 +44,7 @@ import { clearAdminFlags } from "./adminModeStore"
 import { applyStaffMarker } from "./staffMarker"
 import { reloadPage } from "./reloadPage"
 import { clearAuthToken, getAuthToken, subscribeToAuthToken } from "./authToken"
+import { runBeforeSignOut } from "./beforeSignOut"
 import { userLogout } from "./userServices"
 import type { Account, AccountStatus } from "../types/account"
 
@@ -155,6 +156,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	}, [])
 
 	const signOut = useCallback(async (): Promise<void> => {
+		// Saves still waiting to be sent go first, while the token is good
+		// (services/beforeSignOut.ts). This never throws and never waits past
+		// its cap, so it cannot keep anyone signed in.
+		await runBeforeSignOut()
 		try {
 			await userLogout()
 		} catch {

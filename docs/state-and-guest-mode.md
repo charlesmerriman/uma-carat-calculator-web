@@ -506,7 +506,7 @@ gives:
 | `account` | The summary, or `null` until it loads. Includes `avatar_url` — a supporter's first oshi while their tier covers a slot, else `null` (free accounts always get null: the picture is the perk) — `oshis` (every pick they hold) and `oshi_slots` (how many the tier covers, 0 for free), and `display_name`, the name they chose or `""`. `components/account/Avatar.tsx` draws the picture and falls back to a quiet grey silhouette on `null` or a broken image. Both preferences are written by `accountPatch()` (`PATCH /account`) from the account page, which then calls `refresh()`. |
 | `isSupporter` | `account.supporter.is_supporter`, false until positively known. For gating UI use `useHasBenefit(key)` / `<SupporterOnly benefit=…>` — they key on a **benefit**, not on this flag or the tier name. |
 | `refresh()` | Re-read `/account` after something that could change entitlement. |
-| `signOut()` | Deletes the server-side token, then clears it locally. |
+| `signOut()` | Lets saves still waiting to be sent leave first (`services/beforeSignOut.ts`: today the Collection grids' gathered taps; two seconds at most, and a failure never stops the sign-out), then deletes the server-side token, then clears it locally. |
 
 **`isLoggedIn` and `account` answer different questions on different schedules,
 deliberately.** Making `isLoggedIn` wait for `/account` would flash "Login" at
