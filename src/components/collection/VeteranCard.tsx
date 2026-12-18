@@ -33,17 +33,11 @@ import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { limitBreakLabel } from "../../utils/roster"
 import { APTITUDE_GROUPS, STAT_KEYS, STAT_LABELS, isUniqueSkill } from "../../utils/trainedUmas"
 import { formatScore, gradeLabel } from "../../utils/veteranGrade"
-import { legacyOf, readVeteranGame, statSpark, type Parent, type Spark, type VeteranGame } from "../../utils/veteranGameData"
+import { legacyOf, readVeteranGame, statSpark, type DeckCard, type GameIdIndex, type Parent, type Spark, type VeteranGame } from "../../utils/veteranGameData"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
-import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../../types/pvpTeam"
+import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import type { TrainedUma } from "../../types/trainedUma"
 import { hoverCardProps } from "../../utils/hoverCards"
-
-/** The catalogue by the GAME's ids: her lineage names outfits, her deck cards, by those. */
-export interface GameIdIndex {
-	umas: ReadonlyMap<number, CatalogueUma>
-	cards: ReadonlyMap<number, CatalogueSupportCard>
-}
 
 type CardTab = "skills" | "sparks" | "training"
 
@@ -173,11 +167,15 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 					</FromTheGame>
 				) : detail.isError ? (
 					<p className="text-sm text-gray-300">Her details didn&apos;t load. Open her again to retry.</p>
-				) : !game ? (
+				) : !detail.data ? (
 					<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
 						<Loader2 className="h-4 w-4 animate-spin" />
 						Loading her details…
 					</p>
+				) : !game ? (
+					// Loaded, but an import may carry no game object (the API takes `game_data: null`):
+					// nothing to draw, said once, never an endless loading line.
+					<p className="text-sm text-gray-300">Nothing from the game on record for her.</p>
 				) : tab === "sparks" ? (
 					<Sparks game={game} byGameId={byGameId} oshiIds={oshiIds} />
 				) : (
@@ -397,7 +395,14 @@ function Sparks({ game, byGameId, oshiIds }: { game: VeteranGame; byGameId: Game
 	)
 }
 
-function ParentCard({ parent, byGameId, oshiIds }: { parent: Parent; byGameId: GameIdIndex; oshiIds: ReadonlySet<number> }) {
+/**
+ * One parent, her coloured sparks, a count of her white ones, and her two
+ * parents with their blue spark. Exported for the Team Trials race page,
+ * which draws a runner's lineage the same way (notes/team-trials-plan-2.md,
+ * PR 4); there it sits under a wrapper that points the theme's colours at the
+ * game's palette (teamTrials.css, "A runner's deck and lineage").
+ */
+export function ParentCard({ parent, byGameId, oshiIds }: { parent: Parent; byGameId: GameIdIndex; oshiIds: ReadonlySet<number> }) {
 	const uma = parent.cardId === null ? undefined : byGameId.umas.get(parent.cardId)
 	const grade = gradeLabel(parent.grade)
 	const whites = parent.sparks.filter((spark) => !isColored(spark)).length
@@ -439,6 +444,42 @@ function ParentCard({ parent, byGameId, oshiIds }: { parent: Parent; byGameId: G
 	)
 }
 
+/**
+ * Her six support cards as the game draws them, limit breaks on the card and
+ * named under it. Exported for the Team Trials race page (a runner's deck);
+ * `className` adds the wider grid where the space allows six across.
+ */
+export function TrainingDeck({ deck, byGameId, className = "" }: { deck: DeckCard[]; byGameId: GameIdIndex; className?: string }) {
+	return (
+		<ul className={`grid grid-cols-3 gap-2 ${className}`}>
+			{deck.map((slot) => {
+				const card = byGameId.cards.get(slot.cardId)
+				const label = limitBreakLabel(slot.limitBreak)
+				return (
+					<li key={slot.position} className="flex min-w-0 flex-col items-center gap-1" {...hoverCardProps("card", card?.id)}>
+						{/* The deck's limit breaks as the game draws them, on the card. */}
+						{card?.image || card?.image_borderless ? (
+							<FramedCard
+								card={card}
+								limitBreaks={slot.limitBreak}
+								alt={`${card.name}${card.title ? ` (${card.title})` : ""}, ${label}`}
+								className="w-full"
+							/>
+						) : (
+							<span className="flex aspect-[3/4] w-full items-center justify-center rounded bg-gray-700 p-1 text-center text-[10px] text-gray-400">
+								{card?.name ?? "Unknown card"}
+							</span>
+						)}
+						<span className={`text-[11px] font-bold ${slot.limitBreak >= 4 ? "text-brand" : "text-gray-400"}`} aria-hidden="true">
+							{label}
+						</span>
+					</li>
+				)
+			})}
+		</ul>
+	)
+}
+
 function Training({ veteran, game, byGameId }: { veteran: TrainedUma; game: VeteranGame; byGameId: GameIdIndex }) {
 	const wins = game.places.filter((place) => place === 1).length
 	const facts = [
@@ -452,32 +493,7 @@ function Training({ veteran, game, byGameId }: { veteran: TrainedUma; game: Vete
 			{game.deck.length > 0 && (
 				<section>
 					<h3 className={`mb-2 ${HEADING}`}>Training deck</h3>
-					<ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-						{game.deck.map((slot) => {
-							const card = byGameId.cards.get(slot.cardId)
-							const label = limitBreakLabel(slot.limitBreak)
-							return (
-								<li key={slot.position} className="flex min-w-0 flex-col items-center gap-1" {...hoverCardProps("card", card?.id)}>
-									{/* The deck's limit breaks as the game draws them, on the card. */}
-									{card?.image || card?.image_borderless ? (
-										<FramedCard
-											card={card}
-											limitBreaks={slot.limitBreak}
-											alt={`${card.name}${card.title ? ` (${card.title})` : ""}, ${label}`}
-											className="w-full"
-										/>
-									) : (
-										<span className="flex aspect-[3/4] w-full items-center justify-center rounded bg-gray-700 p-1 text-center text-[10px] text-gray-400">
-											{card?.name ?? "Unknown card"}
-										</span>
-									)}
-									<span className={`text-[11px] font-bold ${slot.limitBreak >= 4 ? "text-brand" : "text-gray-400"}`} aria-hidden="true">
-										{label}
-									</span>
-								</li>
-							)
-						})}
-					</ul>
+					<TrainingDeck deck={game.deck} byGameId={byGameId} className="sm:grid-cols-6" />
 				</section>
 			)}
 

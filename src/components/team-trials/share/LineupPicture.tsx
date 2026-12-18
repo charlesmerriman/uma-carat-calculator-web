@@ -23,7 +23,7 @@ import { RankEmblem } from "../TrialsStage"
  * a poster's size: the team room with the five Aces standing over their
  * columns, the Team Rank emblem above them (only while the box is ticked),
  * and the five races, each with its runners as the board's round portraits,
- * the Ace wearing her ribbon.
+ * the Ace wearing the game's ACE mark.
  *
  * The card wears the game's root class itself, because the picture is mounted
  * off screen, outside the page's own root (the same reason a window does).
@@ -113,13 +113,14 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, ra
 								<ol>
 									{races[race.key].slice(0, perRace).map((slot, index) => {
 										if (!slot) return null
-										const subject = slotSubject(slot, race, book)
+										const subject = slotSubject(slot, book)
 										return (
 											// Keyed by place: a lineup holds a character once, but a place is the surer key.
 											<li key={index}>
 												<span className="g-slot">
 													<RoundPortrait
 														src={subject.uma?.portrait ?? subject.uma?.image}
+														trained={subject.uma?.trained_icon}
 														ace={index === 0}
 														grade={subject.veteran ? gradeLabel(subject.veteran.rank_grade) : null}
 														style={slot.style}

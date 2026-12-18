@@ -27,7 +27,7 @@ const veteran = () => ({
 	succession_chara_array: [
 		{ position_id: 21, card_id: 100101, rank: 15, factor_info_array: factors(101) },
 		{ position_id: 20, card_id: 100901, rank: 17, factor_info_array: factors(202, 3401, 2000402) },
-		{ position_id: 10, card_id: 100401, rank: 18, factor_info_array: factors(103, 3401, 10010101) },
+		{ position_id: 10, card_id: 100401, rank: 18, factor_info_array: factors(103, 3401, 10010101), win_saddle_id_array: [1, 18, "x", 155] },
 		{ position_id: 12, card_id: 100201, rank: 14, factor_info_array: factors(202) },
 		{ position_id: 11, card_id: 100301, rank: 16, factor_info_array: factors(101) },
 	],
@@ -57,6 +57,14 @@ describe("reading her game data", () => {
 		expect(statSpark(game!.parents[0].grandparents[1])?.name).toBe("Stamina")
 	})
 
+	it("keeps her win saddles and each relative's as ids, for affinity", () => {
+		const game = readVeteranGame(veteran(), NAMES)
+		expect(game?.saddles).toEqual([1, 10, 12])
+		// Anything not a whole number is left out; a row with no list has none.
+		expect(game?.parents[0].saddles).toEqual([1, 18, 155])
+		expect(game?.parents[1].saddles).toBeNull()
+	})
+
 	it("reads the deck by position, the races in the order run, and the facts", () => {
 		const game = readVeteranGame(veteran(), NAMES)
 		expect(game?.deck).toEqual([
@@ -76,7 +84,7 @@ describe("reading her game data", () => {
 		}, NAMES)
 		expect(game).toEqual({
 			sparks: [], unknownSparks: 0, parents: [], deck: [], places: [],
-			fans: null, titles: null, scenario: null, runningStyle: null,
+			fans: null, titles: null, saddles: null, scenario: null, runningStyle: null,
 		})
 	})
 })

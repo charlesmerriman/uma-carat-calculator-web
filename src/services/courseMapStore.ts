@@ -416,6 +416,41 @@ export function setStuckView(next: StuckView) {
 }
 
 /**
+ * What a PHONE's stuck bar shows: its small track or the slim strip (Henry,
+ * 2026-12-15, "on mobile, we dont get an option to see strip view on pinned";
+ * owner the same day, reversing the track-only phone of 2026-12-07). Its own
+ * key, apart from the computer's `stuckView`: that one starts on the strip,
+ * and sharing it would have switched every phone from the track to the strip
+ * the day this shipped. The track until the reader picks the strip. No
+ * "both": a phone has no room beside the track.
+ */
+export type PhoneStuckView = "track" | "strip"
+const PHONE_STUCK_VIEW_KEY = "uma-course-map-stuck-view-phone"
+let phoneStuckView: PhoneStuckView | null = null
+
+function readPhoneStuckView(): PhoneStuckView {
+	try {
+		return localStorage.getItem(PHONE_STUCK_VIEW_KEY) === "strip" ? "strip" : "track"
+	} catch {
+		return "track"
+	}
+}
+
+export function usePhoneStuckView(): PhoneStuckView {
+	return useSyncExternalStore(subscribe, () => (phoneStuckView ??= readPhoneStuckView()), () => "track")
+}
+
+export function setPhoneStuckView(next: PhoneStuckView) {
+	phoneStuckView = next
+	try {
+		localStorage.setItem(PHONE_STUCK_VIEW_KEY, next)
+	} catch {
+		// Storage blocked: the choice lasts this page's life.
+	}
+	notify()
+}
+
+/**
  * Whether the PvP page's course map is open or folded to its one-line answer
  * (review item 3, 2026-11-24: the map sat above every tab, so My team, CM
  * Runs and the Gallery started under the fold, and a phone scrolled two

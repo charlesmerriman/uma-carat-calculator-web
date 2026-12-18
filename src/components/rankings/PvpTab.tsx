@@ -48,6 +48,7 @@ import { movement } from "../../utils/rankingsMovement"
 import { useReportUpdated } from "./rankingsUpdated"
 import { Bar } from "./kit/Bar"
 import { Detail, DetailBlock } from "./kit/Detail"
+import { Marks } from "./kit/Marks"
 import { RankingsLimited } from "./kit/limited"
 import { RankRow } from "./kit/RankRow"
 import { RankedList } from "./kit/RankedList"
@@ -357,16 +358,5 @@ function WhatBeatsPlayers({ rows, catalogue }: { rows: BeatenByRow[]; catalogue:
 				)
 			}}
 		/>
-	)
-}
-
-/** One to three small bars: how much to trust a win rate (20, 100, 300 races). */
-function Marks({ marks }: { marks: 1 | 2 | 3 }) {
-	return (
-		<span role="img" aria-label={`Trust ${marks} of 3`} className="inline-flex items-end gap-px">
-			{[1, 2, 3].map((step) => (
-				<i key={step} className={`inline-block h-2.5 w-[3px] rounded-[1px] ${step <= marks ? "bg-status-running" : "bg-gray-600"}`} />
-			))}
-		</span>
 	)
 }

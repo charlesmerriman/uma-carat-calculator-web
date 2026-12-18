@@ -58,7 +58,7 @@ export function ScoreCheck({ rules, book, found, onOpen }: {
 	return (
 		<div className="g-check">
 			<section className="g-card" aria-label="Score check">
-				{found.length === 0 && <p className="g-empty">Nothing to look at. Every slot is filled and every letter is A or better.</p>}
+				{found.length === 0 && <p className="g-empty">Nothing to flag.</p>}
 				{GROUPS.map(({ kind, title, tone }) => {
 					const rows = found.filter((finding) => finding.kind === kind)
 					if (rows.length === 0) return null
@@ -74,7 +74,7 @@ export function ScoreCheck({ rules, book, found, onOpen }: {
 											{finding.who.length === 0 && <EmptyPortrait size="sm" />}
 											{finding.who.map((umaId) => {
 												const uma = book.umasById.get(umaId)
-												return <RoundPortrait key={umaId} size="sm" src={uma?.portrait ?? uma?.image} />
+												return <RoundPortrait key={umaId} size="sm" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} />
 											})}
 										</span>
 										<span className="g-find__text">

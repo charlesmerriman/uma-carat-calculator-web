@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import fixture from "./fixtures/teamTrialsMatch.json"
+import wonFixture from "./fixtures/teamTrialsMatchWon.json"
+import { RULES } from "./fixtures/teamTrialsFixture"
 import { decodeReplay } from "../utils/gameImport/teamTrialsReplay"
-import { isTeamTrialsMatch, matchFileTime, readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
+import { hasMatchStamp, isTeamTrialsMatch, matchFileTime, readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 
 /**
  * The match parser on the owner's own match of 2026-12-11 (fixtures/
@@ -21,7 +23,7 @@ const STRONG_START = 25
 const POSITION = { mid: 58, late: 59 }
 
 async function read(): Promise<TrialsMatch> {
-	const result = await readTeamTrialsMatch(fixture, OWN_KEYS, 0)
+	const result = await readTeamTrialsMatch(fixture, OWN_KEYS, 0, RULES)
 	if (!result.ok) throw new Error(result.error)
 	return result.match
 }
@@ -40,20 +42,81 @@ describe("recognising a match file", () => {
 		expect(matchFileTime("my match.json", 5)).toBe(5)
 	})
 
+	it("tells a name with umadump's stamp from one without, for reading many at once", () => {
+		expect(hasMatchStamp("TT-20261211_013507_344.json")).toBe(true)
+		expect(hasMatchStamp("my match.json")).toBe(false)
+		expect(hasMatchStamp("TT-2026-12-11.json")).toBe(false)
+	})
+
 	it("refuses a match none of whose runners are in the Collection", async () => {
-		const result = await readTeamTrialsMatch(fixture, new Set([1, 2, 3]), 0)
-		expect(result).toEqual({ ok: false, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." })
+		const result = await readTeamTrialsMatch(fixture, new Set([1, 2, 3]), 0, RULES)
+		// Marked as another player's, so a batch counts it apart from files that are no match at all.
+		expect(result).toEqual({ ok: false, notTheirs: true, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." })
 	})
 
 	it("refuses a file that is not a match", async () => {
-		expect(await readTeamTrialsMatch({ hello: 1 }, OWN_KEYS, 0)).toEqual({ ok: false, error: "That isn't a Team Trials match file." })
+		expect(await readTeamTrialsMatch({ hello: 1 }, OWN_KEYS, 0, RULES)).toEqual({ ok: false, error: "That isn't a Team Trials match file." })
+	})
+})
+
+/**
+ * The Victory line. fixtures/teamTrialsMatchWon.json is a team-mate's 5-0
+ * match of 2026-12-15 cut down to its score lines (no ids, no outfits, no
+ * builds, no replay; notes/team-trials/tools/score_lines_only.py). It is the
+ * one match whose total in the game is known: 1,125,827.
+ */
+describe("the Victory line of a won match", () => {
+	// The fixture's runners are renumbered 1 to 15.
+	const WON_KEYS = new Set([1])
+	const readWon = async (json: unknown = wonFixture) => {
+		const result = await readTeamTrialsMatch(json, WON_KEYS, 0, RULES)
+		if (!result.ok) throw new Error(result.error)
+		return result.match
+	}
+
+	it("brings the match to the game's own total, to the point", async () => {
+		const match = await readWon()
+		// The five races alone, which is what the site used to show.
+		expect(match.races.reduce((sum, race) => sum + race.total, 0)).toBe(1098998)
+		// Victory's 10,000 plus the opponent bonus every 1st place line carries (16,829). No support, no streak.
+		expect(match.victory).toBe(26829)
+		expect(match.total).toBe(1125827)
+	})
+
+	it("is the same rule on the owner's 4-1 match", async () => {
+		const match = await read()
+		// Every 1st place there reads base 10,000, opponent bonus 14,774.
+		expect(match.victory).toBe(10000 + 14774)
+	})
+
+	it("adds nothing when the match was not won", async () => {
+		const lost = structuredClone(wonFixture)
+		// Three of the five races lost.
+		lost.race_result_array.slice(0, 3).forEach((race) => (race.win_type = 2))
+		const match = await readWon(lost)
+		expect(match.won).toBe(2)
+		expect(match.victory).toBe(0)
+		expect(match.total).toBe(1098998)
+	})
+
+	it("works from smaller lines when no line has Victory's own base", async () => {
+		const trimmed = structuredClone(wonFixture)
+		// Drop every 10,000 point line (the 1st places); the remaining lines still pin the rate.
+		for (const race of trimmed.race_result_array) {
+			for (const runner of race.chara_result_array) {
+				runner.score_array = runner.score_array.filter((line) => line.score - line.bonus_array.reduce((sum, each) => sum + each.bonus_score, 0) !== 10000)
+			}
+		}
+		const match = await readWon(trimmed)
+		expect(match.victory).toBe(26829)
 	})
 })
 
 describe("the player's side of the match", () => {
 	it("adds up to the game's own totals", async () => {
 		const match = await read()
-		expect(match.total).toBe(881171)
+		// The five races are 881,171; the match was won 4 to 1, so Victory goes on top (see the next block).
+		expect(match.total).toBe(881171 + 24774)
 		expect(match.won).toBe(4)
 		expect(match.support).toBe(1229)
 		expect(match.races.map((race) => [race.key, race.won, race.total])).toEqual([
@@ -134,9 +197,9 @@ describe("the replay", () => {
 	it("still reads the score sheets when a race's replay is missing", async () => {
 		const broken = structuredClone(fixture)
 		broken.race_result_array[0].race_scenario = ""
-		const result = await readTeamTrialsMatch(broken, OWN_KEYS, 0)
+		const result = await readTeamTrialsMatch(broken, OWN_KEYS, 0, RULES)
 		if (!result.ok) throw new Error(result.error)
-		expect(result.match.total).toBe(881171)
+		expect(result.match.total).toBe(881171 + 24774)
 		expect(result.match.races[0]).toMatchObject({ replay: false })
 		expect(result.match.races[0].runners[0]).toMatchObject({ fired: [], startDelay: null, ahead: { mid: null, late: null } })
 	})

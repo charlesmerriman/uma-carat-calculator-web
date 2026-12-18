@@ -290,9 +290,10 @@ export interface HoverPopupOptions {
 	tap?: boolean
 	/**
 	 * A tall popup, an uma's or a card's hover card (components/hovercards):
-	 * it may flip to any side and shift to stay on screen, and when the window
-	 * is shorter than the card it scrolls inside itself. Without this, a card
-	 * flipped above a tile ran off the top of the window (2026-11-17).
+	 * it may flip to either side as well as above or below. Every popup but a
+	 * pinned one is capped to the room on its side and scrolls inside itself
+	 * (since 2026-12-15; before, only this kind was, after a card flipped above
+	 * a tile ran off the top of the window, 2026-11-17).
 	 */
 	fit?: boolean
 	/**
@@ -376,11 +377,14 @@ export function useHoverPopup(
 		if (next) setByHover(reason === "hover")
 		setOpen(next)
 	}
-	// A pinned or held popup holds links, so it takes the pointer like an interactive one.
-	const takesPointer = interactive || pinned || held !== null
 	// What the last press on the tile came from: only a mouse's click pins.
 	// State, not a ref: the handlers below are built during render.
 	const [pressedWith, setPressedWith] = useState("")
+	// A pinned or held popup holds links, so it takes the pointer like an
+	// interactive one. So does one a finger opened: a tall card scrolls inside
+	// itself, and a box that ignores the pointer can't be swiped (Henry,
+	// 2026-12-15: "unscrollable"). A touch screen has no hover for it to block.
+	const takesPointer = interactive || pinned || held !== null || (open && pressedWith === "touch")
 	const reducedMotion = useReducedMotion()
 	const { refs, floatingStyles, context, placement: shownPlacement, middlewareData } = useFloating({
 		open,
@@ -420,7 +424,23 @@ export function useHoverPopup(
 						},
 					})),
 				]
-			: [offset(4), flip(() => ({ padding: popupEdges() })), shift(() => ({ padding: popupEdges() }))]), hideUnderTopBars()],
+			: [
+					offset(4),
+					flip(() => ({ padding: popupEdges() })),
+					shift(() => ({ padding: popupEdges() })),
+					// Never taller than the room on the side it opened to. `shift` only
+					// slides a top or bottom popup SIDEWAYS (its main axis is x), so a
+					// guide's skill card taller than the room flipped above its chip and
+					// ran up over the stuck course map and off the window, where nothing
+					// could scroll it (Henry, 2026-12-15). Capped here, between the
+					// pinned top bars and the footer ad, it scrolls inside itself.
+					size(() => ({
+						padding: popupEdges(),
+						apply({ availableHeight, elements }) {
+							elements.floating.style.maxHeight = `${Math.max(160, Math.floor(availableHeight))}px`
+						},
+					})),
+				]), hideUnderTopBars()],
 		whileElementsMounted: autoUpdateClearOfAds,
 	})
 	const outOfSight = middlewareData.hideUnderTopBars?.hidden === true
@@ -529,7 +549,7 @@ export function useHoverPopup(
 					{...(takesPointer ? getFloatingProps() : {})}
 					className={`z-50 rounded-lg border border-gray-600 bg-gray-900 p-2 text-left text-xs leading-snug text-gray-200 shadow-lg ${
 						takesPointer ? "" : "pointer-events-none"
-					} ${pinned ? CARD_POPUP_BOX : `max-w-[80vw] ${fit || held ? "overflow-y-auto" : ""} ${widthClassName}`}`}
+					} ${pinned ? CARD_POPUP_BOX : `max-w-[80vw] overflow-y-auto ${widthClassName}`}`}
 				>
 					<InsidePopupContext.Provider value={true}>
 						<PopupHoldContext.Provider value={hold}>

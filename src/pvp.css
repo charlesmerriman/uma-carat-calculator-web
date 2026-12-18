@@ -645,13 +645,23 @@
 
 	/* ---- The style ranking (GuideBand.tsx, RankingLine) -----------------------
 	   One line from 40rem of room: every step one width, the steps that sit
-	   close sharing a box, a clear gap splitting the boxes with its mark in the
-	   space between. The umas take their size from the room each step has.
-	   Under 40rem (a phone, or the editor's half of the page), a list: a step a
-	   row, the same boxes stacked, a clear gap as a line of its own between them.
+	   close sharing a box with a hairline between them, a clear gap splitting
+	   the boxes with its mark in the space between. The umas take their size
+	   from the room each step has. Under 40rem (a phone, or the editor's half
+	   of the page), a list: a step a row, the same boxes stacked, a clear gap
+	   as a line of its own between them.
 
-	   No borders take room: the box's edges are inset shadows, so a step at the
-	   end of a box is as wide as one in its middle. */
+	   No edge takes room. A box's outline and the hairlines between its steps
+	   are inset shadows on a layer OVER the steps (.pvp-rank__cell::after), so
+	   a step at the end of a box is as wide as one in its middle, and the fill
+	   of the style on screen ends on a drawn line and never paints the outline
+	   out (Henry, 2026-12-15: the pressed step read as a "graphic bug", a block
+	   with no edge of its own).
+
+	   A mark inside a box (">", "≥", "=") sits on the hairline between its
+	   two steps, on a ground of its own: opaque and above every fill, so no
+	   pressed, hovered or focused step can cut it in half (the same report:
+	   the mark "looks cut off", half of it on the pressed step's fill). */
 	.pvp-rank {
 		container: pvp-rank / inline-size;
 		margin-top: 0.5rem;
@@ -659,16 +669,26 @@
 
 	/* The sizes live on the line, not the wrapper: a container query styles
 	   only what is inside its container. What a step keeps clear on its right
-	   (--pad) and left (--padl) for a mark on its edge; the space a clear gap
-	   takes (--gapw); the rank's size (--row), a mark's (--mk), a name's. */
+	   (--pad) and left (--padl), which is also the room half a disc has on
+	   each side of a hairline, and above (--padt); the space a clear gap takes
+	   (--gapw); the rank's size (--row), a disc's (--node), a name's.
+
+	   --pad and --padl come out of the umas' size (the --face sum below), so
+	   they are spent with care: --padl is the larger, since a mark reads as
+	   crowding the rank after it long before it crowds the end of a name's
+	   column, and a level's tag is wider than a disc. Together they are what
+	   the line kept before it had discs, so no uma is drawn smaller. */
 	.pvp-rank__line {
-		--pad: 1rem;
-		--padl: 1.3rem;
+		--pad: 0.7rem;
+		--padl: 1.6rem;
+		--padt: 0.6rem;
 		--gapw: 3rem;
 		--row: 1.875rem;
-		--mk: 1.25rem;
+		--node: 1.5rem;
 		--name: 1.25rem;
 		--face: 2rem;
+		/* The hairline between two steps of a box: quieter than the outline. */
+		--rule: color-mix(in oklab, var(--pvp-edge) 65%, transparent);
 		display: flex;
 		flex-direction: column;
 	}
@@ -679,14 +699,28 @@
 		flex-direction: column;
 		min-width: 0;
 		background: var(--pvp-inset);
+	}
+
+	/* The edges, over the step. On the list: the box's two sides, and a
+	   hairline above every step but the first of a box. */
+	.pvp-rank__cell::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
 		box-shadow:
 			inset 1px 0 0 var(--pvp-edge),
-			inset -1px 0 0 var(--pvp-edge);
+			inset -1px 0 0 var(--pvp-edge),
+			inset 0 1px 0 var(--rule);
+		pointer-events: none;
 	}
 
 	.pvp-rank__cell[data-start] {
 		border-top-left-radius: 0.75rem;
 		border-top-right-radius: 0.75rem;
+	}
+
+	.pvp-rank__cell[data-start]::after {
 		box-shadow:
 			inset 1px 0 0 var(--pvp-edge),
 			inset -1px 0 0 var(--pvp-edge),
@@ -696,13 +730,17 @@
 	.pvp-rank__cell[data-end] {
 		border-bottom-left-radius: 0.75rem;
 		border-bottom-right-radius: 0.75rem;
+	}
+
+	.pvp-rank__cell[data-end]::after {
 		box-shadow:
 			inset 1px 0 0 var(--pvp-edge),
 			inset -1px 0 0 var(--pvp-edge),
-			inset 0 -1px 0 var(--pvp-edge);
+			inset 0 -1px 0 var(--pvp-edge),
+			inset 0 1px 0 var(--rule);
 	}
 
-	.pvp-rank__cell[data-start][data-end] {
+	.pvp-rank__cell[data-start][data-end]::after {
 		box-shadow: inset 0 0 0 1px var(--pvp-edge);
 	}
 
@@ -712,6 +750,7 @@
 	}
 
 	.pvp-rank__step {
+		position: relative;
 		display: grid;
 		grid-template-columns: 2rem minmax(0, 1fr) auto;
 		align-items: center;
@@ -732,10 +771,11 @@
 		background: color-mix(in oklab, var(--card-fill) 55%, transparent);
 	}
 
-	/* The style on screen: a thin edge in its colour and the panel's own fill. */
+	/* The style on screen: the panel's own fill, and a thin edge in the
+	   style's colour just inside the box's outline. */
 	.pvp-rank__step[aria-pressed="true"] {
 		background: var(--card-fill);
-		box-shadow: inset 3px 0 0 var(--style-color);
+		box-shadow: inset 4px 0 0 var(--style-color);
 	}
 
 	.pvp-rank__no {
@@ -773,21 +813,22 @@
 		flex: none;
 	}
 
-	/* The marks. On the list, a gap's sits in the space above its box and a
-	   level's on a line of its own at the top of the step; an ordinary step
-	   ("›") draws nothing there, the next row says it. */
+	/* The marks (drawn: RankMark). A clear gap's ("≫" and "gap", in the
+	   brand's gold) sits in the space above its box. The others sit on the
+	   hairline before their step: on the list a level's is a pill with its
+	   word, where the names start, and an ordinary step (">") draws none,
+	   the next row says it. */
 	.pvp-rank__mark {
 		display: flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-family: var(--font-display);
-		color: var(--color-gray-300);
+		color: var(--color-gray-100);
 	}
 
-	.pvp-rank__mark b {
-		font-size: 1rem;
-		font-weight: 700;
-		line-height: 1;
+	.pvp-rank__mark svg {
+		flex: none;
+		width: 0.875rem;
+		height: 0.875rem;
 	}
 
 	.pvp-rank__mark small {
@@ -809,16 +850,36 @@
 		color: var(--color-brand);
 	}
 
-	.pvp-rank__mark[data-kind="gap"] b {
-		font-size: 1.25rem;
+	.pvp-rank__mark[data-kind="gap"] svg {
+		width: 1.25rem;
+		height: 1.25rem;
 	}
 
-	.pvp-rank__mark[data-kind="level"] {
-		padding: 0.45rem 0 0 calc(0.75rem + 2rem + 0.6rem);
+	.pvp-rank__mark:not([data-kind="gap"]) {
+		position: absolute;
+		top: 0;
+		/* Where the names start: the step's margin, the rank's column, the gap. */
+		left: calc(0.75rem + 2rem + 0.6rem - 0.5rem);
+		z-index: 1;
+		height: 1.125rem;
+		padding: 0 0.55rem 0 0.4rem;
+		border-radius: 999px;
+		background: var(--pvp-inset);
+		box-shadow: inset 0 0 0 1px var(--pvp-edge);
+		transform: translateY(-50%);
 	}
 
 	.pvp-rank__mark[data-kind="step"] {
 		display: none;
+	}
+
+	/* A level's pill needs the hairline clear of the two names. */
+	.pvp-rank__cell:has(> .pvp-rank__mark[data-kind="level"]) > .pvp-rank__step {
+		padding-top: 0.8rem;
+	}
+
+	.pvp-rank__cell:has(+ .pvp-rank__cell > .pvp-rank__mark[data-kind="level"]) > .pvp-rank__step {
+		padding-bottom: 0.8rem;
 	}
 
 	/* ---- One line, from 40rem ---- */
@@ -837,14 +898,23 @@
 
 		.pvp-rank__cell {
 			flex: 1 1 0;
+			border-radius: 0;
+		}
+
+		/* The box's top and bottom, and a hairline before every step but the
+		   first of a box. */
+		.pvp-rank__cell::after {
 			box-shadow:
 				inset 0 1px 0 var(--pvp-edge),
-				inset 0 -1px 0 var(--pvp-edge);
-			border-radius: 0;
+				inset 0 -1px 0 var(--pvp-edge),
+				inset 1px 0 0 var(--rule);
 		}
 
 		.pvp-rank__cell[data-start] {
 			border-radius: 0.75rem 0 0 0.75rem;
+		}
+
+		.pvp-rank__cell[data-start]::after {
 			box-shadow:
 				inset 0 1px 0 var(--pvp-edge),
 				inset 0 -1px 0 var(--pvp-edge),
@@ -853,14 +923,21 @@
 
 		.pvp-rank__cell[data-end] {
 			border-radius: 0 0.75rem 0.75rem 0;
+		}
+
+		.pvp-rank__cell[data-end]::after {
 			box-shadow:
 				inset 0 1px 0 var(--pvp-edge),
 				inset 0 -1px 0 var(--pvp-edge),
-				inset -1px 0 0 var(--pvp-edge);
+				inset -1px 0 0 var(--pvp-edge),
+				inset 1px 0 0 var(--rule);
 		}
 
 		.pvp-rank__cell[data-start][data-end] {
 			border-radius: 0.75rem;
+		}
+
+		.pvp-rank__cell[data-start][data-end]::after {
 			box-shadow: inset 0 0 0 1px var(--pvp-edge);
 		}
 
@@ -876,11 +953,32 @@
 			align-items: baseline;
 			row-gap: 0.5rem;
 			column-gap: 0.55rem;
-			padding: 0.6rem var(--pad) 0.55rem var(--padl);
+			padding: var(--padt) var(--pad) 0.55rem var(--padl);
 		}
 
+		/* The list's extra room round a level's pill is the list's alone. */
+		.pvp-rank__cell:has(> .pvp-rank__mark[data-kind="level"]) > .pvp-rank__step,
+		.pvp-rank__cell:has(+ .pvp-rank__cell > .pvp-rank__mark[data-kind="level"]) > .pvp-rank__step {
+			padding-top: var(--padt);
+			padding-bottom: 0.55rem;
+		}
+
+		/* The style on screen: its colour as a bar on the box's foot, as wide
+		   as the step's own content, so it stays straight at a box's corner. */
 		.pvp-rank__step[aria-pressed="true"] {
-			box-shadow: inset 0 -3px 0 var(--style-color);
+			box-shadow: none;
+		}
+
+		.pvp-rank__step[aria-pressed="true"]::before {
+			content: "";
+			position: absolute;
+			right: var(--pad);
+			bottom: 0;
+			left: var(--padl);
+			z-index: 1;
+			height: 3px;
+			border-radius: 3px 3px 0 0;
+			background: var(--style-color);
 		}
 
 		.pvp-rank__no {
@@ -896,24 +994,22 @@
 			align-self: end;
 		}
 
-		/* A mark inside a box sits on the edge between its two steps, on the
-		   rank's row, so the umas under it keep clear air on both sides. */
-		.pvp-rank__mark,
-		.pvp-rank__mark[data-kind="level"],
-		.pvp-rank__mark[data-kind="step"] {
-			position: absolute;
-			top: calc(0.6rem + (var(--row) - var(--mk)) / 2);
+		/* A disc on the hairline between its two steps, on the rank's row, so
+		   the umas under it keep clear air on both sides. */
+		.pvp-rank__mark:not([data-kind="gap"]) {
+			top: calc(var(--padt) + (var(--row) - var(--node)) / 2);
 			left: 0;
-			z-index: 1;
 			display: flex;
-			flex-direction: column;
-			gap: 0.1rem;
+			justify-content: center;
+			width: var(--node);
+			height: var(--node);
 			padding: 0;
 			transform: translateX(-50%);
 		}
 
-		.pvp-rank__mark b {
-			font-size: var(--mk);
+		.pvp-rank__mark:not([data-kind="gap"]) svg {
+			width: calc(var(--node) * 0.62);
+			height: calc(var(--node) * 0.62);
 		}
 
 		.pvp-rank__mark small {
@@ -921,25 +1017,53 @@
 			letter-spacing: 0.05em;
 		}
 
+		/* A level's keeps its word under the sign, as a clear gap's does
+		   (the owner, 2026-12-16: "put the LEVEL word back"): a tag on the
+		   hairline, no wider than the word, its middle on the rank's row. It
+		   reaches past --pad, so the word stays at this size on every tier. */
+		.pvp-rank__mark[data-kind="level"] {
+			top: calc(var(--padt) + var(--row) / 2);
+			flex-direction: column;
+			gap: 0.125rem;
+			width: auto;
+			height: auto;
+			padding: 0.2rem 0.15rem 0.25rem;
+			border-radius: 0.5rem;
+			transform: translate(-50%, -50%);
+		}
+
+		.pvp-rank__mark[data-kind="level"] svg {
+			width: 0.8125rem;
+			height: 0.8125rem;
+		}
+
+		.pvp-rank__mark[data-kind="level"] small {
+			font-size: 0.5625rem;
+			letter-spacing: 0.02em;
+			color: var(--color-gray-200);
+		}
+
 		/* A clear gap's mark fills the space between the boxes. */
 		.pvp-rank__mark[data-kind="gap"] {
 			top: 0;
 			bottom: 0;
 			left: calc(-1 * var(--gapw));
+			flex-direction: column;
+			gap: 0.1rem;
 			width: var(--gapw);
 			height: auto;
-			padding: calc(0.6rem + (var(--row) - 1.75rem) / 2) 0 0;
-			transform: none;
+			padding: calc(var(--padt) + (var(--row) - 1.75rem) / 2) 0 0;
 		}
 
-		.pvp-rank__mark[data-kind="gap"] b {
-			font-size: 1.75rem;
+		.pvp-rank__mark[data-kind="gap"] svg {
+			width: 1.75rem;
+			height: 1.75rem;
 		}
 
 		/* Five steps or more: the rank and the name step down a size. */
 		.pvp-rank[data-many] .pvp-rank__line {
 			--row: 1.5rem;
-			--mk: 1.125rem;
+			--node: 1.375rem;
 			--name: 1.0625rem;
 		}
 
@@ -948,30 +1072,44 @@
 		}
 	}
 
-	/* Five steps on a line under 48rem (a 1,280 window): tighter margins, the
-	   name a size down, and a mark inside a box keeps its sign and drops its
-	   word. The name takes the theme's width factor. */
+	/* Five steps on a line under 48rem (a 1,280 window): tighter margins and
+	   the name a size down. The name takes the theme's width factor. A level's
+	   mark has no room for its word here, so it is a disc like the others. */
 	@container pvp-rank (min-width: 40rem) and (max-width: 48rem) {
 		.pvp-rank[data-many] .pvp-rank__line {
-			--pad: 0.8rem;
-			--padl: 1rem;
-			--mk: 1.0625rem;
+			--pad: 0.7rem;
+			--padl: 1.1rem;
+			--node: 1.25rem;
 			--name: calc(1rem * var(--pvp-figw, 1));
 		}
 
-		.pvp-rank[data-many] .pvp-rank__mark:not([data-kind="gap"]) small {
+		.pvp-rank[data-many] .pvp-rank__mark[data-kind="level"] {
+			top: calc(var(--padt) + (var(--row) - var(--node)) / 2);
+			width: var(--node);
+			height: var(--node);
+			padding: 0;
+			border-radius: 999px;
+			transform: translateX(-50%);
+		}
+
+		.pvp-rank[data-many] .pvp-rank__mark[data-kind="level"] svg {
+			width: calc(var(--node) * 0.62);
+			height: calc(var(--node) * 0.62);
+		}
+
+		.pvp-rank[data-many] .pvp-rank__mark[data-kind="level"] small {
 			display: none;
 		}
 	}
 
-	/* Under 42rem (a 1,100 window): tighter again. */
+	/* Under 42rem: tighter again, the margins still wider than half a disc. */
 	@container pvp-rank (min-width: 40rem) and (max-width: 42rem) {
 		.pvp-rank[data-many] .pvp-rank__line {
-			--pad: 0.6rem;
-			--padl: 0.7rem;
+			--pad: 0.55rem;
+			--padl: 0.75rem;
 			--gapw: 2.5rem;
 			--row: 1.25rem;
-			--mk: 1rem;
+			--node: 1rem;
 			--name: calc(0.9375rem * var(--pvp-figw, 1));
 		}
 	}
@@ -981,31 +1119,21 @@
 	   go up a size and the umas may grow to 4rem. */
 	@container pvp-rank (min-width: 56rem) {
 		.pvp-rank__line {
+			--padt: 0.75rem;
 			--row: 2.25rem;
-			--mk: 1.375rem;
+			--node: 1.625rem;
 			--name: 1.5rem;
 			--facemax: 4rem;
 		}
 
 		.pvp-rank[data-many] .pvp-rank__line {
 			--row: 2rem;
-			--mk: 1.25rem;
+			--node: 1.5rem;
 			--name: 1.3125rem;
 		}
 
 		.pvp-rank__step {
-			padding-top: 0.75rem;
 			padding-bottom: 0.7rem;
-		}
-
-		.pvp-rank__mark,
-		.pvp-rank__mark[data-kind="level"],
-		.pvp-rank__mark[data-kind="step"] {
-			top: calc(0.75rem + (var(--row) - var(--mk)) / 2);
-		}
-
-		.pvp-rank__mark[data-kind="gap"] {
-			padding-top: calc(0.75rem + (var(--row) - 1.75rem) / 2);
 		}
 
 		.pvp-rank__mark small {

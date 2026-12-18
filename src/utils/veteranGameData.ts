@@ -15,7 +15,7 @@
  *   succession_chara_array     her lineage: positions 10 and 20 are her parents,
  *                              11/12 and 21/22 their parents; each has its own
  *                              `card_id` (the outfit), `rank` (the grade number)
- *                              and `factor_info_array`
+ *                              and `factor_info_array` and `win_saddle_id_array`
  *   support_card_list          her training deck: position, the card's game id,
  *                              limit_break_count (4 is MLB)
  *   race_result_list           her career, one row per race: turn, result_rank
@@ -23,7 +23,26 @@
  *   fans, scenario_id, running_style (1 front, 2 pace, 3 late, 4 end)
  */
 
+import type { CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { SparkKind, SparkName } from "../types/trainedUma"
+
+/**
+ * The catalogue by the GAME's ids: her lineage names outfits, and her deck
+ * cards, by those. Built once per page from the team builder's catalogue
+ * (`gameIdIndex`); the Collection's veteran card and the Team Trials race page
+ * both read a veteran's deck and parents through it.
+ */
+export interface GameIdIndex {
+	umas: ReadonlyMap<number, CatalogueUma>
+	cards: ReadonlyMap<number, CatalogueSupportCard>
+}
+
+/** The catalogue's umas and support cards by their game id. A row with no game id is left out. */
+export function gameIdIndex(catalogue: { umas: CatalogueUma[]; support_cards: CatalogueSupportCard[] }): GameIdIndex {
+	const byGame = <T extends { game_id?: number | null }>(rows: T[]) =>
+		new Map(rows.flatMap((row) => (row.game_id ? [[row.game_id, row] as const] : [])))
+	return { umas: byGame(catalogue.umas), cards: byGame(catalogue.support_cards) }
+}
 
 export interface Spark extends SparkName {
 	id: number
@@ -36,6 +55,8 @@ export interface Relative {
 	/** The game's grade number (utils/veteranGrade.ts gradeLabel reads it); the game keeps no score for a parent. */
 	grade: number | null
 	sparks: Spark[]
+	/** Her win saddles (titles and graded wins) as the game's ids, for affinity's shared G1s (utils/affinity.ts); null when the row has none. */
+	saddles: number[] | null
 }
 
 export interface Parent extends Relative {
@@ -62,6 +83,8 @@ export interface VeteranGame {
 	places: number[]
 	fans: number | null
 	titles: number | null
+	/** Her own win saddles as ids (`titles` counts them); null when the object has none. */
+	saddles: number[] | null
 	scenario: string | null
 	runningStyle: RunningStyle | null
 }
@@ -92,6 +115,8 @@ const isRow = (value: unknown): value is Row => typeof value === "object" && val
 const isWhole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value)
 const rows = (value: unknown): Row[] => (Array.isArray(value) ? value.filter(isRow) : [])
 const whole = (value: unknown): number | null => (isWhole(value) && value >= 0 ? value : null)
+/** A list of ids, keeping only the whole numbers in it; null when there is no list. */
+const ids = (value: unknown): number[] | null => (Array.isArray(value) ? value.filter(isWhole) : null)
 
 /** A row's sparks with their names, in the game's order, and how many had no name. */
 function sparksOf(row: Row, names: Record<string, SparkName>): { sparks: Spark[]; unknown: number } {
@@ -111,7 +136,7 @@ function sparksOf(row: Row, names: Record<string, SparkName>): { sparks: Spark[]
 function relative(row: Row, position: number, names: Record<string, SparkName>): { relative: Relative; unknown: number } {
 	const { sparks, unknown } = sparksOf(row, names)
 	return {
-		relative: { position, cardId: whole(row.card_id), grade: whole(row.rank), sparks },
+		relative: { position, cardId: whole(row.card_id), grade: whole(row.rank), sparks, saddles: ids(row.win_saddle_id_array) },
 		unknown,
 	}
 }
@@ -169,6 +194,7 @@ export function readVeteranGame(gameData: unknown, names: Record<string, SparkNa
 		places,
 		fans: whole(gameData.fans),
 		titles: Array.isArray(gameData.win_saddle_id_array) ? gameData.win_saddle_id_array.length : null,
+		saddles: ids(gameData.win_saddle_id_array),
 		scenario: scenarioId === null ? null : (SCENARIO_NAMES[scenarioId] ?? null),
 		runningStyle: style === null ? null : (RUNNING_STYLES[style] ?? null),
 	}
@@ -192,8 +218,12 @@ export interface Legacy {
  * the game counts a legacy (her grandparents are too far back to count).
  * Blue and pink sparks are summed by name, most stars first; unique and white
  * ones are counted.
+ *
+ * `parents` needs only their sparks, so one of a veteran's own parents goes
+ * through here too, with her grandparents as `parents` (a Stronger runner's
+ * copied parent: teamTrialsLetters.lineageParent).
  */
-export function legacyOf(game: Pick<VeteranGame, "sparks" | "parents">): Legacy {
+export function legacyOf(game: { sparks: readonly Spark[]; parents: readonly Pick<Relative, "sparks">[] }): Legacy {
 	const totals = new Map<string, LegacyTotal>()
 	let uniques = 0
 	let whites = 0

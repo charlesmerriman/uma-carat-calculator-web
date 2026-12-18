@@ -35,14 +35,25 @@
  * Late, End; `team_member_id` 1 is the Ace; `finish_order` counts from 1;
  * `win_type` 1 is a win; a race's `team_total_score` is the three runners'
  * lines plus the team's own line, exactly.
+ *
+ * VICTORY IS NOT IN ANY RACE (found 2026-12-16 on a team-mate's 5-0 match,
+ * whose game total was known: 1,125,827 against a race sum of 1,098,998).
+ * A won match adds the score table's Victory line on top of the five races,
+ * and that line takes the Opponent Rating Bonus ONLY: no support bonus, no
+ * streak. The file never writes the line, so `victoryOf` rebuilds it from the
+ * opponent bonus the file's other lines carry.
  */
 
-import type { TrialsRaceKey, TrialsStyle } from "../../types/teamTrials"
+import type { TeamTrialsRules, TrialsRaceKey, TrialsStyle } from "../../types/teamTrials"
 import { courseLength, crossingTime, decodeReplay } from "./teamTrialsReplay"
 
 const RACE_KEYS: Record<number, TrialsRaceKey> = { 1: "sprint", 2: "mile", 3: "medium", 4: "long", 5: "dirt" }
 const STYLES: Record<number, TrialsStyle> = { 1: "front", 2: "pace", 3: "late", 4: "end" }
 const WIN = 1
+/** The Victory line's `condition_type` in the score table (`TrialsScoreLine`). */
+const LINE_VICTORY = 10
+/** The Opponent Rating Bonus's `condition_type`, as every bonus entry in the file carries it. */
+const BONUS_OPPONENT = 3
 
 /** One line of a runner's score sheet. `base` is the line before its bonuses. */
 export interface MatchLine {
@@ -95,15 +106,18 @@ export interface MatchRace {
 export interface TrialsMatch {
 	/** When it was played, ms since 1970 (the stamp in the file's name, else the file's own time). */
 	playedAt: number
-	/** The five races' points together. */
+	/** The match's points as the game shows them: the five races and, on a win, `victory`. */
 	total: number
+	/** The Victory line with its opponent bonus. 0 when the match was not won. */
+	victory: number
 	won: number
 	/** The support bonus as the game writes it, in hundredths of a percent (1229 is 12.29%). */
 	support: number
 	races: MatchRace[]
 }
 
-export type MatchFileResult = { ok: true; match: TrialsMatch } | { ok: false; error: string }
+/** A refusal's `notTheirs` marks a real match file with none of the player's veterans in it (a batch counts those apart). */
+export type MatchFileResult = { ok: true; match: TrialsMatch } | { ok: false; error: string; notTheirs?: boolean }
 
 type Json = Record<string, unknown>
 
@@ -119,13 +133,26 @@ export function isTeamTrialsMatch(json: unknown): boolean {
 	return Boolean(start && result && Array.isArray(start.race_horse_data_array) && Array.isArray(result.chara_result_array) && "team_total_score" in result)
 }
 
+/** umadump's stamp in a match file's name: YYYYMMDD_HHMMSS. */
+const STAMP = /(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/
+
+/**
+ * Whether a file's name carries umadump's stamp. Reading many files at once
+ * skips the ones without it: `played_at` is a match's address on the account
+ * (the same match read in another browser must land on the same row), and a
+ * file's modified time changes when it is copied, so only the stamp is stable.
+ */
+export function hasMatchStamp(name: string): boolean {
+	return STAMP.test(name)
+}
+
 /**
  * When a match was played, from the stamp umadump puts in the file's name
  * ("TT-20261211_013507_344.json" is 11 December 2026, 01:35:07 on the
  * player's own clock), else the file's modified time.
  */
 export function matchFileTime(name: string, modified: number): number {
-	const stamp = /(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/.exec(name)
+	const stamp = STAMP.exec(name)
 	if (!stamp) return modified
 	const [year, month, day, hour, minute, second] = stamp.slice(1).map(Number)
 	const time = new Date(year, month - 1, day, hour, minute, second).getTime()
@@ -143,11 +170,51 @@ function linesOf(sheet: unknown): MatchLine[] {
 	})
 }
 
+/** One sighting of the Opponent Rating Bonus: a line's points before bonuses, and the bonus it took. */
+interface OpponentBonus {
+	base: number
+	bonus: number
+}
+
+/** Every opponent bonus on a score sheet (a runner's, or the team's own line). */
+function opponentBonuses(sheet: unknown): OpponentBonus[] {
+	return list(sheet).flatMap((line) => {
+		const score = whole(line.score)
+		if (score == null) return []
+		const bonuses = list(line.bonus_array)
+		const base = score - bonuses.reduce((sum, each) => sum + (whole(each.bonus_score) ?? 0), 0)
+		const opponent = bonuses.find((each) => whole(each.condition_type) === BONUS_OPPONENT)
+		const bonus = opponent ? whole(opponent.bonus_score) : null
+		return base > 0 && bonus != null ? [{ base, bonus }] : []
+	})
+}
+
+/**
+ * The Victory line of a won match: its points (`base`, from the score table)
+ * plus its opponent bonus.
+ *
+ * The file doesn't hold the opponent's rate, only what it came to on each
+ * line: bonus = base x rate, ROUNDED UP. So each line caps the rate at
+ * bonus / base, and caps Victory's bonus at base x bonus / line base, rounded
+ * up. The tightest cap is the answer. A line whose base equals Victory's (a
+ * 1st place is 10,000 too) gives it exactly, and a won match nearly always
+ * has one; without one the figure can sit a point or two high.
+ *
+ * Worked example, the 5-0 match: every 1st place line reads base 10,000,
+ * opponent bonus 16,829. Victory is 10,000 + 16,829 = 26,829, which is the
+ * whole gap between the race sum (1,098,998) and the game's total (1,125,827).
+ */
+function victoryOf(base: number, seen: OpponentBonus[]): number {
+	if (seen.length === 0) return base
+	return base + Math.min(...seen.map((line) => Math.ceil((base * line.bonus) / line.base)))
+}
+
 /**
  * The player's side of one match. `importKeys` are the Collection's
- * (`TrainedUma.import_key`); `playedAt` is `matchFileTime` of the file.
+ * (`TrainedUma.import_key`); `playedAt` is `matchFileTime` of the file;
+ * `rules` is the game's score table (the Victory line's points come from it).
  */
-export async function readTeamTrialsMatch(json: unknown, importKeys: ReadonlySet<number>, playedAt: number): Promise<MatchFileResult> {
+export async function readTeamTrialsMatch(json: unknown, importKeys: ReadonlySet<number>, playedAt: number, rules: Pick<TeamTrialsRules, "scores">): Promise<MatchFileResult> {
 	if (!isTeamTrialsMatch(json) || !isObject(json)) return { ok: false, error: "That isn't a Team Trials match file." }
 	const starts = list(json.race_start_params_array)
 	const results = list(json.race_result_array)
@@ -164,6 +231,8 @@ export async function readTeamTrialsMatch(json: unknown, importKeys: ReadonlySet
 	const [own] = scored
 
 	const races: MatchRace[] = []
+	// Every opponent bonus on the player's lines, for the Victory line (`victoryOf`).
+	const opponentSeen: OpponentBonus[] = []
 	for (const result of results) {
 		const key = RACE_KEYS[whole(result.distance_type) ?? 0]
 		const start = starts.find((each) => whole(each.round) === whole(result.round))
@@ -184,6 +253,7 @@ export async function readTeamTrialsMatch(json: unknown, importKeys: ReadonlySet
 			if (gate == null || !sheet || card == null) continue
 			const index = gate - 1
 			const lines = linesOf(sheet.score_array)
+			opponentSeen.push(...opponentBonuses(sheet.score_array))
 
 			const ahead = (mark: number): AheadOfHer => {
 				if (!replay) return null
@@ -216,6 +286,7 @@ export async function readTeamTrialsMatch(json: unknown, importKeys: ReadonlySet
 			})
 		}
 		if (runners.length === 0) continue
+		opponentSeen.push(...opponentBonuses(result.team_score_array))
 		races.push({ key, won: whole(result.win_type) === WIN, total: whole(result.team_total_score) ?? 0, runners, replay: replay !== null })
 	}
 	if (races.length === 0) return { ok: false, error: "That match file has no races to read." }
@@ -223,15 +294,21 @@ export async function readTeamTrialsMatch(json: unknown, importKeys: ReadonlySet
 	// Another player's file is refused: at least one runner has to be the player's own veteran.
 	const known = races.some((race) => race.runners.some((runner) => runner.trainedCharaId != null && importKeys.has(runner.trainedCharaId)))
 	if (!known) {
-		return { ok: false, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." }
+		return { ok: false, notTheirs: true, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." }
 	}
+
+	// "Getting more wins than your opponent" (the Victory line's own description).
+	const won = races.filter((race) => race.won).length
+	const victoryBase = rules.scores.find((line) => line.condition_type === LINE_VICTORY)?.score ?? 0
+	const victory = won * 2 > races.length && victoryBase > 0 ? victoryOf(victoryBase, opponentSeen) : 0
 
 	return {
 		ok: true,
 		match: {
 			playedAt,
-			total: races.reduce((sum, race) => sum + race.total, 0),
-			won: races.filter((race) => race.won).length,
+			total: races.reduce((sum, race) => sum + race.total, 0) + victory,
+			victory,
+			won,
 			support: whole(json.support_card_bonus) ?? 0,
 			races,
 		},

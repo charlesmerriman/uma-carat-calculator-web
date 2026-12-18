@@ -1,6 +1,6 @@
 /**
  * The Team Trials planner's server state (TanStack Query): the game's rule
- * tables and the player's two lineups.
+ * tables, the player's two lineups and their planned runners.
  *
  * The rules are the same for everyone and change only with a game update, so
  * they are fetched once a visit. The lineups are read once, when the page
@@ -13,6 +13,14 @@
  * when the page opens, and each change is one request whose answer is
  * written into the cached list.
  *
+ * Stored matches are read only when something on the page needs them (the
+ * board's match averages, the log, the match file window): the list can run
+ * to 500 matches. Storing matches changes the weekly log on the server, and
+ * the answer carries the changed weeks, which go into the log's cache the
+ * same way a week's own save does. How often each runner's skills fired is
+ * its own small read (the list leaves the skill ids out), made only on a race
+ * page.
+ *
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
 
@@ -20,42 +28,106 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { refusalText } from "./galleryFetchCalls"
 import { HttpError } from "./queryClient"
 import {
+	teamTrialsAffinityFetch,
 	teamTrialsLineupPut,
 	teamTrialsLineupsFetch,
+	teamTrialsMatchDelete,
+	teamTrialsMatchSkillsFetch,
+	teamTrialsMatchesFetch,
+	teamTrialsMatchesPost,
+	teamTrialsPlanDelete,
+	teamTrialsPlanPut,
 	teamTrialsRulesFetch,
+	teamTrialsSparksFetch,
 	teamTrialsWeekDelete,
 	teamTrialsWeekPut,
 	teamTrialsWeeksFetch,
 } from "./teamTrialsFetchCalls"
 import type {
+	AffinityTables,
 	TeamTrialsRules,
 	TrialsLineupKind,
 	TrialsLineupPayload,
 	TrialsLineupsPayload,
+	TrialsMatchPost,
+	TrialsMatchesPayload,
+	TrialsMatchesSaved,
+	TrialsPlannedRunner,
 	TrialsRaces,
+	TrialsSkillTally,
 	TrialsWeek,
 	TrialsWeekInput,
 	TrialsWeeksPayload,
 } from "../types/teamTrials"
+import { affinityBook, type AffinityBook } from "../utils/affinity"
+import { sparkBook, type SparkBook } from "../utils/typedSparks"
 import { withWeek } from "../utils/teamTrialsWeeks"
+import type { Spark } from "../utils/veteranGameData"
 
 export const teamTrialsKeys = {
 	rules: ["teamTrials", "rules"] as const,
+	sparks: ["teamTrials", "sparks"] as const,
+	affinity: ["teamTrials", "affinity"] as const,
 	lineups: ["teamTrials", "lineups"] as const,
 	weeks: ["teamTrials", "weeks"] as const,
+	matches: ["teamTrials", "matches"] as const,
+	// Under `matches`, so whatever reads the list again reads this again too.
+	matchSkills: ["teamTrials", "matches", "skills"] as const,
 }
+
+/** How many matches one POST carries: the API's own cap. */
+export const MATCHES_PER_SAVE = 50
 
 const HOUR_MS = 60 * 60 * 1000
 
+/** How long the game's tables stay fresh: they change only with a game update. */
+export const RULES_STALE_MS = HOUR_MS
+
+/** The fetch behind the rules query, exported for code that is not a hook (the Collection's match import). */
+export async function fetchTeamTrialsRules(): Promise<TeamTrialsRules> {
+	const response = await teamTrialsRulesFetch()
+	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The Team Trials tables didn't load."))
+	return (await response.json()) as TeamTrialsRules
+}
+
 /** The game's tables. Every sum on the page takes them as a parameter. */
 export function useTeamTrialsRules() {
-	return useQuery({
-		queryKey: teamTrialsKeys.rules,
-		staleTime: HOUR_MS,
-		queryFn: async (): Promise<TeamTrialsRules> => {
-			const response = await teamTrialsRulesFetch()
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The Team Trials tables didn't load."))
-			return (await response.json()) as TeamTrialsRules
+	return useQuery({ queryKey: teamTrialsKeys.rules, staleTime: RULES_STALE_MS, queryFn: fetchTeamTrialsRules })
+}
+
+/**
+ * The game's spark list, grouped for typing a borrowed parent's sparks
+ * (utils/typedSparks.ts). About 1,200 rows, so it is fetched only when a
+ * plan has typed sparks to name or the spark window opens, then kept like
+ * the rules.
+ */
+export function useTeamTrialsSparks(enabled: boolean) {
+	return useQuery<SparkBook>({
+		queryKey: teamTrialsKeys.sparks,
+		enabled,
+		staleTime: RULES_STALE_MS,
+		queryFn: async () => {
+			const response = await teamTrialsSparksFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The spark list didn't load."))
+			return sparkBook(((await response.json()) as { sparks: Spark[] }).sparks)
+		},
+	})
+}
+
+/**
+ * The game's affinity tables, indexed for the sum (utils/affinity.ts). About
+ * a thousand small groups, so they are fetched only once a plan has both
+ * parents, then kept like the rules.
+ */
+export function useTeamTrialsAffinity(enabled: boolean) {
+	return useQuery<AffinityBook>({
+		queryKey: teamTrialsKeys.affinity,
+		enabled,
+		staleTime: RULES_STALE_MS,
+		queryFn: async () => {
+			const response = await teamTrialsAffinityFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Affinity didn't load."))
+			return affinityBook((await response.json()) as AffinityTables)
 		},
 	})
 }
@@ -86,6 +158,28 @@ export async function saveTeamTrialsLineup(kind: TrialsLineupKind, races: Trials
 	const response = await teamTrialsLineupPut(kind, races)
 	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your lineup wasn't saved."))
 	return (await response.json()) as TrialsLineupPayload
+}
+
+/**
+ * Save one planned runner whole. The hook (useTrialsLineups.ts) sends the
+ * plan as the page holds it, cards and parents included, so a target edit
+ * never wipes her deck. Throws an HttpError with the API's sentence.
+ */
+export async function saveTeamTrialsPlan(plan: TrialsPlannedRunner): Promise<TrialsPlannedRunner> {
+	const { key, race, uma, style, target_score, cards } = plan
+	// Every parent names her sparks, `[]` included: the API reads a parent
+	// WITHOUT the key as a page older than the field and keeps what that
+	// place held, which would bring back sparks this page has dropped.
+	const parents = plan.parents.map((parent) => ({ ...parent, sparks: parent.trained_uma == null ? (parent.sparks ?? []) : [] }))
+	const response = await teamTrialsPlanPut(key, { race, uma, style, target_score, cards, parents })
+	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your plan wasn't saved."))
+	return (await response.json()) as TrialsPlannedRunner
+}
+
+/** Remove one planned runner. A 204 also for a key the server never had. */
+export async function removeTeamTrialsPlan(key: string): Promise<void> {
+	const response = await teamTrialsPlanDelete(key)
+	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That plan wasn't removed."))
 }
 
 /** The weekly log: the running week's Monday and every logged week, newest first. */
@@ -132,5 +226,86 @@ export function useRemoveTrialsWeek() {
 				teamTrialsKeys.weeks,
 				(log) => log && { ...log, weeks: log.weeks.filter((week) => week.week_start !== removed) }
 			),
+	})
+}
+
+/** The account's stored matches, newest first. Read only while `enabled`. */
+export function useTeamTrialsMatches(enabled: boolean) {
+	return useQuery({
+		queryKey: teamTrialsKeys.matches,
+		enabled,
+		queryFn: async (): Promise<TrialsMatchesPayload> => {
+			const response = await teamTrialsMatchesFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your matches didn't load."))
+			return (await response.json()) as TrialsMatchesPayload
+		},
+	})
+}
+
+/** How often each veteran's skills fired, by veteran and race. Read only while `enabled`. */
+export function useTeamTrialsMatchSkills(enabled: boolean) {
+	return useQuery({
+		queryKey: teamTrialsKeys.matchSkills,
+		enabled,
+		queryFn: async (): Promise<TrialsSkillTally> => {
+			const response = await teamTrialsMatchSkillsFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your skills didn't load."))
+			return (await response.json()) as TrialsSkillTally
+		},
+	})
+}
+
+/**
+ * Store matches, MATCHES_PER_SAVE a request, oldest first so a week's count
+ * goes up in the order the matches were played. Each answer's weeks go into
+ * the log's cache, and the matches list is read again once all are in.
+ * Resolves to when each match new to the account was played (ms), so a
+ * caller can name them; `.length` is how many were new.
+ */
+export function useSaveTrialsMatches() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async (matches: TrialsMatchPost[]): Promise<number[]> => {
+			const ordered = [...matches].sort((a, b) => a.played_at.localeCompare(b.played_at))
+			const added: number[] = []
+			for (let at = 0; at < ordered.length; at += MATCHES_PER_SAVE) {
+				const response = await teamTrialsMatchesPost(ordered.slice(at, at + MATCHES_PER_SAVE))
+				if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your matches weren't saved."))
+				const saved = (await response.json()) as TrialsMatchesSaved
+				// As moments, not strings: the server writes `played_at` its own way ("Z" for ".000Z").
+				for (const match of saved.matches) if (match.new) added.push(new Date(match.played_at).getTime())
+				client.setQueryData<TrialsWeeksPayload>(
+					teamTrialsKeys.weeks,
+					(log) => log && { ...log, weeks: saved.weeks.reduce((weeks, week) => withWeek(weeks, week), log.weeks) }
+				)
+			}
+			return added
+		},
+		// Not awaited: a failed refetch's retry waits for the tab to be visible
+		// (TanStack's focusManager), so awaiting it would hold a hidden tab's
+		// folder watch (hooks/useTrialsFolderWatch.ts) until the player came back.
+		onSettled: () => {
+			void client.invalidateQueries({ queryKey: teamTrialsKeys.matches })
+		},
+	})
+}
+
+/** Remove one stored match. Its week stays as it is (the API's rule). */
+export function useRemoveTrialsMatch() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async (id: number): Promise<number> => {
+			const response = await teamTrialsMatchDelete(id)
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That match wasn't removed."))
+			return id
+		},
+		onSuccess: (removed) => {
+			client.setQueryData<TrialsMatchesPayload>(
+				teamTrialsKeys.matches,
+				(list) => list && { matches: list.matches.filter((match) => match.id !== removed) }
+			)
+			// The tally is the server's sum, so it is read again, not patched.
+			void client.invalidateQueries({ queryKey: teamTrialsKeys.matchSkills })
+		},
 	})
 }

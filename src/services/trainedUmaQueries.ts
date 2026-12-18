@@ -59,16 +59,24 @@ export function useTrainedUmas(enabled: boolean) {
  * nothing but this page's own writes changes her, and those update the cache.
  */
 export function useVeteran(id: number | null) {
-	return useQuery({
-		queryKey: trainedUmaKeys.detail(id ?? 0),
-		enabled: id !== null,
+	return useQuery({ ...veteranQuery(id ?? 0), enabled: id !== null })
+}
+
+/**
+ * One veteran's record as a query: useVeteran's, and the Team Trials page's
+ * fetch of every plan's linked parents (hooks/usePlanLetters.ts). One key and
+ * one fetch, so the two share a cache entry.
+ */
+export function veteranQuery(id: number) {
+	return {
+		queryKey: trainedUmaKeys.detail(id),
 		staleTime: Infinity,
 		queryFn: async (): Promise<VeteranDetail> => {
-			const response = await trainedUmaFetch(id ?? 0)
+			const response = await trainedUmaFetch(id)
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Her details didn't load."))
 			return (await response.json()) as VeteranDetail
 		},
-	})
+	}
 }
 
 /**

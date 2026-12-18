@@ -1,7 +1,8 @@
 /**
  * Train next, "From your last match": the read match as a banner (its points
  * and the five races) and one card per runner, the lowest scorer first, with
- * the base points she did not take and why (utils/teamTrialsReview.ts).
+ * the base points she did not take and why (utils/teamTrialsReview.ts). The
+ * match's top scorer wears the game's MVP medal (topScorer).
  *
  * A card's two buttons act on the board, so they are drawn only while her
  * veteran still holds a place in the Current lineup.
@@ -13,7 +14,7 @@ import type { TrialsPlace, TrialsRaces } from "../../types/teamTrials"
 import type { TrialsMatch } from "../../utils/gameImport/umadumpTeamTrials"
 import { matchPlayedText, ordinal } from "../../utils/teamTrialsMatch"
 import { TRIALS_RACES, formatPoints } from "../../utils/teamTrialsRating"
-import type { ReviewLineKind, ReviewRow } from "../../utils/teamTrialsReview"
+import { topScorer, type ReviewLineKind, type ReviewRow } from "../../utils/teamTrialsReview"
 import { RACES_PER_MATCH } from "../../utils/teamTrialsWeeks"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { GameButton, Gauge } from "./gamePieces"
@@ -40,11 +41,13 @@ function placeOf(row: ReviewRow, current: TrialsRaces): TrialsPlace | null {
 	return null
 }
 
-function Card({ row, order, top, place, onStronger, onOpen }: {
+function Card({ row, order, top, mvp, place, onStronger, onOpen }: {
 	row: ReviewRow
 	order: number
 	/** The match's highest scorer's points: what every gauge is drawn against. */
 	top: number
+	/** She is the match's top scorer (topScorer) and wears the game's MVP medal. */
+	mvp: boolean
 	place: TrialsPlace | null
 	onStronger: (place: TrialsPlace) => void
 	onOpen: (place: TrialsPlace) => void
@@ -58,7 +61,9 @@ function Card({ row, order, top, place, onStronger, onOpen }: {
 				<RoundPortrait
 					size="md"
 					src={uma?.portrait ?? uma?.image}
+					trained={uma?.trained_icon}
 					ace={row.index === 0}
+					mvp={mvp}
 					grade={row.veteran ? gradeLabel(row.veteran.rank_grade) : null}
 					style={runner.style ?? undefined}
 				/>
@@ -108,7 +113,7 @@ function Card({ row, order, top, place, onStronger, onOpen }: {
 					})}
 				</ul>
 			) : (
-				<p className="g-review__clean">Everything she has fired, and she took every start and position line.</p>
+				<p className="g-review__clean">Nothing missed.</p>
 			)}
 			{place && (
 				<footer className="g-review__foot">
@@ -135,6 +140,7 @@ export function MatchReview({ match, rows, current, onStronger, onOpen }: {
 }) {
 	const [all, setAll] = useState(false)
 	const top = Math.max(1, ...rows.map((row) => row.runner.total))
+	const mvp = topScorer(rows)
 	const shown = all ? rows : rows.slice(0, FIRST_SHOWN)
 	const byKey = new Map(match.races.map((race) => [race.key, race]))
 	return (
@@ -146,6 +152,8 @@ export function MatchReview({ match, rows, current, onStronger, onOpen }: {
 					<span>
 						{match.won} of {RACES_PER_MATCH} races won
 					</span>
+					{/* The five race figures beside this don't hold Victory, so the sum would look wrong without it. */}
+					{match.victory > 0 && <span>Victory +{formatPoints(match.victory)}</span>}
 				</div>
 				<ol className="g-match__races">
 					{TRIALS_RACES.map((race) => {
@@ -163,11 +171,11 @@ export function MatchReview({ match, rows, current, onStronger, onOpen }: {
 			</section>
 			<div className="g-listhead">
 				<h2 className="g-band">Lowest scorers first</h2>
-				<p>Base points she did not take in this one match, before bonuses. Some of these skills could not have fired on the day.</p>
+				<p>Points missed in this match, before bonuses. Some skills could not have fired that day.</p>
 			</div>
 			<div className="g-grid2">
 				{shown.map((row, at) => (
-					<Card key={`${row.race.key}-${row.index}`} row={row} order={at + 1} top={top} place={placeOf(row, current)} onStronger={onStronger} onOpen={onOpen} />
+					<Card key={`${row.race.key}-${row.index}`} row={row} order={at + 1} top={top} mvp={row === mvp} place={placeOf(row, current)} onStronger={onStronger} onOpen={onOpen} />
 				))}
 			</div>
 			{!all && rows.length > FIRST_SHOWN && (

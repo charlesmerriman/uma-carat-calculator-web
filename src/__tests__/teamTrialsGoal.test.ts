@@ -59,12 +59,23 @@ describe("the three things a Goal slot can be", () => {
 		expect(goalMode(current.mile[0], current.mile[0])).toBe("same")
 		expect(goalMode(null, null)).toBe("same")
 		expect(goalMode(newSlot(4, "pace"), current.mile[0])).toBe("else")
-		// Another veteran with a target is someone else, not her stronger self.
-		expect(goalMode({ ...newSlot(2, "pace", 12), target_score: 20000 }, current.mile[0])).toBe("else")
+		// Another veteran, even tagged stronger, is someone else, not her stronger self.
+		expect(goalMode({ ...newSlot(2, "pace", 12), target_score: 20000, retrain: true }, current.mile[0])).toBe("else")
+	})
+
+	it("reads stronger from the tag, with or without a target", () => {
+		const goal = makeStronger(current, ace, current, book)
+		expect(goal.mile[0]).toMatchObject({ trained_uma: 11, retrain: true })
+		// Clearing her target leaves her stronger (she counts her evaluation, teamTrialsLineup.test.ts).
+		expect(goalMode(setTargets(goal, ace, { target_score: null }).mile[0], current.mile[0])).toBe("stronger")
+		// Her own veteran with a target but no tag is not the same as now, and not stronger.
+		expect(goalMode({ ...current.mile[0]!, target_score: 20000 }, current.mile[0])).toBe("else")
 	})
 
 	it("goes back to the same as now, and to empty where now is empty", () => {
 		const goal = makeStronger(current, ace, current, book)
+		// Switching stronger off turns the tag off and leaves her veteran linked.
+		expect(makeSame(goal, ace, current, book).mile[0]).toMatchObject({ trained_uma: 11, retrain: false })
 		expect(sameRaces(makeSame(goal, ace, current, book), current)).toBe(true)
 		const extra = placeRunner(current, { race: "dirt", index: 1 }, newSlot(4, "end"), book)
 		expect(makeSame(extra, { race: "dirt", index: 1 }, current, book).dirt[1]).toBeNull()
@@ -74,8 +85,8 @@ describe("the three things a Goal slot can be", () => {
 describe("same team, all stronger", () => {
 	it("starts every target at her evaluation, so the Goal equals the Current lineup", () => {
 		const goal = allStronger(current, current, book)
-		expect(goal.mile[0]).toMatchObject({ trained_uma: 11, target_score: 17611 })
-		expect(goal.mile[1]).toMatchObject({ trained_uma: 12, target_score: 18000 })
+		expect(goal.mile[0]).toMatchObject({ trained_uma: 11, target_score: 17611, retrain: true })
+		expect(goal.mile[1]).toMatchObject({ trained_uma: 12, target_score: 18000, retrain: true })
 		expect(teamRating(RULES, goal, 3, book, true)).toBe(teamRating(RULES, current, 3, book))
 	})
 
@@ -121,12 +132,12 @@ describe("the Goal against the Current lineup", () => {
 		expect(goalChange(RULES, current, goal, ace, book)).toBe("Changed")
 	})
 
-	it("counts a target letter on the Goal", () => {
+	it("counts a target at her letters today on the Goal", () => {
 		const dirtB = makeBook(umas, [makeVeteran(11, 1, { rank_score: 17611, apt: { ...ALL_A, dirt: 6 } })])
 		const now = { ...emptyRaces(), dirt: [newSlot(1, "pace", 11), null, null] }
 		const place = { race: "dirt" as const, index: 0 }
-		const goal = setTargets(makeStronger(now, place, now, dirtB, 19000), place, { target_surface: 7 })
-		// 15,849 today (Dirt B); 19,000 with Dirt A.
-		expect(goalChange(RULES, now, goal, place, dirtB)).toBe("+3,151")
+		const goal = makeStronger(now, place, now, dirtB, 19000)
+		// 15,849 today and 17,100 at the target, both at Dirt B (90%). There is no letter to aim for.
+		expect(goalChange(RULES, now, goal, place, dirtB)).toBe("+1,251")
 	})
 })

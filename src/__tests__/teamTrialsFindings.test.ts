@@ -4,6 +4,7 @@ import type { CatalogueSkill } from "../types/pvpTeam"
 import type { TrialsRaces } from "../types/teamTrials"
 import { aceNote, facts, findings, type FindingsInput } from "../utils/teamTrialsFindings"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
+import { newPlan, plansByKey } from "../utils/teamTrialsPlans"
 import type { SkillGates } from "../utils/teamTrialsOffer"
 
 /**
@@ -50,6 +51,18 @@ describe("Team Rank lines", () => {
 		expect(empty[0].action).toBe("Add a veteran")
 	})
 
+	it("reads a Stronger runner's evaluation today at her veteran's letters, not the ones her new career starts with", () => {
+		// Her plan's parents start her at Turf C (a 15,000 target on the Goal); her 14,000 today was earned at Turf A.
+		const plan = { ...newPlan([], { key: "p-retrain", race: "mile", uma: 1, style: "pace", target_score: 15000 }), parents: [{ position: 1 as const, uma: 2, trained_uma: null }] }
+		const book = {
+			...makeBook(umas, [makeVeteran(11, 1, { rank_score: 14000 })]),
+			plansByKey: plansByKey([plan]),
+			lettersByPlan: new Map([["p-retrain", { ...ALL_A, turf: 5 }]]),
+		}
+		const races = { ...emptyRaces(), mile: [{ ...newSlot(1, "pace", 11), retrain: true, planned_runner: "p-retrain" }, null, null] }
+		expect(facts(input(races, { book })).filter((line) => line.race.key === "mile" && line.place?.index === 0)).toEqual([])
+	})
+
 	it("looks only at the rows the class fields", () => {
 		const lines = facts(input(emptyRaces(), { perRace: 1 }))
 		expect(lines).toHaveLength(5)
@@ -75,7 +88,7 @@ describe("worth knowing", () => {
 		expect(note).toMatchObject({
 			kind: "note", title: "Tamamo Cross outscored your Long Ace", amount: "+700", sub: "in that match", place: { race: "long", index: 1 },
 		})
-		expect(note?.text).toBe("In your match of 2026/12/11 she took 22,100 points before bonuses to Oguri Cap's 15,100. The Ace's own points count 10% more.")
+		expect(note?.text).toBe("Match of 2026/12/11: 22,100 to Oguri Cap's 15,100, before bonuses. The Ace's points count 10% more.")
 	})
 
 	it("is silent without a match, and once that race's lineup has changed", () => {
