@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
+import { resetVeteranBatchForTests } from "../services/veteranBatch"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { PvpRun } from "../types/pvpRun"
 import type { Roster } from "../types/roster"
@@ -151,6 +152,8 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllGlobals()
 	fetchMock.mockReset()
+	// A veteran's record leaves a few milliseconds after her card asks: none may land in the next test's calls.
+	resetVeteranBatchForTests()
 })
 
 describe("who sees what", () => {
