@@ -2308,9 +2308,16 @@ bar has no room for it ("Show past events" wrapped and a tablet lost Next, web #
 #643). The Events bar scrolls away with the page; the picker under it is what pins. A
 reader with no switch gets no bar.
 
-- **Below the bar the page is drawn the game's way and keeps the game's colours on every
-  theme** (owner, 2026-12-11). `teamTrials.css` is the page's own stylesheet, scoped under
-  `.tt-game`, its palette custom properties of that class and not theme tokens. A window is
+- **Below the bar the page is drawn the game's way, in the game's own colours, never the
+  theme's tokens** (owner, 2026-12-11): the game's daylight on every light theme, and on every
+  dark theme ONE night palette shared by all seven (owner, 2026-12-18;
+  `notes/team-trials/dark-palette.md`). `teamTrials.css` is the page's own stylesheet, scoped
+  under `.tt-game`. A rule with a night colour reads a role with its daylight value as the
+  fallback (`var(--tt-raised, #fff)`); the `--tt-*` roles are defined only under
+  `:root[data-theme-mode="dark"]`, so a light theme draws exactly the daylight. What changes
+  shape at night (a solid green fill becoming a tint with an edge) is in "Night shapes" at
+  the end of the file. Game art (race tab plates, ACE, MVP, badges, frames) is never recoloured.
+  A window is
   portalled to the body, so it wears `.tt-game` itself (`GAME_ROOT`). The only thing borrowed
   from the theme is `--color-style-*`, so colour-blind mode still applies. The page is a lazy
   chunk, so the stylesheet loads with it.
@@ -3891,7 +3898,8 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   `LineupPicture.tsx`): the same frame, and inside it one card in the game's look (the
   stage with the five Aces, then five columns of the board's `RoundPortrait`s). The card
   wears the game's root class itself, because the picture is mounted outside the page's
-  root. Either lineup can be posted from either board (owner, 2026-12-15): the panel opens
+  root, so it follows the palette: the night look on a dark theme (owner, 2026-12-18).
+  Either lineup can be posted from either board (owner, 2026-12-15): the panel opens
   on the one on the board and offers the other as a pair of radios (`ShareChoice`, in
   `SharePictureButton.tsx`), each drawn with its own Team Rank. A picture is one lineup
   drawn plainly, never one marked against the other: no "Planned" or "Stronger" tag and no
