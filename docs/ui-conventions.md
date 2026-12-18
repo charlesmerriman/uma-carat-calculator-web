@@ -1076,7 +1076,9 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   every three seconds at most under steady tapping, and at once when the page is hidden or
   closed, the grid leaves the screen, or the roster is about to be fetched, imported over or
   emptied (`services/rosterSaveQueue.ts`, which also says how two changes to one uma or card
-  become one).
+  become one). Sign-out waits for them too, two seconds at most, so they leave while the token
+  is still good (`services/beforeSignOut.ts`, a registry `AuthProvider` runs before the logout
+  request).
 - **Sorts combine** (`utils/rosterSort.ts`): chips in the order added, each flips direction,
   "then by" adds one, Reset goes back to **newest released first** (the default; a release is
   the first Global banner's start, `utils/cardRelease.cardReleases`, else the game's own date for a

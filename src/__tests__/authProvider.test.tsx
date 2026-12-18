@@ -10,13 +10,14 @@
  */
 
 import { render, screen, waitFor, act } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../services/AuthProvider'
 import { useAccount } from '../services/AuthContext'
 import { accountFetch } from '../services/accountFetchCalls'
 import { userLogout } from '../services/userServices'
 import { AD_FREE_BODY_CLASS, AD_FREE_STORAGE_KEY } from '../services/adFreeClass'
 import { getAuthToken, setAuthToken } from '../services/authToken'
+import { BEFORE_SIGN_OUT_CAP_MS, registerBeforeSignOut } from '../services/beforeSignOut'
 import type { Account } from '../types/account'
 import { reloadPage } from '../services/reloadPage'
 import { STAFF_MARKER_KEY } from '../services/staffMarker'
@@ -282,5 +283,90 @@ describe('AuthProvider and Admin mode (notes/admin-mode-plan.md)', () => {
 		expect(localStorage.getItem(STAFF_MARKER_KEY)).toBeNull()
 		expect(localStorage.getItem(ADMIN_MODE_KEY)).toBeNull()
 		expect(getAuthToken()).toBeNull()
+	})
+})
+
+// Saves that wait a moment before they are sent (the Collection grids) would
+// leave after the token is gone and be refused. Sign-out runs them first
+// (services/beforeSignOut.ts), and goes ahead whatever they do.
+describe('AuthProvider and saves still waiting at sign-out', () => {
+	let unregister = () => {}
+
+	const signedIn = async () => {
+		setAuthToken('a-real-token')
+		mockedFetch.mockResolvedValue(accountResponse())
+		renderProvider()
+		await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'))
+	}
+
+	afterEach(() => {
+		unregister()
+		unregister = () => {}
+		vi.useRealTimers()
+	})
+
+	it('sends them first, with the token still there, then signs out', async () => {
+		let answer = () => {}
+		let tokenAtSave: string | null = null
+		unregister = registerBeforeSignOut(() => {
+			tokenAtSave = getAuthToken()
+			return new Promise<void>((resolve) => (answer = resolve))
+		})
+		await signedIn()
+
+		act(() => screen.getByRole('button', { name: 'sign out' }).click())
+		// The save was started in the same tick as the click, token in hand.
+		expect(tokenAtSave).toBe('a-real-token')
+		// Until it is answered: no logout request, and still signed in.
+		await act(async () => {})
+		expect(mockedLogout).not.toHaveBeenCalled()
+		expect(getAuthToken()).toBe('a-real-token')
+
+		await act(async () => answer())
+		await waitFor(() => expect(mockedLogout).toHaveBeenCalledTimes(1))
+		await waitFor(() => expect(screen.getByTestId('logged-in')).toHaveTextContent('false'))
+		expect(getAuthToken()).toBeNull()
+	})
+
+	it('does not wait past the cap for a save that never answers', async () => {
+		unregister = registerBeforeSignOut(() => new Promise(() => {}))
+		await signedIn()
+
+		vi.useFakeTimers()
+		act(() => screen.getByRole('button', { name: 'sign out' }).click())
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(BEFORE_SIGN_OUT_CAP_MS - 1)
+		})
+		expect(mockedLogout).not.toHaveBeenCalled()
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(1)
+		})
+		// A stuck save must not strand anyone signed in on a shared machine.
+		expect(mockedLogout).toHaveBeenCalledTimes(1)
+		expect(getAuthToken()).toBeNull()
+		expect(screen.getByTestId('logged-in')).toHaveTextContent('false')
+	})
+
+	it('signs out when a save fails', async () => {
+		unregister = registerBeforeSignOut(() => Promise.reject(new Error('refused')))
+		await signedIn()
+		act(() => screen.getByRole('button', { name: 'sign out' }).click())
+		await waitFor(() => expect(mockedLogout).toHaveBeenCalledTimes(1))
+		await waitFor(() => expect(getAuthToken()).toBeNull())
+	})
+
+	it('adds no wait with nothing waiting', async () => {
+		await signedIn()
+		// Time stands still from here: if sign-out waited on a timer, it would never finish.
+		vi.useFakeTimers()
+		await act(async () => {
+			screen.getByRole('button', { name: 'sign out' }).click()
+		})
+		expect(mockedLogout).toHaveBeenCalledTimes(1)
+		expect(getAuthToken()).toBeNull()
+		// React leaves a 0 ms timer of its own behind. Once that has run there
+		// is nothing counting down: no two-second cap was started.
+		vi.advanceTimersByTime(0)
+		expect(vi.getTimerCount()).toBe(0)
 	})
 })

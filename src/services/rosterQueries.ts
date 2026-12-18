@@ -13,7 +13,9 @@
  *   - when the page is hidden or closed, and when the grid leaves the screen
  *     (useEditRoster's effect);
  *   - before the roster is fetched, imported over, or emptied (each of those
- *     waits for `flush()` first), so none of them can pass a tap on its way.
+ *     waits for `flush()` first), so none of them can pass a tap on its way;
+ *   - before a sign-out, which would leave the save without a token
+ *     (services/beforeSignOut.ts).
  *
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
@@ -21,6 +23,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react"
 // TanStack's MutationObserver, renamed: the browser has an unrelated one of the same name.
 import { MutationObserver as SaveMutation, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { registerBeforeSignOut } from "./beforeSignOut"
 import { refusalText } from "./galleryFetchCalls"
 import { HttpError } from "./queryClient"
 import { rosterClear, rosterFetch, rosterImport, rosterPatch } from "./rosterFetchCalls"
@@ -80,6 +83,10 @@ function rosterSaves(client: QueryClient): RosterSaves {
 			void client.invalidateQueries({ queryKey: rosterKeys.all })
 		},
 	})
+	// Signing out waits for taps still unsent, while the token is good
+	// (services/beforeSignOut.ts). Never unregistered: the queue is there for
+	// as long as the app's one client is, which is as long as the page.
+	registerBeforeSignOut(() => queue.flush())
 	const saves: RosterSaves = {
 		queue,
 		refetchWhenIdle: () => {

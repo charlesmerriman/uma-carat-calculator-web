@@ -490,7 +490,7 @@ describe("the Umas and Support cards tabs", () => {
 })
 
 describe("saving grid taps together", () => {
-	it("sends several taps as one request a moment later, and says Saving until it is answered", async () => {
+	it("sends several taps as one request, and says Saving until it is answered", async () => {
 		show("/app/collection?tab=umas")
 		const grid = within(await screen.findByRole("region", { name: "Umas you own" }))
 		const status = () => within(grid.getByRole("region", { name: "Your umas at a glance" })).getByRole("status")
@@ -504,8 +504,11 @@ describe("saving grid taps together", () => {
 		// A change to one of them joins the same request.
 		fireEvent.click(grid.getByRole("button", { name: "Maruzensky, owned" }))
 		fireEvent.click(within(grid.getByRole("dialog", { name: "Maruzensky: stars and potential" })).getByRole("button", { name: "5 stars" }))
-		// About a second after the last tap (the real timer: this is the one test that waits for it).
-		await waitFor(() => expect(calls("PATCH")).toHaveLength(1), { timeout: 3000 })
+		// Nothing between the taps and here waited, so they are all still unsent.
+		// (The timers that would send them are rosterSaveQueue.test.ts's, on fake time.)
+		expect(calls("PATCH")).toHaveLength(0)
+		hidePage()
+		await waitFor(() => expect(calls("PATCH")).toHaveLength(1))
 		expect(calls("PATCH")[0].body).toEqual({
 			umas: [
 				{ uma: 42, owned: true, stars: 5 },
@@ -604,12 +607,14 @@ describe("saving grid taps together", () => {
 	it("saves a tap before an import that follows it", async () => {
 		show("/app/collection?tab=cards")
 		const grid = within(await screen.findByRole("region", { name: "Support cards you own" }))
-		fireEvent.click(grid.getByRole("button", { name: "Agnes Tachyon" }))
+		// The import is made ready first, so nothing is awaited between the tap
+		// and Save: the tap is certainly still unsent when Save is pressed.
 		fireEvent.click(screen.getByRole("button", { name: /Import from the game/ }))
 		const panel = within(screen.getByRole("region", { name: "Import from the game" }))
 		const file = new File([JSON.stringify([{ viewer_id: 7, support_card_id: 30028, limit_break_count: 4, stock: 1 }])], "support_card_data.json")
 		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: [file] } })
 		expect(await panel.findByText("1 support card you own, 1 at MLB.")).toBeInTheDocument()
+		fireEvent.click(grid.getByRole("button", { name: "Agnes Tachyon" }))
 		expect(calls("PATCH")).toHaveLength(0)
 		fireEvent.click(panel.getByRole("button", { name: "Save" }))
 		await waitFor(() => expect(rosterWrites()).toEqual(["PATCH /roster", "POST /roster/import"]))
