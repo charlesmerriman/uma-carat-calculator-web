@@ -1389,6 +1389,19 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-gold img { width: 14px; height: 14px; flex: none; }
 .g-gold > span:last-child { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
+/* iPhone Safari zooms the page in when a text field or dropdown whose text is under 16px is tapped,
+   and leaves it zoomed after (Daptrius, 2026-12-18: "At default, page zooms on mobile"). So on a
+   phone every field the planner draws is 16px: .g-input (the pickers' search and sorts, Add a match,
+   the spark search, a plan's target), the Weekly log's result dropdown and the card picker's search
+   (a Tailwind text-sm, which this unlayered rule beats). Desktop keeps its sizes. It sits after
+   .g-input and .g-log__end on purpose: same specificity, so the later rule wins. Never
+   maximum-scale or user-scalable=no in the viewport tag instead: that blocks pinch zoom too. */
+@media (max-width: 767px) {
+	.g-input,
+	.g-log__end,
+	.g-cards input[type="search"] { font-size: 16px; }
+}
+
 /* ---------- Night shapes ----------
    What a dark theme changes beyond colour (see "Night" at the top): the game's solid green, pink
    and gold fills become a light tint with the colour as an edge, the sheens and the embossed white
