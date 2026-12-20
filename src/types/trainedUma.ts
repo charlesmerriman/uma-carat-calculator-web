@@ -39,11 +39,17 @@ export interface TrainedUma extends VeteranInput {
 	/** The player's own note on her, from the game. Shown only to them. */
 	memo: string
 	/**
-	 * The lock the player put on her in the game (`is_locked` in the export);
-	 * false for a hand entry. The Team Trials parent picker filters on it.
-	 * Absent from an API older than the field.
+	 * The lock the player put on her in the game (`is_locked` in the export),
+	 * which the game calls a favorite; false for a hand entry. The Team Trials
+	 * parent picker filters on it. Absent from an API older than the field.
 	 */
 	is_locked?: boolean
+	/**
+	 * The icon the player gave that favorite: the game's asset number, 1 to 15
+	 * (team-trials/gameArt.ts favoriteIconSrc). Null when she is no favorite;
+	 * absent from an API older than the field, when a favorite shows a plain mark.
+	 */
+	favorite_icon?: number | null
 	/** Another player's veteran (a rental), from the game. */
 	is_borrowed: boolean
 	/**

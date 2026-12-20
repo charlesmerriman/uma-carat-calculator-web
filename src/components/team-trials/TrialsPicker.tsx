@@ -56,6 +56,7 @@ import { canBeParent, heldBy } from "../../utils/teamTrialsPlans"
 import { bestStyle, formatPoints, raceLetters, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
+import { favoriteIconSrc } from "./gameArt"
 import { AffinityFigure, AffinityLine } from "./PlanAffinity"
 import { RoundPortrait } from "./RoundPortrait"
 import { nicknamesOf } from "../../utils/characterNicknames"
@@ -533,13 +534,31 @@ function Scroll({ whole, children }: { whole: boolean; children: ReactNode }) {
 }
 
 /**
- * The game's lock on a veteran, as the parent window names it. Daptrius asked
- * about a "favorite" (plan-3 item 6); the lock is what the export holds, and
- * this word is the one place to change if he means something else.
+ * The game's favorite: the export's lock (`is_locked`), confirmed to be what the
+ * game marks as a favorite (plan-3, T10). The word is the game's own, as its
+ * texture names it (`utx_btn_favorite`) in Global's US spelling. FAVORITE names
+ * one veteran's mark; FAVORITES is the switch that keeps only them.
  */
-const LOCKED_LABEL = "Locked"
-/** The parent window's Locked switch, kept until the page reloads, as the team pickers keep theirs. */
-let rememberedLockedOnly = false
+const FAVORITE_LABEL = "Favorite"
+const FAVORITES_LABEL = "Favorites"
+/** The parent window's Favorites switch, kept until the page reloads, as the team pickers keep theirs. */
+let rememberedFavoritesOnly = false
+
+/**
+ * A favorite's mark, before her label and memo: the icon the player chose for
+ * her in the game (gameArt.ts favoriteIconSrc), or a plain lock from an API
+ * that sends no icon. Either way it is named "Favorite" for a screen reader.
+ */
+function FavoriteMark({ icon }: { icon: number | null | undefined }) {
+	const src = favoriteIconSrc(icon)
+	if (src) return <img className="g-vet__fav" src={src} alt={FAVORITE_LABEL} />
+	return (
+		<>
+			<Lock aria-hidden="true" />
+			<span className="sr-only">{FAVORITE_LABEL}</span>
+		</>
+	)
+}
 
 /** A candidate's affinity, the last line of her row: her figure and the change she makes. */
 function CandidateFigure({ value }: { value: CandidateAffinity | null }) {
@@ -568,10 +587,11 @@ function CandidateFigure({ value }: { value: CandidateAffinity | null }) {
  * rank by. Opens on My veterans when there are any; not remembered, so the
  * slot picker's remembered tab is left alone.
  *
- * Round 3 (notes/team-trials-plan-3.md, Daptrius 2026-12-18): a Locked
- * switch keeps the veterans the player locked in the game (item 6; shown
- * only when some are), a row shows her label and the game's memo, and the
- * search reads both. Each row shows the affinity she would make in this
+ * Round 3 (notes/team-trials-plan-3.md, 2026-12-18): a Favorites
+ * switch keeps the veterans the player made favorites in the game (item 6;
+ * the export's lock; shown only when some are), a favorite wears the icon
+ * the player gave her in the game (T10), a row shows her label and the
+ * game's memo, and the search reads both. Each row shows the affinity she would make in this
  * place and the change from the parent there now, and the bar shows the
  * figure as it stands (item 7, hooks/useCandidateAffinity.ts).
  */
@@ -618,16 +638,16 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 		setChosen(next)
 		setShown(PAGE)
 	}
-	// The game's lock (item 6): a switch only when some veteran has it (an older import has none).
-	const anyLocked = veterans.some(({ veteran }) => veteran.is_locked)
-	const [lockedOnly, setLockedOnly] = useState(rememberedLockedOnly)
-	const chooseLocked = (next: boolean) => {
-		setLockedOnly(next)
-		rememberedLockedOnly = next
+	// The game's favorites (item 6, the export's lock): a switch only when some veteran is one (an older import has none).
+	const anyFavorite = veterans.some(({ veteran }) => veteran.is_locked)
+	const [favoritesOnly, setFavoritesOnly] = useState(rememberedFavoritesOnly)
+	const chooseFavorites = (next: boolean) => {
+		setFavoritesOnly(next)
+		rememberedFavoritesOnly = next
 		setShown(PAGE)
 	}
 	// The search reads her name, title, label and memo (the game's own note on her).
-	const vetRows = veterans.filter(({ veteran, uma }) => (!lockedOnly || !anyLocked || veteran.is_locked) && found(uma, veteran.label, veteran.memo))
+	const vetRows = veterans.filter(({ veteran, uma }) => (!favoritesOnly || !anyFavorite || veteran.is_locked) && found(uma, veteran.label, veteran.memo))
 	const umaRows = umas.filter((uma) => found(uma))
 	const rows = tab === "mine" ? vetRows.length : umaRows.length
 	// What each candidate does to her affinity (item 7). Only the veterans on screen are read
@@ -659,9 +679,9 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 			</div>
 			<div className="g-pick__bar g-pick__bar--parent">
 				<SearchBox label={tab === "mine" ? "Search veterans" : "Search umas"} hint={tab === "mine" ? "Search a name, label or memo" : "Search an uma"} value={query} onChange={setQuery} />
-				{tab === "mine" && anyLocked && (
-					<Toggle on={lockedOnly} onChange={chooseLocked}>
-						{LOCKED_LABEL}
+				{tab === "mine" && anyFavorite && (
+					<Toggle on={favoritesOnly} onChange={chooseFavorites}>
+						{FAVORITES_LABEL}
 					</Toggle>
 				)}
 				{/* The figure as it stands: none while this place is empty (nothing to change from). */}
@@ -683,12 +703,7 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 												{uma.title && <small>{uma.title}</small>}
 												{(tag || veteran.is_locked) && (
 													<small className="g-vet__tag">
-														{veteran.is_locked && (
-															<>
-																<Lock aria-hidden="true" />
-																<span className="sr-only">{LOCKED_LABEL}</span>
-															</>
-														)}
+														{veteran.is_locked && <FavoriteMark icon={veteran.favorite_icon} />}
 														{tag && <span>{tag}</span>}
 													</small>
 												)}

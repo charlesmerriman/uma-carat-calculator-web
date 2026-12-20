@@ -14,6 +14,11 @@
  *              2026-12-19 (notes/team-trials-plan-3.md, T6); the share picture wears them.
  *              The labels are his files as they came (48px tall); the banners are scaled to
  *              80px tall, since the picture draws them 26px tall at 2x
+ *   favorite/  the game's fifteen favorite icons (`utx_btn_favorite_002_01` to `_15`, a carrot,
+ *              a heart, a shoe...), 01.webp to 15.webp, as they came (68 to 85px tall), sent to
+ *              us as a texture export on 2026-12-20 (notes/team-trials-plan-3.md, T10). The
+ *              game's 00, its grey "no favorite" carrot, is left out: the site draws nothing
+ *              for a veteran that is no favorite
  *   room.svg   the stage's room, a drawing until a real one turns up
  */
 
@@ -47,6 +52,14 @@ export function classEndSrc(end: "up" | "stayed" | "down"): string {
 }
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")
+
+/**
+ * The game's favorite icon for a veteran's `favorite_icon` (the asset number, 1 to 15), or
+ * null for none: no favorite, an API older than the field, or a number with no file.
+ */
+export function favoriteIconSrc(icon: number | null | undefined): string | null {
+	return icon != null && Number.isInteger(icon) && icon >= 1 && icon <= 15 ? `${ART}/favorite/${twoDigits(icon)}.webp` : null
+}
 
 /** The Team Rank emblem's two layers: the frame of the rank's group, and the step's own icon. */
 export function teamRankFrameSrc(group: number): string {
