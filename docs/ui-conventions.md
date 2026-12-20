@@ -2092,7 +2092,8 @@ A player's logged Champions Meeting tickets and their win rates (Henry's ask; de
   change merged again on the ticket as it is at save time. **A tapped result is never
   overwritten**: a ticket that disagrees is shown and left alone, and the import only adds
   races, places, loss reasons and a blank Won by. The totals then show "Why she lost" per uma
-  from the day tickets, the codes in words only where confirmed (`lossReasonLabel`). The copy
+  from the day tickets, only the codes confirmed in words (`LOSS_REASON_LABELS` in
+  `utils/pvpRuns.ts`); the rest stay stored and are never shown, raw or guessed. The copy
   says "if you use umadump" and never tells a player to run it.
 - **Watching the umadump folder** (`hooks/useReplayWatch.ts`, `services/replayFolder.ts`;
   Chrome and Edge, File System Access API): the button is drawn only where the API exists
