@@ -68,7 +68,7 @@ import type {
 import type { TrainedUma } from "../../types/trainedUma"
 import { findings } from "../../utils/teamTrialsFindings"
 import {
-	allStronger, goalChange, goalSummary, isEmpty, makeStronger, newSlot, placeRunner, placedCount, sameRaces, slotAt,
+	allStronger, goalChange, goalSummary, isEmpty, makeActive, makeStronger, newSlot, placeRunner, placedCount, sameRaces, slotAt,
 	slotSubject, teamRating, type TrialsBook,
 } from "../../utils/teamTrialsLineup"
 import { lastMatchLine, matchPlayedText } from "../../utils/teamTrialsMatch"
@@ -176,6 +176,17 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		// An empty Goal is never written just because a plan's strategy changed on the Current lineup.
 		if (change.other && !(otherKind === "goal" && isEmpty(lineups.goal))) out[otherKind] = change.other
 		onCommit(out)
+	}
+	/**
+	 * "Make active" on a race page: the veteran a trained plan became, in her
+	 * place on the Current lineup and on the Goal only where it held her
+	 * (teamTrialsLineup.ts makeActive). The lineups AS SAVED go in, not the
+	 * Goal as it reads: an empty Goal reads as the Current lineup and stays
+	 * unwritten, as commitPage keeps it, and so does a Goal she was not on.
+	 */
+	const activate = (place: TrialsPlace, veteran: TrainedUma) => {
+		const next = makeActive(lineups.current, lineups.goal, which, place, veteran, book)
+		onCommit(next.goal === lineups.goal ? { current: next.current } : next)
 	}
 	/** An uma picked from the bench's "Plan an uma": a plan at the foot of the race's bench, on no slot. */
 	const addBenchPlan = (race: TrialsRaceKey, uma: number, style: TrialsStyle) => {
@@ -444,6 +455,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 							fromBoard={raceState.fromBoard === true}
 							onEdit={save}
 							onCommit={commitPage}
+							onMakeActive={activate}
 							onPick={setPicking}
 							onNewPlan={() => setPlanning(openRace)}
 							onBack={leaveRace}
