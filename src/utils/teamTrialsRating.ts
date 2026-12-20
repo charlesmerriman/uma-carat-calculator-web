@@ -53,6 +53,19 @@ export function trialsRace(key: TrialsRaceKey): TrialsRace {
 	return TRIALS_RACES.find((race) => race.key === key) ?? TRIALS_RACES[0]
 }
 
+/**
+ * The race's two letters, the one it is named for first: Sprint then Turf,
+ * and on the Dirt race (a Mile) Dirt then Mile. A list that sorts or filters
+ * by a letter takes ONE of them, never both (Daptrius, 2026-12-18: surface and
+ * distance "should be separate", the player's call): the uma picker's sort and
+ * switches (TrialsPicker.tsx) and Train next's umas (TrainNext.tsx).
+ */
+export function raceLetters(race: TrialsRace): { key: AptitudeKey; name: string }[] {
+	const distance = { key: race.distance, name: race.distanceName }
+	const surface = { key: race.surface, name: race.surfaceName }
+	return race.key === "dirt" ? [surface, distance] : [distance, surface]
+}
+
 /** The four strategies in the game's order, which is also `running_style` 1..4. */
 export const TRIALS_STYLES: ReadonlyArray<{ key: TrialsStyle; label: string }> = [
 	{ key: "front", label: "Front" },

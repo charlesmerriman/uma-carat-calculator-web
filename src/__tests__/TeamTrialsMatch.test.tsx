@@ -274,10 +274,10 @@ describe("reading a match file", () => {
 		expect(goal.races.dirt[0]).toMatchObject({ uma: 4, trained_uma: 4 })
 		expect(goal.races.dirt[0]?.target_score).toBeGreaterThan(0)
 
-		// The letters are one press away.
+		// The lineup's weakest slots are one press away.
 		fireEvent.click(screen.getByRole("tab", { name: "Train next" }))
-		fireEvent.click(screen.getByRole("button", { name: "By letters" }))
-		expect(screen.getByText("Gaps in Team Rank")).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "From your lineup" }))
+		expect(screen.getByRole("heading", { name: "Weakest slots" })).toBeInTheDocument()
 	})
 
 	it("does only what is ticked, and does not log one file twice", async () => {
@@ -287,7 +287,7 @@ describe("reading a match file", () => {
 		fireEvent.click(within(window).getByRole("checkbox", { name: /Use it for Train next/ }))
 		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
 		await waitFor(() => expect(posts).toHaveLength(1))
-		// The board was left alone, and Train next still has only its letters.
+		// The board was left alone, and Train next still has only its lineup view.
 		expect(screen.getByRole("tab", { name: "Lineup" })).toHaveTextContent("0")
 		expect(screen.queryByText(/^Lineup filled from your match/)).not.toBeInTheDocument()
 
