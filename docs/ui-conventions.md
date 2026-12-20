@@ -3927,7 +3927,8 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   last week's logged result is true for that class; and with stored matches each runner's
   average sits under her name, each race's total in its foot and the team's on a line under
   the board (`utils/teamTrialsShare.ts`: a figure only where the data exists, the board's own
-  sums). The panel reads the matches and the weekly log itself while open (`onOpenChange`),
+  sums). The match count most runners share is said once, on the team's line; only a runner
+  whose count differs says hers (a label appears once per view). The panel reads the matches and the weekly log itself while open (`onOpenChange`),
   and draws nothing until both settle. The card's sizes are `.g-pic*` in `teamTrials.css`;
   the page's narrower-screen rules are viewport media queries that reached the off-screen
   picture (a phone's picture lost its names), so that block pins each one back: a picture

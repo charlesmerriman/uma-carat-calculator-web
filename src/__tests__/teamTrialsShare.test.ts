@@ -46,12 +46,18 @@ describe("pictureFigures", () => {
 		expect(figures?.matches).toBe(11)
 	})
 
-	it("says no one count when the runners' counts differ", () => {
+	it("names the count most runners share when they differ, and keeps the odd one's own", () => {
 		const figures = pictureFigures({ races, perRace: 3, goal: false, book, stats: statsFor(races, (key) => (key === 15 ? 4 : 11)) })
-		expect(figures?.matches).toBeNull()
+		expect(figures?.matches).toBe(11)
 		expect(figures?.runners.get(placeKey("dirt", 2))?.matches).toBe(4)
 		// The totals still stand: every runner has an average.
 		expect(figures?.team).toBe(855000)
+	})
+
+	it("gives a tie for the most common count to the larger count", () => {
+		// Seven over 4 (met first), seven over 11, one over 2.
+		const figures = pictureFigures({ races, perRace: 3, goal: false, book, stats: statsFor(races, (key) => (key <= 7 ? 4 : key <= 14 ? 11 : 2)) })
+		expect(figures?.matches).toBe(11)
 	})
 
 	it("on the Goal, leaves a planned runner and a Stronger one without figures, and their races and the team without totals", () => {

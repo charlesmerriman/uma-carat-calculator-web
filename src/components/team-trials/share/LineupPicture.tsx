@@ -50,8 +50,8 @@ const WEEK_END_TEXT: Record<Exclude<TrialsWeekEnd, "">, string> = { up: "Class p
  * `lastWeekEnd`). With stored matches, each runner's average in her race sits
  * under her name, each race's averages added up in its foot (the board's
  * receipt: a rule, then the total), and the five added up for the team in a
- * line under the board, saying how many matches once when every runner's
- * average is over the same number and beside each runner when they differ.
+ * line under the board. That line says the match count most runners'
+ * averages are over, once; only a runner whose count differs says hers.
  * The team's line stays when its total can't be shown, since it is what
  * names the figures above it.
  * A figure shows only where the data exists (`pictureFigures`): no matches,
@@ -95,10 +95,12 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 	// The game's class ("Class 5.5" is the game's Class 5), drawn as the game's label.
 	const classNo = classNumber(className)
 	const classArt = classLabelSrc(classNo)
-	// The match count: said once, on the team's line, when every runner's average is over the
-	// same number of matches; otherwise under each runner (the header).
-	const shared = figures?.matches ?? null
+	// The match count most runners share is said once, on the team's line; a runner whose
+	// count differs says hers under her figure (the header; utils/teamTrialsShare.ts).
+	const common = figures?.matches ?? null
 	const count = (matches: number) => `${matches} match average`
+	// Any count under a runner makes every figure's box two lines tall, so the rows stay level.
+	const anyOwn = figures != null && [...figures.runners.values()].some((runner) => runner.matches !== common)
 
 	return (
 		<div className="share-picture relative w-[960px] overflow-hidden text-gray-100">
@@ -149,7 +151,7 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 					</ol>
 				</div>
 
-				<div className="g-board g-pic__board" data-each={figures && shared == null ? "" : undefined}>
+				<div className="g-board g-pic__board" data-each={anyOwn ? "" : undefined}>
 					{TRIALS_RACES.map((race) => {
 						const total = figures?.races[race.key]
 						return (
@@ -179,7 +181,7 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 														{figures && (
 															<span className="g-pic__fig">
 																{figure && <b>{formatPoints(figure.average)}</b>}
-																{figure && shared == null && <small>{count(figure.matches)}</small>}
+																{figure && figure.matches !== common && <small>{count(figure.matches)}</small>}
 															</span>
 														)}
 													</span>
@@ -201,7 +203,7 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 				{figures && (
 					<p className="g-pic__team">
 						<ChartColumn aria-hidden="true" />
-						<span>{shared != null ? count(shared) : "Match averages"}</span>
+						<span>{count(figures.matches)}</span>
 						{figures.team != null && <b>{formatPoints(figures.team)}</b>}
 					</p>
 				)}

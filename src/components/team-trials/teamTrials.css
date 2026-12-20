@@ -676,8 +676,9 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pic__board .g-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.4em; margin-top: 0.25rem; white-space: normal; text-align: center; font-size: 0.8rem; line-height: 1.2; }
 .g-pic__board .g-col__body ol li + li::before { border-width: 0.36rem; border-top-width: 0.42rem; }
 /* The figures from the stored matches (utils/teamTrialsShare.ts; notes/team-trials-plan-3.md, T6). Under
-   each name her average in the race, and her match count under that when the runners' counts differ
-   (data-each: every runner keeps the second line then, so the rows stay level across the columns). Each
+   each name her average in the race, and her match count under that only when it differs from the count
+   most runners share, which the team's line says once (data-each: once any runner has that second line,
+   every runner keeps its height, so the rows stay level across the columns). Each
    race's foot is the board's receipt: a rule, then the averages added up. The team's total is a line
    under the board, the board's "Match averages" pill grown to the picture's width: a green edge and a
    light tint, the figure at the right like every total above it. */

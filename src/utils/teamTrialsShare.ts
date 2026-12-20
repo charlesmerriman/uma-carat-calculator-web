@@ -25,10 +25,16 @@
  * total is 196,681. Swap the third for a planned runner and Mile shows the
  * first two's averages and no total, and the team shows none either.
  *
- * THE MATCH COUNT is said once when every runner's average is over the same
- * number of matches (the usual case: a lineup run all week), and beside each
- * runner when they differ, since "the average" then means different things
- * from one runner to the next.
+ * THE MATCH COUNT is said once, on the team's line: the number of matches
+ * most runners' averages are over (a tie goes to the larger). A runner whose
+ * average is over a different number says hers under her figure, since "the
+ * average" means something else for her. A label appears once per view
+ * (copy.md), so the common count is never repeated under each runner.
+ *
+ *   Fourteen runners over 11 matches and one, swapped in on Thursday, over 4:
+ *   the team's line says "11 match average", and only the newcomer carries
+ *   "4 match average". Seven over 11 and seven over 4, plus one over 2: the
+ *   tie goes to 11, and the eight others each say their own.
  *
  * Pure: no React, no fetch, no clock (the caller passes the picture's date).
  */
@@ -53,8 +59,11 @@ export interface PictureFigures {
 	races: Partial<Record<TrialsRaceKey, number>>
 	/** The five races added up, when all five have a total; else null. */
 	team: number | null
-	/** The match count every runner's average shares, or null when they differ. */
-	matches: number | null
+	/**
+	 * The match count most runners' averages are over (a tie: the larger), said
+	 * once on the team's line; a runner whose `matches` differs says her own.
+	 */
+	matches: number
 }
 
 /** A place's key in `PictureFigures.runners`: "mile:0" is Mile's Ace. */
@@ -98,13 +107,27 @@ export function pictureFigures({ races, perRace, goal, book, stats }: {
 	const sums = averageSums(races, perRace, (slot, race) => statsOf(slot, race.key))
 	const raceTotals: Partial<Record<TrialsRaceKey, number>> = {}
 	for (const race of complete) raceTotals[race] = sums.columns[race]
-	const counts = new Set([...runners.values()].map((runner) => runner.matches))
 	return {
 		runners,
 		races: raceTotals,
 		team: complete.size === TRIALS_RACES.length ? sums.team : null,
-		matches: counts.size === 1 ? [...counts][0] : null,
+		matches: commonCount(runners.values()),
 	}
+}
+
+/** The match count most runners share; a tie goes to the larger count (the header). */
+function commonCount(runners: Iterable<PictureRunner>): number {
+	const tally = new Map<number, number>()
+	for (const { matches } of runners) tally.set(matches, (tally.get(matches) ?? 0) + 1)
+	let best = 0
+	let most = 0
+	for (const [matches, n] of tally) {
+		if (n > most || (n === most && matches > best)) {
+			best = matches
+			most = n
+		}
+	}
+	return best
 }
 
 /**

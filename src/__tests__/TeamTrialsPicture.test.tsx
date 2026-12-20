@@ -4,7 +4,7 @@ import { LineupPicture } from "../components/team-trials/share/LineupPicture"
 import { ShareLineupButton } from "../components/team-trials/share/ShareLineupButton"
 import type { StoredMatch, TrialsMatchesPayload, TrialsWeeksPayload } from "../types/teamTrials"
 import { TRIALS_RACES } from "../utils/teamTrialsRating"
-import { pictureFigures } from "../utils/teamTrialsShare"
+import { pictureFigures, placeKey } from "../utils/teamTrialsShare"
 import { runnerStats } from "../utils/teamTrialsStats"
 import { OWNER_TEAM_RANK, RULES, ownerLineup } from "./fixtures/teamTrialsFixture"
 
@@ -159,6 +159,23 @@ describe("the picture's figures from the stored matches", () => {
 		expect(screen.getByText("900,105")).toBeInTheDocument()
 		expect(screen.getByText("7 match average")).toBeInTheDocument()
 		expect(container.querySelectorAll(".g-pic__fig small")).toHaveLength(0)
+	})
+
+	it("says the common count once on the team's line, and only a runner whose count differs says hers", () => {
+		const figures = pictureFigures({ races, perRace: 3, goal: false, book, stats: runnerStats(matchesFor(7)) })
+		if (!figures) throw new Error("the lineup has matches")
+		// Dirt's third swapped in late: her average is over 3 matches.
+		const runners = new Map(figures.runners)
+		const late = runners.get(placeKey("dirt", 2))
+		if (!late) throw new Error("Dirt's third has a figure")
+		runners.set(placeKey("dirt", 2), { ...late, matches: 3 })
+		const { container } = draw({ figures: { ...figures, runners } })
+		expect(within(container.querySelector(".g-pic__team") as HTMLElement).getByText("7 match average")).toBeInTheDocument()
+		expect(screen.getAllByText(/match average/)).toHaveLength(2)
+		const own = container.querySelectorAll(".g-pic__fig small")
+		expect([...own].map((line) => line.textContent)).toEqual(["3 match average"])
+		// Every figure's box keeps the second line's height, so the rows stay level.
+		expect(container.querySelector(".g-pic__board")).toHaveAttribute("data-each")
 	})
 })
 
