@@ -23,6 +23,11 @@ export const STAT_LABELS: Record<StatKey, string> = {
 /** The API's ceiling (TRAINED_UMA_STAT_MAX): it only stops typos like 12000. */
 export const STAT_MAX = 2000
 export const LABEL_MAX_LENGTH = 40
+/**
+ * The API's cap on a note (PLAYER_NOTE_MAX_LENGTH, models/trained_uma.py):
+ * one length for a veteran's, a planned uma's and a week's.
+ */
+export const NOTE_MAX_LENGTH = 1000
 
 /** The ten aptitudes in the game's own order: surface, distance, style. */
 export const APTITUDE_GROUPS: Array<{ label: string; keys: Array<{ key: AptitudeKey; label: string }> }> = [
@@ -65,6 +70,11 @@ export interface VeteranDraft {
 	skills: VeteranSkill[]
 	/** The evaluation score the game shows, as typed; "" when not given. */
 	rankScore: string
+	/**
+	 * The site's own note on her. Absent when the API has no notes (one older
+	 * than the field): the form then hides the box and the save leaves it out.
+	 */
+	note?: string
 }
 
 function blankAptitudes(): Record<AptitudeKey, number | null> {
@@ -79,6 +89,7 @@ export function emptyDraft(): VeteranDraft {
 		apt: blankAptitudes(),
 		skills: [],
 		rankScore: "",
+		note: "",
 	}
 }
 
@@ -101,6 +112,7 @@ export function draftFromVeteran(veteran: TrainedUma): VeteranDraft {
 		apt: { ...blankAptitudes(), ...veteran.apt },
 		skills: veteran.skills.map((entry) => ({ ...entry })),
 		rankScore: veteran.rank_score == null ? "" : String(veteran.rank_score),
+		note: veteran.note,
 	}
 }
 
@@ -130,6 +142,8 @@ export function draftToInput(draft: VeteranDraft): VeteranInput {
 		skills: draft.skills,
 		// Commas allowed, as the game prints it ("13,815").
 		rank_score: draft.rankScore.trim() ? Number(draft.rankScore.replace(/,/g, "")) : null,
+		// Kept as typed, line breaks and all. Left out for an API with no notes.
+		...(draft.note !== undefined ? { note: draft.note } : {}),
 	}
 }
 

@@ -113,6 +113,8 @@ let sparksDown = false
 let gameData: Record<number, Record<string, unknown> | null> = {}
 /** Every request for a veteran's full record, as "path?query": her own route's and the batch's. */
 let recordRequests: string[] = []
+/** Every PATCH /trained-umas/<id>: which veteran, and what it changed. */
+let veteranPatches: Array<{ id: number; body: Record<string, unknown> }> = []
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 /** One veteran's full record, the same from her own route and from the batch. */
@@ -139,6 +141,7 @@ beforeEach(() => {
 	planRefusal = null
 	sparksDown = false
 	recordRequests = []
+	veteranPatches = []
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		const { pathname: path, searchParams } = new URL(url, "http://test")
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
@@ -152,6 +155,11 @@ beforeEach(() => {
 			return json(ids.filter((id) => id in gameData).map(recordOf))
 		}
 		const one = /\/trained-umas\/(\d+)$/.exec(path)
+		if (one && init?.method === "PATCH") {
+			const body = JSON.parse(String(init.body)) as Record<string, unknown>
+			veteranPatches.push({ id: Number(one[1]), body })
+			return json({ ...veterans.find((each) => each.id === Number(one[1])), ...body })
+		}
 		if (one) recordRequests.push(`/trained-umas/${one[1]}`)
 		if (one && Number(one[1]) in gameData) return json(recordOf(Number(one[1])))
 		if (path.endsWith("/team-trials/matches")) return json({ matches: [] })
@@ -180,7 +188,9 @@ beforeEach(() => {
 		if (week && init?.method === "PUT") {
 			const row = JSON.parse(String(init.body)) as TrialsWeekInput
 			weekCalls.push({ method: "PUT", week: week[1], row })
-			return json({ ...row, week_start: week[1], updated_at: "2026-12-14T00:00:00Z" })
+			// As the API does: a row sent without its note keeps the stored one.
+			const stored = weeks.find((each) => each.week_start === week[1])?.note
+			return json({ ...(stored !== undefined ? { note: stored } : {}), ...row, week_start: week[1], updated_at: "2026-12-14T00:00:00Z" })
 		}
 		if (week && init?.method === "DELETE") {
 			weekCalls.push({ method: "DELETE", week: week[1] })
@@ -963,6 +973,114 @@ describe("the Weekly log", () => {
 		await waitFor(() => expect(weekCalls).toHaveLength(2))
 		expect(weekCalls[1]).toEqual({ method: "DELETE", week: "2026-12-07" })
 		expect(await screen.findByText("No weeks logged yet.")).toBeInTheDocument()
+	})
+})
+
+describe("notes", () => {
+	const goldShip: TrialsPlannedRunner = {
+		...newPlan([], { key: "plan-gold", race: "mile", uma: 2, style: "pace", target_score: 18000 }),
+		updated_at: "2026-12-17T00:00:00Z",
+		note: "",
+	}
+
+	it("keeps a veteran's note on the veteran, saved once the typing stops", async () => {
+		veterans = [makeVeteran(11, 1, { note: "Mile ace" })]
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		const box = within(column).getByRole("textbox", { name: "Note" })
+		expect(box).toHaveValue("Mile ace")
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "Mile ace\nRetrain with more Wit" } })
+		// Not at every keystroke: a veteran's save is a request of its own.
+		expect(veteranPatches).toHaveLength(0)
+		await waitFor(() => expect(veteranPatches).toHaveLength(1), { timeout: 2000 })
+		expect(veteranPatches[0]).toEqual({ id: 11, body: { note: "Mile ace\nRetrain with more Wit" } })
+		// Leaving the box has nothing more to send.
+		fireEvent.blur(box)
+		expect(veteranPatches).toHaveLength(1)
+	})
+
+	it("sends a veteran's note on leaving the box, without waiting", async () => {
+		veterans = [makeVeteran(11, 1, { note: "" })]
+		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null] })
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		const box = within(column).getByRole("textbox", { name: "Note" })
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "Pace only" } })
+		fireEvent.blur(box)
+		await waitFor(() => expect(veteranPatches).toEqual([{ id: 11, body: { note: "Pace only" } }]))
+	})
+
+	it("keeps a planned uma's note on her plan, saved with the plan", async () => {
+		veterans = [makeVeteran(11, 1, { note: "" })]
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		fireEvent.change(within(bench).getByRole("textbox", { name: "Note" }), { target: { value: "Borrow a Wit card" } })
+		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
+		expect(planPuts[0]).toEqual({
+			key: "plan-gold",
+			body: { race: "mile", uma: 2, style: "pace", target_score: 18000, cards: [], parents: [], note: "Borrow a Wit card" },
+		})
+		expect(veteranPatches).toHaveLength(0)
+	})
+
+	it("makes a bare plan slot a planned runner on her first note", async () => {
+		veterans = [makeVeteran(11, 1, { note: "" })]
+		saved = lineup({ mile: [newSlot(2, "end"), null, null] })
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		const box = within(column).getByRole("textbox", { name: "Note" })
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "E" } })
+		fireEvent.change(within(column).getByRole("textbox", { name: "Note" }), { target: { value: "End only" } })
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		const key = planPuts.at(-1)?.key
+		expect(planPuts.at(-1)?.body).toMatchObject({ race: "mile", uma: 2, style: "end", note: "End only" })
+		expect(puts[0].races.mile[0]).toMatchObject({ uma: 2, planned_runner: key })
+		// The box stayed the same box through the plan's making: what was typed is all there.
+		expect(within(column).getByRole("textbox", { name: "Note" })).toHaveValue("End only")
+	})
+
+	it("draws no note for an API that keeps none, and sends none", async () => {
+		veterans = [makeVeteran(11, 1)]
+		const { note: _note, ...older } = goldShip
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [older] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		expect(screen.queryByRole("textbox", { name: "Note" })).not.toBeInTheDocument()
+		fireEvent.change(within(bench).getByLabelText("Target evaluation"), { target: { value: "20000" } })
+		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
+		expect(planPuts[0].body).not.toHaveProperty("note")
+	})
+
+	it("keeps a note on each week of the log, and how a week ended never carries it", async () => {
+		weeks = [{
+			week_start: "2026-12-07", class_name: "Class 6", best_score: 512640, races_won: 5, matches: 5,
+			top_uma: 1, top_score: 43110, ended: "", updated_at: "2026-12-08T00:00:00Z", note: "Pace heavy week",
+		}]
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: "Weekly log" }))
+		const box = await screen.findByRole("textbox", { name: "Note on the week of 2026/12/7" })
+		expect(box).toHaveValue("Pace heavy week")
+		const ended = screen.getByRole("combobox", { name: "How the week of 2026/12/7 ended" })
+		fireEvent.change(ended, { target: { value: "stayed" } })
+		await waitFor(() => expect(weekCalls).toHaveLength(1))
+		expect(weekCalls[0].row).not.toHaveProperty("note")
+		// The saved row is back, its note kept.
+		await waitFor(() => expect(ended).toHaveValue("stayed"))
+		expect(box).toHaveValue("Pace heavy week")
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "Pace heavy week, Ace on End" } })
+		fireEvent.blur(box)
+		await waitFor(() => expect(weekCalls).toHaveLength(2))
+		expect(weekCalls[1]).toEqual({
+			method: "PUT",
+			week: "2026-12-07",
+			row: { class_name: "Class 6", best_score: 512640, races_won: 5, matches: 5, top_uma: 1, top_score: 43110, ended: "stayed", note: "Pace heavy week, Ace on End" },
+		})
 	})
 })
 

@@ -258,6 +258,8 @@ describe("adding by hand", () => {
 		fireEvent.change(form.getByPlaceholderText("Search a skill to add it"), { target: { value: "pulse" } })
 		fireEvent.click(form.getByRole("button", { name: "+ Triumphant Pulse" }))
 		fireEvent.change(form.getByLabelText("Triumphant Pulse level"), { target: { value: "4" } })
+		// No veterans yet to tell whether the API keeps notes: the box shows, and its text goes as typed.
+		fireEvent.change(form.getByLabelText("Note"), { target: { value: "Mile ace\nRetrain for Long" } })
 		fireEvent.click(form.getByRole("button", { name: "Save" }))
 
 		await waitFor(() => expect(calls("POST")).toHaveLength(1))
@@ -265,7 +267,7 @@ describe("adding by hand", () => {
 			path: "/trained-umas",
 			body: {
 				uma: 41, label: "", speed: 1150, stamina: 700, power: 950, guts: 420, wit: 880,
-				apt: { ...APT, mile: 8 }, skills: [{ skill: 10, level: 4 }], rank_score: null,
+				apt: { ...APT, mile: 8 }, skills: [{ skill: 10, level: 4 }], rank_score: null, note: "Mile ace\nRetrain for Long",
 			},
 		})
 		// The form closes and she is on the list, her card open.
@@ -285,15 +287,31 @@ describe("adding by hand", () => {
 
 describe("editing and deleting", () => {
 	it("lets a game veteran change its label only", async () => {
+		// An API older than notes: no note on her, so no box and none sent.
 		stored = [veteran(1, { source: "import", import_key: 12 })]
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Edit label" }))
 		const form = within(screen.getByRole("region", { name: "Edit Oguri Cap" }))
 		expect(form.getByLabelText("Speed")).toBeDisabled()
+		expect(form.queryByLabelText("Note")).not.toBeInTheDocument()
 		fireEvent.change(form.getByLabelText("Label (optional)"), { target: { value: "Ace" } })
 		fireEvent.click(form.getByRole("button", { name: "Save" }))
 		await waitFor(() => expect(calls("PATCH")).toHaveLength(1))
 		expect(calls("PATCH")[0]).toEqual({ path: "/trained-umas/1", body: { label: "Ace" } })
+	})
+
+	it("lets a game veteran change its note too, and shows it on her card", async () => {
+		stored = [veteran(1, { source: "import", import_key: 12, note: "Keep for Mile" })]
+		show()
+		expect(await screen.findByText("Keep for Mile")).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+		const form = within(screen.getByRole("region", { name: "Edit Oguri Cap" }))
+		expect(form.getByText(/You can change its label and note\./)).toBeInTheDocument()
+		expect(form.getByLabelText("Note")).toHaveValue("Keep for Mile")
+		fireEvent.change(form.getByLabelText("Note"), { target: { value: "Retrain for Long" } })
+		fireEvent.click(form.getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(calls("PATCH")).toHaveLength(1))
+		expect(calls("PATCH")[0]).toEqual({ path: "/trained-umas/1", body: { label: "", note: "Retrain for Long" } })
 	})
 
 	it("asks once, then deletes", async () => {
