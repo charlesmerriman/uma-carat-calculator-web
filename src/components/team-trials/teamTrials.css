@@ -949,6 +949,16 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-slot .g-figrow[data-average] { align-self: stretch; justify-content: space-between; align-items: baseline; gap: 0.4rem; }
 .g-figrow[data-average] b { font-size: 1.3rem; font-weight: 1000; line-height: 1; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-figrow[data-average] small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); }
+/* The count reads "11 match average" (Daptrius, 2026-12-19). Beside a six-digit average that is wider than
+   a slot from 1100px ("500 match average" and "101,321" are 105.8 + 80.8px, the row 180px at 1440 and
+   176px at 1100), so there the words may wrap onto a second line. Two lines of 0.72rem at 1.15 are 26.5px,
+   inside the row's 1.7rem, and the last line sits on the figure's baseline (flex-end where `last baseline`
+   is unknown), so the row never grows. Under 1100px the count is one line under the figure (below). */
+@media (min-width: 1100px) {
+	.g-slot .g-figrow[data-average] { align-items: flex-end; align-items: last baseline; }
+	.g-slot .g-figrow[data-average] > small { white-space: normal; line-height: 1.15; text-align: left; }
+	.g-slot .g-figrow[data-average] > b { flex: none; }
+}
 /* The rule hangs off the figure's own span, so it is as wide as the sum whatever box the sum sits in. */
 .g-colsum > span { position: relative; white-space: nowrap; }
 .g-colsum > span::before { content: ""; position: absolute; left: -0.1em; right: -0.1em; top: 0.02em; border-top: 2px solid var(--num); border-radius: 2px; }
