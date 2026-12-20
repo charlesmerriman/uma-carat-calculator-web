@@ -627,6 +627,45 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-file svg { font-size: 1.15rem; color: var(--tt-green, #4f9f08); }
 .g-file code { font-weight: 800; color: var(--ink); }
 
+/* ---------- The match file window (MatchFileWindow.tsx) on a narrow screen ----------
+   Daptrius, 2026-12-18, on an iPhone at default zoom: "the import ui does not fit on the screen". The
+   window was wider than its body: the race table needs about 800px (four nowrap columns of portraits and
+   names), so on a phone its Slot 2 and Slot 3 were cut off behind a sideways scroll; the four tiles were
+   81px each at 402px, and "1,125,827" with "Victory +26,829" ran past their edges. Its height had already
+   been fixed by sizing windows with dvh (the dialog rule).
+   These rules key off the window's own body (a container), not the screen, and are scoped to `.g-mf`:
+   `.g-table`, `.g-split` and `.g-box` are shared with the Weekly log, the review and the race page.
+   - Under 50rem the race table's rows become grids: the race and its result on a line of their own, its
+     three runners in three equal columns under the Ace / Slot 2 / Slot 3 heads, names wrapping, never cut.
+     (The table keeps its roles in the markup: Safari drops a table's semantics once its parts change
+     display.)
+   - Under 30rem (a phone) each runner stands over her name, and the tiles go two by two.
+   - The several-files table lets its heads and dates wrap ("2026/12/17," over "9:19 PM") so it fits beside the
+     Already saved chips. */
+.g-mf { container-type: inline-size; }
+.g-mf .g-file code { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 50rem) {
+	.g-mf__races, .g-mf__races thead, .g-mf__races tbody { display: block; }
+	.g-mf__races tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	/* "Race" heads a column that is gone: the race now names its own line. */
+	.g-mf__races thead th:first-child { display: none; }
+	.g-mf__races thead th { padding: 0.45rem 0.5rem; }
+	.g-mf__races tbody th { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.5rem 0.6rem 0.1rem; }
+	.g-mf__races tbody th small { display: inline; }
+	.g-mf__races td { padding: 0.3rem 0.5rem 0.55rem; white-space: normal; }
+	.g-mf__races .g-runner b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2; }
+	.g-mf__races .g-runner small { white-space: normal; }
+	.g-mf .g-mf__batch th, .g-mf .g-mf__batch td { padding: 0.45rem 0.4rem; }
+	.g-mf .g-mf__batch th { white-space: normal; }
+}
+@container (max-width: 30rem) {
+	.g-mf .g-split--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.g-mf__races thead th { text-align: center; }
+	.g-mf__races td { padding: 0.3rem 0.25rem 0.55rem; }
+	.g-mf__races .g-runner { flex-direction: column; gap: 0.3rem; text-align: center; }
+	.g-mf__races .g-runner > span:last-child { align-items: center; }
+}
+
 /* ---------- The picker ---------- */
 .g-pick__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem 0; }
 .g-search { position: relative; flex: 1 1 15rem; min-width: 0; }
