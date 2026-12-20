@@ -297,7 +297,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 					</>
 				}
 			>
-				<div className="g-dialog__body">
+				<div className="g-dialog__body g-mf">
 					{input}
 					<p className="g-file">
 						<FileUp aria-hidden="true" />
@@ -313,7 +313,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 					{problemLine}
 					{matches.length > 0 && (
 						<div className="g-scroll g-card">
-							<table className="g-table">
+							<table className="g-table g-mf__batch">
 								<thead>
 									<tr>
 										<th>Played</th>
@@ -347,7 +347,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 	if (!file) {
 		return (
 			<GameWindow title="Read a match file" onClose={onClose} foot={<GameButton onClick={onClose}>Cancel</GameButton>}>
-				<div className="g-dialog__body">
+				<div className="g-dialog__body g-mf">
 					{input}
 					<p className="g-names">
 						A match file is one umadump wrote after a Team Trials match. They are in its <code>race_replays\team_stadium</code> folder,
@@ -401,7 +401,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 				</>
 			}
 		>
-			<div className="g-dialog__body">
+			<div className="g-dialog__body g-mf">
 				{input}
 				<p className="g-file">
 					<FileUp aria-hidden="true" />
@@ -438,22 +438,25 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 					</div>
 				</div>
 				<div className="g-scroll g-card">
-					<table className="g-table">
-						<thead>
-							<tr>
-								<th>Race</th>
-								<th>Ace</th>
-								<th>Slot 2</th>
-								<th>Slot 3</th>
+					{/* The roles are spelled out because a narrow window lays these rows out as grids
+					    (teamTrials.css, "The match file window"), and Safari drops a table's own
+					    semantics once its parts change display. */}
+					<table className="g-table g-mf__races" role="table">
+						<thead role="rowgroup">
+							<tr role="row">
+								<th role="columnheader">Race</th>
+								<th role="columnheader">Ace</th>
+								<th role="columnheader">Slot 2</th>
+								<th role="columnheader">Slot 3</th>
 							</tr>
 						</thead>
-						<tbody>
+						<tbody role="rowgroup">
 							{TRIALS_RACES.map((race) => {
 								const played = byKey.get(race.key)
 								if (!played) return null
 								return (
-									<tr key={race.key}>
-										<th scope="row">
+									<tr key={race.key} role="row">
+										<th scope="row" role="rowheader">
 											{race.label}
 											<small data-won={played.won ? "1" : "0"}>
 												{played.won ? "WIN" : "LOSE"} · {formatPoints(played.total)}
@@ -462,7 +465,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 										{played.runners.map((runner) => {
 											const uma = book.umasByGameId.get(runner.card)
 											return (
-												<td key={runner.card}>
+												<td key={runner.card} role="cell">
 													<span className="g-runner">
 														<RoundPortrait size="xs" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} />
 														<span>
