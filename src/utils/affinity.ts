@@ -219,6 +219,43 @@ export function affinityOf(book: AffinityBook, lineage: AffinityLineage, switche
 	return { total, complete, band, firm: complete || band === top, parts }
 }
 
+// ── One parent changed (the parent picker) ───────────────────────────────────
+
+/**
+ * A parent not picked yet: her character and lineage unknown, so every part
+ * she is in stays unknown and the sum is the other parent's own parts, a
+ * floor. The parent picker reads a candidate this way while the other place
+ * is empty.
+ */
+export const UNKNOWN_PARENT: AffinityParent = { chara: null, wins: null, grandparents: null }
+
+/**
+ * The affinity with `candidate` as the parent at `position` and `other` in
+ * the other place (UNKNOWN_PARENT when it is empty). The parent picker shows
+ * it on each candidate (Daptrius, 2026-12-18, plan-3 item 7).
+ */
+export function affinityWith(
+	book: AffinityBook,
+	trainee: number | null,
+	position: 1 | 2,
+	candidate: AffinityParent,
+	other: AffinityParent
+): Affinity | null {
+	return affinityOf(book, { trainee, parents: position === 1 ? [candidate, other] : [other, candidate] })
+}
+
+/**
+ * How far `next` moves the total from `now`, or null when that can't be told:
+ * only when the two leave the very same parts unknown is the difference of
+ * their known parts the real change (a bare outfit against a veteran, whose
+ * wins are on record, is not). Same lineage shape, so the parts line up.
+ */
+export function affinityChange(now: Affinity, next: Affinity): number | null {
+	if (now.parts.length !== next.parts.length) return null
+	const same = now.parts.every((part, index) => (part.points === null) === (next.parts[index].points === null))
+	return same ? next.total - now.total : null
+}
+
 /** The band a total falls in; past the last band's max, the last band. */
 export function bandOf(book: Pick<AffinityBook, "ranks">, total: number): number {
 	const rank = book.ranks.find((each) => total >= each.min && total <= each.max)

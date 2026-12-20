@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { COMING_SOON_MONTHS, globalAvailability, passesGlobalFilter, type GlobalAvailability } from "../utils/globalAvailability"
+import { availabilityTag, COMING_SOON_MONTHS, globalAvailability, passesGlobalFilter, type GlobalAvailability } from "../utils/globalAvailability"
 
 /** The rule in utils/globalAvailability.ts: out on Global, due within six months, or JP only. */
 describe("globalAvailability", () => {
@@ -47,5 +47,17 @@ describe("passesGlobalFilter", () => {
 		expect(passing("global")).toEqual(["global"])
 		expect(passing("soon")).toEqual(["global", "soon"])
 		expect(passing("all")).toEqual(["global", "soon", "jp"])
+	})
+})
+
+/** The tag the uma list and the card picker put on an entry not out on Global. */
+describe("availabilityTag", () => {
+	const now = Date.UTC(2026, 11, 19, 12)
+
+	it("is nothing for one out, the date for one coming, and says why there is no date otherwise", () => {
+		expect(availabilityTag("global", Date.UTC(2027, 0, 15, 12), now)).toBeNull()
+		expect(availabilityTag("soon", Date.UTC(2027, 0, 15, 12), now)).toBe("Out 2027/1/15")
+		expect(availabilityTag("soon", Date.UTC(2026, 11, 1, 12), now)).toBe("Not on global yet")
+		expect(availabilityTag("jp", undefined, now)).toBe("JP only")
 	})
 })

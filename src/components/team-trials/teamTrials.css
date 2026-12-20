@@ -1257,6 +1257,23 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-affinity[data-band="3"] .g-affinity__mark { border-color: var(--tt-pink, #ffa9c4); background: var(--tt-pink-tint, #fff0f5); color: var(--tt-pink-ink, #c2185b); }
 .g-affinity[data-band="2"] .g-affinity__mark { border-color: var(--tt-gold, #ffd27a); background: var(--tt-gold-tint, #fff8e6); color: var(--tt-gold-ink, #b26a00); }
 .g-affinity[data-band="1"] .g-affinity__mark { border-color: var(--tt-blue, #8fcdf0); background: var(--tt-blue-tint, #eaf6fd); color: var(--tt-blue-ink, #1668a3); }
+/* The change a candidate parent makes, after her figure (the parent window, plan-3 item 7). */
+.g-affinity small { font-size: 0.8rem; font-weight: 1000; font-variant-numeric: tabular-nums; }
+/* On the Parents heading's line (plan-3 item 7): the heading's dashes run up to it. */
+.g-sub-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.9rem 0 0.45rem; }
+.g-sub-row > .g-sub { flex: 1; margin: 0; }
+.g-sub-row > .g-affinity { margin: 0; }
+/* In the parent window: the figure as it stands at the end of the search bar, and each
+   candidate's as the last line of her row. */
+.g-pick__bar > .g-affinity { margin: 0 0 0 auto; }
+/* The parent window's bar: on a phone the search keeps its whole line (its hint names label and memo), and Locked and the affinity share the next. */
+.g-pick__bar--parent > .g-search { flex-basis: 18rem; }
+.g-vet__aff { margin: 0.2rem 0 0; gap: 0.3rem; }
+.g-vet__aff .g-affinity__mark { width: 1.35rem; height: 1.35rem; font-size: 0.85rem; }
+/* A veteran the player locked in the game (plan-3 item 6): a small lock before her label or memo. */
+.g-vet__tag { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; }
+.g-vet__tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-vet__tag svg { width: 0.8rem; height: 0.8rem; flex: none; stroke-width: 2.6; }
 
 /* A borrowed parent's typed sparks, under her button (the same chips as the totals, plus her green
    and a count of her whites), or a dashed "Sparks" button to add them. The cell stacks the two. */
@@ -1323,6 +1340,14 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-cards [role="dialog"] { border-radius: 18px; box-shadow: 0 0 0 3px #fff, 0 16px 44px rgba(20, 14, 50, 0.45); }
 .g-cards [role="dialog"] > header { background: var(--tt-green-deep, linear-gradient(180deg, #f2fbdd, #e4f6c0)); }
 .g-cards [role="dialog"] > header h2 { font-weight: 900; }
+/* A card's gold skills under its name (TrialsCardPicker, plan-3 item 5): the game's icon and the
+   name on a light gold tint with a gold edge, two lines at most. A row's tiles stretch to one
+   height, so a card with a gold line leaves no neighbour short. */
+.g-cards li > button { height: 100%; }
+.g-golds { display: flex; flex-direction: column; gap: 0.2rem; width: 100%; margin-top: 0.3rem; }
+.g-gold { display: flex; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.15rem 0.35rem 0.15rem 0.2rem; border: 1px solid var(--tt-gold, #f2c14a); border-radius: 8px; background: var(--tt-gold-tint, #fff8e6); color: var(--tt-gold-ink, #9a5a00); font-size: 10px; font-weight: 800; line-height: 1.15; text-align: left; }
+.g-gold img { width: 14px; height: 14px; flex: none; }
+.g-gold > span:last-child { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* ---------- Night shapes ----------
    What a dark theme changes beyond colour (see "Night" at the top): the game's solid green, pink
