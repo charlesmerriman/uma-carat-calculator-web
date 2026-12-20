@@ -352,7 +352,7 @@ describe("the picker", () => {
 
 	it("lists first by skill points on offer here, with Team Rank as the other order", async () => {
 		veterans = [
-			// A gold, a white and her unique on record: 1,200 + 500 + her unique, plus the start and position lines.
+			// A gold, a white and her unique on record: 1,200 + 500 + her unique, before any bonus (the Ace's included).
 			makeVeteran(11, 1, { rank_score: 15000, skills: [{ skill: 501, level: 1 }, { skill: 502, level: 1 }, { skill: 503, level: 3 }] }),
 			makeVeteran(12, 2, { rank_score: 20000 }),
 		]
@@ -662,7 +662,7 @@ describe("the Score check", () => {
 })
 
 describe("a runner's base score", () => {
-	it("adds up her skills on record, with the Ace's bonus, and no start or position lines", async () => {
+	it("adds up her skills on record, no start or position lines, and lists the Ace's bonus with the other bonuses", async () => {
 		veterans = [
 			makeVeteran(11, 1, {
 				skills: [
@@ -679,11 +679,18 @@ describe("a runner's base score", () => {
 		expect(within(panel).getByText("Base score")).toBeInTheDocument()
 		expect(within(panel).getByText("Her Unique").closest("li")).toHaveTextContent("Unique, level 3")
 		expect(within(panel).getByText("Gold skills").closest("li")).toHaveTextContent("1 × 1,200")
-		expect(within(panel).getByText("As the Ace").closest("li")).toHaveTextContent("10% more")
 		// Strong Start and Good Positioning are not listed (Daptrius, 2026-12-19).
 		expect(within(panel).queryByText("Strong Start")).not.toBeInTheDocument()
 		expect(within(panel).queryByText("Good Positioning")).not.toBeInTheDocument()
-		expect(within(panel).getByText("If all activate")).toBeInTheDocument()
+		// "If all activate" is her skills alone, even in the Ace's slot: 2,300 + 1,200 + 500.
+		expect(within(panel).getByText("If all activate")).toHaveTextContent("4,000")
+		// The Ace's 10% is a bonus (2026-12-20): listed with the Support and Opponent Rating
+		// bonuses, never in the base list above the gold band.
+		const aceLine = within(panel).getByText("As the Ace").closest("li")
+		expect(aceLine).toHaveTextContent("10% more")
+		expect(aceLine).toHaveTextContent("+400")
+		expect(aceLine?.closest("ul")).toBe(within(panel).getByText("Support Bonus").closest("ul"))
+		expect(aceLine?.closest("ul")).not.toBe(within(panel).getByText("Gold skills").closest("ul"))
 		// The match's bonuses (owner, 2026-12-16): no match file read on this device yet, and a
 		// Team Rank from the lineup itself.
 		expect(within(panel).getByText("Support Bonus").closest("li")).toHaveTextContent("no match read")

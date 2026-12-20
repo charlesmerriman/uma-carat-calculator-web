@@ -13,10 +13,15 @@
  *   Good Positioning, twice    2,000
  *
  * The site counts the skills only (Daptrius, 2026-12-19): `total` is 15,300
- * here, and the Ace's 10% is taken on that (`ifAllActivate`: 16,830). Whether
- * the start and position lines count is ONE switch below, and every figure
- * that reads an offer (the race page's "Base score", the picker's order and
- * its "on offer here", the Compare window) follows it through `total`.
+ * here, and that is her "If all activate" (`ifAllActivate`) in ANY slot, the
+ * Ace's included. The Ace's 10% (1,530) is a bonus like the match's others:
+ * `offerBonuses` takes it on the same 15,300, and the race page lists it under
+ * "With bonuses" (2026-12-20, a revision to web #696: base figures then read
+ * the same way in every column, and the Ace's share is counted on the base
+ * the way every other bonus is). Whether the start and position lines count
+ * is ONE switch below, and every figure that reads an offer (the race page's
+ * "Base score", the picker's order and its "on offer here", the Compare
+ * window) follows it through `total`.
  *
  * WHERE THE NUMBERS COME FROM. Every figure is a row of the game's score
  * table, which arrives from the API (`rules.scores`), never a constant here.
@@ -145,7 +150,7 @@ export interface SlotOffer {
 	/** The start and position lines every runner can take, counted in `total` only when the switch below says. */
 	start: number
 	position: number
-	/** What every figure reads (`baseScore`): `skillPoints`, plus the start and position lines when the switch says; before her placing and the Ace's bonus. */
+	/** What every figure reads (`baseScore`): `skillPoints`, plus the start and position lines when the switch says; before her placing and every bonus, the Ace's included. */
 	total: number
 	/** Counted, and needs the right day: names. */
 	day: string[]
@@ -177,12 +182,15 @@ export function baseScore(offer: Pick<SlotOffer, "skillPoints" | "start" | "posi
 }
 
 /**
- * "If all activate": her total, plus the Ace's 10% in the Ace's slot. The one
- * figure the race page's gold band, the picker's "on offer here" and the
- * Compare window all show, worked out here so none of them adds it up alone.
+ * "If all activate": her base with every counted skill activating, before ANY
+ * bonus, the Ace's 10% included: the same figure whichever slot she is in, so
+ * two runners' base figures compare directly. The one figure the race page's
+ * gold band, the picker's "on offer here" and the Compare window all show,
+ * read through here so none of them decides alone what it holds. The Ace's
+ * share is `offerBonuses().ace`, listed and added under "With bonuses".
  */
-export function ifAllActivate(rules: TeamTrialsRules, offer: SlotOffer, ace: boolean): number {
-	return offer.total + offerBonuses(rules, offer.total, { ace, support: null, teamRank: null }).ace
+export function ifAllActivate(offer: Pick<SlotOffer, "total">): number {
+	return offer.total
 }
 
 /**

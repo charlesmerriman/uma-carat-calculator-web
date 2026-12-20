@@ -2,8 +2,9 @@
  * Two veterans side by side for one slot: the runner in it now, and one the
  * player picked from the picker ("Compare with ..."). Only what is on record
  * for each: what she adds to Team Rank here, her "If all activate" here (the
- * race page's figure, `ifAllActivate`: the Ace's 10% in the Ace's slot), her
- * unique, and her five stats, boxed with the game's icons.
+ * race page's figure, `ifAllActivate`: her skills before any bonus, the Ace's
+ * 10% included, so it is the same figure in the Ace's slot as in any other),
+ * her unique, and her five stats, boxed with the game's icons.
  *
  * The comparison is the PLAYER'S OWN MOVE. The page never opens it and never
  * says which of the two is better; stats are shown and never judged
@@ -109,7 +110,7 @@ export function CompareWindow({ rules, book, races, place, current, other, skill
 						{row(gates ? "Skills that can fire here" : "Skills on record", (each) =>
 							known(each, (offer) => (gates ? <><b>{offer.counted}</b> of {offer.owned}</> : <b>{offer.counted}</b>))
 						)}
-						{row("If all activate", (each) => known(each, (offer) => <b>{formatPoints(ifAllActivate(rules, offer, place.index === 0))}</b>))}
+						{row("If all activate", (each) => known(each, (offer) => <b>{formatPoints(ifAllActivate(offer))}</b>))}
 						{gates && row("Of those, need the right day", (each) => known(each, (offer) => offer.day.length))}
 						{gates &&
 							row("Cannot fire here", (each) =>

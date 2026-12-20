@@ -2381,8 +2381,10 @@ reader with no switch gets no bar.
   record can score in a slot "if all of it fires" (`total`: her skills, and Strong Start and
   Good Positioning only if `BASE_SCORE_COUNTS_START_AND_POSITION` says), a ceiling and never a
   forecast. Every figure reads `total`, and "If all activate" (the race page's gold band, the
-  picker's "on offer here", the Compare window) is `ifAllActivate`, with the Ace's 10% in the
-  Ace's slot, so one runner shows one figure everywhere. `utils/teamTrialsScoreTable.ts` writes the score table from the API's rows,
+  picker's "on offer here", the Compare window) is `ifAllActivate`, before any bonus, so one
+  runner shows one figure everywhere and the Ace's slot reads like any other. The Ace's 10% is
+  a bonus (`offerBonuses`), listed first under "With bonuses" in the Ace's slot (2026-12-20).
+  `utils/teamTrialsScoreTable.ts` writes the score table from the API's rows,
   so a figure the game changes is changed here by the next rules import.
 - **Skills per slot are an optional input** (`SkillGates`). Until the API reads which slots a
   skill can fire in, every skill on record counts, and the "Skills that cannot fire" group,
@@ -2390,7 +2392,7 @@ reader with no switch gets no bar.
 - **The picker lists veterans by skill points on offer first.** `TrialsPlanner` hands
   `TrialsPicker` its `sorts` ("Skill points on offer in <race>", the default; "Team Rank in
   <race>" is the picker's own and stays the second) and a `cardExtra` line under each card's
-  Team Rank figure ("16,830 on offer here"; "Skills not on record" for a hand entry, which
+  Team Rank figure ("15,300 on offer here"; "Skills not on record" for a hand entry, which
   sorts under everyone with skills). The offers are `ifAllActivate` for the place being picked,
   worked out once when the picker opens.
 - **Compare is the player's own move.** The picker's "Compare with ..." opens `CompareWindow`
