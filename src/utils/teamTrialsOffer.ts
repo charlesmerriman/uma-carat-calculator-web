@@ -13,6 +13,10 @@
  *   Good Positioning, twice    2,000
  *   on offer                  18,300   (and the Ace's own points count 10% more)
  *
+ * The race page's "Base score" lists the skills only (`baseScore`, `goldLine`
+ * below: 15,300 here, the evolved skills on the gold line); `total` keeps the
+ * start and position lines for the Score check and the Compare window.
+ *
  * WHERE THE NUMBERS COME FROM. Every figure is a row of the game's score
  * table, which arrives from the API (`rules.scores`), never a constant here.
  * A "skill fired" row is condition type 8: value 1 is the skill's rarity
@@ -146,6 +150,40 @@ export interface SlotOffer {
 	/** Cannot fire in this slot: left out of every figure above. */
 	locked: LockedSkill[]
 	lockedPoints: number
+}
+
+/**
+ * THE ONE SWITCH for the race page's "Base score" (Daptrius, 2026-12-19;
+ * notes/team-trials-plan-3.md, item 12): Strong Start and Good Positioning
+ * are no longer listed there, and while this is false they leave its total
+ * too, so the total adds up exactly what is listed, and the Ace's 10% and
+ * every bonus under it are taken on her skills alone. He has been asked
+ * whether they should still count; true puts them back in the total (and
+ * under the Ace's share) without listing them.
+ *
+ * Only the race page's panel reads it. `SlotOffer.total` keeps the start and
+ * position lines for everything else that reads it (the Score check, the
+ * Compare window, the picker's order).
+ */
+const BASE_SCORE_COUNTS_START_AND_POSITION = false
+
+/** What the "Base score" panel adds up before the Ace's share: her counted skills, and the start and position lines when the switch above says. */
+export function baseScore(offer: SlotOffer, withStartAndPosition = BASE_SCORE_COUNTS_START_AND_POSITION): number {
+	return offer.skillPoints + (withStartAndPosition ? offer.start + offer.position : 0)
+}
+
+/**
+ * Her gold skills and her evolved ones as ONE line (Daptrius: "combine Gold
+ * and Evo with a footnote for 1 or 2 Evo skills rather than a full separate
+ * row"). An evolved skill is a gold one trained further, and the game's table
+ * prices both at 1,200 today, so the line reads "6 × 1,200". `each` is that
+ * one price, or null when the table prices the two apart (the line then
+ * names both); `points` adds each at its own price either way.
+ */
+export function goldLine(offer: SlotOffer): { count: number; evolved: number; points: number; each: number | null } {
+	const { gold, evolved, each } = offer
+	const one = gold === 0 ? each.evolved : evolved === 0 || each.gold === each.evolved ? each.gold : null
+	return { count: gold + evolved, evolved, points: gold * each.gold + evolved * each.evolved, each: one }
 }
 
 export function slotOffer(

@@ -2,15 +2,27 @@
  * One runner's figures over the account's stored matches, in one race
  * (utils/teamTrialsStats.ts): her match count (the heading), average, best, 75th percentile,
  * median, 25th percentile, lowest (a ladder, top down), her average place, how
- * often her points before bonuses topped her race, and how often each of her
- * skills fired ("4 of 6", over the matches with a replay she carried it in).
+ * often her points before bonuses were the most of the player's runners in
+ * the race ("Your top scorer"; Daptrius couldn't tell what "Top of race"
+ * meant, 2026-12-19), and how often each of her skills fired ("4 of 6", over
+ * the matches with a replay she carried it in).
  * A runner carries 13 to 15 skills, which pushed her deck a screen down on a
  * phone, so the list shows the FIRES_SHOWN most often fired and folds the
  * rest behind "+9", which opens them in place.
  *
+ * A SKILL THAT FIRES IN UNDER HALF her matches is red, its name and its "N
+ * of M" (Daptrius, 2026-12-19; `firesLow` says why one colour and not his
+ * 75/50/25 steps). Text only, never a fill. Under PERCENTILE_FLOOR matches
+ * nothing is red: 1 of 2 is noise. The fold keeps the most often fired, so a
+ * red line is usually under "+9" until it is opened.
+ *
  * A percentile under PERCENTILE_FLOOR matches is a dash: the line stays, so
  * the runners' columns keep their lines level, and a dash says "not yet"
  * without a sentence.
+ *
+ * TWO ROWS OF THE COLUMN'S GRID: the figures (`g-lane__runs`) and the skills
+ * (`g-lane__fired`), so in a row of columns the three "N matches" start on one
+ * line and so do the skill lists (RacePage.tsx, KitRows).
  *
  * Self-contained on purpose. It sat in the slot window first and moved, as it
  * was, to each runner's column on the race page per distance (RacePage.tsx;
@@ -20,12 +32,12 @@
  */
 
 import { useState } from "react"
-import type { RunnerStats, SkillFire } from "../../utils/teamTrialsStats"
+import { firesLow, type RunnerStats, type SkillFire } from "../../utils/teamTrialsStats"
 import { formatPoints } from "../../utils/teamTrialsRating"
 
-function Line({ name, value }: { name: string; value: string }) {
+function Line({ name, value, low }: { name: string; value: string; low?: boolean }) {
 	return (
-		<li>
+		<li data-fire={low ? "low" : undefined}>
 			<span className="g-lines__text">
 				<b>{name}</b>
 			</span>
@@ -52,26 +64,28 @@ export function RunnerStatsLines({ stats, fires }: {
 	const shown = fires && folded ? fires.slice(0, FIRES_SHOWN) : fires
 	return (
 		<>
-			{/* The count is the heading ("8 matches"), so no line repeats it. */}
-			<h3 className="g-sub">{stats ? (stats.matches === 1 ? "1 match" : `${stats.matches} matches`) : "No matches"}</h3>
-			{stats && (
-				<ul className="g-lines g-lines--offer">
-					<Line name="Average" value={formatPoints(stats.average)} />
-					<Line name="Best" value={formatPoints(stats.best)} />
-					<Line name="75th percentile" value={pointsOr(stats.p75)} />
-					<Line name="Median" value={formatPoints(stats.median)} />
-					<Line name="25th percentile" value={pointsOr(stats.p25)} />
-					<Line name="Lowest" value={formatPoints(stats.lowest)} />
-					<Line name="Average place" value={String(stats.averagePlace)} />
-					<Line name="Top of race" value={`${stats.topOfThree} of ${stats.matches}`} />
-				</ul>
-			)}
+			<div className="g-lane__runs">
+				{/* The count is the heading ("8 matches"), so no line repeats it. */}
+				<h3 className="g-sub">{stats ? (stats.matches === 1 ? "1 match" : `${stats.matches} matches`) : "No matches"}</h3>
+				{stats && (
+					<ul className="g-lines g-lines--offer">
+						<Line name="Average" value={formatPoints(stats.average)} />
+						<Line name="Best" value={formatPoints(stats.best)} />
+						<Line name="75th percentile" value={pointsOr(stats.p75)} />
+						<Line name="Median" value={formatPoints(stats.median)} />
+						<Line name="25th percentile" value={pointsOr(stats.p25)} />
+						<Line name="Lowest" value={formatPoints(stats.lowest)} />
+						<Line name="Average place" value={String(stats.averagePlace)} />
+						<Line name="Your top scorer" value={`${stats.topOfThree} of ${stats.matches}`} />
+					</ul>
+				)}
+			</div>
 			{stats && fires && fires.length > 0 && (
-				<>
+				<div className="g-lane__fired">
 					<h3 className="g-sub">Skills fired</h3>
 					<ul className="g-lines g-lines--offer">
 						{shown?.map((row) => (
-							<Line key={row.skill.id} name={row.skill.name} value={`${row.fired} of ${row.of}`} />
+							<Line key={row.skill.id} name={row.skill.name} value={`${row.fired} of ${row.of}`} low={firesLow(row)} />
 						))}
 						{folded && (
 							<li className="g-lines__more">
@@ -81,7 +95,7 @@ export function RunnerStatsLines({ stats, fires }: {
 							</li>
 						)}
 					</ul>
-				</>
+				</div>
 			)}
 		</>
 	)

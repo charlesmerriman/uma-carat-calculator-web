@@ -2360,8 +2360,12 @@ reader with no switch gets no bar.
   `?race=<key>` on the same route, read in `TrialsPlanner` with `useSearchParams` (an unknown key
   is the board). The board PUSHES the page (with the slot in the history state) and the strip of
   races REPLACES, so one Back returns to the board; the page's Board button is Back when it came
-  from the board and a replace on a deep link. Each runner is a column: her sum, strategies,
-  skills on offer, `RunnerStatsLines`, and her deck and parents read only from her game data
+  from the board and a replace on a deep link. Each runner is a column of ten rows of one
+  subgrid (`.g-lane`, `KitRows`), so each block starts on one line across the row: her
+  strategy block, her "Base score" (skills only; whether Strong Start and Good Positioning
+  count is one switch, `BASE_SCORE_COUNTS_START_AND_POSITION` in `teamTrialsOffer.ts`), the
+  bonuses, `RunnerStatsLines` (a skill fired in under half her matches is red, `firesLow`),
+  and her deck and parents read only from her game data
   through the Collection's `TrainingDeck` and `ParentCard`, under `.g-kin`, which points the
   theme's colour tokens at the game's palette. "Ran it before" (`pastRunners`) lists veterans
   with figures in the race who are not running it now; a pin (`services/trialsPinStore.ts`, per
@@ -2373,7 +2377,8 @@ reader with no switch gets no bar.
   two runners of one race on one strategy); each has at most one button, which only opens the
   slot it is about, and a fact has none. No line puts a veteran forward: its test holds that
   with a stronger bench waiting. `utils/teamTrialsOffer.ts` adds up what a veteran's skills on
-  record can score in a slot "if all of it fires" (a race page's "On offer" lines), a ceiling and
+  record can score in a slot "if all of it fires" (`total`, with Strong Start and Good
+  Positioning; a race page's "Base score" is `baseScore`, without them), a ceiling and
   never a forecast. `utils/teamTrialsScoreTable.ts` writes the score table from the API's rows,
   so a figure the game changes is changed here by the next rules import.
 - **Skills per slot are an optional input** (`SkillGates`). Until the API reads which slots a

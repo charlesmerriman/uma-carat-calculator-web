@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { RULES, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { CatalogueSkill } from "../types/pvpTeam"
-import { aceBonus, asksFor, firesIn, offerBonuses, skillPoints, slotOffer, startAndPosition, type SkillGates } from "../utils/teamTrialsOffer"
+import { aceBonus, asksFor, baseScore, firesIn, goldLine, offerBonuses, skillPoints, slotOffer, startAndPosition, type SkillGates } from "../utils/teamTrialsOffer"
 import { trialsRace } from "../utils/teamTrialsRating"
 import { scoreTable } from "../utils/teamTrialsScoreTable"
 
@@ -116,6 +116,48 @@ describe("a skill against a slot", () => {
 		expect(offer.gold).toBe(2)
 		expect(offer.day).toEqual(["Skill 4"])
 		expect(offer.skillPoints).toBe(2400)
+	})
+})
+
+/**
+ * The race page's "Base score" (Daptrius, 2026-12-19; notes/team-trials-plan-3.md, item 12):
+ * Strong Start and Good Positioning are not listed, and by default leave its total too, so
+ * the total is what the list adds up. One switch puts them back; both settings are pinned here.
+ */
+describe("baseScore", () => {
+	const offer = slotOffer(RULES, owns([1, 2, 3, 4, 5, ...Array.from({ length: 16 }, (_, index) => 6 + index)], 5), medium, "pace", SKILLS)
+	if (offer === "unknown") throw new Error("expected an offer")
+
+	it("is her skills alone by default, what the list shows", () => {
+		// 2,500 + 4 x 1,200 + 16 x 500.
+		expect(baseScore(offer)).toBe(15300)
+		// The Ace's 10% is taken on it: 1,530.
+		expect(offerBonuses(RULES, baseScore(offer), { ace: true, support: null, teamRank: null }).ace).toBe(1530)
+	})
+
+	it("adds the start and position lines back when the switch says", () => {
+		expect(baseScore(offer, true)).toBe(18300)
+		expect(baseScore(offer, true)).toBe(offer.total)
+		expect(offerBonuses(RULES, baseScore(offer, true), { ace: true, support: null, teamRank: null }).ace).toBe(1830)
+	})
+})
+
+describe("goldLine", () => {
+	it("counts evolved skills with the gold ones, at one price when the table gives both the same", () => {
+		const offer = slotOffer(RULES, owns([2, 3, 30]), medium, "pace", SKILLS)
+		if (offer === "unknown") throw new Error("expected an offer")
+		expect(goldLine(offer)).toEqual({ count: 3, evolved: 1, points: 3600, each: 1200 })
+	})
+
+	it("adds each at its own price, and names no single price, when the table prices them apart", () => {
+		const rules = { ...RULES, scores: RULES.scores.map((line) => (line.condition_type === 8 && line.condition_value_1 === 6 ? { ...line, score: 1500 } : line)) }
+		const offer = slotOffer(rules, owns([2, 3, 30]), medium, "pace", SKILLS)
+		if (offer === "unknown") throw new Error("expected an offer")
+		expect(goldLine(offer)).toEqual({ count: 3, evolved: 1, points: 2 * 1200 + 1500, each: null })
+		// Evolved alone: their own price.
+		const only = slotOffer(rules, owns([30]), medium, "pace", SKILLS)
+		if (only === "unknown") throw new Error("expected an offer")
+		expect(goldLine(only)).toEqual({ count: 1, evolved: 1, points: 1500, each: 1500 })
 	})
 })
 

@@ -425,7 +425,7 @@ describe("match averages on the board", () => {
 		expect(line("Best")).toHaveTextContent("50,000")
 		expect(line("Lowest")).toHaveTextContent("40,000")
 		expect(line("Average place")).toHaveTextContent("2")
-		expect(line("Top of race")).toHaveTextContent("2 of 2")
+		expect(line("Your top scorer")).toHaveTextContent("2 of 2")
 		// Two matches is under the percentiles' floor: a dash, no sentence.
 		expect(line("75th percentile")).toHaveTextContent("–")
 		expect(line("25th percentile")).toHaveTextContent("–")
