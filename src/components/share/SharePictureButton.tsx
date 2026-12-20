@@ -32,6 +32,11 @@ const REDRAW_DELAY_MS = 250
  *
  * The picture is mounted off screen only while the panel is open, so there's
  * no hidden copy of it in the page the rest of the time, and nothing is drawn.
+ * A caller whose picture needs data it reads only for the picture (the Team
+ * Trials lineup's stored matches) starts the read from `onOpenChange`, has
+ * `picture` return null until the data is in, and puts the data's state in
+ * `optionsKey`: nothing is drawn while there is no picture, so the panel says
+ * it is making one, and the data's arrival redraws it.
  *
  * Drawing is the expensive part (the browser lays the whole poster out again
  * and paints it at twice its size), so a redraw waits REDRAW_DELAY_MS for the
@@ -49,9 +54,10 @@ const REDRAW_DELAY_MS = 250
  * ends before the panel does. The portal renders only after a click, never
  * during the prerender.
  */
-export function SharePictureButton({ picture, options, optionsKey, filename, shareTitle, blurb, buttonClassName, className = "" }: {
+export function SharePictureButton({ picture, options, optionsKey, filename, shareTitle, blurb, buttonClassName, className = "", onOpenChange }: {
 	/** The picture, drawn off screen while the panel is open. `now` is fixed
-	 *  when the panel opens, so the picture's date and the file's agree. */
+	 *  when the panel opens, so the picture's date and the file's agree.
+	 *  Null draws nothing yet (the header). */
 	picture: (now: Date) => ReactNode
 	/** The caller's checkboxes, drawn in the panel above the actions. */
 	options: ReactNode
@@ -68,6 +74,8 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 	buttonClassName: string
 	/** The wrapper's placement in its row. */
 	className?: string
+	/** Told when the panel opens and closes. */
+	onOpenChange?: (open: boolean) => void
 }) {
 	const [open, setOpen] = useState(false)
 	const [now, setNow] = useState(() => new Date())
@@ -90,6 +98,10 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 	const cache = useRef<DrawCache>(newDrawCache())
 
 	const ready = drawn !== null && drawn.optionsKey === optionsKey
+
+	useEffect(() => {
+		onOpenChange?.(open)
+	}, [open, onOpenChange])
 
 	// Make the picture once it is in the page: on opening, and whenever an
 	// option changes while open.
