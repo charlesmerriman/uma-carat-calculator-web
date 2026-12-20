@@ -159,12 +159,12 @@ export interface SlotOffer {
  * notes/team-trials-plan-3.md, item 12): Strong Start and Good Positioning
  * are no longer listed on the race page, and while this is false they leave
  * every total too, so a total adds up exactly what is listed, and the Ace's
- * 10% and every bonus are taken on her skills alone. He has been asked
- * whether they should still count; true puts them back in every total (and
- * under the Ace's share) without listing them.
+ * 10% and every bonus are taken on her skills alone. He confirmed it on
+ * 2026-12-20 ("They should be removed from the total"); true would put them
+ * back in every total (and under the Ace's share) without listing them.
  *
  * `slotOffer` applies it once, to `total`, and everything reads `total`
- * (owner, 2026-12-20: one figure everywhere), so the race page, the picker
+ * (one figure everywhere, decided 2026-12-20), so the race page, the picker
  * and the Compare window never disagree about one runner. The Score check's
  * "What scores in a race" table still lists both lines: it describes the
  * game, not her offer.
