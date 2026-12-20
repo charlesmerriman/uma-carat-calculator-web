@@ -83,7 +83,6 @@ import {
 	formatRate,
 	fullyPlaced,
 	isPastDay,
-	lossReasonLabel,
 	lossReasons,
 	nextRaceToPlace,
 	lineupFromTeam,
@@ -2530,12 +2529,14 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 												{`Average place ${(placed.total / placed.placed).toFixed(1)} · top 3 in ${placed.top3} of ${placed.placed}`}
 											</div>
 										)}
-										{/* From replays only: the game's reason, per race she lost (mock 04). */}
+										{/* From replays only: the game's reason, per race she lost (mock 04). Only
+										    the reasons with a confirmed label count (utils/pvpRuns.ts), so a
+										    runner whose codes are all unlabelled has no line. */}
 										{(reasons.get(key)?.length ?? 0) > 0 && (
 											<div className="text-[11px] text-gray-400 sm:text-xs">
 												Why she lost:{" "}
 												<span className="font-semibold text-gray-200">
-													{reasons.get(key)?.map(({ code, count }) => `${lossReasonLabel(code)} ${count}`).join(", ")}
+													{reasons.get(key)?.map(({ label, count }) => `${label} ${count}`).join(", ")}
 												</span>
 											</div>
 										)}

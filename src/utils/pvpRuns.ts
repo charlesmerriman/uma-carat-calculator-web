@@ -440,45 +440,55 @@ function raceOrder(run: Pick<PvpRun, "stage" | "day" | "ticket">, race: number):
 
 /**
  * The game's loss reasons in words, only where someone has checked the game
- * says the same (notes/cm-runs-plan-2.md, "Loss reasons"). The owner's CM 22
+ * means the same (notes/cm-runs-plan-2.md, "Loss reasons"). The owner's CM 22
  * replays showed the two aptitude codes on exactly the runners with a G on
- * dirt and an E at a mile. Every other code shows as the game's own word
- * until it's confirmed: a relabel is this map, never a migration.
+ * dirt and an E at a mile.
+ *
+ * ONLY THESE ARE SHOWN (owner, 2026-12-20). Every other code is still stored
+ * per runner just as the replay wrote it (`PvpRunRacePlace.loss_reason`), but
+ * nobody can say what it means, so the site hides it until it's confirmed:
+ * never the raw code, never a guessed word. Confirming one later is one entry
+ * here, and it then shows for every replay already imported; no migration,
+ * no API change.
+ *
+ * A Map, not an object literal, so a code can never match an inherited
+ * property name.
  */
-const LOSS_REASON_LABELS: Record<string, string> = {
-	ProperGround: "Ground aptitude",
-	ProperDistance: "Distance aptitude",
-}
-
-export function lossReasonLabel(code: string): string {
-	return LOSS_REASON_LABELS[code] ?? code
-}
+const LOSS_REASON_LABELS = new Map<string, string>([
+	["ProperGround", "Ground aptitude"],
+	["ProperDistance", "Distance aptitude"],
+])
 
 /**
- * Each uma and veteran's loss reasons (from replays), keyed `uma:veteran`
- * like placeTallies, most first. "Win", "Lose" and blank say nothing about
- * why, so they're left out.
+ * Each uma and veteran's loss reasons (from replays) in words, keyed
+ * `uma:veteran` like placeTallies, most first. Only a code with a label
+ * counts: "Win", "Lose" and blank say nothing about why and have none, and an
+ * unconfirmed code is hidden (above). An uma with no labelled reason gets no
+ * entry, so her "Why she lost" line isn't drawn.
+ *
+ * Counted by label, so two codes ever given the same words add up to one
+ * entry instead of showing it twice.
  */
-export function lossReasons(runs: Array<Pick<PvpRun, "races" | "runners">>): Map<string, Array<{ code: string; count: number }>> {
+export function lossReasons(runs: Array<Pick<PvpRun, "races" | "runners">>): Map<string, Array<{ label: string; count: number }>> {
 	const counts = new Map<string, Map<string, number>>()
 	for (const run of runs) {
 		for (const race of run.races) {
 			for (const place of race.places ?? []) {
-				const code = place.loss_reason ?? ""
-				if (!code || code === "Win" || code === "Lose") continue
+				const label = LOSS_REASON_LABELS.get(place.loss_reason ?? "")
+				if (!label) continue
 				const runner = run.runners.find((candidate) => candidate.position === place.position)
 				if (!runner) continue
 				const key = `${runner.uma}:${runner.trained_uma ?? ""}`
-				const byCode = counts.get(key) ?? new Map<string, number>()
-				byCode.set(code, (byCode.get(code) ?? 0) + 1)
-				counts.set(key, byCode)
+				const byLabel = counts.get(key) ?? new Map<string, number>()
+				byLabel.set(label, (byLabel.get(label) ?? 0) + 1)
+				counts.set(key, byLabel)
 			}
 		}
 	}
 	return new Map(
-		[...counts.entries()].map(([key, byCode]) => [
+		[...counts.entries()].map(([key, byLabel]) => [
 			key,
-			[...byCode.entries()].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([code, count]) => ({ code, count })),
+			[...byLabel.entries()].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([label, count]) => ({ label, count })),
 		])
 	)
 }
