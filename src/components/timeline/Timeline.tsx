@@ -253,8 +253,8 @@ function raceFilterKind(filter: EventFilter): RaceEvent["event_type"] | null {
 }
 
 /**
- * The filter, kept for the tab so it survives a trip to another page (Daptrius,
- * 2026-10-22: "Filter selection should persist after changing pages"). The
+ * The filter, kept for the tab so it survives a trip to another page (the team,
+ * 2026-10-22: the filter should stay set across pages). The
  * route unmounts on every navigation, the same problem the page index has, and
  * `sessionStorage` for the same reason: it's "what I'm looking at in this tab".
  *
@@ -1011,7 +1011,7 @@ export const Timeline = () => {
 
 	/**
 	 * "Reset filters": the search box and the filter back to the whole list in
-	 * one go, like the Encyclopedia's button (Daptrius, 2026-11-25). Shown only
+	 * one go, like the Encyclopedia's button (the team, 2026-11-25). Shown only
 	 * while either is set, read from `activeFilter` so a stored filter the data
 	 * no longer offers doesn't show a button that does nothing.
 	 *

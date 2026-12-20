@@ -475,7 +475,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 						/>
 
 						{/* Pinned under the event band (from md) or the navbar (phone) while the page scrolls, so the views stay one tap away
-						    (Daptrius, 2026-10-22). Opaque, or the page shows through. */}
+						    (the team, 2026-10-22). Opaque, or the page shows through. */}
 						<div ref={tabsRef} className="sticky top-(--pvp-tabs-top,0px) z-20 bg-gray-900">
 							<ViewTabs view={view} reader={reader} league={event.event_type !== "champions_meeting"} onChange={(next) => setParam(VIEW_PARAM, next === "recommendations" ? null : next)} />
 						</div>
@@ -712,7 +712,7 @@ function ViewTabs({ view, reader, league, onChange }: { view: PvpView; reader: R
 /**
  * "Champions Meeting 20 Sagittarius Cup (2026/10/10)". No mark for "has a
  * guide" any more: the star sat in front of CM and LoH alike and read as the
- * event's kind (Daptrius, board "PvP by Scenario", 2026-12-08).
+ * event's kind (team board "PvP by Scenario", 2026-12-08).
  */
 function optionLabel(event: RaceEvent): string {
 	return `${event.name} (${formatDate(event.start_date)})`
@@ -721,7 +721,7 @@ function optionLabel(event: RaceEvent): string {
 /**
  * Previous, the event, Next, and the past-events toggle. From `md` up it is
  * pinned to the top of the scroller (desktop shell) or under the navbar while
- * the page scrolls, opaque so the page doesn't show through (Daptrius asked,
+ * the page scrolls, opaque so the page doesn't show through (the team asked,
  * the owner chose desktop only, 2026-11-25). On a phone it scrolls away
  * (hooks/usePvpStickyOffsets.ts).
  */
@@ -756,7 +756,7 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 			    site's logo, and Previous / the event / Next centred, the right column
 			    empty to balance them. The toggle sat right beside Previous for a
 			    while, and a reader stepping back through events kept clicking it
-			    instead (Daptrius, 2026-11-04). Stacked on a phone, toggle first.
+			    instead (a tester, 2026-11-04). Stacked on a phone, toggle first.
 			    The picker is 24rem, wide enough for the longest event's name and
 			    date. On a tablet (md to lg) that leaves no room for the buttons'
 			    words, so Previous and Next show their arrows alone and the toggle

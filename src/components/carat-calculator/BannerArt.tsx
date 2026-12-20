@@ -76,7 +76,7 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 	// row with 6 px of padding leaves 76): a card at the full 76. An uma is
 	// smaller and sits lower, because her layered ears rise a sixth of the
 	// tile above it and must stay inside the row's border: at 72 px, centred,
-	// they crossed it (Daptrius, 2026-11-20). At 68 px, pushed 4 px down by
+	// they crossed it (a tester, 2026-11-20). At 68 px, pushed 4 px down by
 	// mt-2 (a centred item's margin moves it half its size), her frame ends
 	// at the padding's bottom and her ear tips sit about 3 px inside the top
 	// border. Two umas, 68 + 6 + 68, fit the 152 px cell.

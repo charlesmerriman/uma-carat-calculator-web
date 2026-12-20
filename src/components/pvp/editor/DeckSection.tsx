@@ -287,7 +287,7 @@ function SlotEditor({ deckIndex, slot, rows, isBorrow, onPick }: {
 				<button type="button" className={SMALL_BUTTON} onClick={() => onPick(0)} title={main?.support_card ? "Change the card" : "Pick a card"}>
 					{main?.support_card ? "Change" : "Card"}
 				</button>
-				{/* A filled slot always shows its note field (Daptrius, 2026-11-24:
+				{/* A filled slot always shows its note field (the team, 2026-11-24:
 				    notes hidden behind a button were missed). Only an empty slot
 				    keeps the button, to start a note-only slot ("or any speed")
 				    without a field under every blank slot. */}

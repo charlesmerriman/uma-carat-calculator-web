@@ -12,7 +12,7 @@
  *   Strong Start               1,000
  *   Good Positioning, twice    2,000
  *
- * The site counts the skills only (Daptrius, 2026-12-19): `total` is 15,300
+ * The site counts the skills only (the team, 2026-12-19): `total` is 15,300
  * here, and that is her "If all activate" (`ifAllActivate`) in ANY slot, the
  * Ace's included. The Ace's 10% (1,530) is a bonus like the match's others:
  * `offerBonuses` takes it on the same 15,300, and the race page lists it under
@@ -160,12 +160,12 @@ export interface SlotOffer {
 }
 
 /**
- * THE ONE SWITCH for what an offer counts (Daptrius, 2026-12-19;
+ * THE ONE SWITCH for what an offer counts (the team, 2026-12-19;
  * notes/team-trials-plan-3.md, item 12): Strong Start and Good Positioning
  * are no longer listed on the race page, and while this is false they leave
  * every total too, so a total adds up exactly what is listed, and the Ace's
- * 10% and every bonus are taken on her skills alone. He confirmed it on
- * 2026-12-20 ("They should be removed from the total"); true would put them
+ * 10% and every bonus are taken on her skills alone. The team confirmed it on
+ * 2026-12-20 (they leave the total); true would put them
  * back in every total (and under the Ace's share) without listing them.
  *
  * `slotOffer` applies it once, to `total`, and everything reads `total`
@@ -194,9 +194,9 @@ export function ifAllActivate(offer: Pick<SlotOffer, "total">): number {
 }
 
 /**
- * Her gold skills and her evolved ones as ONE line (Daptrius: "combine Gold
- * and Evo with a footnote for 1 or 2 Evo skills rather than a full separate
- * row"). An evolved skill is a gold one trained further, and the game's table
+ * Her gold skills and her evolved ones as ONE line (the team: one line for
+ * both, with a footnote for the one or two evolved skills, no row of their
+ * own). An evolved skill is a gold one trained further, and the game's table
  * prices both at 1,200 today, so the line reads "6 × 1,200". `each` is that
  * one price, or null when the table prices the two apart (the line then
  * names both); `points` adds each at its own price either way.
@@ -270,7 +270,7 @@ export function slotOffer(
  * Streak bonuses (2% to 5%) are left out: they depend on the order of a
  * match's wins.
  *
- * Worked example, Daptrius's Ace from the release screenshot (19,200 base,
+ * Worked example, a tester's Ace from the release screenshot (19,200 base,
  * support 2941, Team Rank 323,170):
  *
  *   base                     19,200

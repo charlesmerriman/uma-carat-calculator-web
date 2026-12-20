@@ -73,7 +73,7 @@ describe("the umas listed under a gap", () => {
 		makeUma(1), makeUma(2), makeUma(3),
 		// Dirt A and Mile B: listed by Dirt alone, where both letters were required before.
 		makeUma(4, { name: "Dirt Only", apt: { ...ALL_A, mile: B } }),
-		// Mile A and Dirt G: a mile uma that needs her surface raised (Daptrius: "aptitude modification").
+		// Mile A and Dirt G: a mile uma that needs her surface raised (the team's case for raising an aptitude).
 		makeUma(5, { name: "Mile Only", apt: { ...ALL_A, dirt: 1 } }),
 		// Two outfits of one character: the better letter stands for her.
 		makeUma(6, { name: "Twin", character_id: 2006, apt: { ...ALL_A, dirt: B } }),

@@ -1,9 +1,9 @@
 /**
  * A Team Trials plan's support cards, as the card picker shows them
- * (notes/team-trials-plan-3.md, items 4 and 5, Daptrius 2026-12-18).
+ * (notes/team-trials-plan-3.md, items 4 and 5, the team 2026-12-18).
  *
- * GOLD SKILLS (item 5): "what gold skills a card can provide ... one of the
- * most important parts of card selection for TT". Read from the catalogue's
+ * GOLD SKILLS (item 5): the gold skills a card gives, among the things that
+ * matter most when picking cards for Team Trials. Read from the catalogue's
  * own links (GET /pvp-catalogue: `support_cards[].skills`, hints and events
  * alike) and the skill's rarity, never from a name. The catalogue sends links
  * only for cards out on Global, and only skills on Global (its header says
@@ -40,10 +40,10 @@ export function cardGolds(card: Pick<CatalogueSupportCard, "skills">, skillsById
 // ── Which cards the picker lists (item 4) ────────────────────────────────────
 
 /**
- * The card picker's release filter (Daptrius: "Global only cards/cards that
- * release at the same time or before the selected uma/all"), narrowest
+ * The card picker's release filter (the team's three choices: out on
+ * Global, out no later than the picked uma, or all), narrowest
  * first. Each choice holds the one before it. Not the uma list's
- * GlobalFilter: his middle choice here is her date, not the next six months.
+ * GlobalFilter: the middle choice here is her date, not the next six months.
  */
 export type CardReleaseFilter = "global" | "hers" | "all"
 

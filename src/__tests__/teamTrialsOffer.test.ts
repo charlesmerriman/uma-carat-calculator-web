@@ -57,7 +57,7 @@ describe("slotOffer", () => {
 		expect(offer.unique).toEqual({ name: "Triumphant Pulse", level: 5, points: 2500 })
 		expect([offer.gold, offer.white, offer.evolved]).toEqual([4, 16, 0])
 		// 2,500 + 4,800 + 8,000. The plan's 18,300 added Strong Start and the two Good
-		// Positioning lines; the total leaves them out now (Daptrius, 2026-12-19), see baseScore.
+		// Positioning lines; the total leaves them out now (the team, 2026-12-19), see baseScore.
 		expect(offer.skillPoints).toBe(15300)
 		expect([offer.start, offer.position]).toEqual([1000, 2000])
 		expect(offer.total).toBe(15300)
@@ -122,7 +122,7 @@ describe("a skill against a slot", () => {
 })
 
 /**
- * What an offer counts (Daptrius, 2026-12-19; notes/team-trials-plan-3.md, item 12): Strong
+ * What an offer counts (the team, 2026-12-19; notes/team-trials-plan-3.md, item 12): Strong
  * Start and Good Positioning are not listed on the race page, and by default leave every total
  * too, so a total is what the list adds up. One switch puts them back; both settings are pinned
  * here. Every figure reads `total` (owner, 2026-12-20: one figure everywhere).
@@ -214,8 +214,8 @@ describe("scoreTable", () => {
 
 /**
  * The match's bonuses on a slot's offer (owner, 2026-12-16; notes/team-trials-plan-2.md,
- * PR 6). The worked example is Daptrius's Ace from his screenshot of the release: 19,200
- * on offer, his match file's support bonus (2941) and his Team Rank worked back from that
+ * PR 6). The worked example is a tester's Ace from their screenshot of the release: 19,200
+ * on offer, their match file's support bonus (2941) and their Team Rank worked back from that
  * match (about 323,170).
  */
 describe("offerBonuses", () => {

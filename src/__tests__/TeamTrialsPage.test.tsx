@@ -679,7 +679,7 @@ describe("a runner's base score", () => {
 		expect(within(panel).getByText("Base score")).toBeInTheDocument()
 		expect(within(panel).getByText("Her Unique").closest("li")).toHaveTextContent("Unique, level 3")
 		expect(within(panel).getByText("Gold skills").closest("li")).toHaveTextContent("1 × 1,200")
-		// Strong Start and Good Positioning are not listed (Daptrius, 2026-12-19).
+		// Strong Start and Good Positioning are not listed (the team, 2026-12-19).
 		expect(within(panel).queryByText("Strong Start")).not.toBeInTheDocument()
 		expect(within(panel).queryByText("Good Positioning")).not.toBeInTheDocument()
 		// "If all activate" is her skills alone, even in the Ace's slot: 2,300 + 1,200 + 500.

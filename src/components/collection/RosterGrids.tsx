@@ -625,7 +625,7 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 				className={`relative block w-full rounded-md transition ${open ? "ring-2 ring-brand ring-offset-2 ring-offset-gray-900" : ""}`}
 			>
 				{/* An owned card wears the game's limit-break diamonds, bottom left
-				    (Daptrius's overlays, owner 2026-11-02); the words are for a
+				    (the team's overlays, owner 2026-11-02); the words are for a
 				    screen reader. A card not owned is greyed, with no diamonds. */}
 				<FramedCard
 					card={card}

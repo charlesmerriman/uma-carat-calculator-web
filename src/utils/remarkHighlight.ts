@@ -67,7 +67,7 @@ function splitMentions(text: string): NotePiece[] {
 
 /**
  * What follows a skill that the guide means as "this skill, from the Scenario
- * Link" (Daptrius, 2026-10-17): a chain of "& ..." clauses that includes
+ * Link" (the team, 2026-10-17): a chain of "& ..." clauses that includes
  * "Scenario Link". The live guides write it three ways, all matched:
  *   ==[[See Ya Later!]] & Scenario Link==
  *   [[See Ya Later!]] ==& Scenario Link==

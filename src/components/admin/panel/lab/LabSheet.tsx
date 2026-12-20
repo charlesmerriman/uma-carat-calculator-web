@@ -391,7 +391,7 @@ const SheetBody = ({ table, labels, names, asOf, picker, section }: BodyProps) =
 						<div className="lab-columns__list" role="group" aria-label="Columns shown">
 							{/* Name is the grid's frozen column (it opens the record), so it
 							    stays on screen; this leaves it out of the copy and the CSV,
-							    for a clean "ƒ Starts, ƒ Ends" paste (Daptrius, 2026-12-04). */}
+							    for a clean "ƒ Starts, ƒ Ends" paste (the team, 2026-12-04). */}
 							{/* Not just "Name": a table with a `name` field lists that as Name below. */}
 							<label title="The grid always shows it. Untick to leave it out of Copy for Sheets and the CSV.">
 								<input type="checkbox" checked={copyName} onChange={(event) => setCopyName(event.target.checked)} />

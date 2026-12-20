@@ -59,7 +59,7 @@ export function formatDate(dateStr: string | null | undefined): string {
  * An API date as `YYYY-MM-DD` (with `withTime`, `YYYY-MM-DD HH:MM` on a
  * 24-hour clock): the form Google Sheets reads as a date in every locale.
  * Only for text written OUT to a spreadsheet (the Lab's Copy for Sheets and
- * CSV download, Daptrius 2026-12-04); the screen keeps `formatDate`. Same day
+ * CSV download, the team 2026-12-04); the screen keeps `formatDate`. Same day
  * and zone as `formatDate`, so a paste names the day the grid showed.
  */
 export function formatSheetsDate(dateStr: string | null | undefined, withTime = false): string {

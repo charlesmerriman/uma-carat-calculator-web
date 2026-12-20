@@ -34,7 +34,7 @@ import {
 	type ColourFilter, type SkillTag, type TagMatch, type TypeFilter,
 } from "../../utils/skillSearch"
 
-/** The Skills list's sorts: a skill has no release date of its own, but has a cost (Daptrius, 2026-11-17). */
+/** The Skills list's sorts: a skill has no release date of its own, but has a cost (the team, 2026-11-17). */
 type SkillSortOrder = "name" | "game_id" | "cost"
 const SKILL_SORT_OPTIONS: { value: SkillSortOrder; label: string }[] = [
 	{ value: "name", label: "Name" },
@@ -44,7 +44,7 @@ const SKILL_SORT_OPTIONS: { value: SkillSortOrder; label: string }[] = [
 
 const PAGE = 60
 
-// "Match": a skill must carry every picked condition and effect, or any one is enough (Daptrius's list, item 2).
+// "Match": a skill must carry every picked condition and effect, or any one is enough (the team's list, item 2).
 const MATCH_OPTIONS: { value: TagMatch; label: string }[] = [
 	{ value: "all", label: "All of them" },
 	{ value: "any", label: "Any of them" },
@@ -65,7 +65,7 @@ const COLOUR_DOTS: Partial<Record<ColourFilter, string>> = {
 const COLOUR_OPTIONS = COLOUR_FILTERS.map((option) => ({ ...option, dot: COLOUR_DOTS[option.value] }))
 // The chip row draws "All" itself. No "Unique" chip: the Color filter already
 // has Unique, Inherited and Evolved, and the type only caught the skills the
-// game data gives no icon (Daptrius, 2026-11-13). The type stays in
+// game data gives no icon (the team, 2026-11-13). The type stays in
 // TYPE_FILTERS so a row still has its word.
 const TYPE_OPTIONS = TYPE_FILTERS.filter(({ value }) => value !== "all" && value !== "unique")
 // Every value the Type filter can hold: the chips and their sub-types' chips.
@@ -135,7 +135,7 @@ const SkillsPageBody = () => {
 		if (sort === "cost") return sortByValue(found, (row) => row.cost ?? null, reversed)
 		// By name, the client's own order (utils/nameOrder.ts), never the API's:
 		// production's database skipped a leading "#" or "…" while the headings
-		// didn't, so every such name split its letter in two (Daptrius, 2026-11-25).
+		// didn't, so every such name split its letter in two (a tester, 2026-11-25).
 		// The sort is stable, so a unique and its inherited copy keep the API's id order.
 		return sortList(found, sort, undefined, reversed)
 	}, [list, query, colours, where, types, tagPicks, match, sort, reversed])
@@ -179,7 +179,7 @@ const SkillsPageBody = () => {
 				count={list.status === "ready" && <Count>{countLine(rows.length, "skill", "skills")}</Count>}
 				settings={<Chips label="Where" options={WHERE_FILTERS} value={where} onChange={setWhere} />}
 			>
-				{/* American spelling on screen (Daptrius, 2026-11-13); the code keeps "colour". */}
+				{/* American spelling on screen (the team, 2026-11-13); the code keeps "colour". */}
 				<PickChips label="Color" options={COLOUR_OPTIONS} picks={colours} onChange={setColours} />
 				{/* The Type chips are the types; each picked type with sub-types (the
 				    greens, the debuffs) opens a row of its own under them. */}
@@ -220,7 +220,7 @@ const SkillsPageBody = () => {
 					)
 				})}
 				{/* When it fires, the race it asks for and what it does: folded away until
-				    asked for, since most visits only search (Daptrius's list, item 2). */}
+				    asked for, since most visits only search (the team's list, item 2). */}
 				<div role="group" aria-label="Conditions and effects" className="enc-filter">
 					<span className="enc-filter__label" aria-hidden="true">More</span>
 					<div className="enc-filter__chips">

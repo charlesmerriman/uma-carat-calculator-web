@@ -18,7 +18,7 @@ import { SELECTORS_CAMPAIGN_PARAM } from "../utils/selectorsFocus"
  *
  * The rule: back and forward return you to where that history entry was left,
  * and a page you've already been on keeps your place when you come back to it
- * by a link (Daptrius, 2026-10-30: "scroll position on all pages"). A link that
+ * by a link (the team, 2026-10-30: keep the scroll position on every page). A link that
  * names something else on the page (another event, a deep link) starts fresh, at
  * the top or its target, and so does a page you haven't seen. A reload forgets
  * it all, which is the quick way back to the top.

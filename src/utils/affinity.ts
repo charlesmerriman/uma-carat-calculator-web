@@ -11,12 +11,12 @@
  *                 trainee + parent, for each parent;
  *                 trainee + parent + that parent's own parent, for each of
  *                 the four grandparents. A grandparent of the trainee's own
- *                 character scores 0 here (CONFIRMED, Daptrius 2026-12-17;
+ *                 character scores 0 here (CONFIRMED, our game-data expert 2026-12-17;
  *                 her sparks still pass down);
  *                 parent + parent (CONFIRMED, the JP breakdown screen).
  *   shared G1s  3 points for each G1 both of two legacies won (CONFIRMED by
  *               the guide): G1 only, never a G2, G3 or title (CONFIRMED,
- *               Daptrius); each race once however many times or venues
+ *               our game-data expert); each race once however many times or venues
  *               (CONFIRMED: the saddle's `group`). The pairs:
  *                 parent + parent (CONFIRMED by the guide);
  *                 a parent + her own parent, four pairs (CONFIRMED, the
@@ -232,7 +232,7 @@ export const UNKNOWN_PARENT: AffinityParent = { chara: null, wins: null, grandpa
 /**
  * The affinity with `candidate` as the parent at `position` and `other` in
  * the other place (UNKNOWN_PARENT when it is empty). The parent picker shows
- * it on each candidate (Daptrius, 2026-12-18, plan-3 item 7).
+ * it on each candidate (the team, 2026-12-18, plan-3 item 7).
  */
 export function affinityWith(
 	book: AffinityBook,

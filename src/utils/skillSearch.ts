@@ -9,7 +9,7 @@ import { WHITE_SKILL_RARITY, skillColour } from "./pvpGuide"
 import { skillMatches, skillSearchWords } from "./skillList"
 
 // "inherited" is a unique's copy a parent passes on: white by colour, but its
-// own filter and out of White (Daptrius's list, item 10).
+// own filter and out of White (the team's list, item 10).
 export type ColourFilter = "white" | "gold" | "unique" | "inherited" | "evolved"
 export type WhereFilter = "all" | SkillAvailability
 
@@ -23,14 +23,14 @@ export const COLOUR_FILTERS: { value: ColourFilter; label: string }[] = [
 ]
 
 /**
- * The Type filter (Daptrius's list, item 1): the API's `type` (backend
+ * The Type filter (the team's list, item 1): the API's `type` (backend
  * skill_types.py, where the grouping and its evidence are). A type is an icon
- * family; two of them have SUB-TYPES, because Daptrius asked for the greens
- * and the debuffs split up (board, 2026-11-12: "each family has common
- * effects, some of which are desired, others not"). A sub-type's key is its
+ * family; two of them have SUB-TYPES, because the team asked for the greens
+ * and the debuffs split up (board, 2026-11-12: each family mixes effects a
+ * player wants with ones they don't). A sub-type's key is its
  * parent's plus a suffix ("stat_speed"), so picking the parent keeps every
  * one of them. "Current speed" is a type of its own, split out of Speed at
- * his suggestion. The names are his to confirm before the release.
+ * the team's suggestion. The names are the team's to confirm before the release.
  *
  * A filter value is "all", a type's key or a sub-type's key.
  */
@@ -93,7 +93,7 @@ export function typeMatches(rowType: string | undefined, filter: TypeFilter): bo
 }
 
 // ── Several types at once (board "Allow Encyclopedia Filtering to select
-//    multiple items", 2026-11-17: "speed and wit skills, but not guts") ──────
+//    multiple items", 2026-11-17: Speed and Wit skills, say, without Guts) ──────
 //
 // The picks are a list of type keys and sub-type keys. A type picked whole is
 // its own key ("stat"); narrowed, it is its sub-types' keys instead
@@ -162,11 +162,11 @@ export const WHERE_FILTERS: { value: WhereFilter; label: string }[] = [
 
 /**
  * The rows that match the query by any name, the id, or the uma a unique or
- * an evolution belongs to (`owners`, Daptrius's item 11: "Special Week" finds
+ * an evolution belongs to (`owners`, the team's item 11: "Special Week" finds
  * Shooting Star), then the filters. Rows keep the API's order (by name).
  */
 /**
- * The condition and effect filters (Daptrius's list, item 2): the chips, by
+ * The condition and effect filters (the team's list, item 2): the chips, by
  * the API's tag keys (backend skill_tags.py, which reads them off the game's
  * code). A strategy, distance or surface chip finds skills that ASK for it.
  */

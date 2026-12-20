@@ -228,7 +228,7 @@ export function KindPill({ kind }: { kind: string }) {
 /**
  * The other versions of a skill (white, gold, evolved), each with its colour
  * as a pill and its description. Nothing when it has none. No heading: an
- * "Also as" heading read as unclear (Daptrius, 2026-10-17); the pills say
+ * "Also as" heading read as unclear (the team, 2026-10-17); the pills say
  * what the list is.
  */
 function SkillVersions({ skill }: { skill: PvpSkillRef }) {

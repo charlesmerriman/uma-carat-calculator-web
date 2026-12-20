@@ -72,7 +72,7 @@ export const MLBChanceDisplay = ({
 					{/* An outcome the pulls rule out (pity already guarantees more
 					    copies, or there are too few pulls to reach it) is an exact 0
 					    from copyDistribution, and reads as a blank cell: "0.0%"
-					    looked like a chance that merely rounded down (Daptrius,
+					    looked like a chance that merely rounded down (a tester,
 					    2026-12-08). A tiny real chance still prints 0.0%. */}
 					<div className="mlb-value">{values[i] === 0 ? "–" : `${values[i].toFixed(1)}%`}</div>
 					<div className={`h-1 bg-gray-500 rounded-full overflow-hidden mt-0.5 w-full ${values[i] === 0 ? "invisible" : ""}`}>

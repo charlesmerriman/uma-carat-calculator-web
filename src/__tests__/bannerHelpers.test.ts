@@ -908,7 +908,7 @@ describe('applyStepUpStrategy', () => {
   })
 })
 
-// Daptrius, board "Design Parity with the Encyclopedia", part 4: a planner
+// Team board "Design Parity with the Encyclopedia", part 4: a planner
 // dropdown finds a banner by anything on it, not only its hand-written name.
 describe('bannerSearchTerms', () => {
   const card = (name: string, game_id: number | null) => ({ name, game_id }) as SupportCard

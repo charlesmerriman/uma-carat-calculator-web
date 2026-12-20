@@ -82,7 +82,7 @@ describe("CourseStrip, across the page", () => {
 	})
 
 	it("draws no ground row, even where the course changes surface (Tokyo dirt 1600's turf start)", () => {
-		// The race counts as its own surface from the gate (Daptrius, 2026-11-09).
+		// The race counts as its own surface from the gate (a tester, 2026-11-09).
 		const { container } = render(<CourseStrip course={TOKYO_DIRT_1600} />)
 		expect(band(container, "ground")).toBeNull()
 		expect(screen.queryByText("Turf start")).toBeNull()

@@ -216,9 +216,9 @@ export interface SkillFire {
 
 /**
  * Under this share of her matches a skill's line in "Skills fired" is red
- * (Daptrius, 2026-12-19, notes/team-trials-plan-3.md item 15: "Maybe by
- * percentile coloring, 75, 50, 25 and under. Could just be skills that
- * activate less than 50% of the time get red text"). Percent. The three steps
+ * (the team, 2026-12-19, notes/team-trials-plan-3.md item 15: colour by
+ * percentile steps of 75, 50 and 25, or simply red for a skill that fires
+ * in under half the matches). Percent. The three steps
  * were drawn first and did not read cleanly: between the game's brown and a
  * red that keeps 4.5:1 on the cream rows there is room for one clear colour,
  * not three, and neighbouring steps looked alike, day and night.

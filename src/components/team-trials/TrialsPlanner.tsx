@@ -35,8 +35,8 @@
  * How often each runner's skills fired is a separate, smaller read, made only
  * while a race page is open (the list leaves the skill ids out).
  *
- * MATCH AVERAGES ARE THE BOARD'S DEFAULT (Daptrius, 2026-12-19: "more useful
- * and should be the default rather than score"). Until the player presses the
+ * MATCH AVERAGES ARE THE BOARD'S DEFAULT (the team, 2026-12-19: they tell a
+ * player more than the score, so they come first). Until the player presses the
  * switch it follows the matches: on once they have loaded and at least one
  * runner of the Current lineup has a stored match (the matches are the
  * Current team's games, so the Goal never decides it), off for an account

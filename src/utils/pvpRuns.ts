@@ -31,18 +31,18 @@
  * of 5 races, Round 1 days 1-2 and Round 2 days 3-4, then one final race. A
  * League of Heroes is 30 tickets of 5 races with no rounds, then the Top 96:
  * the team the player entered, one they registered, and a placement they type
- * in, with no race (the two brackets are only watched; Daptrius, 2026-10-30).
+ * in, with no race (the two brackets are only watched; our game-data expert, 2026-10-30).
  * Every player gets a placement, not only the Top 96, so it runs 1 to
- * LOH_MAX_PLACEMENT (Daptrius, 2026-11-25).
+ * LOH_MAX_PLACEMENT (our game-data expert, 2026-11-25).
  *
  * A LoH TICKET ISN'T TIED TO A DAY. Five arrive each day, but a player can hold
- * up to ten and race them later (Daptrius, 2026-10-30), so a ticket logged
+ * up to ten and race them later (our game-data expert, 2026-10-30), so a ticket logged
  * under "day" 2 may have run on day 3. The API still stores them as days 1-6 of
  * 5 (`PVP_RUN_DAYS`), and here that is only a way to group them: the view says
  * "Tickets 6-10" and "Ticket 7", never a day, and nothing is called today or
  * over until the whole event is. RunShape is the one place the two differ.
  *
- * A LoH RACE IS SCORED, NOT WON (Daptrius, 2026-11-25; notes/loh-places-plan.md).
+ * A LoH RACE IS SCORED, NOT WON (our game-data expert, 2026-11-25; notes/loh-places-plan.md).
  * Twelve run (your three, the opponent's three and six NPCs) and each of yours
  * earns points by where she finished (LOH_PLACE_POINTS). A race's points are
  * your three's added up, once all three have a place; a ticket's are its
@@ -210,7 +210,7 @@ export function lineupFromTeam(members: PvpTeamMember[]): PvpRunRunner[] {
 /**
  * The tickets that show each different lineup logged on the days, latest
  * first: the teams a player registered, which is what a LoH's Top 96 allows
- * (Daptrius, 2026-10-30).
+ * (our game-data expert, 2026-10-30).
  */
 export function registeredLineups(runs: PvpRun[]): PvpRun[] {
 	const found: PvpRun[] = []
@@ -334,7 +334,7 @@ export function setLostTo(content: PvpRunContent, race: number, uma: number | nu
 /**
  * A League of Heroes uma's points by where she finished: 1st 100, 2nd 60, 3rd
  * 40, 4th 30, 5th 20, and 6th to 12th all LOH_POINTS_PAST_FIFTH. The JP table
- * (Daptrius, via the Suppenpen wiki, 2026-11-25); check it again when LoH
+ * (our game-data expert, via the Suppenpen wiki, 2026-11-25); check it again when LoH
  * reaches Global. Never stored: every total is worked out from the places.
  */
 export const LOH_PLACE_POINTS = [100, 60, 40, 30, 20] as const
@@ -377,7 +377,7 @@ export function tallyPoints(runs: Array<Pick<PvpRun, "races" | "runners">>): Poi
 
 /**
  * The points every League of Heroes player holds before spending a ticket
- * (Daptrius, 2026-11-25), so an empty run reads 4,000, not 0. It counts only in
+ * (our game-data expert, 2026-11-25), so an empty run reads 4,000, not 0. It counts only in
  * the event's total (eventPoints): a ticket's, a day's and an uma's points stay
  * what her races earned.
  */
@@ -604,7 +604,7 @@ export function isUnraced(run: PvpRun | undefined): boolean {
 }
 
 /**
- * The slots "Use Team 1 for all of them" and "Clear" act on (Daptrius,
+ * The slots "Use Team 1 for all of them" and "Clear" act on (the team,
  * 2026-11-05: replace or clear every team, or a day's): the unraced tickets of
  * `day`, or with no day every unraced ticket on a day that isn't over, then
  * the Finals. A past day's unplayed tickets are left for "Mark the rest

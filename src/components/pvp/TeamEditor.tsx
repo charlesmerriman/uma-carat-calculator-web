@@ -9,7 +9,7 @@
  * what an edit does (both create the team on the first pick).
  *
  * The guide is optional: with it, recommended picks get a gold ring and sort
- * first in the pickers. The grid draws no such mark (Daptrius, 2026-11-25).
+ * first in the pickers. The grid draws no such mark (the team, 2026-11-25).
  */
 
 import { useState } from "react"

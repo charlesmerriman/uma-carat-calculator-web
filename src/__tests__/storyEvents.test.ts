@@ -190,7 +190,7 @@ describe('firstEventGivingUma', () => {
 
 describe('firstEventGivingCard', () => {
   it("finds the earliest dated event that gives the card, so the card page shows the event's date", () => {
-    // Daptrius, 2026-12-05: an event's free SSR showed the game's date, not its event's.
+    // A tester, 2026-12-05: an event's free SSR showed the game's date, not its event's.
     const events = [
       event({ id: 1, start_date: '2026-06-25T22:00:00Z', cards: [card({ id: 7 })] }),
       event({ id: 2, start_date: '2026-01-01T00:00:00Z', cards: [card({ id: 7 })] }),

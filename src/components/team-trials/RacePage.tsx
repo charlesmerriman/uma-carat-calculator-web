@@ -1,6 +1,6 @@
 /**
- * A race's own page (`/app/team-trials?race=mile`): Daptrius's "page for each
- * distance", accepted by the owner on 2026-12-17 (notes/team-trials-plan-2.md,
+ * A race's own page (`/app/team-trials?race=mile`): the team's ask for a page
+ * per distance, accepted by the owner on 2026-12-17 (notes/team-trials-plan-2.md,
  * PR 4). It replaced the slot's floating window, which covered the board and
  * opened on the side away from the uma.
  *
@@ -44,7 +44,7 @@
  * EVERY COLUMN spans the same ten rows of its grid through a subgrid, one
  * per block: head, who, strategy, base score, bonuses, match figures, skills
  * fired, deck, parents, foot. So in a row of columns each block starts on
- * one line, whatever rows the blocks above it hold (Daptrius, 2026-12-19:
+ * one line, whatever rows the blocks above it hold (the team, 2026-12-19:
  * the Ace's extra line pushed everything under it out of line), and a column
  * without a block leaves its row empty (KitRows, teamTrials.css).
  *

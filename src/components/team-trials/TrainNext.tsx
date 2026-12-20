@@ -4,9 +4,8 @@
  * there, and umas from the catalogue to train for it
  * (utils/teamTrialsTrainNext.ts).
  *
- * WHAT A CARD HOLDS, AND NOTHING ELSE (Daptrius, 2026-12-18: "there is a lot
- * of clutter in the ui, it is unclear what it is showing, it is recommending
- * JP Umas"): which slot and the gain, in its green head; who holds it now
+ * WHAT A CARD HOLDS, AND NOTHING ELSE (the team, 2026-12-18: too cluttered,
+ * unclear what it showed, and it suggested umas only out in Japan): which slot and the gain, in its green head; who holds it now
  * and what she adds; the umas. The usual level is the same figure for every
  * card, so it is said once, above them ("Top 15 average"). Her letters, the
  * race's letters and the four strategies are the race page's business and

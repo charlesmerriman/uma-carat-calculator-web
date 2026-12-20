@@ -59,7 +59,7 @@ interface CountStepperProps {
  * re-place on scroll.
  *
  * WHY THE PORTAL GOES INTO THE APP'S SCROLLER, not <body>, when the field is in
- * one (Daptrius, 2026-10-22, "Pop-Up lag"). A `fixed` pad re-placed from a
+ * one (team board "Pop-Up lag", 2026-10-22). A `fixed` pad re-placed from a
  * scroll listener runs on the main thread, while Chrome scrolls smoothly on
  * the compositor whenever the OS has animations on (Windows' "Show animations",
  * which also turns smooth scrolling off when unticked). The rows glided and the

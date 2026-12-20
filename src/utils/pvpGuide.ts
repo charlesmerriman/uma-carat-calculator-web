@@ -408,7 +408,7 @@ export const GOLD_SKILL_RARITY = 2
 /**
  * A skill version's colour as a reader says it: "white", "gold", "unique" or
  * "evolved". The guide's hover card shows this rather than the API's
- * `version` ("○ white", "◎ gold"): the circles read as noise there (Daptrius,
+ * `version` ("○ white", "◎ gold"): the circles read as noise there (the team,
  * 2026-10-17), and a ○/◎ white already carries its circle in its name. The
  * team builder keeps `version`, where "as ○ white" vs "as ◎ white" matters.
  */

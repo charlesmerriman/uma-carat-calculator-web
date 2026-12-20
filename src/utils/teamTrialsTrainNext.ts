@@ -1,12 +1,12 @@
 /**
  * Train next, "From your lineup": per race, the slot of the CURRENT lineup
  * that adds the least to Team Rank, and how much more a veteran at the
- * player's own usual level would add there. The owner's words to Daptrius
+ * player's own usual level would add there. The owner's words to the team
  * (2026-12-18): "It finds your weakest counted slot and sizes it by what a
  * veteran at your top-15 average eval would add".
  *
  * TEAM RANK AND NOTHING MORE. The gap is a Team Rank figure: evaluation times
- * the three letters' rates. It says nothing about who wins a race (Daptrius,
+ * the three letters' rates. It says nothing about who wins a race (the team,
  * 2026-12-11: rating is not winning), so the tab names no strategy to run
  * and no veteran to swap in (the page names no replacement veteran).
  *
@@ -19,9 +19,8 @@
  *
  * THE UMAS LISTED under a gap (`umasFor`) are the catalogue's, never the
  * player's bench, and read ONE of the race's two letters at a time, the
- * player's pick (Daptrius, 2026-12-18: surface and distance "should be
- * separate. Many of the best Umas at a specific distance require aptitude
- * modification"). See `umasFor` for the rest.
+ * player's pick (the team, 2026-12-18: surface and distance apart, since
+ * many of the best umas at a distance need their aptitude raised). See `umasFor` for the rest.
  *
  * Pure: no React, no fetch, no clock. The rules are a parameter, and so is
  * each uma's Global standing (hooks/useGlobalAvailability.ts reads the clock).

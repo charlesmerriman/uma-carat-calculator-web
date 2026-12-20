@@ -21,7 +21,7 @@
  * WHAT IT NEVER DOES
  *
  *   It predicts no placing, margin, time or match score.
- *   It NAMES NO REPLACEMENT (Daptrius, 2026-12-12): no line carries a veteran
+ *   It NAMES NO REPLACEMENT (the team, 2026-12-12): no line carries a veteran
  *   who is not already in the slot the line is about. A test holds that on a
  *   lineup with a stronger bench. Comparing two veterans is the player's own
  *   move, from the picker.
@@ -218,13 +218,13 @@ interface AceGap {
  * The one Ace note: a team-mate who takes more base points than her race's
  * Ace. One note at most, the biggest gap.
  *
- * FROM THE AVERAGES WHEN THERE ARE ENOUGH MATCHES (Daptrius, 2026-12-19: "It
- * should not quote a specific match when it has 11 matches of data"). For
+ * FROM THE AVERAGES WHEN THERE ARE ENOUGH MATCHES (the team, 2026-12-19: no
+ * single match quoted when there are 11 matches of data). For
  * the Ace and each team-mate, the stored matches where both ran this race
  * are counted; at PERCENTILE_FLOOR (5) or more, the race page's floor for
  * reading her spread, their averages before bonuses decide, EITHER WAY: an
  * Ace who averages more gets no note, whatever the last match said (a note
- * its own figures contradict is the spurious advice he warned of,
+ * its own figures contradict is the spurious advice the team warned of,
  * 2026-12-11). The average, not the median: the figure is the points gained
  * per match, and an average of matches is what adds up to that; the board's
  * "Match averages" are averages too.
@@ -284,7 +284,7 @@ export function aceNote({ rules, races, perRace, book, lastMatch, stored }: Find
 	return {
 		kind: "note", race: found.race, weight: 5, who: [found.uma, found.aceUma],
 		title: `${name(found.uma)} outscored your ${found.race.label} Ace`,
-		// His own words for an average over many matches (2026-12-19): "11 Match Average". It
+		// The team's wording for an average over many matches (2026-12-19): "11 Match Average". It
 		// leaves out the Ace's 10%: the score table on the same tab says it ("The Ace"), and fewer
 		// words win (copy.md). The single-match wording is kept as it was.
 		text:

@@ -232,7 +232,7 @@ function PickTile({ item, shape, open, onClick }: {
 	// The open ring is a state, drawn round whatever the art is; on an uma or
 	// a card it follows the frame's corner (App.css "Uma frames", "Card
 	// frames"). On the team is the tick alone: a ring there read as the
-	// picker's "recommended" edge (Daptrius, 2026-11-25).
+	// picker's "recommended" edge (the team, 2026-11-25).
 	const ring = open ? "ring-2 ring-brand" : ""
 	return (
 		<li className="min-w-0">

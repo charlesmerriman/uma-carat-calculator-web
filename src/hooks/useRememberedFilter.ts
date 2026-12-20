@@ -1,7 +1,7 @@
 /**
- * A list filter that the tab remembers (Daptrius, board "Encyclopedia Filter
- * Memory", 2026-11-13: "if you are thumbing through different SSR Wit cards
- * only on Global, it resets whenever the page is changed").
+ * A list filter that the tab remembers (team board "Encyclopedia Filter
+ * Memory", 2026-11-13: browsing Global SSR Wit cards, the filter reset on
+ * every page change).
  *
  * WHY sessionStorage, not the address bar: a player leaves a list by a tile,
  * then comes back by the Back button, the Encyclopedia's tabs or a page's
@@ -81,7 +81,7 @@ export function useRememberedFilter<T extends string>(
 }
 
 /**
- * A filter that holds several picks at once (Daptrius, board "Allow
+ * A filter that holds several picks at once (team board "Allow
  * Encyclopedia Filtering to select multiple items", 2026-11-17: Speed and Wit
  * skills together, Turf A and Dirt C). `[picks, setPicks]`; no picks means
  * "All". Kept as one comma-separated string under `key`, so the empty default

@@ -230,7 +230,7 @@ function mentionKeys(skill: CatalogueSkill): string[] {
  * Which outfit each unique skill belongs to, read off the catalogue's uma
  * skill links (source "unique"), the same answer the API's `unique_of`
  * gives. The lowest uma id wins a tie, as on the server. A unique's inherited
- * copy names the same outfit (Daptrius, 2026-11-12), matched by game id as
+ * copy names the same outfit (the team, 2026-11-12), matched by game id as
  * the server matches it.
  */
 export function uniqueOwners(index: PvpCatalogueIndex): Map<number, string> {

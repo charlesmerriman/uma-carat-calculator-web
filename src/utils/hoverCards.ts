@@ -80,7 +80,7 @@ export function hoverCardProps(
 		 * bar on the Timeline (owner, 2026-12-02: "each clickable with their
 		 * associated uma opening up their tooltip"; the free rewards beside
 		 * it in the strip open on a tap too). Phones otherwise keep the links
-		 * (owner, 2026-11-17; Daptrius prefers links for umas and cards).
+		 * (owner, 2026-11-17; the team prefers links for umas and cards).
 		 */
 		tap?: boolean
 	} = {}

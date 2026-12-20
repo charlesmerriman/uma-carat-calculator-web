@@ -28,7 +28,7 @@ export function teamShape(members: PvpTeamMember[]): string {
 /**
  * Where each style sits along the team shape strip, as a share of its width:
  * Runaway on the left to End on the right, the order the game and every other
- * part of the site uses (Daptrius, 2026-10-29; it ran End to Runaway toward a
+ * part of the site uses (the team, 2026-10-29; it ran End to Runaway toward a
  * goal post until then). Every member style has a place (MEMBER_STYLES is the
  * list the strip labels).
  */

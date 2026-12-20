@@ -188,7 +188,7 @@ function styleVars(style: MemberStyle): CSSProperties {
  * Runaway on the left to End on the right (STYLE_ON_STRAIGHT), and the team's
  * shape beside it. Two of one style stand side by side; the clamp keeps a face
  * inside the rails at either end. No goal post: it read the styles backwards
- * and looked tacky (Daptrius, 2026-10-29).
+ * and looked tacky (the team, 2026-10-29).
  */
 function ShapeStrip({ members, umasById, isFavorite, fill }: {
 	members: PvpTeamMember[]

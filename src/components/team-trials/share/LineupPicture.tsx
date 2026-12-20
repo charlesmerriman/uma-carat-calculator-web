@@ -42,7 +42,7 @@ const WEEK_END_TEXT: Record<Exclude<TrialsWeekEnd, "">, string> = { up: "Class p
  * no dashed ring. Every runner is her portrait, her strategy and, when a
  * veteran is linked, that veteran's rank badge.
  *
- * THE CLASS IN THE GAME'S OWN ART, and the figures (Daptrius, 2026-12-19;
+ * THE CLASS IN THE GAME'S OWN ART, and the figures (the team, 2026-12-19;
  * notes/team-trials-plan-3.md, T6). The class was a small line over the
  * headline; it is the game's CLASS label now, where that line was, and on the
  * Current lineup the game's end-of-week banner beside it when last week's

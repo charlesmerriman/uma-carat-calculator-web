@@ -2,8 +2,8 @@
  * The uma and support card cards' one popup for the whole app
  * (notes/uma-card-hover-plan.md). The names say "hover" because it opened on
  * hover until 2026-11-18; it opens on a CLICK now (the owner's call, after
- * Daptrius's report that a card popping up wherever the mouse crossed an uma
- * made the site feel laggy and covered what he was reading).
+ * a tester's report that a card popping up wherever the mouse crossed an uma
+ * made the site feel laggy and covered what they were reading).
  *
  * A tile opts in with `data-hover-card="uma:198"` (utils/hoverCards.ts
  * hoverCardProps); this layer, mounted once in AppShell, listens on the

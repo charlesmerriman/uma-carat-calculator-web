@@ -66,7 +66,7 @@ export const THEMES: ThemeConfig[] = [
 // with a removed id saved is moved on their next visit, and the replacement is
 // saved, so they stay on it. Keep an entry for good: a device can come back
 // months later. index.html's script holds the same map (a test checks it).
-//   tracen-night: removed 2026-11-18 (Daptrius, then the owner's call), to
+//   tracen-night: removed 2026-11-18 (a tester, then the owner's call), to
 //   Winning Live, the other palette theme in dark mode.
 export const RETIRED_THEMES: Record<string, string> = {
 	"tracen-night": "winning-live",

@@ -3,7 +3,7 @@
  * (utils/teamTrialsStats.ts): her match count (the heading), average, best, 75th percentile,
  * median, 25th percentile, lowest (a ladder, top down), her average place, how
  * often her points before bonuses were the most of the player's runners in
- * the race ("Your top scorer"; Daptrius couldn't tell what "Top of race"
+ * the race ("Your top scorer"; a tester couldn't tell what "Top of race"
  * meant, 2026-12-19), and how often each of her skills fired ("4 of 6", over
  * the matches with a replay she carried it in).
  * A runner carries 13 to 15 skills, which pushed her deck a screen down on a
@@ -11,8 +11,8 @@
  * rest behind "+9", which opens them in place.
  *
  * A SKILL THAT FIRES IN UNDER HALF her matches is red, its name and its "N
- * of M" (Daptrius, 2026-12-19; `firesLow` says why one colour and not his
- * 75/50/25 steps). Text only, never a fill. Under PERCENTILE_FLOOR matches
+ * of M" (the team, 2026-12-19; `firesLow` says why one colour and not the
+ * suggested 75/50/25 steps). Text only, never a fill. Under PERCENTILE_FLOOR matches
  * nothing is red: 1 of 2 is noise.
  *
  * THE FOLD NEVER HIDES A RED LINE (owner, 2026-12-20): the list keeps its

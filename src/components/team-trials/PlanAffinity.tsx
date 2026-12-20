@@ -4,9 +4,9 @@
  * "one ◎ can provide more of a bonus than another ◎").
  *
  * Drawn beside her Parents heading, once both parents are picked and the
- * tables and any linked veteran's record are in (Daptrius, 2026-12-18:
- * "shown on the main affinity UI showing the change, not down at the
- * bottom"; it sat under the stars her parents pass on until then). A parent
+ * tables and any linked veteran's record are in (the team, 2026-12-18:
+ * the change belongs on the main affinity display, not at the
+ * bottom; it sat under the stars her parents pass on until then). A parent
  * picked as a bare outfit (or with typed sparks) has no lineage on the site,
  * so her parts are unknown and the number is what is known so far, with a
  * "+"; the symbol then shows only when more can't change it (the floor is

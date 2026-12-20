@@ -74,9 +74,9 @@ function HoverCard({ skill, wanted, pinned }: { skill: RowSkill; wanted: boolean
 }
 
 /**
- * The highest hint level whose discount we know. Daptrius, Discord, 2026-11-18:
- * "Each discount level is a 10% discount", off the BASE cost (not compounding),
- * so Left-Handed's 90 SP is 81 at 1, 72 at 2 and "at the max 3, 63".
+ * The highest hint level whose discount we know. Our game-data expert, Discord,
+ * 2026-11-18: each level takes 10% off the BASE cost (not compounding),
+ * so Left-Handed's 90 SP is 81 at 1, 72 at 2 and 63 at the max of 3.
  */
 const TOP_HINT_LEVEL = 3
 
@@ -173,7 +173,7 @@ export function SkillRow({ skill, sub, hint, face = false, colours, after, hintL
 						)}
 					</span>
 				</span>
-				{/* Skill points on the right (Daptrius's list, item 4); a unique has none.
+				{/* Skill points on the right (the team's list, item 4); a unique has none.
 				    On an owned uma it is what she pays at the player's hint level. */}
 				{skill.cost != null && (
 					<span className="enc-skill__cost" title={discounted ? `${skill.cost} SP before your hint discount` : undefined}>
@@ -242,8 +242,8 @@ export function SkillList<T extends RowSkill>({ skills, sub, after, hintLevel, f
 
 /**
  * What unlocks an evolved skill, one line each: on the skill's page and
- * under each evolution on an uma's page (Daptrius, 2026-11-13: they were
- * "hidden at the bottom of a nested menu"). A condition with no English yet
+ * under each evolution on an uma's page (the team, 2026-11-13: they were
+ * buried at the bottom of a nested menu). A condition with no English yet
  * shows the game's Japanese and says so.
  */
 export function UnlockConditions({ conditions }: { conditions: UnlockCondition[] }) {

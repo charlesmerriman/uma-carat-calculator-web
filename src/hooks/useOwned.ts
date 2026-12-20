@@ -25,7 +25,7 @@ export interface Owned {
 	cards: ReadonlyMap<number, number>
 	/**
 	 * uma pk -> (skill GAME id -> hint level), from an imported Collection
-	 * (Daptrius, board, 2026-11-17). An uma with no hints has no entry.
+	 * (team board, 2026-11-17). An uma with no hints has no entry.
 	 * Kept apart from `umas` so that map's stars-only shape stays as it is.
 	 */
 	hints: ReadonlyMap<number, ReadonlyMap<number, number>>

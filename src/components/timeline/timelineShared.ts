@@ -383,7 +383,7 @@ export const TIMELINE_FOCUS_HIGHLIGHT =
  * WITHIN a group, a Golden Week revival goes after the ordinary banner it runs
  * beside, and nothing else moves (a stable sort). API order put it on top
  * of some cards and under others, and the card's sections and its title both
- * read in this order (Daptrius, 2026-11-04). The group's identity is its
+ * read in this order (the team, 2026-11-04). The group's identity is its
  * start date, never its first banner, so the move changes no key.
  *
  * Pure, and called on an already-filtered list: grouping must run AFTER the

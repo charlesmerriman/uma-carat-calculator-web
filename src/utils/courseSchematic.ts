@@ -77,7 +77,7 @@ const ANCHOR_TURN = (0.5 * Math.PI) / 180
  * misses by 35 m, Kyoto 3200's by 76 m, Hanshin 3200's (outer course, then
  * inner) by 230 m. That miss is the size of the ring gap, so on the bends it
  * cancels the gap and the laps run on top of each other or cross
- * (Daptrius, 2026-11-04: "Schematic view kinda dies on multi lap tracks").
+ * (a tester, 2026-11-04: the schematic view broke down on multi-lap tracks).
  *
  * Laps are matched by how far the course has TURNED: lap k's anchor is where
  * the course has turned k full circles plus the race's first corner, less

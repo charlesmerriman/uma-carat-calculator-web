@@ -56,8 +56,8 @@ export function trialsRace(key: TrialsRaceKey): TrialsRace {
 /**
  * The race's two letters, the one it is named for first: Sprint then Turf,
  * and on the Dirt race (a Mile) Dirt then Mile. A list that sorts or filters
- * by a letter takes ONE of them, never both (Daptrius, 2026-12-18: surface and
- * distance "should be separate", the player's call): the uma picker's sort and
+ * by a letter takes ONE of them, never both (the team, 2026-12-18: surface and
+ * distance each on its own, the player's call): the uma picker's sort and
  * switches (TrialsPicker.tsx) and Train next's umas (TrainNext.tsx).
  */
 export function raceLetters(race: TrialsRace): { key: AptitudeKey; name: string }[] {

@@ -194,7 +194,7 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 			deck={
 				<>
 					<h3 className="g-sub">Deck</h3>
-					{/* Six card-sized slots, three to a row, empty or not: one size whatever is in it (Daptrius, 2026-12-19). */}
+					{/* Six card-sized slots, three to a row, empty or not: one size whatever is in it (the team, 2026-12-19). */}
 					<ul className="g-deck">
 						{DECK_SLOTS.map((slot) => {
 							const id = cardAt(slot)
@@ -451,9 +451,9 @@ function InheritedStars({ parents, book, sparkBook, lineage, apt }: {
 const percent = (rate: number | null) => (rate === null ? "?" : `${Math.round(rate * 100)}%`)
 
 /**
- * A column's strategy block (Daptrius, 2026-12-19: "a ton of vertical space
- * to communicate 3 things. Rank contribution, distance aptitudes, and a run
- * style/strategy picker"; notes/team-trials-plan-3.md, item 11). One row of
+ * A column's strategy block (the team, 2026-12-19: too much height spent on
+ * three things, the rank it adds, the aptitudes and a strategy picker;
+ * notes/team-trials-plan-3.md, item 11). One row of
  * three boxes: her letter and rate for the race's distance and its surface,
  * and what she adds to Team Rank; under it the four strategies in one row,
  * each with her letter and what she would add on it, the one she runs
