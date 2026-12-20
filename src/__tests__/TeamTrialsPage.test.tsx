@@ -827,21 +827,41 @@ describe("the Goal lineup", () => {
 })
 
 describe("Train next", () => {
-	it("names each race's weakest place as a Team Rank gap, with all four strategies", async () => {
+	it("names each race's weakest place as a Team Rank gap, with the level said once", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 20000 }), makeVeteran(12, 2, { rank_score: 16000 })]
+		saved = lineup({ long: [newSlot(1, "pace", 11), newSlot(2, "end", 12), null] })
+		show()
+		const tab = await screen.findByRole("tab", { name: "Train next" })
+		// Every race has an empty place: five gaps.
+		expect(tab).toHaveTextContent("5 weak slots")
+		fireEvent.click(tab)
+		expect(screen.getByRole("heading", { name: "Weakest slots" })).toBeInTheDocument()
+		// The level is (20,000 + 16,000) / 2 = 18,000, said once above the cards.
+		expect(screen.getByText("Top 2 average").parentElement).toHaveTextContent("Top 2 average18,000")
+		const long = screen.getByRole("region", { name: "Long, slot 3" })
+		expect(within(long).getByText("+18,000")).toBeInTheDocument()
+		expect(within(long).getByText("Empty")).toBeInTheDocument()
+		expect(within(long).queryByText(/average/)).not.toBeInTheDocument()
+	})
+
+	it("lists umas by one letter at a time, out on Global or due soon to start", async () => {
 		veterans = [makeVeteran(11, 1, { rank_score: 20000 }), makeVeteran(12, 2, { rank_score: 16000 })]
 		saved = lineup({ long: [newSlot(1, "pace", 11), newSlot(2, "end", 12), null] })
 		show()
 		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
-		expect(screen.getByText("Gaps in Team Rank")).toBeInTheDocument()
-		// The level is (20,000 + 16,000) / 2 = 18,000, and Long's third place is empty.
 		const long = screen.getByRole("region", { name: "Long, slot 3" })
-		expect(within(long).getByText("+18,000")).toBeInTheDocument()
-		expect(within(long).getByText("Team Rank, at your top fifteen's average of 18,000")).toBeInTheDocument()
-		// Both race-mates' strategies are marked, and neither is left out.
-		const strategies = within(long).getByText("Strategies").parentElement as HTMLElement
-		expect(strategies).toHaveTextContent("FrontPace · in the raceLateEnd · in the race")
-		// Smart Falcon starts with Turf E, so she is not listed; nobody else is off the team.
+		// Long first. Smart Falcon starts with Turf E and Long A: listed, where both letters kept her out.
+		// Agnes Tachyon is not on Global and on no banner, so the default leaves her out.
+		expect(within(long).getByRole("button", { name: "Long A or better" })).toHaveAttribute("aria-pressed", "true")
+		expect(within(long).getByText("Smart Falcon")).toBeInTheDocument()
+		expect(within(long).queryByText("Agnes Tachyon")).not.toBeInTheDocument()
+		// The other letter, on its own: nobody off the team starts at Turf A.
+		fireEvent.click(within(long).getByRole("button", { name: "Turf A or better" }))
 		expect(within(long).getByText("None that aren't on the team already")).toBeInTheDocument()
+		// All: the JP-only uma, tagged.
+		fireEvent.click(within(long).getByRole("button", { name: "Long A or better" }))
+		fireEvent.change(screen.getByRole("combobox", { name: "Show" }), { target: { value: "all" } })
+		expect(within(long).getByText("Agnes Tachyon").parentElement).toHaveTextContent("JP only")
 	})
 
 	it("asks for a veteran with an evaluation when there is no level to measure against", async () => {

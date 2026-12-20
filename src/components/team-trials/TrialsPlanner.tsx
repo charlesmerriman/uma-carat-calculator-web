@@ -76,7 +76,7 @@ import { addPlan, newPlan, planSlot, plansOf } from "../../utils/teamTrialsPlans
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import { TRIALS_RACES, TRIALS_STYLES, formatPoints, runnersPerRace, runnersText, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { averageSums, runnerStats, skillFires, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
-import { trainGaps, usualLevel } from "../../utils/teamTrialsTrainNext"
+import { trainGaps, usualCount, usualLevel } from "../../utils/teamTrialsTrainNext"
 import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
 import { ShareLineupButton } from "./share/ShareLineupButton"
@@ -205,9 +205,10 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	const watch = useTrialsFolderWatch({ rules, importKeys, store: matchFile.storeWatched })
 
 	const average = useMemo(() => usualLevel(veterans), [veterans])
+	const averaged = useMemo(() => usualCount(veterans), [veterans])
 	const gaps = useMemo(
-		() => trainGaps({ rules, races: current, perRace, book, veterans, umas }),
-		[rules, current, perRace, book, veterans, umas]
+		() => trainGaps({ rules, races: current, perRace, book, veterans }),
+		[rules, current, perRace, book, veterans]
 	)
 	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])
 	const currentRating = teamRating(rules, current, perRace, book)
@@ -377,7 +378,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 			figure: String(placedCount(races, perRace)), note: `of ${perRace * TRIALS_RACES.length} placed`,
 		},
 		{ key: "check", icon: ClipboardCheck, label: "Score check", narrow: "Check", figure: String(found.length), note: "to look at" },
-		{ key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: String(gaps.length), note: gaps.length === 1 ? "slot under your level" : "slots under your level" },
+		{ key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: String(gaps.length), note: gaps.length === 1 ? "weak slot" : "weak slots" },
 		{ key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: thisWeek ? formatPoints(thisWeek.best_score) : "No match", note: "this week" },
 	]
 	const info = <InfoButton onClick={() => setRulesOpen(true)} />
@@ -554,6 +555,9 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 									gaps={gaps}
 									book={book}
 									average={average}
+									averaged={averaged}
+									umas={umas}
+									races={current}
 									review={
 										matchFile.match &&
 										matchFile.review && (

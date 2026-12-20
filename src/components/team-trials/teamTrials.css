@@ -552,18 +552,28 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-review__foot { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.7rem 0.9rem 0.85rem; border-top: 2px dotted var(--tt-hairline, #e3d5b8); background: var(--tt-raised, #faf8fd); }
 .g-gap .g-col__tab { justify-content: space-between; padding: 0 1rem; }
 .g-gap .g-col__tab h2 { font-size: 1.15rem; }
-.g-gap__body { gap: 0.7rem; padding: 0.8rem 0.9rem 1rem; }
-.g-gap__basis { font-size: 0.8rem; font-weight: 800; color: var(--ink-2); }
-.g-gap__now { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding-top: 0.4rem; }
-.g-gap__who { display: flex; flex: 1 0 11rem; flex-direction: column; min-width: 0; }
+.g-gap__body { gap: 0.75rem; padding: 0.8rem 0.9rem 1rem; }
+/* Who holds the slot now, and what she adds: one row. */
+.g-gap__now { display: flex; align-items: center; gap: 0.6rem; }
+.g-gap__who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .g-gap__who b { font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-gap__who small { font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
-.g-gap__now .g-apts { width: 13.5rem; flex: none; }
-.g-gap__with { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 800; color: var(--ink-2); }
-.g-gap .g-sub { margin: 0.2rem 0 0; }
-.g-gap__fits { display: flex; flex-wrap: wrap; gap: 0.9rem 0.5rem; padding-top: 0.6rem; }
-.g-gap__fits li { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 5.4rem; text-align: center; font-size: 0.72rem; font-weight: 900; line-height: 1.2; }
-.g-gap__none { width: auto !important; color: var(--ink-2); }
+/* A figure over its label, right-aligned: her Team Rank, and the tab's one "Top 15 average". */
+.g-gap__pts, .g-gap__level { display: flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1.1; }
+.g-gap__pts b, .g-gap__level b { font-size: 1.3rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-gap__pts small, .g-gap__level small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
+/* Over the cards: the band, then the level and the Show filter together on the right. */
+.g-gap__head { margin: 0 0 0.8rem; }
+.g-gap__level { margin-left: auto; }
+/* One letter at a time: the race's own, or its other. */
+.g-gap__letters { max-width: 100%; }
+.g-gap__letters button { padding: 0.25rem 0.8rem; font-size: 0.8rem; }
+.g-gap__fits { display: flex; flex-wrap: wrap; gap: 0.9rem 0.5rem; padding-top: 0.3rem; }
+.g-gap__fits li { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 5.4rem; text-align: center; font-size: 0.72rem; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+/* Not out on Global yet: when she is due. */
+.g-gap__fits li small { font-size: 0.66rem; font-weight: 800; color: var(--ink-2); }
+.g-gap__none { width: auto !important; align-self: center; color: var(--ink-2); }
+.g-gap__none .g-link { margin-left: 0; }
 
 /* ---------- Weekly log ---------- */
 .g-log__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.75rem 0.9rem 0.75rem 0; }
@@ -878,7 +888,6 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-find__who { grid-column: 1 / -1; }
 	.g-find .g-btn { grid-column: 1 / -1; }
 	.g-table .wide { display: none; }
-	.g-gap__now { flex-wrap: wrap; }
 }
 
 /* Compare, from the picker: a slim second button under a veteran's tile. */
@@ -897,9 +906,6 @@ label.g-btn, label.g-link { cursor: pointer; }
 
 /* A window that only asks: one centred line over its two buttons. */
 .g-confirm { padding: 0.6rem 0.4rem 0.3rem; font-size: 0.92rem; font-weight: 800; line-height: 1.5; text-align: center; color: var(--ink); }
-/* Train next: the one line that says what the figures are, and a strategy a race-mate already runs. */
-.g-gap__note { margin: 0 0.2rem 0.7rem; }
-.g-gap__with .g-chip small { font-weight: 800; color: var(--ink-2); }
 /* A button with nothing to do keeps its shape; only its label goes quiet, as a switch's does. */
 .g-btn:disabled { cursor: not-allowed; color: var(--tt-disabled, #b5a48f); }
 .g-btn:disabled svg { color: var(--tt-disabled, #b5a48f); }
