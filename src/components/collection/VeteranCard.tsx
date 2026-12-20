@@ -134,6 +134,13 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 					<em>{veteran.memo}</em>
 				</p>
 			)}
+			{/* The site's own note (Team Trials writes the same one), line breaks kept. */}
+			{veteran.note && (
+				<p className="whitespace-pre-line px-4 pb-3 text-sm text-gray-200 sm:px-5">
+					<span className="text-gray-400">Note: </span>
+					{veteran.note}
+				</p>
+			)}
 
 			<Stats veteran={veteran} />
 			<Aptitudes veteran={veteran} uma={uma} />
@@ -566,7 +573,8 @@ function Footer({ veteran, onEdit, onDelete }: { veteran: TrainedUma; onEdit: ()
 		<div className="flex flex-wrap items-center gap-2 border-t border-edge bg-gray-900/40 px-4 py-3 sm:px-5">
 			<button type="button" className={ACTION_BUTTON} onClick={onEdit}>
 				<Pencil className="h-4 w-4" />
-				{veteran.source === "import" ? "Edit label" : "Edit"}
+				{/* A game veteran's label (and, where the API keeps notes, her note) is all that changes. */}
+				{veteran.source === "import" && veteran.note === undefined ? "Edit label" : "Edit"}
 			</button>
 			<button type="button" className={ACTION_BUTTON} onClick={() => void copyLink()}>
 				<Link2 className="h-4 w-4" />

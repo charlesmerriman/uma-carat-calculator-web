@@ -4,7 +4,8 @@
  * lineup on the board. A column like a runner's, beside the active ones, so
  * the two read side by side: who she is, her target, what that target would
  * add to Team Rank on each strategy, then her deck and her two parents (PR
- * 5.5, `PlanKit`, which a runner's column draws too for a plan she runs).
+ * 5.5, `PlanKit`, which a runner's column draws too for a plan she runs),
+ * and the player's note on her (NoteBox.tsx).
  *
  * DELETE asks first, always. A plan no lineup runs asks in the foot ("Keep",
  * "Yes, delete"). A plan the OTHER lineup runs (the bench is per lineup, so
@@ -38,6 +39,7 @@ import { readVeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
 import { GameButton, GameWindow, Letter, StyleMark } from "./gamePieces"
+import { LaneNote, NoteRow } from "./NoteBox"
 import { PlanAffinity } from "./PlanAffinity"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
@@ -53,7 +55,7 @@ export interface DeckCatalogue {
 /** A plan edit, from her plan as it is to her plan as it should be. The page decides which plan (and makes one for a bare slot). */
 export type PlanEdit = (plan: TrialsPlannedRunner) => TrialsPlannedRunner
 
-export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, cards, skillsById, refusal, onTarget, onStyle, onPlanEdit, onDelete }: {
+export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, cards, skillsById, refusal, notesOn, onTarget, onStyle, onPlanEdit, onDelete }: {
 	shown: boolean
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -65,6 +67,8 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, ca
 	skillsById: Map<number, CatalogueSkill>
 	/** The server's sentence for her last save, when it turned her down. */
 	refusal: string | null
+	/** The API keeps notes (RacePage.tsx `notesOn`): draw her Note row's box. */
+	notesOn: boolean
 	onTarget: (target: number | null) => void
 	onStyle: (style: TrialsStyle) => void
 	onPlanEdit: (edit: PlanEdit) => void
@@ -101,6 +105,12 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, ca
 			{/* A plan has no veteran: her letters are the ones she starts with, and the target above is what the sum starts from. */}
 			{apt && <StrategyBlock rules={rules} race={race} apt={apt} style={plan.style} score={plan.target_score} onChange={onStyle} />}
 			{uma ? <PlanKit book={book} runner={uma} plan={plan} cards={cards} skillsById={skillsById} refusal={refusal} onEdit={onPlanEdit} /> : <KitRows />}
+			<NoteRow>
+				{notesOn && (
+					// Every keystroke joins her plan's other edits on the lineup saver, as the target box's do.
+					<LaneNote key={plan.key} value={plan.note ?? ""} onSave={(note) => onPlanEdit((next) => ({ ...next, note }))} />
+				)}
+			</NoteRow>
 			<footer className="g-lane__foot">
 				{/* On no lineup, the foot asks; on the other one, the window below does (the header). */}
 				{confirming && !heldOn ? (
@@ -143,12 +153,13 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, ca
 
 /**
  * A column's Deck and Parents rows (RacePage.tsx): every column on the race
- * page spans the same ten grid rows through a subgrid, one per block (head,
- * who, strategy, base score, bonuses, match figures, skills fired, deck,
- * parents, foot; `.g-lane__*` in teamTrials.css places each), so in a row of
- * columns each block starts on one line, whatever each column holds above
- * it. A column with nothing to show here still draws both, empty; the
- * parents row also carries the column's bottom padding.
+ * page spans the same eleven grid rows through a subgrid, one per block
+ * (head, who, strategy, base score, bonuses, match figures, skills fired,
+ * deck, parents, note, foot; `.g-lane__*` in teamTrials.css places each), so
+ * in a row of columns each block starts on one line, whatever each column
+ * holds above it. A column with nothing to show here still draws both,
+ * empty. The note row under them (NoteBox.tsx `NoteRow`) ends the column
+ * and carries its bottom padding.
  */
 export function KitRows({ deck, parents }: { deck?: ReactNode; parents?: ReactNode }) {
 	return (

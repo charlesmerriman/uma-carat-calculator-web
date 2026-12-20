@@ -1131,7 +1131,9 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   Uma, Sort (newest trained, score, each stat) and "A or better at" (one distance or style)
   are `utils/veteranList.ts`.
 - **Her card** is laid out like the game's veteran screen: framed portrait, name, label,
-  running style, scenario, trained date, the grade and score; her flags and game memo; five
+  running style, scenario, trained date, the grade and score; her flags, game memo and the
+  site's own note (`note`, which Team Trials shows too; the form edits it, a game veteran's
+  included, and an import never writes it); five
   stat blocks (number and bar, **no per-stat letter**: the game data has no table for them,
   so they wait for the owner to confirm the ladder); the aptitude grid, with an up-arrow
   where she is above the uma's own letter. Tabs **Skills** (unique, evolved, gold, white,
@@ -2361,15 +2363,20 @@ reader with no switch gets no bar.
   `?race=<key>` on the same route, read in `TrialsPlanner` with `useSearchParams` (an unknown key
   is the board). The board PUSHES the page (with the slot in the history state) and the strip of
   races REPLACES, so one Back returns to the board; the page's Board button is Back when it came
-  from the board and a replace on a deep link. Each runner is a column of ten rows of one
-  subgrid (`.g-lane`, `KitRows`), so each block starts on one line across the row: her
+  from the board and a replace on a deep link. Each runner is a column of eleven rows of one
+  subgrid (`.g-lane`, `KitRows`, `NoteRow`), so each block starts on one line across the row: her
   strategy block, her "Base score" (skills only; whether Strong Start and Good Positioning
   count is one switch, `BASE_SCORE_COUNTS_START_AND_POSITION` in `teamTrialsOffer.ts`), the
   bonuses, `RunnerStatsLines` (a skill fired in under half her matches is red, `firesLow`, and
   its "+N" fold never hides a red line),
   and her deck and parents read only from her game data
   through the Collection's `TrainingDeck` and `ParentCard`, under `.g-kin`, which points the
-  theme's colour tokens at the game's palette. "Ran it before" (`pastRunners`) lists veterans
+  theme's colour tokens at the game's palette. Under Parents, every column ends with the
+  player's **note** (`NoteBox.tsx`), which follows the uma: a veteran's (a Stronger runner's
+  too) is `TrainedUma.note`, the one the Collection edits; a plan's is the plan's, saved with
+  it on the lineup saver; a bare plan slot's first note makes the plan. A veteran's note waits
+  for a pause in the typing (and saves on blur and unmount): each save is its own PATCH. An
+  API with no `note` field draws none. "Ran it before" (`pastRunners`) lists veterans
   with figures in the race who are not running it now; a pin (`services/trialsPinStore.ts`, per
   device, by `import_key`) puts one beside the runners.
 - Under 768px the board is five columns of portraits, and a race's page shows one column at a
@@ -2429,7 +2436,11 @@ reader with no switch gets no bar.
   goes through `addMatch` and a week PUT: it always counts, and replaces the row's figures
   only when it beat them. A match from a FILE goes only through `POST /team-trials/matches`
   (`useSaveTrialsMatches`), where the server counts a match it has not seen into its week the
-  same way and answers the changed weeks; the page never also PUTs the week for it. A row is
+  same way and answers the changed weeks; the page never also PUTs the week for it. Each week
+  has the player's note on a line under its row (`NoteBox`, saved on a pause; not a column,
+  which would push the table past its card), and each week is its own `<tbody>`, striped by
+  week. Every other save of the row leaves the note out (`weekInput`), which keeps the stored
+  one. A row is
   saved whole, so Undo after a remove sends the row back as it was. A week with stored
   matches unfolds into a list of them; removing one leaves the row (a tally, never rebuilt).
 - **A match file is read in the browser and only the player's side comes out of it**

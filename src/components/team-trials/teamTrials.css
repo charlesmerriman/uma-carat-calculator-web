@@ -584,6 +584,18 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-log__head div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .g-log .g-fig b { font-size: 1.15rem; }
 .g-log .g-table td .g-gauge { min-width: 6rem; }
+/* Each week is its own row group (WeeklyLog.tsx: its row, its note, its matches), striped by week
+   rather than by row, so a week's note line wears its week's colour. */
+.g-log .g-table tbody tr:nth-child(even) { background: none; }
+.g-log .g-table tbody:nth-of-type(even) > tr:not(.g-log__match) { background: var(--tt-stripe, #fffaf0); }
+/* A week's note, on a line of its own under the row: one line until more is typed. The table
+   scrolls sideways on a phone, so the box is held to the width in view (the scroller is the
+   container), never the table's full width. */
+.g-log .g-scroll { container-type: inline-size; }
+.g-log__noterow td { padding-top: 0; }
+.g-log__noteline { display: flex; align-items: flex-start; gap: 0.6rem; max-width: calc(100cqi - 1.5rem); }
+.g-log__noteline > span { padding-top: 0.45rem; font-size: 0.78rem; font-weight: 900; color: var(--ink-2); }
+.g-log .g-notebox { flex: 1; min-width: 0; min-height: 2.1rem; padding-block: 0.35rem; }
 /* How a finished week ended: a select wearing a chip's clothes, so the column reads like the rest of the page's chips. */
 .g-log__end { min-height: 1.7rem; padding: 0 0.5rem; border-radius: 999px; border: 1.5px solid var(--tt-control, #dcd3c2); background: var(--tt-raised, #fff); font: inherit; font-size: 0.72rem; font-weight: 900; color: var(--ink); }
 .g-log__end[data-tone="good"] { border-color: var(--tt-green, #a5dc5a); background: var(--tt-green-tint, #efface); color: var(--tt-green-ink, #2f7d00); }
@@ -642,6 +654,10 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-input { min-height: 2.2rem; padding: 0 0.6rem; border-radius: 10px; border: 2px solid var(--tt-control, #cfc9dd); background: var(--tt-surface, #fff); font: inherit; font-weight: 800; font-size: 0.88rem; color: var(--ink); }
 .g-field .g-input { width: 7rem; text-align: right; }
 .g-input:focus { outline: none; border-color: var(--tt-green, #5db60a); }
+/* The player's note (NoteBox.tsx; not .g-note, the board's notice bar): a .g-input that wraps, keeps their line breaks and grows with
+   what is typed (field-sizing; where a browser lacks it, the box's rows and a drag handle).
+   Its colours are .g-input's, so both palettes come with it. */
+.g-notebox { display: block; width: 100%; min-height: 2.6rem; max-height: 14rem; padding: 0.45rem 0.6rem; field-sizing: content; resize: vertical; font-weight: 700; line-height: 1.4; }
 .g-tick { display: flex; align-items: center; gap: 0.5rem; margin-right: auto; font-size: 0.88rem; font-weight: 900; }
 .g-tick input { width: 1.15rem; height: 1.15rem; accent-color: var(--tt-green, #5db60a); flex: none; }
 .g-tick--row { align-items: flex-start; }
@@ -1127,10 +1143,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* The columns: as many 18rem-or-wider columns as fit, sharing the width (auto-fit folds
    the empty tracks away, so three runners fill the row). More than fit wrap onto a new
    row, never a sideways scroll.
-   Each column spans TEN rows of this grid and puts each of its blocks on its own row
+   Each column spans ELEVEN rows of this grid and puts each of its blocks on its own row
    through a subgrid: head, who (portrait, name, the Goal's choice, the target), strategy,
-   base score, bonuses, match figures, skills fired, deck, parents, foot (KitRows in
-   PlannedRunnerColumn.tsx). Each block names its row below, so a column without a block
+   base score, bonuses, match figures, skills fired, deck, parents, note, foot (KitRows in
+   PlannedRunnerColumn.tsx, NoteRow in NoteBox.tsx). Each block names its row below, so a column without a block
    (a pinned runner has no strategy, a plan no figures) leaves that row empty and nothing
    under it moves. In a row of columns every block starts on one line, whatever each
    column holds above it (the team, 2026-12-19: the Ace's extra line pushed everything
@@ -1141,7 +1157,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	column-gap: 0.75rem; row-gap: 0;
 }
 .g-lane {
-	display: grid; grid-row: span 10; grid-template-rows: subgrid; margin-bottom: 0.75rem;
+	display: grid; grid-row: span 11; grid-template-rows: subgrid; margin-bottom: 0.75rem;
 	min-width: 0; border: 2px solid var(--tt-hairline, #e6e1f0); border-radius: 14px; background: var(--tt-card, #fff); overflow: hidden;
 	filter: drop-shadow(0 3px 0 var(--tt-shadow, rgba(60, 40, 100, 0.08)));
 }
@@ -1162,8 +1178,9 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane__fired { grid-row: 7; }
 .g-lane__deck { grid-row: 8; }
 .g-lane__kin { grid-row: 9; }
-.g-lane__foot { grid-row: 10; }
-.g-lane__who, .g-lane__strat, .g-lane__base, .g-lane__bonus, .g-lane__runs, .g-lane__fired, .g-lane__deck, .g-lane__kin {
+.g-lane__note { grid-row: 10; }
+.g-lane__foot { grid-row: 11; }
+.g-lane__who, .g-lane__strat, .g-lane__base, .g-lane__bonus, .g-lane__runs, .g-lane__fired, .g-lane__deck, .g-lane__kin, .g-lane__note {
 	display: flex; flex-direction: column; min-width: 0; padding: 0 0.8rem;
 }
 /* Each list box grows to its row, so its band below starts on one line with its neighbours': the
@@ -1171,8 +1188,8 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane__base > .g-lines, .g-lane__bonus > .g-lines--bonus { flex: 1; }
 /* An empty place has no blocks, deck, parents or foot: its button takes every row under the head. */
 .g-lane__body--empty { grid-row: 2 / -1; display: flex; flex-direction: column; align-items: center; padding: 1.2rem 0.8rem; }
-/* The parents row ends the column, so it carries the bottom padding. */
-.g-lane__kin { padding-bottom: 0.9rem; }
+/* The note row ends the column, so it carries the bottom padding (drawn empty when there's no note). */
+.g-lane__note { padding-bottom: 0.9rem; }
 .g-lane .g-who { gap: 1.1rem; padding: 0.9rem 0 0.2rem 0.3rem; }
 .g-lane .g-who h3 { font-size: 1.12rem; }
 .g-lane .g-box small { white-space: normal; line-height: 1.2; }

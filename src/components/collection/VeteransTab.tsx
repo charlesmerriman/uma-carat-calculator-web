@@ -100,7 +100,11 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 	}
 
 	if (editing !== null) {
-		return <Form editing={editing} index={index} oshiIds={oshiIds} create={create} update={update} onClose={() => onEditing(null)} />
+		// A new veteran gets a Note box once the API is known to keep notes: its
+		// veterans carry the field (an older API's never do). With none yet to
+		// tell by, the box shows; an older API ignores a field it doesn't know.
+		const notes = veterans.length === 0 || veterans.some((veteran) => veteran.note !== undefined)
+		return <Form editing={editing} notes={notes} index={index} oshiIds={oshiIds} create={create} update={update} onClose={() => onEditing(null)} />
 	}
 	if (veterans.length === 0) {
 		return (
@@ -155,8 +159,10 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 }
 
 /** The add or edit form, in the list's place. */
-function Form({ editing, index, oshiIds, create, update, onClose }: {
+function Form({ editing, notes, index, oshiIds, create, update, onClose }: {
 	editing: "new" | TrainedUma
+	/** A new veteran's draft has a note (an edited one's has one when she came with one). */
+	notes: boolean
 	index: PvpCatalogueIndex
 	oshiIds: ReadonlySet<number>
 	create: ReturnType<typeof useCreateVeteran>
@@ -173,8 +179,11 @@ function Form({ editing, index, oshiIds, create, update, onClose }: {
 		if (editing === "new") {
 			create.mutate(input, { onSuccess: close })
 		} else {
-			// A veteran from the game takes its label only (the API refuses the rest).
-			const changes = editing.source === "import" ? { label: input.label } : { ...input, uma: undefined }
+			// A veteran from the game takes its label and note only (the API refuses the rest).
+			const changes =
+				editing.source === "import"
+					? { label: input.label, ...(input.note !== undefined ? { note: input.note } : {}) }
+					: { ...input, uma: undefined }
 			update.mutate({ id: editing.id, changes }, { onSuccess: close })
 		}
 	}
@@ -185,7 +194,7 @@ function Form({ editing, index, oshiIds, create, update, onClose }: {
 			// A fresh form per veteran, so switching from one edit to another resets it.
 			key={editing === "new" ? "new" : editing.id}
 			title={editing === "new" ? "Add a veteran" : `Edit ${name}`}
-			initial={editing === "new" ? emptyDraft() : draftFromVeteran(editing)}
+			initial={editing === "new" ? { ...emptyDraft(), note: notes ? "" : undefined } : draftFromVeteran(editing)}
 			fromGame={editing !== "new" && editing.source === "import"}
 			index={index}
 			oshiIds={oshiIds}

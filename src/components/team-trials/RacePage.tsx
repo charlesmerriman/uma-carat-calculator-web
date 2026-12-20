@@ -44,9 +44,9 @@
  * it swaps the page for the board. The planner owns the URL; this component
  * only calls back.
  *
- * EVERY COLUMN spans the same ten rows of its grid through a subgrid, one
+ * EVERY COLUMN spans the same eleven rows of its grid through a subgrid, one
  * per block: head, who, strategy, base score, bonuses, match figures, skills
- * fired, deck, parents, foot. So in a row of columns each block starts on
+ * fired, deck, parents, note, foot. So in a row of columns each block starts on
  * one line, whatever rows the blocks above it hold (the team, 2026-12-19:
  * the Ace's extra line pushed everything under it out of line), and a column
  * without a block leaves its row empty (KitRows, teamTrials.css).
@@ -62,13 +62,23 @@
  * together (utils/teamTrialsPlans.ts): a plan's strategy is every slot's that
  * holds her, on either lineup, and a bare plan slot's first target makes it a
  * planned runner.
+ *
+ * NOTES. Each column ends with the player's note on her (NoteBox.tsx), which
+ * follows the uma: a veteran's note is the veteran's (the Collection edits
+ * the same one), a plan's is the plan's. A Stronger runner shows her
+ * veteran's, even once her new deck is planned: she is still that veteran,
+ * and her note shouldn't change under the player because a deck was copied.
+ * A bare plan slot's first note makes her a planned runner, as a first
+ * target does. An API older than notes sends none, and no column draws one.
  */
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowLeft, ArrowLeftRight, Copy, Crown, Loader2, Pin, PinOff, Plus, Trash2, UserCheck } from "lucide-react"
 import { useOshiIds } from "../../hooks/useOshiIds"
-import { useVeteran } from "../../services/trainedUmaQueries"
+import { toast } from "sonner"
+import { failureText } from "../../services/galleryQueries"
+import { useUpdateVeteran, useVeteran } from "../../services/trainedUmaQueries"
 import { togglePin, useTrialsPins } from "../../services/trialsPinStore"
 import type { CatalogueSkill } from "../../types/pvpTeam"
 import type {
@@ -92,6 +102,7 @@ import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
 import { GoalChoice } from "./GoalChoice"
 import { Chip, GameButton } from "./gamePieces"
 import { MAKE_ACTIVE, MakeActiveWindow } from "./MakeActiveWindow"
+import { LaneNote, NoteRow } from "./NoteBox"
 import { KitRows, PlanKit, PlannedRunnerColumn, StrategyBlock, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
@@ -186,6 +197,17 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	// The bench: this race's plans that no slot of the board's lineup holds, in bench order.
 	const bench = plansOf(plans, race.key).filter((plan) => !heldBy(races, plan.key))
 	const full = benchFull(plans, race.key)
+	// Whether the API keeps notes: any plan or veteran it sent carries the field
+	// (an API older than notes sends it on none). With neither, there is no
+	// column a note could go on but a bare plan slot's, and that one waits.
+	const notesOn = useMemo(
+		() => plans.some((plan) => plan.note !== undefined) || [...book.veteransById.values()].some((veteran) => veteran.note !== undefined),
+		[plans, book.veteransById]
+	)
+	const updateVeteran = useUpdateVeteran()
+	/** A veteran's note, on the veteran (the box waits out the typing: each save is a request of its own). */
+	const veteranNote = (veteran: TrainedUma, note: string) =>
+		updateVeteran.mutate({ id: veteran.id, changes: { note } }, { onError: (error) => toast.error(failureText(error, "Your note wasn't saved.")) })
 	// The place whose "Make active" window is open, and who is there (gone if an edit emptied it).
 	const [activating, setActivating] = useState<TrialsPlace | null>(null)
 	const activeSlot = activating ? slotAt(races, activating) : null
@@ -318,7 +340,9 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 							teamRank={teamRank}
 							cards={cards}
 							full={full}
+							notesOn={notesOn}
 							refusal={slot.planned_runner != null ? (refusals.get(slot.planned_runner) ?? null) : null}
+							onVeteranNote={veteranNote}
 							onEdit={(edit) => onEdit(edit(races))}
 							onPlanEdit={(edit) => slotPlanEdit(place, slot, edit)}
 							onPlanFrom={(game) => {
@@ -364,6 +388,8 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 							byGameId={byGameId}
 							oshiIds={oshiIds}
 							fires={firesOf(runner.stats.importKey)}
+							notesOn={notesOn}
+							onVeteranNote={veteranNote}
 							onUnpin={() => togglePin(race.key, runner.stats.importKey)}
 						/>
 					)
@@ -387,6 +413,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 								cards={cards}
 								skillsById={skillsById}
 								refusal={refusals.get(plan.key) ?? null}
+								notesOn={notesOn}
 								onTarget={(target) => onCommit({ plans: updatePlan(plans, plan.key, { target_score: target }) })}
 								onStyle={(style) => planStyle(plan.key, style)}
 								onPlanEdit={(edit) => onCommit({ plans: editPlan(plans, plan.key, edit) })}
@@ -489,7 +516,7 @@ function RunnerHead({ title, tone }: { title: string; tone?: "past" }) {
  * plan slot's, a stronger runner's once she has a plan) are the plan's, to
  * edit (PlanKit).
  */
-function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot, skillsById, byGameId, oshiIds, stats, fires, support, teamRank, cards, full, refusal, onEdit, onTarget, onStyle, onPlanEdit, onPlanFrom, onGoalMode, onPick, onMakeActive, onAce }: {
+function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot, skillsById, byGameId, oshiIds, stats, fires, support, teamRank, cards, full, notesOn, refusal, onEdit, onTarget, onStyle, onPlanEdit, onPlanFrom, onVeteranNote, onGoalMode, onPick, onMakeActive, onAce }: {
 	shown: boolean
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -510,6 +537,8 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	cards: DeckCatalogue
 	/** The race's list of plans is full: a slot with no plan can't become one. */
 	full: boolean
+	/** The API keeps notes: draw her Note row's box. */
+	notesOn: boolean
 	/** The server's sentence for her plan's last save, when it turned her down. */
 	refusal: string | null
 	onEdit: (edit: (races: TrialsRaces) => TrialsRaces) => void
@@ -520,6 +549,8 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	onPlanEdit: (edit: PlanEdit) => void
 	/** A stronger runner's plan, from her veteran's game data (null: none on record, the plan starts empty). */
 	onPlanFrom: (game: VeteranGame | null) => void
+	/** Save her veteran's note. */
+	onVeteranNote: (veteran: TrainedUma, note: string) => void
 	onGoalMode: (mode: "same" | "stronger" | "else") => void
 	onPick: () => void
 	/** Open "Make active": offered on a plan, and on the Goal's stronger runner (the column decides). */
@@ -539,6 +570,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	// same two that count a target. Her outfit must be known: only its veterans are offered.
 	const canMakeActive = usesTarget && subject.uma !== undefined
 	const apt = subject.apt
+	const veteran = subject.veteran
 
 	return (
 		<section className="g-lane" data-shown={shown ? "" : undefined} aria-label={title}>
@@ -633,6 +665,17 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 			) : (
 				<KitRows />
 			)}
+			<NoteRow>
+				{/* Her veteran's note (a Stronger runner's too), else her plan's. A bare plan slot's
+				    first note makes the plan, so there is none to offer when the race's list is full.
+				    Keyed by who she is, never by the plan's key: that key is born on the first
+				    keystroke, and a new key would rebuild the box under the player's cursor. */}
+				{notesOn && veteran ? (
+					<LaneNote key={`veteran-${veteran.id}`} value={veteran.note ?? ""} wait onSave={(note) => onVeteranNote(veteran, note)} />
+				) : notesOn && (subject.plan || !full) ? (
+					<LaneNote key={`plan-${slot.uma}`} value={subject.plan?.note ?? ""} onSave={(note) => onPlanEdit((plan) => ({ ...plan, note }))} />
+				) : null}
+			</NoteRow>
 			<footer className="g-lane__foot">
 				<GameButton icon={ArrowLeftRight} go small onClick={onPick}>
 					{subject.kind === "plan" ? "Link a veteran" : "Change veteran"}
@@ -671,7 +714,7 @@ function Figures({ stats, fires }: { stats: RunnerStats | null | undefined; fire
 }
 
 /** A past runner the player pinned: who she is, her figures here, her deck and parents. */
-function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnpin }: {
+function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, notesOn, onVeteranNote, onUnpin }: {
 	shown: boolean
 	race: TrialsRace
 	runner: PastRunner
@@ -679,9 +722,12 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnp
 	byGameId: GameIdIndex
 	oshiIds: ReadonlySet<number>
 	fires: SkillFire[] | null
+	notesOn: boolean
+	onVeteranNote: (veteran: TrainedUma, note: string) => void
 	onUnpin: () => void
 }) {
 	const uma = runner.uma != null ? book.umasById.get(runner.uma) : undefined
+	const veteran = runner.veteran
 	const name = pastName(runner, book)
 	return (
 		<section className="g-lane" data-past="" data-shown={shown ? "" : undefined} aria-label={`${name}, ran ${race.label} before`}>
@@ -706,6 +752,10 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnp
 			{/* Her figures and skills on the runners' own rows, level with theirs. */}
 			<RunnerStatsLines stats={runner.stats} fires={fires} />
 			{runner.veteran ? <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} /> : <KitRows />}
+			<NoteRow>
+				{/* Her veteran's note; a runner no longer in the Collection has nowhere to keep one. */}
+				{notesOn && veteran && <LaneNote key={veteran.id} value={veteran.note ?? ""} wait onSave={(note) => onVeteranNote(veteran, note)} />}
+			</NoteRow>
 			<footer className="g-lane__foot">
 				<GameButton icon={PinOff} small onClick={onUnpin}>
 					Unpin

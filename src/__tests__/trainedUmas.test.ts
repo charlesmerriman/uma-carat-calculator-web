@@ -48,15 +48,25 @@ describe("the veteran draft", () => {
 		const input = draftToInput({ ...filled(), label: "  Ace ", skills: [{ skill: 9, level: 3 }] })
 		expect(input).toEqual({
 			uma: 41, label: "Ace", speed: 1200, stamina: 800, power: 1000, guts: 400, wit: 900,
-			apt: APT, skills: [{ skill: 9, level: 3 }], rank_score: null,
+			apt: APT, skills: [{ skill: 9, level: 3 }], rank_score: null, note: "",
 		})
 		expect(draftToInput({ ...filled(), rankScore: "13,815" }).rank_score).toBe(13815)
+	})
+
+	it("sends the note as typed, and none for an API with no notes", () => {
+		expect(draftToInput({ ...filled(), note: " Mile ace\nLong next " }).note).toBe(" Mile ace\nLong next ")
+		expect(draftToInput({ ...filled(), note: undefined })).not.toHaveProperty("note")
 	})
 
 	it("round-trips a saved veteran", () => {
 		const veteran = { ...draftToInput(filled()), id: 7, rank_score: null, rank_grade: null, source: "manual", import_key: null,
 			missing_from_import: false, created_at: "", updated_at: "" } as TrainedUma
 		expect(draftToInput(draftFromVeteran(veteran))).toEqual(draftToInput(filled()))
+		const noted = { ...veteran, note: "Mile ace" }
+		expect(draftToInput(draftFromVeteran(noted)).note).toBe("Mile ace")
+		// One from an API older than notes comes back without one.
+		const { note: _note, ...older } = veteran
+		expect(draftFromVeteran(older as TrainedUma).note).toBeUndefined()
 	})
 
 	it("adds a skill at level 1 and takes it off again", () => {

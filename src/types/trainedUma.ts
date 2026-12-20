@@ -24,6 +24,8 @@ export interface VeteranInput extends Record<StatKey, number> {
 	skills: VeteranSkill[]
 	/** The evaluation score the game shows on her; a hand entry may type it. */
 	rank_score?: number | null
+	/** The site's own note; left out by a page whose API has no notes. */
+	note?: string
 }
 
 export interface TrainedUma extends VeteranInput {
@@ -38,6 +40,12 @@ export interface TrainedUma extends VeteranInput {
 	missing_from_import: boolean
 	/** The player's own note on her, from the game. Shown only to them. */
 	memo: string
+	/**
+	 * The site's own note on her, written here (never by an import, which owns
+	 * the memo above). Shown only to her owner. Absent from an API older than
+	 * the field, which is how the page knows to hide the field.
+	 */
+	note?: string
 	/**
 	 * The lock the player put on her in the game (`is_locked` in the export),
 	 * which the game calls a favorite; false for a hand entry. The Team Trials

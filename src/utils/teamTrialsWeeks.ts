@@ -78,7 +78,13 @@ export function addMatch(week: TrialsWeek | null, match: LoggedMatch): TrialsWee
 	}
 }
 
-/** A row as a save sends it: itself, bar the two fields the server owns. */
+/**
+ * A row as a save sends it: itself, bar the two fields the server owns, and
+ * bar its note. A save without the note keeps the stored one, so how the week
+ * ended can be picked while its note is still being typed (and saved on its
+ * own) without one save undoing the other. The note's own save, and Undo,
+ * add it back.
+ */
 export function weekInput(week: TrialsWeek): TrialsWeekInput {
 	return {
 		class_name: week.class_name,

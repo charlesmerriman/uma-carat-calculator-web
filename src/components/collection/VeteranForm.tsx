@@ -1,12 +1,15 @@
 /**
- * Add or edit one veteran by hand: the uma, a label, her five stats, her ten
- * aptitude letters and the skills she learned. An inline panel on the
+ * Add or edit one veteran by hand: the uma, a label, a note, her five stats,
+ * her ten aptitude letters and the skills she learned. An inline panel on the
  * Collection page, never a modal: the uma picker it opens (PvpCardPicker) is
  * an overlay, and a native <dialog> would sit above it in the top layer.
  *
  * Picking the uma fills her aptitudes from her own (utils/trainedUmas.ts
  * withUma), so the player only changes what training changed. A veteran read
- * from the game keeps the game's numbers: only its label can change here.
+ * from the game keeps the game's numbers: only its label and note can change
+ * here. The note is the site's own, the one Team Trials shows on her (never
+ * the game's memo, which an import owns); a draft without one (an API older
+ * than notes) draws no box.
  *
  * The checks under each field are the API's rules, shown before Save; the
  * API's own refusal comes back as `error`.
@@ -21,6 +24,7 @@ import { aptitudeLetter } from "../../utils/courseAptitude"
 import {
 	APTITUDE_GROUPS,
 	LABEL_MAX_LENGTH,
+	NOTE_MAX_LENGTH,
 	STAT_KEYS,
 	STAT_LABELS,
 	STAT_MAX,
@@ -47,7 +51,7 @@ const PROBLEM = "text-[11px] text-highlight"
 export function VeteranForm({ title, initial, fromGame, index, oshiIds, saving, error, onSave, onCancel }: {
 	title: string
 	initial: VeteranDraft
-	/** A veteran read from the game: only its label may change. */
+	/** A veteran read from the game: only its label and note may change. */
 	fromGame: boolean
 	index: PvpCatalogueIndex
 	oshiIds: ReadonlySet<number>
@@ -78,7 +82,8 @@ export function VeteranForm({ title, initial, fromGame, index, oshiIds, saving, 
 			<h3 className="text-sm font-semibold text-gray-100">{title}</h3>
 			{fromGame && (
 				<p className="text-xs text-gray-400">
-					This one came from your game, so its stats and skills stay as the game has them. You can change its label.
+					This one came from your game, so its stats and skills stay as the game has them. You can change its{" "}
+					{draft.note !== undefined ? "label and note" : "label"}.
 				</p>
 			)}
 
@@ -114,6 +119,19 @@ export function VeteranForm({ title, initial, fromGame, index, oshiIds, saving, 
 					{problems.label && <span className={PROBLEM}>{problems.label}</span>}
 				</label>
 			</div>
+
+			{draft.note !== undefined && (
+				<label className={LABEL}>
+					Note
+					<textarea
+						className={`${INPUT} min-h-16 resize-y`}
+						rows={3}
+						value={draft.note}
+						maxLength={NOTE_MAX_LENGTH}
+						onChange={(change) => setDraft({ ...draft, note: change.target.value })}
+					/>
+				</label>
+			)}
 
 			<label className={`${LABEL} w-48`}>
 				Rank score (optional)

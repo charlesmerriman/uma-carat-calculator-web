@@ -171,7 +171,10 @@ export async function saveTeamTrialsPlan(plan: TrialsPlannedRunner): Promise<Tri
 	// WITHOUT the key as a page older than the field and keeps what that
 	// place held, which would bring back sparks this page has dropped.
 	const parents = plan.parents.map((parent) => ({ ...parent, sparks: parent.trained_uma == null ? (parent.sparks ?? []) : [] }))
-	const response = await teamTrialsPlanPut(key, { race, uma, style, target_score, cards, parents })
+	// The note only when the plan came with one: an API older than the field
+	// never sent it, and a PUT without it keeps whatever note is stored.
+	const note = plan.note !== undefined ? { note: plan.note } : {}
+	const response = await teamTrialsPlanPut(key, { race, uma, style, target_score, cards, parents, ...note })
 	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your plan wasn't saved."))
 	return (await response.json()) as TrialsPlannedRunner
 }

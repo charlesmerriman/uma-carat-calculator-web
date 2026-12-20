@@ -80,7 +80,7 @@ export function addPlan(plans: readonly TrialsPlannedRunner[], plan: TrialsPlann
 export function updatePlan(
 	plans: readonly TrialsPlannedRunner[],
 	key: string,
-	changes: Partial<Pick<TrialsPlannedRunner, "style" | "target_score">>
+	changes: Partial<Pick<TrialsPlannedRunner, "style" | "target_score" | "note">>
 ): TrialsPlannedRunner[] {
 	return plans.map((plan) => (plan.key === key ? { ...plan, ...changes } : plan))
 }
@@ -159,7 +159,7 @@ export function slotToPlan(
  *   - a plan of another uma is dropped (no edit makes one; a guard);
  *   - a plan in ANOTHER RACE (a trade on the board carried her across, the
  *     one-character rule in placeRunner) is COPIED into this race, same
- *     strategy, target, deck and parents, and the slot points at the copy.
+ *     strategy, target, deck, parents and note, and the slot points at the copy.
  *     The owner's call (2026-12-17): a deck is planned for a distance, and
  *     the other lineup's slot keeps the original. If this race's list is
  *     full the slot keeps her as a slot of its own, with the plan's target.
@@ -183,7 +183,7 @@ export function settlePlans(
 			else if (plan.race !== race.key) {
 				if (benchFull(outPlans, race.key)) next = { ...slot, planned_runner: null, target_score: plan.target_score }
 				else {
-					const copy = { ...newPlan(outPlans, { key: newKey(), race: race.key, uma: plan.uma, style: plan.style }), target_score: plan.target_score, cards: plan.cards, parents: plan.parents }
+					const copy = { ...newPlan(outPlans, { key: newKey(), race: race.key, uma: plan.uma, style: plan.style }), target_score: plan.target_score, cards: plan.cards, parents: plan.parents, note: plan.note }
 					outPlans = addPlan(outPlans, copy)
 					next = { ...slot, planned_runner: copy.key }
 				}
