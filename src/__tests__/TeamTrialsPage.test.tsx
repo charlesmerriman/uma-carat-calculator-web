@@ -1251,11 +1251,12 @@ describe("planned runners", () => {
 		expect(within(parents).getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent(/35\+$/)
 	})
 
-	it("filters the parent window's veterans by the game's lock and finds them by their memo", async () => {
+	it("filters the parent window's veterans by the game's favorites and finds them by their memo", async () => {
 		veterans = [
+			// A favorite as an API before the icon sends her: the plain mark.
 			makeVeteran(11, 1, { is_locked: true, label: "Mile ace", memo: "Dirt parent" }),
-			makeVeteran(12, 3, { is_locked: false, memo: "Spare" }),
-			makeVeteran(13, 1, { is_locked: true }),
+			makeVeteran(12, 3, { is_locked: false, favorite_icon: null, memo: "Spare" }),
+			makeVeteran(13, 1, { is_locked: true, favorite_icon: 13 }),
 		]
 		// Her record, so her row can show what she makes the affinity (no G1s, no lineage on file).
 		gameData = { 12: { win_saddle_id_array: [] } }
@@ -1265,12 +1266,19 @@ describe("planned runners", () => {
 		fireEvent.click(within(bench).getByRole("button", { name: "Add parent 1" }))
 		const parents = screen.getByRole("dialog", { name: "Gold Ship · Parent 1" })
 		// Her label and the game's memo, both.
-		expect(within(parents).getByRole("button", { name: /Oguri Cap.*Locked.*Mile ace · Dirt parent/ })).toBeInTheDocument()
+		expect(within(parents).getByRole("button", { name: /Oguri Cap.*Favorite.*Mile ace · Dirt parent/ })).toBeInTheDocument()
 		expect(within(parents).getAllByRole("button", { name: /Oguri Cap|Smart Falcon/ })).toHaveLength(3)
-		fireEvent.click(within(parents).getByRole("button", { name: "Locked" }))
+		// Each favorite's mark: her own icon (asset 13, a file named by the number), else the plain
+		// lock from an API that sends none; a veteran that is no favorite has neither.
+		const icons = within(parents).getAllByRole("img", { name: "Favorite" })
+		expect(icons).toHaveLength(1)
+		expect(icons[0]).toHaveAttribute("src", "/team-trials/favorite/13.webp")
+		expect(within(parents).getAllByText("Favorite", { selector: ".sr-only" })).toHaveLength(1)
+		expect(within(parents).getByRole("button", { name: /Smart Falcon/ })).not.toHaveTextContent("Favorite")
+		fireEvent.click(within(parents).getByRole("button", { name: "Favorites" }))
 		expect(within(parents).getAllByRole("button", { name: /Oguri Cap|Smart Falcon/ })).toHaveLength(2)
 		expect(within(parents).queryByRole("button", { name: /Smart Falcon/ })).not.toBeInTheDocument()
-		fireEvent.click(within(parents).getByRole("button", { name: "Locked" }))
+		fireEvent.click(within(parents).getByRole("button", { name: "Favorites" }))
 		fireEvent.change(within(parents).getByRole("searchbox"), { target: { value: "spare" } })
 		expect(within(parents).getAllByRole("button", { name: /Oguri Cap|Smart Falcon/ })).toHaveLength(1)
 		expect(within(parents).getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent("Spare")

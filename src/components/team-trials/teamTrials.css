@@ -1310,10 +1310,15 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pick__bar--parent > .g-search { flex-basis: 18rem; }
 .g-vet__aff { margin: 0.2rem 0 0; gap: 0.3rem; }
 .g-vet__aff .g-affinity__mark { width: 1.35rem; height: 1.35rem; font-size: 0.85rem; }
-/* A veteran the player locked in the game (plan-3 item 6): a small lock before her label or memo. */
-.g-vet__tag { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; }
+/* A veteran the player made a favorite in the game (plan-3 item 6, T10): the game's own icon
+   for her before her label or memo, or a small lock from an API that sends no icon. The icons
+   are the game's art (51 to 81px wide at source), fitted in one square the size of the
+   affinity mark below it, so a row's text starts at one edge whichever she wears; never
+   recoloured at night, their white outline is the game's. */
+.g-vet__tag { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; }
 .g-vet__tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-vet__tag svg { width: 0.8rem; height: 0.8rem; flex: none; stroke-width: 2.6; }
+.g-vet__tag > .g-vet__fav { width: 1.35rem; height: 1.35rem; flex: none; object-fit: contain; }
 
 /* A borrowed parent's typed sparks, under her button (the same chips as the totals, plus her green
    and a count of her whites), or a dashed "Sparks" button to add them. The cell stacks the two. */
