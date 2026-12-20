@@ -104,7 +104,7 @@ export function SlotOfferLines({ rules, offer, ace, support, teamRank }: {
 			<div className="g-lane__bonus">
 				<ul className="g-lines g-lines--offer g-lines--bonus">
 					{/* First, in the order `offerBonuses` adds them: the Ace's share is a bonus on the base, never part of it. */}
-					{ace && bonus > 0 && <Line name="As the Ace" note={`${Math.round(bonus * 100)}% more`} points={`+${formatPoints(bonuses.ace)}`} />}
+					{ace && bonus > 0 && <Line name="Ace Bonus" note={`${Math.round(bonus * 100)}% more`} points={`+${formatPoints(bonuses.ace)}`} />}
 					<Line
 						name="Support Bonus"
 						note={bonuses.supportRate != null ? percentText(bonuses.supportRate, 2) : "no match read"}

@@ -686,7 +686,7 @@ describe("a runner's base score", () => {
 		expect(within(panel).getByText("If all activate")).toHaveTextContent("4,000")
 		// The Ace's 10% is a bonus (2026-12-20): listed with the Support and Opponent Rating
 		// bonuses, never in the base list above the gold band.
-		const aceLine = within(panel).getByText("As the Ace").closest("li")
+		const aceLine = within(panel).getByText("Ace Bonus").closest("li")
 		expect(aceLine).toHaveTextContent("10% more")
 		expect(aceLine).toHaveTextContent("+400")
 		expect(aceLine?.closest("ul")).toBe(within(panel).getByText("Support Bonus").closest("ul"))
