@@ -77,7 +77,7 @@ describe("CourseTrack", () => {
 	})
 
 	it("leaves out where the ground changes, and keeps the spurt on a phone's compact track", () => {
-		// The race counts as its own surface from the gate (Daptrius, 2026-11-09).
+		// The race counts as its own surface from the gate (a tester, 2026-11-09).
 		const { unmount } = render(<CourseTrack course={TOKYO_DIRT_1600} shape={schematicShape(TOKYO_DIRT_1600)} />)
 		expect(screen.queryByText("Dirt from here")).toBeNull()
 		unmount()
@@ -86,7 +86,7 @@ describe("CourseTrack", () => {
 		expect(screen.queryByText("Position keep ends")).toBeNull()
 	})
 
-	it("turns the corner and straight icons the way the track runs, snapped to 22.5 degrees, and keeps hills upright (Daptrius, 2026-11-04)", () => {
+	it("turns the corner and straight icons the way the track runs, snapped to 22.5 degrees, and keeps hills upright (the team, 2026-11-04)", () => {
 		// One point per metre: heading left (-x) to 400 m, down (+y) to 700 m,
 		// then right (+x) to the goal. Corner 3 starts at 300 m heading left; the
 		// final straight starts at 788 m heading right.
@@ -243,7 +243,7 @@ describe("CourseSection's switches", () => {
 		expect(screen.queryByText("2%")).toBeNull()
 	})
 
-	it("gives a corner number met at two different spots two callouts (Nakayama 2500's chute, Daptrius 2026-11-06)", () => {
+	it("gives a corner number met at two different spots two callouts (Nakayama 2500's chute, 2026-11-06)", () => {
 		// The race starts on a chute that joins corner 3 partway round (100 m);
 		// the next lap's corner 3 starts at its own entry (1,700 m), elsewhere.
 		render(<CourseTrack course={NAKAYAMA_2500} shape={schematicShape(NAKAYAMA_2500)} />)
@@ -252,7 +252,7 @@ describe("CourseSection's switches", () => {
 		expect(screen.getByText("1,700m")).toBeInTheDocument()
 	})
 
-	it("colours the track by corners and straights on request (Daptrius, 2026-11-06)", () => {
+	it("colours the track by corners and straights on request (the team, 2026-11-06)", () => {
 		const strokes = (container: HTMLElement) => [...container.querySelectorAll("polyline")].map((line) => line.getAttribute("stroke"))
 		const { container, unmount } = render(<CourseTrack course={CHUKYO_1200} shape={schematicShape(CHUKYO_1200)} />)
 		expect(strokes(container)).toContain("var(--color-course-early)")

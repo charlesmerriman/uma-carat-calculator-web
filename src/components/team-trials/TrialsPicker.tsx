@@ -5,8 +5,8 @@
  * trained on (a hand entry starts on her best letter), sorted by what she
  * would add to Team Rank in THIS slot. Three filters are on to start: A or
  * better on the race's distance, A or better on its surface, and the best of
- * each uma. The two letters are two switches, never one (Daptrius,
- * 2026-12-18: surface and distance "should be separate", the player's call).
+ * each uma. The two letters are two switches, never one (the team,
+ * 2026-12-18: surface and distance each its own switch, the player's call).
  * A veteran already on the team says where; picking her moves her, and the
  * two trade places (utils/teamTrialsLineup.ts placeRunner).
  *
@@ -19,7 +19,7 @@
  * the bench. With no veterans at all the window opens here, and "My
  * veterans" holds one line and a link to the Collection.
  *
- * THE UMA LIST (Daptrius, board "TT UI changes needed", 2026-12-18):
+ * THE UMA LIST (team board "TT UI changes needed", 2026-12-18):
  *   - "Plan an uma" names it, where "New plan" said nothing to a new player.
  *   - "Show" starts on the umas out on Global or due within six months; Global
  *     only and All are the other choices (utils/globalAvailability.ts, the one

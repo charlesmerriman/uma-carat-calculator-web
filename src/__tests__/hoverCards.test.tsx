@@ -392,7 +392,7 @@ describe("the hover card layer", () => {
 		await waitFor(() => expect(screen.queryByText(META)).toBeNull())
 	})
 
-	// Daptrius, 2026-11-19: no hover popup on a guide uma tile whose click
+	// The team, 2026-11-19: no hover popup on a guide uma tile whose click
 	// opens her card; everything the hover said is on the card.
 	it("shows nothing on a guide uma tile's hover, and her card with the note on top on a click", async () => {
 		const user = userEvent.setup()

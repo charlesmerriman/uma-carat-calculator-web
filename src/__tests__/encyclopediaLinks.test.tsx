@@ -98,7 +98,7 @@ describe("RankRow with a page", () => {
 })
 
 /**
- * My team (Daptrius, 2026-11-16: the PvP page that needed the Encyclopedia
+ * My team (the team, 2026-11-16: the PvP page that needed the Encyclopedia
  * most had no way into it). The grid's names, the picker's book buttons and
  * the guide picks' action row; the same catalogue as above.
  */

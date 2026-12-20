@@ -1,7 +1,7 @@
 /**
  * A plan's card picker: the team builder's (PvpCardPicker) in the game's
  * skin, with what Team Trials adds to it (notes/team-trials-plan-3.md, items
- * 4 and 5, Daptrius 2026-12-18). Its own file so the plan column only opens
+ * 4 and 5, the team 2026-12-18). Its own file so the plan column only opens
  * it, and the PvP pickers stay as they are.
  *
  *   - WHICH CARDS, under the header: Global only, By her release, All

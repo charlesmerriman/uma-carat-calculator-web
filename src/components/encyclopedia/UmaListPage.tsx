@@ -132,7 +132,7 @@ const UmaListBody = () => {
 			>
 				<PickChips label="Stars" options={STAR_OPTIONS} picks={stars} onChange={setStars} />
 				{/* One row per kind of aptitude, the chips in even columns so Distance
-				    and Style line up (Daptrius, 2026-11-17). A picked column gets its
+				    and Style line up (the team, 2026-11-17). A picked column gets its
 				    own "at least" grade under the row, and an uma must pass them all. */}
 				{APTITUDE_GROUPS.map((group) => (
 					<PickChips

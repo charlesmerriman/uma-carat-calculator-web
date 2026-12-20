@@ -129,7 +129,7 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 				// Her card scrolls on its own beside the list. Its height leaves out
 				// the navbar: on a computer the page scrolls in the shell's scroller,
 				// below the navbar, so a full 100vh pushed the card's foot (Delete) out
-				// of view until the page reached its end (Daptrius, 2026-11-24). A short
+				// of view until the page reached its end (a tester, 2026-11-24). A short
 				// window scrolls the document instead, with the navbar over its top, so
 				// there the card also pins below it.
 				<div

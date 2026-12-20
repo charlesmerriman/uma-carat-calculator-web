@@ -261,7 +261,7 @@ export function sameCharacter(a: Pick<CatalogueUma, "id" | "character_id">, b: P
 /**
  * Can `uma` be a parent of `runner`, beside `other` (the other parent's
  * outfit, if any)? Never the runner's own character, and never the other
- * parent's (Daptrius, 2026-12-17), in any outfit: the server refuses both
+ * parent's (our game-data expert, 2026-12-17), in any outfit: the server refuses both
  * (team_trials_plans._check_parents), so the parent pickers don't offer them.
  */
 export function canBeParent(

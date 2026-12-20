@@ -464,7 +464,7 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-lines__more button { flex: 1; padding: 0.35rem 0.75rem; border: 0; background: none; font-size: 0.82rem; font-weight: 900; color: var(--ink-2); }
 .g-lines__more button:hover, .g-lines__more button:focus-visible { color: var(--tt-green-ink, #3d8a08); outline: none; }
 /* "Skills fired": a skill that fires in under half her matches, its name and its "N of M" in red
-   (RunnerStatsLines.tsx; teamTrialsStats.ts firesLow; Daptrius, 2026-12-19). Text only, never a fill.
+   (RunnerStatsLines.tsx; teamTrialsStats.ts firesLow; the team, 2026-12-19). Text only, never a fill.
    Day 5.65:1 on the striped row; night the palette's own loss colour, 6.65:1. */
 .g-lines li[data-fire="low"] b, .g-lines li[data-fire="low"] em { color: var(--tt-loss, #c8102e); }
 .g-dot { display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; flex: none; border-radius: 50%; background: var(--tt-dot, #b9906a); color: #fff; font-size: 0.95rem; }
@@ -599,7 +599,7 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 /* ---------- Dialogs: the green header, the white body, the buttons on a lavender foot ---------- */
 .g-shade { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--tt-shade, rgba(34, 28, 64, 0.66)); }
 /* dvh, never vh: iPhone Safari's 100vh is the height with its toolbars hidden, so a window sized by it
-   ran under the address bar and lost its title and Save (Daptrius, 2026-12-18, the match file window). */
+   ran under the address bar and lost its title and Save (a tester, 2026-12-18, the match file window). */
 .g-dialog { display: flex; flex-direction: column; width: 100%; max-width: 34rem; max-height: min(47rem, calc(100dvh - 2rem)); border-radius: 18px; background: var(--tt-card, #fff); box-shadow: 0 0 0 3px #fff, 0 16px 44px rgba(20, 14, 50, 0.45); overflow: hidden; }
 .g-dialog--wide { max-width: 58rem; }
 .g-dialog__head { position: relative; flex: none; padding: 0.55rem 3rem; background: var(--tt-green-deep, linear-gradient(180deg, #a6e43a 0%, var(--green-2) 50%, var(--green-3) 100%)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1); text-align: center; overflow: hidden; }
@@ -614,7 +614,7 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-who { display: flex; align-items: center; gap: 1.5rem; padding: 1.1rem 0 0 0.4rem; }
 .g-who h3 { font-size: 1.3rem; font-weight: 900; line-height: 1.15; }
 .g-who p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.3rem; }
-/* A column's strategy block (PlannedRunnerColumn.tsx StrategyBlock; Daptrius, 2026-12-19): one row of
+/* A column's strategy block (PlannedRunnerColumn.tsx StrategyBlock; the team, 2026-12-19): one row of
    three boxes (the race's distance and surface letters with what each counts, and what she adds to
    Team Rank in the gold of a total), then the four strategies in one row, each its letter over what
    she would add on it, the one she runs pressed. It replaced a sum of four boxes, a Team Rank band and
@@ -656,7 +656,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-file code { font-weight: 800; color: var(--ink); }
 
 /* ---------- The match file window (MatchFileWindow.tsx) on a narrow screen ----------
-   Daptrius, 2026-12-18, on an iPhone at default zoom: "the import ui does not fit on the screen". The
+   A tester, 2026-12-18, on an iPhone at default zoom: the import window did not fit the screen. The
    window was wider than its body: the race table needs about 800px (four nowrap columns of portraits and
    names), so on a phone its Slot 2 and Slot 3 were cut off behind a sideways scroll; the four tiles were
    81px each at 402px, and "1,125,827" with "Victory +26,829" ran past their edges. Its height had already
@@ -782,7 +782,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pic.g-pic .g-slot .g-ace { left: -9%; width: calc(var(--s) * 0.5); }
 
 /* ---------- Narrower than a desktop ---------- */
-/* ---------- The Score check after Daptrius's comments: facts wear no warning, and a bench veteran is compared, not pushed ---------- */
+/* ---------- The Score check after the team's comments: facts wear no warning, and a bench veteran is compared, not pushed ---------- */
 .g-tag[data-tone="same"] { border: 2px solid var(--tt-control, #c9c0ae); background: var(--tt-card, #fff); color: var(--ink-2); }
 .g-names { padding: 0.15rem 0.2rem 0; font-size: 0.8rem; font-weight: 700; line-height: 1.5; color: var(--ink-2); }
 .g-lines--dead em { color: var(--ink-2); text-decoration: line-through; }
@@ -971,7 +971,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-slot .g-figrow[data-average] { align-self: stretch; justify-content: space-between; align-items: baseline; gap: 0.4rem; }
 .g-figrow[data-average] b { font-size: 1.3rem; font-weight: 1000; line-height: 1; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-figrow[data-average] small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); }
-/* The count reads "11 match average" (Daptrius, 2026-12-19). Beside a six-digit average that is wider than
+/* The count reads "11 match average" (the team, 2026-12-19). Beside a six-digit average that is wider than
    a slot from 1100px ("500 match average" and "101,321" are 105.8 + 80.8px, the row 180px at 1440 and
    176px at 1100), so there the words may wrap onto a second line. Two lines of 0.72rem at 1.15 are 26.5px,
    inside the row's 1.7rem, and the last line sits on the figure's baseline (flex-end where `last baseline`
@@ -1133,7 +1133,7 @@ label.g-btn, label.g-link { cursor: pointer; }
    PlannedRunnerColumn.tsx). Each block names its row below, so a column without a block
    (a pinned runner has no strategy, a plan no figures) leaves that row empty and nothing
    under it moves. In a row of columns every block starts on one line, whatever each
-   column holds above it (Daptrius, 2026-12-19: the Ace's extra line pushed everything
+   column holds above it (the team, 2026-12-19: the Ace's extra line pushed everything
    under it out of line): repeated art shares one edge. The row gap is 0 because a subgrid
    shares it: the space between wrapped rows is each column's margin. */
 .g-lanes {
@@ -1249,7 +1249,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 
 /* ---------- A plan's deck and parents (PlannedRunnerColumn.tsx PlanKit; notes/team-trials-plan-2.md, PR 5.5) ----------
    Six card slots three to a row (a column can be under 19rem, too narrow for six across), the
-   borrowed sixth named under it, at the cards' own size whether empty or not (Daptrius,
+   borrowed sixth named under it, at the cards' own size whether empty or not (the team,
    2026-12-19: one size, filled or not); two parents side by side; the stars they pass on; and, when the
    server turned the plan down, its sentence. */
 /* The gaps and the label line are a veteran's deck's (VeteranCard.tsx TrainingDeck inside .g-kin), and
@@ -1395,7 +1395,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-gold > span:last-child { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* iPhone Safari zooms the page in when a text field or dropdown whose text is under 16px is tapped,
-   and leaves it zoomed after (Daptrius, 2026-12-18: "At default, page zooms on mobile"). So on a
+   and leaves it zoomed after (a tester, 2026-12-18: the page zoomed in on a phone). So on a
    phone every field the planner draws is 16px: .g-input (the pickers' search and sorts, Add a match,
    the spark search, a plan's target), the Weekly log's result dropdown and the card picker's search
    (a Tailwind text-sm, which this unlayered rule beats). Desktop keeps its sizes. It sits after

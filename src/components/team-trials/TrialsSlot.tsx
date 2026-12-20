@@ -12,7 +12,7 @@
  *
  * With the board's "Match averages" switch on, the row says instead what
  * she scored here on average over the account's stored matches, as one line
- * of a receipt: what the figure is on the left ("4 match average", Daptrius's
+ * of a receipt: what the figure is on the left ("4 match average", the team's
  * wording of 2026-12-19, since a bare "4 matches" didn't say it was an
  * average), her average on the right ("49,750"), so the column's averages and
  * the sum in its foot share one

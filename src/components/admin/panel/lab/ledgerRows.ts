@@ -240,7 +240,7 @@ export function oddDays(ledger: Ledger, factor = ODD_DAY_FACTOR): Set<string> {
 /** A figure as the Ledger shows it: whole, grouped. Rounded for the eye only. */
 /**
  * Each column's sum over the rows, and the windows' sum: the By banner view's
- * Total line (Daptrius, 2026-12-04). Windows don't overlap, so these add up to
+ * Total line (the team, 2026-12-04). Windows don't overlap, so these add up to
  * everything paid between now and the last end. "To this date" has no total:
  * it is already a running one.
  */

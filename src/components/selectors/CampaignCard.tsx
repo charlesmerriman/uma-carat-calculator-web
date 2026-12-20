@@ -69,7 +69,7 @@ export const CampaignCard = ({
 	// gate, so `window` is always there.
 	//
 	// What the reader opened or hid is remembered per campaign until a reload,
-	// as on the planner (Daptrius, 2026-11-04: changing pages unhid
+	// as on the planner (a tester, 2026-11-04: changing pages unhid
 	// everything). The card a deep link names is the exception: the link asked
 	// for it, so it opens whatever was remembered, and is not remembered itself.
 	const [open, setOpen] = useRememberedOpen(
@@ -97,7 +97,7 @@ export const CampaignCard = ({
 
 	// The purchase window, not the whole campaign: an anniversary's Part 1 is a
 	// run-up of login rewards that sells nothing, and the paid packs and
-	// selectors open with the main part (Daptrius, 2026-11-04). It starts where
+	// selectors open with the main part (our game-data expert, 2026-11-04). It starts where
 	// the projection credits the purchases, `main_start_date`
 	// (predictions._main_part), which is `start_date` for every other campaign.
 	// A product that goes on sale after the purchase window opens (its part
@@ -176,7 +176,7 @@ export const CampaignCard = ({
 						{event.is_predicted && <PredictedBadge />}
 						{/* Hide sits where a folded card's chevron is, at the card's
 						    top right, so opening and hiding happen in one spot
-						    (Daptrius, 2026-11-04). Below lg the header spans the card,
+						    (the team, 2026-11-04). Below lg the header spans the card,
 						    so the end of the title row is that corner; from lg the
 						    header is the first of three columns, so the button pins to
 						    the card's corner, beside the Selectors heading. */}
@@ -213,7 +213,7 @@ export const CampaignCard = ({
 									<span className="min-w-0">
 										<span className="block truncate text-sm text-gray-200">{line.product.name}</span>
 										{/* Only on a line that opens later than the card's first date: an
-										    anniversary's 1500 pack goes on sale with Part 3 (Daptrius). */}
+										    anniversary's 1500 pack goes on sale with Part 3 (our game-data expert). */}
 										{opensLater(line.product.opens_at) && (
 											<span className="block text-xs text-gray-400">from {formatDate(line.product.opens_at)}</span>
 										)}

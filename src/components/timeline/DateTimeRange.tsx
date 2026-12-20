@@ -2,7 +2,7 @@ import { formatDate, formatTime, localZoneName } from "../../utils/dateFormat"
 
 /**
  * A Timeline card's dates with the viewer's own times, the zone named once:
- * "2026/10/31 3:00 PM through 2026/11/6 2:59 PM (PT)". Daptrius asked for
+ * "2026/10/31 3:00 PM through 2026/11/6 2:59 PM (PT)". The team asked for
  * banner times (2026-10-14); always shown, one zone label per card (owner,
  * 2026-10-28).
  *

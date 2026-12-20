@@ -48,7 +48,7 @@ export function useSkillList(): SkillListRow[] {
 }
 
 /**
- * HOW FAR THE SKILLS LIST WAS DRAWN, for the way back to it (Daptrius, board
+ * HOW FAR THE SKILLS LIST WAS DRAWN, for the way back to it (team board
  * "Skills Load Issues with Scrolled Pages", 2026-11-25). The list draws a
  * page of rows and grows as you scroll. Coming back to it, by Back or a link,
  * put the scroll back where you were but drew 60 rows again, so the rows you

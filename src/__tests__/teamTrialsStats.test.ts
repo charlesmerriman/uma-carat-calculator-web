@@ -144,7 +144,7 @@ describe("skillFires", () => {
 	})
 })
 
-/** A skill that fires in under half her matches is red (Daptrius, 2026-12-19). */
+/** A skill that fires in under half her matches is red (the team, 2026-12-19). */
 describe("firesLow", () => {
 	it("is under half, exactly half not", () => {
 		const low = (fired: number, of: number) => firesLow({ fired, of })

@@ -213,7 +213,7 @@ export function placedCount(races: TrialsRaces, perRace: number): number {
 
 /**
  * The strategies two or more of a race's runners share, with how many run
- * each. A fact, never a warning (Daptrius, 2026-12-11: it can be the right call).
+ * each. A fact, never a warning (the team, 2026-12-11: it can be the right call).
  */
 export function sharedStyles(slots: Array<TrialsSlot | null>): Map<TrialsStyle, number> {
 	const counts = new Map<TrialsStyle, number>()

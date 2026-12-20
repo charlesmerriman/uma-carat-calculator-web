@@ -120,7 +120,7 @@ describe('raceEventsInWindow', () => {
 })
 
 describe('raceRewardAmount', () => {
-  // Daptrius's League of Heroes table for Platinum 3 (board, 2026-10-05):
+  // Our game-data expert's League of Heroes table for Platinum 3 (board, 2026-10-05):
   // 2250 at #1, 2950 (its own amount) for #2-5, 3400 from #6 on.
   const PLATINUM_3 = {
     name: 'Platinum 3',
@@ -251,7 +251,7 @@ describe('cumulativeRaceRewards', () => {
 })
 
 describe('day-by-day race rewards', () => {
-  // Daptrius's LoH tables (#carat-calculator-website, 2026-09-24) for
+  // Our game-data expert's LoH tables (#carat-calculator-website, 2026-09-24) for
   // Platinum 4: #2-5 is the rank's own amount, #6 on its own row.
   const PLATINUM_4 = {
     name: 'Platinum 4',
@@ -287,7 +287,7 @@ describe('day-by-day race rewards', () => {
   })
 
   it("scales the rank's split to an era row that has none, keeping the total exact", () => {
-    // CM Champion: Daptrius split #5-29 only; #30+ (3800) follows it scaled.
+    // CM Champion: our game-data expert split #5-29 only; #30+ (3800) follows it scaled.
     const champion = {
       ...PLATINUM_4,
       income_amount: 3300,

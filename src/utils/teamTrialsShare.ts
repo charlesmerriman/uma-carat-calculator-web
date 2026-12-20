@@ -3,7 +3,7 @@
  * (share/LineupPicture.tsx; notes/team-trials-plan-3.md, T6): the figures from
  * the account's stored matches, and how last week ended.
  *
- * WHY FIGURES (Daptrius, 2026-12-19): a picture is posted to get advice, to
+ * WHY FIGURES (the team, 2026-12-19): a picture is posted to get advice, to
  * give it, or to gloat, and a lineup alone says nothing about how it does. So
  * the picture carries each runner's average in her race, each race's averages
  * added up, and the five races added up for the team: the board's "Match

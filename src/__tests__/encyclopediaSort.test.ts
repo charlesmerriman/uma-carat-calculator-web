@@ -78,7 +78,7 @@ describe("withGameDates", () => {
 
 describe("withEventDates", () => {
 	it("dates an outfit on no banner by the first event that gives it, and never overrides a banner", () => {
-		// Daptrius, 2026-11-20: Special Week (Commander) and Rhein Kraft (Alt
+		// A tester, 2026-11-20: Special Week (Commander) and Rhein Kraft (Alt
 		// Version) come from main story chapters and sorted with no date.
 		const umas = (...ids: number[]) => ids.map((id) => ({ id }))
 		const dates = withEventDates(DATES, [
@@ -99,7 +99,7 @@ describe("withEventDates", () => {
 		expect(DATES.has(4)).toBe(false) // a copy, the banners' map untouched
 	})
 	it("dates a card by its event when the card list passes the cards", () => {
-		// Daptrius, 2026-12-05: an event's free SSR took the game's date, not its event's.
+		// A tester, 2026-12-05: an event's free SSR took the game's date, not its event's.
 		const cards = (...ids: number[]) => ids.map((id) => ({ id }))
 		const events = [
 			{ start_date: "2026-03-01T00:00:00Z", is_predicted: false, umas: [], cards: cards(4) },

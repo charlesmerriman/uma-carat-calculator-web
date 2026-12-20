@@ -21,7 +21,7 @@
  *     the navbar the COMPACT BAR takes over: the tabs alone, pinned, a size
  *     down, right-aligned on the masthead's right edge. They used to spread
  *     out into one equal column each, and a click between a scrolled page and
- *     one at its top made every tab jump sideways (Daptrius, board "Change to
+ *     one at its top made every tab jump sideways (team board "Change to
  *     the Top Bar Navigation", 2026-12-08).
  *
  * WHY THE MASTHEAD HAS A SECOND COPY INSTEAD OF SHRINKING. A sticky box that

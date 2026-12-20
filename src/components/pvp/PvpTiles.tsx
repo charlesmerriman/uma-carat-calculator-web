@@ -162,7 +162,7 @@ function MentionedSkills({ text, skip }: { text: string; skip?: number }) {
  *
  * `scenarioLink`: the guide wrote "& Scenario Link" after it (the parser
  * decides, utils/remarkHighlight.ts), so it gets a red ring to stand out
- * (Daptrius, 2026-10-17). A ring, not a border colour: a gold skill's
+ * (the team, 2026-10-17). A ring, not a border colour: a gold skill's
  * .skill-gold border would win over a border utility.
  *
  * A unique's inherited copy, written [[Name (inherited)]], takes the violet
@@ -479,8 +479,8 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 			interactive={page !== null}
 			// No hover popup when a click opens her card: the card has the
 			// note and the unique's verdict on top, and opening it lights the
-			// course map too (Daptrius, 2026-11-19: "On tap just works better
-			// for the map"). Focus still opens the small one for the keyboard.
+			// course map too (a tester, 2026-11-19: a tap works better with
+			// the map). Focus still opens the small one for the keyboard.
 			hover={!known}
 		>
 			{tier ? (
@@ -972,7 +972,7 @@ export function MiniNoteSlot({ note, borrow = false }: { note: string; borrow?: 
 
 /**
  * The borrowed card's marker: a grey tab behind the card, peeking out above
- * its top edge, like the game's "Friend" tag (Daptrius,
+ * its top edge, like the game's "Friend" tag (the team,
  * 2026-10-16). The card's own bottom edge stays free for the limit-break
  * diamonds.
  *

@@ -159,7 +159,7 @@ export function eventRewardEntries(
  *   already dates the row at that reset (`RACE_REWARD_LEAD_TIME`), so porting
  *   the sheet's `+ 1` on top of it shifted a CM twice and credited a CM ending
  *   the day after a banner to that banner — one minute before its rewards
- *   existed (reported by Daptrius, 2026-10-06). Compare instants, like
+ *   existed (reported by a tester, 2026-10-06). Compare instants, like
  *   cumulativeEventRewards does, and the double shift is gone.
  *
  * Worked example, banner closing on the 15th at 21:59:59: a CM listed as
@@ -241,7 +241,7 @@ function eraRow(rank: RaceRank, eventNumber: number | null): RaceRankReward | nu
  * How one race event's carats arrive, one amount per payout instant (the
  * ledger row's `payouts`; backend `race_payouts.py`), adding up to
  * `raceRewardAmount`. An LoH pays most of its reward by day 4 of 9 and a CM
- * about 20% before its finals (Daptrius, 2026-10-05), so crediting it all on
+ * about 20% before its finals (our game-data expert, 2026-10-05), so crediting it all on
  * the last day left a banner ending mid-event short.
  *
  * Which split, in order:
@@ -352,7 +352,7 @@ function raceRowRewards(row: ParsedLedgerRow, userRank: RaceRank, today: Date, e
 	row.parsedPayouts.forEach((instant, day) => {
 		if (inWindow(instant)) paid.carats += days[day]
 	})
-	// Tickets and shards each arrive whole on their own day (Daptrius,
+	// Tickets and shards each arrive whole on their own day (the team,
 	// 2026-10-22), so a banner ending after it gets them even when the
 	// event's last day is past the banner's end.
 	if (inWindow(row.parsedTicketsAt)) {

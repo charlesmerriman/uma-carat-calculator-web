@@ -204,7 +204,7 @@ function FeaturedTileArt({
  * 18-letter word, "Matikanetannhauser" and "Matikanefukukitaru": the longest
  * the game allows, too wide for a support tile at any readable size, so the
  * browser broke them wherever the edge fell ("Matikanetan / nhauser";
- * Daptrius, board "Timeline, Support Card, Longest Name Fix", 2026-11-17).
+ * team board "Timeline, Support Card, Longest Name Fix", 2026-11-17).
  * Each is "Matikane" and a name, so a soft hyphen there lets the word break
  * at that seam ("Matikane- / tannhauser") and only when it has to. Checked
  * 2026-11-17: no other uma or card name has a word over 12 letters.
@@ -267,7 +267,7 @@ export function FeaturedTile({
 	// No fill or shadow of its own: either would show past the art's round top
 	// corners (FeaturedTileArt). The name block carries the tile's colour instead.
 	// The tile never clips: a layered uma's side accessories (16/360 of the
-	// tile, Daptrius's wide canvas) would be shaved off, and a support card's
+	// tile, the art's wide canvas) would be shaved off, and a support card's
 	// type icon sits flush in its frame's top right corner, where this tile's
 	// 8px curve cut it off (the owner, 2026-11-23, on the live Timeline). Each
 	// frame draws its own corners; the name block rounds the bottom ones.

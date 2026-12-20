@@ -4,7 +4,7 @@
  * with the match's bonuses. Labelled as what it is ("If all activate"),
  * never a forecast (utils/teamTrialsOffer.ts).
  *
- * WHAT IS LISTED (Daptrius, 2026-12-19; notes/team-trials-plan-3.md, item 12):
+ * WHAT IS LISTED (the team, 2026-12-19; notes/team-trials-plan-3.md, item 12):
  * her unique, her gold skills with the evolved ones among them (one line, the
  * evolved ones named under it), and her white skills. Strong Start and Good
  * Positioning are not listed; whether they still count is one switch in
@@ -22,7 +22,7 @@
  * own Team Rank (`offerBonuses` says why that needs nothing about an
  * opponent). A bonus that isn't known yet shows an en dash and adds nothing.
  * "With bonuses" is the pink band, "If all activate" the gold one: the red
- * draws the eye to the figure that matters more (Daptrius).
+ * draws the eye to the figure that matters more (the team's call).
  *
  * TWO ROWS OF THE COLUMN'S GRID. The list and its band are one block, the
  * bonuses and theirs another (`g-lane__base`, `g-lane__bonus`), each a row of
@@ -88,7 +88,7 @@ export function SlotOfferLines({ rules, offer, ace, support, teamRank }: {
 					{gold.count > 0 && (
 						<Line
 							name="Gold skills"
-							// The evolved ones count with the gold (Daptrius: a note, not a row of their own).
+							// The evolved ones count with the gold (the team: a note, not a row of their own).
 							sub={gold.evolved > 0 ? `${gold.evolved} evolved` : undefined}
 							note={gold.each != null ? times(gold.count, gold.each) : `${times(offer.gold, offer.each.gold)} + ${times(offer.evolved, offer.each.evolved)}`}
 							points={formatPoints(gold.points)}

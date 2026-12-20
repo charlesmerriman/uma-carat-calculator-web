@@ -18,7 +18,7 @@ import type { LegendRace, LegendRaceEvent } from "../../types/legendRaceEvent"
  * is never split. Only events still running or ahead are shown, the next
  * SHOWN_AT_FIRST of them until the button opens the rest: the sheet dates
  * events years ahead, and forty cards would bury the daily batches below.
- * Once open, the same button folds the list back (Daptrius, 2026-12-08).
+ * Once open, the same button folds the list back (the team, 2026-12-08).
  */
 const SHOWN_AT_FIRST = 3
 

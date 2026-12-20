@@ -88,7 +88,7 @@ describe("filterSkills", () => {
 	})
 
 	it("keeps every sub-type under its type, and one sub-type alone", () => {
-		// Daptrius, 2026-11-12: the greens and the debuffs split into their sub-types.
+		// The team, 2026-11-12: the greens and the debuffs split into their sub-types.
 		const rows = [
 			row(8, "Right-Handed ○", { type: "stat_speed" }),
 			row(9, "Longchamp Racecourse ○", { type: "stat_stamina" }),

@@ -545,7 +545,7 @@ describe("the finals", () => {
 	})
 
 	it("offers a button per team, as a ticket does", async () => {
-		// Daptrius, board "CM Runs, Finals Team select", 2026-11-17: only the last team showed.
+		// Team board "CM Runs, Finals Team select", 2026-11-17: only the last team showed.
 		teams.list = [TEAM, { ...TEAM, key: "t2", id: 2, name: "Plan B", members: TEAM.members.slice(0, 2) }]
 		show()
 		fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))

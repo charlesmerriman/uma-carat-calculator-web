@@ -74,7 +74,7 @@ import CourseVerdictCard from "./CourseVerdictCard"
 import { courseName } from "./courseName"
 import VeteranLayerSource, { type VeteranLayerData } from "./VeteranLayerSource"
 
-// "both": the track with the strip under it, as in Daptrius's render (owner, 2026-11-03).
+// "both": the track with the strip under it, as in the team's render (owner, 2026-11-03).
 type View = "strip" | "track" | "both"
 type ShapeChoice = CourseShapeChoice
 // One colour per team spot for the veterans' layer (notes/course-map-visual-plan.md).

@@ -19,7 +19,7 @@ import type { TimelineFocusProps } from "./timelineShared"
 /**
  * A limited-time Legend Race event beneath the banner running when it starts:
  * ONE section, all its races together, so an event is never split across
- * banners (the owner, 2026-12-01; Daptrius, 2026-11-30).
+ * banners (the owner, 2026-12-01; the team, 2026-11-30).
  *
  * Inside it, ONE BAR PER RACE, each laid out as a story event's row is
  * (StoryEventStrip), because the two sit in the same strip and are read

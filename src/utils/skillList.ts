@@ -64,7 +64,7 @@ export function skillNames(skill: CatalogueSkill): string[] {
  * A skill matches when every word typed is somewhere in its names: the shown
  * one and `other_names` (the API's Skill.search_names: UmaTL's, every alias
  * including GameTora's, and the Japanese name). Players know many skills by
- * GameTora's translation, which the site never shows (owner and Daptrius,
+ * GameTora's translation, which the site never shows (owner and team,
  * 2026-11-12), so the alias is what lets "It's Going to Be Me" find Certain
  * Victory. A query that is one number finds the skill with that game id, and
  * only that one: a part of an id would match dozens.
@@ -75,7 +75,7 @@ const JAPANESE_SCRIPT = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/
 
 /**
  * `lang` for a skill's name: "ja" when it's the Japanese name (a skill with no
- * global or UmaTL name is shown in Japanese, owner and Daptrius 2026-11-12),
+ * global or UmaTL name is shown in Japanese, owner and team 2026-11-12),
  * else undefined, which React leaves off. The browser then picks Japanese
  * glyphs and a screen reader the Japanese voice. Read from the text, so every
  * route that sends a name is covered without a flag of its own.

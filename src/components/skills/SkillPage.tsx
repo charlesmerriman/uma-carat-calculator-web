@@ -2,7 +2,7 @@
  * /app/skills/<game id>: one skill's Encyclopedia page (notes/encyclopedia-plan.md,
  * PR 5): the skill point cost, the unique / inherited pair, each evolution's
  * uma, every uma and card as a link to its page, and "Hide R" / "Hide SR" on
- * the cards (Daptrius's list, items 3, 4 and 9).
+ * the cards (the team's list, items 3, 4 and 9).
  *
  * The visual overhaul's page (encyclopedia.css): a hero washed in the skill's
  * own colour with its kind, type and cost; "How it works" as labelled rows
@@ -88,7 +88,7 @@ function HowRow({ label, step, children }: { label: string; step: "after" | "whe
 
 /**
  * The game's own condition code, under the reworded chips in the Detailed
- * view (Daptrius's list, item 8). `@` separates alternatives (any one fires
+ * view (the team's list, item 8). `@` separates alternatives (any one fires
  * it), so each goes on its own line; `&` joins clauses that must all hold.
  */
 function GameCode({ code }: { code: string | undefined }) {
@@ -161,7 +161,7 @@ function HowItWorks({ readable, raw, detailed }: {
 					</div>
 				))}
 			</div>
-			{/* Each scaled time already reads "per 1,000 m", so no note explains it again (Daptrius, 2026-11-13). */}
+			{/* Each scaled time already reads "per 1,000 m", so no note explains it again (the team, 2026-11-13). */}
 			{readable.wit_check && <SectionNote>Rolls Wit check.</SectionNote>}
 		</>
 	)
@@ -319,7 +319,7 @@ function Family({ skill, versions }: { skill: SkillDetailData; versions: SkillDe
 						<div className="enc-family__col">
 							<div className="enc-group">
 								<SubHeading>Evolves into</SubHeading>
-								{/* An evolution names its uma (Daptrius's list): the row's own second line does, from `owners`. */}
+								{/* An evolution names its uma (the team's list): the row's own second line does, from `owners`. */}
 								<SkillList skills={evolution.into} className="enc-ladder" />
 							</div>
 						</div>
@@ -361,7 +361,7 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 	const credit = skill.uses_translation || skill.evolution.conditions.some((condition) => condition.uses_translation)
 		|| skill.sources.cards.some((card) => card.title_translated)
 	// A unique and its inherited copy are each other's other version, listed the
-	// way a white and its gold are (Daptrius, board "Inherit and Unique
+	// way a white and its gold are (team board "Inherit and Unique
 	// parity", 2026-11-12). The game links them by nothing but the id.
 	const versions = skill.pair ? [skill.pair, ...skill.versions] : skill.versions
 	const kind = skillKind(skill)
@@ -423,7 +423,7 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 			)}
 
 			{/* The family straight after how it works: an evolution's unlock conditions
-			    were at the bottom, under the long uma and card lists (Daptrius, 2026-11-13). */}
+			    were at the bottom, under the long uma and card lists (the team, 2026-11-13). */}
 			<Family skill={skill} versions={versions} />
 
 			{/* Side by side when the skill has both; either one alone takes the row. */}

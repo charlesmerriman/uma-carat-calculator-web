@@ -164,7 +164,7 @@ export function GalleryVote({ post, layout }: { post: GalleryRowBase; layout: "c
 	const shape = layout === "column" ? "w-12 flex-col py-1" : "gap-0.5 px-1"
 	const box = `flex shrink-0 items-center rounded-lg border text-sm font-semibold tabular-nums ${shape}`
 	// The total only. Staff keep the split in the hover title (notes/thumbs-down-plan.md);
-	// the grey line under it is gone (Daptrius, 2026-11-26), as on a comment's score.
+	// the grey line under it is gone (the team, 2026-11-26), as on a comment's score.
 	const number = (
 		<span className="px-1 leading-tight" title={split}>
 			{score}
@@ -221,7 +221,7 @@ export function GalleryVote({ post, layout }: { post: GalleryRowBase; layout: "c
 }
 
 /**
- * Save the open post, to find it again on the account page (Daptrius's ask,
+ * Save the open post, to find it again on the account page (the team's ask,
  * notes/saved-posts-plan.md). On the open post's action row only, before Copy
  * link, for every kind and your own posts too. A guest is asked to sign in.
  * Nothing shows how many people saved a post: a save is the saver's alone.

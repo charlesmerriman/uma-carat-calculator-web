@@ -1,8 +1,8 @@
 /**
  * Where an uma outfit or a support card stands on Global TODAY, for the lists
- * that plan ahead. Daptrius (board "TT UI changes needed", 2026-12-18): the
- * Team Trials uma list showed every uma "with no filters for Global only, or
- * characters that are releasing in the next ~6 months", and the default
+ * that plan ahead. Team board "TT UI changes needed" (2026-12-18): the
+ * Team Trials uma list showed every uma, with no way to keep to Global or to
+ * what comes out in the next six months or so, and the default
  * should leave JP-only umas out. One rule for every list with that filter:
  * the Team Trials uma picker, its support card picker and Train next.
  *
@@ -39,7 +39,7 @@
 
 import { formatDate } from "./dateFormat"
 
-/** How far ahead "coming soon" reaches, in calendar months (Daptrius's "next ~6 months"). */
+/** How far ahead "coming soon" reaches, in calendar months (the team asked for about six). */
 export const COMING_SOON_MONTHS = 6
 
 export type GlobalAvailability = "global" | "soon" | "jp"
@@ -69,7 +69,7 @@ export function globalAvailability(
 /** A list's Global filter: each choice holds the one before it. */
 export type GlobalFilter = "global" | "soon" | "all"
 
-/** Daptrius: the default leaves JP-only out and keeps what is coming soon. */
+/** The team's call: the default leaves JP-only out and keeps what is coming soon. */
 export const DEFAULT_GLOBAL_FILTER: GlobalFilter = "soon"
 
 /** The choices as a list shows them, narrowest first. */

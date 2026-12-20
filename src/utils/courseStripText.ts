@@ -5,7 +5,7 @@
  */
 import { formatMetres, metreToFraction } from "./courseGeometry"
 
-/** "290–540m": a stretch's metres, as Daptrius's render writes them. */
+/** "290–540m": a stretch's metres, as the team's render writes them. */
 function rangeText(start: number, end: number): string {
 	return `${Math.round(start).toLocaleString("en-US")}–${formatMetres(end)}`
 }

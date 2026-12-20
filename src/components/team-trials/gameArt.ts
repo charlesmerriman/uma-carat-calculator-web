@@ -8,11 +8,11 @@
  *   teamrank/  the game's 75 Team Rank icons and their 12 frames
  *   style/     the game's four running style icons
  *   sprites/   the game's ACE and MVP marks and the list-label plate behind a race tab
- *              (teamstadium atlas sprites from Daptrius's Drive; notes/team-trials-plan-2.md, PR 2)
+ *              (teamstadium atlas sprites from the team's Drive; notes/team-trials-plan-2.md, PR 2)
  *   class/     the game's CLASS 1 to 6 labels and its three end-of-week banners (CLASS
- *              PROMOTION!, CLASS RETENTION, CLASS DEMOTION), as Daptrius posted them on
+ *              PROMOTION!, CLASS RETENTION, CLASS DEMOTION), as the team posted them on
  *              2026-12-19 (notes/team-trials-plan-3.md, T6); the share picture wears them.
- *              The labels are his files as they came (48px tall); the banners are scaled to
+ *              The labels are those files as they came (48px tall); the banners are scaled to
  *              80px tall, since the picture draws them 26px tall at 2x
  *   favorite/  the game's fifteen favorite icons (`utx_btn_favorite_002_01` to `_15`, a carrot,
  *              a heart, a shoe...), 01.webp to 15.webp, as they came (68 to 85px tall), sent to

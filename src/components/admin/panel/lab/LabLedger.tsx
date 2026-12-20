@@ -253,7 +253,7 @@ const LedgerBanners = ({ ledger }: { ledger: Ledger }) => {
 
 	// The card is placed against the screen, so anything that moves the cell closes it.
 	// Its own list scrolling moves nothing: before this was skipped, a long list's
-	// scroll bar closed the card on the first drag (Daptrius, 2026-12-04).
+	// scroll bar closed the card on the first drag (a tester, 2026-12-04).
 	useEffect(() => {
 		if (!open) return
 		const close = () => setOpen(null)

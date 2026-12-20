@@ -14,7 +14,7 @@
  *     distance and the style the place runs, from utils/courseAptitude.ts.
  *   - THE GUIDE'S PICKS. What the event's guide recommends for this style
  *     gets a gold ring round its tile and sorts first. Only here: the team
- *     itself and Guide picks draw no such edge (Daptrius, 2026-11-25).
+ *     itself and Guide picks draw no such edge (the team, 2026-11-25).
  *   - RELEASE DATES. A card out after the event is blocked; one out during
  *     it carries a note (utils/cardRelease.ts, through the caller).
  *   - BLOCKED, NOT HIDDEN. A tile the team's rules refuse (already on the
@@ -110,7 +110,7 @@ interface PickerItem {
 type PickerPlace = "uma" | "card" | "borrow"
 
 /**
- * The team pickers' filters, kept until the page reloads (Daptrius, 2026-10-30:
+ * The team pickers' filters, kept until the page reloads (the team, 2026-10-30:
  * re-setting them on every slot was the clunky part). In module scope because
  * the picker is rebuilt on each opening. Only reachable behind the /app gate,
  * so prerendering never writes it. Owned only is per place: the borrow slot
@@ -291,7 +291,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 			if (!pinnedSkills.every((id) => (pairs.get(id) ?? [id]).some((member) => skillIds.has(member)))) return false
 			// Nobody owns a placeholder; it stands in for what they do own.
 			if (ownedOnly && owned && !owned.ids.has(item.id) && !item.placeholder) return false
-			// The guide's picks alone (Daptrius, 2026-11-20).
+			// The guide's picks alone (the team, 2026-11-20).
 			if (recommendedOnly && !recommended.has(item.id)) return false
 			// Support-only filters (see the header). A card with no rarity
 			// reads as SSR, the convention on SupportCard.rarity.
@@ -345,7 +345,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 		const isRecommended = recommended.has(item.id)
 		const isSelected = item.id === selectedId
 		// An owned card's limit break, drawn as the Collection draws
-		// it: FramedCard's diamonds along the bottom (Daptrius,
+		// it: FramedCard's diamonds along the bottom (the team,
 		// 2026-11-25: a text badge top right hid the type icon).
 		const limitBreak = item.card ? (owned?.limitBreaks.get(item.id) ?? null) : null
 		return (
@@ -357,7 +357,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 					title={reason ?? (isRecommended ? `${item.name}: ${RECOMMENDED_LABEL.toLowerCase()}` : item.name)}
 					onClick={() => onPick(item.id, group)}
 					// The guide's pick is the tile's outermost edge, a gold ring
-					// outside its border, never a mark on the art (Daptrius,
+					// outside its border, never a mark on the art (the team,
 					// 2026-11-25). A ring, so the tile keeps its size and the
 					// book button's 7px inset (below) still lands on the art;
 					// gold, so it reads apart from a selected tile's green border.
@@ -610,7 +610,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 							{recommendedOnly && " Turn off Recommended only to see everything."}
 						</p>
 					) : groups ? (
-						// No style yet: every style's picks, a section each (Daptrius,
+						// No style yet: every style's picks, a section each (the team,
 						// 2026-11-25: it read Front's alone before a style was chosen).
 						<div className="flex flex-col gap-4">
 							{groups.map((group) => (
