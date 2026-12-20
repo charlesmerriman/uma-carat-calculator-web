@@ -3920,9 +3920,18 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   drawn plainly, never one marked against the other: no "Planned" or "Stronger" tag and no
   dashed ring, which are the board's (owner, 2026-12-15). The choice is left out while
   the Goal has nothing of its own, since an empty Goal reads as the Current lineup. "Show
-  Team Rank" is on by default and the name off. The card's sizes are `.g-pic*` in
-  `teamTrials.css`, fixed for the frame's 880px and never the viewport's. The button wears
-  the game's look (`g-btn`); the panel stays the site's.
+  Team Rank" is on by default and the name off. The button wears the game's look (`g-btn`);
+  the panel stays the site's.
+  Since round 3 (notes/team-trials-plan-3.md, T6) the class is the game's own CLASS label
+  over the headline, with the game's end-of-week banner beside it on the Current lineup when
+  last week's logged result is true for that class; and with stored matches each runner's
+  average sits under her name, each race's total in its foot and the team's on a line under
+  the board (`utils/teamTrialsShare.ts`: a figure only where the data exists, the board's own
+  sums). The panel reads the matches and the weekly log itself while open (`onOpenChange`),
+  and draws nothing until both settle. The card's sizes are `.g-pic*` in `teamTrials.css`;
+  the page's narrower-screen rules are viewport media queries that reached the off-screen
+  picture (a phone's picture lost its names), so that block pins each one back: a picture
+  made on a phone is pixel for pixel the desktop's.
 
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads
