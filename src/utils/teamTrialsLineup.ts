@@ -40,11 +40,15 @@
  * pvp_teams.check_lineup). Placing someone who already runs elsewhere MOVES
  * her, and whoever stood in the new place takes her old one.
  *
+ * A PLAN THE PLAYER HAS TRAINED becomes an active runner in one edit that
+ * writes both lineups (`makeActive`, plan-3 item 8): the veteran she became in
+ * her place on the Current lineup, and on the Goal only where it held her.
+ *
  * Pure: no React, no fetch, no clock.
  */
 
 import type { CatalogueUma } from "../types/pvpTeam"
-import type { TeamTrialsRules, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../types/teamTrials"
+import type { TeamTrialsRules, TrialsLineupKind, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { TRIALS_RACES, formatPoints, ratingOf, type Aptitudes, type TrialsRace } from "./teamTrialsRating"
 
@@ -410,6 +414,77 @@ export function makeStronger(goal: TrialsRaces, place: TrialsPlace, current: Tri
 export function makeSame(goal: TrialsRaces, place: TrialsPlace, current: TrialsRaces, book: TrialsBook): TrialsRaces {
 	const now = slotAt(current, place)
 	return now ? placeRunner(goal, place, { ...now }, book) : removeRunner(goal, place)
+}
+
+// ── A plan trained: "Make active" ────────────────────────────────────────────
+//
+// The player planned an uma (a plan slot, on either lineup) or her retrain (a
+// Goal "same uma, stronger"), trained her in the game, and now holds the
+// veteran she became (plan-3 item 8, flow c). Without this, making her an
+// active runner took two edits, one per lineup, or a match file.
+
+/**
+ * Where the Goal holds the plan pressed on the Current lineup, if anywhere:
+ * the place in its race whose slot runs the same planned runner, or, for a
+ * bare plan (no record, just an uma and a target), a bare plan of the same
+ * outfit. Never a veteran, and never someone else.
+ */
+function goalPlaceOfPlan(goal: TrialsRaces, race: TrialsRaceKey, plan: TrialsSlot): TrialsPlace | null {
+	const index = goal[race].findIndex((slot) =>
+		plan.planned_runner != null
+			? slot?.planned_runner === plan.planned_runner
+			: slot != null && slot.trained_uma == null && slot.planned_runner == null && slot.uma === plan.uma
+	)
+	return index === -1 ? null : { race, index }
+}
+
+/**
+ * `veteran` becomes the active runner for the slot pressed at `place` on the
+ * `from` lineup.
+ *
+ *   - THE CURRENT LINEUP's `place` links her, so she counts her evaluation,
+ *     whoever ran there before (from the Goal, that place may hold someone
+ *     else: putting her there is the point). Through placeRunner, so the usual
+ *     move applies: if her character runs elsewhere, she moves here and whoever
+ *     stood here takes her old place.
+ *   - THE GOAL changes only where it held THIS plan: the pressed place, when
+ *     pressed on the Goal (her plan slot or her "same uma, stronger" slot), or,
+ *     pressed on the Current lineup, the place in the race that runs the same
+ *     plan (goalPlaceOfPlan). That place becomes her veteran as she is, so it
+ *     reads "same as now" when it is the same place. A Goal that held her
+ *     nowhere is returned as it was, the same object, so the caller skips
+ *     writing it: a runner the player chose for the Goal is never replaced.
+ *   - An EMPTY Goal is left empty: it reads as the Current lineup, which now
+ *     holds her, and writing a copy would freeze it (TrialsPlanner.tsx). A
+ *     press on the Goal page then pressed a Current slot, since that is what
+ *     the page showed.
+ *   - The strategy is the pressed slot's on the Current lineup, and the Goal
+ *     slot's own on the Goal (the same one whenever the Goal is a copy).
+ *   - `veteran` is passed in whole, never looked up in `book.veteransById`. The
+ *     server checks she is the player's own and of the slot's outfit
+ *     (trained_umas.check_links), so the caller offers only her uma's.
+ *   - The planned runner the slot ran is not touched: no slot holds her now,
+ *     so she sits on the race page's bench, deck and parents kept, until the
+ *     player deletes her there. A bare plan slot's own target has no record
+ *     and goes with the slot.
+ */
+export function makeActive(
+	current: TrialsRaces,
+	goal: TrialsRaces,
+	from: TrialsLineupKind,
+	place: TrialsPlace,
+	veteran: Pick<TrainedUma, "id" | "uma">,
+	book: TrialsBook
+): { current: TrialsRaces; goal: TrialsRaces } {
+	const onGoal = from === "goal" && !isEmpty(goal)
+	const pressed = slotAt(onGoal ? goal : current, place)
+	if (!pressed) return { current, goal }
+	const now = placeRunner(current, place, newSlot(veteran.uma, pressed.style, veteran.id), book)
+	if (isEmpty(goal)) return { current: now, goal }
+	const where = onGoal ? place : goalPlaceOfPlan(goal, place.race, pressed)
+	const held = where ? slotAt(goal, where) : null
+	if (!where || !held) return { current: now, goal }
+	return { current: now, goal: placeRunner(goal, where, newSlot(veteran.uma, held.style, veteran.id), book) }
 }
 
 /**

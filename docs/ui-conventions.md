@@ -2407,6 +2407,15 @@ reader with no switch gets no bar.
   any of the three letters, counts in her place on the Goal only), or someone else. "Same
   team, all stronger" is `allStronger`: every target starts at her evaluation today, so the
   Goal equals the Current lineup until a number is raised.
+- **"Make active" turns a trained plan into a runner in one press** (`MakeActiveWindow.tsx`,
+  `makeActive`; plan-3 item 8). On a race page column that still has someone to train (a plan
+  slot on either lineup, a stronger runner on the Goal) the player picks the veteran she became,
+  from her outfit's veterans only, newest first. One not added yet is added in the Collection
+  (the window links there, started on her outfit), never in a form here. The Current place
+  links her through `placeRunner`. The Goal changes only where it held this plan (her plan
+  slot, or her "Same uma, stronger" slot), which becomes the same slot; a Goal that held her
+  nowhere, or an empty one, is left as it is. The plan she ran is kept and, held by no slot,
+  sits on the race's bench.
 - **Train next reads the Current lineup, always**, and sizes a gap by Team Rank and nothing
   more (`utils/teamTrialsTrainNext.ts`): each race's weakest place against the average of the
   player's fifteen best evaluations. All four strategies are listed with the race-mates' ones
