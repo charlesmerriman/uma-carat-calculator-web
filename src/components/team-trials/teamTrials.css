@@ -1400,6 +1400,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-input,
 	.g-log__end,
 	.g-cards input[type="search"] { font-size: 16px; }
+	/* Add a match's dropdowns are a fixed 13rem, so a long Top runner name at 16px is wider than
+	   its box. The dropdown cuts it off, but WebKit can still count the hidden text as overflow and
+	   let the form scroll sideways by a few pixels. Each row clips its own overflow. */
+	.g-matchform .g-field { overflow: hidden; }
 }
 
 /* ---------- Night shapes ----------
