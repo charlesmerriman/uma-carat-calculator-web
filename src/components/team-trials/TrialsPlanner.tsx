@@ -149,7 +149,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	const raceState = (location.state ?? {}) as RaceState
 	const openRace = raceFromParam(params.get("race"))
 	const [picking, setPicking] = useState<TrialsPlace | null>(null)
-	// The race whose bench "New plan" was pressed: the picker opens with no place.
+	// The race whose bench "Plan an uma" was pressed: the picker opens with no place.
 	const [planning, setPlanning] = useState<TrialsRaceKey | null>(null)
 	// A veteran from the picker, side by side with the runner in the place being picked for.
 	const [comparing, setComparing] = useState<{ veteran: TrainedUma; style: TrialsStyle } | null>(null)
@@ -177,7 +177,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		if (change.other && !(otherKind === "goal" && isEmpty(lineups.goal))) out[otherKind] = change.other
 		onCommit(out)
 	}
-	/** An uma picked from the bench's "New plan": a plan at the foot of the race's bench, on no slot. */
+	/** An uma picked from the bench's "Plan an uma": a plan at the foot of the race's bench, on no slot. */
 	const addBenchPlan = (race: TrialsRaceKey, uma: number, style: TrialsStyle) => {
 		onCommit({ plans: addPlan(plans, newPlan(plans, { key: crypto.randomUUID(), race, uma, style })) })
 		setPlanning(null)

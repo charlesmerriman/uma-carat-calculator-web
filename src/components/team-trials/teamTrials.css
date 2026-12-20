@@ -627,6 +627,45 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-file svg { font-size: 1.15rem; color: var(--tt-green, #4f9f08); }
 .g-file code { font-weight: 800; color: var(--ink); }
 
+/* ---------- The match file window (MatchFileWindow.tsx) on a narrow screen ----------
+   Daptrius, 2026-12-18, on an iPhone at default zoom: "the import ui does not fit on the screen". The
+   window was wider than its body: the race table needs about 800px (four nowrap columns of portraits and
+   names), so on a phone its Slot 2 and Slot 3 were cut off behind a sideways scroll; the four tiles were
+   81px each at 402px, and "1,125,827" with "Victory +26,829" ran past their edges. Its height had already
+   been fixed by sizing windows with dvh (the dialog rule).
+   These rules key off the window's own body (a container), not the screen, and are scoped to `.g-mf`:
+   `.g-table`, `.g-split` and `.g-box` are shared with the Weekly log, the review and the race page.
+   - Under 50rem the race table's rows become grids: the race and its result on a line of their own, its
+     three runners in three equal columns under the Ace / Slot 2 / Slot 3 heads, names wrapping, never cut.
+     (The table keeps its roles in the markup: Safari drops a table's semantics once its parts change
+     display.)
+   - Under 30rem (a phone) each runner stands over her name, and the tiles go two by two.
+   - The several-files table lets its heads and dates wrap ("2026/12/17," over "9:19 PM") so it fits beside the
+     Already saved chips. */
+.g-mf { container-type: inline-size; }
+.g-mf .g-file code { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 50rem) {
+	.g-mf__races, .g-mf__races thead, .g-mf__races tbody { display: block; }
+	.g-mf__races tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	/* "Race" heads a column that is gone: the race now names its own line. */
+	.g-mf__races thead th:first-child { display: none; }
+	.g-mf__races thead th { padding: 0.45rem 0.5rem; }
+	.g-mf__races tbody th { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.5rem 0.6rem 0.1rem; }
+	.g-mf__races tbody th small { display: inline; }
+	.g-mf__races td { padding: 0.3rem 0.5rem 0.55rem; white-space: normal; }
+	.g-mf__races .g-runner b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2; }
+	.g-mf__races .g-runner small { white-space: normal; }
+	.g-mf .g-mf__batch th, .g-mf .g-mf__batch td { padding: 0.45rem 0.4rem; }
+	.g-mf .g-mf__batch th { white-space: normal; }
+}
+@container (max-width: 30rem) {
+	.g-mf .g-split--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.g-mf__races thead th { text-align: center; }
+	.g-mf__races td { padding: 0.3rem 0.25rem 0.55rem; }
+	.g-mf__races .g-runner { flex-direction: column; gap: 0.3rem; text-align: center; }
+	.g-mf__races .g-runner > span:last-child { align-items: center; }
+}
+
 /* ---------- The picker ---------- */
 .g-pick__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem 0; }
 .g-search { position: relative; flex: 1 1 15rem; min-width: 0; }
@@ -675,6 +714,44 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pic__board .g-slot { padding: 0.85rem 0.2rem 0.35rem; }
 .g-pic__board .g-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.4em; margin-top: 0.25rem; white-space: normal; text-align: center; font-size: 0.8rem; line-height: 1.2; }
 .g-pic__board .g-col__body ol li + li::before { border-width: 0.36rem; border-top-width: 0.42rem; }
+/* The figures from the stored matches (utils/teamTrialsShare.ts; notes/team-trials-plan-3.md, T6). Under
+   each name her average in the race, and her match count under that only when it differs from the count
+   most runners share, which the team's line says once (data-each: once any runner has that second line,
+   every runner keeps its height, so the rows stay level across the columns). Each
+   race's foot is the board's receipt: a rule, then the averages added up. The team's total is a line
+   under the board, the board's "Match averages" pill grown to the picture's width: a green edge and a
+   light tint, the figure at the right like every total above it. */
+.g-pic__fig { display: flex; flex-direction: column; align-items: center; min-height: 1.5rem; margin-top: 0.2rem; line-height: 1.1; white-space: nowrap; }
+.g-pic__board[data-each] .g-pic__fig { min-height: 2.45rem; }
+.g-pic__fig b { font-size: 1.25rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-pic__fig small { margin-top: 0.1rem; font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
+.g-pic__foot { display: flex; align-items: center; justify-content: center; min-height: 2.7rem; padding: 0.35rem 0.5rem; background: var(--cream); border-top: 2px dotted var(--tt-hairline, #e9d3a0); }
+.g-pic__foot b { position: relative; padding-top: 0.2rem; font-size: 1.4rem; font-weight: 1000; line-height: 1.1; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-pic__foot b::before { content: ""; position: absolute; left: -0.1em; right: -0.1em; top: 0; border-top: 2px solid var(--num); border-radius: 2px; }
+.g-pic__team { display: flex; align-items: center; gap: 0.55rem; margin: 0 0.75rem 0.75rem; padding: 0.5rem 1.1rem; border-radius: 12px; background: var(--tt-card, #f2fbdd); border: 2px solid var(--tt-green, #9bd44a); font-size: 1rem; font-weight: 800; color: var(--ink); }
+.g-pic__team svg { width: 1.3rem; height: 1.3rem; color: var(--tt-green, #4f9f08); stroke-width: 2.6; }
+.g-pic__team b { margin-left: auto; font-size: 1.9rem; font-weight: 1000; line-height: 1; color: var(--num); font-variant-numeric: tabular-nums; }
+/* THE PICTURE NEVER FOLLOWS THE VIEWPORT (LineupPicture.tsx). It is drawn off screen at one size, but
+   the narrower-screen rules further down are media queries on the viewport, and they reached it: drawn
+   from a phone it lost every name and its portraits shrank. Each rule there that touches a piece the
+   picture draws is pinned back here to the picture's own value. The doubled class outranks those rules
+   wherever they sit in the file; a new narrow-screen rule on one of these pieces needs its line here. */
+.tt-game.g-pic { --s: 5.5rem; }
+.g-pic.g-pic .g-pic__stage { height: 17.25rem; }
+.g-pic.g-pic .g-pic__stage[data-bare] { height: 13.5rem; }
+.g-pic.g-pic .g-ranks { top: 0.6rem; gap: 1.1rem; }
+.g-pic.g-pic .g-emblem { width: 7.6rem; margin: -0.6rem 0; }
+.g-pic.g-pic .g-rank__next { gap: 0.45rem; padding: 0.15rem 0.6rem; font-size: 0.74rem; }
+.g-pic.g-pic .g-pic__board { gap: 0.45rem; margin-top: -1.2rem; padding: 0 0.75rem 0.75rem; }
+.g-pic.g-pic .g-col__tab { height: 2.3rem; padding: 0 0.6rem; border-radius: 12px 12px 0 0; }
+.g-pic.g-pic .g-col__tab h2 { font-size: 1.25rem; text-shadow: 0 2px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1.5px 0 0 var(--green-edge), -1.5px 0 0 var(--green-edge); }
+.g-pic.g-pic .g-col__body { border-width: 0 2px 2px; border-radius: 0 0 14px 14px; }
+.g-pic.g-pic .g-col__body ol { padding: 0.35rem 0.3rem 0.2rem; }
+.g-pic.g-pic .g-col__body ol li + li::before { margin-top: 0.15rem; border-width: 0.36rem; border-top-width: 0.42rem; }
+.g-pic.g-pic .g-slot { gap: 0.1rem; padding: 0.85rem 0.2rem 0.35rem; border-radius: 12px; }
+.g-pic.g-pic .g-slot .g-name { display: -webkit-box; }
+.g-pic.g-pic .g-rk { right: -9%; top: -7%; width: 47%; }
+.g-pic.g-pic .g-slot .g-ace { left: -9%; width: calc(var(--s) * 0.5); }
 
 /* ---------- Narrower than a desktop ---------- */
 /* ---------- The Score check after Daptrius's comments: facts wear no warning, and a bench veteran is compared, not pushed ---------- */
@@ -1104,7 +1181,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 
 /* The bench's own grid: auto-fill, so one plan keeps a column's width instead of the row's. */
 .g-lanes--bench { grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
-/* Under the columns: the bench's "New plan" (and, at the cap, why it is off). */
+/* Under the columns: the bench's "Plan an uma" (and, at the cap, why it is off). */
 .g-bench { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .g-bench .g-names { margin: 0; }
 

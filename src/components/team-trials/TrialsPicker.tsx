@@ -3,22 +3,36 @@
  *
  * "My veterans" is the player's Collection, each on the strategy she was
  * trained on (a hand entry starts on her best letter), sorted by what she
- * would add to Team Rank in THIS slot. Two filters are on to start: A or
- * better on the race's surface and distance, and the best of each uma. A
- * veteran already on the team says where; picking her moves her, and the two
- * trade places (utils/teamTrialsLineup.ts placeRunner).
+ * would add to Team Rank in THIS slot. Three filters are on to start: A or
+ * better on the race's distance, A or better on its surface, and the best of
+ * each uma. The two letters are two switches, never one (Daptrius,
+ * 2026-12-18: surface and distance "should be separate", the player's call).
+ * A veteran already on the team says where; picking her moves her, and the
+ * two trade places (utils/teamTrialsLineup.ts placeRunner).
  *
  * "Plan ahead" is the race's planned runners first (the race page's bench,
  * utils/teamTrialsPlans.ts; picking one puts her in the slot), then, under
- * "New plan", every uma with the letters she starts with, for a runner the
- * player has not trained yet. An uma picked there is a bare plan slot, as
- * before plans: it becomes a planned runner on the player's first edit of it
- * (the owner's rule), so trying umas out leaves nothing behind on the bench.
- * With no veterans at all the window opens here, and "My veterans" holds one
- * line and a link to the Collection.
+ * "Plan an uma", the catalogue's umas with the letters each starts with, for
+ * a runner the player has not trained yet. An uma picked there is a bare plan
+ * slot, as before plans: it becomes a planned runner on the player's first
+ * edit of it (the owner's rule), so trying umas out leaves nothing behind on
+ * the bench. With no veterans at all the window opens here, and "My
+ * veterans" holds one line and a link to the Collection.
  *
- * Opened from the bench's "New plan" (no place), the window is the uma list
- * alone, and a pick adds a plan to the bench.
+ * THE UMA LIST (Daptrius, board "TT UI changes needed", 2026-12-18):
+ *   - "Plan an uma" names it, where "New plan" said nothing to a new player.
+ *   - "Show" starts on the umas out on Global or due within six months; Global
+ *     only and All are the other choices (utils/globalAvailability.ts, the one
+ *     rule the card picker and Train next share). An uma not out yet says when
+ *     she is due, "Not on global yet" when a predicted date has passed, or
+ *     "JP only" with no date.
+ *   - "Sort" takes ONE letter: the race's distance or its surface, the one
+ *     the race is named for first (Sprint's distance, Dirt's surface), ties by
+ *     name. Never both at once, not even as a tie-break: "Many of the best
+ *     Umas at a specific distance require aptitude modification."
+ *
+ * Opened from the bench's "Plan an uma" (no place), the window is the uma
+ * list alone, and a pick adds a plan to the bench.
  * Otherwise it opens on the list last used on this device, and one search
  * box serves both lists, so switching keeps what was typed.
  *
@@ -32,7 +46,7 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { Check, Search, Trash2 } from "lucide-react"
-import type { CatalogueUma } from "../../types/pvpTeam"
+import type { AptitudeKey, CatalogueUma } from "../../types/pvpTeam"
 import type {
 	TeamTrialsRules, TrialsPlace, TrialsPlannedParent, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
 } from "../../types/teamTrials"
@@ -47,11 +61,31 @@ import { nicknamesOf } from "../../utils/characterNicknames"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 import { nameMatches } from "../../utils/searchText"
 import { rememberPickerTab, useRememberedPickerTab, type PickerTab } from "../../services/trialsPickerStore"
+import { useGlobalAvailability } from "../../hooks/useGlobalAvailability"
+import { DEFAULT_GLOBAL_FILTER, GLOBAL_FILTER_OPTIONS, passesGlobalFilter, type GlobalFilter } from "../../utils/globalAvailability"
+import { formatDate } from "../../utils/dateFormat"
 
 /** How many cards a list draws before "Show more": a long Collection is hundreds of portraits. */
 const PAGE = 30
 /** A on the game's 1..8 letters. */
 const LETTER_A = 7
+/**
+ * The action of planning an uma not trained yet: the bench's button
+ * (RacePage.tsx, which spells it out too), this window's title from there,
+ * and the uma list's heading under the race's plans. One label everywhere.
+ */
+const PLAN_AN_UMA = "Plan an uma"
+
+/**
+ * The race's two letters, the one it is named for first: Sprint then Turf,
+ * and on the Dirt race (a Mile) Dirt then Mile. Each sorts and filters on its
+ * own (the header comment).
+ */
+function raceLetters(race: TrialsRace): { key: AptitudeKey; name: string }[] {
+	const distance = { key: race.distance, name: race.distanceName }
+	const surface = { key: race.surface, name: race.surfaceName }
+	return race.key === "dirt" ? [surface, distance] : [distance, surface]
+}
 
 /** One veteran as the list ranks her: her starting strategy here and what she would add. */
 export interface PickerRow {
@@ -116,7 +150,7 @@ export function TrialsPicker({ rules, book, veterans, races, race: raceKey, plac
 	const [query, setQuery] = useState("")
 	if (!place) {
 		return (
-			<GameWindow title={`${race.label} · New plan`} wide covered={covered} onClose={onClose}>
+			<GameWindow title={`${race.label} · ${PLAN_AN_UMA}`} wide covered={covered} onClose={onClose}>
 				<PlanList book={book} race={race} query={query} onQuery={setQuery} onPick={(slot) => onNewPlan?.(slot.uma, slot.style)} />
 			</GameWindow>
 		)
@@ -200,7 +234,15 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 	onPick: (slot: TrialsSlot) => void
 }) {
 	const nicknames = useCharacterNicknames()
-	const [onlyA, setOnlyA] = useState(true)
+	// The letters held at A or better, each its own switch; both on to start.
+	const [needA, setNeedA] = useState<ReadonlySet<AptitudeKey>>(() => new Set([race.distance, race.surface]))
+	const switchA = (key: AptitudeKey, on: boolean) =>
+		setNeedA((was) => {
+			const next = new Set(was)
+			if (on) next.add(key)
+			else next.delete(key)
+			return next
+		})
 	const [bestOf, setBestOf] = useState(true)
 	const [shown, setShown] = useState(PAGE)
 	const allSorts = useMemo<PickerSort[]>(
@@ -222,7 +264,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 				!nameMatches(query, ...nicknamesOf(uma.character_id, nicknames))
 			)
 				continue
-			if (onlyA && ((veteran.apt[race.distance] ?? 0) < LETTER_A || (veteran.apt[race.surface] ?? 0) < LETTER_A)) continue
+			if ([...needA].some((key) => (veteran.apt[key] ?? 0) < LETTER_A)) continue
 			// The strategy she was trained on; a hand entry has none and starts on her best letter.
 			const style = bestStyle(veteran.apt, veteran.running_style, uma.apt)
 			list.push({ veteran, uma, style, rating: ratingOf(rules, veteran.rank_score, veteran.apt, race, style) })
@@ -234,7 +276,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 			list = list.filter((row) => (seen.has(row.uma.id) ? false : Boolean(seen.add(row.uma.id))))
 		}
 		return list
-	}, [veterans, book, query, onlyA, bestOf, rules, race, sort, nicknames])
+	}, [veterans, book, query, needA, bestOf, rules, race, sort, nicknames])
 
 	if (veterans.length === 0) {
 		return (
@@ -265,9 +307,11 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 				)}
 			</div>
 			<div className="g-pick__bar">
-				<Toggle on={onlyA} onChange={setOnlyA}>
-					{race.surfaceName} and {race.distanceName} A or better
-				</Toggle>
+				{raceLetters(race).map(({ key, name }) => (
+					<Toggle key={key} on={needA.has(key)} onChange={(on) => switchA(key, on)}>
+						{name} A or better
+					</Toggle>
+				))}
 				<Toggle on={bestOf} onChange={setBestOf}>
 					Best of each uma
 				</Toggle>
@@ -383,27 +427,36 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 	/** The window's search box, shared with My veterans (TrialsPicker holds it). */
 	query: string
 	onQuery: (text: string) => void
-	/** The race's plans, between the search bar and the umas, which are then titled "New plan". */
+	/** The race's plans, between the search bar and the umas, which are then titled "Plan an uma". */
 	plans?: ReactNode
 	onPick: (slot: TrialsSlot) => void
 }) {
 	const nicknames = useCharacterNicknames()
-	const [byName, setByName] = useState(false)
+	const global = useGlobalAvailability()
+	const letters = raceLetters(race)
+	// One letter, the race's own to start (raceLetters), or the name.
+	const [sortKey, setSortKey] = useState<AptitudeKey | "name">(letters[0].key)
+	const [where, setWhere] = useState<GlobalFilter>(DEFAULT_GLOBAL_FILTER)
 	const [shown, setShown] = useState(PAGE)
 
-	const umas = useMemo(() => {
+	// `hidden` counts the umas the search found that the Global filter leaves out,
+	// so an empty list can offer them instead of saying "No match" about an uma
+	// the catalogue has.
+	const { umas, hidden } = useMemo(() => {
 		const text = query.trim().toLowerCase()
-		const letters = (uma: CatalogueUma) => (uma.apt[race.distance] ?? 0) + (uma.apt[race.surface] ?? 0)
-		return [...book.umasById.values()]
-			.filter(
-				(uma) =>
-					!text ||
-					lower(uma.name).includes(text) ||
-					lower(uma.title).includes(text) ||
-					nameMatches(query, ...nicknamesOf(uma.character_id, nicknames)),
-			)
-			.sort((a, b) => (byName ? 0 : letters(b) - letters(a)) || a.name.localeCompare(b.name))
-	}, [book, query, byName, race, nicknames])
+		const found = [...book.umasById.values()].filter(
+			(uma) =>
+				!text ||
+				lower(uma.name).includes(text) ||
+				lower(uma.title).includes(text) ||
+				nameMatches(query, ...nicknamesOf(uma.character_id, nicknames)),
+		)
+		const listed = found.filter((uma) => passesGlobalFilter(where, global.uma(uma)))
+		// Ties go by name, never by the other letter: that would sort by both again.
+		const letter = (uma: CatalogueUma) => (sortKey === "name" ? 0 : (uma.apt[sortKey] ?? 0))
+		listed.sort((a, b) => letter(b) - letter(a) || a.name.localeCompare(b.name))
+		return { umas: listed, hidden: found.length - listed.length }
+	}, [book, query, sortKey, where, global, nicknames])
 
 	return (
 		<>
@@ -411,9 +464,23 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 				<SearchBox label="Search umas" hint="Search an uma" value={query} onChange={onQuery} />
 				<label className="g-sort">
 					Sort
-					<select className="g-input" value={byName ? "name" : "letters"} onChange={(change) => setByName(change.target.value === "name")}>
-						<option value="letters">Best letters for {race.label}</option>
+					<select className="g-input" value={sortKey} onChange={(change) => setSortKey(change.target.value as AptitudeKey | "name")}>
+						{letters.map(({ key, name }) => (
+							<option key={key} value={key}>
+								{name} aptitude
+							</option>
+						))}
 						<option value="name">Name</option>
+					</select>
+				</label>
+				<label className="g-sort">
+					Show
+					<select className="g-input" value={where} onChange={(change) => setWhere(change.target.value as GlobalFilter)}>
+						{GLOBAL_FILTER_OPTIONS.map((option) => (
+							<option key={option.value} value={option.value}>
+								{option.label}
+							</option>
+						))}
 					</select>
 				</label>
 			</div>
@@ -421,10 +488,15 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 			    list is otherwise its own scroll area, and two of them squeeze each other. */}
 			<Scroll whole={plans !== undefined}>
 				{plans}
-				{plans && <h3 className="g-sub">New plan</h3>}
+				{plans && <h3 className="g-sub">{PLAN_AN_UMA}</h3>}
 				<ul className="g-pick__list">
 					{umas.slice(0, shown).map((uma) => {
 						const style = bestStyle(uma.apt)
+						const due = global.uma(uma) === "global" ? null : global.releases.umas.get(uma.id)
+						// Not out yet: when she is due (her first Global banner, maybe predicted). A
+						// predicted date already past names no date, since a guess is not a release
+						// (global_release.py); no date at all is JP only.
+						const tag = due === null ? null : due === undefined ? "JP only" : due > global.now ? `Out ${formatDate(new Date(due).toISOString())}` : "Not on global yet"
 						return (
 							<li key={uma.id}>
 								<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style))}>
@@ -435,13 +507,27 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 											<small>{uma.title ? `${styleLabel(style)} · ${uma.title}` : styleLabel(style)}</small>
 										</span>
 									</span>
+									{tag && <Chip>{tag}</Chip>}
 									<AptitudeRow apt={uma.apt} race={race} style={style} />
 								</button>
 							</li>
 						)
 					})}
 				</ul>
-				{umas.length === 0 && <p className="g-empty">No match</p>}
+				{umas.length === 0 && (
+					<p className="g-empty">
+						{hidden > 0 ? (
+							<>
+								No match.{" "}
+								<button type="button" className="g-link" onClick={() => setWhere("all")}>
+									Show all
+								</button>
+							</>
+						) : (
+							"No match"
+						)}
+					</p>
+				)}
 				{umas.length > shown && (
 					<div className="g-center g-pick__more">
 						<GameButton small onClick={() => setShown(shown + PAGE)}>

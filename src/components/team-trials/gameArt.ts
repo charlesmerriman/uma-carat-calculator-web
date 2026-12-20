@@ -9,6 +9,11 @@
  *   style/     the game's four running style icons
  *   sprites/   the game's ACE and MVP marks and the list-label plate behind a race tab
  *              (teamstadium atlas sprites from Daptrius's Drive; notes/team-trials-plan-2.md, PR 2)
+ *   class/     the game's CLASS 1 to 6 labels and its three end-of-week banners (CLASS
+ *              PROMOTION!, CLASS RETENTION, CLASS DEMOTION), as Daptrius posted them on
+ *              2026-12-19 (notes/team-trials-plan-3.md, T6); the share picture wears them.
+ *              The labels are his files as they came (48px tall); the banners are scaled to
+ *              80px tall, since the picture draws them 26px tall at 2x
  *   room.svg   the stage's room, a drawing until a real one turns up
  */
 
@@ -30,6 +35,16 @@ export const ACE_SRC = `${ART}/sprites/ace.webp`
 
 /** The game's MVP medal, pinned on a match's top scorer. */
 export const MVP_SRC = `${ART}/sprites/mvp.webp`
+
+/** The game's CLASS label for a class number (1 to 6), or null for any other number. */
+export function classLabelSrc(number: number | null): string | null {
+	return number != null && Number.isInteger(number) && number >= 1 && number <= 6 ? `${ART}/class/class-${number}.webp` : null
+}
+
+/** The game's end-of-week banner for how a week ended. */
+export function classEndSrc(end: "up" | "stayed" | "down"): string {
+	return `${ART}/class/${{ up: "promotion", stayed: "retention", down: "demotion" }[end]}.webp`
+}
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")
 
