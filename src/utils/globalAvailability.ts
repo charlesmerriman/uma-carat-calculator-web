@@ -88,7 +88,7 @@ export function passesGlobalFilter(filter: GlobalFilter, availability: GlobalAva
 
 /**
  * The tag a list puts on an entry not out on Global, the same words on the
- * uma list and the card picker: when it is due ("Out <date>", its first
+ * uma list, the card picker and Train next: when it is due ("Out <date>", its first
  * Global banner, maybe predicted), "Not on global yet" for a predicted date
  * already past (a guess is not a release: global_release.py), and "JP only"
  * with no date at all. Null for one out now.

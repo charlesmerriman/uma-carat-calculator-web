@@ -53,7 +53,7 @@ import type {
 import type { TrainedUma } from "../../types/trainedUma"
 import { newSlot, plannedLetters, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { canBeParent, heldBy } from "../../utils/teamTrialsPlans"
-import { bestStyle, formatPoints, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
+import { bestStyle, formatPoints, raceLetters, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
 import { AffinityFigure, AffinityLine } from "./PlanAffinity"
@@ -76,17 +76,6 @@ const LETTER_A = 7
  * and the uma list's heading under the race's plans. One label everywhere.
  */
 const PLAN_AN_UMA = "Plan an uma"
-
-/**
- * The race's two letters, the one it is named for first: Sprint then Turf,
- * and on the Dirt race (a Mile) Dirt then Mile. Each sorts and filters on its
- * own (the header comment).
- */
-function raceLetters(race: TrialsRace): { key: AptitudeKey; name: string }[] {
-	const distance = { key: race.distance, name: race.distanceName }
-	const surface = { key: race.surface, name: race.surfaceName }
-	return race.key === "dirt" ? [surface, distance] : [distance, surface]
-}
 
 /** One veteran as the list ranks her: her starting strategy here and what she would add. */
 export interface PickerRow {
