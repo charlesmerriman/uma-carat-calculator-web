@@ -1,8 +1,9 @@
 /**
  * Two veterans side by side for one slot: the runner in it now, and one the
  * player picked from the picker ("Compare with ..."). Only what is on record
- * for each: what she adds to Team Rank here, her skills' points on offer
- * here, her unique, and her five stats, boxed with the game's icons.
+ * for each: what she adds to Team Rank here, her "If all activate" here (the
+ * race page's figure, `ifAllActivate`: the Ace's 10% in the Ace's slot), her
+ * unique, and her five stats, boxed with the game's icons.
  *
  * The comparison is the PLAYER'S OWN MOVE. The page never opens it and never
  * says which of the two is better; stats are shown and never judged
@@ -16,7 +17,7 @@ import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import type { TeamTrialsRules, TrialsPlace, TrialsRaces, TrialsStyle } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import { whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
-import { slotOffer, type SkillGates, type SlotOffer } from "../../utils/teamTrialsOffer"
+import { ifAllActivate, slotOffer, type SkillGates, type SlotOffer } from "../../utils/teamTrialsOffer"
 import { formatPoints, ratingOf, trialsRace } from "../../utils/teamTrialsRating"
 import { STAT_KEYS, STAT_LABELS } from "../../utils/trainedUmas"
 import { STAT_ICON_PATHS } from "../../utils/statIcons"
@@ -108,7 +109,7 @@ export function CompareWindow({ rules, book, races, place, current, other, skill
 						{row(gates ? "Skills that can fire here" : "Skills on record", (each) =>
 							known(each, (offer) => (gates ? <><b>{offer.counted}</b> of {offer.owned}</> : <b>{offer.counted}</b>))
 						)}
-						{row("Their points, if all fire", (each) => known(each, (offer) => <b>{formatPoints(offer.skillPoints)}</b>))}
+						{row("If all activate", (each) => known(each, (offer) => <b>{formatPoints(ifAllActivate(rules, offer, place.index === 0))}</b>))}
 						{gates && row("Of those, need the right day", (each) => known(each, (offer) => offer.day.length))}
 						{gates &&
 							row("Cannot fire here", (each) =>

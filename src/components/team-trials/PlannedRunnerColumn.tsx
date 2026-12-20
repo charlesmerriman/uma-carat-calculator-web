@@ -6,8 +6,9 @@
  * add to Team Rank on each strategy, then her deck and her two parents (PR
  * 5.5, `PlanKit`, which a runner's column draws too for a plan she runs).
  *
- * Also home to the three pieces a runner's column shares with it: the target
- * box, the sum behind what she adds, and the four strategy buttons.
+ * Also home to the pieces a runner's column shares with it: the target box,
+ * the strategy block (what she adds and the four strategies), and the deck
+ * and parents rows.
  */
 
 import { useMemo, useState, type ReactNode } from "react"
@@ -22,7 +23,7 @@ import { useTeamTrialsSparks } from "../../services/teamTrialsQueries"
 import { BORROW_SLOT, DECK_SLOTS, inheritedStars, withCard, withParent, withParentSparks } from "../../utils/teamTrialsPlans"
 import { lineageParent, parentLegacy, pinkAptitude, planStartLetters, type Lineage } from "../../utils/teamTrialsLetters"
 import { typedSparks, type SparkBook } from "../../utils/typedSparks"
-import { TRIALS_STYLES, formatPoints, ratingOf, slotRates, styleLabel, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
+import { TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
 import { readVeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
@@ -70,7 +71,7 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 			<header className="g-lane__head" data-tone="plan">
 				<h2>Planned</h2>
 			</header>
-			<div className="g-lane__body">
+			<div className="g-lane__who">
 				<div className="g-who">
 					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} style={plan.style} plan />
 					{/* Her strategy is the pressed button below; no chip repeats it. */}
@@ -85,18 +86,9 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 					now={null}
 					onChange={onTarget}
 				/>
-				{/* A plan has no veteran: her letters are the ones she starts with. The field above is the sum's first term. */}
-				{apt && <RatingSum rules={rules} race={race} apt={apt} style={plan.style} />}
-				{/* With no target there is nothing to add up: no "0". */}
-				{apt && plan.target_score != null && (
-					<p className="g-total">
-						Team Rank
-						<b>{formatPoints(ratingOf(rules, plan.target_score, apt, race, plan.style))}</b>
-					</p>
-				)}
-				<h3 className="g-sub">Strategy</h3>
-				{apt && <StyleButtons rules={rules} score={plan.target_score} apt={apt} race={race} value={plan.style} onChange={onStyle} />}
 			</div>
+			{/* A plan has no veteran: her letters are the ones she starts with, and the target above is what the sum starts from. */}
+			{apt && <StrategyBlock rules={rules} race={race} apt={apt} style={plan.style} score={plan.target_score} onChange={onStyle} />}
 			{uma ? <PlanKit book={book} runner={uma} plan={plan} cards={cards} skillsById={skillsById} refusal={refusal} onEdit={onPlanEdit} /> : <KitRows />}
 			<footer className="g-lane__foot">
 				{confirming ? (
@@ -130,11 +122,12 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 
 /**
  * A column's Deck and Parents rows (RacePage.tsx): every column on the race
- * page spans the same grid rows (head, body, deck, parents, foot) through a
- * subgrid, so the decks in a row of columns start on one line and so do the
- * parents, whatever each column holds above them. A column with nothing to
- * show there still draws both, empty, so it spans the same rows; the parents
- * row also carries the body's bottom padding.
+ * page spans the same ten grid rows through a subgrid, one per block (head,
+ * who, strategy, base score, bonuses, match figures, skills fired, deck,
+ * parents, foot; `.g-lane__*` in teamTrials.css places each), so in a row of
+ * columns each block starts on one line, whatever each column holds above
+ * it. A column with nothing to show here still draws both, empty; the
+ * parents row also carries the column's bottom padding.
  */
 export function KitRows({ deck, parents }: { deck?: ReactNode; parents?: ReactNode }) {
 	return (
@@ -201,8 +194,8 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 			deck={
 				<>
 					<h3 className="g-sub">Deck</h3>
-					{/* An untouched deck is one row of small slots; from its first card, the cards' own size. */}
-					<ul className="g-deck" data-empty={plan.cards.length === 0 ? "" : undefined}>
+					{/* Six card-sized slots, three to a row, empty or not: one size whatever is in it (Daptrius, 2026-12-19). */}
+					<ul className="g-deck">
 						{DECK_SLOTS.map((slot) => {
 							const id = cardAt(slot)
 							const card = id != null ? cards.byId.get(id) : undefined
@@ -458,75 +451,68 @@ function InheritedStars({ parents, book, sparkBook, lineage, apt }: {
 const percent = (rate: number | null) => (rate === null ? "?" : `${Math.round(rate * 100)}%`)
 
 /**
- * The sum behind what a runner adds: her evaluation or target, times her
- * distance, surface and strategy rates. With no `first`, the sum starts from
- * the target field above it, so no box repeats "Target" and its number.
+ * A column's strategy block (Daptrius, 2026-12-19: "a ton of vertical space
+ * to communicate 3 things. Rank contribution, distance aptitudes, and a run
+ * style/strategy picker"; notes/team-trials-plan-3.md, item 11). One row of
+ * three boxes: her letter and rate for the race's distance and its surface,
+ * and what she adds to Team Rank; under it the four strategies in one row,
+ * each with her letter and what she would add on it, the one she runs
+ * pressed. It replaced a sum of four boxes, a Team Rank band and four big
+ * strategy cards, at under half the height.
+ *
+ * The sum starts from `score`: her evaluation (her column says it under her
+ * name), or the target typed above it. With none there is nothing to add up:
+ * the Team Rank box shows an en dash and the strategies no figure.
+ *
+ * It is the column's `g-lane__strat` row (RacePage.tsx, KitRows), so in a row
+ * of columns the blocks start on one line. A strategy's mark shows only where
+ * its button has room for it beside the name and letter (the stylesheet's
+ * container query): a column can be under 19rem.
  */
-export function RatingSum({ rules, race, apt, style, first }: {
+export function StrategyBlock({ rules, race, apt, style, score, onChange }: {
 	rules: TeamTrialsRules
 	race: TrialsRace
 	apt: Aptitudes
 	style: TrialsStyle
-	first?: { label: string; score: number | null }
+	/** Her evaluation, or the target the sum starts from; null for neither. */
+	score: number | null
+	onChange: (style: TrialsStyle) => void
 }) {
 	const rates = slotRates(rules, apt, race, style)
 	return (
-		<div className="g-eq" data-boxes={first ? 4 : 3}>
-			{first && (
-				<>
-					<div className="g-box">
-						<small>{first.label}</small>
-						<b>{first.score != null ? formatPoints(first.score) : "?"}</b>
-					</div>
-					<i>×</i>
-				</>
-			)}
-			<div className="g-box">
-				<small>
-					{race.distanceName} <Letter value={apt[race.distance]} />
-				</small>
-				<b>{percent(rates.distance)}</b>
+		<div className="g-lane__strat">
+			<div className="g-strat">
+				<div className="g-box">
+					<small>
+						{race.distanceName} <Letter value={apt[race.distance]} />
+					</small>
+					<b>{percent(rates.distance)}</b>
+				</div>
+				<div className="g-box">
+					<small>
+						{race.surfaceName} <Letter value={apt[race.surface]} />
+					</small>
+					<b>{percent(rates.surface)}</b>
+				</div>
+				<div className="g-box g-strat__rank">
+					<small>Team Rank</small>
+					<b>{score != null ? formatPoints(ratingOf(rules, score, apt, race, style)) : "–"}</b>
+				</div>
 			</div>
-			<i>×</i>
-			<div className="g-box">
-				<small>
-					{race.surfaceName} <Letter value={apt[race.surface]} />
-				</small>
-				<b>{percent(rates.surface)}</b>
+			{score != null && ratingIsCeiling(apt, race, style) && <p className="g-names">At most (a letter is blank)</p>}
+			<div className="g-strat__picks" role="group" aria-label="Strategy">
+				{TRIALS_STYLES.map((each) => (
+					<button key={each.key} type="button" className="g-strat__pick" aria-pressed={each.key === style} onClick={() => onChange(each.key as TrialsStyle)}>
+						<span className="g-strat__pick-top">
+							<StyleMark style={each.key} />
+							<span>{each.label}</span>
+							<Letter value={apt[each.key]} />
+						</span>
+						{/* A non-breaking space keeps the four buttons one height when there is no figure. */}
+						<span className="g-strat__pick-fig">{score != null ? formatPoints(ratingOf(rules, score, apt, race, each.key)) : " "}</span>
+					</button>
+				))}
 			</div>
-			<i>×</i>
-			<div className="g-box">
-				<small>
-					{styleLabel(style)} <Letter value={apt[style]} />
-				</small>
-				<b>{percent(rates.style)}</b>
-			</div>
-		</div>
-	)
-}
-
-/** The four strategies, each with what she would add on it; the one she runs is pressed. */
-export function StyleButtons({ rules, score, apt, race, value, onChange }: {
-	rules: TeamTrialsRules
-	score: number | null
-	apt: Aptitudes
-	race: TrialsRace
-	value: TrialsStyle
-	onChange: (style: TrialsStyle) => void
-}) {
-	return (
-		<div className="g-styles">
-			{TRIALS_STYLES.map((style) => (
-				<button key={style.key} type="button" className="g-style" aria-pressed={style.key === value} onClick={() => onChange(style.key as TrialsStyle)}>
-					<span className="g-style__top">
-						<StyleMark style={style.key} />
-						<span>{style.label}</span>
-						<Letter value={apt[style.key]} />
-					</span>
-					{/* A non-breaking space keeps the four buttons one height when there is no figure. */}
-					<span className="g-style__fig">{score != null ? formatPoints(ratingOf(rules, score, apt, race, style.key)) : " "}</span>
-				</button>
-			))}
 		</div>
 	)
 }

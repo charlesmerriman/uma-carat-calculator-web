@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { StoredMatch, StoredRunner, TrialsRaceKey } from "../types/teamTrials"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import type { CatalogueSkill } from "../types/pvpTeam"
-import { averageSums, pastRunners, PERCENTILE_FLOOR, percentile, runnerStats, skillFires, statsKey, type RunnerStats } from "../utils/teamTrialsStats"
+import { averageSums, firesLow, pastRunners, PERCENTILE_FLOOR, percentile, runnerStats, skillFires, statsKey, type RunnerStats } from "../utils/teamTrialsStats"
 import { makeVeteran } from "./fixtures/teamTrialsFixture"
 
 /**
@@ -141,6 +141,21 @@ describe("skillFires", () => {
 		)
 		expect(fires.get(statsKey(7001, "long"))?.[0]).toMatchObject({ fired: 0, of: 2 })
 		expect(fires.get(statsKey(7001, "mile"))?.[0]).toMatchObject({ fired: 1, of: 1 })
+	})
+})
+
+/** A skill that fires in under half her matches is red (Daptrius, 2026-12-19). */
+describe("firesLow", () => {
+	it("is under half, exactly half not", () => {
+		const low = (fired: number, of: number) => firesLow({ fired, of })
+		expect([low(20, 20), low(11, 20), low(10, 20), low(9, 20), low(0, 20)]).toEqual([false, false, false, true, true])
+		// 3 of 7 is under half; 4 of 7 is not.
+		expect([low(3, 7), low(4, 7)]).toEqual([true, false])
+	})
+
+	it("says nothing under the percentiles' floor: 1 of 2 is noise", () => {
+		expect(PERCENTILE_FLOOR).toBe(5)
+		expect([firesLow({ fired: 1, of: 2 }), firesLow({ fired: 0, of: 4 }), firesLow({ fired: 0, of: 5 })]).toEqual([false, false, true])
 	})
 })
 

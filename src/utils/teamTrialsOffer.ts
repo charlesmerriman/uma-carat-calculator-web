@@ -11,7 +11,12 @@
  *   Skill x16                  8,000
  *   Strong Start               1,000
  *   Good Positioning, twice    2,000
- *   on offer                  18,300   (and the Ace's own points count 10% more)
+ *
+ * The site counts the skills only (Daptrius, 2026-12-19): `total` is 15,300
+ * here, and the Ace's 10% is taken on that (`ifAllActivate`: 16,830). Whether
+ * the start and position lines count is ONE switch below, and every figure
+ * that reads an offer (the race page's "Base score", the picker's order and
+ * its "on offer here", the Compare window) follows it through `total`.
  *
  * WHERE THE NUMBERS COME FROM. Every figure is a row of the game's score
  * table, which arrives from the API (`rules.scores`), never a constant here.
@@ -137,15 +142,61 @@ export interface SlotOffer {
 	owned: number
 	/** Her counted skills' points, if all of them fire. */
 	skillPoints: number
+	/** The start and position lines every runner can take, counted in `total` only when the switch below says. */
 	start: number
 	position: number
-	/** `skillPoints` plus the start and position lines, before her placing and before the Ace's bonus. */
+	/** What every figure reads (`baseScore`): `skillPoints`, plus the start and position lines when the switch says; before her placing and the Ace's bonus. */
 	total: number
 	/** Counted, and needs the right day: names. */
 	day: string[]
 	/** Cannot fire in this slot: left out of every figure above. */
 	locked: LockedSkill[]
 	lockedPoints: number
+}
+
+/**
+ * THE ONE SWITCH for what an offer counts (Daptrius, 2026-12-19;
+ * notes/team-trials-plan-3.md, item 12): Strong Start and Good Positioning
+ * are no longer listed on the race page, and while this is false they leave
+ * every total too, so a total adds up exactly what is listed, and the Ace's
+ * 10% and every bonus are taken on her skills alone. He has been asked
+ * whether they should still count; true puts them back in every total (and
+ * under the Ace's share) without listing them.
+ *
+ * `slotOffer` applies it once, to `total`, and everything reads `total`
+ * (owner, 2026-12-20: one figure everywhere), so the race page, the picker
+ * and the Compare window never disagree about one runner. The Score check's
+ * "What scores in a race" table still lists both lines: it describes the
+ * game, not her offer.
+ */
+const BASE_SCORE_COUNTS_START_AND_POSITION = false
+
+/** An offer's total: her counted skills, and the start and position lines when the switch above says (the parameter is for its test). */
+export function baseScore(offer: Pick<SlotOffer, "skillPoints" | "start" | "position">, withStartAndPosition = BASE_SCORE_COUNTS_START_AND_POSITION): number {
+	return offer.skillPoints + (withStartAndPosition ? offer.start + offer.position : 0)
+}
+
+/**
+ * "If all activate": her total, plus the Ace's 10% in the Ace's slot. The one
+ * figure the race page's gold band, the picker's "on offer here" and the
+ * Compare window all show, worked out here so none of them adds it up alone.
+ */
+export function ifAllActivate(rules: TeamTrialsRules, offer: SlotOffer, ace: boolean): number {
+	return offer.total + offerBonuses(rules, offer.total, { ace, support: null, teamRank: null }).ace
+}
+
+/**
+ * Her gold skills and her evolved ones as ONE line (Daptrius: "combine Gold
+ * and Evo with a footnote for 1 or 2 Evo skills rather than a full separate
+ * row"). An evolved skill is a gold one trained further, and the game's table
+ * prices both at 1,200 today, so the line reads "6 × 1,200". `each` is that
+ * one price, or null when the table prices the two apart (the line then
+ * names both); `points` adds each at its own price either way.
+ */
+export function goldLine(offer: SlotOffer): { count: number; evolved: number; points: number; each: number | null } {
+	const { gold, evolved, each } = offer
+	const one = gold === 0 ? each.evolved : evolved === 0 || each.gold === each.evolved ? each.gold : null
+	return { count: gold + evolved, evolved, points: gold * each.gold + evolved * each.evolved, each: one }
 }
 
 export function slotOffer(
@@ -184,7 +235,7 @@ export function slotOffer(
 		offer.counted += 1
 		offer.skillPoints += points
 	}
-	offer.total = offer.skillPoints + start + position
+	offer.total = baseScore(offer)
 	return offer
 }
 

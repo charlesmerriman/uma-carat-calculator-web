@@ -6,10 +6,10 @@
  *
  * WHAT IS ON IT, left to right:
  *   - the race's places on the board's lineup (one to three by class, the Ace
- *     first), each a column: what the slot window held (the sum behind her
- *     Team Rank figure, the four strategies, her skills on offer), her figures
- *     across stored matches, and her deck and parents, read only, from her
- *     game data;
+ *     first), each a column: what the slot window held (her strategy block:
+ *     what she adds to Team Rank and the four strategies; her base score),
+ *     her figures across stored matches, and her deck and parents, read
+ *     only, from her game data;
  *   - the past runners the player pinned from "Ran it before", each a column
  *     of her figures, deck and parents beside the active ones.
  * Under them, in a grid of its own so a plan never takes a place in the
@@ -33,9 +33,12 @@
  * it swaps the page for the board. The planner owns the URL; this component
  * only calls back.
  *
- * EVERY COLUMN spans the same five rows of its grid (head, body, deck,
- * parents, foot) through a subgrid, so in a row of columns the decks start on
- * one line, the parents on another, and the feet share theirs (KitRows).
+ * EVERY COLUMN spans the same ten rows of its grid through a subgrid, one
+ * per block: head, who, strategy, base score, bonuses, match figures, skills
+ * fired, deck, parents, foot. So in a row of columns each block starts on
+ * one line, whatever rows the blocks above it hold (Daptrius, 2026-12-19:
+ * the Ace's extra line pushed everything under it out of line), and a column
+ * without a block leaves its row empty (KitRows, teamTrials.css).
  *
  * A PHONE (under 768px) shows one column at a time, the runners as tabs over
  * them. That is the stylesheet's doing (every column is in the markup, the
@@ -69,7 +72,7 @@ import {
 } from "../../utils/teamTrialsPlans"
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import {
-	TRIALS_RACES, formatPoints, ratingIsCeiling, ratingOf, trialsRace, type TrialsRace,
+	TRIALS_RACES, formatPoints, trialsRace, type TrialsRace,
 } from "../../utils/teamTrialsRating"
 import { pastRunners, statsKey, type PastRunner, type RunnerStats, type SkillFire } from "../../utils/teamTrialsStats"
 import { readVeteranGame, type GameIdIndex, type VeteranGame } from "../../utils/veteranGameData"
@@ -77,7 +80,7 @@ import { gradeLabel } from "../../utils/veteranGrade"
 import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
 import { GoalChoice } from "./GoalChoice"
 import { Chip, GameButton } from "./gamePieces"
-import { KitRows, PlanKit, PlannedRunnerColumn, RatingSum, StyleButtons, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
+import { KitRows, PlanKit, PlannedRunnerColumn, StrategyBlock, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
@@ -123,7 +126,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	cards: DeckCatalogue
 	byGameId: GameIdIndex
 	matches: RaceMatches
-	/** The newest match's support bonus, for "On offer"; null before a match file is read. */
+	/** The newest match's support bonus, for "With bonuses"; null before a match file is read. */
 	support: number | null
 	/** The Current lineup's Team Rank, for the opponent bonus line. */
 	teamRank: number
@@ -481,14 +484,12 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	// Her letters are the subject's either way (a plan's are the ones she starts with once a parent is picked).
 	const usesTarget = subject.kind === "plan" || (goal && subject.kind === "stronger")
 	const score = usesTarget ? subject.goalScore : subject.score
-	// The sum is a target's unless she is stronger with none typed (then it is her evaluation).
-	const countsTarget = usesTarget && (subject.kind === "plan" || subject.target != null)
 	const apt = subject.apt
 
 	return (
 		<section className="g-lane" data-shown={shown ? "" : undefined} aria-label={title}>
 			<RunnerHead title={band} />
-			<div className="g-lane__body">
+			<div className="g-lane__who">
 				<div className="g-who">
 					<RoundPortrait
 						size="md"
@@ -502,11 +503,11 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					/>
 					<div>
 						<h3>{name}</h3>
-						{/* Her evaluation shows here only when the sum below starts from her target
-						    instead; otherwise the sum's Evaluation box already says it. "Planned" and
-						    "Stronger" are the portrait's tag and her strategy is the pressed button
-						    below, so neither is said again here. */}
-						{subject.kind !== "plan" && (subject.score == null || countsTarget) && (
+						{/* Her evaluation, under her name as the game shows it: the strategy block starts
+						    from it unless a target counts. A plan has none (her target is the field below).
+						    "Planned" and "Stronger" are the portrait's tag and her strategy is the pressed
+						    button below, so neither is said again here. */}
+						{subject.kind !== "plan" && (
 							<p>
 								{subject.score != null ? (
 									<span className="g-fig">
@@ -537,34 +538,21 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 						onChange={onTarget}
 					/>
 				)}
-
-				{/* A counted target is the field above, so the sum starts from it; else from her evaluation's box. */}
-				<RatingSum rules={rules} race={race} apt={apt} style={slot.style} first={countsTarget ? undefined : { label: "Evaluation", score }} />
-				{/* With no score or target there is nothing to add up: no "0". */}
-				{score != null && (
-					<p className="g-total">
-						Team Rank
-						<b>{formatPoints(ratingOf(rules, score, apt, race, slot.style))}</b>
-					</p>
-				)}
-				{score != null && ratingIsCeiling(apt, race, slot.style) && <p className="g-names">At most (a letter is blank)</p>}
-
-				<h3 className="g-sub">Strategy</h3>
-				<StyleButtons rules={rules} score={score} apt={apt} race={race} value={slot.style} onChange={onStyle} />
-
-				{subject.veteran && (
-					<>
-						<SlotOfferLines
-							rules={rules}
-							offer={slotOffer(rules, subject.veteran, race, slot.style, skillsById)}
-							ace={place.index === 0}
-							support={support}
-							teamRank={teamRank}
-						/>
-						<Figures stats={stats} fires={fires} />
-					</>
-				)}
 			</div>
+			{/* From her evaluation, or from the target above where a target counts. */}
+			<StrategyBlock rules={rules} race={race} apt={apt} style={slot.style} score={score} onChange={onStyle} />
+			{subject.veteran && (
+				<>
+					<SlotOfferLines
+						rules={rules}
+						offer={slotOffer(rules, subject.veteran, race, slot.style, skillsById)}
+						ace={place.index === 0}
+						support={support}
+						teamRank={teamRank}
+					/>
+					<Figures stats={stats} fires={fires} />
+				</>
+			)}
 			{subject.uma && (subject.plan || subject.kind === "plan") ? (
 				// Her plan's deck and parents, to edit. A bare plan slot starts empty, and its first edit makes the plan.
 				!subject.plan && full ? (
@@ -612,10 +600,12 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 function Figures({ stats, fires }: { stats: RunnerStats | null | undefined; fires: SkillFire[] | null }) {
 	if (stats === undefined) {
 		return (
-			<p className="g-names g-loading" role="status">
-				<Loader2 aria-hidden="true" />
-				Loading…
-			</p>
+			<div className="g-lane__runs">
+				<p className="g-names g-loading" role="status">
+					<Loader2 aria-hidden="true" />
+					Loading…
+				</p>
+			</div>
 		)
 	}
 	return <RunnerStatsLines stats={stats} fires={fires} />
@@ -637,7 +627,7 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnp
 	return (
 		<section className="g-lane" data-past="" data-shown={shown ? "" : undefined} aria-label={`${name}, ran ${race.label} before`}>
 			<RunnerHead title="Pinned" tone="past" />
-			<div className="g-lane__body">
+			<div className="g-lane__who">
 				<div className="g-who">
 					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
 					<div>
@@ -653,8 +643,9 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnp
 						</p>
 					</div>
 				</div>
-				<RunnerStatsLines stats={runner.stats} fires={fires} />
 			</div>
+			{/* Her figures and skills on the runners' own rows, level with theirs. */}
+			<RunnerStatsLines stats={runner.stats} fires={fires} />
 			{runner.veteran ? <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} /> : <KitRows />}
 			<footer className="g-lane__foot">
 				<GameButton icon={PinOff} small onClick={onUnpin}>

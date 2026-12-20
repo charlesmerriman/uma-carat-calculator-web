@@ -661,8 +661,8 @@ describe("the Score check", () => {
 	})
 })
 
-describe("what a slot has on offer", () => {
-	it("adds up her skills on record, with the Ace's bonus", async () => {
+describe("a runner's base score", () => {
+	it("adds up her skills on record, with the Ace's bonus, and no start or position lines", async () => {
 		veterans = [
 			makeVeteran(11, 1, {
 				skills: [
@@ -676,10 +676,14 @@ describe("what a slot has on offer", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
 		const panel = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
-		expect(within(panel).getByText("On offer")).toBeInTheDocument()
+		expect(within(panel).getByText("Base score")).toBeInTheDocument()
 		expect(within(panel).getByText("Her Unique").closest("li")).toHaveTextContent("Unique, level 3")
 		expect(within(panel).getByText("Gold skills").closest("li")).toHaveTextContent("1 × 1,200")
 		expect(within(panel).getByText("As the Ace").closest("li")).toHaveTextContent("10% more")
+		// Strong Start and Good Positioning are not listed (Daptrius, 2026-12-19).
+		expect(within(panel).queryByText("Strong Start")).not.toBeInTheDocument()
+		expect(within(panel).queryByText("Good Positioning")).not.toBeInTheDocument()
+		expect(within(panel).getByText("If all activate")).toBeInTheDocument()
 		// The match's bonuses (owner, 2026-12-16): no match file read on this device yet, and a
 		// Team Rank from the lineup itself.
 		expect(within(panel).getByText("Support Bonus").closest("li")).toHaveTextContent("no match read")

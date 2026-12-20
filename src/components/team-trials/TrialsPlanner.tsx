@@ -73,7 +73,7 @@ import {
 } from "../../utils/teamTrialsLineup"
 import { lastMatchLine, matchPlayedText } from "../../utils/teamTrialsMatch"
 import { addPlan, newPlan, planSlot, plansOf } from "../../utils/teamTrialsPlans"
-import { slotOffer } from "../../utils/teamTrialsOffer"
+import { ifAllActivate, slotOffer } from "../../utils/teamTrialsOffer"
 import { TRIALS_RACES, TRIALS_STYLES, formatPoints, runnersPerRace, runnersText, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { averageSums, runnerStats, skillFires, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
 import { trainGaps, usualCount, usualLevel } from "../../utils/teamTrialsTrainNext"
@@ -339,8 +339,11 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	// The picker's first order: what a veteran's skills on record could score in the
 	// place being picked for, on the strategy her card shows. Worked out once when
 	// the picker opens, for every veteran on each strategy (a sort asks for each
-	// many times over, and a few hundred short sums cost nothing).
+	// many times over, and a few hundred short sums cost nothing). It is the race
+	// page's "If all activate" for her there (`ifAllActivate`, with the Ace's 10%
+	// in the Ace's slot), so the two never show one runner two ways.
 	const pickingRace = picking?.race ?? null
+	const pickingAce = picking?.index === 0
 	const pickerOffers = useMemo(() => {
 		const offers = new Map<string, number | null>()
 		if (!pickingRace) return offers
@@ -349,11 +352,11 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 			for (const style of TRIALS_STYLES) {
 				const offer = slotOffer(rules, veteran, race, style.key, skillsById)
 				// Null when her skills are not on record: never a 0 she did not earn.
-				offers.set(`${veteran.id}|${style.key}`, offer === "unknown" ? null : offer.total)
+				offers.set(`${veteran.id}|${style.key}`, offer === "unknown" ? null : ifAllActivate(rules, offer, pickingAce))
 			}
 		}
 		return offers
-	}, [pickingRace, veterans, rules, skillsById])
+	}, [pickingRace, pickingAce, veterans, rules, skillsById])
 	const pickerOffer = useCallback((row: PickerRow) => pickerOffers.get(`${row.veteran.id}|${row.style}`) ?? null, [pickerOffers])
 	const pickerSorts = useMemo<PickerSort[]>(
 		() =>
