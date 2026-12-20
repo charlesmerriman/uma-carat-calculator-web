@@ -440,7 +440,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 							races={races}
 							current={current}
 							other={otherRaces}
-							otherName={onGoal ? "On your current lineup" : "On your goal lineup"}
+							otherName={onGoal ? "current lineup" : "goal lineup"}
 							plans={plans}
 							refusals={refusals}
 							perRace={perRace}

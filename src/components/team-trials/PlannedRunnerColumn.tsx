@@ -6,6 +6,16 @@
  * add to Team Rank on each strategy, then her deck and her two parents (PR
  * 5.5, `PlanKit`, which a runner's column draws too for a plan she runs).
  *
+ * DELETE asks first, always. A plan no lineup runs asks in the foot ("Keep",
+ * "Yes, delete"). A plan the OTHER lineup runs (the bench is per lineup, so
+ * the Goal may run a plan the Current bench shows) asks in a window naming
+ * that lineup, the planner's own confirm (as for "Start over from current"),
+ * since the change lands where the player can't see it; yes takes her off it
+ * and deletes the plan in one save (RacePage.tsx, teamTrialsLineup.ts
+ * `withoutPlan`). Delete used to be off for her, with an "On your goal
+ * lineup" chip saying why; the chip went with the reason, and the question
+ * says where she is at the one moment it matters.
+ *
  * Also home to the pieces a runner's column shares with it: the target box,
  * the strategy block (what she adds and the four strategies), and the deck
  * and parents rows.
@@ -27,7 +37,7 @@ import { TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, type
 import { readVeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
-import { Chip, GameButton, Letter, StyleMark } from "./gamePieces"
+import { GameButton, GameWindow, Letter, StyleMark } from "./gamePieces"
 import { PlanAffinity } from "./PlanAffinity"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
@@ -43,14 +53,14 @@ export interface DeckCatalogue {
 /** A plan edit, from her plan as it is to her plan as it should be. The page decides which plan (and makes one for a bare slot). */
 export type PlanEdit = (plan: TrialsPlannedRunner) => TrialsPlannedRunner
 
-export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewhere, cards, skillsById, refusal, onTarget, onStyle, onPlanEdit, onDelete }: {
+export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, cards, skillsById, refusal, onTarget, onStyle, onPlanEdit, onDelete }: {
 	shown: boolean
 	rules: TeamTrialsRules
 	book: TrialsBook
 	race: TrialsRace
 	plan: TrialsPlannedRunner
-	/** The other lineup runs her ("On your goal lineup"): she can't be deleted until she is taken off. */
-	heldElsewhere: string | null
+	/** The other lineup runs her: its name in a sentence ("goal lineup"), for Delete's question. Null when no lineup does. */
+	heldOn: string | null
 	cards: DeckCatalogue
 	skillsById: Map<number, CatalogueSkill>
 	/** The server's sentence for her last save, when it turned her down. */
@@ -58,6 +68,7 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 	onTarget: (target: number | null) => void
 	onStyle: (style: TrialsStyle) => void
 	onPlanEdit: (edit: PlanEdit) => void
+	/** Delete her plan, and take her off any lineup that runs her (the page does both in one commit). */
 	onDelete: () => void
 }) {
 	const uma = book.umasById.get(plan.uma)
@@ -91,7 +102,8 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 			{apt && <StrategyBlock rules={rules} race={race} apt={apt} style={plan.style} score={plan.target_score} onChange={onStyle} />}
 			{uma ? <PlanKit book={book} runner={uma} plan={plan} cards={cards} skillsById={skillsById} refusal={refusal} onEdit={onPlanEdit} /> : <KitRows />}
 			<footer className="g-lane__foot">
-				{confirming ? (
+				{/* On no lineup, the foot asks; on the other one, the window below does (the header). */}
+				{confirming && !heldOn ? (
 					<>
 						<GameButton small onClick={() => setConfirming(false)}>
 							Keep
@@ -101,21 +113,30 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 						</GameButton>
 					</>
 				) : (
-					<>
-						{/* Why Delete is off, said in the foot, where a phone can read it (a title can't be tapped). */}
-						{heldElsewhere && <Chip tone="info">{heldElsewhere}</Chip>}
-						<GameButton
-							icon={Trash2}
-							small
-							// The server refuses the same (team_trials_plans.py); the chip beside it says why.
-							disabled={heldElsewhere !== null}
-							onClick={() => setConfirming(true)}
-						>
-							Delete
-						</GameButton>
-					</>
+					<GameButton icon={Trash2} small onClick={() => setConfirming(true)}>
+						Delete
+					</GameButton>
 				)}
 			</footer>
+			{confirming && heldOn && (
+				<GameWindow
+					title={`${name} · Delete`}
+					onClose={() => setConfirming(false)}
+					foot={
+						<>
+							<GameButton onClick={() => setConfirming(false)}>Cancel</GameButton>
+							{/* Her column goes with the plan, and the window with it. */}
+							<GameButton icon={Trash2} go onClick={onDelete}>
+								Delete
+							</GameButton>
+						</>
+					}
+				>
+					<div className="g-dialog__body">
+						<p className="g-confirm">She&apos;s on your {heldOn}. Delete the plan and take her off it?</p>
+					</div>
+				</GameWindow>
+			)}
 		</section>
 	)
 }
