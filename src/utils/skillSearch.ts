@@ -93,7 +93,7 @@ export function typeMatches(rowType: string | undefined, filter: TypeFilter): bo
 }
 
 // ── Several types at once (board "Allow Encyclopedia Filtering to select
-//    multiple items", 2026-11-17: "speed and wit skills, but not guts") ──────
+//    multiple items", 2026-11-17: Speed and Wit skills, say, without Guts) ──────
 //
 // The picks are a list of type keys and sub-type keys. A type picked whole is
 // its own key ("stat"); narrowed, it is its sub-types' keys instead
