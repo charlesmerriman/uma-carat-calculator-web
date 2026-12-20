@@ -2364,7 +2364,8 @@ reader with no switch gets no bar.
   subgrid (`.g-lane`, `KitRows`), so each block starts on one line across the row: her
   strategy block, her "Base score" (skills only; whether Strong Start and Good Positioning
   count is one switch, `BASE_SCORE_COUNTS_START_AND_POSITION` in `teamTrialsOffer.ts`), the
-  bonuses, `RunnerStatsLines` (a skill fired in under half her matches is red, `firesLow`),
+  bonuses, `RunnerStatsLines` (a skill fired in under half her matches is red, `firesLow`, and
+  its "+N" fold never hides a red line),
   and her deck and parents read only from her game data
   through the Collection's `TrainingDeck` and `ParentCard`, under `.g-kin`, which points the
   theme's colour tokens at the game's palette. "Ran it before" (`pastRunners`) lists veterans
@@ -2377,9 +2378,11 @@ reader with no switch gets no bar.
   two runners of one race on one strategy); each has at most one button, which only opens the
   slot it is about, and a fact has none. No line puts a veteran forward: its test holds that
   with a stronger bench waiting. `utils/teamTrialsOffer.ts` adds up what a veteran's skills on
-  record can score in a slot "if all of it fires" (`total`, with Strong Start and Good
-  Positioning; a race page's "Base score" is `baseScore`, without them), a ceiling and
-  never a forecast. `utils/teamTrialsScoreTable.ts` writes the score table from the API's rows,
+  record can score in a slot "if all of it fires" (`total`: her skills, and Strong Start and
+  Good Positioning only if `BASE_SCORE_COUNTS_START_AND_POSITION` says), a ceiling and never a
+  forecast. Every figure reads `total`, and "If all activate" (the race page's gold band, the
+  picker's "on offer here", the Compare window) is `ifAllActivate`, with the Ace's 10% in the
+  Ace's slot, so one runner shows one figure everywhere. `utils/teamTrialsScoreTable.ts` writes the score table from the API's rows,
   so a figure the game changes is changed here by the next rules import.
 - **Skills per slot are an optional input** (`SkillGates`). Until the API reads which slots a
   skill can fire in, every skill on record counts, and the "Skills that cannot fire" group,
@@ -2387,9 +2390,9 @@ reader with no switch gets no bar.
 - **The picker lists veterans by skill points on offer first.** `TrialsPlanner` hands
   `TrialsPicker` its `sorts` ("Skill points on offer in <race>", the default; "Team Rank in
   <race>" is the picker's own and stays the second) and a `cardExtra` line under each card's
-  Team Rank figure ("20,700 on offer here"; "Skills not on record" for a hand entry, which
-  sorts under everyone with skills). The offers are `slotOffer`'s totals, worked out once when
-  the picker opens.
+  Team Rank figure ("16,830 on offer here"; "Skills not on record" for a hand entry, which
+  sorts under everyone with skills). The offers are `ifAllActivate` for the place being picked,
+  worked out once when the picker opens.
 - **Compare is the player's own move.** The picker's "Compare with ..." opens `CompareWindow`
   over the picker (`GameWindow`'s `covered` keeps the picker mounted and undrawn); the page
   never opens it, it never says which of the two is better, and "Swap her in" is `placeRunner`,

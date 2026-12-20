@@ -8,8 +8,10 @@
  * her unique, her gold skills with the evolved ones among them (one line, the
  * evolved ones named under it), her white skills, and the Ace's 10% in the
  * Ace's slot. Strong Start and Good Positioning are not listed; whether they
- * still count is one switch, `baseScore` in teamTrialsOffer.ts, and the Ace's
- * share and every bonus below are taken on that same figure.
+ * still count is one switch in teamTrialsOffer.ts, applied to `offer.total`,
+ * and the Ace's share and every bonus below are taken on that same figure.
+ * "If all activate" is `ifAllActivate`, the figure the picker and the Compare
+ * window show too.
  *
  * Under it, the match's bonuses (owner, 2026-12-16): the Support Bonus from
  * the last match file read on this device, and the Opponent Rating Bonus
@@ -32,7 +34,7 @@
 
 import type { ReactNode } from "react"
 import type { TeamTrialsRules } from "../../types/teamTrials"
-import { aceBonus, baseScore, goldLine, offerBonuses, type SlotOffer } from "../../utils/teamTrialsOffer"
+import { aceBonus, goldLine, ifAllActivate, offerBonuses, type SlotOffer } from "../../utils/teamTrialsOffer"
 import { formatPoints } from "../../utils/teamTrialsRating"
 
 function Line({ name, sub, note, points }: { name: string; sub?: string; note?: string; points: ReactNode }) {
@@ -70,9 +72,8 @@ export function SlotOfferLines({ rules, offer, ace, support, teamRank }: {
 			</div>
 		)
 	}
-	const base = baseScore(offer)
 	const bonus = aceBonus(rules)
-	const bonuses = offerBonuses(rules, base, { ace, support, teamRank })
+	const bonuses = offerBonuses(rules, offer.total, { ace, support, teamRank })
 	const times = (count: number, each: number) => `${count} × ${formatPoints(each)}`
 	const gold = goldLine(offer)
 	return (
@@ -95,7 +96,7 @@ export function SlotOfferLines({ rules, offer, ace, support, teamRank }: {
 				</ul>
 				<p className="g-total">
 					If all activate
-					<b>{formatPoints(base + bonuses.ace)}</b>
+					<b>{formatPoints(ifAllActivate(rules, offer, ace))}</b>
 				</p>
 			</div>
 			<div className="g-lane__bonus">

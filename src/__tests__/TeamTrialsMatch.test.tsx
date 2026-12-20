@@ -455,22 +455,33 @@ describe("match averages on the board", () => {
 		expect(rows.map((row) => row.textContent)).toEqual([`${second.name}2 of 2`, `${first.name}1 of 2`])
 	})
 
-	it("shows her five most fired skills and folds the rest behind one button", async () => {
+	/** Her Skills fired list on the Medium page, for skills fired `counts` times of 8. */
+	async function firedList(counts: number[]) {
 		const races = emptyRaces()
 		races.medium = [newSlot(1, "front", 1), null, null]
 		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
 		const key = VETERANS[0].import_key as number
 		stored = [storedMatch(1, "2026-12-09T10:00:00Z", key, 40000)]
-		// Eight skills, fired 8 down to 1 times of 8.
-		tally = { runners: [{ import_key: key, race: "medium", skills: SKILLS.slice(0, 8).map((skill, at) => [skill.game_id, 8 - at, 8] as [number, number, number]) }] }
+		tally = { runners: [{ import_key: key, race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
-		const list = (await within(side).findByText("Skills fired")).nextElementSibling as HTMLElement
-		expect(within(list).getAllByText(/ of 8$/)).toHaveLength(5)
-		expect(within(list).getByText("8 of 8")).toBeInTheDocument()
-		expect(within(list).queryByText("1 of 8")).not.toBeInTheDocument()
-		fireEvent.click(within(list).getByRole("button", { name: "+3 more skills" }))
+		return (await within(side).findByText("Skills fired")).nextElementSibling as HTMLElement
+	}
+
+	it("shows her five most fired skills and every red one, and folds only the rest", async () => {
+		// Two past the top five fire in half her matches or more (5 and 4 of 8); 1 of 8 is red.
+		const list = await firedList([8, 7, 6, 6, 5, 5, 4, 1])
+		expect(within(list).getAllByRole("listitem").map((row) => (row.querySelector("em") ?? row).textContent)).toEqual(["8 of 8", "7 of 8", "6 of 8", "6 of 8", "5 of 8", "+2", "1 of 8"])
+		expect(within(list).getByText("1 of 8").closest("li")).toHaveAttribute("data-fire", "low")
+		fireEvent.click(within(list).getByRole("button", { name: "+2 more skills" }))
+		expect(within(list).getAllByText(/ of 8$/)).toHaveLength(8)
+		expect(within(list).queryByRole("button")).not.toBeInTheDocument()
+	})
+
+	it("never folds a red line: with only red ones past the top five there is no fold", async () => {
+		// The owner, 2026-12-20. Fired 8 down to 1 of 8: 3, 2 and 1 are under half.
+		const list = await firedList([8, 7, 6, 5, 4, 3, 2, 1])
 		expect(within(list).getAllByText(/ of 8$/)).toHaveLength(8)
 		expect(within(list).queryByRole("button")).not.toBeInTheDocument()
 	})

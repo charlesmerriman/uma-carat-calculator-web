@@ -13,8 +13,13 @@
  * A SKILL THAT FIRES IN UNDER HALF her matches is red, its name and its "N
  * of M" (Daptrius, 2026-12-19; `firesLow` says why one colour and not his
  * 75/50/25 steps). Text only, never a fill. Under PERCENTILE_FLOOR matches
- * nothing is red: 1 of 2 is noise. The fold keeps the most often fired, so a
- * red line is usually under "+9" until it is opened.
+ * nothing is red: 1 of 2 is noise.
+ *
+ * THE FOLD NEVER HIDES A RED LINE (owner, 2026-12-20): the list keeps its
+ * order, the first FIRES_SHOWN show, every red line after them shows, and
+ * "+N" stands where the rest were, folding only those. The list is most fired
+ * first, so the red lines are its tail and "+N" sits between the top and
+ * them. When nothing (or one line) would fold, there is no "+N".
  *
  * A percentile under PERCENTILE_FLOOR matches is a dash: the line stays, so
  * the runners' columns keep their lines level, and a dash says "not yet"
@@ -59,9 +64,13 @@ export function RunnerStatsLines({ stats, fires }: {
 	fires: SkillFire[] | null
 }) {
 	const [open, setOpen] = useState(false)
-	// Most often fired first (skillFires), so the fold keeps the top of the list.
-	const folded = !open && fires != null && fires.length > FIRES_SHOWN + 1
-	const shown = fires && folded ? fires.slice(0, FIRES_SHOWN) : fires
+	// Most often fired first (skillFires), so the fold keeps the top of the list;
+	// past it, only the lines that are not red fold away.
+	const hidden = fires ? fires.filter((row, index) => index >= FIRES_SHOWN && !firesLow(row)) : []
+	const folded = !open && hidden.length > 1
+	const hiddenIds = new Set(folded ? hidden.map((row) => row.skill.id) : [])
+	// "+N" takes the place of the first folded line, so opening it fills the gap where it stood.
+	const moreAt = folded && fires ? fires.indexOf(hidden[0]) : -1
 	return (
 		<>
 			<div className="g-lane__runs">
@@ -84,15 +93,16 @@ export function RunnerStatsLines({ stats, fires }: {
 				<div className="g-lane__fired">
 					<h3 className="g-sub">Skills fired</h3>
 					<ul className="g-lines g-lines--offer">
-						{shown?.map((row) => (
-							<Line key={row.skill.id} name={row.skill.name} value={`${row.fired} of ${row.of}`} low={firesLow(row)} />
-						))}
-						{folded && (
-							<li className="g-lines__more">
-								<button type="button" aria-label={`+${fires.length - FIRES_SHOWN} more skills`} onClick={() => setOpen(true)}>
-									+{fires.length - FIRES_SHOWN}
-								</button>
-							</li>
+						{fires.map((row, index) =>
+							!hiddenIds.has(row.skill.id) ? (
+								<Line key={row.skill.id} name={row.skill.name} value={`${row.fired} of ${row.of}`} low={firesLow(row)} />
+							) : index === moreAt ? (
+								<li key="more" className="g-lines__more">
+									<button type="button" aria-label={`+${hidden.length} more skills`} onClick={() => setOpen(true)}>
+										+{hidden.length}
+									</button>
+								</li>
+							) : null
 						)}
 					</ul>
 				</div>
