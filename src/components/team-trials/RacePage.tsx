@@ -15,7 +15,7 @@
  * Under them, in a grid of its own so a plan never takes a place in the
  * runners' row: the race's planned runners no slot of that lineup holds (the
  * bench, PlannedRunnerColumn.tsx; PR 5.4), each a column of her target, what
- * it would add, and her deck and parents (PR 5.5), then "New plan".
+ * it would add, and her deck and parents (PR 5.5), then "Plan an uma".
  *
  * A PLAN'S DECK AND PARENTS (PR 5.5) are edited in her column, wherever she
  * is: on the bench, in a slot that runs her, in a bare plan slot (whose first
@@ -362,7 +362,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 
 			<div className="g-bench">
 				<GameButton icon={Plus} small disabled={full} onClick={onNewPlan}>
-					New plan
+					Plan an uma
 				</GameButton>
 				{full && <span className="g-names">Plans full ({PLANS_PER_RACE})</span>}
 			</div>

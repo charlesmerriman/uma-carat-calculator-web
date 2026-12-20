@@ -55,10 +55,13 @@ vi.mock("../hooks/usePvpCatalogue", () => ({
 	}),
 }))
 const account = vi.hoisted(() => ({ className: "Class 6" as string | null }))
+/** Global uma banners, which date the picker's "Show" filter (utils/globalAvailability.ts). None by default: every uma reads as out. */
+const calendar = vi.hoisted(() => ({ umaBanners: [] as Array<{ banner_timeline: { start_date: string }; umas: Array<{ id: number }> }> }))
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorData: () => ({
 		userStatsData: { team_trials_rank: account.className ? 7 : null },
 		teamTrialsRankData: account.className ? [{ id: 7, name: account.className, income_amount: 0 }] : [],
+		umaBannerData: calendar.umaBanners,
 	}),
 }))
 
@@ -120,6 +123,7 @@ beforeEach(() => {
 	session.earlyAccess = true
 	session.signedIn = true
 	account.className = "Class 6"
+	calendar.umaBanners = []
 	veterans = []
 	saved = { current: null, goal: null }
 	puts = []
@@ -330,13 +334,16 @@ describe("the picker", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Medium slot 1, empty" }))
 		const picker = screen.getByRole("dialog", { name: "Medium · Slot 1 · Ace" })
-		// Smart Falcon has Turf E, so the "A or better" filter leaves her out.
+		// Smart Falcon has Turf E, so the Turf "A or better" switch leaves her out.
 		const names = () => within(picker).getAllByRole("button").map((button) => button.textContent ?? "").filter((text) => /Team Rank|of \d/.test(text))
 		expect(names()).toHaveLength(2)
 		expect(names()[0]).toContain("Gold Ship")
 		expect(names()[0]).toContain("End")
 		expect(names()[1]).toContain("Late")
-		fireEvent.click(within(picker).getByRole("button", { name: "Turf and Medium A or better" }))
+		// The race's two letters are two switches, never one: her Medium A keeps her out of nothing.
+		fireEvent.click(within(picker).getByRole("button", { name: "Medium A or better" }))
+		expect(names()).toHaveLength(2)
+		fireEvent.click(within(picker).getByRole("button", { name: "Turf A or better" }))
 		expect(names()).toHaveLength(3)
 	})
 
@@ -384,7 +391,7 @@ describe("the picker", () => {
 		const picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
 		fireEvent.change(within(picker).getByRole("searchbox", { name: "Search veterans" }), { target: { value: "Gold" } })
 		expect(within(picker).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
-		// Plan ahead lists every uma; the typed name came along and narrows it to one.
+		// Plan ahead lists the catalogue's umas; the typed name came along and narrows it to one.
 		fireEvent.click(within(picker).getByRole("tab", { name: /Plan ahead/ }))
 		expect(within(picker).getByRole("searchbox", { name: "Search umas" })).toHaveValue("Gold")
 		expect(within(picker).getByRole("button", { name: /Gold Ship/ })).toBeInTheDocument()
@@ -430,6 +437,45 @@ describe("the picker", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Long slot 1, empty" }))
 		picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
 		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
+	})
+
+	it("lists the umas on Global and due within six months, says when one is due, and offers the rest", async () => {
+		const day = 24 * 60 * 60 * 1000
+		// Smart Falcon's first Global banner is next month, Gold Ship's in two years; Oguri Cap is on none (out).
+		calendar.umaBanners = [
+			{ banner_timeline: { start_date: new Date(Date.now() + 30 * day).toISOString() }, umas: [{ id: 3 }] },
+			{ banner_timeline: { start_date: new Date(Date.now() + 730 * day).toISOString() }, umas: [{ id: 2 }] },
+		]
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Sprint slot 1, empty" }))
+		const picker = screen.getByRole("dialog", { name: "Sprint · Slot 1 · Ace" })
+		const where = within(picker).getByRole("combobox", { name: /^Show/ })
+		expect(where).toHaveDisplayValue("Global and next 6 months")
+		expect(within(picker).getByRole("button", { name: /Oguri Cap/ })).not.toHaveTextContent(/Out |JP only/)
+		expect(within(picker).getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent(/Out \d{4}\/\d{1,2}\/\d{1,2}/)
+		expect(within(picker).queryByRole("button", { name: /Gold Ship/ })).not.toBeInTheDocument()
+		fireEvent.change(where, { target: { value: "global" } })
+		expect(within(picker).queryByRole("button", { name: /Smart Falcon/ })).not.toBeInTheDocument()
+		// A search for an uma the filter leaves out offers her rather than "No match".
+		fireEvent.change(within(picker).getByRole("searchbox", { name: "Search umas" }), { target: { value: "Gold" } })
+		fireEvent.click(within(picker).getByRole("button", { name: "Show all" }))
+		expect(where).toHaveDisplayValue("All")
+		expect(within(picker).getByRole("button", { name: /Gold Ship/ })).toHaveTextContent(/Out \d{4}/)
+	})
+
+	it("sorts the umas by one letter at a time, the race's own first", async () => {
+		show()
+		const sortOf = async (slot: string, title: string) => {
+			fireEvent.click(await screen.findByRole("button", { name: slot }))
+			const picker = screen.getByRole("dialog", { name: title })
+			const sort = within(picker).getByRole("combobox", { name: /^Sort/ }) as HTMLSelectElement
+			const shown = { value: sort.selectedOptions[0].textContent, options: [...sort.options].map((option) => option.textContent) }
+			fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
+			return shown
+		}
+		expect(await sortOf("Sprint slot 1, empty", "Sprint · Slot 1 · Ace")).toEqual({ value: "Sprint aptitude", options: ["Sprint aptitude", "Turf aptitude", "Name"] })
+		// The Dirt race is a Mile: its surface is the letter it is named for.
+		expect(await sortOf("Dirt slot 1, empty", "Dirt · Slot 1 · Ace")).toEqual({ value: "Dirt aptitude", options: ["Dirt aptitude", "Mile aptitude", "Name"] })
 	})
 })
 
@@ -948,10 +994,10 @@ describe("planned runners", () => {
 		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
 		expect(within(bench).getByLabelText("Target evaluation")).toHaveValue("18,000")
 		expect(within(bench).getByText("Team Rank").parentElement).toHaveTextContent("18,000")
-		fireEvent.click(screen.getByRole("button", { name: "New plan" }))
-		const picker = screen.getByRole("dialog", { name: "Mile · New plan" })
+		fireEvent.click(screen.getByRole("button", { name: "Plan an uma" }))
+		const picker = screen.getByRole("dialog", { name: "Mile · Plan an uma" })
 		fireEvent.click(within(picker).getByRole("button", { name: /Smart Falcon/ }))
-		expect(screen.queryByRole("dialog", { name: "Mile · New plan" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("dialog", { name: "Mile · Plan an uma" })).not.toBeInTheDocument()
 		expect(await screen.findByRole("region", { name: "Smart Falcon, planned for Mile" })).toBeInTheDocument()
 		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
 		expect(planPuts[0].key).toMatch(UUID)
