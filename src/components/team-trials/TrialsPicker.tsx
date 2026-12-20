@@ -45,7 +45,7 @@
 
 import { useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Check, Search, Trash2 } from "lucide-react"
+import { Check, Lock, Search, Trash2 } from "lucide-react"
 import type { AptitudeKey, CatalogueUma } from "../../types/pvpTeam"
 import type {
 	TeamTrialsRules, TrialsPlace, TrialsPlannedParent, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
@@ -56,14 +56,15 @@ import { canBeParent, heldBy } from "../../utils/teamTrialsPlans"
 import { bestStyle, formatPoints, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
+import { AffinityFigure, AffinityLine } from "./PlanAffinity"
 import { RoundPortrait } from "./RoundPortrait"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
+import { useCandidateAffinity, type CandidateAffinity } from "../../hooks/useCandidateAffinity"
 import { nameMatches } from "../../utils/searchText"
 import { rememberPickerTab, useRememberedPickerTab, type PickerTab } from "../../services/trialsPickerStore"
 import { useGlobalAvailability } from "../../hooks/useGlobalAvailability"
-import { DEFAULT_GLOBAL_FILTER, GLOBAL_FILTER_OPTIONS, passesGlobalFilter, type GlobalFilter } from "../../utils/globalAvailability"
-import { formatDate } from "../../utils/dateFormat"
+import { availabilityTag, DEFAULT_GLOBAL_FILTER, GLOBAL_FILTER_OPTIONS, passesGlobalFilter, type GlobalFilter } from "../../utils/globalAvailability"
 
 /** How many cards a list draws before "Show more": a long Collection is hundreds of portraits. */
 const PAGE = 30
@@ -492,11 +493,8 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 				<ul className="g-pick__list">
 					{umas.slice(0, shown).map((uma) => {
 						const style = bestStyle(uma.apt)
-						const due = global.uma(uma) === "global" ? null : global.releases.umas.get(uma.id)
-						// Not out yet: when she is due (her first Global banner, maybe predicted). A
-						// predicted date already past names no date, since a guess is not a release
-						// (global_release.py); no date at all is JP only.
-						const tag = due === null ? null : due === undefined ? "JP only" : due > global.now ? `Out ${formatDate(new Date(due).toISOString())}` : "Not on global yet"
+						// Not out yet: when she is due, or why there's no date (availabilityTag).
+						const tag = availabilityTag(global.uma(uma), global.releases.umas.get(uma.id), global.now)
 						return (
 							<li key={uma.id}>
 								<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style))}>
@@ -546,6 +544,25 @@ function Scroll({ whole, children }: { whole: boolean; children: ReactNode }) {
 }
 
 /**
+ * The game's lock on a veteran, as the parent window names it. Daptrius asked
+ * about a "favorite" (plan-3 item 6); the lock is what the export holds, and
+ * this word is the one place to change if he means something else.
+ */
+const LOCKED_LABEL = "Locked"
+/** The parent window's Locked switch, kept until the page reloads, as the team pickers keep theirs. */
+let rememberedLockedOnly = false
+
+/** A candidate's affinity, the last line of her row: her figure and the change she makes. */
+function CandidateFigure({ value }: { value: CandidateAffinity | null }) {
+	if (!value) return null
+	return (
+		<span className="g-affinity g-vet__aff" data-band={value.affinity.firm ? value.affinity.band : undefined}>
+			<AffinityFigure affinity={value.affinity} change={value.change} named />
+		</span>
+	)
+}
+
+/**
  * One of a plan's two parents (PR 5.5): "My veterans", a parent the player
  * has trained (linked, so her sparks count toward the stars), or "Any uma",
  * an outfit alone (a friend's veteran, or one not trained yet).
@@ -561,6 +578,13 @@ function Scroll({ whole, children }: { whole: boolean; children: ReactNode }) {
  * for her sparks, which the list rows don't carry, so there is no figure to
  * rank by. Opens on My veterans when there are any; not remembered, so the
  * slot picker's remembered tab is left alone.
+ *
+ * Round 3 (notes/team-trials-plan-3.md, Daptrius 2026-12-18): a Locked
+ * switch keeps the veterans the player locked in the game (item 6; shown
+ * only when some are), a row shows her label and the game's memo, and the
+ * search reads both. Each row shows the affinity she would make in this
+ * place and the change from the parent there now, and the bar shows the
+ * figure as it stands (item 7, hooks/useCandidateAffinity.ts).
  */
 export function ParentPicker({ book, runner, position, current, other, onPick, onRemove, onClose }: {
 	book: TrialsBook
@@ -605,9 +629,23 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 		setChosen(next)
 		setShown(PAGE)
 	}
-	const vetRows = veterans.filter(({ veteran, uma }) => found(uma, veteran.label, veteran.memo))
+	// The game's lock (item 6): a switch only when some veteran has it (an older import has none).
+	const anyLocked = veterans.some(({ veteran }) => veteran.is_locked)
+	const [lockedOnly, setLockedOnly] = useState(rememberedLockedOnly)
+	const chooseLocked = (next: boolean) => {
+		setLockedOnly(next)
+		rememberedLockedOnly = next
+		setShown(PAGE)
+	}
+	// The search reads her name, title, label and memo (the game's own note on her).
+	const vetRows = veterans.filter(({ veteran, uma }) => (!lockedOnly || !anyLocked || veteran.is_locked) && found(uma, veteran.label, veteran.memo))
 	const umaRows = umas.filter((uma) => found(uma))
 	const rows = tab === "mine" ? vetRows.length : umaRows.length
+	// What each candidate does to her affinity (item 7). Only the veterans on screen are read
+	// (their wins and parents), as a string so the list's identity doesn't refetch every render.
+	const onScreen = tab === "mine" ? vetRows.slice(0, shown).map(({ veteran }) => veteran.id).join(",") : ""
+	const shownVeterans = useMemo(() => (onScreen ? onScreen.split(",").map(Number) : []), [onScreen])
+	const affinity = useCandidateAffinity({ book, runner, position, current, other, shownVeterans })
 
 	return (
 		<GameWindow
@@ -630,13 +668,21 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 					Any uma
 				</button>
 			</div>
-			<div className="g-pick__bar">
+			<div className="g-pick__bar g-pick__bar--parent">
 				<SearchBox label={tab === "mine" ? "Search veterans" : "Search umas"} hint={tab === "mine" ? "Search a name, label or memo" : "Search an uma"} value={query} onChange={setQuery} />
+				{tab === "mine" && anyLocked && (
+					<Toggle on={lockedOnly} onChange={chooseLocked}>
+						{LOCKED_LABEL}
+					</Toggle>
+				)}
+				{/* The figure as it stands: none while this place is empty (nothing to change from). */}
+				{affinity.now && <AffinityLine affinity={affinity.now} />}
 			</div>
 			<ul className="g-pick__list">
 				{tab === "mine"
 					? vetRows.slice(0, shown).map(({ veteran, uma }) => {
-							const tag = veteran.label || veteran.memo
+							// Her label and the game's memo, both when she has both.
+							const tag = [veteran.label, veteran.memo].filter(Boolean).join(" · ")
 							const here = current?.trained_uma === veteran.id
 							return (
 								<li key={veteran.id}>
@@ -646,8 +692,19 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 											<span className="g-vet__text">
 												<b title={uma.name}>{uma.name}</b>
 												{uma.title && <small>{uma.title}</small>}
-												{tag && <small>{tag}</small>}
+												{(tag || veteran.is_locked) && (
+													<small className="g-vet__tag">
+														{veteran.is_locked && (
+															<>
+																<Lock aria-hidden="true" />
+																<span className="sr-only">{LOCKED_LABEL}</span>
+															</>
+														)}
+														{tag && <span>{tag}</span>}
+													</small>
+												)}
 												{veteran.is_borrowed && <Chip>Borrowed</Chip>}
+												<CandidateFigure value={affinity.of({ uma: uma.id, trained_uma: veteran.id })} />
 											</span>
 										</span>
 									</button>
@@ -664,6 +721,7 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 											<span className="g-vet__text">
 												<b title={uma.name}>{uma.name}</b>
 												{uma.title && <small>{uma.title}</small>}
+												<CandidateFigure value={affinity.of({ uma: uma.id, trained_uma: null })} />
 											</span>
 										</span>
 									</button>

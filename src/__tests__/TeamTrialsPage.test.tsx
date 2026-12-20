@@ -1185,6 +1185,69 @@ describe("planned runners", () => {
 		expect(await within(bench).findByText("Affinity")).toHaveTextContent(/^Affinity35\+$/)
 	})
 
+	it("shows in the parent window what each candidate makes her affinity, and the change", async () => {
+		veterans = [
+			makeVeteran(11, 1, { has_game_data: true }),
+			makeVeteran(12, 3, { has_game_data: true }),
+			// Another Smart Falcon veteran, from parents (1005, 1006) in no group with Gold Ship and her, and no G1.
+			makeVeteran(14, 3, { has_game_data: true }),
+		]
+		const lineage = (cards: [number, number], wins: [number[], number[]]) => ({
+			succession_chara_array: [
+				{ position_id: 10, card_id: cards[0], win_saddle_id_array: wins[0] },
+				{ position_id: 20, card_id: cards[1], win_saddle_id_array: wins[1] },
+			],
+		})
+		gameData = {
+			11: { win_saddle_id_array: [10], ...lineage([100401, 100501], [[10], []]) },
+			12: { win_saddle_id_array: [10, 1], ...lineage([100401, 100601], [[], []]) },
+			14: { win_saddle_id_array: [], ...lineage([100501, 100601], [[], []]) },
+		}
+		const linked: TrialsPlannedRunner = { ...goldShip, parents: [{ position: 1, uma: 1, trained_uma: 11 }, { position: 2, uma: 3, trained_uma: 12 }] }
+		saved = { ...lineup({}), planned_runners: [linked] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		await within(bench).findByText("Affinity")
+		fireEvent.click(within(bench).getByRole("button", { name: "Parent 2: Smart Falcon" }))
+		const parents = screen.getByRole("dialog", { name: "Gold Ship · Parent 2" })
+		// The figure as it stands, then each candidate's: 12 is there now (46, no change shown); 14 has
+		// no trio with 1004 and no G1 in common with the other parent: 35, 11 less.
+		expect(await within(parents).findByText("Affinity", { selector: "p" })).toHaveTextContent("Affinity46△")
+		await waitFor(() => expect(within(parents).getByRole("button", { name: /Smart Falcon\s*Affinity\s*35/ })).toHaveTextContent(/35△-11$/))
+		expect(within(parents).getByRole("button", { name: /Smart Falcon\s*Affinity\s*46/ })).toHaveTextContent(/46△$/)
+		// An outfit's lineage is unknown, so her figure is a floor and no change can be told.
+		fireEvent.click(within(parents).getByRole("tab", { name: /Any uma/ }))
+		expect(within(parents).getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent(/35\+$/)
+	})
+
+	it("filters the parent window's veterans by the game's lock and finds them by their memo", async () => {
+		veterans = [
+			makeVeteran(11, 1, { is_locked: true, label: "Mile ace", memo: "Dirt parent" }),
+			makeVeteran(12, 3, { is_locked: false, memo: "Spare" }),
+			makeVeteran(13, 1, { is_locked: true }),
+		]
+		// Her record, so her row can show what she makes the affinity (no G1s, no lineage on file).
+		gameData = { 12: { win_saddle_id_array: [] } }
+		saved = { ...lineup({}), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		fireEvent.click(within(bench).getByRole("button", { name: "Add parent 1" }))
+		const parents = screen.getByRole("dialog", { name: "Gold Ship · Parent 1" })
+		// Her label and the game's memo, both.
+		expect(within(parents).getByRole("button", { name: /Oguri Cap.*Locked.*Mile ace · Dirt parent/ })).toBeInTheDocument()
+		expect(within(parents).getAllByRole("button", { name: /Oguri Cap|Smart Falcon/ })).toHaveLength(3)
+		fireEvent.click(within(parents).getByRole("button", { name: "Locked" }))
+		expect(within(parents).getAllByRole("button", { name: /Oguri Cap|Smart Falcon/ })).toHaveLength(2)
+		expect(within(parents).queryByRole("button", { name: /Smart Falcon/ })).not.toBeInTheDocument()
+		fireEvent.click(within(parents).getByRole("button", { name: "Locked" }))
+		fireEvent.change(within(parents).getByRole("searchbox"), { target: { value: "spare" } })
+		expect(within(parents).getAllByRole("button", { name: /Oguri Cap|Smart Falcon/ })).toHaveLength(1)
+		expect(within(parents).getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent("Spare")
+		// An empty place: each candidate has a figure, the bar none (nothing there to change from).
+		await within(parents).findByRole("button", { name: /Smart Falcon.*Spare.*Affinity/ })
+		expect(within(parents).queryByText("Affinity", { selector: "p" })).not.toBeInTheDocument()
+	})
+
 	it("reads every linked parent and a Stronger runner's veteran in one request", async () => {
 		// Gold Ship's plan links two parents (veterans 11 and 12). Smart Falcon's veteran (13) holds the Mile's
 		// Ace slot and is retrained on a plan with parents, so her own record is read for her lineage.

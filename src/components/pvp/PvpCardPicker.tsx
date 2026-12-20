@@ -138,6 +138,12 @@ type PvpCardPickerProps = {
 	blockReason: (id: number) => string | null
 	/** A note on a pickable tile, such as "Out 2026/11/5, during this event". */
 	noteFor?: (id: number) => string | null
+	/**
+	 * More under a tile's name: Team Trials shows a card's gold skills
+	 * (PlannedRunnerColumn's PlanKit). Inside the tile's button, so phrasing
+	 * content only (spans and images, no links). Null draws nothing.
+	 */
+	tileExtra?: (id: number) => ReactNode
 	selectedId: number | null
 	/**
 	 * `style`: the section the tile was picked from, when the place has no
@@ -217,7 +223,7 @@ function toItems(props: PvpCardPickerProps): PickerItem[] {
 }
 
 export function PvpCardPicker(props: PvpCardPickerProps) {
-	const { title, skillsById, event, style, recommended, recommendedByStyle, blockReason, noteFor, selectedId, onPick, onRemove, onClose, pool, initialSearch, tabs, owned, place, pageLinks = false, skin } = props
+	const { title, skillsById, event, style, recommended, recommendedByStyle, blockReason, noteFor, tileExtra, selectedId, onPick, onRemove, onClose, pool, initialSearch, tabs, owned, place, pageLinks = false, skin } = props
 	const [search, setSearch] = useState(initialSearch ?? "")
 	// The person's favorite umas get the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
@@ -387,6 +393,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 						)}
 					</span>
 					<span className="mt-1 line-clamp-2 min-h-8 text-xs font-medium leading-tight text-gray-100">{item.name}</span>
+					{tileExtra?.(item.id)}
 					{item.apt && aptitudes.length > 0 && (
 						<span className="mt-1 flex gap-1" aria-label="Aptitudes for this race">
 							{aptitudes.map((aptitude) => (
