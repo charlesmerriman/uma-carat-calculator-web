@@ -1294,7 +1294,9 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* On the Parents heading's line (plan-3 item 7): the heading's dashes run up to it. */
 .g-sub-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.9rem 0 0.45rem; }
 .g-sub-row > .g-sub { flex: 1; margin: 0; }
-.g-sub-row > .g-affinity { margin: 0; }
+/* Its 1.6rem mark is taller than the heading: negative block margins keep the line the heading's own
+   height, so a plan with an affinity starts her parents level with her neighbours' (the race page's rows). */
+.g-sub-row > .g-affinity { margin: -0.5rem 0; }
 /* In the parent window: the figure as it stands at the end of the search bar, and each
    candidate's as the last line of her row. */
 .g-pick__bar > .g-affinity { margin: 0 0 0 auto; }
