@@ -1094,7 +1094,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 
 /* The bench's own grid: auto-fill, so one plan keeps a column's width instead of the row's. */
 .g-lanes--bench { grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
-/* Under the columns: the bench's "New plan" (and, at the cap, why it is off). */
+/* Under the columns: the bench's "Plan an uma" (and, at the cap, why it is off). */
 .g-bench { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .g-bench .g-names { margin: 0; }
 
