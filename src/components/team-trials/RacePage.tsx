@@ -16,6 +16,9 @@
  * runners' row: the race's planned runners no slot of that lineup holds (the
  * bench, PlannedRunnerColumn.tsx; PR 5.4), each a column of her target, what
  * it would add, and her deck and parents (PR 5.5), then "Plan an uma".
+ * A bench plan the other lineup runs can be deleted from here too: the column
+ * asks first, naming that lineup, and `deletePlan` takes her off it in the
+ * same commit.
  *
  * A PLAN'S DECK AND PARENTS (PR 5.5) are edited in her column, wherever she
  * is: on the bench, in a slot that runs her, in a bare plan slot (whose first
@@ -73,7 +76,7 @@ import type {
 } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import {
-	goalMode, makeAce, makeSame, makeStronger, raceRating, removeRunner, setStyle, setTargets, slotAt, slotSubject, type TrialsBook,
+	goalMode, makeAce, makeSame, makeStronger, raceRating, removeRunner, setStyle, setTargets, slotAt, slotSubject, withoutPlan, type TrialsBook,
 } from "../../utils/teamTrialsLineup"
 import {
 	benchFull, editPlan, heldBy, planFromVeteran, plansOf, removePlan, slotToPlan, updatePlan, withPlanStyle, PLANS_PER_RACE,
@@ -119,9 +122,9 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	races: TrialsRaces
 	/** The Current lineup: what the Goal's three-way choice compares a place with. */
 	current: TrialsRaces
-	/** The lineup NOT on the board: a bench plan it holds can't be deleted, and her strategy changes there too. */
+	/** The lineup NOT on the board: a bench plan it holds comes off it when deleted, and her strategy changes there too. */
 	other: TrialsRaces
-	/** What a bench plan the other lineup holds says ("On your goal lineup"). */
+	/** That lineup's name in a sentence ("goal lineup"), for Delete's question on a bench plan it holds. */
 	otherName: string
 	/** Every planned runner on the account (the page shows this race's). */
 	plans: readonly TrialsPlannedRunner[]
@@ -191,6 +194,21 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	/** A plan's strategy, on her and on every slot of either lineup that holds her (the plan owns it). */
 	const planStyle = (key: string, style: TrialsStyle) =>
 		onCommit({ plans: updatePlan(plans, key, { style }), races: withPlanStyle(races, key, style), other: withPlanStyle(other, key, style) })
+	/**
+	 * A bench plan deleted: off every slot that runs her (the other lineup's,
+	 * when it holds her; this one never does, or she would not be on its
+	 * bench), and off the list, in one commit, which the saver sends lineups
+	 * first. Only a lineup that changed goes in: `races` on the Goal may be the
+	 * Current lineup it reads as, and handing that back would write the Goal.
+	 */
+	const deletePlan = (key: string) => {
+		const change: RacePageChange = { plans: removePlan(plans, key) }
+		const here = withoutPlan(races, key)
+		if (here !== races) change.races = here
+		const there = withoutPlan(other, key)
+		if (there !== other) change.other = there
+		onCommit(change)
+	}
 	/**
 	 * A slot's target. A slot with a plan writes the plan's. A bare plan slot's
 	 * first target makes her a planned runner (the owner's rule: a plan slot
@@ -365,14 +383,14 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 								book={book}
 								race={race}
 								plan={plan}
-								heldElsewhere={heldBy(other, plan.key) ? otherName : null}
+								heldOn={heldBy(other, plan.key) ? otherName : null}
 								cards={cards}
 								skillsById={skillsById}
 								refusal={refusals.get(plan.key) ?? null}
 								onTarget={(target) => onCommit({ plans: updatePlan(plans, plan.key, { target_score: target }) })}
 								onStyle={(style) => planStyle(plan.key, style)}
 								onPlanEdit={(edit) => onCommit({ plans: editPlan(plans, plan.key, edit) })}
-								onDelete={() => onCommit({ plans: removePlan(plans, plan.key) })}
+								onDelete={() => deletePlan(plan.key)}
 							/>
 						)
 					})}

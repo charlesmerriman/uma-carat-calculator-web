@@ -44,6 +44,12 @@
  * writes both lineups (`makeActive`, plan-3 item 8): the veteran she became in
  * her place on the Current lineup, and on the Goal only where it held her.
  *
+ * A PLAN DELETED FROM A BENCH may still run on the other lineup (say a match
+ * file put a veteran in her place on the Current lineup and the Goal kept
+ * her). Delete then empties every slot that runs her (`withoutPlan`), in the
+ * same save as the plan's removal: the saver sends the lineups before the
+ * delete, and the server refuses to delete a plan a saved slot still holds.
+ *
  * Pure: no React, no fetch, no clock.
  */
 
@@ -348,6 +354,29 @@ export function makeAce(races: TrialsRaces, place: TrialsPlace): TrialsRaces {
 /** Empty `place`. The places after it stay where they are. */
 export function removeRunner(races: TrialsRaces, place: TrialsPlace): TrialsRaces {
 	return withSlot(races, place, null)
+}
+
+/**
+ * Empty every slot that runs the planned runner `key` (the header's "a plan
+ * deleted from a bench"). Emptied, not unlinked: a slot left with her outfit
+ * and no plan would still be her on that lineup. Only those slots change: a
+ * bare plan of the same outfit, her own veteran and every other runner stay,
+ * and so do the places after an emptied one (as removeRunner leaves them).
+ *
+ * A Goal "same uma, stronger" slot whose new deck is this plan is emptied too,
+ * veteran and all: the plan is what that place was training toward.
+ *
+ * The same object comes back when no slot runs her, so the caller can tell
+ * which lineup changed and write only that one.
+ */
+export function withoutPlan(races: TrialsRaces, key: string): TrialsRaces {
+	let out = races
+	for (const race of TRIALS_RACES) {
+		const list = races[race.key]
+		if (!list.some((slot) => slot?.planned_runner === key)) continue
+		out = { ...out, [race.key]: list.map((slot) => (slot?.planned_runner === key ? null : slot)) }
+	}
+	return out
 }
 
 /** Change the runner's strategy. */

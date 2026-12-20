@@ -1497,7 +1497,7 @@ describe("planned runners", () => {
 		expect(within(window).queryByText("None in your Collection")).not.toBeInTheDocument()
 	})
 
-	it("won't delete a plan the other lineup holds, and deletes one nobody holds after a second press", async () => {
+	it("deletes a plan no lineup holds after a second press in her column", async () => {
 		const falcon = { ...goldShip, key: "plan-falcon", uma: 3, order: 1 }
 		veterans = [makeVeteran(11, 1)]
 		saved = {
@@ -1508,13 +1508,59 @@ describe("planned runners", () => {
 		show()
 		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
-		const held = screen.getByRole("region", { name: "Gold Ship, planned for Mile" })
-		expect(within(held).getByText("On your current lineup")).toBeInTheDocument()
-		expect(within(held).getByRole("button", { name: "Delete" })).toBeDisabled()
 		const free = screen.getByRole("region", { name: "Smart Falcon, planned for Mile" })
 		fireEvent.click(within(free).getByRole("button", { name: "Delete" }))
+		// Asked in her foot, no window: nothing else changes.
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 		fireEvent.click(within(free).getByRole("button", { name: "Yes, delete" }))
 		expect(screen.queryByRole("region", { name: "Smart Falcon, planned for Mile" })).not.toBeInTheDocument()
 		await waitFor(() => expect(writes).toEqual(["delete plan-falcon"]), { timeout: 4000 })
+	})
+
+	it("from the Current lineup, asks first, then takes a plan off the Goal and deletes her in one save", async () => {
+		// A match file put Oguri Cap in Mile on the Current lineup; the Goal still runs Gold Ship's plan beside her.
+		veterans = [makeVeteran(11, 1)]
+		saved = {
+			current: lineup({ mile: [newSlot(1, "pace", 11), null, null] }).current,
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [newSlot(1, "pace", 11), planSlot(goldShip), null] } },
+			planned_runners: [goldShip],
+		}
+		show("/app/team-trials?race=mile")
+		const held = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		// The old chip is gone: Delete works, and its question says where she is.
+		expect(within(held).queryByText("On your goal lineup")).not.toBeInTheDocument()
+		fireEvent.click(within(held).getByRole("button", { name: "Delete" }))
+		let ask = screen.getByRole("dialog", { name: "Gold Ship · Delete" })
+		expect(within(ask).getByText("She's on your goal lineup. Delete the plan and take her off it?")).toBeInTheDocument()
+		// Cancel keeps everything.
+		fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }))
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		fireEvent.click(within(held).getByRole("button", { name: "Delete" }))
+		ask = screen.getByRole("dialog", { name: "Gold Ship · Delete" })
+		fireEvent.click(within(ask).getByRole("button", { name: "Delete" }))
+		expect(screen.queryByRole("region", { name: "Gold Ship, planned for Mile" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		// The Goal first, then the delete (the server refuses one a saved slot still holds); the Current lineup is not written.
+		await waitFor(() => expect(writes).toEqual(["lineup goal", "delete plan-gold"]), { timeout: 4000 })
+		expect(puts[0].races.mile).toEqual([newSlot(1, "pace", 11), null, null])
+		expect(puts[0].races.sprint).toEqual([null, null, null])
+	})
+
+	it("from the Goal, takes a plan off the Current lineup the same way", async () => {
+		veterans = [makeVeteran(11, 1)]
+		saved = {
+			current: lineup({ mile: [planSlot(goldShip), null, null] }).current,
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [newSlot(1, "pace", 11), null, null] } },
+			planned_runners: [goldShip],
+		}
+		show()
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
+		fireEvent.click(within(screen.getByRole("region", { name: "Gold Ship, planned for Mile" })).getByRole("button", { name: "Delete" }))
+		const ask = screen.getByRole("dialog", { name: "Gold Ship · Delete" })
+		expect(within(ask).getByText("She's on your current lineup. Delete the plan and take her off it?")).toBeInTheDocument()
+		fireEvent.click(within(ask).getByRole("button", { name: "Delete" }))
+		await waitFor(() => expect(writes).toEqual(["lineup current", "delete plan-gold"]), { timeout: 4000 })
+		expect(puts).toEqual([{ kind: "current", races: expect.objectContaining({ mile: [null, null, null] }) }])
 	})
 })

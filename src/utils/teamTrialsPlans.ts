@@ -85,7 +85,12 @@ export function updatePlan(
 	return plans.map((plan) => (plan.key === key ? { ...plan, ...changes } : plan))
 }
 
-/** Take a plan off the list (the saver DELETEs it). Only for a plan no slot holds: see `heldBy`. */
+/**
+ * Take a plan off the list (the saver DELETEs it). The server refuses while a
+ * saved slot holds her, so a plan a lineup still runs goes in one commit with
+ * that lineup emptied of her (teamTrialsLineup.ts `withoutPlan`): the saver
+ * sends the lineups before the delete.
+ */
 export function removePlan(plans: readonly TrialsPlannedRunner[], key: string): TrialsPlannedRunner[] {
 	return plans.filter((plan) => plan.key !== key)
 }
