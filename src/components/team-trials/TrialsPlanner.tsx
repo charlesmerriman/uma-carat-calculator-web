@@ -25,10 +25,12 @@
  * with the lineups it moved (`commitPage`), so the saver can send the plans
  * before the lineup that names them.
  *
- * STORED MATCHES are read only while something shows them: the board's
- * "Match averages" switch, a race page (its runners' figures and "Ran it
- * before"), the Weekly log (its match lists) and the match file window
- * ("Already saved", "All new matches"). The figures are worked out once here
+ * STORED MATCHES are read whenever the planner is up: the Score check's Ace
+ * note argues from them (utils/teamTrialsFindings.ts `aceNote`), and its
+ * count is on the tabs from every tab. They also feed the board's "Match
+ * averages" switch, a race page (its runners' figures and "Ran it before"),
+ * the Weekly log (its match lists) and the match file window ("Already
+ * saved", "All new matches"). The figures are worked out once here
  * (utils/teamTrialsStats.ts) and handed down; nothing below computes them.
  * How often each runner's skills fired is a separate, smaller read, made only
  * while a race page is open (the list leaves the skill ids out).
@@ -193,11 +195,6 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	const importKeys = useMemo(() => new Set(matchFile.matchBook.veteransByKey.keys()), [matchFile.matchBook])
 	const watch = useTrialsFolderWatch({ rules, importKeys, store: matchFile.storeWatched })
 
-	const found = useMemo(
-		() => findings({ rules, races, perRace, book, skillsById, lastMatch: matchFile.forAce }),
-		[rules, races, perRace, book, skillsById, matchFile.forAce]
-	)
-
 	const average = useMemo(() => usualLevel(veterans), [veterans])
 	const gaps = useMemo(
 		() => trainGaps({ rules, races: current, perRace, book, veterans, umas }),
@@ -268,9 +265,15 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	// A race page shows only on the Lineup tab; another tab is the way off it (see TrialsTabs below).
 	const racePageOpen = tab === "lineup" && openRace !== null
 
-	// Stored matches, read only while something shows them (the header comment).
-	const storedMatches = useTeamTrialsMatches(averagesOn || tab === "log" || readingMatch || racePageOpen)
+	// Stored matches, read whenever the planner is up (the header comment).
+	const storedMatches = useTeamTrialsMatches(true)
 	const stats = useMemo(() => (storedMatches.data ? runnerStats(storedMatches.data.matches) : null), [storedMatches.data])
+	// The Ace note waits for the stored matches; a failed read leaves it the last match alone.
+	const storedForCheck = storedMatches.data?.matches ?? (storedMatches.isError ? undefined : "loading")
+	const found = useMemo(
+		() => findings({ rules, races, perRace, book, skillsById, lastMatch: matchFile.forAce, stored: storedForCheck }),
+		[rules, races, perRace, book, skillsById, matchFile.forAce, storedForCheck]
+	)
 	/**
 	 * A slot's figures in its race: by the game's id for her veteran, never by
 	 * slot. A plan, or a veteran the import gave no game id, has none (null).
