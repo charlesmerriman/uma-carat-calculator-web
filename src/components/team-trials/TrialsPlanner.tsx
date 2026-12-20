@@ -35,6 +35,14 @@
  * How often each runner's skills fired is a separate, smaller read, made only
  * while a race page is open (the list leaves the skill ids out).
  *
+ * MATCH AVERAGES ARE THE BOARD'S DEFAULT (Daptrius, 2026-12-19: "more useful
+ * and should be the default rather than score"). Until the player presses the
+ * switch it follows the matches: on once they have loaded and at least one
+ * runner of the Current lineup has a stored match (the matches are the
+ * Current team's games, so the Goal never decides it), off for an account
+ * with none, whose board would read "No matches" on every slot. A press is
+ * kept until the page is left; nothing remembers it on the device.
+ *
  * WATCHING THE MATCH FOLDER (hooks/useTrialsFolderWatch.ts) runs here, not in
  * a tab, so new matches are stored whichever tab is open; its one control is
  * in the bar, beside the save state, on every tab (TrialsBar.tsx). The board's
@@ -148,8 +156,9 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	const [rulesOpen, setRulesOpen] = useState(false)
 	const [confirmingReset, setConfirmingReset] = useState(false)
 	const [readingMatch, setReadingMatch] = useState(false)
-	// The board's "Match averages" switch.
-	const [averagesOn, setAveragesOn] = useState(false)
+	// The board's "Match averages" switch as the player pressed it; null until they do,
+	// when it follows the stored matches (the header comment, `averagesOn` below).
+	const [averagesChoice, setAveragesChoice] = useState<boolean | null>(null)
 
 	const current = lineups.current
 	// A Goal that holds nothing reads as the Current lineup (the header comment).
@@ -287,6 +296,17 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		},
 		[book, stats]
 	)
+	/**
+	 * Whether the board shows match averages: as the player pressed it, else on
+	 * once the matches have loaded and cover at least one runner of the Current
+	 * lineup (the header comment). Off while they load, so the board shows its
+	 * usual figures until the averages are there to show.
+	 */
+	const averagesOn = useMemo(() => {
+		if (averagesChoice !== null) return averagesChoice
+		if (!stats) return false
+		return TRIALS_RACES.some((race) => current[race.key].slice(0, perRace).some((slot) => slot !== null && statsOf(slot, race) !== null))
+	}, [averagesChoice, stats, current, perRace, statsOf])
 	/**
 	 * With "Match averages" on and the matches loaded: each column's averages
 	 * added up (its foot) and the team's (the pill by the Team Rank), for the
@@ -447,7 +467,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 								tools={
 									<>
 										{matchButton}
-										<GameButton icon={ChartColumn} small narrow="Averages" aria-pressed={averagesOn} onClick={() => setAveragesOn(!averagesOn)}>
+										<GameButton icon={ChartColumn} small narrow="Averages" aria-pressed={averagesOn} onClick={() => setAveragesChoice(!averagesOn)}>
 											Match averages
 										</GameButton>
 										{/* Either lineup, each with its own Team Rank; the panel starts on the board's. */}
