@@ -614,18 +614,18 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-strat .g-box b { font-size: 1rem; line-height: 1.2; }
 .g-strat__rank { border-color: var(--tt-gold, #f6d98a); background: var(--tt-gold-tint, linear-gradient(90deg, #fff0c2, #ffe08c)); }
 .g-strat__rank b { font-size: 1.2rem; }
-.g-picks { container-type: inline-size; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; margin-top: 0.35rem; }
-.g-pick { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; min-width: 0; padding: 0.25rem 0.15rem 0.3rem; border-radius: 10px; border: 2px solid var(--line); background: var(--tt-raised, #fff); }
-.g-pick__top { display: flex; align-items: center; justify-content: center; gap: 0.2rem; max-width: 100%; font-size: 0.76rem; font-weight: 900; white-space: nowrap; }
-.g-pick__top .g-mark { position: static; width: 1.05rem; height: 1.05rem; filter: none; flex: none; }
-.g-pick__top .g-letter { font-size: 0.9rem; }
-.g-pick__fig { font-size: 0.84rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
-.g-pick[aria-pressed="true"] { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f2fbdd); box-shadow: 0 0 0 2px #c4ec86; }
-.g-pick:not([aria-pressed="true"]):hover, .g-pick:focus-visible { border-color: var(--tt-green, #b9e37a); outline: none; }
+.g-strat__picks { container-type: inline-size; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; margin-top: 0.35rem; }
+.g-strat__pick { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; min-width: 0; padding: 0.25rem 0.15rem 0.3rem; border-radius: 10px; border: 2px solid var(--line); background: var(--tt-raised, #fff); }
+.g-strat__pick-top { display: flex; align-items: center; justify-content: center; gap: 0.2rem; max-width: 100%; font-size: 0.76rem; font-weight: 900; white-space: nowrap; }
+.g-strat__pick-top .g-mark { position: static; width: 1.05rem; height: 1.05rem; filter: none; flex: none; }
+.g-strat__pick-top .g-letter { font-size: 0.9rem; }
+.g-strat__pick-fig { font-size: 0.84rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-strat__pick[aria-pressed="true"] { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f2fbdd); box-shadow: 0 0 0 2px #c4ec86; }
+.g-strat__pick:not([aria-pressed="true"]):hover, .g-strat__pick:focus-visible { border-color: var(--tt-green, #b9e37a); outline: none; }
 /* A strategy's mark beside its name and letter needs about 4.6rem a button: four of them in a
    column under about 21rem (four runners side by side at 1440) leave it out. */
 @container (max-width: 20.5rem) {
-	.g-pick__top .g-mark { display: none; }
+	.g-strat__pick-top .g-mark { display: none; }
 }
 .g-field { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.6rem; font-size: 0.86rem; font-weight: 900; white-space: nowrap; }
 .g-field small { margin-right: auto; font-size: 0.76rem; font-weight: 800; color: var(--ink-2); }
@@ -1395,7 +1395,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 :root[data-theme-mode="dark"] .tt-game .g-menu__tag { box-shadow: inset 0 0 0 1.5px var(--tt-orange); text-shadow: none; }
 :root[data-theme-mode="dark"] .tt-game .g-strip__race[aria-current="page"] { box-shadow: none; }
 :root[data-theme-mode="dark"] .tt-game .g-strip__race[aria-current="page"] b, :root[data-theme-mode="dark"] .tt-game .g-strip__race[aria-current="page"] small { text-shadow: none; }
-:root[data-theme-mode="dark"] .tt-game .g-pick[aria-pressed="true"] { box-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-strat__pick[aria-pressed="true"] { box-shadow: none; }
 :root[data-theme-mode="dark"] .tt-game .g-slot[data-changed] { box-shadow: inset 0 0 0 2px var(--tt-green); }
 :root[data-theme-mode="dark"] .tt-game .g-tag[data-tone="good"] { text-shadow: none; }
 /* Bands and totals: a tinted label with its colour as the edge. */

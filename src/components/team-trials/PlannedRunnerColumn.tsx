@@ -500,16 +500,16 @@ export function StrategyBlock({ rules, race, apt, style, score, onChange }: {
 				</div>
 			</div>
 			{score != null && ratingIsCeiling(apt, race, style) && <p className="g-names">At most (a letter is blank)</p>}
-			<div className="g-picks" role="group" aria-label="Strategy">
+			<div className="g-strat__picks" role="group" aria-label="Strategy">
 				{TRIALS_STYLES.map((each) => (
-					<button key={each.key} type="button" className="g-pick" aria-pressed={each.key === style} onClick={() => onChange(each.key as TrialsStyle)}>
-						<span className="g-pick__top">
+					<button key={each.key} type="button" className="g-strat__pick" aria-pressed={each.key === style} onClick={() => onChange(each.key as TrialsStyle)}>
+						<span className="g-strat__pick-top">
 							<StyleMark style={each.key} />
 							<span>{each.label}</span>
 							<Letter value={apt[each.key]} />
 						</span>
 						{/* A non-breaking space keeps the four buttons one height when there is no figure. */}
-						<span className="g-pick__fig">{score != null ? formatPoints(ratingOf(rules, score, apt, race, each.key)) : " "}</span>
+						<span className="g-strat__pick-fig">{score != null ? formatPoints(ratingOf(rules, score, apt, race, each.key)) : " "}</span>
 					</button>
 				))}
 			</div>
