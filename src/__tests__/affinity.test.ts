@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import type { AffinityTables } from "../types/teamTrials"
-import { AFFINITY_SWITCHES, affinityBook, affinityOf, affinityParent, bandOf, lineageOfVeteran, type AffinityLineage } from "../utils/affinity"
+import {
+	AFFINITY_SWITCHES, UNKNOWN_PARENT, affinityBook, affinityChange, affinityOf, affinityParent, affinityWith, bandOf, lineageOfVeteran, type AffinityLineage,
+} from "../utils/affinity"
 import { readVeteranGame } from "../utils/veteranGameData"
 import fixture from "./fixtures/affinitySmartFalcon.json"
 
@@ -128,5 +130,37 @@ describe("what the site doesn't know", () => {
 
 	it("is nothing without a trainee", () => {
 		expect(affinityOf(book, { trainee: null, parents: lineage.parents })).toBeNull()
+	})
+})
+
+describe("one parent changed (the parent window)", () => {
+	const [inari, seiun] = lineage.parents
+
+	it("puts the candidate in her place, whichever place it is", () => {
+		expect(affinityWith(book, 1046, 2, seiun, inari)).toEqual(affinityOf(book, lineage))
+		expect(affinityWith(book, 1046, 1, inari, seiun)).toEqual(affinityOf(book, lineage))
+	})
+
+	it("with the other place empty, sums the candidate's own parts as a floor", () => {
+		const alone = affinityWith(book, 1046, 2, seiun, UNKNOWN_PARENT)!
+		// Trainee + Seiun Sky, her two trios, her two G1 pairs: nothing with the empty place in it.
+		expect(relations(alone)).toEqual([null, 16, null, null, null, 8, 15])
+		expect(alone).toMatchObject({ total: 16 + 8 + 15 + 33 + 45, complete: false })
+	})
+
+	it("tells the change only between sums that leave the same parts unknown", () => {
+		const now = affinityWith(book, 1046, 2, seiun, inari)!
+		// Another veteran of hers with no G1 in common: a known sum, so a real change.
+		const plainer = affinityWith(book, 1046, 2, { ...seiun, wins: [] }, inari)!
+		expect(affinityChange(now, plainer)).toBe(plainer.total - now.total)
+		expect(affinityChange(now, plainer)).toBeLessThan(0)
+		// A bare outfit of her: her trios and G1s are unknown, so her floor is no change.
+		const bare = affinityWith(book, 1046, 2, affinityParent(1020, null), inari)!
+		expect(affinityChange(now, bare)).toBeNull()
+		// With the other place empty, two candidates' floors leave the same parts unknown: the
+		// change is her own-parent G1s (the parents' shared G1s are unknown in both).
+		const floor = affinityWith(book, 1046, 2, seiun, UNKNOWN_PARENT)!
+		const plainerFloor = affinityWith(book, 1046, 2, { ...seiun, wins: [] }, UNKNOWN_PARENT)!
+		expect(affinityChange(floor, plainerFloor)).toBe(-(33 + 45))
 	})
 })

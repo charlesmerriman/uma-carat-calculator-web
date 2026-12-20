@@ -38,6 +38,12 @@ export interface TrainedUma extends VeteranInput {
 	missing_from_import: boolean
 	/** The player's own note on her, from the game. Shown only to them. */
 	memo: string
+	/**
+	 * The lock the player put on her in the game (`is_locked` in the export);
+	 * false for a hand entry. The Team Trials parent picker filters on it.
+	 * Absent from an API older than the field.
+	 */
+	is_locked?: boolean
 	/** Another player's veteran (a rental), from the game. */
 	is_borrowed: boolean
 	/**

@@ -37,6 +37,8 @@
  * hooks/useGlobalAvailability.ts; a pure caller passes its own `now`.
  */
 
+import { formatDate } from "./dateFormat"
+
 /** How far ahead "coming soon" reaches, in calendar months (Daptrius's "next ~6 months"). */
 export const COMING_SOON_MONTHS = 6
 
@@ -82,4 +84,17 @@ export function passesGlobalFilter(filter: GlobalFilter, availability: GlobalAva
 	if (filter === "all") return true
 	if (filter === "soon") return availability !== "jp"
 	return availability === "global"
+}
+
+/**
+ * The tag a list puts on an entry not out on Global, the same words on the
+ * uma list and the card picker: when it is due ("Out <date>", its first
+ * Global banner, maybe predicted), "Not on global yet" for a predicted date
+ * already past (a guess is not a release: global_release.py), and "JP only"
+ * with no date at all. Null for one out now.
+ */
+export function availabilityTag(availability: GlobalAvailability, firstGlobal: number | undefined, now: number): string | null {
+	if (availability === "global") return null
+	if (firstGlobal === undefined) return "JP only"
+	return firstGlobal > now ? `Out ${formatDate(new Date(firstGlobal).toISOString())}` : "Not on global yet"
 }

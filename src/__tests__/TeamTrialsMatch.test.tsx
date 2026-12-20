@@ -394,7 +394,7 @@ describe("match averages on the board", () => {
 		runners: [{ race, position: 1, card: 1, uma: 1, trained_uma: 1, import_key: importKey, style: "front", place: 2, score, base: score }],
 	})
 
-	it("shows each veteran's average and match count, and her figures on her race's page", async () => {
+	it("opens on each veteran's average and match count, and her figures on her race's page", async () => {
 		const races = emptyRaces()
 		races.medium = [newSlot(1, "front", 1), newSlot(2, "pace", 2), null]
 		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
@@ -403,15 +403,12 @@ describe("match averages on the board", () => {
 			storedMatch(1, "2026-12-09T10:00:00Z", VETERANS[0].import_key as number, 40000),
 		]
 		show()
+		// On without a press: the stored matches cover a runner on the board.
 		const toggle = await screen.findByRole("button", { name: /Match averages/ })
-		expect(toggle).toHaveAttribute("aria-pressed", "false")
-		expect(screen.queryByText("2 matches")).not.toBeInTheDocument()
-
-		fireEvent.click(toggle)
-		expect(toggle).toHaveAttribute("aria-pressed", "true")
+		await waitFor(() => expect(toggle).toHaveAttribute("aria-pressed", "true"))
 		const first = await screen.findByRole("button", { name: /^Medium slot 1:/ })
 		await waitFor(() => expect(first).toHaveTextContent("45,000"))
-		expect(first).toHaveTextContent("2 matches")
+		expect(first).toHaveTextContent("2 match average")
 		// Her team-mate has no stored match.
 		expect(screen.getByRole("button", { name: /^Medium slot 2:/ })).toHaveTextContent("No matches")
 
@@ -430,12 +427,39 @@ describe("match averages on the board", () => {
 		expect(line("75th percentile")).toHaveTextContent("–")
 		expect(line("25th percentile")).toHaveTextContent("–")
 
-		// Back on the board, the switch is as it was; off again, her usual figure is back.
+		// Back on the board, the switch is as it was; off, her usual figure is back.
 		fireEvent.click(screen.getByRole("button", { name: "Board" }))
 		const again = await screen.findByRole("button", { name: /Match averages/ })
 		expect(again).toHaveAttribute("aria-pressed", "true")
 		fireEvent.click(again)
-		expect(screen.getByRole("button", { name: /^Medium slot 1:/ })).not.toHaveTextContent("2 matches")
+		expect(screen.getByRole("button", { name: /^Medium slot 1:/ })).not.toHaveTextContent("2 match average")
+
+		// Turned off, it stays off across a race page and back, though the matches are there.
+		fireEvent.click(screen.getByRole("button", { name: /^Medium slot 1:/ }))
+		await screen.findByRole("region", { name: /Medium · Slot 1/ })
+		fireEvent.click(screen.getByRole("button", { name: "Board" }))
+		expect(await screen.findByRole("button", { name: /Match averages/ })).toHaveAttribute("aria-pressed", "false")
+		expect(screen.getByRole("button", { name: /^Medium slot 1:/ })).not.toHaveTextContent("2 match average")
+	})
+
+	it("opens on the usual figures when no stored match has a runner on the board", async () => {
+		const races = emptyRaces()
+		races.medium = [newSlot(1, "front", 1), null, null]
+		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+		// A match of a veteran who is not on the board: the averages would all read "No matches".
+		stored = [storedMatch(1, "2026-12-09T10:00:00Z", VETERANS[5].import_key as number, 40000)]
+		show()
+		const toggle = await screen.findByRole("button", { name: /Match averages/ })
+		// Wait for the stored list to be read, then check the switch never came on.
+		await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/team-trials/matches"))).toBe(true))
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		expect(toggle).toHaveAttribute("aria-pressed", "false")
+		expect(screen.getByRole("button", { name: /^Medium slot 1:/ })).not.toHaveTextContent("No matches")
+
+		// Pressed, the averages show what there is.
+		fireEvent.click(toggle)
+		expect(toggle).toHaveAttribute("aria-pressed", "true")
+		await waitFor(() => expect(screen.getByRole("button", { name: /^Medium slot 1:/ })).toHaveTextContent("No matches"))
 	})
 
 	it("lists how often each of her skills fired on her race's page, most often first", async () => {
@@ -502,18 +526,20 @@ describe("match averages on the board", () => {
 		show()
 		const toggle = await screen.findByRole("button", { name: /Match averages/ })
 		const medium = screen.getByRole("region", { name: "Medium" })
-		// Off: the foot shows what the race adds to Team Rank.
-		const rating = within(medium).getByTitle("What Medium adds to Team Rank").textContent
-		expect(rating).toMatch(/\d/)
 
-		fireEvent.click(toggle)
+		// On from the start, as the stored matches cover the board's runners.
 		const first = screen.getByRole("button", { name: /^Medium slot 1:/ })
-		await waitFor(() => expect(first).toHaveTextContent(/2 matches\s*45,000/))
-		expect(screen.getByRole("button", { name: /^Medium slot 2:/ })).toHaveTextContent(/1 match\s*30,000/)
+		await waitFor(() => expect(first).toHaveTextContent(/2 match average\s*45,000/))
+		expect(toggle).toHaveAttribute("aria-pressed", "true")
+		expect(screen.getByRole("button", { name: /^Medium slot 2:/ })).toHaveTextContent(/1 match average\s*30,000/)
 		expect(screen.getByRole("button", { name: /^Medium slot 3:/ })).toHaveTextContent("No matches")
 
-		// Each foot adds up its column's averages (the runner with none adds nothing) in place of the Team Rank figure.
-		expect(within(medium).getByTitle("Medium: the averages added up")).toHaveTextContent("75,000")
+		// Each foot adds up its column's averages (the runner with none adds nothing) in place of the Team Rank figure,
+		// which it carries along to size its box (the receipt's `data-fit`).
+		const sum = within(medium).getByTitle("Medium: the averages added up")
+		expect(sum).toHaveTextContent("75,000")
+		const rating = sum.getAttribute("data-fit")
+		expect(rating).toMatch(/\d/)
 		expect(within(medium).queryByTitle("What Medium adds to Team Rank")).not.toBeInTheDocument()
 		const sprint = screen.getByRole("region", { name: "Sprint" })
 		expect(within(sprint).getByTitle("Sprint: the averages added up")).toHaveTextContent("20,000")

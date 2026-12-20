@@ -17,7 +17,6 @@ import { useRoster } from "../../services/rosterQueries"
 import { useVeteran } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../../types/pvpTeam"
 import type { TeamTrialsRules, TrialsPlannedParent, TrialsPlannedRunner, TrialsStyle } from "../../types/teamTrials"
-import { cardBlockReason } from "../../utils/pvpTeams"
 import { ownedForPicker } from "../../utils/roster"
 import { TARGET_SCORE_MAX, plannedLetters, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { useTeamTrialsSparks } from "../../services/teamTrialsQueries"
@@ -28,11 +27,11 @@ import { TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, type
 import { readVeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
-import { PvpCardPicker } from "../pvp/PvpCardPicker"
 import { Chip, GameButton, Letter, StyleMark } from "./gamePieces"
 import { PlanAffinity } from "./PlanAffinity"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
+import { TrialsCardPicker } from "./TrialsCardPicker"
 import { ParentPicker } from "./TrialsPicker"
 
 /** The catalogue's support cards, for a plan's deck: the picker's list and the deck rules' lookup. */
@@ -142,16 +141,16 @@ export function KitRows({ deck, parents }: { deck?: ReactNode; parents?: ReactNo
 /** Which of the kit's windows is open. */
 type KitWindow = { kind: "card"; slot: number } | { kind: "parent"; position: 1 | 2 } | { kind: "sparks"; position: 1 | 2 } | null
 
-const NO_PICKS = new Set<number>()
-
 /**
  * A plan's deck and parents, editable (PR 5.5): six card slots (the sixth
- * borrowed), each opening the team builder's card picker in the game's skin;
+ * borrowed), each opening the card picker (TrialsCardPicker: the team
+ * builder's in the game's skin, with each card's gold skills);
  * two parents, each opening the parent window; under a borrowed parent (no
  * veteran linked) the sparks the player typed from the game's screen, opening
  * the spark window; and under them the blue and pink stars she would
  * inherit, each pink that moves one of her letters with the letter she
- * starts at (InheritedStars), and her affinity with the two (PlanAffinity).
+ * starts at (InheritedStars). Her affinity with the two (PlanAffinity) is on
+ * the Parents heading's line.
  *
  * Drawn on a bench plan's column and on a runner's column whose slot runs a
  * plan (or is a bare plan slot, whose first edit here makes her one: the
@@ -226,7 +225,11 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 			}
 			parents={
 				<>
-					<h3 className="g-sub">Parents</h3>
+					{/* Her affinity on the heading's line, where the parents start (plan-3 item 7), not under the stars. */}
+					<div className="g-sub-row">
+						<h3 className="g-sub">Parents</h3>
+						<PlanAffinity runner={runner} parents={plan.parents} book={book} />
+					</div>
 					<div className="g-parents">
 						{([1, 2] as const).map((position) => {
 							const parent = parentAt(position)
@@ -247,7 +250,6 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 						})}
 					</div>
 					<InheritedStars parents={plan.parents} book={book} sparkBook={sparkBook} lineage={lineage} apt={runner.apt} />
-					<PlanAffinity runner={runner} parents={plan.parents} book={book} />
 					{refusal && (
 						<p className="g-refused" role="alert">
 							<CircleAlert aria-hidden="true" />
@@ -256,25 +258,19 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 					)}
 
 					{open?.kind === "card" && (
-						<PvpCardPicker
-							pool="support"
-							items={cards.list}
-							owned={ownedForPicker(roster.data, "support")}
-							place={open.slot === BORROW_SLOT ? "borrow" : "card"}
+						<TrialsCardPicker
+							book={book}
+							runner={runner}
+							plan={plan}
+							slot={open.slot}
+							borrowed={open.slot === BORROW_SLOT}
 							title={`${slotName(open.slot)} for ${runner.name}`}
+							cards={cards}
 							skillsById={skillsById}
-							// Read only for an uma's letters; a support card has none.
-							event={{ surface_type: "", distance: "", length: "" }}
-							style={null}
-							recommended={NO_PICKS}
-							// The deck rules a PvP team's deck follows (the server checks the same: pvp_teams.check_deck).
-							blockReason={(id) =>
-								cardBlockReason({ position: 0, uma: plan.uma, style: plan.style, cards: plan.cards }, open.slot, id, { umasById: book.umasById, cardsById: cards.byId })
-							}
+							owned={ownedForPicker(roster.data, "support")}
 							selectedId={cardAt(open.slot)}
 							onPick={(id) => edit((next) => withCard(next, open.slot, id))}
 							onRemove={cardAt(open.slot) != null ? () => edit((next) => withCard(next, open.slot, null)) : undefined}
-							skin="g-cards"
 							onClose={() => setOpen(null)}
 						/>
 					)}
