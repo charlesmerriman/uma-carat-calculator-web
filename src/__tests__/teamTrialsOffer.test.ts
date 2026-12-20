@@ -145,14 +145,27 @@ describe("baseScore", () => {
 	})
 })
 
-/** The one "If all activate" the race page, the picker and the Compare window all show. */
+/**
+ * The one "If all activate" the race page, the picker and the Compare window all show. Since
+ * 2026-12-20 it is the base before any bonus, so it is one figure in every slot, and the Ace's
+ * 10% is a bonus counted under "With bonuses" instead.
+ */
 describe("ifAllActivate", () => {
 	const offer = slotOffer(RULES, owns([1, 2, 3, 4, 5, ...Array.from({ length: 16 }, (_, index) => 6 + index)], 5), medium, "pace", SKILLS)
 	if (offer === "unknown") throw new Error("expected an offer")
 
-	it("is her total, with the Ace's 10% only in the Ace's slot", () => {
-		expect(ifAllActivate(RULES, offer, false)).toBe(15300)
-		expect(ifAllActivate(RULES, offer, true)).toBe(15300 + 1530)
+	it("is her total, the same in the Ace's slot as in any other", () => {
+		expect(ifAllActivate(offer)).toBe(15300)
+		expect(ifAllActivate(offer)).toBe(offer.total)
+	})
+
+	it("leaves the Ace's 10% to the bonuses, where it is listed and nothing is lost", () => {
+		const ace = offerBonuses(RULES, ifAllActivate(offer), { ace: true, support: null, teamRank: null })
+		expect(ace.ace).toBe(1530)
+		// "With bonuses" in the Ace's slot is what the old "If all activate" held: 15,300 + 1,530.
+		expect(ace.total).toBe(16830)
+		// Out of the Ace's slot, no share at all.
+		expect(offerBonuses(RULES, ifAllActivate(offer), { ace: false, support: null, teamRank: null }).total).toBe(15300)
 	})
 })
 

@@ -1167,7 +1167,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	display: flex; flex-direction: column; min-width: 0; padding: 0 0.8rem;
 }
 /* Each list box grows to its row, so its band below starts on one line with its neighbours': the
-   Ace's extra line ("As the Ace") never pushes her "If all activate" or "With bonuses" lower. */
+   Ace's extra bonus line ("As the Ace") never pushes her "With bonuses" lower. */
 .g-lane__base > .g-lines, .g-lane__bonus > .g-lines--bonus { flex: 1; }
 /* An empty place has no blocks, deck, parents or foot: its button takes every row under the head. */
 .g-lane__body--empty { grid-row: 2 / -1; display: flex; flex-direction: column; align-items: center; padding: 1.2rem 0.8rem; }
