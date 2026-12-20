@@ -23,6 +23,9 @@ const UMAS = [
 	makeUma(1, { name: "Oguri Cap", game_id: 100101 }),
 	makeUma(2, { name: "Gold Ship", apt: { ...ALL_A, end: 8 }, game_id: 100701 }),
 	makeUma(3, { name: "Smart Falcon", apt: { ...ALL_A, turf: 3 }, game_id: 104601 }),
+	// Not on Global and on no banner, so the picker's default "Show" hides her unless a test dates her.
+	// First by name, with Turf G: one letter at a time puts her first on Sprint and last on Turf.
+	makeUma(4, { name: "Agnes Tachyon", apt: { ...ALL_A, turf: 1 }, on_global: false }),
 ]
 /** Two support cards, by the game's ids a veteran's deck names them by. */
 const CARDS = [
@@ -463,7 +466,21 @@ describe("the picker", () => {
 		expect(within(picker).getByRole("button", { name: /Gold Ship/ })).toHaveTextContent(/Out \d{4}/)
 	})
 
-	it("sorts the umas by one letter at a time, the race's own first", async () => {
+	it("sorts the umas by one letter at a time, never the two summed", async () => {
+		// Agnes Tachyon's predicted banner passed ten days ago and she is still not out: due, not out.
+		calendar.umaBanners = [{ banner_timeline: { start_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() }, umas: [{ id: 4 }] }]
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Sprint slot 1, empty" }))
+		const picker = screen.getByRole("dialog", { name: "Sprint · Slot 1 · Ace" })
+		const order = () => within(picker).getAllByRole("button", { name: /Agnes Tachyon|Gold Ship|Oguri Cap|Smart Falcon/ }).map((button) => button.querySelector("b")?.textContent)
+		expect(within(picker).getByRole("button", { name: /Agnes Tachyon/ })).toHaveTextContent("Not on global yet")
+		// Every Sprint letter is A: names decide, and her Turf G costs her nothing (summed, she was last).
+		expect(order()).toEqual(["Agnes Tachyon", "Gold Ship", "Oguri Cap", "Smart Falcon"])
+		fireEvent.change(within(picker).getByRole("combobox", { name: /^Sort/ }), { target: { value: "turf" } })
+		expect(order()).toEqual(["Gold Ship", "Oguri Cap", "Smart Falcon", "Agnes Tachyon"])
+	})
+
+	it("starts the sort on the letter the race is named for", async () => {
 		show()
 		const sortOf = async (slot: string, title: string) => {
 			fireEvent.click(await screen.findByRole("button", { name: slot }))
