@@ -1278,7 +1278,16 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-deck li { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; }
 .g-deck li > small, .g-deck li:not(:has(> small))::after { font-size: 0.6875rem; font-weight: 800; color: var(--ink-2); }
 .g-deck li:not(:has(> small))::after { content: "\00a0"; }
-.g-deck__slot { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: none; }
+.g-deck__slot { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: none; }
+/* A chosen card's gold skills (the picker's .g-gold chips): laid over the foot of its art, inside the
+   frame, so a filled slot stays the size of an empty one. A Global card has one gold at most. A
+   deck tile is narrower than a picker tile, so the name may take a third line there ("Professor of
+   Curvature" cut to "Professor of..." on two), and a word longer than the line breaks instead of
+   being cut at the edge ("Overwhelming"). Over art the night tint (13%) needs the card colour
+   under it to read, as it has in the picker. */
+.g-deck__slot > .g-golds { position: absolute; left: 4.5%; right: 4.5%; bottom: 4%; width: auto; margin: 0; }
+.g-deck__slot .g-gold { background: linear-gradient(var(--tt-gold-tint, #fff8e6), var(--tt-gold-tint, #fff8e6)), var(--tt-card, #fff); }
+.g-deck__slot .g-gold > span:last-child { -webkit-line-clamp: 3; overflow-wrap: anywhere; hyphens: auto; }
 .g-deck__slot:hover .card-frame, .g-deck__slot:focus-visible .card-frame { outline: 2px solid var(--tt-green, #5db60a); outline-offset: 1px; }
 /* An empty slot: the card's own 3:4, dashed like an empty portrait. */
 .g-deck__empty { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 2px dashed var(--tt-control, #b9b2cc); background: var(--tt-raised, #f6f4fa); color: var(--tt-muted, #a59dbd); }

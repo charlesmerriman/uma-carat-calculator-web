@@ -32,6 +32,7 @@ import { ownedForPicker } from "../../utils/roster"
 import { TARGET_SCORE_MAX, plannedLetters, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { useTeamTrialsSparks } from "../../services/teamTrialsQueries"
 import { BORROW_SLOT, DECK_SLOTS, inheritedStars, withCard, withParent, withParentSparks } from "../../utils/teamTrialsPlans"
+import { cardGolds } from "../../utils/teamTrialsCards"
 import { lineageParent, parentLegacy, pinkAptitude, planStartLetters, type Lineage } from "../../utils/teamTrialsLetters"
 import { typedSparks, type SparkBook } from "../../utils/typedSparks"
 import { TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
@@ -43,7 +44,7 @@ import { LaneNote, NoteRow } from "./NoteBox"
 import { PlanAffinity } from "./PlanAffinity"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
-import { TrialsCardPicker } from "./TrialsCardPicker"
+import { CardGolds, TrialsCardPicker } from "./TrialsCardPicker"
 import { ParentPicker } from "./TrialsPicker"
 
 /** The catalogue's support cards, for a plan's deck: the picker's list and the deck rules' lookup. */
@@ -176,7 +177,9 @@ type KitWindow = { kind: "card"; slot: number } | { kind: "parent"; position: 1 
 /**
  * A plan's deck and parents, editable (PR 5.5): six card slots (the sixth
  * borrowed), each opening the card picker (TrialsCardPicker: the team
- * builder's in the game's skin, with each card's gold skills);
+ * builder's in the game's skin, with each card's gold skills); a chosen
+ * card carries its gold skills too, the picker's chips laid over the foot of
+ * its art so the tile stays one size (a Global card has one gold at most);
  * two parents, each opening the parent window; under a borrowed parent (no
  * veteran linked) the sparks the player typed from the game's screen, opening
  * the spark window; and under them the blue and pink stars she would
@@ -231,17 +234,24 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 						{DECK_SLOTS.map((slot) => {
 							const id = cardAt(slot)
 							const card = id != null ? cards.byId.get(id) : undefined
+							// The picker's gold chips, over the card's art: none for a card not on Global (the catalogue sends it no skill links).
+							const golds = card ? cardGolds(card, skillsById) : []
+							// The button's label replaces its contents for a screen reader, so the golds are named in it too.
+							const goldsLabel = golds.length > 0 ? `. Gold skill${golds.length > 1 ? "s" : ""}: ${golds.map((each) => each.name).join(", ")}` : ""
 							return (
 								<li key={slot}>
 									<button
 										type="button"
 										className="g-deck__slot"
-										aria-label={card ? `${slotName(slot)}: ${card.name}${card.title ? ` (${card.title})` : ""}` : `Add ${slotName(slot).toLowerCase()}`}
+										aria-label={card ? `${slotName(slot)}: ${card.name}${card.title ? ` (${card.title})` : ""}${goldsLabel}` : `Add ${slotName(slot).toLowerCase()}`}
 										title={card ? card.name : undefined}
 										onClick={() => setOpen({ kind: "card", slot })}
 									>
 										{card ? (
-											<FramedCard card={card} className="w-full" />
+											<>
+												<FramedCard card={card} className="w-full" />
+												<CardGolds golds={golds} />
+											</>
 										) : (
 											<span className="g-deck__empty">
 												<Plus aria-hidden="true" />
