@@ -41,7 +41,7 @@ const MAX_CANVAS_PIXELS = 16_000_000
  * The widest picture we make, in real pixels. A one-column picture (960 CSS
  * px: a plan up to 30 banners, a PvP team) still draws at 2x, 1,920 wide. A
  * two-column plan (1,880 CSS px) drew at up to 2x before, capped only by
- * MAX_CANVAS_PIXELS: Daptrius's 41-banner plan came out 3,246 x 4,928 (16
+ * MAX_CANVAS_PIXELS: a tester's 41-banner plan came out 3,246 x 4,928 (16
  * million pixels), far more than any screen shows, and slow on a phone, which
  * draws it up to MAX_WEBKIT_PASSES times. Capped, it is about 2,000 x 3,030
  * (6 million): the same text, a third of the drawing (board post "Plan

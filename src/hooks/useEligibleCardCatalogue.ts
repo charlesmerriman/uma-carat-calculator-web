@@ -47,7 +47,7 @@ export interface EligibleCardCatalogueInput {
  * new SSR with no new uma) has its timeline and uma banner both named "(All)",
  * while the support banner beside them is a real gacha banner under the card's
  * name. Testing the timeline hid SSR Sasami Anshinzawa, whose only banner is
- * one of those, from every selector and step-up (2026-11-18, Daptrius).
+ * one of those, from every selector and step-up (2026-11-18, a tester).
  *
  * Exported for the tests — this rule is invisible from outside and is exactly
  * the kind of thing a rewrite drops on the floor.

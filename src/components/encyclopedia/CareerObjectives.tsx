@@ -3,7 +3,7 @@
  * On a phone, one track from her debut to the end of her senior year, the
  * goals as posts on it in order and a chequered flag after the last (the
  * redesign of 2026-11-17). On a wider screen, one track PER YEAR side by
- * side, as before the redesign (Daptrius, board "Desktop Career Objectives",
+ * side, as before the redesign (team board "Desktop Career Objectives",
  * 2026-11-17: the single track wrapped to two rows for most characters, so
  * it saved no space and read worse). One markup for both, grouped by year;
  * encyclopedia.css switches the layout at 48rem, never a media query in

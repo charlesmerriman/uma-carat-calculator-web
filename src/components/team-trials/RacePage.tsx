@@ -1,21 +1,24 @@
 /**
- * A race's own page (`/app/team-trials?race=mile`): Daptrius's "page for each
- * distance", accepted by the owner on 2026-12-17 (notes/team-trials-plan-2.md,
+ * A race's own page (`/app/team-trials?race=mile`): the team's ask for a page
+ * per distance, accepted by the owner on 2026-12-17 (notes/team-trials-plan-2.md,
  * PR 4). It replaced the slot's floating window, which covered the board and
  * opened on the side away from the uma.
  *
  * WHAT IS ON IT, left to right:
  *   - the race's places on the board's lineup (one to three by class, the Ace
- *     first), each a column: what the slot window held (the sum behind her
- *     Team Rank figure, the four strategies, her skills on offer), her figures
- *     across stored matches, and her deck and parents, read only, from her
- *     game data;
+ *     first), each a column: what the slot window held (her strategy block:
+ *     what she adds to Team Rank and the four strategies; her base score),
+ *     her figures across stored matches, and her deck and parents, read
+ *     only, from her game data;
  *   - the past runners the player pinned from "Ran it before", each a column
  *     of her figures, deck and parents beside the active ones.
  * Under them, in a grid of its own so a plan never takes a place in the
  * runners' row: the race's planned runners no slot of that lineup holds (the
  * bench, PlannedRunnerColumn.tsx; PR 5.4), each a column of her target, what
- * it would add, and her deck and parents (PR 5.5), then "New plan".
+ * it would add, and her deck and parents (PR 5.5), then "Plan an uma".
+ * A bench plan the other lineup runs can be deleted from here too: the column
+ * asks first, naming that lineup, and `deletePlan` takes her off it in the
+ * same commit.
  *
  * A PLAN'S DECK AND PARENTS (PR 5.5) are edited in her column, wherever she
  * is: on the bench, in a slot that runs her, in a bare plan slot (whose first
@@ -26,6 +29,14 @@
  * Under the columns, "Ran it before": every veteran with figures in this race
  * who is not one of its runners now, with a pin to compare her.
  *
+ * "MAKE ACTIVE" (plan-3 item 8) is on a plan slot's column, either lineup,
+ * and on a Goal "Same uma, stronger" runner's: the player trained her, picks
+ * the veteran she became (one not added yet is added in the Collection, which
+ * the window links to), and the planner swaps her in on the Current lineup,
+ * and on the Goal where it held her, in one edit (MakeActiveWindow.tsx,
+ * teamTrialsLineup.ts `makeActive`). Her plan, held by no slot after that,
+ * moves to the bench.
+ *
  * MOVING AROUND. The strip at the top switches races in place (it replaces
  * the history entry, so the browser's Back still returns to the board in one
  * step). Its first button goes back to the board the way the browser would
@@ -33,9 +44,12 @@
  * it swaps the page for the board. The planner owns the URL; this component
  * only calls back.
  *
- * EVERY COLUMN spans the same five rows of its grid (head, body, deck,
- * parents, foot) through a subgrid, so in a row of columns the decks start on
- * one line, the parents on another, and the feet share theirs (KitRows).
+ * EVERY COLUMN spans the same eleven rows of its grid through a subgrid, one
+ * per block: head, who, strategy, base score, bonuses, match figures, skills
+ * fired, deck, parents, note, foot. So in a row of columns each block starts on
+ * one line, whatever rows the blocks above it hold (the team, 2026-12-19:
+ * the Ace's extra line pushed everything under it out of line), and a column
+ * without a block leaves its row empty (KitRows, teamTrials.css).
  *
  * A PHONE (under 768px) shows one column at a time, the runners as tabs over
  * them. That is the stylesheet's doing (every column is in the markup, the
@@ -48,13 +62,23 @@
  * together (utils/teamTrialsPlans.ts): a plan's strategy is every slot's that
  * holds her, on either lineup, and a bare plan slot's first target makes it a
  * planned runner.
+ *
+ * NOTES. Each column ends with the player's note on her (NoteBox.tsx), which
+ * follows the uma: a veteran's note is the veteran's (the Collection edits
+ * the same one), a plan's is the plan's. A Stronger runner shows her
+ * veteran's, even once her new deck is planned: she is still that veteran,
+ * and her note shouldn't change under the player because a deck was copied.
+ * A bare plan slot's first note makes her a planned runner, as a first
+ * target does. An API older than notes sends none, and no column draws one.
  */
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ArrowLeft, ArrowLeftRight, Copy, Crown, Loader2, Pin, PinOff, Plus, Trash2 } from "lucide-react"
+import { ArrowLeft, ArrowLeftRight, Copy, Crown, Loader2, Pin, PinOff, Plus, Trash2, UserCheck } from "lucide-react"
 import { useOshiIds } from "../../hooks/useOshiIds"
-import { useVeteran } from "../../services/trainedUmaQueries"
+import { toast } from "sonner"
+import { failureText } from "../../services/galleryQueries"
+import { useUpdateVeteran, useVeteran } from "../../services/trainedUmaQueries"
 import { togglePin, useTrialsPins } from "../../services/trialsPinStore"
 import type { CatalogueSkill } from "../../types/pvpTeam"
 import type {
@@ -62,14 +86,14 @@ import type {
 } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import {
-	goalMode, makeAce, makeSame, makeStronger, raceRating, removeRunner, setStyle, setTargets, slotAt, slotSubject, type TrialsBook,
+	goalMode, makeAce, makeSame, makeStronger, raceRating, removeRunner, setStyle, setTargets, slotAt, slotSubject, withoutPlan, type TrialsBook,
 } from "../../utils/teamTrialsLineup"
 import {
 	benchFull, editPlan, heldBy, planFromVeteran, plansOf, removePlan, slotToPlan, updatePlan, withPlanStyle, PLANS_PER_RACE,
 } from "../../utils/teamTrialsPlans"
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import {
-	TRIALS_RACES, formatPoints, ratingIsCeiling, ratingOf, trialsRace, type TrialsRace,
+	TRIALS_RACES, formatPoints, trialsRace, type TrialsRace,
 } from "../../utils/teamTrialsRating"
 import { pastRunners, statsKey, type PastRunner, type RunnerStats, type SkillFire } from "../../utils/teamTrialsStats"
 import { readVeteranGame, type GameIdIndex, type VeteranGame } from "../../utils/veteranGameData"
@@ -77,7 +101,9 @@ import { gradeLabel } from "../../utils/veteranGrade"
 import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
 import { GoalChoice } from "./GoalChoice"
 import { Chip, GameButton } from "./gamePieces"
-import { KitRows, PlanKit, PlannedRunnerColumn, RatingSum, StyleButtons, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
+import { MAKE_ACTIVE, MakeActiveWindow } from "./MakeActiveWindow"
+import { LaneNote, NoteRow } from "./NoteBox"
+import { KitRows, PlanKit, PlannedRunnerColumn, StrategyBlock, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
@@ -99,7 +125,7 @@ export interface RacePageChange {
 	other?: TrialsRaces
 }
 
-export function RacePage({ raceKey, rules, book, races, current, other, otherName, plans, refusals, perRace, goal, skillsById, cards, byGameId, matches, support, teamRank, startAt, fromBoard, onEdit, onCommit, onPick, onNewPlan, onBack }: {
+export function RacePage({ raceKey, rules, book, races, current, other, otherName, plans, refusals, plansKeepNotes, perRace, goal, skillsById, cards, byGameId, matches, support, teamRank, startAt, fromBoard, onEdit, onCommit, onMakeActive, onPick, onNewPlan, onBack }: {
 	raceKey: TrialsRaceKey
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -107,14 +133,16 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	races: TrialsRaces
 	/** The Current lineup: what the Goal's three-way choice compares a place with. */
 	current: TrialsRaces
-	/** The lineup NOT on the board: a bench plan it holds can't be deleted, and her strategy changes there too. */
+	/** The lineup NOT on the board: a bench plan it holds comes off it when deleted, and her strategy changes there too. */
 	other: TrialsRaces
-	/** What a bench plan the other lineup holds says ("On your goal lineup"). */
+	/** That lineup's name in a sentence ("goal lineup"), for Delete's question on a bench plan it holds. */
 	otherName: string
 	/** Every planned runner on the account (the page shows this race's). */
 	plans: readonly TrialsPlannedRunner[]
 	/** The server's sentence for each plan it turned down, by key (hooks/useTrialsLineups.ts). */
 	refusals: ReadonlyMap<string, string>
+	/** Whether the API keeps notes, as the plans it sent say; null before it has sent one (hooks/useTrialsLineups.ts). */
+	plansKeepNotes: boolean | null
 	perRace: number
 	/** The Goal lineup is showing: targets count. */
 	goal: boolean
@@ -123,7 +151,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	cards: DeckCatalogue
 	byGameId: GameIdIndex
 	matches: RaceMatches
-	/** The newest match's support bonus, for "On offer"; null before a match file is read. */
+	/** The newest match's support bonus, for "With bonuses"; null before a match file is read. */
 	support: number | null
 	/** The Current lineup's Team Rank, for the opponent bonus line. */
 	teamRank: number
@@ -133,6 +161,8 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	fromBoard: boolean
 	onEdit: (next: TrialsRaces) => void
 	onCommit: (change: RacePageChange) => void
+	/** A trained plan's veteran: the planner makes her the active runner for the slot pressed at `place` on this page's lineup. */
+	onMakeActive: (place: TrialsPlace, veteran: TrainedUma) => void
 	/** Open the picker for a place on this race. */
 	onPick: (place: TrialsPlace) => void
 	/** Open the picker for a new plan on this race's bench. */
@@ -169,10 +199,46 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	// The bench: this race's plans that no slot of the board's lineup holds, in bench order.
 	const bench = plansOf(plans, race.key).filter((plan) => !heldBy(races, plan.key))
 	const full = benchFull(plans, race.key)
+	// Whether the API keeps notes: any plan or veteran IT sent carries the field
+	// (an API older than notes sends it on none). Only what the server sent
+	// counts, never the page's own plans: a plan made here has no note until one
+	// is typed, and the page's copy never takes a save's answer back, so a new
+	// account's first plan once hid every box until a reload. An account with
+	// no plan and no veteran on record has nothing to tell by, and gets the box,
+	// as the Collection's form does (VeteransTab.tsx): today's API keeps notes,
+	// and the saver says so if an older one answers without the field.
+	const notesOn = useMemo(() => {
+		const told = [...book.veteransById.values()].map((veteran) => veteran.note !== undefined)
+		if (plansKeepNotes !== null) told.push(plansKeepNotes)
+		return told.length === 0 || told.includes(true)
+	}, [plansKeepNotes, book.veteransById])
+	const updateVeteran = useUpdateVeteran()
+	/** A veteran's note, on the veteran (the box waits out the typing: each save is a request of its own). */
+	const veteranNote = (veteran: TrainedUma, note: string) =>
+		updateVeteran.mutate({ id: veteran.id, changes: { note } }, { onError: (error) => toast.error(failureText(error, "Your note wasn't saved.")) })
+	// The place whose "Make active" window is open, and who is there (gone if an edit emptied it).
+	const [activating, setActivating] = useState<TrialsPlace | null>(null)
+	const activeSlot = activating ? slotAt(races, activating) : null
+	const activeUma = activeSlot ? book.umasById.get(activeSlot.uma) : undefined
 
 	/** A plan's strategy, on her and on every slot of either lineup that holds her (the plan owns it). */
 	const planStyle = (key: string, style: TrialsStyle) =>
 		onCommit({ plans: updatePlan(plans, key, { style }), races: withPlanStyle(races, key, style), other: withPlanStyle(other, key, style) })
+	/**
+	 * A bench plan deleted: off every slot that runs her (the other lineup's,
+	 * when it holds her; this one never does, or she would not be on its
+	 * bench), and off the list, in one commit, which the saver sends lineups
+	 * first. Only a lineup that changed goes in: `races` on the Goal may be the
+	 * Current lineup it reads as, and handing that back would write the Goal.
+	 */
+	const deletePlan = (key: string) => {
+		const change: RacePageChange = { plans: removePlan(plans, key) }
+		const here = withoutPlan(races, key)
+		if (here !== races) change.races = here
+		const there = withoutPlan(other, key)
+		if (there !== other) change.other = there
+		onCommit(change)
+	}
 	/**
 	 * A slot's target. A slot with a plan writes the plan's. A bare plan slot's
 	 * first target makes her a planned runner (the owner's rule: a plan slot
@@ -282,7 +348,9 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 							teamRank={teamRank}
 							cards={cards}
 							full={full}
+							notesOn={notesOn}
 							refusal={slot.planned_runner != null ? (refusals.get(slot.planned_runner) ?? null) : null}
+							onVeteranNote={veteranNote}
 							onEdit={(edit) => onEdit(edit(races))}
 							onPlanEdit={(edit) => slotPlanEdit(place, slot, edit)}
 							onPlanFrom={(game) => {
@@ -297,6 +365,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 								else onPick(place)
 							}}
 							onPick={() => onPick(place)}
+							onMakeActive={() => setActivating(place)}
 							onAce={() => {
 								onEdit(makeAce(races, place))
 								// She is the first column now: on a phone, stay on her.
@@ -327,6 +396,8 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 							byGameId={byGameId}
 							oshiIds={oshiIds}
 							fires={firesOf(runner.stats.importKey)}
+							notesOn={notesOn}
+							onVeteranNote={veteranNote}
 							onUnpin={() => togglePin(race.key, runner.stats.importKey)}
 						/>
 					)
@@ -346,14 +417,15 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 								book={book}
 								race={race}
 								plan={plan}
-								heldElsewhere={heldBy(other, plan.key) ? otherName : null}
+								heldOn={heldBy(other, plan.key) ? otherName : null}
 								cards={cards}
 								skillsById={skillsById}
 								refusal={refusals.get(plan.key) ?? null}
+								notesOn={notesOn}
 								onTarget={(target) => onCommit({ plans: updatePlan(plans, plan.key, { target_score: target }) })}
 								onStyle={(style) => planStyle(plan.key, style)}
 								onPlanEdit={(edit) => onCommit({ plans: editPlan(plans, plan.key, edit) })}
-								onDelete={() => onCommit({ plans: removePlan(plans, plan.key) })}
+								onDelete={() => deletePlan(plan.key)}
 							/>
 						)
 					})}
@@ -362,12 +434,27 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 
 			<div className="g-bench">
 				<GameButton icon={Plus} small disabled={full} onClick={onNewPlan}>
-					New plan
+					Plan an uma
 				</GameButton>
 				{full && <span className="g-names">Plans full ({PLANS_PER_RACE})</span>}
 			</div>
 
 			<RanBefore race={race} matches={matches} past={past} book={book} pinned={pins[race.key] ?? []} />
+
+			{activating && activeSlot && activeUma && (
+				<MakeActiveWindow
+					book={book}
+					race={race}
+					slot={activeSlot}
+					uma={activeUma}
+					current={current}
+					onPick={(veteran) => {
+						onMakeActive(activating, veteran)
+						setActivating(null)
+					}}
+					onClose={() => setActivating(null)}
+				/>
+			)}
 		</div>
 	)
 }
@@ -437,7 +524,7 @@ function RunnerHead({ title, tone }: { title: string; tone?: "past" }) {
  * plan slot's, a stronger runner's once she has a plan) are the plan's, to
  * edit (PlanKit).
  */
-function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot, skillsById, byGameId, oshiIds, stats, fires, support, teamRank, cards, full, refusal, onEdit, onTarget, onStyle, onPlanEdit, onPlanFrom, onGoalMode, onPick, onAce }: {
+function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot, skillsById, byGameId, oshiIds, stats, fires, support, teamRank, cards, full, notesOn, refusal, onEdit, onTarget, onStyle, onPlanEdit, onPlanFrom, onVeteranNote, onGoalMode, onPick, onMakeActive, onAce }: {
 	shown: boolean
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -458,6 +545,8 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	cards: DeckCatalogue
 	/** The race's list of plans is full: a slot with no plan can't become one. */
 	full: boolean
+	/** The API keeps notes: draw her Note row's box. */
+	notesOn: boolean
 	/** The server's sentence for her plan's last save, when it turned her down. */
 	refusal: string | null
 	onEdit: (edit: (races: TrialsRaces) => TrialsRaces) => void
@@ -468,8 +557,12 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	onPlanEdit: (edit: PlanEdit) => void
 	/** A stronger runner's plan, from her veteran's game data (null: none on record, the plan starts empty). */
 	onPlanFrom: (game: VeteranGame | null) => void
+	/** Save her veteran's note. */
+	onVeteranNote: (veteran: TrainedUma, note: string) => void
 	onGoalMode: (mode: "same" | "stronger" | "else") => void
 	onPick: () => void
+	/** Open "Make active": offered on a plan, and on the Goal's stronger runner (the column decides). */
+	onMakeActive: () => void
 	onAce: () => void
 }) {
 	const title = placeTitle(race, place.index)
@@ -481,14 +574,16 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	// Her letters are the subject's either way (a plan's are the ones she starts with once a parent is picked).
 	const usesTarget = subject.kind === "plan" || (goal && subject.kind === "stronger")
 	const score = usesTarget ? subject.goalScore : subject.score
-	// The sum is a target's unless she is stronger with none typed (then it is her evaluation).
-	const countsTarget = usesTarget && (subject.kind === "plan" || subject.target != null)
+	// The runners still to train are the ones a veteran can now stand in for (plan-3 item 8): the
+	// same two that count a target. Her outfit must be known: only its veterans are offered.
+	const canMakeActive = usesTarget && subject.uma !== undefined
 	const apt = subject.apt
+	const veteran = subject.veteran
 
 	return (
 		<section className="g-lane" data-shown={shown ? "" : undefined} aria-label={title}>
 			<RunnerHead title={band} />
-			<div className="g-lane__body">
+			<div className="g-lane__who">
 				<div className="g-who">
 					<RoundPortrait
 						size="md"
@@ -502,11 +597,11 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					/>
 					<div>
 						<h3>{name}</h3>
-						{/* Her evaluation shows here only when the sum below starts from her target
-						    instead; otherwise the sum's Evaluation box already says it. "Planned" and
-						    "Stronger" are the portrait's tag and her strategy is the pressed button
-						    below, so neither is said again here. */}
-						{subject.kind !== "plan" && (subject.score == null || countsTarget) && (
+						{/* Her evaluation, under her name as the game shows it: the strategy block starts
+						    from it unless a target counts. A plan has none (her target is the field below).
+						    "Planned" and "Stronger" are the portrait's tag and her strategy is the pressed
+						    button below, so neither is said again here. */}
+						{subject.kind !== "plan" && (
 							<p>
 								{subject.score != null ? (
 									<span className="g-fig">
@@ -537,34 +632,21 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 						onChange={onTarget}
 					/>
 				)}
-
-				{/* A counted target is the field above, so the sum starts from it; else from her evaluation's box. */}
-				<RatingSum rules={rules} race={race} apt={apt} style={slot.style} first={countsTarget ? undefined : { label: "Evaluation", score }} />
-				{/* With no score or target there is nothing to add up: no "0". */}
-				{score != null && (
-					<p className="g-total">
-						Team Rank
-						<b>{formatPoints(ratingOf(rules, score, apt, race, slot.style))}</b>
-					</p>
-				)}
-				{score != null && ratingIsCeiling(apt, race, slot.style) && <p className="g-names">At most (a letter is blank)</p>}
-
-				<h3 className="g-sub">Strategy</h3>
-				<StyleButtons rules={rules} score={score} apt={apt} race={race} value={slot.style} onChange={onStyle} />
-
-				{subject.veteran && (
-					<>
-						<SlotOfferLines
-							rules={rules}
-							offer={slotOffer(rules, subject.veteran, race, slot.style, skillsById)}
-							ace={place.index === 0}
-							support={support}
-							teamRank={teamRank}
-						/>
-						<Figures stats={stats} fires={fires} />
-					</>
-				)}
 			</div>
+			{/* From her evaluation, or from the target above where a target counts. */}
+			<StrategyBlock rules={rules} race={race} apt={apt} style={slot.style} score={score} onChange={onStyle} />
+			{subject.veteran && (
+				<>
+					<SlotOfferLines
+						rules={rules}
+						offer={slotOffer(rules, subject.veteran, race, slot.style, skillsById)}
+						ace={place.index === 0}
+						support={support}
+						teamRank={teamRank}
+					/>
+					<Figures stats={stats} fires={fires} />
+				</>
+			)}
 			{subject.uma && (subject.plan || subject.kind === "plan") ? (
 				// Her plan's deck and parents, to edit. A bare plan slot starts empty, and its first edit makes the plan.
 				!subject.plan && full ? (
@@ -591,10 +673,26 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 			) : (
 				<KitRows />
 			)}
+			<NoteRow>
+				{/* Her veteran's note (a Stronger runner's too), else her plan's. A bare plan slot's
+				    first note makes the plan, so there is none to offer when the race's list is full.
+				    Keyed by who she is, never by the plan's key: that key is born on the first
+				    keystroke, and a new key would rebuild the box under the player's cursor. */}
+				{notesOn && veteran ? (
+					<LaneNote key={`veteran-${veteran.id}`} value={veteran.note ?? ""} wait onSave={(note) => onVeteranNote(veteran, note)} />
+				) : notesOn && (subject.plan || !full) ? (
+					<LaneNote key={`plan-${slot.uma}`} value={subject.plan?.note ?? ""} onSave={(note) => onPlanEdit((plan) => ({ ...plan, note }))} />
+				) : null}
+			</NoteRow>
 			<footer className="g-lane__foot">
 				<GameButton icon={ArrowLeftRight} go small onClick={onPick}>
 					{subject.kind === "plan" ? "Link a veteran" : "Change veteran"}
 				</GameButton>
+				{canMakeActive && (
+					<GameButton icon={UserCheck} small onClick={onMakeActive}>
+						{MAKE_ACTIVE}
+					</GameButton>
+				)}
 				{place.index > 0 && (
 					<GameButton icon={Crown} small onClick={onAce}>
 						Make Ace
@@ -612,17 +710,19 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 function Figures({ stats, fires }: { stats: RunnerStats | null | undefined; fires: SkillFire[] | null }) {
 	if (stats === undefined) {
 		return (
-			<p className="g-names g-loading" role="status">
-				<Loader2 aria-hidden="true" />
-				Loading…
-			</p>
+			<div className="g-lane__runs">
+				<p className="g-names g-loading" role="status">
+					<Loader2 aria-hidden="true" />
+					Loading…
+				</p>
+			</div>
 		)
 	}
 	return <RunnerStatsLines stats={stats} fires={fires} />
 }
 
 /** A past runner the player pinned: who she is, her figures here, her deck and parents. */
-function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnpin }: {
+function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, notesOn, onVeteranNote, onUnpin }: {
 	shown: boolean
 	race: TrialsRace
 	runner: PastRunner
@@ -630,14 +730,17 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnp
 	byGameId: GameIdIndex
 	oshiIds: ReadonlySet<number>
 	fires: SkillFire[] | null
+	notesOn: boolean
+	onVeteranNote: (veteran: TrainedUma, note: string) => void
 	onUnpin: () => void
 }) {
 	const uma = runner.uma != null ? book.umasById.get(runner.uma) : undefined
+	const veteran = runner.veteran
 	const name = pastName(runner, book)
 	return (
 		<section className="g-lane" data-past="" data-shown={shown ? "" : undefined} aria-label={`${name}, ran ${race.label} before`}>
 			<RunnerHead title="Pinned" tone="past" />
-			<div className="g-lane__body">
+			<div className="g-lane__who">
 				<div className="g-who">
 					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
 					<div>
@@ -653,9 +756,14 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, onUnp
 						</p>
 					</div>
 				</div>
-				<RunnerStatsLines stats={runner.stats} fires={fires} />
 			</div>
+			{/* Her figures and skills on the runners' own rows, level with theirs. */}
+			<RunnerStatsLines stats={runner.stats} fires={fires} />
 			{runner.veteran ? <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} /> : <KitRows />}
+			<NoteRow>
+				{/* Her veteran's note; a runner no longer in the Collection has nowhere to keep one. */}
+				{notesOn && veteran && <LaneNote key={veteran.id} value={veteran.note ?? ""} wait onSave={(note) => onVeteranNote(veteran, note)} />}
+			</NoteRow>
 			<footer className="g-lane__foot">
 				<GameButton icon={PinOff} small onClick={onUnpin}>
 					Unpin

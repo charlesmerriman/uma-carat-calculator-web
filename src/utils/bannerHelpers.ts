@@ -347,7 +347,7 @@ export function bannerTargetFields(
 }
 
 /**
- * What a planner dropdown finds a banner by, beside its own name (Daptrius,
+ * What a planner dropdown finds a banner by, beside its own name (team
  * board "Design Parity with the Encyclopedia", part 4): every uma or card on
  * it, the SR and R rate-ups included, by name and by game ID. A banner's name
  * is written by hand and names only some of what it carries, so "maruzensky"

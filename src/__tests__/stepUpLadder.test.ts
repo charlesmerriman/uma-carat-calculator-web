@@ -237,7 +237,7 @@ describe('stepUpCopyDistribution', () => {
     expect(odds[5]).toBeCloseTo(27.253209, 5)
   })
 
-  it("shifts by a funded reserved copy to Daptrius's numbers", () => {
+  it("shifts by a funded reserved copy to the board post's numbers", () => {
     // Two full rounds starting from one copy already in hand (board post
     // "Step-up odds ignore copies you already own", 2026-10-17). The row
     // applies the shift (BannerRow), so this is the maths it now reaches.

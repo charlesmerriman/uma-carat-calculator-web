@@ -3,7 +3,7 @@ import { nameMatches, searchKey } from "../utils/searchText"
 import { createSearcher } from "../utils/siteSearch"
 import type { SearchEntry } from "../utils/siteSearch"
 
-/** The one rule every name search uses (Daptrius, board, 2026-11-19). */
+/** The one rule every name search uses (team board, 2026-11-19). */
 
 describe("nameMatches", () => {
 	it("ignores case, spaces and punctuation", () => {

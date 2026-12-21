@@ -478,8 +478,8 @@ row is, because the two are read together (the owner, 2026-12-02):
   `FeaturedTile.tsx`). Two names are one 18-letter word, "Matikanetannhauser" and
   "Matikanefukukitaru", too wide for a support tile at any readable size, so a soft hyphen
   after "Matikane" (`NAME_SEAMS`) lets them break as "Matikane-" over the rest, at the tile's
-  normal size (Daptrius, board "Timeline, Support Card, Longest Name Fix", 2026-11-17; he
-  agreed). Checked 2026-11-17: no other uma or card name has a word over 12 letters; a new
+  normal size (team board "Timeline, Support Card, Longest Name Fix", 2026-11-17; the
+  reporter agreed). Checked 2026-11-17: no other uma or card name has a word over 12 letters; a new
   one goes in the list.
 - **`SUPPORTS_INTERSECTION_OBSERVER`** is read once at module scope. Where there is no
   observer (jsdom, pre-2019 browsers) the list renders unwindowed, rather than stranding

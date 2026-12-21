@@ -4,7 +4,7 @@ import { CountStepper } from "../components/carat-calculator/CountStepper"
 import { buildQuantityChips } from "../utils/countChips"
 
 /**
- * Where the bulk-adjust pad mounts (Daptrius, 2026-10-22, "Pop-Up lag"): inside
+ * Where the bulk-adjust pad mounts (team board "Pop-Up lag", 2026-10-22): inside
  * the app's scroller, `absolute`, so it scrolls with the rows on the
  * compositor; on <body>, `fixed`, only where there is no scroller. The chips'
  * maths is countStepper.test.ts.

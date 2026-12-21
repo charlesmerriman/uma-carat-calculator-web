@@ -294,7 +294,7 @@ export function countNoteCopies(doc: Doc, cardId: number, note: string, style: P
 }
 
 /**
- * Give every appearance of a card the same slot note (Daptrius, 2026-11-24:
+ * Give every appearance of a card the same slot note (the team, 2026-11-24:
  * a guide repeats one card's note across many decks, and typing it into
  * each was the slow part). `style` keeps it to one style's decks; null
  * reaches every style. Decks with nothing to change keep their identity.

@@ -23,6 +23,18 @@ export function trainedUmaFetch(id: number): Promise<Response> {
 	return fetch(`${API_URL}/trained-umas/${id}`, { method: "GET", headers: jsonHeaders() })
 }
 
+/** The most ids one GET /trained-umas/details takes (the API's DETAILS_MAX_IDS); past it the API answers 400. */
+export const VETERAN_DETAILS_MAX_IDS = 100
+
+/**
+ * Many veterans in one request, each as trainedUmaFetch gives her, in the
+ * API's order (never the order asked). An id that isn't the caller's, or
+ * doesn't exist, is left out of the list: there is no 404 for it.
+ */
+export function trainedUmaDetailsFetch(ids: readonly number[]): Promise<Response> {
+	return fetch(`${API_URL}/trained-umas/details?ids=${ids.join(",")}`, { method: "GET", headers: jsonHeaders() })
+}
+
 export function trainedUmaCreate(input: VeteranInput): Promise<Response> {
 	return fetch(`${API_URL}/trained-umas`, { method: "POST", headers: jsonHeaders(), body: JSON.stringify(input) })
 }

@@ -1,7 +1,7 @@
 /**
  * The letters a planned runner starts her career with, from the pink sparks
  * of her six legacies (notes/team-trials/inheritance-research.md, section (a);
- * confirmed by Daptrius and by the game's own careers, 2026-12-17).
+ * confirmed by our game-data expert and by the game's own careers, 2026-12-17).
  *
  * THE RULE: for each aptitude, add the pink stars of all six legacies (both
  * parents and all four grandparents), look the step up ONCE on that sum, and

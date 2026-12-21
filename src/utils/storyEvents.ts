@@ -22,7 +22,7 @@ export const STORY_EVENT_KINDS: Record<StoryEventKind, { label: string; order: n
 	special: { label: "Special event", order: 3 },
 }
 
-/** Every free card comes in this many copies (3 roulette, 1 points, 1 story; Daptrius). */
+/** Every free card comes in this many copies (3 roulette, 1 points, 1 story; our game-data expert). */
 export const FREE_CARD_COPIES = 5
 
 /**
@@ -76,10 +76,10 @@ export function storyEventName(event: Pick<StoryEvent, "name" | "kind" | "kind_l
 
 /**
  * The line under the name. A story event runs with its banner, so it gives no
- * dates (Daptrius, 2026-11-18: a claim date read as the start). A main story
+ * dates (a tester, 2026-11-18: a claim date read as the start). A main story
  * chapter never closes. Anniversary missions and a special event end on their
  * own day, shown as a day: they end at 14:59:59 UTC, one second before the
- * daily reset (Daptrius, 2026-11-20). Null when there is nothing to say (a
+ * daily reset (our game-data expert, 2026-11-20). Null when there is nothing to say (a
  * special event with no end date yet).
  */
 export function storyEventLine(
@@ -153,7 +153,7 @@ export function storyEventMatchesSearch(event: StoryEvent, query: string, nickna
 /**
  * The earliest dated event that gives this uma, or undefined. How an uma on no
  * banner gets a release date: Special Week (Commander) and Rhein Kraft (Alt
- * Version) come from main story chapters (Daptrius, 2026-11-20: the
+ * Version) come from main story chapters (a tester, 2026-11-20: the
  * Encyclopedia's date sort showed neither a date).
  */
 export function firstEventGivingUma<E extends Pick<StoryEvent, "start_date" | "umas">>(
@@ -166,7 +166,7 @@ export function firstEventGivingUma<E extends Pick<StoryEvent, "start_date" | "u
 /**
  * The earliest dated event that gives this support card, or undefined: an
  * event's free SSR is on no banner, so without this the card page fell back to
- * the game's own date, not the event's (Daptrius, 2026-12-05).
+ * the game's own date, not the event's (a tester, 2026-12-05).
  */
 export function firstEventGivingCard<E extends Pick<StoryEvent, "start_date" | "cards">>(
 	events: readonly E[],

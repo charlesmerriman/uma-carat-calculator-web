@@ -183,10 +183,18 @@ export interface TrialsPlannedRunner {
 	updated_at: string
 	cards: TrialsPlannedCard[]
 	parents: TrialsPlannedParent[]
+	/**
+	 * The player's own note on this uma. Absent from an API older than the
+	 * field; a PUT without it keeps the stored note, so an old tab can't wipe it.
+	 */
+	note?: string
 }
 
 /** What a plan PUT sends (the server owns `key` from the path, `order` and `updated_at`). */
-export type TrialsPlannedRunnerInput = Pick<TrialsPlannedRunner, "race" | "uma" | "style" | "target_score" | "cards" | "parents">
+export type TrialsPlannedRunnerInput = Pick<
+	TrialsPlannedRunner,
+	"race" | "uma" | "style" | "target_score" | "cards" | "parents" | "note"
+>
 
 /**
  * GET /team-trials/lineups: a kind never saved is null, and every planned
@@ -219,6 +227,11 @@ export interface TrialsWeek {
 	top_score: number | null
 	ended: TrialsWeekEnd
 	updated_at: string
+	/**
+	 * The player's note on the week. Absent from an API older than the field;
+	 * a save without it keeps the stored note.
+	 */
+	note?: string
 }
 
 /** What a save sends: the row whole, bar the two fields the server owns. */

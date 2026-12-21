@@ -67,7 +67,7 @@ const HOVER_OPEN_DELAY_MS = 120
  * SCROLLING. A list scrolled under a still mouse slides tile after tile
  * under the pointer, and the browser counts each as the pointer entering it.
  * The popups opened on those, and the one left open followed its tile out of
- * the window (Daptrius, board "Extra Scroll Bar on the Skills page",
+ * the window (team board "Extra Scroll Bar on the Skills page",
  * 2026-11-25). So:
  * - the pointer "entering" a tile opens nothing when the page scrolled after
  *   the mouse last moved (the tile came to the pointer, not the pointer to
@@ -155,7 +155,7 @@ export const cardPopupMiddleware = () => [
  * computer (measured on the live site, 2026-11-19). A card is often taller
  * than the room under its tile, so it slides down to the window's bottom
  * edge, and its foot ("Open Encyclopedia") ended up under the ad: a tap or a
- * click there opened the ad (Daptrius, 2026-11-19).
+ * click there opened the ad (a tester, 2026-11-19).
  *
  * The popups keep clear of it instead of drawing over it: covering an ad
  * breaks the ad network's rules. Read on every positioning, because the ad
@@ -180,7 +180,7 @@ function footerAdInset(): number {
  * THE BARS PINNED ACROSS THE TOP: the navbar's pinned row, a screen's bar
  * (ScreenHeader) and anything else that marks itself `data-popup-top-bar`. A
  * pinned card is placed level with its row, and its row scrolls up under
- * those bars, so the card used to slide over the menus with it (Daptrius,
+ * those bars, so the card used to slide over the menus with it (team
  * board "Skills Pop-Up Clipping into the Top Menus", 2026-11-25). The popups
  * keep below them instead, and a card whose row has gone under them hides
  * until the row comes back (`hideUnderTopBars`).
@@ -317,8 +317,8 @@ export interface HoverPopupOptions {
 	/**
 	 * False: the pointer resting on the tile opens nothing; focus, a tap and
 	 * a click still do. For a tile whose click card already holds everything
-	 * its hover showed: a guide's uma tile (Daptrius, 2026-11-19, "kill this
-	 * on hover popup, since it is in the on tap popup").
+	 * its hover showed: a guide's uma tile (a tester, 2026-11-19: the hover
+	 * popup repeated what the tap card already shows).
 	 */
 	hover?: boolean
 	/**
@@ -392,7 +392,7 @@ export function useHoverPopup(
 		// Fixed to the window, never absolute in <body>: an absolute popup that
 		// followed its tile below the window's edge made the DOCUMENT taller, and
 		// the desktop shell (whose page scrolls in its own box) grew a second
-		// scroll bar for as long as the card was open (Daptrius, board "Extra
+		// scroll bar for as long as the card was open (team board "Extra
 		// Scroll Bar on the Skills page", 2026-11-25). A fixed one past the edge
 		// is only cut off.
 		strategy: "fixed",

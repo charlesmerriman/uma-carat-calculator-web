@@ -4,7 +4,7 @@
  * and each filter as a small caps label with its chips, so nobody has to work
  * out what a bare row of chips does (encyclopedia.css, ".enc-toolbar").
  *
- * The board's "Encyclopedia Filter Changes" (Daptrius, 2026-11-17) set the
+ * The board's "Encyclopedia Filter Changes" (2026-11-17) set the
  * look: the chips of every row start at one left edge, whatever the label's
  * length (a grid, label above on a phone); the first chip of every row says
  * "All"; a type is its icon and a rarity lights up in its metal; and Sort is a
@@ -19,7 +19,7 @@ import { directionWords } from "../../utils/encyclopedia"
 /**
  * The card: `search` and `count` on its first line, then the shared `settings`, then the filters.
  *
- * `pinned` (the Encyclopedia's three lists; Daptrius, board "Encyclopedia
+ * `pinned` (the Encyclopedia's three lists; team board "Encyclopedia
  * sticky nav", 2026-11-25): the first line becomes a bar that stays in view
  * under the screen's bar while the list scrolls, with a Filters button that
  * shows and hides the filters under it. The filters drop down from the bar

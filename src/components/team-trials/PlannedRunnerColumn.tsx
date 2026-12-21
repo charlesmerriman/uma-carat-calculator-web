@@ -4,10 +4,22 @@
  * lineup on the board. A column like a runner's, beside the active ones, so
  * the two read side by side: who she is, her target, what that target would
  * add to Team Rank on each strategy, then her deck and her two parents (PR
- * 5.5, `PlanKit`, which a runner's column draws too for a plan she runs).
+ * 5.5, `PlanKit`, which a runner's column draws too for a plan she runs),
+ * and the player's note on her (NoteBox.tsx).
  *
- * Also home to the three pieces a runner's column shares with it: the target
- * box, the sum behind what she adds, and the four strategy buttons.
+ * DELETE asks first, always. A plan no lineup runs asks in the foot ("Keep",
+ * "Yes, delete"). A plan the OTHER lineup runs (the bench is per lineup, so
+ * the Goal may run a plan the Current bench shows) asks in a window naming
+ * that lineup, the planner's own confirm (as for "Start over from current"),
+ * since the change lands where the player can't see it; yes takes her off it
+ * and deletes the plan in one save (RacePage.tsx, teamTrialsLineup.ts
+ * `withoutPlan`). Delete used to be off for her, with an "On your goal
+ * lineup" chip saying why; the chip went with the reason, and the question
+ * says where she is at the one moment it matters.
+ *
+ * Also home to the pieces a runner's column shares with it: the target box,
+ * the strategy block (what she adds and the four strategies), and the deck
+ * and parents rows.
  */
 
 import { useMemo, useState, type ReactNode } from "react"
@@ -16,22 +28,23 @@ import { useRoster } from "../../services/rosterQueries"
 import { useVeteran } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../../types/pvpTeam"
 import type { TeamTrialsRules, TrialsPlannedParent, TrialsPlannedRunner, TrialsStyle } from "../../types/teamTrials"
-import { cardBlockReason } from "../../utils/pvpTeams"
 import { ownedForPicker } from "../../utils/roster"
 import { TARGET_SCORE_MAX, plannedLetters, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { useTeamTrialsSparks } from "../../services/teamTrialsQueries"
 import { BORROW_SLOT, DECK_SLOTS, inheritedStars, withCard, withParent, withParentSparks } from "../../utils/teamTrialsPlans"
+import { cardGolds } from "../../utils/teamTrialsCards"
 import { lineageParent, parentLegacy, pinkAptitude, planStartLetters, type Lineage } from "../../utils/teamTrialsLetters"
 import { typedSparks, type SparkBook } from "../../utils/typedSparks"
-import { TRIALS_STYLES, formatPoints, ratingOf, slotRates, styleLabel, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
+import { TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
 import { readVeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
-import { PvpCardPicker } from "../pvp/PvpCardPicker"
-import { Chip, GameButton, Letter, StyleMark } from "./gamePieces"
+import { GameButton, GameWindow, Letter, StyleMark } from "./gamePieces"
+import { LaneNote, NoteRow } from "./NoteBox"
 import { PlanAffinity } from "./PlanAffinity"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
+import { CardGolds, TrialsCardPicker } from "./TrialsCardPicker"
 import { ParentPicker } from "./TrialsPicker"
 
 /** The catalogue's support cards, for a plan's deck: the picker's list and the deck rules' lookup. */
@@ -43,21 +56,24 @@ export interface DeckCatalogue {
 /** A plan edit, from her plan as it is to her plan as it should be. The page decides which plan (and makes one for a bare slot). */
 export type PlanEdit = (plan: TrialsPlannedRunner) => TrialsPlannedRunner
 
-export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewhere, cards, skillsById, refusal, onTarget, onStyle, onPlanEdit, onDelete }: {
+export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, cards, skillsById, refusal, notesOn, onTarget, onStyle, onPlanEdit, onDelete }: {
 	shown: boolean
 	rules: TeamTrialsRules
 	book: TrialsBook
 	race: TrialsRace
 	plan: TrialsPlannedRunner
-	/** The other lineup runs her ("On your goal lineup"): she can't be deleted until she is taken off. */
-	heldElsewhere: string | null
+	/** The other lineup runs her: its name in a sentence ("goal lineup"), for Delete's question. Null when no lineup does. */
+	heldOn: string | null
 	cards: DeckCatalogue
 	skillsById: Map<number, CatalogueSkill>
 	/** The server's sentence for her last save, when it turned her down. */
 	refusal: string | null
+	/** The API keeps notes (RacePage.tsx `notesOn`): draw her Note row's box. */
+	notesOn: boolean
 	onTarget: (target: number | null) => void
 	onStyle: (style: TrialsStyle) => void
 	onPlanEdit: (edit: PlanEdit) => void
+	/** Delete her plan, and take her off any lineup that runs her (the page does both in one commit). */
 	onDelete: () => void
 }) {
 	const uma = book.umasById.get(plan.uma)
@@ -71,7 +87,7 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 			<header className="g-lane__head" data-tone="plan">
 				<h2>Planned</h2>
 			</header>
-			<div className="g-lane__body">
+			<div className="g-lane__who">
 				<div className="g-who">
 					<RoundPortrait size="md" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} style={plan.style} plan />
 					{/* Her strategy is the pressed button below; no chip repeats it. */}
@@ -86,21 +102,19 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 					now={null}
 					onChange={onTarget}
 				/>
-				{/* A plan has no veteran: her letters are the ones she starts with. The field above is the sum's first term. */}
-				{apt && <RatingSum rules={rules} race={race} apt={apt} style={plan.style} />}
-				{/* With no target there is nothing to add up: no "0". */}
-				{apt && plan.target_score != null && (
-					<p className="g-total">
-						Team Rank
-						<b>{formatPoints(ratingOf(rules, plan.target_score, apt, race, plan.style))}</b>
-					</p>
-				)}
-				<h3 className="g-sub">Strategy</h3>
-				{apt && <StyleButtons rules={rules} score={plan.target_score} apt={apt} race={race} value={plan.style} onChange={onStyle} />}
 			</div>
+			{/* A plan has no veteran: her letters are the ones she starts with, and the target above is what the sum starts from. */}
+			{apt && <StrategyBlock rules={rules} race={race} apt={apt} style={plan.style} score={plan.target_score} onChange={onStyle} />}
 			{uma ? <PlanKit book={book} runner={uma} plan={plan} cards={cards} skillsById={skillsById} refusal={refusal} onEdit={onPlanEdit} /> : <KitRows />}
+			<NoteRow>
+				{notesOn && (
+					// Every keystroke joins her plan's other edits on the lineup saver, as the target box's do.
+					<LaneNote key={plan.key} value={plan.note ?? ""} onSave={(note) => onPlanEdit((next) => ({ ...next, note }))} />
+				)}
+			</NoteRow>
 			<footer className="g-lane__foot">
-				{confirming ? (
+				{/* On no lineup, the foot asks; on the other one, the window below does (the header). */}
+				{confirming && !heldOn ? (
 					<>
 						<GameButton small onClick={() => setConfirming(false)}>
 							Keep
@@ -110,32 +124,43 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldElsewh
 						</GameButton>
 					</>
 				) : (
-					<>
-						{/* Why Delete is off, said in the foot, where a phone can read it (a title can't be tapped). */}
-						{heldElsewhere && <Chip tone="info">{heldElsewhere}</Chip>}
-						<GameButton
-							icon={Trash2}
-							small
-							// The server refuses the same (team_trials_plans.py); the chip beside it says why.
-							disabled={heldElsewhere !== null}
-							onClick={() => setConfirming(true)}
-						>
-							Delete
-						</GameButton>
-					</>
+					<GameButton icon={Trash2} small onClick={() => setConfirming(true)}>
+						Delete
+					</GameButton>
 				)}
 			</footer>
+			{confirming && heldOn && (
+				<GameWindow
+					title={`${name} · Delete`}
+					onClose={() => setConfirming(false)}
+					foot={
+						<>
+							<GameButton onClick={() => setConfirming(false)}>Cancel</GameButton>
+							{/* Her column goes with the plan, and the window with it. */}
+							<GameButton icon={Trash2} go onClick={onDelete}>
+								Delete
+							</GameButton>
+						</>
+					}
+				>
+					<div className="g-dialog__body">
+						<p className="g-confirm">She&apos;s on your {heldOn}. Delete the plan and take her off it?</p>
+					</div>
+				</GameWindow>
+			)}
 		</section>
 	)
 }
 
 /**
  * A column's Deck and Parents rows (RacePage.tsx): every column on the race
- * page spans the same grid rows (head, body, deck, parents, foot) through a
- * subgrid, so the decks in a row of columns start on one line and so do the
- * parents, whatever each column holds above them. A column with nothing to
- * show there still draws both, empty, so it spans the same rows; the parents
- * row also carries the body's bottom padding.
+ * page spans the same eleven grid rows through a subgrid, one per block
+ * (head, who, strategy, base score, bonuses, match figures, skills fired,
+ * deck, parents, note, foot; `.g-lane__*` in teamTrials.css places each), so
+ * in a row of columns each block starts on one line, whatever each column
+ * holds above it. A column with nothing to show here still draws both,
+ * empty. The note row under them (NoteBox.tsx `NoteRow`) ends the column
+ * and carries its bottom padding.
  */
 export function KitRows({ deck, parents }: { deck?: ReactNode; parents?: ReactNode }) {
 	return (
@@ -149,16 +174,18 @@ export function KitRows({ deck, parents }: { deck?: ReactNode; parents?: ReactNo
 /** Which of the kit's windows is open. */
 type KitWindow = { kind: "card"; slot: number } | { kind: "parent"; position: 1 | 2 } | { kind: "sparks"; position: 1 | 2 } | null
 
-const NO_PICKS = new Set<number>()
-
 /**
  * A plan's deck and parents, editable (PR 5.5): six card slots (the sixth
- * borrowed), each opening the team builder's card picker in the game's skin;
+ * borrowed), each opening the card picker (TrialsCardPicker: the team
+ * builder's in the game's skin, with each card's gold skills); a chosen
+ * card carries its gold skills too, the picker's chips laid over the foot of
+ * its art so the tile stays one size (a Global card has one gold at most);
  * two parents, each opening the parent window; under a borrowed parent (no
  * veteran linked) the sparks the player typed from the game's screen, opening
  * the spark window; and under them the blue and pink stars she would
  * inherit, each pink that moves one of her letters with the letter she
- * starts at (InheritedStars), and her affinity with the two (PlanAffinity).
+ * starts at (InheritedStars). Her affinity with the two (PlanAffinity) is on
+ * the Parents heading's line.
  *
  * Drawn on a bench plan's column and on a runner's column whose slot runs a
  * plan (or is a bare plan slot, whose first edit here makes her one: the
@@ -202,22 +229,29 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 			deck={
 				<>
 					<h3 className="g-sub">Deck</h3>
-					{/* An untouched deck is one row of small slots; from its first card, the cards' own size. */}
-					<ul className="g-deck" data-empty={plan.cards.length === 0 ? "" : undefined}>
+					{/* Six card-sized slots, three to a row, empty or not: one size whatever is in it (the team, 2026-12-19). */}
+					<ul className="g-deck">
 						{DECK_SLOTS.map((slot) => {
 							const id = cardAt(slot)
 							const card = id != null ? cards.byId.get(id) : undefined
+							// The picker's gold chips, over the card's art: none for a card not on Global (the catalogue sends it no skill links).
+							const golds = card ? cardGolds(card, skillsById) : []
+							// The button's label replaces its contents for a screen reader, so the golds are named in it too.
+							const goldsLabel = golds.length > 0 ? `. Gold skill${golds.length > 1 ? "s" : ""}: ${golds.map((each) => each.name).join(", ")}` : ""
 							return (
 								<li key={slot}>
 									<button
 										type="button"
 										className="g-deck__slot"
-										aria-label={card ? `${slotName(slot)}: ${card.name}${card.title ? ` (${card.title})` : ""}` : `Add ${slotName(slot).toLowerCase()}`}
+										aria-label={card ? `${slotName(slot)}: ${card.name}${card.title ? ` (${card.title})` : ""}${goldsLabel}` : `Add ${slotName(slot).toLowerCase()}`}
 										title={card ? card.name : undefined}
 										onClick={() => setOpen({ kind: "card", slot })}
 									>
 										{card ? (
-											<FramedCard card={card} className="w-full" />
+											<>
+												<FramedCard card={card} className="w-full" />
+												<CardGolds golds={golds} />
+											</>
 										) : (
 											<span className="g-deck__empty">
 												<Plus aria-hidden="true" />
@@ -233,7 +267,11 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 			}
 			parents={
 				<>
-					<h3 className="g-sub">Parents</h3>
+					{/* Her affinity on the heading's line, where the parents start (plan-3 item 7), not under the stars. */}
+					<div className="g-sub-row">
+						<h3 className="g-sub">Parents</h3>
+						<PlanAffinity runner={runner} parents={plan.parents} book={book} />
+					</div>
 					<div className="g-parents">
 						{([1, 2] as const).map((position) => {
 							const parent = parentAt(position)
@@ -254,7 +292,6 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 						})}
 					</div>
 					<InheritedStars parents={plan.parents} book={book} sparkBook={sparkBook} lineage={lineage} apt={runner.apt} />
-					<PlanAffinity runner={runner} parents={plan.parents} book={book} />
 					{refusal && (
 						<p className="g-refused" role="alert">
 							<CircleAlert aria-hidden="true" />
@@ -263,25 +300,19 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 					)}
 
 					{open?.kind === "card" && (
-						<PvpCardPicker
-							pool="support"
-							items={cards.list}
-							owned={ownedForPicker(roster.data, "support")}
-							place={open.slot === BORROW_SLOT ? "borrow" : "card"}
+						<TrialsCardPicker
+							book={book}
+							runner={runner}
+							plan={plan}
+							slot={open.slot}
+							borrowed={open.slot === BORROW_SLOT}
 							title={`${slotName(open.slot)} for ${runner.name}`}
+							cards={cards}
 							skillsById={skillsById}
-							// Read only for an uma's letters; a support card has none.
-							event={{ surface_type: "", distance: "", length: "" }}
-							style={null}
-							recommended={NO_PICKS}
-							// The deck rules a PvP team's deck follows (the server checks the same: pvp_teams.check_deck).
-							blockReason={(id) =>
-								cardBlockReason({ position: 0, uma: plan.uma, style: plan.style, cards: plan.cards }, open.slot, id, { umasById: book.umasById, cardsById: cards.byId })
-							}
+							owned={ownedForPicker(roster.data, "support")}
 							selectedId={cardAt(open.slot)}
 							onPick={(id) => edit((next) => withCard(next, open.slot, id))}
 							onRemove={cardAt(open.slot) != null ? () => edit((next) => withCard(next, open.slot, null)) : undefined}
-							skin="g-cards"
 							onClose={() => setOpen(null)}
 						/>
 					)}
@@ -462,75 +493,68 @@ function InheritedStars({ parents, book, sparkBook, lineage, apt }: {
 const percent = (rate: number | null) => (rate === null ? "?" : `${Math.round(rate * 100)}%`)
 
 /**
- * The sum behind what a runner adds: her evaluation or target, times her
- * distance, surface and strategy rates. With no `first`, the sum starts from
- * the target field above it, so no box repeats "Target" and its number.
+ * A column's strategy block (the team, 2026-12-19: too much height spent on
+ * three things, the rank it adds, the aptitudes and a strategy picker;
+ * notes/team-trials-plan-3.md, item 11). One row of
+ * three boxes: her letter and rate for the race's distance and its surface,
+ * and what she adds to Team Rank; under it the four strategies in one row,
+ * each with her letter and what she would add on it, the one she runs
+ * pressed. It replaced a sum of four boxes, a Team Rank band and four big
+ * strategy cards, at under half the height.
+ *
+ * The sum starts from `score`: her evaluation (her column says it under her
+ * name), or the target typed above it. With none there is nothing to add up:
+ * the Team Rank box shows an en dash and the strategies no figure.
+ *
+ * It is the column's `g-lane__strat` row (RacePage.tsx, KitRows), so in a row
+ * of columns the blocks start on one line. A strategy's mark shows only where
+ * its button has room for it beside the name and letter (the stylesheet's
+ * container query): a column can be under 19rem.
  */
-export function RatingSum({ rules, race, apt, style, first }: {
+export function StrategyBlock({ rules, race, apt, style, score, onChange }: {
 	rules: TeamTrialsRules
 	race: TrialsRace
 	apt: Aptitudes
 	style: TrialsStyle
-	first?: { label: string; score: number | null }
+	/** Her evaluation, or the target the sum starts from; null for neither. */
+	score: number | null
+	onChange: (style: TrialsStyle) => void
 }) {
 	const rates = slotRates(rules, apt, race, style)
 	return (
-		<div className="g-eq" data-boxes={first ? 4 : 3}>
-			{first && (
-				<>
-					<div className="g-box">
-						<small>{first.label}</small>
-						<b>{first.score != null ? formatPoints(first.score) : "?"}</b>
-					</div>
-					<i>×</i>
-				</>
-			)}
-			<div className="g-box">
-				<small>
-					{race.distanceName} <Letter value={apt[race.distance]} />
-				</small>
-				<b>{percent(rates.distance)}</b>
+		<div className="g-lane__strat">
+			<div className="g-strat">
+				<div className="g-box">
+					<small>
+						{race.distanceName} <Letter value={apt[race.distance]} />
+					</small>
+					<b>{percent(rates.distance)}</b>
+				</div>
+				<div className="g-box">
+					<small>
+						{race.surfaceName} <Letter value={apt[race.surface]} />
+					</small>
+					<b>{percent(rates.surface)}</b>
+				</div>
+				<div className="g-box g-strat__rank">
+					<small>Team Rank</small>
+					<b>{score != null ? formatPoints(ratingOf(rules, score, apt, race, style)) : "–"}</b>
+				</div>
 			</div>
-			<i>×</i>
-			<div className="g-box">
-				<small>
-					{race.surfaceName} <Letter value={apt[race.surface]} />
-				</small>
-				<b>{percent(rates.surface)}</b>
+			{score != null && ratingIsCeiling(apt, race, style) && <p className="g-names">At most (a letter is blank)</p>}
+			<div className="g-strat__picks" role="group" aria-label="Strategy">
+				{TRIALS_STYLES.map((each) => (
+					<button key={each.key} type="button" className="g-strat__pick" aria-pressed={each.key === style} onClick={() => onChange(each.key as TrialsStyle)}>
+						<span className="g-strat__pick-top">
+							<StyleMark style={each.key} />
+							<span>{each.label}</span>
+							<Letter value={apt[each.key]} />
+						</span>
+						{/* A non-breaking space keeps the four buttons one height when there is no figure. */}
+						<span className="g-strat__pick-fig">{score != null ? formatPoints(ratingOf(rules, score, apt, race, each.key)) : " "}</span>
+					</button>
+				))}
 			</div>
-			<i>×</i>
-			<div className="g-box">
-				<small>
-					{styleLabel(style)} <Letter value={apt[style]} />
-				</small>
-				<b>{percent(rates.style)}</b>
-			</div>
-		</div>
-	)
-}
-
-/** The four strategies, each with what she would add on it; the one she runs is pressed. */
-export function StyleButtons({ rules, score, apt, race, value, onChange }: {
-	rules: TeamTrialsRules
-	score: number | null
-	apt: Aptitudes
-	race: TrialsRace
-	value: TrialsStyle
-	onChange: (style: TrialsStyle) => void
-}) {
-	return (
-		<div className="g-styles">
-			{TRIALS_STYLES.map((style) => (
-				<button key={style.key} type="button" className="g-style" aria-pressed={style.key === value} onClick={() => onChange(style.key as TrialsStyle)}>
-					<span className="g-style__top">
-						<StyleMark style={style.key} />
-						<span>{style.label}</span>
-						<Letter value={apt[style.key]} />
-					</span>
-					{/* A non-breaking space keeps the four buttons one height when there is no figure. */}
-					<span className="g-style__fig">{score != null ? formatPoints(ratingOf(rules, score, apt, race, style.key)) : " "}</span>
-				</button>
-			))}
 		</div>
 	)
 }

@@ -1,6 +1,6 @@
 /**
  * Real course records, as the API sends them (the JP bundle built from
- * Daptrius's files, 2026-11-02), for the course map's tests. Each is here for
+ * the team's files, 2026-11-02), for the course map's tests. Each is here for
  * a reason: Chukyo 1200 is the plan's worked example; Nakayama 3600 runs two
  * laps and numbers its corners 1 to 4 twice; Santa Anita 2400 opens with a
  * stretch in neither list, then corner -1, and crosses dirt; Tokyo dirt 1600

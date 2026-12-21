@@ -19,8 +19,8 @@
  * (CommunityPlansPage passes it as `children`), so a screen reader meets it
  * right after the row that opened it.
  *
- * A WAY BACK OUT, PINNED (Daptrius, 2026-11-30: "needs some kind of way to
- * collapse it again once the user has scrolled past the top bit"). An open
+ * A WAY BACK OUT, PINNED (the team, 2026-11-30: a way to collapse the post
+ * again once a reader has scrolled past its top). An open
  * post can run to many screens, and its chevron scrolls away with the row.
  * Once the row has gone up under the pinned bars, a "Collapse" button pins to
  * the top of the open post (CollapsePin below). It sticks only while the post

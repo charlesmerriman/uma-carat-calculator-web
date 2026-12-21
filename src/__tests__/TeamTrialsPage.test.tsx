@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom"
+import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
@@ -9,6 +10,7 @@ import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import { newPlan, planSlot } from "../utils/teamTrialsPlans"
 import { resetPickerTabForTests } from "../services/trialsPickerStore"
 import { resetPinsForTests } from "../services/trialsPinStore"
+import { resetVeteranBatchForTests } from "../services/veteranBatch"
 
 /**
  * The Team Trials page as a player meets it: who gets in, the board drawn
@@ -22,6 +24,9 @@ const UMAS = [
 	makeUma(1, { name: "Oguri Cap", game_id: 100101 }),
 	makeUma(2, { name: "Gold Ship", apt: { ...ALL_A, end: 8 }, game_id: 100701 }),
 	makeUma(3, { name: "Smart Falcon", apt: { ...ALL_A, turf: 3 }, game_id: 104601 }),
+	// Not on Global and on no banner, so the picker's default "Show" hides her unless a test dates her.
+	// First by name, with Turf G: one letter at a time puts her first on Sprint and last on Turf.
+	makeUma(4, { name: "Agnes Tachyon", apt: { ...ALL_A, turf: 1 }, on_global: false }),
 ]
 /** Two support cards, by the game's ids a veteran's deck names them by. */
 const CARDS = [
@@ -54,10 +59,13 @@ vi.mock("../hooks/usePvpCatalogue", () => ({
 	}),
 }))
 const account = vi.hoisted(() => ({ className: "Class 6" as string | null }))
+/** Global uma banners, which date the picker's "Show" filter (utils/globalAvailability.ts). None by default: every uma reads as out. */
+const calendar = vi.hoisted(() => ({ umaBanners: [] as Array<{ banner_timeline: { start_date: string }; umas: Array<{ id: number }> }> }))
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorData: () => ({
 		userStatsData: { team_trials_rank: account.className ? 7 : null },
 		teamTrialsRankData: account.className ? [{ id: 7, name: account.className, income_amount: 0 }] : [],
+		umaBannerData: calendar.umaBanners,
 	}),
 }))
 
@@ -80,6 +88,8 @@ let writes: string[] = []
 let planGate: Promise<void> | null = null
 /** While set, every plan PUT is turned down with this sentence (a 400), as the server's rules do. */
 let planRefusal: string | null = null
+/** Off: the API is older than notes, so a plan PUT answers without `note` (and ignores one sent). */
+let apiKeepsNotes = true
 /** GET /team-trials/sparks: a few of the game's sparks, each at its three star levels (the id ends in the stars). */
 const SPARKS = (
 	[[1, "stat", "Speed"], [2, "stat", "Stamina"], [32, "aptitude", "Mile"], [11, "aptitude", "Turf"], [104601, "unique", "Victory Cheer!"], [20036, "skill", "Straightaway Adept"]] as const
@@ -99,15 +109,29 @@ const AFFINITY = {
 /** While set, GET /team-trials/sparks fails (a 500). */
 let sparksDown = false
 
-/** A veteran's game data, by her id, as GET /trained-umas/<id> serves it (not listed: a 404; null: an import with none). */
+/**
+ * A veteran's game data, by her id, as GET /trained-umas/<id> serves it (not listed: a 404; null: an import with none).
+ * GET /trained-umas/details serves the same records for several ids at once, and leaves a not-listed one out.
+ */
 let gameData: Record<number, Record<string, unknown> | null> = {}
+/** Every request for a veteran's full record, as "path?query": her own route's and the batch's. */
+let recordRequests: string[] = []
+/** Every PATCH /trained-umas/<id>: which veteran, and what it changed. */
+let veteranPatches: Array<{ id: number; body: Record<string, unknown> }> = []
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
+/** One veteran's full record, the same from her own route and from the batch. */
+const recordOf = (id: number) => ({
+	...veterans.find((each) => each.id === id),
+	game_data: gameData[id],
+	sparks: { "103": { name: "Speed", kind: "stat", stars: 3 }, "1102": { name: "Turf", kind: "aptitude", stars: 2 } },
+})
 
 beforeEach(() => {
 	session.earlyAccess = true
 	session.signedIn = true
 	account.className = "Class 6"
+	calendar.umaBanners = []
 	veterans = []
 	saved = { current: null, goal: null }
 	puts = []
@@ -118,18 +142,30 @@ beforeEach(() => {
 	writes = []
 	planGate = null
 	planRefusal = null
+	apiKeepsNotes = true
 	sparksDown = false
+	recordRequests = []
+	veteranPatches = []
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
-		const path = new URL(url, "http://test").pathname
+		const { pathname: path, searchParams } = new URL(url, "http://test")
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/team-trials/sparks")) return sparksDown ? json({ error: "Down" }, 500) : json({ sparks: SPARKS })
 		if (path.endsWith("/team-trials/affinity")) return json(AFFINITY)
 		if (path.endsWith("/trained-umas")) return json(veterans)
-		const one = /\/trained-umas\/(\d+)$/.exec(path)
-		if (one && Number(one[1]) in gameData) {
-			const veteran = veterans.find((each) => each.id === Number(one[1]))
-			return json({ ...veteran, game_data: gameData[Number(one[1])], sparks: { "103": { name: "Speed", kind: "stat", stars: 3 }, "1102": { name: "Turf", kind: "aptitude", stars: 2 } } })
+		// Several veterans' records in one request: the listed ones, a not-listed one left out.
+		if (path.endsWith("/trained-umas/details")) {
+			recordRequests.push(`/trained-umas/details?ids=${searchParams.get("ids")}`)
+			const ids = (searchParams.get("ids") ?? "").split(",").map(Number)
+			return json(ids.filter((id) => id in gameData).map(recordOf))
 		}
+		const one = /\/trained-umas\/(\d+)$/.exec(path)
+		if (one && init?.method === "PATCH") {
+			const body = JSON.parse(String(init.body)) as Record<string, unknown>
+			veteranPatches.push({ id: Number(one[1]), body })
+			return json({ ...veterans.find((each) => each.id === Number(one[1])), ...body })
+		}
+		if (one) recordRequests.push(`/trained-umas/${one[1]}`)
+		if (one && Number(one[1]) in gameData) return json(recordOf(Number(one[1])))
 		if (path.endsWith("/team-trials/matches")) return json({ matches: [] })
 		if (path.endsWith("/team-trials/lineups")) return json(saved)
 		const plan = /\/team-trials\/planned-runners\/([\w-]+)$/.exec(path)
@@ -138,7 +174,11 @@ beforeEach(() => {
 			writes.push(`plan ${plan[1]}`)
 			planPuts.push({ key: plan[1], body })
 			if (planRefusal) return json({ error: planRefusal }, 400)
-			return (planGate ?? Promise.resolve()).then(() => json({ key: plan[1], ...body, order: 0, updated_at: "2026-12-17T00:00:00Z" }, 201))
+			// As the API does: every plan comes back with its note, the stored one when the PUT left it out.
+			const { note: sent, ...rest } = body
+			const stored = saved.planned_runners?.find((each) => each.key === plan[1])?.note
+			const note = apiKeepsNotes ? { note: sent ?? stored ?? "" } : {}
+			return (planGate ?? Promise.resolve()).then(() => json({ key: plan[1], ...rest, ...note, order: 0, updated_at: "2026-12-17T00:00:00Z" }, 201))
 		}
 		if (plan && init?.method === "DELETE") {
 			writes.push(`delete ${plan[1]}`)
@@ -156,7 +196,9 @@ beforeEach(() => {
 		if (week && init?.method === "PUT") {
 			const row = JSON.parse(String(init.body)) as TrialsWeekInput
 			weekCalls.push({ method: "PUT", week: week[1], row })
-			return json({ ...row, week_start: week[1], updated_at: "2026-12-14T00:00:00Z" })
+			// As the API does: a row sent without its note keeps the stored one.
+			const stored = weeks.find((each) => each.week_start === week[1])?.note
+			return json({ ...(stored !== undefined ? { note: stored } : {}), ...row, week_start: week[1], updated_at: "2026-12-14T00:00:00Z" })
 		}
 		if (week && init?.method === "DELETE") {
 			weekCalls.push({ method: "DELETE", week: week[1] })
@@ -172,6 +214,8 @@ afterEach(() => {
 	// The picker remembers its list on the device: one test's choice must not open the next test's picker.
 	resetPickerTabForTests()
 	resetPinsForTests()
+	// Veteran records leave a few milliseconds after they are asked for: none may land in the next test.
+	resetVeteranBatchForTests()
 })
 
 /**
@@ -311,19 +355,22 @@ describe("the picker", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Medium slot 1, empty" }))
 		const picker = screen.getByRole("dialog", { name: "Medium · Slot 1 · Ace" })
-		// Smart Falcon has Turf E, so the "A or better" filter leaves her out.
+		// Smart Falcon has Turf E, so the Turf "A or better" switch leaves her out.
 		const names = () => within(picker).getAllByRole("button").map((button) => button.textContent ?? "").filter((text) => /Team Rank|of \d/.test(text))
 		expect(names()).toHaveLength(2)
 		expect(names()[0]).toContain("Gold Ship")
 		expect(names()[0]).toContain("End")
 		expect(names()[1]).toContain("Late")
-		fireEvent.click(within(picker).getByRole("button", { name: "Turf and Medium A or better" }))
+		// The race's two letters are two switches, never one: her Medium A keeps her out of nothing.
+		fireEvent.click(within(picker).getByRole("button", { name: "Medium A or better" }))
+		expect(names()).toHaveLength(2)
+		fireEvent.click(within(picker).getByRole("button", { name: "Turf A or better" }))
 		expect(names()).toHaveLength(3)
 	})
 
 	it("lists first by skill points on offer here, with Team Rank as the other order", async () => {
 		veterans = [
-			// A gold, a white and her unique on record: 1,200 + 500 + her unique, plus the start and position lines.
+			// A gold, a white and her unique on record: 1,200 + 500 + her unique, before any bonus (the Ace's included).
 			makeVeteran(11, 1, { rank_score: 15000, skills: [{ skill: 501, level: 1 }, { skill: 502, level: 1 }, { skill: 503, level: 3 }] }),
 			makeVeteran(12, 2, { rank_score: 20000 }),
 		]
@@ -365,7 +412,7 @@ describe("the picker", () => {
 		const picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
 		fireEvent.change(within(picker).getByRole("searchbox", { name: "Search veterans" }), { target: { value: "Gold" } })
 		expect(within(picker).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
-		// Plan ahead lists every uma; the typed name came along and narrows it to one.
+		// Plan ahead lists the catalogue's umas; the typed name came along and narrows it to one.
 		fireEvent.click(within(picker).getByRole("tab", { name: /Plan ahead/ }))
 		expect(within(picker).getByRole("searchbox", { name: "Search umas" })).toHaveValue("Gold")
 		expect(within(picker).getByRole("button", { name: /Gold Ship/ })).toBeInTheDocument()
@@ -411,6 +458,59 @@ describe("the picker", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Long slot 1, empty" }))
 		picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
 		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
+	})
+
+	it("lists the umas on Global and due within six months, says when one is due, and offers the rest", async () => {
+		const day = 24 * 60 * 60 * 1000
+		// Smart Falcon's first Global banner is next month, Gold Ship's in two years; Oguri Cap is on none (out).
+		calendar.umaBanners = [
+			{ banner_timeline: { start_date: new Date(Date.now() + 30 * day).toISOString() }, umas: [{ id: 3 }] },
+			{ banner_timeline: { start_date: new Date(Date.now() + 730 * day).toISOString() }, umas: [{ id: 2 }] },
+		]
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Sprint slot 1, empty" }))
+		const picker = screen.getByRole("dialog", { name: "Sprint · Slot 1 · Ace" })
+		const where = within(picker).getByRole("combobox", { name: /^Show/ })
+		expect(where).toHaveDisplayValue("Global and next 6 months")
+		expect(within(picker).getByRole("button", { name: /Oguri Cap/ })).not.toHaveTextContent(/Out |JP only/)
+		expect(within(picker).getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent(/Out \d{4}\/\d{1,2}\/\d{1,2}/)
+		expect(within(picker).queryByRole("button", { name: /Gold Ship/ })).not.toBeInTheDocument()
+		fireEvent.change(where, { target: { value: "global" } })
+		expect(within(picker).queryByRole("button", { name: /Smart Falcon/ })).not.toBeInTheDocument()
+		// A search for an uma the filter leaves out offers her rather than "No match".
+		fireEvent.change(within(picker).getByRole("searchbox", { name: "Search umas" }), { target: { value: "Gold" } })
+		fireEvent.click(within(picker).getByRole("button", { name: "Show all" }))
+		expect(where).toHaveDisplayValue("All")
+		expect(within(picker).getByRole("button", { name: /Gold Ship/ })).toHaveTextContent(/Out \d{4}/)
+	})
+
+	it("sorts the umas by one letter at a time, never the two summed", async () => {
+		// Agnes Tachyon's predicted banner passed ten days ago and she is still not out: due, not out.
+		calendar.umaBanners = [{ banner_timeline: { start_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() }, umas: [{ id: 4 }] }]
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Sprint slot 1, empty" }))
+		const picker = screen.getByRole("dialog", { name: "Sprint · Slot 1 · Ace" })
+		const order = () => within(picker).getAllByRole("button", { name: /Agnes Tachyon|Gold Ship|Oguri Cap|Smart Falcon/ }).map((button) => button.querySelector("b")?.textContent)
+		expect(within(picker).getByRole("button", { name: /Agnes Tachyon/ })).toHaveTextContent("Not on global yet")
+		// Every Sprint letter is A: names decide, and her Turf G costs her nothing (summed, she was last).
+		expect(order()).toEqual(["Agnes Tachyon", "Gold Ship", "Oguri Cap", "Smart Falcon"])
+		fireEvent.change(within(picker).getByRole("combobox", { name: /^Sort/ }), { target: { value: "turf" } })
+		expect(order()).toEqual(["Gold Ship", "Oguri Cap", "Smart Falcon", "Agnes Tachyon"])
+	})
+
+	it("starts the sort on the letter the race is named for", async () => {
+		show()
+		const sortOf = async (slot: string, title: string) => {
+			fireEvent.click(await screen.findByRole("button", { name: slot }))
+			const picker = screen.getByRole("dialog", { name: title })
+			const sort = within(picker).getByRole("combobox", { name: /^Sort/ }) as HTMLSelectElement
+			const shown = { value: sort.selectedOptions[0].textContent, options: [...sort.options].map((option) => option.textContent) }
+			fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
+			return shown
+		}
+		expect(await sortOf("Sprint slot 1, empty", "Sprint · Slot 1 · Ace")).toEqual({ value: "Sprint aptitude", options: ["Sprint aptitude", "Turf aptitude", "Name"] })
+		// The Dirt race is a Mile: its surface is the letter it is named for.
+		expect(await sortOf("Dirt slot 1, empty", "Dirt · Slot 1 · Ace")).toEqual({ value: "Dirt aptitude", options: ["Dirt aptitude", "Mile aptitude", "Name"] })
 	})
 })
 
@@ -579,8 +679,8 @@ describe("the Score check", () => {
 	})
 })
 
-describe("what a slot has on offer", () => {
-	it("adds up her skills on record, with the Ace's bonus", async () => {
+describe("a runner's base score", () => {
+	it("adds up her skills on record, no start or position lines, and lists the Ace's bonus with the other bonuses", async () => {
 		veterans = [
 			makeVeteran(11, 1, {
 				skills: [
@@ -594,10 +694,21 @@ describe("what a slot has on offer", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
 		const panel = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
-		expect(within(panel).getByText("On offer")).toBeInTheDocument()
+		expect(within(panel).getByText("Base score")).toBeInTheDocument()
 		expect(within(panel).getByText("Her Unique").closest("li")).toHaveTextContent("Unique, level 3")
 		expect(within(panel).getByText("Gold skills").closest("li")).toHaveTextContent("1 × 1,200")
-		expect(within(panel).getByText("As the Ace").closest("li")).toHaveTextContent("10% more")
+		// Strong Start and Good Positioning are not listed (the team, 2026-12-19).
+		expect(within(panel).queryByText("Strong Start")).not.toBeInTheDocument()
+		expect(within(panel).queryByText("Good Positioning")).not.toBeInTheDocument()
+		// "If all activate" is her skills alone, even in the Ace's slot: 2,300 + 1,200 + 500.
+		expect(within(panel).getByText("If all activate")).toHaveTextContent("4,000")
+		// The Ace's 10% is a bonus (2026-12-20): listed with the Support and Opponent Rating
+		// bonuses, never in the base list above the gold band.
+		const aceLine = within(panel).getByText("Ace Bonus").closest("li")
+		expect(aceLine).toHaveTextContent("10% more")
+		expect(aceLine).toHaveTextContent("+400")
+		expect(aceLine?.closest("ul")).toBe(within(panel).getByText("Support Bonus").closest("ul"))
+		expect(aceLine?.closest("ul")).not.toBe(within(panel).getByText("Gold skills").closest("ul"))
 		// The match's bonuses (owner, 2026-12-16): no match file read on this device yet, and a
 		// Team Rank from the lineup itself.
 		expect(within(panel).getByText("Support Bonus").closest("li")).toHaveTextContent("no match read")
@@ -745,21 +856,41 @@ describe("the Goal lineup", () => {
 })
 
 describe("Train next", () => {
-	it("names each race's weakest place as a Team Rank gap, with all four strategies", async () => {
+	it("names each race's weakest place as a Team Rank gap, with the level said once", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 20000 }), makeVeteran(12, 2, { rank_score: 16000 })]
+		saved = lineup({ long: [newSlot(1, "pace", 11), newSlot(2, "end", 12), null] })
+		show()
+		const tab = await screen.findByRole("tab", { name: "Train next" })
+		// Every race has an empty place: five gaps.
+		expect(tab).toHaveTextContent("5 weak slots")
+		fireEvent.click(tab)
+		expect(screen.getByRole("heading", { name: "Weakest slots" })).toBeInTheDocument()
+		// The level is (20,000 + 16,000) / 2 = 18,000, said once above the cards.
+		expect(screen.getByText("Top 2 average").parentElement).toHaveTextContent("Top 2 average18,000")
+		const long = screen.getByRole("region", { name: "Long, slot 3" })
+		expect(within(long).getByText("+18,000")).toBeInTheDocument()
+		expect(within(long).getByText("Empty")).toBeInTheDocument()
+		expect(within(long).queryByText(/average/)).not.toBeInTheDocument()
+	})
+
+	it("lists umas by one letter at a time, out on Global or due soon to start", async () => {
 		veterans = [makeVeteran(11, 1, { rank_score: 20000 }), makeVeteran(12, 2, { rank_score: 16000 })]
 		saved = lineup({ long: [newSlot(1, "pace", 11), newSlot(2, "end", 12), null] })
 		show()
 		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
-		expect(screen.getByText("Gaps in Team Rank")).toBeInTheDocument()
-		// The level is (20,000 + 16,000) / 2 = 18,000, and Long's third place is empty.
 		const long = screen.getByRole("region", { name: "Long, slot 3" })
-		expect(within(long).getByText("+18,000")).toBeInTheDocument()
-		expect(within(long).getByText("Team Rank, at your top fifteen's average of 18,000")).toBeInTheDocument()
-		// Both race-mates' strategies are marked, and neither is left out.
-		const strategies = within(long).getByText("Strategies").parentElement as HTMLElement
-		expect(strategies).toHaveTextContent("FrontPace · in the raceLateEnd · in the race")
-		// Smart Falcon starts with Turf E, so she is not listed; nobody else is off the team.
+		// Long first. Smart Falcon starts with Turf E and Long A: listed, where both letters kept her out.
+		// Agnes Tachyon is not on Global and on no banner, so the default leaves her out.
+		expect(within(long).getByRole("button", { name: "Long A or better" })).toHaveAttribute("aria-pressed", "true")
+		expect(within(long).getByText("Smart Falcon")).toBeInTheDocument()
+		expect(within(long).queryByText("Agnes Tachyon")).not.toBeInTheDocument()
+		// The other letter, on its own: nobody off the team starts at Turf A.
+		fireEvent.click(within(long).getByRole("button", { name: "Turf A or better" }))
 		expect(within(long).getByText("None that aren't on the team already")).toBeInTheDocument()
+		// All: the JP-only uma, tagged.
+		fireEvent.click(within(long).getByRole("button", { name: "Long A or better" }))
+		fireEvent.change(screen.getByRole("combobox", { name: "Show" }), { target: { value: "all" } })
+		expect(within(long).getByText("Agnes Tachyon").parentElement).toHaveTextContent("JP only")
 	})
 
 	it("asks for a veteran with an evaluation when there is no level to measure against", async () => {
@@ -853,6 +984,151 @@ describe("the Weekly log", () => {
 	})
 })
 
+describe("notes", () => {
+	const goldShip: TrialsPlannedRunner = {
+		...newPlan([], { key: "plan-gold", race: "mile", uma: 2, style: "pace", target_score: 18000 }),
+		updated_at: "2026-12-17T00:00:00Z",
+		note: "",
+	}
+
+	it("keeps a veteran's note on the veteran, saved once the typing stops", async () => {
+		veterans = [makeVeteran(11, 1, { note: "Mile ace" })]
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		const box = within(column).getByRole("textbox", { name: "Note" })
+		expect(box).toHaveValue("Mile ace")
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "Mile ace\nRetrain with more Wit" } })
+		// Not at every keystroke: a veteran's save is a request of its own.
+		expect(veteranPatches).toHaveLength(0)
+		await waitFor(() => expect(veteranPatches).toHaveLength(1), { timeout: 2000 })
+		expect(veteranPatches[0]).toEqual({ id: 11, body: { note: "Mile ace\nRetrain with more Wit" } })
+		// Leaving the box has nothing more to send.
+		fireEvent.blur(box)
+		expect(veteranPatches).toHaveLength(1)
+	})
+
+	it("sends a veteran's note on leaving the box, without waiting", async () => {
+		veterans = [makeVeteran(11, 1, { note: "" })]
+		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null] })
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		const box = within(column).getByRole("textbox", { name: "Note" })
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "Pace only" } })
+		fireEvent.blur(box)
+		await waitFor(() => expect(veteranPatches).toEqual([{ id: 11, body: { note: "Pace only" } }]))
+	})
+
+	it("keeps a planned uma's note on her plan, saved with the plan", async () => {
+		veterans = [makeVeteran(11, 1, { note: "" })]
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		fireEvent.change(within(bench).getByRole("textbox", { name: "Note" }), { target: { value: "Borrow a Wit card" } })
+		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
+		expect(planPuts[0]).toEqual({
+			key: "plan-gold",
+			body: { race: "mile", uma: 2, style: "pace", target_score: 18000, cards: [], parents: [], note: "Borrow a Wit card" },
+		})
+		expect(veteranPatches).toHaveLength(0)
+	})
+
+	it("makes a bare plan slot a planned runner on her first note", async () => {
+		veterans = [makeVeteran(11, 1, { note: "" })]
+		saved = lineup({ mile: [newSlot(2, "end"), null, null] })
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		const box = within(column).getByRole("textbox", { name: "Note" })
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "E" } })
+		fireEvent.change(within(column).getByRole("textbox", { name: "Note" }), { target: { value: "End only" } })
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		const key = planPuts.at(-1)?.key
+		expect(planPuts.at(-1)?.body).toMatchObject({ race: "mile", uma: 2, style: "end", note: "End only" })
+		expect(puts[0].races.mile[0]).toMatchObject({ uma: 2, planned_runner: key })
+		// The box stayed the same box through the plan's making: what was typed is all there.
+		expect(within(column).getByRole("textbox", { name: "Note" })).toHaveValue("End only")
+	})
+
+	it("offers the note on a new account's first plan without a reload, and saves it under her plan's key", async () => {
+		// Nothing on record: no veteran, no plan, no lineup.
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 1, empty" }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: /Gold Ship/ }))
+		fireEvent.click(screen.getByRole("button", { name: /^Mile slot 1: Gold Ship/ }))
+		const column = () => screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
+		expect(within(column()).getByRole("textbox", { name: "Note" })).toBeInTheDocument()
+		// Her first target makes her plan, and the box stays through its save.
+		fireEvent.change(within(column()).getByLabelText("Target evaluation"), { target: { value: "18000" } })
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		const key = planPuts[0].key
+		const box = within(column()).getByRole("textbox", { name: "Note" })
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "Borrow a Wit card" } })
+		await waitFor(() => expect(planPuts).toHaveLength(2), { timeout: 4000 })
+		expect(planPuts[1].key).toBe(key)
+		expect(planPuts[1].body).toMatchObject({ race: "mile", uma: 2, target_score: 18000, note: "Borrow a Wit card" })
+		expect(puts[0].races.mile[0]).toMatchObject({ uma: 2, planned_runner: key })
+	})
+
+	it("says a first plan's note wasn't kept when the API is older than notes, and takes the box away", async () => {
+		apiKeepsNotes = false
+		const error = vi.spyOn(toast, "error")
+		saved = lineup({ mile: [newSlot(2, "end"), null, null] })
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		const box = within(column).getByRole("textbox", { name: "Note" })
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "End only" } })
+		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
+		await waitFor(() => expect(error).toHaveBeenCalledWith("Your note wasn't saved. Notes aren't available here yet."))
+		expect(within(column).queryByRole("textbox", { name: "Note" })).not.toBeInTheDocument()
+		error.mockRestore()
+	})
+
+	it("draws no note for an API that keeps none, and sends none", async () => {
+		apiKeepsNotes = false
+		veterans = [makeVeteran(11, 1)]
+		const { note: _note, ...older } = goldShip
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [older] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		expect(screen.queryByRole("textbox", { name: "Note" })).not.toBeInTheDocument()
+		fireEvent.change(within(bench).getByLabelText("Target evaluation"), { target: { value: "20000" } })
+		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
+		expect(planPuts[0].body).not.toHaveProperty("note")
+	})
+
+	it("keeps a note on each week of the log, and how a week ended never carries it", async () => {
+		weeks = [{
+			week_start: "2026-12-07", class_name: "Class 6", best_score: 512640, races_won: 5, matches: 5,
+			top_uma: 1, top_score: 43110, ended: "", updated_at: "2026-12-08T00:00:00Z", note: "Pace heavy week",
+		}]
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: "Weekly log" }))
+		const box = await screen.findByRole("textbox", { name: "Note on the week of 2026/12/7" })
+		expect(box).toHaveValue("Pace heavy week")
+		const ended = screen.getByRole("combobox", { name: "How the week of 2026/12/7 ended" })
+		fireEvent.change(ended, { target: { value: "stayed" } })
+		await waitFor(() => expect(weekCalls).toHaveLength(1))
+		expect(weekCalls[0].row).not.toHaveProperty("note")
+		// The saved row is back, its note kept.
+		await waitFor(() => expect(ended).toHaveValue("stayed"))
+		expect(box).toHaveValue("Pace heavy week")
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "Pace heavy week, Ace on End" } })
+		fireEvent.blur(box)
+		await waitFor(() => expect(weekCalls).toHaveLength(2))
+		expect(weekCalls[1]).toEqual({
+			method: "PUT",
+			week: "2026-12-07",
+			row: { class_name: "Class 6", best_score: 512640, races_won: 5, matches: 5, top_uma: 1, top_score: 43110, ended: "stayed", note: "Pace heavy week, Ace on End" },
+		})
+	})
+})
+
 describe("planned runners", () => {
 	/** Gold Ship planned for the Mile on Pace, aiming at 18,000. */
 	const goldShip: TrialsPlannedRunner = { ...newPlan([], { key: "plan-gold", race: "mile", uma: 2, style: "pace", target_score: 18000 }), updated_at: "2026-12-17T00:00:00Z" }
@@ -929,10 +1205,10 @@ describe("planned runners", () => {
 		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
 		expect(within(bench).getByLabelText("Target evaluation")).toHaveValue("18,000")
 		expect(within(bench).getByText("Team Rank").parentElement).toHaveTextContent("18,000")
-		fireEvent.click(screen.getByRole("button", { name: "New plan" }))
-		const picker = screen.getByRole("dialog", { name: "Mile · New plan" })
+		fireEvent.click(screen.getByRole("button", { name: "Plan an uma" }))
+		const picker = screen.getByRole("dialog", { name: "Mile · Plan an uma" })
 		fireEvent.click(within(picker).getByRole("button", { name: /Smart Falcon/ }))
-		expect(screen.queryByRole("dialog", { name: "Mile · New plan" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("dialog", { name: "Mile · Plan an uma" })).not.toBeInTheDocument()
 		expect(await screen.findByRole("region", { name: "Smart Falcon, planned for Mile" })).toBeInTheDocument()
 		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
 		expect(planPuts[0].key).toMatch(UUID)
@@ -1103,6 +1379,133 @@ describe("planned runners", () => {
 		expect(await within(bench).findByText("Affinity")).toHaveTextContent(/^Affinity35\+$/)
 	})
 
+	it("shows in the parent window what each candidate makes her affinity, and the change", async () => {
+		veterans = [
+			makeVeteran(11, 1, { has_game_data: true }),
+			makeVeteran(12, 3, { has_game_data: true }),
+			// Another Smart Falcon veteran, from parents (1005, 1006) in no group with Gold Ship and her, and no G1.
+			makeVeteran(14, 3, { has_game_data: true }),
+		]
+		const lineage = (cards: [number, number], wins: [number[], number[]]) => ({
+			succession_chara_array: [
+				{ position_id: 10, card_id: cards[0], win_saddle_id_array: wins[0] },
+				{ position_id: 20, card_id: cards[1], win_saddle_id_array: wins[1] },
+			],
+		})
+		gameData = {
+			11: { win_saddle_id_array: [10], ...lineage([100401, 100501], [[10], []]) },
+			12: { win_saddle_id_array: [10, 1], ...lineage([100401, 100601], [[], []]) },
+			14: { win_saddle_id_array: [], ...lineage([100501, 100601], [[], []]) },
+		}
+		const linked: TrialsPlannedRunner = { ...goldShip, parents: [{ position: 1, uma: 1, trained_uma: 11 }, { position: 2, uma: 3, trained_uma: 12 }] }
+		saved = { ...lineup({}), planned_runners: [linked] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		await within(bench).findByText("Affinity")
+		fireEvent.click(within(bench).getByRole("button", { name: "Parent 2: Smart Falcon" }))
+		const parents = screen.getByRole("dialog", { name: "Gold Ship · Parent 2" })
+		// The figure as it stands, then each candidate's: 12 is there now (46, no change shown); 14 has
+		// no trio with 1004 and no G1 in common with the other parent: 35, 11 less.
+		expect(await within(parents).findByText("Affinity", { selector: "p" })).toHaveTextContent("Affinity46△")
+		await waitFor(() => expect(within(parents).getByRole("button", { name: /Smart Falcon\s*Affinity\s*35/ })).toHaveTextContent(/35△-11$/))
+		expect(within(parents).getByRole("button", { name: /Smart Falcon\s*Affinity\s*46/ })).toHaveTextContent(/46△$/)
+		// An outfit's lineage is unknown, so her figure is a floor and no change can be told.
+		fireEvent.click(within(parents).getByRole("tab", { name: /Any uma/ }))
+		expect(within(parents).getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent(/35\+$/)
+	})
+
+	it("filters the parent window's veterans by the game's favorites and finds them by their memo", async () => {
+		veterans = [
+			// A favorite as an API before the icon sends her: the plain mark.
+			makeVeteran(11, 1, { is_locked: true, label: "Mile ace", memo: "Dirt parent" }),
+			makeVeteran(12, 3, { is_locked: false, favorite_icon: null, memo: "Spare" }),
+			makeVeteran(13, 1, { is_locked: true, favorite_icon: 13 }),
+		]
+		// Her record, so her row can show what she makes the affinity (no G1s, no lineage on file).
+		gameData = { 12: { win_saddle_id_array: [] } }
+		saved = { ...lineup({}), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		fireEvent.click(within(bench).getByRole("button", { name: "Add parent 1" }))
+		const parents = screen.getByRole("dialog", { name: "Gold Ship · Parent 1" })
+		// Her label and the game's memo, both.
+		expect(within(parents).getByRole("button", { name: /Oguri Cap.*Favorite.*Mile ace · Dirt parent/ })).toBeInTheDocument()
+		expect(within(parents).getAllByRole("button", { name: /Oguri Cap|Smart Falcon/ })).toHaveLength(3)
+		// Each favorite's mark: her own icon (asset 13, a file named by the number), else the plain
+		// lock from an API that sends none; a veteran that is no favorite has neither.
+		const icons = within(parents).getAllByRole("img", { name: "Favorite" })
+		expect(icons).toHaveLength(1)
+		expect(icons[0]).toHaveAttribute("src", "/team-trials/favorite/13.webp")
+		expect(within(parents).getAllByText("Favorite", { selector: ".sr-only" })).toHaveLength(1)
+		expect(within(parents).getByRole("button", { name: /Smart Falcon/ })).not.toHaveTextContent("Favorite")
+		fireEvent.click(within(parents).getByRole("button", { name: "Favorites" }))
+		expect(within(parents).getAllByRole("button", { name: /Oguri Cap|Smart Falcon/ })).toHaveLength(2)
+		expect(within(parents).queryByRole("button", { name: /Smart Falcon/ })).not.toBeInTheDocument()
+		fireEvent.click(within(parents).getByRole("button", { name: "Favorites" }))
+		fireEvent.change(within(parents).getByRole("searchbox"), { target: { value: "spare" } })
+		expect(within(parents).getAllByRole("button", { name: /Oguri Cap|Smart Falcon/ })).toHaveLength(1)
+		expect(within(parents).getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent("Spare")
+		// An empty place: each candidate has a figure, the bar none (nothing there to change from).
+		await within(parents).findByRole("button", { name: /Smart Falcon.*Spare.*Affinity/ })
+		expect(within(parents).queryByText("Affinity", { selector: "p" })).not.toBeInTheDocument()
+	})
+
+	it("reads every linked parent and a Stronger runner's veteran in one request", async () => {
+		// Gold Ship's plan links two parents (veterans 11 and 12). Smart Falcon's veteran (13) holds the Mile's
+		// Ace slot and is retrained on a plan with parents, so her own record is read for her lineage.
+		veterans = [makeVeteran(11, 1), makeVeteran(12, 3), makeVeteran(13, 3, { rank_score: 9000 })]
+		const lineage = (cards: [number, number], wins: [number[], number[]]) => ({
+			succession_chara_array: [
+				{ position_id: 10, card_id: cards[0], win_saddle_id_array: wins[0] },
+				{ position_id: 20, card_id: cards[1], win_saddle_id_array: wins[1] },
+			],
+		})
+		gameData = {
+			11: { win_saddle_id_array: [10], ...lineage([100401, 100501], [[10], []]) },
+			12: { win_saddle_id_array: [10, 1], ...lineage([100401, 100601], [[], []]) },
+			13: lineage([100101, 100701], [[], []]),
+		}
+		const linked: TrialsPlannedRunner = { ...goldShip, parents: [{ position: 1, uma: 1, trained_uma: 11 }, { position: 2, uma: 3, trained_uma: 12 }] }
+		const retrain: TrialsPlannedRunner = {
+			...newPlan([], { key: "plan-retrain", race: "mile", uma: 3, style: "pace", target_score: 10000 }),
+			updated_at: "2026-12-17T00:00:00Z",
+			parents: [{ position: 1, uma: 1, trained_uma: null, sparks: [] }, { position: 2, uma: 2, trained_uma: null, sparks: [] }],
+		}
+		saved = {
+			...lineup({ mile: [newSlot(3, "pace", 13), null, null] }),
+			goal: {
+				kind: "goal",
+				updated_at: "2026-12-14T00:00:00Z",
+				races: { ...emptyRaces(), mile: [{ ...newSlot(3, "pace", 13), retrain: true, planned_runner: "plan-retrain" }, null, null] },
+			},
+			planned_runners: [linked, retrain],
+		}
+		show("/app/team-trials?race=mile")
+		// Her column is open, so its own readers of 11 and 12 (her parents' stars, her affinity) and the Ace
+		// slot's reader of 13 are asking too. Both parents' records are in once her affinity has its mark.
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		expect(await within(bench).findByText("Affinity")).toHaveTextContent("Affinity46△")
+		await wait(50)
+		// One request for all three, and never one each.
+		expect(recordRequests).toEqual(["/trained-umas/details?ids=11,12,13"])
+	})
+
+	it("settles each veteran of a shared request on her own: one left out didn't load, one with no game data draws nothing", async () => {
+		veterans = [makeVeteran(11, 1), makeVeteran(12, 2), makeVeteran(13, 3)]
+		// 12 is not listed, so the answer leaves her out (her own route would say 404). 13 came with no game data.
+		gameData = { 11: { support_card_list: [{ position: 1, support_card_id: 30028, limit_break_count: 4 }] }, 13: null }
+		saved = lineup({ mile: [newSlot(1, "pace", 11), newSlot(2, "end", 12), newSlot(3, "pace", 13)] })
+		show("/app/team-trials?race=mile")
+		const ace = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		expect(await within(ace).findByAltText("Kitasan Black (Fire at My Heels), MLB")).toBeInTheDocument()
+		// The line a failed record has always drawn, and nothing left spinning anywhere.
+		expect(await within(screen.getByRole("region", { name: "Mile · Slot 2" })).findByText("Didn't load")).toBeInTheDocument()
+		await waitFor(() => expect(screen.queryAllByText("Loading…")).toHaveLength(0))
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 3" })).queryByRole("heading", { name: "Deck" })).not.toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 3" })).queryByText("Didn't load")).not.toBeInTheDocument()
+		expect(recordRequests).toEqual(["/trained-umas/details?ids=11,12,13"])
+	})
+
 	it("opens a borrowed parent's spark window when the spark list didn't load, and says so", async () => {
 		sparksDown = true
 		const borrowed: TrialsPlannedRunner = { ...goldShip, parents: [{ position: 2, uma: 3, trained_uma: null }] }
@@ -1165,7 +1568,99 @@ describe("planned runners", () => {
 		expect(puts[0].races.mile[0]).toEqual({ uma: 1, style: "pace", trained_uma: 11, target_score: null, retrain: true, planned_runner: key })
 	})
 
-	it("won't delete a plan the other lineup holds, and deletes one nobody holds after a second press", async () => {
+	it("makes a trained plan the active runner on both lineups in one press, and her plan moves to the bench", async () => {
+		// Gold Ship was planned for Mile 1 on the Goal; the Current lineup runs Oguri Cap there. Two of her
+		// veterans now: the newest first, as the Collection lists them.
+		veterans = [
+			makeVeteran(22, 2, { rank_score: 21000, label: "New Ship", trained_at: "2026-12-19T00:00:00Z" }),
+			makeVeteran(21, 2, { rank_score: 15000, label: "Old Ship", trained_at: "2026-11-01T00:00:00Z" }),
+			makeVeteran(11, 1, { rank_score: 17000 }),
+		]
+		saved = {
+			...lineup({ mile: [newSlot(1, "pace", 11), null, null] }),
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [planSlot(goldShip), null, null] } },
+			planned_runners: [goldShip],
+		}
+		show()
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Gold Ship, Pace" }))
+		fireEvent.click(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
+		const window = screen.getByRole("dialog", { name: "Gold Ship · Make active" })
+		// Only her own outfit's veterans, newest first.
+		const rows = within(window).getAllByRole("button", { name: /Ship/ })
+		expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("New Ship"), expect.stringContaining("Old Ship")])
+		expect(within(window).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
+		fireEvent.click(rows[0])
+		expect(screen.queryByRole("dialog", { name: "Gold Ship · Make active" })).not.toBeInTheDocument()
+		await waitFor(() => expect(puts).toHaveLength(2), { timeout: 4000 })
+		const slot = { uma: 2, style: "pace", trained_uma: 22, target_score: null, retrain: false, planned_runner: null }
+		expect(Object.fromEntries(puts.map((put) => [put.kind, put.races.mile[0]]))).toEqual({ current: slot, goal: slot })
+		// Her plan is kept, now on no slot: the bench shows her, and nothing deleted her.
+		expect(screen.getByRole("region", { name: "Gold Ship, planned for Mile" })).toBeInTheDocument()
+		expect(writes.filter((write) => write.startsWith("delete"))).toEqual([])
+		// A runner now: her evaluation is under her name on her own column.
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).queryByRole("button", { name: "Make active" })).not.toBeInTheDocument()
+	})
+
+	it("links to the Collection, started on her outfit, when the veteran she became isn't there yet", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 17000 })]
+		saved = { ...lineup({ mile: [planSlot(goldShip), null, null] }), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		fireEvent.click(within(await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
+		const window = screen.getByRole("dialog", { name: "Gold Ship · Make active" })
+		expect(within(window).getByText("None in your Collection")).toBeInTheDocument()
+		// Veterans are added in the Collection only: a link there, never a form here.
+		expect(within(window).getByRole("link", { name: "Add her in your Collection" })).toHaveAttribute("href", "/app/collection?uma=2")
+		expect(screen.queryByRole("dialog", { name: "Add a veteran" })).not.toBeInTheDocument()
+	})
+
+	it("from the Current lineup, links her there and leaves a Goal that put someone else in her place unwritten", async () => {
+		veterans = [makeVeteran(22, 2, { rank_score: 21000 }), makeVeteran(11, 1, { rank_score: 17000 })]
+		saved = {
+			...lineup({ mile: [planSlot(goldShip), null, null] }),
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [newSlot(1, "pace", 11), null, null] } },
+			planned_runners: [goldShip],
+		}
+		show("/app/team-trials?race=mile")
+		fireEvent.click(within(await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Gold Ship · Make active" })).getByRole("button", { name: /Gold Ship/ }))
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0]).toEqual({ kind: "current", races: expect.objectContaining({ mile: [{ uma: 2, style: "pace", trained_uma: 22, target_score: null, retrain: false, planned_runner: null }, null, null] }) })
+	})
+
+	it("offers Make active on a stronger runner on the Goal, never on a plain veteran", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 17000 }), makeVeteran(12, 1, { rank_score: 20000 })]
+		saved = {
+			...lineup({ mile: [newSlot(1, "pace", 11), newSlot(2, "end"), null] }),
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [{ ...newSlot(1, "pace", 11), retrain: true, target_score: 19000 }, null, null] } },
+		}
+		show("/app/team-trials?race=mile")
+		// The Current lineup: her veteran as she is has no Make active; the plan beside her does.
+		expect(within(await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })).queryByRole("button", { name: "Make active" })).not.toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 2" })).getByRole("button", { name: "Make active" })).toBeInTheDocument()
+		fireEvent.click(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
+		// The veteran she was retrained from is not who she became.
+		const window = screen.getByRole("dialog", { name: "Oguri Cap · Make active" })
+		expect(within(window).getAllByRole("button", { name: /Oguri Cap/ })).toHaveLength(1)
+		expect(within(window).getByText("20,000")).toBeInTheDocument()
+	})
+
+	it("says a stronger runner has no other veteran yet when her old self is her only one", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 17000 })]
+		saved = {
+			...lineup({ mile: [newSlot(1, "pace", 11), null, null] }),
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [{ ...newSlot(1, "pace", 11), retrain: true, target_score: 19000 }, null, null] } },
+		}
+		show("/app/team-trials?race=mile")
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
+		const window = screen.getByRole("dialog", { name: "Oguri Cap · Make active" })
+		expect(within(window).getByText("No other veteran of her yet")).toBeInTheDocument()
+		expect(within(window).queryByText("None in your Collection")).not.toBeInTheDocument()
+	})
+
+	it("deletes a plan no lineup holds after a second press in her column", async () => {
 		const falcon = { ...goldShip, key: "plan-falcon", uma: 3, order: 1 }
 		veterans = [makeVeteran(11, 1)]
 		saved = {
@@ -1176,13 +1671,59 @@ describe("planned runners", () => {
 		show()
 		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
-		const held = screen.getByRole("region", { name: "Gold Ship, planned for Mile" })
-		expect(within(held).getByText("On your current lineup")).toBeInTheDocument()
-		expect(within(held).getByRole("button", { name: "Delete" })).toBeDisabled()
 		const free = screen.getByRole("region", { name: "Smart Falcon, planned for Mile" })
 		fireEvent.click(within(free).getByRole("button", { name: "Delete" }))
+		// Asked in her foot, no window: nothing else changes.
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 		fireEvent.click(within(free).getByRole("button", { name: "Yes, delete" }))
 		expect(screen.queryByRole("region", { name: "Smart Falcon, planned for Mile" })).not.toBeInTheDocument()
 		await waitFor(() => expect(writes).toEqual(["delete plan-falcon"]), { timeout: 4000 })
+	})
+
+	it("from the Current lineup, asks first, then takes a plan off the Goal and deletes her in one save", async () => {
+		// A match file put Oguri Cap in Mile on the Current lineup; the Goal still runs Gold Ship's plan beside her.
+		veterans = [makeVeteran(11, 1)]
+		saved = {
+			current: lineup({ mile: [newSlot(1, "pace", 11), null, null] }).current,
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [newSlot(1, "pace", 11), planSlot(goldShip), null] } },
+			planned_runners: [goldShip],
+		}
+		show("/app/team-trials?race=mile")
+		const held = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		// The old chip is gone: Delete works, and its question says where she is.
+		expect(within(held).queryByText("On your goal lineup")).not.toBeInTheDocument()
+		fireEvent.click(within(held).getByRole("button", { name: "Delete" }))
+		let ask = screen.getByRole("dialog", { name: "Gold Ship · Delete" })
+		expect(within(ask).getByText("She's on your goal lineup. Delete the plan and take her off it?")).toBeInTheDocument()
+		// Cancel keeps everything.
+		fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }))
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		fireEvent.click(within(held).getByRole("button", { name: "Delete" }))
+		ask = screen.getByRole("dialog", { name: "Gold Ship · Delete" })
+		fireEvent.click(within(ask).getByRole("button", { name: "Delete" }))
+		expect(screen.queryByRole("region", { name: "Gold Ship, planned for Mile" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		// The Goal first, then the delete (the server refuses one a saved slot still holds); the Current lineup is not written.
+		await waitFor(() => expect(writes).toEqual(["lineup goal", "delete plan-gold"]), { timeout: 4000 })
+		expect(puts[0].races.mile).toEqual([newSlot(1, "pace", 11), null, null])
+		expect(puts[0].races.sprint).toEqual([null, null, null])
+	})
+
+	it("from the Goal, takes a plan off the Current lineup the same way", async () => {
+		veterans = [makeVeteran(11, 1)]
+		saved = {
+			current: lineup({ mile: [planSlot(goldShip), null, null] }).current,
+			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [newSlot(1, "pace", 11), null, null] } },
+			planned_runners: [goldShip],
+		}
+		show()
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
+		fireEvent.click(within(screen.getByRole("region", { name: "Gold Ship, planned for Mile" })).getByRole("button", { name: "Delete" }))
+		const ask = screen.getByRole("dialog", { name: "Gold Ship · Delete" })
+		expect(within(ask).getByText("She's on your current lineup. Delete the plan and take her off it?")).toBeInTheDocument()
+		fireEvent.click(within(ask).getByRole("button", { name: "Delete" }))
+		await waitFor(() => expect(writes).toEqual(["lineup current", "delete plan-gold"]), { timeout: 4000 })
+		expect(puts).toEqual([{ kind: "current", races: expect.objectContaining({ mile: [null, null, null] }) }])
 	})
 })

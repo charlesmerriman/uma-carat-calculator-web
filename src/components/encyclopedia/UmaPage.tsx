@@ -50,7 +50,7 @@ const COST_VIEWS: { value: CostView; label: string }[] = [{ value: "yours", labe
 /** The highest awakening level every outfit has; JP's 6 and 7 came later. */
 const BASE_TOP_LEVEL = 5
 
-/** What unlocks an evolution, under its row (Daptrius, 2026-11-13). Nothing for any other skill. */
+/** What unlocks an evolution, under its row (the team, 2026-11-13). Nothing for any other skill. */
 function unlockList(skill: PageSkill) {
 	return (skill.conditions ?? []).length > 0 ? <UnlockConditions conditions={skill.conditions ?? []} /> : null
 }
@@ -263,7 +263,7 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 				<div className="enc-two">
 					<Section id="aptitudes" title="Aptitudes" admin={gameFiles} aside={<span className="enc-section__key">A or better is highlighted</span>}>
 						{/* No "from the JP game" note under these or the stats: the page's JP tag
-						    already says it (Daptrius, 2026-11-13). */}
+						    already says it (the team, 2026-11-13). */}
 						<AptitudeGrid apt={uma.apt} />
 					</Section>
 					{hasStats && (
@@ -272,7 +272,7 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 								stars={uma.star_stats}
 								growth={uma.growth}
 								// Opens at the stars the player has her at, from their Collection
-								// (Daptrius, board, 2026-11-17); else at her starting stars.
+								// (team board, 2026-11-17); else at her starting stars.
 								initialStar={owned.umas.get(uma.id) ?? uma.rarity}
 							/>
 					)}

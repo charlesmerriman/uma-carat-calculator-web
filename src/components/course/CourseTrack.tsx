@@ -10,7 +10,7 @@
  * track (the warm glow over it is gone, Henry 2026-11-06), hills
  * as brackets beside the track (never dashed outlines; Henry, 2026-11-01),
  * and words in callouts beside the track, one per spot listing each lap's
- * metres, with Daptrius's icons. A course over one lap is drawn as rings,
+ * metres, with the team's icons. A course over one lap is drawn as rings,
  * later laps inside or outside per course, blended across two corners
  * (withLapRings).
  *
@@ -65,7 +65,7 @@ const CHIP_GAP_PX = 6
 // drawn 1.55 tracks wide).
 const KERB_HALF = 0.775
 // How much clear air a chip keeps from the kerb's edge, in track widths.
-// Daptrius drew his maps with no label within one track width of the track;
+// The team's maps were drawn with no label within one track width of the track;
 // Henry asked for one and a half (2026-11-06), the final straight's chip
 // especially, which sat on the track's edge.
 const CHIP_CLEAR_TRACKS = 1.5
@@ -141,9 +141,9 @@ function frameAt(shape: Shape, metre: number, distance: number) {
 
 /**
  * How far to turn a corner or straight icon so it points the way the race
- * runs at `metre` (Daptrius, 2026-11-04). The heading is the tangent's angle
+ * runs at `metre` (the team, 2026-11-04). The heading is the tangent's angle
  * in screen axes (y down, so positive is clockwise, the same sense as CSS's
- * rotate), snapped to 22.5 degrees: his idea, and it keeps a near-flat
+ * rotate), snapped to 22.5 degrees: the team's idea, and it keeps a near-flat
  * straight's arrow flat instead of tilted a degree or two. The base offset
  * lines the icon's own heading up with 0 degrees: the straights already point
  * right, and the corner arrows start heading up (-90), so they take +90.
@@ -267,8 +267,8 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	showWords?: boolean
 	/**
 	 * What the track's surface is coloured by: the four race phases, or the
-	 * corners and straights in the strip's Course row colours (Daptrius,
-	 * 2026-11-06: "to clearly show when and where corners and straights are").
+	 * corners and straights in the strip's Course row colours (the team,
+	 * 2026-11-06: so a player sees where each corner and straight runs).
 	 */
 	colours?: TrackColours
 	className?: string
@@ -310,7 +310,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		// Ring spacing, in track widths. It used to be a share of the course's
 		// size (4.5%), which on a phone, whose track is drawn thicker, was less
 		// than the track's own width with its kerb: later laps ran over earlier
-		// ones (Daptrius, 2026-11-06: Hanshin and Kyoto "overlap with themselves").
+		// ones (a tester, 2026-11-06: Hanshin's and Kyoto's laps overlapped).
 		const shape = withLapRings(baseShape, course, track * RING_GAP_TRACKS)
 		const bounds = shapeBounds(shape)
 		const box = { x: bounds.minX - pad.x, y: bounds.minY - pad.top, width: bounds.width + 2 * pad.x, height: bounds.height + pad.top + pad.bottom }
@@ -423,14 +423,14 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		})
 	}
 	// A corner's and a straight's callout points at where it STARTS, the metre
-	// it names, like every other callout (Daptrius, 2026-11-03).
+	// it names, like every other callout (the team, 2026-11-03).
 	const cornerIcon: CourseIconName = course.direction === "right" ? "cornerRight" : "cornerLeft"
 	// One chip per corner SPOT, with each lap's metres: the same number on the
 	// same ground. The number alone isn't enough: Nakayama 2500 starts on a
 	// chute that joins corner 3 partway round, so its first "corner 3" (100 m)
 	// and the next lap's (1,700 m) start in different places, and one chip
-	// pointing at the chute left lap two's corner 3 unmarked (Daptrius,
-	// 2026-11-06: "it's unclear where the corner is").
+	// pointing at the chute left lap two's corner 3 unmarked (a tester,
+	// 2026-11-06: the corner's place was unclear).
 	const cornerSpots: { number: number; starts: number[]; base: [number, number] }[] = []
 	for (const corner of [...course.corners].sort((a, b) => a.start - b.start)) {
 		const base = PB(corner.start)
@@ -453,7 +453,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	}
 	const straight = finalStraight(course)
 	// Every other straight: one callout per spot with each lap's start metres,
-	// like the corners (Daptrius's render). Not the one leaving the gate: the
+	// like the corners (the team's render). Not the one leaving the gate: the
 	// Start callout is already there.
 	const straightSpots: { at: number[]; base: [number, number] }[] = []
 	for (const part of [...course.straights].sort((a, b) => a.start - b.start)) {
@@ -501,7 +501,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	}
 	// No callout where the ground changes (Tokyo dirt 1600 starts on turf): the
 	// race counts as its own surface from the gate, and "Dirt from here" made
-	// players doubt which aptitude it needs (Daptrius, 2026-11-09).
+	// players doubt which aptitude it needs (a tester, 2026-11-09).
 	// Halfway and Position keep ends keep their callouts (owner, 2026-11-03), quietly.
 	for (const marker of facts.markers) {
 		if (marker.kind === "spurt-start") continue

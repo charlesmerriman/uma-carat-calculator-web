@@ -682,7 +682,7 @@ function StyleColumn({ guide, styles, style, onStyleChange, budget, onBudget, ev
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			{/* Pinned under the View tabs while this style's column scrolls by
-			    (Daptrius, 2026-10-22). The opaque strip behind the tabs' own
+			    (the team, 2026-10-22). The opaque strip behind the tabs' own
 			    see-through box keeps the page from showing through it. With room
 			    (pvp.css, "Jump links"), the style's chapters are links beside it. */}
 			<div className="pvp-stylerow sticky top-(--pvp-below-tabs,0px) z-10 -mt-1 bg-gray-900 pt-1" style={chapterColour}>

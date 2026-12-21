@@ -11,7 +11,17 @@
  *   Skill x16                  8,000
  *   Strong Start               1,000
  *   Good Positioning, twice    2,000
- *   on offer                  18,300   (and the Ace's own points count 10% more)
+ *
+ * The site counts the skills only (the team, 2026-12-19): `total` is 15,300
+ * here, and that is her "If all activate" (`ifAllActivate`) in ANY slot, the
+ * Ace's included. The Ace's 10% (1,530) is a bonus like the match's others:
+ * `offerBonuses` takes it on the same 15,300, and the race page lists it under
+ * "With bonuses" (2026-12-20, a revision to web #696: base figures then read
+ * the same way in every column, and the Ace's share is counted on the base
+ * the way every other bonus is). Whether the start and position lines count
+ * is ONE switch below, and every figure that reads an offer (the race page's
+ * "Base score", the picker's order and its "on offer here", the Compare
+ * window) follows it through `total`.
  *
  * WHERE THE NUMBERS COME FROM. Every figure is a row of the game's score
  * table, which arrives from the API (`rules.scores`), never a constant here.
@@ -137,15 +147,64 @@ export interface SlotOffer {
 	owned: number
 	/** Her counted skills' points, if all of them fire. */
 	skillPoints: number
+	/** The start and position lines every runner can take, counted in `total` only when the switch below says. */
 	start: number
 	position: number
-	/** `skillPoints` plus the start and position lines, before her placing and before the Ace's bonus. */
+	/** What every figure reads (`baseScore`): `skillPoints`, plus the start and position lines when the switch says; before her placing and every bonus, the Ace's included. */
 	total: number
 	/** Counted, and needs the right day: names. */
 	day: string[]
 	/** Cannot fire in this slot: left out of every figure above. */
 	locked: LockedSkill[]
 	lockedPoints: number
+}
+
+/**
+ * THE ONE SWITCH for what an offer counts (the team, 2026-12-19;
+ * notes/team-trials-plan-3.md, item 12): Strong Start and Good Positioning
+ * are no longer listed on the race page, and while this is false they leave
+ * every total too, so a total adds up exactly what is listed, and the Ace's
+ * 10% and every bonus are taken on her skills alone. The team confirmed it on
+ * 2026-12-20 (they leave the total); true would put them
+ * back in every total (and under the Ace's share) without listing them.
+ *
+ * `slotOffer` applies it once, to `total`, and everything reads `total`
+ * (one figure everywhere, decided 2026-12-20), so the race page, the picker
+ * and the Compare window never disagree about one runner. The Score check's
+ * "What scores in a race" table still lists both lines: it describes the
+ * game, not her offer.
+ */
+const BASE_SCORE_COUNTS_START_AND_POSITION = false
+
+/** An offer's total: her counted skills, and the start and position lines when the switch above says (the parameter is for its test). */
+export function baseScore(offer: Pick<SlotOffer, "skillPoints" | "start" | "position">, withStartAndPosition = BASE_SCORE_COUNTS_START_AND_POSITION): number {
+	return offer.skillPoints + (withStartAndPosition ? offer.start + offer.position : 0)
+}
+
+/**
+ * "If all activate": her base with every counted skill activating, before ANY
+ * bonus, the Ace's 10% included: the same figure whichever slot she is in, so
+ * two runners' base figures compare directly. The one figure the race page's
+ * gold band, the picker's "on offer here" and the Compare window all show,
+ * read through here so none of them decides alone what it holds. The Ace's
+ * share is `offerBonuses().ace`, listed and added under "With bonuses".
+ */
+export function ifAllActivate(offer: Pick<SlotOffer, "total">): number {
+	return offer.total
+}
+
+/**
+ * Her gold skills and her evolved ones as ONE line (the team: one line for
+ * both, with a footnote for the one or two evolved skills, no row of their
+ * own). An evolved skill is a gold one trained further, and the game's table
+ * prices both at 1,200 today, so the line reads "6 × 1,200". `each` is that
+ * one price, or null when the table prices the two apart (the line then
+ * names both); `points` adds each at its own price either way.
+ */
+export function goldLine(offer: SlotOffer): { count: number; evolved: number; points: number; each: number | null } {
+	const { gold, evolved, each } = offer
+	const one = gold === 0 ? each.evolved : evolved === 0 || each.gold === each.evolved ? each.gold : null
+	return { count: gold + evolved, evolved, points: gold * each.gold + evolved * each.evolved, each: one }
 }
 
 export function slotOffer(
@@ -184,7 +243,7 @@ export function slotOffer(
 		offer.counted += 1
 		offer.skillPoints += points
 	}
-	offer.total = offer.skillPoints + start + position
+	offer.total = baseScore(offer)
 	return offer
 }
 
@@ -211,7 +270,7 @@ export function slotOffer(
  * Streak bonuses (2% to 5%) are left out: they depend on the order of a
  * match's wins.
  *
- * Worked example, Daptrius's Ace from the release screenshot (19,200 base,
+ * Worked example, a tester's Ace from the release screenshot (19,200 base,
  * support 2941, Team Rank 323,170):
  *
  *   base                     19,200

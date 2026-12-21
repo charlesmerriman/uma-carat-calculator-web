@@ -1,6 +1,6 @@
 /**
  * The Encyclopedia screen's header: its title, and Umas, Support cards and
- * Skills as tabs, pinned as a slim bar under the navbar while a list scrolls (Daptrius, board "Encyclopedia sticky nav",
+ * Skills as tabs, pinned as a slim bar under the navbar while a list scrolls (team board "Encyclopedia sticky nav",
  * 2026-11-25). Names only, no counts (the owner dropped them the same day).
  *
  * The header is the shared ScreenHeader (components/ScreenHeader.tsx), as the

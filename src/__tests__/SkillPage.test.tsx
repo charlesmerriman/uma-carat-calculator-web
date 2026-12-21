@@ -199,7 +199,7 @@ describe("keepCard", () => {
 		expect(keepCard({ rarity: null }, "sr")).toBe(true)
 	})
 })
-describe("SkillPage, Daptrius's batch of 2026-11-17", () => {
+describe("SkillPage, the team's batch of 2026-11-17", () => {
 	const slot = (text: string) => ({
 		after: { all: [], any: [] }, when: { all: [{ text, raw: false }], any: [] },
 		effects: [{ text: "Velocity +0.15", raw: false }], duration: null, cooldown: null,

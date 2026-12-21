@@ -56,7 +56,7 @@
 	     left, the pages at the right on the rule, one line each. It scrolls
 	     away, and the compact bar (.enc-pin) pins in its place: the same tabs
 	     a size down, right-aligned in the same column, so they shrink toward
-	     the same right edge instead of spreading out (Daptrius, 2026-12-08).
+	     the same right edge instead of spreading out (the team, 2026-12-08).
 
 	   ONE TAB (.enc-tab) IN ALL THREE ROWS: an icon, a name, a chip for a badge
 	   where the row has room. Every tab is at full strength (nothing is dimmed
@@ -291,7 +291,7 @@
 
 	/* ---- The pinned finder (Toolbar's `pinned`, the three lists) -----------
 	   The search box, the count and a Filters button, pinned under the
-	   screen's bar (ScreenHeader) while a list scrolls (Daptrius, board
+	   screen's bar (ScreenHeader) while a list scrolls (team board
 	   "Encyclopedia sticky nav", 2026-11-25). Its top is the screen bar's
 	   own offset plus the bar: the navbar's measured height and the phone's
 	   wordmark row where the document scrolls, the scroller's top in the
@@ -437,11 +437,11 @@
 		color: var(--color-gray-200);
 		white-space: nowrap;
 	}
-	/* One filter per row at every width (Daptrius, 2026-11-13): side by side,
+	/* One filter per row at every width (the team, 2026-11-13): side by side,
 	   a sub-filter appearing (Debuff's kinds) shoved "Where" sideways.
 	   The rows share one grid, so every row's chips start at the same left
-	   edge whatever its label's length (Daptrius, 2026-11-17: "left aligned
-	   rather than shifting back and forth"). Each row is a subgrid of it. On a
+	   edge whatever its label's length (the team, 2026-11-17: aligned on the
+	   left, never shifting about). Each row is a subgrid of it. On a
 	   phone the grid has one column and the label sits above its chips. */
 	.enc-filters {
 		display: grid;
@@ -513,7 +513,7 @@
 	}
 	/* A filter's chips wrap onto a second line at every width. Until
 	   2026-11-13 a phone scrolled them sideways, which hid choices off the
-	   edge (Daptrius: "this should be minimized as much as possible"). */
+	   edge (the team wanted as little of that as possible). */
 	.enc-filter__chips {
 		display: flex;
 		flex-wrap: wrap;
@@ -594,7 +594,7 @@
 
 	/* The uma list's aptitude rows: every chip one width, so Distance's and
 	   Style's four columns line up as a grid under Surface's two
-	   (Daptrius, 2026-11-17). */
+	   (the team, 2026-11-17). */
 	.enc-filter__chips--even > .enc-chip {
 		justify-content: center;
 		width: 4.25rem;
@@ -1190,7 +1190,7 @@
 		}
 		/* Sized to fit between the art's column and the right edge, whole: a
 		   long name at a fixed 8rem ran left under the colour field and lost
-		   its first characters (Daptrius, board "The Japanese Names Background
+		   its first characters (team board "The Japanese Names Background
 		   Text", 2026-11-17). A Japanese character is about 1em wide, so the
 		   room over the character count (`--chars`, pieces.tsx) is the size,
 		   never above 6rem. The hero is the container the 100cqw reads. */
@@ -1554,7 +1554,7 @@
 	}
 	/* Four to a row whenever the box has room for "Medium" and its letter
 	   four times over, else two. A viewport query sent every phone to 2x2, even
-	   with room to spare (Daptrius, 2026-11-13). 25rem is where "Medium" stops
+	   with room to spare (a tester, 2026-11-13). 25rem is where "Medium" stops
 	   being cut: at 21rem and 23rem a 390px and a 430px phone went to four and
 	   showed "Me..." (seen in the 2026-11-13 feature log's phone shots). */
 	.enc-apt__cells {
@@ -1640,7 +1640,7 @@
 	   scaled to the tallest stat on show, and Growth by name (the owner,
 	   2026-11-17: "sectioned off from each other", "the growth shouldn't be
 	   taken out"). On a phone the five sit in one row, each box only the
-	   game's icon, the number and its growth (Daptrius, board "Mobile Uma
+	   game's icon, the number and its growth (team board "Mobile Uma
 	   Stats", 2026-11-17: a row per stat took a screen for five numbers). */
 
 	.enc-stats {
@@ -2690,7 +2690,7 @@
 	   On a phone, one track from her debut to the end of her senior year: a
 	   post per goal, the year named once over its first goal, a chequered
 	   flag after the last. From 48rem, a track per year side by side
-	   (Daptrius, board "Desktop Career Objectives", 2026-11-17: the single
+	   (team board "Desktop Career Objectives", 2026-11-17: the single
 	   track wrapped to two rows for most characters). The markup is the same
 	   for both, a list per year (CareerObjectives.tsx). A race she must win is
 	   a gold post; a goal that isn't one race (fans, placings) is a diamond.

@@ -1,7 +1,7 @@
 /**
  * Dragging on My team: a support card from the docked Guide picks panel into a
  * slot, or from one slot to another; and an uma from Guide picks onto a spot
- * (Daptrius, 2026-11-04). The picker stays the keyboard's way in, so this has
+ * (the team, 2026-11-04). The picker stays the keyboard's way in, so this has
  * no keyboard sensor. What a drop does is utils/pvpTeams.ts `dropCard` /
  * `dropUma`; this file only reports where something landed.
  *

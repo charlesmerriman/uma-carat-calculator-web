@@ -12,8 +12,10 @@
  *
  * With the board's "Match averages" switch on, the row says instead what
  * she scored here on average over the account's stored matches, as one line
- * of a receipt: how many matches on the left ("4 matches"), her average on the
- * right ("49,750"), so the column's averages and the sum in its foot share one
+ * of a receipt: what the figure is on the left ("4 match average", the team's
+ * wording of 2026-12-19, since a bare "4 matches" didn't say it was an
+ * average), her average on the right ("49,750"), so the column's averages and
+ * the sum in its foot share one
  * right edge (TrialsBoard.tsx, teamTrials.css "Match averages: the receipt").
  * A runner with no matches reads "No matches" with nothing on the right. The
  * figures come in as `average`, looked up by the planner; the slot only draws
@@ -111,7 +113,7 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, chang
 					<span className="g-figrow" data-average="">
 						{average ? (
 							<>
-								<small>{average.matches === 1 ? "1 match" : `${average.matches} matches`}</small>
+								<small>{average.matches} match average</small>
 								<b>{formatPoints(average.average)}</b>
 							</>
 						) : (

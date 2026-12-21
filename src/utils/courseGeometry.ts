@@ -14,7 +14,7 @@
  */
 import type { RaceCourse } from "../types"
 
-/** The race's fixed fractions. Backed by Daptrius's renders and GameTora (the plan, "Backed now"). */
+/** The race's fixed fractions. Backed by the team's renders and GameTora (the plan, "Backed now"). */
 export interface RaceGeometry {
 	/** Where Mid-race, Late-race and the final sixth start, as fractions of the distance. */
 	phaseStarts: readonly [number, number, number]
@@ -107,9 +107,9 @@ export function phaseStarts(distance: number, geometry: RaceGeometry = GAME_GEOM
 
 /**
  * The four phases. Phase 3 (5/6 to the finish, sections 21 to 24) gets its own
- * band (Daptrius, 2026-11-03: the diagrams were "missing phase 3"), named Last
+ * band (the team, 2026-11-03: the diagrams lacked phase 3), named Last
  * spurt (owner, 2026-11-03). The last spurt itself can start at the 2/3 point,
- * section 17 (Daptrius, the same day): that is the "Last spurt" marker.
+ * section 17 (the team, the same day): that is the "Last spurt" marker.
  */
 export function phaseBands(distance: number, geometry: RaceGeometry = GAME_GEOMETRY): CourseSpan[] {
 	const { mid, late, finalSixth } = phaseStarts(distance, geometry)
@@ -176,7 +176,7 @@ export interface TrackPart {
  * The straights and corners in race order, with the gaps the game leaves
  * between them as parts of their own (drawn as gaps, never filled in). The
  * last straight that runs to the finish is the final straight; a corner keeps
- * the game's number, and a -1 reads plain "Corner" (a normal corner, Daptrius,
+ * the game's number, and a -1 reads plain "Corner" (a normal corner, our game-data expert,
  * 2026-11-02, but "-1" means nothing to a player).
  */
 export function trackParts(course: RaceCourse): TrackPart[] {
@@ -278,10 +278,10 @@ export function courseFacts(course: RaceCourse, geometry: RaceGeometry = GAME_GE
 		markers: [
 			{ at: positionKeepEnd(course.distance, geometry), kind: "position-keep-end", label: "Position keep ends" },
 			// Halfway: the point "the second half" and "from half the race" skills
-			// wait for (Daptrius's render's midpoint, owner 2026-11-03).
+			// wait for (the team's render's midpoint, owner 2026-11-03).
 			{ at: course.distance / 2, kind: "midpoint", label: "Halfway" },
 			// Section 17, the 2/3 point, where the last spurt can start
-			// (Daptrius, 2026-11-03).
+			// (the team, 2026-11-03).
 			{ at: late, kind: "spurt-start", label: "Last spurt" },
 		],
 	}
@@ -487,7 +487,7 @@ const RING_TURN_SMOOTHING = 12
 /**
  * A course over one lap with each later lap drawn as its own ring, inside or
  * outside lap one (`later_laps`, chosen per course; owner, 2026-11-02), so
- * the passes don't sit on top of each other. Daptrius's method: the step to
+ * the passes don't sit on top of each other. The team's method: the step to
  * the next ring is blended across the next two corners, so it hides in a bend
  * instead of kinking a straight. `gap` is the distance between rings, in the
  * shape's metres. A one-lap course comes back unchanged.

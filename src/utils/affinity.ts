@@ -11,12 +11,12 @@
  *                 trainee + parent, for each parent;
  *                 trainee + parent + that parent's own parent, for each of
  *                 the four grandparents. A grandparent of the trainee's own
- *                 character scores 0 here (CONFIRMED, Daptrius 2026-12-17;
+ *                 character scores 0 here (CONFIRMED, our game-data expert 2026-12-17;
  *                 her sparks still pass down);
  *                 parent + parent (CONFIRMED, the JP breakdown screen).
  *   shared G1s  3 points for each G1 both of two legacies won (CONFIRMED by
  *               the guide): G1 only, never a G2, G3 or title (CONFIRMED,
- *               Daptrius); each race once however many times or venues
+ *               our game-data expert); each race once however many times or venues
  *               (CONFIRMED: the saddle's `group`). The pairs:
  *                 parent + parent (CONFIRMED by the guide);
  *                 a parent + her own parent, four pairs (CONFIRMED, the
@@ -217,6 +217,43 @@ export function affinityOf(book: AffinityBook, lineage: AffinityLineage, switche
 	const band = bandOf(book, total)
 	const top = book.ranks.at(-1)?.rank ?? band
 	return { total, complete, band, firm: complete || band === top, parts }
+}
+
+// ── One parent changed (the parent picker) ───────────────────────────────────
+
+/**
+ * A parent not picked yet: her character and lineage unknown, so every part
+ * she is in stays unknown and the sum is the other parent's own parts, a
+ * floor. The parent picker reads a candidate this way while the other place
+ * is empty.
+ */
+export const UNKNOWN_PARENT: AffinityParent = { chara: null, wins: null, grandparents: null }
+
+/**
+ * The affinity with `candidate` as the parent at `position` and `other` in
+ * the other place (UNKNOWN_PARENT when it is empty). The parent picker shows
+ * it on each candidate (the team, 2026-12-18, plan-3 item 7).
+ */
+export function affinityWith(
+	book: AffinityBook,
+	trainee: number | null,
+	position: 1 | 2,
+	candidate: AffinityParent,
+	other: AffinityParent
+): Affinity | null {
+	return affinityOf(book, { trainee, parents: position === 1 ? [candidate, other] : [other, candidate] })
+}
+
+/**
+ * How far `next` moves the total from `now`, or null when that can't be told:
+ * only when the two leave the very same parts unknown is the difference of
+ * their known parts the real change (a bare outfit against a veteran, whose
+ * wins are on record, is not). Same lineage shape, so the parts line up.
+ */
+export function affinityChange(now: Affinity, next: Affinity): number | null {
+	if (now.parts.length !== next.parts.length) return null
+	const same = now.parts.every((part, index) => (part.points === null) === (next.parts[index].points === null))
+	return same ? next.total - now.total : null
 }
 
 /** The band a total falls in; past the last band's max, the last band. */

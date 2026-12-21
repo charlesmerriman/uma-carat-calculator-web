@@ -27,7 +27,7 @@ const ALL_UMAS_NAME = "(All)"
  * Uma.trainees() and Uma.pickable()): a trainee's game id, a picture, and not
  * the "(All)" row. A link built from a payload's game id without it opened a
  * "no page" screen for "(All)" on the Timeline, and for a new uma whose art
- * isn't in yet (Daptrius, 2026-12-05). The PvP catalogue's index
+ * isn't in yet (a tester, 2026-12-05). The PvP catalogue's index
  * (hooks/useEncyclopediaHrefs.ts) already holds only these.
  */
 export function umaPageId(uma: { game_id?: number | null; name: string; image?: string | null }): number | null {
@@ -50,8 +50,8 @@ export function parseGameId(raw: string | undefined): number | null {
 }
 
 /**
- * The Encyclopedia screen's tabs: its three lists, by name only (Daptrius,
- * board "Encyclopedia sticky nav", 2026-11-25: "Just name, not numbers").
+ * The Encyclopedia screen's tabs: its three lists, by name only (team
+ * board "Encyclopedia sticky nav", 2026-11-25: names, no counts).
  * Drawn by the shared ScreenHeader
  * (components/encyclopedia/EncyclopediaScreenTabs.tsx) on the three lists.
  */

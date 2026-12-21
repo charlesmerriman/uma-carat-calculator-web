@@ -3,21 +3,28 @@
  * the game's △ ○ ◎ beside it, never the symbol alone (the owner, 2026-12-17:
  * "one ◎ can provide more of a bonus than another ◎").
  *
- * Drawn under the stars her parents pass on, once both parents are picked
- * and the tables and any linked veteran's record are in. A parent picked as a
- * bare outfit (or with typed sparks) has no lineage on the site, so her
- * parts are unknown and the number is what is known so far, with a "+"; the
- * symbol then shows only when more can't change it (the floor is already ◎).
+ * Drawn beside her Parents heading, once both parents are picked and the
+ * tables and any linked veteran's record are in (the team, 2026-12-18:
+ * the change belongs on the main affinity display, not at the
+ * bottom; it sat under the stars her parents pass on until then). A parent
+ * picked as a bare outfit (or with typed sparks) has no lineage on the site,
+ * so her parts are unknown and the number is what is known so far, with a
+ * "+"; the symbol then shows only when more can't change it (the floor is
+ * already ◎).
+ *
+ * The parent window (TrialsPicker's ParentPicker) shows the same figure as it
+ * stands, and on every candidate the figure with her in that place and the
+ * change she makes (hooks/useCandidateAffinity.ts). With the other place empty a
+ * candidate's figure is her own parts, a floor with a "+".
  */
 
 import { useMemo } from "react"
+import { useAffinityParent } from "../../hooks/useCandidateAffinity"
 import { useTeamTrialsAffinity } from "../../services/teamTrialsQueries"
-import { useVeteran } from "../../services/trainedUmaQueries"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import type { TrialsPlannedParent } from "../../types/teamTrials"
-import { AFFINITY_SYMBOLS, affinityOf, affinityParent, type AffinityParent } from "../../utils/affinity"
+import { AFFINITY_SYMBOLS, affinityOf, type Affinity } from "../../utils/affinity"
 import type { TrialsBook } from "../../utils/teamTrialsLineup"
-import { readVeteranGame } from "../../utils/veteranGameData"
 
 export function PlanAffinity({ runner, parents, book }: { runner: CatalogueUma; parents: TrialsPlannedParent[]; book: TrialsBook }) {
 	const both = parents.some((parent) => parent.position === 1) && parents.some((parent) => parent.position === 2)
@@ -30,34 +37,36 @@ export function PlanAffinity({ runner, parents, book }: { runner: CatalogueUma; 
 		[tables.data, first, second, runner.character_id]
 	)
 	if (!both || !affinity) return null
-	const symbol = affinity.firm ? AFFINITY_SYMBOLS[affinity.band] : null
+	return <AffinityLine affinity={affinity} />
+}
+
+/** "Affinity 227 ◎": the column's line, and the parent window's figure as it stands. */
+export function AffinityLine({ affinity }: { affinity: Affinity }) {
 	return (
-		<p className="g-affinity" data-band={symbol ? affinity.band : undefined}>
+		<p className="g-affinity" data-band={affinity.firm ? affinity.band : undefined}>
 			Affinity
-			<b>
-				{affinity.total}
-				{affinity.complete ? "" : "+"}
-			</b>
-			{symbol && <span className="g-affinity__mark">{symbol}</span>}
+			<AffinityFigure affinity={affinity} />
 		</p>
 	)
 }
 
 /**
- * One parent as the sum reads her: her character, and a linked veteran's own
- * wins and parents from her record. Undefined while that record loads (or
- * with no parent), so the line waits rather than showing a floor that jumps.
+ * The number ("+" while it is a floor), the band's mark once it is firm, and
+ * the change a candidate makes when it can be told (affinityChange; 0 is not
+ * shown). `named`: a screen reader hears "Affinity" first, where no word is
+ * drawn beside the figure (a candidate's row).
  */
-function useAffinityParent(parent: TrialsPlannedParent | undefined, book: TrialsBook): AffinityParent | undefined {
-	const veteran = parent?.trained_uma != null ? book.veteransById.get(parent.trained_uma) : undefined
-	const detail = useVeteran(veteran?.has_game_data ? veteran.id : null)
-	const chara = parent ? (book.umasById.get(parent.uma)?.character_id ?? null) : null
-	return useMemo(() => {
-		if (!parent) return undefined
-		if (veteran?.has_game_data) {
-			if (!detail.data) return undefined
-			return affinityParent(chara, readVeteranGame(detail.data.game_data))
-		}
-		return affinityParent(chara, null)
-	}, [parent, veteran?.has_game_data, detail.data, chara])
+export function AffinityFigure({ affinity, change = null, named = false }: { affinity: Affinity; change?: number | null; named?: boolean }) {
+	const symbol = affinity.firm ? AFFINITY_SYMBOLS[affinity.band] : null
+	return (
+		<>
+			{named && <span className="sr-only">Affinity</span>}
+			<b>
+				{affinity.total}
+				{affinity.complete ? "" : "+"}
+			</b>
+			{symbol && <span className="g-affinity__mark">{symbol}</span>}
+			{change != null && change !== 0 && <small className={change > 0 ? "g-up" : "g-down"}>{change > 0 ? `+${change}` : `-${-change}`}</small>}
+		</>
+	)
 }

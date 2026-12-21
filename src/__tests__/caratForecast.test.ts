@@ -147,7 +147,7 @@ describe('buildCaratForecast', () => {
     // runs days 5-10. The engine measures banner 1 AFTER banner 0's spend of
     // 2,000, so its row says 1,000 + 1,000 - 2,000 = 0. So banner 0's pulls
     // come off at day 10, just before banner 1's dot, which then sits on the
-    // line. (Daptrius's report: this used to dip here and spike at day 30.)
+    // line. (A tester's report: this used to dip here and spike at day 30.)
     const forecast = buildCaratForecast({
       projection: fakeProjection,
       walkOrder: [entry(0, 0, 30), entry(1, 5, 10)],

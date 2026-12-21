@@ -15,7 +15,7 @@
  * An empty ticket starts in one tap from a team in My team: a button per
  * team, the one the ticket before ran first ("Use Team 1"); "Pick a team"
  * shows them with their umas. A ticket only ever holds a team (owner,
- * 2026-11-12, Daptrius's ask): "Same three as Ticket 2" is gone. The lineup
+ * 2026-11-12, the team's ask): "Same three as Ticket 2" is gone. The lineup
  * is COPIED into the ticket, so editing the team later never changes what was
  * logged. "Use Team 1 for all of them" (EveryTicketLeft) puts a team on every
  * ticket not raced yet and the Finals at once, replacing what was there, and
@@ -50,7 +50,7 @@ import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Loader2, Repeat, Tras
 import { useAccount } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
-import { usePvpRuns, useRunsSaving, useSaveRun, type RunChange } from "../../services/pvpRunQueries"
+import { usePvpRuns, useRunsSaving, useSaveRun, type RunChange, type SlotChange } from "../../services/pvpRunQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import { statsTitle, veteranText } from "../../utils/veteranGrade"
 import { veteransOf } from "../../utils/trainedUmas"
@@ -83,7 +83,6 @@ import {
 	formatRate,
 	fullyPlaced,
 	isPastDay,
-	lossReasonLabel,
 	lossReasons,
 	nextRaceToPlace,
 	lineupFromTeam,
@@ -272,7 +271,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	const catalogueUmas = useMemo(() => [...(catalogueById?.values() ?? [])], [catalogueById])
 	const saving = useRunsSaving(ref)
 	const [failed, setFailed] = useState(false)
-	const save = useSaveRun(ref, (message) => {
+	const { save, saveMany } = useSaveRun(ref, (message) => {
 		setFailed(true)
 		toast.error(message)
 	})
@@ -303,9 +302,15 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 
 	// Replays: one context for the files and the folder watch (notes/cm-runs-plan-2.md, PRs 5 and 6).
 	const replayContext = useReplayContext(event, calculationConstants, catalogueUmas, veterans, eventTeams)
+	// The folder watch saves a ticket as each race lands; the panel's Save
+	// sends every ticket it fills as one request.
 	const saveReplay = (slot: PvpRunSlot, change: RunChange) => {
 		setFailed(false)
 		save(slot, change)
+	}
+	const saveReplays = (changes: SlotChange[]) => {
+		setFailed(false)
+		saveMany(changes)
 	}
 	const watch = useReplayWatch({
 		// A CM only, and never against runs or a catalogue not loaded yet.
@@ -359,18 +364,19 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 		}
 		save(slot, change)
 	}
-	// One change on many unraced tickets (EveryTicketLeft, DayBulk). Each slot
-	// saves on its own, through the event's one save queue; Undo writes back
-	// what each held, from the runs as they are now.
+	// One change on many unraced tickets (EveryTicketLeft, DayBulk). The slots
+	// go out together as ONE request through the event's save queue, and so
+	// does Undo, which writes back what each held (null: nothing, so it is
+	// cleared), from the runs as they are now.
 	const bulk = (slots: PvpRunSlot[], change: RunChange, message: string) => {
 		setFailed(false)
 		const before = slots.map((slot) => {
 			const run = findRun(runs, slot)
 			return { slot, content: run ? contentOf(run) : null }
 		})
-		for (const slot of slots) save(slot, change)
+		saveMany(slots.map((slot) => ({ slot, change })))
 		toast.success(message, {
-			action: { label: "Undo", onClick: () => before.forEach(({ slot, content }) => save(slot, () => content)) },
+			action: { label: "Undo", onClick: () => saveMany(before.map(({ slot, content }) => ({ slot, change: () => content }))) },
 		})
 	}
 	const bulkTeam = (slots: PvpRunSlot[], choice: LineupChoice, where: string) =>
@@ -414,7 +420,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 					runs={runs}
 					initialRaces={replaySource.from === "watch" ? watch.races : undefined}
 					watch={watch.supported && watch.state === "off" ? { onStart: watch.start } : undefined}
-					onSave={saveReplay}
+					onSave={saveReplays}
 					onSaved={(day) => setTab(day)}
 					onClear={() => setReplaySource({ from: "files", round: replaySource.round + 1 })}
 				/>
@@ -566,7 +572,7 @@ function topChoices(runs: PvpRun[], teams: PvpTeam[], shape: RunShape): LineupCh
  * "Use Team 1 for all of them": one tap puts a team on every ticket not raced
  * yet (unracedSlots: today's and later days', and the Finals), replacing what
  * was there, where it took a tap per ticket, 17 in all. A button per team
- * (Daptrius, 2026-11-05), and Clear once any of them holds a team. Gone once
+ * (the team, 2026-11-05), and Clear once any of them holds a team. Gone once
  * fewer than two tickets are left: a single ticket starts from its own row.
  */
 function EveryTicketLeft({ runs, choices, today, shape, onTeam, onClear }: {
@@ -609,8 +615,8 @@ function EveryTicketLeft({ runs, choices, today, shape, onTeam, onClear }: {
 }
 
 /**
- * One day's tickets in one go (Daptrius, 2026-11-05: "replace all tickets on a
- * specific day"): a team on each ticket of the day not raced yet, or Clear.
+ * One day's tickets in one go (the team, 2026-11-05: fill every ticket of one
+ * day at once): a team on each ticket of the day not raced yet, or Clear.
  * Shown while two or more of the day's tickets are unraced.
  */
 function DayBulk({ day, runs, choices, shape, onTeam, onClear }: {
@@ -979,8 +985,8 @@ function TicketRow({ title, eyebrow, run, choices, open, onOpen, shared, onWrite
 					>
 						Skip
 					</button>
-					{/* A button per team, the one the ticket before ran first (Daptrius,
-					    2026-11-05: "no need to only show team 1"); they wrap on a phone. */}
+					{/* A button per team, the one the ticket before ran first (the team,
+					    2026-11-05: every team, not Team 1 alone); they wrap on a phone. */}
 					<span className="flex w-full flex-wrap gap-1.5 sm:w-auto sm:gap-2">
 						{first && (
 							<button type="button" className={`${PRIMARY_BUTTON} flex-auto sm:flex-none`} onClick={() => start(first)}>
@@ -1380,7 +1386,7 @@ function deviceSwitch(key: string, fallback: boolean): () => [boolean, (on: bool
 const useLogPlaces = deviceSwitch("uma-runs-log-places", false)
 
 /**
- * A League of Heroes' "Log places": on to start (Daptrius, 2026-11-25), since
+ * A League of Heroes' "Log places": on to start (the team, 2026-11-25), since
  * its points come only from places. Its own key, so a CM's choice doesn't carry over.
  */
 const useLohLogPlaces = deviceSwitch("uma-runs-log-places-loh", true)
@@ -2076,7 +2082,7 @@ function TopBody({ run, choices, shared, onWrite }: {
 /**
  * A row with no lineup yet (the Finals, the Top 96): the first choice in one
  * tap, or the whole list as cards. With `everyTeam`, a button per team, the
- * one run last first, as a ticket shows them (Daptrius, board "CM Runs, Finals
+ * one run last first, as a ticket shows them (team board "CM Runs, Finals
  * Team select", 2026-11-17: the Finals offered only the last team). The Top 96
  * keeps one button: its choices are long "Same three as..." lines.
  */
@@ -2523,12 +2529,14 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 												{`Average place ${(placed.total / placed.placed).toFixed(1)} · top 3 in ${placed.top3} of ${placed.placed}`}
 											</div>
 										)}
-										{/* From replays only: the game's reason, per race she lost (mock 04). */}
+										{/* From replays only: the game's reason, per race she lost (mock 04). Only
+										    the reasons with a confirmed label count (utils/pvpRuns.ts), so a
+										    runner whose codes are all unlabelled has no line. */}
 										{(reasons.get(key)?.length ?? 0) > 0 && (
 											<div className="text-[11px] text-gray-400 sm:text-xs">
 												Why she lost:{" "}
 												<span className="font-semibold text-gray-200">
-													{reasons.get(key)?.map(({ code, count }) => `${lossReasonLabel(code)} ${count}`).join(", ")}
+													{reasons.get(key)?.map(({ label, count }) => `${label} ${count}`).join(", ")}
 												</span>
 											</div>
 										)}

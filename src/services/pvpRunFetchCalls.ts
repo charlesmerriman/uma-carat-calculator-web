@@ -46,3 +46,15 @@ export function pvpRunPut(ref: PvpEventRef, slot: PvpRunSlot, content: PvpRunCon
 export function pvpRunDelete(ref: PvpEventRef, slot: PvpRunSlot): Promise<Response> {
 	return fetch(slotPath(ref, slot), { method: "DELETE", headers: jsonHeaders() })
 }
+
+/**
+ * Write or clear many slots in ONE request, all or nothing: what "Use Team 1
+ * for all of them" and its Undo send (up to 30 slots in a League of Heroes,
+ * which used to be 30 requests). Each entry is its slot plus `run`, the same
+ * body pvpRunPut sends, or null to clear the slot. If the server refuses any
+ * of them it saves none.
+ */
+export function pvpRunSlotsPut(ref: PvpEventRef, writes: Array<{ slot: PvpRunSlot; content: PvpRunContent | null }>): Promise<Response> {
+	const slots = writes.map(({ slot, content }) => ({ ...slot, run: content }))
+	return fetch(`${eventPath(ref)}/slots`, { method: "PUT", headers: jsonHeaders(), body: JSON.stringify({ slots }) })
+}

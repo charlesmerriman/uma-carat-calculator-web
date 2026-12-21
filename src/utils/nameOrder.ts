@@ -2,7 +2,7 @@
  * The A to Z order of the Encyclopedia's lists, and the letter each name
  * files under, from ONE reading of the name so the two can never disagree.
  *
- * WHY THE CLIENT SORTS (Daptrius, board "Skill Name Sort: The 49 ABCs",
+ * WHY THE CLIENT SORTS (team board "Skill Name Sort: The 49 ABCs",
  * 2026-11-25): the Skills list used to keep GET /skills's order, which is
  * the database's. Production's Postgres collation skips a leading sign, so
  * "#LookatCurren" sorted among the L's, while the headings filed it under

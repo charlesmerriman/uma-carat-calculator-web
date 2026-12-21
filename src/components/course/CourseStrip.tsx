@@ -4,7 +4,7 @@
  * layers, the 24 sections, the metres), each row
  * named in a label column, the marks' words above. The look is the overhaul's
  * ruler (notes/course-map-visual-plan.md, "The ruler"); the words go on the
- * segments, never symbols (Henry, 2026-11-01), with Daptrius's triangles on
+ * segments, never symbols (Henry, 2026-11-01), with the team's triangles on
  * the hills.
  *
  * One component, two orientations (owner, 2026-10-29): across the page, or,
@@ -488,7 +488,7 @@ export default function CourseStrip({
 			{/* No ground row where a course changes surface (Tokyo dirt 1600's
 			    turf start): the race counts as its own surface from the gate,
 			    and a "Turf" stretch made players doubt which aptitude it needs
-			    (Daptrius, 2026-11-09). The facts list still names it. */}
+			    (a tester, 2026-11-09). The facts list still names it. */}
 			{layerRows > 0 && !vertical && (
 				<div className="flex flex-col gap-0.5" data-band="layers">
 					{Array.from({ length: layerRows }, (_, lane) => (

@@ -270,7 +270,7 @@
    the themes draw a 4px band along the bottom of `banner-type-tab--*`
    (personalityThemes.css), which suits a tall table cell and on a 16px pill
    was a stripe across its lower edge, drawn into every downloaded picture
-   (Daptrius, 2026-11-25). */
+   (a tester, 2026-11-25). */
 .banner-type-tab--uma,
 .banner-type-tile--uma,
 .banner-type-chip--uma {
@@ -827,10 +827,25 @@
 	box-shadow: inset 0 0 0 1px var(--color-gallery-rose-edge);
 }
 
+/* Champion Class's chip in the home page's supporter list (TIER_STYLES in
+   components/home/SupportersSection.tsx): the gallery's still SSR foil on
+   the chip's 1px border, .ssr-panel--quiet's border-box trick, so it is
+   exactly as big as every other chip. Inside, a faint pink-to-cyan tint
+   over the card surface; the name keeps the theme's text colour. Still on
+   purpose and never a filled rainbow (owner, 2026-12-20), so there is
+   nothing to stop under reduced motion. */
+.supporter-chip--foil {
+	border-color: transparent;
+	background:
+		linear-gradient(115deg, rgb(255 164 235 / 12%), rgb(78 227 255 / 12%)) padding-box,
+		linear-gradient(var(--card-fill), var(--card-fill)) padding-box,
+		linear-gradient(115deg, var(--ssr-rainbow)) border-box;
+}
+
 
 /* A gold skill on a PvP guide (SkillChip, SkillMention in PvpTiles.tsx), drawn
    the way the game draws one: the SR card's gold gradient behind the name, the
-   two ends Daptrius gave (#fff4d7 to #e8b51a, 2026-10-17). The game's own
+   two ends the team gave (#fff4d7 to #e8b51a, 2026-10-17). The game's own
    colours, so fixed hexes rather than theme tokens: it looks the same on every
    theme, with dark brown text that reads on both ends. The chip supplies its
    own border width and radius; this sets only the colours. */
@@ -945,7 +960,7 @@
 
 /* The PvP guide's side column (general skills, the whole guide's thread), from
    xl, where it stands beside the running-style column (PvpGuideView.tsx).
-   Daptrius, 2026-10-22: shorter than the window, it should stay put; longer,
+   The team, 2026-10-22: shorter than the window, it should stay put; longer,
    it should scroll with the page.
 
    One `top` does both. The first term pins it 0.75rem under the View tabs.
@@ -1028,7 +1043,7 @@
    (12 units in, to tuck its edge under the band) and the baked corners came
    out from under the band on every uma that reaches them: the grey square
    showed as a dark gap in both bottom corners, on every device (v2.17,
-   Daptrius, board "Issues with Uma SVG Alignment on iOS", 2026-11-17). Even
+   team board "Issues with Uma SVG Alignment on iOS", 2026-11-17). Even
    99.5% shows them.
 
    It is pinned with `inset: 0` and an explicit width and height: an
@@ -1117,13 +1132,13 @@
    then the foreground over the frame. `isolation` keeps the three z-indexes
    inside the tile, so a foreground never rises over a neighbour's popup.
 
-   The base keeps the img rule above, clip included. Daptrius's spec says not to
+   The base keeps the img rule above, clip included. The layered art's spec says not to
    clip the base again, meaning not to the frame's inner opening; this clip is
    12 units into a 24-unit band that is opaque, so it hides nothing anyone can
    see, and it keeps the WebKit fix (the frame drawn a device pixel short) for
    the base as well.
 
-   The foreground is Daptrius's 392 x 420 canvas over the frame's 360 box: 60
+   The foreground is the art's 392 x 420 canvas over the frame's 360 box: 60
    above and 16 each side, so 116.667% tall and 108.889% wide, starting
    16.667% above and 4.444% left of the box. It sits OUTSIDE the box on
    purpose: the tile's layout size doesn't change, and each caller leaves the
@@ -1158,14 +1173,14 @@
 }
 
 /* ===== CARD FRAMES =====
-   components/FramedCard.tsx: a support card built the way Daptrius's pipeline
-   builds it. His overlays are drawn on a 762 x 1000 canvas: the 1536 x 2048
+   components/FramedCard.tsx: a support card built the way the overlays' pipeline
+   builds it. Those overlays are drawn on a 762 x 1000 canvas: the 1536 x 2048
    art padded 50 px on every side (1636 x 2148), its corners rounded at
    120 px. So on our 3:4 card the art sits inset by that padding, as
    percentages of the card (50/1636 across, 50/2148 down; the art's 1536/1636
    and 2048/2148), its corners 120/1536 by 120/2048 of the art's own box. Every
    overlay (frame, type icon, limit breaks) stretches over the whole card, as
-   his output does. Checked against his own 450 x 600 render: a mean
+   that pipeline's output does. Checked against its own 450 x 600 render: a mean
    difference of 2/255 (notes/support-card-art-plan.md). */
 .card-frame {
 	position: relative;
@@ -1179,7 +1194,7 @@
 	display: block;
 }
 
-/* `fill`, never `cover` (Daptrius, 2026-11-25: small cards blocky in Chrome
+/* `fill`, never `cover` (a tester, 2026-11-25: small cards blocky in Chrome
    and Edge, smooth in Firefox and on iOS). The box is a hair narrower than
    the art's 3:4 (0.739 against 0.75), so `cover` cut ~1.5% off the sides, and
    Chrome draws a CROPPED picture on its GPU path without mipmaps: a 450px-wide
@@ -1188,7 +1203,7 @@
    path: the aliasing metric of a 61px tile went from 67 (the unfiltered
    reference is 68) to 44 (a Lanczos downscale is 54); software raster was
    fine either way. `fill` squeezes the art 1.5% across instead of cropping,
-   which is what Daptrius's own pipeline does when it scales his padded
+   which is what the overlays' own pipeline does when it scales its padded
    canvas to 3:4. */
 .card-frame__art {
 	left: 3.0562%;

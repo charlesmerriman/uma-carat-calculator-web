@@ -1,38 +1,43 @@
 /**
- * Train next, "By letters": per race, the slot of the CURRENT lineup that
- * adds the least to Team Rank, and how much more a veteran at the player's
- * own usual level would add there.
+ * Train next, "From your lineup": per race, the slot of the CURRENT lineup
+ * that adds the least to Team Rank, and how much more a veteran at the
+ * player's own usual level would add there. The owner's words to the team
+ * (2026-12-18): "It finds your weakest counted slot and sizes it by what a
+ * veteran at your top-15 average eval would add".
  *
  * TEAM RANK AND NOTHING MORE. The gap is a Team Rank figure: evaluation times
- * the three letters' rates. It says nothing about who wins a race, and the
- * tab says so once (Daptrius, 2026-12-11: rating is not winning). For the same
- * reason all four strategies are listed, with the ones her race-mates already
- * run marked as a fact; none is left out as if doubling up were a mistake.
+ * the three letters' rates. It says nothing about who wins a race (the team,
+ * 2026-12-11: rating is not winning), so the tab names no strategy to run
+ * and no veteran to swap in (the page names no replacement veteran).
  *
  * "THE PLAYER'S OWN USUAL LEVEL" is the average evaluation of their fifteen
  * best veterans (fewer when they have fewer), counted at A in all three
  * letters. So the gap is "what one more veteran like the ones you already
- * train would add here", never a figure the player has no way to reach.
+ * train would add here", never a figure the player has no way to reach. The
+ * game's table rates every A at 100%, so the level is that average itself,
+ * the same in every race: the tab says it once, above the gaps.
  *
- * THE UMAS LISTED start at A or better in the race's distance and surface on
- * their own (the catalogue's starting letters), one outfit per character, and
- * never a character already on the team. They are the catalogue's facts, not
- * a pick from the player's bench.
+ * THE UMAS LISTED under a gap (`umasFor`) are the catalogue's, never the
+ * player's bench, and read ONE of the race's two letters at a time, the
+ * player's pick (the team, 2026-12-18: surface and distance apart, since
+ * many of the best umas at a distance need their aptitude raised). See `umasFor` for the rest.
  *
- * Pure: no React, no fetch. The rules are a parameter.
+ * Pure: no React, no fetch, no clock. The rules are a parameter, and so is
+ * each uma's Global standing (hooks/useGlobalAvailability.ts reads the clock).
  */
 
-import type { CatalogueUma } from "../types/pvpTeam"
-import type { TeamTrialsRules, TrialsRaces, TrialsSlot, TrialsStyle } from "../types/teamTrials"
+import type { AptitudeKey, CatalogueUma } from "../types/pvpTeam"
+import type { TeamTrialsRules, TrialsRaces, TrialsSlot } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
+import { passesGlobalFilter, type GlobalAvailability, type GlobalFilter } from "./globalAvailability"
 import { slotRating, whereOnTeam, type TrialsBook } from "./teamTrialsLineup"
-import { TRIALS_RACES, TRIALS_STYLES, ratingOf, type Aptitudes, type TrialsRace } from "./teamTrialsRating"
+import { TRIALS_RACES, ratingOf, type Aptitudes, type TrialsRace } from "./teamTrialsRating"
 
 /** Veterans averaged for the player's usual level. */
 export const TOP_VETERANS = 15
 /** A slot this close to that level is not called a gap. */
 export const GAP_MIN = 1500
-/** Umas listed under a gap. */
+/** Umas a gap shows before "Show all". */
 export const FITS_SHOWN = 5
 /** A, on the game's 1..8. */
 const A = 7
@@ -49,27 +54,64 @@ export interface TrainGap {
 	counts: number
 	level: number
 	gain: number
-	/** All four strategies; `taken` when another of the race's runners is on it. */
-	styles: Array<{ key: TrialsStyle; label: string; taken: boolean }>
-	/** Umas that start at A in both letters, and how many more there are. */
-	fits: CatalogueUma[]
-	moreFits: number
+}
+
+/** The evaluations the usual level averages: the best `TOP_VETERANS` on record. */
+function topScores(veterans: TrainedUma[]): number[] {
+	const scores = veterans.flatMap((veteran) => (veteran.rank_score != null ? [veteran.rank_score] : []))
+	return scores.sort((a, b) => b - a).slice(0, TOP_VETERANS)
 }
 
 /** The average evaluation of the player's best `TOP_VETERANS`, or null with none on record. */
 export function usualLevel(veterans: TrainedUma[]): number | null {
-	const scores = veterans.flatMap((veteran) => (veteran.rank_score != null ? [veteran.rank_score] : []))
-	if (scores.length === 0) return null
-	const top = scores.sort((a, b) => b - a).slice(0, TOP_VETERANS)
+	const top = topScores(veterans)
+	if (top.length === 0) return null
 	return Math.round(top.reduce((sum, score) => sum + score, 0) / top.length)
 }
 
-/** Umas whose own letters start at A in the race's distance and surface, one per character, none on the team. */
-function fitsFor(race: TrialsRace, races: TrialsRaces, umas: CatalogueUma[], book: TrialsBook): CatalogueUma[] {
+/** How many veterans that average is over: `TOP_VETERANS`, or fewer when fewer have an evaluation. */
+export function usualCount(veterans: TrainedUma[]): number {
+	return topScores(veterans).length
+}
+
+/** A list keeps "global" first, then "soon", then (under "All") "jp". */
+const STANDING_ORDER: Record<GlobalAvailability, number> = { global: 0, soon: 1, jp: 2 }
+
+/**
+ * The umas listed under a gap: those whose own starting letter in `letter`
+ * (one of the race's two, `raceLetters`) is A or better, that the player's
+ * Global filter keeps (`DEFAULT_GLOBAL_FILTER`: out on Global or due within
+ * six months), one outfit per character, and never a character already on
+ * the team.
+ *
+ * In order: that letter, best first (S before A); then out on Global before
+ * coming soon; then by name. Never by the race's other letter, not even as a
+ * tie-break: that would read both again. A character with several outfits
+ * shows the first in that order, so the filter is applied before an outfit
+ * stands for her (a JP-only outfit never hides one that is out).
+ */
+export function umasFor({ letter, umas, races, book, filter, standing }: {
+	/** One of the race's two letters (`raceLetters`). */
+	letter: AptitudeKey
+	/** The catalogue's umas. */
+	umas: CatalogueUma[]
+	/** The CURRENT lineup. */
+	races: TrialsRaces
+	book: TrialsBook
+	filter: GlobalFilter
+	/** Each uma's standing on Global today (hooks/useGlobalAvailability.ts `uma`). */
+	standing: (uma: CatalogueUma) => GlobalAvailability
+}): CatalogueUma[] {
+	const rows = umas.flatMap((uma) => {
+		const value = uma.apt[letter] ?? 0
+		if (value < A) return []
+		const where = standing(uma)
+		return passesGlobalFilter(filter, where) ? [{ uma, value, where: STANDING_ORDER[where] }] : []
+	})
+	rows.sort((a, b) => b.value - a.value || a.where - b.where || a.uma.name.localeCompare(b.uma.name))
 	const seen = new Set<number>()
 	const out: CatalogueUma[] = []
-	for (const uma of umas) {
-		if ((uma.apt[race.distance] ?? 0) < A || (uma.apt[race.surface] ?? 0) < A) continue
+	for (const { uma } of rows) {
 		const character = uma.character_id ?? -uma.id
 		if (seen.has(character) || whereOnTeam(races, uma.id, book)) continue
 		seen.add(character)
@@ -83,14 +125,13 @@ function fitsFor(race: TrialsRace, races: TrialsRaces, umas: CatalogueUma[], boo
  * place is within `GAP_MIN` of the player's level is left out. Empty with no
  * veteran evaluation to take a level from.
  */
-export function trainGaps({ rules, races, perRace, book, veterans, umas }: {
+export function trainGaps({ rules, races, perRace, book, veterans }: {
 	rules: TeamTrialsRules
 	/** The CURRENT lineup. */
 	races: TrialsRaces
 	perRace: number
 	book: TrialsBook
 	veterans: TrainedUma[]
-	umas: CatalogueUma[]
 }): TrainGap[] {
 	const average = usualLevel(veterans)
 	if (average === null) return []
@@ -112,14 +153,7 @@ export function trainGaps({ rules, races, perRace, book, veterans, umas }: {
 		const level = ratingOf(rules, average, ALL_A, race, "pace")
 		const gain = level - counts
 		if (gain < GAP_MIN) continue
-		const taken = new Set(slots.flatMap((slot, at) => (slot && at !== index ? [slot.style] : [])))
-		const fits = fitsFor(race, races, umas, book)
-		gaps.push({
-			race, index, slot: slots[index] ?? null, counts, level, gain,
-			styles: TRIALS_STYLES.map((style) => ({ key: style.key, label: style.label, taken: taken.has(style.key) })),
-			fits: fits.slice(0, FITS_SHOWN),
-			moreFits: Math.max(0, fits.length - FITS_SHOWN),
-		})
+		gaps.push({ race, index, slot: slots[index] ?? null, counts, level, gain })
 	}
 	return gaps.sort((a, b) => b.gain - a.gain)
 }

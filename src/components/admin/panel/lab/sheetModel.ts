@@ -277,7 +277,7 @@ function quote(text: string, separator: string): string {
  * Rows as text, a heading line first: tab-separated for the clipboard
  * ("Copy for Sheets"), comma-separated for a file. What is written is what
  * the grid shows, so a paste lands as the screen read, with two exceptions
- * for the spreadsheet's sake (Daptrius, 2026-12-04):
+ * for the spreadsheet's sake (the team, 2026-12-04):
  * - dates are written YYYY-MM-DD, which Sheets reads as a date in any
  *   locale, instead of the grid's YYYY/M/D (same day, same zone);
  * - `withName: false` leaves the Name column out, so "ƒ Starts, ƒ Ends"

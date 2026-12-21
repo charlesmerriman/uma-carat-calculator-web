@@ -371,7 +371,7 @@ describe('ledger rewards', () => {
   })
 
   it("pays each League of Heroes at its own number's reward", () => {
-    // The rows' side of the per-event rewards (raceRewardAmount): Daptrius's
+    // The rows' side of the per-event rewards (raceRewardAmount): the team's
     // Platinum 3 pays 2250 at #1, its own 2950 for #2-5, 3400 from #6. The
     // tiles have the matching test in useAverageMonthlyIncome.test.ts.
     const platinumLadder = [

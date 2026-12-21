@@ -143,7 +143,7 @@ function MemberPanel({
 	// placeholder card). Every tile is already a button (pick, drag), so the
 	// NAMES are links (the uma's in the header, each card's caption under it)
 	// and each tile has the picker's book button on its bottom-right corner
-	// (Daptrius, 2026-11-25), which a phone needs: it hides the captions.
+	// (the team, 2026-11-25), which a phone needs: it hides the captions.
 	const pages = useEncyclopediaHrefs()
 
 	const cardTile = (slot: number) => {

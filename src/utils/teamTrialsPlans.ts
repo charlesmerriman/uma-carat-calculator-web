@@ -80,12 +80,17 @@ export function addPlan(plans: readonly TrialsPlannedRunner[], plan: TrialsPlann
 export function updatePlan(
 	plans: readonly TrialsPlannedRunner[],
 	key: string,
-	changes: Partial<Pick<TrialsPlannedRunner, "style" | "target_score">>
+	changes: Partial<Pick<TrialsPlannedRunner, "style" | "target_score" | "note">>
 ): TrialsPlannedRunner[] {
 	return plans.map((plan) => (plan.key === key ? { ...plan, ...changes } : plan))
 }
 
-/** Take a plan off the list (the saver DELETEs it). Only for a plan no slot holds: see `heldBy`. */
+/**
+ * Take a plan off the list (the saver DELETEs it). The server refuses while a
+ * saved slot holds her, so a plan a lineup still runs goes in one commit with
+ * that lineup emptied of her (teamTrialsLineup.ts `withoutPlan`): the saver
+ * sends the lineups before the delete.
+ */
 export function removePlan(plans: readonly TrialsPlannedRunner[], key: string): TrialsPlannedRunner[] {
 	return plans.filter((plan) => plan.key !== key)
 }
@@ -154,7 +159,7 @@ export function slotToPlan(
  *   - a plan of another uma is dropped (no edit makes one; a guard);
  *   - a plan in ANOTHER RACE (a trade on the board carried her across, the
  *     one-character rule in placeRunner) is COPIED into this race, same
- *     strategy, target, deck and parents, and the slot points at the copy.
+ *     strategy, target, deck, parents and note, and the slot points at the copy.
  *     The owner's call (2026-12-17): a deck is planned for a distance, and
  *     the other lineup's slot keeps the original. If this race's list is
  *     full the slot keeps her as a slot of its own, with the plan's target.
@@ -178,7 +183,7 @@ export function settlePlans(
 			else if (plan.race !== race.key) {
 				if (benchFull(outPlans, race.key)) next = { ...slot, planned_runner: null, target_score: plan.target_score }
 				else {
-					const copy = { ...newPlan(outPlans, { key: newKey(), race: race.key, uma: plan.uma, style: plan.style }), target_score: plan.target_score, cards: plan.cards, parents: plan.parents }
+					const copy = { ...newPlan(outPlans, { key: newKey(), race: race.key, uma: plan.uma, style: plan.style }), target_score: plan.target_score, cards: plan.cards, parents: plan.parents, note: plan.note }
 					outPlans = addPlan(outPlans, copy)
 					next = { ...slot, planned_runner: copy.key }
 				}
@@ -261,7 +266,7 @@ export function sameCharacter(a: Pick<CatalogueUma, "id" | "character_id">, b: P
 /**
  * Can `uma` be a parent of `runner`, beside `other` (the other parent's
  * outfit, if any)? Never the runner's own character, and never the other
- * parent's (Daptrius, 2026-12-17), in any outfit: the server refuses both
+ * parent's (our game-data expert, 2026-12-17), in any outfit: the server refuses both
  * (team_trials_plans._check_parents), so the parent pickers don't offer them.
  */
 export function canBeParent(

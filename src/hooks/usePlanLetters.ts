@@ -9,7 +9,9 @@
  *
  *   - every LINKED parent with game data, once per veteran however many plans
  *     name her, through the same query as useVeteran (one cache entry, so the
- *     column's stars and these letters never fetch her twice);
+ *     column's stars and these letters never fetch her twice). One query per
+ *     veteran, but ONE request for all of them: the queries start together
+ *     and services/veteranBatch.ts sends their ids as one batch;
  *   - the game's spark list, once any BORROWED parent has typed sparks;
  *   - a Stronger runner's own veteran (`lineageByPlan`), whose game file
  *     holds her copied parents' sparks and their parents'
@@ -88,6 +90,7 @@ export function usePlanLetters(
 		}
 		return [...seen].sort((a, b) => a - b)
 	}, [plans, veteransById, lineageByPlan])
+	// A query each, so each has her own cache entry; their fetches leave as one request (veteranBatch.ts).
 	const details = useQueries({ queries: ids.map((id) => veteranQuery(id)), combine: byId })
 	const typed = plans.some((plan) => plan.parents.some((parent) => parent.trained_uma == null && (parent.sparks?.length ?? 0) > 0))
 	const sparkBook = useTeamTrialsSparks(typed).data ?? null

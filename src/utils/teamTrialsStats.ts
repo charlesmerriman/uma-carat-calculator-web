@@ -29,9 +29,10 @@
  * with four or fewer, the quarter points are made of one or two of her
  * scores and say nothing her lowest, median and best do not.
  *
- * "Top of her three" compares points BEFORE bonuses (`base`), because the
- * Ace's own bonus would otherwise hand her the top almost every time. A tie
- * for the top counts for each runner in it.
+ * "Top of her three" (`topOfThree`, "Your top scorer" on the race page)
+ * compares points BEFORE bonuses (`base`), because the Ace's own bonus would
+ * otherwise hand her the top almost every time. A tie for the top counts for
+ * each runner in it.
  *
  * Pure: no React, no fetch, no clock.
  */
@@ -211,6 +212,27 @@ export interface SkillFire {
 	fired: number
 	/** The stored matches with a replay she carried it in. */
 	of: number
+}
+
+/**
+ * Under this share of her matches a skill's line in "Skills fired" is red
+ * (the team, 2026-12-19, notes/team-trials-plan-3.md item 15: colour by
+ * percentile steps of 75, 50 and 25, or simply red for a skill that fires
+ * in under half the matches). Percent. The three steps
+ * were drawn first and did not read cleanly: between the game's brown and a
+ * red that keeps 4.5:1 on the cream rows there is room for one clear colour,
+ * not three, and neighbouring steps looked alike, day and night.
+ */
+const FIRES_LOW_UNDER = 50
+
+/**
+ * Whether a skill fires less than FIRES_LOW_UNDER percent of the matches she
+ * carried it in. Exactly half is not low (10 of 20). Compared by
+ * cross-multiplying, as `skillFires` sorts, so no division rounds the edge the
+ * wrong way. Under PERCENTILE_FLOOR such matches it is never low: 1 of 2 is noise.
+ */
+export function firesLow({ fired, of }: Pick<SkillFire, "fired" | "of">): boolean {
+	return of >= PERCENTILE_FLOOR && fired * 100 < FIRES_LOW_UNDER * of
 }
 
 /**

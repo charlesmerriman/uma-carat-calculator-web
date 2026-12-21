@@ -9,7 +9,7 @@ import { bannerLinkPath } from "../../utils/appRoutes"
  * A banner's is /banner/<id> (bannerLinkPath), which the API serves with that
  * banner's own link preview and then sends on to the Timeline's ?focus= link
  * below, so a paste in Discord shows the banner's art instead of the plain
- * Timeline (Daptrius's request). Every other card keeps the ?focus= link:
+ * Timeline (the team's request). Every other card keeps the ?focus= link:
  * the same one the calculator and the PvP page already use
  * (utils/timelineFocus.ts), which widens the list, flips to past events if
  * needed, scrolls to the card and rings it.

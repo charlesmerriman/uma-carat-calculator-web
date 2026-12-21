@@ -109,8 +109,9 @@ describe("the cached list", () => {
 		expect(withWeek(weeks, week({ week_start: "2026-12-07", matches: 9 }))).toHaveLength(2)
 	})
 
-	it("sends a row back whole, bar the fields the server owns", () => {
-		expect(weekInput(week())).toEqual({
+	it("sends a row back whole, bar the fields the server owns and the note", () => {
+		// The note goes only with its own save: one without it keeps the stored note.
+		expect(weekInput(week({ note: "Pace Chasers everywhere" }))).toEqual({
 			class_name: "Class 6", best_score: 500000, races_won: 4, matches: 2, top_uma: 1, top_score: 40000, ended: "",
 		})
 	})

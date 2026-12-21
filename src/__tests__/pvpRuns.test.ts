@@ -19,7 +19,6 @@ import {
 	emptyContent,
 	beatenBy,
 	fullyPlaced,
-	lossReasonLabel,
 	lossReasons,
 	nextRaceToPlace,
 	placeTallies,
@@ -461,21 +460,26 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		expect(beatenBy([run])).toEqual({ umas: [{ uma: 99, losses: 2 }], named: 2 })
 	})
 
-	it("counts each uma's loss reasons, leaving out Win, Lose and blank", () => {
+	it("counts only the loss reasons with a label, in words, most first", () => {
 		const placed = (position: number, place: number, loss_reason: string) => ({ position, place, loss_reason })
 		const run = {
 			runners,
 			races: [
 				{ race: 1, winner: null, places: [placed(0, 8, "ProperGround"), placed(1, 2, "Lose"), placed(2, 9, "")] },
 				{ race: 2, winner: 1, places: [placed(0, 7, "ProperGround"), placed(1, 1, "Win"), placed(2, 6, "Stamina")] },
+				{ race: 3, winner: null, places: [placed(0, 5, "ProperDistance"), placed(1, 4, "Temptaion"), placed(2, 6, "Motivation")] },
+				{ race: 4, winner: null, places: [placed(0, 3, "Temptaion"), placed(1, 7, "Temptaion"), placed(2, 8, "Stamina")] },
 			],
 		}
 		const reasons = lossReasons([run])
-		expect(reasons.get("11:")).toEqual([{ code: "ProperGround", count: 2 }])
+		// Labelled codes beside an unlabelled one: only the labelled ones show.
+		expect(reasons.get("11:")).toEqual([
+			{ label: "Ground aptitude", count: 2 },
+			{ label: "Distance aptitude", count: 1 },
+		])
+		// Only Win, Lose, blank or codes nobody has confirmed: no entry, so no "Why she lost" line.
 		expect(reasons.get("12:")).toBeUndefined()
-		expect(reasons.get("13:")).toEqual([{ code: "Stamina", count: 1 }])
-		// Confirmed codes read as words; the rest as the game's own.
-		expect(["ProperGround", "Stamina"].map(lossReasonLabel)).toEqual(["Ground aptitude", "Stamina"])
+		expect(reasons.get("13:")).toBeUndefined()
 	})
 
 	it("puts the most recent loss first on a tie, by day, ticket and race", () => {

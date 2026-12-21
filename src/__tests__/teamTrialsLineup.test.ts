@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { ALL_A, BLANK, RULES, makeBook, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import {
 	emptyRaces, goalMode, isEmpty, makeAce, newSlot, normaliseRaces, placeRunner, placedCount, removeRunner, sameRaces, sameSlot,
-	planLineages, plannedLetters, setStyle, setTargets, sharedStyles, slotRating, slotSubject, teamRating, whereOnTeam,
+	planLineages, plannedLetters, setStyle, setTargets, sharedStyles, slotRating, slotSubject, teamRating, whereOnTeam, withoutPlan,
 } from "../utils/teamTrialsLineup"
 import { newPlan, planSlot, plansByKey, settlePlans } from "../utils/teamTrialsPlans"
 import { trialsRace } from "../utils/teamTrialsRating"
@@ -180,6 +180,33 @@ describe("the other edits", () => {
 		expect(placedCount(start, 3)).toBe(2)
 		expect(placedCount(start, 1)).toBe(1)
 		expect(teamRating(RULES, start, 1, book)).toBe(9000)
+	})
+})
+
+describe("withoutPlan: a plan deleted from the other lineup's bench", () => {
+	// Uma 4 planned for Medium, beside uma 3's veteran; uma 1's veteran runs Sprint.
+	const plan = newPlan([], { key: "p-medium", race: "medium", uma: 4, style: "late", target_score: 16000 })
+	const races = { ...emptyRaces(), sprint: [newSlot(1, "front", 11), null, null], medium: [newSlot(3, "pace", 13), planSlot(plan), null] }
+
+	it("empties the slot that runs her and leaves every other one as it was", () => {
+		const out = withoutPlan(races, "p-medium")
+		expect(out.medium).toEqual([newSlot(3, "pace", 13), null, null])
+		// The races she isn't in are the same lists: nothing else is rewritten.
+		expect(out.sprint).toBe(races.sprint)
+		expect(out.mile).toBe(races.mile)
+	})
+
+	it("never touches a bare plan of her outfit or another plan's slot", () => {
+		const other = newPlan([], { key: "p-other", race: "dirt", uma: 4, style: "late" })
+		const lineup = { ...emptyRaces(), medium: [newSlot(4, "late"), null, null], dirt: [planSlot(other), null, null] }
+		// Nobody runs her: the same object back, so the caller writes nothing.
+		expect(withoutPlan(lineup, "p-medium")).toBe(lineup)
+	})
+
+	it("empties a Goal 'same uma, stronger' slot whose new deck is the plan, veteran and all", () => {
+		const stronger = newPlan([], { key: "p-stronger", race: "medium", uma: 3, style: "pace", target_score: 12000 })
+		const goal = { ...emptyRaces(), medium: [{ ...planSlot(stronger), trained_uma: 13, retrain: true }, newSlot(4, "late"), null] }
+		expect(withoutPlan(goal, "p-stronger").medium).toEqual([null, newSlot(4, "late"), null])
 	})
 })
 

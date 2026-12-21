@@ -9,9 +9,10 @@
  *
  * One veteran's full record (her raw game data and spark names, for the
  * Collection's veteran card) is its own query, `trainedUmaKeys.detail(id)`,
- * fetched when her card opens. A veteran from the game never changes, so it
- * is never refetched on its own: an edit or a delete updates it here, and an
- * import drops every one.
+ * fetched when her card opens (or, on the Team Trials page, with every other
+ * veteran the page needs, in one request: services/veteranBatch.ts). A
+ * veteran from the game never changes, so it is never refetched on its own:
+ * an edit or a delete updates it here, and an import drops every one.
  *
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
@@ -22,11 +23,11 @@ import { HttpError } from "./queryClient"
 import {
 	trainedUmaCreate,
 	trainedUmaDelete,
-	trainedUmaFetch,
 	trainedUmaImport,
 	trainedUmaPatch,
 	trainedUmasFetch,
 } from "./trainedUmaFetchCalls"
+import { loadVeteran } from "./veteranBatch"
 import type { TrainedUma, VeteranDetail, VeteranInput } from "../types/trainedUma"
 
 export const trainedUmaKeys = {
@@ -66,16 +67,17 @@ export function useVeteran(id: number | null) {
  * One veteran's record as a query: useVeteran's, and the Team Trials page's
  * fetch of every plan's linked parents (hooks/usePlanLetters.ts). One key and
  * one fetch, so the two share a cache entry.
+ *
+ * The fetch is loadVeteran (services/veteranBatch.ts): every veteran asked
+ * for in the same moment travels in ONE request, however many queries there
+ * are. Each query still settles on its own, her record or an HttpError, so a
+ * reader can't tell the difference.
  */
 export function veteranQuery(id: number) {
 	return {
 		queryKey: trainedUmaKeys.detail(id),
 		staleTime: Infinity,
-		queryFn: async (): Promise<VeteranDetail> => {
-			const response = await trainedUmaFetch(id)
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Her details didn't load."))
-			return (await response.json()) as VeteranDetail
-		},
+		queryFn: (): Promise<VeteranDetail> => loadVeteran(id),
 	}
 }
 

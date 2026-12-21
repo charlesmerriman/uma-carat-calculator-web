@@ -81,7 +81,7 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 							value={search}
 							onChange={(change) => setSearch(change.target.value)}
 							placeholder="Name or description…"
-							className="w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+							className="pvp-field w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
 						/>
 					</label>
 					<button type="button" aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-600 text-gray-300 transition hover:bg-gray-700 hover:text-gray-100" onClick={onClose}>
@@ -91,7 +91,7 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 				<div className="flex flex-wrap items-center gap-3 border-b border-gray-700 bg-gray-900/35 px-4 py-2 text-sm">
 					<label className="flex items-center gap-2 text-gray-300">
 						Category
-						<select aria-label="Category" value={category} onChange={(change) => setCategory(change.target.value as PvpSkillCategory)} className={SELECT}>
+						<select aria-label="Category" value={category} onChange={(change) => setCategory(change.target.value as PvpSkillCategory)} className={`pvp-field ${SELECT}`}>
 							{CATEGORY_CHOICES.map((choice) => (
 								<option key={choice} value={choice}>
 									{SKILL_CATEGORY_LABELS[choice]}
@@ -101,7 +101,7 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 					</label>
 					<label className="flex items-center gap-2 text-gray-300">
 						Tier
-						<select aria-label="Tier" value={tier === null ? "" : String(tier)} onChange={(change) => setTier(change.target.value === "" ? null : Number(change.target.value))} className={SELECT}>
+						<select aria-label="Tier" value={tier === null ? "" : String(tier)} onChange={(change) => setTier(change.target.value === "" ? null : Number(change.target.value))} className={`pvp-field ${SELECT}`}>
 							{TIER_CHOICES.map((choice) => (
 								<option key={choice.label} value={choice.value === null ? "" : String(choice.value)}>
 									{choice.label}

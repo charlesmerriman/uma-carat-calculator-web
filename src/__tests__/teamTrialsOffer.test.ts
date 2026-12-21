@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { RULES, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { CatalogueSkill } from "../types/pvpTeam"
-import { aceBonus, asksFor, firesIn, offerBonuses, skillPoints, slotOffer, startAndPosition, type SkillGates } from "../utils/teamTrialsOffer"
+import { aceBonus, asksFor, baseScore, firesIn, goldLine, ifAllActivate, offerBonuses, skillPoints, slotOffer, startAndPosition, type SkillGates } from "../utils/teamTrialsOffer"
 import { trialsRace } from "../utils/teamTrialsRating"
 import { scoreTable } from "../utils/teamTrialsScoreTable"
 
@@ -56,9 +56,11 @@ describe("slotOffer", () => {
 		if (offer === "unknown") throw new Error("expected an offer")
 		expect(offer.unique).toEqual({ name: "Triumphant Pulse", level: 5, points: 2500 })
 		expect([offer.gold, offer.white, offer.evolved]).toEqual([4, 16, 0])
-		// 2,500 + 4,800 + 8,000, then Strong Start and the two Good Positioning lines.
+		// 2,500 + 4,800 + 8,000. The plan's 18,300 added Strong Start and the two Good
+		// Positioning lines; the total leaves them out now (the team, 2026-12-19), see baseScore.
 		expect(offer.skillPoints).toBe(15300)
-		expect(offer.total).toBe(18300)
+		expect([offer.start, offer.position]).toEqual([1000, 2000])
+		expect(offer.total).toBe(15300)
 		expect(offer.counted).toBe(21)
 	})
 
@@ -119,6 +121,73 @@ describe("a skill against a slot", () => {
 	})
 })
 
+/**
+ * What an offer counts (the team, 2026-12-19; notes/team-trials-plan-3.md, item 12): Strong
+ * Start and Good Positioning are not listed on the race page, and by default leave every total
+ * too, so a total is what the list adds up. One switch puts them back; both settings are pinned
+ * here. Every figure reads `total` (owner, 2026-12-20: one figure everywhere).
+ */
+describe("baseScore", () => {
+	const offer = slotOffer(RULES, owns([1, 2, 3, 4, 5, ...Array.from({ length: 16 }, (_, index) => 6 + index)], 5), medium, "pace", SKILLS)
+	if (offer === "unknown") throw new Error("expected an offer")
+
+	it("is her skills alone by default, what the list shows, and the offer's total", () => {
+		// 2,500 + 4 x 1,200 + 16 x 500.
+		expect(baseScore(offer)).toBe(15300)
+		expect(offer.total).toBe(baseScore(offer))
+		// The Ace's 10% is taken on it: 1,530.
+		expect(offerBonuses(RULES, offer.total, { ace: true, support: null, teamRank: null }).ace).toBe(1530)
+	})
+
+	it("adds the start and position lines back when the switch says", () => {
+		expect(baseScore(offer, true)).toBe(18300)
+		expect(offerBonuses(RULES, baseScore(offer, true), { ace: true, support: null, teamRank: null }).ace).toBe(1830)
+	})
+})
+
+/**
+ * The one "If all activate" the race page, the picker and the Compare window all show. Since
+ * 2026-12-20 it is the base before any bonus, so it is one figure in every slot, and the Ace's
+ * 10% is a bonus counted under "With bonuses" instead.
+ */
+describe("ifAllActivate", () => {
+	const offer = slotOffer(RULES, owns([1, 2, 3, 4, 5, ...Array.from({ length: 16 }, (_, index) => 6 + index)], 5), medium, "pace", SKILLS)
+	if (offer === "unknown") throw new Error("expected an offer")
+
+	it("is her total, the same in the Ace's slot as in any other", () => {
+		expect(ifAllActivate(offer)).toBe(15300)
+		expect(ifAllActivate(offer)).toBe(offer.total)
+	})
+
+	it("leaves the Ace's 10% to the bonuses, where it is listed and nothing is lost", () => {
+		const ace = offerBonuses(RULES, ifAllActivate(offer), { ace: true, support: null, teamRank: null })
+		expect(ace.ace).toBe(1530)
+		// "With bonuses" in the Ace's slot is what the old "If all activate" held: 15,300 + 1,530.
+		expect(ace.total).toBe(16830)
+		// Out of the Ace's slot, no share at all.
+		expect(offerBonuses(RULES, ifAllActivate(offer), { ace: false, support: null, teamRank: null }).total).toBe(15300)
+	})
+})
+
+describe("goldLine", () => {
+	it("counts evolved skills with the gold ones, at one price when the table gives both the same", () => {
+		const offer = slotOffer(RULES, owns([2, 3, 30]), medium, "pace", SKILLS)
+		if (offer === "unknown") throw new Error("expected an offer")
+		expect(goldLine(offer)).toEqual({ count: 3, evolved: 1, points: 3600, each: 1200 })
+	})
+
+	it("adds each at its own price, and names no single price, when the table prices them apart", () => {
+		const rules = { ...RULES, scores: RULES.scores.map((line) => (line.condition_type === 8 && line.condition_value_1 === 6 ? { ...line, score: 1500 } : line)) }
+		const offer = slotOffer(rules, owns([2, 3, 30]), medium, "pace", SKILLS)
+		if (offer === "unknown") throw new Error("expected an offer")
+		expect(goldLine(offer)).toEqual({ count: 3, evolved: 1, points: 2 * 1200 + 1500, each: null })
+		// Evolved alone: their own price.
+		const only = slotOffer(rules, owns([30]), medium, "pace", SKILLS)
+		if (only === "unknown") throw new Error("expected an offer")
+		expect(goldLine(only)).toEqual({ count: 1, evolved: 1, points: 1500, each: 1500 })
+	})
+})
+
 describe("scoreTable", () => {
 	const table = new Map(scoreTable(RULES))
 
@@ -145,8 +214,8 @@ describe("scoreTable", () => {
 
 /**
  * The match's bonuses on a slot's offer (owner, 2026-12-16; notes/team-trials-plan-2.md,
- * PR 6). The worked example is Daptrius's Ace from his screenshot of the release: 19,200
- * on offer, his match file's support bonus (2941) and his Team Rank worked back from that
+ * PR 6). The worked example is a tester's Ace from their screenshot of the release: 19,200
+ * on offer, their match file's support bonus (2941) and their Team Rank worked back from that
  * match (about 323,170).
  */
 describe("offerBonuses", () => {

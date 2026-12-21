@@ -1,7 +1,7 @@
 /**
  * Where the PvP page's pinned rows stick, measured.
  *
- * The page pins rows as it scrolls (Daptrius, 2026-10-22): the event band
+ * The page pins rows as it scrolls (the team, 2026-10-22): the event band
  * (Previous, the event, Next), the View tabs under it, and under those the
  * running-style tabs, the guide's side column, the gallery's open post and the
  * team builder's docked panels. Each sticks under the row above it, and those
@@ -9,7 +9,7 @@
  * phone's wrapping labels, so the offsets are measured here rather than
  * written down as rem values that drift out of step.
  *
- * THE EVENT BAND PINS FROM `md` UP (Daptrius asked, the owner chose desktop
+ * THE EVENT BAND PINS FROM `md` UP (the team asked, the owner chose desktop
  * only, 2026-11-25). It scrolled away everywhere from 2026-11-24 (web #473)
  * because it held 52px of the screen for the whole read. On a phone it still
  * scrolls away: there it stacks two rows under the navbar, the View tabs and

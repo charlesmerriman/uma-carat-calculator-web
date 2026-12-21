@@ -45,7 +45,7 @@ describe("schematicShape", () => {
 // The track view rings later laps a fixed gap apart (withLapRings), which only
 // reads when the schematic draws each lap over the same ground first. Unclosed,
 // Nakayama 3600's laps sat 35 m apart, the size of the gap, and crossed on the
-// bends (Daptrius, 2026-11-04). A point of the shape is 2.5 to 3.6 m here, so
+// bends (a tester, 2026-11-04). A point of the shape is 2.5 to 3.6 m here, so
 // 4 m is "the same spot".
 describe("schematicShape on a course of more than one lap", () => {
 	it("draws the same spot on each lap in one place", () => {

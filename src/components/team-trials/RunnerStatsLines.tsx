@@ -2,15 +2,32 @@
  * One runner's figures over the account's stored matches, in one race
  * (utils/teamTrialsStats.ts): her match count (the heading), average, best, 75th percentile,
  * median, 25th percentile, lowest (a ladder, top down), her average place, how
- * often her points before bonuses topped her race, and how often each of her
- * skills fired ("4 of 6", over the matches with a replay she carried it in).
+ * often her points before bonuses were the most of the player's runners in
+ * the race ("Your top scorer"; a tester couldn't tell what "Top of race"
+ * meant, 2026-12-19), and how often each of her skills fired ("4 of 6", over
+ * the matches with a replay she carried it in).
  * A runner carries 13 to 15 skills, which pushed her deck a screen down on a
  * phone, so the list shows the FIRES_SHOWN most often fired and folds the
  * rest behind "+9", which opens them in place.
  *
+ * A SKILL THAT FIRES IN UNDER HALF her matches is red, its name and its "N
+ * of M" (the team, 2026-12-19; `firesLow` says why one colour and not the
+ * suggested 75/50/25 steps). Text only, never a fill. Under PERCENTILE_FLOOR matches
+ * nothing is red: 1 of 2 is noise.
+ *
+ * THE FOLD NEVER HIDES A RED LINE (owner, 2026-12-20): the list keeps its
+ * order, the first FIRES_SHOWN show, every red line after them shows, and
+ * "+N" stands where the rest were, folding only those. The list is most fired
+ * first, so the red lines are its tail and "+N" sits between the top and
+ * them. When nothing (or one line) would fold, there is no "+N".
+ *
  * A percentile under PERCENTILE_FLOOR matches is a dash: the line stays, so
  * the runners' columns keep their lines level, and a dash says "not yet"
  * without a sentence.
+ *
+ * TWO ROWS OF THE COLUMN'S GRID: the figures (`g-lane__runs`) and the skills
+ * (`g-lane__fired`), so in a row of columns the three "N matches" start on one
+ * line and so do the skill lists (RacePage.tsx, KitRows).
  *
  * Self-contained on purpose. It sat in the slot window first and moved, as it
  * was, to each runner's column on the race page per distance (RacePage.tsx;
@@ -20,12 +37,12 @@
  */
 
 import { useState } from "react"
-import type { RunnerStats, SkillFire } from "../../utils/teamTrialsStats"
+import { firesLow, type RunnerStats, type SkillFire } from "../../utils/teamTrialsStats"
 import { formatPoints } from "../../utils/teamTrialsRating"
 
-function Line({ name, value }: { name: string; value: string }) {
+function Line({ name, value, low }: { name: string; value: string; low?: boolean }) {
 	return (
-		<li>
+		<li data-fire={low ? "low" : undefined}>
 			<span className="g-lines__text">
 				<b>{name}</b>
 			</span>
@@ -47,41 +64,48 @@ export function RunnerStatsLines({ stats, fires }: {
 	fires: SkillFire[] | null
 }) {
 	const [open, setOpen] = useState(false)
-	// Most often fired first (skillFires), so the fold keeps the top of the list.
-	const folded = !open && fires != null && fires.length > FIRES_SHOWN + 1
-	const shown = fires && folded ? fires.slice(0, FIRES_SHOWN) : fires
+	// Most often fired first (skillFires), so the fold keeps the top of the list;
+	// past it, only the lines that are not red fold away.
+	const hidden = fires ? fires.filter((row, index) => index >= FIRES_SHOWN && !firesLow(row)) : []
+	const folded = !open && hidden.length > 1
+	const hiddenIds = new Set(folded ? hidden.map((row) => row.skill.id) : [])
+	// "+N" takes the place of the first folded line, so opening it fills the gap where it stood.
+	const moreAt = folded && fires ? fires.indexOf(hidden[0]) : -1
 	return (
 		<>
-			{/* The count is the heading ("8 matches"), so no line repeats it. */}
-			<h3 className="g-sub">{stats ? (stats.matches === 1 ? "1 match" : `${stats.matches} matches`) : "No matches"}</h3>
-			{stats && (
-				<ul className="g-lines g-lines--offer">
-					<Line name="Average" value={formatPoints(stats.average)} />
-					<Line name="Best" value={formatPoints(stats.best)} />
-					<Line name="75th percentile" value={pointsOr(stats.p75)} />
-					<Line name="Median" value={formatPoints(stats.median)} />
-					<Line name="25th percentile" value={pointsOr(stats.p25)} />
-					<Line name="Lowest" value={formatPoints(stats.lowest)} />
-					<Line name="Average place" value={String(stats.averagePlace)} />
-					<Line name="Top of race" value={`${stats.topOfThree} of ${stats.matches}`} />
-				</ul>
-			)}
+			<div className="g-lane__runs">
+				{/* The count is the heading ("8 matches"), so no line repeats it. */}
+				<h3 className="g-sub">{stats ? (stats.matches === 1 ? "1 match" : `${stats.matches} matches`) : "No matches"}</h3>
+				{stats && (
+					<ul className="g-lines g-lines--offer">
+						<Line name="Average" value={formatPoints(stats.average)} />
+						<Line name="Best" value={formatPoints(stats.best)} />
+						<Line name="75th percentile" value={pointsOr(stats.p75)} />
+						<Line name="Median" value={formatPoints(stats.median)} />
+						<Line name="25th percentile" value={pointsOr(stats.p25)} />
+						<Line name="Lowest" value={formatPoints(stats.lowest)} />
+						<Line name="Average place" value={String(stats.averagePlace)} />
+						<Line name="Your top scorer" value={`${stats.topOfThree} of ${stats.matches}`} />
+					</ul>
+				)}
+			</div>
 			{stats && fires && fires.length > 0 && (
-				<>
+				<div className="g-lane__fired">
 					<h3 className="g-sub">Skills fired</h3>
 					<ul className="g-lines g-lines--offer">
-						{shown?.map((row) => (
-							<Line key={row.skill.id} name={row.skill.name} value={`${row.fired} of ${row.of}`} />
-						))}
-						{folded && (
-							<li className="g-lines__more">
-								<button type="button" aria-label={`+${fires.length - FIRES_SHOWN} more skills`} onClick={() => setOpen(true)}>
-									+{fires.length - FIRES_SHOWN}
-								</button>
-							</li>
+						{fires.map((row, index) =>
+							!hiddenIds.has(row.skill.id) ? (
+								<Line key={row.skill.id} name={row.skill.name} value={`${row.fired} of ${row.of}`} low={firesLow(row)} />
+							) : index === moreAt ? (
+								<li key="more" className="g-lines__more">
+									<button type="button" aria-label={`+${hidden.length} more skills`} onClick={() => setOpen(true)}>
+										+{hidden.length}
+									</button>
+								</li>
+							) : null
 						)}
 					</ul>
-				</>
+				</div>
 			)}
 		</>
 	)

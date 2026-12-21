@@ -12,7 +12,7 @@ const effect = (type: number, name: string, format: CardEffect["format"], unlock
 	values: Array.from({ length: 50 }, (_, index) => (index + 1 < unlock ? null : at(index + 1))),
 })
 
-// Special Week's SSR, at the levels Daptrius checked: Friendship Bonus 15 at 30, 16 at 35, 20 from 45.
+// Special Week's SSR, at the levels our game-data expert checked: Friendship Bonus 15 at 30, 16 at 35, 20 from 45.
 const EFFECTS = [
 	effect(1, "Friendship Bonus", "percent", 1, (level) => (level >= 45 ? 20 : level >= 35 ? 16 : 15)),
 	effect(17, "Hint Levels", "level", 10, () => 2),
