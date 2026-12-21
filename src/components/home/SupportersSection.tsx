@@ -63,7 +63,8 @@ const CHIP_BASE = "rounded-full border text-sm leading-tight font-bold"
  * grows around the picture; the picture never shrinks to fit (owner,
  * 2026-12-20: 44px, big enough to tell which uma it is, and neither the frame
  * nor its ears may touch the chip's edge). The ears reach a sixth of the tile
- * (about 7px) above the frame, so the chip leaves 12px above it, and 12px
+ * (about 7px) above the frame, so the chip leaves 10px above it (the least
+ * that keeps them about 3px off the edge; owner, 2026-12-20: no taller), and 10px
  * below too: the FRAME sits in the middle of the chip, not the drawing with
  * its ears (owner, 2026-12-20: an off-centre frame reads as sitting low).
  * 16px on the left keeps the frame's corners clear of the pill's
@@ -71,7 +72,7 @@ const CHIP_BASE = "rounded-full border text-sm leading-tight font-bold"
  * plain shape.
  */
 const CHIP_PLAIN = "inline-block px-2.5 py-1"
-const CHIP_WITH_PICTURE = "inline-flex items-center gap-2.5 px-4 py-3"
+const CHIP_WITH_PICTURE = "inline-flex items-center gap-2.5 px-4 py-2.5"
 
 /**
  * One rendered block: a tier's label and the supporters on it.
