@@ -1024,11 +1024,9 @@ The sign-in methods list draws each provider with the marks in
 `constants/providers.ts`; the page is the only UI that calls the link endpoints,
 and the only one that calls `DELETE /account` — behind a typed confirmation
 phrase, because there is no email on file to send a recovery link to.
-Supporter-gated UI goes through one component, `<SupporterOnly benefit="…">`
-(`components/account/SupporterOnly.tsx`), which keys on a benefit from
-`account.supporter.benefits` and fails closed while the account is unknown. Nothing uses it
-yet: early access and the ad switch have account fields of their own (`early_access`,
-`ad_free`).
+Supporter-gated UI keys on a benefit in `account.supporter.benefits`, never on a tier name,
+and stays hidden while the account is unknown. Early access and the ad switch have account
+fields of their own (`early_access`, `ad_free`).
 
 The page also owns the **preferences**, all written through one
 `PATCH /account` (`accountPatch` in `services/accountFetchCalls.ts`) followed

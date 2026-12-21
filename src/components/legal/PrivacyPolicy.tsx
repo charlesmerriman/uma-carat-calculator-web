@@ -31,7 +31,7 @@ const CONTACT_EMAIL = "Henryhandsomederby@gmail.com"
  * It is not legal advice.
  */
 export const PrivacyPolicy: React.FC = () => {
-	useDocumentMeta("Privacy Policy", "What the Uma Musume Carat Calculator collects, why, how long it is kept, and your rights. Accounts hold no email address or real name, and no IP address is ever stored.")
+	useDocumentMeta("Privacy Policy", "What the Uma Musume Carat Calculator collects, why, how long it is kept, and your rights. Accounts hold no email address or real name, and no visitor's IP address is ever stored.")
 
 	return (
 		// flex-1 on <main> absorbs any leftover viewport height so the footer keeps its
@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 20, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 21, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -371,6 +371,10 @@ export const PrivacyPolicy: React.FC = () => {
 						into a scrambled value that cannot be turned back into either.{" "}
 						<strong>Your IP address is never stored.</strong> We keep only that scrambled
 						value, and we use it purely to avoid counting the same visitor twice.
+					</p>
+					<p className={paragraph}>
+						The one exception is the staff-only admin area. For security, attempts to sign in
+						there are logged with the IP address, the browser and the username that was typed.
 					</p>
 					<p className={paragraph}>
 						The scrambling changes at the start of every calendar month, so the value
