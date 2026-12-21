@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 17, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 20, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -278,8 +278,9 @@ export const PrivacyPolicy: React.FC = () => {
 					</p>
 					<p className={paragraph}>
 						The supporter list on the home page names you by the display name you set on your
-						Site account, if your Patreon is linked to it. You can switch that off on your
-						Account page. Everyone else is counted without a name. Your Patreon name is never
+						Site account, if your Patreon is linked to it. On Champion Class, your favorite
+						character picture shows next to your name there too. You can switch that off on
+						your Account page. Everyone else is counted without a name. Your Patreon name is never
 						shown. If you link Patreon to your account, your tier can also show next to your
 						gallery posts, and you can switch that off on your Account page too.
 					</p>
@@ -312,7 +313,8 @@ export const PrivacyPolicy: React.FC = () => {
 							<strong>Keeping the supporter list</strong> (the Patreon details described
 							above). Basis: <strong>legitimate interest</strong>, Article 6(1)(f), in giving
 							supporters the benefits they pledged for, thanking them, and keeping an accurate
-							record of who supports us. Showing your name on the home page is based on{" "}
+							record of who supports us. Showing your name on the home page (and, on Champion
+							Class, your picture) is based on{" "}
 							<strong>your consent</strong>, Article 6(1)(a).
 						</li>
 						<li>
