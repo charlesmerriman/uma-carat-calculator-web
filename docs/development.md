@@ -53,7 +53,7 @@ npm run typecheck                        # tsc on both projects (app and vite co
 npm run lint
 npm run knip                             # unused files, exports and dependencies
 npx vitest run                           # tests (npm test starts watch mode)
-npm run check                            # all four, before a PR
+npm run check                            # all four, at release
 npm run coverage
 npm run build                            # client build + server build + prerender, all into dist/
 PRERENDER_CONTENT=snapshot npm run build # the same, prerendering from src/content/snapshot.json (no API needed)
