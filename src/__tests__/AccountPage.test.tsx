@@ -712,6 +712,36 @@ describe('AccountPage gallery', () => {
 		await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith({ show_name_on_supporters: false }))
 	})
 
+	it('names the picture in the supporter list switch for an account with the picture benefit', async () => {
+		mockedPatch.mockResolvedValue(response(200, {}))
+		signedIn(account({
+			display_name: 'Shiroi',
+			supporter: { is_supporter: true, tier: 'Champion Class', benefits: ['ad_free', 'oshi', 'supporter_list_picture'] },
+		}))
+		renderPage()
+		expect(screen.getByText('Show my name and picture in the supporter list')).toBeInTheDocument()
+		const toggle = screen.getByRole('checkbox', { name: 'Show my name and picture in the supporter list' })
+		fireEvent.click(toggle)
+		await waitFor(() => expect(mockedPatch).toHaveBeenCalledWith({ show_name_on_supporters: false }))
+		await waitFor(() =>
+			expect(mockedToast.success).toHaveBeenCalledWith('Your name and picture are hidden from the supporter list.')
+		)
+	})
+
+	it('keeps the name-only switch wording for a supporter without the picture benefit', async () => {
+		mockedPatch.mockResolvedValue(response(200, {}))
+		signedIn(account({
+			display_name: 'Egg',
+			supporter: { is_supporter: true, tier: 'Senior Class', benefits: ['ad_free', 'oshi'] },
+		}))
+		renderPage()
+		expect(screen.queryByText(/name and picture/)).toBeNull()
+		fireEvent.click(screen.getByRole('checkbox', { name: 'Show my name in the supporter list' }))
+		await waitFor(() =>
+			expect(mockedToast.success).toHaveBeenCalledWith('Your name is hidden from the supporter list.')
+		)
+	})
+
 	it('tells a supporter with no display name how to be listed, with no switch', () => {
 		signedIn(account({ supporter: { is_supporter: true, tier: 'Junior Class', benefits: [] } }))
 		renderPage()

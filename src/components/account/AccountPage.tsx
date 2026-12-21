@@ -362,6 +362,23 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 		.filter((key) => key in BENEFIT_LABELS)
 		.map((key) => BENEFIT_LABELS[key])
 
+	// One switch hides both the name and, on Champion Class, the picture beside
+	// it on the home page's supporter list, so its words say what it covers.
+	// Keyed on the benefit the server sends, never the tier: the server alone
+	// decides who gets a picture (calculatorapi/benefits.py). Not a
+	// BENEFIT_LABELS entry: the switch's own wording is where it shows.
+	const supporterListCopy = (supporter.benefits ?? []).includes("supporter_list_picture")
+		? {
+				label: "Show my name and picture in the supporter list",
+				shown: "Your name and picture show in the supporter list.",
+				hidden: "Your name and picture are hidden from the supporter list.",
+			}
+		: {
+				label: "Show my name in the supporter list",
+				shown: "Your name shows in the supporter list.",
+				hidden: "Your name is hidden from the supporter list.",
+			}
+
 	return (
 		<>
 			{/* Identity: the picture, the name they go by, the tier. */}
@@ -675,16 +692,14 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 						    nothing to switch: say how to get listed instead. */}
 						{account.display_name ? (
 							<div className="mt-3 flex items-center justify-between gap-3">
-								<span className="text-sm text-gray-300">Show my name in the supporter list</span>
+								<span className="text-sm text-gray-300">{supporterListCopy.label}</span>
 								<ToggleSwitch
 									checked={account.show_name_on_supporters ?? true}
-									ariaLabel="Show my name in the supporter list"
+									ariaLabel={supporterListCopy.label}
 									onChange={(checked) =>
 										void savePreferences(
 											{ show_name_on_supporters: checked },
-											checked
-												? "Your name shows in the supporter list."
-												: "Your name is hidden from the supporter list."
+											checked ? supporterListCopy.shown : supporterListCopy.hidden
 										)
 									}
 								/>

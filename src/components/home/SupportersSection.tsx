@@ -3,6 +3,7 @@ import { ArrowUpRight, Heart } from "lucide-react"
 import { supportersFetch } from "../../services/supportersFetchCalls"
 import type { PatreonSupporter, PatreonTier, SupportersResponse } from "../../types"
 import { HOME_CARD } from "./homeStyles"
+import { FramedUma } from "../FramedUma"
 import { PATREON_URL } from "../../constants/links"
 
 /**
@@ -17,6 +18,9 @@ import { PATREON_URL } from "../../constants/links"
  *  - Champion Class: the gallery's still SSR foil (`--ssr-rainbow`) on the
  *    1px edge with a faint tint inside, `.supporter-chip--foil` in App.css.
  *    No animation and no colour filled in behind the name (owner, 2026-12-20).
+ *    Its rows also carry the person's favorite uma when they have one; that
+ *    picture comes with the row (`portrait`), not from this style, see
+ *    CHIP_WITH_PICTURE below.
  *  - Senior Class #992d22 and Classic Class #fa8fb3, the tiers' Discord role
  *    colours (chosen 2026-12-08). Fixed on purpose, the same on every theme,
  *    like a role colour.
@@ -46,8 +50,22 @@ const BASE_TIER_STYLE = "border-gray-600 bg-gray-700 text-gray-200"
  * order, not by their order in the class string, so a per-tier weight here
  * would override this one unpredictably.
  */
-const CHIP_BASE =
-	"inline-block rounded-full border px-2.5 py-1 text-sm leading-tight font-bold"
+const CHIP_BASE = "rounded-full border text-sm leading-tight font-bold"
+
+/**
+ * The chip's two shapes. Kept apart rather than one shape plus overrides for
+ * the same reason as the weight above: two padding or display utilities on one
+ * element resolve by stylesheet order, so "px-2.5" plus "pl-1" is a coin toss.
+ *
+ * A row the API sends a `portrait` for (a named Champion Class supporter with a
+ * favorite that has art) draws the uma in its site frame before the name
+ * (owner's option (a), 2026-12-20, notes/champion-class-plan.md). The chip
+ * turns into a row with less padding above, below and on the left, so the
+ * 28px picture sits inside the pill and the chip grows only a few pixels
+ * taller than a plain one. Every other chip keeps the plain shape untouched.
+ */
+const CHIP_PLAIN = "inline-block px-2.5 py-1"
+const CHIP_WITH_PICTURE = "inline-flex items-center gap-1.5 py-0.5 pl-1 pr-2.5"
 
 /**
  * One rendered block: a tier's label and the supporters on it.
@@ -203,9 +221,29 @@ export const SupportersSection = () => {
 							</div>
 						)}
 
-						<ul className="flex flex-wrap gap-1.5">
+						{/* items-center: a chip with a picture is a few pixels taller,
+						    and a plain chip on the same line (a Champion with no
+						    favorite art) would otherwise stretch to match with its
+						    name stuck to the top. */}
+						<ul className="flex flex-wrap items-center gap-1.5">
 							{group.members.map((supporter) => (
-								<li key={supporter.id} className={`${CHIP_BASE} ${chipStyle(group.rank)}`}>
+								// Drawn by whether a picture was SENT, never by tier name
+								// or rank: the server alone decides who gets one. Truthy,
+								// not `!== null`, because an older API omits the field.
+								<li
+									key={supporter.id}
+									className={`${CHIP_BASE} ${supporter.portrait ? CHIP_WITH_PICTURE : CHIP_PLAIN} ${chipStyle(group.rank)}`}
+								>
+									{supporter.portrait && (
+										// No alt text: the name beside it says who this is,
+										// and which uma they picked is decoration here.
+										<FramedUma
+											src={supporter.portrait}
+											layers={supporter.portrait_layers}
+											alt=""
+											className="h-7 w-7 shrink-0"
+										/>
+									)}
 									{supporter.display_name}
 								</li>
 							))}

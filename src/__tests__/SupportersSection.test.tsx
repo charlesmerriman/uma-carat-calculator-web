@@ -47,8 +47,8 @@ describe('SupportersSection', () => {
   it('lists supporter names', async () => {
     mockedFetch.mockResolvedValue(jsonResponse(body({
       supporters: [
-        { id: 1, display_name: 'Rhondal', tier_name: 'Junior Class', tier_order: 10 },
-        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 20 },
+        { id: 1, display_name: 'Rhondal', tier_name: 'Junior Class', tier_order: 10, portrait: null, portrait_layers: null },
+        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 20, portrait: null, portrait_layers: null },
       ],
     })))
     render(<SupportersSection />)
@@ -59,8 +59,8 @@ describe('SupportersSection', () => {
   it('labels each group with its tier name', async () => {
     mockedFetch.mockResolvedValue(jsonResponse(body({
       supporters: [
-        { id: 1, display_name: 'Egg', tier_name: 'Senior Class', tier_order: 10 },
-        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 20 },
+        { id: 1, display_name: 'Egg', tier_name: 'Senior Class', tier_order: 10, portrait: null, portrait_layers: null },
+        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 20, portrait: null, portrait_layers: null },
       ],
     })))
     render(<SupportersSection />)
@@ -78,9 +78,9 @@ describe('SupportersSection', () => {
         { id: 2, name: 'Also Renamed', order: 700 },
       ],
       supporters: [
-        { id: 1, display_name: 'Top', tier_name: 'Whatever They Called It', tier_order: 500 },
-        { id: 2, display_name: 'Second', tier_name: 'Also Renamed', tier_order: 700 },
-        { id: 3, display_name: 'Third', tier_name: 'Third Renamed', tier_order: 900 },
+        { id: 1, display_name: 'Top', tier_name: 'Whatever They Called It', tier_order: 500, portrait: null, portrait_layers: null },
+        { id: 2, display_name: 'Second', tier_name: 'Also Renamed', tier_order: 700, portrait: null, portrait_layers: null },
+        { id: 3, display_name: 'Third', tier_name: 'Third Renamed', tier_order: 900, portrait: null, portrait_layers: null },
       ],
     })))
     render(<SupportersSection />)
@@ -105,9 +105,9 @@ describe('SupportersSection', () => {
         { id: 3, name: 'Junior Class', order: 3 },
       ],
       supporters: [
-        { id: 1, display_name: 'Egg', tier_name: 'Senior Class', tier_order: 1 },
-        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 2 },
-        { id: 3, display_name: 'Rhondal', tier_name: 'Junior Class', tier_order: 3 },
+        { id: 1, display_name: 'Egg', tier_name: 'Senior Class', tier_order: 1, portrait: null, portrait_layers: null },
+        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 2, portrait: null, portrait_layers: null },
+        { id: 3, display_name: 'Rhondal', tier_name: 'Junior Class', tier_order: 3, portrait: null, portrait_layers: null },
       ],
     })))
     render(<SupportersSection />)
@@ -127,8 +127,8 @@ describe('SupportersSection', () => {
         { id: 2, name: 'Classic Class', order: 2 },
       ],
       supporters: [
-        { id: 1, display_name: 'Egg', tier_name: 'Senior Class', tier_order: 1 },
-        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 2 },
+        { id: 1, display_name: 'Egg', tier_name: 'Senior Class', tier_order: 1, portrait: null, portrait_layers: null },
+        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 2, portrait: null, portrait_layers: null },
       ],
     })))
     render(<SupportersSection />)
@@ -140,7 +140,7 @@ describe('SupportersSection', () => {
   it('falls back to the base style for a tier the tier list does not carry', async () => {
     mockedFetch.mockResolvedValue(jsonResponse(body({
       tiers: [{ id: 1, name: 'Senior Class', order: 1 }],
-      supporters: [{ id: 1, display_name: 'Stray', tier_name: 'Gone', tier_order: 7 }],
+      supporters: [{ id: 1, display_name: 'Stray', tier_name: 'Gone', tier_order: 7, portrait: null, portrait_layers: null }],
     })))
     render(<SupportersSection />)
     expect((await screen.findByText('Stray')).closest('li')).toHaveClass('text-gray-200')
@@ -148,7 +148,7 @@ describe('SupportersSection', () => {
 
   it('falls back to the base style for a supporter with no tier, and gives them no heading', async () => {
     mockedFetch.mockResolvedValue(jsonResponse(body({
-      supporters: [{ id: 1, display_name: 'Untiered', tier_name: null, tier_order: null }],
+      supporters: [{ id: 1, display_name: 'Untiered', tier_name: null, tier_order: null, portrait: null, portrait_layers: null }],
     })))
     render(<SupportersSection />)
     expect((await screen.findByText('Untiered')).closest('li')).toHaveClass('text-gray-200')
@@ -161,8 +161,8 @@ describe('SupportersSection', () => {
     // so the response order is not something the component can trust.
     mockedFetch.mockResolvedValue(jsonResponse(body({
       supporters: [
-        { id: 1, display_name: 'NoTier', tier_name: null, tier_order: null },
-        { id: 2, display_name: 'Tiered', tier_name: 'Junior Class', tier_order: 10 },
+        { id: 1, display_name: 'NoTier', tier_name: null, tier_order: null, portrait: null, portrait_layers: null },
+        { id: 2, display_name: 'Tiered', tier_name: 'Junior Class', tier_order: 10, portrait: null, portrait_layers: null },
       ],
     })))
     render(<SupportersSection />)
@@ -179,10 +179,10 @@ describe('SupportersSection', () => {
         { id: 4, name: 'D', order: 40 },
       ],
       supporters: [
-        { id: 1, display_name: 'First', tier_name: 'A', tier_order: 10 },
-        { id: 2, display_name: 'Second', tier_name: 'B', tier_order: 20 },
-        { id: 3, display_name: 'Third', tier_name: 'C', tier_order: 30 },
-        { id: 4, display_name: 'Fourth', tier_name: 'D', tier_order: 40 },
+        { id: 1, display_name: 'First', tier_name: 'A', tier_order: 10, portrait: null, portrait_layers: null },
+        { id: 2, display_name: 'Second', tier_name: 'B', tier_order: 20, portrait: null, portrait_layers: null },
+        { id: 3, display_name: 'Third', tier_name: 'C', tier_order: 30, portrait: null, portrait_layers: null },
+        { id: 4, display_name: 'Fourth', tier_name: 'D', tier_order: 40, portrait: null, portrait_layers: null },
       ],
     })))
     render(<SupportersSection />)
@@ -190,9 +190,45 @@ describe('SupportersSection', () => {
     expect(screen.getByText('Fourth').closest('li')).toHaveClass('text-gray-200')
   })
 
+  it('draws a framed picture inside the chip only for a row the API sent one for', async () => {
+    // Both on the top tier: the picture follows `portrait`, never the tier.
+    mockedFetch.mockResolvedValue(jsonResponse(body({
+      tiers: [{ id: 1, name: 'Champion Class', order: 0 }],
+      supporters: [
+        {
+          id: 1, display_name: 'Shiroi', tier_name: 'Champion Class', tier_order: 0,
+          portrait: 'https://cdn.example/gold-ship.png',
+          portrait_layers: { base: 'https://cdn.example/base.png', foreground: 'https://cdn.example/over.png' },
+        },
+        { id: 2, display_name: 'NoArt', tier_name: 'Champion Class', tier_order: 0, portrait: null, portrait_layers: null },
+      ],
+    })))
+    render(<SupportersSection />)
+
+    const withPicture = (await screen.findByText('Shiroi')).closest('li')!
+    const frame = withPicture.querySelector('.uma-frame')
+    expect(frame).not.toBeNull()
+    // The layered art is what draws, as everywhere the frame is on.
+    expect(frame!.querySelector('img')).toHaveAttribute('src', 'https://cdn.example/base.png')
+    expect(withPicture).toHaveClass('inline-flex', 'supporter-chip--foil')
+
+    const plain = screen.getByText('NoArt').closest('li')!
+    expect(plain.querySelector('.uma-frame')).toBeNull()
+    expect(plain).toHaveClass('inline-block', 'supporter-chip--foil')
+  })
+
+  it('treats a row from an older API, with no portrait field, as no picture', async () => {
+    const old = { id: 1, display_name: 'Egg', tier_name: 'Senior Class', tier_order: 1 }
+    mockedFetch.mockResolvedValue(jsonResponse(body({
+      supporters: [old as unknown as SupportersResponse['supporters'][number]],
+    })))
+    render(<SupportersSection />)
+    expect((await screen.findByText('Egg')).closest('li')!.querySelector('.uma-frame')).toBeNull()
+  })
+
   it('appends the anonymous count alongside named supporters', async () => {
     mockedFetch.mockResolvedValue(jsonResponse(body({
-      supporters: [{ id: 1, display_name: 'Rhondal', tier_name: 'Junior Class', tier_order: 10 }],
+      supporters: [{ id: 1, display_name: 'Rhondal', tier_name: 'Junior Class', tier_order: 10, portrait: null, portrait_layers: null }],
       anonymous_count: 16,
     })))
     render(<SupportersSection />)
