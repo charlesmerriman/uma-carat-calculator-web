@@ -9,9 +9,14 @@ For the resource math itself see
 
 ## State management
 
-All data lives in a **single React Context** defined in
+The planner's data lives in a **single React Context** defined in
 `services/CalculatorProvider.tsx`. The provider fetches everything on mount
 (`initialCalculatorDataFetch`) and exposes it via `useCalculatorData()`.
+
+Features outside the planner keep their own state. The gallery and Library, the Encyclopedia, the
+Collection, CM and LoH Runs, Team Trials, community guides, the bell and Admin mode use TanStack
+Query (`services/*Queries.ts`), whose cache `QueryProvider` resets on a sign-in or sign-out. PvP
+teams have their own provider ("Guest teams" below).
 
 The backend's `GET /calculator-data` returns one aggregated payload — all reference data,
 the user's stats, planned banners, events, and banner timelines — specifically so the
@@ -23,10 +28,10 @@ The provider **always renders its children**, and publishes `isLoading` / `fetch
 context instead of gating the tree itself. It used to return a bare spinner until the fetch
 landed, which blanked the navbar and footer along with everything else.
 
-`views/ApplicationViews.tsx` owns the gate now: it paints the app shell immediately and shows
-the spinner in the page area alone. The routed pages (`CaratCalculator`, `Timeline`,
-`Selectors`) stay behind it — they all assume their collections are populated, and nothing has
-changed about that guarantee.
+`views/ApplicationViews.tsx` owns the gate now: it paints the app shell immediately and shows the
+spinner in the page area alone. The routed pages stay behind it and may assume their collections
+are populated. Two kinds are `ungated`, because they need nothing from this payload to draw: the
+Encyclopedia's uma, card and skill pages, and the Admin panel.
 
 **The gate has a deadline.** The catalogue fetch (the home page's prefetch included) is raced
 against `CALCULATOR_DATA_TIMEOUT_MS` (20 s, `withDeadline` in `calculatorFetchCalls.ts`). Past
@@ -37,8 +42,8 @@ the load effect again in place, with no page reload. The deadline covers the cat
 only, never the guest-plan import that follows it.
 
 **Anything that renders OUTSIDE the gate must tolerate empty collections**, because while
-`isLoading` is true every array on the context is still at its initial `[]` and
-`userStatsData` is `null`. `Navbar` is the one such component today.
+`isLoading` is true every array on the context is still at its initial `[]` and `userStatsData` is
+`null`. That is `Navbar`, the screen headers, `PvpTeamsProvider` and the ungated pages.
 
 ### The payload is prefetched
 
@@ -63,6 +68,11 @@ For logged-in users, changes to user stats or planned banners trigger a **deboun
 The PATCH carries `plan_id`, the plan the banner rows were loaded from. See "Plans" below
 for why it is never "whichever plan is active".
 
+It leaves out any collection (rows, purchases, step-up picks) that is exactly as the last save
+sent it. An absent key means "leave it alone" to the server; `[]` means "delete every row". That
+is trusted only after a save that landed with no other save overlapping it. After a failure or an
+overlap, the next save sends all three.
+
 - Save state is surfaced through Sonner toasts.
 - An `onbeforeunload` warning fires if a save is still pending.
 - **Guests never arm the timer.** Their plan is written straight to the device on every
@@ -74,7 +84,7 @@ for why it is never "whichever plan is active".
   person types, because every change to `userPlannedBannerData` re-arms this timer and the
   PATCH re-sends the whole row list. The note is an optional `note?: string` on the row and
   needs no mapping: `toBannerPayload` spreads the row, so autosave, the Navbar save and the
-  guest's device store all carry it. `NOTE_MAX_LENGTH` (500) mirrors the API's cap, and the
+  guest's device store all carry it. `NOTE_MAX_LENGTH` (1000) mirrors the API's cap, and the
   textarea's `maxLength` keeps a save from ever failing on it.
 - **The odds choices ride the row the same way.** `primary_card` / `second_card`
   (optional card ids) and `primary_target` (the first card's target, 1..5; see "Two-card
@@ -82,7 +92,9 @@ for why it is never "whichever plan is active".
   no mapping. The guest store is the one place that names them: `readBanner` rebuilds a
   row from checked fields, so it keeps the two ids only when they are real ids and the
   target only when `isTargetCopies` accepts it, and a row stored before they existed
-  still loads.
+  still loads. The row options (`tickets_to_use`, `paid_carat_use`, `pulls_already_made`,
+  `excluded_from_projection`) work the same way. **A new row field must be added to both
+  `readBanner` and `guestPlanToState`**, or a guest loses it on reload.
 
 ---
 
@@ -96,9 +108,9 @@ plan with "separate resources" on (`income_profile_id` non-null) reads and saves
 copy of all three, for people who plan for more than one game account. The purchases
 follow the stats because they feed the same income (since 2026-09-24; before that they
 were the account's under every plan). The reasoning, and why it keeps a plan safe to copy
-between accounts later, is in
-[../../backend/docs/data-model.md](../../backend/docs/data-model.md) ("`Plan`" and
-"`IncomeProfile`").
+between accounts later, is in the API repo's
+[data-model.md](https://github.com/charlesmerriman/uma-carat-calculator-api/blob/HEAD/docs/data-model.md)
+("`Plan`" and "`IncomeProfile`").
 
 That split is why the projection engine did not change. `useBannerResources` reads
 `userPlannedBannerData`, `userStatsData` and `userPlannedPurchaseData` as it always did;
@@ -110,10 +122,10 @@ unchanged because `PATCH /calculator-data` already carries the plan id beside th
 and purchases. The Selectors page, which has no plan switcher, says whose purchases it
 shows when the open plan has separate resources on.
 
-The provider adds `plans`, `activePlanId`, `isPlanBusy` and five actions (`switchPlan`,
-`createPlan`, `renamePlan`, `deletePlan`, `setSeparateIncome`).
-`components/carat-calculator/PlanSwitcher.tsx` is the only UI for them and owns no logic of
-its own.
+The provider adds `plans`, `activePlanId`, `isPlanBusy` and the plan actions: `switchPlan`,
+`createPlan`, `renamePlan`, `deletePlan` and `setSeparateIncome`, plus the sharing, copying and
+posting ones covered below. `components/carat-calculator/PlanSwitcher.tsx` is their main UI and
+owns no logic of its own. The two copy cards also call `deletePlan`, to make room at the cap.
 
 ### Save what is on screen before replacing it
 
@@ -130,9 +142,9 @@ the only copy of an unsaved edit. Every rule below follows from those two facts.
   | 12:00:03 | switch to plan B |
   | 12:00:05 | without the rule: A's rows are written over B |
 
-- **Every action flushes first.** `flushPendingSave()` runs `saveNow()` when a save is
-  pending and reports whether it landed (`lastSaveOkRef`). On a failure the action stops
-  and the user stays where they were, unsaved edit still on screen.
+- **Every action that touches rows or stats flushes first.** `flushPendingSave()` runs `saveNow()`
+  when a save is pending and reports whether it landed (`lastSaveOkRef`). On a failure the action
+  stops and the user stays where they were, unsaved edit still on screen.
 - **Rows and stats from the server are not an edit.** `applyPlan` sets the plan id, the
   rows and (when the response carries them) the stats in one tick, with
   `suppressAutoSaveRef` set so the auto-save effect skips the change it is about to cause.
@@ -141,8 +153,9 @@ the only copy of an unsaved edit. Every rule below follows from those two facts.
   left set would swallow the user's next real edit.
 - **Staged rows are cleared on a switch.** They were being composed for the plan just left.
 - **Deleting the open plan drops its pending save** (`cancelTimer` on `useAutoSave`)
-  instead of firing it at an id that no longer exists. Deleting a *different* plan flushes
-  as usual, because that edit is still wanted.
+  instead of firing it at an id that no longer exists. A save already sent can't be dropped, so
+  the DELETE waits for it (`waitForSave`): the two racing once deadlocked Postgres. Deleting a
+  *different* plan flushes as usual, because that edit is still wanted.
 - **Separate resources flushes first, for the STATS.** Turning it on makes the server copy
   the stats the plan reads today, from the database. A stats edit still sitting in the
   five-second window would be missing from that copy, so `setSeparateIncome` runs
@@ -177,17 +190,16 @@ plan has no rows to make the box taller than the menu.
 
 ### Copying a shared plan
 
-An OLD share link, `/app/<public_id>` (copied as `/plan/<public_id>`, which the API serves
-with a link preview and redirects here), still works for the plans whose owner switched one on
-before 2026-12-01. No new ones are made: sharing is a Library post at a level since then
-(`ui-conventions.md`, "Community plans"), and the plan menu's "Old share link" only turns one
-off (`setPlanSharing`; `resetPlanLink` is left in the provider unused until the old links
-retire). **A shared plan is copied, never viewed**:
-nobody but its owner ever has it on screen, so there is no read-only mode anywhere in the
-provider and no save path to gate. The link opens `SharedPlanLanding` (a card, see
-`ui-conventions.md`), and its one action is `copySharedPlan(publicId, name?)`. Opening the
-link creates nothing; the button does. Server rules: `backend/docs/data-model.md`
-("Share links").
+An OLD share link, `/app/<public_id>` (copied as `/plan/<public_id>`, which the API serves with a
+link preview and redirects here), still works for the plans whose owner switched one on before
+2026-12-01. No new ones are made: sharing is a Library post at a level since then
+(`ui-conventions.md`, "Community plans"), and the plan menu's "Old share link" only turns one off
+(`setPlanSharing`; `resetPlanLink` is left in the provider unused until the old links retire). **A
+shared plan is copied, never viewed**: nobody but its owner ever has it on screen, so there is no
+read-only mode anywhere in the provider and no save path to gate. The link opens
+`SharedPlanLanding` (a card, see `ui-conventions.md`), and its one action is
+`copySharedPlan(publicId, { name, includeStats })`. Opening the link creates nothing; the button
+does. Server rules: `backend/docs/data-model.md` ("Share links").
 
 `copySharedPlan` takes the path this tab LOADED in (`loadedAsRef`), and refuses outright
 when the token has changed since, because the server picks its own path from the token on
@@ -231,15 +243,17 @@ differs (`POST /plan-gallery/posts/<id>/copy`), and two rows of the table above:
   replaces the device's rows and nothing else (`includeStats` is always false).
 - **Notes** travel only when the author posted them.
 
-The page asks before a guest's device rows are replaced, as the landing card does. The guest
-path is built but unreachable while the page is early access (PR 5 opens it).
+The page asks before a guest's device rows are replaced, as the landing card does. It is open to
+everyone: guests read and copy, any account posts.
 
 **Posting a plan** is `postPlan(planId, body)`: it runs as a plan action (busy, so no switch
 mid-post), saves a pending edit first because the server copies the plan's SAVED rows, and on
-success sets `post_public_id` on the plan (the menu's "Posted" mark). It answers the post or the
-refusal's words instead of toasting, because the dialog is a modal and a toast would sit under
-it. `forgetPlanPost(publicId)` clears the mark after a take-down from the page or the dialog; a
-take-down from the account page (outside the provider) shows on the next load of `/app`.
+success sets `post_public_id` and `post_visibility` on the plan (the menu's mark: "Only me", "By
+link" or "In the Library"). `notePlanPostLevel()` moves that mark when the level is changed
+outside the dialog. `postPlan` answers the post or the refusal's words instead of toasting,
+because the dialog is a modal and a toast would sit under it. `forgetPlanPost(publicId)` clears
+the mark after a take-down from the page or the dialog; a take-down from the account page (outside
+the provider) shows on the next load of `/app`.
 
 **"Add to my plan" is not a copy.** It stages one banner, with the author's pulls, through
 `hooks/useStageBanner.ts`, the same path as the Timeline's "Stage banner": the row goes to
@@ -250,9 +264,11 @@ writes no plan and moves no copy count.
 
 ## Guest mode
 
-The app is fully usable without an account. No route requires one. A guest's plan is
-**kept on their device**; an account is what puts a plan on every device, and what the
-account-only features (several plans, separate resources, supporter perks) hang off.
+The planner is fully usable without an account. No route requires one, in the sense that none
+redirects to sign-in: what needs an account (the Collection, the PvP page's Runs tab) shows a
+sign-in card, and Team Trials shows its early-access card. A guest's plan is **kept on their
+device**; an account is what puts a plan on every device, and what the account-only features
+(several plans, separate resources, supporter perks) hang off.
 
 - The API returns `user_stats_data: null` and empty collections for anonymous requests.
   The provider replaces them with the device's plan, or with `DEFAULT_GUEST_STATS` and
@@ -292,12 +308,12 @@ stepUpSelections }`. Four rules, each with a failure behind it.
   well under a millisecond, so a closed tab never loses work. An empty plan removes the
   key.
 
-`localStorage` is not durable: clearing site data deletes it, and Safari deletes
-script-written storage after seven days without a visit. **The copy therefore says "saved
-on this device", never just "saved".**
+`localStorage` is not durable: clearing site data deletes it, and Safari deletes script-written
+storage after seven days without a visit. **The copy therefore says "saved in this browser" or "on
+this device", never just "saved".**
 
-"Clear plan and start over" in the settings menu (guests only) is `resetGuestPlan()`. A
-reload used to be how a guest started over.
+"Clear plan and start over" in the Income & Resources panel's settings (guests only) is
+`resetGuestPlan()`. A reload used to be how a guest started over.
 
 Staged rows are still not stored anywhere, for guests or accounts.
 
@@ -369,10 +385,10 @@ tests after that release. `DEFAULT_GUEST_STATS`, `statsAreDirty` and
 PvP teams have their own provider, `services/PvpTeamsProvider.tsx` (context and
 `usePvpTeams()` in `PvpTeamsContext.ts`), mounted in `AppShell` inside the calculator
 provider. One provider rather than a hook per page because the PvP page's builder and the
-team drawer (R2b) edit the same teams and must save through one queue.
+team drawer edit the same teams and must save through one queue.
 
 - **Loaded on first use.** Nothing is read on `/app` load; the first consumer calls
-  `ensureLoaded()` (the PvP page's My team view, later the drawer).
+  `ensureLoaded()` (My team, the team drawer, Runs, the gallery, the course map's veteran layer).
 - **A tab saves the way it loaded**, the same rule as the plan: guest or account is decided
   once, from the token, at that first load, and latched in `modeRef`.
 - **Guest:** `services/guestPvpTeamStore.ts`, localStorage key `guestPvpTeams.v1`. Ids
@@ -381,13 +397,14 @@ team drawer (R2b) edit the same teams and must save through one queue.
   `/calculator-data` is kept but not shown (filtered at read time: the first load runs
   from a child's effect in the commit that brings the events in, so filtering at load
   saw an empty list). `subscribeToGuestPvpTeams` takes another tab's
-  copy. The save line says "Saved on this device".
-- **Account:** the `/pvp-teams` routes (`services/pvpTeamFetchCalls.ts`). Create, rename,
-  pin and delete go out at once; member and note edits mark the team dirty and are `PUT`
-  1.5 s after the last edit through `useAutoSave`. A team is on screen before its `POST`
-  returns: its `key` (never the server id) names it, edits made meanwhile are saved once
-  the id lands, and a delete in that window deletes the server copy when it arrives. A
-  refusal is toasted with the server's sentence. Never written to the device store.
+  copy. The save line says "On this device".
+- **Account:** the `/pvp-teams` routes (`services/pvpTeamFetchCalls.ts`). Create, rename, pin and
+  delete go out at once; member and note edits mark the team dirty and are `PUT` 1.5 s after the
+  last edit through `useAutoSave`. A team is on screen before its `POST` returns: its `key` (never
+  the server id) names it, edits made meanwhile are saved once the id lands, and a delete in that
+  window deletes the server copy when it arrives. A refusal is toasted with the server's sentence.
+  A `PUT` also moves the unraced CM Runs tickets that follow the team; the answer's
+  `tickets_followed` count refetches them and is toasted. Never written to the device store.
 - **What a team carries besides its umas and cards:** a private `name`, up to ten `notes`
   (`{text, color}`, 1000 characters each, written in `components/pvp/TeamNotes.tsx`), the pin
   (`isFocus` here, `is_focus` on the server, `focus` in the device store; at most one, set from
@@ -409,18 +426,21 @@ when the builder first mounts.
 
 `services/socialAuth.ts`:
 
-- `startSocialLogin(provider)` fetches the consent URL, parks
-  `{provider, state, createdAt}` in sessionStorage under `oauthState.v1`, then
+- `startSocialLogin(provider, returnTo?)` fetches the consent URL, parks
+  `{provider, state, createdAt, returnTo}` in sessionStorage under `oauthState.v1`, then
   `window.location.assign`s to the provider.
 - `completeSocialLogin` reads and **immediately clears** that entry (single-use by
-  design), compares the returned `state`, then POSTs the code.
+  design), compares the returned `state`, then POSTs the code. It resolves to `returnTo`, the page
+  the sign-in began on, else the callback lands on `/app`.
+- `safeReturnPath` allows only paths under `/app`. That rules out an open redirect, and the
+  calculator's provider has to mount there to import a guest's plan.
 
 `components/auth/OAuthCallback.tsx` drives this and **guards the exchange with a
 `useRef`**. The authorization code is single-use, so StrictMode's double mount would
 otherwise replay a spent code and show an error to a user who actually signed in fine.
 
 Server-side flow, scopes, and the privacy constraints:
-[../../backend/docs/auth-and-privacy.md](../../backend/docs/auth-and-privacy.md).
+[auth-and-privacy.md](https://github.com/charlesmerriman/uma-carat-calculator-api/blob/HEAD/docs/auth-and-privacy.md) in the API repo.
 
 ## Account linking, client side
 
@@ -452,9 +472,10 @@ render-time storage read outside the `/app` gate, allowed because this route is
 never prerendered or hydrated.
 
 `components/account/AccountPage.tsx` (`/account`, noindex, **not** prerendered —
-like `/login`) is where linking is reachable from: connected providers with
-connect/disconnect, supporter status and named benefits, sign-out. A guest sees
-a sign-in card, never a redirect; no route requires an account.
+like `/login`) is where linking is reachable from: its sign-in methods card
+connects and disconnects providers. The page's other cards are listed under
+"Routes" in [development.md](development.md). A guest sees a sign-in card, never
+a redirect; no route requires an account.
 
 ---
 
@@ -468,8 +489,10 @@ Planned banners use a **discriminated union**:
 Code tells the two apart by which key is set, and matches a row to its state by `id` or
 `tempId` (see `BannerRow`).
 
-Request types use IDs (e.g. `banner_uma: number | null`); response types use nested
-objects. All types live in `src/types/` and are barrel-exported from `src/types/index.ts`.
+Request types use IDs (e.g. `banner_uma: number | null`); response types use nested objects.
+Shared types live in `src/types/`. The planner's are barrel-exported from `src/types/index.ts`;
+newer features' (gallery, PvP, Encyclopedia, Collection, Team Trials, admin) are imported from
+their own file.
 
 ---
 
@@ -496,15 +519,16 @@ the same change made in another tab.
 ### `services/AuthProvider.tsx` + `AuthContext.ts` — owns the account
 
 Wraps every route in `App.tsx` (not just `/app`) because the navbar needs it on
-the home page, and the Phase 3 ad loader will need it everywhere. `useAccount()`
-gives:
+the home page, and because it keeps two per-browser marks right on every page: the
+ad-free body class (`services/adFreeClass.ts`) and the staff marker that keeps the
+ad script off staff browsers (`services/staffMarker.ts`). `useAccount()` gives:
 
 | Value | Meaning |
 |---|---|
 | `isLoggedIn` | Is a token present. **Synchronous** on a normal client render. On a prerendered page it is `false` in the static HTML and during hydration (the build ran as a guest) and corrects itself in the first commit after — see the `AuthProvider` docblock. |
 | `status` | `anonymous` / `loading` / `ready` / `error` — how far `GET /account` got. |
-| `account` | The summary, or `null` until it loads. Includes `avatar_url` — a supporter's first oshi while their tier covers a slot, else `null` (free accounts always get null: the picture is the perk) — `oshis` (every pick they hold) and `oshi_slots` (how many the tier covers, 0 for free), and `display_name`, the name they chose or `""`. `components/account/Avatar.tsx` draws the picture and falls back to a quiet grey silhouette on `null` or a broken image. Both preferences are written by `accountPatch()` (`PATCH /account`) from the account page, which then calls `refresh()`. |
-| `isSupporter` | `account.supporter.is_supporter`, false until positively known. For gating UI use `useHasBenefit(key)` / `<SupporterOnly benefit=…>` — they key on a **benefit**, not on this flag or the tier name. |
+| `account` | The summary, or `null` until it loads (every field: `types/account.ts`). `avatar_url` is their first favorite uma, `null` until they pick one. `oshis` is every pick they hold and `oshi_slots` how many the account covers: 1 for everyone, more by tier. `display_name` is the name they chose or `""`. `early_access`, `guide_editor` and `site_admin` say what to offer; the server checks each again. `components/account/Avatar.tsx` draws the picture and falls back to a quiet grey silhouette on `null` or a broken image. The person's own settings are written by `accountPatch()` (`PATCH /account`) from the account page, which then calls `refresh()`. |
+| `isSupporter` | `account.supporter.is_supporter`, false until positively known. For gating UI use `useHasBenefit(key)` / `<SupporterOnly benefit=…>` — they key on a **benefit**, not on this flag or the tier name. Nothing uses either yet. |
 | `refresh()` | Re-read `/account` after something that could change entitlement. |
 | `signOut()` | Lets saves still waiting to be sent leave first (`services/beforeSignOut.ts`: today the Collection grids' gathered taps; two seconds at most, and a failure never stops the sign-out), then deletes the server-side token, then clears it locally. |
 
@@ -515,9 +539,10 @@ account would show a signed-in shell to someone whose token was revoked. Keeping
 both is what avoids each.
 
 **`status` is not decoration.** "We don't know yet" and "not a supporter" must
-never collapse into one value: anything that has to *fail open* on uncertainty —
-the ad loader — can only express that by checking `status` as well as
-`isSupporter`.
+never collapse into one value. The ad-free class is the case that needs it: it
+changes only on `ready`, or on `anonymous` with no token stored. `loading` and
+`error` leave it as the last answer set it, so a slow `/account` never flips a
+supporter's page to ads.
 
 **A guest makes no request.** No token means `status` goes straight to
 `anonymous`. Most traffic is anonymous and must not pay for a supporter feature.
@@ -529,7 +554,7 @@ whatever was captured when it was created.
 **Guest mode is unaffected.** No route requires an account; the provider only
 describes one when it exists. See "Guest mode" above.
 
-`supporter` is real as of Phase 2: the server derives it per request from the
+The server derives `supporter` per request from the
 linked Patreon supporter row. When there is no entitlement the block is
 `{ is_supporter: false }` and **nothing else** — `tier` and `benefits` are
 absent rather than null, so neither can be misread as a checked-and-empty
@@ -539,6 +564,5 @@ answer.
 capability keys (`"ad_free"`, …) and the server decides which tiers earn which;
 matching on `tier` would put a copy of the paywall in the bundle, free to
 disagree with the real one, and would break the day a tier is renamed on
-Patreon. `AuthProvider` already exposes `isSupporter` derived from
-`account?.supporter.is_supporter ?? false`, which is the fail-closed default —
-paired with `status`, that is what lets Phase 3's ad loader fail *open*.
+Patreon. `isSupporter` is `account?.supporter.is_supporter ?? false`, so it fails
+closed. Ads don't read it: they follow `account.ad_free`, which covers staff too.

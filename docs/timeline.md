@@ -28,7 +28,7 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | One uma or support card | `FeaturedTile.tsx` |
 | A Champions Meeting or League of Heroes event | `RaceEventCard.tsx`, `CourseDetails.tsx`, `RaceRewards.tsx` |
 | A scenario launch or a campaign opening | `EventMarkerCard.tsx` |
-| The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx` |
+| The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx` |
 | Every width, track and cap; the chips; the hook names | `src/timeline.css` |
 
 ## What changes at which width
@@ -56,10 +56,10 @@ Two things switch on a **container's** width, never the window's:
 A hook is a class or attribute that says what a part **is**. It carries no paint of its own.
 Hooks are the only thing `personalityThemes.css` may select on this page (its rule 2), so a
 theme never has to reach for a utility class. The full list, with what each one names, is
-the header of `src/timeline.css`: `tl-bar`, `tl-control`, `tl-readout`, `tl-card`,
+the header of `src/timeline.css`: `tl-bar`, `tl-control`, `tl-readout`, `tl-anchor`, `tl-card`,
 `tl-icon-box`, `tl-title`, `tl-pill` (with `data-size`), `tl-countdown`, `tl-panel` (with
 `data-kind` and `data-layout`), `tl-panel-title`, `tl-tile`, `tl-plate`, `tl-plate-skirt`,
-`tl-stage` (with `data-status`), `tl-stat`, `tl-month`.
+`tl-rate-ups`, `tl-legend-art`, `tl-stage` (with `data-status`), `tl-stat`, `tl-month`.
 
 Three rules ride on them:
 
@@ -76,8 +76,10 @@ Three rules ride on them:
 
 ### The Timeline on Tracen
 
-Tracen is the one theme that repaints the Timeline so far (`personalityThemes.css`, "The
-Timeline on Tracen"; the owner's picks of 2026-11-24). What it does, all through hooks:
+Tracen repaints the most (`personalityThemes.css`, "The Timeline on Tracen"; the owner's picks
+of 2026-11-24). The default themes share three repaints there: a solid brand Stage button, and
+the navbar's keys for the controls and the countdown. Winning Live has none. What Tracen does,
+all through hooks:
 
 | Part | On Tracen |
 |---|---|
@@ -104,7 +106,8 @@ no clip, no size, the plate and its skirt one fill, nothing across the top of a 
   box is `.tl-month` in `timeline.css`, the same everywhere; its default paint is a quiet
   grey label and line; Tracen repaints it.
 - **It lives INSIDE its row**, above the card, so the list still has exactly one child per
-  row. `timelineRowKey`, the scroll tripwire and the deep-link anchor all count rows.
+  row. A row is found by its `data-row-key`, never by counting the list's children: the ad
+  script can add one of its own.
 - **A heading opens a month, and also opens whatever is first on screen**: page 2 of the
   paged view and a filtered list both start by saying which month they are in.
 - **The month is the one the card's own printed date falls in**: `formatMonthName` reads
@@ -143,7 +146,7 @@ caller's to pass in, never a second copy of the shell.
 `groupTimelineEvents` (`timelineShared.ts`) folds banner events sharing an **exact**
 `start_date` into one `BannerWindowGroup`, rendered as a single card: shared header with the
 union window, then one section per constituent banner, each keeping its own panels and its
-own "Add to Planner". A section whose own end date differs from the header's says so.
+own "Stage banner". A section whose own end date differs from the header's says so.
 
 - **Grouping runs last**, after the past/future and search filters. Grouping first would let
   a window straddle the boundary and pull an ended banner into the current view.
@@ -155,6 +158,7 @@ own "Add to Planner". A section whose own end date differs from the header's say
   their end dates can differ — and income is a pure function of a banner's end date.
 - A group of one is the common case and is the *same* code path, so there is no second
   layout to keep in sync.
+- **A Golden Week revival goes after the banner it runs beside** inside the card (2026-11-04).
 - **A shared `jp_start_date` groups too: the staggered release.** JP runs a release as one
   window; global can open its uma and support banners on different days (first seen
   2026-10, Hokko Tarumae). That is entered as **two `BannerTimeline` rows with the same JP
@@ -226,21 +230,20 @@ revival (4), launch banner (1) — and any change here should be checked against
   distribute, and centring the capped shapes was what put them out of line with it.
   `data-place="alone"` is the sole exception: the art-only branch (every panel banded, e.g.
   race-prep with no uma) has a full-width row and no column edge to align to, so it centres.
-- **The `pair` row is the art track then the rest, and both occupants are pinned to
-  an outer edge** — art hard left at the shared width, panel hard right (`.tl-pair-cell`)
-  and capped at 28rem, the width it has in a three-column row, rather than filling what is
+- **The `pair` row is the art track then the rest: art hard left at the shared width, and the
+  panel on the side it has in a three-column row** (`.tl-pair-cell`, `data-side`: an uma
+  panel left, beside the art; a support panel right), capped at 28rem rather than filling what is
   left. It was two equal halves before the shared track, and a weighted 1.6fr/0.7fr split
   before that, which only worked while the art expanded to fill whatever column it was
   handed; once the art was width-capped the two stopped agreeing, leaving the art adrift
-  mid-column beside a panel flush right. Pinning both is what makes that right edge read as
-  deliberate instead of accidental — the slack collects in one span between them rather than
-  in three uneven ones. Both caps are `xl`-only: below that every template collapses to one
+  mid-column beside a panel flush right. Pinning both collects the slack in one span rather
+  than in three uneven ones. Both caps are `xl`-only: below that every template collapses to one
   stacked column and both should fill it.
 - **A band is exactly one line at every width, and nothing about it is breakpoint-driven.**
 - The line is a flex row, and the card count sets a **minimum** tile width rather than an
   exact one: each tile grows to an equal share of the row, refuses to shrink past
-  `bandMinWidthClass` (7rem uma / 6rem support), and the row overflows into the band's own
-  `overflow-x-auto` scroller when the minimums don't fit. Only the launch banner's twenty
+  `--tl-uma-band-min` / `--tl-support-band-min` (7rem / 6rem), and the row overflows into the
+  band's own `overflow-x-auto` scroller when the minimums don't fit. Only the launch banner's twenty
   supports actually scroll on a desktop screen.
 - **Growth sits on a wrapper around each tile, not on the tile.** That is what reproduces
   the old grid's `justify-items-center` spread — the wrapper takes its share of the line, the
@@ -261,15 +264,14 @@ revival (4), launch banner (1) — and any change here should be checked against
 - `standard` gets no chip at all. A badge on every card is noise, not signal.
 - **`CATEGORY_LABELS` in `timelineShared.ts` is the only place the category names are
   written.** They appear both on the chip and in the filter's dropdown, and a reader
-  filtering for "Golden Week Revival" has to see that exact phrase on the cards that
+  filtering for "Golden Week" has to see that exact phrase on the cards that
   come back.
 - **The category filter runs on groups, not events**, and a window survives if *any* of
   its banners matches — filtering for revivals must keep the ordinary banner sharing that
   card, or the week looks emptier than it was. Race events drop out whenever a category is
-  selected, since a Champions Meeting has no banner category to match. The dropdown only
-  offers categories actually present in the data, so `race_prep_support` stays hidden until
-  the support backfill lands rather than being an option that can only return
-  "No events found."
+  selected, since a Champions Meeting has no banner category to match; each race kind has its
+  own option. The dropdown only offers what the data actually contains, so no option can only
+  return "No events found."
 - **Never reintroduce `grid-rows-1`, `xl:overflow-hidden` or `xl:[contain:size]` on a feature
   panel.** That trio pinned the panel to the banner art's height and silently discarded every
   tile past the first row — two of eleven umas shown, nine gone, nothing on screen saying so.
@@ -296,8 +298,11 @@ so restoring page 12 days later would point at unrelated events. `goToPage` is t
 writer, so the filter resets clear it as well. A restored page that now exceeds
 `totalPages` is clamped in render (`effectivePage`) rather than corrected from an effect —
 the fetch hasn't resolved on the first render, and resetting state there would both flash
-the wrong list and permanently discard the saved position. Search text and the past/future
-toggle deliberately do *not* persist.
+the wrong list and permanently discard the saved position. The event filter is remembered the
+same way (`uma-planner-timeline-filter`) and read through `activeFilter`, which falls back to
+"all" when the data no longer offers it. Search text and the past/future toggle deliberately
+do *not* persist. "Reset filters" clears the search and the filter together and holds the
+reader's place.
 
 ### Recommended panels and purpose overlays — both zero-layout
 
@@ -383,7 +388,8 @@ Timeline". `revealMore` measures from the same value, which is what keeps every 
 visible and so keeps this dependency changing on every one of them.
 
 Guarded by `src/__tests__/Timeline.test.tsx`, whose fake observer fires each instance
-**once**. A more permissive fake lets that regression through silently — see Testing below.
+**once**. A more permissive fake lets that regression through silently: see "Testing note" in
+ui-conventions.
 
 ### Step-ups are announced on the campaign strip
 
@@ -410,35 +416,41 @@ any of its rate-ups (`allRateUps()`).
 
 `StoryEventStrip` (`components/timeline/StoryEventStrip.tsx`) draws each free card event
 under the banner it runs with (`story_event_data`, grouped by `storyEventsByBanner`). Four
-kinds share the row (`kind`): story events, main story chapters, anniversary missions and
-special events. Each row has its picture when one is uploaded (one slot and one size for every
-kind; the art is 2:1), the kind's pill, the name (the kind's label when it has no English one),
-the kind's line, the reward chips (non-zero only), and each free card and uma. It is the mirror
-of `AnniversaryEventStrip`: outside the panel, which squares its bottom corners, so the art row
-can't grow. Plans: `notes/story-events-plan.md`, `notes/story-events-plan-2.md`.
+built-in kinds share the row (`kind`): story events, main story chapters, anniversary missions
+and special events; the admin's **Event kinds** adds more (login gifts and so on). Each row has
+its picture when one is uploaded (one slot and one size for every kind; the art is 2:1), the
+kind's pill, the name (the kind's label when it has no English one), the kind's line, the reward
+chips (non-zero only), and each free card and uma. It is the mirror of `AnniversaryEventStrip`:
+outside the panel, which squares its bottom corners, so the art row can't grow. Plans:
+`notes/story-events-plan.md`, `notes/story-events-plan-2.md`.
 
-- **Every kind's words live in `STORY_EVENT_KINDS` and `storyEventLine()`**
+On a phone the picture is a thumbnail, and the rewards and free cards wait behind a "Rewards"
+toggle (2026-12-14).
+
+- **The built-in kinds' words live in `STORY_EVENT_KINDS` and `storyEventLine()`**
   (`utils/storyEvents.ts`): the pill, the stacking order under one banner (story event first),
   and the line. A story event says "Runs with this banner." and no date, a main story chapter
   never closes, and anniversary missions and special events give their last day through
   `formatDate`. Read the kind through `storyEventKind()` and the umas through
   `storyEventUmas()`: an API older than the kinds sends neither.
+  An added kind brings its own `kind_label` and `kind_order` from the API, stacks after the
+  four, and its line gives its own start and end days.
 - **An uma reward is `FramedUma`** from its `portrait`, rainbow for the viewer's favorites,
   with the same click and tap rules as a card (`FreeRewardTile` serves both). `cards` stays
   support cards only, and `umas` is its own list.
 - **An event's uma dates her release** where she is on no banner (Special Week (Commander),
   Rhein Kraft (Alt Version)): the PvP release check (`cardReleases`), the uma list's date sort
-  (`withEventDates`) and her page's Global date (`firstEventGivingUma`). The Collection's sort
-  doesn't read events.
+  (`withEventDates`) and her page's Global date (`firstEventGivingUma`; for a support card,
+  `firstEventGivingCard`). The Collection's sort doesn't read events.
 
 - **The strip is display only.** The rewards are the event's own; the projection counts them
   from `income_ledger` (every event with `in_income` on, shown or hidden), never from
   `story_event_data`. The cards carry no `first_jp_date`, and the selectors build their catalogue from banners, so
   a free card never becomes selectable.
 - **On a computer a click on a free card opens the shared card** (`hoverCardProps("card", id)`,
-  drawn by `HoverCardLayer` like every other tile), whose "Open its page" goes to its page.
+  drawn by `HoverCardLayer` like every other tile), whose "Open Encyclopedia" goes to its page.
 - **On a touch screen a tap opens the row's own details, never navigates** (owner,
-  2026-11-17, for this row; `HoverCardLayer` ignores touch). "Open its page" inside does the
+  2026-11-17, for this row; `HoverCardLayer` ignores touch). "Open Encyclopedia" inside does the
   navigating. Its popup is `useHoverPopup(..., { tapOnly: true })` (hover and focus off), so a
   mouse or keyboard never opens it beside the shared card, and `FreeRewardTile` holds the click
   back only for a touch (a ref,
@@ -464,9 +476,10 @@ row is, because the two are read together (the owner, 2026-12-02):
 - **Then her name**, with the event's name above it as the link to the event's card on the
   Legend Races page, and what THAT race pays under it (`EventRewards`, the story rows' own
   chips, worded by `storyEventRewards`).
-- **Her framed portrait is at the far end of the bar**, for a banner and a logo alike. It is
-  the link to her page; a click opens her card, and so does a tap (`hoverCardProps` with
-  `tap`), as a tap on the story rows' free rewards does.
+- **Her framed portrait is at the far end of the bar**, for a banner and a logo alike (on a
+  phone only when the race has no picture, 2026-12-14). It is the link to her page; a click
+  opens her card, and so does a tap (`hoverCardProps` with `tap`), as a tap on the story rows'
+  free rewards does.
 - **The pill is `inline-flex`.** An `xs` pill sets no `display`, and an icon inside an inline
   one drops onto a line above its words, which is how the first version's "Legend Race" pill
   broke.
@@ -503,7 +516,7 @@ row is, because the two are read together (the owner, 2026-12-02):
 - Card images carry `loading="lazy"`; a banner card holds up to five, so a fully-revealed
   list is several hundred.
 - **Every timeline image DECLARES its aspect ratio, and this is not decoration.** Banner,
-  marker and race art are `aspect-[16/9]`, uma tiles `aspect-square`, support tiles
+  marker and race art are 16:9 (`.tl-art`), uma tiles `aspect-square`, support tiles
   `aspect-[3/4]` — measured across the live CDN (1024×576 / 680×383, 360×360, 450×600,
   no exceptions). A lazy image with only `h-auto` is 0px tall until it decodes and then
   snaps to full height: eight banner images measured in Chrome moved the content below
@@ -631,7 +644,8 @@ exist, though in practice they cannot: typing in the search box drops the deep l
   is cleared. It also stays out of the
   URL, leaving `utils/timelineFocus.ts` to the one job it was written for.
 - **The row is found by measuring, once, at the moment of the lift** — `measureAnchorRow`
-  reads the list container's leading children, which are the rendered cards one-for-one.
+  reads the rows by their `data-row-key` and measures each one's card (`.tl-anchor`), not the
+  month heading above it.
   A standing `IntersectionObserver` would run every scroll frame of a page holding 250
   image-heavy cards to produce a value wanted once a visit, if ever.
 - **"Topmost" means topmost below the CONTROLS BAND**, which is sticky at the app-shell
@@ -645,8 +659,8 @@ exist, though in practice they cannot: typing in the search box drops the deep l
   `scrollBy` — the window is not the scroller at app-shell (see `useBackToTop`) — so it
   goes on as `scroll-margin-top`, which the browser resolves against whatever scroller is
   live. The margin is **calibrated, not the offset itself**: park flush, measure where
-  flush landed, and the difference is the margin. Calibrate **once** — re-calibrating a
-  node that already carries a margin measures the margin's own effect and oscillates.
+  flush landed, and move the card's existing margin by the difference. Calibrate **once** —
+  re-calibrating a node it has already set measures the margin's own effect and oscillates.
   The cleanup clears it, or it silently displaces the next landing on that node.
 - **Under jsdom every rect is zero, so the measurement returns null and the ordinary reset
   stands.** That is why no pre-existing test changed behaviour, and why the new ones stub
@@ -658,7 +672,7 @@ Covered by `src/__tests__/timelineFocus.test.ts`, the "Timeline deep links" suit
 ### Marker cards: scenario launches and campaign openings
 
 `EventMarkerCard` is the timeline's third card, fed by a third `TimelineRow` kind
-(`{ kind: "marker" }`) and built by `buildTimelineMarkers` / `mergeTimelineMarkers`.
+(`{ kind: "marker" }`) and built by `buildTimelineMarkers` / `buildMarkerRows`.
 A fourth kind, `{ kind: "marker_pair" }`, holds a scenario and a campaign that land on
 the same UTC day and renders as `EventMarkerPairCard`.
 
@@ -667,16 +681,17 @@ the same UTC day and renders as `EventMarkerPairCard`.
   `AnniversaryEvent.event_type` already means the campaign kind
   (`anniversary` / `new_year` / `campaign`). Tagging markers server-side would collide with
   a shipped field. Key prefixes are `sce-` and `ann-`.
-- **`mergeTimelineMarkers` runs AFTER `groupTimelineEvents`**, for the same reason grouping
+- **A one-off promotion (`event_type: "campaign"`) gets no marker card**, and neither does
+  anything undated.
+- **`spliceMarkerRows` runs AFTER `groupTimelineEvents`**, for the same reason grouping
   runs after filtering: it inserts against the final row order, so running earlier would
   let a marker land inside a window that later folds together.
 - **A scenario and a campaign on the same day are ONE row.** Scenarios almost always
   debut alongside an anniversary, and two full-width cards for one launch read as two
   events on two dates. `pairSameDayMarkers` folds the sorted markers into a pair row
-  before splicing, so the pair is one card, one page slot and one scroll anchor —
-  `measureAnchorRow` still maps DOM children to rows one-for-one. The panel shows the
-  campaign on the left and the scenario on the right (stacked in that order on a phone),
-  and `rowMatchesFocus` answers for either half, so a deep link to either lands on the
+  before splicing, so the pair is one card, one page slot and one scroll anchor. The
+  panel shows the campaign on the left and the scenario on the right (stacked in that order on
+  a phone), and `rowMatchesFocus` answers for either half, so a deep link to either lands on the
   shared panel. Only that combination pairs; two campaigns or two scenarios on one day
   stay separate. The data stays separate too, as with `BannerWindowGroup` — the fold is
   render-side only.
@@ -691,8 +706,8 @@ the same UTC day and renders as `EventMarkerPairCard`.
 - **The marker cards share the banner card's boxes class for class**: the outer `my-3
   w-full px-2` wrapper carries the ref and scroll margin, the `card-panel` inside it is
   padded `p-2 sm:p-3` and carries the ring. That is what lines the panel edges up down
-  the list. Art is centred in a lone card (nothing beside it) and hard left in a pair
-  (a column edge beside it), the same rule as the banner art's `data-place="alone"`.
+  the list. Art is centred in a lone card and for a pair's scenario; a pair's campaign follows
+  the banner art (`data-place="row"`): hard left from `xl`, centred below (owner, 2026-11-20).
 - **A scenario has no end date and never will** — it stays playable after release. The card
   branches on the *presence* of an end date rather than on the kind, showing
   "Releases &lt;date&gt;" instead of a range. The past/future toggle classifies a scenario by
