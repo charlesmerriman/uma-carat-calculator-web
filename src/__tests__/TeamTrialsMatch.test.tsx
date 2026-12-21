@@ -280,6 +280,34 @@ describe("reading a match file", () => {
 		expect(screen.getByRole("heading", { name: "Weakest slots" })).toBeInTheDocument()
 	})
 
+	it("leads each card with her match average once two or more matches are stored", async () => {
+		const page = show()
+		fireEvent.click(within(await readMatch()).getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(stored).toHaveLength(1))
+		// An older match where this match's lowest scorer (40,778 on Dirt) scored 70,000; everyone else as in this one.
+		const lowest = stored[0].runners.find((runner) => runner.score === 40778)!
+		stored = [
+			...stored,
+			{
+				...stored[0], id: 2, played_at: new Date(Date.parse(PLAYED_AT) - 86_400_000).toISOString(),
+				runners: stored[0].runners.map((runner) => (runner === lowest ? { ...runner, score: 70000 } : runner)),
+			},
+		]
+		page.unmount()
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
+		fireEvent.click(await screen.findByRole("button", { name: "Show all 15" }))
+		const cards = screen.getAllByRole("region").filter((region) => region.classList.contains("g-review"))
+		// (40,778 + 70,000) / 2 = 55,389: one bad match no longer puts her first.
+		expect(cards[0]).not.toHaveAccessibleName("Uma 100602")
+		const hers = cards.find((card) => card.getAttribute("aria-label") === "Uma 100602")!
+		expect(hers).toHaveTextContent("Dirt · average place")
+		expect(hers).toHaveTextContent(/55,389\s*2 match average/)
+		// The piles and the lines under it are this match's, and say so.
+		expect(hers).toHaveTextContent("Last match: 40,778 · finished 3rd · 11 of 17 skills fired")
+		expect(within(hers).getByText("2 gold skills did not fire")).toBeInTheDocument()
+	})
+
 	it("does only what is ticked, and does not log one file twice", async () => {
 		show()
 		let window = await readMatch()
