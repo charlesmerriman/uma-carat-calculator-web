@@ -157,7 +157,7 @@ function UmaFilterDialog({ uma, options, nameOf, index, onPick, onClose }: {
 							onChange={(change) => setSearch(change.target.value)}
 							placeholder="Search umas…"
 							aria-label="Search umas"
-							className="w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+							className="pvp-field w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
 						/>
 					</label>
 					<button

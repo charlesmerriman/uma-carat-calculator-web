@@ -912,6 +912,8 @@ An inline script in `index.html` adds `maximum-scale=1` to the viewport tag **on
 platform's own `<select>` (`useCoarsePointer`; the income panel's `RankSelect`), never
 react-select's portaled menu. Lists that need art, colour or search (the banner pickers)
 stay react-select everywhere.
+Team Trials' fields and the PvP pickers' fields are also 16px below 768px wide (an unlayered
+`@media (max-width: 767px)` rule in `teamTrials.css`, and `.pvp-field` in `pvp.css`).
 
 ### Animation
 

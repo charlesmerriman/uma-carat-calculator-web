@@ -2289,3 +2289,14 @@
 		}
 	}
 }
+
+/* iPhone Safari zooms the page in when a text field or dropdown whose text is under 16px is tapped,
+   and leaves it zoomed after. So on a phone the PvP pickers' fields are 16px: the card picker's
+   search, the skill picker's search and its Category and Tier dropdowns, and the gallery's uma
+   filter search. Desktop keeps their text-sm. The same rule, at the same breakpoint, as Team
+   Trials' fields (teamTrials.css, after .g-log__end). Outside @layer components on purpose: an
+   unlayered rule beats the text-sm utility at the call site. Never maximum-scale or
+   user-scalable=no in the viewport tag instead: that blocks pinch zoom too. */
+@media (max-width: 767px) {
+	.pvp-field { font-size: 16px; }
+}
