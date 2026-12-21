@@ -2471,9 +2471,11 @@ reader with no switch gets no bar.
   stores them all; a batch never changes the lineup, and skips a file with no umadump stamp
   in its name (`hasMatchStamp`: `played_at` is the match's address across browsers).
 - **A runner's figures over stored matches** (`utils/teamTrialsStats.ts`) are keyed by the
-  game's id for the veteran and the race, never by slot. The board's "Match averages" switch
-  and a race page's `RunnerStatsLines` and "Ran it before" read them; stored matches are fetched
-  only while one of those, the Weekly log or the match file window is showing.
+  game's id for the veteran and the race, never by slot. The board's "Match averages" switch,
+  a race page's `RunnerStatsLines` and "Ran it before", the Score check's Ace note and Train
+  next's review cards (`reviewCards`: a runner with 2+ stored matches in her race leads with,
+  and is ordered by, her average; the piles and missed lines stay the last match's) read them;
+  the planner fetches stored matches whenever it is up.
 
 ## Rankings page (`components/rankings/`)
 

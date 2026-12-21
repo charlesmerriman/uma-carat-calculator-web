@@ -4,17 +4,28 @@
  * the base points she did not take and why (utils/teamTrialsReview.ts). The
  * match's top scorer wears the game's MVP medal (topScorer).
  *
+ * MATCH AVERAGES (the team, 2026-12-19: judge a runner by her averages, never
+ * by one match): where the account's stored matches hold two or more of hers
+ * in that race, her card leads with her average ("7 match average"), her
+ * average place, and is ordered by them (reviewCards); a line under the head
+ * then gives this match's points, place and skills, since the piles and the
+ * missed lines below are this match's (the stored matches keep no score
+ * lines). One stored match, or none, and the card reads this match alone, as
+ * before. While the stored matches load the cards wait, so they never draw in
+ * one order and jump to another; if the read fails they read this match.
+ *
  * A card's two buttons act on the board, so they are drawn only while her
  * veteran still holds a place in the Current lineup.
  */
 
-import { useState } from "react"
-import { ChevronDown, ChevronsUp, CircleAlert, Route, Sparkles, Star, Zap, type LucideIcon } from "lucide-react"
+import { useMemo, useState } from "react"
+import { ChevronDown, ChevronsUp, CircleAlert, Loader2, Route, Sparkles, Star, Zap, type LucideIcon } from "lucide-react"
 import type { TrialsPlace, TrialsRaces } from "../../types/teamTrials"
 import type { TrialsMatch } from "../../utils/gameImport/umadumpTeamTrials"
 import { matchPlayedText, ordinal } from "../../utils/teamTrialsMatch"
 import { TRIALS_RACES, formatPoints } from "../../utils/teamTrialsRating"
-import { topScorer, type ReviewLineKind, type ReviewRow } from "../../utils/teamTrialsReview"
+import { reviewCards, topScorer, type ReviewCard, type ReviewLineKind, type ReviewRow } from "../../utils/teamTrialsReview"
+import type { RunnerStats } from "../../utils/teamTrialsStats"
 import { RACES_PER_MATCH } from "../../utils/teamTrialsWeeks"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { GameButton, Gauge } from "./gamePieces"
@@ -41,10 +52,10 @@ function placeOf(row: ReviewRow, current: TrialsRaces): TrialsPlace | null {
 	return null
 }
 
-function Card({ row, order, top, mvp, place, onStronger, onOpen }: {
-	row: ReviewRow
+function Card({ card, order, top, mvp, place, onStronger, onOpen }: {
+	card: ReviewCard
 	order: number
-	/** The match's highest scorer's points: what every gauge is drawn against. */
+	/** The highest figure the cards lead with: what every gauge is drawn against. */
 	top: number
 	/** She is the match's top scorer (topScorer) and wears the game's MVP medal. */
 	mvp: boolean
@@ -52,8 +63,11 @@ function Card({ row, order, top, mvp, place, onStronger, onOpen }: {
 	onStronger: (place: TrialsPlace) => void
 	onOpen: (place: TrialsPlace) => void
 }) {
+	const { row, stats } = card
 	const { runner, uma } = row
 	const name = uma?.name ?? "Unknown uma"
+	// This match's place and skills: in the head on a card of this match alone, else on the line under it.
+	const thisMatch = `finished ${ordinal(runner.place)}${row.fired != null ? ` · ${row.fired} of ${row.owned} skills fired` : ""}`
 	return (
 		<section className="g-card g-review" aria-label={name}>
 			<header className="g-review__head">
@@ -70,16 +84,21 @@ function Card({ row, order, top, mvp, place, onStronger, onOpen }: {
 				<div className="g-review__who">
 					<h3>{name}</h3>
 					<p>
-						{row.race.label} · finished {ordinal(runner.place)}
-						{row.fired != null && ` · ${row.fired} of ${row.owned} skills fired`}
+						{/* No-break spaces: on a phone the words wrap as one, never leaving the figure alone on a line. */}
+						{row.race.label} · {stats ? `average\u00a0place\u00a0${stats.averagePlace}` : thisMatch}
 					</p>
-					<Gauge percent={(runner.total / top) * 100} />
+					<Gauge percent={(card.points / top) * 100} />
 				</div>
 				<div className="g-review__pts">
-					<b>{formatPoints(runner.total)}</b>
-					<small>points</small>
+					<b>{formatPoints(card.points)}</b>
+					<small>{stats ? `${stats.matches} match average` : "points"}</small>
 				</div>
 			</header>
+			{stats && (
+				<p className="g-review__last">
+					Last match: {formatPoints(runner.total)} · {thisMatch}
+				</p>
+			)}
 			<div className="g-split">
 				<div className="g-box">
 					<small>Placing</small>
@@ -129,19 +148,28 @@ function Card({ row, order, top, mvp, place, onStronger, onOpen }: {
 	)
 }
 
-export function MatchReview({ match, rows, current, onStronger, onOpen }: {
+export function MatchReview({ match, rows, stats, current, onStronger, onOpen }: {
 	match: TrialsMatch
 	/** `matchReview(match, book)`: lowest scorer first. */
 	rows: ReviewRow[]
+	/**
+	 * `runnerStats` over the account's stored matches: the cards' averages.
+	 * "loading" while they load (the cards wait); null when the read failed
+	 * (every card reads this match).
+	 */
+	stats: ReadonlyMap<string, RunnerStats> | null | "loading"
 	current: TrialsRaces
 	/** Make her Goal slot "the same uma, stronger", and show it. */
 	onStronger: (place: TrialsPlace) => void
 	onOpen: (place: TrialsPlace) => void
 }) {
 	const [all, setAll] = useState(false)
-	const top = Math.max(1, ...rows.map((row) => row.runner.total))
+	const loading = stats === "loading"
+	const cards = useMemo(() => reviewCards(rows, stats === "loading" ? null : stats), [rows, stats])
+	const top = Math.max(1, ...cards.map((card) => card.points))
+	// The medal is the match's: its top scorer in this match, whatever the averages say.
 	const mvp = topScorer(rows)
-	const shown = all ? rows : rows.slice(0, FIRST_SHOWN)
+	const shown = all ? cards : cards.slice(0, FIRST_SHOWN)
 	const byKey = new Map(match.races.map((race) => [race.key, race]))
 	return (
 		<>
@@ -173,12 +201,28 @@ export function MatchReview({ match, rows, current, onStronger, onOpen }: {
 				<h2 className="g-band">Lowest scorers first</h2>
 				<p>Points missed in this match, before bonuses. Some skills could not have fired that day.</p>
 			</div>
-			<div className="g-grid2">
-				{shown.map((row, at) => (
-					<Card key={`${row.race.key}-${row.index}`} row={row} order={at + 1} top={top} mvp={row === mvp} place={placeOf(row, current)} onStronger={onStronger} onOpen={onOpen} />
-				))}
-			</div>
-			{!all && rows.length > FIRST_SHOWN && (
+			{loading ? (
+				<p className="g-loading" role="status">
+					<Loader2 aria-hidden="true" />
+					Loading…
+				</p>
+			) : (
+				<div className="g-grid2">
+					{shown.map((card, at) => (
+						<Card
+							key={`${card.row.race.key}-${card.row.index}`}
+							card={card}
+							order={at + 1}
+							top={top}
+							mvp={card.row === mvp}
+							place={placeOf(card.row, current)}
+							onStronger={onStronger}
+							onOpen={onOpen}
+						/>
+					))}
+				</div>
+			)}
+			{!loading && !all && rows.length > FIRST_SHOWN && (
 				<div className="g-center">
 					<GameButton icon={ChevronDown} onClick={() => setAll(true)}>
 						Show all {rows.length}

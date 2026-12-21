@@ -582,6 +582,8 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 											<MatchReview
 												match={matchFile.match}
 												rows={matchFile.review}
+												// The board's averages: the cards wait while they load, and read the match alone if the read failed.
+												stats={stats ?? (storedMatches.isError ? null : "loading")}
 												current={current}
 												onStronger={(place) => {
 													onLineup("goal", makeStronger(goalRaces, place, current, book))

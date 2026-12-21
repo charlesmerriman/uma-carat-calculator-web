@@ -550,6 +550,8 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-review__pts { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
 .g-review__pts b { font-size: 1.55rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-review__pts small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); }
+/* With a match average in the head: this match's points, place and skills, over the piles that are this match's too. */
+.g-review__last { padding: 0 0.9rem 0.45rem; font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
 .g-review .g-split { padding: 0 0.9rem 0.7rem; }
 .g-review .g-lines { border-top: 2px dotted var(--tt-hairline, #e3d5b8); }
 .g-review__clean { padding: 0.2rem 0.9rem 0.8rem; font-size: 0.84rem; font-weight: 800; }
