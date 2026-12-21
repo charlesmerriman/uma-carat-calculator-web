@@ -156,6 +156,7 @@ function TrialsLoader() {
 			lineups={saved.lineups}
 			plans={saved.plans}
 			refusals={saved.refusals}
+			plansKeepNotes={saved.plansKeepNotes}
 			saveState={saved.saveState}
 			className={className}
 			onLineup={saved.setLineup}

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom"
+import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
@@ -87,6 +88,8 @@ let writes: string[] = []
 let planGate: Promise<void> | null = null
 /** While set, every plan PUT is turned down with this sentence (a 400), as the server's rules do. */
 let planRefusal: string | null = null
+/** Off: the API is older than notes, so a plan PUT answers without `note` (and ignores one sent). */
+let apiKeepsNotes = true
 /** GET /team-trials/sparks: a few of the game's sparks, each at its three star levels (the id ends in the stars). */
 const SPARKS = (
 	[[1, "stat", "Speed"], [2, "stat", "Stamina"], [32, "aptitude", "Mile"], [11, "aptitude", "Turf"], [104601, "unique", "Victory Cheer!"], [20036, "skill", "Straightaway Adept"]] as const
@@ -139,6 +142,7 @@ beforeEach(() => {
 	writes = []
 	planGate = null
 	planRefusal = null
+	apiKeepsNotes = true
 	sparksDown = false
 	recordRequests = []
 	veteranPatches = []
@@ -170,7 +174,11 @@ beforeEach(() => {
 			writes.push(`plan ${plan[1]}`)
 			planPuts.push({ key: plan[1], body })
 			if (planRefusal) return json({ error: planRefusal }, 400)
-			return (planGate ?? Promise.resolve()).then(() => json({ key: plan[1], ...body, order: 0, updated_at: "2026-12-17T00:00:00Z" }, 201))
+			// As the API does: every plan comes back with its note, the stored one when the PUT left it out.
+			const { note: sent, ...rest } = body
+			const stored = saved.planned_runners?.find((each) => each.key === plan[1])?.note
+			const note = apiKeepsNotes ? { note: sent ?? stored ?? "" } : {}
+			return (planGate ?? Promise.resolve()).then(() => json({ key: plan[1], ...rest, ...note, order: 0, updated_at: "2026-12-17T00:00:00Z" }, 201))
 		}
 		if (plan && init?.method === "DELETE") {
 			writes.push(`delete ${plan[1]}`)
@@ -1044,7 +1052,44 @@ describe("notes", () => {
 		expect(within(column).getByRole("textbox", { name: "Note" })).toHaveValue("End only")
 	})
 
+	it("offers the note on a new account's first plan without a reload, and saves it under her plan's key", async () => {
+		// Nothing on record: no veteran, no plan, no lineup.
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 1, empty" }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: /Gold Ship/ }))
+		fireEvent.click(screen.getByRole("button", { name: /^Mile slot 1: Gold Ship/ }))
+		const column = () => screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
+		expect(within(column()).getByRole("textbox", { name: "Note" })).toBeInTheDocument()
+		// Her first target makes her plan, and the box stays through its save.
+		fireEvent.change(within(column()).getByLabelText("Target evaluation"), { target: { value: "18000" } })
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		const key = planPuts[0].key
+		const box = within(column()).getByRole("textbox", { name: "Note" })
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "Borrow a Wit card" } })
+		await waitFor(() => expect(planPuts).toHaveLength(2), { timeout: 4000 })
+		expect(planPuts[1].key).toBe(key)
+		expect(planPuts[1].body).toMatchObject({ race: "mile", uma: 2, target_score: 18000, note: "Borrow a Wit card" })
+		expect(puts[0].races.mile[0]).toMatchObject({ uma: 2, planned_runner: key })
+	})
+
+	it("says a first plan's note wasn't kept when the API is older than notes, and takes the box away", async () => {
+		apiKeepsNotes = false
+		const error = vi.spyOn(toast, "error")
+		saved = lineup({ mile: [newSlot(2, "end"), null, null] })
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		const box = within(column).getByRole("textbox", { name: "Note" })
+		fireEvent.focus(box)
+		fireEvent.change(box, { target: { value: "End only" } })
+		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
+		await waitFor(() => expect(error).toHaveBeenCalledWith("Your note wasn't saved. Notes aren't available here yet."))
+		expect(within(column).queryByRole("textbox", { name: "Note" })).not.toBeInTheDocument()
+		error.mockRestore()
+	})
+
 	it("draws no note for an API that keeps none, and sends none", async () => {
+		apiKeepsNotes = false
 		veterans = [makeVeteran(11, 1)]
 		const { note: _note, ...older } = goldShip
 		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [older] }

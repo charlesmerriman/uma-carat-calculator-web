@@ -115,7 +115,7 @@ interface RaceState {
 /** `?race=` as one of the five races, or null for the board (an unknown key included). */
 const raceFromParam = (value: string | null): TrialsRaceKey | null => TRIALS_RACES.find((race) => race.key === value)?.key ?? null
 
-export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, cards, byGameId, lineups, plans, refusals, saveState, className, onLineup, onCommit }: {
+export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, cards, byGameId, lineups, plans, refusals, plansKeepNotes, saveState, className, onLineup, onCommit }: {
 	/** The account's handle: whose match the device remembers. */
 	owner: string
 	rules: TeamTrialsRules
@@ -133,6 +133,8 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	plans: readonly TrialsPlannedRunner[]
 	/** The server's sentence for each plan it turned down, by key. */
 	refusals: ReadonlyMap<string, string>
+	/** Whether the API keeps notes, as the plans it sent say; null before it has sent one (hooks/useTrialsLineups.ts). */
+	plansKeepNotes: boolean | null
 	saveState: PvpTeamsSaveState
 	className: string | null
 	onLineup: (kind: TrialsLineupKind, races: TrialsRaces) => void
@@ -443,6 +445,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 							otherName={onGoal ? "current lineup" : "goal lineup"}
 							plans={plans}
 							refusals={refusals}
+							plansKeepNotes={plansKeepNotes}
 							perRace={perRace}
 							goal={onGoal}
 							skillsById={skillsById}
