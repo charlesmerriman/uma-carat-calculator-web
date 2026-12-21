@@ -3954,13 +3954,13 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   Team Rank" is on by default and the name off. The button wears the game's look (`g-btn`);
   the panel stays the site's.
   Since round 3 (notes/team-trials-plan-3.md, T6) the class is the game's own CLASS label
-  over the headline, with the game's end-of-week banner beside it on the Current lineup when
-  last week's logged result is true for that class; and with stored matches each runner's
+  over the headline, on its own (an end-of-week banner beside it, from the weekly log, was
+  taken off on 2026-12-20 as out of place); and with stored matches each runner's
   average sits under her name, each race's total in its foot and the team's on a line under
   the board (`utils/teamTrialsShare.ts`: a figure only where the data exists, the board's own
   sums). The match count most runners share is said once, on the team's line; only a runner
-  whose count differs says hers (a label appears once per view). The panel reads the matches and the weekly log itself while open (`onOpenChange`),
-  and draws nothing until both settle. The card's sizes are `.g-pic*` in `teamTrials.css`;
+  whose count differs says hers (a label appears once per view). The panel reads the stored matches itself while open (`onOpenChange`),
+  and draws nothing until the read settles. The card's sizes are `.g-pic*` in `teamTrials.css`;
   the page's narrower-screen rules are viewport media queries that reached the off-screen
   picture (a phone's picture lost its names), so that block pins each one back: a picture
   made on a phone is pixel for pixel the desktop's.
