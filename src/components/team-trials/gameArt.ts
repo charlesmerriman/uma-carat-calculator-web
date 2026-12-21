@@ -9,11 +9,11 @@
  *   style/     the game's four running style icons
  *   sprites/   the game's ACE and MVP marks and the list-label plate behind a race tab
  *              (teamstadium atlas sprites from the team's Drive; notes/team-trials-plan-2.md, PR 2)
- *   class/     the game's CLASS 1 to 6 labels and its three end-of-week banners (CLASS
- *              PROMOTION!, CLASS RETENTION, CLASS DEMOTION), as the team posted them on
- *              2026-12-19 (notes/team-trials-plan-3.md, T6); the share picture wears them.
- *              The labels are those files as they came (48px tall); the banners are scaled to
- *              80px tall, since the picture draws them 26px tall at 2x
+ *   class/     the game's CLASS 1 to 6 labels, as the team posted them on 2026-12-19
+ *              (notes/team-trials-plan-3.md, T6), as they came (48px tall); the share picture
+ *              wears them. The game's three end-of-week banners came with them and were
+ *              on the picture for a while; they were taken off (owner, 2026-12-20) and their
+ *              files deleted (git history has them)
  *   favorite/  the game's fifteen favorite icons (`utx_btn_favorite_002_01` to `_15`, a carrot,
  *              a heart, a shoe...), 01.webp to 15.webp, as they came (68 to 85px tall), sent to
  *              us as a texture export on 2026-12-20 (notes/team-trials-plan-3.md, T10). The
@@ -44,11 +44,6 @@ export const MVP_SRC = `${ART}/sprites/mvp.webp`
 /** The game's CLASS label for a class number (1 to 6), or null for any other number. */
 export function classLabelSrc(number: number | null): string | null {
 	return number != null && Number.isInteger(number) && number >= 1 && number <= 6 ? `${ART}/class/class-${number}.webp` : null
-}
-
-/** The game's end-of-week banner for how a week ended. */
-export function classEndSrc(end: "up" | "stayed" | "down"): string {
-	return `${ART}/class/${{ up: "promotion", stayed: "retention", down: "demotion" }[end]}.webp`
 }
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")

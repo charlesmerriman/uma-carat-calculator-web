@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { LineupPicture } from "../components/team-trials/share/LineupPicture"
 import { ShareLineupButton } from "../components/team-trials/share/ShareLineupButton"
-import type { StoredMatch, TrialsMatchesPayload, TrialsWeeksPayload } from "../types/teamTrials"
+import type { StoredMatch, TrialsMatchesPayload } from "../types/teamTrials"
 import { TRIALS_RACES } from "../utils/teamTrialsRating"
 import { pictureFigures, placeKey } from "../utils/teamTrialsShare"
 import { runnerStats } from "../utils/teamTrialsStats"
@@ -27,15 +27,14 @@ vi.mock("../services/AuthContext", async () => ({
 	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),
 	useAccount: () => ({ account: null, isLoggedIn: false }),
 }))
-// The panel's two reads (ShareLineupButton): each test sets what they return.
+// The panel's one read (ShareLineupButton): each test sets what it returns. The weekly log is
+// left out of the mock on purpose: the panel doesn't read it, and vitest throws if anything asks.
 type Read<T> = { data: T | undefined; isPending: boolean; isError: boolean }
 const reads = vi.hoisted(() => ({
 	matches: { data: { matches: [] }, isPending: false, isError: false } as Read<TrialsMatchesPayload>,
-	weeks: { data: { this_week: "2026-12-14", weeks: [] }, isPending: false, isError: false } as Read<TrialsWeeksPayload>,
 }))
 vi.mock("../services/teamTrialsQueries", () => ({
 	useTeamTrialsMatches: () => reads.matches,
-	useTeamTrialsWeeks: () => reads.weeks,
 }))
 
 const NOW = new Date(2026, 11, 15, 12)
@@ -118,15 +117,6 @@ describe("the lineup's share picture", () => {
 
 		draw({ className: "Class 5.5" })
 		expect(screen.getByAltText("Class 5")).toBeInTheDocument()
-	})
-
-	it("wears last week's end-of-week banner only when given one", () => {
-		const { unmount } = draw()
-		expect(screen.queryByAltText("Class retention")).not.toBeInTheDocument()
-		unmount()
-
-		draw({ weekEnd: "stayed" })
-		expect(screen.getByAltText("Class retention")).toHaveAttribute("src", "/team-trials/class/retention.webp")
 	})
 
 	it("draws no figures without stored matches", () => {

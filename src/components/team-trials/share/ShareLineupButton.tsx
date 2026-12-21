@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react"
 import type { TeamTrialsRules, TrialsLineupKind, TrialsRaces } from "../../../types/teamTrials"
 import { useAccount } from "../../../services/AuthContext"
-import { useTeamTrialsMatches, useTeamTrialsWeeks } from "../../../services/teamTrialsQueries"
+import { useTeamTrialsMatches } from "../../../services/teamTrialsQueries"
 import { shareFileName } from "../../../utils/shareFileName"
 import type { TrialsBook } from "../../../utils/teamTrialsLineup"
-import { lastWeekEnd, pictureFigures } from "../../../utils/teamTrialsShare"
+import { pictureFigures } from "../../../utils/teamTrialsShare"
 import { runnerStats } from "../../../utils/teamTrialsStats"
 import { ShareChoice, ShareOption, SharePictureButton } from "../../share/SharePictureButton"
 import { LineupPicture } from "./LineupPicture"
@@ -37,13 +37,14 @@ type ShareLineup = {
  * the game's look.
  *
  * THE FIGURES ARE READ HERE, while the panel is open (notes/team-trials-plan-3.md,
- * T6): the stored matches for each runner's average (utils/teamTrialsShare.ts)
- * and the weekly log for how last week ended. The page reads its matches only
- * while something on it shows them, so the panel asks for them itself; the
- * query is the page's own, so a board with Match averages on has them already.
- * No picture is drawn until both reads settle (a picture without its figures
- * must never be the one downloaded), and a read that fails leaves its part
- * out: the lineup and the class are still posted.
+ * T6): the stored matches, for each runner's average (utils/teamTrialsShare.ts).
+ * The page reads its matches only while something on it shows them, so the
+ * panel asks for them itself; the query is the page's own, so a board with
+ * Match averages on has them already. No picture is drawn until the read
+ * settles (a picture without its figures must never be the one downloaded),
+ * and a read that fails leaves the figures out: the lineup and the class are
+ * still posted. The weekly log is not read: the picture carries no
+ * end-of-week banner (LineupPicture's header).
  */
 export function ShareLineupButton({ rules, book, current, goal, hasGoal, perRace, onBoard, className }: {
 	rules: TeamTrialsRules
@@ -69,19 +70,17 @@ export function ShareLineupButton({ rules, book, current, goal, hasGoal, perRace
 	const isGoal = kind === "goal"
 	const lineup = isGoal ? goal : current
 
-	// The panel's reads (the header): only while it is open.
+	// The panel's read (the header): only while it is open.
 	const [open, setOpen] = useState(false)
 	const matches = useTeamTrialsMatches(open)
-	const log = useTeamTrialsWeeks(open)
 	const stats = useMemo(() => (matches.data ? runnerStats(matches.data.matches) : null), [matches.data])
 	const figures = useMemo(
 		() => (stats ? pictureFigures({ races: lineup.races, perRace, goal: isGoal, book, stats }) : null),
 		[stats, lineup.races, perRace, isGoal, book]
 	)
-	// "pending" until a read settles, then "ready" or "error"; part of the options key, so a settled read redraws.
-	const settled = (query: { isPending: boolean; isError: boolean }) => (query.isError ? "error" : query.isPending ? "pending" : "ready")
-	const reads = `${settled(matches)}|${settled(log)}`
-	const waiting = reads.includes("pending")
+	// "pending" until the read settles, then "ready" or "error"; part of the options key, so a settled read redraws.
+	const read = matches.isError ? "error" : matches.isPending ? "pending" : "ready"
+	const waiting = read === "pending"
 	// The figures themselves, so a match stored while the panel is open (the folder watch) redraws
 	// the picture, and a read that brings back the same matches does not.
 	const figuresKey = figures ? [...figures.runners].map(([place, runner]) => `${place}=${runner.average}/${runner.matches}`).join(",") : ""
@@ -92,7 +91,7 @@ export function ShareLineupButton({ rules, book, current, goal, hasGoal, perRace
 			blurb="A picture of your lineup, to post anywhere."
 			shareTitle={isGoal ? "My Team Trials goal" : "My Team Trials lineup"}
 			filename={(stamp) => shareFileName("uma-team-trials", [showName ? name : null, isGoal ? "goal" : null], stamp)}
-			optionsKey={`${kind}|${showRank}|${showName && !!name}|${reads}|${figuresKey}`}
+			optionsKey={`${kind}|${showRank}|${showName && !!name}|${read}|${figuresKey}`}
 			onOpenChange={setOpen}
 			options={
 				<>
@@ -118,8 +117,6 @@ export function ShareLineupButton({ rules, book, current, goal, hasGoal, perRace
 					goal={isGoal}
 					className={className}
 					figures={figures}
-					// Last week's result is the player's Current team's: never on a Goal (utils/teamTrialsShare.ts).
-					weekEnd={!isGoal && log.data ? lastWeekEnd(log.data.weeks, className, now) : null}
 					rating={showRank ? lineup.rating : null}
 					ownerName={showName ? name : null}
 					ownerPicture={showName ? avatar : null}

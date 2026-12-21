@@ -1,7 +1,7 @@
 /**
  * What the Team Trials share picture says beyond the lineup itself
  * (share/LineupPicture.tsx; notes/team-trials-plan-3.md, T6): the figures from
- * the account's stored matches, and how last week ended.
+ * the account's stored matches.
  *
  * WHY FIGURES (the team, 2026-12-19): a picture is posted to get advice, to
  * give it, or to gloat, and a lineup alone says nothing about how it does. So
@@ -36,15 +36,13 @@
  *   "4 match average". Seven over 11 and seven over 4, plus one over 2: the
  *   tie goes to 11, and the eight others each say their own.
  *
- * Pure: no React, no fetch, no clock (the caller passes the picture's date).
+ * Pure: no React, no fetch, no clock.
  */
 
-import type { TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsWeek, TrialsWeekEnd } from "../types/teamTrials"
+import type { TrialsRaceKey, TrialsRaces, TrialsSlot } from "../types/teamTrials"
 import { slotSubject, type TrialsBook } from "./teamTrialsLineup"
 import { TRIALS_RACES } from "./teamTrialsRating"
 import { averageSums, statsKey, type RunnerStats } from "./teamTrialsStats"
-import { classNumber, weekStart } from "./teamTrialsWeeks"
-import { addUtcDays } from "./utcDates"
 
 /** One runner's figure: her average in her race and the matches it is over. */
 export interface PictureRunner {
@@ -128,31 +126,4 @@ function commonCount(runners: Iterable<PictureRunner>): number {
 		}
 	}
 	return best
-}
-
-/**
- * How the player's last finished week ended, for the game's end-of-week banner
- * on the picture, or null to show none.
- *
- * Shown only when it is true for the picture: the week is the one right
- * before the week `now` falls in (an older result is not "last week" any more),
- * the player logged how it ended, and the class it ended in is the class the
- * picture shows (the class the week was played in, moved up or down a step).
- *
- * Worked example: the picture made on Sat 2026-12-19, this week opened Mon
- * 2026-12-14, so last week is "2026-12-07". Its row says Class 5, "up": it
- * ended in Class 6, so a Class 6 picture gets CLASS PROMOTION! and a Class 5
- * one gets nothing.
- */
-export function lastWeekEnd(weeks: readonly TrialsWeek[], className: string | null, now: Date): Exclude<TrialsWeekEnd, ""> | null {
-	const shown = classNumber(className)
-	if (shown == null) return null
-	const [year, month, day] = weekStart(now).split("-").map(Number)
-	const last = addUtcDays(new Date(Date.UTC(year, month - 1, day)), -7).toISOString().slice(0, 10)
-	const week = weeks.find((entry) => entry.week_start === last)
-	if (!week || !week.ended) return null
-	const played = classNumber(week.class_name)
-	if (played == null) return null
-	const endedIn = played + (week.ended === "up" ? 1 : week.ended === "down" ? -1 : 0)
-	return endedIn === shown ? week.ended : null
 }
