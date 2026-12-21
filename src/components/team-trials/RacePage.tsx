@@ -125,7 +125,7 @@ export interface RacePageChange {
 	other?: TrialsRaces
 }
 
-export function RacePage({ raceKey, rules, book, races, current, other, otherName, plans, refusals, perRace, goal, skillsById, cards, byGameId, matches, support, teamRank, startAt, fromBoard, onEdit, onCommit, onMakeActive, onPick, onNewPlan, onBack }: {
+export function RacePage({ raceKey, rules, book, races, current, other, otherName, plans, refusals, plansKeepNotes, perRace, goal, skillsById, cards, byGameId, matches, support, teamRank, startAt, fromBoard, onEdit, onCommit, onMakeActive, onPick, onNewPlan, onBack }: {
 	raceKey: TrialsRaceKey
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -141,6 +141,8 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	plans: readonly TrialsPlannedRunner[]
 	/** The server's sentence for each plan it turned down, by key (hooks/useTrialsLineups.ts). */
 	refusals: ReadonlyMap<string, string>
+	/** Whether the API keeps notes, as the plans it sent say; null before it has sent one (hooks/useTrialsLineups.ts). */
+	plansKeepNotes: boolean | null
 	perRace: number
 	/** The Goal lineup is showing: targets count. */
 	goal: boolean
@@ -197,13 +199,19 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	// The bench: this race's plans that no slot of the board's lineup holds, in bench order.
 	const bench = plansOf(plans, race.key).filter((plan) => !heldBy(races, plan.key))
 	const full = benchFull(plans, race.key)
-	// Whether the API keeps notes: any plan or veteran it sent carries the field
-	// (an API older than notes sends it on none). With neither, there is no
-	// column a note could go on but a bare plan slot's, and that one waits.
-	const notesOn = useMemo(
-		() => plans.some((plan) => plan.note !== undefined) || [...book.veteransById.values()].some((veteran) => veteran.note !== undefined),
-		[plans, book.veteransById]
-	)
+	// Whether the API keeps notes: any plan or veteran IT sent carries the field
+	// (an API older than notes sends it on none). Only what the server sent
+	// counts, never the page's own plans: a plan made here has no note until one
+	// is typed, and the page's copy never takes a save's answer back, so a new
+	// account's first plan once hid every box until a reload. An account with
+	// no plan and no veteran on record has nothing to tell by, and gets the box,
+	// as the Collection's form does (VeteransTab.tsx): today's API keeps notes,
+	// and the saver says so if an older one answers without the field.
+	const notesOn = useMemo(() => {
+		const told = [...book.veteransById.values()].map((veteran) => veteran.note !== undefined)
+		if (plansKeepNotes !== null) told.push(plansKeepNotes)
+		return told.length === 0 || told.includes(true)
+	}, [plansKeepNotes, book.veteransById])
 	const updateVeteran = useUpdateVeteran()
 	/** A veteran's note, on the veteran (the box waits out the typing: each save is a request of its own). */
 	const veteranNote = (veteran: TrainedUma, note: string) =>
