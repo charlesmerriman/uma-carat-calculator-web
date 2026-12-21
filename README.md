@@ -7,7 +7,7 @@ Uma Musume Pretty Derby players with over **100,000 visitors a month**. Since it
 
 [![CI](https://github.com/charlesmerriman/uma-carat-calculator-web/actions/workflows/ci.yml/badge.svg)](https://github.com/charlesmerriman/uma-carat-calculator-web/actions/workflows/ci.yml)
 
-![The planner: rank income, purchases and current resources above a plan of banners, each showing the carats left and the odds of getting the card](docs/images/planner.webp)
+![The planner: rank income, purchases and current resources above a plan of banners, each showing the carats available and the odds of getting the card](docs/images/planner.webp)
 
 This is the React frontend. The Django API behind it is
 [uma-carat-calculator-api](https://github.com/charlesmerriman/uma-carat-calculator-api).
@@ -41,37 +41,37 @@ each banner ends, before they spend rather than after.
 <tr>
 <td width="50%" align="center" valign="top">
 <b>The plan, its odds and the carat forecast</b><br><br>
-<img src="docs/images/planner-forecast.webp" alt="A year of planned banners grouped by in-game scenario, one row's odds options open, above the carat forecast chart (midnight theme)" width="100%">
+<img src="docs/images/planner-forecast.webp" alt="Planned banners and a step-up grouped by in-game scenario, one row's options open to show two-card odds, above the carat forecast chart (Midnight theme)" width="100%">
 </td>
 <td width="50%" align="center" valign="top">
 <b>Light themes, and a colorblind mode</b><br><br>
-<img src="docs/images/planner-light.webp" alt="The planner in a light theme with the theme picker open" width="100%">
+<img src="docs/images/planner-light.webp" alt="The planner in the Green theme, with the account menu open on the theme picker and the colorblind mode switch" width="100%">
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
 <b>The timeline</b><br><br>
-<img src="docs/images/timeline.webp" alt="Upcoming banners on the timeline, with their featured umas and support cards" width="100%">
+<img src="docs/images/timeline.webp" alt="The timeline: running banners with their featured umas and support cards, the story event and free cards that come with them" width="100%">
 </td>
 <td width="50%" align="center" valign="top">
 <b>Campaigns, scenarios and race events</b><br><br>
-<img src="docs/images/timeline-campaigns.webp" alt="A Champions Meeting's course details, an anniversary campaign, a new scenario, and a banner inside the campaign" width="100%">
+<img src="docs/images/timeline-campaigns.webp" alt="A Champions Meeting's course details and daily rewards, an anniversary campaign, a new scenario, and a banner inside the campaign" width="100%">
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
 <b>A PvP guide</b><br><br>
-<img src="docs/images/pvp-guide.webp" alt="A Champions Meeting guide: style ranking, meta analysis, recommended stats, skills and umas" width="100%">
+<img src="docs/images/pvp-guide.webp" alt="A Champions Meeting guide: event schedule, style ranking, meta analysis, team comps, recommended stats, skills and umas" width="100%">
 </td>
 <td width="50%" align="center" valign="top">
 <b>The team planner</b><br><br>
-<img src="docs/images/pvp-team.webp" alt="Building a team beside the guide's picks and recommended skills" width="100%">
+<img src="docs/images/pvp-team.webp" alt="A full team of three umas and their support cards, between the guide's picks and its recommended skills" width="100%">
 </td>
 </tr>
 <tr>
 <td colspan="2" align="center" valign="top">
 <b>The PvP gallery</b><br><br>
-<img src="docs/images/pvp-gallery.webp" alt="Players' teams with votes, views and a comment thread" width="100%">
+<img src="docs/images/pvp-gallery.webp" alt="Posted teams with votes and views, one open with its support cards, strategy and comment thread" width="100%">
 </td>
 </tr>
 </table>
