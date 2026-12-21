@@ -709,10 +709,6 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 								Set a display name above to be listed by it in the supporter list.
 							</p>
 						)}
-						{/* Honest about timing: the key is real, the ads are not yet. */}
-						<p className="mt-3 text-xs leading-relaxed text-gray-500">
-							Ads aren't running on the site yet. When they start, supporters won't see them.
-						</p>
 					</>
 				) : patreonLinked ? (
 					<>
