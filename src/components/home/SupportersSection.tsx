@@ -60,15 +60,17 @@ const CHIP_BASE = "rounded-full border text-sm leading-tight font-bold"
  * A row the API sends a `portrait` for (a named Champion Class supporter with a
  * favorite that has art) draws the uma in its site frame before the name
  * (owner's option (a), 2026-12-20, notes/champion-class-plan.md). The chip
- * turns into a row with room all round the 28px picture: the frame and its
- * ears must never touch the chip's edge (owner, 2026-12-20). 8px above and
- * below clears the ears (a sixth of the tile above the frame) by about 3px,
- * and 8px on the left keeps the frame's corners about 3px off the pill's
- * curve; shrink either and the frame runs into the rainbow edge. The chip is
- * taller than a plain one for it. Every other chip keeps the plain shape.
+ * grows around the picture; the picture never shrinks to fit (owner,
+ * 2026-12-20: 44px, big enough to tell which uma it is, and neither the frame
+ * nor its ears may touch the chip's edge). The ears reach a sixth of the tile
+ * (about 7px) above the frame, so the chip leaves 12px above and 6px below,
+ * which keeps the ears about 5px under the top edge and centres the drawing
+ * as a whole. 16px on the left keeps the frame's corners clear of the pill's
+ * curve, which gets wider as the chip gets taller. Every other chip keeps the
+ * plain shape.
  */
 const CHIP_PLAIN = "inline-block px-2.5 py-1"
-const CHIP_WITH_PICTURE = "inline-flex items-center gap-2 py-2 pl-2 pr-3"
+const CHIP_WITH_PICTURE = "inline-flex items-center gap-2.5 pt-3 pb-1.5 pl-4 pr-4"
 
 /**
  * One rendered block: a tier's label and the supporters on it.
@@ -244,7 +246,7 @@ export const SupportersSection = () => {
 											src={supporter.portrait}
 											layers={supporter.portrait_layers}
 											alt=""
-											className="h-7 w-7 shrink-0"
+											className="h-11 w-11 shrink-0"
 										/>
 									)}
 									{supporter.display_name}
