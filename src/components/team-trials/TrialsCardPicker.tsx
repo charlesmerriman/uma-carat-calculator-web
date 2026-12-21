@@ -15,7 +15,8 @@
  *   - GOLD SKILLS under each card's name (cardGolds): the skill's icon and
  *     name. A card not out on Global has no skill links in the catalogue, so
  *     it shows none (unknown, not "none"); the tile's book opens its card,
- *     whose skills come from its Encyclopedia page.
+ *     whose skills come from its Encyclopedia page. `CardGolds` is also the
+ *     deck's: a chosen card carries the same chips over its art.
  *   - THE BOOK on each tile (`pageLinks`): a plan saves every edit, so
  *     leaving for the Encyclopedia loses nothing, the rule that gates it.
  *
@@ -138,8 +139,11 @@ function ReleaseSwitch({ value, hers, onChange }: { value: CardReleaseFilter; he
 	)
 }
 
-/** A card's gold skills under its name: the game's icon and the name, on a light gold tint. */
-function CardGolds({ golds }: { golds: CatalogueSkill[] }) {
+/**
+ * A card's gold skills under its name: the game's icon and the name, on a light gold tint.
+ * The plan's deck draws the same chips over a chosen card's art (PlannedRunnerColumn.tsx PlanKit).
+ */
+export function CardGolds({ golds }: { golds: CatalogueSkill[] }) {
 	if (golds.length === 0) return null
 	return (
 		<span className="g-golds">
