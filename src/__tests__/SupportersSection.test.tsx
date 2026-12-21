@@ -68,22 +68,82 @@ describe('SupportersSection', () => {
     expect(screen.getByRole('heading', { name: 'Classic Class' })).toBeInTheDocument()
   })
 
-  it('emphasises by tier POSITION, so renaming or renumbering tiers changes nothing', async () => {
-    // Orders 500/900 — nowhere near a 0-based index. The top tier present must
-    // still take the first emphasis style.
+  it('emphasises by POSITION in tiers, so renaming or renumbering tiers changes nothing', async () => {
+    // Orders 500/700/900, nowhere near a 0-based index, and sent out of order.
+    // Each tier still takes the style at its position in the sorted list.
     mockedFetch.mockResolvedValue(jsonResponse(body({
+      tiers: [
+        { id: 3, name: 'Third Renamed', order: 900 },
+        { id: 1, name: 'Whatever They Called It', order: 500 },
+        { id: 2, name: 'Also Renamed', order: 700 },
+      ],
       supporters: [
         { id: 1, display_name: 'Top', tier_name: 'Whatever They Called It', tier_order: 500 },
-        { id: 2, display_name: 'Second', tier_name: 'Also Renamed', tier_order: 900 },
+        { id: 2, display_name: 'Second', tier_name: 'Also Renamed', tier_order: 700 },
+        { id: 3, display_name: 'Third', tier_name: 'Third Renamed', tier_order: 900 },
       ],
     })))
     render(<SupportersSection />)
 
     // Every chip is font-bold from CHIP_BASE regardless of tier, so weight is
-    // asserted as a constant here and COLOUR is what carries the emphasis: the
-    // top tier's edge is Senior Class's red, the second's Classic Class's pink.
-    expect((await screen.findByText('Top')).closest('li')).toHaveClass('font-bold', 'border-[#992d22]')
-    expect(screen.getByText('Second').closest('li')).toHaveClass('font-bold', 'border-[#fa8fb3]')
+    // asserted as a constant here and the EDGE is what carries the emphasis:
+    // the top tier's is Champion Class's foil, then Senior Class's red, then
+    // Classic Class's pink.
+    expect((await screen.findByText('Top')).closest('li')).toHaveClass('font-bold', 'supporter-chip--foil')
+    expect(screen.getByText('Second').closest('li')).toHaveClass('font-bold', 'border-[#992d22]')
+    expect(screen.getByText('Third').closest('li')).toHaveClass('font-bold', 'border-[#fa8fb3]')
+  })
+
+  it('keeps a tier its own style when nobody on the tier above it is named', async () => {
+    // Champion Class (order 0) has nobody named. Senior Class must stay red
+    // and Classic Class pink, rather than moving up into the empty tier's styles.
+    mockedFetch.mockResolvedValue(jsonResponse(body({
+      tiers: [
+        { id: 4, name: 'Champion Class', order: 0 },
+        { id: 1, name: 'Senior Class', order: 1 },
+        { id: 2, name: 'Classic Class', order: 2 },
+        { id: 3, name: 'Junior Class', order: 3 },
+      ],
+      supporters: [
+        { id: 1, display_name: 'Egg', tier_name: 'Senior Class', tier_order: 1 },
+        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 2 },
+        { id: 3, display_name: 'Rhondal', tier_name: 'Junior Class', tier_order: 3 },
+      ],
+    })))
+    render(<SupportersSection />)
+
+    const egg = (await screen.findByText('Egg')).closest('li')
+    expect(egg).toHaveClass('border-[#992d22]')
+    expect(egg).not.toHaveClass('supporter-chip--foil')
+    expect(screen.getByText('Chrom').closest('li')).toHaveClass('border-[#fa8fb3]')
+    expect(screen.getByText('Rhondal').closest('li')).toHaveClass('text-gray-200')
+  })
+
+  it('brand-colours the first group shown, even when the top tier has nobody named', async () => {
+    mockedFetch.mockResolvedValue(jsonResponse(body({
+      tiers: [
+        { id: 4, name: 'Champion Class', order: 0 },
+        { id: 1, name: 'Senior Class', order: 1 },
+        { id: 2, name: 'Classic Class', order: 2 },
+      ],
+      supporters: [
+        { id: 1, display_name: 'Egg', tier_name: 'Senior Class', tier_order: 1 },
+        { id: 2, display_name: 'Chrom', tier_name: 'Classic Class', tier_order: 2 },
+      ],
+    })))
+    render(<SupportersSection />)
+
+    expect(await screen.findByRole('heading', { name: 'Senior Class' })).toHaveClass('text-brand')
+    expect(screen.getByRole('heading', { name: 'Classic Class' })).toHaveClass('text-gray-400')
+  })
+
+  it('falls back to the base style for a tier the tier list does not carry', async () => {
+    mockedFetch.mockResolvedValue(jsonResponse(body({
+      tiers: [{ id: 1, name: 'Senior Class', order: 1 }],
+      supporters: [{ id: 1, display_name: 'Stray', tier_name: 'Gone', tier_order: 7 }],
+    })))
+    render(<SupportersSection />)
+    expect((await screen.findByText('Stray')).closest('li')).toHaveClass('text-gray-200')
   })
 
   it('falls back to the base style for a supporter with no tier, and gives them no heading', async () => {
@@ -112,14 +172,22 @@ describe('SupportersSection', () => {
 
   it('falls back to the base style once tiers run past the emphasis styles', async () => {
     mockedFetch.mockResolvedValue(jsonResponse(body({
+      tiers: [
+        { id: 1, name: 'A', order: 10 },
+        { id: 2, name: 'B', order: 20 },
+        { id: 3, name: 'C', order: 30 },
+        { id: 4, name: 'D', order: 40 },
+      ],
       supporters: [
         { id: 1, display_name: 'First', tier_name: 'A', tier_order: 10 },
         { id: 2, display_name: 'Second', tier_name: 'B', tier_order: 20 },
         { id: 3, display_name: 'Third', tier_name: 'C', tier_order: 30 },
+        { id: 4, display_name: 'Fourth', tier_name: 'D', tier_order: 40 },
       ],
     })))
     render(<SupportersSection />)
-    expect((await screen.findByText('Third')).closest('li')).toHaveClass('text-gray-200')
+    expect((await screen.findByText('Third')).closest('li')).toHaveClass('border-[#fa8fb3]')
+    expect(screen.getByText('Fourth').closest('li')).toHaveClass('text-gray-200')
   })
 
   it('appends the anonymous count alongside named supporters', async () => {
