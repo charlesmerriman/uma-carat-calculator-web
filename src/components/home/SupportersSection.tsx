@@ -60,12 +60,15 @@ const CHIP_BASE = "rounded-full border text-sm leading-tight font-bold"
  * A row the API sends a `portrait` for (a named Champion Class supporter with a
  * favorite that has art) draws the uma in its site frame before the name
  * (owner's option (a), 2026-12-20, notes/champion-class-plan.md). The chip
- * turns into a row with less padding above, below and on the left, so the
- * 28px picture sits inside the pill and the chip grows only a few pixels
- * taller than a plain one. Every other chip keeps the plain shape untouched.
+ * turns into a row with room all round the 28px picture: the frame and its
+ * ears must never touch the chip's edge (owner, 2026-12-20). 8px above and
+ * below clears the ears (a sixth of the tile above the frame) by about 3px,
+ * and 8px on the left keeps the frame's corners about 3px off the pill's
+ * curve; shrink either and the frame runs into the rainbow edge. The chip is
+ * taller than a plain one for it. Every other chip keeps the plain shape.
  */
 const CHIP_PLAIN = "inline-block px-2.5 py-1"
-const CHIP_WITH_PICTURE = "inline-flex items-center gap-1.5 py-0.5 pl-1 pr-2.5"
+const CHIP_WITH_PICTURE = "inline-flex items-center gap-2 py-2 pl-2 pr-3"
 
 /**
  * One rendered block: a tier's label and the supporters on it.
