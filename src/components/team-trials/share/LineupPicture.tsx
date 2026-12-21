@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react"
 import { ChartColumn } from "lucide-react"
 import type { PortraitLayers } from "../../../types/portraitLayers"
-import type { TeamTrialsRules, TrialsRaces, TrialsWeekEnd } from "../../../types/teamTrials"
+import type { TeamTrialsRules, TrialsRaces } from "../../../types/teamTrials"
 import { formatDate } from "../../../utils/dateFormat"
 import { slotSubject, type TrialsBook } from "../../../utils/teamTrialsLineup"
 import { TRIALS_RACES, formatPoints } from "../../../utils/teamTrialsRating"
@@ -10,12 +10,9 @@ import { classNumber } from "../../../utils/teamTrialsWeeks"
 import { gradeLabel } from "../../../utils/veteranGrade"
 import { Avatar } from "../../account/Avatar"
 import { Wordmark } from "../../Wordmark"
-import { GAME_ROOT, classEndSrc, classLabelSrc } from "../gameArt"
+import { GAME_ROOT, classLabelSrc } from "../gameArt"
 import { RoundPortrait } from "../RoundPortrait"
 import { RankEmblem } from "../TrialsStage"
-
-/** The end-of-week banners' words, for their alt text. */
-const WEEK_END_TEXT: Record<Exclude<TrialsWeekEnd, "">, string> = { up: "Class promotion", stayed: "Class retention", down: "Class demotion" }
 
 /**
  * A Team Trials lineup as a picture, made to be posted (notes/team-trials-plan.md,
@@ -44,10 +41,11 @@ const WEEK_END_TEXT: Record<Exclude<TrialsWeekEnd, "">, string> = { up: "Class p
  *
  * THE CLASS IN THE GAME'S OWN ART, and the figures (the team, 2026-12-19;
  * notes/team-trials-plan-3.md, T6). The class was a small line over the
- * headline; it is the game's CLASS label now, where that line was, and on the
- * Current lineup the game's end-of-week banner beside it when last week's
- * result is logged and true for the class shown (utils/teamTrialsShare.ts,
- * `lastWeekEnd`). With stored matches, each runner's average in her race sits
+ * headline; it is the game's CLASS label now, where that line was. The label
+ * stands alone: an end-of-week banner (CLASS RETENTION and the like) sat beside
+ * it for a while, from how last week ended in the weekly log, and was taken
+ * off (owner, 2026-12-20): the ask was only a bigger class, and the banner read
+ * as out of place. With stored matches, each runner's average in her race sits
  * under her name, each race's averages added up in its foot (the board's
  * receipt: a rule, then the total), and the five added up for the team in a
  * line under the board. That line says the match count most runners'
@@ -66,7 +64,7 @@ const WEEK_END_TEXT: Record<Exclude<TrialsWeekEnd, "">, string> = { up: "Class p
  * Draws only: the caller picks the lineup and the options. A place nobody is
  * in is left out, so a part-built lineup posts without holes drawn as boxes.
  */
-export function LineupPicture({ rules, book, races, perRace, goal, className, figures = null, weekEnd = null, rating, ownerName, ownerPicture, ownerPictureLayers = null, now }: {
+export function LineupPicture({ rules, book, races, perRace, goal, className, figures = null, rating, ownerName, ownerPicture, ownerPictureLayers = null, now }: {
 	rules: TeamTrialsRules
 	book: TrialsBook
 	/** The lineup on the board when the panel opened. */
@@ -79,8 +77,6 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 	className: string | null
 	/** The figures from the stored matches, or null for none (utils/teamTrialsShare.ts). */
 	figures?: PictureFigures | null
-	/** How last week ended, when it is true for this picture (`lastWeekEnd`); null shows no banner. */
-	weekEnd?: Exclude<TrialsWeekEnd, ""> | null
 	/** The lineup's Team Rank points, or null to leave Team Rank off ("Show Team Rank" unticked). */
 	rating: number | null
 	/** Shown only when the player ticks the box; null reads "My ...". */
@@ -114,9 +110,8 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 						<div className="min-w-0">
 							{classArt && (
 								// The game's art is 48px tall and the picture is drawn at 2x: 34px keeps it close to sharp.
-								<p className="flex h-[34px] items-center gap-3">
+								<p className="flex h-[34px] items-center">
 									<img className="h-full w-auto" src={classArt} alt={`Class ${classNo}`} />
-									{weekEnd && <img className="h-[26px] w-auto" src={classEndSrc(weekEnd)} alt={WEEK_END_TEXT[weekEnd]} />}
 								</p>
 							)}
 							<h2 className="font-display mt-1.5 text-[2.375rem] leading-[1.08] font-bold tracking-tight text-gray-50">

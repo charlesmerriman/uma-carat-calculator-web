@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest"
-import type { TrialsRaceKey, TrialsRaces, TrialsWeek } from "../types/teamTrials"
+import type { TrialsRaceKey, TrialsRaces } from "../types/teamTrials"
 import { TRIALS_RACES } from "../utils/teamTrialsRating"
-import { lastWeekEnd, pictureFigures, placeKey } from "../utils/teamTrialsShare"
+import { pictureFigures, placeKey } from "../utils/teamTrialsShare"
 import { statsKey, type RunnerStats } from "../utils/teamTrialsStats"
 import { ownerLineup } from "./fixtures/teamTrialsFixture"
 
 /**
- * The share picture's figures and its end-of-week banner (utils/teamTrialsShare.ts).
+ * The share picture's figures (utils/teamTrialsShare.ts).
  * The owner's team from the fixture: veteran N is uma N and has game id N, so
  * her stats key is `statsKey(N, race)`.
  */
@@ -100,37 +100,5 @@ describe("pictureFigures", () => {
 
 	it("is null when no runner has a match", () => {
 		expect(pictureFigures({ races, perRace: 3, goal: false, book, stats: new Map() })).toBeNull()
-	})
-})
-
-describe("lastWeekEnd", () => {
-	// Sat 2026-12-19: this week opened Mon 2026-12-14, so last week is "2026-12-07".
-	const NOW = new Date("2026-12-19T18:00:00Z")
-	const week = (week_start: string, class_name: string, ended: TrialsWeek["ended"]): TrialsWeek => ({
-		week_start, class_name, ended, best_score: 1_000_000, races_won: 4, matches: 9, top_uma: null, top_score: null, updated_at: "",
-	})
-
-	it("works the module's example: Class 5 moved up is a promotion on a Class 6 picture, and nothing on a Class 5 one", () => {
-		const weeks = [week("2026-12-07", "Class 5", "up")]
-		expect(lastWeekEnd(weeks, "Class 6", NOW)).toBe("up")
-		expect(lastWeekEnd(weeks, "Class 5", NOW)).toBeNull()
-	})
-
-	it("reads a stay and a move down against the class shown, the calculator's Class 5.5 being the game's Class 5", () => {
-		expect(lastWeekEnd([week("2026-12-07", "Class 6", "stayed")], "Class 6", NOW)).toBe("stayed")
-		expect(lastWeekEnd([week("2026-12-07", "Class 6", "down")], "Class 5.5", NOW)).toBe("down")
-	})
-
-	it("shows nothing for an older week, an unlogged ending, this week's row or no class", () => {
-		expect(lastWeekEnd([week("2026-11-30", "Class 6", "stayed")], "Class 6", NOW)).toBeNull()
-		expect(lastWeekEnd([week("2026-12-07", "Class 6", "")], "Class 6", NOW)).toBeNull()
-		expect(lastWeekEnd([week("2026-12-14", "Class 6", "stayed")], "Class 6", NOW)).toBeNull()
-		expect(lastWeekEnd([week("2026-12-07", "Class 6", "stayed")], null, NOW)).toBeNull()
-	})
-
-	it("turns the week at Monday 15:00 UTC: a minute before, last week is the one before", () => {
-		const weeks = [week("2026-11-30", "Class 6", "stayed")]
-		expect(lastWeekEnd(weeks, "Class 6", new Date("2026-12-14T14:59:00Z"))).toBe("stayed")
-		expect(lastWeekEnd(weeks, "Class 6", new Date("2026-12-14T15:00:00Z"))).toBeNull()
 	})
 })
