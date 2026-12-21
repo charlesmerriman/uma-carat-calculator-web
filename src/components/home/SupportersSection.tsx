@@ -1,32 +1,39 @@
 import { useEffect, useState } from "react"
 import { ArrowUpRight, Heart } from "lucide-react"
 import { supportersFetch } from "../../services/supportersFetchCalls"
-import type { PatreonSupporter, SupportersResponse } from "../../types"
+import type { PatreonSupporter, PatreonTier, SupportersResponse } from "../../types"
 import { HOME_CARD } from "./homeStyles"
 import { PATREON_URL } from "../../constants/links"
 
 /**
  * Chip emphasis by tier, strongest first. Indexed by a tier's POSITION in the
- * ordered tier list rather than by its name or its id, so the client can
- * rename, add or reorder tiers in the admin without touching this file — the
- * top tier is always whatever they put first.
+ * response's FULL tier list (`tiers`, sorted by `order`), not by its name or
+ * its id, so an editor can rename or renumber tiers in the admin without
+ * touching this file. Position in the full list, not among the tiers that
+ * happen to have someone named: each tier wears its own colour, so Senior
+ * Class must stay red when nobody on Champion Class is named.
  *
- * Tiers past the end of this array fall back to BASE_TIER_STYLE. That is the
- * common case, not an edge case: most supporters sit on the entry tier, and
- * that tier is the one the dense chip field is designed around — a wall of
- * quiet chips reads as a crowd, which is the impression the block wants.
+ * There are four tiers (2026-12-20), top first:
+ *  - Champion Class: the gallery's still SSR foil (`--ssr-rainbow`) on the
+ *    1px edge with a faint tint inside, `.supporter-chip--foil` in App.css.
+ *    No animation and no colour filled in behind the name (owner, 2026-12-20).
+ *  - Senior Class #992d22 and Classic Class #fa8fb3, the tiers' Discord role
+ *    colours (chosen 2026-12-08). Fixed on purpose, the same on every theme,
+ *    like a role colour.
+ *  - Junior Class: past the end of this array, so BASE_TIER_STYLE.
  *
- * The top two tiers wear the colours Henry picked for them (2026-12-08):
- * Senior Class #992d22, Classic Class #fa8fb3, the tiers' Discord role
- * colours. They are fixed on purpose, the same on every theme, like a role
- * colour. Only the edge and a faint tint carry the colour; the name stays the
+ * Only the edge and a faint tint carry a tier's colour; the name stays the
  * theme's own text colour, because a dark red name on the dark themes (or a
  * pink one on the light ones) would be hard to read at this size.
  *
- * When a tier is added above Senior Class (Champion Class, planned), these
- * move down one place with the ranks: give the new tier its own entry first.
+ * Falling back to BASE_TIER_STYLE is the common case, not an edge case: most
+ * supporters sit on the entry tier, and the dense chip field is designed
+ * around it. A wall of quiet chips reads as a crowd, which is the impression
+ * the block wants. A tier added above Champion Class would push these down
+ * one place: give it its own entry first.
  */
 const TIER_STYLES = [
+	"supporter-chip--foil text-gray-100",
 	"border-[#992d22] bg-[#992d22]/15 text-gray-100",
 	"border-[#fa8fb3] bg-[#fa8fb3]/15 text-gray-100",
 ]
@@ -45,8 +52,10 @@ const CHIP_BASE =
 /**
  * One rendered block: a tier's label and the supporters on it.
  *
- * `rank` is the tier's position in the admin's chosen order — the index
- * TIER_STYLES is keyed by — and is null for supporters with no tier at all.
+ * `rank` is the tier's position in the full tier list (the index TIER_STYLES
+ * is keyed by). It is null for supporters with no tier at all, and for a tier
+ * the list does not carry (the API sends every tier, so that should not
+ * happen); both get the base style.
  */
 type SupporterGroup = {
 	key: string
@@ -67,18 +76,32 @@ type SupporterGroup = {
  * Within a tier the API's order is kept as-is: it is longest-standing first
  * (`patron_since`, nulls last), which is a deliberate editorial choice on the
  * model and not ours to re-sort.
+ *
+ * `tiers` is the response's full tier list. A group's rank is its tier's
+ * index there, so a tier with nobody named still holds its place and the
+ * tiers below it keep their own styles.
  */
-function groupByTier(supporters: PatreonSupporter[]): SupporterGroup[] {
+function groupByTier(supporters: PatreonSupporter[], tiers: PatreonTier[]): SupporterGroup[] {
+	// Sorted here, not trusted from the response's order. `map` makes a new
+	// array, so the sort never touches the response held in state.
+	const tierOrders = tiers.map((t) => t.order).sort((a, b) => a - b)
+
 	const orders = Array.from(
 		new Set(supporters.map((s) => s.tier_order).filter((o): o is number => o !== null)),
 	).sort((a, b) => a - b)
 
-	const groups: SupporterGroup[] = orders.map((order, rank) => {
+	const groups: SupporterGroup[] = orders.map((order) => {
 		const members = supporters.filter((s) => s.tier_order === order)
+		const position = tierOrders.indexOf(order)
 		// Every member of a group shares one tier, so any of them carries its
 		// name. `tier_name` and `tier_order` are set and cleared together by the
 		// serializer, so a non-null order always has a name alongside it.
-		return { key: String(order), label: members[0].tier_name, rank, members }
+		return {
+			key: String(order),
+			label: members[0].tier_name,
+			rank: position === -1 ? null : position,
+			members,
+		}
 	})
 
 	const untiered = supporters.filter((s) => s.tier_order === null)
@@ -122,7 +145,7 @@ export const SupportersSection = () => {
 	// request failed. Hiding the whole section beats an empty heading.
 	if (supporters.length === 0 && anonymousCount === 0) return null
 
-	const groups = groupByTier(supporters)
+	const groups = groupByTier(supporters, data?.tiers ?? [])
 
 	const chipStyle = (rank: number | null) =>
 		rank === null ? BASE_TIER_STYLE : TIER_STYLES[rank] ?? BASE_TIER_STYLE
@@ -160,9 +183,13 @@ export const SupportersSection = () => {
 						    never ranked. It reads as a trailing run of chips instead. */}
 						{group.label && (
 							<div className="mb-2.5 flex items-center gap-2.5">
+								{/* The brand colour marks the first group SHOWN, not rank 0,
+								    so the top named tier keeps it while nobody on the top
+								    tier is named. Only a tiered group can be first (the
+								    untiered one sorts last), so the label is always there. */}
 								<h3
 									className={`text-xs font-bold tracking-wider uppercase ${
-										group.rank === 0 ? "text-brand" : "text-gray-400"
+										index === 0 ? "text-brand" : "text-gray-400"
 									}`}
 								>
 									{group.label}

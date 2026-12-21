@@ -827,6 +827,21 @@
 	box-shadow: inset 0 0 0 1px var(--color-gallery-rose-edge);
 }
 
+/* Champion Class's chip in the home page's supporter list (TIER_STYLES in
+   components/home/SupportersSection.tsx): the gallery's still SSR foil on
+   the chip's 1px border, .ssr-panel--quiet's border-box trick, so it is
+   exactly as big as every other chip. Inside, a faint pink-to-cyan tint
+   over the card surface; the name keeps the theme's text colour. Still on
+   purpose and never a filled rainbow (owner, 2026-12-20), so there is
+   nothing to stop under reduced motion. */
+.supporter-chip--foil {
+	border-color: transparent;
+	background:
+		linear-gradient(115deg, rgb(255 164 235 / 12%), rgb(78 227 255 / 12%)) padding-box,
+		linear-gradient(var(--card-fill), var(--card-fill)) padding-box,
+		linear-gradient(115deg, var(--ssr-rainbow)) border-box;
+}
+
 
 /* A gold skill on a PvP guide (SkillChip, SkillMention in PvpTiles.tsx), drawn
    the way the game draws one: the SR card's gold gradient behind the name, the
