@@ -976,11 +976,12 @@ portrait and the circle cropped every corner; the navbar trigger
 (`NAV_PROFILE_TRIGGER`) is `rounded-lg` around it so the frame stays even. No
 provider picture is ever held or shown. Three sizes: `sm` (menu rows), `md`
 (the navbar trigger, 36px inside the 40px frame), `lg` (the account header and
-the favorite tiles). The `Avatar` component never appears anywhere public; the
-first favorite does, drawn as `FramedUma` from the API's `portrait`, beside a
-person's gallery posts and, for a named Champion Class supporter, in their chip
-on the home page's supporter list (`/supporters` sends `portrait` only on those
-rows; `notes/champion-class-plan.md` in the notes repo).
+the favorite tiles). Wherever a person's first favorite shows publicly (beside
+their gallery posts, for one), it comes from the API's `portrait`, never from
+`avatar_url`. On the home page's supporter list only a named Champion Class
+supporter's row carries one, drawn as `FramedUma` in their chip (`/supporters`
+sends `portrait` only on those rows; `notes/champion-class-plan.md` in the
+notes repo).
 
 `/account` (`components/account/AccountPage.tsx`) is noindex and **not
 prerendered** — a build-time render is a guest card, which is not the page.
