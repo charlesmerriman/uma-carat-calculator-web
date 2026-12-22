@@ -134,14 +134,20 @@ export async function renderNodeToPng(node: HTMLElement, cache: DrawCache = newD
 
 	const webkit = isWebKit()
 	if (webkit) keepTextOutlines(node)
-	const svg = await toSvg(node, webkit
-		? {
-				fontEmbedCSS,
-				width: canvas.width,
-				height: canvas.height,
-				style: { zoom: String(ratio), width: `${width}px`, height: `${height}px` },
-			}
-		: { fontEmbedCSS })
+	const restoreIcons = webkit ? thinIconStrokes(node, ratio) : null
+	let svg: string
+	try {
+		svg = await toSvg(node, webkit
+			? {
+					fontEmbedCSS,
+					width: canvas.width,
+					height: canvas.height,
+					style: { zoom: String(ratio), width: `${width}px`, height: `${height}px` },
+				}
+			: { fontEmbedCSS })
+	} finally {
+		restoreIcons?.()
+	}
 	const picture = await loadPicture(svg)
 	const paint = () => {
 		context.clearRect(0, 0, canvas.width, canvas.height)
@@ -186,6 +192,26 @@ function keepTextOutlines(node: HTMLElement): void {
 		if (!parseFloat(outline)) continue
 		element.style.setProperty("stroke-width", outline)
 		element.style.setProperty("stroke-color", style.getPropertyValue("-webkit-text-stroke-color"))
+	}
+}
+
+/**
+ * Thin every line icon's strokes by `ratio` while the picture is built, and
+ * return what puts them back.
+ *
+ * `zoom` reaches an icon twice in WebKit: the icon grows, its strokes with it,
+ * and then the `stroke-width` html-to-image wrote on it is zoomed as well. At
+ * 2x the chart and the handshake filled in to blobs.
+ */
+function thinIconStrokes(node: HTMLElement, ratio: number): () => void {
+	const icons = [...node.querySelectorAll<SVGSVGElement>("svg")].map((icon) => ({
+		icon,
+		before: icon.style.strokeWidth,
+		drawn: parseFloat(getComputedStyle(icon).strokeWidth) || 0,
+	}))
+	for (const { icon, drawn } of icons) icon.style.strokeWidth = `${drawn / ratio}px`
+	return () => {
+		for (const { icon, before } of icons) icon.style.strokeWidth = before
 	}
 }
 
