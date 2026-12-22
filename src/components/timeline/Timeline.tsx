@@ -23,17 +23,11 @@ import { TimelineMonthHeading } from "./TimelineCard"
 import { formatMonthName } from "../../utils/dateFormat"
 import { BackToTopButton, FloatingBackToTop } from "../BackToTop"
 import {
-	CATEGORY_LABELS,
-	CATEGORY_ORDER,
-	MARKER_LABELS,
 	MARKER_ORDER,
-	RACE_LABELS,
-	RACE_ORDER,
 	bannerWindowHasFreePulls,
 	bannerWindowHasRecommended,
 	buildMarkerRows,
 	buildTimelineMarkers,
-	categorySelectClass,
 	controlButtonClass,
 	groupTimelineEvents,
 	markerRowMatchesKind,
@@ -46,7 +40,27 @@ import {
 	timelineRowStart,
 	timelineRowStartDate,
 } from "./timelineShared"
-import type { TimelineFocusProps, TimelineMarker, TimelineRow } from "./timelineShared"
+import type { TimelineFocusProps } from "./timelineShared"
+import {
+	DEFAULT_FILTER,
+	eventRowsWithoutBanners,
+	filterEvents,
+	filterOptions,
+	isFilterChanged,
+	legendRaceEventMatchesSearch,
+	offeredFilter,
+	readStoredFilter,
+	showsCategory,
+	showsLegendRaces,
+	showsMarker,
+	showsRace,
+	showsWindow,
+	storeFilter,
+	tickState,
+	type TimelineFilter,
+} from "./timelineFilter"
+import { TimelineFilterMenu } from "./TimelineFilterMenu"
+import { EventStripCard } from "./EventStripCard"
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { TIMELINE_FOCUS_PARAM, parseTimelineFocus } from "../../utils/timelineFocus"
@@ -201,86 +215,6 @@ const countClass =
 const searchInputClass =
 	"w-full rounded-md border border-gray-600 bg-gray-800 py-2 pl-9 text-sm text-gray-100 shadow-sm placeholder:text-gray-400 transition focus:border-gray-500 focus:bg-gray-800 focus:outline-none md:py-1.5"
 
-/**
- * The filter's value: the absence of a filter, a banner category, a marker
- * kind, a race event kind, "recommended only" or "free pulls".
- *
- * Six sources in one string, which is what a `<select>` gives you, so the
- * axes have to stay tellable apart. Marker kinds are namespaced with a
- * `marker:` prefix rather than sitting bare alongside the categories — a
- * scenario has no `banner_category` and never will, and an unprefixed
- * `"scenario"` would be one added BannerCategory away from quietly meaning both
- * things at once. The prefix also makes narrowing a string test instead of a
- * membership check against a list that has to be kept in sync. Race kinds get
- * a `race:` prefix for the same reason: `event_type` is a third axis.
- *
- * `RECOMMENDED_FILTER` needs no such prefix: it names no BannerCategory or
- * marker kind and never will, since "recommended" is an editorial flag on a
- * banner rather than a value either axis could take. `FREE_PULLS_FILTER` is
- * the same kind of thing: a fact about a banner (it gives pulls away), true of
- * banners in any category.
- *
- * `"all"` is no axis at all: it's the only value that shows banners, markers
- * and race events together.
- */
-const MARKER_FILTER_PREFIX = "marker:"
-const RACE_FILTER_PREFIX = "race:"
-const RECOMMENDED_FILTER = "recommended"
-const FREE_PULLS_FILTER = "free_pulls"
-
-type MarkerFilter = `${typeof MARKER_FILTER_PREFIX}${TimelineMarker["kind"]}`
-type RaceFilter = `${typeof RACE_FILTER_PREFIX}${RaceEvent["event_type"]}`
-type EventFilter =
-	| "all"
-	| BannerCategory
-	| MarkerFilter
-	| RaceFilter
-	| typeof RECOMMENDED_FILTER
-	| typeof FREE_PULLS_FILTER
-
-/** The marker kind a filter selects, or null when it selects banners. */
-function markerFilterKind(filter: EventFilter): TimelineMarker["kind"] | null {
-	return filter.startsWith(MARKER_FILTER_PREFIX)
-		? (filter.slice(MARKER_FILTER_PREFIX.length) as TimelineMarker["kind"])
-		: null
-}
-
-/** The race event kind a filter selects, or null. */
-function raceFilterKind(filter: EventFilter): RaceEvent["event_type"] | null {
-	return filter.startsWith(RACE_FILTER_PREFIX)
-		? (filter.slice(RACE_FILTER_PREFIX.length) as RaceEvent["event_type"])
-		: null
-}
-
-/**
- * The filter, kept for the tab so it survives a trip to another page (the team,
- * 2026-10-22: the filter should stay set across pages). The
- * route unmounts on every navigation, the same problem the page index has, and
- * `sessionStorage` for the same reason: it's "what I'm looking at in this tab".
- *
- * The stored value is NOT checked here, so the cast is only a claim: the
- * component applies it through `activeFilter`, which keeps it only if it is
- * one of the options on offer. That one check drops a filter the data no
- * longer offers and anything else that might be sitting under the key.
- */
-const FILTER_STORAGE_KEY = "uma-planner-timeline-filter"
-
-function readStoredFilter(): EventFilter {
-	try {
-		return (sessionStorage.getItem(FILTER_STORAGE_KEY) ?? "all") as EventFilter
-	} catch {
-		return "all"
-	}
-}
-
-function storeFilter(filter: EventFilter): void {
-	try {
-		sessionStorage.setItem(FILTER_STORAGE_KEY, filter)
-	} catch {
-		// The filter simply won't survive leaving the route.
-	}
-}
-
 type PaginationControlsProps = {
 	currentPage: number
 	totalPages: number
@@ -350,6 +284,7 @@ export const Timeline = () => {
 		anniversaryEventData,
 		dailyLegendRaceData,
 		storyEventData,
+		optionalStoryEventData,
 		legendRaceEventData,
 		characterNicknames,
 	} = useCalculatorData()
@@ -373,9 +308,9 @@ export const Timeline = () => {
 	// box and the past/future toggle stay unpersisted: they're a question you're
 	// asking right now. The filter is the one people come back to.
 	//
-	// Read through `activeFilter` below, never directly: the stored value may be
-	// one the data no longer offers.
-	const [eventFilter, setEventFilter] = useState<EventFilter>(readStoredFilter)
+	// Read through `filter` below, never directly: the stored value may name
+	// something the data no longer offers.
+	const [storedFilter, setStoredFilter] = useState<TimelineFilter>(readStoredFilter)
 	const [currentPage, setCurrentPage] = useState(readStoredPage)
 	const [viewMode, setViewMode] = useState<TimelineViewMode>(readStoredViewMode)
 	const [visibleCount, setVisibleCount] = useState(INFINITE_CHUNK_SIZE)
@@ -406,6 +341,10 @@ export const Timeline = () => {
 	 * it was written for.
 	 */
 	const [anchorRowKey, setAnchorRowKey] = useState<string | null>(null)
+	// Counts the holds. Several boxes ticked in a row usually hold the SAME row at
+	// the same place in the list while the cards above it grow, and the scroll
+	// hook only runs again when its key changes.
+	const [anchorRun, setAnchorRun] = useState(0)
 	// Where on screen that row sat at the moment of clearing, so it can be put
 	// back there rather than jumped to the top. A ref, not state: it is read once
 	// during the scroll and must never itself cause a render.
@@ -514,24 +453,24 @@ export const Timeline = () => {
 		[dailyLegendRaceData]
 	)
 
-	// Story events by the banner they run with. Each shows as a row beneath
-	// that banner's card. Defaulted for test fixtures and older payloads.
-	// In Admin view the hidden ones join them (`adminEvents`, above).
-	// Limited-time Legend Race events by the banner running when each starts,
-	// one row each (the API places them). An editor's Hide takes one off for
-	// players; Admin view keeps it, with its switch off, as it does a story event.
-	const legendRaceEventsForBanner = useMemo(() => {
-		const byBanner = new Map<number, LegendRaceEvent[]>()
-		for (const event of legendRaceEventData ?? []) {
-			if (event.banner_timeline == null) continue
-			if (event.on_timeline === false && !adminEvents) continue
-			byBanner.set(event.banner_timeline, [...(byBanner.get(event.banner_timeline) ?? []), event])
-		}
-		return byBanner
-	}, [legendRaceEventData, adminEvents])
-	const storyEventsForBanner = useMemo(
-		() => storyEventsByBanner([...(storyEventData ?? []), ...(adminEvents?.hidden ?? [])]),
-		[storyEventData, adminEvents]
+	// The events drawn as rows beneath their banner's card. Defaulted for test
+	// fixtures and older payloads. In Admin view the hidden ones join them
+	// (`adminEvents`, above).
+	// Admin view's list holds the optional events too, so there it stands in for
+	// them and every kind starts ticked.
+	const shownEvents = useMemo(() => [...(storyEventData ?? []), ...(adminEvents?.hidden ?? [])], [storyEventData, adminEvents])
+	const optionalEvents = useMemo(() => (adminEvents ? [] : optionalStoryEventData ?? []), [optionalStoryEventData, adminEvents])
+
+	// Limited-time Legend Race events, each under the banner running when it
+	// starts, one row each (the API places them). An editor's Hide takes one off
+	// for players; Admin view keeps it, with its switch off, as it does a story event.
+	const legendRaceEventsOnTimeline = useMemo(
+		() =>
+			(legendRaceEventData ?? []).filter(
+				(event): event is LegendRaceEvent & { banner_timeline: number } =>
+					event.banner_timeline != null && (event.on_timeline !== false || adminEvents !== null)
+			),
+		[legendRaceEventData, adminEvents]
 	)
 
 	// Banners nested inside BannerTimelineForViewing have banner_timeline omitted by the API serializer.
@@ -557,84 +496,53 @@ export const Timeline = () => {
 		)
 	}
 
-	// Only offer categories the data actually contains. `race_prep_support` has
-	// no rows until the support backfill lands, and an option that can only ever
-	// return "No events found." is a dead end rather than a filter.
-	const availableCategories = useMemo(() => {
-		const present = new Set<BannerCategory>()
+	// What the filter offers: only kinds the data can draw something for, so no
+	// box can only ever answer "No events found."
+	const { options, showOnly } = useMemo(() => {
+		const categories = new Set<BannerCategory>()
+		const races = new Set<RaceEvent["event_type"]>()
+		let hasRecommended = false
+		let hasFreePulls = false
 		for (const event of organizedTimelineData) {
-			if (!isRaceEvent(event)) present.add(event.banner_category)
+			if (isRaceEvent(event)) {
+				races.add(event.event_type)
+				continue
+			}
+			categories.add(event.banner_category)
+			hasRecommended ||= bannerWindowHasRecommended(event)
+			hasFreePulls ||= bannerWindowHasFreePulls(event)
 		}
-		return CATEGORY_ORDER.filter((category) => present.has(category))
-	}, [organizedTimelineData])
+		// Asked of buildTimelineMarkers rather than counted off scenarioData and
+		// anniversaryEventData, because it is the authority on what earns a card:
+		// it drops the undated and the `event_type: "campaign"` rows.
+		const markers = new Set(buildTimelineMarkers(scenarioData, anniversaryEventData).map((marker) => marker.kind))
+		return {
+			options: filterOptions({
+				categories, races, markers, shownEvents, optionalEvents, hasLegendRaces: legendRaceEventsOnTimeline.length > 0,
+			}),
+			showOnly: [
+				...(hasRecommended ? (["recommended"] as const) : []),
+				...(hasFreePulls ? (["free_pulls"] as const) : []),
+			],
+		}
+	}, [organizedTimelineData, scenarioData, anniversaryEventData, shownEvents, optionalEvents, legendRaceEventsOnTimeline])
 
-	// Same rule, a third axis over: only offer "Recommended only" once some
-	// banner on the timeline actually carries the flag, so the option is never
-	// a dead end back to "No events found."
-	const hasRecommendedBanner = useMemo(
-		() =>
-			organizedTimelineData.some(
-				(event) => !isRaceEvent(event) && bannerWindowHasRecommended(event)
-			),
-		[organizedTimelineData]
+	// The filter actually applied (offeredFilter): only a value restored from
+	// sessionStorage can name something the data no longer offers.
+	const filter = useMemo(() => offeredFilter(storedFilter, options, showOnly), [storedFilter, options, showOnly])
+
+	const storyEventsForBanner = useMemo(
+		() => storyEventsByBanner(filterEvents(filter, shownEvents, optionalEvents)),
+		[filter, shownEvents, optionalEvents]
 	)
-
-	// And again for "Free pulls": most stretches of the calendar have none.
-	const hasFreePullsBanner = useMemo(
-		() =>
-			organizedTimelineData.some(
-				(event) => !isRaceEvent(event) && bannerWindowHasFreePulls(event)
-			),
-		[organizedTimelineData]
-	)
-
-	// Same rule, one axis over: only offer a marker kind the data can actually
-	// produce a card for. Asked of buildTimelineMarkers rather than counted off
-	// scenarioData/anniversaryEventData directly, because it is the authority on
-	// what earns a card — it drops the undated, and drops `event_type:
-	// "campaign"` rows outright (the Trainer Support Pack marks no moment on the
-	// calendar). Re-deriving those exclusions here is how the option list and the
-	// list it filters drift apart.
-	const availableMarkerKinds = useMemo(() => {
-		const present = new Set<TimelineMarker["kind"]>()
-		for (const marker of buildTimelineMarkers(scenarioData, anniversaryEventData)) {
-			present.add(marker.kind)
+	const legendRaceEventsForBanner = useMemo(() => {
+		const byBanner = new Map<number, LegendRaceEvent[]>()
+		if (!showsLegendRaces(filter)) return byBanner
+		for (const event of legendRaceEventsOnTimeline) {
+			byBanner.set(event.banner_timeline, [...(byBanner.get(event.banner_timeline) ?? []), event])
 		}
-		return MARKER_ORDER.filter((kind) => present.has(kind))
-	}, [scenarioData, anniversaryEventData])
-
-	// And for race events: a League of Heroes option before the first LoH is on
-	// the calendar would be another dead end.
-	const availableRaceKinds = useMemo(() => {
-		const present = new Set<RaceEvent["event_type"]>()
-		for (const event of organizedTimelineData) {
-			if (isRaceEvent(event)) present.add(event.event_type)
-		}
-		return RACE_ORDER.filter((kind) => present.has(kind))
-	}, [organizedTimelineData])
-
-	/**
-	 * The filter actually applied: the chosen one while the data still offers
-	 * it, else "all".
-	 *
-	 * Only a value restored from sessionStorage can fall out of the options (the
-	 * reader picks from what's offered), e.g. "Recommended only" after the
-	 * flag came off every banner, or a key some other code wrote. Applying it
-	 * anyway would be a trap: the list
-	 * reads "No events found." while the select, holding a value none of its
-	 * options match, displays "All events", and choosing "All events" there
-	 * fires no change event, so nothing on screen could clear it.
-	 */
-	const activeFilter = useMemo((): EventFilter => {
-		const offered =
-			eventFilter === "all" ||
-			(eventFilter === RECOMMENDED_FILTER && hasRecommendedBanner) ||
-			(eventFilter === FREE_PULLS_FILTER && hasFreePullsBanner) ||
-			availableCategories.some((category) => category === eventFilter) ||
-			availableMarkerKinds.some((kind) => markerFilterKind(eventFilter) === kind) ||
-			availableRaceKinds.some((kind) => raceFilterKind(eventFilter) === kind)
-		return offered ? eventFilter : "all"
-	}, [eventFilter, hasRecommendedBanner, hasFreePullsBanner, availableCategories, availableMarkerKinds, availableRaceKinds])
+		return byBanner
+	}, [filter, legendRaceEventsOnTimeline])
 
 	// Memoized because infinite scroll re-renders this component on every append,
 	// and re-scanning ~250 events (each search walking every featured uma and
@@ -646,10 +554,8 @@ export const Timeline = () => {
 	// match. Everything downstream — paging, the reveal window, the counts —
 	// therefore measures ROWS (cards on screen), not raw events.
 	const timelineRows = useMemo(() => {
-		// Both filter values that show markers — "all" and a marker filter — want
-		// the same past/future and search passes first, so they live here rather
-		// than being written out at each branch.
-		//
+		const query = searchQuery.toLowerCase()
+
 		// A scenario has no end date, so it can never be "over" the way a banner
 		// is. The past/future split classifies it on its start instant instead:
 		// once it has launched it belongs behind you in the calendar, even though
@@ -659,29 +565,18 @@ export const Timeline = () => {
 		// Rows are built (sorted and PAIRED) before any of these filters run, and
 		// the filters judge a pair by either half. Filtering the markers first
 		// would strip a pair's other half, so the same launch would be one row
-		// under "All events" and a different row, with a different key, under
-		// "Scenarios" — and the key is what holds the reader's place when the
+		// with both boxes ticked and a different row, with a different key, with
+		// Scenarios alone, and the key is what holds the reader's place when a
 		// filter is lifted. See rowMarkers.
-		const matchingMarkerRows = (): TimelineRow[] => {
-			const query = searchQuery.toLowerCase()
-			return buildMarkerRows(buildTimelineMarkers(scenarioData, anniversaryEventData))
+		const markerRows = () =>
+			buildMarkerRows(buildTimelineMarkers(scenarioData, anniversaryEventData))
 				.filter((row) =>
 					showPast
 						? timelineRowStart(row) < today.getTime()
 						: timelineRowStart(row) >= today.getTime()
 				)
 				.filter((row) => query === "" || markerRowMatchesSearch(row, query))
-		}
-
-		// A marker filter drops the banner stream entirely, so it returns before
-		// any of the event work below: asking for scenarios means asking for
-		// scenarios, not for the banners that happen to open alongside them. The
-		// marker rows are already in chronological order, so there is nothing to
-		// splice them between.
-		const markerKind = markerFilterKind(activeFilter)
-		if (markerKind !== null) {
-			return matchingMarkerRows().filter((row) => markerRowMatchesKind(row, markerKind))
-		}
+				.filter((row) => MARKER_ORDER.some((kind) => showsMarker(filter, kind) && markerRowMatchesKind(row, kind)))
 
 		const rows = groupTimelineEvents(
 			organizedTimelineData
@@ -697,74 +592,49 @@ export const Timeline = () => {
 						// A banner is also found by the story event running with it
 						// and its free cards ("akebono" finds Sweet Memories Teatime).
 						(!isRaceEvent(event) &&
-							(storyEventsForBanner.get(event.id) ?? []).some((storyEvent) =>
+							((storyEventsForBanner.get(event.id) ?? []).some((storyEvent) =>
 								storyEventMatchesSearch(storyEvent, searchQuery, characterNicknames)
-							))
+							) ||
+								// With its banner's type off, a Legend Race event is a row
+								// of its own and has to be found by itself.
+								(!showsCategory(filter, event.banner_category) &&
+									(legendRaceEventsForBanner.get(event.id) ?? []).some((legendEvent) =>
+										legendRaceEventMatchesSearch(legendEvent, searchQuery)
+									))))
 				)
 		)
 
-		if (activeFilter === "all") {
-			// Markers merge in AFTER grouping, on the final row order — running
-			// earlier would let one land inside a window that later folds together.
-			return spliceMarkerRows(rows, matchingMarkerRows())
-		}
-
-		// A race filter keeps its own race cards and nothing else, the way a marker
-		// filter keeps its markers. Race events are never grouped into a banner
-		// window, so the grouped rows can be cut directly.
-		const raceKind = raceFilterKind(activeFilter)
-		if (raceKind !== null) {
-			return rows.filter((row) => row.kind === "race" && row.event.event_type === raceKind)
-		}
-
-		// Markers are deliberately absent under a BANNER CATEGORY or RECOMMENDED
-		// filter: they are cross-cutting context rather than banners, so a
-		// scenario card stranded in a list of reruns (or of recommended picks)
-		// would answer a question nobody asked. The marker filters above are how
-		// you ask for them. Race events drop out below for the same reason.
-		//
-		// Applied AFTER grouping, and a group survives if ANY constituent matches
-		// — a revival window with an ordinary banner alongside it stays on screen
-		// under "Recommended only" if either half carries the star, the same rule
-		// the category filter uses just below.
-		if (activeFilter === RECOMMENDED_FILTER) {
-			return rows.filter(
-				(row) =>
-					row.kind === "banner_window" &&
-					row.group.banners.some(bannerWindowHasRecommended)
-			)
-		}
-
-		// "Free pulls" is the same cut on a different fact: a window stays if
-		// either side of any banner in it hands some out.
-		if (activeFilter === FREE_PULLS_FILTER) {
-			return rows.filter(
-				(row) =>
-					row.kind === "banner_window" &&
-					row.group.banners.some(bannerWindowHasFreePulls)
-			)
-		}
-
-		// Filtering the events first would drop the ordinary banner that shares a
-		// revival's window, leaving a card that misrepresents the week — the
-		// reader would see the revival alone and conclude nothing else was on.
-		//
-		// Race events drop out here on purpose: a Champions Meeting has no banner
-		// category, so "show me only reruns" cannot meaningfully include one.
-		return rows.filter(
-			(row) =>
-				row.kind === "banner_window" &&
-				row.group.banners.some((banner) => banner.banner_category === activeFilter)
+		// Applied AFTER grouping: filtering the events first would drop the
+		// ordinary banner that shares a revival's window, leaving a card that
+		// misrepresents the week. showsWindow judges the whole card.
+		const kept = rows.filter((row) =>
+			row.kind === "banner_window" ? showsWindow(filter, row.group) : row.kind === "race" && showsRace(filter, row.event.event_type)
 		)
+
+		// "Show only" asks for banners: race events and markers are not banners,
+		// and an event whose card was cut would answer a question nobody asked.
+		if (filter.only.length > 0) return kept.filter((row) => row.kind === "banner_window")
+
+		const eventRows = eventRowsWithoutBanners(
+			rows.flatMap((row) => (row.kind === "banner_window" && !showsWindow(filter, row.group) ? [row.group] : [])),
+			storyEventsForBanner,
+			legendRaceEventsForBanner,
+			searchQuery,
+			characterNicknames
+		)
+		// Both merge in AFTER grouping, on the final row order: running earlier
+		// would let one land inside a window that later folds together.
+		return spliceMarkerRows(spliceMarkerRows(kept, eventRows), markerRows())
 	}, [
 		organizedTimelineData,
 		scenarioData,
 		anniversaryEventData,
 		showPast,
 		searchQuery,
-		activeFilter,
+		filter,
 		today,
 		storyEventsForBanner,
+		legendRaceEventsForBanner,
 		characterNicknames,
 	])
 
@@ -780,8 +650,8 @@ export const Timeline = () => {
 	 * practice they cannot: typing in the search box drops the deep link (see
 	 * clearFocus), so by the time a search is cleared there is no focus left.
 	 *
-	 * -1 also covers an anchor the new list doesn't hold — narrow the category
-	 * filter after clearing and the row is simply gone. That degrades to the
+	 * -1 also covers an anchor the new list doesn't hold: clear a box after
+	 * ticking one and the row may simply be gone. That degrades to the
 	 * ordinary reset rather than needing a case of its own.
 	 */
 	const anchorRowIndex = useMemo(() => {
@@ -974,6 +844,7 @@ export const Timeline = () => {
 		resetListWindow()
 		if (anchor) {
 			setAnchorRowKey(anchor.key)
+			setAnchorRun((run) => run + 1)
 			anchorOffsetRef.current = anchor.offset
 		}
 	}
@@ -988,10 +859,13 @@ export const Timeline = () => {
 	 * were looking for and now wants to see what surrounds it, so the row they are
 	 * on is captured first and the full list is rebuilt around it.
 	 *
-	 * Each control has its own un-narrowed value — an empty query, and "all" —
-	 * and the capture happens on the transition INTO it, never on a move between
-	 * two narrow values. Those degrade on their own: a rerun banner is not in the
-	 * revivals list, so the anchor simply doesn't resolve and the reset stands.
+	 * For the search box that is the change to an empty query. For the filter it
+	 * is ticking a box (`widens`): boxes go one at a time, and each one ticked
+	 * only adds to the list. A place the new list doesn't hold degrades on its
+	 * own: the anchor doesn't resolve and the reset stands.
+	 *
+	 * An EVENT TYPE going off while the banner cards stay takes strips off cards
+	 * and no card off the list, so that keeps the place too.
 	 *
 	 * Both measure before any state is set, while the DOM still holds the list the
 	 * reader is actually looking at.
@@ -1002,18 +876,21 @@ export const Timeline = () => {
 		rebuildList(anchor)
 	}
 
-	const handleFilterChange = (value: EventFilter): void => {
-		const anchor = activeFilter !== "all" && value === "all" ? measureAnchorRow() : null
-		setEventFilter(value)
-		storeFilter(value)
+	const handleFilterChange = (next: TimelineFilter, widens: boolean): void => {
+		const keepsRows =
+			next.only === filter.only &&
+			options.every((option) => option.group === "event" || tickState(option, next) === tickState(option, filter))
+		const anchor = widens || keepsRows ? measureAnchorRow() : null
+		setStoredFilter(next)
+		storeFilter(next)
 		rebuildList(anchor)
 	}
 
 	/**
 	 * "Reset filters": the search box and the filter back to the whole list in
 	 * one go, like the Encyclopedia's button (the team, 2026-11-25). Shown only
-	 * while either is set, read from `activeFilter` so a stored filter the data
-	 * no longer offers doesn't show a button that does nothing.
+	 * while either is set, read from the applied `filter` so a stored one the
+	 * data no longer offers doesn't show a button that does nothing.
 	 *
 	 * Both controls going back to their un-narrowed values is a widening, so it
 	 * keeps the reader's place exactly as clearing either one on its own does:
@@ -1021,12 +898,12 @@ export const Timeline = () => {
 	 * narrowed list, and handed to rebuildList, which re-applies it after its
 	 * reset (see the note on rebuildList for why that order matters).
 	 */
-	const filtersActive = searchQuery !== "" || activeFilter !== "all"
+	const filtersActive = searchQuery !== "" || isFilterChanged(filter)
 	const resetFilters = (): void => {
 		const anchor = measureAnchorRow()
 		setSearchQuery("")
-		setEventFilter("all")
-		storeFilter("all")
+		setStoredFilter(DEFAULT_FILTER)
+		storeFilter(DEFAULT_FILTER)
 		rebuildList(anchor)
 	}
 
@@ -1082,7 +959,7 @@ export const Timeline = () => {
 	// different rows at the same index would not re-run.
 	useFocusScroll(
 		focusCardRef,
-		anchorRowIndex >= 0 ? `${focusParam ?? anchorRowKey}#${anchorRowIndex}` : null,
+		anchorRowIndex >= 0 ? `${focusParam ?? `${anchorRowKey}~${anchorRun}`}#${anchorRowIndex}` : null,
 		anchorOffsetRef
 	)
 
@@ -1182,72 +1059,21 @@ export const Timeline = () => {
 							{timelineRows.length}
 						</span>
 					) : <div className="hidden lg:block" />}
-					{/* Narrowing controls, grouped at the trailing edge: the category
-					    filter and the search box both cut the list down, so they belong
+					{/* Narrowing controls, grouped at the trailing edge: the filter
+					    and the search box both cut the list down, so they belong
 					    beside each other rather than one of them sitting among the
 					    view-mode toggles on the far side of the bar. */}
 					<div className="flex w-full items-center gap-2 lg:w-auto lg:justify-self-end">
-						{/* Hidden only when there is nothing to choose between — a
-						    single-option filter is just clutter. Counted across every
-						    axis: one banner category plus one marker kind is still a real
-						    choice, and so is "Recommended only" or "Free pulls" plus nothing else. */}
-						{availableCategories.length +
-							availableMarkerKinds.length +
-							availableRaceKinds.length +
-							(hasRecommendedBanner ? 1 : 0) +
-							(hasFreePullsBanner ? 1 : 0) >
-							1 && (
-							<>
-								<label className="sr-only" htmlFor="timeline-event-filter">
-									Filter events
-								</label>
-								<select
-									id="timeline-event-filter"
-									className={`tl-control ${categorySelectClass} max-w-[45%] shrink-0 lg:max-w-none`}
-									value={activeFilter}
-									onChange={(e) => handleFilterChange(e.target.value as EventFilter)}
-								>
-									<option value="all">All events</option>
-									{/* Ungrouped, sitting beside "All events" rather than in
-									    either optgroup below: recommended is an editorial flag
-									    that cuts across every category, not a value either axis
-									    below can take. */}
-									{hasRecommendedBanner && (
-										<option value={RECOMMENDED_FILTER}>Recommended only</option>
-									)}
-									{hasFreePullsBanner && (
-										<option value={FREE_PULLS_FILTER}>Free pulls</option>
-									)}
-									{/* Grouped, because the two lists answer different
-									    questions and a flat run of options would read as one
-									    list of banner categories with two odd entries at the
-									    end. The headings are the axis names. */}
-									{availableCategories.length > 0 && (
-										<optgroup label="Banner type">
-											{availableCategories.map((category) => (
-												<option key={category} value={category}>
-													{CATEGORY_LABELS[category]}
-												</option>
-											))}
-										</optgroup>
-									)}
-									{availableRaceKinds.length + availableMarkerKinds.length > 0 && (
-										<optgroup label="Other events">
-											{/* Race events, then the markers, each in its own order. */}
-											{availableRaceKinds.map((kind) => (
-												<option key={kind} value={`${RACE_FILTER_PREFIX}${kind}`}>
-													{RACE_LABELS[kind]}
-												</option>
-											))}
-											{availableMarkerKinds.map((kind) => (
-												<option key={kind} value={`${MARKER_FILTER_PREFIX}${kind}`}>
-													{MARKER_LABELS[kind]}
-												</option>
-											))}
-										</optgroup>
-									)}
-								</select>
-							</>
+						{/* Hidden only when there is nothing to choose between: a filter
+						    with one box is just clutter. */}
+						{options.length + showOnly.length > 1 && (
+							<TimelineFilterMenu
+								options={options}
+								only={showOnly}
+								filter={filter}
+								onChange={handleFilterChange}
+								onReset={filtersActive ? resetFilters : null}
+							/>
 						)}
 						<div className="relative min-w-0 flex-1 lg:w-64 lg:flex-none">
 							<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -1333,6 +1159,8 @@ export const Timeline = () => {
 							anniversary={row.anniversary}
 							{...focusProps}
 						/>
+					) : row.kind === "events" ? (
+						<EventStripCard row={row} {...focusProps} />
 					) : (
 						<BannerWindowCard
 							group={row.group}

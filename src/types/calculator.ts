@@ -87,6 +87,11 @@ export interface CalculatorData {
 	 * before the feature omits it; the provider defaults it to [].
 	 */
 	story_event_data?: StoryEvent[]
+	/**
+	 * The events the Timeline leaves out until a reader ticks their kind in its
+	 * filter. Never in `story_event_data` too, and read by the Timeline alone.
+	 */
+	optional_story_event_data?: StoryEvent[]
 	/** User-scoped; `[]` for guests, same as user_planned_banner_data. */
 	user_planned_purchase_data: UserPlannedPurchase[]
 	/** User-scoped. The ten cards picked at each step-up; `[]` for guests. */
@@ -171,6 +176,8 @@ export interface CalculatorContextType {
 	legendRaceEventData?: LegendRaceEvent[]
 	/** Story events for the Timeline's rows. Display only; never income. */
 	storyEventData: StoryEvent[]
+	/** The Timeline filter's extra events (optional_story_event_data). Optional so a test's context can leave it out. */
+	optionalStoryEventData?: StoryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]
 	userStepUpSelectionData: UserStepUpSelection[]
 	/**

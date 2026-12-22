@@ -131,6 +131,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const [dailyLegendRaceData, setDailyLegendRaceData] = useState<DailyLegendRaceRelease[]>([])
 	const [legendRaceEventData, setLegendRaceEventData] = useState<LegendRaceEvent[]>([])
 	const [storyEventData, setStoryEventData] = useState<StoryEvent[]>([])
+	const [optionalStoryEventData, setOptionalStoryEventData] = useState<StoryEvent[]>([])
 	const [userPlannedPurchaseData, setUserPlannedPurchaseData] = useState<UserPlannedPurchase[]>([])
 	const [userStepUpSelectionData, setUserStepUpSelectionData] = useState<UserStepUpSelection[]>([])
 	const [organizedTimelineData, setOrganizedTimelineData] = useState<OrganizedTimelineData>([])
@@ -361,6 +362,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// Defaulted like the legend races: the web deploy can land before
 		// the API's, and the Timeline then shows no story events.
 		setStoryEventData(data.story_event_data ?? [])
+		setOptionalStoryEventData(data.optional_story_event_data ?? [])
 		setChampionsMeetingData(data.champions_meeting_data)
 		setLeagueOfHeroesData(data.league_of_heroes_event_data)
 		// Defaulted like the campaign keys above: an older API (or a
@@ -1139,6 +1141,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		dailyLegendRaceData: previewed?.dailyLegendRaceData ?? dailyLegendRaceData,
 		legendRaceEventData,
 		storyEventData: previewed?.storyEventData ?? storyEventData,
+		optionalStoryEventData,
 		userPlannedPurchaseData,
 		userStepUpSelectionData,
 		championsMeetingData: previewed?.championsMeetingData ?? championsMeetingData,

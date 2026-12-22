@@ -38,25 +38,31 @@ import { cardFrameArt } from "../../utils/cardFrame"
  * Display only. The rewards are the event's own, for reading; the planner's
  * income comes from the API's ledger, so nothing here is counted twice.
  */
-export function StoryEventStrip({ events, lead }: {
+export function StoryEventStrip({ events, lead, withoutBanner = false }: {
 	events: StoryEvent[]
 	/** Rows drawn first in the same strip: the banner's "Also on rate-up" row (RateUpRow). */
 	lead?: ReactNode
+	/** No card above it (EventStripCard): all four corners, and each event gives its own days. */
+	withoutBanner?: boolean
 }) {
 	return (
-		<div className="flex flex-col divide-y divide-gray-700/70 rounded-b-xl border border-t-0 border-edge bg-gray-800 shadow-(--card-shadow)">
+		<div
+			className={`flex flex-col divide-y divide-gray-700/70 border border-edge bg-gray-800 shadow-(--card-shadow) ${
+				withoutBanner ? "rounded-xl" : "rounded-b-xl border-t-0"
+			}`}
+		>
 			{lead}
 			{events.map((event) => (
-				<StoryEventRow key={event.id} event={event} />
+				<StoryEventRow key={event.id} event={event} withoutBanner={withoutBanner} />
 			))}
 		</div>
 	)
 }
 
-function StoryEventRow({ event }: { event: StoryEvent }) {
+function StoryEventRow({ event, withoutBanner }: { event: StoryEvent; withoutBanner: boolean }) {
 	const name = storyEventName(event)
 	const label = storyEventLabel(event)
-	const line = storyEventLine(event)
+	const line = storyEventLine(event, withoutBanner)
 	const rewards = storyEventRewards(event)
 	const umas = storyEventUmas(event)
 	const oshiIds = useOshiIds()
