@@ -14,7 +14,7 @@ import { ToggleSwitch } from "../ToggleSwitch"
 import { FloatingBackToTop } from "../BackToTop"
 import { CampaignCard } from "./CampaignCard"
 import { ShareSelectorsButton } from "./share/ShareSelectorsButton"
-import { campaignsWithPurchases } from "./share/selectorsPictureLayout"
+import { pictureCampaigns } from "./share/selectorsPictureLayout"
 import type { PlannedProduct } from "../../hooks/useSelectorPlanner"
 import type { UserPlannedPurchase } from "../../types"
 
@@ -64,6 +64,9 @@ export const Selectors = () => {
 		userPlannedPurchaseData,
 		userStatsData
 	)
+
+	// What "Share picture" would draw; with nothing in it there is no button.
+	const toShare = pictureCampaigns(plan.campaigns, stepUpBannerData, userStepUpSelectionData)
 
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 
@@ -168,10 +171,10 @@ export const Selectors = () => {
 							<Sparkles className="h-5 w-5 shrink-0" />
 							Selectors &amp; Purchases
 						</h1>
-						{/* Nothing planned, nothing to draw. */}
-						{campaignsWithPurchases(plan.campaigns).length > 0 && (
+						{toShare.length > 0 && (
 							<ShareSelectorsButton
 								plan={plan}
+								campaigns={toShare}
 								umaBannerData={umaBannerData}
 								supportBannerData={supportBannerData}
 								planName={purchasesBelongToPlan ? openPlan.name : null}

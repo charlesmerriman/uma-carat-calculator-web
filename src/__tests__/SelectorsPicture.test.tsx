@@ -6,9 +6,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PlannedCampaign } from '../hooks/useSelectorPlanner'
-import type { AnniversaryEvent, AnniversaryEventProduct, BannerSupport, BannerUma, UserPlannedPurchase, UserStats } from '../types'
-import { MAX_COLUMN_HEIGHT, pictureColumns } from '../components/selectors/share/selectorsPictureLayout'
+import type { AnniversaryEvent, AnniversaryEventProduct, BannerStepUp, BannerSupport, BannerUma, UserPlannedPurchase, UserStats, UserStepUpSelection } from '../types'
+import { MAX_COLUMN_HEIGHT, pictureColumns, type PictureCampaign } from '../components/selectors/share/selectorsPictureLayout'
 import { downloadImage } from '../utils/shareImage'
 
 vi.mock('../utils/shareImage', () => ({
@@ -29,6 +28,8 @@ vi.mock('../services/AuthContext', async () => ({
 let campaigns: AnniversaryEvent[] = []
 let purchases: UserPlannedPurchase[] = []
 let webstore = false
+let stepUps: BannerStepUp[] = []
+let selections: UserStepUpSelection[] = []
 let plans: { id: number; name: string; income_profile_id: number | null }[] = []
 
 const UMAS = [{ id: 1, name: 'Oguri Cap', umas: [{ id: 104, name: 'Oguri Cap', rarity: 3, is_limited: false, image: 'o.png', portrait: 'o.png', first_jp_date: '2022-01-01' }] }] as unknown as BannerUma[]
@@ -53,8 +54,8 @@ vi.mock('../services/CalculatorContext', () => ({
     setUserStatsData: vi.fn(),
     umaBannerData: UMAS,
     supportBannerData: CARDS,
-    stepUpBannerData: [],
-    userStepUpSelectionData: [],
+    stepUpBannerData: stepUps,
+    userStepUpSelectionData: selections,
     setUserStepUpSelectionData: vi.fn(),
     plans,
     activePlanId: plans[0]?.id ?? null,
@@ -98,6 +99,8 @@ beforeEach(() => {
   ]
   purchases = [buy(1, 2), buy(2, 1, { uma: 104 }), buy(3, 1), buy(4, 1, { support: 7 })]
   webstore = false
+  stepUps = []
+  selections = []
   plans = []
   displayName = ''
 })
@@ -123,8 +126,30 @@ describe('SelectorsPicture', () => {
     const picture = within(await openPicture())
 
     // 2 x 7,500 + 1,500 + 5,000, and a tenth of it free.
-    expect(picture.getByText('Paid carats').parentElement).toHaveTextContent('21,500+ 2,150 free from webstore')
+    expect(picture.getByText(/^In all:/)).toHaveTextContent('In all: 21,500 paid carats + 2,150 free')
     expect(picture.getByText(/^Brings/)).toHaveTextContent('Brings 21,500 paid carats + 2,150 free')
+  })
+
+  it('leaves the line for the whole plan out when one campaign is all there is', async () => {
+    purchases = [buy(1, 2)]
+    const picture = within(await openPicture())
+    expect(picture.queryByText(/^In all:/)).toBeNull()
+    expect(picture.getByText(/^Brings/)).toHaveTextContent('Brings 15,000 paid carats')
+  })
+
+  it("draws a step-up's picked cards, and names the guaranteed one", async () => {
+    purchases = []
+    stepUps = [
+      { id: 1, name: 'SSR Select Step-Up', card_type: 'support', anniversary_event: 3, jp_cutoff_date: null },
+      { id: 2, name: 'Untouched Step-Up', card_type: 'support', anniversary_event: 1, jp_cutoff_date: null },
+    ] as unknown as BannerStepUp[]
+    selections = [7, 8].map((support, at) => ({ banner_step_up: 1, uma: null, support, slot: at + 1, is_target: at === 1 }))
+    const picture = within(await openPicture())
+
+    // Picks alone make a campaign; a step-up left on its default ten does not.
+    expect(picture.getAllByRole('heading', { level: 3, hidden: true }).map((heading) => heading.textContent)).toEqual(['Third Fest'])
+    expect(picture.getByText('SSR Select Step-Up')).toBeInTheDocument()
+    expect(picture.getByText('Guaranteed: Too New')).toBeInTheDocument()
   })
 
   it('shows dollar totals only when asked to', async () => {
@@ -134,10 +159,9 @@ describe('SelectorsPicture', () => {
     // Off by default: the only dollars are the two tickets' price tags.
     expect(box).not.toBeChecked()
     expect(picture.textContent?.match(/\$[\d,]+/g)).toEqual(['$21', '$70'])
-    expect(within(picture).queryByText('Total spend')).toBeNull()
 
     fireEvent.click(box)
-    expect(within(picture).getByText('Total spend').parentElement).toHaveTextContent('$231')
+    expect(within(picture).getByText(/^In all:/)).toHaveTextContent('In all: 21,500 paid carats, $231')
     expect(within(picture).getAllByText('$231')).toHaveLength(2)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
   })
@@ -194,11 +218,11 @@ describe('the Share picture button on the Selectors page', () => {
 
 describe('pictureColumns', () => {
   const planned = (id: number, types: AnniversaryEventProduct['product_type'][]) => ({
-    event: { id }, paidCarats: 1500, lines: types.map((product_type) => ({ product: { product_type }, quantity: 1 })),
-  }) as unknown as PlannedCampaign
+    campaign: { event: { id }, paidCarats: 1500, lines: types.map((product_type) => ({ product: { product_type }, quantity: 1 })) }, stepUps: [],
+  }) as unknown as PictureCampaign
   const full = (count: number) => Array.from({ length: count }, (_, at) => planned(at, ['uma_selector', 'carat_pack']))
   // A full campaign's estimated height, gap included.
-  const FULL = 329
+  const FULL = 325
 
   it('keeps one column until it would be too tall', () => {
     const fits = Math.floor(MAX_COLUMN_HEIGHT / FULL)
@@ -207,8 +231,8 @@ describe('pictureColumns', () => {
   })
 
   it('splits by height, not by count, and keeps the order', () => {
-    // Six tall campaigns, then twelve short ones: the cut falls among the tall.
-    const plan = [...full(6), ...Array.from({ length: 12 }, (_, at) => planned(100 + at, ['carat_pack']))]
+    // Six tall campaigns, then ten short ones: the cut falls among the tall.
+    const plan = [...full(6), ...Array.from({ length: 10 }, (_, at) => planned(100 + at, ['carat_pack']))]
     const [left, right] = pictureColumns(plan)
     expect(left).toHaveLength(5)
     expect([...left, ...right]).toEqual(plan)
