@@ -2980,12 +2980,16 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
 ### The skill card (`components/pvp/SkillDetail.tsx`, `.skill-card`)
 
 What hovering a skill shows, on a guide's chips, mentions and deck cells and on every
-Encyclopedia skill row: a header in the skill's own colour (icon, name, kind, type and
-cost), the description, a guide's note, When and Does as a small table, timing as chips, where it
-comes from, its other versions, and a footer. **On a guide** the type, cost, When and Does,
+Encyclopedia skill row: a header in the skill's own colour (icon, name, kind and
+type, with the SP cost large in the corner), the description, a guide's note, When and Does as a small table, timing as chips, where it
+comes from, its other versions, and a footer. **On a guide** the type, cost, total, When and Does,
 sources and page link are early access only (`useSkillsPreview`; owner, 2026-11-18); an Encyclopedia
 row passes `full` and shows everyone the whole card.
 
+- **Under the cost sits the total** (`total_cost`, added up by the API's `total_costs`): the
+  skill plus every weaker version under it, so a gold counts its white, or its ○ and ◎. It
+  can't be added up here: `versions` carries no costs and lists Global's skills only. No total
+  is drawn when there is none, and no corner for a skill with no cost.
 - **Every element is a `<span>`**: a mention sits inside a sentence, where a `<div>` is
   invalid. A label's colon is `sr-only`, for a screen reader and for copied text.
 - **The popup is `components/pvp/hoverPopup.tsx`** (`useHoverPopup`), lifted out of
