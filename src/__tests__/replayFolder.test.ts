@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { folderPermission, listReplayFiles, replayFolderOf, type DirectoryHandle } from "../services/replayFolder"
+import { championsFolderOf, folderPermission, listReplayFiles, teamStadiumFolderOf, type DirectoryHandle } from "../services/replayFolder"
 
 vi.mock("idb-keyval", () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }))
 
@@ -23,15 +23,23 @@ function folder(name: string, children: DirectoryHandle[] = [], files: string[] 
 	}
 }
 
-describe("replayFolderOf", () => {
+describe("the folders of umadump's races", () => {
 	it("finds the replays whichever folder the player picked", async () => {
 		const champions = folder("champions_race")
 		// umadump's own folder: race_replays/champions_race (the owner's 2026-11-25 files).
-		expect(await replayFolderOf(folder("umadump", [folder("race_replays", [champions])]))).toBe(champions)
+		expect(await championsFolderOf(folder("umadump", [folder("race_replays", [champions])]))).toBe(champions)
 		// An older layout, and the replay folder itself.
 		const older = folder("champions_race")
-		expect(await replayFolderOf(folder("umadump", [older]))).toBe(older)
-		expect(await replayFolderOf(champions)).toBe(champions)
+		expect(await championsFolderOf(folder("umadump", [older]))).toBe(older)
+		expect(await championsFolderOf(champions)).toBe(champions)
+	})
+
+	it("says there is none, so the panel can", async () => {
+		const stadium = folder("team_stadium")
+		const umadump = folder("umadump", [folder("race_replays", [stadium])])
+		expect(await championsFolderOf(umadump)).toBeNull()
+		expect(await teamStadiumFolderOf(umadump)).toBe(stadium)
+		expect(await championsFolderOf(folder("somewhere else", [], ["a.json"]))).toBeNull()
 	})
 })
 

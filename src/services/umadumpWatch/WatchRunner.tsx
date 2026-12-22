@@ -8,21 +8,25 @@
  * queue the rest; closing it, or leaving /app there, hands it to the next. So
  * nothing is read, saved or announced twice. The queued tabs load no reader:
  * they ask the working tab to look when they come into view, and read again
- * what it saved (tabs.ts).
+ * what it saved (tabs.ts). What the working tab says of each reader reaches
+ * them too (watchStatus.ts).
  */
 
 import { useEffect, useState, type ComponentType } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { DirectoryHandle } from "../replayFolder"
+import { CmRunsReader } from "./CmRunsReader"
 import { TeamTrialsReader } from "./TeamTrialsReader"
 import { makePoll } from "./pollFolder"
-import { READER_KEYS, type ReaderKey, type ReaderProps, type WatchMemory } from "./reader"
+import { READER_KEYS, memoryOf, type ReaderKey, type ReaderOptions, type ReaderProps, type WatchMemory } from "./reader"
 import { onTabs, tellTabs } from "./tabs"
-import { loseGrant } from "./watchStore"
+import { reportStatus, workStatus } from "./watchStatus"
+import { loseGrant, type WatchOptions } from "./watchStore"
 
 const LOCK = "uma-umadump-watch"
+const NO_OPTIONS: ReaderOptions = {}
 
-const READERS: Record<ReaderKey, ComponentType<ReaderProps>> = { teamTrials: TeamTrialsReader }
+const READERS: Record<ReaderKey, ComponentType<ReaderProps>> = { teamTrials: TeamTrialsReader, cmRuns: CmRunsReader }
 
 /** Whether this tab is the one that watches. Every browser with the folder API has locks; without them it just watches. */
 function useWatchLock(): boolean {
@@ -57,6 +61,7 @@ export interface WatchRunnerProps {
 	memory: WatchMemory
 	/** The readers that are on and open to this account. */
 	readers: ReaderKey[]
+	options: WatchOptions
 	owner: string
 	onUnauthorized: () => void
 }
@@ -84,9 +89,11 @@ export function WatchRunner(props: WatchRunnerProps) {
 	return held ? <Watching {...props} /> : null
 }
 
-function Watching({ folder, memory, readers, owner, onUnauthorized }: WatchRunnerProps) {
+function Watching({ folder, memory, readers, options, owner, onUnauthorized }: WatchRunnerProps) {
 	// Made once: the runner unmounts between one folder, account or grant and the next.
-	const [poll] = useState(() => makePoll({ folder, memory, onGrantLost: loseGrant, onUnauthorized }))
+	const [poll] = useState(() => makePoll({ folder, memory, report: reportStatus, onGrantLost: loseGrant, onUnauthorized }))
+	// Before the poll starts: its first look reports.
+	useEffect(() => workStatus(), [])
 	useEffect(() => poll.start(), [poll])
 	useEffect(
 		() =>
@@ -101,6 +108,16 @@ function Watching({ folder, memory, readers, owner, onUnauthorized }: WatchRunne
 	}, [poll, readers])
 	return readers.map((key) => {
 		const Reader = READERS[key]
-		return <Reader key={key} owner={owner} onReader={(reader) => poll.setReader(key, reader)} onUnauthorized={onUnauthorized} />
+		return (
+			<Reader
+				key={key}
+				owner={owner}
+				kept={memoryOf(memory, key).own}
+				options={options[key] ?? NO_OPTIONS}
+				report={(change) => reportStatus(key, change)}
+				onReader={(reader) => poll.setReader(key, reader)}
+				onUnauthorized={onUnauthorized}
+			/>
+		)
 	})
 }

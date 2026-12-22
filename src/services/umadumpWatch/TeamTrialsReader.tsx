@@ -16,16 +16,16 @@
  * stored list. A match just stored counts as on it until the list is read
  * again (a copy of a file has the same stamp under another name).
  *
- * NOTICES. The first look stores every stamped file the account lacks and says
- * how many in one notice; later looks name each new match. Catch-up counts
- * each match into its week like any read file, so a match typed in by hand
+ * NOTICES name Team Trials: the player may be on any page. The first look
+ * stores every stamped file the account lacks and says how many in one notice;
+ * later looks name each new match. Catch-up counts each match into its week like any read file, so a match typed in by hand
  * (which leaves no match row) and also in the folder counts twice in that
  * week's tally; the "All new matches" button has always done the same.
  */
 
 import { useEffect, useRef } from "react"
 import { toast } from "sonner"
-import { addedText, useStoreTrialsMatches } from "../../hooks/useStoreTrialsMatches"
+import { useStoreTrialsMatches } from "../../hooks/useStoreTrialsMatches"
 import type { TeamTrialsRules, TrialsMatchesPayload } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import { matchFileTime, readTeamTrialsMatch, type TrialsMatch } from "../../utils/gameImport/umadumpTeamTrials"
@@ -39,6 +39,7 @@ import { teamTrialsKeys, useTeamTrialsMatches, useTeamTrialsRules } from "../tea
 import { useTrainedUmas } from "../trainedUmaQueries"
 import type { ReaderProps, UmadumpReader } from "./reader"
 import { tellTabs } from "./tabs"
+import type { ReaderReport } from "./watchStatus"
 
 /** How long after a load failed it is tried again: no page is there to offer the button. */
 const LOAD_RETRY_MS = 60_000
@@ -46,19 +47,23 @@ const LOAD_RETRY_MS = 60_000
 /** More new matches than this in one look get one notice, not one each. */
 const NAMED_AT_MOST = 3
 
+/** "3 Team Trials matches" */
+const matchesText = (count: number) => `${count} Team Trials ${count === 1 ? "match" : "matches"}`
+
 const NO_CLASSES: string[] = []
 
-function teamTrialsReader({ rules, veterans, stored, posted, store }: {
+function teamTrialsReader({ rules, veterans, stored, posted, store, report }: {
 	rules: TeamTrialsRules
 	veterans: TrainedUma[]
 	stored: TrialsMatchesPayload["matches"]
 	/** Moments stored by this watch, whether or not the list has been read again. */
 	posted: Set<number>
 	store: (matches: TrialsMatch[]) => Promise<TrialsMatch[]>
+	report: ReaderReport
 }): UmadumpReader<TrialsMatch> {
 	const importKeys = new Set(veterans.flatMap((veteran) => (veteran.import_key != null ? [veteran.import_key] : [])))
 	return {
-		unsaved: "Your matches weren't saved.",
+		unsaved: "Your Team Trials matches weren't saved.",
 		basis: [...importKeys].sort((a, b) => a - b).join(),
 		folderOf: teamStadiumFolderOf,
 		wants: (names, settled) => {
@@ -75,13 +80,14 @@ function teamTrialsReader({ rules, veterans, stored, posted, store }: {
 			for (const match of matches) posted.add(match.playedAt)
 			tellTabs({ kind: "saved", keys: [[...teamTrialsKeys.matches], [...teamTrialsKeys.weeks]] })
 			if (added.length === 0) return
-			if (first || added.length > NAMED_AT_MOST) toast.success(addedText(added.length))
-			else for (const match of added) toast.success(`New match saved: ${formatPoints(match.total)} points.`)
+			report({ last: { text: added.length === 1 ? `${formatPoints(added[0].total)} points` : matchesText(added.length), at: Date.now() } })
+			if (first || added.length > NAMED_AT_MOST) toast.success(`${matchesText(added.length)} saved.`)
+			else for (const match of added) toast.success(`Team Trials match saved: ${formatPoints(match.total)} points.`)
 		},
 	}
 }
 
-export function TeamTrialsReader({ owner, onReader, onUnauthorized }: ReaderProps) {
+export function TeamTrialsReader({ owner, onReader, report, onUnauthorized }: ReaderProps) {
 	const rules = useTeamTrialsRules()
 	const veterans = useTrainedUmas(true)
 	const stored = useTeamTrialsMatches(true)
@@ -98,7 +104,7 @@ export function TeamTrialsReader({ owner, onReader, onUnauthorized }: ReaderProp
 	useEffect(() => {
 		onReader(
 			rules.data && veterans.data && stored.data
-				? (teamTrialsReader({ rules: rules.data, veterans: veterans.data, stored: stored.data.matches, posted: posted.current, store }) as UmadumpReader)
+				? (teamTrialsReader({ rules: rules.data, veterans: veterans.data, stored: stored.data.matches, posted: posted.current, store, report }) as UmadumpReader)
 				: null
 		)
 	})

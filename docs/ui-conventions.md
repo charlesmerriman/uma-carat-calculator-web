@@ -2159,18 +2159,16 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   from the day tickets, only the codes confirmed in words (`LOSS_REASON_LABELS` in
   `utils/pvpRuns.ts`); the rest stay stored and are never shown, raw or guessed. The copy
   says "if you use umadump" and never tells a player to run it.
-- **Watching the umadump folder** (`hooks/useReplayWatch.ts`, `services/replayFolder.ts`; its own
-  watch until it becomes a reader of the shared one, "The umadump watch" below;
-  Chrome and Edge, File System Access API): the button is drawn only where the API exists
-  (`canWatchFolder`, through `useSyncExternalStore` with a server snapshot of false). The
-  folder's handle is kept per device in IndexedDB (`idb-keyval`), and a later visit
-  re-checks the grant, one click to ask again. While the view is open and the tab
-  visible, the folder is read every 5 seconds, each file opened once. A group holding a
-  race that arrived WHILE watching and adding cleanly is saved at once (`watchStep`). Files
-  already there when the watch started, and fresh races that disagree, show as "N replays
-  need a look", which opens the preview with every race read. It polls only once the runs
-  and the catalogue are loaded. `WatchBar` under the tabs says what it last saved, and Stop
-  forgets the folder.
+- **Races save themselves while the umadump folder is watched** (`UmadumpButton` beside the save
+  state; "The umadump watch" below), on any `/app` page, onto the meeting that was on when each was
+  run (`cmAt`). A group holding a race that arrived WHILE watching and adding cleanly is saved at
+  once (`watchStep`); one that disagrees with a logged ticket goes to the day's next free one. Files
+  already there when the watch started, and fresh races with no ticket left, are "N replays need a
+  look" in the panel; its Review opens this view with the preview filled from the
+  folder (router state, `reviewAsked`). Only the meeting that started last is counted, since umadump
+  never empties the folder.
+- **The view is a lazy chunk** (`loadRunsView.ts`), with the replay reading, started when its tab is
+  hovered or focused.
 - **The totals** sit in a side column from `lg` (win rate, or points on a League of Heroes;
   tickets used, each round's best, the Finals, per-uma bars with the veteran link and, once
   places are logged, her average place; "Beaten by"; per day); below `lg` they fall under the
@@ -2564,11 +2562,11 @@ save state and the match folder watch in the middle, the page tabs' room at the 
   beside the veteran file and does the first of the three after the veterans are saved
   (`services/trialsMatchImport.ts`).
 - **Several files at once** (`MatchFileWindow.tsx`, notes/team-trials-plan-2.md PR 8): two or
-  more files, or "All new matches" from the folder Team Trials watches (else CM Runs'), show a short
+  more files, or "All new matches" from the folder the umadump watch keeps, show a short
   list and one Save stores them all; a batch never changes the lineup, and skips a file with no
   umadump stamp in its name (`hasMatchStamp`: `played_at` is the match's address across browsers).
-- **The band starts and stops the app's umadump watch** (`TrialsBar`'s "Watch match folder"; Chrome
-  and Edge only, not drawn elsewhere). The watch itself belongs to no page: see "The umadump watch"
+- **The band has the umadump button** (`UmadumpButton`; Chrome and Edge only, not drawn elsewhere),
+  which opens the umadump panel. The watch belongs to no page: see "The umadump watch"
   below. Each new match is stored through `useStoreTrialsMatches`, the match window's own path, so
   there is one way a match is counted.
 - **A runner's figures over stored matches** (`utils/teamTrialsStats.ts`) are keyed by the
@@ -4028,17 +4026,30 @@ the team.
 ## The umadump watch (`services/umadumpWatch/`)
 
 One folder watch for every `/app` page (Chrome and Edge, File System Access API). A feature is a
-*reader*: which files it wants and what to do with them. Team Trials is the first.
+*reader*: which files it wants and what to do with them. Team Trials and CM Runs are the two.
 
 - **`UmadumpWatchProvider` mounts once in `AppShell`, behind the loading gate, and draws nothing.**
   It opens `watchStore.ts` for the signed-in account and loads `WatchRunner` (the lock, the timer,
   the readers: a chunk of its own) only once there is a granted folder and a reader that is on and
-  open to the account. A page reads and drives the watch with `useUmadumpWatch()`. It ends on a page
-  outside `/app` and picks up on the way back.
-- **Adding a reader** is a key in `READER_KEYS`, a component in `WatchRunner`'s `READERS`, and who
-  may use it in the provider. `reader.ts` is the contract, with how CM Runs and the Collection fit
-  it. The watch owns opening a file once, half-written files, retries, the error notice and stopping
-  (`pollFolder.ts`); a reader never re-implements those.
+  open to the account (`openReaders.ts`). It ends on a page outside `/app` and picks up on the way
+  back.
+- **The panel is where a player starts, switches, resumes and stops it** (`components/umadump/`): a
+  window over the page in the team window's frame, a lazy chunk, mounted by `UmadumpPanelSlot` in
+  `AppShell` and opened by `openUmadumpPanel()` from the menu's "Umadump" row and from a page's
+  `UmadumpButton`. A page draws that button and nothing else of the watch. The dot and word on both
+  come from `useWatchSign()`. Outside `/app` the row is a link to `/app` with the panel open.
+- **What each reader says** (`watchStatus.ts`): its files missing from the folder, the last thing
+  saved, the one line that waits for the player (`waiting`, with where it leads) and a save that is
+  failing. Only the tab that watches writes it; every tab draws it (`tabs.ts`).
+- **Switches and options are the record's** (`switchReader`, `setOption`), the same in every tab.
+  Turning a reader on starts it over, so files that came while it was off were "there before".
+- **Adding a reader** is a key in `READER_KEYS`, a component in `WatchRunner`'s `READERS`, who may use
+  it in `openReaders.ts` and its name in the panel. `reader.ts` is the contract, with how the
+  Collection fits it. The watch owns opening a file once, half-written files, retries, a change held
+  back, the error notice and stopping (`pollFolder.ts`); a reader never re-implements those.
+- **It must cost the page nothing** (owner, 2026-12-22): no request and no code beyond the row for
+  someone not watching, no React render on a look that finds nothing new (`UmadumpWatch.test.tsx`),
+  no unchanged file opened twice, and no main-thread task over 50 ms with the processor slowed 4x.
 - **What is kept**: one record in IndexedDB, the folder, the readers that are on and the account's
   handle. A reader with no entry is OFF, so a new reader never starts saving for someone who was
   watching for another feature. Another account never resumes it.

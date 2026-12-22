@@ -118,7 +118,7 @@ import { PVP_BAND, PVP_BAND_ROW, PVP_TABS_SLOT, setPvpTabsSlot, useTeamTrialsOpe
 import { guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
 import { SupportTile, UmaTile } from "./PvpTiles"
 import { TeamBuilder } from "./TeamBuilder"
-import { RunsView } from "./RunsView"
+import { loadRunsView } from "./loadRunsView"
 import { loadGalleryView } from "./gallery/loadGallery"
 import { loadGuideEditor } from "./editor/loadGuideEditor"
 import { loadCommunityGuides } from "./community/loadCommunityGuides"
@@ -186,6 +186,8 @@ function parseView(value: string | null, reader: Reader): PvpView {
 const GuideEditor = lazy(loadGuideEditor)
 // The gallery is a chunk of its own too (gallery/loadGallery.ts).
 const GalleryView = lazy(() => loadGalleryView().then((module) => ({ default: module.GalleryView })))
+// And the runs (loadRunsView.ts).
+const RunsView = lazy(() => loadRunsView().then((module) => ({ default: module.RunsView })))
 // And community guides (community/loadCommunityGuides.ts).
 const CommunityGuides = lazy(() => loadCommunityGuides().then((module) => ({ default: module.CommunityGuides })))
 // And the writer of one's own (editor/loadCommunityWriter.ts), with the editor's pieces.
@@ -570,7 +572,17 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 							)}
 							{view === "team" && <TeamBuilder event={event} />}
 							{view === "runs" && (
-								<RunsView event={event} onOpenMyTeam={() => setParam(VIEW_PARAM, "team")} />
+								<Suspense
+									fallback={
+										// RunsView's own line while its runs load, so the two read as one wait.
+										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
+											<Loader2 className="h-4 w-4 animate-spin" />
+											Loading your runs…
+										</div>
+									}
+								>
+									<RunsView event={event} onOpenMyTeam={() => setParam(VIEW_PARAM, "team")} />
+								</Suspense>
 							)}
 							{view === "gallery" && (
 								<Suspense
@@ -608,6 +620,13 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 function prefetchGallery() {
 	void loadGalleryView().catch(() => {})
 }
+
+function prefetchRuns() {
+	void loadRunsView().catch(() => {})
+}
+
+/** What a tab fetches on the way to a click on it. */
+const PREFETCH: Partial<Record<PvpView, () => void>> = { gallery: prefetchGallery, runs: prefetchRuns }
 
 function prefetchCommunityGuides() {
 	void loadCommunityGuides().catch(() => {})
@@ -679,11 +698,11 @@ function ViewTabs({ view, reader, league, onChange }: { view: PvpView; reader: R
 						role="tab"
 						aria-selected={active}
 						onClick={() => onChange(entry.id)}
-						// Start the gallery's chunk on the way to a click, so the
+						// Start the chunk of the gallery or the runs on the way to a click, so the
 						// tab rarely shows its loading line. A failed start just
 						// means the lazy() fetches it on render instead.
-						onPointerEnter={entry.id === "gallery" ? prefetchGallery : undefined}
-						onFocus={entry.id === "gallery" ? prefetchGallery : undefined}
+						onPointerEnter={PREFETCH[entry.id]}
+						onFocus={PREFETCH[entry.id]}
 						className={`-mb-px flex min-w-0 items-center justify-center gap-1.5 border-b-2 px-2 py-2 text-sm font-semibold transition sm:px-3 ${
 							active
 								? "border-brand text-brand"

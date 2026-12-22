@@ -3,10 +3,13 @@
  * (WatchRunner.tsx holds a lock), so the others are told what they would
  * otherwise miss:
  *
- *   changed   the watch was started, stopped or granted again: read it anew
+ *   changed   the watch was started, stopped, switched or granted again, or an
+ *             option changed: read it anew
  *   look      a waiting tab came into view: look now, not at the next beat
  *   saved     these queries changed on the server: a page showing them reads
- *             them again
+ *             them again, and so does the watch (CM Runs' own saves say it too)
+ *   status    what the working tab says of each reader (watchStatus.ts)
+ *   ask       a tab just opened wants to hear it
  *
  * The channel is opened by the store while someone is signed in (never at
  * import: the prerender loads this module in Node, where an open channel
@@ -14,8 +17,14 @@
  */
 
 import type { QueryKey } from "@tanstack/react-query"
+import type { WatchStatus } from "./watchStatus"
 
-export type TabMessage = { kind: "changed" } | { kind: "look" } | { kind: "saved"; keys: QueryKey[] }
+export type TabMessage =
+	| { kind: "changed" }
+	| { kind: "look" }
+	| { kind: "saved"; keys: QueryKey[] }
+	| { kind: "status"; owner: string; status: WatchStatus }
+	| { kind: "ask" }
 
 const NAME = "uma-umadump-watch"
 

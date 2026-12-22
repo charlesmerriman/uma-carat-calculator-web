@@ -44,7 +44,7 @@
  */
 
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
-import { Link } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Loader2, Repeat, Trash2, Trophy, Users, X } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
@@ -62,7 +62,11 @@ import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { FramedUma } from "../FramedUma"
 import { PvpCardPicker } from "./PvpCardPicker"
 import { ReplayImport } from "./ReplayImport"
-import { useReplayContext, useReplayWatch, type ReplayWatch } from "../../hooks/useReplayWatch"
+import { UmadumpButton } from "../umadump/UmadumpButton"
+import { championsFolderOf, listReplayFiles } from "../../services/replayFolder"
+import { reviewAsked } from "../../services/umadumpWatch/watchStatus"
+import { watchSnapshot } from "../../services/umadumpWatch/watchStore"
+import { replayContext, replayDay } from "../../utils/replayTickets"
 import { SaveStatus } from "./SaveStatus"
 import { DebufferMark } from "./DebufferMark"
 import { STYLE_LABELS, styleColor } from "../../utils/pvpGuide"
@@ -145,8 +149,6 @@ const INSET = "rounded-[10px] border border-edge bg-gray-900/60"
 
 /** One shared empty list, so "no veterans yet" is the same array on every render. */
 const NO_VETERANS: TrainedUma[] = []
-/** The same for runs not loaded yet (the folder watch's deps). */
-const NO_RUNS: PvpRun[] = []
 // The Won by picker recommends nothing.
 const NO_PICKS = new Set<number>()
 /** Won by's quick chips, before "Other…" (notes/cm-runs-plan-2.md, "Won by"). */
@@ -290,9 +292,21 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	// pins it, so logging a ticket's fifth race doesn't fold it away.
 	const [openByDay, setOpenByDay] = useState<Record<number, number | null>>({})
 	// The "Fill from replays" panel (ReplayImport): open or folded (per device),
-	// and what it previews: files the player picks, or what the folder watch read.
+	// and what it previews: files the player picks, or what is in the folder the
+	// umadump watch keeps, when they come from its "3 replays need a look".
 	const [replaysOpen, setReplaysOpen] = useReplaysOpen()
-	const [replaySource, setReplaySource] = useState<{ from: "files" | "watch"; round: number }>({ from: "files", round: 0 })
+	const [replaySource, setReplaySource] = useState<{ from: "files" | "folder"; round: number }>({ from: "files", round: 0 })
+	const location = useLocation()
+	const navigate = useNavigate()
+	const review = shape.rounds && reviewAsked(location.state, "cmRuns")
+	useEffect(() => {
+		if (!review) return
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- the link is an event from outside the view
+		setReplaySource((source) => ({ from: "folder", round: source.round + 1 }))
+		setReplaysOpen(true)
+		// Cleared from the history entry, so a reload or Back doesn't open it again.
+		navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
+	}, [review, setReplaysOpen, navigate, location.pathname, location.search])
 
 	// The event's teams with at least one uma: the lineups a ticket can copy.
 	const eventTeams = useMemo(() => {
@@ -300,25 +314,24 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 		return teams.filter((team) => sameEvent({ kind: team.kind, id: team.event }, eventRef) && team.members.length > 0)
 	}, [teams, event])
 
-	// Replays: one context for the files and the folder watch (notes/cm-runs-plan-2.md, PRs 5 and 6).
-	const replayContext = useReplayContext(event, calculationConstants, catalogueUmas, veterans, eventTeams)
-	// The folder watch saves a ticket as each race lands; the panel's Save
-	// sends every ticket it fills as one request.
-	const saveReplay = (slot: PvpRunSlot, change: RunChange) => {
-		setFailed(false)
-		save(slot, change)
+	// What "Fill from replays" previews and saves with (notes/cm-runs-plan-2.md, PR 5).
+	// The umadump watch saves a race as it lands, on any page (services/umadumpWatch/CmRunsReader.tsx).
+	const replays = useMemo(
+		() => replayContext({ event, constants: calculationConstants, umas: catalogueUmas, veterans, teams: eventTeams }),
+		[event, calculationConstants, catalogueUmas, veterans, eventTeams]
+	)
+	/** This CM's replays in the watched folder. Read here: the tab that watches may be another one. */
+	const folderReplays = async (): Promise<File[]> => {
+		const { folder } = watchSnapshot()
+		const where = folder && (await championsFolderOf(folder))
+		if (!where) return []
+		return (await listReplayFiles(where)).filter((file) => replayDay(file.lastModified, { event, constants: calculationConstants }) !== null)
 	}
+	// The panel's Save sends every ticket it fills as one request.
 	const saveReplays = (changes: SlotChange[]) => {
 		setFailed(false)
 		saveMany(changes)
 	}
-	const watch = useReplayWatch({
-		// A CM only, and never against runs or a catalogue not loaded yet.
-		ready: shape.rounds && runsQuery.data !== undefined && catalogue.status === "ready",
-		runs: runsQuery.data ?? NO_RUNS,
-		ctx: replayContext,
-		onSave: saveReplay,
-	})
 
 	if (runsQuery.isError) return <Notice>Your runs didn't load. Reload the page to try again.</Notice>
 	if (catalogue.status === "error") {
@@ -396,18 +409,12 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 				) : (
 					<LeagueTabs tab={tab} runs={runs} final={final} shape={shape} onChange={setTab} />
 				)}
-				<SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam={runs.length > 0} />
+				<span className="flex flex-wrap items-center gap-3">
+					<SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam={runs.length > 0} />
+					{/* A CM only, like the import: umadump's Champions replays are all it reads. */}
+					{shape.rounds && <UmadumpButton reader="cmRuns" />}
+				</span>
 			</div>
-
-			{shape.rounds && watch.state !== "off" && (
-				<WatchBar
-					watch={watch}
-					onLook={() => {
-						setReplaysOpen(true)
-						setReplaySource({ from: "watch", round: replaySource.round + 1 })
-					}}
-				/>
-			)}
 
 			{/* A CM only: the import reads Champions replays (notes/cm-runs-plan-2.md, PR 5). */}
 			{shape.rounds && (
@@ -416,10 +423,9 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 					key={`${replaySource.from}-${replaySource.round}`}
 					open={replaysOpen}
 					onToggle={() => setReplaysOpen(!replaysOpen)}
-					ctx={replayContext}
+					ctx={replays}
 					runs={runs}
-					initialRaces={replaySource.from === "watch" ? watch.races : undefined}
-					watch={watch.supported && watch.state === "off" ? { onStart: watch.start } : undefined}
+					folderFiles={replaySource.from === "folder" ? folderReplays : undefined}
 					onSave={saveReplays}
 					onSaved={(day) => setTab(day)}
 					onClear={() => setReplaySource({ from: "files", round: replaySource.round + 1 })}
@@ -1918,46 +1924,6 @@ function NoteField({ note, label, onWrite }: { note: string; label: string; onWr
 				className="min-h-11 rounded-lg border border-gray-600 bg-gray-900 px-3 text-sm font-normal text-gray-100 placeholder:text-gray-500 focus:border-brand focus:outline-none sm:min-h-10"
 			/>
 		</label>
-	)
-}
-
-/**
- * The folder watch's line (mock 06's foot), under the tabs while it runs:
- * what it last saved, the replays that need a look (they open the preview),
- * and Stop, which forgets the folder on this device. When the browser didn't
- * keep the grant, one click asks again.
- */
-function WatchBar({ watch, onLook }: { watch: ReplayWatch; onLook: () => void }) {
-	const name = watch.folderName ?? "the folder"
-	return (
-		<div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-edge bg-gray-900/40 px-3 py-2 text-xs text-gray-300 sm:text-[13px]">
-			{watch.state === "watching" ? (
-				// Its own line on a phone, the buttons under it; beside them from sm.
-				<span className="flex min-w-0 basis-full items-center gap-2 sm:flex-1 sm:basis-auto">
-					<span className="size-2 shrink-0 rounded-full bg-status-running" aria-hidden="true" />
-					<span className="min-w-0">
-						Watching <code className="text-gray-100">{name}</code>. {watch.last ? `${watch.last}.` : "Each race is saved as it lands."}
-					</span>
-				</span>
-			) : (
-				<span className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
-					Your browser needs your OK to read <code className="text-gray-100">{name}</code> again.
-				</span>
-			)}
-			{watch.state === "needs-grant" && (
-				<button type="button" className={soft({ size: "min-h-8 px-2.5" })} onClick={watch.regrant}>
-					Watch it again
-				</button>
-			)}
-			{watch.state === "watching" && watch.needLook > 0 && (
-				<button type="button" className={soft({ size: "min-h-8 px-2.5", look: "border-brand text-gray-50 hover:border-brand/70" })} onClick={onLook}>
-					{watch.needLook === 1 ? "1 replay needs a look" : `${watch.needLook} replays need a look`}
-				</button>
-			)}
-			<button type="button" className={soft({ size: "min-h-8 px-2.5" })} onClick={watch.stop}>
-				Stop watching
-			</button>
-		</div>
 	)
 }
 

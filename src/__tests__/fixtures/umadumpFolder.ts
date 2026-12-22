@@ -2,21 +2,29 @@ import { vi } from "vitest"
 
 const none = () => Promise.reject(new DOMException("none", "NotFoundError"))
 
+/** A folder of the umadump dump holding `files`, read live, so a test can add one. */
+const leaf = (name: string, files: File[]) => ({
+	kind: "directory" as const,
+	name,
+	getDirectoryHandle: none,
+	values: async function* () {
+		for (const file of files) yield { kind: "file" as const, name: file.name, getFile: async () => file }
+	},
+})
+
 /**
  * A umadump folder as the File System Access API hands it over, faked: its
- * race_replays/team_stadium holds `files`, read live, so a test can add one.
+ * race_replays/team_stadium holds `files` (null: no such folder), and
+ * race_replays/champions_race holds `champions` when a test gives them.
  * `queryPermission` answers `query` until a request changes it.
  */
-export function fakeFolder(files: File[], permission: { query: PermissionState; request?: PermissionState } = { query: "granted" }) {
-	const stadium = {
-		kind: "directory" as const,
-		name: "team_stadium",
-		getDirectoryHandle: none,
-		values: async function* () {
-			for (const file of files) yield { kind: "file" as const, name: file.name, getFile: async () => file }
-		},
-	}
-	const replays = { ...stadium, name: "race_replays", getDirectoryHandle: async () => stadium, values: async function* () {} }
+export function fakeFolder(
+	files: File[] | null,
+	permission: { query: PermissionState; request?: PermissionState } = { query: "granted" },
+	champions: File[] | null = null
+) {
+	const inside = new Map([...(files ? [leaf("team_stadium", files)] : []), ...(champions ? [leaf("champions_race", champions)] : [])].map((each) => [each.name, each]))
+	const replays = { ...leaf("race_replays", []), getDirectoryHandle: async (name: string) => inside.get(name) ?? none() }
 	const state = { ...permission }
 	return {
 		kind: "directory" as const,
@@ -28,5 +36,9 @@ export function fakeFolder(files: File[], permission: { query: PermissionState; 
 			state.query = state.request ?? "granted"
 			return state.query
 		}),
+		/** The browser takes the grant back. */
+		drop: () => {
+			state.query = "prompt"
+		},
 	}
 }

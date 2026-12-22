@@ -59,8 +59,8 @@ const toastError = vi.hoisted(() => vi.fn())
 const toastSuccess = vi.hoisted(() => vi.fn())
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError, success: toastSuccess }) }))
-// The folder watch keeps its handle in IndexedDB; here nothing is kept between visits.
-vi.mock("idb-keyval", () => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => undefined), del: vi.fn(async () => undefined) }))
+// The umadump watch keeps its folder in IndexedDB; here there is none (CmRunsWatch.test.tsx has it).
+vi.mock("idb-keyval", () => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => undefined), del: vi.fn(async () => undefined), update: vi.fn(async () => undefined) }))
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS }),
 }))
@@ -747,59 +747,6 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		expect(bulkSaves()[0].map(({ stage, day, ticket }) => [stage, day, ticket])).toEqual([["day", 1, 1], ["day", 2, 1]])
 		expect(bulkSaves()[0].every((slot) => slot.run?.runners.length === 3)).toBe(true)
 		expect(toastSuccess).toHaveBeenCalledWith("Filled 2 tickets from 2 races.")
-	})
-
-	describe("watching the umadump folder (Chrome and Edge)", () => {
-		/** A fake umadump folder: race_replays/champions_race holds `files`. */
-		function fakeFolder(files: File[]) {
-			const listing = async function* () {
-				for (const file of files) yield { kind: "file" as const, name: file.name, getFile: async () => file }
-			}
-			const champions = { kind: "directory", name: "champions_race", getDirectoryHandle: async () => Promise.reject(new Error("none")), values: listing }
-			const replays = { kind: "directory", name: "race_replays", getDirectoryHandle: async () => champions, values: async function* () {} }
-			return {
-				kind: "directory",
-				name: "umadump",
-				getDirectoryHandle: async (name: string) => (name === "race_replays" ? replays : Promise.reject(new Error("none"))),
-				values: async function* () {},
-				queryPermission: async () => "granted",
-			}
-		}
-		const replayFile = (name: string) => new File([JSON.stringify(replayFixture)], name, { lastModified: Date.UTC(2099, 2, 6, 2) })
-
-		afterEach(() => {
-			delete (window as unknown as Record<string, unknown>).showDirectoryPicker
-		})
-
-		async function startWatching(files: File[]) {
-			;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn(async () => fakeFolder(files))
-			show()
-			fireEvent.click(await screen.findByRole("button", { name: "Watch the umadump folder" }))
-			return screen.findByText(/^Watching/)
-		}
-
-		it("saves a race that lands while watching, straight away", async () => {
-			const files: File[] = []
-			await startWatching(files)
-			// umadump writes a race; the next read (here, the tab coming back) saves it.
-			files.push(replayFile("race-1.json"))
-			await waitFor(() => {
-				fireEvent(document, new Event("visibilitychange"))
-				expect(puts()).toHaveLength(1)
-			})
-			expect(puts()[0].path).toBe("/pvp-runs/cm/10/day/1/ticket/1")
-			expect(lastRaces()[0]).toMatchObject({ race: 1, winner: null, lost_to: 44 })
-			expect(await screen.findByText(/Day 1, Ticket 1: race 1 added at/)).toBeInTheDocument()
-		})
-
-		it("asks before saving files that were there when the watch started", async () => {
-			await startWatching([replayFile("race-0.json")])
-			const look = await screen.findByRole("button", { name: "1 replay needs a look" })
-			expect(puts()).toHaveLength(0)
-			fireEvent.click(look)
-			const preview = await screen.findByRole("region", { name: "What the replays fill" })
-			expect(preview).toHaveTextContent("Ticket 1 · 1 race · new")
-		})
 	})
 
 	it("places a League of Heroes race 1st to 12th and adds up its points", async () => {

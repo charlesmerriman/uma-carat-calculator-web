@@ -72,7 +72,6 @@ import { toast } from "sonner"
 import { useTrialsMatchFile } from "../../hooks/useTrialsMatchFile"
 import type { TrialsChange, TrialsLineups } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
-import { useUmadumpWatch } from "../../services/umadumpWatch/watchStore"
 import { useTeamTrialsMatchSkills, useTeamTrialsMatches, useTeamTrialsWeeks } from "../../services/teamTrialsQueries"
 import { useTrialsWindow } from "../../services/trialsWindowStore"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
@@ -258,8 +257,6 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 
 	// A read match file: what the device remembers of it, and what a Save does.
 	const matchFile = useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, onLineup })
-
-	const watch = useUmadumpWatch()
 
 	const average = useMemo(() => usualLevel(veterans), [veterans])
 	const averaged = useMemo(() => usualCount(veterans), [veterans])
@@ -481,7 +478,6 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 				runners={runnersText(perRace)}
 				saveState={saveState}
 				hasLineup={hasLineup}
-				watch={watch}
 			/>
 			<div className={`${GAME_ROOT} g-page`}>
 				<TrialsTabs

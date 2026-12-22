@@ -37,9 +37,24 @@ import { parseApiDate } from "./dateFormat"
 import type { ReplayRace } from "./gameImport/umadumpReplays"
 import type { CalculationConstants, RaceEvent } from "../types"
 import type { PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../types/pvpRun"
-import type { PvpTeam } from "../types/pvpTeam"
+import type { CatalogueUma, PvpTeam } from "../types/pvpTeam"
+import type { TrainedUma } from "../types/trainedUma"
 
 const HOUR_MS = 3_600_000
+
+/** The meeting a race at `at` was run in (none overlap), or null between them. */
+export function cmAt<Meeting extends RaceEvent>(meetings: Meeting[], constants: CalculationConstants, at: number): Meeting | null {
+	return meetings.find((event) => replayDay(at, { event, constants }) !== null) ?? null
+}
+
+/** The meeting that started last: the one on now, or the last one until the next starts. */
+export function latestCm<Meeting extends RaceEvent>(meetings: Meeting[], now: number): Meeting | null {
+	const started = (event: Meeting) => parseApiDate(event.start_date)?.getTime() ?? Infinity
+	return meetings.reduce<Meeting | null>(
+		(latest, event) => (started(event) <= now && (!latest || started(event) > started(latest)) ? event : latest),
+		null
+	)
+}
 
 /** What the import needs from the account and the catalogue. */
 export interface ReplayContext {
@@ -50,7 +65,26 @@ export interface ReplayContext {
 	/** The account's veteran id by its import_key (the game's trained_chara_id). */
 	veteranByKey: Map<number, number>
 	/** The event's teams: a new ticket takes a matching one's spots and id. */
-	teams: PvpTeam[]
+	teams: ReplayTeam[]
+}
+
+type ReplayTeam = Pick<PvpTeam, "id" | "members">
+
+/** The game's ids to the site's, from the catalogue and the account's veterans. */
+export function replayContext({ event, constants, umas, veterans, teams }: {
+	event: RaceEvent
+	constants: CalculationConstants
+	umas: CatalogueUma[]
+	veterans: TrainedUma[]
+	teams: ReplayTeam[]
+}): ReplayContext {
+	return {
+		event,
+		constants,
+		umaByCard: new Map(umas.filter((uma) => uma.game_id != null).map((uma) => [uma.game_id as number, uma.id])),
+		veteranByKey: new Map(veterans.filter((veteran) => veteran.import_key != null).map((veteran) => [veteran.import_key as number, veteran.id])),
+		teams,
+	}
 }
 
 export type ReplayOutcome =
@@ -173,12 +207,14 @@ function toContentOrNull(run: PvpRun | undefined): PvpRunContent | null {
 }
 
 /**
- * What the folder watch does with a plan (notes/cm-runs-plan-2.md, PR 6): a
- * group holding a race that arrived WHILE WATCHING (`fresh`), which adds
- * cleanly (a new ticket, or a fill), is saved at once. The rest that needs
- * the player waits for a look: a clean group of older files (umadump ran
+ * What the umadump watch does with a plan (notes/cm-runs-plan-2.md, PR 6;
+ * services/umadumpWatch/CmRunsReader.tsx): a group holding a race that
+ * arrived WHILE WATCHING (`fresh`), which adds cleanly (a new ticket, or a
+ * fill), is saved at once. The rest that needs the player waits for a look: a clean group of older files (umadump ran
  * before the watch), and a fresh one that disagrees with what they logged.
- * An older disagreement isn't raised again; the preview still shows it.
+ * An older disagreement isn't raised again; the preview still shows it. A race
+ * the watch has saved stops being fresh, so one the player then takes off the
+ * ticket is never put back on its own.
  */
 export function watchStep(plan: ReplayPlan, fresh: ReadonlySet<ReplayRace>): { save: PlannedGroup[]; look: PlannedGroup[] } {
 	const clean = (group: PlannedGroup) => group.slot !== null && (group.outcome.status === "new" || group.outcome.status === "fill")

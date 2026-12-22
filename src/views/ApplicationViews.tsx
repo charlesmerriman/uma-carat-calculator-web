@@ -38,6 +38,7 @@ import { PvpTeamsProvider } from "../services/PvpTeamsProvider"
 import { TeamDrawerProvider } from "../services/TeamDrawerProvider"
 import { useTeamDrawer } from "../services/TeamDrawerContext"
 import { UmadumpWatchProvider } from "../services/umadumpWatch/UmadumpWatchProvider"
+import { UmadumpPanelSlot } from "../components/umadump/UmadumpPanelSlot"
 import { TeamDrawer } from "../components/pvp/TeamDrawer"
 import { HoverCardLayer } from "../components/hovercards/HoverCardLayer"
 import { AnimatePresence } from "framer-motion"
@@ -231,6 +232,9 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 					{/* The one umadump folder watch, for every page. Draws nothing. Behind the
 					    gate too: it saves with the class the calculator holds. */}
 					{!isLoading && !fetchError && <UmadumpWatchProvider />}
+					{/* Its panel, a window over the page like the team window, last so it is on
+					    top of it. Draws nothing until it is opened, so it needs no gate. */}
+					<UmadumpPanelSlot />
 				</div>
 			</TeamDrawerProvider>
 		</PvpTeamsProvider>
