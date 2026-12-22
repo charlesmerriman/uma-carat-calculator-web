@@ -136,9 +136,34 @@ export interface GalleryFeed {
 	limit: number
 	has_more: boolean
 	results: GalleryRow[]
-	/** Every uma in the event's posts, filter or not, most-used first. */
+	/**
+	 * What each filter offers, counted over the teams that match the OTHER
+	 * filters, so every choice finds something. Most used first. The three
+	 * after `umas` are absent from an API older than those filters, and then
+	 * their controls are not drawn.
+	 */
 	umas: Array<{ uma: number; count: number }>
+	cards?: Array<{ support_card: number; count: number }>
+	/** A row per number of a style that finds teams: at least that many of it. */
+	styles?: Array<{ style: MemberStyle; at_least: number; count: number }>
+	/** Only tiers that show on a post (`poster.tier_name`), by how many teams have them. */
+	supporters?: { count: number; tiers: Array<{ tier_name: string; gallery_style: GalleryStyle | null; count: number }> }
 }
+
+/** An event feed's filters. A team must match every one that is set. */
+export interface GalleryFilters {
+	uma: number | null
+	card: number | null
+	/** A style per uma asked for: two Front and one Late is ["front", "front", "late"]. */
+	styles: MemberStyle[]
+	/** ANY_SUPPORTER, or one tier's name. */
+	supporters: string | null
+}
+
+export const NO_GALLERY_FILTERS: GalleryFilters = { uma: null, card: null, styles: [], supporters: null }
+
+/** `supporters=all`: any tier at all. The API's gallery_filters.ANY_SUPPORTER. */
+export const ANY_SUPPORTER = "all"
 
 /** Rows a feed asks for at first, and how many more each "Load more" adds. */
 export const GALLERY_FEED_STEP = 20

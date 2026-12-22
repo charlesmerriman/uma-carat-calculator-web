@@ -1,6 +1,7 @@
 /**
  * The PvP page's Gallery view: teams other players posted for the selected
- * event, ranked Hot (default), Top or New, filterable by uma.
+ * event, ranked Hot (default), Top or New, filterable by uma, support card,
+ * styles and supporters.
  *
  * LAYOUT. With no post open the feed spans the page, and each row is one short
  * band: upvote, poster and caption, the three umas, the counts. Open one and,
@@ -17,8 +18,9 @@
  * and `KeepRowInPlace` scrolls in step so the row you opened or closed stays
  * where it was on screen.
  *
- * ADDRESSES. Sort, filter and open post are URL parameters
- * (`?sort=top&uma=12&post=k3Df8aQ2`), and every row is a real link, so a post
+ * ADDRESSES. Sort, filters and open post are URL parameters
+ * (`?sort=top&uma=12&post=k3Df8aQ2`; the filters' are galleryFilters.ts), and
+ * every row is a real link, so a post
  * opens in a new tab with a middle click and /post/<id> lands here with
  * `post` set. Opening a post from the list pushes a history entry marked
  * `galleryFromFeed`; closing it then goes Back, so Back and the close button
@@ -45,6 +47,10 @@ import { GalleryPostPanel } from "./GalleryPostPanel"
 import { GalleryVote, PosterLine, SavedLink, StyleChip, UmaPortrait, YouChip } from "./GalleryBits"
 import { splitOutfit } from "../../../utils/umaName"
 import { GalleryUmaFilter } from "./GalleryUmaFilter"
+import { GalleryCardFilter } from "./GalleryCardFilter"
+import { GalleryStylesFilter } from "./GalleryStylesFilter"
+import { GallerySupportersFilter } from "./GallerySupportersFilter"
+import { anyFilter, filterParams, readFilters } from "./galleryFilters"
 import { ACTION_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
@@ -61,13 +67,14 @@ import type { RaceEvent } from "../../../types"
 import {
 	GALLERY_FEED_STEP,
 	GALLERY_SORTS,
+	NO_GALLERY_FILTERS,
 	type GalleryFeed,
+	type GalleryFilters,
 	type GalleryRow as Row,
 	type GallerySort,
 } from "../../../types/gallery"
 
 const SORT_PARAM = "sort"
-const UMA_PARAM = "uma"
 const POST_PARAM = "post"
 
 /**
@@ -110,11 +117,6 @@ function parseSort(value: string | null): GallerySort {
 	return GALLERY_SORTS.some((sort) => sort.id === value) ? (value as GallerySort) : "hot"
 }
 
-function parseUma(value: string | null): number | null {
-	const id = Number(value)
-	return value && Number.isInteger(id) && id > 0 ? id : null
-}
-
 /** The id of a row's link, so focus can go back to it when its post closes. */
 function rowLinkId(publicId: string): string {
 	return `gallery-row-${publicId}`
@@ -131,7 +133,8 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	const navigate = useNavigate()
 	const navigationType = useNavigationType()
 	const sort = parseSort(searchParams.get(SORT_PARAM))
-	const uma = parseUma(searchParams.get(UMA_PARAM))
+	const filters = readFilters(searchParams)
+	const filtered = anyFilter(filters)
 	const openPost = searchParams.get(POST_PARAM)
 	const fromFeed = (location.state as FeedHistoryState | null)?.galleryFromFeed === true
 	const ref = refForRaceEvent(event)
@@ -141,12 +144,12 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	const reduceMotion = useReducedMotion() ?? false
 	const glide: Glide = twoPanes ? { layout: "position", layoutDependency: split } : {}
 
-	// How long each list has grown, remembered per event, sort and filter, so
+	// How long each list has grown, remembered per event, sort and filters, so
 	// switching back to a sort you had expanded keeps it expanded.
-	const listKey = `${ref.kind}-${ref.id}-${sort}-${uma ?? "any"}`
+	const listKey = `${ref.kind}-${ref.id}-${sort}-${JSON.stringify(filterParams(filters))}`
 	const [limits, setLimits] = useState<Record<string, number>>({})
 	const limit = limits[listKey] ?? GALLERY_FEED_STEP
-	const feed = useGalleryFeed(ref, sort, uma, limit)
+	const feed = useGalleryFeed(ref, sort, filters, limit)
 	const rows = feed.data?.results ?? []
 
 	/** This address with some parameters changed (`null` removes one). */
@@ -160,6 +163,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	}
 	const replaceParams = (changes: Record<string, string | null>) =>
 		navigate(withParams(changes), { replace: true, preventScrollReset: true })
+	const setFilters = (next: GalleryFilters) => replaceParams(filterParams(next))
 
 	const closePost = () => {
 		if (fromFeed) navigate(-1)
@@ -197,7 +201,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 		next: openIndex >= 0 && openIndex < rows.length - 1 ? rows[openIndex + 1].public_id : null,
 	}
 
-	const nobodyPosted = feed.data !== undefined && !feed.isPlaceholderData && feed.data.count === 0 && uma === null
+	const nobodyPosted = feed.data !== undefined && !feed.isPlaceholderData && feed.data.count === 0 && !filtered
 	const failed = feed.isError || catalogue.status === "error"
 
 	// `@container/feed`: the rows and the toolbar lay themselves out by this
@@ -206,12 +210,12 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 		<div className={`@container/feed flex min-w-0 flex-col gap-3 ${openPost ? "hidden lg:flex" : ""}`}>
 			<FeedToolbar
 				sort={sort}
-				uma={uma}
+				filters={filters}
 				feed={feed.data}
 				index={catalogue.status === "ready" ? catalogue : null}
 				glide={glide}
 				onSort={(next) => replaceParams({ [SORT_PARAM]: next === "hot" ? null : next })}
-				onFilter={(next) => replaceParams({ [UMA_PARAM]: next === null ? null : String(next) })}
+				onFilter={setFilters}
 			/>
 			<YourPostBar
 				eventRef={ref}
@@ -233,8 +237,8 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 			) : rows.length === 0 ? (
 				<div className="card-panel flex flex-col items-center gap-2 p-6 text-center text-sm text-gray-300">
 					<Users className="h-6 w-6 text-gray-500" aria-hidden="true" />
-					No teams with {catalogue.umasById.get(uma ?? 0)?.name ?? "that uma"} yet.
-					<button type="button" onClick={() => replaceParams({ [UMA_PARAM]: null })} className="font-medium text-brand hover:text-brand/75">
+					No teams match.
+					<button type="button" onClick={() => setFilters(NO_GALLERY_FILTERS)} className="font-medium text-brand hover:text-brand/75">
 						Show every team
 					</button>
 				</div>
@@ -498,24 +502,25 @@ class KeepRowInPlace extends Component<KeepRowInPlaceProps, object, RowPlace | n
 }
 
 /**
- * The sort buttons, what the sort means, the count, and the uma filter.
- * Stacked in a narrow feed (sort and count, the note, the filter); in a wide
- * one the filter moves up between the sort and the count (the inner row turns
- * into `contents` and `order` places them) and the note takes the line below.
+ * The sort buttons, what the sort means, the count, and the filters.
+ * Stacked in a narrow feed (sort and count, the note, the filters two by
+ * two); in a wide one the inner row turns into `contents` and `order` places
+ * the pieces: the filters take a line under the sort and the count, and from
+ * three cards a row up they fit between the two. The note is always last.
+ *
+ * The uma filter shows once anybody has posted. The other three each need
+ * their choices from the API, so one older than them draws none of them.
  */
-function FeedToolbar({ sort, uma, feed, index, glide, onSort, onFilter }: {
+function FeedToolbar({ sort, filters, feed, index, glide, onSort, onFilter }: {
 	sort: GallerySort
-	uma: number | null
+	filters: GalleryFilters
 	feed: GalleryFeed | undefined
-	index: Pick<PvpCatalogueIndex, "umasById"> | null
+	index: Pick<PvpCatalogueIndex, "umasById" | "cardsById"> | null
 	glide: Glide
 	onSort: (sort: GallerySort) => void
-	onFilter: (uma: number | null) => void
+	onFilter: (filters: GalleryFilters) => void
 }) {
-	const tally = feed?.umas ?? []
-	// A filter from a link can name an uma nobody uses any more; it stays in
-	// the picker (at 0) so the picker shows what is applied.
-	const options = uma !== null && !tally.some((entry) => entry.uma === uma) ? [...tally, { uma, count: 0 }] : tally
+	const change = (part: Partial<GalleryFilters>) => onFilter({ ...filters, ...part })
 	return (
 		<div className="flex flex-col gap-2 @2xl/feed:flex-row @2xl/feed:flex-wrap @2xl/feed:items-center @2xl/feed:gap-x-3">
 			<div className="flex flex-wrap items-center gap-2 @2xl/feed:contents">
@@ -535,7 +540,7 @@ function FeedToolbar({ sort, uma, feed, index, glide, onSort, onFilter }: {
 					))}
 				</div>
 				{feed && (
-					<motion.span {...glide} className="ml-auto text-sm text-gray-400 @2xl/feed:order-2">
+					<motion.span {...glide} className="ml-auto text-sm text-gray-400 @2xl/feed:order-1 @6xl/feed:order-2">
 						{countLabel(feed.count, "team")}
 					</motion.span>
 				)}
@@ -543,10 +548,19 @@ function FeedToolbar({ sort, uma, feed, index, glide, onSort, onFilter }: {
 			<motion.p {...glide} className="text-xs leading-relaxed text-gray-400 @2xl/feed:order-3 @2xl/feed:basis-full">
 				{SORT_NOTES[sort]}
 			</motion.p>
-			{options.length > 0 && index && (
-				<motion.div {...glide} className="flex items-center gap-2 text-sm text-gray-300 @2xl/feed:order-1 @2xl/feed:w-80">
-					With
-					<GalleryUmaFilter uma={uma} options={options} index={index} onFilter={onFilter} />
+			{feed && index && (feed.umas.length > 0 || anyFilter(filters)) && (
+				<motion.div
+					{...glide}
+					className="grid grid-cols-2 gap-2 @2xl/feed:order-2 @2xl/feed:basis-full @2xl/feed:grid-cols-4 @6xl/feed:order-1 @6xl/feed:flex-1 @6xl/feed:basis-0"
+				>
+					<GalleryUmaFilter uma={filters.uma} choices={feed.umas} index={index} onFilter={(uma) => change({ uma })} />
+					{feed.cards && (
+						<GalleryCardFilter card={filters.card} choices={feed.cards} index={index} onFilter={(card) => change({ card })} />
+					)}
+					{feed.styles && <GalleryStylesFilter styles={filters.styles} choices={feed.styles} onFilter={(styles) => change({ styles })} />}
+					{feed.supporters && (
+						<GallerySupportersFilter supporters={filters.supporters} choices={feed.supporters} onFilter={(supporters) => change({ supporters })} />
+					)}
 				</motion.div>
 			)}
 		</div>

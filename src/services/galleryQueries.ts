@@ -46,6 +46,7 @@ import type {
 	AnyGalleryPost,
 	GalleryComment,
 	GalleryFeed,
+	GalleryFilters,
 	GalleryPost,
 	GalleryRowBase,
 	GallerySort,
@@ -82,14 +83,17 @@ export function failureText(error: unknown, fallback: string): string {
 
 /**
  * Every gallery key starts with "gallery", so one call can reach them all.
- * A feed's key holds everything that changes its rows: event, sort, filter
+ * A feed's key holds everything that changes its rows: event, sort, filters
  * and how many rows were asked for.
  */
 export const galleryKeys = {
 	all: ["gallery"] as const,
 	feeds: () => ["gallery", "feed"] as const,
-	feed: (ref: PvpEventRef, sort: GallerySort, uma: number | null, limit: number) =>
-		["gallery", "feed", ref.kind, ref.id, sort, uma, limit] as const,
+	feed: (ref: PvpEventRef, sort: GallerySort, filters: GalleryFilters, limit: number) =>
+		[
+			"gallery", "feed", ref.kind, ref.id, sort,
+			filters.uma, filters.card, filters.styles.join(","), filters.supporters, limit,
+		] as const,
 	/**
 	 * Community plans' feed sits under the same "feed" prefix as the teams',
 	 * so a vote, a take-down or a new post reaches it through the same calls.
@@ -122,11 +126,11 @@ export const galleryKeys = {
  * collapsing to a spinner, but only within the same event: another event's
  * teams standing in for this one's would be wrong, not just old.
  */
-export function useGalleryFeed(ref: PvpEventRef, sort: GallerySort, uma: number | null, limit: number) {
+export function useGalleryFeed(ref: PvpEventRef, sort: GallerySort, filters: GalleryFilters, limit: number) {
 	return useQuery({
-		queryKey: galleryKeys.feed(ref, sort, uma, limit),
+		queryKey: galleryKeys.feed(ref, sort, filters, limit),
 		queryFn: async () =>
-			readJson<GalleryFeed>(await galleryFeedFetch(ref, { sort, uma, limit }), "The gallery didn't load."),
+			readJson<GalleryFeed>(await galleryFeedFetch(ref, { sort, filters, limit }), "The gallery didn't load."),
 		placeholderData: (previous, previousQuery) =>
 			previousQuery && previousQuery.queryKey[2] === ref.kind && previousQuery.queryKey[3] === ref.id
 				? previous

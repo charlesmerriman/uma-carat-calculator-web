@@ -2,8 +2,8 @@
  * One post, opened from the feed or from its link (`?post=<public_id>`, which
  * is where /post/<id> sends people): who posted it, their caption in full,
  * the whole team, its numbers, and what can be done with it (upvote, copy it
- * into My team, share its link, report it, or take your own down). The
- * comments sit beside it on a wide pane and under it otherwise.
+ * into My team, copy one uma's deck onto a spot of yours, share its link,
+ * report it, or take your own down). The comments sit beside it on a wide pane and under it otherwise.
  *
  * Not a dialog. From `lg` up it is the sticky right-hand pane of
  * GalleryView, beside the list; below that it takes the list's place. So the
@@ -20,6 +20,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, Flag, Link2, Loader2, Mes
 import { toast } from "sonner"
 import { GalleryComments } from "./GalleryComments"
 import { GalleryTeam, GalleryVote, PosterLine, SaveButton, YouChip } from "./GalleryBits"
+import { CopyDeckDialog } from "./CopyDeckDialog"
 import { ReportDialog } from "./ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
@@ -38,6 +39,7 @@ import { countLabel } from "../../../utils/plural"
 import { teamTitle } from "../../../utils/galleryText"
 import type { RaceEvent } from "../../../types"
 import type { GalleryCopy, GalleryPost } from "../../../types/gallery"
+import type { PvpTeamMember } from "../../../types/pvpTeam"
 
 export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPost, onClose, onOpenMyTeam }: {
 	publicId: string
@@ -199,6 +201,7 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 	const { prompt } = useSignInPrompt()
 	const takeDown = useTakeDownPost()
 	const [copying, setCopying] = useState(false)
+	const [deckOf, setDeckOf] = useState<PvpTeamMember | null>(null)
 	const [reporting, setReporting] = useState(false)
 	const [confirmTakeDown, setConfirmTakeDown] = useState(false)
 	const look = post.poster.gallery_style
@@ -280,7 +283,7 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 				</div>
 			</div>
 
-			<GalleryTeam members={post.team} index={index} />
+			<GalleryTeam members={post.team} index={index} onCopyDeck={setDeckOf} />
 
 			{/* The poster's longer text, after the team it talks about. Plain
 			    text with its line breaks; nothing in it becomes a link. */}
@@ -349,6 +352,16 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 					</button>
 				)}
 			</div>
+			{deckOf && (
+				<CopyDeckDialog
+					publicId={post.public_id}
+					member={deckOf}
+					event={event}
+					index={index}
+					onClose={() => setDeckOf(null)}
+					onOpenMyTeam={onOpenMyTeam}
+				/>
+			)}
 			{reporting && <ReportDialog target={{ post: post.public_id }} what="team" onClose={() => setReporting(false)} />}
 		</div>
 	)
