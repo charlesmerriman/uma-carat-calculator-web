@@ -197,6 +197,12 @@ export interface PvpSkillRef {
 	sources?: PvpSkillSources
 	/** Skill points; null for a unique. Absent from an API older than the visual overhaul. */
 	cost?: number | null
+	/**
+	 * `cost` plus every weaker version under it (a gold's white, or its ○ and
+	 * ◎), added up by the API. Null when nothing is under it or a part's cost
+	 * is unknown. Absent from an older API.
+	 */
+	total_cost?: number | null
 	/** The Skills list's type key ("velocity"), worded by SKILL_TYPE_WORDS. Absent like `cost`. */
 	type?: string
 }

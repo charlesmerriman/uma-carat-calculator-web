@@ -3430,13 +3430,34 @@
 		font-size: 0.6875rem;
 		color: var(--color-gray-300);
 	}
+	/* The cost, in the header's top right corner. It never shrinks or wraps,
+	   so a long name wraps beside it. */
+	.skill-card__cost {
+		display: block;
+		flex-shrink: 0;
+		align-self: flex-start;
+		text-align: right;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	.skill-card__sp {
+		display: block;
+		font-size: 1.125rem;
+		font-weight: 800;
+		line-height: 1.1;
+		color: var(--color-gray-100);
+	}
+	.skill-card__total {
+		display: block;
+		font-size: 0.6875rem;
+		color: var(--color-gray-300);
+	}
 	/* On a coloured header the words take the header's own dark ink. */
-	.skill-card__head[data-kind="gold"] :is(.skill-card__name, .skill-card__meta),
-	.skill-card__head[data-kind="evolved"] :is(.skill-card__name, .skill-card__meta),
-	.skill-card__head[data-kind="unique"] :is(.skill-card__name, .skill-card__meta) {
+	.skill-card__head:is([data-kind="gold"], [data-kind="evolved"], [data-kind="unique"])
+		:is(.skill-card__name, .skill-card__meta, .skill-card__sp, .skill-card__total) {
 		color: inherit;
 	}
-	.skill-card__head .skill-card__meta {
+	.skill-card__head :is(.skill-card__meta, .skill-card__total) {
 		opacity: 0.85;
 	}
 	.skill-card__text {
