@@ -21,6 +21,7 @@ import type { SkillDetailData, SkillOwnerUma, SkillSourceCard, SkillSourceUma } 
 import { HIDE_OPTIONS, PAGE_CONTAINER, cardLine, keepCard, type HideFilter } from "../../utils/encyclopedia"
 import { SKILL_LIST_PATH, cardHref, parseGameId, umaHref } from "../../utils/encyclopediaRoutes"
 import { nameLang } from "../../utils/skillList"
+import { splitFamily } from "../../utils/skillFamily"
 import { SKILL_TYPE_WORDS, UMATL_URL, skillKind } from "../../utils/skillSearch"
 import { hasCondition, slotLabel } from "../../utils/skillWords"
 import { EncyclopediaFrame } from "../encyclopedia/EncyclopediaTabs"
@@ -269,36 +270,40 @@ function CardSources({ rows }: { rows: SkillSourceCard[] }) {
 	)
 }
 
+/** One labelled list in the family's line; nothing when it is empty. */
+function FamilyGroup({ title, skills }: { title: string; skills: SkillDetailData["versions"] }) {
+	if (skills.length === 0) return null
+	return (
+		<div className="enc-group">
+			<SubHeading>{title}</SubHeading>
+			<SkillList skills={skills} className="enc-ladder" />
+		</div>
+	)
+}
+
 /**
- * The skill's family on one line, left to right: what it grows from and its
- * other versions (a white's gold, a unique's inherited copy), the skill
- * itself, then what it evolves into. What unlocks it, when it is an
- * evolution, sits under the line. Three separate lists until the redesign;
- * drawn together they show where the skill stands.
+ * The skill's family on one line, weakest to strongest (utils/skillFamily.ts):
+ * the versions below it and what it evolves from, the skill itself, then the
+ * versions above it and what it evolves into. Another evolution of the same
+ * gold is neither, so it sits under the skill. A white's gold stood on the
+ * left until 2026-12-22, against the order the rest of the site reads in.
+ * What unlocks it, when it is an evolution, sits under the line.
  */
 function Family({ skill, versions }: { skill: SkillDetailData; versions: SkillDetailData["versions"] }) {
 	const { evolution } = skill
 	const total = (evolution.from ? 1 : 0) + versions.length + evolution.into.length
 	if (total === 0 && evolution.conditions.length === 0) return null
 	const kind = skillKind(skill)
+	const { weaker, equal, stronger } = splitFamily(skill, versions)
 	return (
 		<Section title="The family" count={total > 0 ? total + 1 : undefined}>
 			{total > 0 && (
 				<div className="enc-family">
-					{(evolution.from || versions.length > 0) && (
+					{(weaker.length > 0 || evolution.from) && (
 						<div className="enc-family__col">
-							{evolution.from && (
-								<div className="enc-group">
-									<SubHeading>Evolves from</SubHeading>
-									<SkillList skills={[evolution.from]} className="enc-ladder" />
-								</div>
-							)}
-							{versions.length > 0 && (
-								<div className="enc-group">
-									<SubHeading>Other versions <span className="enc-section__count">{versions.length}</span></SubHeading>
-									<SkillList skills={versions} className="enc-ladder" />
-								</div>
-							)}
+							<FamilyGroup title="Weaker" skills={weaker} />
+							{/* After the whites: the gold it evolves from is the strongest of these. */}
+							<FamilyGroup title="Evolves from" skills={evolution.from ? [evolution.from] : []} />
 						</div>
 					)}
 					<div className="enc-family__col enc-family__col--here">
@@ -314,14 +319,14 @@ function Family({ skill, versions }: { skill: SkillDetailData; versions: SkillDe
 								</span>
 							</div>
 						</div>
+						{/* Equals that aren't evolutions: one group in the game, Carnival Bonus. */}
+						<FamilyGroup title={skill.is_evolved ? "Other evolutions" : "Other versions"} skills={equal} />
 					</div>
-					{evolution.into.length > 0 && (
+					{(stronger.length > 0 || evolution.into.length > 0) && (
 						<div className="enc-family__col">
-							<div className="enc-group">
-								<SubHeading>Evolves into</SubHeading>
-								{/* An evolution names its uma (the team's list): the row's own second line does, from `owners`. */}
-								<SkillList skills={evolution.into} className="enc-ladder" />
-							</div>
+							<FamilyGroup title="Stronger" skills={stronger} />
+							{/* An evolution names its uma (the team's list): the row's own second line does, from `owners`. */}
+							<FamilyGroup title="Evolves into" skills={evolution.into} />
 						</div>
 					)}
 				</div>
