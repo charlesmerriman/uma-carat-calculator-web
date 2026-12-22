@@ -33,7 +33,7 @@
  * saved", "All new matches"). The figures are worked out once here
  * (utils/teamTrialsStats.ts) and handed down; nothing below computes them.
  * How often each runner's skills fired is a separate, smaller read, made only
- * while a race page is open (the list leaves the skill ids out).
+ * while a race page or Train next is open (the list leaves the skill ids out).
  *
  * MATCH AVERAGES ARE THE BOARD'S DEFAULT (the team, 2026-12-19: they tell a
  * player more than the score, so they come first). Until the player presses the
@@ -76,7 +76,7 @@ import { addPlan, newPlan, planSlot, plansOf } from "../../utils/teamTrialsPlans
 import { ifAllActivate, slotOffer } from "../../utils/teamTrialsOffer"
 import { TRIALS_RACES, TRIALS_STYLES, formatPoints, runnersPerRace, runnersText, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { averageSums, runnerStats, skillFires, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
-import { trainGaps, usualCount, usualLevel } from "../../utils/teamTrialsTrainNext"
+import { trainPlaces, usualCount, usualLevel } from "../../utils/teamTrialsTrainNext"
 import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
 import { ShareLineupButton } from "./share/ShareLineupButton"
@@ -219,10 +219,6 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 
 	const average = useMemo(() => usualLevel(veterans), [veterans])
 	const averaged = useMemo(() => usualCount(veterans), [veterans])
-	const gaps = useMemo(
-		() => trainGaps({ rules, races: current, perRace, book, veterans }),
-		[rules, current, perRace, book, veterans]
-	)
 	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])
 	const currentRating = teamRating(rules, current, perRace, book)
 
@@ -310,6 +306,12 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		},
 		[book, stats]
 	)
+	// Train next's places: null while the matches load, so the cards never draw in one order
+	// and jump to another. A failed read leaves the places to Team Rank alone.
+	const trainNext = useMemo(
+		() => (storedMatches.isPending ? null : trainPlaces({ rules, races: current, perRace, book, veterans, statsOf: stats ? statsOf : null })),
+		[storedMatches.isPending, rules, current, perRace, book, veterans, stats, statsOf]
+	)
 	/**
 	 * Whether the board shows match averages: as the player pressed it, else on
 	 * once the matches have loaded and cover at least one runner of the Current
@@ -334,8 +336,9 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	)
 	// Each runner's skills with how often they fired, named from the catalogue by
 	// the game's id. Null until both the tally and the catalogue are in; the
-	// race page then shows her figures without the skill lines.
-	const matchSkills = useTeamTrialsMatchSkills(racePageOpen)
+	// race page then shows her figures without the skill lines. Train next's cards
+	// list the ones that fail to fire, so its tab reads it too.
+	const matchSkills = useTeamTrialsMatchSkills(racePageOpen || tab === "train")
 	const fires = useMemo(() => {
 		if (!matchSkills.data || skillsById.size === 0) return null
 		const byGameId = new Map([...skillsById.values()].flatMap((skill) => (skill.game_id != null ? [[skill.game_id, skill] as const] : [])))
@@ -397,7 +400,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 			figure: String(placedCount(races, perRace)), note: `of ${perRace * TRIALS_RACES.length} placed`,
 		},
 		{ key: "check", icon: ClipboardCheck, label: "Score check", narrow: "Check", figure: String(found.length), note: "to look at" },
-		{ key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: String(gaps.length), note: gaps.length === 1 ? "weak slot" : "weak slots" },
+		{ key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: trainNext ? String(trainNext.length) : "–", note: trainNext?.length === 1 ? "slot" : "slots" },
 		{ key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: thisWeek ? formatPoints(thisWeek.best_score) : "No match", note: "this week" },
 	]
 	const info = <InfoButton onClick={() => setRulesOpen(true)} />
@@ -573,7 +576,9 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 							</header>
 							<div className="g-body">
 								<TrainNext
-									gaps={gaps}
+									places={trainNext}
+									fires={fires ?? (matchSkills.isError ? null : "loading")}
+									onRetrySkills={() => void matchSkills.refetch()}
 									book={book}
 									average={average}
 									averaged={averaged}

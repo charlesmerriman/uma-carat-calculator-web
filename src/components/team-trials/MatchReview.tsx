@@ -19,7 +19,7 @@
  */
 
 import { useMemo, useState } from "react"
-import { ChevronDown, ChevronsUp, CircleAlert, Loader2, Route, Sparkles, Star, Zap, type LucideIcon } from "lucide-react"
+import { ChevronDown, ChevronUp, ChevronsUp, CircleAlert, Loader2, Route, Sparkles, Star, Zap, type LucideIcon } from "lucide-react"
 import type { TrialsPlace, TrialsRaces } from "../../types/teamTrials"
 import type { TrialsMatch } from "../../utils/gameImport/umadumpTeamTrials"
 import { matchPlayedText, ordinal } from "../../utils/teamTrialsMatch"
@@ -31,7 +31,7 @@ import { gradeLabel } from "../../utils/veteranGrade"
 import { GameButton, Gauge } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
 
-/** How many cards show before "Show all". */
+/** How many cards show before "Show all", and again after "Show fewer". */
 const FIRST_SHOWN = 6
 
 const LINE_LOOK: Record<ReviewLineKind, { icon: LucideIcon; tone: string }> = {
@@ -171,6 +171,11 @@ export function MatchReview({ match, rows, stats, current, onStronger, onOpen }:
 	const mvp = topScorer(rows)
 	const shown = all ? cards : cards.slice(0, FIRST_SHOWN)
 	const byKey = new Map(match.races.map((race) => [race.key, race]))
+	/** Open the full list, or close it with its button still on the screen (as TrainNext.tsx does; jsdom has no scrollIntoView). */
+	const toggleAll = (button: HTMLButtonElement) => {
+		setAll(!all)
+		if (all) requestAnimationFrame(() => button.scrollIntoView?.({ block: "nearest" }))
+	}
 	return (
 		<>
 			<section className="g-match" aria-label="The match">
@@ -222,10 +227,10 @@ export function MatchReview({ match, rows, stats, current, onStronger, onOpen }:
 					))}
 				</div>
 			)}
-			{!loading && !all && rows.length > FIRST_SHOWN && (
+			{!loading && rows.length > FIRST_SHOWN && (
 				<div className="g-center">
-					<GameButton icon={ChevronDown} onClick={() => setAll(true)}>
-						Show all {rows.length}
+					<GameButton icon={all ? ChevronUp : ChevronDown} aria-expanded={all} onClick={(press) => toggleAll(press.currentTarget)}>
+						{all ? "Show fewer" : `Show all ${rows.length}`}
 					</GameButton>
 				</div>
 			)}

@@ -255,6 +255,9 @@ describe("reading a match file", () => {
 		expect(cards[0]).toHaveTextContent("Dirt · finished 3rd · 11 of 17 skills fired")
 		expect(within(cards[0]).getByText("2 gold skills did not fire")).toBeInTheDocument()
 		expect(within(cards[0]).getByText("Left the gate 0.061 s late")).toBeInTheDocument()
+		// "Show all" closes again.
+		fireEvent.click(screen.getByRole("button", { name: "Show all 15" }))
+		fireEvent.click(screen.getByRole("button", { name: "Show fewer" }))
 		// The top scorer is the last card, so her MVP medal waits for "Show all".
 		expect(screen.queryByAltText("MVP")).not.toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Show all 15" }))
@@ -536,6 +539,72 @@ describe("match averages on the board", () => {
 		const list = await firedList([8, 7, 6, 5, 4, 3, 2, 1])
 		expect(within(list).getAllByText(/ of 8$/)).toHaveLength(8)
 		expect(within(list).queryByRole("button")).not.toBeInTheDocument()
+	})
+
+	describe("Train next, from your lineup", () => {
+		/** Medium's first place held by the first veteran, over `count` stored matches at 40,000; her skills as `counts` of 8. */
+		async function trainNext(count: number, counts: number[]) {
+			const races = emptyRaces()
+			races.medium = [newSlot(1, "front", 1), null, null]
+			lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+			const key = VETERANS[0].import_key as number
+			stored = Array.from({ length: count }, (_, at) => storedMatch(at + 1, `2026-12-0${at + 1}T10:00:00Z`, key, 40000))
+			tally = { runners: [{ import_key: key, race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
+			show()
+			const tab = await screen.findByRole("tab", { name: "Train next" })
+			fireEvent.click(tab)
+			return tab
+		}
+
+		it("leads with her match average and the skills that fail to fire, then the places with no averages", async () => {
+			const tab = await trainNext(6, [8, 3, 1])
+			const hers = await screen.findByRole("region", { name: "Medium, slot 1" })
+			expect(hers).toHaveTextContent(/40,000\s*6 match average/)
+			expect(hers).toHaveTextContent("Team Rank 18,000")
+			const list = within(hers).getByText("Fired in under half").nextElementSibling as HTMLElement
+			// 8 of 8 is left out; the least fired comes first.
+			expect(within(list).getAllByRole("listitem").map((row) => row.textContent)).toEqual([`${SKILLS[2].name}1 of 8`, `${SKILLS[1].name}3 of 8`])
+			// Her card, then each race's empty place.
+			const cards = screen.getAllByRole("region").filter((region) => region.classList.contains("g-gap"))
+			expect(cards).toHaveLength(6)
+			expect(cards[0]).toBe(hers)
+			expect(within(cards[1]).getByText("Empty")).toBeInTheDocument()
+			expect(tab).toHaveTextContent("6 slots")
+		})
+
+		it("says nothing about skills when none fail", async () => {
+			await trainNext(6, [8, 5, 4])
+			const hers = await screen.findByRole("region", { name: "Medium, slot 1" })
+			expect(within(hers).queryByText("Fired in under half")).not.toBeInTheDocument()
+		})
+
+		it("says so when the skills didn't load, with her averages still there", async () => {
+			const answer = fetchMock.getMockImplementation()!
+			let down = true
+			fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+				down && url.endsWith("/team-trials/matches/skills") ? json({ error: "Down" }, 403) : answer(url, init)
+			)
+			await trainNext(6, [1])
+			expect(await screen.findByText(/The skills didn't load/)).toBeInTheDocument()
+			expect(screen.getByRole("region", { name: "Medium, slot 1" })).toHaveTextContent("6 match average")
+			down = false
+			fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+			expect(await screen.findByText("1 of 8")).toBeInTheDocument()
+			expect(screen.queryByText(/The skills didn't load/)).not.toBeInTheDocument()
+		})
+
+		it("opens a card's full list and closes it again", async () => {
+			await trainNext(6, [8])
+			const hers = await screen.findByRole("region", { name: "Medium, slot 1" })
+			const umas = () => within(hers).getAllByText(/^Uma /).length
+			// Fourteen of the fifteen are off the team; her own name is the first "Uma".
+			expect(umas()).toBe(1 + 5)
+			fireEvent.click(within(hers).getByRole("button", { name: "Show all 14" }))
+			expect(umas()).toBe(1 + 14)
+			fireEvent.click(within(hers).getByRole("button", { name: "Show fewer" }))
+			expect(umas()).toBe(1 + 5)
+			expect(within(hers).getByRole("button", { name: "Show all 14" })).toBeInTheDocument()
+		})
 	})
 
 	it("reads like a receipt: count then average in each slot, the column's sum in its foot, the team's in a pill", async () => {
