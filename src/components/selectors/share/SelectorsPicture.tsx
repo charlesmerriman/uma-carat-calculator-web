@@ -3,7 +3,7 @@ import type { PlannedCampaign, PlannedProduct, SelectorPlan } from "../../../hoo
 import { buildEligibleCardCatalogue } from "../../../hooks/useEligibleCardCatalogue"
 import type { CardPool, EligibleCard } from "../../../hooks/useEligibleCardCatalogue"
 import { useOshiIds } from "../../../hooks/useOshiIds"
-import type { BannerSupport, BannerUma } from "../../../types"
+import type { BannerStepUp, BannerSupport, BannerUma, UserStepUpSelection } from "../../../types"
 import type { PortraitLayers } from "../../../types/portraitLayers"
 import { formatDate } from "../../../utils/dateFormat"
 import { formatTicketPrice, formatUsd } from "../../../utils/formatCurrency"
@@ -12,25 +12,29 @@ import { FramedCard } from "../../FramedCard"
 import { FramedUma } from "../../FramedUma"
 import { Wordmark } from "../../Wordmark"
 import { Avatar } from "../../account/Avatar"
-import { campaignsWithPurchases, pictureColumns } from "./selectorsPictureLayout"
+import { poolFor, targetOf } from "../../../utils/stepUpSelection"
+import { pictureColumns } from "./selectorsPictureLayout"
+import type { PictureCampaign } from "./selectorsPictureLayout"
 
 /**
  * The player's planned selectors and packs as a picture, one card per campaign
  * in date order.
  *
- * The pull plan's poster (PlanPicture) is its sibling: the same 960px frame
- * (1,880px in two columns), theme tokens, page glow, headline tiles and last
- * row, so the two look like a pair in a chat.
+ * The pull plan's poster (PlanPicture) is its sibling: the same theme tokens,
+ * page glow and last row, so the two look like a pair in a chat. This one is
+ * narrower, 760px (1,480px in two columns): the fullest campaign's five
+ * selectors fill the row, and nothing wider has anything to put there.
  *
- * A campaign's selectors are the page's own tiles (SelectorTargetPicker) on one
- * row: the art, the price tag that names the ticket, the card's name. Packs are
- * a line of text under them.
+ * A campaign's selectors are on one row: the art in its own frame and no box
+ * round it, the price tag that names the ticket, the card's name. Under them
+ * the ten cards picked for each step-up, then the packs as a line of text.
  *
  * Its totals are `useSelectorPlanner`'s own, never added up again here, so the
  * picture and the page can't disagree.
  */
-export function SelectorsPicture({ plan, umaBannerData, supportBannerData, ownerName, ownerPicture, ownerPictureLayers = null, showDollarTotals, now }: {
+export function SelectorsPicture({ plan, campaigns, umaBannerData, supportBannerData, ownerName, ownerPicture, ownerPictureLayers = null, showDollarTotals, now }: {
 	plan: SelectorPlan
+	campaigns: PictureCampaign[]
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	/** Shown only when the player ticks the box; null reads "My selectors and packs". */
@@ -44,7 +48,6 @@ export function SelectorsPicture({ plan, umaBannerData, supportBannerData, owner
 	showDollarTotals: boolean
 	now: Date
 }) {
-	const campaigns = campaignsWithPurchases(plan.campaigns)
 	const columns = pictureColumns(campaigns)
 	const twoColumns = columns.length > 1
 
@@ -68,7 +71,7 @@ export function SelectorsPicture({ plan, umaBannerData, supportBannerData, owner
 	}
 
 	// The dates covered. An undated campaign has none to add.
-	const dated = campaigns.filter((campaign) => !campaign.isUndated)
+	const dated = campaigns.map(({ campaign }) => campaign).filter((campaign) => !campaign.isUndated)
 	const starts = dated.flatMap((campaign) => purchaseStart(campaign) ?? [])
 	const ends = dated.flatMap((campaign) => campaign.event.end_date ?? [])
 	const firstStart = starts.length ? starts.reduce((first, date) => (Date.parse(date) < Date.parse(first) ? date : first)) : null
@@ -77,7 +80,7 @@ export function SelectorsPicture({ plan, umaBannerData, supportBannerData, owner
 	return (
 		<div
 			data-layout={twoColumns ? "columns" : "poster"}
-			className={`share-picture relative ${twoColumns ? "w-[1880px]" : "w-[960px]"} overflow-hidden text-gray-100`}
+			className={`share-picture relative ${twoColumns ? "w-[1480px]" : "w-[760px]"} overflow-hidden text-gray-100`}
 		>
 			<div className="share-picture-track" />
 
@@ -93,32 +96,31 @@ export function SelectorsPicture({ plan, umaBannerData, supportBannerData, owner
 								{campaigns.length} {campaigns.length === 1 ? "campaign" : "campaigns"}
 								{firstStart && lastEnd && `, ${formatDate(firstStart)} to ${formatDate(lastEnd)}`}
 							</p>
+							{/* One campaign's own line already says all of this. */}
+							{campaigns.length > 1 && (plan.totalPaidCarats > 0 || (showDollarTotals && plan.totalUsd > 0)) && (
+								<p className="mt-1 text-[15px] text-gray-300">
+									In all:{" "}
+									{plan.totalPaidCarats > 0 && <Carats paid={plan.totalPaidCarats} free={plan.totalFreeCarats} />}
+									{showDollarTotals && plan.totalUsd > 0 && (
+										<>
+											{plan.totalPaidCarats > 0 && ", "}
+											<span className="font-bold text-gray-50 tabular-nums">{formatUsd(plan.totalUsd)}</span>
+										</>
+									)}
+								</p>
+							)}
 						</div>
 					</div>
 					<Wordmark size="card" />
 				</div>
 
-				{/* A figure of zero gets no tile: a player with only packs has no
-				    selectors to count. */}
-				<div className="mt-7 flex gap-3">
-					{plan.umaSelectors > 0 && <Tile label="Uma selectors" value={plan.umaSelectors.toLocaleString()} />}
-					{plan.supportSelectors > 0 && <Tile label="SSR selectors" value={plan.supportSelectors.toLocaleString()} />}
-					{plan.totalPaidCarats > 0 && (
-						<Tile
-							label="Paid carats"
-							value={plan.totalPaidCarats.toLocaleString()}
-							note={plan.totalFreeCarats > 0 ? `+ ${plan.totalFreeCarats.toLocaleString()} free from webstore` : undefined}
-						/>
-					)}
-					{showDollarTotals && <Tile label="Total spend" value={formatUsd(plan.totalUsd)} />}
-				</div>
 			</header>
 
 			<div className={`relative px-10 ${twoColumns ? "grid grid-cols-2 items-start gap-x-10" : ""}`}>
 				{columns.map((column, at) => (
 					<div key={at} className="flex flex-col gap-3.5">
-						{column.map((campaign) => (
-							<CampaignEntry key={campaign.event.id} campaign={campaign} pickOf={pickOf} showDollarTotals={showDollarTotals} />
+						{column.map((entry) => (
+							<CampaignEntry key={entry.campaign.event.id} entry={entry} pickOf={pickOf} catalogue={catalogue} showDollarTotals={showDollarTotals} />
 						))}
 					</div>
 				))}
@@ -141,21 +143,24 @@ function purchaseStart({ event }: PlannedCampaign): string | null {
 	return event.main_start_date ?? event.start_date
 }
 
-/** One of the header's headline figures. */
-function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+type Catalogue = Record<CardPool, Map<number, EligibleCard>>
+
+/** "31,000 paid carats + 3,100 free": the webstore's bonus is free currency, so
+ *  it is never added to the paid figure. */
+function Carats({ paid, free }: { paid: number; free: number }) {
 	return (
-		<div className="min-w-0 flex-1 rounded-xl border border-edge bg-(--card-fill) px-4 py-3">
-			<p className="text-[11px] font-semibold tracking-wider text-gray-400 uppercase">{label}</p>
-			<p className="font-display mt-1.5 text-[1.75rem] leading-none font-bold text-gray-50 tabular-nums">{value}</p>
-			{note && <p className="mt-1.5 text-xs text-gray-300">{note}</p>}
-		</div>
+		<>
+			<span className="font-bold text-gray-50 tabular-nums">{paid.toLocaleString()}</span> paid carats
+			{free > 0 && ` + ${free.toLocaleString()} free`}
+		</>
 	)
 }
 
 /** One campaign. Its parts' heights are added up in selectorsPictureLayout. */
-function CampaignEntry({ campaign, pickOf, showDollarTotals }: {
-	campaign: PlannedCampaign
+function CampaignEntry({ entry: { campaign, stepUps }, pickOf, catalogue, showDollarTotals }: {
+	entry: PictureCampaign
 	pickOf: (line: PlannedProduct) => EligibleCard | null
+	catalogue: Catalogue
 	showDollarTotals: boolean
 }) {
 	const planned = campaign.lines.filter((line) => line.quantity > 0)
@@ -176,15 +181,19 @@ function CampaignEntry({ campaign, pickOf, showDollarTotals }: {
 			</div>
 
 			{/* One row: the fullest set a campaign sells is two umas and three
-			    support cards, 668px of the card's 838. The space above is also the
+			    support cards, 624px of the card's 638. The space above is also the
 			    room a layered uma's ears need (FramedUma). */}
 			{selectors.length > 0 && (
-				<div className="mt-4 flex gap-3.5">
+				<div className="mt-6 flex gap-5">
 					{selectors.map((line) => (
 						<SelectorTile key={line.product.id} line={line} pick={pickOf(line)} />
 					))}
 				</div>
 			)}
+
+			{stepUps.map(({ stepUp, picks }) => (
+				<StepUpPicks key={stepUp.id} stepUp={stepUp} picks={picks} catalogue={catalogue} />
+			))}
 
 			{packs.length > 0 && (
 				<div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[15px] leading-tight font-semibold text-gray-100">
@@ -201,8 +210,7 @@ function CampaignEntry({ campaign, pickOf, showDollarTotals }: {
 					<p>
 						{campaign.paidCarats > 0 && (
 							<>
-								Brings <span className="font-bold text-gray-50">{campaign.paidCarats.toLocaleString()}</span> paid carats
-								{campaign.freeCarats > 0 && ` + ${campaign.freeCarats.toLocaleString()} free`}
+								Brings <Carats paid={campaign.paidCarats} free={campaign.freeCarats} />
 							</>
 						)}
 					</p>
@@ -213,32 +221,59 @@ function CampaignEntry({ campaign, pickOf, showDollarTotals }: {
 	)
 }
 
-/** One selector, the way its tile on the page draws it (SelectorTargetPicker),
- *  an eighth larger, with its name on up to two lines. */
+/**
+ * The ten cards picked for one Select Step-Up, small and unnamed: the names are
+ * on the page, and ten of them would not fit. The one step 5 guarantees is named,
+ * as the page's own row does.
+ */
+function StepUpPicks({ stepUp, picks, catalogue }: { stepUp: BannerStepUp; picks: UserStepUpSelection[]; catalogue: Catalogue }) {
+	const oshiIds = useOshiIds()
+	const cards = catalogue[poolFor(stepUp)]
+	const guaranteed = targetOf(picks)
+	const guaranteedName = guaranteed && cards.get(guaranteed.uma ?? guaranteed.support ?? -1)?.label
+
+	return (
+		<div className="mt-3.5">
+			<p className="flex items-baseline justify-between gap-4 text-[13px] leading-tight text-gray-300">
+				<span className="font-semibold text-gray-100">{stepUp.name}</span>
+				{guaranteedName && <span className="min-w-0 truncate">Guaranteed: {guaranteedName}</span>}
+			</p>
+			<div className="mt-2 flex gap-2">
+				{picks.map((pick) => {
+					const card = cards.get(pick.uma ?? pick.support ?? -1)
+					if (!card) return null
+					return card.portrait ? (
+						<FramedUma key={pick.slot} src={card.portrait} layers={card.portrait_layers} oshi={oshiIds.has(card.value)} className="h-14" />
+					) : (
+						card.frame && <FramedCard key={pick.slot} card={card.frame} className="w-14" />
+					)
+				})}
+			</div>
+		</div>
+	)
+}
+
+/** One selector: its art as large as the page's tile, with its name on up to
+ *  two lines. Only an empty one has a box, since it has no art to have a frame. */
 function SelectorTile({ line, pick }: { line: PlannedProduct; pick: EligibleCard | null }) {
 	const oshiIds = useOshiIds()
 	const isUma = line.product.product_type === "uma_selector"
 
 	return (
-		<div className={`${isUma ? "w-36" : "w-27"} shrink-0`}>
-			<div
-				// An uma is not clipped: her ears reach past the box.
-				className={`relative flex h-36 items-center justify-center rounded-md border-2 bg-gray-900/40 ${
-					pick ? "border-gray-600" : "border-dashed border-gray-500"
-				} ${pick?.portrait ? "" : "overflow-hidden"}`}
-			>
+		<div className={`${isUma ? "w-32" : "w-24"} shrink-0`}>
+			<div className={`relative h-32 ${pick ? "" : "rounded-md border-2 border-dashed border-gray-500"}`}>
 				{pick?.portrait ? (
 					<FramedUma src={pick.portrait} layers={pick.portrait_layers} oshi={oshiIds.has(pick.value)} className="h-32" />
 				) : (
-					pick?.frame && <FramedCard card={pick.frame} className="h-full" />
+					pick?.frame && <FramedCard card={pick.frame} className="h-32" />
 				)}
-				<span className="absolute top-0 left-0 z-10 rounded-tl-[4px] rounded-br-md bg-gray-950/85 px-2 py-0.5 text-xs font-bold tracking-wide text-gray-100 uppercase">
+				<span className={`absolute top-0 left-0 z-10 ${isUma ? "rounded-tl-xl" : "rounded-tl-md"} rounded-br-md bg-gray-950/85 px-2 py-0.5 text-xs font-bold tracking-wide text-gray-100 uppercase`}>
 					{formatTicketPrice(line.product.usd_cost)}
 				</span>
 			</div>
 			{/* A little wider than the tile: "Matikanetannhauser" is one word, and
 			    longer than a support card is wide. */}
-			<p className="-mx-1.5 mt-1.5 line-clamp-2 text-center text-balance wrap-break-word text-xs leading-tight font-semibold text-gray-100">{pick?.label ?? "Not picked yet"}</p>
+			<p className="-mx-2.5 mt-1.5 line-clamp-2 text-center text-balance wrap-break-word text-[11px] leading-tight tracking-tight font-semibold text-gray-100">{pick?.label ?? "Not picked yet"}</p>
 		</div>
 	)
 }
