@@ -126,8 +126,9 @@ import { loadCommunityWriter } from "./editor/loadCommunityWriter"
 import { useGuideFeed } from "../../services/galleryQueries"
 import { galleryShareUrl } from "../../services/galleryFetchCalls"
 import { COMMUNITY_GUIDES, GUIDES_PARAM, GUIDE_PARAM } from "../../utils/galleryPost"
+import { groupByScenario } from "../../utils/eventScenarios"
 import type { GuideSort } from "../../types/gallery"
-import type { BannerSupport, BannerUma, RaceEvent } from "../../types"
+import type { BannerSupport, BannerUma, RaceEvent, Scenario } from "../../types"
 import type { PvpGuide, PvpStyleTab } from "../../types/pvpGuide"
 import type { UseDeckRequest } from "../../utils/pvpTeams"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
@@ -239,6 +240,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	const {
 		championsMeetingData,
 		leagueOfHeroesData,
+		scenarioData,
 		umaBannerData,
 		supportBannerData,
 		calculationConstants,
@@ -440,6 +442,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 			<ControlBand
 				ref={bandRef}
 				events={choices}
+				scenarios={scenarioData}
 				event={event}
 				index={index}
 				showPast={showPast}
@@ -756,9 +759,11 @@ function optionLabel(event: RaceEvent): string {
  * full words as its name. Anyone else gets no header and no tabs, and the
  * band as it was before them.
  */
-function ControlBand({ ref, events, event, index, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
+function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
 	ref: Ref<HTMLDivElement>
 	events: RaceEvent[]
+	/** For the picker's headings (utils/eventScenarios.ts). */
+	scenarios: Scenario[]
 	event: RaceEvent | null
 	index: number
 	showPast: boolean
@@ -837,8 +842,17 @@ function ControlBand({ ref, events, event, index, showPast, hasPast, onTogglePas
 					>
 						{/* One list, oldest first, the order Previous and Next step through.
 						    Past events were a group of their own at the end (a tester,
-						    2026-12-22). */}
-						{events.map(option)}
+						    2026-12-22). The headings are the scenario running when each
+						    event starts, and never change that order. */}
+						{groupByScenario(events, scenarios).map(({ scenario, events: held }) =>
+							scenario ? (
+								<optgroup key={scenario.id} label={scenario.name}>
+									{held.map(option)}
+								</optgroup>
+							) : (
+								held.map(option)
+							)
+						)}
 					</select>
 					<button
 						type="button"
