@@ -133,7 +133,7 @@ export function UmadumpPanel() {
 									<ToggleSwitch checked={isOn(key)} onChange={(on) => flip(key, on)} ariaLabel={NAMES[key]} />
 								</span>
 								{key === "collection" && isOn(key) && (
-									<span className="flex items-center justify-between gap-3 pl-3 text-xs text-gray-300">
+									<span className="mt-1 flex items-center justify-between gap-3 pl-3 text-xs text-gray-300">
 										Ask first
 										<ToggleSwitch checked={askFirst} onChange={setAskFirst} ariaLabel="Ask first" />
 									</span>

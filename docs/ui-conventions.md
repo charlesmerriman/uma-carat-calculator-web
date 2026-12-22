@@ -1156,7 +1156,9 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   API strips again). Veterans: the preview ticks each, and saving replaces the last veteran
   import (the API keeps any a logged CM run uses). **Umas and cards: the file is the truth**:
   each file REPLACES its list, hand edits included, and what the file lacks is removed; a
-  list with no file is not sent, so it is left alone. The request is gzipped (`gzipBody.ts`).
+  list with no file is not sent, so it is left alone. The files are read and the request gzipped in a
+  worker (`services/collectionWorker.ts`), and the panel is a chunk of its own (`loadImportPanel.ts`).
+  The umadump watch's Review opens it already filled ("The umadump watch" below).
   umadump is linked as a community tool the site does not make.
 - **The Veterans tab** (`VeteransTab.tsx`): tiles (`VeteranList.tsx`) and the open veteran's
   card (`VeteranCard.tsx`). **Which one is open is `?veteran=<id>`** (CM Runs' win rates link
@@ -4026,7 +4028,8 @@ the team.
 ## The umadump watch (`services/umadumpWatch/`)
 
 One folder watch for every `/app` page (Chrome and Edge, File System Access API). A feature is a
-*reader*: which files it wants and what to do with them. Team Trials and CM Runs are the two.
+*reader*: which files it wants and what to do with them. Team Trials, CM Runs and the Collection are
+the three.
 
 - **`UmadumpWatchProvider` mounts once in `AppShell`, behind the loading gate, and draws nothing.**
   It opens `watchStore.ts` for the signed-in account and loads `WatchRunner` (the lock, the timer,
@@ -4044,9 +4047,25 @@ One folder watch for every `/app` page (Chrome and Edge, File System Access API)
 - **Switches and options are the record's** (`switchReader`, `setOption`), the same in every tab.
   Turning a reader on starts it over, so files that came while it was off were "there before".
 - **Adding a reader** is a key in `READER_KEYS`, a component in `WatchRunner`'s `READERS`, who may use
-  it in `openReaders.ts` and its name in the panel. `reader.ts` is the contract, with how the
-  Collection fits it. The watch owns opening a file once, half-written files, retries, a change held
+  it in `openReaders.ts` and its name in the panel. `reader.ts` is the contract, with how the three
+  fit it. The watch owns opening a file once, half-written files, retries, a change held
   back, the error notice and stopping (`pollFolder.ts`); a reader never re-implements those.
+- **The Collection asks first, unless the player turns that off** (`CollectionReader.tsx`; "Ask first"
+  under its switch). On: one notice and one waiting line, "3 new veterans, 1 gone", whose Review opens
+  the page's own import preview filled from the folder (`ImportPanel`, `fromFolder`); nothing is
+  written before its Save. Off: saved without ever asking, at most once every five minutes.
+  - What differs is `utils/gameImport/collectionDiff.ts`, the API's import rules foreseen. Contents
+    already told of or saved are known by a key kept in the watch's record (`CollectionMarks`), with
+    the veterans the last review left unticked, so a rewrite or a reload is no news.
+  - **An import replaces the whole list, so a file that is empty, half written or unknown to the site
+    is never saved.** That guard is `read(file, as)` in `collectionWork.ts`; keep it for any new path.
+  - The uma file names no game account, so umas are sent along with the support cards, which do.
+- **A game file is parsed, compared and packed in a worker, never on the page**
+  (`services/collectionWorker.ts`, the watch and the import panel alike). The page makes the requests
+  and hands the answers over unread, so the token stays with `authToken.ts`. A reader with a large
+  file uses the contract's `parse`.
+- **The Collection's files are asked for by name** (`collectionFolderOf`), never by listing the picked
+  folder: it may be `C:\Windows\System32`.
 - **It must cost the page nothing** (owner, 2026-12-22): no request and no code beyond the row for
   someone not watching, no React render on a look that finds nothing new (`UmadumpWatch.test.tsx`),
   no unchanged file opened twice, and no main-thread task over 50 ms with the processor slowed 4x.
