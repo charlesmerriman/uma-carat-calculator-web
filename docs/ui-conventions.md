@@ -2509,10 +2509,13 @@ reader with no switch gets no bar.
   slot, or her "Same uma, stronger" slot), which becomes the same slot; a Goal that held her
   nowhere, or an empty one, is left as it is. The plan she ran is kept and, held by no slot,
   sits on the race's bench.
-- **Train next reads the Current lineup, always**, and sizes a gap by Team Rank and nothing
-  more (`utils/teamTrialsTrainNext.ts`): each race's weakest place against the average of the
-  player's fifteen best evaluations. A place within 1,500 of that average is no
-  gap. It names no strategy (the race page's business; the team, 2026-12-18: too cluttered). The
+- **Train next reads the Current lineup, always**, and judges a place by match averages first
+  (`trainPlaces` in `utils/teamTrialsTrainNext.ts`; the team, 2026-12-21, until when it read Team
+  Rank and nothing more). A veteran with five or more stored matches in the race is judged by her
+  average, the five lowest on the team, two of one race allowed; her card lists the skills that
+  fire in under half her matches. The places with no such average come after, by Team Rank: each
+  race's weakest of them against the average of the player's fifteen best evaluations, none within
+  1,500 of it. It names no strategy (the race page's business; the team, 2026-12-18: too cluttered). The
   umas listed are the catalogue's, never a pick from the player's bench: A or better in ONE of
   the race's two letters, the player's switch, kept by the tab's Global filter (out, or due
   within six months, to start), one outfit per character and nobody already on the team.

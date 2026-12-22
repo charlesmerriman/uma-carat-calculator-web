@@ -575,6 +575,8 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-gap__pts, .g-gap__level { display: flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1.1; }
 .g-gap__pts b, .g-gap__level b { font-size: 1.3rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-gap__pts small, .g-gap__level small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
+/* The skills under an averaged card's head: the body's own gap spaces them. */
+.g-gap__sub { margin-top: 0; }
 /* Over the cards: the band, then the level and the Show filter together on the right. */
 .g-gap__head { margin: 0 0 0.8rem; }
 .g-gap__level { margin-left: auto; }

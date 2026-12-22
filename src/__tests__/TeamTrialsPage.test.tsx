@@ -879,7 +879,7 @@ describe("Train next", () => {
 		show()
 		const tab = await screen.findByRole("tab", { name: "Train next" })
 		// Every race has an empty place: five gaps.
-		expect(tab).toHaveTextContent("5 weak slots")
+		await waitFor(() => expect(tab).toHaveTextContent("5 slots"))
 		fireEvent.click(tab)
 		expect(screen.getByRole("heading", { name: "Weakest slots" })).toBeInTheDocument()
 		// The level is (20,000 + 16,000) / 2 = 18,000, said once above the cards.
