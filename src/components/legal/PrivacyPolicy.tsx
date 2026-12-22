@@ -177,6 +177,12 @@ export const PrivacyPolicy: React.FC = () => {
 						and pressing Stop deletes them.
 					</p>
 					<p className={paragraph}>
+						If you look up a veteran by Partner ID, our server asks the game&apos;s servers for
+						her. We send them the ID and nothing about you. If you add her, we store what the
+						game says about her on your account. She may be another player&apos;s, so her
+						trainer&apos;s name, account ids and note on her are removed before she is saved.
+					</p>
+					<p className={paragraph}>
 						If you&apos;re signed in, the notification bell keeps a list of the comments left
 						on your posts and the replies to your comments: which comment it was, and whether
 						you&apos;ve opened the bell since. It doesn&apos;t keep a copy of the comment. The bell
