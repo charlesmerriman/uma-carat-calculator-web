@@ -443,6 +443,26 @@ describe("Ask first off", () => {
 		expect(keysSent(0)).toEqual([1])
 	})
 
+	it("doesn't bring back a veteran unticked in an import by hand", async () => {
+		write(VETERANS, [row(1), row(2)])
+		keep({ ...auto, collection: { unticked: [7], told: {}, saved: {}, sentAt: 0 } })
+		show("/app/collection")
+		await landed(() => expect(sent).toHaveLength(1))
+		expect(keysSent(0)).toEqual([1, 2])
+		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
+		const region = await screen.findByRole("region", { name: "Import from the game" })
+		fireEvent.change(region.querySelector("input[type=file]") as HTMLInputElement, { target: { files: [files[0]] } })
+		// Newest first: she is number 2.
+		fireEvent.click((await within(region).findAllByRole("checkbox"))[0])
+		fireEvent.click(within(region).getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(marks().unticked).toEqual([7, 2]))
+		expect(keysSent(1)).toEqual([1])
+		later = 6 * 60_000
+		write(VETERANS, [row(1), row(2), row(3)])
+		await landed(() => expect(sent).toHaveLength(3))
+		expect(keysSent(2)).toEqual([1, 3])
+	})
+
 	it("leaves an uma set by hand since the last save alone while the file says the same", async () => {
 		write(UMAS, [umaRow(100601)])
 		keep(auto)

@@ -22,9 +22,10 @@
  * an account keeps.
  *
  * FILLED FROM THE FOLDER (`fromFolder`): the umadump watch's "Review" opens the
- * same preview on the watched folder's three files. Two things differ: a veteran
- * left unticked in the last review starts unticked, and Save remembers the ones
- * left out (services/umadumpWatch/watchStore.ts, `noteImport`).
+ * same preview on the watched folder's three files, where a veteran left unticked
+ * in the last import starts unticked. While the watch is on, Save remembers the
+ * ones left out, whichever way the files came: a save by itself must not bring
+ * them back (services/umadumpWatch/watchStore.ts, `noteImport`).
  *
  * The three files are parsed, and the request packed, in a worker: the veteran
  * file is megabytes (services/collectionWorker.ts).
@@ -180,7 +181,7 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 				const unticked = read.veterans.veterans.map((veteran) => veteran.import_key).filter((key) => !ticked.has(key))
 				const outcome = await saveVeterans.mutateAsync((await work.packVeterans(unticked)) as PackedBody)
 				collection = outcome.veterans
-				noteImport(ticked, read.review ? { unticked, saved: { veterans: read.veterans.key } } : null)
+				noteImport({ ticked, unticked, saved: read.review ? { veterans: read.veterans.key } : undefined })
 				tellTabs({ kind: "saved", keys: [trainedUmaKeys.all] })
 				const parts = [
 					outcome.created && `${outcome.created} added`,
@@ -193,7 +194,7 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 			if ((read.umas || read.supportCards) && work) {
 				// Only the lists with a file: a list left out is not replaced.
 				const outcome = await saveRoster.mutateAsync((await work.packRoster()) as PackedBody)
-				if (read.review) noteImport(ticked, { saved: { umas: read.umas?.key, support_cards: read.supportCards?.key } })
+				if (read.review) noteImport({ saved: { umas: read.umas?.key, support_cards: read.supportCards?.key } })
 				tellTabs({ kind: "saved", keys: [rosterKeys.all] })
 				for (const [label, counts] of [
 					["Umas", outcome.umas],

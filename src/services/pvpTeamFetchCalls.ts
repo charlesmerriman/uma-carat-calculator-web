@@ -21,16 +21,16 @@ const jsonHeaders = (): HeadersInit => ({
 
 let cataloguePromise: Promise<PvpCatalogue> | null = null
 
-/**
- * GET /pvp-catalogue, once per tab. Every picker shares the one promise, so
- * opening a second picker (or the drawer, later) costs nothing. A failure is
- * forgotten, so the next picker to open tries again.
- */
 /** The catalogue as it arrives: the Collection's worker parses it off the page (services/collectionWorker.ts). */
 export function pvpCatalogueFetch(): Promise<Response> {
 	return fetch(`${API_URL}/pvp-catalogue`, { method: "GET" })
 }
 
+/**
+ * GET /pvp-catalogue, once per tab. Every picker shares the one promise, so
+ * opening a second picker (or the drawer, later) costs nothing. A failure is
+ * forgotten, so the next picker to open tries again.
+ */
 export function loadPvpCatalogue(): Promise<PvpCatalogue> {
 	if (!cataloguePromise) {
 		cataloguePromise = pvpCatalogueFetch()

@@ -4056,7 +4056,7 @@ the three.
   written before its Save. Off: saved without ever asking, at most once every five minutes.
   - What differs is `utils/gameImport/collectionDiff.ts`, the API's import rules foreseen. Contents
     already told of or saved are known by a key kept in the watch's record (`CollectionMarks`), with
-    the veterans the last review left unticked, so a rewrite or a reload is no news.
+    the veterans an import left unticked (a review or one by hand), so a rewrite or a reload is no news.
   - **An import replaces the whole list, so a file that is empty, half written or unknown to the site
     is never saved.** That guard is `read(file, as)` in `collectionWork.ts`; keep it for any new path.
   - The uma file names no game account, so umas are sent along with the support cards, which do.

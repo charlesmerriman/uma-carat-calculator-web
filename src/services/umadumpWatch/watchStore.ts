@@ -61,7 +61,7 @@ export type WatchOptions = Partial<Record<ReaderKey, ReaderOptions>>
 
 /** What the Collection's reader remembers on the device, whichever tab watches. */
 export interface CollectionMarks {
-	/** The veterans (`import_key`) left unticked in the last review: no news, and left out of a save by itself. */
+	/** The veterans (`import_key`) left unticked in an import: no news, and left out of a save by itself. */
 	unticked: number[]
 	/** By file, the contents last told of, and last saved (collectionDiff.ts, `contentKey`). */
 	told: Partial<Record<ExportKind, string>>
@@ -273,14 +273,15 @@ export function markCollection(next: (marks: CollectionMarks) => CollectionMarks
 }
 
 /**
- * The import panel saved. Whoever is ticked is no longer left out. From the
- * watch's review, those left unticked are, and `saved` is what it held.
+ * The import panel saved. Whoever was left unticked stays left out until ticked
+ * again; one the files didn't hold keeps the answer she had (a hand import may
+ * be of an older file). `saved` is what the watch's own review held.
  */
-export function noteImport(ticked: ReadonlySet<number>, review: { unticked?: number[]; saved: CollectionMarks["saved"] } | null): void {
+export function noteImport({ ticked, unticked = [], saved }: { ticked?: ReadonlySet<number>; unticked?: number[]; saved?: CollectionMarks["saved"] }): void {
 	markCollection((marks) => ({
 		...marks,
-		unticked: review?.unticked ?? marks.unticked.filter((key) => !ticked.has(key)),
-		saved: { ...marks.saved, ...review?.saved },
+		unticked: [...new Set([...marks.unticked.filter((key) => !ticked?.has(key)), ...unticked])],
+		saved: { ...marks.saved, ...saved },
 	}))
 }
 
