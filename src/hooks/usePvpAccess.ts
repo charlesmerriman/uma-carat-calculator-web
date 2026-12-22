@@ -43,6 +43,21 @@ export function guideForSupporters(event: RaceEvent): boolean {
 	return event.guide_visibility === "supporters"
 }
 
+/** The early-access card's sentence for a guide that is finished. */
+export const EARLY_ACCESS_TEXT = "Our Patreon supporters read this guide first. Some guides are free for everyone."
+
+/**
+ * What the early-access card says about `event`'s guide. One its editors
+ * marked under construction says so (the team, 2026-12-22), so nobody becomes
+ * a supporter for a guide and then finds it unfinished. The event list
+ * carries the flag, since a locked guide is never fetched.
+ */
+export function earlyAccessText(event: RaceEvent): string {
+	return event.guide_under_construction
+		? "This guide is currently being updated. Become a Patreon supporter to get early access. Select guides are also available for free."
+		: EARLY_ACCESS_TEXT
+}
+
 /**
  * Whether a guide may start as a copy of the event's site guide: only while
  * that guide is Public (the owner, 2026-12-01). A posted guide is public, so a

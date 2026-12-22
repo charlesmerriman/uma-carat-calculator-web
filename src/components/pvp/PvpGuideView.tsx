@@ -832,7 +832,7 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 					<div className="flex items-center gap-2 px-3 py-2">
 						<Construction className="h-4 w-4 shrink-0 text-staging" aria-hidden="true" />
 						<p>
-							<span className="font-semibold">Under construction.</span> This guide is still being updated for this event, so some picks may change.
+							<span className="font-semibold">Under construction.</span> The guide for this event is still being updated, so some recommendations are subject to change.
 						</p>
 					</div>
 				</div>

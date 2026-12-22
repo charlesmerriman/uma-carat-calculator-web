@@ -3,7 +3,9 @@ import { renderHook } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import {
+	EARLY_ACCESS_TEXT,
 	canStartFromSiteGuide,
+	earlyAccessText,
 	guideForSupporters,
 	guideOpenToEveryone,
 	nearestFreeGuideEvent,
@@ -60,6 +62,13 @@ describe("what each guide's setting holds back (guide-visibility-plan-2.md)", ()
 
 	it("starts a community guide from the site's guide only while it is Public", () => {
 		expect(all.map(canStartFromSiteGuide)).toEqual([false, false, true, true])
+	})
+
+	it("says a guide is being updated only when its editors marked it so", () => {
+		expect(earlyAccessText({ ...supporters, guide_under_construction: true })).toMatch(/^This guide is currently being updated\./)
+		expect(earlyAccessText({ ...supporters, guide_under_construction: false })).toBe(EARLY_ACCESS_TEXT)
+		// An older API leaves the flag out: today's words.
+		expect(earlyAccessText(supporters)).toBe(EARLY_ACCESS_TEXT)
 	})
 
 	it("links the card to the nearest Public guide, or nowhere", () => {
