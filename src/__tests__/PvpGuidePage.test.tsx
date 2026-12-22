@@ -258,7 +258,7 @@ describe("PvpGuidePage", () => {
 		renderPage()
 		expect(screen.getByRole("heading", { name: "Leo Cup" })).toBeInTheDocument()
 		expect(screen.getByRole("heading", { name: CARD })).toBeInTheDocument()
-		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
+		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide (Beta)" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
 	})
 
 	it("shows the card in place of a Supporters guide, under the community guides switch, and fetches no guide", () => {
@@ -268,13 +268,27 @@ describe("PvpGuidePage", () => {
 		renderPage("/app/pvp?event=cm-11")
 		expect(screen.getByRole("heading", { name: CARD })).toBeInTheDocument()
 		expect(screen.getByText(/Our Patreon supporters read this guide first/)).toBeInTheDocument()
-		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
+		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide (Beta)" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
 		expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
 		expect(screen.getByRole("link", { name: /Support us on Patreon/ })).toHaveAttribute("href", expect.stringContaining("patreon.com"))
 		const whose = screen.getByRole("group", { name: "Whose guide" })
 		expect(within(whose).getByRole("button", { name: "Site guide" })).toHaveAttribute("aria-pressed", "true")
 		// The switch comes first, the card under it.
 		expect(whose.compareDocumentPosition(screen.getByRole("heading", { name: CARD })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+		expect(guideCalls()).toEqual([])
+	})
+
+	it("says on the card that a locked guide is under construction, from the event list alone", () => {
+		access.value = "locked"
+		events = [OLD, NEXT, { ...SUPPORTERS, guide_under_construction: true }]
+		respond(200, { count: 0, sort: "top", has_more: false, results: [] })
+		renderPage("/app/pvp?event=cm-11")
+		expect(screen.getByRole("heading", { name: CARD })).toBeInTheDocument()
+		expect(
+			screen.getByText("This guide is currently being updated. Become a Patreon supporter to get early access. Select guides are also available for free.")
+		).toBeInTheDocument()
+		expect(screen.queryByText(/Our Patreon supporters read this guide first/)).not.toBeInTheDocument()
+		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide (Beta)" })).toBeInTheDocument()
 		expect(guideCalls()).toEqual([])
 	})
 
@@ -367,7 +381,9 @@ describe("PvpGuidePage", () => {
 		respond(200, { ...GUIDE, under_construction: true })
 		renderPage()
 		await screen.findByText("Recommended stats")
-		expect(screen.getByText("Under construction.").closest("[role=status]")).toHaveTextContent(/This guide is still being updated/)
+		expect(screen.getByText("Under construction.").closest("[role=status]")).toHaveTextContent(
+			"Under construction. The guide for this event is still being updated, so some recommendations are subject to change."
+		)
 	})
 
 	it("shows no construction banner on a finished guide", async () => {

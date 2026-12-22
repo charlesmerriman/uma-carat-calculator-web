@@ -115,7 +115,7 @@ import {
 import { PvpGuideView } from "./PvpGuideView"
 import { PvpEarlyAccess } from "./PvpEarlyAccess"
 import { PVP_BAND, PVP_BAND_ROW, PVP_TABS_SLOT, setPvpTabsSlot, useTeamTrialsOpen } from "./pvpTabs"
-import { guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
+import { earlyAccessText, guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
 import { SupportTile, UmaTile } from "./PvpTiles"
 import { TeamBuilder } from "./TeamBuilder"
 import { loadRunsView } from "./loadRunsView"
@@ -533,7 +533,11 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 									    the event's new cards show under the switch. `locked` from
 									    the API covers a payload older than the setting. */}
 									{(guideLocked || guideState.status === "locked") && (
-										<PvpEarlyAccess pending={false} freeEvent={locked ? nearestFreeGuideEvent(events, now) : null} />
+										<PvpEarlyAccess
+											pending={false}
+											freeEvent={locked ? nearestFreeGuideEvent(events, now) : null}
+											text={earlyAccessText(event)}
+										/>
 									)}
 									{guideState.status === "loading" && (
 										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">

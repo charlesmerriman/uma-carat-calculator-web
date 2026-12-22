@@ -1363,7 +1363,9 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   page but for one panel: on Recommendations, with the site's guide chosen and
   `guideForSupporters(event)`, the Site guide / Community guides switch is drawn and
   `PvpEarlyAccess` under it (a link to the nearest Public guide, `nearestFreeGuideEvent`, sign
-  in, Patreon, or "link your Patreon on your account page"), and that guide is never fetched.
+  in, Patreon, or "link your Patreon on your account page"), and that guide is never fetched. A
+  guide marked under construction says so on the card (`earlyAccessText`), from the event list's
+  `guide_under_construction`: nobody should pledge for a guide and find it unfinished.
   Every event is listed, My team, CM Runs (an account still) and the Gallery are open, a bare
   `/app/pvp` lands where it does for a supporter, and the team window and the navbar's Team
   button wait only for the account (`TeamDrawerProvider`'s `available`). The API refuses a
