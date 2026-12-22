@@ -148,9 +148,9 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 								<th>Week of</th>
 								<th>Class</th>
 								<th className="num">Best match</th>
-								<th className="wide" style={{ width: "12%" }} />
+								<th className="wide g-log__bar" />
 								<th className="num">Races won</th>
-								<th className="wide num">Matches logged</th>
+								<th className="wide num g-log__count">Matches logged</th>
 								<th>Top runner in it</th>
 								<th>Week ended</th>
 								<th>
@@ -188,11 +188,11 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 												<b>{formatPoints(week.best_score)}</b>
 											</b>
 										</td>
-										<td className="wide">
+										<td className="wide g-log__bar">
 											<Gauge percent={(week.best_score / best) * 100} />
 										</td>
 										<td className="num">{week.races_won != null ? `${week.races_won} of ${RACES_PER_MATCH}` : BLANK}</td>
-										<td className="wide num">{week.matches}</td>
+										<td className="wide num g-log__count">{week.matches}</td>
 										<td>
 											{top ? (
 												<span className="g-runner">
@@ -253,7 +253,7 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 										stored.map((match, at) => {
 											const played = matchPlayedText(new Date(match.played_at).getTime())
 											// One cell per header, in the header's order, with the same `wide`
-											// cells, so a narrow screen hides the same columns here as above.
+											// cells (and their names), so a narrow card hides the same columns here as above.
 											return (
 												<tr key={match.id} className="g-log__match" data-last={at === stored.length - 1 ? "" : undefined}>
 													<td>{played}</td>
@@ -261,11 +261,11 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 													<td className="num">
 														<b>{formatPoints(match.score)}</b>
 													</td>
-													<td className="wide" />
+													<td className="wide g-log__bar" />
 													<td className="num">
 														{match.races_won} of {RACES_PER_MATCH}
 													</td>
-													<td className="wide" />
+													<td className="wide g-log__count" />
 													<td />
 													<td />
 													<td className="num">

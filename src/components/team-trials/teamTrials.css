@@ -266,8 +266,18 @@
 .g-head__tools { padding: 0.35rem 0.75rem 0.45rem 0; }
 .g-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; }
 
-/* ---------- The stage: the room, the Team Rank, the five Aces over their columns ---------- */
-.g-stage { position: relative; height: 21.5rem; overflow: hidden; }
+/* ---------- The stage: the room, the Team Rank, the five Aces over their columns ----------
+   Top to bottom, and nothing overlaps at any width (the team, 2026-12-21): the title bar and the
+   buttons, then the Team Rank's figure and its line, then the match averages pill, then the Aces.
+   - The title bar ends 2.75rem down and the buttons at most 2.85rem (2.45rem on a phone).
+   - The figure always starts below the buttons, so no pair of them can meet however long either
+     gets. The Current lineup's big emblem stands beside the title bar, up to the stage's top; under
+     900px the title bar reaches it, so there the whole row goes below the bar, as the Goal's
+     two emblems do at every width.
+   - The stage is tall enough that the whole row, ribbons included, ends above the Aces' heads. Their art
+     grows with the stage, so the Goal takes another 1rem from 1040px; and they stand 0.8rem higher over
+     the "Lineup filled" note (below), so the stage is that much taller with it open. */
+.g-stage { position: relative; height: 23.5rem; overflow: hidden; }
 .g-stage__room { position: absolute; inset: -6px; background: #f6e8c8 url("/team-trials/room.svg") center / cover no-repeat; filter: blur(1.6px); }
 .g-stage .g-titlebar { position: absolute; left: 0; top: 0; z-index: 6; }
 .g-stage__tools { position: absolute; right: 0.75rem; top: 0.45rem; z-index: 6; }
@@ -276,7 +286,7 @@
 .g-emblem { position: relative; display: block; width: 9.6rem; aspect-ratio: 1; flex: none; margin: -0.6rem 0; filter: drop-shadow(0 3px 2px rgba(120, 70, 0, 0.3)); }
 .g-emblem__frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .g-emblem__icon { position: absolute; left: 16%; top: 33%; width: 68%; height: 34%; }
-.g-rank__fig { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+.g-rank__fig { display: flex; flex-direction: column; align-items: flex-start; align-self: flex-start; gap: 0.2rem; margin-top: 2.6rem; }
 .g-num {
 	font-weight: 1000; font-size: 2.9rem; line-height: 1; letter-spacing: 0.01em; font-variant-numeric: tabular-nums;
 	color: var(--num); -webkit-text-stroke: 7px var(--tt-surface, #fff); paint-order: stroke fill;
@@ -285,15 +295,19 @@
 .g-rank__next { display: flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--tt-card, #fff); box-shadow: 0 2px 0 rgba(122, 68, 22, 0.22); font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .g-rank__next .g-gauge { width: 5.5rem; }
 .g-to { width: 0; height: 0; border: 1.15rem solid transparent; border-left: 1.9rem solid #45c21a; border-right: 0; filter: drop-shadow(0 0 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 1px rgba(40, 90, 0, 0.35)); }
-/* The three buttons end where the Team Rank figure's digits start. The stage grows by what the emblem
-   row moves down, so the figure stays as far above the Aces as it was. (Narrower, the buttons are
-   smaller; the Goal's emblems already sit lower.) */
-@media (min-width: 1100px) {
-	.g-stage:not([data-goal], .g-pic__stage) { height: 22rem; }
-	.g-stage:not([data-goal], .g-pic__stage) .g-ranks { top: 1.1rem; }
+.g-stage[data-goal] { height: 24rem; }
+.g-stage[data-goal] .g-ranks { top: 3.6rem; }
+.g-stage[data-goal] .g-rank__fig { align-self: auto; margin-top: 0; }
+@media (max-width: 899px) {
+	.g-ranks { top: 3.4rem; }
+	.g-rank__fig { align-self: auto; margin-top: 0; }
 }
-.g-stage[data-goal] { height: 23.5rem; }
-.g-stage[data-goal] .g-ranks { top: 3.1rem; }
+@media (min-width: 768px) {
+	.g-stage:has(+ .g-note) { height: 24.3rem; }
+}
+@media (min-width: 1040px) {
+	.g-stage[data-goal] { height: 25rem; }
+}
 .g-stage[data-goal] .g-emblem { width: 7.2rem; }
 .g-stage[data-goal] .g-num { font-size: 2.3rem; }
 .g-stage[data-goal] .g-rank__next .g-gauge { width: 3.2rem; }
@@ -310,6 +324,13 @@
 	mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%);
 	filter: drop-shadow(0 6px 5px rgba(90, 55, 10, 0.3));
 	transform-origin: 50% 100%; transition: transform 0.18s;
+}
+/* The art is cropped at its top edge, straight through most ears and hats: a short fade softens that
+   cut. A button's Ace only: the shared picture's stand in a <span> and keep the art's own edge. */
+.g-aces button img {
+	-webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 7%);
+	mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 7%);
+	-webkit-mask-composite: source-in; mask-composite: intersect;
 }
 .g-aces button:hover img { transform: scale(1.04); }
 @media (prefers-reduced-motion: no-preference) {
@@ -595,11 +616,29 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-log__head div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .g-log .g-fig b { font-size: 1.15rem; }
 .g-log .g-table td .g-gauge { min-width: 6rem; }
-/* Nine columns in at most 1054px. With the shared 0.75rem beside every cell, a long runner name pushed the
-   delete buttons out of the card. Tighter cells keep "Kitasan Black (New Year)" on one line; a longer
-   name wraps before the table grows. */
+/* No sideways scroll from 768px up (the team, 2026-12-21). With every cell on one line and 0.75rem beside
+   it, the nine columns needed 1,070 to 1,180px, by the uma's name, and the card stops growing at 1,052px,
+   so it scrolled at every width. Now the cells are tighter and a long name wraps (never an ellipsis: the
+   brackets at its end say which outfit). As the card narrows the bar goes first (it only draws the figure
+   beside it), then the cells close up again, then the match count goes, as on a phone. The steps ask the
+   card's width, not the viewport's, so a scrollbar can't tip it over. A phone keeps its sideways scroll. */
 .g-log .g-table th, .g-log .g-table td { padding-inline: 0.5rem; }
 .g-log .g-runner b { white-space: normal; }
+.g-log__bar { width: 10%; }
+@media (min-width: 768px) {
+	.g-log .g-runner b { overflow: visible; overflow-wrap: anywhere; }
+	@container (max-width: 1000px) {
+		.g-log__bar { display: none; }
+	}
+	@container (max-width: 940px) {
+		.g-log .g-table th, .g-log .g-table td { padding-inline: 0.4rem; }
+		.g-log .g-fig b { font-size: 1rem; }
+		.g-log .g-table thead th { white-space: normal; }
+	}
+	@container (max-width: 800px) {
+		.g-log__count { display: none; }
+	}
+}
 /* Each week is its own row group (WeeklyLog.tsx: its row, its note, its matches), striped by week
    rather than by row, so a week's note line wears its week's colour. */
 .g-log .g-table tbody tr:nth-child(even) { background: none; }
@@ -608,10 +647,6 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
    scrolls sideways on a phone, so the box is held to the width in view (the scroller is the
    container), never the table's full width. */
 .g-log .g-scroll { container-type: inline-size; }
-/* A tablet's card has no room for all nine: the bar and the match count go, as they do on a phone. */
-@container (max-width: 60rem) {
-	.g-log .g-table .wide { display: none; }
-}
 .g-log__noterow td { padding-top: 0; }
 .g-log__noteline { display: flex; align-items: flex-start; gap: 0.6rem; max-width: calc(100cqi - 1.5rem); }
 .g-log__noteline > span { padding-top: 0.45rem; font-size: 0.78rem; font-weight: 900; color: var(--ink-2); }
@@ -804,6 +839,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pic.g-pic .g-pic__stage { height: 17.25rem; }
 .g-pic.g-pic .g-pic__stage[data-bare] { height: 13.5rem; }
 .g-pic.g-pic .g-ranks { top: 0.6rem; gap: 1.1rem; }
+.g-pic.g-pic .g-rank__fig { align-self: auto; margin-top: 0; }
 .g-pic.g-pic .g-emblem { width: 7.6rem; margin: -0.6rem 0; }
 .g-pic.g-pic .g-rank__next { gap: 0.45rem; padding: 0.15rem 0.6rem; font-size: 0.74rem; }
 .g-pic.g-pic .g-pic__board { gap: 0.45rem; margin-top: -1.2rem; padding: 0 0.75rem 0.75rem; }
@@ -876,15 +912,23 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-titlebar h1 { font-size: 1rem; }
 	.g-i { width: 1.5rem; height: 1.5rem; }
 	.g-btn--sm { min-height: 1.9rem; padding: 0.1rem 0.55rem; font-size: 0.76rem; }
-	.g-stage__tools { right: 0.4rem; top: 0.35rem; gap: 0.3rem; }
+	/* The title bar's slant and the buttons share one line of a 392px stage: a shorter slant and tighter buttons keep them apart. */
+	.g-stage .g-titlebar { padding: 0 1.1rem 0 0.7rem; gap: 0.4rem; clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%); }
+	.g-stage__tools { right: 0.3rem; top: 0.35rem; gap: 0.2rem; }
+	.g-stage__tools .g-btn--sm { padding-inline: 0.4rem; }
+	/* Under 393px there isn't room for the icons beside the words as well. */
+	@media (max-width: 392px) {
+		.g-stage__tools .g-btn:not(:last-child) svg { display: none; }
+	}
 	.g-head__tools { padding: 0.3rem 0.4rem 0.35rem 0; gap: 0.3rem; }
-	.g-stage { height: 13.4rem; }
-	.g-ranks { top: 2.5rem; gap: 0.3rem; }
+	/* The Aces' art is 27.6% of the screen's width here, so the stage grows with it: their heads stay just
+	   under the averages pill from a phone to 767px. */
+	.g-stage, .g-stage[data-goal] { height: max(13.8rem, calc(7rem + 27.6vw)); }
+	.g-ranks { top: 2.9rem; gap: 0.3rem; }
 	.g-emblem, .g-stage[data-goal] .g-emblem { width: 5.2rem; margin: -0.3rem 0; }
 	.g-stage[data-goal] .g-emblem { width: 4.4rem; }
 	.g-num { font-size: 1.9rem; -webkit-text-stroke-width: 5px; }
-	.g-stage[data-goal] { height: 13.4rem; }
-	.g-stage[data-goal] .g-ranks { top: 2.5rem; }
+	.g-stage[data-goal] .g-ranks { top: 2.9rem; }
 	.g-stage[data-goal] .g-num { font-size: 1.25rem; -webkit-text-stroke-width: 4px; }
 	.g-rank__next { padding: 0.05rem 0.4rem; font-size: 0.62rem; gap: 0.3rem; }
 	.g-rank__next .g-gauge { width: 3rem; height: 0.5rem; }
@@ -1021,16 +1065,16 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-colsum > span { position: relative; white-space: nowrap; }
 .g-colsum > span::before { content: ""; position: absolute; left: -0.1em; right: -0.1em; top: 0.02em; border-top: 2px solid var(--num); border-radius: 2px; }
 /* Out of the flow, so the emblem and its figure stay where they are: beside the Team Rank line on a wide
-   screen (clear of the Aces' ears), under it below 1100px. */
+   screen (clear of the Aces' ears), under it below 1000px. */
 .g-rank__fig { position: relative; }
 .g-rank__avg { position: absolute; left: calc(100% + 0.5rem); bottom: 0; display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--tt-card, #f2fbdd); border: 1.5px solid var(--tt-green, #9bd44a); box-shadow: 0 2px 0 rgba(122, 68, 22, 0.18); font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .g-rank__avg svg { width: 0.95rem; height: 0.95rem; color: var(--tt-green, #4f9f08); stroke-width: 2.6; }
 .g-rank__avg b { font-size: 0.95rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 /* The Goal sets two emblems side by side with an arrow between, and the pill (on the Goal's emblem, the
-   right one) would run off the stage beside it, so on the Goal it hangs under the line below 980px. */
+   right one) would run off the stage beside it, so on the Goal it hangs under the line below 1020px. */
 .g-stage[data-goal] .g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
 /* The Aces grow with the stage, and from about 1036px the tallest of them reach up under the line: at
-   1440 the pill covered the top 20px of the fourth Ace's head. So from 980px the pill leaves the figure:
+   1440 the pill covered the top 20px of the fourth Ace's head. So from 1020px the pill leaves the figure:
    with the figure no longer positioned, the pill's box is the row of emblems (.g-ranks, the stage's full
    width), its right edge lines up with the buttons above and its bottom sits on the row's middle line,
    which is the figure's own middle, since the row centres it. That puts it beside the big number, above
@@ -1041,18 +1085,18 @@ label.g-btn, label.g-link { cursor: pointer; }
    right when the Goal's own "to" line is empty (the top rank, 15px) or the Now side's is long ("9,000 to
    UD9", 5px). With all three the one-line pill overlapped the number up to about 1115px and was 1.3px
    clear of it at 1440.
-   The switch is at 980px, where the two spots are about equally clear: at 979px under the line the pill
-   is 14.5px above the Aces, and at 980px the stacked pill is 12.6px from the number's drawn edge in that
-   worst case, growing half a pixel per pixel of width. */
-@media (min-width: 980px) {
+   The switch is at 1020px, where both spots are clear in that worst case, with or without a scrollbar
+   taking 15px of the stage: at 1019px the pill under the line is 4.6px above the Aces, and at 1020px
+   the stacked one is 11px from the number's drawn edge, 3.7px with the scrollbar. */
+@media (min-width: 1020px) {
 	.g-stage[data-goal] .g-rank__fig { position: static; }
 	.g-stage[data-goal] .g-rank__avg { left: auto; right: 0.4rem; top: auto; bottom: 50%; margin-top: 0; }
 }
-/* The stacked form, beside the number from 980px and under the line from 768 to 899px. Hung from the
+/* The stacked form, beside the number from 1020px and under the line from 768 to 899px. Hung from the
    figure's left edge on a narrow tablet, the one-line pill ran up to 15px off the stage's right edge at
    768px (a seven-digit sum and an empty Goal "to" line). From 900px the one-line pill has 50px or more
    to spare there, and under the line it keeps the Aces 11px further off than the taller stacked one. */
-@media (min-width: 768px) and (max-width: 899px), (min-width: 980px) {
+@media (min-width: 768px) and (max-width: 899px), (min-width: 1020px) {
 	.g-stage[data-goal] .g-rank__avg { display: grid; grid-template-columns: auto auto; gap: 0 0.4rem; padding: 0.2rem 0.8rem 0.25rem 0.6rem; line-height: 1.1; }
 	.g-stage[data-goal] .g-rank__avg svg { grid-row: 1 / 3; }
 	.g-stage[data-goal] .g-rank__avg small, .g-stage[data-goal] .g-rank__avg b { grid-column: 2; }
@@ -1067,7 +1111,11 @@ label.g-btn, label.g-link { cursor: pointer; }
 	/* The 1099px block above centres the foot; the receipt keeps its total on the averages' edge. */
 	.g-col__foot[data-sum] { justify-content: space-between; }
 	.g-col__foot b.g-colsum { margin-left: auto; }
-	/* Too narrow to sit beside the Team Rank line: it hangs under it. */
+}
+/* Too narrow to sit beside the Team Rank line: it hangs under it. From 1000px, not later: the Aces grow with
+   the stage, and by 1099px their ears were 3px under a pill hung there (over it with the "Lineup filled"
+   note open, which stands them higher). */
+@media (max-width: 999px) {
 	.g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
 }
 @media (min-width: 768px) and (max-width: 1099px) {
@@ -1108,11 +1156,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 
 /* ---------- The stage's tools at tablet widths ----------
    Between 768 and 1099px the three buttons at full size and with their long labels ("Read a match file",
-   "Match averages", "Share picture", about 470px with the gaps) reach left over the centred Team Rank
-   emblem: at 800px they covered its "TEAM RANK" lettering, the switch on or off. Here they take the
-   phone's smaller form and the first two their short labels ("Match file", "Averages"), about 340px, so
-   at 768px their left edge stays some 60px right of the emblem. They still pass over the figure beside
-   it, but above it: the smaller buttons end about 2.4rem down and the figure's digits start lower. */
+   "Match averages", "Share picture", about 470px with the gaps) reach left over the Current lineup's
+   emblem, which stands beside them from 900px. Here they take the phone's smaller form and the first two
+   their short labels ("Match file", "Averages"), about 340px, which clears it. The figure, always lower
+   than the buttons, is clear of them at any length (see "The stage"). */
 @media (min-width: 768px) and (max-width: 1099px) {
 	.g-stage__tools { right: 0.4rem; top: 0.3rem; gap: 0.3rem; }
 	.g-stage__tools .g-btn--sm { min-height: 1.9rem; padding: 0.1rem 0.55rem; font-size: 0.76rem; }
