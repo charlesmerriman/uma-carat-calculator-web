@@ -27,7 +27,10 @@ import {
 	PAGE_CONTAINER, REVERSED_VALUES, SHARED_WHERE_KEY, SHARED_WHERE_VALUES, countLine, sortByValue, sortList, umaColourLookup, values,
 	type SharedWhere,
 } from "../../utils/encyclopedia"
+import { useListAddress } from "../../hooks/useListAddress"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
+import { SKILL_ADDRESS } from "../../utils/encyclopediaFilters"
+import { MATCH_OPTIONS, choiceTokens, pickTokens } from "../../utils/listFilters"
 import {
 	COLOUR_FILTERS, DOES_TAGS, RACE_TAGS, SKILL_PARAM, SKILL_TYPE_WORDS, STYLE_TAGS, TYPE_FILTERS, UMATL_URL, WHEN_TAGS, WHERE_FILTERS,
 	filterSkills, parseSkillParam, pickedParents, skillHref, subTypePicks, toggleSubTypePick, toggleTypePick,
@@ -43,12 +46,6 @@ const SKILL_SORT_OPTIONS: { value: SkillSortOrder; label: string }[] = [
 ]
 
 const PAGE = 60
-
-// "Match": a skill must carry every picked condition and effect, or any one is enough (the team's list, item 2).
-const MATCH_OPTIONS: { value: TagMatch; label: string }[] = [
-	{ value: "all", label: "All of them" },
-	{ value: "any", label: "Any of them" },
-]
 
 /**
  * Each colour's dot on its filter chip, the hue its rows wear down their left
@@ -70,6 +67,8 @@ const COLOUR_OPTIONS = COLOUR_FILTERS.map((option) => ({ ...option, dot: COLOUR_
 const TYPE_OPTIONS = TYPE_FILTERS.filter(({ value }) => value !== "all" && value !== "unique")
 // Every value the Type filter can hold: the chips and their sub-types' chips.
 const TYPE_VALUES = TYPE_OPTIONS.flatMap(({ value, subs }) => [value, ...(subs ?? []).map((sub) => sub.value)])
+// The same as tokens: a sub-type says its type too ("Stat boost: Speed").
+const TYPE_WORDS = TYPE_VALUES.map((value) => ({ value, label: SKILL_TYPE_WORDS[value] }))
 
 /**
  * Part of the Encyclopedia, open to everyone since 2026-11-18. The route is
@@ -89,6 +88,7 @@ export const SkillsPage = () => {
 }
 
 const SkillsPageBody = () => {
+	useListAddress(SKILL_ADDRESS)
 	const list = useSkillListState()
 	// Remembered for the tab, so a trip to a skill's page and back keeps them (useRememberedFilter).
 	const [query, setQuery] = useRememberedFilter<string>("skills:query", "")
@@ -106,11 +106,16 @@ const SkillsPageBody = () => {
 	const [does, setDoes] = useRememberedPicks<SkillTag>("skills:does", values(DOES_TAGS))
 	const [match, setMatch] = useRememberedFilter<TagMatch>("skills:match", "all", values(MATCH_OPTIONS))
 	const tagPicks = useMemo(() => [...when, ...race, ...style, ...does], [when, race, style, does])
-	// Whether those rows are open. Kept outside the "skills:" scope, so opening
-	// them isn't a filter for Reset to clear; open whenever one is set, so a
-	// remembered pick never hides behind a closed button.
-	const [openFlag, setOpen] = useRememberedFilter<string>("skills-panel:conditions", "0", REVERSED_VALUES)
-	const conditionsOpen = openFlag === "1" || tagPicks.length > 0
+	const tokens = [
+		...pickTokens({ filter: "colour", options: COLOUR_FILTERS, picks: colours, onChange: setColours }),
+		...pickTokens({ filter: "type", options: TYPE_WORDS, picks: types, onChange: setTypes }),
+		...pickTokens({ filter: "when", options: WHEN_TAGS, picks: when, onChange: setWhen }),
+		...pickTokens({ filter: "race", options: RACE_TAGS, picks: race, onChange: setRace }),
+		...pickTokens({ filter: "style", options: STYLE_TAGS, picks: style, onChange: setStyle }),
+		// "Speed" is a type too, and away from its row the two would read the same.
+		...pickTokens({ filter: "does", options: DOES_TAGS, picks: does, onChange: setDoes, word: (label) => `Does: ${label}` }),
+		...choiceTokens({ filter: "where", options: WHERE_FILTERS, value: where, none: "all", onChange: setWhere }),
+	]
 	// Every setting that changes which rows the list holds and in what order.
 	const filterKey = `${query}|${colours.join()}|${where}|${types.join()}|${tagPicks.join()}|${match}|${sort}|${reversed}`
 	// Back on the list with the filters it was left with, it draws as many rows
@@ -173,86 +178,61 @@ const SkillsPageBody = () => {
 	return (
 		<div className={PAGE_CONTAINER}>
 			<Toolbar
-				pinned
 				scope="skills"
 				search={<SearchBox label="Search skills" placeholder="Search by skill, uma or ID..." value={query} onChange={setQuery} />}
 				count={list.status === "ready" && <Count>{countLine(rows.length, "skill", "skills")}</Count>}
-				settings={<Chips label="Where" options={WHERE_FILTERS} value={where} onChange={setWhere} />}
-			>
-				{/* American spelling on screen (the team, 2026-11-13); the code keeps "colour". */}
-				<PickChips label="Color" options={COLOUR_OPTIONS} picks={colours} onChange={setColours} />
-				{/* The Type chips are the types; each picked type with sub-types (the
-				    greens, the debuffs) opens a row of its own under them. */}
-				<PickChips
-					label="Type"
-					options={TYPE_OPTIONS}
-					picks={pickedParents(types).map((option) => option.value)}
-					onChange={setTypes}
-					onToggle={(parent) => setTypes(toggleTypePick(types, parent))}
-				/>
-				{pickedParents(types).filter((parent) => parent.subs).map((parent) => {
-					const subs = subTypePicks(types, parent.value)
-					return (
-						<div key={parent.value} role="group" aria-label={parent.label} className="enc-filter">
-							<span className="enc-filter__label" aria-hidden="true">{parent.label}</span>
-							<div className="enc-filter__chips">
-								<button
-									type="button"
-									className="enc-chip"
-									aria-pressed={subs.length === 0}
-									onClick={() => setTypes(toggleSubTypePick(types, parent.value, parent.value))}
-								>
-									All
-								</button>
-								{(parent.subs ?? []).map((sub) => (
-									<button
-										key={sub.value}
-										type="button"
-										className="enc-chip"
-										aria-pressed={subs.includes(sub.value)}
-										onClick={() => setTypes(toggleSubTypePick(types, parent.value, sub.value))}
-									>
-										{sub.label}
-									</button>
-								))}
-							</div>
-						</div>
-					)
-				})}
-				{/* When it fires, the race it asks for and what it does: folded away until
-				    asked for, since most visits only search (the team's list, item 2). */}
-				<div role="group" aria-label="Conditions and effects" className="enc-filter">
-					<span className="enc-filter__label" aria-hidden="true">More</span>
-					<div className="enc-filter__chips">
-						<button
-							type="button"
-							className="enc-chip"
-							aria-expanded={conditionsOpen}
-							// Can't fold while a pick is set: the picks would still filter, out of sight.
-							disabled={tagPicks.length > 0}
-							onClick={() => setOpen(conditionsOpen ? "0" : "1")}
-						>
-							{conditionsOpen ? "Hide conditions and effects" : "Show conditions and effects"}
-						</button>
-					</div>
-				</div>
-				{conditionsOpen && (
+				tokens={tokens}
+				// Folded until asked for on every screen: most visits only search (the team's list, item 2).
+				startOpen={false}
+				quick={
 					<>
-						<PickChips label="When" options={WHEN_TAGS} picks={when} onChange={setWhen} />
+						{/* American spelling on screen (the team, 2026-11-13); the code keeps "colour". */}
+						<PickChips label="Color" options={COLOUR_OPTIONS} picks={colours} onChange={setColours} />
+						<Chips label="Where" options={WHERE_FILTERS} value={where} onChange={setWhere} />
+						{/* The Type chips are the types; each picked type with sub-types (the
+						    greens, the debuffs) opens a row of its own under them. */}
+						<PickChips
+							label="Type"
+							wide
+							options={TYPE_OPTIONS}
+							picks={pickedParents(types).map((option) => option.value)}
+							onChange={setTypes}
+							onToggle={(parent) => setTypes(toggleTypePick(types, parent))}
+						/>
+						{pickedParents(types).filter((parent) => parent.subs).map((parent) => (
+							<PickChips
+								key={parent.value}
+								label={parent.label}
+								wide
+								options={parent.subs ?? []}
+								picks={subTypePicks(types, parent.value)}
+								// Only its "All" calls this: the type whole again.
+								onChange={() => setTypes(toggleSubTypePick(types, parent.value, parent.value))}
+								onToggle={(sub) => setTypes(toggleSubTypePick(types, parent.value, sub))}
+							/>
+						))}
+					</>
+				}
+				// When it fires, the race it asks for and what it does (the team's list, item 2).
+				more={
+					<>
+						<PickChips label="When" wide options={WHEN_TAGS} picks={when} onChange={setWhen} />
 						<PickChips label="Race" options={RACE_TAGS} picks={race} onChange={setRace} />
 						<PickChips label="Strategy" options={STYLE_TAGS} picks={style} onChange={setStyle} />
-						<PickChips label="Does" options={DOES_TAGS} picks={does} onChange={setDoes} />
+						<PickChips label="Does" wide options={DOES_TAGS} picks={does} onChange={setDoes} />
 						<Chips label="Match" options={MATCH_OPTIONS} value={match} onChange={setMatch} />
 					</>
-				)}
-				<SortControl
-					options={SKILL_SORT_OPTIONS}
-					value={sort}
-					onChange={setSort}
-					reversed={reversed}
-					onReverse={() => setReversed(reversed ? "0" : "1")}
-				/>
-			</Toolbar>
+				}
+				sort={
+					<SortControl
+						options={SKILL_SORT_OPTIONS}
+						value={sort}
+						onChange={setSort}
+						reversed={reversed}
+						onReverse={() => setReversed(reversed ? "0" : "1")}
+					/>
+				}
+			/>
 
 			{list.status === "loading" ? (
 				<div role="status" aria-label="Loading skills" className="enc-skills enc-skills--plates">
@@ -302,7 +282,7 @@ const SkillsPageBody = () => {
 				names and descriptions are{" "}
 				<a href={UMATL_URL} target="_blank" rel="noreferrer">UmaTL</a>
 				's fan translation, shown until global has its own. A part shown as code is one we haven't confirmed the
-				meaning of yet. Under conditions, a strategy, distance or surface finds the skills that ask for it.
+				meaning of yet. Picking a strategy, distance or surface finds the skills that ask for it.
 			</p>
 		</div>
 	)

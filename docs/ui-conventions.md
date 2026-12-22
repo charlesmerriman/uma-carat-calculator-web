@@ -2945,26 +2945,46 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   `.kind-pill`, `.apt-letter`, `.grade-pill`. Every colour is a theme token, except the game's
   own (aptitude letters, race grades, rarity, a gold / evolved / unique skill), which are fixed
   fills with dark ink so they read the same on every theme.
-- **The filter bar** (`listFilters.tsx`: `Toolbar`,
-  `SearchBox`, `Count`, `Chips`, `PickChips`, `SortControl`, `GradeSelect`): one card, each
-  filter a small caps label and its chips. On the three lists (`pinned`, 2026-11-25) its first
-  line, the search and the count, is a bar that stays under the screen's bar while the list
-  scrolls (`.enc-finder`), with a Filters button: at the top it folds the filters in the page
-  (remembered for the tab), scrolled down it drops the same filters over the list. The group is
-  named by `aria-label`, and the visible label is `aria-hidden`. Its look is the team's (board
-  "Encyclopedia Filter Changes", 2026-11-17):
+- **The filters** (`listFilters.tsx`: `Toolbar` and its parts; the matching is
+  `utils/listFilters.ts`, a list's own facts `utils/encyclopediaFilters.ts`). Two parts, since
+  2026-12-22: a **bar** (search, the Filters button with how many are on, Reset, the count) that
+  stays under the screen's bar while the list scrolls (`.enc-finder`), and a **card** under it
+  with the filters most visits want always there (`quick`), the rest behind the Filters button
+  (`more`), Sort, then a token for every active choice. `more` starts open from 40rem on the
+  uma and card lists, folded on a phone and on the Skills list, and is remembered per list for
+  the tab. Scrolled down, the button drops the whole card over the list instead; Escape closes
+  it. A group is named by `aria-label`, and its visible label is `aria-hidden`. The look is the
+  team's (board "Encyclopedia Filter Changes", 2026-11-17):
   - **One grid** (`.enc-filters`, each row a subgrid), so every row's chips start at one left
-    edge; on a phone (under 480px) the label sits above its chips. Chips wrap, never scroll.
+    edge; two such columns from 64rem, with `wide` for a row whose chips outgrow a half or that
+    appears under another (a type's sub-types), so nothing is shoved sideways. On a phone (under
+    480px) the label sits above its chips. Chips wrap, never scroll.
+  - **Several picks in one filter mean any of them, several filters all of them.** An entry
+    that can hold several values at once (a card's effects, an uma's growth, a skill's
+    conditions) gets the reader's choice (`MatchChips`, "All of them" first): most cards have
+    most effects, so "any" would narrow nothing. An uma must pass every picked aptitude, each
+    at its own "at least" grade, set on its token ("Turf A and Dirt C").
+  - **Every active choice is a token** (`FilterTokens`, built by `pickTokens` and
+    `choiceTokens`), so a folded filter never narrows the list unannounced.
   - **Where and Collection are settings every list shares** (`SHARED_WHERE_KEY`,
-    `SHARED_OWNED_KEY` in `utils/encyclopedia.ts`), drawn first in the bar above a dashed "Set
-    once for every list" rule. They live outside a list's scope, so its Reset leaves them. Only
-    skills have "Coming to global"; an uma or card list reads it as JP only (`listWhere`).
-  - **Most filters take several picks** (`PickChips`, remembered by `useRememberedPicks` as one
-    comma-separated key): its first chip is "All", pressed while nothing is picked, and any pick
-    passes. The uma list's aptitudes are the exception: each picked column gets its own "at
-    least" grade under the row, and an uma must pass them all ("Turf A and Dirt C").
+    `SHARED_OWNED_KEY` in `utils/encyclopedia.ts`). They live outside a list's scope, so its
+    Reset leaves them. Only skills have "Coming to global"; an uma or card list reads it as JP
+    only (`listWhere`).
+  - **The deeper filters**: a card's effects (`GET /encyclopedia/card-effects`, at max limit
+    break with the unique's known part, `effectsGiven`; fetched once the row is on show, an
+    effect sorts or filters the list), its gold skills' kinds (`gold_types`) and an uma's
+    growth (`growth`), both from `/pvp-catalogue`, and the year of the Global release, estimates
+    included (`releaseYear`, the headings' own reading). A row whose data the API doesn't send
+    is not drawn.
+  - **The address is a copy of the filters** (`hooks/useListAddress.ts`, `utils/listAddress.ts`,
+    one spec per list in `encyclopediaFilters.ts`): `/app/cards?type=speed,wit&rarity=3`. The
+    session stays the store (see "What survives a page change"). An address that names no filter
+    leaves the tab's own; one that names any is the whole list. Changes replace the entry, so
+    Back leaves the list. Collection and "My limit break" are never in it. **A new filter needs
+    its line in the spec**, or a link loses it; never name one `skill`, `focus` or `campaign`.
   - **A card type's chip is its icon** (`utils/cardTypeIcons.ts`, the frame overlay's corner
-    cut out), grey until picked; a rarity chip lights up in its metal; the aptitude rows' chips
+    cut out) and a growth's the game's stat icon, always in colour (greyed out, they read as
+    switched off; 2026-12-22), ringed when picked; a rarity chip lights up in its metal; the aptitude rows' chips
     share one width so Distance and Style line up, with "Med." / "Dist." on a narrow screen.
   - **Sort is a menu and a reverse button** (`SortControl`) that says which way the list runs
     ("Newest first"). Reversing flips the comparison only: whatever a sort can't place (JP only,
@@ -3005,9 +3025,9 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   type by prefix. Several types may be picked: a type is picked whole (its own key) or narrowed
   (its sub-types' keys, never both), and each picked type with sub-types gets a row of its own
   under Type (`toggleTypePick`, `toggleSubTypePick`).
-  The grouping and its evidence are the API's (`skill_types.py`). "Show conditions and effects"
-  opens five more rows (When, Race, Strategy, Does, and Match: all or any), read from the API's
-  tags (`skill_tags.py`); it can't fold while one of them is set.
+  The grouping and its evidence are the API's (`skill_types.py`). Its Filters button opens five
+  more rows (When, Race, Strategy, Does, and Match: all or any), read from the API's
+  tags (`skill_tags.py`).
 - **Loading is a skeleton** (`PageSkeleton`, `GridSkeleton`, `.enc-skeleton`), and "nothing
   matched" or "didn't load" is `EmptyNote`, a dashed box.
 
@@ -3404,7 +3424,8 @@ Until a reload, on purpose: a reload is the quick way back to the defaults (the 
 panels (per banner, in both layouts), a planner band's "Show N more", the projection settings, a
 campaign card, and a few PvP guide panels. The team pickers keep their filters the same way. The
 Encyclopedia's list filters are the exception: `hooks/useRememberedFilter.ts` keeps them in
-`sessionStorage`, so they last as long as the tab, reloads included.
+`sessionStorage`, so they last as long as the tab, reloads included, with a copy in the address
+(`hooks/useListAddress.ts`) so a list can be linked to.
 `hooks/useScrollReset.ts` keeps each page's scroll: a link back to a page restores its place,
 unless the link names something else on it (another event, `?focus=`), which starts fresh. A
 restore retries for about a second and a half while the page lays out, and any reader input ends it.
