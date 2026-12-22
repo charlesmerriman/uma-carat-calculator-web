@@ -77,9 +77,11 @@ export function usePickerFilters({ pool, entries, cards, loading = false, arrive
 		[pool, picks, offer, dates, effectData, owned]
 	)
 
+	// False once it is known that no aptitude is coming: the rows and sorts would read nothing.
+	const hasAptitudes = loading || entries.some((entry) => entry.apt !== null)
 	const sorts = useMemo(
-		() => pickerSorts(pool, { recommended: recommended.size > 0, effects: !effects.isError }),
-		[pool, recommended, effects.isError]
+		() => pickerSorts(pool, { recommended: recommended.size > 0, effects: !effects.isError, aptitudes: hasAptitudes }),
+		[pool, recommended, effects.isError, hasAptitudes]
 	)
 	const first: PickerSort = recommended.size > 0 ? "recommended" : arrivesBy
 	// A remembered sort this opening doesn't have ("Recommended" with no guide) falls to the first order.
@@ -108,8 +110,7 @@ export function usePickerFilters({ pool, entries, cards, loading = false, arrive
 	const filtering = tokens.length > 0 || (pool === "support" && (picks.types.length > 0 || picks.rarities.length > 0))
 	return {
 		pool, picks, change, offer, passes, order, fact, sorts, sort, effectType, tokens, folded, filtering, open, fixedRarity,
-		/** False once it is known that no aptitude is coming: the rows would filter to nothing. */
-		hasAptitudes: loading || entries.some((entry) => entry.apt !== null),
+		hasAptitudes,
 		hasEffects: !effects.isError,
 		showsOwned: owned !== null,
 		setOpen: (next: boolean) => save({ ...memory, open: next }),

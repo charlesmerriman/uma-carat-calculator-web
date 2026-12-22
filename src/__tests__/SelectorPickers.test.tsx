@@ -117,6 +117,7 @@ describe("a selector ticket's picker", () => {
 		await waitFor(() => expect(screen.queryByRole("group", { name: "Distance" })).toBeNull())
 		fireEvent.click(screen.getByRole("button", { name: "Filters" }))
 		expect(screen.queryByRole("group", { name: "Growth" })).toBeNull()
+		expect(screen.queryByRole("option", { name: "Mile" })).toBeNull()
 		sortBy("name")
 		expect(tiles()).toEqual(["Gold Ship", "Maruzensky", "Oguri Cap"])
 	})

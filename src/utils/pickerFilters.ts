@@ -113,15 +113,15 @@ export function entryPasses(
 
 const NO_APT = Object.fromEntries(APTITUDE_KEYS.map((key) => [key, null])) as Record<AptitudeKey, null>
 
-/** The Sort menu: "Recommended" only when the open guide has picks. */
-export function pickerSorts(pool: PickerPool, { recommended, effects }: { recommended: boolean; effects: boolean }): { value: PickerSort; label: string; group?: string }[] {
+/** The Sort menu: "Recommended" only when the open guide has picks, an effect or an aptitude only when there is one to read. */
+export function pickerSorts(pool: PickerPool, { recommended, effects, aptitudes }: { recommended: boolean; effects: boolean; aptitudes: boolean }): { value: PickerSort; label: string; group?: string }[] {
 	return [
 		...(recommended ? [{ value: "recommended" as const, label: "Recommended" }] : []),
 		{ value: "name", label: "Name" },
 		{ value: "release", label: "Release date" },
 		...(pool === "support"
 			? (effects ? [{ value: "effect" as const, label: "By effect" }] : [])
-			: APTITUDE_KEYS.map((key) => ({ value: `apt_${key}` as const, label: aptitudeLabel(key), group: "Aptitude" }))),
+			: (aptitudes ? APTITUDE_KEYS.map((key) => ({ value: `apt_${key}` as const, label: aptitudeLabel(key), group: "Aptitude" })) : [])),
 	]
 }
 

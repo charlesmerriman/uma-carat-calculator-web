@@ -103,9 +103,10 @@ describe("sortEntries", () => {
 describe("the menu and the tokens", () => {
 	it("offers Recommended only with picks, and an effect only for cards that have them", () => {
 		const values = (...args: Parameters<typeof pickerSorts>) => pickerSorts(...args).map((option) => option.value)
-		expect(values("support", { recommended: true, effects: true })).toEqual(["recommended", "name", "release", "effect"])
-		expect(values("support", { recommended: false, effects: false })).toEqual(["name", "release"])
-		expect(values("uma", { recommended: false, effects: true })).toContain("apt_mile")
+		expect(values("support", { recommended: true, effects: true, aptitudes: false })).toEqual(["recommended", "name", "release", "effect"])
+		expect(values("support", { recommended: false, effects: false, aptitudes: false })).toEqual(["name", "release"])
+		expect(values("uma", { recommended: false, effects: true, aptitudes: true })).toContain("apt_mile")
+		expect(values("uma", { recommended: false, effects: true, aptitudes: false })).toEqual(["name", "release"])
 	})
 
 	it("counts only what is behind the Filters button", () => {
