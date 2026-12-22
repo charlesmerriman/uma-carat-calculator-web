@@ -1439,9 +1439,11 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
 - **The header renders from the calculator payload**, guide or not (`EventHeader`, a hero since
   the 2026-12-15 restyle), and stays LIGHT (owner, 2026-10-13: boxed grids, then pills, both read
   as congested): the "Champions Meeting 20" kicker over the cup name (the page's `h1`) with the
-  loaded guide's scenario beside it, the dates and links, and the course as four pairs, unboxed
+  loaded guide's scenario beside it (its logo and name; the word "Scenario" is for screen readers
+  only), the dates and links, and the course as four pairs, unboxed
   (`announcedCoursePairs`, the Timeline card's too: see "Course pairs"). The art is on the right
-  with the countdown on it, on top when narrow. Under them the schedule is a rail (`.pvp-rail`, a
+  with the countdown on it. When narrow it is on top, whole at 16:9 whatever the width: a height
+  cap there crops the title and the conditions printed on it. Under them the schedule is a rail (`.pvp-rail`, a
   list when narrow): the start date plus the eight `*_hours` calculation constants
   (`milestones`), passed steps filled, the next one ringed. A null LoH offset hides that step.
 - **Course pairs (owner, 2026-10-29).** Wherever the site shows a race's course (the PvP

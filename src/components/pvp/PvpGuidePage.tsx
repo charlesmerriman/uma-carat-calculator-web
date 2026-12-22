@@ -929,7 +929,8 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 						<h1 id="pvp-event-name" className="pvp-hero__name">{title}</h1>
 						{scenario && (
 							<p className="pvp-hero__scenario">
-								<small>Scenario</small>
+								{/* The logo and the name say it on screen; a screen reader still gets the word. */}
+								<span className="sr-only">Scenario: </span>
 								{scenario.image && <img src={scenario.image} alt="" loading="lazy" decoding="async" />}
 								<span className="min-w-0">{scenario.name}</span>
 							</p>
