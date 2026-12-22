@@ -1,0 +1,63 @@
+import { useState } from "react"
+import type { SelectorPlan } from "../../../hooks/useSelectorPlanner"
+import { useAccount } from "../../../services/AuthContext"
+import type { BannerSupport, BannerUma } from "../../../types"
+import { shareFileName } from "../../../utils/shareFileName"
+import { ShareOption, SharePictureButton } from "../../share/SharePictureButton"
+import { SelectorsPicture } from "./SelectorsPicture"
+
+/**
+ * "Share picture" on the Selectors page: the planned selectors and packs as a
+ * picture (SelectorsPicture), through the same panel as the pull plan's.
+ *
+ * Both options start off, every time: who planned this and what it adds up to
+ * are the player's to show.
+ */
+export function ShareSelectorsButton({ plan, umaBannerData, supportBannerData, planName }: {
+	plan: SelectorPlan
+	umaBannerData: BannerUma[]
+	supportBannerData: BannerSupport[]
+	/** The open plan's name when these purchases are its own, for the file's
+	 *  name; null when they are the account's or a guest's. */
+	planName: string | null
+}) {
+	const { account } = useAccount()
+	const name = account?.display_name.trim() || null
+	const avatar = account?.avatar_url ?? null
+	const [showName, setShowName] = useState(false)
+	const [showDollarTotals, setShowDollarTotals] = useState(false)
+
+	return (
+		<SharePictureButton
+			buttonClassName="flex h-8 items-center gap-1.5 rounded-md border border-gray-600 px-2 text-sm font-medium text-gray-300 transition hover:border-gray-400 hover:bg-gray-800 hover:text-gray-100"
+			blurb="A picture of your selectors and packs, to post anywhere."
+			shareTitle="My Uma Musume selectors and packs"
+			filename={(stamp) => shareFileName("uma-selectors", [showName ? name : null, planName], stamp)}
+			optionsKey={`${showName && !!name}|${showDollarTotals}`}
+			options={
+				<>
+					{name && (
+						<ShareOption checked={showName} onChange={setShowName}>
+							{avatar ? "Show my name and picture" : "Show my name"} ({name})
+						</ShareOption>
+					)}
+					<ShareOption checked={showDollarTotals} onChange={setShowDollarTotals}>
+						Show dollar totals
+					</ShareOption>
+				</>
+			}
+			picture={(now) => (
+				<SelectorsPicture
+					plan={plan}
+					umaBannerData={umaBannerData}
+					supportBannerData={supportBannerData}
+					ownerName={showName ? name : null}
+					ownerPicture={showName ? avatar : null}
+					ownerPictureLayers={showName ? account?.avatar_layers ?? null : null}
+					showDollarTotals={showDollarTotals}
+					now={now}
+				/>
+			)}
+		/>
+	)
+}

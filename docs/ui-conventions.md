@@ -903,8 +903,9 @@ decks, Rankings (`rankings/kit/CardArt`), shared plan rows and Community plans.*
 Encyclopedia and its hover cards, a skill's page, the Team Trials planner and Admin mode's
 library draw it too. Banner and
 story event cards reach it through `utils/cardFrame.ts` from `/calculator-data`'s
-`image_borderless` and `card_type` (api #311). Still the bordered `image`: search, and **the
-share picture** (`BannerArt`'s `large`), which inlines every image, the frame's SVG layers
+`image_borderless` and `card_type` (api #311). The Selectors page's share picture draws
+`FramedCard` too. Still the bordered `image`: search, and **the pull plan's share
+picture** (`BannerArt`'s `large`), which inlines every image, the frame's SVG layers
 included, until its iPhone export is settled (board, "Plan Images Export").
 
 - **The layers**: the API's `image_borderless` (the game's own texture, no frame, no type
@@ -1218,7 +1219,7 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
 
 The site's brand mark is **text, not an image**. `components/Wordmark.tsx` renders
 "Uma Carat Calculator" everywhere the old logo PNG appeared — navbar, sign-in card, OAuth
-callback card, and since then the three share pictures. Change the brand text or its styling
+callback card, and since then the four share pictures. Change the brand text or its styling
 there and all of them update together.
 
 It is set in **Outfit**, installed as `@fontsource-variable/outfit` and imported in
@@ -3273,6 +3274,8 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   ticket column with its strip of card tiles, and the per-campaign / cumulative footer.
   Below `lg` a card starts folded to one line (name, dates, totals), except the first one and
   a deep link's; what the reader opened or hid is remembered per campaign until a reload.
+- **`share/`** — "Share picture", at the right end of the title row, hidden while nothing is
+  planned. See "Share picture" below.
 - **`SelectorTargetPicker.tsx`** — the single-card picker for a selector ticket,
   filtered by that ticket's JP cutoff. **The tile is the whole control**; see below.
   The pick is load-bearing, not decoration: a purchased selector pays for a reserved
@@ -4206,19 +4209,19 @@ and a skill with no game id (so no page) shows in the palette. A new page goes i
 Outside `/app` the banners come through `readCalculatorCatalogue`, the navbar's prefetch,
 so going on to the calculator costs no second request.
 
-## Share picture (`carat-calculator/share/`, `pvp/share/`)
+## Share picture (`carat-calculator/share/`, `pvp/share/`, `selectors/share/`)
 
 "Share picture" turns the pull plan, or a PvP team on My team, into a PNG: Copy, Share
 (the device's share sheet) and Download, each offered only where the browser can do it.
 Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
 
-- **One panel, two pictures.** `components/share/SharePictureButton.tsx` owns the button,
+- **One panel, every picture.** `components/share/SharePictureButton.tsx` owns the button,
   the portalled panel, the drawing and the three actions; `SharePlanButton` and
   `ShareTeamButton` each pass their picture, their checkboxes (`ShareOption`), an
   `optionsKey` that changes whenever the picture would, and a file name
   (`utils/shareFileName.ts`: the plan's or team's name, the player's only when shown, and
-  the minute, so two pictures never share a name). A third picture
-  is a third wrapper, never a copy of the panel.
+  the minute, so two pictures never share a name). A new picture
+  is another wrapper, never a copy of the panel.
 
 - **The third is a Team Trials lineup** (`team-trials/share/ShareLineupButton.tsx`,
   `LineupPicture.tsx`): the same frame, and inside it one card in the game's look (the
@@ -4245,6 +4248,18 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   picture (a phone's picture lost its names), so that block pins each one back: a picture
   made on a phone is pixel for pixel the desktop's.
 
+- **The fourth is the Selectors page's** (`selectors/share/ShareSelectorsButton.tsx`,
+  `SelectorsPicture.tsx`, 2026-12-22): the plan's frame, then one card per campaign that has
+  anything planned, in date order. A campaign's selectors are the page's own tiles on ONE row
+  (the art, the price tag top left through `formatTicketPrice`, the name under it), its packs a
+  line of text, then the carats it brings. Every total is `useSelectorPlanner`'s, and a pick is
+  judged by the selector's own cutoff as the page's tile does, so the two can't disagree. "Show
+  my name" and "Show dollar totals" are both off by default; the second is the campaigns' and
+  the plan's totals only, since a price tag is the ticket's name. The file carries the plan's name
+  only when the purchases are that plan's own (separate resources). A campaign's card is
+  anything from a line of packs to a row of art, so two columns start by HEIGHT, not by count
+  (`selectorsPictureLayout.ts`): change a tile's size and its figures there change too.
+
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads
   there: the totals as headline tiles (pulls, free and paid carats spent, and the
@@ -4262,7 +4277,7 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   glow layer is fixed to the viewport and never reaches an off-screen node; Dark, which has
   no glow, gets a soft bloom of its own accent. `.share-picture-track` is the racecourse
   in the corner: its straight runs between the wordmark and the tiles, so re-check it
-  when a header moves. All three pictures (plan, team, Team Trials lineup) wear the
+  when a header moves. All four pictures (plan, team, Team Trials lineup, selectors) wear the
   pair.
 - **Its numbers come from `utils/bannerRowFigures.ts`**, the same helper `BannerRow` reads
   (the "Passed" gate, the carats floored to tens, the stat boxes), and its art from

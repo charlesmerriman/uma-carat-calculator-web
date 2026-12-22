@@ -23,3 +23,11 @@ export function formatUsd(amount: number): string {
 	if (!Number.isFinite(amount)) return "$0"
 	return USD.format(amount)
 }
+
+/**
+ * A selector ticket's price tag, on its tile and on the share picture. "Free"
+ * rather than "$0": the ticket is free, not priced at nothing.
+ */
+export function formatTicketPrice(usdCost: number): string {
+	return usdCost > 0 ? formatUsd(usdCost) : "Free"
+}

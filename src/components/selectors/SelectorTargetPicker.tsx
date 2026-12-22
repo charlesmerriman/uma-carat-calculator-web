@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { ImagePlus, Pencil, Search, X } from "lucide-react"
 import { useEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
-import { formatUsd } from "../../utils/formatCurrency"
+import { formatTicketPrice } from "../../utils/formatCurrency"
 import type { EligibleCard } from "../../hooks/useEligibleCardCatalogue"
 import type {
 	AnniversaryEventProduct,
@@ -115,8 +115,6 @@ export const SelectorTargetPicker = ({
 	// one ticket in one strip — squeezing five cards to fit the row is the thing
 	// this layout exists to avoid. They wrap instead.
 	const tileWidthClass = isUma ? "w-32" : "w-24"
-	// "Free" rather than "$0" — the ticket is free, not priced at nothing.
-	const priceLabel = product.usd_cost > 0 ? formatUsd(product.usd_cost) : "Free"
 	const poolNoun = isUma ? "an uma" : "a support card"
 	const label = selected
 		? `${product.name}: ${selected.label}. Choose a different card.`
@@ -163,7 +161,7 @@ export const SelectorTargetPicker = ({
 					    its own line: the tiles sit in the same order as the checkbox
 					    column beside them, so this is a confirmation, not the label. */}
 					<span className="pointer-events-none absolute left-0 top-0 z-10 rounded-tl-[4px] rounded-br-md bg-gray-950/85 px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-gray-200">
-						{priceLabel}
+						{formatTicketPrice(product.usd_cost)}
 					</span>
 
 					{/* The "this is a button" cue for anyone who cannot hover. Only

@@ -13,6 +13,8 @@ import { formatUsd } from "../../utils/formatCurrency"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { FloatingBackToTop } from "../BackToTop"
 import { CampaignCard } from "./CampaignCard"
+import { ShareSelectorsButton } from "./share/ShareSelectorsButton"
+import { campaignsWithPurchases } from "./share/selectorsPictureLayout"
 import type { PlannedProduct } from "../../hooks/useSelectorPlanner"
 import type { UserPlannedPurchase } from "../../types"
 
@@ -161,10 +163,21 @@ export const Selectors = () => {
 			<div ref={topRef} aria-hidden="true" />
 			<header className="flex flex-col gap-3">
 				<div>
-					<h1 className="font-display flex items-center gap-2 text-xl font-bold text-brand">
-						<Sparkles className="h-5 w-5 shrink-0" />
-						Selectors &amp; Purchases
-					</h1>
+					<div className="flex items-center justify-between gap-3">
+						<h1 className="font-display flex items-center gap-2 text-xl font-bold text-brand">
+							<Sparkles className="h-5 w-5 shrink-0" />
+							Selectors &amp; Purchases
+						</h1>
+						{/* Nothing planned, nothing to draw. */}
+						{campaignsWithPurchases(plan.campaigns).length > 0 && (
+							<ShareSelectorsButton
+								plan={plan}
+								umaBannerData={umaBannerData}
+								supportBannerData={supportBannerData}
+								planName={purchasesBelongToPlan ? openPlan.name : null}
+							/>
+						)}
+					</div>
 					<p className="mt-1 text-sm text-gray-400">
 						Plan what you'd spend at each anniversary. Prices are for reference
 						only. Nothing here buys anything.
