@@ -42,6 +42,7 @@ export function detailToCardSkill(detail: SkillDetailData): PvpSkillRef {
 	return {
 		...rowToCardSkill(detail),
 		description: detail.description,
+		total_cost: detail.total_cost,
 		versions: versions.map((version) => ({
 			id: version.id,
 			name: version.name,

@@ -99,6 +99,8 @@ export interface UnlockCondition {
 }
 
 export interface SkillDetailData extends Omit<SkillListRow, "pair"> {
+	/** `cost` plus every weaker version under it, as on PvpSkillRef; null when there is none. Absent from an older API. */
+	total_cost?: number | null
 	/** The colours of the ONE character the skill belongs to, [main, sub]; null for anyone's skill. Absent from an older API. */
 	colours?: [string, string] | null
 	pair?: SkillRef | null
