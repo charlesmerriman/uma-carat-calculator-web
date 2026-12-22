@@ -178,6 +178,22 @@ describe("the watch's rules", () => {
 		}
 	)
 
+	it("goes on for the others when a reader switched off mid-save throws a 401", async () => {
+		const { folder } = folderOf([file("a.json")])
+		const { reader, take } = makeReader()
+		const poll = makePoll({ folder, memory, report, onGrantLost, onUnauthorized })
+		take.mockImplementationOnce(async () => {
+			poll.setReader("teamTrials", null)
+			throw new HttpError(401, "That run wasn't saved.")
+		})
+		poll.setReader("teamTrials", reader)
+		stop = poll.start()
+		await vi.advanceTimersByTimeAsync(0)
+		expect(take).toHaveBeenCalledTimes(1)
+		expect(onUnauthorized).not.toHaveBeenCalled()
+		expect(toast.error).not.toHaveBeenCalled()
+	})
+
 	it("stops for a 401 without a notice, and settles nothing", async () => {
 		const { folder } = folderOf([file("a.json")])
 		const { reader, take } = makeReader()

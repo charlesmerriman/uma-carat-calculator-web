@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, useLocation } from "react-router-dom"
 import { toast } from "sonner"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { ChampionsMeeting } from "../types"
@@ -68,6 +68,7 @@ const { UmadumpPanelSlot } = await import("../components/umadump/UmadumpPanelSlo
 const { UmadumpButton } = await import("../components/umadump/UmadumpButton")
 const { closeUmadumpPanel } = await import("../services/umadumpWatch/panelStore")
 const { UmadumpWatchProvider } = await import("../services/umadumpWatch/UmadumpWatchProvider")
+const { watchSnapshot } = await import("../services/umadumpWatch/watchStore")
 
 const WATCH_KEY = "uma-umadump-watch"
 const keep = (folder: unknown) => idb.set(WATCH_KEY, { owner: "runner", folder, readers: { cmRuns: true } })
@@ -122,6 +123,11 @@ function show(at: "elsewhere" | "runs" = "elsewhere", open = () => {}) {
 const look = () => fireEvent(document, new Event("visibilitychange"))
 const settle = () => new Promise((resolve) => setTimeout(resolve, 200))
 const says = (name: string) => screen.findByRole("button", { name: `Umadump: ${name}` }, { timeout: 5000 })
+/** The watch has listed the folder once: what lands from here on is new. A fixed wait lost this race on a busy machine. */
+const firstLook = async () => {
+	await says("Watching")
+	await waitFor(() => expect(watchSnapshot().memory.get("cmRuns")?.before).toBeTruthy(), { timeout: 5000 })
+}
 const landed = (check: () => void) =>
 	waitFor(() => {
 		look()
@@ -144,13 +150,15 @@ afterEach(() => {
 	vi.clearAllMocks()
 })
 
+// The watch's own chunk, fetched here so no test's time limit pays for it.
+beforeAll(() => import("../services/umadumpWatch/WatchRunner").then(() => undefined))
+
 describe("a race that lands while watching", () => {
 	it("is saved on its ticket from any page, and named", async () => {
 		const champions: File[] = []
 		keep(fakeFolder(null, undefined, champions))
 		show()
-		await says("Watching")
-		await settle()
+		await firstLook()
 		champions.push(race("a.json", NOW - 60_000))
 		await landed(() => expect(puts).toHaveLength(1))
 		const day = dayOf(CM, NOW - 60_000)
@@ -165,8 +173,7 @@ describe("a race that lands while watching", () => {
 		const champions: File[] = []
 		keep(fakeFolder(null, undefined, champions))
 		show()
-		await says("Watching")
-		await settle()
+		await firstLook()
 		const at = EARLIER + 26 * HOUR
 		champions.push(race("old-cup.json", at))
 		await landed(() => expect(puts).toHaveLength(1))
@@ -183,8 +190,7 @@ describe("a race that lands while watching", () => {
 		const champions: File[] = []
 		keep(fakeFolder(null, undefined, champions))
 		show()
-		await says("Watching")
-		await settle()
+		await firstLook()
 		tapped(null)
 		champions.push(race("a.json", NOW - 60_000))
 		await landed(() => expect(puts).toHaveLength(1))
@@ -196,8 +202,7 @@ describe("a race that lands while watching", () => {
 		const champions: File[] = []
 		keep(fakeFolder(null, undefined, champions))
 		show()
-		await says("Watching")
-		await settle()
+		await firstLook()
 		tapped(0)
 		champions.push(race("a.json", NOW - 60_000))
 		await landed(() => expect(puts).toHaveLength(1))
@@ -210,8 +215,7 @@ describe("a race that lands while watching", () => {
 		const folder = fakeFolder(null, undefined, champions)
 		keep(folder)
 		show()
-		await says("Watching")
-		await settle()
+		await firstLook()
 		champions.push(race("a.json", NOW - 120_000))
 		await landed(() => expect(puts).toHaveLength(1))
 		await settle()
@@ -230,8 +234,7 @@ describe("a race that lands while watching", () => {
 		const champions: File[] = []
 		keep(fakeFolder(null, undefined, champions))
 		show()
-		await says("Watching")
-		await settle()
+		await firstLook()
 		champions.push(race("a.json", NOW - 120_000))
 		await landed(() => expect(puts).toHaveLength(1))
 		await settle()
@@ -245,8 +248,7 @@ describe("a race that lands while watching", () => {
 		const champions: File[] = []
 		keep(fakeFolder(null, undefined, champions))
 		show()
-		await says("Watching")
-		await settle()
+		await firstLook()
 		refuse = [400]
 		champions.push(race("a.json", NOW - 120_000))
 		await landed(() => expect(puts).toHaveLength(1))

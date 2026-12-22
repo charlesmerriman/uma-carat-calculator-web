@@ -258,7 +258,6 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	// A read match file: what the device remembers of it, and what a Save does.
 	const matchFile = useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, onLineup })
 
-
 	const average = useMemo(() => usualLevel(veterans), [veterans])
 	const averaged = useMemo(() => usualCount(veterans), [veterans])
 	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])

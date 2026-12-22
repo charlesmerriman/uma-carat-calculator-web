@@ -143,7 +143,8 @@ export function makePoll({ folder, memory, report, onGrantLost, onUnauthorized }
 		} catch (error) {
 			const status = error instanceof HttpError ? error.status : 0
 			if (status === 401) {
-				if (alive()) onUnauthorized()
+				// A reader switched off while its save waited throws one too (saveOnServerRuns): not a sign-out.
+				if (still()) onUnauthorized()
 				return
 			}
 			// The API's own sentence, never the browser's "Failed to fetch".
