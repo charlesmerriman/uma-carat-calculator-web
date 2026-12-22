@@ -655,7 +655,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 			</div>
 			<div className="g-lane__acts">
 				<GameButton icon={ArrowLeftRight} go small onClick={onPick}>
-					{subject.kind === "plan" ? "Link a veteran" : "Change uma"}
+					Change uma
 				</GameButton>
 				{canMakeActive && (
 					<GameButton icon={UserCheck} small onClick={onMakeActive}>
