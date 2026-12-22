@@ -35,7 +35,7 @@ vi.mock("idb-keyval", () => ({
 	set: vi.fn(async (key: string, value: unknown) => void idb.set(key, value)),
 	del: vi.fn(async (key: string) => void idb.delete(key)),
 }))
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }) }))
 vi.mock("../services/AuthContext", async () => ({
 	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),
 	useAccount: () => ({ isLoggedIn: true, status: "ready", account: { early_access: true, username: "user_watch", display_name: "", avatar_url: null } }),

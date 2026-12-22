@@ -5,10 +5,12 @@
  * the two read side by side: who she is, her target, what that target would
  * add to Team Rank on each strategy, then her deck and her two parents (PR
  * 5.5, `PlanKit`, which a runner's column draws too for a plan she runs),
- * and the player's note on her (NoteBox.tsx).
+ * and the player's note on her (NoteBox.tsx). Her two buttons are under her
+ * name, as every column's are (RacePage.tsx, "BUTTONS"): "Put in a slot" and
+ * "Delete".
  *
- * DELETE asks first, always. A plan no lineup runs asks in the foot ("Keep",
- * "Yes, delete"). A plan the OTHER lineup runs (the bench is per lineup, so
+ * DELETE asks first, always. A plan no lineup runs asks where the button is
+ * ("Keep", "Yes, delete"). A plan the OTHER lineup runs (the bench is per lineup, so
  * the Goal may run a plan the Current bench shows) asks in a window naming
  * that lineup, the planner's own confirm (as for "Start over from current"),
  * since the change lands where the player can't see it; yes takes her off it
@@ -23,7 +25,7 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react"
-import { CircleAlert, Plus, Trash2 } from "lucide-react"
+import { ArrowUpToLine, CircleAlert, Plus, Trash2 } from "lucide-react"
 import { useRoster } from "../../services/rosterQueries"
 import { useVeteran } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../../types/pvpTeam"
@@ -46,6 +48,7 @@ import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
 import { CardGolds, TrialsCardPicker } from "./TrialsCardPicker"
 import { ParentPicker } from "./TrialsPicker"
+import { PUT_IN_SLOT } from "./PutInSlotWindow"
 
 /** The catalogue's support cards, for a plan's deck: the picker's list and the deck rules' lookup. */
 export interface DeckCatalogue {
@@ -56,7 +59,7 @@ export interface DeckCatalogue {
 /** A plan edit, from her plan as it is to her plan as it should be. The page decides which plan (and makes one for a bare slot). */
 export type PlanEdit = (plan: TrialsPlannedRunner) => TrialsPlannedRunner
 
-export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, cards, skillsById, refusal, notesOn, onTarget, onStyle, onPlanEdit, onDelete }: {
+export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, cards, skillsById, refusal, notesOn, onPutIn, onTarget, onStyle, onPlanEdit, onDelete }: {
 	shown: boolean
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -70,6 +73,8 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, ca
 	refusal: string | null
 	/** The API keeps notes (RacePage.tsx `notesOn`): draw her Note row's box. */
 	notesOn: boolean
+	/** Open the slot chooser for her (PutInSlotWindow.tsx). */
+	onPutIn: () => void
 	onTarget: (target: number | null) => void
 	onStyle: (style: TrialsStyle) => void
 	onPlanEdit: (edit: PlanEdit) => void
@@ -95,6 +100,30 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, ca
 						<h3>{name}</h3>
 					</div>
 				</div>
+			</div>
+			<div className="g-lane__acts">
+				{/* On no lineup, the question is asked right here; on the other one, the window below asks it (the header). */}
+				{confirming && !heldOn ? (
+					<>
+						<GameButton small onClick={() => setConfirming(false)}>
+							Keep
+						</GameButton>
+						<GameButton icon={Trash2} small onClick={onDelete}>
+							Yes, delete
+						</GameButton>
+					</>
+				) : (
+					<>
+						<GameButton icon={ArrowUpToLine} go small onClick={onPutIn}>
+							{PUT_IN_SLOT}
+						</GameButton>
+						<GameButton icon={Trash2} small onClick={() => setConfirming(true)}>
+							Delete
+						</GameButton>
+					</>
+				)}
+			</div>
+			<div className="g-lane__aim">
 				<TargetField
 					// Keyed by the plan, so a phone's tab switch never shows another plan's half-typed number.
 					key={plan.key}
@@ -112,23 +141,6 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, ca
 					<LaneNote key={plan.key} value={plan.note ?? ""} onSave={(note) => onPlanEdit((next) => ({ ...next, note }))} />
 				)}
 			</NoteRow>
-			<footer className="g-lane__foot">
-				{/* On no lineup, the foot asks; on the other one, the window below does (the header). */}
-				{confirming && !heldOn ? (
-					<>
-						<GameButton small onClick={() => setConfirming(false)}>
-							Keep
-						</GameButton>
-						<GameButton icon={Trash2} small onClick={onDelete}>
-							Yes, delete
-						</GameButton>
-					</>
-				) : (
-					<GameButton icon={Trash2} small onClick={() => setConfirming(true)}>
-						Delete
-					</GameButton>
-				)}
-			</footer>
 			{confirming && heldOn && (
 				<GameWindow
 					title={`${name} · Delete`}
@@ -154,9 +166,9 @@ export function PlannedRunnerColumn({ shown, rules, book, race, plan, heldOn, ca
 
 /**
  * A column's Deck and Parents rows (RacePage.tsx): every column on the race
- * page spans the same eleven grid rows through a subgrid, one per block
- * (head, who, strategy, base score, bonuses, match figures, skills fired,
- * deck, parents, note, foot; `.g-lane__*` in teamTrials.css places each), so
+ * page spans the same twelve grid rows through a subgrid, one per block
+ * (head, who, buttons, aim, strategy, base score, bonuses, match figures,
+ * skills fired, deck, parents, note; `.g-lane__*` in teamTrials.css places each), so
  * in a row of columns each block starts on one line, whatever each column
  * holds above it. A column with nothing to show here still draws both,
  * empty. The note row under them (NoteBox.tsx `NoteRow`) ends the column

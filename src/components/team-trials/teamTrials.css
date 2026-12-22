@@ -1163,10 +1163,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* The columns: as many 18rem-or-wider columns as fit, sharing the width (auto-fit folds
    the empty tracks away, so three runners fill the row). More than fit wrap onto a new
    row, never a sideways scroll.
-   Each column spans ELEVEN rows of this grid and puts each of its blocks on its own row
-   through a subgrid: head, who (portrait, name, the Goal's choice, the target), strategy,
-   base score, bonuses, match figures, skills fired, deck, parents, note, foot (KitRows in
-   PlannedRunnerColumn.tsx, NoteRow in NoteBox.tsx). Each block names its row below, so a column without a block
+   Each column spans TWELVE rows of this grid and puts each of its blocks on its own row
+   through a subgrid: head, who (portrait, name), her buttons, aim (the Goal's choice, the
+   target), strategy, base score, bonuses, match figures, skills fired, deck, parents, note
+   (KitRows in PlannedRunnerColumn.tsx, NoteRow in NoteBox.tsx). Each block names its row below, so a column without a block
    (a pinned runner has no strategy, a plan no figures) leaves that row empty and nothing
    under it moves. In a row of columns every block starts on one line, whatever each
    column holds above it (the team, 2026-12-19: the Ace's extra line pushed everything
@@ -1177,7 +1177,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	column-gap: 0.75rem; row-gap: 0;
 }
 .g-lane {
-	display: grid; grid-row: span 11; grid-template-rows: subgrid; margin-bottom: 0.75rem;
+	display: grid; grid-row: span 12; grid-template-rows: subgrid; margin-bottom: 0.75rem;
 	min-width: 0; border: 2px solid var(--tt-hairline, #e6e1f0); border-radius: 14px; background: var(--tt-card, #fff); overflow: hidden;
 	filter: drop-shadow(0 3px 0 var(--tt-shadow, rgba(60, 40, 100, 0.08)));
 }
@@ -1191,22 +1191,23 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane__head[data-tone="plan"] h2 { text-shadow: 0 2px 0 #2f78ad, 0 -1px 0 #2f78ad, 1px 0 0 #2f78ad, -1px 0 0 #2f78ad; }
 .g-lane__head { grid-row: 1; }
 .g-lane__who { grid-row: 2; padding-top: 0.3rem; }
-.g-lane__strat { grid-row: 3; }
-.g-lane__base { grid-row: 4; }
-.g-lane__bonus { grid-row: 5; }
-.g-lane__runs { grid-row: 6; }
-.g-lane__fired { grid-row: 7; }
-.g-lane__deck { grid-row: 8; }
-.g-lane__kin { grid-row: 9; }
-.g-lane__note { grid-row: 10; }
-.g-lane__foot { grid-row: 11; }
-.g-lane__who, .g-lane__strat, .g-lane__base, .g-lane__bonus, .g-lane__runs, .g-lane__fired, .g-lane__deck, .g-lane__kin, .g-lane__note {
+.g-lane__acts { grid-row: 3; }
+.g-lane__aim { grid-row: 4; }
+.g-lane__strat { grid-row: 5; }
+.g-lane__base { grid-row: 6; }
+.g-lane__bonus { grid-row: 7; }
+.g-lane__runs { grid-row: 8; }
+.g-lane__fired { grid-row: 9; }
+.g-lane__deck { grid-row: 10; }
+.g-lane__kin { grid-row: 11; }
+.g-lane__note { grid-row: 12; }
+.g-lane__who, .g-lane__aim, .g-lane__strat, .g-lane__base, .g-lane__bonus, .g-lane__runs, .g-lane__fired, .g-lane__deck, .g-lane__kin, .g-lane__note {
 	display: flex; flex-direction: column; min-width: 0; padding: 0 0.8rem;
 }
 /* Each list box grows to its row, so its band below starts on one line with its neighbours': the
    Ace's extra bonus line ("Ace Bonus") never pushes her "With bonuses" lower. */
 .g-lane__base > .g-lines, .g-lane__bonus > .g-lines--bonus { flex: 1; }
-/* An empty place has no blocks, deck, parents or foot: its button takes every row under the head. */
+/* An empty place has no blocks, buttons, deck or parents: its one button takes every row under the head. */
 .g-lane__body--empty { grid-row: 2 / -1; display: flex; flex-direction: column; align-items: center; padding: 1.2rem 0.8rem; }
 /* The note row ends the column, so it carries the bottom padding (drawn empty when there's no note). */
 .g-lane__note { padding-bottom: 0.9rem; }
@@ -1220,7 +1221,12 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane .g-field { flex-wrap: wrap; row-gap: 0.4rem; white-space: normal; }
 .g-lane .g-field > .g-input { width: 6.5rem; margin-left: auto; }
 .g-lane .g-lines--offer li > small { width: 5.4rem; }
-.g-lane__foot { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 0.45rem; padding: 0.6rem 0.7rem 0.75rem; background: var(--tt-raised, #f1eef8); border-top: 2px solid var(--lav-line); }
+/* Her buttons, right under her name (the team, 2026-12-21: they were at the column's foot, a screen
+   down). Tighter than a window's, so a veteran's three share one line in a 21rem column (a 1100px screen);
+   "Make active" brings a second line there, and one button alone on a line keeps half the width. They
+   stretch to the column's two edges, as the boxes under them do. */
+.g-lane__acts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.35rem; min-width: 0; padding: 0.3rem 0.8rem 0.55rem; }
+.g-lane__acts .g-btn { flex: 1 1 auto; min-width: max-content; max-width: calc(50% - 0.175rem); min-height: 1.95rem; padding: 0.1rem 0.4rem; gap: 0.3rem; font-size: 0.78rem; }
 
 .g-loading { display: inline-flex; align-items: center; gap: 0.4rem; }
 @media (prefers-reduced-motion: no-preference) {
@@ -1248,6 +1254,11 @@ label.g-btn, label.g-link { cursor: pointer; }
 }
 .g-kin > ul { gap: 0.4rem; }
 .g-kin__parents { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; }
+
+/* The slot chooser's places (PutInSlotWindow.tsx): the picker's tiles, one under the other. The
+   portrait's ears and pins reach over its box, so a tile keeps the picker's top padding. */
+.g-places { display: grid; gap: 0.6rem; }
+.g-dialog__body > p + .g-places { margin-top: 0.7rem; }
 
 /* The bench's own grid: auto-fill, so one plan keeps a column's width instead of the row's. */
 .g-lanes--bench { grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }

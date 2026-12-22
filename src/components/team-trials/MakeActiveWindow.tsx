@@ -2,8 +2,8 @@
  * "Make active" (notes/team-trials-plan-3.md, item 8, flow c): the player
  * planned an uma, trained her in the game, and now holds the veteran she
  * became. One window picks that veteran and the page swaps her in at once
- * (utils/teamTrialsLineup.ts `makeActive`). Opened from a race page column's
- * foot (RacePage.tsx) on a plan slot, either lineup, and on a Goal "Same uma,
+ * (utils/teamTrialsLineup.ts `makeActive`). Opened from the buttons of a
+ * race page column (RacePage.tsx) on a plan slot, either lineup, and on a Goal "Same uma,
  * stronger" runner.
  *
  * WHO IS OFFERED. The player's veterans of HER outfit only: a slot's veteran

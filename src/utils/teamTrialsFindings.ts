@@ -115,7 +115,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates }: Findin
 			if (!slot) {
 				out.push({
 					kind: "rank", race, weight: 1, who: [], title: `${race.label}, slot ${index + 1} is empty`,
-					text: "Nothing here counts.", amount: "0", sub: "Team Rank", place, action: "Add a veteran",
+					text: "Nothing here counts.", amount: "0", sub: "Team Rank", place, action: "Add an uma",
 				})
 				return
 			}

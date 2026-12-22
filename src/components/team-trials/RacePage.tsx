@@ -44,12 +44,25 @@
  * it swaps the page for the board. The planner owns the URL; this component
  * only calls back.
  *
- * EVERY COLUMN spans the same eleven rows of its grid through a subgrid, one
- * per block: head, who, strategy, base score, bonuses, match figures, skills
- * fired, deck, parents, note, foot. So in a row of columns each block starts on
+ * "PUT IN A SLOT" (the team, 2026-12-21) is on a bench plan's column: the
+ * player picks one of the race's places and she stands in it at once, on the
+ * lineup the board shows (PutInSlotWindow.tsx, teamTrialsPlans.ts
+ * `putInSlot`). It is the picker's "Plan ahead" pick started from her side: she
+ * is still a plan there. "Make active" is the other thing, the veteran a
+ * trained plan became. The planner makes the edit and offers its Undo.
+ *
+ * EVERY COLUMN spans the same twelve rows of its grid through a subgrid, one
+ * per block: head, who (portrait and name), buttons, aim (the Goal's choice
+ * and the target), strategy, base score, bonuses, match figures, skills
+ * fired, deck, parents, note. So in a row of columns each block starts on
  * one line, whatever rows the blocks above it hold (the team, 2026-12-19:
  * the Ace's extra line pushed everything under it out of line), and a column
  * without a block leaves its row empty (KitRows, teamTrials.css).
+ *
+ * BUTTONS (change her, make her the Ace or active, remove, unpin, delete) are
+ * right under her name in every kind of column, and nowhere else. They were
+ * at the column's foot, a screen below the empty place's button and the
+ * Goal's choice (the team, 2026-12-21).
  *
  * A PHONE (under 768px) shows one column at a time, the runners as tabs over
  * them. That is the stylesheet's doing (every column is in the markup, the
@@ -104,6 +117,7 @@ import { Chip, GameButton } from "./gamePieces"
 import { MAKE_ACTIVE, MakeActiveWindow } from "./MakeActiveWindow"
 import { LaneNote, NoteRow } from "./NoteBox"
 import { KitRows, PlanKit, PlannedRunnerColumn, StrategyBlock, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
+import { PutInSlotWindow } from "./PutInSlotWindow"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
@@ -125,7 +139,7 @@ export interface RacePageChange {
 	other?: TrialsRaces
 }
 
-export function RacePage({ raceKey, rules, book, races, current, other, otherName, plans, refusals, plansKeepNotes, perRace, goal, skillsById, cards, byGameId, matches, support, teamRank, startAt, fromBoard, onEdit, onCommit, onMakeActive, onPick, onNewPlan, onBack }: {
+export function RacePage({ raceKey, rules, book, races, current, other, otherName, plans, refusals, plansKeepNotes, perRace, goal, skillsById, cards, byGameId, matches, support, teamRank, startAt, fromBoard, onEdit, onCommit, onMakeActive, onPutInSlot, onPick, onNewPlan, onBack }: {
 	raceKey: TrialsRaceKey
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -163,6 +177,8 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	onCommit: (change: RacePageChange) => void
 	/** A trained plan's veteran: the planner makes her the active runner for the slot pressed at `place` on this page's lineup. */
 	onMakeActive: (place: TrialsPlace, veteran: TrainedUma) => void
+	/** A bench plan put in a place of this page's lineup: the planner makes the edit and offers Undo. */
+	onPutInSlot: (place: TrialsPlace, plan: TrialsPlannedRunner) => void
 	/** Open the picker for a place on this race. */
 	onPick: (place: TrialsPlace) => void
 	/** Open the picker for a new plan on this race's bench. */
@@ -220,6 +236,9 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	const [activating, setActivating] = useState<TrialsPlace | null>(null)
 	const activeSlot = activating ? slotAt(races, activating) : null
 	const activeUma = activeSlot ? book.umasById.get(activeSlot.uma) : undefined
+	// The bench plan whose "Put in a slot" window is open, by key (gone once she leaves the bench).
+	const [puttingIn, setPuttingIn] = useState<string | null>(null)
+	const incoming = puttingIn != null ? bench.find((plan) => plan.key === puttingIn) : undefined
 
 	/** A plan's strategy, on her and on every slot of either lineup that holds her (the plan owns it). */
 	const planStyle = (key: string, style: TrialsStyle) =>
@@ -376,9 +395,9 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 						<section key={id} className="g-lane" data-shown={id === shownId ? "" : undefined} aria-label={placeTitle(race, index)}>
 							<RunnerHead title={bandTitle(index)} />
 							<div className="g-lane__body g-lane__body--empty">
-								<button type="button" className="g-slot" aria-label="Add a veteran" onClick={() => onPick(place)}>
+								<button type="button" className="g-slot" aria-label="Add an uma" onClick={() => onPick(place)}>
 									<EmptyPortrait ace={index === 0} size="md" />
-									<span className="g-name">Add a veteran</span>
+									<span className="g-name">Add an uma</span>
 								</button>
 							</div>
 						</section>
@@ -422,6 +441,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 								skillsById={skillsById}
 								refusal={refusals.get(plan.key) ?? null}
 								notesOn={notesOn}
+								onPutIn={() => setPuttingIn(plan.key)}
 								onTarget={(target) => onCommit({ plans: updatePlan(plans, plan.key, { target_score: target }) })}
 								onStyle={(style) => planStyle(plan.key, style)}
 								onPlanEdit={(edit) => onCommit({ plans: editPlan(plans, plan.key, edit) })}
@@ -453,6 +473,24 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 						setActivating(null)
 					}}
 					onClose={() => setActivating(null)}
+				/>
+			)}
+
+			{incoming && (
+				<PutInSlotWindow
+					book={book}
+					race={race}
+					races={races}
+					perRace={perRace}
+					goal={goal}
+					plan={incoming}
+					onPick={(index) => {
+						onPutInSlot({ race: race.key, index }, incoming)
+						setPuttingIn(null)
+						// Her bench tab is gone: on a phone, stay on her in her new place.
+						setShown(`place-${index}`)
+					}}
+					onClose={() => setPuttingIn(null)}
 				/>
 			)}
 		</div>
@@ -614,7 +652,27 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 						)}
 					</div>
 				</div>
-
+			</div>
+			<div className="g-lane__acts">
+				<GameButton icon={ArrowLeftRight} go small onClick={onPick}>
+					Change uma
+				</GameButton>
+				{canMakeActive && (
+					<GameButton icon={UserCheck} small onClick={onMakeActive}>
+						{MAKE_ACTIVE}
+					</GameButton>
+				)}
+				{place.index > 0 && (
+					<GameButton icon={Crown} small onClick={onAce}>
+						Make Ace
+					</GameButton>
+				)}
+				<GameButton icon={Trash2} small onClick={() => onEdit((races) => removeRunner(races, place))}>
+					Remove
+				</GameButton>
+			</div>
+			{/* What she is for: the Goal's three-way choice, and the target where one counts. Neither, and the row is empty. */}
+			<div className="g-lane__aim">
 				{goal && (
 					<GoalChoice
 						mode={goalMode(slot, currentSlot)}
@@ -684,24 +742,6 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 					<LaneNote key={`plan-${slot.uma}`} value={subject.plan?.note ?? ""} onSave={(note) => onPlanEdit((plan) => ({ ...plan, note }))} />
 				) : null}
 			</NoteRow>
-			<footer className="g-lane__foot">
-				<GameButton icon={ArrowLeftRight} go small onClick={onPick}>
-					{subject.kind === "plan" ? "Link a veteran" : "Change veteran"}
-				</GameButton>
-				{canMakeActive && (
-					<GameButton icon={UserCheck} small onClick={onMakeActive}>
-						{MAKE_ACTIVE}
-					</GameButton>
-				)}
-				{place.index > 0 && (
-					<GameButton icon={Crown} small onClick={onAce}>
-						Make Ace
-					</GameButton>
-				)}
-				<GameButton icon={Trash2} small onClick={() => onEdit((races) => removeRunner(races, place))}>
-					Remove
-				</GameButton>
-			</footer>
 		</section>
 	)
 }
@@ -757,6 +797,11 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, notes
 					</div>
 				</div>
 			</div>
+			<div className="g-lane__acts">
+				<GameButton icon={PinOff} small onClick={onUnpin}>
+					Unpin
+				</GameButton>
+			</div>
 			{/* Her figures and skills on the runners' own rows, level with theirs. */}
 			<RunnerStatsLines stats={runner.stats} fires={fires} />
 			{runner.veteran ? <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} /> : <KitRows />}
@@ -764,11 +809,6 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, notes
 				{/* Her veteran's note; a runner no longer in the Collection has nowhere to keep one. */}
 				{notesOn && veteran && <LaneNote key={veteran.id} value={veteran.note ?? ""} wait onSave={(note) => onVeteranNote(veteran, note)} />}
 			</NoteRow>
-			<footer className="g-lane__foot">
-				<GameButton icon={PinOff} small onClick={onUnpin}>
-					Unpin
-				</GameButton>
-			</footer>
 		</section>
 	)
 }
