@@ -587,7 +587,7 @@ describe("importing another game account's files", () => {
 		const { panel, save } = await pick(files.cards())
 		await waitFor(() => expect(save).toBeEnabled())
 		fireEvent.click(save)
-		expect(await panel.findByRole("alert")).toHaveTextContent("These files are from a different account. To overwrite your Collection with it, choose all three.")
+		expect(await panel.findByRole("alert")).toHaveTextContent("These files are from a different account. To overwrite your Collection, choose all three.")
 		expect(screen.queryByRole("dialog")).toBeNull()
 	})
 

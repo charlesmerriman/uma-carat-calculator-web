@@ -63,8 +63,7 @@ export interface ReplayContext {
 	constants: CalculationConstants
 	/** Our uma id by the game's outfit id (Uma.game_id). */
 	umaByCard: Map<number, number>
-	/** The account's veteran id by its import_key (the game's trained_chara_id). */
-	/** By the game's number for her, one a number (trainedUmaKeys.ts). */
+	/** The account's veterans by import_key (the game's trained_chara_id), one a number (trainedUmaKeys.ts). */
 	veteranByKey: Map<number, Pick<TrainedUma, "id" | "uma">>
 	/** The event's teams: a new ticket takes a matching one's spots and id. */
 	teams: ReplayTeam[]

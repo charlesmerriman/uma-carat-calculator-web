@@ -127,7 +127,6 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 		// A new worker each time: what an earlier pick held is not saved with this one.
 		const work = startWork()
 		const next: ReadFiles = { problems: [], mixed: false, review }
-
 		try {
 			await work.know(gameIdsOf(index.catalogue))
 			for (const file of files) {
@@ -252,7 +251,7 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 				saveVeterans.reset()
 				saveRoster.reset()
 				if (read.veterans && read.umas && read.supportCards) setAsking(true)
-				else setMatchError("These files are from a different account. To overwrite your Collection with it, choose all three.")
+				else setMatchError("These files are from a different account. To overwrite your Collection, choose all three.")
 				return
 			}
 			// A veteran or roster mutation's error is shown below the preview. The lineup's has no mutation to hold it.
