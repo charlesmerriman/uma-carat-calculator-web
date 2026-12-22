@@ -13,8 +13,9 @@
  *                               match on the account, keep it for Train next
  *   what a batch Save does      `applyMany`: store every match read, and keep
  *                               the newest for Train next; the lineup is left
- *   what the folder watch does  `storeWatched`: the same as a batch, with its
- *                               own notices (hooks/useTrialsFolderWatch.ts)
+ *
+ * What a save sends and the match Train next keeps are useStoreTrialsMatches.ts,
+ * shared with the folder watch (services/umadumpWatch/TeamTrialsReader.tsx).
  *
  * ONE COUNTING PATH. A match from a file reaches the Weekly log only through
  * POST /team-trials/matches: the server counts a match it has not seen into
@@ -34,7 +35,6 @@
 import { useMemo } from "react"
 import { toast } from "sonner"
 import { failureText } from "../services/galleryQueries"
-import { useSaveTrialsMatches } from "../services/teamTrialsQueries"
 import { rememberTrialsMatch, useTrialsMatchMemory, type MatchFill } from "../services/trialsMatchStore"
 import type { CatalogueSkill, CatalogueUma } from "../types/pvpTeam"
 import type { TeamTrialsRules, TrialsLineupKind, TrialsRaces } from "../types/teamTrials"
@@ -42,9 +42,9 @@ import type { TrainedUma } from "../types/trainedUma"
 import type { TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 import type { MatchForAce } from "../utils/teamTrialsFindings"
 import { sameRaces } from "../utils/teamTrialsLineup"
-import { lineupFromMatch, makeMatchBook, matchForAce, matchPlayedText, matchPost, type MatchBook } from "../utils/teamTrialsMatch"
+import { lineupFromMatch, makeMatchBook, matchForAce, matchPlayedText, type MatchBook } from "../utils/teamTrialsMatch"
 import { matchReview, type ReviewRow } from "../utils/teamTrialsReview"
-import { gameClassName } from "../utils/teamTrialsWeeks"
+import { addedText, useStoreTrialsMatches } from "./useStoreTrialsMatches"
 
 export interface MatchFileState {
 	matchBook: MatchBook
@@ -61,20 +61,8 @@ export interface MatchFileState {
 	apply: (choice: { match: TrialsMatch; lineup: boolean; log: boolean; review: boolean }) => void
 	/** Store many read matches at once. The lineup is not changed. */
 	applyMany: (matches: TrialsMatch[]) => void
-	/**
-	 * The folder watch's store: as `applyMany`, but it leaves the notices to
-	 * the caller. Resolves to the matches new to the account; rejects when the
-	 * save failed.
-	 */
-	storeWatched: (matches: TrialsMatch[]) => Promise<TrialsMatch[]>
 	/** Put back the lineup the match replaced. */
 	undoFill: () => void
-}
-
-/** The toast after a batch: how many of the matches were new to the account. */
-export function addedText(added: number): string {
-	if (added === 0) return "No new matches. Those were saved already."
-	return added === 1 ? "1 new match saved." : `${added} new matches saved.`
 }
 
 export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, onLineup }: {
@@ -90,7 +78,7 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 	onLineup: (kind: TrialsLineupKind, races: TrialsRaces) => void
 }): MatchFileState {
 	const memory = useTrialsMatchMemory(owner)
-	const saveMatches = useSaveTrialsMatches()
+	const { save: saveMatches, postOf, keepNewest } = useStoreTrialsMatches({ owner, className, classNames })
 
 	const matchBook = useMemo(() => makeMatchBook(umas, veterans), [umas, veterans])
 	const skillsByGameId = useMemo(
@@ -100,10 +88,6 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 	const { match, filled } = memory
 	const review = useMemo(() => (match ? matchReview(match, { ...matchBook, rules, skillsByGameId }) : null), [match, matchBook, rules, skillsByGameId])
 	const forAce = useMemo(() => (match ? matchForAce(match, matchBook, matchPlayedText(match.playedAt, true)) : null), [match, matchBook])
-
-	// What the account stores for a read match. `counted` is the device's word
-	// that this match is in its week already (the header comment).
-	const postOf = (played: TrialsMatch) => matchPost(played, gameClassName(className, classNames), memory.logged.includes(played.playedAt))
 
 	const apply: MatchFileState["apply"] = (choice) => {
 		const played = choice.match
@@ -121,12 +105,6 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 		}
 	}
 
-	/** Train next reads one match, the newest: a batch of older files leaves a newer one in place. */
-	const keepNewest = (matches: TrialsMatch[]) => {
-		const newest = matches.reduce((best, each) => (each.playedAt > best.playedAt ? each : best))
-		if (!match || newest.playedAt > match.playedAt) rememberTrialsMatch(owner, { match: newest })
-	}
-
 	const applyMany: MatchFileState["applyMany"] = (matches) => {
 		if (matches.length === 0) return
 		saveMatches.mutate(matches.map(postOf), {
@@ -134,13 +112,6 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 			onError: (error) => toast.error(failureText(error, "Your matches weren't saved.")),
 		})
 		keepNewest(matches)
-	}
-
-	const storeWatched: MatchFileState["storeWatched"] = async (matches) => {
-		if (matches.length === 0) return []
-		const added = new Set(await saveMatches.mutateAsync(matches.map(postOf)))
-		keepNewest(matches)
-		return matches.filter((each) => added.has(each.playedAt))
 	}
 
 	return {
@@ -153,7 +124,6 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 		saving: saveMatches.isPending,
 		apply,
 		applyMany,
-		storeWatched,
 		undoFill: () => {
 			if (!filled) return
 			onLineup("current", filled.previous)

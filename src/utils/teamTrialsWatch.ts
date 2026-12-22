@@ -1,6 +1,6 @@
 /**
  * Which files in the watched Team Trials folder to open
- * (hooks/useTrialsFolderWatch.ts), worked out from their names alone, so a
+ * (services/umadumpWatch/TeamTrialsReader.tsx), worked out from their names alone, so a
  * poll opens only what it has to.
  *
  * A file counts only with umadump's stamp in its name (`TT-YYYYMMDD_HHMMSS…`):
@@ -41,7 +41,7 @@ export function storedMoments(stored: ReadonlyArray<{ played_at: string }>): { s
 }
 
 /** The stamped names to open, oldest match first, one per moment (the shortest name, the original over its copies). */
-export function namesToOpen(names: readonly string[], saved: ReadonlySet<number>, floor: number, done: ReadonlySet<string>): string[] {
+export function namesToOpen(names: readonly string[], saved: ReadonlySet<number>, floor: number, done: Pick<ReadonlySet<string>, "has">): string[] {
 	const seen = new Set<number>()
 	return names
 		.filter((name) => hasMatchStamp(name) && !done.has(name))

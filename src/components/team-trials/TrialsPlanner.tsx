@@ -55,8 +55,8 @@
  * to other figures. A press is kept until the page is left; nothing remembers
  * it on the device (the choice of matches is remembered: trialsWindowStore.ts).
  *
- * WATCHING THE MATCH FOLDER (hooks/useTrialsFolderWatch.ts) runs here, not in
- * a tab, so new matches are stored whichever tab is open; its one control is
+ * WATCHING THE MATCH FOLDER is the app's (services/umadumpWatch/), so new
+ * matches are stored whichever /app page is open; this page's one control is
  * in the bar, beside the save state, on every tab (TrialsBar.tsx). The board's
  * tools row has no room for a fourth button: it would cover the title on a
  * phone and the Team Rank crest on a wide screen.
@@ -69,10 +69,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowLeftRight, CalendarDays, ChartColumn, ChevronsUp, ClipboardCheck, Copy, Dumbbell, FileUp, Undo2, Users } from "lucide-react"
 import { toast } from "sonner"
-import { useTrialsFolderWatch } from "../../hooks/useTrialsFolderWatch"
 import { useTrialsMatchFile } from "../../hooks/useTrialsMatchFile"
 import type { TrialsChange, TrialsLineups } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
+import { useUmadumpWatch } from "../../services/umadumpWatch/watchStore"
 import { useTeamTrialsMatchSkills, useTeamTrialsMatches, useTeamTrialsWeeks } from "../../services/teamTrialsQueries"
 import { useTrialsWindow } from "../../services/trialsWindowStore"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
@@ -91,7 +91,7 @@ import { ifAllActivate, slotOffer } from "../../utils/teamTrialsOffer"
 import { TRIALS_RACES, TRIALS_STYLES, formatPoints, runnersPerRace, runnersText, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { averageSums, runnerStats, skillFires, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
 import { trainPlaces, usualCount, usualLevel } from "../../utils/teamTrialsTrainNext"
-import { weekStart } from "../../utils/teamTrialsWeeks"
+import { gameClassNames, weekStart } from "../../utils/teamTrialsWeeks"
 import { matchesSince, windowSince } from "../../utils/teamTrialsWindow"
 import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
@@ -254,17 +254,12 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		return [...ids].map((id) => ({ id, name: book.umasById.get(id)?.name ?? "Unknown uma" }))
 	}, [current, book])
 	// The game's classes by name, lowest first.
-	const classNames = useMemo(
-		() => rules.classes.map((entry) => entry.team_class).sort((a, b) => a - b).map((number) => `Class ${number}`),
-		[rules]
-	)
+	const classNames = useMemo(() => gameClassNames(rules), [rules])
 
 	// A read match file: what the device remembers of it, and what a Save does.
 	const matchFile = useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, onLineup })
 
-	// New match files in the player's umadump folder, stored as they land (the header comment).
-	const importKeys = useMemo(() => new Set(matchFile.matchBook.veteransByKey.keys()), [matchFile.matchBook])
-	const watch = useTrialsFolderWatch({ rules, importKeys, store: matchFile.storeWatched })
+	const watch = useUmadumpWatch()
 
 	const average = useMemo(() => usualLevel(veterans), [veterans])
 	const averaged = useMemo(() => usualCount(veterans), [veterans])

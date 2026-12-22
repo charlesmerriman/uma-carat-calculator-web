@@ -42,6 +42,7 @@ import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import { planLineages, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { plansByKey } from "../../utils/teamTrialsPlans"
+import { accountClassName } from "../../utils/teamTrialsWeeks"
 import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PvpEarlyAccess } from "../pvp/PvpEarlyAccess"
@@ -142,7 +143,7 @@ function TrialsLoader() {
 	}
 
 	// The class the account plays in, by name ("Class 6"); null when none is set.
-	const className = teamTrialsRankData.find((rank) => rank.id === userStatsData?.team_trials_rank)?.name ?? null
+	const className = accountClassName(teamTrialsRankData, userStatsData)
 	return (
 		<TrialsPlanner
 			owner={account?.username ?? ""}

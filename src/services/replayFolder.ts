@@ -1,5 +1,5 @@
 /**
- * The umadump folder CM Runs watches (notes/cm-runs-plan-2.md, PR 6): Chrome
+ * Reading umadump's folder (notes/cm-runs-plan-2.md, PR 6): Chrome
  * and Edge's File System Access API, which lets a page read a folder the
  * player picks. Firefox and Safari don't have it, so the button isn't drawn
  * there (canWatchFolder, read in an effect, never at render: /app is
@@ -14,9 +14,10 @@
  * Only reads, and only the folder picked: nothing is written to the player's
  * disk.
  *
- * Team Trials keeps its own folder under its own key (TRIALS_FOLDER_KEY,
- * hooks/useTrialsFolderWatch.ts): each page's Stop forgets only its own, and
- * picking for one never starts the other's watch on its next visit.
+ * Two watches use it. The app's shared one (services/umadumpWatch/, Team Trials
+ * its first reader) keeps its own record; CM Runs' (hooks/useReplayWatch.ts)
+ * keeps the folder under STORE_KEY until it becomes a reader too. Picking for
+ * one never starts the other.
  */
 
 import { del, get, set } from "idb-keyval"
@@ -37,10 +38,10 @@ export interface FileHandle {
 	getFile(): Promise<File>
 }
 
-/** CM Runs' folder: the default of every function below that takes a key. */
+/** CM Runs' folder: the default of the functions below that take a key. */
 const STORE_KEY = "uma-runs-replay-folder"
 
-/** The folder Team Trials watches for match files. */
+/** Where Team Trials kept its folder before the shared watch, which moves it (umadumpWatch/watchStore.ts). */
 export const TRIALS_FOLDER_KEY = "uma-trials-match-folder"
 
 /** Whether this browser can watch a folder (Chrome and Edge). Call it in an effect or a handler. */
@@ -48,23 +49,24 @@ export function canWatchFolder(): boolean {
 	return typeof window !== "undefined" && "showDirectoryPicker" in window
 }
 
-/** The player picks the folder (umadump's, or the replay folder inside it); kept for the next visit. Null when they cancel. */
-export async function pickFolder(key = STORE_KEY): Promise<DirectoryHandle | null> {
+/** The player picks the folder (umadump's, or the replay folder inside it). Null when they cancel. */
+export async function askForFolder(): Promise<DirectoryHandle | null> {
 	const picker = (window as unknown as { showDirectoryPicker(options: object): Promise<DirectoryHandle> }).showDirectoryPicker
 	try {
-		const handle = await picker({ id: "umadump", mode: "read" })
-		await keepFolder(handle, key)
-		return handle
+		return await picker({ id: "umadump", mode: "read" })
 	} catch {
-		// The player closed the picker (AbortError), or the browser refused.
+		// The player closed the picker (AbortError), or the browser refused. A
+		// system folder such as C:\Windows it refuses in its own words.
 		return null
 	}
 }
 
-/** Keep a folder for the next visit (one picked for CM Runs, reused by Team Trials). */
-export async function keepFolder(handle: DirectoryHandle, key = STORE_KEY): Promise<void> {
+/** CM Runs' pick, kept for the next visit. */
+export async function pickFolder(): Promise<DirectoryHandle | null> {
+	const handle = await askForFolder()
 	// Storage blocked: it works for this visit only.
-	await set(key, handle).catch(() => undefined)
+	if (handle) await set(STORE_KEY, handle).catch(() => undefined)
+	return handle
 }
 
 /** The folder picked on an earlier visit, or null. */

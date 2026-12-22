@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import fixture from "./fixtures/teamTrialsMatch.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
+import { fakeFolder } from "./fixtures/umadumpFolder"
 import type { StoredMatch, TrialsMatchPost } from "../types/teamTrials"
 
 /**
- * Watching the umadump match folder on the Team Trials page
- * (hooks/useTrialsFolderWatch.ts), with the File System Access API faked: a
+ * Watching the umadump match folder from the Team Trials page: its button, and
+ * the app's one watch behind it (services/umadumpWatch/; UmadumpWatch.test.tsx
+ * has the rest of the watch, with no planner open), with the File System Access API faked: a
  * folder is an object whose `team_stadium` lists the files the test puts in
  * it, and idb-keyval is an in-memory map. A poll after the first is the tab
  * coming back (`visibilitychange`), so nothing waits on the real interval,
@@ -38,7 +40,7 @@ vi.mock("idb-keyval", () => ({
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }) }))
 vi.mock("../services/AuthContext", async () => ({
 	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),
-	useAccount: () => ({ isLoggedIn: true, status: "ready", account: { early_access: true, username: "user_watch", display_name: "", avatar_url: null } }),
+	useAccount: () => ({ isLoggedIn: true, status: "ready", refresh: () => {}, account: { early_access: true, username: "user_watch", display_name: "", avatar_url: null } }),
 }))
 vi.mock("../hooks/usePvpCatalogue", () => ({
 	usePvpCatalogue: () => ({
@@ -54,35 +56,11 @@ vi.mock("../services/CalculatorContext", () => ({
 }))
 
 const { TeamTrialsPage } = await import("../components/team-trials/TeamTrialsPage")
-const { HIDDEN_POLL_MS, POLL_MS } = await import("../hooks/useTrialsFolderWatch")
+const { HIDDEN_POLL_MS, POLL_MS } = await import("../services/umadumpWatch/pollFolder")
+const { UmadumpWatchProvider } = await import("../services/umadumpWatch/UmadumpWatchProvider")
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 const matchFile = (name: string) => new File([JSON.stringify(fixture)], name, { type: "application/json", lastModified: 1 })
-
-/** A umadump folder whose race_replays/team_stadium holds `files` (read live, so a test can add one). */
-function fakeFolder(files: File[], permission: { query: PermissionState; request?: PermissionState } = { query: "granted" }) {
-	const stadium = {
-		kind: "directory",
-		name: "team_stadium",
-		getDirectoryHandle: async () => Promise.reject(new DOMException("none", "NotFoundError")),
-		values: async function* () {
-			for (const file of files) yield { kind: "file" as const, name: file.name, getFile: async () => file }
-		},
-	}
-	const replays = { ...stadium, name: "race_replays", getDirectoryHandle: async () => stadium, values: async function* () {} }
-	const state = { ...permission }
-	return {
-		kind: "directory",
-		name: "umadump",
-		getDirectoryHandle: async (name: string) => (name === "race_replays" ? replays : Promise.reject(new DOMException("none", "NotFoundError"))),
-		values: async function* () {},
-		queryPermission: vi.fn(async () => state.query),
-		requestPermission: vi.fn(async () => {
-			state.query = state.request ?? "granted"
-			return state.query
-		}),
-	}
-}
 
 let posts: TrialsMatchPost[][] = []
 let stored: StoredMatch[] = []
@@ -118,6 +96,7 @@ function show() {
 		<TestQueryProvider>
 			<MemoryRouter initialEntries={["/app/team-trials"]}>
 				<TeamTrialsPage />
+				<UmadumpWatchProvider />
 			</MemoryRouter>
 		</TestQueryProvider>
 	)

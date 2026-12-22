@@ -2158,7 +2158,8 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   from the day tickets, only the codes confirmed in words (`LOSS_REASON_LABELS` in
   `utils/pvpRuns.ts`); the rest stay stored and are never shown, raw or guessed. The copy
   says "if you use umadump" and never tells a player to run it.
-- **Watching the umadump folder** (`hooks/useReplayWatch.ts`, `services/replayFolder.ts`;
+- **Watching the umadump folder** (`hooks/useReplayWatch.ts`, `services/replayFolder.ts`; its own
+  watch until it becomes a reader of the shared one, "The umadump watch" below;
   Chrome and Edge, File System Access API): the button is drawn only where the API exists
   (`canWatchFolder`, through `useSyncExternalStore` with a server snapshot of false). The
   folder's handle is kept per device in IndexedDB (`idb-keyval`), and a later visit
@@ -2563,12 +2564,10 @@ reader with no switch gets no bar.
   more files, or "All new matches" from the folder Team Trials watches (else CM Runs'), show a short
   list and one Save stores them all; a batch never changes the lineup, and skips a file with no
   umadump stamp in its name (`hasMatchStamp`: `played_at` is the match's address across browsers).
-- **The bar can watch umadump's match folder** (`TrialsBar`'s "Watch match folder",
-  `hooks/useTrialsFolderWatch.ts`; Chrome and Edge only, not drawn elsewhere): while the page is
-  open it polls the granted folder and stores each new match through the match window's own path
-  (`storeWatched`), so there is one way a match is counted. The folder is Team Trials' own
-  (`TRIALS_FOLDER_KEY` in `services/replayFolder.ts`): CM Runs' grant alone never starts it, and
-  each page's Stop forgets only its own.
+- **The bar starts and stops the app's umadump watch** (`TrialsBar`'s "Watch match folder"; Chrome
+  and Edge only, not drawn elsewhere). The watch itself belongs to no page: see "The umadump watch"
+  below. Each new match is stored through `useStoreTrialsMatches`, the match window's own path, so
+  there is one way a match is counted.
 - **A runner's figures over stored matches** (`utils/teamTrialsStats.ts`) are keyed by the
   game's id for the veteran and the race, never by slot. The board's "Match averages" switch,
   a race page's `RunnerStatsLines` and "Ran it before", the Score check's Ace note and Train
@@ -4000,6 +3999,29 @@ the team.
   the header (`SaveStatus`).
 - **Stacking**: page < window (`z-40` from `desktop-nav`, `z-50` below) < navbar popovers
   (`z-50`) < pickers (`z-[10000]`) < sonner.
+
+## The umadump watch (`services/umadumpWatch/`)
+
+One folder watch for every `/app` page (Chrome and Edge, File System Access API). A feature is a
+*reader*: which files it wants and what to do with them. Team Trials is the first.
+
+- **`UmadumpWatchProvider` mounts once in `AppShell`, behind the loading gate, and draws nothing.**
+  It opens `watchStore.ts` for the signed-in account and loads `WatchRunner` (the lock, the timer,
+  the readers: a chunk of its own) only once there is a granted folder and a reader that is on and
+  open to the account. A page reads and drives the watch with `useUmadumpWatch()`. It ends on a page
+  outside `/app` and picks up on the way back.
+- **Adding a reader** is a key in `READER_KEYS`, a component in `WatchRunner`'s `READERS`, and who
+  may use it in the provider. `reader.ts` is the contract, with how CM Runs and the Collection fit
+  it. The watch owns opening a file once, half-written files, retries, the error notice and stopping
+  (`pollFolder.ts`); a reader never re-implements those.
+- **What is kept**: one record in IndexedDB, the folder, the readers that are on and the account's
+  handle. A reader with no entry is OFF, so a new reader never starts saving for someone who was
+  watching for another feature. Another account never resumes it.
+- **Never the wrong account**: the token the timer started under is checked again right before a
+  reader saves, a 401 stops the watch, and a page whose account was replaced from another tab never
+  starts one (`tokenReplaced`).
+- **One tab watches at a time** (`navigator.locks`); the others wait in line, ask it to look when
+  they come into view, and read again what it saved (`tabs.ts`).
 
 ## Carat forecast chart (`carat-calculator/CaratForecastChart.tsx`)
 
