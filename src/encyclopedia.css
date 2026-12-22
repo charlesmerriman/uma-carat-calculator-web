@@ -724,6 +724,65 @@
 		background: var(--dot, var(--color-gray-400));
 	}
 
+	/* ---- The same filters in a picker (components/filters/PickerFilters.tsx) --
+	   THE BAR is the picker's one always-visible line: the quick rows, the
+	   picker's switches, then Sort, last, so its changing words push nothing.
+	   THE PANEL opens inside the list's scroller, above the tiles. */
+	.pick-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 0.5rem 0.625rem;
+	}
+	/* From the top, not the middle: a second line under Sort leaves the rest of
+	   the line where it was. The type icons are 8px taller than a word. */
+	@media (min-width: 480px) {
+		.pick-bar:has(.enc-chip--icon) > :not(:has(.enc-chip--icon)) {
+			margin-top: 0.25rem;
+		}
+	}
+	/* The switches sit closer together than the rows do. */
+	.pick-bar > .enc-chip + .enc-chip {
+		margin-left: -0.375rem;
+	}
+	/* As wide as its menu and its button: the effect's menu, when there is one,
+	   goes beside them or under them, and never takes the two to a new line. */
+	.pick-sort {
+		flex: 1 1 14.375rem;
+		min-width: 0;
+	}
+	.pick-sort .enc-grade,
+	.pick-sort select {
+		max-width: 100%;
+	}
+	@media (max-width: 479px) {
+		.pick-sort {
+			flex-basis: 10rem;
+		}
+	}
+	.pick-bar .enc-match {
+		margin-left: 0;
+	}
+	/* An uma's two rows of words read as one without more room between them. */
+	@media (min-width: 480px) {
+		.pick-bar:not(:has(.enc-chip--icon)) {
+			column-gap: 1rem;
+		}
+	}
+	.pick-bar .enc-grade {
+		margin-left: 0;
+	}
+	.pick-panel > * {
+		margin-bottom: 1rem;
+	}
+	.pick-panel > .enc-filters:not(:last-child) {
+		margin-bottom: 0.625rem;
+	}
+	.pick-panel > .enc-tokens:first-child {
+		padding-top: 0;
+		border-top: 0;
+	}
+
 	/* ---- Tiles: an uma or a card in a list ---------------------------------
 	   The art IS the tile: it fills the column, with the name and one quiet
 	   line of facts under it, and no box round the lot. An uma's tile carries

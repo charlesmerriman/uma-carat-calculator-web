@@ -1,19 +1,33 @@
 /**
- * The Encyclopedia lists' deeper filters (what a card gives, what an uma grows
- * in, when it came out) and each list's address. The matching itself is
- * utils/listFilters.ts; the lists' first filters, their sorts and the words are
- * utils/encyclopedia.ts.
+ * What an uma or a card can be filtered by beyond its name (what a card gives,
+ * what an uma is good at and grows in, when it came out), for the Encyclopedia's
+ * lists and the card and uma pickers (utils/pickerFilters.ts) alike, and each
+ * list's address. The matching itself is utils/listFilters.ts; the lists' first
+ * filters, their sorts and the words are utils/encyclopedia.ts.
  */
 
-import type { CatalogueSupportCard, GrowthStat } from "../types/pvpTeam"
-import type { CardEffectsRow } from "../types/encyclopedia"
+import type { AptitudeKey, CatalogueSupportCard, CatalogueUma, GrowthStat } from "../types/pvpTeam"
+import type { CardEffectsData, CardEffectsRow } from "../types/encyclopedia"
 import type { AddressFilter } from "./listAddress"
+import { CARD_TYPE_ICONS } from "./cardTypeIcons"
 import { STAT_ICON_PATHS } from "./statIcons"
 import {
-	APTITUDE_KEYS, CARD_SORT_OPTIONS, RARITY_OPTIONS, REVERSED_VALUES, SHARED_WHERE_KEY, SHARED_WHERE_VALUES,
-	STAR_OPTIONS, TYPE_OPTIONS, UMA_SORT_OPTIONS, effectReading, values,
+	APTITUDE_GROUPS, APTITUDE_KEYS, CARD_SORT_OPTIONS, GRADE_OPTIONS, RARITY_OPTIONS, RARITY_WORDS, REVERSED_VALUES,
+	SHARED_WHERE_KEY, SHARED_WHERE_VALUES, STAR_OPTIONS, TYPE_OPTIONS, UMA_SORT_OPTIONS, aptitudeLabel, aptitudeMatches,
+	effectReading, values, type AptitudeGroupId, type ReleaseDates,
 } from "./encyclopedia"
+import { releaseYear } from "./encyclopediaGroups"
+import { holdsPicks, matchesPick, pickTokens, type FilterToken, type Match } from "./listFilters"
 import { COLOUR_FILTERS, DOES_TAGS, RACE_TAGS, STYLE_TAGS, TYPE_FILTERS, WHEN_TAGS, typePicksMatch } from "./skillSearch"
+
+/** The Type chips, each drawn as its icon, and the Rarity chips, each lit in its metal once picked. */
+export const TYPE_PICKS = TYPE_OPTIONS.map((option) => ({ ...option, icon: CARD_TYPE_ICONS[option.value] }))
+export const RARITY_PICKS = RARITY_OPTIONS.map((option) => ({ ...option, tone: RARITY_WORDS[Number(option.value)].toLowerCase() }))
+
+/** The effects as choices, by the game's names. */
+export function effectChoices(data: CardEffectsData | null): { value: string; label: string }[] {
+	return (data?.types ?? []).map((entry) => ({ value: String(entry.type), label: entry.name }))
+}
 
 /** The effects a card gives at max limit break, its unique's known part included: the Effect filter's values, as text. */
 export function effectsGiven(row: CardEffectsRow | undefined): string[] {
@@ -34,6 +48,60 @@ export function goldOptions(cards: readonly Pick<CatalogueSupportCard, "gold_typ
 		.filter((type) => type.value !== "all" && given.some((gold) => typePicksMatch(gold, [type.value])))
 		.map(({ value, label }) => ({ value, label }))
 }
+
+/**
+ * Does a card pass the deeper filters? The picks are the ones the list offers
+ * (`knownPicks`). Until the effects land (`effects` null) theirs filters nothing.
+ */
+export function cardDetailsPass(
+	card: Pick<CatalogueSupportCard, "id" | "gold_types">,
+	picks: { effects: readonly string[]; effectMatch: Match; golds: readonly string[]; years: readonly string[] },
+	dates: Map<number, ReleaseDates>,
+	effects: CardEffectsData | null,
+): boolean {
+	return goldMatches(card.gold_types, picks.golds)
+		&& matchesPick<string | null>(picks.years, releaseYear(dates.get(card.id)))
+		&& (!effects || picks.effects.length === 0 || holdsPicks(picks.effects, effectsGiven(effects.cards[String(card.id)]), picks.effectMatch))
+}
+
+/** The same for an uma: every picked aptitude at its own lowest grade, her growth and her year. */
+export function umaDetailsPass(
+	uma: Pick<CatalogueUma, "id" | "apt" | "growth">,
+	picks: { aptitudes: readonly { key: AptitudeKey; min: string }[]; growth: readonly GrowthStat[]; growthMatch: Match; years: readonly string[] },
+	dates: Map<number, ReleaseDates>,
+): boolean {
+	return picks.aptitudes.every((pick) => aptitudeMatches(uma.apt, pick.key, pick.min))
+		&& holdsPicks(picks.growth, Object.keys(uma.growth ?? {}) as GrowthStat[], picks.growthMatch)
+		&& matchesPick<string | null>(picks.years, releaseYear(dates.get(uma.id)))
+}
+
+/** A picked aptitude's lowest grade until it is changed: A. */
+export const DEFAULT_GRADE = "7"
+
+/**
+ * The aptitude picks' tokens, row by row. An uma must pass every picked column,
+ * each at its own grade ("Turf A and Dirt C"), so the grade is set on the token.
+ */
+export function aptitudeTokens({ picksOf, onChange, minOf, onMin }: {
+	picksOf: (group: AptitudeGroupId) => readonly AptitudeKey[]
+	onChange: (group: AptitudeGroupId, picks: AptitudeKey[]) => void
+	minOf: (key: AptitudeKey) => string
+	onMin: (key: AptitudeKey, grade: string) => void
+}): FilterToken[] {
+	return APTITUDE_GROUPS.flatMap((group) => {
+		const picks = picksOf(group.id)
+		// pickTokens keeps the options' order, so the two line up.
+		const keys = group.keys.map((column) => column.value).filter((key) => picks.includes(key))
+		return pickTokens({ filter: group.id, options: group.keys, picks, onChange: (next) => onChange(group.id, next) })
+			.map((token, index) => ({
+				...token,
+				grade: { column: aptitudeLabel(keys[index]), value: minOf(keys[index]), onChange: (grade: string) => onMin(keys[index], grade) },
+			}))
+	})
+}
+
+/** The grades an aptitude pick may hold. */
+export const GRADE_VALUES = values(GRADE_OPTIONS)
 
 /** The Growth chips, each the game's own stat icon. */
 export const GROWTH_OPTIONS: { value: GrowthStat; label: string; icon: string }[] = [

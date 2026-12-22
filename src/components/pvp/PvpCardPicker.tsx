@@ -22,12 +22,17 @@
  *     the grid, greyed, with the reason (the OshiPicker rule): a card that
  *     vanishes from search looks like a missing card.
  *
- * Support cards also get a rarity switch (All, SSR, SR, R; All to start), a
- * separate Placeholder switch beside it, and a row of type filters. The
- * placeholders ("Your best SSR Speed card") show ONLY under Placeholder, never
- * under All or a rarity (owner, 2026-10-27). Both are support-only: on the skill search's Umas
- * tab they stay set but apply to nothing, so switching back finds them as
- * left, and they never empty the uma grid.
+ * THE FILTERS AND THE SORT are the shared pickers' (components/filters/
+ * PickerFilters.tsx): a card's type and rarity or an uma's distance and style
+ * always in view, the rest behind Filters, several picks at once. Each pool
+ * keeps its own, so the skill search's Umas tab never loses or applies the
+ * cards'. This picker adds its switches: Recommended only (the guide's picks),
+ * Owned only, and Placeholder beside the rarities. The placeholders ("Your
+ * best SSR Speed card") show ONLY under Placeholder, never under All or a
+ * rarity (owner, 2026-10-27).
+ *
+ * Whatever the sort, what can't be picked comes last. With a guide open the
+ * first sort is "Recommended": its picks, then the rest by name.
  */
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
@@ -56,6 +61,10 @@ import type { PortraitLayers } from "../../types/portraitLayers"
 import { nameMatches } from "../../utils/searchText"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
+import { FRESH_MEMORY, usePickerFilters, type PickerMemory } from "../../hooks/usePickerFilters"
+import { countLine } from "../../utils/encyclopedia"
+import type { PickerEntry } from "../../utils/pickerFilters"
+import { PickerBar, PickerEmpty, PickerFact, PickerFiltersButton, PickerPanel, PickerRarity, PickerSwitch } from "../filters/PickerFilters"
 
 /** The guide's pick, named for a screen reader and the tile's title. */
 const RECOMMENDED_LABEL = "Recommended by the guide"
@@ -63,30 +72,7 @@ const RECOMMENDED_LABEL = "Recommended by the guide"
 /** The most skill chips a search offers at once. */
 const MAX_SKILL_CHIPS = 6
 
-const CARD_TYPES = ["speed", "stamina", "power", "guts", "wit", "friend", "group"] as const
-/** The rarity switch, in the game's order. null is All; 3 / 2 / 1 are SSR / SR / R. */
-const RARITIES = [
-	{ id: null, label: "All" },
-	{ id: 3, label: "SSR" },
-	{ id: 2, label: "SR" },
-	{ id: 1, label: "R" },
-] as const
-/** A rarity, or "placeholder": the stand-in cards, which no other choice shows. */
-type RarityFilter = (typeof RARITIES)[number]["id"] | "placeholder"
-
-const CARD_TYPE_LABELS: Record<string, string> = {
-	speed: "Speed",
-	stamina: "Stamina",
-	power: "Power",
-	guts: "Guts",
-	wit: "Wit",
-	friend: "Friend",
-	group: "Group",
-}
-
-interface PickerItem {
-	id: number
-	name: string
+interface PickerItem extends PickerEntry {
 	/** Extra text the name search also reads (a card's title). */
 	alias: string
 	/** Her character id, whose nicknames the search also reads (never shown). */
@@ -99,12 +85,8 @@ interface PickerItem {
 	/** A support card, drawn as the game draws it (FramedCard); null for an uma. */
 	card: FramedCardArt | null
 	skills: CatalogueSkillLink[]
-	cardType: string | null
-	/** A support card's 1 / 2 / 3 (R / SR / SSR); null for an uma. */
-	rarity: number | null
 	/** "Your best SSR Speed card": shown only under Placeholder, never hidden by Owned only. */
 	placeholder: boolean
-	apt: CatalogueUma["apt"] | null
 }
 
 type PickerPlace = "uma" | "card" | "borrow"
@@ -115,10 +97,10 @@ type PickerPlace = "uma" | "card" | "borrow"
  * the picker is rebuilt on each opening. Only reachable behind the /app gate,
  * so prerendering never writes it. Owned only is per place: the borrow slot
  * holds a friend's card, so it starts on the full list and keeps its own
- * choice. The type and rarity carry across every support slot.
+ * choice. The rest carry across every slot of a kind.
  */
 const rememberedOwnedOnly: Partial<Record<PickerPlace, boolean>> = {}
-const rememberedCardFilters: { cardType: string | null; rarity: RarityFilter } = { cardType: null, rarity: null }
+const remembered: { filters: PickerMemory; placeholders: boolean } = { filters: FRESH_MEMORY, placeholders: false }
 
 type PvpCardPickerProps = {
 	/** What the dialog is for: "Uma 2", "Card 3 for Maruzensky". */
@@ -229,9 +211,10 @@ function toItems(props: PvpCardPickerProps): PickerItem[] {
 			card: null,
 			skills: uma.skills,
 			cardType: null,
-			rarity: null,
+			rarity: uma.rarity,
 			placeholder: false,
 			apt: uma.apt,
+			growth: uma.growth,
 		}))
 	}
 	return props.items.map((card) => ({
@@ -248,6 +231,7 @@ function toItems(props: PvpCardPickerProps): PickerItem[] {
 		rarity: card.rarity,
 		placeholder: Boolean(card.placeholder),
 		apt: null,
+		gold_types: card.gold_types,
 	}))
 }
 
@@ -261,19 +245,16 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 	// Each tile's Encyclopedia page (early access; none for a placeholder card).
 	const pages = useEncyclopediaHrefs()
 	const [pinnedSkills, setPinnedSkills] = useState<number[]>([])
-	const [cardType, setCardType] = useState<string | null>(place ? rememberedCardFilters.cardType : null)
-	const [rarity, setRarity] = useState<RarityFilter>(place ? rememberedCardFilters.rarity : null)
-	const [recommendedOnly, setRecommendedOnly] = useState(false)
+	// The stand-in cards, which no other choice shows.
+	const [placeholders, setPlaceholders] = useState(place ? remembered.placeholders : false)
+	const [recommendedOnlyPick, setRecommendedOnly] = useState(false)
+	const recommendedOnly = recommendedOnlyPick && recommended.size > 0
 	const [ownedOnly, setOwnedOnly] = useState(
 		() => (place && rememberedOwnedOnly[place]) ?? (place !== "borrow" && Boolean(owned && owned.ids.size > 0))
 	)
-	const chooseCardType = (next: string | null) => {
-		setCardType(next)
-		if (place) rememberedCardFilters.cardType = next
-	}
-	const chooseRarity = (next: RarityFilter) => {
-		setRarity(next)
-		if (place) rememberedCardFilters.rarity = next
+	const choosePlaceholders = (next: boolean) => {
+		setPlaceholders(next)
+		if (place) remembered.placeholders = next
 	}
 	const chooseOwnedOnly = (next: boolean) => {
 		setOwnedOnly(next)
@@ -292,6 +273,19 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 	// once loaded), so this runs once per open.
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	const items = useMemo(() => toItems(props), [props.items, props.pool])
+	const filters = usePickerFilters({
+		pool,
+		entries: items,
+		cards: props.pool === "support" ? props.items : undefined,
+		arrivesBy: "name",
+		recommended,
+		initial: place ? remembered.filters : undefined,
+		remember: place
+			? (memory) => {
+					remembered.filters = memory
+				}
+			: undefined,
+	})
 	const query = search.trim().toLocaleLowerCase()
 	const nicknames = useCharacterNicknames()
 	// Skill id -> its ○/◎ pair, so either answers for the other. Built once:
@@ -315,7 +309,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 	}, [items, query, skillsById, pairs])
 	const matchingSkillIds = new Set(matchingSkills.map((skill) => skill.id))
 
-	const shown = items
+	const found = items
 		.filter((item) => {
 			const skillIds = new Set(item.skills.map((link) => link.skill))
 			// A pinned white is met by either half of its pair.
@@ -324,25 +318,25 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 			if (ownedOnly && owned && !owned.ids.has(item.id) && !item.placeholder) return false
 			// The guide's picks alone (the team, 2026-11-20).
 			if (recommendedOnly && !recommended.has(item.id)) return false
-			// Support-only filters (see the header). A card with no rarity
-			// reads as SSR, the convention on SupportCard.rarity.
-			if (pool === "support") {
-				if (cardType && item.cardType !== cardType) return false
-				if (rarity === "placeholder") {
-					if (!item.placeholder) return false
-				} else if (item.placeholder || (rarity !== null && (item.rarity ?? 3) !== rarity)) return false
-			}
+			if (pool === "support" && item.placeholder !== placeholders) return false
+			if (!filters.passes(item)) return false
 			if (!query) return true
 			if (nameMatches(query, item.name, item.alias, ...nicknamesOf(item.characterId, nicknames))) return true
 			return item.skills.some((link) => matchingSkillIds.has(link.skill))
 		})
-		// Stable: what can be picked before what can't, the guide's picks
-		// first within each, the catalogue's name order within those.
-		.sort(
-			(a, b) =>
-				Number(blockReason(a.id) !== null) - Number(blockReason(b.id) !== null) ||
-				Number(recommended.has(b.id)) - Number(recommended.has(a.id))
-		)
+	// In the chosen order (the stand-ins keep the catalogue's, SSR first), then,
+	// since the sort is stable, what can be picked before what can't.
+	const blocked = new Set(found.filter((item) => blockReason(item.id) !== null).map((item) => item.id))
+	const shown = (pool === "support" && placeholders ? found : filters.order(found))
+		.sort((a, b) => Number(blocked.has(a.id)) - Number(blocked.has(b.id)))
+	const filtering = filters.filtering || pinnedSkills.length > 0 || ownedOnly || recommendedOnly || (pool === "support" && placeholders)
+	const resetFilters = () => {
+		filters.clear()
+		setPinnedSkills([])
+		if (ownedOnly) chooseOwnedOnly(false)
+		setRecommendedOnly(false)
+		choosePlaceholders(false)
+	}
 
 	// Recommended only with no style yet: the shown tiles, a section per style
 	// with picks among them. Null draws the one flat grid.
@@ -437,6 +431,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 						)}
 					</span>
 					<span className="mt-1 line-clamp-2 min-h-8 text-xs font-medium leading-tight text-gray-100">{item.name}</span>
+					<PickerFact fact={filters.fact(item)} />
 					{item.apt && aptitudes.length > 0 && (
 						<span className="mt-1 flex gap-1" aria-label="Aptitudes for this race">
 							{aptitudes.map((aptitude) => (
@@ -494,31 +489,36 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 			}}
 		>
 			{pageLinks && <CloseOnLeave onClose={onClose} />}
+			{/* One height whatever the filters leave, so the bar never moves under the finger. */}
 			<section
 				role="dialog"
 				aria-modal="true"
 				aria-label={title}
-				className="flex max-h-[min(48rem,calc(100vh-2rem))] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
+				className="flex h-[min(48rem,calc(100vh-2rem))] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
 			>
 				<header className="flex flex-wrap items-center gap-3 border-b border-gray-700 px-4 py-3">
 					<div className="min-w-0 flex-1">
 						<h2 className="truncate text-base font-semibold text-gray-100">{title}</h2>
-						<p className="text-xs text-gray-400">
-							Search by name or by a skill the {pool === "uma" ? "uma" : "card"} has.
+						<p className="text-xs text-gray-400" aria-live="polite">
+							{pool === "uma" ? countLine(shown.length, "uma", "umas") : countLine(shown.length, "card", "cards")}
 						</p>
 					</div>
-					<label className="relative w-full sm:w-72">
-						<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-						<input
-							autoFocus
-							type="search"
-							aria-label="Search"
-							value={search}
-							onChange={(change) => setSearch(change.target.value)}
-							placeholder={pool === "uma" ? "Name or skill…" : "Card, title or skill…"}
-							className="pvp-field w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
-						/>
-					</label>
+					{/* On a phone, a row of its own under the title and the buttons. */}
+					<div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto">
+						<label className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
+							<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+							<input
+								autoFocus
+								type="search"
+								aria-label="Search"
+								value={search}
+								onChange={(change) => setSearch(change.target.value)}
+								placeholder={pool === "uma" ? "Name or skill…" : "Card, title or skill…"}
+								className="pvp-field w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+							/>
+						</label>
+						<PickerFiltersButton filters={filters} />
+					</div>
 					{onRemove && (
 						<button
 							type="button"
@@ -541,121 +541,74 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 
 				{tabs && <div className="border-b border-gray-700 px-4 py-2">{tabs}</div>}
 
-				{(chips.length > 0 || pool === "support" || owned || recommended.size > 0) && (
-					<div className="flex flex-col gap-2 border-b border-gray-700 bg-gray-900/35 px-4 py-2">
-						{recommended.size > 0 && (
-							<label className="flex w-fit items-center gap-1.5 text-xs font-medium text-gray-300">
-								<input type="checkbox" checked={recommendedOnly} onChange={(change) => setRecommendedOnly(change.target.checked)} />
-								{/* The key to the tiles' gold ring. */}
-								<span className="h-3 w-3 shrink-0 rounded-sm ring-2 ring-inset ring-recommended" aria-hidden="true" />
-								Recommended only
-								<span className="text-gray-500">(the guide's {recommended.size})</span>
-							</label>
-						)}
-						{owned && (
-							<label className="flex w-fit items-center gap-1.5 text-xs font-medium text-gray-300">
-								<input type="checkbox" checked={ownedOnly} onChange={(change) => chooseOwnedOnly(change.target.checked)} />
-								Owned only
-								<span className="text-gray-500">({owned.ids.size} in your collection)</span>
-							</label>
-						)}
-						{pool === "support" && (
-							<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-								{/* Rarity on the left, the type chips pushed to the right
-								    (owner's layout). Rarity is one of four, so a segmented
-								    switch like the gallery's sort; the type chips toggle on and
-								    off. */}
-								<div className="flex gap-0.5 rounded-lg bg-gray-900/70 p-0.5" role="group" aria-label="Rarity">
-									{RARITIES.map((option) => (
-										<button
-											key={option.label}
-											type="button"
-											aria-pressed={rarity === option.id}
-											onClick={() => chooseRarity(option.id)}
-											className={`rounded-md px-2.5 py-0.5 text-xs font-medium transition ${
-												rarity === option.id ? "bg-gray-700 text-brand shadow-sm" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
-											}`}
-										>
-											{option.label}
-										</button>
-									))}
-								</div>
-								{/* Its own box beside the rarities, not one of them: the
-								    stand-ins are no rarity's cards (owner, 2026-10-27). */}
-								<div className="flex rounded-lg bg-gray-900/70 p-0.5" role="group" aria-label="Placeholder cards">
+				<div className="flex flex-col gap-2 border-b border-gray-700 bg-gray-900/35 px-4 py-2">
+					<PickerBar
+						filters={filters}
+						rarity={
+							<PickerRarity
+								picks={filters.picks.rarities}
+								onChange={(rarities) => {
+									filters.change({ rarities })
+									choosePlaceholders(false)
+								}}
+								standing={placeholders}
+								stand={
+									// Beside the rarities, not one of them: the stand-ins are
+									// no rarity's cards (owner, 2026-10-27).
+									<div className="enc-match" role="group" aria-label="Placeholder cards">
+										<PickerSwitch
+											label="Placeholder"
+											on={placeholders}
+											onChange={(on) => {
+												if (on) filters.change({ rarities: [] })
+												choosePlaceholders(on)
+											}}
+										/>
+									</div>
+								}
+							/>
+						}
+					>
+						{/* The ring is the key to the tiles' gold edge. */}
+						{recommended.size > 0 && <PickerSwitch label="Recommended only" on={recommendedOnly} onChange={setRecommendedOnly} ring />}
+						{owned && <PickerSwitch label="Owned only" on={ownedOnly} onChange={chooseOwnedOnly} />}
+					</PickerBar>
+					{chips.length > 0 && (
+						<div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Has skill">
+							<span className="text-xs text-gray-500">Has skill:</span>
+							{chips.map((skill) => {
+								const pinned = pinnedSkills.includes(skill.id)
+								return (
 									<button
+										key={skill.id}
 										type="button"
-										aria-pressed={rarity === "placeholder"}
-										onClick={() => chooseRarity(rarity === "placeholder" ? null : "placeholder")}
-										className={`rounded-md px-2.5 py-0.5 text-xs font-medium transition ${
-											rarity === "placeholder" ? "bg-gray-700 text-brand shadow-sm" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
+										aria-pressed={pinned}
+										title={skill.description}
+										onClick={() => togglePin(skill.id)}
+										className={`flex items-center gap-1 rounded-full border py-0.5 pl-0.5 pr-2 text-xs transition ${
+											pinned
+												? "border-brand bg-brand/15 text-brand"
+												: "border-gray-600 text-gray-200 hover:border-gray-500"
 										}`}
 									>
-										Placeholder
+										{skill.image ? (
+											<img src={skill.image} alt="" className="h-4 w-4" loading="lazy" decoding="async" />
+										) : (
+											<span className="h-4 w-4 rounded-full bg-gray-700" aria-hidden="true" />
+										)}
+										{skill.name}
+										{pinned && <X className="h-3 w-3" aria-hidden="true" />}
 									</button>
-								</div>
-								{/* ml-auto keeps the chips on the right even when they wrap
-								    to a line of their own. */}
-								<div className="ml-auto flex flex-wrap justify-end gap-1.5" role="group" aria-label="Card type">
-									{CARD_TYPES.map((type) => (
-										<button
-											key={type}
-											type="button"
-											aria-pressed={cardType === type}
-											onClick={() => chooseCardType(cardType === type ? null : type)}
-											className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${
-												cardType === type
-													? "border-brand bg-brand/15 text-brand"
-													: "border-gray-600 text-gray-300 hover:border-gray-500"
-											}`}
-										>
-											{CARD_TYPE_LABELS[type]}
-										</button>
-									))}
-								</div>
-							</div>
-						)}
-						{chips.length > 0 && (
-							<div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Has skill">
-								<span className="text-xs text-gray-500">Has skill:</span>
-								{chips.map((skill) => {
-									const pinned = pinnedSkills.includes(skill.id)
-									return (
-										<button
-											key={skill.id}
-											type="button"
-											aria-pressed={pinned}
-											title={skill.description}
-											onClick={() => togglePin(skill.id)}
-											className={`flex items-center gap-1 rounded-full border py-0.5 pl-0.5 pr-2 text-xs transition ${
-												pinned
-													? "border-brand bg-brand/15 text-brand"
-													: "border-gray-600 text-gray-200 hover:border-gray-500"
-											}`}
-										>
-											{skill.image ? (
-												<img src={skill.image} alt="" className="h-4 w-4" loading="lazy" decoding="async" />
-											) : (
-												<span className="h-4 w-4 rounded-full bg-gray-700" aria-hidden="true" />
-											)}
-											{skill.name}
-											{pinned && <X className="h-3 w-3" aria-hidden="true" />}
-										</button>
-									)
-								})}
-							</div>
-						)}
-					</div>
-				)}
+								)
+							})}
+						</div>
+					)}
+				</div>
 
 				<div data-picker-list="" className="min-h-0 overflow-y-auto p-4">
+					<PickerPanel filters={filters} />
 					{shown.length === 0 ? (
-						<p className="py-12 text-center text-sm text-gray-400">
-							{/* A rarity and a type can empty the grid with nothing typed. */}
-							{query ? "Nothing matches that search." : "Nothing matches these filters."}
-							{ownedOnly && " Turn off Owned only to see everything."}
-							{recommendedOnly && " Turn off Recommended only to see everything."}
-						</p>
+						<PickerEmpty searching={query !== "" && !filtering} onReset={filtering ? resetFilters : undefined} />
 					) : groups ? (
 						// No style yet: every style's picks, a section each (the team,
 						// 2026-11-25: it read Front's alone before a style was chosen).

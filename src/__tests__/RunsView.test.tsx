@@ -63,6 +63,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError, su
 // The umadump watch keeps its folder in IndexedDB; here there is none (CmRunsWatch.test.tsx has it).
 vi.mock("idb-keyval", () => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => undefined), del: vi.fn(async () => undefined), update: vi.fn(async () => undefined) }))
 vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorDataSafe: () => null,
 	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS }),
 }))
 vi.mock("../services/AuthContext", async () => ({

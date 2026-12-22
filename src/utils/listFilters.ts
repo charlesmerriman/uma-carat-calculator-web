@@ -1,8 +1,8 @@
 /**
  * The matching behind a list's filters, with no React and nothing about any one
- * list, so every picker can filter by the same rules (the Encyclopedia's three
- * lists today). The controls that draw them are
- * components/encyclopedia/listFilters.tsx; a list's address is utils/listAddress.ts.
+ * list, so every list and picker filters by the same rules (the Encyclopedia's
+ * three lists, and the card and uma pickers). The controls that draw them are
+ * components/filters/filterParts.tsx; a list's address is utils/listAddress.ts.
  *
  * THE RULE: several picks in one filter mean ANY of them, and several filters
  * mean ALL of them ("a Speed or Wit card that is an SSR"). An entry with one
@@ -52,6 +52,8 @@ export interface FilterToken {
 	key: string
 	label: string
 	remove: () => void
+	/** A choice with a setting of its own, set on its token: the lowest grade an aptitude lets through ("Turf at least A"). */
+	grade?: { column: string; value: string; onChange: (value: string) => void }
 }
 
 /**

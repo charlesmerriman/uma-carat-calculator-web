@@ -18,20 +18,21 @@ import { splitOutfit } from "../../utils/umaName"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import { GroupedGrid } from "./groups"
 import { gradeKey, groupsFor, letterKey, releaseKey, releaseYear, umaIdKey } from "../../utils/encyclopediaGroups"
-import { Chips, Count, GradeSelect, MatchChips, PickChips, SearchBox, SortControl, Toolbar } from "./listFilters"
-import { useCalculatorDataSafe } from "../../services/CalculatorContext"
-import type { AptitudeKey, GrowthStat } from "../../types/pvpTeam"
+import { Count, SearchBox, Toolbar } from "./listFilters"
+import { Chips, MatchChips, PickChips, SortControl } from "../filters/filterParts"
+import { useEntryDates } from "../../hooks/useEntryDates"
+import type { AptitudeKey } from "../../types/pvpTeam"
 import { EmptyNote, GridSkeleton, JpTag, OwnedMark, Stars, TileLink } from "./pieces"
 import { useOwned } from "../../hooks/useOwned"
 import {
-	APTITUDE_GROUPS, APTITUDE_KEYS, GRADE_OPTIONS, OWNED_OPTIONS, PAGE_CONTAINER, REVERSED_VALUES, SHARED_OWNED_KEY,
+	APTITUDE_GROUPS, APTITUDE_KEYS, OWNED_OPTIONS, PAGE_CONTAINER, REVERSED_VALUES, SHARED_OWNED_KEY,
 	SHARED_WHERE_KEY, SHARED_WHERE_VALUES, STAR_OPTIONS, UMA_SORT_OPTIONS, WHERE_OPTIONS,
-	aptitudeLabel, aptitudeMatches, colourStyle, countLine, filterUmas, gradeLetter, listWhere, ownedMatches, releaseDates, sortAptitude,
-	sortByValue, sortFact, sortList, sortsHighFirst, values, withEventDates,
+	aptitudeFact, colourStyle, countLine, filterUmas, listWhere, ownedMatches, sortAptitude,
+	sortByValue, sortFact, sortList, sortsHighFirst, values,
 	type OwnedFilter, type SharedWhere, type UmaSortOrder,
 } from "../../utils/encyclopedia"
-import { GROWTH_OPTIONS, UMA_ADDRESS, yearOptions } from "../../utils/encyclopediaFilters"
-import { MATCH_OPTIONS, choiceTokens, holdsPicks, knownPicks, matchesPick, pickTokens, type Match } from "../../utils/listFilters"
+import { DEFAULT_GRADE, GRADE_VALUES, GROWTH_OPTIONS, UMA_ADDRESS, aptitudeTokens, umaDetailsPass, yearOptions } from "../../utils/encyclopediaFilters"
+import { MATCH_OPTIONS, choiceTokens, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
 export const UmaListPage = () => (
 	<EncyclopediaFrame>
@@ -61,15 +62,7 @@ const UmaListBody = () => {
 	const years = useMemo(() => (yearText ? yearText.split(",") : []), [yearText])
 	const setYears = (picks: string[]) => setYearText(picks.join(","))
 	const sortedAptitude = sortAptitude(sort)
-	// Release dates from the banners the calculator already loaded, plus the
-	// events that give an outfit on no banner; none yet means a date sort goes by name.
-	const calculator = useCalculatorDataSafe()
-	const banners = calculator?.umaBannerData
-	const storyEvents = calculator?.storyEventData
-	const dates = useMemo(
-		() => withEventDates(releaseDates(banners ?? [], (banner) => banner.umas), storyEvents ?? []),
-		[banners, storyEvents]
-	)
+	const dates = useEntryDates("uma")
 	const all = catalogue.status === "ready" ? catalogue.catalogue : null
 	// Read off the whole list, before the filtering: a pick it doesn't offer is ignored.
 	const growthPicks = useMemo(() => (all?.umas.some((uma) => uma.growth) ? GROWTH_OPTIONS : []), [all])
@@ -79,18 +72,20 @@ const UmaListBody = () => {
 	)
 	// The Collection filter and the ticks only for a signed-in player with something in their Collection.
 	const showOwned = owned.signedIn && !owned.empty
+	const picked = useMemo(
+		() => ({ aptitudes: aptitudes.picks, growth: knownPicks(growthPicks, growth), growthMatch, years: knownPicks(yearPicks, years) }),
+		[aptitudes.picks, growthPicks, growth, growthMatch, yearPicks, years]
+	)
 	const umas = useMemo(() => {
 		if (catalogue.status !== "ready") return []
 		const found = filterUmas(catalogue.catalogue.umas, query, where, stars, catalogue.catalogue.character_nicknames)
 			.filter((uma) => ownedMatches(showOwned ? ownedFilter : "all", owned.umas, uma.id))
-			.filter((uma) => aptitudes.picks.every((pick) => aptitudeMatches(uma.apt, pick.key, pick.min)))
-			.filter((uma) => holdsPicks(knownPicks(growthPicks, growth), Object.keys(uma.growth ?? {}) as GrowthStat[], growthMatch))
-			.filter((uma) => matchesPick(knownPicks(yearPicks, years), releaseYear(dates.get(uma.id))))
+			.filter((uma) => umaDetailsPass(uma, picked, dates))
 		// An aptitude sort reads the grade, best first; an unimported one goes last.
 		return sortedAptitude
 			? sortByValue(found, (uma) => uma.apt[sortedAptitude] ?? null, sortsHighFirst(sort, reversed))
 			: sortList(found, sort as "name" | "release" | "game_id", dates, reversed)
-	}, [catalogue, query, where, stars, owned, ownedFilter, showOwned, aptitudes.picks, growth, growthPicks, growthMatch, years, yearPicks, sort, sortedAptitude, dates, reversed])
+	}, [catalogue, query, where, stars, owned, ownedFilter, showOwned, picked, sort, sortedAptitude, dates, reversed])
 
 	// Headings for the whole list, whatever it is sorted by: a letter, a quarter,
 	// an id block or a grade (utils/encyclopediaGroups.ts), filtered or not.
@@ -106,25 +101,12 @@ const UmaListBody = () => {
 	const colours = all?.character_colours
 	const tokens = [
 		...pickTokens({ filter: "stars", options: STAR_OPTIONS, picks: stars, onChange: setStars }),
-		// An uma must pass every picked column, each at its own grade, so the grade is set on the token.
-		...APTITUDE_GROUPS.flatMap((group) =>
-			pickTokens({ filter: group.id, options: group.keys, picks: aptitudes.columns[group.id], onChange: aptitudes.setColumns[group.id] })
-				.map((token, index) => {
-					const key = group.keys.filter((column) => aptitudes.columns[group.id].includes(column.value))[index].value
-					return {
-						...token,
-						control: (
-							<GradeSelect
-								label={`Lowest ${aptitudeLabel(key)} grade`}
-								column={aptitudeLabel(key)}
-								options={GRADE_OPTIONS}
-								value={aptitudes.mins[key]}
-								onChange={(min) => aptitudes.setMin(key, min)}
-							/>
-						),
-					}
-				})
-		),
+		...aptitudeTokens({
+			picksOf: (group) => aptitudes.columns[group],
+			onChange: (group, picks) => aptitudes.setColumns[group](picks),
+			minOf: (key) => aptitudes.mins[key],
+			onMin: aptitudes.setMin,
+		}),
 		...pickTokens({ filter: "growth", options: growthPicks, picks: growth, onChange: setGrowth, word: (label) => `${label} growth` }),
 		...pickTokens({ filter: "year", options: yearPicks, picks: years, onChange: setYears }),
 		...choiceTokens({ filter: "where", options: WHERE_OPTIONS, value: where, none: "all", onChange: setWhere }),
@@ -148,10 +130,7 @@ const UmaListBody = () => {
 		const { base, outfit } = splitOutfit(uma.name)
 		const line = outfit ?? (uma.title ?? "").replace(/^\[|\]$/g, "")
 		// What the list is sorted by, under the facts: "ID 100101", a date, "Mile A".
-		const grade = sortedAptitude ? uma.apt[sortedAptitude] : null
-		const fact = sortedAptitude
-			? (grade != null ? `${aptitudeLabel(sortedAptitude)} ${gradeLetter(grade)}` : null)
-			: sortFact(sort, uma, dates)
+		const fact = sortedAptitude ? aptitudeFact(uma.apt, sortedAptitude) : sortFact(sort, uma, dates)
 		return (
 			<li key={uma.id}>
 				{/* Her character's two colours as the bar under her frame; grey for one the game files don't cover. */}
@@ -265,7 +244,3 @@ function useAptitudeFilter() {
 		picks,
 	}
 }
-
-/** A picked column's grade until changed: A. */
-const DEFAULT_GRADE = "7"
-const GRADE_VALUES = values(GRADE_OPTIONS)

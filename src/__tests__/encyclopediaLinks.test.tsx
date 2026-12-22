@@ -14,6 +14,7 @@ import { RankRow } from "../components/rankings/kit/RankRow"
 import { TeamGrid } from "../components/pvp/TeamGrid"
 import { PvpCardPicker } from "../components/pvp/PvpCardPicker"
 import { GuidePicksBody } from "../components/pvp/GuidePicksPanel"
+import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { CatalogueSupportCard, CatalogueUma, PvpTeamMember } from "../types/pvpTeam"
 import type { PvpGuide } from "../types/pvpGuide"
 
@@ -35,7 +36,9 @@ function as(earlyAccess: boolean, node: ReactNode) {
 	const value = { isLoggedIn: true, status: "ready", account: { early_access: earlyAccess, oshi_uma_ids: [] } } as unknown as AuthContextType
 	return render(
 		<AuthContext.Provider value={value}>
-			<MemoryRouter>{node}</MemoryRouter>
+			<TestQueryProvider>
+				<MemoryRouter>{node}</MemoryRouter>
+			</TestQueryProvider>
 		</AuthContext.Provider>
 	)
 }
