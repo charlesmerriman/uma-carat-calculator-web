@@ -270,12 +270,17 @@ function CardSources({ rows }: { rows: SkillSourceCard[] }) {
 	)
 }
 
-/** One labelled list in the family's line; nothing when it is empty. */
-function FamilyGroup({ title, skills }: { title: string; skills: SkillDetailData["versions"] }) {
+/**
+ * One labelled list in the family's line; nothing when it is empty. `quiet`
+ * keeps the label for screen readers only: the line already reads weakest to
+ * strongest, so "Weaker" and "Stronger" over it said it twice (the team,
+ * 2026-12-22). Its row stays, so every column's first skill lines up.
+ */
+function FamilyGroup({ title, skills, quiet = false }: { title: string; skills: SkillDetailData["versions"]; quiet?: boolean }) {
 	if (skills.length === 0) return null
 	return (
 		<div className="enc-group">
-			<SubHeading>{title}</SubHeading>
+			<SubHeading>{quiet ? <><span className="sr-only">{title}</span>{"\u00a0"}</> : title}</SubHeading>
 			<SkillList skills={skills} className="enc-ladder" />
 		</div>
 	)
@@ -301,7 +306,7 @@ function Family({ skill, versions }: { skill: SkillDetailData; versions: SkillDe
 				<div className="enc-family">
 					{(weaker.length > 0 || evolution.from) && (
 						<div className="enc-family__col">
-							<FamilyGroup title="Weaker" skills={weaker} />
+							<FamilyGroup quiet title="Weaker" skills={weaker} />
 							{/* After the whites: the gold it evolves from is the strongest of these. */}
 							<FamilyGroup title="Evolves from" skills={evolution.from ? [evolution.from] : []} />
 						</div>
@@ -324,7 +329,7 @@ function Family({ skill, versions }: { skill: SkillDetailData; versions: SkillDe
 					</div>
 					{(stronger.length > 0 || evolution.into.length > 0) && (
 						<div className="enc-family__col">
-							<FamilyGroup title="Stronger" skills={stronger} />
+							<FamilyGroup quiet title="Stronger" skills={stronger} />
 							{/* An evolution names its uma (the team's list): the row's own second line does, from `owners`. */}
 							<FamilyGroup title="Evolves into" skills={evolution.into} />
 						</div>
