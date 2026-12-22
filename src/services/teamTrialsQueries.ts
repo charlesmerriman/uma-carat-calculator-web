@@ -19,7 +19,7 @@
  * the answer carries the changed weeks, which go into the log's cache the
  * same way a week's own save does. How often each runner's skills fired is
  * its own small read (the list leaves the skill ids out), made only on a race
- * page.
+ * page and Train next, once for each start the player has picked.
  *
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
@@ -245,13 +245,20 @@ export function useTeamTrialsMatches(enabled: boolean) {
 	})
 }
 
-/** How often each veteran's skills fired, by veteran and race. Read only while `enabled`. */
-export function useTeamTrialsMatchSkills(enabled: boolean) {
+/**
+ * How often each veteran's skills fired, by veteran and race, in the weeks from
+ * `since` on (null: every stored match). Read only while `enabled`.
+ *
+ * `since` is in the key, so another start is another read with nothing in it
+ * yet. Never keep the last answer up meanwhile (`placeholderData`): the page
+ * would show one set of matches' fire rates beside another's averages.
+ */
+export function useTeamTrialsMatchSkills(enabled: boolean, since: string | null) {
 	return useQuery({
-		queryKey: teamTrialsKeys.matchSkills,
+		queryKey: [...teamTrialsKeys.matchSkills, since],
 		enabled,
 		queryFn: async (): Promise<TrialsSkillTally> => {
-			const response = await teamTrialsMatchSkillsFetch()
+			const response = await teamTrialsMatchSkillsFetch(since)
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your skills didn't load."))
 			return (await response.json()) as TrialsSkillTally
 		},

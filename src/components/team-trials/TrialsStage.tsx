@@ -13,6 +13,7 @@ import { ChartColumn } from "lucide-react"
 import type { TeamTrialsRules, TrialsPlace, TrialsRaces } from "../../types/teamTrials"
 import { type TrialsBook } from "../../utils/teamTrialsLineup"
 import { TRIALS_RACES, formatPoints, rankOf } from "../../utils/teamTrialsRating"
+import { sumText } from "../../utils/teamTrialsStats"
 import { teamRankFrameSrc, teamRankIconSrc } from "./gameArt"
 import { Gauge } from "./gamePieces"
 
@@ -53,7 +54,7 @@ export function RankEmblem({ rules, value, label, average }: {
 					<span className="g-rank__avg">
 						<ChartColumn aria-hidden="true" />
 						<small>Match averages</small>
-						<b>{formatPoints(average)}</b>
+						<b>{sumText(average)}</b>
 					</span>
 				)}
 			</span>

@@ -27,7 +27,10 @@
  * from the deck and parents her veteran has now (planFromVeteran). Her
  * target moves onto that plan with her.
  * Under the columns, "Ran it before": every veteran with figures in this race
- * who is not one of its runners now, with a pin to compare her.
+ * who is not one of its runners now, with a pin to compare her. Every figure is
+ * over the matches the player chose (`windowChoice`, the control over the
+ * columns), so a pinned runner with none of them draws no column until the
+ * choice covers her again.
  *
  * "MAKE ACTIVE" (plan-3 item 8) is on a plan slot's column, either lineup,
  * and on a Goal "Same uma, stronger" runner's: the player trained her, picks
@@ -139,7 +142,7 @@ export interface RacePageChange {
 	other?: TrialsRaces
 }
 
-export function RacePage({ raceKey, rules, book, races, current, other, otherName, plans, refusals, plansKeepNotes, perRace, goal, skillsById, cards, byGameId, matches, support, teamRank, startAt, fromBoard, onEdit, onCommit, onMakeActive, onPutInSlot, onPick, onNewPlan, onBack }: {
+export function RacePage({ raceKey, rules, book, races, current, other, otherName, plans, refusals, plansKeepNotes, perRace, goal, skillsById, cards, byGameId, matches, windowChoice, support, teamRank, startAt, fromBoard, onEdit, onCommit, onMakeActive, onPutInSlot, onPick, onNewPlan, onBack }: {
 	raceKey: TrialsRaceKey
 	rules: TeamTrialsRules
 	book: TrialsBook
@@ -164,7 +167,10 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	/** The support cards, for a plan's deck. */
 	cards: DeckCatalogue
 	byGameId: GameIdIndex
+	/** The stored matches the figures are over: already narrowed to the player's choice. */
 	matches: RaceMatches
+	/** The choice itself (WindowChoice), or null for an account with no stored match. */
+	windowChoice: ReactNode
 	/** The newest match's support bonus, read now or stored, for "With bonuses"; null before there is one. */
 	support: number | null
 	/** The Current lineup's Team Rank, for the opponent bonus line. */
@@ -342,6 +348,8 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 					))}
 				</div>
 			)}
+
+			{windowChoice && <div className="g-race__window">{windowChoice}</div>}
 
 			<div className="g-lanes">
 				{places.map((slot, index) => {
@@ -909,7 +917,7 @@ function RanBefore({ race, matches, past, book, pinned }: {
 			) : matches.status === "error" ? (
 				<p className="g-names">Didn&apos;t load</p>
 			) : past.length === 0 ? (
-				<p className="g-names">None yet</p>
+				<p className="g-names">None</p>
 			) : (
 				<ul className="g-past__list">
 					{past.map((runner) => {
