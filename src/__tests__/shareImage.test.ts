@@ -1,9 +1,9 @@
-// Which browsers draw the share picture more than once (utils/shareImage.ts):
-// only Safari's engine needs the extra passes, so every other browser skips
-// them. And the scale a picture is drawn at, so it never passes an iPhone's
+// Which browsers get Safari's own way of drawing the share picture
+// (utils/shareImage.ts). When it stops repainting for art that hasn't shown.
+// And the scale a picture is drawn at, so it never passes an iPhone's
 // canvas cap.
 import { describe, expect, it } from 'vitest'
-import { drawUntilSettled, needsSecondPass, pixelRatioFor } from '../utils/shareImage'
+import { isWebKit, paintUntilArtShows, pixelRatioFor } from '../utils/shareImage'
 
 const SAFARI_ENGINE = {
   'Safari on an iPhone': ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1', 5],
@@ -20,13 +20,13 @@ const OTHERS = {
   'Firefox on Windows': ['Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0', 0],
 } as const
 
-describe('needsSecondPass', () => {
-  it.each(Object.entries(SAFARI_ENGINE))('draws twice for %s', (_name, [userAgent, touchPoints]) => {
-    expect(needsSecondPass(userAgent, touchPoints)).toBe(true)
+describe('isWebKit', () => {
+  it.each(Object.entries(SAFARI_ENGINE))('is Safari\'s engine: %s', (_name, [userAgent, touchPoints]) => {
+    expect(isWebKit(userAgent, touchPoints)).toBe(true)
   })
 
-  it.each(Object.entries(OTHERS))('draws once for %s', (_name, [userAgent, touchPoints]) => {
-    expect(needsSecondPass(userAgent, touchPoints)).toBe(false)
+  it.each(Object.entries(OTHERS))('is not Safari\'s engine: %s', (_name, [userAgent, touchPoints]) => {
+    expect(isWebKit(userAgent, touchPoints)).toBe(false)
   })
 })
 
@@ -55,39 +55,29 @@ describe('pixelRatioFor', () => {
   })
 })
 
-describe('drawUntilSettled', () => {
-  // A fake draw: each call returns the next size as a blob, and counts.
-  const passes = (sizes: Array<number | null>) => {
+describe('paintUntilArtShows', () => {
+  // A fake paint: each call returns the next count of missing art.
+  const paints = (missing: number[]) => {
     let at = 0
-    const draw = vi.fn(async () => {
-      const size = sizes[Math.min(at++, sizes.length - 1)]
-      return size === null ? null : new Blob([new Uint8Array(size)])
-    })
-    return draw
+    return vi.fn(() => missing[Math.min(at++, missing.length - 1)])
   }
 
-  it('keeps drawing through one pass that adds nothing, and keeps the art', async () => {
-    // Blank, a pass that stalls, then the art lands, then two quiet passes.
-    const draw = passes([1000, 1001, 1500, 1500, 1500])
-    const blob = await drawUntilSettled(draw)
-    expect(blob?.size).toBe(1500)
-    expect(draw).toHaveBeenCalledTimes(5)
+  it('paints once when all the art shows', async () => {
+    const paint = paints([0])
+    expect(await paintUntilArtShows(paint, 10, 0)).toBe(0)
+    expect(paint).toHaveBeenCalledTimes(1)
   })
 
-  it('stops after two quiet passes in a row', async () => {
-    const draw = passes([1000, 1600, 1600, 1600, 2000])
-    expect((await drawUntilSettled(draw))?.size).toBe(1600)
-    expect(draw).toHaveBeenCalledTimes(4)
+  it('keeps going through paints that add nothing, until the art shows', async () => {
+    // Three blank paints in a row used to count as a finished picture.
+    const paint = paints([69, 69, 69, 69, 12, 0])
+    expect(await paintUntilArtShows(paint, 10, 0)).toBe(0)
+    expect(paint).toHaveBeenCalledTimes(6)
   })
 
-  it('never passes the limit, and keeps the biggest pass', async () => {
-    const draw = passes([100, 200, 300, 400, 500, 600, 700, 800, 900])
-    expect((await drawUntilSettled(draw, 8))?.size).toBe(800)
-    expect(draw).toHaveBeenCalledTimes(8)
-  })
-
-  it('keeps the best pass when a later one comes out smaller or empty', async () => {
-    expect((await drawUntilSettled(passes([1000, 1500, 1490, 1495])))?.size).toBe(1500)
-    expect((await drawUntilSettled(passes([1000, 1500, null])))?.size).toBe(1500)
+  it('gives up after the last paint and says how much is missing', async () => {
+    const paint = paints([5])
+    expect(await paintUntilArtShows(paint, 4, 0)).toBe(5)
+    expect(paint).toHaveBeenCalledTimes(4)
   })
 })

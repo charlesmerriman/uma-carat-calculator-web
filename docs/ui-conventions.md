@@ -4300,9 +4300,17 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   The image CDN sends `Access-Control-Allow-Origin: *` only to a request carrying an
   Origin, which the page's own `<img>` tags don't send, so a cached copy can fail a CORS
   read. Art that still fails is counted, and the panel says so; it is never left blank
-  silently. On Safari's engine the picture is drawn until the PNG has stopped growing for
-  two passes in a row (at most eight; `drawUntilSettled`): its first pass draws
-  inlined art blank, and two passes left a 26-banner plan's art blank on iPhones in v2.10.
+  silently. It is also shrunk to about its drawn size (`shrinkToDrawnSize`): whole, a
+  36-banner plan's art made a 53 MB SVG, which took a phone minutes.
+- **Safari's engine is drawn for differently** (all measured in WebKit, 2026-12-22). Every
+  inlined `<img>` is set to `decoding="sync"`: with "async" none of the art shows on the first
+  paint. The SVG is built once and repainted until the art can be seen on the canvas
+  (`paintUntilArtShows`); art that never shows counts as missing. It is built at its final
+  size with `zoom`, since stretching it onto the canvas breaks every `box-shadow` into a solid
+  block. Outlined text gets its `stroke-width` and `stroke-color` pinned
+  (`keepTextOutlines`), or the outline comes out a black hairline.
+- **No `<footer>` in a picture**: the ad network adds its privacy links to every footer on the
+  page, and they were drawn into the picture. Its last row is a plain div.
 - **On an iPhone or iPad the panel leads with "Save or share" and has no Download**:
   Download lands in Files, and the share sheet's "Save Image" is a page's only way into
   Photos (`ShareSupport.preferShare`).

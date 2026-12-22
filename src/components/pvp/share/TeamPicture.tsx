@@ -160,12 +160,14 @@ export function TeamPicture({ event, members, teamName, notes, umasById, cardsBy
 				</div>
 			)}
 
-			<footer className="relative mt-[26px] flex items-center justify-between gap-4 border-t border-edge px-10 py-[18px] text-sm">
+			{/* A div, not a <div>: the ad network adds its privacy links to every
+			    <div> on the page, and they were drawn into the picture. */}
+			<div className="relative mt-[26px] flex items-center justify-between gap-4 border-t border-edge px-10 py-[18px] text-sm">
 				<p className="text-gray-300">
 					Build your team at <span className="font-semibold text-brand">umacaratcalculator.com</span>
 				</p>
 				<p className="text-gray-400">As of {formatDate(now.toISOString())}</p>
-			</footer>
+			</div>
 		</div>
 	)
 }
