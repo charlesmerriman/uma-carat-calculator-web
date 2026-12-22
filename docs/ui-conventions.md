@@ -1155,6 +1155,8 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   returns null, so a late answer has nothing to draw into. She is read by `readVeteranFile` (a
   file of one) and saved with `toImportItem` through `POST /trained-umas/lookup`; one the
   account already holds gets a link to her instead.
+  While she is shown the hand form steps aside (`VeteranForm`'s `lead` gets `setAlone`): one
+  veteran, one save button. What was typed there is kept, and is back when the ID changes.
 - **Import from the game** (`ImportPanel`, above the tabs): umadump's three files at once
   (and, for whoever can open Team Trials, a match file, which only sets the Current lineup; see
   "Team Trials page"), each recognised by SHAPE (`utils/gameImport/umadumpRoster.detectExportFile`):

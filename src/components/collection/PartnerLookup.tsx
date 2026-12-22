@@ -1,8 +1,10 @@
 /**
  * The Partner ID box at the top of "Add a veteran": type the 9 digits the game
  * gives for one veteran, look her up, add her. Drawn only while
- * usePartnerLookupOpen() says so (VeteransTab.tsx); the form to enter her by
- * hand stays below it whatever happens here.
+ * usePartnerLookupOpen() says so (VeteransTab.tsx). The form to enter her by
+ * hand is below it, and steps aside (setAlone) while a found veteran is shown:
+ * two veterans with two save buttons is one too many. Changing the ID brings it
+ * back as it was.
  *
  * ONE LOOKUP AT A TIME, AND NEVER A LATE ANSWER. Each lookup owns an
  * AbortController. Changing the ID, starting another lookup or closing the
@@ -40,9 +42,11 @@ type Lookup =
 	| { step: "failed"; message: string; badId?: boolean }
 	| { step: "found"; veteran: ImportedVeteran; owned: number | null }
 
-export function PartnerLookup({ index, oshiIds, onOpen }: {
+export function PartnerLookup({ index, oshiIds, setAlone, onOpen }: {
 	index: PvpCatalogueIndex
 	oshiIds: ReadonlySet<number>
+	/** Hide the form below while she is shown (VeteranForm's `lead`). */
+	setAlone: (alone: boolean) => void
 	/** Close the form and open this veteran's card. */
 	onOpen: (id: number) => void
 }) {
@@ -72,6 +76,13 @@ export function PartnerLookup({ index, oshiIds, onOpen }: {
 		add.reset()
 		setDigits(next)
 		setLookup({ step: "idle" })
+		setAlone(false)
+	}
+
+	// The form comes back with the message, which may say to add her by hand.
+	const fail = (message: string, badId?: boolean) => {
+		setLookup({ step: "failed", message, badId })
+		setAlone(false)
 	}
 
 	const start = async (event: FormEvent) => {
@@ -79,7 +90,7 @@ export function PartnerLookup({ index, oshiIds, onOpen }: {
 		if (lookup.step === "waiting" || add.isPending) return
 		add.reset()
 		if (!isPartnerId(digits)) {
-			setLookup({ step: "failed", message: LOOKUP_MESSAGES.length, badId: true })
+			fail(LOOKUP_MESSAGES.length, true)
 			inputRef.current?.focus()
 			return
 		}
@@ -91,13 +102,16 @@ export function PartnerLookup({ index, oshiIds, onOpen }: {
 		const result = await lookUpPartner(digits, mine.signal)
 		if (!result || mine.signal.aborted) return
 		if (!result.ok) {
-			setLookup({ step: "failed", message: result.message })
+			fail(result.message)
 			return
 		}
 		const read = readVeteranFile([result.veteran], known.umas, known.skills)
-		if (!read.ok) setLookup({ step: "failed", message: LOOKUP_MESSAGES.unavailable })
-		else if (read.veterans.length === 0) setLookup({ step: "failed", message: UNKNOWN_UMA })
-		else setLookup({ step: "found", veteran: read.veterans[0], owned: result.owned })
+		if (!read.ok) fail(LOOKUP_MESSAGES.unavailable)
+		else if (read.veterans.length === 0) fail(UNKNOWN_UMA)
+		else {
+			setLookup({ step: "found", veteran: read.veterans[0], owned: result.owned })
+			setAlone(true)
+		}
 	}
 
 	const found = lookup.step === "found" ? lookup : null

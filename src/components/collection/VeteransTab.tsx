@@ -13,13 +13,14 @@
  * veterans that way).
  *
  * Adding a veteran starts with the Partner ID box (PartnerLookup.tsx) for an
- * account it is open to, above the form to enter her by hand.
+ * account it is open to, above the form to enter her by hand, which it hides
+ * while a found veteran is shown.
  *
  * Adding and editing happen here only; My team and CM Runs pick from the
  * list (notes/pvp-planner-plan.md, "Manage in the Collection").
  */
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import { VeteranForm } from "./VeteranForm"
@@ -135,7 +136,11 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 			<Form
 				editing={editing}
 				notes={notes}
-				lead={editing === "new" && lookupOpen ? <PartnerLookup index={index} oshiIds={oshiIds} onOpen={openFound} /> : undefined}
+				lead={
+					editing === "new" && lookupOpen
+						? (setAlone) => <PartnerLookup index={index} oshiIds={oshiIds} setAlone={setAlone} onOpen={openFound} />
+						: undefined
+				}
 				index={index}
 				oshiIds={oshiIds}
 				create={create}
@@ -203,7 +208,7 @@ function Form({ editing, notes, lead, index, oshiIds, create, update, onClose }:
 	/** A new veteran's draft has a note (an edited one's has one when she came with one). */
 	notes: boolean
 	/** What the form draws above its fields (VeteranForm's `lead`). */
-	lead?: ReactNode
+	lead?: ComponentProps<typeof VeteranForm>["lead"]
 	index: PvpCatalogueIndex
 	oshiIds: ReadonlySet<number>
 	create: ReturnType<typeof useCreateVeteran>

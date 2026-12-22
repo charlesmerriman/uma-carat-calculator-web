@@ -209,6 +209,39 @@ describe("how a lookup ends", () => {
 		expect(polls()).toHaveLength(3)
 	})
 
+	it("hides the hand form while she is shown, and gives back what was typed in it", async () => {
+		onPoll = () => json(FOUND)
+		show()
+		await openForm()
+		const form = within(await screen.findByRole("region", { name: "Add a veteran" }))
+		fireEvent.change(form.getByLabelText("Label (optional)"), { target: { value: "Ace" } })
+		await lookUp("123456789")
+		await screen.findByRole("article", { name: "Oguri Cap" })
+		expect(form.queryByLabelText("Label (optional)")).not.toBeInTheDocument()
+		expect(form.queryByRole("button", { name: "Save" })).not.toBeInTheDocument()
+		expect(form.getByRole("button", { name: "Add to Collection" })).toBeInTheDocument()
+		expect(form.getByRole("button", { name: "Cancel" })).toBeInTheDocument()
+
+		fireEvent.change(form.getByLabelText("Partner ID"), { target: { value: "12345678" } })
+		expect(form.getByLabelText("Label (optional)")).toHaveValue("Ace")
+		expect(form.getByRole("button", { name: "Save" })).toBeInTheDocument()
+	})
+
+	it("brings the hand form back when the next lookup of the same ID fails", async () => {
+		onPoll = () => json(FOUND)
+		show()
+		await openForm()
+		const form = within(await screen.findByRole("region", { name: "Add a veteran" }))
+		await lookUp("123456789")
+		await screen.findByRole("article", { name: "Oguri Cap" })
+		onPoll = () => json(answer("unavailable"))
+		fireEvent.click(form.getByRole("button", { name: "Look up" }))
+		// Still aside while she is asked for again: the page would jump twice.
+		expect(form.queryByLabelText("Speed")).not.toBeInTheDocument()
+		await screen.findByText("Lookups aren't available right now. You can still add her by hand.")
+		expect(form.getByLabelText("Speed")).toBeInTheDocument()
+	})
+
 	it("draws an answer that is ready at once, with no question asked", async () => {
 		onLookup = () => json(FOUND, 202)
 		show()
