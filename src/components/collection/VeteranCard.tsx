@@ -33,7 +33,7 @@ import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { limitBreakLabel } from "../../utils/roster"
 import { APTITUDE_GROUPS, STAT_KEYS, STAT_LABELS, isUniqueSkill } from "../../utils/trainedUmas"
 import { formatScore, gradeLabel } from "../../utils/veteranGrade"
-import { legacyOf, readVeteranGame, statSpark, type DeckCard, type GameIdIndex, type Parent, type Spark, type VeteranGame } from "../../utils/veteranGameData"
+import { legacyOf, readVeteranGame, statSpark, type DeckCard, type GameIdIndex, type Parent, type Relative, type Spark, type VeteranGame } from "../../utils/veteranGameData"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import type { TrainedUma } from "../../types/trainedUma"
@@ -403,39 +403,84 @@ function Sparks({ game, byGameId, oshiIds }: { game: VeteranGame; byGameId: Game
 }
 
 /**
- * One parent, her coloured sparks, a count of her white ones, and her two
- * parents with their blue spark. Exported for the Team Trials race page,
- * which draws a runner's lineage the same way (notes/team-trials-plan-2.md,
- * PR 4); there it sits under a wrapper that points the theme's colours at the
- * game's palette (teamTrials.css, "A runner's deck and lineage").
+ * One parent out of a veteran's lineage (LineageCard draws her). Exported for
+ * the Team Trials race page, which draws a runner's lineage the same way
+ * (notes/team-trials-plan-2.md, PR 4); there it sits under a wrapper that
+ * points the theme's colours at the game's palette (teamTrials.css, "A
+ * runner's deck and lineage").
  */
 export function ParentCard({ parent, byGameId, oshiIds }: { parent: Parent; byGameId: GameIdIndex; oshiIds: ReadonlySet<number> }) {
 	const uma = parent.cardId === null ? undefined : byGameId.umas.get(parent.cardId)
 	const grade = gradeLabel(parent.grade)
-	const whites = parent.sparks.filter((spark) => !isColored(spark)).length
+	return <LineageCard uma={uma} line={grade ? `Parent · ${grade}` : "Parent"} sparks={parent.sparks} grandparents={parent.grandparents} byGameId={byGameId} oshiIds={oshiIds} />
+}
+
+/**
+ * A parent's card: who she is, her coloured sparks, a count of her white
+ * ones, and her two parents with their blue spark. It takes the pieces and
+ * not a `Parent`, because a Team Trials plan's parent is not out of anyone's
+ * lineage: she is a whole veteran, whose own two parents are the
+ * grandparents here, or a borrowed uma with typed sparks
+ * (team-trials/PlannedRunnerColumn.tsx ParentPlace). One drawing, so a
+ * plan's parents and a veteran's read the same.
+ *
+ * `action`, `aside` and `children` are the plan's: a button at the end of her
+ * name's line, one at the end of her white count's line (neither makes the
+ * card taller), and a row under both. A card with an action is pressed as a
+ * whole, so its portraits open no uma card of their own.
+ */
+export function LineageCard({ uma, line, sparks, grandparents, byGameId, oshiIds, className = "", action, aside, children }: {
+	uma: CatalogueUma | undefined
+	/** Under her name: "Parent · UG5". */
+	line: string
+	/** Null when they aren't on record (or not in yet): no row is drawn for them. */
+	sparks: readonly Spark[] | null
+	grandparents: readonly Relative[]
+	/** Only its umas are read, to name the grandparents. */
+	byGameId: Pick<GameIdIndex, "umas">
+	oshiIds: ReadonlySet<number>
+	className?: string
+	action?: ReactNode
+	aside?: ReactNode
+	children?: ReactNode
+}) {
+	const whites = sparks ? sparks.filter((spark) => !isColored(spark)).length : 0
+	const whiteCount = whites > 0 ? <span className="text-[11px] text-gray-400">+ {sparkCount(whites, "white")}</span> : null
+	const cardOf = (id: number | undefined) => (action ? undefined : hoverCardProps("uma", id))
 	return (
-		<div className={`flex min-w-0 flex-col gap-2 rounded-xl p-2.5 ${INSET}`}>
+		<div className={`flex min-w-0 flex-col gap-2 rounded-xl p-2.5 ${INSET}${className && ` ${className}`}`}>
 			<div className="flex min-w-0 items-center gap-2.5">
-				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} oshi={uma ? oshiIds.has(uma.id) : false} alt="" className="w-11 shrink-0" hover={hoverCardProps("uma", uma?.id)} />
+				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} oshi={uma ? oshiIds.has(uma.id) : false} alt="" className="w-11 shrink-0" hover={cardOf(uma?.id)} />
 				<span className="flex min-w-0 flex-col">
 					<span className="truncate text-sm font-semibold text-gray-100">{uma?.name ?? "Unknown uma"}</span>
-					<span className="text-xs text-gray-400">{grade ? `Parent · ${grade}` : "Parent"}</span>
+					<span className="truncate text-xs text-gray-400">{line}</span>
 				</span>
+				{action}
 			</div>
-			<div className="flex flex-wrap gap-1">
-				{parent.sparks.filter(isColored).map((spark) => (
-					<SparkChip key={spark.id} spark={spark} small />
-				))}
-			</div>
-			{whites > 0 && <span className="text-[11px] text-gray-400">+ {sparkCount(whites, "white")}</span>}
-			{parent.grandparents.length > 0 && (
+			{sparks && (
+				<div className="flex flex-wrap gap-1">
+					{sparks.filter(isColored).map((spark) => (
+						<SparkChip key={spark.id} spark={spark} small />
+					))}
+				</div>
+			)}
+			{aside ? (
+				<div className="flex items-center justify-between gap-2">
+					{whiteCount ?? <span />}
+					{aside}
+				</div>
+			) : (
+				whiteCount
+			)}
+			{children}
+			{grandparents.length > 0 && (
 				<ul className="flex flex-col gap-1.5 border-t border-edge pt-2">
-					{parent.grandparents.map((grandparent) => {
+					{grandparents.map((grandparent) => {
 						const gpUma = grandparent.cardId === null ? undefined : byGameId.umas.get(grandparent.cardId)
 						const blue = statSpark(grandparent)
 						return (
 							<li key={grandparent.position} className="flex min-w-0 items-center gap-2 text-xs text-gray-300">
-								<FramedUma src={gpUma?.portrait ?? null} layers={gpUma?.portrait_layers} oshi={gpUma ? oshiIds.has(gpUma.id) : false} alt="" className="w-6.5 shrink-0" hover={hoverCardProps("uma", gpUma?.id)} />
+								<FramedUma src={gpUma?.portrait ?? null} layers={gpUma?.portrait_layers} oshi={gpUma ? oshiIds.has(gpUma.id) : false} alt="" className="w-6.5 shrink-0" hover={cardOf(gpUma?.id)} />
 								<span className="min-w-0 flex-1 truncate">{gpUma?.name ?? "Unknown uma"}</span>
 								{blue && (
 									<span className="shrink-0 whitespace-nowrap">

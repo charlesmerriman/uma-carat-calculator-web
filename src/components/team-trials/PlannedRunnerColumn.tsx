@@ -25,7 +25,8 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react"
-import { ArrowUpToLine, CircleAlert, Plus, Trash2 } from "lucide-react"
+import { ArrowLeftRight, ArrowUpToLine, CircleAlert, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
+import { useOshiIds } from "../../hooks/useOshiIds"
 import { useRoster } from "../../services/rosterQueries"
 import { useVeteran } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../../types/pvpTeam"
@@ -38,13 +39,14 @@ import { cardGolds } from "../../utils/teamTrialsCards"
 import { lineageParent, parentLegacy, pinkAptitude, planStartLetters, type Lineage } from "../../utils/teamTrialsLetters"
 import { typedSparks, type SparkBook } from "../../utils/typedSparks"
 import { TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
-import { readVeteranGame } from "../../utils/veteranGameData"
+import { gameIdIndex, readVeteranGame, type GameIdIndex } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
+import { LineageCard } from "../collection/VeteranCard"
 import { GameButton, GameWindow, Letter, StyleMark } from "./gamePieces"
 import { LaneNote, NoteRow } from "./NoteBox"
 import { PlanAffinity } from "./PlanAffinity"
-import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
+import { RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
 import { CardGolds, TrialsCardPicker } from "./TrialsCardPicker"
 import { ParentPicker } from "./TrialsPicker"
@@ -192,12 +194,14 @@ type KitWindow = { kind: "card"; slot: number } | { kind: "parent"; position: 1 
  * builder's in the game's skin, with each card's gold skills); a chosen
  * card carries its gold skills too, the picker's chips laid over the foot of
  * its art so the tile stays one size (a Global card has one gold at most);
- * two parents, each opening the parent window; under a borrowed parent (no
- * veteran linked) the sparks the player typed from the game's screen, opening
- * the spark window; and under them the blue and pink stars she would
- * inherit, each pink that moves one of her letters with the letter she
- * starts at (InheritedStars). Her affinity with the two (PlanAffinity) is on
- * the Parents heading's line.
+ * two parents, each the card a veteran's parent is drawn as (ParentPlace; the
+ * team, 2026-12-21: a plan's parents read like a veteran's), opening the
+ * parent window; on a borrowed parent (no veteran linked) the sparks the
+ * player typed from the game's screen, and a button to the spark window; and
+ * under the two the blue and pink stars she would inherit, each pink that
+ * moves one of her letters with the letter she starts at (InheritedStars),
+ * which only a plan needs. Her affinity with the two (PlanAffinity) is on the
+ * Parents heading's line.
  *
  * Drawn on a bench plan's column and on a runner's column whose slot runs a
  * plan (or is a bare plan slot, whose first edit here makes her one: the
@@ -228,7 +232,10 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 	const sparkBook = sparkList.data ?? null
 	const parentAt = (position: 1 | 2) => plan.parents.find((parent) => parent.position === position)
 	// A Stronger runner's plan: her copied parents are read from her veteran's file.
-	const lineage = useLineage(plan.key, book)
+	const { lineage, loading: lineageLoading } = useLineage(plan.key, book)
+	// Her parents' own parents are named by the game's ids. Only the umas: no card is looked up in it.
+	const byGameId = useMemo(() => gameIdIndex({ umas: [...book.umasById.values()], support_cards: [] }), [book.umasById])
+	const oshiIds = useOshiIds()
 	const cardAt = (slot: number) => plan.cards.find((card) => card.slot === slot)?.support_card ?? null
 	const slotName = (slot: number) => (slot === BORROW_SLOT ? "Borrowed card" : `Card ${slot}`)
 	const edit = (change: PlanEdit) => {
@@ -284,24 +291,26 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 						<h3 className="g-sub">Parents</h3>
 						<PlanAffinity runner={runner} parents={plan.parents} book={book} />
 					</div>
-					<div className="g-parents">
-						{([1, 2] as const).map((position) => {
-							const parent = parentAt(position)
-							const borrowed = parent && parent.trained_uma == null
-							return (
-								<div key={position} className="g-parent-cell">
-									<ParentButton
-										book={book}
-										position={position}
-										parent={parent}
-										typed={borrowed ? (parent.sparks?.length ?? 0) > 0 : false}
-										copied={parent ? lineageParent(parent, lineage) !== null : false}
-										onClick={() => setOpen({ kind: "parent", position })}
-									/>
-									{borrowed && <TypedSparks position={position} sparks={parent.sparks} sparkBook={sparkBook} onClick={() => setOpen({ kind: "sparks", position })} />}
-								</div>
-							)
-						})}
+					{/* The wrappers a veteran's parents sit in (RacePage.tsx DeckAndParents): the same colours and widths. */}
+					<div className="g-kin">
+						<div className="g-kin__parents">
+							{([1, 2] as const).map((position) => (
+								<ParentPlace
+									key={position}
+									book={book}
+									byGameId={byGameId}
+									oshiIds={oshiIds}
+									position={position}
+									parent={parentAt(position)}
+									lineage={lineage}
+									lineageLoading={lineageLoading}
+									sparkBook={sparkBook}
+									sparksFailed={sparkList.isError}
+									onPick={() => setOpen({ kind: "parent", position })}
+									onSparks={() => setOpen({ kind: "sparks", position })}
+								/>
+							))}
+						</div>
 					</div>
 					<InheritedStars parents={plan.parents} book={book} sparkBook={sparkBook} lineage={lineage} apt={runner.apt} />
 					{refusal && (
@@ -362,83 +371,133 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 	)
 }
 
-/** One parent: her portrait and name, and whether she is the player's own veteran; or an empty place to add one. */
-function ParentButton({ book, position, parent, typed, copied, onClick }: {
+/**
+ * One of a plan's two parents, as the card a veteran's parent is drawn as
+ * (VeteranCard.tsx LineageCard): portrait, name, "Parent · UG5", her coloured
+ * sparks, the count of her white ones, her own two parents. Where each part
+ * comes from:
+ *   - a linked veteran: her game file, HER two parents as the grandparents.
+ *     Her grade and the player's label (or the game's memo) are on the list
+ *     already, so they show before the file is in; the label tells two
+ *     veterans of one outfit apart;
+ *   - a Stronger runner's copied parent: her row in the veteran's file
+ *     (lineageParent), like the veteran's own column;
+ *   - a borrowed parent: the sparks the player typed. Her parents aren't typed;
+ *   - a hand entry, or a veteran whose file didn't load: her name alone. A
+ *     bare outfit says "Outfit only" (she adds no stars).
+ * An empty place is the top of the same card, kept that short, with a plus.
+ *
+ * SHE IS STILL A CHOICE. The button at the end of her name's line opens the
+ * parent window, and its press area is the whole card (teamTrials.css
+ * `.g-parent__change`), so nothing sits inside a button. A borrowed parent's
+ * Sparks button lies over that area with a press of its own.
+ *
+ * While her file (or the spark list) is on its way the rows it will fill
+ * keep their height, so the card doesn't jump when it lands.
+ */
+function ParentPlace({ book, byGameId, oshiIds, position, parent, lineage, lineageLoading, sparkBook, sparksFailed, onPick, onSparks }: {
 	book: TrialsBook
+	byGameId: GameIdIndex
+	oshiIds: ReadonlySet<number>
 	position: 1 | 2
 	parent: TrialsPlannedParent | undefined
-	/** A borrowed parent with typed sparks: they show under her, so her button adds no line. */
-	typed: boolean
-	/** A Stronger runner's copied parent, read from her veteran's file: her stars count, so she is no bare outfit. */
-	copied: boolean
-	onClick: () => void
+	/** A Stronger runner's: the file her plan was copied from. */
+	lineage: Lineage | null
+	lineageLoading: boolean
+	/** The game's spark list, which names the typed ones; null until it is in. */
+	sparkBook: SparkBook | null
+	sparksFailed: boolean
+	/** Open the parent window. */
+	onPick: () => void
+	/** Open the spark window (a borrowed parent's). */
+	onSparks: () => void
 }) {
-	const uma = parent ? book.umasById.get(parent.uma) : undefined
 	const veteran = parent?.trained_uma != null ? book.veteransById.get(parent.trained_uma) : undefined
-	// A linked veteran wears her grade badge, so only her own label or memo is added; a bare outfit says so (it adds no stars).
-	const line = !parent || typed || copied ? null : veteran ? veteran.label || veteran.memo || null : "Outfit only"
-	return (
-		<button type="button" className="g-parent" aria-label={parent ? `Parent ${position}: ${uma?.name ?? "Unknown uma"}` : `Add parent ${position}`} onClick={onClick}>
-			{parent ? (
-				<RoundPortrait size="sm" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} grade={veteran ? gradeLabel(veteran.rank_grade) : null} />
-			) : (
-				<EmptyPortrait size="sm" />
-			)}
-			<span className="g-parent__text">
-				<b>{parent ? (uma?.name ?? "Unknown uma") : `Parent ${position}`}</b>
-				{line && <small>{line}</small>}
-			</span>
+	// The same query the page's letters read (hooks/usePlanLetters.ts): one fetch between them.
+	const detail = useVeteran(veteran?.has_game_data ? veteran.id : null)
+	const game = useMemo(() => (detail.data ? readVeteranGame(detail.data.game_data, detail.data.sparks) : null), [detail.data])
+
+	if (!parent) {
+		return (
+			<button type="button" className="g-parent-add" aria-label={`Add parent ${position}`} onClick={onPick}>
+				<span className="g-parent-add__tile">
+					<Plus aria-hidden="true" />
+				</span>
+				Parent {position}
+			</button>
+		)
+	}
+
+	const uma = book.umasById.get(parent.uma)
+	const borrowed = parent.trained_uma == null
+	const typed = borrowed && (parent.sparks?.length ?? 0) > 0
+	const copied = lineageParent(parent, lineage)
+	// Her sparks and her two parents, from whichever of the three has them.
+	const known = game
+		? { sparks: game.sparks, grandparents: game.parents }
+		: typed
+			? sparkBook && { sparks: typedSparks(parent.sparks, sparkBook), grandparents: [] }
+			: copied
+	const waiting = typed
+		? !sparkBook && !sparksFailed
+		: veteran?.has_game_data
+			? !detail.data && !detail.isError
+			: borrowed && lineageLoading
+	const grade = veteran ? gradeLabel(veteran.rank_grade) : copied ? gradeLabel(copied.grade) : null
+	const outfitOnly = !veteran && !typed && !copied && !waiting
+	const line = ["Parent", grade, veteran && (veteran.label || veteran.memo), outfitOnly && "Outfit only"].filter(Boolean).join(" · ")
+	// Her sparks can be typed (or typed again) unless a linked veteran's file holds them.
+	const sparksButton = borrowed && !waiting && (
+		<button type="button" className="g-parent__sparks" aria-label={`Sparks of parent ${position}`} onClick={onSparks}>
+			{typed ? <Pencil aria-hidden="true" /> : <Plus aria-hidden="true" />}
+			Sparks
 		</button>
 	)
-}
-
-/**
- * A borrowed parent's typed sparks under her button: her blue, pink and green
- * as the totals draw them, and a count of the white ones; or a button to add
- * them. Opens the spark window either way.
- */
-function TypedSparks({ position, sparks, sparkBook, onClick }: { position: 1 | 2; sparks: number[] | undefined; sparkBook: SparkBook | null; onClick: () => void }) {
-	const named = sparkBook ? typedSparks(sparks, sparkBook) : []
-	const colours = named.filter((spark) => spark.kind === "stat" || spark.kind === "aptitude" || spark.kind === "unique")
-	const whites = named.length - colours.length
 	return (
-		<button type="button" className="g-parent__sparks" aria-label={`Sparks of parent ${position}`} onClick={onClick}>
-			{named.length === 0 ? (
-				<>
-					<Plus aria-hidden="true" />
-					Sparks
-				</>
-			) : (
-				// Spans, not a list: a button holds phrasing content only.
-				<span className="g-stars">
-					{colours.map((spark) => (
-						<span key={spark.id} data-spark={spark.kind}>
-							{spark.name}
-							<b>{spark.stars}★</b>
-						</span>
-					))}
-					{whites > 0 && <span>+{whites}</span>}
-				</span>
+		<LineageCard
+			uma={uma}
+			line={line}
+			sparks={known?.sparks ?? null}
+			grandparents={known?.grandparents ?? []}
+			byGameId={byGameId}
+			oshiIds={oshiIds}
+			className="g-parent"
+			action={
+				<button type="button" className="g-parent__change" aria-label={`Parent ${position}: ${uma?.name ?? "Unknown uma"}`} onClick={onPick}>
+					<ArrowLeftRight aria-hidden="true" />
+				</button>
+			}
+			// With sparks to show it sits beside their count, so the card is a veteran's size; with none it is their row.
+			aside={known && sparksButton}
+		>
+			{waiting && (
+				<p className="g-names g-loading g-parent__wait" data-typed={typed ? "" : undefined} role="status">
+					<Loader2 aria-hidden="true" />
+					Loading…
+				</p>
 			)}
-		</button>
+			{!known && sparksButton}
+		</LineageCard>
 	)
 }
 
 /**
  * A Stronger runner's lineage (teamTrialsLetters.Lineage): the game file of
  * the veteran her slot links (`book.lineageByPlan`), once it is in. Null for
- * any other plan, a bare plan slot (no key yet), or while it loads.
+ * any other plan, a bare plan slot (no key yet), or while it loads
+ * (`loading`: her copied parents can't be told from bare outfits yet).
  */
-function useLineage(key: string | undefined, book: TrialsBook): Lineage | null {
+function useLineage(key: string | undefined, book: TrialsBook): { lineage: Lineage | null; loading: boolean } {
 	const id = key != null ? book.lineageByPlan?.get(key) : undefined
 	const veteran = id != null ? book.veteransById.get(id) : undefined
 	// The same query the page's letters read (hooks/usePlanLetters.ts): one fetch between them.
 	const detail = useVeteran(veteran?.has_game_data ? veteran.id : null)
 	const umasById = book.umasById
-	return useMemo(() => {
+	const lineage = useMemo(() => {
 		const game = detail.data ? readVeteranGame(detail.data.game_data, detail.data.sparks) : null
 		return game ? { game, umasById } : null
 	}, [detail.data, umasById])
+	return { lineage, loading: Boolean(veteran?.has_game_data) && !detail.data && !detail.isError }
 }
 
 /**
