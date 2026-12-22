@@ -1797,15 +1797,19 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   `-corner`, `-corner-alt`), the hills (`-up`, `-down`), the ground, the height profile, the
   track's bed and marks, the beacon, and the layers (`-lit`, `-lit-2`, `-vet-1/2/3`). The owner
   may retune the shades (2026-11-03): change the tokens, nothing else.
-- **The track view** (`CourseTrack`, behind the block's Strip | Track | Both switch from `sm` up,
+- **The track view** (`CourseTrack`, behind Strip | Track | Both in the Layers menu from `sm` up,
   and compact over the strip on a phone, where `CourseSection` reads the screen in an effect and
   fetches the shape at once): the course along its real shape (`GET /race-courses/<id>/shape`
   through `services/courseQueries.ts`, fetched the first time Track is chosen, the box held while
   it loads) or the schematic (`utils/courseSchematic.ts`, from the record), Real shape |
   Schematic and Phase | Course (the surface in the four phase colours, or in the strip's Course
   row colours: the team, 2026-11-06) remembered per device in `services/courseShapeStore.ts`; the
-  Timeline drawer follows the same choice. The look (`notes/course-map-visual-plan.md`, "The
-  track"): a kerb under the surface in the four phase colours, thin ticks where a phase changes,
+  Timeline drawer follows the same choice. **All three switches are in the Layers menu** (owner,
+  2026-12-22: on the row they were most of its buttons; `CourseViewChoices`), so the row is
+  Skills, Stick to top, Layers, Hide the map. Color and Shape are in the menu only while a track
+  is showing. The stuck bar has the same menu with its own view (`stuckView`). A phone has no
+  Layers menu: Phase | Course sits under its track, and Strip | Track on its stuck bar. The look
+  (`notes/course-map-visual-plan.md`, "The track"): a kerb under the surface in the four phase colours, thin ticks where a phase changes,
   a gate bar at the start and a chequer at the goal, the last-spurt line across the track with a
   dot at its outer end, hills as brackets outside the track, and callouts beside it with
   `CourseIcon` shapes (one per spot, a spot being one number on one stretch of ground: Nakayama
@@ -1847,9 +1851,9 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   2026-11-09). Only the facts list names it.
 - **Layers** (`utils/courseLayers.ts`, `services/courseMapStore.ts`): the skill row open
   in the team builder's Guide skills panel lights its zones (the panel sets the store's
-  `focus`, and clears it on unmount), and the Layers menu (`CourseLayersMenu`, off by
-  default, ticks remembered per device) holds "My veterans' skills": the preferred team's
-  linked veterans (`VeteranLayerSource`, mounted only while the layer is on, so the
+  `focus`, and clears it on unmount), and the Layers menu (`CourseLayersMenu`, every layer off
+  by default, ticks remembered per device), under its view switches, holds "My veterans'
+  skills": the preferred team's linked veterans (`VeteranLayerSource`, mounted only while the layer is on, so the
   catalogue and veterans are fetched only then), their skills that fire at a place for
   their style, all or only the guide's (`heldSkillMeetsPick`), one group of lanes each
   headed by her `FramedUma`. Zones come from `GET /race-courses/<id>/skill-zones`
