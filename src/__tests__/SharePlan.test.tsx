@@ -66,6 +66,7 @@ function renderPicture(props: Partial<Parameters<typeof PlanPicture>[0]> = {}) {
   return render(
     <PlanPicture
       plannerRows={ROWS}
+      pullSources={{ tickets: true, paid: true }}
       bannerResources={RESOURCES}
       umaBannerData={[]}
       supportBannerData={[]}
@@ -102,6 +103,13 @@ describe('PlanPicture', () => {
 
     // 50 planned on the second banner against a ceiling of 33.
     expect(screen.getAllByText('Over budget')).toHaveLength(1)
+  })
+
+  it("names the kinds of pull the plan uses, as the sheet's first box does", () => {
+    renderPicture({ pullSources: { tickets: true, paid: false } })
+
+    expect(screen.getAllByText('Free/Tickets')).toHaveLength(2)
+    expect(screen.queryByText('Free/Tickets/Paid')).not.toBeInTheDocument()
   })
 
   it('blanks the paid figures under Hide paid carats', () => {
@@ -145,6 +153,7 @@ describe('SharePlanButton', () => {
       <MemoryRouter>
         <SharePlanButton
           plannerRows={ROWS}
+          pullSources={{ tickets: true, paid: true }}
           bannerResources={RESOURCES}
           umaBannerData={[]}
           supportBannerData={[]}

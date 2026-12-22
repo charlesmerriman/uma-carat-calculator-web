@@ -95,6 +95,7 @@ function renderRow(numberOfPulls: number, maxPulls: number) {
 			stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
+      pullSources={{ tickets: true, paid: true }}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: maxPulls }}
       initialBannerType="Uma"
     />,
@@ -152,6 +153,7 @@ function renderReserved(
 			stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
+      pullSources={{ tickets: true, paid: true }}
       resources={{
         ...EMPTY_BANNER_RESOURCES,
         maxPossiblePulls: 1_000,
@@ -393,6 +395,7 @@ function renderStepUpRow(steps: number, maxSteps: number, stepLabel = '0') {
 			stepUpBannerData={[stepUpBanner]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={vi.fn()}
+      pullSources={{ tickets: true, paid: true }}
       resources={{
         ...EMPTY_BANNER_RESOURCES,
         maxPossibleSteps: maxSteps,
@@ -406,6 +409,15 @@ function renderStepUpRow(steps: number, maxSteps: number, stepLabel = '0') {
 }
 
 describe('BannerRow — step-up rows', () => {
+  it('draws each stat once per layout, wherever the card places it', () => {
+    renderStepUpRow(7, 10, '5x1-2')
+    // One in the card, one in the table (CSS shows one of the two). The wide
+    // card moves the card's own node; a second copy would be read out twice.
+    for (const label of ['Step #', 'Carat Est.', 'Paid Carat Est.', 'Max Steps']) {
+      expect(screen.getAllByText(label)).toHaveLength(2)
+    }
+  })
+
   it('relabels the two boxes whose meaning changes, and only those', () => {
     renderStepUpRow(7, 10, '5x1-2')
     // The sheet's header swaps, done per row because our headers are global.
@@ -417,7 +429,7 @@ describe('BannerRow — step-up rows', () => {
     expect(screen.getAllByText('Paid Carat Est.').length).toBeGreaterThan(0)
     // ...and the pull vocabulary is gone.
     expect(screen.queryByText('Max Pulls')).toBeNull()
-    expect(screen.queryByText('Free/Tickets/Paid')).toBeNull()
+    expect(screen.queryByText(/^Free/)).toBeNull()
   })
 
   it('names the count field for steps, not pulls', () => {

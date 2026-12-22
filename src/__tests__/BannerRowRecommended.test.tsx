@@ -114,6 +114,7 @@ function renderUmaRow(alreadyPlanned: UserPlannedBanner[] = []) {
       stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={vi.fn()}
+      pullSources={{ tickets: true, paid: true }}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 100 }}
       initialBannerType="Uma"
     />,

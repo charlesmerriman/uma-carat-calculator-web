@@ -159,6 +159,19 @@ html:has([data-screen-tabs]) {
 	   comment on .banner-grid) if the table ever needs another column. */
 	--container-banner-table: 76.625rem;
 
+	/* The width at which the banner CARD has room for its stats beside the dates
+	   (`@card-wide:`, MobileBannerCard), so a row is one band shorter on a tablet.
+	   Below it: the phone card. Above --container-banner-table: the table. All
+	   three are answers from the SAME box, the sheet's `@container`, so no two of
+	   them can disagree about which layout a row is in.
+
+	   What has to fit, in px: the dates 144 (a step-up's "JP cutoff: 2026/12/31"),
+	   Max Pulls 56, the two fields 68 each, the card's border 2, and three stat
+	   boxes of 111 ("Free/Tickets/Paid", or a value as long as 120/424/8239 in the
+	   widest font a theme falls back to): 671. It can't go much higher either: a
+	   small tablet held upright gives the sheet only 678 to 702. */
+	--container-card-wide: 42rem;
+
 	/* The income panel's desktop layout, keyed to the SAME box as the banner
 	   table so the two halves of the calculator switch on the same frame. The
 	   panel used to run on plain `sm:`/`lg:`/`xl:` viewport breakpoints, which

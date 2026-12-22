@@ -20,7 +20,7 @@ import { guestPlanToState } from "../../services/guestPlanStore"
 import type { PlannedBannerPayload } from "../../services/calculatorFetchCalls"
 import { PLAN_CAP } from "../../types"
 import type { Plan, UserPlannedBanner } from "../../types"
-import type { BannerResources } from "../../hooks/bannerResources"
+import type { BannerResources, PullSources } from "../../hooks/bannerResources"
 import { plannedBannerTarget, plannedPulls, plannedSteps } from "../../utils/bannerHelpers"
 import type { BannerRowType, PlannedBannerTarget } from "../../utils/bannerHelpers"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
@@ -139,9 +139,9 @@ const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
 }
 
 /** What the row's Max Pulls box would say: "Passed" for a banner that has ended, as the planner does. */
-const maxText = (row: UserPlannedBanner, resources: BannerResources | undefined, isStepUp: boolean, now: Date): string => {
+const maxText = (row: UserPlannedBanner, resources: BannerResources | undefined, pullSources: PullSources, isStepUp: boolean, now: Date): string => {
 	if (!resources) return "–"
-	const { maxPossiblePulls, maxPossibleSteps } = bannerRowFigures(row, resources, isStepUp, now)
+	const { maxPossiblePulls, maxPossibleSteps } = bannerRowFigures(row, resources, pullSources, isStepUp, now)
 	return (isStepUp ? maxPossibleSteps : maxPossiblePulls).toLocaleString()
 }
 
@@ -204,7 +204,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 			).banners,
 		[payload, umaBannerData, supportBannerData, stepUpBannerData]
 	)
-	const { rows: resources } = useBannerProjection({
+	const { rows: resources, pullSources } = useBannerProjection({
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
@@ -266,7 +266,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 							key={row.tempId}
 							target={target}
 							planned={hasCounts ? (isStepUp ? plural(steps, "step", "steps") : plannedPulls(row).toLocaleString()) : null}
-							max={maxText(row, resources[index], isStepUp, now)}
+							max={maxText(row, resources[index], pullSources, isStepUp, now)}
 							note={row.note}
 							counted={!row.excluded_from_projection}
 							action={action?.(row, target)}

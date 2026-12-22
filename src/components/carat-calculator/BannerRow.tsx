@@ -60,7 +60,7 @@ import {
 } from "../../utils/probabilityCalculations"
 import { oddsCards } from "../../utils/rateUpRates"
 import type { CalculationConstants } from "../../types/constants"
-import type { BannerResources } from "../../hooks/bannerResources"
+import type { BannerResources, PullSources } from "../../hooks/bannerResources"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
 import {
 	compactSelectStyles,
@@ -113,6 +113,8 @@ interface BannerRowProps {
 	 * derived-stats strip doesn't churn this signature every time.
 	 */
 	resources: BannerResources
+	/** Which kinds of pull the plan uses at all: the projection's one answer for every row. */
+	pullSources: PullSources
 	setUserPlannedBannerData: React.Dispatch<
 		React.SetStateAction<UserPlannedBanner[]>
 	>
@@ -160,6 +162,7 @@ export const BannerRow = ({
 	userStepUpSelectionData,
 	constants,
 	resources,
+	pullSources,
 	setUserPlannedBannerData,
 	initialBannerType,
 	traceTarget,
@@ -209,7 +212,7 @@ export const BannerRow = ({
 		alreadyMade,
 		countStatus,
 		stats: derivedStats,
-	} = bannerRowFigures(plannedBanner, resources, isStepUp, currentDate)
+	} = bannerRowFigures(plannedBanner, resources, pullSources, isStepUp, currentDate)
 
 	// What turns the figures into a control, spread onto whichever strip is drawn (the card's or
 	// the table's). Only where there is something to break down: a row with a banner that has
@@ -621,80 +624,81 @@ export const BannerRow = ({
 		</div>
 	)
 
-	// Three across in a single row. Two rows of two is what the fourth box used to
-	// force; with it moved up beside the pulls field, the remaining three fit one
-	// row and the strip costs a line instead of two.
+	// One of the card's three stat boxes. The label may wrap ("Free/Tickets/Paid"
+	// is the long one) rather than being clipped: a ~320px card gives each box
+	// about 93px, which is the width that label wants exactly. Growing the row
+	// there beats truncating a label that names what the number under it means.
 	//
-	// The label may wrap ("Free/Tickets/Paid" is the long one) rather than being
-	// clipped — a ~320px card gives each box about 93px, which is the width that
-	// label wants exactly. Growing the row there beats truncating a label that
-	// names what the number underneath it means.
+	// On a wide card (`@card-wide:`) the boxes stand beside "Max Pulls", so they
+	// take maxCountCell's own shape above: the same label gap and the same h-9
+	// value box, which puts all four labels and values on one line.
 	const mobileStatCell = (stat: typeof derivedStats[number], index: number) => (
 		<div
 			key={stat.label}
 			title={stat.title}
 			className={`flex min-w-0 flex-col items-center justify-center px-1 py-1.5 text-center${index < 2 ? " border-r border-gray-700" : ""}`}
 		>
-			<span className="banner-stat-box-label whitespace-normal">{stat.label}</span>
-			<span className={`banner-stat-box-value ${stat.valueClass ?? ""}`}>{stat.value}</span>
+			<span className="banner-stat-box-label whitespace-normal @card-wide:mb-0.5">{stat.label}</span>
+			<span className={`banner-stat-box-value @card-wide:flex @card-wide:h-9 @card-wide:items-center ${stat.valueClass ?? ""}`}>{stat.value}</span>
 		</div>
 	)
 
-	// ONE stats strip, at every card width. There used to be a second, wider
-	// treatment from `sm:` — an inset panel with a 2x2 estimate grid — which meant
-	// the card had two quite different looks inside the range where cards render
-	// at all: viewport >= 640px but container < --container-banner-table still got
-	// the roomy one. The card/table switch is a CONTAINER query and the card's own
-	// internals were on VIEWPORT queries, so the two disagreed by design. Nothing
-	// inside the card may key off the viewport now; if a stat ever needs a wider
-	// layout again it belongs behind a `@`-variant on the same container.
+	// ONE stats node, drawn once and placed by MobileBannerCard: its own band
+	// under the dates on a phone, between the dates and Max Pulls on a wide card.
+	// Three boxes, not four: the fourth (Max Pulls / Max Steps) is maxCountCell.
 	//
-	// The strip runs EDGE TO EDGE — no inset card, no rounded border of its own.
-	// It reads as another band of the card (like the dates/pulls row above it)
-	// instead of a panel floating inside one, and that drops both the 24px gutter
-	// MobileBannerCard used to add and the strip's own border inset.
-	const statsDisplay = (
-		<>
-			{/* Three boxes, not four — the fourth (Max Pulls / Max Steps) is up in
-			    the number band, beside the field it bounds. */}
-			<div className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}`} data-admin={traceTarget} tabIndex={traceTarget ? 0 : undefined} {...breakdownOpener}>
-				{derivedStats.slice(0, 3).map(mobileStatCell)}
-			</div>
-			<div className="border-t border-gray-700">
-				{odds ? (
-					<>
-						{/* The fold switch. Its own thin bar rather than a button on the
-						    caption: the caption only exists on a banner with a card to
-						    choose, and its chevron already opens the card picker. Folded,
-						    this bar is all that is left of the odds, about 20px against
-						    the strip's 45 to 58. */}
-						<button
-							type="button"
-							onClick={phoneOdds.toggle}
-							aria-expanded={!phoneOdds.hidden}
-							title={phoneOdds.hidden ? "Show the odds on every card" : "Hide the odds on every card"}
-							className="flex w-full items-center justify-center gap-1 bg-gray-800/60 py-0.5 text-[10px] font-medium text-gray-400 transition hover:text-gray-200"
-						>
-							{phoneOdds.hidden ? "Show odds" : "Hide odds"}
-							<ChevronDown
-								aria-hidden="true"
-								className={`h-3 w-3 transition-transform ${phoneOdds.hidden ? "" : "rotate-180"}`}
-							/>
-						</button>
-						{!phoneOdds.hidden && (
-							<MLBChanceDisplay
-								plannedBanner={plannedBanner}
-								values={odds}
-								header={renderOddsCaption(oddsPanelOpen, () => setOddsPanelOpen((open) => !open))}
-								pairedWith={pairedTopLabel}
-							/>
-						)}
-					</>
-				) : (
-					<div className="py-2.5 text-center text-xs text-gray-500">Select a banner</div>
-				)}
-			</div>
-		</>
+	// Edge to edge, with no inset card or border of its own, so it reads as part
+	// of the card's bands instead of a panel floating inside one.
+	//
+	// Dimmed as a band on a row left out of the projection, like the odds below.
+	// Not on a wide card: there it shares a line with the dates and Max Pulls,
+	// which never dim, and the row's "Not counted" line says it already.
+	const cardStats = (
+		<div
+			className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}${excluded ? " opacity-50 @card-wide:opacity-100" : ""}`}
+			data-admin={traceTarget}
+			tabIndex={traceTarget ? 0 : undefined}
+			{...breakdownOpener}
+		>
+			{derivedStats.slice(0, 3).map(mobileStatCell)}
+		</div>
+	)
+
+	const cardOdds = (
+		<div className={`border-t border-gray-700${excluded ? " opacity-50" : ""}`}>
+			{odds ? (
+				<>
+					{/* The fold switch. Its own thin bar rather than a button on the
+					    caption: the caption only exists on a banner with a card to
+					    choose, and its chevron already opens the card picker. Folded,
+					    this bar is all that is left of the odds, about 20px against
+					    the strip's 45 to 58. */}
+					<button
+						type="button"
+						onClick={phoneOdds.toggle}
+						aria-expanded={!phoneOdds.hidden}
+						title={phoneOdds.hidden ? "Show the odds on every card" : "Hide the odds on every card"}
+						className="flex w-full items-center justify-center gap-1 bg-gray-800/60 py-0.5 text-[10px] font-medium text-gray-400 transition hover:text-gray-200"
+					>
+						{phoneOdds.hidden ? "Show odds" : "Hide odds"}
+						<ChevronDown
+							aria-hidden="true"
+							className={`h-3 w-3 transition-transform ${phoneOdds.hidden ? "" : "rotate-180"}`}
+						/>
+					</button>
+					{!phoneOdds.hidden && (
+						<MLBChanceDisplay
+							plannedBanner={plannedBanner}
+							values={odds}
+							header={renderOddsCaption(oddsPanelOpen, () => setOddsPanelOpen((open) => !open))}
+							pairedWith={pairedTopLabel}
+						/>
+					)}
+				</>
+			) : (
+				<div className="py-2.5 text-center text-xs text-gray-500">Select a banner</div>
+			)}
+		</div>
 	)
 
 	// WCAG 1.4.1 — color can't be the only carrier of this state. The same
@@ -964,7 +968,8 @@ export const BannerRow = ({
 			bannerSelect={mobileBannerSelect}
 			dates={dateDisplay}
 			maxCount={maxCountCell}
-			summary={excluded ? <div className="opacity-50">{statsDisplay}</div> : statsDisplay}
+			stats={cardStats}
+			summary={cardOdds}
 			notice={renderExcludedNotice("border-t border-gray-700 px-3 py-2")}
 			pullsInput={pullsInput}
 			reservedInput={renderReservedInput("w-14")}

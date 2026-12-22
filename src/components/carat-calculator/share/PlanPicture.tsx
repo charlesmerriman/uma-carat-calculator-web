@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { Sparkles } from "lucide-react"
 import type { BannerSupport, BannerUma, UserStepUpSelection } from "../../../types"
-import type { BannerResources } from "../../../hooks/bannerResources"
+import type { BannerResources, PullSources } from "../../../hooks/bannerResources"
 import { EMPTY_BANNER_RESOURCES } from "../../../hooks/bannerResources"
 import { plannedBannerRowType, plannedBannerTarget, plannedBannerTimeline, plannedPulls, plannedSteps } from "../../../utils/bannerHelpers"
 import type { PullCountStatus } from "../../../utils/bannerHelpers"
@@ -46,6 +46,7 @@ import type { PortraitLayers } from "../../../types/portraitLayers"
 export function PlanPicture({
 	plannerRows,
 	bannerResources,
+	pullSources,
 	umaBannerData,
 	supportBannerData,
 	userStepUpSelectionData,
@@ -58,6 +59,8 @@ export function PlanPicture({
 	plannerRows: PlannerRow[]
 	/** Positional against the plan's rows: read by each row's ORIGINAL index. */
 	bannerResources: BannerResources[]
+	/** The projection's own answer, so the picture's first box reads as the sheet's does. */
+	pullSources: PullSources
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	userStepUpSelectionData: UserStepUpSelection[]
@@ -86,7 +89,7 @@ export function PlanPicture({
 	const charged = banners.filter(
 		(row) =>
 			!isExcludedFromProjection(row.banner) &&
-			!bannerRowFigures(row.banner, resourcesOf(row.index), plannedBannerRowType(row.banner) === "StepUp", now).bannerHasEnded
+			!bannerRowFigures(row.banner, resourcesOf(row.index), pullSources, plannedBannerRowType(row.banner) === "StepUp", now).bannerHasEnded
 	)
 	const lowest = charged.length
 		? Math.min(...charged.map((row) => resourcesOf(row.index).freeCarats - resourcesOf(row.index).freeCaratsSpent))
@@ -163,6 +166,7 @@ export function PlanPicture({
 									key={plannerRow.banner.id ?? plannerRow.banner.tempId}
 									plannerRow={plannerRow}
 									resources={resourcesOf(plannerRow.index)}
+									pullSources={pullSources}
 									umaBannerData={umaBannerData}
 									supportBannerData={supportBannerData}
 									userStepUpSelectionData={userStepUpSelectionData}
@@ -253,9 +257,10 @@ const METER_FILL: Record<PullCountStatus, string> = {
 	over: "bg-pull-neutral-border",
 }
 
-function BannerEntry({ plannerRow, resources, umaBannerData, supportBannerData, userStepUpSelectionData, hideSpend, now }: {
+function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, supportBannerData, userStepUpSelectionData, hideSpend, now }: {
 	plannerRow: Extract<PlannerRow, { kind: "banner" }>
 	resources: BannerResources
+	pullSources: PullSources
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	userStepUpSelectionData: UserStepUpSelection[]
@@ -266,7 +271,7 @@ function BannerEntry({ plannerRow, resources, umaBannerData, supportBannerData, 
 	const target = plannedBannerTarget(banner)
 	const bannerType = plannedBannerRowType(banner)
 	const isStepUp = bannerType === "StepUp"
-	const figures = bannerRowFigures(banner, resources, isStepUp, now)
+	const figures = bannerRowFigures(banner, resources, pullSources, isStepUp, now)
 	const timeline = plannedBannerTimeline(banner)
 	const excluded = isExcludedFromProjection(banner)
 	// The 2x2 grid reads Carat Est. over Paid Carat Est., the pull split over

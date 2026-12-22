@@ -1,6 +1,6 @@
 import { startOfDay } from "date-fns"
 import type { UserPlannedBanner } from "../types"
-import type { BannerResources } from "../hooks/bannerResources"
+import type { BannerResources, PullSources } from "../hooks/bannerResources"
 import {
 	getFreePulls,
 	getPullCountStatus,
@@ -55,9 +55,41 @@ export interface BannerRowFigures {
 	stats: BannerRowStat[]
 }
 
+/**
+ * The first box on an uma or support row: the pulls that cost no free carats,
+ * split by where they come from. Free pulls are always there; tickets and paid
+ * only when the plan uses them, so a player who never pays reads
+ * "Free/Tickets", and one with neither reads "Free Pulls". The label, the
+ * value and the title are built from ONE list, so they can't name different
+ * parts.
+ */
+function pullSplitStat(
+	sources: PullSources,
+	counts: { free: number; tickets: number; paid: number }
+): BannerRowStat {
+	const parts = [
+		{ word: "Free", count: counts.free, means: "the banner's free pulls" },
+		...(sources.tickets ? [{ word: "Tickets", count: counts.tickets, means: "matching tickets" }] : []),
+		...(sources.paid ? [{ word: "Paid", count: counts.paid, means: "pulls funded by paid carats" }] : []),
+	]
+	const means = parts.map((part) => part.means)
+	// "a", "a and b", "a, b, and c".
+	const list =
+		means.length < 3 ? means.join(" and ") : `${means.slice(0, -1).join(", ")}, and ${means[means.length - 1]}`
+	return {
+		label: parts.length === 1 ? "Free Pulls" : parts.map((part) => part.word).join("/"),
+		// Unspaced slashes, matching formatDate's a/b/c. No thousands
+		// separators: these are small counts and commas would collide.
+		value: parts.map((part) => part.count).join("/"),
+		title: `Pulls you don't pay free carats for: ${list}`,
+	}
+}
+
 export function bannerRowFigures(
 	plannedBanner: UserPlannedBanner,
 	resources: BannerResources,
+	/** The projection's plan-wide answer. Required, so no caller's labels can drift from the sheet's. */
+	pullSources: PullSources,
 	isStepUp: boolean,
 	now: Date
 ): BannerRowFigures {
@@ -118,13 +150,7 @@ export function bannerRowFigures(
 					value: resources.stepLabel ?? "0",
 					title: "How far up the ladder this plan reaches. 5xN means N completed banners; a trailing -r is r steps into the next one",
 				}
-			: {
-					// Unspaced slashes, matching formatDate's a/b/c. No thousands
-					// separators: these are small counts and commas would collide.
-					label: "Free/Tickets/Paid",
-					value: `${freePulls}/${ticketPulls}/${paidPulls}`,
-					title: "Pulls you don't pay free carats for: the banner's free pulls, matching tickets, and pulls funded by paid carats",
-				},
+			: pullSplitStat(pullSources, { free: freePulls, tickets: ticketPulls, paid: paidPulls }),
 		{
 			label: "Carat Est.",
 			value: displayFreeCarats.toLocaleString(),

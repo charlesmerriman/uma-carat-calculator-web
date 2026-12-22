@@ -351,13 +351,21 @@ Two of the four stat boxes say something different on a step-up row:
 
 | Box | Uma / Support | Step Up |
 |---|---|---|
-| 1 | Free/Tickets/Paid | **Step #** (`5x2-3`) |
+| 1 | Free/Tickets/Paid (see below) | **Step #** (`5x2-3`) |
 | 4 | Max Pulls | **Max Steps** |
 
 The spreadsheet this grew from did it by swapping its column *headers*. Ours are global to the
 table, so the swap lives in the per-row strip instead — where the meaning actually
 changes. **Same four boxes at the same widths**: `--container-banner-table` does not move
 for it, and must not.
+
+**Box 1 names only the kinds of pull the plan uses.** Free is always there; Tickets and Paid
+drop out of the label, the value and the tooltip together ("Free/Tickets" `120/30`, or "Free
+Pulls" `120` alone). The answer is `pullSources` on the projection (`planPullSources` in
+`useBannerResources.ts`), **one for the whole plan and never per row**, so the label reads the
+same down the list; uma and support tickets count together for the same reason. A kind stays
+when the settings (or any one row's option) spend it and the player holds some or has any
+income of it, so a kind left out is 0 on every row. The share picture is handed the same answer.
 
 The `# Pulls` input likewise keeps its column and changes what it counts, down to its
 `aria-label` ("Number of steps") and its green threshold — every 5 rather than every 200,
@@ -454,10 +462,11 @@ The list stays in date order: the star is how a pick stands out, not its positio
 #### The phone card is four bands, and each one owns its own padding
 
 `MobileBannerCard` stacks four full-bleed bands: the coloured identity header, a
-dates/pulls/reserved row, the derived-stats strip, and the odds. Nothing is inset inside
-anything else, and the `summary` slot is handed to the caller **edge to edge**: the card adds
-no gutter of its own. `BannerRow` fills it with the stats and the odds, two strips that want to
-read as bands; `StagedBannerRow` fills it with a confirm button that wants a gutter and adds
+dates/pulls/reserved row, the derived-stats strip, and the odds. (On a wide card the stats move
+up into the dates row: "The wide card", below.) Nothing is inset inside
+anything else, and the `stats` and `summary` slots are handed to the caller **edge to edge**: the
+card adds no gutter of its own. `BannerRow` fills them with the stats and the odds, two strips that
+want to read as bands; `StagedBannerRow` has no stats and fills it with a confirm button that wants a gutter and adds
 its own `p-3`. A thin "Hide odds" / "Show odds" bar above the odds folds them on every phone
 card at once (`usePhoneOddsHidden`). A shared `p-3` in the card charged 24px of
 height to every row to satisfy only one of them.
@@ -511,6 +520,7 @@ fit at 390px:
   one place, and it shows at every card width (only the desktop table keeps the four-box strip). A
   **staged** row passes no `maxCount` at all: it has no projection yet (`useBannerResources`
   hasn't run for it), so there is no ceiling to name, and its band has three tracks, not four.
+  It has no stats either, so it keeps its phone layout at every card width.
 - **The stats strip is three across in one row.** With the fourth box moved up beside the
   pulls field, the remaining three fit a single row instead of two. Their labels wrap
   rather than truncate — a ~320px card gives each box about 93px, which is exactly what
@@ -521,9 +531,24 @@ fit at 390px:
   table's own 14rem track manages.
 
 Together those took a phone row from ~370px to ~225px — roughly four rows per screen
-instead of two. The card has one layout at every card width: a second,
-roomier one from `sm:` is gone, because the card/table switch is a container query and the two
-disagreed. Nothing inside the card may key off the viewport, only an `@` variant.
+instead of two.
+
+**The wide card.** From `@card-wide:` (`--container-card-wide`, 42rem) the three stats leave their
+band and stand between the dates and Max Pulls, so a row on a tablet is one band shorter. The odds
+stay behind their own bar.
+
+- **It is a container query on the sheet's `@container`, the box `@banner-table:` measures too.**
+  That is what makes a second layout safe here. An earlier one hung off the viewport's `sm:` while
+  the card/table switch measured the container, so the two disagreed about which layout a row was
+  in, and it was removed. Phone card, wide card and table are now three ranges of one width.
+  Nothing inside the card may key off the viewport, only an `@` variant.
+- **One node, moved by the grid.** The stats are the dates row's last grid child: full width on a
+  row of their own, or column 2 of the first row. Never render a second copy for the wide card; a
+  screen reader would read both.
+- **Only the stats' track flexes.** The dates (9rem), Max Pulls and the two fields are fixed, so the
+  boxes sit in the same place on every row of a list, whichever kind it is.
+- **42rem is the width where the longest values fit** (the sum is beside the token in `index.css`),
+  and a small tablet held upright gives the sheet only 678 to 702px, so there is no room to raise it.
 
 The one width the phone card cannot simply absorb is ~320px, where the date line wants 3px
 more than its column has. That is handled with a container-query variant on the date text

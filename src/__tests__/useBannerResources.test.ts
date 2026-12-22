@@ -1037,3 +1037,97 @@ describe('daily pulls on banners outside the plan', () => {
     expect(backgroundSpends[0].at.toISOString()).toBe(daysFromNow(15).replace('Z', '.000Z'))
   })
 })
+
+// ── What the rows' first box names ───────────────────────────────────────────
+
+describe('pullSources: which kinds of pull the plan uses', () => {
+  // The free training pass and the ledger give nearly everyone tickets, so a
+  // player with none has to be built: no free pass tickets, no shop, no events.
+  const noTicketIncome = {
+    ...DEFAULT_CONSTANTS,
+    training_pass_free_uma_tickets: 0,
+    training_pass_free_support_tickets: 0,
+  }
+  // Every row ends within three weeks, before a monthly pass pays out.
+  const rows = [umaBanner(1, 1, 10), umaBanner(2, 11, 20)]
+
+  const project = (banners: UserPlannedBanner[], stats: Partial<UserStats> = {}, extra = {}) =>
+    projectBannerResources({
+      userStatsData: { ...zeroStats, ...stats },
+      ...noIncome,
+      constants: noTicketIncome,
+      ...extra,
+      userPlannedBannerData: banners,
+    })
+
+  it('leaves both out when the player has neither and nothing gives any', () => {
+    expect(project(rows).pullSources).toEqual({ tickets: false, paid: false })
+  })
+
+  it('counts what is held now', () => {
+    expect(project(rows, { current_paid_carat: 50 }).pullSources).toEqual({ tickets: false, paid: true })
+    // Either kind of ticket names them on every row, so the labels stay alike.
+    expect(project(rows, { support_ticket: 1 }).pullSources).toEqual({ tickets: true, paid: false })
+  })
+
+  it('counts a source that first pays after the last row', () => {
+    expect(project(rows, { training_pass: true }).pullSources.paid).toBe(true)
+    expect(project(rows, { daily_carat: true }).pullSources.paid).toBe(true)
+    expect(project(rows, {}, { constants: DEFAULT_CONSTANTS }).pullSources.tickets).toBe(true)
+  })
+
+  it('counts a campaign purchase only while purchases are in the projection', () => {
+    const extra = {
+      anniversaryEventData: [
+        { id: 1, name: 'Anniversary', start_date: daysFromNow(500), main_start_date: daysFromNow(500), products: [
+          { id: 9, product_type: 'carat_pack', name: 'Pack', paid_carat_amount: 1500, usd_cost: 20, webstore_multiplier: 1, jp_cutoff_date: null },
+        ] },
+      ] as unknown as AnniversaryEvent[],
+      userPlannedPurchaseData: [{ id: 1, product: 9, quantity: 1 }] as UserPlannedPurchase[],
+    }
+    expect(project(rows, { include_purchases_in_projection: true }, extra).pullSources.paid).toBe(true)
+    expect(project(rows, { include_purchases_in_projection: false }, extra).pullSources.paid).toBe(false)
+  })
+
+  it('leaves a kind out when the projection settings do not spend it', () => {
+    const stats = { current_paid_carat: 9000, uma_ticket: 40 }
+    expect(
+      project(rows, { ...stats, discounted_paid_pulls: false, full_price_paid_pulls: false }).pullSources
+    ).toEqual({ tickets: true, paid: false })
+    expect(project(rows, { ...stats, spend_tickets_on_banners: false }).pullSources).toEqual({ tickets: false, paid: true })
+  })
+
+  it("lets one row's own option bring a kind back, and never take one away", () => {
+    const off = { current_paid_carat: 9000, uma_ticket: 40, full_price_paid_pulls: false, spend_tickets_on_banners: false }
+    const asked = [{ ...rows[0], paid_carat_use: 'all' as const, tickets_to_use: 5 }, rows[1]]
+    expect(project(asked, off).pullSources).toEqual({ tickets: true, paid: true })
+
+    const on = { current_paid_carat: 9000, uma_ticket: 40 }
+    const refused = rows.map((row) => ({ ...row, paid_carat_use: 'none' as const, tickets_to_use: 0 }))
+    expect(project(refused, on).pullSources).toEqual({ tickets: true, paid: true })
+  })
+
+  it('ignores a step-up row, which spends paid carats whatever the settings say', () => {
+    const stats = { current_paid_carat: 9000, full_price_paid_pulls: false }
+    expect(project([rows[0], { ...stepUpBanner(3, 1, 10, 3), paid_carat_use: 'all' }], stats).pullSources.paid).toBe(false)
+  })
+
+  it('never leaves out a kind that any row has pulls from', () => {
+    // Every mix of balance, settings and one row's override: a part that is
+    // left out of the box has to be 0 on every row, or the box hides pulls.
+    const flags = [false, true]
+    for (const paid of flags) for (const tickets of flags) for (const full of flags)
+      for (const spend of flags) for (const pass of flags) for (const override of flags) {
+        const banners = [rows[0], override ? { ...rows[1], paid_carat_use: 'discount' as const, tickets_to_use: 3 } : rows[1], umaBanner(3, 40, 90)]
+        const { rows: results, pullSources } = project(banners, {
+          current_paid_carat: paid ? 9000 : 0,
+          uma_ticket: tickets ? 12 : 0,
+          full_price_paid_pulls: full,
+          spend_tickets_on_banners: spend,
+          training_pass: pass,
+        })
+        if (!pullSources.paid) expect(results.every((row) => row.maxPullBreakdown.paidPulls === 0)).toBe(true)
+        if (!pullSources.tickets) expect(results.every((row) => row.maxPullBreakdown.tickets === 0)).toBe(true)
+      }
+  })
+})

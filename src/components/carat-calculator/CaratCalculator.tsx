@@ -107,7 +107,7 @@ export const CaratCalculator: React.FC = () => {
 	const canBreakDown = breakdownIsOpen(adminView)
 	const [breakdownAt, setBreakdownAt] = useState<{ index: number; anchor: DOMRect; sheet: boolean } | null>(null)
 	const closeBreakdown = useCallback(() => setBreakdownAt(null), [])
-	const { rows: bannerResources, backgroundSpends } = useBannerProjection({
+	const { rows: bannerResources, backgroundSpends, pullSources } = useBannerProjection({
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
@@ -334,6 +334,7 @@ export const CaratCalculator: React.FC = () => {
 										<SharePlanButton
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
+											pullSources={pullSources}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
@@ -378,6 +379,7 @@ export const CaratCalculator: React.FC = () => {
 										<SharePlanButton
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
+											pullSources={pullSources}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
@@ -585,6 +587,7 @@ export const CaratCalculator: React.FC = () => {
 																constants={calculationConstants}
 																setUserPlannedBannerData={setUserPlannedBannerData}
 																resources={resources}
+																pullSources={pullSources}
 																initialBannerType={plannedBanner.initialBannerType}
 																isLastRow={plannerRow.index === lastRowIndex}
 																// In Admin view the row's figures trace its income (TraceBridge). Where the

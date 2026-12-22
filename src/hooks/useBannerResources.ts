@@ -26,7 +26,9 @@
  * `userPlannedBannerData`. `useBannerProjection` returns the same rows plus
  * what the BACKGROUND banners spent (see utils/backgroundDailyPulls): the
  * daily pulls on banners outside the plan, which take paid carats in the same
- * walk but have no row to show them on. The forecast chart draws those.
+ * walk but have no row to show them on. The forecast chart draws those. It
+ * also answers which kinds of pull the plan uses at all (`pullSources`), so
+ * the rows' first box can leave out the ones it doesn't.
  */
 
 import { useMemo } from "react"
@@ -45,7 +47,7 @@ import { isExcludedFromProjection, rowSpendSettings } from "../utils/rowOptions"
 import { addSelectorTickets, isCardSelectable } from "../utils/selectorTickets"
 import { backgroundBanners } from "../utils/backgroundDailyPulls"
 import type { BackgroundBanner } from "../utils/backgroundDailyPulls"
-import type { WalkEntry } from "../utils/incomeProjection"
+import type { IncomeProjection, WalkEntry } from "../utils/incomeProjection"
 import type { SelectorTicketBucket } from "../utils/selectorTickets"
 import {
 	effectiveSelections,
@@ -55,7 +57,7 @@ import {
 } from "../utils/stepUpSelection"
 import { buildEligibleCardCatalogue } from "./useEligibleCardCatalogue"
 import { EMPTY_BANNER_RESOURCES } from "./bannerResources"
-import type { BannerResources } from "./bannerResources"
+import type { BannerResources, PullSources } from "./bannerResources"
 import type {
 	UserStats,
 	ClubRank,
@@ -123,6 +125,8 @@ export interface BannerProjection {
 	/** Positionally aligned with `userPlannedBannerData`. */
 	rows: BannerResources[]
 	backgroundSpends: BackgroundSpend[]
+	/** What the rows' "Free/Tickets/Paid" box has to name, for the whole plan. */
+	pullSources: PullSources
 }
 
 /**
@@ -210,6 +214,57 @@ function stepUpReservedCards(
 	return pick ? [pick.card] : []
 }
 
+/** How far past today planPullSources looks for income. Every pass renews monthly. */
+const SOURCE_LOOKAHEAD_DAYS = 365
+
+/**
+ * Which kinds of pull this plan has any use for (see PullSources). A kind
+ * counts when the player is WILLING to spend it and HAS it, now or later:
+ *
+ * - Willing: the projection settings spend it, or one row's own option does.
+ *   A row can only turn a kind on for the plan here, never off, so one row's
+ *   "no paid carats" doesn't relabel the others. Step-up rows are skipped:
+ *   they ignore these switches and have no such box.
+ * - Has: the balance held today, or any income of it. The income is the
+ *   engine's own incomeTo, asked at a date past every row, every campaign
+ *   purchase and a year of renewals. Income only grows with the date, so
+ *   that one answer is above zero whenever any row's would be. It asks past
+ *   the last row on purpose: a pass that first pays out next month is still
+ *   a source, and the label must not flip when a later banner is added.
+ *
+ * So a kind that is false is 0 on every row, and leaving it out hides nothing.
+ */
+function planPullSources(
+	banners: UserPlannedBanner[],
+	stats: UserStats,
+	walkOrder: WalkEntry[],
+	{ today, purchaseCredits, incomeTo }: IncomeProjection
+): PullSources {
+	const settings = [
+		rowSpendSettings({}, stats),
+		...banners
+			.filter((banner) => plannedBannerTarget(banner).type !== "StepUp")
+			.map((banner) => rowSpendSettings(banner, stats)),
+	]
+	const income = incomeTo(
+		new Date(
+			Math.max(
+				today.getTime() + SOURCE_LOOKAHEAD_DAYS * 24 * 60 * 60 * 1000,
+				...walkOrder.map((entry) => entry.endDate.getTime()),
+				...purchaseCredits.map((credit) => credit.creditAt.getTime())
+			)
+		)
+	)
+	return {
+		tickets:
+			settings.some((row) => row.spendTickets && row.ticketLimit > 0) &&
+			(stats.uma_ticket || 0) + (stats.support_ticket || 0) + income.umaTickets + income.supportTickets > 0,
+		paid:
+			settings.some((row) => row.discountedPaidPulls || row.fullPricePaidPulls) &&
+			(stats.current_paid_carat || 0) + income.paidCarats > 0,
+	}
+}
+
 export function projectBannerResources({
 	userStatsData,
 	clubRankData,
@@ -225,7 +280,7 @@ export function projectBannerResources({
 	supportBannerData = [],
 	userStepUpSelectionData = [],
 }: BannerResourcesParams): BannerProjection {
-	if (!userStatsData) return { rows: [], backgroundSpends: [] }
+	if (!userStatsData) return { rows: [], backgroundSpends: [], pullSources: { tickets: true, paid: true } }
 
 	const results: BannerResources[] = userPlannedBannerData.map(
 		() => EMPTY_BANNER_RESOURCES
@@ -234,7 +289,7 @@ export function projectBannerResources({
 	// The income side (the two anchors, the campaign credits and
 	// `incomeTo`) lives in utils/incomeProjection, because the forecast
 	// chart reads the very same function. See that module for the model.
-	const { now, today, purchaseCredits, incomeTo } = createIncomeProjection({
+	const incomeProjection = createIncomeProjection({
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
@@ -245,6 +300,7 @@ export function projectBannerResources({
 		incomeLedger,
 		constants,
 	})
+	const { now, today, purchaseCredits, incomeTo } = incomeProjection
 
 	// Selector tickets are banked UP FRONT rather than credited at their
 	// campaign's date — unlike the paid carats from the very same purchase.
@@ -561,7 +617,11 @@ export function projectBannerResources({
 		if (earliestLaterRowEnd < spend.endDate.getTime()) spend.at = new Date(earliestLaterRowEnd)
 	}
 
-	return { rows: results, backgroundSpends }
+	return {
+		rows: results,
+		backgroundSpends,
+		pullSources: planPullSources(userPlannedBannerData, userStatsData, walkOrder, incomeProjection),
+	}
 }
 
 /** The projection, memoised on its inputs. */
