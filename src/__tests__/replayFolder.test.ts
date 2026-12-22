@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { championsFolderOf, folderPermission, listReplayFiles, teamStadiumFolderOf, type DirectoryHandle } from "../services/replayFolder"
+import { championsFolderOf, collectionFiles, collectionFolderOf, folderPermission, listReplayFiles, teamStadiumFolderOf, type DirectoryHandle } from "../services/replayFolder"
 
 vi.mock("idb-keyval", () => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }))
 
@@ -15,6 +15,10 @@ function folder(name: string, children: DirectoryHandle[] = [], files: string[] 
 			const found = children.find((entry) => entry.name === child)
 			if (!found) throw new DOMException("not found", "NotFoundError")
 			return found
+		},
+		getFileHandle: async (child: string) => {
+			if (!files.includes(child)) throw new DOMException("not found", "NotFoundError")
+			return { kind: "file" as const, name: child, getFile: async () => new File(["{}"], child, { lastModified: 1 }) }
 		},
 		values: async function* () {
 			yield* children
@@ -60,5 +64,20 @@ describe("folderPermission", () => {
 		expect(request).not.toHaveBeenCalled()
 		expect(await folderPermission(handle, true)).toBe("granted")
 		expect(await folderPermission({ ...handle, queryPermission: async () => Promise.reject(new Error("gone")) })).toBe("denied")
+	})
+})
+
+describe("the Collection's three files", () => {
+	it("are asked for by name, and the folder is never listed", async () => {
+		const system32 = folder("System32", [], ["card_data.json", "other.json", "trained_chara_data.json"])
+		const list = vi.spyOn(system32, "values")
+		const found = await collectionFolderOf(system32)
+		expect((await listReplayFiles(found as DirectoryHandle)).map((file) => file.name)).toEqual(["trained_chara_data.json", "card_data.json"])
+		expect(list).not.toHaveBeenCalled()
+	})
+
+	it("are none in a folder without them", async () => {
+		expect(await collectionFolderOf(folder("champions_race", [], ["a.json"]))).toBeNull()
+		expect(await collectionFiles(folder("champions_race"))).toEqual([])
 	})
 })

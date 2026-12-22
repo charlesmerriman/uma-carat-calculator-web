@@ -26,9 +26,14 @@ let cataloguePromise: Promise<PvpCatalogue> | null = null
  * opening a second picker (or the drawer, later) costs nothing. A failure is
  * forgotten, so the next picker to open tries again.
  */
+/** The catalogue as it arrives: the Collection's worker parses it off the page (services/collectionWorker.ts). */
+export function pvpCatalogueFetch(): Promise<Response> {
+	return fetch(`${API_URL}/pvp-catalogue`, { method: "GET" })
+}
+
 export function loadPvpCatalogue(): Promise<PvpCatalogue> {
 	if (!cataloguePromise) {
-		cataloguePromise = fetch(`${API_URL}/pvp-catalogue`, { method: "GET" })
+		cataloguePromise = pvpCatalogueFetch()
 			.then(async (response) => {
 				if (!response.ok) throw new Error(`GET /pvp-catalogue failed: ${response.status}`)
 				const catalogue = (await response.json()) as PvpCatalogue

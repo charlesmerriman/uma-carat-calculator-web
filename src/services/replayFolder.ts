@@ -26,6 +26,7 @@ export interface DirectoryHandle {
 	kind: "directory"
 	name: string
 	getDirectoryHandle(name: string): Promise<DirectoryHandle>
+	getFileHandle(name: string): Promise<FileHandle>
 	values(): AsyncIterable<DirectoryHandle | FileHandle>
 	queryPermission?(options: { mode: "read" }): Promise<PermissionState>
 	requestPermission?(options: { mode: "read" }): Promise<PermissionState>
@@ -110,6 +111,37 @@ export const championsFolderOf = (picked: DirectoryHandle) => replayFolder(picke
 
 /** Where the Team Trials matches are, or null (beside `champions_race`; owner's files, 2026-12-11). */
 export const teamStadiumFolderOf = (picked: DirectoryHandle) => replayFolder(picked, "team_stadium")
+
+/** What umadump keeps the veterans, the umas and the support cards in, beside its replay folders. */
+export const COLLECTION_FILES = { "trained_chara_data.json": "veterans", "card_data.json": "umas", "support_card_data.json": "support_cards" } as const
+
+/**
+ * The picked folder with only the Collection's files in it, or null when it has
+ * none. Asked for by name and never listed: umadump run as administrator writes
+ * beside thousands of files in C:\Windows\System32, and the watch looks every
+ * ten seconds.
+ */
+export async function collectionFolderOf(picked: DirectoryHandle): Promise<DirectoryHandle | null> {
+	const files = (
+		await Promise.all(Object.keys(COLLECTION_FILES).map((name) => picked.getFileHandle(name).catch(() => null)))
+	).filter((file) => file !== null)
+	if (files.length === 0) return null
+	return {
+		kind: "directory",
+		name: picked.name,
+		getDirectoryHandle: (name) => picked.getDirectoryHandle(name),
+		getFileHandle: (name) => picked.getFileHandle(name),
+		values: async function* () {
+			yield* files
+		},
+	}
+}
+
+/** Those files as they are now, for the import panel. Empty when the page may not read the folder. */
+export async function collectionFiles(picked: DirectoryHandle): Promise<File[]> {
+	const folder = await collectionFolderOf(picked)
+	return folder ? listReplayFiles(folder).catch(() => []) : []
+}
 
 /**
  * The folder's .json entries, unopened. A caller that can tell a new file by

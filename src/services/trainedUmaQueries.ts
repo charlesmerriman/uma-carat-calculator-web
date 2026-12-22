@@ -29,6 +29,7 @@ import {
 } from "./trainedUmaFetchCalls"
 import { loadVeteran } from "./veteranBatch"
 import type { TrainedUma, VeteranDetail, VeteranInput } from "../types/trainedUma"
+import type { PackedBody } from "../utils/gameImport/collectionWork"
 
 export const trainedUmaKeys = {
 	all: ["trainedUmas"] as const,
@@ -144,8 +145,8 @@ export interface ImportOutcome {
 export function useImportVeterans() {
 	const client = useQueryClient()
 	return useMutation({
-		mutationFn: async (items: unknown[]): Promise<ImportOutcome> => {
-			const response = await trainedUmaImport(items)
+		mutationFn: async (packed: PackedBody): Promise<ImportOutcome> => {
+			const response = await trainedUmaImport(packed)
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The import wasn't saved."))
 			return (await response.json()) as ImportOutcome
 		},

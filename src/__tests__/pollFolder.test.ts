@@ -24,6 +24,7 @@ function folderOf(files: FakeFile[]) {
 		kind: "directory",
 		name: "umadump",
 		getDirectoryHandle: () => Promise.reject(new DOMException("none", "NotFoundError")),
+		getFileHandle: () => Promise.reject(new DOMException("none", "NotFoundError")),
 		queryPermission: async () => permission.state,
 		values: async function* () {
 			for (const file of files) {
@@ -380,5 +381,37 @@ describe("what the panel hears", () => {
 		expect(toast.error).toHaveBeenCalledWith("It wasn't saved.")
 		await vi.advanceTimersByTimeAsync(RETRY_MS)
 		expect(report).toHaveBeenLastCalledWith("teamTrials", { failing: null })
+	})
+})
+
+describe("a file too large for the page, and a round", () => {
+	it("leaves the parsing to the reader, and tries a file it throws on again once that moves", async () => {
+		const files = [file("a.json", "whole"), file("b.json", "half")]
+		const { folder, opened } = folderOf(files)
+		const parse = vi.fn(async (each: File) => {
+			if (each.size === 4) throw new Error("not whole yet")
+			return each.name
+		})
+		const { reader, take } = makeReader({ parse })
+		await watch(folder, reader)
+		await nextLook()
+		expect(take.mock.calls.map(([items]) => items)).toEqual([["a.json"]])
+		expect(parse).toHaveBeenCalledTimes(2)
+		files[1] = file("b.json", "whole", 2)
+		await nextLook()
+		expect(take).toHaveBeenLastCalledWith(["b.json"], expect.anything())
+		expect(opened).toEqual([])
+	})
+
+	it("opens every file again at once when the round changes, held back or not", async () => {
+		const { folder } = folderOf([file("a.json"), file("b.json", '"not theirs"')])
+		const { reader, take } = makeReader({ round: "asking", take: vi.fn(async (): Promise<HeldBack> => ({ again: 300_000 })) })
+		const poll = await watch(folder, reader)
+		poll.setReader("teamTrials", { ...reader })
+		await nextLook()
+		expect(reader.take).toHaveBeenCalledTimes(1)
+		poll.setReader("teamTrials", { ...reader, round: "saving", take } as unknown as UmadumpReader)
+		await vi.advanceTimersByTimeAsync(0)
+		expect(take).toHaveBeenCalledTimes(1)
 	})
 })

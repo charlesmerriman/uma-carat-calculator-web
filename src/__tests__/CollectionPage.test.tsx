@@ -338,7 +338,7 @@ describe("importing from the game", () => {
 	it("previews the file, saves the ticked veterans, and shows them", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(screen.getByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
 		const file = new File([JSON.stringify(FILE)], "trained_chara_data.json", { type: "application/json" })
 		fireEvent.change(panel.getByLabelText(/Choose the file/), { target: { files: [file] } })
 
@@ -365,7 +365,7 @@ describe("importing from the game", () => {
 	it("says so when the file is not a veteran list", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(screen.getByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
 		const file = new File([JSON.stringify([{ support_card_id: 30001 }])], "support_card_data.json")
 		fireEvent.change(panel.getByLabelText(/Choose the file/), { target: { files: [file] } })
 		expect(await panel.findByRole("alert")).toHaveTextContent("isn't one of the files this reads")
@@ -488,7 +488,7 @@ describe("the Umas and Support cards tabs", () => {
 	it("imports all three files at once: veterans, umas and cards", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(screen.getByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
 		const file = (name: string, rows: unknown[]) => new File([JSON.stringify(rows)], name)
 		fireEvent.change(panel.getByLabelText(/Choose the files/), {
 			target: {
@@ -631,7 +631,7 @@ describe("saving grid taps together", () => {
 		// The import is made ready first, so nothing is awaited between the tap
 		// and Save: the tap is certainly still unsent when Save is pressed.
 		fireEvent.click(screen.getByRole("button", { name: /Import from the game/ }))
-		const panel = within(screen.getByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
 		const file = new File([JSON.stringify([{ viewer_id: 7, support_card_id: 30028, limit_break_count: 4, stock: 1 }])], "support_card_data.json")
 		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: [file] } })
 		expect(await panel.findByText("1 support card you own, 1 at MLB.")).toBeInTheDocument()
@@ -746,7 +746,7 @@ describe("an import replaces only the lists it carries", () => {
 	it("sends only the cards when only the cards file is dropped", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(screen.getByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
 		const file = new File([JSON.stringify([{ viewer_id: 7, support_card_id: 30028, limit_break_count: 2, stock: 0 }])], "support_card_data.json")
 		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: [file] } })
 		expect(await panel.findByText(/Saving replaces your support cards list with/)).toBeInTheDocument()

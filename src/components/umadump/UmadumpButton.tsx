@@ -1,6 +1,7 @@
 /**
  * The one small button a page that reads umadump's files draws (Team Trials'
- * bar, CM Runs beside its save state), in the save state's look. It opens the
+ * bar, CM Runs beside its save state, the Collection's header), in the save
+ * state's look. It opens the
  * umadump panel, where the watch is started, switched and stopped, and says in
  * a word how this page's reader is doing. Not drawn where the watch can't work.
  */

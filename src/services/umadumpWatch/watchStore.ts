@@ -25,6 +25,9 @@
  * A SWITCH TURNED ON IS A START. That reader's memory goes, so files that came
  * while it was off were "there before" and CM Runs never saves them on its own.
  *
+ * WHAT THE COLLECTION KEEPS (`CollectionMarks`) is in the record too: a reload
+ * must not tell the same news twice, nor save again inside five minutes.
+ *
  * THE TWO OLD FOLDERS (each page kept its own until 2026-12-22)
  *   uma-trials-match-folder   Team Trials'
  *   uma-runs-replay-folder    CM Runs'
@@ -49,11 +52,23 @@ import { matchKeptForAnother } from "../trialsMatchStore"
 import { READER_KEYS, type ReaderKey, type ReaderOptions, type WatchMemory } from "./reader"
 import { connectTabs, onTabs, tellTabs } from "./tabs"
 import { followStatus, forgetStatus } from "./watchStatus"
+import type { ExportKind } from "../../utils/gameImport/umadumpRoster"
 
 export const WATCH_KEY = "uma-umadump-watch"
 
 type ReaderSwitches = Partial<Record<ReaderKey, boolean>>
 export type WatchOptions = Partial<Record<ReaderKey, ReaderOptions>>
+
+/** What the Collection's reader remembers on the device, whichever tab watches. */
+export interface CollectionMarks {
+	/** The veterans (`import_key`) left unticked in the last review: no news, and left out of a save by itself. */
+	unticked: number[]
+	/** By file, the contents last told of, and last saved (collectionDiff.ts, `contentKey`). */
+	told: Partial<Record<ExportKind, string>>
+	saved: Partial<Record<ExportKind, string>>
+	/** When a save by itself last went out, whatever came of it. */
+	sentAt: number
+}
 
 /** The record in IndexedDB. */
 export interface KeptWatch {
@@ -63,6 +78,7 @@ export interface KeptWatch {
 	readers: ReaderSwitches
 	/** Missing while no reader has one stored. */
 	options?: WatchOptions
+	collection?: CollectionMarks
 	/** When it was started: tells one start's memory from the next. Missing in a record moved from an old folder. */
 	started?: number
 }
@@ -76,18 +92,22 @@ export interface WatchSnapshot {
 	folder: DirectoryHandle | null
 	readers: ReaderSwitches
 	options: WatchOptions
+	collection: CollectionMarks
 	started: number
 	/** What each reader has settled, from this folder's start in this tab. */
 	memory: WatchMemory
 }
 
-const UNKNOWN: WatchSnapshot = { state: "off", known: false, folder: null, readers: {}, options: {}, started: 0, memory: new Map() }
+const NO_MARKS: CollectionMarks = { unticked: [], told: {}, saved: {}, sentAt: 0 }
+const UNKNOWN: WatchSnapshot = { state: "off", known: false, folder: null, readers: {}, options: {}, collection: NO_MARKS, started: 0, memory: new Map() }
 const OFF: WatchSnapshot = { ...UNKNOWN, known: true }
 
 interface Session {
 	owner: string
 	/** Only the latest of these counts: two messages can land together, or a press while the record is read. */
 	round: number
+	/** How often this tab changed the Collection's marks: a record read meanwhile has the older ones. */
+	marks: number
 }
 
 let snapshot = UNKNOWN
@@ -148,21 +168,23 @@ function startOver(memory: WatchMemory, keys: ReaderKey[]): void {
 
 /** Open the store for the account signed in; returns what closes it (sign-out, another account, leaving /app). */
 export function openWatch(owner: string): () => void {
-	const mine: Session = { owner, round: 0 }
+	const mine: Session = { owner, round: 0, marks: 0 }
 	session = mine
 	const load = async () => {
 		const turn = ++mine.round
+		const { marks } = mine
 		const latest = () => session === mine && turn === mine.round
 		const kept = await keptWatch(owner)
 		const permission = kept ? await folderPermission(kept.folder) : null
 		if (!latest()) return
 		if (kept) {
-			const { folder, readers, options = {}, started = 0 } = kept
+			const { folder, readers, options = {}, collection = NO_MARKS, started = 0 } = kept
 			const same = snapshot.folder !== null && snapshot.started === started
+			const newest = same && mine.marks !== marks ? snapshot.collection : collection
 			// Switched in another tab: this one may be the tab that watches.
 			if (same) startOver(snapshot.memory, READER_KEYS.filter((key) => Boolean(readers[key]) !== Boolean(snapshot.readers[key])))
 			else if (snapshot.folder) forgetStatus()
-			update({ state: permission === "granted" ? "watching" : "needs-grant", known: true, folder, readers, options, started, memory: same ? snapshot.memory : new Map() })
+			update({ state: permission === "granted" ? "watching" : "needs-grant", known: true, folder, readers, options, collection: newest, started, memory: same ? snapshot.memory : new Map() })
 			return
 		}
 		// Nothing kept, or stopped in another tab.
@@ -193,7 +215,7 @@ function begin(mine: Session, folder: DirectoryHandle, on: readonly ReaderKey[],
 	const readers: ReaderSwitches = Object.fromEntries(on.map((key) => [key, true]))
 	const started = Date.now()
 	forgetStatus()
-	update({ state: "watching", known: true, folder, readers, options, started, memory: new Map() })
+	update({ state: "watching", known: true, folder, readers, options, collection: NO_MARKS, started, memory: new Map() })
 	const kept: KeptWatch = { owner, folder, readers, options, started }
 	// Storage blocked: it works for this visit, in this tab only.
 	void set(WATCH_KEY, kept).then(() => tellTabs({ kind: "changed" }), () => undefined)
@@ -237,6 +259,29 @@ function switchReader(key: ReaderKey, on: boolean): void {
 	startOver(snapshot.memory, [key])
 	update({ ...snapshot, readers: { ...snapshot.readers, [key]: on } })
 	rewrite(mine, (kept) => ({ ...kept, readers: { ...kept.readers, [key]: on } }))
+	// A start: what the files say counts as news again. The spacing between saves doesn't start over.
+	if (key === "collection" && on) markCollection((marks) => ({ ...marks, told: {}, saved: {} }))
+}
+
+/** Change what the Collection's reader remembers, on this device and in every tab. */
+export function markCollection(next: (marks: CollectionMarks) => CollectionMarks): void {
+	const mine = session
+	if (!mine || !snapshot.folder) return
+	mine.marks += 1
+	update({ ...snapshot, collection: next(snapshot.collection) })
+	rewrite(mine, (kept) => ({ ...kept, collection: next(kept.collection ?? NO_MARKS) }))
+}
+
+/**
+ * The import panel saved. Whoever is ticked is no longer left out. From the
+ * watch's review, those left unticked are, and `saved` is what it held.
+ */
+export function noteImport(ticked: ReadonlySet<number>, review: { unticked?: number[]; saved: CollectionMarks["saved"] } | null): void {
+	markCollection((marks) => ({
+		...marks,
+		unticked: review?.unticked ?? marks.unticked.filter((key) => !ticked.has(key)),
+		saved: { ...marks.saved, ...review?.saved },
+	}))
 }
 
 /** Set one of a reader's options, on this device and in every tab. Its memory stays: only what it does next changes. */

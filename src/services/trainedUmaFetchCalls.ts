@@ -4,8 +4,8 @@
  * like the other fetch modules; services/trainedUmaQueries.ts reads them.
  */
 import { authHeaders } from "./authToken"
-import { gzipText } from "./gzipBody"
 import type { VeteranInput } from "../types/trainedUma"
+import type { PackedBody } from "../utils/gameImport/collectionWork"
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -50,20 +50,18 @@ export function trainedUmaDelete(id: number): Promise<Response> {
 
 /**
  * Write a game export's veterans: update by the game's id, add new ones, and
- * remove the ones not in `items` unless a logged run links them. The items are
- * built in the browser from the player's file (utils/gameImport).
+ * remove the ones not in `items` unless a logged run links them. The body is
+ * packed off the page from the player's file (utils/gameImport/collectionWork.ts).
  *
  * Gzipped: a long-time account's raw veterans run to megabytes, past the
  * API's 2.5 MB body limit, and to about 90 KB gzipped. The API reads
  * `Content-Encoding: gzip` (views/trained_uma.GzipJSONParser).
  */
-export async function trainedUmaImport(items: unknown[]): Promise<Response> {
-	const text = JSON.stringify({ items })
-	const packed = await gzipText(text)
+export function trainedUmaImport({ body, gzipped }: PackedBody): Promise<Response> {
 	return fetch(`${API_URL}/trained-umas/import`, {
 		method: "POST",
-		headers: packed ? { ...jsonHeaders(), "Content-Encoding": "gzip" } : jsonHeaders(),
-		body: packed ?? text,
+		headers: gzipped ? { ...jsonHeaders(), "Content-Encoding": "gzip" } : jsonHeaders(),
+		body,
 	})
 }
 
