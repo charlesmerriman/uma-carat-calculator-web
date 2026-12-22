@@ -69,6 +69,17 @@ function getSnapshot(): TrialsMatchMemory | null {
 	return snapshot
 }
 
+// Another tab remembered something: the umadump watch saves in one tab while the
+// planner may be open in another. Without this, the next write here would put
+// an old lineup or match back over the other tab's.
+if (typeof window !== "undefined") {
+	window.addEventListener("storage", (event: StorageEvent) => {
+		if (event.key !== KEY && event.key !== null) return
+		snapshot = undefined
+		listeners.forEach((listener) => listener())
+	})
+}
+
 function subscribe(listener: () => void): () => void {
 	listeners.add(listener)
 	return () => listeners.delete(listener)
@@ -82,6 +93,12 @@ const blank = (owner: string): TrialsMatchMemory => ({ owner, match: null, fille
 export function trialsMatchMemory(owner: string): TrialsMatchMemory {
 	const memory = getSnapshot()
 	return memory && memory.owner === owner ? memory : blank(owner)
+}
+
+/** Whether the match this device remembers is another account's than `owner`. */
+export function matchKeptForAnother(owner: string): boolean {
+	const memory = getSnapshot()
+	return memory !== null && memory.owner !== owner
 }
 
 /**

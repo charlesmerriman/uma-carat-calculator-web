@@ -30,7 +30,15 @@ type Listener = () => void
 
 const listeners = new Set<Listener>()
 
+/** The token at the last change, to see one account's replaced by another's. */
+let lastToken: string | null = null
+let replaced = false
+
 function notify(): void {
+	const token = getAuthToken()
+	if (token === null) replaced = false
+	else if (lastToken !== null && token !== lastToken) replaced = true
+	lastToken = token
 	for (const listener of listeners) listener()
 }
 
@@ -72,6 +80,15 @@ export function authHeaders(): Record<string, string> {
 }
 
 /**
+ * Whether another account's token took this one's place with no sign-out
+ * between (a sign-in in another tab). A sign-out reloads the page; this doesn't, so the page still holds the first account's data while every
+ * request goes out as the second: code that saves on its own must not run.
+ */
+export function tokenReplaced(): boolean {
+	return replaced
+}
+
+/**
  * Watch for the token being set or cleared. Returns an unsubscribe function.
  *
  * Fires for changes made in THIS tab (via the setters above) and, through the
@@ -91,6 +108,7 @@ export function subscribeToAuthToken(listener: Listener): () => void {
 //
 // `key === null` is what the browser sends for localStorage.clear().
 if (typeof window !== "undefined") {
+	lastToken = getAuthToken()
 	window.addEventListener("storage", (event: StorageEvent) => {
 		if (event.key === null || event.key === STORAGE_KEY) notify()
 	})

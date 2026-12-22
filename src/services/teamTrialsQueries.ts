@@ -25,6 +25,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { getAuthToken } from "./authToken"
 import { refusalText } from "./galleryFetchCalls"
 import { HttpError } from "./queryClient"
 import {
@@ -278,7 +279,11 @@ export function useSaveTrialsMatches() {
 		mutationFn: async (matches: TrialsMatchPost[]): Promise<number[]> => {
 			const ordered = [...matches].sort((a, b) => a.played_at.localeCompare(b.played_at))
 			const added: number[] = []
+			// Every request reads the token live, and a long save is several of
+			// them: if someone else signs in part way, the rest isn't theirs.
+			const token = getAuthToken()
 			for (let at = 0; at < ordered.length; at += MATCHES_PER_SAVE) {
+				if (getAuthToken() !== token) throw new HttpError(401, "You're signed out.")
 				const response = await teamTrialsMatchesPost(ordered.slice(at, at + MATCHES_PER_SAVE))
 				if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your matches weren't saved."))
 				const saved = (await response.json()) as TrialsMatchesSaved
@@ -293,7 +298,7 @@ export function useSaveTrialsMatches() {
 		},
 		// Not awaited: a failed refetch's retry waits for the tab to be visible
 		// (TanStack's focusManager), so awaiting it would hold a hidden tab's
-		// folder watch (hooks/useTrialsFolderWatch.ts) until the player came back.
+		// folder watch (services/umadumpWatch/) until the player came back.
 		onSettled: () => {
 			void client.invalidateQueries({ queryKey: teamTrialsKeys.matches })
 		},

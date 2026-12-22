@@ -35,6 +35,7 @@ import { isAdminPath } from "../components/admin/adminRoutes"
 import { PvpTeamsProvider } from "../services/PvpTeamsProvider"
 import { TeamDrawerProvider } from "../services/TeamDrawerProvider"
 import { useTeamDrawer } from "../services/TeamDrawerContext"
+import { UmadumpWatchProvider } from "../services/umadumpWatch/UmadumpWatchProvider"
 import { TeamDrawer } from "../components/pvp/TeamDrawer"
 import { HoverCardLayer } from "../components/hovercards/HoverCardLayer"
 import { AnimatePresence } from "framer-motion"
@@ -220,6 +221,9 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 					    opened by any tile with data-hover-card.
 					    Behind the gate like the windows above. */}
 					{!isLoading && !fetchError && <HoverCardLayer />}
+					{/* The one umadump folder watch, for every page. Draws nothing. Behind the
+					    gate too: it saves with the class the calculator holds. */}
+					{!isLoading && !fetchError && <UmadumpWatchProvider />}
 				</div>
 			</TeamDrawerProvider>
 		</PvpTeamsProvider>

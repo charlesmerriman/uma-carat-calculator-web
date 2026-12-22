@@ -7,8 +7,8 @@
 
 import type { ReactNode } from "react"
 import { FolderKey, FolderSync } from "lucide-react"
-import type { TrialsFolderWatch } from "../../hooks/useTrialsFolderWatch"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
+import type { UmadumpWatch } from "../../services/umadumpWatch/watchStore"
 import type { TrialsLineupKind } from "../../types/teamTrials"
 import { PvpSwitch } from "../pvp/PvpSwitch"
 import { BAR_PILLS, PVP_BAR, PVP_BAR_ROW, barPill } from "../pvp/pvpSwitchParts"
@@ -20,7 +20,8 @@ const LINEUPS: Array<{ key: TrialsLineupKind; label: string }> = [
 ]
 
 /**
- * The match folder watch (hooks/useTrialsFolderWatch.ts) as one small button,
+ * The umadump watch (services/umadumpWatch/), started and stopped here and
+ * running on every /app page, as one small button,
  * in the save state's look: "Watch match folder" to start, a dot and
  * "Watching" while it runs (a press stops it), "Resume watching" when the
  * browser dropped the grant (asking again needs the press), with a "Stop"
@@ -30,7 +31,7 @@ const LINEUPS: Array<{ key: TrialsLineupKind; label: string }> = [
  *
  * The pair sits in a <span>, never a <div>: the bar's right side is a <p>.
  */
-function WatchControl({ watch }: { watch: TrialsFolderWatch }) {
+function WatchControl({ watch }: { watch: UmadumpWatch }) {
 	if (!watch.supported) return null
 	const look = "flex min-h-7 items-center gap-1.5 rounded-md border border-edge px-2 text-xs font-medium text-gray-300 hover:border-gray-500 hover:text-gray-100"
 	const folder = watch.folderName ?? "match folder"
@@ -72,7 +73,7 @@ export function TrialsBar({ which, onWhich, classText, saveState, hasLineup = fa
 	saveState?: PvpTeamsSaveState
 	hasLineup?: boolean
 	/** The match folder watch. Left out while the page loads. */
-	watch?: TrialsFolderWatch
+	watch?: UmadumpWatch
 }) {
 	return (
 		<div data-popup-top-bar="" className={`${PVP_BAR} border-b md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]`}>
