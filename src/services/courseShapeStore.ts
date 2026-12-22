@@ -14,6 +14,9 @@ import { useSyncExternalStore } from "react"
 export type CourseShapeChoice = "real" | "schematic"
 export type TrackColours = "phase" | "course"
 
+/** The strip's row names: Phase colours the track like the Phase row, Course like the Course row. */
+export const TRACK_COLOUR_OPTIONS: { value: TrackColours; label: string }[] = [{ value: "phase", label: "Phase" }, { value: "course", label: "Course" }]
+
 /** One remembered choice: `fallback` unless storage holds `other`. */
 function choiceStore<T extends string>(key: string, fallback: T, other: T) {
 	const listeners = new Set<() => void>()
