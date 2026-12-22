@@ -341,6 +341,9 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		const byGameId = new Map([...skillsById.values()].flatMap((skill) => (skill.game_id != null ? [[skill.game_id, skill] as const] : [])))
 		return skillFires(matchSkills.data, byGameId)
 	}, [matchSkills.data, skillsById])
+	// The Support Bonus: the file read just now, else the newest stored match that has one (the API
+	// sends newest first). A stored 0 is a file that didn't say, so it is passed over.
+	const supportBonus = matchFile.match?.support || (storedMatches.data?.matches.find((match) => match.support > 0)?.support ?? null)
 	const raceMatches: RaceMatches = storedMatches.data && stats
 		? { status: "ready", matches: storedMatches.data.matches, stats, fires }
 		: storedMatches.isError
@@ -452,7 +455,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 							cards={cards}
 							byGameId={byGameId}
 							matches={raceMatches}
-							support={matchFile.match?.support ?? null}
+							support={supportBonus}
 							teamRank={currentRating}
 							startAt={raceState.slot ?? 0}
 							fromBoard={raceState.fromBoard === true}
