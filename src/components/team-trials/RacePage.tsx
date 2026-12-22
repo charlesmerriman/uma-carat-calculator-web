@@ -151,7 +151,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	cards: DeckCatalogue
 	byGameId: GameIdIndex
 	matches: RaceMatches
-	/** The newest match's support bonus, for "With bonuses"; null before a match file is read. */
+	/** The newest match's support bonus, read now or stored, for "With bonuses"; null before there is one. */
 	support: number | null
 	/** The Current lineup's Team Rank, for the opponent bonus line. */
 	teamRank: number

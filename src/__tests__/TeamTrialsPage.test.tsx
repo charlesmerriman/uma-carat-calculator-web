@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
-import type { TrialsLineupsPayload, TrialsPlannedRunner, TrialsPlannedRunnerInput, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
+import type { StoredMatch, TrialsLineupsPayload, TrialsPlannedRunner, TrialsPlannedRunnerInput, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import { newPlan, planSlot } from "../utils/teamTrialsPlans"
@@ -117,6 +117,8 @@ let gameData: Record<number, Record<string, unknown> | null> = {}
 /** Every request for a veteran's full record, as "path?query": her own route's and the batch's. */
 let recordRequests: string[] = []
 /** Every PATCH /trained-umas/<id>: which veteran, and what it changed. */
+/** The account's stored matches, newest first. */
+let stored: StoredMatch[] = []
 let veteranPatches: Array<{ id: number; body: Record<string, unknown> }> = []
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
@@ -133,6 +135,7 @@ beforeEach(() => {
 	account.className = "Class 6"
 	calendar.umaBanners = []
 	veterans = []
+	stored = []
 	saved = { current: null, goal: null }
 	puts = []
 	weeks = []
@@ -166,7 +169,7 @@ beforeEach(() => {
 		}
 		if (one) recordRequests.push(`/trained-umas/${one[1]}`)
 		if (one && Number(one[1]) in gameData) return json(recordOf(Number(one[1])))
-		if (path.endsWith("/team-trials/matches")) return json({ matches: [] })
+		if (path.endsWith("/team-trials/matches")) return json({ matches: stored })
 		if (path.endsWith("/team-trials/lineups")) return json(saved)
 		const plan = /\/team-trials\/planned-runners\/([\w-]+)$/.exec(path)
 		if (plan && init?.method === "PUT") {
@@ -714,6 +717,20 @@ describe("a runner's base score", () => {
 		expect(within(panel).getByText("Support Bonus").closest("li")).toHaveTextContent("no match read")
 		expect(within(panel).getByText("Opponent Rating Bonus").closest("li")).toHaveTextContent(/about \d+%/)
 		expect(within(panel).getByText("With bonuses")).toBeInTheDocument()
+	})
+
+	it("takes the Support Bonus from the newest stored match that has one", async () => {
+		veterans = [makeVeteran(11, 1, { skills: [{ skill: 502, level: 1 }] })]
+		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null] })
+		const match = (id: number, support: number) => ({
+			id, played_at: `2026-12-0${id}T10:00:00Z`, week_start: "2026-12-07", score: 1, victory: 0, races_won: 0, won_races: [], support, class_name: "Class 6", runners: [],
+		})
+		// The newest file didn't say; the one before it did.
+		stored = [match(9, 0), match(8, 1180), match(7, 900)]
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
+		const panel = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
+		await waitFor(() => expect(within(panel).getByText("Support Bonus").closest("li")).toHaveTextContent(/11\.8/))
 	})
 
 	it("says so when her skills are not on record", async () => {

@@ -148,7 +148,7 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 								<th>Week of</th>
 								<th>Class</th>
 								<th className="num">Best match</th>
-								<th className="wide" style={{ width: "22%" }} />
+								<th className="wide" style={{ width: "12%" }} />
 								<th className="num">Races won</th>
 								<th className="wide num">Matches logged</th>
 								<th>Top runner in it</th>

@@ -67,6 +67,9 @@ const SORTS: Array<{ id: PullPlanSort; label: string }> = [
 	{ id: "planners", label: "By planners" },
 ]
 
+/** How many of a banner's umas or cards are drawn (facesOf). */
+const FACES = 2
+
 const PANEL_NOTE = "rk-panel p-4 text-sm text-gray-300"
 
 /** What is on a banner: its umas, or its cards. A step-up has neither. */
@@ -161,7 +164,11 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 		return map
 	}, [umaBannerData, supportBannerData])
 	const oshiIds = useOshiIds()
-	/** A banner's faces in the site's frames, at a row's size or the hero's. Null for a step-up. */
+	/**
+	 * A banner's faces in the site's frames, at a row's size or the hero's. Null for a step-up.
+	 * The first two only, as the planner draws a banner: the row's column and the hero's art are
+	 * made for two, a "10 Select 2" has ten, and the rest ran over the banner's name.
+	 */
 	const facesOf = (type: PlannedBannerType, id: number, size: "row" | "hero"): ReactNode => {
 		const on = onBanner.get(`${type}-${id}`)
 		if (!on || (on.umas.length === 0 && on.cards.length === 0)) return null
@@ -169,10 +176,10 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 		const cardClass = size === "hero" ? "enc-hero__art enc-hero__art--card" : "w-[2.4rem]"
 		return (
 			<>
-				{on.umas.map((uma) => (
+				{on.umas.slice(0, FACES).map((uma) => (
 					<FramedUma key={`u-${uma.id}`} src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} className={umaClass} />
 				))}
-				{on.cards.map((card) => (
+				{on.cards.slice(0, FACES).map((card) => (
 					<FramedCard key={`c-${card.id}`} card={cardFrameArt(card)} className={cardClass} />
 				))}
 			</>

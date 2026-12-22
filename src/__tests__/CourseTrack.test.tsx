@@ -60,6 +60,20 @@ describe("CourseTrack", () => {
 		expect(onPreview).toHaveBeenLastCalledWith(null)
 	})
 
+	it("ends a skill that lasts to the finish at the goal, its line's round end included", () => {
+		const shape = schematicShape(CHUKYO_1200)
+		const overlays = { spans: [{ key: "a", start: 900, end: 1200, kind: "fixed" as const, label: "A", group: "lit" }], markers: [] }
+		const { container } = render(<CourseTrack course={CHUKYO_1200} shape={shape} overlays={overlays} preview="a" />)
+		const lit = container.querySelector("polyline[data-preview]") as Element
+		const [x, y] = (lit.getAttribute("points") as string).split(" ").at(-1)!.split(",").map(Number)
+		// How far the line's last point is from the goal, along the final straight.
+		const [gx, gy] = shape[shape.length - 1]
+		const [bx, by] = shape[shape.length - 2]
+		const run = Math.hypot(gx - bx, gy - by)
+		const short = ((gx - x) * (gx - bx) + (gy - y) * (gy - by)) / run
+		expect(short).toBeGreaterThanOrEqual(Number(lit.getAttribute("stroke-width")) / 2)
+	})
+
 	it("draws the previewed layer span bolder and quietens the rest (the strip's hover, Both view)", () => {
 		const overlays = {
 			spans: [
