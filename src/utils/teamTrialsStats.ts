@@ -40,7 +40,7 @@
 import type { CatalogueSkill } from "../types/pvpTeam"
 import type { StoredMatch, TrialsRaceKey, TrialsRaces, TrialsSkillTally, TrialsSlot } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
-import { TRIALS_RACES, type TrialsRace } from "./teamTrialsRating"
+import { TRIALS_RACES, formatPoints, type TrialsRace } from "./teamTrialsRating"
 
 export interface RunnerStats {
 	importKey: number
@@ -161,6 +161,9 @@ export function averageSums(
 	}
 	return { columns, team }
 }
+
+/** One of those sums as the board prints it: a dash when nobody in it has a match (a quiet week), since "0" reads as a score. */
+export const sumText = (sum: number): string => (sum > 0 ? formatPoints(sum) : "–")
 
 /** A veteran who ran a race before and is not one of its runners now: the race page's "Ran it before". */
 export interface PastRunner {

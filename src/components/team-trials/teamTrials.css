@@ -1167,6 +1167,43 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-stage__tools .g-wide { display: none; }
 }
 
+/* ---------- The choice of matches (WindowChoice.tsx) ----------
+   A .g-input like every other dropdown here. Beside the board's buttons it takes their height.
+   With four things in the row the stage has less room, so:
+   - from 1100px "Read a match file" takes its short label ("Match file") too. With the long one the
+     row was 48px too wide and covered the edge of the Team Rank emblem.
+   - on a phone the row becomes two: Match file and Share picture beside the title bar, then Averages
+     and this under them. The stage grows by that second line and the Team Rank moves down by it, both
+     ON TOP OF whatever height and place "The stage" gives them (content-box and a margin, never a new
+     figure here), so the emblem, the pill and the Aces keep their distances.
+   The dropdown stays 16px on a phone, like every field (the iPhone zoom rule below). */
+.g-window svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--tt-green, #4f9f08); stroke-width: 2.6; }
+.g-stage__tools .g-window { flex: none; }
+.g-stage__tools .g-window svg { display: none; }
+.g-stage__tools .g-window .g-input { padding: 0 0.35rem; font-size: 0.85rem; }
+.g-race__window { display: flex; justify-content: flex-end; }
+/* No match in the choice: a dash, without the total's rule over it (the two read as an equals sign). */
+.g-colsum > span[data-none]::before { content: none; }
+@media (min-width: 1100px) {
+	.g-stage__tools:has(.g-window) .g-btn:first-child .g-narrow { display: inline; }
+	.g-stage__tools:has(.g-window) .g-btn:first-child .g-wide { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+	.g-stage__tools .g-window .g-input { min-height: 1.9rem; font-size: 0.76rem; }
+}
+@media (max-width: 767px) {
+	.g-stage:has(.g-window) { box-sizing: content-box; padding-top: 2.2rem; }
+	.g-stage:has(.g-window) .g-ranks { margin-top: 2.2rem; }
+	/* An empty full-width item makes the line break, whatever the labels' widths. It stretches the row
+	   over the title bar, so only the controls themselves take a tap, or the (i) would be covered. */
+	.g-stage__tools:has(.g-window) { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.18rem; pointer-events: none; }
+	.g-stage__tools:has(.g-window) > * { pointer-events: auto; }
+	.g-stage__tools:has(.g-window)::before { content: ""; order: 1; flex-basis: 100%; }
+	.g-stage__tools:has(.g-window) > .g-btn[aria-pressed] { order: 2; }
+	.g-stage__tools > .g-window { order: 3; }
+	.g-stage__tools .g-window .g-input { min-height: 1.9rem; font-size: 16px; }
+}
+
 /* ---------- A race's page (RacePage.tsx; notes/team-trials-plan-2.md, PR 4) ----------
    The strip of five races, then the race's runners as columns side by side (a pinned
    past runner after them, wrapping onto a new row when there are more than fit), then

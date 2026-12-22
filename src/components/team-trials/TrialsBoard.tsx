@@ -24,7 +24,7 @@
 import type { TeamTrialsRules, TrialsPlace, TrialsRaceKey, TrialsRaces, TrialsSlot as Slot } from "../../types/teamTrials"
 import { raceRating, sharedStyles, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { TRIALS_RACES, TRIALS_STYLES, formatPoints, styleLabel, type TrialsRace } from "../../utils/teamTrialsRating"
-import type { RunnerStats } from "../../utils/teamTrialsStats"
+import { sumText, type RunnerStats } from "../../utils/teamTrialsStats"
 import { Chip } from "./gamePieces"
 import { TrialsSlot } from "./TrialsSlot"
 
@@ -127,7 +127,7 @@ function Column({ rules, book, race, races, perRace, goal, changeOf, averageOf, 
 						// the figure keeps its line box); `data-fit` is the off figure the box sizes to
 						// at tablet widths (the header).
 						<b className="g-colsum" data-fit={rating} title={`${race.label}: the averages added up`}>
-							<span>{formatPoints(sum)}</span>
+							<span data-none={sum > 0 ? undefined : ""}>{sumText(sum)}</span>
 						</b>
 					) : (
 						<b title={`What ${race.label} adds to Team Rank`}>{rating}</b>

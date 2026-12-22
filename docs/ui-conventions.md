@@ -2576,6 +2576,14 @@ reader with no switch gets no bar.
   and is ordered by, her average; the piles and missed lines stay the last match's) read them;
   the planner fetches stored matches whenever it is up. The switch starts on once a Current
   runner has a stored match (the team, 2026-12-19); a press lasts until the page is left.
+- **One choice says which stored matches count** (`WindowChoice.tsx`, `utils/teamTrialsWindow.ts`;
+  the team, 2026-12-21): All matches, Last 4 weeks, Last 2 weeks, This week, in Team Trials weeks,
+  remembered on the device (`services/trialsWindowStore.ts`). The planner narrows the list ONCE
+  (`counted`) and every figure above comes from it, the share picture's included; a new figure over
+  many matches reads `counted` or `stats`, never the query's list. The skill tally is asked for the
+  same start (`?since=`, in its query key, never with the last answer kept up). The full list goes
+  only to the Weekly log, the match file window, the newest Support Bonus and whether the board
+  opens on averages. The choice is drawn once on every view it changes.
 
 ## Rankings page (`components/rankings/`)
 
