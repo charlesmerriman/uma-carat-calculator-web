@@ -283,7 +283,7 @@ export function useSaveTrialsMatches() {
 			// them: if someone else signs in part way, the rest isn't theirs.
 			const token = getAuthToken()
 			for (let at = 0; at < ordered.length; at += MATCHES_PER_SAVE) {
-				if (getAuthToken() !== token) throw new HttpError(401, "You're signed out.")
+				if (getAuthToken() !== token) throw new HttpError(401, "Your matches weren't saved.")
 				const response = await teamTrialsMatchesPost(ordered.slice(at, at + MATCHES_PER_SAVE))
 				if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your matches weren't saved."))
 				const saved = (await response.json()) as TrialsMatchesSaved
