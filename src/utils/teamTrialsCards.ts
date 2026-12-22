@@ -3,12 +3,14 @@
  * (notes/team-trials-plan-3.md, items 4 and 5, the team 2026-12-18).
  *
  * GOLD SKILLS (item 5): the gold skills a card gives, among the things that
- * matter most when picking cards for Team Trials. Read from the catalogue's
- * own links (GET /pvp-catalogue: `support_cards[].skills`, hints and events
- * alike) and the skill's rarity, never from a name. The catalogue sends links
- * only for cards out on Global, and only skills on Global (its header says
- * why), so a card not out yet has none here: that is "unknown", never "no
- * gold skill". Its Encyclopedia page (the tile's book) lists what it gives.
+ * matter most when picking cards for Team Trials. A card out on Global has
+ * them among the catalogue's own links (GET /pvp-catalogue:
+ * `support_cards[].skills`, hints and events alike), told by the skill's
+ * rarity, never by a name. Those links are Global's only, for the PvP builder,
+ * so a card NOT out sends its golds apart, as `gold_skills`. The cards out
+ * today give one gold at most; those to come give up to four (counted
+ * 2026-12-22). An older API sends no `gold_skills`: none here then is
+ * "unknown", never "no gold skill".
  *
  * WHICH CARDS (item 4): Global only, by her release, or all
  * (cardPasses). Built on utils/globalAvailability.ts, the one rule for what
@@ -19,22 +21,46 @@
  * Pure: no React, no fetch, no clock (`now` is a parameter).
  */
 
-import type { CatalogueSkill, CatalogueSupportCard } from "../types/pvpTeam"
+import type { CatalogueGoldSkill, CatalogueSkill, CatalogueSupportCard } from "../types/pvpTeam"
 import { GLOBAL_FILTER_OPTIONS, type GlobalAvailability, type GlobalFilter } from "./globalAvailability"
 import { GOLD_SKILL_RARITY } from "./pvpGuide"
 
 /**
- * The gold skills a card gives, in the catalogue's order (its hints, then its
- * events), each once: a skill a card both hints and gives by event is one
- * skill. Empty for a card with no links (not out on Global, or a placeholder).
+ * The gold skills a card gives, in the catalogue's order, each once: a skill a
+ * card both hints and gives by event is one skill. One shape whether the card
+ * is out (read from its links) or not (`gold_skills`). Empty for a placeholder,
+ * and for a card that gives none.
  */
-export function cardGolds(card: Pick<CatalogueSupportCard, "skills">, skillsById: ReadonlyMap<number, CatalogueSkill>): CatalogueSkill[] {
-	const golds: CatalogueSkill[] = []
+export function cardGolds(card: Pick<CatalogueSupportCard, "skills" | "gold_skills">, skillsById: ReadonlyMap<number, CatalogueSkill>): CatalogueGoldSkill[] {
+	if (card.gold_skills) return card.gold_skills
+	const golds = new Map<number, CatalogueGoldSkill>()
 	for (const link of card.skills) {
 		const skill = skillsById.get(link.skill)
-		if (skill?.rarity === GOLD_SKILL_RARITY && !golds.includes(skill)) golds.push(skill)
+		if (skill?.rarity === GOLD_SKILL_RARITY && !golds.has(skill.id)) golds.set(skill.id, globalGold(skill))
 	}
-	return golds
+	return [...golds.values()]
+}
+
+/** A Global skill of the catalogue as `gold_skills` words one. Its name is Global's own, so nobody to credit. */
+function globalGold(skill: CatalogueSkill): CatalogueGoldSkill {
+	return {
+		id: skill.id,
+		game_id: skill.game_id ?? null,
+		name: skill.name,
+		image: skill.image,
+		rarity: skill.rarity,
+		tier: skill.tier ?? 0,
+		version: skill.version ?? "",
+		is_evolved: false,
+		availability: skill.availability ?? "global",
+		cost: skill.cost,
+		uses_translation: false,
+	}
+}
+
+/** Is any of these names UmaTL's? Then the screen that draws them credits UmaTL. */
+export function goldsNeedCredit(golds: Pick<CatalogueGoldSkill, "uses_translation">[]): boolean {
+	return golds.some((gold) => gold.uses_translation)
 }
 
 // ── Which cards the picker lists (item 4) ────────────────────────────────────
