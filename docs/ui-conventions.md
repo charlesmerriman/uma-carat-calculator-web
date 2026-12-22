@@ -2435,8 +2435,10 @@ reader with no switch gets no bar.
   `?race=<key>` on the same route, read in `TrialsPlanner` with `useSearchParams` (an unknown key
   is the board). The board PUSHES the page (with the slot in the history state) and the strip of
   races REPLACES, so one Back returns to the board; the page's Board button is Back when it came
-  from the board and a replace on a deep link. Each runner is a column of eleven rows of one
-  subgrid (`.g-lane`, `KitRows`, `NoteRow`), so each block starts on one line across the row: her
+  from the board and a replace on a deep link. Each runner is a column of twelve rows of one
+  subgrid (`.g-lane`, `KitRows`, `NoteRow`), so each block starts on one line across the row. A
+  column's buttons are right under her name (`.g-lane__acts`), in every kind of column and nowhere
+  else (the team, 2026-12-21). Then the Goal's choice and the target, her
   strategy block, her "Base score" (skills only; whether Strong Start and Good Positioning
   count is one switch, `BASE_SCORE_COUNTS_START_AND_POSITION` in `teamTrialsOffer.ts`), the
   bonuses, `RunnerStatsLines` (a skill fired in under half her matches is red, `firesLow`, and
@@ -2460,6 +2462,12 @@ reader with no switch gets no bar.
   Team Rank reads the letters she starts her career with (`utils/teamTrialsLetters.ts`); with both,
   her affinity is the number and its mark on the Parents heading (`PlanAffinity.tsx`,
   `utils/affinity.ts`).
+- **"Put in a slot" sends a bench plan into the lineup** (`PutInSlotWindow.tsx`, `putInSlot`; the
+  team, 2026-12-21): pick one of the race's places, each with who stands there, on whichever
+  lineup the board shows. It is the picker's "Plan ahead" pick from the plan's side; she stays a
+  plan ("Make active" is what links the veteran she became). The toast's Undo is `takeBack`: the
+  saved lineup exactly (a Goal that held nothing is empty again), without the plan copies a
+  cross-race trade made, and an edit made in between is kept.
 - **The saver sends plans, then lineups, then plan deletes, on one chain**
   (`hooks/useTrialsLineups.ts`): the server refuses a lineup that names a plan it has not seen, and
   a delete of a plan a slot still holds. A plan it refuses shows its sentence in her column and
@@ -2509,10 +2517,13 @@ reader with no switch gets no bar.
   slot, or her "Same uma, stronger" slot), which becomes the same slot; a Goal that held her
   nowhere, or an empty one, is left as it is. The plan she ran is kept and, held by no slot,
   sits on the race's bench.
-- **Train next reads the Current lineup, always**, and sizes a gap by Team Rank and nothing
-  more (`utils/teamTrialsTrainNext.ts`): each race's weakest place against the average of the
-  player's fifteen best evaluations. A place within 1,500 of that average is no
-  gap. It names no strategy (the race page's business; the team, 2026-12-18: too cluttered). The
+- **Train next reads the Current lineup, always**, and judges a place by match averages first
+  (`trainPlaces` in `utils/teamTrialsTrainNext.ts`; the team, 2026-12-21, until when it read Team
+  Rank and nothing more). A veteran with five or more stored matches in the race is judged by her
+  average, the five lowest on the team, two of one race allowed; her card lists the skills that
+  fire in under half her matches. The places with no such average come after, by Team Rank: each
+  race's weakest of them against the average of the player's fifteen best evaluations, none within
+  1,500 of it. It names no strategy (the race page's business; the team, 2026-12-18: too cluttered). The
   umas listed are the catalogue's, never a pick from the player's bench: A or better in ONE of
   the race's two letters, the player's switch, kept by the tab's Global filter (out, or due
   within six months, to start), one outfit per character and nobody already on the team.
