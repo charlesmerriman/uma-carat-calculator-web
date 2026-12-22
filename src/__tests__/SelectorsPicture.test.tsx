@@ -1,0 +1,216 @@
+/**
+ * The Selectors page's share picture: what it prints, when its button shows,
+ * and how a long plan splits. The drawing itself (html-to-image) needs a real
+ * browser, so it is stubbed; it was checked by hand in Chrome and WebKit.
+ */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PlannedCampaign } from '../hooks/useSelectorPlanner'
+import type { AnniversaryEvent, AnniversaryEventProduct, BannerSupport, BannerUma, UserPlannedPurchase, UserStats } from '../types'
+import { MAX_COLUMN_HEIGHT, pictureColumns } from '../components/selectors/share/selectorsPictureLayout'
+import { downloadImage } from '../utils/shareImage'
+
+vi.mock('../utils/shareImage', () => ({
+  renderNodeToPng: vi.fn(() => Promise.resolve({ blob: new Blob(['png'], { type: 'image/png' }), missingArt: 0 })),
+  shareSupport: vi.fn(() => ({ copy: false, share: false, preferShare: false })),
+  newDrawCache: () => ({ fonts: new Map(), images: new Map() }),
+  copyImage: vi.fn(),
+  shareImageFile: vi.fn(),
+  downloadImage: vi.fn(),
+}))
+
+let displayName = ''
+vi.mock('../services/AuthContext', async () => ({
+  ...(await vi.importActual<typeof import('../services/AuthContext')>('../services/AuthContext')),
+  useAccount: () => ({ account: displayName ? { display_name: displayName, avatar_url: null } : null, isLoggedIn: !!displayName }),
+}))
+
+let campaigns: AnniversaryEvent[] = []
+let purchases: UserPlannedPurchase[] = []
+let webstore = false
+let plans: { id: number; name: string; income_profile_id: number | null }[] = []
+
+const UMAS = [{ id: 1, name: 'Oguri Cap', umas: [{ id: 104, name: 'Oguri Cap', rarity: 3, is_limited: false, image: 'o.png', portrait: 'o.png', first_jp_date: '2022-01-01' }] }] as unknown as BannerUma[]
+const CARDS = [
+  {
+    id: 1,
+    name: 'Kitasan Black',
+    support_cards: [
+      { id: 7, name: 'Kitasan Black', rarity: 3, card_type: 'speed', image: 'k.png', first_jp_date: '2022-01-01' },
+      { id: 8, name: 'Too New', rarity: 3, card_type: 'speed', image: 'n.png', first_jp_date: '2025-01-01' },
+    ],
+  },
+] as unknown as BannerSupport[]
+
+vi.mock('../services/CalculatorContext', () => ({
+  useCalculatorDataSafe: () => null,
+  useCalculatorData: () => ({
+    userStatsData: { include_purchases_in_projection: false, webstore_bonus: webstore } as unknown as UserStats,
+    anniversaryEventData: campaigns,
+    userPlannedPurchaseData: purchases,
+    setUserPlannedPurchaseData: vi.fn(),
+    setUserStatsData: vi.fn(),
+    umaBannerData: UMAS,
+    supportBannerData: CARDS,
+    stepUpBannerData: [],
+    userStepUpSelectionData: [],
+    setUserStepUpSelectionData: vi.fn(),
+    plans,
+    activePlanId: plans[0]?.id ?? null,
+  }),
+}))
+// The page's tiles link to the Encyclopedia, which fetches; not what is tested.
+vi.mock('../hooks/useEncyclopediaHrefs', () => ({ useEncyclopediaHrefs: () => ({ uma: () => null, card: () => null }) }))
+
+const { Selectors } = await import('../components/selectors/Selectors')
+
+const product = (id: number, fields: Partial<AnniversaryEventProduct>): AnniversaryEventProduct => ({
+  id, product_type: 'carat_pack', name: '7500 Carat Pack', usd_cost: 70, paid_carat_amount: 7500, webstore_multiplier: 1.1,
+  max_quantity: 3, jp_cutoff_date: '2023-01-01', jp_cutoff_date_override: null, order: id, ...fields,
+})
+const campaign = (id: number, name: string, products: AnniversaryEventProduct[]): AnniversaryEvent => ({
+  id, name, event_type: 'anniversary', jp_cutoff_date: null, image: null, accent_label: '',
+  start_date: `2099-0${id}-01T12:00:00Z`, main_start_date: `2099-0${id}-10T12:00:00Z`, end_date: `2099-0${id}-20T12:00:00Z`,
+  is_predicted: false, applied_offset_days: 0, products, banner_parts: [],
+})
+const buy = (id: number, quantity: number, target: { uma?: number; support?: number } = {}): UserPlannedPurchase => ({
+  tempId: id, product: id, quantity, target_uma: target.uma ?? null, target_support: target.support ?? null,
+})
+
+/** Opens the panel, which mounts the picture off screen, and returns the picture. */
+async function openPicture(): Promise<HTMLElement> {
+  render(<MemoryRouter><Selectors /></MemoryRouter>)
+  fireEvent.click(screen.getByRole('button', { name: 'Share picture' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
+  return document.querySelector<HTMLElement>('.share-picture')!
+}
+
+beforeEach(() => {
+  campaigns = [
+    campaign(1, 'First Fest', [
+      product(1, {}),
+      product(2, { product_type: 'uma_selector', name: '$21 Uma Selector', usd_cost: 21, paid_carat_amount: 1500, max_quantity: 1 }),
+      product(3, { product_type: 'support_selector', name: '$70 SSR Selector', paid_carat_amount: 5000, max_quantity: 1 }),
+    ]),
+    campaign(2, 'Second Fest', [product(4, { product_type: 'support_selector', name: 'Free SSR Selector', usd_cost: 0, paid_carat_amount: 0, max_quantity: 1 })]),
+    campaign(3, 'Third Fest', [product(5, {})]),
+  ]
+  purchases = [buy(1, 2), buy(2, 1, { uma: 104 }), buy(3, 1), buy(4, 1, { support: 7 })]
+  webstore = false
+  plans = []
+  displayName = ''
+})
+afterEach(() => vi.clearAllMocks())
+
+describe('SelectorsPicture', () => {
+  it('draws each campaign with something planned, its picks and its packs', async () => {
+    const picture = within(await openPicture())
+
+    // A free selector alone is $0 and 0 carats, and still a campaign.
+    expect(picture.getAllByRole('heading', { level: 3, hidden: true }).map((heading) => heading.textContent)).toEqual(['First Fest', 'Second Fest'])
+    expect(picture.getByText('Oguri Cap')).toBeInTheDocument()
+    expect(picture.getByText('Kitasan Black')).toBeInTheDocument()
+    expect(picture.getByText('Not picked yet')).toBeInTheDocument()
+    expect(picture.getByText('7500 Carat Pack')).toHaveTextContent('2x 7500 Carat Pack')
+    expect(['$21', '$70', 'Free'].map((tag) => picture.getAllByText(tag).length)).toEqual([1, 1, 1])
+    // The purchase dates the page's card shows, never the campaign's opening.
+    expect(picture.getByText(/^2 campaigns/)).toHaveTextContent('2 campaigns, 2099/1/10 to 2099/2/20')
+  })
+
+  it("prints the page's own carats, the webstore bonus apart", async () => {
+    webstore = true
+    const picture = within(await openPicture())
+
+    // 2 x 7,500 + 1,500 + 5,000, and a tenth of it free.
+    expect(picture.getByText('Paid carats').parentElement).toHaveTextContent('21,500+ 2,150 free from webstore')
+    expect(picture.getByText(/^Brings/)).toHaveTextContent('Brings 21,500 paid carats + 2,150 free')
+  })
+
+  it('shows dollar totals only when asked to', async () => {
+    const picture = await openPicture()
+    const box = screen.getByRole('checkbox', { name: 'Show dollar totals' })
+
+    // Off by default: the only dollars are the two tickets' price tags.
+    expect(box).not.toBeChecked()
+    expect(picture.textContent?.match(/\$[\d,]+/g)).toEqual(['$21', '$70'])
+    expect(within(picture).queryByText('Total spend')).toBeNull()
+
+    fireEvent.click(box)
+    expect(within(picture).getByText('Total spend').parentElement).toHaveTextContent('$231')
+    expect(within(picture).getAllByText('$231')).toHaveLength(2)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
+  })
+
+  it("says Not picked yet for a pick the selector's cutoff doesn't cover, as the page does", async () => {
+    purchases = [buy(4, 1, { support: 8 })]
+    const picture = within(await openPicture())
+
+    expect(picture.queryByText('Too New')).toBeNull()
+    expect(picture.getByText('Not picked yet')).toBeInTheDocument()
+  })
+
+  it('has no <footer> for the ad network to write into', async () => {
+    expect((await openPicture()).querySelector('footer')).toBeNull()
+  })
+})
+
+describe('the Share picture button on the Selectors page', () => {
+  it('is hidden while nothing is planned', () => {
+    purchases = []
+    render(<MemoryRouter><Selectors /></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: 'Share picture' })).toBeNull()
+  })
+
+  it('names the file after the plan only when the purchases are its own', async () => {
+    plans = [{ id: 1, name: 'Main plan!', income_profile_id: 3 }]
+    const { unmount } = await openAndDownload()
+    expect(downloadImage).toHaveBeenLastCalledWith(expect.any(Blob), expect.stringMatching(/^uma-selectors-main-plan-\d{4}-\d{2}-\d{2}-\d{4}\.png$/))
+    unmount()
+
+    plans = [{ id: 1, name: 'Main plan!', income_profile_id: null }]
+    await openAndDownload()
+    expect(downloadImage).toHaveBeenLastCalledWith(expect.any(Blob), expect.stringMatching(/^uma-selectors-\d{4}-/))
+  })
+
+  it("puts the player's name on it only when asked to", async () => {
+    displayName = 'MooncakeMile'
+    const picture = within(await openPicture())
+    expect(picture.getByText('My selectors and packs')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show my name (MooncakeMile)' }))
+    expect(picture.getByText("MooncakeMile's selectors and packs")).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
+  })
+
+  async function openAndDownload() {
+    const view = render(<MemoryRouter><Selectors /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Share picture' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
+    return view
+  }
+})
+
+describe('pictureColumns', () => {
+  const planned = (id: number, types: AnniversaryEventProduct['product_type'][]) => ({
+    event: { id }, paidCarats: 1500, lines: types.map((product_type) => ({ product: { product_type }, quantity: 1 })),
+  }) as unknown as PlannedCampaign
+  const full = (count: number) => Array.from({ length: count }, (_, at) => planned(at, ['uma_selector', 'carat_pack']))
+  // A full campaign's estimated height, gap included.
+  const FULL = 329
+
+  it('keeps one column until it would be too tall', () => {
+    const fits = Math.floor(MAX_COLUMN_HEIGHT / FULL)
+    expect(pictureColumns(full(fits))).toHaveLength(1)
+    expect(pictureColumns(full(fits + 1))).toHaveLength(2)
+  })
+
+  it('splits by height, not by count, and keeps the order', () => {
+    // Six tall campaigns, then twelve short ones: the cut falls among the tall.
+    const plan = [...full(6), ...Array.from({ length: 12 }, (_, at) => planned(100 + at, ['carat_pack']))]
+    const [left, right] = pictureColumns(plan)
+    expect(left).toHaveLength(5)
+    expect([...left, ...right]).toEqual(plan)
+  })
+})
