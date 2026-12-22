@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { TrainedUma } from "../types/trainedUma"
-import { cardsKey, compareCards, compareUmas, compareVeterans, describeChanges, isNews, umasKey, veteransKey } from "../utils/gameImport/collectionDiff"
+import { cardsKey, compareCards, compareUmas, compareVeterans, describeChanges, isNews, sharesVeteran, umasKey, veteransKey } from "../utils/gameImport/collectionDiff"
 import { makeCollectionWork } from "../utils/gameImport/collectionWork"
 import { readOwnedCards, readOwnedUmas } from "../utils/gameImport/umadumpRoster"
 import { readVeteranFile } from "../utils/gameImport/umadumpVeterans"
@@ -92,6 +92,16 @@ describe("veterans", () => {
 		expect(compare([row(12), row(13)], [held(12)], [13])).toEqual(none)
 		expect(compare([row(12), row(13)], [held(12), held(13, { missing_from_import: true })], [13])).toEqual(none)
 		expect(compare([row(12), row(13)], [held(12), held(13)], [13])).toEqual({ ...none, tickedSince: [13] })
+	})
+})
+
+describe("whose veterans, without an id", () => {
+	const old = (extra: Partial<TrainedUma> = {}) => held(12, { trained_at: null, ...extra })
+	it("one shared veteran is enough, and a number is never enough alone", () => {
+		expect(sharesVeteran(file(row(12), row(13)), [held(99), old()])).toBe(true)
+		expect(sharesVeteran(file(row(12)), [old({ uma: 42 })])).toBe(false)
+		expect(sharesVeteran(file(row(12)), [old({ speed: 1100 })])).toBe(false)
+		expect(sharesVeteran(file(row(12)), [held(12, { trained_at: "2026-10-02T12:00:00Z" })])).toBe(false)
 	})
 })
 

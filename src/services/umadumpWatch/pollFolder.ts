@@ -34,6 +34,13 @@
  *   - A 401 stops everything, settles nothing and says nothing: the sign-in
  *     ended, and the player's next visit catches up.
  *
+ * NEVER ANOTHER GAME ACCOUNT'S FILES. Each look starts with whose they are
+ * (accountCheck.ts, `gate`). While they aren't the known account's no reader
+ * looks, so a file that lands stays not looked at, and `still()` is false for
+ * one already at work. The timer goes on, which is how the watch resumes. An
+ * import the API refuses as another account's closes the gate too: nothing is
+ * settled, and it is no failure to report.
+ *
  * NEVER THE WRONG ACCOUNT. Every request reads the token live, so the token
  * the timer started under is checked again right before `take`: once it is not
  * that one, nothing is taken, ever again. A reader switched off meanwhile takes
@@ -43,6 +50,7 @@
 import { toast } from "sonner"
 import { getAuthToken, tokenReplaced } from "../authToken"
 import { failureText } from "../galleryQueries"
+import { isDifferentAccount } from "../importRefusal"
 import { HttpError } from "../queryClient"
 import { folderPermission, listJsonEntries, type DirectoryHandle } from "../replayFolder"
 import { RETRY_MS, memoryOf, type HeldBack, type ReaderKey, type UmadumpReader, type WatchMemory } from "./reader"
@@ -75,9 +83,22 @@ export interface Poll {
 	start: () => () => void
 }
 
-export function makePoll({ folder, memory, report, onGrantLost, onUnauthorized }: {
+/** Whose files the folder holds (accountCheck.ts). */
+export interface AccountGate {
+	/** Find out, and say whether readers may look. `alive`: the watch still runs for this sign-in. */
+	look: (alive: () => boolean) => Promise<boolean>
+	/** As of the last look. */
+	open: () => boolean
+	account: () => number | null
+	/** The API said an import is another account's. Resolves once that is worked out. */
+	refused: (alive: () => boolean) => Promise<void>
+}
+
+export function makePoll({ folder, memory, gate, report, onGrantLost, onUnauthorized }: {
 	folder: DirectoryHandle
 	memory: WatchMemory
+	/** Left out: every file is taken as the player's. */
+	gate?: AccountGate
 	report: (key: ReaderKey, change: Partial<ReaderStatus>) => void
 	/** The browser took the grant back, or the folder went away. */
 	onGrantLost: () => void
@@ -92,8 +113,9 @@ export function makePoll({ folder, memory, report, onGrantLost, onUnauthorized }
 
 	const lookFor = async (key: ReaderKey, reader: UmadumpReader) => {
 		const mine = memoryOf(memory, key)
+		const account = gate?.account() ?? null
 		// Switched off, or off and on again (a memory of its own): what this look read is dropped.
-		const still = () => alive() && readers.has(key) && memory.get(key) === mine
+		const still = () => alive() && (gate?.open() ?? true) && readers.has(key) && memory.get(key) === mine
 		if (mine.round !== reader.round) {
 			for (const each of [mine.settled, mine.turnedDown, mine.unfinished]) each.clear()
 			mine.retryAt = 0
@@ -136,7 +158,7 @@ export function makePoll({ folder, memory, report, onGrantLost, onUnauthorized }
 			}
 			mine.unfinished.delete(name)
 			// A file whose insides surprise the reader is one it can't use, never a lost folder.
-			const item = await reader.read(json, file).catch(() => null)
+			const item = await reader.read(json, file, account).catch(() => null)
 			if (item === null) mine.turnedDown.add(id)
 			else read.push({ id, item })
 		}
@@ -145,13 +167,17 @@ export function makePoll({ folder, memory, report, onGrantLost, onUnauthorized }
 		if (read.length === 0) return
 		let held: HeldBack | void
 		try {
-			held = await reader.take(read.map((each) => each.item), { first, before, still })
+			held = await reader.take(read.map((each) => each.item), { first, before, still, account })
 		} catch (error) {
 			const status = error instanceof HttpError ? error.status : 0
 			if (status === 401) {
 				// A reader switched off while its save waited throws one too (saveOnServerRuns): not a sign-out.
 				if (still()) onUnauthorized()
 				return
+			}
+			if (gate && isDifferentAccount(error)) {
+				await gate.refused(alive)
+				if (!still()) return
 			}
 			// The API's own sentence, never the browser's "Failed to fetch".
 			const said = error instanceof HttpError ? failureText(error, reader.unsaved) : reader.unsaved
@@ -186,6 +212,7 @@ export function makePoll({ folder, memory, report, onGrantLost, onUnauthorized }
 			if (alive()) onGrantLost()
 			return
 		}
+		if (gate && !(await gate.look(alive))) return
 		await Promise.all(
 			[...readers].map(async ([key, reader]) => {
 				if (busy.has(key)) return

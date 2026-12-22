@@ -98,6 +98,30 @@ function heldFor(file: ImportedVeteran, sameNumber: TrainedUma[]): TrainedUma | 
 		.sort((a, b) => rank(b) - rank(a) || b.id - a.id)[0]
 }
 
+/** As much of a held veteran as tells her from another account's. */
+export type KnownVeteran = Pick<TrainedUma, "import_key" | "uma" | "trained_at" | (typeof STAT_KEYS)[number]>
+
+/**
+ * Whether the file has one of these veterans: then it is the same game
+ * account's, and with none it is another's. For veterans imported before the
+ * site kept the game's own object, which has the account's id. Her number,
+ * outfit and stats must all agree, and her training time where it is known: a
+ * trained uma never changes, and those old imports have no time, so number and
+ * outfit alone would let two large collections agree by chance.
+ */
+export const sharesVeteran = (file: ImportedVeteran[], account: KnownVeteran[]): boolean => {
+	const byNumber = new Map(file.map((row) => [row.import_key, row]))
+	return account.some((held) => {
+		const row = held.import_key !== null ? byNumber.get(held.import_key) : undefined
+		return (
+			row !== undefined &&
+			row.uma === held.uma &&
+			STAT_KEYS.every((stat) => row[stat] === held[stat]) &&
+			(!row.createdAt || !held.trained_at || Date.parse(held.trained_at) === row.createdAt)
+		)
+	})
+}
+
 export function compareVeterans(file: ImportedVeteran[], account: TrainedUma[], unticked: ReadonlySet<number>): Changes & { tickedSince: number[] } {
 	const byNumber = new Map<number, TrainedUma[]>()
 	const imported = account.filter((veteran) => veteran.source === "import" && veteran.import_key !== null)

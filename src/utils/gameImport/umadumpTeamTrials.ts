@@ -28,7 +28,10 @@
  * RECOGNISED BY SHAPE, never by the file's name. The player's side is the
  * one team the game wrote score lines for, and it must also be the player's:
  * at least one of its runners has to be in their Collection by `import_key`,
- * so another player's file is refused.
+ * so another player's file is refused. A veteran's number can be the same on
+ * two game accounts, so that side's own account id (`viewer_id`) must be the
+ * Collection's too, where both are known (gameAccount.ts). It is compared here
+ * and goes no further. A file with no id is judged by the veterans alone.
  *
  * WHAT THE OWNER'S MATCH SHOWED (2026-12-11): `distance_type` 1 to 5 is
  * Sprint, Mile, Medium, Long, Dirt; `running_style` 1 to 4 is Front, Pace,
@@ -45,6 +48,7 @@
  */
 
 import type { TeamTrialsRules, TrialsRaceKey, TrialsStyle } from "../../types/teamTrials"
+import { saysAnother } from "./gameAccount"
 import { courseLength, crossingTime, decodeReplay } from "./teamTrialsReplay"
 
 const RACE_KEYS: Record<number, TrialsRaceKey> = { 1: "sprint", 2: "mile", 3: "medium", 4: "long", 5: "dirt" }
@@ -116,8 +120,12 @@ export interface TrialsMatch {
 	races: MatchRace[]
 }
 
-/** A refusal's `notTheirs` marks a real match file with none of the player's veterans in it (a batch counts those apart). */
-export type MatchFileResult = { ok: true; match: TrialsMatch } | { ok: false; error: string; notTheirs?: boolean }
+/**
+ * A refusal's `notTheirs` marks a real match file with none of the player's
+ * veterans in it, `otherAccount` one their other game account played (a batch
+ * counts each apart).
+ */
+export type MatchFileResult = { ok: true; match: TrialsMatch } | { ok: false; error: string; notTheirs?: boolean; otherAccount?: boolean }
 
 type Json = Record<string, unknown>
 
@@ -213,8 +221,15 @@ function victoryOf(base: number, seen: OpponentBonus[]): number {
  * The player's side of one match. `importKeys` are the Collection's
  * (`TrainedUma.import_key`); `playedAt` is `matchFileTime` of the file;
  * `rules` is the game's score table (the Victory line's points come from it).
+ * `account` is the game account the Collection holds, null while unknown.
  */
-export async function readTeamTrialsMatch(json: unknown, importKeys: ReadonlySet<number>, playedAt: number, rules: Pick<TeamTrialsRules, "scores">): Promise<MatchFileResult> {
+export async function readTeamTrialsMatch(
+	json: unknown,
+	importKeys: ReadonlySet<number>,
+	playedAt: number,
+	rules: Pick<TeamTrialsRules, "scores">,
+	account: number | null = null
+): Promise<MatchFileResult> {
 	if (!isTeamTrialsMatch(json) || !isObject(json)) return { ok: false, error: "That isn't a Team Trials match file." }
 	const starts = list(json.race_start_params_array)
 	const results = list(json.race_result_array)
@@ -229,6 +244,12 @@ export async function readTeamTrialsMatch(json: unknown, importKeys: ReadonlySet
 	}
 	if (scored.size !== 1) return { ok: false, error: "That match file has no score lines to read." }
 	const [own] = scored
+
+	// Whose side that is, before anything heavy: both tables name the account on each of its runners.
+	const ownSide = [...starts.flatMap((start) => list(start.race_horse_data_array)), ...results.flatMap((result) => list(result.chara_result_array))]
+	if (saysAnother(ownSide.filter((runner) => whole(runner.team_id) === own).map((runner) => runner.viewer_id), account)) {
+		return { ok: false, otherAccount: true, error: "That match is from a different game account than your Collection." }
+	}
 
 	const races: MatchRace[] = []
 	// Every opponent bonus on the player's lines, for the Victory line (`victoryOf`).

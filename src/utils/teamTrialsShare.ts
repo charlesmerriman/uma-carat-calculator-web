@@ -43,6 +43,7 @@ import type { TrialsRaceKey, TrialsRaces, TrialsSlot } from "../types/teamTrials
 import { slotSubject, type TrialsBook } from "./teamTrialsLineup"
 import { TRIALS_RACES } from "./teamTrialsRating"
 import { averageSums, statsKey, type RunnerStats } from "./teamTrialsStats"
+import { runnerKeyOf } from "./trainedUmaKeys"
 
 /** One runner's figure: her average in her race and the matches it is over. */
 export interface PictureRunner {
@@ -83,7 +84,7 @@ export function pictureFigures({ races, perRace, goal, book, stats }: {
 	const statsOf = (slot: TrialsSlot, race: TrialsRaceKey): RunnerStats | null => {
 		const subject = slotSubject(slot, book)
 		if (!subject.veteran || (goal && subject.kind !== "veteran")) return null
-		const key = subject.veteran.import_key
+		const key = runnerKeyOf(subject.veteran, book.umasById)
 		return key != null ? stats.get(statsKey(key, race)) ?? null : null
 	}
 

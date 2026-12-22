@@ -19,6 +19,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { refusalText } from "./galleryFetchCalls"
+import { importRefusal } from "./importRefusal"
 import { HttpError } from "./queryClient"
 import {
 	trainedUmaCreate,
@@ -147,7 +148,7 @@ export function useImportVeterans() {
 	return useMutation({
 		mutationFn: async (packed: PackedBody): Promise<ImportOutcome> => {
 			const response = await trainedUmaImport(packed)
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The import wasn't saved."))
+			if (!response.ok) throw await importRefusal(response, "The import wasn't saved.")
 			return (await response.json()) as ImportOutcome
 		},
 		onSuccess: (outcome) => {

@@ -62,9 +62,9 @@ export async function refusalText(response: Response, fallback: string): Promise
  * names one (`caption` or `strategy` on a post), so a form with two text
  * boxes can mark the right one.
  */
-export async function refusal(response: Response, fallback: string): Promise<{ text: string; field: string | null }> {
+export async function refusal(response: Response, fallback: string): Promise<{ text: string; field: string | null; code?: string }> {
 	try {
-		const body = (await response.json()) as { error?: unknown; field?: unknown; detail?: unknown }
+		const body = (await response.json()) as { error?: unknown; field?: unknown; detail?: unknown; code?: unknown }
 		// A rate limit is DRF's own 429, which carries `detail`, never `error`.
 		// Without this the player saw the route's generic "didn't load" and a
 		// Try again button that kept failing for up to an hour.
@@ -72,6 +72,8 @@ export async function refusal(response: Response, fallback: string): Promise<{ t
 		return {
 			text: typeof body.error === "string" && body.error ? body.error : fallback,
 			field: typeof body.field === "string" ? body.field : null,
+			// Which refusal it is, on an import (gameAccount.ts reads "different_account").
+			...(typeof body.code === "string" ? { code: body.code } : {}),
 		}
 	} catch {
 		return { text: fallback, field: null }

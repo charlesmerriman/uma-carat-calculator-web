@@ -17,7 +17,8 @@ import type { PvpCatalogue } from "../../types/pvpTeam"
 import type { Roster } from "../../types/roster"
 import type { TrainedUma } from "../../types/trainedUma"
 import { gzipText } from "../../services/gzipBody"
-import { cardsKey, compareCards, compareUmas, compareVeterans, isNews, umasKey, veteransKey, type CollectionChanges } from "./collectionDiff"
+import { cardsKey, compareCards, compareUmas, compareVeterans, isNews, sharesVeteran, umasKey, veteransKey, type CollectionChanges, type KnownVeteran } from "./collectionDiff"
+import { accountsIn } from "./gameAccount"
 import { gameIdsOf, type GameIds } from "./gameIds"
 import { detectExportFile, readOwnedCards, readOwnedUmas, type ExportKind, type OwnedCardItem, type OwnedUmaItem } from "./umadumpRoster"
 import { readVeteranFile, toImportItem, type ImportedVeteran } from "./umadumpVeterans"
@@ -25,11 +26,16 @@ import { readVeteranFile, toImportItem, type ImportedVeteran } from "./umadumpVe
 /** One veteran as the import preview lists her. */
 export type PreviewVeteran = Pick<ImportedVeteran, "import_key" | "uma" | "speed" | "stamina" | "power" | "guts" | "wit" | "borrowed"> & { skillCount: number }
 
-/** What a file turned out to be. `key` names its contents (collectionDiff.ts). */
+/**
+ * What a file turned out to be. `key` names its contents (collectionDiff.ts).
+ * `accounts`: the game accounts its rows name (gameAccount.ts), one, or none in
+ * the uma file and in a file without ids. `outfits`: the ones the player trained
+ * a veteran in, or owns (`umasFit`).
+ */
 export type FileReport =
-	| { kind: "veterans"; key: string; veterans: PreviewVeteran[]; unknownUmas: number; unknownSkills: number }
-	| { kind: "umas"; key: string; count: number; unknown: number }
-	| { kind: "support_cards"; key: string; count: number; unknown: number; maxed: number }
+	| { kind: "veterans"; key: string; accounts: number[]; outfits: number[]; veterans: PreviewVeteran[]; unknownUmas: number; unknownSkills: number }
+	| { kind: "umas"; key: string; accounts: number[]; outfits: number[]; count: number; unknown: number }
+	| { kind: "support_cards"; key: string; accounts: number[]; count: number; unknown: number; maxed: number }
 	/** `whole` false: no JSON, so perhaps still being written. `error`: a veteran file, but not one this can read. */
 	| { kind: null; whole: boolean; error?: string }
 
@@ -48,6 +54,9 @@ export interface PackedBody {
 	rows: number
 }
 
+/** The player said yes to overwriting (the API's game_account.py). */
+const REPLACE = { replace_account: true }
+
 async function pack(payload: object, rows: number): Promise<PackedBody> {
 	const text = JSON.stringify(payload)
 	const packed = await gzipText(text)
@@ -60,6 +69,7 @@ export function makeCollectionWork() {
 	const held: { veterans?: ImportedVeteran[]; umas?: OwnedUmaItem[]; support_cards?: OwnedCardItem[] } = {}
 
 	const readAs = (kind: ExportKind, json: unknown): FileReport => {
+		const accounts = accountsIn((json as Array<Record<string, unknown>>).map((row) => row.viewer_id))
 		if (kind === "veterans") {
 			const result = readVeteranFile(json, ids.umas, ids.skills)
 			if (!result.ok) return { kind: null, whole: true, error: result.error }
@@ -67,17 +77,18 @@ export function makeCollectionWork() {
 			const veterans = result.veterans.map(({ import_key, uma, speed, stamina, power, guts, wit, borrowed, skills }) => ({
 				import_key, uma, speed, stamina, power, guts, wit, borrowed, skillCount: skills.length,
 			}))
-			return { kind, key: veteransKey(result.veterans), veterans, unknownUmas: result.unknownUmas, unknownSkills: result.unknownSkills }
+			const outfits = [...new Set(result.veterans.flatMap((veteran) => (veteran.borrowed ? [] : [veteran.uma])))]
+			return { kind, key: veteransKey(result.veterans), accounts, outfits, veterans, unknownUmas: result.unknownUmas, unknownSkills: result.unknownSkills }
 		}
 		const rows = json as Array<Record<string, unknown>>
 		if (kind === "umas") {
 			const { items, unknown } = readOwnedUmas(rows, ids.umas)
 			held.umas = items
-			return { kind, key: umasKey(items), count: items.length, unknown }
+			return { kind, key: umasKey(items), accounts, outfits: items.map((item) => item.uma), count: items.length, unknown }
 		}
 		const { items, unknown } = readOwnedCards(rows, ids.cards)
 		held.support_cards = items
-		return { kind, key: cardsKey(items), count: items.length, unknown, maxed: items.filter((item) => item.limit_break >= 4).length }
+		return { kind, key: cardsKey(items), accounts, count: items.length, unknown, maxed: items.filter((item) => item.limit_break >= 4).length }
 	}
 
 	return {
@@ -132,18 +143,22 @@ export function makeCollectionWork() {
 			}
 			return { changes, tickedSince }
 		},
-		/** POST /trained-umas/import's body: every veteran read but those left `unticked`. */
-		packVeterans: async (unticked: number[]): Promise<PackedBody | null> => {
+		/** Whether the veterans read share one with these, the account's (sharesVeteran). */
+		sharesVeteran: async (account: KnownVeteran[]): Promise<boolean> => sharesVeteran(held.veterans ?? [], account),
+		/** POST /trained-umas/import's body: every veteran read but those left `unticked`. `replace`: another game account's take the place of the ones held. */
+		packVeterans: async (unticked: number[], replace = false): Promise<PackedBody | null> => {
 			if (!held.veterans) return null
 			const without = new Set(unticked)
 			const items = held.veterans.filter((veteran) => !without.has(veteran.import_key)).map(toImportItem)
-			return pack({ items }, items.length)
+			return pack({ items, ...(replace ? REPLACE : {}) }, items.length)
 		},
-		/** POST /roster/import's body: the lists read. One not read isn't in it, so it isn't replaced. */
-		packRoster: async (): Promise<PackedBody | null> => {
-			const { umas, support_cards } = held
+		/** POST /roster/import's body: the lists read, or `only` these of them. One not read isn't in it, so it isn't replaced. */
+		packRoster: async ({ replace = false, only }: { replace?: boolean; only?: ExportKind[] } = {}): Promise<PackedBody | null> => {
+			const listOf = <Kind extends "umas" | "support_cards">(kind: Kind) => (!only || only.includes(kind) ? held[kind] : undefined)
+			const umas = listOf("umas")
+			const support_cards = listOf("support_cards")
 			if (!umas && !support_cards) return null
-			return pack({ ...(umas ? { umas } : {}), ...(support_cards ? { support_cards } : {}) }, (umas?.length ?? 0) + (support_cards?.length ?? 0))
+			return pack({ ...(umas ? { umas } : {}), ...(support_cards ? { support_cards } : {}), ...(replace ? REPLACE : {}) }, (umas?.length ?? 0) + (support_cards?.length ?? 0))
 		},
 	}
 }

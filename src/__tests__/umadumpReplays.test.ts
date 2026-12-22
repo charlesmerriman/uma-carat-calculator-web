@@ -50,6 +50,19 @@ describe("readReplayFile", () => {
 		expect(result.race.runners[2].place).toBe(1)
 	})
 
+	it("leaves a race of another game account, by the ids on the player's own three", () => {
+		const own = (viewer: number | undefined) => ({
+			...copy(),
+			playerTeamMemberArray: copy().playerTeamMemberArray.map((member) => ({ ...member, responseHorseData: { ...member.responseHorseData, viewer_id: viewer } })),
+		})
+		expect(readReplayFile(own(5), AT, 5).kind).toBe("race")
+		expect(readReplayFile(own(5), AT, 6)).toEqual({ kind: "other-account" })
+		// Nothing to compare: taken as before.
+		expect(readReplayFile(own(5), AT, null).kind).toBe("race")
+		expect(readReplayFile(own(undefined), AT, 6).kind).toBe("race")
+		expect(readReplayFile(own(0), AT, 6).kind).toBe("race")
+	})
+
 	it("takes CM races only, and anything else isn't a replay", () => {
 		expect(readReplayFile({ ...copy(), raceType: "Heroes" }, AT)).toEqual({ kind: "other-race", raceType: "Heroes" })
 		// Recognised by shape: a Collection export is not a replay, whatever its name.

@@ -12,6 +12,10 @@
  * the last thing saved outlives the tab that saved it. A tab just opened asks
  * (`ask`) and the working one answers.
  *
+ * WHAT HOLDS THE WHOLE WATCH stands beside the readers (`held`): the folder is
+ * another game account's (accountCheck.ts). What the player answered is kept with
+ * the folder (watchStore.ts, `Accounts`).
+ *
  * Plain data on purpose: it crosses a BroadcastChannel. Kept in memory only.
  */
 
@@ -41,16 +45,27 @@ export interface ReaderStatus {
 	failing: string | null
 }
 
+/** Nothing is read or saved: whose files these are isn't settled, or they are another game account's. */
+export interface Held {
+	/** "mixed": the folder's files are from two accounts, a switch half written. It is never asked about. */
+	why: "mixed" | "different"
+	/** The files' account, hashed (the id itself never leaves the check). Empty while mixed. */
+	key: string
+	/** The Collection is being overwritten with it, or that failed. `half`: the veterans are saved, the rest is not. */
+	replace?: "busy" | { said: string; half: boolean }
+}
+
 /** The readers in a field of their own, so something said of the whole watch can stand beside them. */
 export interface WatchStatus {
 	readers: Partial<Record<ReaderKey, ReaderStatus>>
+	held: Held | null
 }
 
 /** Change part of one reader's status. */
 export type ReaderReport = (change: Partial<ReaderStatus>) => void
 
 const NOTHING: ReaderStatus = { missing: false, last: null, waiting: null, failing: null }
-const EMPTY: WatchStatus = { readers: {} }
+const EMPTY: WatchStatus = { readers: {}, held: null }
 
 let snapshot = EMPTY
 /** The account it is about. */
@@ -82,7 +97,11 @@ export function followStatus(account: string): () => void {
 		if (message.kind === "status" && message.owner === account && !working) set(message.status)
 	})
 	tellTabs({ kind: "ask" })
-	return unhear
+	return () => {
+		unhear()
+		// The files may be another account's by the next visit: its first look says.
+		if (snapshot.held) set({ ...snapshot, held: null })
+	}
 }
 
 /** This tab holds the watch from now: it says what it heard so far, and answers who asks. Returns what ends it. */
@@ -113,14 +132,29 @@ export function reportStatus(key: ReaderKey, change: Partial<ReaderStatus>): voi
 	tell()
 }
 
-/** Forget what was said of these readers (switched on or off), or of every one (stopped). */
-export function forgetStatus(keys: readonly ReaderKey[] = READER_KEYS): void {
+/** What holds the watch, or null: it runs. */
+export function reportHeld(held: Held | null): void {
+	if (JSON.stringify(held) === JSON.stringify(snapshot.held)) return
+	set({ ...snapshot, held })
+	tell()
+}
+
+/** Forget what was said of these readers (switched on or off), or everything (stopped). */
+export function forgetStatus(keys?: readonly ReaderKey[]): void {
+	if (!keys) {
+		if (snapshot === EMPTY) return
+		set(EMPTY)
+		tell()
+		return
+	}
 	if (!keys.some((key) => snapshot.readers[key])) return
 	set({ ...snapshot, readers: Object.fromEntries(Object.entries(snapshot.readers).filter(([key]) => !keys.includes(key as ReaderKey))) })
 	tell()
 }
 
 export const useWatchStatus = (): WatchStatus => useSyncExternalStore(subscribe, () => snapshot, () => EMPTY)
+/** Only what holds the watch: the readers' news renders nothing here. */
+export const useHeld = (): Held | null => useSyncExternalStore(subscribe, () => snapshot.held, () => null)
 
 /** The router state a waiting line's link carries: which reader the player came to settle. */
 export const reviewState = (key: ReaderKey) => ({ umadumpReview: key })

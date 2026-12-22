@@ -125,7 +125,7 @@ function matchesFor(count: number): StoredMatch[] {
 		id: at + 1, played_at: `2026-12-1${at}T10:00:00Z`, week_start: "2026-12-14", score: 0, victory: 0, races_won: 0, won_races: [], support: 0, class_name: "Class 6",
 		runners: TRIALS_RACES.flatMap((race, r) =>
 			races[race.key].map((slot, position) => ({
-				race: race.key, position: position + 1, card: 0, uma: null, trained_uma: null, import_key: slot?.trained_uma ?? null,
+				race: race.key, position: position + 1, card: slot?.uma ?? 0, uma: null, trained_uma: null, import_key: slot?.trained_uma ?? null,
 				style: "pace" as const, place: 1, score: 60000 + r * 3 + position, base: 60000,
 			}))
 		),

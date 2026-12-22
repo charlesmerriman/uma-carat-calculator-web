@@ -54,6 +54,14 @@ describe("recognising a match file", () => {
 		expect(result).toEqual({ ok: false, notTheirs: true, error: "None of this match's runners are in your Collection. Import your veterans first, then read the match." })
 	})
 
+	it("refuses a match of another game account by its own side's id, though the numbers fit, and goes by them alone without one", async () => {
+		const own = fixture.race_start_params_array[0].race_horse_data_array.find((horse) => horse.team_id === 1)?.viewer_id as number
+		expect((await readTeamTrialsMatch(fixture, OWN_KEYS, 0, RULES, own)).ok).toBe(true)
+		expect(await readTeamTrialsMatch(fixture, OWN_KEYS, 0, RULES, own + 1000)).toMatchObject({ ok: false, otherAccount: true })
+		const without = JSON.parse(JSON.stringify(fixture).replace(/"viewer_id":\d+/g, '"viewer_id":0')) as typeof fixture
+		expect((await readTeamTrialsMatch(without, OWN_KEYS, 0, RULES, own)).ok).toBe(true)
+	})
+
 	it("refuses a file that is not a match", async () => {
 		expect(await readTeamTrialsMatch({ hello: 1 }, OWN_KEYS, 0, RULES)).toEqual({ ok: false, error: "That isn't a Team Trials match file." })
 	})

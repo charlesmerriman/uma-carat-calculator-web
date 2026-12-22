@@ -28,6 +28,11 @@
  * WHAT THE COLLECTION KEEPS (`CollectionMarks`) is in the record too: a reload
  * must not tell the same news twice, nor save again inside five minutes.
  *
+ * A SECOND GAME ACCOUNT (accountCheck.ts, AccountQuestion.tsx). The record keeps
+ * what the player answered (`Accounts`), so no reload and no other tab asks it
+ * again, and an overwrite until all of it is saved, so a tab closed halfway
+ * finishes it on the next visit. An account is named by a hash, never by its id.
+ *
  * THE TWO OLD FOLDERS (each page kept its own until 2026-12-22)
  *   uma-trials-match-folder   Team Trials'
  *   uma-runs-replay-folder    CM Runs'
@@ -70,6 +75,16 @@ export interface CollectionMarks {
 	sentAt: number
 }
 
+/** What the player answered about other game accounts, each by its hash (utils/gameImport/gameAccount.ts, `accountKey`). */
+export interface Accounts {
+	/** Answered "a different account": the watch pauses for these without asking. */
+	different: string[]
+	/** Asked about and backed out of: not asked again until the watch has run in between. */
+	asked: string | null
+	/** To be overwritten with. `at`: when they last pressed, so a press after a failure is a new one. */
+	replacing: { key: string; at: number } | null
+}
+
 /** The record in IndexedDB. */
 export interface KeptWatch {
 	/** The account's handle. */
@@ -79,6 +94,7 @@ export interface KeptWatch {
 	/** Missing while no reader has one stored. */
 	options?: WatchOptions
 	collection?: CollectionMarks
+	accounts?: Accounts
 	/** When it was started: tells one start's memory from the next. Missing in a record moved from an old folder. */
 	started?: number
 }
@@ -93,13 +109,15 @@ export interface WatchSnapshot {
 	readers: ReaderSwitches
 	options: WatchOptions
 	collection: CollectionMarks
+	accounts: Accounts
 	started: number
 	/** What each reader has settled, from this folder's start in this tab. */
 	memory: WatchMemory
 }
 
 const NO_MARKS: CollectionMarks = { unticked: [], told: {}, saved: {}, sentAt: 0 }
-const UNKNOWN: WatchSnapshot = { state: "off", known: false, folder: null, readers: {}, options: {}, collection: NO_MARKS, started: 0, memory: new Map() }
+const NO_ACCOUNTS: Accounts = { different: [], asked: null, replacing: null }
+const UNKNOWN: WatchSnapshot = { state: "off", known: false, folder: null, readers: {}, options: {}, collection: NO_MARKS, accounts: NO_ACCOUNTS, started: 0, memory: new Map() }
 const OFF: WatchSnapshot = { ...UNKNOWN, known: true }
 
 interface Session {
@@ -178,13 +196,13 @@ export function openWatch(owner: string): () => void {
 		const permission = kept ? await folderPermission(kept.folder) : null
 		if (!latest()) return
 		if (kept) {
-			const { folder, readers, options = {}, collection = NO_MARKS, started = 0 } = kept
+			const { folder, readers, options = {}, collection = NO_MARKS, accounts = NO_ACCOUNTS, started = 0 } = kept
 			const same = snapshot.folder !== null && snapshot.started === started
 			const newest = same && mine.marks !== marks ? snapshot.collection : collection
 			// Switched in another tab: this one may be the tab that watches.
 			if (same) startOver(snapshot.memory, READER_KEYS.filter((key) => Boolean(readers[key]) !== Boolean(snapshot.readers[key])))
 			else if (snapshot.folder) forgetStatus()
-			update({ state: permission === "granted" ? "watching" : "needs-grant", known: true, folder, readers, options, collection: newest, started, memory: same ? snapshot.memory : new Map() })
+			update({ state: permission === "granted" ? "watching" : "needs-grant", known: true, folder, readers, options, collection: newest, accounts, started, memory: same ? snapshot.memory : new Map() })
 			return
 		}
 		// Nothing kept, or stopped in another tab.
@@ -215,7 +233,7 @@ function begin(mine: Session, folder: DirectoryHandle, on: readonly ReaderKey[],
 	const readers: ReaderSwitches = Object.fromEntries(on.map((key) => [key, true]))
 	const started = Date.now()
 	forgetStatus()
-	update({ state: "watching", known: true, folder, readers, options, collection: NO_MARKS, started, memory: new Map() })
+	update({ ...OFF, state: "watching", folder, readers, options, started, memory: new Map() })
 	const kept: KeptWatch = { owner, folder, readers, options, started }
 	// Storage blocked: it works for this visit, in this tab only.
 	void set(WATCH_KEY, kept).then(() => tellTabs({ kind: "changed" }), () => undefined)
@@ -276,11 +294,17 @@ export function markCollection(next: (marks: CollectionMarks) => CollectionMarks
  * The import panel saved. Whoever was left unticked stays left out until ticked
  * again; one the files didn't hold keeps the answer she had (a hand import may
  * be of an older file). `saved` is what the watch's own review held.
+ * `replaced`: it is another game account's now, so nobody left out before counts.
  */
-export function noteImport({ ticked, unticked = [], saved }: { ticked?: ReadonlySet<number>; unticked?: number[]; saved?: CollectionMarks["saved"] }): void {
+export function noteImport({ ticked, unticked = [], saved, replaced = false }: {
+	ticked?: ReadonlySet<number>
+	unticked?: number[]
+	saved?: CollectionMarks["saved"]
+	replaced?: boolean
+}): void {
 	markCollection((marks) => ({
 		...marks,
-		unticked: [...new Set([...marks.unticked.filter((key) => !ticked?.has(key)), ...unticked])],
+		unticked: [...new Set([...(replaced ? [] : marks.unticked).filter((key) => !ticked?.has(key)), ...unticked])],
 		saved: { ...marks.saved, ...saved },
 	}))
 }
@@ -293,6 +317,15 @@ function setOption(key: ReaderKey, name: string, on: boolean): void {
 	const withIt = (options: WatchOptions = {}): WatchOptions => ({ ...options, [key]: { ...options[key], [name]: on } })
 	update({ ...snapshot, options: withIt(snapshot.options) })
 	rewrite(mine, (kept) => ({ ...kept, options: withIt(kept.options) }))
+}
+
+/** Change what the player answered about other game accounts, on this device and in every tab. */
+export function setAccounts(next: (was: Accounts) => Accounts): void {
+	const mine = session
+	if (!mine || !snapshot.folder) return
+	mine.round += 1
+	update({ ...snapshot, accounts: next(snapshot.accounts) })
+	rewrite(mine, (kept) => ({ ...kept, accounts: next(kept.accounts ?? NO_ACCOUNTS) }))
 }
 
 /** Change the account's record, read and written in one step, so two tabs changing two things keep both. */

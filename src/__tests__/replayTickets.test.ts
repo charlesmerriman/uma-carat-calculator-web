@@ -32,7 +32,7 @@ const CTX: ReplayContext = {
 	event: EVENT,
 	constants: DEFAULT_CONSTANTS,
 	umaByCard: new Map([[106801, 41], [102001, 42], [101502, 43], [100601, 50]]),
-	veteranByKey: new Map([[1001, 7]]),
+	veteranByKey: new Map([[1001, { id: 7, uma: 41 }]]),
 	teams: [TEAM],
 }
 
@@ -78,6 +78,11 @@ describe("groupReplays", () => {
 })
 
 describe("planReplays and mergeReplays", () => {
+	it("links no veteran whose number is another outfit's: she is another game account's", () => {
+		const { content } = mergeReplays(null, planReplays(day4(1), [], CTX).groups[0].races, { ...CTX, veteranByKey: new Map([[1001, { id: 7, uma: 42 }]]) })
+		expect(content?.runners.map((each) => each.trained_uma)).toEqual([null, null, null])
+	})
+
 	it("writes an empty ticket whole: the team's spots, the replay's styles, the veteran, places and Won by", () => {
 		const plan = planReplays(day4(5, [2]), [], CTX)
 		expect(plan.groups.map((group) => [group.slot, group.outcome.status])).toEqual([[{ stage: "day", day: 4, ticket: 1 }, "new"]])

@@ -79,6 +79,8 @@ function serve() {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/trained-umas")) return json(veterans)
+		// The match file's own side says account 1 too.
+		if (/\/trained-umas\/\d+$/.test(path)) return json({ id: 0, game_data: { viewer_id: 1 } })
 		if (path.endsWith("/team-trials/matches") && init?.method === "POST") {
 			const sent = (JSON.parse(String(init.body)) as { matches: TrialsMatchPost[] }).matches
 			posts.push(sent)

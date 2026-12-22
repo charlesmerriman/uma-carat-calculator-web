@@ -89,6 +89,7 @@ import { addPlan, newPlan, planSlot, plansOf, putInSlot, takeBack } from "../../
 import { ifAllActivate, slotOffer } from "../../utils/teamTrialsOffer"
 import { TRIALS_RACES, TRIALS_STYLES, formatPoints, runnersPerRace, runnersText, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { averageSums, runnerStats, skillFires, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
+import { runnerKey, runnerKeyOf } from "../../utils/trainedUmaKeys"
 import { trainPlaces, usualCount, usualLevel } from "../../utils/teamTrialsTrainNext"
 import { gameClassNames, weekStart } from "../../utils/teamTrialsWeeks"
 import { matchesSince, windowSince } from "../../utils/teamTrialsWindow"
@@ -352,7 +353,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	 */
 	const statsOf = useCallback(
 		(slot: TrialsSlot, race: TrialsRace): RunnerStats | null => {
-			const key = slot.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null
+			const key = slot.trained_uma != null ? runnerKeyOf(book.veteransById.get(slot.trained_uma), book.umasById) : null
 			return key != null ? stats?.get(statsKey(key, race.key)) ?? null : null
 		},
 		[book, stats]
@@ -373,11 +374,11 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 		if (averagesChoice !== null) return averagesChoice
 		if (!storedMatches.data) return false
 		const ran = new Set(
-			storedMatches.data.matches.flatMap((match) => match.runners.flatMap((runner) => (runner.import_key != null ? [statsKey(runner.import_key, runner.race)] : [])))
+			storedMatches.data.matches.flatMap((match) => match.runners.flatMap((runner) => (runner.import_key != null ? [statsKey(runnerKey(runner.import_key, runner.card), runner.race)] : [])))
 		)
 		return TRIALS_RACES.some((race) =>
 			current[race.key].slice(0, perRace).some((slot) => {
-				const key = slot?.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null
+				const key = slot?.trained_uma != null ? runnerKeyOf(book.veteransById.get(slot.trained_uma), book.umasById) : null
 				return key != null && ran.has(statsKey(key, race.key))
 			})
 		)
@@ -741,7 +742,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 					current={{ veteran: pickingVeteran, uma: book.umasById.get(pickingVeteran.uma), style: pickingSlot.style }}
 					other={{ veteran: comparing.veteran, uma: book.umasById.get(comparing.veteran.uma), style: comparing.style }}
 					skillsById={skillsById}
-					lastMatchLine={matchFile.match ? (veteran) => lastMatchLine(matchFile.match as NonNullable<typeof matchFile.match>, veteran) : undefined}
+					lastMatchLine={matchFile.match ? (veteran) => lastMatchLine(matchFile.match as NonNullable<typeof matchFile.match>, veteran, book.umasById) : undefined}
 					onSwap={() => pick(picking, newSlot(comparing.veteran.uma, comparing.style, comparing.veteran.id))}
 					onClose={() => setComparing(null)}
 				/>

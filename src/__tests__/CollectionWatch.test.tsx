@@ -53,7 +53,7 @@ const WATCH_KEY = "uma-umadump-watch"
 const VETERANS = "trained_chara_data.json"
 const UMAS = "card_data.json"
 const CARDS = "support_card_data.json"
-const SAID = "This import is from a different game account than your Collection, so it wasn't saved."
+const SAID = "These rows are from more than one game account."
 
 const row = (trained_chara_id: number, extra: object = {}) => ({
 	viewer_id: 1, trained_chara_id, card_id: 100601, speed: 1200, stamina: 800, power: 1000, guts: 400, wiz: 900, rank_score: 15000, rank: 12,
@@ -63,12 +63,17 @@ type Row = ReturnType<typeof row>
 const umaRow = (card_id: number, rarity = 3) => ({ card_id, rarity, talent_level: 2 })
 const cardRow = (support_card_id: number, limit_break_count = 1) => ({ viewer_id: 1, support_card_id, limit_break_count, stock: 0 })
 
+/** `cardRow(30028)`, held. */
+const HELD_CARD = { support_card: 9, limit_break: 1, spare_copies: 0, source: "import", obtained_at: null } as Roster["support_cards"][number]
+
 /** The API's account: what the last import of each list left. */
 let veterans: TrainedUma[] = []
 let roster: Roster = { umas: [], support_cards: [] }
 type Sent = { path: string; body: { items?: Array<{ import_key: number }>; umas?: unknown[]; support_cards?: unknown[]; replace_account?: unknown } }
 let sent: Sent[] = []
 let gets: string[] = []
+/** The game account the API's veterans came from. */
+let known = 1
 /** What the next POST answers instead of saving. */
 let refuse: Array<{ status: number; body: object }> = []
 
@@ -87,6 +92,7 @@ function serve() {
 			if (["/trained-umas", "/roster"].includes(path)) gets.push(path)
 			if (path === "/pvp-catalogue") return json(CATALOGUE)
 			if (path === "/trained-umas") return json(veterans)
+			if (path.startsWith("/trained-umas/")) return json({ ...veterans.find((each) => path.endsWith(`/${each.id}`)), game_data: { viewer_id: known } })
 			if (path === "/roster") return json(roster)
 			return json([])
 		}
@@ -178,6 +184,7 @@ beforeEach(() => {
 	sent = []
 	gets = []
 	refuse = []
+	known = 1
 	files = []
 	loose = []
 	opened = {}
@@ -303,12 +310,14 @@ describe("Ask first on", () => {
 
 	it("lets go of the line when the account's lists catch up another way", async () => {
 		write(UMAS, [umaRow(100601)])
+		write(CARDS, [cardRow(30028)])
+		roster = { umas: [], support_cards: [HELD_CARD] }
 		keep()
 		show()
 		const panel = await openPanel()
 		await landed(() => expect(panel.getByText("1 new uma")).toBeInTheDocument())
 		// Another device saved it, and another tab says so.
-		roster = { umas: [{ uma: 41, stars: 3, talent_level: 2, source: "import", obtained_at: null }], support_cards: [] }
+		roster = { umas: [{ uma: 41, stars: 3, talent_level: 2, source: "import", obtained_at: null }], support_cards: [HELD_CARD] }
 		const other = new BroadcastChannel(WATCH_KEY)
 		other.postMessage({ kind: "saved", keys: [["roster"]] })
 		await landed(() => expect(panel.queryByText("1 new uma")).toBeNull())
@@ -412,8 +421,8 @@ describe("Ask first off", () => {
 		expect(toast.success).toHaveBeenLastCalledWith("Collection saved: 1 uma updated.", expect.anything())
 	})
 
-	it("stops at another game account's files: the API's sentence, no roster, and no second try with the same contents", async () => {
-		refuse = [{ status: 409, body: { error: SAID, code: "different_account" } }]
+	it("stops at an import the API refuses: its sentence, no roster, and no second try with the same contents", async () => {
+		refuse = [{ status: 400, body: { error: SAID } }]
 		write(VETERANS, [row(1)])
 		write(UMAS, [umaRow(100601)])
 		keep(auto)
@@ -428,7 +437,6 @@ describe("Ask first off", () => {
 		expect(sent.map((each) => each.path)).toEqual(["/trained-umas/import"])
 		expect(panel.getByText(SAID)).toBeInTheDocument()
 		expect(toast.error).toHaveBeenCalledTimes(1)
-		// Back on the first account.
 		later = 12 * 60_000
 		write(VETERANS, [row(2)])
 		await landed(() => expect(sent).toHaveLength(3))
@@ -465,6 +473,7 @@ describe("Ask first off", () => {
 
 	it("leaves an uma set by hand since the last save alone while the file says the same", async () => {
 		write(UMAS, [umaRow(100601)])
+		write(CARDS, [cardRow(30028)])
 		keep(auto)
 		const page = show()
 		await landed(() => expect(sent).toHaveLength(1))

@@ -5,6 +5,7 @@ import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { RaceEvent } from "../types"
 import type { CatalogueUma, PvpTeam } from "../types/pvpTeam"
+import { makeVeteran } from "./fixtures/teamTrialsFixture"
 import replayFixture from "./fixtures/umadumpReplay.json"
 
 /**
@@ -51,7 +52,7 @@ const TEAM: PvpTeam = {
 
 const session = vi.hoisted(() => ({ signedIn: true }))
 // The account's veterans, as GET /trained-umas answers.
-const veterans = vi.hoisted(() => ({ list: [] as unknown[] }))
+const veterans = vi.hoisted(() => ({ list: [] as unknown[], viewer: 1 }))
 // The event's logged runs, as GET /pvp-runs answers.
 const runs = vi.hoisted(() => ({ list: [] as unknown[] }))
 const teams = vi.hoisted(() => ({ list: [] as PvpTeam[] }))
@@ -147,6 +148,7 @@ beforeEach(() => {
 	runs.list = []
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		if (init?.method && init.method !== "GET") return Promise.resolve(new Response("{}", { status: 200 }))
+		if (/\/trained-umas\/\d+$/.test(String(url))) return Promise.resolve(new Response(JSON.stringify({ id: 0, game_data: { viewer_id: veterans.viewer } }), { status: 200 }))
 		const body = JSON.stringify(String(url).includes("/trained-umas") ? veterans.list : String(url).includes("/pvp-runs") ? runs.list : [])
 		return Promise.resolve(new Response(body, { status: 200 }))
 	})
@@ -727,6 +729,22 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		expect(placesOf(lastRaces()[0])).toEqual([[0, 8], [1, 9], [2, 7]])
 		// Nothing about another player is sent.
 		expect(JSON.stringify(puts()[0].body)).not.toMatch(/Trainer|viewer/)
+	})
+
+	it("leaves out the races of another game account than the Collection's", async () => {
+		const ran = (viewer: number, hour: number) => {
+			const playerTeamMemberArray = replayFixture.playerTeamMemberArray.map((member) => ({ ...member, responseHorseData: { ...member.responseHorseData, viewer_id: viewer } }))
+			return new File([JSON.stringify({ ...replayFixture, playerTeamMemberArray })], `${viewer}-${hour}.json`, { lastModified: Date.UTC(2099, 2, 6, hour) })
+		}
+		veterans.list = [makeVeteran(7, 41, { import_key: 12 })]
+		veterans.viewer = 1
+		show()
+		const panel = await screen.findByRole("region", { name: "Fill from replays" })
+		fireEvent.change(within(panel).getByLabelText("Choose files"), { target: { files: [ran(1, 2), ran(2, 3), ran(2, 4)] } })
+		const preview = await within(panel).findByRole("region", { name: "What the replays fill" })
+		expect(preview).toHaveTextContent("1 CM race in the files.")
+		expect(preview).toHaveTextContent("2 races are from a different account, left out.")
+		expect(preview).toHaveTextContent("Day 1: 1 race")
 	})
 
 	it("saves every ticket the replays fill in one request", async () => {

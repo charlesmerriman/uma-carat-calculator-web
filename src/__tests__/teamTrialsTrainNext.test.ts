@@ -5,6 +5,7 @@ import type { GlobalAvailability, GlobalFilter } from "../utils/globalAvailabili
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import type { TrialsRaceKey } from "../types/teamTrials"
 import { runnerStats, statsKey, type SkillFire } from "../utils/teamTrialsStats"
+import { runnerKey } from "../utils/trainedUmaKeys"
 import { AVERAGED_SHOWN, failingSkills, trainGaps, trainPlaces, umasFor, usualCount, usualLevel, type StatsOf } from "../utils/teamTrialsTrainNext"
 
 /**
@@ -90,7 +91,7 @@ describe("the places to train for, once matches are stored", () => {
 			}),
 		}))
 		const stats = runnerStats(matches)
-		return (slot, race) => stats.get(statsKey(book.veteransById.get(slot.trained_uma!)!.import_key!, race.key)) ?? null
+		return (slot, race) => stats.get(statsKey(runnerKey(book.veteransById.get(slot.trained_uma!)!.import_key!, slot.trained_uma!), race.key)) ?? null
 	}
 	const places = (statsOf: StatsOf | null, lineup = races) =>
 		trainPlaces({ rules: RULES, races: lineup, perRace: 3, book, veterans, statsOf })

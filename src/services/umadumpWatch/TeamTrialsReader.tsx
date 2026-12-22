@@ -71,8 +71,8 @@ function teamTrialsReader({ rules, veterans, stored, posted, store, report }: {
 			for (const moment of posted) saved.add(moment)
 			return namesToOpen(names, saved, floor, settled)
 		},
-		read: async (json, file) => {
-			const result = await readTeamTrialsMatch(json, importKeys, matchFileTime(file.name, file.lastModified), rules)
+		read: async (json, file, account) => {
+			const result = await readTeamTrialsMatch(json, importKeys, matchFileTime(file.name, file.lastModified), rules, account)
 			return result.ok ? result.match : null
 		},
 		take: async (matches, { first }) => {
