@@ -255,6 +255,9 @@ describe("reading a match file", () => {
 		expect(cards[0]).toHaveTextContent("Dirt · finished 3rd · 11 of 17 skills fired")
 		expect(within(cards[0]).getByText("2 gold skills did not fire")).toBeInTheDocument()
 		expect(within(cards[0]).getByText("Left the gate 0.061 s late")).toBeInTheDocument()
+		// "Show all" closes again.
+		fireEvent.click(screen.getByRole("button", { name: "Show all 15" }))
+		fireEvent.click(screen.getByRole("button", { name: "Show fewer" }))
 		// The top scorer is the last card, so her MVP medal waits for "Show all".
 		expect(screen.queryByAltText("MVP")).not.toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Show all 15" }))
