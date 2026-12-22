@@ -133,10 +133,10 @@ function Where() {
 	const { pathname, state } = useLocation()
 	return <span data-testid="where">{pathname + (state ? " with state" : "")}</span>
 }
-function show() {
+function show(at = "/app/timeline") {
 	return render(
 		<TestQueryProvider>
-			<MemoryRouter initialEntries={["/app/timeline"]}>
+			<MemoryRouter initialEntries={[at]}>
 				<Where />
 				<Routes>
 					<Route path="/app/collection" element={<CollectionPage />} />
@@ -198,6 +198,15 @@ afterEach(() => {
 // The chunks a test would otherwise pay for inside its time limit.
 beforeAll(() => Promise.all([import("../services/umadumpWatch/WatchRunner"), import("../components/umadump/UmadumpPanel")]).then(() => undefined))
 
+/** What must never be taken for "the player has none of these". */
+const BAD_FILES: Array<[string, unknown]> = [
+	["empty", ""],
+	["half written", JSON.stringify([row(1), row(2)]).slice(0, -9)],
+	["an empty list", []],
+	["only umas the site doesn't know", [row(1, { card_id: 5 })]],
+	["another file's rows", [cardRow(30028)]],
+]
+
 describe("Ask first on", () => {
 	it("says once what changed and saves nothing, however often the files are rewritten, and after a reload", async () => {
 		write(VETERANS, [row(1), row(2)])
@@ -243,6 +252,18 @@ describe("Ask first on", () => {
 		write(VETERANS, [row(1)])
 		await settled(VETERANS)
 		expect(gets).toHaveLength(asked)
+	})
+
+	it.each(BAD_FILES)("has nothing to say about a veteran file that is %s", async (_what, content) => {
+		veterans = [served({ ...row(1), import_key: 1, uma: 41, apt: APT, skills: [], wit: 900, game_data: row(1) } as never)]
+		write(VETERANS, content)
+		write(CARDS, [cardRow(30028)])
+		keep()
+		show()
+		await landed(() => expect(toast).toHaveBeenCalledTimes(1))
+		await settled(CARDS)
+		expect(toast).toHaveBeenCalledWith("Collection changed: 1 new card", expect.anything())
+		expect((await openPanel()).getByText("1 new card")).toBeInTheDocument()
 	})
 
 	it("Review opens the preview filled from the folder; Save clears the line and remembers who was left out", async () => {
@@ -316,6 +337,22 @@ describe("Ask first off", () => {
 		expect(panel.getByText(/^Last saved: 1 new veteran, 3 gone, 1 new uma, 1 new card,/)).toBeInTheDocument()
 	})
 
+	it("refreshes the lists on screen once, after all of it is saved", async () => {
+		keep(auto)
+		show("/app/collection")
+		await waitFor(() => expect(gets).toEqual(expect.arrayContaining(["/trained-umas", "/roster"])))
+		write(VETERANS, [row(1), row(2)])
+		write(UMAS, [umaRow(100601)])
+		write(CARDS, [cardRow(30028)])
+		await landed(() => expect(toast.success).toHaveBeenCalledTimes(1))
+		await settled(VETERANS, UMAS, CARDS)
+		await waitFor(() => expect(screen.getByRole("tab", { name: /^Veterans/ })).toHaveTextContent(/you trained2Newest/))
+		await waitFor(() => expect(screen.getByRole("tab", { name: /^Umas/ })).toHaveTextContent(/unlocked1/))
+		const asked = vi.mocked(fetch).mock.calls.map(([url, init]) => `${init?.method ?? "GET"} ${new URL(String(url), "http://test").pathname}`)
+		const after = asked.slice(asked.lastIndexOf("POST /roster/import") + 1).filter((each) => /trained-umas$|roster$/.test(each))
+		expect(after.sort()).toEqual(["GET /roster", "GET /trained-umas"])
+	})
+
 	it("saves at most once in five minutes, then with the newest contents, and never the same ones again", async () => {
 		write(VETERANS, [row(1)])
 		keep(auto)
@@ -347,13 +384,7 @@ describe("Ask first off", () => {
 		await landed(() => expect(sent).toHaveLength(1))
 	})
 
-	it.each([
-		["empty", ""],
-		["half written", JSON.stringify([row(1), row(2)]).slice(0, -9)],
-		["an empty list", []],
-		["only umas the site doesn't know", [row(1, { card_id: 5 })]],
-		["another file's rows", [cardRow(30028)]],
-	])("never saves a veteran file that is %s, and saves the ones beside it", async (_what, content) => {
+	it.each(BAD_FILES)("never saves a veteran file that is %s, and saves the ones beside it", async (_what, content) => {
 		veterans = [served({ ...row(1), import_key: 1, uma: 41, apt: APT, skills: [], wit: 900, game_data: row(1) } as never)]
 		write(VETERANS, content)
 		write(CARDS, [cardRow(30028)])
