@@ -142,6 +142,7 @@ function renderEmptyRow(bannerType: 'Uma' | 'Support') {
 			stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
+      pullSources={{ tickets: true, paid: true }}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 100 }}
       initialBannerType={bannerType}
     />,

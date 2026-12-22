@@ -56,6 +56,7 @@ vi.mock("../hooks/useBannerResources", async () => {
 	return {
 		useBannerProjection: ({ userPlannedBannerData }: { userPlannedBannerData: unknown[] }) => ({
 			rows: userPlannedBannerData.map(() => ({ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 300 })),
+			pullSources: { tickets: true, paid: true },
 		}),
 	}
 })

@@ -56,10 +56,17 @@ interface MobileBannerCardProps {
 	 */
 	maxCount?: ReactNode
 	/**
-	 * The block below the number row, rendered EDGE TO EDGE — it owns its own
-	 * padding. The card used to wrap it in a p-3, which cost 24px of height on
-	 * every row for a gutter the stats strip doesn't want (it reads as a band,
-	 * like the number row above it) and only the staged row's button does.
+	 * The derived-stats boxes: a band of their own under the number row, or IN
+	 * the number row once the card is wide enough for them (`@card-wide:`). One
+	 * node either way, moved by the grid below, so nothing is drawn or read out
+	 * twice. Edge to edge: it owns its own padding. A staged row passes none.
+	 */
+	stats?: ReactNode
+	/**
+	 * The block below the number row and the stats, rendered EDGE TO EDGE — it
+	 * owns its own padding. The card used to wrap it in a p-3, which cost 24px of
+	 * height on every row for a gutter the odds strip doesn't want (it reads as a
+	 * band, like the number row above it) and only the staged row's button does.
 	 */
 	summary: ReactNode
 	pullsInput: ReactNode
@@ -194,6 +201,7 @@ export const MobileBannerCard = ({
 	bannerSelect,
 	dates,
 	maxCount,
+	stats,
 	summary,
 	pullsInput,
 	reservedInput,
@@ -260,15 +268,24 @@ export const MobileBannerCard = ({
 				    pulls field. They stack instead (see BannerRow's dateDisplay) and
 				    label the column well enough on their own.
 
-				    Fixed tracks on the right, flexible date track on the left, at
-				    EVERY card width — the card has exactly one layout now, and the
-				    extra width a wide container gives it goes to the dates. */}
+				    Fixed tracks on the right, flexible date track on the left.
+
+				    A WIDE card (`@card-wide:`, a container query like the card/table
+				    switch) has more room than the dates can use, so the stats leave
+				    their band and take it: the dates get a fixed track and the stats
+				    the flexible one. Every track but that one is fixed and every card
+				    in a list is equally wide, so the boxes sit in the same place on
+				    each row, whatever the row holds.
+
+				    With stats there is no border under this grid: the stats carry the
+				    rule above them while they are a band, and the odds' own top border
+				    closes the row once they are not. */}
 				<div
-					className={`grid border-b border-gray-700 ${
+					className={`grid ${stats ? "" : "border-b border-gray-700"} ${
 						maxCount
 							? "grid-cols-[minmax(0,1fr)_3.5rem_4.25rem_4.25rem]"
 							: "grid-cols-[minmax(0,1fr)_4.25rem_4.25rem]"
-					}`}
+					} ${stats ? "@card-wide:grid-cols-[9rem_minmax(0,1fr)_3.5rem_4.25rem_4.25rem]" : ""}`}
 				>
 					<div className="min-w-0 self-center px-2 py-2">
 						{dates}
@@ -297,6 +314,16 @@ export const MobileBannerCard = ({
 						</div>
 						{reservedInput}
 					</div>
+					{stats && (
+						// Last in the DOM, so a phone reads the card top to bottom. On a
+						// wide card only THIS cell is placed by hand (column 2 of the first
+						// row); the grid flows the others around it, in order. The inner
+						// grid stretches the boxes to the row's full height, so the rules
+						// between them run edge to edge like the row's own.
+						<div className="col-span-full grid min-w-0 grid-cols-1 border-t border-gray-700 @card-wide:col-span-1 @card-wide:col-start-2 @card-wide:row-start-1 @card-wide:border-t-0 @card-wide:border-l">
+							{stats}
+						</div>
+					)}
 				</div>
 
 				{summary}

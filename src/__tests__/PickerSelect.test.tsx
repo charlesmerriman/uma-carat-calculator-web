@@ -245,6 +245,7 @@ describe('a banner row’s select on a touch screen', () => {
         userStepUpSelectionData={[]}
         constants={DEFAULT_CONSTANTS}
         setUserPlannedBannerData={setBanners}
+        pullSources={{ tickets: true, paid: true }}
         resources={EMPTY_BANNER_RESOURCES}
         initialBannerType="Uma"
       />,

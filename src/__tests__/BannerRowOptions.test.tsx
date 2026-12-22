@@ -64,6 +64,7 @@ function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, ope
       stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
+      pullSources={{ tickets: true, paid: true }}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 500, ticketsSpent }}
       initialBannerType="Uma"
     />,

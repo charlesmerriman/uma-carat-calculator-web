@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { BannerSupport, BannerUma, UserStepUpSelection } from "../../../types"
-import type { BannerResources } from "../../../hooks/bannerResources"
+import type { BannerResources, PullSources } from "../../../hooks/bannerResources"
 import type { PlannerRow } from "../../../utils/plannerSections"
 import { useAccount } from "../../../services/AuthContext"
 import { ShareOption, SharePictureButton } from "../../share/SharePictureButton"
@@ -12,9 +12,10 @@ import { PlanPicture } from "./PlanPicture"
  * with two options. The panel, the drawing and Copy / Share / Download are
  * SharePictureButton's, shared with the PvP team's picture.
  */
-export function SharePlanButton({ plannerRows, bannerResources, umaBannerData, supportBannerData, userStepUpSelectionData, planName = null, inBar = false }: {
+export function SharePlanButton({ plannerRows, bannerResources, pullSources, umaBannerData, supportBannerData, userStepUpSelectionData, planName = null, inBar = false }: {
 	plannerRows: PlannerRow[]
 	bannerResources: BannerResources[]
+	pullSources: PullSources
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	userStepUpSelectionData: UserStepUpSelection[]
@@ -62,6 +63,7 @@ export function SharePlanButton({ plannerRows, bannerResources, umaBannerData, s
 				<PlanPicture
 					plannerRows={plannerRows}
 					bannerResources={bannerResources}
+					pullSources={pullSources}
 					umaBannerData={umaBannerData}
 					supportBannerData={supportBannerData}
 					userStepUpSelectionData={userStepUpSelectionData}
