@@ -2269,8 +2269,10 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   it, and Escape closes it while focus is inside. The layout uses `lg:` rather than
   `desktop-nav:` (both 64rem) because Tailwind emits custom variants after its breakpoints, so a
   `desktop-nav:` column would beat the `xl:` one that widens it.
-- **Sort, filter and open post are URL parameters**: `?sort=top|new` (Hot has no
-  parameter), `?uma=<id>` and `?post=<public_id>`. Every row is a real link (an empty
+- **Sort, filters and open post are URL parameters**: `?sort=top|new` (Hot has no
+  parameter), the four filters (`?uma=<id>`, `?card=<id>`, `?styles=front,front,late`,
+  `?supporters=all` or a tier's name; read and written only by `galleryFilters.ts`) and
+  `?post=<public_id>`. Every row is a real link (an empty
   `<Link>` stretched over the row, the vote control above it; never a button or link wrapped around
   the row's lists). Opening from the list PUSHES an entry marked `galleryFromFeed`, and
   closing it then goes Back, so Back and Close agree and the list's scroll comes back
@@ -2299,10 +2301,17 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   Decks are left to the panel on purpose: they made each row half again as tall, and from `lg`
   up the full team is one click away beside the list. Above the list sit the sort buttons, a
   line saying what the sort means (Top adds that a downvoted team sinks though its score
-  shows 0), the uma filter (`GalleryUmaFilter`: a field
-  showing the framed uma, opening a search-and-grid picker over the API's `umas` tally, so it
-  only offers umas that find something), and `YourPostBar`: your post's numbers, a "Post a
+  shows 0), the filters, and `YourPostBar`: your post's numbers, a "Post a
   team" button to My team, or Sign in for a guest.
+- **The filters** (`GalleryFilterField` is the shape they share: a field showing what is
+  applied, opening a dialog of choices): an uma, a support card, a style mix ("at least two
+  Front and one Late") and supporters' teams, all of them or one tier's. A team must match
+  every filter that is on. **The choices and their counts are the API's** (`umas`, `cards`,
+  `styles`, `supporters` on the feed), counted over the teams the other filters leave, so
+  nothing offered finds nothing; never count them from the rows loaded. The style dialog
+  stays open while a mix is built. A field is drawn only when the feed has its key, so an
+  older API shows the uma filter alone. The supporters filter knows what a row's tier chip
+  already shows and nothing else.
 - **Looks by key only** (`poster.gallery_style`). In the list, `ssr` is
   `.ssr-panel.ssr-panel--quiet`: the foil edge on the ordinary surface, still glints, one pass
   of the shine on hover or focus. The open post's poster block is quiet too (since
@@ -2328,6 +2337,12 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   `withinRelease` (utils/pvpTeams.ts: the release rule, because the server does not check
   it) and adds it through `usePvpTeams().createTeam`, so guests and accounts take the same
   path and the per-event cap applies.
+- **Copy deck**, under each uma of an open post, takes her cards alone (`CopyDeckDialog`):
+  onto a spot of one of your teams for the event, or a new team. A spot with cards asks
+  before it replaces them, a spot without keeps its uma, style and marks and takes the deck,
+  and an empty spot gets the post's uma with it. It goes in through `deckToMemberCards`, as
+  a guide's deck does, so a card that can't go there is left out and named in the toast. It
+  counts as a copy of the post, through the same route as the whole team.
 - **Comments** (`GalleryComments`): one level of replies, plain text (no links drawn),
   states `visible` / `deleted` ("[deleted]") / `removed` ("[removed]") / `under_review`
   (your own hidden comment). Reply shows only to someone who can write (signed in with a

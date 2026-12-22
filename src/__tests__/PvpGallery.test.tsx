@@ -1,7 +1,7 @@
 /**
- * The PvP gallery: the feed (sorts, filter, longer lists, rows by look,
+ * The PvP gallery: the feed (sorts, filters, longer lists, rows by look,
  * votes, your post), the post panel (deep link, view, copy, share, missing
- * post, closing and stepping), the comment thread's states, the dialogs
+ * post, closing and stepping), copying one deck onto a spot, the comment thread's states, the dialogs
  * (posting, reporting over a post), and the release filter a copied team goes
  * through.
  *
@@ -30,8 +30,8 @@ import {
 import { withinRelease } from "../utils/pvpTeams"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { RaceEvent } from "../types"
-import type { GalleryComment, GalleryFeed, GalleryPost, GalleryRow } from "../types/gallery"
-import type { PvpTeamMember } from "../types/pvpTeam"
+import { NO_GALLERY_FILTERS, type GalleryComment, type GalleryFeed, type GalleryFilters, type GalleryPost, type GalleryRow } from "../types/gallery"
+import type { PvpTeam, PvpTeamMember } from "../types/pvpTeam"
 
 const LIBRA = {
 	id: 19, event_type: "champions_meeting", cm_number: 19, name: "Libra Cup", start_date: "2020-01-01T00:00:00Z",
@@ -216,7 +216,7 @@ describe("the feed", () => {
 		await screen.findAllByRole("article")
 		fireEvent.click(screen.getByRole("button", { name: "Top" }))
 		await waitFor(() =>
-			expect(galleryFeedFetch).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { sort: "top", uma: null, limit: 20 })
+			expect(galleryFeedFetch).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { sort: "top", filters: NO_GALLERY_FILTERS, limit: 20 })
 		)
 		expect(screen.getByRole("button", { name: "Top" })).toHaveAttribute("aria-pressed", "true")
 		expect(screen.getByText(/a downvoted team still sinks/)).toBeInTheDocument()
@@ -233,7 +233,7 @@ describe("the feed", () => {
 		expect(within(picker).queryByRole("button", { name: /Maruzensky/ })).not.toBeInTheDocument()
 		fireEvent.click(within(picker).getByRole("button", { name: /Oguri Cap\s*2 teams/ }))
 		await waitFor(() =>
-			expect(galleryFeedFetch).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { sort: "hot", uma: 12, limit: 20 })
+			expect(galleryFeedFetch).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { sort: "hot", filters: { ...NO_GALLERY_FILTERS, uma: 12 }, limit: 20 })
 		)
 		expect(screen.getByTestId("address").textContent).toContain("uma=12")
 		expect(screen.queryByRole("dialog", { name: "Filter by uma" })).not.toBeInTheDocument()
@@ -241,7 +241,7 @@ describe("the feed", () => {
 		// The field's X clears it.
 		fireEvent.click(await screen.findByRole("button", { name: "Show every uma" }))
 		await waitFor(() =>
-			expect(galleryFeedFetch).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { sort: "hot", uma: null, limit: 20 })
+			expect(galleryFeedFetch).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { sort: "hot", filters: NO_GALLERY_FILTERS, limit: 20 })
 		)
 		expect(screen.getByTestId("address").textContent).not.toContain("uma=")
 	})
@@ -253,7 +253,7 @@ describe("the feed", () => {
 		renderGallery()
 		fireEvent.click(await screen.findByRole("button", { name: "Load more" }))
 		await waitFor(() =>
-			expect(galleryFeedFetch).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { sort: "hot", uma: null, limit: 40 })
+			expect(galleryFeedFetch).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { sort: "hot", filters: NO_GALLERY_FILTERS, limit: 40 })
 		)
 		await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument())
 	})
@@ -333,6 +333,209 @@ describe("the feed", () => {
 		renderGallery()
 		fireEvent.click(await screen.findByRole("button", { name: "Try again" }))
 		expect(await screen.findAllByRole("article")).toHaveLength(3)
+	})
+})
+
+describe("the feed's filters", () => {
+	/** What an API with every filter sends beside the uma choices. */
+	const CHOICES: Partial<GalleryFeed> = {
+		cards: [{ support_card: 302, count: 2 }, { support_card: 303, count: 1 }],
+		styles: [
+			{ style: "front", at_least: 1, count: 3 },
+			{ style: "front", at_least: 2, count: 1 },
+			{ style: "late", at_least: 1, count: 2 },
+		],
+		supporters: {
+			count: 3,
+			tiers: [
+				{ tier_name: "Junior Class", gallery_style: "rose", count: 2 },
+				{ tier_name: "Senior Class", gallery_style: "ssr", count: 1 },
+			],
+		},
+	}
+	const asked = (filters: Partial<GalleryFilters>) =>
+		waitFor(() =>
+			expect(galleryFeedFetch).toHaveBeenLastCalledWith(
+				{ kind: "cm", id: 19 },
+				{ sort: "hot", filters: { ...NO_GALLERY_FILTERS, ...filters }, limit: 20 }
+			)
+		)
+	const address = () => new URLSearchParams(screen.getByTestId("address").textContent!.split("?")[1])
+
+	beforeEach(() => {
+		vi.mocked(galleryFeedFetch).mockImplementation(() => feed([row("aaaaaaa1")], CHOICES))
+	})
+
+	it("finds teams with a support card, offering only the cards the API counted", async () => {
+		renderGallery()
+		fireEvent.click(await screen.findByRole("button", { name: "Filter by support card: any card" }))
+		const picker = screen.getByRole("dialog", { name: "Filter by support card" })
+		expect(within(picker).getByRole("button", { name: /Future Card\s*1 team$/ })).toBeInTheDocument()
+		fireEvent.change(within(picker).getByRole("searchbox", { name: "Search cards" }), { target: { value: "kitasan" } })
+		expect(within(picker).queryByRole("button", { name: /Future Card/ })).not.toBeInTheDocument()
+		fireEvent.click(within(picker).getByRole("button", { name: /Kitasan Black\s*2 teams/ }))
+		await asked({ card: 302 })
+		expect(address().get("card")).toBe("302")
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		expect(await screen.findByRole("button", { name: "Filter by support card: Kitasan Black" })).toHaveFocus()
+	})
+
+	it("builds a style mix without closing, and takes a count off when it is pressed again", async () => {
+		renderGallery()
+		fireEvent.click(await screen.findByRole("button", { name: "Filter by styles: any styles" }))
+		const picker = screen.getByRole("dialog", { name: "Filter by styles" })
+		// A count no team has is not offered.
+		expect(within(picker).queryByRole("button", { name: /^3 Front/ })).not.toBeInTheDocument()
+		// Nor is a style nobody ran.
+		expect(within(picker).getAllByRole("listitem").map((item) => item.getAttribute("aria-label"))).toEqual(["Front", "Late"])
+		fireEvent.click(within(picker).getByRole("button", { name: "1+ Late, 2 teams" }))
+		await asked({ styles: ["late"] })
+		fireEvent.click(await within(picker).findByRole("button", { name: "2+ Front, 1 team" }))
+		await asked({ styles: ["front", "front", "late"] })
+		expect(address().get("styles")).toBe("front,front,late")
+		expect(screen.getByRole("button", { name: "Filter by styles: 2 Front, 1 Late" })).toBeInTheDocument()
+		const chosen = await within(picker).findByRole("button", { name: "1+ Late, 2 teams" })
+		expect(chosen).toHaveAttribute("aria-pressed", "true")
+		fireEvent.click(chosen)
+		await asked({ styles: ["front", "front"] })
+		fireEvent.keyDown(window, { key: "Escape" })
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+	})
+
+	it("shows supporters' teams, or one tier's", async () => {
+		renderGallery()
+		fireEvent.click(await screen.findByRole("button", { name: "Filter by supporters: everyone" }))
+		fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Supporters\s*3 teams/ }))
+		await asked({ supporters: "all" })
+		expect(address().get("supporters")).toBe("all")
+		fireEvent.click(await screen.findByRole("button", { name: "Filter by supporters: Supporters" }))
+		fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Senior Class\s*1 team/ }))
+		await asked({ supporters: "Senior Class" })
+		fireEvent.click(await screen.findByRole("button", { name: "Show everyone" }))
+		await asked({ supporters: null })
+	})
+
+	it("opens a link with every filter on, and one press shows every team again", async () => {
+		vi.mocked(galleryFeedFetch).mockImplementation((_ref, { filters }) =>
+			filters.card ? feed([], { ...CHOICES, umas: [], cards: [] }) : feed([row("aaaaaaa1")], CHOICES)
+		)
+		renderGallery("/app/pvp?event=cm-19&view=gallery&uma=12&card=302&styles=late,front&supporters=all")
+		await asked({ uma: 12, card: 302, styles: ["front", "late"], supporters: "all" })
+		expect(await screen.findByText("No teams match.")).toBeInTheDocument()
+		expect(screen.queryByText(/Nobody has posted/)).not.toBeInTheDocument()
+		// Each filter still shows, so each can be taken off alone.
+		expect(screen.getByRole("button", { name: "Filter by uma: Oguri Cap" })).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Filter by support card: Kitasan Black" })).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Show every team" }))
+		await asked({})
+		expect(address().toString()).toBe("event=cm-19&view=gallery")
+	})
+
+	it("keeps the filters when a post opens", async () => {
+		renderGallery("/app/pvp?event=cm-19&view=gallery&card=302&styles=late")
+		const [first] = await screen.findAllByRole("article")
+		fireEvent.click(within(first).getByRole("link", { name: /^Open/ }))
+		await panel()
+		expect(address().get("card")).toBe("302")
+		expect(address().get("styles")).toBe("late")
+	})
+
+	it("draws only the uma filter for an API that sends no other choices", async () => {
+		vi.mocked(galleryFeedFetch).mockImplementation(() => feed([row("aaaaaaa1")]))
+		renderGallery()
+		expect(await screen.findByRole("button", { name: "Filter by uma: any uma" })).toBeInTheDocument()
+		expect(screen.getAllByRole("button", { name: /^Filter by/ })).toHaveLength(1)
+	})
+})
+
+describe("copying one deck", () => {
+	const OPEN = "/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1"
+	const myTeam = (members: PvpTeamMember[], extra: Partial<PvpTeam> = {}) =>
+		({ key: "t1", id: 7, kind: "cm", event: 19, name: "", members, notes: [], is_focus: false, post: null, ...extra }) as unknown as PvpTeam
+	const OGURI: PvpTeamMember = {
+		position: 1, uma: 12, style: "pace", is_debuffer: true, cards: [{ slot: 1, support_card: 303 }],
+	}
+
+	async function openDeck(teams: PvpTeam[]) {
+		const rendered = renderGallery(OPEN, teamsValue({ teams }))
+		fireEvent.click(await screen.findByRole("button", { name: "Copy Maruzensky's deck" }))
+		return { ...rendered, dialog: await screen.findByRole("dialog", { name: "Copy Maruzensky's deck" }) }
+	}
+
+	beforeEach(() => {
+		vi.mocked(galleryCopy).mockImplementation(() => json({ kind: "cm", event: 19, members: TEAM }))
+	})
+
+	it("asks before it replaces cards, and changes nothing on no", async () => {
+		const { teams, dialog } = await openDeck([myTeam([OGURI])])
+		fireEvent.click(within(dialog).getByRole("button", { name: /Spot 2.*Oguri Cap.*1 card/ }))
+		expect(within(dialog).getByText("Replace Oguri Cap's 1 card?")).toBeInTheDocument()
+		fireEvent.click(within(dialog).getByRole("button", { name: "Keep them" }))
+		expect(within(dialog).getByRole("button", { name: /Spot 2/ })).toBeInTheDocument()
+		expect(galleryCopy).not.toHaveBeenCalled()
+		expect(teams.editTeam).not.toHaveBeenCalled()
+	})
+
+	it("puts the cards on the chosen spot, keeps who is there, and names a card left out", async () => {
+		const { teams, dialog } = await openDeck([myTeam([OGURI])])
+		fireEvent.click(within(dialog).getByRole("button", { name: /Spot 2/ }))
+		fireEvent.click(within(dialog).getByRole("button", { name: "Replace" }))
+		// Card 303 is not out by the event, so the deck arrives without it.
+		await waitFor(() =>
+			expect(teams.editTeam).toHaveBeenCalledWith("t1", { members: [{ ...OGURI, cards: [{ slot: 1, support_card: 302 }] }] })
+		)
+		// Counted once, like a copy of the whole team.
+		expect(galleryCopy).toHaveBeenCalledTimes(1)
+		expect(galleryCopy).toHaveBeenCalledWith("aaaaaaa1")
+		expect(toast.success).toHaveBeenCalledWith(
+			"Deck copied to Team 1, spot 2.",
+			expect.objectContaining({ description: expect.stringContaining("Left out Future Card") })
+		)
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+	})
+
+	it("fills a spot with no cards without asking", async () => {
+		const { teams, dialog } = await openDeck([myTeam([{ ...OGURI, cards: [] }])])
+		fireEvent.click(within(dialog).getByRole("button", { name: /Spot 2.*No cards/ }))
+		await waitFor(() => expect(teams.editTeam).toHaveBeenCalled())
+	})
+
+	it("adds the post's uma to an empty spot, unless she is on the team already", async () => {
+		const { teams, dialog } = await openDeck([myTeam([OGURI], { name: "Mine" }), myTeam([{ ...TEAM[0], position: 2 }], { key: "t2" })])
+		const second = within(dialog).getByRole("region", { name: "Team 2" })
+		expect(within(second).getAllByRole("button")).toHaveLength(1)
+		fireEvent.click(within(within(dialog).getByRole("region", { name: "Mine" })).getByRole("button", { name: /Spot 1.*Add Maruzensky/ }))
+		await waitFor(() =>
+			expect(teams.editTeam).toHaveBeenCalledWith("t1", {
+				members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }] }, OGURI],
+			})
+		)
+	})
+
+	it("starts a team for a guest with none", async () => {
+		auth.isLoggedIn = false
+		auth.account = null
+		const { teams, dialog } = await openDeck([])
+		fireEvent.click(within(dialog).getByRole("button", { name: "New team" }))
+		await waitFor(() =>
+			expect(teams.createTeam).toHaveBeenCalledWith({ kind: "cm", id: 19 }, {
+				members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }] }],
+			})
+		)
+	})
+
+	it("offers no new team at the limit for the event", async () => {
+		const full = Array.from({ length: 5 }, (_, at) => myTeam([], { key: `t${at}` }))
+		const { dialog } = await openDeck(full)
+		expect(within(dialog).queryByRole("button", { name: "New team" })).not.toBeInTheDocument()
+	})
+
+	it("shows a refused copy inside the dialog and leaves the team alone", async () => {
+		vi.mocked(galleryCopy).mockImplementation(() => json({ error: "This team isn't available any more." }, 404))
+		const { teams, dialog } = await openDeck([myTeam([{ ...OGURI, cards: [] }])])
+		fireEvent.click(within(dialog).getByRole("button", { name: /Spot 2/ }))
+		expect(await within(dialog).findByRole("alert")).toHaveTextContent("This team isn't available any more.")
+		expect(teams.editTeam).not.toHaveBeenCalled()
 	})
 })
 
@@ -577,6 +780,8 @@ describe("the post dialog", () => {
 		expect(await screen.findByRole("textbox", { name: /Strategy/ })).toHaveValue("Old strategy")
 		expect(screen.getByRole("textbox", { name: /Caption/ })).toHaveValue("Old caption")
 		expect(screen.getByRole("button", { name: "Update post" })).toBeInTheDocument()
+		// The API keeps the votes on every re-post, a changed team included.
+		expect(screen.getByText(/The link, comments and votes stay\./)).toBeInTheDocument()
 	})
 
 	it("marks the box a refusal names", async () => {

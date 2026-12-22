@@ -11,9 +11,8 @@
  * the strategy (up to 2,000 characters, only on the open post).
  *
  * Posting again for the same event replaces the earlier post: same link,
- * same comments. Upvotes go back to zero if the team changed and stay if
- * only the words did (backend gallery.publish_team). The dialog says so when
- * it applies. Re-posting the team that is already up starts from its current
+ * same comments, same votes (backend gallery.publish_team). The dialog says so
+ * when it applies. Re-posting the team that is already up starts from its current
  * words, waiting for them to load, so updating the cards can't wipe a long
  * strategy by accident.
  *
@@ -137,8 +136,7 @@ function PublishForm({ teamId, displayName, replacing, onPosted, onClose, initia
 			</p>
 			{replacing && (
 				<p className="rounded-lg border border-gray-600 bg-gray-900/60 p-3">
-					You already have a post for this event, and this replaces it. The link and comments stay.
-					Upvotes reset if the team changed, and stay if you only changed the words.
+					You already have a post for this event, and this replaces it. The link, comments and votes stay.
 				</p>
 			)}
 			<label className="flex flex-col gap-1">

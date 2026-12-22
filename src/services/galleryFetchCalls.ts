@@ -9,6 +9,7 @@
  */
 import { authHeaders } from "./authToken"
 import type {
+	GalleryFilters,
 	GalleryReportReason,
 	GallerySort,
 	PlanFilters,
@@ -89,13 +90,16 @@ export function pvpTeamPublish(teamId: number, caption: string, strategy: string
 	return post(`/pvp-teams/${teamId}/publish`, { confirm_public_identity: true, caption, strategy })
 }
 
-/** One event's feed: the top `limit` rows for the sort, only teams with `uma` when set. */
+/** One event's feed: the top `limit` rows for the sort, only teams that match every filter set. */
 export function galleryFeedFetch(
 	ref: PvpEventRef,
-	{ sort, uma, limit }: { sort: GallerySort; uma: number | null; limit: number }
+	{ sort, filters, limit }: { sort: GallerySort; filters: GalleryFilters; limit: number }
 ): Promise<Response> {
 	const query = new URLSearchParams({ sort, limit: String(limit) })
-	if (uma !== null) query.set("uma", String(uma))
+	if (filters.uma !== null) query.set("uma", String(filters.uma))
+	if (filters.card !== null) query.set("card", String(filters.card))
+	if (filters.styles.length) query.set("styles", filters.styles.join(","))
+	if (filters.supporters) query.set("supporters", filters.supporters)
 	return fetch(`${API_URL}/pvp-gallery/${ref.kind}/${ref.id}?${query}`, { headers: jsonHeaders() })
 }
 
