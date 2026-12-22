@@ -1,119 +1,86 @@
 /**
- * The filter bar the three lists share: one card holding the search box, the
- * count of what matched, the settings every list shares (Where, Collection),
- * and each filter as a small caps label with its chips, so nobody has to work
- * out what a bare row of chips does (encyclopedia.css, ".enc-toolbar").
+ * The filter parts the three lists share: the bar and its card (Toolbar), and
+ * each filter as a small caps label with its chips, so nobody has to work out
+ * what a bare row of chips does (encyclopedia.css, ".enc-toolbar"). Every part
+ * but Toolbar takes its value and a callback and knows nothing of these lists,
+ * so another picker can use it; the matching is utils/listFilters.ts.
  *
  * The board's "Encyclopedia Filter Changes" (2026-11-17) set the
  * look: the chips of every row start at one left edge, whatever the label's
  * length (a grid, label above on a phone); the first chip of every row says
  * "All"; a type is its icon and a rarity lights up in its metal; and Sort is a
- * menu with a button that turns it round.
+ * menu with a button that turns it round. A wide screen has two such columns
+ * (2026-12-22); a filter never changes column, so nothing shifts sideways.
  */
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react"
-import { ArrowDownUp, ChevronDown, RotateCcw, Search, SlidersHorizontal } from "lucide-react"
+import { ArrowDownUp, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react"
+import { useNarrowScreen } from "../../hooks/useNarrowScreen"
 import { resetRememberedFilters, useHasRememberedFilters, useRememberedFilter } from "../../hooks/useRememberedFilter"
 import { directionWords } from "../../utils/encyclopedia"
+import { MATCH_OPTIONS, togglePick, type FilterToken, type Match } from "../../utils/listFilters"
 
 /**
- * The card: `search` and `count` on its first line, then the shared `settings`, then the filters.
+ * A list's search, filters and sort. Two parts:
  *
- * `pinned` (the Encyclopedia's three lists; team board "Encyclopedia
- * sticky nav", 2026-11-25): the first line becomes a bar that stays in view
- * under the screen's bar while the list scrolls, with a Filters button that
- * shows and hides the filters under it. The filters drop down from the bar
- * wherever the list is scrolled to, so they are always one click away and
- * never in the way. Closed or open is remembered for the tab, for every list
- * at once.
- */
-export function Toolbar({ search, count, scope, settings, pinned = false, children }: {
-	search: ReactNode
-	count?: ReactNode
-	/** The list's remembered-filter scope ("cards"); with it, a "Reset filters" button shows while anything is set. */
-	scope?: string
-	/** Where and Collection: one setting for every list, so Reset leaves them (utils/encyclopedia.ts SHARED_WHERE_KEY). */
-	settings?: ReactNode
-	pinned?: boolean
-	children: ReactNode
-}) {
-	// One grid for both, so every row's chips start at one left edge.
-	const filters = (
-		<div className="enc-filters">
-			{settings && (
-				<>
-					{settings}
-					<p className="enc-filters__divider">Set once for every list</p>
-				</>
-			)}
-			{children}
-		</div>
-	)
-	const end = (
-		<>
-			{scope && <ResetFilters scope={scope} />}
-			{count}
-		</>
-	)
-	if (pinned) return <PinnedToolbar search={search} end={end} scope={scope}>{filters}</PinnedToolbar>
-	return (
-		<div className="enc-toolbar">
-			<div className="enc-toolbar__top">
-				{search}
-				<div className="enc-toolbar__end">{end}</div>
-			</div>
-			{filters}
-		</div>
-	)
-}
-
-// Outside every list's own scope ("skills:"), so Reset filters leaves it alone.
-const FILTERS_OPEN_KEY = "enc-panel:filters"
-const FLAG_VALUES = ["0", "1"] as const
-
-/**
- * The pinned bar and its filters (Toolbar's `pinned`). Two ways to show the
- * filters, one button:
+ *   - THE BAR: the search box, the Filters button with how many are on, Reset
+ *     and the count. It stays in view under the screen's bar while the list
+ *     scrolls (team board "Encyclopedia sticky nav", 2026-11-25).
+ *   - THE CARD under it: `quick`, the filters most visits want, always there;
+ *     `more`, which the Filters button opens and folds (remembered for the tab,
+ *     per list); then `tokens`, every active choice as a chip that takes it off.
  *
- *   - AT THE TOP of the list they sit under the bar in the page, as before,
- *     and the button folds them away (remembered for the tab, every list).
- *   - SCROLLED DOWN, with those out of sight above, the button drops the
- *     same filters down from the pinned bar, over the list, scrolling inside
- *     themselves when tall. Scrolling back to the top folds the drop-down.
+ * Until 2026-12-22 the button folded every filter away at once, and the
+ * deeper ones hid inside the sort; a player's post said they were hard to find.
  *
- * Why not one block that pins with its filters: the filters would then cover a
- * third of the screen all the way down, and folding them when the bar pinned
- * would pull the list up under the reader by their height.
+ * SCROLLED DOWN, with the card out of sight above, the button drops the whole
+ * card down from the bar instead, over the list, scrolling inside itself when
+ * tall. Why not one block that pins with its filters: they would cover a third
+ * of the screen all the way down, and folding them when the bar pinned would
+ * pull the list up under the reader by their height.
  *
  * `data-popup-top-bar` keeps a skill's card below the bar (pvp/hoverPopup.tsx).
  */
-function PinnedToolbar({ search, end, scope, children }: { search: ReactNode; end: ReactNode; scope?: string; children: ReactNode }) {
-	const [openFlag, setOpenFlag] = useRememberedFilter<"0" | "1">(FILTERS_OPEN_KEY, "1", FLAG_VALUES)
-	const open = openFlag === "1"
-	// A mark on the button while a filter, the sort or the search is set, so
-	// filters out of sight never narrow the list unannounced.
-	const active = useHasRememberedFilters(scope ?? "")
-	const finderRef = useRef<HTMLDivElement>(null)
-	const panelRef = useRef<HTMLDivElement>(null)
-	// True while the filters in the page are out of sight under the pinned bar
-	// (or folded) and the bar is pinned: the button then works the drop-down.
+export function Toolbar({ scope, search, count, quick, more, startOpen = true, sort, tokens }: {
+	/** The list's remembered-filter scope ("cards"): what Reset clears, and whose panel this is. */
+	scope: string
+	search: ReactNode
+	count?: ReactNode
+	quick: ReactNode
+	/** Mounted only while on show, so what it fetches waits for that too. */
+	more: ReactNode
+	/** Whether `more` starts open on a screen with room for it. A phone always starts folded: the list comes first. */
+	startOpen?: boolean
+	/** Last, after whichever filters show: it orders what they left. */
+	sort: ReactNode
+	tokens: readonly ListToken[]
+}) {
+	const narrow = useNarrowScreen()
+	// Outside the list's own scope ("cards:"), so Reset leaves it alone. "" is "never touched".
+	const [openFlag, setOpenFlag] = useRememberedFilter<"" | "0" | "1">(`enc-panel:${scope}`, "", FLAG_VALUES)
+	const open = openFlag === "" ? startOpen && !narrow : openFlag === "1"
+	const barRef = useRef<HTMLDivElement>(null)
+	const cardRef = useRef<HTMLDivElement>(null)
+	const buttonRef = useRef<HTMLButtonElement>(null)
+	// True while the bar is pinned and the card is out of sight under it: the button then works the drop-down.
 	const [away, setAway] = useState(false)
 	const [dropped, setDropped] = useState(false)
 	useEffect(() => {
 		let frame = 0
 		const measure = () => {
 			frame = 0
-			const finder = finderRef.current
-			if (!finder) return
-			const bar = finder.getBoundingClientRect()
+			if (!barRef.current || !cardRef.current) return
+			const bar = barRef.current.getBoundingClientRect()
 			// Pinned: sitting right under the screen's bar, whichever scroller moves. Read off
 			// the bar's ruler, which is the bar's full height whether or not the bar has
 			// shown yet (components/ScreenHeader.tsx, `data-screen-bar-line`).
 			const tabs = document.querySelector("[data-screen-bar-line]")?.getBoundingClientRect()
 			const pinnedNow = tabs !== undefined && bar.height > 0 && Math.abs(bar.top - tabs.bottom) < 1
-			const panel = panelRef.current?.getBoundingClientRect()
-			const panelInSight = panel !== undefined && panel.height > 0 && panel.bottom > bar.bottom + 8
-			const next = pinnedNow && !panelInSight
+			const card = cardRef.current.getBoundingClientRect()
+			// Open, the last of it counts as in sight: the button folds it. Folded, half of
+			// it gone is gone: opening the rest up there would show the reader nothing.
+			const left = card.bottom - bar.bottom
+			const next = pinnedNow && card.height > 0 && left <= (open ? 8 : card.height / 2)
 			setAway(next)
 			if (!next) setDropped(false)
 		}
@@ -129,47 +96,89 @@ function PinnedToolbar({ search, end, scope, children }: { search: ReactNode; en
 			window.removeEventListener("scroll", later, { capture: true })
 			window.removeEventListener("resize", later)
 		}
-	}, [])
-	const panelId = useId()
+	}, [open])
+	const cardId = useId()
 	const dropId = useId()
 	const expanded = away ? dropped : open
+	const rows = (showMore: boolean) => (
+		<>
+			{/* One grid for both, so every row's chips start at the same left edges. */}
+			<div className="enc-filters">
+				{quick}
+				{showMore && more}
+				{sort}
+			</div>
+			<FilterTokens tokens={tokens} />
+		</>
+	)
 	return (
 		<>
-			<div ref={finderRef} className="enc-finder" data-popup-top-bar="">
+			<div
+				ref={barRef}
+				className="enc-finder"
+				data-popup-top-bar=""
+				onKeyDown={(event) => {
+					if (event.key !== "Escape" || !dropped) return
+					setDropped(false)
+					buttonRef.current?.focus()
+				}}
+			>
 				<div className="enc-finder__bar">
 					{search}
+					<button
+						ref={buttonRef}
+						type="button"
+						className="enc-finder__toggle"
+						aria-expanded={expanded}
+						aria-controls={away ? dropId : cardId}
+						aria-label={tokens.length > 0 ? `Filters, ${tokens.length} on` : undefined}
+						onClick={() => (away ? setDropped(!dropped) : setOpenFlag(open ? "0" : "1"))}
+					>
+						<SlidersHorizontal aria-hidden="true" />
+						Filters
+						{tokens.length > 0 && <span className="enc-finder__on">{tokens.length}</span>}
+						<ChevronDown aria-hidden="true" className="enc-finder__chevron" />
+					</button>
 					<div className="enc-toolbar__end">
-						{end}
-						<button
-							type="button"
-							className="enc-finder__toggle"
-							aria-expanded={expanded}
-							aria-controls={away ? dropId : panelId}
-							onClick={() => (away ? setDropped(!dropped) : setOpenFlag(open ? "0" : "1"))}
-						>
-							<SlidersHorizontal aria-hidden="true" />
-							Filters
-							{scope && active && (
-								<>
-									<span className="enc-finder__on" aria-hidden="true" />
-									<span className="sr-only"> (some set)</span>
-								</>
-							)}
-							<ChevronDown aria-hidden="true" className="enc-finder__chevron" />
-						</button>
+						<ResetFilters scope={scope} />
+						{count}
 					</div>
 				</div>
 				{away && dropped && (
 					<div id={dropId} className="enc-finder__drop enc-toolbar">
-						{children}
+						{rows(true)}
 					</div>
 				)}
 			</div>
-			{/* The filters in the page. Out of reach while the drop-down holds the same chips. */}
-			<div ref={panelRef} id={panelId} className="enc-toolbar" hidden={!open} inert={away && dropped}>
-				{children}
+			{/* Out of reach while the drop-down holds the same chips. */}
+			<div ref={cardRef} id={cardId} className="enc-toolbar" inert={away && dropped}>
+				{rows(open)}
 			</div>
 		</>
+	)
+}
+
+const FLAG_VALUES = ["0", "1"] as const
+
+/** A token whose choice carries a setting of its own (an aptitude's lowest grade) draws `control` in place of its words. */
+export interface ListToken extends FilterToken {
+	control?: ReactNode
+}
+
+/** Every active choice, whichever filter it came from, each with its own way off. Nothing while nothing is on. */
+export function FilterTokens({ tokens }: { tokens: readonly ListToken[] }) {
+	if (tokens.length === 0) return null
+	return (
+		<ul className="enc-tokens" aria-label="Active filters">
+			{tokens.map((token) => (
+				<li key={token.key} className="enc-token">
+					{token.control ?? token.label}
+					<button type="button" aria-label={`Remove ${token.label}`} onClick={token.remove}>
+						<X aria-hidden="true" />
+					</button>
+				</li>
+			))}
+		</ul>
 	)
 }
 
@@ -284,11 +293,11 @@ export interface PickOption<T extends string> {
  * Filtering to select multiple items", 2026-11-17): "All", then a chip per
  * choice that turns on and off. Nothing picked is "All". `even` gives every
  * chip one width, so the uma list's aptitude rows line up as a grid.
- * `after` goes under the chips: the aptitude rows' "at least" grades.
+ * `after` follows the chips: how several picks combine (MatchChips).
  * `onToggle` replaces the plain on/off for a row whose picks hold more than
  * its chips (the skills' Type, whose picks may be sub-types).
  */
-export function PickChips<T extends string>({ label, short, options, picks, onChange, onToggle, even = false, after }: {
+export function PickChips<T extends string>({ label, short, options, picks, onChange, onToggle, even = false, wide = false, after }: {
 	label: string
 	short?: string
 	options: PickOption<T>[]
@@ -296,11 +305,13 @@ export function PickChips<T extends string>({ label, short, options, picks, onCh
 	onChange: (picks: T[]) => void
 	onToggle?: (value: T) => void
 	even?: boolean
+	/** Too long for half the card: a row of its own at every width. */
+	wide?: boolean
 	after?: ReactNode
 }) {
-	const toggle = onToggle ?? ((value: T) => onChange(picks.includes(value) ? picks.filter((pick) => pick !== value) : [...picks, value]))
+	const toggle = onToggle ?? ((value: T) => onChange(togglePick(picks, value)))
 	return (
-		<div role="group" aria-label={label} className="enc-filter">
+		<div role="group" aria-label={label} className={wide ? "enc-filter enc-filter--wide" : "enc-filter"}>
 			<FilterLabel label={label} short={short} />
 			<div className={`enc-filter__chips${even ? " enc-filter__chips--even" : ""}`}>
 				<button type="button" aria-pressed={picks.length === 0} onClick={() => onChange([])} className="enc-chip">
@@ -327,31 +338,55 @@ export function PickChips<T extends string>({ label, short, options, picks, onCh
 						)}
 					</button>
 				))}
-				{after && <div className="enc-filter__after">{after}</div>}
+				{after}
 			</div>
 		</div>
 	)
 }
 
 /**
- * A filter row whose choice is one of many (an effect type): its name, then a
- * native select, which a phone shows as its own picker.
+ * How several picks in one filter combine, for an entry that can hold more
+ * than one of them (utils/listFilters.ts says why it is the reader's choice).
+ * Drawn beside the picks, and only once there are two to combine.
  */
-export function SelectFilter({ label, options, value, onChange }: {
+export function MatchChips({ label, value, onChange }: { label: string; value: Match; onChange: (value: Match) => void }) {
+	return (
+		<div role="group" aria-label={label} className="enc-match">
+			{MATCH_OPTIONS.map((option) => (
+				<button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)} className="enc-chip">
+					{option.label}
+				</button>
+			))}
+		</div>
+	)
+}
+
+/**
+ * A filter with too many choices for chips (a card's 25 effects): a native
+ * menu, which a phone shows as its own picker, that ADDS the one chosen and
+ * goes back to `prompt`. What is on is in the tokens under the filters.
+ */
+export function AddFilter<T extends string>({ label, prompt, options, picks, onChange, after }: {
 	label: string
-	options: { value: string; label: string }[]
-	value: string
-	onChange: (value: string) => void
+	prompt: string
+	options: readonly { value: T; label: string }[]
+	picks: readonly T[]
+	onChange: (picks: T[]) => void
+	after?: ReactNode
 }) {
 	return (
-		<div className="enc-filter">
+		<div role="group" aria-label={label} className="enc-filter">
 			<FilterLabel label={label} />
 			<div className="enc-filter__chips">
 				<label className="enc-grade">
-					<select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
-						{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+					<select aria-label={prompt} value="" onChange={(event) => onChange([...picks, event.target.value as T])}>
+						<option value="">{prompt}</option>
+						{options.filter((option) => !picks.includes(option.value)).map((option) => (
+							<option key={option.value} value={option.value}>{option.label}</option>
+						))}
 					</select>
 				</label>
+				{after}
 			</div>
 		</div>
 	)
@@ -361,14 +396,16 @@ export function SelectFilter({ label, options, value, onChange }: {
  * The Sort row (board "Make Sort into a Dropdown with reversable directions",
  * 2026-11-17): a menu of sorts, then a button that turns the order round and
  * says which way it runs now ("Newest first"). An option with a `group` goes
- * under that heading in the menu (the uma list's aptitudes).
+ * under that heading in the menu (the uma list's aptitudes). `children` go
+ * between the two: which effect "By effect" reads.
  */
-export function SortControl<T extends string>({ options, value, onChange, reversed, onReverse }: {
+export function SortControl<T extends string>({ options, value, onChange, reversed, onReverse, children }: {
 	options: { value: T; label: string; group?: string }[]
 	value: T
 	onChange: (value: T) => void
 	reversed: boolean
 	onReverse: () => void
+	children?: ReactNode
 }) {
 	const loose = options.filter((option) => !option.group)
 	const groups = [...new Set(options.flatMap((option) => (option.group ? [option.group] : [])))]
@@ -388,6 +425,7 @@ export function SortControl<T extends string>({ options, value, onChange, revers
 						))}
 					</select>
 				</label>
+				{children}
 				<button type="button" className="enc-chip" title="Turn the order round" onClick={onReverse}>
 					<ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
 					{directionWords(value, reversed)}
@@ -399,8 +437,8 @@ export function SortControl<T extends string>({ options, value, onChange, revers
 
 /**
  * "Turf at least [A]": the lowest grade one picked aptitude column lets
- * through. A native select, so a phone gets its own picker for eight grades
- * rather than eight more chips.
+ * through, in that pick's token. A native select, so a phone gets its own
+ * picker for eight grades rather than eight more chips.
  */
 export function GradeSelect({ label, column, options, value, onChange }: {
 	/** Names the select for a screen reader: "Lowest Mile grade". */

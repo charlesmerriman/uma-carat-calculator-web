@@ -172,8 +172,9 @@ export function useCardPage(gameId: number | null, { staleTime }: PageOptions = 
 }
 
 /**
- * Every card's effects, for the card list's "By effect" sort. Asked only
- * once that sort is picked (`enabled`), so nobody else downloads it.
+ * Every card's effects (12 KB gzipped), for the card list's Effect filter and
+ * "By effect" sort. Asked only once one of them is on show or in use
+ * (`enabled`), so no other page downloads it.
  */
 export function useCardEffects(enabled: boolean) {
 	return useQuery({

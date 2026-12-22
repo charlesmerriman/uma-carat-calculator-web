@@ -14,6 +14,7 @@ import { CARD_TYPE_LABELS } from "./cardTypes"
 import { formatDate, parseApiDate } from "./dateFormat"
 import { nameMatches } from "./searchText"
 import { compareNames } from "./nameOrder"
+import { matchesPick } from "./listFilters"
 import { nicknamesOf, type CharacterNicknameMap } from "./characterNicknames"
 
 export const PAGE_CONTAINER = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-6xl flex-col gap-4 sm:w-[calc(100%-2rem)]"
@@ -214,11 +215,6 @@ export function searchMatches(
 	return nameMatches(query, text, ...aliases)
 }
 
-/** A multi-pick filter: nothing picked passes everything, else any pick does. */
-function picked<T>(picks: readonly T[], value: T): boolean {
-	return picks.length === 0 || picks.includes(value)
-}
-
 /** The list's count line: "1 uma", "112 umas". */
 export function countLine(count: number, one: string, many: string): string {
 	return count === 1 ? `1 ${one}` : `${count.toLocaleString("en-US")} ${many}`
@@ -250,7 +246,7 @@ export function filterUmas(
 		.filter((uma) => searchMatches(query, `${uma.name} ${uma.title ?? ""}`, [uma.game_id, uma.character_id], nicknamesOf(uma.character_id, nicknames)))
 		.filter((uma) => whereMatches(where, uma.on_global))
 		// A blank rarity counts as ★3, the rule Uma.is_three_star follows.
-		.filter((uma) => picked(stars, String(uma.rarity ?? 3) as StarFilter))
+		.filter((uma) => matchesPick(stars, String(uma.rarity ?? 3) as StarFilter))
 		.sort((a, b) => compareNames(a.name, b.name))
 }
 
@@ -286,8 +282,8 @@ export function filterCards(
 	return cards
 		.filter((card) => card.game_id != null && !card.placeholder)
 		.filter((card) => searchMatches(query, `${card.name} ${card.title}`, [card.game_id, card.character_id], nicknamesOf(card.character_id, nicknames)))
-		.filter((card) => picked(types, card.card_type ?? ""))
-		.filter((card) => picked(rarities, String(card.rarity) as RarityFilter))
+		.filter((card) => matchesPick(types, card.card_type ?? ""))
+		.filter((card) => matchesPick(rarities, String(card.rarity) as RarityFilter))
 		.filter((card) => whereMatches(where, card.on_global))
 		.sort((a, b) => compareNames(a.name, b.name) || (b.rarity ?? 0) - (a.rarity ?? 0))
 }

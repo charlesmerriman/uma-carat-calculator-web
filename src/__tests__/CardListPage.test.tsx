@@ -9,13 +9,13 @@ import type { CardEffectsData } from "../types/encyclopedia"
 
 /** The card list (/app/cards): its "By effect" sort (notes/card-effect-sort-plan.md). */
 
-const card = (id: number, gameId: number, name: string) => ({
-	id, game_id: gameId, name, title: "", image: null, image_borderless: null, card_type: "speed", rarity: 3, on_global: true,
+const card = (id: number, gameId: number, name: string, more: object = {}) => ({
+	id, game_id: gameId, name, title: "", image: null, image_borderless: null, card_type: "speed", rarity: 3, on_global: true, ...more,
 })
 
 const CATALOGUE = {
 	umas: [],
-	support_cards: [card(1, 30001, "Agnes Tachyon"), card(2, 30002, "Biko Pegasus"), card(3, 30003, "Curren Chan")],
+	support_cards: [card(1, 30001, "Agnes Tachyon"), card(2, 30002, "Biko Pegasus", { gold_types: ["recovery"] }), card(3, 30003, "Curren Chan")],
 	skills: [],
 } as unknown as PvpCatalogue
 
@@ -33,12 +33,12 @@ const EFFECTS: CardEffectsData = {
 
 const fetchMock = vi.fn()
 
-function renderList() {
+function renderList(address = "/app/cards") {
 	const auth = { isLoggedIn: true, status: "ready", account: { early_access: true, oshi_uma_ids: [] } } as unknown as AuthContextType
 	return render(
 		<AuthContext.Provider value={auth}>
 			<TestQueryProvider>
-				<MemoryRouter>
+				<MemoryRouter initialEntries={[address]}>
 					<CardListPage />
 				</MemoryRouter>
 			</TestQueryProvider>
@@ -46,7 +46,8 @@ function renderList() {
 	)
 }
 
-const tileNames = () => screen.getAllByRole("listitem").map((item) => within(item).getByRole("link").textContent ?? "")
+// The tiles, not the tokens: both are list items.
+const tileNames = () => [...document.querySelectorAll(".enc-grid > li a")].map((link) => link.textContent ?? "")
 
 beforeEach(() => {
 	vi.stubGlobal("fetch", fetchMock)
@@ -58,11 +59,14 @@ beforeEach(() => {
 })
 afterEach(() => {
 	vi.unstubAllGlobals()
+	vi.restoreAllMocks()
 	fetchMock.mockReset()
 })
 
 describe("CardListPage, by effect", () => {
-	it("asks for the effects only once the sort is picked, then orders by the effect with its value on each tile", async () => {
+	it("asks for the effects only once something needs them, then orders by the effect with its value on each tile", async () => {
+		// A phone, where the filters that offer the effects start folded.
+		vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList)
 		renderList()
 		await screen.findByText("Agnes Tachyon")
 		expect(fetchMock.mock.calls.some(([url]) => String(url).includes("card-effects"))).toBe(false)
@@ -77,7 +81,7 @@ describe("CardListPage, by effect", () => {
 		// Biko's unique has a part nobody decoded.
 		expect(screen.getByTitle(/may give more/)).toHaveTextContent("+?")
 
-		fireEvent.change(screen.getByRole("combobox", { name: "Effect" }), { target: { value: "30" } })
+		fireEvent.change(screen.getByRole("combobox", { name: "Effect to sort by" }), { target: { value: "30" } })
 		expect(await screen.findByText("Skill Point Bonus 3")).toBeInTheDocument()
 		expect(tileNames()[0]).toContain("Curren Chan")
 	})
@@ -116,5 +120,53 @@ describe("CardListPage, filters and sorts", () => {
 		fireEvent.click(type.getByRole("button", { name: "Speed" }))
 		expect(screen.getByText("3 cards", { selector: ".enc-count" })).toBeInTheDocument()
 		expect(type.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false")
+	})
+})
+
+describe("CardListPage, deeper filters", () => {
+	const count = (words: string) => screen.findByText(words, { selector: ".enc-count" })
+	const addEffect = (type: string) => fireEvent.change(screen.getByRole("combobox", { name: "Add an effect" }), { target: { value: type } })
+
+	it("finds the cards with every effect picked, or any of them, each its own token", async () => {
+		renderList()
+		await screen.findByRole("option", { name: "Race Bonus" })
+		addEffect("15")
+		expect(await count("2 cards")).toBeInTheDocument()
+		// One effect has nothing to combine with.
+		expect(screen.queryByRole("group", { name: "Match effects" })).not.toBeInTheDocument()
+		addEffect("30")
+		expect(screen.getByText("No card matches that.")).toBeInTheDocument()
+		fireEvent.click(within(screen.getByRole("group", { name: "Match effects" })).getByRole("button", { name: "Any of them" }))
+		expect(await count("3 cards")).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Remove Skill Point Bonus" }))
+		expect(await count("2 cards")).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Filters, 1 on" })).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
+		expect(await count("3 cards")).toBeInTheDocument()
+		expect(screen.queryByRole("list", { name: "Active filters" })).not.toBeInTheDocument()
+	})
+
+	it("offers only the gold skills some card gives", async () => {
+		renderList()
+		await screen.findByText("Agnes Tachyon")
+		const gold = within(screen.getByRole("group", { name: "Gold skill" }))
+		expect(gold.getAllByRole("button").map((button) => button.textContent)).toEqual(["All", "Recovery"])
+		fireEvent.click(gold.getByRole("button", { name: "Recovery" }))
+		expect(tileNames()).toHaveLength(1)
+		expect(tileNames()[0]).toContain("Biko Pegasus")
+	})
+
+	it("opens a link filtered by an effect, never showing the cards it leaves out", async () => {
+		renderList("/app/cards?type=speed,wit&effect=30")
+		expect(await count("1 card")).toBeInTheDocument()
+		expect(screen.queryByText("Agnes Tachyon")).not.toBeInTheDocument()
+		expect(screen.getByText("Curren Chan")).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Filters, 3 on" })).toBeInTheDocument()
+	})
+
+	it("ignores a link's year, gold or effect that no card has, rather than showing an empty list", async () => {
+		renderList("/app/cards?type=speed&year=2099&gold=vision&effect=999")
+		expect(await count("3 cards")).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Filters, 1 on" })).toBeInTheDocument()
 	})
 })

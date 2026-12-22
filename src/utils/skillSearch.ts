@@ -6,6 +6,7 @@
 import type { SkillAvailability } from "../types/pvpGuide"
 import type { SkillListRow } from "../types/skills"
 import { WHITE_SKILL_RARITY, skillColour } from "./pvpGuide"
+import { holdsPicks, type Match } from "./listFilters"
 import { skillMatches, skillSearchWords } from "./skillList"
 
 // "inherited" is a unique's copy a parent passes on: white by colour, but its
@@ -209,13 +210,11 @@ export const DOES_TAGS: { value: SkillTag; label: string }[] = [
 ]
 
 /** Whether a skill must carry every picked tag, or one of them is enough. */
-export type TagMatch = "all" | "any"
+export type TagMatch = Match
 
 /** True when `rowTags` satisfies the picks: no picks always does. A row from an older API has no tags. */
 export function tagsMatch(rowTags: readonly SkillTag[] | undefined, picks: readonly SkillTag[], match: TagMatch): boolean {
-	if (picks.length === 0) return true
-	const tags = new Set(rowTags ?? [])
-	return match === "all" ? picks.every((pick) => tags.has(pick)) : picks.some((pick) => tags.has(pick))
+	return holdsPicks(picks, rowTags, match)
 }
 
 export function filterSkills(
