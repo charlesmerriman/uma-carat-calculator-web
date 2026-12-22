@@ -186,7 +186,7 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 									</ol>
 									{/* The receipt's total: a rule, then the three above added up. Every foot keeps its height. */}
 									{figures && (
-										<footer className="g-pic__foot">{total !== undefined && <b>{formatPoints(total)}</b>}</footer>
+										<div className="g-pic__foot">{total !== undefined && <b>{formatPoints(total)}</b>}</div>
 									)}
 								</div>
 							</section>
@@ -204,12 +204,14 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 				)}
 			</div>
 
-			<footer className="relative mt-8 flex items-center justify-between gap-4 border-t border-edge px-10 py-5 text-sm">
+			{/* A div, not a <div>: the ad network adds its privacy links to every
+			    <div> on the page, and they were drawn into the picture. */}
+			<div className="relative mt-8 flex items-center justify-between gap-4 border-t border-edge px-10 py-5 text-sm">
 				<p className="text-gray-300">
 					Made at <span className="font-semibold text-brand">umacaratcalculator.com</span>
 				</p>
 				<p className="text-gray-400">As of {formatDate(now.toISOString())}</p>
-			</footer>
+			</div>
 		</div>
 	)
 }
