@@ -1392,7 +1392,8 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   and the View tabs under it; on a phone the band scrolls away and the View tabs stick
   under the navbar. The band scrolled away everywhere from 2026-11-24 (review item 4: it
   held 52px of the screen for the whole read) until the team asked for it back and the
-  owner chose desktop only (2026-11-25). The
+  owner chose desktop only (2026-11-25). Since 2026-12-22 the pinned band also holds the
+  place's page tabs ("Screen bars", "PvP pins one band"). The
   running-style tabs, the guide's side
   column, the gallery's open post and the team builder's docked panels stick under them.
   The offsets are MEASURED by `hooks/usePvpStickyOffsets.ts` into CSS variables on the page
@@ -2384,20 +2385,22 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 
 ## Team Trials page (`components/team-trials/`, `/app/team-trials`)
 
-The PvP place's second page (plan: `notes/team-trials-plan.md` in the notes repo). The bar
-under the navbar is the site's own, with `pvp/PvpSwitch.tsx` (Events, Team Trials) at its
-left on both PvP pages; the switch is drawn only for a reader who can open Team Trials
-(`useTeamTrialsOpen`, early access for now).
+The PvP place's second page (plan: `notes/team-trials-plan.md` in the notes repo). Its header
+is the place's, shared with Events (`pvp/PvpTabs.tsx`; see "Screen bars", "PvP pins one band"),
+drawn only for a reader who can open Team Trials (`useTeamTrialsOpen`, early access for now).
+Under it is the page's control band, `TrialsBar`: the lineup choice at the left, the class, the
+save state and the match folder watch in the middle, the page tabs' room at the right.
 
-**The switch has a bar of its own on both pages, one box** (`PVP_BAR`, `PVP_BAR_ROW` in
-`pvpSwitchParts.ts`; owner, 2026-12-15): `PvpSwitchBar` on Events, above the event picker,
-and `TrialsBar` here, which adds the lineup toggle and the class beside it. So the switch
-sits in the same spot on either page. It never goes back into the event picker's bar: that
-bar has no room for it ("Show past events" wrapped and a tablet lost Next, web #631 to
-#643). The Events bar scrolls away with the page; the picker under it is what pins. A
-reader with no switch gets no bar.
-
-- **Below the bar the page is drawn the game's way, in the game's own colours, never the
+- **The band pins from `md`** and is 3.25rem tall in every state, loading and failed included.
+  `teamTrials.css` keys two scroll paddings off `data-trials-band` with that figure, so a race
+  page opened from low on the board and a list's own button land below it. Change them together.
+  A scroll margin inside `.g-screen` does nothing: the box clips, so it is the scroller a margin
+  counts against.
+- **The lineup choice is a light tint with a thin edge, never a solid pill** (owner,
+  2026-12-22): beside the page tabs a solid one read as the same kind of control.
+- **A narrow band says less, never drops a name**: under `lg` Current / Goal and the class alone,
+  under `md` "Watch". The full words stay each button's accessible name.
+- **Below the band the page is drawn the game's way, in the game's own colours, never the
   theme's tokens** (owner, 2026-12-11): the game's daylight on every light theme, and on every
   dark theme ONE night palette shared by all seven (owner, 2026-12-18;
   `notes/team-trials/dark-palette.md`). `teamTrials.css` is the page's own stylesheet, scoped
@@ -2501,7 +2504,7 @@ reader with no switch gets no bar.
   over the picker (`GameWindow`'s `covered` keeps the picker mounted and undrawn); the page
   never opens it, it never says which of the two is better, and "Swap her in" is `placeRunner`,
   the same as picking her.
-- **Two lineups, one board.** The bar's toggle (`TrialsBar`) swaps the board between Current
+- **Two lineups, one board.** The band's lineup choice (`TrialsBar`) swaps the board between Current
   and Goal. A Goal that holds nothing READS AS the Current lineup (`TrialsPlanner`), so it
   starts as "the same as now" with nothing written; its first edit saves the copy. A Goal slot
   is one of three things against the Current slot in its place (`goalMode`): the same, the
@@ -2564,7 +2567,7 @@ reader with no switch gets no bar.
   more files, or "All new matches" from the folder Team Trials watches (else CM Runs'), show a short
   list and one Save stores them all; a batch never changes the lineup, and skips a file with no
   umadump stamp in its name (`hasMatchStamp`: `played_at` is the match's address across browsers).
-- **The bar starts and stops the app's umadump watch** (`TrialsBar`'s "Watch match folder"; Chrome
+- **The band starts and stops the app's umadump watch** (`TrialsBar`'s "Watch match folder"; Chrome
   and Edge only, not drawn elsewhere). The watch itself belongs to no page: see "The umadump watch"
   below. Each new match is stored through `useStoreTrialsMatches`, the match window's own path, so
   there is one way a match is counted.
@@ -3130,10 +3133,11 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   Change the row's `h-14` and the sticky `top` together.
 - **A screen's header is `ScreenHeader`**, fed a list and a one-line wrapper per screen
   (owner, 2026-11-25: one adjustable component for the Calculator, the Timeline, the
-  Encyclopedia and Rankings; PvP keeps its own rows). The Calculator's
+  Encyclopedia and Rankings; PvP joined 2026-12-22). The Calculator's
   (`carat-calculator/calculatorTabs.ts` + `CalculatorTabs.tsx`: `/app`, Selectors, the Pull
   Plan Library; web #456), the Timeline's (`timeline/timelineTabs.ts` +
-  `TimelineTabs.tsx`: the Timeline and Legend Races), the Encyclopedia's (`ENCYCLOPEDIA_TABS`
+  `TimelineTabs.tsx`: the Timeline and Legend Races), PvP's (`pvp/pvpTabs.ts` + `PvpTabs.tsx`:
+  Events and Team Trials), the Encyclopedia's (`ENCYCLOPEDIA_TABS`
   + `EncyclopediaScreenTabs.tsx`, the three lists only, names without counts) and Rankings'
   (`kind="buttons"`, `?view=` tabs with badges, mounted by the page). A new screen is a list
   and a wrapper, never a copy of the markup. Its props: the title and icon, the tabs' label,
@@ -3166,6 +3170,24 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   What sticks must be a child of the long container (`sticky` only sticks inside its parent),
   so the header renders a fragment, never a wrapper. The measure runs on a capture scroll
   listener, so it works in both scrollers; the build-time render is the header alone.
+- **PvP pins one band, not a bar and a band** (owner, 2026-12-22: "no additional height added").
+  Its pages have a control band that pins already (the event picker, `TrialsBar`), so the header
+  pins nothing: `pinTabsIn` turns off its own compact bar and `data-screen-tabs`, and
+  `.enc-head--away` keeps it from sticking below 64rem. Once the header has gone, its compact
+  tabs show at the band's right end instead, in the same classes (`.enc-pin`, `.enc-tab`) and
+  with the same slide-in, and the band takes the compact bar's ground, line and shadow.
+  - **Nothing moves and the height is the same with and without them** (52px, measured at 768,
+    820, 1024 and 1440px), so what sticks under the band (`usePvpStickyOffsets`) is not touched.
+    At rest an unseen, inert copy keeps their room, exact in every theme's font, and they hang
+    on the band's bottom line out of the row's height.
+  - **The hand-off** is a box the band registers (`setPvpTabsSlot`, a small store in
+    `pvpTabs.ts`) and the header portals into. AppShell mounts the header, so it stays put while
+    Team Trials' chunk loads. The box isn't displayed below `md`, where the band scrolls away:
+    that is how the header knows to leave the tabs out, and a phone pins neither.
+  - **One live copy**: while the band has the tabs, the header's own row is `inert`.
+  - **The Events band is tighter for a reader with the tabs**, to keep the longest event name
+    whole from 768px: "Past" under `lg`, arrows for Previous and Next under `xl`, one row on a
+    phone. A reader who can't open Team Trials gets no header, no tabs and the band as it was.
 - **What reads the header from outside.** `data-screen-top` is a plain, unstuck marker at the
   very top, where "Back to top" goes (below). `data-screen-tabs` is the compact bar's box: in
   the page at rest (zero tall) for the scroll padding, the bar's height once shown, for the
@@ -3187,7 +3209,8 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   on a phone without it).
 - **AppShell draws a screen's header above the loading gate**, a direct child of the
   scroller, so the build-time render of the screen's pages has it. A wrapper reads its
-  own list and never the account, so the bar is the same in the build and after load. Rankings
+  own list and never the account, so the bar is the same in the build and after load (PvP's
+  reads who can open Team Trials, so it joins after load). Rankings
   mounts its own in the page area, outside its column (it is behind the gate anyway).
 - **Sticky** at `--navbar-h` + `--navbar-reveal` where the document scrolls (the phone's
   bar, and the compact bar in a short desktop window), at `0` in the desktop shell
@@ -3195,7 +3218,9 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   Checked in WebKit 2026-11-25: scroll down, then up 60px, and the bar moves down with the
   returning wordmark row.
 - **Its height is one variable, `--screen-tabs-h` (`index.css`: 2.75rem below 64rem, 2.375rem
-  from there), and whatever sits under the bar reads it.** The scroll padding (`html:has([data-screen-tabs])` where the document
+  from there), and whatever sits under the bar reads it.** The compact bar's own height and
+  shadow are `--screen-pin-h` and `--screen-pin-shadow`, since PvP's band draws the same tabs
+  from 48rem. The scroll padding (`html:has([data-screen-tabs])` where the document
   scrolls, `[data-app-scroller]:has([data-screen-tabs])` in the desktop shell) is what
   lands a deep link below the bar: without it a planner row's link to its Timeline card, or a
   campaign strip's link to Selectors, parks its target under the bar. A band a page pins

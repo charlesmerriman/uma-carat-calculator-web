@@ -321,7 +321,10 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	const top = useRef<HTMLDivElement>(null)
 	useEffect(() => {
 		const page = top.current
-		if (page && page.getBoundingClientRect().top < 0) page.scrollIntoView({ block: "start" })
+		// Out of view is above the pinned band's foot (TrialsBar), not the window's edge.
+		// On a phone the band scrolls away, and the edge is what counts.
+		const pinned = Math.max(0, document.querySelector("[data-trials-band]")?.getBoundingClientRect().bottom ?? 0)
+		if (page && page.getBoundingClientRect().top < pinned) page.scrollIntoView({ block: "start" })
 	}, [])
 
 	/** The game's id for the slot's veteran: her figures' key. A plan has none. */

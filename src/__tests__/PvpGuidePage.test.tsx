@@ -10,6 +10,7 @@ import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import type { RaceEvent } from "../types"
 import type { PvpGuide } from "../types/pvpGuide"
 import { TestQueryProvider } from "../test/TestQueryProvider"
+import { instantFrames, scrollHeaderTo } from "../test/screenScroll"
 
 /**
  * The PvP tab. Pins which event it opens on, what the band's controls write
@@ -168,6 +169,7 @@ vi.mock("../components/pvp/gallery/GalleryView", () => ({
 }))
 
 const { PvpGuidePage } = await import("../components/pvp/PvpGuidePage")
+const { PvpTabs } = await import("../components/pvp/PvpTabs")
 const { clearPvpGuideCache } = await import("../hooks/usePvpGuide")
 
 function LocationProbe() {
@@ -175,11 +177,13 @@ function LocationProbe() {
 	return <output data-testid="location">{location.pathname + location.search}</output>
 }
 
+/** The page under the place's header, as AppShell mounts them. */
 function renderPage(url = "/app/pvp") {
 	return render(
 		<TestQueryProvider>
 			<SiteContentContext.Provider value={buildSiteContentValue({ pages: [] })}>
 				<MemoryRouter initialEntries={[url]}>
+					<PvpTabs />
 					<PvpGuidePage />
 					<LocationProbe />
 				</MemoryRouter>
@@ -658,11 +662,14 @@ describe("PvpGuidePage skill mentions", () => {
 	})
 })
 
-describe("PvpGuidePage PvP switch", () => {
-	it("has a bar of its own above the event picker, only for a reader who can open Team Trials", () => {
+describe("PvpGuidePage's header", () => {
+	const live = () => [...document.querySelectorAll<HTMLElement>('nav[aria-label="PvP"]:not([inert])')]
+
+	it("holds the place's two pages, only for a reader who can open Team Trials", () => {
 		respond(404)
 		const first = renderPage("/app/pvp?event=cm-10")
 		expect(screen.queryByRole("navigation", { name: "PvP" })).not.toBeInTheDocument()
+		expect(document.querySelector("[data-screen-tabs-slot]")).toBeNull()
 		first.unmount()
 
 		session.account = { early_access: true }
@@ -672,11 +679,33 @@ describe("PvpGuidePage PvP switch", () => {
 			const pvp = screen.getByRole("navigation", { name: "PvP" })
 			expect(within(pvp).getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page")
 			expect(within(pvp).getByRole("link", { name: "Team Trials" })).toHaveAttribute("href", "/app/team-trials")
-			// Above the picker's bar and outside it: that bar keeps its room for its own controls.
+			// At rest it is over the event picker's band, not in it.
 			const picker = screen.getByRole("combobox", { name: "Event" })
 			expect(picker.closest("[data-popup-top-bar]")?.contains(pvp)).toBe(false)
 			expect(pvp.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+			// The event's name stays the page's one heading of its rank.
+			expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
 		} finally {
+			session.account = null
+		}
+	})
+
+	it("moves its tabs into the event picker's band once scrolled away, and back", () => {
+		session.account = { early_access: true }
+		instantFrames()
+		try {
+			respond(404)
+			renderPage("/app/pvp?event=cm-10")
+			const band = screen.getByRole("combobox", { name: "Event" }).closest("[data-popup-top-bar]")
+			scrollHeaderTo(-60)
+			expect(live()).toHaveLength(1)
+			expect(band?.contains(live()[0])).toBe(true)
+			expect(within(live()[0]).getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page")
+			scrollHeaderTo(80)
+			expect(live()).toHaveLength(1)
+			expect(band?.contains(live()[0])).toBe(false)
+		} finally {
+			vi.restoreAllMocks()
 			session.account = null
 		}
 	})

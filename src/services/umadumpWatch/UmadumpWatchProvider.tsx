@@ -19,7 +19,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react"
-import { useTeamTrialsOpen } from "../../components/pvp/pvpSwitchParts"
+import { useTeamTrialsOpen } from "../../components/pvp/pvpTabs"
 import { useAccount } from "../AuthContext"
 import { tokenReplaced } from "../authToken"
 import { canWatchFolder } from "../replayFolder"
