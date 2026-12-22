@@ -1144,8 +1144,19 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   what training changed. Skills are searched by any name or the id (`searchSkills`, on
   `skillMatches`; see "Skill search" under the Skills page); a unique skill
   (rarity 3 to 5) gets a level. The checks under each field are the API's rules
-  (`draftProblems`), shown once Save is tried. A veteran from the game (`source: "import"`)
-  keeps the game's numbers: its fields are disabled and an edit sends `label` and `note` only.
+  (`draftProblems`), shown once Save is tried. A veteran with the game's numbers
+  (`hasGameNumbers`: `source` `import` or `lookup`) keeps them: its fields are disabled and an
+  edit sends `label` and `note` only.
+- **Add by Partner ID** (`PartnerLookup.tsx`, the add form's `lead`; `notes/partner-lookup-plan.md`):
+  early access only, and only while `GET /partner-lookups` says `available`
+  (`usePartnerLookupOpen`; a 403, a 404 or a failed request hides the box). The ID is a string,
+  since it can start with 0. `services/partnerLookup.ts` posts it, asks once a second while it
+  waits, and stops after a minute, on a changed ID or when the form closes: an aborted lookup
+  returns null, so a late answer has nothing to draw into. She is read by `readVeteranFile` (a
+  file of one) and saved with `toImportItem` through `POST /trained-umas/lookup`; one the
+  account already holds gets a link to her instead.
+  While she is shown the hand form steps aside (`VeteranForm`'s `lead` gets `setAlone`): one
+  veteran, one save button. What was typed there is kept, and is back when the ID changes.
 - **Import from the game** (`ImportPanel`, above the tabs): umadump's three files at once
   (and, for whoever can open Team Trials, a match file, which only sets the Current lineup; see
   "Team Trials page"), each recognised by SHAPE (`utils/gameImport/umadumpRoster.detectExportFile`):
@@ -1173,7 +1184,7 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   else the uma's name with her outfit and trained date on the second line (`tileLines`: an
   alt outfit's brackets are split off so a narrow tile never cuts it), the grade hexagon and
   score (`veteranGrade.ts`), the five stats as columns over their colours, and ONE flag
-  (Borrowed, then "Not in your latest import", then By hand; `utils/veteranLook.tileFlag`). Search (name, label, memo),
+  (Partner ID, then Borrowed, then "Not in your latest import", then By hand; `utils/veteranLook.tileFlag`). Search (name, label, memo),
   Uma, Sort (newest trained, score, each stat) and "A or better at" (one distance or style)
   are `utils/veteranList.ts`.
 - **Her card** is laid out like the game's veteran screen: framed portrait, name, label,
@@ -1201,7 +1212,7 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   set serves every theme. The grade and podium fills are fixed game colours with dark ink.
 - Tests: `CollectionPage.test.tsx` (the flows and her card), `trainedUmas.test.ts` (the form's
   rules), `veteranGameData.test.ts` (reading her game data), `veteranList.test.ts` (the list),
-  `veteranLook.test.ts` (a tile's lines).
+  `veteranLook.test.ts` (a tile's lines and flags), `PartnerLookup.test.tsx` (the Partner ID box).
 
 ## Brand mark and display font
 

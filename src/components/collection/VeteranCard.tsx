@@ -18,7 +18,7 @@
  * Inside the /app loading gate, so the Copy link handler may read `window`.
  */
 
-import { useId, useMemo, useState, type ReactNode } from "react"
+import { useId, useMemo, useState, type ReactNode, type Ref } from "react"
 import { toast } from "sonner"
 import { ArrowLeft, ChevronUp, FileUp, Link2, Loader2, Pencil, Trash2 } from "lucide-react"
 import { FramedUma } from "../FramedUma"
@@ -31,12 +31,12 @@ import { aptitudeLetter } from "../../utils/courseAptitude"
 import { formatDate } from "../../utils/dateFormat"
 import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { limitBreakLabel } from "../../utils/roster"
-import { APTITUDE_GROUPS, STAT_KEYS, STAT_LABELS, isUniqueSkill } from "../../utils/trainedUmas"
+import { APTITUDE_GROUPS, STAT_KEYS, STAT_LABELS, hasGameNumbers, isUniqueSkill } from "../../utils/trainedUmas"
 import { formatScore, gradeLabel } from "../../utils/veteranGrade"
 import { legacyOf, readVeteranGame, statSpark, type DeckCard, type GameIdIndex, type Parent, type Relative, type Spark, type VeteranGame } from "../../utils/veteranGameData"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
-import type { TrainedUma } from "../../types/trainedUma"
+import type { StatKey, TrainedUma } from "../../types/trainedUma"
 import { hoverCardProps } from "../../utils/hoverCards"
 
 type CardTab = "skills" | "sparks" | "training"
@@ -49,7 +49,7 @@ const INSET = "border border-edge bg-gray-900/40"
 /** A section heading inside a tab; each use adds its own spacing. */
 const HEADING = "text-[11px] font-bold uppercase tracking-wider text-gray-400"
 
-export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit, onDelete, onImport }: {
+export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit, onDelete, onImport, nameRef }: {
 	veteran: TrainedUma
 	index: PvpCatalogueIndex
 	byGameId: GameIdIndex
@@ -59,6 +59,8 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 	onEdit: () => void
 	onDelete: () => void
 	onImport: () => void
+	/** Her name, for the page to move focus to when it opens her itself. */
+	nameRef?: Ref<HTMLHeadingElement>
 }) {
 	const [tab, setTab] = useState<CardTab>("skills")
 	const ids = useId()
@@ -70,7 +72,7 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 	const uma = index.umasById.get(veteran.uma)
 	const name = uma?.name ?? "Unknown uma"
 	const grade = gradeLabel(veteran.rank_grade)
-	const fromGame = veteran.source === "import"
+	const fromGame = hasGameNumbers(veteran)
 
 	const tabs: Array<{ id: CardTab; label: string; count: string }> = [
 		{ id: "skills", label: "Skills", count: String(veteran.skills.length) },
@@ -91,7 +93,12 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 			<div className="flex items-start gap-4 px-4 pb-3 pt-4 sm:px-5">
 				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} oshi={oshiIds.has(veteran.uma)} alt="" className="w-20 shrink-0 sm:w-26" />
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
-					<h2 id={`${ids}-name`} className="font-display text-xl font-bold leading-tight text-gray-100 sm:text-2xl">
+					<h2
+						ref={nameRef}
+						tabIndex={-1}
+						id={`${ids}-name`}
+						className="font-display text-xl font-bold leading-tight text-gray-100 outline-none sm:text-2xl"
+					>
 						{name}
 					</h2>
 					{veteran.label && (
@@ -196,7 +203,13 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 	)
 }
 
-function Stats({ veteran }: { veteran: TrainedUma }) {
+/*
+ * Stats, Aptitudes and Skills are also the Partner ID preview's
+ * (PartnerLookup.tsx), whose veteran isn't saved yet: each asks for only the
+ * fields it draws, not a whole TrainedUma.
+ */
+
+export function Stats({ veteran }: { veteran: Pick<TrainedUma, StatKey> }) {
 	return (
 		<div className="grid grid-cols-5 gap-1.5 px-4 sm:px-5">
 			{STAT_KEYS.map((key) => (
@@ -223,7 +236,7 @@ function letterTone(value: number | null): string {
 	return "text-gray-200"
 }
 
-function Aptitudes({ veteran, uma }: { veteran: TrainedUma; uma: CatalogueUma | undefined }) {
+export function Aptitudes({ veteran, uma }: { veteran: Pick<TrainedUma, "apt">; uma: CatalogueUma | undefined }) {
 	return (
 		<div className="flex flex-col gap-2 px-4 py-4 sm:px-5">
 			{APTITUDE_GROUPS.map((group) => (
@@ -276,7 +289,7 @@ const SKILL_SURFACES = [
 	"border border-edge bg-gray-900/40 text-gray-200",
 ]
 
-function Skills({ veteran, index }: { veteran: TrainedUma; index: PvpCatalogueIndex }) {
+export function Skills({ veteran, index }: { veteran: Pick<TrainedUma, "skills">; index: PvpCatalogueIndex }) {
 	const skills = veteran.skills
 		.flatMap((entry) => {
 			const skill = index.skillsById.get(entry.skill)
@@ -619,7 +632,7 @@ function Footer({ veteran, onEdit, onDelete }: { veteran: TrainedUma; onEdit: ()
 			<button type="button" className={ACTION_BUTTON} onClick={onEdit}>
 				<Pencil className="h-4 w-4" />
 				{/* A game veteran's label (and, where the API keeps notes, her note) is all that changes. */}
-				{veteran.source === "import" && veteran.note === undefined ? "Edit label" : "Edit"}
+				{hasGameNumbers(veteran) && veteran.note === undefined ? "Edit label" : "Edit"}
 			</button>
 			<button type="button" className={ACTION_BUTTON} onClick={() => void copyLink()}>
 				<Link2 className="h-4 w-4" />

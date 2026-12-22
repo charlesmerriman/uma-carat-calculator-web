@@ -49,6 +49,15 @@ export function trainedUmaDelete(id: number): Promise<Response> {
 }
 
 /**
+ * Save the veteran a Partner ID found. `item` is ONE item in the import's
+ * shape (toImportItem). 201 with the new veteran, or 200 with the one this
+ * account already held. Not gzipped: one veteran is a few KB.
+ */
+export function trainedUmaAddLookup(item: unknown): Promise<Response> {
+	return fetch(`${API_URL}/trained-umas/lookup`, { method: "POST", headers: jsonHeaders(), body: JSON.stringify(item) })
+}
+
+/**
  * Write a game export's veterans: update by the game's id, add new ones, and
  * remove the ones not in `items` unless a logged run links them. The body is
  * packed off the page from the player's file (utils/gameImport/collectionWork.ts).

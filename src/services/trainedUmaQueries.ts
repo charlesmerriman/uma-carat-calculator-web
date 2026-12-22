@@ -22,6 +22,7 @@ import { refusalText } from "./galleryFetchCalls"
 import { importRefusal } from "./importRefusal"
 import { HttpError } from "./queryClient"
 import {
+	trainedUmaAddLookup,
 	trainedUmaCreate,
 	trainedUmaDelete,
 	trainedUmaImport,
@@ -106,6 +107,15 @@ export function useCreateVeteran() {
 	const cache = useCacheVeteran()
 	return useMutation({
 		mutationFn: async (input: VeteranInput) => readVeteran(await trainedUmaCreate(input), "That veteran wasn't saved."),
+		onSuccess: cache,
+	})
+}
+
+/** Add the veteran a Partner ID found (PartnerLookup.tsx); `item` is toImportItem's. */
+export function useAddLookedUpVeteran() {
+	const cache = useCacheVeteran()
+	return useMutation({
+		mutationFn: async (item: unknown) => readVeteran(await trainedUmaAddLookup(item), "That veteran wasn't saved."),
 		onSuccess: cache,
 	})
 }
