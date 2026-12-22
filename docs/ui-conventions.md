@@ -3004,6 +3004,12 @@ row passes `full` and shows everyone the whole card.
 - **An Encyclopedia row fetches its card's body on first hover** (`useSkillPage`, one request
   per skill, shared with the skill's page), through `utils/skillCard.ts`
   (`rowToCardSkill`, `detailToCardSkill`). It never fetches for a row nobody hovered.
+- **Any other link to a skill gets the same popup from `useSkillPopup`** (`hooks/useSkillPopup.tsx`,
+  which the rows use too): the Team Trials planner's gold chips, in a plan's deck and its card
+  picker. Inside a full-window picker pass `overPicker`, which draws it above the picker (Escape
+  then closes the popup first, the picker second). There the chips are the tile button's
+  SIBLINGS, through `PvpCardPicker`'s `tileExtra`: a link in a button is invalid, and a press on
+  a chip must never pick the card.
 
 ### Links into the Encyclopedia from the rest of the site
 

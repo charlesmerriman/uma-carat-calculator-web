@@ -86,7 +86,34 @@ export interface CatalogueSupportCard {
 	 * (utils/encyclopedia.ts withGameDates). Selectors never do. Absent from an older API.
 	 */
 	released_at?: string | null
+	/** Its Global skills, for a card out on Global; [] for one that isn't, whatever it will teach. */
 	skills: CatalogueSkillLink[]
+	/**
+	 * The gold skills of a card NOT out on Global, hints before events, each
+	 * once; [] when it gives none. Whole rows, because most aren't in the
+	 * catalogue's `skills`, which holds Global's only. Read it through
+	 * `cardGolds` (utils/teamTrialsCards.ts). Absent on a card that is out, and
+	 * from an older API.
+	 */
+	gold_skills?: CatalogueGoldSkill[]
+}
+
+/** A gold skill as a card's `gold_skills` sends it: what its chip and the top of its popup draw. */
+export interface CatalogueGoldSkill {
+	id: number
+	/** Its Encyclopedia page's address; null for a skill the game files don't number. */
+	game_id: number | null
+	/** Global's name, else UmaTL's (`uses_translation`), else the Japanese one (`nameLang`). */
+	name: string
+	image: string | null
+	rarity: number
+	tier: number
+	version: string
+	is_evolved: boolean
+	availability: SkillAvailability
+	cost: number | null
+	/** Its English is UmaTL's: credit UmaTL where the name is drawn. */
+	uses_translation: boolean
 }
 
 export interface CatalogueSkill {

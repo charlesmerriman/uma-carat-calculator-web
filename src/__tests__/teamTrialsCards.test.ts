@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { CatalogueSkill, CatalogueSkillLink } from "../types/pvpTeam"
-import { CARD_RELEASE_OPTIONS, cardGolds, cardPasses, umaReadyAt } from "../utils/teamTrialsCards"
+import type { CatalogueGoldSkill, CatalogueSkill, CatalogueSkillLink } from "../types/pvpTeam"
+import { CARD_RELEASE_OPTIONS, cardGolds, cardPasses, goldsNeedCredit, umaReadyAt } from "../utils/teamTrialsCards"
 
 const skill = (id: number, name: string, rarity: number): CatalogueSkill => ({
 	id, name, rarity, description: "", image: null, tier: null, group_id: null, cost: null,
@@ -13,13 +13,32 @@ const skillsById = new Map([
 ].map((each) => [each.id, each]))
 const link = (id: number, source: string): CatalogueSkillLink => ({ skill: id, source })
 
+/** A gold as a card not out on Global sends it (GET /pvp-catalogue `gold_skills`). */
+const gold = (id: number, name: string, uses_translation: boolean): CatalogueGoldSkill => ({
+	id, game_id: 200000 + id, name, image: null, rarity: 2, tier: 2, version: "◎ gold", is_evolved: false, availability: "jp", cost: 170, uses_translation,
+})
+
 describe("a card's gold skills (plan-3 item 5)", () => {
 	it("are the gold ones among its hints and events, each once, in the catalogue's order", () => {
 		const card = { skills: [link(1, "hint"), link(2, "hint"), link(4, "event"), link(3, "event"), link(2, "event")] }
 		expect(cardGolds(card, skillsById).map((each) => each.name)).toEqual(["Professor of Curvature", "Unyielding"])
 	})
 
-	it("are none for a card with no links (not out on Global) and never a guess", () => {
+	it("are a card's own `gold_skills` when it isn't out on Global, as the API orders them", () => {
+		const golds = [gold(7, "Clean Sweep", true), gold(8, "当機立断", false)]
+		expect(cardGolds({ skills: [], gold_skills: golds }, skillsById)).toEqual(golds)
+		// The API's word that it gives none.
+		expect(cardGolds({ skills: [], gold_skills: [] }, skillsById)).toEqual([])
+	})
+
+	it("have one shape either way, a Global one needing no credit", () => {
+		const [out] = cardGolds({ skills: [link(2, "hint")] }, skillsById)
+		expect(Object.keys(out).sort()).toEqual(Object.keys(gold(7, "Clean Sweep", true)).sort())
+		expect(goldsNeedCredit([out])).toBe(false)
+		expect(goldsNeedCredit([out, gold(7, "Clean Sweep", true)])).toBe(true)
+	})
+
+	it("are none for a card with neither (an older API, a placeholder) and never a guess", () => {
 		expect(cardGolds({ skills: [] }, skillsById)).toEqual([])
 		// A link to a skill the catalogue doesn't send (not on Global) is not read as anything.
 		expect(cardGolds({ skills: [link(99, "event")] }, skillsById)).toEqual([])

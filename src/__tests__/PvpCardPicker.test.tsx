@@ -76,6 +76,33 @@ describe("PvpCardPicker", () => {
 		expect(screen.getByRole("button", { name: "Groundwork" })).toHaveAttribute("aria-pressed", "true")
 	})
 
+	it("draws a tile's extra beside its button, with the reason under it, and hands the foot what is listed", () => {
+		const onChip = vi.fn()
+		const { onPick } = renderSupportPicker({
+			tileExtra: (id: number) => <button type="button" onClick={onChip}>{`Extra ${id}`}</button>,
+			blockReason: (id: number) => (id === 12 ? "Already in this deck" : null),
+			foot: (shown: number[]) => `Listed: ${shown.join(", ")}`,
+		} as object)
+		// A press on the extra is its own, on a blocked tile too.
+		fireEvent.click(screen.getByRole("button", { name: "Extra 10" }))
+		fireEvent.click(screen.getByRole("button", { name: "Extra 12" }))
+		expect(onChip).toHaveBeenCalledTimes(2)
+		expect(onPick).not.toHaveBeenCalled()
+		const blocked = screen.getByRole("button", { name: "Super Creek" })
+		expect(blocked).toBeDisabled()
+		expect(blocked).toHaveAccessibleDescription("Already in this deck")
+		fireEvent.click(screen.getByRole("button", { name: "Fine Motion" }))
+		expect(onPick).toHaveBeenCalledWith(10, undefined)
+		expect(screen.getByText("Listed: 10, 11, 12")).toBeInTheDocument()
+	})
+
+	it("keeps a tile whole inside its button when nothing is added to it", () => {
+		renderSupportPicker({ blockReason: (id: number) => (id === 12 ? "Already in this deck" : null) })
+		const blocked = screen.getByRole("button", { name: /Super Creek/ })
+		expect(within(blocked).getByText("Already in this deck")).toBeInTheDocument()
+		expect(blocked.parentElement?.children).toHaveLength(1)
+	})
+
 	it("treats a white's ○ and ◎ as one skill, and keeps its gold apart", () => {
 		// A green skill's family as the game files it. No card teaches the ◎,
 		// which is the version the guides recommend.

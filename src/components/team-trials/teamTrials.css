@@ -1408,16 +1408,17 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-deck li { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; }
 .g-deck li > small, .g-deck li:not(:has(> small))::after { font-size: 0.6875rem; font-weight: 800; color: var(--ink-2); }
 .g-deck li:not(:has(> small))::after { content: "\00a0"; }
-.g-deck__slot { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: none; }
+.g-deck__place { position: relative; width: 100%; }
+.g-deck__slot { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: none; }
 /* A chosen card's gold skills (the picker's .g-gold chips): laid over the foot of its art, inside the
-   frame, so a filled slot stays the size of an empty one. A Global card has one gold at most. A
-   deck tile is narrower than a picker tile, so the name may take a third line there ("Professor of
+   frame, so a filled slot stays the size of an empty one. Beside the slot's button, not in it: each is
+   a link. A deck tile is narrower than a picker tile, so a lone name may take a third line there ("Professor of
    Curvature" cut to "Professor of..." on two), and a word longer than the line breaks instead of
    being cut at the edge ("Overwhelming"). Over art the night tint (13%) needs the card colour
    under it to read, as it has in the picker. */
-.g-deck__slot > .g-golds { position: absolute; left: 4.5%; right: 4.5%; bottom: 4%; width: auto; margin: 0; }
-.g-deck__slot .g-gold { background: linear-gradient(var(--tt-gold-tint, #fff8e6), var(--tt-gold-tint, #fff8e6)), var(--tt-card, #fff); }
-.g-deck__slot .g-gold > span:last-child { -webkit-line-clamp: 3; overflow-wrap: anywhere; hyphens: auto; }
+.g-deck__place > .g-golds { position: absolute; left: 4.5%; right: 4.5%; bottom: 4%; width: auto; margin: 0; }
+.g-deck__place .g-gold { background: linear-gradient(var(--tt-gold-tint, #fff8e6), var(--tt-gold-tint, #fff8e6)), var(--tt-card, #fff); }
+.g-deck__place .g-golds:not([data-many]) .g-gold > span:last-child { -webkit-line-clamp: 3; overflow-wrap: anywhere; hyphens: auto; }
 .g-deck__slot:hover .card-frame, .g-deck__slot:focus-visible .card-frame { outline: 2px solid var(--tt-green, #5db60a); outline-offset: 1px; }
 /* An empty slot: the card's own 3:4, dashed like an empty portrait. */
 .g-deck__empty { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 2px dashed var(--tt-control, #b9b2cc); background: var(--tt-raised, #f6f4fa); color: var(--tt-muted, #a59dbd); }
@@ -1548,13 +1549,35 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-cards [role="dialog"] > header { background: var(--tt-green-deep, linear-gradient(180deg, #f2fbdd, #e4f6c0)); }
 .g-cards [role="dialog"] > header h2 { font-weight: 900; }
 /* A card's gold skills under its name (TrialsCardPicker, plan-3 item 5): the game's icon and the
-   name on a light gold tint with a gold edge, two lines at most. A row's tiles stretch to one
-   height, so a card with a gold line leaves no neighbour short. */
-.g-cards li > button { height: 100%; }
+   name on a light gold tint with a gold edge, two lines at most (a word wider than the line breaks,
+   "Unprecedented" in a narrow window, never cut at the edge). `relative` lifts it over the tile's
+   face (PvpCardPicker TILE_APART). A press opens the skill's popup. */
 .g-golds { display: flex; flex-direction: column; gap: 0.2rem; width: 100%; margin-top: 0.3rem; }
-.g-gold { display: flex; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.15rem 0.35rem 0.15rem 0.2rem; border: 1px solid var(--tt-gold, #f2c14a); border-radius: 8px; background: var(--tt-gold-tint, #fff8e6); color: var(--tt-gold-ink, #9a5a00); font-size: 10px; font-weight: 800; line-height: 1.15; text-align: left; }
+.g-gold { position: relative; display: flex; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.15rem 0.35rem 0.15rem 0.2rem; border: 1px solid var(--tt-gold, #f2c14a); border-radius: 8px; background: var(--tt-gold-tint, #fff8e6); color: var(--tt-gold-ink, #9a5a00); font-size: 10px; font-weight: 800; line-height: 1.15; text-align: left; }
 .g-gold img { width: 14px; height: 14px; flex: none; }
-.g-gold > span:last-child { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.g-gold > span:last-child { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+a.g-gold:hover { border-color: var(--tt-gold-ink, #9a5a00); }
+a.g-gold:focus-visible { outline: 2px solid var(--tt-green, #5db60a); outline-offset: 1px; z-index: 1; }
+/* Two to four golds (cards still to come): one list with hairlines between, a line each. Two take the
+   room of one that wraps. Three or four take the empty second line of the card's name above them too,
+   and four sit a little closer, so in the picker no tile grows, and in the deck they cover no more of
+   the art than they must. */
+.g-golds[data-many] { gap: 0; }
+.g-golds[data-many] .g-gold { padding: 0 0.25rem 0 0.15rem; height: 14px; border-radius: 0; font-size: 9.5px; line-height: 1; }
+.g-golds[data-many] .g-gold + .g-gold { margin-top: -1px; }
+.g-golds[data-many] .g-gold:first-child { border-radius: 6px 6px 0 0; }
+.g-golds[data-many] .g-gold:last-child { border-radius: 0 0 6px 6px; }
+.g-golds[data-many] .g-gold:hover { z-index: 1; }
+.g-golds[data-many] .g-gold img { width: 11px; height: 11px; }
+.g-golds[data-many] .g-gold > span:last-child { display: block; line-height: 12px; white-space: nowrap; text-overflow: ellipsis; }
+/* A skill the game files give no icon: its name still starts where the others do. */
+.g-golds[data-many]:has(img) .g-gold:not(:has(img)) { padding-left: calc(0.4rem + 11px); }
+.g-golds[data-many="4"] .g-gold { height: 13px; }
+.g-cards .g-golds[data-many="4"] { margin-top: 0.15rem; }
+.g-cards li:has(> .g-golds[data-many]:not([data-many="2"])) > button > span:last-child { min-height: 0; }
+/* UmaTL's credit: under the deck, and in the picker's foot. */
+.g-golds-credit { font-size: 11px; font-weight: 700; color: var(--tt-muted, #a37650); }
+.g-golds-credit a { color: inherit; text-decoration: underline; }
 
 /* iPhone Safari zooms the page in when a text field or dropdown whose text is under 16px is tapped,
    and leaves it zoomed after (a tester, 2026-12-18: the page zoomed in on a phone). So on a

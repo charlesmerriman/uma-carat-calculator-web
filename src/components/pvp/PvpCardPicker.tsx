@@ -30,7 +30,7 @@
  * left, and they never empty the uma grid.
  */
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { useLocation } from "react-router-dom"
 import { Check, Search, Trash2, X } from "lucide-react"
@@ -139,11 +139,19 @@ type PvpCardPickerProps = {
 	/** A note on a pickable tile, such as "Out 2026/11/5, during this event". */
 	noteFor?: (id: number) => string | null
 	/**
-	 * More under a tile's name: Team Trials shows a card's gold skills
-	 * (PlannedRunnerColumn's PlanKit). Inside the tile's button, so phrasing
-	 * content only (spans and images, no links). Null draws nothing.
+	 * More under a tile's name: Team Trials shows a card's gold skills, each a
+	 * link that opens the skill's popup (TrialsCardPicker's CardGolds). Drawn
+	 * BESIDE the tile's button, never in it, so it may hold links and buttons,
+	 * and a press on one never picks the tile; give each `position: relative`,
+	 * or the tile's face covers it. A blocked tile's stays live. Null draws
+	 * nothing. The list's scroll box is marked `data-picker-list`, for an extra
+	 * that builds something only near the screen. Passing this prop at all moves
+	 * every tile's note and reason out of the button too, so they stay under
+	 * the extra (TILE_APART below).
 	 */
 	tileExtra?: (id: number) => ReactNode
+	/** A line pinned under the grid, given the ids the filters leave: Team Trials credits UmaTL there. Null draws nothing. */
+	foot?: (shown: number[]) => ReactNode
 	selectedId: number | null
 	/**
 	 * `style`: the section the tile was picked from, when the place has no
@@ -187,6 +195,27 @@ type PvpCardPickerProps = {
 	onClose: () => void
 } & ({ pool: "uma"; items: CatalogueUma[] } | { pool: "support"; items: CatalogueSupportCard[] })
 
+/**
+ * A tile's face (border, tint, the guide's ring). By default it is the
+ * button's own box. With a `tileExtra` the button holds only the art and the
+ * name, and its face is its ::before, stretched over the whole <li>: the face,
+ * its hover and its press still cover the tile, while the extra sits on it as
+ * the button's sibling. The <li> then takes the button's padding and border
+ * (7px), so a tile is the same size either way.
+ */
+const TILE = {
+	base: "rounded-lg border p-1.5",
+	selected: "border-brand bg-brand/10",
+	idle: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700",
+	recommended: "ring-2 ring-recommended",
+}
+const TILE_APART = {
+	base: "before:absolute before:inset-0 before:-z-10 before:rounded-lg before:border before:transition before:content-['']",
+	selected: "before:border-brand before:bg-brand/10",
+	idle: "before:border-gray-600 before:bg-gray-700/50 hover:before:border-gray-500 hover:before:bg-gray-700",
+	recommended: "before:ring-2 before:ring-recommended",
+}
+
 function toItems(props: PvpCardPickerProps): PickerItem[] {
 	if (props.pool === "uma") {
 		return props.items.map((uma) => ({
@@ -223,8 +252,10 @@ function toItems(props: PvpCardPickerProps): PickerItem[] {
 }
 
 export function PvpCardPicker(props: PvpCardPickerProps) {
-	const { title, skillsById, event, style, recommended, recommendedByStyle, blockReason, noteFor, tileExtra, selectedId, onPick, onRemove, onClose, pool, initialSearch, tabs, owned, place, pageLinks = false, skin } = props
+	const { title, skillsById, event, style, recommended, recommendedByStyle, blockReason, noteFor, tileExtra, foot, selectedId, onPick, onRemove, onClose, pool, initialSearch, tabs, owned, place, pageLinks = false, skin } = props
 	const [search, setSearch] = useState(initialSearch ?? "")
+	// Names each tile's reason or note for its button, when they sit beside it (TILE_APART).
+	const noteIds = useId()
 	// The person's favorite umas get the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
 	// Each tile's Encyclopedia page (early access; none for a placeholder card).
@@ -348,11 +379,26 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 		// it: FramedCard's diamonds along the bottom (the team,
 		// 2026-11-25: a text badge top right hid the type icon).
 		const limitBreak = item.card ? (owned?.limitBreaks.get(item.id) ?? null) : null
+		const apart = tileExtra !== undefined
+		const face = apart ? TILE_APART : TILE
+		const saysMore = apart && (reason ?? note) !== null
+		const more = (
+			<>
+				{reason && <span className="mt-0.5 text-[10px] leading-tight text-gray-400">{reason}</span>}
+				{note && (
+					<span className="mt-1 rounded bg-brand/15 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-brand" title={note}>
+						{note}
+					</span>
+				)}
+			</>
+		)
 		return (
-			<li key={group ? `${group}-${item.id}` : item.id} className="relative min-w-0">
+			// `isolate` keeps the stretched face (z -10) inside its own tile.
+			<li key={group ? `${group}-${item.id}` : item.id} className={`relative min-w-0 ${apart ? "isolate flex flex-col items-center p-[7px]" : ""}`}>
 				<button
 					type="button"
 					disabled={reason !== null}
+					aria-describedby={saysMore ? `${noteIds}-${item.id}` : undefined}
 					aria-pressed={isSelected}
 					title={reason ?? (isRecommended ? `${item.name}: ${RECOMMENDED_LABEL.toLowerCase()}` : item.name)}
 					onClick={() => onPick(item.id, group)}
@@ -361,11 +407,9 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 					// 2026-11-25). A ring, so the tile keeps its size and the
 					// book button's 7px inset (below) still lands on the art;
 					// gold, so it reads apart from a selected tile's green border.
-					className={`flex w-full min-w-0 flex-col items-center rounded-lg border p-1.5 text-center transition disabled:cursor-not-allowed disabled:opacity-40 ${
-						isSelected
-							? "border-brand bg-brand/10"
-							: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
-					} ${isRecommended ? "ring-2 ring-recommended" : ""}`}
+					className={`flex w-full min-w-0 flex-col items-center text-center transition disabled:cursor-not-allowed disabled:opacity-40 ${face.base} ${
+						isSelected ? face.selected : face.idle
+					} ${isRecommended ? face.recommended : ""}`}
 				>
 					{isRecommended && <span className="sr-only">{RECOMMENDED_LABEL}</span>}
 					<span className="relative block w-full">
@@ -393,7 +437,6 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 						)}
 					</span>
 					<span className="mt-1 line-clamp-2 min-h-8 text-xs font-medium leading-tight text-gray-100">{item.name}</span>
-					{tileExtra?.(item.id)}
 					{item.apt && aptitudes.length > 0 && (
 						<span className="mt-1 flex gap-1" aria-label="Aptitudes for this race">
 							{aptitudes.map((aptitude) => (
@@ -407,13 +450,15 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 							))}
 						</span>
 					)}
-					{reason && <span className="mt-0.5 text-[10px] leading-tight text-gray-400">{reason}</span>}
-					{note && (
-						<span className="mt-1 rounded bg-brand/15 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-brand" title={note}>
-							{note}
-						</span>
-					)}
+					{!apart && more}
 				</button>
+				{tileExtra?.(item.id)}
+				{/* `relative` puts it over the face; it lets the pointer through, so a press on it is still the tile's. */}
+				{saysMore && (
+					<span id={`${noteIds}-${item.id}`} className="pointer-events-none relative flex flex-col items-center text-center">
+						{more}
+					</span>
+				)}
 				{/* The tile's Encyclopedia page, on the art's bottom-right
 				    corner, the one corner the art leaves free (the owned tick
 				    and the card's type icon are top right, the limit-break
@@ -438,6 +483,8 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 			</li>
 		)
 	}
+
+	const footLine = foot?.(shown.map((item) => item.id))
 
 	return createPortal(
 		<div
@@ -601,7 +648,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 					</div>
 				)}
 
-				<div className="min-h-0 overflow-y-auto p-4">
+				<div data-picker-list="" className="min-h-0 overflow-y-auto p-4">
 					{shown.length === 0 ? (
 						<p className="py-12 text-center text-sm text-gray-400">
 							{/* A rarity and a type can empty the grid with nothing typed. */}
@@ -630,6 +677,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 						</ul>
 					)}
 				</div>
+				{footLine && <div className="border-t border-gray-700 px-4 py-1.5 text-[11px] text-gray-400">{footLine}</div>}
 			</section>
 		</div>,
 		document.body

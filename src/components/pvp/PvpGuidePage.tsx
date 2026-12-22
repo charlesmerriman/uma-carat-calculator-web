@@ -442,7 +442,6 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 				events={choices}
 				event={event}
 				index={index}
-				now={now}
 				showPast={showPast}
 				hasPast={hasPast}
 				onTogglePast={() => setShowPastChoice(!showPast)}
@@ -757,12 +756,11 @@ function optionLabel(event: RaceEvent): string {
  * full words as its name. Anyone else gets no header and no tabs, and the
  * band as it was before them.
  */
-function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
+function ControlBand({ ref, events, event, index, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
 	ref: Ref<HTMLDivElement>
 	events: RaceEvent[]
 	event: RaceEvent | null
 	index: number
-	now: Date
 	showPast: boolean
 	hasPast: boolean
 	onTogglePast: () => void
@@ -774,8 +772,6 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 	// A step button in the tighter layout: a square arrow under `xl`.
 	const step = withTabs ? "max-xl:w-10.5 max-xl:min-w-[1.875rem] max-xl:shrink-[99] max-xl:px-0" : "md:max-lg:min-w-0"
 	const stepWord = withTabs ? "max-xl:sr-only" : "md:max-lg:sr-only"
-	const upcoming = events.filter((candidate) => !hasEnded(candidate, now))
-	const past = events.filter((candidate) => hasEnded(candidate, now))
 	const option = (candidate: RaceEvent) => {
 		const value = formatPvpEvent(refForRaceEvent(candidate))
 		return (
@@ -839,8 +835,10 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 							onSelect(events.find((candidate) => formatPvpEvent(refForRaceEvent(candidate)) === change.target.value))
 						}
 					>
-						{upcoming.length > 0 && <optgroup label="Upcoming">{upcoming.map(option)}</optgroup>}
-						{past.length > 0 && <optgroup label="Past">{past.map(option)}</optgroup>}
+						{/* One list, oldest first, the order Previous and Next step through.
+						    Past events were a group of their own at the end (a tester,
+						    2026-12-22). */}
+						{events.map(option)}
 					</select>
 					<button
 						type="button"

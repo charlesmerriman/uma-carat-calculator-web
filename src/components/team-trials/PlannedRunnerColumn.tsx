@@ -35,7 +35,7 @@ import { ownedForPicker } from "../../utils/roster"
 import { TARGET_SCORE_MAX, plannedLetters, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { useTeamTrialsSparks } from "../../services/teamTrialsQueries"
 import { BORROW_SLOT, DECK_SLOTS, inheritedStars, withCard, withParent, withParentSparks } from "../../utils/teamTrialsPlans"
-import { cardGolds } from "../../utils/teamTrialsCards"
+import { cardGolds, goldsNeedCredit } from "../../utils/teamTrialsCards"
 import { lineageParent, parentLegacy, pinkAptitude, planStartLetters, type Lineage } from "../../utils/teamTrialsLetters"
 import { typedSparks, type SparkBook } from "../../utils/typedSparks"
 import { TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
@@ -48,7 +48,7 @@ import { LaneNote, NoteRow } from "./NoteBox"
 import { PlanAffinity } from "./PlanAffinity"
 import { RoundPortrait } from "./RoundPortrait"
 import { SparkWindow } from "./SparkWindow"
-import { CardGolds, TrialsCardPicker } from "./TrialsCardPicker"
+import { CardGolds, GoldsCredit, TrialsCardPicker } from "./TrialsCardPicker"
 import { ParentPicker } from "./TrialsPicker"
 import { PUT_IN_SLOT } from "./PutInSlotWindow"
 
@@ -192,8 +192,9 @@ type KitWindow = { kind: "card"; slot: number } | { kind: "parent"; position: 1 
  * A plan's deck and parents, editable (PR 5.5): six card slots (the sixth
  * borrowed), each opening the card picker (TrialsCardPicker: the team
  * builder's in the game's skin, with each card's gold skills); a chosen
- * card carries its gold skills too, the picker's chips laid over the foot of
- * its art so the tile stays one size (a Global card has one gold at most);
+ * card carries its gold skills too (up to four), the picker's chips laid over
+ * the foot of its art so the tile stays one size, each opening the skill's
+ * popup; a name of UmaTL's is credited once, under the deck;
  * two parents, each the card a veteran's parent is drawn as (ParentPlace; the
  * team, 2026-12-21: a plan's parents read like a veteran's), opening the
  * parent window; on a borrowed parent (no veteran linked) the sparks the
@@ -237,6 +238,12 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 	const byGameId = useMemo(() => gameIdIndex({ umas: [...book.umasById.values()], support_cards: [] }), [book.umasById])
 	const oshiIds = useOshiIds()
 	const cardAt = (slot: number) => plan.cards.find((card) => card.slot === slot)?.support_card ?? null
+	// Each slot's card and its gold skills, once: the tiles draw them and the credit reads them.
+	const deck = DECK_SLOTS.map((slot) => {
+		const id = cardAt(slot)
+		const card = id != null ? cards.byId.get(id) : undefined
+		return { slot, card, golds: card ? cardGolds(card, skillsById) : [] }
+	})
 	const slotName = (slot: number) => (slot === BORROW_SLOT ? "Borrowed card" : `Card ${slot}`)
 	const edit = (change: PlanEdit) => {
 		onEdit(change)
@@ -250,38 +257,32 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 					<h3 className="g-sub">Deck</h3>
 					{/* Six card-sized slots, three to a row, empty or not: one size whatever is in it (the team, 2026-12-19). */}
 					<ul className="g-deck">
-						{DECK_SLOTS.map((slot) => {
-							const id = cardAt(slot)
-							const card = id != null ? cards.byId.get(id) : undefined
-							// The picker's gold chips, over the card's art: none for a card not on Global (the catalogue sends it no skill links).
-							const golds = card ? cardGolds(card, skillsById) : []
-							// The button's label replaces its contents for a screen reader, so the golds are named in it too.
-							const goldsLabel = golds.length > 0 ? `. Gold skill${golds.length > 1 ? "s" : ""}: ${golds.map((each) => each.name).join(", ")}` : ""
-							return (
-								<li key={slot}>
+						{deck.map(({ slot, card, golds }) => (
+							<li key={slot}>
+								{/* The chips lie over the button, not in it: each is a link of its own, which a screen reader reads after the card. */}
+								<div className="g-deck__place">
 									<button
 										type="button"
 										className="g-deck__slot"
-										aria-label={card ? `${slotName(slot)}: ${card.name}${card.title ? ` (${card.title})` : ""}${goldsLabel}` : `Add ${slotName(slot).toLowerCase()}`}
+										aria-label={card ? `${slotName(slot)}: ${card.name}${card.title ? ` (${card.title})` : ""}` : `Add ${slotName(slot).toLowerCase()}`}
 										title={card ? card.name : undefined}
 										onClick={() => setOpen({ kind: "card", slot })}
 									>
 										{card ? (
-											<>
-												<FramedCard card={card} className="w-full" />
-												<CardGolds golds={golds} />
-											</>
+											<FramedCard card={card} className="w-full" />
 										) : (
 											<span className="g-deck__empty">
 												<Plus aria-hidden="true" />
 											</span>
 										)}
 									</button>
-									{slot === BORROW_SLOT && <small>Borrowed</small>}
-								</li>
-							)
-						})}
+									<CardGolds golds={golds} />
+								</div>
+								{slot === BORROW_SLOT && <small>Borrowed</small>}
+							</li>
+						))}
 					</ul>
+					{deck.some(({ golds }) => goldsNeedCredit(golds)) && <GoldsCredit />}
 				</>
 			}
 			parents={
