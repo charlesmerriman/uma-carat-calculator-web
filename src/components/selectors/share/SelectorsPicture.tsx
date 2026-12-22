@@ -1,4 +1,6 @@
 import { useMemo } from "react"
+import cardGlow from "../../../assets/ssr-glow-card.webp"
+import umaGlow from "../../../assets/ssr-glow-uma.webp"
 import type { PlannedCampaign, PlannedProduct, SelectorPlan } from "../../../hooks/useSelectorPlanner"
 import { buildEligibleCardCatalogue } from "../../../hooks/useEligibleCardCatalogue"
 import type { CardPool, EligibleCard } from "../../../hooks/useEligibleCardCatalogue"
@@ -224,7 +226,7 @@ function CampaignEntry({ entry: { campaign, stepUps }, pickOf, catalogue, showDo
 /**
  * The ten cards picked for one Select Step-Up, small and unnamed: the names are
  * on the page, and ten of them would not fit. The one step 5 guarantees is named,
- * as the page's own row does.
+ * as the page's own row does, and wears the game's glow for an SSR pull.
  */
 function StepUpPicks({ stepUp, picks, catalogue }: { stepUp: BannerStepUp; picks: UserStepUpSelection[]; catalogue: Catalogue }) {
 	const oshiIds = useOshiIds()
@@ -238,18 +240,44 @@ function StepUpPicks({ stepUp, picks, catalogue }: { stepUp: BannerStepUp; picks
 				<span className="font-semibold text-gray-100">{stepUp.name}</span>
 				{guaranteedName && <span className="min-w-0 truncate">Guaranteed: {guaranteedName}</span>}
 			</p>
-			<div className="mt-2 flex gap-2">
+			{/* `isolate`: the glow goes behind every card of the row, its neighbours too. */}
+			<div className="isolate mt-2 flex gap-2">
 				{picks.map((pick) => {
 					const card = cards.get(pick.uma ?? pick.support ?? -1)
 					if (!card) return null
-					return card.portrait ? (
-						<FramedUma key={pick.slot} src={card.portrait} layers={card.portrait_layers} oshi={oshiIds.has(card.value)} className="h-14" />
-					) : (
-						card.frame && <FramedCard key={pick.slot} card={card.frame} className="w-14" />
+					return (
+						<div key={pick.slot} className="relative shrink-0">
+							{pick === guaranteed && <Glow uma={card.portrait != null} />}
+							{card.portrait ? (
+								<FramedUma src={card.portrait} layers={card.portrait_layers} oshi={oshiIds.has(card.value)} className="h-14" />
+							) : (
+								card.frame && <FramedCard card={card.frame} className="w-14" />
+							)}
+						</div>
 					)
 				})}
 			</div>
 		</div>
+	)
+}
+
+/**
+ * The game's glow behind an SSR pull. The card's edge sits on the brightest line
+ * of its band, 15px in from each side of the 135 by 171 picture. The uma's band
+ * is thinner and paler, so her edge sits just inside that line (13px in, of
+ * 125): on it, the glow all but vanished on a light theme. The insets below are
+ * those as a share of the art inside them (105 by 141, 99 square).
+ */
+function Glow({ uma }: { uma: boolean }) {
+	return (
+		<img
+			src={uma ? umaGlow : cardGlow}
+			alt=""
+			aria-hidden="true"
+			className={`absolute -z-10 max-w-none ${
+				uma ? "top-[-13.13%] left-[-13.13%] h-[126.26%] w-[126.26%]" : "top-[-10.64%] left-[-14.29%] h-[121.28%] w-[128.57%]"
+			}`}
+		/>
 	)
 }
 

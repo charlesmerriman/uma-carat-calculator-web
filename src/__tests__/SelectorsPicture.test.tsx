@@ -137,19 +137,21 @@ describe('SelectorsPicture', () => {
     expect(picture.getByText(/^Brings/)).toHaveTextContent('Brings 15,000 paid carats')
   })
 
-  it("draws a step-up's picked cards, and names the guaranteed one", async () => {
+  it("draws a step-up's picked cards, and names and lights the guaranteed one", async () => {
     purchases = []
     stepUps = [
       { id: 1, name: 'SSR Select Step-Up', card_type: 'support', anniversary_event: 3, jp_cutoff_date: null },
       { id: 2, name: 'Untouched Step-Up', card_type: 'support', anniversary_event: 1, jp_cutoff_date: null },
     ] as unknown as BannerStepUp[]
     selections = [7, 8].map((support, at) => ({ banner_step_up: 1, uma: null, support, slot: at + 1, is_target: at === 1 }))
-    const picture = within(await openPicture())
+    const node = await openPicture()
+    const picture = within(node)
 
     // Picks alone make a campaign; a step-up left on its default ten does not.
     expect(picture.getAllByRole('heading', { level: 3, hidden: true }).map((heading) => heading.textContent)).toEqual(['Third Fest'])
     expect(picture.getByText('SSR Select Step-Up')).toBeInTheDocument()
     expect(picture.getByText('Guaranteed: Too New')).toBeInTheDocument()
+    expect(node.querySelectorAll('img[src*="ssr-glow-card"]')).toHaveLength(1)
   })
 
   it('shows dollar totals only when asked to', async () => {

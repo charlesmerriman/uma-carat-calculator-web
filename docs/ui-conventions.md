@@ -4322,7 +4322,8 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   the fullest row fills it), then one card per campaign that has anything planned, in date
   order. A campaign's selectors are on ONE row (the art in its own frame with no box round it,
   the price tag top left through `formatTicketPrice`, the name under it), then the ten cards
-  picked for each step-up (never the default ten, which nobody chose), its packs as a line of
+  picked for each step-up (never the default ten, which nobody chose; the guaranteed one wears
+  the game's SSR glow, `assets/ssr-glow-*.webp`), its packs as a line of
   text, and the carats it brings. The whole plan's carats are one line under the title, left out
   when there is only one campaign. Every total is `useSelectorPlanner`'s, and a pick is
   judged by the selector's own cutoff as the page's tile does, so the two can't disagree. "Show
