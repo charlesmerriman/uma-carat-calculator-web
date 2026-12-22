@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SiteContentContext } from "../services/SiteContentContext"
 import { buildSiteContentValue } from "../services/siteContent"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
-import type { RaceEvent } from "../types"
+import type { RaceEvent, Scenario } from "../types"
 import type { PvpGuide } from "../types/pvpGuide"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { instantFrames, scrollHeaderTo } from "../test/screenScroll"
@@ -95,12 +95,14 @@ const GUIDE: PvpGuide = {
 }
 
 let events: RaceEvent[] = []
+let scenarios: Scenario[] = []
 const fetchMock = vi.fn()
 
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorData: () => ({
 		championsMeetingData: events,
 		leagueOfHeroesData: [],
+		scenarioData: scenarios,
 		umaBannerData: [],
 		supportBannerData: [],
 		calculationConstants: DEFAULT_CONSTANTS,
@@ -212,6 +214,7 @@ const guideCalls = () => fetchMock.mock.calls.map(([url]) => String(url)).filter
 
 beforeEach(() => {
 	events = [OLD, NEXT, LATER]
+	scenarios = []
 	// The page remembers where the tab left it (services/pvpPageMemory.ts);
 	// without this, one test's last address would open the next test's page.
 	sessionStorage.clear()
@@ -442,6 +445,21 @@ describe("PvpGuidePage", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Show past events" }))
 		expect(values().indexOf("cm-5")).toBeLessThan(values().indexOf("cm-10"))
 		expect(select.querySelector("optgroup")).toBeNull()
+	})
+
+	it("heads each run of events with the scenario running then, without changing the order", () => {
+		const make = (id: number, name: string, start_date: string): Scenario =>
+			({ id, name, image: null, banner_timeline: id, start_date, is_predicted: false, applied_offset_days: 0 })
+		respond(404)
+		// Listed newest first, as nothing promises the payload's order.
+		scenarios = [make(2, "Grand Masters", "2099-01-01T00:00:00Z"), make(1, "Trackblazer", "2019-01-01T00:00:00Z")]
+		renderPage("/app/pvp?event=cm-10")
+		fireEvent.click(screen.getByRole("button", { name: "Show past events" }))
+		const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Event" })
+		const groups = [...select.querySelectorAll("optgroup")]
+		expect(groups.map((group) => group.label)).toEqual(["Trackblazer", "Grand Masters"])
+		expect(groups[0].querySelector('option[value="cm-5"]')).not.toBeNull()
+		expect([...select.options].map((option) => option.value)).toEqual(["cm-5", "cm-10", "cm-11"])
 	})
 
 	it("labels every event by its name and date, with no star", () => {
