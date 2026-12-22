@@ -53,6 +53,14 @@ export const APTITUDE_GROUPS: Array<{ label: string; keys: Array<{ key: Aptitude
 ]
 const APTITUDE_KEYS = APTITUDE_GROUPS.flatMap((group) => group.keys.map((entry) => entry.key))
 
+/**
+ * Whether her stats, aptitudes and skills are the game's, so they can't be
+ * edited here: she came from the export file or from a Partner ID.
+ */
+export function hasGameNumbers(veteran: Pick<TrainedUma, "source">): boolean {
+	return veteran.source === "import" || veteran.source === "lookup"
+}
+
 /** A unique skill (game rarity 3 to 5) levels up with the uma's stars; others are level 1. */
 export function isUniqueSkill(skill: Pick<CatalogueSkill, "rarity">): boolean {
 	return skill.rarity >= 3 && skill.rarity <= 5

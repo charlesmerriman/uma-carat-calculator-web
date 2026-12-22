@@ -15,7 +15,7 @@
  * API's own refusal comes back as `error`.
  */
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Loader2, Search, X } from "lucide-react"
 import { FramedUma } from "../FramedUma"
 import { PvpCardPicker } from "../pvp/PvpCardPicker"
@@ -48,8 +48,10 @@ const INPUT =
 const LABEL = "flex flex-col gap-1 text-xs font-medium text-gray-400"
 const PROBLEM = "text-[11px] text-highlight"
 
-export function VeteranForm({ title, initial, fromGame, index, oshiIds, saving, error, onSave, onCancel }: {
+export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, saving, error, onSave, onCancel }: {
 	title: string
+	/** Drawn under the title, above the fields: the Partner ID box when adding. */
+	lead?: ReactNode
 	initial: VeteranDraft
 	/** A veteran read from the game: only its label and note may change. */
 	fromGame: boolean
@@ -80,9 +82,10 @@ export function VeteranForm({ title, initial, fromGame, index, oshiIds, saving, 
 	return (
 		<section className="card-panel flex flex-col gap-4 p-4" aria-label={title}>
 			<h3 className="text-sm font-semibold text-gray-100">{title}</h3>
+			{lead}
 			{fromGame && (
 				<p className="text-xs text-gray-400">
-					This one came from your game, so its stats and skills stay as the game has them. You can change its{" "}
+					This one came from the game, so its stats and skills stay as the game has them. You can change its{" "}
 					{draft.note !== undefined ? "label and note" : "label"}.
 				</p>
 			)}

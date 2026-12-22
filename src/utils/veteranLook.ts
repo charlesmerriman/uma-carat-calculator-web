@@ -6,6 +6,7 @@
  */
 
 import { formatDate } from "./dateFormat"
+import { hasGameNumbers } from "./trainedUmas"
 import type { StatKey, TrainedUma } from "../types/trainedUma"
 
 /** Each stat's hue (index.css :root): a bar or an edge, never text. */
@@ -65,8 +66,13 @@ export interface VeteranFlag {
 const BORROWED_TITLE = "Another player's veteran you had on loan in the game."
 const MISSING_TITLE = "Kept because a CM run you logged used her."
 
+/** A veteran added by Partner ID. Whose she is is never stored, so nothing more to say. */
+const PARTNER_ID: VeteranFlag = { tone: "plain", text: "Partner ID" }
+
 /** The one flag a tile has room for, the most telling first; none for an ordinary game veteran. */
 export function tileFlag(veteran: TrainedUma): VeteranFlag | null {
+	// Before "Borrowed", which means a rental in the player's own game.
+	if (veteran.source === "lookup") return PARTNER_ID
 	if (veteran.is_borrowed) return { tone: "borrowed", text: "Borrowed", title: BORROWED_TITLE }
 	if (veteran.missing_from_import) return { tone: "missing", text: "Not in your latest import", title: MISSING_TITLE }
 	if (veteran.source === "manual") return { tone: "plain", text: "By hand" }
@@ -75,7 +81,8 @@ export function tileFlag(veteran: TrainedUma): VeteranFlag | null {
 
 /** Every flag her card shows, in words. */
 export function cardFlags(veteran: TrainedUma): VeteranFlag[] {
-	const flags: VeteranFlag[] = [{ tone: "plain", text: veteran.source === "import" ? "From the game" : "Entered by hand" }]
+	if (veteran.source === "lookup") return [PARTNER_ID]
+	const flags: VeteranFlag[] = [{ tone: "plain", text: hasGameNumbers(veteran) ? "From the game" : "Entered by hand" }]
 	if (veteran.is_borrowed) flags.push({ tone: "borrowed", text: "Borrowed: another player's veteran", title: BORROWED_TITLE })
 	if (veteran.missing_from_import) {
 		flags.push({ tone: "missing", text: "Not in your latest import, kept for a CM run you logged", title: MISSING_TITLE })

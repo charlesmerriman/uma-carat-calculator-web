@@ -31,10 +31,15 @@ export interface VeteranInput extends Record<StatKey, number> {
 export interface TrainedUma extends VeteranInput {
 	id: number
 	rank_score: number | null
-	/** The game's grade number for that score (utils/veteranGrade.ts reads it); import only. */
+	/** The game's grade number for that score (utils/veteranGrade.ts reads it); null for a hand entry. */
 	rank_grade: number | null
-	/** "import": read from the game's export, numbers fixed. "manual": typed in. */
-	source: "import" | "manual"
+	/**
+	 * "import": read from the game's export. "lookup": found by Partner ID, the
+	 * player's own or a friend's. "manual": typed in. The first two carry the
+	 * game's numbers, which stay fixed: ask utils/trainedUmas.ts hasGameNumbers,
+	 * never `source === "import"`, unless "came from the file" is what you mean.
+	 */
+	source: "import" | "lookup" | "manual"
 	import_key: number | null
 	/** Kept by a re-import only because a logged CM run links it. */
 	missing_from_import: boolean
