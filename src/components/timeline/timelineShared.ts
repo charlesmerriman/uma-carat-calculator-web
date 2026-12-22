@@ -19,8 +19,10 @@ import type {
 	AttachedAnniversaryEvent,
 	BannerCategory,
 	BannerTimelineForViewing,
+	LegendRaceEvent,
 	RaceEvent,
 	Scenario,
+	StoryEvent,
 	TimelineEvent,
 } from "../../types"
 import { nameMatches } from "../../utils/searchText"
@@ -89,7 +91,7 @@ export function getCountdownState(startDate: string, endDate: string, today: Dat
  * Display names for the banner categories, in the order the filter offers them.
  *
  * One source of truth because the same words appear twice — on the chip in a
- * timeline section and in the category filter's dropdown — and a reader
+ * timeline section and in the filter's menu — and a reader
  * filtering for "Golden Week Revival" has to see that exact phrase on the cards
  * that come back.
  *
@@ -208,6 +210,9 @@ export type TimelineRow =
 	| { kind: "banner_window"; group: BannerWindowGroup }
 	| { kind: "marker"; marker: TimelineMarker }
 	| { kind: "marker_pair"; scenario: TimelineMarker; anniversary: TimelineMarker }
+	// Events whose banner card the filter took away (timelineFilter.ts,
+	// eventRowsWithoutBanners). With the card there they hang beneath it.
+	| { kind: "events"; startDate: string; storyEvents: StoryEvent[]; legendRaceEvents: LegendRaceEvent[] }
 
 /**
  * A scenario launch or a campaign opening, rendered as its own card in the
@@ -273,6 +278,7 @@ export function timelineRowKey(row: TimelineRow): string {
 		// must not share a key).
 		return `${row.scenario.key}+${row.anniversary.key}`
 	}
+	if (row.kind === "events") return `ev-${row.startDate}`
 	return `win-${row.group.start_date}`
 }
 
@@ -759,7 +765,8 @@ export function timelineRowStartDate(row: TimelineRow): string {
 	return row.kind === "race" ? row.event.start_date
 		: row.kind === "banner_window" ? row.group.start_date
 			: row.kind === "marker" ? row.marker.startDate
-				: row.scenario.startDate
+				: row.kind === "events" ? row.startDate
+					: row.scenario.startDate
 }
 
 /**

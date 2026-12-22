@@ -266,6 +266,7 @@ let scenarios: Scenario[] = []
 let campaigns: AnniversaryEvent[] = []
 let legendRaces: DailyLegendRaceRelease[] = []
 let storyEvents: StoryEvent[] = []
+let optionalStoryEvents: StoryEvent[] = []
 let legendRaceEvents: LegendRaceEvent[] = []
 
 /** A dated scenario, which is all a marker needs from one. */
@@ -327,6 +328,7 @@ vi.mock('../services/CalculatorContext', () => ({
     anniversaryEventData: campaigns,
     dailyLegendRaceData: legendRaces,
     storyEventData: storyEvents,
+    optionalStoryEventData: optionalStoryEvents,
     legendRaceEventData: legendRaceEvents,
   }),
 }))
@@ -345,6 +347,33 @@ function renderTimeline(initialUrl = '/app/timeline') {
       <Timeline />
     </MemoryRouter>
   )
+}
+
+const FILTER_KEY = 'uma-planner-timeline-filter'
+
+/** The bar's Filter button; its menu stays open while boxes are ticked. */
+const filterButton = () => screen.queryByRole('button', { name: /^filter events/i })
+
+function openFilter(): void {
+  const button = filterButton()
+  expect(button, 'no Filter button').not.toBeNull()
+  if (button!.getAttribute('aria-expanded') !== 'true') fireEvent.click(button!)
+}
+
+/** A box in the open menu, by its label. */
+const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement
+const boxLabels = () => screen.getAllByRole('checkbox').map((input) => input.closest('label')!.textContent)
+
+function tick(...names: string[]): void {
+  openFilter()
+  for (const name of names) fireEvent.click(box(name))
+}
+
+/** Clear every kind, then tick these: what the old one-of-many dropdown did. */
+function showJust(...names: string[]): void {
+  openFilter()
+  for (const button of screen.getAllByRole('button', { name: /: None$/ })) fireEvent.click(button)
+  tick(...names)
 }
 
 /** One per rendered event card. */
@@ -379,6 +408,7 @@ afterEach(() => {
   campaigns = []
   legendRaces = []
   storyEvents = []
+  optionalStoryEvents = []
   legendRaceEvents = []
 })
 
@@ -623,7 +653,7 @@ describe('Timeline keeps its place when a filter is lifted', () => {
     expect(screen.getByText(/2099\/1\/13 through/)).toBeInTheDocument()
   })
 
-  it('holds the row when a category filter is lifted back to all events', () => {
+  it('holds the row when a box is ticked back on', () => {
     // Every fifth window a rerun, so the filter is offered at all and the
     // matches are scattered through the full list rather than bunched at one
     // end: Windows 05, 10, 15, 20 and 25, at rows 4, 9, 14, 19 and 24.
@@ -632,12 +662,11 @@ describe('Timeline keeps its place when a filter is lifted', () => {
     )
     renderTimeline()
 
-    const filter = screen.getByLabelText('Filter events')
-    fireEvent.change(filter, { target: { value: 'rerun' } })
+    showJust('Rerun')
     expect(cardCount()).toBe(5)
 
     scrollListTo(3) // Window 20, row 19 of the unfiltered list
-    fireEvent.change(filter, { target: { value: 'all' } })
+    tick('Standard')
 
     expect(screen.getByText(/2099\/1\/20 through/)).toBeInTheDocument()
     expect(cardCount()).toBe(TOTAL_EVENTS)
@@ -651,16 +680,16 @@ describe('Timeline keeps its place when a filter is lifted', () => {
     const reset = () => screen.queryByRole('button', { name: 'Reset filters' })
     expect(reset()).toBeNull()
 
-    const filter = screen.getByLabelText('Filter events') as HTMLSelectElement
-    fireEvent.change(filter, { target: { value: 'rerun' } })
+    showJust('Rerun')
     fireEvent.change(search(), { target: { value: 'Window 1' } })
     expect(cardCount()).toBe(2) // Windows 10 and 15
     expect(reset()).not.toBeNull()
 
     fireEvent.click(reset()!)
     expect((search() as HTMLInputElement).value).toBe('')
-    expect(filter.value).toBe('all')
-    expect(sessionStorage.getItem('uma-planner-timeline-filter')).toBe('all')
+    openFilter()
+    expect(box('Standard').checked).toBe(true)
+    expect(sessionStorage.getItem(FILTER_KEY)).toBeNull()
     expect(reset()).toBeNull()
   })
 
@@ -1651,101 +1680,118 @@ describe('Timeline free pulls', () => {
   })
 })
 
-describe('Timeline category filter', () => {
-  // Renamed from "filter by banner type" when the marker kinds joined it — the
-  // control spans two axes now and naming it after one of them was misleading.
-  const FILTER = /filter events/i
+describe('Timeline filter', () => {
+  const showing = () => screen.getByText(/Showing/)
 
-  function selectCategory(value: string): void {
-    fireEvent.change(screen.getByLabelText(FILTER), { target: { value } })
+  const leagueOfHeroes = {
+    ...raceEvent(10, '07'),
+    name: 'League of Heroes 1',
+    event_type: 'league_of_heroes',
+    loh_number: 1,
+  } as unknown as TimelineEvent
+
+  /** An event under a banner; `kind_label` makes it one of the admin's own kinds. */
+  function eventOf(id: number, banner: number, name: string, fields: Partial<StoryEvent> = {}): StoryEvent {
+    return {
+      id, kind: 'story', kind_label: null, kind_order: null, game_id: id, name, image: null,
+      banner_timeline: banner, start_date: '2099-03-01T22:00:00Z', end_date: '2099-03-09T21:59:59Z',
+      claim_end_date: null, is_predicted: false, applied_offset_days: 0,
+      carat_amount: 0, uma_ticket_amount: 0, support_ticket_amount: 0, ssr_shard_amount: 0, sr_shard_amount: 0,
+      cards: [], umas: [], ...fields,
+    }
   }
+  const umaStory = (id: number, banner: number, name: string, fields: Partial<StoryEvent> = {}) =>
+    eventOf(id, banner, name, { kind: 'uma_story', kind_label: 'Uma story', kind_order: 20, ...fields })
 
-  it('offers only the categories the data actually contains', () => {
-    // race_prep_support is absent until the support backfill lands, so it must
-    // not appear as an option that can only return "No events found."
+  const twoTypes = () => [
+    categorised(1, 'standard', ['Yukino Bijin']),
+    categorised(2, 'rerun', ['Gentildonna']),
+  ]
+
+  it('offers only what the data contains, every type under Banners', () => {
     events = [
       categorised(1, 'standard', ['Yukino Bijin']),
       categorised(2, 'golden_week_revival', ['Oguri Cap (Christmas)']),
+      raceEvent(9, '05'),
+    ]
+    scenarios = [scenario(1, 'Grand Masters')]
+    // Neither of these can draw a card, so neither may put a box in the menu.
+    campaigns = [
+      campaign(1, 'Trainer Support Pack', 'campaign'),
+      { ...campaign(2, 'Undated Campaign'), start_date: null, main_start_date: null },
     ]
     renderTimeline()
+    openFilter()
 
-    const options = Array.from(
-      screen.getByLabelText(FILTER).querySelectorAll('option'),
-    ).map((o) => o.textContent)
-
-    expect(options).toEqual(['All events', 'Standard', 'Golden Week'])
-  })
-
-  it('offers "Free pulls" only when some banner has them, and narrows to those', () => {
-    const plain = categorised(1, 'standard', ['Yukino Bijin'])
-    // On the support side only: either side of a window counts.
-    const generous = categorised(2, 'standard', ['Rice Shower'], ['Kitasan Black'])
-    generous.banner_supports[0].free_pulls = 30
-    events = [plain, generous]
-    renderTimeline()
-
-    const options = Array.from(
-      screen.getByLabelText(FILTER).querySelectorAll('option'),
-    ).map((o) => o.textContent)
-    expect(options).toEqual(['All events', 'Free pulls', 'Standard'])
-
-    selectCategory('free_pulls')
-
-    expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 1 of 1')
-    expect(screen.getByAltText('Rice Shower')).toBeInTheDocument()
-    expect(screen.queryByAltText('Yukino Bijin')).not.toBeInTheDocument()
-  })
-
-  it('does not offer "Free pulls" when no banner has any', () => {
-    events = [
-      categorised(1, 'standard', ['Yukino Bijin']),
-      categorised(2, 'rerun', ['Gentildonna']),
-    ]
-    renderTimeline()
-
-    expect(screen.getByLabelText(FILTER)).not.toHaveTextContent('Free pulls')
+    expect(boxLabels()).toEqual(['Banners', 'Standard', 'Golden Week', 'Champions Meetings', 'Scenarios'])
+    expect(screen.getAllByRole('checkbox').every((input) => (input as HTMLInputElement).checked)).toBe(true)
   })
 
   it('hides itself when there is nothing to choose between', () => {
     events = [categorised(1, 'standard', ['Yukino Bijin'])]
     renderTimeline()
 
-    expect(screen.queryByLabelText(FILTER)).not.toBeInTheDocument()
+    expect(filterButton()).toBeNull()
   })
 
   it('sits with the search box, ahead of it', () => {
-    // Both controls narrow the list, so they share the trailing end of the
-    // control bar — the filter first. It used to sit among the view-mode
-    // toggles at the other end, which put two unrelated jobs in one group.
-    events = [
-      categorised(1, 'standard', ['Yukino Bijin']),
-      categorised(2, 'golden_week_revival', ['Oguri Cap (Christmas)']),
-    ]
+    events = twoTypes()
     renderTimeline()
 
-    const filter = screen.getByLabelText(FILTER)
+    const filter = filterButton()!
     const search = screen.getByPlaceholderText(/search characters or events/i)
 
     expect(filter.parentElement).toBe(search.parentElement?.parentElement)
-    // DOCUMENT_POSITION_FOLLOWING: the search box comes after the filter.
-    expect(filter.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING)
-      .toBeTruthy()
+    expect(filter.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('narrows the list to the chosen category', () => {
-    events = [
-      categorised(1, 'standard', ['Yukino Bijin']),
-      categorised(2, 'golden_week_revival', ['Oguri Cap (Christmas)']),
-      categorised(3, 'rerun', ['Gentildonna']),
-    ]
+  it('takes several boxes at once, and stays open while they are ticked', () => {
+    events = [...twoTypes(), raceEvent(9, '05'), leagueOfHeroes]
     renderTimeline()
-    expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 3 of 3')
+    expect(showing()).toHaveTextContent('Showing 4 of 4')
 
-    selectCategory('golden_week_revival')
-
-    expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 1 of 1')
-    expect(screen.getByAltText('Oguri Cap (Christmas)')).toBeInTheDocument()
+    tick('Rerun', 'League of Heroes')
+    expect(showing()).toHaveTextContent('Showing 2 of 2')
+    expect(screen.getByAltText('Yukino Bijin')).toBeInTheDocument()
+    expect(screen.getByText('Champions Meeting 9')).toBeInTheDocument()
     expect(screen.queryByAltText('Gentildonna')).not.toBeInTheDocument()
+    expect(box('Rerun')).toBeInTheDocument()
+
+    // Banners is now partly on: a click fills it, the next one clears it.
+    expect(box('Banners').indeterminate).toBe(true)
+    fireEvent.click(box('Banners'))
+    expect(screen.getByAltText('Gentildonna')).toBeInTheDocument()
+    fireEvent.click(box('Banners'))
+    expect(showing()).toHaveTextContent('Showing 1 of 1')
+    expect(screen.getByText('Champions Meeting 9')).toBeInTheDocument()
+  })
+
+  it('closes on Escape and on a press outside', () => {
+    events = twoTypes()
+    renderTimeline()
+    openFilter()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+
+    openFilter()
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+  })
+
+  it('marks the button only while something differs from the default', () => {
+    events = twoTypes()
+    renderTimeline()
+    const marked = () => filterButton()!.querySelector('[data-filter-changed]') !== null
+    expect(marked()).toBe(false)
+
+    tick('Rerun')
+    expect(marked()).toBe(true)
+    expect(filterButton()).toHaveAccessibleName('Filter events, changed')
+
+    // Ticked back by hand is the default again: no mark and no Reset.
+    tick('Rerun')
+    expect(marked()).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Reset filters' })).toBeNull()
   })
 
   it('keeps a whole window when only one of its banners matches', () => {
@@ -1760,142 +1806,26 @@ describe('Timeline category filter', () => {
     events = [revival, alongside]
     renderTimeline()
 
-    selectCategory('golden_week_revival')
+    showJust('Golden Week')
 
     expect(screen.getByAltText('Oguri Cap (Christmas)')).toBeInTheDocument()
     expect(screen.getByAltText('Copano Rickey (Parade)')).toBeInTheDocument()
   })
 
-  it('drops race events once a banner category is chosen', () => {
-    events = [
-      categorised(1, 'standard', ['Yukino Bijin']),
-      categorised(2, 'rerun', ['Gentildonna']),
-      raceEvent(9, '05'),
-    ]
-    renderTimeline()
-    expect(screen.getByText('Champions Meeting 9')).toBeInTheDocument()
-
-    // A Champions Meeting has no banner category, so it cannot match one.
-    selectCategory('rerun')
-
-    expect(screen.queryByText('Champions Meeting 9')).not.toBeInTheDocument()
-    expect(screen.getByAltText('Gentildonna')).toBeInTheDocument()
-  })
-
-  it('restores everything, race events included, on "All events"', () => {
-    events = [
-      categorised(1, 'standard', ['Yukino Bijin']),
-      categorised(2, 'rerun', ['Gentildonna']),
-      raceEvent(9, '05'),
-    ]
-    renderTimeline()
-
-    selectCategory('rerun')
-    selectCategory('all')
-
-    expect(screen.getByText('Champions Meeting 9')).toBeInTheDocument()
-    expect(screen.getByAltText('Yukino Bijin')).toBeInTheDocument()
-  })
-
-  it('offers the marker kinds the data contains, grouped apart from the categories', () => {
-    // The two axes are separate lists under separate headings — a scenario has
-    // no banner_category, so a flat run would read as one list with two odd
-    // entries on the end.
-    events = [categorised(1, 'standard', ['Yukino Bijin'])]
-    scenarios = [scenario(1, 'Grand Masters')]
-    campaigns = [campaign(1, '4th Anniversary')]
-    renderTimeline()
-
-    const select = screen.getByLabelText(FILTER)
-    expect(
-      Array.from(select.querySelectorAll('optgroup')).map((g) => g.label),
-    ).toEqual(['Banner type', 'Other events'])
-    expect(
-      Array.from(select.querySelectorAll('option')).map((o) => o.textContent),
-    ).toEqual(['All events', 'Standard', 'Scenarios', 'Campaigns'])
-  })
-
-  it('offers a marker kind only when the data can produce a card for it', () => {
-    // A campaign with no start date has nothing to sort by and never renders,
-    // and `event_type: "campaign"` is excluded outright — the Trainer Support
-    // Pack is permanently purchasable and marks no moment on the calendar.
-    // Neither may put an option in the list that returns "No events found."
-    events = [
-      categorised(1, 'standard', ['Yukino Bijin']),
-      categorised(2, 'rerun', ['Gentildonna']),
-    ]
-    scenarios = [scenario(1, 'Grand Masters')]
-    campaigns = [
-      campaign(1, 'Trainer Support Pack', 'campaign'),
-      // BOTH dates null, which is how the backend resolves a campaign with no
-      // dated parts -- main_start_date is null exactly when start_date is.
-      { ...campaign(2, 'Undated Campaign'), start_date: null, main_start_date: null },
-    ]
-    renderTimeline()
-
-    const options = Array.from(
-      screen.getByLabelText(FILTER).querySelectorAll('option'),
-    ).map((o) => o.textContent)
-
-    expect(options).toContain('Scenarios')
-    expect(options).not.toContain('Campaigns')
-  })
-
-  it('shows itself for one banner category plus one marker kind', () => {
-    // Neither axis reaches two options on its own, but there are still three
-    // real choices, so the control is not clutter.
-    events = [categorised(1, 'standard', ['Yukino Bijin'])]
-    scenarios = [scenario(1, 'Grand Masters')]
-    renderTimeline()
-
-    expect(screen.getByLabelText(FILTER)).toBeInTheDocument()
-  })
-
-  it('narrows to markers of one kind, dropping banners and the other kind', () => {
+  it('narrows to markers of one kind, and the search box still works inside it', () => {
     events = [categorised(1, 'standard', ['Yukino Bijin']), raceEvent(9, '05')]
     scenarios = [scenario(1, 'Grand Masters')]
-    campaigns = [campaign(1, '4th Anniversary')]
-    renderTimeline()
-    expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 4 of 4')
-
-    selectCategory('marker:scenario')
-
-    expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 1 of 1')
-    expect(screen.getByText('Grand Masters')).toBeInTheDocument()
-    expect(screen.queryByText('4th Anniversary')).not.toBeInTheDocument()
-    expect(screen.queryByAltText('Yukino Bijin')).not.toBeInTheDocument()
-    expect(screen.queryByText('Champions Meeting 9')).not.toBeInTheDocument()
-  })
-
-  it('keeps the search box working inside a marker filter', () => {
-    events = [categorised(1, 'standard', ['Yukino Bijin'])]
     campaigns = [campaign(1, '4th Anniversary'), campaign(2, 'Summer Festival')]
     renderTimeline()
+    expect(showing()).toHaveTextContent('Showing 5 of 5')
 
-    selectCategory('marker:anniversary')
-    fireEvent.change(screen.getByPlaceholderText(/search characters or events/i), {
-      target: { value: 'summer' },
-    })
+    showJust('Campaigns')
+    expect(showing()).toHaveTextContent('Showing 2 of 2')
+    expect(screen.queryByText('Grand Masters')).not.toBeInTheDocument()
 
+    fireEvent.change(screen.getByPlaceholderText(/search characters or events/i), { target: { value: 'summer' } })
     expect(screen.getByText('Summer Festival')).toBeInTheDocument()
     expect(screen.queryByText('4th Anniversary')).not.toBeInTheDocument()
-  })
-
-  it('keeps markers out of a banner category filter', () => {
-    // They are cross-cutting context, not banners: a scenario card stranded in
-    // a list of reruns answers a question nobody asked. The marker filters are
-    // how you ask for them.
-    events = [
-      categorised(1, 'standard', ['Yukino Bijin']),
-      categorised(2, 'rerun', ['Gentildonna']),
-    ]
-    scenarios = [scenario(1, 'Grand Masters')]
-    renderTimeline()
-    expect(screen.getByText('Grand Masters')).toBeInTheDocument()
-
-    selectCategory('rerun')
-
-    expect(screen.queryByText('Grand Masters')).not.toBeInTheDocument()
   })
 
   it('splits markers past from future on their start instant', () => {
@@ -1907,7 +1837,7 @@ describe('Timeline category filter', () => {
     ]
     renderTimeline()
 
-    selectCategory('marker:scenario')
+    showJust('Scenarios')
     expect(screen.getByText('Grand Masters')).toBeInTheDocument()
     expect(screen.queryByText('Legacy Scenario')).not.toBeInTheDocument()
 
@@ -1927,75 +1857,192 @@ describe('Timeline category filter', () => {
     renderTimeline()
     expect(screen.getAllByText(/Page/)[0]).toHaveTextContent('Page 2 of 2')
 
-    selectCategory('rerun')
+    showJust('Rerun')
 
     expect(sessionStorage.getItem('uma-planner-timeline-page')).toBe('1')
     expect(screen.getByAltText('Gentildonna')).toBeInTheDocument()
   })
 
-  it('offers Champions Meetings and League of Heroes, and keeps only that kind of card', () => {
-    const loh = {
-      ...raceEvent(10, '07'),
-      name: 'League of Heroes 1',
-      event_type: 'league_of_heroes',
-      loh_number: 1,
-    } as unknown as TimelineEvent
-    events = [categorised(1, 'standard', ['Yukino Bijin']), raceEvent(9, '05'), loh]
-    renderTimeline()
+  describe('Show only', () => {
+    /** One plain, one recommended, one with free pulls on its support side, one with both. */
+    function fourBanners() {
+      const plain = categorised(1, 'standard', ['Plain Uma'])
+      const starred = categorised(2, 'standard', ['Starred Uma'])
+      starred.banner_umas[0].is_recommended = true
+      const generous = categorised(3, 'standard', ['Generous Uma'], ['Kitasan Black'])
+      generous.banner_supports[0].free_pulls = 30
+      const both = categorised(4, 'rerun', ['Both Uma'])
+      both.banner_umas[0].is_recommended = true
+      both.banner_umas[0].free_pulls = 10
+      return [plain, starred, generous, both]
+    }
 
-    const options = Array.from(
-      screen.getByLabelText(FILTER).querySelectorAll('option'),
-    ).map((o) => o.textContent)
-    expect(options).toEqual(['All events', 'Standard', 'Champions Meetings', 'League of Heroes'])
+    it('is offered only when some banner qualifies', () => {
+      events = twoTypes()
+      renderTimeline()
+      openFilter()
+      expect(boxLabels()).not.toContain('Recommended')
+      expect(boxLabels()).not.toContain('Free pulls')
+    })
 
-    selectCategory('race:champions_meeting')
-    expect(screen.getByText('Champions Meeting 9')).toBeInTheDocument()
-    expect(screen.queryByText('League of Heroes 1')).not.toBeInTheDocument()
-    expect(screen.queryByAltText('Yukino Bijin')).not.toBeInTheDocument()
+    it('leaves the qualifying banners and nothing else, both together meaning both', () => {
+      events = [...fourBanners(), raceEvent(9, '05')]
+      scenarios = [scenario(1, 'Grand Masters')]
+      renderTimeline()
 
-    selectCategory('race:league_of_heroes')
-    expect(screen.getByText('League of Heroes 1')).toBeInTheDocument()
-    expect(screen.queryByText('Champions Meeting 9')).not.toBeInTheDocument()
+      tick('Recommended')
+      expect(showing()).toHaveTextContent('Showing 2 of 2')
+      expect(screen.getByAltText('Starred Uma')).toBeInTheDocument()
+      expect(screen.queryByText('Champions Meeting 9')).not.toBeInTheDocument()
+      expect(screen.queryByText('Grand Masters')).not.toBeInTheDocument()
+
+      tick('Free pulls')
+      expect(showing()).toHaveTextContent('Showing 1 of 1')
+      expect(screen.getByAltText('Both Uma')).toBeInTheDocument()
+
+      tick('Recommended')
+      expect(showing()).toHaveTextContent('Showing 2 of 2')
+      expect(screen.getByAltText('Generous Uma')).toBeInTheDocument()
+    })
+
+    it('works with the banner types', () => {
+      events = fourBanners()
+      renderTimeline()
+      tick('Recommended', 'Rerun')
+      expect(showing()).toHaveTextContent('Showing 1 of 1')
+      expect(screen.getByAltText('Starred Uma')).toBeInTheDocument()
+    })
+
+    it('never disagrees with Banners: the box moved last wins', () => {
+      events = fourBanners()
+      renderTimeline()
+      tick('Recommended', 'Banners')
+      expect(box('Recommended').checked).toBe(false)
+      tick('Recommended')
+      expect(box('Banners').checked).toBe(true)
+      expect(showing()).toHaveTextContent('Showing 2 of 2')
+    })
   })
 
-  it('offers no League of Heroes option before one is on the calendar', () => {
-    events = [categorised(1, 'standard', ['Yukino Bijin']), raceEvent(9, '05')]
-    renderTimeline()
+  describe('event types', () => {
+    it('lists each kind the data has, a kind the admin added included', () => {
+      events = [categorised(1, 'standard', ['Yukino Bijin'])]
+      storyEvents = [
+        eventOf(1, 1, 'Aptitude day', { kind: 'trainer_test', kind_label: 'Trainer Aptitude Test', kind_order: 80 }),
+        eventOf(2, 1, 'Sweet Memories'),
+        eventOf(3, 1, 'Fan event', { kind: 'special' }),
+      ]
+      optionalStoryEvents = [umaStory(4, 1, 'Biwa Hayahide')]
+      renderTimeline()
+      openFilter()
 
-    expect(screen.getByLabelText(FILTER)).toHaveTextContent('Champions Meetings')
-    expect(screen.getByLabelText(FILTER)).not.toHaveTextContent('League of Heroes')
+      expect(boxLabels()).toEqual(['Banners', 'Story events', 'Special events', 'Uma story', 'Trainer Aptitude Test'])
+      expect(box('Trainer Aptitude Test').checked).toBe(true)
+    })
+
+    it('leaves a kind off until it is ticked, then draws every one, picture or not', () => {
+      events = [categorised(1, 'standard', ['Yukino Bijin'])]
+      storyEvents = [eventOf(1, 1, 'Sweet Memories')]
+      optionalStoryEvents = [umaStory(4, 1, 'Biwa Hayahide', { image: 'biwa.png' }), umaStory(5, 1, 'Daiwa Scarlet')]
+      renderTimeline()
+      expect(screen.queryByText('Biwa Hayahide')).not.toBeInTheDocument()
+
+      openFilter()
+      expect(box('Uma story').checked).toBe(false)
+      expect(box('Uma story').indeterminate).toBe(false)
+      tick('Uma story')
+
+      expect(screen.getByRole('region', { name: 'Uma story: Biwa Hayahide' }).querySelector('img')).not.toBeNull()
+      expect(screen.getByRole('region', { name: 'Uma story: Daiwa Scarlet' }).querySelector('img')).toBeNull()
+
+      tick('Story events')
+      expect(screen.queryByText('Sweet Memories')).not.toBeInTheDocument()
+      expect(screen.getByAltText('Yukino Bijin')).toBeInTheDocument()
+    })
+
+    it('starts a kind that shows only some of its events as a dash', () => {
+      const gift = { kind: 'login_gift', kind_label: 'Login gift', kind_order: 10 }
+      events = [categorised(1, 'standard', ['Yukino Bijin'])]
+      storyEvents = [eventOf(1, 1, 'Pictured gift', gift)]
+      optionalStoryEvents = [eventOf(2, 1, 'Plain gift', gift)]
+      renderTimeline()
+      openFilter()
+      expect(box('Login gift').indeterminate).toBe(true)
+      expect(filterButton()!.querySelector('[data-filter-changed]')).toBeNull()
+
+      tick('Login gift')
+      expect(screen.getByText('Plain gift')).toBeInTheDocument()
+      tick('Login gift')
+      expect(screen.queryByText('Pictured gift')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+      expect(screen.getByText('Pictured gift')).toBeInTheDocument()
+      expect(screen.queryByText('Plain gift')).not.toBeInTheDocument()
+    })
+
+    it("finds a banner by an event's name only while its kind is on", () => {
+      events = [...twoTypes()]
+      optionalStoryEvents = [umaStory(4, 1, 'Biwa Hayahide')]
+      renderTimeline()
+      const search = screen.getByPlaceholderText(/search characters or events/i)
+      fireEvent.change(search, { target: { value: 'biwa' } })
+      expect(screen.getByText('No events found.')).toBeInTheDocument()
+
+      tick('Uma story')
+      expect(screen.getByAltText('Yukino Bijin')).toBeInTheDocument()
+    })
+
+    it('draws the events by themselves when Banners is off, with their own days', () => {
+      events = [categorised(1, 'standard', ['Yukino Bijin']), categorised(9, 'standard', ['Gentildonna'])]
+      storyEvents = [
+        eventOf(1, 1, 'Sweet Memories'),
+        eventOf(2, 9, 'Later story', { start_date: '2099-03-09T22:00:00Z', end_date: null }),
+      ]
+      renderTimeline()
+      expect(screen.getAllByText('Runs with this banner.')).toHaveLength(2)
+
+      tick('Banners')
+      expect(showing()).toHaveTextContent('Showing 2 of 2')
+      expect(screen.queryByAltText('Yukino Bijin')).not.toBeInTheDocument()
+      expect(screen.getByText(/^Starts 2099\/3\/\d+\. Ends 2099\/3\/\d+\.$/)).toBeInTheDocument()
+      expect(screen.queryByText('Runs with this banner.')).not.toBeInTheDocument()
+
+      fireEvent.change(screen.getByPlaceholderText(/search characters or events/i), { target: { value: 'later' } })
+      expect(showing()).toHaveTextContent('Showing 1 of 1')
+    })
   })
 
-  it('keeps the chosen filter for the tab, across a trip to another page', () => {
-    events = [
-      categorised(1, 'standard', ['Yukino Bijin']),
-      categorised(2, 'rerun', ['Gentildonna']),
-    ]
-    const { unmount } = renderTimeline()
-    selectCategory('rerun')
-    unmount()
+  describe('kept for the tab', () => {
+    it('survives a trip to another page', () => {
+      events = twoTypes()
+      const { unmount } = renderTimeline()
+      showJust('Rerun')
+      unmount()
 
-    renderTimeline()
+      renderTimeline()
+      openFilter()
 
-    expect(screen.getByLabelText(FILTER)).toHaveValue('rerun')
-    expect(screen.queryByAltText('Yukino Bijin')).not.toBeInTheDocument()
-    expect(screen.getByAltText('Gentildonna')).toBeInTheDocument()
-  })
+      expect(box('Rerun').checked).toBe(true)
+      expect(box('Standard').checked).toBe(false)
+      expect(screen.queryByAltText('Yukino Bijin')).not.toBeInTheDocument()
+      expect(screen.getByAltText('Gentildonna')).toBeInTheDocument()
+    })
 
-  it.each([
-    ['one the data no longer offers', 'free_pulls'],
-    ['a value the filter cannot take', 'marker:nonsense'],
-  ])('falls back to All events when the remembered filter is %s', (_, stored) => {
-    sessionStorage.setItem('uma-planner-timeline-filter', stored)
-    events = [
-      categorised(1, 'standard', ['Yukino Bijin']),
-      categorised(2, 'rerun', ['Gentildonna']),
-    ]
-    renderTimeline()
+    it.each([
+      ['the old one-word filter', 'rerun'],
+      ['an old marker filter', 'marker:scenario'],
+      ['one the data no longer offers', '{"choices":{"event:gone":true},"only":["free_pulls"]}'],
+      ['nonsense', '{"choices":7,"only":{"a":1}}'],
+      ['a bare number', '3'],
+    ])('reads %s as the default', (_, stored) => {
+      sessionStorage.setItem(FILTER_KEY, stored)
+      events = twoTypes()
+      renderTimeline()
 
-    expect(screen.getByLabelText(FILTER)).toHaveValue('all')
-    expect(screen.getByAltText('Yukino Bijin')).toBeInTheDocument()
-    expect(screen.getByAltText('Gentildonna')).toBeInTheDocument()
+      expect(showing()).toHaveTextContent('Showing 2 of 2')
+      expect(filterButton()).toHaveAccessibleName('Filter events')
+      expect(screen.queryByRole('button', { name: 'Reset filters' })).toBeNull()
+    })
   })
 })
 
@@ -2316,7 +2363,7 @@ describe('Timeline month headings', () => {
     expect(monthHeadings()).toEqual(['March 2099'])
 
     // With the first card filtered away, the one left is now first, and says so.
-    fireEvent.change(screen.getByLabelText('Filter events'), { target: { value: 'rerun' } })
+    showJust('Rerun')
     expect(monthHeadings()).toEqual(['March 2099'])
     expect(document.querySelectorAll('.tl-card')).toHaveLength(1)
   })
