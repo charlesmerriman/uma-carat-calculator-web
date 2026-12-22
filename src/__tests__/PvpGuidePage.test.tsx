@@ -433,6 +433,17 @@ describe("PvpGuidePage", () => {
 		expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-5")
 	})
 
+	it("lists past events in date order with the rest, not in a group at the end", () => {
+		respond(404)
+		renderPage("/app/pvp?event=cm-10")
+		const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Event" })
+		const values = () => within(select).getAllByRole<HTMLOptionElement>("option").map((option) => option.value)
+		expect(values()[0]).toBe("cm-10")
+		fireEvent.click(screen.getByRole("button", { name: "Show past events" }))
+		expect(values().indexOf("cm-5")).toBeLessThan(values().indexOf("cm-10"))
+		expect(select.querySelector("optgroup")).toBeNull()
+	})
+
 	it("labels every event by its name and date, with no star", () => {
 		respond(404)
 		renderPage()
