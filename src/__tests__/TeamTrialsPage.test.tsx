@@ -249,6 +249,9 @@ function show(path = "/app/team-trials") {
 	)
 }
 
+/** A plan's parent as drawn: the card her button (which opens the parent window) sits on. */
+const parentCard = (column: HTMLElement, name: string) => within(column).getByRole("button", { name }).closest(".g-parent") as HTMLElement
+
 const lineup = (races: Partial<TrialsRaces>): TrialsLineupsPayload => ({
 	current: { kind: "current", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), ...races } },
 	goal: null,
@@ -1211,8 +1214,10 @@ describe("planned runners", () => {
 		// Her pink chip says the same letters her figure reads, and her copied parents are no bare outfits.
 		const stars = within(column).getByRole("list", { name: "Stars from her parents" })
 		expect(stars).toHaveTextContent("Turf4★E→C")
-		expect(within(column).getByRole("button", { name: "Parent 1: Oguri Cap" })).not.toHaveTextContent("Outfit only")
-		expect(within(column).getByRole("button", { name: "Parent 2: Gold Ship" })).not.toHaveTextContent("Outfit only")
+		// Oguri Cap's card is the one her veteran's column draws: her own sparks.
+		expect(parentCard(column, "Parent 1: Oguri Cap")).toHaveTextContent(/Turf★★/)
+		expect(parentCard(column, "Parent 1: Oguri Cap")).not.toHaveTextContent("Outfit only")
+		expect(parentCard(column, "Parent 2: Gold Ship")).not.toHaveTextContent("Outfit only")
 	})
 
 	it("sits on the race page's bench beside the runners, and a new one is added from the umas", async () => {
@@ -1322,7 +1327,7 @@ describe("planned runners", () => {
 		expect(within(parents).queryByRole("button", { name: /Gold Ship/ })).not.toBeInTheDocument()
 		fireEvent.click(within(parents).getByRole("button", { name: /Smart Falcon/ }))
 
-		expect(within(bench).getByRole("button", { name: "Parent 2: Smart Falcon" })).toHaveTextContent("Outfit only")
+		expect(parentCard(bench, "Parent 2: Smart Falcon")).toHaveTextContent("Outfit only")
 		const stars = await within(bench).findByRole("list", { name: "Stars from her parents" })
 		expect(stars).toHaveTextContent("Speed6★")
 		await waitFor(() => expect(planPuts.length).toBeGreaterThan(0), { timeout: 4000 })
@@ -1331,6 +1336,33 @@ describe("planned runners", () => {
 			// Every parent names her sparks, so the API never keeps a list this page dropped.
 			parents: [{ position: 1, uma: 1, trained_uma: 11, sparks: [] }, { position: 2, uma: 3, trained_uma: null, sparks: [] }],
 		})
+	})
+
+	it("draws a linked parent as a veteran's parent is: her grade, her sparks and her own parents", async () => {
+		veterans = [makeVeteran(11, 1, { has_game_data: true, rank_grade: 17, label: "Mile ace" })]
+		gameData = { 11: { factor_info_array: [{ factor_id: 1102 }, { factor_id: 103 }], succession_chara_array: [{ position_id: 10, card_id: 104601, factor_info_array: [{ factor_id: 103 }] }] } }
+		saved = { ...lineup({}), planned_runners: [{ ...goldShip, parents: [{ position: 1, uma: 1, trained_uma: 11 }] }] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+
+		// Blue before pink, as the game lists them; then her own parent with her blue spark.
+		await waitFor(() => expect(parentCard(bench, "Parent 1: Oguri Cap")).toHaveTextContent(/Oguri CapParent · SS · Mile ace.*Speed★★★.*Turf★★.*Smart FalconSpeed ★★★/))
+		// The card is pressed as a whole, and nothing sits inside that button.
+		expect(within(bench).getByRole("button", { name: "Parent 1: Oguri Cap" }).querySelector("button, ul, div")).toBeNull()
+		expect(within(bench).getByRole("button", { name: "Add parent 2" })).toHaveTextContent("Parent 2")
+		fireEvent.click(within(bench).getByRole("button", { name: "Parent 1: Oguri Cap" }))
+		expect(screen.getByRole("dialog", { name: "Gold Ship · Parent 1" })).toBeInTheDocument()
+	})
+
+	it("shows a linked parent by name and grade when there is no game data of hers", async () => {
+		// A hand entry, and a veteran whose record doesn't load (a 404).
+		veterans = [makeVeteran(11, 1, { source: "manual", has_game_data: false, rank_grade: 17 }), makeVeteran(12, 3, { has_game_data: true, rank_grade: 17 })]
+		saved = { ...lineup({}), planned_runners: [{ ...goldShip, parents: [{ position: 1, uma: 1, trained_uma: 11 }, { position: 2, uma: 3, trained_uma: 12 }] }] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		expect(parentCard(bench, "Parent 1: Oguri Cap")).toHaveTextContent(/^Oguri CapParent · SS$/)
+		// Her row says it is loading, then goes, and leaves her name.
+		await waitFor(() => expect(parentCard(bench, "Parent 2: Smart Falcon")).toHaveTextContent(/^Smart FalconParent · SS$/), { timeout: 5000 })
 	})
 
 	it("types a borrowed parent's sparks, and her stars join the totals", async () => {
@@ -1346,8 +1378,9 @@ describe("planned runners", () => {
 		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
 
 		const falcon = await within(bench).findByRole("button", { name: "Sparks of parent 2" })
-		await waitFor(() => expect(falcon).toHaveTextContent("Speed2★Mile3★"))
-		expect(within(bench).getByRole("button", { name: "Parent 2: Smart Falcon" })).not.toHaveTextContent("Outfit only")
+		// Drawn as a veteran's parent's are: a chip each, the stars after the name.
+		await waitFor(() => expect(parentCard(bench, "Parent 2: Smart Falcon")).toHaveTextContent(/Speed★★.*Mile★★★/))
+		expect(parentCard(bench, "Parent 2: Smart Falcon")).not.toHaveTextContent("Outfit only")
 		// A veteran's sparks come from her file: no spark button under her.
 		expect(within(bench).queryByRole("button", { name: "Sparks of parent 1" })).not.toBeInTheDocument()
 		const stars = await within(bench).findByRole("list", { name: "Stars from her parents" })
@@ -1365,6 +1398,7 @@ describe("planned runners", () => {
 		fireEvent.click(within(sparkWindow).getByRole("button", { name: "Done" }))
 
 		await waitFor(() => expect(stars).toHaveTextContent("Speed6★Stamina3★Mile3★"))
+		expect(parentCard(bench, "Parent 2: Smart Falcon")).toHaveTextContent(/Stamina★★★.*Mile★★★.*Victory Cheer!★★★.*\+ 1 white spark/)
 		await waitFor(() => expect(planPuts.at(-1)?.body.parents[1]).toEqual({ position: 2, uma: 3, trained_uma: null, sparks: [3203, 203, 10460103, 2003601] }), { timeout: 4000 })
 	})
 
