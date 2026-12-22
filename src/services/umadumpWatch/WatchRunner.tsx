@@ -16,6 +16,7 @@ import { useEffect, useState, type ComponentType } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { DirectoryHandle } from "../replayFolder"
 import { CmRunsReader } from "./CmRunsReader"
+import { CollectionReader } from "./CollectionReader"
 import { TeamTrialsReader } from "./TeamTrialsReader"
 import { makePoll } from "./pollFolder"
 import { READER_KEYS, memoryOf, type ReaderKey, type ReaderOptions, type ReaderProps, type WatchMemory } from "./reader"
@@ -26,7 +27,7 @@ import { loseGrant, type WatchOptions } from "./watchStore"
 const LOCK = "uma-umadump-watch"
 const NO_OPTIONS: ReaderOptions = {}
 
-const READERS: Record<ReaderKey, ComponentType<ReaderProps>> = { teamTrials: TeamTrialsReader, cmRuns: CmRunsReader }
+const READERS: Record<ReaderKey, ComponentType<ReaderProps>> = { teamTrials: TeamTrialsReader, cmRuns: CmRunsReader, collection: CollectionReader }
 
 /** Whether this tab is the one that watches. Every browser with the folder API has locks; without them it just watches. */
 function useWatchLock(): boolean {

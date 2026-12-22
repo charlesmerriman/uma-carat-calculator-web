@@ -30,6 +30,7 @@ import { rosterClear, rosterFetch, rosterImport, rosterPatch } from "./rosterFet
 import { createRosterSaveQueue, type RosterSaveQueue } from "./rosterSaveQueue"
 import { applyRosterChanges } from "../utils/roster"
 import type { ImportCounts, Roster, RosterChanges, RosterList } from "../types/roster"
+import type { PackedBody } from "../utils/gameImport/collectionWork"
 
 export const rosterKeys = {
 	all: ["roster"] as const,
@@ -96,6 +97,9 @@ function rosterSaves(client: QueryClient): RosterSaves {
 	savesByClient.set(client, saves)
 	return saves
 }
+
+/** Send the grid taps still waiting, and wait for the answer: before anything else reads or replaces the roster. */
+export const flushRoster = (client: QueryClient): Promise<void> => rosterSaves(client).queue.flush()
 
 /** The roster. Only asks while `enabled` (signed in). */
 export function useRoster(enabled: boolean) {
@@ -188,11 +192,11 @@ export interface RosterImportOutcome {
 export function useImportRoster() {
 	const client = useQueryClient()
 	return useMutation({
-		mutationFn: async (body: { umas?: unknown[]; support_cards?: unknown[] }): Promise<RosterImportOutcome> => {
+		mutationFn: async (packed: PackedBody): Promise<RosterImportOutcome> => {
 			// Grid edits made before the import are saved before it: sent
 			// after, they would change the list the file just replaced.
-			await rosterSaves(client).queue.flush()
-			const response = await rosterImport(body)
+			await flushRoster(client)
+			const response = await rosterImport(packed)
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The import wasn't saved."))
 			return (await response.json()) as RosterImportOutcome
 		},

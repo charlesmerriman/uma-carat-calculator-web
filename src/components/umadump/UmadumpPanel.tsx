@@ -32,7 +32,7 @@ import { ToggleSwitch } from "../ToggleSwitch"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { SignDot } from "./SignDot"
 
-const NAMES: Record<ReaderKey, string> = { teamTrials: "Team Trials", cmRuns: "CM Runs" }
+const NAMES: Record<ReaderKey, string> = { teamTrials: "Team Trials", cmRuns: "CM Runs", collection: "Collection" }
 
 /** "2:05 PM" today, the date after that. */
 function savedAt(at: number): string {
@@ -49,7 +49,11 @@ export function UmadumpPanel() {
 	const headingRef = useRef<HTMLHeadingElement>(null)
 	// The switches before a folder is picked: every reader on, until turned off here.
 	const [leftOut, setLeftOut] = useState<ReaderKey[]>([])
+	// Collection's "Ask first" before a folder is picked, and after: on until turned off.
+	const [askAtStart, setAskAtStart] = useState(true)
 	const off = watch.state === "off"
+	const askFirst = off ? askAtStart : watch.options.collection?.askFirst !== false
+	const setAskFirst = (on: boolean) => (off ? setAskAtStart(on) : watch.setOption("collection", "askFirst", on))
 	const isOn = (key: ReaderKey) => (off ? !leftOut.includes(key) : Boolean(watch.readers[key]))
 	const flip = (key: ReaderKey, on: boolean) => {
 		if (!off) watch.switchReader(key, on)
@@ -128,13 +132,19 @@ export function UmadumpPanel() {
 									{NAMES[key]}
 									<ToggleSwitch checked={isOn(key)} onChange={(on) => flip(key, on)} ariaLabel={NAMES[key]} />
 								</span>
+								{key === "collection" && isOn(key) && (
+									<span className="mt-1 flex items-center justify-between gap-3 pl-3 text-xs text-gray-300">
+										Ask first
+										<ToggleSwitch checked={askFirst} onChange={setAskFirst} ariaLabel="Ask first" />
+									</span>
+								)}
 								{!off && isOn(key) && <ReaderLines reader={key} status={status[key]} />}
 							</li>
 						))}
 					</ul>
 					{off && (
 						<>
-							<button type="button" className={PRIMARY_BUTTON} disabled={chosen.length === 0} onClick={() => watch.start(chosen)}>
+							<button type="button" className={PRIMARY_BUTTON} disabled={chosen.length === 0} onClick={() => watch.start(chosen, { collection: { askFirst } })}>
 								Choose your umadump folder
 							</button>
 							<p className="text-xs text-gray-400">

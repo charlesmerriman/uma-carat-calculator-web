@@ -17,14 +17,17 @@
  *
  * THE THREE THIS WAS SHAPED FOR
  *
- *              Team Trials            CM Runs                 Collection (PR 3)
- *   folderOf   team_stadium           champions_race          the picked folder, when it
- *                                                             holds the three files
- *   wants      stamped names the      every name              the three names
+ *              Team Trials            CM Runs                 Collection
+ *   folderOf   team_stadium           champions_race          the picked folder, down to
+ *                                                             the three files by name
+ *   wants      stamped names the      every name              all of them
  *              account lacks
  *   rewritten  no: a name is a match  no: a name is a race    yes: umadump writes the
  *                                                             same file again
- *   read       the match, or null     the race, or null       the file's list, or null
+ *   parse      on the page            on the page             in a worker: 3.5 MB
+ *   round      none                   none                    "Ask first", and an account
+ *                                                             that changed under the line
+ *   read       the match, or null     the race, or null       the list's name, or null
  *   take       store it, name it      a file there before the compare with the account;
  *                                     watch: "needs a look",  raise the one waiting line,
  *                                     never saved. New: save  or save it, or hold it back
@@ -36,7 +39,7 @@ import type { DirectoryHandle } from "../replayFolder"
 import type { ReaderReport } from "./watchStatus"
 
 /** Every reader there is, in the order the panel lists them. */
-export const READER_KEYS = ["teamTrials", "cmRuns"] as const
+export const READER_KEYS = ["teamTrials", "cmRuns", "collection"] as const
 export type ReaderKey = (typeof READER_KEYS)[number]
 
 /** The first pause after a failed save (pollFolder.ts doubles it). */
@@ -82,6 +85,12 @@ export interface UmadumpReader<Item = unknown> {
 	 * out: every file is.
 	 */
 	opens?: (file: File, before: boolean) => boolean
+	/**
+	 * Turn the file into what `read` gets, for one too large for JSON.parse on
+	 * the page: a worker does it. Throws while the file isn't whole yet. Left
+	 * out: the watch parses it.
+	 */
+	parse?: (file: File) => Promise<unknown>
 	/** One whole file. Null when it isn't one of the player's: it is not opened again (see `basis`). */
 	read: (json: unknown, file: File) => Promise<Item | null>
 	/**
@@ -90,6 +99,12 @@ export interface UmadumpReader<Item = unknown> {
 	 * theirs" until their Collection holds its runners.
 	 */
 	basis?: string
+	/**
+	 * Told apart by this, EVERY file is opened again when it changes, at once and
+	 * without waiting out a pause: what was settled was settled for another case.
+	 * The Collection: "Ask first" turned off saves what was only told of.
+	 */
+	round?: string
 	/**
 	 * What this look read, never empty. `first` is true on the first look that
 	 * found this reader's folder: those files were there before the watch.
@@ -125,6 +140,7 @@ export interface ReaderMemory {
 	/** Files that weren't whole, by name: their time and size then. Opened again only once those move. */
 	unfinished: Map<string, string>
 	basis: string | undefined
+	round: string | undefined
 	/** The file names on the first look that found the reader's folder; null until then. */
 	before: ReadonlySet<string> | null
 	/** The reader's own (`ReaderProps.kept`). */
@@ -147,7 +163,7 @@ export interface Kept {
 export function memoryOf(memory: WatchMemory, key: ReaderKey): ReaderMemory {
 	let mine = memory.get(key)
 	if (!mine) {
-		mine = { settled: new Set(), turnedDown: new Set(), unfinished: new Map(), basis: undefined, before: null, own: { current: null }, failed: false, retryAt: 0, wait: RETRY_MS }
+		mine = { settled: new Set(), turnedDown: new Set(), unfinished: new Map(), basis: undefined, round: undefined, before: null, own: { current: null }, failed: false, retryAt: 0, wait: RETRY_MS }
 		memory.set(key, mine)
 	}
 	return mine

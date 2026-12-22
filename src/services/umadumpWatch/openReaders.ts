@@ -1,7 +1,7 @@
 /**
  * Which of the umadump watch's readers this account may use. Each keeps its
  * feature's own rule: Team Trials is early access (the check its page makes),
- * CM Runs belongs to any account.
+ * CM Runs and the Collection belong to any account.
  */
 
 import { useMemo } from "react"
@@ -15,7 +15,7 @@ export function useOpenReaders(): ReaderKey[] {
 	const signedIn = isLoggedIn && Boolean(account)
 	const teamTrials = useTeamTrialsOpen()
 	return useMemo(() => {
-		const open: Record<ReaderKey, boolean> = { teamTrials, cmRuns: true }
+		const open: Record<ReaderKey, boolean> = { teamTrials, cmRuns: true, collection: true }
 		return signedIn ? READER_KEYS.filter((key) => open[key]) : []
 	}, [signedIn, teamTrials])
 }

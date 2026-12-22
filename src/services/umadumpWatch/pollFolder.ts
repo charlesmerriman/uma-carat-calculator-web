@@ -18,7 +18,8 @@
  *   - A file that isn't whole JSON yet (umadump still writing it) is tried
  *     again once its time or size has moved. No unchanged file is opened twice.
  *   - A file the reader turns down isn't opened again, so 400 KB isn't decoded
- *     every few seconds, until the reader's `basis` changes.
+ *     every few seconds, until the reader's `basis` changes. A new `round`
+ *     opens every file again.
  *   - What was read goes to `take` in one go, and is settled once that
  *     resolves.
  *   - A save the API refuses (a 4xx: the same reply would come every time)
@@ -66,7 +67,7 @@ export function isRefusal(error: unknown): boolean {
 }
 
 export interface Poll {
-	/** A reader, or null while it can't run. One that has just loaded is looked for at once. */
+	/** A reader, or null while it can't run. One that has just loaded, or starts a new round, is looked for at once. */
 	setReader: (key: ReaderKey, reader: UmadumpReader | null) => void
 	/** Look now. */
 	look: () => void
@@ -93,6 +94,11 @@ export function makePoll({ folder, memory, report, onGrantLost, onUnauthorized }
 		const mine = memoryOf(memory, key)
 		// Switched off, or off and on again (a memory of its own): what this look read is dropped.
 		const still = () => alive() && readers.has(key) && memory.get(key) === mine
+		if (mine.round !== reader.round) {
+			for (const each of [mine.settled, mine.turnedDown, mine.unfinished]) each.clear()
+			mine.retryAt = 0
+			mine.round = reader.round
+		}
 		if (Date.now() < mine.retryAt) return
 		if (mine.basis !== reader.basis) {
 			mine.turnedDown.clear()
@@ -122,7 +128,7 @@ export function makePoll({ folder, memory, report, onGrantLost, onUnauthorized }
 					mine.turnedDown.add(id)
 					continue
 				}
-				json = JSON.parse(await file.text())
+				json = reader.parse ? await reader.parse(file) : JSON.parse(await file.text())
 			} catch {
 				// Not whole yet, or gone since the listing.
 				if (written) mine.unfinished.set(name, written)
@@ -210,11 +216,11 @@ export function makePoll({ folder, memory, report, onGrantLost, onUnauthorized }
 
 	return {
 		setReader: (key, reader) => {
-			const isNew = !readers.has(key)
+			const was = readers.get(key)
 			if (!reader) readers.delete(key)
 			else {
 				readers.set(key, reader)
-				if (isNew) look()
+				if (!was || was.round !== reader.round) look()
 			}
 		},
 		look,
