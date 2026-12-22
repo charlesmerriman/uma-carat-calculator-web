@@ -7,6 +7,7 @@ import rarities from "./fixtures/teamTrialsMatchSkills.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import { trialsMatchMemory } from "../services/trialsMatchStore"
 import { resetPinsForTests } from "../services/trialsPinStore"
+import { resetTrialsWindowForTests } from "../services/trialsWindowStore"
 import type { StoredMatch, TrialsLineupsPayload, TrialsMatchPost, TrialsRaceKey, TrialsRaces, TrialsSkillTally, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
@@ -15,8 +16,8 @@ import { weekStart } from "../utils/teamTrialsWeeks"
 /**
  * A match file on the Team Trials page, end to end: the window, its three
  * ticks, the notice with Undo, the stored match and the Weekly log's row it
- * changed, Train next's review, several files at once, and the board's
- * "Match averages".
+ * changed, Train next's review, several files at once, the board's
+ * "Match averages", and the choice of recent matches only.
  * The file is the owner's own match of 2026-12-11 (fixtures/teamTrialsMatch.json);
  * the catalogue is made up to fit it, as in teamTrialsReview.test.ts (an
  * uma's site id is her place in the match, 1 to 15). The parser and the
@@ -28,6 +29,8 @@ const OWN = fixture.race_start_params_array.flatMap((start) =>
 )
 const UMAS = OWN.map((horse, at) => makeUma(at + 1, { name: `Uma ${horse.card_id}`, game_id: horse.card_id }))
 const VETERANS = OWN.map((horse, at) => makeVeteran(at + 1, at + 1, { import_key: horse.trained_chara_id }))
+/** The outfit a runner of the match ran in, by her number. */
+const cardOf = (importKey: number) => OWN.find((horse) => horse.trained_chara_id === importKey)?.card_id ?? 1
 const SKILLS = Object.entries(rarities).map(([gameId, rarity]) => ({
 	id: Number(gameId), game_id: Number(gameId), name: `Skill ${gameId}`, description: "", image: null, rarity, tier: null, group_id: null, cost: null,
 }))
@@ -58,6 +61,8 @@ const { TeamTrialsPage } = await import("../components/team-trials/TeamTrialsPag
 
 const fetchMock = vi.fn()
 let veterans: TrainedUma[] = []
+/** The game account they came from; the match file's own side says 1. */
+let known = 1
 let puts: Array<{ kind: string; races: TrialsRaces }> = []
 let weeks: TrialsWeek[] = []
 let weekPuts: Array<{ week: string; row: TrialsWeekInput }> = []
@@ -67,6 +72,8 @@ let stored: StoredMatch[] = []
 let posts: TrialsMatchPost[][] = []
 /** GET /team-trials/matches/skills: how often each veteran's skills fired. */
 let tally: TrialsSkillTally = { runners: [] }
+/** The same, for a read that names a start (`?since=`), by that start. */
+let talliesSince: Record<string, TrialsSkillTally> = {}
 
 /**
  * POST /team-trials/matches as the API answers it: a match not seen before
@@ -104,6 +111,7 @@ beforeEach(() => {
 	session.count += 1
 	session.username = `user_${session.count}`
 	veterans = VETERANS
+	known = 1
 	puts = []
 	weeks = []
 	weekPuts = []
@@ -111,12 +119,17 @@ beforeEach(() => {
 	stored = []
 	posts = []
 	tally = { runners: [] }
+	talliesSince = {}
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/trained-umas")) return json(veterans)
+		if (/\/trained-umas\/\d+$/.test(path)) return json({ id: 0, game_data: { viewer_id: known } })
 		if (path.endsWith("/team-trials/lineups")) return json(lineups)
-		if (path.endsWith("/team-trials/matches/skills")) return json(tally)
+		if (path.endsWith("/team-trials/matches/skills")) {
+			const since = new URL(url, "http://test").searchParams.get("since")
+			return json(since === null ? tally : (talliesSince[since] ?? { runners: [] }))
+		}
 		if (path.endsWith("/team-trials/matches") && init?.method === "POST") {
 			return json(storeMatches((JSON.parse(String(init.body)) as { matches: TrialsMatchPost[] }).matches))
 		}
@@ -146,8 +159,9 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals()
-	// Pins live on the device: one test's pin must not show on the next test's page.
+	// Pins and the choice of matches live on the device: one test's must not show on the next test's page.
 	resetPinsForTests()
+	resetTrialsWindowForTests()
 })
 
 function show() {
@@ -255,6 +269,9 @@ describe("reading a match file", () => {
 		expect(cards[0]).toHaveTextContent("Dirt · finished 3rd · 11 of 17 skills fired")
 		expect(within(cards[0]).getByText("2 gold skills did not fire")).toBeInTheDocument()
 		expect(within(cards[0]).getByText("Left the gate 0.061 s late")).toBeInTheDocument()
+		// "Show all" closes again.
+		fireEvent.click(screen.getByRole("button", { name: "Show all 15" }))
+		fireEvent.click(screen.getByRole("button", { name: "Show fewer" }))
 		// The top scorer is the last card, so her MVP medal waits for "Show all".
 		expect(screen.queryByAltText("MVP")).not.toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Show all 15" }))
@@ -373,6 +390,19 @@ describe("reading a match file", () => {
 		await waitFor(() => expect(within(window).getByRole("alert")).toHaveTextContent("notes.json isn't JSON."))
 		expect(puts).toHaveLength(0)
 	})
+
+	it("refuses a match of the player's other game account, alone and among several", async () => {
+		known = 2
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
+		const window = screen.getByRole("dialog", { name: "Read a match file" })
+		const input = within(window).getByLabelText("Choose a match file")
+		fireEvent.change(input, { target: { files: [matchFile()] } })
+		expect(await within(window).findByRole("alert")).toHaveTextContent("That match is from a different game account than your Collection.")
+		fireEvent.change(input, { target: { files: [matchFile(), matchFile("TT-20261212_200000_000.json")] } })
+		expect(await within(window).findByText("Skipped 2 files: 2 from a different account.")).toBeInTheDocument()
+		expect(within(window).getByRole("button", { name: "Save" })).toBeDisabled()
+	})
 })
 
 describe("several match files at once", () => {
@@ -419,7 +449,7 @@ describe("match averages on the board", () => {
 	/** A stored match with one runner (Medium unless said), the veteran whose game id is `importKey`. */
 	const storedMatch = (id: number, playedAt: string, importKey: number, score: number, race: TrialsRaceKey = "medium"): StoredMatch => ({
 		id, played_at: playedAt, week_start: "2026-12-07", score: 900000, victory: 0, races_won: 3, won_races: [], support: 0, class_name: "Class 6",
-		runners: [{ race, position: 1, card: 1, uma: 1, trained_uma: 1, import_key: importKey, style: "front", place: 2, score, base: score }],
+		runners: [{ race, position: 1, card: cardOf(importKey), uma: 1, trained_uma: 1, import_key: importKey, style: "front", place: 2, score, base: score }],
 	})
 
 	it("opens on each veteran's average and match count, and her figures on her race's page", async () => {
@@ -498,7 +528,7 @@ describe("match averages on the board", () => {
 		stored = [storedMatch(1, "2026-12-09T10:00:00Z", key, 40000)]
 		const [first, second] = SKILLS
 		// The third is a skill the catalogue does not know: it cannot be named, so it is left out.
-		tally = { runners: [{ import_key: key, race: "medium", skills: [[first.game_id, 1, 2], [second.game_id, 2, 2], [99999999, 1, 1]] }] }
+		tally = { runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: [[first.game_id, 1, 2], [second.game_id, 2, 2], [99999999, 1, 1]] }] }
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
@@ -514,7 +544,7 @@ describe("match averages on the board", () => {
 		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
 		const key = VETERANS[0].import_key as number
 		stored = [storedMatch(1, "2026-12-09T10:00:00Z", key, 40000)]
-		tally = { runners: [{ import_key: key, race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
+		tally = { runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
@@ -536,6 +566,72 @@ describe("match averages on the board", () => {
 		const list = await firedList([8, 7, 6, 5, 4, 3, 2, 1])
 		expect(within(list).getAllByText(/ of 8$/)).toHaveLength(8)
 		expect(within(list).queryByRole("button")).not.toBeInTheDocument()
+	})
+
+	describe("Train next, from your lineup", () => {
+		/** Medium's first place held by the first veteran, over `count` stored matches at 40,000; her skills as `counts` of 8. */
+		async function trainNext(count: number, counts: number[]) {
+			const races = emptyRaces()
+			races.medium = [newSlot(1, "front", 1), null, null]
+			lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+			const key = VETERANS[0].import_key as number
+			stored = Array.from({ length: count }, (_, at) => storedMatch(at + 1, `2026-12-0${at + 1}T10:00:00Z`, key, 40000))
+			tally = { runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
+			show()
+			const tab = await screen.findByRole("tab", { name: "Train next" })
+			fireEvent.click(tab)
+			return tab
+		}
+
+		it("leads with her match average and the skills that fail to fire, then the places with no averages", async () => {
+			const tab = await trainNext(6, [8, 3, 1])
+			const hers = await screen.findByRole("region", { name: "Medium, slot 1" })
+			expect(hers).toHaveTextContent(/40,000\s*6 match average/)
+			expect(hers).toHaveTextContent("Team Rank 18,000")
+			const list = within(hers).getByText("Fired in under half").nextElementSibling as HTMLElement
+			// 8 of 8 is left out; the least fired comes first.
+			expect(within(list).getAllByRole("listitem").map((row) => row.textContent)).toEqual([`${SKILLS[2].name}1 of 8`, `${SKILLS[1].name}3 of 8`])
+			// Her card, then each race's empty place.
+			const cards = screen.getAllByRole("region").filter((region) => region.classList.contains("g-gap"))
+			expect(cards).toHaveLength(6)
+			expect(cards[0]).toBe(hers)
+			expect(within(cards[1]).getByText("Empty")).toBeInTheDocument()
+			expect(tab).toHaveTextContent("6 slots")
+		})
+
+		it("says nothing about skills when none fail", async () => {
+			await trainNext(6, [8, 5, 4])
+			const hers = await screen.findByRole("region", { name: "Medium, slot 1" })
+			expect(within(hers).queryByText("Fired in under half")).not.toBeInTheDocument()
+		})
+
+		it("says so when the skills didn't load, with her averages still there", async () => {
+			const answer = fetchMock.getMockImplementation()!
+			let down = true
+			fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+				down && url.endsWith("/team-trials/matches/skills") ? json({ error: "Down" }, 403) : answer(url, init)
+			)
+			await trainNext(6, [1])
+			expect(await screen.findByText(/The skills didn't load/)).toBeInTheDocument()
+			expect(screen.getByRole("region", { name: "Medium, slot 1" })).toHaveTextContent("6 match average")
+			down = false
+			fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+			expect(await screen.findByText("1 of 8")).toBeInTheDocument()
+			expect(screen.queryByText(/The skills didn't load/)).not.toBeInTheDocument()
+		})
+
+		it("opens a card's full list and closes it again", async () => {
+			await trainNext(6, [8])
+			const hers = await screen.findByRole("region", { name: "Medium, slot 1" })
+			const umas = () => within(hers).getAllByText(/^Uma /).length
+			// Fourteen of the fifteen are off the team; her own name is the first "Uma".
+			expect(umas()).toBe(1 + 5)
+			fireEvent.click(within(hers).getByRole("button", { name: "Show all 14" }))
+			expect(umas()).toBe(1 + 14)
+			fireEvent.click(within(hers).getByRole("button", { name: "Show fewer" }))
+			expect(umas()).toBe(1 + 5)
+			expect(within(hers).getByRole("button", { name: "Show all 14" })).toBeInTheDocument()
+		})
 	})
 
 	it("reads like a receipt: count then average in each slot, the column's sum in its foot, the team's in a pill", async () => {
@@ -584,12 +680,118 @@ describe("match averages on the board", () => {
 	})
 })
 
+describe("recent matches only", () => {
+	// The API's running week is the week of 14 December (the fetch mock above).
+	const key = VETERANS[0].import_key as number
+	const inWeek = (id: number, week_start: string, score: number): StoredMatch => ({
+		id, played_at: `${week_start}T18:00:00Z`, week_start, score: 900000 + id, victory: 0, races_won: 3, won_races: [], support: 1229, class_name: "Class 6",
+		runners: [{ race: "medium", position: 1, card: cardOf(key), uma: 1, trained_uma: 1, import_key: key, style: "front", place: 2, score, base: score }],
+	})
+	const [skill] = SKILLS
+	const firedIn = (fired: number, of: number): TrialsSkillTally => ({ runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: [[skill.game_id, fired, of]] }] })
+	const choice = () => screen.getByRole("combobox", { name: "Matches" })
+	const choose = (label: string) => fireEvent.change(choice(), { target: { value: within(choice()).getByRole<HTMLOptionElement>("option", { name: label }).value } })
+	const slot = () => screen.findByRole("button", { name: /^Medium slot 1:/ })
+
+	/** One Medium runner with a match six weeks back (60,000), one last week (40,000) and, unless `thisWeek` is off, one this week (20,000). */
+	function setUp(thisWeek = true) {
+		const races = emptyRaces()
+		races.medium = [newSlot(1, "front", 1), null, null]
+		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
+		stored = [...(thisWeek ? [inWeek(3, "2026-12-14", 20000)] : []), inWeek(2, "2026-12-07", 40000), inWeek(1, "2026-11-02", 60000)]
+		weeks = [{
+			week_start: "2026-11-02", class_name: "Class 6", best_score: 900001, races_won: 3, matches: 1,
+			top_uma: 1, top_score: 60000, ended: "stayed", updated_at: "2026-11-02T00:00:00Z",
+		}]
+	}
+
+	it("offers the four choices and narrows the board, leaving the weekly log alone", async () => {
+		setUp()
+		show()
+		await waitFor(async () => expect(await slot()).toHaveTextContent(/3 match average\s*40,000/))
+		expect(within(choice()).getAllByRole("option").map((option) => option.textContent)).toEqual(["All matches", "Last 4 weeks", "Last 2 weeks", "This week"])
+		expect(choice()).toHaveValue("all")
+
+		choose("Last 2 weeks")
+		expect(await slot()).toHaveTextContent(/2 match average\s*30,000/)
+		choose("This week")
+		expect(await slot()).toHaveTextContent(/1 match average\s*20,000/)
+
+		// The log has no choice of its own, and still lists the week and its match from November.
+		fireEvent.click(screen.getByRole("tab", { name: "Weekly log" }))
+		expect(screen.queryByRole("combobox", { name: "Matches" })).not.toBeInTheDocument()
+		const row = await screen.findByRole("row", { name: /^2026\/11\/2/ })
+		fireEvent.click(await within(row).findByRole("button", { name: "Matches in the week of 2026/11/2" }))
+		expect(screen.getByText("900,001", { selector: ".g-log__match b" })).toBeInTheDocument()
+	})
+
+	it("is one choice for the page, remembered on the device", async () => {
+		setUp()
+		const { unmount } = show()
+		await slot()
+		choose("Last 2 weeks")
+		for (const tab of ["Score check", "Train next"]) {
+			fireEvent.click(screen.getByRole("tab", { name: tab }))
+			expect(choice()).toHaveValue("weeks2")
+		}
+		// Changed from another tab, the board follows.
+		choose("Last 4 weeks")
+		fireEvent.click(screen.getByRole("tab", { name: "Lineup" }))
+		expect(choice()).toHaveValue("weeks4")
+
+		unmount()
+		show()
+		expect(await screen.findByRole("combobox", { name: "Matches" })).toHaveValue("weeks4")
+	})
+
+	it("asks for the fire rates of the same weeks, and never shows the old ones beside the new averages", async () => {
+		setUp()
+		tally = firedIn(3, 3)
+		talliesSince = { "2026-12-07": firedIn(1, 2) }
+		const answer = fetchMock.getMockImplementation()!
+		let release = () => {}
+		const held = new Promise<void>((resolve) => (release = resolve))
+		fetchMock.mockImplementation((url: string, init?: RequestInit) => (url.includes("since=") ? held.then(() => answer(url, init)) : answer(url, init)))
+		show()
+		fireEvent.click(await slot())
+		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
+		expect(await within(side).findByText("3 of 3", { selector: ".g-lane__fired em" })).toBeInTheDocument()
+
+		choose("Last 2 weeks")
+		expect(within(side).getByText("2 matches")).toBeInTheDocument()
+		// Her new averages are up and the new rates are on their way: no rates at all, never "3 of 3".
+		expect(within(side).queryByText("Skills fired")).not.toBeInTheDocument()
+		release()
+		expect(await within(side).findByText("1 of 2", { selector: ".g-lane__fired em" })).toBeInTheDocument()
+		expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/team-trials/matches/skills?since=2026-12-07"))).toBe(true)
+	})
+
+	it("reads a week with no matches as no matches, with the averages still on and the choice still there", async () => {
+		setUp(false)
+		show()
+		await waitFor(async () => expect(await slot()).toHaveTextContent("2 match average"))
+		choose("This week")
+		expect(await slot()).toHaveTextContent("No matches")
+		expect(screen.getByRole("button", { name: /Match averages/ })).toHaveAttribute("aria-pressed", "true")
+		// The sums are a dash, never a score of 0.
+		expect(screen.getByTitle("Medium: the averages added up")).toHaveTextContent(/^–$/)
+		choose("All matches")
+		expect(await slot()).toHaveTextContent("2 match average")
+	})
+
+	it("offers nothing to an account with no stored match", async () => {
+		show()
+		await screen.findByRole("button", { name: /Match averages/ })
+		await waitFor(() => expect(screen.queryByRole("combobox", { name: "Matches" })).not.toBeInTheDocument())
+	})
+})
+
 describe("a race's page: who ran it before", () => {
 	/** A stored match: each runner is [game id for the veteran, race, her points], with `uma` as the server links it. */
 	const storedMatch = (id: number, playedAt: string, runners: Array<[number, TrialsRaceKey, number, number | null]>): StoredMatch => ({
 		id, played_at: playedAt, week_start: "2026-12-07", score: 900000, victory: 0, races_won: 3, won_races: [], support: 0, class_name: "Class 6",
 		runners: runners.map(([importKey, race, score, uma], at) => ({
-			race, position: at + 1, card: 1, uma, trained_uma: null, import_key: importKey, style: "front", place: 2, score, base: score,
+			race, position: at + 1, card: cardOf(importKey), uma, trained_uma: null, import_key: importKey, style: "front", place: 2, score, base: score,
 		})),
 	})
 	const key = (at: number) => VETERANS[at].import_key as number
@@ -633,7 +835,7 @@ describe("a race's page: who ran it before", () => {
 		expect(within(column).getByText("Average").closest("li")).toHaveTextContent("50,000")
 		// On a phone she is one more runner tab.
 		expect(within(screen.getByRole("tablist", { name: "Medium runners" })).getByRole("tab", { name: UMAS[2].name })).toBeInTheDocument()
-		expect(JSON.parse(localStorage.getItem("uma-team-trials-pins") ?? "{}")).toEqual({ medium: [key(2)] })
+		expect(JSON.parse(localStorage.getItem("uma-team-trials-pins") ?? "{}")).toEqual({ medium: [`${key(2)}:${cardOf(key(2))}`] })
 
 		// Kept on the device: a fresh page shows her pinned.
 		unmount()
@@ -650,6 +852,6 @@ describe("a race's page: who ran it before", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		fireEvent.click(screen.getByRole("link", { name: /^Long/ }))
-		expect(await within(screen.getByRole("region", { name: "Ran it before" })).findByText("None yet")).toBeInTheDocument()
+		expect(await within(screen.getByRole("region", { name: "Ran it before" })).findByText("None")).toBeInTheDocument()
 	})
 })

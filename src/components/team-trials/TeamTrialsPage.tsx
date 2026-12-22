@@ -4,9 +4,10 @@
  * umas they plan to train, and see what the lineup adds up to.
  * notes/team-trials-plan.md is the plan.
  *
- * WHAT IS THE SITE'S AND WHAT IS THE GAME'S. The navbar, the footer and the
- * bar under the navbar are the site's own and follow the theme. Everything
- * below that bar is drawn the game's way and keeps the game's colours on
+ * WHAT IS THE SITE'S AND WHAT IS THE GAME'S. The navbar, the footer, the PvP
+ * header (pvp/PvpTabs.tsx, mounted by AppShell) and the control band under it
+ * (TrialsBar) are the site's own and follow the theme. Everything below that
+ * band is drawn the game's way and keeps the game's colours on
  * every theme (teamTrials.css; the owner accepted the look on 2026-12-11).
  *
  * EARLY ACCESS for now (supporters, staff and accounts granted it): anyone
@@ -42,6 +43,7 @@ import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import { planLineages, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { plansByKey } from "../../utils/teamTrialsPlans"
+import { accountClassName } from "../../utils/teamTrialsWeeks"
 import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PvpEarlyAccess } from "../pvp/PvpEarlyAccess"
@@ -142,7 +144,7 @@ function TrialsLoader() {
 	}
 
 	// The class the account plays in, by name ("Class 6"); null when none is set.
-	const className = teamTrialsRankData.find((rank) => rank.id === userStatsData?.team_trials_rank)?.name ?? null
+	const className = accountClassName(teamTrialsRankData, userStatsData)
 	return (
 		<TrialsPlanner
 			owner={account?.username ?? ""}

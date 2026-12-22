@@ -114,6 +114,15 @@ function slice(shape: Shape, start: number, end: number, distance: number): Shap
 	return shape.slice(from, Math.max(from + 2, to + 1))
 }
 
+/** The same slice with its two ends exact: `slice` snaps to the shape's points, several metres apart. */
+function exactSlice(shape: Shape, start: number, end: number, distance: number): Shape {
+	const last = shape.length - 1
+	const from = metreToFraction(start, distance) * last
+	const to = metreToFraction(end, distance) * last
+	const inside = shape.filter((_, index) => index > from && index < to)
+	return [pointAtMetre(shape, start, distance), ...inside, pointAtMetre(shape, end, distance)]
+}
+
 function points(shape: Shape): string {
 	return shape.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")
 }
@@ -325,6 +334,10 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	const widthPx = maxHeightPx ? Math.min(widestPx, (maxHeightPx * box.width) / box.height) : widestPx
 	const unitsPerPx = box.width / widthPx
 	const P = (metre: number) => pointAtMetre(shape, metre, distance)
+	const metresPerUnit = useMemo(() => {
+		const drawn = shape.reduce((sum, [x, y], index) => (index === 0 ? 0 : sum + Math.hypot(x - shape[index - 1][0], y - shape[index - 1][1])), 0)
+		return drawn > 0 ? distance / drawn : 0
+	}, [shape, distance])
 	// The same metre before the laps are pulled apart into rings: every pass of
 	// one spot (a hill run each lap, the home straight) lies on the same ground
 	// here, so "the same spot" is judged on this path, never on the rings. On
@@ -792,9 +805,14 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 						const [x, y] = P(span.start)
 						return <circle key={`layer-${index}`} cx={x + n[0] * offset} cy={y + n[1] * offset} r={track * 0.28 * Math.max(1, emphasis(span))} fill={colour} stroke="var(--color-course-edge)" strokeWidth={track * LANE_EDGE * 2} paintOrder="stroke" opacity={quiet(span, 1)} data-preview={span.key === preview || undefined} onMouseEnter={onPreview && span.key ? () => onPreview(span.key ?? null) : undefined} onMouseLeave={onPreview ? () => onPreview(null) : undefined} />
 					}
-					const section = slice(shape, span.start, Math.max(span.end, span.start + distance / 400), distance)
-					const line = points(parallel(section, offset))
 					const width = (span.kind === "window" ? track * laneStroke * 0.47 : track * laneStroke) * Math.max(1, emphasis(span))
+					// The line's round ends reach half its width past its points, which carried a skill
+					// that lasts to the finish out past the chequer. So its points stop that much short
+					// of the gate and the goal, and the round end lands on them.
+					const cap = (width / 2 + track * LANE_EDGE) * metresPerUnit
+					const from = Math.max(span.start, cap)
+					const to = Math.min(Math.max(span.end, span.start + distance / 400), distance - cap)
+					const line = points(parallel(exactSlice(shape, Math.min(from, to), to, distance), offset))
 					const dashes = span.kind === "random" ? `${track * 0.5} ${track * 0.32}` : span.kind === "window" ? `${track * 0.12} ${track * 0.22}` : undefined
 					return (
 						<g key={`layer-${index}`}>

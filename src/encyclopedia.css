@@ -11,9 +11,9 @@
 
    THE SCREEN HEADER (.enc-head--mast, .enc-tabs, .enc-pin) IS EVERY SCREEN'S:
    the shared ScreenHeader (components/ScreenHeader.tsx) draws it for the
-   Calculator, the Timeline, the Encyclopedia's lists and Rankings (owner,
-   2026-11-25). A change to it shows on all four, in both its shapes (one bar
-   below 64rem, the masthead from there): look at all four, at both widths.
+   Calculator, the Timeline, PvP, the Encyclopedia's lists and Rankings (owner,
+   2026-11-25). A change to it shows on all five, in both its shapes (one bar
+   below 64rem, the masthead from there): look at all five, at both widths.
    THE RANKINGS PAGE ALSO WEARS the hero (Hero, .enc-hero), the flagged
    heading (.enc-section__title) and the silk (notes/rankings-polish-plan.md),
    with its own sizes in rankings.css. A change to those shows on both pages.
@@ -66,7 +66,11 @@
 
 	   `position: sticky` ON THE HEADER IS ALSO A SIGNAL: ScreenHeader reads it
 	   to know the header is the bar (and so never mounts the compact copy over
-	   it). Keep it on the bar's shape and off the masthead's. */
+	   it). Keep it on the bar's shape and off the masthead's.
+
+	   ON PvP THE PAGE'S OWN BAND IS THE PINNED BAR (ScreenHeader's `pinTabsIn`):
+	   .enc-head--away keeps the header from sticking, and .enc-pin is drawn in
+	   the band, from 48rem. */
 
 	.enc-tabs {
 		display: flex;
@@ -145,6 +149,13 @@
 			border-bottom: 1px solid var(--color-edge);
 			/* Opaque, edge to edge, or the page shows through and beside it. */
 			background: var(--color-gray-900);
+		}
+		/* The page pins its own band: the row scrolls away. `relative`, not
+		   `static`: the clipped title inside is placed against it. */
+		.enc-head--away {
+			position: relative;
+			top: 0;
+			z-index: auto;
 		}
 		.enc-head__in {
 			height: 100%;
@@ -240,20 +251,35 @@
 		   it pins. The masthead's full-size tabs can't go in as they are: a 48px
 		   tab squeezed into this 34px bar looks crushed (owner, 2026-12-11). */
 		.enc-pinbox {
-			box-shadow: 0 10px 24px -12px rgb(0 0 0 / 45%);
+			box-shadow: var(--screen-pin-shadow);
 		}
+	}
+	/* Its row of tabs, from 48rem and not 64: PvP's band wears it on a tablet too.
+	   The other screens draw it only over their masthead, so from 64rem. */
+	@media (width >= 48rem) {
 		.enc-pin {
 			display: flex;
-			height: var(--screen-tabs-h);
+			height: var(--screen-pin-h);
 			align-items: flex-end;
 			justify-content: flex-end;
 			gap: 0.25rem;
 			border-bottom: 1px solid var(--color-edge);
 		}
 		.enc-pin .enc-tab {
-			height: calc(var(--screen-tabs-h) - 0.25rem);
+			flex: 0 0 auto;
+			gap: 0.5rem;
+			height: calc(var(--screen-pin-h) - 0.25rem);
 			padding: 0 0.75rem;
+			border-radius: 0.75rem 0.75rem 0 0;
 			font-size: 0.8125rem;
+		}
+		.enc-pin .enc-tab b svg {
+			width: 1.0625rem;
+			height: 1.0625rem;
+		}
+		.enc-pin .enc-tab[aria-current="page"],
+		.enc-pin .enc-tab[aria-selected="true"] {
+			background: var(--card-fill);
 		}
 		.enc-pin .enc-tab[aria-current="page"]::after,
 		.enc-pin .enc-tab[aria-selected="true"]::after {
@@ -3404,13 +3430,34 @@
 		font-size: 0.6875rem;
 		color: var(--color-gray-300);
 	}
+	/* The cost, in the header's top right corner. It never shrinks or wraps,
+	   so a long name wraps beside it. */
+	.skill-card__cost {
+		display: block;
+		flex-shrink: 0;
+		align-self: flex-start;
+		text-align: right;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	.skill-card__sp {
+		display: block;
+		font-size: 1.125rem;
+		font-weight: 800;
+		line-height: 1.1;
+		color: var(--color-gray-100);
+	}
+	.skill-card__total {
+		display: block;
+		font-size: 0.6875rem;
+		color: var(--color-gray-300);
+	}
 	/* On a coloured header the words take the header's own dark ink. */
-	.skill-card__head[data-kind="gold"] :is(.skill-card__name, .skill-card__meta),
-	.skill-card__head[data-kind="evolved"] :is(.skill-card__name, .skill-card__meta),
-	.skill-card__head[data-kind="unique"] :is(.skill-card__name, .skill-card__meta) {
+	.skill-card__head:is([data-kind="gold"], [data-kind="evolved"], [data-kind="unique"])
+		:is(.skill-card__name, .skill-card__meta, .skill-card__sp, .skill-card__total) {
 		color: inherit;
 	}
-	.skill-card__head .skill-card__meta {
+	.skill-card__head :is(.skill-card__meta, .skill-card__total) {
 		opacity: 0.85;
 	}
 	.skill-card__text {

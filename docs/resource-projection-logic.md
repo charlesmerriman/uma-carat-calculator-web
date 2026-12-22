@@ -21,7 +21,7 @@ helpers in `utils/incomeCalculationUtils.ts`. The section below is why.
 > timeline for the **total income from today up to that banner's end date**, and
 > subtract what the banners resolving earlier already spent.
 
-That is what the source spreadsheet does, and matching it is why the rewrite
+The model came from the source spreadsheet, and matching it was why the rewrite
 happened.
 
 ### Why the walk was replaced
@@ -65,9 +65,13 @@ running spend total — it just stops carrying income.
 | `utils/stepUpLadder.ts` | The step-up cost ladder and its odds, in closed form |
 | `utils/rateUpRates.ts` | Each rate-up card's per-pull rate on an ordinary banner |
 | `utils/probabilityCalculations.ts` | The copy-count distribution both kinds of row show |
+| `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
+| `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
+| `utils/selectorTickets.ts` | Which cards a selector ticket can take |
+| `utils/incomeWorking.ts` | The working behind each part, for Admin mode's row breakdown |
 
-Every function in the first three names the spreadsheet cell it reproduces.
-Where we knowingly differ, the comment says so.
+Many of these functions name the spreadsheet cell they came from, and say where ours
+knowingly differs. That is history: nothing is checked against the sheet any more.
 
 ---
 
@@ -157,13 +161,14 @@ Each is a closed form from `today` to the banner's end date `E`.
 | Daily quests + weekly login | `CEILING(days × (base + weekly/7), 10)` — a **blended** rate | `AN42` |
 | Team Trials | Complete weeks since the Monday of the current week | `AO42` |
 | Club Rank | Complete months since the 1st of the current month | `AP42` |
-| Training Pass | Complete months since launch; carats either/or, tickets base + bonus, SSR shard paid-tier only | `AQ42`/`BA42`/`BH42` (the shard is ours — the sheet has no cell for it) |
+| Training Pass | Complete months since today or the launch, whichever is later; carats either/or, tickets base + bonus, SSR shard paid-tier only | `AQ42`/`BA42`/`BH42` (the shard is ours — the sheet has no cell for it) |
 | Daily Carat Pack | Daily drip (free) + a lump per cycle (paid) | `AR42`/`AZ42` |
-| Champions Meeting / LoH | Count of ledger rows × the user's rank payout | `AS42`/`AT42` |
+| Champions Meeting / LoH | Each payout day inside the window, at the user's rank and the event's number (see "The ledger") | `AS42`/`AT42` |
 | 50-day login + Valentine's + White Day | Completed cycles, plus each gift the window reaches | `AU42` |
-| Misc earnings | Daily drip after a ramp-in; **monthly** figure ÷ 30 (the player's own `custom_misc_earnings_monthly` when set, else the constant; `miscEarningsMonthly`) | `AV42` |
+| Misc earnings | Daily drip after a ramp-in; **monthly** figure ÷ 30, rounded down (the player's own `custom_misc_earnings_monthly` when set, else the constant; `miscEarningsMonthly`) | `AV42` |
+| Monthly shop tickets | Complete months since this month's restock day (the 2nd) × the tickets bought a month; only with the switch on | `BG42` |
 | Event rewards | Each event payout with `now ≤ instant ≤ E`; tickets and shards at the event's start | `AL42`/`AL43` (ours pays by the day; see "Event payouts") |
-| Campaign purchases | Paid carats (plus free carats for the webstore bonus), credited at the campaign's resolved **main part** start | `AM42`/`AY42` |
+| Campaign purchases | Paid carats (plus free carats for the webstore bonus), credited at the product's `opens_at` (the campaign's **main part** unless an editor says otherwise) | `AM42`/`AY42` |
 
 **The daily rate is blended, not day-by-day.** The legacy engine walked each day
 and added the bonus on specific weekdays, phased off `today`. Same long-run rate,
@@ -196,11 +201,11 @@ things matter here:
   (`useUncapCrystals`), so it can't disagree with the banner rows. See "Event payouts" below.
 
 - **`date` is when the reward lands** — an event's start; a race event's **end,
-  less that kind's lead time**. A Champions Meeting pays out at the daily reset a
-  day before its window closes (22:00:00, the end less 23:59:59), so its row is a
-  day ahead of the end date the Timeline shows; League of Heroes has no lead time.
+  less that kind's lead time**. A Champions Meeting or League of Heroes pays out at the
+  daily reset a day before its window closes (22:00:00, the end less 23:59:59), so its row
+  is a day ahead of the end date the Timeline shows (LoH since 2026-10-29).
   The offset lives server-side (`RACE_REWARD_LEAD_TIME`) so nothing on the client
-  re-derives it. The client gate is `today <= date <= E`, the same instant
+  re-derives it. The client gate is `today <= instant <= E` on each payout, the same instant
   comparison every row kind gets; the sheet's `< E + 1 day` is deliberately NOT
   ported, because the sheet dates race rows at their listed end and that extra day
   is its stand-in for the lead time. With both applied, a CM ending the day after a
@@ -220,8 +225,9 @@ things matter here:
   carats across them: the era row's `day_amounts`, else the rank's split scaled to the era's
   total (rounded to tens, the remainder on the last day), else everything on the last day.
   `cumulativeRaceRewards` sums the days inside the window, so a banner ending mid-LoH gets the
-  days already paid. Tickets and shards come at the row's `tickets_at` / `shards_at` (a CM's on day 4, an LoH's shards on day 3 and tickets on day 4), the last day when absent. → backend
-  `docs/income-calculation.md` ("Rewards paid day by day")
+  days already paid. Tickets and shards come at the row's `tickets_at` / `shards_at` (a CM's
+  with the finals, an LoH's shards on day 3 and tickets on day 4), the last day when absent.
+  → backend `docs/income-calculation.md` ("Rewards paid day by day")
 - **A skipped race event is removed from the ledger, once, upstream of every
   consumer.** The player turns "Taking part" off on the Timeline card; that writes
   `skipped_race_events` on the stats block (`{champions_meeting: [ids],
@@ -231,10 +237,10 @@ things matter here:
   about a skip, and no engine function knows skips exist. `fullIncomeLedger` keeps
   every row, for the Timeline switch alone (it must find a skipped event to offer
   it back); never project from it. The switch is drawn only while the row's date is
-  `>= today`, the same bound `raceEventsInWindow` uses.
+  `>= today` (`racePayoutAhead`), the same bound the projection uses.
 - **No row is filtered by "today" server-side.** The ledger is a set of dated
   facts; the projection applies its window client-side (`now ≤ instant ≤ E` for event
-  payouts, `today ≤ date ≤ E` for race rows) so the whole calculation shares one anchor.
+  payouts, `today ≤ instant ≤ E` for race payouts) so the whole calculation shares one anchor.
 
 ### Event payouts
 
@@ -278,7 +284,7 @@ turning every downstream total into `NaN`.
 Two shape differences between the wire format and the legacy constants, handled
 at the boundary: months are **1-indexed** (as a human editing the admin page
 expects, not `Date.getMonth()`'s 0-indexed), and misc earnings is a **monthly**
-figure dripped as `monthly / 30`.
+figure dripped as `floor(monthly / 30)`.
 
 ---
 
@@ -315,13 +321,15 @@ figure dripped as `monthly / 30`.
   `monthly_shop_*_tickets_max` (9) only caps a player's own count
   (`shop_*_tickets_bought`, null = the default). Both hooks pass the counts to
   `cumulativeMonthlyShopTickets`, which resolves and clamps them at the read.
-- **A campaign's paid carats credit at its MAIN part, not at its opening.** An
+- **A campaign's paid carats credit when the product goes on sale, not at its opening.** An
   anniversary spends its Part 1 announcing itself with login rewards; the packs
   go on sale with the anniversary proper, which is Part 2 and about ten days
   later. `main_start_date` on the wire carries that instant, and `start_date` /
   `end_date` remain the campaign's whole window. Only `anniversary` campaigns
   have a run-up — for every other kind the backend resolves the two to the same
-  instant, so `main_start_date ?? start_date` is always the right read.
+  instant. One product can open later still (an anniversary's 1500 Carat Pack, with
+  Part 3), so the engine reads the product's `opens_at` first, then
+  `main_start_date ?? start_date`.
 - **The webstore bonus is FREE carats, not paid.** A pack's own carats are paid —
   they were bought. The extra the webstore adds on top (`webstore_multiplier`,
   1.1x or 1.2x) is granted as free currency, so it never enlarges the paid
@@ -359,7 +367,8 @@ figure dripped as `monthly / 30`.
   grant. Filtering rather than blocking keeps the ONE-card rule intact: barred
   units sit alongside ordinary ones and the siblings still qualify the banner.
   Go through `isCardSelectable` (`utils/selectorTickets.ts`), which mirrors the
-  backend's `eligibility.is_intrinsically_selectable`.
+  backend's `eligibility.is_intrinsically_selectable`. The same check keeps SR and R
+  support cards out (`rarity` below 3).
 - **`selectorsBarred` is a separate input to `allocateReservedCopies`, and has
   to be.** `oldestFeaturedJpDate` cannot carry "nothing here is takeable":
   an unrestricted (`null`-cutoff) ticket short-circuits `isCardEligible` before
@@ -401,7 +410,7 @@ rate = min(rate_up_rate_N, rate_up_pool_N / rate-up cards of rarity N on the ban
 | SR and R support cards | their own pair, `support_rate_up_*`: 1 SR 2.25%, 2 SRs 1.5% each, 4 SRs 0.75%; 1 R 3.75%, 3 Rs 1.67% each |
 
 An editor's `rate_overrides` entry wins over the rule (the 2025-07-16 anime-collab doubles
-were 0.5% each). The six numbers are `calculation_constants`, passed in like every other
+were 0.5% each). All the numbers are `calculation_constants`, passed in like every other
 constant; `calculateCopyDistribution(pulls, rate)` takes the rate as a parameter for the
 same reason. Which card the strip is about is `primaryRateUpCard`: the first card of the
 banner's highest rarity, so a ★3 + ★2 banner shows the ★3.
@@ -569,13 +578,12 @@ it reaches the carats or the odds maths.** The target rate is `step_up_target_ra
 the pool rate split across the ten cards you named — and the selection slot is
 1 ÷ 10. Both hold whichever ten they are, so a partial, empty or edited selection
 moves no number. It is a planning
-record, exactly as on the source sheet, whose Selection 1–10 columns feed no formula
-either.
+record, as it was on the source sheet it came from.
 
 The tempting mistake is deriving the rate from how many slots are filled (six
 selections → 3% ÷ 6 = 0.5%). Don't: the game fixes the selection at ten, so a partial
 selection is an unfinished plan, not a narrower pool, and floating the rate on it
-would invent a number neither the sheet nor the game has.
+would invent a number the game doesn't have.
 
 A selection is also **not a reserved copy**. A reserved copy is one taken *instead of
 pulling*, funded by a ticket or crystal; a selection is a candidate for pulls already
@@ -591,10 +599,9 @@ Slot bookkeeping lives in `utils/stepUpSelection.ts`, deliberately free of React
 ### The default selection
 
 A step-up the user has never touched shows the **ten most recently available cards**,
-with the most recent marked as the step 5 pick. The source sheet ships its Selection 1–10
-columns pre-filled, so an untouched planner should not look emptier than the thing it
-mirrors. A *rule* is used rather than a copy of the sheet's own (hand-curated, and near
-but not equal to this one) because a hard-coded list silently rots as new banners land.
+with the most recent marked as the step 5 pick, so an untouched planner is not empty (an
+idea from the source sheet, whose ten came pre-filled). It is a *rule* rather than a
+hand-curated list, because a hard-coded list silently rots as new banners land.
 
 `useEligibleCardCatalogue` already sorts newest-first and filters to the campaign cutoff,
 so "most recently available" is just the top of that list.
@@ -625,8 +632,8 @@ Never read the field directly.
 
 The chart beside the planner rows (`CaratForecastChart`, below them by default, data from
 `utils/caratForecast.ts`) draws free carats from today to 30 days past the last
-planned banner. It is a third reader of the same engine, so it cannot add a model
-of its own:
+planned banner (at least 60 days). It is a third reader of the same engine, so it cannot
+add a model of its own:
 
 - **Between banners** the line is `offset + incomeTo(day)`: the balance held
   today, plus `incomeTo` (the very function the rows use), minus what earlier
@@ -655,17 +662,20 @@ of its own:
 - **Background daily pulls** (banners outside the plan, see above) drop the paid
   layer at their `at`, with no dot.
 
-Paid carats, tickets and step-up spend (paid only) are not on the chart: it is one
-series on one axis, and its job is the free balance the rows go red on.
+Free carats are the line, because that is the balance the rows go red on. Paid carats are an
+optional layer (off by default), and the Pulls view reads the ticket balances too.
+→ `ui-conventions.md` ("Carat forecast chart")
 
 ## Adding a new income source
 
 1. If it's event-driven, add it to `backend/calculatorapi/ledger.py` and the
    serializer; if it's a rate or schedule, add a field to `CalculationConstants`.
 2. Add a closed form to `utils/cumulativeIncome.ts` (or a query to
-   `utils/incomeLedger.ts`), naming the sheet cell it reproduces.
-3. Call it from `incomeTo()` in `utils/incomeProjection.ts` (the rows and the
-   forecast chart both read it) **and** from
+   `utils/incomeLedger.ts`). Export a recurring source's count, so `utils/incomeWorking.ts`
+   (Admin mode's working) reads the same one.
+3. Call it from `partsTo()` in `utils/incomeProjection.ts`, adding it to the totals **and** to
+   `parts` (the rows, the forecast chart and Admin mode's breakdown all read it;
+   `incomeBreakdown.test.tsx` fails if the two disagree), **and** from
    `useAverageMonthlyIncome` — unless it is one-off rather than recurring
    (campaign purchases are the standing exception; averaging them would report a
    recurring income nobody earns).

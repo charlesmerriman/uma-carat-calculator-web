@@ -27,7 +27,7 @@ import type { CatalogueUma } from "../types/pvpTeam"
 import type {
 	TrialsPlace, TrialsPlannedCard, TrialsPlannedParent, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
 } from "../types/teamTrials"
-import { RACE_SIZE, slotAt } from "./teamTrialsLineup"
+import { RACE_SIZE, placeRunner, removeRunner, sameRaces, sameSlot, slotAt, type TrialsBook } from "./teamTrialsLineup"
 import { TRIALS_RACES } from "./teamTrialsRating"
 import type { GameIdIndex, Legacy, LegacyTotal, VeteranGame } from "./veteranGameData"
 
@@ -196,6 +196,81 @@ export function settlePlans(
 		}
 	}
 	return { races: outRaces, plans: outPlans }
+}
+
+// ── A bench plan put in a slot, and its Undo ─────────────────────────────────
+
+/** What one `putInSlot` did, for its Undo (`takeBack`). */
+export interface PlanMove {
+	/** The lineup as SAVED before the press: an empty Goal stays empty here, though the page read it as the Current lineup. */
+	saved: TrialsRaces
+	/** The lineup the page showed before the press, and the one it made. */
+	before: TrialsRaces
+	after: TrialsRaces
+	/** Plans the press itself made (a runner's plan copied into the race a trade took her to). */
+	copies: readonly string[]
+}
+
+/**
+ * Put a bench plan in `place`: the slot the picker's "Plan ahead" tab makes
+ * (planSlot), placed the way every runner is (placeRunner). Whoever stood there
+ * leaves the lineup: a veteran is still in the Collection, and a plan is on
+ * the bench because no slot holds her now. The exception is placeRunner's
+ * usual one: if the plan's character already ran elsewhere, whoever stood in
+ * `place` takes that place.
+ *
+ * A trade like that can carry another plan into another race, which copies her
+ * there (settlePlans). It is settled here, not left to the saver, so the Undo
+ * knows which plans the press made.
+ */
+export function putInSlot(
+	{ saved, races, plans }: { saved: TrialsRaces; races: TrialsRaces; plans: readonly TrialsPlannedRunner[] },
+	place: TrialsPlace,
+	plan: TrialsPlannedRunner,
+	book: TrialsBook,
+	newKey: () => string
+): { races: TrialsRaces; plans: readonly TrialsPlannedRunner[]; move: PlanMove } {
+	const next = settlePlans(placeRunner(races, place, planSlot(plan), book), plans, newKey)
+	const had = new Set(plans.map((each) => each.key))
+	const copies = next.plans.flatMap((each) => (had.has(each.key) ? [] : [each.key]))
+	return { races: next.races, plans: next.plans, move: { saved, before: races, after: next.races, copies } }
+}
+
+/**
+ * Undo a `putInSlot`, from the lineup and plans as they are NOW.
+ *
+ * Nothing changed since: the lineup goes back to exactly what was saved. That
+ * includes a Goal that held nothing, which must be empty again and not a frozen
+ * copy of the Current lineup.
+ *
+ * Something else changed in the few seconds the Undo shows (her target, another
+ * race's runner): only the places the press changed go back, so that edit is
+ * kept. Each goes through placeRunner, so a character put somewhere else
+ * meanwhile still never runs twice.
+ *
+ * The copies the press made go with it, unless a slot of either lineup runs one.
+ */
+export function takeBack(
+	move: PlanMove,
+	{ races, other, plans }: { races: TrialsRaces; other: TrialsRaces; plans: readonly TrialsPlannedRunner[] },
+	book: TrialsBook
+): { races: TrialsRaces; plans: readonly TrialsPlannedRunner[] } {
+	let back = move.saved
+	if (!sameRaces(races, move.after)) {
+		back = races
+		for (const race of TRIALS_RACES) {
+			for (let index = 0; index < RACE_SIZE; index++) {
+				const place = { race: race.key, index }
+				const was = slotAt(move.before, place)
+				if (sameSlot(was, slotAt(move.after, place))) continue
+				back = was ? placeRunner(back, place, was, book) : removeRunner(back, place)
+			}
+		}
+	}
+	// A plan back in her slot follows her own strategy, which may have changed on the bench (the plan owns it).
+	for (const plan of plans) back = withPlanStyle(back, plan.key, plan.style)
+	const unused = move.copies.filter((key) => !heldBy(back, key) && !heldBy(other, key))
+	return { races: back, plans: unused.reduce<readonly TrialsPlannedRunner[]>(removePlan, plans) }
 }
 
 // ── A plan's deck and parents (PR 5.5) ───────────────────────────────────────

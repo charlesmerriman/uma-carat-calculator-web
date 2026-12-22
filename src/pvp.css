@@ -152,10 +152,14 @@
 		color: var(--color-gray-300);
 	}
 
-	/* Phone: the art on top, whole, at its own 16:9. */
+	/* Phone: the art on top, whole, at its own 16:9. The width is spelled out
+	   because a ratio works both ways: once max-height caps the height (a card
+	   over 370px wide), the browser narrowed the art to keep 16:9 and left a
+	   strip of card beside it. At full width the picture is cropped instead. */
 	.pvp-hero__art {
 		position: relative;
 		order: -1;
+		width: 100%;
 		aspect-ratio: 16 / 9;
 		max-height: 13rem;
 	}

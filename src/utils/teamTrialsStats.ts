@@ -4,8 +4,10 @@
  * match the account stored.
  *
  * KEYED BY VETERAN AND RACE, NEVER BY SLOT. A lineup changes, and "Dirt 2"
- * next month is someone else. The key is the game's own id for the veteran
- * (`import_key`), so a re-import that brings her back as a new Collection row
+ * next month is someone else. The key is the game's own id for the veteran and
+ * her outfit (`runnerKey`, utils/trainedUmaKeys.ts: a number alone is reused on
+ * another game account, and matches stay when the Collection is overwritten
+ * with one), so a re-import that brings her back as a new Collection row
  * keeps her figures, and a veteran who has left the lineup keeps hers too (the
  * race page lists "umas who ran it before"). A runner the file named no
  * veteran for (`import_key` null) belongs to nobody and is left out.
@@ -40,9 +42,12 @@
 import type { CatalogueSkill } from "../types/pvpTeam"
 import type { StoredMatch, TrialsRaceKey, TrialsRaces, TrialsSkillTally, TrialsSlot } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
-import { TRIALS_RACES, type TrialsRace } from "./teamTrialsRating"
+import { TRIALS_RACES, formatPoints, type TrialsRace } from "./teamTrialsRating"
+import { runnerKey } from "./trainedUmaKeys"
 
 export interface RunnerStats {
+	/** Who she is over every match (`runnerKey`). */
+	key: string
 	importKey: number
 	race: TrialsRaceKey
 	matches: number
@@ -65,8 +70,8 @@ export interface RunnerStats {
 /** The fewest matches that show her percentiles (the header comment). */
 export const PERCENTILE_FLOOR = 5
 
-/** The map key for one veteran in one race. */
-export const statsKey = (importKey: number, race: TrialsRaceKey): string => `${importKey}:${race}`
+/** The map key for one veteran (`runnerKey`) in one race. */
+export const statsKey = (runner: string, race: TrialsRaceKey): string => `${runner}:${race}`
 
 function median(sorted: number[]): number {
 	const middle = Math.floor(sorted.length / 2)
@@ -83,15 +88,16 @@ export function percentile(sorted: number[], p: number): number {
 
 /** Every veteran's figures in every race she ran, by `statsKey`. */
 export function runnerStats(matches: StoredMatch[]): Map<string, RunnerStats> {
-	const runs = new Map<string, { importKey: number; race: TrialsRaceKey; scores: number[]; places: number[]; tops: number; last: string }>()
+	const runs = new Map<string, { runner: string; importKey: number; race: TrialsRaceKey; scores: number[]; places: number[]; tops: number; last: string }>()
 	for (const match of matches) {
 		// Each race's highest base, for "top of her three".
 		const topBase = new Map<TrialsRaceKey, number>()
 		for (const runner of match.runners) topBase.set(runner.race, Math.max(topBase.get(runner.race) ?? 0, runner.base))
 		for (const runner of match.runners) {
 			if (runner.import_key == null) continue
-			const key = statsKey(runner.import_key, runner.race)
-			const run = runs.get(key) ?? { importKey: runner.import_key, race: runner.race, scores: [], places: [], tops: 0, last: match.played_at }
+			const who = runnerKey(runner.import_key, runner.card)
+			const key = statsKey(who, runner.race)
+			const run = runs.get(key) ?? { runner: who, importKey: runner.import_key, race: runner.race, scores: [], places: [], tops: 0, last: match.played_at }
 			run.scores.push(runner.score)
 			run.places.push(runner.place)
 			if (runner.base === topBase.get(runner.race)) run.tops += 1
@@ -104,6 +110,7 @@ export function runnerStats(matches: StoredMatch[]): Map<string, RunnerStats> {
 		const sorted = [...run.scores].sort((a, b) => a - b)
 		const total = sorted.reduce((sum, score) => sum + score, 0)
 		stats.set(key, {
+			key: run.runner,
 			importKey: run.importKey,
 			race: run.race,
 			matches: sorted.length,
@@ -162,6 +169,9 @@ export function averageSums(
 	return { columns, team }
 }
 
+/** One of those sums as the board prints it: a dash when nobody in it has a match (a quiet week), since "0" reads as a score. */
+export const sumText = (sum: number): string => (sum > 0 ? formatPoints(sum) : "–")
+
 /** A veteran who ran a race before and is not one of its runners now: the race page's "Ran it before". */
 export interface PastRunner {
 	stats: RunnerStats
@@ -176,7 +186,7 @@ export interface PastRunner {
  * average first (the list is there to compare, so the strongest leads); a tie
  * goes to the one who ran it most recently.
  *
- * `active` is the game ids of the race's runners on the board's lineup. A
+ * `active` is the race's runners on the board's lineup, by `runnerKey`. A
  * veteran running ANOTHER race now still counts as having run this one.
  *
  * Her name and art come from her Collection row when she still has one, else
@@ -188,20 +198,23 @@ export function pastRunners(
 	stats: ReadonlyMap<string, RunnerStats>,
 	matches: StoredMatch[],
 	race: TrialsRaceKey,
-	active: ReadonlySet<number>,
-	veteransByKey: ReadonlyMap<number, TrainedUma>
+	active: ReadonlySet<string>,
+	/** The Collection's veterans by `runnerKey`. */
+	veterans: ReadonlyMap<string, TrainedUma>
 ): PastRunner[] {
-	const umaOf = new Map<number, number | null>()
+	const umaOf = new Map<string, number | null>()
 	for (const match of matches) {
 		for (const runner of match.runners) {
-			if (runner.race === race && runner.import_key != null && !umaOf.has(runner.import_key)) umaOf.set(runner.import_key, runner.uma)
+			if (runner.race !== race || runner.import_key == null) continue
+			const key = runnerKey(runner.import_key, runner.card)
+			if (!umaOf.has(key)) umaOf.set(key, runner.uma)
 		}
 	}
 	const past: PastRunner[] = []
 	for (const entry of stats.values()) {
-		if (entry.race !== race || active.has(entry.importKey)) continue
-		const veteran = veteransByKey.get(entry.importKey) ?? null
-		past.push({ stats: entry, veteran, uma: veteran?.uma ?? umaOf.get(entry.importKey) ?? null })
+		if (entry.race !== race || active.has(entry.key)) continue
+		const veteran = veterans.get(entry.key) ?? null
+		past.push({ stats: entry, veteran, uma: veteran?.uma ?? umaOf.get(entry.key) ?? null })
 	}
 	return past.sort((a, b) => b.stats.average - a.stats.average || b.stats.lastPlayed.localeCompare(a.stats.lastPlayed))
 }
@@ -251,7 +264,7 @@ export function skillFires(tally: TrialsSkillTally, skillsByGameId: ReadonlyMap<
 		})
 		// Array.sort is stable, so equal shares keep her order. Shares compared by cross-multiplying, no division.
 		rows.sort((a, b) => b.fired * a.of - a.fired * b.of)
-		fires.set(statsKey(entry.import_key, entry.race), rows)
+		fires.set(statsKey(runnerKey(entry.import_key, entry.card), entry.race), rows)
 	}
 	return fires
 }

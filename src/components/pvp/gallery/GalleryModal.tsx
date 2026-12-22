@@ -36,12 +36,13 @@ export function GalleryModal({ title, onClose, children }: {
 		if (!dialog) return
 		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
 		if (!dialog.open) dialog.showModal()
-		headingRef.current?.focus()
 		return () => {
 			if (dialog.open) dialog.close()
 			if (opener?.isConnected) opener.focus({ preventScroll: true })
 		}
 	}, [])
+	// Opened, or moved on to its next question (umadump/OverwriteQuestions.tsx).
+	useLayoutEffect(() => headingRef.current?.focus(), [title])
 
 	return (
 		<dialog

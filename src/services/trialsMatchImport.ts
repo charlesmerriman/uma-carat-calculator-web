@@ -20,6 +20,7 @@ import type { TrainedUma } from "../types/trainedUma"
 import { readTeamTrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 import { normaliseRaces } from "../utils/teamTrialsLineup"
 import { lineupFromMatch, makeMatchBook } from "../utils/teamTrialsMatch"
+import { knownAccountId } from "./gameAccount"
 import { fetchTeamTrialsLineups, fetchTeamTrialsRules, RULES_STALE_MS, saveTeamTrialsLineup, teamTrialsKeys } from "./teamTrialsQueries"
 import { rememberTrialsMatch } from "./trialsMatchStore"
 
@@ -51,7 +52,7 @@ export async function fillLineupFromMatch({ client, owner, file, umas, veterans 
 	const book = makeMatchBook(umas, veterans)
 	// The match's Victory line reads its points from the game's score table. Same cache entry as the page's own.
 	const rules = await client.fetchQuery({ queryKey: teamTrialsKeys.rules, queryFn: fetchTeamTrialsRules, staleTime: RULES_STALE_MS })
-	const read = await readTeamTrialsMatch(file.json, new Set(book.veteransByKey.keys()), file.playedAt, rules)
+	const read = await readTeamTrialsMatch(file.json, new Set(book.veteransByKey.keys()), file.playedAt, rules, await knownAccountId(client))
 	if (!read.ok) return read
 	const { races, plans } = lineupFromMatch(read.match, book)
 

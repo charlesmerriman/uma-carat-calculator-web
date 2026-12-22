@@ -53,18 +53,18 @@ npm run typecheck                        # tsc on both projects (app and vite co
 npm run lint
 npm run knip                             # unused files, exports and dependencies
 npx vitest run                           # tests (npm test starts watch mode)
-npm run check                            # all four, before a PR
+npm run check                            # all four, at release
 npm run coverage
 npm run build                            # client build + server build + prerender, all into dist/
 PRERENDER_CONTENT=snapshot npm run build # the same, prerendering from src/content/snapshot.json (no API needed)
-npm run content:pull                     # refresh that snapshot from the live API
+npm run content:pull                     # refresh that snapshot, and the Encyclopedia sample beside it, from the live API
 npm run preview                          # serve dist/ on :4173; curl /about to see a prerendered document
 ```
 
 `npm run typecheck` passes `-p` for a reason: `tsconfig.json` is solution-style
 (`files: []`), so a bare `npx tsc --noEmit` checks nothing. `npm run build` doesn't type-check
-either. CI runs the type check, the linter and the tests on every push to `develop` and
-`master`.
+either. CI runs the type check, the linter, the tests and a snapshot build on every push to
+`develop` and `master`. It does not run knip, so `npm run check` is where dead code shows up.
 
 knip treats an export used only inside its own file as fine (`ignoreExportsUsedInFile` in
 [knip.json](../knip.json)); anything exported and used nowhere fails the check.
@@ -78,7 +78,11 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/app/timeline` | Banner, event and campaign calendar |
 | `/app/selectors` | Selector tickets, campaign packs and step-up card picks (in the Calculator screen's bar, not the navbar) |
 | `/app/legend-races` | Daily legend races (in the Timeline screen's bar, not the navbar) |
-| `/app/pvp` | PvP guides, the team planner and the gallery |
+| `/app/plans` | The Pull Plan Library: plans players have posted, to vote on, comment on and copy (in the Calculator screen's bar, not the navbar) |
+| `/app/umas`, `/app/cards`, `/app/skills` | The Encyclopedia's three lists |
+| `/app/umas/<game id>`, `/app/cards/<game id>`, `/app/skills/<game id>` | An Encyclopedia page. Prerendered from the API's index, not from `src/prerenderRoutes.ts` |
+| `/app/admin/*` | The Admin panel (staff only, `noindex`, not prerendered) |
+| `/app/pvp` | PvP guides (the site's and players' own), the team planner, CM and LoH Runs, and the gallery |
 | `/app/rankings` | Rankings: pull plans, PvP builds, players and guide picks; everyone sees each list's top, supporters the rest (prerendered) |
 | `/app/<public_id>` | A shared plan's landing page (not prerendered) |
 | `/app/collection` | Your veterans (each one's card: stats, aptitudes, skills, sparks, lineage, deck, career), umas and support cards (account only, `noindex`, not prerendered) |
@@ -89,26 +93,31 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/about` | Who makes the site and where its numbers come from |
 | `/privacy-policy`, `/terms` | Legal |
 | `/login` | Sign in with Google, Discord or Patreon (`noindex`) |
-| `/account` | Display name, favorite umas, sign-in methods, supporter status, gallery posts, sign out, delete account (`noindex`) |
+| `/account` | Display name, favorite umas, gallery posts, a Collection summary, sign-in methods, supporter status, notification switches, sign out, delete account (`noindex`) |
 | `/auth/callback` | OAuth return (`noindex`) |
 
-The prerendered routes are listed in `src/prerenderRoutes.ts`. Any other path is served the
-empty shell `dist/spa.html` and renders `NotFound`, routed at `*` in both `App.tsx` and the
-nested `/app/*` routes. A static host can't answer with a real 404, so the page states it with
-`noindex` instead.
+The prerendered routes are listed in `src/prerenderRoutes.ts`, plus every Encyclopedia page. Any
+other path is served the empty shell `dist/spa.html` and renders in the browser. One that matches
+no route renders `NotFound`, routed at `*` in both `App.tsx` and the nested `/app/*` routes. A
+static host can't answer with a real 404, so the page states it with `noindex` instead.
+
+`/plan/<id>`, `/post/<id>`, `/guide/<ref>`, `/banner/<id>` and `/help/<slug>` are not routes here.
+The API serves them with a link preview, then sends people on to the page. The dev server
+redirects all but `/post/<id>` itself (`vite.config.ts`).
 
 ## Site content at build time
 
-The About page and the FAQ are not in this repo. They are rows the team edits in the API's
-admin, served by `GET /site-content`. The prerender fetches that endpoint from the API the
-bundle was built against (`VITE_API_URL`) and bakes the words into each document, then embeds
-the rows a page used in a `<script id="site-content">` block so hydration matches. A build that
-cannot reach the API fails on purpose.
+The About page, the FAQ and the intros of Legend Races and PvP Guides are not in this repo. They
+are rows the team edits in the API's admin, served by `GET /site-content`. The prerender fetches
+that endpoint from the API the bundle was built against (`VITE_API_URL`) and bakes the words into
+each document, then embeds the rows a page used in a `<script id="site-content">` block so
+hydration matches. A build that cannot reach the API fails on purpose.
 
-`PRERENDER_CONTENT=snapshot` prerenders from the committed `src/content/snapshot.json`
-instead. CI's build step sets it, and so should a local build with no API running. The
-snapshot also feeds the tests; `npm run content:pull` refreshes it from the live API. Drift is
-harmless, since production never reads it.
+`PRERENDER_CONTENT=snapshot` prerenders from the committed `src/content/snapshot.json` instead,
+with one sample page of each Encyclopedia kind. CI's build step sets it, and so should most local
+builds: without it `npm run build` reads the deployed API named in `.env.production`, which
+outranks `.env` and `.env.local`. The snapshot also feeds the tests; `npm run content:pull`
+refreshes it from the live API. Drift is harmless, since production never reads it.
 
 A build against the live API also fetches every Encyclopedia page, about 3,080 requests,
 which is past the API's per-visitor request limit (backend `calculatorapi/rate_limit.py`).

@@ -3,12 +3,16 @@ import { ALL_A, RULES, makeBook, makeUma, makeVeteran, ownerLineup } from "./fix
 import type { AptitudeKey, CatalogueUma } from "../types/pvpTeam"
 import type { GlobalAvailability, GlobalFilter } from "../utils/globalAvailability"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
-import { trainGaps, umasFor, usualCount, usualLevel } from "../utils/teamTrialsTrainNext"
+import type { TrialsRaceKey } from "../types/teamTrials"
+import { runnerStats, statsKey, type SkillFire } from "../utils/teamTrialsStats"
+import { runnerKey } from "../utils/trainedUmaKeys"
+import { AVERAGED_SHOWN, failingSkills, trainGaps, trainPlaces, umasFor, usualCount, usualLevel, type StatsOf } from "../utils/teamTrialsTrainNext"
 
 /**
- * Train next, from your lineup (utils/teamTrialsTrainNext.ts): each race's
- * weakest place against the player's own usual level, as a Team Rank figure
- * only, and the catalogue's umas for it by one letter at a time.
+ * Train next, from your lineup (utils/teamTrialsTrainNext.ts): the lowest
+ * match averages on the team, then each race's weakest place by Team Rank
+ * among those with no averages, and the catalogue's umas for a place by one
+ * letter at a time.
  */
 
 describe("the player's usual level", () => {
@@ -63,6 +67,77 @@ describe("each race's gap", () => {
 
 	it("is empty with no veteran evaluation to take a level from", () => {
 		expect(trainGaps({ rules: RULES, races, perRace: 3, book, veterans: [] })).toEqual([])
+	})
+})
+
+describe("the places to train for, once matches are stored", () => {
+	const { races, book } = ownerLineup()
+	const veterans = [...book.veteransById.values()]
+	/**
+	 * `statsOf` over made-up matches: per place ("medium 2" is Medium's second
+	 * slot), her points in every match and how many she ran. Built through
+	 * runnerStats, so the averages are the board's own.
+	 */
+	const statsFrom = (runs: Record<string, [points: number, matches: number]>): StatsOf => {
+		const matches = Array.from({ length: 8 }, (_, at) => ({
+			id: at + 1, played_at: `2026-12-${String(at + 10)}T00:00:00Z`, week_start: "2026-12-07", score: 0, victory: 0, races_won: 0,
+			won_races: [], support: 0, class_name: "Class 6",
+			runners: Object.entries(runs).flatMap(([place, [score, count]]) => {
+				const [race, position] = place.split(" ") as [TrialsRaceKey, string]
+				const id = races[race][Number(position) - 1]!.trained_uma!
+				return at < count
+					? [{ race, position: Number(position), card: id, uma: id, trained_uma: id, import_key: id, style: "pace" as const, place: 1, score, base: score }]
+					: []
+			}),
+		}))
+		const stats = runnerStats(matches)
+		return (slot, race) => stats.get(statsKey(runnerKey(book.veteransById.get(slot.trained_uma!)!.import_key!, slot.trained_uma!), race.key)) ?? null
+	}
+	const places = (statsOf: StatsOf | null, lineup = races) =>
+		trainPlaces({ rules: RULES, races: lineup, perRace: 3, book, veterans, statsOf })
+	const named = (list: ReturnType<typeof places>) => list.map((place) => `${place.race.key} ${place.index + 1}`)
+	/** Every place at 60,000 over 8 matches, before a test lowers some. */
+	const everyone = Object.fromEntries(
+		(Object.keys(races) as TrialsRaceKey[]).flatMap((race) => [1, 2, 3].map((position) => [`${race} ${position}`, [60000, 8] as [number, number]]))
+	)
+
+	it("orders the lowest averages across the whole team, two of one race included, whatever their Team Rank", () => {
+		// Medium's third has the team's best evaluation (24,089) and its lowest average.
+		const list = places(statsFrom({ ...everyone, "medium 3": [41000, 8], "long 2": [43000, 8], "long 3": [42000, 6], "mile 1": [47000, 8], "sprint 2": [52000, 5], "dirt 1": [58000, 8] }))
+		expect(named(list)).toEqual(["medium 3", "long 3", "long 2", "mile 1", "sprint 2"])
+		expect(list).toHaveLength(AVERAGED_SHOWN)
+		expect(list[1].stats).toMatchObject({ average: 42000, matches: 6 })
+		// Dirt's Ace, today's biggest Team Rank gap, scores well enough and is not named.
+	})
+
+	it("judges a veteran by her average from 5 matches on, and by Team Rank under that", () => {
+		const list = places(statsFrom({ ...everyone, "dirt 1": [30000, 4], "long 1": [31000, 5] }))
+		expect(named(list)[0]).toBe("long 1")
+		// Four matches at 30,000 are not read: her place is the Team Rank gap it was (3,105), after the averages.
+		expect(list.at(-1)).toMatchObject({ race: { key: "dirt" }, index: 0, stats: null, gain: 3105 })
+		expect(list).toHaveLength(AVERAGED_SHOWN + 1)
+	})
+
+	it("puts the places with no averages last, biggest gap first, one a race", () => {
+		const gone = { ...races, mile: [races.mile[0], null, null], dirt: [races.dirt[0], races.dirt[1], null] }
+		const list = places(statsFrom({ "sprint 1": [55000, 8], "sprint 2": [50000, 8], "mile 1": [57000, 8], "dirt 2": [59000, 8] }), gone)
+		// Four averages, then the empty places (the level, 18,954), then Long's weakest. Dirt's Ace (3,105 under) is not Dirt's weakest place.
+		expect(named(list)).toEqual(["sprint 2", "sprint 1", "mile 1", "dirt 2", "mile 2", "dirt 3", "long 1"])
+		expect(list.slice(4).map((place) => !place.stats && place.gain)).toEqual([18954, 18954, 1671])
+	})
+
+	it("is the Team Rank gaps alone with no match stored", () => {
+		const gaps = trainGaps({ rules: RULES, races, perRace: 3, book, veterans })
+		expect(places(null)).toEqual(gaps)
+		expect(places(statsFrom({}))).toEqual(gaps)
+	})
+
+	it("lists the skills that fire in under half her matches, the least fired first", () => {
+		const fire = (name: string, fired: number, of: number) => ({ skill: { name }, fired, of }) as SkillFire
+		const fires = [fire("Always", 8, 8), fire("Half", 4, 8), fire("Three", 3, 8), fire("Two", 2, 8), fire("New to her", 0, 4)]
+		// 4 of 8 is half, and 0 of 4 is under the 5-match floor.
+		expect(failingSkills(fires).map((row) => row.skill.name)).toEqual(["Two", "Three"])
+		expect(failingSkills(undefined)).toEqual([])
 	})
 })
 

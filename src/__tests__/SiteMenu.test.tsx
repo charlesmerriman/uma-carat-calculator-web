@@ -7,10 +7,12 @@
  * name is shown, the popover idiom (aria-expanded, Escape) holds, a guest can
  * reach the theme and the info pages, and the Theme row opens the real picker.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteMenu } from '../components/navbar/SiteMenu'
+import { UmadumpPanelSlot } from '../components/umadump/UmadumpPanelSlot'
 import { ThemeProvider } from '../services/ThemeProvider'
 import type { Account, AccountStatus } from '../types/account'
 import { addToTray, bindTray, currentTray, resetTrayForTests } from '../services/adminTray'
@@ -228,5 +230,80 @@ describe('SiteMenu sign-out with unpublished admin changes (notes/admin-mode-pla
 			confirm.mockRestore()
 			resetTrayForTests()
 		}
+	})
+})
+
+// The umadump folder watch's row (components/umadump/UmadumpMenuRow.tsx).
+describe('SiteMenu, the Umadump row', () => {
+	const row = () => screen.queryByRole('menuitem', { name: /Umadump/ })
+	const browser = window as unknown as Record<string, unknown>
+	beforeEach(() => {
+		browser.showDirectoryPicker = vi.fn()
+		auth.account = account()
+	})
+	afterEach(() => {
+		delete browser.showDirectoryPicker
+	})
+
+	it('is drawn only where the watch can work: signed in, in a browser that reads folders', () => {
+		const { unmount } = renderMenu()
+		fireEvent.click(trigger())
+		expect(row()).toBeInTheDocument()
+		unmount()
+
+		delete browser.showDirectoryPicker
+		const firefox = renderMenu()
+		fireEvent.click(trigger())
+		expect(row()).toBeNull()
+		firefox.unmount()
+
+		browser.showDirectoryPicker = vi.fn()
+		auth.isLoggedIn = false
+		auth.status = 'anonymous'
+		auth.account = null
+		renderMenu()
+		fireEvent.click(screen.getByRole('button', { name: /menu/i }))
+		expect(row()).toBeNull()
+	})
+
+	it('leads into the calculator from a page the watch does not run on', () => {
+		renderMenu()
+		fireEvent.click(trigger())
+		expect(row()).toHaveAttribute('href', '/app')
+	})
+
+	it('has the panel open on arrival, through StrictMode mounting its frame twice', async () => {
+		const outside = renderMenu()
+		fireEvent.click(trigger())
+		fireEvent.click(row() as HTMLElement)
+		outside.unmount()
+		render(
+			<StrictMode>
+				<MemoryRouter>
+					<UmadumpPanelSlot />
+				</MemoryRouter>
+			</StrictMode>,
+		)
+		const panel = await screen.findByRole('complementary', { name: 'Umadump' })
+		fireEvent.click(within(panel).getByRole('button', { name: 'Close umadump' }))
+	})
+
+	it('opens the panel inside /app, and closing it hands the focus back to the menu', async () => {
+		render(
+			<ThemeProvider>
+				<MemoryRouter>
+					<SiteMenu />
+					<UmadumpPanelSlot />
+				</MemoryRouter>
+			</ThemeProvider>,
+		)
+		fireEvent.click(trigger())
+		fireEvent.click(row() as HTMLElement)
+		expect(row()).toBeNull()
+		const panel = await screen.findByRole('complementary', { name: 'Umadump' })
+		await waitFor(() => expect(within(panel).getByRole('heading', { name: 'Umadump' })).toHaveFocus())
+		fireEvent.keyDown(within(panel).getByRole('heading'), { key: 'Escape' })
+		await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Umadump' })).toBeNull())
+		expect(trigger()).toHaveFocus()
 	})
 })

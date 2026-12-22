@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { LineupPicture } from "../components/team-trials/share/LineupPicture"
 import { ShareLineupButton } from "../components/team-trials/share/ShareLineupButton"
-import type { StoredMatch, TrialsMatchesPayload } from "../types/teamTrials"
+import type { StoredMatch } from "../types/teamTrials"
 import { TRIALS_RACES } from "../utils/teamTrialsRating"
 import { pictureFigures, placeKey } from "../utils/teamTrialsShare"
 import { runnerStats } from "../utils/teamTrialsStats"
@@ -27,15 +27,9 @@ vi.mock("../services/AuthContext", async () => ({
 	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),
 	useAccount: () => ({ account: null, isLoggedIn: false }),
 }))
-// The panel's one read (ShareLineupButton): each test sets what it returns. The weekly log is
-// left out of the mock on purpose: the panel doesn't read it, and vitest throws if anything asks.
-type Read<T> = { data: T | undefined; isPending: boolean; isError: boolean }
-const reads = vi.hoisted(() => ({
-	matches: { data: { matches: [] }, isPending: false, isError: false } as Read<TrialsMatchesPayload>,
-}))
-vi.mock("../services/teamTrialsQueries", () => ({
-	useTeamTrialsMatches: () => reads.matches,
-}))
+// The panel reads nothing itself: the page hands it the board's figures. Mocked empty on
+// purpose, so vitest throws if it ever asks for the matches or the weekly log again.
+vi.mock("../services/teamTrialsQueries", () => ({}))
 
 const NOW = new Date(2026, 11, 15, 12)
 const { races, book } = ownerLineup()
@@ -131,7 +125,7 @@ function matchesFor(count: number): StoredMatch[] {
 		id: at + 1, played_at: `2026-12-1${at}T10:00:00Z`, week_start: "2026-12-14", score: 0, victory: 0, races_won: 0, won_races: [], support: 0, class_name: "Class 6",
 		runners: TRIALS_RACES.flatMap((race, r) =>
 			races[race.key].map((slot, position) => ({
-				race: race.key, position: position + 1, card: 0, uma: null, trained_uma: null, import_key: slot?.trained_uma ?? null,
+				race: race.key, position: position + 1, card: slot?.uma ?? 0, uma: null, trained_uma: null, import_key: slot?.trained_uma ?? null,
 				style: "pace" as const, place: 1, score: 60000 + r * 3 + position, base: 60000,
 			}))
 		),
@@ -178,6 +172,7 @@ describe("the share panel's choice of lineup", () => {
 			<ShareLineupButton
 				rules={RULES}
 				book={book}
+				stats={runnerStats([])}
 				current={{ races, rating: OWNER_TEAM_RANK }}
 				goal={{ races: goalRaces, rating: 123456 }}
 				hasGoal
@@ -214,29 +209,28 @@ describe("the share panel's choice of lineup", () => {
 	})
 
 	it("waits for the stored matches before drawing, then draws them in", () => {
-		reads.matches = { data: undefined, isPending: true, isError: false }
-		const view = () => (
-			<ShareLineupButton rules={RULES} book={book} current={{ races, rating: OWNER_TEAM_RANK }} goal={{ races, rating: OWNER_TEAM_RANK }} hasGoal={false} perRace={3} onBoard="current" className="Class 6" />
+		const view = (stats: React.ComponentProps<typeof ShareLineupButton>["stats"]) => (
+			<ShareLineupButton rules={RULES} book={book} stats={stats} current={{ races, rating: OWNER_TEAM_RANK }} goal={{ races, rating: OWNER_TEAM_RANK }} hasGoal={false} perRace={3} onBoard="current" className="Class 6" />
 		)
-		const { rerender } = render(view())
+		const { rerender } = render(view("loading"))
 		fireEvent.click(screen.getByRole("button", { name: "Share picture" }))
 		expect(heading("My Team Trials lineup")).not.toBeInTheDocument()
 		expect(screen.getByRole("status")).toHaveTextContent("Making the picture")
 
-		reads.matches = { data: { matches: matchesFor(2) }, isPending: false, isError: false }
-		rerender(view())
+		rerender(view(runnerStats(matchesFor(2))))
 		expect(heading("My Team Trials lineup")).toBeInTheDocument()
 		expect(screen.getByText("2 match average")).toBeInTheDocument()
-		reads.matches = { data: { matches: [] }, isPending: false, isError: false }
+
+		// Fewer matches chosen on the page while the panel is open: the picture follows.
+		rerender(view(runnerStats(matchesFor(2).slice(0, 1))))
+		expect(screen.getByText("1 match average")).toBeInTheDocument()
 	})
 
 	it("posts the lineup and the class when the matches can't be read", () => {
-		reads.matches = { data: undefined, isPending: false, isError: true }
-		open({ hasGoal: false })
+		open({ hasGoal: false, stats: null })
 		expect(heading("My Team Trials lineup")).toBeInTheDocument()
 		expect(screen.getByAltText("Class 6")).toBeInTheDocument()
 		expect(screen.queryByText(/match average/)).not.toBeInTheDocument()
-		reads.matches = { data: { matches: [] }, isPending: false, isError: false }
 	})
 
 	it("offers no choice while the Goal has nothing of its own", () => {

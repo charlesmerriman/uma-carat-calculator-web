@@ -3,19 +3,20 @@ import type { TrialsRaceKey, TrialsRaces } from "../types/teamTrials"
 import { TRIALS_RACES } from "../utils/teamTrialsRating"
 import { pictureFigures, placeKey } from "../utils/teamTrialsShare"
 import { statsKey, type RunnerStats } from "../utils/teamTrialsStats"
+import { runnerKey } from "../utils/trainedUmaKeys"
 import { ownerLineup } from "./fixtures/teamTrialsFixture"
 
 /**
  * The share picture's figures (utils/teamTrialsShare.ts).
  * The owner's team from the fixture: veteran N is uma N and has game id N, so
- * her stats key is `statsKey(N, race)`.
+ * her stats key is `statsKey(runnerKey(N, N), race)`.
  */
 
 const { races, book } = ownerLineup()
 
 /** Her figures in one race: only `average` and `matches` are read. */
 const stat = (importKey: number, race: TrialsRaceKey, average: number, matches: number): RunnerStats => ({
-	importKey, race, matches, average, median: average, p25: null, p75: null, best: average, lowest: average, averagePlace: 2, topOfThree: 0, lastPlayed: "2026-12-18T10:00:00Z",
+	key: runnerKey(importKey, importKey), importKey, race, matches, average, median: average, p25: null, p75: null, best: average, lowest: average, averagePlace: 2, topOfThree: 0, lastPlayed: "2026-12-18T10:00:00Z",
 })
 
 /** Every runner of `lineup` with figures: her average is 50,000 plus her place in the board's order, over `matches`. */
@@ -26,7 +27,7 @@ function statsFor(lineup: TrialsRaces, matches: (key: number) => number = () => 
 		for (const slot of lineup[race.key]) {
 			if (!slot?.trained_uma) continue
 			const key = slot.trained_uma
-			stats.set(statsKey(key, race.key), stat(key, race.key, 50000 + n * 1000, matches(key)))
+			stats.set(statsKey(runnerKey(key, key), race.key), stat(key, race.key, 50000 + n * 1000, matches(key)))
 			n += 1
 		}
 	}

@@ -266,8 +266,18 @@
 .g-head__tools { padding: 0.35rem 0.75rem 0.45rem 0; }
 .g-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; }
 
-/* ---------- The stage: the room, the Team Rank, the five Aces over their columns ---------- */
-.g-stage { position: relative; height: 21.5rem; overflow: hidden; }
+/* ---------- The stage: the room, the Team Rank, the five Aces over their columns ----------
+   Top to bottom, and nothing overlaps at any width (the team, 2026-12-21): the title bar and the
+   buttons, then the Team Rank's figure and its line, then the match averages pill, then the Aces.
+   - The title bar ends 2.75rem down and the buttons at most 2.85rem (2.45rem on a phone).
+   - The figure always starts below the buttons, so no pair of them can meet however long either
+     gets. The Current lineup's big emblem stands beside the title bar, up to the stage's top; under
+     900px the title bar reaches it, so there the whole row goes below the bar, as the Goal's
+     two emblems do at every width.
+   - The stage is tall enough that the whole row, ribbons included, ends above the Aces' heads. Their art
+     grows with the stage, so the Goal takes another 1rem from 1040px; and they stand 0.8rem higher over
+     the "Lineup filled" note (below), so the stage is that much taller with it open. */
+.g-stage { position: relative; height: 23.5rem; overflow: hidden; }
 .g-stage__room { position: absolute; inset: -6px; background: #f6e8c8 url("/team-trials/room.svg") center / cover no-repeat; filter: blur(1.6px); }
 .g-stage .g-titlebar { position: absolute; left: 0; top: 0; z-index: 6; }
 .g-stage__tools { position: absolute; right: 0.75rem; top: 0.45rem; z-index: 6; }
@@ -276,7 +286,7 @@
 .g-emblem { position: relative; display: block; width: 9.6rem; aspect-ratio: 1; flex: none; margin: -0.6rem 0; filter: drop-shadow(0 3px 2px rgba(120, 70, 0, 0.3)); }
 .g-emblem__frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .g-emblem__icon { position: absolute; left: 16%; top: 33%; width: 68%; height: 34%; }
-.g-rank__fig { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+.g-rank__fig { display: flex; flex-direction: column; align-items: flex-start; align-self: flex-start; gap: 0.2rem; margin-top: 2.6rem; }
 .g-num {
 	font-weight: 1000; font-size: 2.9rem; line-height: 1; letter-spacing: 0.01em; font-variant-numeric: tabular-nums;
 	color: var(--num); -webkit-text-stroke: 7px var(--tt-surface, #fff); paint-order: stroke fill;
@@ -285,8 +295,19 @@
 .g-rank__next { display: flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--tt-card, #fff); box-shadow: 0 2px 0 rgba(122, 68, 22, 0.22); font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .g-rank__next .g-gauge { width: 5.5rem; }
 .g-to { width: 0; height: 0; border: 1.15rem solid transparent; border-left: 1.9rem solid #45c21a; border-right: 0; filter: drop-shadow(0 0 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 1px rgba(40, 90, 0, 0.35)); }
-.g-stage[data-goal] { height: 23.5rem; }
-.g-stage[data-goal] .g-ranks { top: 3.1rem; }
+.g-stage[data-goal] { height: 24rem; }
+.g-stage[data-goal] .g-ranks { top: 3.6rem; }
+.g-stage[data-goal] .g-rank__fig { align-self: auto; margin-top: 0; }
+@media (max-width: 899px) {
+	.g-ranks { top: 3.4rem; }
+	.g-rank__fig { align-self: auto; margin-top: 0; }
+}
+@media (min-width: 768px) {
+	.g-stage:has(+ .g-note) { height: 24.3rem; }
+}
+@media (min-width: 1040px) {
+	.g-stage[data-goal] { height: 25rem; }
+}
 .g-stage[data-goal] .g-emblem { width: 7.2rem; }
 .g-stage[data-goal] .g-num { font-size: 2.3rem; }
 .g-stage[data-goal] .g-rank__next .g-gauge { width: 3.2rem; }
@@ -303,6 +324,13 @@
 	mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%);
 	filter: drop-shadow(0 6px 5px rgba(90, 55, 10, 0.3));
 	transform-origin: 50% 100%; transition: transform 0.18s;
+}
+/* The art is cropped at its top edge, straight through most ears and hats: a short fade softens that
+   cut. A button's Ace only: the shared picture's stand in a <span> and keep the art's own edge. */
+.g-aces button img {
+	-webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 7%);
+	mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 7%);
+	-webkit-mask-composite: source-in; mask-composite: intersect;
 }
 .g-aces button:hover img { transform: scale(1.04); }
 @media (prefers-reduced-motion: no-preference) {
@@ -568,6 +596,8 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-gap__pts, .g-gap__level { display: flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1.1; }
 .g-gap__pts b, .g-gap__level b { font-size: 1.3rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-gap__pts small, .g-gap__level small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
+/* The skills under an averaged card's head: the body's own gap spaces them. */
+.g-gap__sub { margin-top: 0; }
 /* Over the cards: the band, then the level and the Show filter together on the right. */
 .g-gap__head { margin: 0 0 0.8rem; }
 .g-gap__level { margin-left: auto; }
@@ -586,6 +616,29 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-log__head div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .g-log .g-fig b { font-size: 1.15rem; }
 .g-log .g-table td .g-gauge { min-width: 6rem; }
+/* No sideways scroll from 768px up (the team, 2026-12-21). With every cell on one line and 0.75rem beside
+   it, the nine columns needed 1,070 to 1,180px, by the uma's name, and the card stops growing at 1,052px,
+   so it scrolled at every width. Now the cells are tighter and a long name wraps (never an ellipsis: the
+   brackets at its end say which outfit). As the card narrows the bar goes first (it only draws the figure
+   beside it), then the cells close up again, then the match count goes, as on a phone. The steps ask the
+   card's width, not the viewport's, so a scrollbar can't tip it over. A phone keeps its sideways scroll. */
+.g-log .g-table th, .g-log .g-table td { padding-inline: 0.5rem; }
+.g-log .g-runner b { white-space: normal; }
+.g-log__bar { width: 10%; }
+@media (min-width: 768px) {
+	.g-log .g-runner b { overflow: visible; overflow-wrap: anywhere; }
+	@container (max-width: 1000px) {
+		.g-log__bar { display: none; }
+	}
+	@container (max-width: 940px) {
+		.g-log .g-table th, .g-log .g-table td { padding-inline: 0.4rem; }
+		.g-log .g-fig b { font-size: 1rem; }
+		.g-log .g-table thead th { white-space: normal; }
+	}
+	@container (max-width: 800px) {
+		.g-log__count { display: none; }
+	}
+}
 /* Each week is its own row group (WeeklyLog.tsx: its row, its note, its matches), striped by week
    rather than by row, so a week's note line wears its week's colour. */
 .g-log .g-table tbody tr:nth-child(even) { background: none; }
@@ -786,6 +839,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pic.g-pic .g-pic__stage { height: 17.25rem; }
 .g-pic.g-pic .g-pic__stage[data-bare] { height: 13.5rem; }
 .g-pic.g-pic .g-ranks { top: 0.6rem; gap: 1.1rem; }
+.g-pic.g-pic .g-rank__fig { align-self: auto; margin-top: 0; }
 .g-pic.g-pic .g-emblem { width: 7.6rem; margin: -0.6rem 0; }
 .g-pic.g-pic .g-rank__next { gap: 0.45rem; padding: 0.15rem 0.6rem; font-size: 0.74rem; }
 .g-pic.g-pic .g-pic__board { gap: 0.45rem; margin-top: -1.2rem; padding: 0 0.75rem 0.75rem; }
@@ -858,15 +912,23 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-titlebar h1 { font-size: 1rem; }
 	.g-i { width: 1.5rem; height: 1.5rem; }
 	.g-btn--sm { min-height: 1.9rem; padding: 0.1rem 0.55rem; font-size: 0.76rem; }
-	.g-stage__tools { right: 0.4rem; top: 0.35rem; gap: 0.3rem; }
+	/* The title bar's slant and the buttons share one line of a 392px stage: a shorter slant and tighter buttons keep them apart. */
+	.g-stage .g-titlebar { padding: 0 1.1rem 0 0.7rem; gap: 0.4rem; clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%); }
+	.g-stage__tools { right: 0.3rem; top: 0.35rem; gap: 0.2rem; }
+	.g-stage__tools .g-btn--sm { padding-inline: 0.4rem; }
+	/* Under 393px there isn't room for the icons beside the words as well. */
+	@media (max-width: 392px) {
+		.g-stage__tools .g-btn:not(:last-child) svg { display: none; }
+	}
 	.g-head__tools { padding: 0.3rem 0.4rem 0.35rem 0; gap: 0.3rem; }
-	.g-stage { height: 13.4rem; }
-	.g-ranks { top: 2.5rem; gap: 0.3rem; }
+	/* The Aces' art is 27.6% of the screen's width here, so the stage grows with it: their heads stay just
+	   under the averages pill from a phone to 767px. */
+	.g-stage, .g-stage[data-goal] { height: max(13.8rem, calc(7rem + 27.6vw)); }
+	.g-ranks { top: 2.9rem; gap: 0.3rem; }
 	.g-emblem, .g-stage[data-goal] .g-emblem { width: 5.2rem; margin: -0.3rem 0; }
 	.g-stage[data-goal] .g-emblem { width: 4.4rem; }
 	.g-num { font-size: 1.9rem; -webkit-text-stroke-width: 5px; }
-	.g-stage[data-goal] { height: 13.4rem; }
-	.g-stage[data-goal] .g-ranks { top: 2.5rem; }
+	.g-stage[data-goal] .g-ranks { top: 2.9rem; }
 	.g-stage[data-goal] .g-num { font-size: 1.25rem; -webkit-text-stroke-width: 4px; }
 	.g-rank__next { padding: 0.05rem 0.4rem; font-size: 0.62rem; gap: 0.3rem; }
 	.g-rank__next .g-gauge { width: 3rem; height: 0.5rem; }
@@ -1003,16 +1065,16 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-colsum > span { position: relative; white-space: nowrap; }
 .g-colsum > span::before { content: ""; position: absolute; left: -0.1em; right: -0.1em; top: 0.02em; border-top: 2px solid var(--num); border-radius: 2px; }
 /* Out of the flow, so the emblem and its figure stay where they are: beside the Team Rank line on a wide
-   screen (clear of the Aces' ears), under it below 1100px. */
+   screen (clear of the Aces' ears), under it below 1000px. */
 .g-rank__fig { position: relative; }
 .g-rank__avg { position: absolute; left: calc(100% + 0.5rem); bottom: 0; display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--tt-card, #f2fbdd); border: 1.5px solid var(--tt-green, #9bd44a); box-shadow: 0 2px 0 rgba(122, 68, 22, 0.18); font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .g-rank__avg svg { width: 0.95rem; height: 0.95rem; color: var(--tt-green, #4f9f08); stroke-width: 2.6; }
 .g-rank__avg b { font-size: 0.95rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 /* The Goal sets two emblems side by side with an arrow between, and the pill (on the Goal's emblem, the
-   right one) would run off the stage beside it, so on the Goal it hangs under the line below 980px. */
+   right one) would run off the stage beside it, so on the Goal it hangs under the line below 1020px. */
 .g-stage[data-goal] .g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
 /* The Aces grow with the stage, and from about 1036px the tallest of them reach up under the line: at
-   1440 the pill covered the top 20px of the fourth Ace's head. So from 980px the pill leaves the figure:
+   1440 the pill covered the top 20px of the fourth Ace's head. So from 1020px the pill leaves the figure:
    with the figure no longer positioned, the pill's box is the row of emblems (.g-ranks, the stage's full
    width), its right edge lines up with the buttons above and its bottom sits on the row's middle line,
    which is the figure's own middle, since the row centres it. That puts it beside the big number, above
@@ -1023,18 +1085,18 @@ label.g-btn, label.g-link { cursor: pointer; }
    right when the Goal's own "to" line is empty (the top rank, 15px) or the Now side's is long ("9,000 to
    UD9", 5px). With all three the one-line pill overlapped the number up to about 1115px and was 1.3px
    clear of it at 1440.
-   The switch is at 980px, where the two spots are about equally clear: at 979px under the line the pill
-   is 14.5px above the Aces, and at 980px the stacked pill is 12.6px from the number's drawn edge in that
-   worst case, growing half a pixel per pixel of width. */
-@media (min-width: 980px) {
+   The switch is at 1020px, where both spots are clear in that worst case, with or without a scrollbar
+   taking 15px of the stage: at 1019px the pill under the line is 4.6px above the Aces, and at 1020px
+   the stacked one is 11px from the number's drawn edge, 3.7px with the scrollbar. */
+@media (min-width: 1020px) {
 	.g-stage[data-goal] .g-rank__fig { position: static; }
 	.g-stage[data-goal] .g-rank__avg { left: auto; right: 0.4rem; top: auto; bottom: 50%; margin-top: 0; }
 }
-/* The stacked form, beside the number from 980px and under the line from 768 to 899px. Hung from the
+/* The stacked form, beside the number from 1020px and under the line from 768 to 899px. Hung from the
    figure's left edge on a narrow tablet, the one-line pill ran up to 15px off the stage's right edge at
    768px (a seven-digit sum and an empty Goal "to" line). From 900px the one-line pill has 50px or more
    to spare there, and under the line it keeps the Aces 11px further off than the taller stacked one. */
-@media (min-width: 768px) and (max-width: 899px), (min-width: 980px) {
+@media (min-width: 768px) and (max-width: 899px), (min-width: 1020px) {
 	.g-stage[data-goal] .g-rank__avg { display: grid; grid-template-columns: auto auto; gap: 0 0.4rem; padding: 0.2rem 0.8rem 0.25rem 0.6rem; line-height: 1.1; }
 	.g-stage[data-goal] .g-rank__avg svg { grid-row: 1 / 3; }
 	.g-stage[data-goal] .g-rank__avg small, .g-stage[data-goal] .g-rank__avg b { grid-column: 2; }
@@ -1049,7 +1111,11 @@ label.g-btn, label.g-link { cursor: pointer; }
 	/* The 1099px block above centres the foot; the receipt keeps its total on the averages' edge. */
 	.g-col__foot[data-sum] { justify-content: space-between; }
 	.g-col__foot b.g-colsum { margin-left: auto; }
-	/* Too narrow to sit beside the Team Rank line: it hangs under it. */
+}
+/* Too narrow to sit beside the Team Rank line: it hangs under it. From 1000px, not later: the Aces grow with
+   the stage, and by 1099px their ears were 3px under a pill hung there (over it with the "Lineup filled"
+   note open, which stands them higher). */
+@media (max-width: 999px) {
 	.g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
 }
 @media (min-width: 768px) and (max-width: 1099px) {
@@ -1090,11 +1156,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 
 /* ---------- The stage's tools at tablet widths ----------
    Between 768 and 1099px the three buttons at full size and with their long labels ("Read a match file",
-   "Match averages", "Share picture", about 470px with the gaps) reach left over the centred Team Rank
-   emblem: at 800px they covered its "TEAM RANK" lettering, the switch on or off. Here they take the
-   phone's smaller form and the first two their short labels ("Match file", "Averages"), about 340px, so
-   at 768px their left edge stays some 60px right of the emblem. They still pass over the figure beside
-   it, but above it: the smaller buttons end about 2.4rem down and the figure's digits start lower. */
+   "Match averages", "Share picture", about 470px with the gaps) reach left over the Current lineup's
+   emblem, which stands beside them from 900px. Here they take the phone's smaller form and the first two
+   their short labels ("Match file", "Averages"), about 340px, which clears it. The figure, always lower
+   than the buttons, is clear of them at any length (see "The stage"). */
 @media (min-width: 768px) and (max-width: 1099px) {
 	.g-stage__tools { right: 0.4rem; top: 0.3rem; gap: 0.3rem; }
 	.g-stage__tools .g-btn--sm { min-height: 1.9rem; padding: 0.1rem 0.55rem; font-size: 0.76rem; }
@@ -1102,12 +1167,66 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-stage__tools .g-wide { display: none; }
 }
 
+/* ---------- The choice of matches (WindowChoice.tsx) ----------
+   A .g-input like every other dropdown here. Beside the board's buttons it takes their height.
+   With four things in the row the stage has less room, so:
+   - from 1100px "Read a match file" takes its short label ("Match file") too. With the long one the
+     row was 48px too wide and covered the edge of the Team Rank emblem.
+   - on a phone the row becomes two: Match file and Share picture beside the title bar, then Averages
+     and this under them. The stage grows by that second line and the Team Rank moves down by it, both
+     ON TOP OF whatever height and place "The stage" gives them (content-box and a margin, never a new
+     figure here), so the emblem, the pill and the Aces keep their distances.
+   The dropdown stays 16px on a phone, like every field (the iPhone zoom rule below). */
+.g-window svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--tt-green, #4f9f08); stroke-width: 2.6; }
+.g-stage__tools .g-window { flex: none; }
+.g-stage__tools .g-window svg { display: none; }
+.g-stage__tools .g-window .g-input { padding: 0 0.35rem; font-size: 0.85rem; }
+.g-race__window { display: flex; justify-content: flex-end; }
+/* No match in the choice: a dash, without the total's rule over it (the two read as an equals sign). */
+.g-colsum > span[data-none]::before { content: none; }
+@media (min-width: 1100px) {
+	.g-stage__tools:has(.g-window) .g-btn:first-child .g-narrow { display: inline; }
+	.g-stage__tools:has(.g-window) .g-btn:first-child .g-wide { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+	.g-stage__tools .g-window .g-input { min-height: 1.9rem; font-size: 0.76rem; }
+}
+@media (max-width: 767px) {
+	.g-stage:has(.g-window) { box-sizing: content-box; padding-top: 2.2rem; }
+	.g-stage:has(.g-window) .g-ranks { margin-top: 2.2rem; }
+	/* An empty full-width item makes the line break, whatever the labels' widths. It stretches the row
+	   over the title bar, so only the controls themselves take a tap, or the (i) would be covered. */
+	.g-stage__tools:has(.g-window) { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.18rem; pointer-events: none; }
+	.g-stage__tools:has(.g-window) > * { pointer-events: auto; }
+	.g-stage__tools:has(.g-window)::before { content: ""; order: 1; flex-basis: 100%; }
+	.g-stage__tools:has(.g-window) > .g-btn[aria-pressed] { order: 2; }
+	.g-stage__tools > .g-window { order: 3; }
+	.g-stage__tools .g-window .g-input { min-height: 1.9rem; font-size: 16px; }
+}
+
 /* ---------- A race's page (RacePage.tsx; notes/team-trials-plan-2.md, PR 4) ----------
    The strip of five races, then the race's runners as columns side by side (a pinned
    past runner after them, wrapping onto a new row when there are more than fit), then
    "Ran it before". Under 768px one column shows at a time, picked by the runner tabs
    (every column is in the markup; the stylesheet hides all but `[data-shown]`). */
-.g-race { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; scroll-margin-top: calc(var(--navbar-h, 65px) + 0.75rem); }
+.g-race { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; }
+
+/* From 48rem the control band is pinned (TrialsBar, `data-trials-band`; 3.25rem tall), so
+   whatever scrolls to a place on this page (a race page opened from low on the board, a
+   list's own button) lands below it: the same two paddings as the screen bars' in
+   index.css, for the document and for the desktop shell's scroller, with 0.75rem of air.
+   Up to 64rem there is also room for the navbar's wordmark row (3.5rem), which comes back
+   on the way up. It is all in the padding because a scroll margin inside .g-screen does
+   nothing: that box clips (overflow: hidden), so it is the scroller a margin counts against. */
+@media (width >= 48rem) {
+	html:has([data-trials-band]) { scroll-padding-top: calc(4.125rem + 3.5rem + 3.25rem + 0.75rem); }
+}
+@media (width >= 64rem) {
+	html:has([data-trials-band]) { scroll-padding-top: calc(4.125rem + 3.25rem + 0.75rem); }
+}
+@media (width >= 64rem) and (height >= 32rem) {
+	[data-app-scroller]:has([data-trials-band]) { scroll-padding-top: calc(3.25rem + 0.75rem); }
+}
 /* A race page is wider than the board, so a pinned past runner fits beside the three at 1440. */
 .g-page:has(.g-race) { max-width: 90rem; }
 
@@ -1145,10 +1264,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* The columns: as many 18rem-or-wider columns as fit, sharing the width (auto-fit folds
    the empty tracks away, so three runners fill the row). More than fit wrap onto a new
    row, never a sideways scroll.
-   Each column spans ELEVEN rows of this grid and puts each of its blocks on its own row
-   through a subgrid: head, who (portrait, name, the Goal's choice, the target), strategy,
-   base score, bonuses, match figures, skills fired, deck, parents, note, foot (KitRows in
-   PlannedRunnerColumn.tsx, NoteRow in NoteBox.tsx). Each block names its row below, so a column without a block
+   Each column spans TWELVE rows of this grid and puts each of its blocks on its own row
+   through a subgrid: head, who (portrait, name), her buttons, aim (the Goal's choice, the
+   target), strategy, base score, bonuses, match figures, skills fired, deck, parents, note
+   (KitRows in PlannedRunnerColumn.tsx, NoteRow in NoteBox.tsx). Each block names its row below, so a column without a block
    (a pinned runner has no strategy, a plan no figures) leaves that row empty and nothing
    under it moves. In a row of columns every block starts on one line, whatever each
    column holds above it (the team, 2026-12-19: the Ace's extra line pushed everything
@@ -1159,7 +1278,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	column-gap: 0.75rem; row-gap: 0;
 }
 .g-lane {
-	display: grid; grid-row: span 11; grid-template-rows: subgrid; margin-bottom: 0.75rem;
+	display: grid; grid-row: span 12; grid-template-rows: subgrid; margin-bottom: 0.75rem;
 	min-width: 0; border: 2px solid var(--tt-hairline, #e6e1f0); border-radius: 14px; background: var(--tt-card, #fff); overflow: hidden;
 	filter: drop-shadow(0 3px 0 var(--tt-shadow, rgba(60, 40, 100, 0.08)));
 }
@@ -1173,22 +1292,23 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane__head[data-tone="plan"] h2 { text-shadow: 0 2px 0 #2f78ad, 0 -1px 0 #2f78ad, 1px 0 0 #2f78ad, -1px 0 0 #2f78ad; }
 .g-lane__head { grid-row: 1; }
 .g-lane__who { grid-row: 2; padding-top: 0.3rem; }
-.g-lane__strat { grid-row: 3; }
-.g-lane__base { grid-row: 4; }
-.g-lane__bonus { grid-row: 5; }
-.g-lane__runs { grid-row: 6; }
-.g-lane__fired { grid-row: 7; }
-.g-lane__deck { grid-row: 8; }
-.g-lane__kin { grid-row: 9; }
-.g-lane__note { grid-row: 10; }
-.g-lane__foot { grid-row: 11; }
-.g-lane__who, .g-lane__strat, .g-lane__base, .g-lane__bonus, .g-lane__runs, .g-lane__fired, .g-lane__deck, .g-lane__kin, .g-lane__note {
+.g-lane__acts { grid-row: 3; }
+.g-lane__aim { grid-row: 4; }
+.g-lane__strat { grid-row: 5; }
+.g-lane__base { grid-row: 6; }
+.g-lane__bonus { grid-row: 7; }
+.g-lane__runs { grid-row: 8; }
+.g-lane__fired { grid-row: 9; }
+.g-lane__deck { grid-row: 10; }
+.g-lane__kin { grid-row: 11; }
+.g-lane__note { grid-row: 12; }
+.g-lane__who, .g-lane__aim, .g-lane__strat, .g-lane__base, .g-lane__bonus, .g-lane__runs, .g-lane__fired, .g-lane__deck, .g-lane__kin, .g-lane__note {
 	display: flex; flex-direction: column; min-width: 0; padding: 0 0.8rem;
 }
 /* Each list box grows to its row, so its band below starts on one line with its neighbours': the
    Ace's extra bonus line ("Ace Bonus") never pushes her "With bonuses" lower. */
 .g-lane__base > .g-lines, .g-lane__bonus > .g-lines--bonus { flex: 1; }
-/* An empty place has no blocks, deck, parents or foot: its button takes every row under the head. */
+/* An empty place has no blocks, buttons, deck or parents: its one button takes every row under the head. */
 .g-lane__body--empty { grid-row: 2 / -1; display: flex; flex-direction: column; align-items: center; padding: 1.2rem 0.8rem; }
 /* The note row ends the column, so it carries the bottom padding (drawn empty when there's no note). */
 .g-lane__note { padding-bottom: 0.9rem; }
@@ -1202,7 +1322,12 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane .g-field { flex-wrap: wrap; row-gap: 0.4rem; white-space: normal; }
 .g-lane .g-field > .g-input { width: 6.5rem; margin-left: auto; }
 .g-lane .g-lines--offer li > small { width: 5.4rem; }
-.g-lane__foot { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 0.45rem; padding: 0.6rem 0.7rem 0.75rem; background: var(--tt-raised, #f1eef8); border-top: 2px solid var(--lav-line); }
+/* Her buttons, right under her name (the team, 2026-12-21: they were at the column's foot, a screen
+   down). Tighter than a window's, so a veteran's three share one line in a 21rem column (a 1100px screen);
+   "Make active" brings a second line there, and one button alone on a line keeps half the width. They
+   stretch to the column's two edges, as the boxes under them do. */
+.g-lane__acts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.35rem; min-width: 0; padding: 0.3rem 0.8rem 0.55rem; }
+.g-lane__acts .g-btn { flex: 1 1 auto; min-width: max-content; max-width: calc(50% - 0.175rem); min-height: 1.95rem; padding: 0.1rem 0.4rem; gap: 0.3rem; font-size: 0.78rem; }
 
 .g-loading { display: inline-flex; align-items: center; gap: 0.4rem; }
 @media (prefers-reduced-motion: no-preference) {
@@ -1230,6 +1355,11 @@ label.g-btn, label.g-link { cursor: pointer; }
 }
 .g-kin > ul { gap: 0.4rem; }
 .g-kin__parents { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; }
+
+/* The slot chooser's places (PutInSlotWindow.tsx): the picker's tiles, one under the other. The
+   portrait's ears and pins reach over its box, so a tile keeps the picker's top padding. */
+.g-places { display: grid; gap: 0.6rem; }
+.g-dialog__body > p + .g-places { margin-top: 0.7rem; }
 
 /* The bench's own grid: auto-fill, so one plan keeps a column's width instead of the row's. */
 .g-lanes--bench { grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
@@ -1269,8 +1399,8 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* ---------- A plan's deck and parents (PlannedRunnerColumn.tsx PlanKit; notes/team-trials-plan-2.md, PR 5.5) ----------
    Six card slots three to a row (a column can be under 19rem, too narrow for six across), the
    borrowed sixth named under it, at the cards' own size whether empty or not (the team,
-   2026-12-19: one size, filled or not); two parents side by side; the stars they pass on; and, when the
-   server turned the plan down, its sentence. */
+   2026-12-19: one size, filled or not); two parents, each the card a veteran's is (.g-kin__parents
+   above); the stars they pass on; and, when the server turned the plan down, its sentence. */
 /* The gaps and the label line are a veteran's deck's (VeteranCard.tsx TrainingDeck inside .g-kin), and
    every card keeps a label line, empty but for the sixth's "Borrowed": a plan's second row of cards
    then starts on the same line as a veteran's, whose cards each carry their limit break. */
@@ -1294,14 +1424,31 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-deck__empty svg { width: 1.4rem; height: 1.4rem; stroke-width: 3; }
 .g-deck__slot:hover .g-deck__empty, .g-deck__slot:focus-visible .g-deck__empty { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); color: var(--tt-green-ink, #4f9f08); }
 
-/* Side by side where a column is wide enough for both names, else one above the other (a bench
-   column at 1440 is about 16rem, too narrow for two names and their lines). */
-.g-parents { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: 0.45rem; }
-.g-parent { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.45rem 0.5rem; border-radius: 12px; border: 2px solid var(--line); background: var(--tt-raised, #fff); text-align: left; }
-.g-parent:hover, .g-parent:focus-visible { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); outline: none; }
-.g-parent__text { display: flex; flex-direction: column; min-width: 0; }
-.g-parent__text b { font-size: 0.84rem; font-weight: 900; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.g-parent__text small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A plan's parent: a veteran's parent card (VeteranCard.tsx LineageCard, coloured by .g-kin), pressed
+   as a whole. The press is the small button at the end of her name's line, whose ::after covers the
+   card: one real button, with nothing nested in it. */
+.g-parent { position: relative; isolation: isolate; }
+.g-parent__change { flex: none; margin-left: auto; padding: 0.15rem; color: var(--ink-2); }
+.g-parent__change svg { width: 1rem; height: 1rem; stroke-width: 2.6; }
+.g-parent__change::after { content: ""; position: absolute; inset: -1px; z-index: 1; border-radius: 0.75rem; border: 2px solid transparent; }
+.g-parent__change:hover, .g-parent__change:focus-visible { color: var(--tt-green-ink, #4f9f08); outline: none; }
+.g-parent__change:hover::after, .g-parent__change:focus-visible::after { border-color: var(--tt-green, #5db60a); }
+/* A borrowed parent's own button, over the card's press: her typed sparks are changed in the spark window. */
+.g-parent__sparks { position: relative; z-index: 2; display: flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 10px; border: 2px dashed var(--tt-control, #cfc9dd); background: var(--tt-raised, #fff); font-size: 0.76rem; font-weight: 900; color: var(--ink-2); text-align: left; }
+/* At the end of the white count's line it lies in the gaps above and below it, so it adds no height. */
+.g-parent div > .g-parent__sparks { min-height: 1.75rem; margin-block: -0.45rem; padding: 0.05rem 0.55rem; }
+.g-parent__sparks svg { width: 0.9rem; height: 0.9rem; stroke-width: 3; }
+.g-parent__sparks:hover, .g-parent__sparks:focus-visible { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); outline: none; }
+/* The height of what is still loading: a line of sparks, the white count and two grandparents, or
+   (typed sparks) the first two alone. The card keeps its size when they land. */
+.g-parent__wait { min-height: 7rem; margin: 0; }
+.g-parent__wait[data-typed] { min-height: 2.9rem; }
+/* An empty place: the top of that card and no more, so an empty plan stays short. */
+.g-parent-add { display: flex; align-items: center; align-self: start; gap: 0.625rem; min-width: 0; padding: 0.625rem; border-radius: 0.75rem; border: 1px solid var(--color-edge); background: color-mix(in srgb, var(--color-gray-900) 40%, transparent); font-size: 0.875rem; font-weight: 600; color: var(--ink); text-align: left; }
+.g-parent-add__tile { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 8px; border: 2px dashed var(--tt-control, #b9b2cc); color: var(--tt-muted, #a59dbd); }
+.g-parent-add__tile svg { width: 1.1rem; height: 1.1rem; stroke-width: 3; }
+.g-parent-add:hover, .g-parent-add:focus-visible { border-color: var(--tt-green, #5db60a); outline: none; }
+.g-parent-add:hover .g-parent-add__tile, .g-parent-add:focus-visible .g-parent-add__tile { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); color: var(--tt-green-ink, #4f9f08); }
 
 /* The stars her parents pass on: a blue spark's chip, then a pink one's, each a light tint with a
    coloured edge (never a solid block), the total after the name as the game writes it. */
@@ -1347,19 +1494,6 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-vet__tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-vet__tag svg { width: 0.8rem; height: 0.8rem; flex: none; stroke-width: 2.6; }
 .g-vet__tag > .g-vet__fav { width: 1.35rem; height: 1.35rem; flex: none; object-fit: contain; }
-
-/* A borrowed parent's typed sparks, under her button (the same chips as the totals, plus her green
-   and a count of her whites), or a dashed "Sparks" button to add them. The cell stacks the two. */
-.g-parent-cell { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-.g-parent__sparks { display: flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 10px; border: 2px dashed var(--tt-control, #cfc9dd); background: var(--tt-raised, #fff); font-size: 0.76rem; font-weight: 900; color: var(--ink-2); text-align: left; }
-.g-parent__sparks svg { width: 0.9rem; height: 0.9rem; stroke-width: 3; }
-.g-parent__sparks:hover, .g-parent__sparks:focus-visible { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); outline: none; }
-.g-parent__sparks .g-stars { margin-top: 0; }
-.g-stars > span { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1.5px solid var(--tt-control, #dcd3c2); background: var(--tt-raised, #fff); font-size: 0.72rem; font-weight: 800; color: var(--ink); }
-.g-stars > span b { font-weight: 1000; font-variant-numeric: tabular-nums; }
-.g-stars > span[data-spark="stat"] { border-color: var(--tt-blue, #8fcdf0); background: var(--tt-blue-tint, #eaf6fd); color: var(--tt-blue-ink, #1668a3); }
-.g-stars > span[data-spark="aptitude"] { border-color: var(--tt-pink, #ffa9c4); background: var(--tt-pink-tint, #fff0f5); color: var(--tt-pink-ink, #c2185b); }
-.g-stars > span[data-spark="unique"] { border-color: var(--tt-green, #a5dc5a); background: var(--tt-green-tint, #efface); color: var(--tt-green-ink, #2f7d00); }
 
 /* The spark window: each colour's names as chips (the chosen one tinted in its colour, a light
    tint with an edge, never a solid block), its stars beside them, then the white ones. */

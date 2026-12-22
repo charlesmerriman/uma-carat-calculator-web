@@ -4,8 +4,8 @@
  * fetch modules; services/rosterQueries.ts reads them.
  */
 import { authHeaders } from "./authToken"
-import { gzipText } from "./gzipBody"
 import type { RosterChanges, RosterList } from "../types/roster"
+import type { PackedBody } from "../utils/gameImport/collectionWork"
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -47,16 +47,14 @@ export function rosterPatch(changes: RosterChanges): Promise<Response> {
 }
 
 /**
- * A game export's umas and/or cards, gzipped where the browser can. Each list
- * sent REPLACES that list on the account; a list left out is untouched.
+ * A game export's umas and/or cards, packed off the page
+ * (utils/gameImport/collectionWork.ts). Each list sent REPLACES that list on the account; a list left out is untouched.
  */
-export async function rosterImport(body: { umas?: unknown[]; support_cards?: unknown[] }): Promise<Response> {
-	const text = JSON.stringify(body)
-	const packed = await gzipText(text)
+export function rosterImport({ body, gzipped }: PackedBody): Promise<Response> {
 	return fetch(`${API_URL}/roster/import`, {
 		method: "POST",
-		headers: packed ? { ...jsonHeaders(), "Content-Encoding": "gzip" } : jsonHeaders(),
-		body: packed ?? text,
+		headers: gzipped ? { ...jsonHeaders(), "Content-Encoding": "gzip" } : jsonHeaders(),
+		body,
 	})
 }
 

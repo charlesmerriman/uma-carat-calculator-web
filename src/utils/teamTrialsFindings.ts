@@ -38,6 +38,7 @@ import {
 	TRIALS_RACES, aptitudeLetter, formatPoints, ratingIsCeiling, ratingOf, slotRates, styleLabel, type TrialsRace,
 } from "./teamTrialsRating"
 import { PERCENTILE_FLOOR } from "./teamTrialsStats"
+import { runnerKey, runnerKeyOf } from "./trainedUmaKeys"
 
 export type FindingKind = "skill" | "rank" | "note"
 
@@ -115,7 +116,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates }: Findin
 			if (!slot) {
 				out.push({
 					kind: "rank", race, weight: 1, who: [], title: `${race.label}, slot ${index + 1} is empty`,
-					text: "Nothing here counts.", amount: "0", sub: "Team Rank", place, action: "Add a veteran",
+					text: "Nothing here counts.", amount: "0", sub: "Team Rank", place, action: "Add an uma",
 				})
 				return
 			}
@@ -177,12 +178,12 @@ export function facts({ rules, races, perRace, book, skillsById, gates }: Findin
 
 /**
  * Two runners' points before bonuses, averaged over the stored matches where
- * BOTH ran `race`, found by the game's id for each veteran (`import_key`,
- * the statistics' key: utils/teamTrialsStats.ts). Rounded to whole points,
+ * BOTH ran `race`, found by the statistics' key for each veteran
+ * (`runnerKey`, utils/trainedUmaKeys.ts). Rounded to whole points,
  * the figures the note prints. Which places they ran from does not matter:
  * before bonuses, the Ace's place adds nothing.
  */
-function pairedBase(stored: readonly StoredMatch[], race: TrialsRaceKey, aceKey: number, herKey: number) {
+function pairedBase(stored: readonly StoredMatch[], race: TrialsRaceKey, aceKey: string, herKey: string) {
 	let matches = 0
 	let aces = 0
 	let hers = 0
@@ -190,9 +191,10 @@ function pairedBase(stored: readonly StoredMatch[], race: TrialsRaceKey, aceKey:
 		let ace: number | null = null
 		let her: number | null = null
 		for (const runner of match.runners) {
-			if (runner.race !== race) continue
-			if (runner.import_key === aceKey) ace = runner.base
-			else if (runner.import_key === herKey) her = runner.base
+			if (runner.race !== race || runner.import_key == null) continue
+			const key = runnerKey(runner.import_key, runner.card)
+			if (key === aceKey) ace = runner.base
+			else if (key === herKey) her = runner.base
 		}
 		if (ace == null || her == null) continue
 		matches += 1
@@ -244,7 +246,7 @@ interface AceGap {
 export function aceNote({ rules, races, perRace, book, lastMatch, stored }: FindingsInput): Finding | null {
 	if (stored === "loading") return null
 	const bonus = aceBonus(rules)
-	const keyOf = (slot: TrialsSlot) => (slot.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key ?? null : null)
+	const keyOf = (slot: TrialsSlot) => (slot.trained_uma != null ? runnerKeyOf(book.veteransById.get(slot.trained_uma), book.umasById) : null)
 	const gain = (gap: number) => Math.round(gap * bonus)
 	let averaged: AceGap | null = null
 	let single: AceGap | null = null

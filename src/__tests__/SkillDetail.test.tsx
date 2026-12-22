@@ -125,6 +125,45 @@ describe("SkillDetail", () => {
 		}
 	})
 
+	it("puts the cost and the total in the header's corner, after the name and kind", () => {
+		const gold = skill({ name: "Top Runner", game_id: 201271, rarity: 2, tier: 2, version: "◎ gold", type: "velocity", cost: 180, total_cost: 360 })
+		const { container } = render(asEditor(<SkillDetail skill={gold} link={false} />))
+		expect(container.querySelector(".skill-card__cost")).toHaveTextContent(/^180 SP 360 total$/)
+		// The kind line no longer says it, and the words read in order with spaces between.
+		expect(container.querySelector(".skill-card__meta")).not.toHaveTextContent("SP")
+		expect(container).toHaveTextContent(/Top Runner gold · \w+ 180 SP 360 total Increase velocity late\./)
+	})
+
+	it("shows the cost alone when there is no total to add up", () => {
+		// null from the API (nothing under it), absent from an older one.
+		for (const overrides of [{ cost: 90, total_cost: null }, { cost: 90 }]) {
+			const { container, unmount } = render(asEditor(<SkillDetail skill={skill(overrides)} />))
+			expect(container.querySelector(".skill-card__cost")).toHaveTextContent(/^90 SP$/)
+			expect(container.querySelector(".skill-card__total")).toBeNull()
+			unmount()
+		}
+	})
+
+	it("draws no corner for a skill with no cost", () => {
+		const { container } = render(asEditor(<SkillDetail skill={skill({ rarity: 5, cost: null, total_cost: null })} />))
+		expect(container.querySelector(".skill-card__cost")).toBeNull()
+	})
+
+	it("keeps the cost and the total to early access on a guide, and shows everyone in the Encyclopedia", () => {
+		const gold = skill({ rarity: 2, cost: 180, total_cost: 360 })
+		const guide = render(asEditor(<SkillDetail skill={gold} />, false))
+		expect(guide.container.querySelector(".skill-card__cost")).toBeNull()
+		expect(guide.container).not.toHaveTextContent("360")
+		guide.unmount()
+		const { container } = render(asEditor(<SkillDetail skill={gold} full />, false))
+		expect(container).toHaveTextContent("180 SP 360 total")
+	})
+
+	it("uses spans alone, since the card is drawn inside a sentence", () => {
+		const { container } = render(asEditor(<SkillDetail skill={skill({ cost: 180, total_cost: 360 })} />))
+		expect(container.querySelector("div, p")).toBeNull()
+	})
+
 	it("shows everyone the whole card when the Encyclopedia draws it", () => {
 		// The Encyclopedia is public, so its skill rows pass `full`; a guide never does.
 		const whole = skill({ readable: READABLE, availability: "jp", uses_translation: true,

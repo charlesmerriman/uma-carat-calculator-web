@@ -48,6 +48,11 @@ describe("the skill card's data", () => {
 		expect(card.versions.map((version) => version.name)).toEqual(["Hydrate"])
 	})
 
+	it("carries the page's total, which a row doesn't know", () => {
+		expect(detailToCardSkill({ ...DETAIL, total_cost: 360 })).toMatchObject({ cost: 180, total_cost: 360 })
+		expect(rowToCardSkill(ROW).total_cost).toBeUndefined()
+	})
+
 	it("lists a unique's inherited copy first among its versions", () => {
 		const pair = { ...ROW, id: 5, game_id: 900011, name: "Shooting Star", rarity: 1 }
 		expect(detailToCardSkill({ ...DETAIL, pair }).versions.map((version) => version.id)).toEqual([5, 3])

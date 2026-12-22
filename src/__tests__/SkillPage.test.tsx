@@ -146,18 +146,45 @@ describe("SkillPage", () => {
 		expect(screen.getByRole("link", { name: /Kitasan Black/ })).toHaveAttribute("href", "/app/cards/30028")
 	})
 
-	it("lists a unique's inherited copy among its other versions, as white and gold are", async () => {
+	it("draws a family weakest to strongest, the skill between what is below it and what is above", async () => {
+		const white = (id: number, circle: string, tier: number) => ({ ...base, id, game_id: 200170 + id, name: `Spring Runner ${circle}`, rarity: 1, group_id: 20017, tier, cost: 90 })
+		const gold = { ...base, id: 4, game_id: 200174, name: "Spring Spectacle", rarity: 2, group_id: 20017, tier: 3, version: "◎ gold", cost: 130 }
+		const evolved = { ...base, id: 5, game_id: 101801211, name: "Blossoms", rarity: 6, group_id: 9, tier: 1, version: "evolved", is_evolved: true, cost: null }
+		const serve = (skill: Partial<SkillDetailData>) => fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({
+			...DETAIL, is_evolved: false, evolution: { from: null, into: [], conditions: [], scenario: null }, ...skill,
+		}), { status: 200 })))
+		// Every heading and skill of the section, in the order it is read.
+		const order = async () => {
+			const section = (await screen.findByRole("heading", { name: /^The family/ })).closest("section") as HTMLElement
+			return [...section.querySelectorAll("h3, .enc-skill__name")].map((element) => element.textContent)
+		}
+
+		serve({ ...white(2, "○", 1), versions: [white(1, "◎", 2), gold, evolved] })
+		const first = renderAt("/app/skills/200172")
+		expect(await order()).toEqual(["This skill", "Spring Runner ○", "Stronger", "Spring Runner ◎", "Spring Spectacle", "Blossoms"])
+		first.unmount()
+
+		serve({ ...gold, versions: [white(2, "○", 1), white(1, "◎", 2)], evolution: { from: null, into: [evolved], conditions: [], scenario: null } })
+		const second = renderAt("/app/skills/200174")
+		expect(await order()).toEqual(["Weaker", "Spring Runner ○", "Spring Runner ◎", "This skill", "Spring Spectacle", "Evolves into", "Blossoms"])
+		second.unmount()
+
+		serve({ ...evolved, versions: [white(2, "○", 1), { ...evolved, id: 6, game_id: 103701211, name: "Regally" }], evolution: { from: gold, into: [], conditions: [], scenario: null } })
+		renderAt("/app/skills/101801211")
+		expect(await order()).toEqual(["Weaker", "Spring Runner ○", "Evolves from", "Spring Spectacle", "This skill", "Blossoms", "Other evolutions", "Regally"])
+	})
+
+	it("lists a unique's inherited copy as its weaker version", async () => {
 		const unique: SkillDetailData = {
 			...DETAIL, id: 30, game_id: 110331, name: "Lights of Vaudeville", rarity: 5, is_evolved: false,
 			version: "○ white", availability: "global", owners: ["Fuji Kiseki"],
-			pair: { ...base, id: 31, game_id: 910331, name: "Lights of Vaudeville", rarity: 1, group_id: 91033 },
+			pair: { ...base, id: 31, game_id: 910331, name: "Lights of Vaudeville", rarity: 1, group_id: 91033, tier: 2 },
 			evolution: { from: null, into: [], conditions: [], scenario: null },
 		}
 		fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(unique), { status: 200 })))
 		renderAt("/app/skills/110331")
-		// The heading carries its count ("Other versions 1"); the links are in its section.
-		const versions = (await screen.findByRole("heading", { name: /^Other versions/ })).closest("section") as HTMLElement
-		expect(within(versions).getByRole("link", { name: /Lights of Vaudeville.*inherited/ })).toHaveAttribute("href", "/app/skills/910331")
+		const weaker = (await screen.findByRole("heading", { name: "Weaker" })).closest(".enc-group") as HTMLElement
+		expect(within(weaker).getByRole("link", { name: /Lights of Vaudeville.*inherited/ })).toHaveAttribute("href", "/app/skills/910331")
 	})
 
 	it("hides R cards on request", async () => {

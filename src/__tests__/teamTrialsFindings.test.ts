@@ -49,7 +49,7 @@ describe("Team Rank lines", () => {
 		expect(lines[1]).toMatchObject({ amount: "10,000", sub: "at most" })
 		const empty = facts(input(races, { book })).filter((line) => line.race.key === "sprint")
 		expect(empty.map((line) => line.title)).toEqual(["Sprint, slot 1 is empty", "Sprint, slot 2 is empty", "Sprint, slot 3 is empty"])
-		expect(empty[0].action).toBe("Add a veteran")
+		expect(empty[0].action).toBe("Add an uma")
 	})
 
 	it("reads a Stronger runner's evaluation today at her veteran's letters, not the ones her new career starts with", () => {
@@ -108,7 +108,8 @@ describe("the Ace note over many stored matches", () => {
 
 	let nextId = 1
 	const runner = (race: TrialsRaceKey, position: number, importKey: number, base: number, score = base): StoredRunner => ({
-		race, position, card: 100000 + position, uma: null, trained_uma: null, import_key: importKey, style: "end", place: position, score, base,
+		// Veteran 11 is uma 1, and so on.
+		race, position, card: importKey - 10, uma: null, trained_uma: null, import_key: importKey, style: "end", place: position, score, base,
 	})
 	/** One stored match per entry: the Long runners' points before bonuses, Ace first. */
 	const stored = (bases: Array<[number, number, number]>): StoredMatch[] =>
