@@ -932,7 +932,7 @@ included, until its iPhone export is settled (board, "Plan Images Export").
 
 ### Dropdowns: `PickerSelect`, a sheet on touch screens
 
-The planner's dropdowns (both banner rows, the four rank lists, Uncap Crystals) are
+The planner's banner lists (both banner rows, Uncap Crystals) are
 `components/PickerSelect.tsx`, never react-select directly. With a mouse it is react-select,
 given the props untouched. On a touch screen the same props draw a button that opens
 `PickerSheet.tsx`: a native `<dialog>` along the bottom of the screen, full width on a phone.
@@ -966,8 +966,10 @@ visibly detaches from its control as soon as that container scrolls.
 
 iOS Safari zooms the page into any field under 16px, and nearly all of ours are 12 to 14px.
 An inline script in `index.html` adds `maximum-scale=1` to the viewport tag **on iOS only**
-(iOS still allows pinch-zoom; Android would lose it). The planner's dropdowns open a sheet on a
-touch screen ("Dropdowns: `PickerSelect`" above), never react-select's portaled menu.
+(iOS still allows pinch-zoom; Android would lose it). A plain list on a touch screen is the
+platform's own `<select>` (`useCoarsePointer`; the income panel's `RankSelect`; owner,
+2026-11-04). Lists that need art or search (the banner pickers) open a sheet there
+("Dropdowns: `PickerSelect`" above). Neither ever uses react-select's portaled menu.
 Team Trials' fields and the PvP pickers' fields are also 16px below 768px wide (an unlayered
 `@media (max-width: 767px)` rule in `teamTrials.css`, and `.pvp-field` in `pvp.css`).
 

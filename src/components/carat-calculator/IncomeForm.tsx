@@ -4,6 +4,7 @@ import { incomeStartsOpenOnPhone } from "../../utils/incomePanel"
 import { Link } from "react-router-dom"
 import { motion } from "framer-motion"
 import NumberFlow from "@number-flow/react"
+import Select from "react-select"
 import type { SingleValue, CSSObjectWithLabel, StylesConfig } from "react-select"
 import { Trophy, Gift, Diamond, TrendingUp, Sword, Crown, Carrot, Dumbbell, Ticket, Star, Sparkles, ChevronDown } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
@@ -13,9 +14,9 @@ import { UncapCrystalsPanel } from "./UncapCrystalsPanel"
 import { ProjectionSettings } from "./ProjectionSettings"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { NumberField } from "../NumberField"
-import { PickerSelect } from "../PickerSelect"
 import { CountStepper } from "./CountStepper"
 import { ITEM_CHIPS } from "../../utils/countChips"
+import { useCoarsePointer } from "../../hooks/useCoarsePointer"
 import { shopTicketsPerMonth } from "../../utils/cumulativeIncome"
 import { upcomingSkipCount } from "../../utils/raceParticipation"
 import { upcomingRaceRewardRange } from "../../utils/incomeLedger"
@@ -102,21 +103,43 @@ const numInputClass =
 /**
  * One rank list (Team Trials, Club, Champions Meeting, League of Heroes).
  *
+ * On a touch screen it is the platform's own <select>: iOS's picker wheel
+ * never opens the keyboard, never zooms the page and never leaves a menu
+ * pinned over a scrolling page, which react-select's portaled menu did (owner,
+ * 2026-11-04). These lists are plain names, so nothing is lost. Elsewhere it
+ * stays react-select, styled like the rest of the panel.
+ *
  * Controlled, never defaultValue: userStatsData can be replaced from outside
  * this component (guest to account migration, a save round-trip), and an
  * uncontrolled select would keep showing the rank it mounted with.
  */
-function RankSelect<T extends { id: number; name: string }>({ title, ranks, value, onPick }: {
-	title: string
+function RankSelect<T extends { id: number; name: string }>({ ranks, value, onPick }: {
 	ranks: T[]
 	value: T | null | undefined
 	onPick: (id: number) => void
 }) {
+	const touch = useCoarsePointer()
+	const className = "order-last w-full min-w-0 @income-wide:order-none @income-wide:col-span-1 @income-wide:w-auto"
+	if (touch) {
+		return (
+			<select
+				// text-align-last centres the chosen name in WebKit's closed select.
+				className={`${className} h-8 rounded border border-gray-600 bg-gray-700 px-2 text-xs text-gray-100 [text-align-last:center]`}
+				value={value?.id ?? ""}
+				onChange={(event) => {
+					if (event.target.value !== "") onPick(Number(event.target.value))
+				}}
+			>
+				<option value="" disabled>{RANK_PLACEHOLDER}</option>
+				{ranks.map((rank) => (
+					<option key={rank.id} value={rank.id}>{rank.name}</option>
+				))}
+			</select>
+		)
+	}
 	return (
-		<PickerSelect<RankOption<T>>
-			// A touch screen shows the choice small and centred.
-			className="order-last w-full min-w-0 pointer-coarse:text-center pointer-coarse:text-xs @income-wide:order-none @income-wide:col-span-1 @income-wide:w-auto"
-			sheetTitle={title}
+		<Select<RankOption<T>>
+			className={className}
 			styles={selectStyles}
 			placeholder={RANK_PLACEHOLDER}
 			menuPortalTarget={document.body}
@@ -533,7 +556,6 @@ export const IncomeForm = () => {
 											<Sword className={iconCls} />
 											<span className="min-w-0 text-xs text-gray-400 text-left leading-tight @income-wide:pr-2 @income-wide:text-sm @income-wide:text-right @income-wide:whitespace-nowrap">Team Trials:</span>
 											<RankSelect<TeamTrialsRank>
-												title="Team Trials"
 												ranks={teamTrialsRankData}
 												value={teamTrialsRank}
 												onPick={(id) => setUserStatsData({ ...userStatsData, team_trials_rank: id })}
@@ -551,7 +573,6 @@ export const IncomeForm = () => {
 											<ClubRankIcon className={iconCls} />
 											<span className="min-w-0 text-xs text-gray-400 text-left leading-tight @income-wide:pr-2 @income-wide:text-sm @income-wide:text-right @income-wide:whitespace-nowrap">Club Rank:</span>
 											<RankSelect<ClubRank>
-												title="Club Rank"
 												ranks={clubRankData}
 												value={clubRank}
 												onPick={(id) => setUserStatsData({ ...userStatsData, club_rank: id })}
@@ -569,7 +590,6 @@ export const IncomeForm = () => {
 											<ChampionsMeetingIcon className={iconCls} />
 											<span className="min-w-0 text-xs text-gray-400 text-left leading-tight @income-wide:pr-2 @income-wide:text-sm @income-wide:text-right @income-wide:whitespace-nowrap">Champion's Meeting:</span>
 											<RankSelect<ChampionsMeetingRank>
-												title="Champion's Meeting"
 												ranks={championsMeetingRankData}
 												value={championsMeetingRank}
 												onPick={(id) => setUserStatsData({ ...userStatsData, champions_meeting_rank: id })}
@@ -585,7 +605,6 @@ export const IncomeForm = () => {
 											<Crown className={iconCls} />
 											<span className="min-w-0 text-xs text-gray-400 text-left leading-tight @income-wide:pr-2 @income-wide:text-sm @income-wide:text-right @income-wide:whitespace-nowrap">League of Heroes:</span>
 											<RankSelect<LeagueOfHeroesRank>
-												title="League of Heroes"
 												ranks={leagueOfHeroesRankData}
 												value={leagueOfHeroesRank}
 												onPick={(id) => setUserStatsData({ ...userStatsData, league_of_heroes_rank: id })}
