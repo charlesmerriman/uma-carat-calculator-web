@@ -1222,9 +1222,9 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane .g-field > .g-input { width: 6.5rem; margin-left: auto; }
 .g-lane .g-lines--offer li > small { width: 5.4rem; }
 /* Her buttons, right under her name (the team, 2026-12-21: they were at the column's foot, a screen
-   down). Tighter than a window's, so three share one line in a column of 20rem or more; they stretch to
-   the column's two edges, as the boxes under them do. What doesn't fit starts a second line, where one
-   alone keeps half the width. */
+   down). Tighter than a window's, so a veteran's three share one line in a 21rem column (a 1100px screen);
+   "Make active" brings a second line there, and one button alone on a line keeps half the width. They
+   stretch to the column's two edges, as the boxes under them do. */
 .g-lane__acts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.35rem; min-width: 0; padding: 0.3rem 0.8rem 0.55rem; }
 .g-lane__acts .g-btn { flex: 1 1 auto; min-width: max-content; max-width: calc(50% - 0.175rem); min-height: 1.95rem; padding: 0.1rem 0.4rem; gap: 0.3rem; font-size: 0.78rem; }
 
