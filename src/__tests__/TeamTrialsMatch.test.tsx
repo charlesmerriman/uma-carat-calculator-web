@@ -29,6 +29,8 @@ const OWN = fixture.race_start_params_array.flatMap((start) =>
 )
 const UMAS = OWN.map((horse, at) => makeUma(at + 1, { name: `Uma ${horse.card_id}`, game_id: horse.card_id }))
 const VETERANS = OWN.map((horse, at) => makeVeteran(at + 1, at + 1, { import_key: horse.trained_chara_id }))
+/** The outfit a runner of the match ran in, by her number. */
+const cardOf = (importKey: number) => OWN.find((horse) => horse.trained_chara_id === importKey)?.card_id ?? 1
 const SKILLS = Object.entries(rarities).map(([gameId, rarity]) => ({
 	id: Number(gameId), game_id: Number(gameId), name: `Skill ${gameId}`, description: "", image: null, rarity, tier: null, group_id: null, cost: null,
 }))
@@ -59,6 +61,8 @@ const { TeamTrialsPage } = await import("../components/team-trials/TeamTrialsPag
 
 const fetchMock = vi.fn()
 let veterans: TrainedUma[] = []
+/** The game account they came from; the match file's own side says 1. */
+let known = 1
 let puts: Array<{ kind: string; races: TrialsRaces }> = []
 let weeks: TrialsWeek[] = []
 let weekPuts: Array<{ week: string; row: TrialsWeekInput }> = []
@@ -107,6 +111,7 @@ beforeEach(() => {
 	session.count += 1
 	session.username = `user_${session.count}`
 	veterans = VETERANS
+	known = 1
 	puts = []
 	weeks = []
 	weekPuts = []
@@ -119,6 +124,7 @@ beforeEach(() => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/trained-umas")) return json(veterans)
+		if (/\/trained-umas\/\d+$/.test(path)) return json({ id: 0, game_data: { viewer_id: known } })
 		if (path.endsWith("/team-trials/lineups")) return json(lineups)
 		if (path.endsWith("/team-trials/matches/skills")) {
 			const since = new URL(url, "http://test").searchParams.get("since")
@@ -384,6 +390,19 @@ describe("reading a match file", () => {
 		await waitFor(() => expect(within(window).getByRole("alert")).toHaveTextContent("notes.json isn't JSON."))
 		expect(puts).toHaveLength(0)
 	})
+
+	it("refuses a match of the player's other game account, alone and among several", async () => {
+		known = 2
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
+		const window = screen.getByRole("dialog", { name: "Read a match file" })
+		const input = within(window).getByLabelText("Choose a match file")
+		fireEvent.change(input, { target: { files: [matchFile()] } })
+		expect(await within(window).findByRole("alert")).toHaveTextContent("That match is from a different game account than your Collection.")
+		fireEvent.change(input, { target: { files: [matchFile(), matchFile("TT-20261212_200000_000.json")] } })
+		expect(await within(window).findByText("Skipped 2 files: 2 from a different account.")).toBeInTheDocument()
+		expect(within(window).getByRole("button", { name: "Save" })).toBeDisabled()
+	})
 })
 
 describe("several match files at once", () => {
@@ -430,7 +449,7 @@ describe("match averages on the board", () => {
 	/** A stored match with one runner (Medium unless said), the veteran whose game id is `importKey`. */
 	const storedMatch = (id: number, playedAt: string, importKey: number, score: number, race: TrialsRaceKey = "medium"): StoredMatch => ({
 		id, played_at: playedAt, week_start: "2026-12-07", score: 900000, victory: 0, races_won: 3, won_races: [], support: 0, class_name: "Class 6",
-		runners: [{ race, position: 1, card: 1, uma: 1, trained_uma: 1, import_key: importKey, style: "front", place: 2, score, base: score }],
+		runners: [{ race, position: 1, card: cardOf(importKey), uma: 1, trained_uma: 1, import_key: importKey, style: "front", place: 2, score, base: score }],
 	})
 
 	it("opens on each veteran's average and match count, and her figures on her race's page", async () => {
@@ -509,7 +528,7 @@ describe("match averages on the board", () => {
 		stored = [storedMatch(1, "2026-12-09T10:00:00Z", key, 40000)]
 		const [first, second] = SKILLS
 		// The third is a skill the catalogue does not know: it cannot be named, so it is left out.
-		tally = { runners: [{ import_key: key, race: "medium", skills: [[first.game_id, 1, 2], [second.game_id, 2, 2], [99999999, 1, 1]] }] }
+		tally = { runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: [[first.game_id, 1, 2], [second.game_id, 2, 2], [99999999, 1, 1]] }] }
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
@@ -525,7 +544,7 @@ describe("match averages on the board", () => {
 		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
 		const key = VETERANS[0].import_key as number
 		stored = [storedMatch(1, "2026-12-09T10:00:00Z", key, 40000)]
-		tally = { runners: [{ import_key: key, race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
+		tally = { runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
@@ -557,7 +576,7 @@ describe("match averages on the board", () => {
 			lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
 			const key = VETERANS[0].import_key as number
 			stored = Array.from({ length: count }, (_, at) => storedMatch(at + 1, `2026-12-0${at + 1}T10:00:00Z`, key, 40000))
-			tally = { runners: [{ import_key: key, race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
+			tally = { runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
 			show()
 			const tab = await screen.findByRole("tab", { name: "Train next" })
 			fireEvent.click(tab)
@@ -666,10 +685,10 @@ describe("recent matches only", () => {
 	const key = VETERANS[0].import_key as number
 	const inWeek = (id: number, week_start: string, score: number): StoredMatch => ({
 		id, played_at: `${week_start}T18:00:00Z`, week_start, score: 900000 + id, victory: 0, races_won: 3, won_races: [], support: 1229, class_name: "Class 6",
-		runners: [{ race: "medium", position: 1, card: 1, uma: 1, trained_uma: 1, import_key: key, style: "front", place: 2, score, base: score }],
+		runners: [{ race: "medium", position: 1, card: cardOf(key), uma: 1, trained_uma: 1, import_key: key, style: "front", place: 2, score, base: score }],
 	})
 	const [skill] = SKILLS
-	const firedIn = (fired: number, of: number): TrialsSkillTally => ({ runners: [{ import_key: key, race: "medium", skills: [[skill.game_id, fired, of]] }] })
+	const firedIn = (fired: number, of: number): TrialsSkillTally => ({ runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: [[skill.game_id, fired, of]] }] })
 	const choice = () => screen.getByRole("combobox", { name: "Matches" })
 	const choose = (label: string) => fireEvent.change(choice(), { target: { value: within(choice()).getByRole<HTMLOptionElement>("option", { name: label }).value } })
 	const slot = () => screen.findByRole("button", { name: /^Medium slot 1:/ })
@@ -772,7 +791,7 @@ describe("a race's page: who ran it before", () => {
 	const storedMatch = (id: number, playedAt: string, runners: Array<[number, TrialsRaceKey, number, number | null]>): StoredMatch => ({
 		id, played_at: playedAt, week_start: "2026-12-07", score: 900000, victory: 0, races_won: 3, won_races: [], support: 0, class_name: "Class 6",
 		runners: runners.map(([importKey, race, score, uma], at) => ({
-			race, position: at + 1, card: 1, uma, trained_uma: null, import_key: importKey, style: "front", place: 2, score, base: score,
+			race, position: at + 1, card: cardOf(importKey), uma, trained_uma: null, import_key: importKey, style: "front", place: 2, score, base: score,
 		})),
 	})
 	const key = (at: number) => VETERANS[at].import_key as number
@@ -816,7 +835,7 @@ describe("a race's page: who ran it before", () => {
 		expect(within(column).getByText("Average").closest("li")).toHaveTextContent("50,000")
 		// On a phone she is one more runner tab.
 		expect(within(screen.getByRole("tablist", { name: "Medium runners" })).getByRole("tab", { name: UMAS[2].name })).toBeInTheDocument()
-		expect(JSON.parse(localStorage.getItem("uma-team-trials-pins") ?? "{}")).toEqual({ medium: [key(2)] })
+		expect(JSON.parse(localStorage.getItem("uma-team-trials-pins") ?? "{}")).toEqual({ medium: [`${key(2)}:${cardOf(key(2))}`] })
 
 		// Kept on the device: a fresh page shows her pinned.
 		unmount()

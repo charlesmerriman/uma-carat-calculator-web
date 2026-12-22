@@ -20,24 +20,29 @@ import type { MatchRunner, TrialsMatch } from "./gameImport/umadumpTeamTrials"
 import type { MatchForAce } from "./teamTrialsFindings"
 import { RACE_SIZE, emptyRaces, newSlot } from "./teamTrialsLineup"
 import { formatPoints } from "./teamTrialsRating"
+import { runnerKey, runnerKeyOf, veteransByNumber } from "./trainedUmaKeys"
 
 export interface MatchBook {
 	/** The catalogue's umas by the game's outfit id. */
 	umasByGameId: Map<number, CatalogueUma>
-	/** The Collection's imported veterans by the game's id for them (`import_key`). */
+	/** The Collection's imported veterans by the game's id for them (`import_key`), one a number (trainedUmaKeys.ts). */
 	veteransByKey: Map<number, TrainedUma>
 }
 
 export function makeMatchBook(umas: CatalogueUma[], veterans: TrainedUma[]): MatchBook {
 	return {
 		umasByGameId: new Map(umas.flatMap((uma) => (uma.game_id != null ? [[uma.game_id, uma] as const] : []))),
-		veteransByKey: new Map(veterans.flatMap((veteran) => (veteran.import_key != null ? [[veteran.import_key, veteran] as const] : []))),
+		veteransByKey: veteransByNumber(veterans),
 	}
 }
 
-/** The Collection's veteran who ran, when she is still in it. */
+/**
+ * The Collection's veteran who ran, when she is still in it. A number is reused
+ * on another game account, so the outfit must be the one that ran too.
+ */
 export function veteranOf(runner: MatchRunner, book: MatchBook): TrainedUma | undefined {
-	return runner.trainedCharaId != null ? book.veteransByKey.get(runner.trainedCharaId) : undefined
+	const veteran = runner.trainedCharaId != null ? book.veteransByKey.get(runner.trainedCharaId) : undefined
+	return veteran && veteran.uma === book.umasByGameId.get(runner.card)?.id ? veteran : undefined
 }
 
 /** "1st", "2nd", "3rd", "4th" ... "12th". */
@@ -64,9 +69,7 @@ export function lineupFromMatch(match: TrialsMatch, book: MatchBook): { races: T
 		race.runners.slice(0, RACE_SIZE).forEach((runner, index) => {
 			const uma = book.umasByGameId.get(runner.card)
 			if (!uma || !runner.style) return
-			const veteran = veteranOf(runner, book)
-			// A veteran whose outfit is not the match's is someone else's id reused: leave her a plan.
-			const linked = veteran && veteran.uma === uma.id ? veteran.id : null
+			const linked = veteranOf(runner, book)?.id ?? null
 			if (linked == null) plans += 1
 			races[race.key][index] = newSlot(uma.id, runner.style, linked)
 		})
@@ -128,8 +131,9 @@ export function matchForAce(match: TrialsMatch, book: MatchBook, playedText: str
 }
 
 /** What a veteran did in the match, for the compare window: "3rd, 40,778 points", or that she did not run. */
-export function lastMatchLine(match: TrialsMatch, veteran: TrainedUma): string {
-	const runner = match.races.flatMap((race) => race.runners).find((each) => each.trainedCharaId != null && each.trainedCharaId === veteran.import_key)
+export function lastMatchLine(match: TrialsMatch, veteran: TrainedUma, umasById: ReadonlyMap<number, CatalogueUma>): string {
+	const key = runnerKeyOf(veteran, umasById)
+	const runner = match.races.flatMap((race) => race.runners).find((each) => each.trainedCharaId != null && runnerKey(each.trainedCharaId, each.card) === key)
 	return runner ? `${ordinal(runner.place)}, ${formatPoints(runner.total)} points` : "Did not run"
 }
 

@@ -1158,6 +1158,8 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   each file REPLACES its list, hand edits included, and what the file lacks is removed; a
   list with no file is not sent, so it is left alone. The files are read and the request gzipped in a
   worker (`services/collectionWorker.ts`), and the panel is a chunk of its own (`loadImportPanel.ts`).
+  Another game account's files (the API's 409) bring up the umadump watch's last two questions, and
+  Yes sends all three again as an overwrite.
   The umadump watch's Review opens it already filled ("The umadump watch" below).
   umadump is linked as a community tool the site does not make.
 - **The Veterans tab** (`VeteransTab.tsx`): tiles (`VeteranList.tsx`) and the open veteran's
@@ -2456,7 +2458,7 @@ save state and the match folder watch in the middle, the page tabs' room at the 
   plan. A veteran's note waits for a pause in the typing (and saves on blur and unmount): each save
   is its own PATCH. An API with no `note` field draws none. "Ran it before" (`pastRunners`) lists
   veterans with figures in the race who are not running it now; a pin (`services/trialsPinStore.ts`,
-  per device, by `import_key`) puts one beside the runners.
+  per device, by game id and outfit) puts one beside the runners.
 - **A planned runner is an uma the player means to train, kept per race**
   (`utils/teamTrialsPlans.ts`, `PlannedRunnerColumn.tsx`; at most `PLANS_PER_RACE`, 30). Both
   lineups share the one list: a slot points at a plan (`planned_runner`), the plan owns her style
@@ -2572,7 +2574,9 @@ save state and the match folder watch in the middle, the page tabs' room at the 
   below. Each new match is stored through `useStoreTrialsMatches`, the match window's own path, so
   there is one way a match is counted.
 - **A runner's figures over stored matches** (`utils/teamTrialsStats.ts`) are keyed by the
-  game's id for the veteran and the race, never by slot. The board's "Match averages" switch,
+  game's id for the veteran AND her outfit, and the race, never by slot
+  (`utils/trainedUmaKeys.ts`, `runnerKeyOf`): the id alone is another uma in another game
+  account's matches. A veteran whose uma has no game id on the site has no figures. The board's "Match averages" switch,
   a race page's `RunnerStatsLines` and "Ran it before", the Score check's Ace note and Train
   next's review cards (`reviewCards`: a runner with 2+ stored matches in her race leads with,
   and is ordered by, her average; the piles and missed lines stay the last match's) read them;
@@ -4059,7 +4063,9 @@ the three.
     the veterans an import left unticked (a review or one by hand), so a rewrite or a reload is no news.
   - **An import replaces the whole list, so a file that is empty, half written or unknown to the site
     is never saved.** That guard is `read(file, as)` in `collectionWork.ts`; keep it for any new path.
-  - The uma file names no game account, so umas are sent along with the support cards, which do.
+  - **The uma file names no game account**, so a new one is judged by the other two: saved only while
+    both say the known account, once it has every outfit the veterans were trained in (`umasFit`) and
+    the three files have been still for three minutes. umadump writes it first.
 - **A game file is parsed, compared and packed in a worker, never on the page**
   (`services/collectionWorker.ts`, the watch and the import panel alike). The page makes the requests
   and hands the answers over unread, so the token stays with `authToken.ts`. A reader with a large
@@ -4069,12 +4075,30 @@ the three.
 - **It must cost the page nothing** (owner, 2026-12-22): no request and no code beyond the row for
   someone not watching, no React render on a look that finds nothing new (`UmadumpWatch.test.tsx`),
   no unchanged file opened twice, and no main-thread task over 50 ms with the processor slowed 4x.
+  Two known exceptions, both the page's own drawing: opening or closing the account question over
+  the Collection of 212 veterans (about 90 ms; an empty modal `<dialog>` costs 80 there), and that
+  list drawn again after an import replaced it.
 - **What is kept**: one record in IndexedDB, the folder, the readers that are on and the account's
   handle. A reader with no entry is OFF, so a new reader never starts saving for someone who was
   watching for another feature. Another account never resumes it.
 - **Never the wrong account**: the token the timer started under is checked again right before a
   reader saves, a 401 stops the watch, and a page whose account was replaced from another tab never
   starts one (`tokenReplaced`).
+- **Another game account's files hold every reader** (`accountCheck.ts`, the gate `pollFolder.ts` asks
+  before each look; its header has the whole table). The veteran and card files name their account
+  in the first row: at most 64 KB of each is read, when it has moved. Both another's: held, and the
+  player is asked (`components/umadump/AccountQuestion.tsx`). The two disagree, or one is half
+  written: held, never asked. Back on the known account: it runs again by itself.
+  - The known account is an imported veteran's `viewer_id` (`services/gameAccount.ts`). A 409
+    `different_account` from any import counts as "another's", and is the only sign for an account
+    that holds cards and no imported veteran.
+  - "Yes" is remembered per account in the watch's record as a hash (`accountKey`). **The id itself is
+    never kept, shown or logged.**
+  - An overwrite (`overwriteCollection.ts`) sends nothing before all three files are there and fit.
+    The API knows the new account once the veterans are in, so if the umas and cards then fail the
+    watch stays held and sends only those.
+  - **A new reader compares its own files too**: `read(json, file, account)` gets the known account.
+    A match or a replay with another's id on the player's side is turned down; one with no id is not.
 - **One tab watches at a time** (`navigator.locks`); the others wait in line, ask it to look when
   they come into view, and read again what it saved (`tabs.ts`).
 

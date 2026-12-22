@@ -13,6 +13,10 @@
  * the folder starts saving to the account, so what will be saved is on screen,
  * and can be turned off, first. The browser opens its picker only from a click.
  *
+ * PAUSED FOR ANOTHER GAME ACCOUNT (services/umadumpWatch/accountCheck.ts): the
+ * line under the folder says so, with the way back to the question, or how an
+ * overwrite goes. The readers' own lines are the known account's, and step back.
+ *
  * The site never tells a player to run umadump, a community tool it doesn't
  * make, and says so where someone who never heard of it lands.
  */
@@ -24,8 +28,10 @@ import { Folder, FolderSync, Loader2, X } from "lucide-react"
 import { useOpenReaders } from "../../services/umadumpWatch/openReaders"
 import { closeUmadumpPanel } from "../../services/umadumpWatch/panelStore"
 import type { ReaderKey } from "../../services/umadumpWatch/reader"
-import { reviewState, useWatchStatus, type ReaderStatus } from "../../services/umadumpWatch/watchStatus"
-import { useUmadumpWatch } from "../../services/umadumpWatch/watchStore"
+import { openAccountQuestion } from "../../services/umadumpWatch/questionStore"
+import { heldSign } from "../../services/umadumpWatch/useWatchSign"
+import { reviewState, useWatchStatus, type Held, type ReaderStatus } from "../../services/umadumpWatch/watchStatus"
+import { setAccounts, useUmadumpWatch, useWatchSnapshot } from "../../services/umadumpWatch/watchStore"
 import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { formatDate, formatTime } from "../../utils/dateFormat"
 import { ToggleSwitch } from "../ToggleSwitch"
@@ -43,7 +49,7 @@ function savedAt(at: number): string {
 export function UmadumpPanel() {
 	const watch = useUmadumpWatch()
 	const open = useOpenReaders()
-	const { readers: status } = useWatchStatus()
+	const { readers: status, held: holding } = useWatchStatus()
 	const reduceMotion = useReducedMotion()
 	const windowRef = useRef<HTMLElement>(null)
 	const headingRef = useRef<HTMLHeadingElement>(null)
@@ -60,6 +66,7 @@ export function UmadumpPanel() {
 		else setLeftOut((keys) => (on ? keys.filter((each) => each !== key) : [...keys, key]))
 	}
 	const chosen = open.filter(isOn)
+	const held = watch.state === "watching" && chosen.length > 0 ? holding : null
 
 	useEffect(() => {
 		headingRef.current?.focus()
@@ -108,7 +115,7 @@ export function UmadumpPanel() {
 									<Folder className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
 									<code className="truncate">{watch.folderName}</code>
 								</span>
-								{(watch.state === "needs-grant" || chosen.length > 0) && (
+								{!held && (watch.state === "needs-grant" || chosen.length > 0) && (
 									<span className="flex items-center gap-1.5 text-xs text-gray-300">
 										<SignDot needsPlayer={watch.state === "needs-grant"} />
 										{watch.state === "needs-grant" ? "Paused" : "Watching"}
@@ -123,6 +130,7 @@ export function UmadumpPanel() {
 							<button type="button" className={ACTION_BUTTON} onClick={watch.stop}>
 								Stop
 							</button>
+							{held && <HeldLine held={held} />}
 						</div>
 					)}
 					<ul className="flex flex-col divide-y divide-gray-700 rounded-lg border border-edge bg-gray-800/60">
@@ -138,7 +146,7 @@ export function UmadumpPanel() {
 										<ToggleSwitch checked={askFirst} onChange={setAskFirst} ariaLabel="Ask first" />
 									</span>
 								)}
-								{!off && isOn(key) && <ReaderLines reader={key} status={status[key]} />}
+								{!off && isOn(key) && <ReaderLines reader={key} status={status[key]} held={held !== null} />}
 							</li>
 						))}
 					</ul>
@@ -161,10 +169,57 @@ export function UmadumpPanel() {
 	)
 }
 
+/** Why nothing is saved, and what the player can do about it. */
+function HeldLine({ held }: { held: Held }) {
+	const { different } = useWatchSnapshot().accounts
+	const { why, replace } = held
+	if (replace === "busy") {
+		return (
+			<p className="flex w-full items-center gap-1.5 text-xs text-gray-300" role="status">
+				<Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+				Overwriting your Collection
+			</p>
+		)
+	}
+	const sign = heldSign(held, different)
+	const again = () => setAccounts((was) => (was.replacing ? { ...was, replacing: { ...was.replacing, at: Date.now() } } : was))
+	return (
+		<div className="flex w-full flex-col gap-2 text-xs">
+			<span className="flex items-center justify-between gap-3">
+				<span className="flex items-center gap-1.5 text-gray-300">
+					<SignDot needsPlayer={sign.needsPlayer} paused />
+					{why === "mixed" ? "Paused: files from two accounts" : "Paused: different account"}
+				</span>
+				{why === "different" && !replace && (
+					<button type="button" className={ACTION_BUTTON} onClick={() => openAccountQuestion()}>
+						Resume
+					</button>
+				)}
+			</span>
+			{replace && (
+				<>
+					<p className="text-highlight">{replace.said}</p>
+					<span className="flex gap-2">
+						<button type="button" className={ACTION_BUTTON} onClick={again}>
+							Try again
+						</button>
+						{!replace.half && (
+							<button type="button" className={ACTION_BUTTON} onClick={() => setAccounts((was) => ({ ...was, replacing: null, asked: held.key }))}>
+								Cancel
+							</button>
+						)}
+					</span>
+				</>
+			)}
+		</div>
+	)
+}
+
 /** What one reader has to say, most pressing first; nothing until there is something. */
-function ReaderLines({ reader, status }: { reader: ReaderKey; status: ReaderStatus | undefined }) {
+function ReaderLines({ reader, status, held }: { reader: ReaderKey; status: ReaderStatus | undefined; held: boolean }) {
 	if (!status) return null
-	const { missing, failing, waiting, last } = status
+	const { missing, last } = status
+	const { failing, waiting } = held ? { failing: null, waiting: null } : status
 	return (
 		<>
 			{failing && <p className="text-xs text-highlight">{failing}</p>}

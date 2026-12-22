@@ -222,8 +222,8 @@ function watchCmRuns(client: QueryClient, held: Map<string, HeldRace>, now: Live
 			const meeting = meetingAt(file.lastModified)
 			return meeting !== null && (!before || meeting.id === latestCm(live.meetings, Date.now())?.id)
 		},
-		read: async (json, file) => {
-			const result = readReplayFile(json, file.lastModified)
+		read: async (json, file, account) => {
+			const result = readReplayFile(json, file.lastModified, account)
 			return result.kind === "race" ? { name: file.name, race: result.race } : null
 		},
 		take: async (items, { before, still }) => {

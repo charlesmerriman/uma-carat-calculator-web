@@ -78,6 +78,8 @@ let roster: Roster = { umas: [], support_cards: [] }
 let runs: PvpRun[] = []
 /** When set, PATCH /roster is refused with this sentence. */
 let rosterRefusal: string | null = null
+/** What the next imports answer instead of saving, first to last. */
+let importRefusals: Array<{ status: number; body: object }> = []
 /** When set, the next GET /roster reads the roster at once but answers only when this resolves. */
 let holdNextRosterLoad: Promise<void> | null = null
 
@@ -132,6 +134,7 @@ beforeEach(() => {
 	roster = { umas: [], support_cards: [] }
 	runs = []
 	rosterRefusal = null
+	importRefusals = []
 	holdNextRosterLoad = null
 	sent = []
 	fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -155,6 +158,8 @@ beforeEach(() => {
 			roster = path.endsWith("/umas") ? { ...roster, umas: [] } : { ...roster, support_cards: [] }
 			return new Response(JSON.stringify(roster), { status: 200 })
 		}
+		const no = path.endsWith("/import") ? importRefusals.shift() : undefined
+		if (no) return new Response(JSON.stringify(no.body), { status: no.status })
 		if (path === "/roster/import") {
 			const counts = { added: 1, updated: 0, removed: 0 }
 			return new Response(JSON.stringify({ umas: counts, support_cards: counts, roster }), { status: 200 })
@@ -493,7 +498,7 @@ describe("the Umas and Support cards tabs", () => {
 		fireEvent.change(panel.getByLabelText(/Choose the files/), {
 			target: {
 				files: [
-					file("trained_chara_data.json", [{ viewer_id: 7, trained_chara_id: 12, card_id: 100601, speed: 1200, stamina: 800, power: 1000, guts: 400, wiz: 900, skill_array: [] }]),
+					file("trained_chara_data.json", [{ viewer_id: 7, trained_chara_id: 12, card_id: 100401, speed: 1200, stamina: 800, power: 1000, guts: 400, wiz: 900, skill_array: [] }]),
 					file("card_data.json", [{ card_id: 100401, rarity: 4, talent_level: 5, create_time: "2025-09-01 08:00:00" }]),
 					file("support_card_data.json", [{ viewer_id: 7, support_card_id: 30028, limit_break_count: 4, stock: 1 }]),
 				],
@@ -507,6 +512,96 @@ describe("the Umas and Support cards tabs", () => {
 			umas: [{ uma: 42, stars: 4, talent_level: 5 }],
 			support_cards: [{ support_card: 9, limit_break: 4, spare_copies: 1 }],
 		})
+	})
+})
+
+describe("importing another game account's files", () => {
+	const ANOTHER = { status: 409, body: { error: "This import is from a different game account.", code: "different_account" } }
+	const Q2 = "Overwrite everything with this account?"
+	const file = (name: string, rows: unknown[]) => new File([JSON.stringify(rows)], name)
+	const files = {
+		veterans: (viewer_id = 7) => file("trained_chara_data.json", [{ viewer_id, trained_chara_id: 12, card_id: 100401, speed: 1200, stamina: 800, power: 1000, guts: 400, wiz: 900, skill_array: [] }]),
+		umas: (card_id = 100401) => file("card_data.json", [{ card_id, rarity: 4, talent_level: 5 }]),
+		cards: (viewer_id = 7) => file("support_card_data.json", [{ viewer_id, support_card_id: 30028, limit_break_count: 4, stock: 1 }]),
+	}
+	const posts = () => calls("POST").map((call) => `${call.path}${call.body.replace_account ? " overwriting" : ""}`)
+	const closed = () => waitFor(() => expect(screen.queryByRole("region", { name: "Import from the game" })).not.toBeInTheDocument())
+	async function pick(...picked: File[]) {
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
+		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: picked } })
+		return { panel, save: await panel.findByRole("button", { name: "Save" }) }
+	}
+	const press = async (title: string, name: string) => fireEvent.click(within(await screen.findByRole("dialog", { name: title })).getByRole("button", { name }))
+	beforeEach(() => {
+		// jsdom's <dialog> has no showModal.
+		HTMLDialogElement.prototype.showModal = function () { this.open = true }
+		HTMLDialogElement.prototype.close = function () { this.open = false }
+	})
+
+	it("asks twice, then sends the same files again as an overwrite", async () => {
+		importRefusals = [ANOTHER]
+		const { save } = await pick(files.veterans(), files.umas(), files.cards())
+		await waitFor(() => expect(save).toBeEnabled())
+		fireEvent.click(save)
+		await press(Q2, "Overwrite")
+		// A double click's second one lands on this button, and is no answer.
+		fireEvent.click(within(await screen.findByRole("dialog", { name: "Are you sure?" })).getByRole("button", { name: "Yes, overwrite" }), { detail: 2 })
+		await press("Are you sure?", "Yes, overwrite")
+		await waitFor(() => expect(posts()).toEqual(["/trained-umas/import", "/trained-umas/import overwriting", "/roster/import overwriting"]))
+		await closed()
+	})
+
+	it("saves nothing when backed out of, and asks again at the next Save", async () => {
+		importRefusals = [ANOTHER, ANOTHER]
+		const { save } = await pick(files.veterans(), files.umas(), files.cards())
+		await waitFor(() => expect(save).toBeEnabled())
+		fireEvent.click(save)
+		await press(Q2, "Overwrite")
+		await press("Are you sure?", "Cancel")
+		expect(screen.queryByRole("dialog")).toBeNull()
+		await waitFor(() => expect(save).toBeEnabled())
+		fireEvent.click(save)
+		await screen.findByRole("dialog", { name: Q2 })
+		expect(posts()).toEqual(["/trained-umas/import", "/trained-umas/import"])
+	})
+
+	it("says so when only the veterans went through, and Save sends it as an overwrite again", async () => {
+		importRefusals = [ANOTHER]
+		const { panel, save } = await pick(files.veterans(), files.umas(), files.cards())
+		await waitFor(() => expect(save).toBeEnabled())
+		fireEvent.click(save)
+		await screen.findByRole("dialog")
+		importRefusals = [{ status: 200, body: { created: 1, updated: 0, removed: 0, kept: 0, veterans: [] } }, { status: 500, body: {} }]
+		await press(Q2, "Overwrite")
+		await press("Are you sure?", "Yes, overwrite")
+		expect(await panel.findByRole("alert")).toHaveTextContent(/^Only your veterans were overwritten\.$/)
+		fireEvent.click(save)
+		await waitFor(() => expect(posts().slice(-1)).toEqual(["/roster/import overwriting"]))
+		await closed()
+	})
+
+	it("wants all three files to overwrite: one alone would leave half of the account before", async () => {
+		importRefusals = [ANOTHER]
+		const { panel, save } = await pick(files.cards())
+		await waitFor(() => expect(save).toBeEnabled())
+		fireEvent.click(save)
+		expect(await panel.findByRole("alert")).toHaveTextContent("These files are from a different account. To overwrite your Collection with it, choose all three.")
+		expect(screen.queryByRole("dialog")).toBeNull()
+	})
+
+	it("sends nothing of two accounts, and leaves out umas that aren't the veterans'", async () => {
+		const { panel, save } = await pick(files.veterans(7), files.cards(8))
+		expect(await panel.findByRole("alert")).toHaveTextContent("These files are from two different accounts.")
+		expect(save).toBeDisabled()
+		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: [files.veterans(), files.umas(100601), files.cards()] } })
+		await waitFor(() => expect(panel.getByRole("alert")).toHaveTextContent("card_data.json doesn't match your veterans, so it's left out."))
+		await waitFor(() => expect(save).toBeEnabled())
+		fireEvent.click(save)
+		await waitFor(() => expect(calls("POST")).toHaveLength(2))
+		expect(calls("POST")[1].body.umas).toBeUndefined()
+		expect(calls("POST")[1].body.support_cards).toHaveLength(1)
 	})
 })
 

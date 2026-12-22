@@ -64,6 +64,7 @@ export function openCollectionWork(): CollectionWork {
 		know: ask("know"),
 		read: ask("read"),
 		compare: ask("compare"),
+		sharesVeteran: ask("sharesVeteran"),
 		packVeterans: ask("packVeterans"),
 		packRoster: ask("packRoster"),
 		close: () => void started?.then(({ end }) => end()),

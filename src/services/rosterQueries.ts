@@ -25,6 +25,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react"
 import { MutationObserver as SaveMutation, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { registerBeforeSignOut } from "./beforeSignOut"
 import { refusalText } from "./galleryFetchCalls"
+import { importRefusal } from "./importRefusal"
 import { HttpError } from "./queryClient"
 import { rosterClear, rosterFetch, rosterImport, rosterPatch } from "./rosterFetchCalls"
 import { createRosterSaveQueue, type RosterSaveQueue } from "./rosterSaveQueue"
@@ -197,7 +198,7 @@ export function useImportRoster() {
 			// after, they would change the list the file just replaced.
 			await flushRoster(client)
 			const response = await rosterImport(packed)
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The import wasn't saved."))
+			if (!response.ok) throw await importRefusal(response, "The import wasn't saved.")
 			return (await response.json()) as RosterImportOutcome
 		},
 		onSuccess: (outcome) => {

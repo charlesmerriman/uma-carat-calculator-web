@@ -20,8 +20,11 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { ChevronDown, FileUp, FolderOpen } from "lucide-react"
+import { failureText } from "../../services/galleryQueries"
+import { knownAccountId } from "../../services/gameAccount"
 import { readReplayFile, type ReplayRace } from "../../utils/gameImport/umadumpReplays"
 import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { mergeReplays, planReplays, type PlannedGroup, type ReplayContext } from "../../utils/replayTickets"
@@ -34,6 +37,8 @@ interface ReadReplays {
 	races: ReplayRace[]
 	/** Replays of other race types (League of Heroes, room matches...). */
 	otherRaces: number
+	/** CM races of another game account than the Collection's. */
+	otherAccounts: number
 	/** Files that aren't race replays, or aren't JSON. */
 	notReplays: number
 }
@@ -62,7 +67,9 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 	/** Start over: the view remounts the panel empty (after Save, or Clear). */
 	onClear: () => void
 }) {
+	const client = useQueryClient()
 	const [read, setRead] = useState<ReadReplays | null>(null)
+	const [problem, setProblem] = useState("")
 	const [reading, setReading] = useState(false)
 	const [dragging, setDragging] = useState(false)
 
@@ -75,7 +82,16 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 		const list = Array.from(files ?? [])
 		if (list.length === 0) return
 		setReading(true)
-		const next: ReadReplays = { races: [], otherRaces: 0, notReplays: 0 }
+		setProblem("")
+		let account: number | null
+		try {
+			account = await knownAccountId(client)
+		} catch (error) {
+			setProblem(failureText(error, "Your veterans didn't load."))
+			setReading(false)
+			return
+		}
+		const next: ReadReplays = { races: [], otherRaces: 0, otherAccounts: 0, notReplays: 0 }
 		for (const file of list) {
 			if (!file.name.toLowerCase().endsWith(".json")) {
 				next.notReplays += 1
@@ -89,9 +105,10 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 				continue
 			}
 			// The file's own time is when the race was seen; nothing inside says.
-			const result = readReplayFile(json, file.lastModified)
+			const result = readReplayFile(json, file.lastModified, account)
 			if (result.kind === "race") next.races.push(result.race)
 			else if (result.kind === "other-race") next.otherRaces += 1
+			else if (result.kind === "other-account") next.otherAccounts += 1
 			else next.notReplays += 1
 		}
 		setRead(next)
@@ -196,9 +213,15 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 
 					{reading && <p className="text-sm text-gray-400" role="status">Reading the files…</p>}
 
+					{problem && (
+						<p className="text-sm text-highlight" role="alert">
+							{problem}
+						</p>
+					)}
+
 					{read && plan && (
 						<section ref={previewRef} className="flex scroll-mb-20 flex-col gap-2" aria-label="What the replays fill">
-							{read.races.length === 0 ? (
+							{read.races.length === 0 && read.otherAccounts > 0 ? null : read.races.length === 0 ? (
 								<p className="text-sm text-highlight" role="alert">
 									None of these files is a Champions Meeting race replay.
 								</p>
@@ -209,6 +232,7 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 							<ul className="flex flex-col gap-0.5 text-xs text-gray-400">
 								{plan.outside > 0 && <li>{plural(plan.outside, "race isn't", "races aren't")} from this CM&apos;s days, left out.</li>}
 								{read.otherRaces > 0 && <li>{plural(read.otherRaces, "replay is", "replays are")} of another kind of race, left out.</li>}
+								{read.otherAccounts > 0 && <li>{plural(read.otherAccounts, "race is", "races are")} from a different account, left out.</li>}
 								{read.notReplays > 0 && <li>{plural(read.notReplays, "file isn't a race replay", "files aren't race replays")}, skipped.</li>}
 							</ul>
 							<p className="text-xs text-gray-400">

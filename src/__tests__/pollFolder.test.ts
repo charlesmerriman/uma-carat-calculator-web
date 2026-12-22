@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { clearAuthToken, setAuthToken } from "../services/authToken"
 import { HttpError } from "../services/queryClient"
 import type { DirectoryHandle } from "../services/replayFolder"
-import { HIDDEN_POLL_MS, POLL_MS, makePoll } from "../services/umadumpWatch/pollFolder"
+import { HIDDEN_POLL_MS, POLL_MS, makePoll, type AccountGate } from "../services/umadumpWatch/pollFolder"
 import { RETRY_MS, type HeldBack, type Look, type UmadumpReader, type WatchMemory } from "../services/umadumpWatch/reader"
 
 /**
@@ -70,8 +70,8 @@ const onGrantLost = vi.fn()
 const onUnauthorized = vi.fn()
 
 /** Start watching, and let the first look finish. */
-async function watch(folder: DirectoryHandle, reader: UmadumpReader) {
-	const poll = makePoll({ folder, memory, report, onGrantLost, onUnauthorized })
+async function watch(folder: DirectoryHandle, reader: UmadumpReader, gate?: AccountGate) {
+	const poll = makePoll({ folder, memory, gate, report, onGrantLost, onUnauthorized })
 	poll.setReader("teamTrials", reader)
 	stop = poll.start()
 	await vi.advanceTimersByTimeAsync(0)
@@ -91,6 +91,50 @@ afterEach(() => {
 	vi.useRealTimers()
 	vi.clearAllMocks()
 	delete (document as unknown as Record<string, unknown>).hidden
+})
+
+describe("while the files are another game account's", () => {
+	/** A gate worked by hand. */
+	const makeGate = (open: boolean) => {
+		const state = { open }
+		const gate = { look: vi.fn(async () => state.open), open: () => state.open, account: () => 1, refused: vi.fn(async () => { state.open = false }) }
+		return { state, gate }
+	}
+
+	it("no reader looks, and what landed meanwhile is taken once they are back", async () => {
+		const { folder, opened } = folderOf([file("a.json")])
+		const { reader, take } = makeReader()
+		const { state, gate } = makeGate(false)
+		await watch(folder, reader, gate)
+		await nextLook()
+		expect(opened).toEqual([])
+		state.open = true
+		await nextLook()
+		expect(take).toHaveBeenCalledExactlyOnceWith(["a.json"], expect.objectContaining({ account: 1 }))
+	})
+
+	it("drops what was read when they change hands before the save", async () => {
+		const { folder } = folderOf([file("a.json")])
+		const { state, gate } = makeGate(true)
+		const { reader, take } = makeReader({ read: async (json) => { state.open = false; return String(json) } })
+		await watch(folder, reader, gate)
+		expect(take).not.toHaveBeenCalled()
+	})
+
+	it("a save refused as another account's closes it, settles nothing and says nothing", async () => {
+		const { folder } = folderOf([file("a.json")])
+		const { reader, take } = makeReader()
+		const { state, gate } = makeGate(true)
+		take.mockRejectedValueOnce(new HttpError(409, "no", "different_account"))
+		await watch(folder, reader, gate)
+		expect(gate.refused).toHaveBeenCalledTimes(1)
+		await nextLook()
+		expect(take).toHaveBeenCalledTimes(1)
+		expect(toast.error).not.toHaveBeenCalled()
+		state.open = true
+		await nextLook()
+		expect(take).toHaveBeenCalledTimes(2)
+	})
 })
 
 describe("the watch's rules", () => {

@@ -34,6 +34,7 @@
 
 import { cmDayAt, CM_NOT_STARTED, CM_RUN_TICKETS, findRun, RUN_RACES } from "./pvpRuns"
 import { parseApiDate } from "./dateFormat"
+import { veteransByNumber } from "./trainedUmaKeys"
 import type { ReplayRace } from "./gameImport/umadumpReplays"
 import type { CalculationConstants, RaceEvent } from "../types"
 import type { PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../types/pvpRun"
@@ -63,7 +64,8 @@ export interface ReplayContext {
 	/** Our uma id by the game's outfit id (Uma.game_id). */
 	umaByCard: Map<number, number>
 	/** The account's veteran id by its import_key (the game's trained_chara_id). */
-	veteranByKey: Map<number, number>
+	/** By the game's number for her, one a number (trainedUmaKeys.ts). */
+	veteranByKey: Map<number, Pick<TrainedUma, "id" | "uma">>
 	/** The event's teams: a new ticket takes a matching one's spots and id. */
 	teams: ReplayTeam[]
 }
@@ -82,7 +84,7 @@ export function replayContext({ event, constants, umas, veterans, teams }: {
 		event,
 		constants,
 		umaByCard: new Map(umas.filter((uma) => uma.game_id != null).map((uma) => [uma.game_id as number, uma.id])),
-		veteranByKey: new Map(veterans.filter((veteran) => veteran.import_key != null).map((veteran) => [veteran.import_key as number, veteran.id])),
+		veteranByKey: veteransByNumber(veterans),
 		teams,
 	}
 }
@@ -297,6 +299,8 @@ function writeWhole(current: PvpRunContent | null, races: ReplayRace[], umas: nu
 	const team = ctx.teams.find((candidate) => candidate.members.map((member) => member.uma).sort().join(",") === wanted)
 	const runners: PvpRunRunner[] = first.runners.map((runner, index) => {
 		const uma = umas[index]
+		// The same number on another game account is another uma, and the API refuses a run's veteran in the wrong outfit.
+		const veteran = runner.trainedCharaId !== null ? ctx.veteranByKey.get(runner.trainedCharaId) : undefined
 		const member = team?.members.find((candidate) => candidate.uma === uma)
 		return {
 			position: member?.position ?? index,
@@ -305,7 +309,7 @@ function writeWhole(current: PvpRunContent | null, races: ReplayRace[], umas: nu
 			style: runner.style ?? member?.style ?? "pace",
 			// A replay can't tell a debuffer; the matching team's mark carries over.
 			...(member?.is_debuffer ? { is_debuffer: true } : {}),
-			trained_uma: runner.trainedCharaId !== null ? (ctx.veteranByKey.get(runner.trainedCharaId) ?? null) : null,
+			trained_uma: veteran?.uma === uma ? veteran.id : null,
 		}
 	})
 	runners.sort((a, b) => a.position - b.position)

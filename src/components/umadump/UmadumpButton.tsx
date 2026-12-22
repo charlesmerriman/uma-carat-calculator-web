@@ -25,7 +25,7 @@ export function UmadumpButton({ reader }: { reader: ReaderKey }) {
 			onClick={(click) => (open ? closeUmadumpPanel() : openUmadumpPanel(click.currentTarget))}
 			className="flex min-h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-edge px-2 text-xs font-medium text-gray-300 hover:border-gray-500 hover:text-gray-100"
 		>
-			{sign ? <SignDot needsPlayer={sign.needsPlayer} /> : <FolderSync className="h-4 w-4" aria-hidden="true" />}
+			{sign ? <SignDot needsPlayer={sign.needsPlayer} paused={sign.paused} /> : <FolderSync className="h-4 w-4" aria-hidden="true" />}
 			{sign ? sign.word : "Umadump"}
 		</button>
 	)

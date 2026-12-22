@@ -36,11 +36,14 @@ export const PrimedQueryClientContext = createContext<QueryClient | null>(null)
  */
 export class HttpError extends Error {
 	readonly status: number
+	/** Which refusal it is, where the API names it: "different_account" on an import. */
+	readonly code: string | undefined
 
-	constructor(status: number, message: string) {
+	constructor(status: number, message: string, code?: string) {
 		super(message)
 		this.name = "HttpError"
 		this.status = status
+		this.code = code
 	}
 }
 

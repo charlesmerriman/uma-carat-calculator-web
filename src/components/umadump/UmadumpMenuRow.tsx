@@ -40,7 +40,7 @@ export function UmadumpMenuRow({ className, trigger, onPick }: {
 			<span className="flex-1">Umadump</span>
 			{sign && (
 				<span className={`flex items-center gap-1.5 text-xs ${sign.needsPlayer ? "font-semibold text-gray-100" : "text-gray-400"}`}>
-					<SignDot needsPlayer={sign.needsPlayer} />
+					<SignDot needsPlayer={sign.needsPlayer} paused={sign.paused} />
 					{sign.word}
 				</span>
 			)}

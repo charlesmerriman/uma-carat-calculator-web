@@ -15,6 +15,12 @@
  * Anything else a page must draw goes in a store of the feature's own, as Train
  * next's match does (trialsMatchStore.ts).
  *
+ * WHOSE FILES. Before any reader looks, the watch makes sure the folder is the
+ * game account the Collection holds (accountCheck.ts); while it isn't, no reader
+ * is run and `still()` is false. A reader still compares each file that names
+ * its account with the `account` it is handed: another account's matches and
+ * replays stay in the folder after a pause.
+ *
  * THE THREE THIS WAS SHAPED FOR
  *
  *              Team Trials            CM Runs                 Collection
@@ -91,8 +97,11 @@ export interface UmadumpReader<Item = unknown> {
 	 * out: the watch parses it.
 	 */
 	parse?: (file: File) => Promise<unknown>
-	/** One whole file. Null when it isn't one of the player's: it is not opened again (see `basis`). */
-	read: (json: unknown, file: File) => Promise<Item | null>
+	/**
+	 * One whole file. Null when it isn't one of the player's: it is not opened
+	 * again (see `basis`; a change of `account` starts every reader over).
+	 */
+	read: (json: unknown, file: File, account: number | null) => Promise<Item | null>
 	/**
 	 * Told apart by this, the files `read` turned down are read again when it
 	 * changes. Team Trials: the veterans' game ids, since a match is "not
@@ -124,11 +133,13 @@ export interface Look {
 	/** The file names there on that first look. Still right when a save is tried again, or a file rewritten. */
 	before: SettledNames
 	/**
-	 * Whether this may still save: the same account, and the reader still on.
+	 * Whether this may still save: signed in as before, the folder this account's, and the reader still on.
 	 * The watch asks right before `take`; a reader that waits for anything
 	 * between then and its save asks again.
 	 */
 	still: () => boolean
+	/** The game account the files are from, null while nothing says. Compared, never kept or sent. */
+	account: number | null
 }
 
 /** What the watch remembers of one reader while a folder is watched (a dropped and renewed grant included). */

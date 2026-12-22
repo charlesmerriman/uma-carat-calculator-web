@@ -30,7 +30,10 @@
  */
 
 import { useEffect, useId, useMemo, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Check, FileUp, FolderOpen, FolderSync } from "lucide-react"
+import { failureText } from "../../services/galleryQueries"
+import { knownAccountId } from "../../services/gameAccount"
 import { canWatchFolder, folderPermission, listReplayFiles, teamStadiumFolderOf, type DirectoryHandle } from "../../services/replayFolder"
 import { watchSnapshot } from "../../services/umadumpWatch/watchStore"
 import type { StoredMatch, TeamTrialsRules, TrialsWeeksPayload } from "../../types/teamTrials"
@@ -60,6 +63,8 @@ interface Skipped {
 	notJson: number
 	notMatch: number
 	notTheirs: number
+	/** Of another game account than the Collection's. */
+	otherAccount: number
 	noStamp: number
 	/** A second file of a match already in the batch (a copy): the API refuses one `played_at` twice. */
 	twice: number
@@ -79,10 +84,11 @@ function skippedText(skipped: Skipped): string {
 		skipped.notJson > 0 && `${skipped.notJson} not JSON`,
 		skipped.notMatch > 0 && `${skipped.notMatch} not ${plural(skipped.notMatch, "a match file", "match files")}`,
 		skipped.notTheirs > 0 && `${skipped.notTheirs} with none of your veterans`,
+		skipped.otherAccount > 0 && `${skipped.otherAccount} from a different account`,
 		skipped.noStamp > 0 && `${skipped.noStamp} with no date in the name`,
 		skipped.twice > 0 && `${skipped.twice} read twice`,
 	].filter(Boolean)
-	const total = skipped.notJson + skipped.notMatch + skipped.notTheirs + skipped.noStamp + skipped.twice
+	const total = skipped.notJson + skipped.notMatch + skipped.notTheirs + skipped.otherAccount + skipped.noStamp + skipped.twice
 	return total > 0 ? `Skipped ${total} ${plural(total, "file", "files")}: ${parts.join(", ")}.` : ""
 }
 
@@ -102,6 +108,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 	onSaveMany: (matches: TrialsMatch[]) => void
 	onClose: () => void
 }) {
+	const client = useQueryClient()
 	const [file, setFile] = useState<ReadFile | null>(null)
 	const [batch, setBatch] = useState<Batch | null>(null)
 	const [reading, setReading] = useState(false)
@@ -134,6 +141,16 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 
 	const importKeys = new Set(book.veteransByKey.keys())
 
+	/** Whose matches are the player's: their Collection's game account. Null, and the problem said, when it can't be read. */
+	const readAccount = async (): Promise<{ id: number | null } | null> => {
+		try {
+			return { id: await knownAccountId(client) }
+		} catch (error) {
+			setProblem(failureText(error, "Your veterans didn't load."))
+			return null
+		}
+	}
+
 	const open = async (picked: File | undefined) => {
 		if (!picked) return
 		setProblem("")
@@ -144,7 +161,9 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 			setProblem(`${picked.name} isn't JSON.`)
 			return
 		}
-		const result = await readTeamTrialsMatch(json, importKeys, matchFileTime(picked.name, picked.lastModified), rules)
+		const known = await readAccount()
+		if (!known) return
+		const result = await readTeamTrialsMatch(json, importKeys, matchFileTime(picked.name, picked.lastModified), rules, known.id)
 		if (!result.ok) {
 			setProblem(result.error)
 			return
@@ -159,7 +178,9 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 	const openMany = async (files: File[]) => {
 		setProblem("")
 		setReading(true)
-		const skipped: Skipped = { notJson: 0, notMatch: 0, notTheirs: 0, noStamp: 0, twice: 0 }
+		const known = await readAccount()
+		if (!known) return setReading(false)
+		const skipped: Skipped = { notJson: 0, notMatch: 0, notTheirs: 0, otherAccount: 0, noStamp: 0, twice: 0 }
 		const byMoment = new Map<number, TrialsMatch>()
 		for (const picked of files) {
 			let json: unknown
@@ -178,9 +199,10 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 				skipped.noStamp += 1
 				continue
 			}
-			const result = await readTeamTrialsMatch(json, importKeys, matchFileTime(picked.name, picked.lastModified), rules)
+			const result = await readTeamTrialsMatch(json, importKeys, matchFileTime(picked.name, picked.lastModified), rules, known.id)
 			if (!result.ok) {
 				if (result.notTheirs) skipped.notTheirs += 1
+				else if (result.otherAccount) skipped.otherAccount += 1
 				else skipped.notMatch += 1
 				continue
 			}

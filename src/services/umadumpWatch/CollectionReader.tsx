@@ -21,10 +21,16 @@
  * everything; the worker drops them (collectionWork.ts, `read` with `as`), and
  * a body with no rows is not sent either.
  *
- * WHOSE FILES. The API refuses another game account's import (409); its sentence
- * becomes the failing line, and the same contents are not sent again. The
- * veterans go first, and nothing after them when they are refused. The uma file
- * names no account, so umas travel with the support cards, which do.
+ * WHOSE FILES. The watch looks only while the folder is the known account's
+ * (accountCheck.ts); a file rewritten since that look, which names another, is
+ * left for the next one. The API refuses another account's import too (409): the
+ * watch then holds and asks, and it is no failure. The veterans go first, and
+ * nothing after them when they are refused.
+ *
+ * THE UMA FILE NAMES NO ACCOUNT, and on a switch it may be written before the
+ * file that does. So umas count only beside a file that could name one, once
+ * nothing has been written for UMAS_WAIT_MS, and when they have every outfit
+ * the veterans in the file were trained in. They travel with the support cards.
  *
  * ONE SAVE EVERY FIVE MINUTES. It counts from when one last went out, saved or
  * not, and holds the change back: the files are opened anew after the wait. A
@@ -41,10 +47,11 @@ import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { describeChanges, type Changes } from "../../utils/gameImport/collectionDiff"
 import type { FileReport, PackedBody } from "../../utils/gameImport/collectionWork"
+import { umasFit } from "../../utils/gameImport/gameAccount"
 import type { GameIds } from "../../utils/gameImport/gameIds"
 import type { ExportKind } from "../../utils/gameImport/umadumpRoster"
 import { openCollectionWork, type CollectionWork } from "../collectionWorker"
-import { refusalText } from "../galleryFetchCalls"
+import { importRefusal, isDifferentAccount } from "../importRefusal"
 import { pvpCatalogueFetch } from "../pvpTeamFetchCalls"
 import { HttpError } from "../queryClient"
 import { COLLECTION_FILES, collectionFolderOf } from "../replayFolder"
@@ -63,6 +70,9 @@ const UNSAVED = "Your Collection wasn't saved."
 /** The least time between two saves by itself. */
 export const SPACING_MS = 5 * 60_000
 
+/** How long the folder must have been still before its uma file counts: long enough for umadump to have written the other two. */
+export const UMAS_WAIT_MS = 3 * 60_000
+
 /** After a read that failed (offline, the worker's script), when to look again. */
 const LOAD_RETRY_MS = 60_000
 
@@ -70,13 +80,17 @@ const LOAD_RETRY_MS = 60_000
 const SETTLE_MS = 1_500
 
 /** One notice, kept to the newest. */
-const NOTICE = "umadump-collection"
+export const NOTICE = "umadump-collection"
 const PAGE = "/app/collection"
 
 /** A list read whole: its contents' name, and the file to open again should it be needed. */
 interface ReadList {
 	kind: ExportKind
 	key: string
+	/** The game accounts its rows name. */
+	accounts: number[]
+	/** The outfits it has (`umasFit`); none for the cards. */
+	outfits: number[]
 	file: File
 }
 /** Not the file's fault: nothing is settled, and the look is tried again. */
@@ -108,6 +122,10 @@ function watchCollection(client: QueryClient) {
 	/** Every list as last read whole, and the files the folder has. */
 	const lists = new Map<ExportKind, ReadList>()
 	let inFolder = new Set<ExportKind>()
+	/** When each file was last written, whole or not. */
+	const written = new Map<ExportKind, number>()
+	/** The umas were passed over: looked at again with the next list. */
+	let umasOwed = false
 	/** The lists that differ from the account and wait: for the player, or for a save. */
 	const waiting = new Map<ExportKind, { key: string; changes: Changes }>()
 	/** What the API said no to, by route. */
@@ -130,7 +148,7 @@ function watchCollection(client: QueryClient) {
 		const report = await (await open()).read(file, kind)
 		if (report.kind) {
 			inWork.add(kind)
-			lists.set(kind, { kind, key: report.key, file })
+			lists.set(kind, { kind, key: report.key, accounts: report.accounts, outfits: "outfits" in report ? report.outfits : [], file })
 		} else {
 			inWork.delete(kind)
 			lists.delete(kind)
@@ -156,12 +174,40 @@ function watchCollection(client: QueryClient) {
 		toast(`Collection changed: ${text()}`, { id: NOTICE, duration: 10_000, action: { label: "Review", onClick: () => live.review() } })
 	}
 
+	/** These lists as the worker's, read again should they have gone with the last one. False: one was rewritten meanwhile. */
+	const atWork = async (kinds: ExportKind[]): Promise<boolean> => {
+		for (const kind of kinds) {
+			const list = lists.get(kind)
+			if (!inWork.has(kind) && !(list && (await readList(list.file, kind).catch(() => null))?.kind)) return false
+		}
+		return true
+	}
+
+	/** Which of these lists count now, and how long the umas must still wait to. */
+	const counted = (items: ReadList[]): { items: ReadList[]; again?: number } => {
+		const umas = items.find(({ kind }) => kind === "umas") ?? (umasOwed ? lists.get("umas") : undefined)
+		if (!umas) return { items }
+		const without = items.filter((item) => item !== umas)
+		umasOwed = true
+		// What waited was another file's umas.
+		waiting.delete("umas")
+		if (!inFolder.has("veterans") && !inFolder.has("support_cards")) return { items: without }
+		const wait = Math.max(...written.values()) + UMAS_WAIT_MS - Date.now()
+		// Never longer than the one wait, should a file's time be ahead of the clock.
+		if (wait > 0) return { items: without, again: Math.min(wait, UMAS_WAIT_MS) }
+		if (!umasFit(lists.get("veterans"), umas)) return { items: without }
+		umasOwed = false
+		return { items: [...without, umas] }
+	}
+
 	/** Compare these lists with the account; what differs waits. False: signed out or switched off meanwhile. */
 	const compare = async (items: ReadList[], still: Look["still"]): Promise<boolean> => {
 		const { saved, unticked } = watchSnapshot().collection
 		const news = items.filter(({ kind, key }) => saved[kind] !== key)
 		const asked = new Set(news.map(({ kind }) => kind))
 		const roster = asked.has("umas") || asked.has("support_cards")
+		// Umas passed over in an earlier look went with that look's worker.
+		if (!(await atWork([...asked]))) throw new Error("Rewritten since it was read.")
 		if (roster) await flushRoster(client)
 		const [veteranBytes, rosterBytes] = await Promise.all([
 			asked.has("veterans") ? answered(trainedUmasFetch()) : undefined,
@@ -196,8 +242,8 @@ function watchCollection(client: QueryClient) {
 		markCollection((marks) => ({ ...marks, sentAt: Date.now() }))
 		const response = await post(packed)
 		if (!response.ok) {
-			const error = new HttpError(response.status, await refusalText(response, UNSAVED))
-			if (isRefusal(error)) refused.set(route, { key, error })
+			const error = await importRefusal(response, UNSAVED)
+			if (isRefusal(error) && !isDifferentAccount(error)) refused.set(route, { key, error })
 			throw error
 		}
 		// The whole list comes back, hundreds of KB: the pages that show it read it themselves.
@@ -219,13 +265,10 @@ function watchCollection(client: QueryClient) {
 				if (kinds.length === 0) continue
 				// The cards say whose umas these are.
 				if (kinds.includes("umas") && !kinds.includes("support_cards") && inFolder.has("support_cards")) kinds.push("support_cards")
-				for (const kind of kinds) {
-					// Read in an earlier look, or since rewritten: then the next look has it anew.
-					const list = lists.get(kind)
-					if (!inWork.has(kind) && !(list && (await readList(list.file, kind).catch(() => null))?.kind)) return { again: LOAD_RETRY_MS }
-				}
+				// Read in an earlier look, or since rewritten: then the next look has it anew.
+				if (!(await atWork(kinds))) return { again: LOAD_RETRY_MS }
 				const at = await open()
-				const packed = await (route === "veterans" ? at.packVeterans(watchSnapshot().collection.unticked) : at.packRoster())
+				const packed = await (route === "veterans" ? at.packVeterans(watchSnapshot().collection.unticked) : at.packRoster({ only: kinds }))
 				if (!packed?.rows) continue
 				if (route === "roster") await flushRoster(client)
 				if (!still()) return
@@ -258,6 +301,7 @@ function watchCollection(client: QueryClient) {
 		},
 		parse: async (file) => {
 			let report: FileReport
+			written.set(kindOf(file.name), file.lastModified)
 			try {
 				report = await readList(file, kindOf(file.name))
 			} catch {
@@ -267,11 +311,11 @@ function watchCollection(client: QueryClient) {
 			if (report.kind === null && !report.whole) throw new Error("not whole yet")
 			return report
 		},
-		read: async (json, file) => {
+		read: async (json, file, account) => {
 			if (json === LATER) return LATER
 			const kind = kindOf(file.name)
 			const list = lists.get(kind)
-			if (list) return list
+			if (list) return account !== null && list.accounts.some((each) => each !== account) ? LATER : list
 			// Empty, or not that file: what it said before no longer waits.
 			if (waiting.delete(kind)) tell(false)
 			return null
@@ -279,14 +323,17 @@ function watchCollection(client: QueryClient) {
 		take: async (items, { still }) => {
 			try {
 				if (items.includes(LATER)) return { again: LOAD_RETRY_MS }
+				const now = counted(items as ReadList[])
+				const umas = now.again ? { again: now.again } : undefined
 				try {
-					if (!(await compare(items as ReadList[], still))) return
+					if (!(await compare(now.items, still))) return
 				} catch (error) {
 					if (error instanceof HttpError && error.status === 401) throw error
 					return { again: LOAD_RETRY_MS }
 				}
-				if (!live.ask) return await save(still)
+				if (!live.ask) return (await save(still)) ?? umas
 				tell(true)
+				return umas
 			} finally {
 				close()
 			}

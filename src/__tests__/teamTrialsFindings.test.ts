@@ -108,7 +108,8 @@ describe("the Ace note over many stored matches", () => {
 
 	let nextId = 1
 	const runner = (race: TrialsRaceKey, position: number, importKey: number, base: number, score = base): StoredRunner => ({
-		race, position, card: 100000 + position, uma: null, trained_uma: null, import_key: importKey, style: "end", place: position, score, base,
+		// Veteran 11 is uma 1, and so on.
+		race, position, card: importKey - 10, uma: null, trained_uma: null, import_key: importKey, style: "end", place: position, score, base,
 	})
 	/** One stored match per entry: the Long runners' points before bonuses, Ace first. */
 	const stored = (bases: Array<[number, number, number]>): StoredMatch[] =>

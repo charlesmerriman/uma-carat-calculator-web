@@ -18,7 +18,10 @@
  *   for the race's winner           card_id, running_style, whether she is ours
  *   the file                        its modified time (to group races into tickets)
  *
- * No name or account id is copied out of the file, so none can be sent.
+ * No name or account id is copied out of the file, so none can be sent. The
+ * account id on the player's own three is only compared, with the game account
+ * the Collection holds (gameAccount.ts): a race of another account isn't
+ * theirs here. A file with no id is taken as before.
  *
  * RECOGNISED BY SHAPE, NEVER BY NAME: `raceType`, `raceHorse` and
  * `playerTeamMemberArray`, as the Collection import does. Only `Champions`
@@ -34,6 +37,7 @@
  */
 
 import type { MemberStyle } from "../../types/pvpTeam"
+import { saysAnother } from "./gameAccount"
 
 /** The game's own reasons a runner lost (umadump's DefeatType), as the API's PvpLossReason lists them. */
 export const LOSS_REASONS = [
@@ -83,6 +87,8 @@ export type ReplayFileResult =
 	| { kind: "race"; race: ReplayRace }
 	/** A replay, but of another race type (League of Heroes, a room match...). */
 	| { kind: "other-race"; raceType: string }
+	/** A CM race the player's other game account ran. */
+	| { kind: "other-account" }
 	| { kind: "not-a-replay" }
 
 type Json = Record<string, unknown>
@@ -97,12 +103,15 @@ export function isRaceReplay(json: unknown): json is Json {
 
 /**
  * One file's race, or why it isn't one. `modified` is the File's
- * `lastModified`; nothing in the file says when the race was run.
+ * `lastModified`; nothing in the file says when the race was run. `account` is
+ * the game account the Collection holds, null while unknown.
  */
-export function readReplayFile(json: unknown, modified: number): ReplayFileResult {
+export function readReplayFile(json: unknown, modified: number, account: number | null = null): ReplayFileResult {
 	if (!isRaceReplay(json)) return { kind: "not-a-replay" }
 	if (json.raceType !== "Champions") return { kind: "other-race", raceType: String(json.raceType) }
 	const own = (json.playerTeamMemberArray as unknown[]).filter(isObject)
+	const ownIds = own.map((member) => (isObject(member.responseHorseData) ? member.responseHorseData.viewer_id : null))
+	if (saysAnother(ownIds, account)) return { kind: "other-account" }
 	const ownIndex = new Set(own.map((member) => member.horseIndex))
 	const runners: ReplayRunner[] = []
 	for (const member of own) {

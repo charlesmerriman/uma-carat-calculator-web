@@ -29,6 +29,7 @@ import { veteranOf, type MatchBook } from "./teamTrialsMatch"
 import { skillPoints } from "./teamTrialsOffer"
 import { styleLabel, trialsRace, type TrialsRace } from "./teamTrialsRating"
 import { statsKey, type RunnerStats } from "./teamTrialsStats"
+import { runnerKey } from "./trainedUmaKeys"
 
 // The score table's condition types (types/teamTrials.ts `TrialsScoreLine`).
 const LINE_SKILL = 8
@@ -201,8 +202,8 @@ export const AVERAGE_FROM = 2
  */
 export function reviewCards(rows: ReviewRow[], stats: ReadonlyMap<string, RunnerStats> | null): ReviewCard[] {
 	const cards = rows.map((row) => {
-		const key = row.runner.trainedCharaId
-		const found = key != null ? stats?.get(statsKey(key, row.race.key)) : undefined
+		const { trainedCharaId, card } = row.runner
+		const found = trainedCharaId != null ? stats?.get(statsKey(runnerKey(trainedCharaId, card), row.race.key)) : undefined
 		const averaged = found && found.matches >= AVERAGE_FROM ? found : null
 		return { row, stats: averaged, points: averaged ? averaged.average : row.runner.total }
 	})
