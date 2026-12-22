@@ -245,7 +245,7 @@ export interface TrialsWeeksPayload {
 
 /**
  * A runner in a stored match (GET /team-trials/matches). `import_key` is the
- * game's id for the veteran, the statistics' key; `uma` and `trained_uma` are
+ * game's id for the veteran, with `card` the statistics' key; `uma` and `trained_uma` are
  * the server's links, null when the site has no such row. `score` is hers as
  * the game shows it, `base` before bonuses.
  */
@@ -287,12 +287,12 @@ export interface TrialsMatchesPayload {
 
 /**
  * GET /team-trials/matches/skills: how often each veteran's skills fired, by
- * veteran and race, over the same newest 500 matches as the list. Each skill
+ * veteran (`card` is her outfit's game id) and race, over the same newest 500 matches as the list. Each skill
  * is `[game id, fired, of]`: `of` the matches she carried it in, `fired` how
  * many of those it fired in. A match with no readable replay is left out.
  */
 export interface TrialsSkillTally {
-	runners: Array<{ import_key: number; race: TrialsRaceKey; skills: Array<[number, number, number]> }>
+	runners: Array<{ import_key: number; card: number; race: TrialsRaceKey; skills: Array<[number, number, number]> }>
 }
 
 /** One match as a POST sends it (utils/teamTrialsMatch.ts `matchPost`). */

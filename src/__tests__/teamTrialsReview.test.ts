@@ -3,6 +3,7 @@ import fixture from "./fixtures/teamTrialsMatch.json"
 import rarities from "./fixtures/teamTrialsMatchSkills.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { CatalogueSkill } from "../types/pvpTeam"
+import type { TrainedUma } from "../types/trainedUma"
 import { readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 import { basePoints, knownRunners, lastMatchLine, lineupFromMatch, makeMatchBook, matchForAce, matchPost, ordinal } from "../utils/teamTrialsMatch"
 import { AVERAGE_FROM, matchReview, reviewCards, topScorer, type ReviewBook, type ReviewRow } from "../utils/teamTrialsReview"
@@ -176,10 +177,23 @@ describe("what else a match becomes", () => {
 		})
 	})
 
-	it("says what a veteran did in it, for the compare window", async () => {
+	it("takes the current veteran where one kept for a logged run has her number, and none in another outfit", async () => {
 		const match = await read()
-		expect(lastMatchLine(match, VETERANS[3])).toBe("3rd, 40,778 points")
-		expect(lastMatchLine(match, makeVeteran(99, 1, { import_key: 99 }))).toBe("Did not run")
+		const { import_key, uma } = VETERANS[0]
+		const kept = (id: number) => makeVeteran(id, 9, { import_key, missing_from_import: true })
+		const linked = (veterans: TrainedUma[]) => lineupFromMatch(match, makeMatchBook(UMAS, veterans)).races.medium[0]?.trained_uma
+		// Kept ones on either side of her in the list: the order never decides.
+		expect(linked([kept(800), makeVeteran(801, uma, { import_key }), kept(802)])).toBe(801)
+		expect(linked([kept(800)])).toBeNull()
+	})
+
+	it("says what a veteran did in it, for the compare window", async () => {
+		const umasById = new Map(UMAS.map((uma) => [uma.id, uma]))
+		const match = await read()
+		expect(lastMatchLine(match, VETERANS[3], umasById)).toBe("3rd, 40,778 points")
+		expect(lastMatchLine(match, makeVeteran(99, 1, { import_key: 99 }), umasById)).toBe("Did not run")
+		// Another game account's uma of the same number: she never ran it.
+		expect(lastMatchLine(match, makeVeteran(98, 1, { import_key: VETERANS[3].import_key }), umasById)).toBe("Did not run")
 	})
 
 	it("counts places the way people say them", () => {

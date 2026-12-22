@@ -19,6 +19,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { refusalText } from "./galleryFetchCalls"
+import { importRefusal } from "./importRefusal"
 import { HttpError } from "./queryClient"
 import {
 	trainedUmaAddLookup,
@@ -30,6 +31,7 @@ import {
 } from "./trainedUmaFetchCalls"
 import { loadVeteran } from "./veteranBatch"
 import type { TrainedUma, VeteranDetail, VeteranInput } from "../types/trainedUma"
+import type { PackedBody } from "../utils/gameImport/collectionWork"
 
 export const trainedUmaKeys = {
 	all: ["trainedUmas"] as const,
@@ -43,17 +45,19 @@ async function readVeteran(response: Response, fallback: string): Promise<Traine
 	return (await response.json()) as TrainedUma
 }
 
+/** Every veteran as a query: useTrainedUmas', and the umadump watch's outside a component. */
+export const trainedUmasQuery = {
+	queryKey: trainedUmaKeys.all,
+	queryFn: async (): Promise<TrainedUma[]> => {
+		const response = await trainedUmasFetch()
+		if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your veterans didn't load."))
+		return (await response.json()) as TrainedUma[]
+	},
+}
+
 /** Every veteran, newest first. Only asks while `enabled` (signed in). */
 export function useTrainedUmas(enabled: boolean) {
-	return useQuery({
-		queryKey: trainedUmaKeys.all,
-		enabled,
-		queryFn: async (): Promise<TrainedUma[]> => {
-			const response = await trainedUmasFetch()
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your veterans didn't load."))
-			return (await response.json()) as TrainedUma[]
-		},
-	})
+	return useQuery({ ...trainedUmasQuery, enabled })
 }
 
 /**
@@ -152,9 +156,9 @@ export interface ImportOutcome {
 export function useImportVeterans() {
 	const client = useQueryClient()
 	return useMutation({
-		mutationFn: async (items: unknown[]): Promise<ImportOutcome> => {
-			const response = await trainedUmaImport(items)
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The import wasn't saved."))
+		mutationFn: async (packed: PackedBody): Promise<ImportOutcome> => {
+			const response = await trainedUmaImport(packed)
+			if (!response.ok) throw await importRefusal(response, "The import wasn't saved.")
 			return (await response.json()) as ImportOutcome
 		},
 		onSuccess: (outcome) => {

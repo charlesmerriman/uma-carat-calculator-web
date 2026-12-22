@@ -95,7 +95,7 @@ import { useOshiIds } from "../../hooks/useOshiIds"
 import { toast } from "sonner"
 import { failureText } from "../../services/galleryQueries"
 import { useUpdateVeteran, useVeteran } from "../../services/trainedUmaQueries"
-import { togglePin, useTrialsPins } from "../../services/trialsPinStore"
+import { isPinOf, togglePin, useTrialsPins } from "../../services/trialsPinStore"
 import type { CatalogueSkill } from "../../types/pvpTeam"
 import type {
 	StoredMatch, TeamTrialsRules, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
@@ -112,6 +112,7 @@ import {
 	TRIALS_RACES, formatPoints, trialsRace, type TrialsRace,
 } from "../../utils/teamTrialsRating"
 import { pastRunners, statsKey, type PastRunner, type RunnerStats, type SkillFire } from "../../utils/teamTrialsStats"
+import { runnerKeyOf, veteransByRunner } from "../../utils/trainedUmaKeys"
 import { readVeteranGame, type GameIdIndex, type VeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
@@ -197,27 +198,23 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	const column = races[race.key]
 	const places = column.slice(0, perRace)
 
-	// The game ids of this race's runners now, and every veteran by her game id.
+	// This race's runners now, and every veteran, by the key of her figures (utils/trainedUmaKeys.ts).
 	const active = useMemo(() => {
-		const keys = new Set<number>()
+		const keys = new Set<string>()
 		for (const slot of column.slice(0, perRace)) {
-			const key = slot?.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null
+			const key = slot?.trained_uma != null ? runnerKeyOf(book.veteransById.get(slot.trained_uma), book.umasById) : null
 			if (key != null) keys.add(key)
 		}
 		return keys
 	}, [column, perRace, book])
-	const veteransByKey = useMemo(() => {
-		const byKey = new Map<number, TrainedUma>()
-		for (const veteran of book.veteransById.values()) if (veteran.import_key != null) byKey.set(veteran.import_key, veteran)
-		return byKey
-	}, [book])
+	const veterans = useMemo(() => veteransByRunner(book.veteransById.values(), book.umasById), [book])
 	const past = useMemo(
-		() => (matches.status === "ready" ? pastRunners(matches.stats, matches.matches, race.key, active, veteransByKey) : []),
-		[matches, race.key, active, veteransByKey]
+		() => (matches.status === "ready" ? pastRunners(matches.stats, matches.matches, race.key, active, veterans) : []),
+		[matches, race.key, active, veterans]
 	)
 	// Pins are filtered against the figures at render: a pin whose runner is active again, or
 	// has no figures (yet), draws nothing, and storage keeps it (trialsPinStore.ts).
-	const pinned = (pins[race.key] ?? []).flatMap((key) => past.find((runner) => runner.stats.importKey === key) ?? [])
+	const pinned = [...new Set((pins[race.key] ?? []).flatMap((pin) => past.find((runner) => isPinOf(pin, runner.stats)) ?? []))]
 	// The bench: this race's plans that no slot of the board's lineup holds, in bench order.
 	const bench = plansOf(plans, race.key).filter((plan) => !heldBy(races, plan.key))
 	const full = benchFull(plans, race.key)
@@ -302,7 +299,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 		else onEdit(setStyle(races, place, style))
 	}
 
-	// The phone's tab: a place by its index, or a pinned runner by her game id.
+	// The phone's tab: a place by its index, or a pinned runner by her figures' key.
 	const [shown, setShown] = useState<string>(`place-${Math.min(startAt, places.length - 1)}`)
 	const tabs: Array<{ id: string; label: string }> = [
 		...places.map((slot, index) => ({
@@ -310,7 +307,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 			label: slot ? (book.umasById.get(slot.uma)?.name ?? "Unknown uma") : `Slot ${index + 1}`,
 		})),
 		...bench.map((plan) => ({ id: `plan-${plan.key}`, label: book.umasById.get(plan.uma)?.name ?? "Unknown uma" })),
-		...pinned.map((runner) => ({ id: `pin-${runner.stats.importKey}`, label: pastName(runner, book) })),
+		...pinned.map((runner) => ({ id: `pin-${runner.stats.key}`, label: pastName(runner, book) })),
 	]
 	// A tab that went away (her pin removed) falls back to the first.
 	const shownId = tabs.some((tab) => tab.id === shown) ? shown : tabs[0]?.id
@@ -321,18 +318,21 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	const top = useRef<HTMLDivElement>(null)
 	useEffect(() => {
 		const page = top.current
-		if (page && page.getBoundingClientRect().top < 0) page.scrollIntoView({ block: "start" })
+		// Out of view is above the pinned band's foot (TrialsBar), not the window's edge.
+		// On a phone the band scrolls away, and the edge is what counts.
+		const pinned = Math.max(0, document.querySelector("[data-trials-band]")?.getBoundingClientRect().bottom ?? 0)
+		if (page && page.getBoundingClientRect().top < pinned) page.scrollIntoView({ block: "start" })
 	}, [])
 
-	/** The game's id for the slot's veteran: her figures' key. A plan has none. */
-	const keyOf = (slot: TrialsSlot) => (slot.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null)
+	/** The key of the slot's veteran's figures. A plan has none. */
+	const keyOf = (slot: TrialsSlot) => (slot.trained_uma != null ? runnerKeyOf(book.veteransById.get(slot.trained_uma), book.umasById) : null)
 	const statsOf = (slot: TrialsSlot): RunnerStats | null | undefined => {
 		if (matches.status !== "ready") return undefined
 		const key = keyOf(slot)
 		return key != null ? (matches.stats.get(statsKey(key, race.key)) ?? null) : null
 	}
 	/** Her skills with how often they fired here; null while they load, or when no match of hers had a replay. */
-	const firesOf = (key: number | null | undefined): SkillFire[] | null =>
+	const firesOf = (key: string | null): SkillFire[] | null =>
 		matches.status === "ready" && key != null ? (matches.fires?.get(statsKey(key, race.key)) ?? null) : null
 
 	return (
@@ -412,7 +412,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 					)
 				})}
 				{pinned.map((runner) => {
-					const id = `pin-${runner.stats.importKey}`
+					const id = `pin-${runner.stats.key}`
 					return (
 						<PastColumn
 							key={id}
@@ -422,10 +422,10 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 							book={book}
 							byGameId={byGameId}
 							oshiIds={oshiIds}
-							fires={firesOf(runner.stats.importKey)}
+							fires={firesOf(runner.stats.key)}
 							notesOn={notesOn}
 							onVeteranNote={veteranNote}
-							onUnpin={() => togglePin(race.key, runner.stats.importKey)}
+							onUnpin={() => togglePin(race.key, runner.stats)}
 						/>
 					)
 				})}
@@ -467,7 +467,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 				{full && <span className="g-names">Plans full ({PLANS_PER_RACE})</span>}
 			</div>
 
-			<RanBefore race={race} matches={matches} past={past} book={book} pinned={pins[race.key] ?? []} />
+			<RanBefore race={race} matches={matches} past={past} book={book} pinned={pinned.map((runner) => runner.stats.key)} />
 
 			{activating && activeSlot && activeUma && (
 				<MakeActiveWindow
@@ -904,7 +904,8 @@ function RanBefore({ race, matches, past, book, pinned }: {
 	matches: RaceMatches
 	past: PastRunner[]
 	book: TrialsBook
-	pinned: number[]
+	/** The keys of the runners pinned here. */
+	pinned: string[]
 }) {
 	return (
 		<section className="g-past" aria-label="Ran it before">
@@ -923,9 +924,9 @@ function RanBefore({ race, matches, past, book, pinned }: {
 					{past.map((runner) => {
 						const uma = runner.uma != null ? book.umasById.get(runner.uma) : undefined
 						const name = pastName(runner, book)
-						const isPinned = pinned.includes(runner.stats.importKey)
+						const isPinned = pinned.includes(runner.stats.key)
 						return (
-							<li key={runner.stats.importKey}>
+							<li key={runner.stats.key}>
 								<RoundPortrait size="xs" src={uma?.portrait ?? uma?.image} trained={uma?.trained_icon} grade={runner.veteran ? gradeLabel(runner.veteran.rank_grade) : null} />
 								<span className="g-past__who">
 									<b>{name}</b>
@@ -939,7 +940,7 @@ function RanBefore({ race, matches, past, book, pinned }: {
 									className="g-vet__cmp g-past__pin"
 									aria-pressed={isPinned}
 									aria-label={isPinned ? `Unpin ${name}` : `Pin ${name} to compare`}
-									onClick={() => togglePin(race.key, runner.stats.importKey)}
+									onClick={() => togglePin(race.key, runner.stats)}
 								>
 									{isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
 									{isPinned ? "Pinned" : "Compare"}

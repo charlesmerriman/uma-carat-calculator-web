@@ -54,6 +54,7 @@ html {
    A screen's pinned bar (components/ScreenHeader.tsx: the Calculator's, the
    Timeline's, the Encyclopedia lists' and Rankings') pins under the navbar
    (on a phone always; on a computer once the screen's masthead scrolls away),
+   PvP aside: its tabs pin inside the page's own band, and it has no bar here,
    so it covers the top of the page the same way. Its height is this one variable, read by the bar itself and by
    everything that has to clear it:
 
@@ -73,13 +74,19 @@ html {
    2.75rem. From 64rem it is the compact bar that pins once the masthead has
    scrolled away: 2.375rem, as it was, so nothing pinned under it on a
    computer moved. The breakpoint here and the one there are the same on
-   purpose; change them together. */
+   purpose; change them together.
+
+   THE COMPACT BAR'S OWN FIGURES are apart from it: its height (--screen-pin-h)
+   and its shadow. PvP's band draws the same tabs from 48rem (.enc-pin), where
+   --screen-tabs-h is still the phone row's. */
 :root {
+	--screen-pin-h: 2.375rem;
+	--screen-pin-shadow: 0 10px 24px -12px rgb(0 0 0 / 45%);
 	--screen-tabs-h: 2.75rem;
 }
 @media (width >= 64rem) {
 	:root {
-		--screen-tabs-h: 2.375rem;
+		--screen-tabs-h: var(--screen-pin-h);
 	}
 }
 
@@ -97,19 +104,20 @@ html:has([data-screen-tabs]) {
 
 /* The pinned bar's tabs slide in as the masthead goes. They mount on each show,
    so the animation runs every time. The CHILD moves, never the box itself: the
-   hover cards read the box's rect, and a transform shows in it. Off for reduced
-   motion. */
+   hover cards read the box's rect, and a transform shows in it. The same in the
+   band that takes the tabs on PvP (its box is data-screen-tabs-slot). Off for
+   reduced motion. */
 @keyframes screen-bar-in {
 	from {
 		opacity: 0;
 		transform: translateY(-0.375rem);
 	}
 }
-[data-screen-tabs] > * {
+:is([data-screen-tabs], [data-screen-tabs-slot]) > * {
 	animation: screen-bar-in 0.16s ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-	[data-screen-tabs] > * {
+	:is([data-screen-tabs], [data-screen-tabs-slot]) > * {
 		animation: none;
 	}
 }

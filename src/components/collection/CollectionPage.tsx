@@ -9,7 +9,8 @@
  * tab is a card with its count (owner, 2026-10-27, the redesign:
  * notes/collection-redesign-plan.md). `?veteran=` opens that veteran's card
  * (VeteransTab.tsx): CM Runs' win rates link here. "Import from the game"
- * sits in the header: one import fills all three.
+ * sits in the header: one import fills all three. The umadump watch's "Review"
+ * lands here with that import already filled from the folder.
  *
  * Account only (owner, 2026-10-26): a guest gets a sign-in card. Not in the
  * navbar: reached from the profile menu and a card on the Account page, and
@@ -22,8 +23,8 @@
  * Inside the /app loading gate, so it may read the clock during render.
  */
 
-import { useMemo, useState, type ReactNode } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { FileUp, Library, Loader2, Plus } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
@@ -33,7 +34,10 @@ import { useOshiIds } from "../../hooks/useOshiIds"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { failureText } from "../../services/galleryQueries"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
-import { ImportPanel } from "./ImportPanel"
+import { UmadumpButton } from "../umadump/UmadumpButton"
+import { reviewAsked } from "../../services/umadumpWatch/watchStatus"
+import { loadImportPanel } from "./loadImportPanel"
+import type { ImportPanel } from "./ImportPanel"
 import { OwnedCardsGrid, OwnedUmasGrid } from "./RosterGrids"
 import { VeteransTab, type Editing } from "./VeteransTab"
 import { CmHistoryTab } from "./CmHistoryTab"
@@ -88,14 +92,39 @@ function SignedInCollection() {
 	const [params, setParams] = useSearchParams()
 	const tab: CollectionTab = TAB_IDS.find((id) => id === params.get("tab")) ?? "veterans"
 	const catalogue = usePvpCatalogue()
-	const [importing, setImporting] = useState(false)
+	// `round` starts the panel over: Review pressed again reads the folder again.
+	const [importing, setImporting] = useState<{ fromFolder: boolean; round: number } | null>(null)
+	const openImport = (fromFolder = false) => setImporting((was) => ({ fromFolder, round: (was?.round ?? 0) + 1 }))
+	// By hand, not lazy(): a chunk that doesn't arrive must never take the page down.
+	const [panel, setPanel] = useState<{ Panel: typeof ImportPanel } | null>(null)
+	const wanted = importing !== null && panel === null
+	useEffect(() => {
+		if (!wanted) return
+		loadImportPanel().then(
+			(module) => setPanel({ Panel: module.ImportPanel }),
+			() => {
+				setImporting(null)
+				toast.error("The import didn't load. Try again.")
+			}
+		)
+	}, [wanted])
+	const location = useLocation()
+	const navigate = useNavigate()
+	const review = reviewAsked(location.state, "collection")
+	useEffect(() => {
+		if (!review) return
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- the link is an event from outside the page
+		openImport(true)
+		// Cleared from the history entry, so a reload or Back doesn't open it again.
+		navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
+	}, [review, navigate, location.pathname, location.search])
 	const [editing, setEditing] = useState<Editing>(null)
 	const choose = (next: CollectionTab) => {
 		setEditing(null)
 		setParams(next === "veterans" ? {} : { tab: next }, { replace: true })
 	}
-	const openImport = () => {
-		setImporting(true)
+	const openImportAtTop = () => {
+		openImport()
 		window.scrollTo({ top: 0 })
 	}
 
@@ -104,6 +133,7 @@ function SignedInCollection() {
 			<PageHeader
 				actions={
 					<>
+						<UmadumpButton reader="collection" />
 						{tab === "veterans" && editing === null && (
 							<button type="button" className={ACTION_BUTTON} onClick={() => setEditing("new")}>
 								<Plus className="h-4 w-4" />
@@ -111,7 +141,7 @@ function SignedInCollection() {
 							</button>
 						)}
 						{!importing && (
-							<button type="button" className={PRIMARY_BUTTON} onClick={() => setImporting(true)}>
+							<button type="button" className={PRIMARY_BUTTON} onClick={() => openImport()}>
 								<FileUp className="h-4 w-4" />
 								{/* Short on a phone, so both buttons fit one line. */}
 								<span className="sm:hidden">Import</span>
@@ -122,10 +152,12 @@ function SignedInCollection() {
 				}
 			/>
 			<TabCards tab={tab} onChoose={choose} />
-			{importing && catalogue.status === "ready" && <ImportPanel index={catalogue} onDone={() => setImporting(false)} />}
+			{importing && panel && catalogue.status === "ready" && (
+				<panel.Panel key={importing.round} index={catalogue} fromFolder={importing.fromFolder} onDone={() => setImporting(null)} />
+			)}
 			<div role="tabpanel" aria-labelledby={`collection-tab-${tab}`}>
 				{tab === "veterans" ? (
-					<VeteransTab editing={editing} onEditing={setEditing} onImport={openImport} />
+					<VeteransTab editing={editing} onEditing={setEditing} onImport={openImportAtTop} />
 				) : tab === "history" ? (
 					<CmHistoryTab />
 				) : (

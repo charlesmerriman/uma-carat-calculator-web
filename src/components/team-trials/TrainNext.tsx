@@ -210,7 +210,7 @@ function FromLineup({ places, fires, onRetrySkills, book, average, averaged, uma
 	}
 	const loading = places === null || (listsSkills && fires === "loading")
 	const failingAt = ({ stats }: TrainPlace) =>
-		stats && fires !== null && fires !== "loading" ? failingSkills(fires.get(statsKey(stats.importKey, stats.race))) : []
+		stats && fires !== null && fires !== "loading" ? failingSkills(fires.get(statsKey(stats.key, stats.race))) : []
 	return (
 		<>
 			<div className="g-listhead g-gap__head">

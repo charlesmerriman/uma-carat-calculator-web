@@ -30,15 +30,31 @@
  * the screen then shows what the server kept, exactly as after one refused
  * ticket. A list of one is sent on the single ticket's own route.
  *
+ * A SAVE NOBODY PRESSED
+ * --------------------
+ * The umadump watch saves races on any page, for hours, with no CM Runs view
+ * open (services/umadumpWatch/CmRunsReader.tsx), so the cache may be old, and a
+ * PUT replaces a whole ticket: a tap made on the player's phone since would be
+ * wiped. `saveOnServerRuns` reads the event again first. The read is no use
+ * while a tap of this tab is on its way (the server doesn't have it yet, the
+ * cache does), so it waits for the queue to empty and reads again if a save
+ * started meanwhile. From the answer to the PUT nothing waits, so the next tap
+ * already starts from the ticket with the race on it.
+ *
+ * EVERY SAVE TELLS THE OTHER TABS (umadumpWatch/tabs.ts): the one that holds the
+ * watch counts what still "needs a look" against the runs, and a CM Runs view
+ * open twice shows both.
+ *
  * Account only. The QueryProvider resets every query on a sign-in change, so a
  * run never outlives the account it belongs to.
  */
 
 import { useCallback } from "react"
-import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useIsMutating, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { pvpRunDelete, pvpRunHistoryFetch, pvpRunPut, pvpRunSlotsPut, pvpRunsFetch } from "./pvpRunFetchCalls"
 import { refusalText } from "./galleryFetchCalls"
 import { HttpError } from "./queryClient"
+import { tellTabs } from "./umadumpWatch/tabs"
 import { contentOf, emptyContent, sameSlot, slotOf } from "../utils/pvpRuns"
 import type { PvpRun, PvpRunContent, PvpRunSlot } from "../types/pvpRun"
 import type { PvpEventRef } from "../utils/pvpEvent"
@@ -50,17 +66,18 @@ export const pvpRunKeys = {
 	history: ["pvpRuns", "history"] as const,
 }
 
+async function readRuns(ref: PvpEventRef): Promise<PvpRun[]> {
+	const response = await pvpRunsFetch(ref)
+	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your runs didn't load."))
+	return (await response.json()) as PvpRun[]
+}
+
+/** One event's runs as a query: usePvpRuns', and the umadump watch's outside a component. */
+export const pvpRunsQuery = (ref: PvpEventRef) => ({ queryKey: pvpRunKeys.event(ref), queryFn: () => readRuns(ref) })
+
 /** Every run the player logged for the event. Only asks while `enabled` (signed in). */
 export function usePvpRuns(ref: PvpEventRef, enabled: boolean) {
-	return useQuery({
-		queryKey: pvpRunKeys.event(ref),
-		enabled,
-		queryFn: async (): Promise<PvpRun[]> => {
-			const response = await pvpRunsFetch(ref)
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your runs didn't load."))
-			return (await response.json()) as PvpRun[]
-		},
-	})
+	return useQuery({ ...pvpRunsQuery(ref), enabled })
 }
 
 /**
@@ -122,6 +139,93 @@ function sendWrites(ref: PvpEventRef, writes: RunWrite[]): Promise<Response> {
 	return content ? pvpRunPut(ref, slot, content) : pvpRunDelete(ref, slot)
 }
 
+/** The mutation every save is: one queue per event (the header), one request each. */
+function saveMutation(client: QueryClient, ref: PvpEventRef) {
+	const key = pvpRunKeys.event(ref)
+	return {
+		mutationKey: key,
+		scope: { id: key.join(":") },
+		mutationFn: async (writes: RunWrite[]) => {
+			const response = await sendWrites(ref, writes)
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That run wasn't saved."))
+		},
+		onSuccess: () => {
+			// Stale, not refetched: the history isn't on screen while CM Runs is.
+			void client.invalidateQueries({ queryKey: pvpRunKeys.history, refetchType: "none" })
+			tellTabs({ kind: "saved", keys: [[...key], [...pvpRunKeys.history]] })
+		},
+	}
+}
+
+/** Put the changes on the cached runs, at once; returns what to send. */
+function changeCache(client: QueryClient, ref: PvpEventRef, changes: SlotChange[]): RunWrite[] {
+	const key = pvpRunKeys.event(ref)
+	// A GET still out would land after this and undo it on screen.
+	// Kept as it is (no revert), so the data below is what stays.
+	void client.cancelQueries({ queryKey: key }, { revert: false })
+	// Each change starts from the cache as the changes before it left
+	// it, the way separate saves would have found it.
+	let runs = client.getQueryData<PvpRun[]>(key) ?? []
+	const writes: RunWrite[] = []
+	for (const { slot, change } of changes) {
+		const previous = runs.find((run) => sameSlot(slotOf(run), slot))
+		const write = { slot, content: change(previous ? contentOf(previous) : emptyContent()) }
+		runs = withRun(runs, ref, write, previous)
+		writes.push(write)
+	}
+	client.setQueryData<PvpRun[]>(key, runs)
+	return writes
+}
+
+/**
+ * Save on the event's runs as the server has them now (the header, "A SAVE
+ * NOBODY PRESSED"). `changesFor` picks the changes from those runs. `still` is
+ * asked after the read and as the request goes out: false saves nothing.
+ * Resolves to whether it got that far; rejects with what the API answered.
+ */
+export async function saveOnServerRuns(client: QueryClient, ref: PvpEventRef, changesFor: (runs: PvpRun[]) => SlotChange[], still: () => boolean): Promise<boolean> {
+	const key = pvpRunKeys.event(ref)
+	const saves = client.getMutationCache()
+	const queueEmpty = () => client.isMutating({ mutationKey: key }) === 0
+	const lastSave = () => Math.max(0, ...saves.findAll({ mutationKey: key }).map((save) => save.mutationId))
+	for (;;) {
+		if (!queueEmpty()) {
+			await new Promise<void>((resolve) => {
+				const unsubscribe = saves.subscribe(() => {
+					if (!queueEmpty()) return
+					unsubscribe()
+					resolve()
+				})
+			})
+		}
+		const before = lastSave()
+		const runs = await readRuns(ref)
+		if (!still()) return false
+		// A tap while the answer was on its way: this answer may not have it.
+		if (!queueEmpty() || lastSave() !== before) continue
+		// No waiting from here to the PUT.
+		void client.cancelQueries({ queryKey: key }, { revert: false })
+		client.setQueryData<PvpRun[]>(key, runs)
+		const changes = changesFor(runs)
+		if (changes.length === 0) return true
+		const writes = changeCache(client, ref, changes)
+		const { mutationFn, ...options } = saveMutation(client, ref)
+		await saves
+			.build(client, {
+				...options,
+				mutationFn: (each: RunWrite[]) => {
+					// It may have waited for the network, and the token is read live.
+					if (!still()) throw new HttpError(401, "That run wasn't saved.")
+					return mutationFn(each)
+				},
+				// The screen goes back to what the server kept.
+				onError: () => void client.invalidateQueries({ queryKey: key }),
+			})
+			.execute(writes)
+		return true
+	}
+}
+
 /**
  * Save or clear slots. `save(slot, change)` updates the screen at once and
  * queues the write; `saveMany(changes)` does the same for a list of slots, as
@@ -132,16 +236,7 @@ export function useSaveRun(ref: PvpEventRef, onError: (message: string) => void)
 	const client = useQueryClient()
 	const { kind, id } = ref
 	const { mutate } = useMutation({
-		mutationKey: pvpRunKeys.event({ kind, id }),
-		// One queue per event: see the header.
-		scope: { id: pvpRunKeys.event({ kind, id }).join(":") },
-		// One mutation is one request, whether it carries one ticket or thirty.
-		mutationFn: async (writes: RunWrite[]) => {
-			const response = await sendWrites({ kind, id }, writes)
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That run wasn't saved."))
-		},
-		// Stale, not refetched: the history isn't on screen while CM Runs is.
-		onSuccess: () => void client.invalidateQueries({ queryKey: pvpRunKeys.history, refetchType: "none" }),
+		...saveMutation(client, { kind, id }),
 		onError: (error) => {
 			onError(error instanceof Error && error.message ? error.message : "That run wasn't saved.")
 			void client.invalidateQueries({ queryKey: pvpRunKeys.event({ kind, id }) })
@@ -152,22 +247,7 @@ export function useSaveRun(ref: PvpEventRef, onError: (message: string) => void)
 		(changes: SlotChange[]) => {
 			// Nothing to change is nothing to send.
 			if (changes.length === 0) return
-			const key = pvpRunKeys.event({ kind, id })
-			// A GET still out would land after this and undo it on screen.
-			// Kept as it is (no revert), so the data below is what stays.
-			void client.cancelQueries({ queryKey: key }, { revert: false })
-			// Each change starts from the cache as the changes before it left
-			// it, the way separate saves would have found it.
-			let runs = client.getQueryData<PvpRun[]>(key) ?? []
-			const writes: RunWrite[] = []
-			for (const { slot, change } of changes) {
-				const previous = runs.find((run) => sameSlot(slotOf(run), slot))
-				const write = { slot, content: change(previous ? contentOf(previous) : emptyContent()) }
-				runs = withRun(runs, { kind, id }, write, previous)
-				writes.push(write)
-			}
-			client.setQueryData<PvpRun[]>(key, runs)
-			mutate(writes)
+			mutate(changeCache(client, { kind, id }, changes))
 		},
 		[client, kind, id, mutate]
 	)

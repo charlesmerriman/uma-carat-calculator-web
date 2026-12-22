@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import fixture from "./fixtures/teamTrialsMatch.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
@@ -9,8 +10,8 @@ import { fakeFolder } from "./fixtures/umadumpFolder"
 import type { StoredMatch, TrialsMatchPost } from "../types/teamTrials"
 
 /**
- * Watching the umadump match folder from the Team Trials page: its button, and
- * the app's one watch behind it (services/umadumpWatch/; UmadumpWatch.test.tsx
+ * Watching the umadump folder from the Team Trials page: its button, the panel it
+ * opens, and the app's one watch behind it (services/umadumpWatch/; UmadumpWatch.test.tsx
  * has the rest of the watch, with no planner open), with the File System Access API faked: a
  * folder is an object whose `team_stadium` lists the files the test puts in
  * it, and idb-keyval is an in-memory map. A poll after the first is the tab
@@ -36,6 +37,7 @@ vi.mock("idb-keyval", () => ({
 	get: vi.fn(async (key: string) => idb.get(key)),
 	set: vi.fn(async (key: string, value: unknown) => void idb.set(key, value)),
 	del: vi.fn(async (key: string) => void idb.delete(key)),
+	update: vi.fn(async (key: string, change: (kept: unknown) => unknown) => void idb.set(key, change(idb.get(key)))),
 }))
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }) }))
 vi.mock("../services/AuthContext", async () => ({
@@ -52,11 +54,19 @@ vi.mock("../hooks/usePvpCatalogue", () => ({
 	}),
 }))
 vi.mock("../services/CalculatorContext", () => ({
-	useCalculatorData: () => ({ userStatsData: { team_trials_rank: 7 }, teamTrialsRankData: [{ id: 7, name: "Class 6", income_amount: 0 }] }),
+	useCalculatorData: () => ({
+		userStatsData: { team_trials_rank: 7 },
+		teamTrialsRankData: [{ id: 7, name: "Class 6", income_amount: 0 }],
+		// No Champions Meeting on: CM Runs' reader has nothing to do here (CmRunsWatch.test.tsx).
+		championsMeetingData: [],
+		calculationConstants: DEFAULT_CONSTANTS,
+	}),
 }))
 
 const { TeamTrialsPage } = await import("../components/team-trials/TeamTrialsPage")
 const { HIDDEN_POLL_MS, POLL_MS } = await import("../services/umadumpWatch/pollFolder")
+const { UmadumpPanelSlot } = await import("../components/umadump/UmadumpPanelSlot")
+const { closeUmadumpPanel } = await import("../services/umadumpWatch/panelStore")
 const { UmadumpWatchProvider } = await import("../services/umadumpWatch/UmadumpWatchProvider")
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
@@ -72,6 +82,7 @@ function serve() {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
 		if (path.endsWith("/trained-umas")) return json(VETERANS)
+		if (path.endsWith("/trained-umas/1")) return json({ ...VETERANS[0], game_data: { viewer_id: 1 } })
 		if (path.endsWith("/team-trials/lineups")) return json({ current: null, goal: null })
 		if (path.endsWith("/team-trials/weeks")) return json({ this_week: "2026-12-14", weeks: [] })
 		if (path.endsWith("/team-trials/matches") && init?.method === "POST") {
@@ -97,11 +108,17 @@ function show() {
 			<MemoryRouter initialEntries={["/app/team-trials"]}>
 				<TeamTrialsPage />
 				<UmadumpWatchProvider />
+				<UmadumpPanelSlot />
 			</MemoryRouter>
 		</TestQueryProvider>
 	)
 }
 
+/** The umadump button and the panel's, by what they say, once the board has replaced the page's loading bar. */
+async function button(name: string) {
+	await screen.findByRole("button", { name: /Read a match file$/ }, { timeout: 5000 })
+	return screen.findByRole("button", { name }, { timeout: 5000 })
+}
 const poll = () => fireEvent(document, new Event("visibilitychange"))
 /** A moment of real time for a poll's reads and save to finish (the faked clock moves with it). */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 300))
@@ -126,6 +143,7 @@ describe("watching the match folder", () => {
 		serve()
 	})
 	afterEach(() => {
+		closeUmadumpPanel()
 		delete (window as unknown as Record<string, unknown>).showDirectoryPicker
 		vi.unstubAllGlobals()
 		vi.useRealTimers()
@@ -137,23 +155,25 @@ describe("watching the match folder", () => {
 	it("isn't offered in a browser without folder access", async () => {
 		show()
 		await screen.findByRole("button", { name: /Read a match file$/ })
-		expect(screen.queryByRole("button", { name: "Watch match folder" })).toBeNull()
+		expect(screen.queryByRole("button", { name: "Umadump" })).toBeNull()
 	})
 
 	it("catches up on the folder, then stores each new match as it lands, once", async () => {
 		const files = [matchFile("TT-20261211_013507_344.json"), matchFile("TT-20261210_220000_001.json"), matchFile("notes.json")]
 		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn(async () => fakeFolder(files))
 		show()
-		fireEvent.click(await screen.findByRole("button", { name: "Watch match folder" }))
+		fireEvent.click(await button("Umadump"))
+		fireEvent.click(await button("Choose your umadump folder"))
 
 		// Catch-up: both stamped files in one save, oldest first; the device-logged one goes as counted.
 		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
 		expect(posts[0].map((match) => match.played_at)).toEqual([playedAt("TT-20261210_220000_001.json"), LOGGED.toISOString()])
 		expect(posts[0].map((match) => match.counted)).toEqual([false, true])
-		await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2 new matches saved."), { timeout: 5000 })
-		// The watched folder's name is the tooltip; the label stays one word.
-		expect(screen.getByRole("button", { name: "Stop watching umadump" })).toHaveTextContent("Watching")
-		expect(screen.getByRole("button", { name: "Stop watching umadump" })).toHaveAttribute("title", "umadump")
+		await waitFor(() => expect(toast.success).toHaveBeenCalledWith("2 Team Trials matches saved."), { timeout: 5000 })
+		expect(await button("Umadump: Watching")).toHaveTextContent("Watching")
+		const panel = screen.getByRole("complementary", { name: "Umadump" })
+		expect(panel).toHaveTextContent("umadump")
+		expect(panel).toHaveTextContent(/Last saved: 2 Team Trials matches, \d+:\d+/)
 
 		// umadump writes the next match: the next poll stores it alone and names it.
 		files.push(matchFile("TT-20261211_014512_100.json"))
@@ -162,7 +182,7 @@ describe("watching the match folder", () => {
 			expect(posts).toHaveLength(2)
 		}, { timeout: 5000 })
 		expect(posts[1].map((match) => match.played_at)).toEqual([playedAt("TT-20261211_014512_100.json")])
-		await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/^New match saved: [\d,]+ points\.$/)), { timeout: 5000 })
+		await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/^Team Trials match saved: [\d,]+ points\.$/)), { timeout: 5000 })
 
 		// Nothing new: a later poll posts nothing.
 		poll()
@@ -170,8 +190,8 @@ describe("watching the match folder", () => {
 		expect(posts).toHaveLength(2)
 
 		// Stop forgets the folder on this device.
-		fireEvent.click(screen.getByRole("button", { name: "Stop watching umadump" }))
-		expect(screen.getByRole("button", { name: "Watch match folder" })).toBeInTheDocument()
+		fireEvent.click(await button("Stop"))
+		expect(await button("Umadump")).toBeInTheDocument()
 		await waitFor(() => expect(idb.size).toBe(0))
 	})
 
@@ -199,7 +219,7 @@ describe("watching the match folder", () => {
 		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn()
 		show()
 		// A folder kept from an earlier visit, still granted: watching from the start.
-		await screen.findByRole("button", { name: "Stop watching umadump" }, { timeout: 5000 })
+		await button("Umadump: Watching")
 		poll()
 		await new Promise((resolve) => setTimeout(resolve, 50))
 		expect(posts).toHaveLength(0)
@@ -212,10 +232,11 @@ describe("watching the match folder", () => {
 		const picker = vi.fn()
 		;(window as unknown as Record<string, unknown>).showDirectoryPicker = picker
 		show()
-		fireEvent.click(await screen.findByRole("button", { name: "Resume watching umadump" }))
+		fireEvent.click(await button("Umadump: Paused"))
+		fireEvent.click(await button("Resume"))
 		expect(folder.requestPermission).toHaveBeenCalled()
 		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
-		expect(screen.getByRole("button", { name: "Stop watching umadump" })).toBeInTheDocument()
+		expect(await button("Umadump: Watching")).toBeInTheDocument()
 		// No picker: the kept folder was asked again.
 		expect(picker).not.toHaveBeenCalled()
 	})
@@ -225,10 +246,9 @@ describe("watching the match folder", () => {
 		idb.set("uma-trials-match-folder", folder)
 		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn()
 		show()
-		expect(await screen.findByRole("button", { name: "Resume watching umadump" })).toHaveAttribute("title", "umadump")
-		fireEvent.click(screen.getByRole("button", { name: "Stop watching umadump" }))
-		expect(screen.getByRole("button", { name: "Watch match folder" })).toBeInTheDocument()
-		expect(screen.queryByRole("button", { name: "Resume watching umadump" })).toBeNull()
+		fireEvent.click(await button("Umadump: Paused"))
+		fireEvent.click(await button("Stop"))
+		expect(await button("Umadump")).toBeInTheDocument()
 		await waitFor(() => expect(idb.size).toBe(0))
 		expect(folder.requestPermission).not.toHaveBeenCalled()
 		expect(posts).toHaveLength(0)
@@ -257,6 +277,6 @@ describe("watching the match folder", () => {
 		await vi.advanceTimersByTimeAsync(5_000)
 		await waitFor(() => expect(posts).toHaveLength(2), { timeout: 5000 })
 		expect(posts[1].map((match) => match.played_at)).toEqual([playedAt("TT-20261214_101500_000.json")])
-		await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/^New match saved: /)), { timeout: 5000 })
+		await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/^Team Trials match saved: /)), { timeout: 5000 })
 	})
 })

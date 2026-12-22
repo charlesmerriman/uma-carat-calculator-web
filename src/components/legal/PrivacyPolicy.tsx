@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 21, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 22, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -166,6 +166,15 @@ export const PrivacyPolicy: React.FC = () => {
 						score and class, and for each of your runners which uma and veteran she is, her
 						race, place, score and running style, the skills she carried and which of them
 						fired. Your opponents&apos; teams never leave your device.
+					</p>
+					<p className={paragraph}>
+						If you start the umadump watch, the Site keeps reading the folder you picked while
+						you have any calculator page open, until you stop it. It saves the same things as
+						when you pick those files yourself. It also compares the game account id in the files
+						with the one from your last import, so two game accounts don&apos;t get mixed up. Your
+						browser remembers the folder, your choices for the watch and, if you play on another
+						game account, a scrambled form of that account&apos;s id. Those stay on your device,
+						and pressing Stop deletes them.
 					</p>
 					<p className={paragraph}>
 						If you&apos;re signed in, the notification bell keeps a list of the comments left

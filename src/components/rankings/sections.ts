@@ -15,7 +15,7 @@ import { useCalculatorData } from "../../services/CalculatorContext"
 import type { RankingsSection } from "../../services/rankingsPinStore"
 import { defaultPvpEvent, findEvent, raceEventsInOrder } from "../../utils/pvpGuide"
 import { parsePvpEvent, shortEventName } from "../../utils/pvpEvent"
-import { useTeamTrialsOpen } from "../pvp/pvpSwitchParts"
+import { useTeamTrialsOpen } from "../pvp/pvpTabs"
 
 export interface SectionEntry {
 	id: RankingsSection

@@ -14,19 +14,19 @@
  * Only reads, and only the folder picked: nothing is written to the player's
  * disk.
  *
- * Two watches use it. The app's shared one (services/umadumpWatch/, Team Trials
- * its first reader) keeps its own record; CM Runs' (hooks/useReplayWatch.ts)
- * keeps the folder under STORE_KEY until it becomes a reader too. Picking for
- * one never starts the other.
+ * One watch uses it, the app's (services/umadumpWatch/), which keeps the folder
+ * in a record of its own. The two keys below are where Team Trials and CM Runs
+ * each kept a folder before it; it moves them (watchStore.ts).
  */
 
-import { del, get, set } from "idb-keyval"
+import { del, get } from "idb-keyval"
 
 /** A folder, as much of FileSystemDirectoryHandle as this uses (not in TypeScript's DOM lib). */
 export interface DirectoryHandle {
 	kind: "directory"
 	name: string
 	getDirectoryHandle(name: string): Promise<DirectoryHandle>
+	getFileHandle(name: string): Promise<FileHandle>
 	values(): AsyncIterable<DirectoryHandle | FileHandle>
 	queryPermission?(options: { mode: "read" }): Promise<PermissionState>
 	requestPermission?(options: { mode: "read" }): Promise<PermissionState>
@@ -38,10 +38,7 @@ export interface FileHandle {
 	getFile(): Promise<File>
 }
 
-/** CM Runs' folder: the default of the functions below that take a key. */
-const STORE_KEY = "uma-runs-replay-folder"
-
-/** Where Team Trials kept its folder before the shared watch, which moves it (umadumpWatch/watchStore.ts). */
+export const RUNS_FOLDER_KEY = "uma-runs-replay-folder"
 export const TRIALS_FOLDER_KEY = "uma-trials-match-folder"
 
 /** Whether this browser can watch a folder (Chrome and Edge). Call it in an effect or a handler. */
@@ -55,22 +52,17 @@ export async function askForFolder(): Promise<DirectoryHandle | null> {
 	try {
 		return await picker({ id: "umadump", mode: "read" })
 	} catch {
-		// The player closed the picker (AbortError), or the browser refused. A
-		// system folder such as C:\Windows it refuses in its own words.
+		// The player closed the picker, or picked a system folder such as
+		// C:\Windows. Chrome refuses that one in a window of its own that offers
+		// another folder, and closing it reaches the page as the very same
+		// AbortError (Chromium's DidVerifySensitiveDirectoryAccess), so the page
+		// can't tell the two apart and says nothing.
 		return null
 	}
 }
 
-/** CM Runs' pick, kept for the next visit. */
-export async function pickFolder(): Promise<DirectoryHandle | null> {
-	const handle = await askForFolder()
-	// Storage blocked: it works for this visit only.
-	if (handle) await set(STORE_KEY, handle).catch(() => undefined)
-	return handle
-}
-
 /** The folder picked on an earlier visit, or null. */
-export async function savedFolder(key = STORE_KEY): Promise<DirectoryHandle | null> {
+export async function savedFolder(key: string): Promise<DirectoryHandle | null> {
 	try {
 		return (await get<DirectoryHandle>(key)) ?? null
 	} catch {
@@ -78,7 +70,7 @@ export async function savedFolder(key = STORE_KEY): Promise<DirectoryHandle | nu
 	}
 }
 
-export async function forgetFolder(key = STORE_KEY): Promise<void> {
+export async function forgetFolder(key: string): Promise<void> {
 	await del(key).catch(() => undefined)
 }
 
@@ -93,42 +85,62 @@ export async function folderPermission(handle: DirectoryHandle, ask = false): Pr
 }
 
 /**
- * Where the replays are, whichever folder was picked: umadump's own (they're
- * in `race_replays/champions_race`; owner's files, 2026-11-25), an older
- * layout's `champions_race`, or the replay folder itself. Looked up on every
- * read, since the folder only appears after the first race.
+ * One of umadump's replay folders, whichever folder was picked: umadump's own
+ * (it's in `race_replays`; owner's files, 2026-11-25), `race_replays` or an
+ * older layout, or the replay folder itself. Null when the picked folder does
+ * not hold it: someone who picked `champions_race` has nothing above it the
+ * page may read, and umadump makes a folder only with its first file. Looked
+ * up on every read for that reason.
  */
-export async function replayFolderOf(picked: DirectoryHandle): Promise<DirectoryHandle> {
-	for (const path of [["race_replays", "champions_race"], ["champions_race"]]) {
+async function replayFolder(picked: DirectoryHandle, name: string): Promise<DirectoryHandle | null> {
+	if (picked.name === name) return picked
+	for (const path of [["race_replays", name], [name]]) {
 		try {
 			let folder = picked
-			for (const name of path) folder = await folder.getDirectoryHandle(name)
-			return folder
-		} catch {
-			// Not this layout: try the next.
-		}
-	}
-	return picked
-}
-
-/**
- * The Team Trials matches' folder inside the folder picked for CM Runs
- * (`race_replays/team_stadium`, beside `champions_race`; owner's files,
- * 2026-12-11). Null when the picked folder does not hold it: someone who
- * picked `champions_race` itself has nothing above it the page may read.
- */
-export async function teamStadiumFolderOf(picked: DirectoryHandle): Promise<DirectoryHandle | null> {
-	if (picked.name === "team_stadium") return picked
-	for (const path of [["race_replays", "team_stadium"], ["team_stadium"]]) {
-		try {
-			let folder = picked
-			for (const name of path) folder = await folder.getDirectoryHandle(name)
+			for (const step of path) folder = await folder.getDirectoryHandle(step)
 			return folder
 		} catch {
 			// Not this layout: try the next.
 		}
 	}
 	return null
+}
+
+/** Where the Champions Meeting replays are, or null. */
+export const championsFolderOf = (picked: DirectoryHandle) => replayFolder(picked, "champions_race")
+
+/** Where the Team Trials matches are, or null (beside `champions_race`; owner's files, 2026-12-11). */
+export const teamStadiumFolderOf = (picked: DirectoryHandle) => replayFolder(picked, "team_stadium")
+
+/** What umadump keeps the veterans, the umas and the support cards in, beside its replay folders. */
+export const COLLECTION_FILES = { "trained_chara_data.json": "veterans", "card_data.json": "umas", "support_card_data.json": "support_cards" } as const
+
+/**
+ * The picked folder with only the Collection's files in it, or null when it has
+ * none. Asked for by name and never listed: umadump run as administrator writes
+ * beside thousands of files in C:\Windows\System32, and the watch looks every
+ * ten seconds.
+ */
+export async function collectionFolderOf(picked: DirectoryHandle): Promise<DirectoryHandle | null> {
+	const files = (
+		await Promise.all(Object.keys(COLLECTION_FILES).map((name) => picked.getFileHandle(name).catch(() => null)))
+	).filter((file) => file !== null)
+	if (files.length === 0) return null
+	return {
+		kind: "directory",
+		name: picked.name,
+		getDirectoryHandle: (name) => picked.getDirectoryHandle(name),
+		getFileHandle: (name) => picked.getFileHandle(name),
+		values: async function* () {
+			yield* files
+		},
+	}
+}
+
+/** Those files as they are now, for the import panel. Empty when the page may not read the folder. */
+export async function collectionFiles(picked: DirectoryHandle): Promise<File[]> {
+	const folder = await collectionFolderOf(picked)
+	return folder ? listReplayFiles(folder).catch(() => []) : []
 }
 
 /**

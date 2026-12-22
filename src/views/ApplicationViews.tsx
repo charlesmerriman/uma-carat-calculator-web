@@ -24,6 +24,8 @@ import { CalculatorTabs } from "../components/carat-calculator/CalculatorTabs"
 import { isCalculatorScreen } from "../components/carat-calculator/calculatorTabs"
 import { TimelineTabs } from "../components/timeline/TimelineTabs"
 import { isTimelineScreen } from "../components/timeline/timelineTabs"
+import { PvpTabs } from "../components/pvp/PvpTabs"
+import { isPvpScreen } from "../components/pvp/pvpTabs"
 import { EncyclopediaScreenTabs } from "../components/encyclopedia/EncyclopediaScreenTabs"
 import { loadCommunityPlans } from "../components/community-plans/loadCommunityPlans"
 import { AppRouteMeta } from "./AppRouteMeta"
@@ -36,6 +38,7 @@ import { PvpTeamsProvider } from "../services/PvpTeamsProvider"
 import { TeamDrawerProvider } from "../services/TeamDrawerProvider"
 import { useTeamDrawer } from "../services/TeamDrawerContext"
 import { UmadumpWatchProvider } from "../services/umadumpWatch/UmadumpWatchProvider"
+import { UmadumpPanelSlot } from "../components/umadump/UmadumpPanelSlot"
 import { TeamDrawer } from "../components/pvp/TeamDrawer"
 import { HoverCardLayer } from "../components/hovercards/HoverCardLayer"
 import { AnimatePresence } from "framer-motion"
@@ -114,6 +117,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 	const ungated = encyclopediaPageOf(pathname) !== null || isAdminPath(pathname)
 	const showCalculatorTabs = isCalculatorScreen(pathname)
 	const showTimelineTabs = isTimelineScreen(pathname)
+	const showPvpTabs = isPvpScreen(pathname)
 	const showEncyclopediaTabs = isEncyclopediaList(pathname)
 	useEffect(() => {
 		if (onCalculator) void loadForecastPlot().catch(() => {})
@@ -187,6 +191,10 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 						{showCalculatorTabs && <CalculatorTabs />}
 						{/* The Timeline screen's header (Timeline, Legend Races), the same way. */}
 						{showTimelineTabs && <TimelineTabs />}
+						{/* PvP's (Events, Team Trials), for a reader who can open Team Trials.
+						    Up here and not in the page, so it stays put while Team Trials'
+						    chunk loads. Its tabs pin in the page's own band. */}
+						{showPvpTabs && <PvpTabs />}
 						{/* The Encyclopedia's three lists (Umas, Support cards, Skills), the same way. */}
 						{showEncyclopediaTabs && <EncyclopediaScreenTabs />}
 						{/* The admin bar's adds on every Encyclopedia page (nothing unless Admin view is on). */}
@@ -224,6 +232,9 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 					{/* The one umadump folder watch, for every page. Draws nothing. Behind the
 					    gate too: it saves with the class the calculator holds. */}
 					{!isLoading && !fetchError && <UmadumpWatchProvider />}
+					{/* Its panel, a window over the page like the team window, last so it is on
+					    top of it. Draws nothing until it is opened, so it needs no gate. */}
+					<UmadumpPanelSlot />
 				</div>
 			</TeamDrawerProvider>
 		</PvpTeamsProvider>

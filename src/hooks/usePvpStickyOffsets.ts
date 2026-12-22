@@ -14,7 +14,9 @@
  * because it held 52px of the screen for the whole read. On a phone it still
  * scrolls away: there it stacks two rows under the navbar, the View tabs and
  * the style tabs. Its computed `position` says which: sticky counts its
- * height into the line, static counts nothing.
+ * height into the line, static counts nothing. The page tabs that show at its
+ * right end once the header has scrolled away (components/pvp/pvpTabs.ts) add
+ * nothing to that height, so nothing below it moves when they do.
  *
  * Two scrolling set-ups (index.css, "app-shell"):
  *   desktop shell  the page scrolls an inner div that the navbar sits

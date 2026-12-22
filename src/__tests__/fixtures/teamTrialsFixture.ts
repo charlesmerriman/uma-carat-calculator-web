@@ -30,7 +30,7 @@ export const ALL_A: Aptitudes = {
 export function makeUma(id: number, extra: Partial<CatalogueUma> = {}): CatalogueUma {
 	return {
 		id, name: `Uma ${id}`, image: null, portrait: null, rarity: 3, running_style: null,
-		character_id: 1000 + id, is_variant: false, apt: ALL_A, skills: [], ...extra,
+		character_id: 1000 + id, game_id: id, is_variant: false, apt: ALL_A, skills: [], ...extra,
 	}
 }
 

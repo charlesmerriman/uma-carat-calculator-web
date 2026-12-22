@@ -1165,7 +1165,11 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   API strips again). Veterans: the preview ticks each, and saving replaces the last veteran
   import (the API keeps any a logged CM run uses). **Umas and cards: the file is the truth**:
   each file REPLACES its list, hand edits included, and what the file lacks is removed; a
-  list with no file is not sent, so it is left alone. The request is gzipped (`gzipBody.ts`).
+  list with no file is not sent, so it is left alone. The files are read and the request gzipped in a
+  worker (`services/collectionWorker.ts`), and the panel is a chunk of its own (`loadImportPanel.ts`).
+  Another game account's files (the API's 409) bring up the umadump watch's last two questions, and
+  Yes sends all three again as an overwrite.
+  The umadump watch's Review opens it already filled ("The umadump watch" below).
   umadump is linked as a community tool the site does not make.
 - **The Veterans tab** (`VeteransTab.tsx`): tiles (`VeteranList.tsx`) and the open veteran's
   card (`VeteranCard.tsx`). **Which one is open is `?veteran=<id>`** (CM Runs' win rates link
@@ -1401,7 +1405,8 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   and the View tabs under it; on a phone the band scrolls away and the View tabs stick
   under the navbar. The band scrolled away everywhere from 2026-11-24 (review item 4: it
   held 52px of the screen for the whole read) until the team asked for it back and the
-  owner chose desktop only (2026-11-25). The
+  owner chose desktop only (2026-11-25). Since 2026-12-22 the pinned band also holds the
+  place's page tabs ("Screen bars", "PvP pins one band"). The
   running-style tabs, the guide's side
   column, the gallery's open post and the team builder's docked panels stick under them.
   The offsets are MEASURED by `hooks/usePvpStickyOffsets.ts` into CSS variables on the page
@@ -2167,18 +2172,16 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   from the day tickets, only the codes confirmed in words (`LOSS_REASON_LABELS` in
   `utils/pvpRuns.ts`); the rest stay stored and are never shown, raw or guessed. The copy
   says "if you use umadump" and never tells a player to run it.
-- **Watching the umadump folder** (`hooks/useReplayWatch.ts`, `services/replayFolder.ts`; its own
-  watch until it becomes a reader of the shared one, "The umadump watch" below;
-  Chrome and Edge, File System Access API): the button is drawn only where the API exists
-  (`canWatchFolder`, through `useSyncExternalStore` with a server snapshot of false). The
-  folder's handle is kept per device in IndexedDB (`idb-keyval`), and a later visit
-  re-checks the grant, one click to ask again. While the view is open and the tab
-  visible, the folder is read every 5 seconds, each file opened once. A group holding a
-  race that arrived WHILE watching and adding cleanly is saved at once (`watchStep`). Files
-  already there when the watch started, and fresh races that disagree, show as "N replays
-  need a look", which opens the preview with every race read. It polls only once the runs
-  and the catalogue are loaded. `WatchBar` under the tabs says what it last saved, and Stop
-  forgets the folder.
+- **Races save themselves while the umadump folder is watched** (`UmadumpButton` beside the save
+  state; "The umadump watch" below), on any `/app` page, onto the meeting that was on when each was
+  run (`cmAt`). A group holding a race that arrived WHILE watching and adding cleanly is saved at
+  once (`watchStep`); one that disagrees with a logged ticket goes to the day's next free one. Files
+  already there when the watch started, and fresh races with no ticket left, are "N replays need a
+  look" in the panel; its Review opens this view with the preview filled from the
+  folder (router state, `reviewAsked`). Only the meeting that started last is counted, since umadump
+  never empties the folder.
+- **The view is a lazy chunk** (`loadRunsView.ts`), with the replay reading, started when its tab is
+  hovered or focused.
 - **The totals** sit in a side column from `lg` (win rate, or points on a League of Heroes;
   tickets used, each round's best, the Finals, per-uma bars with the veteran link and, once
   places are logged, her average place; "Beaten by"; per day); below `lg` they fall under the
@@ -2393,20 +2396,22 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 
 ## Team Trials page (`components/team-trials/`, `/app/team-trials`)
 
-The PvP place's second page (plan: `notes/team-trials-plan.md` in the notes repo). The bar
-under the navbar is the site's own, with `pvp/PvpSwitch.tsx` (Events, Team Trials) at its
-left on both PvP pages; the switch is drawn only for a reader who can open Team Trials
-(`useTeamTrialsOpen`, early access for now).
+The PvP place's second page (plan: `notes/team-trials-plan.md` in the notes repo). Its header
+is the place's, shared with Events (`pvp/PvpTabs.tsx`; see "Screen bars", "PvP pins one band"),
+drawn only for a reader who can open Team Trials (`useTeamTrialsOpen`, early access for now).
+Under it is the page's control band, `TrialsBar`: the lineup choice at the left, the class, the
+save state and the match folder watch in the middle, the page tabs' room at the right.
 
-**The switch has a bar of its own on both pages, one box** (`PVP_BAR`, `PVP_BAR_ROW` in
-`pvpSwitchParts.ts`; owner, 2026-12-15): `PvpSwitchBar` on Events, above the event picker,
-and `TrialsBar` here, which adds the lineup toggle and the class beside it. So the switch
-sits in the same spot on either page. It never goes back into the event picker's bar: that
-bar has no room for it ("Show past events" wrapped and a tablet lost Next, web #631 to
-#643). The Events bar scrolls away with the page; the picker under it is what pins. A
-reader with no switch gets no bar.
-
-- **Below the bar the page is drawn the game's way, in the game's own colours, never the
+- **The band pins from `md`** and is 3.25rem tall in every state, loading and failed included.
+  `teamTrials.css` keys two scroll paddings off `data-trials-band` with that figure, so a race
+  page opened from low on the board and a list's own button land below it. Change them together.
+  A scroll margin inside `.g-screen` does nothing: the box clips, so it is the scroller a margin
+  counts against.
+- **The lineup choice is a light tint with a thin edge, never a solid pill** (owner,
+  2026-12-22): beside the page tabs a solid one read as the same kind of control.
+- **A narrow band says less, never drops a name**: under `lg` Current / Goal and the class alone,
+  under `md` "Watch". The full words stay each button's accessible name.
+- **Below the band the page is drawn the game's way, in the game's own colours, never the
   theme's tokens** (owner, 2026-12-11): the game's daylight on every light theme, and on every
   dark theme ONE night palette shared by all seven (owner, 2026-12-18;
   `notes/team-trials/dark-palette.md`). `teamTrials.css` is the page's own stylesheet, scoped
@@ -2462,7 +2467,7 @@ reader with no switch gets no bar.
   plan. A veteran's note waits for a pause in the typing (and saves on blur and unmount): each save
   is its own PATCH. An API with no `note` field draws none. "Ran it before" (`pastRunners`) lists
   veterans with figures in the race who are not running it now; a pin (`services/trialsPinStore.ts`,
-  per device, by `import_key`) puts one beside the runners.
+  per device, by game id and outfit) puts one beside the runners.
 - **A planned runner is an uma the player means to train, kept per race**
   (`utils/teamTrialsPlans.ts`, `PlannedRunnerColumn.tsx`; at most `PLANS_PER_RACE`, 30). Both
   lineups share the one list: a slot points at a plan (`planned_runner`), the plan owns her style
@@ -2510,7 +2515,7 @@ reader with no switch gets no bar.
   over the picker (`GameWindow`'s `covered` keeps the picker mounted and undrawn); the page
   never opens it, it never says which of the two is better, and "Swap her in" is `placeRunner`,
   the same as picking her.
-- **Two lineups, one board.** The bar's toggle (`TrialsBar`) swaps the board between Current
+- **Two lineups, one board.** The band's lineup choice (`TrialsBar`) swaps the board between Current
   and Goal. A Goal that holds nothing READS AS the Current lineup (`TrialsPlanner`), so it
   starts as "the same as now" with nothing written; its first edit saves the copy. A Goal slot
   is one of three things against the Current slot in its place (`goalMode`): the same, the
@@ -2570,15 +2575,17 @@ reader with no switch gets no bar.
   beside the veteran file and does the first of the three after the veterans are saved
   (`services/trialsMatchImport.ts`).
 - **Several files at once** (`MatchFileWindow.tsx`, notes/team-trials-plan-2.md PR 8): two or
-  more files, or "All new matches" from the folder Team Trials watches (else CM Runs'), show a short
+  more files, or "All new matches" from the folder the umadump watch keeps, show a short
   list and one Save stores them all; a batch never changes the lineup, and skips a file with no
   umadump stamp in its name (`hasMatchStamp`: `played_at` is the match's address across browsers).
-- **The bar starts and stops the app's umadump watch** (`TrialsBar`'s "Watch match folder"; Chrome
-  and Edge only, not drawn elsewhere). The watch itself belongs to no page: see "The umadump watch"
+- **The band has the umadump button** (`UmadumpButton`; Chrome and Edge only, not drawn elsewhere),
+  which opens the umadump panel. The watch belongs to no page: see "The umadump watch"
   below. Each new match is stored through `useStoreTrialsMatches`, the match window's own path, so
   there is one way a match is counted.
 - **A runner's figures over stored matches** (`utils/teamTrialsStats.ts`) are keyed by the
-  game's id for the veteran and the race, never by slot. The board's "Match averages" switch,
+  game's id for the veteran AND her outfit, and the race, never by slot
+  (`utils/trainedUmaKeys.ts`, `runnerKeyOf`): the id alone is another uma in another game
+  account's matches. A veteran whose uma has no game id on the site has no figures. The board's "Match averages" switch,
   a race page's `RunnerStatsLines` and "Ran it before", the Score check's Ace note and Train
   next's review cards (`reviewCards`: a runner with 2+ stored matches in her race leads with,
   and is ordered by, her average; the piles and missed lines stay the last match's) read them;
@@ -3139,10 +3146,11 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   Change the row's `h-14` and the sticky `top` together.
 - **A screen's header is `ScreenHeader`**, fed a list and a one-line wrapper per screen
   (owner, 2026-11-25: one adjustable component for the Calculator, the Timeline, the
-  Encyclopedia and Rankings; PvP keeps its own rows). The Calculator's
+  Encyclopedia and Rankings; PvP joined 2026-12-22). The Calculator's
   (`carat-calculator/calculatorTabs.ts` + `CalculatorTabs.tsx`: `/app`, Selectors, the Pull
   Plan Library; web #456), the Timeline's (`timeline/timelineTabs.ts` +
-  `TimelineTabs.tsx`: the Timeline and Legend Races), the Encyclopedia's (`ENCYCLOPEDIA_TABS`
+  `TimelineTabs.tsx`: the Timeline and Legend Races), PvP's (`pvp/pvpTabs.ts` + `PvpTabs.tsx`:
+  Events and Team Trials), the Encyclopedia's (`ENCYCLOPEDIA_TABS`
   + `EncyclopediaScreenTabs.tsx`, the three lists only, names without counts) and Rankings'
   (`kind="buttons"`, `?view=` tabs with badges, mounted by the page). A new screen is a list
   and a wrapper, never a copy of the markup. Its props: the title and icon, the tabs' label,
@@ -3175,6 +3183,24 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   What sticks must be a child of the long container (`sticky` only sticks inside its parent),
   so the header renders a fragment, never a wrapper. The measure runs on a capture scroll
   listener, so it works in both scrollers; the build-time render is the header alone.
+- **PvP pins one band, not a bar and a band** (owner, 2026-12-22: "no additional height added").
+  Its pages have a control band that pins already (the event picker, `TrialsBar`), so the header
+  pins nothing: `pinTabsIn` turns off its own compact bar and `data-screen-tabs`, and
+  `.enc-head--away` keeps it from sticking below 64rem. Once the header has gone, its compact
+  tabs show at the band's right end instead, in the same classes (`.enc-pin`, `.enc-tab`) and
+  with the same slide-in, and the band takes the compact bar's ground, line and shadow.
+  - **Nothing moves and the height is the same with and without them** (52px, measured at 768,
+    820, 1024 and 1440px), so what sticks under the band (`usePvpStickyOffsets`) is not touched.
+    At rest an unseen, inert copy keeps their room, exact in every theme's font, and they hang
+    on the band's bottom line out of the row's height.
+  - **The hand-off** is a box the band registers (`setPvpTabsSlot`, a small store in
+    `pvpTabs.ts`) and the header portals into. AppShell mounts the header, so it stays put while
+    Team Trials' chunk loads. The box isn't displayed below `md`, where the band scrolls away:
+    that is how the header knows to leave the tabs out, and a phone pins neither.
+  - **One live copy**: while the band has the tabs, the header's own row is `inert`.
+  - **The Events band is tighter for a reader with the tabs**, to keep the longest event name
+    whole from 768px: "Past" under `lg`, arrows for Previous and Next under `xl`, one row on a
+    phone. A reader who can't open Team Trials gets no header, no tabs and the band as it was.
 - **What reads the header from outside.** `data-screen-top` is a plain, unstuck marker at the
   very top, where "Back to top" goes (below). `data-screen-tabs` is the compact bar's box: in
   the page at rest (zero tall) for the scroll padding, the bar's height once shown, for the
@@ -3196,7 +3222,8 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   on a phone without it).
 - **AppShell draws a screen's header above the loading gate**, a direct child of the
   scroller, so the build-time render of the screen's pages has it. A wrapper reads its
-  own list and never the account, so the bar is the same in the build and after load. Rankings
+  own list and never the account, so the bar is the same in the build and after load (PvP's
+  reads who can open Team Trials, so it joins after load). Rankings
   mounts its own in the page area, outside its column (it is behind the gate anyway).
 - **Sticky** at `--navbar-h` + `--navbar-reveal` where the document scrolls (the phone's
   bar, and the compact bar in a short desktop window), at `0` in the desktop shell
@@ -3204,7 +3231,9 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   Checked in WebKit 2026-11-25: scroll down, then up 60px, and the bar moves down with the
   returning wordmark row.
 - **Its height is one variable, `--screen-tabs-h` (`index.css`: 2.75rem below 64rem, 2.375rem
-  from there), and whatever sits under the bar reads it.** The scroll padding (`html:has([data-screen-tabs])` where the document
+  from there), and whatever sits under the bar reads it.** The compact bar's own height and
+  shadow are `--screen-pin-h` and `--screen-pin-shadow`, since PvP's band draws the same tabs
+  from 48rem. The scroll padding (`html:has([data-screen-tabs])` where the document
   scrolls, `[data-app-scroller]:has([data-screen-tabs])` in the desktop shell) is what
   lands a deep link below the bar: without it a planner row's link to its Timeline card, or a
   campaign strip's link to Selectors, parks its target under the bar. A band a page pins
@@ -4012,23 +4041,73 @@ the team.
 ## The umadump watch (`services/umadumpWatch/`)
 
 One folder watch for every `/app` page (Chrome and Edge, File System Access API). A feature is a
-*reader*: which files it wants and what to do with them. Team Trials is the first.
+*reader*: which files it wants and what to do with them. Team Trials, CM Runs and the Collection are
+the three.
 
 - **`UmadumpWatchProvider` mounts once in `AppShell`, behind the loading gate, and draws nothing.**
   It opens `watchStore.ts` for the signed-in account and loads `WatchRunner` (the lock, the timer,
   the readers: a chunk of its own) only once there is a granted folder and a reader that is on and
-  open to the account. A page reads and drives the watch with `useUmadumpWatch()`. It ends on a page
-  outside `/app` and picks up on the way back.
-- **Adding a reader** is a key in `READER_KEYS`, a component in `WatchRunner`'s `READERS`, and who
-  may use it in the provider. `reader.ts` is the contract, with how CM Runs and the Collection fit
-  it. The watch owns opening a file once, half-written files, retries, the error notice and stopping
-  (`pollFolder.ts`); a reader never re-implements those.
+  open to the account (`openReaders.ts`). It ends on a page outside `/app` and picks up on the way
+  back.
+- **The panel is where a player starts, switches, resumes and stops it** (`components/umadump/`): a
+  window over the page in the team window's frame, a lazy chunk, mounted by `UmadumpPanelSlot` in
+  `AppShell` and opened by `openUmadumpPanel()` from the menu's "Umadump" row and from a page's
+  `UmadumpButton`. A page draws that button and nothing else of the watch. The dot and word on both
+  come from `useWatchSign()`. Outside `/app` the row is a link to `/app` with the panel open.
+- **What each reader says** (`watchStatus.ts`): its files missing from the folder, the last thing
+  saved, the one line that waits for the player (`waiting`, with where it leads) and a save that is
+  failing. Only the tab that watches writes it; every tab draws it (`tabs.ts`).
+- **Switches and options are the record's** (`switchReader`, `setOption`), the same in every tab.
+  Turning a reader on starts it over, so files that came while it was off were "there before".
+- **Adding a reader** is a key in `READER_KEYS`, a component in `WatchRunner`'s `READERS`, who may use
+  it in `openReaders.ts` and its name in the panel. `reader.ts` is the contract, with how the three
+  fit it. The watch owns opening a file once, half-written files, retries, a change held
+  back, the error notice and stopping (`pollFolder.ts`); a reader never re-implements those.
+- **The Collection asks first, unless the player turns that off** (`CollectionReader.tsx`; "Ask first"
+  under its switch). On: one notice and one waiting line, "3 new veterans, 1 gone", whose Review opens
+  the page's own import preview filled from the folder (`ImportPanel`, `fromFolder`); nothing is
+  written before its Save. Off: saved without ever asking, at most once every five minutes.
+  - What differs is `utils/gameImport/collectionDiff.ts`, the API's import rules foreseen. Contents
+    already told of or saved are known by a key kept in the watch's record (`CollectionMarks`), with
+    the veterans an import left unticked (a review or one by hand), so a rewrite or a reload is no news.
+  - **An import replaces the whole list, so a file that is empty, half written or unknown to the site
+    is never saved.** That guard is `read(file, as)` in `collectionWork.ts`; keep it for any new path.
+  - **The uma file names no game account**, so a new one is judged by the other two: saved only while
+    both say the known account, once it has every outfit the veterans were trained in (`umasFit`) and
+    the three files have been still for three minutes. umadump writes it first.
+- **A game file is parsed, compared and packed in a worker, never on the page**
+  (`services/collectionWorker.ts`, the watch and the import panel alike). The page makes the requests
+  and hands the answers over unread, so the token stays with `authToken.ts`. A reader with a large
+  file uses the contract's `parse`.
+- **The Collection's files are asked for by name** (`collectionFolderOf`), never by listing the picked
+  folder: it may be `C:\Windows\System32`.
+- **It must cost the page nothing** (owner, 2026-12-22): no request and no code beyond the row for
+  someone not watching, no React render on a look that finds nothing new (`UmadumpWatch.test.tsx`),
+  no unchanged file opened twice, and no main-thread task over 50 ms with the processor slowed 4x.
+  Two known exceptions, both the page's own drawing: opening or closing the account question over
+  the Collection of 212 veterans (about 90 ms; an empty modal `<dialog>` costs 80 there), and that
+  list drawn again after an import replaced it.
 - **What is kept**: one record in IndexedDB, the folder, the readers that are on and the account's
   handle. A reader with no entry is OFF, so a new reader never starts saving for someone who was
   watching for another feature. Another account never resumes it.
 - **Never the wrong account**: the token the timer started under is checked again right before a
   reader saves, a 401 stops the watch, and a page whose account was replaced from another tab never
   starts one (`tokenReplaced`).
+- **Another game account's files hold every reader** (`accountCheck.ts`, the gate `pollFolder.ts` asks
+  before each look; its header has the whole table). The veteran and card files name their account
+  in the first row: at most 64 KB of each is read, when it has moved. Both another's: held, and the
+  player is asked (`components/umadump/AccountQuestion.tsx`). The two disagree, or one is half
+  written: held, never asked. Back on the known account: it runs again by itself.
+  - The known account is an imported veteran's `viewer_id` (`services/gameAccount.ts`). A 409
+    `different_account` from any import counts as "another's", and is the only sign for an account
+    that holds cards and no imported veteran.
+  - "Yes" is remembered per account in the watch's record as a hash (`accountKey`). **The id itself is
+    never kept, shown or logged.**
+  - An overwrite (`overwriteCollection.ts`) sends nothing before all three files are there and fit.
+    The API knows the new account once the veterans are in, so if the umas and cards then fail the
+    watch stays held and sends only those.
+  - **A new reader compares its own files too**: `read(json, file, account)` gets the known account.
+    A match or a replay with another's id on the player's side is turned down; one with no id is not.
 - **One tab watches at a time** (`navigator.locks`); the others wait in line, ask it to look when
   they come into view, and read again what it saved (`tabs.ts`).
 

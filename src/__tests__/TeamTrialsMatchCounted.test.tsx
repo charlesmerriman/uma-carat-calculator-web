@@ -54,6 +54,7 @@ describe("a match the device logged before matches were stored", () => {
 			const path = new URL(url, "http://test").pathname
 			if (path.endsWith("/team-trials/rules")) return json(RULES)
 			if (path.endsWith("/trained-umas")) return json(VETERANS)
+			if (/\/trained-umas\/\d+$/.test(path)) return json({ id: 0, game_data: { viewer_id: 1 } })
 			if (path.endsWith("/team-trials/lineups")) return json({ current: null, goal: null })
 			if (path.endsWith("/team-trials/weeks")) return json({ this_week: "2026-12-14", weeks: [] })
 			if (path.endsWith("/team-trials/matches") && init?.method === "POST") {
