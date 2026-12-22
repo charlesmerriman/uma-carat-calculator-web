@@ -57,7 +57,7 @@ renders as the *previous day* anywhere west of Greenwich.
 ## Styling and themes
 
 Tailwind CSS 4. Custom react-select styles live in `utils/reactSelectStyles.ts` (they read the
-theme's CSS variables, so they follow every theme). The primary accent is `brand` (`#E6D28A`),
+theme's CSS variables, so they follow every theme, and `PickerSelect` draws its touch button from them). The primary accent is `brand` (`#E6D28A`),
 defined as a custom Tailwind theme color in `src/index.css`.
 
 **Themes work by overriding the `@theme` CSS variables under `[data-theme="x"]` in
@@ -930,6 +930,31 @@ included, until its iPhone export is settled (board, "Plan Images Export").
   picker's owned badge, the guide picks panel's ring (`rounded-[6%/4.5%]`). The Collection's
   spare copies badge is top LEFT: the icon has the top right.
 
+### Dropdowns: `PickerSelect`, a sheet on touch screens
+
+The planner's banner lists (both banner rows, Uncap Crystals) are
+`components/PickerSelect.tsx`, never react-select directly. With a mouse it is react-select,
+given the props untouched. On a touch screen the same props draw a button that opens
+`PickerSheet.tsx`: a native `<dialog>` along the bottom of the screen, full width on a phone.
+react-select's fixed menu trailed its control by large jumps while an iPhone scrolled, and landed
+off screen once the page was pinch-zoomed.
+
+- **The switch is the primary pointer** (`useCoarsePointer`), not the width: an iPad runs
+  the iPhone's browser, and a touch laptop with a trackpad keeps react-select.
+- **Options are drawn once.** `formatOptionLabel`, `filterOption` and the style set's
+  "Recommended" wash serve both forms. The sheet's row has room for more, which `sheetOption`
+  adds round the label (`BannerSheetOption`: the art and the start date).
+- **Only the pictures are lazy.** Every row is in the list from the start, so heights, the scroll
+  position and a screen reader are right; `sheetOption`'s `near` says when to draw the art, whose
+  space is always kept. Creating the pictures was nine tenths of a long list's opening time.
+- **The sheet's box follows `visualViewport`**, since neither `position: fixed` nor `dvh` sees the
+  iOS keyboard or a pinch-zoom.
+- **A pick closes the sheet before `onChange` runs**, so a refusal's toast isn't drawn under it.
+- A list of more than 12 gets a search box. It is not focused on opening, or the keyboard would
+  cover the list.
+- The props are limited to the ones both forms honour. `isDisabled`, `isClearable` and
+  `isOptionDisabled` are type errors until the sheet learns them.
+
 ### Portaled `react-select` menus need `menuPosition="fixed"`
 
 Every select using `menuPortalTarget={document.body}` also sets `menuPosition="fixed"`.
@@ -942,9 +967,9 @@ visibly detaches from its control as soon as that container scrolls.
 iOS Safari zooms the page into any field under 16px, and nearly all of ours are 12 to 14px.
 An inline script in `index.html` adds `maximum-scale=1` to the viewport tag **on iOS only**
 (iOS still allows pinch-zoom; Android would lose it). A plain list on a touch screen is the
-platform's own `<select>` (`useCoarsePointer`; the income panel's `RankSelect`), never
-react-select's portaled menu. Lists that need art, colour or search (the banner pickers)
-stay react-select everywhere.
+platform's own `<select>` (`useCoarsePointer`; the income panel's `RankSelect`; owner,
+2026-11-04). Lists that need art or search (the banner pickers) open a sheet there
+("Dropdowns: `PickerSelect`" above). Neither ever uses react-select's portaled menu.
 Team Trials' fields and the PvP pickers' fields are also 16px below 768px wide (an unlayered
 `@media (max-width: 767px)` rule in `teamTrials.css`, and `.pvp-field` in `pvp.css`).
 

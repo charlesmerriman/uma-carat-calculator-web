@@ -21,7 +21,6 @@ import {
 	pullsForChance,
 	pullsToNextExchange,
 } from "../../utils/rowOptions"
-import Select from "react-select"
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
@@ -29,6 +28,8 @@ import { oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
 import { OddsCaption, OddsCardsPanel } from "./OddsCards"
 import { MobileBannerCard } from "./MobileBannerCard"
 import { NumberField } from "../NumberField"
+import { PickerSelect } from "../PickerSelect"
+import { BannerSheetOption, BANNER_SHEET_TITLES } from "./BannerSheetOption"
 import { formatDate } from "../../utils/dateFormat"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { timelineFocusHref } from "../../utils/timelineFocus"
@@ -521,7 +522,9 @@ export const BannerRow = ({
 		!alreadyPlannedBannerKeys.has(optionKey(option))
 
 	const renderBannerSelect = (styles: import("react-select").StylesConfig<BannerOption, false>) => (
-		<Select<BannerOption>
+		<PickerSelect<BannerOption>
+			sheetTitle={BANNER_SHEET_TITLES[bannerType]}
+			sheetOption={(option, label, near) => <BannerSheetOption banner={option.value} type={bannerType} label={label} drawArt={near} />}
 			className="w-full"
 			styles={withRecommendedOption<BannerOption>(
 				{
