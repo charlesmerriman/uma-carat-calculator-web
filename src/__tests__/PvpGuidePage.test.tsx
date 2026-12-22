@@ -768,7 +768,10 @@ describe("PvpGuidePage band", () => {
 		expect(band.getByText("2 Front + 1 Late")).toBeInTheDocument()
 		expect(band.queryByText("Trackblazer")).not.toBeInTheDocument()
 		const header = screen.getByRole("heading", { level: 1 }).closest("section")!
-		expect(within(header).getByText("Trackblazer")).toBeInTheDocument()
+		// Its logo and name alone on screen; the word "Scenario" is for screen readers.
+		const name = within(header).getByText("Trackblazer")
+		expect(name.closest("p")).toHaveTextContent("Scenario: Trackblazer")
+		expect(within(header).getByText(/^Scenario/)).toHaveClass("sr-only")
 	})
 
 	it("draws one plain stats row as five tiles, and more rows as the table", async () => {
