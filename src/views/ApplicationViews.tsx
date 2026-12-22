@@ -24,6 +24,8 @@ import { CalculatorTabs } from "../components/carat-calculator/CalculatorTabs"
 import { isCalculatorScreen } from "../components/carat-calculator/calculatorTabs"
 import { TimelineTabs } from "../components/timeline/TimelineTabs"
 import { isTimelineScreen } from "../components/timeline/timelineTabs"
+import { PvpTabs } from "../components/pvp/PvpTabs"
+import { isPvpScreen } from "../components/pvp/pvpTabs"
 import { EncyclopediaScreenTabs } from "../components/encyclopedia/EncyclopediaScreenTabs"
 import { loadCommunityPlans } from "../components/community-plans/loadCommunityPlans"
 import { AppRouteMeta } from "./AppRouteMeta"
@@ -114,6 +116,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 	const ungated = encyclopediaPageOf(pathname) !== null || isAdminPath(pathname)
 	const showCalculatorTabs = isCalculatorScreen(pathname)
 	const showTimelineTabs = isTimelineScreen(pathname)
+	const showPvpTabs = isPvpScreen(pathname)
 	const showEncyclopediaTabs = isEncyclopediaList(pathname)
 	useEffect(() => {
 		if (onCalculator) void loadForecastPlot().catch(() => {})
@@ -187,6 +190,10 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 						{showCalculatorTabs && <CalculatorTabs />}
 						{/* The Timeline screen's header (Timeline, Legend Races), the same way. */}
 						{showTimelineTabs && <TimelineTabs />}
+						{/* PvP's (Events, Team Trials), for a reader who can open Team Trials.
+						    Up here and not in the page, so it stays put while Team Trials'
+						    chunk loads. Its tabs pin in the page's own band. */}
+						{showPvpTabs && <PvpTabs />}
 						{/* The Encyclopedia's three lists (Umas, Support cards, Skills), the same way. */}
 						{showEncyclopediaTabs && <EncyclopediaScreenTabs />}
 						{/* The admin bar's adds on every Encyclopedia page (nothing unless Admin view is on). */}

@@ -477,13 +477,8 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 					setWhich(kind)
 					closeAll()
 				}}
-				classText={
-					<span>
-						{className && <b className="font-semibold text-gray-200">{className}</b>}
-						{className ? " · " : ""}
-						{runnersText(perRace)}
-					</span>
-				}
+				className={className}
+				runners={runnersText(perRace)}
 				saveState={saveState}
 				hasLineup={hasLineup}
 				watch={watch}

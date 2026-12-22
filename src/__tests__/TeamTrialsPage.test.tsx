@@ -3,6 +3,7 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
+import { instantFrames, scrollHeaderTo } from "../test/screenScroll"
 import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { StoredMatch, TrialsLineupsPayload, TrialsPlannedRunner, TrialsPlannedRunnerInput, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
@@ -73,6 +74,7 @@ vi.mock("../services/CalculatorContext", () => ({
 }))
 
 const { TeamTrialsPage } = await import("../components/team-trials/TeamTrialsPage")
+const { PvpTabs } = await import("../components/pvp/PvpTabs")
 
 const fetchMock = vi.fn()
 let veterans: TrainedUma[] = []
@@ -241,10 +243,12 @@ function Browser() {
 const at = () => screen.getByRole("button", { name: "Browser back" }).dataset.at
 const browserBack = () => fireEvent.click(screen.getByRole("button", { name: "Browser back" }))
 
+/** The page under the place's header, as AppShell mounts them. */
 function show(path = "/app/team-trials") {
 	return render(
 		<TestQueryProvider>
 			<MemoryRouter initialEntries={[path]}>
+				<PvpTabs />
 				<TeamTrialsPage />
 				<Browser />
 			</MemoryRouter>
@@ -275,11 +279,27 @@ describe("who gets in", () => {
 		expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument()
 	})
 
-	it("opens for an account with early access, with the PvP switch on Team Trials", async () => {
+	it("opens for an account with early access, with the PvP header on Team Trials", async () => {
 		show()
 		const pvp = await screen.findByRole("navigation", { name: "PvP" })
 		expect(within(pvp).getByRole("link", { name: "Team Trials" })).toHaveAttribute("aria-current", "page")
 		expect(within(pvp).getByRole("link", { name: "Events" })).toHaveAttribute("href", "/app/pvp")
+	})
+
+	it("moves the header's tabs into the lineup's band once scrolled away", async () => {
+		instantFrames()
+		try {
+			show()
+			const band = (await screen.findByRole("group", { name: "Lineup" })).closest("[data-trials-band]")
+			const live = () => [...document.querySelectorAll<HTMLElement>('nav[aria-label="PvP"]:not([inert])')]
+			expect(live()).toHaveLength(1)
+			expect(band?.contains(live()[0])).toBe(false)
+			scrollHeaderTo(-60)
+			expect(live()).toHaveLength(1)
+			expect(band?.contains(live()[0])).toBe(true)
+		} finally {
+			vi.restoreAllMocks()
+		}
 	})
 })
 

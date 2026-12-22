@@ -48,7 +48,7 @@ import { isTeamTrialsMatch, matchFileTime } from "../../utils/gameImport/umadump
 import { matchPlayedText } from "../../utils/teamTrialsMatch"
 import { statLine } from "../../utils/trainedUmas"
 import type { TrainedUma } from "../../types/trainedUma"
-import { useTeamTrialsOpen } from "../pvp/pvpSwitchParts"
+import { useTeamTrialsOpen } from "../pvp/pvpTabs"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 

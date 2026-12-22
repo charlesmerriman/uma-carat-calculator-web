@@ -2,6 +2,9 @@
  * The PvP tab (route: /app/pvp): one Champions Meeting or League of Heroes
  * event at a time.
  *
+ * Over it, for a reader who can open Team Trials, the place's header with the
+ * two pages as tabs (PvpTabs.tsx, mounted by AppShell).
+ *
  * Top to bottom: the control band (past toggle, Previous / event / Next), a
  * compact event header (name, dates, countdown, course pills, key dates), then
  * the views of the event:
@@ -111,7 +114,7 @@ import {
 } from "../../utils/pvpGuide"
 import { PvpGuideView } from "./PvpGuideView"
 import { PvpEarlyAccess } from "./PvpEarlyAccess"
-import { PvpSwitchBar } from "./PvpSwitch"
+import { PVP_BAND, PVP_BAND_ROW, PVP_TABS_SLOT, setPvpTabsSlot, useTeamTrialsOpen } from "./pvpTabs"
 import { guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
 import { SupportTile, UmaTile } from "./PvpTiles"
 import { TeamBuilder } from "./TeamBuilder"
@@ -432,7 +435,6 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 
 	return (
 		<div ref={rootRef} className="w-full pb-8">
-			<PvpSwitchBar />
 			<ControlBand
 				ref={bandRef}
 				events={choices}
@@ -724,6 +726,17 @@ function optionLabel(event: RaceEvent): string {
  * the page scrolls, opaque so the page doesn't show through (the team asked,
  * the owner chose desktop only, 2026-11-25). On a phone it scrolls away
  * (hooks/usePvpStickyOffsets.ts).
+ *
+ * TWO LAYOUTS. A reader who can open Team Trials has the place's header over
+ * the band, and while the band is pinned and the header gone the page tabs
+ * show at its right end (owner, 2026-12-22; pvpTabs.ts). Their room is kept
+ * free at rest too, so from `md` this layout is tighter: under `lg` the toggle
+ * says "Past" (tinted while past events are listed), and under `xl` Previous
+ * and Next are arrows. The picker needs 23.5rem there to show the longest
+ * event's name and date, so where the row is short (the admin "+" at 768px)
+ * the arrows give way first. On a phone it is one row. Every control keeps its
+ * full words as its name. Anyone else gets no header and no tabs, and the
+ * band as it was before them.
  */
 function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
 	ref: Ref<HTMLDivElement>
@@ -738,6 +751,10 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 	/** Admin view: add a CM after the last one. Absent for everyone else. */
 	onAdd?: () => void
 }) {
+	const withTabs = useTeamTrialsOpen()
+	// A step button in the tighter layout: a square arrow under `xl`.
+	const step = withTabs ? "max-xl:w-10.5 max-xl:min-w-[1.875rem] max-xl:shrink-[99] max-xl:px-0" : "md:max-lg:min-w-0"
+	const stepWord = withTabs ? "max-xl:sr-only" : "md:max-lg:sr-only"
 	const upcoming = events.filter((candidate) => !hasEnded(candidate, now))
 	const past = events.filter((candidate) => hasEnded(candidate, now))
 	const option = (candidate: RaceEvent) => {
@@ -751,7 +768,7 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 	return (
 		// data-popup-top-bar: hover cards keep below this band while it is pinned,
 		// and it joins the navbar to the stuck course map under it (hoverPopup.tsx).
-		<div ref={ref} data-popup-top-bar="" className="border-y border-gray-700/60 bg-gray-950/40 md:sticky md:top-(--pvp-band-top,0px) md:z-30 md:bg-gray-950 md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
+		<div ref={ref} data-popup-top-bar="" className={`md:top-(--pvp-band-top,0px) ${withTabs ? PVP_BAND : "border-y border-gray-700/60 bg-gray-950/40 md:sticky md:z-30 md:bg-gray-950 md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]"}`}>
 			{/* From `md:`, three columns: the past toggle at the far left, under the
 			    site's logo, and Previous / the event / Next centred, the right column
 			    empty to balance them. The toggle sat right beside Previous for a
@@ -760,38 +777,44 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 			    The picker is 24rem, wide enough for the longest event's name and
 			    date. On a tablet (md to lg) that leaves no room for the buttons'
 			    words, so Previous and Next show their arrows alone and the toggle
-			    says "Show past"; each keeps its full words as its name.
-			    The PvP switch (Events, Team Trials) is NOT in this bar: it has
-			    one of its own above (PvpSwitchBar), because this one has no
-			    room to spare. */}
-			<div className="mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2">
+			    says "Show past"; each keeps its full words as its name. With the
+			    page tabs (above) the right column is theirs, and the row is
+			    PVP_BAND_ROW. */}
+			<div className={withTabs ? PVP_BAND_ROW : "mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2"}>
 				{hasPast && (
 					<button
 						type="button"
 						aria-label={showPast ? "Hide past events" : "Show past events"}
-						className={`${controlButtonClass} w-full md:col-start-1 md:w-auto md:justify-self-start`}
+						className={`${controlButtonClass} md:col-start-1 md:justify-self-start ${
+							withTabs
+								? `shrink-0 max-lg:px-2 ${showPast ? "max-lg:border-brand/55 max-lg:bg-brand/16" : ""}`
+								: "w-full md:w-auto"
+						}`}
 						onClick={onTogglePast}
 					>
-						<History className="h-4 w-4 text-brand" />
-						<span>
+						<History className={`h-4 w-4 text-brand ${withTabs ? "max-lg:hidden" : ""}`} />
+						{withTabs && <span className="lg:hidden">Past</span>}
+						<span className={withTabs ? "max-lg:hidden" : undefined}>
 							{showPast ? "Hide past" : "Show past"}
 							<span className="md:max-lg:hidden"> events</span>
 						</span>
 					</button>
 				)}
-				<div className="flex items-center justify-center gap-2 md:col-start-2">
+				<div className={`flex items-center justify-center gap-2 md:col-start-2 ${withTabs ? "min-w-0 max-md:flex-1 md:max-lg:gap-1" : ""}`}>
 					<button
 						type="button"
-						className={`${paginationButtonClass} md:max-lg:min-w-0`}
+						className={`${paginationButtonClass} ${step}`}
 						disabled={index <= 0}
 						onClick={() => onSelect(events[index - 1])}
 					>
 						<ChevronLeft className="h-4 w-4" />
-						<span className="md:max-lg:sr-only">Previous</span>
+						<span className={stepWord}>Previous</span>
 					</button>
 					<select
 						aria-label="Event"
-						className={`${categorySelectClass} min-w-0 max-w-[24rem] flex-1 md:w-[24rem] md:flex-none`}
+						className={`${categorySelectClass} flex-1 md:w-[24rem] ${
+							withTabs ? "min-w-0 max-lg:px-2 md:flex-initial" : "min-w-0 max-w-[24rem] md:flex-none"
+						}`}
 						value={event ? formatPvpEvent(refForRaceEvent(event)) : ""}
 						onChange={(change) =>
 							onSelect(events.find((candidate) => formatPvpEvent(refForRaceEvent(candidate)) === change.target.value))
@@ -802,11 +825,11 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 					</select>
 					<button
 						type="button"
-						className={`${paginationButtonClass} md:max-lg:min-w-0`}
+						className={`${paginationButtonClass} ${step}`}
 						disabled={index < 0 || index >= events.length - 1}
 						onClick={() => onSelect(events[index + 1])}
 					>
-						<span className="md:max-lg:sr-only">Next</span>
+						<span className={stepWord}>Next</span>
 						<ChevronRight className="h-4 w-4" />
 					</button>
 					{onAdd && (
@@ -815,13 +838,14 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 							data-admin-chrome=""
 							aria-label="Add a Champions Meeting"
 							title="Add a Champions Meeting (the League of Heroes add is under Add in the admin bar)"
-							className={`${paginationButtonClass} border-admin/60 text-admin`}
+							className={`${paginationButtonClass} ${withTabs ? step : ""} border-admin/60 text-admin`}
 							onClick={onAdd}
 						>
 							<Plus className="h-4 w-4" />
 						</button>
 					)}
 				</div>
+				{withTabs && <div ref={setPvpTabsSlot} data-screen-tabs-slot="" className={PVP_TABS_SLOT} />}
 			</div>
 		</div>
 	)
