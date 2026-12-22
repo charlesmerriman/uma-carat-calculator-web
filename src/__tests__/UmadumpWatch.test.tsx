@@ -1,14 +1,17 @@
+import { Profiler } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { clearAuthToken, setAuthToken } from "../services/authToken"
 import { trainedUmaKeys } from "../services/trainedUmaQueries"
 import { trialsMatchMemory } from "../services/trialsMatchStore"
 import { UmadumpWatchProvider } from "../services/umadumpWatch/UmadumpWatchProvider"
+import { useWatchStatus, type ReaderStatus } from "../services/umadumpWatch/watchStatus"
 import { useUmadumpWatch } from "../services/umadumpWatch/watchStore"
 import type { StoredMatch, TrialsMatchPost } from "../types/teamTrials"
 import fixture from "./fixtures/teamTrialsMatch.json"
@@ -34,10 +37,17 @@ vi.mock("idb-keyval", () => ({
 	get: vi.fn(async (key: string) => idb.get(key)),
 	set: vi.fn(async (key: string, value: unknown) => void idb.set(key, value)),
 	del: vi.fn(async (key: string) => void idb.delete(key)),
+	update: vi.fn(async (key: string, change: (kept: unknown) => unknown) => void idb.set(key, change(idb.get(key)))),
 }))
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 vi.mock("../services/CalculatorContext", () => ({
-	useCalculatorData: () => ({ userStatsData: { team_trials_rank: 7 }, teamTrialsRankData: [{ id: 7, name: "Class 6", income_amount: 0 }] }),
+	useCalculatorData: () => ({
+		userStatsData: { team_trials_rank: 7 },
+		teamTrialsRankData: [{ id: 7, name: "Class 6", income_amount: 0 }],
+		// No Champions Meeting on: CM Runs' reader has nothing to do here (CmRunsWatch.test.tsx).
+		championsMeetingData: [],
+		calculationConstants: DEFAULT_CONSTANTS,
+	}),
 }))
 // The chunk's one door: whether it was asked for.
 const load = vi.hoisted(() => vi.fn())
@@ -89,7 +99,14 @@ function Button() {
 	return (
 		<p>
 			<span data-testid="state">{watch.state}</span>
-			<button type="button" onClick={watch.start}>start</button>
+			<span data-testid="on">{Object.entries(watch.readers).flatMap(([key, on]) => (on ? [key] : [])).join(" ")}</span>
+			<span data-testid="status">{JSON.stringify(useWatchStatus().readers.teamTrials ?? null)}</span>
+			<button type="button" onClick={() => watch.switchReader("teamTrials", false)}>trials off</button>
+			<button type="button" onClick={() => watch.switchReader("teamTrials", true)}>trials on</button>
+			<button type="button" onClick={() => watch.switchReader("cmRuns", true)}>runs on</button>
+			<span data-testid="options">{JSON.stringify(watch.options)}</span>
+			<button type="button" onClick={() => watch.setOption("teamTrials", "askFirst", false)}>option off</button>
+			<button type="button" onClick={() => watch.start(["teamTrials"])}>start</button>
 			<button type="button" onClick={watch.stop}>stop</button>
 			<button type="button" onClick={() => client.setQueryData(trainedUmaKeys.all, VETERANS)}>import</button>
 		</p>
@@ -113,6 +130,8 @@ function tree(who: Who, inApp = true) {
 const ME: Who = { username: OWNER, early_access: true }
 
 const state = () => screen.getByTestId("state").textContent
+const on = () => screen.getByTestId("on").textContent
+const status = () => JSON.parse(screen.getByTestId("status").textContent ?? "null") as ReaderStatus | null
 const look = () => fireEvent(document, new Event("visibilitychange"))
 /** Long enough for a look that should find nothing to have finished. */
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 150)))
@@ -154,7 +173,7 @@ describe("saving with no Team Trials page open", () => {
 		})
 		expect(posts[1].map((match) => match.counted)).toEqual([false])
 		await waitFor(() => expect(trialsMatchMemory(OWNER).match?.playedAt).toBe(new Date(2026, 11, 12, 10).getTime()))
-		expect(toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/^New match saved: [\d,]+ points\.$/))
+		expect(toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/^Team Trials match saved: [\d,]+ points\.$/))
 		// The planner's catalogue isn't needed to store a match, so it isn't asked for.
 		expect(fetching.mock.calls.map(([url]) => url).filter((url) => url.includes("catalogue"))).toEqual([])
 	})
@@ -186,7 +205,6 @@ describe("who it runs for, and what everyone else pays", () => {
 
 	it.each([
 		["a guest", null],
-		["an account without early access", { username: OWNER, early_access: false }],
 		["another account on this browser", { username: "somebody_else", early_access: true }],
 	])("doesn't watch for %s, and leaves the folder kept", async (_name, who) => {
 		keep(fakeFolder([matchFile(LATER)]))
@@ -196,6 +214,15 @@ describe("who it runs for, and what everyone else pays", () => {
 		expect(load).not.toHaveBeenCalled()
 		expect(fetching).not.toHaveBeenCalled()
 		expect(idb.has(WATCH_KEY)).toBe(true)
+	})
+
+	it("doesn't run Team Trials for an account that lost early access, and keeps the folder", async () => {
+		keep(fakeFolder([matchFile(LATER)]))
+		render(tree({ username: OWNER, early_access: false }))
+		await settle()
+		expect(state()).toBe("watching")
+		expect(load).not.toHaveBeenCalled()
+		expect(fetching).not.toHaveBeenCalled()
 	})
 
 	it("doesn't run a reader that is switched off", async () => {
@@ -255,30 +282,144 @@ describe("the two old folders", () => {
 		expect([...idb.keys()]).toEqual([TRIALS_KEY])
 	})
 
-	it("never starts from CM Runs' folder, until the button is pressed", async () => {
-		const folder = fakeFolder([matchFile(LATER)])
+	it("moves CM Runs' folder over, with only CM Runs on", async () => {
+		const folder = fakeFolder([matchFile(LATER)], undefined, [])
 		idb.set(RUNS_KEY, folder)
+		render(tree(ME))
+		await waitFor(() => expect(state()).toBe("watching"))
+		expect(on()).toBe("cmRuns")
+		expect(idb.get(WATCH_KEY)).toEqual({ owner: OWNER, folder, readers: { cmRuns: true } })
+		expect([...idb.keys()]).toEqual([WATCH_KEY])
+		await settle()
+		// The folder holds a match too, but Team Trials was never asked for.
+		expect(posts).toHaveLength(0)
+	})
+
+	it("takes both, on the folder that holds both kinds of file", async () => {
+		const runs = fakeFolder([matchFile(LATER)], undefined, [])
+		idb.set(RUNS_KEY, runs)
+		idb.set(TRIALS_KEY, fakeFolder([]))
+		render(tree(ME))
+		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
+		expect(idb.get(WATCH_KEY)).toEqual({ owner: OWNER, folder: runs, readers: { teamTrials: true, cmRuns: true } })
+		expect([...idb.keys()]).toEqual([WATCH_KEY])
+	})
+
+	it("keeps the record's folder when CM Runs' own holds only races", async () => {
+		const folder = fakeFolder([])
+		keep(folder)
+		idb.set(RUNS_KEY, fakeFolder(null, undefined, []))
+		render(tree(ME))
+		await waitFor(() => expect(on()).toBe("teamTrials cmRuns"))
+		expect(idb.get(WATCH_KEY)).toMatchObject({ folder })
+		expect(idb.has(RUNS_KEY)).toBe(false)
+	})
+
+	it("leaves CM Runs' folder for later while another account's record is here", async () => {
+		keep(fakeFolder([]), { owner: "somebody_else" })
+		idb.set(RUNS_KEY, fakeFolder([]))
 		render(tree(ME))
 		await settle()
 		expect(state()).toBe("off")
-		expect(fetching).not.toHaveBeenCalled()
-		expect([...idb.keys()]).toEqual([RUNS_KEY])
-		// Pressed: the granted folder is taken, with no second picker.
-		fireEvent.click(screen.getByRole("button", { name: "start" }))
-		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
-		expect((window as unknown as { showDirectoryPicker: unknown }).showDirectoryPicker).not.toHaveBeenCalled()
-		// Stop forgets the shared folder only.
-		fireEvent.click(screen.getByRole("button", { name: "stop" }))
-		await waitFor(() => expect([...idb.keys()]).toEqual([RUNS_KEY]))
+		expect(idb.get(WATCH_KEY)).toMatchObject({ owner: "somebody_else" })
+		expect(idb.has(RUNS_KEY)).toBe(true)
+	})
+})
+
+describe("the switches", () => {
+	it("keeps a reader the record says nothing of off", async () => {
+		keep(fakeFolder([], undefined, []))
+		render(tree(ME))
+		await waitFor(() => expect(state()).toBe("watching"))
+		expect(on()).toBe("teamTrials")
 	})
 
-	it("leaves CM Runs' folder where it is when both are kept", async () => {
-		const runs = fakeFolder([])
-		idb.set(RUNS_KEY, runs)
-		idb.set(TRIALS_KEY, fakeFolder([matchFile(LATER)]))
+	it("stops a reader switched off, keeps it in the record, and reads what is there when it is on again", async () => {
+		const files = [matchFile(FIRST)]
+		keep(fakeFolder(files))
 		render(tree(ME))
 		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
-		expect(idb.get(RUNS_KEY)).toBe(runs)
+		fireEvent.click(screen.getByRole("button", { name: "trials off" }))
+		await waitFor(() => expect(idb.get(WATCH_KEY)).toMatchObject({ readers: { teamTrials: false } }))
+		files.push(matchFile(LATER))
+		look()
+		await settle()
+		expect(posts).toHaveLength(1)
+		fireEvent.click(screen.getByRole("button", { name: "trials on" }))
+		await waitFor(() => {
+			look()
+			expect(posts).toHaveLength(2)
+		}, { timeout: 5000 })
+	})
+
+	it("obeys a switch from another tab, and keeps both when each tab flips one", async () => {
+		const other = new BroadcastChannel("uma-umadump-watch")
+		try {
+			const files = [matchFile(FIRST)]
+			const folder = fakeFolder(files, undefined, [])
+			keep(folder)
+			render(tree(ME))
+			await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
+			// The other tab's flip, written but not heard of here yet; this tab flips the other switch.
+			idb.set(WATCH_KEY, { owner: OWNER, folder, readers: { teamTrials: false } })
+			fireEvent.click(screen.getByRole("button", { name: "runs on" }))
+			await waitFor(() => expect(idb.get(WATCH_KEY)).toMatchObject({ readers: { teamTrials: false, cmRuns: true } }))
+			other.postMessage({ kind: "changed" })
+			await waitFor(() => expect(on()).toBe("cmRuns"))
+			files.push(matchFile(LATER))
+			look()
+			await settle()
+			expect(posts).toHaveLength(1)
+		} finally {
+			other.close()
+		}
+	})
+})
+
+describe("what it costs the page", () => {
+	it("renders nothing at all on a look that finds nothing new", async () => {
+		keep(fakeFolder([matchFile(FIRST)], undefined, []), { readers: { teamTrials: true, cmRuns: true } })
+		const onRender = vi.fn()
+		render(<Profiler id="app" onRender={onRender}>{tree(ME)}</Profiler>)
+		await waitFor(() => expect(status()?.last).toBeTruthy(), { timeout: 5000 })
+		await settle()
+		onRender.mockClear()
+		const listed = vi.mocked(fetching).mock.calls.length
+		for (let times = 0; times < 3; times++) {
+			look()
+			await settle()
+		}
+		expect(onRender).not.toHaveBeenCalled()
+		expect(fetching).toHaveBeenCalledTimes(listed)
+	})
+})
+
+describe("a reader's own option", () => {
+	it("is kept beside the switches, follows another tab, and starts nothing over", async () => {
+		const other = new BroadcastChannel("uma-umadump-watch")
+		const options = () => JSON.parse(screen.getByTestId("options").textContent ?? "") as unknown
+		try {
+			const folder = fakeFolder([matchFile(FIRST)])
+			keep(folder)
+			render(tree(ME))
+			await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
+			await waitFor(() => expect(status()?.last).toBeTruthy())
+			// Never stored: the reader decides.
+			expect(options()).toEqual({})
+			fireEvent.click(screen.getByRole("button", { name: "option off" }))
+			expect(options()).toEqual({ teamTrials: { askFirst: false } })
+			await waitFor(() => expect(idb.get(WATCH_KEY)).toEqual({ owner: OWNER, folder, readers: { teamTrials: true }, options: { teamTrials: { askFirst: false } } }))
+			keep(folder, { options: { teamTrials: { askFirst: true } } })
+			other.postMessage({ kind: "changed" })
+			await waitFor(() => expect(options()).toEqual({ teamTrials: { askFirst: true } }))
+			// What was saved is still said, and nothing was read again.
+			expect(status()?.last).toBeTruthy()
+			look()
+			await settle()
+			expect(posts).toHaveLength(1)
+		} finally {
+			other.close()
+		}
 	})
 })
 
@@ -370,6 +511,42 @@ describe("two tabs", () => {
 			idb.delete(WATCH_KEY)
 			other.postMessage({ kind: "changed" })
 			await waitFor(() => expect(state()).toBe("off"))
+		} finally {
+			other.close()
+		}
+	})
+	it("tells the other tabs what it saved, and whoever asks", async () => {
+		const other = new BroadcastChannel("uma-umadump-watch")
+		const heard: Array<{ kind: string; status?: { readers: { teamTrials?: ReaderStatus } } }> = []
+		other.onmessage = (message) => heard.push(message.data as (typeof heard)[number])
+		try {
+			keep(fakeFolder([matchFile(FIRST)]))
+			render(tree(ME))
+			await waitFor(() => expect(status()?.last?.text).toMatch(/^[\d,]+ points$/), { timeout: 5000 })
+			const last = () => heard.filter((message) => message.kind === "status").at(-1)?.status?.readers.teamTrials?.last
+			await waitFor(() => expect(last()).toEqual(status()?.last))
+			heard.length = 0
+			other.postMessage({ kind: "ask" })
+			await waitFor(() => expect(last()).toEqual(status()?.last))
+		} finally {
+			other.close()
+		}
+	})
+
+	it("draws what the working tab says, only about this account, and keeps it when it takes over", async () => {
+		const locks = lockedElsewhere()
+		const other = new BroadcastChannel("uma-umadump-watch")
+		const said: ReaderStatus = { missing: false, last: { text: "12,345 points", at: 5 }, waiting: null, failing: "Down." }
+		try {
+			keep(fakeFolder([]))
+			render(tree(ME))
+			await waitFor(() => expect(load).toHaveBeenCalled())
+			other.postMessage({ kind: "status", owner: "somebody_else", status: { readers: { teamTrials: { ...said, last: { text: "theirs", at: 1 } } } } })
+			other.postMessage({ kind: "status", owner: OWNER, status: { readers: { teamTrials: said } } })
+			await waitFor(() => expect(status()).toEqual(said))
+			act(() => locks.free())
+			// What it saved is still so; whether a save fails is this tab's to find out.
+			await waitFor(() => expect(status()).toEqual({ ...said, failing: null }))
 		} finally {
 			other.close()
 		}

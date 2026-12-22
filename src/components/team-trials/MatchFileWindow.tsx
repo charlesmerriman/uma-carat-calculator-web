@@ -14,8 +14,8 @@
  * (TrialsPlanner `applyMatch`), so the Collection's import can do the first
  * without this window.
  *
- * With a folder already picked (the one the site watches, else CM Runs';
- * services/replayFolder.ts) the newest match in its `team_stadium` folder is
+ * With a folder already picked (the one the site watches,
+ * services/umadumpWatch/) the newest match in its `team_stadium` folder is
  * one press away, no second picker, and so is every match newer than the
  * newest the account stored.
  *
@@ -31,7 +31,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react"
 import { Check, FileUp, FolderOpen, FolderSync } from "lucide-react"
-import { canWatchFolder, folderPermission, listReplayFiles, savedFolder, teamStadiumFolderOf, type DirectoryHandle } from "../../services/replayFolder"
+import { canWatchFolder, folderPermission, listReplayFiles, teamStadiumFolderOf, type DirectoryHandle } from "../../services/replayFolder"
 import { watchSnapshot } from "../../services/umadumpWatch/watchStore"
 import type { StoredMatch, TeamTrialsRules, TrialsWeeksPayload } from "../../types/teamTrials"
 import { formatDate } from "../../utils/dateFormat"
@@ -110,7 +110,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 	// follows whether the match is saved already: the stored list can land
 	// after the file is read.
 	const [ticks, setTicks] = useState<{ lineup: boolean; log: boolean | null; review: boolean }>({ lineup: true, log: null, review: true })
-	// The folder the site watches (services/umadumpWatch/), else the one picked for CM Runs, when this browser kept its permission.
+	// The folder the site watches (services/umadumpWatch/), when this browser kept its permission.
 	const [folder, setFolder] = useState<DirectoryHandle | null>(null)
 	const inputId = useId()
 
@@ -122,15 +122,11 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 
 	useEffect(() => {
 		let live = true
-		if (!canWatchFolder()) return
-		void (async () => {
-			for (const saved of [watchSnapshot().folder, await savedFolder()]) {
-				if (saved && (await folderPermission(saved)) === "granted") {
-					if (live) setFolder(saved)
-					return
-				}
-			}
-		})()
+		const { folder: watched } = watchSnapshot()
+		if (!canWatchFolder() || !watched) return
+		void folderPermission(watched).then((permission) => {
+			if (live && permission === "granted") setFolder(watched)
+		})
 		return () => {
 			live = false
 		}

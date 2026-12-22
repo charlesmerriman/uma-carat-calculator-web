@@ -289,7 +289,7 @@ describe("PvpGuidePage", () => {
 		renderPage("/app/pvp?event=cm-11&view=team")
 		expect(screen.getByTestId("team-builder")).toHaveTextContent("cm-11")
 		fireEvent.click(screen.getByRole("tab", { name: "CM Runs" }))
-		expect(screen.getByTestId("runs-view")).toHaveTextContent("cm-11")
+		expect(await screen.findByTestId("runs-view")).toHaveTextContent("cm-11")
 		fireEvent.click(screen.getByRole("tab", { name: "Gallery" }))
 		expect(await screen.findByTestId("gallery-view")).toBeInTheDocument()
 		expect(screen.queryByRole("heading", { name: CARD })).not.toBeInTheDocument()

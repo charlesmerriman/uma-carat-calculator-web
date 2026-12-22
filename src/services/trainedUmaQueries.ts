@@ -42,17 +42,19 @@ async function readVeteran(response: Response, fallback: string): Promise<Traine
 	return (await response.json()) as TrainedUma
 }
 
+/** Every veteran as a query: useTrainedUmas', and the umadump watch's outside a component. */
+export const trainedUmasQuery = {
+	queryKey: trainedUmaKeys.all,
+	queryFn: async (): Promise<TrainedUma[]> => {
+		const response = await trainedUmasFetch()
+		if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your veterans didn't load."))
+		return (await response.json()) as TrainedUma[]
+	},
+}
+
 /** Every veteran, newest first. Only asks while `enabled` (signed in). */
 export function useTrainedUmas(enabled: boolean) {
-	return useQuery({
-		queryKey: trainedUmaKeys.all,
-		enabled,
-		queryFn: async (): Promise<TrainedUma[]> => {
-			const response = await trainedUmasFetch()
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your veterans didn't load."))
-			return (await response.json()) as TrainedUma[]
-		},
-	})
+	return useQuery({ ...trainedUmasQuery, enabled })
 }
 
 /**

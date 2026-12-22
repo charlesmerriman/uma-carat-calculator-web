@@ -44,6 +44,7 @@ import {
 	type OwnedUmaItem,
 	type RosterFileResult,
 } from "../../utils/gameImport/umadumpRoster"
+import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { isTeamTrialsMatch, matchFileTime } from "../../utils/gameImport/umadumpTeamTrials"
 import { matchPlayedText } from "../../utils/teamTrialsMatch"
 import { statLine } from "../../utils/trainedUmas"
@@ -51,9 +52,6 @@ import type { TrainedUma } from "../../types/trainedUma"
 import { useTeamTrialsOpen } from "../pvp/pvpTabs"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
-
-/** Where umadump is published: a community tool the site does not make. */
-const UMADUMP_URL = "https://github.com/Werseter/umadump"
 
 interface ReadVeterans {
 	veterans: ImportedVeteran[]
