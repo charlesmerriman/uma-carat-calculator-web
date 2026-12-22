@@ -409,7 +409,8 @@ describe("adding her", () => {
 		await lookUp("123456789")
 		fireEvent.click(await screen.findByRole("button", { name: "Add to Collection" }))
 		await screen.findByRole("heading", { level: 2, name: "Oguri Cap" })
-		expect(screen.getByTestId("address")).toHaveTextContent("/app/collection?veteran=88")
+		// Side by side, the only veteran shows before the address names her.
+		await waitFor(() => expect(screen.getByTestId("address")).toHaveTextContent("/app/collection?veteran=88"))
 	})
 
 	it("opens the one already held, and saves nothing", async () => {
