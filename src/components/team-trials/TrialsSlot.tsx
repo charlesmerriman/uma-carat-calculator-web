@@ -56,7 +56,7 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, chang
 			<li>
 				<button type="button" className="g-slot" aria-label={`${race.label} slot ${index + 1}, empty`} onClick={onOpen}>
 					<EmptyPortrait ace={index === 0} />
-					<span className="g-name">Add a veteran</span>
+					<span className="g-name">Add an uma</span>
 					<span className="g-figrow" />
 					<span className="g-apts" />
 				</button>

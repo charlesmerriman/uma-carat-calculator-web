@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -19,6 +19,9 @@ import { resetVeteranBatchForTests } from "../services/veteranBatch"
  * the lineup's edits have their own unit tests (teamTrialsRating.test.ts,
  * teamTrialsLineup.test.ts); the routes are the API's tests.
  */
+
+// The toasts are read for their Undo; nothing here draws a Toaster.
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }) }))
 
 const UMAS = [
 	makeUma(1, { name: "Oguri Cap", game_id: 100101 }),
@@ -397,7 +400,7 @@ describe("the picker", () => {
 		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null], long: [newSlot(2, "end", 12), null, null] })
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Long slot 1: Gold Ship, End" }))
-		fireEvent.click(within(screen.getByRole("region", { name: "Long · Slot 1 · Ace" })).getByRole("button", { name: "Change veteran" }))
+		fireEvent.click(within(screen.getByRole("region", { name: "Long · Slot 1 · Ace" })).getByRole("button", { name: "Change uma" }))
 		const picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
 		expect(within(picker).getByText("In Mile now")).toBeInTheDocument()
 		fireEvent.click(within(picker).getByRole("button", { name: /Oguri Cap/ }))
@@ -526,7 +529,7 @@ describe("a race's page", () => {
 		expect(at()).toBe("?race=mile")
 		// The race's places side by side, the Ace first.
 		expect(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("heading", { name: "Gold Ship" })).toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "Mile · Slot 3" })).getByRole("button", { name: "Add a veteran" })).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 3" })).getByRole("button", { name: "Add an uma" })).toBeInTheDocument()
 		const column = () => screen.getByRole("region", { name: "Mile · Slot 2" })
 		expect(within(column()).getByText("Team Rank").parentElement).toHaveTextContent("10,000")
 		// End G counts 70%.
@@ -536,7 +539,7 @@ describe("a race's page", () => {
 		const ace = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
 		expect(within(ace).getByRole("heading", { name: "Oguri Cap" })).toBeInTheDocument()
 		fireEvent.click(within(ace).getByRole("button", { name: "Remove" }))
-		expect(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Add a veteran" })).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Add an uma" })).toBeInTheDocument()
 		// The board has every change.
 		fireEvent.click(screen.getByRole("button", { name: "Board" }))
 		expect(at()).toBe("board")
@@ -748,7 +751,7 @@ describe("comparing two veterans", () => {
 		saved = lineup({ long: [newSlot(1, "pace", 11), null, null] })
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Long slot 1: Oguri Cap, Pace" }))
-		fireEvent.click(within(screen.getByRole("region", { name: "Long · Slot 1 · Ace" })).getByRole("button", { name: "Change veteran" }))
+		fireEvent.click(within(screen.getByRole("region", { name: "Long · Slot 1 · Ace" })).getByRole("button", { name: "Change uma" }))
 		const picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
 		// One button: Gold Ship's. Oguri Cap is not compared with herself.
 		const compare = within(picker).getAllByRole("button", { name: "Compare with Oguri Cap" })
@@ -1677,6 +1680,70 @@ describe("planned runners", () => {
 		expect(within(window).queryByText("None in your Collection")).not.toBeInTheDocument()
 	})
 
+	/** Smart Falcon planned for the Mile too, and the toast's Undo, pressed. */
+	const falcon: TrialsPlannedRunner = { ...goldShip, key: "plan-falcon", uma: 3, order: 1 }
+	const undo = () => {
+		const [, options] = vi.mocked(toast).mock.calls.at(-1) as unknown as [string, { action: { label: string; onClick: () => void } }]
+		expect(options.action.label).toBe("Undo")
+		act(() => options.action.onClick())
+	}
+
+	it("puts a bench plan in the slot pressed, and Undo gives the lineup back", async () => {
+		veterans = [makeVeteran(11, 1, { rank_score: 15000 })]
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip, falcon] }
+		show("/app/team-trials?race=mile")
+		fireEvent.click(within(await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })).getByRole("button", { name: "Put in a slot" }))
+		const window = screen.getByRole("dialog", { name: "Gold Ship · Put in a slot" })
+		// Each place says who is there now.
+		const places = within(window).getAllByRole("listitem")
+		expect(places).toHaveLength(3)
+		expect(places[0]).toHaveTextContent("Slot 1Oguri Cap15,000")
+		expect(within(places[0]).getByAltText("ACE")).toBeInTheDocument()
+		expect(places[1]).toHaveTextContent("Slot 2Empty")
+		// One press: she takes the Ace's place, and the veteran leaves the lineup.
+		fireEvent.click(within(places[0]).getByRole("button"))
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		const ace = () => screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
+		expect(within(ace()).getByRole("heading", { name: "Gold Ship" })).toBeInTheDocument()
+		// On a phone her tab follows her.
+		expect(screen.getByRole("tab", { name: "Gold Ship" })).toHaveAttribute("aria-selected", "true")
+		expect(screen.queryByRole("region", { name: "Gold Ship, planned for Mile" })).not.toBeInTheDocument()
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0]).toMatchObject({ kind: "current", races: { mile: [planSlot(goldShip), null, null] } })
+		expect(planPuts).toHaveLength(0)
+
+		// A plan put over a plan: the first is back on the bench by herself.
+		fireEvent.click(within(screen.getByRole("region", { name: "Smart Falcon, planned for Mile" })).getByRole("button", { name: "Put in a slot" }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Smart Falcon · Put in a slot" })).getByRole("button", { name: /Slot 1/ }))
+		expect(within(ace()).getByRole("heading", { name: "Smart Falcon" })).toBeInTheDocument()
+		expect(screen.getByRole("region", { name: "Gold Ship, planned for Mile" })).toBeInTheDocument()
+		undo()
+		expect(within(ace()).getByRole("heading", { name: "Gold Ship" })).toBeInTheDocument()
+		expect(screen.getByRole("region", { name: "Smart Falcon, planned for Mile" })).toBeInTheDocument()
+	})
+
+	it("puts her on the Goal alone when the Goal shows, and Undo leaves a Goal that held nothing empty", async () => {
+		veterans = [makeVeteran(11, 1)]
+		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(screen.getByRole("region", { name: "Gold Ship, planned for Mile" })).getByRole("button", { name: "Put in a slot" }))
+		fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Slot 2/ }))
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0]).toMatchObject({ kind: "goal", races: { mile: [newSlot(1, "pace", 11), planSlot(goldShip), null] } })
+		undo()
+		await waitFor(() => expect(puts).toHaveLength(2), { timeout: 4000 })
+		expect(puts[1]).toEqual({ kind: "goal", races: emptyRaces() })
+	})
+
+	it("offers only the slots the account's class fields", async () => {
+		account.className = "Class 2"
+		saved = { ...lineup({}), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		fireEvent.click(within(await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })).getByRole("button", { name: "Put in a slot" }))
+		expect(within(screen.getByRole("dialog")).getAllByRole("listitem")).toHaveLength(2)
+	})
+
 	it("deletes a plan no lineup holds after a second press in her column", async () => {
 		const falcon = { ...goldShip, key: "plan-falcon", uma: 3, order: 1 }
 		veterans = [makeVeteran(11, 1)]
@@ -1690,7 +1757,7 @@ describe("planned runners", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
 		const free = screen.getByRole("region", { name: "Smart Falcon, planned for Mile" })
 		fireEvent.click(within(free).getByRole("button", { name: "Delete" }))
-		// Asked in her foot, no window: nothing else changes.
+		// Asked where the button was, no window: nothing else changes.
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 		fireEvent.click(within(free).getByRole("button", { name: "Yes, delete" }))
 		expect(screen.queryByRole("region", { name: "Smart Falcon, planned for Mile" })).not.toBeInTheDocument()
