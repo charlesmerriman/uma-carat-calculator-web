@@ -184,6 +184,35 @@ afterEach(() => {
 	toastSuccess.mockReset()
 })
 
+// The picture itself is RunsPicture.test.tsx's.
+describe("Share picture", () => {
+	const button = () => screen.queryByRole("button", { name: "Share picture" })
+
+	it("shows once a day's race is logged, never for a lineup or a skip alone", async () => {
+		runs.list = [logged(1, []), logged(2, [], { runners: [], skipped: true })]
+		const { unmount } = show()
+		expect(await screen.findByRole("tab", { name: /Day 1/ })).toBeTruthy()
+		expect(button()).toBeNull()
+		unmount()
+		runs.list = [logged(1, [{ race: 1, winner: null }])]
+		show()
+		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
+	})
+
+	it("shows for the Finals alone", async () => {
+		runs.list = [logged(1, [{ race: 1, winner: 0 }], { stage: "final", day: null, ticket: null, placement: 1 })]
+		show()
+		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
+	})
+
+	it("is not on a League of Heroes, which is scored by points", async () => {
+		runs.list = [logged(1, RACES_DONE, { kind: "loh" })]
+		show(LOH)
+		expect(await screen.findByRole("tab", { name: /Tickets\s*26-30/ })).toBeTruthy()
+		expect(button()).toBeNull()
+	})
+})
+
 describe("who can log runs", () => {
 	it("asks a guest to sign in and fetches nothing", () => {
 		session.signedIn = false

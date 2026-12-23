@@ -20,9 +20,10 @@ const REDRAW_DELAY_MS = 250
 /**
  * "Share picture": a button, and a panel with the caller's options and Copy,
  * Share and Download, each shown only where the browser can do it. The pull
- * plan (SharePlanButton) and a PvP team (ShareTeamButton) each wrap it with
- * their own picture and options (notes/share-plan-image-plan.md,
- * notes/team-picture-plan.md).
+ * plan (SharePlanButton), a PvP team (ShareTeamButton), a Team Trials lineup
+ * (ShareLineupButton), the Selectors page (ShareSelectorsButton) and a CM's
+ * results (ShareRunsButton) each wrap it with their own picture and options
+ * (notes/share-plan-image-plan.md, notes/team-picture-plan.md).
  *
  * The picture is made when the panel OPENS (and again when `optionsKey`
  * changes), not when an action is clicked. Safari lets a page write to the
