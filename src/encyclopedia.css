@@ -755,9 +755,12 @@
 	.pick-sort select {
 		max-width: 100%;
 	}
+	/* On a phone the menu is 16px (the end of this file) and its button only an
+	   arrow, 185px the two of them: they fit beside "Owned only" and go to a line
+	   of their own after "Recommended only", never one without the other. */
 	@media (max-width: 479px) {
 		.pick-sort {
-			flex-basis: 10rem;
+			flex-basis: 12rem;
 		}
 	}
 	.pick-bar .enc-match {
@@ -3890,5 +3893,15 @@
 		.enc-skills--plates a.enc-skill:focus-visible {
 			transform: none;
 		}
+	}
+}
+
+/* iPhone Safari zooms the page in on a field or menu whose text is under 16px, and leaves it
+   there. So on a phone the filters' menus and the lists' search are 16px, as every other field
+   is (pvp.css, .pvp-field, which says why it is done this way and not in the viewport tag). */
+@media (max-width: 767px) {
+	.enc-grade select,
+	.enc-search input {
+		font-size: 16px;
 	}
 }
