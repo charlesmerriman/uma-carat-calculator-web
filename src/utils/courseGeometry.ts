@@ -54,6 +54,15 @@ export interface CourseSpan {
 	image?: string | null
 }
 
+/**
+ * A span that is one spot, not a stretch: drawn as a mark (the strip, the
+ * track). A skill that fires at its first metre or not at all, a point the game
+ * picks, or a chained skill that can only land on one metre.
+ */
+export function isMark(span: Pick<CourseSpan, "start" | "end" | "kind">): boolean {
+	return span.kind === "point" || span.start === span.end
+}
+
 export type MarkerKind = "spurt-start" | "position-keep-end" | "midpoint" | "heal-check"
 export interface CourseMarker {
 	at: number

@@ -31,6 +31,7 @@ import {
 	cumulativeTurn,
 	finalStraight,
 	formatMetres,
+	isMark,
 	metreToFraction,
 	phaseStarts,
 	pointAtMetre,
@@ -528,31 +529,59 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// unreadable; the legend under the track names them); one per skill per
 	// group. A span with no icon keeps a name chip.
 	const named = new Set<string>()
-	const icons: { key: string; span: CourseSpan & { key?: string }; x: number; y: number; colour: string }[] = []
-	// Several skills often start at one metre (the late-race start): an icon
-	// that would sit on another slides forward along its own arc until clear.
+	const icons: { key: string; span: CourseSpan & { key?: string }; x: number; y: number; colour: string; mark: boolean }[] = []
 	const iconR = track * 0.48
+	// The icon of a skill that fires at one spot IS its mark (no arc runs on
+	// from it), so it is a little bigger.
+	const markR = track * 0.6
+	// How far apart two marks' middles sit, and that along the race in metres.
+	const markGap = markR * 2.4
+	const markGapMetres = markGap * metresPerUnit
+	const arcs: typeof layerSpans = []
+	const spots: { metre: number; spans: typeof layerSpans }[] = []
 	for (const span of layerSpans) {
 		if (!span.label || named.has(`${span.group}:${span.label}`)) continue
 		named.add(`${span.group}:${span.label}`)
+		if (!span.image) {
+			const { n } = frameAt(shape, span.start, distance)
+			const [x, y] = P(span.start)
+			const offset = laneOffset(laneOf(span))
+			allCallouts.push({ key: `layer-${span.group ?? "lit"}-${span.label}`, at: span.start, point: [x + n[0] * offset, y + n[1] * offset], label: span.label, tone: "layer", colour: span.colour ?? LIT })
+		} else if (!isMark(span)) {
+			arcs.push(span)
+		} else {
+			const spot = spots.find((other) => Math.abs(other.metre - span.start) < markGapMetres)
+			if (spot) spot.spans.push(span)
+			else spots.push({ metre: span.start, spans: [span] })
+		}
+	}
+	const addIcon = (span: (typeof layerSpans)[number], metre: number, offset: number) => {
+		const { n } = frameAt(shape, metre, distance)
+		const [x, y] = P(metre)
+		icons.push({ key: `icon-${span.group ?? "lit"}-${span.label}`, span, x: x + n[0] * offset, y: y + n[1] * offset, colour: span.colour ?? LIT, mark: isMark(span) })
+	}
+	// Marks on one spot sit side by side ACROSS the track, so both are at their
+	// metre (a spot has no arc to slide along). Two is what fits before the next
+	// lap's ring; more than two (a team of veterans) queue up behind, onward.
+	for (const { spans } of spots) {
+		spans.forEach((span, index) => {
+			const paired = index % 2 === 1 || index + 1 < spans.length
+			const across = paired ? (index % 2 === 0 ? -0.5 : 0.5) * markGap * outside : 0
+			addIcon(span, Math.min(distance, span.start + Math.floor(index / 2) * markGapMetres), across)
+		})
+	}
+	// Several skills often start at one metre (the late-race start): an icon
+	// that would sit on another slides forward along its own arc until clear.
+	for (const span of arcs) {
 		const offset = laneOffset(laneOf(span))
-		const place = (metre: number): [number, number] => {
+		const clear = (metre: number) => {
 			const { n } = frameAt(shape, metre, distance)
 			const [x, y] = P(metre)
-			return [x + n[0] * offset, y + n[1] * offset]
-		}
-		if (!span.image) {
-			allCallouts.push({ key: `layer-${span.group ?? "lit"}-${span.label}`, at: span.start, point: place(span.start), label: span.label, tone: "layer", colour: span.colour ?? LIT })
-			continue
+			return icons.every((other) => Math.hypot(other.x - x - n[0] * offset, other.y - y - n[1] * offset) >= (other.mark ? markR + iconR * 1.2 : iconR * 2.2))
 		}
 		let metre = span.start
-		let [x, y] = place(metre)
-		for (let step = 0; step < 12 && icons.some((other) => Math.hypot(other.x - x, other.y - y) < iconR * 2.2); step++) {
-			metre = Math.min(span.end, metre + distance * 0.014)
-			;[x, y] = place(metre)
-			if (metre >= span.end) break
-		}
-		icons.push({ key: `icon-${span.group ?? "lit"}-${span.label}`, span, x, y, colour: span.colour ?? LIT })
+		for (let step = 0; step < 12 && metre < span.end && !clear(metre); step++) metre = Math.min(span.end, metre + distance * 0.014)
+		addIcon(span, metre, offset)
 	}
 	// A phone-sized box has room for the start, the goal, the spurt, the
 	// corners, the final straight and the hills (Henry, 2026-11-06: the hills'
@@ -768,6 +797,26 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		}
 		return null
 	})()
+	// Each lit skill's icon at its arc's start, or on its spot, ringed in its
+	// colour; a hover target like the arc.
+	const skillIcon = (icon: (typeof icons)[number]) => {
+		const r = (icon.mark ? markR : iconR) * Math.max(1, emphasis(icon.span) * 0.8)
+		return (
+			<g
+				key={icon.key}
+				opacity={quiet(icon.span, 1)}
+				data-layer-icon={icon.span.label}
+				onMouseEnter={onPreview && icon.span.key ? () => onPreview(icon.span.key ?? null) : undefined}
+				onMouseLeave={onPreview ? () => onPreview(null) : undefined}
+			>
+				<title>{icon.span.detail ? `${icon.span.label}. ${icon.span.detail}` : icon.span.label}</title>
+				{/* On its spot there is no arc to carry the colour, so the ring gets the arcs' edge. */}
+				{icon.mark && <circle cx={icon.x} cy={icon.y} r={r + track * (0.09 + LANE_EDGE)} fill="var(--color-course-edge)" />}
+				<circle cx={icon.x} cy={icon.y} r={r} fill="var(--color-gray-900)" stroke={icon.colour} strokeWidth={track * (icon.mark ? 0.18 : 0.14)} />
+				<image href={icon.span.image ?? undefined} x={icon.x - r * 0.78} y={icon.y - r * 0.78} width={r * 1.56} height={r * 1.56} style={{ clipPath: "circle(50%)" }} />
+			</g>
+		)
+	}
 	const beaconEnd = (() => {
 		const { n } = frameAt(shape, late, distance)
 		const [x, y] = P(late)
@@ -800,11 +849,8 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 				{layerSpans.map((span, index) => {
 					const colour = span.colour ?? LIT
 					const offset = laneOffset(laneOf(span))
-					if (span.kind === "point" || span.start === span.end) {
-						const { n } = frameAt(shape, span.start, distance)
-						const [x, y] = P(span.start)
-						return <circle key={`layer-${index}`} cx={x + n[0] * offset} cy={y + n[1] * offset} r={track * 0.28 * Math.max(1, emphasis(span))} fill={colour} stroke="var(--color-course-edge)" strokeWidth={track * LANE_EDGE * 2} paintOrder="stroke" opacity={quiet(span, 1)} data-preview={span.key === preview || undefined} onMouseEnter={onPreview && span.key ? () => onPreview(span.key ?? null) : undefined} onMouseLeave={onPreview ? () => onPreview(null) : undefined} />
-					}
+					// A spot is drawn last, over the last-spurt line.
+					if (isMark(span)) return null
 					const width = (span.kind === "window" ? track * laneStroke * 0.47 : track * laneStroke) * Math.max(1, emphasis(span))
 					// The line's round ends reach half its width past its points, which carried a skill
 					// that lasts to the finish out past the chequer. So its points stop that much short
@@ -843,24 +889,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 						</g>
 					)
 				})}
-				{/* Each lit skill's icon at its arc's start, ringed in its colour; a
-				    hover target like the arc. */}
-				{icons.map((icon) => {
-					const r = iconR * Math.max(1, emphasis(icon.span) * 0.8)
-					return (
-						<g
-							key={icon.key}
-							opacity={quiet(icon.span, 1)}
-							data-layer-icon={icon.span.label}
-							onMouseEnter={onPreview && icon.span.key ? () => onPreview(icon.span.key ?? null) : undefined}
-							onMouseLeave={onPreview ? () => onPreview(null) : undefined}
-						>
-							<title>{icon.span.detail ? `${icon.span.label}. ${icon.span.detail}` : icon.span.label}</title>
-							<circle cx={icon.x} cy={icon.y} r={r} fill="var(--color-gray-900)" stroke={icon.colour} strokeWidth={track * 0.14} />
-							<image href={icon.span.image ?? undefined} x={icon.x - r * 0.78} y={icon.y - r * 0.78} width={r * 1.56} height={r * 1.56} style={{ clipPath: "circle(50%)" }} />
-						</g>
-					)
-				})}
+				{icons.filter((icon) => !icon.mark).map(skillIcon)}
 				{/* The last-spurt line across the track, a dot at its outer end. */}
 				<line {...across(late, track * 1.05)} stroke="var(--color-course-beacon)" strokeWidth={track * 0.26} strokeLinecap="round" />
 				<circle cx={beaconEnd[0]} cy={beaconEnd[1]} r={track * 0.3} fill="var(--color-course-beacon)" />
@@ -888,6 +917,35 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 						</g>
 					)
 				})}
+				{/* The skills that fire at one spot: a dot there, under the skill's icon
+				    where it has one. On top of everything, since most of them fire at the
+				    late-race start, where the last-spurt line and its chip's leader
+				    crossed them out. */}
+				{layerSpans.map((span, index) => {
+					if (!isMark(span)) return null
+					const { n } = frameAt(shape, span.start, distance)
+					const [x, y] = P(span.start)
+					const offset = laneOffset(laneOf(span))
+					return (
+						<circle
+							key={`mark-${index}`}
+							cx={x + n[0] * offset}
+							cy={y + n[1] * offset}
+							r={track * 0.28 * Math.max(1, emphasis(span))}
+							fill={span.colour ?? LIT}
+							stroke="var(--color-course-edge)"
+							strokeWidth={track * LANE_EDGE * 2}
+							paintOrder="stroke"
+							opacity={quiet(span, 1)}
+							data-preview={span.key === preview || undefined}
+							onMouseEnter={onPreview && span.key ? () => onPreview(span.key ?? null) : undefined}
+							onMouseLeave={onPreview ? () => onPreview(null) : undefined}
+						>
+							{span.label && <title>{span.detail ? `${span.label}. ${span.detail}` : span.label}</title>}
+						</circle>
+					)
+				})}
+				{icons.filter((icon) => icon.mark).map(skillIcon)}
 			</svg>
 			{shown.map((callout) => (
 				<CalloutBox key={callout.key} callout={callout} style={percent(positions[callout.key])} />
