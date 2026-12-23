@@ -2158,6 +2158,21 @@ event, so switching events starts a fresh editor.
   only, the conflict). The header's chip names the setting (`GUIDE_VISIBILITY_LABELS`), and its
   button reads "Publish" on a Private guide, "Visibility" after. Actions run on the SAVED guide:
   the hook flushes the autosave first and takes the document the action answers with.
+- **Changelog** (`ChangelogDialog.tsx`, in the Actions menu; `notes/guide-changelog-plan.md`): every
+  entry of the guide's changelog, the ones readers never get marked "Editors only", with Reword,
+  Delete and Put back on each line and Delete entry on each block. Unlike the reader's list, two
+  sittings of one day stay two blocks, each with its time. A deleted line keeps its place, struck
+  through and labelled, never dimmed.
+  - **It never touches the document or its version.** A change to a public entry fetches the reader's
+    guide again (`refreshReader`): a rewording can name a skill that guide's mentions don't hold.
+  - **Names are looked up in the catalogue** (`catalogueMentions`, shared with `hydrateGuide`), since a
+    line is often about what has left the guide.
+  - **Deleting a rolled-up line** ("Changed 9 skills on Front.") answers with nine deleted lines;
+    "Put back all 9" sends every deleted key of the entry in one `show`, and the one line returns.
+  - The menu item is hidden on a 404 from an older API (`useHasGuideChangelog`), and a community guide
+    has no such menu.
+  - `saveNow` waits for a save already on its way before it sends the rest, so the newest entry is there
+    when the panel asks. The actions rely on the same.
 - Tests: `GuideEditor.test.tsx` (the flows), `guideDocument.test.ts` (the pure rules),
   `PvpGuidePage.test.tsx` (the tab).
 

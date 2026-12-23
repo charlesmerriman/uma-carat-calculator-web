@@ -26,6 +26,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useAutoSave } from "./useAutoSave"
 import { forgetPvpGuide, primePvpGuide } from "./usePvpGuide"
+import { pvpGuideFetch } from "../services/pvpGuideFetchCalls"
 import {
 	guideAction,
 	guideCreate,
@@ -82,6 +83,7 @@ export interface GuideEditor {
 	update: (change: (document: GuideDocument) => GuideDocument) => void
 	undo: () => void
 	redo: () => void
+	/** Resolves once everything edited so far has been sent, a save already on its way included. */
 	saveNow: () => Promise<void>
 	/** 409: take the other person's document. */
 	loadTheirs: () => void
@@ -93,6 +95,11 @@ export interface GuideEditor {
 	remove: () => Promise<string | null>
 	/** Flushes the autosave, runs the action, and takes the document it answers with. */
 	runAction: (name: GuideActionName, body: Record<string, unknown>) => Promise<GuideActionResult>
+	/**
+	 * Fetch the reader's guide again, for a change that isn't in the document
+	 * (the changelog's wording). The document and its version are not touched.
+	 */
+	refreshReader: () => Promise<void>
 	/** Replace the document with an earlier revision's (a save follows). */
 	restore: (document: GuideDocument) => void
 	/** Take a server answer whole (a community guide started over): no save follows. */
@@ -167,6 +174,13 @@ export function useGuideDocument(
 	}, [])
 	const editsSinceSave = useRef(0)
 	const dirty = useRef(false)
+	// Counts the answers in the reader's shape, so a slow refreshReader can't
+	// put an older guide over a newer save's.
+	const readerAnswers = useRef(0)
+	const takeReader = useCallback((guide: PvpGuide) => {
+		readerAnswers.current += 1
+		setServerGuide(guide)
+	}, [])
 
 	// ── Loading ──
 	// Once per mount: the editor is keyed by the event (PvpGuidePage), so a
@@ -227,7 +241,7 @@ export function useGuideDocument(
 			const response = await (source ? source.put(current.id, toPayload(current)) : guideDocumentPut(current.id, toPayload(current)))
 			if (response.status === 200) {
 				const answer = (await response.json()) as SaveAnswer
-				setServerGuide(answer.guide)
+				takeReader(answer.guide)
 				// The site's guide primes the Recommendations view; a player's
 				// working copy is nobody's reading yet.
 				if (!source) primePvpGuide(refOf(answer.document), answer.guide)
@@ -266,9 +280,9 @@ export function useGuideDocument(
 			setSaveState("error")
 			dirty.current = true
 		}
-	}, [place, source])
+	}, [place, source, takeReader])
 
-	const { startTimer, saveNow: flush, cancelTimer } = useAutoSave({ saveFn: save, delayMs: autosaveMs })
+	const { startTimer, saveNow: flush, cancelTimer, waitForSave } = useAutoSave({ saveFn: save, delayMs: autosaveMs })
 
 	const update = useCallback(
 		(change: (document: GuideDocument) => GuideDocument) => {
@@ -318,9 +332,33 @@ export function useGuideDocument(
 	const redo = useCallback(() => step("redo"), [step])
 
 	const saveNow = useCallback(async () => {
-		if (!dirty.current) return
-		await flush()
-	}, [flush])
+		// A save the timer has already sent counts too: whatever the caller asks
+		// the server next has to find it there, and a second save sent beside it
+		// would carry the old version and collide with it.
+		await waitForSave()
+		if (dirty.current) await flush()
+		// Someone else sent the rest while this waited: wait for that one.
+		else await waitForSave()
+	}, [flush, waitForSave])
+
+	const refreshReader = useCallback(async () => {
+		const current = documentRef.current
+		if (!current) return
+		const ref = refOf(current)
+		const asked = ++readerAnswers.current
+		try {
+			const response = await pvpGuideFetch(ref)
+			if (!response.ok) throw new Error(`GET /pvp-guides failed: ${response.status}`)
+			const guide = (await response.json()) as PvpGuide
+			if (asked !== readerAnswers.current) return
+			setServerGuide(guide)
+			primePvpGuide(ref, guide)
+		} catch (error) {
+			console.error(error)
+			// The next read of the page asks again.
+			if (asked === readerAnswers.current) forgetPvpGuide(ref)
+		}
+	}, [])
 
 	const loadTheirs = useCallback(() => {
 		if (!conflict) return
@@ -430,7 +468,7 @@ export function useGuideDocument(
 				const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>
 				if (response.ok && answer.document && answer.guide) {
 					adopt(answer.document as GuideDocument)
-					setServerGuide(answer.guide as PvpGuide)
+					takeReader(answer.guide as PvpGuide)
 					primePvpGuide(refOf(answer.document as GuideDocument), answer.guide as PvpGuide)
 				}
 				return { ok: response.ok, status: response.status, body: answer }
@@ -439,7 +477,7 @@ export function useGuideDocument(
 				return { ok: false, status: 0, body: { error: "That didn't go through. Try again in a moment." } }
 			}
 		},
-		[adopt, saveNow]
+		[adopt, saveNow, takeReader]
 	)
 
 	const restore = useCallback(
@@ -462,9 +500,9 @@ export function useGuideDocument(
 		(answer: { document: GuideDocument; guide: PvpGuide }) => {
 			cancelTimer()
 			adopt(answer.document)
-			setServerGuide(answer.guide)
+			takeReader(answer.guide)
 		},
-		[adopt, cancelTimer]
+		[adopt, cancelTimer, takeReader]
 	)
 
 	const latest = useCallback(() => ({ document: documentRef.current, unsaved: dirty.current }), [])
@@ -484,6 +522,7 @@ export function useGuideDocument(
 		undo,
 		redo,
 		saveNow,
+		refreshReader,
 		loadTheirs,
 		keepMine,
 		create,

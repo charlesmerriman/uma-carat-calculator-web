@@ -296,6 +296,49 @@ export function knownSkillRefs(previous: PvpGuide | null): Map<number, PvpSkillR
 }
 
 /**
+ * What a set of texts names, by lower-case name, found in the catalogue: the
+ * two maps InlineNote draws its chips and faces from. Matched ignoring case,
+ * like the server.
+ */
+export function catalogueMentions(
+	written: string[],
+	index: PvpCatalogueIndex,
+	owners: Map<number, string>,
+	known: Map<number, PvpSkillRef>
+): { skills: Record<string, PvpSkillRef>; umas: Record<string, PvpUmaMention> } {
+	// [[skills]]: every name a catalogue skill answers to (its own first, then
+	// its other names). An inherited copy answers only to its names with
+	// " (inherited)", so the bare name is always the unique's.
+	const byLowerName = new Map<string, CatalogueSkill>()
+	for (const skill of index.catalogue.skills) {
+		const key = mentionName(skill).toLowerCase()
+		if (!byLowerName.has(key)) byLowerName.set(key, skill)
+	}
+	for (const skill of index.catalogue.skills) {
+		for (const key of mentionKeys(skill)) if (!byLowerName.has(key)) byLowerName.set(key, skill)
+	}
+	// ((umas)): a trainee outfit's exact name.
+	const umasByLowerName = new Map<string, CatalogueUma>()
+	for (const uma of index.catalogue.umas) if (!umasByLowerName.has(uma.name.toLowerCase())) umasByLowerName.set(uma.name.toLowerCase(), uma)
+
+	const skills: Record<string, PvpSkillRef> = {}
+	const umas: Record<string, PvpUmaMention> = {}
+	for (const text of written) {
+		for (const name of mentionsIn(text)) {
+			const key = name.toLowerCase()
+			const skill = byLowerName.get(key)
+			if (skill && !skills[key]) skills[key] = skillRef(skill, owners, known)
+		}
+		for (const name of umaMentionsIn(text)) {
+			const key = name.toLowerCase()
+			const uma = umasByLowerName.get(key)
+			if (uma && !umas[key]) umas[key] = { id: uma.id, name: uma.name, portrait: uma.portrait, portrait_layers: uma.portrait_layers ?? null }
+		}
+	}
+	return { skills, umas }
+}
+
+/**
  * The document -> a PvpGuide the reader's components can draw, from the
  * catalogue in memory. Rows come out in the reader's order (the API's: by
  * style, then each section's own rule), so PvpGuideView needs no change.
@@ -359,38 +402,7 @@ export function hydrateGuide(
 				})),
 		}))
 
-	// [[mentions]]: every name a catalogue skill answers to (its own first,
-	// then its other names), matched ignoring case like the server. An
-	// inherited copy answers only to its names with " (inherited)", so the
-	// bare name is always the unique's.
-	const byLowerName = new Map<string, CatalogueSkill>()
-	for (const skill of index.catalogue.skills) {
-		const key = mentionName(skill).toLowerCase()
-		if (!byLowerName.has(key)) byLowerName.set(key, skill)
-	}
-	for (const skill of index.catalogue.skills) {
-		for (const key of mentionKeys(skill)) if (!byLowerName.has(key)) byLowerName.set(key, skill)
-	}
-	const mentions: Record<string, PvpSkillRef> = {}
-	for (const [, text] of texts(document)) {
-		for (const name of mentionsIn(text)) {
-			const key = name.toLowerCase()
-			const skill = byLowerName.get(key)
-			if (skill && !mentions[key]) mentions[key] = skillRef(skill, owners, known)
-		}
-	}
-
-	// ((umas)): a trainee outfit's exact name, ignoring case, as the server matches.
-	const umasByLowerName = new Map<string, CatalogueUma>()
-	for (const uma of index.catalogue.umas) if (!umasByLowerName.has(uma.name.toLowerCase())) umasByLowerName.set(uma.name.toLowerCase(), uma)
-	const umaMentions: Record<string, PvpUmaMention> = {}
-	for (const [, text] of texts(document)) {
-		for (const name of umaMentionsIn(text)) {
-			const key = name.toLowerCase()
-			const uma = umasByLowerName.get(key)
-			if (uma && !umaMentions[key]) umaMentions[key] = { id: uma.id, name: uma.name, portrait: uma.portrait, portrait_layers: uma.portrait_layers ?? null }
-		}
-	}
+	const { skills: mentions, umas: umaMentions } = catalogueMentions(texts(document).map(([, text]) => text), index, owners, known)
 
 	// The changelog is the server's, never the document's, so the preview keeps
 	// the entries it was given. Their mentions come along: a line often names

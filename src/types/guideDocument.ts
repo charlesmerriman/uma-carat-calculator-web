@@ -202,3 +202,34 @@ export interface RevisionRow {
 	source: RevisionSource
 	counts: Partial<Record<GuideSection, number>>
 }
+
+// ── The changelog, as an editor is told it ────────────────────────────────
+
+/** One line of an entry. `key` names it to the API and means nothing here. */
+export interface ChangelogLine {
+	key: string
+	/** What readers get: an editor's wording, else the automatic one. */
+	text: string
+	automatic: string
+	/** Deleted: still listed here, never sent to a reader. */
+	hidden: boolean
+}
+
+/** One sitting of edits (GET /pvp-guides/<id>/changelog). */
+export interface ChangelogEntry {
+	id: number
+	changed_at: string
+	/** "internal": made while the guide was Private or under construction, for editors only. */
+	audience: "public" | "internal"
+	is_hidden: boolean
+	lines: ChangelogLine[]
+}
+
+/** The body of PATCH /pvp-guides/<id>/changelog/<entry>. */
+export interface ChangelogChange {
+	/** A blank text brings the automatic wording back. */
+	reword?: { key: string; text: string }
+	hide?: string[]
+	show?: string[]
+	is_hidden?: boolean
+}
