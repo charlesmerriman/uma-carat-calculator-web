@@ -21,6 +21,7 @@ import {
 	finalsBegun,
 	finalsWin,
 	fullyPlaced,
+	hasRaced,
 	lossReasons,
 	nextRaceToPlace,
 	placeTallies,
@@ -46,7 +47,7 @@ import {
 	unloggedTickets,
 	veteranRecords,
 } from "../utils/pvpRuns"
-import { canShowWin, shownWin, teamMemberOf, winPlace } from "../utils/galleryWin"
+import { canShowWin, canShowWinRates, offersWinRates, shownWin, teamMemberOf, winPlace, winRateText } from "../utils/galleryWin"
 import type { RaceEvent } from "../types"
 import type { PvpRun, PvpRunRace, PvpRunRunner } from "../types/pvpRun"
 
@@ -574,5 +575,48 @@ describe("a Finals win for a gallery post", () => {
 		expect(finalsBegun(event, DEFAULT_CONSTANTS, new Date(starts - 1))).toBe(false)
 		expect(finalsBegun(event, DEFAULT_CONSTANTS, new Date(starts))).toBe(true)
 		expect(finalsBegun({ ...event, is_predicted: true }, DEFAULT_CONSTANTS, new Date(starts))).toBe(false)
+	})
+})
+
+/** "What a win rate counts" in backend gallery_wins.py; the server's own tests are in test_gallery_wins.py. */
+describe("win rates for a gallery post", () => {
+	const run = (races: PvpRunRace[], runners = LINEUP): PvpRun => ({
+		kind: "cm", event: 1, stage: "day", day: 1, ticket: 1, updated_at: "", ...emptyContent(runners), races,
+	})
+	const lost = run([{ race: 1, winner: null }])
+	const team = LINEUP.map(({ position, uma, style }) => ({ position, uma, style, cards: [] }))
+	const others = team.map((member) => ({ ...member, style: "end" as const }))
+	const rates = { races: 20, umas: [{ uma: MARU, wins: 12 }, { uma: GOLD, wins: 0 }] }
+
+	it("reads wins of races for one uma, and nothing for one who isn't there", () => {
+		expect(winRateText(rates, MARU)).toBe("Won 12 of 20")
+		expect(winRateText(rates, GOLD)).toBe("Won 0 of 20")
+		expect(winRateText(rates, OGURI)).toBeNull()
+		expect([winRateText(null, MARU), winRateText(undefined, MARU)]).toEqual([null, null])
+	})
+
+	it("needs one race by the same umas and styles, a ticket's or the Finals', won or lost", () => {
+		expect(hasRaced([lost], [...team].reverse())).toBe(true)
+		expect(hasRaced([{ ...lost, stage: "final", day: null, ticket: null }], team)).toBe(true)
+		expect(hasRaced([run([])], team)).toBe(false)
+		expect(hasRaced([run(lost.races, LINEUP.slice(0, 2))], team)).toBe(false)
+		expect(hasRaced([lost], others)).toBe(false)
+	})
+
+	it("is offered on a post that shows none, once the log is read, from an API that knows them", () => {
+		expect(canShowWinRates({ win_rates: null, team }, [lost])).toBe(true)
+		expect(canShowWinRates({ win_rates: rates, team }, [lost])).toBe(false)
+		expect(canShowWinRates({ team }, [lost])).toBe(false)
+		expect(canShowWinRates({ win_rates: null, team }, null)).toBe(false)
+	})
+
+	it("goes by the post in the dialog only until the log is read", () => {
+		const standing = { win_rates: rates, team }
+		expect(offersWinRates(team, null, standing)).toBe(true)
+		expect(offersWinRates(others, null, standing)).toBe(false)
+		expect(offersWinRates(team, [], standing)).toBe(false)
+		expect(offersWinRates(team, [lost], null)).toBe(true)
+		expect(offersWinRates(team, null, null)).toBe(false)
+		expect(offersWinRates(team, [lost], { team })).toBe(false)
 	})
 })

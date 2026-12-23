@@ -2388,10 +2388,20 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   the box in `PublishDialog` (ticked only when their post shows one already; the dialog always
   sends `show_win`). **The server decides** and its refusal shows as it comes; `finalsWin`,
   `finalsBegun` and `sameUmasAndStyles` (utils/pvpRuns.ts) mirror its rule only to know when to
-  draw the button, which waits for the event's saves to go out. A save of a CM's Finals can move
-  or clear a shown win, so it marks every gallery query stale (`pvpRunQueries.ts`). `won` is the
+  draw the button, which waits for the event's saves to go out. `won` is the
   post's: `teamMemberOf` takes it off before a member goes into a team. A post with no `win` key
   (an older API) offers nothing.
+- **Win rates on a post** (`WinRate`, `win_rates` on a row and an open post) are a second choice
+  beside the win, one without the other: "Won 12 of 20" under each uma's style, on the card and
+  the open post, **never a percentage** (100% of one race would mislead). They count every logged
+  race of that meeting, tickets and Finals, by the same umas and styles. "Show win rates" /
+  "Hide win rates" sits on your own open post, and the post dialog has a box of its own
+  (`offersWinRates`; `show_win_rates` always goes out). Both are offered from the first logged race
+  (`hasRaced`), with no wait for the Finals, and CM Runs itself never asks. While the runs are
+  loading or didn't load, the dialog's boxes go by what the post already shows, so an update
+  can't drop it unasked. **Any save or clear of a CM run** can change what a post shows, so it
+  marks every gallery query stale (`pvpRunQueries.ts`); only one on screen refetches. A tap on
+  either button (`useShowResults`) writes the answer to every cached copy, one tap at a time.
 - **Any post can be saved** (`SaveButton` on an open team, plan or guide, your own included;
   `notes/saved-posts-plan.md`): a private bookmark (`my_save`), so nothing shows that, or how
   often, a post was saved. "Saved" in each gallery (`SavedLink`, signed in only) opens

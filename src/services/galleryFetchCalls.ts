@@ -21,6 +21,7 @@ import type {
 	PlanVisibility,
 	PlanWindow,
 	ProfileCardTarget,
+	ShownResults,
 	VoteChoice,
 } from "../types/gallery"
 import type { PvpEventRef } from "../utils/pvpEvent"
@@ -87,11 +88,12 @@ export function profileCardFetch(target: ProfileCardTarget): Promise<Response> {
 }
 
 /**
- * Post a team, or update the event's post. `showWin` is the dialog's box for a
- * Finals win and always goes out: leaving it off would mean "keep what shows".
+ * Post a team, or update the event's post. `shown` is the dialog's boxes for a
+ * Finals win and win rates. Both always go out: leaving one off would mean
+ * "keep what shows".
  */
-export function pvpTeamPublish(teamId: number, caption: string, strategy: string, showWin: boolean): Promise<Response> {
-	return post(`/pvp-teams/${teamId}/publish`, { confirm_public_identity: true, caption, strategy, show_win: showWin })
+export function pvpTeamPublish(teamId: number, caption: string, strategy: string, shown: Required<ShownResults>): Promise<Response> {
+	return post(`/pvp-teams/${teamId}/publish`, { confirm_public_identity: true, caption, strategy, ...shown })
 }
 
 /** One event's feed: the top `limit` rows for the sort, only teams that match every filter set. */
@@ -197,12 +199,13 @@ export function galleryPostSetSticker(publicId: string, sticker: PlanSticker | "
 }
 
 /**
- * Show your Finals win on your own team post, or hide it (PATCH
- * /gallery/posts/<id>). The server reads the result from your CM Runs; this
- * only says show or hide. The answer is the post in full.
+ * Show your Finals win or win rates on your own team post, or hide them (PATCH
+ * /gallery/posts/<id>). The server reads the results from your CM Runs; this
+ * only says show or hide, and only about the keys it names. The answer is the
+ * post in full.
  */
-export function galleryPostShowWin(publicId: string, show: boolean): Promise<Response> {
-	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { show_win: show }, "PATCH")
+export function galleryPostShowResults(publicId: string, shown: ShownResults): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { ...shown }, "PATCH")
 }
 
 export function galleryPostFetch(publicId: string): Promise<Response> {

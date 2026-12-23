@@ -20,7 +20,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, Flag, Link2, Loader2, Mes
 import { toast } from "sonner"
 import { GalleryComments } from "./GalleryComments"
 import { GalleryTeam, GalleryVote, PosterLine, SaveButton, YouChip } from "./GalleryBits"
-import { WinButton, WinLine } from "./GalleryWin"
+import { ShowResultButton, WinLine } from "./GalleryWin"
 import { CopyDeckDialog } from "./CopyDeckDialog"
 import { ReportDialog } from "./ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
@@ -39,7 +39,7 @@ import { formatDate } from "../../../utils/dateFormat"
 import { formatTimeAgo } from "../../../utils/relativeDate"
 import { countLabel } from "../../../utils/plural"
 import { teamTitle } from "../../../utils/galleryText"
-import { canShowWin, teamMemberOf } from "../../../utils/galleryWin"
+import { canShowWin, canShowWinRates, teamMemberOf } from "../../../utils/galleryWin"
 import type { RaceEvent } from "../../../types"
 import type { GalleryCopy, GalleryPost, GalleryTeamMember } from "../../../types/gallery"
 
@@ -206,9 +206,11 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 	const [deckOf, setDeckOf] = useState<GalleryTeamMember | null>(null)
 	const [reporting, setReporting] = useState(false)
 	const [confirmTakeDown, setConfirmTakeDown] = useState(false)
-	// Your own post: the Finals win you logged, to offer it while none shows.
+	// Your own post: what you logged, to offer a win or win rates while none show.
+	// An API that knows rates knows wins, so `win` speaks for both.
 	const finals = useFinalsWin(event, post.is_mine && post.win !== undefined)
 	const winShown = Boolean(post.win)
+	const ratesShown = Boolean(post.win_rates)
 	const look = post.poster.gallery_style
 	const updated = post.content_updated_at !== post.published_at
 	const strategyId = useId()
@@ -290,7 +292,7 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 
 			<div className="flex flex-col gap-4">
 				<WinLine win={post.win} />
-				<GalleryTeam members={post.team} index={index} onCopyDeck={setDeckOf} />
+				<GalleryTeam members={post.team} rates={post.win_rates} index={index} onCopyDeck={setDeckOf} />
 			</div>
 
 			{/* The poster's longer text, after the team it talks about. Plain
@@ -332,11 +334,16 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 					<Link2 className="h-4 w-4" aria-hidden="true" />
 					Copy link
 				</button>
-				{/* One button that turns round, so the focus stays on it. */}
+				{/* Buttons that turn round, so the focus stays on them. */}
 				{post.is_mine && (winShown || canShowWin(post, finals.win)) && (
-					<WinButton publicId={post.public_id} show={!winShown} saving={!winShown && finals.saving}>
+					<ShowResultButton publicId={post.public_id} result="show_win" show={!winShown} saving={!winShown && finals.saving}>
 						{winShown ? "Hide the win" : "Show the win"}
-					</WinButton>
+					</ShowResultButton>
+				)}
+				{post.is_mine && (ratesShown || canShowWinRates(post, finals.runs)) && (
+					<ShowResultButton publicId={post.public_id} result="show_win_rates" show={!ratesShown} saving={!ratesShown && finals.saving}>
+						{ratesShown ? "Hide win rates" : "Show win rates"}
+					</ShowResultButton>
 				)}
 				{post.is_mine ? (
 					confirmTakeDown ? (

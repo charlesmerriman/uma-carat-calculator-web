@@ -109,6 +109,22 @@ export interface GalleryWin {
 	group: "A" | "B" | null
 }
 
+/**
+ * The win rates an author chose to show: how many of the races that same team
+ * ran in their CM Runs each uma won. One number of races for all three. An uma
+ * who left the catalogue is missing, so match by `uma`, never by place.
+ */
+export interface GalleryWinRates {
+	races: number
+	umas: Array<{ uma: number; wins: number }>
+}
+
+/** What an author shows or hides on their team post. A key left out stays as it is. */
+export interface ShownResults {
+	show_win?: boolean
+	show_win_rates?: boolean
+}
+
 /** One TEAM post in a feed: a compact row. */
 export interface GalleryRow extends GalleryRowBase {
 	kind?: "pvp_team"
@@ -116,6 +132,8 @@ export interface GalleryRow extends GalleryRowBase {
 	umas: Array<{ uma: number; style: MemberStyle; is_debuffer?: boolean; won?: boolean }>
 	/** The win on show, or null. Absent from an API older than wins, and then nothing offers one. */
 	win?: GalleryWin | null
+	/** The win rates on show, or null. Absent from an API older than them, as `win` is. */
+	win_rates?: GalleryWinRates | null
 }
 
 /**

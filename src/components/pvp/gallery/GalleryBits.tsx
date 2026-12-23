@@ -21,13 +21,13 @@ import { Link } from "react-router-dom"
 import { useEncyclopediaHrefs } from "../../../hooks/useEncyclopediaHrefs"
 import { ProfileCard } from "./ProfileCard"
 import type { PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
-import type { GalleryPoster, GalleryRowBase, GalleryTeamMember, ProfileCardTarget } from "../../../types/gallery"
+import type { GalleryPoster, GalleryRowBase, GalleryTeamMember, GalleryWinRates, ProfileCardTarget } from "../../../types/gallery"
 import { isGuidePost, isPlanPost } from "../../../utils/galleryPost"
 import type { CatalogueUma, MemberStyle } from "../../../types/pvpTeam"
 import { hoverCardProps } from "../../../utils/hoverCards"
 import { FramedCard } from "../../FramedCard"
 import { DebufferMark } from "../DebufferMark"
-import { WinnerTrophy } from "./GalleryWin"
+import { WinRate, WinnerTrophy } from "./GalleryWin"
 
 /**
  * The tier chip: the tier's NAME on the look's colours. The name is the
@@ -287,10 +287,12 @@ const SLOTS = [1, 2, 3, 4, 5, PVP_BORROW_SLOT]
  *
  * `onCopyDeck` puts a "Copy deck" button under each uma who has cards
  * (CopyDeckDialog). The uma who won the Finals, when the author shows it, has
- * the trophy by her name and an edge round her column.
+ * the trophy by her name and an edge round her column; `rates`, when they are
+ * shown, put "Won 12 of 20" under each uma's style.
  */
-export function GalleryTeam({ members, index, onCopyDeck }: {
+export function GalleryTeam({ members, rates, index, onCopyDeck }: {
 	members: GalleryTeamMember[]
+	rates?: GalleryWinRates | null
 	index: Pick<PvpCatalogueIndex, "umasById" | "cardsById">
 	onCopyDeck?: (member: GalleryTeamMember) => void
 }) {
@@ -324,6 +326,7 @@ export function GalleryTeam({ members, index, onCopyDeck }: {
 								umaFace
 							)}
 							<StyleChip style={member.style} debuffer={member.is_debuffer === true} />
+							<WinRate rates={rates} uma={member.uma} />
 							{onCopyDeck && member.cards.length > 0 && (
 								<button
 									type="button"

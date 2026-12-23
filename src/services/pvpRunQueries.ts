@@ -150,13 +150,15 @@ function saveMutation(client: QueryClient, ref: PvpEventRef) {
 			const response = await sendWrites(ref, writes)
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That run wasn't saved."))
 		},
-		onSuccess: (_nothing: void, writes: RunWrite[]) => {
+		onSuccess: () => {
 			// Stale, not refetched: the history isn't on screen while CM Runs is.
 			void client.invalidateQueries({ queryKey: pvpRunKeys.history, refetchType: "none" })
 			const keys: QueryKey[] = [[...key], [...pvpRunKeys.history]]
-			// A save of a CM's Finals can move or clear the win the player shows on
-			// their gallery post (backend gallery_wins.sync), wherever it is drawn.
-			if (ref.kind === "cm" && writes.some(({ slot }) => slot.stage === "final")) {
+			// Any save or clear of a CM run counts the win rates on the player's
+			// gallery post again, and one of the Finals can move or clear its win
+			// (backend gallery_wins.sync). Only a gallery on screen reads itself again
+			// now (invalidateQueries' own rule); the rest wait until they are opened.
+			if (ref.kind === "cm") {
 				void client.invalidateQueries({ queryKey: galleryKeys.all })
 				keys.push([...galleryKeys.all])
 			}

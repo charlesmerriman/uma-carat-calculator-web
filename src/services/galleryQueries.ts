@@ -34,7 +34,7 @@ import {
 	galleryPostFetch,
 	galleryPostSetLevel,
 	galleryPostSetSticker,
-	galleryPostShowWin,
+	galleryPostShowResults,
 	galleryPostTakeDown,
 	galleryVote,
 	planFeedFetch,
@@ -65,6 +65,7 @@ import type {
 	PlanSticker,
 	PlanVisibility,
 	PlanWindow,
+	ShownResults,
 	VoteChoice,
 	VoteSplit,
 } from "../types/gallery"
@@ -491,21 +492,25 @@ export function useSetPostSticker() {
 }
 
 /**
- * Show or hide a Finals win on your own team post. Every cached copy takes the
- * server's answer: `win` and `umas` whole, so a mark that moved leaves nothing
- * behind. It moves no date and no vote.
+ * Show or hide a Finals win or win rates on your own team post. Every cached
+ * copy takes the server's answer: `win`, `win_rates` and `umas` whole, so a mark
+ * that moved leaves nothing behind. It moves no date and no vote.
+ *
+ * One at a time (`scope`): each answer is the whole post, so two tapped together
+ * and answered out of order would leave the older one on screen.
  */
-export function useShowWin() {
+export function useShowResults() {
 	const client = useQueryClient()
 	return useMutation({
-		mutationFn: async ({ publicId, show }: { publicId: string; show: boolean }) =>
-			readJson<GalleryPost>(await galleryPostShowWin(publicId, show), "That didn't save. Try again in a moment."),
+		scope: { id: "gallery-shown-results" },
+		mutationFn: async ({ publicId, shown }: { publicId: string; shown: ShownResults }) =>
+			readJson<GalleryPost>(await galleryPostShowResults(publicId, shown), "That didn't save. Try again in a moment."),
 		onSuccess: (post) => {
-			// The save of the Finals just before this set the post refetching
+			// The save of a run just before this set the post refetching
 			// (pvpRunQueries.ts); that answer may be older than this one.
 			void client.cancelQueries({ queryKey: galleryKeys.post(post.public_id) }, { revert: false })
 			client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) =>
-				feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, win: post.win, umas: post.umas } as GalleryRow : row))
+				feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, win: post.win, win_rates: post.win_rates, umas: post.umas } as GalleryRow : row))
 			)
 			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
 				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
