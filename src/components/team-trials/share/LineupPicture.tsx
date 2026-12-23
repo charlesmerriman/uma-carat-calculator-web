@@ -135,10 +135,19 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 							const ace = races[race.key][0]
 							const uma = ace ? book.umasById.get(ace.uma) : undefined
 							const art = uma?.portrait ?? uma?.image
+							// Her layered art keeps her ears whole; the portrait is cut flat across them.
+							const layers = uma?.portrait_layers
 							return (
 								// --n layers the middle Ace in front, as on the page's stage.
 								<li key={race.key} style={{ "--n": order } as CSSProperties}>
-									<span>{art && <img alt="" src={art} />}</span>
+									{layers ? (
+										<span data-layers="">
+											<img alt="" src={layers.base} />
+											<img alt="" src={layers.foreground} />
+										</span>
+									) : (
+										<span>{art && <img alt="" src={art} />}</span>
+									)}
 								</li>
 							)
 						})}
