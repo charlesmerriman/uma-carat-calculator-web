@@ -4449,14 +4449,16 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   `SelectorsPicture.tsx`, 2026-12-22): the plan's look, narrower (760px, 1,480 in two columns:
   the fullest row fills it), then one card per campaign that has anything planned, in date
   order. A campaign's selectors are on ONE row (the art in its own frame with no box round it,
-  the price tag top left through `formatTicketPrice`, the name under it), then the ten cards
+  the name under it and the price under that, through `formatTicketPrice`; the page and a
+  Library post keep the tag over the art's corner), then the ten cards
   picked for each step-up (never the default ten, which nobody chose; the guaranteed one wears
   the game's SSR glow, `assets/ssr-glow-*.webp`), its packs as a line of
   text, and the carats it brings. The whole plan's carats are one line under the title, left out
   when there is only one campaign. Every total is `useSelectorPlanner`'s, and a pick is
-  judged by the selector's own cutoff as the page's tile does, so the two can't disagree. "Show
+  judged by the selector's own cutoff as the page's tile does, so the two can't disagree. A campaign with a single selector and no step-up picks (`isCompact`) has its title, dates and
+  the rest beside the art. "Show
   my name" and "Show dollar totals" are both off by default; the second is the campaigns' and
-  the plan's totals only, since a price tag is the ticket's name. "Show my notes", off too and there
+  the plan's totals only, since a selector's price is the ticket's name. "Show my notes", off too and there
   only when a campaign in the picture has one, adds each campaign's note under its card; a
   campaign with a note and nothing planned stays out. The file carries the plan's name
   only when the purchases are that plan's own (separate resources). A campaign's card is
