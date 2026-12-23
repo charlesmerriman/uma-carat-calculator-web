@@ -80,7 +80,10 @@ export function RunsPicture({ event, runs, umasById, isFavorite, veterans, owner
 						<p className="mt-2 text-[15px] text-gray-300">{`${formatDate(event.start_date)} to ${formatDate(event.end_date)}`}</p>
 					</div>
 				</div>
-				<Wordmark size="card" />
+				{/* Never squeezed: a long headline wraps, and the wordmark keeps its one line. */}
+				<div className="shrink-0 whitespace-nowrap">
+					<Wordmark size="card" />
+				</div>
 			</header>
 
 			<div className="relative mx-10 mt-6 flex gap-4">
@@ -146,11 +149,14 @@ function nameSize(name: string, size: string, longSize: string): string {
  */
 function WinRateBlock({ total, fill, alone }: { total: Tally; fill: string; alone: boolean }) {
 	const count = `${total.wins} of ${total.raced} races`
+	const rate = formatRate(total)
+	// "100%" beside the Finals drops a size: on Winning Live's wide face it ran past the block's padding.
+	const size = !alone && rate.length > 3 ? "text-[72px]" : "text-[84px]"
 	return (
 		<section aria-label="Win rate" className={`${BLOCK} ${fill} flex flex-col justify-between px-6 py-5 ${alone ? "flex-1" : "w-[316px] shrink-0"}`}>
 			<p className={LABEL}>Win rate</p>
 			<div className={alone ? "mt-2 flex items-baseline justify-between gap-6" : "contents"}>
-				<p className="font-display text-[84px] leading-none font-bold text-gray-50 tabular-nums">{formatRate(total)}</p>
+				<p className={`font-display leading-none font-bold text-gray-50 tabular-nums ${size}`}>{rate}</p>
 				<p className={`text-gray-200 tabular-nums ${alone ? "text-[24px]" : "text-[17px]"}`}>{count}</p>
 			</div>
 		</section>

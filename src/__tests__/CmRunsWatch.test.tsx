@@ -49,7 +49,7 @@ const account = vi.hoisted(() => ({ refresh: vi.fn() }))
 vi.mock("../services/AuthContext", async () => ({
 	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),
 	// No early access: CM Runs is any account's.
-	useAccount: () => ({ isLoggedIn: true, status: "ready", refresh: account.refresh, account: { early_access: false, username: "runner" } }),
+	useAccount: () => ({ isLoggedIn: true, status: "ready", refresh: account.refresh, account: { early_access: false, username: "runner", display_name: "" } }),
 }))
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS, championsMeetingData: MEETINGS }),
