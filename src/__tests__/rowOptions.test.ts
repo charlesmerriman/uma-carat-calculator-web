@@ -27,8 +27,22 @@ describe('rowSpendSettings', () => {
       spendTickets: true,
       ticketLimit: Infinity,
       discountedPaidPulls: true,
+      dailyPullLimit: Infinity,
       fullPricePaidPulls: false,
     })
+  })
+
+  it('lets a daily pull number win over the global switch, but not over "no paid" on the row', () => {
+    const off = { ...GLOBALS, discounted_paid_pulls: false }
+    expect(rowSpendSettings({ daily_pulls_to_use: 20 }, off)).toMatchObject({
+      discountedPaidPulls: true, dailyPullLimit: 20, fullPricePaidPulls: false,
+    })
+    // 0 is a limit of its own, never "not set".
+    expect(rowSpendSettings({ daily_pulls_to_use: 0 }, GLOBALS).dailyPullLimit).toBe(0)
+    expect(rowSpendSettings({ daily_pulls_to_use: null }, off)).toMatchObject({
+      discountedPaidPulls: false, dailyPullLimit: Infinity,
+    })
+    expect(rowSpendSettings({ daily_pulls_to_use: 20, paid_carat_use: 'none' }, GLOBALS).discountedPaidPulls).toBe(false)
   })
 
   it('lets a row ticket number win over the switch being off', () => {
@@ -68,8 +82,13 @@ describe('hasRowOptions', () => {
     expect(hasRowOptions({ ...row, paid_carat_use: 'all' })).toBe(true)
     expect(hasRowOptions({ ...row, pulls_already_made: 5 })).toBe(true)
     expect(hasRowOptions({ ...row, excluded_from_projection: true })).toBe(true)
+    // "None left" and "buy none" are both answers.
+    expect(hasRowOptions({ ...row, free_pulls_left: 0 })).toBe(true)
+    expect(hasRowOptions({ ...row, daily_pulls_to_use: 0 })).toBe(true)
     // The defaults spelled out are still "untouched".
-    expect(hasRowOptions({ ...row, tickets_to_use: null, pulls_already_made: 0 })).toBe(false)
+    expect(hasRowOptions({
+      ...row, tickets_to_use: null, pulls_already_made: 0, free_pulls_left: null, daily_pulls_to_use: null,
+    })).toBe(false)
   })
 })
 

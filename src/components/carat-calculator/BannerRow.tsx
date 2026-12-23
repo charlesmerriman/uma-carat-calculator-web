@@ -291,6 +291,10 @@ export const BannerRow = ({
 		const updated = updateBannerInList((banner) => ({
 			...banner,
 			...bannerTargetFields(bannerType, option.value),
+			// "50 left" was about the banner this row had before.
+			...(banner.free_pulls_left != null && plannedBannerKey(banner) !== optionKey(option)
+				? { free_pulls_left: null }
+				: {}),
 		}))
 		// Start date, ties broken by banner kind — see comparePlannedBanners.
 		// Rows with no resolvable timeline sort last instead of throwing.
@@ -771,7 +775,7 @@ export const BannerRow = ({
 		setUserPlannedBannerData(updateBannerInList((banner) => ({ ...banner, ...change })))
 	}
 
-	// "Already pulled" only means something while the banner runs. Offered from
+	// "Already pulled" and "Free pulls left" only mean something while the banner runs. Offered from
 	// its start until it ends (bannerHasEnded's own cutoff).
 	const isLive =
 		!!bannerTimeline?.start_date &&
@@ -849,6 +853,9 @@ export const BannerRow = ({
 				isStepUp={isStepUp}
 				ticketKind={bannerType === "Support" ? "support" : "uma"}
 				ticketsSpent={resources.ticketsSpent}
+				bannerFreePulls={target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0}
+				dailyPullDays={resources.dailyPullDays}
+				dailyPullsAllowed={resources.dailyPullsAllowed}
 				isLive={isLive}
 				pullShortcuts={pullShortcuts}
 				onChange={handleRowOptionsChange}

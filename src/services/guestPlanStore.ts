@@ -116,6 +116,10 @@ function readBanner(raw: unknown): PlannedBannerPayload | null {
 		...(isCount(row.pulls_already_made) && row.pulls_already_made > 0
 			? { pulls_already_made: row.pulls_already_made }
 			: {}),
+		// 0 is a real answer for these two ("none left", "buy none"), so unlike the
+		// line above they are kept at 0; only an absent value means "all".
+		...(isCount(row.free_pulls_left) ? { free_pulls_left: row.free_pulls_left } : {}),
+		...(isCount(row.daily_pulls_to_use) ? { daily_pulls_to_use: row.daily_pulls_to_use } : {}),
 		...(row.excluded_from_projection === true ? { excluded_from_projection: true } : {}),
 		banner_uma: row.banner_uma,
 		banner_support: row.banner_support,
@@ -389,6 +393,8 @@ export function guestPlanToState(
 			...(row.tickets_to_use != null ? { tickets_to_use: row.tickets_to_use } : {}),
 			...(row.paid_carat_use != null ? { paid_carat_use: row.paid_carat_use } : {}),
 			...(row.pulls_already_made ? { pulls_already_made: row.pulls_already_made } : {}),
+			...(row.free_pulls_left != null ? { free_pulls_left: row.free_pulls_left } : {}),
+			...(row.daily_pulls_to_use != null ? { daily_pulls_to_use: row.daily_pulls_to_use } : {}),
 			...(row.excluded_from_projection ? { excluded_from_projection: true } : {}),
 			...target
 		})
