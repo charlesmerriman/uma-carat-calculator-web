@@ -95,7 +95,7 @@ export const galleryKeys = {
 	feed: (ref: PvpEventRef, sort: GallerySort, filters: GalleryFilters, limit: number) =>
 		[
 			"gallery", "feed", ref.kind, ref.id, sort,
-			filters.uma, filters.card, filters.styles.join(","), filters.supporters, limit,
+			filters.uma, filters.card, filters.styles.join(","), filters.supporters, filters.won, limit,
 		] as const,
 	/**
 	 * Community plans' feed sits under the same "feed" prefix as the teams',

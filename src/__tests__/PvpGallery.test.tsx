@@ -479,6 +479,96 @@ describe("the feed's filters", () => {
 		expect(await screen.findByRole("button", { name: "Filter by uma: any uma" })).toBeInTheDocument()
 		expect(screen.getAllByRole("button", { name: /^Filter by/ })).toHaveLength(1)
 	})
+
+	// By role: the trophy on a winner's card is labelled "Won the Finals" too.
+	const wonSwitch = () => screen.queryByRole("switch", { name: "Won the Finals" })
+
+	it("shows only the teams that won the Finals, and turns off again", async () => {
+		vi.mocked(galleryFeedFetch).mockImplementation(() => feed([row("aaaaaaa1")], { ...CHOICES, won: 2 }))
+		renderGallery("/app/pvp?event=cm-19&view=gallery&sort=top&uma=41")
+		const lastAsked = (won: boolean) =>
+			waitFor(() =>
+				expect(galleryFeedFetch).toHaveBeenLastCalledWith(
+					{ kind: "cm", id: 19 }, { sort: "top", filters: { ...NO_GALLERY_FILTERS, uma: 41, won }, limit: 20 }
+				)
+			)
+		expect(await screen.findByRole("switch", { name: "Won the Finals" })).toHaveAttribute("aria-checked", "false")
+		fireEvent.click(wonSwitch()!)
+		await lastAsked(true)
+		expect(wonSwitch()).toHaveAttribute("aria-checked", "true")
+		expect(address().toString()).toBe("event=cm-19&view=gallery&sort=top&uma=41&won=1")
+		fireEvent.click(wonSwitch()!)
+		// The list without it is still in the cache, so nothing new is asked.
+		await waitFor(() => expect(wonSwitch()).toHaveAttribute("aria-checked", "false"))
+		expect(address().has("won")).toBe(false)
+	})
+
+	it("offers no win switch when no team won, or when the API doesn't know wins", async () => {
+		vi.mocked(galleryFeedFetch).mockImplementation(() => feed([row("aaaaaaa1")], { ...CHOICES, won: 0 }))
+		const { unmount } = renderGallery()
+		await screen.findAllByRole("article")
+		expect(wonSwitch()).not.toBeInTheDocument()
+		unmount()
+		// An older API ignores the parameter, so a link with it shows no switch either.
+		vi.mocked(galleryFeedFetch).mockImplementation(() => feed([row("aaaaaaa1")], CHOICES))
+		renderGallery("/app/pvp?event=cm-19&view=gallery&won=1")
+		await screen.findAllByRole("article")
+		expect(wonSwitch()).not.toBeInTheDocument()
+	})
+
+	it("keeps the switch and the picked uma when she never won, so either can be taken off", async () => {
+		// The API's choices while the filter is on: winners only, and she isn't one.
+		vi.mocked(galleryFeedFetch).mockImplementation((_ref, { filters }) =>
+			filters.won && filters.uma === 12
+				? feed([], { ...CHOICES, umas: [{ uma: 41, count: 1 }], won: 0 })
+				: feed([row("aaaaaaa1")], { ...CHOICES, won: filters.uma === 12 ? 0 : 1 })
+		)
+		renderGallery("/app/pvp?event=cm-19&view=gallery&uma=12&won=1")
+		expect(await screen.findByText("No winning Oguri Cap yet.")).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Filter by uma: Oguri Cap" }))
+		const picker = screen.getByRole("dialog", { name: "Filter by uma" })
+		expect(within(picker).getByRole("button", { name: /Oguri Cap\s*0 teams/ })).toHaveAttribute("aria-pressed", "true")
+		expect(within(picker).getByRole("button", { name: /Maruzensky\s*1 team$/ })).toBeInTheDocument()
+		fireEvent.keyDown(window, { key: "Escape" })
+		fireEvent.click(wonSwitch()!)
+		await asked({ uma: 12 })
+		await screen.findAllByRole("article")
+		// Off, with nothing for it to find: gone.
+		expect(wonSwitch()).not.toBeInTheDocument()
+		expect(address().get("uma")).toBe("12")
+	})
+
+	it.each([
+		["won=1", "No winning teams yet."],
+		["won=1&card=302", "No winning teams match."],
+		["won=1&uma=12&styles=late", "No winning teams match."],
+		// Not in the catalogue, so there is no name to say.
+		["won=1&uma=999", "No winning teams match."],
+		["won=yes&uma=12", "No teams match."],
+	])("says why nothing shows for %s, and one press shows every team", async (query, text) => {
+		vi.mocked(galleryFeedFetch).mockImplementation((_ref, { filters }) =>
+			filters.uma || filters.card || filters.won ? feed([], { ...CHOICES, umas: [], won: 0 }) : feed([row("aaaaaaa1")], { ...CHOICES, won: 0 })
+		)
+		renderGallery(`/app/pvp?event=cm-19&view=gallery&${query}`)
+		expect(await screen.findByText(text)).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Show every team" }))
+		await asked({})
+		await screen.findAllByRole("article")
+		expect(address().toString()).toBe("event=cm-19&view=gallery")
+	})
+
+	it("sends won=1 only while the filter is on", async () => {
+		// The real request, which every other test here replaces.
+		const { galleryFeedFetch: request } = await vi.importActual<typeof import("../services/galleryFetchCalls")>("../services/galleryFetchCalls")
+		const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(() => json({}))
+		const sent = async (won: boolean) => {
+			await request({ kind: "cm", id: 19 }, { sort: "hot", filters: { ...NO_GALLERY_FILTERS, uma: 12, won }, limit: 20 })
+			return new URL(String(fetched.mock.lastCall![0]), "http://api.test").search
+		}
+		expect(await sent(true)).toBe("?sort=hot&limit=20&uma=12&won=1")
+		expect(await sent(false)).toBe("?sort=hot&limit=20&uma=12")
+		fetched.mockRestore()
+	})
 })
 
 describe("copying one deck", () => {

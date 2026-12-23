@@ -1,6 +1,6 @@
 /**
  * The feed's filters in the address (`?uma=12&card=302&styles=front,front,late
- * &supporters=all`) and in words. The API reads the same four parameters
+ * &supporters=all&won=1`) and in words. The API reads the same five parameters
  * (backend gallery_filters.py); a value it could not read is no filter here
  * either, so the fields never show one the feed ignored.
  */
@@ -26,6 +26,7 @@ export function readFilters(params: URLSearchParams): GalleryFilters {
 		card: readId(params.get("card")),
 		styles: inStyleOrder((params.get("styles") ?? "").split(",")),
 		supporters: params.get("supporters") || null,
+		won: params.get("won") === "1",
 	}
 }
 
@@ -36,11 +37,24 @@ export function filterParams(filters: GalleryFilters): Record<string, string | n
 		card: filters.card === null ? null : String(filters.card),
 		styles: filters.styles.join(",") || null,
 		supporters: filters.supporters,
+		won: filters.won ? "1" : null,
 	}
 }
 
 export function anyFilter(filters: GalleryFilters): boolean {
 	return Object.values(filterParams(filters)).some((value) => value !== null)
+}
+
+/**
+ * What an empty list says. "Yet" only when nothing but the win (and whose) was
+ * asked for: with a card or a style on too, she may well have won without it.
+ * `umaName` is undefined for an uma who is not in the catalogue.
+ */
+export function noTeamsText(filters: GalleryFilters, umaName: string | undefined): string {
+	if (!filters.won) return "No teams match."
+	if (anyFilter({ ...filters, uma: null, won: false })) return "No winning teams match."
+	if (filters.uma === null) return "No winning teams yet."
+	return umaName ? `No winning ${umaName} yet.` : "No winning teams match."
 }
 
 /** How many of `style` the mix asks for. */

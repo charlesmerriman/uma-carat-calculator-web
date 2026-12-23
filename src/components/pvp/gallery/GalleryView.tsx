@@ -1,7 +1,7 @@
 /**
  * The PvP page's Gallery view: teams other players posted for the selected
  * event, ranked Hot (default), Top or New, filterable by uma, support card,
- * styles and supporters.
+ * styles, supporters and a Finals win.
  *
  * LAYOUT. With no post open the feed spans the page, and each row is one short
  * band: upvote, poster and caption, the three umas, the counts. Open one and,
@@ -51,7 +51,8 @@ import { GalleryUmaFilter } from "./GalleryUmaFilter"
 import { GalleryCardFilter } from "./GalleryCardFilter"
 import { GalleryStylesFilter } from "./GalleryStylesFilter"
 import { GallerySupportersFilter } from "./GallerySupportersFilter"
-import { anyFilter, filterParams, readFilters } from "./galleryFilters"
+import { GalleryWonFilter } from "./GalleryWonFilter"
+import { anyFilter, filterParams, noTeamsText, readFilters } from "./galleryFilters"
 import { ACTION_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
@@ -238,7 +239,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 			) : rows.length === 0 ? (
 				<div className="card-panel flex flex-col items-center gap-2 p-6 text-center text-sm text-gray-300">
 					<Users className="h-6 w-6 text-gray-500" aria-hidden="true" />
-					No teams match.
+					{noTeamsText(filters, filters.uma === null ? undefined : catalogue.umasById.get(filters.uma)?.name)}
 					<button type="button" onClick={() => setFilters(NO_GALLERY_FILTERS)} className="font-medium text-brand hover:text-brand/75">
 						Show every team
 					</button>
@@ -509,8 +510,10 @@ class KeepRowInPlace extends Component<KeepRowInPlaceProps, object, RowPlace | n
  * the pieces: the filters take a line under the sort and the count, and from
  * three cards a row up they fit between the two. The note is always last.
  *
- * The uma filter shows once anybody has posted. The other three each need
- * their choices from the API, so one older than them draws none of them.
+ * The uma filter shows once anybody has posted. The others each need their
+ * key from the API, so one older than them draws none of them. The win switch
+ * also needs a win to find, or to be on: with an uma who never won picked,
+ * `won` is 0 and the switch is the way to turn it off.
  */
 function FeedToolbar({ sort, filters, feed, index, glide, onSort, onFilter }: {
 	sort: GallerySort
@@ -522,6 +525,7 @@ function FeedToolbar({ sort, filters, feed, index, glide, onSort, onFilter }: {
 	onFilter: (filters: GalleryFilters) => void
 }) {
 	const change = (part: Partial<GalleryFilters>) => onFilter({ ...filters, ...part })
+	const offersWon = feed?.won !== undefined && (feed.won > 0 || filters.won)
 	return (
 		<div className="flex flex-col gap-2 @2xl/feed:flex-row @2xl/feed:flex-wrap @2xl/feed:items-center @2xl/feed:gap-x-3">
 			<div className="flex flex-wrap items-center gap-2 @2xl/feed:contents">
@@ -552,7 +556,11 @@ function FeedToolbar({ sort, filters, feed, index, glide, onSort, onFilter }: {
 			{feed && index && (feed.umas.length > 0 || anyFilter(filters)) && (
 				<motion.div
 					{...glide}
-					className="grid grid-cols-2 gap-2 @2xl/feed:order-2 @2xl/feed:basis-full @2xl/feed:grid-cols-4 @6xl/feed:order-1 @6xl/feed:flex-1 @6xl/feed:basis-0"
+					// The switch has its own line until the four fields leave room
+					// for it at the end of theirs (@4xl), as wide as its words.
+					className={`grid grid-cols-2 gap-2 @2xl/feed:order-2 @2xl/feed:basis-full @2xl/feed:grid-cols-4 @6xl/feed:order-1 @6xl/feed:flex-1 @6xl/feed:basis-0 ${
+						offersWon ? "@4xl/feed:grid-cols-[repeat(4,minmax(0,1fr))_auto]" : ""
+					}`}
 				>
 					<GalleryUmaFilter uma={filters.uma} choices={feed.umas} index={index} onFilter={(uma) => change({ uma })} />
 					{feed.cards && (
@@ -561,6 +569,13 @@ function FeedToolbar({ sort, filters, feed, index, glide, onSort, onFilter }: {
 					{feed.styles && <GalleryStylesFilter styles={filters.styles} choices={feed.styles} onFilter={(styles) => change({ styles })} />}
 					{feed.supporters && (
 						<GallerySupportersFilter supporters={filters.supporters} choices={feed.supporters} onFilter={(supporters) => change({ supporters })} />
+					)}
+					{offersWon && (
+						<GalleryWonFilter
+							won={filters.won}
+							onFilter={(won) => change({ won })}
+							className="col-span-2 @2xl/feed:justify-self-start @4xl/feed:col-span-1"
+						/>
 					)}
 				</motion.div>
 			)}

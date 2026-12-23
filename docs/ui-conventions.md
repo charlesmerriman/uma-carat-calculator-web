@@ -2320,8 +2320,8 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   `desktop-nav:` (both 64rem) because Tailwind emits custom variants after its breakpoints, so a
   `desktop-nav:` column would beat the `xl:` one that widens it.
 - **Sort, filters and open post are URL parameters**: `?sort=top|new` (Hot has no
-  parameter), the four filters (`?uma=<id>`, `?card=<id>`, `?styles=front,front,late`,
-  `?supporters=all` or a tier's name; read and written only by `galleryFilters.ts`) and
+  parameter), the five filters (`?uma=<id>`, `?card=<id>`, `?styles=front,front,late`,
+  `?supporters=all` or a tier's name, `?won=1`; read and written only by `galleryFilters.ts`) and
   `?post=<public_id>`. Every row is a real link (an empty
   `<Link>` stretched over the row, the vote control above it; never a button or link wrapped around
   the row's lists). Opening from the list PUSHES an entry marked `galleryFromFeed`, and
@@ -2362,6 +2362,12 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   stays open while a mix is built. A field is drawn only when the feed has its key, so an
   older API shows the uma filter alone. The supporters filter knows what a row's tier chip
   already shows and nothing else.
+- **"Won the Finals"** (`GalleryWonFilter`) is the fifth filter, a switch in a field's shape: teams
+  that show a Finals win, and with an uma picked, the ones SHE won. It is drawn when the feed's
+  `won` is above 0 **or the filter is on**, since an uma who never won brings `won` to 0 and the
+  switch must stay to be turned off. While it is on, `umas` counts winners only, so the uma picked
+  can be missing from it: her field and her tile (at 0) still show. The empty list's words are
+  `noTeamsText` (galleryFilters.ts): "No winning Nishino Flower yet."
 - **Looks by key only** (`poster.gallery_style`). In the list, `ssr` is
   `.ssr-panel.ssr-panel--quiet`: the foil edge on the ordinary surface, still glints, one pass
   of the shine on hover or focus. The open post's poster block is quiet too (since
