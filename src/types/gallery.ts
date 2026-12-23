@@ -305,7 +305,6 @@ export type PostedIncome = Pick<
 export type PostedResources = Pick<
 	UserStats,
 	| "current_carat" | "current_paid_carat" | "uma_ticket" | "support_ticket"
-	| "uma_selector_ticket" | "support_selector_ticket"
 	| "ssr_crystals" | "sr_crystals" | "ssr_shards" | "sr_shards"
 >
 

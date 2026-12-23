@@ -213,7 +213,7 @@ export const PrivacyPolicy: React.FC = () => {
 						link (it isn&apos;t listed anywhere), or everyone in the Pull Plan Library. When someone
 						other than you can see it, its banners and pull counts are shown with your name, picture
 						and tier. Your notes, your ranks and income settings, the resources you hold now (carats,
-						tickets, selector tickets, shards and crystals), and the selectors and packs you plan
+						tickets, shards and crystals), and the selectors and packs you plan
 						to buy (with the cards you picked for them and for each step-up) are each shown only if you
 						tick the box for them. A note on a campaign is shown only if you tick both the notes box and
 						the selectors box. What is shown is a copy from that moment: take the post down, or update

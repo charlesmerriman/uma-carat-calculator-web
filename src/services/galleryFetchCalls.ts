@@ -158,7 +158,7 @@ export interface PlanPublishBody {
 	include_income: boolean
 	/** Selectors, packs and step-up picks. With include_notes too, the campaigns' notes as well. */
 	include_purchases: boolean
-	/** What the author holds now: carats, tickets, selector tickets, shards, crystals. */
+	/** What the author holds now: carats, tickets, shards, crystals. */
 	include_resources: boolean
 	confirm_public_identity: boolean
 	/**

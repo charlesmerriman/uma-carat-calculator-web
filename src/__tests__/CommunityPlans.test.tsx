@@ -662,8 +662,8 @@ describe("the posted income", () => {
 
 describe("the posted resources", () => {
 	const HELD = {
-		current_carat: 12400, current_paid_carat: 1500, uma_ticket: 0, support_ticket: 7, uma_selector_ticket: 1,
-		support_selector_ticket: 0, ssr_crystals: 2, sr_crystals: 0, ssr_shards: 0, sr_shards: 30,
+		current_carat: 12400, current_paid_carat: 1500, uma_ticket: 0, support_ticket: 7,
+		ssr_crystals: 2, sr_crystals: 0, ssr_shards: 0, sr_shards: 30,
 	}
 
 	it("show each thing above zero by name, and no total", async () => {
@@ -671,7 +671,7 @@ describe("the posted resources", () => {
 		renderPage({ url: "/app/plans?post=P1" })
 		const block = await screen.findByRole("region", { name: "Resources when this was posted" })
 		expect(within(block).getAllByRole("listitem").map((tile) => tile.textContent)).toEqual([
-			"12,400Carats", "1,500Paid Carats", "7Support Tickets", "1Uma Selectors", "2SSR Crystals", "30SR Shards",
+			"12,400Carats", "1,500Paid Carats", "7Support Tickets", "2SSR Crystals", "30SR Shards",
 		])
 		// Shown, and read by nothing: the income engine never ran on them.
 		expect(engine).not.toHaveBeenCalled()

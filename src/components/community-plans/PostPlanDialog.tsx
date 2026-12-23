@@ -538,7 +538,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 						/>
 						<span>
 							Include my current resources
-							<span className="block text-xs text-gray-400">Your carats, tickets, selector tickets, shards and crystals.</span>
+							<span className="block text-xs text-gray-400">Your carats, tickets, shards and crystals.</span>
 						</span>
 					</label>
 				)}
