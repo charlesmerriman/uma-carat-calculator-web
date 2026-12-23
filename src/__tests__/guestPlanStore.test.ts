@@ -79,6 +79,16 @@ describe('writeGuestPlan / readGuestPlan', () => {
 		expect(readGuestPlan()?.campaignNotes).toEqual([campaignNote])
 	})
 
+	it.each([50, 0])('keeps %i free pulls left and daily pulls through a reload, 0 included', (count) => {
+		const row = { ...umaRow, free_pulls_left: count, daily_pulls_to_use: count }
+		writeGuestPlan(dirtyStats, [row, umaRow], [], [])
+		const rows = guestPlanToState(readGuestPlan(), catalogue()).banners
+		expect(rows[0]).toMatchObject({ free_pulls_left: count, daily_pulls_to_use: count })
+		expect(rows[1]).not.toHaveProperty('free_pulls_left')
+		expect(rows[1]).not.toHaveProperty('daily_pulls_to_use')
+		expect(toBannerPayload(rows)).toEqual([row, umaRow])
+	})
+
 	it('stores untouched stats as null, so defaults never overwrite an account', () => {
 		writeGuestPlan({ ...DEFAULT_GUEST_STATS }, [umaRow], [], [])
 		expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).stats).toBeNull()

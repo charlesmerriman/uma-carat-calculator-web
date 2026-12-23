@@ -17,6 +17,8 @@ import { RowBreakdown } from "../components/carat-calculator/RowBreakdown"
 import { BALANCES, breakdownIsOpen, rowBreakdown, type BreakdownInputs } from "../components/carat-calculator/rowBreakdown"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { projectBannerResources } from "../hooks/useBannerResources"
+import { buildCaratForecast } from "../utils/caratForecast"
+import { createIncomeProjection, projectionWalkOrder } from "../utils/incomeProjection"
 import type {
 	AnniversaryEvent, BannerTimeline, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
 	UserPlannedBanner, UserPlannedPurchase, UserStats,
@@ -129,6 +131,23 @@ describe("a row's breakdown", () => {
 		// Tickets are spent by the banners of their own kind.
 		expect(last.umaTickets.spent.every((item) => item.name.endsWith("Uma"))).toBe(true)
 		expect(last.supportTickets.spent.map((item) => item.name)).toEqual(["A Support"])
+	})
+
+	it("spends the free pulls that are left and the daily pulls allowed, as the row and the chart do", () => {
+		const live = uma(1, "Live", -7, 17, 250, { free_pulls_left: 50, daily_pulls_to_use: 18 })
+		live.banner_uma!.free_pulls = 120
+		const plan = [live, uma(2, "Next", 30, 40, 20)]
+		const inputs = { ...INPUTS, userStatsData: { ...stats, discounted_paid_pulls: true, current_carat: 60000, current_paid_carat: 3000 }, userPlannedBannerData: plan }
+		const { rows } = projectBannerResources(inputs)
+		const next = rowBreakdown(1, inputs, rows)!.sides.carats
+		expect(next.agrees).toBe(true)
+		expect(next.spentTotal).toBe(rows[0].freeCaratsSpent)
+		const chart = buildCaratForecast({
+			projection: createIncomeProjection(inputs), walkOrder: projectionWalkOrder(plan), resources: rows,
+			currentFreeCarats: 60000, currentPaidCarats: 3000,
+		})!
+		expect(chart.markers[0].before - chart.markers[0].after).toBeCloseTo(rows[0].freeCaratsSpent, 6)
+		expect(chart.markers[1].before).toBeCloseTo(rows[1].freeCarats, 6)
 	})
 
 	it("says so when the sums do not come to the row", () => {

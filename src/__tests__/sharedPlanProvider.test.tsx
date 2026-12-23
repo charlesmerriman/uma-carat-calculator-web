@@ -110,6 +110,7 @@ const SHARED_ROW = {
 	primary_card: null,
 	second_card: null,
 	primary_target: null,
+	daily_pulls_to_use: 18,
 	banner_uma: 100,
 	banner_support: null,
 	banner_step_up: null,
@@ -323,11 +324,12 @@ describe('a guest copy', () => {
 		expect(ctx().userPlannedBannerData).toHaveLength(1)
 		expect(ctx().userPlannedBannerData[0].banner_uma?.name).toBe('Kitasan')
 		expect(ctx().userPlannedBannerData[0].note).toBe('pity here')
+		expect(ctx().userPlannedBannerData[0].daily_pulls_to_use).toBe(18)
 		// The owner shared no stats, so the guest's own are kept.
 		expect(ctx().userStatsData?.current_carat).toBe(1500)
 		// And the device holds the copy.
 		const stored = readGuestPlan()
-		expect(stored?.banners.map((row) => row.banner_uma)).toEqual([100])
+		expect(stored?.banners.map((row) => [row.banner_uma, row.daily_pulls_to_use])).toEqual([[100, 18]])
 		expect(stored?.stats?.current_carat).toBe(1500)
 		expect(mockedPatch).not.toHaveBeenCalled()
 		expect(toast.success).toHaveBeenCalledWith('Plan copied to this device')

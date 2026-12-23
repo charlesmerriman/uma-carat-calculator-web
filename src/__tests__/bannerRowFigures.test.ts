@@ -92,6 +92,17 @@ describe('bannerRowFigures', () => {
     expect(stats.slice(1).map((stat) => stat.label)).toEqual(['Carat Est.', 'Paid Carat Est.', 'Max Pulls'])
   })
 
+  it.each([
+    [50, '20'], // more than the banner has: the banner's own 20
+    [12, '12'],
+    [0, '0'],
+    [null, '20'],
+  ])('shows the free pulls that are left: %o', (left, shown) => {
+    const figures = bannerRowFigures({ ...umaRow(), free_pulls_left: left }, resources(), { tickets: false, paid: false }, false, NOW)
+    expect(figures.stats[0].value).toBe(shown)
+    expect(figures.freePulls).toBe(Number(shown))
+  })
+
   it('leaves the step box alone whatever the plan uses', () => {
     const row = { id: 2, number_of_pulls: 3, reserved_copies: 0 } as UserPlannedBanner
     const { stats } = bannerRowFigures(row, resources({ stepLabel: '3' }), { tickets: false, paid: false }, true, NOW)

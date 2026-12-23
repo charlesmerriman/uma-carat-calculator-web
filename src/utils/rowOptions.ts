@@ -27,6 +27,8 @@ export interface RowSpendSettings {
 	/** At most this many matching tickets; Infinity = as many as the pulls need. */
 	ticketLimit: number
 	discountedPaidPulls: boolean
+	/** At most this many daily paid pulls; Infinity = one for each day of the banner. */
+	dailyPullLimit: number
 	fullPricePaidPulls: boolean
 }
 
@@ -41,27 +43,54 @@ export interface RowSpendSettings {
  *
  * Paid carats: the row's choice replaces BOTH paid toggles, so "discount only"
  * means discount on and full price off whatever the projection settings say.
+ *
+ * Daily paid pulls: a number on the row wins over the global "Discounted Paid
+ * Pulls" switch, exactly as a ticket number wins over the ticket switch. It
+ * does not win over the row's OWN paid choice: "Don't use paid" beside a number
+ * still buys nothing, because both were set on this row and "don't" is the
+ * plainer answer (the panel greys the number out).
  */
 export function rowSpendSettings(
-	row: Pick<UserPlannedBanner, "tickets_to_use" | "paid_carat_use">,
+	row: Pick<UserPlannedBanner, "tickets_to_use" | "paid_carat_use" | "daily_pulls_to_use">,
 	stats: Pick<UserStats, "spend_tickets_on_banners" | "discounted_paid_pulls" | "full_price_paid_pulls">
 ): RowSpendSettings {
 	const limit = rowTicketLimit(row)
 	const paid = isPaidCaratUse(row.paid_carat_use) ? row.paid_carat_use : null
+	const dailyLimit = rowDailyPullLimit(row)
 	return {
 		// `!== false`: during a deploy the API may not send the switch yet, and
 		// a missing switch has to mean "spend them", as it did before it existed.
 		spendTickets: limit !== null ? true : stats.spend_tickets_on_banners !== false,
 		ticketLimit: limit ?? Infinity,
-		discountedPaidPulls: paid === null ? stats.discounted_paid_pulls : paid !== "none",
+		discountedPaidPulls:
+			paid !== null ? paid !== "none" : dailyLimit !== null ? true : stats.discounted_paid_pulls,
+		dailyPullLimit: dailyLimit ?? Infinity,
 		fullPricePaidPulls: paid === null ? stats.full_price_paid_pulls : paid === "all",
 	}
 }
 
+/** A whole count of 0 or more, or null for anything else: "not set". 0 is a real answer. */
+function countOrNull(value: number | null | undefined): number | null {
+	return Number.isInteger(value) && (value as number) >= 0 ? (value as number) : null
+}
+
 /** The row's ticket ceiling, or null for automatic. */
 export function rowTicketLimit(row: Pick<UserPlannedBanner, "tickets_to_use">): number | null {
-	const value = row.tickets_to_use
-	return Number.isInteger(value) && (value as number) >= 0 ? (value as number) : null
+	return countOrNull(row.tickets_to_use)
+}
+
+/** The row's own ceiling on daily paid pulls, or null for one a day. */
+export function rowDailyPullLimit(row: Pick<UserPlannedBanner, "daily_pulls_to_use">): number | null {
+	return countOrNull(row.daily_pulls_to_use)
+}
+
+/**
+ * The banner's free pulls the player still has, or null when they never said,
+ * which means all of them. What a row actually SPENDS is getFreePulls() in
+ * bannerHelpers, which also holds this to the banner's own number.
+ */
+export function rowFreePullsLeft(row: Pick<UserPlannedBanner, "free_pulls_left">): number | null {
+	return countOrNull(row.free_pulls_left)
 }
 
 /** Whether the row stays out of the spend. */
@@ -86,6 +115,8 @@ export function hasRowOptions(row: UserPlannedBanner): boolean {
 		rowTicketLimit(row) !== null ||
 		isPaidCaratUse(row.paid_carat_use) ||
 		pullsAlreadyMade(row) > 0 ||
+		rowFreePullsLeft(row) !== null ||
+		rowDailyPullLimit(row) !== null ||
 		isExcludedFromProjection(row)
 	)
 }
