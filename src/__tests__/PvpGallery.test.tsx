@@ -932,6 +932,14 @@ describe("the post dialog", () => {
 		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", true))
 	})
 
+	it("reads the win off this team's own post when your posts don't load", async () => {
+		vi.mocked(pvpRunsFetch).mockImplementation(() => json([FINALS_WON]))
+		vi.mocked(galleryMyPosts).mockImplementation(() => json({}, 500))
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(withWin(fullPost(id))))
+		renderDialog("Rhondal", vi.fn(), "mine0001")
+		expect(await screen.findByRole("checkbox", WIN_BOX)).toBeChecked()
+	})
+
 	it("has no win box for a team that didn't win it", async () => {
 		vi.mocked(pvpRunsFetch).mockImplementation(() => json([FINALS_WON]))
 		vi.mocked(galleryMyPosts).mockImplementation(() => json([withWin(fullPost("mine0001"))]))

@@ -69,7 +69,8 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 	const { displayName, replacing, onClose, event } = props
 	const existing = useGalleryPost(ownPost)
 	const ref = refForRaceEvent(event)
-	// The event's post whichever team it came from, for the win it may show.
+	// The event's post whichever team it came from, for the win it may show. If
+	// your posts don't load, this team's own post still says (below).
 	const standing = useMyTeamPost(ref, displayName !== "" && ref.kind === "cm")
 	// A disabled query also reads as pending, hence the ownPost check. A post
 	// that doesn't load (taken down meanwhile) just means blank boxes.
@@ -95,7 +96,7 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 					Loading your post…
 				</div>
 			) : (
-				<PublishForm {...props} initial={existing.data} standing={standing.post} />
+				<PublishForm {...props} initial={existing.data} standing={standing.post ?? existing.data ?? null} />
 			)}
 		</GalleryModal>
 	)
