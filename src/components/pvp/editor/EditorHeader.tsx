@@ -2,7 +2,7 @@
  * The strip over the editor: Draft or Published, the save line, undo and
  * redo, Save now, View as visitor, Publish, and the Actions menu (copy
  * from another guide, fill track greens, the revision
- * history, delete).
+ * history, the changelog, delete).
  */
 
 import { useRef } from "react"
@@ -13,7 +13,7 @@ import { GUIDE_VISIBILITY_LABELS } from "../../../utils/guideDocument"
 import { ACTION_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./editorStyles"
 import { FormattingHelp } from "./FormattingHelp"
 
-export type EditorDialog = "visibility" | "copy" | "greens" | "revisions" | "delete"
+export type EditorDialog = "visibility" | "copy" | "greens" | "revisions" | "changelog" | "delete"
 
 const VISIBILITY_ICONS = { private: Lock, supporters: Heart, public: Globe } as const
 
@@ -48,7 +48,7 @@ export function SaveLine({ saveState, saveError, problems }: { saveState: GuideS
 	)
 }
 
-export function EditorHeader({ visibility, saveState, saveError, problems, canUndo, canRedo, onUndo, onRedo, onSaveNow, onViewAsVisitor, beside, onBeside, onOpen }: {
+export function EditorHeader({ visibility, saveState, saveError, problems, canUndo, canRedo, onUndo, onRedo, onSaveNow, onViewAsVisitor, beside, onBeside, hasChangelog, onOpen }: {
 	visibility: GuideVisibility
 	saveState: GuideSaveState
 	saveError: string | null
@@ -62,13 +62,20 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 	/** Whether the guide is drawn beside the editor (wide screens only). */
 	beside: boolean
 	onBeside: (beside: boolean) => void
+	/** The API has the changelog's editing routes. */
+	hasChangelog: boolean
 	onOpen: (dialog: EditorDialog) => void
 }) {
 	const menu = useRef<HTMLDetailsElement>(null)
 	const isPrivate = visibility === "private"
 	const VisibilityIcon = VISIBILITY_ICONS[visibility]
 	const choose = (dialog: EditorDialog) => {
-		if (menu.current) menu.current.open = false
+		if (menu.current) {
+			menu.current.open = false
+			// A dialog gives the focus back to what had it. That can't be the
+			// item, which is out of sight once the menu is closed.
+			menu.current.querySelector("summary")?.focus()
+		}
 		onOpen(dialog)
 	}
 	return (
@@ -126,9 +133,12 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 								["copy", "Copy from another guide"],
 								["greens", "Fill track green skills"],
 								["revisions", "Revision history"],
+								["changelog", "Changelog"],
 								["delete", "Delete this guide"],
 							] as Array<[EditorDialog, string]>
-						).map(([dialog, label]) => (
+						)
+							.filter(([dialog]) => dialog !== "changelog" || hasChangelog)
+							.map(([dialog, label]) => (
 							<li key={dialog} role="none">
 								<button
 									type="button"
