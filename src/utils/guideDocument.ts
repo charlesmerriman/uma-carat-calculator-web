@@ -392,6 +392,24 @@ export function hydrateGuide(
 		}
 	}
 
+	// The changelog is the server's, never the document's, so the preview keeps
+	// the entries it was given. Their mentions come along: a line often names
+	// what was just removed, which nothing in the document names any more. Only
+	// the names in the lines, or a mention the editor has mistyped since could
+	// still find its old chip.
+	for (const line of previous?.changelog?.flatMap((entry) => entry.lines) ?? []) {
+		for (const name of mentionsIn(line)) {
+			const key = name.toLowerCase()
+			const skill = previous?.skill_mentions?.[key]
+			if (skill && !mentions[key]) mentions[key] = skill
+		}
+		for (const name of umaMentionsIn(line)) {
+			const key = name.toLowerCase()
+			const uma = previous?.uma_mentions?.[key]
+			if (uma && !umaMentions[key]) umaMentions[key] = uma
+		}
+	}
+
 	return {
 		event_type: document.event_type,
 		event: document.event,
@@ -416,6 +434,7 @@ export function hydrateGuide(
 		decks,
 		skill_mentions: mentions,
 		uma_mentions: umaMentions,
+		changelog: previous?.changelog,
 	}
 }
 

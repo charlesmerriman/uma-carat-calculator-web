@@ -24,6 +24,7 @@ import { MarkdownContent } from "../info/MarkdownContent"
 import { GuideComments } from "./GuideComments"
 import { useIsCommunityGuide } from "./communityGuideContext"
 import { GuideBand } from "./GuideBand"
+import { GuideChangelog } from "./GuideChangelog"
 import { AllStylesPreview } from "./AllStylesPreview"
 import { CHAPTER, PARAGRAPH, SECTION } from "./guideStyles"
 import { AlternateCard, AnyTypeLine, InlineNote, NoteOnlyTile, SkillCell, SkillMention, UmaMention, SupportTile, SwapInCard, UmaTile } from "./PvpTiles"
@@ -839,6 +840,9 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 			)}
 
 			<GuideBand guide={guide} active={shownStyle} onStyleChange={onStyleChange} />
+
+			{/* Keyed by the guide, so the next event's opens closed. */}
+			<GuideChangelog key={`changelog-${guide.event_type}-${guide.event}`} guide={guide} />
 
 			<div
 				className={
