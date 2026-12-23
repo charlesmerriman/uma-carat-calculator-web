@@ -31,7 +31,8 @@ export interface PlannerMarker {
 	sourceId: number
 	name: string
 	/**
-	 * ISO instant. Markers with no resolved start never become a marker at all.
+	 * ISO instant. Markers with no resolved start never become a marker at all,
+	 * except a post's campaign (`ownLines`), whose start is then "".
 	 *
 	 * For an anniversary this is its `main_start_date` — where the anniversary
 	 * itself falls — not the campaign's opening. See the note on that field.
@@ -133,11 +134,41 @@ const KIND_ORDER: Record<PlannerMarker["kind"], number> = {
 }
 
 function compareMarkers(a: PlannerMarker, b: PlannerMarker): number {
-	const byTime = (startTime(a.startDate) ?? 0) - (startTime(b.startDate) ?? 0)
-	if (byTime !== 0) return byTime
+	// No date sorts last. Compared, never subtracted: Infinity - Infinity is NaN.
+	const aTime = startTime(a.startDate) ?? Infinity
+	const bTime = startTime(b.startDate) ?? Infinity
+	if (aTime !== bTime) return aTime < bTime ? -1 : 1
 	const byKind = KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
 	if (byKind !== 0) return byKind
 	return a.name.localeCompare(b.name)
+}
+
+/** The default for `ownLines`: no campaign has one, as on the planner. */
+const NO_OWN_LINES: ReadonlySet<number> = new Set()
+
+/**
+ * One insertion point's markers as the bands to draw there: a single band,
+ * unless a campaign has something under its line (`ownLines`). Each of those
+ * ends its band, so what is under it is never under another campaign's name,
+ * and a scenario starting at the same instant shares its line.
+ */
+function splitBands(markers: PlannerMarker[], hasOwnLine: (marker: PlannerMarker) => boolean): PlannerMarker[][] {
+	const bands: PlannerMarker[][] = []
+	let waiting: PlannerMarker[] = []
+	for (const marker of markers) {
+		if (!hasOwnLine(marker)) {
+			waiting.push(marker)
+			continue
+		}
+		// Sorted by start, so whatever starts with it is the tail.
+		const together = waiting.filter((other) => startTime(other.startDate) === startTime(marker.startDate))
+		const before = waiting.slice(0, waiting.length - together.length)
+		if (before.length > 0) bands.push(before)
+		bands.push([...together, marker])
+		waiting = []
+	}
+	if (waiting.length > 0) bands.push(waiting)
+	return bands
 }
 
 /**
@@ -161,19 +192,28 @@ function compareMarkers(a: PlannerMarker, b: PlannerMarker): number {
  * `visible` filters by kind BEFORE any of that, not after: a hidden kind must
  * not occupy an insertion point, or turning anniversaries off would leave the
  * scenario sharing that point rendering as the second line of a one-line band.
+ *
+ * `ownLines` are the ids of the campaigns that have something to draw under
+ * their line: a Library post's selectors and packs. The planner passes none,
+ * and then nothing here changes. A campaign named there always gets a line,
+ * whatever its kind and whatever `visible` says, and rules 1 and 2 don't apply
+ * to it: its line may open the list or close it, because what is under it has
+ * to show somewhere. One with no dates comes last. A scenario that starts with
+ * it shares the line, even one the bounds would have left out.
  */
 export function buildPlannerRows(
 	banners: UserPlannedBanner[],
 	scenarios: Scenario[],
 	anniversaryEvents: AnniversaryEvent[],
-	visible: PlannerBandVisibility = ALL_BANDS_VISIBLE
+	visible: PlannerBandVisibility = ALL_BANDS_VISIBLE,
+	ownLines: ReadonlySet<number> = NO_OWN_LINES
 ): PlannerRow[] {
 	const rows: PlannerRow[] = banners.map((banner, index) => ({
 		kind: "banner" as const,
 		banner,
 		index,
 	}))
-	if (banners.length < 2) return rows
+	if (banners.length < 2 && ownLines.size === 0) return rows
 
 	// Resolved start per row, positionally aligned with `banners`. A row whose
 	// banner has no resolvable timeline stays in the list but never anchors a
@@ -182,8 +222,10 @@ export function buildPlannerRows(
 		startTime(plannedBannerTimeline(banner)?.start_date)
 	)
 	const dated = rowStarts.filter((ms): ms is number => ms !== null)
-	if (dated.length === 0) return rows
+	if (dated.length === 0 && ownLines.size === 0) return rows
 
+	// With no dated row these are Infinity and -Infinity, which leave every
+	// other marker out below.
 	const firstStart = Math.min(...dated)
 	const lastStart = Math.max(...dated)
 
@@ -191,11 +233,19 @@ export function buildPlannerRows(
 		(banner) => plannedBannerTimeline(banner)?.id ?? null
 	)
 
+	const hasOwnLine = (marker: PlannerMarker) => marker.kind === "anniversary" && ownLines.has(marker.sourceId)
+	const ownStarts = new Set(
+		anniversaryEvents
+			.filter((event) => ownLines.has(event.id))
+			.map((event) => startTime(event.main_start_date ?? event.start_date))
+	)
+
 	const markers: PlannerMarker[] = []
 	if (visible.scenario) {
 		for (const scenario of scenarios) {
 			const ms = startTime(scenario.start_date)
-			if (ms === null || ms <= firstStart || ms > lastStart) continue
+			if (ms === null) continue
+			if ((ms <= firstStart || ms > lastStart) && !ownStarts.has(ms)) continue
 			markers.push({
 				key: `scenario-${scenario.id}`,
 				kind: "scenario",
@@ -206,9 +256,10 @@ export function buildPlannerRows(
 			})
 		}
 	}
-	if (visible.anniversary) {
+	if (visible.anniversary || ownLines.size > 0) {
 		for (const event of anniversaryEvents) {
-			if (!bandsAsCampaign(event)) continue
+			const own = ownLines.has(event.id)
+			if (!own && !(visible.anniversary && bandsAsCampaign(event))) continue
 			// The event's own start, not the campaign's opening: an anniversary
 			// spends its Part 1 announcing itself with login rewards, and the band
 			// marks where the anniversary actually lands. The fallback covers the
@@ -216,13 +267,13 @@ export function buildPlannerRows(
 			// the two to the same instant anyway.
 			const startDate = event.main_start_date ?? event.start_date
 			const ms = startTime(startDate)
-			if (ms === null || ms <= firstStart || ms > lastStart) continue
+			if (!own && (ms === null || ms <= firstStart || ms > lastStart)) continue
 			markers.push({
 				key: `anniversary-${event.id}`,
 				kind: "anniversary",
 				sourceId: event.id,
 				name: event.name,
-				startDate: startDate as string,
+				startDate: ms === null ? "" : (startDate as string),
 				bannerTimelineId: null,
 			})
 		}
@@ -234,19 +285,30 @@ export function buildPlannerRows(
 	// Which row index each marker sits above. Pinned scenarios resolve to their
 	// own banner's row; everything else to the first row starting on or after
 	// it. Anything that resolves to nowhere is dropped rather than appended,
-	// since a band below the last row isn't "between" anything.
+	// since a band below the last row isn't "between" anything. A campaign with
+	// its own line, and a scenario sharing it, go below the last row instead.
 	const placements = new Map<number, PlannerMarker[]>()
+	// Where each scenario landed, by its start: a campaign that starts with one
+	// goes where it went, even when another banner opens at the same instant.
+	const scenarioTargets = new Map<number, number>()
 	for (const marker of markers) {
+		const start = startTime(marker.startDate)
 		let target = -1
 
 		if (marker.bannerTimelineId !== null) {
 			target = timelineIds.indexOf(marker.bannerTimelineId)
 		}
-		if (target === -1) {
-			const ms = startTime(marker.startDate) as number
-			target = rowStarts.findIndex((start) => start !== null && start >= ms)
+		if (target === -1 && start !== null && hasOwnLine(marker)) {
+			target = scenarioTargets.get(start) ?? -1
 		}
-		if (target === -1) continue
+		if (target === -1 && start !== null) {
+			target = rowStarts.findIndex((rowStart) => rowStart !== null && rowStart >= start)
+		}
+		if (target === -1) {
+			if (!hasOwnLine(marker) && !ownStarts.has(start)) continue
+			target = rows.length
+		}
+		if (marker.kind === "scenario" && start !== null) scenarioTargets.set(start, target)
 
 		const existing = placements.get(target)
 		if (existing) existing.push(marker)
@@ -255,9 +317,9 @@ export function buildPlannerRows(
 	if (placements.size === 0) return rows
 
 	const out: PlannerRow[] = []
-	rows.forEach((row, position) => {
-		const banded = placements.get(position)
-		if (banded) {
+	// One past the last row: only a campaign's own line can land there.
+	for (let position = 0; position <= rows.length; position++) {
+		for (const banded of splitBands(placements.get(position) ?? [], hasOwnLine)) {
 			out.push({
 				kind: "band",
 				// Keyed on the markers themselves, not the position: a band must
@@ -267,7 +329,7 @@ export function buildPlannerRows(
 				markers: banded,
 			})
 		}
-		out.push(row)
-	})
+		if (position < rows.length) out.push(rows[position])
+	}
 	return out
 }

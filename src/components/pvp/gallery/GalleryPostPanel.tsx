@@ -20,6 +20,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, Flag, Link2, Loader2, Mes
 import { toast } from "sonner"
 import { GalleryComments } from "./GalleryComments"
 import { GalleryTeam, GalleryVote, PosterLine, SaveButton, YouChip } from "./GalleryBits"
+import { WinButton, WinLine } from "./GalleryWin"
 import { CopyDeckDialog } from "./CopyDeckDialog"
 import { ReportDialog } from "./ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
@@ -27,6 +28,7 @@ import { useAccount } from "../../../services/AuthContext"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
 import { useCardReleases } from "../../../hooks/useCardReleases"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
+import { useFinalsWin } from "../../../hooks/useFinalsWin"
 import type { PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
 import { galleryCopy, galleryShareUrl, galleryView, refusalText } from "../../../services/galleryFetchCalls"
 import { failureText, postThread, useGalleryPost, useTakeDownPost } from "../../../services/galleryQueries"
@@ -37,9 +39,9 @@ import { formatDate } from "../../../utils/dateFormat"
 import { formatTimeAgo } from "../../../utils/relativeDate"
 import { countLabel } from "../../../utils/plural"
 import { teamTitle } from "../../../utils/galleryText"
+import { canShowWin, teamMemberOf } from "../../../utils/galleryWin"
 import type { RaceEvent } from "../../../types"
-import type { GalleryCopy, GalleryPost } from "../../../types/gallery"
-import type { PvpTeamMember } from "../../../types/pvpTeam"
+import type { GalleryCopy, GalleryPost, GalleryTeamMember } from "../../../types/gallery"
 
 export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPost, onClose, onOpenMyTeam }: {
 	publicId: string
@@ -201,9 +203,12 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 	const { prompt } = useSignInPrompt()
 	const takeDown = useTakeDownPost()
 	const [copying, setCopying] = useState(false)
-	const [deckOf, setDeckOf] = useState<PvpTeamMember | null>(null)
+	const [deckOf, setDeckOf] = useState<GalleryTeamMember | null>(null)
 	const [reporting, setReporting] = useState(false)
 	const [confirmTakeDown, setConfirmTakeDown] = useState(false)
+	// Your own post: the Finals win you logged, to offer it while none shows.
+	const finals = useFinalsWin(event, post.is_mine && post.win !== undefined)
+	const winShown = Boolean(post.win)
 	const look = post.poster.gallery_style
 	const updated = post.content_updated_at !== post.published_at
 	const strategyId = useId()
@@ -218,7 +223,7 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 				return
 			}
 			const copied = (await response.json()) as GalleryCopy
-			const key = createTeam(refForRaceEvent(event), { members: withinRelease(copied.members, releaseFor) })
+			const key = createTeam(refForRaceEvent(event), { members: withinRelease(copied.members.map(teamMemberOf), releaseFor) })
 			if (!key) {
 				toast.error(`You can keep up to ${PVP_TEAM_CAP_PER_EVENT} teams for one event.`)
 				return
@@ -283,7 +288,10 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 				</div>
 			</div>
 
-			<GalleryTeam members={post.team} index={index} onCopyDeck={setDeckOf} />
+			<div className="flex flex-col gap-4">
+				<WinLine win={post.win} />
+				<GalleryTeam members={post.team} index={index} onCopyDeck={setDeckOf} />
+			</div>
 
 			{/* The poster's longer text, after the team it talks about. Plain
 			    text with its line breaks; nothing in it becomes a link. */}
@@ -324,6 +332,12 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 					<Link2 className="h-4 w-4" aria-hidden="true" />
 					Copy link
 				</button>
+				{/* One button that turns round, so the focus stays on it. */}
+				{post.is_mine && (winShown || canShowWin(post, finals.win)) && (
+					<WinButton publicId={post.public_id} show={!winShown} saving={!winShown && finals.saving}>
+						{winShown ? "Hide the win" : "Show the win"}
+					</WinButton>
+				)}
 				{post.is_mine ? (
 					confirmTakeDown ? (
 						<span className="flex items-center gap-1.5 text-sm text-gray-300">

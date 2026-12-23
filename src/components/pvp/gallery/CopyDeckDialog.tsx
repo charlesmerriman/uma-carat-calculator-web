@@ -39,8 +39,10 @@ import {
 } from "../../../utils/pvpTeams"
 import { refForRaceEvent, sameEvent } from "../../../utils/pvpEvent"
 import { countLabel } from "../../../utils/plural"
+import { teamMemberOf } from "../../../utils/galleryWin"
 import type { RaceEvent } from "../../../types"
 import type { PvpDeck } from "../../../types/pvpGuide"
+import type { GalleryTeamMember } from "../../../types/gallery"
 import type { PvpTeam, PvpTeamMember } from "../../../types/pvpTeam"
 
 const POSITIONS = Array.from({ length: PVP_TEAM_SIZE }, (_, position) => position)
@@ -75,7 +77,7 @@ function asDeck(member: PvpTeamMember, index: Pick<PvpCatalogueIndex, "cardsById
 export function CopyDeckDialog({ publicId, member, event, index, onClose, onOpenMyTeam }: {
 	publicId: string
 	/** The posted uma whose deck is being copied. */
-	member: PvpTeamMember
+	member: GalleryTeamMember
 	event: RaceEvent
 	index: PvpCatalogueIndex
 	onClose: () => void
@@ -104,7 +106,7 @@ export function CopyDeckDialog({ publicId, member, event, index, onClose, onOpen
 	const put = async (target: Target) => {
 		const { team, position, current } = target
 		// Whose deck it becomes: the uma already there, or the post's own.
-		const holder: PvpTeamMember = current ?? { ...member, position }
+		const holder: PvpTeamMember = current ?? { ...teamMemberOf(member), position }
 		const fill = deckToMemberCards(asDeck(member, index), holder, index, releaseFor)
 		if (fill.cards.length === 0) {
 			setReplacing(null)

@@ -1,7 +1,7 @@
 /**
  * PostPlanDialog: posting a plan to Community plans. The rules are the API's
  * (test_plan_gallery.py) and the send is the provider's (postPlan); these
- * cover what the dialog decides: what it asks, that the two "also show" boxes
+ * cover what the dialog decides: what it asks, that the "also show" boxes
  * start unticked every time, what it sends, where a refusal shows, and the
  * take-down.
  */
@@ -56,6 +56,11 @@ function renderDialog({ plan = PLAN, displayName = "Me", context = {} }: {
 		isPlanBusy: false,
 		postPlan: vi.fn().mockResolvedValue({ ok: true, post: { ...POSTED, public_id: "New12345" } }),
 		forgetPlanPost: vi.fn(),
+		anniversaryEventData: [],
+		stepUpBannerData: [],
+		userPlannedPurchaseData: [],
+		userStepUpSelectionData: [],
+		userCampaignNoteData: [],
 		...context,
 	} as unknown as CalculatorContextType
 	const auth = {
@@ -89,7 +94,7 @@ describe("PostPlanDialog", () => {
 		expect(screen.getByRole("link", { name: "Set a display name" })).toHaveAttribute("href", "/account")
 	})
 
-	it("posts with the author's picks, and both boxes unticked unless ticked", async () => {
+	it("posts with the author's picks, and every box unticked unless ticked", async () => {
 		const { value, onClose } = renderDialog()
 		fireEvent.click(await screen.findByLabelText("In the Library"))
 		const post = screen.getByRole("button", { name: "Post to the Library" })
@@ -108,7 +113,7 @@ describe("PostPlanDialog", () => {
 		await waitFor(() => expect(value.postPlan).toHaveBeenCalled())
 		expect(value.postPlan).toHaveBeenCalledWith(7, {
 			caption: "F2P road", strategy: "", spending: "f2p", sweat: "", sticker: "advice", strategies: ["front", "late"],
-			include_notes: false, include_income: false, confirm_public_identity: true, as_new: false, visibility: "public",
+			include_notes: false, include_income: false, include_purchases: false, confirm_public_identity: true, as_new: false, visibility: "public",
 		})
 		await waitFor(() => expect(onClose).toHaveBeenCalled())
 		expect(toast.success).toHaveBeenCalledWith("Your plan is in the Pull Plan Library.", expect.anything())
@@ -247,6 +252,71 @@ describe("PostPlanDialog", () => {
 		expect(alert).toHaveTextContent("Check the note on Kitasan Black.")
 		expect(screen.getByLabelText(/Include my notes/)).toHaveAttribute("aria-invalid", "true")
 		expect(toast.success).not.toHaveBeenCalled()
+	})
+
+	describe("the selectors and packs box", () => {
+		const campaign = (id: number, end: string) => ({ id, name: `Campaign ${id}`, end_date: end, products: [{ id: id * 10, product_type: "uma_selector" }] })
+		const shared = (extra: object = {}) => ({
+			activePlanId: 7,
+			userPlannedBannerData: [],
+			anniversaryEventData: [campaign(1, "2000-01-01T00:00:00Z"), campaign(2, "2999-01-01T00:00:00Z")],
+			stepUpBannerData: [{ id: 5, anniversary_event: 2, card_type: "uma" }],
+			userPlannedPurchaseData: [{ tempId: 1, product: 20, quantity: 1 }],
+			userCampaignNoteData: [{ anniversary_event: 2, note: "Both SSRs" }],
+			...extra,
+		}) as unknown as Partial<CalculatorContextType>
+		const box = () => screen.queryByLabelText("Include my selectors and packs")
+		const ready = () => screen.findByRole("button", { name: "Share by link" })
+
+		it("starts unticked, and sends what is ticked", async () => {
+			const { value } = renderDialog({ context: shared() })
+			await ready()
+			expect(box()).not.toBeChecked()
+			fireEvent.click(box()!)
+			fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+			fireEvent.click(await ready())
+			await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_purchases: true, include_notes: false })))
+		})
+
+		it("isn't there with nothing planned in a campaign still to come", async () => {
+			renderDialog({ context: shared({ userPlannedPurchaseData: [{ tempId: 1, product: 10, quantity: 1 }] }) })
+			await ready()
+			expect(box()).toBeNull()
+		})
+
+		it("is there for step-up picks alone", async () => {
+			const picks = [{ banner_step_up: 5, uma: 1, support: null, slot: 1, is_target: false }]
+			renderDialog({ context: shared({ userPlannedPurchaseData: [], userStepUpSelectionData: picks }) })
+			await ready()
+			expect(box()).toBeInTheDocument()
+		})
+
+		it("isn't there against an API from before it, whose rows don't say", async () => {
+			vi.mocked(planFeedFetch).mockImplementation(() => json({ ...FEED, results: [POSTED] }))
+			renderDialog({ context: shared() })
+			await ready()
+			expect(box()).toBeNull()
+		})
+
+		it("says the notes box covers campaigns once both would go", async () => {
+			renderDialog({ context: shared() })
+			await ready()
+			expect(screen.queryByLabelText(/campaigns/)).toBeNull()
+			fireEvent.click(box()!)
+			expect(screen.getByLabelText("Include my notes on banners and campaigns")).not.toBeChecked()
+		})
+
+		it("shows a refused campaign note beside the notes box", async () => {
+			const text = "Check the note on New Year. Links can't be posted in the gallery."
+			renderDialog({ context: shared({ postPlan: vi.fn().mockResolvedValue({ ok: false, text, field: "notes" }) }) })
+			await ready()
+			fireEvent.click(box()!)
+			fireEvent.click(screen.getByLabelText(/^Include my notes/))
+			fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+			fireEvent.click(await ready())
+			expect(await screen.findByRole("alert")).toHaveTextContent(text)
+			expect(screen.getByLabelText(/^Include my notes/)).toHaveAttribute("aria-invalid", "true")
+		})
 	})
 
 	it("takes a posted plan down after asking, and clears the mark", async () => {

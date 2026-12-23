@@ -7,7 +7,8 @@
  *
  * The calculator's scenario bands sit between the rows here too, built by the
  * same `buildPlannerRows`, so a reader sees which scenario each banner falls in
- * exactly as the plan's owner did.
+ * exactly as the plan's owner did. A post that shares its author's selectors
+ * and packs draws them there too, under their campaign's own line.
  *
  * Also MakeRoom: the plan cap's "delete one to make room", which both pages'
  * copy forms show.
@@ -30,12 +31,17 @@ import { BannerTypeIcon } from "../carat-calculator/BannerTypeBadge"
 import { FramedUma } from "../FramedUma"
 import { useBannerProjection } from "../../hooks/useBannerResources"
 import { useOshiIds } from "../../hooks/useOshiIds"
+import { useSelectorCards } from "../../hooks/useSelectorCards"
 import { FramedCard } from "../FramedCard"
 import { cardFrameArt } from "../../utils/cardFrame"
 import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
 import { PlannerSectionBand } from "../carat-calculator/PlannerSectionBand"
 import { umaPageId } from "../../utils/encyclopediaRoutes"
+import type { PostedCampaign } from "../../utils/postedCampaigns"
+import { PostedCampaignBand, PostedCampaignContents } from "./PostedCampaign"
+
+const NO_CAMPAIGNS: ReadonlyMap<number, PostedCampaign> = new Map()
 
 const TYPE_LABEL: Record<BannerRowType, string> = {
 	Uma: "Uma banner",
@@ -157,12 +163,16 @@ const maxText = (row: UserPlannedBanner, resources: BannerResources | undefined,
  * `linkArt` makes each row's umas and cards links to their Encyclopedia
  * pages (EncyclopediaArt). The Pull Plan Library passes it (Henry,
  * 2026-12-04); the share card doesn't, though it could with this one prop.
+ *
+ * `campaigns` are a post's selectors and packs by campaign (postedCampaigns).
+ * Each gets a line at its own date with them under it.
  */
-export const PlanRows = ({ rows: payload, action, linkArt = false }: {
+export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = NO_CAMPAIGNS }: {
 	/** The share link's row shape: catalogue ids, counts, choices, `note` when shared. */
 	rows: PlannedBannerPayload[]
 	action?: (row: UserPlannedBanner, target: Exclude<PlannedBannerTarget, { type: "Empty" }>) => ReactNode
 	linkArt?: boolean
+	campaigns?: ReadonlyMap<number, PostedCampaign>
 }) => {
 	const {
 		umaBannerData,
@@ -190,7 +200,8 @@ export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 					stats: null,
 					banners: payload.map((row) => ({ ...row, number_of_pulls: row.number_of_pulls ?? 0, reserved_copies: row.reserved_copies ?? 0 })),
 					purchases: [],
-					stepUpSelections: []
+					stepUpSelections: [],
+					campaignNotes: []
 				},
 				{
 					banner_uma_data: umaBannerData,
@@ -228,15 +239,17 @@ export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 	// same order. A banner row keeps its ORIGINAL index, and
 	// `resources` is read by that index, never by its place in this list.
 	const plannerRows = useMemo(
-		() => buildPlannerRows(rows, scenarioData, anniversaryEventData, SCENARIO_BANDS_ONLY),
-		[rows, scenarioData, anniversaryEventData]
+		() => buildPlannerRows(rows, scenarioData, anniversaryEventData, SCENARIO_BANDS_ONLY, new Set(campaigns.keys())),
+		[rows, scenarioData, anniversaryEventData, campaigns]
 	)
 
+	const selectorCards = useSelectorCards(umaBannerData, supportBannerData)
+
 	const now = new Date()
-	if (rows.length === 0) return <p className="mt-4 text-sm text-gray-400">This plan has no banners in it yet.</p>
+	if (plannerRows.length === 0) return <p className="mt-4 text-sm text-gray-400">This plan has no banners in it yet.</p>
 	return (
 		<>
-			{hasCounts && (
+			{hasCounts && rows.length > 0 && (
 				<>
 					<p className="mt-2 text-xs text-gray-400">Your max is what your own resources would cover on each banner if you copied this plan.</p>
 					<div className={`${action === undefined ? ROW_GRID : ROW_GRID_WITH_ACTION} mt-3 hidden px-3 text-xs font-semibold uppercase tracking-wide text-gray-400 sm:grid`} aria-hidden="true">
@@ -248,6 +261,18 @@ export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 			<ul className="mt-1.5 flex flex-col gap-1.5">
 				{plannerRows.map((plannerRow) => {
 					if (plannerRow.kind === "band") {
+						// The builder ends a band at a campaign that has something, so
+						// it is the last marker, and there is at most one.
+						const last = plannerRow.markers[plannerRow.markers.length - 1]
+						const campaign = last.kind === "anniversary" ? campaigns.get(last.sourceId) : undefined
+						if (campaign) {
+							return (
+								<li key={plannerRow.key}>
+									<PostedCampaignBand markers={plannerRow.markers} />
+									<PostedCampaignContents campaign={campaign} cards={selectorCards} />
+								</li>
+							)
+						}
 						// The band's own wrapper carries role="presentation"; the <li>
 						// only keeps the list's markup valid.
 						return (

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildPlannerRows } from '../utils/plannerSections'
+import { buildPlannerRows, SCENARIO_BANDS_ONLY } from '../utils/plannerSections'
 import type { PlannerRow } from '../utils/plannerSections'
 import type { AnniversaryEvent, Scenario, UserPlannedBanner } from '../types'
 
@@ -402,5 +402,67 @@ describe('buildPlannerRows band visibility', () => {
 			anniversary: false,
 		})
 		expect(rows.map((r) => (r.kind === 'banner' ? r.index : -1))).toEqual([0, 1])
+	})
+})
+
+// ── A post's campaigns (`ownLines`) ───────────────────────────────────────────
+
+describe('buildPlannerRows with campaigns that have their own line', () => {
+	const START = '2027-04-06T22:00:00Z'
+	const banners = [row(1, '2027-01-01T22:00:00Z'), row(2, START), row(3, START), row(4, '2027-06-01T22:00:00Z')]
+	const SCENARIO = scenario(1, "Project L'Arc", START, 3)
+	const events = [
+		anniversary(5, '2.5th Anniversary', '2027-03-28T22:00:00Z', 'anniversary', START),
+		anniversary(6, 'Trainer Support Pack', '2027-05-03T22:00:00Z', 'campaign'),
+		anniversary(7, 'New Years', '2027-07-03T22:00:00Z', 'new_year'),
+	]
+	const build = (own: number[], rows = banners, scenarios = [SCENARIO], campaigns = events) =>
+		shape(buildPlannerRows(rows, scenarios, campaigns, SCENARIO_BANDS_ONLY, new Set(own)))
+	/** The planner's own answer, which passes no campaigns. */
+	const planner = shape(buildPlannerRows(banners, [SCENARIO], events, SCENARIO_BANDS_ONLY))
+
+	it("leaves the planner's lines as they are when there are none", () => {
+		expect(build([])).toEqual(planner)
+	})
+
+	it("shares the line of the scenario it starts with, above that scenario's own banner", () => {
+		// Banner 2 opens at the same instant; the scenario belongs to banner 3.
+		expect(build([5]).join('|')).toBe(planner.join('|').replace("Project L'Arc", "Project L'Arc|2.5th Anniversary"))
+	})
+
+	it('gives a one-off promotion a line only when it is named', () => {
+		expect(build([]).join()).not.toContain('Trainer Support Pack')
+		expect(build([6]).join()).toContain('Trainer Support Pack')
+	})
+
+	it('puts a campaign after the last banner below it, and one before the first above it', () => {
+		const after = buildPlannerRows(banners, [SCENARIO], events, SCENARIO_BANDS_ONLY, new Set([7]))
+		expect(after.at(-1)).toMatchObject({ kind: 'band', markers: [{ name: 'New Years' }] })
+
+		// Its scenario comes with it, though no scenario line opens the planner's list.
+		const early = [anniversary(4, '2nd Anniversary', '2026-12-01T22:00:00Z')]
+		const before = buildPlannerRows(banners, [scenario(2, 'Grand Masters', '2026-12-01T22:00:00Z')], early, SCENARIO_BANDS_ONLY, new Set([4]))
+		expect(before[0]).toMatchObject({ kind: 'band', markers: [{ name: 'Grand Masters' }, { name: '2nd Anniversary' }] })
+	})
+
+	it('ends a band at each campaign, so two at one point never share what is under them', () => {
+		const rows = [banners[0], row(4, '2027-08-01T22:00:00Z')]
+		const bands = buildPlannerRows(rows, [SCENARIO, scenario(2, 'Later', '2027-05-20T22:00:00Z')], events, SCENARIO_BANDS_ONLY, new Set([6, 7]))
+			.flatMap((r) => (r.kind === 'band' ? [r.markers.map((marker) => marker.name)] : []))
+		expect(bands).toEqual([["Project L'Arc"], ['Trainer Support Pack'], ['Later'], ['New Years']])
+	})
+
+	it('draws campaigns on a plan of one banner or none, an undated one last', () => {
+		const undated = anniversary(9, 'Someday', null)
+		const names = (rows: UserPlannedBanner[]) =>
+			buildPlannerRows(rows, [], [undated, ...events], SCENARIO_BANDS_ONLY, new Set([9, 7]))
+				.map((r) => (r.kind === 'band' ? r.markers[0].name : 'banner'))
+		expect(names([banners[0]])).toEqual(['banner', 'New Years', 'Someday'])
+		expect(names([])).toEqual(['New Years', 'Someday'])
+	})
+
+	it('keeps every banner row\'s original index', () => {
+		const rows = buildPlannerRows(banners, [SCENARIO], events, SCENARIO_BANDS_ONLY, new Set([5, 6, 7]))
+		expect(rows.flatMap((r) => (r.kind === 'banner' ? [r.index] : []))).toEqual([0, 1, 2, 3])
 	})
 })

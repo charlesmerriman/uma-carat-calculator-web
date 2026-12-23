@@ -10,7 +10,7 @@
  */
 
 import type { PlannedBannerPayload } from "../services/calculatorFetchCalls"
-import type { UserStats } from "./user"
+import type { UserStats, UserStepUpSelection } from "./user"
 import type { PvpEventKind } from "../utils/pvpEvent"
 import type { MemberStyle, PvpTeamMember } from "./pvpTeam"
 import type { PortraitLayers } from "./portraitLayers"
@@ -101,12 +101,29 @@ export interface GalleryRowBase {
 	poster: GalleryPoster
 }
 
+/**
+ * A Champions Meeting Finals win the author chose to show. `group` is null
+ * when they didn't log one. Who won is `won` on her entry in `umas` and `team`.
+ */
+export interface GalleryWin {
+	group: "A" | "B" | null
+}
+
 /** One TEAM post in a feed: a compact row. */
 export interface GalleryRow extends GalleryRowBase {
 	kind?: "pvp_team"
-	/** `is_debuffer` is sent only for a debuffer. */
-	umas: Array<{ uma: number; style: MemberStyle; is_debuffer?: boolean }>
+	/** `is_debuffer` is sent only for a debuffer, `won` only for the uma who won the Finals. */
+	umas: Array<{ uma: number; style: MemberStyle; is_debuffer?: boolean; won?: boolean }>
+	/** The win on show, or null. Absent from an API older than wins, and then nothing offers one. */
+	win?: GalleryWin | null
 }
+
+/**
+ * One of a posted team's umas: a team member, and `won` on the Finals winner.
+ * `won` belongs to the post: take it off with teamMemberOf (utils/galleryWin.ts)
+ * before a member goes into anyone's own team.
+ */
+export type GalleryTeamMember = PvpTeamMember & { won?: boolean }
 
 /** One post in full, for the post panel. */
 export interface GalleryPost extends GalleryRow {
@@ -116,7 +133,7 @@ export interface GalleryPost extends GalleryRow {
 	 * gallery payload may carry.
 	 */
 	strategy: string
-	team: PvpTeamMember[]
+	team: GalleryTeamMember[]
 	/** `label` is the event's name. */
 	event: { kind: PvpEventKind; id: number; label: string }
 	/** Hidden by moderation. Only ever true for the author's own post. */
@@ -279,6 +296,8 @@ export interface PlanPostRow extends GalleryRowBase {
 		lead: PlanLeadBanner[]
 		has_notes: boolean
 		has_income: boolean
+		/** Absent from an API older than posted selectors, which ignores the tick. */
+		has_purchases?: boolean
 	}
 	spending: PlanSpending | null
 	sweat: PlanSweat | null
@@ -291,6 +310,14 @@ export interface PlanPostRow extends GalleryRowBase {
 	stats: GalleryStats & { copies: number }
 }
 
+/** One planned purchase on a post: ids and a count, the rest read live from the catalogue. */
+export interface PostedPurchase {
+	product: number
+	quantity: number
+	target_uma: number | null
+	target_support: number | null
+}
+
 /** One Community plans post in full, fetched when its row is opened. */
 export interface PlanPost extends PlanPostRow {
 	/** "About this plan" (the gallery's `strategy` column), "" when there is none. */
@@ -300,6 +327,15 @@ export interface PlanPost extends PlanPostRow {
 	/** The share link's row shape; `note` only when the author posted notes. */
 	rows: PlannedBannerPayload[]
 	income: PostedIncome | null
+	/**
+	 * The author's selectors and packs, null when they weren't shared. The API
+	 * sends all three keys or, before posted selectors, none.
+	 */
+	purchases?: PostedPurchase[] | null
+	/** Only step-ups the author picked cards for; `is_target` is the guaranteed one. */
+	step_up_picks?: UserStepUpSelection[] | null
+	/** Only with the author's notes ticked too, and only for a campaign that shows. */
+	campaign_notes?: { anniversary_event: number; note: string }[] | null
 }
 
 // ── Community guides ─────────────────────────────────────────────────────

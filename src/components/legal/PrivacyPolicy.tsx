@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 22, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 23, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -133,8 +133,10 @@ export const PrivacyPolicy: React.FC = () => {
 					<p className={paragraph}>
 						When you use the calculator, we store the planning data you enter, including
 						your current in-game resources (such as carats and tickets), your selected
-						income ranks, the banners you plan to pull on, and any notes you write on them.
-						Notes are shown only to you. This data is tied to your
+						income ranks, the banners you plan to pull on, the selectors and packs you plan
+						to buy, and any notes you write on your banners and campaigns.
+						Notes are shown only to you unless you choose to show them on a plan you share or
+						post. This data is tied to your
 						anonymous account so your plan is available the next time you sign in. If you
 						use the Site as a guest, the same planning data is kept in your browser on
 						your own device and is never sent to us. It stays there until you clear it,
@@ -146,8 +148,9 @@ export const PrivacyPolicy: React.FC = () => {
 						on each ticket and the results you enter. If you add veterans to your Collection,
 						we store each one&apos;s uma, stats, aptitudes and skills, and if you mark the umas
 						and support cards you own, we store which ones, with their stars or limit break.
-						All of it is kept on your account only (a guest can&apos;t add any), only you can
-						see it, and it is deleted with your account. We also count it into totals across
+						All of it is kept on your account only (a guest can&apos;t add any), and it is
+						deleted with your account. Only you can see it, except a Finals win you choose to
+						show on a gallery post. We also count it into totals across
 						all players, such as how often an uma wins in Champions Meeting. Your saved PvP
 						teams count toward these totals too, whether or not you post them to the gallery.
 						Your Team Trials lineups and matches count too, and so do the decks and parents of
@@ -198,7 +201,9 @@ export const PrivacyPolicy: React.FC = () => {
 						Posting a team to the gallery is your choice, and the post dialog asks you to
 						agree first. Once you post, everyone can see the team, your caption and strategy, your
 						display name, your favorite character picture and, if you support us on Patreon and
-						leave it switched on, your tier. The same shows next to any comment you write, on a
+						leave it switched on, your tier. If you choose to, the post also shows which of your
+						umas won the Finals and in which group. You can hide that at any time. Your name,
+						picture and tier also show next to any comment you write, on a
 						team or on a PvP guide. A thumbs-up you give a comment only adds to its count: nobody
 						can see who gave it.
 					</p>
@@ -206,8 +211,10 @@ export const PrivacyPolicy: React.FC = () => {
 						When you share or post a pull plan, you pick who can see it: only you, anyone with its
 						link (it isn&apos;t listed anywhere), or everyone in the Pull Plan Library. When someone
 						other than you can see it, its banners and pull counts are shown with your name, picture
-						and tier. Your notes, and your ranks and income settings, are shown only if you tick the
-						box for each. Your carats, tickets and crystals are never shown. What is shown is a copy
+						and tier. Your notes, your ranks and income settings, and the selectors and packs you plan
+						to buy (with the cards you picked for them and for each step-up) are each shown only if you
+						tick the box for them. A note on a campaign is shown only if you tick both the notes box and
+						the selectors box. Your carats, tickets and crystals are never shown. What is shown is a copy
 						from that moment: take the post down, or update it without the box, to remove something.
 					</p>
 					<p className={paragraph}>
@@ -320,7 +327,8 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							<strong>Showing what you post in the gallery</strong> (your team, plan or guide, caption, strategy,
-							comments, display name, picture and tier, and your profile card). Basis: <strong>your consent</strong>,
+							comments, any Finals win you choose to show, display name, picture and tier, and your profile
+							card). Basis: <strong>your consent</strong>,
 							Article 6(1)(a), given when you post. You withdraw it by taking the post down or
 							deleting the comment.
 						</li>

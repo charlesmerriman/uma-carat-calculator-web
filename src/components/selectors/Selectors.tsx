@@ -41,6 +41,8 @@ export const Selectors = () => {
 		anniversaryEventData,
 		userPlannedPurchaseData,
 		setUserPlannedPurchaseData,
+		userCampaignNoteData,
+		setUserCampaignNoteData,
 		setUserStatsData,
 		umaBannerData,
 		supportBannerData,
@@ -66,7 +68,8 @@ export const Selectors = () => {
 	)
 
 	// What "Share picture" would draw; with nothing in it there is no button.
-	const toShare = pictureCampaigns(plan.campaigns, stepUpBannerData, userStepUpSelectionData)
+	const noteOf = new Map(userCampaignNoteData?.map((row) => [row.anniversary_event, row.note]))
+	const toShare = pictureCampaigns(plan.campaigns, stepUpBannerData, userStepUpSelectionData, noteOf)
 
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 
@@ -149,6 +152,19 @@ export const Selectors = () => {
 					: purchase
 			)
 		)
+	}
+
+	/**
+	 * Write, replace or (with "") remove one campaign's note. Every other note in
+	 * the list is kept, the ended campaigns' this page doesn't show included: the
+	 * save sends the whole list, and one left out is deleted on the server.
+	 */
+	const handleNoteChange = (campaignId: number, note: string): void => {
+		setUserCampaignNoteData((previous) => {
+			if (!previous) return previous
+			const others = previous.filter((row) => row.anniversary_event !== campaignId)
+			return note ? [...others, { anniversary_event: campaignId, note }] : others
+		})
 	}
 
 	const setStat = (key: "include_purchases_in_projection" | "webstore_bonus") =>
@@ -267,6 +283,8 @@ export const Selectors = () => {
 							onQuantityChange={handleQuantityChange}
 							onTargetChange={handleTargetChange}
 							onStepUpSelectionChange={setUserStepUpSelectionData}
+							note={noteOf.get(campaign.event.id) ?? ""}
+							onNoteChange={userCampaignNoteData ? (note) => handleNoteChange(campaign.event.id, note) : null}
 						/>
 					))}
 				</div>

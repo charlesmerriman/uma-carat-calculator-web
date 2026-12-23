@@ -2,7 +2,8 @@
  * An opened Community plans post, drawn inside its row (PlanFeedRow), never
  * in a side panel or a dialog (decision 8). Top to bottom: About this plan,
  * the author's income when they posted it, every banner row (the share card's
- * PlanRows, with "Add to my plan" on each), Copy to my plans / Copy link /
+ * PlanRows, with "Add to my plan" on each, and their selectors and packs under
+ * each campaign's line when they shared them), Copy to my plans / Copy link /
  * Report (on your own post: its level, PostLevelControl, and Take down),
  * then the comments.
  *
@@ -21,7 +22,7 @@
  * the card asks first when the device holds a plan.
  */
 
-import { useEffect, useId, useState, type FormEvent } from "react"
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { Copy, Flag, Link2, Loader2, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -38,6 +39,7 @@ import type { PlanPost } from "../../types/gallery"
 import type { PlannedBannerTarget } from "../../utils/bannerHelpers"
 import { planTotalsLine, plural } from "../../utils/planTotals"
 import { posterName } from "../../utils/galleryText"
+import { postedCampaigns } from "../../utils/postedCampaigns"
 import { MakeRoom, PlanRows } from "../shared-plan/PlanRows"
 import { GalleryComments } from "../pvp/gallery/GalleryComments"
 import { ReportDialog } from "../pvp/gallery/ReportDialog"
@@ -126,6 +128,8 @@ function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }
 /** The banner rows, each with "Add to my plan". */
 function StagedRows({ post }: { post: PlanPost }) {
 	const { status, stage } = useStageBanner()
+	const { anniversaryEventData, stepUpBannerData } = useCalculatorData()
+	const campaigns = useMemo(() => postedCampaigns(post, anniversaryEventData, stepUpBannerData), [post, anniversaryEventData, stepUpBannerData])
 	const [now] = useState(() => new Date())
 
 	const action = (row: UserPlannedBanner, target: Target) => {
@@ -157,7 +161,7 @@ function StagedRows({ post }: { post: PlanPost }) {
 		)
 	}
 
-	return <PlanRows rows={post.rows} action={action} linkArt />
+	return <PlanRows rows={post.rows} action={action} linkArt campaigns={campaigns} />
 }
 
 /** Copy to my plans, Copy link, and Report (or Take down, on your own). */

@@ -2374,6 +2374,18 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 - **Votes are optimistic** (`useGalleryVote`, one per button so each has its own pending
   state) and roll back with the server's sentence on a refusal. Your own post shows its count
   without a button. The number is people, never weighted points.
+- **A Champions Meeting Finals win** (`GalleryWin.tsx`, `utils/galleryWin.ts`): the trophy by
+  the winner's name (`won`), a thin brand edge round her (`data-won`, pvp.css) and one line,
+  "Won Group A", on the card and the open post. The other two are never dimmed. It comes from
+  the player's private CM Runs, so it shows only because they tapped: "Show the win on your
+  post" under the Finals in CM Runs, "Show the win" / "Hide the win" on their own open post, or
+  the box in `PublishDialog` (ticked only when their post shows one already; the dialog always
+  sends `show_win`). **The server decides** and its refusal shows as it comes; `finalsWin`,
+  `finalsBegun` and `sameUmasAndStyles` (utils/pvpRuns.ts) mirror its rule only to know when to
+  draw the button, which waits for the event's saves to go out. A save of a CM's Finals can move
+  or clear a shown win, so it marks every gallery query stale (`pvpRunQueries.ts`). `won` is the
+  post's: `teamMemberOf` takes it off before a member goes into a team. A post with no `win` key
+  (an older API) offers nothing.
 - **Any post can be saved** (`SaveButton` on an open team, plan or guide, your own included;
   `notes/saved-posts-plan.md`): a private bookmark (`my_save`), so nothing shows that, or how
   often, a post was saved. "Saved" in each gallery (`SavedLink`, signed in only) opens
@@ -3385,6 +3397,9 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   ticket column with its strip of card tiles, and the per-campaign / cumulative footer.
   Below `lg` a card starts folded to one line (name, dates, totals), except the first one and
   a deep link's; what the reader opened or hid is remembered per campaign until a reload.
+  The player's note on the campaign is its last line above the footer, always in full, with
+  the button that edits it in the footer. The field is the planner's `BannerNoteEditor`. A
+  folded card shows only a mark. → `state-and-guest-mode.md` ("Auto-save") for how it is saved.
 - **`share/`** — "Share picture", at the right end of the title row, hidden while nothing is
   planned. See "Share picture" below.
 - **`SelectorTargetPicker.tsx`** — the single-card picker for a selector ticket,
@@ -3753,6 +3768,16 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   `SharedPlanLanding`), with an optional per-row `action`: "Add to my plan", through
   `hooks/useStageBanner.ts` (the Timeline's staging path). "Already staged" and "Already
   in calculator" by the Timeline's rules; an ended banner has no button.
+- **A post's selectors and packs sit under their campaign's own line, among the rows**
+  (`notes/selectors-sharing-plan.md`). `utils/postedCampaigns.ts` sorts the post's ids under
+  the campaigns, skipping any the catalogue doesn't hold; `PlanRows` takes the result as
+  `campaigns` and `shared-plan/PostedCampaign.tsx` draws the line and what is under it. The
+  lines come from `buildPlannerRows`' `ownLines`, which the planner never passes: such a
+  campaign always has a line, above the first row or below the last if that is its date, it
+  ends its band, and a scenario that starts with it shares the line (one name when they are
+  named alike). The tiles and the step-up picks are the share picture's (`selectors/SelectorTile.tsx`,
+  cards from `hooks/useSelectorCards.ts`): `onPage` lets them shrink on a phone, wrap and link to
+  the Encyclopedia, and without it nothing in the picture may change. Never a dollar total.
 - **The posted income** (`PostedIncome.tsx`) runs `useAverageMonthlyIncome` on the posted
   fields over the viewer's block (only to fill the shape: every field the engine reads is
   posted) with the FULL ledger, so it shows what the author's own tiles showed. Ranks and
@@ -3787,10 +3812,13 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
 - **Posting** (`PostPlanDialog`, the `PublishDialog` pattern on `GalleryModal`): title,
   About, the four optional picks worded by the feed's `filters` (one is the sticker, what the
   post is for: `PlanSticker.tsx`, `notes/plan-post-stickers-plan.md`), the range shown never
-  asked, "Include my notes" and "Include my income" UNTICKED ON EVERY OPEN, the agree box,
+  asked, "Include my selectors and packs" (only with something planned in a campaign that
+  hasn't ended, and an API that sends `has_purchases`), "Include my notes" and "Include my
+  income", all UNTICKED ON EVERY OPEN, the agree box,
   and on a posted plan "Update post" and "Take it down". It sends through the provider's
   `postPlan`, which saves a pending edit first (the post copies the SAVED rows); a refusal
-  shows inline beside the field it names (`notes` beside its box).
+  shows inline beside the field it names (`notes` beside its box). A campaign's note goes only
+  with both the selectors and the notes box ticked, and the notes box's label then says so.
 
 ## The update notice: stale tabs are told a newer build is live
 
@@ -4380,10 +4408,13 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   when there is only one campaign. Every total is `useSelectorPlanner`'s, and a pick is
   judged by the selector's own cutoff as the page's tile does, so the two can't disagree. "Show
   my name" and "Show dollar totals" are both off by default; the second is the campaigns' and
-  the plan's totals only, since a price tag is the ticket's name. The file carries the plan's name
+  the plan's totals only, since a price tag is the ticket's name. "Show my notes", off too and there
+  only when a campaign in the picture has one, adds each campaign's note under its card; a
+  campaign with a note and nothing planned stays out. The file carries the plan's name
   only when the purchases are that plan's own (separate resources). A campaign's card is
   anything from a line of packs to a row of art, so two columns start by HEIGHT, not by count
-  (`selectorsPictureLayout.ts`): change a tile's size and its figures there change too.
+  (`selectorsPictureLayout.ts`): change a tile's size and its figures there change too. A note's
+  height is estimated from its letters and its own line breaks.
 
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads

@@ -45,6 +45,7 @@ import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion, type 
 import { Eye, Loader2, MessageSquare, Send, Users } from "lucide-react"
 import { GalleryPostPanel } from "./GalleryPostPanel"
 import { GalleryVote, PosterLine, SavedLink, StyleChip, UmaPortrait, YouChip } from "./GalleryBits"
+import { WinLine, WinnerTrophy } from "./GalleryWin"
 import { splitOutfit } from "../../../utils/umaName"
 import { GalleryUmaFilter } from "./GalleryUmaFilter"
 import { GalleryCardFilter } from "./GalleryCardFilter"
@@ -672,7 +673,8 @@ function FeedSkeleton() {
  * One team as a card (the 2026-12-15 restyle): its three umas across the
  * top, each framed with her name, outfit and style (a dot and the word; no
  * colour fields, the team's call), then the poster, when, and the caption,
- * then the vote and the counts along the foot. The same shape at every
+ * then the vote and the counts along the foot. A Finals win the poster shows is
+ * a line above the poster and a trophy and edge on her cell. The same shape at every
  * width; the feed sets how many go abreast. A card's foot sits at its
  * bottom, so cards side by side end level.
  *
@@ -709,9 +711,10 @@ export function GalleryRow({ row, index, selected, link, glide = {} }: {
 						const uma = index.umasById.get(member.uma)
 						const { base, outfit } = splitOutfit(uma?.name ?? "Unknown uma")
 						return (
-							<li key={member.uma} className="pvp-gm">
+							<li key={member.uma} data-won={member.won || undefined} className="pvp-gm">
 								<UmaPortrait uma={uma} className="pvp-gm__face" />
 								<span className="pvp-gm__name" title={uma?.name}>
+									{member.won && <WinnerTrophy />}
 									<span>{base}</span>
 								</span>
 								<span className="pvp-gm__outfit">{outfit}</span>
@@ -721,6 +724,7 @@ export function GalleryRow({ row, index, selected, link, glide = {} }: {
 					})}
 				</ul>
 				<div className="pvp-gcard__body">
+					<WinLine win={row.win} />
 					<div className="flex items-center gap-2">
 						<div className="min-w-0 flex-1">
 							<PosterLine

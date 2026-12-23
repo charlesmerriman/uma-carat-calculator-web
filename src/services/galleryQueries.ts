@@ -34,6 +34,7 @@ import {
 	galleryPostFetch,
 	galleryPostSetLevel,
 	galleryPostSetSticker,
+	galleryPostShowWin,
 	galleryPostTakeDown,
 	galleryVote,
 	planFeedFetch,
@@ -41,13 +42,15 @@ import {
 } from "./galleryFetchCalls"
 import { guideFeedFetch } from "./guideGalleryFetchCalls"
 import { HttpError } from "./queryClient"
-import type { PvpEventRef } from "../utils/pvpEvent"
+import { sameEvent, type PvpEventRef } from "../utils/pvpEvent"
+import { isTeamPost } from "../utils/galleryPost"
 import type {
 	AnyGalleryPost,
 	GalleryComment,
 	GalleryFeed,
 	GalleryFilters,
 	GalleryPost,
+	GalleryRow,
 	GalleryRowBase,
 	GallerySort,
 	GalleryThread,
@@ -248,11 +251,22 @@ export function useGalleryComments(source: CommentThreadSource) {
 }
 
 /** The signed-in person's posts, teams and plans, hidden ones too. */
-export function useMyGalleryPosts() {
+export function useMyGalleryPosts(enabled = true) {
 	return useQuery({
 		queryKey: galleryKeys.mine(),
 		queryFn: async () => readJson<AnyGalleryPost[]>(await galleryMyPosts(), "Your posts didn't load."),
+		enabled,
 	})
+}
+
+/**
+ * Your team post for one event (there is one at most), or null. Read from your
+ * posts and not from a team's `post`: a post outlives the team it was made from.
+ */
+export function useMyTeamPost(ref: PvpEventRef, enabled: boolean): { post: GalleryPost | null; isPending: boolean } {
+	const mine = useMyGalleryPosts(enabled)
+	const post = mine.data?.find((each): each is GalleryPost => isTeamPost(each) && sameEvent(each.event, ref))
+	return { post: post ?? null, isPending: enabled && mine.isPending }
 }
 
 /**
@@ -477,9 +491,36 @@ export function useSetPostSticker() {
 }
 
 /**
+ * Show or hide a Finals win on your own team post. Every cached copy takes the
+ * server's answer: `win` and `umas` whole, so a mark that moved leaves nothing
+ * behind. It moves no date and no vote.
+ */
+export function useShowWin() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async ({ publicId, show }: { publicId: string; show: boolean }) =>
+			readJson<GalleryPost>(await galleryPostShowWin(publicId, show), "That didn't save. Try again in a moment."),
+		onSuccess: (post) => {
+			// The save of the Finals just before this set the post refetching
+			// (pvpRunQueries.ts); that answer may be older than this one.
+			void client.cancelQueries({ queryKey: galleryKeys.post(post.public_id) }, { revert: false })
+			client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) =>
+				feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, win: post.win, umas: post.umas } as GalleryRow : row))
+			)
+			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
+				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
+			)
+			rememberPublished(client, post)
+			// Your own post can be on your saved list too.
+			void client.invalidateQueries({ queryKey: galleryKeys.own() })
+		},
+	})
+}
+
+/**
  * A post was made or replaced (PublishDialog): the post's cache takes the
- * answer, and the feeds and your posts are refetched, since a new post or a
- * re-post (votes back to zero, newest again) moves it in every sort.
+ * answer, and the feeds and your posts are refetched, since a new post joins
+ * every sort and a re-post may leave a filter. A re-post keeps its votes.
  */
 export function rememberPublished(client: QueryClient, post: AnyGalleryPost): void {
 	client.setQueryData(galleryKeys.post(post.public_id), post)

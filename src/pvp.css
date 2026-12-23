@@ -2209,6 +2209,11 @@
 		border-top-right-radius: 0.75rem;
 	}
 
+	/* The uma who won the Finals: a thin edge inside her cell, following its corners. */
+	.pvp-gm[data-won] {
+		box-shadow: inset 0 0 0 1px var(--color-brand);
+	}
+
 	.pvp-gm__face {
 		width: clamp(3.75rem, 20cqw, 5.75rem);
 	}
@@ -2219,6 +2224,7 @@
 		width: 100%;
 		align-items: center;
 		justify-content: center;
+		gap: 0.25rem;
 		margin-top: 0.4rem;
 		font-family: var(--font-display);
 		font-size: 0.8125rem;
@@ -2249,6 +2255,21 @@
 
 	.pvp-gm .pvp-style {
 		margin-top: 0.3rem;
+	}
+
+	/* The same edge on the open post, drawn round her column in the space beside
+	   it so nothing moves. The top is higher: ears reach over the frame. */
+	.pvp-post-uma[data-won] {
+		position: relative;
+	}
+
+	.pvp-post-uma[data-won]::before {
+		content: "";
+		position: absolute;
+		inset: -0.9rem -0.4rem -0.35rem;
+		border: 1px solid var(--color-brand);
+		border-radius: 0.75rem;
+		pointer-events: none;
 	}
 
 	/* A running style: a dot in its colour, then the word. */
