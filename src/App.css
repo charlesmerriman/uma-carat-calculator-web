@@ -1327,6 +1327,15 @@
 	pointer-events: none;
 }
 
+/* An uma's name on the team picture. "Matikanetannhauser" has to fit a column
+   on one line, and Winning Live's display face is about 40% wider. */
+.share-picture-name {
+	font-size: 23px;
+}
+[data-theme="winning-live"] .share-picture-name {
+	font-size: 18px;
+}
+
 /* ===== THUMBNAILS ===== */
 
 /* Base thumbnail geometry — deliberately square-cornered. Support card art is a

@@ -4556,12 +4556,16 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
 - **The team picture is a lineup, `TeamPicture`** (owner, 2026-10-29; mocks in
   `notes/team-picture/`): the race as four headline tiles (`coursePairs`, a tile dropped
   while its headline still reads "TBD"), the team shape strip
-  ("2 Pace + 1 End", each face where her style runs, Runaway on the left to End on the right
+  (each style's count on its own line, each face where her style runs, Runaway on the left to End on the right
   like the game, `STYLE_ON_STRAIGHT`; no goal post, the team 2026-10-29), then
   the three umas side by side: portrait, her letters for THIS race (TeamGrid's tones), her
   veteran's grade and stats, and her deck 3x2 with the borrowed card last. An empty spot
   keeps its column, so the numbers match the strip. Words and numbers live in
   `utils/teamPicture.ts`.
+- **A column's name has a line of its own** (owner, 2026-12-23): beside the style label,
+  "Matikanetannhauser" ran under it. The columns share the lineup's rows (a subgrid), so an outfit
+  on two lines moves all three down together. Its size is `.share-picture-name` (App.css),
+  smaller on Winning Live. Check that theme for width: its display face is about 40% wider.
 - **Its options (owner, 2026-10-29):** "Show my name" off, "Show my veterans" off (offered
   only when a member has one linked), "Show notes" on. Veterans hidden means her BASE
   letters too: the letters a veteran fixed are the veteran's data.
