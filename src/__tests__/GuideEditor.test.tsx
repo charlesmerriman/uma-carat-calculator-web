@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { PvpCatalogueIndex } from "../hooks/usePvpCatalogue"
 import type { GuideDocument } from "../types/guideDocument"
 import type { PvpGuide } from "../types/pvpGuide"
@@ -60,6 +61,7 @@ const READER: PvpGuide = {
 const EDITABLE = { guides: [{ id: 7, kind: "cm", event: 10, name: "Aquarius Cup", visibility: "private", tools_public: false, version: 3, updated_at: "x", filled: ["front"] }], events: [] }
 
 vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorDataSafe: () => null,
 	useCalculatorData: () => ({ scenarioData: [{ id: 1, name: "Grand Live", image: null }], umaBannerData: [], supportBannerData: [] }),
 }))
 vi.mock("../hooks/usePvpCatalogue", () => ({ usePvpCatalogue: () => ({ status: "ready", ...INDEX }) }))
@@ -113,10 +115,10 @@ function ReaderProbe() {
 function renderEditor() {
 	const onViewAsVisitor = vi.fn()
 	render(
-		<MemoryRouter>
+		<TestQueryProvider><MemoryRouter>
 			<GuideEditor event={EVENT} onViewAsVisitor={onViewAsVisitor} autosaveMs={10} />
 			<ReaderProbe />
-		</MemoryRouter>
+		</MemoryRouter></TestQueryProvider>
 	)
 	return { onViewAsVisitor }
 }

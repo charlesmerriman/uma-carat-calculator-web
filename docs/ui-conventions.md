@@ -1178,7 +1178,7 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   last either way; ties end on the name. Umas: release, acquired, rarity, stars, potential,
   name. Cards: release, acquired, rarity, limit break, type, name.
 - **My team's pickers** (`PvpCardPicker` `owned`, from `utils/roster.ownedForPicker`): an
-  "Owned only" switch, on by default once anything is owned, a tick on an owned uma and a
+  "Owned only" switch in the filter bar, on by default once anything is owned, a tick on an owned uma and a
   card's limit break. Never a rule; the skill search picker is left out on purpose (it looks
   for every source of a skill).
 - **Account only, and off the navbar.** A guest gets a sign-in card. It is reached from the
@@ -2442,6 +2442,23 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   start, like a banner's. A card on neither is decided by the catalogue's
   `on_global`. Every way into a team applies it: the pickers, the skill search, Guide picks,
   a guide's deck.
+- **The pickers' filters and sort** (`components/filters/`; the Selectors page's two pickers
+  draw the same): the Encyclopedia lists' controls and matching, in a small dialog.
+  - **Always in view** (`PickerBar`): a card's type and rarity, or an uma's distance and style,
+    then the picker's own switches (Recommended only, Owned only, Placeholder), then Sort. The
+    rest (effect, gold skill, surface, stars, growth, release year) opens under the Filters
+    button, INSIDE the list's scroller, so on a phone it scrolls away with the list. The
+    button counts what is on in there, and those choices are tokens above the tiles.
+  - **Nothing moves under the finger**: the dialog keeps one height whatever is left in it, Sort
+    is last on the line, and the menu "By effect" adds goes after the sort's own two controls.
+    On a phone the reverse button is an arrow, its words kept for a screen reader.
+  - **Sorts**: name, release, an effect at max limit break (cards), an aptitude (umas), and with a
+    guide open "Recommended", the first one: its picks, then the rest by name. What can't be
+    picked stays last whichever is chosen.
+  - `hooks/usePickerFilters.ts` holds the picks, `utils/pickerFilters.ts` the rules. A filter
+    only narrows what the picker already offers. Umas and cards keep their own picks; a team
+    slot's last until a reload. `TrialsCardPicker` is this picker, so it has all of it;
+    `TrialsPicker` (veterans) has its own list and sorts.
 - **Placeholder cards** (`placeholder` in the catalogue, owner 2026-10-27): stand-ins for
   "Your best SSR Speed card". `loadPvpCatalogue` renames them once on load (`placeholderName`)
   and lists them first, SSR first (`placeholderOrder`), so every name on screen is right
@@ -2985,7 +3002,8 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   `.kind-pill`, `.apt-letter`, `.grade-pill`. Every colour is a theme token, except the game's
   own (aptitude letters, race grades, rarity, a gold / evolved / unique skill), which are fixed
   fills with dark ink so they read the same on every theme.
-- **The filters** (`listFilters.tsx`: `Toolbar` and its parts; the matching is
+- **The filters** (`listFilters.tsx`: `Toolbar` and its parts; the chips, menus and tokens in it
+  are `components/filters/filterParts.tsx`, which the card and uma pickers share; the matching is
   `utils/listFilters.ts`, a list's own facts `utils/encyclopediaFilters.ts`). Two parts, since
   2026-12-22: a **bar** (search, the Filters button with how many are on, Reset, the count) that
   stays under the screen's bar while the list scrolls (`.enc-finder`), and a **card** under it
@@ -3431,7 +3449,8 @@ and its checkbox always line up left to right.
   either — with a constant track there is no question left that `lg:` doesn't answer,
   and `lg` is the same breakpoint that puts the card in three columns.
 - **The ticket's JP cutoff is not printed on the tile.** It governs which cards the dialog
-  offers, which is where it is legible (`N eligible cards`); beside a card already chosen
+  offers, which is where it is legible (`N eligible cards`, `12 of 89 eligible cards` once
+  filtered); beside a card already chosen
   it was a date with nothing to act on.
 
 **Both pickers share `useEligibleCardCatalogue`** (`hooks/`), which owns the catalogue
@@ -3444,6 +3463,14 @@ time-limited, or below three stars / SSR),
 cards are deduplicated across reruns, filtered inclusively against the cutoff, and sorted
 newest-JP-first with a name tiebreak. It was extracted rather than copied — this repo has
 twice paid for hand-copied duplicates of exactly that kind.
+
+**Both filter and sort like the team pickers** ("The pickers' filters and sort", under My team),
+through `hooks/useSelectorFilters.ts`, which only narrows what is drawn: the pick on a tile, a
+step-up's slots, its stale picks and its default ten all read the full list. Rarity and stars are
+fixed there, so neither is a filter. Aptitudes, growth and gold skills come from the PvP
+catalogue, asked for when a picker opens; if it doesn't load, those filters aren't drawn. The
+first order is newest on JP, what the cutoff reads, and each opening starts clean. On a phone the
+step-up's ten slots scroll away with the list, and the filter bar stays under the header.
 - **`timeline/AnniversaryEventStrip.tsx`** — the band that sits flush on top of a banner
   card when that banner is part of a campaign. It keeps only its **top** corners rounded
   and the caller squares the card's top corners (`rounded-t-none`, in `BannerWindowCard`) so

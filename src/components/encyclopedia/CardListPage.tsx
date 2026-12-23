@@ -19,58 +19,29 @@ import { useListAddress } from "../../hooks/useListAddress"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
 import { FramedCard } from "../FramedCard"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
-import { allRateUps } from "../../utils/bannerHelpers"
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
-import { CARD_TYPE_ICONS } from "../../utils/cardTypeIcons"
 import { cardHref } from "../../utils/encyclopediaRoutes"
 import { TYPE_FILTERS } from "../../utils/skillSearch"
-import type { CardEffectsData } from "../../types/encyclopedia"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import { GroupedGrid } from "./groups"
 import { cardIdKey, effectKey, groupsFor, letterKey, mergeSmallGroups, releaseKey, releaseYear } from "../../utils/encyclopediaGroups"
-import { AddFilter, Chips, Count, MatchChips, PickChips, SearchBox, SortControl, Toolbar } from "./listFilters"
+import { Count, SearchBox, Toolbar } from "./listFilters"
+import { Chips, EffectFact, EffectFilter, EffectSortSelect, PickChips, SortControl } from "../filters/filterParts"
 import { useCardEffects } from "../../services/encyclopediaQueries"
-import { useCalculatorDataSafe } from "../../services/CalculatorContext"
+import { useEntryDates } from "../../hooks/useEntryDates"
 import { EmptyNote, GridSkeleton, JpTag, OwnedMark, RarityTag, TileLink, TranslationCredit } from "./pieces"
 import { useOwned } from "../../hooks/useOwned"
 import {
-	CARD_SORT_OPTIONS, EFFECT_AT_OPTIONS, OWNED_OPTIONS, PAGE_CONTAINER, RARITY_OPTIONS, RARITY_WORDS, REVERSED_VALUES,
+	CARD_SORT_OPTIONS, EFFECT_AT_OPTIONS, OWNED_OPTIONS, PAGE_CONTAINER, RARITY_OPTIONS, REVERSED_VALUES,
 	SHARED_OWNED_KEY, SHARED_WHERE_KEY, SHARED_WHERE_VALUES, TYPE_OPTIONS, WHERE_OPTIONS,
-	countLine, effectReading, effectValue, filterCards, listWhere, ownedMatches, releaseDates, sortByEffect, sortFact,
-	sortList, values, withEventDates, withGameDates,
+	countLine, effectReading, effectValue, filterCards, listWhere, ownedMatches, sortByEffect, sortFact,
+	sortList, values,
 	type CardSortOrder, type EffectAt, type OwnedFilter, type SharedWhere,
 } from "../../utils/encyclopedia"
-import { CARD_ADDRESS, effectsGiven, goldMatches, goldOptions, yearOptions } from "../../utils/encyclopediaFilters"
-import { MATCH_OPTIONS, choiceTokens, holdsPicks, knownPicks, matchesPick, pickTokens, type Match } from "../../utils/listFilters"
-
-// Each type chip is its icon; each rarity chip lights up in its metal once picked.
-const TYPE_PICKS = TYPE_OPTIONS.map((option) => ({ ...option, icon: CARD_TYPE_ICONS[option.value] }))
-const RARITY_PICKS = RARITY_OPTIONS.map((option) => ({ ...option, tone: RARITY_WORDS[Number(option.value)].toLowerCase() }))
+import { CARD_ADDRESS, RARITY_PICKS, TYPE_PICKS, cardDetailsPass, effectChoices, goldOptions, yearOptions } from "../../utils/encyclopediaFilters"
+import { MATCH_OPTIONS, choiceTokens, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
 const GOLD_VALUES = values(TYPE_FILTERS)
-
-/** The effects as choices, by the game's names. */
-const effectChoices = (data: CardEffectsData | null) => (data?.types ?? []).map((entry) => ({ value: String(entry.type), label: entry.name }))
-
-/** The Effect filter. Its own component, so the effects are fetched when it is drawn and not before. */
-function EffectFilter({ picks, onChange, match, onMatch }: {
-	picks: string[]
-	onChange: (picks: string[]) => void
-	match: Match
-	onMatch: (match: Match) => void
-}) {
-	const { data } = useCardEffects(true)
-	return (
-		<AddFilter
-			label="Effect"
-			prompt="Add an effect"
-			options={effectChoices(data ?? null)}
-			picks={picks}
-			onChange={onChange}
-			after={picks.length > 1 && <MatchChips label="Match effects" value={match} onChange={onMatch} />}
-		/>
-	)
-}
 
 export const CardListPage = () => (
 	<EncyclopediaFrame>
@@ -112,25 +83,17 @@ const CardListBody = () => {
 	const filteringByEffect = effectPicks.length > 0
 	const allEffects = effects.data ?? null
 	const effectType = effectData?.types.find((entry) => String(entry.type) === effectPick) ?? effectData?.types[0] ?? null
-	// Release dates from the banners the calculator already loaded, else the first event
-	// that gives the card (an event's free SSR), else the game's own date (an SR, an R:
-	// on no banner); with none, a card sorts as undated. The card page reads the same order.
-	const calculator = useCalculatorDataSafe()
-	const banners = calculator?.supportBannerData
-	const storyEvents = calculator?.storyEventData
-	const catalogueCards = catalogue.status === "ready" ? catalogue.catalogue.support_cards : null
-	const dates = useMemo(
-		() => withGameDates(
-			withEventDates(releaseDates(banners ?? [], allRateUps), storyEvents ?? [], (event) => event.cards),
-			catalogueCards ?? []
-		),
-		[banners, storyEvents, catalogueCards]
-	)
+	const catalogueCards = catalogue.status === "ready" ? catalogue.catalogue.support_cards : undefined
+	const dates = useEntryDates("support", catalogueCards)
 	// What the list can be filtered by, read off the whole list. Before the filtering: a pick it doesn't offer is ignored.
 	const listed = useMemo(() => (catalogueCards ?? []).filter((card) => card.game_id != null && !card.placeholder), [catalogueCards])
 	const goldPicks = useMemo(() => goldOptions(listed), [listed])
 	const yearPicks = useMemo(() => yearOptions(listed.map((card) => releaseYear(dates.get(card.id)))), [listed, dates])
 	const effectOptions = useMemo(() => effectChoices(allEffects), [allEffects])
+	const picked = useMemo(
+		() => ({ effects: knownPicks(effectOptions, effectPicks), effectMatch, golds: knownPicks(goldPicks, golds), years: knownPicks(yearPicks, years) }),
+		[effectOptions, effectPicks, effectMatch, goldPicks, golds, yearPicks, years]
+	)
 	// The Collection filter and the ticks only for a signed-in player with something in their Collection.
 	const showOwned = owned.signedIn && !owned.empty
 	// "My limit break" only means something with a Collection; without one it reads as max.
@@ -144,16 +107,14 @@ const CardListBody = () => {
 			? sortList(
 				filterCards(catalogue.catalogue.support_cards, query, types, rarities, where, catalogue.catalogue.character_nicknames)
 					.filter((card) => ownedMatches(showOwned ? ownedFilter : "all", owned.cards, card.id))
-					.filter((card) => goldMatches(card.gold_types, knownPicks(goldPicks, golds)))
-					.filter((card) => matchesPick(knownPicks(yearPicks, years), releaseYear(dates.get(card.id))))
-					.filter((card) => !allEffects || holdsPicks(knownPicks(effectOptions, effectPicks), effectsGiven(allEffects.cards[String(card.id)]), effectMatch)),
+					.filter((card) => cardDetailsPass(card, picked, dates, allEffects)),
 				// Until the effects land, "By effect" keeps name order.
 				sort === "effect" ? "name" : sort,
 				dates,
 				sort === "effect" ? false : reversed,
 			)
 			: []),
-		[catalogue, query, types, rarities, where, owned, ownedFilter, showOwned, golds, goldPicks, years, yearPicks, effectPicks, effectOptions, effectMatch, allEffects, sort, dates, reversed]
+		[catalogue, query, types, rarities, where, owned, ownedFilter, showOwned, picked, allEffects, sort, dates, reversed]
 	)
 	const shown = useMemo(
 		() => (effectData && effectType ? sortByEffect(cards, effectType.type, limitBreakOf, effectData, reversed) : cards),
@@ -218,9 +179,7 @@ const CardListBody = () => {
 					</span>
 					{reading && effectType && (
 						<span className="enc-tile__effect">
-							{effectType.name} {effectValue(reading.value, effectType.format)}
-							{/* The unique has a part nobody has decoded yet, so it may give more. */}
-							{reading.unsure && <abbr title="Its unique effect has a part we can't read yet, so it may give more.">+?</abbr>}
+							<EffectFact type={effectType} reading={reading} />
 						</span>
 					)}
 					{fact && <span className="enc-tile__effect">{fact}</span>}
@@ -262,11 +221,7 @@ const CardListBody = () => {
 							onReverse={() => setReversed(reversed ? "0" : "1")}
 						>
 							{byEffect && effectData && effectType && (
-								<label className="enc-grade">
-									<select aria-label="Effect to sort by" value={String(effectType.type)} onChange={(event) => setEffectPick(event.target.value)}>
-										{effectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-									</select>
-								</label>
+								<EffectSortSelect options={effectOptions} value={String(effectType.type)} onChange={setEffectPick} />
 							)}
 						</SortControl>
 						{byEffect && showOwned && <Chips label="At" options={EFFECT_AT_OPTIONS} value={effectAt} onChange={setEffectAt} />}

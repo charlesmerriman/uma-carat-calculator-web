@@ -66,6 +66,7 @@ const account = vi.hoisted(() => ({ className: "Class 6" as string | null }))
 /** Global uma banners, which date the picker's "Show" filter (utils/globalAvailability.ts). None by default: every uma reads as out. */
 const calendar = vi.hoisted(() => ({ umaBanners: [] as Array<{ banner_timeline: { start_date: string }; umas: Array<{ id: number }> }> }))
 vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorDataSafe: () => null,
 	useCalculatorData: () => ({
 		userStatsData: { team_trials_rank: account.className ? 7 : null },
 		teamTrialsRankData: account.className ? [{ id: 7, name: account.className, income_amount: 0 }] : [],

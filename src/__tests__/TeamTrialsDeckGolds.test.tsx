@@ -19,6 +19,7 @@ const DAY = 24 * 60 * 60 * 1000
 const inDays = (days: number) => new Date(Date.now() + days * DAY).toISOString()
 /** Her banner, and Super Creek's before it, so "By her release" lists the card. */
 vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorDataSafe: () => null,
 	useCalculatorData: () => ({
 		umaBannerData: [{ banner_timeline: { start_date: inDays(400) }, umas: [{ id: 2 }] }],
 		supportBannerData: [{ banner_timeline: { start_date: inDays(300) }, support_cards: [{ id: 902 }] }],

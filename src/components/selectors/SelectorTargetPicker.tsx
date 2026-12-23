@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { ImagePlus, Pencil, Search, X } from "lucide-react"
 import { useEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
+import { useSelectorFilters } from "../../hooks/useSelectorFilters"
 import { formatTicketPrice } from "../../utils/formatCurrency"
 import type { EligibleCard } from "../../hooks/useEligibleCardCatalogue"
 import type {
@@ -13,10 +14,8 @@ import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { EncyclopediaIconLink } from "../EncyclopediaLinks"
-import { nameMatches } from "../../utils/searchText"
 import { FramedCard } from "../FramedCard"
-import { nicknamesOf } from "../../utils/characterNicknames"
-import { useCalculatorDataSafe } from "../../services/CalculatorContext"
+import { PickerBar, PickerEmpty, PickerFact, PickerFiltersButton, PickerPanel } from "../filters/PickerFilters"
 
 interface SelectorTargetPickerProps {
 	product: AnniversaryEventProduct
@@ -55,7 +54,6 @@ export const SelectorTargetPicker = ({
 	onChange,
 }: SelectorTargetPickerProps) => {
 	const [isOpen, setIsOpen] = useState(false)
-	const [search, setSearch] = useState("")
 	const isUma = product.product_type === "uma_selector"
 	// The person's favorite umas get the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
@@ -76,18 +74,6 @@ export const SelectorTargetPicker = ({
 	// the Selectors page otherwise never makes (utils/hoverCards.ts,
 	// pageDrawsHoverCards, has the numbers).
 	const hrefs = useEncyclopediaHrefs({ load: isOpen || selected !== null })
-	const nicknames = useCalculatorDataSafe()?.characterNicknames
-	const matchingOptions = options.filter((option) => nameMatches(search, option.label, ...nicknamesOf(option.character, nicknames)))
-
-	useEffect(() => {
-		if (!isOpen) return undefined
-
-		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setIsOpen(false)
-		}
-		window.addEventListener("keydown", closeOnEscape)
-		return () => window.removeEventListener("keydown", closeOnEscape)
-	}, [isOpen])
 
 	const choose = (option: EligibleCard) => {
 		onChange({
@@ -100,15 +86,8 @@ export const SelectorTargetPicker = ({
 	const clear = () =>
 		onChange({ uma: null, support: null })
 
-	const open = () => {
-		setSearch("")
-		setIsOpen(true)
-	}
-
 	const canPick = !disabled && options.length > 0
 
-	// Grid tile size inside the modal.
-	const cardSizeClass = isUma ? "h-28 w-28" : "h-28 w-[5.25rem]"
 	// The two pools keep their own aspect ratios at a shared height, and the
 	// width is on the WRAPPER so the caption can never widen the tile past its
 	// art. Fixed, and shrink-0: five tickets in one strip must look exactly like
@@ -132,7 +111,7 @@ export const SelectorTargetPicker = ({
 				aria-label={label}
 				title={label}
 				className="group block w-full disabled:cursor-not-allowed"
-				onClick={open}
+				onClick={() => setIsOpen(true)}
 			>
 				<span
 					className={`relative flex h-32 w-full items-center justify-center ${selected?.portrait ? "" : "overflow-hidden"} rounded-md border-2 bg-gray-900/40 transition ${
@@ -210,94 +189,142 @@ export const SelectorTargetPicker = ({
 				</button>
 			)}
 
-			{isOpen && createPortal(
-				<div
-					className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
-					onMouseDown={(event) => {
-						if (event.target === event.currentTarget) setIsOpen(false)
-					}}
-				>
-					<section
-						role="dialog"
-						aria-modal="true"
-						aria-label={`Choose ${isUma ? "an uma" : "a support card"}`}
-						className="flex max-h-[min(44rem,calc(100vh-2rem))] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
-					>
-						<header className="flex flex-wrap items-center gap-3 border-b border-gray-700 bg-gray-800/80 px-4 py-3">
-							<div className="min-w-0 flex-1">
-								<h5 className="text-base font-semibold text-gray-100">
-									Choose {isUma ? "an Uma" : "a support card"}
-								</h5>
-								<p className="text-xs text-gray-400">{options.length} eligible {isUma ? "umas" : "cards"}</p>
-							</div>
-							<label className="relative w-full sm:w-64">
-								<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-								<input
-									autoFocus
-									type="search"
-									value={search}
-									onChange={(event) => setSearch(event.target.value)}
-									placeholder={isUma ? "Search umas…" : "Search cards…"}
-									className="w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
-								/>
-							</label>
-							<button
-								type="button"
-								aria-label="Close card picker"
-								className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-600 text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
-								onClick={() => setIsOpen(false)}
-							>
-								<X className="h-5 w-5" />
-							</button>
-						</header>
-
-						<div className="min-h-0 overflow-y-auto p-4">
-							{matchingOptions.length === 0 ? (
-								<p className="py-12 text-center text-sm text-gray-400">
-									No eligible cards match that search.
-								</p>
-							) : (
-								<div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
-									{matchingOptions.map((option) => {
-										const isSelected = option.value === selectedId
-										return (
-											<button
-												key={option.value}
-												type="button"
-												aria-pressed={isSelected}
-												className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
-													isSelected
-														? "border-brand bg-brand/10"
-														: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
-												}`}
-												onClick={() => choose(option)}
-											>
-												{option.portrait ? (
-													<FramedUma src={option.portrait} layers={option.portrait_layers} oshi={oshiIds.has(option.value)} className="w-28" />
-												) : option.frame ? (
-													<FramedCard card={option.frame} className={cardSizeClass} />
-												) : (
-													<img
-														src={option.image}
-														alt=""
-														loading="lazy"
-														decoding="async"
-														className={`${cardSizeClass} object-contain`}
-													/>
-												)}
-												<span className="mt-2 line-clamp-2 min-h-9 text-xs font-medium leading-tight text-gray-100">
-													{option.label}
-												</span>
-											</button>
-										)
-									})}
-								</div>
-							)}
-						</div>
-					</section>
-				</div>,
-				document.body
+			{isOpen && (
+				<SelectorPickerDialog
+					isUma={isUma}
+					options={options}
+					selectedId={selectedId}
+					onChoose={choose}
+					onClose={() => setIsOpen(false)}
+				/>
 			)}
 		</div>
+	)
+}
+
+/**
+ * The picker itself, there only while it is open: it starts with a clean
+ * search and filters each time, and the catalogue its filters read is asked for
+ * only then (hooks/useSelectorFilters.ts).
+ */
+function SelectorPickerDialog({ isUma, options, selectedId, onChoose, onClose }: {
+	isUma: boolean
+	options: EligibleCard[]
+	selectedId: number | null
+	onChoose: (option: EligibleCard) => void
+	onClose: () => void
+}) {
+	const { search, setSearch, filters, matching, count } = useSelectorFilters(isUma ? "uma" : "support", options)
+	// The person's favorite umas get the rainbow frame (FramedUma).
+	const oshiIds = useOshiIds()
+
+	useEffect(() => {
+		const closeOnEscape = (event: KeyboardEvent) => {
+			if (event.key === "Escape") onClose()
+		}
+		window.addEventListener("keydown", closeOnEscape)
+		return () => window.removeEventListener("keydown", closeOnEscape)
+	}, [onClose])
+
+	// Grid tile size inside the modal.
+	const cardSizeClass = isUma ? "h-28 w-28" : "h-28 w-[5.25rem]"
+
+	return createPortal(
+		<div
+			className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
+			onMouseDown={(event) => {
+				if (event.target === event.currentTarget) onClose()
+			}}
+		>
+			{/* One height whatever the filters leave, so the bar never moves under the finger. */}
+			<section
+				role="dialog"
+				aria-modal="true"
+				aria-label={`Choose ${isUma ? "an uma" : "a support card"}`}
+				className="flex h-[min(44rem,calc(100vh-2rem))] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
+			>
+				<header className="flex flex-wrap items-center gap-3 border-b border-gray-700 bg-gray-800/80 px-4 py-3">
+					<div className="min-w-0 flex-1">
+						<h5 className="text-base font-semibold text-gray-100">
+							Choose {isUma ? "an Uma" : "a support card"}
+						</h5>
+						<p className="text-xs text-gray-400" aria-live="polite">{count}</p>
+					</div>
+					{/* On a phone, a row of its own under the title and the button. */}
+					<div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto">
+						<label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+							<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+							<input
+								autoFocus
+								type="search"
+								value={search}
+								onChange={(event) => setSearch(event.target.value)}
+								placeholder={isUma ? "Search umas…" : "Search cards…"}
+								className="pvp-field w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+							/>
+						</label>
+						<PickerFiltersButton filters={filters} />
+					</div>
+					<button
+						type="button"
+						aria-label="Close card picker"
+						className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-600 text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
+						onClick={onClose}
+					>
+						<X className="h-5 w-5" />
+					</button>
+				</header>
+
+				<div className="border-b border-gray-700 bg-gray-900/35 px-4 py-2">
+					<PickerBar filters={filters} />
+				</div>
+
+				<div className="min-h-0 overflow-y-auto p-4">
+					<PickerPanel filters={filters} />
+					{matching.length === 0 ? (
+						<PickerEmpty searching={!filters.filtering} onReset={filters.filtering ? filters.clear : undefined} />
+					) : (
+						<div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+							{matching.map((entry) => {
+								const { option } = entry
+								const isSelected = option.value === selectedId
+								return (
+									<button
+										key={option.value}
+										type="button"
+										aria-pressed={isSelected}
+										className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
+											isSelected
+												? "border-brand bg-brand/10"
+												: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
+										}`}
+										onClick={() => onChoose(option)}
+									>
+										{option.portrait ? (
+											<FramedUma src={option.portrait} layers={option.portrait_layers} oshi={oshiIds.has(option.value)} className="w-28" />
+										) : option.frame ? (
+											<FramedCard card={option.frame} className={cardSizeClass} />
+										) : (
+											<img
+												src={option.image}
+												alt=""
+												loading="lazy"
+												decoding="async"
+												className={`${cardSizeClass} object-contain`}
+											/>
+										)}
+										<span className="mt-2 line-clamp-2 min-h-9 text-xs font-medium leading-tight text-gray-100">
+											{option.label}
+										</span>
+										<PickerFact fact={filters.fact(entry)} />
+									</button>
+								)
+							})}
+						</div>
+					)}
+				</div>
+			</section>
+		</div>,
+		document.body
 	)
 }

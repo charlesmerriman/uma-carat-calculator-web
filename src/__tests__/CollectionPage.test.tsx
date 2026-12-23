@@ -55,6 +55,7 @@ vi.mock("../hooks/usePvpCatalogue", () => ({
 
 // Release dates come from the banners: Maruzensky's is newer than Oguri's.
 vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorDataSafe: () => null,
 	useCalculatorData: () => ({
 		umaBannerData: [
 			{ banner_timeline: { start_date: "2025-07-01T00:00:00Z" }, umas: [{ id: 41 }] },

@@ -316,7 +316,7 @@ export function sortsHighFirst(order: string, reversed: boolean): boolean {
 /** The reverse button's words: the direction the list runs in now. */
 export function directionWords(order: string, reversed: boolean): string {
 	const high = sortsHighFirst(order, reversed)
-	if (order === "name") return reversed ? "Z to A" : "A to Z"
+	if (order === "name" || order === "recommended") return reversed ? "Z to A" : "A to Z"
 	if (order === "release") return high ? "Newest first" : "Oldest first"
 	if (order.startsWith("apt_")) return high ? "Best first" : "Worst first"
 	return high ? "Highest first" : "Lowest first"
@@ -369,7 +369,9 @@ export function releaseDates<
  * (`released_at`), which is how a welfare SSR, an SR or an R gets one (team
  * board "Update Support Banners", 2026-11-17: they sorted as undated). The
  * same reading as the Collection's sort (cardRelease.collectionCardRelease).
- * Selectors and the PvP picker never read this: they stay banners only.
+ * It sorts and filters by year, and nothing else: what a selector may take
+ * (utils/selectorTickets.ts) and what a team may hold (utils/cardRelease.ts)
+ * never read it.
  */
 export function withGameDates(
 	dates: Map<number, ReleaseDates>,
@@ -391,7 +393,8 @@ export function withGameDates(
  * that gives the outfit (a main story chapter's reward uma is on no banner).
  * A tester, 2026-11-20: sorted by date, Special Week (Commander) and Rhein
  * Kraft (Alt Version) showed none. The event's date may be the site's estimate,
- * badged the same way as a banner's. Selectors never read this.
+ * badged the same way as a banner's. For sorting and the year filter only, like
+ * withGameDates above.
  *
  * The card list reads it too, with `listOf` picking `event.cards`: an event's
  * free SSR is dated by its event before the game's own date fills the rest
@@ -535,6 +538,12 @@ export function gradeLetter(value: number): string {
 /** Does an outfit pass one picked column? An unimported (null) aptitude never passes. */
 export function aptitudeMatches(apt: Record<AptitudeKey, number | null>, key: AptitudeKey, min: string): boolean {
 	return (apt[key] ?? 0) >= Number(min)
+}
+
+/** "Mile A": what a tile says while its list is sorted by that aptitude. Null for one not imported. */
+export function aptitudeFact(apt: Record<AptitudeKey, number | null>, key: AptitudeKey): string | null {
+	const grade = apt[key]
+	return grade != null ? `${aptitudeLabel(key)} ${gradeLetter(grade)}` : null
 }
 
 /** The Umas list's sorts: the shared three, then one per aptitude column, best first (the team, 2026-11-17). */
