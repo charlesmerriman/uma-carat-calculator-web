@@ -135,7 +135,8 @@ export const PrivacyPolicy: React.FC = () => {
 						your current in-game resources (such as carats and tickets), your selected
 						income ranks, the banners you plan to pull on, the selectors and packs you plan
 						to buy, and any notes you write on your banners and campaigns.
-						Notes are shown only to you. This data is tied to your
+						Notes are shown only to you unless you choose to show them on a plan you share or
+						post. This data is tied to your
 						anonymous account so your plan is available the next time you sign in. If you
 						use the Site as a guest, the same planning data is kept in your browser on
 						your own device and is never sent to us. It stays there until you clear it,
@@ -207,8 +208,10 @@ export const PrivacyPolicy: React.FC = () => {
 						When you share or post a pull plan, you pick who can see it: only you, anyone with its
 						link (it isn&apos;t listed anywhere), or everyone in the Pull Plan Library. When someone
 						other than you can see it, its banners and pull counts are shown with your name, picture
-						and tier. Your notes, and your ranks and income settings, are shown only if you tick the
-						box for each. Your carats, tickets and crystals are never shown. What is shown is a copy
+						and tier. Your notes, your ranks and income settings, and the selectors and packs you plan
+						to buy (with the cards you picked for them and for each step-up) are each shown only if you
+						tick the box for them. A note on a campaign is shown only if you tick both the notes box and
+						the selectors box. Your carats, tickets and crystals are never shown. What is shown is a copy
 						from that moment: take the post down, or update it without the box, to remove something.
 					</p>
 					<p className={paragraph}>
