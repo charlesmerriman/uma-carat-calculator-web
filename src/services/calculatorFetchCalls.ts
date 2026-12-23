@@ -57,6 +57,8 @@ export interface PlannedBannerPayload {
 	tickets_to_use?: number | null
 	paid_carat_use?: PaidCaratUse | null
 	pulls_already_made?: number
+	free_pulls_left?: number | null
+	daily_pulls_to_use?: number | null
 	excluded_from_projection?: boolean
 	banner_uma: number | null
 	banner_support: number | null

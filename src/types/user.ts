@@ -168,6 +168,19 @@ interface BasePlannedBanner {
 	 * exchange the odds and the pity colouring count. Absent = 0.
 	 */
 	pulls_already_made?: number
+	/**
+	 * How many of the banner's free pulls the player still has. Null/absent =
+	 * all of them; 0 = none. Like pulls_already_made, a fact about the
+	 * player's own game: it never arrives with somebody else's plan.
+	 */
+	free_pulls_left?: number | null
+	/**
+	 * At most this many daily paid pulls (50 paid carats, one a day) pay for
+	 * the row. Null/absent = one for each day of the banner. A number wins
+	 * over the global "Discounted Paid Pulls" switch, as tickets_to_use does
+	 * over the ticket switch; 0 buys none. A choice, so it travels in copies.
+	 */
+	daily_pulls_to_use?: number | null
 	/** The row stays in the plan but spends nothing. Absent = false. */
 	excluded_from_projection?: boolean
 	banner_uma?: BannerUma | null
