@@ -16,7 +16,9 @@ import {
 	runDayAt,
 	runShape,
 	cmDayAt,
+	contentOf,
 	emptyContent,
+	isUnraced,
 	beatenBy,
 	finalsBegun,
 	finalsWin,
@@ -264,6 +266,16 @@ describe("one team for many tickets", () => {
 
 	it("is the Finals alone once Round 2 has ended", () => {
 		expect(unracedSlots([], null)).toEqual([{ stage: "final" }])
+	})
+
+	it("leaves a Finals alone once its league is chosen, and carries the league into a save", () => {
+		const final = (extra: Partial<PvpRun> = {}): PvpRun => ({ ...ticket(1, 1, []), stage: "final", day: null, ticket: null, ...extra })
+		expect(isUnraced(final({ finals_league: "open" }))).toBe(false)
+		expect(unracedSlots([final({ finals_league: "open" })], null)).toEqual([])
+		expect(contentOf(final({ finals_league: "open" })).finals_league).toBe("open")
+		// An API from before the field: not chosen, and still unraced.
+		expect(isUnraced(final())).toBe(true)
+		expect(contentOf(final()).finals_league).toBe("")
 	})
 
 	it("clears a lineup, keeping a ticket only for its note", () => {

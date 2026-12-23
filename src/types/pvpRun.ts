@@ -55,12 +55,21 @@ export interface PvpRunPlace {
 
 export type PvpFinalsGroup = "" | "A" | "B"
 
+/** The league the Finals were run in: "" until the player says. */
+export type PvpFinalsLeague = "" | "graded" | "open"
+
 /** What a PUT sends: the whole ticket as it should be. */
 export interface PvpRunContent {
 	runners: PvpRunRunner[]
 	races: PvpRunRace[]
 	/** The final only. */
 	finals_group: PvpFinalsGroup
+	/**
+	 * A Champions Meeting final only. The Finals title depends on it with the
+	 * group and the place. Optional because an API from before the field
+	 * doesn't send it: read it with `?? ""`.
+	 */
+	finals_league?: PvpFinalsLeague
 	/** The final only: 1..3, or null when not entered. */
 	placement: number | null
 	note: string

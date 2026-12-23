@@ -309,13 +309,13 @@ export function previousRun(runs: PvpRun[], day: number, ticket: number): PvpRun
 
 /** An empty ticket's content: a lineup and nothing else. */
 export function emptyContent(runners: PvpRunRunner[] = []): PvpRunContent {
-	return { runners, races: [], finals_group: "", placement: null, note: "", skipped: false, team: null }
+	return { runners, races: [], finals_group: "", finals_league: "", placement: null, note: "", skipped: false, team: null }
 }
 
 /** A run's content, the part a PUT sends. */
 export function contentOf(run: PvpRun): PvpRunContent {
-	const { runners, races, finals_group, placement, note, skipped, team } = run
-	return { runners, races, finals_group, placement, note, skipped, team: team ?? null }
+	const { runners, races, finals_group, finals_league, placement, note, skipped, team } = run
+	return { runners, races, finals_group, finals_league: finals_league ?? "", placement, note, skipped, team: team ?? null }
 }
 
 /**
@@ -648,11 +648,11 @@ export function isPastDay(day: number, today: number | null): boolean {
 
 /**
  * A ticket the bulk tools may change: nothing raced, skipped, placed or
- * grouped on it, so at most a lineup (and a note). Once a race is logged a
+ * grouped on it and no league, so at most a lineup (and a note). Once a race is logged a
  * ticket is what happened and keeps its lineup (notes/runs-follow-team-plan.md).
  */
 export function isUnraced(run: PvpRun | undefined): boolean {
-	return !run || (run.races.length === 0 && !run.skipped && run.placement === null && run.finals_group === "")
+	return !run || (run.races.length === 0 && !run.skipped && run.placement === null && run.finals_group === "" && !run.finals_league)
 }
 
 /**

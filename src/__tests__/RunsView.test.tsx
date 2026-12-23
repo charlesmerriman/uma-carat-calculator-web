@@ -241,6 +241,8 @@ describe("who can log runs", () => {
 		expect(puts().at(-1)?.body.runners).toHaveLength(3)
 
 		const placement = await screen.findByLabelText("Your placement")
+		// The league and the group are a Champions Meeting's.
+		expect(screen.queryByRole("radiogroup", { name: "Your league" })).toBeNull()
 		fireEvent.change(placement, { target: { value: "42" } })
 		fireEvent.blur(placement)
 		await waitFor(() => expect(puts().at(-1)?.body.placement).toBe(42))
@@ -586,6 +588,53 @@ describe("the finals", () => {
 		expect(puts()[2].path).toBe("/pvp-runs/cm/10/final")
 		expect(puts()[2].body).toMatchObject({ races: [{ race: 1, winner: 1 }], placement: 1, finals_group: "A" })
 		expect(within(finals).getByRole("radio", { name: "1st" })).toHaveAttribute("aria-checked", "true")
+	})
+
+	describe("your league", () => {
+		const FINAL = { stage: "final", day: null, ticket: null, placement: 1, finals_group: "A" }
+		const openFinals = async (extra: object = {}) => {
+			runs.list = [logged(1, [{ race: 1, winner: 0 }], { ...FINAL, ...extra })]
+			show()
+			fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+			return within(await screen.findByRole("region", { name: "Finals" }))
+		}
+
+		it("is picked before the group, sent with the save, and cleared by a second tap", async () => {
+			const finals = await openFinals({ finals_league: "" })
+			const groups = finals.getAllByRole("radiogroup").map((group) => group.getAttribute("aria-label"))
+			expect(groups).toEqual(["Your league", "Your group", "Your placement"])
+			// Nothing is chosen for the player.
+			expect(finals.getByRole("radio", { name: "Graded" })).toHaveAttribute("aria-checked", "false")
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "false")
+
+			fireEvent.click(finals.getByRole("radio", { name: "Open" }))
+			await waitFor(() => expect(puts()).toHaveLength(1))
+			expect(puts()[0].path).toBe("/pvp-runs/cm/10/final")
+			expect(puts()[0].body).toMatchObject({ finals_league: "open", finals_group: "A", placement: 1 })
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "true")
+			expect(finals.getByText("in Group A, Open League")).toBeTruthy()
+
+			fireEvent.click(finals.getByRole("radio", { name: "Open" }))
+			await waitFor(() => expect(puts()).toHaveLength(2))
+			expect(puts()[1].body).toMatchObject({ finals_league: "" })
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "false")
+		})
+
+		it("goes out with every other save of the Finals, and Graded adds nothing to the header", async () => {
+			const finals = await openFinals({ finals_league: "graded" })
+			expect(finals.getByText("in Group A")).toBeTruthy()
+			fireEvent.click(finals.getByRole("radio", { name: "Group B" }))
+			await waitFor(() => expect(puts()).toHaveLength(1))
+			expect(puts()[0].body).toMatchObject({ finals_league: "graded", finals_group: "B" })
+		})
+
+		it("reads as not chosen from an API without the field", async () => {
+			const finals = await openFinals()
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "false")
+			expect(finals.getByText("in Group A")).toBeTruthy()
+			fireEvent.click(finals.getByRole("radio", { name: "Graded" }))
+			await waitFor(() => expect(puts()[0]?.body).toMatchObject({ finals_league: "graded" }))
+		})
 	})
 
 	it("starts the Finals from the team the event's last ticket ran", async () => {
