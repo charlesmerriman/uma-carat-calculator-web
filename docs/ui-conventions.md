@@ -2225,8 +2225,10 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   API's per-account request limit high. The API saves the list all or nothing, so a refusal
   keeps none of them. A new tool that changes several tickets goes through `saveMany`,
   never a loop of `save`.
-- **The Finals**: radio buttons for the group (A / B) and the placement (1st to 3rd), a tap
-  on the chosen one clears it, and the same tap row for the race; a winner fills a blank 1st.
+- **The Finals**: radio buttons for the league (Graded / Open), the group (A / B) and the
+  placement (1st to 3rd), a tap on the chosen one clears it, and the same tap row for the race;
+  a winner fills a blank 1st. The league is a CM's only and starts unchosen. The Finals header
+  names it only for Open ("in Group A, Open League"); the narrow tiles never do, it would wrap.
 - **Places and Won by** (`notes/cm-runs-plan-2.md`, `notes/loh-places-plan.md`). "Log places" is
   a per-device switch (an external store over `localStorage`), one for a CM (off to start) and
   one for a League of Heroes (`useLohLogPlaces`, on to start, since its points come from places).

@@ -131,7 +131,7 @@ import {
 } from "../../utils/pvpRuns"
 import type { CalculationConstants, RaceEvent } from "../../types"
 import type { CatalogueSkill, CatalogueUma, MemberStyle, PvpTeam } from "../../types/pvpTeam"
-import type { PvpFinalsGroup, PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../../types/pvpRun"
+import type { PvpFinalsGroup, PvpFinalsLeague, PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../../types/pvpRun"
 import { hoverCardProps } from "../../utils/hoverCards"
 
 /**
@@ -1973,12 +1973,14 @@ function FinalsHeader({ event, constants, run }: { event: RaceEvent; constants: 
 	const start = parseApiDate(event.start_date)
 	const finalsDate = start ? formatDate(new Date(start.getTime() + constants.cm_finals_hours * 3_600_000).toISOString()) : ""
 	const placement = run?.placement ?? null
+	// Only the Open League is named, so the line stays short on a phone.
+	const league = run?.finals_league === "open" ? ", Open League" : ""
 	return (
 		<CardHeader
 			eyebrow={finalsDate ? `${finalsDate} · One race` : "One race"}
 			title="Finals"
 			score={placement ? ordinal(placement) : "–"}
-			detail={placement ? (run?.finals_group ? `in Group ${run.finals_group}` : "Group not set") : "Not logged yet"}
+			detail={placement ? (run?.finals_group ? `in Group ${run.finals_group}${league}` : "Group not set") : "Not logged yet"}
 		/>
 	)
 }
@@ -2169,6 +2171,15 @@ function FinalsBody({ run, choices, shared, onWrite }: {
 			<LineupBlock title="Finals" eyebrow="Finals" run={run} choices={choices} shared={shared} onWrite={onWrite} />
 			<div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-7">
 				<ChoiceGroup
+					label="Your league"
+					options={([["graded", "Graded"], ["open", "Open"]] as const).map(([key, name]) => ({ key, label: name, on: run.finals_league === key }))}
+					wide
+					// A second tap on the chosen league clears it, as with the group.
+					onPick={(league) =>
+						onWrite((current) => ({ ...current, finals_league: (current.finals_league === league ? "" : league) as PvpFinalsLeague }))
+					}
+				/>
+				<ChoiceGroup
 					label="Your group"
 					options={(["A", "B"] as const).map((group) => ({ key: group, label: `Group ${group}`, on: run.finals_group === group }))}
 					wide
@@ -2284,7 +2295,7 @@ function ShowWinOffer({ event, logged: { win, saving } }: { event: RaceEvent; lo
 function ChoiceGroup({ label, options, wide = false, onPick }: {
 	label: string
 	options: Array<{ key: string; label: string; on: boolean }>
-	/** Wider buttons (Group A / Group B). */
+	/** Wider buttons (Graded / Open, Group A / Group B). */
 	wide?: boolean
 	onPick: (key: string) => void
 }) {
