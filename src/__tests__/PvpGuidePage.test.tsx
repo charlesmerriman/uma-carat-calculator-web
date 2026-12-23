@@ -171,6 +171,8 @@ vi.mock("../components/pvp/gallery/GalleryView", () => ({
 }))
 
 const { PvpGuidePage } = await import("../components/pvp/PvpGuidePage")
+const { PvpGuideView } = await import("../components/pvp/PvpGuideView")
+const { CommunityGuideContext } = await import("../components/pvp/communityGuideContext")
 const { PvpTabs } = await import("../components/pvp/PvpTabs")
 const { clearPvpGuideCache } = await import("../hooks/usePvpGuide")
 
@@ -704,6 +706,95 @@ describe("PvpGuidePage skill mentions", () => {
 		await screen.findByText("Recommended stats")
 		expect(screen.getByText(/Take Gone Skill\./)).toBeInTheDocument()
 		expect(screen.queryByRole("group", { name: "Gone Skill" })).not.toBeInTheDocument()
+	})
+})
+
+describe("PvpGuidePage changelog", () => {
+	// Built from local times: which entries share a day depends on the reader's zone.
+	const at = (day: number, hour: number) => new Date(2099, 0, day, hour).toISOString()
+	const row = () => screen.queryByRole("button", { name: /^What changed/ })
+
+	it("draws one closed row with the newest date, and opens into the dates, newest first", async () => {
+		const groundwork = {
+			id: 9, name: "Groundwork", description: "Front runners speed up early.", image: null, rarity: 1, unique_of: null,
+			version: "○ white", tier: 1, is_evolved: false, versions: [],
+		}
+		respond(200, {
+			...GUIDE,
+			changelog: [
+				{ changed_at: at(9, 20), lines: ["Raised [[Groundwork]] from Tier 2 to Tier 1 on Front."] },
+				{ changed_at: at(9, 14), lines: ["Updated the meta analysis.", "Updated the Front advice."] },
+				{ changed_at: at(3, 12), lines: ["Removed Whale from the Front decks."] },
+			],
+			skill_mentions: { groundwork },
+		})
+		renderPage()
+		await screen.findByText("Recommended stats")
+		expect(row()).toHaveAccessibleName("What changed · 2099/1/9")
+		expect(row()).toHaveAttribute("aria-expanded", "false")
+		expect(screen.queryByText("Updated the meta analysis.")).not.toBeInTheDocument()
+
+		fireEvent.click(row()!)
+		expect(row()).toHaveAttribute("aria-expanded", "true")
+		// The date is said once: the list's first heading has it now.
+		expect(row()).toHaveAccessibleName("What changed")
+		const section = screen.getByRole("region", { name: /^What changed/ })
+		// Two sittings on one day are one date, the later sitting's lines first.
+		expect(within(section).getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent)).toEqual(["2099/1/9", "2099/1/3"])
+		const [newest, oldest] = within(section).getAllByRole("list")
+		const lines = within(newest).getAllByRole("listitem")
+		expect(lines).toHaveLength(3)
+		expect(within(lines[0]).getByRole("group", { name: "Groundwork" })).toBeInTheDocument()
+		expect(lines[1]).toHaveTextContent("Updated the meta analysis.")
+		expect(within(oldest).getByRole("listitem")).toHaveTextContent("Removed Whale from the Front decks.")
+
+		fireEvent.click(row()!)
+		expect(screen.queryByText("Updated the meta analysis.")).not.toBeInTheDocument()
+	})
+
+	it("goes back ten dates, counting dates and not sittings", async () => {
+		// Twelve days, two sittings on each.
+		const changelog = Array.from({ length: 12 }, (_, index) => 20 - index).flatMap((day) => [
+			{ changed_at: at(day, 18), lines: [`Evening of ${day}.`] },
+			{ changed_at: at(day, 9), lines: [`Morning of ${day}.`] },
+		])
+		respond(200, { ...GUIDE, changelog })
+		renderPage()
+		await screen.findByText("Recommended stats")
+		fireEvent.click(row()!)
+		expect(screen.getByText("Morning of 11.")).toBeInTheDocument()
+		expect(screen.queryByText("Evening of 10.")).not.toBeInTheDocument()
+	})
+
+	it("draws nothing when the API sends no field, or no entries", async () => {
+		respond(200, GUIDE)
+		const { unmount } = renderPage()
+		await screen.findByText("Recommended stats")
+		expect(row()).toBeNull()
+		unmount()
+
+		clearPvpGuideCache()
+		respond(200, { ...GUIDE, changelog: [] })
+		renderPage()
+		await screen.findByText("Recommended stats")
+		expect(row()).toBeNull()
+	})
+
+	it("draws nothing on a community guide", () => {
+		const guide = { ...GUIDE, changelog: [{ changed_at: at(9, 14), lines: ["Updated the meta analysis."] }] }
+		const view = (community: boolean) => (
+			<TestQueryProvider>
+				<MemoryRouter>
+					<CommunityGuideContext.Provider value={community}>
+						<PvpGuideView guide={guide} style={null} onStyleChange={() => {}} />
+					</CommunityGuideContext.Provider>
+				</MemoryRouter>
+			</TestQueryProvider>
+		)
+		const { rerender } = render(view(false))
+		expect(row()).not.toBeNull()
+		rerender(view(true))
+		expect(row()).toBeNull()
 	})
 })
 

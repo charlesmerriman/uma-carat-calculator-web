@@ -1534,6 +1534,12 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   guide's thread) and ONE style pane. Below `xl` the general skills come ABOVE the style tabs,
   with the rest of what is team-wide, and only the thread follows the style (`order-last`): a
   phone reads band, general skills, tabs, the style, then the thread.
+- **What changed** (`GuideChangelog`, under the band; `notes/guide-changelog-plan.md`): one closed
+  row with the newest date, opening into up to ten dates. The API sends an entry per editing
+  sitting (`changelog`); the page puts the entries of one local day under one date, grouped by the
+  `formatDate` string itself. Nothing at all without entries, and never on a community guide. The
+  entries aren't in the guide document: `hydrateGuide` carries them, and the mentions their lines
+  name, over from the server's last answer.
 - **The band** (release 3 of `guide-visuals-plan.md`, 2026-10-23; ONE panel since 2026-12-15, the
   owner's call). Across the top, the style ranking (`RankingLine`), a row of steps once it has
   40rem and a list on a phone (a container query on a WRAPPER: a query reads an ancestor, so
