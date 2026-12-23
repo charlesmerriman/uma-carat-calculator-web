@@ -3,6 +3,7 @@
 // Unit tests for the string half of prerendering (prerender-html.mjs). No dist/, no
 // render: every case is a template string in and a document string out, which is the
 // whole reason the rules live in a module with no file system in it.
+import { existsSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import {
 	assertContent,
@@ -310,5 +311,28 @@ describe("the Encyclopedia's detail pages", () => {
 		expect(xml.match(/<loc>/g)).toHaveLength(2)
 		expect(xml).toContain("<loc>https://example.test/app/umas/1</loc>")
 		expect(xml).toContain("<loc>https://example.test/a&amp;b</loc>")
+	})
+})
+
+// The one case here that reads files: index.html names the link-preview card by hand,
+// every built page inherits those tags, and a wrong size or a missing file shows only
+// in someone's Discord.
+describe("the site's link-preview card", () => {
+	const page = readFileSync(new URL("../index.html", import.meta.url), "utf8")
+	const content = (name) => page.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1]
+	const publicFile = (file) => new URL(`../public/${file}`, import.meta.url)
+
+	it("is a real picture of the size the tags give", () => {
+		const address = content("og:image")
+		expect(content("twitter:image")).toBe(address)
+		expect(content("twitter:card")).toBe("summary_large_image")
+		// A PNG's width and height are the two numbers at bytes 16 and 20.
+		const png = readFileSync(publicFile(new URL(address).pathname.slice(1)))
+		expect(String(png.readUInt32BE(16))).toBe(content("og:image:width"))
+		expect(String(png.readUInt32BE(20))).toBe(content("og:image:height"))
+	})
+
+	it("leaves the old square card in place for links already posted", () => {
+		expect(existsSync(publicFile("social-card.png"))).toBe(true)
 	})
 })

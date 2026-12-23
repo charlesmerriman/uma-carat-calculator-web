@@ -219,16 +219,17 @@
       unfurls as the FAQ. What is written here is what the empty shell
       (dist/spa.html, served for unknown paths) and the dev server carry.
 
-      og:image is the umagon face on an opaque dark ground, NOT one of the
-      favicon PNGs directly. Those are 45% transparent, and unfurlers flatten
-      alpha themselves — X onto black, which swallows the face's black
-      outlines. Compositing it here makes the card identical everywhere
-      instead of depending on each service's choice.
+      og:image is a wide card (1200x630, twitter:card=summary_large_image) like
+      the ones the API draws for a shared plan, team, guide or banner: the
+      site's name and the umagon mascot on the same dark ground. It was drawn
+      once, with the API's own drawing kit (calculatorapi/share_card.py) and the
+      cut-out in favicon-512x512.png. The API's share pages show it too, for a
+      link with no picture of its own, so its name, size and alt text also live
+      in calculatorapi/views/*_share.py.
 
-      It is square (512x512) and paired with twitter:card=summary, which is
-      the small square-thumbnail card. A big landscape card would mean
-      summary_large_image AND a 2:1 image — a layout to design, not a crop of
-      this one.
+      Crawlers cache a picture by its address: a redrawn card needs a new file
+      name. That is why social-card.png, the square card before this one, stays
+      in public/. Links already posted, and crawlers' copies, still ask for it.
 
       NOTE: absolute URL required — unfurlers do not resolve relative paths.
       This does not survive a domain move; update it together with
@@ -239,16 +240,16 @@
     <meta property="og:title" content="Uma Musume Carat Calculator" />
     <meta property="og:description" content="A carat planner and banner timeline for Uma Musume. See every upcoming banner and how many carats and tickets you will have when it arrives." />
     <meta property="og:url" content="https://umacaratcalculator.com/" />
-    <meta property="og:image" content="https://umacaratcalculator.com/social-card.png" />
+    <meta property="og:image" content="https://umacaratcalculator.com/site-card.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
-    <meta property="og:image:alt" content="The Uma Musume Carat Calculator umagon mascot." />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Uma Carat Calculator name beside its umagon mascot." />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Uma Musume Carat Calculator" />
     <meta name="twitter:description" content="A carat planner and banner timeline for Uma Musume. See every upcoming banner and how many carats and tickets you will have when it arrives." />
-    <meta name="twitter:image" content="https://umacaratcalculator.com/social-card.png" />
-    <meta name="twitter:image:alt" content="The Uma Musume Carat Calculator umagon mascot." />
+    <meta name="twitter:image" content="https://umacaratcalculator.com/site-card.png" />
+    <meta name="twitter:image:alt" content="The Uma Carat Calculator name beside its umagon mascot." />
 
   </head>
   <body class="bg-neutral-200">
