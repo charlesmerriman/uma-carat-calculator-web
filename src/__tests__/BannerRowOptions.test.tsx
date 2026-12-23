@@ -6,6 +6,7 @@ import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import type { BannerUma, UserPlannedBanner } from '../types'
+import { ownedCopiesOf } from '../test/ownedCopies'
 
 /**
  * The row options panel, as BannerRow wires it: the note button opens it, and
@@ -65,6 +66,7 @@ function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, ope
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
       pullSources={{ tickets: true, paid: true }}
+      ownedCopies={ownedCopiesOf()}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 500, ticketsSpent }}
       initialBannerType="Uma"
     />,

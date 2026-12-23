@@ -10,6 +10,7 @@ import type {
   UserStats,
 } from '../types'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
+import { ownedCopiesOf } from '../test/ownedCopies'
 
 // react-select renders a portal-based combobox that contributes nothing to what
 // these tests assert (the pull-count field); stub it so the DOM stays small and
@@ -96,6 +97,7 @@ function renderRow(numberOfPulls: number, maxPulls: number) {
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
       pullSources={{ tickets: true, paid: true }}
+      ownedCopies={ownedCopiesOf()}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: maxPulls }}
       initialBannerType="Uma"
     />,
@@ -154,6 +156,7 @@ function renderReserved(
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
       pullSources={{ tickets: true, paid: true }}
+      ownedCopies={ownedCopiesOf()}
       resources={{
         ...EMPTY_BANNER_RESOURCES,
         maxPossiblePulls: 1_000,
@@ -396,6 +399,7 @@ function renderStepUpRow(steps: number, maxSteps: number, stepLabel = '0') {
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={vi.fn()}
       pullSources={{ tickets: true, paid: true }}
+      ownedCopies={ownedCopiesOf()}
       resources={{
         ...EMPTY_BANNER_RESOURCES,
         maxPossibleSteps: maxSteps,

@@ -1,10 +1,12 @@
 import '@testing-library/jest-dom'
 import { afterEach } from 'vitest'
+import { forgetOwnedCopies } from '../services/ownedCopiesStore'
 import { forgetRememberedOpen } from '../hooks/useRememberedOpen'
 import { forgetRememberedFilters } from '../hooks/useRememberedFilter'
 import { forgetSkillRowsDrawn } from '../hooks/useSkillList'
 
 afterEach(forgetRememberedOpen)
+afterEach(forgetOwnedCopies)
 afterEach(forgetRememberedFilters)
 afterEach(forgetSkillRowsDrawn)
 
