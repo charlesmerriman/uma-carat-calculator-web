@@ -10,6 +10,7 @@ import type {
 	UserStepUpSelection
 } from "../../types"
 import React from "react"
+import type { OwnedCopies } from "../../hooks/useOwnedCopies"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { Link } from "react-router-dom"
 import { BannerNoteButton, BannerNoteEditor } from "./BannerNote"
@@ -24,7 +25,7 @@ import {
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
-import { oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
+import { oddsIncludes, oddsLabels, oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
 import { OddsCaption, OddsCardsPanel } from "./OddsCards"
 import { MobileBannerCard } from "./MobileBannerCard"
 import { NumberField } from "../NumberField"
@@ -55,6 +56,7 @@ import type {
 import { STEPS_PER_ROUND, stepUpCopyDistribution } from "../../utils/stepUpLadder"
 import {
 	calculateCopyDistribution,
+	pityExchanges,
 	twoCardDistribution,
 	shiftDistribution,
 } from "../../utils/probabilityCalculations"
@@ -115,6 +117,8 @@ interface BannerRowProps {
 	resources: BannerResources
 	/** Which kinds of pull the plan uses at all: the projection's one answer for every row. */
 	pullSources: PullSources
+	/** Copies of each rate-up card the player already has, for the odds (useOwnedCopies). */
+	ownedCopies: OwnedCopies
 	setUserPlannedBannerData: React.Dispatch<
 		React.SetStateAction<UserPlannedBanner[]>
 	>
@@ -163,6 +167,7 @@ export const BannerRow = ({
 	constants,
 	resources,
 	pullSources,
+	ownedCopies,
 	setUserPlannedBannerData,
 	initialBannerType,
 	traceTarget,
@@ -382,8 +387,8 @@ export const BannerRow = ({
 			? oddsCards(target, plannedBanner, constants)
 			: null
 
-	// The six percentages the strip shows, final: pity, funded reserved copies
-	// and the second card are all applied here, not in MLBChanceDisplay.
+	// The six percentages the strip shows, final: pity, funded reserved copies,
+	// owned copies and the second card are all applied here, not in MLBChanceDisplay.
 	//
 	// A step-up's run on steps x 10 pulls at the pool rate, 1-in-10 slots on
 	// steps 3 and 4, and a guaranteed pick on step 5 — none of which the
@@ -401,6 +406,12 @@ export const BannerRow = ({
 	// The target is the row's saved choice from the panel's toggle, else the
 	// default for the banner type (one copy of an uma, MLB of a support).
 	// Declared before `odds` because the maths reads it.
+	//
+	// Copies the player already owns go in per card, beside that pot and never
+	// in it: an owned copy of the first card is no use to the second.
+	const cardKind = target.type === "Support" ? "Support" : "Uma"
+	const ownedOf = (cardId: number): number => ownedCopies.of(cardKind, cardId)
+	const ownedPrimary = chosenCards?.primary ? ownedOf(chosenCards.primary.id) : 0
 	const oddsGoal = oddsTarget(plannedBanner)
 	const odds =
 		target.type === "StepUp"
@@ -418,6 +429,8 @@ export const BannerRow = ({
 							reservedCopies: fundedReservedCopies,
 							targetA: oddsGoal.copies,
 							priorPulls: alreadyMade,
+							ownedA: ownedPrimary,
+							ownedB: ownedOf(chosenCards.second.id),
 						})
 					: shiftDistribution(
 							calculateCopyDistribution(
@@ -425,8 +438,19 @@ export const BannerRow = ({
 								chosenCards.primary?.rate ?? constants.rate_up_rate_3,
 								alreadyMade
 							),
-							fundedReservedCopies
+							fundedReservedCopies + ownedPrimary
 						)
+	// Hover title of the strip: what is already in those numbers. Not on a
+	// step-up, whose copies come from its own ladder.
+	const oddsTitle = chosenCards?.primary
+		? oddsIncludes({
+				exchanges: pityExchanges(plannedCount, alreadyMade),
+				duplicates: fundedReservedCopies,
+				cards: [chosenCards.primary, ...(chosenCards.second ? [chosenCards.second] : [])].map(
+					(card) => ({ name: card.name, owned: ownedOf(card.id) })
+				),
+			})
+		: undefined
 
 	// Open/closed is view state, like the note's: it is not part of the plan and
 	// must not trigger a save. One flag drives both form factors. Remembered per
@@ -452,8 +476,9 @@ export const BannerRow = ({
 		}
 	}
 
-	// Only a banner with a choice to make gets the control. On a one-card
-	// banner the strip stays exactly as it always was.
+	// Every banner with a rate-up card gets the caption and the panel: even with
+	// one card there are the copies you own to set. Only a banner with more than
+	// one has a card to pick.
 	const canChooseCards =
 		chosenCards !== null && chosenCards.primary !== null && chosenCards.cards.length > 1
 
@@ -490,19 +515,20 @@ export const BannerRow = ({
 		canChooseCards && chosenCards.second ? oddsGoal.label : undefined
 
 	const renderOddsCaption = (open: boolean, onToggle: () => void) =>
-		canChooseCards && chosenCards.primary ? (
+		chosenCards?.primary ? (
 			<OddsCaption
 				primary={chosenCards.primary}
 				second={chosenCards.second}
+				canChoose={canChooseCards}
 				targetLabel={oddsGoal.label}
 				open={open}
 				onToggle={onToggle}
 			/>
 		) : undefined
-	const hasOddsCaption = canChooseCards && chosenCards.primary !== null
+	const hasOddsCaption = Boolean(chosenCards?.primary)
 
 	const renderOddsPanel = (className: string, show = oddsPanelOpen, layout: "inline" | "stacked" = "inline") =>
-		show && canChooseCards && chosenCards.primary ? (
+		show && chosenCards?.primary ? (
 			<OddsCardsPanel
 				cards={chosenCards.cards}
 				primary={chosenCards.primary}
@@ -512,6 +538,9 @@ export const BannerRow = ({
 				onPrimaryChange={handlePrimaryCardChange}
 				onSecondChange={handleSecondCardChange}
 				onTargetChange={handleTargetChange}
+				ownedOf={ownedOf}
+				onOwnedChange={(cardId, copies) => ownedCopies.set(cardKind, cardId, copies)}
+				copyLabels={oddsLabels(plannedBanner)}
 				groupByRarity={target.type === "Support"}
 				layout={layout}
 				className={className}
@@ -692,6 +721,7 @@ export const BannerRow = ({
 							values={odds}
 							header={renderOddsCaption(oddsPanelOpen, () => setOddsPanelOpen((open) => !open))}
 							pairedWith={pairedTopLabel}
+							title={oddsTitle}
 						/>
 					)}
 				</>
@@ -749,7 +779,7 @@ export const BannerRow = ({
 		!bannerHasEnded
 
 	// The "set my pulls" shortcuts. Built from the same odds the strip shows
-	// (the chosen card's own rate, pulls already made, funded reserved copies),
+	// (the chosen card's own rate, pulls already made, funded reserved and owned copies),
 	// so a shortcut can never land on a count whose strip disagrees with it.
 	// The chance buttons chase oddsGoal, the target the strip's caption names.
 	// The rate falls back exactly as the strip's does, for the same banner.
@@ -776,9 +806,9 @@ export const BannerRow = ({
 				chance,
 				rate: shortcutRate,
 				alreadyMade,
-				guaranteed: fundedReservedCopies,
+				guaranteed: fundedReservedCopies + ownedPrimary,
 			})
-			// 0 means the reserved copies already cover the target: nothing to set.
+			// 0 means the copies in hand already cover the target: nothing to set.
 			if (pulls === 0) continue
 			const percent = `${chance * 100}%`
 			pullShortcuts.push({
@@ -1078,6 +1108,7 @@ export const BannerRow = ({
 						values={odds}
 						header={renderOddsCaption(drawerOpen, toggleDrawer(setOddsPanelOpen))}
 						pairedWith={pairedTopLabel}
+						title={oddsTitle}
 					/>
 				) : (
 					<div className="w-full text-center text-xs text-gray-500">Select a banner</div>

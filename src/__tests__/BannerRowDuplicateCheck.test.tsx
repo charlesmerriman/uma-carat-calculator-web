@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
 import type { BannerSupport, BannerUma, UserPlannedBanner, UserStats } from '../types'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
+import { ownedCopiesOf } from '../test/ownedCopies'
 
 // Render each option through the component's own formatOptionLabel so the
 // "(on sheet)" marker is observable, and expose onChange as a click. The
@@ -143,6 +144,7 @@ function renderEmptyRow(bannerType: 'Uma' | 'Support') {
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
       pullSources={{ tickets: true, paid: true }}
+      ownedCopies={ownedCopiesOf()}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 100 }}
       initialBannerType={bannerType}
     />,
