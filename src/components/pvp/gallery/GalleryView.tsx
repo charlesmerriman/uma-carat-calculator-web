@@ -135,11 +135,11 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	const navigate = useNavigate()
 	const navigationType = useNavigationType()
 	const sort = parseSort(searchParams.get(SORT_PARAM))
-	const filters = readFilters(searchParams)
+	const ref = refForRaceEvent(event)
+	const filters = readFilters(searchParams, ref.kind)
 	const filtered = anyFilter(filters)
 	const openPost = searchParams.get(POST_PARAM)
 	const fromFeed = (location.state as FeedHistoryState | null)?.galleryFromFeed === true
-	const ref = refForRaceEvent(event)
 	const catalogue = usePvpCatalogue()
 	const split = openPost !== null
 	const twoPanes = useMediaQuery(TWO_PANES)

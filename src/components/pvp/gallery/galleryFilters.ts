@@ -6,6 +6,7 @@
  */
 
 import { MEMBER_STYLES } from "../../../utils/pvpTeams"
+import type { PvpEventRef } from "../../../utils/pvpEvent"
 import { STYLE_LABELS } from "../../../utils/pvpGuide"
 import type { GalleryFilters } from "../../../types/gallery"
 import type { MemberStyle } from "../../../types/pvpTeam"
@@ -20,13 +21,14 @@ function inStyleOrder(styles: readonly string[]): MemberStyle[] {
 	return MEMBER_STYLES.flatMap((style) => styles.filter((each): each is MemberStyle => each === style))
 }
 
-export function readFilters(params: URLSearchParams): GalleryFilters {
+/** `kind` is the event's: a League of Heroes has no Finals to win, so `won=1` carried over from a CM is no filter there. */
+export function readFilters(params: URLSearchParams, kind: PvpEventRef["kind"]): GalleryFilters {
 	return {
 		uma: readId(params.get("uma")),
 		card: readId(params.get("card")),
 		styles: inStyleOrder((params.get("styles") ?? "").split(",")),
 		supporters: params.get("supporters") || null,
-		won: params.get("won") === "1",
+		won: kind === "cm" && params.get("won") === "1",
 	}
 }
 

@@ -150,12 +150,12 @@ function Address() {
 	return <output data-testid="address">{`${location.pathname}${location.search}`}</output>
 }
 
-function renderGallery(url = "/app/pvp?event=cm-19&view=gallery", teams = teamsValue(), onOpenMyTeam = vi.fn()) {
+function renderGallery(url = "/app/pvp?event=cm-19&view=gallery", teams = teamsValue(), onOpenMyTeam = vi.fn(), event = LIBRA) {
 	const { unmount } = render(
 		<MemoryRouter initialEntries={[url]}>
 			<TestQueryProvider>
 				<PvpTeamsContext.Provider value={teams}>
-					<GalleryView event={LIBRA} onOpenMyTeam={onOpenMyTeam} />
+					<GalleryView event={event} onOpenMyTeam={onOpenMyTeam} />
 					<Address />
 				</PvpTeamsContext.Provider>
 			</TestQueryProvider>
@@ -514,6 +514,15 @@ describe("the feed's filters", () => {
 		renderGallery("/app/pvp?event=cm-19&view=gallery&won=1")
 		await screen.findAllByRole("article")
 		expect(wonSwitch()).not.toBeInTheDocument()
+	})
+
+	it("ignores a win filter carried over to a League of Heroes, which has no Finals", async () => {
+		vi.mocked(galleryFeedFetch).mockImplementation(() => feed([row("aaaaaaa1")], { ...CHOICES, won: 0 }))
+		const loh = { ...LIBRA, event_type: "league_of_heroes", loh_number: 1 } as unknown as RaceEvent
+		renderGallery("/app/pvp?event=loh-19&view=gallery&won=1", teamsValue(), vi.fn(), loh)
+		await screen.findAllByRole("article")
+		expect(wonSwitch()).not.toBeInTheDocument()
+		expect(galleryFeedFetch).toHaveBeenLastCalledWith({ kind: "loh", id: 19 }, { sort: "hot", filters: NO_GALLERY_FILTERS, limit: 20 })
 	})
 
 	it("keeps the switch and the picked uma when she never won, so either can be taken off", async () => {
