@@ -1,20 +1,14 @@
-import { useMemo } from "react"
-import cardGlow from "../../../assets/ssr-glow-card.webp"
-import umaGlow from "../../../assets/ssr-glow-uma.webp"
 import type { PlannedCampaign, PlannedProduct, SelectorPlan } from "../../../hooks/useSelectorPlanner"
-import { buildEligibleCardCatalogue } from "../../../hooks/useEligibleCardCatalogue"
-import type { CardPool, EligibleCard } from "../../../hooks/useEligibleCardCatalogue"
-import { useOshiIds } from "../../../hooks/useOshiIds"
-import type { BannerStepUp, BannerSupport, BannerUma, UserStepUpSelection } from "../../../types"
+import type { EligibleCard } from "../../../hooks/useEligibleCardCatalogue"
+import { useSelectorCards } from "../../../hooks/useSelectorCards"
+import type { SelectorCards } from "../../../hooks/useSelectorCards"
+import type { BannerSupport, BannerUma } from "../../../types"
 import type { PortraitLayers } from "../../../types/portraitLayers"
 import { formatDate } from "../../../utils/dateFormat"
-import { formatTicketPrice, formatUsd } from "../../../utils/formatCurrency"
-import { isCardEligible } from "../../../utils/selectorTickets"
-import { FramedCard } from "../../FramedCard"
-import { FramedUma } from "../../FramedUma"
+import { formatUsd } from "../../../utils/formatCurrency"
 import { Wordmark } from "../../Wordmark"
 import { Avatar } from "../../account/Avatar"
-import { poolFor, targetOf } from "../../../utils/stepUpSelection"
+import { SelectorTile, StepUpPicks } from "../SelectorTile"
 import { pictureColumns } from "./selectorsPictureLayout"
 import type { PictureCampaign } from "./selectorsPictureLayout"
 
@@ -54,24 +48,7 @@ export function SelectorsPicture({ plan, campaigns, umaBannerData, supportBanner
 	const columns = pictureColumns(campaigns)
 	const twoColumns = columns.length > 1
 
-	// Every card a selector could ever take, once per pool; each selector then
-	// applies its own cutoff (`pickOf`). The page's tile reads the same list, so a
-	// pick its cutoff no longer covers is empty in both places.
-	const catalogue = useMemo(() => {
-		const byId = (pool: CardPool) =>
-			new Map(
-				buildEligibleCardCatalogue({ pool, jpCutoffDate: null, umaBannerData, supportBannerData }).map((card) => [card.value, card])
-			)
-		return { uma: byId("uma"), support: byId("support") }
-	}, [umaBannerData, supportBannerData])
-
-	const pickOf = ({ product, purchase }: PlannedProduct): EligibleCard | null => {
-		const card =
-			product.product_type === "uma_selector"
-				? catalogue.uma.get(purchase?.target_uma ?? -1)
-				: catalogue.support.get(purchase?.target_support ?? -1)
-		return card && isCardEligible(card.firstJpDate, product.jp_cutoff_date) ? card : null
-	}
+	const { catalogue, pickOf } = useSelectorCards(umaBannerData, supportBannerData)
 
 	// The dates covered. An undated campaign has none to add.
 	const dated = campaigns.map(({ campaign }) => campaign).filter((campaign) => !campaign.isUndated)
@@ -146,8 +123,6 @@ function purchaseStart({ event }: PlannedCampaign): string | null {
 	return event.main_start_date ?? event.start_date
 }
 
-type Catalogue = Record<CardPool, Map<number, EligibleCard>>
-
 /** "31,000 paid carats + 3,100 free": the webstore's bonus is free currency, so
  *  it is never added to the paid figure. */
 function Carats({ paid, free }: { paid: number; free: number }) {
@@ -163,7 +138,7 @@ function Carats({ paid, free }: { paid: number; free: number }) {
 function CampaignEntry({ entry: { campaign, stepUps, note }, pickOf, catalogue, showDollarTotals }: {
 	entry: PictureCampaign
 	pickOf: (line: PlannedProduct) => EligibleCard | null
-	catalogue: Catalogue
+	catalogue: SelectorCards["catalogue"]
 	showDollarTotals: boolean
 }) {
 	const planned = campaign.lines.filter((line) => line.quantity > 0)
@@ -224,90 +199,6 @@ function CampaignEntry({ entry: { campaign, stepUps, note }, pickOf, catalogue, 
 			{/* `wrap-anywhere`: a pasted link has no spaces to break at, and the
 			    card's width is fixed. */}
 			{note && <p className="mt-3 text-sm leading-5 whitespace-pre-line wrap-anywhere text-gray-200">{note}</p>}
-		</div>
-	)
-}
-
-/**
- * The ten cards picked for one Select Step-Up, small and unnamed: the names are
- * on the page, and ten of them would not fit. The one step 5 guarantees is named,
- * as the page's own row does, and wears the game's glow for an SSR pull.
- */
-function StepUpPicks({ stepUp, picks, catalogue }: { stepUp: BannerStepUp; picks: UserStepUpSelection[]; catalogue: Catalogue }) {
-	const oshiIds = useOshiIds()
-	const cards = catalogue[poolFor(stepUp)]
-	const guaranteed = targetOf(picks)
-	const guaranteedName = guaranteed && cards.get(guaranteed.uma ?? guaranteed.support ?? -1)?.label
-
-	return (
-		<div className="mt-3.5">
-			<p className="flex items-baseline justify-between gap-4 text-[13px] leading-tight text-gray-300">
-				<span className="font-semibold text-gray-100">{stepUp.name}</span>
-				{guaranteedName && <span className="min-w-0 truncate">Guaranteed: {guaranteedName}</span>}
-			</p>
-			{/* `isolate`: the glow goes behind every card of the row, its neighbours too. */}
-			<div className="isolate mt-2 flex gap-2">
-				{picks.map((pick) => {
-					const card = cards.get(pick.uma ?? pick.support ?? -1)
-					if (!card) return null
-					return (
-						<div key={pick.slot} className="relative shrink-0">
-							{pick === guaranteed && <Glow uma={card.portrait != null} />}
-							{card.portrait ? (
-								<FramedUma src={card.portrait} layers={card.portrait_layers} oshi={oshiIds.has(card.value)} className="h-14" />
-							) : (
-								card.frame && <FramedCard card={card.frame} className="w-14" />
-							)}
-						</div>
-					)
-				})}
-			</div>
-		</div>
-	)
-}
-
-/**
- * The game's glow behind an SSR pull. The card's edge sits on the brightest line
- * of its band, 15px in from each side of the 135 by 171 picture. The uma's band
- * is thinner and paler, so her edge sits just inside that line (11px in, of
- * 125): on it, the glow all but vanished on a light theme, and any further in,
- * the band's rounder corners leave a gap at hers. The insets below are those as
- * a share of the art inside them (105 by 141, 103 square).
- */
-function Glow({ uma }: { uma: boolean }) {
-	return (
-		<img
-			src={uma ? umaGlow : cardGlow}
-			alt=""
-			aria-hidden="true"
-			className={`absolute -z-10 max-w-none ${
-				uma ? "top-[-10.68%] left-[-10.68%] h-[121.36%] w-[121.36%]" : "top-[-10.64%] left-[-14.29%] h-[121.28%] w-[128.57%]"
-			}`}
-		/>
-	)
-}
-
-/** One selector: its art as large as the page's tile, with its name on up to
- *  two lines. Only an empty one has a box, since it has no art to have a frame. */
-function SelectorTile({ line, pick }: { line: PlannedProduct; pick: EligibleCard | null }) {
-	const oshiIds = useOshiIds()
-	const isUma = line.product.product_type === "uma_selector"
-
-	return (
-		<div className={`${isUma ? "w-32" : "w-24"} shrink-0`}>
-			<div className={`relative h-32 ${pick ? "" : "rounded-md border-2 border-dashed border-gray-500"}`}>
-				{pick?.portrait ? (
-					<FramedUma src={pick.portrait} layers={pick.portrait_layers} oshi={oshiIds.has(pick.value)} className="h-32" />
-				) : (
-					pick?.frame && <FramedCard card={pick.frame} className="h-32" />
-				)}
-				<span className={`absolute top-0 left-0 z-10 ${isUma ? "rounded-tl-xl" : "rounded-tl-md"} rounded-br-md bg-gray-950/85 px-2 py-0.5 text-xs font-bold tracking-wide text-gray-100 uppercase`}>
-					{formatTicketPrice(line.product.usd_cost)}
-				</span>
-			</div>
-			{/* A little wider than the tile: "Matikanetannhauser" is one word, and
-			    longer than a support card is wide. */}
-			<p className="-mx-2.5 mt-1.5 line-clamp-2 text-center text-balance wrap-break-word text-[11px] leading-tight tracking-tight font-semibold text-gray-100">{pick?.label ?? "Not picked yet"}</p>
 		</div>
 	)
 }

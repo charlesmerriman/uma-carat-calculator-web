@@ -32,7 +32,7 @@ import { TestQueryProvider } from "../test/TestQueryProvider"
 import { readView, writeView } from "../utils/planFeedView"
 import { cardHref, umaHref } from "../utils/encyclopediaRoutes"
 import { PLAN_CAP } from "../types"
-import type { BannerSupport, BannerUma, CalculatorContextType, Plan, UserPlannedBanner } from "../types"
+import type { AnniversaryEvent, BannerStepUp, BannerSupport, BannerUma, CalculatorContextType, Plan, UserPlannedBanner } from "../types"
 import type { PlanFeed, PlanPost, PlanPostRow } from "../types/gallery"
 
 vi.mock("../services/galleryFetchCalls", async () => {
@@ -575,6 +575,66 @@ describe("a post opens in place", () => {
 		renderPage({ url: "/app/plans?post=P1" })
 		expect(await screen.findByText("Spark her")).toBeInTheDocument()
 		expect(screen.queryByText(/income, as set when this was posted/)).toBeNull()
+	})
+})
+
+describe("the posted selectors and packs", () => {
+	const product = (id: number, product_type: string, name: string, usd_cost: number) => ({ id, product_type, name, usd_cost, jp_cutoff_date: null })
+	const NEW_YEAR = {
+		id: 7, name: "New Years", event_type: "new_year", start_date: "2026-12-30T22:00:00Z", main_start_date: "2026-12-30T22:00:00Z", end_date: "2027-01-10T22:00:00Z",
+		products: [product(32, "carat_pack", "7500 Carat Pack", 70), product(34, "uma_selector", "$21 Uma Selector", 21), product(35, "support_selector", "Free SSR Selector", 0)],
+	} as unknown as AnniversaryEvent
+	const EMPTY = { ...NEW_YEAR, id: 8, name: "Nothing Planned", products: [product(36, "carat_pack", "1500 Carat Pack", 14)] } as unknown as AnniversaryEvent
+	const STEP_UP = { id: 1, name: "Select Step-Up", card_type: "uma", anniversary_event: 7 } as unknown as BannerStepUp
+	const KITASAN = {
+		...UMA_BANNER, umas: [{ ...UMA_BANNER.umas[0], rarity: 3, is_limited: false, first_jp_date: "2022-01-01" }],
+	} as unknown as BannerUma
+	const context = { anniversaryEventData: [NEW_YEAR, EMPTY], stepUpBannerData: [STEP_UP], umaBannerData: [KITASAN, ENDED] }
+	const buy = (id: number, quantity = 1, uma: number | null = null) => ({ product: id, quantity, target_uma: uma, target_support: null })
+	const open = async (extra: Partial<PlanPost>) => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, extra)))
+		renderPage({ url: "/app/plans?post=P1", context })
+		return within(await screen.findByRole("region", { name: "Banners" }))
+	}
+
+	it("sit under their campaign's line, with the picks, the guaranteed one named, and the note", async () => {
+		const banners = await open({
+			purchases: [buy(32, 2), buy(34, 1, 41), buy(35), buy(999)],
+			step_up_picks: [
+				{ banner_step_up: 1, uma: 41, support: null, slot: 1, is_target: true },
+				{ banner_step_up: 999, uma: 41, support: null, slot: 1, is_target: false },
+			],
+			campaign_notes: [{ anniversary_event: 7, note: "Both SSRs" }, { anniversary_event: 999, note: "Unknown" }],
+		})
+		const line = banners.getByRole("link", { name: "New Years" }).closest("li") as HTMLElement
+		const tiles = within(within(line).getByRole("list", { name: "Selectors" })).getAllByRole("listitem")
+		expect(tiles.map((tile) => tile.textContent)).toEqual(["Uma$21Kitasan Black", "SSRFreeNot picked yet"])
+		expect(within(line).getByRole("list", { name: "Packs" })).toHaveTextContent("2x 7500 Carat Pack")
+		expect(within(line).getByText("Guaranteed: Kitasan Black")).toBeInTheDocument()
+		expect(within(line).getByText("Both SSRs")).toBeInTheDocument()
+		// No total, and nothing for a campaign with nothing on the post.
+		expect(banners.queryByText(/\$1\d\d/)).toBeNull()
+		expect(banners.queryByText("Nothing Planned")).toBeNull()
+		expect(banners.queryByText("Unknown")).toBeNull()
+	})
+
+	it.each([
+		["a post that shares none", { purchases: null, step_up_picks: null, campaign_notes: null }],
+		["an API from before them", {}],
+	])("add nothing to %s", async (_name, extra) => {
+		const banners = await open(extra)
+		expect(banners.getAllByRole("listitem")).toHaveLength(3)
+		expect(banners.queryByText("New Years")).toBeNull()
+	})
+
+	it("are a tag on the row only when the post has them", async () => {
+		vi.mocked(planFeedFetch).mockImplementation(() =>
+			json(feed([row("P1", { plan: { ...row("P1").plan, has_purchases: true } }), row("P2")]))
+		)
+		renderPage()
+		await screen.findByRole("button", { name: "Plan P1" })
+		expect(within(rowOf("Plan P1")).getByText("Selectors")).toBeInTheDocument()
+		expect(within(rowOf("Plan P2")).queryByText("Selectors")).toBeNull()
 	})
 })
 
