@@ -365,7 +365,7 @@ Pulls" `120` alone). The answer is `pullSources` on the projection (`planPullSou
 `useBannerResources.ts`), **one for the whole plan and never per row**, so the label reads the
 same down the list; uma and support tickets count together for the same reason. A kind stays
 when the settings (or any one row's option) spend it and the player holds some or has any
-income of it, so a kind left out is 0 on every row. The share picture is handed the same answer.
+income of it, so a kind left out is 0 on every row.
 
 The `# Pulls` input likewise keeps its column and changes what it counts, down to its
 `aria-label` ("Number of steps") and its green threshold — every 5 rather than every 200,
@@ -4496,11 +4496,14 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   forecast's own "Carats short" / "Carats to spare" figure in the status colours), then each
   banner as a card on a dated rail, with its art a size up (`BannerArt large`), a type pill
   (`BannerTypeChip`) and the pull count as the card's biggest number, coloured and metered
-  by `countStatus`. The sheet's four stat boxes stay as a small 2x2 grid, with Carat Est. over
-  Paid Carat Est. (the sheet's first two swap places on the picture only). The scenario and
-  anniversary bands become dated milestones on the rail. "Show my name" (off by default)
-  also shows the account's picture, framed as the player's own favorite; "Hide paid
-  carats" drops the paid tile and blanks the paid figure.
+  by `countStatus`. A card prints **two** of the sheet's four stat boxes, Carats and Max Pulls
+  (Max Steps on a step-up), so the art, the name and the count can be large (owner,
+  2026-12-23, reversing the four of 2026-10-29). **Its carats are plain ink and
+  `text-pull-over` below zero**, the "Carats short" tile's red, never the accent, which is green
+  on some themes. Nothing in it is under 13px but the type pill (12px), and its palest ink is
+  `gray-300`. The scenario and anniversary bands become dated milestones on the rail. "Show my
+  name" (off by default) also shows the account's picture, framed as the player's own favorite;
+  "Hide paid carats" drops the paid tile.
 - **The theme reaches the picture through its tokens and its glow.** It is drawn while
   mounted in the page, so every colour is the player's theme, colorblind mode included.
   `.share-picture` (App.css) paints the theme's `--page-glow` itself, because the page's
@@ -4510,7 +4513,7 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   when a header moves. All five pictures (plan, team, Team Trials lineup, selectors, CM results) wear the
   pair.
 - **Its numbers come from `utils/bannerRowFigures.ts`**, the same helper `BannerRow` reads
-  (the "Passed" gate, the carats floored to tens, the stat boxes), and its art from
+  (the "Passed" gate, the carats floored to tens, the pull ceiling), and its art from
   `BannerArt`, which `BannerRow` also draws. Change a row's figures there, never in one
   of the two views.
 - **Every banner, always, at full size** (owner, 2026-10-29: a picture of part of a plan has

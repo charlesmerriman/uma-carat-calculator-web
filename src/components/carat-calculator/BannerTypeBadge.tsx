@@ -99,8 +99,8 @@ export const BannerTypeBadge = ({ type }: { type: BannerRowType }) => (
  * redraws both.
  */
 export const BannerTypeChip = ({ type }: { type: BannerRowType }) => (
-	<span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] leading-none font-bold tracking-wider ${CHIP_CLASS[type]}`}>
-		<BannerTypeIcon type={type} className="h-3 w-3 opacity-90" />
+	<span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-none font-bold tracking-wider ${CHIP_CLASS[type]}`}>
+		<BannerTypeIcon type={type} className="h-3.5 w-3.5 opacity-90" />
 		{LABEL[type]}
 	</span>
 )
