@@ -13,7 +13,7 @@ import { splitUmaName } from "../../../utils/teamPicture"
 import { veteranText } from "../../../utils/veteranGrade"
 import { Avatar } from "../../account/Avatar"
 import { FramedUma } from "../../FramedUma"
-import { Wordmark } from "../../Wordmark"
+import { PictureFooter, PictureHeadline, PictureMark } from "../../share/PictureParts"
 
 /**
  * A player's Champions Meeting results as a picture, made to be posted.
@@ -74,16 +74,13 @@ export function RunsPicture({ event, runs, umasById, isFavorite, veterans, owner
 					{ownerPicture && <Avatar src={ownerPicture} layers={ownerPictureLayers} size="lg" oshi />}
 					<div className="min-w-0">
 						{kicker && <p className="text-[13px] font-bold tracking-[0.12em] text-brand uppercase">{kicker}</p>}
-						<h2 className="font-display mt-1.5 text-[2.375rem] leading-[1.08] font-bold tracking-tight text-gray-50">
+						<PictureHeadline under>
 							{ownerName ? `${ownerName}'s ${title} results` : `My ${title} results`}
-						</h2>
+						</PictureHeadline>
 						<p className="mt-2 text-[15px] text-gray-300">{`${formatDate(event.start_date)} to ${formatDate(event.end_date)}`}</p>
 					</div>
 				</div>
-				{/* Never squeezed: a long headline wraps, and the wordmark keeps its one line. */}
-				<div className="shrink-0 whitespace-nowrap">
-					<Wordmark size="card" />
-				</div>
+				<PictureMark />
 			</header>
 
 			<div className="relative mx-10 mt-6 flex gap-4">
@@ -107,14 +104,7 @@ export function RunsPicture({ event, runs, umasById, isFavorite, veterans, owner
 				</>
 			)}
 
-			{/* A plain div: the ad network adds its privacy links to every footer
-			    element on the page, and they were drawn into the picture. */}
-			<div className="relative mt-8 flex items-center justify-between gap-4 border-t border-edge px-10 py-[18px] text-sm">
-				<p className="text-gray-300">
-					Track your runs at <span className="font-semibold text-brand">umacaratcalculator.com</span>
-				</p>
-				<p className="text-gray-400">As of {formatDate(now.toISOString())}</p>
-			</div>
+			<PictureFooter lead="Track your runs at" now={now} />
 		</div>
 	)
 }

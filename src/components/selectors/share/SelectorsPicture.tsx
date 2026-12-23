@@ -6,7 +6,7 @@ import type { BannerSupport, BannerUma } from "../../../types"
 import type { PortraitLayers } from "../../../types/portraitLayers"
 import { formatDate } from "../../../utils/dateFormat"
 import { formatUsd } from "../../../utils/formatCurrency"
-import { Wordmark } from "../../Wordmark"
+import { PictureFooter, PictureHeadline, PictureMark } from "../../share/PictureParts"
 import { Avatar } from "../../account/Avatar"
 import { SelectorTile, StepUpPicks } from "../SelectorTile"
 import { pictureColumns } from "./selectorsPictureLayout"
@@ -69,9 +69,9 @@ export function SelectorsPicture({ plan, campaigns, umaBannerData, supportBanner
 					<div className="flex min-w-0 items-center gap-4">
 						{ownerPicture && <Avatar src={ownerPicture} layers={ownerPictureLayers} size="lg" oshi />}
 						<div className="min-w-0">
-							<h2 className="font-display text-[2.625rem] leading-[1.1] font-bold tracking-tight text-gray-50">
+							<PictureHeadline>
 								{ownerName ? `${ownerName}'s selectors and packs` : "My selectors and packs"}
-							</h2>
+							</PictureHeadline>
 							<p className="mt-2 text-[15px] text-gray-300">
 								{campaigns.length} {campaigns.length === 1 ? "campaign" : "campaigns"}
 								{firstStart && lastEnd && `, ${formatDate(firstStart)} to ${formatDate(lastEnd)}`}
@@ -91,7 +91,7 @@ export function SelectorsPicture({ plan, campaigns, umaBannerData, supportBanner
 							)}
 						</div>
 					</div>
-					<Wordmark size="card" />
+					<PictureMark />
 				</div>
 
 			</header>
@@ -106,14 +106,7 @@ export function SelectorsPicture({ plan, campaigns, umaBannerData, supportBanner
 				))}
 			</div>
 
-			{/* A div, not a <footer>: the ad network adds its privacy links to every
-			    <footer> on the page, and they would be drawn into the picture. */}
-			<div className="relative mt-8 flex items-center justify-between gap-4 border-t border-edge px-10 py-5 text-sm">
-				<p className="text-gray-300">
-					Plan yours at <span className="font-semibold text-brand">umacaratcalculator.com</span>
-				</p>
-				<p className="text-gray-400">As of {formatDate(now.toISOString())}</p>
-			</div>
+			<PictureFooter lead="Plan yours at" now={now} />
 		</div>
 	)
 }
