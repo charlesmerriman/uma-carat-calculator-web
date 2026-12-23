@@ -104,6 +104,7 @@ export function galleryFeedFetch(
 	if (filters.card !== null) query.set("card", String(filters.card))
 	if (filters.styles.length) query.set("styles", filters.styles.join(","))
 	if (filters.supporters) query.set("supporters", filters.supporters)
+	if (filters.won) query.set("won", "1")
 	return fetch(`${API_URL}/pvp-gallery/${ref.kind}/${ref.id}?${query}`, { headers: jsonHeaders() })
 }
 

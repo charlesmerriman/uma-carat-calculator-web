@@ -155,9 +155,10 @@ export interface GalleryFeed {
 	results: GalleryRow[]
 	/**
 	 * What each filter offers, counted over the teams that match the OTHER
-	 * filters, so every choice finds something. Most used first. The three
-	 * after `umas` are absent from an API older than those filters, and then
-	 * their controls are not drawn.
+	 * filters, so every choice finds something. Most used first. While the
+	 * `won` filter is on, `umas` counts winners only. Each one after `umas` is
+	 * absent from an API older than its filter, and then its control is not
+	 * drawn.
 	 */
 	umas: Array<{ uma: number; count: number }>
 	cards?: Array<{ support_card: number; count: number }>
@@ -165,6 +166,11 @@ export interface GalleryFeed {
 	styles?: Array<{ style: MemberStyle; at_least: number; count: number }>
 	/** Only tiers that show on a post (`poster.tier_name`), by how many teams have them. */
 	supporters?: { count: number; tiers: Array<{ tier_name: string; gallery_style: GalleryStyle | null; count: number }> }
+	/**
+	 * How many teams the `won` filter finds beside the other filters, the same
+	 * number whether it is on or off. With an uma picked, the ones SHE won.
+	 */
+	won?: number
 }
 
 /** An event feed's filters. A team must match every one that is set. */
@@ -175,9 +181,11 @@ export interface GalleryFilters {
 	styles: MemberStyle[]
 	/** ANY_SUPPORTER, or one tier's name. */
 	supporters: string | null
+	/** Only teams that show a Finals win; with `uma` too, one that she won. */
+	won: boolean
 }
 
-export const NO_GALLERY_FILTERS: GalleryFilters = { uma: null, card: null, styles: [], supporters: null }
+export const NO_GALLERY_FILTERS: GalleryFilters = { uma: null, card: null, styles: [], supporters: null, won: false }
 
 /** `supporters=all`: any tier at all. The API's gallery_filters.ANY_SUPPORTER. */
 export const ANY_SUPPORTER = "all"

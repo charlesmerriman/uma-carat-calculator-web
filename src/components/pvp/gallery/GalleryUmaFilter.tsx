@@ -5,8 +5,9 @@
  *
  * The picker offers what the API's `umas` tally offers: only umas on teams
  * that match the other filters, most used first, each with its team count, so
- * every tile finds something. An uma applied from a link that finds nothing
- * still shows, at 0, so the picker shows what is applied. "Any uma" is the
+ * every tile finds something. With the win filter on, those are the winners.
+ * An uma applied that finds nothing (from a link, or one who never won) still
+ * shows, at 0, so the picker shows what is applied. "Any uma" is the
  * first tile, and the field's X clears it too.
  */
 
