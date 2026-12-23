@@ -4543,8 +4543,13 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   size with `zoom`, since stretching it onto the canvas breaks every `box-shadow` into a solid
   block. Outlined text gets its `stroke-width` and `stroke-color` pinned
   (`keepTextOutlines`), or the outline comes out a black hairline.
-- **No `<footer>` in a picture**: the ad network adds its privacy links to every footer on the
-  page, and they were drawn into the picture. Its last row is a plain div.
+- **The headline, the site's name and the last row are `share/PictureParts.tsx`** (owner,
+  2026-12-23), one copy for all five pictures: one headline size, a wordmark no long player name
+  can break in two, and the site's address at 27px, readable when a feed shows the picture about
+  400px wide. A new picture uses them. The last row is never a `<footer>`: the ad network adds
+  its privacy links to every footer on the page, and they were drawn into the picture.
+- **The event's art behind a picture is never blurred** (owner, 2026-12-23: it makes the art
+  pointless).
 - **On an iPhone or iPad the panel leads with "Save or share" and has no Download**:
   Download lands in Files, and the share sheet's "Save Image" is a page's only way into
   Photos (`ShareSupport.preferShare`).

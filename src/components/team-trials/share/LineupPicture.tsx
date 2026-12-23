@@ -2,14 +2,13 @@ import type { CSSProperties } from "react"
 import { ChartColumn } from "lucide-react"
 import type { PortraitLayers } from "../../../types/portraitLayers"
 import type { TeamTrialsRules, TrialsRaces } from "../../../types/teamTrials"
-import { formatDate } from "../../../utils/dateFormat"
 import { slotSubject, type TrialsBook } from "../../../utils/teamTrialsLineup"
 import { TRIALS_RACES, formatPoints } from "../../../utils/teamTrialsRating"
 import { placeKey, type PictureFigures } from "../../../utils/teamTrialsShare"
 import { classNumber } from "../../../utils/teamTrialsWeeks"
 import { gradeLabel } from "../../../utils/veteranGrade"
 import { Avatar } from "../../account/Avatar"
-import { Wordmark } from "../../Wordmark"
+import { PictureFooter, PictureHeadline, PictureMark } from "../../share/PictureParts"
 import { GAME_ROOT, classLabelSrc } from "../gameArt"
 import { RoundPortrait } from "../RoundPortrait"
 import { RankEmblem } from "../TrialsStage"
@@ -114,12 +113,12 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 									<img className="h-full w-auto" src={classArt} alt={`Class ${classNo}`} />
 								</p>
 							)}
-							<h2 className="font-display mt-1.5 text-[2.375rem] leading-[1.08] font-bold tracking-tight text-gray-50">
+							<PictureHeadline under>
 								{ownerName ? `${ownerName}'s ${what}` : `My ${what}`}
-							</h2>
+							</PictureHeadline>
 						</div>
 					</div>
-					<Wordmark size="card" />
+					<PictureMark />
 				</div>
 			</header>
 
@@ -204,14 +203,7 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 				)}
 			</div>
 
-			{/* A div, not a <div>: the ad network adds its privacy links to every
-			    <div> on the page, and they were drawn into the picture. */}
-			<div className="relative mt-8 flex items-center justify-between gap-4 border-t border-edge px-10 py-5 text-sm">
-				<p className="text-gray-300">
-					Made at <span className="font-semibold text-brand">umacaratcalculator.com</span>
-				</p>
-				<p className="text-gray-400">As of {formatDate(now.toISOString())}</p>
-			</div>
+			<PictureFooter lead="Made at" now={now} />
 		</div>
 	)
 }

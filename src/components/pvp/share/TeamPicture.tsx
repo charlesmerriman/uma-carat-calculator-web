@@ -16,7 +16,7 @@ import { STAT_KEYS, STAT_LABELS } from "../../../utils/trainedUmas"
 import { formatScore, gradeLabel } from "../../../utils/veteranGrade"
 import { Avatar } from "../../account/Avatar"
 import { FramedUma } from "../../FramedUma"
-import { Wordmark } from "../../Wordmark"
+import { PictureFooter, PictureHeadline, PictureMark } from "../../share/PictureParts"
 import { FavoriteHeart } from "../TeamGrid"
 import { DebufferMark } from "../DebufferMark"
 import type { PortraitLayers } from "../../../types/portraitLayers"
@@ -93,13 +93,13 @@ export function TeamPicture({ event, members, teamName, notes, umasById, cardsBy
 						{ownerPicture && <Avatar src={ownerPicture} layers={ownerPictureLayers} size="lg" oshi />}
 						<div className="min-w-0">
 							{kicker && <p className="text-[13px] font-bold tracking-[0.12em] text-brand uppercase">{kicker}</p>}
-							<h2 className="font-display mt-1.5 text-[2.375rem] leading-[1.08] font-bold tracking-tight text-gray-50">
+							<PictureHeadline under>
 								{ownerName ? `${ownerName}'s ${title} team` : `My ${title} team`}
-							</h2>
+							</PictureHeadline>
 							<p className="mt-2 text-[15px] text-gray-300">{teamName ? `${teamName} · ${dates}` : dates}</p>
 						</div>
 					</div>
-					<Wordmark size="card" />
+					<PictureMark />
 				</div>
 
 				{tiles.length > 0 && (
@@ -160,14 +160,7 @@ export function TeamPicture({ event, members, teamName, notes, umasById, cardsBy
 				</div>
 			)}
 
-			{/* A div, not a <div>: the ad network adds its privacy links to every
-			    <div> on the page, and they were drawn into the picture. */}
-			<div className="relative mt-[26px] flex items-center justify-between gap-4 border-t border-edge px-10 py-[18px] text-sm">
-				<p className="text-gray-300">
-					Build your team at <span className="font-semibold text-brand">umacaratcalculator.com</span>
-				</p>
-				<p className="text-gray-400">As of {formatDate(now.toISOString())}</p>
-			</div>
+			<PictureFooter lead="Build your team at" now={now} />
 		</div>
 	)
 }
