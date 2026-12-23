@@ -53,7 +53,7 @@ import { usePvpTeams } from "../../services/PvpTeamsContext"
 import { useMyTeamPost } from "../../services/galleryQueries"
 import { useFinalsWin } from "../../hooks/useFinalsWin"
 import { canShowWin } from "../../utils/galleryWin"
-import { WinButton } from "./gallery/GalleryWin"
+import { ShowResultButton } from "./gallery/GalleryWin"
 import { usePvpRuns, useRunsSaving, useSaveRun, type RunChange, type SlotChange } from "../../services/pvpRunQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import { statsTitle, veteranText } from "../../utils/veteranGrade"
@@ -2259,15 +2259,16 @@ function ShowWinOffer({ event, logged: { win, saving } }: { event: RaceEvent; lo
 	const { post } = useMyTeamPost(refForRaceEvent(event), win !== null)
 	if (!post || !canShowWin(post, win)) return null
 	return (
-		<WinButton
+		<ShowResultButton
 			publicId={post.public_id}
+			result="show_win"
 			show
 			saving={saving}
 			className={`self-start disabled:cursor-not-allowed disabled:opacity-50 ${soft({ size: "min-h-11 px-3 sm:min-h-10" })}`}
 			onDone={() => toast.success("Your post shows the win.")}
 		>
 			Show the win on your post
-		</WinButton>
+		</ShowResultButton>
 	)
 }
 

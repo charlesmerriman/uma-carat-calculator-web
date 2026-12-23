@@ -252,6 +252,15 @@ export function sameUmasAndStyles(a: Array<Pick<PvpRunRunner, "uma" | "style">>,
 	return a.length === b.length && a.every((runner) => has(b, runner)) && b.every((runner) => has(a, runner))
 }
 
+/**
+ * Whether a logged race of the event, a ticket's or the Finals', was run by
+ * these umas in these styles: what win rates on a gallery post need (backend
+ * gallery_wins.run_record). A lost race counts; a lineup with no race doesn't.
+ */
+export function hasRaced(runs: PvpRun[], lineup: Array<Pick<PvpRunRunner, "uma" | "style">>): boolean {
+	return runs.some((run) => run.races.length > 0 && sameUmasAndStyles(run.runners, lineup))
+}
+
 /** A Champions Meeting Finals won by one of the player's umas. */
 export interface FinalsWin {
 	/** Who won: the catalogue id. */
