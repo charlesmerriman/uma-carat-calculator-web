@@ -4464,10 +4464,9 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   (`selectorsPictureLayout.ts`): change a tile's size and its figures there change too. A note's
   height is estimated from its letters and its own line breaks.
 
-- **The fifth is a Champions Meeting's results** (`pvp/share/ShareRunsButton.tsx`,
-  `RunsPicture.tsx`, 2026-12-23), at the right end of CM Runs' tabs row from the first race
-  logged. A CM only: a League of Heroes is scored by points, which it doesn't draw yet. The win
-  rate and the Finals lead, then a card per uma, then every ticket at once, which the page shows a
+- **The fifth is an event's results** (`pvp/share/ShareRunsButton.tsx`,
+  `RunsPicture.tsx`, 2026-12-23), at the right end of CM Runs' and LoH Runs' tabs row from the
+  first race logged. On a Champions Meeting the win rate and the Finals lead, then a card per uma, then every ticket at once, which the page shows a
   day at a time. Its figures are `runsFigures` (`utils/runsPicture.ts`), built from
   `utils/pvpRuns.ts` at the page's own scope, and the words both print (`bestText`, `placesText`,
   `runStyles`) live there, so the two can't disagree. A part with nothing in it is left out: no
@@ -4478,6 +4477,18 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   `Summary` or `Pip`: they follow the viewport, and a phone's picture is the desktop's, pixel for
   pixel. `optionsKey` holds the runs themselves (`runsKey`), so a save landing while the panel is
   open redraws it.
+  - **The Finals block:** a gold crown over the winner in either group and no border (a border
+    beside the favorite's rainbow frame read as two frames), the game's own Group A / Group B
+    lettering (`assets/cm-group-*.png`, 350px art, never drawn past 175px), and, **for Group A
+    only**, the metal of the title the result earned as an edge and a light tint (`titleMetal`,
+    from the final's `finals_league`). Group B, or no group, placement or league chosen, is the
+    plain box, never a guess. The metals are `.share-picture [data-metal]` in App.css.
+  - **A League of Heroes** (`lohFigures`) has points where a CM has wins, the page's own: the total
+    with the 4,000 every player starts with, the best ticket, the placement, umas by points, then
+    the thirty tickets in the page's fives, one left out until a ticket in it is raced or skipped.
+    No Finals block and no crown. A race none of yours won shows the points it scored, not a cross;
+    without all three places it has none, so it's the page's cross and adds nothing. "Short
+    version" (LoH only, off) keeps each five's total and drops the tickets.
 
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads

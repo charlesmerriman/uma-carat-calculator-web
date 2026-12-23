@@ -1336,6 +1336,25 @@
 	font-size: 18px;
 }
 
+/* The Finals box on the results picture, in the metal of the title it earned
+   (titleMetal, utils/runsPicture.ts): an edge and a light tint, never a solid
+   block. The game's metals, so not theme colors; the light themes' are a step
+   deeper, or silver and platinum fade into a white card. */
+.share-picture [data-metal] {
+	border-color: var(--metal);
+	/* The edge's other 1.5px is a shadow, so "Finals" stays level with "Win rate". */
+	box-shadow: inset 0 0 0 1.5px var(--metal), var(--card-shadow);
+	background-color: color-mix(in srgb, var(--metal) 13%, var(--card-fill));
+}
+
+.share-picture [data-metal="platinum"] { --metal: #7fb4c9; }
+.share-picture [data-metal="gold"] { --metal: #d9a520; }
+.share-picture [data-metal="silver"] { --metal: #a3abb8; }
+.share-picture [data-metal="bronze"] { --metal: #b87343; }
+
+[data-theme-mode="light"] .share-picture [data-metal="platinum"] { --metal: #5b9fba; }
+[data-theme-mode="light"] .share-picture [data-metal="silver"] { --metal: #858f9f; }
+
 /* ===== THUMBNAILS ===== */
 
 /* Base thumbnail geometry — deliberately square-cornered. Support card art is a

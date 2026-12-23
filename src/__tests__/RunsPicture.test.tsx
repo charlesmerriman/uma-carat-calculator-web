@@ -1,6 +1,6 @@
 /**
- * A Champions Meeting's results as a picture: what it prints, and the button
- * on CM Runs (whether the button shows at all is in RunsView.test.tsx). The
+ * A Champions Meeting's or a League of Heroes' results as a picture: what it
+ * prints, and the button on the Runs page (whether the button shows at all is in RunsView.test.tsx). The
  * drawing itself (html-to-image) needs a real browser, so it is stubbed; it was
  * checked by hand in headless Chrome.
  */
@@ -11,7 +11,7 @@ import { ShareRunsButton } from "../components/pvp/share/ShareRunsButton"
 import type { RaceEvent } from "../types"
 import type { CatalogueUma } from "../types/pvpTeam"
 import type { PvpRun, PvpRunRace, PvpRunRunner } from "../types/pvpRun"
-import { runsKey, runsPictureFilename } from "../utils/runsPicture"
+import { lohFigures, runsKey, runsPictureFilename, titleMetal } from "../utils/runsPicture"
 import { downloadImage, renderNodeToPng } from "../utils/shareImage"
 import { makeVeteran } from "./fixtures/teamTrialsFixture"
 
@@ -76,7 +76,7 @@ function renderPicture(props: Partial<Parameters<typeof RunsPicture>[0]> = {}) {
 	)
 }
 const block = (name: string) => within(screen.getByRole("region", { name }))
-const day = (number: number) => screen.getByText(`Day ${number}`).parentElement?.parentElement as HTMLElement
+const day = (number: number) => screen.getByRole("region", { name: `Day ${number}` })
 const ticketLine = (dayNumber: number, number: number) => within(day(dayNumber)).getByRole("group", { name: `Ticket ${number}` })
 
 describe("RunsPicture", () => {
@@ -132,21 +132,38 @@ describe("RunsPicture", () => {
 
 		show([...RUNS, final()])
 		expect(block("Finals").getByText("1st")).toBeInTheDocument()
-		expect(block("Finals").getByText("Group A")).toBeInTheDocument()
+		// The game's own lettering, so its words are the image's alt text.
+		expect(block("Finals").getByRole("img", { name: "Group A" })).toBeInTheDocument()
 
 		// A race without a placement, and a group never set.
 		show([...RUNS, final({ races: races("-"), placement: null, finals_group: "" })])
 		expect(block("Finals").getByText("Lost")).toBeInTheDocument()
-		expect(block("Finals").queryByText(/Group/)).not.toBeInTheDocument()
+		expect(block("Finals").queryByRole("img", { name: /Group/ })).not.toBeInTheDocument()
 	})
 
-	it("rings the Finals winner, but not one a 2nd place contradicts", () => {
-		const { container, unmount } = renderPicture({ runs: [...RUNS, final()] })
-		expect(container.querySelectorAll(".ring-brand")).toHaveLength(1)
-		unmount()
-		const second = renderPicture({ runs: [...RUNS, final({ placement: 2 })] })
-		expect(block("Finals").getByText("2nd")).toBeInTheDocument()
-		expect(second.container.querySelectorAll(".ring-brand")).toHaveLength(0)
+	it("crowns the Finals winner in either group, but not one a 2nd place contradicts", () => {
+		for (const [group, placement, crowns] of [["A", 1, 1], ["B", 1, 1], ["A", 2, 0]] as const) {
+			const { unmount } = renderPicture({ runs: [...RUNS, final({ finals_group: group, placement })] })
+			// The crown is the block's only drawn icon.
+			expect(screen.getByRole("region", { name: "Finals" }).querySelectorAll("svg")).toHaveLength(crowns)
+			unmount()
+		}
+	})
+
+	it("gives the Finals box the metal of a Group A title, and leaves every other box plain", () => {
+		const metal = (extra: Partial<PvpRun>) => {
+			const { unmount } = renderPicture({ runs: [...RUNS, final(extra)] })
+			const drawn = screen.getByRole("region", { name: "Finals" }).getAttribute("data-metal")
+			unmount()
+			return drawn
+		}
+		expect(metal({ finals_league: "graded" })).toBe("platinum")
+		expect(metal({ finals_league: "open", placement: 3, races: races("-") })).toBe("bronze")
+		expect(metal({ finals_league: "graded", finals_group: "B" })).toBeNull()
+		// An API from before the field sends none.
+		expect(metal({})).toBeNull()
+		// Won, with no placement logged: not a title the site may guess.
+		expect(metal({ finals_league: "graded", placement: null })).toBeNull()
 	})
 
 	it("is the Finals alone when nothing else is logged", () => {
@@ -187,6 +204,101 @@ describe("RunsPicture", () => {
 	it("names the owner only when asked to", () => {
 		renderPicture({ ownerName: "CarrotRun" })
 		expect(screen.getByRole("heading", { name: "CarrotRun's Aquarius Cup results" })).toBeInTheDocument()
+	})
+})
+
+const LOH = { id: 1, event_type: "league_of_heroes", loh_number: 1, name: "League of Heroes 1", start_date: "2027-01-23T22:00:00Z", end_date: "2027-02-01T21:59:59Z", image: null } as unknown as RaceEvent
+/** A LoH race: the three places, spot 0 first. The winner is whoever was 1st. */
+const scored = (race: number, ...finish: number[]): PvpRunRace => ({
+	race, winner: finish.includes(1) ? finish.indexOf(1) : null, places: finish.map((place, position) => ({ position, place })),
+})
+const lohTicket = (five: number, number: number, list: PvpRunRace[], extra: Partial<PvpRun> = {}) => ticket(five, number, "", { kind: "loh", event: 1, races: list, ...extra })
+/**
+ * Ticket 1: 100+30+10 = 140, then a lost 60+40+20 = 120, so 260 of two races.
+ * Ticket 7: Gold Ship's 100+20+10 = 130, stopped there.
+ * 390 points on two tickets: Maruzensky 100+40+20 = 160, Oguri 30+60+10 = 100, Gold Ship 10+20+100 = 130.
+ */
+const LOH_RUNS = [
+	lohTicket(1, 1, [scored(1, 4, 1, 11), scored(2, 2, 3, 5)]),
+	lohTicket(2, 2, [scored(1, 12, 5, 1)], { skipped: true }),
+	ticket(1, 1, "", { kind: "loh", event: 1, stage: "final", day: null, ticket: null, placement: 12345 }),
+]
+/** A won race's face has no picture in this catalogue, so FramedUma draws it with no role: it's the square the names leave out. */
+const squares = (name: string) => within(screen.getByRole("group", { name })).queryAllByRole("img").map((square) => square.getAttribute("aria-label"))
+
+describe("RunsPicture of a League of Heroes", () => {
+	it("leads with the points, the best ticket and the placement, with no Finals", () => {
+		renderPicture({ event: LOH, runs: LOH_RUNS })
+		expect(screen.getByRole("heading", { name: "My League of Heroes 1 results" })).toBeInTheDocument()
+		// The 4,000 every player starts with is in the total, as on the page.
+		expect(block("Points").getByText("4,390")).toBeInTheDocument()
+		expect(block("Points").getByText("195 per ticket")).toBeInTheDocument()
+		expect(block("Best ticket").getByText("260")).toBeInTheDocument()
+		expect(block("Placement").getByText("12,345th")).toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Finals" })).not.toBeInTheDocument()
+		expect(screen.queryByText(/Win rate|Round|Champions Meeting/)).not.toBeInTheDocument()
+	})
+
+	it("leaves out the best ticket and the placement until there is one", () => {
+		renderPicture({ event: LOH, runs: [lohTicket(1, 1, races("0-"))] })
+		expect(screen.queryByRole("region", { name: "Best ticket" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Placement" })).not.toBeInTheDocument()
+	})
+
+	it("lists the umas by their points", () => {
+		expect(lohFigures(LOH_RUNS, null).umas.map(({ uma: id, figure, detail }) => [id, figure, detail])).toEqual([
+			[2, "160", "53 a race"],
+			[3, "130", "43 a race"],
+			[1, "100", "33 a race"],
+		])
+	})
+
+	it("prints the points a lost race scored, and the page's fives with something in them", () => {
+		renderPicture({ event: LOH, runs: LOH_RUNS })
+		expect(squares("Ticket 1")).toEqual(["120 points", "Not run", "Not run", "Not run"])
+		expect(screen.getByRole("group", { name: "Ticket 1" })).toHaveTextContent("260")
+		expect(squares("Ticket 7")).toEqual(Array(4).fill("Never ran"))
+		expect(block("Tickets 1-5").getByText("260 points")).toBeInTheDocument()
+		expect(block("Tickets 6-10").getByText("130 points")).toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Tickets 11-15" })).not.toBeInTheDocument()
+	})
+
+	it("draws a race without all three places as the page does, and adds nothing for it", () => {
+		const half: PvpRunRace = { race: 2, winner: null, places: [{ position: 0, place: 4 }] }
+		renderPicture({ event: LOH, runs: [lohTicket(1, 1, [scored(1, 2, 3, 5), half]), lohTicket(1, 2, races("1-"))] })
+		expect(squares("Ticket 1").slice(0, 2)).toEqual(["120 points", "Lost"])
+		expect(screen.getByRole("group", { name: "Ticket 1" })).toHaveTextContent("120")
+		expect(squares("Ticket 2")).toEqual(["Lost", "Not run", "Not run", "Not run"])
+		expect(screen.getByRole("group", { name: "Ticket 2" })).toHaveTextContent("–")
+		expect(block("Tickets 1-5").getByText("120 points")).toBeInTheDocument()
+	})
+
+	it("says so when no places are logged at all, and never a bare unit", () => {
+		renderPicture({ event: LOH, runs: [lohTicket(1, 1, races("0-1"))] })
+		expect(block("Points").getByText("4,000")).toBeInTheDocument()
+		expect(block("Points").getByText("No places yet")).toBeInTheDocument()
+		expect(block("Oguri Cap").getByText("–")).toBeInTheDocument()
+		expect(screen.queryByText(/– points|per ticket|a race/)).not.toBeInTheDocument()
+		// Said once, not on every uma's card too.
+		expect(screen.getAllByText("No places yet")).toHaveLength(1)
+	})
+
+	it("keeps each five's total and none of its tickets in the short version", () => {
+		renderPicture({ event: LOH, runs: LOH_RUNS, short: true })
+		expect(screen.getByRole("heading", { name: "Tickets 6-10" }).parentElement).toHaveTextContent("Tickets 6-10130")
+		expect(screen.getByRole("region", { name: "Maruzensky" })).toBeInTheDocument()
+		expect(screen.queryByRole("group", { name: /^Ticket/ })).not.toBeInTheDocument()
+		expect(screen.queryByText("Tickets 11-15")).not.toBeInTheDocument()
+	})
+})
+
+describe("titleMetal", () => {
+	it("follows the league and the place, in Group A only", () => {
+		const metals = (league: "graded" | "open" | "", group: "A" | "B" | "") => [1, 2, 3].map((place) => titleMetal(league, group, place))
+		expect(metals("graded", "A")).toEqual(["platinum", "gold", "gold"])
+		expect(metals("open", "A")).toEqual(["gold", "silver", "bronze"])
+		for (const plain of [metals("graded", "B"), metals("open", "B"), metals("graded", ""), metals("", "A")]) expect(plain).toEqual([null, null, null])
+		expect(titleMetal("graded", "A", null)).toBeNull()
 	})
 })
 
@@ -234,6 +346,23 @@ describe("ShareRunsButton", () => {
 	})
 })
 
+describe("ShareRunsButton on a League of Heroes", () => {
+	afterEach(() => vi.clearAllMocks())
+
+	it("offers the short version, off to start, and draws again for it", async () => {
+		render(<ShareRunsButton event={LOH} runs={LOH_RUNS} umasById={UMAS} oshiIds={new Set()} veterans={[]} />)
+		fireEvent.click(screen.getByRole("button", { name: "Share picture" }))
+		const short = screen.getByRole("checkbox", { name: "Short version" })
+		expect(short).not.toBeChecked()
+		await waitFor(() => expect(renderNodeToPng).toHaveBeenCalledTimes(1))
+		fireEvent.click(short)
+		await waitFor(() => expect(renderNodeToPng).toHaveBeenCalledTimes(2))
+		await waitFor(() => expect(screen.getByRole("button", { name: "Download" })).toBeEnabled())
+		fireEvent.click(screen.getByRole("button", { name: "Download" }))
+		expect(downloadImage).toHaveBeenLastCalledWith(expect.any(Blob), expect.stringMatching(/^uma-results-loh1-/))
+	})
+})
+
 describe("the picture's key and file name", () => {
 	it("changes with a race, a place or a skip, and not with a note", () => {
 		const key = runsKey([ticket(1, 1, "0")])
@@ -241,6 +370,9 @@ describe("the picture's key and file name", () => {
 		expect(runsKey([ticket(1, 1, "-")])).not.toBe(key)
 		expect(runsKey([ticket(1, 1, "0", { skipped: true })])).not.toBe(key)
 		expect(runsKey([ticket(1, 1, "0", { races: [placed(races("0")[0], 1)] })])).not.toBe(key)
+		// The league is the Finals box's metal; an API without the field reads as none chosen.
+		expect(runsKey([final({ finals_league: "open" })])).not.toBe(runsKey([final({ finals_league: "graded" })]))
+		expect(runsKey([final()])).toBe(runsKey([final({ finals_league: "" })]))
 	})
 
 	it("names the event, the player when given, and the minute", () => {

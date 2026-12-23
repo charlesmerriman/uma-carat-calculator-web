@@ -205,11 +205,15 @@ describe("Share picture", () => {
 		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
 	})
 
-	it("is not on a League of Heroes, which is scored by points", async () => {
-		runs.list = [logged(1, RACES_DONE, { kind: "loh" })]
-		show(LOH)
+	it("shows on a League of Heroes too, from its first race and never for a placement alone", async () => {
+		runs.list = [logged(1, [], { kind: "loh", stage: "final", day: null, ticket: null, placement: 214 })]
+		const { unmount } = show(LOH)
 		expect(await screen.findByRole("tab", { name: /Tickets\s*26-30/ })).toBeTruthy()
 		expect(button()).toBeNull()
+		unmount()
+		runs.list = [logged(1, RACES_DONE, { kind: "loh" })]
+		show(LOH)
+		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
 	})
 })
 
