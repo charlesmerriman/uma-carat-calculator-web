@@ -2,9 +2,9 @@
  * Guest defaults, and the LAST RELEASE'S sign-in handoff.
  *
  * A guest's plan is kept on the device now: see guestPlanStore.ts for the
- * store and guestPlanImport.ts for what happens to it at sign-in. Three things
- * here are still live: DEFAULT_GUEST_STATS, statsAreDirty and
- * mergeStepUpSelections.
+ * store and guestPlanImport.ts for what happens to it at sign-in. Four things
+ * here are still live: DEFAULT_GUEST_STATS, statsAreDirty,
+ * mergeStepUpSelections and mergeCampaignNotes.
  *
  * TRANSITIONAL, one release: the sessionStorage stash below. Until 2026-10 a
  * guest's plan lived in memory only, and "Sign in to save" snapshotted it here
@@ -16,7 +16,7 @@
  * tests.
  */
 
-import type { UserStats } from "../types"
+import type { UserCampaignNote, UserStats } from "../types"
 import type {
 	PlannedBannerPayload,
 	PlannedPurchasePayload,
@@ -207,4 +207,20 @@ export function mergeStepUpSelections(
 		...account,
 		...guest.filter((selection) => !claimed.has(selection.banner_step_up))
 	]
+}
+
+
+/**
+ * Merge the guest's campaign notes into the account's for the migration PATCH.
+ *
+ * Per campaign: where both wrote one, the account's stays. The whole of the
+ * account's list is kept because the server deletes the note of any campaign a
+ * body leaves out, and refuses a body that names a campaign twice.
+ */
+export function mergeCampaignNotes(
+	account: UserCampaignNote[],
+	guest: UserCampaignNote[]
+): UserCampaignNote[] {
+	const claimed = new Set(account.map((row) => row.anniversary_event))
+	return [...account, ...guest.filter((row) => !claimed.has(row.anniversary_event))]
 }

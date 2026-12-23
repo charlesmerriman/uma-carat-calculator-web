@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 22, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 23, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -133,7 +133,8 @@ export const PrivacyPolicy: React.FC = () => {
 					<p className={paragraph}>
 						When you use the calculator, we store the planning data you enter, including
 						your current in-game resources (such as carats and tickets), your selected
-						income ranks, the banners you plan to pull on, and any notes you write on them.
+						income ranks, the banners you plan to pull on, the selectors and packs you plan
+						to buy, and any notes you write on your banners and campaigns.
 						Notes are shown only to you. This data is tied to your
 						anonymous account so your plan is available the next time you sign in. If you
 						use the Site as a guest, the same planning data is kept in your browser on

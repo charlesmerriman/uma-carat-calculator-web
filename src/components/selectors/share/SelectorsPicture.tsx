@@ -29,7 +29,8 @@ import type { PictureCampaign } from "./selectorsPictureLayout"
  *
  * A campaign's selectors are on one row: the art in its own frame and no box
  * round it, the price tag that names the ticket, the card's name. Under them
- * the ten cards picked for each step-up, then the packs as a line of text.
+ * the ten cards picked for each step-up, then the packs as a line of text, and
+ * the player's own note when they ask for it.
  *
  * Its totals are `useSelectorPlanner`'s own, never added up again here, so the
  * picture and the page can't disagree.
@@ -159,7 +160,7 @@ function Carats({ paid, free }: { paid: number; free: number }) {
 }
 
 /** One campaign. Its parts' heights are added up in selectorsPictureLayout. */
-function CampaignEntry({ entry: { campaign, stepUps }, pickOf, catalogue, showDollarTotals }: {
+function CampaignEntry({ entry: { campaign, stepUps, note }, pickOf, catalogue, showDollarTotals }: {
 	entry: PictureCampaign
 	pickOf: (line: PlannedProduct) => EligibleCard | null
 	catalogue: Catalogue
@@ -219,6 +220,10 @@ function CampaignEntry({ entry: { campaign, stepUps }, pickOf, catalogue, showDo
 					{showSpend && <p className="font-bold text-gray-50 tabular-nums">{formatUsd(campaign.usd)}</p>}
 				</div>
 			)}
+
+			{/* `wrap-anywhere`: a pasted link has no spaces to break at, and the
+			    card's width is fixed. */}
+			{note && <p className="mt-3 text-sm leading-5 whitespace-pre-line wrap-anywhere text-gray-200">{note}</p>}
 		</div>
 	)
 }

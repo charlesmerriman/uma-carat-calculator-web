@@ -30,10 +30,12 @@ import { readGuestPlan, writeGuestPlan } from '../services/guestPlanStore'
 import { IMPORTED_PLAN_NAME } from '../services/guestPlanImport'
 import { reloadPage } from '../services/reloadPage'
 import type {
+	AnniversaryEvent,
 	BannerUma,
 	CalculatorContextType,
 	CalculatorData,
 	Plan,
+	UserCampaignNote,
 	UserPlannedBanner,
 	UserStats,
 } from '../types'
@@ -92,6 +94,9 @@ const ACCOUNT_ROW = {
 	banner_support: null,
 	banner_step_up: null,
 } as UserPlannedBanner
+
+const CAMPAIGNS = [1, 2, 3].map((id) => ({ id, products: [] })) as unknown as AnniversaryEvent[]
+const note = (campaign: number, text: string): UserCampaignNote => ({ anniversary_event: campaign, note: text })
 
 const basePayload = {
 	club_rank_data: [],
@@ -261,6 +266,31 @@ describe('a guest', () => {
 	})
 })
 
+describe("a guest's campaign notes", () => {
+	const withCampaigns = (): CalculatorData =>
+		({ ...guestPayload(), anniversary_event_data: CAMPAIGNS }) as CalculatorData
+
+	it('are kept on the device and come back after a reload', async () => {
+		mockedInitialFetch.mockResolvedValue(json(withCampaigns()))
+		await renderLoaded()
+		await act(async () => {
+			ctx().setUserCampaignNoteData((prev) => [...(prev ?? []), note(1, 'both SSRs')])
+		})
+		expect(readGuestPlan()?.campaignNotes).toEqual([note(1, 'both SSRs')])
+		expect(mockedPatch).not.toHaveBeenCalled()
+
+		cleanup()
+		await renderLoaded()
+		expect(ctx().userCampaignNoteData).toEqual([note(1, 'both SSRs')])
+
+		await act(async () => {
+			ctx().resetGuestPlan()
+		})
+		expect(ctx().userCampaignNoteData).toEqual([])
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+	})
+})
+
 describe('a tab saves the way it loaded', () => {
 	it('a guest tab reloads when a token appears, and never PATCHes or rewrites the store', async () => {
 		storeGuestPlan()
@@ -326,7 +356,7 @@ describe('signing in with a plan on the device', () => {
 
 		expect(mockedCreate).not.toHaveBeenCalled()
 		expect(mockedPatch).toHaveBeenCalledTimes(1)
-		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [])
+		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null)
 		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
 		// Re-fetched so the rows on screen carry real ids.
 		expect(mockedInitialFetch).toHaveBeenCalledTimes(2)
@@ -341,7 +371,7 @@ describe('signing in with a plan on the device', () => {
 		// The new plan's id, no stats, and purchases and picks OMITTED (null):
 		// nothing of the account's is resent, so nothing of it can be replaced.
 		expect(mockedPatch).toHaveBeenCalledTimes(1)
-		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null)
+		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null)
 		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
 		// Still on the account's own plan and its own carats.
 		expect(ctx().activePlanId).toBe(MAIN.id)
@@ -403,7 +433,67 @@ describe('signing in with a plan on the device', () => {
 		mockedInitialFetch.mockResolvedValue(json(accountPayload([ACCOUNT_ROW])))
 		await renderLoaded()
 
-		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null)
+		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null)
+	})
+})
+
+describe('signing in with campaign notes on the device', () => {
+	const account = (rows: UserPlannedBanner[], notes?: UserCampaignNote[]): CalculatorData =>
+		({ ...accountPayload(rows), anniversary_event_data: CAMPAIGNS, user_campaign_note_data: notes }) as CalculatorData
+	const sentNotes = () => mockedPatch.mock.calls[0][5]
+
+	beforeEach(() => setAuthToken('token'))
+
+	it("adds them to an empty account, never over a note it has, and never one for a campaign that's gone", async () => {
+		writeGuestPlan(null, [GUEST_ROW], [], [], [note(1, 'guest'), note(2, 'guest'), note(99, 'gone')])
+		mockedInitialFetch.mockResolvedValue(json(account([], [note(1, 'account'), note(3, 'account')])))
+		await renderLoaded()
+
+		// The whole account list goes back: a campaign left out loses its note.
+		expect(sentNotes()).toEqual([note(1, 'account'), note(3, 'account'), note(2, 'guest')])
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+	})
+
+	it("merges into the NEW plan's block, not the open plan's, when the account has data", async () => {
+		writeGuestPlan(GUEST_STATS, [GUEST_ROW], [], [], [note(1, 'guest'), note(2, 'guest')])
+		mockedInitialFetch.mockResolvedValue(json(account([ACCOUNT_ROW], [note(3, 'the open plan has its own')])))
+		mockedCreate.mockResolvedValue(
+			json({ plan: IMPORTED, user_planned_banner_data: [], user_campaign_note_data: [note(1, 'account')] }, 201)
+		)
+		await renderLoaded()
+
+		expect(mockedPatch).toHaveBeenCalledWith(
+			IMPORTED.id, null, [GUEST_ROW], null, null, [note(1, 'account'), note(2, 'guest')]
+		)
+	})
+
+	it('carries notes alone, with nothing else in the save', async () => {
+		writeGuestPlan(GUEST_STATS, [], [], [], [note(2, 'guest')])
+		mockedInitialFetch.mockResolvedValue(json(account([ACCOUNT_ROW], [note(1, 'account')])))
+		await renderLoaded()
+
+		expect(mockedCreate).not.toHaveBeenCalled()
+		expect(mockedPatch).toHaveBeenCalledWith(
+			MAIN.id, null, null, null, null, [note(1, 'account'), note(2, 'guest')]
+		)
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+	})
+
+	it("keeps them on the device while the API can't take them", async () => {
+		writeGuestPlan(null, [GUEST_ROW], [], [], [note(2, 'guest')])
+		mockedInitialFetch.mockResolvedValue(json(account([])))
+		await renderLoaded()
+
+		expect(sentNotes()).toBeNull()
+		// The rows are in the account now; only the notes wait.
+		expect(readGuestPlan()).toMatchObject({ banners: [], campaignNotes: [note(2, 'guest')] })
+
+		// The next visit has nothing it can send.
+		cleanup()
+		mockedPatch.mockClear()
+		await renderLoaded()
+		expect(mockedPatch).not.toHaveBeenCalled()
+		expect(readGuestPlan()?.campaignNotes).toEqual([note(2, 'guest')])
 	})
 })
 
@@ -414,7 +504,7 @@ describe('a stash from the bundle before this one', () => {
 		mockedInitialFetch.mockResolvedValue(json(accountPayload([])))
 		await renderLoaded()
 
-		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [])
+		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null)
 		expect(sessionStorage.getItem('guestPlanMigration.v1')).toBeNull()
 	})
 })

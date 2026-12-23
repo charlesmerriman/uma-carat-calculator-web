@@ -190,7 +190,8 @@ export const PlanRows = ({ rows: payload, action, linkArt = false }: {
 					stats: null,
 					banners: payload.map((row) => ({ ...row, number_of_pulls: row.number_of_pulls ?? 0, reserved_copies: row.reserved_copies ?? 0 })),
 					purchases: [],
-					stepUpSelections: []
+					stepUpSelections: [],
+					campaignNotes: []
 				},
 				{
 					banner_uma_data: umaBannerData,

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { SlidersHorizontal } from "lucide-react"
 
 /**
- * The cap on a planned banner's note. Mirrors NOTE_MAX_LENGTH in the API's
+ * The cap on a planned banner's note, and a campaign's. Mirrors NOTE_MAX_LENGTH in the API's
  * views/user_planned_banner.py, which is the one that is enforced: a longer
  * note is a 400 there. The textarea's maxLength stops the field ever holding
  * more, so an auto-save can't fail on it. Change both numbers together.
@@ -73,17 +73,23 @@ export const BannerNoteButton = ({
 
 interface BannerNoteEditorProps {
 	note: string
-	/** Names the banner in the field's accessible label. */
+	/** Names the banner (or campaign) in the field's accessible label. */
 	bannerName: string
 	/** Called once, with the trimmed text, when the field loses focus. */
 	onCommit: (note: string) => void
 	/** Fill the desktop drawer's Note column, top to bottom, instead of two rows. */
 	fill?: boolean
+	/**
+	 * Opened by a button of its own (a campaign's note on the Selectors page),
+	 * not as one field of an options panel: take the focus, and grow with the text.
+	 */
+	standalone?: boolean
 	className?: string
 }
 
 /**
- * The note field itself, shown under a row while its note button is open.
+ * The note field itself, shown under a row while its note button is open, and
+ * on a campaign's card (selectors/CampaignCard).
  *
  * The text lives in LOCAL state while the person types and reaches the plan
  * only on blur. Every change to the plan schedules an auto-save of the whole
@@ -97,6 +103,7 @@ export const BannerNoteEditor = ({
 	bannerName,
 	onCommit,
 	fill = false,
+	standalone = false,
 	className = "",
 }: BannerNoteEditorProps) => {
 	const [draft, setDraft] = useState(note)
@@ -127,9 +134,10 @@ export const BannerNoteEditor = ({
 				onBlur={handleBlur}
 				maxLength={NOTE_MAX_LENGTH}
 				rows={2}
+				autoFocus={standalone}
 				aria-label={`Note for ${bannerName}`}
 				placeholder="A reminder for yourself. Only you can see it."
-				className={`w-full ${fill ? "min-h-[4.5rem] flex-1 resize-none" : "resize-y"} rounded-md border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 placeholder:text-gray-500 focus:border-gray-400 focus:outline-none`}
+				className={`w-full ${fill ? "min-h-[4.5rem] flex-1 resize-none" : "resize-y"} ${standalone ? "field-sizing-content min-h-[3.75rem]" : ""} rounded-md border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 placeholder:text-gray-500 focus:border-gray-400 focus:outline-none`}
 			/>
 			{draft.length >= COUNTER_THRESHOLD && (
 				<span className="self-end text-[10px] text-gray-400">

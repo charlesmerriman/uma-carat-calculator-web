@@ -1,8 +1,10 @@
-import { ChevronDown, Gift, Ticket, Package } from "lucide-react"
+import { useState } from "react"
+import { ChevronDown, Gift, NotebookPen, Ticket, Package } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { formatDate } from "../../utils/dateFormat"
 import { formatUsd } from "../../utils/formatCurrency"
 import { NumberField } from "../NumberField"
+import { BannerNoteEditor } from "../carat-calculator/BannerNote"
 import { CountStepper } from "../carat-calculator/CountStepper"
 import { buildQuantityChips } from "../../utils/countChips"
 import { SelectorTargetPicker } from "./SelectorTargetPicker"
@@ -31,6 +33,10 @@ interface CampaignCardProps {
 		target: { uma: number | null; support: number | null }
 	) => void
 	onStepUpSelectionChange: (next: UserStepUpSelection[]) => void
+	/** What the player wrote on this campaign; "" for nothing. */
+	note: string
+	/** Null when the API can't keep notes: the card then offers none. */
+	onNoteChange: ((note: string) => void) | null
 	/**
 	 * Set on the ONE card a `?campaign=` deep link named, and absent on every
 	 * other — the page holds a single ref and hands it to whichever card
@@ -54,6 +60,8 @@ export const CampaignCard = ({
 	onQuantityChange,
 	onTargetChange,
 	onStepUpSelectionChange,
+	note,
+	onNoteChange,
 	focusRef,
 	defaultOpen = false,
 }: CampaignCardProps) => {
@@ -76,6 +84,8 @@ export const CampaignCard = ({
 		focusRef ? null : `campaign-${event.id}`,
 		() => defaultOpen || (typeof window !== "undefined" && window.matchMedia("(min-width: 64rem)").matches)
 	)
+	// Not remembered like the card itself: the note reads without it.
+	const [editingNote, setEditingNote] = useState(false)
 	// Passed campaigns are removed before this component receives them. Undated
 	// campaigns stay visible but can't be projected, so they remain read-only.
 	const locked = isUndated
@@ -124,6 +134,9 @@ export const CampaignCard = ({
 					<h3 className="text-base font-semibold text-gray-100">{event.name}</h3>
 					{event.is_predicted && <PredictedBadge />}
 					<span className="text-sm text-gray-400">{dates}</span>
+					{note && (
+						<NotebookPen role="img" aria-label="Has a note" className="h-4 w-4 shrink-0 text-gray-300" />
+					)}
 					<span className="ml-auto flex items-center gap-2 text-sm">
 						{campaign.usd > 0 ? (
 							<span className="text-gray-200">
@@ -331,6 +344,25 @@ export const CampaignCard = ({
 
 			{lines.length === 0 && stepUps.length === 0 && <p className="border-t border-gray-700 px-4 py-3 text-sm text-gray-500">No packs or selectors recorded for this campaign yet.</p>}
 
+			{/* A note is the player's own text, so it can be a long word or many short
+			    lines: both wrap here, and nothing is cut. An undated campaign can
+			    have one too. It is only read-only because there is nothing to project. */}
+			{editingNote && onNoteChange ? (
+				<BannerNoteEditor
+					standalone
+					note={note}
+					bannerName={event.name}
+					onCommit={onNoteChange}
+					className="border-t border-gray-700 px-4 py-3"
+				/>
+			) : (
+				note && (
+					<p className="whitespace-pre-line wrap-anywhere border-t border-gray-700 px-4 py-3 text-sm text-gray-200">
+						{note}
+					</p>
+				)
+			)}
+
 			<footer className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-gray-700 bg-gray-900/40 px-4 py-2 text-sm">
 				<span className="flex items-center gap-1.5 text-gray-400">
 					<Gift className="h-4 w-4 shrink-0 text-brand" />
@@ -345,6 +377,17 @@ export const CampaignCard = ({
 					</span>
 				)}
 				<span className="text-gray-200">{formatUsd(campaign.usd)}</span>
+				{onNoteChange && (
+					<button
+						type="button"
+						aria-expanded={editingNote}
+						onClick={() => setEditingNote((editing) => !editing)}
+						className="-mx-1.5 flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
+					>
+						<NotebookPen className="h-4 w-4 shrink-0" aria-hidden="true" />
+						{editingNote ? "Done" : note ? "Edit note" : "Add note"}
+					</button>
+				)}
 				<span className="ml-auto text-xs text-gray-500">
 					Cumulative: {campaign.cumulativePaidCarats.toLocaleString()} paid
 					{campaign.cumulativeFreeCarats > 0
