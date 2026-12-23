@@ -50,9 +50,10 @@
  */
 
 import { useCallback } from "react"
-import { useIsMutating, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { useIsMutating, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query"
 import { pvpRunDelete, pvpRunHistoryFetch, pvpRunPut, pvpRunSlotsPut, pvpRunsFetch } from "./pvpRunFetchCalls"
 import { refusalText } from "./galleryFetchCalls"
+import { galleryKeys } from "./galleryQueries"
 import { HttpError } from "./queryClient"
 import { tellTabs } from "./umadumpWatch/tabs"
 import { contentOf, emptyContent, sameSlot, slotOf } from "../utils/pvpRuns"
@@ -149,10 +150,17 @@ function saveMutation(client: QueryClient, ref: PvpEventRef) {
 			const response = await sendWrites(ref, writes)
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That run wasn't saved."))
 		},
-		onSuccess: () => {
+		onSuccess: (_nothing: void, writes: RunWrite[]) => {
 			// Stale, not refetched: the history isn't on screen while CM Runs is.
 			void client.invalidateQueries({ queryKey: pvpRunKeys.history, refetchType: "none" })
-			tellTabs({ kind: "saved", keys: [[...key], [...pvpRunKeys.history]] })
+			const keys: QueryKey[] = [[...key], [...pvpRunKeys.history]]
+			// A save of a CM's Finals can move or clear the win the player shows on
+			// their gallery post (backend gallery_wins.sync), wherever it is drawn.
+			if (ref.kind === "cm" && writes.some(({ slot }) => slot.stage === "final")) {
+				void client.invalidateQueries({ queryKey: galleryKeys.all })
+				keys.push([...galleryKeys.all])
+			}
+			tellTabs({ kind: "saved", keys })
 		},
 	}
 }

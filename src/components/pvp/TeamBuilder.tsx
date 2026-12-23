@@ -545,6 +545,9 @@ function ReadyBuilder({ event, teamsState, index }: {
 					{publishing && team?.id != null && (
 						<PublishDialog
 							teamId={team.id}
+							event={event}
+							members={team.members}
+							umasById={index.umasById}
 							displayName={account?.display_name ?? ""}
 							replacing={eventTeams.some((candidate) => candidate.post)}
 							ownPost={team.post ?? null}

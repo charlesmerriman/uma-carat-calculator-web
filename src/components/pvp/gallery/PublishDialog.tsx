@@ -16,6 +16,11 @@
  * words, waiting for them to load, so updating the cards can't wipe a long
  * strategy by accident.
  *
+ * After a Champions Meeting's Finals, a third box shows the player's win on the
+ * post, when the team posted is the one that won it (utils/galleryWin.ts). It
+ * starts ticked only when their post for the event already shows a win, since
+ * CM Runs are private until the player says otherwise.
+ *
  * A refusal (a blocked word in the caption, say) shows inside the dialog,
  * next to what caused it: toasts sit below a modal dialog (GalleryModal).
  * When the API names the box (`field`), that box is marked too.
@@ -31,13 +36,24 @@ import { useQueryClient } from "@tanstack/react-query"
 import { GalleryModal } from "./GalleryModal"
 import { FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { pvpTeamPublish, refusal } from "../../../services/galleryFetchCalls"
-import { rememberPublished, useGalleryPost } from "../../../services/galleryQueries"
+import { rememberPublished, useGalleryPost, useMyTeamPost } from "../../../services/galleryQueries"
+import { useFinalsWin } from "../../../hooks/useFinalsWin"
+import { shownWin, winPlace } from "../../../utils/galleryWin"
+import { sameUmasAndStyles } from "../../../utils/pvpRuns"
+import { refForRaceEvent } from "../../../utils/pvpEvent"
+import { splitOutfit } from "../../../utils/umaName"
 import { GALLERY_CAPTION_MAX, GALLERY_STRATEGY_MAX, type GalleryPost } from "../../../types/gallery"
+import type { RaceEvent } from "../../../types"
+import type { CatalogueUma, PvpTeamMember } from "../../../types/pvpTeam"
 
 const FAILED = "Your team couldn't be posted. Try again in a moment."
 
 interface PublishProps {
 	teamId: number
+	event: RaceEvent
+	/** The team as it will be posted. */
+	members: PvpTeamMember[]
+	umasById: Map<number, Pick<CatalogueUma, "name">>
 	/** The account's display name, "" when unset. */
 	displayName: string
 	/** This event already has the person's post: posting replaces it. */
@@ -50,11 +66,14 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 	/** This team's own post, when it is the one that's up: the form starts from its words. */
 	ownPost?: string | null
 }) {
+	const { displayName, replacing, onClose, event } = props
 	const existing = useGalleryPost(ownPost)
+	const ref = refForRaceEvent(event)
+	// The event's post whichever team it came from, for the win it may show.
+	const standing = useMyTeamPost(ref, displayName !== "" && ref.kind === "cm")
 	// A disabled query also reads as pending, hence the ownPost check. A post
 	// that doesn't load (taken down meanwhile) just means blank boxes.
-	const loading = ownPost !== null && existing.isPending
-	const { displayName, replacing, onClose } = props
+	const loading = (ownPost !== null && existing.isPending) || standing.isPending
 
 	return (
 		<GalleryModal title={replacing ? "Update your post" : "Post this team to the gallery"} onClose={onClose}>
@@ -76,19 +95,28 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 					Loading your post…
 				</div>
 			) : (
-				<PublishForm {...props} initial={existing.data} />
+				<PublishForm {...props} initial={existing.data} standing={standing.post} />
 			)}
 		</GalleryModal>
 	)
 }
 
-function PublishForm({ teamId, displayName, replacing, onPosted, onClose, initial }: PublishProps & {
+function PublishForm({ teamId, event, members, umasById, displayName, replacing, onPosted, onClose, initial, standing }: PublishProps & {
 	/** The post being updated, when it is this team's: its words fill the boxes. */
 	initial: GalleryPost | undefined
+	/** The Champions Meeting's post that is up, whichever team it came from. */
+	standing: GalleryPost | null
 }) {
 	const [caption, setCaption] = useState(initial?.caption ?? "")
 	const [strategy, setStrategy] = useState(initial?.strategy ?? "")
 	const [agreed, setAgreed] = useState(false)
+	// The win this team could show. While the runs are loading, or didn't load,
+	// the one already on the post stands in, so an update can't drop it unasked.
+	const finals = useFinalsWin(event, true)
+	const logged = finals.known ? finals.win : shownWin(standing)
+	const win = logged && sameUmasAndStyles(members, logged.lineup) ? logged : null
+	const [winTick, setWinTick] = useState<boolean | null>(null)
+	const showWin = win !== null && (winTick ?? Boolean(standing?.win))
 	const [sending, setSending] = useState(false)
 	const [error, setError] = useState<{ text: string; field: string | null } | null>(null)
 	const errorId = useId()
@@ -102,7 +130,7 @@ function PublishForm({ teamId, displayName, replacing, onPosted, onClose, initia
 		setSending(true)
 		setError(null)
 		try {
-			const response = await pvpTeamPublish(teamId, caption.trim(), strategy.trim())
+			const response = await pvpTeamPublish(teamId, caption.trim(), strategy.trim(), showWin)
 			if (response.ok) {
 				const post = (await response.json()) as GalleryPost
 				rememberPublished(queryClient, post)
@@ -169,6 +197,17 @@ function PublishForm({ teamId, displayName, replacing, onPosted, onClose, initia
 					{strategy.length}/{GALLERY_STRATEGY_MAX}. Shows when someone opens your team. No links.
 				</span>
 			</label>
+			{win && (
+				<label className="flex cursor-pointer items-start gap-2 text-gray-100">
+					<input
+						type="checkbox"
+						checked={showWin}
+						onChange={(change) => setWinTick(change.target.checked)}
+						className="mt-0.5 accent-brand"
+					/>
+					Show that {splitOutfit(umasById.get(win.uma)?.name ?? "Unknown uma").base} won {winPlace(win.group)}
+				</label>
+			)}
 			<label className="flex cursor-pointer items-start gap-2 text-gray-100">
 				<input
 					type="checkbox"

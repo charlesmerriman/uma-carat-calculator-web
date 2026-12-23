@@ -242,6 +242,49 @@ export function sameLineup(a: PvpRunRunner[], b: PvpRunRunner[]): boolean {
 }
 
 /**
+ * The same umas in the same styles, in any order: what "same team" means for a
+ * Finals win on a gallery post (backend gallery_wins.same_lineup). Looser than
+ * sameLineup on purpose: a run holds no cards, and a changed spot, veteran or
+ * debuffer mark is still the team that won.
+ */
+export function sameUmasAndStyles(a: Array<Pick<PvpRunRunner, "uma" | "style">>, b: Array<Pick<PvpRunRunner, "uma" | "style">>): boolean {
+	const has = (lineup: typeof a, { uma, style }: (typeof a)[number]) => lineup.some((other) => other.uma === uma && other.style === style)
+	return a.length === b.length && a.every((runner) => has(b, runner)) && b.every((runner) => has(a, runner))
+}
+
+/** A Champions Meeting Finals won by one of the player's umas. */
+export interface FinalsWin {
+	/** Who won: the catalogue id. */
+	uma: number
+	/** Null when the player didn't log their group. */
+	group: "A" | "B" | null
+	/** The team that raced. */
+	lineup: Array<Pick<PvpRunRunner, "uma" | "style">>
+}
+
+/**
+ * The Finals win in an event's runs, or null (backend gallery_wins.finals_win).
+ * A placement of 2nd or 3rd beside a winner contradicts it, so that is no win;
+ * a blank one is fine. A League of Heroes placement has no race, so never one.
+ */
+export function finalsWin(runs: PvpRun[]): FinalsWin | null {
+	const final = findRun(runs, { stage: "final" })
+	if (!final || (final.placement !== null && final.placement !== 1)) return null
+	const winner = final.races.find((entry) => entry.race === 1)?.winner
+	const runner = final.runners.find((entry) => entry.position === winner)
+	return runner ? { uma: runner.uma, group: final.finals_group || null, lineup: final.runners } : null
+}
+
+/**
+ * Whether a CM's Finals have started (backend gallery_wins.finals_begun): its
+ * start plus `cm_finals_hours`. A predicted or missing start answers no.
+ */
+export function finalsBegun(event: Pick<RaceEvent, "start_date" | "is_predicted">, constants: CalculationConstants, now: Date): boolean {
+	const start = event.is_predicted ? null : parseApiDate(event.start_date)
+	return start !== null && now.getTime() >= start.getTime() + constants.cm_finals_hours * 3_600_000
+}
+
+/**
  * The ticket a new one copies its lineup from: the latest earlier ticket with
  * one (players usually run the same three all day), else null, and the view
  * offers the event's teams. Returned whole so the view can name it ("Same

@@ -15,22 +15,27 @@ import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GalleryView } from "../components/pvp/gallery/GalleryView"
 import { PublishDialog } from "../components/pvp/gallery/PublishDialog"
+import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { PvpTeamsContext, type PvpTeamsContextType } from "../services/PvpTeamsContext"
 import {
 	galleryCommentsFetch,
 	galleryCommentVote,
 	galleryCopy,
 	galleryFeedFetch,
+	galleryMyPosts,
 	galleryPostFetch,
+	galleryPostShowWin,
 	galleryReport,
 	galleryView,
 	galleryVote,
 	pvpTeamPublish,
 } from "../services/galleryFetchCalls"
+import { pvpRunsFetch } from "../services/pvpRunFetchCalls"
 import { withinRelease } from "../utils/pvpTeams"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { RaceEvent } from "../types"
 import { NO_GALLERY_FILTERS, type GalleryComment, type GalleryFeed, type GalleryFilters, type GalleryPost, type GalleryRow } from "../types/gallery"
+import type { PvpRun } from "../types/pvpRun"
 import type { PvpTeam, PvpTeamMember } from "../types/pvpTeam"
 
 const LIBRA = {
@@ -42,7 +47,7 @@ const LIBRA = {
 const SUPPORT_BANNERS = [{ banner_timeline: { start_date: "2040-01-01T12:00:00Z" }, support_cards: [{ id: 303 }] }]
 
 vi.mock("../services/CalculatorContext", () => ({
-	useCalculatorData: () => ({ umaBannerData: [], supportBannerData: SUPPORT_BANNERS }),
+	useCalculatorData: () => ({ umaBannerData: [], supportBannerData: SUPPORT_BANNERS, calculationConstants: DEFAULT_CONSTANTS }),
 }))
 vi.mock("../hooks/usePvpCatalogue", () => ({
 	usePvpCatalogue: () => ({
@@ -75,6 +80,8 @@ vi.mock("../services/galleryFetchCalls", async () => {
 		...actual,
 		galleryFeedFetch: vi.fn(),
 		galleryPostFetch: vi.fn(),
+		galleryPostShowWin: vi.fn(),
+		galleryMyPosts: vi.fn(),
 		galleryVote: vi.fn(),
 		galleryView: vi.fn(),
 		galleryCopy: vi.fn(),
@@ -85,6 +92,10 @@ vi.mock("../services/galleryFetchCalls", async () => {
 		pvpTeamPublish: vi.fn(),
 	}
 })
+vi.mock("../services/pvpRunFetchCalls", async () => ({
+	...(await vi.importActual<typeof import("../services/pvpRunFetchCalls")>("../services/pvpRunFetchCalls")),
+	pvpRunsFetch: vi.fn(),
+}))
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
@@ -140,7 +151,7 @@ function Address() {
 }
 
 function renderGallery(url = "/app/pvp?event=cm-19&view=gallery", teams = teamsValue(), onOpenMyTeam = vi.fn()) {
-	render(
+	const { unmount } = render(
 		<MemoryRouter initialEntries={[url]}>
 			<TestQueryProvider>
 				<PvpTeamsContext.Provider value={teams}>
@@ -150,7 +161,7 @@ function renderGallery(url = "/app/pvp?event=cm-19&view=gallery", teams = teamsV
 			</TestQueryProvider>
 		</MemoryRouter>
 	)
-	return { teams, onOpenMyTeam }
+	return { teams, onOpenMyTeam, unmount }
 }
 
 function feed(results: GalleryRow[], extra: Partial<GalleryFeed> = {}): Promise<Response> {
@@ -160,6 +171,26 @@ function feed(results: GalleryRow[], extra: Partial<GalleryFeed> = {}): Promise<
 		...extra,
 	})
 }
+
+/** Three umas and their styles, as a post and as the Finals that Maruzensky won. */
+const WINNERS: PvpTeamMember[] = [
+	{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }] },
+	{ position: 1, uma: 12, style: "pace", cards: [] },
+	{ position: 2, uma: 77, style: "late", cards: [] },
+]
+const FINALS_WON: PvpRun = {
+	kind: "cm", event: 19, stage: "final", day: null, ticket: null, updated_at: "",
+	runners: WINNERS.map(({ position, uma, style }) => ({ position, uma, style })),
+	races: [{ race: 1, winner: 0 }], finals_group: "A", placement: 1, note: "", skipped: false, team: null,
+}
+const UMAS = row("x").umas
+/** The same post with Maruzensky's win on show. */
+const withWin = (post: GalleryPost): GalleryPost => ({
+	...post,
+	win: { group: "A" },
+	umas: UMAS.map((member) => (member.uma === 41 ? { ...member, won: true } : member)),
+	team: WINNERS.map((member) => (member.uma === 41 ? { ...member, won: true } : member)),
+})
 
 /** The open post's panel, named by its title. */
 const panel = (name = "Poster free's team") => screen.findByRole("region", { name })
@@ -179,6 +210,8 @@ beforeEach(() => {
 	)
 	vi.mocked(galleryPostFetch).mockImplementation((id) => json(fullPost(id)))
 	vi.mocked(galleryCommentsFetch).mockImplementation(() => json({ count: 0, page: 1, has_more: false, results: [] }))
+	vi.mocked(galleryMyPosts).mockImplementation(() => json([]))
+	vi.mocked(pvpRunsFetch).mockImplementation(() => json([]))
 })
 
 afterEach(() => vi.clearAllMocks())
@@ -740,13 +773,102 @@ describe("the post panel", () => {
 	})
 })
 
+describe("a Finals win", () => {
+	const OPEN = "/app/pvp?event=cm-19&view=gallery&post=mine0001"
+	const minePost = (extra: Partial<GalleryPost> = {}) => fullPost("mine0001", { is_mine: true, team: WINNERS, win: null, ...extra })
+
+	it("marks the winner on her card and names the group, and leaves the other cards alone", async () => {
+		vi.mocked(galleryFeedFetch).mockImplementation(() => {
+			const { umas, win } = withWin(fullPost("aaaaaaa1"))
+			return feed([row("aaaaaaa1", { umas, win }), row("bbbbbbb2", { win: null }), row("ccccccc3", { umas, win: { group: null } })])
+		})
+		renderGallery()
+		const [won, none, noGroup] = await screen.findAllByRole("article")
+		expect(within(won).getByText("Won Group A")).toBeInTheDocument()
+		const [winner, ...others] = within(won).getAllByRole("listitem")
+		expect(within(winner).getByText("Maruzensky")).toBeInTheDocument()
+		expect(within(winner).getByRole("img", { name: "Won the Finals" })).toBeInTheDocument()
+		for (const other of others) expect(within(other).queryByRole("img", { name: "Won the Finals" })).not.toBeInTheDocument()
+		expect(within(none).queryByText(/^Won /)).not.toBeInTheDocument()
+		expect(within(noGroup).getByText("Won the Finals")).toBeInTheDocument()
+	})
+
+	it("shows the win from your own open post, on the feed's card too, then hides it", async () => {
+		vi.mocked(galleryFeedFetch).mockImplementation(() => feed([row("mine0001", { is_mine: true, win: null })]))
+		vi.mocked(galleryPostFetch).mockImplementation(() => json(minePost()))
+		vi.mocked(pvpRunsFetch).mockImplementation(() => json([FINALS_WON]))
+		vi.mocked(galleryPostShowWin).mockImplementation((_id, show) => {
+			const answer = show ? withWin(minePost()) : minePost()
+			// The feed's refetch answers with the same win.
+			vi.mocked(galleryFeedFetch).mockImplementation(() => feed([row("mine0001", { is_mine: true, umas: answer.umas, win: answer.win })]))
+			return json(answer)
+		})
+		renderGallery(OPEN)
+		const open = await panel()
+		fireEvent.click(await within(open).findByRole("button", { name: "Show the win" }))
+		await waitFor(() => expect(galleryPostShowWin).toHaveBeenCalledWith("mine0001", true))
+		expect(await within(open).findByText("Won Group A")).toBeInTheDocument()
+		expect(await within(screen.getByRole("article")).findByText("Won Group A")).toBeInTheDocument()
+
+		fireEvent.click(within(open).getByRole("button", { name: "Hide the win" }))
+		await waitFor(() => expect(galleryPostShowWin).toHaveBeenLastCalledWith("mine0001", false))
+		await waitFor(() => expect(within(open).queryByText("Won Group A")).not.toBeInTheDocument())
+		expect(within(open).getByRole("button", { name: "Show the win" })).toBeInTheDocument()
+	})
+
+	it("shows the server's sentence when it says no", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation(() => json(minePost()))
+		vi.mocked(pvpRunsFetch).mockImplementation(() => json([FINALS_WON]))
+		vi.mocked(galleryPostShowWin).mockImplementation(() => json({ error: "The Finals haven't started yet." }, 400))
+		renderGallery(OPEN)
+		fireEvent.click(await within(await panel()).findByRole("button", { name: "Show the win" }))
+		await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The Finals haven't started yet."))
+	})
+
+	it("offers nothing on someone else's post, for another team, or from an API without wins", async () => {
+		const cases = [
+			minePost({ is_mine: false }),
+			minePost({ team: WINNERS.map((member) => ({ ...member, style: "end" as const })) }),
+			minePost({ win: undefined }),
+		]
+		vi.mocked(pvpRunsFetch).mockImplementation(() => json([FINALS_WON]))
+		for (const post of cases) {
+			vi.mocked(galleryPostFetch).mockImplementation(() => json(post))
+			const { unmount } = renderGallery(OPEN)
+			const open = await panel()
+			await within(open).findByRole("button", { name: "Copy link" })
+			await waitFor(() => expect(within(open).queryByRole("button", { name: /the win$/ })).not.toBeInTheDocument())
+			unmount()
+		}
+		// A private log is asked for on your own post only, and the old API's not at all.
+		expect(pvpRunsFetch).toHaveBeenCalledTimes(1)
+	})
+
+	it("never carries the mark into a copied team", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation(() => json(withWin(minePost({ is_mine: false }))))
+		vi.mocked(galleryCopy).mockImplementation(() => json({ kind: "cm", event: 19, members: withWin(minePost()).team }))
+		const { teams } = renderGallery(OPEN)
+		const open = await panel()
+		fireEvent.click(await within(open).findByRole("button", { name: "Copy to My team" }))
+		await waitFor(() => expect(teams.createTeam).toHaveBeenCalledWith({ kind: "cm", id: 19 }, { members: WINNERS }))
+
+		// Her deck alone, onto an empty spot: it takes her with it.
+		fireEvent.click(within(open).getByRole("button", { name: "Copy Maruzensky's deck" }))
+		fireEvent.click(await screen.findByRole("button", { name: "New team" }))
+		await waitFor(() => expect(teams.createTeam).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { members: [WINNERS[0]] }))
+	})
+})
+
 describe("the post dialog", () => {
-	function renderDialog(displayName: string, onPosted = vi.fn(), ownPost: string | null = null) {
+	function renderDialog(displayName: string, onPosted = vi.fn(), ownPost: string | null = null, members = WINNERS) {
 		render(
 			<MemoryRouter>
 				<TestQueryProvider>
 					<PublishDialog
 						teamId={5}
+						event={LIBRA}
+						members={members}
+						umasById={new Map([[41, { name: "Maruzensky (Summer)" }]])}
 						displayName={displayName}
 						replacing={ownPost !== null}
 						ownPost={ownPost}
@@ -762,14 +884,61 @@ describe("the post dialog", () => {
 	it("posts only once the box is ticked", async () => {
 		vi.mocked(pvpTeamPublish).mockImplementation(() => json(fullPost("aaaaaaa1"), 201))
 		const onPosted = renderDialog("Rhondal")
-		const post = screen.getByRole("button", { name: "Post team" })
+		const post = await screen.findByRole("button", { name: "Post team" })
 		expect(post).toBeDisabled()
 		fireEvent.change(screen.getByRole("textbox", { name: /Caption/ }), { target: { value: "  Runaway blocker " } })
 		fireEvent.change(screen.getByRole("textbox", { name: /Strategy/ }), { target: { value: "Pace in front.\n\nEnd closes. " } })
 		fireEvent.click(screen.getByRole("checkbox"))
 		fireEvent.click(post)
 		await waitFor(() => expect(onPosted).toHaveBeenCalled())
-		expect(pvpTeamPublish).toHaveBeenCalledWith(5, "Runaway blocker", "Pace in front.\n\nEnd closes.")
+		expect(pvpTeamPublish).toHaveBeenCalledWith(5, "Runaway blocker", "Pace in front.\n\nEnd closes.", false)
+	})
+
+	const WIN_BOX = { name: "Show that Maruzensky won Group A" }
+	const AGREE = { name: /Show my name/ }
+
+	it("offers a Finals win unticked, and sends it once ticked", async () => {
+		vi.mocked(pvpRunsFetch).mockImplementation(() => json([FINALS_WON]))
+		vi.mocked(pvpTeamPublish).mockImplementation(() => json(fullPost("aaaaaaa1"), 201))
+		renderDialog("Rhondal")
+		const box = await screen.findByRole("checkbox", WIN_BOX)
+		expect(box).not.toBeChecked()
+		fireEvent.click(box)
+		fireEvent.click(screen.getByRole("checkbox", AGREE))
+		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
+		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", true))
+	})
+
+	it("starts it ticked when the event's post shows the win, whichever team that post came from", async () => {
+		vi.mocked(pvpRunsFetch).mockImplementation(() => json([FINALS_WON]))
+		vi.mocked(galleryMyPosts).mockImplementation(() => json([withWin(fullPost("mine0001"))]))
+		vi.mocked(pvpTeamPublish).mockImplementation(() => json(fullPost("mine0001")))
+		renderDialog("Rhondal")
+		expect(await screen.findByRole("checkbox", WIN_BOX)).toBeChecked()
+		fireEvent.click(screen.getByRole("checkbox", WIN_BOX))
+		fireEvent.click(screen.getByRole("checkbox", AGREE))
+		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
+		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", false))
+	})
+
+	it("keeps a shown win when the runs don't load", async () => {
+		vi.mocked(pvpRunsFetch).mockImplementation(() => json({}, 500))
+		vi.mocked(galleryMyPosts).mockImplementation(() => json([withWin(fullPost("mine0001"))]))
+		vi.mocked(pvpTeamPublish).mockImplementation(() => json(fullPost("mine0001")))
+		renderDialog("Rhondal")
+		expect(await screen.findByRole("checkbox", WIN_BOX)).toBeChecked()
+		fireEvent.click(screen.getByRole("checkbox", AGREE))
+		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
+		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", true))
+	})
+
+	it("has no win box for a team that didn't win it", async () => {
+		vi.mocked(pvpRunsFetch).mockImplementation(() => json([FINALS_WON]))
+		vi.mocked(galleryMyPosts).mockImplementation(() => json([withWin(fullPost("mine0001"))]))
+		renderDialog("Rhondal", vi.fn(), null, WINNERS.slice(0, 2))
+		await screen.findByRole("checkbox", AGREE)
+		await waitFor(() => expect(pvpRunsFetch).toHaveBeenCalled())
+		expect(screen.queryByRole("checkbox", WIN_BOX)).not.toBeInTheDocument()
 	})
 
 	it("starts an update from the post's own words", async () => {
@@ -789,7 +958,7 @@ describe("the post dialog", () => {
 			json({ error: "Links can't be posted in the gallery.", field: "strategy" }, 400)
 		)
 		renderDialog("Rhondal")
-		fireEvent.click(screen.getByRole("checkbox"))
+		fireEvent.click(await screen.findByRole("checkbox"))
 		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
 		expect(await screen.findByRole("alert")).toHaveTextContent("Links can't be posted in the gallery.")
 		expect(screen.getByRole("textbox", { name: /Strategy/ })).toHaveAttribute("aria-invalid", "true")
@@ -799,7 +968,7 @@ describe("the post dialog", () => {
 	it("shows a refusal next to the caption", async () => {
 		vi.mocked(pvpTeamPublish).mockImplementation(() => json({ error: "That caption has a word we don't allow." }, 400))
 		renderDialog("Rhondal")
-		fireEvent.click(screen.getByRole("checkbox"))
+		fireEvent.click(await screen.findByRole("checkbox"))
 		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
 		expect(await screen.findByRole("alert")).toHaveTextContent("That caption has a word we don't allow.")
 		expect(toast.error).not.toHaveBeenCalled()

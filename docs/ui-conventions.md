@@ -2374,6 +2374,18 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 - **Votes are optimistic** (`useGalleryVote`, one per button so each has its own pending
   state) and roll back with the server's sentence on a refusal. Your own post shows its count
   without a button. The number is people, never weighted points.
+- **A Champions Meeting Finals win** (`GalleryWin.tsx`, `utils/galleryWin.ts`): the trophy by
+  the winner's name (`won`), a thin brand edge round her (`data-won`, pvp.css) and one line,
+  "Won Group A", on the card and the open post. The other two are never dimmed. It comes from
+  the player's private CM Runs, so it shows only because they tapped: "Show the win on your
+  post" under the Finals in CM Runs, "Show the win" / "Hide the win" on their own open post, or
+  the box in `PublishDialog` (ticked only when their post shows one already; the dialog always
+  sends `show_win`). **The server decides** and its refusal shows as it comes; `finalsWin`,
+  `finalsBegun` and `sameUmasAndStyles` (utils/pvpRuns.ts) mirror its rule only to know when to
+  draw the button, which waits for the event's saves to go out. A save of a CM's Finals can move
+  or clear a shown win, so it marks every gallery query stale (`pvpRunQueries.ts`). `won` is the
+  post's: `teamMemberOf` takes it off before a member goes into a team. A post with no `win` key
+  (an older API) offers nothing.
 - **Any post can be saved** (`SaveButton` on an open team, plan or guide, your own included;
   `notes/saved-posts-plan.md`): a private bookmark (`my_save`), so nothing shows that, or how
   often, a post was saved. "Saved" in each gallery (`SavedLink`, signed in only) opens

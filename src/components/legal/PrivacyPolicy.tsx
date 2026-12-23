@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 22, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 23, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -146,8 +146,9 @@ export const PrivacyPolicy: React.FC = () => {
 						on each ticket and the results you enter. If you add veterans to your Collection,
 						we store each one&apos;s uma, stats, aptitudes and skills, and if you mark the umas
 						and support cards you own, we store which ones, with their stars or limit break.
-						All of it is kept on your account only (a guest can&apos;t add any), only you can
-						see it, and it is deleted with your account. We also count it into totals across
+						All of it is kept on your account only (a guest can&apos;t add any), and it is
+						deleted with your account. Only you can see it, except a Finals win you choose to
+						show on a gallery post. We also count it into totals across
 						all players, such as how often an uma wins in Champions Meeting. Your saved PvP
 						teams count toward these totals too, whether or not you post them to the gallery.
 						Your Team Trials lineups and matches count too, and so do the decks and parents of
@@ -198,7 +199,9 @@ export const PrivacyPolicy: React.FC = () => {
 						Posting a team to the gallery is your choice, and the post dialog asks you to
 						agree first. Once you post, everyone can see the team, your caption and strategy, your
 						display name, your favorite character picture and, if you support us on Patreon and
-						leave it switched on, your tier. The same shows next to any comment you write, on a
+						leave it switched on, your tier. If you choose to, the post also shows which of your
+						umas won the Finals and in which group. You can hide that at any time. Your name,
+						picture and tier also show next to any comment you write, on a
 						team or on a PvP guide. A thumbs-up you give a comment only adds to its count: nobody
 						can see who gave it.
 					</p>
@@ -320,7 +323,8 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							<strong>Showing what you post in the gallery</strong> (your team, plan or guide, caption, strategy,
-							comments, display name, picture and tier, and your profile card). Basis: <strong>your consent</strong>,
+							comments, any Finals win you choose to show, display name, picture and tier, and your profile
+							card). Basis: <strong>your consent</strong>,
 							Article 6(1)(a), given when you post. You withdraw it by taking the post down or
 							deleting the comment.
 						</li>
