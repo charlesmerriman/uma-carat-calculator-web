@@ -72,6 +72,30 @@ describe("CourseStrip, across the page", () => {
 		expect(within(band(container, "layers")).getByText("Final Push").querySelector("img")).toHaveAttribute("src", "/skills/push.png")
 	})
 
+	it("names a skill that fires at one spot beside its mark, on the left when it would run past the finish", () => {
+		const mark = (key: string, start: number, label: string, lane: number) => ({ key, start, end: start, kind: "point" as const, label, lane, image: "/skills/mark.png" })
+		const { container } = render(
+			<CourseStrip course={CHUKYO_1200} overlays={{ spans: [mark("a", 800, "My True Strength", 0), mark("b", 1150, "Ruler of Japan", 1)], markers: [] }} />,
+		)
+		const layers = within(band(container, "layers"))
+		const early = layers.getByText("My True Strength")
+		expect(early.querySelector("img")).toHaveAttribute("src", "/skills/mark.png")
+		expect(early.style.left).not.toBe("")
+		const late = layers.getByText("Ruler of Japan")
+		expect(late.style.right).not.toBe("")
+		expect(late.style.left).toBe("")
+		// The mark is a few px wide and on its metre, whatever the strip's width.
+		expect(parseFloat((late.parentElement as HTMLElement).style.left)).toBeCloseTo(95.833, 2)
+		expect((late.parentElement as HTMLElement).style.width).toMatch(/px$/)
+	})
+
+	it("keeps the vertical strip's marks without names", () => {
+		const { container } = render(
+			<CourseStrip course={CHUKYO_1200} orientation="vertical" overlays={{ spans: [{ start: 800, end: 800, kind: "point", label: "My True Strength", lane: 0 }], markers: [] }} />,
+		)
+		expect(within(container).queryByText("My True Strength")).toBeNull()
+	})
+
 	it("labels the marks with their metres, the spurt first in the brand colour", () => {
 		const { container } = render(<CourseStrip course={CHUKYO_1200} />)
 		const markers = within(band(container, "markers"))

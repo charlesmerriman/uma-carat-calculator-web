@@ -12,7 +12,8 @@
  */
 import type { MemberStyle } from "../types/pvpTeam"
 import type { VeteranPicks } from "../services/courseMapStore"
-import { formatMetres, phaseStarts, type CourseMarker, type CourseSpan, type SpanKind } from "./courseGeometry"
+import { formatMetres, isMark, phaseStarts, type CourseMarker, type CourseSpan, type SpanKind } from "./courseGeometry"
+import { MARK_PX, markReachPx } from "./courseStripText"
 
 export interface SkillZone {
 	start: number
@@ -30,6 +31,12 @@ export interface SkillZoneEntry {
 	effects?: ("accel" | "speed" | "heal" | "debuff")[]
 	/** A fixed zone's first metre: it fires there when its other clauses hold then. */
 	fires_at?: number
+	/**
+	 * It fires at `fires_at` or not at all: nothing it waits on can come true
+	 * later. `zones` still holds the whole stretch its trigger covers; the map
+	 * draws one mark (skillSpans). Absent, as from an older API, draws the stretch.
+	 */
+	instant?: true
 	/** The first and last metre a random trigger can land on. */
 	spread?: [number, number]
 	/**
@@ -114,13 +121,21 @@ export interface LayerSpan extends CourseSpan {
 /**
  * One skill's zones as spans, its verdict as their `detail`. Where it can
  * fire anywhere (or always, a passive), one span over the whole course says
- * so; never, nothing.
+ * so; never, nothing. A skill that can't be delayed is ONE POINT, where it
+ * fires: a bar over the rest of its stretch read as "it can fire late". This is
+ * the one place that is decided, so the strip, the track and the veterans'
+ * layer all follow.
  */
 export function skillSpans(entry: SkillZoneEntry | undefined, distance: number, label: string, lane = 0, key = label, image: string | null = null): LayerSpan[] {
 	if (!entry || entry.kind === "never") return []
 	const detail = verdictLines(entry, distance).join(". ")
 	if (entry.kind === "anywhere" || entry.kind === "passive") {
 		return [{ key: `${key}-all`, start: 0, end: distance, kind: entry.kind as SpanKind, label, lane, detail, image }]
+	}
+	if (entry.instant && entry.zones.length > 0) {
+		// The first zone's own start: `fires_at` is the same metre, rounded.
+		const at = entry.zones[0].start
+		return [{ key: `${key}-0`, start: at, end: at, kind: "point", label, lane, detail, image }]
 	}
 	return entry.zones.map((zone, index) => ({
 		key: `${key}-${index}`,
@@ -566,17 +581,19 @@ export function placesForStyle(entry: SkillZoneEntry, style: MemberStyle, fieldS
 /**
  * Rows for labels so none overlaps another: a span takes the first row whose
  * last span ends before it starts (counting its label's width, a share of the
- * race), the way the plan's `packLabels` reads. Returns a row per span, in the
- * order given.
+ * race), the way the plan's `packLabels` reads. `labelBefore` is the share it
+ * takes BEFORE its start (a mark whose name hangs to its left). Returns a row
+ * per span, in the order given.
  */
-export function packLabels(spans: { start: number; end: number; labelShare: number }[], distance: number): number[] {
+export function packLabels(spans: { start: number; end: number; labelShare: number; labelBefore?: number }[], distance: number): number[] {
 	const rows: number[] = []
 	const ends: number[] = []
-	const order = spans.map((_, index) => index).sort((a, b) => spans[a].start - spans[b].start)
+	const from = (index: number) => spans[index].start - (spans[index].labelBefore ?? 0) * distance
+	const order = spans.map((_, index) => index).sort((a, b) => from(a) - from(b))
 	for (const index of order) {
 		const span = spans[index]
 		const reach = Math.max(span.end, span.start + span.labelShare * distance)
-		let row = ends.findIndex((end) => end <= span.start)
+		let row = ends.findIndex((end) => end <= from(index))
 		if (row === -1) row = ends.length
 		ends[row] = reach
 		rows[index] = row
@@ -640,6 +657,25 @@ function labelShareOf(label: string): number {
 	return (label.length * 6 + 16) / 1100
 }
 
+// About the narrowest strip the veterans' layer is drawn on across the page: a
+// phone's is 660px, a desktop's beside the Skills column about 615.
+const NARROW_STRIP_PX = 600
+
+/**
+ * The room a span needs in its row. A bar: itself, or its name from its start. A
+ * mark: its name on whichever side it hangs. The strip picks that side by its
+ * real width (markNameHangsLeft) and the rows are shared by every width, so a
+ * mark near enough to the finish that a narrow strip would flip it keeps both
+ * sides clear.
+ */
+function rowRoom(span: LayerSpan, distance: number): { start: number; end: number; labelShare: number; labelBefore?: number } {
+	const { start, end, label = "" } = span
+	if (!isMark(span)) return { start, end, labelShare: labelShareOf(label) }
+	const reach = markReachPx(label) / NARROW_STRIP_PX
+	const mayFlip = start / distance + reach > 1
+	return { start, end, labelShare: reach, labelBefore: mayFlip ? reach : MARK_PX / 2 / NARROW_STRIP_PX }
+}
+
 /**
  * The veterans' layer (owner, 2026-11-02): each veteran's learned skills that
  * fire at a PLACE on this course for her style, as labels, one group of lanes
@@ -682,7 +718,7 @@ export function veteranLayer(
 			own.push(...skillSpans(entry, distance, label, 0, key, image))
 		}
 		if (own.length === 0) continue
-		const rows = packLabels(own.map((span) => ({ start: span.start, end: span.end, labelShare: labelShareOf(span.label ?? "") })), distance)
+		const rows = packLabels(own.map((span) => rowRoom(span, distance)), distance)
 		const count = Math.max(...rows) + 1
 		own.forEach((span, index) => spans.push({ ...span, lane: nextLane + rows[index] }))
 		lanes.push({ key: veteran.key, umaId: veteran.umaId, firstLane: nextLane, lanes: count })

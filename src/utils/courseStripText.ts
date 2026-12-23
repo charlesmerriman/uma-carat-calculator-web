@@ -52,3 +52,28 @@ export function segmentText({ start, end, distance, vertical, label, shortLabel,
 	const short = formatMetres(end)
 	return { words, metres: ranged && fits(long) ? long : end < distance && fits(short) ? short : undefined }
 }
+
+/** A mark on the strip, across the page, in px (CourseStrip draws it; packLabels keeps clear of it). */
+export const MARK_PX = 8
+/** The air between a mark and its name. */
+export const MARK_GAP_PX = 3
+
+/**
+ * ~ how far a mark and its name reach from the mark's metre, in px: half the
+ * mark, the air, then the name's chip (6px a character, its padding, the
+ * skill's icon). An estimate, like every width here.
+ */
+export function markReachPx(label: string): number {
+	return MARK_PX / 2 + MARK_GAP_PX + label.length * 6 + 8 + 16
+}
+
+/**
+ * Whether a mark's name hangs to its left: when it would run past the finish on
+ * a strip this wide (a skill with 400 m left, on a phone) and there is room for
+ * it on the other side.
+ */
+export function markNameHangsLeft(at: number, label: string, distance: number, stripPx: number): boolean {
+	const reach = markReachPx(label)
+	const before = (at / distance) * stripPx
+	return stripPx - before < reach && before >= reach
+}

@@ -28,6 +28,22 @@ describe("skillSpans", () => {
 		expect(skillSpans(ZONES["4"], 1200, "Tokyo")).toEqual([])
 		expect(skillSpans(undefined, 1200, "Missing")).toEqual([])
 	})
+
+	it("draws a skill that can't be delayed as one point where it fires, and the whole stretch without the flag", () => {
+		// My True Strength on Kyoto turf 3200, whose late race starts at 2,133.3 m.
+		const zones = [{ start: 2133.3, end: 2666.7, kind: "fixed" as const }]
+		const entry: SkillZoneEntry = { kind: "place", zones, styles: ["pace"], effects: ["accel"], fires_at: 2133, spurt: { from: 0, to: 0 } }
+		const drawn = { key: "k-0", label: "My True Strength", lane: 0, detail: "Fires as the late race starts", image: null }
+		expect(skillSpans({ ...entry, instant: true }, 3200, "My True Strength", 0, "k")).toEqual([{ ...drawn, start: 2133.3, end: 2133.3, kind: "point" }])
+		expect(skillSpans(entry, 3200, "My True Strength", 0, "k")).toEqual([{ ...drawn, start: 2133.3, end: 2666.7, kind: "fixed" }])
+	})
+
+	it("marks only the first of several stretches: that is where it fires", () => {
+		const spans = skillSpans({
+			kind: "place", zones: [{ start: 958, end: 1450, kind: "fixed" }, { start: 1850, end: 2133.3, kind: "fixed" }], styles: null, fires_at: 958, instant: true,
+		}, 3200, "Breath of Fresh Air")
+		expect(spans.map((span) => [span.start, span.end])).toEqual([[958, 958]])
+	})
 })
 
 describe("firesForStyle", () => {
@@ -48,6 +64,12 @@ describe("packLabels", () => {
 		], 1200)
 		expect(rows).toEqual([0, 1, 0])
 	})
+
+	it("counts the room a name takes before its start", () => {
+		const bar = { start: 500, end: 1000, labelShare: 0.05 }
+		expect(packLabels([bar, { start: 1100, end: 1100, labelShare: 0.02 }], 1200)).toEqual([0, 0])
+		expect(packLabels([bar, { start: 1100, end: 1100, labelShare: 0.02, labelBefore: 0.2 }], 1200)).toEqual([0, 1])
+	})
 })
 
 describe("veteranLayer", () => {
@@ -66,6 +88,27 @@ describe("veteranLayer", () => {
 			{ key: "spot-1", umaId: 11, firstLane: 1, lanes: 1 },
 		])
 		expect(spans.filter((span) => span.lane === 1).map((span) => span.label).sort()).toEqual(["Final Push", "Triple 7s"])
+	})
+
+	it("gives two marks at one metre a row each, and keeps a late mark's name off a bar before it", () => {
+		const instant = (at: number, end: number): SkillZoneEntry => ({ kind: "place", zones: [{ start: at, end, kind: "fixed" }], styles: null, fires_at: at, instant: true })
+		const zones: SkillZoneMap = {
+			"1": instant(2133, 2667),
+			"2": instant(2133, 2300),
+			// Ends 100 m before Ruler of Japan fires, whose name hangs left of its mark.
+			"3": { kind: "place", zones: [{ start: 1850, end: 2700, kind: "fixed" }], styles: null },
+			"4": instant(2800, 2850),
+			"5": instant(300, 400),
+		}
+		const labels = new Map([[1, "My True Strength"], [2, "Beast Mode"], [3, "Late Charge"], [4, "Ruler of Japan"], [5, "Early Lead"]])
+		const lanesOf = (skillIds: number[]) => {
+			const { spans } = veteranLayer([{ key: "spot-0", veteranId: 1, umaId: 1, style: "pace", skillIds }], zones, 3200, labels, () => true)
+			return spans.map((span) => span.lane)
+		}
+		expect(lanesOf([1, 2])).toEqual([0, 1])
+		expect(lanesOf([3, 4])).toEqual([0, 1])
+		// Far apart, they share one.
+		expect(lanesOf([5, 1])).toEqual([0, 0])
 	})
 
 	it("keeps only what the filter keeps (Only the guide's), and skips a veteran left with nothing", () => {

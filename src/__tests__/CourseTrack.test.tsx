@@ -74,6 +74,19 @@ describe("CourseTrack", () => {
 		expect(short).toBeGreaterThanOrEqual(Number(lit.getAttribute("stroke-width")) / 2)
 	})
 
+	it("puts a skill that fires at one spot on its metre with its verdict to hover, two on one metre side by side", () => {
+		const spot = (key: string, label: string, group: string) => ({ key, start: 800, end: 800, kind: "point" as const, label, group, image: `/skills/${key}.png`, detail: "Fires as the late race starts" })
+		const overlays = { spans: [spot("a", "My True Strength", "lit"), spot("b", "Beast Mode", "lit-2")], markers: [] }
+		const { container } = render(<CourseTrack course={CHUKYO_1200} shape={schematicShape(CHUKYO_1200)} overlays={overlays} />)
+		const dots = [...container.querySelectorAll("svg > circle > title")]
+		expect(dots.map((title) => title.textContent)).toEqual(["My True Strength. Fires as the late race starts", "Beast Mode. Fires as the late race starts"])
+		const [a, b] = ["My True Strength", "Beast Mode"].map((label) => {
+			const circle = [...container.querySelectorAll(`[data-layer-icon="${label}"] circle`)].at(-1) as Element
+			return { x: Number(circle.getAttribute("cx")), y: Number(circle.getAttribute("cy")), r: Number(circle.getAttribute("r")) }
+		})
+		expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r)
+	})
+
 	it("draws the previewed layer span bolder and quietens the rest (the strip's hover, Both view)", () => {
 		const overlays = {
 			spans: [
