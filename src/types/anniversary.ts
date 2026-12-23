@@ -131,3 +131,13 @@ export interface LocalPlannedPurchase extends BasePlannedPurchase {
 
 export type UserPlannedPurchase = SavedPlannedPurchase | LocalPlannedPurchase
 
+/**
+ * What a player wrote on a campaign. The same two fields in both directions:
+ * the campaign identifies the note, so there is no row id. A campaign with no
+ * note has no row, and a list naming a campaign twice is a 400.
+ */
+export interface UserCampaignNote {
+	anniversary_event: number
+	note: string
+}
+

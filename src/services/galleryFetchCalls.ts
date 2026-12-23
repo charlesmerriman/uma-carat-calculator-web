@@ -142,7 +142,7 @@ export function planPostCopy(publicId: string, name?: string): Promise<Response>
 	return post(`/plan-gallery/posts/${encodeURIComponent(publicId)}/copy`, name === undefined ? {} : { name })
 }
 
-/** What the posting dialog sends. The three ticks are the person's own, every time. */
+/** What the posting dialog sends. The ticks are the person's own, every time. */
 export interface PlanPublishBody {
 	caption: string
 	strategy: string
@@ -153,6 +153,8 @@ export interface PlanPublishBody {
 	strategies: PlanStrategy[]
 	include_notes: boolean
 	include_income: boolean
+	/** Selectors, packs and step-up picks. With include_notes too, the campaigns' notes as well. */
+	include_purchases: boolean
 	confirm_public_identity: boolean
 	/**
 	 * True: a new post even though this plan has one (a plan may have several

@@ -6,11 +6,15 @@
  *
  * WHAT GOES WHERE. "A plan holds choices, the account holds facts" decides it:
  *
- *   | The account                    | Rows                      | Stats, purchases | Step-up picks    |
- *   |--------------------------------|---------------------------|------------------|------------------|
- *   | is empty (new sign-up)         | into its one plan         | the guest's      | the guest's      |
- *   | has data                       | a NEW plan, not opened    | the account's    | merged per banner|
- *   | has data and PLAN_CAP plans    | left on the device        | the account's    | the account's    |
+ *   | The account                    | Rows                      | Stats, purchases | Step-up picks    | Campaign notes     |
+ *   |--------------------------------|---------------------------|------------------|------------------|--------------------|
+ *   | is empty (new sign-up)         | into its one plan         | the guest's      | the guest's      | merged per campaign|
+ *   | has data                       | a NEW plan, not opened    | the account's    | merged per banner| merged per campaign|
+ *   | has data and PLAN_CAP plans    | left on the device        | the account's    | the account's    | the account's      |
+ *
+ * "Merged" never replaces anything: the guest's fills a banner or campaign the
+ * account has nothing for. A note is the guest's own words and changes no
+ * number, so it is carried in the one case purchases are dropped.
  *
  * The middle row is the reason this file exists. The old rule appended the
  * guest's rows to the active plan and let edited guest stats overwrite the
@@ -33,7 +37,7 @@
  */
 
 import { toast } from "sonner"
-import type { CalculatorData, PlanWithRows } from "../types"
+import type { CalculatorData, PlanWithRows, UserCampaignNote } from "../types"
 import { PLAN_CAP } from "../types/plan"
 import {
 	initialCalculatorDataFetch,
@@ -44,6 +48,7 @@ import {
 } from "./calculatorFetchCalls"
 import {
 	clearGuestPlanStash,
+	mergeCampaignNotes,
 	mergeStepUpSelections,
 	readGuestPlanStash,
 	statsAreDirty
@@ -53,6 +58,7 @@ import {
 	clearGuestPlan,
 	guestPlanToState,
 	readGuestPlan,
+	writeGuestPlan,
 	type GuestPlan
 } from "./guestPlanStore"
 import { planCreate, planDelete } from "./planFetchCalls"
@@ -92,7 +98,8 @@ function legacyStashAsPlan(): GuestPlan | null {
 		stats: stash.stats,
 		banners: stash.banners,
 		purchases: stash.purchases ?? [],
-		stepUpSelections: stash.stepUpSelections ?? []
+		stepUpSelections: stash.stepUpSelections ?? [],
+		campaignNotes: []
 	}
 }
 
@@ -112,11 +119,6 @@ export async function importGuestPlan(
 	const source = devicePlan ?? legacyStashAsPlan()
 	if (!source || source.importBlocked) return data
 
-	const forget = (): void => {
-		clearGuestPlan()
-		clearGuestPlanStash()
-	}
-
 	// Through guestPlanToState and back out: that is what drops a row whose
 	// banner or product has left the catalogue since it was stored. One id the
 	// server does not know would 400 the whole body.
@@ -125,7 +127,28 @@ export async function importGuestPlan(
 	const banners = toBannerPayload(state.banners)
 	const purchases = toPurchasePayload(state.purchases)
 	const selections = toStepUpSelectionPayload(state.stepUpSelections)
-	if (!stats && banners.length === 0 && purchases.length === 0 && selections.length === 0) {
+	const notes = state.campaignNotes
+
+	// Called once the server has everything it can take. An API from before
+	// campaign notes can't take those, so they stay on the device by themselves
+	// until a visit that finds one that can.
+	const forget = (): void => {
+		if (data.user_campaign_note_data === undefined) writeGuestPlan(null, [], [], [], notes)
+		else clearGuestPlan()
+		clearGuestPlanStash()
+	}
+	// The body's notes: `account` is the block being written to. null leaves
+	// them out of the save, which is all a guest without notes needs.
+	const withNotes = (account: UserCampaignNote[] | undefined): UserCampaignNote[] | null =>
+		account === undefined || notes.length === 0 ? null : mergeCampaignNotes(account, notes)
+
+	if (
+		!stats &&
+		banners.length === 0 &&
+		purchases.length === 0 &&
+		selections.length === 0 &&
+		withNotes(data.user_campaign_note_data) === null
+	) {
 		forget()
 		return data
 	}
@@ -159,13 +182,15 @@ export async function importGuestPlan(
 				[...toPurchasePayload(accountPurchases), ...purchases],
 				// Per step-up, not concatenated: two partial selections for one
 				// banner collide on the unique slot index and 400 the lot.
-				mergeStepUpSelections(accountSelections, selections)
+				mergeStepUpSelections(accountSelections, selections),
+				withNotes(data.user_campaign_note_data)
 			)
 		} else if (banners.length === 0) {
 			// Only facts on the device, and the account's facts win. The picks
-			// are the one thing still worth carrying: they change no number and
-			// only fill banners the account has none for.
-			if (selections.length === 0) {
+			// and notes are still worth carrying: they change no number and only
+			// fill banners and campaigns the account has none for.
+			const mergedNotes = withNotes(data.user_campaign_note_data)
+			if (selections.length === 0 && mergedNotes === null) {
 				forget()
 				return data
 			}
@@ -174,7 +199,8 @@ export async function importGuestPlan(
 				null,
 				null,
 				null,
-				mergeStepUpSelections(accountSelections, selections)
+				selections.length > 0 ? mergeStepUpSelections(accountSelections, selections) : null,
+				mergedNotes
 			)
 			successMessage = ""
 		} else if (accountPlans.length >= PLAN_CAP) {
@@ -187,11 +213,13 @@ export async function importGuestPlan(
 		} else {
 			const created = await planCreate(IMPORTED_PLAN_NAME)
 			if (created.ok) {
-				createdPlanId = ((await created.json()) as PlanWithRows).plan.id
+				const createdPlan = (await created.json()) as PlanWithRows
+				createdPlanId = createdPlan.plan.id
 				// Stats and purchases are OMITTED, not sent empty: the purchases
 				// in `data` are the ACTIVE plan's (which may read its own stats
 				// block), not this new plan's, so resending them here could
-				// write one block's purchases over another's.
+				// write one block's purchases over another's. The notes merge
+				// into the ones the new plan's own answer carries, never `data`'s.
 				response = await userCalculatorDataPatch(
 					createdPlanId,
 					null,
@@ -199,7 +227,8 @@ export async function importGuestPlan(
 					null,
 					selections.length > 0
 						? mergeStepUpSelections(accountSelections, selections)
-						: null
+						: null,
+					withNotes(createdPlan.user_campaign_note_data)
 				)
 				successMessage = `We added the plan from this device to your account. It is in your plans as "${IMPORTED_PLAN_NAME}".`
 			} else {

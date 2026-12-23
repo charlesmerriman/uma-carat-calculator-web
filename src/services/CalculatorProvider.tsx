@@ -21,6 +21,7 @@ import type {
 	DailyLegendRaceRelease,
 	LegendRaceEvent,
 	StoryEvent,
+	UserCampaignNote,
 	UserPlannedPurchase,
 	UserStepUpSelection,
 	IncomeLedgerRow,
@@ -133,6 +134,10 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const [storyEventData, setStoryEventData] = useState<StoryEvent[]>([])
 	const [optionalStoryEventData, setOptionalStoryEventData] = useState<StoryEvent[]>([])
 	const [userPlannedPurchaseData, setUserPlannedPurchaseData] = useState<UserPlannedPurchase[]>([])
+	// null until a payload brings the key, and again if one lacks it: an API that
+	// doesn't know about notes. A save then leaves them out. `[]` would mean
+	// "this player has none" and delete every note on the server.
+	const [userCampaignNoteData, setUserCampaignNoteData] = useState<UserCampaignNote[] | null>(null)
 	const [userStepUpSelectionData, setUserStepUpSelectionData] = useState<UserStepUpSelection[]>([])
 	const [organizedTimelineData, setOrganizedTimelineData] = useState<OrganizedTimelineData>([])
 	const [incomeLedger, setIncomeLedger] = useState<IncomeLedgerRow[]>([])
@@ -200,7 +205,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	// A collection exactly as it was sent then is left out of the next save (an
 	// absent key leaves it alone on the server): auto-save fires after every
 	// edit, an edit touches one collection, and the server was reading and
-	// comparing the other two for nothing.
+	// comparing the others for nothing.
 	//
 	// Why "alone": saves can overlap (a slow one is still on the wire when the
 	// next timer fires). If save A carried an edit that the user then undid,
@@ -224,18 +229,21 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		const collections = {
 			banners: prepareBannerData(),
 			purchases: preparePurchaseData(),
-			selections: prepareStepUpSelectionData()
+			selections: prepareStepUpSelectionData(),
+			notes: userCampaignNoteData
 		}
 		const sent: Record<string, string> = {
 			banners: JSON.stringify(collections.banners),
 			purchases: JSON.stringify(collections.purchases),
-			selections: JSON.stringify(collections.selections)
+			selections: JSON.stringify(collections.selections),
+			notes: JSON.stringify(collections.notes)
 		}
 		const alone = savesInFlightRef.current === 0
 		if (!alone) overlapsRef.current += 1
 		const overlapsAtStart = overlapsRef.current
 		const before = alone && lastSentRef.current.planId === activePlanId ? lastSentRef.current.payloads : {}
 		// null = leave the collection out of this save (userCalculatorDataPatch).
+		// `notes` may be null already, which means the same.
 		const changed = <T,>(key: keyof typeof collections, payload: T): T | null =>
 			before[key] === sent[key] ? null : payload
 		savesInFlightRef.current += 1
@@ -249,7 +257,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					userStatsData,
 					changed("banners", collections.banners),
 					changed("purchases", collections.purchases),
-					changed("selections", collections.selections)
+					changed("selections", collections.selections),
+					changed("notes", collections.notes)
 				)
 			lastSaveOkRef.current = response.ok
 			landed = response.ok
@@ -271,7 +280,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					: { planId: null, payloads: {} }
 		}
 	}, [activePlanId, userStatsData, prepareBannerData, preparePurchaseData,
-		prepareStepUpSelectionData])
+		prepareStepUpSelectionData, userCampaignNoteData])
 
 	const { timerIsGoing, startTimer, saveNow, cancelTimer, waitForSave } = useAutoSave({
 		saveFn: performSave,
@@ -402,6 +411,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 			// Defaulted for the same reason as the two above: an API predating
 			// step-up selections omits the key entirely.
 			setUserStepUpSelectionData(data.user_step_up_selection_data ?? [])
+			// NOT defaulted to [], unlike the rest: see the state's declaration.
+			setUserCampaignNoteData(data.user_campaign_note_data ?? null)
 			setIsLoading(false)
 		}
 
@@ -451,7 +462,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					user_stats_data: guestPlan.stats,
 					user_planned_banner_data: guestPlan.banners,
 					user_planned_purchase_data: guestPlan.purchases,
-					user_step_up_selection_data: guestPlan.stepUpSelections
+					user_step_up_selection_data: guestPlan.stepUpSelections,
+					user_campaign_note_data: guestPlan.campaignNotes
 				}
 			}
 
@@ -539,7 +551,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				userStatsData,
 				toBannerPayload(userPlannedBannerData),
 				toPurchasePayload(userPlannedPurchaseData),
-				toStepUpSelectionPayload(userStepUpSelectionData)
+				toStepUpSelectionPayload(userStepUpSelectionData),
+				userCampaignNoteData ?? []
 			)
 			// Said once, on the write that first fails: the calculator still
 			// works, it just will not be here after a reload.
@@ -556,7 +569,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// applyPlan and clear suppressAutoSaveRef. Every applyPlan changes the id;
 		// without it, a flag left set would swallow the user's next real edit.
 	}, [startTimer, userStatsData, userPlannedBannerData, userPlannedPurchaseData,
-		userStepUpSelectionData, activePlanId])
+		userStepUpSelectionData, userCampaignNoteData, activePlanId])
 
 	// The token changed under this tab: a sign-in or sign-out here or in
 	// another tab. If the mode this tab loaded in no longer matches, what is
@@ -593,6 +606,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				setUserPlannedBannerData(guestPlan.banners)
 				setUserPlannedPurchaseData(guestPlan.purchases)
 				setUserStepUpSelectionData(guestPlan.stepUpSelections)
+				setUserCampaignNoteData(guestPlan.campaignNotes)
 			}),
 		[]
 	)
@@ -609,6 +623,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		setUserPlannedBannerData([])
 		setUserPlannedPurchaseData([])
 		setUserStepUpSelectionData([])
+		setUserCampaignNoteData([])
 		setStagedBanners([])
 	}, [])
 
@@ -627,24 +642,24 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	}, [timerIsGoing, saveNow])
 
 	/**
-	 * Put another plan on screen: its id, its rows, its stats and its purchases
-	 * move together. The stats and purchases are the plan's own block's or the
-	 * account's, whichever the server sent; an API from before separate
+	 * Put another plan on screen: its id, its rows, its stats, its purchases and
+	 * its campaign notes move together. The last three are the plan's own block's
+	 * or the account's, whichever the server sent; an API from before separate
 	 * resources sends no stats, and one from before purchases followed the
 	 * profile sends no purchases. In either case what is on screen (the
 	 * account's) is kept.
+	 *
+	 * Notes are the exception. Kept, the plan just left's notes would go out with
+	 * the next save under the NEW plan's id and replace whatever its block holds.
+	 * With no answer they become null, which a save leaves out.
 	 */
-	const applyPlan = useCallback((
-		planId: number,
-		rows: UserPlannedBanner[],
-		stats?: UserStats,
-		purchases?: UserPlannedPurchase[]
-	): void => {
+	const applyPlan = useCallback((planId: number, data: PlanWithRows): void => {
 		suppressAutoSaveRef.current = true
 		setActivePlanId(planId)
-		setUserPlannedBannerData(rows)
-		if (stats) setUserStatsData(stats)
-		if (purchases) setUserPlannedPurchaseData(purchases)
+		setUserPlannedBannerData(data.user_planned_banner_data)
+		if (data.user_stats_data) setUserStatsData(data.user_stats_data)
+		if (data.user_planned_purchase_data) setUserPlannedPurchaseData(data.user_planned_purchase_data)
+		setUserCampaignNoteData(data.user_campaign_note_data ?? null)
 		// Staged rows were being composed for the plan just left; carrying them
 		// across would let "Add" drop them into a different plan.
 		setStagedBanners([])
@@ -690,12 +705,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					return false
 				}
 				const data = (await fetched.json()) as PlanWithRows
-				applyPlan(
-					planId,
-					data.user_planned_banner_data,
-					data.user_stats_data,
-					data.user_planned_purchase_data
-				)
+				applyPlan(planId, data)
 				return true
 			}),
 		[runPlanAction, activePlanId, flushPendingSave, applyPlan]
@@ -729,12 +739,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					toast.error("The plan was created, but we couldn't open it. Pick it from the list.")
 					return false
 				}
-				applyPlan(
-					data.plan.id,
-					data.user_planned_banner_data,
-					data.user_stats_data,
-					data.user_planned_purchase_data
-				)
+				applyPlan(data.plan.id, data)
 				toast.success(copyFromId === undefined ? "Plan created" : "Plan copied")
 				return true
 			}),
@@ -798,12 +803,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 						return true
 					}
 					const data = (await fetched.json()) as PlanWithRows
-					applyPlan(
-						landedOn,
-						data.user_planned_banner_data,
-						data.user_stats_data,
-						data.user_planned_purchase_data
-					)
+					applyPlan(landedOn, data)
 				}
 				toast.success("Plan deleted")
 				return true
@@ -839,12 +839,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 						return false
 					}
 					const data = (await fetched.json()) as PlanWithRows
-					applyPlan(
-						planId,
-						data.user_planned_banner_data,
-						data.user_stats_data,
-						data.user_planned_purchase_data
-					)
+					applyPlan(planId, data)
 				}
 				toast.success(
 					on
@@ -916,8 +911,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	 * (`includeStats`, off by default) and the owner shared them: the device
 	 * holds one set, so taking the owner's costs the guest their own, and the
 	 * owner sharing is not the guest asking. An account copy's seeded block
-	 * gets the owner's purchases the same way. Step-up picks stay:
-	 * they are the person's, keyed to the banner. Nothing writes storage here;
+	 * gets the owner's purchases the same way. Step-up picks and campaign notes
+	 * stay: they are the person's, and nobody's notes are ever sent with a copy. Nothing writes storage here;
 	 * the auto-save effect sees the new rows and writes them, the same single
 	 * path resetGuestPlan relies on. Asking before replacing a plan is the
 	 * landing card's job.
@@ -958,12 +953,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 						toast.error("The plan was copied, but we couldn't open it. Pick it from the list.")
 						return true
 					}
-					applyPlan(
-						data.plan.id,
-						data.user_planned_banner_data,
-						data.user_stats_data,
-						data.user_planned_purchase_data
-					)
+					applyPlan(data.plan.id, data)
 					toast.success("Plan copied")
 					return true
 				}
@@ -981,7 +971,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 						stats: copy.user_stats_data,
 						banners: copy.user_planned_banner_data,
 						purchases: copy.user_planned_purchase_data ?? [],
-						stepUpSelections: []
+						stepUpSelections: [],
+						campaignNotes: []
 					},
 					catalogue
 				)
@@ -1143,6 +1134,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		storyEventData: previewed?.storyEventData ?? storyEventData,
 		optionalStoryEventData,
 		userPlannedPurchaseData,
+		userCampaignNoteData,
 		userStepUpSelectionData,
 		championsMeetingData: previewed?.championsMeetingData ?? championsMeetingData,
 		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
@@ -1176,6 +1168,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		setUserPlannedBannerData,
 		setStagedBanners,
 		setUserPlannedPurchaseData,
+		setUserCampaignNoteData,
 		setUserStepUpSelectionData,
 		setUserStatsData
 	}

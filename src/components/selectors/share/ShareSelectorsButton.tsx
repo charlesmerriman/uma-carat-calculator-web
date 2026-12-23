@@ -11,8 +11,8 @@ import { SelectorsPicture } from "./SelectorsPicture"
  * "Share picture" on the Selectors page: the planned selectors and packs as a
  * picture (SelectorsPicture), through the same panel as the pull plan's.
  *
- * Both options start off, every time: who planned this and what it adds up to
- * are the player's to show.
+ * Every option starts off, every time: who planned this, what it adds up to and
+ * what they wrote on it are the player's to show.
  */
 export function ShareSelectorsButton({ plan, campaigns, umaBannerData, supportBannerData, planName }: {
 	plan: SelectorPlan
@@ -29,6 +29,11 @@ export function ShareSelectorsButton({ plan, campaigns, umaBannerData, supportBa
 	const avatar = account?.avatar_url ?? null
 	const [showName, setShowName] = useState(false)
 	const [showDollarTotals, setShowDollarTotals] = useState(false)
+	const [showNotes, setShowNotes] = useState(false)
+	const hasNotes = campaigns.some((entry) => entry.note !== "")
+	// Taken out here, not hidden in the picture, so its column heights are
+	// worked out from what is drawn.
+	const drawn = showNotes ? campaigns : campaigns.map((entry) => ({ ...entry, note: "" }))
 
 	return (
 		<SharePictureButton
@@ -36,7 +41,7 @@ export function ShareSelectorsButton({ plan, campaigns, umaBannerData, supportBa
 			blurb="A picture of your selectors and packs, to post anywhere."
 			shareTitle="My Uma Musume selectors and packs"
 			filename={(stamp) => shareFileName("uma-selectors", [showName ? name : null, planName], stamp)}
-			optionsKey={`${showName && !!name}|${showDollarTotals}`}
+			optionsKey={`${showName && !!name}|${showDollarTotals}|${showNotes}`}
 			options={
 				<>
 					{name && (
@@ -47,12 +52,17 @@ export function ShareSelectorsButton({ plan, campaigns, umaBannerData, supportBa
 					<ShareOption checked={showDollarTotals} onChange={setShowDollarTotals}>
 						Show dollar totals
 					</ShareOption>
+					{hasNotes && (
+						<ShareOption checked={showNotes} onChange={setShowNotes}>
+							Show my notes
+						</ShareOption>
+					)}
 				</>
 			}
 			picture={(now) => (
 				<SelectorsPicture
 					plan={plan}
-					campaigns={campaigns}
+					campaigns={drawn}
 					umaBannerData={umaBannerData}
 					supportBannerData={supportBannerData}
 					ownerName={showName ? name : null}

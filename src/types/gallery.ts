@@ -10,7 +10,7 @@
  */
 
 import type { PlannedBannerPayload } from "../services/calculatorFetchCalls"
-import type { UserStats } from "./user"
+import type { UserStats, UserStepUpSelection } from "./user"
 import type { PvpEventKind } from "../utils/pvpEvent"
 import type { MemberStyle, PvpTeamMember } from "./pvpTeam"
 import type { PortraitLayers } from "./portraitLayers"
@@ -296,6 +296,8 @@ export interface PlanPostRow extends GalleryRowBase {
 		lead: PlanLeadBanner[]
 		has_notes: boolean
 		has_income: boolean
+		/** Absent from an API older than posted selectors, which ignores the tick. */
+		has_purchases?: boolean
 	}
 	spending: PlanSpending | null
 	sweat: PlanSweat | null
@@ -308,6 +310,14 @@ export interface PlanPostRow extends GalleryRowBase {
 	stats: GalleryStats & { copies: number }
 }
 
+/** One planned purchase on a post: ids and a count, the rest read live from the catalogue. */
+export interface PostedPurchase {
+	product: number
+	quantity: number
+	target_uma: number | null
+	target_support: number | null
+}
+
 /** One Community plans post in full, fetched when its row is opened. */
 export interface PlanPost extends PlanPostRow {
 	/** "About this plan" (the gallery's `strategy` column), "" when there is none. */
@@ -317,6 +327,15 @@ export interface PlanPost extends PlanPostRow {
 	/** The share link's row shape; `note` only when the author posted notes. */
 	rows: PlannedBannerPayload[]
 	income: PostedIncome | null
+	/**
+	 * The author's selectors and packs, null when they weren't shared. The API
+	 * sends all three keys or, before posted selectors, none.
+	 */
+	purchases?: PostedPurchase[] | null
+	/** Only step-ups the author picked cards for; `is_target` is the guaranteed one. */
+	step_up_picks?: UserStepUpSelection[] | null
+	/** Only with the author's notes ticked too, and only for a campaign that shows. */
+	campaign_notes?: { anniversary_event: number; note: string }[] | null
 }
 
 // ── Community guides ─────────────────────────────────────────────────────
