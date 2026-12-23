@@ -7,6 +7,7 @@ import { BannerRow } from '../components/carat-calculator/BannerRow'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import type { BannerUma, UserPlannedBanner, UserStats } from '../types'
+import { ownedCopiesOf } from '../test/ownedCopies'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
@@ -246,6 +247,7 @@ describe('a banner row’s select on a touch screen', () => {
         constants={DEFAULT_CONSTANTS}
         setUserPlannedBannerData={setBanners}
         pullSources={{ tickets: true, paid: true }}
+        ownedCopies={ownedCopiesOf()}
         resources={EMPTY_BANNER_RESOURCES}
         initialBannerType="Uma"
       />,

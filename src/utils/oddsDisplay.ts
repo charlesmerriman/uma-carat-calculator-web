@@ -88,3 +88,28 @@ export function oddsTargetChoices(plannedBanner: UserPlannedBanner): OddsTarget[
 export function formatRate(rate: number): string {
 	return `${parseFloat((rate * 100).toFixed(2))}%`
 }
+
+/** "1 copy", "3 exchanges": a count with its noun. */
+const counted = (count: number, one: string, many: string): string =>
+	`${count} ${count === 1 ? one : many}`
+
+/**
+ * The strip's hover title: which free copies its percentages already count.
+ * Players asked whether the exchanges and crystals are in there, so all three
+ * kinds are always named, a zero included.
+ *
+ * `cards` is one card, or both on a two-card row, where each owned count has
+ * to say whose it is.
+ */
+export function oddsIncludes({ exchanges, duplicates, cards }: {
+	exchanges: number
+	/** Funded reserved copies: selectors and crystals the row can pay for. */
+	duplicates: number
+	cards: { name: string; owned: number }[]
+}): string {
+	const owned =
+		cards.length === 1
+			? `${counted(cards[0].owned, "copy", "copies")} you own`
+			: `copies you own (${cards.map((card) => `${card.name}: ${card.owned}`).join(", ")})`
+	return `Includes ${counted(exchanges, "exchange", "exchanges")}, ${counted(duplicates, "duplicate", "duplicates")} and ${owned}.`
+}

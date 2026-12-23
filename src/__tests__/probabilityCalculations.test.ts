@@ -294,11 +294,28 @@ describe('shiftDistribution', () => {
     expect(shifted[MAX_COPIES]).toBeCloseTo(100, 6)
   })
 
+  it('stays MLB for certain past five copies in hand', () => {
+    // Five owned and a duplicate on top: six, with nothing left to break.
+    expect(shiftDistribution(calculateCopyDistribution(100, RATE), 6)[MAX_COPIES]).toBeCloseTo(100, 6)
+  })
+
   it('clamps a negative or fractional reserve rather than producing holes', () => {
     const base = calculateCopyDistribution(100, RATE)
     expect(shiftDistribution(base, -3)).toBe(base)
     expect(shiftDistribution(base, 1.7)).toEqual(shiftDistribution(base, 1))
   })
+})
+
+describe('one card with copies already owned', () => {
+  // 350 made, 250 to go: three exchanges, the one from 200 still waiting. From
+  // the same brute-force model as the two-card cases below.
+  it.each([[0, 56.005157232], [1, 84.772491213], [2, 100]])(
+    '%i owned reaches MLB %f%% of the time',
+    (owned, mlb) => {
+      const odds = shiftDistribution(calculateCopyDistribution(250, RATE, 350), owned)
+      expect(odds[MAX_COPIES]).toBeCloseTo(mlb, 6)
+    },
+  )
 })
 
 // ── twoCardDistribution ───────────────────────────────────────────────────────
@@ -324,6 +341,47 @@ describe('twoCardDistribution', () => {
       odds.forEach((percent, copies) => expect(percent).toBeCloseTo(expected[copies], 6))
     },
   )
+
+  // The same model with copies already owned, each fixed to its own card, and
+  // pulls already made. Columns: made, pulls, rateA, rateB, ownedA, ownedB,
+  // reservedCopies, targetA, expected.
+  const ownedCases: [number, number, number, number, number, number, number, number, number[]][] = [
+    // One of A and two of B owned, 350 made, 250 to go: A's MLB chance is 84.8.
+    [350, 250, 0.0075, 0.0075, 1, 2, 0, 5, [0, 0, 4.351336463, 12.374803316, 18.174838034, 49.8715134]],
+    // A is past its target before pulling, and its spare copy never reaches B.
+    [0, 150, 0.0075, 0.0225, 2, 1, 0, 1, [0, 3.292417567, 11.367682135, 19.493685094, 22.136051615, 43.710163589]],
+    // B owning three does nothing for A.
+    [100, 200, 0.0075, 0.0075, 0, 3, 1, 5, [0, 0, 0, 2.821747898, 5.290777308, 10.955305571]],
+    [0, 150, 0.0075, 0.0075, 3, 0, 1, 5, [11.834525958, 23.558055743, 18.947868353, 9.17351351, 3.130725237, 1.027424506]],
+  ]
+
+  it.each(ownedCases)(
+    'matches the model with copies owned: %i made, %i pulls, rates %f / %f, %i of A, %i of B, %i reserved, target %i',
+    (priorPulls, pulls, rateA, rateB, ownedA, ownedB, reservedCopies, targetA, expected) => {
+      const odds = twoCardDistribution({
+        pulls, rateA, rateB, reservedCopies, targetA, priorPulls, ownedA, ownedB,
+      })
+      odds.forEach((percent, copies) => expect(percent).toBeCloseTo(expected[copies], 6))
+    },
+  )
+
+  it('adds up to the one-card strip with copies owned, whatever B has', () => {
+    for (const [made, pulls, reserved] of [[0, 150, 0], [350, 250, 0], [120, 280, 1]]) {
+      for (const ownedA of [0, 1, 2, MAX_COPIES]) {
+        for (const ownedB of [0, 2, MAX_COPIES]) {
+          for (const targetA of [1, 3, MAX_COPIES]) {
+            const joint = twoCardDistribution({
+              pulls, rateA: RATE, rateB: RATE, reservedCopies: reserved, targetA,
+              priorPulls: made, ownedA, ownedB,
+            })
+            const single = shiftDistribution(calculateCopyDistribution(pulls, RATE, made), reserved + ownedA)
+            const fromTarget = single.slice(targetA).reduce((sum, p) => sum + p, 0)
+            expect(joint.reduce((sum, p) => sum + p, 0)).toBeCloseTo(fromTarget, 9)
+          }
+        }
+      }
+    }
+  })
 
   it('adds up to the one-card strip from A’s target up', () => {
     // A gets the pot first, so its chance of reaching the target cannot depend
