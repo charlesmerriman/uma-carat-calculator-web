@@ -83,7 +83,7 @@ export interface RunShape {
 	points: boolean
 }
 export const CM_SHAPE: RunShape = { days: CM_RUN_DAYS, tickets: CM_RUN_TICKETS, rounds: true, places: 9, points: false }
-const LOH_SHAPE: RunShape = { days: 6, tickets: 5, rounds: false, places: 12, points: true }
+export const LOH_SHAPE: RunShape = { days: 6, tickets: 5, rounds: false, places: 12, points: true }
 
 export function runShape(event: Pick<RaceEvent, "event_type">): RunShape {
 	return event.event_type === "champions_meeting" ? CM_SHAPE : LOH_SHAPE
@@ -443,6 +443,27 @@ export function eventPoints(tally: PointsTally): number {
 /** "1,240": points read with a thousands comma. */
 export function formatPoints(points: number): string {
 	return points.toLocaleString("en-US")
+}
+
+/** Some tickets' points, or an en dash before any race has all three placed. */
+export function pointsText(tally: PointsTally): string {
+	return tally.scored ? formatPoints(tally.points) : "–"
+}
+
+/** "220 per ticket" over the tickets with points, or null before any. */
+export function perTicketText(points: PointsTally): string | null {
+	return points.tickets ? `${formatPoints(Math.round(points.points / points.tickets))} per ticket` : null
+}
+
+/** "41 a race": an uma's points over the races she has a place in. */
+export function perRaceText({ points, placed }: Pick<PlaceTally, "points" | "placed">): string {
+	return `${formatPoints(Math.round(points / placed))} a race`
+}
+
+/** A LoH's best ticket by points, or null before any race has all three placed. */
+export function bestTicketPoints(runs: PvpRun[]): number | null {
+	const scored = runsOf(runs, {}).map((run) => tallyPoints([run])).filter((tally) => tally.scored > 0)
+	return scored.length ? Math.max(...scored.map((tally) => tally.points)) : null
 }
 
 /** An uma's (and veteran's) places over the races she has one in. */

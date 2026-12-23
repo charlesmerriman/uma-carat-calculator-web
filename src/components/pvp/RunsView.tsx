@@ -82,6 +82,7 @@ import {
 	LOH_MAX_PLACEMENT,
 	RUN_RACES,
 	bestText,
+	bestTicketPoints,
 	dayLabel,
 	clearLineup,
 	isUnraced,
@@ -101,6 +102,9 @@ import {
 	placeOf,
 	placeTallies,
 	placesText,
+	perRaceText,
+	perTicketText,
+	pointsText,
 	racePoints,
 	beatenBy,
 	setLostTo,
@@ -124,7 +128,6 @@ import {
 	ticketState,
 	unloggedTickets,
 	unracedSlots,
-	type PointsTally,
 	type RunShape,
 	type Tally,
 	type TicketState,
@@ -426,9 +429,8 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 					<SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam={runs.length > 0} />
 					{/* A CM only, like the import: umadump's Champions replays are all it reads. */}
 					{shape.rounds && <UmadumpButton reader="cmRuns" />}
-					{/* A CM only for now: a League of Heroes is scored by points, which the picture doesn't draw yet.
-					    From the first race logged, a day's or the Finals'. */}
-					{shape.rounds && runs.some((run) => run.races.length > 0) && (
+					{/* From the first race logged, a ticket's or the Finals'. */}
+					{runs.some((run) => run.races.length > 0) && (
 						<ShareRunsButton event={event} runs={runs} umasById={shared.umasById} oshiIds={oshiIds} veterans={veterans} />
 					)}
 				</span>
@@ -867,7 +869,7 @@ function DayHeader({ event, day, today, runs, shape }: { event: RaceEvent; day: 
 		<CardHeader
 			eyebrow={`${shape.rounds ? `Round ${roundOfDay(day)}` : "League of Heroes"}${when}`}
 			title={dayLabel(day, shape)}
-			score={shape.points ? (points.scored ? formatPoints(points.points) : "–") : tally.raced ? `${tally.wins} of ${tally.raced}` : "–"}
+			score={shape.points ? pointsText(points) : tally.raced ? `${tally.wins} of ${tally.raced}` : "–"}
 			detail={
 				shape.points
 					? points.scored
@@ -1068,7 +1070,7 @@ function TicketRow({ title, eyebrow, run, choices, open, onOpen, shared, onWrite
 				<span className="min-w-10 text-right font-display text-xl font-bold text-gray-50 sm:min-w-12 sm:text-2xl">
 					{ticketPoints ? (
 						<>
-							{ticketPoints.scored ? formatPoints(ticketPoints.points) : "–"}
+							{pointsText(ticketPoints)}
 							{ticketPoints.scored > 0 && <span className="text-[13px] font-medium text-gray-400 sm:text-[15px]"> pts</span>}
 						</>
 					) : (
@@ -2339,13 +2341,8 @@ function RateBar({ tally, className, label }: { tally: Tally; className: string;
 
 /** A LoH's best ticket by points, or an en dash before any race has all three placed. */
 function bestPointsText(runs: PvpRun[]): string {
-	const scored = runsOf(runs, {}).map((run) => tallyPoints([run])).filter((tally) => tally.scored > 0)
-	return scored.length ? formatPoints(Math.max(...scored.map((tally) => tally.points))) : "–"
-}
-
-/** "220 per ticket" over the tickets with points, or null before any. */
-function perTicketText(points: PointsTally): string | null {
-	return points.tickets ? `${formatPoints(Math.round(points.points / points.tickets))} per ticket` : null
+	const best = bestTicketPoints(runs)
+	return best === null ? "–" : formatPoints(best)
 }
 
 /**
@@ -2529,7 +2526,7 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 											<span className="shrink-0">
 												{shape.points
 													? placed
-														? `${formatPoints(Math.round(placed.points / placed.placed))} a race`
+														? perRaceText(placed)
 														: "No places yet"
 													: `${tally.wins} of ${tally.raced} won`}
 											</span>
@@ -2589,7 +2586,7 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 								<div className="text-[11px] font-semibold text-gray-400">{shape.rounds ? `Day ${day}` : ticketRange(day, shape)}</div>
 								{shape.points ? (
 									<>
-										<div className={`font-display text-lg font-bold ${dayPoints.scored ? "text-gray-50" : "text-gray-400"}`}>{dayPoints.scored ? formatPoints(dayPoints.points) : "–"}</div>
+										<div className={`font-display text-lg font-bold ${dayPoints.scored ? "text-gray-50" : "text-gray-400"}`}>{pointsText(dayPoints)}</div>
 										<div className="text-[11px] text-gray-400">{dayPoints.scored ? "points" : tally.raced ? "No places yet" : "Not started"}</div>
 									</>
 								) : (
