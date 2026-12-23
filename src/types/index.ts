@@ -92,6 +92,7 @@ export type {
 	AnniversaryEventProduct,
 	AnniversaryEventPart,
 	AttachedAnniversaryEvent,
+	UserCampaignNote,
 	UserPlannedPurchase,
 	SavedPlannedPurchase,
 	LocalPlannedPurchase

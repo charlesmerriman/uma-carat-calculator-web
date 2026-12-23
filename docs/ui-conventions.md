@@ -3385,6 +3385,9 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   ticket column with its strip of card tiles, and the per-campaign / cumulative footer.
   Below `lg` a card starts folded to one line (name, dates, totals), except the first one and
   a deep link's; what the reader opened or hid is remembered per campaign until a reload.
+  The player's note on the campaign is its last line above the footer, always in full, with
+  the button that edits it in the footer. The field is the planner's `BannerNoteEditor`. A
+  folded card shows only a mark. → `state-and-guest-mode.md` ("Auto-save") for how it is saved.
 - **`share/`** — "Share picture", at the right end of the title row, hidden while nothing is
   planned. See "Share picture" below.
 - **`SelectorTargetPicker.tsx`** — the single-card picker for a selector ticket,
@@ -4380,10 +4383,13 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   when there is only one campaign. Every total is `useSelectorPlanner`'s, and a pick is
   judged by the selector's own cutoff as the page's tile does, so the two can't disagree. "Show
   my name" and "Show dollar totals" are both off by default; the second is the campaigns' and
-  the plan's totals only, since a price tag is the ticket's name. The file carries the plan's name
+  the plan's totals only, since a price tag is the ticket's name. "Show my notes", off too and there
+  only when a campaign in the picture has one, adds each campaign's note under its card; a
+  campaign with a note and nothing planned stays out. The file carries the plan's name
   only when the purchases are that plan's own (separate resources). A campaign's card is
   anything from a line of packs to a row of art, so two columns start by HEIGHT, not by count
-  (`selectorsPictureLayout.ts`): change a tile's size and its figures there change too.
+  (`selectorsPictureLayout.ts`): change a tile's size and its figures there change too. A note's
+  height is estimated from its letters and its own line breaks.
 
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads

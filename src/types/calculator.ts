@@ -25,7 +25,7 @@ import type {
 } from "./ranks"
 import type { UserStats, UserPlannedBanner, UserStepUpSelection } from "./user"
 import type { ChampionsMeeting, LeagueOfHeroes, RaceEvent } from "./events"
-import type { AnniversaryEvent, UserPlannedPurchase } from "./anniversary"
+import type { AnniversaryEvent, UserCampaignNote, UserPlannedPurchase } from "./anniversary"
 import type { Scenario } from "./scenario"
 import type { DailyLegendRaceRelease } from "./dailyLegendRace"
 import type { LegendRaceEvent } from "./legendRaceEvent"
@@ -94,6 +94,12 @@ export interface CalculatorData {
 	optional_story_event_data?: StoryEvent[]
 	/** User-scoped; `[]` for guests, same as user_planned_banner_data. */
 	user_planned_purchase_data: UserPlannedPurchase[]
+	/**
+	 * User-scoped, following the same stats block as the purchases; `[]` for
+	 * guests. Absent on an API from before campaign notes, which must never be
+	 * read as "no notes": see `userCampaignNoteData`.
+	 */
+	user_campaign_note_data?: UserCampaignNote[]
 	/** User-scoped. The ten cards picked at each step-up; `[]` for guests. */
 	user_step_up_selection_data: UserStepUpSelection[]
 	/**
@@ -179,6 +185,13 @@ export interface CalculatorContextType {
 	/** The Timeline filter's extra events (optional_story_event_data). Optional so a test's context can leave it out. */
 	optionalStoryEventData?: StoryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]
+	/**
+	 * Every note the open plan's stats block holds, ENDED CAMPAIGNS INCLUDED: a
+	 * save sends this whole list and the server deletes the note of any campaign
+	 * left out, so never narrow it to the campaigns on screen. Null when the API
+	 * doesn't know about notes; nothing is then offered or sent.
+	 */
+	userCampaignNoteData: UserCampaignNote[] | null
 	userStepUpSelectionData: UserStepUpSelection[]
 	/**
 	 * The ledger the projection reads: every row, minus the race events the
@@ -271,6 +284,7 @@ export interface CalculatorContextType {
 	setUserPlannedBannerData: Dispatch<SetStateAction<UserPlannedBanner[]>>
 	setStagedBanners: Dispatch<SetStateAction<UserPlannedBanner[]>>
 	setUserPlannedPurchaseData: Dispatch<SetStateAction<UserPlannedPurchase[]>>
+	setUserCampaignNoteData: Dispatch<SetStateAction<UserCampaignNote[] | null>>
 	setUserStepUpSelectionData: Dispatch<SetStateAction<UserStepUpSelection[]>>
 	setUserStatsData: Dispatch<SetStateAction<UserStats | null>>
 }

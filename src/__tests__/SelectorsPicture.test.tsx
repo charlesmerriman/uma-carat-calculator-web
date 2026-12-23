@@ -6,7 +6,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AnniversaryEvent, AnniversaryEventProduct, BannerStepUp, BannerSupport, BannerUma, UserPlannedPurchase, UserStats, UserStepUpSelection } from '../types'
+import type { AnniversaryEvent, AnniversaryEventProduct, BannerStepUp, BannerSupport, BannerUma, UserCampaignNote, UserPlannedPurchase, UserStats, UserStepUpSelection } from '../types'
 import { MAX_COLUMN_HEIGHT, pictureColumns, type PictureCampaign } from '../components/selectors/share/selectorsPictureLayout'
 import { downloadImage } from '../utils/shareImage'
 
@@ -30,6 +30,8 @@ let purchases: UserPlannedPurchase[] = []
 let webstore = false
 let stepUps: BannerStepUp[] = []
 let selections: UserStepUpSelection[] = []
+let notes: UserCampaignNote[] | null = null
+const setNotes = vi.fn()
 let plans: { id: number; name: string; income_profile_id: number | null }[] = []
 
 const UMAS = [{ id: 1, name: 'Oguri Cap', umas: [{ id: 104, name: 'Oguri Cap', rarity: 3, is_limited: false, image: 'o.png', portrait: 'o.png', first_jp_date: '2022-01-01' }] }] as unknown as BannerUma[]
@@ -51,6 +53,8 @@ vi.mock('../services/CalculatorContext', () => ({
     anniversaryEventData: campaigns,
     userPlannedPurchaseData: purchases,
     setUserPlannedPurchaseData: vi.fn(),
+    userCampaignNoteData: notes,
+    setUserCampaignNoteData: setNotes,
     setUserStatsData: vi.fn(),
     umaBannerData: UMAS,
     supportBannerData: CARDS,
@@ -101,6 +105,7 @@ beforeEach(() => {
   webstore = false
   stepUps = []
   selections = []
+  notes = []
   plans = []
   displayName = ''
 })
@@ -168,6 +173,26 @@ describe('SelectorsPicture', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
   })
 
+  it('shows notes only when asked to, and never a campaign that has only a note', async () => {
+    notes = [{ anniversary_event: 1, note: 'Both SSRs' }, { anniversary_event: 3, note: 'Skip this one' }]
+    const picture = within(await openPicture())
+    const box = screen.getByRole('checkbox', { name: 'Show my notes' })
+    expect(box).not.toBeChecked()
+    expect(picture.queryByText('Both SSRs')).toBeNull()
+
+    fireEvent.click(box)
+    expect(picture.getByText('Both SSRs')).toBeInTheDocument()
+    expect(picture.queryByText('Third Fest')).toBeNull()
+    expect(picture.queryByText('Skip this one')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
+  })
+
+  it('offers no notes box when nothing it draws has one', async () => {
+    notes = [{ anniversary_event: 3, note: 'Skip this one' }]
+    await openPicture()
+    expect(screen.queryByRole('checkbox', { name: 'Show my notes' })).toBeNull()
+  })
+
   it("says Not picked yet for a pick the selector's cutoff doesn't cover, as the page does", async () => {
     purchases = [buy(4, 1, { support: 8 })]
     const picture = within(await openPicture())
@@ -218,6 +243,49 @@ describe('the Share picture button on the Selectors page', () => {
   }
 })
 
+describe("a campaign's note", () => {
+  const page = () => render(<MemoryRouter><Selectors /></MemoryRouter>)
+  /** What the last edit made of a list. */
+  const edited = (previous: UserCampaignNote[] | null) => setNotes.mock.lastCall![0](previous)
+
+  it('is written in the banner note\'s field and leaves every other note alone', () => {
+    // Campaign 99 has ended, so the page draws no card for it.
+    const loaded = [{ anniversary_event: 99, note: 'over' }, { anniversary_event: 1, note: 'Both SSRs' }]
+    notes = loaded
+    page()
+    expect(screen.getByText('Both SSRs')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit note' }))
+    const field = screen.getByLabelText('Note for First Fest')
+    expect(field).toHaveFocus()
+    expect(field).toHaveAttribute('maxlength', '1000')
+    fireEvent.change(field, { target: { value: ' Only the uma ' } })
+    expect(setNotes).not.toHaveBeenCalled()
+    fireEvent.blur(field)
+    expect(edited(loaded)).toEqual([loaded[0], { anniversary_event: 1, note: 'Only the uma' }])
+
+    // Emptied, the campaign has no row at all.
+    fireEvent.change(field, { target: { value: '' } })
+    fireEvent.blur(field)
+    expect(edited(loaded)).toEqual([loaded[0]])
+  })
+
+  it('is marked on a folded card', () => {
+    notes = [{ anniversary_event: 2, note: 'Free one' }]
+    page()
+    // Every card but the first starts folded in a window this narrow.
+    expect(screen.getByRole('button', { name: /Second Fest.*Has a note/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getAllByRole('img', { name: 'Has a note' })).toHaveLength(1)
+  })
+
+  it("isn't offered when the API can't keep one", () => {
+    notes = null
+    page()
+    expect(screen.getByText('First Fest')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /note$/ })).toBeNull()
+  })
+})
+
 describe('pictureColumns', () => {
   const planned = (id: number, types: AnniversaryEventProduct['product_type'][]) => ({
     campaign: { event: { id }, paidCarats: 1500, lines: types.map((product_type) => ({ product: { product_type }, quantity: 1 })) }, stepUps: [],
@@ -230,6 +298,18 @@ describe('pictureColumns', () => {
     const fits = Math.floor(MAX_COLUMN_HEIGHT / FULL)
     expect(pictureColumns(full(fits))).toHaveLength(1)
     expect(pictureColumns(full(fits + 1))).toHaveLength(2)
+  })
+
+  it('counts a note, its own line breaks included', () => {
+    const plan = full(Math.floor(MAX_COLUMN_HEIGHT / FULL))
+    const noted = (note: string) => [{ ...plan[0], note }, ...plan.slice(1)]
+    expect(pictureColumns(noted('short'))).toHaveLength(1)
+    expect(pictureColumns(noted('word '.repeat(200)))).toHaveLength(2)
+    expect(pictureColumns(noted('a\n'.repeat(20)))).toHaveLength(2)
+  })
+
+  it('never leaves the second column empty', () => {
+    expect(pictureColumns([{ ...full(1)[0], note: 'a\n'.repeat(400) }])).toHaveLength(1)
   })
 
   it('splits by height, not by count, and keeps the order', () => {

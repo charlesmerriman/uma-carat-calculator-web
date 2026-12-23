@@ -4,6 +4,7 @@ import {
 	stashGuestPlan,
 	readGuestPlanStash,
 	clearGuestPlanStash,
+	mergeCampaignNotes,
 	mergeStepUpSelections,
 } from '../services/guestMigration'
 import { toBannerPayload } from '../services/calculatorFetchCalls'
@@ -244,5 +245,17 @@ describe('mergeStepUpSelections', () => {
 	it('takes everything from the guest when the account has none', () => {
 		const guest = [pick(7, 1), pick(7, 2)]
 		expect(mergeStepUpSelections([], guest)).toEqual(guest)
+	})
+})
+
+describe('mergeCampaignNotes', () => {
+	const note = (campaign: number, text: string) => ({ anniversary_event: campaign, note: text })
+
+	it("keeps every note the account has and fills in the guest's for the rest", () => {
+		expect(mergeCampaignNotes([note(1, 'account'), note(2, 'account')], [note(2, 'guest'), note(3, 'guest')])).toEqual([
+			note(1, 'account'),
+			note(2, 'account'),
+			note(3, 'guest'),
+		])
 	})
 })
