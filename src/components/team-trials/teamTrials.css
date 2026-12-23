@@ -798,7 +798,8 @@ label.g-btn, label.g-link { cursor: pointer; }
    soft shadow: WebKit draws a blurred shadow as a hard grey band when the picture is made.
    It is inside .tt-game, so on a dark theme it is drawn in the night palette like the page. */
 .g-pic { --s: 5.5rem; border-radius: 14px; background: var(--tt-surface, linear-gradient(180deg, #fff, #f6f4fc)); box-shadow: 0 0 0 2px var(--lav-line); overflow: hidden; }
-.g-pic__stage { height: 17.25rem; }
+/* Tall enough that the Aces' ears end below the Team Rank emblem's ribbon. */
+.g-pic__stage { height: 19.5rem; }
 /* Without Team Rank nothing stands above the Aces, so the room is only as tall as they are. */
 .g-pic__stage[data-bare] { height: 13.5rem; }
 .g-pic__stage .g-emblem { width: 7.6rem; }
@@ -806,12 +807,27 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pic__stage .g-rank__next .g-gauge { display: none; }
 .g-pic__stage .g-aces { left: 0.75rem; right: 0.75rem; gap: 0.45rem; }
 .g-pic__stage .g-aces li > span { bottom: -1.3rem; width: 118%; }
+/* An Ace with layered art (FramedUma's two layers) stands with her ears whole, where the portrait's
+   top edge cuts them flat. The box is the foreground's 392 x 420 canvas, and the base is its 360
+   square inside it, 60 down and 16 in. A layered base is drawn about a tenth larger than the
+   portrait, so at about the portrait's width her face stays the size it was; 114% is the widest
+   that keeps the first and last Ace's canvas inside the stage.
+   The side fade is the portrait's, on the whole Ace, but it starts below the ears: an ear or a hat
+   can reach the canvas's very edge, and fading it would cut what this is here to show. */
+.g-pic__stage .g-aces li > span[data-layers] {
+	bottom: -0.8rem; width: 114%; aspect-ratio: 392 / 420;
+	-webkit-mask-image: linear-gradient(to right, transparent 5%, #000 18%, #000 82%, transparent 95%), linear-gradient(to bottom, #000 26%, transparent 42%);
+	mask-image: linear-gradient(to right, transparent 5%, #000 18%, #000 82%, transparent 95%), linear-gradient(to bottom, #000 26%, transparent 42%);
+	filter: drop-shadow(0 6px 5px rgba(90, 55, 10, 0.3));
+}
+.g-pic__stage .g-aces [data-layers] img { position: absolute; inset: 0; -webkit-mask-image: none; mask-image: none; filter: none; }
+.g-pic__stage .g-aces [data-layers] img:first-child { left: 4.0816%; top: 14.2857%; width: 91.8367%; height: 85.7143%; }
 /* A drawn picture is one frame: the Aces must already be standing in it. */
 .g-pic__stage .g-aces img { animation: none; }
 .g-pic__board { margin-top: -1.2rem; padding: 0 0.75rem 0.75rem; gap: 0.45rem; }
 .g-pic__board .g-col__tab { height: 2.3rem; } .g-pic__board .g-col__tab h2 { font-size: 1.25rem; }
 .g-pic__board .g-slot { padding: 0.85rem 0.2rem 0.35rem; }
-.g-pic__board .g-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.4em; margin-top: 0.25rem; white-space: normal; text-align: center; font-size: 0.8rem; line-height: 1.2; }
+.g-pic__board .g-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.4em; margin: 0.25rem -0.2rem 0; white-space: normal; text-align: center; font-size: 0.85rem; line-height: 1.2; }
 .g-pic__board .g-col__body ol li + li::before { border-width: 0.36rem; border-top-width: 0.42rem; }
 /* The figures from the stored matches (utils/teamTrialsShare.ts; notes/team-trials-plan-3.md, T6). Under
    each name her average in the race, and her match count under that only when it differs from the count
@@ -823,7 +839,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pic__fig { display: flex; flex-direction: column; align-items: center; min-height: 1.5rem; margin-top: 0.2rem; line-height: 1.1; white-space: nowrap; }
 .g-pic__board[data-each] .g-pic__fig { min-height: 2.45rem; }
 .g-pic__fig b { font-size: 1.25rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
-.g-pic__fig small { margin-top: 0.1rem; font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
+.g-pic__fig small { margin-top: 0.1rem; font-size: 0.85rem; font-weight: 800; color: var(--ink-2); }
 .g-pic__foot { display: flex; align-items: center; justify-content: center; min-height: 2.7rem; padding: 0.35rem 0.5rem; background: var(--cream); border-top: 2px dotted var(--tt-hairline, #e9d3a0); }
 .g-pic__foot b { position: relative; padding-top: 0.2rem; font-size: 1.4rem; font-weight: 1000; line-height: 1.1; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-pic__foot b::before { content: ""; position: absolute; left: -0.1em; right: -0.1em; top: 0; border-top: 2px solid var(--num); border-radius: 2px; }
@@ -836,12 +852,15 @@ label.g-btn, label.g-link { cursor: pointer; }
    picture draws is pinned back here to the picture's own value. The doubled class outranks those rules
    wherever they sit in the file; a new narrow-screen rule on one of these pieces needs its line here. */
 .tt-game.g-pic { --s: 5.5rem; }
-.g-pic.g-pic .g-pic__stage { height: 17.25rem; }
+.g-pic.g-pic .g-pic__stage { height: 19.5rem; }
 .g-pic.g-pic .g-pic__stage[data-bare] { height: 13.5rem; }
 .g-pic.g-pic .g-ranks { top: 0.6rem; gap: 1.1rem; }
+/* The picture is mounted inside the page's own stage, whose narrow rule for the match count box
+   (.g-stage:has(.g-window) .g-ranks) reached in and dropped the emblem onto the Aces' ears. */
+.g-pic.g-pic .g-pic__stage .g-ranks { margin-top: 0; }
 .g-pic.g-pic .g-rank__fig { align-self: auto; margin-top: 0; }
 .g-pic.g-pic .g-emblem { width: 7.6rem; margin: -0.6rem 0; }
-.g-pic.g-pic .g-rank__next { gap: 0.45rem; padding: 0.15rem 0.6rem; font-size: 0.74rem; }
+.g-pic.g-pic .g-rank__next { gap: 0.45rem; padding: 0.15rem 0.6rem; font-size: 0.85rem; }
 .g-pic.g-pic .g-pic__board { gap: 0.45rem; margin-top: -1.2rem; padding: 0 0.75rem 0.75rem; }
 .g-pic.g-pic .g-col__tab { height: 2.3rem; padding: 0 0.6rem; border-radius: 12px 12px 0 0; }
 .g-pic.g-pic .g-col__tab h2 { font-size: 1.25rem; text-shadow: 0 2px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1.5px 0 0 var(--green-edge), -1.5px 0 0 var(--green-edge); }

@@ -4425,6 +4425,9 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   stage with the five Aces, then five columns of the board's `RoundPortrait`s). The card
   wears the game's root class itself, because the picture is mounted outside the page's
   root, so it follows the palette: the night look on a dark theme (owner, 2026-12-18).
+  Its Aces stand in their layered art, ears whole (`[data-layers]`; an uma without it keeps
+  her portrait), and its stage is tall enough that the ears end below the Team Rank emblem. The
+  page's own stage still draws the portrait.
   Either lineup can be posted from either board (owner, 2026-12-15): the panel opens
   on the one on the board and offers the other as a pair of radios (`ShareChoice`, in
   `SharePictureButton.tsx`), each drawn with its own Team Rank. A picture is one lineup
