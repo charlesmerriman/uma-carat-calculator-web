@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
-import type { BannerUma, UserPlannedBanner } from '../types'
+import type { BannerUma, UserPlannedBanner, UserStats } from '../types'
 import { ownedCopiesOf } from '../test/ownedCopies'
 
 /**
@@ -49,7 +49,7 @@ const liveBanner: BannerUma = {
   free_pulls: 120,
 }
 
-function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, openPanel = true) {
+function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, openPanel = true, stats: Partial<UserStats> = {}) {
   const planned = {
     tempId: 1,
     number_of_pulls: 0,
@@ -70,7 +70,7 @@ function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, ope
         clubRankData={[]}
         teamTrialsRankData={[]}
         championsMeetingRankData={[]}
-        userStatsData={DEFAULT_GUEST_STATS}
+        userStatsData={{ ...DEFAULT_GUEST_STATS, ...stats }}
         umaBannerData={[umaBanner]}
         supportBannerData={[]}
         userStepUpSelectionData={[]}
@@ -91,7 +91,7 @@ function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, ope
   if (openPanel && toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
   const lastRow = (): UserPlannedBanner =>
     setUserPlannedBannerData.mock.calls.at(-1)?.[0][0]
-  return { lastRow }
+  return { lastRow, changes: setUserPlannedBannerData }
 }
 
 describe('the note panel after a page change', () => {
@@ -137,10 +137,145 @@ describe('row options panel', () => {
     expect(lastRow().number_of_pulls).toBe(200)
   })
 
-  it('offers "Already pulled" only on a live banner, or one that holds a value', () => {
+  it('offers "Pulled so far" only on a live banner, or one that holds a value', () => {
     renderRow()
     // The fixture banner starts in 2099: not live yet.
-    expect(screen.queryByRole('spinbutton', { name: /already made/ })).toBeNull()
+    expect(screen.queryByRole('spinbutton', { name: 'Pulled so far on this banner' })).toBeNull()
+    cleanup()
+    renderRow({ pulls_already_made: 20 })
+    expect(screen.getAllByRole('spinbutton', { name: 'Pulled so far on this banner' })[0]).toHaveValue('20')
+  })
+})
+
+describe('pulled so far', () => {
+  const soFar = () => screen.getAllByRole('spinbutton', { name: 'Pulled so far on this banner' })[0]
+  const pulls = () => screen.getAllByRole('spinbutton', { name: 'Number of pulls' })[0]
+  const type = (value: string) => fireEvent.change(soFar(), { target: { value } })
+  /** 350 of 600 made. */
+  const halfway = { banner_uma: liveBanner, pulls_already_made: 350, number_of_pulls: 250 }
+  const counts = (row: UserPlannedBanner) => [row.pulls_already_made, row.number_of_pulls]
+
+  it('moves # Pulls the other way on every key, and the total comes out right', () => {
+    const { lastRow, changes } = renderRow(halfway)
+    fireEvent.focus(soFar())
+    for (const [typed, row] of [
+      ['3', [3, 597]],
+      ['38', [38, 562]],
+      ['3800', [3800, 0]], // a slip past the total
+      ['380', [380, 220]],
+    ] as const) {
+      type(typed)
+      expect(counts(lastRow())).toEqual(row)
+    }
+    // One update a key: nothing ever sees one number without the other.
+    expect(changes).toHaveBeenCalledTimes(4)
+    expect(pulls()).toHaveValue('220')
+  })
+
+  it('keeps the total through an emptied box and the arrow keys', () => {
+    const { lastRow } = renderRow(halfway)
+    fireEvent.focus(soFar())
+    type('')
+    expect(counts(lastRow())).toEqual([0, 600])
+    type('599')
+    fireEvent.keyDown(soFar(), { key: 'ArrowUp' })
+    fireEvent.keyDown(soFar(), { key: 'ArrowUp' })
+    expect(counts(lastRow())).toEqual([601, 0])
+    fireEvent.keyDown(soFar(), { key: 'ArrowDown', shiftKey: true })
+    expect(counts(lastRow())).toEqual([591, 9])
+  })
+
+  it('grows the total past the plan, and keeps the new one next time', () => {
+    const { lastRow } = renderRow(halfway)
+    fireEvent.focus(soFar())
+    type('650')
+    expect(counts(lastRow())).toEqual([650, 0])
+    fireEvent.blur(soFar())
+    fireEvent.focus(soFar())
+    type('640')
+    expect(counts(lastRow())).toEqual([640, 10])
+  })
+
+  it('stands still while # Pulls itself changes, and keeps the total that makes', () => {
+    const { lastRow } = renderRow(halfway)
+    fireEvent.change(pulls(), { target: { value: '450' } })
+    expect(counts(lastRow())).toEqual([350, 450])
+    fireEvent.focus(soFar())
+    type('400')
+    expect(counts(lastRow())).toEqual([400, 400])
+  })
+})
+
+describe('update to today', () => {
+  const button = () => screen.queryAllByRole('button', { name: 'Update to today' })[0]
+  // The plan's banner, on day eight an hour before the reset: 50 of the 120
+  // free pulls and 18 of the 25 daily ones are left.
+  const dated: BannerUma = {
+    ...umaBanner,
+    free_pulls: 120,
+    banner_timeline: { ...timeline, start_date: '2026-12-01T22:00:00Z', end_date: '2026-12-25T21:59:59Z' },
+  }
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-08T14:00:00Z') })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('fills both numbers in one change, only when pressed', () => {
+    const { lastRow, changes } = renderRow({ banner_uma: dated, free_pulls_left: 80, number_of_pulls: 250 })
+    expect(changes).not.toHaveBeenCalled()
+    fireEvent.click(button())
+    expect(changes).toHaveBeenCalledTimes(1)
+    expect(lastRow()).toMatchObject({ free_pulls_left: 50, daily_pulls_to_use: 18, number_of_pulls: 250 })
+  })
+
+  it('counts from the moment it is pressed, not from when the row was drawn', () => {
+    const { lastRow } = renderRow({ banner_uma: dated })
+    vi.setSystemTime(new Date('2026-12-08T17:00:00Z'))
+    fireEvent.click(button())
+    expect(lastRow()).toMatchObject({ free_pulls_left: 40, daily_pulls_to_use: 17 })
+  })
+
+  it('lowers a daily limit of your own but never raises it', () => {
+    const higher = renderRow({ banner_uma: dated, daily_pulls_to_use: 20 })
+    fireEvent.click(button())
+    expect(higher.lastRow().daily_pulls_to_use).toBe(18)
+    cleanup()
+    const lower = renderRow({ banner_uma: dated, daily_pulls_to_use: 5 })
+    fireEvent.click(button())
+    expect(lower.lastRow().daily_pulls_to_use).toBe(5)
+  })
+
+  it('only sets the daily number on a banner with no free pulls', () => {
+    const { lastRow } = renderRow({ banner_uma: { ...dated, free_pulls: 0 } })
+    fireEvent.click(button())
+    expect(lastRow().daily_pulls_to_use).toBe(18)
+    expect(lastRow().free_pulls_left).toBeUndefined()
+  })
+
+  it('never switches daily paid pulls on for a row that uses none', () => {
+    const off = { discounted_paid_pulls: false }
+    const { lastRow } = renderRow({ banner_uma: dated }, 0, true, off)
+    fireEvent.click(button())
+    expect(lastRow().free_pulls_left).toBe(50)
+    expect(lastRow().daily_pulls_to_use).toBeUndefined()
+    cleanup()
+    // Nothing left to set, so no button.
+    renderRow({ banner_uma: { ...dated, free_pulls: 0 } }, 0, true, off)
+    expect(button()).toBeUndefined()
+    cleanup()
+    renderRow({ banner_uma: { ...dated, free_pulls: 0 }, paid_carat_use: 'none' })
+    expect(button()).toBeUndefined()
+  })
+
+  it('is not offered before the banner starts, or once it has ended', () => {
+    renderRow({ banner_uma: { ...dated, banner_timeline: timeline }, free_pulls_left: 50 })
+    expect(button()).toBeUndefined()
+    cleanup()
+    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'))
+    renderRow({ banner_uma: dated, free_pulls_left: 50 })
+    expect(button()).toBeUndefined()
   })
 })
 

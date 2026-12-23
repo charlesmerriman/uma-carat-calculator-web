@@ -1,4 +1,5 @@
-import { NotebookPen, Percent, RotateCcw, SlidersHorizontal } from "lucide-react"
+import { useRef } from "react"
+import { CalendarCheck, NotebookPen, Percent, RotateCcw, SlidersHorizontal } from "lucide-react"
 import type { ReactNode } from "react"
 import { NumberField, OptionalNumberField } from "../NumberField"
 import { ToggleSwitch } from "../ToggleSwitch"
@@ -9,6 +10,7 @@ import {
 	rowDailyPullLimit,
 	rowFreePullsLeft,
 	rowTicketLimit,
+	withPulledSoFar,
 } from "../../utils/rowOptions"
 
 /**
@@ -33,6 +35,7 @@ export interface PullShortcut {
 export type RowOptionsChange = Partial<
 	Pick<
 		UserPlannedBanner,
+		| "number_of_pulls"
 		| "tickets_to_use"
 		| "paid_carat_use"
 		| "pulls_already_made"
@@ -57,11 +60,16 @@ interface RowOptionsPanelProps {
 	/** Daily paid pulls the row may use right now, as the automatic figure to show. */
 	dailyPullsAllowed: number
 	/**
-	 * Whether the banner is running today. "Already pulled" and "Free pulls
+	 * Whether the banner is running today. "Pulled so far" and "Free pulls
 	 * left" are offered only then (or while one still holds a value, so it can
 	 * be cleared).
 	 */
 	isLive: boolean
+	/**
+	 * Sets "Free pulls left" and "Daily paid pulls" to what remains from now.
+	 * Absent when the row has neither to set, which draws no button.
+	 */
+	onUpdateToToday?: () => void
 	pullShortcuts: PullShortcut[]
 	onChange: (change: RowOptionsChange) => void
 	onSetPulls: (pulls: number) => void
@@ -97,6 +105,7 @@ export const RowOptionsPanel = ({
 	dailyPullDays,
 	dailyPullsAllowed,
 	isLive,
+	onUpdateToToday,
 	pullShortcuts,
 	onChange,
 	onSetPulls,
@@ -181,15 +190,14 @@ export const RowOptionsPanel = ({
 		</label>
 	)
 
-	const alreadyField = !isStepUp && (isLive || alreadyMade > 0) && (
+	const pulledSoFarField = !isStepUp && (isLive || alreadyMade > 0) && (
 		<div className="flex flex-col gap-1">
-			<span className={LABEL}>Already pulled</span>
-			<NumberField
-				value={alreadyMade}
-				onChange={(value) => onChange({ pulls_already_made: value })}
-				className={countBox}
-				ariaLabel="Pulls you have already made on this banner"
-				title="Pulls you've already made here. They count toward the 200-pull exchange and cost nothing more. If you've used an exchange, leave out its 200 pulls."
+			<span className={LABEL}>Pulled so far</span>
+			<PulledSoFarInput
+				made={alreadyMade}
+				planned={plannedBanner.number_of_pulls}
+				boxClass={countBox}
+				onChange={onChange}
 			/>
 		</div>
 	)
@@ -226,6 +234,20 @@ export const RowOptionsPanel = ({
 			disabled={paidUse === "none"}
 			onChange={(value) => onChange({ daily_pulls_to_use: value })}
 		/>
+	)
+
+	const updateButton = onUpdateToToday && (
+		<button
+			type="button"
+			onClick={onUpdateToToday}
+			title="Set what's left on this banner, with today's counted as used"
+			// On a phone, a line of its own under the two fields it sets: beside a
+			// field it left a hole where that field has its label.
+			className={`${layout === "columns" ? "h-7" : "h-11 basis-full @card-wide:basis-auto"} flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-gray-600 bg-gray-700 px-2.5 text-xs font-semibold text-gray-100 transition hover:bg-gray-600`}
+		>
+			<CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
+			Update to today
+		</button>
 	)
 
 	const countField = (
@@ -265,13 +287,13 @@ export const RowOptionsPanel = ({
 
 	// The desktop drawer (owner's pick of the two prototyped on the canvas,
 	// 2026-11-16). The column widths are fixed, not sized to content: sized to
-	// content, a row with a long card name or "Already pulled" pushed its
+	// content, a row with a long card name or a live banner's extra fields pushed its
 	// columns sideways and the drawers stopped lining up down the plan.
 	if (layout === "columns") {
 		return (
 			<div className={className}>
 				<div className="grid w-full grid-cols-[22rem_32rem_minmax(14rem,1fr)] py-1">
-					<DrawerSection icon={<SlidersHorizontal />} title="This banner">
+					<DrawerSection icon={<SlidersHorizontal />} title="This banner" action={updateButton}>
 						{/* Two columns, each a flow of its own. On the left what the player
 						    holds: tickets, then (live banners only) the free pulls left and
 						    the pulls already made. On the right the paid carats and how many
@@ -281,7 +303,7 @@ export const RowOptionsPanel = ({
 							<div className="flex min-w-0 flex-col gap-3">
 								{ticketsField}
 								{freePullsField}
-								{alreadyField}
+								{pulledSoFarField}
 							</div>
 							<div className="flex min-w-0 flex-col gap-3">
 								{paidField}
@@ -311,11 +333,46 @@ export const RowOptionsPanel = ({
 				{paidField}
 				{dailyPullsField}
 				{freePullsField}
-				{alreadyField}
+				{updateButton}
+				{pulledSoFarField}
 				{countField}
 				{shortcutsField}
 			</div>
 			{children}
+		</div>
+	)
+}
+
+/**
+ * The pulls made here so far. Every change sends the pulls still planned with
+ * it, as ONE change to the row, so nothing (a save included) sees half of it.
+ */
+function PulledSoFarInput({ made, planned, boxClass, onChange }: {
+	made: number
+	planned: number
+	boxClass: string
+	onChange: (change: RowOptionsChange) => void
+}) {
+	// The total to keep, taken when the player enters the field and held until
+	// they leave: see withPulledSoFar for why it can't be read off the row.
+	const heldTotal = useRef<number | null>(null)
+	return (
+		<div
+			className="flex"
+			onFocus={() => {
+				heldTotal.current = made + planned
+			}}
+			onBlur={() => {
+				heldTotal.current = null
+			}}
+		>
+			<NumberField
+				value={made}
+				onChange={(value) => onChange(withPulledSoFar(heldTotal.current ?? made + planned, value))}
+				className={boxClass}
+				ariaLabel="Pulled so far on this banner"
+				title="The pulls you've made here. Changing it moves # Pulls the other way, so your total stays the same. They count toward the 200-pull exchange: leave out 200 for each one you've used."
+			/>
 		</div>
 	)
 }
@@ -361,19 +418,27 @@ function LimitField({ label, ariaLabel, title, value, automatic, most, boxClass,
 }
 
 /** One titled column of the desktop drawer; a hairline divides it from the one before. */
-function DrawerSection({ icon, title, span = 1, children }: {
+function DrawerSection({ icon, title, action, span = 1, children }: {
 	icon: ReactNode
 	title: string
+	/** A button at the title's right end. */
+	action?: ReactNode
 	/** Columns it covers: the note takes the odds column too on a banner with no odds. */
 	span?: 1 | 2
 	children: ReactNode
 }) {
 	return (
 		<section className={`flex min-w-0 flex-col gap-2.5 border-l border-gray-700 px-6 first:border-l-0 first:pl-1 last:pr-1 ${span === 2 ? "col-span-2" : ""}`}>
-			<h4 className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-100 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-brand">
-				{icon}
-				{title}
-			</h4>
+			{/* h-5 is the title's own height: a taller action overhangs it evenly
+			    (-my-1), so a row with the button keeps its fields level with the
+			    odds beside them. */}
+			<div className="flex h-5 items-center justify-between gap-2">
+				<h4 className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-100 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-brand">
+					{icon}
+					{title}
+				</h4>
+				{action && <div className="-my-1">{action}</div>}
+			</div>
 			{children}
 		</section>
 	)

@@ -677,14 +677,16 @@ Four things about it are load-bearing:
 
   | Row | Pad | Why |
   |---|---|---|
-  | Uma | `−100 −10 +10 +100 \| Next pity` | one copy is the whole goal, so nobody plans past the first pity; half a pity is the useful coarse step |
-  | Support | `−200 +200 \| Next pity` | plans move in whole pities (`PULLS_PER_PITY_COPY`) |
+  | Uma | `−100 −10 +10 +100 \| Last pity, Next pity` | one copy is the whole goal, so nobody plans past the first pity; half a pity is the useful coarse step |
+  | Support | `−200 +200 \| Last pity, Next pity` | plans move in whole pities (`PULLS_PER_PITY_COPY`) |
   | Step Up | `−5 +5 \| Limit N \| Next round` | counts *steps*, bought a round at a time |
   | Copies field | `−1 +1` | the range is 0-5 (`buildCopyChips`) |
   | Current Resources items | `−1 +1` | tickets, crystals and shards come one at a time (`ITEM_CHIPS`) |
   | Selectors, discounted packs | `−1 +1 \| Max N` | the pack has a purchase limit (`buildQuantityChips`) |
 
-  "Next pity" counts pulls already made on the banner (`priorPulls`).
+  Both pity chips count the pulls made on the banner so far (`priorPulls`). "Next pity"
+  always moves on; "Last pity" rounds down and greys out when the row is on an exchange
+  already or has no lower one to stop on.
 
   Pull rows have **no Max chip**: the Max Pulls tile beside the field already shows the
   number. A step-up's **Limit** is what the banner *sells* (`max_steps`, i.e.

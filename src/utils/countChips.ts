@@ -50,13 +50,15 @@ export function coarsePullDelta(
 /**
  * The pull/step quantities this planner actually deals in, per row kind.
  *
- *   Uma      −100 −10 +10 +100 | Next pity
- *   Support  −200 +200         | Next pity
+ *   Uma      −100 −10 +10 +100 | Last pity, Next pity
+ *   Support  −200 +200         | Last pity, Next pity
  *   Step Up  −5 +5             | Limit N | Next round
  *
- * A pull row's unit of account is a pity copy, so one preset lands exactly on
- * the next threshold, which is also what turns the field green (see
- * getPullCountStatus). Support rows drop ±10 because their plans move in whole
+ * A pull row's unit of account is a pity copy, so the two presets land exactly
+ * on the threshold below or above, which is also what turns the field green (see
+ * getPullCountStatus). They differ on a row already ON a threshold: "Next pity"
+ * moves on to another copy, "Last pity" has nothing left over to drop, so it
+ * stays put and greys out. Support rows drop ±10 because their plans move in whole
  * pities; a one-off multi is quicker typed (or Shift+arrow) than hunted for.
  *
  * NO "Max" ON A PULL ROW. It used to jump to the affordable ceiling, but
@@ -89,9 +91,9 @@ export function buildCountChips({
 	stepsPerRound: number
 	/**
 	 * Pulls already made on the banner (the row's pulls_already_made). The
-	 * pity counter is the banner's whole count, so "Next pity" lands the
-	 * planned pulls where made + planned reaches the next threshold: 20 made
-	 * means 180 planned, the same number getPullCountStatus turns green.
+	 * pity counter is the banner's whole count, so both pity chips land the
+	 * planned pulls where made + planned is on a threshold: 20 made means 180
+	 * planned, the same number getPullCountStatus turns green.
 	 */
 	priorPulls?: number
 }): CountChipSet {
@@ -144,6 +146,21 @@ export function buildCountChips({
 	}
 
 	const prior = Math.max(0, priorPulls)
+
+	/**
+	 * Round DOWN to where made + planned is a multiple of a pity: 350 made and
+	 * 320 planned is 670, so 250 planned stops on 600. Unchanged, which greys
+	 * the chip out, when there is no exchange down there to stop on: none is
+	 * earned yet (150 is short of the first), or the last one is behind the
+	 * pulls already made (120 made and 50 planned cannot go back to 0). An
+	 * exchange earned exactly so far is a real place to stop: 200 made and 50
+	 * planned goes to 0.
+	 */
+	const toLastPity: CountChip["next"] = (current) => {
+		const threshold = Math.floor((current + prior) / pullsPerPity) * pullsPerPity
+		return threshold === 0 || threshold < prior ? current : threshold - prior
+	}
+
 	// Defined for both pull kinds; the fallback only satisfies the type.
 	const coarse = coarsePullDelta(rowType, pullsPerPity) ?? pullsPerPity
 	const coarseTitle = coarse === pullsPerPity ? "One pity copy" : "Half a pity"
@@ -167,9 +184,16 @@ export function buildCountChips({
 		],
 		presets: [
 			{
+				label: "Last pity",
+				title: prior > 0
+					? `Down to the last pity threshold, counting the ${prior} pulled so far`
+					: `Round down to the last pity threshold (a multiple of ${pullsPerPity} pulls)`,
+				next: toLastPity,
+			},
+			{
 				label: "Next pity",
 				title: prior > 0
-					? `Up to the next pity threshold, counting the ${prior} pulls you've already made`
+					? `Up to the next pity threshold, counting the ${prior} pulled so far`
 					: `Round up to the next pity threshold (a multiple of ${pullsPerPity} pulls)`,
 				next: (current) => toNextMultiple(pullsPerPity)(current + prior) - prior,
 			},
