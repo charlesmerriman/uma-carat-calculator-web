@@ -184,6 +184,26 @@ describe("hydrateGuide", () => {
 		expect(guide.decks.map((deck) => deck.id)).toEqual([90, -2])
 	})
 
+	it("keeps the changelog it was given, with the chips for what the document no longer names", () => {
+		const removed = { id: 50, name: "Gone Skill" }
+		const typo = { id: 51, name: "Not In A Line" }
+		const previous = {
+			skill_recommendations: [],
+			skill_mentions: { "gone skill": removed, "not in a line": typo },
+			uma_mentions: { "air shakur": { id: 60, name: "Air Shakur", portrait: null } },
+			changelog: [{ changed_at: "2099-01-05T12:00:00Z", lines: ["Removed [[Gone Skill]] from Front.", "Removed ((Air Shakur)) from Late."] }],
+		} as unknown as PvpGuide
+		const guide = hydrateGuide(document(), INDEX, SCENARIOS, previous)
+		expect(guide.changelog).toEqual(previous.changelog)
+		expect(guide.skill_mentions?.["gone skill"]).toBe(removed)
+		expect(guide.uma_mentions?.["air shakur"]?.id).toBe(60)
+		// Only what the lines name; the document's own mentions are untouched.
+		expect(guide.skill_mentions?.["not in a line"]).toBeUndefined()
+		expect(guide.skill_mentions?.groundwork?.id).toBe(1)
+		// An older API sent none, and a first draft has no answer to keep.
+		expect(hydrateGuide(document(), INDEX, SCENARIOS, null).changelog).toBeUndefined()
+	})
+
 	it("carries a slot's limit break, none when the document predates it", () => {
 		const doc = document()
 		doc.decks[0].slots[2].limit_break = 3

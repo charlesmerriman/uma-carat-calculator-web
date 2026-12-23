@@ -6,9 +6,10 @@
  * (notes/course-map-plan.md; the look is notes/course-map-visual-plan.md).
  *
  * The map is the strip by default; Track is the switch (owner, 2026-10-29),
- * and inside it Real shape | Schematic, real when the course has one (fetched
+ * with Real shape | Schematic, real when the course has one (fetched
  * the first time Track is chosen, services/courseQueries.ts), the choice
- * remembered per device. A switch cross-fades.
+ * remembered per device. The switches are in the Layers menu (owner,
+ * 2026-12-22; CourseViewChoices). A switch cross-fades.
  *
  * On a phone it is the compact track over the strip running down the page
  * (owner, 2026-10-29 and 2026-11-03). Two strips, one shown, CSS picking: the
@@ -23,7 +24,7 @@ import type { RaceCourse, RaceEvent } from "../../types"
 import type { PvpGuide } from "../../types/pvpGuide"
 import { AuthContext } from "../../services/AuthContext"
 import { useCachedCourseZones, useCourseShape, useCourseZones } from "../../services/courseQueries"
-import { setCourseShapeChoice, setTrackColours, useCourseShapeChoice, useTrackColours, type CourseShapeChoice, type TrackColours } from "../../services/courseShapeStore"
+import { setTrackColours, TRACK_COLOUR_OPTIONS, useCourseShapeChoice, useTrackColours, type CourseShapeChoice, type TrackColours } from "../../services/courseShapeStore"
 import {
 	COURSE_MAP_ID,
 	setAccelsOpen,
@@ -71,11 +72,14 @@ import CourseLayersMenu, { type VeteranMenuRow } from "./CourseLayersMenu"
 import CourseStrip, { type LaneHead } from "./CourseStrip"
 import CourseTrack from "./CourseTrack"
 import CourseVerdictCard from "./CourseVerdictCard"
+import CourseViewChoices from "./CourseViewChoices"
+import Segmented from "./Segmented"
 import { courseName } from "./courseName"
 import VeteranLayerSource, { type VeteranLayerData } from "./VeteranLayerSource"
 
 // "both": the track with the strip under it, as in the team's render (owner, 2026-11-03).
-type View = "strip" | "track" | "both"
+// The bar stuck to the top has the same three, chosen apart (courseMapStore).
+type View = StuckView
 type ShapeChoice = CourseShapeChoice
 // One colour per team spot for the veterans' layer (notes/course-map-visual-plan.md).
 const VETERAN_COLOURS = ["var(--color-course-vet-1)", "var(--color-course-vet-2)", "var(--color-course-vet-3)"]
@@ -105,9 +109,6 @@ const STUCK_BOTH_STRIP_PX = 720
 // 150px, so the bar is kept near 230px with its header row. A long, tall
 // course (Nakayama's laps) shrinks to fit; a wide one keeps the full width.
 const STUCK_PHONE_TRACK_PX = { width: PHONE_TRACK_PX, height: 180 }
-
-// The strip's row names: Phase colours the track like the Phase row, Course like the Course row.
-const TRACK_COLOUR_OPTIONS: { value: TrackColours; label: string }[] = [{ value: "phase", label: "Phase" }, { value: "course", label: "Course" }]
 
 interface LitSkillChip {
 	key: string
@@ -145,31 +146,6 @@ function LitSkillChips({ skills, preview, onPreview, className = "" }: {
 				</li>
 			))}
 		</ul>
-	)
-}
-
-function Segmented<T extends string>({ label, value, options, onChange }: {
-	label: string
-	value: T
-	options: { value: T; label: string }[]
-	onChange: (next: T) => void
-}) {
-	return (
-		<div role="group" aria-label={label} className="flex gap-0.5 rounded-lg bg-gray-900/60 p-0.5">
-			{options.map((option) => (
-				<button
-					key={option.value}
-					type="button"
-					aria-pressed={value === option.value}
-					onClick={() => onChange(option.value)}
-					className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-						value === option.value ? "bg-gray-700 text-gray-100" : "text-gray-400 hover:text-gray-200"
-					}`}
-				>
-					{option.label}
-				</button>
-			))}
-		</div>
 	)
 }
 
@@ -427,7 +403,13 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const pointerY = useRef<number | null>(null)
 	const mark = useRef<{ bottom: number; y: number } | null>(null)
 	useEffect(() => {
-		const track = (event: MouseEvent) => { pointerY.current = event.clientY }
+		const track = (event: MouseEvent) => {
+			// On the block itself, nothing to hold still: the Layers menu hangs from
+			// its top row and can reach below its bottom, and scrolling by a tick's
+			// new rows would pull the menu out from under the pointer.
+			const inBlock = event.target instanceof Node && blockRef.current?.contains(event.target)
+			pointerY.current = inBlock ? null : event.clientY
+		}
 		window.addEventListener("mousemove", track, { passive: true })
 		const unsubscribe = subscribeCourseMap(() => {
 			const block = blockRef.current
@@ -585,6 +567,16 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			Stick to top
 		</button>
 	)
+	// The Layers menu, on the map's row and again on the stuck bar, where the
+	// row is scrolled away: each switches its own view, and the rest is shared.
+	const layersMenu = (label: string, value: View, onChange: (next: View) => void) => (
+		<CourseLayersMenu
+			view={<CourseViewChoices label={label} view={value} onView={onChange} shape={realShape && showing} />}
+			signedIn={signedIn}
+			veteransNote={veteranData?.note ?? null}
+			veterans={layer.menu}
+		/>
+	)
 	// The real shape is still on its way: hold the track's place rather than
 	// flash the schematic, as the in-place map does.
 	const stuckTrackWaiting = shapeChoice === "real" && real.isPending
@@ -624,12 +616,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							options={[{ value: "strip", label: "Strip" }, { value: "track", label: "Track" }]}
 						/>
 					) : (
-						<Segmented<StuckView>
-							label="Stuck map view"
-							value={stuckView}
-							onChange={setStuckView}
-							options={[{ value: "strip", label: "Strip" }, { value: "track", label: "Track" }, { value: "both", label: "Both" }]}
-						/>
+						layersMenu("Stuck map view", stuckView, setStuckView)
 					)}
 					<button
 						type="button"
@@ -750,24 +737,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				<div className="ml-auto hidden flex-wrap items-center gap-2 sm:flex">
 					{accelsButton}
 					{stickyButton}
-					<CourseLayersMenu signedIn={signedIn} veteransNote={veteranData?.note ?? null} veterans={layer.menu} />
+					{layersMenu("Map view", view, setView)}
 					{/* Walk the course was shelved (owner, 2026-11-03): a runner on the
 					    course belongs to the run view, once the race logic exists. */}
-					<Segmented<View>
-						label="Map view"
-						value={view}
-						onChange={setView}
-						options={[{ value: "strip", label: "Strip" }, { value: "track", label: "Track" }, { value: "both", label: "Both" }]}
-					/>
-					{view !== "strip" && realShape && (
-						<Segmented<ShapeChoice>
-							label="Track shape"
-							value={showing}
-							onChange={setCourseShapeChoice}
-							options={[{ value: "real", label: "Real shape" }, { value: "schematic", label: "Schematic" }]}
-						/>
-					)}
-					{view !== "strip" && <Segmented<TrackColours> label="Track colours" value={trackColours} onChange={setTrackColours} options={TRACK_COLOUR_OPTIONS} />}
 				</div>
 				{/* Shown at every width: on a phone the row above is hidden, so this sits at the right. */}
 				{onFold && (
@@ -861,6 +833,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					// What a layer's marks mean.
 					<ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-400" aria-label="Layer legend">
 						<li className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-5 rounded-sm" style={{ background: "var(--color-course-lit)" }} />Fires here</li>
+						<li className="flex items-center gap-1.5"><span className="inline-block h-3 w-2 rounded-full" style={{ background: "var(--color-course-lit)" }} />Only at this spot</li>
 						<li className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-5 rounded-sm" style={{ background: "repeating-linear-gradient(135deg, var(--color-course-lit) 0 4px, color-mix(in srgb, var(--color-course-lit) 35%, transparent) 4px 8px)" }} />At a random point here</li>
 						<li className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-5 rounded-sm border border-dashed" style={{ borderColor: "var(--color-course-lit)" }} />Anywhere in the race</li>
 					</ul>
@@ -889,7 +862,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{/* Outside the track's button, so choosing colours doesn't also toggle its labels. */}
 				{narrow && phoneShape && (
 					<div className="-mt-1 mb-3 flex justify-center">
-						<Segmented<TrackColours> label="Track colours" value={trackColours} onChange={setTrackColours} options={TRACK_COLOUR_OPTIONS} />
+						<Segmented<TrackColours> label="Track colors" value={trackColours} onChange={setTrackColours} options={TRACK_COLOUR_OPTIONS} />
 					</div>
 				)}
 				{/* The phone track's foot: "Stick to top" docks the small track once this reaches the line. */}

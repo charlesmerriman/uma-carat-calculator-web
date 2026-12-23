@@ -134,6 +134,36 @@ describe("UmaListPage", () => {
 		}
 	})
 
+	it("filters by growth, every stat picked or any, and hides the row when nobody's is known", async () => {
+		const umas = [
+			{ id: 1, game_id: 100101, name: "Both", portrait: null, image: null, rarity: 3, on_global: true, apt: {}, growth: { speed: 20, wit: 10 } },
+			{ id: 2, game_id: 100201, name: "Speed Only", portrait: null, image: null, rarity: 3, on_global: true, apt: {}, growth: { speed: 30 } },
+			{ id: 3, game_id: 100301, name: "Unknown", portrait: null, image: null, rarity: 3, on_global: true, apt: {}, growth: null },
+		]
+		const before = CATALOGUE.umas.splice(0, CATALOGUE.umas.length, ...(umas as unknown as typeof CATALOGUE.umas))
+		try {
+			const Providers = providers(false)
+			const first = render(<Providers><UmaListPage /></Providers>)
+			expect(await screen.findByText("3 umas", { selector: ".enc-count" })).toBeInTheDocument()
+			const growth = within(screen.getByRole("group", { name: "Growth" }))
+			fireEvent.click(growth.getByRole("button", { name: "Speed" }))
+			expect(screen.getByText("2 umas", { selector: ".enc-count" })).toBeInTheDocument()
+			fireEvent.click(growth.getByRole("button", { name: "Wit" }))
+			expect(screen.getByText("1 uma", { selector: ".enc-count" })).toBeInTheDocument()
+			fireEvent.click(growth.getByRole("button", { name: "Any of them" }))
+			expect(screen.getByText("2 umas", { selector: ".enc-count" })).toBeInTheDocument()
+			expect(screen.getByRole("button", { name: "Remove Wit growth" })).toBeInTheDocument()
+			fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
+			first.unmount()
+		} finally {
+			CATALOGUE.umas.splice(0, CATALOGUE.umas.length, ...before)
+		}
+		const Providers = providers(false)
+		render(<Providers><UmaListPage /></Providers>)
+		await screen.findByText("4 umas", { selector: ".enc-count" })
+		expect(screen.queryByRole("group", { name: "Growth" })).not.toBeInTheDocument()
+	})
+
 	it("marks what the player owns and filters to it", async () => {
 		const Providers = providers(true)
 		render(<Providers><UmaListPage /></Providers>)

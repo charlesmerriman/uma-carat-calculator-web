@@ -156,12 +156,14 @@ describe("SkillPage", () => {
 		// Every heading and skill of the section, in the order it is read.
 		const order = async () => {
 			const section = (await screen.findByRole("heading", { name: /^The family/ })).closest("section") as HTMLElement
-			return [...section.querySelectorAll("h3, .enc-skill__name")].map((element) => element.textContent)
+			return [...section.querySelectorAll("h3, .enc-skill__name")].map((element) => element.textContent?.trim())
 		}
 
 		serve({ ...white(2, "○", 1), versions: [white(1, "◎", 2), gold, evolved] })
 		const first = renderAt("/app/skills/200172")
 		expect(await order()).toEqual(["This skill", "Spring Runner ○", "Stronger", "Spring Runner ◎", "Spring Spectacle", "Blossoms"])
+		// The order says it on screen; the word is a screen reader's.
+		expect(screen.getByText("Stronger")).toHaveClass("sr-only")
 		first.unmount()
 
 		serve({ ...gold, versions: [white(2, "○", 1), white(1, "◎", 2)], evolution: { from: null, into: [evolved], conditions: [], scenario: null } })

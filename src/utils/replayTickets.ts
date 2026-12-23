@@ -231,8 +231,8 @@ function isSkippedWhole(run: PvpRun | undefined): boolean {
 }
 
 function toContent(run: PvpRun): PvpRunContent {
-	const { runners, races, finals_group, placement, note, skipped, team } = run
-	return { runners, races, finals_group, placement, note, skipped, team: team ?? null }
+	const { runners, races, finals_group, finals_league, placement, note, skipped, team } = run
+	return { runners, races, finals_group, finals_league: finals_league ?? "", placement, note, skipped, team: team ?? null }
 }
 
 /** Nothing raced, skipped or placed: a ticket the import may write whole (pvpRuns.isUnraced's rule, on content). */
@@ -314,7 +314,7 @@ function writeWhole(current: PvpRunContent | null, races: ReplayRace[], umas: nu
 	runners.sort((a, b) => a.position - b.position)
 	const spotOf = new Map(runners.map((runner) => [runner.uma, runner.position]))
 	const raceRows = races.map((race, index) => fillRace({ race: index + 1, winner: winnerSpot(race, spotOf, ctx) }, race, spotOf, ctx).entry)
-	const base = current ?? { runners: [], races: [], finals_group: "", placement: null, note: "", skipped: false, team: null }
+	const base = current ?? { runners: [], races: [], finals_group: "", finals_league: "", placement: null, note: "", skipped: false, team: null }
 	const content: PvpRunContent = { ...base, runners, races: raceRows, skipped: false, team: team?.id ?? null }
 	return { content: withFinalsPlacement(content, final), outcome: { status: "new" as const } }
 }

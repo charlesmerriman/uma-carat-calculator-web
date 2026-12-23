@@ -68,10 +68,10 @@ For logged-in users, changes to user stats or planned banners trigger a **deboun
 The PATCH carries `plan_id`, the plan the banner rows were loaded from. See "Plans" below
 for why it is never "whichever plan is active".
 
-It leaves out any collection (rows, purchases, step-up picks) that is exactly as the last save
+It leaves out any collection (rows, purchases, step-up picks, campaign notes) that is exactly as the last save
 sent it. An absent key means "leave it alone" to the server; `[]` means "delete every row". That
 is trusted only after a save that landed with no other save overlapping it. After a failure or an
-overlap, the next save sends all three.
+overlap, the next save sends all four.
 
 - Save state is surfaced through Sonner toasts.
 - An `onbeforeunload` warning fires if a save is still pending.
@@ -86,6 +86,12 @@ overlap, the next save sends all three.
   needs no mapping: `toBannerPayload` spreads the row, so autosave, the Navbar save and the
   guest's device store all carry it. `NOTE_MAX_LENGTH` (1000) mirrors the API's cap, and the
   textarea's `maxLength` keeps a save from ever failing on it.
+- **A campaign's note (Selectors page) uses the same editor**, but it is a collection of its
+  own, `userCampaignNoteData`: `{anniversary_event, note}` in both directions, no row id. Two
+  rules keep it from losing text. **The save sends the whole list as loaded, ended campaigns
+  included**, because the server deletes the note of any campaign left out; the page edits one
+  row and never narrows the list. **`null` means the API didn't send the key**: the card then
+  offers no note and the save leaves the key out, where `[]` would delete every note.
 - **The odds choices ride the row the same way.** `primary_card` / `second_card`
   (optional card ids) and `primary_target` (the first card's target, 1..5; see "Two-card
   odds" in `resource-projection-logic.md`) go out through `toBannerPayload`'s spread with
@@ -93,7 +99,7 @@ overlap, the next save sends all three.
   row from checked fields, so it keeps the two ids only when they are real ids and the
   target only when `isTargetCopies` accepts it, and a row stored before they existed
   still loads. The row options (`tickets_to_use`, `paid_carat_use`, `pulls_already_made`,
-  `excluded_from_projection`) work the same way. **A new row field must be added to both
+  `free_pulls_left`, `daily_pulls_to_use`, `excluded_from_projection`) work the same way. **A new row field must be added to both
   `readBanner` and `guestPlanToState`**, or a guest loses it on reload.
 
 ---
@@ -105,9 +111,9 @@ time. **A plan is its banner rows and nothing else, plus at most a pointer to wh
 owner's stats blocks it reads.** Step-up selections belong to the account and stay put when
 the plan changes. Stats, toggles and planned purchases belong to the account too, but a
 plan with "separate resources" on (`income_profile_id` non-null) reads and saves its own
-copy of all three, for people who plan for more than one game account. The purchases
+copy of all of it, for people who plan for more than one game account. The purchases
 follow the stats because they feed the same income (since 2026-09-24; before that they
-were the account's under every plan). The reasoning, and why it keeps a plan safe to copy
+were the account's under every plan), and campaign notes follow the purchases. The reasoning, and why it keeps a plan safe to copy
 between accounts later, is in the API repo's
 [data-model.md](https://github.com/charlesmerriman/uma-carat-calculator-api/blob/HEAD/docs/data-model.md)
 ("`Plan`" and "`IncomeProfile`").
@@ -117,7 +123,10 @@ That split is why the projection engine did not change. `useBannerResources` rea
 they now mean "the open plan's". The client never decides which block a plan reads:
 `GET /plans/<id>` sends `user_stats_data` and `user_planned_purchase_data` beside the rows,
 in the same shape either way, and `applyPlan` swaps all three in together. Either key may
-be absent from an older API, and then what is on screen is kept. The save path is
+be absent from an older API, and then what is on screen is kept. `user_campaign_note_data`
+comes with them, and is the exception: if it is absent, `applyPlan` sets `null` instead of
+keeping the notes on screen, since the next save would write the old plan's notes into the new
+plan's block. The save path is
 unchanged because `PATCH /calculator-data` already carries the plan id beside the stats
 and purchases. The Selectors page, which has no plan switcher, says whose purchases it
 shows when the open plan has separate resources on.
@@ -238,8 +247,8 @@ way: `copyPostedPlan(publicId, name?)`, beside `copySharedPlan`, and both run ON
 `copyPlanFrom(send, goneText, includeStats)`, so the two can never drift. Only the request
 differs (`POST /plan-gallery/posts/<id>/copy`), and two rows of the table above:
 
-- **Stats and purchases never travel.** A post carries no balance and its posted income is
-  for reading only, so an account copy reads the account's own block, and a guest copy
+- **Stats and purchases never travel.** A post's income, and its author's balances when they
+  chose to show them, are for reading only, so an account copy reads the account's own block, and a guest copy
   replaces the device's rows and nothing else (`includeStats` is always false).
 - **Notes** travel only when the author posted them.
 
@@ -282,7 +291,7 @@ device**; an account is what puts a plan on every device, and what the account-o
 ### The device store (`services/guestPlanStore.ts`)
 
 One `localStorage` key, `guestPlan.v1`: `{ version, savedAt, stats, banners, purchases,
-stepUpSelections }`. Four rules, each with a failure behind it.
+stepUpSelections, campaignNotes }`. Four rules, each with a failure behind it.
 
 - **Ids, never objects.** A planned row in state carries the whole banner. Stored, that
   object would keep the dates it had on the day of the save:
@@ -295,7 +304,7 @@ stepUpSelections }`. Four rules, each with a failure behind it.
 
   So the store holds the PATCH shape (`toBannerPayload` and friends) and
   `guestPlanToState()` rebuilds the rows against the payload that was just fetched. A row
-  whose banner, product or step-up has left the catalogue is dropped on its own, and a
+  whose banner, product, campaign or step-up has left the catalogue is dropped on its own, and a
   rank that no longer exists reads as no rank. That also protects the sign-in import:
   one id the server does not know would 400 the whole body.
 - **Stats are read over the defaults**, key by key and type-checked, so a stat added after
@@ -349,11 +358,16 @@ plan over the work done in a newer one.
 On the first provider mount **with** a token, `importGuestPlan()` runs on the raw payload
 **before any state is set**, so auto-save cannot race it.
 
-| The account | Rows | Stats, purchases | Step-up picks |
-|---|---|---|---|
-| is empty (no rows or purchases, one plan) | into its plan | the guest's | the guest's |
-| has data | a NEW plan, "From this device", not opened | the account's are kept | merged per banner (`mergeStepUpSelections`) |
-| has data and `PLAN_CAP` plans | left on the device, one notice per tab session | kept | kept |
+| The account | Rows | Stats, purchases | Step-up picks | Campaign notes |
+|---|---|---|---|---|
+| is empty (no rows or purchases, one plan) | into its plan | the guest's | the guest's | merged per campaign (`mergeCampaignNotes`) |
+| has data | a NEW plan, "From this device", not opened | the account's are kept | merged per banner (`mergeStepUpSelections`) | merged per campaign |
+| has data and `PLAN_CAP` plans | left on the device, one notice per tab session | kept | kept | kept |
+
+A merge never replaces anything of the account's. For a new plan the notes merge into the ones
+the `planCreate` answer carries, since those are the block being written to; the ones in
+`/calculator-data` are the open plan's. An API that sends no notes can't take any, so the import
+leaves them on the device by themselves.
 
 Rows are choices and can sit in a plan of their own without changing any number. Stats are
 facts, and a device plan can be weeks older than the account's. The old rule (append to
@@ -375,8 +389,8 @@ the account's carats back.
 stashed it in sessionStorage (`guestPlanMigration.v1`, `services/guestMigration.ts`).
 Nothing writes that stash now, but the import still reads one, for someone who was on a
 provider's consent screen while the deploy landed. Delete the stash functions and their
-tests after that release. `DEFAULT_GUEST_STATS`, `statsAreDirty` and
-`mergeStepUpSelections` in the same file stay.
+tests after that release. `DEFAULT_GUEST_STATS`, `statsAreDirty`, `mergeStepUpSelections` and
+`mergeCampaignNotes` in the same file stay.
 
 ---
 

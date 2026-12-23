@@ -308,13 +308,32 @@ figure dripped as `floor(monthly / 30)`.
   `ticketLimit`: it caps the spend AND `maxPossiblePulls`, and a number on the row
   wins over `spend_tickets_on_banners` (owner's call, 2026-10-16), so 0 holds every
   ticket back on that row and 5 spends up to 5 with the switch off. `paid_carat_use`
-  replaces both paid toggles (`none` / `discount` / `all`). A row with
+  replaces both paid toggles (`none` / `discount` / `all`). `daily_pulls_to_use` caps
+  the daily paid pulls the same way: the engine passes `min(days in the window, limit)`
+  as `discountDays`, and a number wins over the global Discounted Paid Pulls switch, but
+  not over the row's own `none`. `free_pulls_left` lowers the banner's free pulls to what
+  the player still has, through `getFreePulls` (`min(left, the banner's own)`), which both
+  the engine and `bannerRowFigures` read. For both, null is "all" and 0 is "none". **Neither
+  ever recounts itself.** "Update to today" on a live banner sets both to what is left at
+  the moment it is pressed, today's counted as used (`utils/freePulls.ts`: 20 or more free
+  pulls come 10 a day, fewer come 1 a day; the first batch with the banner, the rest at
+  each 15:00 UTC reset). It leaves the daily number alone on a row that uses no daily paid
+  pulls, since a number there would switch them on, and never raises a limit the player
+  typed. A row with
   `excluded_from_projection` still gets its result computed (it shows what it would
   cost), but the walk `continue`s before banking its spend, so later rows see the
   balances as if it were not planned. `pulls_already_made` never reaches the spend:
   it only moves the 200-pull counter, through `pityExchanges(pulls, priorPulls)`, so
   the odds strip, the two-card pot and `getPullCountStatus` all count the banner's
-  whole counter. The "Set pulls" shortcuts (`pullsToNextExchange`, `pullsForChance`)
+  whole counter. An exchange earned before the plan is still pending and counts (350
+  made, 250 to go is three exchanges); someone who has used one leaves out its 200. The
+  field reads "Pulled so far", and changing it moves `number_of_pulls` the other way in the
+  same update, so made + planned stands: 350 + 250 becomes 380 + 220 (`withPulledSoFar`).
+  The total is held from when the player enters the field, because a half-typed 3800 leaves
+  0 planned and nothing to work it out from. Past the total, planned is 0 and the total
+  grows. Changing # Pulls moves nothing else, and switching the row to another banner sets
+  the made pulls back to 0 with # Pulls as typed. A row left out of the projection follows
+  the same rule; a step-up has no such field. The "Set pulls" shortcuts (`pullsToNextExchange`, `pullsForChance`)
   are built from the same odds the strip shows, so they cannot disagree with it.
 - **Monthly shop tickets have a default and a cap, and they are two constants.**
   `monthly_shop_*_tickets` (4) is what an untouched account is assumed to buy;
@@ -391,7 +410,9 @@ figure dripped as `floor(monthly / 30)`.
 
 The six-cell strip (None … MLB, or 1x … 5x for umas) is a binomial over the planned
 pulls at the chased card's rate, with one guaranteed copy per 200 pulls (the pity
-exchange) and any funded reserved copies stacked on top (`shiftDistribution`).
+exchange, counting pulls already made: `floor((made + planned) / 200)`), any funded
+reserved copies and any copies already owned stacked on top (`shiftDistribution`). The
+strip's hover title names all three (`oddsIncludes`).
 
 **The rate is per card, not a flat 0.75%.** `utils/rateUpRates.ts` applies the game's
 rule, read off the global client's own gacha table:
@@ -421,6 +442,27 @@ pair (a ★1 uma is 10%, an R card 3.75%). The row's picker lists them under SSR
 headings.
 Background, sources and the admin side: `backend/docs/data-model.md` ("Rate-up rates").
 
+### Copies already owned
+
+Every rate-up card has a stepper in the odds panel ("Own 1LB", in the strip's own words):
+the copies the player already has, 0 to MLB. On a banner with one rate-up card it is the
+panel's only control. `hooks/useOwnedCopies.ts` answers for all rows, called once by
+`CaratCalculator`.
+
+- **A support card starts at its Collection row**: `limit_break + 1 + spare_copies`, at most
+  5 (`cardCopies`). Guests, umas (the Collection holds no copy count for one) and plans with
+  separate resources (another game account) start at 0.
+- **A change lasts until a reload and is never saved** (`services/ownedCopiesStore.ts`): the
+  Collection is the one place that says what an account owns. The change is per card, so a
+  rerun further down the plan reads it too, and it gives way when the Collection's own
+  number changes.
+- **The Collection is fetched only when a row needs it**: signed in, a plan on the account's
+  own resources, and at least one support banner with rate-up cards.
+- Step-up rows don't count owned copies: they reach theirs through the ladder.
+
+350 pulls made and 250 to go at 0.75%, chance of MLB: 56.0% owning none, 84.8% owning one,
+100% owning two.
+
 ### Two-card odds
 
 On a banner with more than one rate-up card, the strip's top line names the card it is
@@ -440,17 +482,20 @@ the picker, greyed out until "also show" is ticked: one copy up to all five, in 
 strip's own words (1x..5x on an uma banner, 0LB..MLB on a support banner). Unset,
 `oddsTarget()` defaults it to **MLB for a support card and 1x for an uma**, since an uma's
 extra copies are worth far less than a support's limit breaks. `oddsTargetChoices()` is
-the list the toggle offers. Three things set the maths apart from two one-card strips:
+the list the toggle offers. Four things set the maths apart from two one-card strips:
 
 - **The cards share pulls.** A pull gives A, or B, or neither, so the counts are a
   three-way split: `P(i, j) = Binomial(n, i; pA) × Binomial(n - i, j; pB / (1 - pA))`.
-- **Free copies are one pot, spent A first.** One exchange per 200 pulls plus the row's
-  funded reserved copies: a selector or a crystal buys a copy of whichever card needs it,
+- **Free copies are one pot, spent A first.** One exchange per 200 pulls, made or planned,
+  plus the row's funded reserved copies: a selector or a crystal buys a copy of whichever card needs it,
   the same as an exchange. The pot goes to A until A reaches its target and the rest to B,
   which is why the cells always sum to the one-card strip's cells from the target up (a
   test pins it, for both targets). A reserved copy A turned out not to need is a copy of
   B, not a wasted one. Exchanges A cannot use go to B, which is why this cannot reuse
   `getGuaranteedCopies` (it caps at MLB).
+- **An owned copy belongs to its card.** `ownedA` and `ownedB` are a head start for one card
+  each and never join the pot: a spare copy of A is no use to B. The cells still sum to the
+  one-card strip's, with A's owned copies in both.
 - **A past the target still counts.** Extra copies of A are luck, so with a one-copy
   target the rows where the pulls gave two or three of A are in, with every free copy
   going to B.
@@ -465,6 +510,9 @@ the strip reads 0.0 / 0.0 / 0.0 / 1.1 / 5.0 / 93.8. A to 5x: A reaches it 94.0% 
 time; the strip reads 0.1 / 0.7 / 2.3 / 5.2 / 9.4 / 76.2, so both at 5x is 76.2%. The
 reference values in the tests come from a separate brute-force model that walks every
 (A, B) outcome.
+
+With copies owned: 350 made, 250 to go, A (one owned) to MLB and B (two owned) reads
+0.0 / 0.0 / 4.4 / 12.4 / 18.2 / 49.9, which sums to the 84.8% above.
 
 ## Step-up banners
 

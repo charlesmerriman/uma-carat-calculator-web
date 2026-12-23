@@ -44,6 +44,7 @@ vi.mock("../hooks/usePvpCatalogue", () => ({
 // Everything is out in time; the release rule has its own tests.
 vi.mock("../hooks/useCardReleases", () => ({ useCardReleases: () => () => ({ kind: "available" }) }))
 vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorDataSafe: () => null,
 	useCalculatorData: () => ({ championsMeetingData: [EVENT], leagueOfHeroesData: [], umaBannerData: [], supportBannerData: [] }),
 }))
 vi.mock("../services/AuthContext", async () => ({

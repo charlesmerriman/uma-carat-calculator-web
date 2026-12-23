@@ -25,6 +25,7 @@ import type {
 	UserStats,
 	PaidCaratUse,
 	UserPlannedBanner,
+	UserCampaignNote,
 	UserPlannedPurchase,
 	UserStepUpSelection
 } from "../types"
@@ -56,6 +57,8 @@ export interface PlannedBannerPayload {
 	tickets_to_use?: number | null
 	paid_carat_use?: PaidCaratUse | null
 	pulls_already_made?: number
+	free_pulls_left?: number | null
+	daily_pulls_to_use?: number | null
 	excluded_from_projection?: boolean
 	banner_uma: number | null
 	banner_support: number | null
@@ -188,13 +191,18 @@ export function toStepUpSelectionPayload(
  * (CalculatorProvider's performSave says when that is safe). The sign-in
  * import (guestPlanImport.ts) omits purchases too: it adds rows to a new plan
  * and must not touch purchases it never loaded.
+ *
+ * Campaign notes need no payload type or converter of their own: a note is the
+ * same two fields in both directions. They are the FULL list, ended campaigns
+ * included, or null.
  */
 export function userCalculatorDataPatch(
 	planId: number | null,
 	userStatsData: UserStats | null,
 	userPlannedBannerData: PlannedBannerPayload[] | null,
 	userPlannedPurchaseData: PlannedPurchasePayload[] | null,
-	userStepUpSelectionData: StepUpSelectionPayload[] | null
+	userStepUpSelectionData: StepUpSelectionPayload[] | null,
+	userCampaignNoteData: UserCampaignNote[] | null
 ): Promise<Response> {
 	return fetch(`${API_URL}/calculator-data`, {
 		method: "PATCH",
@@ -213,6 +221,9 @@ export function userCalculatorDataPatch(
 				: {}),
 			...(userStepUpSelectionData !== null
 				? { user_step_up_selection_data: userStepUpSelectionData }
+				: {}),
+			...(userCampaignNoteData !== null
+				? { user_campaign_note_data: userCampaignNoteData }
 				: {})
 		})
 	})

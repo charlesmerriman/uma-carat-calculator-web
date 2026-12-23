@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SiteContentContext } from "../services/SiteContentContext"
 import { buildSiteContentValue } from "../services/siteContent"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
-import type { RaceEvent } from "../types"
+import type { RaceEvent, Scenario } from "../types"
 import type { PvpGuide } from "../types/pvpGuide"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { instantFrames, scrollHeaderTo } from "../test/screenScroll"
@@ -95,12 +95,14 @@ const GUIDE: PvpGuide = {
 }
 
 let events: RaceEvent[] = []
+let scenarios: Scenario[] = []
 const fetchMock = vi.fn()
 
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorData: () => ({
 		championsMeetingData: events,
 		leagueOfHeroesData: [],
+		scenarioData: scenarios,
 		umaBannerData: [],
 		supportBannerData: [],
 		calculationConstants: DEFAULT_CONSTANTS,
@@ -169,6 +171,8 @@ vi.mock("../components/pvp/gallery/GalleryView", () => ({
 }))
 
 const { PvpGuidePage } = await import("../components/pvp/PvpGuidePage")
+const { PvpGuideView } = await import("../components/pvp/PvpGuideView")
+const { CommunityGuideContext } = await import("../components/pvp/communityGuideContext")
 const { PvpTabs } = await import("../components/pvp/PvpTabs")
 const { clearPvpGuideCache } = await import("../hooks/usePvpGuide")
 
@@ -212,6 +216,7 @@ const guideCalls = () => fetchMock.mock.calls.map(([url]) => String(url)).filter
 
 beforeEach(() => {
 	events = [OLD, NEXT, LATER]
+	scenarios = []
 	// The page remembers where the tab left it (services/pvpPageMemory.ts);
 	// without this, one test's last address would open the next test's page.
 	sessionStorage.clear()
@@ -255,7 +260,7 @@ describe("PvpGuidePage", () => {
 		renderPage()
 		expect(screen.getByRole("heading", { name: "Leo Cup" })).toBeInTheDocument()
 		expect(screen.getByRole("heading", { name: CARD })).toBeInTheDocument()
-		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
+		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide (Beta)" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
 	})
 
 	it("shows the card in place of a Supporters guide, under the community guides switch, and fetches no guide", () => {
@@ -265,13 +270,27 @@ describe("PvpGuidePage", () => {
 		renderPage("/app/pvp?event=cm-11")
 		expect(screen.getByRole("heading", { name: CARD })).toBeInTheDocument()
 		expect(screen.getByText(/Our Patreon supporters read this guide first/)).toBeInTheDocument()
-		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
+		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide (Beta)" })).toHaveAttribute("href", "/app/pvp?event=cm-10")
 		expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
 		expect(screen.getByRole("link", { name: /Support us on Patreon/ })).toHaveAttribute("href", expect.stringContaining("patreon.com"))
 		const whose = screen.getByRole("group", { name: "Whose guide" })
 		expect(within(whose).getByRole("button", { name: "Site guide" })).toHaveAttribute("aria-pressed", "true")
 		// The switch comes first, the card under it.
 		expect(whose.compareDocumentPosition(screen.getByRole("heading", { name: CARD })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+		expect(guideCalls()).toEqual([])
+	})
+
+	it("says on the card that a locked guide is under construction, from the event list alone", () => {
+		access.value = "locked"
+		events = [OLD, NEXT, { ...SUPPORTERS, guide_under_construction: true }]
+		respond(200, { count: 0, sort: "top", has_more: false, results: [] })
+		renderPage("/app/pvp?event=cm-11")
+		expect(screen.getByRole("heading", { name: CARD })).toBeInTheDocument()
+		expect(
+			screen.getByText("This guide is currently being updated. Become a Patreon supporter to get early access. Select guides are also available for free.")
+		).toBeInTheDocument()
+		expect(screen.queryByText(/Our Patreon supporters read this guide first/)).not.toBeInTheDocument()
+		expect(screen.getByRole("link", { name: "Read the Aquarius Cup guide (Beta)" })).toBeInTheDocument()
 		expect(guideCalls()).toEqual([])
 	})
 
@@ -364,7 +383,9 @@ describe("PvpGuidePage", () => {
 		respond(200, { ...GUIDE, under_construction: true })
 		renderPage()
 		await screen.findByText("Recommended stats")
-		expect(screen.getByText("Under construction.").closest("[role=status]")).toHaveTextContent(/This guide is still being updated/)
+		expect(screen.getByText("Under construction.").closest("[role=status]")).toHaveTextContent(
+			"Under construction. The guide for this event is still being updated, so some recommendations are subject to change."
+		)
 	})
 
 	it("shows no construction banner on a finished guide", async () => {
@@ -431,6 +452,32 @@ describe("PvpGuidePage", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Show past events" }))
 		fireEvent.click(screen.getByRole("button", { name: /Previous/ }))
 		expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-5")
+	})
+
+	it("lists past events in date order with the rest, not in a group at the end", () => {
+		respond(404)
+		renderPage("/app/pvp?event=cm-10")
+		const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Event" })
+		const values = () => within(select).getAllByRole<HTMLOptionElement>("option").map((option) => option.value)
+		expect(values()[0]).toBe("cm-10")
+		fireEvent.click(screen.getByRole("button", { name: "Show past events" }))
+		expect(values().indexOf("cm-5")).toBeLessThan(values().indexOf("cm-10"))
+		expect(select.querySelector("optgroup")).toBeNull()
+	})
+
+	it("heads each run of events with the scenario running then, without changing the order", () => {
+		const make = (id: number, name: string, start_date: string): Scenario =>
+			({ id, name, image: null, banner_timeline: id, start_date, is_predicted: false, applied_offset_days: 0 })
+		respond(404)
+		// Listed newest first, as nothing promises the payload's order.
+		scenarios = [make(2, "Grand Masters", "2099-01-01T00:00:00Z"), make(1, "Trackblazer", "2019-01-01T00:00:00Z")]
+		renderPage("/app/pvp?event=cm-10")
+		fireEvent.click(screen.getByRole("button", { name: "Show past events" }))
+		const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Event" })
+		const groups = [...select.querySelectorAll("optgroup")]
+		expect(groups.map((group) => group.label)).toEqual(["Trackblazer", "Grand Masters"])
+		expect(groups[0].querySelector('option[value="cm-5"]')).not.toBeNull()
+		expect([...select.options].map((option) => option.value)).toEqual(["cm-5", "cm-10", "cm-11"])
 	})
 
 	it("labels every event by its name and date, with no star", () => {
@@ -662,6 +709,120 @@ describe("PvpGuidePage skill mentions", () => {
 	})
 })
 
+describe("PvpGuidePage changelog", () => {
+	// Built from local times: which entries share a day depends on the reader's zone.
+	const at = (day: number, hour: number) => new Date(2099, 0, day, hour).toISOString()
+	const row = () => screen.queryByRole("button", { name: /^What changed/ })
+
+	it("draws one closed row with the newest date, and opens into the dates, newest first", async () => {
+		const groundwork = {
+			id: 9, name: "Groundwork", description: "Front runners speed up early.", image: null, rarity: 1, unique_of: null,
+			version: "○ white", tier: 1, is_evolved: false, versions: [],
+		}
+		respond(200, {
+			...GUIDE,
+			changelog: [
+				{ changed_at: at(9, 20), lines: ["Raised [[Groundwork]] from Tier 2 to Tier 1 on Front."] },
+				{ changed_at: at(9, 14), lines: ["Updated the meta analysis.", "Updated the Front advice."] },
+				{ changed_at: at(3, 12), lines: ["Removed Whale from the Front decks."] },
+			],
+			skill_mentions: { groundwork },
+		})
+		renderPage()
+		await screen.findByText("Recommended stats")
+		expect(row()).toHaveAccessibleName("What changed · 2099/1/9")
+		expect(row()).toHaveAttribute("aria-expanded", "false")
+		expect(screen.queryByText("Updated the meta analysis.")).not.toBeInTheDocument()
+
+		fireEvent.click(row()!)
+		expect(row()).toHaveAttribute("aria-expanded", "true")
+		// The date is said once: the list's first heading has it now.
+		expect(row()).toHaveAccessibleName("What changed")
+		const section = screen.getByRole("region", { name: /^What changed/ })
+		// Two sittings on one day are one date, the later sitting's lines first.
+		expect(within(section).getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent)).toEqual(["2099/1/9", "2099/1/3"])
+		const [newest, oldest] = within(section).getAllByRole("list")
+		const lines = within(newest).getAllByRole("listitem")
+		expect(lines).toHaveLength(3)
+		expect(within(lines[0]).getByRole("group", { name: "Groundwork" })).toBeInTheDocument()
+		expect(lines[1]).toHaveTextContent("Updated the meta analysis.")
+		expect(within(oldest).getByRole("listitem")).toHaveTextContent("Removed Whale from the Front decks.")
+
+		fireEvent.click(row()!)
+		expect(screen.queryByText("Updated the meta analysis.")).not.toBeInTheDocument()
+	})
+
+	it("names an uma beside her face, once, here and nowhere else in the guide", async () => {
+		respond(200, {
+			...GUIDE,
+			style_notes: [{ style: "front", body: "Watch ((Oguri Cap (Christmas)))." }],
+			changelog: [{ changed_at: at(9, 14), lines: ["Changed ((Oguri Cap (Christmas)))'s role on Pace.", "Removed ((Gone Uma)) from Late."] }],
+			uma_mentions: { "oguri cap (christmas)": { id: 77, name: "Oguri Cap (Christmas)", portrait: "https://example.test/oc.png", portrait_layers: null } },
+		})
+		renderPage()
+		await screen.findByText("Recommended stats")
+		fireEvent.click(row()!)
+		const [named, unknown] = within(screen.getByRole("region", { name: /^What changed/ })).getAllByRole("listitem")
+		expect(named.textContent).toBe("Changed Oguri Cap (Christmas)'s role on Pace.")
+		// The text is the name: the face is decoration, with no name of its own to read out or hover.
+		expect(within(named).queryByRole("img")).toBeNull()
+		expect(named.querySelector("[aria-label], [title]")).toBeNull()
+		expect(named.querySelector(".uma-frame img")).toHaveAttribute("src", "https://example.test/oc.png")
+		expect(named.querySelector('[data-hover-card="uma:77"]')).toHaveTextContent("Oguri Cap (Christmas)")
+		// One the guide's map lacks is her plain name.
+		expect(unknown.textContent).toBe("Removed Gone Uma from Late.")
+		expect(unknown.querySelector(".uma-frame")).toBeNull()
+		// The guide's own text keeps the face alone.
+		const face = screen.getByRole("img", { name: "Oguri Cap (Christmas)" })
+		expect(face.textContent).toBe("")
+	})
+
+	it("goes back ten dates, counting dates and not sittings", async () => {
+		// Twelve days, two sittings on each.
+		const changelog = Array.from({ length: 12 }, (_, index) => 20 - index).flatMap((day) => [
+			{ changed_at: at(day, 18), lines: [`Evening of ${day}.`] },
+			{ changed_at: at(day, 9), lines: [`Morning of ${day}.`] },
+		])
+		respond(200, { ...GUIDE, changelog })
+		renderPage()
+		await screen.findByText("Recommended stats")
+		fireEvent.click(row()!)
+		expect(screen.getByText("Morning of 11.")).toBeInTheDocument()
+		expect(screen.queryByText("Evening of 10.")).not.toBeInTheDocument()
+	})
+
+	it("draws nothing when the API sends no field, or no entries", async () => {
+		respond(200, GUIDE)
+		const { unmount } = renderPage()
+		await screen.findByText("Recommended stats")
+		expect(row()).toBeNull()
+		unmount()
+
+		clearPvpGuideCache()
+		respond(200, { ...GUIDE, changelog: [] })
+		renderPage()
+		await screen.findByText("Recommended stats")
+		expect(row()).toBeNull()
+	})
+
+	it("draws nothing on a community guide", () => {
+		const guide = { ...GUIDE, changelog: [{ changed_at: at(9, 14), lines: ["Updated the meta analysis."] }] }
+		const view = (community: boolean) => (
+			<TestQueryProvider>
+				<MemoryRouter>
+					<CommunityGuideContext.Provider value={community}>
+						<PvpGuideView guide={guide} style={null} onStyleChange={() => {}} />
+					</CommunityGuideContext.Provider>
+				</MemoryRouter>
+			</TestQueryProvider>
+		)
+		const { rerender } = render(view(false))
+		expect(row()).not.toBeNull()
+		rerender(view(true))
+		expect(row()).toBeNull()
+	})
+})
+
 describe("PvpGuidePage's header", () => {
 	const live = () => [...document.querySelectorAll<HTMLElement>('nav[aria-label="PvP"]:not([inert])')]
 
@@ -739,7 +900,10 @@ describe("PvpGuidePage band", () => {
 		expect(band.getByText("2 Front + 1 Late")).toBeInTheDocument()
 		expect(band.queryByText("Trackblazer")).not.toBeInTheDocument()
 		const header = screen.getByRole("heading", { level: 1 }).closest("section")!
-		expect(within(header).getByText("Trackblazer")).toBeInTheDocument()
+		// Its logo and name alone on screen; the word "Scenario" is for screen readers.
+		const name = within(header).getByText("Trackblazer")
+		expect(name.closest("p")).toHaveTextContent("Scenario: Trackblazer")
+		expect(within(header).getByText(/^Scenario/)).toHaveClass("sr-only")
 	})
 
 	it("draws one plain stats row as five tiles, and more rows as the table", async () => {

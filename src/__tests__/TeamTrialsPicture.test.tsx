@@ -77,6 +77,23 @@ describe("the lineup's share picture", () => {
 		expect(screen.getByRole("heading", { name: "My Team Trials goal" })).toBeInTheDocument()
 	})
 
+	it("stands an Ace on the stage in her layered art, or in her portrait when she has none", () => {
+		const [ace] = races.sprint
+		const uma = ace && book.umasById.get(ace.uma)
+		if (!uma) throw new Error("the fixture's Sprint race has an Ace")
+		const layersOf = (id: number) => (id === uma.id ? { base: "base.webp", foreground: "ears.webp" } : null)
+		const umasById = new Map([...book.umasById].map(([id, each]) => [id, { ...each, portrait: "bust.webp", portrait_layers: layersOf(id) }]))
+		const { container } = draw({ book: { ...book, umasById } })
+		const [layered, ...plain] = container.querySelectorAll(".g-aces li > span")
+		// The ears go over the base, so the order matters.
+		expect([...layered.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual(["base.webp", "ears.webp"])
+		expect(layered).toHaveAttribute("data-layers")
+		for (const span of plain) {
+			expect([...span.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual(["bust.webp"])
+			expect(span).not.toHaveAttribute("data-layers")
+		}
+	})
+
 	it("draws only the places the class runs, and skips an empty one", () => {
 		const partBuilt = { ...races, sprint: [races.sprint[0], null, races.sprint[2]] }
 		const { container, unmount } = draw({ races: partBuilt })

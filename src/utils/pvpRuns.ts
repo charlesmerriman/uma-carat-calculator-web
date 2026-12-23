@@ -59,7 +59,7 @@ import { parseApiDate } from "./dateFormat"
 import { refForRaceEvent } from "./pvpEvent"
 import type { CalculationConstants, RaceEvent } from "../types"
 import type { PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../types/pvpRun"
-import type { PvpTeamMember } from "../types/pvpTeam"
+import type { MemberStyle, PvpTeamMember } from "../types/pvpTeam"
 
 export const CM_RUN_DAYS = 4
 export const CM_RUN_TICKETS = 4
@@ -83,7 +83,7 @@ export interface RunShape {
 	points: boolean
 }
 export const CM_SHAPE: RunShape = { days: CM_RUN_DAYS, tickets: CM_RUN_TICKETS, rounds: true, places: 9, points: false }
-const LOH_SHAPE: RunShape = { days: 6, tickets: 5, rounds: false, places: 12, points: true }
+export const LOH_SHAPE: RunShape = { days: 6, tickets: 5, rounds: false, places: 12, points: true }
 
 export function runShape(event: Pick<RaceEvent, "event_type">): RunShape {
 	return event.event_type === "champions_meeting" ? CM_SHAPE : LOH_SHAPE
@@ -242,6 +242,58 @@ export function sameLineup(a: PvpRunRunner[], b: PvpRunRunner[]): boolean {
 }
 
 /**
+ * The same umas in the same styles, in any order: what "same team" means for a
+ * Finals win on a gallery post (backend gallery_wins.same_lineup). Looser than
+ * sameLineup on purpose: a run holds no cards, and a changed spot, veteran or
+ * debuffer mark is still the team that won.
+ */
+export function sameUmasAndStyles(a: Array<Pick<PvpRunRunner, "uma" | "style">>, b: Array<Pick<PvpRunRunner, "uma" | "style">>): boolean {
+	const has = (lineup: typeof a, { uma, style }: (typeof a)[number]) => lineup.some((other) => other.uma === uma && other.style === style)
+	return a.length === b.length && a.every((runner) => has(b, runner)) && b.every((runner) => has(a, runner))
+}
+
+/**
+ * Whether a logged race of the event, a ticket's or the Finals', was run by
+ * these umas in these styles: what win rates on a gallery post need (backend
+ * gallery_wins.run_record). A lost race counts; a lineup with no race doesn't.
+ */
+export function hasRaced(runs: PvpRun[], lineup: Array<Pick<PvpRunRunner, "uma" | "style">>): boolean {
+	return runs.some((run) => run.races.length > 0 && sameUmasAndStyles(run.runners, lineup))
+}
+
+/** A Champions Meeting Finals won by one of the player's umas. */
+export interface FinalsWin {
+	/** Who won: the catalogue id. */
+	uma: number
+	/** Null when the player didn't log their group. */
+	group: "A" | "B" | null
+	/** The team that raced. */
+	lineup: Array<Pick<PvpRunRunner, "uma" | "style">>
+}
+
+/**
+ * The Finals win in an event's runs, or null (backend gallery_wins.finals_win).
+ * A placement of 2nd or 3rd beside a winner contradicts it, so that is no win;
+ * a blank one is fine. A League of Heroes placement has no race, so never one.
+ */
+export function finalsWin(runs: PvpRun[]): FinalsWin | null {
+	const final = findRun(runs, { stage: "final" })
+	if (!final || (final.placement !== null && final.placement !== 1)) return null
+	const winner = final.races.find((entry) => entry.race === 1)?.winner
+	const runner = final.runners.find((entry) => entry.position === winner)
+	return runner ? { uma: runner.uma, group: final.finals_group || null, lineup: final.runners } : null
+}
+
+/**
+ * Whether a CM's Finals have started (backend gallery_wins.finals_begun): its
+ * start plus `cm_finals_hours`. A predicted or missing start answers no.
+ */
+export function finalsBegun(event: Pick<RaceEvent, "start_date" | "is_predicted">, constants: CalculationConstants, now: Date): boolean {
+	const start = event.is_predicted ? null : parseApiDate(event.start_date)
+	return start !== null && now.getTime() >= start.getTime() + constants.cm_finals_hours * 3_600_000
+}
+
+/**
  * The ticket a new one copies its lineup from: the latest earlier ticket with
  * one (players usually run the same three all day), else null, and the view
  * offers the event's teams. Returned whole so the view can name it ("Same
@@ -257,13 +309,13 @@ export function previousRun(runs: PvpRun[], day: number, ticket: number): PvpRun
 
 /** An empty ticket's content: a lineup and nothing else. */
 export function emptyContent(runners: PvpRunRunner[] = []): PvpRunContent {
-	return { runners, races: [], finals_group: "", placement: null, note: "", skipped: false, team: null }
+	return { runners, races: [], finals_group: "", finals_league: "", placement: null, note: "", skipped: false, team: null }
 }
 
 /** A run's content, the part a PUT sends. */
 export function contentOf(run: PvpRun): PvpRunContent {
-	const { runners, races, finals_group, placement, note, skipped, team } = run
-	return { runners, races, finals_group, placement, note, skipped, team: team ?? null }
+	const { runners, races, finals_group, finals_league, placement, note, skipped, team } = run
+	return { runners, races, finals_group, finals_league: finals_league ?? "", placement, note, skipped, team: team ?? null }
 }
 
 /**
@@ -391,6 +443,27 @@ export function eventPoints(tally: PointsTally): number {
 /** "1,240": points read with a thousands comma. */
 export function formatPoints(points: number): string {
 	return points.toLocaleString("en-US")
+}
+
+/** Some tickets' points, or an en dash before any race has all three placed. */
+export function pointsText(tally: PointsTally): string {
+	return tally.scored ? formatPoints(tally.points) : "–"
+}
+
+/** "220 per ticket" over the tickets with points, or null before any. */
+export function perTicketText(points: PointsTally): string | null {
+	return points.tickets ? `${formatPoints(Math.round(points.points / points.tickets))} per ticket` : null
+}
+
+/** "41 a race": an uma's points over the races she has a place in. */
+export function perRaceText({ points, placed }: Pick<PlaceTally, "points" | "placed">): string {
+	return `${formatPoints(Math.round(points / placed))} a race`
+}
+
+/** A LoH's best ticket by points, or null before any race has all three placed. */
+export function bestTicketPoints(runs: PvpRun[]): number | null {
+	const scored = runsOf(runs, {}).map((run) => tallyPoints([run])).filter((tally) => tally.scored > 0)
+	return scored.length ? Math.max(...scored.map((tally) => tally.points)) : null
 }
 
 /** An uma's (and veteran's) places over the races she has one in. */
@@ -596,11 +669,11 @@ export function isPastDay(day: number, today: number | null): boolean {
 
 /**
  * A ticket the bulk tools may change: nothing raced, skipped, placed or
- * grouped on it, so at most a lineup (and a note). Once a race is logged a
+ * grouped on it and no league, so at most a lineup (and a note). Once a race is logged a
  * ticket is what happened and keeps its lineup (notes/runs-follow-team-plan.md).
  */
 export function isUnraced(run: PvpRun | undefined): boolean {
-	return !run || (run.races.length === 0 && !run.skipped && run.placement === null && run.finals_group === "")
+	return !run || (run.races.length === 0 && !run.skipped && run.placement === null && run.finals_group === "" && !run.finals_league)
 }
 
 /**
@@ -696,6 +769,29 @@ export function runsOf(runs: PvpRun[], filter: { round?: number; day?: number })
 export function bestTicketWins(runs: PvpRun[], round?: number): number | null {
 	const raced = runsOf(runs, { round }).filter((run) => run.races.length > 0)
 	return raced.length ? Math.max(...raced.map((run) => tallyRun(run).wins)) : null
+}
+
+/** "4 of 5", a round's best ticket in words, or an en dash when nothing was raced. No round: the whole event. */
+export function bestText(runs: PvpRun[], round?: number): string {
+	const best = bestTicketWins(runs, round)
+	return best === null ? "–" : `${best} of ${RUN_RACES}`
+}
+
+/**
+ * The style each uma (each veteran) ran, keyed `uma:veteran` like the tallies.
+ * A tally isn't tied to a style, so one who changed hers shows the last one.
+ */
+export function runStyles(runs: Array<Pick<PvpRun, "runners">>): Map<string, MemberStyle> {
+	const styles = new Map<string, MemberStyle>()
+	for (const run of runs) {
+		for (const runner of run.runners) styles.set(`${runner.uma}:${runner.trained_uma ?? ""}`, runner.style)
+	}
+	return styles
+}
+
+/** "Average place 2.4 · top 3 in 9 of 10". */
+export function placesText({ total, placed, top3 }: Pick<PlaceTally, "total" | "placed" | "top3">): string {
+	return `Average place ${(total / placed).toFixed(1)} · top 3 in ${top3} of ${placed}`
 }
 
 // ── History (the Collection's CM history tab) ───────────────────────────

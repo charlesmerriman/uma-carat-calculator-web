@@ -10,6 +10,7 @@ import type {
 	UserStepUpSelection
 } from "../../types"
 import React from "react"
+import type { OwnedCopies } from "../../hooks/useOwnedCopies"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { Link } from "react-router-dom"
 import { BannerNoteButton, BannerNoteEditor } from "./BannerNote"
@@ -20,15 +21,19 @@ import {
 	isExcludedFromProjection,
 	pullsForChance,
 	pullsToNextExchange,
+	rowDailyPullLimit,
+	rowSpendSettings,
 } from "../../utils/rowOptions"
-import Select from "react-select"
+import { dailyPullsLeftAt, freePullsLeftAt } from "../../utils/freePulls"
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
-import { oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
+import { oddsIncludes, oddsLabels, oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
 import { OddsCaption, OddsCardsPanel } from "./OddsCards"
 import { MobileBannerCard } from "./MobileBannerCard"
 import { NumberField } from "../NumberField"
+import { PickerSelect } from "../PickerSelect"
+import { BannerSheetOption, BANNER_SHEET_TITLES } from "./BannerSheetOption"
 import { formatDate } from "../../utils/dateFormat"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { timelineFocusHref } from "../../utils/timelineFocus"
@@ -54,12 +59,13 @@ import type {
 import { STEPS_PER_ROUND, stepUpCopyDistribution } from "../../utils/stepUpLadder"
 import {
 	calculateCopyDistribution,
+	pityExchanges,
 	twoCardDistribution,
 	shiftDistribution,
 } from "../../utils/probabilityCalculations"
 import { oddsCards } from "../../utils/rateUpRates"
 import type { CalculationConstants } from "../../types/constants"
-import type { BannerResources } from "../../hooks/bannerResources"
+import type { BannerResources, PullSources } from "../../hooks/bannerResources"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
 import {
 	compactSelectStyles,
@@ -112,6 +118,10 @@ interface BannerRowProps {
 	 * derived-stats strip doesn't churn this signature every time.
 	 */
 	resources: BannerResources
+	/** Which kinds of pull the plan uses at all: the projection's one answer for every row. */
+	pullSources: PullSources
+	/** Copies of each rate-up card the player already has, for the odds (useOwnedCopies). */
+	ownedCopies: OwnedCopies
 	setUserPlannedBannerData: React.Dispatch<
 		React.SetStateAction<UserPlannedBanner[]>
 	>
@@ -152,6 +162,7 @@ interface BannerOption {
 
 export const BannerRow = ({
 	plannedBanner,
+	userStatsData,
 	userPlannedBannerData,
 	umaBannerData,
 	supportBannerData,
@@ -159,6 +170,8 @@ export const BannerRow = ({
 	userStepUpSelectionData,
 	constants,
 	resources,
+	pullSources,
+	ownedCopies,
 	setUserPlannedBannerData,
 	initialBannerType,
 	traceTarget,
@@ -208,7 +221,7 @@ export const BannerRow = ({
 		alreadyMade,
 		countStatus,
 		stats: derivedStats,
-	} = bannerRowFigures(plannedBanner, resources, isStepUp, currentDate)
+	} = bannerRowFigures(plannedBanner, resources, pullSources, isStepUp, currentDate)
 
 	// What turns the figures into a control, spread onto whichever strip is drawn (the card's or
 	// the table's). Only where there is something to break down: a row with a banner that has
@@ -282,6 +295,14 @@ export const BannerRow = ({
 		const updated = updateBannerInList((banner) => ({
 			...banner,
 			...bannerTargetFields(bannerType, option.value),
+			// "50 left" and "350 so far" were about the banner this row had
+			// before. # Pulls is the plan, so it stays as typed.
+			...(plannedBannerKey(banner) !== optionKey(option)
+				? {
+						...(banner.free_pulls_left != null ? { free_pulls_left: null } : {}),
+						...(banner.pulls_already_made ? { pulls_already_made: 0 } : {}),
+				  }
+				: {}),
 		}))
 		// Start date, ties broken by banner kind — see comparePlannedBanners.
 		// Rows with no resolvable timeline sort last instead of throwing.
@@ -378,8 +399,8 @@ export const BannerRow = ({
 			? oddsCards(target, plannedBanner, constants)
 			: null
 
-	// The six percentages the strip shows, final: pity, funded reserved copies
-	// and the second card are all applied here, not in MLBChanceDisplay.
+	// The six percentages the strip shows, final: pity, funded reserved copies,
+	// owned copies and the second card are all applied here, not in MLBChanceDisplay.
 	//
 	// A step-up's run on steps x 10 pulls at the pool rate, 1-in-10 slots on
 	// steps 3 and 4, and a guaranteed pick on step 5 — none of which the
@@ -397,6 +418,12 @@ export const BannerRow = ({
 	// The target is the row's saved choice from the panel's toggle, else the
 	// default for the banner type (one copy of an uma, MLB of a support).
 	// Declared before `odds` because the maths reads it.
+	//
+	// Copies the player already owns go in per card, beside that pot and never
+	// in it: an owned copy of the first card is no use to the second.
+	const cardKind = target.type === "Support" ? "Support" : "Uma"
+	const ownedOf = (cardId: number): number => ownedCopies.of(cardKind, cardId)
+	const ownedPrimary = chosenCards?.primary ? ownedOf(chosenCards.primary.id) : 0
 	const oddsGoal = oddsTarget(plannedBanner)
 	const odds =
 		target.type === "StepUp"
@@ -414,6 +441,8 @@ export const BannerRow = ({
 							reservedCopies: fundedReservedCopies,
 							targetA: oddsGoal.copies,
 							priorPulls: alreadyMade,
+							ownedA: ownedPrimary,
+							ownedB: ownedOf(chosenCards.second.id),
 						})
 					: shiftDistribution(
 							calculateCopyDistribution(
@@ -421,8 +450,19 @@ export const BannerRow = ({
 								chosenCards.primary?.rate ?? constants.rate_up_rate_3,
 								alreadyMade
 							),
-							fundedReservedCopies
+							fundedReservedCopies + ownedPrimary
 						)
+	// Hover title of the strip: what is already in those numbers. Not on a
+	// step-up, whose copies come from its own ladder.
+	const oddsTitle = chosenCards?.primary
+		? oddsIncludes({
+				exchanges: pityExchanges(plannedCount, alreadyMade),
+				duplicates: fundedReservedCopies,
+				cards: [chosenCards.primary, ...(chosenCards.second ? [chosenCards.second] : [])].map(
+					(card) => ({ name: card.name, owned: ownedOf(card.id) })
+				),
+			})
+		: undefined
 
 	// Open/closed is view state, like the note's: it is not part of the plan and
 	// must not trigger a save. One flag drives both form factors. Remembered per
@@ -448,8 +488,9 @@ export const BannerRow = ({
 		}
 	}
 
-	// Only a banner with a choice to make gets the control. On a one-card
-	// banner the strip stays exactly as it always was.
+	// Every banner with a rate-up card gets the caption and the panel: even with
+	// one card there are the copies you own to set. Only a banner with more than
+	// one has a card to pick.
 	const canChooseCards =
 		chosenCards !== null && chosenCards.primary !== null && chosenCards.cards.length > 1
 
@@ -486,19 +527,20 @@ export const BannerRow = ({
 		canChooseCards && chosenCards.second ? oddsGoal.label : undefined
 
 	const renderOddsCaption = (open: boolean, onToggle: () => void) =>
-		canChooseCards && chosenCards.primary ? (
+		chosenCards?.primary ? (
 			<OddsCaption
 				primary={chosenCards.primary}
 				second={chosenCards.second}
+				canChoose={canChooseCards}
 				targetLabel={oddsGoal.label}
 				open={open}
 				onToggle={onToggle}
 			/>
 		) : undefined
-	const hasOddsCaption = canChooseCards && chosenCards.primary !== null
+	const hasOddsCaption = Boolean(chosenCards?.primary)
 
 	const renderOddsPanel = (className: string, show = oddsPanelOpen, layout: "inline" | "stacked" = "inline") =>
-		show && canChooseCards && chosenCards.primary ? (
+		show && chosenCards?.primary ? (
 			<OddsCardsPanel
 				cards={chosenCards.cards}
 				primary={chosenCards.primary}
@@ -508,6 +550,9 @@ export const BannerRow = ({
 				onPrimaryChange={handlePrimaryCardChange}
 				onSecondChange={handleSecondCardChange}
 				onTargetChange={handleTargetChange}
+				ownedOf={ownedOf}
+				onOwnedChange={(cardId, copies) => ownedCopies.set(cardKind, cardId, copies)}
+				copyLabels={oddsLabels(plannedBanner)}
 				groupByRarity={target.type === "Support"}
 				layout={layout}
 				className={className}
@@ -521,7 +566,9 @@ export const BannerRow = ({
 		!alreadyPlannedBannerKeys.has(optionKey(option))
 
 	const renderBannerSelect = (styles: import("react-select").StylesConfig<BannerOption, false>) => (
-		<Select<BannerOption>
+		<PickerSelect<BannerOption>
+			sheetTitle={BANNER_SHEET_TITLES[bannerType]}
+			sheetOption={(option, label, near) => <BannerSheetOption banner={option.value} type={bannerType} label={label} drawArt={near} />}
 			className="w-full"
 			styles={withRecommendedOption<BannerOption>(
 				{
@@ -618,80 +665,82 @@ export const BannerRow = ({
 		</div>
 	)
 
-	// Three across in a single row. Two rows of two is what the fourth box used to
-	// force; with it moved up beside the pulls field, the remaining three fit one
-	// row and the strip costs a line instead of two.
+	// One of the card's three stat boxes. The label may wrap ("Free/Tickets/Paid"
+	// is the long one) rather than being clipped: a ~320px card gives each box
+	// about 93px, which is the width that label wants exactly. Growing the row
+	// there beats truncating a label that names what the number under it means.
 	//
-	// The label may wrap ("Free/Tickets/Paid" is the long one) rather than being
-	// clipped — a ~320px card gives each box about 93px, which is the width that
-	// label wants exactly. Growing the row there beats truncating a label that
-	// names what the number underneath it means.
+	// On a wide card (`@card-wide:`) the boxes stand beside "Max Pulls", so they
+	// take maxCountCell's own shape above: the same label gap and the same h-9
+	// value box, which puts all four labels and values on one line.
 	const mobileStatCell = (stat: typeof derivedStats[number], index: number) => (
 		<div
 			key={stat.label}
 			title={stat.title}
 			className={`flex min-w-0 flex-col items-center justify-center px-1 py-1.5 text-center${index < 2 ? " border-r border-gray-700" : ""}`}
 		>
-			<span className="banner-stat-box-label whitespace-normal">{stat.label}</span>
-			<span className={`banner-stat-box-value ${stat.valueClass ?? ""}`}>{stat.value}</span>
+			<span className="banner-stat-box-label whitespace-normal @card-wide:mb-0.5">{stat.label}</span>
+			<span className={`banner-stat-box-value @card-wide:flex @card-wide:h-9 @card-wide:items-center ${stat.valueClass ?? ""}`}>{stat.value}</span>
 		</div>
 	)
 
-	// ONE stats strip, at every card width. There used to be a second, wider
-	// treatment from `sm:` — an inset panel with a 2x2 estimate grid — which meant
-	// the card had two quite different looks inside the range where cards render
-	// at all: viewport >= 640px but container < --container-banner-table still got
-	// the roomy one. The card/table switch is a CONTAINER query and the card's own
-	// internals were on VIEWPORT queries, so the two disagreed by design. Nothing
-	// inside the card may key off the viewport now; if a stat ever needs a wider
-	// layout again it belongs behind a `@`-variant on the same container.
+	// ONE stats node, drawn once and placed by MobileBannerCard: its own band
+	// under the dates on a phone, between the dates and Max Pulls on a wide card.
+	// Three boxes, not four: the fourth (Max Pulls / Max Steps) is maxCountCell.
 	//
-	// The strip runs EDGE TO EDGE — no inset card, no rounded border of its own.
-	// It reads as another band of the card (like the dates/pulls row above it)
-	// instead of a panel floating inside one, and that drops both the 24px gutter
-	// MobileBannerCard used to add and the strip's own border inset.
-	const statsDisplay = (
-		<>
-			{/* Three boxes, not four — the fourth (Max Pulls / Max Steps) is up in
-			    the number band, beside the field it bounds. */}
-			<div className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}`} data-admin={traceTarget} tabIndex={traceTarget ? 0 : undefined} {...breakdownOpener}>
-				{derivedStats.slice(0, 3).map(mobileStatCell)}
-			</div>
-			<div className="border-t border-gray-700">
-				{odds ? (
-					<>
-						{/* The fold switch. Its own thin bar rather than a button on the
-						    caption: the caption only exists on a banner with a card to
-						    choose, and its chevron already opens the card picker. Folded,
-						    this bar is all that is left of the odds, about 20px against
-						    the strip's 45 to 58. */}
-						<button
-							type="button"
-							onClick={phoneOdds.toggle}
-							aria-expanded={!phoneOdds.hidden}
-							title={phoneOdds.hidden ? "Show the odds on every card" : "Hide the odds on every card"}
-							className="flex w-full items-center justify-center gap-1 bg-gray-800/60 py-0.5 text-[10px] font-medium text-gray-400 transition hover:text-gray-200"
-						>
-							{phoneOdds.hidden ? "Show odds" : "Hide odds"}
-							<ChevronDown
-								aria-hidden="true"
-								className={`h-3 w-3 transition-transform ${phoneOdds.hidden ? "" : "rotate-180"}`}
-							/>
-						</button>
-						{!phoneOdds.hidden && (
-							<MLBChanceDisplay
-								plannedBanner={plannedBanner}
-								values={odds}
-								header={renderOddsCaption(oddsPanelOpen, () => setOddsPanelOpen((open) => !open))}
-								pairedWith={pairedTopLabel}
-							/>
-						)}
-					</>
-				) : (
-					<div className="py-2.5 text-center text-xs text-gray-500">Select a banner</div>
-				)}
-			</div>
-		</>
+	// Edge to edge, with no inset card or border of its own, so it reads as part
+	// of the card's bands instead of a panel floating inside one.
+	//
+	// Dimmed as a band on a row left out of the projection, like the odds below.
+	// Not on a wide card: there it shares a line with the dates and Max Pulls,
+	// which never dim, and the row's "Not counted" line says it already.
+	const cardStats = (
+		<div
+			className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}${excluded ? " opacity-50 @card-wide:opacity-100" : ""}`}
+			data-admin={traceTarget}
+			tabIndex={traceTarget ? 0 : undefined}
+			{...breakdownOpener}
+		>
+			{derivedStats.slice(0, 3).map(mobileStatCell)}
+		</div>
+	)
+
+	const cardOdds = (
+		<div className={`border-t border-gray-700${excluded ? " opacity-50" : ""}`}>
+			{odds ? (
+				<>
+					{/* The fold switch. Its own thin bar rather than a button on the
+					    caption: the caption only exists on a banner with a card to
+					    choose, and its chevron already opens the card picker. Folded,
+					    this bar is all that is left of the odds, about 20px against
+					    the strip's 45 to 58. */}
+					<button
+						type="button"
+						onClick={phoneOdds.toggle}
+						aria-expanded={!phoneOdds.hidden}
+						title={phoneOdds.hidden ? "Show the odds on every card" : "Hide the odds on every card"}
+						className="flex w-full items-center justify-center gap-1 bg-gray-800/60 py-0.5 text-[10px] font-medium text-gray-400 transition hover:text-gray-200"
+					>
+						{phoneOdds.hidden ? "Show odds" : "Hide odds"}
+						<ChevronDown
+							aria-hidden="true"
+							className={`h-3 w-3 transition-transform ${phoneOdds.hidden ? "" : "rotate-180"}`}
+						/>
+					</button>
+					{!phoneOdds.hidden && (
+						<MLBChanceDisplay
+							plannedBanner={plannedBanner}
+							values={odds}
+							header={renderOddsCaption(oddsPanelOpen, () => setOddsPanelOpen((open) => !open))}
+							pairedWith={pairedTopLabel}
+							title={oddsTitle}
+						/>
+					)}
+				</>
+			) : (
+				<div className="py-2.5 text-center text-xs text-gray-500">Select a banner</div>
+			)}
+		</div>
 	)
 
 	// WCAG 1.4.1 — color can't be the only carrier of this state. The same
@@ -734,15 +783,43 @@ export const BannerRow = ({
 		setUserPlannedBannerData(updateBannerInList((banner) => ({ ...banner, ...change })))
 	}
 
-	// "Already pulled" only means something while the banner runs. Offered from
+	// "Pulled so far" and "Free pulls left" only mean something while the banner runs. Offered from
 	// its start until it ends (bannerHasEnded's own cutoff).
 	const isLive =
 		!!bannerTimeline?.start_date &&
 		new Date(bannerTimeline.start_date).getTime() <= currentDate.getTime() &&
 		!bannerHasEnded
 
+	// "Update to today": what is left of the banner from the moment it is
+	// pressed. Only then, never by itself: a figure that recounts on its own
+	// shrinks a plan nobody touched.
+	const bannerFreePulls = target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0
+	// A daily number on a row switches daily paid pulls ON over the projection
+	// setting (rowSpendSettings), so it is only filled where the row uses them.
+	const usesDailyPulls =
+		!isStepUp && resources.dailyPullDays > 0 && rowSpendSettings(plannedBanner, userStatsData).discountedPaidPulls
+	const handleUpdateToToday = (): void => {
+		if (!bannerTimeline) return
+		const now = new Date()
+		handleRowOptionsChange({
+			...(bannerFreePulls > 0 ? { free_pulls_left: freePullsLeftAt(bannerFreePulls, bannerTimeline, now) } : {}),
+			...(usesDailyPulls
+				? {
+						// Never above the player's own limit: five a banner is
+						// still five with eighteen days to go.
+						daily_pulls_to_use: Math.min(
+							dailyPullsLeftAt(bannerTimeline, now),
+							resources.dailyPullDays,
+							rowDailyPullLimit(plannedBanner) ?? Infinity
+						),
+				  }
+				: {}),
+		})
+	}
+	const canUpdateToToday = isLive && !isStepUp && (bannerFreePulls > 0 || usesDailyPulls)
+
 	// The "set my pulls" shortcuts. Built from the same odds the strip shows
-	// (the chosen card's own rate, pulls already made, funded reserved copies),
+	// (the chosen card's own rate, pulls already made, funded reserved and owned copies),
 	// so a shortcut can never land on a count whose strip disagrees with it.
 	// The chance buttons chase oddsGoal, the target the strip's caption names.
 	// The rate falls back exactly as the strip's does, for the same banner.
@@ -769,9 +846,9 @@ export const BannerRow = ({
 				chance,
 				rate: shortcutRate,
 				alreadyMade,
-				guaranteed: fundedReservedCopies,
+				guaranteed: fundedReservedCopies + ownedPrimary,
 			})
-			// 0 means the reserved copies already cover the target: nothing to set.
+			// 0 means the copies in hand already cover the target: nothing to set.
 			if (pulls === 0) continue
 			const percent = `${chance * 100}%`
 			pullShortcuts.push({
@@ -812,7 +889,11 @@ export const BannerRow = ({
 				isStepUp={isStepUp}
 				ticketKind={bannerType === "Support" ? "support" : "uma"}
 				ticketsSpent={resources.ticketsSpent}
+				bannerFreePulls={bannerFreePulls}
+				dailyPullDays={resources.dailyPullDays}
+				dailyPullsAllowed={resources.dailyPullsAllowed}
 				isLive={isLive}
+				onUpdateToToday={canUpdateToToday ? handleUpdateToToday : undefined}
 				pullShortcuts={pullShortcuts}
 				onChange={handleRowOptionsChange}
 				onSetPulls={handlePullCountChange}
@@ -961,7 +1042,8 @@ export const BannerRow = ({
 			bannerSelect={mobileBannerSelect}
 			dates={dateDisplay}
 			maxCount={maxCountCell}
-			summary={excluded ? <div className="opacity-50">{statsDisplay}</div> : statsDisplay}
+			stats={cardStats}
+			summary={cardOdds}
 			notice={renderExcludedNotice("border-t border-gray-700 px-3 py-2")}
 			pullsInput={pullsInput}
 			reservedInput={renderReservedInput("w-14")}
@@ -1070,6 +1152,7 @@ export const BannerRow = ({
 						values={odds}
 						header={renderOddsCaption(drawerOpen, toggleDrawer(setOddsPanelOpen))}
 						pairedWith={pairedTopLabel}
+						title={oddsTitle}
 					/>
 				) : (
 					<div className="w-full text-center text-xs text-gray-500">Select a banner</div>

@@ -5,7 +5,7 @@
  * a 400 carries field paths, a 409 the other person's document.
  */
 import { authHeaders } from "./authToken"
-import type { GuideDocumentPut } from "../types/guideDocument"
+import type { ChangelogChange, GuideDocumentPut } from "../types/guideDocument"
 import type { GuideVisibility } from "../types/pvpGuide"
 import type { PvpEventKind } from "../utils/pvpEvent"
 
@@ -65,6 +65,16 @@ export function guideRevisionsFetch(guideId: number): Promise<Response> {
 
 export function guideRevisionFetch(guideId: number, number: number): Promise<Response> {
 	return send("GET", `/pvp-guides/${guideId}/revisions/${number}`)
+}
+
+/** Every entry of the guide's changelog, the internal and deleted ones too. 404 from an API without the route. */
+export function guideChangelogFetch(guideId: number, signal?: AbortSignal): Promise<Response> {
+	return send("GET", `/pvp-guides/${guideId}/changelog`, undefined, signal)
+}
+
+/** Reword, delete or put back. Answers the entry, and never moves the guide's version. */
+export function guideChangelogChange(guideId: number, entryId: number, change: ChangelogChange): Promise<Response> {
+	return send("PATCH", `/pvp-guides/${guideId}/changelog/${entryId}`, change)
 }
 
 export type GuideActionName = "copy-from" | "track-greens"

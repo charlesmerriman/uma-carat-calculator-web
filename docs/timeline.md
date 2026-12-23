@@ -20,6 +20,8 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 |---|---|
 | The page: filter, search, paging, infinite scroll, deep-link arrival | `Timeline.tsx` |
 | Grouping rows, markers, focus matching, the countdown label | `timelineShared.ts` |
+| The checkbox filter: its options, what each shows, storing it | `timelineFilter.ts` |
+| The Filter button and its menu | `TimelineFilterMenu.tsx` |
 | The shell every card sits in, its header row, the countdown pill | `TimelineCard.tsx` |
 | A banner window: the header and its list of sections | `BannerWindowCard.tsx` |
 | One banner: its chip, its art, its two panels | `BannerSection.tsx` |
@@ -29,6 +31,7 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | A Champions Meeting or League of Heroes event | `RaceEventCard.tsx`, `CourseDetails.tsx`, `RaceRewards.tsx` |
 | A scenario launch or a campaign opening | `EventMarkerCard.tsx` |
 | The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx` |
+| Events on a card of their own, when their banner is filtered away | `EventStripCard.tsx` |
 | Every width, track and cap; the chips; the hook names | `src/timeline.css` |
 
 ## What changes at which width
@@ -263,15 +266,12 @@ revival (4), launch banner (1) — and any change here should be checked against
   must degrade to zero umas; two of the sheet's 32 rows have none.
 - `standard` gets no chip at all. A badge on every card is noise, not signal.
 - **`CATEGORY_LABELS` in `timelineShared.ts` is the only place the category names are
-  written.** They appear both on the chip and in the filter's dropdown, and a reader
+  written.** They appear both on the chip and in the filter's menu, and a reader
   filtering for "Golden Week" has to see that exact phrase on the cards that
   come back.
-- **The category filter runs on groups, not events**, and a window survives if *any* of
-  its banners matches — filtering for revivals must keep the ordinary banner sharing that
-  card, or the week looks emptier than it was. Race events drop out whenever a category is
-  selected, since a Champions Meeting has no banner category to match; each race kind has its
-  own option. The dropdown only offers what the data actually contains, so no option can only
-  return "No events found."
+- **Banner types filter groups, not events**, and a window survives if *any* of its banners
+  matches: filtering for revivals must keep the ordinary banner sharing that card, or the week
+  looks emptier than it was. See "The checkbox filter".
 - **Never reintroduce `grid-rows-1`, `xl:overflow-hidden` or `xl:[contain:size]` on a feature
   panel.** That trio pinned the panel to the banner art's height and silently discarded every
   tile past the first row — two of eleven umas shown, nine gone, nothing on screen saying so.
@@ -299,10 +299,40 @@ writer, so the filter resets clear it as well. A restored page that now exceeds
 `totalPages` is clamped in render (`effectivePage`) rather than corrected from an effect —
 the fetch hasn't resolved on the first render, and resetting state there would both flash
 the wrong list and permanently discard the saved position. The event filter is remembered the
-same way (`uma-planner-timeline-filter`) and read through `activeFilter`, which falls back to
-"all" when the data no longer offers it. Search text and the past/future toggle deliberately
+same way (`uma-planner-timeline-filter`, JSON) and read through `offeredFilter`, which drops
+anything the data no longer offers; a value from the old dropdown reads as the default. Search text and the past/future toggle deliberately
 do *not* persist. "Reset filters" clears the search and the filter together and holds the
 reader's place.
+
+### The checkbox filter
+
+One "Filter" button in the bar opens a menu of checkboxes (`TimelineFilterMenu`): a dropdown
+from `sm`, a bottom sheet (`<dialog>`) below it. It stays open while boxes are ticked. The rules
+are pure functions in `timelineFilter.ts`; `timelineFilter.test.ts` is their table.
+
+- **The options come from the data** (`filterOptions`): the banner types that exist, the two race
+  kinds, scenarios, campaigns, then every event kind among the events the API sent, in
+  `kind_order` and under the admin's own label. A kind added in the admin appears by itself, and
+  no box can only return "No events found."
+- **The defaults are the admin's.** `story_event_data` is what shows by default;
+  `optional_story_event_data` is what the automatic rule hides (a kind switched off, a missing
+  picture), and an event an editor hid by hand is in neither. A kind with events in the first
+  only starts ticked, in the second only starts clear, and in both starts as a dash. Ticking a
+  kind shows all of its events, picture or not.
+- **Only departures are stored** (`choices`, `only`), so a change the admin makes to a default
+  reaches a reader who never touched that box. `optional_story_event_data` feeds nothing but this
+  filter: search, release dates and the Encyclopedia read `story_event_data`.
+- **Events sit under their banner's card, and get a card of their own when that banner is
+  filtered away** (`EventStripCard`, row kind `"events"`, key `ev-<start>`), where each line gives
+  its own start and end days because there is no banner above to run with.
+- **"Show only" (Recommended, Free pulls) narrows to banners.** Both together mean both. Neither
+  can hold with Banners off: the last one moved wins.
+- **Holding the place:** a change that only adds, or only touches event kinds, keeps the row the
+  reader is on where it is. A change that takes rows away starts the list again, as the dropdown
+  did.
+- **Nothing in the bar moves when the filter changes**: the dot on the button is absolutely
+  placed, and the one Reset is the search box's "Reset filters". The phone sheet covers the bar,
+  so it carries the same action.
 
 ### Recommended panels and purpose overlays — both zero-layout
 
@@ -354,7 +384,7 @@ unlayered `display` would outrank. If a chip's font, padding or the titles chang
 before trusting the ladder (the title icon is `shrink-0` so an overflow shows as one instead
 of as a squashed icon).
 
-The Timeline's event filter offers **"Free pulls"** beside "Recommended only", on the same
+The Timeline's filter offers **"Free pulls"** beside "Recommended" under "Show only", on the same
 terms (`bannerWindowHasFreePulls`): only when some banner has any, and a window stays if
 either side of any banner in it does.
 
@@ -697,8 +727,8 @@ the same UTC day and renders as `EventMarkerPairCard`.
   render-side only.
 - **Marker rows are built before they are filtered, and a pair passes a filter if EITHER
   half does** (`rowMarkers`, `markerRowMatchesKind`, `markerRowMatchesSearch`). The
-  Scenarios filter, the Campaigns filter and a search that names one half all show the
-  same pair as "All events" does. Filtering the markers first would strip the other half,
+  Scenarios box, the Campaigns box and a search that names one half all show the same pair the
+  default view does. Filtering the markers first would strip the other half,
   so the same launch would be a pair under All and a lone marker under Scenarios — a
   different row with a different key, and the key is what `anchorRowKey` holds the
   reader's place with when a filter is lifted. The past/future toggle judges a pair by
@@ -712,9 +742,9 @@ the same UTC day and renders as `EventMarkerPairCard`.
   branches on the *presence* of an end date rather than on the kind, showing
   "Releases &lt;date&gt;" instead of a range. The past/future toggle classifies a scenario by
   its start instant, since it can never be "over".
-- **Markers are suppressed under a category filter.** They are cross-cutting context rather
-  than banners, so a scenario card stranded in a list of reruns answers a question nobody
-  asked — the same reasoning that drops race events there.
+- **Markers have their own two boxes, and "Show only" drops them.** They are cross-cutting
+  context, so a scenario card stranded in a list of recommended banners answers a question
+  nobody asked; race events drop out there for the same reason.
 - **A missing image is the expected state**, not a degraded one: scenarios get entered
   before the art exists. A marker card with no image **collapses** to its chip, name and
   dates rather than reserving a 16:9 `BannerArtPlaceholder`: a marker card has nothing

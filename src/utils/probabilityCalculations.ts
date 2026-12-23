@@ -113,20 +113,21 @@ function getAtLeastProbability(
 }
 
 /**
- * Exchanges the planned pulls unlock, uncapped. The game's counter is per
- * banner, so pulls ALREADY made on it (the row's pulls_already_made) count
- * toward the next 200 without being rolled again: 120 made plus 80 planned
- * is one exchange, not none. Exchanges the counter passed BEFORE the plan are
- * the player's history, not something these pulls hand over, so they are
- * subtracted. With nothing made, this is the old `floor(pulls / 200)`.
+ * Exchanges in hand once the planned pulls are made, uncapped. The game's
+ * counter is per banner, so pulls ALREADY made on it (the row's
+ * pulls_already_made) count without being rolled again: 120 made plus 80
+ * planned is one exchange, not none.
+ *
+ * An exchange the counter passed BEFORE the plan counts too. Players hold
+ * exchanges until they have finished pulling, then spend them on whatever the
+ * luck left short, so at 350 made the one from 200 is still waiting: 250 more
+ * reaches 600, which is three exchanges, not two. Someone who has spent one
+ * enters 200 fewer pulls, which the field's hover title says.
  */
 export function pityExchanges(pulls: number, priorPulls = 0): number {
 	const planned = Math.max(0, Math.floor(pulls))
 	const prior = Math.max(0, Math.floor(priorPulls))
-	return (
-		Math.floor((prior + planned) / PULLS_PER_PITY_COPY) -
-		Math.floor(prior / PULLS_PER_PITY_COPY)
-	)
+	return Math.floor((prior + planned) / PULLS_PER_PITY_COPY)
 }
 
 /**
@@ -255,9 +256,15 @@ export function calculateCopyDistribution(
 	})
 }
 
+/** Copies in hand, as the maths wants them: whole, from none to MLB. */
+function wholeCopies(copies: number): number {
+	return Math.min(Math.max(0, Math.floor(copies)), MAX_COPIES)
+}
+
 /**
  * Shift a copy distribution right by copies obtained outside of pulling — a
- * selector ticket or an SSR crystal spent on this banner's featured card.
+ * selector ticket or an SSR crystal spent on this banner's featured card, or a
+ * copy the player already owned.
  *
  * Those copies are certainties, not probabilities, so they don't belong inside
  * the binomial at all: the pulls still produce whatever they produce, and the
@@ -275,7 +282,9 @@ export function shiftDistribution(
 	distribution: number[],
 	reservedCopies: number
 ): number[] {
-	const reserved = Math.max(0, Math.floor(reservedCopies))
+	// Stopped at MLB: five owned and a duplicate on top is six, and a floor past
+	// the last cell would leave every cell at 0.
+	const reserved = wholeCopies(reservedCopies)
 	if (reserved === 0) return distribution
 
 	return Array.from({ length: MAX_COPIES + 1 }, (_, copies) => {
@@ -316,6 +325,13 @@ export interface TwoCardInput {
 	 * the pot) and are never rolled. Absent = 0. See pityExchanges.
 	 */
 	priorPulls?: number
+	/**
+	 * Copies of A and of B the player already has. Each belongs to its own
+	 * card, so they are NEVER in the pot: a spare copy of A is no use to B.
+	 * Absent = 0.
+	 */
+	ownedA?: number
+	ownedB?: number
 }
 
 /**
@@ -349,6 +365,10 @@ export interface TwoCardInput {
  *     miss, so with a target of one copy the row "pulls gave three of A" is
  *     in, and every free copy on it goes to B.
  *
+ * Copies already owned (ownedA, ownedB) are a head start on one card each:
+ * A needs that many fewer from pulls and pot, and B ends that much higher.
+ * They never move between the cards, which is what sets them apart from the pot.
+ *
  * Because A gets the pot first, the six cells always add up to the one-card
  * strip's cells from the target up (its MLB cell when the target is MLB). A
  * test pins that.
@@ -360,6 +380,8 @@ export function twoCardDistribution({
 	reservedCopies,
 	targetA,
 	priorPulls = 0,
+	ownedA = 0,
+	ownedB = 0,
 }: TwoCardInput): number[] {
 	const n = Math.max(0, Math.floor(pulls))
 	// A target the strip cannot show falls back to MLB rather than throwing;
@@ -368,6 +390,8 @@ export function twoCardDistribution({
 	// NOT getGuaranteedCopies: that caps at MLB because one card can use no
 	// more, but here a copy A cannot use still buys a copy of B.
 	const pot = pityExchanges(n, priorPulls) + Math.max(0, Math.floor(reservedCopies))
+	const startA = wholeCopies(ownedA)
+	const startB = wholeCopies(ownedB)
 	// B's chance on a pull that did not give A. Guarded so a (nonsensical)
 	// rateA of 1 cannot divide by zero.
 	const rateBGivenNotA = rateA < 1 ? Math.min(rateB / (1 - rateA), 1) : 0
@@ -408,16 +432,17 @@ export function twoCardDistribution({
 	joint[MAX_COPIES][MAX_COPIES] = Math.max(1 - exactTotal - edgeTotal, 0)
 
 	// Spend the pot, A first up to the target and the rest on B, then keep
-	// only the finishes where A got there. A row past the target (i >= target)
-	// needs nothing, so its whole pot goes to B.
+	// only the finishes where A got there. A row where the pulls and the owned
+	// copies already cover the target needs nothing, so its whole pot goes to B.
 	const result = new Array<number>(size).fill(0)
 	for (let i = 0; i < size; i++) {
-		const onA = Math.min(pot, Math.max(target - i, 0))
-		if (i + onA < target) continue
+		const inHandA = startA + i
+		const onA = Math.min(pot, Math.max(target - inHandA, 0))
+		if (inHandA + onA < target) continue
 
 		const onB = pot - onA
 		for (let j = 0; j < size; j++) {
-			result[Math.min(j + onB, MAX_COPIES)] += joint[i][j]
+			result[Math.min(startB + j + onB, MAX_COPIES)] += joint[i][j]
 		}
 	}
 

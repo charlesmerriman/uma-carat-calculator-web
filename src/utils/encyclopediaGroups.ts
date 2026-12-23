@@ -177,6 +177,15 @@ export function releaseKey(date: ReleaseDates | undefined): GroupKey {
 }
 
 /**
+ * The year an entry comes out on Global ("2027"), by the reading its heading
+ * uses, so the Released filter and the headings never disagree. Null for one
+ * with no Global date.
+ */
+export function releaseYear(date: ReleaseDates | undefined): string | null {
+	return date?.global == null ? null : releaseKey(date).index
+}
+
+/**
  * An uma's game ID: a thousand ids a group, "100xxx". The game numbers an
  * outfit 1CCCOO (character, then outfit), so a group is ten characters,
  * about 25 outfits.

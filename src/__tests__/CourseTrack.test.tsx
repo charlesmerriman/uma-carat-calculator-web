@@ -1,8 +1,8 @@
 /**
  * The track view (components/course/CourseTrack.tsx) and the switches that
  * reach it (CourseSection): callouts in words beside the track, one per spot,
- * and Strip | Track | Both, Real shape | Schematic (the real shape fetched
- * once a track is shown).
+ * and, in the Layers menu, Strip | Track | Both, Real shape | Schematic (the
+ * real shape fetched once a track is shown) and Phase | Course.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -72,6 +72,19 @@ describe("CourseTrack", () => {
 		const run = Math.hypot(gx - bx, gy - by)
 		const short = ((gx - x) * (gx - bx) + (gy - y) * (gy - by)) / run
 		expect(short).toBeGreaterThanOrEqual(Number(lit.getAttribute("stroke-width")) / 2)
+	})
+
+	it("puts a skill that fires at one spot on its metre with its verdict to hover, two on one metre side by side", () => {
+		const spot = (key: string, label: string, group: string) => ({ key, start: 800, end: 800, kind: "point" as const, label, group, image: `/skills/${key}.png`, detail: "Fires as the late race starts" })
+		const overlays = { spans: [spot("a", "My True Strength", "lit"), spot("b", "Beast Mode", "lit-2")], markers: [] }
+		const { container } = render(<CourseTrack course={CHUKYO_1200} shape={schematicShape(CHUKYO_1200)} overlays={overlays} />)
+		const dots = [...container.querySelectorAll("svg > circle > title")]
+		expect(dots.map((title) => title.textContent)).toEqual(["My True Strength. Fires as the late race starts", "Beast Mode. Fires as the late race starts"])
+		const [a, b] = ["My True Strength", "Beast Mode"].map((label) => {
+			const circle = [...container.querySelectorAll(`[data-layer-icon="${label}"] circle`)].at(-1) as Element
+			return { x: Number(circle.getAttribute("cx")), y: Number(circle.getAttribute("cy")), r: Number(circle.getAttribute("r")) }
+		})
+		expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r)
 	})
 
 	it("draws the previewed layer span bolder and quietens the rest (the strip's hover, Both view)", () => {
@@ -189,6 +202,7 @@ describe("CourseSection's switches", () => {
 	it("opens on the strip, and Track swaps in the track view", () => {
 		serveShape(null)
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		const bar = within(screen.getByRole("group", { name: "Map view" }))
 		expect(bar.getByRole("button", { name: "Strip" })).toHaveAttribute("aria-pressed", "true")
 		expect(container.querySelector('[data-band="track"]')).not.toBeNull()
@@ -199,6 +213,7 @@ describe("CourseSection's switches", () => {
 	it("fetches the real shape only once Track is chosen", async () => {
 		const fetchMock = serveShape(schematicShape(CHUKYO_1200))
 		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		expect(fetchMock).not.toHaveBeenCalled()
 		fireEvent.click(screen.getByRole("button", { name: "Track" }))
 		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
@@ -209,6 +224,7 @@ describe("CourseSection's switches", () => {
 	it("offers no Real shape | Schematic for a course with no path file", async () => {
 		const fetchMock = serveShape(null)
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		fireEvent.click(screen.getByRole("button", { name: "Track" }))
 		// The answer comes back empty, and the track is drawn as the schematic, with no toggle.
 		await waitFor(() => expect(fetchMock).toHaveBeenCalled())
@@ -223,6 +239,7 @@ describe("CourseSection's switches", () => {
 		// The phone's strip is always in the page (CSS hides it), so the
 		// desktop strip makes it two.
 		expect(strips()).toBe(2)
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		fireEvent.click(screen.getByRole("button", { name: "Track" }))
 		await waitFor(() => expect(strips()).toBe(1))
 		// The track alone brings its legend (owner, 2026-11-03); with the strip
@@ -235,6 +252,43 @@ describe("CourseSection's switches", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Strip" }))
 		await waitFor(() => expect(strips()).toBe(2))
 		expect(screen.queryByRole("list", { name: "Track legend" })).toBeNull()
+	})
+
+	it("keeps the switches in the Layers menu, open while the reader picks (owner, 2026-12-22)", async () => {
+		serveShape(schematicShape(CHUKYO_1200))
+		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		// The row itself carries none of them.
+		const layers = screen.getByRole("button", { name: "Layers" })
+		expect(screen.queryByRole("group", { name: "Map view" })).toBeNull()
+		fireEvent.click(layers)
+		const views = within(screen.getByRole("group", { name: "Map view" }))
+		// The strip has no track to color or shape, so the menu doesn't offer it.
+		expect(screen.queryByRole("group", { name: "Track colors" })).toBeNull()
+		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
+
+		fireEvent.mouseDown(views.getByRole("button", { name: "Track" }))
+		fireEvent.click(views.getByRole("button", { name: "Track" }))
+		expect(layers).toHaveAttribute("aria-expanded", "true")
+		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
+		fireEvent.click(shapes.getByRole("button", { name: "Schematic" }))
+		expect(shapes.getByRole("button", { name: "Schematic" })).toHaveAttribute("aria-pressed", "true")
+		const colours = within(screen.getByRole("group", { name: "Track colors" }))
+		fireEvent.click(colours.getByRole("button", { name: "Course" }))
+		expect(colours.getByRole("button", { name: "Course" })).toHaveAttribute("aria-pressed", "true")
+		// Remembered on the device under the names they always had.
+		expect(localStorage.getItem("uma-course-map-shape")).toBe("schematic")
+		expect(localStorage.getItem("uma-course-map-colours")).toBe("course")
+		fireEvent.click(shapes.getByRole("button", { name: "Real shape" }))
+		fireEvent.click(colours.getByRole("button", { name: "Phase" }))
+
+		fireEvent.click(views.getByRole("button", { name: "Strip" }))
+		expect(screen.queryByRole("group", { name: "Track colors" })).toBeNull()
+		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
+		// Escape closes it, and hands the keyboard back to its button.
+		views.getByRole("button", { name: "Strip" }).focus()
+		fireEvent.keyDown(document, { key: "Escape" })
+		expect(screen.queryByRole("group", { name: "Map view" })).toBeNull()
+		expect(layers).toHaveFocus()
 	})
 
 	it("has no Walk the course button (shelved, owner 2026-11-03)", () => {
@@ -307,7 +361,7 @@ describe("CourseSection's switches", () => {
 		vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
 		serveShape(schematicShape(CHUKYO_1200))
 		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
-		const colours = await screen.findByRole("group", { name: "Track colours" })
+		const colours = await screen.findByRole("group", { name: "Track colors" })
 		fireEvent.click(within(colours).getByRole("button", { name: "Course" }))
 		expect(within(colours).getByRole("button", { name: "Course" })).toHaveAttribute("aria-pressed", "true")
 		// Choosing colours didn't also show the track's labels.

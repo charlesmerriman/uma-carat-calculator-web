@@ -2,8 +2,8 @@
  * One post, opened from the feed or from its link (`?post=<public_id>`, which
  * is where /post/<id> sends people): who posted it, their caption in full,
  * the whole team, its numbers, and what can be done with it (upvote, copy it
- * into My team, share its link, report it, or take your own down). The
- * comments sit beside it on a wide pane and under it otherwise.
+ * into My team, copy one uma's deck onto a spot of yours, share its link,
+ * report it, or take your own down). The comments sit beside it on a wide pane and under it otherwise.
  *
  * Not a dialog. From `lg` up it is the sticky right-hand pane of
  * GalleryView, beside the list; below that it takes the list's place. So the
@@ -20,12 +20,15 @@ import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, Flag, Link2, Loader2, Mes
 import { toast } from "sonner"
 import { GalleryComments } from "./GalleryComments"
 import { GalleryTeam, GalleryVote, PosterLine, SaveButton, YouChip } from "./GalleryBits"
+import { ShowResultButton, WinLine } from "./GalleryWin"
+import { CopyDeckDialog } from "./CopyDeckDialog"
 import { ReportDialog } from "./ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
 import { useCardReleases } from "../../../hooks/useCardReleases"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
+import { useFinalsWin } from "../../../hooks/useFinalsWin"
 import type { PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
 import { galleryCopy, galleryShareUrl, galleryView, refusalText } from "../../../services/galleryFetchCalls"
 import { failureText, postThread, useGalleryPost, useTakeDownPost } from "../../../services/galleryQueries"
@@ -36,8 +39,9 @@ import { formatDate } from "../../../utils/dateFormat"
 import { formatTimeAgo } from "../../../utils/relativeDate"
 import { countLabel } from "../../../utils/plural"
 import { teamTitle } from "../../../utils/galleryText"
+import { canShowWin, canShowWinRates, teamMemberOf } from "../../../utils/galleryWin"
 import type { RaceEvent } from "../../../types"
-import type { GalleryCopy, GalleryPost } from "../../../types/gallery"
+import type { GalleryCopy, GalleryPost, GalleryTeamMember } from "../../../types/gallery"
 
 export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPost, onClose, onOpenMyTeam }: {
 	publicId: string
@@ -199,8 +203,14 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 	const { prompt } = useSignInPrompt()
 	const takeDown = useTakeDownPost()
 	const [copying, setCopying] = useState(false)
+	const [deckOf, setDeckOf] = useState<GalleryTeamMember | null>(null)
 	const [reporting, setReporting] = useState(false)
 	const [confirmTakeDown, setConfirmTakeDown] = useState(false)
+	// Your own post: what you logged, to offer a win or win rates while none show.
+	// An API that knows rates knows wins, so `win` speaks for both.
+	const finals = useFinalsWin(event, post.is_mine && post.win !== undefined)
+	const winShown = Boolean(post.win)
+	const ratesShown = Boolean(post.win_rates)
 	const look = post.poster.gallery_style
 	const updated = post.content_updated_at !== post.published_at
 	const strategyId = useId()
@@ -215,7 +225,7 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 				return
 			}
 			const copied = (await response.json()) as GalleryCopy
-			const key = createTeam(refForRaceEvent(event), { members: withinRelease(copied.members, releaseFor) })
+			const key = createTeam(refForRaceEvent(event), { members: withinRelease(copied.members.map(teamMemberOf), releaseFor) })
 			if (!key) {
 				toast.error(`You can keep up to ${PVP_TEAM_CAP_PER_EVENT} teams for one event.`)
 				return
@@ -280,7 +290,10 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 				</div>
 			</div>
 
-			<GalleryTeam members={post.team} index={index} />
+			<div className="flex flex-col gap-4">
+				<WinLine win={post.win} />
+				<GalleryTeam members={post.team} rates={post.win_rates} index={index} onCopyDeck={setDeckOf} />
+			</div>
 
 			{/* The poster's longer text, after the team it talks about. Plain
 			    text with its line breaks; nothing in it becomes a link. */}
@@ -321,6 +334,17 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 					<Link2 className="h-4 w-4" aria-hidden="true" />
 					Copy link
 				</button>
+				{/* Buttons that turn round, so the focus stays on them. */}
+				{post.is_mine && (winShown || canShowWin(post, finals.win)) && (
+					<ShowResultButton publicId={post.public_id} result="show_win" show={!winShown} saving={!winShown && finals.saving}>
+						{winShown ? "Hide the win" : "Show the win"}
+					</ShowResultButton>
+				)}
+				{post.is_mine && (ratesShown || canShowWinRates(post, finals.runs)) && (
+					<ShowResultButton publicId={post.public_id} result="show_win_rates" show={!ratesShown} saving={!ratesShown && finals.saving}>
+						{ratesShown ? "Hide win rates" : "Show win rates"}
+					</ShowResultButton>
+				)}
 				{post.is_mine ? (
 					confirmTakeDown ? (
 						<span className="flex items-center gap-1.5 text-sm text-gray-300">
@@ -349,6 +373,16 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 					</button>
 				)}
 			</div>
+			{deckOf && (
+				<CopyDeckDialog
+					publicId={post.public_id}
+					member={deckOf}
+					event={event}
+					index={index}
+					onClose={() => setDeckOf(null)}
+					onOpenMyTeam={onOpenMyTeam}
+				/>
+			)}
 			{reporting && <ReportDialog target={{ post: post.public_id }} what="team" onClose={() => setReporting(false)} />}
 		</div>
 	)

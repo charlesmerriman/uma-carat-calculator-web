@@ -22,9 +22,14 @@
  *                    label and meaning from the feed's `filters` block
  *   Range            shown, never asked: the server works it out from the
  *                    plan's last counted banner
- *   Include my notes / Include my income   UNTICKED ON EVERY OPEN. Showing
- *                    them is the author's choice each time they post, never
- *                    carried over from a share link or an earlier post
+ *   Include my selectors and packs / my notes / my income / my current
+ *                    resources   UNTICKED ON EVERY OPEN. Showing them is the
+ *                    author's choice each time they post, never carried over
+ *                    from a share link or an earlier post. The first and the
+ *                    last are there only when there is something to show, by the
+ *                    API's own rules, and only on an API that knows them. With
+ *                    the first ticked the notes box covers those campaigns'
+ *                    notes too, and its label says so
  *   The agree box    their name, picture and tier show beside it; not for
  *                    "Only me", which shows nothing to anyone
  *
@@ -44,7 +49,7 @@
  *
  * The send is CalculatorProvider.postPlan, which saves any pending edit
  * first: the post is a copy of the saved rows. A refused note names its
- * banner and shows beside the notes box. No display name yet: the same way
+ * banner or campaign and shows beside the notes box. No display name yet: the same way
  * to set one the team dialog offers.
  */
 
@@ -75,7 +80,10 @@ import { planPostHref } from "../../utils/galleryPost"
 import { PLAN_LEVELS, showsName } from "../../utils/planPostLevel"
 import { plural } from "../../utils/planTotals"
 import { spendingOptionLabel } from "../../utils/planFeedView"
+import { parseApiDate } from "../../utils/dateFormat"
 import { planRange } from "../../utils/planRange"
+import { postedCampaigns } from "../../utils/postedCampaigns"
+import { heldItems } from "../../utils/postedResources"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 
@@ -99,6 +107,10 @@ export function PostPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => v
 	// A disabled query reads as pending too, hence the postId check. A post
 	// that doesn't load (taken down meanwhile) just means blank boxes.
 	const loading = (updating && existing.isPending) || feed.isPending
+
+	// Whether the API knows about posted selectors, and posted resources: every
+	// row it sends says so. An older one would drop the tick without a word.
+	const knows = (flag: "has_purchases" | "has_resources") => feed.data?.results.every((row) => row.plan[flag] !== undefined) ?? false
 
 	return (
 		<GalleryModal title="Share or post this plan" onClose={onClose}>
@@ -124,21 +136,44 @@ export function PostPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => v
 					{failureText(feed.error, "The Pull Plan Library didn't load. Try again in a moment.")}
 				</p>
 			) : (
-				<PostForm plan={plan} displayName={displayName} choices={feed.data.filters} initial={existing.data} onClose={onClose} />
+				<PostForm
+					plan={plan}
+					displayName={displayName}
+					choices={feed.data.filters}
+					purchasesKnown={knows("has_purchases")}
+					resourcesKnown={knows("has_resources")}
+					initial={existing.data}
+					onClose={onClose}
+				/>
 			)}
 		</GalleryModal>
 	)
 }
 
-function PostForm({ plan, displayName, choices, initial, onClose }: {
+function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, initial, onClose }: {
 	plan: Plan
 	displayName: string
 	choices: PlanFilterChoices
-	/** The post being updated: its words and picks fill the form. Never its two ticks. */
+	purchasesKnown: boolean
+	resourcesKnown: boolean
+	/** The post being updated: its words and picks fill the form. Never its ticks. */
 	initial: PlanPost | undefined
 	onClose: () => void
 }) {
-	const { postPlan, forgetPlanPost, isPlanBusy, activePlanId, userPlannedBannerData, scenarioData } = useCalculatorData()
+	const {
+		postPlan,
+		forgetPlanPost,
+		isPlanBusy,
+		activePlanId,
+		userPlannedBannerData,
+		scenarioData,
+		anniversaryEventData,
+		stepUpBannerData,
+		userPlannedPurchaseData,
+		userStepUpSelectionData,
+		userCampaignNoteData,
+		userStatsData,
+	} = useCalculatorData()
 	const queryClient = useQueryClient()
 	const navigate = useNavigate()
 	const takeDown = useTakeDownPost()
@@ -162,11 +197,32 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 	// Unticked on every open: see the header.
 	const [includeNotes, setIncludeNotes] = useState(false)
 	const [includeIncome, setIncludeIncome] = useState(false)
+	const [includePurchases, setIncludePurchases] = useState(false)
+	const [includeResources, setIncludeResources] = useState(false)
 	const [agreed, setAgreed] = useState(false)
 	const [sending, setSending] = useState(false)
 	const [confirmTakeDown, setConfirmTakeDown] = useState(false)
 	const [error, setError] = useState<{ text: string; field: string | null } | null>(null)
 	const errorId = useId()
+	const [now] = useState(() => new Date())
+	// The API's rule (plan_gallery.posted_purchases): something planned, or cards
+	// picked for a step-up, in a campaign that hasn't ended. The purchases on
+	// screen are the open plan's.
+	const campaigns =
+		purchasesKnown && plan.id === activePlanId
+			? [
+					...postedCampaigns(
+						{ purchases: userPlannedPurchaseData, step_up_picks: userStepUpSelectionData, campaign_notes: userCampaignNoteData },
+						anniversaryEventData,
+						stepUpBannerData
+					).values(),
+				].filter(({ event }) => !event.end_date || (parseApiDate(event.end_date)?.getTime() ?? Infinity) > now.getTime())
+			: []
+	const hasPurchases = campaigns.length > 0
+	// The API's rule again (plan_gallery.posted_balances): something above zero.
+	// The numbers on screen are the open plan's.
+	const hasResources = resourcesKnown && plan.id === activePlanId && heldItems(userStatsData).length > 0
+	const notesCoverCampaigns = includePurchases && campaigns.some(({ note }) => note !== "")
 	const posted = plan.post_public_id != null
 	// A posted plan may be posted again as a new post (header); until the
 	// person picks that, the dialog updates the plan's newest post.
@@ -209,6 +265,8 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 			strategies,
 			include_notes: includeNotes,
 			include_income: includeIncome,
+			include_purchases: hasPurchases && includePurchases,
+			include_resources: hasResources && includeResources,
 			confirm_public_identity: namesShown && agreed,
 			as_new: posted && asNew,
 			visibility: level,
@@ -425,6 +483,17 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 
 			<div className="flex flex-col gap-3 rounded-lg border border-gray-700 bg-gray-900/40 p-3">
 				<p className={HEADING}>Also show</p>
+				{hasPurchases && (
+					<label className="flex cursor-pointer items-start gap-2 text-gray-100">
+						<input
+							type="checkbox"
+							checked={includePurchases}
+							onChange={(change) => setIncludePurchases(change.target.checked)}
+							className="mt-0.5 accent-brand"
+						/>
+						Include my selectors and packs
+					</label>
+				)}
 				<label className="flex cursor-pointer items-start gap-2 text-gray-100">
 					<input
 						type="checkbox"
@@ -434,8 +503,14 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 						{...faultProps("notes")}
 					/>
 					<span>
-						Include my notes
-						<span className="block text-xs text-gray-400">The note shows on each banner.</span>
+						{notesCoverCampaigns ? (
+							"Include my notes on banners and campaigns"
+						) : (
+							<>
+								Include my notes
+								<span className="block text-xs text-gray-400">The note shows on each banner.</span>
+							</>
+						)}
 					</span>
 				</label>
 				{errorAt("notes")}
@@ -449,10 +524,24 @@ function PostForm({ plan, displayName, choices, initial, onClose }: {
 					<span>
 						Include my income
 						<span className="block text-xs text-gray-400">
-							Your ranks, your income settings and what they earn a month. Your carats, tickets and crystals are never shown.
+							Your ranks, your income settings and what they earn a month.
 						</span>
 					</span>
 				</label>
+				{hasResources && (
+					<label className="flex cursor-pointer items-start gap-2 text-gray-100">
+						<input
+							type="checkbox"
+							checked={includeResources}
+							onChange={(change) => setIncludeResources(change.target.checked)}
+							className="mt-0.5 accent-brand"
+						/>
+						<span>
+							Include my current resources
+							<span className="block text-xs text-gray-400">Your carats, tickets, shards and crystals.</span>
+						</span>
+					</label>
+				)}
 			</div>
 
 			{namesShown && (

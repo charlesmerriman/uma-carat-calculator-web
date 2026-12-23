@@ -34,6 +34,7 @@ import {
 	galleryPostFetch,
 	galleryPostSetLevel,
 	galleryPostSetSticker,
+	galleryPostShowResults,
 	galleryPostTakeDown,
 	galleryVote,
 	planFeedFetch,
@@ -41,12 +42,15 @@ import {
 } from "./galleryFetchCalls"
 import { guideFeedFetch } from "./guideGalleryFetchCalls"
 import { HttpError } from "./queryClient"
-import type { PvpEventRef } from "../utils/pvpEvent"
+import { sameEvent, type PvpEventRef } from "../utils/pvpEvent"
+import { isTeamPost } from "../utils/galleryPost"
 import type {
 	AnyGalleryPost,
 	GalleryComment,
 	GalleryFeed,
+	GalleryFilters,
 	GalleryPost,
+	GalleryRow,
 	GalleryRowBase,
 	GallerySort,
 	GalleryThread,
@@ -61,6 +65,7 @@ import type {
 	PlanSticker,
 	PlanVisibility,
 	PlanWindow,
+	ShownResults,
 	VoteChoice,
 	VoteSplit,
 } from "../types/gallery"
@@ -82,14 +87,17 @@ export function failureText(error: unknown, fallback: string): string {
 
 /**
  * Every gallery key starts with "gallery", so one call can reach them all.
- * A feed's key holds everything that changes its rows: event, sort, filter
+ * A feed's key holds everything that changes its rows: event, sort, filters
  * and how many rows were asked for.
  */
 export const galleryKeys = {
 	all: ["gallery"] as const,
 	feeds: () => ["gallery", "feed"] as const,
-	feed: (ref: PvpEventRef, sort: GallerySort, uma: number | null, limit: number) =>
-		["gallery", "feed", ref.kind, ref.id, sort, uma, limit] as const,
+	feed: (ref: PvpEventRef, sort: GallerySort, filters: GalleryFilters, limit: number) =>
+		[
+			"gallery", "feed", ref.kind, ref.id, sort,
+			filters.uma, filters.card, filters.styles.join(","), filters.supporters, filters.won, limit,
+		] as const,
 	/**
 	 * Community plans' feed sits under the same "feed" prefix as the teams',
 	 * so a vote, a take-down or a new post reaches it through the same calls.
@@ -122,11 +130,11 @@ export const galleryKeys = {
  * collapsing to a spinner, but only within the same event: another event's
  * teams standing in for this one's would be wrong, not just old.
  */
-export function useGalleryFeed(ref: PvpEventRef, sort: GallerySort, uma: number | null, limit: number) {
+export function useGalleryFeed(ref: PvpEventRef, sort: GallerySort, filters: GalleryFilters, limit: number) {
 	return useQuery({
-		queryKey: galleryKeys.feed(ref, sort, uma, limit),
+		queryKey: galleryKeys.feed(ref, sort, filters, limit),
 		queryFn: async () =>
-			readJson<GalleryFeed>(await galleryFeedFetch(ref, { sort, uma, limit }), "The gallery didn't load."),
+			readJson<GalleryFeed>(await galleryFeedFetch(ref, { sort, filters, limit }), "The gallery didn't load."),
 		placeholderData: (previous, previousQuery) =>
 			previousQuery && previousQuery.queryKey[2] === ref.kind && previousQuery.queryKey[3] === ref.id
 				? previous
@@ -244,11 +252,22 @@ export function useGalleryComments(source: CommentThreadSource) {
 }
 
 /** The signed-in person's posts, teams and plans, hidden ones too. */
-export function useMyGalleryPosts() {
+export function useMyGalleryPosts(enabled = true) {
 	return useQuery({
 		queryKey: galleryKeys.mine(),
 		queryFn: async () => readJson<AnyGalleryPost[]>(await galleryMyPosts(), "Your posts didn't load."),
+		enabled,
 	})
+}
+
+/**
+ * Your team post for one event (there is one at most), or null. Read from your
+ * posts and not from a team's `post`: a post outlives the team it was made from.
+ */
+export function useMyTeamPost(ref: PvpEventRef, enabled: boolean): { post: GalleryPost | null; isPending: boolean } {
+	const mine = useMyGalleryPosts(enabled)
+	const post = mine.data?.find((each): each is GalleryPost => isTeamPost(each) && sameEvent(each.event, ref))
+	return { post: post ?? null, isPending: enabled && mine.isPending }
 }
 
 /**
@@ -473,9 +492,40 @@ export function useSetPostSticker() {
 }
 
 /**
+ * Show or hide a Finals win or win rates on your own team post. Every cached
+ * copy takes the server's answer: `win`, `win_rates` and `umas` whole, so a mark
+ * that moved leaves nothing behind. It moves no date and no vote.
+ *
+ * One at a time (`scope`): each answer is the whole post, so two tapped together
+ * and answered out of order would leave the older one on screen.
+ */
+export function useShowResults() {
+	const client = useQueryClient()
+	return useMutation({
+		scope: { id: "gallery-shown-results" },
+		mutationFn: async ({ publicId, shown }: { publicId: string; shown: ShownResults }) =>
+			readJson<GalleryPost>(await galleryPostShowResults(publicId, shown), "That didn't save. Try again in a moment."),
+		onSuccess: (post) => {
+			// The save of a run just before this set the post refetching
+			// (pvpRunQueries.ts); that answer may be older than this one.
+			void client.cancelQueries({ queryKey: galleryKeys.post(post.public_id) }, { revert: false })
+			client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) =>
+				feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, win: post.win, win_rates: post.win_rates, umas: post.umas } as GalleryRow : row))
+			)
+			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
+				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
+			)
+			rememberPublished(client, post)
+			// Your own post can be on your saved list too.
+			void client.invalidateQueries({ queryKey: galleryKeys.own() })
+		},
+	})
+}
+
+/**
  * A post was made or replaced (PublishDialog): the post's cache takes the
- * answer, and the feeds and your posts are refetched, since a new post or a
- * re-post (votes back to zero, newest again) moves it in every sort.
+ * answer, and the feeds and your posts are refetched, since a new post joins
+ * every sort and a re-post may leave a filter. A re-post keeps its votes.
  */
 export function rememberPublished(client: QueryClient, post: AnyGalleryPost): void {
 	client.setQueryData(galleryKeys.post(post.public_id), post)

@@ -13,13 +13,14 @@ import { nicknamesOf, outfitCharacter, type CharacterNicknameMap } from "./chara
 /**
  * The one place each kind's words live: the pill on the row, and the order the
  * rows stack in under one banner (story event first, as it was the only kind
- * before 2026-11-20). An unnamed event reads as its label.
+ * before 2026-11-20). An unnamed event reads as its label. `filter` is the
+ * kind's name in the Timeline's filter, which names all of them at once.
  */
-export const STORY_EVENT_KINDS: Record<StoryEventKind, { label: string; order: number }> = {
-	story: { label: "Story event", order: 0 },
-	main_story: { label: "Main story", order: 1 },
-	anniversary: { label: "Anniversary missions", order: 2 },
-	special: { label: "Special event", order: 3 },
+export const STORY_EVENT_KINDS: Record<StoryEventKind, { label: string; filter: string; order: number }> = {
+	story: { label: "Story event", filter: "Story events", order: 0 },
+	main_story: { label: "Main story", filter: "Main story", order: 1 },
+	anniversary: { label: "Anniversary missions", filter: "Anniversary missions", order: 2 },
+	special: { label: "Special event", filter: "Special events", order: 3 },
 }
 
 /** Every free card comes in this many copies (3 roulette, 1 points, 1 story; our game-data expert). */
@@ -41,9 +42,19 @@ export function storyEventLabel(event: Pick<StoryEvent, "kind" | "kind_label">):
 	return event.kind_label || STORY_EVENT_KINDS[storyEventKind(event)].label
 }
 
+/** The kind's name in the Timeline's filter. An added kind reads as the admin wrote it, as on its pill. */
+export function storyEventFilterLabel(event: Pick<StoryEvent, "kind" | "kind_label">): string {
+	return event.kind_label || STORY_EVENT_KINDS[storyEventKind(event)].filter
+}
+
+/** What tells one kind from another: the added kind's own slug, else the built-in kind. */
+export function storyEventKindKey(event: Pick<StoryEvent, "kind" | "kind_label">): string {
+	return event.kind_label && event.kind ? event.kind : storyEventKind(event)
+}
+
 /** Where an event stacks under its banner: the four built-in kinds first, in
  * their order, then the newer kinds in the order the API gives them. */
-function storyEventOrder(event: Pick<StoryEvent, "kind" | "kind_label" | "kind_order">): number {
+export function storyEventOrder(event: Pick<StoryEvent, "kind" | "kind_label" | "kind_order">): number {
 	if (event.kind_label) return Object.keys(STORY_EVENT_KINDS).length + (event.kind_order ?? 0)
 	return STORY_EVENT_KINDS[storyEventKind(event)].order
 }
@@ -81,14 +92,18 @@ export function storyEventName(event: Pick<StoryEvent, "name" | "kind" | "kind_l
  * own day, shown as a day: they end at 14:59:59 UTC, one second before the
  * daily reset (our game-data expert, 2026-11-20). Null when there is nothing to say (a
  * special event with no end date yet).
+ *
+ * `withoutBanner`: the event is on a card of its own (EventStripCard), with no
+ * banner above it to give the days, so every kind gives its own.
  */
 export function storyEventLine(
-	event: Pick<StoryEvent, "kind" | "kind_label" | "start_date" | "end_date">
+	event: Pick<StoryEvent, "kind" | "kind_label" | "start_date" | "end_date">,
+	withoutBanner = false
 ): string | null {
 	const ends = event.end_date ? `Ends ${formatDate(event.end_date)}.` : null
 	// A newer kind (a login gift, a race mission) keeps dates of its own, which
 	// need not match its banner's: say when it starts and ends.
-	if (event.kind_label) {
+	if (event.kind_label || withoutBanner) {
 		const starts = event.start_date ? `Starts ${formatDate(event.start_date)}.` : null
 		return [starts, ends].filter(Boolean).join(" ") || null
 	}

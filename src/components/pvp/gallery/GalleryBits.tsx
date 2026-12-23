@@ -5,14 +5,14 @@
  */
 
 import { useState, type CSSProperties, type ReactNode } from "react"
-import { ArrowBigDown, ArrowBigUp, Bookmark, Heart } from "lucide-react"
+import { ArrowBigDown, ArrowBigUp, Bookmark, Copy, Heart } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar } from "../../account/Avatar"
 import { STYLE_LABELS } from "../../../utils/pvpGuide"
 import { PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../../utils/pvpTeams"
 import { posterName, splitText } from "../../../utils/galleryText"
 import { failureText, useGallerySave, useGalleryVote } from "../../../services/galleryQueries"
-import { ACTION_BUTTON } from "./galleryStyles"
+import { ACTION_BUTTON, SMALL_BUTTON } from "./galleryStyles"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
 import { useAccount } from "../../../services/AuthContext"
 import { useOshiIds } from "../../../hooks/useOshiIds"
@@ -21,18 +21,19 @@ import { Link } from "react-router-dom"
 import { useEncyclopediaHrefs } from "../../../hooks/useEncyclopediaHrefs"
 import { ProfileCard } from "./ProfileCard"
 import type { PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
-import type { GalleryPoster, GalleryRowBase, ProfileCardTarget } from "../../../types/gallery"
+import type { GalleryPoster, GalleryRowBase, GalleryTeamMember, GalleryWinRates, ProfileCardTarget } from "../../../types/gallery"
 import { isGuidePost, isPlanPost } from "../../../utils/galleryPost"
-import type { CatalogueUma, MemberStyle, PvpTeamMember } from "../../../types/pvpTeam"
+import type { CatalogueUma, MemberStyle } from "../../../types/pvpTeam"
 import { hoverCardProps } from "../../../utils/hoverCards"
 import { FramedCard } from "../../FramedCard"
 import { DebufferMark } from "../DebufferMark"
+import { WinRate, WinnerTrophy } from "./GalleryWin"
 
 /**
  * The tier chip: the tier's NAME on the look's colours. The name is the
  * signal, so it never rests on colour alone. Nothing at all without a tier.
  */
-function TierChip({ poster }: { poster: GalleryPoster }) {
+export function TierChip({ poster }: { poster: Pick<GalleryPoster, "tier_name" | "gallery_style"> }) {
 	if (!poster.tier_name || !poster.gallery_style) return null
 	return (
 		<span className="gallery-chip" data-gallery-style={poster.gallery_style}>
@@ -283,10 +284,17 @@ const SLOTS = [1, 2, 3, 4, 5, PVP_BORROW_SLOT]
  * cut to "Kawaka Princ...". Three across they are about 80px, and two lines
  * of name fit. The gap before the borrowed card would cost a whole cell in
  * that grid, so it shows from sm only; the name says "(borrowed)" anyway.
+ *
+ * `onCopyDeck` puts a "Copy deck" button under each uma who has cards
+ * (CopyDeckDialog). The uma who won the Finals, when the author shows it, has
+ * the trophy by her name and an edge round her column; `rates`, when they are
+ * shown, put "Won 12 of 20" under each uma's style.
  */
-export function GalleryTeam({ members, index }: {
-	members: PvpTeamMember[]
+export function GalleryTeam({ members, rates, index, onCopyDeck }: {
+	members: GalleryTeamMember[]
+	rates?: GalleryWinRates | null
 	index: Pick<PvpCatalogueIndex, "umasById" | "cardsById">
+	onCopyDeck?: (member: GalleryTeamMember) => void
 }) {
 	// Each uma and card opens its Encyclopedia page (early access). The post is
 	// a frozen snapshot of row ids, which the catalogue maps to the game's ids.
@@ -301,12 +309,15 @@ export function GalleryTeam({ members, index }: {
 				const umaFace = (
 					<>
 						<UmaPortrait uma={uma} className="w-20" />
-						<span className={`line-clamp-2 text-xs font-medium text-gray-100 ${umaPage ? "transition-colors group-hover:text-brand" : ""}`}>{uma?.name ?? "Unknown uma"}</span>
+						<span className={`line-clamp-2 text-xs font-medium text-gray-100 ${umaPage ? "transition-colors group-hover:text-brand" : ""}`}>
+							{member.won && <WinnerTrophy inline />}
+							{uma?.name ?? "Unknown uma"}
+						</span>
 					</>
 				)
 				return (
 					<li key={position} className="flex items-start gap-3">
-						<div className="flex w-20 shrink-0 flex-col items-center gap-1 text-center">
+						<div data-won={member.won || undefined} className="pvp-post-uma flex w-20 shrink-0 flex-col items-center gap-1 text-center">
 							{umaPage ? (
 								<Link to={umaPage} className="group flex flex-col items-center gap-1 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-brand" {...hoverCardProps("uma", member.uma)}>
 									{umaFace}
@@ -315,6 +326,18 @@ export function GalleryTeam({ members, index }: {
 								umaFace
 							)}
 							<StyleChip style={member.style} debuffer={member.is_debuffer === true} />
+							<WinRate rates={rates} uma={member.uma} />
+							{onCopyDeck && member.cards.length > 0 && (
+								<button
+									type="button"
+									aria-label={`Copy ${uma?.name ?? "this uma"}'s deck`}
+									onClick={() => onCopyDeck(member)}
+									className={`whitespace-nowrap ${SMALL_BUTTON}`}
+								>
+									<Copy className="h-3 w-3" aria-hidden="true" />
+									Copy deck
+								</button>
+							)}
 						</div>
 						<ul
 							className="grid min-w-0 max-w-xl flex-1 grid-cols-3 gap-1.5 sm:grid-cols-[repeat(5,minmax(0,1fr))_2px_minmax(0,1fr)]"

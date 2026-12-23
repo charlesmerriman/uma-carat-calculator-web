@@ -9,6 +9,7 @@
  */
 import { authHeaders } from "./authToken"
 import type {
+	GalleryFilters,
 	GalleryReportReason,
 	GallerySort,
 	PlanFilters,
@@ -20,6 +21,7 @@ import type {
 	PlanVisibility,
 	PlanWindow,
 	ProfileCardTarget,
+	ShownResults,
 	VoteChoice,
 } from "../types/gallery"
 import type { PvpEventRef } from "../utils/pvpEvent"
@@ -85,17 +87,26 @@ export function profileCardFetch(target: ProfileCardTarget): Promise<Response> {
 	return fetch(`${API_URL}/profile-cards/${target.kind}/${target.id}`, { method: "GET", headers: jsonHeaders() })
 }
 
-export function pvpTeamPublish(teamId: number, caption: string, strategy: string): Promise<Response> {
-	return post(`/pvp-teams/${teamId}/publish`, { confirm_public_identity: true, caption, strategy })
+/**
+ * Post a team, or update the event's post. `shown` is the dialog's boxes for a
+ * Finals win and win rates. Both always go out: leaving one off would mean
+ * "keep what shows".
+ */
+export function pvpTeamPublish(teamId: number, caption: string, strategy: string, shown: Required<ShownResults>): Promise<Response> {
+	return post(`/pvp-teams/${teamId}/publish`, { confirm_public_identity: true, caption, strategy, ...shown })
 }
 
-/** One event's feed: the top `limit` rows for the sort, only teams with `uma` when set. */
+/** One event's feed: the top `limit` rows for the sort, only teams that match every filter set. */
 export function galleryFeedFetch(
 	ref: PvpEventRef,
-	{ sort, uma, limit }: { sort: GallerySort; uma: number | null; limit: number }
+	{ sort, filters, limit }: { sort: GallerySort; filters: GalleryFilters; limit: number }
 ): Promise<Response> {
 	const query = new URLSearchParams({ sort, limit: String(limit) })
-	if (uma !== null) query.set("uma", String(uma))
+	if (filters.uma !== null) query.set("uma", String(filters.uma))
+	if (filters.card !== null) query.set("card", String(filters.card))
+	if (filters.styles.length) query.set("styles", filters.styles.join(","))
+	if (filters.supporters) query.set("supporters", filters.supporters)
+	if (filters.won) query.set("won", "1")
 	return fetch(`${API_URL}/pvp-gallery/${ref.kind}/${ref.id}?${query}`, { headers: jsonHeaders() })
 }
 
@@ -134,7 +145,7 @@ export function planPostCopy(publicId: string, name?: string): Promise<Response>
 	return post(`/plan-gallery/posts/${encodeURIComponent(publicId)}/copy`, name === undefined ? {} : { name })
 }
 
-/** What the posting dialog sends. The three ticks are the person's own, every time. */
+/** What the posting dialog sends. The ticks are the person's own, every time. */
 export interface PlanPublishBody {
 	caption: string
 	strategy: string
@@ -145,6 +156,10 @@ export interface PlanPublishBody {
 	strategies: PlanStrategy[]
 	include_notes: boolean
 	include_income: boolean
+	/** Selectors, packs and step-up picks. With include_notes too, the campaigns' notes as well. */
+	include_purchases: boolean
+	/** What the author holds now: carats, tickets, shards, crystals. */
+	include_resources: boolean
 	confirm_public_identity: boolean
 	/**
 	 * True: a new post even though this plan has one (a plan may have several
@@ -183,6 +198,16 @@ export function galleryPostSetLevel(publicId: string, visibility: PlanVisibility
  */
 export function galleryPostSetSticker(publicId: string, sticker: PlanSticker | ""): Promise<Response> {
 	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { sticker }, "PATCH")
+}
+
+/**
+ * Show your Finals win or win rates on your own team post, or hide them (PATCH
+ * /gallery/posts/<id>). The server reads the results from your CM Runs; this
+ * only says show or hide, and only about the keys it names. The answer is the
+ * post in full.
+ */
+export function galleryPostShowResults(publicId: string, shown: ShownResults): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { ...shown }, "PATCH")
 }
 
 export function galleryPostFetch(publicId: string): Promise<Response> {

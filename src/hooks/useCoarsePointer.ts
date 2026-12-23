@@ -2,12 +2,13 @@ import { useSyncExternalStore } from "react"
 
 /**
  * True on a touch screen (a coarse primary pointer: phones, tablets), where a
- * plain list reads better as the platform's own picker than as react-select's
- * menu: no keyboard, no zoom, no menu pinned over a scrolling page.
+ * dropdown is never react-select's menu, which trails its control as an iPhone
+ * scrolls: a plain list is the platform's own picker (IncomeForm's RankSelect),
+ * and one with art or search is a sheet (components/PickerSelect.tsx).
  *
  * Read through useSyncExternalStore with a server snapshot of `false`, never at
  * render: the page is prerendered, so the first paint is always the desktop
- * control and a phone swaps to its picker right after hydration.
+ * control and a phone swaps to its own right after hydration.
  */
 const QUERY = "(pointer: coarse)"
 

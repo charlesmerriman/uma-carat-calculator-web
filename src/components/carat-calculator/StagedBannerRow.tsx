@@ -5,12 +5,13 @@ import type {
 	BannerStepUp
 } from "../../types"
 import { Link } from "react-router-dom"
-import Select from "react-select"
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
 import { MobileBannerCard } from "./MobileBannerCard"
 import { RecommendedMark } from "./RecommendedMark"
 import { NumberField } from "../NumberField"
+import { PickerSelect } from "../PickerSelect"
+import { BannerSheetOption, BANNER_SHEET_TITLES } from "./BannerSheetOption"
 import { CountStepper } from "./CountStepper"
 import { buildCopyChips, buildCountChips, coarsePullDelta } from "../../utils/countChips"
 import {
@@ -241,7 +242,9 @@ export const StagedBannerRow = ({
 		!unavailableBanners.has(optionKey(option))
 
 	const renderBannerSelect = (styles: import("react-select").StylesConfig<BannerOption, false>) => (
-		<Select<BannerOption>
+		<PickerSelect<BannerOption>
+			sheetTitle={BANNER_SHEET_TITLES[bannerType]}
+			sheetOption={(option, label, near) => <BannerSheetOption banner={option.value} type={bannerType} label={label} drawArt={near} />}
 			className="w-full"
 			styles={withRecommendedOption<BannerOption>(
 				{

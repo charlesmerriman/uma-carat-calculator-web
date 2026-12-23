@@ -193,6 +193,8 @@ describe("CommunityGuideWriter", () => {
 		openMenu()
 		expect(screen.getByRole("menuitem", { name: "Take my post down" })).toBeInTheDocument()
 		expect(screen.queryByRole("menuitem", { name: "Delete this guide" })).not.toBeInTheDocument()
+		// A player's guide keeps no changelog.
+		expect(screen.queryByRole("menuitem", { name: "Changelog" })).not.toBeInTheDocument()
 	})
 
 	it("deletes an unposted guide after asking, then goes back to the list", async () => {

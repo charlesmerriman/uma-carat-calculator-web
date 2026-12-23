@@ -57,7 +57,7 @@ renders as the *previous day* anywhere west of Greenwich.
 ## Styling and themes
 
 Tailwind CSS 4. Custom react-select styles live in `utils/reactSelectStyles.ts` (they read the
-theme's CSS variables, so they follow every theme). The primary accent is `brand` (`#E6D28A`),
+theme's CSS variables, so they follow every theme, and `PickerSelect` draws its touch button from them). The primary accent is `brand` (`#E6D28A`),
 defined as a custom Tailwind theme color in `src/index.css`.
 
 **Themes work by overriding the `@theme` CSS variables under `[data-theme="x"]` in
@@ -351,13 +351,21 @@ Two of the four stat boxes say something different on a step-up row:
 
 | Box | Uma / Support | Step Up |
 |---|---|---|
-| 1 | Free/Tickets/Paid | **Step #** (`5x2-3`) |
+| 1 | Free/Tickets/Paid (see below) | **Step #** (`5x2-3`) |
 | 4 | Max Pulls | **Max Steps** |
 
 The spreadsheet this grew from did it by swapping its column *headers*. Ours are global to the
 table, so the swap lives in the per-row strip instead — where the meaning actually
 changes. **Same four boxes at the same widths**: `--container-banner-table` does not move
 for it, and must not.
+
+**Box 1 names only the kinds of pull the plan uses.** Free is always there; Tickets and Paid
+drop out of the label, the value and the tooltip together ("Free/Tickets" `120/30`, or "Free
+Pulls" `120` alone). The answer is `pullSources` on the projection (`planPullSources` in
+`useBannerResources.ts`), **one for the whole plan and never per row**, so the label reads the
+same down the list; uma and support tickets count together for the same reason. A kind stays
+when the settings (or any one row's option) spend it and the player holds some or has any
+income of it, so a kind left out is 0 on every row.
 
 The `# Pulls` input likewise keeps its column and changes what it counts, down to its
 `aria-label` ("Number of steps") and its green threshold — every 5 rather than every 200,
@@ -454,10 +462,11 @@ The list stays in date order: the star is how a pick stands out, not its positio
 #### The phone card is four bands, and each one owns its own padding
 
 `MobileBannerCard` stacks four full-bleed bands: the coloured identity header, a
-dates/pulls/reserved row, the derived-stats strip, and the odds. Nothing is inset inside
-anything else, and the `summary` slot is handed to the caller **edge to edge**: the card adds
-no gutter of its own. `BannerRow` fills it with the stats and the odds, two strips that want to
-read as bands; `StagedBannerRow` fills it with a confirm button that wants a gutter and adds
+dates/pulls/reserved row, the derived-stats strip, and the odds. (On a wide card the stats move
+up into the dates row: "The wide card", below.) Nothing is inset inside
+anything else, and the `stats` and `summary` slots are handed to the caller **edge to edge**: the
+card adds no gutter of its own. `BannerRow` fills them with the stats and the odds, two strips that
+want to read as bands; `StagedBannerRow` has no stats and fills it with a confirm button that wants a gutter and adds
 its own `p-3`. A thin "Hide odds" / "Show odds" bar above the odds folds them on every phone
 card at once (`usePhoneOddsHidden`). A shared `p-3` in the card charged 24px of
 height to every row to satisfy only one of them.
@@ -511,6 +520,7 @@ fit at 390px:
   one place, and it shows at every card width (only the desktop table keeps the four-box strip). A
   **staged** row passes no `maxCount` at all: it has no projection yet (`useBannerResources`
   hasn't run for it), so there is no ceiling to name, and its band has three tracks, not four.
+  It has no stats either, so it keeps its phone layout at every card width.
 - **The stats strip is three across in one row.** With the fourth box moved up beside the
   pulls field, the remaining three fit a single row instead of two. Their labels wrap
   rather than truncate — a ~320px card gives each box about 93px, which is exactly what
@@ -521,9 +531,24 @@ fit at 390px:
   table's own 14rem track manages.
 
 Together those took a phone row from ~370px to ~225px — roughly four rows per screen
-instead of two. The card has one layout at every card width: a second,
-roomier one from `sm:` is gone, because the card/table switch is a container query and the two
-disagreed. Nothing inside the card may key off the viewport, only an `@` variant.
+instead of two.
+
+**The wide card.** From `@card-wide:` (`--container-card-wide`, 42rem) the three stats leave their
+band and stand between the dates and Max Pulls, so a row on a tablet is one band shorter. The odds
+stay behind their own bar.
+
+- **It is a container query on the sheet's `@container`, the box `@banner-table:` measures too.**
+  That is what makes a second layout safe here. An earlier one hung off the viewport's `sm:` while
+  the card/table switch measured the container, so the two disagreed about which layout a row was
+  in, and it was removed. Phone card, wide card and table are now three ranges of one width.
+  Nothing inside the card may key off the viewport, only an `@` variant.
+- **One node, moved by the grid.** The stats are the dates row's last grid child: full width on a
+  row of their own, or column 2 of the first row. Never render a second copy for the wide card; a
+  screen reader would read both.
+- **Only the stats' track flexes.** The dates (9rem), Max Pulls and the two fields are fixed, so the
+  boxes sit in the same place on every row of a list, whichever kind it is.
+- **42rem is the width where the longest values fit** (the sum is beside the token in `index.css`),
+  and a small tablet held upright gives the sheet only 678 to 702px, so there is no room to raise it.
 
 The one width the phone card cannot simply absorb is ~320px, where the date line wants 3px
 more than its column has. That is handled with a container-query variant on the date text
@@ -652,14 +677,16 @@ Four things about it are load-bearing:
 
   | Row | Pad | Why |
   |---|---|---|
-  | Uma | `−100 −10 +10 +100 \| Next pity` | one copy is the whole goal, so nobody plans past the first pity; half a pity is the useful coarse step |
-  | Support | `−200 +200 \| Next pity` | plans move in whole pities (`PULLS_PER_PITY_COPY`) |
+  | Uma | `−100 −10 +10 +100 \| Last pity, Next pity` | one copy is the whole goal, so nobody plans past the first pity; half a pity is the useful coarse step |
+  | Support | `−200 +200 \| Last pity, Next pity` | plans move in whole pities (`PULLS_PER_PITY_COPY`) |
   | Step Up | `−5 +5 \| Limit N \| Next round` | counts *steps*, bought a round at a time |
   | Copies field | `−1 +1` | the range is 0-5 (`buildCopyChips`) |
   | Current Resources items | `−1 +1` | tickets, crystals and shards come one at a time (`ITEM_CHIPS`) |
   | Selectors, discounted packs | `−1 +1 \| Max N` | the pack has a purchase limit (`buildQuantityChips`) |
 
-  "Next pity" counts pulls already made on the banner (`priorPulls`).
+  Both pity chips count the pulls made on the banner so far (`priorPulls`). "Next pity"
+  always moves on; "Last pity" rounds down and greys out when the row is on an exchange
+  already or has no lower one to stop on.
 
   Pull rows have **no Max chip**: the Max Pulls tile beside the field already shows the
   number. A step-up's **Limit** is what the banner *sells* (`max_steps`, i.e.
@@ -887,8 +914,8 @@ the PvP catalogue; `GET /umas` and the account's oshis send the portrait as `ima
   on-the-team rings follow the frame's corner (`rounded-[10.75%]`); the old turning
   `.oshi-frame` and the gold rings are gone.
 - **Not framed:** banner, campaign and event art, and support cards outside the places
-  below. The `/post/<id>` link preview picture is drawn by the API (`gallery_preview.py`)
-  and does not use the frames.
+  below. The link preview pictures are drawn by the API, with a PNG copy of the silver frame
+  (`share_card.draw_uma`), never the rainbow: a public picture has no viewer with favorites.
 
 ### Card frames (`components/FramedCard.tsx`)
 
@@ -903,8 +930,9 @@ decks, Rankings (`rankings/kit/CardArt`), shared plan rows and Community plans.*
 Encyclopedia and its hover cards, a skill's page, the Team Trials planner and Admin mode's
 library draw it too. Banner and
 story event cards reach it through `utils/cardFrame.ts` from `/calculator-data`'s
-`image_borderless` and `card_type` (api #311). Still the bordered `image`: search, and **the
-share picture** (`BannerArt`'s `large`), which inlines every image, the frame's SVG layers
+`image_borderless` and `card_type` (api #311). The Selectors page's share picture draws
+`FramedCard` too. Still the bordered `image`: search, and **the pull plan's share
+picture** (`BannerArt`'s `large`), which inlines every image, the frame's SVG layers
 included, until its iPhone export is settled (board, "Plan Images Export").
 
 - **The layers**: the API's `image_borderless` (the game's own texture, no frame, no type
@@ -929,6 +957,31 @@ included, until its iPhone export is settled (board, "Plan Images Export").
   picker's owned badge, the guide picks panel's ring (`rounded-[6%/4.5%]`). The Collection's
   spare copies badge is top LEFT: the icon has the top right.
 
+### Dropdowns: `PickerSelect`, a sheet on touch screens
+
+The planner's banner lists (both banner rows, Uncap Crystals) are
+`components/PickerSelect.tsx`, never react-select directly. With a mouse it is react-select,
+given the props untouched. On a touch screen the same props draw a button that opens
+`PickerSheet.tsx`: a native `<dialog>` along the bottom of the screen, full width on a phone.
+react-select's fixed menu trailed its control by large jumps while an iPhone scrolled, and landed
+off screen once the page was pinch-zoomed.
+
+- **The switch is the primary pointer** (`useCoarsePointer`), not the width: an iPad runs
+  the iPhone's browser, and a touch laptop with a trackpad keeps react-select.
+- **Options are drawn once.** `formatOptionLabel`, `filterOption` and the style set's
+  "Recommended" wash serve both forms. The sheet's row has room for more, which `sheetOption`
+  adds round the label (`BannerSheetOption`: the art and the start date).
+- **Only the pictures are lazy.** Every row is in the list from the start, so heights, the scroll
+  position and a screen reader are right; `sheetOption`'s `near` says when to draw the art, whose
+  space is always kept. Creating the pictures was nine tenths of a long list's opening time.
+- **The sheet's box follows `visualViewport`**, since neither `position: fixed` nor `dvh` sees the
+  iOS keyboard or a pinch-zoom.
+- **A pick closes the sheet before `onChange` runs**, so a refusal's toast isn't drawn under it.
+- A list of more than 12 gets a search box. It is not focused on opening, or the keyboard would
+  cover the list.
+- The props are limited to the ones both forms honour. `isDisabled`, `isClearable` and
+  `isOptionDisabled` are type errors until the sheet learns them.
+
 ### Portaled `react-select` menus need `menuPosition="fixed"`
 
 Every select using `menuPortalTarget={document.body}` also sets `menuPosition="fixed"`.
@@ -941,9 +994,9 @@ visibly detaches from its control as soon as that container scrolls.
 iOS Safari zooms the page into any field under 16px, and nearly all of ours are 12 to 14px.
 An inline script in `index.html` adds `maximum-scale=1` to the viewport tag **on iOS only**
 (iOS still allows pinch-zoom; Android would lose it). A plain list on a touch screen is the
-platform's own `<select>` (`useCoarsePointer`; the income panel's `RankSelect`), never
-react-select's portaled menu. Lists that need art, colour or search (the banner pickers)
-stay react-select everywhere.
+platform's own `<select>` (`useCoarsePointer`; the income panel's `RankSelect`; owner,
+2026-11-04). Lists that need art or search (the banner pickers) open a sheet there
+("Dropdowns: `PickerSelect`" above). Neither ever uses react-select's portaled menu.
 Team Trials' fields and the PvP pickers' fields are also 16px below 768px wide (an unlayered
 `@media (max-width: 767px)` rule in `teamTrials.css`, and `.pvp-field` in `pvp.css`).
 
@@ -1127,7 +1180,7 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   last either way; ties end on the name. Umas: release, acquired, rarity, stars, potential,
   name. Cards: release, acquired, rarity, limit break, type, name.
 - **My team's pickers** (`PvpCardPicker` `owned`, from `utils/roster.ownedForPicker`): an
-  "Owned only" switch, on by default once anything is owned, a tick on an owned uma and a
+  "Owned only" switch in the filter bar, on by default once anything is owned, a tick on an owned uma and a
   card's limit break. Never a rule; the skill search picker is left out on purpose (it looks
   for every source of a skill).
 - **Account only, and off the navbar.** A guest gets a sign-in card. It is reached from the
@@ -1218,7 +1271,7 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
 
 The site's brand mark is **text, not an image**. `components/Wordmark.tsx` renders
 "Uma Carat Calculator" everywhere the old logo PNG appeared — navbar, sign-in card, OAuth
-callback card, and since then the three share pictures. Change the brand text or its styling
+callback card, and since then the four share pictures. Change the brand text or its styling
 there and all of them update together.
 
 It is set in **Outfit**, installed as `@fontsource-variable/outfit` and imported in
@@ -1363,7 +1416,9 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   page but for one panel: on Recommendations, with the site's guide chosen and
   `guideForSupporters(event)`, the Site guide / Community guides switch is drawn and
   `PvpEarlyAccess` under it (a link to the nearest Public guide, `nearestFreeGuideEvent`, sign
-  in, Patreon, or "link your Patreon on your account page"), and that guide is never fetched.
+  in, Patreon, or "link your Patreon on your account page"), and that guide is never fetched. A
+  guide marked under construction says so on the card (`earlyAccessText`), from the event list's
+  `guide_under_construction`: nobody should pledge for a guide and find it unfinished.
   Every event is listed, My team, CM Runs (an account still) and the Gallery are open, a bare
   `/app/pvp` lands where it does for a supporter, and the team window and the navbar's Team
   button wait only for the account (`TeamDrawerProvider`'s `available`). The API refuses a
@@ -1438,9 +1493,11 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
 - **The header renders from the calculator payload**, guide or not (`EventHeader`, a hero since
   the 2026-12-15 restyle), and stays LIGHT (owner, 2026-10-13: boxed grids, then pills, both read
   as congested): the "Champions Meeting 20" kicker over the cup name (the page's `h1`) with the
-  loaded guide's scenario beside it, the dates and links, and the course as four pairs, unboxed
+  loaded guide's scenario beside it (its logo and name; the word "Scenario" is for screen readers
+  only), the dates and links, and the course as four pairs, unboxed
   (`announcedCoursePairs`, the Timeline card's too: see "Course pairs"). The art is on the right
-  with the countdown on it, on top when narrow. Under them the schedule is a rail (`.pvp-rail`, a
+  with the countdown on it. When narrow it is on top, whole at 16:9 whatever the width: a height
+  cap there crops the title and the conditions printed on it. Under them the schedule is a rail (`.pvp-rail`, a
   list when narrow): the start date plus the eight `*_hours` calculation constants
   (`milestones`), passed steps filled, the next one ringed. A null LoH offset hides that step.
 - **Course pairs (owner, 2026-10-29).** Wherever the site shows a race's course (the PvP
@@ -1477,6 +1534,13 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   guide's thread) and ONE style pane. Below `xl` the general skills come ABOVE the style tabs,
   with the rest of what is team-wide, and only the thread follows the style (`order-last`): a
   phone reads band, general skills, tabs, the style, then the thread.
+- **What changed** (`GuideChangelog`, under the band; `notes/guide-changelog-plan.md`): one closed
+  row with the newest date, opening into up to ten dates. The API sends an entry per editing
+  sitting (`changelog`); the page puts the entries of one local day under one date, grouped by the
+  `formatDate` string itself. Nothing at all without entries, and never on a community guide. An
+  `((Uma))` here is her face and her name (`InlineNote`'s `umaNames`); everywhere else in a guide
+  it is the face alone. The entries aren't in the guide document: `hydrateGuide` carries them, and the mentions their lines
+  name, over from the server's last answer.
 - **The band** (release 3 of `guide-visuals-plan.md`, 2026-10-23; ONE panel since 2026-12-15, the
   owner's call). Across the top, the style ranking (`RankingLine`), a row of steps once it has
   40rem and a list on a phone (a container query on a WRAPPER: a query reads an ancestor, so
@@ -1797,15 +1861,19 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   `-corner`, `-corner-alt`), the hills (`-up`, `-down`), the ground, the height profile, the
   track's bed and marks, the beacon, and the layers (`-lit`, `-lit-2`, `-vet-1/2/3`). The owner
   may retune the shades (2026-11-03): change the tokens, nothing else.
-- **The track view** (`CourseTrack`, behind the block's Strip | Track | Both switch from `sm` up,
+- **The track view** (`CourseTrack`, behind Strip | Track | Both in the Layers menu from `sm` up,
   and compact over the strip on a phone, where `CourseSection` reads the screen in an effect and
   fetches the shape at once): the course along its real shape (`GET /race-courses/<id>/shape`
   through `services/courseQueries.ts`, fetched the first time Track is chosen, the box held while
   it loads) or the schematic (`utils/courseSchematic.ts`, from the record), Real shape |
   Schematic and Phase | Course (the surface in the four phase colours, or in the strip's Course
   row colours: the team, 2026-11-06) remembered per device in `services/courseShapeStore.ts`; the
-  Timeline drawer follows the same choice. The look (`notes/course-map-visual-plan.md`, "The
-  track"): a kerb under the surface in the four phase colours, thin ticks where a phase changes,
+  Timeline drawer follows the same choice. **All three switches are in the Layers menu** (owner,
+  2026-12-22: on the row they were most of its buttons; `CourseViewChoices`), so the row is
+  Skills, Stick to top, Layers, Hide the map. Color and Shape are in the menu only while a track
+  is showing. The stuck bar has the same menu with its own view (`stuckView`). A phone has no
+  Layers menu: Phase | Course sits under its track, and Strip | Track on its stuck bar. The look
+  (`notes/course-map-visual-plan.md`, "The track"): a kerb under the surface in the four phase colours, thin ticks where a phase changes,
   a gate bar at the start and a chequer at the goal, the last-spurt line across the track with a
   dot at its outer end, hills as brackets outside the track, and callouts beside it with
   `CourseIcon` shapes (one per spot, a spot being one number on one stretch of ground: Nakayama
@@ -1847,9 +1915,9 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   2026-11-09). Only the facts list names it.
 - **Layers** (`utils/courseLayers.ts`, `services/courseMapStore.ts`): the skill row open
   in the team builder's Guide skills panel lights its zones (the panel sets the store's
-  `focus`, and clears it on unmount), and the Layers menu (`CourseLayersMenu`, off by
-  default, ticks remembered per device) holds "My veterans' skills": the preferred team's
-  linked veterans (`VeteranLayerSource`, mounted only while the layer is on, so the
+  `focus`, and clears it on unmount), and the Layers menu (`CourseLayersMenu`, every layer off
+  by default, ticks remembered per device), under its view switches, holds "My veterans'
+  skills": the preferred team's linked veterans (`VeteranLayerSource`, mounted only while the layer is on, so the
   catalogue and veterans are fetched only then), their skills that fire at a place for
   their style, all or only the guide's (`heldSkillMeetsPick`), one group of lanes each
   headed by her `FramedUma`. Zones come from `GET /race-courses/<id>/skill-zones`
@@ -2090,6 +2158,21 @@ event, so switching events starts a fresh editor.
   only, the conflict). The header's chip names the setting (`GUIDE_VISIBILITY_LABELS`), and its
   button reads "Publish" on a Private guide, "Visibility" after. Actions run on the SAVED guide:
   the hook flushes the autosave first and takes the document the action answers with.
+- **Changelog** (`ChangelogDialog.tsx`, in the Actions menu; `notes/guide-changelog-plan.md`): every
+  entry of the guide's changelog, the ones readers never get marked "Editors only", with Reword,
+  Delete and Put back on each line and Delete entry on each block. Unlike the reader's list, two
+  sittings of one day stay two blocks, each with its time. A deleted line keeps its place, struck
+  through and labelled, never dimmed.
+  - **It never touches the document or its version.** A change to a public entry fetches the reader's
+    guide again (`refreshReader`): a rewording can name a skill that guide's mentions don't hold.
+  - **Names are looked up in the catalogue** (`catalogueMentions`, shared with `hydrateGuide`), since a
+    line is often about what has left the guide.
+  - **Deleting a rolled-up line** ("Changed 9 skills on Front.") answers with nine deleted lines;
+    "Put back all 9" sends every deleted key of the entry in one `show`, and the one line returns.
+  - The menu item is hidden on a 404 from an older API (`useHasGuideChangelog`), and a community guide
+    has no such menu.
+  - `saveNow` waits for a save already on its way before it sends the rest, so the newest entry is there
+    when the panel asks. The actions rely on the same.
 - Tests: `GuideEditor.test.tsx` (the flows), `guideDocument.test.ts` (the pure rules),
   `PvpGuidePage.test.tsx` (the tab).
 
@@ -2142,8 +2225,10 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   API's per-account request limit high. The API saves the list all or nothing, so a refusal
   keeps none of them. A new tool that changes several tickets goes through `saveMany`,
   never a loop of `save`.
-- **The Finals**: radio buttons for the group (A / B) and the placement (1st to 3rd), a tap
-  on the chosen one clears it, and the same tap row for the race; a winner fills a blank 1st.
+- **The Finals**: radio buttons for the league (Graded / Open), the group (A / B) and the
+  placement (1st to 3rd), a tap on the chosen one clears it, and the same tap row for the race;
+  a winner fills a blank 1st. The league is a CM's only and starts unchosen. The Finals header
+  names it only for Open ("in Group A, Open League"); the narrow tiles never do, it would wrap.
 - **Places and Won by** (`notes/cm-runs-plan-2.md`, `notes/loh-places-plan.md`). "Log places" is
   a per-device switch (an external store over `localStorage`), one for a CM (off to start) and
   one for a League of Heroes (`useLohLogPlaces`, on to start, since its points come from places).
@@ -2260,8 +2345,10 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   it, and Escape closes it while focus is inside. The layout uses `lg:` rather than
   `desktop-nav:` (both 64rem) because Tailwind emits custom variants after its breakpoints, so a
   `desktop-nav:` column would beat the `xl:` one that widens it.
-- **Sort, filter and open post are URL parameters**: `?sort=top|new` (Hot has no
-  parameter), `?uma=<id>` and `?post=<public_id>`. Every row is a real link (an empty
+- **Sort, filters and open post are URL parameters**: `?sort=top|new` (Hot has no
+  parameter), the five filters (`?uma=<id>`, `?card=<id>`, `?styles=front,front,late`,
+  `?supporters=all` or a tier's name, `?won=1`; read and written only by `galleryFilters.ts`) and
+  `?post=<public_id>`. Every row is a real link (an empty
   `<Link>` stretched over the row, the vote control above it; never a button or link wrapped around
   the row's lists). Opening from the list PUSHES an entry marked `galleryFromFeed`, and
   closing it then goes Back, so Back and Close agree and the list's scroll comes back
@@ -2290,10 +2377,23 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   Decks are left to the panel on purpose: they made each row half again as tall, and from `lg`
   up the full team is one click away beside the list. Above the list sit the sort buttons, a
   line saying what the sort means (Top adds that a downvoted team sinks though its score
-  shows 0), the uma filter (`GalleryUmaFilter`: a field
-  showing the framed uma, opening a search-and-grid picker over the API's `umas` tally, so it
-  only offers umas that find something), and `YourPostBar`: your post's numbers, a "Post a
+  shows 0), the filters, and `YourPostBar`: your post's numbers, a "Post a
   team" button to My team, or Sign in for a guest.
+- **The filters** (`GalleryFilterField` is the shape they share: a field showing what is
+  applied, opening a dialog of choices): an uma, a support card, a style mix ("at least two
+  Front and one Late") and supporters' teams, all of them or one tier's. A team must match
+  every filter that is on. **The choices and their counts are the API's** (`umas`, `cards`,
+  `styles`, `supporters` on the feed), counted over the teams the other filters leave, so
+  nothing offered finds nothing; never count them from the rows loaded. The style dialog
+  stays open while a mix is built. A field is drawn only when the feed has its key, so an
+  older API shows the uma filter alone. The supporters filter knows what a row's tier chip
+  already shows and nothing else.
+- **"Won the Finals"** (`GalleryWonFilter`) is the fifth filter, a switch in a field's shape: teams
+  that show a Finals win, and with an uma picked, the ones SHE won. It is drawn when the feed's
+  `won` is above 0 **or the filter is on**, since an uma who never won brings `won` to 0 and the
+  switch must stay to be turned off. While it is on, `umas` counts winners only, so the uma picked
+  can be missing from it: her field and her tile (at 0) still show. The empty list's words are
+  `noTeamsText` (galleryFilters.ts): "No winning Nishino Flower yet."
 - **Looks by key only** (`poster.gallery_style`). In the list, `ssr` is
   `.ssr-panel.ssr-panel--quiet`: the foil edge on the ordinary surface, still glints, one pass
   of the shine on hover or focus. The open post's poster block is quiet too (since
@@ -2306,6 +2406,28 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 - **Votes are optimistic** (`useGalleryVote`, one per button so each has its own pending
   state) and roll back with the server's sentence on a refusal. Your own post shows its count
   without a button. The number is people, never weighted points.
+- **A Champions Meeting Finals win** (`GalleryWin.tsx`, `utils/galleryWin.ts`): the trophy by
+  the winner's name (`won`), a thin brand edge round her (`data-won`, pvp.css) and one line,
+  "Won Group A", on the card and the open post. The other two are never dimmed. It comes from
+  the player's private CM Runs, so it shows only because they tapped: "Show the win on your
+  post" under the Finals in CM Runs, "Show the win" / "Hide the win" on their own open post, or
+  the box in `PublishDialog` (ticked only when their post shows one already; the dialog always
+  sends `show_win`). **The server decides** and its refusal shows as it comes; `finalsWin`,
+  `finalsBegun` and `sameUmasAndStyles` (utils/pvpRuns.ts) mirror its rule only to know when to
+  draw the button, which waits for the event's saves to go out. `won` is the
+  post's: `teamMemberOf` takes it off before a member goes into a team. A post with no `win` key
+  (an older API) offers nothing.
+- **Win rates on a post** (`WinRate`, `win_rates` on a row and an open post) are a second choice
+  beside the win, one without the other: "Won 12 of 20" under each uma's style, on the card and
+  the open post, **never a percentage** (100% of one race would mislead). They count every logged
+  race of that meeting, tickets and Finals, by the same umas and styles. "Show win rates" /
+  "Hide win rates" sits on your own open post, and the post dialog has a box of its own
+  (`offersWinRates`; `show_win_rates` always goes out). Both are offered from the first logged race
+  (`hasRaced`), with no wait for the Finals, and CM Runs itself never asks. While the runs are
+  loading or didn't load, the dialog's boxes go by what the post already shows, so an update
+  can't drop it unasked. **Any save or clear of a CM run** can change what a post shows, so it
+  marks every gallery query stale (`pvpRunQueries.ts`); only one on screen refetches. A tap on
+  either button (`useShowResults`) writes the answer to every cached copy, one tap at a time.
 - **Any post can be saved** (`SaveButton` on an open team, plan or guide, your own included;
   `notes/saved-posts-plan.md`): a private bookmark (`my_save`), so nothing shows that, or how
   often, a post was saved. "Saved" in each gallery (`SavedLink`, signed in only) opens
@@ -2319,6 +2441,12 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   `withinRelease` (utils/pvpTeams.ts: the release rule, because the server does not check
   it) and adds it through `usePvpTeams().createTeam`, so guests and accounts take the same
   path and the per-event cap applies.
+- **Copy deck**, under each uma of an open post, takes her cards alone (`CopyDeckDialog`):
+  onto a spot of one of your teams for the event, or a new team. A spot with cards asks
+  before it replaces them, a spot without keeps its uma, style and marks and takes the deck,
+  and an empty spot gets the post's uma with it. It goes in through `deckToMemberCards`, as
+  a guide's deck does, so a card that can't go there is left out and named in the toast. It
+  counts as a copy of the post, through the same route as the whole team.
 - **Comments** (`GalleryComments`): one level of replies, plain text (no links drawn),
   states `visible` / `deleted` ("[deleted]") / `removed` ("[removed]") / `under_review`
   (your own hidden comment). Reply shows only to someone who can write (signed in with a
@@ -2368,6 +2496,23 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   start, like a banner's. A card on neither is decided by the catalogue's
   `on_global`. Every way into a team applies it: the pickers, the skill search, Guide picks,
   a guide's deck.
+- **The pickers' filters and sort** (`components/filters/`; the Selectors page's two pickers
+  draw the same): the Encyclopedia lists' controls and matching, in a small dialog.
+  - **Always in view** (`PickerBar`): a card's type and rarity, or an uma's distance and style,
+    then the picker's own switches (Recommended only, Owned only, Placeholder), then Sort. The
+    rest (effect, gold skill, surface, stars, growth, release year) opens under the Filters
+    button, INSIDE the list's scroller, so on a phone it scrolls away with the list. The
+    button counts what is on in there, and those choices are tokens above the tiles.
+  - **Nothing moves under the finger**: the dialog keeps one height whatever is left in it, Sort
+    is last on the line, and the menu "By effect" adds goes after the sort's own two controls.
+    On a phone the reverse button is an arrow, its words kept for a screen reader.
+  - **Sorts**: name, release, an effect at max limit break (cards), an aptitude (umas), and with a
+    guide open "Recommended", the first one: its picks, then the rest by name. What can't be
+    picked stays last whichever is chosen.
+  - `hooks/usePickerFilters.ts` holds the picks, `utils/pickerFilters.ts` the rules. A filter
+    only narrows what the picker already offers. Umas and cards keep their own picks; a team
+    slot's last until a reload. `TrialsCardPicker` is this picker, so it has all of it;
+    `TrialsPicker` (veterans) has its own list and sorts.
 - **Placeholder cards** (`placeholder` in the catalogue, owner 2026-10-27): stand-ins for
   "Your best SSR Speed card". `loadPvpCatalogue` renames them once on load (`placeholderName`)
   and lists them first, SSR first (`placeholderOrder`), so every name on screen is right
@@ -2911,26 +3056,47 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   `.kind-pill`, `.apt-letter`, `.grade-pill`. Every colour is a theme token, except the game's
   own (aptitude letters, race grades, rarity, a gold / evolved / unique skill), which are fixed
   fills with dark ink so they read the same on every theme.
-- **The filter bar** (`listFilters.tsx`: `Toolbar`,
-  `SearchBox`, `Count`, `Chips`, `PickChips`, `SortControl`, `GradeSelect`): one card, each
-  filter a small caps label and its chips. On the three lists (`pinned`, 2026-11-25) its first
-  line, the search and the count, is a bar that stays under the screen's bar while the list
-  scrolls (`.enc-finder`), with a Filters button: at the top it folds the filters in the page
-  (remembered for the tab), scrolled down it drops the same filters over the list. The group is
-  named by `aria-label`, and the visible label is `aria-hidden`. Its look is the team's (board
-  "Encyclopedia Filter Changes", 2026-11-17):
+- **The filters** (`listFilters.tsx`: `Toolbar` and its parts; the chips, menus and tokens in it
+  are `components/filters/filterParts.tsx`, which the card and uma pickers share; the matching is
+  `utils/listFilters.ts`, a list's own facts `utils/encyclopediaFilters.ts`). Two parts, since
+  2026-12-22: a **bar** (search, the Filters button with how many are on, Reset, the count) that
+  stays under the screen's bar while the list scrolls (`.enc-finder`), and a **card** under it
+  with the filters most visits want always there (`quick`), the rest behind the Filters button
+  (`more`), Sort, then a token for every active choice. `more` starts open from 40rem on the
+  uma and card lists, folded on a phone and on the Skills list, and is remembered per list for
+  the tab. Scrolled down, the button drops the whole card over the list instead; Escape closes
+  it. A group is named by `aria-label`, and its visible label is `aria-hidden`. The look is the
+  team's (board "Encyclopedia Filter Changes", 2026-11-17):
   - **One grid** (`.enc-filters`, each row a subgrid), so every row's chips start at one left
-    edge; on a phone (under 480px) the label sits above its chips. Chips wrap, never scroll.
+    edge; two such columns from 64rem, with `wide` for a row whose chips outgrow a half or that
+    appears under another (a type's sub-types), so nothing is shoved sideways. On a phone (under
+    480px) the label sits above its chips. Chips wrap, never scroll.
+  - **Several picks in one filter mean any of them, several filters all of them.** An entry
+    that can hold several values at once (a card's effects, an uma's growth, a skill's
+    conditions) gets the reader's choice (`MatchChips`, "All of them" first): most cards have
+    most effects, so "any" would narrow nothing. An uma must pass every picked aptitude, each
+    at its own "at least" grade, set on its token ("Turf A and Dirt C").
+  - **Every active choice is a token** (`FilterTokens`, built by `pickTokens` and
+    `choiceTokens`), so a folded filter never narrows the list unannounced.
   - **Where and Collection are settings every list shares** (`SHARED_WHERE_KEY`,
-    `SHARED_OWNED_KEY` in `utils/encyclopedia.ts`), drawn first in the bar above a dashed "Set
-    once for every list" rule. They live outside a list's scope, so its Reset leaves them. Only
-    skills have "Coming to global"; an uma or card list reads it as JP only (`listWhere`).
-  - **Most filters take several picks** (`PickChips`, remembered by `useRememberedPicks` as one
-    comma-separated key): its first chip is "All", pressed while nothing is picked, and any pick
-    passes. The uma list's aptitudes are the exception: each picked column gets its own "at
-    least" grade under the row, and an uma must pass them all ("Turf A and Dirt C").
+    `SHARED_OWNED_KEY` in `utils/encyclopedia.ts`). They live outside a list's scope, so its
+    Reset leaves them. Only skills have "Coming to global"; an uma or card list reads it as JP
+    only (`listWhere`).
+  - **The deeper filters**: a card's effects (`GET /encyclopedia/card-effects`, at max limit
+    break with the unique's known part, `effectsGiven`; fetched once the row is on show, an
+    effect sorts or filters the list), its gold skills' kinds (`gold_types`) and an uma's
+    growth (`growth`), both from `/pvp-catalogue`, and the year of the Global release, estimates
+    included (`releaseYear`, the headings' own reading). A row whose data the API doesn't send
+    is not drawn.
+  - **The address is a copy of the filters** (`hooks/useListAddress.ts`, `utils/listAddress.ts`,
+    one spec per list in `encyclopediaFilters.ts`): `/app/cards?type=speed,wit&rarity=3`. The
+    session stays the store (see "What survives a page change"). An address that names no filter
+    leaves the tab's own; one that names any is the whole list. Changes replace the entry, so
+    Back leaves the list. Collection and "My limit break" are never in it. **A new filter needs
+    its line in the spec**, or a link loses it; never name one `skill`, `focus` or `campaign`.
   - **A card type's chip is its icon** (`utils/cardTypeIcons.ts`, the frame overlay's corner
-    cut out), grey until picked; a rarity chip lights up in its metal; the aptitude rows' chips
+    cut out) and a growth's the game's stat icon, always in colour (greyed out, they read as
+    switched off; 2026-12-22), ringed when picked; a rarity chip lights up in its metal; the aptitude rows' chips
     share one width so Distance and Style line up, with "Med." / "Dist." on a narrow screen.
   - **Sort is a menu and a reverse button** (`SortControl`) that says which way the list runs
     ("Newest first"). Reversing flips the comparison only: whatever a sort can't place (JP only,
@@ -2971,9 +3137,9 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   type by prefix. Several types may be picked: a type is picked whole (its own key) or narrowed
   (its sub-types' keys, never both), and each picked type with sub-types gets a row of its own
   under Type (`toggleTypePick`, `toggleSubTypePick`).
-  The grouping and its evidence are the API's (`skill_types.py`). "Show conditions and effects"
-  opens five more rows (When, Race, Strategy, Does, and Match: all or any), read from the API's
-  tags (`skill_tags.py`); it can't fold while one of them is set.
+  The grouping and its evidence are the API's (`skill_types.py`). Its Filters button opens five
+  more rows (When, Race, Strategy, Does, and Match: all or any), read from the API's
+  tags (`skill_tags.py`).
 - **Loading is a skeleton** (`PageSkeleton`, `GridSkeleton`, `.enc-skeleton`), and "nothing
   matched" or "didn't load" is `EmptyNote`, a dashed box.
 
@@ -3004,6 +3170,12 @@ row passes `full` and shows everyone the whole card.
 - **An Encyclopedia row fetches its card's body on first hover** (`useSkillPage`, one request
   per skill, shared with the skill's page), through `utils/skillCard.ts`
   (`rowToCardSkill`, `detailToCardSkill`). It never fetches for a row nobody hovered.
+- **Any other link to a skill gets the same popup from `useSkillPopup`** (`hooks/useSkillPopup.tsx`,
+  which the rows use too): the Team Trials planner's gold chips, in a plan's deck and its card
+  picker. Inside a full-window picker pass `overPicker`, which draws it above the picker (Escape
+  then closes the popup first, the picker second). There the chips are the tile button's
+  SIBLINGS, through `PvpCardPicker`'s `tileExtra`: a link in a button is invalid, and a press on
+  a chip must never pick the card.
 
 ### Links into the Encyclopedia from the rest of the site
 
@@ -3267,6 +3439,11 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   ticket column with its strip of card tiles, and the per-campaign / cumulative footer.
   Below `lg` a card starts folded to one line (name, dates, totals), except the first one and
   a deep link's; what the reader opened or hid is remembered per campaign until a reload.
+  The player's note on the campaign is its last line above the footer, always in full, with
+  the button that edits it in the footer. The field is the planner's `BannerNoteEditor`. A
+  folded card shows only a mark. → `state-and-guest-mode.md` ("Auto-save") for how it is saved.
+- **`share/`** — "Share picture", at the right end of the title row, hidden while nothing is
+  planned. See "Share picture" below.
 - **`SelectorTargetPicker.tsx`** — the single-card picker for a selector ticket,
   filtered by that ticket's JP cutoff. **The tile is the whole control**; see below.
   The pick is load-bearing, not decoration: a purchased selector pays for a reserved
@@ -3329,7 +3506,8 @@ and its checkbox always line up left to right.
   either — with a constant track there is no question left that `lg:` doesn't answer,
   and `lg` is the same breakpoint that puts the card in three columns.
 - **The ticket's JP cutoff is not printed on the tile.** It governs which cards the dialog
-  offers, which is where it is legible (`N eligible cards`); beside a card already chosen
+  offers, which is where it is legible (`N eligible cards`, `12 of 89 eligible cards` once
+  filtered); beside a card already chosen
   it was a date with nothing to act on.
 
 **Both pickers share `useEligibleCardCatalogue`** (`hooks/`), which owns the catalogue
@@ -3342,6 +3520,14 @@ time-limited, or below three stars / SSR),
 cards are deduplicated across reruns, filtered inclusively against the cutoff, and sorted
 newest-JP-first with a name tiebreak. It was extracted rather than copied — this repo has
 twice paid for hand-copied duplicates of exactly that kind.
+
+**Both filter and sort like the team pickers** ("The pickers' filters and sort", under My team),
+through `hooks/useSelectorFilters.ts`, which only narrows what is drawn: the pick on a tile, a
+step-up's slots, its stale picks and its default ten all read the full list. Rarity and stars are
+fixed there, so neither is a filter. Aptitudes, growth and gold skills come from the PvP
+catalogue, asked for when a picker opens; if it doesn't load, those filters aren't drawn. The
+first order is newest on JP, what the cutoff reads, and each opening starts clean. On a phone the
+step-up's ten slots scroll away with the list, and the filter bar stays under the header.
 - **`timeline/AnniversaryEventStrip.tsx`** — the band that sits flush on top of a banner
   card when that banner is part of a campaign. It keeps only its **top** corners rounded
   and the caller squares the card's top corners (`rounded-t-none`, in `BannerWindowCard`) so
@@ -3362,7 +3548,8 @@ Until a reload, on purpose: a reload is the quick way back to the defaults (the 
 panels (per banner, in both layouts), a planner band's "Show N more", the projection settings, a
 campaign card, and a few PvP guide panels. The team pickers keep their filters the same way. The
 Encyclopedia's list filters are the exception: `hooks/useRememberedFilter.ts` keeps them in
-`sessionStorage`, so they last as long as the tab, reloads included.
+`sessionStorage`, so they last as long as the tab, reloads included, with a copy in the address
+(`hooks/useListAddress.ts`) so a list can be linked to.
 `hooks/useScrollReset.ts` keeps each page's scroll: a link back to a page restores its place,
 unless the link names something else on it (another event, `?focus=`), which starts fresh. A
 restore retries for about a second and a half while the page lays out, and any reader input ends it.
@@ -3623,10 +3810,24 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   `SharedPlanLanding`), with an optional per-row `action`: "Add to my plan", through
   `hooks/useStageBanner.ts` (the Timeline's staging path). "Already staged" and "Already
   in calculator" by the Timeline's rules; an ended banner has no button.
+- **A post's selectors and packs sit under their campaign's own line, among the rows**
+  (`notes/selectors-sharing-plan.md`). `utils/postedCampaigns.ts` sorts the post's ids under
+  the campaigns, skipping any the catalogue doesn't hold; `PlanRows` takes the result as
+  `campaigns` and `shared-plan/PostedCampaign.tsx` draws the line and what is under it. The
+  lines come from `buildPlannerRows`' `ownLines`, which the planner never passes: such a
+  campaign always has a line, above the first row or below the last if that is its date, it
+  ends its band, and a scenario that starts with it shares the line (one name when they are
+  named alike). The tiles and the step-up picks are the share picture's (`selectors/SelectorTile.tsx`,
+  cards from `hooks/useSelectorCards.ts`): `onPage` lets them shrink on a phone, wrap and link to
+  the Encyclopedia, and without it nothing in the picture may change. Never a dollar total.
 - **The posted income** (`PostedIncome.tsx`) runs `useAverageMonthlyIncome` on the posted
   fields over the viewer's block (only to fill the shape: every field the engine reads is
   posted) with the FULL ledger, so it shows what the author's own tiles showed. Ranks and
-  settings as chips, then "Their carats, tickets and crystals are never shown."
+  settings as chips.
+- **What the author held** (`PostedResources.tsx`, above the income) shows only when they ticked
+  that box: "Resources when this was posted", one tile per balance above zero with the
+  Calculator's item icon and name (`utils/postedResources.ts`), five across like the income
+  tiles, no total. It is for reading only: no engine, "Your max" or copy takes it.
 - **Gallery rules hold**: the supporter look from `gallery_style` alone, `GalleryVote`
   (up and down, decision 9), `GalleryComments` on `postThread`, `ReportDialog` with
   `what="plan"`, the `/post/<id>` share link. Feed data goes through `galleryQueries.ts`
@@ -3657,10 +3858,14 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
 - **Posting** (`PostPlanDialog`, the `PublishDialog` pattern on `GalleryModal`): title,
   About, the four optional picks worded by the feed's `filters` (one is the sticker, what the
   post is for: `PlanSticker.tsx`, `notes/plan-post-stickers-plan.md`), the range shown never
-  asked, "Include my notes" and "Include my income" UNTICKED ON EVERY OPEN, the agree box,
+  asked, "Include my selectors and packs" (only with something planned in a campaign that
+  hasn't ended, and an API that sends `has_purchases`), "Include my notes", "Include my
+  income" and "Include my current resources" (only with a balance above zero, and an API that
+  sends `has_resources`), all UNTICKED ON EVERY OPEN, the agree box,
   and on a posted plan "Update post" and "Take it down". It sends through the provider's
   `postPlan`, which saves a pending edit first (the post copies the SAVED rows); a refusal
-  shows inline beside the field it names (`notes` beside its box).
+  shows inline beside the field it names (`notes` beside its box). A campaign's note goes only
+  with both the selectors and the notes box ticked, and the notes box's label then says so.
 
 ## The update notice: stale tabs are told a newer build is live
 
@@ -4200,25 +4405,29 @@ and a skill with no game id (so no page) shows in the palette. A new page goes i
 Outside `/app` the banners come through `readCalculatorCatalogue`, the navbar's prefetch,
 so going on to the calculator costs no second request.
 
-## Share picture (`carat-calculator/share/`, `pvp/share/`)
+## Share picture (`carat-calculator/share/`, `pvp/share/`, `team-trials/share/`, `selectors/share/`)
 
-"Share picture" turns the pull plan, or a PvP team on My team, into a PNG: Copy, Share
+"Share picture" turns the pull plan, a PvP team on My team, a Team Trials lineup, the Selectors
+page or a CM's results into a PNG: Copy, Share
 (the device's share sheet) and Download, each offered only where the browser can do it.
 Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
 
-- **One panel, two pictures.** `components/share/SharePictureButton.tsx` owns the button,
+- **One panel, every picture.** `components/share/SharePictureButton.tsx` owns the button,
   the portalled panel, the drawing and the three actions; `SharePlanButton` and
   `ShareTeamButton` each pass their picture, their checkboxes (`ShareOption`), an
   `optionsKey` that changes whenever the picture would, and a file name
   (`utils/shareFileName.ts`: the plan's or team's name, the player's only when shown, and
-  the minute, so two pictures never share a name). A third picture
-  is a third wrapper, never a copy of the panel.
+  the minute, so two pictures never share a name). A new picture
+  is another wrapper, never a copy of the panel.
 
 - **The third is a Team Trials lineup** (`team-trials/share/ShareLineupButton.tsx`,
   `LineupPicture.tsx`): the same frame, and inside it one card in the game's look (the
   stage with the five Aces, then five columns of the board's `RoundPortrait`s). The card
   wears the game's root class itself, because the picture is mounted outside the page's
   root, so it follows the palette: the night look on a dark theme (owner, 2026-12-18).
+  Its Aces stand in their layered art, ears whole (`[data-layers]`; an uma without it keeps
+  her portrait), and its stage is tall enough that the ears end below the Team Rank emblem. The
+  page's own stage still draws the portrait.
   Either lineup can be posted from either board (owner, 2026-12-15): the panel opens
   on the one on the board and offers the other as a pair of radios (`ShareChoice`, in
   `SharePictureButton.tsx`), each drawn with its own Team Rank. A picture is one lineup
@@ -4239,27 +4448,77 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   picture (a phone's picture lost its names), so that block pins each one back: a picture
   made on a phone is pixel for pixel the desktop's.
 
+- **The fourth is the Selectors page's** (`selectors/share/ShareSelectorsButton.tsx`,
+  `SelectorsPicture.tsx`, 2026-12-22): the plan's look, narrower (760px, 1,480 in two columns:
+  the fullest row fills it), then one card per campaign that has anything planned, in date
+  order. A campaign's selectors are on ONE row (the art in its own frame with no box round it,
+  the name under it and the price under that, through `formatTicketPrice`; the page and a
+  Library post keep the tag over the art's corner), then the ten cards
+  picked for each step-up (never the default ten, which nobody chose; the guaranteed one wears
+  the game's SSR glow, `assets/ssr-glow-*.webp`), its packs as a line of
+  text, and the carats it brings. The whole plan's carats are one line under the title, left out
+  when there is only one campaign. Every total is `useSelectorPlanner`'s, and a pick is
+  judged by the selector's own cutoff as the page's tile does, so the two can't disagree. A campaign with a single selector and no step-up picks (`isCompact`) has its title, dates and
+  the rest beside the art. "Show
+  my name" and "Show dollar totals" are both off by default; the second is the campaigns' and
+  the plan's totals only, since a selector's price is the ticket's name. "Show my notes", off too and there
+  only when a campaign in the picture has one, adds each campaign's note under its card; a
+  campaign with a note and nothing planned stays out. The file carries the plan's name
+  only when the purchases are that plan's own (separate resources). A campaign's card is
+  anything from a line of packs to a row of art, so two columns start by HEIGHT, not by count
+  (`selectorsPictureLayout.ts`): change a tile's size and its figures there change too. A note's
+  height is estimated from its letters and its own line breaks.
+
+- **The fifth is an event's results** (`pvp/share/ShareRunsButton.tsx`,
+  `RunsPicture.tsx`, 2026-12-23), at the right end of CM Runs' and LoH Runs' tabs row from the
+  first race logged. On a Champions Meeting the win rate and the Finals lead, then a card per uma, then every ticket at once, which the page shows a
+  day at a time. Its figures are `runsFigures` (`utils/runsPicture.ts`), built from
+  `utils/pvpRuns.ts` at the page's own scope, and the words both print (`bestText`, `placesText`,
+  `runStyles`) live there, so the two can't disagree. A part with nothing in it is left out: no
+  Finals block until it has a race or a placement, no round until one of its tickets is raced or
+  skipped, and with only the Finals logged that block is the whole picture. "Show my name" and
+  "Show my veterans" are both off; a tally is per uma AND veteran, so hidden veterans are cleared
+  before counting, or two of one uma would print as an unexplained pair. It never mounts the page's
+  `Summary` or `Pip`: they follow the viewport, and a phone's picture is the desktop's, pixel for
+  pixel. `optionsKey` holds the runs themselves (`runsKey`), so a save landing while the panel is
+  open redraws it.
+  - **The Finals block:** a gold crown over the winner in either group and no border (a border
+    beside the favorite's rainbow frame read as two frames), the game's own Group A / Group B
+    lettering (`assets/cm-group-*.png`, 350px art, never drawn past 175px), and, **for Group A
+    only**, the metal of the title the result earned as an edge and a light tint (`titleMetal`,
+    from the final's `finals_league`). Group B, or no group, placement or league chosen, is the
+    plain box, never a guess. The metals are `.share-picture [data-metal]` in App.css.
+  - **A League of Heroes** (`lohFigures`) has points where a CM has wins, the page's own: the total
+    with the 4,000 every player starts with, the best ticket, the placement, umas by points, then
+    the thirty tickets in the page's fives, one left out until a ticket in it is raced or skipped.
+    No Finals block and no crown. A race none of yours won shows the points it scored, not a cross;
+    without all three places it has none, so it's the page's cross and adds nothing. "Short
+    version" (LoH only, off) keeps each five's total and drops the tickets.
+
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads
   there: the totals as headline tiles (pulls, free and paid carats spent, and the
   forecast's own "Carats short" / "Carats to spare" figure in the status colours), then each
   banner as a card on a dated rail, with its art a size up (`BannerArt large`), a type pill
   (`BannerTypeChip`) and the pull count as the card's biggest number, coloured and metered
-  by `countStatus`. The sheet's four stat boxes stay as a small 2x2 grid, with Carat Est. over
-  Paid Carat Est. (the sheet's first two swap places on the picture only). The scenario and
-  anniversary bands become dated milestones on the rail. "Show my name" (off by default)
-  also shows the account's picture, framed as the player's own favorite; "Hide paid
-  carats" drops the paid tile and blanks the paid figure.
+  by `countStatus`. A card prints **two** of the sheet's four stat boxes, Carats and Max Pulls
+  (Max Steps on a step-up), so the art, the name and the count can be large (owner,
+  2026-12-23, reversing the four of 2026-10-29). **Its carats are plain ink and
+  `text-pull-over` below zero**, the "Carats short" tile's red, never the accent, which is green
+  on some themes. Nothing in it is under 13px but the type pill (12px), and its palest ink is
+  `gray-300`. The scenario and anniversary bands become dated milestones on the rail. "Show my
+  name" (off by default) also shows the account's picture, framed as the player's own favorite;
+  "Hide paid carats" drops the paid tile, and is offered only when the plan spends some.
 - **The theme reaches the picture through its tokens and its glow.** It is drawn while
   mounted in the page, so every colour is the player's theme, colorblind mode included.
   `.share-picture` (App.css) paints the theme's `--page-glow` itself, because the page's
   glow layer is fixed to the viewport and never reaches an off-screen node; Dark, which has
   no glow, gets a soft bloom of its own accent. `.share-picture-track` is the racecourse
   in the corner: its straight runs between the wordmark and the tiles, so re-check it
-  when a header moves. All three pictures (plan, team, Team Trials lineup) wear the
+  when a header moves. All five pictures (plan, team, Team Trials lineup, selectors, CM results) wear the
   pair.
 - **Its numbers come from `utils/bannerRowFigures.ts`**, the same helper `BannerRow` reads
-  (the "Passed" gate, the carats floored to tens, the stat boxes), and its art from
+  (the "Passed" gate, the carats floored to tens, the pull ceiling), and its art from
   `BannerArt`, which `BannerRow` also draws. Change a row's figures there, never in one
   of the two views.
 - **Every banner, always, at full size** (owner, 2026-10-29: a picture of part of a plan has
@@ -4294,21 +4553,38 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   The image CDN sends `Access-Control-Allow-Origin: *` only to a request carrying an
   Origin, which the page's own `<img>` tags don't send, so a cached copy can fail a CORS
   read. Art that still fails is counted, and the panel says so; it is never left blank
-  silently. On Safari's engine the picture is drawn until the PNG has stopped growing for
-  two passes in a row (at most eight; `drawUntilSettled`): its first pass draws
-  inlined art blank, and two passes left a 26-banner plan's art blank on iPhones in v2.10.
+  silently. It is also shrunk to about its drawn size (`shrinkToDrawnSize`): whole, a
+  36-banner plan's art made a 53 MB SVG, which took a phone minutes.
+- **Safari's engine is drawn for differently** (all measured in WebKit, 2026-12-22). Every
+  inlined `<img>` is set to `decoding="sync"`: with "async" none of the art shows on the first
+  paint. The SVG is built once and repainted until the art can be seen on the canvas
+  (`paintUntilArtShows`); art that never shows counts as missing. It is built at its final
+  size with `zoom`, since stretching it onto the canvas breaks every `box-shadow` into a solid
+  block. Outlined text gets its `stroke-width` and `stroke-color` pinned
+  (`keepTextOutlines`), or the outline comes out a black hairline.
+- **The headline, the site's name and the last row are `share/PictureParts.tsx`** (owner,
+  2026-12-23), one copy for all five pictures: one headline size, a wordmark no long player name
+  can break in two, and the site's address at 27px, readable when a feed shows the picture about
+  400px wide. A new picture uses them. The last row is never a `<footer>`: the ad network adds
+  its privacy links to every footer on the page, and they were drawn into the picture.
+- **The event's art behind a picture is never blurred** (owner, 2026-12-23: it makes the art
+  pointless).
 - **On an iPhone or iPad the panel leads with "Save or share" and has no Download**:
   Download lands in Files, and the share sheet's "Save Image" is a page's only way into
   Photos (`ShareSupport.preferShare`).
 - **The team picture is a lineup, `TeamPicture`** (owner, 2026-10-29; mocks in
   `notes/team-picture/`): the race as four headline tiles (`coursePairs`, a tile dropped
   while its headline still reads "TBD"), the team shape strip
-  ("2 Pace + 1 End", each face where her style runs, Runaway on the left to End on the right
+  (each style's count on its own line, each face where her style runs, Runaway on the left to End on the right
   like the game, `STYLE_ON_STRAIGHT`; no goal post, the team 2026-10-29), then
   the three umas side by side: portrait, her letters for THIS race (TeamGrid's tones), her
   veteran's grade and stats, and her deck 3x2 with the borrowed card last. An empty spot
   keeps its column, so the numbers match the strip. Words and numbers live in
   `utils/teamPicture.ts`.
+- **A column's name has a line of its own** (owner, 2026-12-23): beside the style label,
+  "Matikanetannhauser" ran under it. The columns share the lineup's rows (a subgrid), so an outfit
+  on two lines moves all three down together. Its size is `.share-picture-name` (App.css),
+  smaller on Winning Live. Check that theme for width: its display face is about 40% wider.
 - **Its options (owner, 2026-10-29):** "Show my name" off, "Show my veterans" off (offered
   only when a member has one linked), "Show notes" on. Veterans hidden means her BASE
   letters too: the letters a veteran fixed are the veteran's data.

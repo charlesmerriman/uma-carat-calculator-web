@@ -78,7 +78,9 @@ describe("TeamPicture", () => {
 		expect(screen.getByText("Champions Meeting 21")).toBeInTheDocument()
 		expect(screen.getByText("Chukyo")).toBeInTheDocument()
 		expect(screen.getByText("1,200m")).toBeInTheDocument()
-		expect(screen.getByText("1 Pace + 1 End")).toBeInTheDocument()
+		// The team's shape: one style to a line.
+		expect(screen.getByText("1 Pace")).toBeInTheDocument()
+		expect(screen.getByText("1 End")).toBeInTheDocument()
 		// The outfit gets its own line, and an empty spot keeps its column.
 		expect(screen.getByRole("heading", { name: "Taiki Shuttle" })).toBeInTheDocument()
 		expect(screen.getByText("Camping")).toBeInTheDocument()
@@ -89,6 +91,14 @@ describe("TeamPicture", () => {
 		expect(taishin.getByText("1 Speed")).toBeInTheDocument()
 		// The event's art sits behind the top.
 		expect(container.querySelector("img.share-picture-art")).toHaveAttribute("src", "https://example.test/cm21.jpg")
+	})
+
+	it("gives the name a line of its own, with the style and the debuffer mark beside the outfit", () => {
+		renderPicture({ members: [{ ...MEMBERS[1], is_debuffer: true }] })
+		const label = screen.getByText("Camping").parentElement as HTMLElement
+		expect(within(label).getByText("Pace")).toBeInTheDocument()
+		expect(within(label).getByRole("img", { name: "Debuffer" })).toBeInTheDocument()
+		expect(within(label).queryByRole("heading")).not.toBeInTheDocument()
 	})
 
 	it("shows her base letters and no veteran unless the veterans are shown", () => {

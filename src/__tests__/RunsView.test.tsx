@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
@@ -55,6 +57,10 @@ const session = vi.hoisted(() => ({ signedIn: true }))
 const veterans = vi.hoisted(() => ({ list: [] as unknown[], viewer: 1 }))
 // The event's logged runs, as GET /pvp-runs answers.
 const runs = vi.hoisted(() => ({ list: [] as unknown[] }))
+// The player's gallery posts, and what a PATCH on one answers.
+const myPosts = vi.hoisted(() => ({ list: [] as unknown[], patched: {} as unknown }))
+// Set: every save waits on it.
+const finalsSave = vi.hoisted(() => ({ hold: null as Promise<Response> | null }))
 const teams = vi.hoisted(() => ({ list: [] as PvpTeam[] }))
 const toastError = vi.hoisted(() => vi.fn())
 const toastSuccess = vi.hoisted(() => vi.fn())
@@ -63,6 +69,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError, su
 // The umadump watch keeps its folder in IndexedDB; here there is none (CmRunsWatch.test.tsx has it).
 vi.mock("idb-keyval", () => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => undefined), del: vi.fn(async () => undefined), update: vi.fn(async () => undefined) }))
 vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorDataSafe: () => null,
 	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS }),
 }))
 vi.mock("../services/AuthContext", async () => ({
@@ -131,10 +138,21 @@ function undo() {
 	options.action.onClick()
 }
 
+/** The page's query cache, for a test that reads what a save did to it. */
+const cache = { client: null as QueryClient | null }
+function KeepCache() {
+	const client = useQueryClient()
+	useEffect(() => {
+		cache.client = client
+	}, [client])
+	return null
+}
+
 function show(event: RaceEvent = CM) {
 	return render(
 		<MemoryRouter>
 			<TestQueryProvider>
+				<KeepCache />
 				<RunsView event={event} onOpenMyTeam={() => {}} />
 			</TestQueryProvider>
 		</MemoryRouter>
@@ -146,8 +164,12 @@ beforeEach(() => {
 	teams.list = [TEAM]
 	veterans.list = []
 	runs.list = []
+	myPosts.list = []
+	finalsSave.hold = null
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
-		if (init?.method && init.method !== "GET") return Promise.resolve(new Response("{}", { status: 200 }))
+		if (init?.method === "PATCH") return Promise.resolve(new Response(JSON.stringify(myPosts.patched), { status: 200 }))
+		if (init?.method && init.method !== "GET") return finalsSave.hold ?? Promise.resolve(new Response("{}", { status: 200 }))
+		if (String(url).endsWith("/gallery/my-posts")) return Promise.resolve(new Response(JSON.stringify(myPosts.list), { status: 200 }))
 		if (/\/trained-umas\/\d+$/.test(String(url))) return Promise.resolve(new Response(JSON.stringify({ id: 0, game_data: { viewer_id: veterans.viewer } }), { status: 200 }))
 		const body = JSON.stringify(String(url).includes("/trained-umas") ? veterans.list : String(url).includes("/pvp-runs") ? runs.list : [])
 		return Promise.resolve(new Response(body, { status: 200 }))
@@ -160,6 +182,39 @@ afterEach(() => {
 	fetchMock.mockReset()
 	toastError.mockReset()
 	toastSuccess.mockReset()
+})
+
+// The picture itself is RunsPicture.test.tsx's.
+describe("Share picture", () => {
+	const button = () => screen.queryByRole("button", { name: "Share picture" })
+
+	it("shows once a day's race is logged, never for a lineup or a skip alone", async () => {
+		runs.list = [logged(1, []), logged(2, [], { runners: [], skipped: true })]
+		const { unmount } = show()
+		expect(await screen.findByRole("tab", { name: /Day 1/ })).toBeTruthy()
+		expect(button()).toBeNull()
+		unmount()
+		runs.list = [logged(1, [{ race: 1, winner: null }])]
+		show()
+		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
+	})
+
+	it("shows for the Finals alone", async () => {
+		runs.list = [logged(1, [{ race: 1, winner: 0 }], { stage: "final", day: null, ticket: null, placement: 1 })]
+		show()
+		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
+	})
+
+	it("shows on a League of Heroes too, from its first race and never for a placement alone", async () => {
+		runs.list = [logged(1, [], { kind: "loh", stage: "final", day: null, ticket: null, placement: 214 })]
+		const { unmount } = show(LOH)
+		expect(await screen.findByRole("tab", { name: /Tickets\s*26-30/ })).toBeTruthy()
+		expect(button()).toBeNull()
+		unmount()
+		runs.list = [logged(1, RACES_DONE, { kind: "loh" })]
+		show(LOH)
+		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
+	})
 })
 
 describe("who can log runs", () => {
@@ -190,6 +245,8 @@ describe("who can log runs", () => {
 		expect(puts().at(-1)?.body.runners).toHaveLength(3)
 
 		const placement = await screen.findByLabelText("Your placement")
+		// The league and the group are a Champions Meeting's.
+		expect(screen.queryByRole("radiogroup", { name: "Your league" })).toBeNull()
 		fireEvent.change(placement, { target: { value: "42" } })
 		fireEvent.blur(placement)
 		await waitFor(() => expect(puts().at(-1)?.body.placement).toBe(42))
@@ -537,6 +594,53 @@ describe("the finals", () => {
 		expect(within(finals).getByRole("radio", { name: "1st" })).toHaveAttribute("aria-checked", "true")
 	})
 
+	describe("your league", () => {
+		const FINAL = { stage: "final", day: null, ticket: null, placement: 1, finals_group: "A" }
+		const openFinals = async (extra: object = {}) => {
+			runs.list = [logged(1, [{ race: 1, winner: 0 }], { ...FINAL, ...extra })]
+			show()
+			fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+			return within(await screen.findByRole("region", { name: "Finals" }))
+		}
+
+		it("is picked before the group, sent with the save, and cleared by a second tap", async () => {
+			const finals = await openFinals({ finals_league: "" })
+			const groups = finals.getAllByRole("radiogroup").map((group) => group.getAttribute("aria-label"))
+			expect(groups).toEqual(["Your league", "Your group", "Your placement"])
+			// Nothing is chosen for the player.
+			expect(finals.getByRole("radio", { name: "Graded" })).toHaveAttribute("aria-checked", "false")
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "false")
+
+			fireEvent.click(finals.getByRole("radio", { name: "Open" }))
+			await waitFor(() => expect(puts()).toHaveLength(1))
+			expect(puts()[0].path).toBe("/pvp-runs/cm/10/final")
+			expect(puts()[0].body).toMatchObject({ finals_league: "open", finals_group: "A", placement: 1 })
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "true")
+			expect(finals.getByText("in Group A, Open League")).toBeTruthy()
+
+			fireEvent.click(finals.getByRole("radio", { name: "Open" }))
+			await waitFor(() => expect(puts()).toHaveLength(2))
+			expect(puts()[1].body).toMatchObject({ finals_league: "" })
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "false")
+		})
+
+		it("goes out with every other save of the Finals, and Graded adds nothing to the header", async () => {
+			const finals = await openFinals({ finals_league: "graded" })
+			expect(finals.getByText("in Group A")).toBeTruthy()
+			fireEvent.click(finals.getByRole("radio", { name: "Group B" }))
+			await waitFor(() => expect(puts()).toHaveLength(1))
+			expect(puts()[0].body).toMatchObject({ finals_league: "graded", finals_group: "B" })
+		})
+
+		it("reads as not chosen from an API without the field", async () => {
+			const finals = await openFinals()
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "false")
+			expect(finals.getByText("in Group A")).toBeTruthy()
+			fireEvent.click(finals.getByRole("radio", { name: "Graded" }))
+			await waitFor(() => expect(puts()[0]?.body).toMatchObject({ finals_league: "graded" }))
+		})
+	})
+
 	it("starts the Finals from the team the event's last ticket ran", async () => {
 		runs.list = [logged(3, [{ race: 1, winner: 0 }], { day: 4 })]
 		show()
@@ -554,6 +658,92 @@ describe("the finals", () => {
 		const finals = screen.getByRole("region", { name: "Finals" })
 		expect(within(finals).getByRole("button", { name: "Use Team 1" })).toBeTruthy()
 		expect(within(finals).getByRole("button", { name: "Use Plan B" })).toBeTruthy()
+	})
+
+	describe("the win on your gallery post", () => {
+		// Over and confirmed, so its Finals have been run.
+		const OVER = { ...CM, start_date: "2020-03-06T00:00:00Z", end_date: "2020-03-12T00:00:00Z", is_predicted: false } as RaceEvent
+		const post = (extra: object = {}) => ({
+			public_id: "mine0001", kind: "pvp_team", win: null, event: { kind: "cm", id: 10, label: "Aquarius Cup" },
+			umas: TEAM.members.map(({ uma, style }) => ({ uma, style })), team: TEAM.members, ...extra,
+		})
+		const OFFER = { name: "Show the win on your post" }
+		const patches = () => fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "PATCH")
+		const openFinals = async () => {
+			show(OVER)
+			fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+			return screen.getByRole("region", { name: "Finals" })
+		}
+		const lineup = () => logged(1, [], { stage: "final", day: null, ticket: null })
+
+		it("is offered once the winner's save is in, and goes when it is taken", async () => {
+			runs.list = [lineup()]
+			myPosts.list = [post()]
+			myPosts.patched = post({ win: { group: null } })
+			let saved: (response: Response) => void = () => {}
+			finalsSave.hold = new Promise((resolve) => (saved = resolve))
+			const finals = await openFinals()
+			expect(within(finals).queryByRole("button", OFFER)).toBeNull()
+
+			fireEvent.click(within(finals).getByRole("button", { name: "The Finals race: Maruzensky won" }))
+			const offer = await within(finals).findByRole("button", OFFER)
+			// The server reads the win from the save, so it waits for it.
+			expect(offer).toBeDisabled()
+			saved(new Response("{}", { status: 200 }))
+			await waitFor(() => expect(offer).toBeEnabled())
+			// The save may have moved a win on show: the posts are read again.
+			const reads = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/gallery/my-posts")).length
+			await waitFor(() => expect(reads()).toBe(2))
+
+			myPosts.list = [myPosts.patched]
+			fireEvent.click(offer)
+			await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Your post shows the win."))
+			const [url, init] = patches()[0] as [string, RequestInit]
+			expect(url).toMatch(/\/gallery\/posts\/mine0001$/)
+			expect(JSON.parse(String(init.body))).toEqual({ show_win: true })
+			await waitFor(() => expect(within(finals).queryByRole("button", OFFER)).toBeNull())
+		})
+
+		it("is not offered for a post of another team, or without one", async () => {
+			runs.list = [{ ...lineup(), races: [{ race: 1, winner: 1 }] }]
+			myPosts.list = [post({ team: TEAM.members.slice(0, 2) }), post({ event: { kind: "cm", id: 11, label: "Other" } })]
+			const finals = await openFinals()
+			await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/gallery/my-posts"))).toBe(true))
+			await waitFor(() => expect(within(finals).queryByRole("button", OFFER)).toBeNull())
+		})
+	})
+})
+
+describe("the gallery after a save", () => {
+	const POST = ["gallery", "post", "mine0001"]
+	const stale = () => cache.client!.getQueryState(POST)?.isInvalidated
+	const galleryReads = () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/gallery/")).length
+
+	it("goes stale on a ticket's save and on its clear, and nothing off screen is fetched", async () => {
+		show()
+		const ticket = () => screen.getByRole("region", { name: "Ticket 1" })
+		await screen.findByRole("region", { name: "Ticket 1" })
+		cache.client!.setQueryData(POST, {})
+		expect(stale()).toBe(false)
+		fireEvent.click(within(ticket()).getByRole("button", { name: "Skip" }))
+		await waitFor(() => expect(stale()).toBe(true))
+
+		cache.client!.setQueryData(POST, {})
+		fireEvent.click(within(ticket()).getByRole("button", { name: "Undo" }))
+		await waitFor(() => expect(deletes()).toHaveLength(1))
+		await waitFor(() => expect(stale()).toBe(true))
+		expect(galleryReads()).toBe(0)
+	})
+
+	it("is left alone by a League of Heroes, which shows nothing there", async () => {
+		runs.list = [logged(1, [{ race: 1, winner: 0 }], { kind: "loh" })]
+		show(LOH)
+		cache.client!.setQueryData(POST, {})
+		fireEvent.click(await screen.findByRole("tab", { name: /Placement/ }))
+		fireEvent.click(screen.getByRole("button", { name: "Same three as Ticket 1" }))
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		await waitFor(() => expect(screen.queryByText(/Saving/)).toBeNull())
+		expect(stale()).toBe(false)
 	})
 })
 

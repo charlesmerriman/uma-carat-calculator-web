@@ -66,6 +66,7 @@ function renderPicture(props: Partial<Parameters<typeof PlanPicture>[0]> = {}) {
   return render(
     <PlanPicture
       plannerRows={ROWS}
+      pullSources={{ tickets: true, paid: true }}
       bannerResources={RESOURCES}
       umaBannerData={[]}
       supportBannerData={[]}
@@ -104,11 +105,43 @@ describe('PlanPicture', () => {
     expect(screen.getAllByText('Over budget')).toHaveLength(1)
   })
 
-  it('blanks the paid figures under Hide paid carats', () => {
+  it('prints two figures a row, carats and the most pulls', () => {
+    const { container } = renderPicture()
+
+    const labels = [...container.querySelectorAll('dt')].map((label) => label.textContent)
+    expect(labels).toEqual(['Carats', 'Max Pulls', 'Carats', 'Max Pulls'])
+    const values = [...container.querySelectorAll('dd')].map((value) => value.textContent)
+    expect(values).toEqual(['20,000', '133', '5,000', '33'])
+  })
+
+  it('counts a step-up row in steps', () => {
+    const stepUp = {
+      id: 3, number_of_pulls: 5, reserved_copies: 0,
+      banner_step_up: { ...row(3, 'Step-Up', 0).banner_uma, card_type: 'uma', image: 'https://example.com/campaign.png' },
+    } as unknown as UserPlannedBanner
+    const { container } = renderPicture({
+      plannerRows: [{ kind: 'banner', banner: stepUp, index: 0 }],
+      bannerResources: [{ ...resources(20_000, 0), maxPossibleSteps: 12 }],
+    })
+
+    const labels = [...container.querySelectorAll('dt')].map((label) => label.textContent)
+    expect(labels).toEqual(['Carats', 'Max Steps'])
+    expect(screen.getByText('Full round')).toBeInTheDocument()
+  })
+
+  it('prints carats in plain ink, and in the red of the summary tile below zero', () => {
+    renderPicture({ bannerResources: [resources(20_000, 15_000), resources(-5_000, 7_500)] })
+
+    expect(screen.getByText('20,000')).not.toHaveClass('text-pull-over')
+    expect(screen.getByText('20,000')).not.toHaveClass('text-brand')
+    expect(screen.getByText('-5,000')).toHaveClass('text-pull-over')
+    expect(screen.getByText('12,500')).toHaveClass('text-pull-over')
+  })
+
+  it('leaves the paid carats tile out under Hide paid carats', () => {
     renderPicture({ hideSpend: true })
 
     expect(screen.queryByText('Paid carats spent')).not.toBeInTheDocument()
-    expect(screen.getAllByText('Paid Carat Est.')[0].nextSibling?.textContent).toBe('–')
   })
 
   it('draws every banner of a long plan, in two columns from 31', () => {
@@ -140,12 +173,13 @@ describe('SharePlanButton', () => {
     vi.clearAllMocks()
   })
 
-  function renderButton() {
+  function renderButton(bannerResources = RESOURCES) {
     render(
       <MemoryRouter>
         <SharePlanButton
           plannerRows={ROWS}
-          bannerResources={RESOURCES}
+          pullSources={{ tickets: true, paid: true }}
+          bannerResources={bannerResources}
           umaBannerData={[]}
           supportBannerData={[]}
           userStepUpSelectionData={[]}
@@ -179,6 +213,14 @@ describe('SharePlanButton', () => {
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
     expect(renderNodeToPng).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers to hide paid carats only on a plan that spends some', async () => {
+    renderButton([resources(20_000, 15_000, 3_000), resources(5_000, 7_500)])
+    fireEvent.click(screen.getByRole('button', { name: 'Share picture' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
+
+    expect(screen.queryByRole('checkbox', { name: 'Hide paid carats' })).not.toBeInTheDocument()
   })
 
   it('offers the name only to an account that has one, off by default', async () => {

@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { createPortal } from "react-dom"
 import { Search, Star, X } from "lucide-react"
 import { useEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
+import { useSelectorFilters } from "../../hooks/useSelectorFilters"
+import type { PickerEntry } from "../../utils/pickerFilters"
 import { formatDate } from "../../utils/dateFormat"
 import {
 	SELECTION_SLOTS,
@@ -26,10 +28,8 @@ import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { Link } from "react-router-dom"
-import { nameMatches } from "../../utils/searchText"
 import { FramedCard } from "../FramedCard"
-import { nicknamesOf } from "../../utils/characterNicknames"
-import { useCalculatorDataSafe } from "../../services/CalculatorContext"
+import { PickerBar, PickerEmpty, PickerFact, PickerFiltersButton, PickerPanel } from "../filters/PickerFilters"
 
 interface StepUpSelectionPickerProps {
 	stepUp: BannerStepUp
@@ -63,7 +63,6 @@ export const StepUpSelectionPicker = ({
 	onClose,
 	onChange,
 }: StepUpSelectionPickerProps) => {
-	const [search, setSearch] = useState("")
 	const isUma = poolFor(stepUp) === "uma"
 	// The person's favorite umas get the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
@@ -75,6 +74,10 @@ export const StepUpSelectionPicker = ({
 		umaBannerData,
 		supportBannerData,
 	})
+
+	// The candidate grid alone. The slots, the stale picks and the default ten
+	// below read `options`, the full list in its own order.
+	const { search, setSearch, filters, matching, count } = useSelectorFilters(poolFor(stepUp), options)
 
 	// What the user is actually looking at: their own picks, or the ten newest
 	// eligible cards if they have not touched this step-up yet. Every edit below
@@ -104,9 +107,6 @@ export const StepUpSelectionPicker = ({
 	const staleCount = selections.filter(
 		(selection) => !cardsById.has(cardIdOf(selection) ?? -1)
 	).length
-
-	const nicknames = useCalculatorDataSafe()?.characterNicknames
-	const matchingOptions = options.filter((option) => nameMatches(search, option.label, ...nicknamesOf(option.character, nicknames)))
 
 	const cardSizeClass = isUma ? "h-24 w-24" : "h-24 w-[4.5rem]"
 	const slotSizeClass = isUma ? "h-16 w-16" : "h-16 w-12"
@@ -194,7 +194,8 @@ export const StepUpSelectionPicker = ({
 		)
 	}
 
-	const renderCandidate = (option: EligibleCard) => {
+	const renderCandidate = (entry: PickerEntry & { option: EligibleCard }) => {
+		const { option } = entry
 		const isChosen = chosenIds.has(option.value)
 		return (
 			<button
@@ -232,6 +233,7 @@ export const StepUpSelectionPicker = ({
 				<span className="mt-2 line-clamp-2 min-h-9 text-xs font-medium leading-tight text-gray-100">
 					{option.label}
 				</span>
+				<PickerFact fact={filters.fact(entry)} />
 			</button>
 		)
 	}
@@ -243,36 +245,40 @@ export const StepUpSelectionPicker = ({
 				if (event.target === event.currentTarget) onClose()
 			}}
 		>
+			{/* One height whatever the filters leave, so the bar never moves under the finger. */}
 			<section
 				role="dialog"
 				aria-modal="true"
 				aria-label={`Choose cards for ${stepUp.name}`}
-				className="flex max-h-[min(48rem,calc(100vh-2rem))] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
+				className="flex h-[min(48rem,calc(100vh-2rem))] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
 			>
 				<header className="flex flex-wrap items-center gap-3 border-b border-gray-700 bg-gray-800/80 px-4 py-3">
 					<div className="min-w-0 flex-1">
 						<h5 className="truncate text-base font-semibold text-gray-100">
 							{stepUp.name}
 						</h5>
-						<p className="text-xs text-gray-400">
+						<p className="text-xs text-gray-400" aria-live="polite">
 							{selections.length}/{SELECTION_SLOTS}{" "}
-							{isDefault ? "(default)" : "chosen"} · {options.length}{" "}
-							eligible {isUma ? "umas" : "support cards"}
+							{isDefault ? "(default)" : "chosen"} · {count}
 							{stepUp.jp_cutoff_date &&
 								` · JP cutoff ${formatDate(stepUp.jp_cutoff_date)}`}
 						</p>
 					</div>
-					<label className="relative w-full sm:w-64">
-						<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-						<input
-							autoFocus
-							type="search"
-							value={search}
-							onChange={(event) => setSearch(event.target.value)}
-							placeholder={isUma ? "Search umas…" : "Search cards…"}
-							className="w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
-						/>
-					</label>
+					{/* On a phone, a row of its own under the title and the button. */}
+					<div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto">
+						<label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+							<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+							<input
+								autoFocus
+								type="search"
+								value={search}
+								onChange={(event) => setSearch(event.target.value)}
+								placeholder={isUma ? "Search umas…" : "Search cards…"}
+								className="pvp-field w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+							/>
+						</label>
+						<PickerFiltersButton filters={filters} />
+					</div>
 					<button
 						type="button"
 						aria-label="Close card picker"
@@ -283,46 +289,55 @@ export const StepUpSelectionPicker = ({
 					</button>
 				</header>
 
-				{/* The sheet's Selection 1..10 columns. */}
-				<div className="border-b border-gray-700 bg-gray-900/35 px-4 py-3">
-					<div className="flex flex-wrap justify-center gap-2 sm:justify-start">
-						{slots.map(renderSlot)}
+				{/* On a phone the slots alone fill the window, so there they scroll
+				    away with the list and the filter bar stays under the header. */}
+				<div className="flex min-h-0 flex-col overflow-y-auto sm:overflow-visible">
+					{/* The sheet's Selection 1..10 columns. */}
+					<div className="border-b border-gray-700 bg-gray-900/35 px-4 py-3">
+						<div className="flex flex-wrap justify-center gap-2 sm:justify-start">
+							{slots.map(renderSlot)}
+						</div>
+						<p className="mt-2 text-xs text-gray-500">
+							Steps 3 and 4 guarantee a random one of these. The{" "}
+							<Star className="inline h-3 w-3 fill-brand text-brand" /> marks the
+							one you'd take at step 5.
+						</p>
+						{isDefault && (
+							<p className="mt-1 text-xs text-gray-500">
+								Starting with the {selections.length} most recently available{" "}
+								{isUma ? "umas" : "support cards"}. Change anything here and it
+								becomes your own selection.
+							</p>
+						)}
+						{staleCount > 0 && (
+							<p className="mt-1 text-xs text-amber-400">
+								{staleCount} pick{staleCount === 1 ? "" : "s"} no longer eligible
+								under this campaign's cutoff. Clear and re-pick{" "}
+								{staleCount === 1 ? "it" : "them"}.
+							</p>
+						)}
 					</div>
-					<p className="mt-2 text-xs text-gray-500">
-						Steps 3 and 4 guarantee a random one of these. The{" "}
-						<Star className="inline h-3 w-3 fill-brand text-brand" /> marks the
-						one you'd take at step 5.
-					</p>
-					{isDefault && (
-						<p className="mt-1 text-xs text-gray-500">
-							Starting with the {selections.length} most recently available{" "}
-							{isUma ? "umas" : "support cards"}. Change anything here and it
-							becomes your own selection.
-						</p>
-					)}
-					{staleCount > 0 && (
-						<p className="mt-1 text-xs text-amber-400">
-							{staleCount} pick{staleCount === 1 ? "" : "s"} no longer eligible
-							under this campaign's cutoff. Clear and re-pick{" "}
-							{staleCount === 1 ? "it" : "them"}.
-						</p>
-					)}
-				</div>
 
-				<div className="min-h-0 overflow-y-auto p-4">
-					{options.length === 0 ? (
-						<p className="py-12 text-center text-sm text-gray-400">
-							No cards are eligible under this campaign's JP cutoff yet.
-						</p>
-					) : matchingOptions.length === 0 ? (
-						<p className="py-12 text-center text-sm text-gray-400">
-							No eligible cards match that search.
-						</p>
-					) : (
-						<div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
-							{matchingOptions.map(renderCandidate)}
+					{options.length > 0 && (
+						<div className="sticky top-0 z-10 border-b border-gray-700 bg-gray-800 px-4 py-2 sm:static">
+							<PickerBar filters={filters} />
 						</div>
 					)}
+
+					<div className="p-4 max-sm:[&>.pick-panel]:scroll-mt-32 sm:min-h-0 sm:overflow-y-auto">
+						<PickerPanel filters={filters} />
+						{options.length === 0 ? (
+							<p className="py-12 text-center text-sm text-gray-400">
+								No cards are eligible under this campaign's JP cutoff yet.
+							</p>
+						) : matching.length === 0 ? (
+							<PickerEmpty searching={!filters.filtering} onReset={filters.filtering ? filters.clear : undefined} />
+						) : (
+							<div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
+								{matching.map(renderCandidate)}
+							</div>
+						)}
+					</div>
 				</div>
 			</section>
 		</div>,

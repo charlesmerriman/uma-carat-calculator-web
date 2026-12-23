@@ -115,7 +115,7 @@ import {
 import { PvpGuideView } from "./PvpGuideView"
 import { PvpEarlyAccess } from "./PvpEarlyAccess"
 import { PVP_BAND, PVP_BAND_ROW, PVP_TABS_SLOT, setPvpTabsSlot, useTeamTrialsOpen } from "./pvpTabs"
-import { guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
+import { earlyAccessText, guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
 import { SupportTile, UmaTile } from "./PvpTiles"
 import { TeamBuilder } from "./TeamBuilder"
 import { loadRunsView } from "./loadRunsView"
@@ -126,8 +126,9 @@ import { loadCommunityWriter } from "./editor/loadCommunityWriter"
 import { useGuideFeed } from "../../services/galleryQueries"
 import { galleryShareUrl } from "../../services/galleryFetchCalls"
 import { COMMUNITY_GUIDES, GUIDES_PARAM, GUIDE_PARAM } from "../../utils/galleryPost"
+import { groupByScenario } from "../../utils/eventScenarios"
 import type { GuideSort } from "../../types/gallery"
-import type { BannerSupport, BannerUma, RaceEvent } from "../../types"
+import type { BannerSupport, BannerUma, RaceEvent, Scenario } from "../../types"
 import type { PvpGuide, PvpStyleTab } from "../../types/pvpGuide"
 import type { UseDeckRequest } from "../../utils/pvpTeams"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
@@ -239,6 +240,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	const {
 		championsMeetingData,
 		leagueOfHeroesData,
+		scenarioData,
 		umaBannerData,
 		supportBannerData,
 		calculationConstants,
@@ -440,9 +442,9 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 			<ControlBand
 				ref={bandRef}
 				events={choices}
+				scenarios={scenarioData}
 				event={event}
 				index={index}
-				now={now}
 				showPast={showPast}
 				hasPast={hasPast}
 				onTogglePast={() => setShowPastChoice(!showPast)}
@@ -531,7 +533,11 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 									    the event's new cards show under the switch. `locked` from
 									    the API covers a payload older than the setting. */}
 									{(guideLocked || guideState.status === "locked") && (
-										<PvpEarlyAccess pending={false} freeEvent={locked ? nearestFreeGuideEvent(events, now) : null} />
+										<PvpEarlyAccess
+											pending={false}
+											freeEvent={locked ? nearestFreeGuideEvent(events, now) : null}
+											text={earlyAccessText(event)}
+										/>
 									)}
 									{guideState.status === "loading" && (
 										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
@@ -757,12 +763,13 @@ function optionLabel(event: RaceEvent): string {
  * full words as its name. Anyone else gets no header and no tabs, and the
  * band as it was before them.
  */
-function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
+function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
 	ref: Ref<HTMLDivElement>
 	events: RaceEvent[]
+	/** For the picker's headings (utils/eventScenarios.ts). */
+	scenarios: Scenario[]
 	event: RaceEvent | null
 	index: number
-	now: Date
 	showPast: boolean
 	hasPast: boolean
 	onTogglePast: () => void
@@ -774,8 +781,6 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 	// A step button in the tighter layout: a square arrow under `xl`.
 	const step = withTabs ? "max-xl:w-10.5 max-xl:min-w-[1.875rem] max-xl:shrink-[99] max-xl:px-0" : "md:max-lg:min-w-0"
 	const stepWord = withTabs ? "max-xl:sr-only" : "md:max-lg:sr-only"
-	const upcoming = events.filter((candidate) => !hasEnded(candidate, now))
-	const past = events.filter((candidate) => hasEnded(candidate, now))
 	const option = (candidate: RaceEvent) => {
 		const value = formatPvpEvent(refForRaceEvent(candidate))
 		return (
@@ -839,8 +844,19 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 							onSelect(events.find((candidate) => formatPvpEvent(refForRaceEvent(candidate)) === change.target.value))
 						}
 					>
-						{upcoming.length > 0 && <optgroup label="Upcoming">{upcoming.map(option)}</optgroup>}
-						{past.length > 0 && <optgroup label="Past">{past.map(option)}</optgroup>}
+						{/* One list, oldest first, the order Previous and Next step through.
+						    Past events were a group of their own at the end (a tester,
+						    2026-12-22). The headings are the scenario running when each
+						    event starts, and never change that order. */}
+						{groupByScenario(events, scenarios).map(({ scenario, events: held }) =>
+							scenario ? (
+								<optgroup key={scenario.id} label={scenario.name}>
+									{held.map(option)}
+								</optgroup>
+							) : (
+								held.map(option)
+							)
+						)}
 					</select>
 					<button
 						type="button"
@@ -917,7 +933,8 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 						<h1 id="pvp-event-name" className="pvp-hero__name">{title}</h1>
 						{scenario && (
 							<p className="pvp-hero__scenario">
-								<small>Scenario</small>
+								{/* The logo and the name say it on screen; a screen reader still gets the word. */}
+								<span className="sr-only">Scenario: </span>
 								{scenario.image && <img src={scenario.image} alt="" loading="lazy" decoding="async" />}
 								<span className="min-w-0">{scenario.name}</span>
 							</p>

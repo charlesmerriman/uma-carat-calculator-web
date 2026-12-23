@@ -10,7 +10,7 @@
  */
 
 import type { PlannedBannerPayload } from "../services/calculatorFetchCalls"
-import type { UserStats } from "./user"
+import type { UserStats, UserStepUpSelection } from "./user"
 import type { PvpEventKind } from "../utils/pvpEvent"
 import type { MemberStyle, PvpTeamMember } from "./pvpTeam"
 import type { PortraitLayers } from "./portraitLayers"
@@ -101,12 +101,47 @@ export interface GalleryRowBase {
 	poster: GalleryPoster
 }
 
+/**
+ * A Champions Meeting Finals win the author chose to show. `group` is null
+ * when they didn't log one. Who won is `won` on her entry in `umas` and `team`.
+ */
+export interface GalleryWin {
+	group: "A" | "B" | null
+}
+
+/**
+ * The win rates an author chose to show: how many of the races that same team
+ * ran in their CM Runs each uma won. One number of races for all three. An uma
+ * who left the catalogue is missing, so match by `uma`, never by place.
+ */
+export interface GalleryWinRates {
+	races: number
+	umas: Array<{ uma: number; wins: number }>
+}
+
+/** What an author shows or hides on their team post. A key left out stays as it is. */
+export interface ShownResults {
+	show_win?: boolean
+	show_win_rates?: boolean
+}
+
 /** One TEAM post in a feed: a compact row. */
 export interface GalleryRow extends GalleryRowBase {
 	kind?: "pvp_team"
-	/** `is_debuffer` is sent only for a debuffer. */
-	umas: Array<{ uma: number; style: MemberStyle; is_debuffer?: boolean }>
+	/** `is_debuffer` is sent only for a debuffer, `won` only for the uma who won the Finals. */
+	umas: Array<{ uma: number; style: MemberStyle; is_debuffer?: boolean; won?: boolean }>
+	/** The win on show, or null. Absent from an API older than wins, and then nothing offers one. */
+	win?: GalleryWin | null
+	/** The win rates on show, or null. Absent from an API older than them, as `win` is. */
+	win_rates?: GalleryWinRates | null
 }
+
+/**
+ * One of a posted team's umas: a team member, and `won` on the Finals winner.
+ * `won` belongs to the post: take it off with teamMemberOf (utils/galleryWin.ts)
+ * before a member goes into anyone's own team.
+ */
+export type GalleryTeamMember = PvpTeamMember & { won?: boolean }
 
 /** One post in full, for the post panel. */
 export interface GalleryPost extends GalleryRow {
@@ -116,7 +151,7 @@ export interface GalleryPost extends GalleryRow {
 	 * gallery payload may carry.
 	 */
 	strategy: string
-	team: PvpTeamMember[]
+	team: GalleryTeamMember[]
 	/** `label` is the event's name. */
 	event: { kind: PvpEventKind; id: number; label: string }
 	/** Hidden by moderation. Only ever true for the author's own post. */
@@ -136,9 +171,42 @@ export interface GalleryFeed {
 	limit: number
 	has_more: boolean
 	results: GalleryRow[]
-	/** Every uma in the event's posts, filter or not, most-used first. */
+	/**
+	 * What each filter offers, counted over the teams that match the OTHER
+	 * filters, so every choice finds something. Most used first. While the
+	 * `won` filter is on, `umas` counts winners only. Each one after `umas` is
+	 * absent from an API older than its filter, and then its control is not
+	 * drawn.
+	 */
 	umas: Array<{ uma: number; count: number }>
+	cards?: Array<{ support_card: number; count: number }>
+	/** A row per number of a style that finds teams: at least that many of it. */
+	styles?: Array<{ style: MemberStyle; at_least: number; count: number }>
+	/** Only tiers that show on a post (`poster.tier_name`), by how many teams have them. */
+	supporters?: { count: number; tiers: Array<{ tier_name: string; gallery_style: GalleryStyle | null; count: number }> }
+	/**
+	 * How many teams the `won` filter finds beside the other filters, the same
+	 * number whether it is on or off. With an uma picked, the ones SHE won.
+	 */
+	won?: number
 }
+
+/** An event feed's filters. A team must match every one that is set. */
+export interface GalleryFilters {
+	uma: number | null
+	card: number | null
+	/** A style per uma asked for: two Front and one Late is ["front", "front", "late"]. */
+	styles: MemberStyle[]
+	/** ANY_SUPPORTER, or one tier's name. */
+	supporters: string | null
+	/** Only teams that show a Finals win; with `uma` too, one that she won. */
+	won: boolean
+}
+
+export const NO_GALLERY_FILTERS: GalleryFilters = { uma: null, card: null, styles: [], supporters: null, won: false }
+
+/** `supporters=all`: any tier at all. The API's gallery_filters.ANY_SUPPORTER. */
+export const ANY_SUPPORTER = "all"
 
 /** Rows a feed asks for at first, and how many more each "Load more" adds. */
 export const GALLERY_FEED_STEP = 20
@@ -219,14 +287,25 @@ export interface PlanLeadBanner {
 /**
  * The income settings an author chose to show (backend
  * plan_gallery.POSTED_INCOME_FIELDS): what the Calculator's Average Monthly
- * Income tiles read, never a balance. The page runs them through the same
- * engine to show "average a month".
+ * Income tiles read, never a balance (PostedResources, its own box). The page
+ * runs them through the same engine to show "average a month".
  */
 export type PostedIncome = Pick<
 	UserStats,
 	| "club_rank" | "team_trials_rank" | "champions_meeting_rank" | "league_of_heroes_rank"
 	| "daily_carat" | "training_pass" | "misc_earnings" | "custom_misc_earnings_monthly"
 	| "monthly_shop_tickets" | "shop_uma_tickets_bought" | "shop_support_tickets_bought"
+>
+
+/**
+ * What an author held when they posted, and chose to show (backend
+ * plan_gallery.POSTED_BALANCE_FIELDS). For reading only: it never reaches the
+ * engine, "Your max" or a copy.
+ */
+export type PostedResources = Pick<
+	UserStats,
+	| "current_carat" | "current_paid_carat" | "uma_ticket" | "support_ticket"
+	| "ssr_crystals" | "sr_crystals" | "ssr_shards" | "sr_shards"
 >
 
 /**
@@ -254,6 +333,10 @@ export interface PlanPostRow extends GalleryRowBase {
 		lead: PlanLeadBanner[]
 		has_notes: boolean
 		has_income: boolean
+		/** Absent from an API older than posted selectors, which ignores the tick. */
+		has_purchases?: boolean
+		/** Absent from an API older than posted resources, which ignores the tick. */
+		has_resources?: boolean
 	}
 	spending: PlanSpending | null
 	sweat: PlanSweat | null
@@ -266,6 +349,14 @@ export interface PlanPostRow extends GalleryRowBase {
 	stats: GalleryStats & { copies: number }
 }
 
+/** One planned purchase on a post: ids and a count, the rest read live from the catalogue. */
+export interface PostedPurchase {
+	product: number
+	quantity: number
+	target_uma: number | null
+	target_support: number | null
+}
+
 /** One Community plans post in full, fetched when its row is opened. */
 export interface PlanPost extends PlanPostRow {
 	/** "About this plan" (the gallery's `strategy` column), "" when there is none. */
@@ -275,6 +366,17 @@ export interface PlanPost extends PlanPostRow {
 	/** The share link's row shape; `note` only when the author posted notes. */
 	rows: PlannedBannerPayload[]
 	income: PostedIncome | null
+	/** Null when the author didn't share them; absent from an older API. */
+	resources?: PostedResources | null
+	/**
+	 * The author's selectors and packs, null when they weren't shared. The API
+	 * sends all three keys or, before posted selectors, none.
+	 */
+	purchases?: PostedPurchase[] | null
+	/** Only step-ups the author picked cards for; `is_target` is the guaranteed one. */
+	step_up_picks?: UserStepUpSelection[] | null
+	/** Only with the author's notes ticked too, and only for a campaign that shows. */
+	campaign_notes?: { anniversary_event: number; note: string }[] | null
 }
 
 // ── Community guides ─────────────────────────────────────────────────────

@@ -6,7 +6,7 @@ interface MLBChanceDisplayProps {
 	plannedBanner: UserPlannedBanner
 	/**
 	 * The six percentages to show, FINAL: the row has already applied pity,
-	 * reserved copies and, on a two-card row, the second card. Worked out by
+	 * reserved copies, copies the player owns and, on a two-card row, the second card. Worked out by
 	 * the row because every version needs the API's calculation constants and
 	 * the row's funded reserved copies, and the row has both.
 	 */
@@ -26,6 +26,8 @@ interface MLBChanceDisplayProps {
 	 * every column and only the second card varies.
 	 */
 	pairedWith?: string
+	/** The hover title: what the percentages already count (oddsIncludes). */
+	title?: string
 }
 
 export const MLBChanceDisplay = ({
@@ -33,6 +35,7 @@ export const MLBChanceDisplay = ({
 	values,
 	header,
 	pairedWith,
+	title,
 }: MLBChanceDisplayProps) => {
 	const labels = oddsLabels(plannedBanner).map((label) =>
 		pairedWith ? `${pairedWith} & ${label}` : label
@@ -55,7 +58,7 @@ export const MLBChanceDisplay = ({
 		// band of that card and must not draw its own box; in the table it sits in a
 		// padded cell and needs one. Keyed to the viewport those two states drifted
 		// apart in the band where the viewport is wide but the container isn't.
-		<div className="w-full grid grid-cols-6 bg-gray-700 border-gray-600 @banner-table:rounded-lg @banner-table:border overflow-hidden">
+		<div title={title} className="w-full grid grid-cols-6 bg-gray-700 border-gray-600 @banner-table:rounded-lg @banner-table:border overflow-hidden">
 			{header && (
 				<div className="col-span-6 min-w-0 border-b border-gray-600">{header}</div>
 			)}

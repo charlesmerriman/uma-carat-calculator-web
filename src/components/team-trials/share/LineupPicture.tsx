@@ -2,14 +2,13 @@ import type { CSSProperties } from "react"
 import { ChartColumn } from "lucide-react"
 import type { PortraitLayers } from "../../../types/portraitLayers"
 import type { TeamTrialsRules, TrialsRaces } from "../../../types/teamTrials"
-import { formatDate } from "../../../utils/dateFormat"
 import { slotSubject, type TrialsBook } from "../../../utils/teamTrialsLineup"
 import { TRIALS_RACES, formatPoints } from "../../../utils/teamTrialsRating"
 import { placeKey, type PictureFigures } from "../../../utils/teamTrialsShare"
 import { classNumber } from "../../../utils/teamTrialsWeeks"
 import { gradeLabel } from "../../../utils/veteranGrade"
 import { Avatar } from "../../account/Avatar"
-import { Wordmark } from "../../Wordmark"
+import { PictureFooter, PictureHeadline, PictureMark } from "../../share/PictureParts"
 import { GAME_ROOT, classLabelSrc } from "../gameArt"
 import { RoundPortrait } from "../RoundPortrait"
 import { RankEmblem } from "../TrialsStage"
@@ -114,12 +113,12 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 									<img className="h-full w-auto" src={classArt} alt={`Class ${classNo}`} />
 								</p>
 							)}
-							<h2 className="font-display mt-1.5 text-[2.375rem] leading-[1.08] font-bold tracking-tight text-gray-50">
+							<PictureHeadline under>
 								{ownerName ? `${ownerName}'s ${what}` : `My ${what}`}
-							</h2>
+							</PictureHeadline>
 						</div>
 					</div>
-					<Wordmark size="card" />
+					<PictureMark />
 				</div>
 			</header>
 
@@ -136,10 +135,19 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 							const ace = races[race.key][0]
 							const uma = ace ? book.umasById.get(ace.uma) : undefined
 							const art = uma?.portrait ?? uma?.image
+							// Her layered art keeps her ears whole; the portrait is cut flat across them.
+							const layers = uma?.portrait_layers
 							return (
 								// --n layers the middle Ace in front, as on the page's stage.
 								<li key={race.key} style={{ "--n": order } as CSSProperties}>
-									<span>{art && <img alt="" src={art} />}</span>
+									{layers ? (
+										<span data-layers="">
+											<img alt="" src={layers.base} />
+											<img alt="" src={layers.foreground} />
+										</span>
+									) : (
+										<span>{art && <img alt="" src={art} />}</span>
+									)}
 								</li>
 							)
 						})}
@@ -186,7 +194,7 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 									</ol>
 									{/* The receipt's total: a rule, then the three above added up. Every foot keeps its height. */}
 									{figures && (
-										<footer className="g-pic__foot">{total !== undefined && <b>{formatPoints(total)}</b>}</footer>
+										<div className="g-pic__foot">{total !== undefined && <b>{formatPoints(total)}</b>}</div>
 									)}
 								</div>
 							</section>
@@ -204,12 +212,7 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 				)}
 			</div>
 
-			<footer className="relative mt-8 flex items-center justify-between gap-4 border-t border-edge px-10 py-5 text-sm">
-				<p className="text-gray-300">
-					Made at <span className="font-semibold text-brand">umacaratcalculator.com</span>
-				</p>
-				<p className="text-gray-400">As of {formatDate(now.toISOString())}</p>
-			</footer>
+			<PictureFooter lead="Made at" now={now} />
 		</div>
 	)
 }
