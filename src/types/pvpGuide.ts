@@ -286,6 +286,13 @@ export interface PvpTeamComp {
  */
 export type GuideVisibility = "private" | "supporters" | "public"
 
+/** One editing sitting on a guide: when it last changed, and a sentence per change. */
+export interface PvpGuideChangelogEntry {
+	changed_at: string
+	/** Each may name `[[skills]]` and `((umas))`, found in the guide's own mentions. */
+	lines: string[]
+}
+
 export interface PvpGuide {
 	event_type: "champions_meeting" | "league_of_heroes"
 	/** The event's id (the `id` in champions_meeting_data / league_of_heroes_event_data). */
@@ -322,4 +329,9 @@ export interface PvpGuide {
 	 * style. A section with none is absent. Optional: an older API omits it.
 	 */
 	comment_counts?: Record<string, number>
+	/**
+	 * What changed in the guide, newest first; empty when nothing has, and on
+	 * every community guide. Optional: an older API omits it.
+	 */
+	changelog?: PvpGuideChangelogEntry[]
 }
