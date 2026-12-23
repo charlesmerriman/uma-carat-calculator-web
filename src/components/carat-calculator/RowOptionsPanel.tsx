@@ -215,7 +215,7 @@ export const RowOptionsPanel = ({
 			title={
 				paidUse === "none"
 					? "This banner doesn't use paid carats."
-					: "The 50 paid carat pull, once a day. Type a number to set your own limit."
+					: "The discounted paid pull, once a day. Type a number to set your own limit."
 			}
 			// The row's own "Don't use paid" beats a number (rowSpendSettings), so
 			// the box shows the 0 it really uses and waits.
@@ -349,7 +349,7 @@ function LimitField({ label, ariaLabel, title, value, automatic, most, boxClass,
 					value={value === null ? null : Math.min(value, most)}
 					automatic={automatic}
 					onChange={(next) => onChange(next === null ? null : Math.min(next, most))}
-					className={`${boxClass} placeholder:text-gray-500 placeholder:opacity-100 disabled:cursor-not-allowed disabled:opacity-50`}
+					className={`${boxClass} disabled:cursor-not-allowed disabled:opacity-50`}
 					ariaLabel={ariaLabel}
 					title={title}
 					disabled={disabled}
