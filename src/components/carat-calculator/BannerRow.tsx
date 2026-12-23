@@ -21,7 +21,10 @@ import {
 	isExcludedFromProjection,
 	pullsForChance,
 	pullsToNextExchange,
+	rowDailyPullLimit,
+	rowSpendSettings,
 } from "../../utils/rowOptions"
+import { dailyPullsLeftAt, freePullsLeftAt } from "../../utils/freePulls"
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
@@ -159,6 +162,7 @@ interface BannerOption {
 
 export const BannerRow = ({
 	plannedBanner,
+	userStatsData,
 	userPlannedBannerData,
 	umaBannerData,
 	supportBannerData,
@@ -291,9 +295,13 @@ export const BannerRow = ({
 		const updated = updateBannerInList((banner) => ({
 			...banner,
 			...bannerTargetFields(bannerType, option.value),
-			// "50 left" was about the banner this row had before.
-			...(banner.free_pulls_left != null && plannedBannerKey(banner) !== optionKey(option)
-				? { free_pulls_left: null }
+			// "50 left" and "350 so far" were about the banner this row had
+			// before. # Pulls is the plan, so it stays as typed.
+			...(plannedBannerKey(banner) !== optionKey(option)
+				? {
+						...(banner.free_pulls_left != null ? { free_pulls_left: null } : {}),
+						...(banner.pulls_already_made ? { pulls_already_made: 0 } : {}),
+				  }
 				: {}),
 		}))
 		// Start date, ties broken by banner kind — see comparePlannedBanners.
@@ -775,12 +783,40 @@ export const BannerRow = ({
 		setUserPlannedBannerData(updateBannerInList((banner) => ({ ...banner, ...change })))
 	}
 
-	// "Already pulled" and "Free pulls left" only mean something while the banner runs. Offered from
+	// "Pulled so far" and "Free pulls left" only mean something while the banner runs. Offered from
 	// its start until it ends (bannerHasEnded's own cutoff).
 	const isLive =
 		!!bannerTimeline?.start_date &&
 		new Date(bannerTimeline.start_date).getTime() <= currentDate.getTime() &&
 		!bannerHasEnded
+
+	// "Update to today": what is left of the banner from the moment it is
+	// pressed. Only then, never by itself: a figure that recounts on its own
+	// shrinks a plan nobody touched.
+	const bannerFreePulls = target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0
+	// A daily number on a row switches daily paid pulls ON over the projection
+	// setting (rowSpendSettings), so it is only filled where the row uses them.
+	const usesDailyPulls =
+		!isStepUp && resources.dailyPullDays > 0 && rowSpendSettings(plannedBanner, userStatsData).discountedPaidPulls
+	const handleUpdateToToday = (): void => {
+		if (!bannerTimeline) return
+		const now = new Date()
+		handleRowOptionsChange({
+			...(bannerFreePulls > 0 ? { free_pulls_left: freePullsLeftAt(bannerFreePulls, bannerTimeline, now) } : {}),
+			...(usesDailyPulls
+				? {
+						// Never above the player's own limit: five a banner is
+						// still five with eighteen days to go.
+						daily_pulls_to_use: Math.min(
+							dailyPullsLeftAt(bannerTimeline, now),
+							resources.dailyPullDays,
+							rowDailyPullLimit(plannedBanner) ?? Infinity
+						),
+				  }
+				: {}),
+		})
+	}
+	const canUpdateToToday = isLive && !isStepUp && (bannerFreePulls > 0 || usesDailyPulls)
 
 	// The "set my pulls" shortcuts. Built from the same odds the strip shows
 	// (the chosen card's own rate, pulls already made, funded reserved and owned copies),
@@ -853,10 +889,11 @@ export const BannerRow = ({
 				isStepUp={isStepUp}
 				ticketKind={bannerType === "Support" ? "support" : "uma"}
 				ticketsSpent={resources.ticketsSpent}
-				bannerFreePulls={target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0}
+				bannerFreePulls={bannerFreePulls}
 				dailyPullDays={resources.dailyPullDays}
 				dailyPullsAllowed={resources.dailyPullsAllowed}
 				isLive={isLive}
+				onUpdateToToday={canUpdateToToday ? handleUpdateToToday : undefined}
 				pullShortcuts={pullShortcuts}
 				onChange={handleRowOptionsChange}
 				onSetPulls={handlePullCountChange}

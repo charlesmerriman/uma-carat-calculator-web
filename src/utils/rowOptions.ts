@@ -107,6 +107,25 @@ export function pullsAlreadyMade(row: Pick<UserPlannedBanner, "pulls_already_mad
 }
 
 /**
+ * The row after "Pulled so far" changes to `made`: # Pulls moves the other way,
+ * so what the player means to pull in all still stands.
+ *
+ *   600 in all:   350 so far + 250 planned  ->  380 so far + 220 planned
+ *   past it:      650 so far + 0 planned, and the total is now 650
+ *
+ * `total` is made + planned from when the player ENTERED the field, never from
+ * the row as it is now: on the way from 350 to 380 the box reads 3, 38 or a
+ * mistyped 3800, and 3800 leaves 0 planned, from which 600 can't be worked out
+ * again.
+ */
+export function withPulledSoFar(
+	total: number,
+	made: number
+): { pulls_already_made: number; number_of_pulls: number } {
+	return { pulls_already_made: made, number_of_pulls: Math.max(0, total - made) }
+}
+
+/**
  * Whether any option is set, so the panel's button can look "inked in" and a
  * row with an override can be spotted down the sheet without opening it.
  */
