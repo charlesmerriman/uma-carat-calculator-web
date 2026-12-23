@@ -148,7 +148,7 @@ export function pullsForChance({
 
 /** Planned pulls after which the exchanges alone hand over `exchanges` copies. */
 function pullsToExchanges(alreadyMade: number, exchanges: number): number {
-	const counterNeeded =
-		(Math.floor(alreadyMade / PULLS_PER_PITY_COPY) + exchanges) * PULLS_PER_PITY_COPY
-	return counterNeeded - alreadyMade
+	// Exchanges already earned count (pityExchanges), so the counter's own total
+	// is what has to get there, and it may be there already.
+	return Math.max(0, exchanges * PULLS_PER_PITY_COPY - alreadyMade)
 }

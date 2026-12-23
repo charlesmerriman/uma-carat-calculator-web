@@ -314,7 +314,8 @@ figure dripped as `floor(monthly / 30)`.
   balances as if it were not planned. `pulls_already_made` never reaches the spend:
   it only moves the 200-pull counter, through `pityExchanges(pulls, priorPulls)`, so
   the odds strip, the two-card pot and `getPullCountStatus` all count the banner's
-  whole counter. The "Set pulls" shortcuts (`pullsToNextExchange`, `pullsForChance`)
+  whole counter. An exchange earned before the plan is still pending and counts (350
+  made, 250 to go is three exchanges); someone who has used one leaves out its 200. The "Set pulls" shortcuts (`pullsToNextExchange`, `pullsForChance`)
   are built from the same odds the strip shows, so they cannot disagree with it.
 - **Monthly shop tickets have a default and a cap, and they are two constants.**
   `monthly_shop_*_tickets` (4) is what an untouched account is assumed to buy;

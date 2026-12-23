@@ -113,20 +113,21 @@ function getAtLeastProbability(
 }
 
 /**
- * Exchanges the planned pulls unlock, uncapped. The game's counter is per
- * banner, so pulls ALREADY made on it (the row's pulls_already_made) count
- * toward the next 200 without being rolled again: 120 made plus 80 planned
- * is one exchange, not none. Exchanges the counter passed BEFORE the plan are
- * the player's history, not something these pulls hand over, so they are
- * subtracted. With nothing made, this is the old `floor(pulls / 200)`.
+ * Exchanges in hand once the planned pulls are made, uncapped. The game's
+ * counter is per banner, so pulls ALREADY made on it (the row's
+ * pulls_already_made) count without being rolled again: 120 made plus 80
+ * planned is one exchange, not none.
+ *
+ * An exchange the counter passed BEFORE the plan counts too. Players hold
+ * exchanges until they have finished pulling, then spend them on whatever the
+ * luck left short, so at 350 made the one from 200 is still waiting: 250 more
+ * reaches 600, which is three exchanges, not two. Someone who has spent one
+ * enters 200 fewer pulls, which the field's hover title says.
  */
 export function pityExchanges(pulls: number, priorPulls = 0): number {
 	const planned = Math.max(0, Math.floor(pulls))
 	const prior = Math.max(0, Math.floor(priorPulls))
-	return (
-		Math.floor((prior + planned) / PULLS_PER_PITY_COPY) -
-		Math.floor(prior / PULLS_PER_PITY_COPY)
-	)
+	return Math.floor((prior + planned) / PULLS_PER_PITY_COPY)
 }
 
 /**

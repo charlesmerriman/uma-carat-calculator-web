@@ -9,6 +9,7 @@ import {
   calculateCopyDistribution,
   calculateSuccessProbability,
   pityExchanges,
+  shiftDistribution,
   twoCardDistribution,
 } from '../utils/probabilityCalculations'
 import { applyPullStrategy, getPullCountStatus } from '../utils/bannerHelpers'
@@ -77,9 +78,27 @@ describe('pulls already made and the exchange counter', () => {
     expect(pityExchanges(200)).toBe(1)
     // 120 made + 80 planned crosses 200.
     expect(pityExchanges(80, 120)).toBe(1)
-    // An exchange the counter passed before the plan is history, not a new copy.
-    expect(pityExchanges(50, 250)).toBe(0)
-    expect(pityExchanges(150, 250)).toBe(1)
+    // An exchange earned before the plan is still waiting to be spent.
+    expect(pityExchanges(50, 250)).toBe(1)
+    expect(pityExchanges(150, 250)).toBe(2)
+    expect(pityExchanges(0, 350)).toBe(1)
+  })
+
+  // 350 made, 250 to go: 600 on the counter is three exchanges, so the 250
+  // pulls only have to give two copies.
+  //   P(0 in 250) = 0.9925^250                 = 15.23%
+  //   P(1 in 250) = 250 x 0.0075 x 0.9925^249  = 28.77%
+  //   P(at least 2) = 100 - 15.23 - 28.77      = 56.0%
+  it('counts the exchange already earned at 350 toward MLB', () => {
+    expect(calculateSuccessProbability(250, 5, 0.0075, 350)).toBeCloseTo(56.0, 1)
+    expect(calculateCopyDistribution(250, 0.0075, 350)[5]).toBeCloseTo(56.0, 1)
+    // One free copy (a duplicate already covered) leaves one to pull: 84.8%.
+    expect(shiftDistribution(calculateCopyDistribution(250, 0.0075, 350), 1)[5]).toBeCloseTo(84.8, 1)
+    // The two-card strip draws on the same pot, so its cells add up to the same chance.
+    const cells = twoCardDistribution({
+      pulls: 250, rateA: 0.0075, rateB: 0.0075, reservedCopies: 0, targetA: 5, priorPulls: 350,
+    })
+    expect(cells.reduce((a, b) => a + b, 0)).toBeCloseTo(56.0, 1)
   })
 
   it('moves the odds: 80 pulls on top of 120 made guarantee one copy', () => {
