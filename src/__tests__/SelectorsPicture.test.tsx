@@ -7,7 +7,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AnniversaryEvent, AnniversaryEventProduct, BannerStepUp, BannerSupport, BannerUma, UserCampaignNote, UserPlannedPurchase, UserStats, UserStepUpSelection } from '../types'
-import { MAX_COLUMN_HEIGHT, pictureColumns, type PictureCampaign } from '../components/selectors/share/selectorsPictureLayout'
+import { MAX_COLUMN_HEIGHT, isCompact, pictureColumns, type PictureCampaign } from '../components/selectors/share/selectorsPictureLayout'
 import { downloadImage } from '../utils/shareImage'
 
 vi.mock('../utils/shareImage', () => ({
@@ -126,6 +126,26 @@ describe('SelectorsPicture', () => {
     expect(picture.getByText(/^2 campaigns/)).toHaveTextContent('2 campaigns, 2099/1/10 to 2099/2/20')
   })
 
+  it('puts each price under its pick, and leaves the art bare', async () => {
+    const picture = await openPicture()
+    // The art, then the name, then the price: nothing over the art itself.
+    const tile = within(picture).getByText('Oguri Cap').parentElement!
+    expect([...tile.children].map((part) => part.textContent)).toEqual(['', 'Oguri Cap', '$21'])
+  })
+
+  it('sets a lone selector beside its words, and a row of them under the title', async () => {
+    notes = [{ anniversary_event: 2, note: 'Kitasan first' }]
+    const picture = await openPicture()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show my notes' }))
+    // In a compact card the tile comes first and the title is inside the column beside it.
+    const lone = within(picture).getByText('Second Fest').parentElement!
+    expect(lone.previousElementSibling).toHaveTextContent('Kitasan BlackFree')
+    expect(lone).toHaveTextContent('Second Fest2099/2/10 to 2099/2/20Kitasan first')
+    // First Fest has two, so they stay a row under its title.
+    expect(within(picture).getByText('First Fest').parentElement!.nextElementSibling).toHaveTextContent('Oguri Cap$21Not picked yet$70')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
+  })
+
   it("prints the page's own carats, the webstore bonus apart", async () => {
     webstore = true
     const picture = within(await openPicture())
@@ -163,9 +183,9 @@ describe('SelectorsPicture', () => {
     const picture = await openPicture()
     const box = screen.getByRole('checkbox', { name: 'Show dollar totals' })
 
-    // Off by default: the only dollars are the two tickets' price tags.
+    // Off by default: the only dollars are the two tickets' own prices.
     expect(box).not.toBeChecked()
-    expect(picture.textContent?.match(/\$[\d,]+/g)).toEqual(['$21', '$70'])
+    expect(within(picture).getAllByText(/^\$[\d,]+$/).map((price) => price.textContent)).toEqual(['$21', '$70'])
 
     fireEvent.click(box)
     expect(within(picture).getByText(/^In all:/)).toHaveTextContent('In all: 21,500 paid carats, $231')
@@ -291,8 +311,17 @@ describe('pictureColumns', () => {
     campaign: { event: { id }, paidCarats: 1500, lines: types.map((product_type) => ({ product: { product_type }, quantity: 1 })) }, stepUps: [],
   }) as unknown as PictureCampaign
   const full = (count: number) => Array.from({ length: count }, (_, at) => planned(at, ['uma_selector', 'carat_pack']))
-  // A full campaign's estimated height, gap included.
-  const FULL = 325
+  // A one-selector campaign with a line of packs: its estimated height, gap included.
+  const FULL = 246
+
+  it('puts words beside the art for one selector only, never with a step-up to draw', () => {
+    const [lone] = full(1)
+    const stepUp = { stepUp: { card_type: 'uma' }, picks: [] } as unknown as PictureCampaign['stepUps'][number]
+    expect(isCompact(lone)).toBe(true)
+    expect(isCompact({ ...lone, stepUps: [stepUp] })).toBe(false)
+    expect(isCompact(planned(1, ['uma_selector', 'support_selector']))).toBe(false)
+    expect(isCompact(planned(1, ['carat_pack']))).toBe(false)
+  })
 
   it('keeps one column until it would be too tall', () => {
     const fits = Math.floor(MAX_COLUMN_HEIGHT / FULL)
@@ -303,6 +332,7 @@ describe('pictureColumns', () => {
   it('counts a note, its own line breaks included', () => {
     const plan = full(Math.floor(MAX_COLUMN_HEIGHT / FULL))
     const noted = (note: string) => [{ ...plan[0], note }, ...plan.slice(1)]
+    // Beside the art, a short note adds nothing: the art is taller.
     expect(pictureColumns(noted('short'))).toHaveLength(1)
     expect(pictureColumns(noted('word '.repeat(200)))).toHaveLength(2)
     expect(pictureColumns(noted('a\n'.repeat(20)))).toHaveLength(2)
@@ -313,10 +343,10 @@ describe('pictureColumns', () => {
   })
 
   it('splits by height, not by count, and keeps the order', () => {
-    // Six tall campaigns, then ten short ones: the cut falls among the tall.
-    const plan = [...full(6), ...Array.from({ length: 10 }, (_, at) => planned(100 + at, ['carat_pack']))]
+    // Eight tall campaigns, then ten short ones: the cut falls among the tall.
+    const plan = [...full(8), ...Array.from({ length: 10 }, (_, at) => planned(100 + at, ['carat_pack']))]
     const [left, right] = pictureColumns(plan)
-    expect(left).toHaveLength(5)
+    expect(left).toHaveLength(7)
     expect([...left, ...right]).toEqual(plan)
   })
 })
