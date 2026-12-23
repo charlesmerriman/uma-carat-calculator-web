@@ -4503,7 +4503,7 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   on some themes. Nothing in it is under 13px but the type pill (12px), and its palest ink is
   `gray-300`. The scenario and anniversary bands become dated milestones on the rail. "Show my
   name" (off by default) also shows the account's picture, framed as the player's own favorite;
-  "Hide paid carats" drops the paid tile.
+  "Hide paid carats" drops the paid tile, and is offered only when the plan spends some.
 - **The theme reaches the picture through its tokens and its glow.** It is drawn while
   mounted in the page, so every colour is the player's theme, colorblind mode included.
   `.share-picture` (App.css) paints the theme's `--page-glow` itself, because the page's
