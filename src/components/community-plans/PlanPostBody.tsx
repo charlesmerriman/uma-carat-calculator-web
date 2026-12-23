@@ -1,7 +1,7 @@
 /**
  * An opened Community plans post, drawn inside its row (PlanFeedRow), never
  * in a side panel or a dialog (decision 8). Top to bottom: About this plan,
- * the author's income when they posted it, every banner row (the share card's
+ * what the author held and their income when they posted those, every banner row (the share card's
  * PlanRows, with "Add to my plan" on each, and their selectors and packs under
  * each campaign's line when they shared them), Copy to my plans / Copy link /
  * Report (on your own post: its level, PostLevelControl, and Take down),
@@ -45,6 +45,7 @@ import { GalleryComments } from "../pvp/gallery/GalleryComments"
 import { ReportDialog } from "../pvp/gallery/ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON, SMALL_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PostedIncome } from "./PostedIncome"
+import { PostedResources } from "./PostedResources"
 import { PostLevelControl } from "./PostLevelControl"
 import { SaveButton } from "../pvp/gallery/GalleryBits"
 import { StickerControl } from "./PlanSticker"
@@ -108,6 +109,8 @@ function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }
 					<p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-gray-200">{post.strategy}</p>
 				</section>
 			)}
+
+			{post.resources && <PostedResources resources={post.resources} />}
 
 			{post.income && <PostedIncome income={post.income} authorName={posterName(post.poster)} />}
 
@@ -249,7 +252,7 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 /**
  * The copy, both paths. Signed in: name it (the post's title, cut to the
  * name limit), and at the cap delete one first. A guest: the copy replaces
- * the device's rows (a post carries no resources, so the guest's own stay),
+ * the device's rows (a copy brings no resources, so the guest's own stay),
  * asked once when there are rows to lose.
  */
 function CopyForm({ post }: { post: PlanPost }) {

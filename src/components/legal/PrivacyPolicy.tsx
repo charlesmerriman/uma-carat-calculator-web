@@ -211,11 +211,12 @@ export const PrivacyPolicy: React.FC = () => {
 						When you share or post a pull plan, you pick who can see it: only you, anyone with its
 						link (it isn&apos;t listed anywhere), or everyone in the Pull Plan Library. When someone
 						other than you can see it, its banners and pull counts are shown with your name, picture
-						and tier. Your notes, your ranks and income settings, and the selectors and packs you plan
+						and tier. Your notes, your ranks and income settings, the resources you hold now (carats,
+						tickets, selector tickets, shards and crystals), and the selectors and packs you plan
 						to buy (with the cards you picked for them and for each step-up) are each shown only if you
 						tick the box for them. A note on a campaign is shown only if you tick both the notes box and
-						the selectors box. Your carats, tickets and crystals are never shown. What is shown is a copy
-						from that moment: take the post down, or update it without the box, to remove something.
+						the selectors box. What is shown is a copy from that moment: take the post down, or update
+						it without the box, to remove something.
 					</p>
 					<p className={paragraph}>
 						Share links made before December 7, 2026 keep working until you turn them off in the plan
