@@ -914,8 +914,8 @@ the PvP catalogue; `GET /umas` and the account's oshis send the portrait as `ima
   on-the-team rings follow the frame's corner (`rounded-[10.75%]`); the old turning
   `.oshi-frame` and the gold rings are gone.
 - **Not framed:** banner, campaign and event art, and support cards outside the places
-  below. The `/post/<id>` link preview picture is drawn by the API (`gallery_preview.py`)
-  and does not use the frames.
+  below. The link preview pictures are drawn by the API, with a PNG copy of the silver frame
+  (`share_card.draw_uma`), never the rainbow: a public picture has no viewer with favorites.
 
 ### Card frames (`components/FramedCard.tsx`)
 
