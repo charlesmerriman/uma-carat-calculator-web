@@ -161,7 +161,7 @@ export const RowOptionsPanel = ({
 				onChange={(value) => onChange({ pulls_already_made: value })}
 				className="pull-input pull-input--neutral w-16"
 				ariaLabel="Pulls you have already made on this banner"
-				title="Pulls you've already made here. They count toward the 200-pull exchange and cost nothing more."
+				title="Pulls you've already made here. They count toward the 200-pull exchange and cost nothing more. If you've used an exchange, leave out its 200 pulls."
 			/>
 		</div>
 	)
