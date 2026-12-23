@@ -4,13 +4,15 @@
  * comp read as one idea. The colour is `--color-role-debuffer` (index.css),
  * never a hard-coded red: a theme may set its own.
  *
- *   md  the guides' size (20px): My team, the gallery, the share picture
+ *   lg  24px: the share picture, which is read shrunk to a feed's width
+ *   md  the guides' size (20px): My team, the gallery
  *   sm  16px, for a line that is held to a fixed height (CM Runs, the team window)
  */
 
 import { compPlaceColor, compPlaceLetter } from "../../utils/pvpGuide"
 
 const SIZES = {
+	lg: "h-6 w-6 text-[13px]",
 	md: "h-5 w-5 text-[9px]",
 	sm: "h-4 w-4 text-[8px]",
 }

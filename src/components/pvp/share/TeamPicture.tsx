@@ -11,7 +11,7 @@ import { splitEventName } from "../../../utils/pvpEvent"
 import { PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../../utils/pvpTeams"
 import { splitHighlights } from "../../../utils/remarkHighlight"
 import { coursePairs } from "../../../utils/courseDetails"
-import { STRAIGHT_STYLES, STYLE_ON_STRAIGHT, splitUmaName, teamShape } from "../../../utils/teamPicture"
+import { STRAIGHT_STYLES, STYLE_ON_STRAIGHT, breakableName, splitUmaName, teamShape } from "../../../utils/teamPicture"
 import { STAT_KEYS, STAT_LABELS } from "../../../utils/trainedUmas"
 import { formatScore, gradeLabel } from "../../../utils/veteranGrade"
 import { Avatar } from "../../account/Avatar"
@@ -33,7 +33,7 @@ import type { PortraitLayers } from "../../../types/portraitLayers"
  * Then it is its own thing: the three umas stand side by side like a sports
  * lineup, so the picture reads as a team before anyone reads a word. Above
  * them the team shape strip puts each face where her style runs, Runaway to
- * End, under "2 Pace + 1 End", the way the guides write a comp.
+ * End, beside the count of each style, one to a line.
  * Each column has her portrait, her letters for THIS race, her veteran (only
  * when the player ticks the box) and her deck.
  *
@@ -41,6 +41,9 @@ import type { PortraitLayers } from "../../../types/portraitLayers"
  * and fading out to the south (`.share-picture-art`), and the theme's glow is
  * painted over it. The tiles and the strip go a little see-through so the
  * art reads behind them; the columns stay solid.
+ *
+ * No text is under 13px, card names and a veteran's stat names aside: a feed
+ * shows the picture about 400px wide.
  *
  * Draws only; the caller picks the team, the options and the account's
  * veterans. Every colour is a theme token, drawn while mounted in the page.
@@ -92,11 +95,11 @@ export function TeamPicture({ event, members, teamName, notes, umasById, cardsBy
 					<div className="flex min-w-0 items-center gap-4">
 						{ownerPicture && <Avatar src={ownerPicture} layers={ownerPictureLayers} size="lg" oshi />}
 						<div className="min-w-0">
-							{kicker && <p className="text-[13px] font-bold tracking-[0.12em] text-brand uppercase">{kicker}</p>}
+							{kicker && <p className="text-[14.5px] font-bold tracking-[0.12em] text-brand uppercase">{kicker}</p>}
 							<PictureHeadline under>
 								{ownerName ? `${ownerName}'s ${title} team` : `My ${title} team`}
 							</PictureHeadline>
-							<p className="mt-2 text-[15px] text-gray-300">{teamName ? `${teamName} · ${dates}` : dates}</p>
+							<p className="mt-2 text-[16.5px] text-gray-300">{teamName ? `${teamName} · ${dates}` : dates}</p>
 						</div>
 					</div>
 					<PictureMark />
@@ -106,9 +109,9 @@ export function TeamPicture({ event, members, teamName, notes, umasById, cardsBy
 					<div className="mt-6 flex gap-3">
 						{tiles.map((tile) => (
 							<div key={tile.label} className={`min-w-0 flex-1 rounded-xl border border-edge px-4 py-3 ${fill}`}>
-								<p className="text-[11px] font-semibold tracking-wider text-gray-400 uppercase">{tile.label}</p>
+								<p className="text-[13.5px] font-semibold tracking-wider text-gray-300 uppercase">{tile.label}</p>
 								<p className="font-display mt-1.5 truncate text-[1.625rem] leading-none font-bold text-gray-50">{tile.value}</p>
-								{tile.detail && <p className="mt-1.5 truncate text-xs text-gray-400">{tile.detail}</p>}
+								{tile.detail && <p className="mt-1.5 truncate text-[13.5px] text-gray-300">{tile.detail}</p>}
 							</div>
 						))}
 					</div>
@@ -119,7 +122,7 @@ export function TeamPicture({ event, members, teamName, notes, umasById, cardsBy
 
 			{/* mt-8: the members' layered ears (a sixth of each ~252 px portrait, FramedUma)
 			    rise past their columns' tops and would touch the shape strip at mt-4. */}
-			<div className="relative mx-10 mt-8 grid grid-cols-3 gap-4">
+			<div className="relative mx-10 mt-8 grid grid-cols-3 grid-rows-[auto_auto_1fr] gap-x-4 gap-y-3">
 				{positions.map((position) => {
 					const member = memberAt(members, position)
 					const uma = member ? umasById.get(member.uma) : undefined
@@ -141,10 +144,10 @@ export function TeamPicture({ event, members, teamName, notes, umasById, cardsBy
 
 			{notes.length > 0 && (
 				<div className="relative mx-10 mt-5">
-					<p className="text-[11px] font-semibold tracking-wider text-gray-400 uppercase">Notes</p>
+					<p className="text-[13.5px] font-semibold tracking-wider text-gray-300 uppercase">Notes</p>
 					<div className="mt-2 grid grid-cols-3 gap-2.5">
 						{notes.map((note, index) => (
-							<p key={index} className={`rounded-[10px] border-l-[3px] px-3 py-2.5 text-[13.5px] leading-snug whitespace-pre-line text-gray-100 ${NOTE_COLORS[note.color]}`}>
+							<p key={index} className={`rounded-[10px] border-l-[3px] px-3 py-2.5 text-[14.5px] leading-snug whitespace-pre-line text-gray-100 ${NOTE_COLORS[note.color]}`}>
 								{splitHighlights(note.text).map((piece, at) =>
 									piece.highlighted ? (
 										<span key={at} className="font-bold text-highlight">
@@ -196,12 +199,16 @@ function ShapeStrip({ members, umasById, isFavorite, fill }: {
 	const used = new Set(placed.map((member) => member.style))
 	return (
 		<div className={`relative mx-10 mt-4 flex items-stretch gap-5 rounded-xl border border-edge py-3 pr-[18px] pl-4 ${fill}`}>
-			<div className="flex w-[190px] shrink-0 flex-col justify-center">
-				<p className="text-[11px] font-semibold tracking-wider text-gray-400 uppercase">Team shape</p>
-				<p className="font-display mt-1.5 text-[1.625rem] leading-none font-bold text-gray-50">{teamShape(placed)}</p>
-				<p className="mt-1.5 text-xs text-gray-400">Where each one runs</p>
+			{/* A minimum, not a width: Winning Live's display face is about 40% wider. */}
+			<div className="flex min-w-[132px] shrink-0 flex-col justify-center">
+				<p className="text-[13.5px] font-semibold tracking-wider text-gray-300 uppercase">Team shape</p>
+				<p className="font-display mt-1.5 flex flex-col gap-1 text-[1.375rem] leading-none font-bold whitespace-nowrap text-gray-50">
+					{teamShape(placed).map((line) => (
+						<span key={line}>{line}</span>
+					))}
+				</p>
 			</div>
-			<div className="relative flex-1">
+			<div className="relative flex-1 self-center">
 				<div className="relative mt-0.5 h-[62px] rounded-full border-2 border-brand/30 bg-brand/5">
 					<div className="absolute inset-[7px] rounded-full border border-dashed border-brand/20" />
 					{placed.map((member) => {
@@ -219,7 +226,7 @@ function ShapeStrip({ members, umasById, isFavorite, fill }: {
 						)
 					})}
 				</div>
-				<div className="relative mt-[5px] h-[18px] text-[10.5px] font-semibold tracking-wider whitespace-nowrap uppercase">
+				<div className="relative mt-[5px] h-[18px] text-[13px] font-semibold tracking-wider whitespace-nowrap uppercase">
 					{STRAIGHT_STYLES.map((style) => (
 						<span
 							key={style}
@@ -240,6 +247,11 @@ function letterTone(value: number | null | undefined): string {
 	return value == null ? "text-gray-500" : value >= 7 ? "text-brand" : value <= 4 ? "text-highlight" : "text-gray-200"
 }
 
+/**
+ * One uma's column. Its three rows are the lineup's own (a subgrid), so an
+ * outfit that needs two lines moves the letters and the decks of all three
+ * columns down together: portrait and name, outfit and style, the rest.
+ */
 function MemberColumn({ member, uma, event, cardsById, favorite, veteran }: {
 	member: PvpTeamMember
 	uma: CatalogueUma | undefined
@@ -265,93 +277,97 @@ function MemberColumn({ member, uma, event, cardsById, favorite, veteran }: {
 	for (const { card } of slots) if (card?.card_type) types.set(card.card_type, (types.get(card.card_type) ?? 0) + 1)
 
 	return (
-		<div className="flex flex-col gap-3 rounded-2xl border border-edge bg-(--card-fill) p-3.5 shadow-(--card-shadow)">
-			<div className="relative">
-				<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={favorite} className="w-full" />
-				{favorite && <FavoriteHeart className="absolute right-2 bottom-2" />}
+		<div className="row-span-3 grid grid-cols-1 grid-rows-subgrid rounded-2xl border border-edge bg-(--card-fill) p-3.5 shadow-(--card-shadow)">
+			<div>
+				<div className="relative">
+					<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={favorite} className="w-full" />
+					{favorite && <FavoriteHeart className="absolute right-2 bottom-2" />}
+				</div>
+				{/* The name has the whole line: beside the style, "Matikanetannhauser" ran under it. */}
+				<h3 className="share-picture-name font-display mt-3 -mb-1.5 leading-[1.1] font-semibold wrap-break-word text-gray-50">{name}</h3>
 			</div>
 
-			<div className="flex min-h-12 items-start justify-between gap-2">
-				<div className="min-w-0">
-					<h3 className="font-display text-[21px] leading-[1.1] font-semibold text-gray-50">{name}</h3>
-					{outfit && <p className="mt-[3px] text-[13.5px] text-gray-400">{outfit}</p>}
-				</div>
+			<div className="flex items-start justify-between gap-2">
+				<p className="min-w-0 pt-1 text-[14.5px] leading-[1.35] text-gray-300">{outfit}</p>
 				<span className="flex shrink-0 items-center gap-1.5">
 					<span
-						className="style-ink inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--style-color)_45%,transparent)] bg-[color-mix(in_srgb,var(--style-color)_12%,transparent)] py-1 pr-2.5 pl-2 text-xs font-bold tracking-wide uppercase"
+						className="style-ink inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--style-color)_45%,transparent)] bg-[color-mix(in_srgb,var(--style-color)_12%,transparent)] py-1 pr-2.5 pl-2 text-[13.5px] leading-[1.35] font-bold tracking-wide uppercase"
 						style={styleVars(member.style)}
 					>
 						<span className="h-[7px] w-[7px] rounded-full bg-(--style-color)" />
 						{STYLE_LABELS[member.style]}
 					</span>
-					{member.is_debuffer && <DebufferMark />}
+					{member.is_debuffer && <DebufferMark size="lg" />}
 				</span>
 			</div>
 
-			{uma && aptitudes.length > 0 && (
-				<div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${aptitudes.length}, minmax(0, 1fr))` }}>
-					{aptitudes.map((aptitude) => (
-						<div key={aptitude.key} className="rounded-lg border border-edge bg-gray-950/35 pt-1.5 pb-[5px] text-center">
-							<p className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">{aptitude.label}</p>
-							<p className={`font-display mt-0.5 text-[22px] leading-none font-bold ${letterTone(aptOf(aptitude.key))}`}>
-								{aptitudeLetter(aptOf(aptitude.key)) ?? "?"}
-							</p>
-						</div>
-					))}
-				</div>
-			)}
-
-			{veteran && (
-				<div className="rounded-[10px] border border-edge bg-brand/[0.06] px-2.5 pt-2 pb-2.5">
-					<div className="flex items-center justify-between gap-2">
-						<p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-gray-300 uppercase">
-							<Award className="h-3.5 w-3.5" aria-hidden="true" />
-							Veteran
-						</p>
-						{veteran.rank_score != null && (
-							<p className="font-display text-[15px] font-bold text-gray-50 tabular-nums">
-								{grade && <span className="mr-1 text-brand">{grade}</span>}
-								{formatScore(veteran.rank_score)}
-							</p>
-						)}
-					</div>
-					<div className="mt-[7px] grid grid-cols-5 gap-[5px]">
-						{STAT_KEYS.map((stat) => (
-							<div key={stat} className="border-t-[3px] pt-1" style={{ borderColor: `var(--color-stat-${stat})` }}>
-								<p className="text-[13px] leading-tight font-bold text-gray-50 tabular-nums">{veteran[stat].toLocaleString("en-US")}</p>
-								<p className="truncate text-[9.5px] text-gray-400">{STAT_LABELS[stat]}</p>
+			<div className="flex flex-col gap-3">
+				{uma && aptitudes.length > 0 && (
+					<div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${aptitudes.length}, minmax(0, 1fr))` }}>
+						{aptitudes.map((aptitude) => (
+							<div key={aptitude.key} className="rounded-lg border border-edge bg-gray-950/35 pt-1.5 pb-[5px] text-center">
+								<p className="text-[13px] font-semibold tracking-wider text-gray-300 uppercase">{aptitude.label}</p>
+								<p className={`font-display mt-0.5 text-[22px] leading-none font-bold ${letterTone(aptOf(aptitude.key))}`}>
+									{aptitudeLetter(aptOf(aptitude.key)) ?? "?"}
+								</p>
 							</div>
 						))}
 					</div>
-				</div>
-			)}
-
-			<div className="mt-auto">
-				{types.size > 0 && (
-					<p className="mb-[7px] flex flex-wrap gap-x-2 text-[11px] text-gray-300">
-						{[...types].map(([type, count]) => (
-							<span key={type} className="inline-flex items-center gap-1 whitespace-nowrap">
-								<span className="h-[7px] w-[7px] rounded-full" style={{ background: CARD_TYPE_COLORS[type] ?? "var(--color-gray-400)" }} />
-								{count} {CARD_TYPE_LABELS[type] ?? type}
-							</span>
-						))}
-					</p>
 				)}
-				<div className="grid grid-cols-3 gap-2">
-					{slots.map(({ slot, card }) => (
-						<div key={slot} className="min-w-0">
-							{/* Square corners: a support card's frame is drawn into its art. */}
-							<div className={`relative aspect-[3/4] ${card ? "bg-gray-700" : "border border-dashed border-gray-600 bg-gray-800/40"}`}>
-								{card?.image && <img src={card.image} alt="" className="h-full w-full object-cover" />}
-								{slot === PVP_BORROW_SLOT && card && (
-									<span className="absolute right-[3px] bottom-[3px] flex h-5 w-5 items-center justify-center rounded-full bg-brand text-black">
-										<Handshake className="h-3 w-3" aria-label="Borrowed" />
-									</span>
-								)}
-							</div>
-							<p className="mt-1 truncate text-center text-[10.5px] leading-tight text-gray-300">{card?.name ?? "–"}</p>
+
+				{veteran && (
+					<div className="rounded-[10px] border border-edge bg-brand/[0.06] px-2.5 pt-2 pb-2.5">
+						<div className="flex items-center justify-between gap-2">
+							<p className="flex items-center gap-1.5 text-[13.5px] font-semibold tracking-wider text-gray-300 uppercase">
+								<Award className="h-3.5 w-3.5" aria-hidden="true" />
+								Veteran
+							</p>
+							{veteran.rank_score != null && (
+								<p className="font-display text-[15px] font-bold text-gray-50 tabular-nums">
+									{grade && <span className="mr-1 text-brand">{grade}</span>}
+									{formatScore(veteran.rank_score)}
+								</p>
+							)}
 						</div>
-					))}
+						<div className="mt-[7px] grid grid-cols-5 gap-[5px]">
+							{STAT_KEYS.map((stat) => (
+								<div key={stat} className="border-t-[3px] pt-1" style={{ borderColor: `var(--color-stat-${stat})` }}>
+									<p className="text-[14.5px] leading-tight font-bold text-gray-50 tabular-nums">{veteran[stat].toLocaleString("en-US")}</p>
+									<p className="text-[11px] text-gray-300">{STAT_LABELS[stat]}</p>
+								</div>
+							))}
+						</div>
+					</div>
+				)}
+
+				<div className="mt-auto">
+					{types.size > 0 && (
+						<p className="mb-[7px] flex flex-wrap gap-x-2 text-[13.5px] text-gray-300">
+							{[...types].map(([type, count]) => (
+								<span key={type} className="inline-flex items-center gap-1 whitespace-nowrap">
+									<span className="h-[7px] w-[7px] rounded-full" style={{ background: CARD_TYPE_COLORS[type] ?? "var(--color-gray-400)" }} />
+									{count} {CARD_TYPE_LABELS[type] ?? type}
+								</span>
+							))}
+						</p>
+					)}
+					<div className="grid grid-cols-3 gap-2">
+						{slots.map(({ slot, card }) => (
+							<div key={slot} className="min-w-0">
+								{/* Square corners: a support card's frame is drawn into its art. */}
+								<div className={`relative aspect-[3/4] ${card ? "bg-gray-700" : "border border-dashed border-gray-600 bg-gray-800/40"}`}>
+									{card?.image && <img src={card.image} alt="" className="h-full w-full object-cover" />}
+									{slot === PVP_BORROW_SLOT && card && (
+										<span className="absolute right-[3px] bottom-[3px] flex h-5 w-5 items-center justify-center rounded-full bg-brand text-black">
+											<Handshake className="h-3 w-3" aria-label="Borrowed" />
+										</span>
+									)}
+								</div>
+								{/* Room for two lines whether or not she needs them, so the decks stay level. */}
+								<p className="mt-1 min-h-[2.3em] text-center text-xs leading-[1.15] wrap-break-word text-gray-300">{card ? breakableName(card.name) : "–"}</p>
+							</div>
+						))}
+					</div>
 				</div>
 			</div>
 		</div>
@@ -361,7 +377,7 @@ function MemberColumn({ member, uma, event, cardsById, favorite, veteran }: {
 /** A spot with no uma yet: the column stays, so the lineup keeps its three places. */
 function OpenSpot() {
 	return (
-		<div className="relative flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-gray-600 text-[15px] text-gray-400">
+		<div className="relative row-span-3 flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-gray-600 text-[16.5px] text-gray-300">
 			Open spot
 		</div>
 	)

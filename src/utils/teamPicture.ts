@@ -14,15 +14,13 @@ import { shareFileName } from "./shareFileName"
 const SHAPE_ORDER: MemberStyle[] = ["runaway", "front", "pace", "late", "end"]
 
 /**
- * "2 Pace + 1 End": how many run each style, the way the guides write a team
- * comp (`team_comps`). Empty for a team with no umas.
+ * ["2 Pace", "1 End"]: how many run each style, one line of the picture each.
+ * Empty for a team with no umas.
  */
-export function teamShape(members: PvpTeamMember[]): string {
+export function teamShape(members: PvpTeamMember[]): string[] {
 	const counts = new Map<MemberStyle, number>()
 	for (const member of members) counts.set(member.style, (counts.get(member.style) ?? 0) + 1)
-	return SHAPE_ORDER.filter((style) => counts.has(style))
-		.map((style) => `${counts.get(style)} ${STYLE_LABELS[style]}`)
-		.join(" + ")
+	return SHAPE_ORDER.filter((style) => counts.has(style)).map((style) => `${counts.get(style)} ${STYLE_LABELS[style]}`)
 }
 
 /**
@@ -47,6 +45,15 @@ export const STRAIGHT_STYLES: MemberStyle[] = [...MEMBER_STYLES].sort((a, b) => 
 export function splitUmaName(name: string): { name: string; outfit: string | null } {
 	const match = /^(.+?)\s*\(([^()]+)\)$/.exec(name.trim())
 	return match ? { name: match[1], outfit: match[2] } : { name: name.trim(), outfit: null }
+}
+
+/**
+ * A support card's name with a place to break. "Matikanetannhauser" and
+ * "Matikanefukukitaru" are one word each and wider than a card, so the soft
+ * hyphen (invisible unless used) turns them after the "Matikane" they share.
+ */
+export function breakableName(name: string): string {
+	return name.replace(/Matikane(?=\p{L})/u, "Matikane\u00AD")
 }
 
 /** "cm21" or "loh4": the event in a picture's file name. */

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest"
 import type { RaceEvent } from "../types"
 import type { MemberStyle, PvpTeamMember } from "../types/pvpTeam"
-import { STRAIGHT_STYLES, splitUmaName, teamPictureFilename, teamShape } from "../utils/teamPicture"
+import { STRAIGHT_STYLES, breakableName, splitUmaName, teamPictureFilename, teamShape } from "../utils/teamPicture"
 import { fileSlug, fileStamp, shareFileName } from "../utils/shareFileName"
 
 const member = (position: number, style: MemberStyle): PvpTeamMember => ({ position, uma: position + 1, style, cards: [] })
@@ -19,10 +19,19 @@ const CAPRICORN = {
 } as unknown as RaceEvent
 
 describe("teamShape", () => {
-	it("counts each style, front of the pack first, the way a guide writes a comp", () => {
-		expect(teamShape([member(0, "end"), member(1, "pace"), member(2, "pace")])).toBe("2 Pace + 1 End")
-		expect(teamShape([member(0, "late"), member(1, "runaway")])).toBe("1 Runaway + 1 Late")
-		expect(teamShape([])).toBe("")
+	it("counts each style, front of the pack first, one line each", () => {
+		expect(teamShape([member(0, "end"), member(1, "pace"), member(2, "pace")])).toEqual(["2 Pace", "1 End"])
+		expect(teamShape([member(0, "late"), member(1, "runaway")])).toEqual(["1 Runaway", "1 Late"])
+		expect(teamShape([member(0, "pace"), member(1, "pace"), member(2, "pace")])).toEqual(["3 Pace"])
+		expect(teamShape([])).toEqual([])
+	})
+})
+
+describe("breakableName", () => {
+	it("lets the two one-word names wider than a card turn after Matikane, and leaves the rest alone", () => {
+		expect(breakableName("Matikanetannhauser")).toBe("Matikane\u00ADtannhauser")
+		expect(breakableName("Matikanefukukitaru")).toBe("Matikane\u00ADfukukitaru")
+		expect(breakableName("Heirs to the Throne")).toBe("Heirs to the Throne")
 	})
 })
 
