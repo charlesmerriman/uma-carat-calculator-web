@@ -6,6 +6,7 @@ import { BannerRow } from '../components/carat-calculator/BannerRow'
 import type { BannerUma, Uma, UserPlannedBanner, UserStats } from '../types'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import { twoCardDistribution } from '../utils/probabilityCalculations'
+import { ownedCopiesOf } from '../test/ownedCopies'
 
 // The banner picker is irrelevant here; see BannerRow.test.tsx.
 vi.mock('react-select', () => ({ default: () => null }))
@@ -56,7 +57,9 @@ const userStats = {
 function renderRow(
   bannerUma: BannerUma,
   extra: Pick<UserPlannedBanner, 'primary_card' | 'second_card' | 'primary_target'> = {},
+  owned: Record<string, number> = {},
 ) {
+  const setOwned = vi.fn()
   const planned: UserPlannedBanner = {
     tempId: 1,
     number_of_pulls: 600,
@@ -81,6 +84,7 @@ function renderRow(
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
       pullSources={{ tickets: true, paid: true }}
+      ownedCopies={ownedCopiesOf(owned, setOwned)}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 600 }}
       initialBannerType="Uma"
     />,
@@ -89,15 +93,52 @@ function renderRow(
   /** The row list the last change handed to the provider. */
   const lastSaved = () =>
     setUserPlannedBannerData.mock.calls.at(-1)?.[0] as UserPlannedBanner[]
-  return { lastSaved }
+  return { lastSaved, setOwned }
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('BannerRow odds cards', () => {
-  it('adds no control to a one-card banner', () => {
-    renderRow(banner([uma(1, 'Kitasan Black')]))
-    expect(screen.queryByRole('button', { name: /Odds for/ })).toBeNull()
+  it('offers a one-card banner its owned copies and nothing to pick', () => {
+    const { setOwned } = renderRow(banner([uma(1, 'Kitasan Black')]))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Odds for Kitasan Black' })[0])
+
+    expect(screen.queryByRole('combobox', { name: 'Odds for' })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'Also show' })).toBeNull()
+    fireEvent.click(screen.getAllByRole('button', { name: 'One more copy of Kitasan Black' })[0])
+    expect(setOwned).toHaveBeenCalledWith('Uma', 1, 1)
+  })
+
+  it('starts the odds from the copies already owned, and says what they count', () => {
+    // 600 pulls are three exchanges; two owned makes five, a sure 5x.
+    renderRow(banner([uma(1, 'Kitasan Black')]), {}, { 'Uma:1': 2 })
+    expect(screen.getAllByText('100.0%').length).toBeGreaterThan(0)
+    expect(screen.getAllByTitle('Includes 3 exchanges, 0 duplicates and 2 copies you own.').length)
+      .toBeGreaterThan(0)
+  })
+
+  it('gives each card of a two-card row its own copies', () => {
+    const { setOwned } = renderRow(pair, { second_card: 2, primary_target: 5 }, { 'Uma:1': 1, 'Uma:2': 2 })
+    const joint = twoCardDistribution({
+      pulls: 600, rateA: 0.0075, rateB: 0.0075, reservedCopies: 0, targetA: 5, ownedA: 1, ownedB: 2,
+    })
+    expect(screen.getAllByText(`${joint[5].toFixed(1)}%`).length).toBeGreaterThan(0)
+    expect(screen.getAllByTitle(/copies you own \(Kitasan Black: 1, Satono Diamond: 2\)/).length)
+      .toBeGreaterThan(0)
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Kitasan Black 5x \+ Satono Diamond/ })[0])
+    // The strip's own words for the count.
+    expect(screen.getAllByRole('group', { name: 'Copies of Satono Diamond you own' })[0])
+      .toHaveTextContent('Own 2x')
+    fireEvent.click(screen.getAllByRole('button', { name: 'One fewer copy of Satono Diamond' })[0])
+    expect(setOwned).toHaveBeenCalledWith('Uma', 2, 1)
+  })
+
+  it('greys the second card out, stepper and all, until it is on', () => {
+    renderRow(pair)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Odds for Kitasan Black' })[0])
+    expect(screen.getAllByRole('button', { name: 'One more copy of Satono Diamond' })[0]).toBeDisabled()
+    expect(screen.getAllByRole('button', { name: 'One more copy of Kitasan Black' })[0]).toBeEnabled()
   })
 
   it('names the card the odds are for on a two-card banner', () => {
@@ -200,8 +241,7 @@ describe('BannerRow odds cards', () => {
     expect(screen.getAllByRole('checkbox', { name: 'Also show' }).length).toBeGreaterThan(0)
   })
 
-  // The desktop drawer is three titled columns (This banner, Odds, Note); a
-  // banner with one rate-up card has no odds to pick, so no Odds column.
+  // The desktop drawer is three titled columns (This banner, Odds, Note).
   it('lays the desktop drawer out as This banner, Odds and Note', () => {
     renderRow(pair)
     fireEvent.click(screen.getAllByRole('button', { name: 'Odds for Kitasan Black' }).at(-1)!)
@@ -211,10 +251,10 @@ describe('BannerRow odds cards', () => {
     expect(screen.getAllByRole('combobox', { name: 'Odds for' }).length).toBeGreaterThan(0)
   })
 
-  it('leaves the Odds column out on a one-card banner', () => {
+  it('keeps the Odds column on a one-card banner, for the owned copies', () => {
     renderRow(banner([uma(1, 'Kitasan Black')]))
     fireEvent.click(screen.getAllByRole('button', { name: 'Row options and note' }).at(-1)!)
     const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
-    expect(headings).toEqual(['This banner', 'Note'])
+    expect(headings).toEqual(['This banner', 'Odds', 'Note'])
   })
 })

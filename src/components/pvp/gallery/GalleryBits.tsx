@@ -21,12 +21,13 @@ import { Link } from "react-router-dom"
 import { useEncyclopediaHrefs } from "../../../hooks/useEncyclopediaHrefs"
 import { ProfileCard } from "./ProfileCard"
 import type { PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
-import type { GalleryPoster, GalleryRowBase, ProfileCardTarget } from "../../../types/gallery"
+import type { GalleryPoster, GalleryRowBase, GalleryTeamMember, ProfileCardTarget } from "../../../types/gallery"
 import { isGuidePost, isPlanPost } from "../../../utils/galleryPost"
-import type { CatalogueUma, MemberStyle, PvpTeamMember } from "../../../types/pvpTeam"
+import type { CatalogueUma, MemberStyle } from "../../../types/pvpTeam"
 import { hoverCardProps } from "../../../utils/hoverCards"
 import { FramedCard } from "../../FramedCard"
 import { DebufferMark } from "../DebufferMark"
+import { WinnerTrophy } from "./GalleryWin"
 
 /**
  * The tier chip: the tier's NAME on the look's colours. The name is the
@@ -285,12 +286,13 @@ const SLOTS = [1, 2, 3, 4, 5, PVP_BORROW_SLOT]
  * that grid, so it shows from sm only; the name says "(borrowed)" anyway.
  *
  * `onCopyDeck` puts a "Copy deck" button under each uma who has cards
- * (CopyDeckDialog).
+ * (CopyDeckDialog). The uma who won the Finals, when the author shows it, has
+ * the trophy by her name and an edge round her column.
  */
 export function GalleryTeam({ members, index, onCopyDeck }: {
-	members: PvpTeamMember[]
+	members: GalleryTeamMember[]
 	index: Pick<PvpCatalogueIndex, "umasById" | "cardsById">
-	onCopyDeck?: (member: PvpTeamMember) => void
+	onCopyDeck?: (member: GalleryTeamMember) => void
 }) {
 	// Each uma and card opens its Encyclopedia page (early access). The post is
 	// a frozen snapshot of row ids, which the catalogue maps to the game's ids.
@@ -305,12 +307,15 @@ export function GalleryTeam({ members, index, onCopyDeck }: {
 				const umaFace = (
 					<>
 						<UmaPortrait uma={uma} className="w-20" />
-						<span className={`line-clamp-2 text-xs font-medium text-gray-100 ${umaPage ? "transition-colors group-hover:text-brand" : ""}`}>{uma?.name ?? "Unknown uma"}</span>
+						<span className={`line-clamp-2 text-xs font-medium text-gray-100 ${umaPage ? "transition-colors group-hover:text-brand" : ""}`}>
+							{member.won && <WinnerTrophy inline />}
+							{uma?.name ?? "Unknown uma"}
+						</span>
 					</>
 				)
 				return (
 					<li key={position} className="flex items-start gap-3">
-						<div className="flex w-20 shrink-0 flex-col items-center gap-1 text-center">
+						<div data-won={member.won || undefined} className="pvp-post-uma flex w-20 shrink-0 flex-col items-center gap-1 text-center">
 							{umaPage ? (
 								<Link to={umaPage} className="group flex flex-col items-center gap-1 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-brand" {...hoverCardProps("uma", member.uma)}>
 									{umaFace}

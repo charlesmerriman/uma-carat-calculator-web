@@ -18,6 +18,8 @@ import {
 	cmDayAt,
 	emptyContent,
 	beatenBy,
+	finalsBegun,
+	finalsWin,
 	fullyPlaced,
 	lossReasons,
 	nextRaceToPlace,
@@ -33,6 +35,7 @@ import {
 	runsOf,
 	sameLineup,
 	sameSlot,
+	sameUmasAndStyles,
 	setRace,
 	summarizeRuns,
 	tallyRun,
@@ -43,6 +46,7 @@ import {
 	unloggedTickets,
 	veteranRecords,
 } from "../utils/pvpRuns"
+import { canShowWin, shownWin, teamMemberOf, winPlace } from "../utils/galleryWin"
 import type { RaceEvent } from "../types"
 import type { PvpRun, PvpRunRace, PvpRunRunner } from "../types/pvpRun"
 
@@ -503,5 +507,72 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		const full = { race: 1, winner: 0, places: [placed(0, 1), placed(1, 4), placed(2, 9)] }
 		expect(fullyPlaced(full, runners)).toBe(true)
 		expect(nextRaceToPlace({ runners, skipped: true, races: [full] })).toBeNull()
+	})
+})
+
+/** The rows of "What counts as a win" in notes/gallery-winner-plan.md; the server's copy is backend test_gallery_wins.py. */
+describe("a Finals win for a gallery post", () => {
+	const final = (extra: Partial<PvpRun> = {}): PvpRun => ({
+		kind: "cm", event: 1, stage: "final", day: null, ticket: null, updated_at: "",
+		...emptyContent(LINEUP), races: [{ race: 1, winner: 1 }], placement: 1, finals_group: "A", ...extra,
+	})
+	const post = (extra: object = {}) => ({
+		win: null,
+		team: [GOLD, OGURI, MARU].map((uma, position) => {
+			const { style } = LINEUP.find((runner) => runner.uma === uma)!
+			return { position, uma, style, cards: [] }
+		}),
+		...extra,
+	})
+
+	it("reads who won and the group", () => {
+		expect(finalsWin([final()])).toEqual({ uma: MARU, group: "A", lineup: LINEUP })
+		expect(finalsWin([final({ finals_group: "B" })])?.group).toBe("B")
+		expect(finalsWin([final({ finals_group: "", placement: null })])).toMatchObject({ uma: MARU, group: null })
+	})
+
+	it("finds none without a winner, against a 2nd or 3rd, or in a ticket or a placement alone", () => {
+		expect(finalsWin([final({ races: [{ race: 1, winner: null }] })])).toBeNull()
+		expect(finalsWin([final({ races: [] })])).toBeNull()
+		expect(finalsWin([final({ placement: 2 })])).toBeNull()
+		expect(finalsWin([final({ kind: "loh", races: [], placement: 1 })])).toBeNull()
+		expect(finalsWin([{ ...final(), stage: "day", day: 4, ticket: 1 }])).toBeNull()
+	})
+
+	it("names the group, or the Finals", () => {
+		expect([winPlace("A"), winPlace("B"), winPlace(null)]).toEqual(["Group A", "Group B", "the Finals"])
+	})
+
+	it("matches the umas and styles in any order, never a changed one", () => {
+		const reordered = [...LINEUP].reverse().map((runner, position) => ({ ...runner, position, is_debuffer: true, trained_uma: 9 }))
+		expect(sameUmasAndStyles(LINEUP, reordered)).toBe(true)
+		expect(sameUmasAndStyles(LINEUP, LINEUP.map((runner) => ({ ...runner, style: "late" as const })))).toBe(false)
+		expect(sameUmasAndStyles(LINEUP, LINEUP.slice(0, 2))).toBe(false)
+	})
+
+	it("is offered only on a post of the same team that shows none, from an API that knows wins", () => {
+		const win = finalsWin([final()])
+		expect(canShowWin(post(), win)).toBe(true)
+		expect(canShowWin(post({ win: { group: "A" } }), win)).toBe(false)
+		expect(canShowWin(post({ win: undefined }), win)).toBe(false)
+		expect(canShowWin(post({ team: post().team.slice(0, 2) }), win)).toBe(false)
+		expect(canShowWin(post(), null)).toBe(false)
+	})
+
+	it("reads the win a post shows, and takes the mark off a copied member", () => {
+		const team = post().team.map((member) => (member.uma === GOLD ? { ...member, won: true } : member))
+		expect(shownWin({ win: { group: "B" }, team })).toMatchObject({ uma: GOLD, group: "B" })
+		expect(shownWin({ win: null, team })).toBeNull()
+		expect(shownWin({ team: post().team })).toBeNull()
+		expect(teamMemberOf(team[0])).toEqual(post().team[0])
+		expect(teamMemberOf(team[0])).not.toHaveProperty("won")
+	})
+
+	it("waits for the Finals of a confirmed meeting", () => {
+		const event = { start_date: "2026-10-31T22:00:00Z", is_predicted: false }
+		const starts = new Date("2026-10-31T22:00:00Z").getTime() + DEFAULT_CONSTANTS.cm_finals_hours * 3_600_000
+		expect(finalsBegun(event, DEFAULT_CONSTANTS, new Date(starts - 1))).toBe(false)
+		expect(finalsBegun(event, DEFAULT_CONSTANTS, new Date(starts))).toBe(true)
+		expect(finalsBegun({ ...event, is_predicted: true }, DEFAULT_CONSTANTS, new Date(starts))).toBe(false)
 	})
 })

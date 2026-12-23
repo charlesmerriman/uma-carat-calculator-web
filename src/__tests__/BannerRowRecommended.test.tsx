@@ -8,6 +8,7 @@ import type { PlannableBanner } from '../utils/bannerHelpers'
 import { compactSelectStyles, withRecommendedOption } from '../utils/reactSelectStyles'
 import type { BannerStepUp, BannerUma, UserPlannedBanner, UserStats } from '../types'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
+import { ownedCopiesOf } from '../test/ownedCopies'
 
 // Same harness as BannerRowDuplicateCheck.test.tsx: every option is rendered
 // through the row's own formatOptionLabel, so what the open menu would show is
@@ -115,6 +116,7 @@ function renderUmaRow(alreadyPlanned: UserPlannedBanner[] = []) {
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={vi.fn()}
       pullSources={{ tickets: true, paid: true }}
+      ownedCopies={ownedCopiesOf()}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 100 }}
       initialBannerType="Uma"
     />,

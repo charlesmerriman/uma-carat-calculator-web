@@ -86,8 +86,12 @@ export function profileCardFetch(target: ProfileCardTarget): Promise<Response> {
 	return fetch(`${API_URL}/profile-cards/${target.kind}/${target.id}`, { method: "GET", headers: jsonHeaders() })
 }
 
-export function pvpTeamPublish(teamId: number, caption: string, strategy: string): Promise<Response> {
-	return post(`/pvp-teams/${teamId}/publish`, { confirm_public_identity: true, caption, strategy })
+/**
+ * Post a team, or update the event's post. `showWin` is the dialog's box for a
+ * Finals win and always goes out: leaving it off would mean "keep what shows".
+ */
+export function pvpTeamPublish(teamId: number, caption: string, strategy: string, showWin: boolean): Promise<Response> {
+	return post(`/pvp-teams/${teamId}/publish`, { confirm_public_identity: true, caption, strategy, show_win: showWin })
 }
 
 /** One event's feed: the top `limit` rows for the sort, only teams that match every filter set. */
@@ -100,6 +104,7 @@ export function galleryFeedFetch(
 	if (filters.card !== null) query.set("card", String(filters.card))
 	if (filters.styles.length) query.set("styles", filters.styles.join(","))
 	if (filters.supporters) query.set("supporters", filters.supporters)
+	if (filters.won) query.set("won", "1")
 	return fetch(`${API_URL}/pvp-gallery/${ref.kind}/${ref.id}?${query}`, { headers: jsonHeaders() })
 }
 
@@ -189,6 +194,15 @@ export function galleryPostSetLevel(publicId: string, visibility: PlanVisibility
  */
 export function galleryPostSetSticker(publicId: string, sticker: PlanSticker | ""): Promise<Response> {
 	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { sticker }, "PATCH")
+}
+
+/**
+ * Show your Finals win on your own team post, or hide it (PATCH
+ * /gallery/posts/<id>). The server reads the result from your CM Runs; this
+ * only says show or hide. The answer is the post in full.
+ */
+export function galleryPostShowWin(publicId: string, show: boolean): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { show_win: show }, "PATCH")
 }
 
 export function galleryPostFetch(publicId: string): Promise<Response> {

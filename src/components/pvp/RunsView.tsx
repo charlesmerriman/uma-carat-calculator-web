@@ -50,6 +50,10 @@ import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Loader2, Repeat, Tras
 import { useAccount } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
+import { useMyTeamPost } from "../../services/galleryQueries"
+import { useFinalsWin } from "../../hooks/useFinalsWin"
+import { canShowWin } from "../../utils/galleryWin"
+import { WinButton } from "./gallery/GalleryWin"
 import { usePvpRuns, useRunsSaving, useSaveRun, type RunChange, type SlotChange } from "../../services/pvpRunQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import { statsTitle, veteranText } from "../../utils/veteranGrade"
@@ -202,6 +206,8 @@ interface Shared {
 	oshiIds: ReadonlySet<number>
 	/** The account's veterans (the Collection page), for each runner's pick. */
 	veterans: TrainedUma[]
+	/** The Finals win this log holds, to offer it to the player's gallery post. */
+	loggedWin: ReturnType<typeof useFinalsWin>
 	onOpenMyTeam: () => void
 }
 
@@ -259,6 +265,9 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	const shape = runShape(event)
 	const { calculationConstants } = useCalculatorData()
 	const runsQuery = usePvpRuns(ref, true)
+	// Asked for here and not under the Finals, where it is drawn: a second reader
+	// of the runs mounting mid-save could fetch the ones from before it.
+	const loggedWin = useFinalsWin(event, true)
 	const catalogue = usePvpCatalogue()
 	const { teams, ensureLoaded } = usePvpTeams()
 	const oshiIds = useOshiIds()
@@ -359,6 +368,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 		wonByChips: beatenBy(runs).umas.slice(0, WON_BY_CHIPS).map((entry) => entry.uma),
 		oshiIds,
 		veterans,
+		loggedWin,
 		onOpenMyTeam,
 	}
 	const today = runDayAt(event, calculationConstants, new Date(), shape)
@@ -2223,6 +2233,7 @@ function FinalsBody({ run, choices, shared, onWrite }: {
 						onPick={(uma) => onWrite((current) => setLostTo(current, 1, uma))}
 					/>
 				)}
+				<ShowWinOffer event={shared.event} logged={shared.loggedWin} />
 				<p className="mt-1 text-xs text-gray-400 sm:mt-1.5 sm:text-[13px]">
 					One of yours winning means you placed 1st, so that fills in by itself.
 				</p>
@@ -2235,6 +2246,28 @@ function FinalsBody({ run, choices, shared, onWrite }: {
 			)}
 			<NoteField note={run.note} label="Note for the Finals" onWrite={onWrite} />
 		</div>
+	)
+}
+
+/**
+ * "Show the win on your post", under a winner just tapped: only when the
+ * player's gallery post for this CM has the same umas and styles and shows no
+ * win yet. It can be pressed once the Finals' save is in, since the server
+ * reads the win from there. Hiding it again is on the post itself.
+ */
+function ShowWinOffer({ event, logged: { win, saving } }: { event: RaceEvent; logged: Shared["loggedWin"] }) {
+	const { post } = useMyTeamPost(refForRaceEvent(event), win !== null)
+	if (!post || !canShowWin(post, win)) return null
+	return (
+		<WinButton
+			publicId={post.public_id}
+			show
+			saving={saving}
+			className={`self-start disabled:cursor-not-allowed disabled:opacity-50 ${soft({ size: "min-h-11 px-3 sm:min-h-10" })}`}
+			onDone={() => toast.success("Your post shows the win.")}
+		>
+			Show the win on your post
+		</WinButton>
 	)
 }
 
