@@ -287,14 +287,25 @@ export interface PlanLeadBanner {
 /**
  * The income settings an author chose to show (backend
  * plan_gallery.POSTED_INCOME_FIELDS): what the Calculator's Average Monthly
- * Income tiles read, never a balance. The page runs them through the same
- * engine to show "average a month".
+ * Income tiles read, never a balance (PostedResources, its own box). The page
+ * runs them through the same engine to show "average a month".
  */
 export type PostedIncome = Pick<
 	UserStats,
 	| "club_rank" | "team_trials_rank" | "champions_meeting_rank" | "league_of_heroes_rank"
 	| "daily_carat" | "training_pass" | "misc_earnings" | "custom_misc_earnings_monthly"
 	| "monthly_shop_tickets" | "shop_uma_tickets_bought" | "shop_support_tickets_bought"
+>
+
+/**
+ * What an author held when they posted, and chose to show (backend
+ * plan_gallery.POSTED_BALANCE_FIELDS). For reading only: it never reaches the
+ * engine, "Your max" or a copy.
+ */
+export type PostedResources = Pick<
+	UserStats,
+	| "current_carat" | "current_paid_carat" | "uma_ticket" | "support_ticket"
+	| "ssr_crystals" | "sr_crystals" | "ssr_shards" | "sr_shards"
 >
 
 /**
@@ -324,6 +335,8 @@ export interface PlanPostRow extends GalleryRowBase {
 		has_income: boolean
 		/** Absent from an API older than posted selectors, which ignores the tick. */
 		has_purchases?: boolean
+		/** Absent from an API older than posted resources, which ignores the tick. */
+		has_resources?: boolean
 	}
 	spending: PlanSpending | null
 	sweat: PlanSweat | null
@@ -353,6 +366,8 @@ export interface PlanPost extends PlanPostRow {
 	/** The share link's row shape; `note` only when the author posted notes. */
 	rows: PlannedBannerPayload[]
 	income: PostedIncome | null
+	/** Null when the author didn't share them; absent from an older API. */
+	resources?: PostedResources | null
 	/**
 	 * The author's selectors and packs, null when they weren't shared. The API
 	 * sends all three keys or, before posted selectors, none.

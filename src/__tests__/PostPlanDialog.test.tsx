@@ -113,7 +113,8 @@ describe("PostPlanDialog", () => {
 		await waitFor(() => expect(value.postPlan).toHaveBeenCalled())
 		expect(value.postPlan).toHaveBeenCalledWith(7, {
 			caption: "F2P road", strategy: "", spending: "f2p", sweat: "", sticker: "advice", strategies: ["front", "late"],
-			include_notes: false, include_income: false, include_purchases: false, confirm_public_identity: true, as_new: false, visibility: "public",
+			include_notes: false, include_income: false, include_purchases: false, include_resources: false,
+			confirm_public_identity: true, as_new: false, visibility: "public",
 		})
 		await waitFor(() => expect(onClose).toHaveBeenCalled())
 		expect(toast.success).toHaveBeenCalledWith("Your plan is in the Pull Plan Library.", expect.anything())
@@ -316,6 +317,57 @@ describe("PostPlanDialog", () => {
 			fireEvent.click(await ready())
 			expect(await screen.findByRole("alert")).toHaveTextContent(text)
 			expect(screen.getByLabelText(/^Include my notes/)).toHaveAttribute("aria-invalid", "true")
+		})
+	})
+
+	describe("the current resources box", () => {
+		const holding = (stats: object | null, activePlanId = 7) =>
+			({ activePlanId, userPlannedBannerData: [], userStatsData: stats }) as unknown as Partial<CalculatorContextType>
+		const box = () => screen.queryByLabelText(/^Include my current resources/)
+		const ready = () => screen.findByRole("button", { name: "Share by link" })
+
+		it("starts unticked, and sends what is ticked and nothing else", async () => {
+			const { value } = renderDialog({ context: holding({ current_carat: 1200 }) })
+			await ready()
+			expect(box()).not.toBeChecked()
+			fireEvent.click(box()!)
+			fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+			fireEvent.click(await ready())
+			await waitFor(() =>
+				expect(value.postPlan).toHaveBeenCalledWith(
+					7,
+					expect.objectContaining({ include_resources: true, include_income: false, include_notes: false, include_purchases: false })
+				)
+			)
+		})
+
+		it("stays unticked on a post that shows them already", async () => {
+			vi.mocked(galleryPostFetch).mockImplementation(() =>
+				json({ ...POSTED, plan: { ...POSTED.plan, has_resources: true }, resources: { current_carat: 900 } })
+			)
+			const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" }, context: holding({ current_carat: 1200 }) })
+			await screen.findByRole("button", { name: "Update post" })
+			expect(box()).not.toBeChecked()
+			fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+			fireEvent.click(screen.getByRole("button", { name: "Update post" }))
+			await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_resources: false })))
+		})
+
+		it.each([
+			["nothing held", holding({ current_carat: 0, uma_ticket: 0 })],
+			["another plan open", holding({ current_carat: 1200 }, 8)],
+		])("isn't there with %s", async (_name, context) => {
+			renderDialog({ context })
+			await ready()
+			expect(box()).toBeNull()
+		})
+
+		it("isn't there against an API from before it, whose rows don't say", async () => {
+			const older = { ...POSTED, plan: { ...POSTED.plan, has_purchases: false } }
+			vi.mocked(planFeedFetch).mockImplementation(() => json({ ...FEED, results: [older] }))
+			renderDialog({ context: holding({ current_carat: 1200 }) })
+			await ready()
+			expect(box()).toBeNull()
 		})
 	})
 

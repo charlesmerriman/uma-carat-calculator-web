@@ -657,7 +657,44 @@ describe("the posted income", () => {
 		expect(within(block).getByText("Daily Carat Pack: on")).toBeInTheDocument()
 		expect(within(block).getByText("Misc earnings: 1,500 a month")).toBeInTheDocument()
 		expect(within(block).getByText("Monthly shop tickets: 4 uma, 2 support")).toBeInTheDocument()
-		expect(within(block).getByText(/Their carats, tickets and crystals are never shown/)).toBeInTheDocument()
+	})
+})
+
+describe("the posted resources", () => {
+	const HELD = {
+		current_carat: 12400, current_paid_carat: 1500, uma_ticket: 0, support_ticket: 7,
+		ssr_crystals: 2, sr_crystals: 0, ssr_shards: 0, sr_shards: 30,
+	}
+
+	it("show each thing above zero by name, and no total", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { resources: HELD })))
+		renderPage({ url: "/app/plans?post=P1" })
+		const block = await screen.findByRole("region", { name: "Resources when this was posted" })
+		expect(within(block).getAllByRole("listitem").map((tile) => tile.textContent)).toEqual([
+			"12,400Carats", "1,500Paid Carats", "7Support Tickets", "2SSR Crystals", "30SR Shards",
+		])
+		// Shown, and read by nothing: the income engine never ran on them.
+		expect(engine).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		["a post that shares none", { resources: null }],
+		["an API from before them", {}],
+	])("add nothing to %s", async (_name, extra) => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, extra)))
+		renderPage({ url: "/app/plans?post=P1" })
+		await screen.findByRole("region", { name: "Banners" })
+		expect(screen.queryByText("Resources when this was posted")).toBeNull()
+	})
+
+	it("are a tag on the row only when the post has them", async () => {
+		vi.mocked(planFeedFetch).mockImplementation(() =>
+			json(feed([row("P1", { plan: { ...row("P1").plan, has_resources: true } }), row("P2")]))
+		)
+		renderPage()
+		await screen.findByRole("button", { name: "Plan P1" })
+		expect(within(rowOf("Plan P1")).getByText("Resources")).toBeInTheDocument()
+		expect(within(rowOf("Plan P2")).queryByText("Resources")).toBeNull()
 	})
 })
 

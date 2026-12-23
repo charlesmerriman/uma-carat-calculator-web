@@ -247,8 +247,8 @@ way: `copyPostedPlan(publicId, name?)`, beside `copySharedPlan`, and both run ON
 `copyPlanFrom(send, goneText, includeStats)`, so the two can never drift. Only the request
 differs (`POST /plan-gallery/posts/<id>/copy`), and two rows of the table above:
 
-- **Stats and purchases never travel.** A post carries no balance and its posted income is
-  for reading only, so an account copy reads the account's own block, and a guest copy
+- **Stats and purchases never travel.** A post's income, and its author's balances when they
+  chose to show them, are for reading only, so an account copy reads the account's own block, and a guest copy
   replaces the device's rows and nothing else (`includeStats` is always false).
 - **Notes** travel only when the author posted them.
 

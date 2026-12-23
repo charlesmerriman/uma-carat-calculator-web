@@ -255,6 +255,7 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 		row.range && `Up to ${row.range.label}`,
 		row.plan.has_notes && "Notes",
 		row.plan.has_income && "Income",
+		row.plan.has_resources && "Resources",
 		row.plan.has_purchases && "Selectors",
 	].filter((chip): chip is string => typeof chip === "string" && chip !== "")
 	const spendingChip = label(choices?.spending, row.spending)

@@ -3806,7 +3806,11 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
 - **The posted income** (`PostedIncome.tsx`) runs `useAverageMonthlyIncome` on the posted
   fields over the viewer's block (only to fill the shape: every field the engine reads is
   posted) with the FULL ledger, so it shows what the author's own tiles showed. Ranks and
-  settings as chips, then "Their carats, tickets and crystals are never shown."
+  settings as chips.
+- **What the author held** (`PostedResources.tsx`, above the income) shows only when they ticked
+  that box: "Resources when this was posted", one tile per balance above zero with the
+  Calculator's item icon and name (`utils/postedResources.ts`), five across like the income
+  tiles, no total. It is for reading only: no engine, "Your max" or copy takes it.
 - **Gallery rules hold**: the supporter look from `gallery_style` alone, `GalleryVote`
   (up and down, decision 9), `GalleryComments` on `postThread`, `ReportDialog` with
   `what="plan"`, the `/post/<id>` share link. Feed data goes through `galleryQueries.ts`
@@ -3838,8 +3842,9 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   About, the four optional picks worded by the feed's `filters` (one is the sticker, what the
   post is for: `PlanSticker.tsx`, `notes/plan-post-stickers-plan.md`), the range shown never
   asked, "Include my selectors and packs" (only with something planned in a campaign that
-  hasn't ended, and an API that sends `has_purchases`), "Include my notes" and "Include my
-  income", all UNTICKED ON EVERY OPEN, the agree box,
+  hasn't ended, and an API that sends `has_purchases`), "Include my notes", "Include my
+  income" and "Include my current resources" (only with a balance above zero, and an API that
+  sends `has_resources`), all UNTICKED ON EVERY OPEN, the agree box,
   and on a posted plan "Update post" and "Take it down". It sends through the provider's
   `postPlan`, which saves a pending edit first (the post copies the SAVED rows); a refusal
   shows inline beside the field it names (`notes` beside its box). A campaign's note goes only
