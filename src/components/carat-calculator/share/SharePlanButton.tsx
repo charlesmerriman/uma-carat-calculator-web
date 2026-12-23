@@ -32,6 +32,9 @@ export function SharePlanButton({ plannerRows, bannerResources, pullSources, uma
 	// shows a name either, so showing it is the player's choice each time.
 	const [showName, setShowName] = useState(false)
 	const [hideSpend, setHideSpend] = useState(false)
+	// Paid carats are one tile of the picture, there only when some are spent:
+	// with none, the box would do nothing.
+	const spendsPaid = plannerRows.some((row) => row.kind === "banner" && (bannerResources[row.index]?.paidCaratsSpent ?? 0) > 0)
 
 	return (
 		<SharePictureButton
@@ -54,9 +57,11 @@ export function SharePlanButton({ plannerRows, bannerResources, pullSources, uma
 							{avatar ? "Show my name and picture" : "Show my name"} ({name})
 						</ShareOption>
 					)}
-					<ShareOption checked={hideSpend} onChange={setHideSpend}>
-						Hide paid carats
-					</ShareOption>
+					{spendsPaid && (
+						<ShareOption checked={hideSpend} onChange={setHideSpend}>
+							Hide paid carats
+						</ShareOption>
+					)}
 				</>
 			}
 			picture={(now) => (

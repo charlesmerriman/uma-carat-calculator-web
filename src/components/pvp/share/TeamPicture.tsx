@@ -110,7 +110,7 @@ export function TeamPicture({ event, members, teamName, notes, umasById, cardsBy
 						{tiles.map((tile) => (
 							<div key={tile.label} className={`min-w-0 flex-1 rounded-xl border border-edge px-4 py-3 ${fill}`}>
 								<p className="text-[13.5px] font-semibold tracking-wider text-gray-300 uppercase">{tile.label}</p>
-								<p className="font-display mt-1.5 truncate text-[1.625rem] leading-none font-bold text-gray-50">{tile.value}</p>
+								<p className="share-picture-fact font-display mt-1.5 truncate leading-none font-bold text-gray-50">{tile.value}</p>
 								{tile.detail && <p className="mt-1.5 truncate text-[13.5px] text-gray-300">{tile.detail}</p>}
 							</div>
 						))}

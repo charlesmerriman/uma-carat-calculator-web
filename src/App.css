@@ -1336,6 +1336,15 @@
 	font-size: 18px;
 }
 
+/* A course fact on the same picture, 177px wide at most. For the same reason:
+   at 26px Winning Live cut "Nakayama" and "Longchamp" short. */
+.share-picture-fact {
+	font-size: 26px;
+}
+[data-theme="winning-live"] .share-picture-fact {
+	font-size: 22px;
+}
+
 /* The Finals box on the results picture, in the metal of the title it earned
    (titleMetal, utils/runsPicture.ts): an edge and a light tint, never a solid
    block. The game's metals, so not theme colors; the light themes' are a step

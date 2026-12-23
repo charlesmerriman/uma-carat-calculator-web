@@ -173,13 +173,13 @@ describe('SharePlanButton', () => {
     vi.clearAllMocks()
   })
 
-  function renderButton() {
+  function renderButton(bannerResources = RESOURCES) {
     render(
       <MemoryRouter>
         <SharePlanButton
           plannerRows={ROWS}
           pullSources={{ tickets: true, paid: true }}
-          bannerResources={RESOURCES}
+          bannerResources={bannerResources}
           umaBannerData={[]}
           supportBannerData={[]}
           userStepUpSelectionData={[]}
@@ -213,6 +213,14 @@ describe('SharePlanButton', () => {
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
     expect(renderNodeToPng).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers to hide paid carats only on a plan that spends some', async () => {
+    renderButton([resources(20_000, 15_000, 3_000), resources(5_000, 7_500)])
+    fireEvent.click(screen.getByRole('button', { name: 'Share picture' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
+
+    expect(screen.queryByRole('checkbox', { name: 'Hide paid carats' })).not.toBeInTheDocument()
   })
 
   it('offers the name only to an account that has one, off by default', async () => {

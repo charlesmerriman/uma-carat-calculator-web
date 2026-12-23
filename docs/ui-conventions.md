@@ -914,8 +914,8 @@ the PvP catalogue; `GET /umas` and the account's oshis send the portrait as `ima
   on-the-team rings follow the frame's corner (`rounded-[10.75%]`); the old turning
   `.oshi-frame` and the gold rings are gone.
 - **Not framed:** banner, campaign and event art, and support cards outside the places
-  below. The `/post/<id>` link preview picture is drawn by the API (`gallery_preview.py`)
-  and does not use the frames.
+  below. The link preview pictures are drawn by the API, with a PNG copy of the silver frame
+  (`share_card.draw_uma`), never the rainbow: a public picture has no viewer with favorites.
 
 ### Card frames (`components/FramedCard.tsx`)
 
@@ -4503,7 +4503,7 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   on some themes. Nothing in it is under 13px but the type pill (12px), and its palest ink is
   `gray-300`. The scenario and anniversary bands become dated milestones on the rail. "Show my
   name" (off by default) also shows the account's picture, framed as the player's own favorite;
-  "Hide paid carats" drops the paid tile.
+  "Hide paid carats" drops the paid tile, and is offered only when the plan spends some.
 - **The theme reaches the picture through its tokens and its glow.** It is drawn while
   mounted in the page, so every colour is the player's theme, colorblind mode included.
   `.share-picture` (App.css) paints the theme's `--page-glow` itself, because the page's
