@@ -1537,8 +1537,9 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
 - **What changed** (`GuideChangelog`, under the band; `notes/guide-changelog-plan.md`): one closed
   row with the newest date, opening into up to ten dates. The API sends an entry per editing
   sitting (`changelog`); the page puts the entries of one local day under one date, grouped by the
-  `formatDate` string itself. Nothing at all without entries, and never on a community guide. The
-  entries aren't in the guide document: `hydrateGuide` carries them, and the mentions their lines
+  `formatDate` string itself. Nothing at all without entries, and never on a community guide. An
+  `((Uma))` here is her face and her name (`InlineNote`'s `umaNames`); everywhere else in a guide
+  it is the face alone. The entries aren't in the guide document: `hydrateGuide` carries them, and the mentions their lines
   name, over from the server's last answer.
 - **The band** (release 3 of `guide-visuals-plan.md`, 2026-10-23; ONE panel since 2026-12-15, the
   owner's call). Across the top, the style ranking (`RankingLine`), a row of steps once it has

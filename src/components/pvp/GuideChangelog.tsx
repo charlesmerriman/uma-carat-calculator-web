@@ -72,7 +72,7 @@ export function GuideChangelog({ guide }: { guide: PvpGuide }) {
 							<ul className="mt-1.5 list-disc space-y-1.5 pl-5 marker:text-gray-500 sm:mt-0">
 								{lines.map((line, index) => (
 									<li key={index}>
-										<InlineNote text={line} />
+										<InlineNote text={line} umaNames />
 									</li>
 								))}
 							</ul>

@@ -752,6 +752,31 @@ describe("PvpGuidePage changelog", () => {
 		expect(screen.queryByText("Updated the meta analysis.")).not.toBeInTheDocument()
 	})
 
+	it("names an uma beside her face, once, here and nowhere else in the guide", async () => {
+		respond(200, {
+			...GUIDE,
+			style_notes: [{ style: "front", body: "Watch ((Oguri Cap (Christmas)))." }],
+			changelog: [{ changed_at: at(9, 14), lines: ["Changed ((Oguri Cap (Christmas)))'s role on Pace.", "Removed ((Gone Uma)) from Late."] }],
+			uma_mentions: { "oguri cap (christmas)": { id: 77, name: "Oguri Cap (Christmas)", portrait: "https://example.test/oc.png", portrait_layers: null } },
+		})
+		renderPage()
+		await screen.findByText("Recommended stats")
+		fireEvent.click(row()!)
+		const [named, unknown] = within(screen.getByRole("region", { name: /^What changed/ })).getAllByRole("listitem")
+		expect(named.textContent).toBe("Changed Oguri Cap (Christmas)'s role on Pace.")
+		// The text is the name: the face is decoration, with no name of its own to read out or hover.
+		expect(within(named).queryByRole("img")).toBeNull()
+		expect(named.querySelector("[aria-label], [title]")).toBeNull()
+		expect(named.querySelector(".uma-frame img")).toHaveAttribute("src", "https://example.test/oc.png")
+		expect(named.querySelector('[data-hover-card="uma:77"]')).toHaveTextContent("Oguri Cap (Christmas)")
+		// One the guide's map lacks is her plain name.
+		expect(unknown.textContent).toBe("Removed Gone Uma from Late.")
+		expect(unknown.querySelector(".uma-frame")).toBeNull()
+		// The guide's own text keeps the face alone.
+		const face = screen.getByRole("img", { name: "Oguri Cap (Christmas)" })
+		expect(face.textContent).toBe("")
+	})
+
 	it("goes back ten dates, counting dates and not sittings", async () => {
 		// Twelve days, two sittings on each.
 		const changelog = Array.from({ length: 12 }, (_, index) => 20 - index).flatMap((day) => [
