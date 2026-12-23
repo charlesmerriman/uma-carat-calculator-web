@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
@@ -136,10 +138,21 @@ function undo() {
 	options.action.onClick()
 }
 
+/** The page's query cache, for a test that reads what a save did to it. */
+const cache = { client: null as QueryClient | null }
+function KeepCache() {
+	const client = useQueryClient()
+	useEffect(() => {
+		cache.client = client
+	}, [client])
+	return null
+}
+
 function show(event: RaceEvent = CM) {
 	return render(
 		<MemoryRouter>
 			<TestQueryProvider>
+				<KeepCache />
 				<RunsView event={event} onOpenMyTeam={() => {}} />
 			</TestQueryProvider>
 		</MemoryRouter>
@@ -616,6 +629,39 @@ describe("the finals", () => {
 			await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/gallery/my-posts"))).toBe(true))
 			await waitFor(() => expect(within(finals).queryByRole("button", OFFER)).toBeNull())
 		})
+	})
+})
+
+describe("the gallery after a save", () => {
+	const POST = ["gallery", "post", "mine0001"]
+	const stale = () => cache.client!.getQueryState(POST)?.isInvalidated
+	const galleryReads = () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/gallery/")).length
+
+	it("goes stale on a ticket's save and on its clear, and nothing off screen is fetched", async () => {
+		show()
+		const ticket = () => screen.getByRole("region", { name: "Ticket 1" })
+		await screen.findByRole("region", { name: "Ticket 1" })
+		cache.client!.setQueryData(POST, {})
+		expect(stale()).toBe(false)
+		fireEvent.click(within(ticket()).getByRole("button", { name: "Skip" }))
+		await waitFor(() => expect(stale()).toBe(true))
+
+		cache.client!.setQueryData(POST, {})
+		fireEvent.click(within(ticket()).getByRole("button", { name: "Undo" }))
+		await waitFor(() => expect(deletes()).toHaveLength(1))
+		await waitFor(() => expect(stale()).toBe(true))
+		expect(galleryReads()).toBe(0)
+	})
+
+	it("is left alone by a League of Heroes, which shows nothing there", async () => {
+		runs.list = [logged(1, [{ race: 1, winner: 0 }], { kind: "loh" })]
+		show(LOH)
+		cache.client!.setQueryData(POST, {})
+		fireEvent.click(await screen.findByRole("tab", { name: /Placement/ }))
+		fireEvent.click(screen.getByRole("button", { name: "Same three as Ticket 1" }))
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		await waitFor(() => expect(screen.queryByText(/Saving/)).toBeNull())
+		expect(stale()).toBe(false)
 	})
 })
 

@@ -45,7 +45,7 @@ import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion, type 
 import { Eye, Loader2, MessageSquare, Send, Users } from "lucide-react"
 import { GalleryPostPanel } from "./GalleryPostPanel"
 import { GalleryVote, PosterLine, SavedLink, StyleChip, UmaPortrait, YouChip } from "./GalleryBits"
-import { WinLine, WinnerTrophy } from "./GalleryWin"
+import { WinLine, WinRate, WinnerTrophy } from "./GalleryWin"
 import { splitOutfit } from "../../../utils/umaName"
 import { GalleryUmaFilter } from "./GalleryUmaFilter"
 import { GalleryCardFilter } from "./GalleryCardFilter"
@@ -689,8 +689,8 @@ function FeedSkeleton() {
  * top, each framed with her name, outfit and style (a dot and the word; no
  * colour fields, the team's call), then the poster, when, and the caption,
  * then the vote and the counts along the foot. A Finals win the poster shows is
- * a line above the poster and a trophy and edge on her cell. The same shape at every
- * width; the feed sets how many go abreast. A card's foot sits at its
+ * a line above the poster and a trophy and edge on her cell; win rates
+ * shown are a line under each style. The same shape at every width; the feed sets how many go abreast. A card's foot sits at its
  * bottom, so cards side by side end level.
  *
  * `glide`: while the feed narrows or widens beside an open post, each card
@@ -734,6 +734,7 @@ export function GalleryRow({ row, index, selected, link, glide = {} }: {
 								</span>
 								<span className="pvp-gm__outfit">{outfit}</span>
 								<StyleChip style={member.style} debuffer={member.is_debuffer === true} />
+								<WinRate rates={row.win_rates} uma={member.uma} />
 							</li>
 						)
 					})}

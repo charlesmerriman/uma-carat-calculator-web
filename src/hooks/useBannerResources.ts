@@ -38,6 +38,7 @@ import {
 	applyPullStrategy,
 	applyStepUpStrategy,
 	allocateReservedCopies,
+	getFreePulls,
 	plannedBannerTarget,
 	plannedPulls,
 	plannedSteps,
@@ -260,7 +261,7 @@ function planPullSources(
 			settings.some((row) => row.spendTickets && row.ticketLimit > 0) &&
 			(stats.uma_ticket || 0) + (stats.support_ticket || 0) + income.umaTickets + income.supportTickets > 0,
 		paid:
-			settings.some((row) => row.discountedPaidPulls || row.fullPricePaidPulls) &&
+			settings.some((row) => (row.discountedPaidPulls && row.dailyPullLimit > 0) || row.fullPricePaidPulls) &&
 			(stats.current_paid_carat || 0) + income.paidCarats > 0,
 	}
 }
@@ -430,17 +431,17 @@ export function projectBannerResources({
 		// doesn't shrink under the user while a banner is running. Inclusive
 		// calendar days, matching the sheet's DATEDIF(start, end + 1, "D").
 		const bannerStart = startDate ?? today
-		const discountDays = Math.max(0, utcDaysBetween(bannerStart, endDate) + 1)
+		const windowDays = Math.max(0, utcDaysBetween(bannerStart, endDate) + 1)
 
 		const target = plannedBannerTarget(banner)
 		const isUmaBanner = target.type === "Uma"
 		// The projection settings' switches with this row's own overrides on top
 		// (utils/rowOptions). Ignored on a step-up, which is paid-only.
 		const spendSettings = rowSpendSettings(banner, userStatsData)
-		const freePulls =
-			target.type === "Uma" || target.type === "Support"
-				? target.banner.free_pulls
-				: 0
+		// At most one a day, and at most what the row allows (daily_pulls_to_use).
+		const discountDays = Math.min(windowDays, spendSettings.dailyPullLimit)
+		// What is left of the banner's free pulls; "" only on a row with no banner.
+		const freePulls = Number(getFreePulls(banner)) || 0
 
 		// A step-up is paid-carats-only: no free pulls, no tickets, no daily
 		// discount. It runs its own strategy rather than a mode flag through
@@ -571,6 +572,8 @@ export function projectBannerResources({
 			ticketsSpent: isUmaBanner
 				? umaTickets - strategy.umaTickets
 				: supportTickets - strategy.supportTickets,
+			dailyPullDays: stepUp ? 0 : windowDays,
+			dailyPullsAllowed: !stepUp && spendSettings.discountedPaidPulls ? discountDays : 0,
 			reservedFunding: reserved.funding,
 			unpickedSelectorTickets: reservesUma
 				? unpickedUmaSelectors

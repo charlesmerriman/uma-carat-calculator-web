@@ -80,6 +80,16 @@ export interface BannerResources {
 	 * balance with it.
 	 */
 	paidCaratsSpent: number
+	/**
+	 * Days in the banner's own window, first and last included: the most daily
+	 * paid pulls anyone could make on it. 0 on a step-up, which has none.
+	 */
+	dailyPullDays: number
+	/**
+	 * How many of those days this row may use, after the paid settings and the
+	 * row's own limit. 0 when it buys no daily pull at all.
+	 */
+	dailyPullsAllowed: number
 	/** Which resources paid for this banner's reserved copies. */
 	reservedFunding: ReservedFunding
 	/**
@@ -132,6 +142,8 @@ export const EMPTY_BANNER_RESOURCES: BannerResources = Object.freeze({
 	freeCaratsSpent: 0,
 	paidCaratsSpent: 0,
 	ticketsSpent: 0,
+	dailyPullDays: 0,
+	dailyPullsAllowed: 0,
 	reservedFunding: Object.freeze({ selectors: 0, crystals: 0, unfunded: 0 }),
 	unpickedSelectorTickets: 0,
 })

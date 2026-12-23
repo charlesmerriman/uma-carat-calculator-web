@@ -308,14 +308,32 @@ figure dripped as `floor(monthly / 30)`.
   `ticketLimit`: it caps the spend AND `maxPossiblePulls`, and a number on the row
   wins over `spend_tickets_on_banners` (owner's call, 2026-10-16), so 0 holds every
   ticket back on that row and 5 spends up to 5 with the switch off. `paid_carat_use`
-  replaces both paid toggles (`none` / `discount` / `all`). A row with
+  replaces both paid toggles (`none` / `discount` / `all`). `daily_pulls_to_use` caps
+  the daily paid pulls the same way: the engine passes `min(days in the window, limit)`
+  as `discountDays`, and a number wins over the global Discounted Paid Pulls switch, but
+  not over the row's own `none`. `free_pulls_left` lowers the banner's free pulls to what
+  the player still has, through `getFreePulls` (`min(left, the banner's own)`), which both
+  the engine and `bannerRowFigures` read. For both, null is "all" and 0 is "none". **Neither
+  ever recounts itself.** "Update to today" on a live banner sets both to what is left at
+  the moment it is pressed, today's counted as used (`utils/freePulls.ts`: 20 or more free
+  pulls come 10 a day, fewer come 1 a day; the first batch with the banner, the rest at
+  each 15:00 UTC reset). It leaves the daily number alone on a row that uses no daily paid
+  pulls, since a number there would switch them on, and never raises a limit the player
+  typed. A row with
   `excluded_from_projection` still gets its result computed (it shows what it would
   cost), but the walk `continue`s before banking its spend, so later rows see the
   balances as if it were not planned. `pulls_already_made` never reaches the spend:
   it only moves the 200-pull counter, through `pityExchanges(pulls, priorPulls)`, so
   the odds strip, the two-card pot and `getPullCountStatus` all count the banner's
   whole counter. An exchange earned before the plan is still pending and counts (350
-  made, 250 to go is three exchanges); someone who has used one leaves out its 200. The "Set pulls" shortcuts (`pullsToNextExchange`, `pullsForChance`)
+  made, 250 to go is three exchanges); someone who has used one leaves out its 200. The
+  field reads "Pulled so far", and changing it moves `number_of_pulls` the other way in the
+  same update, so made + planned stands: 350 + 250 becomes 380 + 220 (`withPulledSoFar`).
+  The total is held from when the player enters the field, because a half-typed 3800 leaves
+  0 planned and nothing to work it out from. Past the total, planned is 0 and the total
+  grows. Changing # Pulls moves nothing else, and switching the row to another banner sets
+  the made pulls back to 0 with # Pulls as typed. A row left out of the projection follows
+  the same rule; a step-up has no such field. The "Set pulls" shortcuts (`pullsToNextExchange`, `pullsForChance`)
   are built from the same odds the strip shows, so they cannot disagree with it.
 - **Monthly shop tickets have a default and a cap, and they are two constants.**
   `monthly_shop_*_tickets` (4) is what an untouched account is assumed to buy;

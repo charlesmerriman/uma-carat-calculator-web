@@ -6,11 +6,11 @@ import type { CountChip, CountChipSet } from "../../utils/countChips"
 /**
  * The pad is sized by its CONTENT, not to a fixed width — `width: max-content`
  * capped at the viewport. The row runs from two chips (the copies field's
- * "−1 +1") to five (an uma's "−100 −10 +10 +100 | Next pity"), and a fixed
+ * "−1 +1") to six (an uma's "−100 −10 +10 +100 | Last pity, Next pity"), and a fixed
  * width that fits the widest would leave the narrowest padded out with dead
  * space.
  *
- * The cap is what keeps it honest on a phone: below ~330px of viewport the row
+ * The cap is what keeps it honest on a phone: below ~360px of viewport the row
  * wraps to two rather than running off the edge, which is why the chip row is
  * `flex-wrap`. Costs nothing on the layout either way — the pad is portal'd, so
  * it never competes with the banner table's width budget.
@@ -250,7 +250,8 @@ export const CountStepper = ({
 	const renderChip = (chip: CountChip) => {
 		// One rule for both rows: a button that cannot change the value is spent.
 		// "Max" disables on a row already at its ceiling, "Clear" and the negative
-		// deltas on a row at zero, and "Next pity" never — it always advances.
+		// deltas on a row at zero, "Last pity" on a row with no lower exchange,
+		// and "Next pity" never — it always advances.
 		const disabled = chip.next(value) === value
 		return (
 			<button

@@ -1,17 +1,18 @@
 /**
- * A Finals win on a gallery post (notes/gallery-winner-plan.md): the trophy
- * beside the winner's name, the one line that names the group, and the button
- * that shows the win or hides it. The thin edge round her tile is
- * `data-won` in pvp.css. The other two umas are never dimmed.
+ * A player's results on their gallery post (notes/gallery-winner-plan.md). A
+ * Finals win: the trophy beside the winner's name and the one line that names
+ * the group; the thin edge round her tile is `data-won` in pvp.css, and the
+ * other two umas are never dimmed. Win rates: "Won 12 of 20" under each uma.
+ * And the button that shows either of them or hides it.
  */
 
 import type { ReactNode } from "react"
-import { Trophy } from "lucide-react"
+import { ChartColumn, Trophy } from "lucide-react"
 import { toast } from "sonner"
 import { ACTION_BUTTON } from "./galleryStyles"
-import { failureText, useShowWin } from "../../../services/galleryQueries"
-import { winPlace } from "../../../utils/galleryWin"
-import type { GalleryWin } from "../../../types/gallery"
+import { failureText, useShowResults } from "../../../services/galleryQueries"
+import { winPlace, winRateText } from "../../../utils/galleryWin"
+import type { GalleryWin, GalleryWinRates, ShownResults } from "../../../types/gallery"
 
 /**
  * Beside the name of the uma who won. Named for a screen reader: the edge round
@@ -28,33 +29,44 @@ export function WinLine({ win }: { win: GalleryWin | null | undefined }) {
 	return <p className="text-sm font-semibold text-brand">Won {winPlace(win.group)}</p>
 }
 
+/** "Won 12 of 20" under an uma, on a card and on the open post; nothing without rates on show. */
+export function WinRate({ rates, uma }: { rates: GalleryWinRates | null | undefined; uma: number }) {
+	const text = winRateText(rates, uma)
+	return text && <span className="whitespace-nowrap text-xs tabular-nums text-gray-300">{text}</span>
+}
+
+const RESULT_ICONS = { show_win: Trophy, show_win_rates: ChartColumn }
+
 /**
- * Show the player's Finals win on their own post, or take it off. A refusal is
- * the server's own sentence. `saving`: the Finals are still on their way to it.
+ * Show one of the player's results on their own post, or take it off; the
+ * other stays as it is. A refusal is the server's own sentence. `saving`: a
+ * run is still on its way to it.
  */
-export function WinButton({ publicId, show, saving = false, className = ACTION_BUTTON, onDone, children }: {
+export function ShowResultButton({ publicId, result, show, saving = false, className = ACTION_BUTTON, onDone, children }: {
 	publicId: string
+	result: keyof ShownResults
 	show: boolean
 	saving?: boolean
 	className?: string
 	onDone?: () => void
 	children: ReactNode
 }) {
-	const showWin = useShowWin()
+	const showResults = useShowResults()
+	const Icon = RESULT_ICONS[result]
 	return (
 		<button
 			type="button"
-			disabled={saving || showWin.isPending}
+			disabled={saving || showResults.isPending}
 			// The promise, not mutate's callbacks: those are dropped when the button
 			// leaves the page, which is what a win now on show does to it in CM Runs.
 			onClick={() =>
-				void showWin
-					.mutateAsync({ publicId, show })
+				void showResults
+					.mutateAsync({ publicId, shown: { [result]: show } })
 					.then(onDone, (error) => toast.error(failureText(error, "That didn't save. Try again in a moment.")))
 			}
 			className={className}
 		>
-			<Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
+			<Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
 			{children}
 		</button>
 	)

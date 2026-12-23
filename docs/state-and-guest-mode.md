@@ -99,7 +99,7 @@ overlap, the next save sends all four.
   row from checked fields, so it keeps the two ids only when they are real ids and the
   target only when `isTargetCopies` accepts it, and a row stored before they existed
   still loads. The row options (`tickets_to_use`, `paid_carat_use`, `pulls_already_made`,
-  `excluded_from_projection`) work the same way. **A new row field must be added to both
+  `free_pulls_left`, `daily_pulls_to_use`, `excluded_from_projection`) work the same way. **A new row field must be added to both
   `readBanner` and `guestPlanToState`**, or a guest loses it on reload.
 
 ---

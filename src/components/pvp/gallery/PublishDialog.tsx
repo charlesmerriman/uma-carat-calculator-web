@@ -19,7 +19,8 @@
  * After a Champions Meeting's Finals, a third box shows the player's win on the
  * post, when the team posted is the one that won it (utils/galleryWin.ts). It
  * starts ticked only when their post for the event already shows a win, since
- * CM Runs are private until the player says otherwise.
+ * CM Runs are private until the player says otherwise. A box of its own does the
+ * same for win rates, from the first race logged with the team posted.
  *
  * A refusal (a blocked word in the caption, say) shows inside the dialog,
  * next to what caused it: toasts sit below a modal dialog (GalleryModal).
@@ -38,7 +39,7 @@ import { FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { pvpTeamPublish, refusal } from "../../../services/galleryFetchCalls"
 import { rememberPublished, useGalleryPost, useMyTeamPost } from "../../../services/galleryQueries"
 import { useFinalsWin } from "../../../hooks/useFinalsWin"
-import { shownWin, winPlace } from "../../../utils/galleryWin"
+import { offersWinRates, shownWin, winPlace } from "../../../utils/galleryWin"
 import { sameUmasAndStyles } from "../../../utils/pvpRuns"
 import { refForRaceEvent } from "../../../utils/pvpEvent"
 import { splitOutfit } from "../../../utils/umaName"
@@ -69,7 +70,7 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 	const { displayName, replacing, onClose, event } = props
 	const existing = useGalleryPost(ownPost)
 	const ref = refForRaceEvent(event)
-	// The event's post whichever team it came from, for the win it may show. If
+	// The event's post whichever team it came from, for the results it may show. If
 	// your posts don't load, this team's own post still says (below).
 	const standing = useMyTeamPost(ref, displayName !== "" && ref.kind === "cm")
 	// A disabled query also reads as pending, hence the ownPost check. A post
@@ -118,6 +119,9 @@ function PublishForm({ teamId, event, members, umasById, displayName, replacing,
 	const win = logged && sameUmasAndStyles(members, logged.lineup) ? logged : null
 	const [winTick, setWinTick] = useState<boolean | null>(null)
 	const showWin = win !== null && (winTick ?? Boolean(standing?.win))
+	const ratesOffered = offersWinRates(members, finals.runs, standing)
+	const [ratesTick, setRatesTick] = useState<boolean | null>(null)
+	const showRates = ratesOffered && (ratesTick ?? Boolean(standing?.win_rates))
 	const [sending, setSending] = useState(false)
 	const [error, setError] = useState<{ text: string; field: string | null } | null>(null)
 	const errorId = useId()
@@ -131,7 +135,7 @@ function PublishForm({ teamId, event, members, umasById, displayName, replacing,
 		setSending(true)
 		setError(null)
 		try {
-			const response = await pvpTeamPublish(teamId, caption.trim(), strategy.trim(), showWin)
+			const response = await pvpTeamPublish(teamId, caption.trim(), strategy.trim(), { show_win: showWin, show_win_rates: showRates })
 			if (response.ok) {
 				const post = (await response.json()) as GalleryPost
 				rememberPublished(queryClient, post)
@@ -207,6 +211,17 @@ function PublishForm({ teamId, event, members, umasById, displayName, replacing,
 						className="mt-0.5 accent-brand"
 					/>
 					Show that {splitOutfit(umasById.get(win.uma)?.name ?? "Unknown uma").base} won {winPlace(win.group)}
+				</label>
+			)}
+			{ratesOffered && (
+				<label className="flex cursor-pointer items-start gap-2 text-gray-100">
+					<input
+						type="checkbox"
+						checked={showRates}
+						onChange={(change) => setRatesTick(change.target.checked)}
+						className="mt-0.5 accent-brand"
+					/>
+					Show win rates
 				</label>
 			)}
 			<label className="flex cursor-pointer items-start gap-2 text-gray-100">
