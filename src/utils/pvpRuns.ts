@@ -59,7 +59,7 @@ import { parseApiDate } from "./dateFormat"
 import { refForRaceEvent } from "./pvpEvent"
 import type { CalculationConstants, RaceEvent } from "../types"
 import type { PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../types/pvpRun"
-import type { PvpTeamMember } from "../types/pvpTeam"
+import type { MemberStyle, PvpTeamMember } from "../types/pvpTeam"
 
 export const CM_RUN_DAYS = 4
 export const CM_RUN_TICKETS = 4
@@ -748,6 +748,29 @@ export function runsOf(runs: PvpRun[], filter: { round?: number; day?: number })
 export function bestTicketWins(runs: PvpRun[], round?: number): number | null {
 	const raced = runsOf(runs, { round }).filter((run) => run.races.length > 0)
 	return raced.length ? Math.max(...raced.map((run) => tallyRun(run).wins)) : null
+}
+
+/** "4 of 5", a round's best ticket in words, or an en dash when nothing was raced. No round: the whole event. */
+export function bestText(runs: PvpRun[], round?: number): string {
+	const best = bestTicketWins(runs, round)
+	return best === null ? "–" : `${best} of ${RUN_RACES}`
+}
+
+/**
+ * The style each uma (each veteran) ran, keyed `uma:veteran` like the tallies.
+ * A tally isn't tied to a style, so one who changed hers shows the last one.
+ */
+export function runStyles(runs: Array<Pick<PvpRun, "runners">>): Map<string, MemberStyle> {
+	const styles = new Map<string, MemberStyle>()
+	for (const run of runs) {
+		for (const runner of run.runners) styles.set(`${runner.uma}:${runner.trained_uma ?? ""}`, runner.style)
+	}
+	return styles
+}
+
+/** "Average place 2.4 · top 3 in 9 of 10". */
+export function placesText({ total, placed, top3 }: Pick<PlaceTally, "total" | "placed" | "top3">): string {
+	return `Average place ${(total / placed).toFixed(1)} · top 3 in ${top3} of ${placed}`
 }
 
 // ── History (the Collection's CM history tab) ───────────────────────────

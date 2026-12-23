@@ -4376,9 +4376,10 @@ and a skill with no game id (so no page) shows in the palette. A new page goes i
 Outside `/app` the banners come through `readCalculatorCatalogue`, the navbar's prefetch,
 so going on to the calculator costs no second request.
 
-## Share picture (`carat-calculator/share/`, `pvp/share/`, `selectors/share/`)
+## Share picture (`carat-calculator/share/`, `pvp/share/`, `team-trials/share/`, `selectors/share/`)
 
-"Share picture" turns the pull plan, or a PvP team on My team, into a PNG: Copy, Share
+"Share picture" turns the pull plan, a PvP team on My team, a Team Trials lineup, the Selectors
+page or a CM's results into a PNG: Copy, Share
 (the device's share sheet) and Download, each offered only where the browser can do it.
 Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
 
@@ -4434,6 +4435,21 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   (`selectorsPictureLayout.ts`): change a tile's size and its figures there change too. A note's
   height is estimated from its letters and its own line breaks.
 
+- **The fifth is a Champions Meeting's results** (`pvp/share/ShareRunsButton.tsx`,
+  `RunsPicture.tsx`, 2026-12-23), at the right end of CM Runs' tabs row from the first race
+  logged. A CM only: a League of Heroes is scored by points, which it doesn't draw yet. The win
+  rate and the Finals lead, then a card per uma, then every ticket at once, which the page shows a
+  day at a time. Its figures are `runsFigures` (`utils/runsPicture.ts`), built from
+  `utils/pvpRuns.ts` at the page's own scope, and the words both print (`bestText`, `placesText`,
+  `runStyles`) live there, so the two can't disagree. A part with nothing in it is left out: no
+  Finals block until it has a race or a placement, no round until one of its tickets is raced or
+  skipped, and with only the Finals logged that block is the whole picture. "Show my name" and
+  "Show my veterans" are both off; a tally is per uma AND veteran, so hidden veterans are cleared
+  before counting, or two of one uma would print as an unexplained pair. It never mounts the page's
+  `Summary` or `Pip`: they follow the viewport, and a phone's picture is the desktop's, pixel for
+  pixel. `optionsKey` holds the runs themselves (`runsKey`), so a save landing while the panel is
+  open redraws it.
+
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads
   there: the totals as headline tiles (pulls, free and paid carats spent, and the
@@ -4451,7 +4467,7 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   glow layer is fixed to the viewport and never reaches an off-screen node; Dark, which has
   no glow, gets a soft bloom of its own accent. `.share-picture-track` is the racecourse
   in the corner: its straight runs between the wordmark and the tiles, so re-check it
-  when a header moves. All four pictures (plan, team, Team Trials lineup, selectors) wear the
+  when a header moves. All five pictures (plan, team, Team Trials lineup, selectors, CM results) wear the
   pair.
 - **Its numbers come from `utils/bannerRowFigures.ts`**, the same helper `BannerRow` reads
   (the "Passed" gate, the carats floored to tens, the stat boxes), and its art from
