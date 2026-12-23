@@ -55,6 +55,10 @@ const session = vi.hoisted(() => ({ signedIn: true }))
 const veterans = vi.hoisted(() => ({ list: [] as unknown[], viewer: 1 }))
 // The event's logged runs, as GET /pvp-runs answers.
 const runs = vi.hoisted(() => ({ list: [] as unknown[] }))
+// The player's gallery posts, and what a PATCH on one answers.
+const myPosts = vi.hoisted(() => ({ list: [] as unknown[], patched: {} as unknown }))
+// Set: every save waits on it.
+const finalsSave = vi.hoisted(() => ({ hold: null as Promise<Response> | null }))
 const teams = vi.hoisted(() => ({ list: [] as PvpTeam[] }))
 const toastError = vi.hoisted(() => vi.fn())
 const toastSuccess = vi.hoisted(() => vi.fn())
@@ -147,8 +151,12 @@ beforeEach(() => {
 	teams.list = [TEAM]
 	veterans.list = []
 	runs.list = []
+	myPosts.list = []
+	finalsSave.hold = null
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
-		if (init?.method && init.method !== "GET") return Promise.resolve(new Response("{}", { status: 200 }))
+		if (init?.method === "PATCH") return Promise.resolve(new Response(JSON.stringify(myPosts.patched), { status: 200 }))
+		if (init?.method && init.method !== "GET") return finalsSave.hold ?? Promise.resolve(new Response("{}", { status: 200 }))
+		if (String(url).endsWith("/gallery/my-posts")) return Promise.resolve(new Response(JSON.stringify(myPosts.list), { status: 200 }))
 		if (/\/trained-umas\/\d+$/.test(String(url))) return Promise.resolve(new Response(JSON.stringify({ id: 0, game_data: { viewer_id: veterans.viewer } }), { status: 200 }))
 		const body = JSON.stringify(String(url).includes("/trained-umas") ? veterans.list : String(url).includes("/pvp-runs") ? runs.list : [])
 		return Promise.resolve(new Response(body, { status: 200 }))
@@ -555,6 +563,59 @@ describe("the finals", () => {
 		const finals = screen.getByRole("region", { name: "Finals" })
 		expect(within(finals).getByRole("button", { name: "Use Team 1" })).toBeTruthy()
 		expect(within(finals).getByRole("button", { name: "Use Plan B" })).toBeTruthy()
+	})
+
+	describe("the win on your gallery post", () => {
+		// Over and confirmed, so its Finals have been run.
+		const OVER = { ...CM, start_date: "2020-03-06T00:00:00Z", end_date: "2020-03-12T00:00:00Z", is_predicted: false } as RaceEvent
+		const post = (extra: object = {}) => ({
+			public_id: "mine0001", kind: "pvp_team", win: null, event: { kind: "cm", id: 10, label: "Aquarius Cup" },
+			umas: TEAM.members.map(({ uma, style }) => ({ uma, style })), team: TEAM.members, ...extra,
+		})
+		const OFFER = { name: "Show the win on your post" }
+		const patches = () => fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "PATCH")
+		const openFinals = async () => {
+			show(OVER)
+			fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+			return screen.getByRole("region", { name: "Finals" })
+		}
+		const lineup = () => logged(1, [], { stage: "final", day: null, ticket: null })
+
+		it("is offered once the winner's save is in, and goes when it is taken", async () => {
+			runs.list = [lineup()]
+			myPosts.list = [post()]
+			myPosts.patched = post({ win: { group: null } })
+			let saved: (response: Response) => void = () => {}
+			finalsSave.hold = new Promise((resolve) => (saved = resolve))
+			const finals = await openFinals()
+			expect(within(finals).queryByRole("button", OFFER)).toBeNull()
+
+			fireEvent.click(within(finals).getByRole("button", { name: "The Finals race: Maruzensky won" }))
+			const offer = await within(finals).findByRole("button", OFFER)
+			// The server reads the win from the save, so it waits for it.
+			expect(offer).toBeDisabled()
+			saved(new Response("{}", { status: 200 }))
+			await waitFor(() => expect(offer).toBeEnabled())
+			// The save may have moved a win on show: the posts are read again.
+			const reads = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/gallery/my-posts")).length
+			await waitFor(() => expect(reads()).toBe(2))
+
+			myPosts.list = [myPosts.patched]
+			fireEvent.click(offer)
+			await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Your post shows the win."))
+			const [url, init] = patches()[0] as [string, RequestInit]
+			expect(url).toMatch(/\/gallery\/posts\/mine0001$/)
+			expect(JSON.parse(String(init.body))).toEqual({ show_win: true })
+			await waitFor(() => expect(within(finals).queryByRole("button", OFFER)).toBeNull())
+		})
+
+		it("is not offered for a post of another team, or without one", async () => {
+			runs.list = [{ ...lineup(), races: [{ race: 1, winner: 1 }] }]
+			myPosts.list = [post({ team: TEAM.members.slice(0, 2) }), post({ event: { kind: "cm", id: 11, label: "Other" } })]
+			const finals = await openFinals()
+			await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/gallery/my-posts"))).toBe(true))
+			await waitFor(() => expect(within(finals).queryByRole("button", OFFER)).toBeNull())
+		})
 	})
 })
 

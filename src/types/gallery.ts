@@ -101,12 +101,29 @@ export interface GalleryRowBase {
 	poster: GalleryPoster
 }
 
+/**
+ * A Champions Meeting Finals win the author chose to show. `group` is null
+ * when they didn't log one. Who won is `won` on her entry in `umas` and `team`.
+ */
+export interface GalleryWin {
+	group: "A" | "B" | null
+}
+
 /** One TEAM post in a feed: a compact row. */
 export interface GalleryRow extends GalleryRowBase {
 	kind?: "pvp_team"
-	/** `is_debuffer` is sent only for a debuffer. */
-	umas: Array<{ uma: number; style: MemberStyle; is_debuffer?: boolean }>
+	/** `is_debuffer` is sent only for a debuffer, `won` only for the uma who won the Finals. */
+	umas: Array<{ uma: number; style: MemberStyle; is_debuffer?: boolean; won?: boolean }>
+	/** The win on show, or null. Absent from an API older than wins, and then nothing offers one. */
+	win?: GalleryWin | null
 }
+
+/**
+ * One of a posted team's umas: a team member, and `won` on the Finals winner.
+ * `won` belongs to the post: take it off with teamMemberOf (utils/galleryWin.ts)
+ * before a member goes into anyone's own team.
+ */
+export type GalleryTeamMember = PvpTeamMember & { won?: boolean }
 
 /** One post in full, for the post panel. */
 export interface GalleryPost extends GalleryRow {
@@ -116,7 +133,7 @@ export interface GalleryPost extends GalleryRow {
 	 * gallery payload may carry.
 	 */
 	strategy: string
-	team: PvpTeamMember[]
+	team: GalleryTeamMember[]
 	/** `label` is the event's name. */
 	event: { kind: PvpEventKind; id: number; label: string }
 	/** Hidden by moderation. Only ever true for the author's own post. */

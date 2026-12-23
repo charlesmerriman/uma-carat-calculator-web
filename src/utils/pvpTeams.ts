@@ -50,7 +50,7 @@ function defaultStyleFor(uma: Pick<CatalogueUma, "running_style">): MemberStyle 
 	}
 }
 
-export function memberAt(members: PvpTeamMember[], position: number): PvpTeamMember | undefined {
+export function memberAt<T extends PvpTeamMember>(members: T[], position: number): T | undefined {
 	return members.find((member) => member.position === position)
 }
 
