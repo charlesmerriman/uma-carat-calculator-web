@@ -21,9 +21,14 @@ import type { PortraitLayers } from "../../../types/portraitLayers"
  *
  * A poster, not a copy of the sheet. Someone scrolling past it in Discord sees
  * it at half size or less, so it leads with what reads at that size: the
- * plan's totals as big figures, then each banner as a card with its art a
- * size up and its pull count as the biggest number on the card. The sheet's
- * four stat boxes stay, smaller, for the players who read them.
+ * plan's totals as big figures, then each banner as a card with its art, its
+ * name and its pull count large, the count the biggest thing on the card. Of
+ * the sheet's four stat boxes a card keeps two, Carats and Max Pulls (Max
+ * Steps on a step-up). It had all four until 2026-12-23: at that size nobody
+ * could read them, and they took the room the art and the name needed (owner).
+ *
+ * Nothing in it is under 13px but the type pill (12px), and its palest ink is
+ * gray-300: shrunk in a feed, anything smaller or paler is gone.
  *
  * The banners hang off a dated rail, so the picture reads as the schedule it
  * is, and the sheet's scenario and anniversary bands become dated milestones
@@ -59,7 +64,7 @@ export function PlanPicture({
 	plannerRows: PlannerRow[]
 	/** Positional against the plan's rows: read by each row's ORIGINAL index. */
 	bannerResources: BannerResources[]
-	/** The projection's own answer, so the picture's first box reads as the sheet's does. */
+	/** The projection's own answer. No box here prints it; bannerRowFigures, which the picture shares with the sheet, needs it. */
 	pullSources: PullSources
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
@@ -71,7 +76,7 @@ export function PlanPicture({
 	ownerPicture: string | null
 	/** The same picture's layered art (FramedUma `layers`). */
 	ownerPictureLayers?: PortraitLayers | null
-	/** Blanks the paid carat figures, for players who'd rather not show spend. */
+	/** Leaves out the paid carats tile, for players who'd rather not show spend. */
 	hideSpend: boolean
 	now: Date
 }) {
@@ -124,7 +129,7 @@ export function PlanPicture({
 							<PictureHeadline>
 								{ownerName ? `${ownerName}'s pull plan` : "My pull plan"}
 							</PictureHeadline>
-							<p className="mt-2 text-[15px] text-gray-300">
+							<p className="mt-2 text-[16.5px] text-gray-300">
 								{banners.length} {banners.length === 1 ? "banner" : "banners"}
 								{firstStart && lastEnd && `, ${formatDate(firstStart)} to ${formatDate(lastEnd)}`}
 							</p>
@@ -153,8 +158,10 @@ export function PlanPicture({
 			{/* The rail: a date column, the line with a node per entry, and the
 			    entries; for a long plan, two such columns side by side, read
 			    left first. Each column's line is one absolute stroke through its
-			    node column, from the first node to the last. */}
-			<div className={`relative px-10 ${layout === "columns" ? "grid grid-cols-2 gap-x-10" : ""}`}>
+			    node column, from the first node to the last, so a column is only as
+			    tall as its own rows (items-start): stretched to its neighbour's
+			    height, the shorter one's line ran on past its last banner. */}
+			<div className={`relative px-10 ${layout === "columns" ? "grid grid-cols-2 items-start gap-x-10" : ""}`}>
 				{(layout === "columns" ? splitColumns(plannerRows) : [plannerRows]).map((rows, column) => (
 					<div key={column} className="relative flex flex-col gap-2.5">
 						<div className="absolute top-11 bottom-11 left-[120px] w-0.5 -translate-x-1/2 bg-brand/25" />
@@ -170,7 +177,6 @@ export function PlanPicture({
 									umaBannerData={umaBannerData}
 									supportBannerData={supportBannerData}
 									userStepUpSelectionData={userStepUpSelectionData}
-									hideSpend={hideSpend}
 									now={now}
 								/>
 							)
@@ -203,9 +209,9 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
 	const style = tone ? TILE_TONES[tone] : { box: "border-edge bg-(--card-fill)", value: "text-gray-50" }
 	return (
 		<div className={`min-w-0 flex-1 rounded-xl border px-4 py-3 ${style.box}`}>
-			<p className="text-[11px] font-semibold tracking-wider text-gray-400 uppercase">{label}</p>
+			<p className="text-[13px] font-semibold tracking-wider text-gray-300 uppercase">{label}</p>
 			<p className={`font-display mt-1.5 text-[1.75rem] leading-none font-bold tabular-nums ${style.value}`}>{value}</p>
-			{note && <p className="mt-1.5 text-xs text-gray-400">{note}</p>}
+			{note && <p className="mt-1.5 text-[13.5px] text-gray-300">{note}</p>}
 		</div>
 	)
 }
@@ -217,13 +223,13 @@ function Milestone({ marker }: { marker: PlannerMarker }) {
 	const scenario = marker.kind === "scenario"
 	return (
 		<div className={`${RAIL_ROW} py-1`}>
-			<span className="pr-1 text-right text-xs text-gray-400 tabular-nums">{formatDate(marker.startDate)}</span>
+			<span className="pr-1 text-right text-[13.5px] text-gray-300 tabular-nums">{formatDate(marker.startDate)}</span>
 			<RailNode>
 				<span className="h-2.5 w-2.5 rotate-45 bg-brand" />
 			</RailNode>
 			<div className="flex min-w-0 items-center gap-3">
 				<span
-					className={`flex shrink-0 items-center gap-1.5 text-[15px] tracking-wide ${
+					className={`flex shrink-0 items-center gap-1.5 text-[16.5px] tracking-wide ${
 						scenario ? "font-semibold text-brand" : "font-medium text-gray-200"
 					}`}
 				>
@@ -250,14 +256,16 @@ const METER_FILL: Record<PullCountStatus, string> = {
 	over: "bg-pull-neutral-border",
 }
 
-function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, supportBannerData, userStepUpSelectionData, hideSpend, now }: {
+/** The small name over each of a card's two figures. */
+const STAT_LABEL = "text-[13.5px] font-normal text-gray-300"
+
+function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, supportBannerData, userStepUpSelectionData, now }: {
 	plannerRow: Extract<PlannerRow, { kind: "banner" }>
 	resources: BannerResources
 	pullSources: PullSources
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	userStepUpSelectionData: UserStepUpSelection[]
-	hideSpend: boolean
 	now: Date
 }) {
 	const banner = plannerRow.banner
@@ -267,14 +275,9 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 	const figures = bannerRowFigures(banner, resources, pullSources, isStepUp, now)
 	const timeline = plannedBannerTimeline(banner)
 	const excluded = isExcludedFromProjection(banner)
-	// The 2x2 grid reads Carat Est. over Paid Carat Est., the pull split over
-	// the most pulls (the team, 2026-10-29): the sheet's first two swap places.
-	// The sheet itself keeps its order.
-	const [split, carats, paid, most] = figures.stats
-	// The paid figure stays in place, blanked and greyed, so the grid keeps its shape.
-	const stats = [carats, split, paid, most].map((stat) =>
-		hideSpend && stat.label === "Paid Carat Est." ? { ...stat, value: "–", valueClass: "text-gray-400" } : stat
-	)
+	// The sheet's last box, whole: its label is what turns to "Max Steps" on a
+	// step-up row, and that is decided in one place (bannerRowFigures).
+	const most = figures.stats[3]
 
 	// number_of_pulls carries STEPS on a step-up row (step-up.md).
 	const count = banner.number_of_pulls
@@ -287,9 +290,9 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 	const scale = Math.max(count, ceiling, 1)
 	const showMeter = !figures.bannerHasEnded && !excluded && count > 0
 	const caption: ReactNode = figures.bannerHasEnded ? (
-		<span className="text-gray-400">Ended</span>
+		<span className="text-gray-300">Ended</span>
 	) : excluded ? (
-		<span className="text-gray-400">Not counted</span>
+		<span className="text-gray-300">Not counted</span>
 	) : figures.countStatus === "over" ? (
 		<span className="text-pull-over">Over budget</span>
 	) : figures.countStatus === "ok" ? (
@@ -301,11 +304,11 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 			<div className="pr-1 text-right leading-tight tabular-nums">
 				{timeline ? (
 					<>
-						<p className="text-sm font-semibold text-gray-100">{formatDate(timeline.start_date)}</p>
-						<p className="mt-0.5 text-xs text-gray-400">to {formatDate(timeline.end_date)}</p>
+						<p className="text-[15.5px] font-semibold text-gray-100">{formatDate(timeline.start_date)}</p>
+						<p className="mt-0.5 text-[13.5px] text-gray-300">to {formatDate(timeline.end_date)}</p>
 					</>
 				) : (
-					<p className="text-xs text-gray-400">–</p>
+					<p className="text-[13.5px] text-gray-300">–</p>
 				)}
 			</div>
 			<RailNode>
@@ -313,12 +316,12 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 			</RailNode>
 
 			<div
-				className={`flex min-h-[5.5rem] items-center gap-4 rounded-xl border border-edge bg-(--card-fill) py-1.5 pr-4 pl-3 shadow-(--card-shadow) ${
+				className={`flex min-h-26.5 items-center gap-4 rounded-xl border border-edge bg-(--card-fill) py-1.5 pr-4 pl-3 shadow-(--card-shadow) ${
 					excluded ? "opacity-60" : ""
 				}`}
 			>
-				{/* py-1.5 and 152px: the art fills the row (BannerArt `large`). */}
-				<div className="relative flex w-38 shrink-0 items-center justify-center gap-1.5">
+				{/* 106px tall with py-1.5, and 172px wide: the art fills the row (BannerArt `large`). */}
+				<div className="relative flex w-43 shrink-0 items-center justify-center gap-1.5">
 					<BannerArt
 						target={target}
 						userStepUpSelectionData={userStepUpSelectionData}
@@ -330,34 +333,40 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 
 				<div className="min-w-0 flex-1">
 					<BannerTypeChip type={bannerType} />
-					<p className="mt-1.5 line-clamp-3 text-[15px] leading-snug font-semibold text-gray-50">
+					{/* Four lines: the longest two-uma name takes three, or four in a wide system font. */}
+					<p className="mt-1.5 line-clamp-4 text-[19px] leading-snug font-semibold text-gray-50">
 						{target.type === "Empty" ? "–" : target.banner.name}
 					</p>
 				</div>
 
-				<dl className="grid w-[200px] shrink-0 grid-cols-2 gap-x-3 gap-y-1.5">
-					{stats.map((stat) => (
-						<div key={stat.label} className="min-w-0">
-							<dt className="truncate text-[10.5px] leading-tight text-gray-400">{stat.label}</dt>
-							<dd className={`text-sm leading-tight font-semibold tabular-nums ${stat.valueClass ?? "text-gray-100"}`}>{stat.value}</dd>
-						</div>
-					))}
+				{/* Carats are plain ink and red below zero, the summary tile's own red.
+				    Never the theme's accent (they were): it is green on some themes,
+				    where a shortfall read as good news. */}
+				<dl className="flex w-[104px] shrink-0 flex-col gap-2 text-[19px] leading-tight font-semibold text-gray-50 tabular-nums">
+					<div>
+						<dt className={STAT_LABEL}>Carats</dt>
+						<dd className={figures.displayFreeCarats < 0 ? "text-pull-over" : undefined}>{figures.displayFreeCarats.toLocaleString()}</dd>
+					</div>
+					<div>
+						<dt className={STAT_LABEL}>{most.label}</dt>
+						<dd>{most.value}</dd>
+					</div>
 				</dl>
 
-				<div className="w-[96px] shrink-0 text-center">
-					<p className={`font-display text-[1.75rem] leading-none font-bold tabular-nums ${COUNT_TEXT[figures.countStatus]}`}>
+				<div className="w-[112px] shrink-0 text-center">
+					<p className={`font-display ${count < 1000 ? "text-[2.75rem]" : "text-[2.25rem]"} leading-none font-bold tabular-nums ${COUNT_TEXT[figures.countStatus]}`}>
 						{count.toLocaleString()}
 					</p>
-					<p className="mt-0.5 text-xs text-gray-400">{unit}</p>
+					<p className="mt-0.5 text-[15px] text-gray-300">{unit}</p>
 					{showMeter && (
 						<div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-gray-700">
 							<div className={METER_FILL[figures.countStatus]} style={{ width: `${(Math.min(count, ceiling) / scale) * 100}%` }} />
 							{count > ceiling && <div className="bg-pull-over-border" style={{ width: `${((count - ceiling) / scale) * 100}%` }} />}
 						</div>
 					)}
-					{caption && <p className="mt-1 text-[11px] leading-tight font-medium">{caption}</p>}
+					{caption && <p className="mt-1 text-[14px] leading-tight font-semibold">{caption}</p>}
 					{banner.reserved_copies > 0 && (
-						<p className={`mt-0.5 text-[11px] leading-tight ${figures.reservedStatus === "over" ? "text-pull-over" : "text-gray-300"}`}>
+						<p className={`mt-0.5 text-[13.5px] leading-tight ${figures.reservedStatus === "over" ? "text-pull-over" : "text-gray-300"}`}>
 							+{banner.reserved_copies} reserved
 						</p>
 					)}
