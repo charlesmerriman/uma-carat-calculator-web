@@ -72,6 +72,7 @@ import { reviewAsked } from "../../services/umadumpWatch/watchStatus"
 import { watchSnapshot } from "../../services/umadumpWatch/watchStore"
 import { replayContext, replayDay } from "../../utils/replayTickets"
 import { SaveStatus } from "./SaveStatus"
+import { ShareRunsButton } from "./share/ShareRunsButton"
 import { DebufferMark } from "./DebufferMark"
 import { STYLE_LABELS, styleColor } from "../../utils/pvpGuide"
 import { formatDate, parseApiDate } from "../../utils/dateFormat"
@@ -80,7 +81,7 @@ import {
 	CM_NOT_STARTED,
 	LOH_MAX_PLACEMENT,
 	RUN_RACES,
-	bestTicketWins,
+	bestText,
 	dayLabel,
 	clearLineup,
 	isUnraced,
@@ -99,6 +100,7 @@ import {
 	ordinal,
 	placeOf,
 	placeTallies,
+	placesText,
 	racePoints,
 	beatenBy,
 	setLostTo,
@@ -108,6 +110,7 @@ import {
 	roundOfDay,
 	runDayAt,
 	runShape,
+	runStyles,
 	runsOf,
 	sameLineup,
 	setRace,
@@ -423,6 +426,11 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 					<SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam={runs.length > 0} />
 					{/* A CM only, like the import: umadump's Champions replays are all it reads. */}
 					{shape.rounds && <UmadumpButton reader="cmRuns" />}
+					{/* A CM only for now: a League of Heroes is scored by points, which the picture doesn't draw yet.
+					    From the first race logged, a day's or the Finals'. */}
+					{shape.rounds && runs.some((run) => run.races.length > 0) && (
+						<ShareRunsButton event={event} runs={runs} umasById={shared.umasById} oshiIds={oshiIds} veterans={veterans} />
+					)}
 				</span>
 			</div>
 
@@ -2318,12 +2326,6 @@ function RateBar({ tally, className, label }: { tally: Tally; className: string;
 	)
 }
 
-/** "4 of 5", or an en dash when nothing was raced. No round: the whole event. */
-function bestText(runs: PvpRun[], round?: number): string {
-	const best = bestTicketWins(runs, round)
-	return best === null ? "–" : `${best} of ${RUN_RACES}`
-}
-
 /** A LoH's best ticket by points, or an en dash before any race has all three placed. */
 function bestPointsText(runs: PvpRun[]): string {
 	const scored = runsOf(runs, {}).map((run) => tallyPoints([run])).filter((tally) => tally.scored > 0)
@@ -2424,10 +2426,7 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 	const umas = tallies.filter((tally) => tally.raced > 0)
 	const final = findRun(runs, { stage: "final" })
 	// Each tally's style, from the runs it ran in (a tally is an uma and veteran, not a style).
-	const styles = new Map<string, MemberStyle>()
-	for (const run of dayRuns) {
-		for (const runner of run.runners) styles.set(`${runner.uma}:${runner.trained_uma ?? ""}`, runner.style)
-	}
+	const styles = runStyles(dayRuns)
 	const footnote = shape.rounds ? `Days 1 to ${shape.days}. The Finals race counts on its own.` : `All ${shape.days * shape.tickets} tickets.`
 	return (
 		<aside aria-label={shape.points ? "Your points" : "Your win rates"} className="card-panel min-w-0">
@@ -2526,7 +2525,7 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 										</div>
 										{placed && (
 											<div className="text-[11px] text-gray-400 sm:text-xs">
-												{`Average place ${(placed.total / placed.placed).toFixed(1)} · top 3 in ${placed.top3} of ${placed.placed}`}
+												{placesText(placed)}
 											</div>
 										)}
 										{/* From replays only: the game's reason, per race she lost (mock 04). Only

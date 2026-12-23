@@ -49,12 +49,16 @@ export function splitUmaName(name: string): { name: string; outfit: string | nul
 	return match ? { name: match[1], outfit: match[2] } : { name: name.trim(), outfit: null }
 }
 
+/** "cm21" or "loh4": the event in a picture's file name. */
+export function eventFileTag(event: RaceEvent): string {
+	return event.event_type === "champions_meeting" ? `cm${event.cm_number}` : `loh${event.loh_number}`
+}
+
 /**
  * `uma-team-cm21-plan-b-2026-10-29-1615.png` (`loh4` for a League of Heroes):
  * the event, then each of `names` that is set (the player's, only when shown;
  * the team's, when it has one), then the minute (utils/shareFileName.ts).
  */
 export function teamPictureFilename(event: RaceEvent, stamp: string, names: Array<string | null> = []): string {
-	const tag = event.event_type === "champions_meeting" ? `cm${event.cm_number}` : `loh${event.loh_number}`
-	return shareFileName("uma-team", [tag, ...names], stamp)
+	return shareFileName("uma-team", [eventFileTag(event), ...names], stamp)
 }
