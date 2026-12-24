@@ -30,14 +30,20 @@ import {
  *
  * A row says what a reader scanning the calendar needs and nothing else: a
  * small picture, the dates, who is on it, what is free, and the Stage button.
+ * Its two banners sit in a tinted box each, in the site's colours for the two
+ * kinds, so a glance down the list tells umas from support cards.
  * Everything it leaves out is behind its arrow, which swaps the row for the
  * full card in place (Timeline.tsx holds which rows are open; the way back is
  * CollapseRow, in the card's header). So a row never needs a "more" of its own
  * for any one thing it hides.
  *
+ * PILLS ARE FOR WHAT STANDS OUT. Nearly every upcoming row is estimated and
+ * days away, so those two are plain words here; a window that is open or
+ * closing keeps its pill, and so do free pulls.
+ *
  * Every size is in timeline.css, section 5 ("The compact view"): the columns
- * are fixed tracks, so the pictures, the dates and the faces each keep one
- * edge down the whole list.
+ * are fixed tracks, so the pictures, the dates, the faces and the buttons each
+ * keep one edge down the whole list.
  */
 export function CompactCard({
 	focusRef,
@@ -51,7 +57,7 @@ export function CompactCard({
 	adminTarget?: AdminTargetProps
 	/** One CompactLine per banner or event. */
 	children: ReactNode
-	/** The wrapping strip under the lines: labels, and the events running with a banner. */
+	/** The shelf under the lines: the events running with a banner, and what else there is to say about it. */
 	foot?: ReactNode
 }) {
 	return (
@@ -61,7 +67,7 @@ export function CompactCard({
 				className={`tl-card tl-mini card-panel ${panelClassName} ${isFocused ? TIMELINE_FOCUS_HIGHLIGHT : ""}`}
 			>
 				{children}
-				{foot && <div className="tl-mini-foot border-gray-700/70">{foot}</div>}
+				{foot && <div className="tl-mini-foot">{foot}</div>}
 			</div>
 		</div>
 	)
@@ -79,7 +85,7 @@ export function CompactLine({ art, when, onOpen, name, adminTarget, children }: 
 	children: ReactNode
 }) {
 	return (
-		<div {...adminTarget} className="tl-mini-line border-gray-700/70">
+		<div {...adminTarget} className="tl-mini-line">
 			{art}
 			{when}
 			<div className="tl-mini-body">{children}</div>
@@ -91,7 +97,7 @@ export function CompactLine({ art, when, onOpen, name, adminTarget, children }: 
 					aria-label={`Show more: ${name}`}
 					title="Show more"
 					onClick={onOpen}
-					className="tl-mini-toggle rounded-md border border-gray-600 bg-gray-700 text-brand transition hover:border-brand/60"
+					className="tl-mini-toggle rounded-md text-brand transition hover:bg-gray-700"
 				>
 					<ChevronDown aria-hidden="true" className="h-5 w-5" />
 				</button>
@@ -100,21 +106,43 @@ export function CompactLine({ art, when, onOpen, name, adminTarget, children }: 
 	)
 }
 
-/** The row's small picture, or its kind's icon in the same box while there is no art. */
-export function CompactArt({ src, icon: Icon }: { src: string | null | undefined; icon: LucideIcon }) {
+/**
+ * The row's small picture, set into the card's left edge, or its kind's icon in
+ * the same box while there is no art.
+ *
+ * A banner's art is 16:9 like its box and fills it, trimmed at the sides when a
+ * wrapped line makes the box taller. `whole` is for a picture of another shape
+ * (a scenario's cut-out), which is shown entire on the box's own fill.
+ */
+export function CompactArt({ src, icon: Icon, whole = false }: {
+	src: string | null | undefined
+	icon: LucideIcon
+	whole?: boolean
+}) {
 	if (!src) {
 		return (
-			<span aria-hidden="true" className="tl-mini-art rounded-md bg-gray-700 text-gray-400">
+			<span aria-hidden="true" className="tl-mini-art bg-gray-700 text-gray-400">
 				<Icon className="h-5 w-5" />
 			</span>
 		)
 	}
 	// Decoration here: the names beside it say what it shows.
-	return <img src={src} alt="" loading="lazy" decoding="async" className="tl-mini-art rounded-md" />
+	return (
+		<img
+			src={src}
+			alt=""
+			loading="lazy"
+			decoding="async"
+			data-whole={whole || undefined}
+			className="tl-mini-art bg-gray-700"
+		/>
+	)
 }
 
-/** The dates over the countdown. The times of day are the full card's. */
-export function CompactWhen({ start, end = null, isPredicted, today }: {
+/** The dates over how far off they are. The times of day are the full card's. */
+export function CompactWhen({ tags, start, end = null, isPredicted, today }: {
+	/** What the window belongs to (a campaign, a Golden Week), over its dates. */
+	tags?: ReactNode
 	start: string
 	/** Null for a scenario, which only opens: then there is no countdown either. */
 	end?: string | null
@@ -122,21 +150,20 @@ export function CompactWhen({ start, end = null, isPredicted, today }: {
 	/** Absent where the full card has no countdown (a scenario or a campaign). */
 	today?: Date
 }) {
+	const state = end && today ? getCountdownState(start, end, today) : null
+	const label = end && today ? getCountdownLabel(start, end, today) : ""
 	return (
-		<div className="min-w-0">
+		<div className="tl-mini-when">
+			{tags && <div className="tl-mini-tags">{tags}</div>}
 			<p className="text-[13px] leading-snug font-semibold text-gray-100">
 				{formatDate(start)}
 				{end && ` to ${formatDate(end)}`}
 			</p>
-			<div className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
-				{end && today && (
-					<TimelineCountdown
-						size="xs"
-						label={getCountdownLabel(start, end, today)}
-						state={getCountdownState(start, end, today)}
-					/>
-				)}
-				{isPredicted && <PredictedBadge className="text-[11px]" />}
+			<div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-snug text-gray-300 empty:hidden">
+				{state === "open" || state === "closing"
+					? <TimelineCountdown size="xs" label={label} state={state} />
+					: label && <span>{label}</span>}
+				{isPredicted && <PredictedBadge plain />}
 			</div>
 		</div>
 	)
@@ -199,6 +226,23 @@ export function MiniTile({ kind, item, href, small = false, tap = false }: {
 	)
 }
 
+/**
+ * A name beside its face. An outfit in brackets is part of the name, one step
+ * quieter, so the character is what the eye lands on.
+ */
+export function MiniName({ name }: { name: string }) {
+	const outfit = /^(.+) (\([^()]+\))$/.exec(name)
+	return (
+		<span className="tl-mini-name font-semibold text-gray-100">
+			{outfit ? (
+				<>
+					{outfit[1]} <span className="inline-block text-xs font-normal text-gray-300">{outfit[2]}</span>
+				</>
+			) : name}
+		</span>
+	)
+}
+
 /** An event's free cards and umas, at the strip's size. */
 export function StoryEventMinis({ event }: { event: StoryEvent }) {
 	return (
@@ -231,7 +275,7 @@ export function StoryEventMini({ event }: { event: StoryEvent }) {
 	return (
 		<span {...adminTarget} className="tl-mini-event">
 			{event.image && <img src={event.image} alt="" loading="lazy" decoding="async" className="tl-mini-event-art" />}
-			<span className="min-w-0 text-[13px] leading-snug font-semibold text-gray-100">
+			<span className="min-w-0">
 				{name !== label && <span className="sr-only">{label}: </span>}
 				{name}
 			</span>
@@ -246,10 +290,8 @@ export function LegendRaceEventMini({ event }: { event: LegendRaceEvent }) {
 	const adminTarget = useAdminTarget("storyevent", event.id)
 	return (
 		<span {...adminTarget} className="tl-mini-event">
-			<Trophy aria-hidden="true" className="h-4 w-4 shrink-0 text-legend-race" />
-			<span className="min-w-0 text-[13px] leading-snug font-semibold text-gray-100">
-				{event.name || "Legend Race event"}
-			</span>
+			<Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-legend-race" />
+			<span className="min-w-0">{event.name || "Legend Race event"}</span>
 			<LegendRaceMinis event={event} />
 			{event.on_timeline === false && <HiddenPill />}
 		</span>

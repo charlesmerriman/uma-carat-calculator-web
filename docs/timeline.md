@@ -42,10 +42,11 @@ The page is fluid between these points. Nothing else switches.
 
 | From | Tailwind's name | What changes |
 |---|---|---|
-| 40rem (640px) | `sm` | A compact row's pictures grow (63px tall from 49px), its two banners sit side by side, its events get their pictures. A card's header becomes one row (title left, pills right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
+| 40rem (640px) | `sm` | A compact row's pictures grow (63px tall from 49px), its two banners sit side by side with their names stacked beside the faces, its events get their pictures. A card's header becomes one row (title left, pills right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
 | 48rem (768px) | `md` | A marker pair (campaign and scenario) sits side by side with a rule between. A story event's row lays out sideways. The control bar's buttons lose their 40px minimum height. |
-| 64rem (1024px) | `lg` | A compact row becomes one line of five columns. The words on the "Compact view" button hide until 90rem, so the bar still fits. The control bar becomes three groups on one line, and the "Showing N of M" count becomes a pill in the middle. With a window at least 32rem tall (`app-shell`), the bar sticks to the top. |
-| 80rem (1280px) | `xl` | **The big one.** A section's row becomes art beside panels (`three`, `support-led`, `pair`), and every piece of art takes the one shared width, `--timeline-art-width`. A race card puts its course details beside its art. Below this, everything is one stacked column and the art is capped at 41rem. |
+| 64rem (1024px) | `lg` | A compact row becomes one line (art, dates, umas, support cards, arrow), its art as tall as the line. The words on the "Compact view" button hide until 90rem, so the bar still fits. The control bar becomes three groups on one line, and the "Showing N of M" count becomes a pill in the middle. With a window at least 32rem tall (`app-shell`), the bar sticks to the top. |
+| 80rem (1280px) | `xl` | **The big one.** A section's row becomes art beside panels (`three`, `support-led`, `pair`), and every piece of art takes the one shared width, `--timeline-art-width`. A race card puts its course details beside its art. Below this, everything is one stacked column and the art is capped at 41rem. In a compact row each name moves beside its own face and the Stage button to the end of its box. |
+| 90rem (1440px) | | A compact row's names step up from 13px to 14px, and the "Compact view" button gets its words back. |
 | 96rem (1536px) | `2xl` | The tile caps grow: an uma tile from 10rem to 13.5rem, a support tile from 8.75rem to 11.75rem (7.75rem to 9.5rem in a band). |
 | never | | **A band.** It is one line at every width, and scrolls sideways inside itself when its tiles don't fit. |
 
@@ -64,7 +65,8 @@ theme never has to reach for a utility class. The full list, with what each one 
 the header of `src/timeline.css`: `tl-bar`, `tl-control`, `tl-readout`, `tl-anchor`, `tl-card`,
 `tl-icon-box`, `tl-title`, `tl-pill` (with `data-size`), `tl-countdown`, `tl-panel` (with
 `data-kind` and `data-layout`), `tl-panel-title`, `tl-tile`, `tl-plate`, `tl-plate-skirt`,
-`tl-rate-ups`, `tl-legend-art`, `tl-stage` (with `data-status`), `tl-stat`, `tl-mini`, `tl-month`.
+`tl-rate-ups`, `tl-legend-art`, `tl-stage` (with `data-status`), `tl-stat`, `tl-mini`, `tl-mini-side` (with
+`data-kind` and `data-recommended`), `tl-month`.
 
 Three rules ride on them:
 
@@ -170,11 +172,23 @@ by default, kept in `localStorage` (`uma-planner-timeline-compact`).
 - **Switching keeps the reader's place** through the anchor (below), with one difference: a
   card they were partway down lands as a link would. Held at its old offset, a row a tenth of
   its height would be off the top of the screen.
-- **The line is fixed tracks**, so the art, the dates, the umas and the cards each keep one
-  edge down the list. Every size is a `--tl-mini-*` variable, and nothing in a row clips: her
-  ears leave her frame at this size too (`timelineCss.test.ts` checks).
-- Past four tiles a side's names go under them (past two on a phone). On a phone an event in
-  the strip is its name alone.
+- **The line is fixed tracks**, so the art, the dates, the umas, the cards and the Stage
+  buttons each keep one edge down the list. Every size is a `--tl-mini-*` variable, and
+  nothing in a row clips: her ears leave her frame at this size too (`timelineCss.test.ts`
+  checks). That is why the art, which meets the card's edge, rounds its own corners.
+- **A banner is a tinted box** (`tl-mini-side`): umas in the planner's uma colour, support
+  cards in its support colour, gold when recommended, as the full card's panel is. A theme
+  whose kind colours are neon or pale sets the wash's strength, `--tl-side-tint` and
+  `--tl-side-edge`, and nothing else.
+- **A pill is for what stands out**: a window that is open or closing, and what is free. A
+  countdown to a later window, "Estimated", the campaign and the category are plain text, so
+  a list of thirty rows has a few marks in it instead of a hundred. The campaign and the
+  category sit over the dates; the shelf under a row is for its events only.
+- **Each name is beside its own face**, up to four. Past four the tiles run together and their
+  names go under them, at every width.
+- **Free pulls and "recommended" are one chip** over the Stage button, gold with a star or
+  grey with a gift. The word "Recommended" is still there for a screen reader.
+- On a phone an event on the shelf is its name alone.
 
 Covered by `src/__tests__/TimelineCompact.test.tsx`.
 

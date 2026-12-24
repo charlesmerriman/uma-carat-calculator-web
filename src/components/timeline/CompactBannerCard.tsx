@@ -1,4 +1,4 @@
-import { CalendarDays, Gift, Star } from "lucide-react"
+import { CalendarClock, CalendarDays, Gift, Star } from "lucide-react"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import type { BannerKey } from "../../utils/bannerHelpers"
@@ -10,14 +10,15 @@ import { cardHref, umaHref, umaPageId } from "../../utils/encyclopediaRoutes"
 import { rarityLabel } from "../../utils/storyEvents"
 import { nameMatches } from "../../utils/searchText"
 import type { BannerSupport, BannerUma, LegendRaceEvent, StoryEvent, UserPlannedBanner } from "../../types"
-import { AnniversaryEventPills } from "./AnniversaryEventStrip"
-import { CategoryChip } from "./CategoryChip"
+import { AnniversaryEventTag, StepUpTag } from "./AnniversaryEventStrip"
+import { CategoryTag } from "./CategoryChip"
 import {
 	CompactArt,
 	CompactCard,
 	CompactLine,
 	CompactWhen,
 	LegendRaceEventMini,
+	MiniName,
 	MiniTile,
 	StoryEventMini,
 	type MiniArt,
@@ -32,17 +33,14 @@ import {
 import { buildWindowSections, featuredTitle, staggerNotes } from "./timelineShared"
 import type { BannerWindowGroup, BannerWindowSection, TimelineFocusProps } from "./timelineShared"
 
-/**
- * Past this many tiles a side's names go under them, so the tiles get the line
- * to themselves. A phone's line is full sooner.
- */
+/** Past this many, a side's tiles stand in a run with their names under it, not each beside its own. */
 const MANY_TILES = 4
-const MANY_TILES_ON_A_PHONE = 2
 
 /**
  * A banner window as one compact row: a line per section (BannerWindowCard's
  * own `buildWindowSections`, so the two views always hold the same banners),
- * and one strip under them for the campaign, the labels and the events.
+ * and one shelf under them for the events. What the window belongs to (its
+ * campaign, a Golden Week) is over the dates, so most rows need no shelf.
  *
  * A line gives its OWN dates: two banners in a window can close on different
  * days, and with the dates on each line nothing has to say so in words.
@@ -88,17 +86,13 @@ export function CompactBannerCard({
 		.filter((card) => nameMatches(searchQuery, card.name, ...nicknamesOf(card.character_id, characterNicknames)))
 
 	const foot = [
-		group.anniversary_event && <AnniversaryEventPills key="campaign" event={group.anniversary_event} stepUps={stepUps} />,
-		...sections.map((section) =>
-			section.primary.banner_category === "standard"
-				? null
-				: <CategoryChip key={`chip-${section.primary.id}`} category={section.primary.banner_category} />
-		),
+		stepUps.length > 0 && <StepUpTag key="step-ups" stepUps={stepUps} />,
 		...legendRaces.map((release) => (
 			<LegendRaceNote key={`batch-${release.id}`} size="xs" release={release} windowStartDate={group.start_date} now={today} />
 		)),
 		...notes.map(({ text }) => (
-			<span key={text} role="note" data-size="xs" className="tl-pill border-staging/40 font-medium text-gray-200">
+			<span key={text} role="note" className="tl-mini-event">
+				<CalendarClock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-staging" />
 				{text}
 			</span>
 		)),
@@ -121,6 +115,7 @@ export function CompactBannerCard({
 					group={group}
 					today={today}
 					title={title}
+					campaign={index === 0 ? group.anniversary_event : null}
 					plannedBannerKeys={plannedBannerKeys}
 					stagedBanners={stagedBanners}
 					onAddBanner={onAddBanner}
@@ -138,11 +133,13 @@ function sectionNames(section: BannerWindowSection): { umas: string[]; supports:
 	}
 }
 
-function SectionLine({ section, group, today, title, plannedBannerKeys, stagedBanners, onAddBanner, onOpen }: {
+function SectionLine({ section, group, today, title, campaign, plannedBannerKeys, stagedBanners, onAddBanner, onOpen }: {
 	section: BannerWindowSection
 	group: BannerWindowGroup
 	today: Date
 	title: string
+	/** The window's campaign, on its first line only. */
+	campaign: BannerWindowGroup["anniversary_event"]
 	plannedBannerKeys: Set<BannerKey>
 	stagedBanners: UserPlannedBanner[]
 	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
@@ -161,7 +158,20 @@ function SectionLine({ section, group, today, title, plannedBannerKeys, stagedBa
 			name={title}
 			onOpen={onOpen}
 			art={<CompactArt src={section.image} icon={CalendarDays} />}
-			when={<CompactWhen start={dates.start_date} end={dates.end_date} isPredicted={dates.is_predicted} today={today} />}
+			when={
+				<CompactWhen
+					tags={(campaign || primary.banner_category !== "standard") && (
+						<>
+							{campaign && <AnniversaryEventTag event={campaign} />}
+							<CategoryTag category={primary.banner_category} />
+						</>
+					)}
+					start={dates.start_date}
+					end={dates.end_date}
+					isPredicted={dates.is_predicted}
+					today={today}
+				/>
+			}
 		>
 			{umaBanner && (
 				<CompactSide
@@ -196,11 +206,14 @@ function SectionLine({ section, group, today, title, plannedBannerKeys, stagedBa
 	)
 }
 
-/** One banner of a line: its umas or its cards, their names, what is free, and its Stage button. */
+/**
+ * One banner of a line: its umas or its cards, each beside its own name, and
+ * at the end what is free over the Stage button.
+ */
 function CompactSide<T extends MiniArt>({ kind, bannerId, alone, items, hrefOf, freePulls, recommended, status, onStage }: {
 	kind: "uma" | "card"
 	bannerId: number
-	/** The section's only banner: it can have both columns. */
+	/** The section's only banner. Umas then take both columns; cards keep their own unless there are many. */
 	alone: boolean
 	items: T[]
 	hrefOf: (item: T) => string | null
@@ -212,58 +225,68 @@ function CompactSide<T extends MiniArt>({ kind, bannerId, alone, items, hrefOf, 
 	const adminTarget = useAdminTarget(kind === "uma" ? "banneruma" : "bannersupport", bannerId)
 	const many = items.length > MANY_TILES
 	const names = items.length === 0 ? [kind === "uma" ? "Umamusume banner" : "Support banner"] : items.map((item) => item.name)
-	const hasChips = recommended || freePulls > 0
+	const tile = (item: T) => <MiniTile key={item.id} kind={kind} item={item} href={hrefOf(item)} />
 	return (
 		<div
 			{...adminTarget}
 			className="tl-mini-side"
 			data-kind={kind}
-			data-alone={alone || undefined}
+			data-count={names.length}
 			data-many={many || undefined}
-			data-several={(!many && items.length > MANY_TILES_ON_A_PHONE) || undefined}
-			// Which of the two small parts there are: the stylesheet closes up the rest.
-			data-chips={hasChips || undefined}
-			data-stage={status !== "expired" || undefined}
+			data-wide={(alone && (kind === "uma" || many)) || undefined}
+			data-recommended={recommended || undefined}
 		>
-			{items.length > 0 && (
-				<div className="tl-mini-tiles">
-					{items.map((item) => <MiniTile key={item.id} kind={kind} item={item} href={hrefOf(item)} />)}
+			{many ? (
+				<>
+					<div className="tl-mini-tiles">{items.map(tile)}</div>
+					<p className="tl-mini-names text-xs leading-snug text-gray-300">{names.join(", ")}</p>
+				</>
+			) : (
+				<div className="tl-mini-pairs">
+					{items.length === 0
+						? <MiniName name={names[0]} />
+						: items.map((item) => (
+							<div key={item.id} className="tl-mini-pair">
+								{tile(item)}
+								<MiniName name={item.name} />
+							</div>
+						))}
 				</div>
 			)}
-			<div className={`tl-mini-names font-semibold text-gray-100 ${many ? "text-xs leading-snug" : "text-sm leading-tight"}`}>
-				{/* One or two read best a line each; more run on. */}
-				{names.length > 2 ? names.join(", ") : names.map((name) => <span key={name} className="block">{name}</span>)}
-			</div>
-			{hasChips && (
-				<div className="tl-mini-chips">
-					{recommended && (
-						<span className="recommended-chip inline-flex" title="Recommended">
+			{(recommended || freePulls > 0 || status !== "expired") && (
+				<div className="tl-mini-act">
+					{/* One chip, not two: the gold and the star are on the free pulls. */}
+					{recommended ? (
+						<span
+							className="recommended-chip inline-flex"
+							title={freePulls > 0 ? `Recommended, ${freePulls} free pulls on this banner` : "Recommended"}
+						>
 							<Star aria-hidden="true" fill="currentColor" className="h-3 w-3 shrink-0" />
 							<span className="sr-only">Recommended</span>
+							{freePulls > 0 && <span>{freePulls} free</span>}
 						</span>
-					)}
-					{freePulls > 0 && (
+					) : freePulls > 0 && (
 						<span className="free-pulls-chip inline-flex" title={`${freePulls} free pulls on this banner`}>
 							<Gift aria-hidden="true" className="h-3 w-3 shrink-0 text-brand" />
 							{freePulls} free
 						</span>
 					)}
+					{/* An ended banner has no button: its dates already say so. */}
+					{status !== "expired" && (
+						<button
+							type="button"
+							onClick={onStage}
+							disabled={status !== "available"}
+							data-status={status}
+							aria-label={`${getBannerStatusShortLabel(status)}: ${names.join(", ")}`}
+							className={`tl-stage tl-mini-stage rounded-md border text-xs font-semibold whitespace-nowrap transition ${getBannerStatusClasses(status)} ${
+								status === "available" ? "cursor-pointer" : "cursor-not-allowed"
+							}`}
+						>
+							{getBannerStatusShortLabel(status)}
+						</button>
+					)}
 				</div>
-			)}
-			{/* An ended banner has no button: its countdown already says so. */}
-			{status !== "expired" && (
-				<button
-					type="button"
-					onClick={onStage}
-					disabled={status !== "available"}
-					data-status={status}
-					aria-label={`${getBannerStatusShortLabel(status)}: ${names.join(", ")}`}
-					className={`tl-stage tl-mini-stage rounded-md border text-xs font-semibold whitespace-nowrap transition ${getBannerStatusClasses(status)} ${
-						status === "available" ? "cursor-pointer" : "cursor-not-allowed"
-					}`}
-				>
-					{getBannerStatusShortLabel(status)}
-				</button>
 			)}
 		</div>
 	)

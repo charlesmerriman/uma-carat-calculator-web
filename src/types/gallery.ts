@@ -231,6 +231,12 @@ export interface GalleryComment {
 	is_author: boolean
 	is_mine: boolean
 	poster: GalleryPoster | null
+	/**
+	 * For someone who helps make the site: the title beside their name, and the
+	 * look of the whole comment if that title has one. Null for everyone else;
+	 * an API older than flair sends no key.
+	 */
+	flair?: { title: string; look: "hazard_tape" | null } | null
 	/** Thumbs up minus thumbs down, never below 0; who voted is never sent. */
 	score: number
 	/** The viewer's vote; null for a guest. */

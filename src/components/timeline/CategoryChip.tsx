@@ -15,6 +15,8 @@ type CategoryChrome = {
 	icon: LucideIcon
 	/** Defined in timeline.css against the --color-category-* theme tokens. */
 	chipClass: string
+	/** The same colour as text alone, for a compact row's tag. */
+	inkClass: string
 }
 
 const CATEGORY_CHROME: Partial<Record<BannerCategory, CategoryChrome>> = {
@@ -22,16 +24,19 @@ const CATEGORY_CHROME: Partial<Record<BannerCategory, CategoryChrome>> = {
 		label: CATEGORY_LABELS.golden_week_revival,
 		icon: Flower2,
 		chipClass: "category-chip--revival",
+		inkClass: "text-category-revival",
 	},
 	race_prep_support: {
 		label: CATEGORY_LABELS.race_prep_support,
 		icon: Dumbbell,
 		chipClass: "category-chip--quiet",
+		inkClass: "text-gray-300",
 	},
 	rerun: {
 		label: CATEGORY_LABELS.rerun,
 		icon: Repeat,
 		chipClass: "category-chip--quiet",
+		inkClass: "text-gray-300",
 	},
 }
 
@@ -43,6 +48,19 @@ export function CategoryChip({ category }: { category: BannerCategory }) {
 	return (
 		<span className={`category-chip ${chrome.chipClass}`}>
 			<Icon className="h-3.5 w-3.5" />
+			{chrome.label}
+		</span>
+	)
+}
+
+/** The same label over a compact row's dates: no chip around it, since most rows there carry one. */
+export function CategoryTag({ category }: { category: BannerCategory }) {
+	const chrome = CATEGORY_CHROME[category]
+	if (!chrome) return null
+	const Icon = chrome.icon
+	return (
+		<span className={`tl-mini-tag ${chrome.inkClass}`}>
+			<Icon aria-hidden="true" className="h-3 w-3 shrink-0" />
 			{chrome.label}
 		</span>
 	)

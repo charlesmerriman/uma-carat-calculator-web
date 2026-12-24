@@ -2455,6 +2455,13 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   and an empty spot gets the post's uma with it. It goes in through `deckToMemberCards`, as
   a guide's deck does, so a card that can't go there is left out and named in the toast. It
   counts as a copy of the post, through the same route as the whole team.
+- **The web developer's comments wear a joke frame on purpose** (`LoudComment`, `loudComment.css`):
+  the API's `flair.look: "hazard_tape"` puts the comment in a jackpot panel with hazard tape and an
+  Oguri in a hard hat. `flair.title` alone is the gold plate beside the name (`CommentTitle`), which
+  the rest of the team wear on ordinary comments; its words come from the admin. The quiet-design rules don't apply inside it and it is a precedent for
+  nothing else. The words stay the ordinary comment size and nothing leaves the panel (the owner
+  cut a full-screen stampede, 2026-12-24); it stands still under reduced motion, the costume is
+  `aria-hidden`, and the votes, Reply, Edit and Delete stay outside it.
 - **Comments** (`GalleryComments`): one level of replies, plain text (no links drawn),
   states `visible` / `deleted` ("[deleted]") / `removed` ("[removed]") / `under_review`
   (your own hidden comment). Reply shows only to someone who can write (signed in with a
