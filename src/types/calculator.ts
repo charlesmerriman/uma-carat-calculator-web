@@ -177,7 +177,7 @@ export interface CalculatorContextType {
 	/** Search-only nicknames by character id, never shown. Optional so a test's context can leave it out. */
 	characterNicknames?: CharacterNicknameMap
 	dailyLegendRaceData: DailyLegendRaceRelease[]
-	/** Legend Race events for the Legend Races page. Optional so a test's
+	/** Legend Race events, drawn on the Timeline. Optional so a test's
 	 * context can leave it out. */
 	legendRaceEventData?: LegendRaceEvent[]
 	/** Story events for the Timeline's rows. Display only; never income. */

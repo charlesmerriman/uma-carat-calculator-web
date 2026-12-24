@@ -22,7 +22,6 @@ import {
 } from "../../utils/dailyLegendRaces"
 import type { DailyLegendRaceRelease } from "../../types"
 import { LegendRaceReleaseCard } from "./LegendRaceReleaseCard"
-import { LegendRaceEvents } from "./LegendRaceEvents"
 import { nameMatches } from "../../utils/searchText"
 import { nicknamesOf, outfitCharacter } from "../../utils/characterNicknames"
 
@@ -38,6 +37,10 @@ const FALLBACK_TITLE = "Daily Legend Races"
  * ones with no date yet, and the ones already out (collapsed, since the
  * reader came for what is next).
  *
+ * The time-limited Legend Race EVENTS are not here: they are bars on the
+ * Timeline, under the banner running when each starts, with a filter of
+ * their own (LegendRaceEventRow; the team, 2026-12).
+ *
  * Everything an editor might change comes from the API: the batches and
  * their umas (`daily_legend_race_data`), and the title and text (the
  * `daily-legend-races` site page, numbers included). The date rules live in
@@ -47,7 +50,7 @@ const FALLBACK_TITLE = "Daily Legend Races"
  * clock and the account freely. Its head tags come from AppRouteMeta.
  */
 export const DailyLegendRaces = () => {
-	const { dailyLegendRaceData, legendRaceEventData, characterNicknames } = useCalculatorData()
+	const { dailyLegendRaceData, characterNicknames } = useCalculatorData()
 	const { account } = useAccount()
 	const page = useSiteContent().page("daily-legend-races")
 	const [searchParams] = useSearchParams()
@@ -160,11 +163,6 @@ export const DailyLegendRaces = () => {
 					</div>
 				)}
 			</header>
-
-			{/* The time-limited events first, then everything about the daily
-			    batches (favorites, the search, the batches), so the search sits
-			    with the only thing it filters. */}
-			<LegendRaceEvents events={legendRaceEventData ?? []} now={now} />
 
 			{oshiReleases.length > 0 && (
 				<section aria-labelledby="legend-races-oshis" className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3">

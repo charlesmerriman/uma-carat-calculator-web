@@ -352,90 +352,17 @@ describe('LegendRaceNote (on a Timeline banner card)', () => {
   })
 })
 
-// notes/carat-data-sheet-plan.md, PR 7: the time-limited Legend Race events,
-// one card each with its races side by side, above the daily batches.
+// The time-limited Legend Race events are the Timeline's: this page listed them
+// too until 2026-12, and the team asked for the second copy to go.
 describe('Legend Race events', () => {
-  const race = (id: number, name: string, start: string, end: string) => ({
-    id, uma_id: id, name, game_id: 100000 + id, portrait: null, portrait_layers: null, image: null,
-    start_date: start, end_date: end, carat_amount: 250, ssr_shard_amount: 0, sr_shard_amount: 1,
-  })
-  const event = (id: number, name: string, end: string): LegendRaceEvent => ({
-    id, name, image: null, start_date: '2099-10-19T22:00:00Z', end_date: end, is_predicted: true,
-    carat_amount: 500, ssr_shard_amount: 0, sr_shard_amount: 2,
-    races: [
-      race(id * 10 + 1, 'Mejiro Palmer', '2099-10-19T22:00:00Z', '2099-10-22T14:59:59Z'),
-      race(id * 10 + 2, 'Daiwa Scarlet', '2099-10-22T15:00:00Z', end),
-    ],
-  })
-
-  it('shows each event still ahead with its races, and leaves out finished ones', () => {
-    legendEvents = [event(1, '16th Legend Race: Arima Kinen', '2099-10-25T14:59:59Z'), event(2, 'Long over', '2001-01-01T14:59:59Z')]
-    renderPage()
-    const card = screen.getByRole('region', { name: 'Legend Race event: 16th Legend Race: Arima Kinen' })
-    expect(within(card).getByText('Mejiro Palmer')).toBeTruthy()
-    expect(within(card).getByText('Daiwa Scarlet')).toBeTruthy()
-    expect(within(card).getByText('2 races, 500 Carats')).toBeTruthy()
-    expect(within(card).getAllByText('250 Carats')).toHaveLength(2)
-    expect(within(card).getByText(/^Race 2: /)).toBeTruthy()
-    expect(screen.queryByText('Long over')).toBeNull()
-  })
-
-  it("draws her portrait beside a name logo, and a banner with her in it alone", () => {
-    const base = event(1, 'Arima Kinen', '2099-10-25T14:59:59Z')
-    const [first, second] = base.races
+  it('lists none of them, only the daily batches', () => {
     legendEvents = [{
-      ...base,
-      races: [
-        { ...first, portrait: '/palmer.png', image: '/106401-logo.webp', image_is_logo: true },
-        { ...second, portrait: '/scarlet.png', image: '/100901-banner.webp', image_is_logo: false },
-      ],
+      id: 1, name: '16th Legend Race: Arima Kinen', image: null, is_predicted: true,
+      start_date: '2099-10-19T22:00:00Z', end_date: '2099-10-25T14:59:59Z',
+      carat_amount: 500, ssr_shard_amount: 0, sr_shard_amount: 2, races: [],
     }]
-    const { container } = renderPage()
-    const sources = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))
-    expect(sources).toEqual(expect.arrayContaining(['/palmer.png', '/106401-logo.webp', '/100901-banner.webp']))
-    expect(sources).not.toContain('/scarlet.png')
-  })
-
-  it("makes the event's card the link to its bars on the Timeline, when the Timeline draws it", () => {
-    // The owner, 2026-12-02. One link, in the heading; its ::after covers the card.
-    legendEvents = [
-      { ...event(1, 'On the Timeline', '2099-10-25T14:59:59Z'), banner_timeline: 78, on_timeline: true },
-      { ...event(2, 'Hidden there', '2099-10-25T14:59:59Z'), banner_timeline: 78, on_timeline: false },
-      { ...event(3, 'No banner running', '2099-10-25T14:59:59Z'), banner_timeline: null },
-    ]
     renderPage()
-    const linked = screen.getByRole('region', { name: 'Legend Race event: On the Timeline' })
-    expect(within(linked).getByRole('link', { name: 'On the Timeline' })).toHaveAttribute('href', '/app/timeline?focus=legend-1')
-    for (const name of ['Hidden there', 'No banner running']) {
-      const plain = screen.getByRole('region', { name: `Legend Race event: ${name}` })
-      expect(within(plain).queryByRole('link')).toBeNull()
-      expect(within(plain).getByRole('heading', { level: 3, name })).toBeInTheDocument()
-    }
-  })
-
-  it('shows the next three, the rest on a click, and folds back on another', () => {
-    legendEvents = [1, 2, 3, 4, 5].map((id) => event(id, `Legend Race ${id}`, '2099-10-25T14:59:59Z'))
-    renderPage()
-    expect(screen.getAllByRole('region', { name: /^Legend Race event: / })).toHaveLength(3)
-    fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }))
-    expect(screen.getAllByRole('region', { name: /^Legend Race event: / })).toHaveLength(5)
-    fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }))
-    expect(screen.getAllByRole('region', { name: /^Legend Race event: / })).toHaveLength(3)
-  })
-
-  it("opens the list for a Timeline row's link and scrolls to that event", () => {
-    legendEvents = [1, 2, 3, 4, 5].map((id) => event(id, `Legend Race ${id}`, '2099-10-25T14:59:59Z'))
-    renderPage('/app/legend-races?event=5')
-    const card = screen.getByRole('region', { name: 'Legend Race event: Legend Race 5' })
-    expect(card.className).toContain('outline-brand')
-    expect(scrollIntoView).toHaveBeenCalled()
-    expect(screen.getAllByRole('region', { name: /^Legend Race event: / })).toHaveLength(5)
-    fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }))
-    expect(screen.getAllByRole('region', { name: /^Legend Race event: / })).toHaveLength(3)
-  })
-
-  it('draws nothing when there are none', () => {
-    renderPage()
-    expect(screen.queryByRole('heading', { name: 'Limited-time Legend Race events' })).toBeNull()
+    expect(screen.queryByText(/16th Legend Race/)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Coming to the daily races' })).toBeInTheDocument()
   })
 })

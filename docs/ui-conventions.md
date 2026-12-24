@@ -1361,7 +1361,7 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   draft: the API holds it back and `tentativeReleases` drops it too.
 - **The rules are pure functions in `utils/dailyLegendRaces.ts`** (dated and tentative
   lists, split around now, ★ groups, by-banner grouping, the countdown wording, the `?release=`
-  and `?event=` deep links), tested on their own. The outfit split is `utils/umaName.ts`.
+  deep link), tested on their own. The outfit split is `utils/umaName.ts`.
 - **A tile gives an alternate outfit its own line** (`splitOutfit`: "Mejiro McQueen
   (Anime)" is "Mejiro McQueen" over a smaller "Anime"). The outfit is what tells two
   versions of an uma apart and it sits at the end of the name, so one clamp over the
@@ -1376,9 +1376,8 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
 - **The arrival highlight is the Timeline's** (`TIMELINE_FOCUS_HIGHLIGHT`), an outline.
   It was a `ring-*` until 2026-10-05, which the gold and gilded themes' own
   `box-shadow` on `.card-panel` overrode, so it never drew in the default theme.
-- **Short on purpose (owner's call, 2026-10-05).** The admin text, the
-  limited-time events (the next three, then "Show N more"), your favorites, a search (names and
-  nicknames), then a card per batch: the name, date and badges on one line and the uma tiles,
+- **Short on purpose (owner's call, 2026-10-05).** The admin text, your
+  favorites, a search (names and nicknames), then a card per batch: the name, date and badges on one line and the uma tiles,
   nothing else. Only the next two batches start open; the rest fold to that line and "Show N
   umas", since with every one open the page ran to about 6,000px on a phone. A search or a
   `?release=` link opens the cards it lands on.
@@ -1388,11 +1387,11 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   cannot resize the art. It reads "join" until the batch is out and "joined" after. It
   links to `?release=<id>`; the page card links back with a `banner` focus. A full-width marker card was tried first and floated between unrelated
   cards. The pill uses the `--color-legend-race` token.
-- **A limited-time Legend Race event's card is the link to its bars on the Timeline**
-  (`LegendRaceEvents`, the owner 2026-12-02): one link, in the heading, whose `::after` is
-  stretched over the card, to `?focus=legend-<id>`. No link when the Timeline doesn't draw the
-  event (`banner_timeline` null, or `on_timeline` false). The bars link back with `?event=<id>`.
-  timeline.md ("A Legend Race event is a bar per race") has the Timeline's side.
+- **Only the daily batches live here.** The limited-time Legend Race events are bars on the
+  Timeline, with a "Legend Races" box in its filter (timeline.md, "A Legend Race event is a bar
+  per race"). This page listed them too until 2026-12-24, when the team asked for the second
+  copy to go. An event with no banner running at its start is therefore drawn nowhere for a
+  player; the admin panel's Events library is where an editor finds it.
 - **The oshi strip reads the covered oshis only** (`oshis.slice(0, oshi_slots)`), the
   same cut as the account picture.
 - **Head tags come from `AppRouteMeta`**, which reads the site page as an OPTIONAL read

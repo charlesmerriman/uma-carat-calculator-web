@@ -25,7 +25,7 @@
      tl-readout        the "Showing 10 of 190" count and the page indicator
      tl-anchor         the wrapper around a card that a deep link scrolls to
                        (and a Legend Race event's bars beneath a card, which
-                       a link from the Legend Races page lands on)
+                       a ?focus=legend- link lands on)
      tl-card           a card's panel (banner window, race event, marker)
      tl-icon-box       the 40px icon square in a card's header
      tl-title          a card's title

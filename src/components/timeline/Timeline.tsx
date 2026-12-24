@@ -373,8 +373,7 @@ export const Timeline = () => {
 	/**
 	 * The ROW the link is aimed at. A Legend Race event has no row of its own:
 	 * its bars sit beneath the banner card running when it starts, so a link to
-	 * one (?focus=legend-624, from its card on the Legend Races page) becomes a
-	 * focus on that banner here. Everything that finds a row (past or future,
+	 * one (?focus=legend-624) becomes a focus on that banner here. Everything that finds a row (past or future,
 	 * the reveal window, the page) then works as it does for a banner link, and
 	 * `focusedLegendEvent` tells the card which of its bars to land on.
 	 *
