@@ -183,7 +183,9 @@
 	background: rgb(255 255 255 / 20%);
 }
 
-.loud-title {
+/* The title plate (CommentTitle). Not under .loud: the rest of the team wear it
+   on ordinary comments. */
+.comment-title {
 	border-radius: 0.3rem;
 	padding: 0.1rem 0.45rem;
 	background: linear-gradient(#fff3b8, #ffc21a 55%, #e08a00);
