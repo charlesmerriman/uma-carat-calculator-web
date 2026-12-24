@@ -712,9 +712,10 @@ exist, though in practice they cannot: typing in the search box drops the deep l
   month heading above it.
   A standing `IntersectionObserver` would run every scroll frame of a page holding 250
   image-heavy cards to produce a value wanted once a visit, if ever.
-- **"Topmost" means topmost below the lowest bar on screen.** On a phone that is the navbar
-  and the screen's tabs (`PINNED_BARS`), since the controls scroll away there. On desktop it is
-  the CONTROLS BAND, which is sticky at the app-shell breakpoint and covers the top of the
+- **"Topmost" means topmost below what is pinned.** On a phone, where the controls scroll
+  away, that is the page's `scroll-padding-top`, which clears the navbar and the tabs (never
+  the bars' own boxes: the navbar's top row comes and goes with the scroll direction). On
+  desktop it is the CONTROLS BAND, which is sticky at the app-shell breakpoint and covers the top of the
   scrollport. It pins under the Timeline screen's bar
   (Timeline, Legend Races), so its `top` is `--screen-tabs-h`, never 0: see ui-conventions,
   "Screen bars". A row is the one being read if any part

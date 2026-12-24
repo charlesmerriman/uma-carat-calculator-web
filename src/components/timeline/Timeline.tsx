@@ -305,9 +305,6 @@ function eventMatchesSearch(event: TimelineEvent, query: string, nicknames?: Cha
 	return false
 }
 
-/** What pins above the list besides its own controls: the navbar and the screen's tabs. */
-const PINNED_BARS = "[data-sticky-navbar], [data-screen-tabs]"
-
 /**
  * A landing leaves the end of the row before it in shot (FOCUS_SCROLL_MARGIN).
  * Less than this showing is that, and not the row the reader is on: counting it
@@ -854,10 +851,14 @@ export const Timeline = () => {
 		const list = listRef.current
 		if (!list) return null
 
-		// Where the list starts to show: under the lowest bar that is on screen.
-		// The controls alone are not it on a phone, where they scroll away.
-		const bars = [controlsRef.current, ...document.querySelectorAll(PINNED_BARS)]
-		const floor = Math.max(0, ...bars.map((bar) => bar?.getBoundingClientRect().bottom ?? 0))
+		// Where the list starts to show: under the controls, or on a phone, where
+		// they scroll away, at the page's scroll padding, which clears the navbar
+		// and the tabs. Not measured off those bars: the navbar's top row comes and
+		// goes with the scroll direction, and the line would move with it.
+		const floor = Math.max(
+			controlsRef.current?.getBoundingClientRect().bottom ?? 0,
+			Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0,
+		)
 
 		// Each row names itself (data-row-key). Counting the list's children
 		// instead, child N for row N, held only while nothing else was ever put

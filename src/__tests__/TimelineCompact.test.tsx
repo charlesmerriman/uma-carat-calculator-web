@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -322,6 +322,25 @@ describe('opening a row', () => {
     renderTimeline('/app/timeline?focus=legend-70')
     expect(screen.getByRole('region', { name: 'Legend Race event: 16th Legend Race' }).className).toContain('outline-brand')
     expect(rows()).toHaveLength(1)
+  })
+})
+
+describe('Admin view', () => {
+  it('says on its row that an event is hidden from players', async () => {
+    const { publishAdminTimelineEvents } = await import('../services/adminTimelineEvents')
+    legendRaceEvents = [{ ...legendEvent(2), on_timeline: false }]
+    const { unmount } = renderTimeline()
+    expect(row('Mejiro Dober')).not.toHaveTextContent('16th Legend Race')
+    unmount()
+
+    act(() => publishAdminTimelineEvents({ hidden: [], setShown: vi.fn(), startFrom: vi.fn() }))
+    try {
+      renderTimeline()
+      expect(row('Mejiro Dober')).toHaveTextContent('16th Legend Race')
+      expect(row('Mejiro Dober')).toHaveTextContent('Hidden from players')
+    } finally {
+      act(() => publishAdminTimelineEvents(null))
+    }
   })
 })
 
