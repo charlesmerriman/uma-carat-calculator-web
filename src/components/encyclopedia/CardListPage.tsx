@@ -152,6 +152,9 @@ const CardListBody = () => {
 	// An effect filter with nothing to read yet would show every card, then drop most of them.
 	const waiting = catalogue.status === "loading" || (filteringByEffect && effects.isPending)
 
+	// Matched by "any", each has some of the picked effects, so the tiles have different numbers of lines.
+	const uneven = picked.effectMatch === "any" && picked.effects.length > 1
+
 	const tile = (card: (typeof shown)[number]) => {
 		const limitBreak = showOwned ? owned.cards.get(card.id) : undefined
 		const facts = cardFacts(card, picked, {
@@ -222,7 +225,7 @@ const CardListBody = () => {
 			) : shown.length === 0 ? (
 				<EmptyNote>No card matches that.</EmptyNote>
 			) : (
-				<GroupedGrid scope="cards" items={shown} groups={groups} tile={tile} noun={["card", "cards"]} className="enc-grid enc-grid--cards" />
+				<GroupedGrid scope="cards" items={shown} groups={groups} tile={tile} noun={["card", "cards"]} className={`enc-grid enc-grid--cards${uneven ? " enc-grid--uneven" : ""}`} />
 			)}
 			{/* A JP-only card's title is UmaTL's until Global (or an editor) names it. */}
 			{shown.some((card) => !card.on_global && card.title) && <TranslationCredit what="Some JP only titles are" />}

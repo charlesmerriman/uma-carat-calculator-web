@@ -3132,9 +3132,10 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
     picked aptitudes, growth ("Speed +20%") and release date; a card's picked effects at max limit
     break (the effect it is sorted by keeps the sort's reading, "My limit break" included), its
     date, and which gold kinds it gives once two or more are picked (one kind would be the same
-    line on every tile). Stars, type and rarity are on the tile already. Each has its own line, so
-    it is in the same place on every tile; only aptitude grades share one. The pickers still say
-    the sort's value alone.
+    line on every tile). Stars, type and rarity are on the tile already. Each has its own line;
+    only aptitude grades share one. A row lines up along its bottom, except when several picks are
+    matched by "any": the tiles then have different numbers of lines, and `.enc-grid--uneven` lines
+    them up from the name. The pickers still say the sort's value alone.
   - **A query of digits is an id** (`searchMatches`): the start of a card's or outfit's game id,
     or its character's 4-digit id (`character_id`; an outfit id starts with it).
 - **The jump bar sticks**, and where depends on what scrolls: under the navbar when the

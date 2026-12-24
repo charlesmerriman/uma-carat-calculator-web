@@ -1054,9 +1054,9 @@
 		cursor: help;
 	}
 	/* A list tile's lines: the sort's, then one per picked filter (TileFacts).
-	   Each has its own line, so the same one is in the same place on every tile;
-	   only the aptitude grades share, being short and on every tile alike. A
-	   long effect wraps, its two lines closer together than two facts are. */
+	   Each has its own line, so a row of tiles can be read across; only the
+	   aptitude grades share, being short and on every tile alike. A long effect
+	   wraps, its two lines closer together than two facts are. */
 	.enc-tile__values {
 		display: flex;
 		width: 100%;
@@ -1067,9 +1067,9 @@
 	.enc-tile__values > :not([data-grade]) {
 		flex-basis: 100%;
 	}
-	/* Tiles of a row can have different numbers of lines (a filter matched by
-	   "any"), so the stars follow the name, not the bottom of the tile. */
-	.enc-tile__facts:has(+ .enc-tile__values) {
+	/* Several picks matched by "any": the tiles of a row have different numbers
+	   of lines, so the stars follow the name, not the bottom of the tile. */
+	.enc-grid--uneven .enc-tile__facts {
 		margin-top: 0;
 	}
 	/* "Owned": a tick in the tile's top right corner, clear of the art. */

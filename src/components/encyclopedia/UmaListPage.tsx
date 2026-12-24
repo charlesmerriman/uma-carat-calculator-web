@@ -119,6 +119,9 @@ const UmaListBody = () => {
 		/>
 	)
 
+	// Matched by "any", each has some of the picked stats, so the tiles have different numbers of lines.
+	const uneven = picked.growthMatch === "any" && picked.growth.length > 1
+
 	const tile = (uma: (typeof umas)[number]) => {
 		// "Special Week (Summer)": her name, then the outfit on its own quiet line.
 		// Her original outfit shows its title instead ("Special Dreamer").
@@ -191,7 +194,7 @@ const UmaListBody = () => {
 			) : umas.length === 0 ? (
 				<EmptyNote>No uma matches that.</EmptyNote>
 			) : (
-				<GroupedGrid scope="umas" items={umas} groups={groups} tile={tile} noun={["uma", "umas"]} className="enc-grid enc-grid--umas" />
+				<GroupedGrid scope="umas" items={umas} groups={groups} tile={tile} noun={["uma", "umas"]} className={`enc-grid enc-grid--umas${uneven ? " enc-grid--uneven" : ""}`} />
 			)}
 		</div>
 	)
