@@ -1298,10 +1298,9 @@ describe('Timeline Legend Race events', () => {
     expect(row).toHaveTextContent('Mejiro Palmer')
     expect(row).toHaveTextContent('Daiwa Scarlet')
     expect(row).toHaveTextContent('Race 2 of 2.')
-    // The event is named on each of its bars, and the name is the way to its card.
-    const links = within(row).getAllByRole('link', { name: '16th Legend Race' })
-    expect(links).toHaveLength(2)
-    for (const link of links) expect(link).toHaveAttribute('href', '/app/legend-races?event=70')
+    // The event is named on each of its bars, as text: it has no other page.
+    expect(within(row).getAllByText('16th Legend Race')).toHaveLength(2)
+    expect(within(row).queryByRole('link', { name: '16th Legend Race' })).toBeNull()
     const card = row.closest('.my-3') as HTMLElement
     expect(card).toContainElement(screen.getByAltText('Kitasan Black'))
     expect(card).not.toContainElement(screen.getByAltText('Rice Shower'))
@@ -1350,7 +1349,7 @@ describe('Timeline Legend Race events', () => {
   /** The banner cards wearing the arrival ring (the bars wear one of their own). */
   const ringedCards = () => document.querySelectorAll('.tl-card.outline-brand')
 
-  it("lands a link from the event's Legend Races card on its bars, not on the banner card", () => {
+  it("lands a link to the event on its bars, not on the banner card", () => {
     events = [
       categorised(1, 'standard', ['Rice Shower']),
       categorised(2, 'standard', ['Kitasan Black']),

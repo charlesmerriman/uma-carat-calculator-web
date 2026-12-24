@@ -498,13 +498,13 @@ the banner running when it starts (the API's `banner_timeline`), as ONE section,
 never split across banners. Inside it there is one bar per race, laid out as a story event's
 row is, because the two are read together (the owner, 2026-12-02):
 
-- **The race's picture comes first** (`LegendRaceArt`, shared with the Legend Races page). The
-  game's art is 2:1 and is either a banner with her in it or her name logo (`image_is_logo`).
+- **The race's picture comes first** (`LegendRaceArt`). The game's art is
+  2:1 and is either a banner with her in it or her name logo (`image_is_logo`).
   A logo sits in the middle of a mostly empty canvas, so it is scaled up 1.2 inside its box;
   nothing clips, and the tallest of the 45 logos still clears the bar's padding at that scale.
   The picture's height is `--tl-legend-art-h` in `timeline.css`, on the `tl-legend-art` hook.
-- **Then her name**, with the event's name above it as the link to the event's card on the
-  Legend Races page, and what THAT race pays under it (`EventRewards`, the story rows' own
+- **Then her name**, with the event's name above it (plain text: these bars are the only place
+  an event is drawn), and what THAT race pays under it (`EventRewards`, the story rows' own
   chips, worded by `storyEventRewards`).
 - **Her framed portrait is at the far end of the bar**, for a banner and a logo alike (on a
   phone only when the race has no picture, 2026-12-14). It is the link to her page; a click
@@ -565,14 +565,15 @@ rows' card art both link through it, and so does the PvP page's "View on Timelin
 (`cm-<id>` / `loh-<id>`, the same form as its own `?event=`, so a `PvpEventRef` is a
 `TimelineFocus`); the Timeline resolves the target.
 
-`legend-<id>` is the one kind that names no row: a Legend Race event's card on the Legend
-Races page links through it, and the event is drawn beneath a banner's card. `Timeline.tsx`
+`legend-<id>` is the one kind that names no row: a Legend Race event is drawn beneath a banner's
+card. Nothing on the site builds one since the Legend Races page stopped listing the events
+(2026-12-24); it is still read, for links people already shared. `Timeline.tsx`
 turns it into a `banner` focus on the event's `banner_timeline` (a `TimelineRowFocus`, the
 only thing `rowMatchesFocus` takes), so past or future, the reveal window and the page all
 work as they do for a banner link. The card then hands the scroll ref and the highlight to
 the event's own section (`focusedLegendEvent`), because on a phone the card's top leaves the
 bars far below the fold. An event the Timeline doesn't draw (no banner at its start, or
-hidden by an editor) resolves to no focus, and its card on the page draws no link.
+hidden by an editor) resolves to no focus.
 
 Every Timeline card also carries a **Copy link** pill (`CopyTimelineLink`) that copies the
 same URL for itself: a banner window by its first banner, a race by its `cm`/`loh` ref, a
