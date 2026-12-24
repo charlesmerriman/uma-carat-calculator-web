@@ -832,6 +832,32 @@ describe("the post panel", () => {
 		expect(screen.getAllByRole("button", { name: "Reply" }).length).toBeGreaterThan(0)
 	})
 
+	it("dresses up only the comments the API gives a flair, and takes it off while editing", async () => {
+		const comment = (id: number, extra: Partial<GalleryComment>): GalleryComment => ({
+			id, state: "visible", body: `Body ${id}`, created_at: "2026-10-11T00:00:00Z", edited: false,
+			earlier_version: false, is_author: false, is_mine: false, poster: poster(null), score: 0, my_vote: "none", replies: [], ...extra,
+		})
+		vi.mocked(galleryCommentsFetch).mockImplementation(() =>
+			json({
+				count: 2, page: 1, has_more: false,
+				// The first is from an API older than flair, which sends no key at all.
+				results: [comment(1, { is_mine: true }), comment(2, { is_mine: true, flair: "web_developer" })],
+			})
+		)
+		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
+		const dressed = (await screen.findByText("Body 2")).closest<HTMLElement>(".loud")
+		expect(dressed).not.toBeNull()
+		expect(screen.getAllByText("Web Developer")).toHaveLength(1)
+		expect(screen.getByText("Body 1").closest(".loud")).toBeNull()
+		// A screen reader gets the words, never the tape.
+		for (const line of screen.getAllByText("Please remain calm")) expect(line.closest("[aria-hidden]")).not.toBeNull()
+		// Edit and Delete are where every comment has them, outside the panel.
+		expect(within(dressed!).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
+		fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1])
+		expect(screen.getByRole("textbox", { name: "Edit your comment" })).toHaveValue("Body 2")
+		expect(document.querySelector(".loud")).toBeNull()
+	})
+
 	it("offers no Reply without a display name, and says what to set", async () => {
 		auth.account = { display_name: "" }
 		vi.mocked(galleryCommentsFetch).mockImplementation(() =>

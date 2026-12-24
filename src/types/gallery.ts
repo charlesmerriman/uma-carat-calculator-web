@@ -231,6 +231,8 @@ export interface GalleryComment {
 	is_author: boolean
 	is_mine: boolean
 	poster: GalleryPoster | null
+	/** The look this author's comments wear, or null. An API older than flair sends none. */
+	flair?: "web_developer" | null
 	/** Thumbs up minus thumbs down, never below 0; who voted is never sent. */
 	score: number
 	/** The viewer's vote; null for a guest. */
