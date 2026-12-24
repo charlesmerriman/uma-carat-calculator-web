@@ -577,6 +577,15 @@
 	color: var(--color-pull-over);
 }
 
+/* A compact Timeline row's banner boxes (timeline.css, "The compact row's
+   paint"). This theme's kind colours are neon, so a box takes a tenth of one.
+   Colorblind mode swaps in the deep fills every dark theme shares, which take
+   the usual half. */
+[data-theme="winning-live"]:not([data-colorblind-mode="true"]) .tl-mini-side:not([data-recommended]) {
+	--tl-side-tint: 11%;
+	--tl-side-edge: 38%;
+}
+
 /* ───────────────────── THE TIMELINE ON TRACEN ─────────────────────
    The Timeline's parts in the game's shapes (the owner's picks, 2026-11-24;
    the notes repo's notes/timeline-visuals-plan.md). Every selector is one of

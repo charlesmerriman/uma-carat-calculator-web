@@ -242,6 +242,64 @@ describe('a banner row', () => {
     expect(links).toEqual(['Mejiro Dober', 'Super Creek'])
   })
 
+  it('puts each name beside its own face, the outfit in the same words', () => {
+    events = [banner(1, { umas: ['Mejiro Ardan (Ballroom)', 'Sakura Chiyono O'], cards: ['Kitasan Black'] })]
+    renderTimeline()
+    const pairs = [...rows()[0].querySelectorAll('.tl-mini-pair')]
+    expect(pairs.map((pair) => [pair.querySelector('a')?.getAttribute('aria-label'), pair.textContent])).toEqual([
+      ['Mejiro Ardan (Ballroom)', 'Mejiro Ardan (Ballroom)'],
+      ['Sakura Chiyono O', 'Sakura Chiyono O'],
+      ['Kitasan Black', 'Kitasan Black'],
+    ])
+  })
+
+  it('runs more than four tiles together, their names under them', () => {
+    const cards = ['One', 'Two', 'Three', 'Four', 'Five']
+    events = [banner(1, { umas: ['Rice Shower'], cards })]
+    renderTimeline()
+    const side = rows()[0].querySelector<HTMLElement>('.tl-mini-side[data-kind="card"]')!
+    expect(side.querySelectorAll('.tl-mini-pair')).toHaveLength(0)
+    expect(within(side).getAllByRole('link')).toHaveLength(5)
+    expect(side).toHaveTextContent('One, Two, Three, Four, Five')
+  })
+
+  it('says a recommended banner and its free pulls in one chip', () => {
+    renderTimeline()
+    const dober = row('Mejiro Dober')
+    expect(dober.querySelectorAll('.recommended-chip')).toHaveLength(1)
+    expect(dober.querySelector('.recommended-chip')).toHaveTextContent('120 free')
+    expect(dober.querySelector('.free-pulls-chip')).toBeNull()
+  })
+
+  it('keeps the pill for a window that is open: one still to come is plain words', () => {
+    const day = 24 * 60 * 60 * 1000
+    const at = (days: number) => new Date(Date.now() + days * day).toISOString()
+    events = [
+      banner(1, { umas: ['Rice Shower'], start_date: at(-5), end_date: at(10) }),
+      banner(2, { umas: ['Mejiro Dober'], start_date: at(20), end_date: at(30), is_predicted: true }),
+    ]
+    renderTimeline()
+    expect(row('Rice Shower').querySelector('.tl-countdown')).toHaveTextContent(/^Ends in \d+ Days$/)
+    expect(row('Mejiro Dober').querySelector('.tl-countdown')).toBeNull()
+    expect(row('Mejiro Dober')).toHaveTextContent(/In \d+ Days/)
+    expect(row('Mejiro Dober')).toHaveTextContent('Estimated')
+  })
+
+  it("names the window's campaign and category over its dates, with no shelf for them", () => {
+    events = [
+      banner(1, {
+        umas: ['Rice Shower'],
+        banner_category: 'golden_week_revival',
+        anniversary_event: { id: 4, name: '3rd Anniversary', event_type: 'anniversary', part_number: 2, accent_label: '' },
+      } as unknown as Partial<BannerTimelineForViewing>),
+    ]
+    renderTimeline()
+    const tags = rows()[0].querySelector<HTMLElement>('.tl-mini-tags')!
+    expect(within(tags).getByRole('link', { name: '3rd Anniversary Part 2' })).toBeInTheDocument()
+    expect(tags).toHaveTextContent('Golden Week')
+    expect(rows()[0].querySelector('.tl-mini-foot')).toBeNull()
+  })
+
   it('stages each banner by itself', () => {
     renderTimeline()
     fireEvent.click(within(row('Mejiro Dober')).getByRole('button', { name: 'Stage: Super Creek' }))
