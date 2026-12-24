@@ -58,8 +58,13 @@
                        ("The compact view"). tl-mini-side is one banner's box:
                        data-kind is "uma" or "card", data-recommended its gold,
                        and --tl-side-tint how strong its wash is
-     tl-month          the heading before each month's first card;
-                       tl-month-label is its words, tl-month-rule its line
+     tl-month          the heading before each month's first card, and over
+                       the "Running now" block; tl-month-label is its words,
+                       tl-month-rule its line
+     tl-running        a compact row in the "Running now" block; data-place is
+                       "first", "middle" or "last". --tl-running-tint and
+                       --tl-running-edge are how strong its wash and its
+                       outline are
 
    RULES THIS FILE KEEPS
    - The rules below are UNLAYERED, as they were in App.css, so they outrank
@@ -1168,6 +1173,64 @@
 
 	.tl-mini-foot {
 		background-color: color-mix(in srgb, var(--color-gray-700) 50%, var(--card-fill));
+	}
+}
+
+/* ── The "Running now" block ──────────────────────────────────────────────
+   The compact rows that are all on at this moment (runningPlaces), as one
+   panel: a light wash and a thin edge down behind them, under one heading.
+
+   Each row is still a child of the list by itself, so each draws its own slice,
+   and the slices meet because a card's margins are inside its row. A slice is
+   a pseudo-element BEHIND the row and takes no room, so nothing in or after the
+   block moves for it. `isolation` keeps it behind this row's card and in front
+   of the page. */
+.tl-running {
+	position: relative;
+	isolation: isolate;
+}
+
+.tl-running::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0 0.125rem;
+	border: 0 solid var(--color-gray-600);
+	border-inline-width: 1px;
+	background-color: var(--color-gray-800);
+	pointer-events: none;
+}
+
+/* Its two ends. The ad script puts a container between two rows on a phone, so
+   the block also closes above one and opens again below it: the edges would
+   otherwise stop dead on either side of the ad. Anything in the list without a
+   data-row-key is not a row of ours. */
+.tl-running[data-place="first"]::before,
+:not([data-row-key]) + .tl-running::before {
+	top: -0.25rem;
+	border-top-width: 1px;
+	border-start-start-radius: calc(var(--radius-xl) + 0.375rem);
+	border-start-end-radius: calc(var(--radius-xl) + 0.375rem);
+}
+
+/* Half of the heading's own top margin, so the panel starts as far above the
+   heading as it reaches past the cards' sides. */
+.tl-running[data-place="first"]::before {
+	top: 0.5rem;
+}
+
+.tl-running[data-place="last"]::before,
+.tl-running:has(+ :not([data-row-key]))::before {
+	bottom: -0.25rem;
+	border-bottom-width: 1px;
+	border-end-start-radius: calc(var(--radius-xl) + 0.375rem);
+	border-end-end-radius: calc(var(--radius-xl) + 0.375rem);
+}
+
+@supports (background-color: color-mix(in srgb, red 12%, blue)) {
+	.tl-running::before {
+		border-color: color-mix(in srgb, var(--color-brand) var(--tl-running-edge, 35%), transparent);
+		background-color: color-mix(in srgb, var(--color-brand) var(--tl-running-tint, 9%), transparent);
 	}
 }
 

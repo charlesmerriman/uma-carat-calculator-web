@@ -812,6 +812,63 @@ export function timelineRowStart(row: TimelineRow): number {
 	return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms
 }
 
+/** Every window a row stands for. An event with no start of its own opens with its row. */
+function rowWindows(row: TimelineRow): { start: string; end: string | null }[] {
+	if (row.kind === "race") return [{ start: row.event.start_date, end: row.event.end_date }]
+	if (row.kind === "banner_window") return [{ start: row.group.start_date, end: row.group.end_date }]
+	if (row.kind === "events") {
+		return [...row.storyEvents, ...row.legendRaceEvents].map((event) => ({
+			start: event.start_date ?? row.startDate,
+			end: event.end_date,
+		}))
+	}
+	return rowMarkers(row).map((marker) => ({ start: marker.startDate, end: marker.endDate }))
+}
+
+/**
+ * Is anything on this row open at this moment?
+ *
+ * Compared by the instant, where the countdown pill counts calendar days: a
+ * window opening later today says "Starts Today" and is not running yet. The
+ * other way round they always agree, so a running row's pill says how long is
+ * left (or "Starts Today", once it has).
+ *
+ * A window with no end is never running: a scenario stays playable for good,
+ * and would be "on now" for ever. A staggered release counts from its first
+ * half's start to its last half's end, the dates its row prints.
+ */
+export function isRowRunning(row: TimelineRow, today: Date): boolean {
+	return rowWindows(row).some(({ start, end }) => {
+		const opens = parseApiDate(start)
+		const closes = end === null ? null : parseApiDate(end)
+		return opens !== null && closes !== null && opens <= today && today <= closes
+	})
+}
+
+/** Where a row stands in the block of rows running together. */
+export type RunningPlace = "first" | "middle" | "last"
+
+/**
+ * The compact view's "Running now" block: each row's place in it, or null for a
+ * row outside.
+ *
+ * Read off a row's neighbours, never "the first N rows": an event that is over
+ * can sit between two running banners when the filter has taken its own banner
+ * away, and the rows after it are then a block of their own. One running row by
+ * itself is not a block. There is nothing to group it with, and its pill
+ * already says it is on.
+ */
+export function runningPlaces(rows: readonly TimelineRow[], today: Date): (RunningPlace | null)[] {
+	const running = rows.map((row) => isRowRunning(row, today))
+	return running.map((isRunning, index) => {
+		const joinsAbove = index > 0 && running[index - 1]
+		const joinsBelow = index < running.length - 1 && running[index + 1]
+		if (!isRunning || (!joinsAbove && !joinsBelow)) return null
+		if (!joinsAbove) return "first"
+		return joinsBelow ? "middle" : "last"
+	})
+}
+
 /**
  * Markers to rows: sorted, then paired.
  *

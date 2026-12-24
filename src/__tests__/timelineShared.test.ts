@@ -10,6 +10,9 @@ import {
   timelineRowKey,
   formatStepUpChip,
   featuredTitle,
+  getCountdownState,
+  isRowRunning,
+  runningPlaces,
 } from '../components/timeline/timelineShared'
 import type {
   BannerWindowGroup,
@@ -20,7 +23,9 @@ import type {
   AnniversaryEvent,
   BannerTimelineForViewing,
   ChampionsMeeting,
+  LegendRaceEvent,
   Scenario,
+  StoryEvent,
   TimelineEvent,
 } from '../types'
 
@@ -725,5 +730,96 @@ describe('featuredTitle', () => {
 
   it('is null when nothing is announced', () => {
     expect(featuredTitle([], [])).toBeNull()
+  })
+})
+
+describe('isRowRunning', () => {
+  // Local noon, so "later today" and "earlier today" are the same calendar day
+  // in whatever zone the tests run in.
+  const now = new Date(2029, 5, 15, 12)
+  const at = (hours: number) => new Date(now.getTime() + hours * 3_600_000).toISOString()
+  const windowRow = (start: string, end: string) => groupTimelineEvents([banner(1, start, end)])[0]
+  const marker = (extras: Partial<TimelineMarker>): TimelineMarker => ({
+    key: 'm', kind: 'anniversary', sourceId: 1, name: 'M', startDate: at(-48), endDate: at(48),
+    image: null, isPredicted: false, ...extras,
+  })
+
+  it('goes by the instant, not the day: opening later today is not running, closed earlier today is over', () => {
+    expect(isRowRunning(windowRow(at(-48), at(48)), now)).toBe(true)
+    expect(isRowRunning(windowRow(at(-1), at(48)), now)).toBe(true)
+    expect(isRowRunning(windowRow(at(1), at(48)), now)).toBe(false)
+    expect(isRowRunning(windowRow(at(-48), at(-1)), now)).toBe(false)
+    expect(isRowRunning(windowRow(at(-48), at(1)), now)).toBe(true)
+  })
+
+  it('never calls a row running whose countdown pill says otherwise', () => {
+    for (let start = -60; start <= 60; start += 5) {
+      for (let end = start + 5; end <= 120; end += 5) {
+        if (!isRowRunning(windowRow(at(start), at(end)), now)) continue
+        expect(['open', 'closing'], `${start}h to ${end}h`).toContain(getCountdownState(at(start), at(end), now))
+      }
+    }
+  })
+
+  it('reads a race by its own dates', () => {
+    const race = (start: string, end: string): TimelineRow => ({ kind: 'race', event: { ...raceEvent(3, start), end_date: end } })
+    expect(isRowRunning(race(at(-5), at(5)), now)).toBe(true)
+    expect(isRowRunning(race(at(5), at(50)), now)).toBe(false)
+  })
+
+  it('counts a staggered release from its first half to its last', () => {
+    // The uma half is over and the support half still open: one row, one window.
+    const jp = { jp_start_date: '2026-01-01T00:00:00Z' }
+    const rows = groupTimelineEvents([banner(1, at(-72), at(-24), jp), banner(2, at(-48), at(24), jp)])
+    expect(rows).toHaveLength(1)
+    expect(isRowRunning(rows[0], now)).toBe(true)
+  })
+
+  it('never runs a scenario, which has no end, and runs a campaign until it closes', () => {
+    const scenario = marker({ kind: 'scenario', endDate: null })
+    expect(isRowRunning({ kind: 'marker', marker: scenario }, now)).toBe(false)
+    expect(isRowRunning({ kind: 'marker', marker: marker({}) }, now)).toBe(true)
+    expect(isRowRunning({ kind: 'marker', marker: marker({ endDate: at(-1) }) }, now)).toBe(false)
+    expect(isRowRunning({ kind: 'marker_pair', scenario, anniversary: marker({}) }, now)).toBe(true)
+    expect(isRowRunning({ kind: 'marker_pair', scenario, anniversary: marker({ endDate: at(-1) }) }, now)).toBe(false)
+  })
+
+  it('runs an events row while any one of its events is on', () => {
+    const story = (start: string | null, end: string | null) => ({ start_date: start, end_date: end }) as StoryEvent
+    const legend = (start: string, end: string) => ({ start_date: start, end_date: end }) as LegendRaceEvent
+    const row = (storyEvents: StoryEvent[], legendRaceEvents: LegendRaceEvent[] = []): TimelineRow =>
+      ({ kind: 'events', startDate: at(-48), storyEvents, legendRaceEvents })
+    expect(isRowRunning(row([story(at(-48), at(-1))]), now)).toBe(false)
+    expect(isRowRunning(row([story(at(-48), at(-1))], [legend(at(-48), at(1))]), now)).toBe(true)
+    // No start of its own: it opens with its row. No end: not known to be on.
+    expect(isRowRunning(row([story(null, at(1))]), now)).toBe(true)
+    expect(isRowRunning(row([story(at(-48), null)]), now)).toBe(false)
+  })
+
+  it('is not running on a date it cannot read', () => {
+    expect(isRowRunning(windowRow('', at(5)), now)).toBe(false)
+    expect(isRowRunning(windowRow(at(-5), ''), now)).toBe(false)
+  })
+
+  describe('runningPlaces', () => {
+    const on = windowRow(at(-48), at(48))
+    const later = windowRow(at(48), at(96))
+    const over = windowRow(at(-48), at(-24))
+
+    it('places the rows of a block, and none outside it', () => {
+      expect(runningPlaces([on, on, on, on, later, later], now)).toEqual(['first', 'middle', 'middle', 'last', null, null])
+      expect(runningPlaces([on, on], now)).toEqual(['first', 'last'])
+      expect(runningPlaces([later], now)).toEqual([null])
+      expect(runningPlaces([], now)).toEqual([])
+    })
+
+    it('leaves one running row alone', () => {
+      expect(runningPlaces([on, later], now)).toEqual([null, null])
+      expect(runningPlaces([on], now)).toEqual([null])
+    })
+
+    it('starts a second block past a row that is over', () => {
+      expect(runningPlaces([on, on, over, on, on, over, on], now)).toEqual(['first', 'last', null, 'first', 'last', null, null])
+    })
   })
 })
