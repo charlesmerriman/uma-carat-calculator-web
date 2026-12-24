@@ -35,7 +35,7 @@ import { ScalingPopover } from "./ScalingPopover"
 import { KindPill } from "../pvp/SkillDetail"
 
 /** The hero's wash, by the skill's kind: the game's gold, pink or a unique's violet; the brand otherwise. */
-const KIND_ACCENT: Record<string, string> = { gold: "#e8b51a", evolved: "#f28cbc", unique: "#c9b1ff" }
+const KIND_ACCENT: Record<string, string> = { gold: "#e8b51a", evolved: "#ff9ad9", unique: "#c9b1ff" }
 
 // ── How it works ────────────────────────────────────────────────────────────
 

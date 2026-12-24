@@ -1036,6 +1036,13 @@ function skillSurface(skill: { is_evolved: boolean }, fallback: string): string 
 	return skill.is_evolved ? "skill-evolved" : fallback
 }
 
+/** Whether the skill sits on one of the game's own fills, the gold or the pink.
+ *  They bring their own dark text on every theme, so the grey text classes step
+ *  aside there (light grey on the pink couldn't be read, 2026-12-24). */
+function hasOwnInk(skill: Pick<PvpSkillRef, "rarity" | "is_evolved">): boolean {
+	return skill.is_evolved || skill.rarity === GOLD_SKILL_RARITY
+}
+
 function skillSurfaceClass(skill: Pick<PvpSkillRef, "rarity" | "is_inherited">): string {
 	if (skill.rarity === GOLD_SKILL_RARITY) return "skill-gold"
 	if (skill.rarity >= 3 || skill.is_inherited) return "border-step-up-border/70 bg-gray-800"
@@ -1056,7 +1063,7 @@ function skillSurfaceClass(skill: Pick<PvpSkillRef, "rarity" | "is_inherited">):
  */
 export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSkillRef; sub?: string; size?: "regular" | "small" }) {
 	const preview = useSkillsPreview()
-	const gold = skill.rarity === GOLD_SKILL_RARITY
+	const ownInk = hasOwnInk(skill)
 	const small = size === "small"
 	const pinMark = usePinMark(skill.id)
 	return (
@@ -1082,10 +1089,10 @@ export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSki
 			    while a short name in a narrow cell lost its owner (2026-10-24).
 			    The caption stays in the hover detail and for a screen reader. */}
 			<span className="flex min-w-0 flex-1 flex-col flex-wrap content-start justify-center self-stretch overflow-hidden">
-				<span className={`line-clamp-2 w-full hyphens-auto break-words ${gold ? "font-medium" : "text-gray-100"}`} lang={nameLang(skill.name)}>
+				<span className={`line-clamp-2 w-full hyphens-auto break-words ${ownInk ? "font-medium" : "text-gray-100"}`} lang={nameLang(skill.name)}>
 					{keepMarkWithName(skill.name)}
 				</span>
-				{sub && <span className={`w-full truncate text-[11px] ${gold ? "opacity-80" : "text-gray-400"}`}>{sub}</span>}
+				{sub && <span className={`w-full truncate text-[11px] ${ownInk ? "opacity-80" : "text-gray-400"}`}>{sub}</span>}
 			</span>
 			{preview && skill.availability === "jp" && <JpOnlyTag className="shrink-0 text-[10px]" />}
 		</div>
@@ -1137,9 +1144,7 @@ export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string })
 			<CourseVerdict skillId={skill.id} />
 		</>
 	)
-	// On the gold the text is the gradient's own dark brown (.skill-gold), so
-	// the grey text classes step aside and the note dims with opacity instead.
-	const gold = skill.rarity === GOLD_SKILL_RARITY
+	const ownInk = hasOwnInk(skill)
 	const canPin = useCourseMapOnPage()
 	const pinMark = usePinMark(skill.id)
 	return (
@@ -1164,15 +1169,15 @@ export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string })
 				) : (
 					<span className="h-6 w-6 shrink-0 rounded-full bg-gray-700" aria-hidden="true" />
 				)}
-				<span className={`truncate text-sm ${gold ? "font-medium" : "text-gray-100"}`}>
+				<span className={`truncate text-sm ${ownInk ? "font-medium" : "text-gray-100"}`}>
 					<span lang={nameLang(skill.name)}>{keepMarkWithName(skill.name)}</span>
-					{skill.unique_of && <span className="text-gray-400"> ({skill.unique_of})</span>}
+					{skill.unique_of && <span className={ownInk ? "opacity-80" : "text-gray-400"}> ({skill.unique_of})</span>}
 				</span>
 				{/* No ◎ badge for "has a gold version": the game prints ○/◎ in the
 				    name itself, so a badge in the same glyph read as a version that
 				    doesn't exist. The hover detail lists the other versions. */}
 				{preview && skill.availability === "jp" && <JpOnlyTag className="shrink-0 text-[10px]" />}
-				{note && <InlineNote text={note} className={`hidden truncate text-xs sm:inline ${gold ? "opacity-80" : "text-gray-400"}`} />}
+				{note && <InlineNote text={note} className={`hidden truncate text-xs sm:inline ${ownInk ? "opacity-80" : "text-gray-400"}`} />}
 			</div>
 		</WithDetail>
 	)
