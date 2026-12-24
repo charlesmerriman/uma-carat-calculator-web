@@ -3069,7 +3069,8 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   team's (board "Encyclopedia Filter Changes", 2026-11-17):
   - **One grid** (`.enc-filters`, each row a subgrid), so every row's chips start at one left
     edge; two such columns from 64rem, with `wide` for a row whose chips outgrow a half or that
-    appears under another (a type's sub-types), so nothing is shoved sideways. On a phone (under
+    appears under another (a type's sub-types), so nothing is shoved sideways. Sort always starts
+    a row at the left (`.enc-filter--sort`), however many filters come before it. On a phone (under
     480px) the label sits above its chips. Chips wrap, never scroll.
   - **Several picks in one filter mean any of them, several filters all of them.** An entry
     that can hold several values at once (a card's effects, an uma's growth, a skill's
@@ -3079,9 +3080,16 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   - **Every active choice is a token** (`FilterTokens`, built by `pickTokens` and
     `choiceTokens`), so a folded filter never narrows the list unannounced.
   - **Where and Collection are settings every list shares** (`SHARED_WHERE_KEY`,
-    `SHARED_OWNED_KEY` in `utils/encyclopedia.ts`). They live outside a list's scope, so its
-    Reset leaves them. Only skills have "Coming to global"; an uma or card list reads it as JP
-    only (`listWhere`).
+    `SHARED_OWNED_KEY` in `utils/encyclopedia.ts`), so their chips are a strip under the screen's
+    header (`SharedFilters.tsx`, `.enc-shared`), not in a list's card (2026-12-24: set on one list,
+    Owned was on and out of sight on another, behind its folded Filters). The strip and the lists
+    read them through one hook file, `hooks/useSharedFilters.ts`, so neither filters without its
+    control drawn. They live outside a list's scope: never in its tokens or Reset. The strip
+    scrolls away, so the drop-down from the pinned bar starts with them, and only then does the
+    Filters button count them (`sharedOn`): the count is of what the button opens. Collection is drawn
+    on the uma and card lists, for a player with something in theirs; the Skills list never reads
+    it. Only skills have "Coming to global"; an uma or card list reads, shows and addresses it as
+    JP only (`listWhere`), and the pick is still there back on Skills.
   - **The deeper filters**: a card's effects (`GET /encyclopedia/card-effects`, at max limit
     break with the unique's known part, `effectsGiven`; fetched once the row is on show, an
     effect sorts or filters the list), its gold skills' kinds (`gold_types`) and an uma's
@@ -3089,7 +3097,8 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
     included (`releaseYear`, the headings' own reading). A row whose data the API doesn't send
     is not drawn.
   - **The address is a copy of the filters** (`hooks/useListAddress.ts`, `utils/listAddress.ts`,
-    one spec per list in `encyclopediaFilters.ts`): `/app/cards?type=speed,wit&rarity=3`. The
+    one spec per list in `encyclopediaFilters.ts`): `/app/cards?type=speed,wit&rarity=3`. It is
+    kept by the header (`EncyclopediaScreenTabs`), which is there before the page's data is. The
     session stays the store (see "What survives a page change"). An address that names no filter
     leaves the tab's own; one that names any is the whole list. Changes replace the entry, so
     Back leaves the list. Collection and "My limit break" are never in it. **A new filter needs
@@ -3401,7 +3410,8 @@ could name, and two of them were icons without a word below 1536px on a desktop.
 - **AppShell draws a screen's header above the loading gate**, a direct child of the
   scroller, so the build-time render of the screen's pages has it. A wrapper reads its
   own list and never the account, so the bar is the same in the build and after load (PvP's
-  reads who can open Team Trials, so it joins after load). Rankings
+  reads who can open Team Trials, so it joins after load; the Encyclopedia's strip under the bar
+  gains Collection once the player's own has loaded). Rankings
   mounts its own in the page area, outside its column (it is behind the gate anyway).
 - **Sticky** at `--navbar-h` + `--navbar-reveal` where the document scrolls (the phone's
   bar, and the compact bar in a short desktop window), at `0` in the desktop shell

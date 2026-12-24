@@ -16,8 +16,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { RotateCcw, Search } from "lucide-react"
 import { useNarrowScreen } from "../../hooks/useNarrowScreen"
 import { resetRememberedFilters, useHasRememberedFilters, useRememberedFilter } from "../../hooks/useRememberedFilter"
+import type { EncyclopediaList } from "../../utils/encyclopediaRoutes"
 import type { FilterToken } from "../../utils/listFilters"
 import { FilterTokens, FiltersButton } from "../filters/filterParts"
+import { SharedFilters } from "./SharedFilters"
 
 /**
  * A list's search, filters and sort. Two parts:
@@ -36,13 +38,16 @@ import { FilterTokens, FiltersButton } from "../filters/filterParts"
  * card down from the bar instead, over the list, scrolling inside itself when
  * tall. Why not one block that pins with its filters: they would cover a third
  * of the screen all the way down, and folding them when the bar pinned would
- * pull the list up under the reader by their height.
+ * pull the list up under the reader by their height. The header's Where and
+ * Collection have scrolled away by then too, so they lead the drop-down, and
+ * the button's count takes them in: it counts what the button opens. Neither is
+ * ever in the tokens or Reset, which are this list's own.
  *
  * `data-popup-top-bar` keeps a skill's card below the bar (pvp/hoverPopup.tsx).
  */
-export function Toolbar({ scope, search, count, quick, more, startOpen = true, sort, tokens }: {
+export function Toolbar({ scope, search, count, quick, more, startOpen = true, sort, tokens, sharedOn }: {
 	/** The list's remembered-filter scope ("cards"): what Reset clears, and whose panel this is. */
-	scope: string
+	scope: EncyclopediaList
 	search: ReactNode
 	count?: ReactNode
 	quick: ReactNode
@@ -53,6 +58,8 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 	/** Last, after whichever filters show: it orders what they left. */
 	sort: ReactNode
 	tokens: readonly FilterToken[]
+	/** How many of Where and Collection are on, for the pinned button's count. */
+	sharedOn: number
 }) {
 	const narrow = useNarrowScreen()
 	// Outside the list's own scope ("cards:"), so Reset leaves it alone. "" is "never touched".
@@ -99,10 +106,11 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 	const cardId = useId()
 	const dropId = useId()
 	const expanded = away ? dropped : open
-	const rows = (showMore: boolean) => (
+	const rows = (showMore: boolean, shared?: ReactNode) => (
 		<>
 			{/* One grid for both, so every row's chips start at the same left edges. */}
 			<div className="enc-filters">
+				{shared}
 				{quick}
 				{showMore && more}
 				{sort}
@@ -128,7 +136,7 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 						ref={buttonRef}
 						expanded={expanded}
 						controls={away ? dropId : cardId}
-						count={tokens.length}
+						count={tokens.length + (away ? sharedOn : 0)}
 						onClick={() => (away ? setDropped(!dropped) : setOpenFlag(open ? "0" : "1"))}
 					/>
 					<div className="enc-toolbar__end">
@@ -138,7 +146,7 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 				</div>
 				{away && dropped && (
 					<div id={dropId} className="enc-finder__drop enc-toolbar">
-						{rows(true)}
+						{rows(true, <SharedFilters list={scope} />)}
 					</div>
 				)}
 			</div>

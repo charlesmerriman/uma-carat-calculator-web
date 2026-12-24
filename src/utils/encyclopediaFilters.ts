@@ -14,9 +14,10 @@ import { STAT_ICON_PATHS } from "./statIcons"
 import {
 	APTITUDE_GROUPS, APTITUDE_KEYS, CARD_SORT_OPTIONS, GRADE_OPTIONS, RARITY_OPTIONS, RARITY_WORDS, REVERSED_VALUES,
 	SHARED_WHERE_KEY, SHARED_WHERE_VALUES, STAR_OPTIONS, TYPE_OPTIONS, UMA_SORT_OPTIONS, aptitudeLabel, aptitudeMatches,
-	effectReading, values, type AptitudeGroupId, type ReleaseDates,
+	effectReading, listWhere, values, type AptitudeGroupId, type ReleaseDates, type SharedWhere,
 } from "./encyclopedia"
 import { releaseYear } from "./encyclopediaGroups"
+import type { EncyclopediaList } from "./encyclopediaRoutes"
 import { holdsPicks, matchesPick, pickTokens, type FilterToken, type Match } from "./listFilters"
 import { COLOUR_FILTERS, DOES_TAGS, RACE_TAGS, STYLE_TAGS, TYPE_FILTERS, WHEN_TAGS, typePicksMatch } from "./skillSearch"
 
@@ -123,6 +124,8 @@ export function yearOptions(years: Iterable<string | null>): { value: string; la
 // so in a link they would show a friend something else.
 
 const WHERE_ADDRESS: AddressFilter = { param: "where", key: SHARED_WHERE_KEY, fallback: "all", allow: SHARED_WHERE_VALUES }
+// An uma or card list reads the skills' "Coming to global" as JP only, so its address says that.
+const LIST_WHERE_ADDRESS: AddressFilter = { ...WHERE_ADDRESS, writes: (value) => listWhere(value as SharedWhere) }
 const YEAR = /^20\d\d$/
 
 /** The two sort settings every list has, under its own scope. */
@@ -143,7 +146,7 @@ export const UMA_ADDRESS: AddressFilter[] = [
 	{ param: "growth", key: "umas:growth", allow: values(GROWTH_OPTIONS), many: true },
 	{ param: "match", key: "umas:growth-match", fallback: "all", allow: ["any"] },
 	{ param: "year", key: "umas:year", allow: YEAR, many: true },
-	WHERE_ADDRESS,
+	LIST_WHERE_ADDRESS,
 	...sortAddress("umas", values(UMA_SORT_OPTIONS)),
 ]
 
@@ -155,7 +158,7 @@ export const CARD_ADDRESS: AddressFilter[] = [
 	{ param: "match", key: "cards:effect-match", fallback: "all", allow: ["any"] },
 	{ param: "gold", key: "cards:gold", allow: values(TYPE_FILTERS.filter((type) => type.value !== "all")), many: true },
 	{ param: "year", key: "cards:year", allow: YEAR, many: true },
-	WHERE_ADDRESS,
+	LIST_WHERE_ADDRESS,
 	...sortAddress("cards", values(CARD_SORT_OPTIONS)),
 	{ param: "by", key: "cards:effect", allow: /^\d{1,3}$/ },
 ]
@@ -172,3 +175,5 @@ export const SKILL_ADDRESS: AddressFilter[] = [
 	WHERE_ADDRESS,
 	...sortAddress("skills", ["name", "game_id", "cost"]),
 ]
+
+export const LIST_ADDRESSES: Record<EncyclopediaList, readonly AddressFilter[]> = { umas: UMA_ADDRESS, cards: CARD_ADDRESS, skills: SKILL_ADDRESS }

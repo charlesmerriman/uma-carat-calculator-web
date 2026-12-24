@@ -125,7 +125,8 @@ export function limitBreakWords(limitBreak: number): string {
 /**
  * Where and Collection are SETTINGS every list shares, not one list's filters
  * (team board "Encyclopedia Filter Changes", 2026-11-17: a player sets them
- * once or twice a visit). Set on one list, they hold on the others. They sit
+ * once or twice a visit). Set on one list, they hold on the others, so their
+ * controls are in the screen's header (encyclopedia/SharedFilters.tsx). They sit
  * outside each list's scope ("cards:..."), so a list's Reset leaves them.
  */
 export const SHARED_WHERE_KEY = "shared:where"
@@ -184,7 +185,8 @@ export const WHERE_OPTIONS: { value: WhereFilter; label: string }[] = [
 /**
  * The shared Where as an uma or card list reads it. Only skills know
  * "Coming to global"; an outfit or card announced for global isn't on it
- * yet, so that pick reads as JP only here (and its chip shows pressed).
+ * yet, so that pick reads as JP only here (and its chip shows pressed). The
+ * stored pick stays, so the Skills list still has it on the way back.
  */
 export function listWhere(where: SharedWhere): WhereFilter {
 	return where === "announced" ? "jp" : where
