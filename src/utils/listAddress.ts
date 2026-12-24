@@ -22,6 +22,8 @@ export interface AddressFilter {
 	allow?: readonly string[] | RegExp
 	/** Holds several values, comma-separated. */
 	many?: boolean
+	/** What the address says for a value this list reads as another one (Where, a setting several lists share). */
+	writes?: (value: string) => string
 }
 
 /** Longer than any search anyone types; a link is somebody else's text. */
@@ -51,7 +53,7 @@ export function writeListAddress(search: string, filters: readonly AddressFilter
 	for (const filter of filters) params.delete(filter.param)
 	for (const filter of filters) {
 		const value = clean(filter, valueOf(filter.key) ?? "")
-		if (value) params.set(filter.param, value)
+		if (value) params.set(filter.param, filter.writes ? filter.writes(value) : value)
 	}
 	// A comma and a colon are legal in a query; as %2C they make a link unreadable.
 	const text = params.toString().replace(/%2C/g, ",").replace(/%3A/g, ":")

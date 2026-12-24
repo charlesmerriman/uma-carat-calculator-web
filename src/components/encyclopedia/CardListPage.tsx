@@ -15,8 +15,8 @@
  */
 
 import { useMemo } from "react"
-import { useListAddress } from "../../hooks/useListAddress"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
+import { useCollectionFilter, useSharedWhere } from "../../hooks/useSharedFilters"
 import { FramedCard } from "../FramedCard"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
@@ -30,16 +30,14 @@ import { Chips, EffectFact, EffectFilter, EffectSortSelect, PickChips, SortContr
 import { useCardEffects } from "../../services/encyclopediaQueries"
 import { useEntryDates } from "../../hooks/useEntryDates"
 import { EmptyNote, GridSkeleton, JpTag, OwnedMark, RarityTag, TileLink, TranslationCredit } from "./pieces"
-import { useOwned } from "../../hooks/useOwned"
 import {
-	CARD_SORT_OPTIONS, EFFECT_AT_OPTIONS, OWNED_OPTIONS, PAGE_CONTAINER, RARITY_OPTIONS, REVERSED_VALUES,
-	SHARED_OWNED_KEY, SHARED_WHERE_KEY, SHARED_WHERE_VALUES, TYPE_OPTIONS, WHERE_OPTIONS,
+	CARD_SORT_OPTIONS, EFFECT_AT_OPTIONS, PAGE_CONTAINER, RARITY_OPTIONS, REVERSED_VALUES, TYPE_OPTIONS,
 	countLine, effectReading, effectValue, filterCards, listWhere, ownedMatches, sortByEffect, sortFact,
 	sortList, values,
-	type CardSortOrder, type EffectAt, type OwnedFilter, type SharedWhere,
+	type CardSortOrder, type EffectAt,
 } from "../../utils/encyclopedia"
-import { CARD_ADDRESS, RARITY_PICKS, TYPE_PICKS, cardDetailsPass, effectChoices, goldOptions, yearOptions } from "../../utils/encyclopediaFilters"
-import { MATCH_OPTIONS, choiceTokens, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
+import { RARITY_PICKS, TYPE_PICKS, cardDetailsPass, effectChoices, goldOptions, yearOptions } from "../../utils/encyclopediaFilters"
+import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
 const GOLD_VALUES = values(TYPE_FILTERS)
 
@@ -50,17 +48,15 @@ export const CardListPage = () => (
 )
 
 const CardListBody = () => {
-	useListAddress(CARD_ADDRESS)
 	const catalogue = usePvpCatalogue()
 	// Remembered for the tab, so a trip to a card's page and back keeps them (useRememberedFilter).
 	const [query, setQuery] = useRememberedFilter<string>("cards:query", "")
 	const [types, setTypes] = useRememberedPicks("cards:type", values(TYPE_OPTIONS))
 	const [rarities, setRarities] = useRememberedPicks("cards:rarity", values(RARITY_OPTIONS))
-	// Where and Collection are the settings every list shares (SHARED_WHERE_KEY).
-	const [sharedWhere, setWhere] = useRememberedFilter<SharedWhere>(SHARED_WHERE_KEY, "all", SHARED_WHERE_VALUES)
+	// Where and Collection are every list's; their controls are in the screen's header (SharedFilters).
+	const [sharedWhere] = useSharedWhere()
 	const where = listWhere(sharedWhere)
-	const owned = useOwned()
-	const [ownedFilter, setOwnedFilter] = useRememberedFilter<OwnedFilter>(SHARED_OWNED_KEY, "all", values(OWNED_OPTIONS))
+	const { owned, showOwned, ownedFilter } = useCollectionFilter()
 	const [sort, setSort] = useRememberedFilter<CardSortOrder>("cards:sort", "name", values(CARD_SORT_OPTIONS))
 	const [reversedFlag, setReversed] = useRememberedFilter<string>("cards:sort-reversed", "0", REVERSED_VALUES)
 	const reversed = reversedFlag === "1"
@@ -94,8 +90,6 @@ const CardListBody = () => {
 		() => ({ effects: knownPicks(effectOptions, effectPicks), effectMatch, golds: knownPicks(goldPicks, golds), years: knownPicks(yearPicks, years) }),
 		[effectOptions, effectPicks, effectMatch, goldPicks, golds, yearPicks, years]
 	)
-	// The Collection filter and the ticks only for a signed-in player with something in their Collection.
-	const showOwned = owned.signedIn && !owned.empty
 	// "My limit break" only means something with a Collection; without one it reads as max.
 	const effectAt: EffectAt = showOwned ? effectAtPick : "max"
 	const limitBreakOf = useMemo(
@@ -106,7 +100,7 @@ const CardListBody = () => {
 		() => (catalogue.status === "ready"
 			? sortList(
 				filterCards(catalogue.catalogue.support_cards, query, types, rarities, where, catalogue.catalogue.character_nicknames)
-					.filter((card) => ownedMatches(showOwned ? ownedFilter : "all", owned.cards, card.id))
+					.filter((card) => ownedMatches(ownedFilter, owned.cards, card.id))
 					.filter((card) => cardDetailsPass(card, picked, dates, allEffects)),
 				// Until the effects land, "By effect" keeps name order.
 				sort === "effect" ? "name" : sort,
@@ -114,7 +108,7 @@ const CardListBody = () => {
 				sort === "effect" ? false : reversed,
 			)
 			: []),
-		[catalogue, query, types, rarities, where, owned, ownedFilter, showOwned, picked, allEffects, sort, dates, reversed]
+		[catalogue, query, types, rarities, where, owned, ownedFilter, picked, allEffects, sort, dates, reversed]
 	)
 	const shown = useMemo(
 		() => (effectData && effectType ? sortByEffect(cards, effectType.type, limitBreakOf, effectData, reversed) : cards),
@@ -151,8 +145,6 @@ const CardListBody = () => {
 		...pickTokens({ filter: "effect", options: effectOptions, picks: effectPicks, onChange: setEffectPicks }),
 		...pickTokens({ filter: "gold", options: goldPicks, picks: golds, onChange: setGolds, word: (label) => `Gold: ${label}` }),
 		...pickTokens({ filter: "year", options: yearPicks, picks: years, onChange: setYears }),
-		...choiceTokens({ filter: "where", options: WHERE_OPTIONS, value: where, none: "all", onChange: setWhere }),
-		...(showOwned ? choiceTokens({ filter: "owned", options: OWNED_OPTIONS, value: ownedFilter, none: "all", onChange: setOwnedFilter }) : []),
 	]
 	// An effect filter with nothing to read yet would show every card, then drop most of them.
 	const waiting = catalogue.status === "loading" || (filteringByEffect && effects.isPending)
@@ -196,11 +188,11 @@ const CardListBody = () => {
 				search={<SearchBox label="Search support cards" placeholder="Search by name or ID..." value={query} onChange={setQuery} />}
 				count={!waiting && catalogue.status === "ready" && <Count>{countLine(shown.length, "card", "cards")}</Count>}
 				tokens={tokens}
+				sharedOn={Number(where !== "all") + Number(ownedFilter !== "all")}
 				quick={
 					<>
 						<PickChips label="Type" options={TYPE_PICKS} picks={types} onChange={setTypes} />
 						<PickChips label="Rarity" options={RARITY_PICKS} picks={rarities} onChange={setRarities} />
-						<Chips label="Where" options={WHERE_OPTIONS} value={where} onChange={setWhere} />
 					</>
 				}
 				more={
@@ -208,7 +200,6 @@ const CardListBody = () => {
 						<EffectFilter picks={effectPicks} onChange={setEffectPicks} match={effectMatch} onMatch={setEffectMatch} />
 						{goldPicks.length > 0 && <PickChips label="Gold skill" options={goldPicks} picks={golds} onChange={setGolds} />}
 						{yearPicks.length > 0 && <PickChips label="Released" options={yearPicks} picks={years} onChange={setYears} />}
-						{showOwned && <Chips label="Collection" options={OWNED_OPTIONS} value={ownedFilter} onChange={setOwnedFilter} />}
 					</>
 				}
 				sort={

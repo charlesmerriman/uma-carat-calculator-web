@@ -644,7 +644,7 @@ neighbours. Re-measure the stats box before you move it.
 
 ### The bulk-adjust pad (`CountStepper`)
 
-The `# Pulls` field (and the copies field) opens a pad of bulk-adjust buttons, so a count can go
+The `# Pulls` field (and the copies field, and the row options' count boxes) opens a pad of bulk-adjust buttons, so a count can go
 to 600 without sixty presses of ↑. It is deliberately **not** a set of `+100/-100`
 buttons in the column: that column is `5rem`, the table's width is capped
 (`--container-banner-table`, above), and four buttons plus a field want ~11.5rem. A pad
@@ -681,8 +681,16 @@ Four things about it are load-bearing:
   | Support | `−200 +200 \| Last pity, Next pity` | plans move in whole pities (`PULLS_PER_PITY_COPY`) |
   | Step Up | `−5 +5 \| Limit N \| Next round` | counts *steps*, bought a round at a time |
   | Copies field | `−1 +1` | the range is 0-5 (`buildCopyChips`) |
+  | Row options: free pulls left | `−10 +10 \| Auto`, or `−1 +1 \| Auto` | one day's worth (`freePullsPerDay`: 20 or more come ten a day), up to the banner's own number |
+  | Row options: pulled so far | `−200 −10 +10 +200` | a multi or a whole exchange, the same on uma and support rows |
+  | Row options: tickets | `−10 −1 +1 +10` | singles, or a multi; the Auto button beside the box is the way back |
+  | Row options: daily paid pulls | `−1 +1 \| Auto` | one a day, up to the banner's days |
   | Current Resources items | `−1 +1` | tickets, crystals and shards come one at a time (`ITEM_CHIPS`) |
   | Selectors, discounted packs | `−1 +1 \| Max N` | the pack has a purchase limit (`buildQuantityChips`) |
+
+  The row options' boxes come from `boxSteps`, which builds a box's pad and its arrow keys
+  together (`BoxSteps`). "Auto" is `CountStepper`'s own chip (`auto`), since a `CountChip` can
+  only answer with a number and automatic is null.
 
   Both pity chips count the pulls made on the banner so far (`priorPulls`). "Next pity"
   always moves on; "Last pity" rounds down and greys out when the row is on an exchange
@@ -706,7 +714,8 @@ pad, its chips and its per-kind quantities come to both for free — but:
   viewport, decides it fits below, and is then covered by the keypad.
 
 Chips are `h-7` on a phone too (`h-9` until 2026-09-04), so the pad is one row about 38px tall
-and hides less of the rows it is adjusting.
+and hides less of the rows it is adjusting. The one exception is the phone card's row options
+(`roomy`): 44px chips, matching every other control in that panel.
 
 There is no hover affordance to lose on touch, because there is no hover affordance at
 all — tapping the field focuses it, and focus is the trigger.
@@ -1361,7 +1370,7 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   draft: the API holds it back and `tentativeReleases` drops it too.
 - **The rules are pure functions in `utils/dailyLegendRaces.ts`** (dated and tentative
   lists, split around now, ★ groups, by-banner grouping, the countdown wording, the `?release=`
-  and `?event=` deep links), tested on their own. The outfit split is `utils/umaName.ts`.
+  deep link), tested on their own. The outfit split is `utils/umaName.ts`.
 - **A tile gives an alternate outfit its own line** (`splitOutfit`: "Mejiro McQueen
   (Anime)" is "Mejiro McQueen" over a smaller "Anime"). The outfit is what tells two
   versions of an uma apart and it sits at the end of the name, so one clamp over the
@@ -1376,9 +1385,8 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
 - **The arrival highlight is the Timeline's** (`TIMELINE_FOCUS_HIGHLIGHT`), an outline.
   It was a `ring-*` until 2026-10-05, which the gold and gilded themes' own
   `box-shadow` on `.card-panel` overrode, so it never drew in the default theme.
-- **Short on purpose (owner's call, 2026-10-05).** The admin text, the
-  limited-time events (the next three, then "Show N more"), your favorites, a search (names and
-  nicknames), then a card per batch: the name, date and badges on one line and the uma tiles,
+- **Short on purpose (owner's call, 2026-10-05).** The admin text, your
+  favorites, a search (names and nicknames), then a card per batch: the name, date and badges on one line and the uma tiles,
   nothing else. Only the next two batches start open; the rest fold to that line and "Show N
   umas", since with every one open the page ran to about 6,000px on a phone. A search or a
   `?release=` link opens the cards it lands on.
@@ -1388,11 +1396,11 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   cannot resize the art. It reads "join" until the batch is out and "joined" after. It
   links to `?release=<id>`; the page card links back with a `banner` focus. A full-width marker card was tried first and floated between unrelated
   cards. The pill uses the `--color-legend-race` token.
-- **A limited-time Legend Race event's card is the link to its bars on the Timeline**
-  (`LegendRaceEvents`, the owner 2026-12-02): one link, in the heading, whose `::after` is
-  stretched over the card, to `?focus=legend-<id>`. No link when the Timeline doesn't draw the
-  event (`banner_timeline` null, or `on_timeline` false). The bars link back with `?event=<id>`.
-  timeline.md ("A Legend Race event is a bar per race") has the Timeline's side.
+- **Only the daily batches live here.** The limited-time Legend Race events are bars on the
+  Timeline, with a "Legend Races" box in its filter (timeline.md, "A Legend Race event is a bar
+  per race"). This page listed them too until 2026-12-24, when the team asked for the second
+  copy to go. An event with no banner running at its start is therefore drawn nowhere for a
+  player; the admin panel's Events library is where an editor finds it.
 - **The oshi strip reads the covered oshis only** (`oshis.slice(0, oshi_slots)`), the
   same cut as the account picture.
 - **Head tags come from `AppRouteMeta`**, which reads the site page as an OPTIONAL read
@@ -1713,8 +1721,8 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   wit check; a `raw` phrase is the game's own code in a `<code>` box, never reworded on the
   client), where a player gets it (`sources`: a few outfits and cards, on-global first, "+N
   more"), the other versions, and "English text: UmaTL fan translation." when `uses_translation`.
-  A chip of a JP-only skill carries the tag too; an evolved skill is drawn on `.skill-evolved` (a
-  stand-in pink until the game's own hexes are known). Absent fields (an editor preview, an older
+  A chip of a JP-only skill carries the tag too; an evolved skill is drawn on `.skill-evolved` (the
+  game's own pink, with its brown text darkened to read). Absent fields (an editor preview, an older
   API) read as a plain global skill. **The guide editor widens the catalogue** with `GET /skills`
   (`withShownSkills`, `utils/skillList.ts`) so a writer can pick and `[[mention]]` a JP-only
   skill by any of its names; the builder's own catalogue stays global-only.
@@ -3069,7 +3077,8 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   team's (board "Encyclopedia Filter Changes", 2026-11-17):
   - **One grid** (`.enc-filters`, each row a subgrid), so every row's chips start at one left
     edge; two such columns from 64rem, with `wide` for a row whose chips outgrow a half or that
-    appears under another (a type's sub-types), so nothing is shoved sideways. On a phone (under
+    appears under another (a type's sub-types), so nothing is shoved sideways. Sort always starts
+    a row at the left (`.enc-filter--sort`), however many filters come before it. On a phone (under
     480px) the label sits above its chips. Chips wrap, never scroll.
   - **Several picks in one filter mean any of them, several filters all of them.** An entry
     that can hold several values at once (a card's effects, an uma's growth, a skill's
@@ -3079,9 +3088,16 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   - **Every active choice is a token** (`FilterTokens`, built by `pickTokens` and
     `choiceTokens`), so a folded filter never narrows the list unannounced.
   - **Where and Collection are settings every list shares** (`SHARED_WHERE_KEY`,
-    `SHARED_OWNED_KEY` in `utils/encyclopedia.ts`). They live outside a list's scope, so its
-    Reset leaves them. Only skills have "Coming to global"; an uma or card list reads it as JP
-    only (`listWhere`).
+    `SHARED_OWNED_KEY` in `utils/encyclopedia.ts`), so their chips are a strip under the screen's
+    header (`SharedFilters.tsx`, `.enc-shared`), not in a list's card (2026-12-24: set on one list,
+    Owned was on and out of sight on another, behind its folded Filters). The strip and the lists
+    read them through one hook file, `hooks/useSharedFilters.ts`, so neither filters without its
+    control drawn. They live outside a list's scope: never in its tokens or Reset. The strip
+    scrolls away, so the drop-down from the pinned bar starts with them, and only then does the
+    Filters button count them (`sharedOn`): the count is of what the button opens. Collection is drawn
+    on the uma and card lists, for a player with something in theirs; the Skills list never reads
+    it. Only skills have "Coming to global"; an uma or card list reads, shows and addresses it as
+    JP only (`listWhere`), and the pick is still there back on Skills.
   - **The deeper filters**: a card's effects (`GET /encyclopedia/card-effects`, at max limit
     break with the unique's known part, `effectsGiven`; fetched once the row is on show, an
     effect sorts or filters the list), its gold skills' kinds (`gold_types`) and an uma's
@@ -3089,7 +3105,8 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
     included (`releaseYear`, the headings' own reading). A row whose data the API doesn't send
     is not drawn.
   - **The address is a copy of the filters** (`hooks/useListAddress.ts`, `utils/listAddress.ts`,
-    one spec per list in `encyclopediaFilters.ts`): `/app/cards?type=speed,wit&rarity=3`. The
+    one spec per list in `encyclopediaFilters.ts`): `/app/cards?type=speed,wit&rarity=3`. It is
+    kept by the header (`EncyclopediaScreenTabs`), which is there before the page's data is. The
     session stays the store (see "What survives a page change"). An address that names no filter
     leaves the tab's own; one that names any is the whole list. Changes replace the entry, so
     Back leaves the list. Collection and "My limit break" are never in it. **A new filter needs
@@ -3401,7 +3418,8 @@ could name, and two of them were icons without a word below 1536px on a desktop.
 - **AppShell draws a screen's header above the loading gate**, a direct child of the
   scroller, so the build-time render of the screen's pages has it. A wrapper reads its
   own list and never the account, so the bar is the same in the build and after load (PvP's
-  reads who can open Team Trials, so it joins after load). Rankings
+  reads who can open Team Trials, so it joins after load; the Encyclopedia's strip under the bar
+  gains Collection once the player's own has loaded). Rankings
   mounts its own in the page area, outside its column (it is behind the gate anyway).
 - **Sticky** at `--navbar-h` + `--navbar-reveal` where the document scrolls (the phone's
   bar, and the compact bar in a short desktop window), at `0` in the desktop shell
@@ -4549,12 +4567,22 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   download) and loads `html-to-image` on first use. html2canvas is not an option: it can't
   read Tailwind 4's `oklch()` colours.
 - **The art is inlined before drawing** (`inlineImages`): each `<img>` is fetched afresh
-  (`cache: "reload"`), swapped for a data URL and decoded, so html-to-image fetches nothing.
+  (`cache: "reload"`) and swapped for a data URL, so html-to-image fetches nothing. A file is
+  fetched and shrunk once however many times the picture draws it, always in an image of its
+  own (`loadImage`): Firefox answers `decode()` too early on an element whose `src` was just
+  changed, and a copy taken then is blank.
   The image CDN sends `Access-Control-Allow-Origin: *` only to a request carrying an
   Origin, which the page's own `<img>` tags don't send, so a cached copy can fail a CORS
   read. Art that still fails is counted, and the panel says so; it is never left blank
-  silently. It is also shrunk to about its drawn size (`shrinkToDrawnSize`): whole, a
+  silently. It is also shrunk to about its drawn size (`copyAtDrawnSize`): whole, a
   36-banner plan's art made a 53 MB SVG, which took a phone minutes.
+- **Every canvas is a software one** (`softwareContext`), and the finished picture is checked in
+  every browser: blank art is painted again and then reported, and a see-through point
+  (`hasHoles`; every picture has a solid ground) fails the picture rather than handing over a
+  broken one. Firefox on a graphics card is the likely cause of pictures that lost their ground
+  and half their text (2026-12-24).
+- **The fonts are embedded by `embedFonts`**, not html-to-image's own function, which throws in
+  some Firefox versions (142) and leaves the panel with no picture.
 - **Safari's engine is drawn for differently** (all measured in WebKit, 2026-12-22). Every
   inlined `<img>` is set to `decoding="sync"`: with "async" none of the art shows on the first
   paint. The SVG is built once and repainted until the art can be seen on the canvas

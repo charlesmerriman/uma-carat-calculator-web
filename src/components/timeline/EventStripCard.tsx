@@ -1,3 +1,4 @@
+import { CollapseRow } from "./CollapseRow"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
 import { LegendRaceEventRow } from "./LegendRaceEventRow"
 import { StoryEventStrip } from "./StoryEventStrip"
@@ -12,6 +13,7 @@ import type { TimelineFocusProps, TimelineRow } from "./timelineShared"
 export function EventStripCard({ row, focusRef }: { row: Extract<TimelineRow, { kind: "events" }> } & TimelineFocusProps) {
 	return (
 		<div ref={focusRef} className={`tl-anchor my-3 w-full px-2 ${FOCUS_SCROLL_MARGIN}`}>
+			<CollapseRow className="mb-2 ml-auto" />
 			<StoryEventStrip
 				withoutBanner
 				events={row.storyEvents}

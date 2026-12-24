@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { CardListPage } from "../components/encyclopedia/CardListPage"
+import { EncyclopediaScreenTabs } from "../components/encyclopedia/EncyclopediaScreenTabs"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { PvpCatalogue } from "../types/pvpTeam"
 import type { CardEffectsData } from "../types/encyclopedia"
@@ -39,6 +40,8 @@ function renderList(address = "/app/cards") {
 		<AuthContext.Provider value={auth}>
 			<TestQueryProvider>
 				<MemoryRouter initialEntries={[address]}>
+					{/* The header keeps the address and the filters the same. */}
+					<EncyclopediaScreenTabs />
 					<CardListPage />
 				</MemoryRouter>
 			</TestQueryProvider>

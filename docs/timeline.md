@@ -32,6 +32,8 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | A scenario launch or a campaign opening | `EventMarkerCard.tsx` |
 | The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx` |
 | Events on a card of their own, when their banner is filtered away | `EventStripCard.tsx` |
+| The compact view: the row and its parts, a banner's row, the other rows | `CompactCard.tsx`, `CompactBannerCard.tsx`, `CompactEventCards.tsx` |
+| "Show less" on a card opened from its compact row | `CollapseRow.tsx`, `rowCollapseContext.ts` |
 | Every width, track and cap; the chips; the hook names | `src/timeline.css` |
 
 ## What changes at which width
@@ -40,9 +42,9 @@ The page is fluid between these points. Nothing else switches.
 
 | From | Tailwind's name | What changes |
 |---|---|---|
-| 40rem (640px) | `sm` | A card's header becomes one row (title left, pills right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
+| 40rem (640px) | `sm` | A compact row's pictures grow (63px tall from 49px), its two banners sit side by side, its events get their pictures. A card's header becomes one row (title left, pills right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
 | 48rem (768px) | `md` | A marker pair (campaign and scenario) sits side by side with a rule between. A story event's row lays out sideways. The control bar's buttons lose their 40px minimum height. |
-| 64rem (1024px) | `lg` | The control bar becomes three groups on one line, and the "Showing N of M" count becomes a pill in the middle. With a window at least 32rem tall (`app-shell`), the bar sticks to the top. |
+| 64rem (1024px) | `lg` | A compact row becomes one line of five columns. The words on the "Compact view" button hide until 90rem, so the bar still fits. The control bar becomes three groups on one line, and the "Showing N of M" count becomes a pill in the middle. With a window at least 32rem tall (`app-shell`), the bar sticks to the top. |
 | 80rem (1280px) | `xl` | **The big one.** A section's row becomes art beside panels (`three`, `support-led`, `pair`), and every piece of art takes the one shared width, `--timeline-art-width`. A race card puts its course details beside its art. Below this, everything is one stacked column and the art is capped at 41rem. |
 | 96rem (1536px) | `2xl` | The tile caps grow: an uma tile from 10rem to 13.5rem, a support tile from 8.75rem to 11.75rem (7.75rem to 9.5rem in a band). |
 | never | | **A band.** It is one line at every width, and scrolls sideways inside itself when its tiles don't fit. |
@@ -62,7 +64,7 @@ theme never has to reach for a utility class. The full list, with what each one 
 the header of `src/timeline.css`: `tl-bar`, `tl-control`, `tl-readout`, `tl-anchor`, `tl-card`,
 `tl-icon-box`, `tl-title`, `tl-pill` (with `data-size`), `tl-countdown`, `tl-panel` (with
 `data-kind` and `data-layout`), `tl-panel-title`, `tl-tile`, `tl-plate`, `tl-plate-skirt`,
-`tl-rate-ups`, `tl-legend-art`, `tl-stage` (with `data-status`), `tl-stat`, `tl-month`.
+`tl-rate-ups`, `tl-legend-art`, `tl-stage` (with `data-status`), `tl-stat`, `tl-mini`, `tl-month`.
 
 Three rules ride on them:
 
@@ -143,6 +145,38 @@ ring), and the banner and race cards share one header row, `TimelineCardHeader`.
 card has no header row; its chip and name sit inline. Where the cards differ on purpose
 (a race's title is an `h2` a size larger than a banner's `h3`), the difference is the
 caller's to pass in, never a second copy of the shell.
+
+### The compact view
+
+"Compact view" in the control bar swaps every card for a row: small art, dates, the umas and
+the support cards as framed tiles with their names, free pulls, and a Stage button each. Off
+by default, kept in `localStorage` (`uma-planner-timeline-compact`).
+
+- **It is a second way to draw a row, never a second list.** The rows, the filter, the search,
+  the month headings, the anchor and the deep links are one code path; `Timeline.tsx` only
+  picks `Compact*` or the full card at the end. `CompactBannerCard` builds its lines from the
+  full card's own `buildWindowSections`, so the two can't hold different banners.
+- **Whatever a row leaves out is behind its arrow**, which puts the full card in its place, with
+  a "Show less" in the header. The opened rows are `rowChoices`, by `timelineRowKey`; the
+  keyboard focus moves to the control that took the old one's place. So a row never grows a
+  "more" of its own. The one thing it names on top is an SR or R the search box found the row by.
+- **A deep-linked row starts open** (`isRowOpen`). The link promised that card, and a Legend
+  Race event's bars, where `?focus=legend-<id>` lands, are only on the full card.
+- **The full view's markup is the same with or without the mode**: `CollapseRow` draws nothing
+  while `RowCollapseContext` is null. A change here passes the geometry check at zero for the
+  cards.
+- **A page and a reveal chunk are 30 rows** (`COMPACT_PAGE_SIZE`), against ten full cards:
+  about the same length of page.
+- **Switching keeps the reader's place** through the anchor (below), with one difference: a
+  card they were partway down lands as a link would. Held at its old offset, a row a tenth of
+  its height would be off the top of the screen.
+- **The line is fixed tracks**, so the art, the dates, the umas and the cards each keep one
+  edge down the list. Every size is a `--tl-mini-*` variable, and nothing in a row clips: her
+  ears leave her frame at this size too (`timelineCss.test.ts` checks).
+- Past four tiles a side's names go under them (past two on a phone). On a phone an event in
+  the strip is its name alone.
+
+Covered by `src/__tests__/TimelineCompact.test.tsx`.
 
 ### Concurrent banners are one card, grouped at render time
 
@@ -403,7 +437,7 @@ For everyone since the Encyclopedia opened (2026-11-18).
 
 ### Infinite scroll — the reveal-count dependency is intentional
 
-The list reveals `INFINITE_CHUNK_SIZE` more cards each time a 1px sentinel `div` at the
+The list reveals another page's worth of cards (`pageSize`) each time a 1px sentinel `div` at the
 end of the list comes within `INFINITE_ROOT_MARGIN` of the viewport.
 
 **The effect that owns the `IntersectionObserver` lists `revealCount` in its dependencies
@@ -498,13 +532,13 @@ the banner running when it starts (the API's `banner_timeline`), as ONE section,
 never split across banners. Inside it there is one bar per race, laid out as a story event's
 row is, because the two are read together (the owner, 2026-12-02):
 
-- **The race's picture comes first** (`LegendRaceArt`, shared with the Legend Races page). The
-  game's art is 2:1 and is either a banner with her in it or her name logo (`image_is_logo`).
+- **The race's picture comes first** (`LegendRaceArt`). The game's art is
+  2:1 and is either a banner with her in it or her name logo (`image_is_logo`).
   A logo sits in the middle of a mostly empty canvas, so it is scaled up 1.2 inside its box;
   nothing clips, and the tallest of the 45 logos still clears the bar's padding at that scale.
   The picture's height is `--tl-legend-art-h` in `timeline.css`, on the `tl-legend-art` hook.
-- **Then her name**, with the event's name above it as the link to the event's card on the
-  Legend Races page, and what THAT race pays under it (`EventRewards`, the story rows' own
+- **Then her name**, with the event's name above it (plain text: these bars are the only place
+  an event is drawn), and what THAT race pays under it (`EventRewards`, the story rows' own
   chips, worded by `storyEventRewards`).
 - **Her framed portrait is at the far end of the bar**, for a banner and a logo alike (on a
   phone only when the race has no picture, 2026-12-14). It is the link to her page; a click
@@ -565,14 +599,15 @@ rows' card art both link through it, and so does the PvP page's "View on Timelin
 (`cm-<id>` / `loh-<id>`, the same form as its own `?event=`, so a `PvpEventRef` is a
 `TimelineFocus`); the Timeline resolves the target.
 
-`legend-<id>` is the one kind that names no row: a Legend Race event's card on the Legend
-Races page links through it, and the event is drawn beneath a banner's card. `Timeline.tsx`
+`legend-<id>` is the one kind that names no row: a Legend Race event is drawn beneath a banner's
+card. Nothing on the site builds one since the Legend Races page stopped listing the events
+(2026-12-24); it is still read, for links people already shared. `Timeline.tsx`
 turns it into a `banner` focus on the event's `banner_timeline` (a `TimelineRowFocus`, the
 only thing `rowMatchesFocus` takes), so past or future, the reveal window and the page all
 work as they do for a banner link. The card then hands the scroll ref and the highlight to
 the event's own section (`focusedLegendEvent`), because on a phone the card's top leaves the
 bars far below the fold. An event the Timeline doesn't draw (no banner at its start, or
-hidden by an editor) resolves to no focus, and its card on the page draws no link.
+hidden by an editor) resolves to no focus.
 
 Every Timeline card also carries a **Copy link** pill (`CopyTimelineLink`) that copies the
 same URL for itself: a banner window by its first banner, a race by its `cm`/`loh` ref, a
@@ -584,7 +619,7 @@ branded picture over its art; backend `views/banner_share.py`, `banner_preview.p
 static host answers every `?focus=` with the one prerendered Timeline page and its generic
 tags. Races and markers keep the `?focus=` link.
 
-- **Why not a `#hash`.** The Timeline windows its list (ten cards a page, or a growing
+- **Why not a `#hash`.** The Timeline windows its list (ten cards a page, 30 compact rows, or a growing
   prefix under infinite scroll) and hides past events by default, so the element a browser
   would scroll to is usually not in the DOM. The link therefore *names* a target and the
   route widens its own window to reach it.
@@ -632,7 +667,7 @@ tags. Races and markers keep the `?focus=` link.
 - **A target needs ROWS BELOW IT to be scrollable to the top.** `scrollIntoView` cannot
   scroll past the bottom of a scroller, so a card with nothing under it stays wherever the
   last scroll position leaves it whatever `block` says. `revealCount` therefore adds
-  `FOCUS_TRAILING_ROWS` (one whole chunk) *past* the target's own chunk — without it the
+  one whole chunk (`pageSize`) *past* the target's own chunk — without it the
   target is always in the LAST revealed chunk, with 0–9 rows beneath it, and the landing
   looks intermittent because it depends on where the target falls inside that chunk.
   Measured live: Project L'Arc (row 44, five rows below) landed correctly; Grand Masters
@@ -641,7 +676,7 @@ tags. Races and markers keep the `?focus=` link.
   chunk of the end of the whole list, where there are no more rows to reveal. One screen
   of `dvh` padding, rendered *only* then: permanent padding would put a screen of dead air
   under every timeline, which is worse than the bug. Paged mode keeps a residual limit —
-  a page holds ten rows, so a target last on its page has nothing below it and no way to
+  a page holds ten cards, so a target last on its page has nothing below it and no way to
   reveal more.
 - **It lands on the card's TOP (`block: "start"`), not its middle**, offset by
   `FOCUS_SCROLL_MARGIN` (`scroll-mt-6`). Cards are tall — banner art alone is
@@ -678,8 +713,11 @@ exist, though in practice they cannot: typing in the search box drops the deep l
   month heading above it.
   A standing `IntersectionObserver` would run every scroll frame of a page holding 250
   image-heavy cards to produce a value wanted once a visit, if ever.
-- **"Topmost" means topmost below the CONTROLS BAND**, which is sticky at the app-shell
-  breakpoint and covers the top of the scrollport. It pins under the Timeline screen's bar
+- **"Topmost" means topmost below what is pinned.** On a phone, where the controls scroll
+  away, that is the page's `scroll-padding-top`, which clears the navbar and the tabs (never
+  the bars' own boxes: the navbar's top row comes and goes with the scroll direction). On
+  desktop it is the CONTROLS BAND, which is sticky at the app-shell breakpoint and covers the top of the
+  scrollport. It pins under the Timeline screen's bar
   (Timeline, Legend Races), so its `top` is `--screen-tabs-h`, never 0: see ui-conventions,
   "Screen bars". A row is the one being read if any part
   of it is still below that line — hence `bottom`, not `top`: someone halfway down a tall

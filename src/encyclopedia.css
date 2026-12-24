@@ -515,6 +515,38 @@
 			grid-column: 2 / -1;
 		}
 	}
+	/* Sort starts a row, at the left, on every list: placed by its turn it
+	   landed left or right by how many filters came before it. */
+	@media (min-width: 64rem) {
+		.enc-filter.enc-filter--sort {
+			grid-column: 1 / span 2;
+		}
+	}
+	/* ---- The settings every list shares, under the screen's header ---------
+	   Where and Collection (SharedFilters.tsx), in the page's column. Stacked
+	   on a phone, the label beside its chips; side by side with the room. */
+	.enc-shared {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: 0.375rem 0.75rem;
+		/* AppShell's scroller is a flex column. */
+		flex-shrink: 0;
+		margin-top: 0.75rem;
+	}
+	.enc-shared .enc-filter__label {
+		padding-top: 0.375rem;
+	}
+	@media (min-width: 48rem) {
+		.enc-shared {
+			grid-template-columns: repeat(4, max-content);
+		}
+		.enc-shared > .enc-filter {
+			grid-column: span 2;
+		}
+		.enc-shared > .enc-filter + .enc-filter {
+			margin-left: 1.25rem;
+		}
+	}
 	/* A word and its narrow-screen form ("Medium" / "Med."), one shown at a time. */
 	.enc-word--short {
 		display: none;
@@ -2081,7 +2113,7 @@
 		/* The branch's pink, mixed into the panel it sits on rather than
 		   see-through, so where the elbow and the spine meet the strokes
 		   overlap without doubling up the colour. */
-		--branch-line: color-mix(in srgb, #f28cbc 65%, var(--card-fill));
+		--branch-line: color-mix(in srgb, #ff9ad9 65%, var(--card-fill));
 		margin: 0.45rem 0 0 1.1rem;
 	}
 	.enc-branches > li {
@@ -2231,7 +2263,7 @@
 		--kind-wash: rgb(232 181 26 / 24%);
 	}
 	.enc-skill[data-kind="evolved"] {
-		--kind: linear-gradient(180deg, #ffe6f2, #f28cbc);
+		--kind: linear-gradient(180deg, #ffecee, #ff9ad9);
 		--kind-wash: rgb(242 140 188 / 22%);
 	}
 	.enc-skill[data-kind="unique"] {
@@ -2375,7 +2407,7 @@
 		--kind-wash: color-mix(in oklab, #e8b51a 46%, transparent);
 	}
 	.enc-skills--plates .enc-skill[data-kind="evolved"] {
-		--kind-wash: color-mix(in oklab, #f28cbc 40%, transparent);
+		--kind-wash: color-mix(in oklab, #ff9ad9 40%, transparent);
 	}
 	/* A unique's foil across the plate; its inherited copy keeps the foil as
 	   its spine only, on a plain plate, so the two read as a pair. */
@@ -2494,9 +2526,9 @@
 		color: #3f2c00;
 	}
 	.kind-pill[data-kind="evolved"] {
-		border-color: #d9649c;
-		background: linear-gradient(135deg, #ffe6f2 0%, #f28cbc 100%);
-		color: #4a1030;
+		border-color: #e880b5;
+		background: linear-gradient(135deg, #ffecee 0%, #ff9ad9 100%);
+		color: #55300f;
 	}
 	.kind-pill[data-kind="unique"] {
 		border-color: transparent;
@@ -3509,9 +3541,9 @@
 		color: #3f2c00;
 	}
 	.skill-card__head[data-kind="evolved"] {
-		border-bottom-color: #d9649c;
-		background: linear-gradient(135deg, #ffe6f2 0%, #f28cbc 100%);
-		color: #4a1030;
+		border-bottom-color: #e880b5;
+		background: linear-gradient(135deg, #ffecee 0%, #ff9ad9 100%);
+		color: #55300f;
 	}
 	.skill-card__head[data-kind="unique"] {
 		border-bottom-color: transparent;

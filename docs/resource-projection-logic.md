@@ -330,7 +330,8 @@ figure dripped as `floor(monthly / 30)`.
   field reads "Pulled so far", and changing it moves `number_of_pulls` the other way in the
   same update, so made + planned stands: 350 + 250 becomes 380 + 220 (`withPulledSoFar`).
   The total is held from when the player enters the field, because a half-typed 3800 leaves
-  0 planned and nothing to work it out from. Past the total, planned is 0 and the total
+  0 planned and nothing to work it out from. The box's pad goes through the same held total, so
+  taps past it and back are one visit to the field. Past the total, planned is 0 and the total
   grows. Changing # Pulls moves nothing else, and switching the row to another banner sets
   the made pulls back to 0 with # Pulls as typed. A row left out of the projection follows
   the same rule; a step-up has no such field. The "Set pulls" shortcuts (`pullsToNextExchange`, `pullsForChance`)

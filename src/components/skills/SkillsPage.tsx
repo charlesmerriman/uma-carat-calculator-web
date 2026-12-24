@@ -25,15 +25,13 @@ import { SkillRow } from "../encyclopedia/skillRows"
 import { GroupedGrid } from "../encyclopedia/groups"
 import { costKey, groupsFor, letterKey, mergeSmallGroups, skillIdKey } from "../../utils/encyclopediaGroups"
 import {
-	PAGE_CONTAINER, REVERSED_VALUES, SHARED_WHERE_KEY, SHARED_WHERE_VALUES, countLine, sortByValue, sortList, umaColourLookup, values,
-	type SharedWhere,
+	PAGE_CONTAINER, REVERSED_VALUES, countLine, sortByValue, sortList, umaColourLookup, values,
 } from "../../utils/encyclopedia"
-import { useListAddress } from "../../hooks/useListAddress"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
-import { SKILL_ADDRESS } from "../../utils/encyclopediaFilters"
-import { MATCH_OPTIONS, choiceTokens, pickTokens } from "../../utils/listFilters"
+import { useSharedWhere } from "../../hooks/useSharedFilters"
+import { MATCH_OPTIONS, pickTokens } from "../../utils/listFilters"
 import {
-	COLOUR_FILTERS, DOES_TAGS, RACE_TAGS, SKILL_PARAM, SKILL_TYPE_WORDS, STYLE_TAGS, TYPE_FILTERS, UMATL_URL, WHEN_TAGS, WHERE_FILTERS,
+	COLOUR_FILTERS, DOES_TAGS, RACE_TAGS, SKILL_PARAM, SKILL_TYPE_WORDS, STYLE_TAGS, TYPE_FILTERS, UMATL_URL, WHEN_TAGS,
 	filterSkills, parseSkillParam, pickedParents, skillHref, subTypePicks, toggleSubTypePick, toggleTypePick,
 	type ColourFilter, type SkillTag, type TagMatch, type TypeFilter,
 } from "../../utils/skillSearch"
@@ -58,7 +56,7 @@ const COLOUR_DOTS: Partial<Record<ColourFilter, string>> = {
 	gold: "#e8b51a",
 	unique: "#c9b1ff",
 	inherited: "var(--color-gray-500)",
-	evolved: "#f28cbc",
+	evolved: "#ff9ad9",
 }
 const COLOUR_OPTIONS = COLOUR_FILTERS.map((option) => ({ ...option, dot: COLOUR_DOTS[option.value] }))
 // The chip row draws "All" itself. No "Unique" chip: the Color filter already
@@ -89,13 +87,12 @@ export const SkillsPage = () => {
 }
 
 const SkillsPageBody = () => {
-	useListAddress(SKILL_ADDRESS)
 	const list = useSkillListState()
 	// Remembered for the tab, so a trip to a skill's page and back keeps them (useRememberedFilter).
 	const [query, setQuery] = useRememberedFilter<string>("skills:query", "")
 	const [colours, setColours] = useRememberedPicks<ColourFilter>("skills:colour", values(COLOUR_FILTERS))
-	// Where is the setting every list shares (SHARED_WHERE_KEY); only skills have "Coming to global".
-	const [where, setWhere] = useRememberedFilter<SharedWhere>(SHARED_WHERE_KEY, "all", SHARED_WHERE_VALUES)
+	// Where is every list's; its control is in the screen's header (SharedFilters).
+	const [where] = useSharedWhere()
 	const [types, setTypes] = useRememberedPicks<TypeFilter>("skills:type", TYPE_VALUES)
 	const [sort, setSort] = useRememberedFilter<SkillSortOrder>("skills:sort", "name", values(SKILL_SORT_OPTIONS))
 	const [reversedFlag, setReversed] = useRememberedFilter<string>("skills:sort-reversed", "0", REVERSED_VALUES)
@@ -115,7 +112,6 @@ const SkillsPageBody = () => {
 		...pickTokens({ filter: "style", options: STYLE_TAGS, picks: style, onChange: setStyle }),
 		// "Speed" is a type too, and away from its row the two would read the same.
 		...pickTokens({ filter: "does", options: DOES_TAGS, picks: does, onChange: setDoes, word: (label) => `Does: ${label}` }),
-		...choiceTokens({ filter: "where", options: WHERE_FILTERS, value: where, none: "all", onChange: setWhere }),
 	]
 	// Every setting that changes which rows the list holds and in what order.
 	const filterKey = `${query}|${colours.join()}|${where}|${types.join()}|${tagPicks.join()}|${match}|${sort}|${reversed}`
@@ -183,13 +179,13 @@ const SkillsPageBody = () => {
 				search={<SearchBox label="Search skills" placeholder="Search by skill, uma or ID..." value={query} onChange={setQuery} />}
 				count={list.status === "ready" && <Count>{countLine(rows.length, "skill", "skills")}</Count>}
 				tokens={tokens}
+				sharedOn={Number(where !== "all")}
 				// Folded until asked for on every screen: most visits only search (the team's list, item 2).
 				startOpen={false}
 				quick={
 					<>
 						{/* American spelling on screen (the team, 2026-11-13); the code keeps "colour". */}
 						<PickChips label="Color" options={COLOUR_OPTIONS} picks={colours} onChange={setColours} />
-						<Chips label="Where" options={WHERE_FILTERS} value={where} onChange={setWhere} />
 						{/* The Type chips are the types; each picked type with sub-types (the
 						    greens, the debuffs) opens a row of its own under them. */}
 						<PickChips

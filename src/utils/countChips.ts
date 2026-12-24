@@ -1,4 +1,6 @@
 import type { BannerRowType } from "./bannerHelpers"
+import { freePullsPerDay } from "./freePulls"
+import { PULLS_PER_PITY_COPY } from "./probabilityCalculations"
 
 /**
  * One button in the stepper pad.
@@ -9,7 +11,8 @@ import type { BannerRowType } from "./bannerHelpers"
  */
 export interface CountChip {
 	label: string
-	title: string
+	/** Hover text, only where the label alone doesn't say it ("Next pity"). */
+	title?: string
 	next: (current: number) => number
 }
 
@@ -256,3 +259,67 @@ export const ITEM_CHIPS: CountChipSet = {
 	presets: [],
 	hint: "↑↓ ±1",
 }
+
+/** What the arrow keys move a box by, spelled as NumberField's props. */
+export interface ArrowSteps {
+	step: number
+	mediumStep: number
+	largeStep?: number
+}
+
+/** One box's pad and its arrow keys, built together so they can't disagree. */
+export interface BoxSteps {
+	chips: CountChipSet
+	arrows: ArrowSteps
+}
+
+/**
+ * The pad and keys for one of the row options' count boxes.
+ *
+ * `sizes` are the pad's steps, smallest first: [1, 10] draws "−10 −1 +1 +10".
+ * `most` is a real ceiling (the banner's free pulls, its days), so unlike a
+ * pull count the pad stops there and greys out.
+ */
+function boxSteps(sizes: readonly number[], arrows: ArrowSteps, most: number): BoxSteps {
+	const by = (delta: number): CountChip => ({
+		label: `${delta < 0 ? "−" : "+"}${Math.abs(delta)}`,
+		next: (current) => Math.min(most, Math.max(0, current + delta)),
+	})
+	const { step, mediumStep, largeStep } = arrows
+	return {
+		chips: {
+			deltas: [...[...sizes].reverse().map((size) => by(-size)), ...sizes.map(by)],
+			presets: [],
+			hint: [
+				`↑↓ ±${step}`,
+				...(mediumStep !== step ? [`Shift ±${mediumStep}`] : []),
+				...(largeStep !== undefined ? [`Ctrl ±${largeStep}`] : []),
+			].join(" · "),
+		},
+		arrows,
+	}
+}
+
+/**
+ * "Pulled so far": a multi or a whole exchange at a time, the same on uma and
+ * support rows. Plain arrows stay on 1, because a daily paid pull is a single
+ * and it counts here too.
+ */
+export const pulledSoFarSteps = (most: number): BoxSteps =>
+	boxSteps([10, PULLS_PER_PITY_COPY], { step: 1, mediumStep: 10, largeStep: PULLS_PER_PITY_COPY }, most)
+
+/** Uma or support tickets: singles, or ten for a multi. */
+export const ticketSteps = (most: number): BoxSteps => boxSteps([1, 10], { step: 1, mediumStep: 10 }, most)
+
+/**
+ * "Free pulls left": one day's worth at a time, 10 on a banner that hands out
+ * daily ten-pulls and 1 on the rest. `total` is the banner's own free pulls,
+ * which both decides that and is the ceiling.
+ */
+export const freePullSteps = (total: number): BoxSteps => {
+	const perDay = freePullsPerDay(total)
+	return boxSteps([perDay], { step: perDay, mediumStep: 10 }, total)
+}
+
+/** "Daily paid pulls": one a day, so one at a time, up to the banner's days. */
+export const dailyPullSteps = (days: number): BoxSteps => boxSteps([1], { step: 1, mediumStep: 10 }, days)

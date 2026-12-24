@@ -39,6 +39,8 @@ type SharedProps = {
 	ariaLabel?: string
 	ariaInvalid?: boolean
 	disabled?: boolean
+	/** Step for a plain Arrow. 1 unless the count only ever moves in bigger lots. */
+	step?: number
 	/**
 	 * Step for Shift+Arrow. Defaults to 10, which is what every field here used
 	 * before the planner's pull field needed its own ruler.
@@ -116,6 +118,7 @@ const CountInput = ({
 	value,
 	onChange,
 	automatic,
+	step = 1,
 	mediumStep = 10,
 	largeStep,
 	className,
@@ -176,10 +179,10 @@ const CountInput = ({
 				? largeStep
 				: event.shiftKey
 				? mediumStep
-				: 1
-		const step = magnitude * (event.key === "ArrowUp" ? 1 : -1)
+				: step
+		const delta = magnitude * (event.key === "ArrowUp" ? 1 : -1)
 		const current = draft === "" ? whenEmpty : Number(draft)
-		commit(String(Math.max(0, current + step)))
+		commit(String(Math.max(0, current + delta)))
 	}
 
 	// Clearing the field is allowed while typing — that is how the old `0` gets
