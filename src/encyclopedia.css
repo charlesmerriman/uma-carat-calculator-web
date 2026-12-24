@@ -1053,6 +1053,25 @@
 		color: var(--color-gray-400);
 		cursor: help;
 	}
+	/* A list tile's lines: the sort's, then one per picked filter (TileFacts).
+	   Each has its own line, so a row of tiles can be read across; only the
+	   aptitude grades share, being short and on every tile alike. A long effect
+	   wraps, its two lines closer together than two facts are. */
+	.enc-tile__values {
+		display: flex;
+		width: 100%;
+		flex-wrap: wrap;
+		gap: 0.15rem 0.625rem;
+		line-height: 1.3;
+	}
+	.enc-tile__values > :not([data-grade]) {
+		flex-basis: 100%;
+	}
+	/* Several picks matched by "any": the tiles of a row have different numbers
+	   of lines, so the stars follow the name, not the bottom of the tile. */
+	.enc-grid--uneven .enc-tile__facts {
+		margin-top: 0;
+	}
 	/* "Owned": a tick in the tile's top right corner, clear of the art. */
 	/* Top LEFT of the art: a framed card's type icon holds the top right. */
 	.enc-tile__owned {
