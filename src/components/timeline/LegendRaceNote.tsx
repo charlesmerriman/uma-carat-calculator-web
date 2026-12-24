@@ -32,7 +32,7 @@ export const LegendRaceNote = ({
 	release: DatedRelease
 	windowStartDate: string
 	now: Date
-	/** "xs" on a compact row, among its other small labels. */
+	/** "xs" in the strip under a compact row: the words alone, like the events beside them. */
 	size?: "md" | "xs"
 }) => {
 	const count = release.umas.length
@@ -51,9 +51,13 @@ export const LegendRaceNote = ({
 			to={legendRacesReleaseHref(release.id)}
 			title={`${release.name}: see who ${isOut ? "joined" : "joins"}`}
 			data-size={size}
-			className={`tl-pill ${size === "xs" ? "inline-flex items-center gap-1" : "gap-2"} border-legend-race/50 bg-legend-race/10 font-medium text-gray-200 transition hover:bg-legend-race/20`}
+			className={
+				size === "xs"
+					? "tl-mini-event underline-offset-2 hover:underline"
+					: "tl-pill gap-2 border-legend-race/50 bg-legend-race/10 font-medium text-gray-200 transition hover:bg-legend-race/20"
+			}
 		>
-			<Trophy aria-hidden="true" className={`shrink-0 text-legend-race ${size === "xs" ? "h-3 w-3" : "h-4 w-4"}`} />
+			<Trophy aria-hidden="true" className={`shrink-0 text-legend-race ${size === "xs" ? "h-3.5 w-3.5" : "h-4 w-4"}`} />
 			<span>
 				{label}
 				{!sameDay && ` ${formatDate(release.start_date)}`}

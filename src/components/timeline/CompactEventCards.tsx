@@ -22,11 +22,11 @@ import type { TimelineFocusProps, TimelineMarker, TimelineRow } from "./timeline
 function Words({ name, line, chip }: { name: string; line?: string; chip?: ReactNode }) {
 	return (
 		<div className="tl-mini-words">
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+			<div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
 				{chip}
 				<h3 className="tl-title text-sm leading-tight font-semibold text-gray-100">{name}</h3>
 			</div>
-			{line && <p className="mt-0.5 text-[13px] leading-snug text-gray-400">{line}</p>}
+			{line && <p className="mt-0.5 text-[13px] leading-snug text-gray-300">{line}</p>}
 		</div>
 	)
 }
@@ -91,7 +91,7 @@ function MarkerLine({ marker, onOpen }: { marker: TimelineMarker; onOpen?: () =>
 			adminTarget={adminTarget}
 			name={marker.name}
 			onOpen={onOpen}
-			art={<CompactArt src={marker.image} icon={Sparkles} />}
+			art={<CompactArt src={marker.image} icon={Sparkles} whole={marker.kind === "scenario"} />}
 			when={<CompactWhen start={marker.startDate} end={marker.endDate} isPredicted={marker.isPredicted} />}
 		>
 			<Words name={marker.name} chip={<MarkerChip kind={marker.kind} />} />
@@ -148,7 +148,7 @@ function StoryEventLine({ event, onOpen }: { event: StoryEvent; onOpen?: () => v
 			adminTarget={adminTarget}
 			name={name}
 			onOpen={onOpen}
-			art={<CompactArt src={event.image} icon={Sparkles} />}
+			art={<CompactArt src={event.image} icon={Sparkles} whole />}
 			when={<CompactWhen start={event.start_date ?? ""} end={event.end_date} isPredicted={event.is_predicted} />}
 		>
 			<Words
