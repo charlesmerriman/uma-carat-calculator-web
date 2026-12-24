@@ -45,7 +45,7 @@
  * its messages, and a tab with a message is marked, so none is out of sight.
  */
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ListPlus, Save, Undo2 } from "lucide-react"
 import type { AdminRecord, DeletePreview, WireValue } from "../../../types/siteAdmin"
@@ -194,7 +194,10 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, 
 
 	useEffect(() => onDirty?.(unsaved), [unsaved, onDirty])
 	useEffect(() => onUnsaved?.(draft.fields, pictures), [draft.fields, pictures, onUnsaved])
-	useEffect(() => {
+	// A layout effect, so the flag changes in the same step as the buttons: with
+	// a plain effect, Undo could be pressed after a save while the form still
+	// counted as unsaved, and it refused ("Save or discard your edits first.").
+	useLayoutEffect(() => {
 		setFormUnsaved(token, unsaved)
 		return () => setFormUnsaved(token, false)
 	}, [token, unsaved])
