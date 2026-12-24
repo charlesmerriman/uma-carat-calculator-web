@@ -4549,12 +4549,22 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   download) and loads `html-to-image` on first use. html2canvas is not an option: it can't
   read Tailwind 4's `oklch()` colours.
 - **The art is inlined before drawing** (`inlineImages`): each `<img>` is fetched afresh
-  (`cache: "reload"`), swapped for a data URL and decoded, so html-to-image fetches nothing.
+  (`cache: "reload"`) and swapped for a data URL, so html-to-image fetches nothing. A file is
+  fetched and shrunk once however many times the picture draws it, always in an image of its
+  own (`loadImage`): Firefox answers `decode()` too early on an element whose `src` was just
+  changed, and a copy taken then is blank.
   The image CDN sends `Access-Control-Allow-Origin: *` only to a request carrying an
   Origin, which the page's own `<img>` tags don't send, so a cached copy can fail a CORS
   read. Art that still fails is counted, and the panel says so; it is never left blank
-  silently. It is also shrunk to about its drawn size (`shrinkToDrawnSize`): whole, a
+  silently. It is also shrunk to about its drawn size (`copyAtDrawnSize`): whole, a
   36-banner plan's art made a 53 MB SVG, which took a phone minutes.
+- **Every canvas is a software one** (`softwareContext`), and the finished picture is checked in
+  every browser: blank art is painted again and then reported, and a see-through point
+  (`hasHoles`; every picture has a solid ground) fails the picture rather than handing over a
+  broken one. Firefox on a graphics card is the likely cause of pictures that lost their ground
+  and half their text (2026-12-24).
+- **The fonts are embedded by `embedFonts`**, not html-to-image's own function, which throws in
+  some Firefox versions (142) and leaves the panel with no picture.
 - **Safari's engine is drawn for differently** (all measured in WebKit, 2026-12-22). Every
   inlined `<img>` is set to `decoding="sync"`: with "async" none of the art shows on the first
   paint. The SVG is built once and repainted until the art can be seen on the canvas

@@ -1,9 +1,9 @@
 // Which browsers get Safari's own way of drawing the share picture
 // (utils/shareImage.ts). When it stops repainting for art that hasn't shown.
 // And the scale a picture is drawn at, so it never passes an iPhone's
-// canvas cap.
-import { describe, expect, it } from 'vitest'
-import { isWebKit, paintUntilArtShows, pixelRatioFor } from '../utils/shareImage'
+// canvas cap. Which fonts travel with it. And what counts as a hole in it.
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { embedFonts, hasHoles, isWebKit, paintUntilArtShows, pixelRatioFor } from '../utils/shareImage'
 
 const SAFARI_ENGINE = {
   'Safari on an iPhone': ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1', 5],
@@ -79,5 +79,59 @@ describe('paintUntilArtShows', () => {
     const paint = paints([5])
     expect(await paintUntilArtShows(paint, 4, 0)).toBe(5)
     expect(paint).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('hasHoles', () => {
+  // A 48 x 48 canvas, solid but for the points `clear` picks out.
+  const canvasWith = (clear: (x: number, y: number) => boolean) => ({
+    canvas: { width: 48, height: 48 },
+    getImageData: (_left: number, top: number, width: number) => ({
+      data: Uint8ClampedArray.from({ length: width * 4 }, (_, at) => (at % 4 === 3 && clear((at - 3) / 4, top) ? 0 : 255)),
+    }),
+  }) as unknown as CanvasRenderingContext2D
+
+  it('passes a picture that is solid from edge to edge', () => {
+    expect(hasHoles(canvasWith(() => false))).toBe(false)
+  })
+
+  it('finds a missing ground, and a missing part of one', () => {
+    expect(hasHoles(canvasWith(() => true))).toBe(true)
+    // The top left corner only, the way a plan lost its header.
+    expect(hasHoles(canvasWith((x, y) => x < 8 && y < 8))).toBe(true)
+  })
+})
+
+describe('embedFonts', () => {
+  // Firefox 142's own shape: the family is there to ask for, but
+  // `style.fontFamily` is undefined, which html-to-image threw on.
+  class FontFace {
+    cssText: string
+    style: { getPropertyValue: () => string }
+    constructor(family: string, file: string) {
+      this.cssText = `@font-face { font-family: "${family}"; src: url("${file}") format("woff2"); }`
+      this.style = { getPropertyValue: () => `"${family}"` }
+    }
+  }
+  const sheets = (list: object[]) => vi.spyOn(document, 'styleSheets', 'get').mockReturnValue(list as unknown as StyleSheetList)
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('writes in the files of the families used, and skips a sheet it may not read', async () => {
+    vi.stubGlobal('CSSFontFaceRule', FontFace)
+    const fetched = vi.fn((_url: string) => Promise.resolve(new Response(new Blob(['font'], { type: 'font/woff2' }))))
+    vi.stubGlobal('fetch', fetched)
+    sheets([
+      { href: 'https://site.test/assets/index.css', cssRules: [new FontFace('Outfit Variable', './outfit.woff2'), new FontFace('Nunito Variable', './nunito.woff2')] },
+      // Another site's sheet (the ads'): reading its rules throws.
+      { href: 'https://ads.test/ads.css', get cssRules() { throw new DOMException('no', 'SecurityError') } },
+    ])
+    const css = await embedFonts(new Set(['Outfit Variable', 'sans-serif']))
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual(['https://site.test/assets/outfit.woff2'])
+    expect(css).toContain('url("data:')
+    expect(css).not.toContain('Nunito')
   })
 })

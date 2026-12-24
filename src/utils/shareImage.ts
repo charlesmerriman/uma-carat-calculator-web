@@ -11,18 +11,27 @@
  * prerendered; frontend-ui.md).
  */
 
+/** Art as the picture carries it, and whether it is busy enough to check for once drawn. */
+interface ArtCopy {
+	src: string
+	busy: boolean
+}
+
 /** What one panel opening keeps between its redraws (renderNodeToPng). */
 export interface DrawCache {
 	/** Embedded-font CSS, per set of font families. */
 	fonts: Map<string, string>
-	/** Each picture's inlined copy by URL, or null when it couldn't be loaded. */
-	images: Map<string, string | null>
+	/** Each file, loaded once by URL however many times it is drawn, or null
+	 *  when it couldn't be. */
+	images: Map<string, Promise<HTMLImageElement | null>>
+	/** Each file's copy near the size it is drawn at, by URL and size. */
+	copies: Map<string, ArtCopy>
 	/** The art worth checking for once drawn (artMissingFrom). */
 	checkable: WeakSet<HTMLImageElement>
 }
 
 export function newDrawCache(): DrawCache {
-	return { fonts: new Map(), images: new Map(), checkable: new WeakSet() }
+	return { fonts: new Map(), images: new Map(), copies: new Map(), checkable: new WeakSet() }
 }
 
 /** A drawn picture, and how many of its pictures (card art, the avatar) were
@@ -100,9 +109,12 @@ export async function paintUntilArtShows(paint: () => number, maxPaints = MAX_PA
  * The art is inlined first (inlineImages), so html-to-image fetches nothing
  * and a picture that can't be loaded is counted, never left out silently.
  *
- * Safari's engine needs three things no other browser does (each reproduced in
+ * What was painted is checked in every browser: blank art or a hole is painted
+ * again (paintUntilArtShows), and what stays blank is said so. Safari's engine
+ * is the one known to need the repaints.
+ *
+ * Safari's engine needs two things no other browser does (each reproduced in
  * WebKit, 2026-12-22):
- * - its art checked and, if some is blank, painted again (paintUntilArtShows);
  * - the picture built at its final size, with `zoom`. Stretched onto a bigger
  *   canvas instead, every box-shadow broke into a solid block on the right
  *   half of its box: a row's shadow, a pill's ring;
@@ -114,22 +126,23 @@ export async function paintUntilArtShows(paint: () => number, maxPaints = MAX_PA
  * kept per set of families.
  */
 export async function renderNodeToPng(node: HTMLElement, cache: DrawCache = newDrawCache()): Promise<DrawnPicture> {
-	const { getFontEmbedCSS, toSvg } = await import("html-to-image")
+	const { toSvg } = await import("html-to-image")
 	const width = node.offsetWidth
 	const height = node.offsetHeight
 	const ratio = pixelRatioFor(width, height)
 	const notLoaded = await inlineImages(node, ratio, cache)
 	const families = fontFamiliesIn(node)
-	let fontEmbedCSS = cache.fonts.get(families)
+	const fontsKey = [...families].sort().join("|")
+	let fontEmbedCSS = cache.fonts.get(fontsKey)
 	if (fontEmbedCSS === undefined) {
-		fontEmbedCSS = await getFontEmbedCSS(node)
-		cache.fonts.set(families, fontEmbedCSS)
+		fontEmbedCSS = await embedFonts(families)
+		cache.fonts.set(fontsKey, fontEmbedCSS)
 	}
 
 	const canvas = document.createElement("canvas")
 	canvas.width = Math.round(width * ratio)
 	canvas.height = Math.round(height * ratio)
-	const context = canvas.getContext("2d")
+	const context = softwareContext(canvas)
 	if (!context) throw new Error("This browser wouldn't make a canvas.")
 
 	const webkit = isWebKit()
@@ -148,32 +161,76 @@ export async function renderNodeToPng(node: HTMLElement, cache: DrawCache = newD
 	} finally {
 		restoreIcons?.()
 	}
-	const picture = await loadPicture(svg)
+	const picture = await loadImage(svg)
 	const paint = () => {
 		context.clearRect(0, 0, canvas.width, canvas.height)
 		context.drawImage(picture, 0, 0, canvas.width, canvas.height)
-		return webkit ? artMissingFrom(context, node, ratio, cache) : 0
+		// A hole counts as one missing piece, so it is painted again like blank art.
+		return artMissingFrom(context, node, ratio, cache) + (hasHoles(context) ? 1 : 0)
 	}
 	// Art that never showed is counted with the art that never loaded, so the
 	// panel says so instead of handing over a picture with silent holes.
 	const neverShown = await paintUntilArtShows(paint)
+	// Without its ground a picture is unreadable, so none is better than this one.
+	if (hasHoles(context)) throw new Error("The picture came out with holes in it.")
 
 	const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"))
 	if (!blob) throw new Error("The picture came out empty.")
 	return { blob, missingArt: notLoaded + neverShown }
 }
 
-/** The built SVG as an image, loaded and ready to paint. */
-async function loadPicture(svg: string): Promise<HTMLImageElement> {
-	const picture = new Image()
-	picture.decoding = "sync"
+/**
+ * A canvas drawn by the processor, never the graphics card.
+ *
+ * Firefox can put a canvas on the graphics card, where work can be lost without
+ * an error. That is the likely cause of the pictures some players got with
+ * whatever is painted first gone, the ground and half of a plan's text (board
+ * post "Shared pictures come out broken in Firefox", 2026-12-24); it couldn't be
+ * reproduced here, so hasHoles checks for it too. Every canvas here is painted
+ * and read back, which is what `willReadFrequently` is for: it keeps the canvas
+ * in ordinary memory.
+ */
+function softwareContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
+	return canvas.getContext("2d", { willReadFrequently: true })
+}
+
+/** How many points hasHoles looks at, across and down. */
+const HOLE_GRID = 24
+
+/**
+ * Whether any of the picture is see-through. Every picture has a solid ground
+ * from edge to edge, so one clear point means part of it was never painted.
+ */
+export function hasHoles(context: CanvasRenderingContext2D): boolean {
+	const { width, height } = context.canvas
+	for (let row = 0; row < HOLE_GRID; row++) {
+		const { data } = context.getImageData(0, Math.floor(((row + 0.5) * height) / HOLE_GRID), width, 1)
+		for (let column = 0; column < HOLE_GRID; column++) {
+			if (data[Math.floor(((column + 0.5) * width) / HOLE_GRID) * 4 + 3] < 255) return true
+		}
+	}
+	return false
+}
+
+/**
+ * `src` as an image of its own, loaded and ready to paint.
+ *
+ * Always a new Image, never an element already showing something else. Firefox
+ * answers `decode()` on an element whose `src` was just changed from the file it
+ * is letting go of: it says ready too early, or throws "Invalid image request".
+ * `load` is the event to trust. `decode()` after it only gets Safari's engine to
+ * decode ahead of the paint, so its complaint is no reason to give up.
+ */
+async function loadImage(src: string): Promise<HTMLImageElement> {
+	const image = new Image()
+	image.decoding = "sync"
 	await new Promise<void>((resolve, reject) => {
-		picture.onload = () => resolve()
-		picture.onerror = () => reject(new Error("The picture couldn't be built."))
-		picture.src = svg
+		image.onload = () => resolve()
+		image.onerror = () => reject(new Error("The picture couldn't be built."))
+		image.src = src
 	})
-	await picture.decode()
-	return picture
+	await image.decode().catch(() => undefined)
+	return image
 }
 
 /**
@@ -216,9 +273,15 @@ function thinIconStrokes(node: HTMLElement, ratio: number): () => void {
 }
 
 /**
- * Swap every <img> in `node` for an inlined copy and wait until each one is
- * decoded. Returns how many couldn't be loaded (those keep their address, and
+ * Swap every <img> in `node` for an inlined copy near the size it is drawn at.
+ * Returns how many couldn't be loaded (those keep their address, and
  * html-to-image draws them blank).
+ *
+ * The copy is made from an image of its own (loadImage), and only the finished
+ * copy goes on the element. Working on the element itself raced in Firefox: on a
+ * results picture over 100 of 157 images failed `decode()` that way (measured in
+ * 142), and a copy taken before the new file has arrived is a copy of nothing.
+ * Players on Firefox got pictures with most of the small faces blank (2026-12-24).
  *
  * Each file is fetched afresh (`cache: "reload"`), never from the page's
  * cache. The image CDN sends its CORS header only to a request that carries
@@ -230,7 +293,7 @@ function thinIconStrokes(node: HTMLElement, ratio: number): () => void {
  * be drawn and is unmounted when the panel closes, and React leaves an
  * attribute alone until its prop changes, so the inlined copy stays put
  * across redraws. Lazy images are made eager first: an off-screen lazy image
- * never loads, and decode() would wait for it forever.
+ * never loads, and html-to-image's copy keeps the attribute.
  *
  * `decoding="sync"` is what gets the art onto an iPhone's picture. The copy
  * html-to-image makes keeps the attribute, and FramedUma and FramedCard ask for
@@ -238,66 +301,79 @@ function thinIconStrokes(node: HTMLElement, ratio: number): () => void {
  * WebKit on a 36-banner plan, 0 of 69 pictures showed on the first paint with
  * "async" and all 69 with "sync".
  */
-async function inlineImages(node: HTMLElement, ratio: number, { images, checkable }: DrawCache): Promise<number> {
+async function inlineImages(node: HTMLElement, ratio: number, cache: DrawCache): Promise<number> {
+	const { images, checkable } = cache
 	const results = await Promise.all(
 		[...node.querySelectorAll("img")].map(async (img) => {
 			const url = img.getAttribute("src")
 			if (!url || url.startsWith("data:")) return true
-			let inlined = images.get(url)
-			if (inlined === undefined) {
-				inlined = await fetchAsDataUrl(url)
-				images.set(url, inlined)
+			// The promise is kept, not its answer, so 80 tickets of three umas
+			// asking at once still fetch three files.
+			let loading = images.get(url)
+			if (!loading) {
+				loading = loadInlined(url)
+				images.set(url, loading)
 			}
-			if (inlined === null) return false
+			const art = await loading
+			if (!art) return false
+			const copy = copyAtDrawnSize(art, url, img, ratio, cache)
 			img.loading = "eager"
 			img.decoding = "sync"
-			img.src = inlined
-			try {
-				await img.decode()
-				if (await shrinkToDrawnSize(img, ratio)) checkable.add(img)
-				return true
-			} catch {
-				return false
-			}
+			img.src = copy.src
+			if (copy.busy && isPlainlyDrawn(img)) checkable.add(img)
+			return true
 		})
 	)
 	return results.filter((loaded) => !loaded).length
+}
+
+/** The file at `url`, inlined and loaded, or null if it can't be. */
+async function loadInlined(url: string): Promise<HTMLImageElement | null> {
+	const inlined = await fetchAsDataUrl(url)
+	return inlined === null ? null : loadImage(inlined).catch(() => null)
 }
 
 /** Art is kept at this many times the size it is drawn, so it stays sharp. */
 const ART_OVERSAMPLE = 1.5
 
 /**
- * Swap an inlined picture for one near the size it is drawn at, and say whether
- * it is worth checking for once drawn (contrastIn).
+ * `art` near the size `img` is drawn at, and whether it is worth checking for
+ * once drawn (contrastIn).
  *
  * The art files are full size and a plan draws them as thumbnails. Whole, a
  * 36-banner plan's art was 15 MB, and 53 MB once written into the SVG, which
  * is most of what a phone spent its minutes on. An SVG file (a frame, an icon)
  * is small and sharp at any size, so it stays as it is.
  */
-async function shrinkToDrawnSize(img: HTMLImageElement, ratio: number): Promise<boolean> {
-	if (img.src.startsWith("data:image/svg")) return false
-	const { naturalWidth, naturalHeight } = img
+function copyAtDrawnSize(art: HTMLImageElement, url: string, img: HTMLImageElement, ratio: number, { copies }: DrawCache): ArtCopy {
+	const whole = { src: art.src, busy: false }
+	if (art.src.startsWith("data:image/svg")) return whole
+	const { naturalWidth, naturalHeight } = art
 	const box = img.getBoundingClientRect()
-	if (!naturalWidth || !naturalHeight || !box.width || !box.height) return false
+	if (!naturalWidth || !naturalHeight || !box.width || !box.height) return whole
 	// The larger of the two, so art that is cropped to its box still fills it.
 	const needed = Math.max(box.width / naturalWidth, box.height / naturalHeight) * ratio * ART_OVERSAMPLE
 	const scale = Math.min(1, needed)
+	const width = Math.max(1, Math.round(naturalWidth * scale))
+	const height = Math.max(1, Math.round(naturalHeight * scale))
+	const key = `${width}x${height} ${url}`
+	const made = copies.get(key)
+	if (made) return made
 	const canvas = document.createElement("canvas")
-	canvas.width = Math.max(1, Math.round(naturalWidth * scale))
-	canvas.height = Math.max(1, Math.round(naturalHeight * scale))
-	const context = canvas.getContext("2d")
-	if (!context) return false
+	canvas.width = width
+	canvas.height = height
+	const context = softwareContext(canvas)
+	if (!context) return whole
 	context.imageSmoothingQuality = "high"
-	context.drawImage(img, 0, 0, canvas.width, canvas.height)
-	const busy = contrastIn(context, 0, 0, canvas.width, canvas.height) >= BUSY_ART
-	// Not worth a new copy for a small saving.
-	if (scale < 0.8) {
-		img.src = canvas.toDataURL("image/png")
-		await img.decode()
+	context.drawImage(art, 0, 0, width, height)
+	const contrast = contrastIn(context, 0, 0, width, height)
+	const copy = {
+		// Not worth a new copy for a small saving, and never one that came out blank.
+		src: scale < 0.8 && contrast > 0 ? canvas.toDataURL("image/png") : art.src,
+		busy: contrast >= BUSY_ART,
 	}
-	return busy && isPlainlyDrawn(img)
+	copies.set(key, copy)
+	return copy
 }
 
 /** Whether `img` is drawn at full strength: a faded backdrop (the team
@@ -361,14 +437,59 @@ async function fetchAsDataUrl(url: string): Promise<string | null> {
 	}
 }
 
-/** Every font family `node` draws with, as one key: what html-to-image's
- *  font embedding depends on. */
-function fontFamiliesIn(node: HTMLElement): string {
+/** A family name as every place spells it: no quotes, no spaces around it. */
+function familyName(name: string): string {
+	return name.trim().replace(/["']/g, "")
+}
+
+/** Every font family `node` draws with, fallbacks included. */
+function fontFamiliesIn(node: HTMLElement): Set<string> {
 	const families = new Set<string>()
 	for (const element of [node, ...node.querySelectorAll("*")]) {
-		families.add(getComputedStyle(element).fontFamily)
+		for (const name of getComputedStyle(element).fontFamily.split(",")) families.add(familyName(name))
 	}
-	return [...families].sort().join("|")
+	return families
+}
+
+/**
+ * The page's @font-face rules for `families`, with the font files written into
+ * them: the picture is drawn as a document of its own, which can't reach the
+ * page's fonts.
+ *
+ * Ours, not html-to-image's getFontEmbedCSS. That one reads a rule's family as
+ * `rule.style.fontFamily`, which some Firefox versions leave undefined
+ * (reproduced in 142), and then throws: no picture at all. `getPropertyValue`
+ * works in every browser. It also copied other sites' stylesheets (the ads')
+ * into the page on the way; a sheet we may not read is skipped here.
+ */
+export async function embedFonts(families: Set<string>): Promise<string> {
+	const rules: Array<{ css: string; base: string }> = []
+	for (const sheet of document.styleSheets) {
+		let found: CSSRule[]
+		try {
+			found = [...sheet.cssRules]
+		} catch {
+			continue
+		}
+		for (const rule of found) {
+			if (!(rule instanceof CSSFontFaceRule)) continue
+			if (!families.has(familyName(rule.style.getPropertyValue("font-family")))) continue
+			rules.push({ css: rule.cssText, base: sheet.href ?? document.baseURI })
+		}
+	}
+	const embedded = await Promise.all(
+		rules.map(async ({ css, base }) => {
+			let result = css
+			for (const [whole, , address] of css.matchAll(/url\((["']?)(.*?)\1\)/g)) {
+				if (address.startsWith("data:")) continue
+				const inlined = await fetchAsDataUrl(new URL(address, base).href)
+				// A font that won't load falls back to the next family, as on the page.
+				if (inlined) result = result.replace(whole, () => `url("${inlined}")`)
+			}
+			return result
+		})
+	)
+	return embedded.join("\n")
 }
 
 /**
