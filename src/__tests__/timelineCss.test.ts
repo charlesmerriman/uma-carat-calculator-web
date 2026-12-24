@@ -107,6 +107,14 @@ describe("timeline.css", () => {
 		}
 	})
 
+	it("never clips a compact row either: her ears reach past her frame at that size too", () => {
+		const parts = matching(/\.tl-mini/)
+		expect(parts.length).toBeGreaterThan(10)
+		for (const rule of parts) {
+			expect(rule.body, rule.selector).not.toMatch(/overflow\s*:|clip-path\s*:|(^|[;\s])contain\s*:/)
+		}
+	})
+
 	it("caps the art on its width, never its height", () => {
 		// max-height with a percentage width squashes the picture
 		// (measured: 1030x580 became 1030x368).

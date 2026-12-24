@@ -9,7 +9,7 @@
 
 import type { RefObject } from "react"
 import { differenceInCalendarDays } from "date-fns"
-import { parseApiDate } from "../../utils/dateFormat"
+import { formatDate, parseApiDate } from "../../utils/dateFormat"
 import { startOfUtcDay } from "../../utils/utcDates"
 import { isRaceEvent } from "../../types"
 import type { TimelineRowFocus } from "../../utils/timelineFocus"
@@ -559,6 +559,34 @@ export function buildWindowSections(
 		})
 	}
 	return sections
+}
+
+/**
+ * How each side of a staggered release differs from the window its card states,
+ * e.g. "Support banner starts 2026/10/27". A side that matches says nothing.
+ */
+export function staggerNotes(
+	sections: BannerWindowSection[],
+	window: Pick<BannerWindowGroup, "start_date" | "end_date">
+): { text: string; side: "uma" | "support" }[] {
+	return sections.flatMap((section) => {
+		if (!section.isStaggered) return []
+		const sides = [
+			{ label: "Umamusume banner", side: "uma" as const, row: section.umaWindow },
+			{ label: "Support banner", side: "support" as const, row: section.supportWindow },
+		]
+		return sides.flatMap(({ label, side, row }) => {
+			const opensLater = row.start_date !== window.start_date
+			const endsEarlier = row.end_date !== window.end_date
+			const text =
+				opensLater && endsEarlier
+					? `${label} runs ${formatDate(row.start_date)} through ${formatDate(row.end_date)}`
+					: opensLater ? `${label} starts ${formatDate(row.start_date)}`
+						: endsEarlier ? `${label} ends ${formatDate(row.end_date)}`
+							: null
+			return text ? [{ text, side }] : []
+		})
+	})
 }
 
 /**

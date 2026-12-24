@@ -19,6 +19,7 @@ import {
 	featuredTitle,
 	getCountdownLabel,
 	getCountdownState,
+	staggerNotes,
 } from "./timelineShared"
 import type { BannerWindowGroup, TimelineFocusProps } from "./timelineShared"
 import type { BannerSupport, BannerUma, UserPlannedBanner } from "../../types"
@@ -123,24 +124,7 @@ export function BannerWindowCard({
 	// the panel's own, so the pill points at the side it is about. The amber is
 	// the staging token, already tuned per theme (see --color-staging in
 	// index.css), so it never blends into a gold brand.
-	const staggerNotes = sections.flatMap((section) => {
-		if (!section.isStaggered) return []
-		const sides = [
-			{ label: "Umamusume banner", icon: Sparkles, row: section.umaWindow },
-			{ label: "Support banner", icon: Ticket, row: section.supportWindow },
-		]
-		return sides.flatMap(({ label, icon, row }) => {
-			const opensLater = row.start_date !== group.start_date
-			const endsEarlier = row.end_date !== group.end_date
-			const text =
-				opensLater && endsEarlier
-					? `${label} runs ${formatDate(row.start_date)} through ${formatDate(row.end_date)}`
-					: opensLater ? `${label} starts ${formatDate(row.start_date)}`
-						: endsEarlier ? `${label} ends ${formatDate(row.end_date)}`
-							: null
-			return text ? [{ text, icon }] : []
-		})
-	})
+	const notes = staggerNotes(sections, group)
 
 	return (
 		// A campaign strip sits flush above the panel and the story events flush
@@ -186,7 +170,9 @@ export function BannerWindowCard({
 								now={today}
 							/>
 						))}
-						{staggerNotes.map(({ text, icon: NoteIcon }) => (
+						{notes.map(({ text, side }) => {
+							const NoteIcon = side === "uma" ? Sparkles : Ticket
+							return (
 							<div
 								key={text}
 								role="note"
@@ -196,7 +182,8 @@ export function BannerWindowCard({
 								<NoteIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-staging" />
 								<span>{text}</span>
 							</div>
-						))}
+							)
+						})}
 						{/* By the first banner: a window is found by ANY of its banners
 						    (rowMatchesFocus), so any one of them names the card. */}
 						<CopyTimelineLink

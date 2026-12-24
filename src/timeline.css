@@ -53,6 +53,9 @@
                        "available", "planned", "staged", "expired"
      tl-stat           a boxed course fact; tl-stat-label and tl-stat-value
                        are its two lines
+     tl-mini           a card's panel in the compact view (also a tl-card);
+                       its parts are tl-mini-*, all of them sized in section 5
+                       ("The compact view") and none of them painted here
      tl-month          the heading before each month's first card;
                        tl-month-label is its words, tl-month-rule its line
 
@@ -282,6 +285,32 @@
 	   narrower shape (2:1 against about 2.5:1) and holds a face and a name,
 	   which were unreadable at the 56px it had first (owner, 2026-12-02). */
 	--tl-legend-art-h: 6rem;
+
+	/* THE COMPACT VIEW'S ROW (CompactCard). One height for everything on its
+	   line, so nothing sets the row but the pictures: an uma is a seventh
+	   taller than her frame (her ears, a sixth of the tile), a support card is
+	   4:3, so a card 7/8 of the uma's width is as tall as she is. The art is
+	   16:9 of that same height.
+
+	                 uma     card     art            all of them
+	     phone       42px    36.75px  87 x 49px      49px tall
+	     from sm     54px    47.25px  112 x 63px     63px tall */
+	--tl-mini-uma: 2.625rem;
+	--tl-mini-line-h: calc(var(--tl-mini-uma) * 7 / 6);
+	--tl-mini-art-w: calc(var(--tl-mini-line-h) * 16 / 9);
+	/* The countdown with "Estimated" beside it, up to a three-digit day count:
+	   a line narrower and the badge wraps, and every such row grows with it. */
+	--tl-mini-when-w: 13.5rem;
+	/* The umas' column never squeezes two of them and their names. */
+	--tl-mini-uma-col: minmax(17.5rem, 0.72fr);
+	/* The strip under the lines: its pictures are one height too. */
+	--tl-mini-small-h: 1.75rem;
+}
+
+@media (min-width: 40rem) {
+	:root {
+		--tl-mini-uma: 3.375rem;
+	}
 }
 
 @media (min-width: 48rem) {
@@ -631,6 +660,286 @@
 		border-radius: 0 2px 2px 0;
 	}
 
+	/* ── The compact view ────────────────────────────────────────────────
+	   CompactCard.tsx. A card is one or more lines and, under them, a strip.
+
+	   THE LINE IS FIXED TRACKS, so the art, the dates, the umas and the cards
+	   each start at one edge down the whole list, whatever a row holds:
+
+	     from lg   art | dates | umas | support cards | arrow
+	     below     art | dates | arrow
+	               umas | support cards     (one under the other on a phone)
+
+	   Nothing here clips: her ears reach past her frame at this size too, and
+	   the line's own padding is the room they need. */
+	.tl-mini-anchor {
+		margin-block: 0.25rem;
+	}
+
+	.tl-mini {
+		padding: 0.5rem 0.625rem;
+	}
+
+	.tl-mini-line {
+		display: grid;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		grid-template-columns: var(--tl-mini-art-w) minmax(0, 1fr) auto;
+	}
+
+	/* Several lines of tiles: the art and the dates stay beside the first. */
+	.tl-mini-line:has([data-many]),
+	.tl-mini-line:has([data-many]) > .tl-mini-body {
+		align-items: start;
+	}
+
+	.tl-mini-line + .tl-mini-line {
+		margin-top: 0.5rem;
+		padding-top: 0.5rem;
+		border-top-width: 1px;
+	}
+
+	.tl-mini-art {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--tl-mini-art-w);
+		height: var(--tl-mini-line-h);
+		object-fit: contain;
+	}
+
+	.tl-mini-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		grid-row: 1;
+		grid-column: 3;
+	}
+
+	.tl-mini-body {
+		display: grid;
+		gap: 0.5rem 0.75rem;
+		grid-column: 1 / -1;
+		min-width: 0;
+	}
+
+	/* One banner: its tiles, and beside them its names over its Stage button.
+	   On a phone the button takes the end of the line instead, at a thumb's
+	   size, so a banner is one line tall. */
+	.tl-mini-side {
+		display: grid;
+		align-items: center;
+		min-width: 0;
+		gap: 0.25rem 0.5rem;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas: "tiles names stage";
+	}
+
+	.tl-mini-side[data-chips] {
+		grid-template-areas: "tiles names stage" "tiles chips stage";
+	}
+
+	/* More tiles than leave room for words: the tiles take the line, wrapping,
+	   and the rest goes under them. On a phone three tiles are that many. */
+	@media (width < 40rem) {
+		.tl-mini-side:is([data-many], [data-several]) {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-areas: "tiles tiles tiles" "names names stage";
+		}
+
+		.tl-mini-side:is([data-many], [data-several])[data-chips] {
+			grid-template-areas: "tiles tiles tiles" "names names stage" "chips chips stage";
+		}
+	}
+
+	.tl-mini-tiles {
+		grid-area: tiles;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.25rem 0.375rem;
+	}
+
+	/* One uma, two umas or two cards: the names beside them start at one edge. */
+	.tl-mini-side:not([data-many]) .tl-mini-tiles {
+		min-width: calc(var(--tl-mini-uma) * 2 + 0.375rem);
+	}
+
+	.tl-mini-names {
+		grid-area: names;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.tl-mini-chips {
+		grid-area: chips;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.375rem;
+	}
+
+	.tl-mini-stage {
+		grid-area: stage;
+		justify-self: start;
+		min-height: 2.25rem;
+		padding-inline: 0.75rem;
+	}
+
+	/* An uma stands in the box her ears fill, so she lines up with the cards. */
+	.tl-mini-tile {
+		display: block;
+		flex: none;
+	}
+
+	.tl-mini-tile[data-kind="uma"] {
+		width: var(--tl-mini-uma);
+		padding-top: calc(var(--tl-mini-uma) / 6);
+	}
+
+	.tl-mini-tile[data-kind="card"] {
+		width: calc(var(--tl-mini-uma) * 7 / 8);
+	}
+
+	.tl-mini-tile[data-size="small"][data-kind="uma"] {
+		width: calc(var(--tl-mini-small-h) * 6 / 7);
+		padding-top: calc(var(--tl-mini-small-h) / 7);
+	}
+
+	.tl-mini-tile[data-size="small"][data-kind="card"] {
+		width: calc(var(--tl-mini-small-h) * 3 / 4);
+	}
+
+	/* The rows with no banner: words, and what sits at the far end of them. */
+	.tl-mini-words {
+		min-width: 0;
+	}
+
+	.tl-mini-aside {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.375rem;
+	}
+
+	.tl-mini-aside:empty {
+		display: none;
+	}
+
+	/* The strip: labels first, then the events running with the banner. */
+	.tl-mini-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.375rem 0.75rem;
+		margin-top: 0.5rem;
+		padding-top: 0.375rem;
+		border-top-width: 1px;
+	}
+
+	.tl-mini-event {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-width: 0;
+	}
+
+	/* A fixed box, so an event's words hold still while its picture loads. A
+	   phone leaves the pictures out: there each one would cost its event a
+	   line of its own. */
+	.tl-mini-event-art {
+		display: none;
+		width: calc(var(--tl-mini-small-h) * 2);
+		height: var(--tl-mini-small-h);
+		object-fit: contain;
+	}
+
+	@media (min-width: 40rem) {
+		.tl-mini-event-art {
+			display: block;
+		}
+
+		.tl-mini-body {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: center;
+		}
+
+		.tl-mini-side[data-kind="card"] {
+			grid-column: 2;
+		}
+
+		/* Umas with no cards beside them take the whole line. Cards alone keep
+		   their own edge, unless there are enough of them to need it too. */
+		.tl-mini-side[data-alone]:is([data-kind="uma"], [data-many]) {
+			grid-column: 1 / -1;
+		}
+
+		.tl-mini-side:not([data-many]) {
+			grid-template-columns: auto auto minmax(0, 1fr);
+			grid-template-areas: "tiles names names" "tiles stage chips";
+		}
+
+		/* Wrapping instead of tracks: a missing button or chip leaves no gap. */
+		.tl-mini-side[data-many] {
+			display: flex;
+			flex-wrap: wrap;
+		}
+
+		.tl-mini-side[data-many] .tl-mini-tiles {
+			flex: 0 0 100%;
+		}
+
+		.tl-mini-side[data-many] .tl-mini-names {
+			flex: 1 1 0;
+			order: 1;
+		}
+
+		/* Neither a button nor a chip (an ended banner): the names take the middle. */
+		.tl-mini-side:not([data-many], [data-stage], [data-chips]) {
+			grid-template-areas: "tiles names names";
+		}
+
+		.tl-mini-stage {
+			min-height: 1.5rem;
+			padding-inline: 0.625rem;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.tl-mini-line {
+			grid-template-columns: var(--tl-mini-art-w) var(--tl-mini-when-w) minmax(0, 1fr) 2.25rem;
+		}
+
+		.tl-mini-toggle {
+			grid-column: 4;
+		}
+
+		.tl-mini-body {
+			grid-column: 3;
+			grid-template-columns: var(--tl-mini-uma-col) minmax(0, 1fr);
+		}
+
+		/* A row with no banner is words from the umas' edge, its aside at the end. */
+		.tl-mini-words {
+			grid-column: 1 / -1;
+			grid-row: 1;
+		}
+
+		.tl-mini-words:not(:last-child) {
+			padding-right: 12rem;
+		}
+
+		.tl-mini-aside {
+			grid-column: 2;
+			grid-row: 1;
+			justify-self: end;
+			justify-content: flex-end;
+			max-width: 12rem;
+		}
+	}
+
 	/* ── Tile caps (the numbers and their reason are in :root above) ───── */
 	.tl-panel[data-kind="uma"] .tl-tile {
 		max-width: var(--tl-uma-tile);
@@ -642,6 +951,26 @@
 
 	.tl-panel[data-kind="support"][data-layout="band"] .tl-tile {
 		max-width: var(--tl-support-band-tile);
+	}
+}
+
+/* On a compact row the star sits with the free pulls, not at a title line's end. */
+.tl-mini-chips .recommended-chip {
+	margin-left: 0;
+}
+
+/* The words on the bar's "Compact view" button: read out always, drawn from sm
+   to lg and again from 90rem. On a phone the search box needs the row, and
+   from lg the bar is one line of three columns (--tl-bar-h below counts on it)
+   that is already full until there. */
+@media (width < 40rem), (64rem <= width < 90rem) {
+	.tl-compact-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 }
 
