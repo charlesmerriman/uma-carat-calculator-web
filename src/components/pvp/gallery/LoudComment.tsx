@@ -3,9 +3,10 @@
  * is a joke, so the house rules on quiet design are set aside in this one file
  * and nowhere else.
  *
- * Who gets it is the API's call: `flair: "web_developer"` on the comment
- * (backend comment_flair.py, a group in the admin). Never decided here from a
- * name, and never from `is_mine`, which would show it to its author alone.
+ * Who gets it is the API's call: `flair.look` on the comment (backend
+ * comment_flair.py, a group in the admin). Never decided here from a name or a
+ * title's words, and never from `is_mine`, which would show it to its author
+ * alone.
  *
  * The words stay the size of any other comment's, and nothing leaves the
  * panel: an earlier version shouted them and sent a herd across the whole
@@ -76,7 +77,10 @@ export function LoudComment({ body, head }: {
 	)
 }
 
-/** The plate beside the name, in the poster line where a tier chip would sit. */
-export function LoudTitle() {
-	return <span className="loud-title">Web Developer</span>
+/**
+ * The plate beside the name of anyone who helps make the site, on an ordinary
+ * comment as on a taped one. The words are the admin's (comment_flair.py).
+ */
+export function CommentTitle({ title }: { title: string }) {
+	return <span className="comment-title">{title}</span>
 }

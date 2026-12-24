@@ -841,7 +841,7 @@ describe("the post panel", () => {
 			json({
 				count: 2, page: 1, has_more: false,
 				// The first is from an API older than flair, which sends no key at all.
-				results: [comment(1, { is_mine: true }), comment(2, { is_mine: true, flair: "web_developer" })],
+				results: [comment(1, { is_mine: true }), comment(2, { is_mine: true, flair: { title: "Web Developer", look: "hazard_tape" } })],
 			})
 		)
 		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
@@ -855,6 +855,23 @@ describe("the post panel", () => {
 		expect(within(dressed!).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
 		fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1])
 		expect(screen.getByRole("textbox", { name: "Edit your comment" })).toHaveValue("Body 2")
+		expect(document.querySelector(".loud")).toBeNull()
+	})
+
+	it("puts a title beside a name without dressing up the comment", async () => {
+		vi.mocked(galleryCommentsFetch).mockImplementation(() =>
+			json({
+				count: 1, page: 1, has_more: false,
+				results: [{
+					id: 1, state: "visible", body: "Nice", created_at: "2026-10-11T00:00:00Z", edited: false,
+					earlier_version: false, is_author: false, is_mine: false, poster: poster(null), score: 0, my_vote: "none", replies: [],
+					flair: { title: "PvP Advisor", look: null },
+				}],
+			})
+		)
+		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
+		expect(await screen.findByText("PvP Advisor")).toBeInTheDocument()
+		expect(screen.getByText("Nice")).toBeInTheDocument()
 		expect(document.querySelector(".loud")).toBeNull()
 	})
 

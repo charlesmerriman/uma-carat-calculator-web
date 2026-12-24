@@ -26,7 +26,7 @@ import { toast } from "sonner"
 import { Avatar } from "../../account/Avatar"
 import { PosterLine, YouChip } from "./GalleryBits"
 import { splitText } from "../../../utils/galleryText"
-import { LoudComment, LoudTitle } from "./LoudComment"
+import { CommentTitle, LoudComment } from "./LoudComment"
 import { ReportDialog } from "./ReportDialog"
 import { DANGER_BUTTON_SMALL, FIELD, PRIMARY_BUTTON_SMALL, SECONDARY_BUTTON, SECONDARY_BUTTON_SMALL, SMALL_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
@@ -197,13 +197,18 @@ function CommentItem({ comment, canWrite, signedIn, writes, onReply, onReport }:
 
 	// The web developer's comments wear a costume (LoudComment.tsx). Not while one is
 	// being edited: the text box needs an ordinary, quiet place to type.
-	const loud = comment.flair === "web_developer" && !editing
+	const loud = comment.flair?.look === "hazard_tape" && !editing
 	const head = (
 		<PosterLine
 			poster={comment.poster}
 			mine={comment.is_mine}
 			card={comment.state === "visible" ? { kind: "comment", id: comment.id } : undefined}
-			extra={loud ? <><LoudTitle /><span className="loud-meta">{meta}</span></> : meta}
+			extra={
+				<>
+					{comment.flair && <CommentTitle title={comment.flair.title} />}
+					{loud ? <span className="loud-meta">{meta}</span> : meta}
+				</>
+			}
 			nameClassName={loud ? "loud-name" : ""}
 		/>
 	)
