@@ -86,3 +86,39 @@ export const AnniversaryEventStrip = ({
 		</div>
 	)
 }
+
+/**
+ * The same campaign on a compact row, as small labels in the strip under its
+ * lines: the campaign (the way to plan its purchases, as "Plan purchases" is)
+ * and its step-ups.
+ */
+export const AnniversaryEventPills = ({
+	event,
+	stepUps,
+}: {
+	event: AttachedAnniversaryEvent
+	stepUps: BannerStepUpSummary[]
+}) => {
+	const style = EVENT_TYPE_STYLES[event.event_type] ?? EVENT_TYPE_STYLES.campaign
+	const stepUpChip = formatStepUpChip(stepUps)
+	const adminTarget = useAdminTarget("anniversaryevent", event.id)
+	return (
+		<>
+			<Link
+				{...adminTarget}
+				to={selectorsCampaignHref(event.id)}
+				title="Plan purchases"
+				data-size="xs"
+				className={`tl-pill inline-flex items-center gap-1 font-semibold hover:underline ${style.className}`}
+			>
+				{event.name} Part {event.part_number}
+				<ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+			</Link>
+			{stepUpChip && (
+				<span data-size="xs" className="tl-pill border-step-up-border/50 bg-step-up/15 font-semibold text-step-up">
+					{stepUpChip}
+				</span>
+			)}
+		</>
+	)
+}

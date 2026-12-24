@@ -6,6 +6,8 @@ import {
 	History,
 	Infinity as InfinityIcon,
 	RotateCcw,
+	Rows2,
+	Rows4,
 	Search,
 } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
@@ -18,6 +20,9 @@ import type { BannerKey } from "../../utils/bannerHelpers"
 import { motion } from "framer-motion"
 import { RaceEventCard } from "./RaceEventCard"
 import { BannerWindowCard } from "./BannerWindowCard"
+import { CompactBannerCard } from "./CompactBannerCard"
+import { CompactEventsCard, CompactMarkerCard, CompactRaceCard } from "./CompactEventCards"
+import { RowCollapseContext } from "./rowCollapseContext"
 import { EventMarkerCard, EventMarkerPairCard } from "./EventMarkerCard"
 import { TimelineMonthHeading } from "./TimelineCard"
 import { formatMonthName } from "../../utils/dateFormat"
@@ -40,7 +45,7 @@ import {
 	timelineRowStart,
 	timelineRowStartDate,
 } from "./timelineShared"
-import type { TimelineFocusProps } from "./timelineShared"
+import type { BannerWindowGroup, TimelineFocusProps } from "./timelineShared"
 import {
 	DEFAULT_FILTER,
 	eventRowsWithoutBanners,
@@ -83,7 +88,13 @@ import { useAdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { openAdminEditor, openAdminTool } from "../admin/adminSelection"
 import { nicknamesOf, outfitCharacter, type CharacterNicknameMap } from "../../utils/characterNicknames"
 
+/** Cards on a page of the paged view. */
 const PAGE_SIZE = 10
+/**
+ * The same in the compact view. About as many rows as ten full cards are
+ * screens: ten rows fit on one, so a page of ten would be all clicking.
+ */
+const COMPACT_PAGE_SIZE = 30
 
 /**
  * The admin bar's tools on the Timeline (notes/admin-mode-plan.md, PR 5):
@@ -108,23 +119,21 @@ const TIMELINE_TOOLS: readonly AdminTool[] = [
 /**
  * How the list is chunked.
  *
- * `PAGE_SIZE` slices the paged view. `INFINITE_CHUNK_SIZE` is how many more
- * cards each scroll append reveals — deliberately the same number so the two
- * modes feel equivalent, and small because a banner card carries up to five
- * images. `INFINITE_ROOT_MARGIN` starts the next append while the sentinel is
+ * The page size slices the paged view. A scroll append reveals the same number
+ * of cards, so the two modes feel equivalent, and it is small because a banner
+ * card carries up to five images. `INFINITE_ROOT_MARGIN` starts the next append while the sentinel is
  * still that far below the fold, so the list has usually grown before the user
  * reaches the bottom.
  */
-const INFINITE_CHUNK_SIZE = 10
-
-/** Cards per entrance stagger: one page, or one reveal chunk. */
-const TIMELINE_STAGGER_BATCH = Math.min(PAGE_SIZE, INFINITE_CHUNK_SIZE)
+/** Cards per entrance stagger: a full view's page. */
+const TIMELINE_STAGGER_BATCH = PAGE_SIZE
 const INFINITE_ROOT_MARGIN = "800px"
 
-/**
- * Extra rows revealed BELOW a deep link's target, past the chunk it sits in.
+/*
+ * EXTRA ROWS BELOW A DEEP LINK'S TARGET, past the chunk it sits in: one more
+ * chunk (`pageSize`, where the reveal count is worked out).
  *
- * Without this the target lands in the LAST revealed chunk, so between 0 and 9
+ * Without them the target lands in the LAST revealed chunk, so between 0 and 9
  * rows follow it — and at 0 the scroller has nothing left to scroll, so
  * `block: "start"` cannot lift the card to the top and it strands mid-screen.
  * It looked like an intermittent bug because it depended entirely on where the
@@ -132,11 +141,11 @@ const INFINITE_ROOT_MARGIN = "800px"
  * 44, five rows below it) landed correctly while Grand Masters (row 19, the
  * last of its chunk) did not.
  *
- * A whole chunk of tailroom is ~6000px against a ~900px viewport, so this is
- * not a close-run margin. Targets within one chunk of the END of the list have
+ * A whole chunk of tailroom is ~6000px against a ~900px viewport (~3000px of
+ * compact rows, which is why their chunk is larger), so this is not a
+ * close-run margin. Targets within one chunk of the END of the list have
  * no rows left to reveal and are covered by FOCUS_TAILROOM instead.
  */
-const FOCUS_TRAILING_ROWS = INFINITE_CHUNK_SIZE
 
 /**
  * Infinite scroll needs an IntersectionObserver to advance. Where there isn't
@@ -166,6 +175,29 @@ function readStoredViewMode(): TimelineViewMode {
 function storeViewMode(mode: TimelineViewMode): void {
 	try {
 		localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode)
+	} catch {
+		// Preference simply won't persist across reloads.
+	}
+}
+
+/**
+ * The compact view: a row per card, off until asked for. Kept on the device
+ * like the list style above, and read the same way: the Timeline sits behind
+ * the /app loading gate, so its first render is always in a browser.
+ */
+const COMPACT_STORAGE_KEY = "uma-planner-timeline-compact"
+
+function readStoredCompact(): boolean {
+	try {
+		return localStorage.getItem(COMPACT_STORAGE_KEY) === "on"
+	} catch {
+		return false
+	}
+}
+
+function storeCompact(compact: boolean): void {
+	try {
+		localStorage.setItem(COMPACT_STORAGE_KEY, compact ? "on" : "off")
 	} catch {
 		// Preference simply won't persist across reloads.
 	}
@@ -273,6 +305,13 @@ function eventMatchesSearch(event: TimelineEvent, query: string, nicknames?: Cha
 	return false
 }
 
+/**
+ * A landing leaves the end of the row before it in shot (FOCUS_SCROLL_MARGIN).
+ * Less than this showing is that, and not the row the reader is on: counting it
+ * would walk them a row back every time they switched the view and returned.
+ */
+const LANDING_PEEK_PX = 48
+
 export const Timeline = () => {
 	const {
 		organizedTimelineData,
@@ -313,7 +352,14 @@ export const Timeline = () => {
 	const [storedFilter, setStoredFilter] = useState<TimelineFilter>(readStoredFilter)
 	const [currentPage, setCurrentPage] = useState(readStoredPage)
 	const [viewMode, setViewMode] = useState<TimelineViewMode>(readStoredViewMode)
-	const [visibleCount, setVisibleCount] = useState(INFINITE_CHUNK_SIZE)
+	const [compact, setCompact] = useState(readStoredCompact)
+	/**
+	 * Which compact rows the reader opened (true) or folded (false), by row key.
+	 * A row not in here is folded, unless a deep link names it (`isRowOpen`).
+	 */
+	const [rowChoices, setRowChoices] = useState<Readonly<Record<string, boolean>>>({})
+	const pageSize = compact ? COMPACT_PAGE_SIZE : PAGE_SIZE
+	const [visibleCount, setVisibleCount] = useState(0)
 	const sentinelRef = useRef<HTMLDivElement | null>(null)
 	// One ref for whichever card the list is anchored on — see TimelineFocusProps.
 	const focusCardRef = useRef<HTMLDivElement | null>(null)
@@ -668,7 +714,7 @@ export const Timeline = () => {
 	const anchoredRowKey =
 		anchorRowIndex >= 0 ? timelineRowKey(timelineRows[anchorRowIndex]) : null
 
-	const totalPages = Math.max(1, Math.ceil(timelineRows.length / PAGE_SIZE))
+	const totalPages = Math.max(1, Math.ceil(timelineRows.length / pageSize))
 
 	/**
 	 * Drop the `focus` parameter from the URL.
@@ -713,7 +759,7 @@ export const Timeline = () => {
 	// control that moves or narrows the list clears the parameter first (see
 	// clearFocus), so this can't strand them on one page.
 	const anchorPage =
-		anchorRowIndex >= 0 ? Math.floor(anchorRowIndex / PAGE_SIZE) + 1 : null
+		anchorRowIndex >= 0 ? Math.floor(anchorRowIndex / pageSize) + 1 : null
 	const effectivePage = Math.min(anchorPage ?? currentPage, totalPages)
 
 	/**
@@ -724,18 +770,15 @@ export const Timeline = () => {
 	 * reason `showPast` is: setting state in response to the data arriving
 	 * commits the un-widened list first and then re-renders over it. Rounded up
 	 * to a whole chunk so a jump lands on the same boundaries scrolling would,
-	 * then extended by FOCUS_TRAILING_ROWS so the target has something below it
-	 * to scroll against — see that constant for why the landing was erratic
-	 * without it.
+	 * then extended by another so the target has something below it to scroll
+	 * against — see the note above SUPPORTS_INTERSECTION_OBSERVER for why the
+	 * landing was erratic without it.
 	 */
+	const shownCount = Math.max(visibleCount, pageSize)
 	const revealCount =
 		anchorRowIndex >= 0
-			? Math.max(
-					visibleCount,
-					Math.ceil((anchorRowIndex + 1) / INFINITE_CHUNK_SIZE) * INFINITE_CHUNK_SIZE +
-						FOCUS_TRAILING_ROWS
-				)
-			: visibleCount
+			? Math.max(shownCount, (Math.ceil((anchorRowIndex + 1) / pageSize) + 1) * pageSize)
+			: shownCount
 
 	/**
 	 * Whether the LIST ITSELF runs out below the target, leaving it nothing to
@@ -747,7 +790,7 @@ export const Timeline = () => {
 	 */
 	const anchorNeedsTailroom =
 		anchorRowIndex >= 0 &&
-		timelineRows.length - (anchorRowIndex + 1) < FOCUS_TRAILING_ROWS
+		timelineRows.length - (anchorRowIndex + 1) < pageSize
 
 	// Paged mode windows by page; infinite mode reveals a prefix that only grows.
 	// Without an IntersectionObserver there is nothing to drive the growth, so
@@ -755,7 +798,7 @@ export const Timeline = () => {
 	// cards in with no way to reach the rest.
 	const visibleRows =
 		viewMode === "paged"
-			? timelineRows.slice((effectivePage - 1) * PAGE_SIZE, effectivePage * PAGE_SIZE)
+			? timelineRows.slice((effectivePage - 1) * pageSize, effectivePage * pageSize)
 			: SUPPORTS_INTERSECTION_OBSERVER
 				? timelineRows.slice(0, revealCount)
 				: timelineRows
@@ -777,7 +820,7 @@ export const Timeline = () => {
 	// link too — which is the intent: the reader has taken over.
 	const resetListWindow = (): void => {
 		goToPage(1)
-		setVisibleCount(INFINITE_CHUNK_SIZE)
+		setVisibleCount(0)
 	}
 
 	/**
@@ -803,11 +846,18 @@ export const Timeline = () => {
 	 * negative in that case so it can be put back exactly as scrolled rather than
 	 * pulled down into view.
 	 */
-	const measureAnchorRow = (): { key: string; offset: number } | null => {
+	const measureAnchorRow = (peek = 0): { key: string; offset: number; isCut: boolean } | null => {
 		const list = listRef.current
 		if (!list) return null
 
-		const floor = controlsRef.current?.getBoundingClientRect().bottom ?? 0
+		// Where the list starts to show: under the controls, or on a phone, where
+		// they scroll away, at the page's scroll padding, which clears the navbar
+		// and the tabs. Not measured off those bars: the navbar's top row comes and
+		// goes with the scroll direction, and the line would move with it.
+		const floor = Math.max(
+			controlsRef.current?.getBoundingClientRect().bottom ?? 0,
+			Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0,
+		)
 
 		// Each row names itself (data-row-key). Counting the list's children
 		// instead, child N for row N, held only while nothing else was ever put
@@ -818,14 +868,15 @@ export const Timeline = () => {
 			const rect = row.getBoundingClientRect()
 			// jsdom reports every rect as zero, so nothing here ever matches under
 			// test and the anchor stays null — which is the pre-existing behaviour.
-			if (rect.bottom > floor) {
+			if (rect.bottom > floor + peek) {
 				// Where its CARD is, not the row. A row that opens a month starts
 				// with the heading, well above the card, and whether a row opens a
 				// month can differ between the searched list and the full one. The
 				// card's wrapper (tl-anchor) is what gets put back, so it is what
 				// gets measured.
 				const card = row.querySelector(".tl-anchor") ?? row
-				return { key: row.dataset.rowKey ?? "", offset: card.getBoundingClientRect().top }
+				const offset = card.getBoundingClientRect().top
+				return { key: row.dataset.rowKey ?? "", offset, isCut: offset < floor }
 			}
 		}
 		return null
@@ -839,7 +890,7 @@ export const Timeline = () => {
 	 * re-applied AFTER it — set first, it would be thrown away by the very reset
 	 * it exists to survive.
 	 */
-	const rebuildList = (anchor: { key: string; offset: number } | null): void => {
+	const rebuildList = (anchor: { key: string; offset: number | null } | null): void => {
 		resetListWindow()
 		if (anchor) {
 			setAnchorRowKey(anchor.key)
@@ -914,12 +965,54 @@ export const Timeline = () => {
 		resetListWindow()
 	}
 
+	/**
+	 * The compact view and back. Every row is still in the list, at another
+	 * height, so this keeps the reader's place as widening a filter does. A card
+	 * they were partway down lands as a link would: held at its old offset, a
+	 * row a tenth of its height would be off the top of the screen. The rows they
+	 * opened fold again: a fresh look starts from the whole calendar.
+	 */
+	const changeCompact = (next: boolean): void => {
+		const anchor = measureAnchorRow(LANDING_PEEK_PX)
+		setCompact(next)
+		storeCompact(next)
+		setRowChoices({})
+		rebuildList(anchor && { key: anchor.key, offset: anchor.isCut ? null : anchor.offset })
+	}
+
+	/**
+	 * Is this row its full card? Always in the full view. In the compact one, a
+	 * row the reader opened, or the one a deep link names: the link promised that
+	 * card, and a Legend Race event's bars (`focusedLegendEvent`) exist nowhere
+	 * else to land on.
+	 */
+	const isRowOpen = (rowKey: string, isLinked: boolean): boolean => !compact || (rowChoices[rowKey] ?? isLinked)
+
+	// The button that opened or folded a row goes with the row it was on, and the
+	// focus would fall back to the top of the page. It moves to the one that took
+	// its place instead.
+	const toggledRowRef = useRef<string | null>(null)
+	const setRowOpen = (rowKey: string, open: boolean): void => {
+		toggledRowRef.current = rowKey
+		setRowChoices((choices) => ({ ...choices, [rowKey]: open }))
+	}
+	useEffect(() => {
+		const rowKey = toggledRowRef.current
+		toggledRowRef.current = null
+		if (rowKey === null) return
+		const rows = [...(listRef.current?.querySelectorAll<HTMLElement>(":scope > [data-row-key]") ?? [])]
+		rows
+			.find((row) => row.dataset.rowKey === rowKey)
+			?.querySelector<HTMLElement>("[data-row-toggle]")
+			?.focus({ preventScroll: true })
+	}, [rowChoices])
+
 	// Measured from `revealCount`, not from the raw state: after a focus jump the
 	// state still says 10 while 90 rows are on screen, and `count + 10` would
 	// append nothing visible for eight scrolls running.
 	const revealMore = useCallback(() => {
-		setVisibleCount((count) => Math.max(count, revealCount) + INFINITE_CHUNK_SIZE)
-	}, [revealCount])
+		setVisibleCount((count) => Math.max(count, revealCount) + pageSize)
+	}, [revealCount, pageSize])
 
 	// Reveal the next chunk as the sentinel approaches the viewport.
 	//
@@ -1061,8 +1154,23 @@ export const Timeline = () => {
 					{/* Narrowing controls, grouped at the trailing edge: the filter
 					    and the search box both cut the list down, so they belong
 					    beside each other rather than one of them sitting among the
-					    view-mode toggles on the far side of the bar. */}
+					    view-mode toggles on the far side of the bar. The compact
+					    switch is here for the room: the far side is full, and a third
+					    button there wrapped the band at 1,024px and, with pages on, at
+					    every width up to 1,920px (measured 2026-12-24). The search box
+					    gives up its width for it from lg to 90rem. */}
 					<div className="flex w-full items-center gap-2 lg:w-auto lg:justify-self-end">
+						{/* The icon alone where the row has no space for the words
+						    (timeline.css, `tl-compact-label`). */}
+						<button
+							type="button"
+							className={`tl-control ${controlButtonClass} shrink-0 text-center leading-tight`}
+							title={compact ? "Full view" : "Compact view"}
+							onClick={() => changeCompact(!compact)}
+						>
+							{compact ? <Rows2 className="h-4 w-4 text-brand" /> : <Rows4 className="h-4 w-4 text-brand" />}
+							<span className="tl-compact-label">{compact ? "Full view" : "Compact view"}</span>
+						</button>
 						{/* Hidden only when there is nothing to choose between: a filter
 						    with one box is just clutter. */}
 						{options.length + showOnly.length > 1 && (
@@ -1074,7 +1182,7 @@ export const Timeline = () => {
 								onReset={filtersActive ? resetFilters : null}
 							/>
 						)}
-						<div className="relative min-w-0 flex-1 lg:w-64 lg:flex-none">
+						<div className="relative min-w-0 flex-1 lg:w-53 lg:flex-none min-[90rem]:w-64">
 							<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
 							<input
 								type="text"
@@ -1142,13 +1250,44 @@ export const Timeline = () => {
 						...(focus && rowMatchesFocus(row, focus) ? { isFocused: true } : {}),
 					}
 
+					const isLinked = focusProps.isFocused === true
+					const isOpen = isRowOpen(rowKey, isLinked)
+					const open = () => setRowOpen(rowKey, true)
+					const eventsOf = <T,>(byBanner: ReadonlyMap<number, T[]>, group: BannerWindowGroup): T[] =>
+						group.banners.flatMap((banner) => byBanner.get(banner.id) ?? [])
+
+					// The compact view's row for it, unless it is open (CompactCard).
+					const compactCard = isOpen ? null : row.kind === "race" ? (
+						<CompactRaceCard event={row.event} today={today} onOpen={open} {...focusProps} />
+					) : row.kind === "marker" ? (
+						<CompactMarkerCard markers={[row.marker]} onOpen={open} {...focusProps} />
+					) : row.kind === "marker_pair" ? (
+						<CompactMarkerCard markers={[row.anniversary, row.scenario]} onOpen={open} {...focusProps} />
+					) : row.kind === "events" ? (
+						<CompactEventsCard row={row} onOpen={open} {...focusProps} />
+					) : (
+						<CompactBannerCard
+							group={row.group}
+							today={today}
+							plannedBannerKeys={plannedBannerKeys}
+							stagedBanners={stagedBanners}
+							onAddBanner={handleAddBanner}
+							legendRaces={eventsOf(legendRacesForBanner, row.group)}
+							storyEvents={eventsOf(storyEventsForBanner, row.group)}
+							legendRaceEvents={eventsOf(legendRaceEventsForBanner, row.group)}
+							searchQuery={searchQuery}
+							onOpen={open}
+							{...focusProps}
+						/>
+					)
+
 					// Champions Meetings and League of Heroes events share one card — they
 					// carry the same data and are meant to look the same. Everything else
 					// is a banner window, which may hold more than one concurrent banner.
 					//
 					// A race event is a deep link target too since the PvP page's
 					// "View on Timeline" link (?focus=cm-12), so it takes both props.
-					const card = row.kind === "race" ? (
+					const card = compactCard ?? (row.kind === "race" ? (
 						<RaceEventCard event={row.event} today={today} {...focusProps} />
 					) : row.kind === "marker" ? (
 						<EventMarkerCard marker={row.marker} {...focusProps} />
@@ -1167,19 +1306,13 @@ export const Timeline = () => {
 							plannedBannerKeys={plannedBannerKeys}
 							stagedBanners={stagedBanners}
 							onAddBanner={handleAddBanner}
-							legendRaces={row.group.banners.flatMap(
-								(banner) => legendRacesForBanner.get(banner.id) ?? []
-							)}
-							storyEvents={row.group.banners.flatMap(
-								(banner) => storyEventsForBanner.get(banner.id) ?? []
-							)}
-							legendRaceEvents={row.group.banners.flatMap(
-								(banner) => legendRaceEventsForBanner.get(banner.id) ?? []
-							)}
+							legendRaces={eventsOf(legendRacesForBanner, row.group)}
+							storyEvents={eventsOf(storyEventsForBanner, row.group)}
+							legendRaceEvents={eventsOf(legendRaceEventsForBanner, row.group)}
 							focusedLegendEvent={focusedLegendEvent}
 							{...focusProps}
 						/>
-					)
+					))
 
 					// THE ENTRANCE. Each card rises in as it mounts, staggered within
 					// its batch of ten (the page and the reveal chunk are both ten), so
@@ -1209,7 +1342,9 @@ export const Timeline = () => {
 							}}
 						>
 							{opensMonth && <TimelineMonthHeading label={month} />}
-							{card}
+							<RowCollapseContext value={compact ? () => setRowOpen(rowKey, false) : null}>
+								{card}
+							</RowCollapseContext>
 						</motion.div>
 					)
 				})}
