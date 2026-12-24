@@ -1,15 +1,18 @@
 /**
- * "Put in a slot" (the team, 2026-12-21): a planned uma on a race page's
- * bench goes straight into the lineup. Before this the only way in was the
- * other way round, from the slot: its picker's "Plan ahead" tab. The window
- * lists the race's places, each with who stands there now, and one press puts
- * her in it (teamTrialsPlans.ts `putInSlot`).
+ * "Put in a slot" (the team, 2026-12-21): an uma on a race page goes straight
+ * into the lineup, a planned one from the bench or a veteran from "Ran it
+ * before" (2026-12-24). Without it the only way in is the other way round,
+ * from the slot, through its picker. The window lists the race's places, each
+ * with who stands there now, and one press puts her in it (teamTrialsPlans.ts
+ * `putInSlot`). It only needs to know which uma: the page holds the slot she
+ * would make.
  *
  * WHICH PLACES: the ones the account's class fields (`perRace`), never always
  * three: a place the page doesn't draw would hide her.
  *
  * NOT "Make active" (MakeActiveWindow.tsx). That one links the veteran a
- * trained plan became; here she is still a plan, only on the lineup now.
+ * trained plan became; a plan put in a slot here is still a plan, only on the
+ * lineup now.
  *
  * Her character may already run somewhere on this lineup (her own veteran,
  * another outfit). She is one runner on the whole team, so she moves and
@@ -17,7 +20,7 @@
  * says where that is, in the picker's words.
  */
 
-import type { TrialsPlannedRunner, TrialsRaces, TrialsSlot } from "../../types/teamTrials"
+import type { TrialsRaces, TrialsSlot } from "../../types/teamTrials"
 import { slotSubject, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { formatPoints, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { gradeLabel } from "../../utils/veteranGrade"
@@ -27,7 +30,7 @@ import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 /** The button's label and the window's. */
 export const PUT_IN_SLOT = "Put in a slot"
 
-export function PutInSlotWindow({ book, race, races, perRace, goal, plan, onPick, onClose }: {
+export function PutInSlotWindow({ book, race, races, perRace, goal, uma, onPick, onClose }: {
 	book: TrialsBook
 	race: TrialsRace
 	/** The lineup on the board: whose places are offered. */
@@ -35,12 +38,13 @@ export function PutInSlotWindow({ book, race, races, perRace, goal, plan, onPick
 	perRace: number
 	/** The Goal lineup is showing: a stronger runner counts her target there. */
 	goal: boolean
-	plan: TrialsPlannedRunner
+	/** Who is being put in: her outfit's id. */
+	uma: number
 	onPick: (index: number) => void
 	onClose: () => void
 }) {
-	const name = book.umasById.get(plan.uma)?.name ?? "Unknown uma"
-	const where = whereOnTeam(races, plan.uma, book)
+	const name = book.umasById.get(uma)?.name ?? "Unknown uma"
+	const where = whereOnTeam(races, uma, book)
 	return (
 		<GameWindow title={`${name} · ${PUT_IN_SLOT}`} onClose={onClose}>
 			<div className="g-dialog__body">

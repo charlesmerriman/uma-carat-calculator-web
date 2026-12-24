@@ -1389,16 +1389,19 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-bench { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .g-bench .g-names { margin: 0; }
 
-/* "Ran it before": one row a past runner, her average on the right edge, a pin to compare. */
+/* "Ran it before": one row a past runner, her average, a pin to compare and "Put in a slot". The
+   list is one grid the rows share (portrait, name, average, the two buttons), so each average and
+   each Compare sits on one edge down the list, also on the row of a runner no longer in the
+   Collection, which has no second button. */
 .g-past .g-sub { margin-top: 0; }
-.g-past__list { border-radius: 12px; border: 2px solid var(--cream-line); overflow: hidden; background: var(--tt-card, #fff); }
-.g-past__list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.45rem 0.75rem; }
+.g-past__list { display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(3, auto); column-gap: 0.75rem; border-radius: 12px; border: 2px solid var(--cream-line); overflow: hidden; background: var(--tt-card, #fff); }
+.g-past__list li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 0.45rem 0.75rem; }
 .g-past__list li:nth-child(odd) { background: var(--tt-stripe, #fffaf0); }
-.g-past__who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.g-past__who { display: flex; flex-direction: column; min-width: 0; }
 .g-past__who b { font-weight: 900; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-past__who small { font-size: 0.74rem; font-weight: 700; color: var(--ink-2); }
-.g-past__list em { font-style: normal; font-weight: 1000; font-size: 1.05rem; color: var(--num); font-variant-numeric: tabular-nums; }
-.g-past__pin { width: auto; flex: none; }
+.g-past__list em { justify-self: end; font-style: normal; font-weight: 1000; font-size: 1.05rem; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-past__acts { display: grid; grid-column: span 2; grid-template-columns: subgrid; column-gap: 0.4rem; }
 .g-past__pin[aria-pressed="true"] { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f2fbdd); color: var(--tt-green-ink, #2f7d00); }
 
 @media (max-width: 767px) {
@@ -1415,7 +1418,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-lane:not([data-shown]) { display: none; }
 	/* A plan's tab shows nothing in the runners' grid (and a runner's, nothing on the bench): no empty row. */
 	.g-lanes:not(:has(> [data-shown])) { display: none; }
-	.g-past__list li { gap: 0.5rem; padding: 0.4rem 0.5rem; }
+	/* The two buttons go on a line of their own under her name, half its width each. */
+	.g-past__list { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.5rem; }
+	.g-past__list li { row-gap: 0.35rem; padding: 0.4rem 0.5rem; }
+	.g-past__acts { grid-column: 2 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- A plan's deck and parents (PlannedRunnerColumn.tsx PlanKit; notes/team-trials-plan-2.md, PR 5.5) ----------

@@ -40,7 +40,7 @@
  */
 
 import type { CatalogueSkill } from "../types/pvpTeam"
-import type { StoredMatch, TrialsRaceKey, TrialsRaces, TrialsSkillTally, TrialsSlot } from "../types/teamTrials"
+import type { StoredMatch, StoredRunner, TrialsRaceKey, TrialsRaces, TrialsSkillTally, TrialsSlot, TrialsStyle } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
 import { TRIALS_RACES, formatPoints, type TrialsRace } from "./teamTrialsRating"
 import { runnerKey } from "./trainedUmaKeys"
@@ -179,6 +179,8 @@ export interface PastRunner {
 	veteran: TrainedUma | null
 	/** Her outfit, from her veteran, else from the newest stored match she ran (null if the site has no such uma). */
 	uma: number | null
+	/** The strategy she ran here in her newest stored match; null when that match's file didn't say. */
+	style: TrialsStyle | null
 }
 
 /**
@@ -202,19 +204,20 @@ export function pastRunners(
 	/** The Collection's veterans by `runnerKey`. */
 	veterans: ReadonlyMap<string, TrainedUma>
 ): PastRunner[] {
-	const umaOf = new Map<string, number | null>()
+	const newest = new Map<string, StoredRunner>()
 	for (const match of matches) {
 		for (const runner of match.runners) {
 			if (runner.race !== race || runner.import_key == null) continue
 			const key = runnerKey(runner.import_key, runner.card)
-			if (!umaOf.has(key)) umaOf.set(key, runner.uma)
+			if (!newest.has(key)) newest.set(key, runner)
 		}
 	}
 	const past: PastRunner[] = []
 	for (const entry of stats.values()) {
 		if (entry.race !== race || active.has(entry.key)) continue
 		const veteran = veterans.get(entry.key) ?? null
-		past.push({ stats: entry, veteran, uma: veteran?.uma ?? umaOf.get(entry.key) ?? null })
+		const last = newest.get(entry.key)
+		past.push({ stats: entry, veteran, uma: veteran?.uma ?? last?.uma ?? null, style: last?.style || null })
 	}
 	return past.sort((a, b) => b.stats.average - a.stats.average || b.stats.lastPlayed.localeCompare(a.stats.lastPlayed))
 }

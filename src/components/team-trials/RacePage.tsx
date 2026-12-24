@@ -27,7 +27,8 @@
  * from the deck and parents her veteran has now (planFromVeteran). Her
  * target moves onto that plan with her.
  * Under the columns, "Ran it before": every veteran with figures in this race
- * who is not one of its runners now, with a pin to compare her. Every figure is
+ * who is not one of its runners now, with a pin to compare her and "Put in a
+ * slot" to run her again. Every figure is
  * over the matches the player chose (`windowChoice`, the control over the
  * columns), so a pinned runner with none of them draws no column until the
  * choice covers her again.
@@ -53,6 +54,11 @@
  * `putInSlot`). It is the picker's "Plan ahead" pick started from her side: she
  * is still a plan there. "Make active" is the other thing, the veteran a
  * trained plan became. The planner makes the edit and offers its Undo.
+ * A runner in "Ran it before" has the same button (the team, 2026-12-24): her
+ * VETERAN goes in the place, as from the picker's list, on the strategy she
+ * ran here last (`pastSlot`). One no longer in the Collection has no button,
+ * since there is nobody to place. Once in, she is one of the race's runners,
+ * so she leaves the list by herself, and a pin she had draws nothing.
  *
  * EVERY COLUMN spans the same twelve rows of its grid through a subgrid, one
  * per block: head, who (portrait and name), buttons, aim (the Goal's choice
@@ -90,7 +96,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ArrowLeft, ArrowLeftRight, Copy, Crown, Loader2, Pin, PinOff, Plus, Trash2, UserCheck } from "lucide-react"
+import { ArrowLeft, ArrowLeftRight, ArrowUpToLine, Copy, Crown, Loader2, Pin, PinOff, Plus, Trash2, UserCheck } from "lucide-react"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { toast } from "sonner"
 import { failureText } from "../../services/galleryQueries"
@@ -102,14 +108,14 @@ import type {
 } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import {
-	goalMode, makeAce, makeSame, makeStronger, raceRating, removeRunner, setStyle, setTargets, slotAt, slotSubject, withoutPlan, type TrialsBook,
+	goalMode, makeAce, makeSame, makeStronger, newSlot, raceRating, removeRunner, setStyle, setTargets, slotAt, slotSubject, withoutPlan, type TrialsBook,
 } from "../../utils/teamTrialsLineup"
 import {
-	benchFull, editPlan, heldBy, planFromVeteran, plansOf, removePlan, slotToPlan, updatePlan, withPlanStyle, PLANS_PER_RACE,
+	benchFull, editPlan, heldBy, planFromVeteran, planSlot, plansOf, removePlan, slotToPlan, updatePlan, withPlanStyle, PLANS_PER_RACE,
 } from "../../utils/teamTrialsPlans"
 import { slotOffer } from "../../utils/teamTrialsOffer"
 import {
-	TRIALS_RACES, formatPoints, trialsRace, type TrialsRace,
+	TRIALS_RACES, bestStyle, formatPoints, trialsRace, type TrialsRace,
 } from "../../utils/teamTrialsRating"
 import { pastRunners, statsKey, type PastRunner, type RunnerStats, type SkillFire } from "../../utils/teamTrialsStats"
 import { runnerKeyOf, veteransByRunner } from "../../utils/trainedUmaKeys"
@@ -121,7 +127,7 @@ import { Chip, GameButton } from "./gamePieces"
 import { MAKE_ACTIVE, MakeActiveWindow } from "./MakeActiveWindow"
 import { LaneNote, NoteRow } from "./NoteBox"
 import { KitRows, PlanKit, PlannedRunnerColumn, StrategyBlock, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
-import { PutInSlotWindow } from "./PutInSlotWindow"
+import { PUT_IN_SLOT, PutInSlotWindow } from "./PutInSlotWindow"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
@@ -184,8 +190,8 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	onCommit: (change: RacePageChange) => void
 	/** A trained plan's veteran: the planner makes her the active runner for the slot pressed at `place` on this page's lineup. */
 	onMakeActive: (place: TrialsPlace, veteran: TrainedUma) => void
-	/** A bench plan put in a place of this page's lineup: the planner makes the edit and offers Undo. */
-	onPutInSlot: (place: TrialsPlace, plan: TrialsPlannedRunner) => void
+	/** A bench plan or a past runner (`slot`) put in a place of this page's lineup: the planner makes the edit and offers Undo. */
+	onPutInSlot: (place: TrialsPlace, slot: TrialsSlot) => void
 	/** Open the picker for a place on this race. */
 	onPick: (place: TrialsPlace) => void
 	/** Open the picker for a new plan on this race's bench. */
@@ -239,9 +245,17 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	const [activating, setActivating] = useState<TrialsPlace | null>(null)
 	const activeSlot = activating ? slotAt(races, activating) : null
 	const activeUma = activeSlot ? book.umasById.get(activeSlot.uma) : undefined
-	// The bench plan whose "Put in a slot" window is open, by key (gone once she leaves the bench).
-	const [puttingIn, setPuttingIn] = useState<string | null>(null)
-	const incoming = puttingIn != null ? bench.find((plan) => plan.key === puttingIn) : undefined
+	// Whose "Put in a slot" window is open: a bench plan by her key, or a past runner by her figures'
+	// key. The slot she would make is looked up here, so the window goes once she leaves her list.
+	const [puttingIn, setPuttingIn] = useState<{ from: "bench" | "past"; key: string } | null>(null)
+	const incoming = ((): TrialsSlot | null => {
+		if (puttingIn?.from === "bench") {
+			const plan = bench.find((each) => each.key === puttingIn.key)
+			return plan ? planSlot(plan) : null
+		}
+		const runner = puttingIn ? past.find((each) => each.stats.key === puttingIn.key) : undefined
+		return runner ? pastSlot(runner, book) : null
+	})()
 
 	/** A plan's strategy, on her and on every slot of either lineup that holds her (the plan owns it). */
 	const planStyle = (key: string, style: TrialsStyle) =>
@@ -449,7 +463,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 								skillsById={skillsById}
 								refusal={refusals.get(plan.key) ?? null}
 								notesOn={notesOn}
-								onPutIn={() => setPuttingIn(plan.key)}
+								onPutIn={() => setPuttingIn({ from: "bench", key: plan.key })}
 								onTarget={(target) => onCommit({ plans: updatePlan(plans, plan.key, { target_score: target }) })}
 								onStyle={(style) => planStyle(plan.key, style)}
 								onPlanEdit={(edit) => onCommit({ plans: editPlan(plans, plan.key, edit) })}
@@ -467,7 +481,14 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 				{full && <span className="g-names">Plans full ({PLANS_PER_RACE})</span>}
 			</div>
 
-			<RanBefore race={race} matches={matches} past={past} book={book} pinned={pinned.map((runner) => runner.stats.key)} />
+			<RanBefore
+				race={race}
+				matches={matches}
+				past={past}
+				book={book}
+				pinned={pinned.map((runner) => runner.stats.key)}
+				onPutIn={(runner) => setPuttingIn({ from: "past", key: runner.stats.key })}
+			/>
 
 			{activating && activeSlot && activeUma && (
 				<MakeActiveWindow
@@ -491,11 +512,11 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 					races={races}
 					perRace={perRace}
 					goal={goal}
-					plan={incoming}
+					uma={incoming.uma}
 					onPick={(index) => {
 						onPutInSlot({ race: race.key, index }, incoming)
 						setPuttingIn(null)
-						// Her bench tab is gone: on a phone, stay on her in her new place.
+						// On a phone, show her in her new place (a plan's bench tab is gone, a past runner's pinned one too).
 						setShown(`place-${index}`)
 					}}
 					onClose={() => setPuttingIn(null)}
@@ -511,6 +532,17 @@ const placeTitle = (race: TrialsRace, index: number) => `${race.label} · Slot $
 const bandTitle = (index: number) => `Slot ${index + 1}`
 
 const pastName = (runner: PastRunner, book: TrialsBook) => (runner.uma != null ? book.umasById.get(runner.uma)?.name : undefined) ?? "Unknown uma"
+
+/**
+ * The slot a past runner makes: her veteran, on the strategy she ran here in
+ * her newest stored match. A match whose file didn't say leaves the one the
+ * picker starts a veteran on (bestStyle). Null when she is no longer in the
+ * Collection.
+ */
+function pastSlot({ veteran, style }: PastRunner, book: TrialsBook): TrialsSlot | null {
+	if (!veteran) return null
+	return newSlot(veteran.uma, style ?? bestStyle(veteran.apt, veteran.running_style, book.umasById.get(veteran.uma)?.apt), veteran.id)
+}
 
 /**
  * The five races, the open one lit, each with what it adds to Team Rank on
@@ -898,14 +930,16 @@ function DeckAndParents({ veteran, byGameId, oshiIds, onPlan }: {
 	)
 }
 
-/** "Ran it before": who has figures here and is not running it now, each with a pin. */
-function RanBefore({ race, matches, past, book, pinned }: {
+/** "Ran it before": who has figures here and is not running it now, each with a pin and, while she is in the Collection, "Put in a slot". */
+function RanBefore({ race, matches, past, book, pinned, onPutIn }: {
 	race: TrialsRace
 	matches: RaceMatches
 	past: PastRunner[]
 	book: TrialsBook
 	/** The keys of the runners pinned here. */
 	pinned: string[]
+	/** Open the slot chooser for her (PutInSlotWindow.tsx). */
+	onPutIn: (runner: PastRunner) => void
 }) {
 	return (
 		<section className="g-past" aria-label="Ran it before">
@@ -935,16 +969,24 @@ function RanBefore({ race, matches, past, book, pinned }: {
 									</small>
 								</span>
 								<em title="Average">{formatPoints(runner.stats.average)}</em>
-								<button
-									type="button"
-									className="g-vet__cmp g-past__pin"
-									aria-pressed={isPinned}
-									aria-label={isPinned ? `Unpin ${name}` : `Pin ${name} to compare`}
-									onClick={() => togglePin(race.key, runner.stats)}
-								>
-									{isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
-									{isPinned ? "Pinned" : "Compare"}
-								</button>
+								<span className="g-past__acts">
+									<button
+										type="button"
+										className="g-vet__cmp g-past__pin"
+										aria-pressed={isPinned}
+										aria-label={isPinned ? `Unpin ${name}` : `Pin ${name} to compare`}
+										onClick={() => togglePin(race.key, runner.stats)}
+									>
+										{isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
+										{isPinned ? "Pinned" : "Compare"}
+									</button>
+									{runner.veteran && (
+										<button type="button" className="g-vet__cmp" aria-label={`${PUT_IN_SLOT}: ${name}`} onClick={() => onPutIn(runner)}>
+											<ArrowUpToLine aria-hidden="true" />
+											{PUT_IN_SLOT}
+										</button>
+									)}
+								</span>
 							</li>
 						)
 					})}

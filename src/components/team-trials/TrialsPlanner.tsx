@@ -218,16 +218,17 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 	// The Undo belongs to this page's copy of the lineups: it goes when the page does.
 	useEffect(() => () => void toast.dismiss(PUT_IN_TOAST), [])
 	/**
-	 * "Put in a slot" on a race page: a bench plan in a place of the lineup on
-	 * the board, with an Undo (teamTrialsPlans.ts putInSlot, takeBack). Undo
+	 * "Put in a slot" on a race page: a bench plan, or a veteran who ran the
+	 * race before, in a place of the lineup on the board, with an Undo
+	 * (teamTrialsPlans.ts putInSlot, takeBack). `slot` is who goes in. Undo
 	 * goes to the lineup she was put on, whichever one shows by then, and gives
 	 * back what was SAVED: a Goal that held nothing holds nothing again.
 	 */
-	const putPlanIn = (place: TrialsPlace, plan: TrialsPlannedRunner) => {
+	const putRunnerIn = (place: TrialsPlace, slot: TrialsSlot) => {
 		const kind = which
-		const put = putInSlot({ saved: lineups[kind], races, plans }, place, plan, book, () => crypto.randomUUID())
+		const put = putInSlot({ saved: lineups[kind], races, plans }, place, slot, book, () => crypto.randomUUID())
 		onCommit({ [kind]: put.races, plans: put.plans })
-		toast(`${book.umasById.get(plan.uma)?.name ?? "Unknown uma"} is in slot ${place.index + 1}`, {
+		toast(`${book.umasById.get(slot.uma)?.name ?? "Unknown uma"} is in slot ${place.index + 1}`, {
 			id: PUT_IN_TOAST,
 			action: {
 				label: "Undo",
@@ -520,7 +521,7 @@ export function TrialsPlanner({ owner, rules, book, veterans, umas, skillsById, 
 							onEdit={save}
 							onCommit={commitPage}
 							onMakeActive={activate}
-							onPutInSlot={putPlanIn}
+							onPutInSlot={putRunnerIn}
 							onPick={setPicking}
 							onNewPlan={() => setPlanning(openRace)}
 							onBack={leaveRace}

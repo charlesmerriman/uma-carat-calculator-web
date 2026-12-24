@@ -1791,6 +1791,98 @@ describe("planned runners", () => {
 		expect(puts[1]).toEqual({ kind: "goal", races: emptyRaces() })
 	})
 
+	/** A stored match with Mile runners, each [the veteran's game id, her uma, her strategy]. */
+	const mileMatch = (id: number, runners: Array<[number, number, StoredMatch["runners"][number]["style"]]>): StoredMatch => ({
+		id, played_at: `2026-12-${10 + id}T10:00:00Z`, week_start: "2026-12-07", score: 900000, victory: 0, races_won: 3, won_races: [], support: 0, class_name: "Class 6",
+		runners: runners.map(([importKey, uma, style], index) => ({
+			race: "mile", position: index + 1, card: UMAS[uma - 1].game_id as number, uma, trained_uma: null, import_key: importKey, style, place: 1, score: 40000, base: 40000,
+		})),
+	})
+	const ranBefore = () => screen.findByRole("region", { name: "Ran it before" })
+	/** Press "Put in a slot" on her row, then a place in the window. */
+	const putPastIn = async (name: string, place: RegExp) => {
+		fireEvent.click(await within(await ranBefore()).findByRole("button", { name: `Put in a slot: ${name}` }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: `${name} · Put in a slot` })).getByRole("button", { name: place }))
+	}
+
+	it("puts a past runner's veteran in an empty slot, on the strategy she last ran there, and Undo takes her out", async () => {
+		veterans = [makeVeteran(11, 1), makeVeteran(12, 2)]
+		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null] })
+		stored = [mileMatch(2, [[12, 2, "late"]]), mileMatch(1, [[12, 2, "front"]])]
+		show("/app/team-trials?race=mile")
+		await putPastIn("Gold Ship", /Slot 2/)
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 2" })).getByRole("heading", { name: "Gold Ship" })).toBeInTheDocument()
+		expect(vi.mocked(toast).mock.calls.at(-1)?.[0]).toBe("Gold Ship is in slot 2")
+		// She runs the race now, so the list lets her go, and a phone shows her tab.
+		expect(within(await ranBefore()).getByText("None")).toBeInTheDocument()
+		expect(screen.getByRole("tab", { name: "Gold Ship" })).toHaveAttribute("aria-selected", "true")
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0]).toMatchObject({ kind: "current", races: { mile: [newSlot(1, "pace", 11), newSlot(2, "late", 12), null] } })
+		undo()
+		expect(within(await ranBefore()).getByRole("button", { name: "Put in a slot: Gold Ship" })).toBeInTheDocument()
+		await waitFor(() => expect(puts).toHaveLength(2), { timeout: 4000 })
+		expect(puts[1]).toMatchObject({ kind: "current", races: { mile: [newSlot(1, "pace", 11), null, null] } })
+	})
+
+	it("puts her over a plan, who goes to the bench, on the picker's strategy when her match didn't say", async () => {
+		// Her best strategy letter is End (S), which the picker starts her on.
+		veterans = [makeVeteran(12, 2, { apt: { ...ALL_A, end: 8 } })]
+		saved = { ...lineup({ mile: [planSlot(falcon), null, null] }), planned_runners: [falcon] }
+		stored = [mileMatch(1, [[12, 2, ""]])]
+		show("/app/team-trials?race=mile")
+		await putPastIn("Gold Ship", /Slot 1/)
+		expect(screen.getByRole("region", { name: "Smart Falcon, planned for Mile" })).toBeInTheDocument()
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0].races.mile).toEqual([newSlot(2, "end", 12), null, null])
+		expect(writes).toEqual(["lineup current"])
+		undo()
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("heading", { name: "Smart Falcon" })).toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Smart Falcon, planned for Mile" })).not.toBeInTheDocument()
+	})
+
+	it("moves her out of the race she runs now, and whoever stood in the slot takes her place there", async () => {
+		veterans = [makeVeteran(11, 1), makeVeteran(12, 2)]
+		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null], long: [null, newSlot(2, "end", 12), null] })
+		stored = [mileMatch(1, [[12, 2, "late"]])]
+		show("/app/team-trials?race=mile")
+		fireEvent.click(await within(await ranBefore()).findByRole("button", { name: "Put in a slot: Gold Ship" }))
+		const window = screen.getByRole("dialog", { name: "Gold Ship · Put in a slot" })
+		expect(within(window).getByText("In Long now")).toBeInTheDocument()
+		fireEvent.click(within(window).getByRole("button", { name: /Slot 1/ }))
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0].races.mile).toEqual([newSlot(2, "late", 12), null, null])
+		expect(puts[0].races.long).toEqual([null, newSlot(1, "pace", 11), null])
+		undo()
+		await waitFor(() => expect(puts).toHaveLength(2), { timeout: 4000 })
+		expect(puts[1].races.mile).toEqual([newSlot(1, "pace", 11), null, null])
+		expect(puts[1].races.long).toEqual([null, newSlot(2, "end", 12), null])
+	})
+
+	it("puts a past runner on the Goal alone when the Goal shows, and Undo leaves an empty Goal empty", async () => {
+		veterans = [makeVeteran(11, 1), makeVeteran(12, 2)]
+		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null] })
+		stored = [mileMatch(1, [[12, 2, "late"]])]
+		show("/app/team-trials?race=mile")
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		await putPastIn("Gold Ship", /Slot 3/)
+		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
+		expect(puts[0]).toMatchObject({ kind: "goal", races: { mile: [newSlot(1, "pace", 11), null, newSlot(2, "late", 12)] } })
+		undo()
+		await waitFor(() => expect(puts).toHaveLength(2), { timeout: 4000 })
+		expect(puts[1]).toEqual({ kind: "goal", races: emptyRaces() })
+	})
+
+	it("offers no slot to a past runner who is no longer in the Collection", async () => {
+		veterans = [makeVeteran(12, 2)]
+		stored = [mileMatch(1, [[12, 2, "late"], [999, 3, "front"]])]
+		show("/app/team-trials?race=mile")
+		const rows = await within(await ranBefore()).findAllByRole("listitem")
+		expect(rows).toHaveLength(2)
+		const gone = rows.find((row) => row.textContent?.includes("Smart Falcon")) as HTMLElement
+		expect(within(gone).getAllByRole("button").map((button) => button.textContent)).toEqual(["Compare"])
+	})
+
 	it("offers only the slots the account's class fields", async () => {
 		account.className = "Class 2"
 		saved = { ...lineup({}), planned_runners: [goldShip] }

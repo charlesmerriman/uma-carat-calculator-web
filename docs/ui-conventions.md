@@ -2629,7 +2629,8 @@ save state and the match folder watch in the middle, the page tabs' room at the 
   plan. A veteran's note waits for a pause in the typing (and saves on blur and unmount): each save
   is its own PATCH. An API with no `note` field draws none. "Ran it before" (`pastRunners`) lists
   veterans with figures in the race who are not running it now; a pin (`services/trialsPinStore.ts`,
-  per device, by game id and outfit) puts one beside the runners.
+  per device, by game id and outfit) puts one beside the runners, and "Put in a slot" runs her
+  again (below).
 - **A planned runner is an uma the player means to train, kept per race**
   (`utils/teamTrialsPlans.ts`, `PlannedRunnerColumn.tsx`; at most `PLANS_PER_RACE`, 30). Both
   lineups share the one list: a slot points at a plan (`planned_runner`), the plan owns her style
@@ -2644,7 +2645,10 @@ save state and the match folder watch in the middle, the page tabs' room at the 
   lineup the board shows. It is the picker's "Plan ahead" pick from the plan's side; she stays a
   plan ("Make active" is what links the veteran she became). The toast's Undo is `takeBack`: the
   saved lineup exactly (a Goal that held nothing is empty again), without the plan copies a
-  cross-race trade made, and an edit made in between is kept.
+  cross-race trade made, and an edit made in between is kept. A row in "Ran it before" has the same
+  button and window (2026-12-24): her veteran goes in the place, on the strategy she ran there in
+  her newest stored match (`PastRunner.style`), or the picker's `bestStyle` when that match's file
+  didn't say. A runner no longer in the Collection has no button.
 - **The saver sends plans, then lineups, then plan deletes, on one chain**
   (`hooks/useTrialsLineups.ts`): the server refuses a lineup that names a plan it has not seen, and
   a delete of a plan a slot still holds. A plan it refuses shows its sentence in her column and

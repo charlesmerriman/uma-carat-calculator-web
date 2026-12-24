@@ -297,8 +297,8 @@ describe("putInSlot and its Undo", () => {
 	const plans = [A, B, C]
 	const at = (index: number) => ({ race: "mile" as const, index })
 	/** Press, then Undo at once: the lineup saved before comes back, the same object. */
-	const press = (races: TrialsRaces, index: number, plan = A) => {
-		const put = putInSlot({ saved: races, races, plans }, at(index), plan, book, keys())
+	const press = (races: TrialsRaces, index: number, slot = planSlot(A)) => {
+		const put = putInSlot({ saved: races, races, plans }, at(index), slot, book, keys())
 		return { put, back: takeBack(put.move, { races: put.races, other: emptyRaces(), plans: put.plans }, book) }
 	}
 
@@ -344,19 +344,45 @@ describe("putInSlot and its Undo", () => {
 	it("gives back a Goal that held nothing as empty, not as the Current lineup it read as", () => {
 		const current = { ...emptyRaces(), mile: [newSlot(4, "front", 40), null, null] }
 		const goal = emptyRaces()
-		const put = putInSlot({ saved: goal, races: current, plans }, at(0), A, book, keys())
+		const put = putInSlot({ saved: goal, races: current, plans }, at(0), planSlot(A), book, keys())
 		expect(takeBack(put.move, { races: put.races, other: current, plans }, book).races).toBe(goal)
 	})
 
 	it("keeps an edit made before Undo: only the places the press changed go back", () => {
 		const races = { ...emptyRaces(), mile: [planSlot(B), newSlot(4, "front", 40), null], long: [newSlot(1, "late", 10), null, null] }
-		const put = putInSlot({ saved: races, races, plans }, at(0), A, book, keys())
+		const put = putInSlot({ saved: races, races, plans }, at(0), planSlot(A), book, keys())
 		// Meanwhile the other runner's strategy changes, and so does B's, on the bench.
 		const now = setStyle(put.races, at(1), "pace")
 		const later = updatePlan(put.plans, "b", { style: "late" })
 		const back = takeBack(put.move, { races: now, other: emptyRaces(), plans: later }, book)
 		expect(back.races.mile).toEqual([{ ...planSlot(B), style: "late" }, newSlot(4, "pace", 40), null])
 		expect(back.races.long).toEqual([newSlot(1, "late", 10), null, null])
+		expect(back.plans.map((plan) => plan.key)).toEqual(["a", "b", "c"])
+	})
+
+	/** A veteran (id 10) from "Ran it before", in place of a bench plan. */
+	const past = newSlot(1, "pace", 10)
+
+	it("puts a veteran over a plan, who goes to the bench, and Undo swaps them back", () => {
+		const races = { ...emptyRaces(), mile: [planSlot(B), null, null] }
+		const { put, back } = press(races, 0, past)
+		expect(put.races.mile[0]).toEqual(past)
+		expect(heldBy(put.races, "b")).toBeNull()
+		expect(put.plans).toBe(plans)
+		expect(back.races).toBe(races)
+	})
+
+	it("moves a veteran out of another race, and Undo gives back her target there and leaves no plan copy", () => {
+		// She runs the Long as her stronger self; B's plan, in the Mile place pressed, trades into the Long.
+		const stronger = { ...newSlot(1, "late", 10), retrain: true, target_score: 21000 }
+		const races = { ...emptyRaces(), mile: [planSlot(B), null, null], long: [null, stronger, null] }
+		const put = putInSlot({ saved: races, races, plans }, at(0), past, book, keys())
+		expect(put.races.mile[0]).toEqual(past)
+		expect(put.races.long[1]).toEqual({ ...planSlot(B), planned_runner: "k1" })
+		// Something else changed first, so Undo works place by place, not from the saved copy.
+		const now = { ...put.races, dirt: [newSlot(4, "front", 40), null, null] }
+		const back = takeBack(put.move, { races: now, other: emptyRaces(), plans: put.plans }, book)
+		expect(back.races).toEqual({ ...races, dirt: [newSlot(4, "front", 40), null, null] })
 		expect(back.plans.map((plan) => plan.key)).toEqual(["a", "b", "c"])
 	})
 })
