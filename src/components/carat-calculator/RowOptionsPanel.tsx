@@ -338,10 +338,11 @@ export const RowOptionsPanel = ({
 						{/* Two columns, each a flow of its own (the team's layout). On the
 						    left the switch, then (live banners only) the free pulls left and
 						    the pulls already made. On the right the paid carats, how many
-						    daily pulls they buy, and the tickets. The left one is as wide
-						    as "Count this banner" on one line in the widest font: wrapped,
-						    it pushed its column out of line with the other. */}
-						<div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-4">
+						    daily pulls they buy, and the tickets. The split is measured in
+						    Tracen's font, the widest the site ships: "Count this banner"
+						    takes 121px on one line (wrapped, it pushed its column out of
+						    line with the other), and the paid carats' longest choice 180px. */}
+						<div className="grid grid-cols-[7.75rem_minmax(0,1fr)] gap-x-4">
 							<div className="flex min-w-0 flex-col gap-3">
 								{countField}
 								{freePullsField}
