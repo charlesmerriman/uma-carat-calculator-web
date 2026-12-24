@@ -2455,13 +2455,12 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   and an empty spot gets the post's uma with it. It goes in through `deckToMemberCards`, as
   a guide's deck does, so a card that can't go there is left out and named in the toast. It
   counts as a copy of the post, through the same route as the whole team.
-- **The web developer's comments are absurd on purpose** (`LoudComment`, `loudComment.css`):
-  the API's `flair: "web_developer"` swaps the comment's head and words for a jackpot panel, and
-  the first time each scrolls into view a herd crosses the whole screen. The quiet-design rules
-  don't apply inside it and it is a precedent for nothing else. What must hold: no clicks taken
-  (`pointer-events: none`), one herd at a time and once per comment per load, nothing blinking
-  near three times a second, a still panel and no herd under reduced motion, the costume
-  `aria-hidden`, and the votes, Reply, Edit and Delete left outside it.
+- **The web developer's comments wear a joke frame on purpose** (`LoudComment`, `loudComment.css`):
+  the API's `flair: "web_developer"` puts the comment in a jackpot panel with hazard tape and an
+  Oguri in a hard hat. The quiet-design rules don't apply inside it and it is a precedent for
+  nothing else. The words stay the ordinary comment size and nothing leaves the panel (the owner
+  cut a full-screen stampede, 2026-12-24); it stands still under reduced motion, the costume is
+  `aria-hidden`, and the votes, Reply, Edit and Delete stay outside it.
 - **Comments** (`GalleryComments`): one level of replies, plain text (no links drawn),
   states `visible` / `deleted` ("[deleted]") / `removed` ("[removed]") / `under_review`
   (your own hidden comment). Reply shows only to someone who can write (signed in with a

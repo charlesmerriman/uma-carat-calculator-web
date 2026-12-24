@@ -25,8 +25,8 @@ import { Flag, Loader2, Pencil, Reply, ThumbsDown, ThumbsUp, Trash2 } from "luci
 import { toast } from "sonner"
 import { Avatar } from "../../account/Avatar"
 import { PosterLine, YouChip } from "./GalleryBits"
-import { posterName, splitText } from "../../../utils/galleryText"
-import { LoudComment } from "./LoudComment"
+import { splitText } from "../../../utils/galleryText"
+import { LoudComment, LoudTitle } from "./LoudComment"
 import { ReportDialog } from "./ReportDialog"
 import { DANGER_BUTTON_SMALL, FIELD, PRIMARY_BUTTON_SMALL, SECONDARY_BUTTON, SECONDARY_BUTTON_SMALL, SMALL_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
@@ -195,7 +195,7 @@ function CommentItem({ comment, canWrite, signedIn, writes, onReply, onReport }:
 		</span>
 	)
 
-	// The web developer's comments shout (LoudComment.tsx). Not while one is
+	// The web developer's comments wear a costume (LoudComment.tsx). Not while one is
 	// being edited: the text box needs an ordinary, quiet place to type.
 	const loud = comment.flair === "web_developer" && !editing
 	const head = (
@@ -203,14 +203,14 @@ function CommentItem({ comment, canWrite, signedIn, writes, onReply, onReport }:
 			poster={comment.poster}
 			mine={comment.is_mine}
 			card={comment.state === "visible" ? { kind: "comment", id: comment.id } : undefined}
-			extra={loud ? <span className="loud-meta">{meta}</span> : meta}
+			extra={loud ? <><LoudTitle /><span className="loud-meta">{meta}</span></> : meta}
 			nameClassName={loud ? "loud-name" : ""}
 		/>
 	)
 
 	return (
 		<div className="flex flex-col gap-1">
-			{loud ? <LoudComment id={comment.id} name={posterName(comment.poster)} body={comment.body} head={head} /> : head}
+			{loud ? <LoudComment body={comment.body} head={head} /> : head}
 			{comment.earlier_version && (
 				<p className="text-xs text-gray-500">On an earlier version of this team</p>
 			)}

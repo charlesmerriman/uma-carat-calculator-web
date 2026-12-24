@@ -1,5 +1,5 @@
 /* The web developer's comments (LoudComment.tsx, which says why this exists and
-   what keeps it tolerable). Loaded with the comment thread's own chunk.
+   what was cut from it). Loaded with the comment thread's own chunk.
 
    Its colours are fixed, not theme tokens: the panel brings its own dark
    surface, so it reads the same on every theme.
@@ -11,42 +11,24 @@
 	position: relative;
 	isolation: isolate;
 	/* Headroom for the Oguri looking over the top. */
-	margin-top: 5rem;
-}
-
-.loud[data-live="false"] :is(*, *::before, *::after) {
-	animation-play-state: paused;
+	margin-top: 3.9rem;
 }
 
 /* ── The Oguri on top ──────────────────────────────────────────────────── */
 
 .loud-oguri {
 	position: absolute;
-	top: -5.1rem;
+	top: -3.95rem;
 	right: 1.25rem;
 	z-index: 0;
-	width: 6rem;
+	width: 4.6rem;
+	pointer-events: none;
 	animation: loud-peek 2.4s ease-in-out infinite;
-}
-
-button.loud-oguri {
-	cursor: pointer;
-	border-radius: 1rem;
-	outline: none;
-}
-
-button.loud-oguri:focus-visible {
-	outline: 3px solid #ffc21a;
 }
 
 .loud-oguri > img {
 	display: block;
 	width: 100%;
-	transition: transform 0.2s;
-}
-
-button.loud-oguri:hover > img {
-	transform: scale(1.12) rotate(-6deg);
 }
 
 .loud-hat {
@@ -172,15 +154,16 @@ button.loud-oguri:hover > img {
 }
 
 @keyframes loud-tape {
-	to { transform: translateX(-50%); }
+	/* One copy of the four. */
+	to { transform: translateX(-25%); }
 }
 
 .loud-content {
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	gap: 0.5rem;
-	padding: 0.75rem;
+	gap: 0.35rem;
+	padding: 0.5rem 0.65rem 0.65rem;
 }
 
 /* The ordinary poster line, on this panel's own dark surface. Named classes and
@@ -188,9 +171,6 @@ button.loud-oguri:hover > img {
    token changed here would follow it into the dialog. */
 .loud .loud-name {
 	color: #ffe58a;
-	font-size: 1.35rem;
-	font-weight: 900;
-	text-shadow: 0 2px 0 #7a3b00;
 }
 
 .loud .loud-meta,
@@ -204,212 +184,26 @@ button.loud-oguri:hover > img {
 }
 
 .loud-title {
-	align-self: flex-start;
-	border-radius: 0.35rem;
-	padding: 0.1rem 0.6rem;
+	border-radius: 0.3rem;
+	padding: 0.1rem 0.45rem;
 	background: linear-gradient(#fff3b8, #ffc21a 55%, #e08a00);
 	color: #4a2200;
-	font-size: 0.8rem;
+	font-size: 0.65rem;
 	font-weight: 900;
-	letter-spacing: 0.06em;
+	letter-spacing: 0.05em;
 	text-transform: uppercase;
+	white-space: nowrap;
 	box-shadow: 0 2px 0 #7a3b00;
 }
 
+/* The size is every comment's (text-sm on the element); the shadow keeps a
+   passing carat from getting into the words. */
 .loud-body {
-	white-space: pre-line;
-	overflow-wrap: anywhere;
-	font-weight: 800;
-	line-height: 1.2;
-	text-shadow: 0 2px 0 #2a0a4a, 0 0 10px #2a0a4a, 0 0 3px #2a0a4a;
+	font-weight: 600;
+	text-shadow: 0 0 4px #2a0a4a, 0 0 4px #2a0a4a, 0 0 2px #2a0a4a;
 }
 
-.loud-body[data-size="huge"] {
-	padding-block: 0.4rem;
-	font-size: 2.1rem;
-	font-weight: 900;
-	line-height: 1.05;
-	text-align: center;
-	color: #fff6c9;
-	-webkit-text-stroke: 6px #7a1fa0;
-	paint-order: stroke fill;
-	text-shadow: 0 4px 0 #3a0d52, 0 8px 14px rgb(0 0 0 / 45%);
-	animation: loud-shout 1.8s ease-in-out infinite;
-}
-
-.loud-body[data-size="big"] {
-	font-size: 1.35rem;
-}
-
-.loud-body[data-size="plain"] {
-	font-size: 1rem;
-	font-weight: 700;
-	line-height: 1.45;
-}
-
-@keyframes loud-shout {
-	0%, 100% { transform: scale(0.97) rotate(-1.5deg); }
-	50% { transform: scale(1.03) rotate(1.5deg); }
-}
-
-.loud-stats {
-	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-	overflow: hidden;
-	border: 2px solid #ffc21a;
-	border-radius: 0.5rem;
-	background: #fffaf0;
-	color: #5b3417;
-	text-align: center;
-}
-
-.loud-stats li {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	padding: 0.25rem 0;
-	font-size: 0.7rem;
-	font-weight: 700;
-	font-variant-numeric: tabular-nums;
-}
-
-.loud-stats li + li {
-	border-left: 1px solid #ecd9b0;
-}
-
-.loud-stats img {
-	width: 1.1rem;
-	height: 1.1rem;
-	object-fit: contain;
-}
-
-.loud-stats b {
-	color: #d98200;
-	font-size: 1.15rem;
-	font-weight: 900;
-	line-height: 1.1;
-}
-
-.loud-stats b[data-rank="US"] { color: #c026d3; }
-.loud-stats b[data-rank="G"] { color: #8a8f98; }
-
-/* ── The stampede ──────────────────────────────────────────────────────── */
-
-.loud-stampede {
-	position: fixed;
-	inset: 0;
-	/* Over the navbar, the team window and the pinned Rankings. */
-	z-index: 9999;
-	overflow: hidden;
-	/* The page underneath keeps every click. */
-	pointer-events: none;
-	user-select: none;
-}
-
-/* Manga speed lines, clear in the middle where the words land. */
-.loud-speedlines {
-	position: absolute;
-	inset: 0;
-	background:
-		repeating-conic-gradient(rgb(255 255 255 / 55%) 0 1.2deg, transparent 1.2deg 5deg),
-		radial-gradient(circle, rgb(109 27 143 / 80%), rgb(20 4 38 / 88%));
-	opacity: 0;
-	animation: loud-lines 3.6s ease 0.3s both;
-}
-
-@keyframes loud-lines {
-	0%, 100% { opacity: 0; }
-	12%, 78% { opacity: 1; }
-}
-
-.loud-runner {
-	position: absolute;
-	top: var(--top);
-	left: 0;
-	width: var(--size);
-	transform: translateX(110vw);
-	animation: loud-run var(--time) linear var(--delay) both;
-}
-
-.loud-runner > img:first-child {
-	width: 100%;
-	animation: loud-gallop 0.36s ease-in-out infinite alternate;
-}
-
-.loud-runner-carat {
-	position: absolute;
-	top: 35%;
-	left: 115%;
-	width: 55%;
-	clip-path: circle(41%);
-	animation: loud-turn 0.9s linear infinite;
-}
-
-@keyframes loud-run {
-	to { transform: translateX(-260px); }
-}
-
-@keyframes loud-gallop {
-	from { transform: translateY(14%) rotate(-14deg); }
-	to { transform: translateY(-22%) rotate(10deg); }
-}
-
-.loud-cry {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	color: #ffe45c;
-	font-weight: 900;
-	line-height: 0.95;
-	text-align: center;
-	text-transform: uppercase;
-	white-space: nowrap;
-	animation: loud-slam 3.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both;
-}
-
-/* The outline is in em, so a long name's small letters aren't swallowed by it. */
-.loud-cry :is(b, span) {
-	-webkit-text-stroke: 0.1em #7a1fa0;
-	paint-order: stroke fill;
-	text-shadow: 0 0.07em 0 #3a0d52;
-}
-
-.loud-cry b {
-	font-size: min(120vw / var(--chars), 13rem);
-}
-
-.loud-cry span {
-	color: #fff;
-	font-size: clamp(2rem, 11vw, 8rem);
-}
-
-@keyframes loud-slam {
-	0% { transform: scale(5) rotate(-24deg); opacity: 0; }
-	14% { transform: scale(1) rotate(-6deg); opacity: 1; }
-	80% { transform: scale(1.08) rotate(-4deg); opacity: 1; animation-timing-function: ease-in; }
-	100% { transform: translateX(-130vw) rotate(-20deg); opacity: 1; }
-}
-
-/* The last one, far too big, rolling through once the words have gone. */
-.loud-boss {
-	position: absolute;
-	top: calc(50% - 42vmin);
-	left: 0;
-	width: 84vmin;
-	max-width: none;
-	transform: translateX(110vw);
-	animation: loud-roll 2.2s linear 3.3s both;
-}
-
-@keyframes loud-roll {
-	to { transform: translateX(-100vmin) rotate(-720deg); }
-}
-
-/* Reduce motion: the panel stands still. LoudComment never starts the stampede
-   for these readers, so there is nothing of it to switch off here. */
+/* Reduce motion: the same panel, standing still. */
 @media (prefers-reduced-motion: reduce) {
 	.loud :is(*, *::before, *::after) {
 		animation: none;
