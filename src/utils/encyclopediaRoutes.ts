@@ -61,11 +61,22 @@ export const ENCYCLOPEDIA_TABS = [
 	{ to: SKILL_LIST_PATH, label: "Skills" },
 ] as const
 
-/** Whether `pathname` is one of the three lists (not a detail page), with or without a trailing slash. */
-export function isEncyclopediaList(pathname: string): boolean {
-	const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname
-	return ENCYCLOPEDIA_TABS.some((tab) => tab.to === path)
+/** The three lists, each by the scope its filters are remembered under ("cards:type"). */
+export type EncyclopediaList = "umas" | "cards" | "skills"
+
+const LIST_PATHS: Record<string, EncyclopediaList> = {
+	[UMA_LIST_PATH]: "umas",
+	[CARD_LIST_PATH]: "cards",
+	[SKILL_LIST_PATH]: "skills",
 }
+
+/** Which list `pathname` is, with or without a trailing slash; null for a detail page or anything else. */
+export function encyclopediaListOf(pathname: string): EncyclopediaList | null {
+	return LIST_PATHS[pathname.replace(/\/+$/, "")] ?? null
+}
+
+/** Whether `pathname` is one of the three lists (not a detail page). */
+export const isEncyclopediaList = (pathname: string): boolean => encyclopediaListOf(pathname) !== null
 
 /** Whether a pathname is one of the Encyclopedia's lists or pages. */
 export function isEncyclopediaPath(pathname: string): boolean {

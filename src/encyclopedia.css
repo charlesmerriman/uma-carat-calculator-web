@@ -515,6 +515,38 @@
 			grid-column: 2 / -1;
 		}
 	}
+	/* Sort starts a row, at the left, on every list: placed by its turn it
+	   landed left or right by how many filters came before it. */
+	@media (min-width: 64rem) {
+		.enc-filter.enc-filter--sort {
+			grid-column: 1 / span 2;
+		}
+	}
+	/* ---- The settings every list shares, under the screen's header ---------
+	   Where and Collection (SharedFilters.tsx), in the page's column. Stacked
+	   on a phone, the label beside its chips; side by side with the room. */
+	.enc-shared {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: 0.375rem 0.75rem;
+		/* AppShell's scroller is a flex column. */
+		flex-shrink: 0;
+		margin-top: 0.75rem;
+	}
+	.enc-shared .enc-filter__label {
+		padding-top: 0.375rem;
+	}
+	@media (min-width: 48rem) {
+		.enc-shared {
+			grid-template-columns: repeat(4, max-content);
+		}
+		.enc-shared > .enc-filter {
+			grid-column: span 2;
+		}
+		.enc-shared > .enc-filter + .enc-filter {
+			margin-left: 1.25rem;
+		}
+	}
 	/* A word and its narrow-screen form ("Medium" / "Med."), one shown at a time. */
 	.enc-word--short {
 		display: none;

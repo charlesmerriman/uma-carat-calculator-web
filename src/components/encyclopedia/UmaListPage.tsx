@@ -8,8 +8,8 @@
  */
 
 import { useMemo } from "react"
-import { useListAddress } from "../../hooks/useListAddress"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
+import { useCollectionFilter, useSharedWhere } from "../../hooks/useSharedFilters"
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
@@ -19,20 +19,18 @@ import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import { GroupedGrid } from "./groups"
 import { gradeKey, groupsFor, letterKey, releaseKey, releaseYear, umaIdKey } from "../../utils/encyclopediaGroups"
 import { Count, SearchBox, Toolbar } from "./listFilters"
-import { Chips, MatchChips, PickChips, SortControl } from "../filters/filterParts"
+import { MatchChips, PickChips, SortControl } from "../filters/filterParts"
 import { useEntryDates } from "../../hooks/useEntryDates"
 import type { AptitudeKey } from "../../types/pvpTeam"
 import { EmptyNote, GridSkeleton, JpTag, OwnedMark, Stars, TileLink } from "./pieces"
-import { useOwned } from "../../hooks/useOwned"
 import {
-	APTITUDE_GROUPS, APTITUDE_KEYS, OWNED_OPTIONS, PAGE_CONTAINER, REVERSED_VALUES, SHARED_OWNED_KEY,
-	SHARED_WHERE_KEY, SHARED_WHERE_VALUES, STAR_OPTIONS, UMA_SORT_OPTIONS, WHERE_OPTIONS,
+	APTITUDE_GROUPS, APTITUDE_KEYS, PAGE_CONTAINER, REVERSED_VALUES, STAR_OPTIONS, UMA_SORT_OPTIONS,
 	aptitudeFact, colourStyle, countLine, filterUmas, listWhere, ownedMatches, sortAptitude,
 	sortByValue, sortFact, sortList, sortsHighFirst, values,
-	type OwnedFilter, type SharedWhere, type UmaSortOrder,
+	type UmaSortOrder,
 } from "../../utils/encyclopedia"
-import { DEFAULT_GRADE, GRADE_VALUES, GROWTH_OPTIONS, UMA_ADDRESS, aptitudeTokens, umaDetailsPass, yearOptions } from "../../utils/encyclopediaFilters"
-import { MATCH_OPTIONS, choiceTokens, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
+import { DEFAULT_GRADE, GRADE_VALUES, GROWTH_OPTIONS, aptitudeTokens, umaDetailsPass, yearOptions } from "../../utils/encyclopediaFilters"
+import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
 export const UmaListPage = () => (
 	<EncyclopediaFrame>
@@ -41,17 +39,15 @@ export const UmaListPage = () => (
 )
 
 const UmaListBody = () => {
-	useListAddress(UMA_ADDRESS)
 	const catalogue = usePvpCatalogue()
 	const oshiIds = useOshiIds()
 	// Remembered for the tab, so a trip to an uma's page and back keeps them (useRememberedFilter).
 	const [query, setQuery] = useRememberedFilter<string>("umas:query", "")
-	// Where and Collection are the settings every list shares (SHARED_WHERE_KEY).
-	const [sharedWhere, setWhere] = useRememberedFilter<SharedWhere>(SHARED_WHERE_KEY, "all", SHARED_WHERE_VALUES)
+	// Where and Collection are every list's; their controls are in the screen's header (SharedFilters).
+	const [sharedWhere] = useSharedWhere()
 	const where = listWhere(sharedWhere)
+	const { owned, showOwned, ownedFilter } = useCollectionFilter()
 	const [stars, setStars] = useRememberedPicks("umas:stars", values(STAR_OPTIONS))
-	const owned = useOwned()
-	const [ownedFilter, setOwnedFilter] = useRememberedFilter<OwnedFilter>(SHARED_OWNED_KEY, "all", values(OWNED_OPTIONS))
 	const [sort, setSort] = useRememberedFilter<UmaSortOrder>("umas:sort", "name", values(UMA_SORT_OPTIONS))
 	const [reversedFlag, setReversed] = useRememberedFilter<string>("umas:sort-reversed", "0", REVERSED_VALUES)
 	const reversed = reversedFlag === "1"
@@ -70,8 +66,6 @@ const UmaListBody = () => {
 		() => yearOptions((all?.umas ?? []).filter((uma) => uma.game_id != null).map((uma) => releaseYear(dates.get(uma.id)))),
 		[all, dates]
 	)
-	// The Collection filter and the ticks only for a signed-in player with something in their Collection.
-	const showOwned = owned.signedIn && !owned.empty
 	const picked = useMemo(
 		() => ({ aptitudes: aptitudes.picks, growth: knownPicks(growthPicks, growth), growthMatch, years: knownPicks(yearPicks, years) }),
 		[aptitudes.picks, growthPicks, growth, growthMatch, yearPicks, years]
@@ -79,13 +73,13 @@ const UmaListBody = () => {
 	const umas = useMemo(() => {
 		if (catalogue.status !== "ready") return []
 		const found = filterUmas(catalogue.catalogue.umas, query, where, stars, catalogue.catalogue.character_nicknames)
-			.filter((uma) => ownedMatches(showOwned ? ownedFilter : "all", owned.umas, uma.id))
+			.filter((uma) => ownedMatches(ownedFilter, owned.umas, uma.id))
 			.filter((uma) => umaDetailsPass(uma, picked, dates))
 		// An aptitude sort reads the grade, best first; an unimported one goes last.
 		return sortedAptitude
 			? sortByValue(found, (uma) => uma.apt[sortedAptitude] ?? null, sortsHighFirst(sort, reversed))
 			: sortList(found, sort as "name" | "release" | "game_id", dates, reversed)
-	}, [catalogue, query, where, stars, owned, ownedFilter, showOwned, picked, sort, sortedAptitude, dates, reversed])
+	}, [catalogue, query, where, stars, owned, ownedFilter, picked, sort, sortedAptitude, dates, reversed])
 
 	// Headings for the whole list, whatever it is sorted by: a letter, a quarter,
 	// an id block or a grade (utils/encyclopediaGroups.ts), filtered or not.
@@ -109,8 +103,6 @@ const UmaListBody = () => {
 		}),
 		...pickTokens({ filter: "growth", options: growthPicks, picks: growth, onChange: setGrowth, word: (label) => `${label} growth` }),
 		...pickTokens({ filter: "year", options: yearPicks, picks: years, onChange: setYears }),
-		...choiceTokens({ filter: "where", options: WHERE_OPTIONS, value: where, none: "all", onChange: setWhere }),
-		...(showOwned ? choiceTokens({ filter: "owned", options: OWNED_OPTIONS, value: ownedFilter, none: "all", onChange: setOwnedFilter }) : []),
 	]
 	const aptitudeRow = (group: (typeof APTITUDE_GROUPS)[number]) => (
 		<PickChips
@@ -157,17 +149,17 @@ const UmaListBody = () => {
 				search={<SearchBox label="Search umas" placeholder="Search by name or ID..." value={query} onChange={setQuery} />}
 				count={catalogue.status === "ready" && <Count>{countLine(umas.length, "uma", "umas")}</Count>}
 				tokens={tokens}
+				sharedOn={Number(where !== "all") + Number(ownedFilter !== "all")}
 				quick={
 					<>
 						<PickChips label="Stars" options={STAR_OPTIONS} picks={stars} onChange={setStars} />
-						<Chips label="Where" options={WHERE_OPTIONS} value={where} onChange={setWhere} />
-						{/* The chips in even columns, so Distance and Style line up on a phone (the team, 2026-11-17). */}
-						{APTITUDE_GROUPS.filter((group) => group.id !== "surface").map(aptitudeRow)}
+						{/* The chips in even columns, so Distance and Style line up on a phone (the team, 2026-11-17).
+						    Surface beside Stars keeps them side by side on a computer too. */}
+						{APTITUDE_GROUPS.map(aptitudeRow)}
 					</>
 				}
 				more={
 					<>
-						{APTITUDE_GROUPS.filter((group) => group.id === "surface").map(aptitudeRow)}
 						{/* Hidden on an API that doesn't send growth yet. */}
 						{growthPicks.length > 0 && (
 							<PickChips
@@ -179,7 +171,6 @@ const UmaListBody = () => {
 							/>
 						)}
 						{yearPicks.length > 0 && <PickChips label="Released" options={yearPicks} picks={years} onChange={setYears} />}
-						{showOwned && <Chips label="Collection" options={OWNED_OPTIONS} value={ownedFilter} onChange={setOwnedFilter} />}
 					</>
 				}
 				sort={

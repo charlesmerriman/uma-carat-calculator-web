@@ -260,7 +260,7 @@ export function SortControl<T extends string>({ options, value, onChange, revers
 	const groups = [...new Set(options.flatMap((option) => (option.group ? [option.group] : [])))]
 	const Arrow = !bare ? ArrowDownUp : reversed ? ArrowUp : ArrowDown
 	return (
-		<div role="group" aria-label="Sort" className={bare ? "pick-sort" : "enc-filter"}>
+		<div role="group" aria-label="Sort" className={bare ? "pick-sort" : "enc-filter enc-filter--sort"}>
 			{!bare && <FilterLabel label="Sort" />}
 			<div className="enc-filter__chips">
 				<label className="enc-grade">

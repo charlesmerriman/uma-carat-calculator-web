@@ -138,6 +138,17 @@ describe("hydrating the prerendered markup", () => {
 		expect(errors).toEqual([])
 	})
 
+	it("/app/umas hydrates cleanly with filters remembered from another list and a stored token", () => {
+		localStorage.setItem("authToken", "a-real-token")
+		sessionStorage.setItem("enc-filter:shared:where", "jp")
+		sessionStorage.setItem("enc-filter:shared:owned", "owned")
+		const { recoverable, errors } = hydrate("/app/umas")
+		expect(recoverable).not.toHaveBeenCalled()
+		expect(errors).toEqual([])
+		// The remembered setting lands right after, while the page itself still waits for its data.
+		expect(container.querySelector('.enc-shared [aria-pressed="true"]')?.textContent).toBe("JP only")
+	})
+
 	it.each(DETAIL_PAGES)("$route hydrates cleanly from its payload", ({ route, data }) => {
 		const { recoverable, errors } = hydrate(route, data)
 		expect(recoverable).not.toHaveBeenCalled()
