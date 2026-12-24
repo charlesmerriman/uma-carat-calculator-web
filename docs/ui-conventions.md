@@ -1713,8 +1713,8 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   wit check; a `raw` phrase is the game's own code in a `<code>` box, never reworded on the
   client), where a player gets it (`sources`: a few outfits and cards, on-global first, "+N
   more"), the other versions, and "English text: UmaTL fan translation." when `uses_translation`.
-  A chip of a JP-only skill carries the tag too; an evolved skill is drawn on `.skill-evolved` (a
-  stand-in pink until the game's own hexes are known). Absent fields (an editor preview, an older
+  A chip of a JP-only skill carries the tag too; an evolved skill is drawn on `.skill-evolved` (the
+  game's own pink, with its brown text darkened to read). Absent fields (an editor preview, an older
   API) read as a plain global skill. **The guide editor widens the catalogue** with `GET /skills`
   (`withShownSkills`, `utils/skillList.ts`) so a writer can pick and `[[mention]]` a JP-only
   skill by any of its names; the builder's own catalogue stays global-only.

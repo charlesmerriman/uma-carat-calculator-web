@@ -58,7 +58,7 @@ const COLOUR_DOTS: Partial<Record<ColourFilter, string>> = {
 	gold: "#e8b51a",
 	unique: "#c9b1ff",
 	inherited: "var(--color-gray-500)",
-	evolved: "#f28cbc",
+	evolved: "#ff9ad9",
 }
 const COLOUR_OPTIONS = COLOUR_FILTERS.map((option) => ({ ...option, dot: COLOUR_DOTS[option.value] }))
 // The chip row draws "All" itself. No "Unique" chip: the Color filter already
