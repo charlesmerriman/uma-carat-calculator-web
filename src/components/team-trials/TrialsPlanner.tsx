@@ -290,6 +290,10 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 
 	const average = useMemo(() => usualLevel(veterans), [veterans])
 	const averaged = useMemo(() => usualCount(veterans), [veterans])
+	// Nobody in the Current lineup (a guest who only plans, or that plan once it is an account's): the
+	// Goal stands alone. There is no "Now" to measure it against, every slot would be marked "Changed",
+	// and "Start over from current" would only empty it.
+	const goalAlone = isEmpty(current)
 	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])
 	const currentRating = teamRating(rules, current, perRace, book)
 
@@ -569,9 +573,12 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 							<TrialsStage
 								book={book}
 								races={races}
-								goal={onGoal}
+								// The stage's room for two emblems, Now and Goal.
+								goal={onGoal && !goalAlone}
 								ranks={
-									onGoal ? (
+									onGoal && goalAlone ? (
+										<RankEmblem rules={rules} value={goal.then} label="Goal" />
+									) : onGoal ? (
 										<>
 											<RankEmblem rules={rules} value={goal.now} label="Now" />
 											<span className="g-to" aria-hidden="true" />
@@ -621,7 +628,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 									</GameButton>
 								</p>
 							)}
-							{onGoal && (
+							{onGoal && !goalAlone && (
 								<div className="g-goalbar">
 									<p>
 										<b className={gain < 0 ? "g-down" : "g-up"}>
@@ -651,7 +658,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 								races={races}
 								perRace={perRace}
 								goal={onGoal}
-								changeOf={onGoal ? (place) => goalChange(rules, current, goalRaces, place, book) : undefined}
+								changeOf={onGoal && !goalAlone ? (place) => goalChange(rules, current, goalRaces, place, book) : undefined}
 								// Until the matches land the board keeps its usual figures: never "No matches" for a list not read yet.
 								averageOf={averages ? statsOf : undefined}
 								sums={averages?.columns}

@@ -372,6 +372,16 @@ describe("a guest", () => {
 		expect(within(choice).getAllByRole("button").map((button) => button.textContent)).toEqual(["Same as now", "Someone else"])
 	})
 
+	it("draws a Goal with no Current lineup on its own, with nothing to measure it against", async () => {
+		writeGuestTrialsLineups({ current: emptyRaces(), goal: { ...emptyRaces(), mile: [newSlot(2, "end", null), null, null] }, plans: [], declined: [] })
+		show()
+		const slot = await screen.findByRole("button", { name: "Mile slot 1: Gold Ship, End" })
+		expect(slot).not.toHaveTextContent("Changed")
+		expect(screen.queryByText("Now")).not.toBeInTheDocument()
+		// It would only empty the board.
+		expect(screen.queryByRole("button", { name: /Start over from current/ })).not.toBeInTheDocument()
+	})
+
 	it("leaves \"is planned\" out of the Score check, where every runner is a plan", async () => {
 		writeGuestTrialsLineups({ current: { ...emptyRaces(), dirt: [newSlot(3, "front", null), null, null] }, goal: emptyRaces(), plans: [], declined: [] })
 		show()

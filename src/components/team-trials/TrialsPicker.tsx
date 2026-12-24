@@ -120,6 +120,7 @@ export function TrialsPicker({ rules, book, veterans, races, race: raceKey, plac
 	onClose: () => void
 }) {
 	const race = trialsRace(raceKey)
+	const guest = useTrialsGuest()
 	// Which list shows, first match wins:
 	//   1. the tab clicked in THIS window (`chosen`);
 	//   2. `startTab`, a caller that asks for a list on purpose;
@@ -153,7 +154,7 @@ export function TrialsPicker({ rules, book, veterans, races, race: raceKey, plac
 		<GameWindow title={title} wide covered={covered} onClose={onClose}>
 			<div className="g-seg g-seg--tabs" role="tablist">
 				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
-					My veterans<small>{veterans.length}</small>
+					My veterans{!guest && <small>{veterans.length}</small>}
 				</button>
 				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
 					Plan ahead

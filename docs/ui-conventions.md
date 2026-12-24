@@ -2578,7 +2578,10 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   uma" alone, with no tabs. The share picture works.
 - **A guest opens on the Goal**, and then on whichever board they last chose
   (`readGuestTrialsBoard`): with no veterans everything they place is a plan, and Current is
-  what an account fields. An account opens on Current.
+  what an account fields. An account opens on Current, unless it is empty and the Goal is not
+  (a lineup planned signed out, handed over at sign-in).
+- **A Goal with nobody in Current stands alone**: one Team Rank, no "Changed" on the slots and
+  no "Start over from current", which would only empty it.
 
 - **The band pins from `md`** and is 3.25rem tall in every state, loading and failed included.
   `teamTrials.css` keys two scroll paddings off `data-trials-band` with that figure, so a race
