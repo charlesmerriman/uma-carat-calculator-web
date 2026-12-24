@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { Clock3, type LucideIcon } from "lucide-react"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
 import { CollapseRow } from "./CollapseRow"
+import { useIsOpenedRow, useToggleRoom } from "./rowCollapseContext"
 import { TIMELINE_FOCUS_HIGHLIGHT, type CountdownState, type TimelineFocusProps } from "./timelineShared"
 
 /**
@@ -24,6 +25,9 @@ import { TIMELINE_FOCUS_HIGHLIGHT, type CountdownState, type TimelineFocusProps 
  * `before` and `after` sit flush against the panel, outside it, so nothing in
  * them can make the art row inside grow. A card that has one squares off the
  * panel's corners on that side through `panelClassName`.
+ *
+ * Opened from a compact row, the wrapper keeps that row's margins
+ * (`tl-mini-anchor`) and holds the arrow that folds it (CollapseRow).
  */
 export function TimelineCard({
 	focusRef,
@@ -44,8 +48,10 @@ export function TimelineCard({
 	/** Admin view's mark for the record this card draws (hooks/useAdminTarget.ts): nothing while it is off. */
 	adminTarget?: AdminTargetProps
 }) {
+	const margins = useIsOpenedRow() ? "tl-mini-anchor" : "my-3"
 	return (
-		<div ref={focusRef} className={`tl-anchor my-3 w-full px-2 ${FOCUS_SCROLL_MARGIN}`}>
+		<div ref={focusRef} className={`tl-anchor ${margins} w-full px-2 ${FOCUS_SCROLL_MARGIN}`}>
+			<CollapseRow />
 			{before}
 			<div
 				{...adminTarget}
@@ -80,8 +86,9 @@ export function TimelineCardHeader({
 	/** The pills on the right, in order. The countdown goes last. */
 	actions: ReactNode
 }) {
+	const toggleRoom = useToggleRoom("head")
 	return (
-		<div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+		<div {...toggleRoom} className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 			<div className="flex min-w-0 items-center gap-3">
 				<div className="tl-icon-box flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-600 bg-gray-700 text-brand">
 					<Icon className="h-5 w-5" />
@@ -90,7 +97,6 @@ export function TimelineCardHeader({
 			</div>
 			<div className="flex flex-wrap items-center gap-2">
 				{actions}
-				<CollapseRow />
 			</div>
 		</div>
 	)
