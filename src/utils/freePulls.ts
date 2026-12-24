@@ -45,7 +45,8 @@ function resetsBetween(from: Date, to: Date): number {
 	return Math.max(0, utcDaysBetween(toResetClock(from), toResetClock(to)))
 }
 
-const freePullsPerDay = (total: number): number => (total >= TEN_PULL_TOTAL ? 10 : 1)
+/** How many free pulls come at a time: the hand-out rule above, and what the free pulls box steps by. */
+export const freePullsPerDay = (total: number): number => (total >= TEN_PULL_TOTAL ? 10 : 1)
 
 /** The banner's free pulls still to come at `now`, with today's counted as used. */
 export function freePullsLeftAt(total: number, window: PullWindow, now: Date): number {

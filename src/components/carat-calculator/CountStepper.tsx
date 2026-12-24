@@ -44,6 +44,19 @@ interface CountStepperProps {
 	 * a pad hanging under it covered the footer instead of anything it adjusts.
 	 */
 	preferAbove?: boolean
+	/**
+	 * For a box that may be left on automatic: adds an "Auto" chip that puts it
+	 * back. `active` is whether it is on automatic now, which greys the chip.
+	 * Apart from `chips` because a chip can only answer with a number, and
+	 * automatic is null.
+	 */
+	auto?: { active: boolean; restore: () => void }
+	/**
+	 * 44px chips instead of 28px. The planner row keeps the small ones on a phone
+	 * too, to hide less of the sheet; the phone card's row options have the room,
+	 * and every other control there is 44px.
+	 */
+	roomy?: boolean
 }
 
 /**
@@ -87,6 +100,8 @@ export const CountStepper = ({
 	label,
 	children,
 	preferAbove = false,
+	auto,
+	roomy = false,
 }: CountStepperProps) => {
 	const [open, setOpen] = useState(false)
 	const [position, setPosition] = useState<{
@@ -245,7 +260,7 @@ export const CountStepper = ({
 	}
 
 	const chipClass =
-		"flex h-7 shrink-0 items-center justify-center whitespace-nowrap rounded border border-gray-600 bg-gray-700 px-2 text-xs font-medium text-gray-100 transition hover:border-gray-500 hover:bg-gray-600 disabled:cursor-default disabled:border-gray-700 disabled:bg-gray-800 disabled:text-gray-600"
+		`${roomy ? "h-11 min-w-11 px-2.5 text-sm" : "h-7 px-2 text-xs"} flex shrink-0 items-center justify-center whitespace-nowrap rounded border border-gray-600 bg-gray-700 font-medium text-gray-100 transition hover:border-gray-500 hover:bg-gray-600 disabled:cursor-default disabled:border-gray-700 disabled:bg-gray-800 disabled:text-gray-600`
 
 	const renderChip = (chip: CountChip) => {
 		// One rule for both rows: a button that cannot change the value is spent.
@@ -287,6 +302,9 @@ export const CountStepper = ({
 					<div
 						ref={panelRef}
 						role="group"
+						// Lets a wrapper around the field tell "focus went to its own
+						// pad" from "the player left" (RowOptionsPanel's PulledSoFar).
+						data-count-pad=""
 						aria-label={`Adjust ${label.toLowerCase()}`}
 						style={{
 							left: position?.left ?? 0,
@@ -334,10 +352,15 @@ export const CountStepper = ({
 						    that the presets share its line. */}
 						<div className="flex flex-wrap items-center gap-1">
 							{chips.deltas.map(renderChip)}
-							{chips.deltas.length > 0 && chips.presets.length > 0 && (
+							{chips.deltas.length > 0 && (chips.presets.length > 0 || auto) && (
 								<div aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-gray-600" />
 							)}
 							{chips.presets.map(renderChip)}
+							{auto && (
+								<button type="button" disabled={auto.active} className={chipClass} onClick={auto.restore}>
+									Auto
+								</button>
+							)}
 						</div>
 					</div>,
 					host ?? document.body

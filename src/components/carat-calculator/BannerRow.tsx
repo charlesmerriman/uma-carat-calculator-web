@@ -885,6 +885,7 @@ export const BannerRow = ({
 			<RowOptionsPanel
 				aside={desktop ? renderOddsPanel("", true, "stacked") : undefined}
 				layout={desktop ? "columns" : "wrap"}
+				preferAbove={isLastRow}
 				plannedBanner={plannedBanner}
 				isStepUp={isStepUp}
 				ticketKind={bannerType === "Support" ? "support" : "uma"}
