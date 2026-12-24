@@ -4,7 +4,8 @@
  * filter by where it is out, starting stars, aptitudes, growth and the year
  * she came out, sort by name,
  * release, game id or one aptitude, either way round; a tile opens the
- * outfit's page.
+ * outfit's page. Under her name a tile says what the list is sorted by, then
+ * her value for each picked filter (utils/encyclopediaFacts.ts).
  */
 
 import { useMemo } from "react"
@@ -17,6 +18,7 @@ import { umaHref } from "../../utils/encyclopediaRoutes"
 import { splitOutfit } from "../../utils/umaName"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import { GroupedGrid } from "./groups"
+import { TileFacts } from "./TileFacts"
 import { gradeKey, groupsFor, letterKey, releaseKey, releaseYear, umaIdKey } from "../../utils/encyclopediaGroups"
 import { Count, SearchBox, Toolbar } from "./listFilters"
 import { MatchChips, PickChips, SortControl } from "../filters/filterParts"
@@ -25,11 +27,12 @@ import type { AptitudeKey } from "../../types/pvpTeam"
 import { EmptyNote, GridSkeleton, JpTag, OwnedMark, Stars, TileLink } from "./pieces"
 import {
 	APTITUDE_GROUPS, APTITUDE_KEYS, PAGE_CONTAINER, REVERSED_VALUES, STAR_OPTIONS, UMA_SORT_OPTIONS,
-	aptitudeFact, colourStyle, countLine, filterUmas, listWhere, ownedMatches, sortAptitude,
-	sortByValue, sortFact, sortList, sortsHighFirst, values,
+	colourStyle, countLine, filterUmas, listWhere, ownedMatches, sortAptitude,
+	sortByValue, sortList, sortsHighFirst, values,
 	type UmaSortOrder,
 } from "../../utils/encyclopedia"
 import { DEFAULT_GRADE, GRADE_VALUES, GROWTH_OPTIONS, aptitudeTokens, umaDetailsPass, yearOptions } from "../../utils/encyclopediaFilters"
+import { umaFacts } from "../../utils/encyclopediaFacts"
 import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
 export const UmaListPage = () => (
@@ -121,8 +124,6 @@ const UmaListBody = () => {
 		// Her original outfit shows its title instead ("Special Dreamer").
 		const { base, outfit } = splitOutfit(uma.name)
 		const line = outfit ?? (uma.title ?? "").replace(/^\[|\]$/g, "")
-		// What the list is sorted by, under the facts: "ID 100101", a date, "Mile A".
-		const fact = sortedAptitude ? aptitudeFact(uma.apt, sortedAptitude) : sortFact(sort, uma, dates)
 		return (
 			<li key={uma.id}>
 				{/* Her character's two colours as the bar under her frame; grey for one the game files don't cover. */}
@@ -136,7 +137,7 @@ const UmaListBody = () => {
 						<Stars count={uma.rarity ?? 3} />
 						{!uma.on_global && <JpTag />}
 					</span>
-					{fact && <span className="enc-tile__effect">{fact}</span>}
+					<TileFacts facts={umaFacts(uma, sort, picked, dates)} />
 				</TileLink>
 			</li>
 		)

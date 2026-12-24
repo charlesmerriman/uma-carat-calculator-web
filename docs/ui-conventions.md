@@ -3125,7 +3125,16 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   - **Sort is a menu and a reverse button** (`SortControl`) that says which way the list runs
     ("Newest first"). Reversing flips the comparison only: whatever a sort can't place (JP only,
     undated, no effect, no cost, no aptitude) stays last both ways (`sortList`, `sortByValue`,
-    `sortByEffect`). Sorted by id, date or an aptitude, a tile says its value (`sortFact`).
+    `sortByEffect`).
+  - **A tile says what it is sorted and filtered by** (`utils/encyclopediaFacts.ts`, drawn by
+    `TileFacts`): the sort's value first ("ID 30265", a date, "Mile A", an effect), then its own
+    value for each picked filter, in the filter rows' order, never the same one twice. An uma's
+    picked aptitudes, growth ("Speed +20%") and release date; a card's picked effects at max limit
+    break (the effect it is sorted by keeps the sort's reading, "My limit break" included), its
+    date, and which gold kinds it gives once two or more are picked (one kind would be the same
+    line on every tile). Stars, type and rarity are on the tile already. Each has its own line, so
+    it is in the same place on every tile; only aptitude grades share one. The pickers still say
+    the sort's value alone.
   - **A query of digits is an id** (`searchMatches`): the start of a card's or outfit's game id,
     or its character's 4-digit id (`character_id`; an outfit id starts with it).
 - **The jump bar sticks**, and where depends on what scrolls: under the navbar when the
