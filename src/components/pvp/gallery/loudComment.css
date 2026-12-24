@@ -1,0 +1,417 @@
+/* The web developer's comments (LoudComment.tsx, which says why this exists and
+   what keeps it tolerable). Loaded with the comment thread's own chunk.
+
+   Its colours are fixed, not theme tokens: the panel brings its own dark
+   surface, so it reads the same on every theme.
+
+   Every animation moves transform or opacity only, so the compositor does the
+   work and a long thread still scrolls. */
+
+.loud {
+	position: relative;
+	isolation: isolate;
+	/* Headroom for the Oguri looking over the top. */
+	margin-top: 5rem;
+}
+
+.loud[data-live="false"] :is(*, *::before, *::after) {
+	animation-play-state: paused;
+}
+
+/* ── The Oguri on top ──────────────────────────────────────────────────── */
+
+.loud-oguri {
+	position: absolute;
+	top: -5.1rem;
+	right: 1.25rem;
+	z-index: 0;
+	width: 6rem;
+	animation: loud-peek 2.4s ease-in-out infinite;
+}
+
+button.loud-oguri {
+	cursor: pointer;
+	border-radius: 1rem;
+	outline: none;
+}
+
+button.loud-oguri:focus-visible {
+	outline: 3px solid #ffc21a;
+}
+
+.loud-oguri > img {
+	display: block;
+	width: 100%;
+	transition: transform 0.2s;
+}
+
+button.loud-oguri:hover > img {
+	transform: scale(1.12) rotate(-6deg);
+}
+
+.loud-hat {
+	position: absolute;
+	top: -8%;
+	left: 17%;
+	width: 66%;
+	transform: rotate(-7deg);
+}
+
+@keyframes loud-peek {
+	0%, 100% { transform: translateY(14%) rotate(-3deg); }
+	50% { transform: translateY(0) rotate(4deg); }
+}
+
+/* ── The frame: turning foil with two sets of bulbs taking turns ───────── */
+
+.loud-frame {
+	position: relative;
+	z-index: 1;
+	overflow: hidden;
+	border-radius: 1rem;
+	padding: 12px;
+	box-shadow: 0 0 0 2px #3a0d52, 0 6px 26px rgb(237 102 248 / 45%);
+}
+
+.loud-frame::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 220%;
+	aspect-ratio: 1;
+	background: conic-gradient(#ffa4eb, #ed66f8, #4ee3ff, #deff59, #ffc21a, #ff6b6b, #ffa4eb);
+	animation: loud-turn 7s linear infinite;
+	translate: -50% -50%;
+}
+
+.loud-bulbs::before,
+.loud-bulbs::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	padding: 12px;
+	background: radial-gradient(circle, #fffdf0 0 2.6px, rgb(255 253 240 / 45%) 3.4px, transparent 5px) 0 0 / 24px 12px round;
+	/* The ring only: the whole box minus its content box. */
+	mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+	animation: loud-bulbs 1.6s ease-in-out infinite;
+}
+
+.loud-bulbs::after {
+	background-position: 12px 0;
+	animation-delay: -0.8s;
+}
+
+@keyframes loud-bulbs {
+	0%, 100% { opacity: 0.15; }
+	50% { opacity: 1; }
+}
+
+@keyframes loud-turn {
+	to { transform: rotate(360deg); }
+}
+
+/* ── The panel ─────────────────────────────────────────────────────────── */
+
+.loud-panel {
+	position: relative;
+	overflow: hidden;
+	border-radius: 0.5rem;
+	background: radial-gradient(circle at 50% 40%, #6d1b8f, #2a0a4a 75%);
+	color: #fff;
+}
+
+.loud-rays {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 220%;
+	aspect-ratio: 1;
+	translate: -50% -50%;
+	background: repeating-conic-gradient(rgb(255 214 102 / 16%) 0 9deg, transparent 9deg 18deg);
+	animation: loud-turn 30s linear infinite;
+}
+
+/* The icon has the game's square tile round it; the circle cuts it to a coin. */
+.loud-carat {
+	position: absolute;
+	top: -44px;
+	left: var(--left);
+	width: var(--size);
+	clip-path: circle(41%);
+	opacity: 0.5;
+	animation: loud-fall var(--time) linear var(--delay) infinite;
+}
+
+@keyframes loud-fall {
+	to { transform: translateY(26rem) rotate(400deg); }
+}
+
+.loud-tape {
+	position: relative;
+	display: flex;
+	width: max-content;
+	border-block: 6px solid;
+	border-image: repeating-linear-gradient(-45deg, #1a1200 0 9px, #ffc21a 9px 18px) 6;
+	background: #ffc21a;
+	color: #1a1200;
+	font-size: 0.7rem;
+	font-weight: 900;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	animation: loud-tape 16s linear infinite;
+}
+
+.loud-tape > span {
+	display: flex;
+}
+
+.loud-tape b {
+	padding: 0.1rem 1.1rem;
+}
+
+@keyframes loud-tape {
+	to { transform: translateX(-50%); }
+}
+
+.loud-content {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.75rem;
+}
+
+/* The ordinary poster line, on this panel's own dark surface. Named classes and
+   not the gray tokens: the profile card opens from inside this line, and a
+   token changed here would follow it into the dialog. */
+.loud .loud-name {
+	color: #ffe58a;
+	font-size: 1.35rem;
+	font-weight: 900;
+	text-shadow: 0 2px 0 #7a3b00;
+}
+
+.loud .loud-meta,
+.loud .loud-meta * {
+	color: #f3dcff;
+	text-shadow: 0 0 4px #2a0a4a, 0 0 2px #2a0a4a;
+}
+
+.loud .loud-meta > span > span[class*="bg-"] {
+	background: rgb(255 255 255 / 20%);
+}
+
+.loud-title {
+	align-self: flex-start;
+	border-radius: 0.35rem;
+	padding: 0.1rem 0.6rem;
+	background: linear-gradient(#fff3b8, #ffc21a 55%, #e08a00);
+	color: #4a2200;
+	font-size: 0.8rem;
+	font-weight: 900;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	box-shadow: 0 2px 0 #7a3b00;
+}
+
+.loud-body {
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	font-weight: 800;
+	line-height: 1.2;
+	text-shadow: 0 2px 0 #2a0a4a, 0 0 10px #2a0a4a, 0 0 3px #2a0a4a;
+}
+
+.loud-body[data-size="huge"] {
+	padding-block: 0.4rem;
+	font-size: 2.1rem;
+	font-weight: 900;
+	line-height: 1.05;
+	text-align: center;
+	color: #fff6c9;
+	-webkit-text-stroke: 6px #7a1fa0;
+	paint-order: stroke fill;
+	text-shadow: 0 4px 0 #3a0d52, 0 8px 14px rgb(0 0 0 / 45%);
+	animation: loud-shout 1.8s ease-in-out infinite;
+}
+
+.loud-body[data-size="big"] {
+	font-size: 1.35rem;
+}
+
+.loud-body[data-size="plain"] {
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1.45;
+}
+
+@keyframes loud-shout {
+	0%, 100% { transform: scale(0.97) rotate(-1.5deg); }
+	50% { transform: scale(1.03) rotate(1.5deg); }
+}
+
+.loud-stats {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	overflow: hidden;
+	border: 2px solid #ffc21a;
+	border-radius: 0.5rem;
+	background: #fffaf0;
+	color: #5b3417;
+	text-align: center;
+}
+
+.loud-stats li {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 0.25rem 0;
+	font-size: 0.7rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.loud-stats li + li {
+	border-left: 1px solid #ecd9b0;
+}
+
+.loud-stats img {
+	width: 1.1rem;
+	height: 1.1rem;
+	object-fit: contain;
+}
+
+.loud-stats b {
+	color: #d98200;
+	font-size: 1.15rem;
+	font-weight: 900;
+	line-height: 1.1;
+}
+
+.loud-stats b[data-rank="US"] { color: #c026d3; }
+.loud-stats b[data-rank="G"] { color: #8a8f98; }
+
+/* ── The stampede ──────────────────────────────────────────────────────── */
+
+.loud-stampede {
+	position: fixed;
+	inset: 0;
+	/* Over the navbar, the team window and the pinned Rankings. */
+	z-index: 9999;
+	overflow: hidden;
+	/* The page underneath keeps every click. */
+	pointer-events: none;
+	user-select: none;
+}
+
+/* Manga speed lines, clear in the middle where the words land. */
+.loud-speedlines {
+	position: absolute;
+	inset: 0;
+	background:
+		repeating-conic-gradient(rgb(255 255 255 / 55%) 0 1.2deg, transparent 1.2deg 5deg),
+		radial-gradient(circle, rgb(109 27 143 / 80%), rgb(20 4 38 / 88%));
+	opacity: 0;
+	animation: loud-lines 3.6s ease 0.3s both;
+}
+
+@keyframes loud-lines {
+	0%, 100% { opacity: 0; }
+	12%, 78% { opacity: 1; }
+}
+
+.loud-runner {
+	position: absolute;
+	top: var(--top);
+	left: 0;
+	width: var(--size);
+	transform: translateX(110vw);
+	animation: loud-run var(--time) linear var(--delay) both;
+}
+
+.loud-runner > img:first-child {
+	width: 100%;
+	animation: loud-gallop 0.36s ease-in-out infinite alternate;
+}
+
+.loud-runner-carat {
+	position: absolute;
+	top: 35%;
+	left: 115%;
+	width: 55%;
+	clip-path: circle(41%);
+	animation: loud-turn 0.9s linear infinite;
+}
+
+@keyframes loud-run {
+	to { transform: translateX(-260px); }
+}
+
+@keyframes loud-gallop {
+	from { transform: translateY(14%) rotate(-14deg); }
+	to { transform: translateY(-22%) rotate(10deg); }
+}
+
+.loud-cry {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	color: #ffe45c;
+	font-weight: 900;
+	line-height: 0.95;
+	text-align: center;
+	text-transform: uppercase;
+	white-space: nowrap;
+	animation: loud-slam 3.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both;
+}
+
+/* The outline is in em, so a long name's small letters aren't swallowed by it. */
+.loud-cry :is(b, span) {
+	-webkit-text-stroke: 0.1em #7a1fa0;
+	paint-order: stroke fill;
+	text-shadow: 0 0.07em 0 #3a0d52;
+}
+
+.loud-cry b {
+	font-size: min(120vw / var(--chars), 13rem);
+}
+
+.loud-cry span {
+	color: #fff;
+	font-size: clamp(2rem, 11vw, 8rem);
+}
+
+@keyframes loud-slam {
+	0% { transform: scale(5) rotate(-24deg); opacity: 0; }
+	14% { transform: scale(1) rotate(-6deg); opacity: 1; }
+	80% { transform: scale(1.08) rotate(-4deg); opacity: 1; animation-timing-function: ease-in; }
+	100% { transform: translateX(-130vw) rotate(-20deg); opacity: 1; }
+}
+
+/* The last one, far too big, rolling through once the words have gone. */
+.loud-boss {
+	position: absolute;
+	top: calc(50% - 42vmin);
+	left: 0;
+	width: 84vmin;
+	max-width: none;
+	transform: translateX(110vw);
+	animation: loud-roll 2.2s linear 3.3s both;
+}
+
+@keyframes loud-roll {
+	to { transform: translateX(-100vmin) rotate(-720deg); }
+}
+
+/* Reduce motion: the panel stands still. LoudComment never starts the stampede
+   for these readers, so there is nothing of it to switch off here. */
+@media (prefers-reduced-motion: reduce) {
+	.loud :is(*, *::before, *::after) {
+		animation: none;
+	}
+}
