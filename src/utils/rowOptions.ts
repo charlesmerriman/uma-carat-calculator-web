@@ -69,6 +69,9 @@ export function rowSpendSettings(
 	}
 }
 
+/** The most the API stores in any of these counts (MAX_ROW_COUNT in its user_planned_banner.py). */
+export const MAX_ROW_COUNT = 9999
+
 /** A whole count of 0 or more, or null for anything else: "not set". 0 is a real answer. */
 function countOrNull(value: number | null | undefined): number | null {
 	return Number.isInteger(value) && (value as number) >= 0 ? (value as number) : null

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
@@ -306,10 +306,17 @@ describe('free pulls left and daily paid pulls', () => {
     expect(field()).toHaveValue('')
   })
 
-  it('steps down from the full number with the arrow keys', () => {
+  it('steps down from the full number with the arrow keys, a day of free pulls at a time', () => {
     const { lastRow } = renderRow({ banner_uma: liveBanner })
     fireEvent.keyDown(freeLeft(), { key: 'ArrowDown' })
-    expect(lastRow().free_pulls_left).toBe(119)
+    expect(lastRow().free_pulls_left).toBe(110)
+    cleanup()
+    // 12 free pulls come one a day.
+    const single = renderRow({ banner_uma: { ...liveBanner, free_pulls: 12 } })
+    fireEvent.keyDown(freeLeft(), { key: 'ArrowDown' })
+    expect(single.lastRow().free_pulls_left).toBe(11)
+    fireEvent.keyDown(freeLeft(), { key: 'ArrowUp', shiftKey: true })
+    expect(single.lastRow().free_pulls_left).toBe(12)
   })
 
   it('offers free pulls left only while the banner runs, or while it holds a number', () => {
@@ -329,5 +336,141 @@ describe('free pulls left and daily paid pulls', () => {
     renderRow({ daily_pulls_to_use: 18, paid_carat_use: 'none' })
     expect(daily()).toBeDisabled()
     expect(daily()).toHaveValue('')
+  })
+})
+
+describe('the pads on the row options', () => {
+  const box = (name: string) => screen.getAllByRole('spinbutton', { name })[0]
+  const FREE = 'Free pulls you have left on this banner'
+  const DAILY = 'Most daily paid pulls to use on this banner'
+  const TICKETS = 'Most tickets to use on this banner'
+  const SO_FAR = 'Pulled so far on this banner'
+  /** Focus a box and hand back its pad's buttons. */
+  const open = (name: string, pad: string) => {
+    fireEvent.focus(box(name))
+    const group = within(screen.getByRole('group', { name: pad }))
+    return {
+      labels: () => group.getAllByRole('button').map((button) => button.textContent),
+      button: (label: string) => group.getByRole('button', { name: label }),
+      tap: (label: string) => fireEvent.click(group.getByRole('button', { name: label })),
+    }
+  }
+
+  it('gives each box its own steps', () => {
+    renderRow({ banner_uma: liveBanner })
+    expect(open(FREE, 'Adjust free pulls left').labels()).toEqual(['−10', '+10', 'Auto'])
+    fireEvent.blur(box(FREE))
+    expect(open(DAILY, 'Adjust daily paid pulls').labels()).toEqual(['−1', '+1', 'Auto'])
+    fireEvent.blur(box(DAILY))
+    expect(open(TICKETS, 'Adjust tickets').labels()).toEqual(['−10', '−1', '+1', '+10'])
+    fireEvent.blur(box(TICKETS))
+    expect(open(SO_FAR, 'Adjust pulled so far').labels()).toEqual(['−200', '−10', '+10', '+200'])
+    cleanup()
+    renderRow({ banner_uma: { ...liveBanner, free_pulls: 12 } })
+    expect(open(FREE, 'Adjust free pulls left').labels()).toEqual(['−1', '+1', 'Auto'])
+  })
+
+  it.each([
+    [FREE, 'Adjust free pulls left', 'free_pulls_left', '−10', '+10', 120, 110],
+    [DAILY, 'Adjust daily paid pulls', 'daily_pulls_to_use', '−1', '+1', 25, 24],
+  ] as const)('%s: starts from the automatic number, stops at the ceiling, and goes back to automatic', (name, label, key, down, up, all, less) => {
+    const { lastRow, changes } = renderRow({ banner_uma: liveBanner })
+    const pad = open(name, label)
+    // Opening the pad sets nothing, and there is nothing above "all of them".
+    expect(changes).not.toHaveBeenCalled()
+    expect(pad.button(up)).toBeDisabled()
+    expect(pad.button('Auto')).toBeDisabled()
+
+    pad.tap(down)
+    expect(lastRow()[key]).toBe(less)
+    expect(box(name)).toHaveValue(String(less))
+    pad.tap(up)
+    expect(lastRow()[key]).toBe(all)
+    expect(pad.button(up)).toBeDisabled()
+
+    pad.tap('Auto')
+    expect(lastRow()[key]).toBeNull()
+    expect(box(name)).toHaveValue('')
+  })
+
+  it('lands on the ceiling and on zero from a number between the steps', () => {
+    const { lastRow } = renderRow({ banner_uma: liveBanner, free_pulls_left: 115 })
+    open(FREE, 'Adjust free pulls left').tap('+10')
+    expect(lastRow().free_pulls_left).toBe(120)
+    cleanup()
+    const low = renderRow({ banner_uma: liveBanner, free_pulls_left: 4 })
+    open(FREE, 'Adjust free pulls left').tap('−10')
+    expect(low.lastRow().free_pulls_left).toBe(0)
+  })
+
+  it('sets a ticket limit from the automatic number, and Auto takes it off', () => {
+    const { lastRow } = renderRow({}, 7)
+    const pad = open(TICKETS, 'Adjust tickets')
+    pad.tap('+10')
+    expect(lastRow().tickets_to_use).toBe(17)
+    pad.tap('−1')
+    expect(lastRow().tickets_to_use).toBe(16)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Auto' })[0])
+    expect(lastRow().tickets_to_use).toBeNull()
+  })
+
+  it('never sends more than the API stores', () => {
+    const { lastRow } = renderRow({ pulls_already_made: 9950, tickets_to_use: 9999 })
+    fireEvent.change(box(TICKETS), { target: { value: '99999' } })
+    expect(lastRow().tickets_to_use).toBe(9999)
+    open(SO_FAR, 'Adjust pulled so far').tap('+200')
+    expect(lastRow().pulls_already_made).toBe(9999)
+  })
+
+  it('opens no pad on daily paid pulls while the row uses no paid carats', () => {
+    renderRow({ paid_carat_use: 'none' })
+    expect(box(DAILY)).toBeDisabled()
+  })
+
+  it('moves # Pulls the other way as one visit to the field, past the total and back', () => {
+    const { lastRow, changes } = renderRow({ banner_uma: liveBanner, pulls_already_made: 350, number_of_pulls: 250 })
+    const counts = () => [lastRow().pulls_already_made, lastRow().number_of_pulls]
+    const pad = open(SO_FAR, 'Adjust pulled so far')
+    pad.tap('+10')
+    expect(counts()).toEqual([360, 240])
+    pad.tap('+200')
+    pad.tap('+200')
+    expect(counts()).toEqual([760, 0])
+    // Focus moving onto the pad's own button is still the same visit.
+    fireEvent.blur(box(SO_FAR), { relatedTarget: pad.button('−200') })
+    fireEvent.focus(pad.button('−200'))
+    pad.tap('−200')
+    pad.tap('−200')
+    expect(counts()).toEqual([360, 240])
+    // The keys carry on from the pad, with the same total.
+    fireEvent.keyDown(box(SO_FAR), { key: 'ArrowUp', ctrlKey: true })
+    expect(counts()).toEqual([560, 40])
+    expect(changes).toHaveBeenCalledTimes(6)
+  })
+})
+
+describe('the drawer\'s layout', () => {
+  /** Labels of the desktop drawer's two columns, top to bottom. */
+  const columns = () => {
+    const section = screen.getByRole('heading', { name: 'This banner' }).closest('section') as HTMLElement
+    const [left, right] = Array.from(section.querySelector('.grid')!.children)
+    const labels = (column: Element) => Array.from(column.children).map((field) => field.querySelector('span')?.textContent)
+    return [labels(left), labels(right)]
+  }
+
+  it('puts a live banner\'s fields in the team\'s order', () => {
+    renderRow({ banner_uma: liveBanner })
+    expect(columns()).toEqual([
+      ['Count this banner', 'Free pulls left', 'Pulled so far'],
+      ['Paid carats', 'Daily paid pulls', 'Uma tickets'],
+    ])
+  })
+
+  it('keeps the two columns even on a banner that is not live', () => {
+    renderRow()
+    expect(columns()).toEqual([
+      ['Count this banner', 'Uma tickets'],
+      ['Paid carats', 'Daily paid pulls'],
+    ])
   })
 })

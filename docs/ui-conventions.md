@@ -644,7 +644,7 @@ neighbours. Re-measure the stats box before you move it.
 
 ### The bulk-adjust pad (`CountStepper`)
 
-The `# Pulls` field (and the copies field) opens a pad of bulk-adjust buttons, so a count can go
+The `# Pulls` field (and the copies field, and the row options' count boxes) opens a pad of bulk-adjust buttons, so a count can go
 to 600 without sixty presses of ↑. It is deliberately **not** a set of `+100/-100`
 buttons in the column: that column is `5rem`, the table's width is capped
 (`--container-banner-table`, above), and four buttons plus a field want ~11.5rem. A pad
@@ -681,8 +681,16 @@ Four things about it are load-bearing:
   | Support | `−200 +200 \| Last pity, Next pity` | plans move in whole pities (`PULLS_PER_PITY_COPY`) |
   | Step Up | `−5 +5 \| Limit N \| Next round` | counts *steps*, bought a round at a time |
   | Copies field | `−1 +1` | the range is 0-5 (`buildCopyChips`) |
+  | Row options: free pulls left | `−10 +10 \| Auto`, or `−1 +1 \| Auto` | one day's worth (`freePullsPerDay`: 20 or more come ten a day), up to the banner's own number |
+  | Row options: pulled so far | `−200 −10 +10 +200` | a multi or a whole exchange, the same on uma and support rows |
+  | Row options: tickets | `−10 −1 +1 +10` | singles, or a multi; the Auto button beside the box is the way back |
+  | Row options: daily paid pulls | `−1 +1 \| Auto` | one a day, up to the banner's days |
   | Current Resources items | `−1 +1` | tickets, crystals and shards come one at a time (`ITEM_CHIPS`) |
   | Selectors, discounted packs | `−1 +1 \| Max N` | the pack has a purchase limit (`buildQuantityChips`) |
+
+  The row options' boxes come from `boxSteps`, which builds a box's pad and its arrow keys
+  together (`BoxSteps`). "Auto" is `CountStepper`'s own chip (`auto`), since a `CountChip` can
+  only answer with a number and automatic is null.
 
   Both pity chips count the pulls made on the banner so far (`priorPulls`). "Next pity"
   always moves on; "Last pity" rounds down and greys out when the row is on an exchange
@@ -706,7 +714,8 @@ pad, its chips and its per-kind quantities come to both for free — but:
   viewport, decides it fits below, and is then covered by the keypad.
 
 Chips are `h-7` on a phone too (`h-9` until 2026-09-04), so the pad is one row about 38px tall
-and hides less of the rows it is adjusting.
+and hides less of the rows it is adjusting. The one exception is the phone card's row options
+(`roomy`): 44px chips, matching every other control in that panel.
 
 There is no hover affordance to lose on touch, because there is no hover affordance at
 all — tapping the field focuses it, and focus is the trigger.
