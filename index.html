@@ -296,20 +296,19 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <!--
-      Raptive's Ad Block Recovery, "essential" mode (notes/raptive-install-plan.md).
-      Their install email of 2026-11-04 sent it as "light"; the team chose
-      "essential" on 2026-12-24, after light's full-page wall was met in use.
+      Raptive's Ad Block Recovery, "light" mode, as sent in their install email
+      of 2026-11-04 (owner's call the same day; notes/raptive-install-plan.md).
       The first script asks Raptive whether its detection file loads; when a
       blocker stops it, it sets a five-minute first-party cookie, __adblocker,
       and the second script then loads Raptive's recovery loader, which serves
-      the ad layout another way. Visitors without a blocker never get the cookie
+      the ad layout another way and, for a small share of blockers, shows a
+      wall asking to allow ads. Visitors without a blocker never get the cookie
       and nothing else happens. Kept verbatim: data-abr-mode is the one knob
-      ("light" recovers more, and shows a small share of blockers a wall that
-      asks them to allow ads). Last in <body>, as
+      ("essential" never shows the wall and recovers less). Last in <body>, as
       Raptive asked ("the footer"), after the app bundle so it never delays it.
     -->
     <script> if (!window.__umaStaff) !(function (e) { const t = '__adblocker'; if (-1 === e.cookie.indexOf(t)) { const n = new XMLHttpRequest(); (n.open('GET', 'https://ads.adthrive.com/abd/abd.js', !0), (n.onreadystatechange = function () { if (XMLHttpRequest.DONE === n.readyState) if (200 === n.status) { const t = e.createElement('script'); ((t.innerHTML = n.responseText), e.getElementsByTagName('head')[0].appendChild(t)); } else { const n = new Date(); (n.setTime(n.getTime() + 3e5), (e.cookie = t + '=true; expires=' + n.toUTCString() + '; path=/')); } }), n.send()); } })(document); </script>
-    <script data-cfasync="false" data-abr-mode="essential">
+    <script data-cfasync="false" data-abr-mode="light">
 (function () {
   var currentScript = document.currentScript;
   var recoveryMode =
