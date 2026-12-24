@@ -59,6 +59,8 @@ import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
 import { favoriteIconSrc } from "./gameArt"
 import { AffinityFigure, AffinityLine } from "./PlanAffinity"
 import { RoundPortrait } from "./RoundPortrait"
+import { useTrialsGuest } from "./trialsGuest"
+import { TrialsSignIn } from "./TrialsSignIn"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 import { useCandidateAffinity, type CandidateAffinity } from "../../hooks/useCandidateAffinity"
@@ -118,6 +120,7 @@ export function TrialsPicker({ rules, book, veterans, races, race: raceKey, plac
 	onClose: () => void
 }) {
 	const race = trialsRace(raceKey)
+	const guest = useTrialsGuest()
 	// Which list shows, first match wins:
 	//   1. the tab clicked in THIS window (`chosen`);
 	//   2. `startTab`, a caller that asks for a list on purpose;
@@ -151,7 +154,7 @@ export function TrialsPicker({ rules, book, veterans, races, race: raceKey, plac
 		<GameWindow title={title} wide covered={covered} onClose={onClose}>
 			<div className="g-seg g-seg--tabs" role="tablist">
 				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
-					My veterans<small>{veterans.length}</small>
+					My veterans{!guest && <small>{veterans.length}</small>}
 				</button>
 				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
 					Plan ahead
@@ -224,6 +227,7 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 	cardAction?: (row: PickerRow) => ReactNode
 	onPick: (slot: TrialsSlot) => void
 }) {
+	const guest = useTrialsGuest()
 	const nicknames = useCharacterNicknames()
 	// The letters held at A or better, each its own switch; both on to start.
 	const [needA, setNeedA] = useState<ReadonlySet<AptitudeKey>>(() => new Set([race.distance, race.surface]))
@@ -269,6 +273,8 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 		return list
 	}, [veterans, book, query, needA, bestOf, rules, race, sort, nicknames])
 
+	// A guest has no veterans to list: one line and the way in.
+	if (guest) return <TrialsSignIn text="to pick from your own veterans." />
 	if (veterans.length === 0) {
 		return (
 			<p className="g-empty">
@@ -608,6 +614,8 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 	onRemove: () => void
 	onClose: () => void
 }) {
+	// A guest has no veterans: the window is "Any uma" alone, with no tabs.
+	const guest = useTrialsGuest()
 	const nicknames = useCharacterNicknames()
 	const [query, setQuery] = useState("")
 	const [shown, setShown] = useState(PAGE)
@@ -633,7 +641,7 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 		[book, runner, otherUma]
 	)
 	const [chosen, setChosen] = useState<PickerTab | null>(null)
-	const tab: PickerTab = chosen ?? (veterans.length > 0 ? "mine" : "plan")
+	const tab: PickerTab = guest ? "plan" : (chosen ?? (veterans.length > 0 ? "mine" : "plan"))
 	const choose = (next: PickerTab) => {
 		setChosen(next)
 		setShown(PAGE)
@@ -669,14 +677,16 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 				)
 			}
 		>
-			<div className="g-seg g-seg--tabs" role="tablist">
-				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
-					My veterans<small>{veterans.length}</small>
-				</button>
-				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
-					Any uma
-				</button>
-			</div>
+			{!guest && (
+				<div className="g-seg g-seg--tabs" role="tablist">
+					<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
+						My veterans<small>{veterans.length}</small>
+					</button>
+					<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
+						Any uma
+					</button>
+				</div>
+			)}
 			<div className="g-pick__bar g-pick__bar--parent">
 				<SearchBox label={tab === "mine" ? "Search veterans" : "Search umas"} hint={tab === "mine" ? "Search a name, label or memo" : "Search an uma"} value={query} onChange={setQuery} />
 				{tab === "mine" && anyFavorite && (

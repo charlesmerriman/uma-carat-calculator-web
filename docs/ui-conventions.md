@@ -2559,10 +2559,29 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 ## Team Trials page (`components/team-trials/`, `/app/team-trials`)
 
 The PvP place's second page (plan: `notes/team-trials-plan.md` in the notes repo). Its header
-is the place's, shared with Events (`pvp/PvpTabs.tsx`; see "Screen bars", "PvP pins one band"),
-drawn only for a reader who can open Team Trials (`useTeamTrialsOpen`, early access for now).
+is the place's, shared with Events (`pvp/PvpTabs.tsx`; see "Screen bars", "PvP pins one band").
 Under it is the page's control band, `TrialsBar`: the lineup choice at the left, the class, the
-save state and the match folder watch in the middle, the page tabs' room at the right.
+save state and the Umadump button in the middle, the page tabs' room at the right. **Open to
+everyone, a guest included, and prerendered**; the one switch that puts the page, the PvP header
+and the Rankings tab back behind early access is `pvpTabs.TEAM_TRIALS_EARLY_ACCESS_ONLY`, and the
+API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the two move together.
+
+- **A guest's lineups are on their device** (`docs/state-and-guest-mode.md`, "Guest lineups").
+  `TeamTrialsPage` picks account or guest from the token and keys its loader by it, so one
+  mount saves one way; the planner below reads `useTrialsGuest()`. A guest plans with umas
+  only, and the page asks the server for no veterans, lineups, weeks or stored matches: the
+  picker's "My veterans", Train next and the Weekly log each show one line led by a sign-in
+  link (`TrialsSignIn.tsx`), and what comes from stored matches or a game file is not drawn
+  (the match button, averages and their window, the Umadump button, "Ran it before", "Make
+  active", "Same team, all stronger"). A guest's race page has the runners, the bench, "Put in
+  a slot", and each plan's deck, parents, typed sparks and note; the parent window is "Any
+  uma" alone, with no tabs. The share picture works.
+- **A guest opens on the Goal**, and then on whichever board they last chose
+  (`readGuestTrialsBoard`): with no veterans everything they place is a plan, and Current is
+  what an account fields. An account opens on Current, unless it is empty and the Goal is not
+  (a lineup planned signed out, handed over at sign-in).
+- **A Goal with nobody in Current stands alone**: one Team Rank, no "Changed" on the slots and
+  no "Start over from current", which would only empty it.
 
 - **The band pins from `md`** and is 3.25rem tall in every state, loading and failed included.
   `teamTrials.css` keys two scroll paddings off `data-trials-band` with that figure, so a race
@@ -2857,8 +2876,9 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   and a thin average never ranks above a well-run one. Shares and averages only; the
   one count is the line a lineup list shows under the server's floor ("Opens at 30 saved lineups.
   12 to go."), for the whole tab first and then per race. **The tab shows only to whoever
-  may open the Team Trials planner** (`useVisibleSections` reads `useTeamTrialsOpen()`), so
-  it opens to everyone in the same change the planner does. The site's look, every uma a
+  may open the Team Trials planner** (`useVisibleSections` reads `useTeamTrialsOpen()`):
+  everyone, since the planner opened, a free reader's lists cut by the server like every
+  other tab's. The site's look, every uma a
   `FramedUma`: the game's look is the planner's alone. Its pinned window lists the most run.
 - **Pull plans** (`PullPlans.tsx`) is the admin's Popular banners tables for supporters, as
   one list of `PullPlanRow`s: the date block, the kind badge (`.banner-type-tile--*`), the

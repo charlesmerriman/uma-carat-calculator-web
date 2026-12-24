@@ -7,6 +7,7 @@ import { instantFrames, scrollHeaderTo } from "../test/screenScroll"
 import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { StoredMatch, TrialsLineupsPayload, TrialsPlannedRunner, TrialsPlannedRunnerInput, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
 import type { TrainedUma } from "../types/trainedUma"
+import { readGuestTrialsLineups, writeGuestTrialsLineups } from "../services/guestTeamTrialsStore"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import { newPlan, planSlot } from "../utils/teamTrialsPlans"
 import { resetPickerTabForTests } from "../services/trialsPickerStore"
@@ -147,6 +148,8 @@ beforeEach(() => {
 	weeks = []
 	weekCalls = []
 	gameData = {}
+	// Each test reads only its own requests (asked(), below).
+	fetchMock.mockClear()
 	planPuts = []
 	writes = []
 	planGate = null
@@ -220,12 +223,16 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals()
+	localStorage.clear()
 	// The picker remembers its list on the device: one test's choice must not open the next test's picker.
 	resetPickerTabForTests()
 	resetPinsForTests()
 	// Veteran records leave a few milliseconds after they are asked for: none may land in the next test.
 	resetVeteranBatchForTests()
 })
+
+/** The paths the page asked the server for, in order. */
+const asked = () => fetchMock.mock.calls.map(([url]) => new URL(String(url), "http://test").pathname)
 
 /**
  * The browser around the page: where it is (the probe's text, "board" with no
@@ -266,21 +273,14 @@ const lineup = (races: Partial<TrialsRaces>): TrialsLineupsPayload => ({
 })
 
 describe("who gets in", () => {
-	it("shows the early access card to an account without it, and asks for nothing", async () => {
+	it("opens for an account without early access", async () => {
 		session.earlyAccess = false
 		show()
-		expect(await screen.findByRole("heading", { name: "Team Trials is in early access" })).toBeInTheDocument()
-		expect(screen.queryByRole("navigation", { name: "PvP" })).not.toBeInTheDocument()
-		expect(fetchMock).not.toHaveBeenCalled()
+		expect(await screen.findByRole("button", { name: "Sprint slot 1, empty" })).toBeInTheDocument()
+		expect(screen.queryByRole("heading", { name: "Team Trials is in early access" })).not.toBeInTheDocument()
 	})
 
-	it("asks a guest to sign in", async () => {
-		session.signedIn = false
-		show()
-		expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument()
-	})
-
-	it("opens for an account with early access, with the PvP header on Team Trials", async () => {
+	it("opens for an account, with the PvP header on Team Trials", async () => {
 		show()
 		const pvp = await screen.findByRole("navigation", { name: "PvP" })
 		expect(within(pvp).getByRole("link", { name: "Team Trials" })).toHaveAttribute("aria-current", "page")
@@ -301,6 +301,285 @@ describe("who gets in", () => {
 		} finally {
 			vi.restoreAllMocks()
 		}
+	})
+})
+
+describe("a guest", () => {
+	beforeEach(() => {
+		session.signedIn = false
+	})
+
+	it("gets the planner and asks the server for nothing an account owns", async () => {
+		show()
+		expect(await screen.findByRole("button", { name: "Sprint slot 1, empty" })).toHaveTextContent("Add an uma")
+		const paths = asked()
+		expect(paths.some((path) => path.endsWith("/team-trials/rules"))).toBe(true)
+		expect(paths.filter((path) => /trained-umas|lineups|weeks|matches/.test(path))).toEqual([])
+		// No stored matches, so no averages to switch to.
+		expect(screen.queryByRole("button", { name: /Match averages/ })).not.toBeInTheDocument()
+	})
+
+	it("opens on the Goal, where a plan counts, and then on the lineup they last chose", async () => {
+		const pressed = (name: string) => within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name }).getAttribute("aria-pressed")
+		const first = show()
+		await screen.findByRole("button", { name: "Sprint slot 1, empty" })
+		expect(pressed("Goal lineup")).toBe("true")
+		fireEvent.click(screen.getByRole("button", { name: "Current lineup" }))
+		first.unmount()
+		show()
+		await screen.findByRole("button", { name: "Sprint slot 1, empty" })
+		expect(pressed("Current lineup")).toBe("true")
+	})
+
+	it("keeps a placed plan on this device, at once, and never sends it", async () => {
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Long slot 2, empty" }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Long · Slot 2" })).getByRole("button", { name: /Gold Ship/ }))
+		expect(screen.getByRole("button", { name: "Long slot 2: Gold Ship, End" })).toBeInTheDocument()
+		expect(readGuestTrialsLineups()?.goal.long[1]).toMatchObject({ uma: 2, style: "end", trained_uma: null })
+		expect(screen.getByText("On this device")).toBeInTheDocument()
+		expect(puts).toEqual([])
+		// Her race page swaps the uma: there is no veteran to link.
+		fireEvent.click(screen.getByRole("button", { name: "Long slot 2: Gold Ship, End" }))
+		expect(screen.getByRole("button", { name: "Change uma" })).toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: "Link a veteran" })).not.toBeInTheDocument()
+	})
+
+	it("gets a race's page with its runners and the strip, and nothing that needs an account", async () => {
+		writeGuestTrialsLineups({ current: { ...emptyRaces(), mile: [newSlot(2, "end", null), newSlot(1, "pace", null), null] }, goal: emptyRaces(), plans: [], declined: [] })
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 2: Oguri Cap, Pace" }))
+		expect(at()).toBe("?race=mile")
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("heading", { name: "Gold Ship" })).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Mile · Slot 3" })).getByRole("button", { name: "Add an uma" })).toBeInTheDocument()
+		expect(screen.getByRole("navigation", { name: "Races" })).toBeInTheDocument()
+		// No stored matches: no figures, no "Ran it before", and nothing asked of the server.
+		expect(screen.queryByRole("region", { name: "Ran it before" })).not.toBeInTheDocument()
+		expect(screen.queryByText(/Loading your matches/)).not.toBeInTheDocument()
+		expect(asked().filter((path) => /matches|trained-umas/.test(path))).toEqual([])
+		fireEvent.click(screen.getByRole("button", { name: "Board" }))
+		expect(at()).toBe("board")
+	})
+
+	it("plans a Goal with no \"stronger\" anywhere: that is a veteran trained again", async () => {
+		writeGuestTrialsLineups({ current: { ...emptyRaces(), mile: [newSlot(2, "end", null), null, null] }, goal: emptyRaces(), plans: [], declined: [] })
+		show()
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		expect(screen.queryByRole("button", { name: /Same team, all stronger/ })).not.toBeInTheDocument()
+		expect(screen.getByRole("button", { name: /Start over from current/ })).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Gold Ship, End" }))
+		const choice = within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("group", { name: "In the goal" })
+		expect(within(choice).getAllByRole("button").map((button) => button.textContent)).toEqual(["Same as now", "Someone else"])
+	})
+
+	it("draws a Goal with no Current lineup on its own, with nothing to measure it against", async () => {
+		writeGuestTrialsLineups({ current: emptyRaces(), goal: { ...emptyRaces(), mile: [newSlot(2, "end", null), null, null] }, plans: [], declined: [] })
+		show()
+		const slot = await screen.findByRole("button", { name: "Mile slot 1: Gold Ship, End" })
+		expect(slot).not.toHaveTextContent("Changed")
+		expect(screen.queryByText("Now")).not.toBeInTheDocument()
+		// It would only empty the board.
+		expect(screen.queryByRole("button", { name: /Start over from current/ })).not.toBeInTheDocument()
+	})
+
+	it("leaves \"is planned\" out of the Score check, where every runner is a plan", async () => {
+		writeGuestTrialsLineups({ current: { ...emptyRaces(), dirt: [newSlot(3, "front", null), null, null] }, goal: emptyRaces(), plans: [], declined: [] })
+		show()
+		fireEvent.click(within(await screen.findByRole("tablist", { name: "Team Trials" })).getByRole("tab", { name: /Score check/ }))
+		const check = screen.getByRole("region", { name: "Score check" })
+		expect(within(check).queryByText(/is planned/)).not.toBeInTheDocument()
+		expect(within(check).getAllByRole("button", { name: "Add an uma" }).length).toBeGreaterThan(0)
+	})
+
+	it("draws what this device holds", async () => {
+		writeGuestTrialsLineups({ current: { ...emptyRaces(), dirt: [newSlot(3, "front", null), null, null] }, goal: emptyRaces(), plans: [], declined: [] })
+		show()
+		expect(await screen.findByRole("button", { name: "Dirt slot 1: Smart Falcon, Front" })).toBeInTheDocument()
+		expect(screen.getByText("On this device")).toBeInTheDocument()
+	})
+
+	it("offers sign-in where an account is needed: veterans, Train next and the Weekly log", async () => {
+		show()
+		const tabs = await screen.findByRole("tablist", { name: "Team Trials" })
+		// No match file for a guest: it fills a lineup with veterans.
+		expect(screen.queryByRole("button", { name: /Read a match file/ })).not.toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole("button", { name: "Sprint slot 1, empty" }))
+		const picker = screen.getByRole("dialog", { name: "Sprint · Slot 1 · Ace" })
+		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
+		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		expect(within(picker).getByText(/to pick from your own veterans/)).toBeInTheDocument()
+		expect(within(picker).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
+		fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
+
+		fireEvent.click(within(tabs).getByRole("tab", { name: /Train next/ }))
+		expect(screen.getByText(/to see who to train next/)).toBeInTheDocument()
+		fireEvent.click(within(tabs).getByRole("tab", { name: /Weekly log/ }))
+		expect(screen.getByText(/to keep a weekly log/)).toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: /Add a match/ })).not.toBeInTheDocument()
+	})
+})
+
+describe("a guest's planned runners", () => {
+	beforeEach(() => {
+		session.signedIn = false
+	})
+
+	it("makes a plan with a deck, a parent and her sparks, all on this device, and finds it again after a reload", async () => {
+		const view = show("/app/team-trials?race=mile")
+		fireEvent.click(await screen.findByRole("button", { name: "Plan an uma" }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Mile · Plan an uma" })).getByRole("button", { name: /Gold Ship/ }))
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+
+		fireEvent.click(within(bench).getByRole("button", { name: "Add card 1" }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Card 1 for Gold Ship" })).getByRole("button", { name: /Kitasan Black/ }))
+
+		fireEvent.click(within(bench).getByRole("button", { name: "Add parent 1" }))
+		const parents = screen.getByRole("dialog", { name: "Gold Ship · Parent 1" })
+		// No veterans to offer: the window is the umas alone.
+		expect(within(parents).queryByRole("tab")).not.toBeInTheDocument()
+		fireEvent.click(within(parents).getByRole("button", { name: /Oguri Cap/ }))
+
+		fireEvent.click(await within(bench).findByRole("button", { name: "Sparks of parent 1" }))
+		const sparkWindow = await screen.findByRole("dialog", { name: "Oguri Cap's sparks" })
+		fireEvent.click(within(await within(sparkWindow).findByRole("group", { name: "Stat" })).getByRole("button", { name: "Stamina" }))
+		fireEvent.click(within(within(sparkWindow).getByRole("group", { name: "Stamina stars" })).getByRole("button", { name: "3 stars" }))
+		fireEvent.click(within(sparkWindow).getByRole("button", { name: "Done" }))
+
+		const plans = readGuestTrialsLineups()?.plans ?? []
+		expect(plans).toHaveLength(1)
+		expect(plans[0]).toMatchObject({
+			race: "mile", uma: 2,
+			cards: [{ slot: 1, support_card: 901 }],
+			parents: [{ position: 1, uma: 1, trained_uma: null, sparks: [203] }],
+		})
+		// Nothing went to the server, and nothing an account owns was asked for.
+		expect(planPuts).toEqual([])
+		expect(asked().filter((path) => /planned-runners|lineups|trained-umas|roster|matches/.test(path))).toEqual([])
+
+		view.unmount()
+		show("/app/team-trials?race=mile")
+		const again = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		expect(within(again).getByRole("button", { name: "Card 1: Kitasan Black (Fire at My Heels)" })).toBeInTheDocument()
+		await waitFor(() => expect(parentCard(again, "Parent 1: Oguri Cap")).toHaveTextContent("Stamina★★★"))
+	})
+
+	it("gets no Umadump button, even in a browser that could watch a folder", async () => {
+		;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn()
+		try {
+			show()
+			await screen.findByRole("button", { name: "Sprint slot 1, empty" })
+			expect(screen.queryByRole("button", { name: /umadump|watch/i })).not.toBeInTheDocument()
+		} finally {
+			delete (window as unknown as Record<string, unknown>).showDirectoryPicker
+		}
+	})
+
+	it("keeps a plan's note on the device, and puts her in a slot from the bench", async () => {
+		const falcon = newPlan([], { key: "5d2e9c11-3a4b-4c5d-8e6f-7a8b9c0d1e2f", race: "mile", uma: 3, style: "front" })
+		writeGuestTrialsLineups({ current: emptyRaces(), goal: emptyRaces(), plans: [falcon], declined: [] })
+		const view = show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Smart Falcon, planned for Mile" })
+		fireEvent.change(within(bench).getByRole("textbox", { name: /Note/ }), { target: { value: "wants a wit deck" } })
+		await waitFor(() => expect(readGuestTrialsLineups()?.plans[0].note).toBe("wants a wit deck"))
+		// Trained is a veteran's: a guest's plan is never made active.
+		expect(screen.queryByRole("button", { name: /Make active/ })).not.toBeInTheDocument()
+
+		fireEvent.click(within(bench).getByRole("button", { name: /Put in a slot/ }))
+		fireEvent.click(within(within(screen.getByRole("dialog", { name: "Smart Falcon · Put in a slot" })).getAllByRole("listitem")[1]).getByRole("button"))
+		await waitFor(() => expect(readGuestTrialsLineups()?.goal.mile[1]).toMatchObject({ uma: 3, planned_runner: falcon.key }))
+		view.unmount()
+		show("/app/team-trials?race=mile")
+		const placed = await screen.findByRole("region", { name: "Mile · Slot 2" })
+		expect(within(placed).getByRole("textbox", { name: /Note/ })).toHaveValue("wants a wit deck")
+		expect(planPuts).toEqual([])
+		expect(puts).toEqual([])
+	})
+
+	it("turns a placed uma into a planned runner on her first target, on the device", async () => {
+		writeGuestTrialsLineups({ current: { ...emptyRaces(), mile: [newSlot(2, "end", null), null, null] }, goal: emptyRaces(), plans: [], declined: [] })
+		show("/app/team-trials?race=mile")
+		const column = await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })
+		fireEvent.change(within(column).getByLabelText("Target evaluation"), { target: { value: "19000" } })
+		await waitFor(() => expect(readGuestTrialsLineups()?.plans).toHaveLength(1))
+		const stored = readGuestTrialsLineups()!
+		expect(stored.plans[0]).toMatchObject({ race: "mile", uma: 2, style: "end", target_score: 19000 })
+		expect(stored.goal.mile[0]).toMatchObject({ uma: 2, target_score: null, planned_runner: stored.plans[0].key })
+		expect(planPuts).toEqual([])
+	})
+})
+
+describe("signing in with a lineup on this device", () => {
+	const onDevice = { ...emptyRaces(), dirt: [newSlot(3, "front", null), null, null] }
+
+	it("adds it to an account that has none, and takes it off the device", async () => {
+		writeGuestTrialsLineups({ current: onDevice, goal: emptyRaces(), plans: [], declined: [] })
+		show()
+		expect(await screen.findByRole("button", { name: "Dirt slot 1: Smart Falcon, Front" })).toBeInTheDocument()
+		expect(puts).toHaveLength(1)
+		expect(puts[0]).toMatchObject({ kind: "current" })
+		expect(puts[0].races.dirt[0]).toMatchObject({ uma: 3, style: "front", trained_uma: null })
+		expect(readGuestTrialsLineups()).toBeNull()
+	})
+
+	it("opens on the Goal when that is the lineup the device had, with her note along", async () => {
+		const key = "0b8f6a52-6f1c-4f5e-9d3a-2c4b5e6f7a81"
+		const falcon: TrialsPlannedRunner = { ...newPlan([], { key, race: "dirt", uma: 3, style: "front" }), note: "wants a wit deck" }
+		writeGuestTrialsLineups({ current: emptyRaces(), goal: { ...emptyRaces(), dirt: [planSlot(falcon), null, null] }, plans: [falcon], declined: [] })
+		show()
+		// Current is still empty: opening there would look like the lineup was lost.
+		expect(await screen.findByRole("button", { name: "Dirt slot 1: Smart Falcon, Front" })).toBeInTheDocument()
+		expect(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" })).toHaveAttribute("aria-pressed", "true")
+		expect(writes).toEqual([`plan ${key}`, "lineup goal"])
+		expect(planPuts[0].body.note).toBe("wants a wit deck")
+	})
+
+	it("says so when the server turns the lineup down, and keeps it on the device", async () => {
+		const key = "0b8f6a52-6f1c-4f5e-9d3a-2c4b5e6f7a81"
+		const falcon = newPlan([], { key, race: "dirt", uma: 3, style: "front" })
+		writeGuestTrialsLineups({ current: emptyRaces(), goal: { ...emptyRaces(), dirt: [planSlot(falcon), null, null] }, plans: [falcon], declined: [] })
+		planRefusal = "One of those umas isn't on the site any more."
+		show()
+		await screen.findByRole("button", { name: "Dirt slot 1, empty" })
+		expect(toast).toHaveBeenCalledWith("Your Goal lineup from this device wasn't added to your account.")
+		expect(readGuestTrialsLineups()?.goal.dirt[0]).toMatchObject({ uma: 3 })
+	})
+
+	it("sends her plans before the lineup that runs them, then the bench, and the board shows them", async () => {
+		const key = "0b8f6a52-6f1c-4f5e-9d3a-2c4b5e6f7a81"
+		const bench = "5d2e9c11-3a4b-4c5d-8e6f-7a8b9c0d1e2f"
+		const goldShip: TrialsPlannedRunner = {
+			...newPlan([], { key, race: "mile", uma: 2, style: "end", target_score: 19000 }),
+			cards: [{ slot: 1, support_card: 901 }],
+			parents: [{ position: 1, uma: 1, trained_uma: null, sparks: [203] }],
+		}
+		const falcon = newPlan([goldShip], { key: bench, race: "mile", uma: 3, style: "front" })
+		writeGuestTrialsLineups({ current: { ...emptyRaces(), mile: [planSlot(goldShip), null, null] }, goal: emptyRaces(), plans: [goldShip, falcon], declined: [] })
+		show("/app/team-trials?race=mile")
+		expect(await screen.findByRole("region", { name: "Smart Falcon, planned for Mile" })).toBeInTheDocument()
+		expect(writes).toEqual([`plan ${key}`, "lineup current", `plan ${bench}`])
+		expect(planPuts[0].body).toEqual({
+			race: "mile", uma: 2, style: "end", target_score: 19000,
+			cards: [{ slot: 1, support_card: 901 }],
+			parents: [{ position: 1, uma: 1, trained_uma: null, sparks: [203] }],
+		})
+		expect(puts[0].races.mile[0]).toMatchObject({ uma: 2, planned_runner: key })
+		const ace = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
+		expect(within(ace).getByRole("button", { name: "Card 1: Kitasan Black (Fire at My Heels)" })).toBeInTheDocument()
+		expect(readGuestTrialsLineups()).toBeNull()
+	})
+
+	it("never replaces the account's own lineup, and leaves the device's where it is", async () => {
+		writeGuestTrialsLineups({ current: onDevice, goal: emptyRaces(), plans: [], declined: [] })
+		saved = lineup({ long: [null, newSlot(2, "end", null), null] })
+		show()
+		expect(await screen.findByRole("button", { name: "Long slot 2: Gold Ship, End" })).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Dirt slot 1, empty" })).toBeInTheDocument()
+		expect(puts).toEqual([])
+		const kept = readGuestTrialsLineups()
+		expect(kept?.current.dirt[0]).toMatchObject({ uma: 3 })
+		// Offered once: the next load says nothing and sends nothing.
+		expect(kept?.declined).toEqual(["current"])
 	})
 })
 

@@ -48,6 +48,10 @@
 		<priority>0.7</priority>
 	</url>
 	<url>
+		<loc>https://umacaratcalculator.com/app/team-trials</loc>
+		<priority>0.7</priority>
+	</url>
+	<url>
 		<loc>https://umacaratcalculator.com/app/rankings</loc>
 		<priority>0.6</priority>
 	</url>

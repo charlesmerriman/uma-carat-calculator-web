@@ -41,6 +41,12 @@
  * teamTrialsLineup.ts `makeActive`). Her plan, held by no slot after that,
  * moves to the bench.
  *
+ * A GUEST (trialsGuest.ts) gets the runners, the bench ("Put in a slot"
+ * included), notes and the strip, and nothing that needs an account: every
+ * runner is a plan (a deck and parents as an account's, a parent never a
+ * veteran), with no figures, no skill lines, no "Ran it before", and no "Make
+ * active", which swaps a plan for a veteran.
+ *
  * MOVING AROUND. The strip at the top switches races in place (it replaces
  * the history entry, so the browser's Back still returns to the board in one
  * step). Its first button goes back to the board the way the browser would
@@ -131,6 +137,7 @@ import { PUT_IN_SLOT, PutInSlotWindow } from "./PutInSlotWindow"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
+import { useTrialsGuest } from "./trialsGuest"
 
 /** What the page knows of the account's stored matches: not read yet, failed, or in. */
 export type RaceMatches =
@@ -176,7 +183,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	byGameId: GameIdIndex
 	/** The stored matches the figures are over: already narrowed to the player's choice. */
 	matches: RaceMatches
-	/** The choice itself (WindowChoice), or null for an account with no stored match. */
+	/** The choice itself (WindowChoice), or null for an account with no stored match, and for a guest. */
 	windowChoice: ReactNode
 	/** The newest match's support bonus, read now or stored, for "With bonuses"; null before there is one. */
 	support: number | null
@@ -199,6 +206,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 	onBack: () => void
 }) {
 	const race = trialsRace(raceKey)
+	const guest = useTrialsGuest()
 	const pins = useTrialsPins()
 	const oshiIds = useOshiIds()
 	const column = races[race.key]
@@ -481,14 +489,17 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 				{full && <span className="g-names">Plans full ({PLANS_PER_RACE})</span>}
 			</div>
 
-			<RanBefore
-				race={race}
-				matches={matches}
-				past={past}
-				book={book}
-				pinned={pinned.map((runner) => runner.stats.key)}
-				onPutIn={(runner) => setPuttingIn({ from: "past", key: runner.stats.key })}
-			/>
+			{/* A guest has no stored matches, so nobody "ran it before". */}
+			{!guest && (
+				<RanBefore
+					race={race}
+					matches={matches}
+					past={past}
+					book={book}
+					pinned={pinned.map((runner) => runner.stats.key)}
+					onPutIn={(runner) => setPuttingIn({ from: "past", key: runner.stats.key })}
+				/>
+			)}
 
 			{activating && activeSlot && activeUma && (
 				<MakeActiveWindow
@@ -643,6 +654,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	onMakeActive: () => void
 	onAce: () => void
 }) {
+	const guest = useTrialsGuest()
 	const title = placeTitle(race, place.index)
 	const band = bandTitle(place.index)
 	const subject = slotSubject(slot, book)
@@ -654,7 +666,8 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 	const score = usesTarget ? subject.goalScore : subject.score
 	// The runners still to train are the ones a veteran can now stand in for (plan-3 item 8): the
 	// same two that count a target. Her outfit must be known: only its veterans are offered.
-	const canMakeActive = usesTarget && subject.uma !== undefined
+	// Not for a guest, who has no veterans.
+	const canMakeActive = !guest && usesTarget && subject.uma !== undefined
 	const apt = subject.apt
 	const veteran = subject.veteran
 
@@ -713,7 +726,8 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 			</div>
 			{/* What she is for: the Goal's three-way choice, and the target where one counts. Neither, and the row is empty. */}
 			<div className="g-lane__aim">
-				{goal && (
+				{/* A guest with nobody here on the Current lineup has nothing to choose between. */}
+				{goal && !(guest && currentSlot === null) && (
 					<GoalChoice
 						mode={goalMode(slot, currentSlot)}
 						hasCurrent={currentSlot !== null}

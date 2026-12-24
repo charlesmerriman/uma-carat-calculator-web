@@ -1,7 +1,7 @@
 /**
  * Which of the umadump watch's readers this account may use. Each keeps its
- * feature's own rule: Team Trials is early access (the check its page makes),
- * CM Runs and the Collection belong to any account.
+ * feature's own rule: Team Trials follows its page's gate (open to any account
+ * since the page opened), CM Runs and the Collection belong to any account.
  */
 
 import { useMemo } from "react"

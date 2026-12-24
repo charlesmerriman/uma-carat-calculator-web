@@ -6,6 +6,7 @@ import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { TrainedUma } from "../types/trainedUma"
 import type { Roster } from "../types/roster"
+import { RULES } from "./fixtures/teamTrialsFixture"
 import { fakeFolder } from "./fixtures/umadumpFolder"
 
 /**
@@ -36,7 +37,7 @@ vi.mock("../services/AuthContext", async () => ({
 	useAccount: () => ({ isLoggedIn: true, status: "ready", refresh: vi.fn(), account: { early_access: false, username: "runner" } }),
 }))
 vi.mock("../services/CalculatorContext", () => ({
-	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS, championsMeetingData: [], leagueOfHeroesData: [], umaBannerData: [], supportBannerData: [] }),
+	useCalculatorData: () => ({ userStatsData: null, teamTrialsRankData: [], calculationConstants: DEFAULT_CONSTANTS, championsMeetingData: [], leagueOfHeroesData: [], umaBannerData: [], supportBannerData: [] }),
 }))
 vi.mock("../hooks/usePvpCatalogue", () => ({
 	usePvpCatalogue: () => ({ status: "ready", catalogue: CATALOGUE, umasById: new Map(CATALOGUE.umas.map((each) => [each.id, each])), cardsById: new Map(), skillsById: new Map() }),
@@ -94,6 +95,8 @@ function serve() {
 			if (path === "/trained-umas") return json(veterans)
 			if (path.startsWith("/trained-umas/")) return json({ ...veterans.find((each) => path.endsWith(`/${each.id}`)), game_data: { viewer_id: known } })
 			if (path === "/roster") return json(roster)
+			if (path === "/team-trials/rules") return json(RULES)
+			if (path === "/team-trials/matches") return json({ matches: [] })
 			return json([])
 		}
 		const unzipped = new Response(init.body as ArrayBuffer).body?.pipeThrough(new DecompressionStream("gzip"))

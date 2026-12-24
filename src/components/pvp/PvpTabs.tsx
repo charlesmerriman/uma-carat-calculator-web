@@ -4,9 +4,9 @@
  * of its own), and once it has scrolled away its tabs show in the page's own
  * pinned band instead of a second bar.
  *
- * Nothing at all for a reader who can't open Team Trials (`useTeamTrialsOpen`):
- * their Events page has no header. The account is unknown in the build-time
- * render, so the header joins after load there.
+ * Everyone gets it, the build-time render included, since Team Trials opened
+ * (`useTeamTrialsOpen`). Were that gate closed again, a reader without early
+ * access would have no header, and the rest theirs once the account loads.
  */
 
 import { Flag, Swords, type LucideIcon } from "lucide-react"

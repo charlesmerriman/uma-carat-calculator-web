@@ -12,6 +12,7 @@
  * scroll padding keyed off `data-trials-band` lands a scrolled-to row below it.
  */
 
+import type { TrialsSaveMode } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
 import type { TrialsLineupKind } from "../../types/teamTrials"
 import { PVP_BAND, PVP_BAND_ROW, PVP_TABS_SLOT, setPvpTabsSlot } from "../pvp/pvpTabs"
@@ -37,7 +38,7 @@ function lineupButton(on: boolean): string {
 	}`
 }
 
-export function TrialsBar({ which, onWhich, className, runners, saveState, hasLineup = false }: {
+export function TrialsBar({ which, onWhich, className, runners, saveState, saveMode = "account", hasLineup = false }: {
 	/** The lineup on the board, and its toggle. Left out while the page loads. */
 	which?: TrialsLineupKind
 	onWhich?: (kind: TrialsLineupKind) => void
@@ -45,6 +46,8 @@ export function TrialsBar({ which, onWhich, className, runners, saveState, hasLi
 	className?: string | null
 	runners?: string
 	saveState?: PvpTeamsSaveState
+	/** Where the lineups are kept: a guest's chip reads "On this device". */
+	saveMode?: TrialsSaveMode
 	hasLineup?: boolean
 }) {
 	return (
@@ -82,8 +85,8 @@ export function TrialsBar({ which, onWhich, className, runners, saveState, hasLi
 							</span>
 						</span>
 					)}
-					{saveState && <SaveStatus mode="account" saveState={saveState} hasTeam={hasLineup} />}
-					{/* A <button>, never a <div>: this is a <p>. */}
+					{saveState && <SaveStatus mode={saveMode} saveState={saveState} hasTeam={hasLineup} />}
+					{/* A <button>, never a <div>: this is a <p>. Draws nothing for a guest (a watched match is stored on an account). */}
 					<UmadumpButton reader="teamTrials" />
 				</p>
 				<div ref={setPvpTabsSlot} data-screen-tabs-slot="" className={PVP_TABS_SLOT} />

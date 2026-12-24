@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 23, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 24, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -142,6 +142,14 @@ export const PrivacyPolicy: React.FC = () => {
 						your own device and is never sent to us. It stays there until you clear it,
 						your browser removes it, or you sign in, at which point it is added to your
 						account.
+					</p>
+					<p className={paragraph}>
+						If you use the Team Trials planner, we store your lineups, the umas you plan to
+						train with their decks, parents and targets, your weekly log and the notes you
+						write. They are kept on your account, and only you can see them. As a guest, your
+						lineups and planned umas stay in your browser and are never sent to us. When you
+						sign in they are added to your account, except a lineup your account already has
+						one of. That one stays in your browser until you clear it.
 					</p>
 					<p className={paragraph}>
 						If you log your Champions Meeting runs on the PvP page, we store the umas you ran
@@ -484,10 +492,11 @@ export const PrivacyPolicy: React.FC = () => {
 						The Site&apos;s own code sets <strong>no cookies</strong>. It uses your
 						browser&apos;s local storage for three things: a sign-in token, so you stay
 						signed in, your display preferences, such as the theme you picked, and your
-						plan while you use the Site as a guest. All three are needed to run the Site
-						as you asked for it, and none is sent anywhere else. You can remove a guest
-						plan with &quot;Clear plan and start over&quot; in the calculator&apos;s
-						settings, or by clearing the Site&apos;s data in your browser.
+						plan, PvP teams and Team Trials lineups while you use the Site as a guest. All
+						three are needed to run the Site as you asked for it, and none is sent anywhere
+						else. You can remove a guest plan with &quot;Clear plan and start over&quot; in
+						the calculator&apos;s settings, and everything by clearing the Site&apos;s data
+						in your browser.
 					</p>
 					<p className={paragraph}>
 						One cookie is set on every visit without asking, because the Site cannot work
