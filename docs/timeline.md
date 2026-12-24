@@ -213,7 +213,7 @@ otherwise only tied together by their "Ends in" pills.
   | Row | Running |
   |---|---|
   | A race | between its own start and end |
-  | A banner window | from its earliest start to its latest end, the dates its row prints, so a staggered release is one window |
+  | A banner window | from its earliest start to its latest end, the window its full card states, so a staggered release is one window |
   | A campaign | between the dates its row prints |
   | A scenario | never: it has no end |
   | A campaign and scenario pair | while the campaign is |

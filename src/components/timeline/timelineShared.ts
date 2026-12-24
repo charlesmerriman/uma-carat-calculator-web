@@ -835,7 +835,7 @@ function rowWindows(row: TimelineRow): { start: string; end: string | null }[] {
  *
  * A window with no end is never running: a scenario stays playable for good,
  * and would be "on now" for ever. A staggered release counts from its first
- * half's start to its last half's end, the dates its row prints.
+ * half's start to its last half's end, the window its full card states.
  */
 export function isRowRunning(row: TimelineRow, today: Date): boolean {
 	return rowWindows(row).some(({ start, end }) => {
