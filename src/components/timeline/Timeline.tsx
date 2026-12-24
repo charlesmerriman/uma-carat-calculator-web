@@ -40,6 +40,7 @@ import {
 	pageIndicatorClass,
 	paginationButtonClass,
 	rowMatchesFocus,
+	runningPlaces,
 	spliceMarkerRows,
 	timelineRowKey,
 	timelineRowStart,
@@ -803,6 +804,12 @@ export const Timeline = () => {
 				? timelineRows.slice(0, revealCount)
 				: timelineRows
 
+	// The compact view's "Running now" block, by position in visibleRows, so a page
+	// that starts inside it opens with the heading as it would with a month's.
+	// Not on the past list: a campaign still open is there because it has begun,
+	// and "running now" among past events would contradict the button above it.
+	const running = compact && !showPast ? runningPlaces(visibleRows, today) : []
+
 	const hasMoreToReveal =
 		viewMode === "infinite" &&
 		SUPPORTS_INTERSECTION_OBSERVER &&
@@ -1229,10 +1236,18 @@ export const Timeline = () => {
 					// A heading before the first row of each month, and before the
 					// first row on screen (a page, or a filtered list, starts by
 					// saying where it is). A row with no date gets none.
+					//
+					// None inside the "Running now" block, which has its own heading and
+					// would be cut up by them. The row after it always opens its month,
+					// or it would read as part of the block.
+					const runningPlace = running[rowIndex] ?? null
 					const month = formatMonthName(timelineRowStartDate(row))
 					const opensMonth =
+						runningPlace === null &&
 						month !== "" &&
-						(rowIndex === 0 || month !== formatMonthName(timelineRowStartDate(visibleRows[rowIndex - 1])))
+						(rowIndex === 0 ||
+							(running[rowIndex - 1] ?? null) !== null ||
+							month !== formatMonthName(timelineRowStartDate(visibleRows[rowIndex - 1])))
 
 					// THE REF AND THE RING ARE NO LONGER THE SAME QUESTION.
 					//
@@ -1332,7 +1347,9 @@ export const Timeline = () => {
 							key={rowKey}
 							// How measureAnchorRow finds this row again.
 							data-row-key={rowKey}
-							className="flex w-full flex-col items-center"
+							// Its place in the "Running now" block (timeline.css draws it).
+							data-place={runningPlace ?? undefined}
+							className={`flex w-full flex-col items-center${runningPlace ? " tl-running" : ""}`}
 							initial={{ opacity: 0, y: 14 }}
 							animate={{ opacity: 1, y: 0 }}
 							transition={{
@@ -1341,6 +1358,7 @@ export const Timeline = () => {
 								delay: (rowIndex % TIMELINE_STAGGER_BATCH) * 0.04,
 							}}
 						>
+							{runningPlace === "first" && <TimelineMonthHeading label="Running now" />}
 							{opensMonth && <TimelineMonthHeading label={month} />}
 							<RowCollapseContext value={compact ? () => setRowOpen(rowKey, false) : null}>
 								{card}
