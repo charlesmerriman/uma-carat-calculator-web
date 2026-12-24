@@ -55,8 +55,9 @@ export type TimelineRowFocus = TimelineFocus & { kind: Exclude<TimelineFocus["ki
  * and neither side needs a translation.
  *
  * "legend" names a limited-time Legend Race event by its id (a `StoryEvent`
- * row): the link on its card on the Legend Races page. The Timeline lands on
- * the event's own bars, beneath its banner card.
+ * row). The Timeline lands on the event's own bars, beneath its banner card.
+ * Nothing on the site builds one since the Legend Races page stopped listing
+ * the events (2026-12-24); it is still read, for links people already shared.
  */
 
 /** The query parameter carrying the target. */

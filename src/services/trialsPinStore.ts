@@ -4,9 +4,10 @@
  * device for now"; notes/team-trials-plan-2.md, PR 4). A pin puts a veteran
  * who ran the race before beside its active runners, to compare her figures.
  *
- * A pin is the game's own id for the veteran (`import_key`), the same key her
- * figures are stored under (utils/teamTrialsStats.ts), so a re-import that
- * brings her back as a new Collection row keeps the pin. Pins are kept per
+ * A pin is the key her figures are stored under (`runnerKey`,
+ * utils/trainedUmaKeys.ts), so a re-import that brings her back as a new
+ * Collection row keeps the pin. One kept before 2026-12-22 is her number alone;
+ * it still works, and goes when she is unpinned. Pins are kept per
  * race: pinning her on the Mile page says nothing about the Long page.
  *
  * No owner is stored with the pins: a key is one player's own veteran, so
@@ -23,7 +24,7 @@
 import { useSyncExternalStore } from "react"
 import type { TrialsRaceKey } from "../types/teamTrials"
 
-export type TrialsPins = Partial<Record<TrialsRaceKey, number[]>>
+export type TrialsPins = Partial<Record<TrialsRaceKey, Array<string | number>>>
 
 const KEY = "uma-team-trials-pins"
 const NONE: TrialsPins = {}
@@ -37,11 +38,11 @@ function read(): TrialsPins {
 	try {
 		const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}")
 		if (typeof parsed !== "object" || parsed === null) return NONE
-		// Only the five races and whole numbers: a hand-edited value never reaches the page.
+		// Only the five races and what a pin can be: a hand-edited value never reaches the page.
 		const pins: TrialsPins = {}
 		for (const race of RACES) {
 			const keys = (parsed as Record<string, unknown>)[race]
-			if (Array.isArray(keys)) pins[race] = keys.filter((key): key is number => Number.isInteger(key))
+			if (Array.isArray(keys)) pins[race] = keys.filter((key): key is string | number => Number.isInteger(key) || (typeof key === "string" && /^\d+:\d+$/.test(key)))
 		}
 		return pins
 	} catch {
@@ -74,11 +75,18 @@ export function useTrialsPins(): TrialsPins {
 	)
 }
 
-/** Pin or unpin one veteran (by her game id) on one race's page. A new pin goes last. */
-export function togglePin(race: TrialsRaceKey, importKey: number): void {
+/** A runner as a pin names her: RunnerStats. */
+interface Pinnable {
+	key: string
+	importKey: number
+}
+export const isPinOf = (pin: string | number, { key, importKey }: Pinnable): boolean => pin === key || pin === importKey
+
+/** Pin or unpin one veteran on one race's page. A new pin goes last. */
+export function togglePin(race: TrialsRaceKey, runner: Pinnable): void {
 	const pins = snapshot ?? read()
 	const now = pins[race] ?? []
-	write({ ...pins, [race]: now.includes(importKey) ? now.filter((key) => key !== importKey) : [...now, importKey] })
+	write({ ...pins, [race]: now.some((pin) => isPinOf(pin, runner)) ? now.filter((pin) => !isPinOf(pin, runner)) : [...now, runner.key] })
 }
 
 /** Tests only: forget every pin, the cached read and the stored one. */

@@ -107,6 +107,13 @@ export interface TrialsLineupsState {
 	saveState: PvpTeamsSaveState
 	/** The server's sentence for each plan it refused, by key, until she saves. */
 	refusals: ReadonlyMap<string, string>
+	/**
+	 * Whether the API keeps notes, as the plans IT has sent say (the cached
+	 * GET, which every plan save writes); null while it has sent none. Never
+	 * read from `plans`: a plan the page has just made carries no note until
+	 * one is typed, so it says nothing about the API (RacePage.tsx `notesOn`).
+	 */
+	plansKeepNotes: boolean | null
 	/** Replace one lineup and schedule its save. */
 	setLineup: (kind: TrialsLineupKind, races: TrialsRaces) => void
 	/** Apply one edit to the lineups and plans together, and schedule what changed. */
@@ -163,6 +170,13 @@ export function useTrialsLineups(mode: TrialsSaveMode): TrialsLineupsState {
 	// The page's own copy, from the first edit on. Until then the loaded one shows.
 	const [edited, setEdited] = useState<{ lineups: TrialsLineups; plans: readonly TrialsPlannedRunner[] } | null>(null)
 	const shown = edited ?? loaded
+	// From the server's plans, not the page's copy: the page's copy never takes
+	// a save's answer back, so a first plan made here would otherwise stay
+	// "no note field" until a reload.
+	const plansKeepNotes = useMemo(() => {
+		const stored = query.data?.planned_runners ?? NO_PLANS
+		return stored.length === 0 ? null : stored.some((plan) => plan.note !== undefined)
+	}, [query.data])
 	const [requestState, setRequestState] = useState<"idle" | "saving" | "saved" | "error">("idle")
 	// Refused plans (the header). A ref for the saver, which runs between renders, and state to draw.
 	const refused = useRef(new Map<string, string>())
@@ -241,6 +255,10 @@ export function useTrialsLineups(mode: TrialsSaveMode): TrialsLineupsState {
 				if (!plan) continue
 				try {
 					const saved = await saveTeamTrialsPlan(plan)
+					// An API older than notes ignores one, and answers without the field. The
+					// page offers the box before it can tell (a first plan, nothing else on
+					// record: RacePage.tsx `notesOn`), so say so rather than drop it quietly.
+					if (plan.note && saved.note === undefined) toast.error("Your note wasn't saved. Notes aren't available here yet.")
 					cache((old) => ({ ...old, planned_runners: [...(old.planned_runners ?? []).filter((each) => each.key !== key), saved] }))
 					setRefused(key, null)
 				} catch (error) {
@@ -382,6 +400,7 @@ export function useTrialsLineups(mode: TrialsSaveMode): TrialsLineupsState {
 		plans: shown.plans,
 		saveState: timerIsGoing ? "pending" : requestState,
 		refusals,
+		plansKeepNotes,
 		setLineup,
 		commit,
 		retry: () => void query.refetch(),

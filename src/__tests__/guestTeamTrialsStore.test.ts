@@ -132,7 +132,7 @@ describe("handing a guest's lineups to an account at sign-in", () => {
 			throw new Error("refused")
 		})
 		const result = await importGuestTrialsLineups(NOTHING, savers(save))
-		expect(result).toEqual({ lineups: NOTHING, message: null })
+		expect(result).toEqual({ lineups: NOTHING, message: "Your Current lineup from this device wasn't added to your account." })
 		expect(readGuestTrialsLineups()).toEqual(stored(device))
 	})
 })
@@ -152,6 +152,13 @@ describe("a guest's planned runners on the device", () => {
 		const current = lineup({ mile: [planSlot(goldShip), null, null] })
 		expect(writeGuestTrialsLineups(stored(current, emptyRaces(), [], [goldShip, falcon]))).toBe(true)
 		expect(readGuestTrialsLineups()).toEqual(stored(current, emptyRaces(), [], [goldShip, { ...falcon, parents: [] }]))
+	})
+
+	it("keeps a plan's note, cut to what the API takes", () => {
+		writeGuestTrialsLineups(stored(emptyRaces(), emptyRaces(), [], [{ ...goldShip, note: "wants a wit deck" }]))
+		expect(readGuestTrialsLineups()?.plans[0].note).toBe("wants a wit deck")
+		writeGuestTrialsLineups(stored(emptyRaces(), emptyRaces(), [], [{ ...goldShip, note: "a".repeat(1200) }]))
+		expect(readGuestTrialsLineups()?.plans[0].note).toHaveLength(1000)
 	})
 
 	it("keeps plans alone, with both lineups empty", () => {
@@ -257,7 +264,7 @@ describe("handing a guest's plans to an account at sign-in", () => {
 			throw new Error("refused")
 		})
 		const result = await importGuestTrialsLineups(NOTHING, { saveLineup, savePlan: vi.fn(async (plan: TrialsPlannedRunner) => plan) })
-		expect(result.message).toBeNull()
+		expect(result.message).toBe("Your Current lineup from this device wasn't added to your account.")
 		expect(result.lineups).not.toBe(NOTHING)
 		expect(result.lineups.planned_runners).toEqual([goldShip])
 		// The lineup and her plan stay, to be tried again.
@@ -272,7 +279,7 @@ describe("handing a guest's plans to an account at sign-in", () => {
 		})
 		const result = await importGuestTrialsLineups(NOTHING, { saveLineup, savePlan })
 		expect(saveLineup).not.toHaveBeenCalled()
-		expect(result).toEqual({ lineups: NOTHING, message: null })
+		expect(result).toEqual({ lineups: NOTHING, message: "Your Current lineup from this device wasn't added to your account." })
 		expect(readGuestTrialsLineups()).toEqual(stored(device, emptyRaces(), [], [goldShip]))
 	})
 

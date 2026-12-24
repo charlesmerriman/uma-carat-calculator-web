@@ -1,7 +1,7 @@
 /**
  * Each support card type's icon on its own, for the Encyclopedia's Type chips
- * (Daptrius, board "Encyclopedia Filter Changes", 2026-11-17: "Use the
- * existing type icons ... less reading").
+ * (team board "Encyclopedia Filter Changes", 2026-11-17: the existing type
+ * icons, so there is less to read).
  *
  * They are the icons in the card frame's corner (assets/card-overlays, which
  * FramedCard stacks over the art), cut out as squares: the same drawing with

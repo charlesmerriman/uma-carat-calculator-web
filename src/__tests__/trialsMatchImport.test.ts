@@ -24,10 +24,13 @@ const PLAYED = new Date(2026, 11, 11, 1, 35, 7).getTime()
 
 const before: TrialsRaces = { ...emptyRaces(), long: [newSlot(1, "pace", 1), null, null] }
 let puts: TrialsRaces[] = []
+/** The game account the Collection's veterans came from: the match's own side says 1 unless a test says otherwise. */
+let account = OWN[0].viewer_id
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
 beforeEach(() => {
 	puts = []
+	account = OWN[0].viewer_id
 	vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
 		const path = new URL(url, "http://test").pathname
 		if (path.endsWith("/team-trials/rules")) return json(RULES)
@@ -39,6 +42,8 @@ beforeEach(() => {
 			puts.push(races)
 			return json({ kind: "current", updated_at: "2026-12-14T00:00:00Z", races })
 		}
+		if (path.endsWith("/trained-umas")) return json(VETERANS)
+		if (path.endsWith("/trained-umas/1")) return json({ ...VETERANS[0], game_data: { viewer_id: account } })
 		return json({ error: "Not found" }, 404)
 	}))
 })
@@ -74,5 +79,12 @@ describe("a match file in the Collection's import", () => {
 		expect(result.ok).toBe(false)
 		expect(puts).toHaveLength(0)
 		expect(trialsMatchMemory("user_other").match).toBeNull()
+	})
+
+	it("changes nothing for a match of the player's other game account", async () => {
+		account = OWN[0].viewer_id + 1000
+		const result = await fillLineupFromMatch({ client: makeQueryClient(), owner: "user_two", file: { name: "TT.json", playedAt: PLAYED, json: fixture }, umas: UMAS, veterans: VETERANS })
+		expect(result).toMatchObject({ ok: false, otherAccount: true })
+		expect(puts).toHaveLength(0)
 	})
 })

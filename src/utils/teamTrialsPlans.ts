@@ -27,7 +27,7 @@ import type { CatalogueUma } from "../types/pvpTeam"
 import type {
 	TrialsPlace, TrialsPlannedCard, TrialsPlannedParent, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
 } from "../types/teamTrials"
-import { RACE_SIZE, slotAt } from "./teamTrialsLineup"
+import { RACE_SIZE, placeRunner, removeRunner, sameRaces, sameSlot, slotAt, type TrialsBook } from "./teamTrialsLineup"
 import { TRIALS_RACES } from "./teamTrialsRating"
 import type { GameIdIndex, Legacy, LegacyTotal, VeteranGame } from "./veteranGameData"
 
@@ -80,12 +80,17 @@ export function addPlan(plans: readonly TrialsPlannedRunner[], plan: TrialsPlann
 export function updatePlan(
 	plans: readonly TrialsPlannedRunner[],
 	key: string,
-	changes: Partial<Pick<TrialsPlannedRunner, "style" | "target_score">>
+	changes: Partial<Pick<TrialsPlannedRunner, "style" | "target_score" | "note">>
 ): TrialsPlannedRunner[] {
 	return plans.map((plan) => (plan.key === key ? { ...plan, ...changes } : plan))
 }
 
-/** Take a plan off the list (the saver DELETEs it). Only for a plan no slot holds: see `heldBy`. */
+/**
+ * Take a plan off the list (the saver DELETEs it). The server refuses while a
+ * saved slot holds her, so a plan a lineup still runs goes in one commit with
+ * that lineup emptied of her (teamTrialsLineup.ts `withoutPlan`): the saver
+ * sends the lineups before the delete.
+ */
 export function removePlan(plans: readonly TrialsPlannedRunner[], key: string): TrialsPlannedRunner[] {
 	return plans.filter((plan) => plan.key !== key)
 }
@@ -154,7 +159,7 @@ export function slotToPlan(
  *   - a plan of another uma is dropped (no edit makes one; a guard);
  *   - a plan in ANOTHER RACE (a trade on the board carried her across, the
  *     one-character rule in placeRunner) is COPIED into this race, same
- *     strategy, target, deck and parents, and the slot points at the copy.
+ *     strategy, target, deck, parents and note, and the slot points at the copy.
  *     The owner's call (2026-12-17): a deck is planned for a distance, and
  *     the other lineup's slot keeps the original. If this race's list is
  *     full the slot keeps her as a slot of its own, with the plan's target.
@@ -178,7 +183,7 @@ export function settlePlans(
 			else if (plan.race !== race.key) {
 				if (benchFull(outPlans, race.key)) next = { ...slot, planned_runner: null, target_score: plan.target_score }
 				else {
-					const copy = { ...newPlan(outPlans, { key: newKey(), race: race.key, uma: plan.uma, style: plan.style }), target_score: plan.target_score, cards: plan.cards, parents: plan.parents }
+					const copy = { ...newPlan(outPlans, { key: newKey(), race: race.key, uma: plan.uma, style: plan.style }), target_score: plan.target_score, cards: plan.cards, parents: plan.parents, note: plan.note }
 					outPlans = addPlan(outPlans, copy)
 					next = { ...slot, planned_runner: copy.key }
 				}
@@ -191,6 +196,82 @@ export function settlePlans(
 		}
 	}
 	return { races: outRaces, plans: outPlans }
+}
+
+// ── A runner put in a slot, and its Undo ─────────────────────────────────────
+
+/** What one `putInSlot` did, for its Undo (`takeBack`). */
+export interface SlotMove {
+	/** The lineup as SAVED before the press: an empty Goal stays empty here, though the page read it as the Current lineup. */
+	saved: TrialsRaces
+	/** The lineup the page showed before the press, and the one it made. */
+	before: TrialsRaces
+	after: TrialsRaces
+	/** Plans the press itself made (a runner's plan copied into the race a trade took her to). */
+	copies: readonly string[]
+}
+
+/**
+ * Put `slot` in `place`, the way every runner is placed (placeRunner): a bench
+ * plan's slot (planSlot), or a veteran's from "Ran it before" (newSlot), the
+ * same ones the picker's two tabs make. Whoever stood there leaves the
+ * lineup: a veteran is still in the Collection, and a plan is on the bench
+ * because no slot holds her now. The exception is placeRunner's usual one: if
+ * her character already ran elsewhere, whoever stood in `place` takes that
+ * place.
+ *
+ * A trade like that can carry another plan into another race, which copies her
+ * there (settlePlans). It is settled here, not left to the saver, so the Undo
+ * knows which plans the press made.
+ */
+export function putInSlot(
+	{ saved, races, plans }: { saved: TrialsRaces; races: TrialsRaces; plans: readonly TrialsPlannedRunner[] },
+	place: TrialsPlace,
+	slot: TrialsSlot,
+	book: TrialsBook,
+	newKey: () => string
+): { races: TrialsRaces; plans: readonly TrialsPlannedRunner[]; move: SlotMove } {
+	const next = settlePlans(placeRunner(races, place, slot, book), plans, newKey)
+	const had = new Set(plans.map((each) => each.key))
+	const copies = next.plans.flatMap((each) => (had.has(each.key) ? [] : [each.key]))
+	return { races: next.races, plans: next.plans, move: { saved, before: races, after: next.races, copies } }
+}
+
+/**
+ * Undo a `putInSlot`, from the lineup and plans as they are NOW.
+ *
+ * Nothing changed since: the lineup goes back to exactly what was saved. That
+ * includes a Goal that held nothing, which must be empty again and not a frozen
+ * copy of the Current lineup.
+ *
+ * Something else changed in the few seconds the Undo shows (her target, another
+ * race's runner): only the places the press changed go back, so that edit is
+ * kept. Each goes through placeRunner, so a character put somewhere else
+ * meanwhile still never runs twice.
+ *
+ * The copies the press made go with it, unless a slot of either lineup runs one.
+ */
+export function takeBack(
+	move: SlotMove,
+	{ races, other, plans }: { races: TrialsRaces; other: TrialsRaces; plans: readonly TrialsPlannedRunner[] },
+	book: TrialsBook
+): { races: TrialsRaces; plans: readonly TrialsPlannedRunner[] } {
+	let back = move.saved
+	if (!sameRaces(races, move.after)) {
+		back = races
+		for (const race of TRIALS_RACES) {
+			for (let index = 0; index < RACE_SIZE; index++) {
+				const place = { race: race.key, index }
+				const was = slotAt(move.before, place)
+				if (sameSlot(was, slotAt(move.after, place))) continue
+				back = was ? placeRunner(back, place, was, book) : removeRunner(back, place)
+			}
+		}
+	}
+	// A plan back in her slot follows her own strategy, which may have changed on the bench (the plan owns it).
+	for (const plan of plans) back = withPlanStyle(back, plan.key, plan.style)
+	const unused = move.copies.filter((key) => !heldBy(back, key) && !heldBy(other, key))
+	return { races: back, plans: unused.reduce<readonly TrialsPlannedRunner[]>(removePlan, plans) }
 }
 
 // ── A plan's deck and parents (PR 5.5) ───────────────────────────────────────
@@ -252,11 +333,24 @@ export function withParentSparks(plan: TrialsPlannedRunner, position: 1 | 2, spa
 /**
  * The same character, by the server's test (team_trials_plans._check_parents):
  * the same outfit, or two outfits of one character. An uma with no character
- * id is matched by herself alone. An uma can't be her own parent in any
- * outfit, so the parent pickers leave her character out.
+ * id is matched by herself alone.
  */
 export function sameCharacter(a: Pick<CatalogueUma, "id" | "character_id">, b: Pick<CatalogueUma, "id" | "character_id">): boolean {
 	return a.id === b.id || (a.character_id != null && a.character_id === b.character_id)
+}
+
+/**
+ * Can `uma` be a parent of `runner`, beside `other` (the other parent's
+ * outfit, if any)? Never the runner's own character, and never the other
+ * parent's (our game-data expert, 2026-12-17), in any outfit: the server refuses both
+ * (team_trials_plans._check_parents), so the parent pickers don't offer them.
+ */
+export function canBeParent(
+	uma: Pick<CatalogueUma, "id" | "character_id">,
+	runner: Pick<CatalogueUma, "id" | "character_id">,
+	other: Pick<CatalogueUma, "id" | "character_id"> | undefined
+): boolean {
+	return !sameCharacter(uma, runner) && !(other && sameCharacter(uma, other))
 }
 
 /**
@@ -271,8 +365,11 @@ export function sameCharacter(a: Pick<CatalogueUma, "id" | "character_id">, b: P
  *   - A parent is copied as a bare outfit. The game file doesn't say which of
  *     the player's veterans she was (its succession ids are 0 in every export
  *     checked, 2026-12-17), and guessing by outfit could link the wrong one.
- *   - A parent of her own character (no export has one) is left out, since
- *     the server would refuse the whole plan.
+ *     Her sparks and her parents' still count: while the Stronger slot holds
+ *     the plan, a parent left as copied is read from this same file
+ *     (teamTrialsLetters.lineageParent), so nothing is stored twice.
+ *   - A parent of her own character, or of the other parent's (no export has
+ *     either), is left out, since the server would refuse the whole plan.
  */
 export function planFromVeteran(
 	game: Pick<VeteranGame, "deck" | "parents"> | null,
@@ -288,12 +385,14 @@ export function planFromVeteran(
 		cards.push({ slot, support_card: card.id })
 	}
 	const parents: TrialsPlannedParent[] = []
+	let first: CatalogueUma | undefined
 	for (const parent of game.parents) {
 		// The game's positions are 10 and 20; a plan's are 1 and 2.
 		const position = parent.position === 10 ? 1 : parent.position === 20 ? 2 : null
 		const uma = parent.cardId === null ? undefined : byGameId.umas.get(parent.cardId)
-		if (position === null || !uma || sameCharacter(uma, runner)) continue
+		if (position === null || !uma || !canBeParent(uma, runner, first)) continue
 		parents.push({ position, uma: uma.id, trained_uma: null })
+		first = uma
 	}
 	return { cards: cards.sort((a, b) => a.slot - b.slot), parents: parents.sort((a, b) => a.position - b.position) }
 }

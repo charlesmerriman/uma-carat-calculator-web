@@ -7,8 +7,8 @@
  *
  *   1. IDS, NEVER OBJECTS. A slot stores the uma's catalogue id, a strategy,
  *      the target evaluation typed for her and the key of her plan; a plan
- *      its uma, race, strategy, target, deck (card ids) and parents (outfit
- *      ids and typed spark ids). Names and art come from the catalogue when
+ *      its uma, race, strategy, target, note, deck (card ids) and parents
+ *      (outfit ids and typed spark ids). Names and art come from the catalogue when
  *      the board is drawn.
  *   2. ONLY WHAT WAS LAID OUT WHILE SIGNED OUT. An account's lineups never
  *      land here; useTrialsLineups picks device or server once, at load.
@@ -41,8 +41,10 @@ import type {
 import { RACE_SIZE, TARGET_SCORE_MAX, emptyRaces, isEmpty } from "../utils/teamTrialsLineup"
 import { BORROW_SLOT, PLANS_PER_RACE } from "../utils/teamTrialsPlans"
 import { TRIALS_RACES, TRIALS_STYLES } from "../utils/teamTrialsRating"
+import { NOTE_MAX_LENGTH } from "../utils/trainedUmas"
 
 const STORAGE_KEY = "guestTeamTrials.v1"
+const BOARD_KEY = "guestTeamTrials.board"
 const KINDS: readonly TrialsLineupKind[] = ["current", "goal"]
 
 export interface GuestTrialsLineups {
@@ -145,6 +147,8 @@ function readPlan(raw: unknown): TrialsPlannedRunner | null {
 		updated_at: "",
 		cards: readCards(row.cards),
 		parents: readParents(row.parents, row.uma),
+		// Cut to the API's length, so a note can never be what refuses her at sign-in.
+		...(typeof row.note === "string" ? { note: row.note.slice(0, NOTE_MAX_LENGTH) } : {}),
 	}
 }
 
@@ -240,6 +244,7 @@ export function writeGuestTrialsLineups(lineups: GuestTrialsLineups): boolean {
 				updated_at: "",
 				cards: plan.cards.map((card) => ({ slot: card.slot, support_card: card.support_card })),
 				parents: plan.parents.map((parent) => ({ position: parent.position, uma: parent.uma, trained_uma: null, sparks: parent.sparks ?? [] })),
+				...(plan.note !== undefined ? { note: plan.note } : {}),
 			})),
 			// A declined lineup that has since been emptied has nothing left to decline.
 			declined: lineups.declined.filter((kind) => !isEmpty(lineups[kind])),
@@ -261,4 +266,27 @@ export function subscribeToGuestTrialsLineups(listener: () => void): () => void 
 	}
 	window.addEventListener("storage", handleStorage)
 	return () => window.removeEventListener("storage", handleStorage)
+}
+
+/**
+ * The lineup a guest's board opens on: the Goal, unless this guest last
+ * switched to Current. A guest's runners are all plans, and a plan counts only
+ * on the Goal, so Current would greet them with a Team Rank of 0.
+ */
+export function readGuestTrialsBoard(): TrialsLineupKind {
+	try {
+		return localStorage.getItem(BOARD_KEY) === "current" ? "current" : "goal"
+	} catch {
+		return "goal"
+	}
+}
+
+/** Keep the guest's own switch for their next visit. */
+export function rememberGuestTrialsBoard(kind: TrialsLineupKind): void {
+	try {
+		if (kind === "current") localStorage.setItem(BOARD_KEY, kind)
+		else localStorage.removeItem(BOARD_KEY)
+	} catch {
+		// Storage blocked: the switch holds until the page is left.
+	}
 }

@@ -37,6 +37,7 @@ import type {
 	BannerSupport,
 	BannerUma,
 	LocalPlannedBanner,
+	UserCampaignNote,
 	UserPlannedPurchase,
 	UserStats,
 	UserStepUpSelection
@@ -63,6 +64,8 @@ export interface GuestPlan {
 	banners: PlannedBannerPayload[]
 	purchases: PlannedPurchasePayload[]
 	stepUpSelections: StepUpSelectionPayload[]
+	/** One per campaign at most, never blank. */
+	campaignNotes: UserCampaignNote[]
 	/**
 	 * Set when the server REFUSED this plan at sign-in (a 4xx). Retrying the
 	 * same body would fail on every page load, and deleting the plan would lose
@@ -113,6 +116,10 @@ function readBanner(raw: unknown): PlannedBannerPayload | null {
 		...(isCount(row.pulls_already_made) && row.pulls_already_made > 0
 			? { pulls_already_made: row.pulls_already_made }
 			: {}),
+		// 0 is a real answer for these two ("none left", "buy none"), so unlike the
+		// line above they are kept at 0; only an absent value means "all".
+		...(isCount(row.free_pulls_left) ? { free_pulls_left: row.free_pulls_left } : {}),
+		...(isCount(row.daily_pulls_to_use) ? { daily_pulls_to_use: row.daily_pulls_to_use } : {}),
 		...(row.excluded_from_projection === true ? { excluded_from_projection: true } : {}),
 		banner_uma: row.banner_uma,
 		banner_support: row.banner_support,
@@ -144,6 +151,14 @@ function readSelection(raw: unknown): StepUpSelectionPayload | null {
 		slot: row.slot,
 		is_target: row.is_target === true
 	}
+}
+
+function readCampaignNote(raw: unknown): UserCampaignNote | null {
+	if (typeof raw !== "object" || raw === null) return null
+	const row = raw as Record<string, unknown>
+	if (!isCount(row.anniversary_event)) return null
+	if (typeof row.note !== "string" || row.note === "") return null
+	return { anniversary_event: row.anniversary_event, note: row.note }
 }
 
 /** Keep the rows that validate; one bad row costs that row, not the plan. */
@@ -207,6 +222,7 @@ export function readGuestPlan(): GuestPlan | null {
 			banners: readRows(envelope.banners, readBanner),
 			purchases: readRows(envelope.purchases, readPurchase),
 			stepUpSelections: readRows(envelope.stepUpSelections, readSelection),
+			campaignNotes: readRows(envelope.campaignNotes, readCampaignNote),
 			...(envelope.importBlocked === true ? { importBlocked: true as const } : {})
 		}
 	} catch {
@@ -229,7 +245,8 @@ export function writeGuestPlan(
 	stats: UserStats | null,
 	banners: PlannedBannerPayload[],
 	purchases: PlannedPurchasePayload[],
-	stepUpSelections: StepUpSelectionPayload[]
+	stepUpSelections: StepUpSelectionPayload[],
+	campaignNotes: UserCampaignNote[] = []
 ): boolean {
 	try {
 		const dirtyStats = statsAreDirty(stats) ? stats : null
@@ -237,7 +254,8 @@ export function writeGuestPlan(
 			!dirtyStats &&
 			banners.length === 0 &&
 			purchases.length === 0 &&
-			stepUpSelections.length === 0
+			stepUpSelections.length === 0 &&
+			campaignNotes.length === 0
 		) {
 			localStorage.removeItem(STORAGE_KEY)
 			return true
@@ -248,7 +266,8 @@ export function writeGuestPlan(
 			stats: dirtyStats,
 			banners: banners.map(({ id: _id, ...row }) => row),
 			purchases: purchases.map(({ id: _id, ...row }) => row),
-			stepUpSelections
+			stepUpSelections,
+			campaignNotes
 		}
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(plan))
 		return true
@@ -312,6 +331,7 @@ export interface GuestPlanState {
 	banners: LocalPlannedBanner[]
 	purchases: UserPlannedPurchase[]
 	stepUpSelections: UserStepUpSelection[]
+	campaignNotes: UserCampaignNote[]
 }
 
 /**
@@ -319,7 +339,7 @@ export interface GuestPlanState {
  * toBannerPayload / toPurchasePayload / toStepUpSelectionPayload.
  *
  * Everything is resolved against the catalogue passed in, and a row whose
- * banner, product or step-up has left it is DROPPED rather than kept as a
+ * banner, product, campaign or step-up has left it is DROPPED rather than kept as a
  * dangling id. That is not only tidiness: one id the server does not know
  * would 400 the whole sign-in import, taking every good row with it. A rank
  * that no longer exists reads as "no rank" for the same reason.
@@ -332,7 +352,7 @@ export function guestPlanToState(
 	catalogue: GuestPlanCatalogue
 ): GuestPlanState {
 	const stats: UserStats = { ...DEFAULT_GUEST_STATS, ...(plan?.stats ?? {}) }
-	if (!plan) return { stats, banners: [], purchases: [], stepUpSelections: [] }
+	if (!plan) return { stats, banners: [], purchases: [], stepUpSelections: [], campaignNotes: [] }
 
 	const knownRank = (id: number | null, ranks: { id: number }[]): number | null =>
 		id !== null && ranks.some((rank) => rank.id === id) ? id : null
@@ -373,6 +393,8 @@ export function guestPlanToState(
 			...(row.tickets_to_use != null ? { tickets_to_use: row.tickets_to_use } : {}),
 			...(row.paid_carat_use != null ? { paid_carat_use: row.paid_carat_use } : {}),
 			...(row.pulls_already_made ? { pulls_already_made: row.pulls_already_made } : {}),
+			...(row.free_pulls_left != null ? { free_pulls_left: row.free_pulls_left } : {}),
+			...(row.daily_pulls_to_use != null ? { daily_pulls_to_use: row.daily_pulls_to_use } : {}),
 			...(row.excluded_from_projection ? { excluded_from_projection: true } : {}),
 			...target
 		})
@@ -398,5 +420,12 @@ export function guestPlanToState(
 		(selection) => stepUpIds.has(selection.banner_step_up)
 	)
 
-	return { stats, banners, purchases, stepUpSelections }
+	// One note per campaign: two in a damaged entry would be refused at sign-in,
+	// and the whole plan with them. The later one wins.
+	const campaignIds = new Set((catalogue.anniversary_event_data ?? []).map((event) => event.id))
+	const campaignNotes = [
+		...new Map(plan.campaignNotes.map((row) => [row.anniversary_event, row])).values()
+	].filter((row) => campaignIds.has(row.anniversary_event))
+
+	return { stats, banners, purchases, stepUpSelections, campaignNotes }
 }

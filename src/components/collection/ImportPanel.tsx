@@ -21,115 +21,169 @@
  * no file is left alone. The panel says both before Save. No limit on how many
  * an account keeps.
  *
+ * FILLED FROM THE FOLDER (`fromFolder`): the umadump watch's "Review" opens the
+ * same preview on the watched folder's three files, where a veteran left unticked
+ * in the last import starts unticked. While the watch is on, Save remembers the
+ * ones left out, whichever way the files came: a save by itself must not bring
+ * them back (services/umadumpWatch/watchStore.ts, `noteImport`).
+ *
+ * ANOTHER GAME ACCOUNT'S FILES (notes/umadump-watch-plan.md, "A second game
+ * account"). The API refuses them (409); the panel then asks the watch's last two
+ * questions (OverwriteQuestions.tsx) and sends them again as an overwrite. All
+ * three files are needed for that, or half of the account before would stay.
+ * Files of two accounts are never sent, and a uma file that lacks an outfit the
+ * veterans were trained in is left out: it names no account.
+ *
+ * The three files are parsed, and the request packed, in a worker: the veteran
+ * file is megabytes (services/collectionWorker.ts).
+ *
  * A match file is not kept on the account. It sets the Team Trials Current
  * lineup (services/trialsMatchImport.ts), AFTER the veterans are saved so its
  * runners are found among them; with several picked, the newest one does.
  */
 
-import { useMemo, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { FileUp, Loader2 } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
 import { trainedUmaKeys, useImportVeterans } from "../../services/trainedUmaQueries"
 import { fillLineupFromMatch, type PickedMatchFile } from "../../services/trialsMatchImport"
-import { useImportRoster } from "../../services/rosterQueries"
+import { isDifferentAccount } from "../../services/importRefusal"
+import { rosterKeys, useImportRoster } from "../../services/rosterQueries"
 import { failureText } from "../../services/galleryQueries"
-import { readVeteranFile, toImportItem, type ImportedVeteran } from "../../utils/gameImport/umadumpVeterans"
-import {
-	detectExportFile,
-	readOwnedCards,
-	readOwnedUmas,
-	type OwnedCardItem,
-	type OwnedUmaItem,
-	type RosterFileResult,
-} from "../../utils/gameImport/umadumpRoster"
+import { NOT_READ, openCollectionWork, type CollectionWork } from "../../services/collectionWorker"
+import { COLLECTION_FILES, collectionFiles } from "../../services/replayFolder"
+import { tellTabs } from "../../services/umadumpWatch/tabs"
+import { noteImport, watchSnapshot } from "../../services/umadumpWatch/watchStore"
+import { umasFit } from "../../utils/gameImport/gameAccount"
+import { gameIdsOf } from "../../utils/gameImport/gameIds"
+import type { FileReport, PackedBody } from "../../utils/gameImport/collectionWork"
+import type { ExportKind } from "../../utils/gameImport/umadumpRoster"
+import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { isTeamTrialsMatch, matchFileTime } from "../../utils/gameImport/umadumpTeamTrials"
 import { matchPlayedText } from "../../utils/teamTrialsMatch"
 import { statLine } from "../../utils/trainedUmas"
 import type { TrainedUma } from "../../types/trainedUma"
-import { useTeamTrialsOpen } from "../pvp/pvpSwitchParts"
+import { useTeamTrialsOpen } from "../pvp/pvpTabs"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
+import { OverwriteQuestions } from "../umadump/OverwriteQuestions"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 
-/** Where umadump is published: a community tool the site does not make. */
-const UMADUMP_URL = "https://github.com/Werseter/umadump"
-
-interface ReadVeterans {
-	veterans: ImportedVeteran[]
-	unknownUmas: number
-	unknownSkills: number
-}
+type Report<Kind extends ExportKind> = Extract<FileReport, { kind: Kind }>
 
 /** What the chosen files held, by kind; a kind is absent until its file is chosen. */
 interface ReadFiles {
-	veterans?: ReadVeterans
-	umas?: RosterFileResult<OwnedUmaItem>
-	supportCards?: RosterFileResult<OwnedCardItem>
+	veterans?: Report<"veterans">
+	umas?: Report<"umas">
+	supportCards?: Report<"support_cards">
 	/** The newest Team Trials match among the files, when there is one. */
 	match?: PickedMatchFile
 	/** One sentence per file that was not one of the three. */
 	problems: string[]
+	/** The veteran file and the card file name two game accounts: nothing is sent. */
+	mixed: boolean
+	/** They came from the watched folder, not from a pick. */
+	review: boolean
 }
+
+/** Said when the API gave no reason of its own. */
+const UNSAVED = "The import wasn't saved."
+const HALF = "Only your veterans were overwritten."
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
-export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDone: () => void }) {
+export function ImportPanel({ index, fromFolder = false, onDone }: {
+	index: PvpCatalogueIndex
+	/** Open already filled from the folder the umadump watch keeps (its "Review"). */
+	fromFolder?: boolean
+	onDone: () => void
+}) {
 	const saveVeterans = useImportVeterans()
 	const saveRoster = useImportRoster()
-	const [read, setRead] = useState<ReadFiles>({ problems: [] })
+	const [read, setRead] = useState<ReadFiles>({ problems: [], mixed: false, review: false })
+	const [filling, setFilling] = useState(fromFolder)
 	const [ticked, setTicked] = useState<Set<number>>(new Set())
 	const [saving, setSaving] = useState(false)
 	const [matchError, setMatchError] = useState("")
+	/** The API said these are another game account's: asking whether to overwrite. */
+	const [asking, setAsking] = useState(false)
+	/** They said yes, for these files: a Save tried again overwrites too. "half": the veterans went through before something failed. */
+	const [overwrite, setOverwrite] = useState<false | "yes" | "half">(false)
 	const client = useQueryClient()
 	const { account } = useAccount()
-	// A match file is read only for an account the Team Trials planner is open to.
+	// A match file is read only for an account the Team Trials planner is open to (every one, since it opened).
 	const teamTrialsOpen = useTeamTrialsOpen()
 
-	// The game's ids to the site's, from the catalogue already loaded.
-	const lookups = useMemo(() => {
-		const byGameId = <T extends { id: number; game_id?: number | null }>(rows: T[]) =>
-			new Map(rows.filter((row) => row.game_id != null).map((row) => [row.game_id as number, row.id]))
-		return {
-			umas: byGameId(index.catalogue.umas),
-			cards: byGameId(index.catalogue.support_cards),
-			skills: byGameId(index.catalogue.skills),
-		}
-	}, [index])
-
-	const open = async (files: FileList | null) => {
-		if (!files || files.length === 0) return
-		const next: ReadFiles = { problems: [] }
-		for (const file of Array.from(files)) {
-			let json: unknown
-			try {
-				json = JSON.parse(await file.text())
-			} catch {
-				next.problems.push(`${file.name} isn't JSON.`)
-				continue
-			}
-			const kind = detectExportFile(json)
-			if (kind === "veterans") {
-				const result = readVeteranFile(json, lookups.umas, lookups.skills)
-				if (result.ok) next.veterans = result
-				else next.problems.push(`${file.name}: ${result.error}`)
-			} else if (kind === "umas") {
-				next.umas = readOwnedUmas(json as Array<Record<string, unknown>>, lookups.umas)
-			} else if (kind === "support_cards") {
-				next.supportCards = readOwnedCards(json as Array<Record<string, unknown>>, lookups.cards)
-			} else if (teamTrialsOpen && isTeamTrialsMatch(json)) {
-				// Several matches picked: the newest one is the team as it is now.
-				const playedAt = matchFileTime(file.name, file.lastModified)
-				if (!next.match || playedAt > next.match.playedAt) next.match = { name: file.name, playedAt, json }
-			} else {
-				next.problems.push(
-					`${file.name} isn't one of the files this reads. Pick trained_chara_data.json, card_data.json or support_card_data.json.`
-				)
-			}
-		}
-		setRead(next)
-		setTicked(new Set((next.veterans?.veterans ?? []).map((veteran) => veteran.import_key)))
+	// The files are read, and the import packed, off the page (services/collectionWorker.ts).
+	const workRef = useRef<CollectionWork | null>(null)
+	const startWork = (): CollectionWork => {
+		workRef.current?.close()
+		return (workRef.current = openCollectionWork())
 	}
+
+	const open = async (files: File[], review: boolean) => {
+		if (files.length === 0) return
+		// A new worker each time: what an earlier pick held is not saved with this one.
+		const work = startWork()
+		const next: ReadFiles = { problems: [], mixed: false, review }
+		try {
+			await work.know(gameIdsOf(index.catalogue))
+			for (const file of files) {
+				const report = await work.read(file, review ? COLLECTION_FILES[file.name as keyof typeof COLLECTION_FILES] : undefined)
+				if (report.kind === "veterans") next.veterans = report
+				else if (report.kind === "umas") next.umas = report
+				else if (report.kind === "support_cards") next.supportCards = report
+				else if (!report.whole) next.problems.push(`${file.name} isn't JSON.`)
+				else if (report.error) next.problems.push(`${file.name}: ${report.error}`)
+				else if (!(await readMatch(file, next))) {
+					next.problems.push(
+						`${file.name} isn't one of the files this reads. Pick trained_chara_data.json, card_data.json or support_card_data.json.`
+					)
+				}
+			}
+			next.mixed = new Set([...(next.veterans?.accounts ?? []), ...(next.supportCards?.accounts ?? [])]).size > 1
+			if (next.mixed) next.problems.push("These files are from two different accounts.")
+			else if (!umasFit(next.veterans, next.umas)) {
+				delete next.umas
+				next.problems.push("card_data.json doesn't match your veterans, so it's left out.")
+			}
+		} catch {
+			next.problems.push(NOT_READ)
+		}
+		// Others were picked while these were read, or the panel closed.
+		if (workRef.current !== work) return
+		const unticked = new Set(review ? watchSnapshot().collection.unticked : [])
+		setRead(next)
+		setOverwrite(false)
+		setTicked(new Set((next.veterans?.veterans ?? []).map((veteran) => veteran.import_key).filter((key) => !unticked.has(key))))
+	}
+
+	/** Whether the file is a Team Trials match, kept when it is the newest of those picked: the team as it is now. */
+	const readMatch = async (file: File, next: ReadFiles): Promise<boolean> => {
+		if (!teamTrialsOpen) return false
+		const json: unknown = JSON.parse(await file.text())
+		if (!isTeamTrialsMatch(json)) return false
+		const playedAt = matchFileTime(file.name, file.lastModified)
+		if (!next.match || playedAt > next.match.playedAt) next.match = { name: file.name, playedAt, json }
+		return true
+	}
+
+	// The watch's Review: filled from its folder as the panel opens.
+	const fill = useEffectEvent(async (files: File[]) => {
+		await open(files, true)
+		setFilling(false)
+	})
+	useEffect(() => {
+		let left = false
+		const { folder } = watchSnapshot()
+		if (fromFolder) void (folder ? collectionFiles(folder) : Promise.resolve([])).then((files) => (left ? undefined : fill(files)))
+		return () => {
+			left = true
+			workRef.current?.close()
+			workRef.current = null
+		}
+	}, [fromFolder])
 
 	const toggle = (key: number) =>
 		setTicked((current) => {
@@ -142,17 +196,23 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 	const hasSomething = Boolean(read.veterans || read.umas || read.supportCards || read.match)
 
 	/** Veterans first, then the roster; each says how it went in one toast. */
-	const submit = async () => {
+	const submit = async (replace: boolean) => {
 		setSaving(true)
 		setMatchError("")
+		saveVeterans.reset()
+		saveRoster.reset()
 		const lines: string[] = []
 		try {
 			// The Collection after this import: what a match file's runners are looked up in.
 			let collection = client.getQueryData<TrainedUma[]>(trainedUmaKeys.all) ?? []
-			if (read.veterans) {
-				const items = read.veterans.veterans.filter((veteran) => ticked.has(veteran.import_key)).map(toImportItem)
-				const outcome = await saveVeterans.mutateAsync(items)
+			const work = workRef.current
+			if (read.veterans && work) {
+				const unticked = read.veterans.veterans.map((veteran) => veteran.import_key).filter((key) => !ticked.has(key))
+				const outcome = await saveVeterans.mutateAsync((await work.packVeterans(unticked, replace)) as PackedBody)
 				collection = outcome.veterans
+				if (replace) setOverwrite("half")
+				noteImport({ ticked, unticked, saved: read.review ? { veterans: read.veterans.key } : undefined, replaced: replace })
+				tellTabs({ kind: "saved", keys: [trainedUmaKeys.all] })
 				const parts = [
 					outcome.created && `${outcome.created} added`,
 					outcome.updated && `${outcome.updated} updated`,
@@ -161,12 +221,11 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 				].filter(Boolean)
 				lines.push(`Veterans: ${parts.length ? parts.join(", ") : "no change"}.`)
 			}
-			if (read.umas || read.supportCards) {
+			if ((read.umas || read.supportCards) && work) {
 				// Only the lists with a file: a list left out is not replaced.
-				const outcome = await saveRoster.mutateAsync({
-					...(read.umas ? { umas: read.umas.items } : {}),
-					...(read.supportCards ? { support_cards: read.supportCards.items } : {}),
-				})
+				const outcome = await saveRoster.mutateAsync((await work.packRoster({ replace, only: [...(read.umas ? ["umas" as const] : []), ...(read.supportCards ? ["support_cards" as const] : [])] })) as PackedBody)
+				if (read.review) noteImport({ saved: { umas: read.umas?.key, support_cards: read.supportCards?.key } })
+				tellTabs({ kind: "saved", keys: [rosterKeys.all] })
 				for (const [label, counts] of [
 					["Umas", outcome.umas],
 					["Support cards", outcome.support_cards],
@@ -188,6 +247,13 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 			toast.success("Imported from the game.", { description: lines.join(" ") })
 			onDone()
 		} catch (failure) {
+			if (isDifferentAccount(failure)) {
+				saveVeterans.reset()
+				saveRoster.reset()
+				if (read.veterans && read.umas && read.supportCards) setAsking(true)
+				else setMatchError("These files are from a different account. To overwrite your Collection, choose all three.")
+				return
+			}
 			// A veteran or roster mutation's error is shown below the preview. The lineup's has no mutation to hold it.
 			setMatchError(failureText(failure, "Your Team Trials lineup wasn't saved."))
 		} finally {
@@ -196,7 +262,9 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 	}
 
 	const error = saveVeterans.error ?? saveRoster.error
-	const maxed = read.supportCards?.items.filter((item) => item.limit_break >= 4).length ?? 0
+	const reason = failureText(error, UNSAVED)
+	// "half" already says what wasn't saved: only the API's own reason is added.
+	const failure = overwrite !== "half" ? reason : reason === UNSAVED ? HALF : `${HALF} ${reason}`
 
 	return (
 		<section className="card-panel flex flex-col gap-3 p-4" aria-label="Import from the game">
@@ -229,10 +297,17 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 					type="file"
 					multiple
 					accept=".json,application/json"
+					disabled={saving}
 					className="sr-only"
-					onChange={(change) => void open(change.target.files)}
+					onChange={(change) => void open(Array.from(change.target.files ?? []), false)}
 				/>
 			</label>
+
+			{filling && (
+				<p role="status" aria-label="Loading">
+					<Loader2 className="h-4 w-4 animate-spin text-gray-400" aria-hidden="true" />
+				</p>
+			)}
 
 			{read.problems.map((problem) => (
 				<p key={problem} className="text-sm text-highlight" role="alert">
@@ -266,7 +341,7 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 											{veteran.borrowed && <span className="ml-1.5 text-[10px] uppercase tracking-wide text-gray-500">Borrowed</span>}
 										</span>
 										<span className="text-xs text-gray-400">{statLine(veteran)}</span>
-										<span className="w-16 text-right text-xs text-gray-500">{plural(veteran.skills.length, "skill", "skills")}</span>
+										<span className="w-16 text-right text-xs text-gray-500">{plural(veteran.skillCount, "skill", "skills")}</span>
 									</label>
 								</li>
 							)
@@ -283,13 +358,13 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 				<section className="flex flex-col gap-1 text-sm text-gray-300" aria-label="Umas and cards in the files">
 					{read.umas && (
 						<p>
-							{plural(read.umas.items.length, "uma", "umas")} you own.
+							{plural(read.umas.count, "uma", "umas")} you own.
 							{read.umas.unknown > 0 && ` ${plural(read.umas.unknown, "is", "are")} not on the site yet, left out.`}
 						</p>
 					)}
 					{read.supportCards && (
 						<p>
-							{plural(read.supportCards.items.length, "support card", "support cards")} you own, {maxed} at MLB.
+							{plural(read.supportCards.count, "support card", "support cards")} you own, {read.supportCards.maxed} at MLB.
 							{read.supportCards.unknown > 0 && ` ${plural(read.supportCards.unknown, "is", "are")} not on the site yet, left out.`}
 						</p>
 					)}
@@ -312,7 +387,7 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 
 			{error ? (
 				<p className="text-sm text-highlight" role="alert">
-					{failureText(error, "The import wasn't saved.")}
+					{failure}
 				</p>
 			) : (
 				matchError && (
@@ -325,11 +400,21 @@ export function ImportPanel({ index, onDone }: { index: PvpCatalogueIndex; onDon
 				<button type="button" className={ACTION_BUTTON} onClick={onDone}>
 					Cancel
 				</button>
-				<button type="button" className={PRIMARY_BUTTON} disabled={!hasSomething || saving} onClick={() => void submit()}>
+				<button type="button" className={PRIMARY_BUTTON} disabled={!hasSomething || read.mixed || saving} onClick={() => void submit(overwrite !== false)}>
 					{saving && <Loader2 className="h-4 w-4 animate-spin" />}
 					Save
 				</button>
 			</div>
+			{asking && (
+				<OverwriteQuestions
+					onBack={() => setAsking(false)}
+					onOverwrite={() => {
+						setAsking(false)
+						setOverwrite("yes")
+						void submit(true)
+					}}
+				/>
+			)}
 		</section>
 	)
 }

@@ -141,6 +141,7 @@ describe("the course map's layers", () => {
 		vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
 			new Response(JSON.stringify(String(input).includes("/skill-zones") ? ZONES : { shape: null })))
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		fireEvent.click(screen.getByRole("button", { name: "Both" }))
 		act(() => setCourseFocus({ skillId: 88, name: "Final Push", image: "/skills/push.png" }))
 		const legend = within(await screen.findByRole("list", { name: "Lit skills" }))
@@ -174,6 +175,14 @@ describe("the course map's layers", () => {
 		fireEvent.mouseMove(window, { clientY: 100 })
 		act(() => setCourseFocus(null))
 		await waitFor(() => expect(screen.queryByRole("list", { name: "Layer legend" })).toBeNull())
+		expect(scrollBy).not.toHaveBeenCalled()
+		// Nor for one in the open Layers menu, which can hang below the block's
+		// bottom: a scroll would pull the menu out from under the pointer.
+		measured = 0
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
+		fireEvent.mouseMove(screen.getByRole("group", { name: "Map view" }), { clientY: 800 })
+		act(() => setCourseFocus({ skillId: 88, name: "Final Push" }))
+		await screen.findByRole("list", { name: "Layer legend" })
 		expect(scrollBy).not.toHaveBeenCalled()
 	})
 
@@ -368,13 +377,19 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		act(() => setStickyMap(true))
 		onPage(80)
 		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		// In its own Layers menu, as on the map's row.
+		expect(within(bar).queryByRole("group", { name: "Stuck map view" })).toBeNull()
+		fireEvent.click(within(bar).getByRole("button", { name: "Layers" }))
 		const views = within(bar).getByRole("group", { name: "Stuck map view" })
 		// The strip until the reader picks another.
 		expect(within(views).getByRole("button", { name: "Strip" })).toHaveAttribute("aria-pressed", "true")
 		expect(within(bar).getByText("Phase")).toBeInTheDocument()
+		expect(within(bar).queryByRole("group", { name: "Track colors" })).toBeNull()
 
 		fireEvent.click(within(views).getByRole("button", { name: "Track" }))
-		await waitFor(() => expect(within(bar).queryByText("Phase")).toBeNull())
+		// The strip's rows go. "Phase" is now the menu's: the track's colors, on offer with a track to color.
+		const colours = within(bar).getByRole("group", { name: "Track colors" })
+		await waitFor(() => expect(within(bar).getAllByText("Phase")).toEqual([within(colours).getByRole("button", { name: "Phase" })]))
 		// The track, capped at the bar's height: no taller than 240px.
 		// The track's box: its drawing's parent (the direction arrow is always drawn).
 		const trackBox = () => bar.querySelector('polygon[data-course="direction"]')?.closest("svg")?.parentElement ?? null
@@ -387,10 +402,12 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		expect(width()).toBeLessThanOrEqual(900)
 
 		fireEvent.click(within(views).getByRole("button", { name: "Both" }))
-		expect(within(bar).getByText("Phase")).toBeInTheDocument()
+		expect(within(bar).getAllByText("Phase")).toHaveLength(2)
 		// Beside the strip, the smaller one.
 		expect(width()).toBeLessThanOrEqual(480)
 		// The map in place is still on its own Strip.
+		const inRow = screen.getAllByRole("button", { name: "Layers" }).find((button) => !bar.contains(button))!
+		fireEvent.click(inRow)
 		const inPlace = screen.getByRole("group", { name: "Map view" })
 		expect(within(inPlace).getByRole("button", { name: "Strip" })).toHaveAttribute("aria-pressed", "true")
 	})
@@ -408,6 +425,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		const names = await within(bar).findByRole("list", { name: "Lit skills" })
 		expect(within(names).getByText("Final Push")).toBeInTheDocument()
 		// The strip names its own spans: no chips over it.
+		fireEvent.click(within(bar).getByRole("button", { name: "Layers" }))
 		fireEvent.click(within(within(bar).getByRole("group", { name: "Stuck map view" })).getByRole("button", { name: "Strip" }))
 		await waitFor(() => expect(within(bar).queryByRole("list", { name: "Lit skills" })).toBeNull())
 	})

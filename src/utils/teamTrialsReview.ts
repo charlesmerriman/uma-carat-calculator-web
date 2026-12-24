@@ -2,7 +2,8 @@
  * Train next's "From your last match": one read match as a list of the
  * player's runners, lowest scorer first, each with the base points she did
  * NOT take and why (notes/team-trials-plan.md, "What a match file adds to
- * Train next").
+ * Train next"). The cards lead with, and are ordered by, each runner's match
+ * average where the account has stored matches for her (`reviewCards`).
  *
  * Only what the file states. Per runner: her points in three piles (placing,
  * skills, start and position); her unique, if it did not fire; the gold and
@@ -27,6 +28,8 @@ import type { AheadOfHer, MatchRunner, TrialsMatch } from "./gameImport/umadumpT
 import { veteranOf, type MatchBook } from "./teamTrialsMatch"
 import { skillPoints } from "./teamTrialsOffer"
 import { styleLabel, trialsRace, type TrialsRace } from "./teamTrialsRating"
+import { statsKey, type RunnerStats } from "./teamTrialsStats"
+import { runnerKey } from "./trainedUmaKeys"
 
 // The score table's condition types (types/teamTrials.ts `TrialsScoreLine`).
 const LINE_SKILL = 8
@@ -153,6 +156,59 @@ export function matchReview(match: TrialsMatch, book: ReviewBook): ReviewRow[] {
 	return match.races
 		.flatMap((race) => race.runners.map((runner, index) => reviewRunner(runner, trialsRace(race.key), index, race.replay, book)))
 		.sort((a, b) => a.runner.total - b.runner.total)
+}
+
+/** One card of the review: a row of the match, and the figure the card leads with. */
+export interface ReviewCard {
+	row: ReviewRow
+	/**
+	 * Her figures in this race over the account's stored matches
+	 * (teamTrialsStats.ts `runnerStats`), when they are over AVERAGE_FROM
+	 * matches or more; else null, and the card reads this match alone.
+	 */
+	stats: RunnerStats | null
+	/** What the card shows first and is ordered by: her average, else her points in this match. */
+	points: number
+}
+
+/** The fewest stored matches whose average a card leads with. One match is that match, so it reads as one. */
+export const AVERAGE_FROM = 2
+
+/**
+ * The review's cards, ordered by each runner's MATCH AVERAGE in her race, the
+ * lowest first (the team, 2026-12-19: judge a runner by her averages, never by
+ * one match). "Lowest scorers first" then means lowest on average: a runner
+ * who had one bad match among good ones is no longer put at the top.
+ *
+ * The averages are the board's (`runnerStats`, by the game's id for her
+ * veteran and the race, never by slot), so a card and her slot on the board
+ * read the same figure. A runner with fewer than AVERAGE_FROM stored matches
+ * there, or none the file named a veteran for, leads with this match's points
+ * and is ordered by them. `stats` null (not loaded, or the read failed) is
+ * the review as it was: every card on this match.
+ *
+ * What the card says under its figure (the piles, the lines she missed) is
+ * this match's: the stored matches keep her total, not her score lines.
+ *
+ * Worked example, three runners of a match, their points in it and their
+ * averages over the stored matches:
+ *
+ *   A  40,000 in this match, 58,000 over 9 matches  ->  58,000
+ *   B  52,000 in this match, 51,000 over 9 matches  ->  51,000
+ *   C  47,000 in this match, 1 stored match          ->  47,000
+ *
+ * Lowest first: C, B, A. On this match alone A would have led.
+ * Equal figures keep the match's own order (lowest scorer first).
+ */
+export function reviewCards(rows: ReviewRow[], stats: ReadonlyMap<string, RunnerStats> | null): ReviewCard[] {
+	const cards = rows.map((row) => {
+		const { trainedCharaId, card } = row.runner
+		const found = trainedCharaId != null ? stats?.get(statsKey(runnerKey(trainedCharaId, card), row.race.key)) : undefined
+		const averaged = found && found.matches >= AVERAGE_FROM ? found : null
+		return { row, stats: averaged, points: averaged ? averaged.average : row.runner.total }
+	})
+	// Array.sort is stable, so a tie keeps the match's lowest-first order.
+	return cards.sort((a, b) => a.points - b.points)
 }
 
 /**

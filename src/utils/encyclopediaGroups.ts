@@ -55,8 +55,8 @@ export interface ListGroup<T> extends GroupKey {
 /**
  * The fewest tiles a list needs before it gets headings. Below it the list is
  * one plain grid: five SSR cards filtered by type drew five letter headings
- * over one card each (Daptrius, board 1575664986355933294, 2026-11-26; the
- * owner took his 50 to 100 the next day, from 2026-11-25's "never turn them
+ * over one card each (team board 1575664986355933294, 2026-11-26; the
+ * owner took the suggested 50 to 100 the next day, from 2026-11-25's "never turn them
  * off"). 50 is the low end: a long filtered list still gets its headings and
  * its jump index. One floor for every sort, so the rule reads the same on
  * each.
@@ -174,6 +174,15 @@ export function releaseKey(date: ReleaseDates | undefined): GroupKey {
 		index: jpOnly ? "JP" : String(quarter.year),
 		mark: !jpOnly && date?.predicted ? "estimated" : undefined,
 	}
+}
+
+/**
+ * The year an entry comes out on Global ("2027"), by the reading its heading
+ * uses, so the Released filter and the headings never disagree. Null for one
+ * with no Global date.
+ */
+export function releaseYear(date: ReleaseDates | undefined): string | null {
+	return date?.global == null ? null : releaseKey(date).index
 }
 
 /**

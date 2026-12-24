@@ -14,6 +14,7 @@ import { CARD_TYPE_LABELS } from "./cardTypes"
 import { formatDate, parseApiDate } from "./dateFormat"
 import { nameMatches } from "./searchText"
 import { compareNames } from "./nameOrder"
+import { matchesPick } from "./listFilters"
 import { nicknamesOf, type CharacterNicknameMap } from "./characterNicknames"
 
 export const PAGE_CONTAINER = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-6xl flex-col gap-4 sm:w-[calc(100%-2rem)]"
@@ -123,8 +124,9 @@ export function limitBreakWords(limitBreak: number): string {
 
 /**
  * Where and Collection are SETTINGS every list shares, not one list's filters
- * (Daptrius, board "Encyclopedia Filter Changes", 2026-11-17: "set once or
- * twice per session"). Set on one list, they hold on the others. They sit
+ * (team board "Encyclopedia Filter Changes", 2026-11-17: a player sets them
+ * once or twice a visit). Set on one list, they hold on the others, so their
+ * controls are in the screen's header (encyclopedia/SharedFilters.tsx). They sit
  * outside each list's scope ("cards:..."), so a list's Reset leaves them.
  */
 export const SHARED_WHERE_KEY = "shared:where"
@@ -154,7 +156,7 @@ export const HIDE_OPTIONS: { value: HideFilter; label: string }[] = [
 	{ value: "sr", label: "Hide R and SR" },
 ]
 
-/** The cards a reader keeps (Daptrius's list, item 3): R and SR cards teach
+/** The cards a reader keeps (the team's list, item 3): R and SR cards teach
  * many golds nobody would deck them for. A card with no rarity stays. */
 export function keepCard(card: { rarity?: number | null }, hide: HideFilter): boolean {
 	if (hide === "r") return card.rarity !== 1
@@ -183,7 +185,8 @@ export const WHERE_OPTIONS: { value: WhereFilter; label: string }[] = [
 /**
  * The shared Where as an uma or card list reads it. Only skills know
  * "Coming to global"; an outfit or card announced for global isn't on it
- * yet, so that pick reads as JP only here (and its chip shows pressed).
+ * yet, so that pick reads as JP only here (and its chip shows pressed). The
+ * stored pick stays, so the Skills list still has it on the way back.
  */
 export function listWhere(where: SharedWhere): WhereFilter {
 	return where === "announced" ? "jp" : where
@@ -198,7 +201,7 @@ function whereMatches(where: WhereFilter, onGlobal: boolean | undefined): boolea
 
 /**
  * Does an entry match the search box? A query of digits only is an id
- * (Daptrius, board "Add Searchable Aliases", 2026-11-17): it matches the start
+ * (team board "Add Searchable Aliases", 2026-11-17): it matches the start
  * of any of `ids`, so "1068" finds every outfit and card of that character and
  * "30" every card id starting 30. Anything else matches the name text, or one
  * of `aliases` (her nicknames, never shown: utils/characterNicknames.ts).
@@ -212,11 +215,6 @@ export function searchMatches(
 	const trimmed = query.trim()
 	if (/^\d+$/.test(trimmed)) return ids.some((id) => id != null && String(id).startsWith(trimmed))
 	return nameMatches(query, text, ...aliases)
-}
-
-/** A multi-pick filter: nothing picked passes everything, else any pick does. */
-function picked<T>(picks: readonly T[], value: T): boolean {
-	return picks.length === 0 || picks.includes(value)
 }
 
 /** The list's count line: "1 uma", "112 umas". */
@@ -250,7 +248,7 @@ export function filterUmas(
 		.filter((uma) => searchMatches(query, `${uma.name} ${uma.title ?? ""}`, [uma.game_id, uma.character_id], nicknamesOf(uma.character_id, nicknames)))
 		.filter((uma) => whereMatches(where, uma.on_global))
 		// A blank rarity counts as ★3, the rule Uma.is_three_star follows.
-		.filter((uma) => picked(stars, String(uma.rarity ?? 3) as StarFilter))
+		.filter((uma) => matchesPick(stars, String(uma.rarity ?? 3) as StarFilter))
 		.sort((a, b) => compareNames(a.name, b.name))
 }
 
@@ -286,13 +284,13 @@ export function filterCards(
 	return cards
 		.filter((card) => card.game_id != null && !card.placeholder)
 		.filter((card) => searchMatches(query, `${card.name} ${card.title}`, [card.game_id, card.character_id], nicknamesOf(card.character_id, nicknames)))
-		.filter((card) => picked(types, card.card_type ?? ""))
-		.filter((card) => picked(rarities, String(card.rarity) as RarityFilter))
+		.filter((card) => matchesPick(types, card.card_type ?? ""))
+		.filter((card) => matchesPick(rarities, String(card.rarity) as RarityFilter))
 		.filter((card) => whereMatches(where, card.on_global))
 		.sort((a, b) => compareNames(a.name, b.name) || (b.rarity ?? 0) - (a.rarity ?? 0))
 }
 
-// ── Sorting the lists (Daptrius, board "Encyclopedia Filter Sorts", 2026-11-13) ──
+// ── Sorting the lists (team board "Encyclopedia Filter Sorts", 2026-11-13) ──
 //
 // One sort is picked from a menu and a button turns it round (board "Make Sort
 // into a Dropdown with reversable directions", 2026-11-17). Each sort has the
@@ -320,7 +318,7 @@ export function sortsHighFirst(order: string, reversed: boolean): boolean {
 /** The reverse button's words: the direction the list runs in now. */
 export function directionWords(order: string, reversed: boolean): string {
 	const high = sortsHighFirst(order, reversed)
-	if (order === "name") return reversed ? "Z to A" : "A to Z"
+	if (order === "name" || order === "recommended") return reversed ? "Z to A" : "A to Z"
 	if (order === "release") return high ? "Newest first" : "Oldest first"
 	if (order.startsWith("apt_")) return high ? "Best first" : "Worst first"
 	return high ? "Highest first" : "Lowest first"
@@ -370,10 +368,12 @@ export function releaseDates<
 
 /**
  * The card list's dates: the banners' first, else the game's own date
- * (`released_at`), which is how a welfare SSR, an SR or an R gets one (Daptrius,
+ * (`released_at`), which is how a welfare SSR, an SR or an R gets one (team
  * board "Update Support Banners", 2026-11-17: they sorted as undated). The
  * same reading as the Collection's sort (cardRelease.collectionCardRelease).
- * Selectors and the PvP picker never read this: they stay banners only.
+ * It sorts and filters by year, and nothing else: what a selector may take
+ * (utils/selectorTickets.ts) and what a team may hold (utils/cardRelease.ts)
+ * never read it.
  */
 export function withGameDates(
 	dates: Map<number, ReleaseDates>,
@@ -393,13 +393,14 @@ export function withGameDates(
 /**
  * The uma list's dates: the banners' first, else the start of the first event
  * that gives the outfit (a main story chapter's reward uma is on no banner).
- * Daptrius, 2026-11-20: sorted by date, Special Week (Commander) and Rhein
+ * A tester, 2026-11-20: sorted by date, Special Week (Commander) and Rhein
  * Kraft (Alt Version) showed none. The event's date may be the site's estimate,
- * badged the same way as a banner's. Selectors never read this.
+ * badged the same way as a banner's. For sorting and the year filter only, like
+ * withGameDates above.
  *
  * The card list reads it too, with `listOf` picking `event.cards`: an event's
  * free SSR is dated by its event before the game's own date fills the rest
- * (Daptrius, 2026-12-05). The default reads the umas, as the uma list does.
+ * (a tester, 2026-12-05). The default reads the umas, as the uma list does.
  */
 export function withEventDates<E extends Pick<StoryEvent, "start_date" | "is_predicted" | "umas">>(
 	dates: Map<number, ReleaseDates>,
@@ -475,7 +476,7 @@ export function sortByValue<T extends { name: string }>(items: T[], valueOf: (it
 
 /**
  * What a tile says under its name while the list is sorted by id or date
- * (Daptrius, board "Show what is being Sorted by on each card", 2026-11-17),
+ * (team board "Show what is being Sorted by on each card", 2026-11-17),
  * as the effect sort already shows the effect: "ID 30265", the Global date
  * ("Est. 2029/7/1" when it is the site's estimate from the JP schedule, which
  * the card page badges "Estimated"), or "JP 2024/3/1" for one with no Global
@@ -499,7 +500,7 @@ export type AptitudeGroupId = "surface" | "distance" | "style"
  * row, each with its own lowest grade, and an outfit must pass every pick
  * (board "Allow Encyclopedia Filtering to select multiple items", 2026-11-17:
  * "Turf A and Dirt C"); 1..8 = G..S, as the API sends them. `short` is the
- * chip's word on a narrow screen (Daptrius: "Med.", "Dist.").
+ * chip's word on a narrow screen (the team's: "Med.", "Dist.").
  */
 export const APTITUDE_GROUPS: {
 	id: AptitudeGroupId
@@ -541,7 +542,13 @@ export function aptitudeMatches(apt: Record<AptitudeKey, number | null>, key: Ap
 	return (apt[key] ?? 0) >= Number(min)
 }
 
-/** The Umas list's sorts: the shared three, then one per aptitude column, best first (Daptrius, 2026-11-17). */
+/** "Mile A": what a tile says while its list is sorted by that aptitude. Null for one not imported. */
+export function aptitudeFact(apt: Record<AptitudeKey, number | null>, key: AptitudeKey): string | null {
+	const grade = apt[key]
+	return grade != null ? `${aptitudeLabel(key)} ${gradeLetter(grade)}` : null
+}
+
+/** The Umas list's sorts: the shared three, then one per aptitude column, best first (the team, 2026-11-17). */
 export type UmaSortOrder = SortOrder | `apt_${AptitudeKey}`
 
 export const UMA_SORT_OPTIONS: { value: UmaSortOrder; label: string; group?: string }[] = [
@@ -587,7 +594,7 @@ export interface EffectReading {
  * unique effect included once it is unlocked at that limit break's cap.
  * A unique Friendship Bonus or Specialty Priority multiplies with the card's
  * own: (100 + own) x (1 + unique / 100) - 100, so own 35 and unique 40 give
- * 89, not 75 (Daptrius, 2026-11-13). Every other unique value adds. Null when
+ * 89, not 75 (our game-data expert, 2026-11-13). Every other unique value adds. Null when
  * the card has neither the effect nor a unique value for it.
  */
 export function effectReading(row: CardEffectsRow, type: number, limitBreak: number): EffectReading | null {

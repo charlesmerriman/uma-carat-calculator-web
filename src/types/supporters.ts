@@ -8,6 +8,8 @@
  * `is_active` and `patron_since` are never sent.
  */
 
+import type { PortraitLayers } from "./portraitLayers"
+
 export interface PatreonTier {
 	id: number
 	name: string
@@ -21,6 +23,17 @@ export interface PatreonSupporter {
 	/** Null when the supporter has no tier assigned. */
 	tier_name: string | null
 	tier_order: number | null
+	/**
+	 * The supporter's picture: their first favorite uma with art (the borderless
+	 * `portrait`, and its layered art beside it). Set only for a named supporter
+	 * whose tier carries the `supporter_list_picture` benefit (Champion Class)
+	 * and who has a favorite with art; null on every other row. The server
+	 * decides, so the client draws a picture wherever one is sent and never
+	 * looks at the tier to do it. An API older than api #440 omits both, which
+	 * reads as no picture.
+	 */
+	portrait: string | null
+	portrait_layers: PortraitLayers | null
 }
 
 export interface SupportersResponse {

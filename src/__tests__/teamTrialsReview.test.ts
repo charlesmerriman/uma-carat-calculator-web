@@ -3,9 +3,12 @@ import fixture from "./fixtures/teamTrialsMatch.json"
 import rarities from "./fixtures/teamTrialsMatchSkills.json"
 import { RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { CatalogueSkill } from "../types/pvpTeam"
+import type { TrainedUma } from "../types/trainedUma"
 import { readTeamTrialsMatch, type TrialsMatch } from "../utils/gameImport/umadumpTeamTrials"
 import { basePoints, knownRunners, lastMatchLine, lineupFromMatch, makeMatchBook, matchForAce, matchPost, ordinal } from "../utils/teamTrialsMatch"
-import { matchReview, topScorer, type ReviewBook, type ReviewRow } from "../utils/teamTrialsReview"
+import { AVERAGE_FROM, matchReview, reviewCards, topScorer, type ReviewBook, type ReviewRow } from "../utils/teamTrialsReview"
+import { runnerStats } from "../utils/teamTrialsStats"
+import type { StoredMatch } from "../types/teamTrials"
 
 /**
  * The match review and the match's other uses, on the owner's match of
@@ -174,13 +177,102 @@ describe("what else a match becomes", () => {
 		})
 	})
 
-	it("says what a veteran did in it, for the compare window", async () => {
+	it("takes the current veteran where one kept for a logged run has her number, and none in another outfit", async () => {
 		const match = await read()
-		expect(lastMatchLine(match, VETERANS[3])).toBe("3rd, 40,778 points")
-		expect(lastMatchLine(match, makeVeteran(99, 1, { import_key: 99 }))).toBe("Did not run")
+		const { import_key, uma } = VETERANS[0]
+		const kept = (id: number) => makeVeteran(id, 9, { import_key, missing_from_import: true })
+		const linked = (veterans: TrainedUma[]) => lineupFromMatch(match, makeMatchBook(UMAS, veterans)).races.medium[0]?.trained_uma
+		// Kept ones on either side of her in the list: the order never decides.
+		expect(linked([kept(800), makeVeteran(801, uma, { import_key }), kept(802)])).toBe(801)
+		expect(linked([kept(800)])).toBeNull()
+	})
+
+	it("says what a veteran did in it, for the compare window", async () => {
+		const umasById = new Map(UMAS.map((uma) => [uma.id, uma]))
+		const match = await read()
+		expect(lastMatchLine(match, VETERANS[3], umasById)).toBe("3rd, 40,778 points")
+		expect(lastMatchLine(match, makeVeteran(99, 1, { import_key: 99 }), umasById)).toBe("Did not run")
+		// Another game account's uma of the same number: she never ran it.
+		expect(lastMatchLine(match, makeVeteran(98, 1, { import_key: VETERANS[3].import_key }), umasById)).toBe("Did not run")
 	})
 
 	it("counts places the way people say them", () => {
 		expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd"])
+	})
+})
+
+/**
+ * The review's cards lead with each runner's match average over the stored
+ * matches (`reviewCards`, on the board's `runnerStats`), and are ordered by it.
+ */
+describe("the review's match averages", () => {
+	/** A match as GET /team-trials/matches gives it back, with her points in it changed where `scores` says (by the game's veteran id). */
+	function stored(match: TrialsMatch, id: number, scores: Record<number, number> = {}): StoredMatch {
+		const post = matchPost(match, "Class 6", false)
+		return {
+			...post, id, week_start: "2026-12-07",
+			played_at: new Date(Date.parse(post.played_at) - id * 3_600_000).toISOString(),
+			runners: post.runners.map((runner) => ({
+				...runner, style: runner.style ?? "", uma: null, trained_uma: null,
+				score: runner.import_key != null && runner.import_key in scores ? scores[runner.import_key] : runner.score,
+			})),
+		}
+	}
+
+	it("reads this match alone with no stored matches (not loaded, or the read failed)", async () => {
+		const rows = matchReview(await read(), book())
+		const cards = reviewCards(rows, null)
+		expect(cards.map((card) => card.row)).toEqual(rows)
+		expect(cards.every((card) => card.stats === null && card.points === card.row.runner.total)).toBe(true)
+	})
+
+	it("reads this match alone over one stored match: one match is that match", async () => {
+		const match = await read()
+		const rows = matchReview(match, book())
+		const cards = reviewCards(rows, runnerStats([stored(match, 1)]))
+		expect(AVERAGE_FROM).toBe(2)
+		expect(cards.map((card) => card.row)).toEqual(rows)
+		expect(cards.every((card) => card.stats === null && card.points === card.row.runner.total)).toBe(true)
+	})
+
+	it("leads with her average over several matches, and orders by it", async () => {
+		const match = await read()
+		const rows = matchReview(match, book())
+		// This match's lowest scorer (40,778 on Dirt) scored 70,000 in two other matches.
+		const lowest = rows[0]
+		const key = lowest.runner.trainedCharaId as number
+		const others = rows.filter((row) => row !== lowest)
+		const cards = reviewCards(rows, runnerStats([stored(match, 1), stored(match, 2, { [key]: 70000 }), stored(match, 3, { [key]: 70000 })]))
+
+		const hers = cards.find((card) => card.row === lowest)!
+		// (40,778 + 70,000 + 70,000) / 3 = 60,259.3, rounded as the board rounds.
+		expect(hers.points).toBe(60259)
+		expect(hers.stats).toMatchObject({ matches: 3, average: 60259 })
+		// One bad match no longer puts her first: everyone under 60,259 on average comes before her.
+		expect(cards[0].row).not.toBe(lowest)
+		expect(cards.indexOf(hers)).toBe(others.filter((row) => row.runner.total < 60259).length)
+		// The others ran the same three matches at the same points: their average is this match's points.
+		for (const card of cards.filter((each) => each !== hers)) {
+			expect(card.points).toBe(card.row.runner.total)
+			expect(card.stats?.matches).toBe(3)
+		}
+		expect(cards.map((card) => card.points)).toEqual([...cards.map((card) => card.points)].sort((a, b) => a - b))
+	})
+
+	it("reads this match for a runner with no average of her own, beside ones who have", async () => {
+		const match = await read()
+		const rows = matchReview(match, book())
+		const lowest = rows[0]
+		const key = lowest.runner.trainedCharaId as number
+		// Two older matches that hold everyone but her.
+		const without = (id: number): StoredMatch => {
+			const each = stored(match, id)
+			return { ...each, runners: each.runners.filter((runner) => runner.import_key !== key) }
+		}
+		const cards = reviewCards(rows, runnerStats([stored(match, 1), without(2), without(3)]))
+		const hers = cards.find((card) => card.row === lowest)!
+		expect(hers.stats).toBeNull()
+		expect(hers.points).toBe(40778)
+		expect(cards[0]).toBe(hers)
 	})
 })

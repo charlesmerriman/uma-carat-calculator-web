@@ -45,7 +45,7 @@ function keepMarkWithName(name: string): string {
 	return name.replace(/ (?=[○◎×☆♡]$)/u, "\u00a0")
 }
 
-function NotePieces({ pieces }: { pieces: NotePiece[] }) {
+function NotePieces({ pieces, umaNames = false }: { pieces: NotePiece[]; umaNames?: boolean }) {
 	return (
 		<>
 			{pieces.map((piece, index) =>
@@ -54,10 +54,10 @@ function NotePieces({ pieces }: { pieces: NotePiece[] }) {
 				) : piece.kind === "skill" ? (
 					<SkillMention key={index} name={piece.name} scenarioLink={piece.scenarioLink} />
 				) : piece.kind === "uma" ? (
-					<UmaMention key={index} name={piece.name} />
+					<UmaMention key={index} name={piece.name} named={umaNames} />
 				) : (
 					<mark key={index} className="bg-transparent font-semibold text-highlight">
-						<NotePieces pieces={piece.pieces} />
+						<NotePieces pieces={piece.pieces} umaNames={umaNames} />
 					</mark>
 				)
 			)}
@@ -71,11 +71,32 @@ function NotePieces({ pieces }: { pieces: NotePiece[] }) {
  * Henry asked, and smaller in an 11px deck note), opening her card like every
  * uma tile. Her name is its accessible name and its title. A name the guide's
  * map does not hold renders as plain text.
+ *
+ * `named` (the guide's changelog) writes the name after a smaller face, no
+ * taller than a skill's pill leaves its line: a list of changes has to say who
+ * at a glance. The name is then the text a screen reader reads, so the face is
+ * decoration, and the whole of it opens her card.
  */
-export function UmaMention({ name }: { name: string }) {
+export function UmaMention({ name, named = false }: { name: string; named?: boolean }) {
 	const uma = useUmaMentions()[name.toLowerCase()]
 	const oshiIds = useOshiIds()
 	if (!uma) return <>{name}</>
+	if (named) {
+		// The face stays on the line of the name's first word; the rest may wrap.
+		const [first] = name.split(" ", 1)
+		return (
+			<span className="font-medium text-gray-100" {...hoverCardProps("uma", uma.id, { tap: true })}>
+				<span className="whitespace-nowrap">
+					{/* In a box of its own: the frame's stylesheet makes it a block. */}
+					<span className="mr-1 inline-block w-[1.35em] align-middle">
+						<FramedUma src={uma.portrait} layers={uma.portrait_layers} alt="" oshi={oshiIds.has(uma.id)} />
+					</span>
+					{first}
+				</span>
+				{name.slice(first.length)}
+			</span>
+		)
+	}
 	return (
 		<span className="inline-block align-middle" role="img" aria-label={uma.name} {...hoverCardProps("uma", uma.id, { tap: true })}>
 			<FramedUma src={uma.portrait} layers={uma.portrait_layers} alt="" title={uma.name} oshi={oshiIds.has(uma.id)} className="w-[2.4em]" />
@@ -83,12 +104,12 @@ export function UmaMention({ name }: { name: string }) {
 	)
 }
 
-/** A one-line note: `==words==` in red, `[[Skill name]]` as a skill, `((Uma))` as her picture, line breaks kept. */
-export function InlineNote({ text, className = "" }: { text: string; className?: string }) {
+/** A one-line note: `==words==` in red, `[[Skill name]]` as a skill, `((Uma))` as her picture (with her name beside it under `umaNames`), line breaks kept. */
+export function InlineNote({ text, className = "", umaNames = false }: { text: string; className?: string; umaNames?: boolean }) {
 	if (!text) return null
 	return (
 		<span className={`whitespace-pre-wrap ${className}`}>
-			<NotePieces pieces={splitNoteText(text)} />
+			<NotePieces pieces={splitNoteText(text)} umaNames={umaNames} />
 		</span>
 	)
 }
@@ -162,7 +183,7 @@ function MentionedSkills({ text, skip }: { text: string; skip?: number }) {
  *
  * `scenarioLink`: the guide wrote "& Scenario Link" after it (the parser
  * decides, utils/remarkHighlight.ts), so it gets a red ring to stand out
- * (Daptrius, 2026-10-17). A ring, not a border colour: a gold skill's
+ * (the team, 2026-10-17). A ring, not a border colour: a gold skill's
  * .skill-gold border would win over a border utility.
  *
  * A unique's inherited copy, written [[Name (inherited)]], takes the violet
@@ -479,8 +500,8 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 			interactive={page !== null}
 			// No hover popup when a click opens her card: the card has the
 			// note and the unique's verdict on top, and opening it lights the
-			// course map too (Daptrius, 2026-11-19: "On tap just works better
-			// for the map"). Focus still opens the small one for the keyboard.
+			// course map too (a tester, 2026-11-19: a tap works better with
+			// the map). Focus still opens the small one for the keyboard.
 			hover={!known}
 		>
 			{tier ? (
@@ -972,7 +993,7 @@ export function MiniNoteSlot({ note, borrow = false }: { note: string; borrow?: 
 
 /**
  * The borrowed card's marker: a grey tab behind the card, peeking out above
- * its top edge, like the game's "Friend" tag (Daptrius,
+ * its top edge, like the game's "Friend" tag (the team,
  * 2026-10-16). The card's own bottom edge stays free for the limit-break
  * diamonds.
  *
@@ -1015,6 +1036,13 @@ function skillSurface(skill: { is_evolved: boolean }, fallback: string): string 
 	return skill.is_evolved ? "skill-evolved" : fallback
 }
 
+/** Whether the skill sits on one of the game's own fills, the gold or the pink.
+ *  They bring their own dark text on every theme, so the grey text classes step
+ *  aside there (light grey on the pink couldn't be read, 2026-12-24). */
+function hasOwnInk(skill: Pick<PvpSkillRef, "rarity" | "is_evolved">): boolean {
+	return skill.is_evolved || skill.rarity === GOLD_SKILL_RARITY
+}
+
 function skillSurfaceClass(skill: Pick<PvpSkillRef, "rarity" | "is_inherited">): string {
 	if (skill.rarity === GOLD_SKILL_RARITY) return "skill-gold"
 	if (skill.rarity >= 3 || skill.is_inherited) return "border-step-up-border/70 bg-gray-800"
@@ -1035,7 +1063,7 @@ function skillSurfaceClass(skill: Pick<PvpSkillRef, "rarity" | "is_inherited">):
  */
 export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSkillRef; sub?: string; size?: "regular" | "small" }) {
 	const preview = useSkillsPreview()
-	const gold = skill.rarity === GOLD_SKILL_RARITY
+	const ownInk = hasOwnInk(skill)
 	const small = size === "small"
 	const pinMark = usePinMark(skill.id)
 	return (
@@ -1061,10 +1089,10 @@ export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSki
 			    while a short name in a narrow cell lost its owner (2026-10-24).
 			    The caption stays in the hover detail and for a screen reader. */}
 			<span className="flex min-w-0 flex-1 flex-col flex-wrap content-start justify-center self-stretch overflow-hidden">
-				<span className={`line-clamp-2 w-full hyphens-auto break-words ${gold ? "font-medium" : "text-gray-100"}`} lang={nameLang(skill.name)}>
+				<span className={`line-clamp-2 w-full hyphens-auto break-words ${ownInk ? "font-medium" : "text-gray-100"}`} lang={nameLang(skill.name)}>
 					{keepMarkWithName(skill.name)}
 				</span>
-				{sub && <span className={`w-full truncate text-[11px] ${gold ? "opacity-80" : "text-gray-400"}`}>{sub}</span>}
+				{sub && <span className={`w-full truncate text-[11px] ${ownInk ? "opacity-80" : "text-gray-400"}`}>{sub}</span>}
 			</span>
 			{preview && skill.availability === "jp" && <JpOnlyTag className="shrink-0 text-[10px]" />}
 		</div>
@@ -1116,9 +1144,7 @@ export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string })
 			<CourseVerdict skillId={skill.id} />
 		</>
 	)
-	// On the gold the text is the gradient's own dark brown (.skill-gold), so
-	// the grey text classes step aside and the note dims with opacity instead.
-	const gold = skill.rarity === GOLD_SKILL_RARITY
+	const ownInk = hasOwnInk(skill)
 	const canPin = useCourseMapOnPage()
 	const pinMark = usePinMark(skill.id)
 	return (
@@ -1143,15 +1169,15 @@ export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string })
 				) : (
 					<span className="h-6 w-6 shrink-0 rounded-full bg-gray-700" aria-hidden="true" />
 				)}
-				<span className={`truncate text-sm ${gold ? "font-medium" : "text-gray-100"}`}>
+				<span className={`truncate text-sm ${ownInk ? "font-medium" : "text-gray-100"}`}>
 					<span lang={nameLang(skill.name)}>{keepMarkWithName(skill.name)}</span>
-					{skill.unique_of && <span className="text-gray-400"> ({skill.unique_of})</span>}
+					{skill.unique_of && <span className={ownInk ? "opacity-80" : "text-gray-400"}> ({skill.unique_of})</span>}
 				</span>
 				{/* No ◎ badge for "has a gold version": the game prints ○/◎ in the
 				    name itself, so a badge in the same glyph read as a version that
 				    doesn't exist. The hover detail lists the other versions. */}
 				{preview && skill.availability === "jp" && <JpOnlyTag className="shrink-0 text-[10px]" />}
-				{note && <InlineNote text={note} className={`hidden truncate text-xs sm:inline ${gold ? "opacity-80" : "text-gray-400"}`} />}
+				{note && <InlineNote text={note} className={`hidden truncate text-xs sm:inline ${ownInk ? "opacity-80" : "text-gray-400"}`} />}
 			</div>
 		</WithDetail>
 	)

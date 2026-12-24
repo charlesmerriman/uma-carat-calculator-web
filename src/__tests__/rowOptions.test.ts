@@ -9,6 +9,7 @@ import {
   calculateCopyDistribution,
   calculateSuccessProbability,
   pityExchanges,
+  shiftDistribution,
   twoCardDistribution,
 } from '../utils/probabilityCalculations'
 import { applyPullStrategy, getPullCountStatus } from '../utils/bannerHelpers'
@@ -26,8 +27,22 @@ describe('rowSpendSettings', () => {
       spendTickets: true,
       ticketLimit: Infinity,
       discountedPaidPulls: true,
+      dailyPullLimit: Infinity,
       fullPricePaidPulls: false,
     })
+  })
+
+  it('lets a daily pull number win over the global switch, but not over "no paid" on the row', () => {
+    const off = { ...GLOBALS, discounted_paid_pulls: false }
+    expect(rowSpendSettings({ daily_pulls_to_use: 20 }, off)).toMatchObject({
+      discountedPaidPulls: true, dailyPullLimit: 20, fullPricePaidPulls: false,
+    })
+    // 0 is a limit of its own, never "not set".
+    expect(rowSpendSettings({ daily_pulls_to_use: 0 }, GLOBALS).dailyPullLimit).toBe(0)
+    expect(rowSpendSettings({ daily_pulls_to_use: null }, off)).toMatchObject({
+      discountedPaidPulls: false, dailyPullLimit: Infinity,
+    })
+    expect(rowSpendSettings({ daily_pulls_to_use: 20, paid_carat_use: 'none' }, GLOBALS).discountedPaidPulls).toBe(false)
   })
 
   it('lets a row ticket number win over the switch being off', () => {
@@ -67,8 +82,13 @@ describe('hasRowOptions', () => {
     expect(hasRowOptions({ ...row, paid_carat_use: 'all' })).toBe(true)
     expect(hasRowOptions({ ...row, pulls_already_made: 5 })).toBe(true)
     expect(hasRowOptions({ ...row, excluded_from_projection: true })).toBe(true)
+    // "None left" and "buy none" are both answers.
+    expect(hasRowOptions({ ...row, free_pulls_left: 0 })).toBe(true)
+    expect(hasRowOptions({ ...row, daily_pulls_to_use: 0 })).toBe(true)
     // The defaults spelled out are still "untouched".
-    expect(hasRowOptions({ ...row, tickets_to_use: null, pulls_already_made: 0 })).toBe(false)
+    expect(hasRowOptions({
+      ...row, tickets_to_use: null, pulls_already_made: 0, free_pulls_left: null, daily_pulls_to_use: null,
+    })).toBe(false)
   })
 })
 
@@ -77,9 +97,27 @@ describe('pulls already made and the exchange counter', () => {
     expect(pityExchanges(200)).toBe(1)
     // 120 made + 80 planned crosses 200.
     expect(pityExchanges(80, 120)).toBe(1)
-    // An exchange the counter passed before the plan is history, not a new copy.
-    expect(pityExchanges(50, 250)).toBe(0)
-    expect(pityExchanges(150, 250)).toBe(1)
+    // An exchange earned before the plan is still waiting to be spent.
+    expect(pityExchanges(50, 250)).toBe(1)
+    expect(pityExchanges(150, 250)).toBe(2)
+    expect(pityExchanges(0, 350)).toBe(1)
+  })
+
+  // 350 made, 250 to go: 600 on the counter is three exchanges, so the 250
+  // pulls only have to give two copies.
+  //   P(0 in 250) = 0.9925^250                 = 15.23%
+  //   P(1 in 250) = 250 x 0.0075 x 0.9925^249  = 28.77%
+  //   P(at least 2) = 100 - 15.23 - 28.77      = 56.0%
+  it('counts the exchange already earned at 350 toward MLB', () => {
+    expect(calculateSuccessProbability(250, 5, 0.0075, 350)).toBeCloseTo(56.0, 1)
+    expect(calculateCopyDistribution(250, 0.0075, 350)[5]).toBeCloseTo(56.0, 1)
+    // One free copy (a duplicate already covered) leaves one to pull: 84.8%.
+    expect(shiftDistribution(calculateCopyDistribution(250, 0.0075, 350), 1)[5]).toBeCloseTo(84.8, 1)
+    // The two-card strip draws on the same pot, so its cells add up to the same chance.
+    const cells = twoCardDistribution({
+      pulls: 250, rateA: 0.0075, rateB: 0.0075, reservedCopies: 0, targetA: 5, priorPulls: 350,
+    })
+    expect(cells.reduce((a, b) => a + b, 0)).toBeCloseTo(56.0, 1)
   })
 
   it('moves the odds: 80 pulls on top of 120 made guarantee one copy', () => {

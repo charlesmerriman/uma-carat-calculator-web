@@ -3,7 +3,7 @@
  *
  * Two pictures made on one day used to get one name ("uma-plan-2026-10-29.png"),
  * and a browser or extension that overwrites a file instead of adding "(1)"
- * lost the first (Daptrius, 2026-10-29). Each name now says what the picture
+ * lost the first (a tester, 2026-10-29). Each name now says what the picture
  * is of (the plan's or team's name, and the player's name only when "Show my
  * name" is ticked: Discord shows a file's name) and the minute it was made.
  *

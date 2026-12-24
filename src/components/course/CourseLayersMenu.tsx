@@ -1,9 +1,14 @@
 /**
- * The course map's Layers menu (owner, 2026-11-02, "The layer menu"): a
- * dropdown of checkboxes on the Course map block's bar, every layer off by
- * default, the ticks remembered on the device (services/courseMapStore.ts).
- * Every later layer that passes its gate (notes/course-map-later.md) joins
- * this menu; nothing else adds a toggle to the block.
+ * The course map's Layers menu (owner, 2026-11-02, "The layer menu"): how the
+ * map is drawn (`view`, CourseViewChoices; here since 2026-12-22, to clear
+ * the map's row), then a list of checkboxes, every layer off by default, the
+ * ticks remembered on the device (services/courseMapStore.ts). Every later
+ * layer that passes its gate (notes/course-map-later.md) joins this menu;
+ * nothing else adds a toggle to the block. It is on the map's row and on the
+ * bar stuck to the top, each with its own view.
+ *
+ * It stays open while the reader picks, so they see the map change; a click
+ * outside, Escape or the button closes it.
  *
  * Today one layer, "My veterans' skills": the team's linked veterans' skills
  * that fire at a place in this race, all of them or only the guide's, with a
@@ -12,6 +17,7 @@
  * off by other skills".
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { useReducedMotion } from "framer-motion"
 import { Layers } from "lucide-react"
 import { Link, useInRouterContext } from "react-router-dom"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
@@ -53,7 +59,15 @@ function SignInLink() {
 	)
 }
 
-export default function CourseLayersMenu({ signedIn, veteransNote, veterans = [] }: {
+// The menu's gap from the screen's foot, and the height it can always grow to
+// (Track adds two rows to it). On a short laptop the map's row starts near
+// that foot, so opening the menu scrolls the page until this much fits.
+const SCREEN_GAP_PX = 16
+const LEAST_HEIGHT_PX = 320
+
+export default function CourseLayersMenu({ view, signedIn, veteransNote, veterans = [] }: {
+	/** The view switches at the menu's top (CourseViewChoices). */
+	view?: ReactNode
 	signedIn: boolean
 	/** Why the veterans layer draws nothing, when it doesn't ("Link a veteran..."). */
 	veteransNote: string | null
@@ -61,15 +75,36 @@ export default function CourseLayersMenu({ signedIn, veteransNote, veterans = []
 	veterans?: VeteranMenuRow[]
 }) {
 	const [open, setOpen] = useState(false)
+	// The room under the button, read when it opens: on the stuck bar the menu
+	// can't be scrolled into view, so what doesn't fit scrolls inside it.
+	const [room, setRoom] = useState(LEAST_HEIGHT_PX)
 	const layers = useCourseLayers()
 	const panelId = useId()
 	const root = useRef<HTMLDivElement>(null)
+	const button = useRef<HTMLButtonElement>(null)
+	const panel = useRef<HTMLDivElement>(null)
+	const reduceMotion = useReducedMotion()
+
+	// Only as it opens: once the reader is picking, nothing may move the menu.
+	// A no-op with the room already there, and on the stuck bar, which is fixed.
+	useEffect(() => {
+		const box = panel.current
+		if (!open || !box) return
+		box.style.scrollMarginBottom = `${Math.max(0, LEAST_HEIGHT_PX - box.offsetHeight) + SCREEN_GAP_PX}px`
+		box.scrollIntoView?.({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" })
+	}, [open, reduceMotion])
 
 	// A click outside or Escape closes it.
 	useEffect(() => {
 		if (!open) return
 		const close = (event: MouseEvent | KeyboardEvent) => {
-			if (event instanceof KeyboardEvent ? event.key === "Escape" : !root.current?.contains(event.target as Node)) setOpen(false)
+			if (!(event instanceof KeyboardEvent)) {
+				if (!root.current?.contains(event.target as Node)) setOpen(false)
+			} else if (event.key === "Escape") {
+				// A keyboard reader inside the menu goes back to its button, not to the page's top.
+				if (root.current?.contains(document.activeElement)) button.current?.focus()
+				setOpen(false)
+			}
 		}
 		document.addEventListener("mousedown", close)
 		document.addEventListener("keydown", close)
@@ -82,8 +117,12 @@ export default function CourseLayersMenu({ signedIn, veteransNote, veterans = []
 	return (
 		<div ref={root} className="relative">
 			<button
+				ref={button}
 				type="button"
-				onClick={() => setOpen((was) => !was)}
+				onClick={(event) => {
+					setRoom(Math.max(LEAST_HEIGHT_PX, window.innerHeight - event.currentTarget.getBoundingClientRect().bottom - SCREEN_GAP_PX))
+					setOpen(!open)
+				}}
 				aria-expanded={open}
 				aria-controls={panelId}
 				className="flex items-center gap-1.5 rounded-lg border border-gray-600 px-2.5 py-1 text-xs font-semibold text-gray-200 transition hover:bg-gray-700/60"
@@ -92,7 +131,8 @@ export default function CourseLayersMenu({ signedIn, veteransNote, veterans = []
 				Layers
 			</button>
 			{open && (
-				<div id={panelId} className="absolute right-0 z-30 mt-1 max-h-[70vh] w-80 overflow-y-auto rounded-lg border border-gray-700 bg-gray-800 p-3 text-sm shadow-lg">
+				<div ref={panel} id={panelId} style={{ maxHeight: room }} className="absolute right-0 z-30 mt-1 w-80 overflow-y-auto rounded-lg border border-gray-700 bg-gray-800 p-3 text-sm shadow-lg">
+					{view && <div className="mb-3 border-b border-gray-700 pb-3">{view}</div>}
 					<label className="flex items-start gap-2">
 						<input
 							type="checkbox"
@@ -103,9 +143,7 @@ export default function CourseLayersMenu({ signedIn, veteransNote, veterans = []
 						/>
 						<span>
 							<span className="font-semibold text-gray-100">My veterans' skills</span>
-							<span className="block text-xs text-gray-400">
-								{signedIn ? "Your team's veterans' skills that fire at a place in this race." : <SignInLine />}
-							</span>
+							{!signedIn && <span className="block text-xs text-gray-400"><SignInLine /></span>}
 						</span>
 					</label>
 					{signedIn && layers.veterans && (
@@ -161,20 +199,15 @@ export default function CourseLayersMenu({ signedIn, veteransNote, veterans = []
 					)}
 					{signedIn && layers.veterans && (
 						// Off by default like every layer (owner, 2026-11-03: "toggleable
-						// in the view"); it changes where the veterans' layer draws them.
-						<label className="mt-3 flex items-start gap-2">
+						// in the view"); it draws them where her own skills set them off,
+						// like Christmas Oguri's unique after three heals.
+						<label className="mt-3 flex items-center gap-2">
 							<input
 								type="checkbox"
-								className="mt-0.5"
 								checked={layers.chains}
 								onChange={(event) => setCourseLayers({ chains: event.target.checked })}
 							/>
-							<span>
-								<span className="font-semibold text-gray-100">Skills set off by other skills</span>
-								<span className="block text-xs text-gray-400">
-									Placed where her own skills set them off, like Christmas Oguri's unique after three heals.
-								</span>
-							</span>
+							<span className="font-semibold text-gray-100">Skills set off by other skills</span>
 						</label>
 					)}
 				</div>

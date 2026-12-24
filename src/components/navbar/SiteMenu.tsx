@@ -15,6 +15,7 @@ import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useTheme } from "../../services/ThemeContext"
 import { Avatar } from "../account/Avatar"
 import { ThemeOptions } from "./ThemeOptions"
+import { UmadumpMenuRow } from "../umadump/UmadumpMenuRow"
 import { NAV_BUTTON, NAV_POPOVER, NAV_PROFILE_TRIGGER } from "./navStyles"
 
 /**
@@ -225,6 +226,8 @@ export const SiteMenu = () => {
 								<Library className="h-4 w-4" />
 								Collection
 							</Link>
+							{/* The umadump folder watch, where it can work (Chrome and Edge). */}
+							<UmadumpMenuRow className={MENU_ITEM} trigger={() => triggerRef.current} onPick={close} />
 						</>
 					) : (
 						<Link

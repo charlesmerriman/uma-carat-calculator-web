@@ -18,6 +18,7 @@ import { CaratForecastChart } from "./CaratForecastChart"
 import { useForecastPosition } from "../../hooks/useForecastPosition"
 import { EMPTY_BANNER_RESOURCES } from "../../hooks/bannerResources"
 import { useBannerProjection } from "../../hooks/useBannerResources"
+import { useOwnedCopies } from "../../hooks/useOwnedCopies"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
 import { BREAKDOWN_SHEET_BELOW, RowBreakdown } from "./RowBreakdown"
@@ -107,7 +108,7 @@ export const CaratCalculator: React.FC = () => {
 	const canBreakDown = breakdownIsOpen(adminView)
 	const [breakdownAt, setBreakdownAt] = useState<{ index: number; anchor: DOMRect; sheet: boolean } | null>(null)
 	const closeBreakdown = useCallback(() => setBreakdownAt(null), [])
-	const { rows: bannerResources, backgroundSpends } = useBannerProjection({
+	const { rows: bannerResources, backgroundSpends, pullSources } = useBannerProjection({
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
@@ -122,6 +123,12 @@ export const CaratCalculator: React.FC = () => {
 		supportBannerData,
 		userStepUpSelectionData,
 	})
+
+	// Copies already owned, for the rows' odds.
+	const ownedCopies = useOwnedCopies(
+		userPlannedBannerData,
+		plans.find((plan) => plan.id === activePlanId)?.income_profile_id ?? null
+	)
 
 	// The sheet's render list: the same rows, with section bands interleaved for
 	// the scenarios launching between the first and last banner.
@@ -334,6 +341,7 @@ export const CaratCalculator: React.FC = () => {
 										<SharePlanButton
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
+											pullSources={pullSources}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
@@ -378,6 +386,7 @@ export const CaratCalculator: React.FC = () => {
 										<SharePlanButton
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
+											pullSources={pullSources}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
@@ -585,6 +594,8 @@ export const CaratCalculator: React.FC = () => {
 																constants={calculationConstants}
 																setUserPlannedBannerData={setUserPlannedBannerData}
 																resources={resources}
+																pullSources={pullSources}
+																ownedCopies={ownedCopies}
 																initialBannerType={plannedBanner.initialBannerType}
 																isLastRow={plannerRow.index === lastRowIndex}
 																// In Admin view the row's figures trace its income (TraceBridge). Where the

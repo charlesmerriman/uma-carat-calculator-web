@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { DateTimeRange } from "./DateTimeRange"
 import { CopyTimelineLink } from "./CopyTimelineLink"
+import { CollapseRow } from "./CollapseRow"
 import { TimelineCard } from "./TimelineCard"
 import type { TimelineFocusProps, TimelineMarker } from "./timelineShared"
 
@@ -44,6 +45,20 @@ const MARKER_CHROME: Record<
 	},
 }
 
+/** "New scenario" or "Campaign". */
+export const MarkerChip = ({ kind }: { kind: TimelineMarker["kind"] }) => {
+	const { icon: Icon, label, accent } = MARKER_CHROME[kind]
+	return (
+		<span
+			data-size="xs"
+			className={`tl-pill flex items-center gap-1.5 px-2.5 font-semibold uppercase tracking-wide ${accent}`}
+		>
+			{Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+			{label}
+		</span>
+	)
+}
+
 /**
  * `tinted` is the scenario's brand edge: a lone scenario card carries it, and
  * so does a pair, because a pair always holds one. The two boxes around it
@@ -69,12 +84,13 @@ const tintClass = (tinted: boolean): string => (tinted ? "border-brand/40" : "")
 const EventMarkerBody = ({
 	marker,
 	artAlign,
+	collapse = false,
 }: {
 	marker: TimelineMarker
 	artAlign: "center" | "row"
+	/** This half carries the way back to the compact row (one per card). */
+	collapse?: boolean
 }) => {
-	const chrome = MARKER_CHROME[marker.kind]
-	const Icon = chrome.icon
 	// A scenario announces a change in how the game is played, so it gets the
 	// louder heading; a campaign is a recurring sale and sits quieter.
 	const isScenario = marker.kind === "scenario"
@@ -82,13 +98,7 @@ const EventMarkerBody = ({
 	return (
 		<>
 			<div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-				<span
-					data-size="xs"
-					className={`tl-pill flex items-center gap-1.5 px-2.5 font-semibold uppercase tracking-wide ${chrome.accent}`}
-				>
-					{Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-					{chrome.label}
-				</span>
+				<MarkerChip kind={marker.kind} />
 				<h3
 					className={`tl-title min-w-0 font-bold text-gray-100 ${
 						isScenario ? "text-xl sm:text-2xl" : "text-lg"
@@ -100,6 +110,7 @@ const EventMarkerBody = ({
 				{/* kind + sourceId is exactly a TimelineFocus. In a pair each half
 				    links to itself, and both land on the shared panel. */}
 				<CopyTimelineLink focus={{ kind: marker.kind, id: marker.sourceId }} name={marker.name} />
+				{collapse && <CollapseRow className="ml-auto" />}
 			</div>
 
 			{/* The bottom margin belongs to the art below, so it goes when the art does. */}
@@ -145,7 +156,7 @@ export const EventMarkerCard = ({
 	const adminTarget = useAdminTarget(marker.kind === "scenario" ? "scenario" : "anniversaryevent", marker.sourceId)
 	return (
 		<TimelineCard focusRef={focusRef} isFocused={isFocused} panelClassName={tintClass(marker.kind === "scenario")} adminTarget={adminTarget}>
-			<EventMarkerBody marker={marker} artAlign="center" />
+			<EventMarkerBody marker={marker} artAlign="center" collapse />
 		</TimelineCard>
 	)
 }
@@ -198,7 +209,7 @@ export const EventMarkerPairCard = ({
 				className="mx-auto h-px w-2/3 bg-gray-600 md:mx-0 md:my-4 md:h-auto md:w-px md:self-stretch"
 			/>
 			<div className="min-w-0">
-				<EventMarkerBody marker={scenario} artAlign="center" />
+				<EventMarkerBody marker={scenario} artAlign="center" collapse />
 			</div>
 		</div>
 	</TimelineCard>

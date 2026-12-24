@@ -215,8 +215,8 @@ export const HomePage = () => {
 							</div>
 							<div className="mt-3 grid grid-cols-2 gap-2">
 								{/* This tile linked Henry's Google Sheet until the site stopped
-								    depending on it (Daptrius's request, board post 1577154420834304111);
-								    he suggested Patreon to keep the grid two by two. */}
+								    depending on it (the team's request, board post 1577154420834304111);
+								    the same post suggested Patreon to keep the grid two by two. */}
 								<a href={PATREON_URL} target="_blank" rel="noopener noreferrer" className={tileClass}>
 									<span className={HOME_ICON_CHIP}><Heart className="h-4 w-4" aria-hidden="true" /></span>
 									<span className="min-w-0"><span className="block truncate text-sm font-semibold text-gray-100">Patreon</span><span className={tileCaptionClass}>Support the site</span></span>

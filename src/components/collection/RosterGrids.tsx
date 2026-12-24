@@ -13,7 +13,9 @@
  * easy to fill a collection with things the player doesn't have.
  *
  * Every change is a grid edit through services/rosterQueries.ts: on screen at
- * once, saved in order. An import later REPLACES the list (ImportPanel says so).
+ * once, saved in order a moment later, several taps to a request
+ * (services/rosterSaveQueue.ts). An import later REPLACES the list (ImportPanel
+ * says so).
  *
  * JP-only umas and cards (`on_global: false`) are not offered: nobody owns
  * them on Global. Unowned tiles are greyed; the uma tiles keep the site's
@@ -623,7 +625,7 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 				className={`relative block w-full rounded-md transition ${open ? "ring-2 ring-brand ring-offset-2 ring-offset-gray-900" : ""}`}
 			>
 				{/* An owned card wears the game's limit-break diamonds, bottom left
-				    (Daptrius's overlays, owner 2026-11-02); the words are for a
+				    (the team's overlays, owner 2026-11-02); the words are for a
 				    screen reader. A card not owned is greyed, with no diamonds. */}
 				<FramedCard
 					card={card}

@@ -2,6 +2,7 @@ import type { AdminTargetProps } from "../../hooks/useAdminTarget"
 import type { ReactNode } from "react"
 import { Clock3, type LucideIcon } from "lucide-react"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
+import { CollapseRow } from "./CollapseRow"
 import { TIMELINE_FOCUS_HIGHLIGHT, type CountdownState, type TimelineFocusProps } from "./timelineShared"
 
 /**
@@ -87,7 +88,10 @@ export function TimelineCardHeader({
 				</div>
 				{children}
 			</div>
-			<div className="flex flex-wrap items-center gap-2">{actions}</div>
+			<div className="flex flex-wrap items-center gap-2">
+				{actions}
+				<CollapseRow />
+			</div>
 		</div>
 	)
 }
@@ -115,17 +119,23 @@ export function TimelineMonthHeading({ label }: { label: string }) {
 /**
  * The countdown pill ("Ends in 7 Days"), last in a card's header. `state`
  * (getCountdownState) is written as `data-state` for a theme to colour; the
- * default themes draw every state the same.
+ * default themes draw every state the same. `size="xs"` is the compact row's.
  */
-export function TimelineCountdown({ label, state }: { label: string; state: CountdownState | null }) {
+export function TimelineCountdown({ label, state, size = "md" }: {
+	label: string
+	state: CountdownState | null
+	size?: "md" | "xs"
+}) {
 	return (
 		<div
-			data-size="md"
+			data-size={size}
 			data-state={state ?? undefined}
-			className="tl-pill tl-countdown gap-2 border-gray-600 bg-gray-700 font-semibold text-gray-100"
+			className={`tl-pill tl-countdown border-gray-600 bg-gray-700 font-semibold text-gray-100 ${
+				size === "xs" ? "inline-flex items-center gap-1 whitespace-nowrap" : "gap-2"
+			}`}
 		>
 			<span>{label}</span>
-			<Clock3 className="h-4 w-4 text-brand" />
+			<Clock3 className={`text-brand ${size === "xs" ? "h-3 w-3" : "h-4 w-4"}`} />
 		</div>
 	)
 }

@@ -202,15 +202,13 @@
 	box-shadow: inset 0 1px 0 var(--key-lit), 0 1px 0 var(--key-seat);
 }
 
-:root:not([data-theme="tracen"], [data-theme="winning-live"]) button.tl-control:hover:not(:disabled),
-:root:not([data-theme="tracen"], [data-theme="winning-live"]) select.tl-control:hover {
+:root:not([data-theme="tracen"], [data-theme="winning-live"]) button.tl-control:hover:not(:disabled) {
 	border-color: var(--key-line-hover);
 	background-color: var(--key-face-hover);
 }
 
-/* The filter and the search field say "focused" with their border alone
-   (focus:outline-none), and the key's border above would paint over it. */
-:root:not([data-theme="tracen"], [data-theme="winning-live"]) select.tl-control:focus,
+/* The search field says "focused" with its border alone (focus:outline-none),
+   and the key's border above would paint over it. */
 :root:not([data-theme="tracen"], [data-theme="winning-live"]) input.tl-control:focus {
 	border-color: var(--color-gray-300);
 }
@@ -579,6 +577,15 @@
 	color: var(--color-pull-over);
 }
 
+/* A compact Timeline row's banner boxes (timeline.css, "The compact row's
+   paint"). This theme's kind colours are neon, so a box takes a tenth of one.
+   Colorblind mode swaps in the deep fills every dark theme shares, which take
+   the usual half. */
+[data-theme="winning-live"]:not([data-colorblind-mode="true"]) .tl-mini-side:not([data-recommended]) {
+	--tl-side-tint: 11%;
+	--tl-side-edge: 38%;
+}
+
 /* ───────────────────── THE TIMELINE ON TRACEN ─────────────────────
    The Timeline's parts in the game's shapes (the owner's picks, 2026-11-24;
    the notes repo's notes/timeline-visuals-plan.md). Every selector is one of
@@ -681,15 +688,13 @@
 	box-shadow: 0 2px 0 var(--tracen-key-line);
 }
 
-[data-theme="tracen"] button.tl-control:hover:not(:disabled),
-[data-theme="tracen"] select.tl-control:hover {
+[data-theme="tracen"] button.tl-control:hover:not(:disabled) {
 	background-color: var(--color-gray-700);
 }
 
-/* The filter and the search field say "focused" with their border and
-   nothing else (they carry focus:outline-none), and the key's border above
-   would paint over it. So the key turns green while it has focus. */
-[data-theme="tracen"] select.tl-control:focus,
+/* The search field says "focused" with its border and nothing else (it
+   carries focus:outline-none), and the key's border above would paint over
+   it. So the key turns green while it has focus. */
 [data-theme="tracen"] input.tl-control:focus {
 	border-color: var(--color-brand);
 	box-shadow: 0 2px 0 var(--color-brand);

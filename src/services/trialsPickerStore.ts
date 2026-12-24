@@ -1,7 +1,7 @@
 /**
  * Which list the Team Trials picker last showed, "My veterans" or "Plan
- * ahead", remembered ON THIS DEVICE (Daptrius, 2026-12-17: the picker kept
- * forgetting the mode he was in). A per-device convenience, like the course
+ * ahead", remembered ON THIS DEVICE (a tester, 2026-12-17: the picker kept
+ * forgetting the mode they were in). A per-device convenience, like the course
  * map's track view: never part of a lineup or a save.
  *
  * An external store (useSyncExternalStore), the pattern of courseShapeStore.ts,

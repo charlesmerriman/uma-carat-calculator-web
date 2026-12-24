@@ -11,7 +11,7 @@
  * The field is controlled; the parent owns the value (the document).
  */
 
-import { useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react"
 import { Bold, Eye, EyeOff, Highlighter, Italic, Link2, Sparkles } from "lucide-react"
 import { MarkdownContent } from "../../info/MarkdownContent"
 import { SkillMention, UmaMention } from "../PvpTiles"
@@ -72,6 +72,7 @@ export function MentionField({
 	errors = [],
 	className = "",
 	rows = 4,
+	hideLabel = false,
 	children,
 }: {
 	id?: string
@@ -87,6 +88,8 @@ export function MentionField({
 	errors?: string[]
 	className?: string
 	rows?: number
+	/** Keeps the label for screen readers only, where the row already says what the box is. */
+	hideLabel?: boolean
 	/** Drawn as the label row's extra content (a hint, a count). */
 	children?: ReactNode
 }) {
@@ -172,11 +175,19 @@ export function MentionField({
 			key.preventDefault()
 			insertMention(suggestions[highlighted] ?? suggestions[0])
 		} else if (key.key === "Escape") {
+			// Closes the names alone, and not the dialog the box may be in.
+			key.preventDefault()
 			setCaret(null)
 		}
 	}
 
 	const listId = `${fieldId}-mentions`
+	const listOpen = suggestions.length > 0
+	// The list hangs under the box, so near the foot of a dialog it would open
+	// out of sight.
+	useEffect(() => {
+		if (listOpen) document.getElementById(listId)?.scrollIntoView?.({ block: "nearest" })
+	}, [listOpen, listId])
 	const shared = {
 		id: fieldId,
 		value,
@@ -195,7 +206,7 @@ export function MentionField({
 
 	return (
 		<div className={`flex flex-col gap-1 ${className}`}>
-			<div className="flex flex-wrap items-center justify-between gap-2">
+			<div className={hideLabel ? "sr-only" : "flex flex-wrap items-center justify-between gap-2"}>
 				{children ? (
 					<span className="text-xs font-semibold uppercase tracking-wide text-gray-400">{label}</span>
 				) : (

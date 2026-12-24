@@ -219,16 +219,17 @@
       unfurls as the FAQ. What is written here is what the empty shell
       (dist/spa.html, served for unknown paths) and the dev server carry.
 
-      og:image is the umagon face on an opaque dark ground, NOT one of the
-      favicon PNGs directly. Those are 45% transparent, and unfurlers flatten
-      alpha themselves — X onto black, which swallows the face's black
-      outlines. Compositing it here makes the card identical everywhere
-      instead of depending on each service's choice.
+      og:image is a wide card (1200x630, twitter:card=summary_large_image) like
+      the ones the API draws for a shared plan, team, guide or banner: the
+      site's name and the umagon mascot on the same dark ground. It was drawn
+      once, with the API's own drawing kit (calculatorapi/share_card.py) and the
+      cut-out in favicon-512x512.png. The API's share pages show it too, for a
+      link with no picture of its own, so its name, size and alt text also live
+      in calculatorapi/views/*_share.py.
 
-      It is square (512x512) and paired with twitter:card=summary, which is
-      the small square-thumbnail card. A big landscape card would mean
-      summary_large_image AND a 2:1 image — a layout to design, not a crop of
-      this one.
+      Crawlers cache a picture by its address: a redrawn card needs a new file
+      name. That is why social-card.png, the square card before this one, stays
+      in public/. Links already posted, and crawlers' copies, still ask for it.
 
       NOTE: absolute URL required — unfurlers do not resolve relative paths.
       This does not survive a domain move; update it together with
@@ -239,16 +240,16 @@
     <meta property="og:title" content="Uma Musume Carat Calculator" />
     <meta property="og:description" content="A carat planner and banner timeline for Uma Musume. See every upcoming banner and how many carats and tickets you will have when it arrives." />
     <meta property="og:url" content="https://umacaratcalculator.com/" />
-    <meta property="og:image" content="https://umacaratcalculator.com/social-card.png" />
+    <meta property="og:image" content="https://umacaratcalculator.com/site-card.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
-    <meta property="og:image:alt" content="The Uma Musume Carat Calculator umagon mascot." />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Uma Carat Calculator name beside its umagon mascot." />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Uma Musume Carat Calculator" />
     <meta name="twitter:description" content="A carat planner and banner timeline for Uma Musume. See every upcoming banner and how many carats and tickets you will have when it arrives." />
-    <meta name="twitter:image" content="https://umacaratcalculator.com/social-card.png" />
-    <meta name="twitter:image:alt" content="The Uma Musume Carat Calculator umagon mascot." />
+    <meta name="twitter:image" content="https://umacaratcalculator.com/site-card.png" />
+    <meta name="twitter:image:alt" content="The Uma Carat Calculator name beside its umagon mascot." />
 
   </head>
   <body class="bg-neutral-200">
@@ -295,19 +296,22 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <!--
-      Raptive's Ad Block Recovery, "light" mode, as sent in their install email
-      of 2026-11-04 (owner's call the same day; notes/raptive-install-plan.md).
+      Raptive's Ad Block Recovery, "essential" mode (notes/raptive-install-plan.md).
+      Their install email of 2026-11-04 sent it as "light"; the team chose
+      "essential" on 2026-12-24, after light's full-page wall was met in use.
+      The block is the Essential one Raptive sent back that day, plus our own
+      two __umaStaff guards.
       The first script asks Raptive whether its detection file loads; when a
       blocker stops it, it sets a five-minute first-party cookie, __adblocker,
       and the second script then loads Raptive's recovery loader, which serves
-      the ad layout another way and, for a small share of blockers, shows a
-      wall asking to allow ads. Visitors without a blocker never get the cookie
+      the ad layout another way. Visitors without a blocker never get the cookie
       and nothing else happens. Kept verbatim: data-abr-mode is the one knob
-      ("essential" never shows the wall and recovers less). Last in <body>, as
+      ("light" recovers more, and shows a small share of blockers a wall that
+      asks them to allow ads). Last in <body>, as
       Raptive asked ("the footer"), after the app bundle so it never delays it.
     -->
     <script> if (!window.__umaStaff) !(function (e) { const t = '__adblocker'; if (-1 === e.cookie.indexOf(t)) { const n = new XMLHttpRequest(); (n.open('GET', 'https://ads.adthrive.com/abd/abd.js', !0), (n.onreadystatechange = function () { if (XMLHttpRequest.DONE === n.readyState) if (200 === n.status) { const t = e.createElement('script'); ((t.innerHTML = n.responseText), e.getElementsByTagName('head')[0].appendChild(t)); } else { const n = new Date(); (n.setTime(n.getTime() + 3e5), (e.cookie = t + '=true; expires=' + n.toUTCString() + '; path=/')); } }), n.send()); } })(document); </script>
-    <script data-cfasync="false" data-abr-mode="light">
+    <script data-cfasync="false" data-abr-mode="essential">
 (function () {
   var currentScript = document.currentScript;
   var recoveryMode =
@@ -359,6 +363,7 @@
 
   function addEssentialScripts() {
     var script = document.createElement('script');
+    script.id = "ELzSRprC";
     script.setAttribute('data-cfasync', 'false');
     script.dataset.domain = 'html-load.cc';
     script.textContent =

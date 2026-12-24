@@ -4,8 +4,9 @@
  * cell (PvpTiles.tsx), and every skill row in the Encyclopedia
  * (encyclopedia/SkillHover.tsx).
  *
- * Top to bottom: a header in the skill's own colour (icon, name, kind, and
- * the type and cost where the caller knows them), the description, a guide's
+ * Top to bottom: a header in the skill's own colour (icon, name, kind and
+ * type, with the cost large in the corner where the caller knows it, and
+ * under it the total with the whites below the skill), the description, a guide's
  * note, when it fires and what it does, where a player gets it, its other
  * versions, and a footer with the UmaTL credit and the way to its page. The
  * look is encyclopedia.css, ".skill-card" (the overhaul canvas, 2026-11-12).
@@ -228,7 +229,7 @@ export function KindPill({ kind }: { kind: string }) {
 /**
  * The other versions of a skill (white, gold, evolved), each with its colour
  * as a pill and its description. Nothing when it has none. No heading: an
- * "Also as" heading read as unclear (Daptrius, 2026-10-17); the pills say
+ * "Also as" heading read as unclear (the team, 2026-10-17); the pills say
  * what the list is.
  */
 function SkillVersions({ skill }: { skill: PvpSkillRef }) {
@@ -287,7 +288,6 @@ export function SkillDetail({ skill, note, link = true, full = false }: {
 	const meta = [
 		kind,
 		preview && skill.type ? SKILL_TYPE_WORDS[skill.type] : null,
-		preview && skill.cost != null ? `${skill.cost} SP` : null,
 		skill.unique_of,
 	].filter(Boolean).join(" · ")
 	const credit = preview && skill.uses_translation
@@ -314,11 +314,18 @@ export function SkillDetail({ skill, note, link = true, full = false }: {
 				)}
 				<span className="skill-card__title">
 					<span className="skill-card__name">
-						<span lang={nameLang(skill.name)}>{skill.name}</span>
-						{preview && skill.availability === "jp" && <JpOnlyTag className="ml-1.5 align-middle font-medium" />}
+						<span lang={nameLang(skill.name)}>{skill.name}</span>{" "}
+						{preview && skill.availability === "jp" && <JpOnlyTag className="whitespace-nowrap align-middle font-medium" />}
 					</span>{" "}
 					<span className="skill-card__meta">{meta}</span>{" "}
 				</span>
+				{/* No cost (a unique), no corner: the name then has the whole width. */}
+				{preview && skill.cost != null && (
+					<span className="skill-card__cost">
+						<span className="skill-card__sp">{skill.cost} SP</span>{" "}
+						{skill.total_cost != null && <span className="skill-card__total">{skill.total_cost} total</span>}{" "}
+					</span>
+				)}
 			</span>
 			{skill.description && <span className="skill-card__text">{skill.description}</span>}{" "}
 			{note && <span className="skill-card__note">{note}</span>}

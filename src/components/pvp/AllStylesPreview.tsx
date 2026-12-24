@@ -1,7 +1,7 @@
 /**
  * The guide's All tab: a quick preview of every style (owner, 2026-10-24,
  * `guide-visuals-plan-2.md` release B). One box per style, two abreast from
- * lg, in the tabs' fixed order (Runaway, Front, Pace, Late, End; Daptrius,
+ * lg, in the tabs' fixed order (Runaway, Front, Pace, Late, End; the team,
  * 2026-10-31), the guide's rank only a label on each box; in each, one line
  * apiece:
  *

@@ -50,7 +50,7 @@ export const RankingsPage = () => {
 	// The open tab's payload time (rankingsUpdated.ts), read against one clock reading.
 	const [updated, setUpdated] = useState<string | null>(null)
 	const [now] = useState(() => Date.now())
-	// The floating arrow, as on the Encyclopedia (Daptrius, 2026-11-13: the long tabs need one on a phone).
+	// The floating arrow, as on the Encyclopedia (the team, 2026-11-13: the long tabs need one on a phone).
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 	const open = (next: Section) => {
 		const params = new URLSearchParams(searchParams)

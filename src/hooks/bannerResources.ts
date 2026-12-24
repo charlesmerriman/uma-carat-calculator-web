@@ -16,6 +16,21 @@
 import type { MaxPullBreakdown, ReservedFunding } from "../utils/bannerHelpers"
 import type { SelectorTicketBucket } from "../utils/selectorTickets"
 
+/**
+ * Which kinds of pull the PLAN has any use for, beside the free ones every
+ * player gets. The rows' first stat box leaves out a kind that is false.
+ *
+ * One answer for the whole plan, never one per row: the box's label has to
+ * read the same all the way down the list, and a row that happens to have 0
+ * is not a player who has none. That is why it sits beside the rows
+ * (BannerProjection.pullSources) and not on them.
+ */
+export interface PullSources {
+	/** Uma and support tickets together, so the two kinds of row agree. */
+	tickets: boolean
+	paid: boolean
+}
+
 export interface BannerResources {
 	/** Combined free + paid carats available before this banner's spend. */
 	carats: number
@@ -28,7 +43,7 @@ export interface BannerResources {
 	 * on it (accounts for the paid-carat pull strategy). Drives "Max Pulls".
 	 */
 	maxPossiblePulls: number
-	/** Which resources those max pulls come from. Drives "Free/Tickets/Paid". */
+	/** Which resources those max pulls come from. Drives the row's "Free/Tickets/Paid" box. */
 	maxPullBreakdown: MaxPullBreakdown
 	umaTickets: number
 	supportTickets: number
@@ -65,6 +80,16 @@ export interface BannerResources {
 	 * balance with it.
 	 */
 	paidCaratsSpent: number
+	/**
+	 * Days in the banner's own window, first and last included: the most daily
+	 * paid pulls anyone could make on it. 0 on a step-up, which has none.
+	 */
+	dailyPullDays: number
+	/**
+	 * How many of those days this row may use, after the paid settings and the
+	 * row's own limit. 0 when it buys no daily pull at all.
+	 */
+	dailyPullsAllowed: number
 	/** Which resources paid for this banner's reserved copies. */
 	reservedFunding: ReservedFunding
 	/**
@@ -117,6 +142,8 @@ export const EMPTY_BANNER_RESOURCES: BannerResources = Object.freeze({
 	freeCaratsSpent: 0,
 	paidCaratsSpent: 0,
 	ticketsSpent: 0,
+	dailyPullDays: 0,
+	dailyPullsAllowed: 0,
 	reservedFunding: Object.freeze({ selectors: 0, crystals: 0, unfunded: 0 }),
 	unpickedSelectorTickets: 0,
 })

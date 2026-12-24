@@ -87,6 +87,16 @@ describe("entry-server render()", () => {
 		expect(html).toContain("Page not found")
 	})
 
+	it("renders an Encyclopedia list's header the same for everyone: Where at All, no Collection", () => {
+		for (const route of ["/app/umas", "/app/cards", "/app/skills"]) {
+			const { html } = render(route, CONTENT)
+			const strip = /<div class="enc-shared.*?<\/div><\/div><\/div>/.exec(html)?.[0] ?? ""
+			expect(strip).toMatch(/aria-pressed="true"[^>]*>All</)
+			expect(strip.match(/aria-pressed="true"/g)).toHaveLength(1)
+			expect(strip).not.toContain("Collection")
+		}
+	})
+
 	it("renders a shared plan's link in the app frame, noindex, never prerendered", () => {
 		// The card itself sits behind the data gate like the tabs, so a render
 		// here is the frame. The id is per plan, so no build can list it.

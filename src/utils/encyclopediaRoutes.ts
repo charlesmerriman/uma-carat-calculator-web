@@ -27,7 +27,7 @@ const ALL_UMAS_NAME = "(All)"
  * Uma.trainees() and Uma.pickable()): a trainee's game id, a picture, and not
  * the "(All)" row. A link built from a payload's game id without it opened a
  * "no page" screen for "(All)" on the Timeline, and for a new uma whose art
- * isn't in yet (Daptrius, 2026-12-05). The PvP catalogue's index
+ * isn't in yet (a tester, 2026-12-05). The PvP catalogue's index
  * (hooks/useEncyclopediaHrefs.ts) already holds only these.
  */
 export function umaPageId(uma: { game_id?: number | null; name: string; image?: string | null }): number | null {
@@ -50,8 +50,8 @@ export function parseGameId(raw: string | undefined): number | null {
 }
 
 /**
- * The Encyclopedia screen's tabs: its three lists, by name only (Daptrius,
- * board "Encyclopedia sticky nav", 2026-11-25: "Just name, not numbers").
+ * The Encyclopedia screen's tabs: its three lists, by name only (team
+ * board "Encyclopedia sticky nav", 2026-11-25: names, no counts).
  * Drawn by the shared ScreenHeader
  * (components/encyclopedia/EncyclopediaScreenTabs.tsx) on the three lists.
  */
@@ -61,11 +61,22 @@ export const ENCYCLOPEDIA_TABS = [
 	{ to: SKILL_LIST_PATH, label: "Skills" },
 ] as const
 
-/** Whether `pathname` is one of the three lists (not a detail page), with or without a trailing slash. */
-export function isEncyclopediaList(pathname: string): boolean {
-	const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname
-	return ENCYCLOPEDIA_TABS.some((tab) => tab.to === path)
+/** The three lists, each by the scope its filters are remembered under ("cards:type"). */
+export type EncyclopediaList = "umas" | "cards" | "skills"
+
+const LIST_PATHS: Record<string, EncyclopediaList> = {
+	[UMA_LIST_PATH]: "umas",
+	[CARD_LIST_PATH]: "cards",
+	[SKILL_LIST_PATH]: "skills",
 }
+
+/** Which list `pathname` is, with or without a trailing slash; null for a detail page or anything else. */
+export function encyclopediaListOf(pathname: string): EncyclopediaList | null {
+	return LIST_PATHS[pathname.replace(/\/+$/, "")] ?? null
+}
+
+/** Whether `pathname` is one of the three lists (not a detail page). */
+export const isEncyclopediaList = (pathname: string): boolean => encyclopediaListOf(pathname) !== null
 
 /** Whether a pathname is one of the Encyclopedia's lists or pages. */
 export function isEncyclopediaPath(pathname: string): boolean {

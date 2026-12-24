@@ -1,9 +1,8 @@
 /**
  * A screen's header: the place's name and the pages (or views) that share the
- * place, as tabs. One component for the Calculator, the Timeline, the
+ * place, as tabs. One component for the Calculator, the Timeline, PvP, the
  * Encyclopedia's lists and Rankings (owner, 2026-11-25: "they should share an
- * adjustable component"). PvP keeps its own rows: its tabs are one page's
- * `?view=` with the event picker beside them.
+ * adjustable component").
  *
  * TWO SHAPES, PICKED BY WIDTH (owner, 2026-11-25, from the canvas in the notes
  * repo's notes/screen-header-options/). The stylesheet owns the switch
@@ -21,7 +20,7 @@
  *     the navbar the COMPACT BAR takes over: the tabs alone, pinned, a size
  *     down, right-aligned on the masthead's right edge. They used to spread
  *     out into one equal column each, and a click between a scrolled page and
- *     one at its top made every tab jump sideways (Daptrius, board "Change to
+ *     one at its top made every tab jump sideways (team board "Change to
  *     the Top Bar Navigation", 2026-12-08).
  *
  * WHY THE MASTHEAD HAS A SECOND COPY INSTEAD OF SHRINKING. A sticky box that
@@ -38,6 +37,21 @@
  * would carry the bar away with it. AppShell mounts it straight in the
  * scroller; Rankings mounts it in the page area, outside its flex column (a
  * zero-height child of a gapped column still costs a gap).
+ *
+ * A PAGE THAT PINS A BAND OF ITS OWN (`pinTabsIn`, PvP; owner, 2026-12-22: "no
+ * additional height added"). There the page's band is the one pinned bar, so
+ * the header pins nothing at any width: no compact bar, and below 64rem the
+ * row scrolls away (.enc-head--away). Instead, once the header has gone, the
+ * compact bar's tabs are drawn INTO a box the band gives (a portal), with the
+ * same classes and slide-in as on the bar. At rest a ROOM COPY holds their
+ * place there (`room`: unseen, inert, out of the accessibility tree), so the
+ * band never moves what it holds, whatever the theme's font makes of their
+ * width. The band sits right under the
+ * header and sticks on the same line, so "gone" is the header's bottom on that
+ * line exactly, with no bar's height added. A box that isn't displayed says
+ * the band doesn't pin at this width (a phone), and the tabs stay out of it.
+ * While they are in the band the header's own row is `inert`: one copy of the
+ * live tabs to walk through, wherever they are.
  *
  * WHAT READS THE HEADER FROM OUTSIDE
  *   - `data-screen-top` is a plain, unstuck node at the very top: where "Back
@@ -59,6 +73,8 @@
  *     one-shot jump (End, an index link) runs both scroll listeners in one
  *     frame, before the bar has grown, and the finder would read a zero-tall
  *     bar and stay unpinned until the next scroll.
+ *   - none of the last three is there with `pinTabsIn`: nothing of the
+ *     header's own is pinned, and the page's band marks and measures itself.
  * The compact <nav> itself is mounted only while it shows, so the page never
  * holds two live copies of the tabs for a keyboard or a screen reader to walk
  * through, and tests (which can't see CSS) find one.
@@ -84,13 +100,14 @@
  * THE BAR'S HEIGHT IS --screen-tabs-h (index.css), one figure per shape.
  * Change it there, never here.
  *
- * LINKS OR BUTTONS. The Calculator's, Timeline's and Encyclopedia's tabs are
+ * LINKS OR BUTTONS. The Calculator's, Timeline's, PvP's and Encyclopedia's tabs are
  * pages with their own addresses, so they are NavLinks in a <nav> with
  * aria-current. Rankings' are views of one page (`?view=`), so they are
  * buttons in a tablist with aria-selected, and the page draws the tabpanel.
  */
 
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { NavLink, useLocation } from "react-router-dom"
 import type { LucideIcon } from "lucide-react"
 
@@ -137,8 +154,13 @@ export type ScreenHeaderProps<Id extends string> = {
 	 * so the masthead and the bar line up with the page under them.
 	 */
 	column: string
+	/**
+	 * For a page whose own band is the pinned bar: the box in that band the
+	 * tabs show in once the header has scrolled away (null while the page has
+	 * none yet). Leave it out and the header pins a bar of its own.
+	 */
+	pinTabsIn?: HTMLElement | null
 } & ScreenHeaderTabs<Id>
-
 
 /** "/app/" is "/app": the bare path with no trailing slash. */
 function normalPath(pathname: string): string {
@@ -150,8 +172,10 @@ function normalPath(pathname: string): string {
  *   - `isBar`: the header itself is the pinned bar (the phone's shape);
  *   - `past`: the masthead has scrolled up under the bar's line, so the
  *     compact bar shows. Never true while `isBar`.
+ * With a `slot` (`pinTabsIn`; undefined without one) the header is never the
+ * bar, and `past` is whether its tabs belong in the page's band.
  */
-function useHeaderState() {
+function useHeaderState(slot: HTMLElement | null | undefined) {
 	const anchorRef = useRef<HTMLDivElement>(null)
 	const rulerRef = useRef<HTMLDivElement>(null)
 	const headRef = useRef<HTMLElement>(null)
@@ -171,6 +195,14 @@ function useHeaderState() {
 				setPast(false)
 				return
 			}
+			const line = anchor.getBoundingClientRect().top
+			// The page's band is the bar. `display: none` on its box is the
+			// stylesheet's way of saying the band doesn't pin at this width.
+			if (slot !== undefined) {
+				setIsBar(false)
+				setPast(slot !== null && getComputedStyle(slot).display !== "none" && box.bottom <= line + 0.5)
+				return
+			}
 			// The stylesheet decides the shape (a media query); `sticky` is how it says
 			// "this header is the bar". Read here so the breakpoint lives in one place.
 			if (getComputedStyle(head).position === "sticky") {
@@ -181,7 +213,7 @@ function useHeaderState() {
 			setIsBar(false)
 			// The ruler is --screen-tabs-h tall, so the bar's height is read from the one
 			// variable, not a copy of it (the compact bar itself is zero tall until it shows).
-			const barBottom = anchor.getBoundingClientRect().top + (rulerRef.current?.offsetHeight ?? 0)
+			const barBottom = line + (rulerRef.current?.offsetHeight ?? 0)
 			setPast(box.bottom <= barBottom + 0.5)
 		}
 		const later = () => {
@@ -197,14 +229,16 @@ function useHeaderState() {
 			window.removeEventListener("scroll", later, { capture: true })
 			window.removeEventListener("resize", later)
 		}
-	}, [])
+		// The band's box comes and goes with the page (its data loads after the header).
+	}, [slot])
 	return { anchorRef, rulerRef, headRef, isBar, past }
 }
 
 export function ScreenHeader<Id extends string>(props: ScreenHeaderProps<Id>) {
-	const { title, icon: TitleIcon, column } = props
+	const { title, icon: TitleIcon, column, pinTabsIn: slot } = props
 	const { pathname } = useLocation()
-	const { anchorRef, rulerRef, headRef, isBar, past } = useHeaderState()
+	const { anchorRef, rulerRef, headRef, isBar, past } = useHeaderState(slot)
+	const ownBar = slot === undefined
 	const width = `mx-auto w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] ${column}`
 
 	// One <h1> a page: a page that draws its own heading gets the title as text.
@@ -220,22 +254,28 @@ export function ScreenHeader<Id extends string>(props: ScreenHeaderProps<Id>) {
 			    zero, and the scroller settles at zero. */}
 			<div data-screen-top="" className="scroll-mt-[100vh]" />
 			{/* The anchor: zero tall, so the compact bar in it takes no room in the page. */}
-			<div ref={anchorRef} className="sticky top-[calc(var(--navbar-h,4.125rem)_+_var(--navbar-reveal,0px))] z-30 h-0 app-shell:top-0">
-				{/* The ruler: the bar's full height at the bar's place, shown or not. */}
-				<div ref={rulerRef} data-screen-bar-line="" aria-hidden="true" className="pointer-events-none invisible absolute h-(--screen-tabs-h) w-0" />
-				<div data-screen-tabs="" className={past ? "enc-pinbox h-(--screen-tabs-h) bg-gray-900" : "h-0"}>
-					{past && <Tabs {...props} className={`enc-pin ${width}`} chips />}
-				</div>
+			<div ref={anchorRef} data-screen-anchor="" className="sticky top-[calc(var(--navbar-h,4.125rem)_+_var(--navbar-reveal,0px))] z-30 h-0 app-shell:top-0">
+				{ownBar && (
+					<>
+						{/* The ruler: the bar's full height at the bar's place, shown or not. */}
+						<div ref={rulerRef} data-screen-bar-line="" aria-hidden="true" className="pointer-events-none invisible absolute h-(--screen-tabs-h) w-0" />
+						<div data-screen-tabs="" className={past ? "enc-pinbox h-(--screen-tabs-h) bg-gray-900" : "h-0"}>
+							{past && <Tabs {...props} className={`enc-pin ${width}`} chips />}
+						</div>
+					</>
+				)}
 			</div>
+			{/* Keyed, so the tabs mount as they show and the slide-in runs, as on the bar. */}
+			{slot && createPortal(<Tabs key={past ? "shown" : "room"} {...props} className="enc-pin" chips room={!past} />, slot)}
 			{/* The header's own box is the full width (the phone's bar is opaque edge to
 			    edge); the column sits inside it. */}
-			<header ref={headRef} data-screen-head="" data-popup-top-bar={isBar ? "" : undefined} className="enc-head--mast">
+			<header ref={headRef} data-screen-head="" data-popup-top-bar={isBar ? "" : undefined} className={ownBar ? "enc-head--mast" : "enc-head--mast enc-head--away"}>
 				<div className={`enc-head__in ${width}`}>
 					<Title className="enc-head__title">
 						<TitleIcon aria-hidden="true" />
 						{title}
 					</Title>
-					<Tabs {...props} className="enc-tabs" chips />
+					<Tabs {...props} className="enc-tabs" chips inert={!ownBar && past} />
 				</div>
 			</header>
 		</>
@@ -260,11 +300,17 @@ function TabName({ tab }: { tab: TabBase }) {
  * in both, so encyclopedia.css draws one tab (".enc-tab") and each row only
  * sizes it. `chips` draws a tab's badge; only the header's row has the room.
  */
-function Tabs<Id extends string>(props: ScreenHeaderProps<Id> & { className: string; chips?: boolean }) {
-	const { className, chips = false } = props
+function Tabs<Id extends string>(props: ScreenHeaderProps<Id> & { className: string; chips?: boolean; inert?: boolean; room?: boolean }) {
+	const { className, chips = false, room = false } = props
+	// `room`: takes its space and nothing else (ScreenHeader's comment, `pinTabsIn`).
+	const state = {
+		inert: props.inert || room,
+		"aria-hidden": room || undefined,
+		style: room ? ({ visibility: "hidden" } as const) : undefined,
+	}
 	if (props.kind === "links") {
 		return (
-			<nav aria-label={props.label} className={className}>
+			<nav aria-label={props.label} className={className} {...state}>
 				{props.tabs.map((tab) => (
 					// `end`: a screen's first page is often a prefix of the others ("/app"),
 					// and would otherwise light up on every page under it. NavLink sets
@@ -280,7 +326,7 @@ function Tabs<Id extends string>(props: ScreenHeaderProps<Id> & { className: str
 		)
 	}
 	return (
-		<div role="tablist" aria-label={props.label} className={className}>
+		<div role="tablist" aria-label={props.label} className={className} {...state}>
 			{props.tabs.map((tab) => (
 				<button
 					key={tab.id}

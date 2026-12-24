@@ -1,5 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render as renderBare, screen, within } from "@testing-library/react"
+import type { ReactElement } from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { TestQueryProvider } from "../test/TestQueryProvider"
 import { PvpCardPicker } from "../components/pvp/PvpCardPicker"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 
@@ -7,6 +9,9 @@ import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../type
  * The team builder's picker: search by name or skill, skill chips that pin,
  * the aptitude badges, the guide's ring, and blocked tiles that stay visible.
  */
+
+/** The picker asks for the cards' effects, so it needs a query client. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: TestQueryProvider })
 
 const skill = (id: number, name: string): CatalogueSkill => ({
 	id, name, description: `${name} does a thing.`, image: null, rarity: 1, tier: 1, group_id: null, cost: null,
@@ -57,6 +62,8 @@ const tileNames = () =>
 	within(screen.getByRole("dialog"))
 		.getAllByRole("listitem")
 		.map((item) => item.querySelector("button span.line-clamp-2")?.textContent)
+		// The active filters are list items too.
+		.filter((name) => name !== undefined)
 
 describe("PvpCardPicker", () => {
 	it("finds cards by a skill they teach and offers the skill as a chip", () => {
@@ -74,6 +81,33 @@ describe("PvpCardPicker", () => {
 		fireEvent.change(screen.getByRole("searchbox", { name: "Search" }), { target: { value: "" } })
 		expect(tileNames()).toEqual(["Fine Motion", "Kitasan Black"])
 		expect(screen.getByRole("button", { name: "Groundwork" })).toHaveAttribute("aria-pressed", "true")
+	})
+
+	it("draws a tile's extra beside its button, with the reason under it, and hands the foot what is listed", () => {
+		const onChip = vi.fn()
+		const { onPick } = renderSupportPicker({
+			tileExtra: (id: number) => <button type="button" onClick={onChip}>{`Extra ${id}`}</button>,
+			blockReason: (id: number) => (id === 12 ? "Already in this deck" : null),
+			foot: (shown: number[]) => `Listed: ${shown.join(", ")}`,
+		} as object)
+		// A press on the extra is its own, on a blocked tile too.
+		fireEvent.click(screen.getByRole("button", { name: "Extra 10" }))
+		fireEvent.click(screen.getByRole("button", { name: "Extra 12" }))
+		expect(onChip).toHaveBeenCalledTimes(2)
+		expect(onPick).not.toHaveBeenCalled()
+		const blocked = screen.getByRole("button", { name: "Super Creek" })
+		expect(blocked).toBeDisabled()
+		expect(blocked).toHaveAccessibleDescription("Already in this deck")
+		fireEvent.click(screen.getByRole("button", { name: "Fine Motion" }))
+		expect(onPick).toHaveBeenCalledWith(10, undefined)
+		expect(screen.getByText("Listed: 10, 11, 12")).toBeInTheDocument()
+	})
+
+	it("keeps a tile whole inside its button when nothing is added to it", () => {
+		renderSupportPicker({ blockReason: (id: number) => (id === 12 ? "Already in this deck" : null) })
+		const blocked = screen.getByRole("button", { name: /Super Creek/ })
+		expect(within(blocked).getByText("Already in this deck")).toBeInTheDocument()
+		expect(blocked.parentElement?.children).toHaveLength(1)
 	})
 
 	it("treats a white's ○ and ◎ as one skill, and keeps its gold apart", () => {
@@ -119,8 +153,12 @@ describe("PvpCardPicker", () => {
 		expect(tileNames()).toHaveLength(5)
 		fireEvent.click(rarity.getByRole("button", { name: "SR" }))
 		expect(tileNames()).toEqual(["Super Creek"])
+		// Several at once; a second press takes one off again.
 		fireEvent.click(rarity.getByRole("button", { name: "R" }))
+		expect(tileNames()).toEqual(["Super Creek", "Sakura Bakushin O"])
+		fireEvent.click(rarity.getByRole("button", { name: "SR" }))
 		expect(tileNames()).toEqual(["Sakura Bakushin O"])
+		fireEvent.click(rarity.getByRole("button", { name: "R" }))
 		// A card with no rarity reads as SSR.
 		fireEvent.click(rarity.getByRole("button", { name: "SSR" }))
 		expect(tileNames()).toEqual(["Fine Motion", "Kitasan Black", "No Rarity Yet"])
@@ -133,6 +171,8 @@ describe("PvpCardPicker", () => {
 		renderSupportPicker()
 		fireEvent.click(within(screen.getByRole("group", { name: "Rarity" })).getByRole("button", { name: "R" }))
 		expect(screen.getByText("Nothing matches these filters.")).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
+		expect(tileNames()).toHaveLength(3)
 	})
 
 	it("keeps the card filters off the umas when a skill search switches tabs", () => {
@@ -156,7 +196,7 @@ describe("PvpCardPicker", () => {
 		expect(tileNames()[0]).toBe("Super Creek")
 		expect(screen.getAllByText("Recommended by the guide")).toHaveLength(1)
 		expect(screen.getByTitle("Super Creek: recommended by the guide")).toHaveClass("ring-recommended")
-		fireEvent.click(screen.getByRole("checkbox", { name: /Recommended only/ }))
+		fireEvent.click(screen.getByRole("button", { name: /Recommended only/ }))
 		expect(tileNames()).toEqual(["Super Creek"])
 	})
 
@@ -183,7 +223,7 @@ describe("PvpCardPicker", () => {
 		)
 		// Off: one grid, every uma.
 		expect(tileNames()).toEqual(["Maruzensky", "Oguri Cap", "Gold Ship"])
-		fireEvent.click(screen.getByRole("checkbox", { name: /Recommended only/ }))
+		fireEvent.click(screen.getByRole("button", { name: /Recommended only/ }))
 		const front = within(screen.getByRole("region", { name: "Recommended for Front" }))
 		const pace = within(screen.getByRole("region", { name: "Recommended for Pace" }))
 		expect(front.getAllByRole("button").map((tile) => tile.textContent)).toEqual([expect.stringContaining("Maruzensky")])
@@ -194,7 +234,7 @@ describe("PvpCardPicker", () => {
 
 	it("offers no Recommended only without a guide's picks", () => {
 		renderSupportPicker({})
-		expect(screen.queryByRole("checkbox", { name: /Recommended only/ })).toBeNull()
+		expect(screen.queryByRole("button", { name: /Recommended only/ })).toBeNull()
 	})
 
 	it("keeps a blocked card in the grid, disabled, with the reason", () => {
@@ -262,7 +302,7 @@ describe("the Owned filter (the player's Collection)", () => {
 		renderSupportPicker({ owned })
 		expect(tileNames()).toEqual(["Kitasan Black"])
 		expect(within(screen.getByRole("dialog")).getByText("In your collection, MLB")).toBeInTheDocument()
-		fireEvent.click(screen.getByRole("checkbox", { name: /Owned only/ }))
+		fireEvent.click(screen.getByRole("button", { name: /Owned only/ }))
 		expect(tileNames()).toEqual(["Fine Motion", "Kitasan Black", "Super Creek"])
 	})
 
@@ -271,7 +311,7 @@ describe("the Owned filter (the player's Collection)", () => {
 		const anyWit = { ...card(41, "Your best SR Wit card", [], "wit", 2), placeholder: true }
 		renderSupportPicker({ owned, items: [anySpeed, anyWit, ...CARDS] })
 		expect(tileNames()).toEqual(["Kitasan Black"])
-		fireEvent.click(screen.getByRole("checkbox", { name: /Owned only/ }))
+		fireEvent.click(screen.getByRole("button", { name: /Owned only/ }))
 		expect(tileNames()).toEqual(["Fine Motion", "Kitasan Black", "Super Creek"])
 		fireEvent.click(screen.getByRole("button", { name: "SSR" }))
 		expect(tileNames()).not.toContain("Your best SSR Speed card")
@@ -280,41 +320,41 @@ describe("the Owned filter (the player's Collection)", () => {
 		expect(placeholder).toHaveAttribute("aria-pressed", "true")
 		expect(tileNames()).toEqual(["Your best SSR Speed card", "Your best SR Wit card"])
 		// The type chips still narrow them; Owned only never hides them.
-		fireEvent.click(screen.getByRole("checkbox", { name: /Owned only/ }))
+		fireEvent.click(screen.getByRole("button", { name: /Owned only/ }))
 		fireEvent.click(screen.getByRole("button", { name: "Wit" }))
 		expect(tileNames()).toEqual(["Your best SR Wit card"])
 		// A second click goes back to All.
 		fireEvent.click(placeholder)
-		expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true")
+		expect(within(screen.getByRole("group", { name: "Rarity" })).getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true")
 	})
 
 	it("starts switched off when nothing is owned", () => {
 		renderSupportPicker({ owned: { ids: new Set(), limitBreaks: new Map() } })
-		expect(screen.getByRole("checkbox", { name: /Owned only/ })).not.toBeChecked()
+		expect(screen.getByRole("button", { name: /Owned only/ })).toHaveAttribute("aria-pressed", "false")
 		expect(tileNames()).toHaveLength(3)
 	})
 
 	it("is absent without a collection (a guest)", () => {
 		renderSupportPicker()
-		expect(screen.queryByRole("checkbox", { name: /Owned only/ })).toBeNull()
+		expect(screen.queryByRole("button", { name: /Owned only/ })).toBeNull()
 	})
 
 	describe("in a team slot", () => {
 		const owned = { ids: new Set([10]), limitBreaks: new Map() }
-		const ownedOnly = () => screen.getByRole("checkbox", { name: /Owned only/ })
+		const ownedOnly = () => screen.getByRole("button", { name: /Owned only/ })
 
 		it("starts the borrow slot on the full list, with its own choice", () => {
 			renderSupportPicker({ owned, place: "borrow" })
-			expect(ownedOnly()).not.toBeChecked()
+			expect(ownedOnly()).toHaveAttribute("aria-pressed", "false")
 			fireEvent.click(ownedOnly())
 			cleanup()
 			renderSupportPicker({ owned, place: "borrow" })
-			expect(ownedOnly()).toBeChecked()
+			expect(ownedOnly()).toHaveAttribute("aria-pressed", "true")
 			fireEvent.click(ownedOnly())
 			cleanup()
 			// The other slots never took that choice.
 			renderSupportPicker({ owned, place: "card" })
-			expect(ownedOnly()).toBeChecked()
+			expect(ownedOnly()).toHaveAttribute("aria-pressed", "true")
 		})
 
 		it("remembers the switch, the type and the rarity across openings", () => {
@@ -325,16 +365,107 @@ describe("the Owned filter (the player's Collection)", () => {
 			cleanup()
 
 			renderSupportPicker({ owned, place: "card" })
-			expect(ownedOnly()).not.toBeChecked()
+			expect(ownedOnly()).toHaveAttribute("aria-pressed", "false")
 			expect(screen.getByRole("button", { name: "SSR" })).toHaveAttribute("aria-pressed", "true")
 			expect(screen.getByRole("button", { name: "Wit" })).toHaveAttribute("aria-pressed", "true")
 		})
 
 		it("leaves a picker with no place alone", () => {
 			renderSupportPicker({ owned })
-			expect(ownedOnly()).toBeChecked()
+			expect(ownedOnly()).toHaveAttribute("aria-pressed", "true")
 			expect(screen.getByRole("button", { name: "Wit" })).toHaveAttribute("aria-pressed", "false")
 		})
 	})
 })
 
+describe("the filters behind the button, and Sort", () => {
+	const EFFECTS = {
+		types: [{ type: 1, name: "Friendship Bonus", format: "percent" }, { type: 15, name: "Race Bonus", format: "percent" }],
+		cards: {
+			"10": { caps: [30, 35, 40, 45, 50], effects: { "1": [10, 10, 10, 10, 20] }, unique: null },
+			"11": { caps: [30, 35, 40, 45, 50], effects: { "1": [10, 10, 10, 10, 35], "15": [5, 5, 5, 5, 5] }, unique: null },
+		},
+	}
+	beforeEach(() => {
+		vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
+			String(url).endsWith("/encyclopedia/card-effects") ? new Response(JSON.stringify(EFFECTS)) : new Response("{}", { status: 404 })
+		)))
+	})
+	afterEach(() => vi.unstubAllGlobals())
+
+	const golds = [{ ...CARDS[0], gold_types: ["recovery"] }, { ...CARDS[1], gold_types: ["speed"] }, CARDS[2]] as CatalogueSupportCard[]
+	const button = (name: string | RegExp) => screen.getByRole("button", { name })
+	const sortBy = (value: string) => fireEvent.change(screen.getByRole("combobox", { name: "Sort by" }), { target: { value } })
+
+	it("takes several types at once", () => {
+		renderSupportPicker()
+		const types = within(screen.getByRole("group", { name: "Card type" }))
+		fireEvent.click(types.getByRole("button", { name: "Stamina" }))
+		fireEvent.click(types.getByRole("button", { name: "Wit" }))
+		expect(tileNames()).toEqual(["Fine Motion", "Super Creek"])
+	})
+
+	it("opens the rest under Filters, counts what is on there, and keeps it on when folded", () => {
+		renderSupportPicker({ items: golds })
+		expect(screen.queryByRole("group", { name: "Gold skill" })).toBeNull()
+		fireEvent.click(button("Filters"))
+		fireEvent.click(within(screen.getByRole("group", { name: "Gold skill" })).getByRole("button", { name: "Recovery" }))
+		expect(tileNames()).toContain("Fine Motion")
+		expect(tileNames()).not.toContain("Kitasan Black")
+		fireEvent.click(button("Filters, 1 on"))
+		expect(screen.queryByRole("group", { name: "Gold skill" })).toBeNull()
+		expect(tileNames()).not.toContain("Kitasan Black")
+		fireEvent.click(button("Remove Gold: Recovery"))
+		expect(tileNames()).toHaveLength(3)
+	})
+
+	it("sorts by an effect at max limit break, says it on the tile, and turns round with the cards without it last", async () => {
+		renderSupportPicker()
+		sortBy("effect")
+		expect(await screen.findByText("Friendship Bonus 35%")).toBeInTheDocument()
+		expect(tileNames()).toEqual(["Kitasan Black", "Fine Motion", "Super Creek"])
+		fireEvent.click(button("Highest first"))
+		expect(tileNames()).toEqual(["Fine Motion", "Kitasan Black", "Super Creek"])
+	})
+
+	it("filters by an effect", async () => {
+		renderSupportPicker()
+		fireEvent.click(button("Filters"))
+		await screen.findByRole("option", { name: "Race Bonus" })
+		fireEvent.change(screen.getByRole("combobox", { name: "Add an effect" }), { target: { value: "15" } })
+		expect(tileNames()).toContain("Kitasan Black")
+		expect(tileNames()).not.toContain("Fine Motion")
+	})
+
+	it("sorts the other way round and keeps the blocked cards last", () => {
+		renderSupportPicker({ blockReason: (id: number) => (id === 12 ? "Already in this deck" : null) })
+		fireEvent.click(button("A to Z"))
+		expect(tileNames()).toEqual(["Kitasan Black", "Fine Motion", "Super Creek"])
+	})
+
+	it("puts the picks first until another sort is chosen", () => {
+		renderSupportPicker({ recommended: new Set([12]) })
+		expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveValue("recommended")
+		expect(tileNames()).toEqual(["Super Creek", "Fine Motion", "Kitasan Black"])
+		sortBy("name")
+		expect(tileNames()).toEqual(["Fine Motion", "Kitasan Black", "Super Creek"])
+	})
+
+	it("filters umas by an aptitude at A, or a lower grade, and sorts by one", () => {
+		render(
+			<PvpCardPicker
+				pool="uma" title="Uma 1" skillsById={SKILLS} event={COURSE} style={null} recommended={new Set()}
+				items={[uma(1, "Gold Ship", 1, 7), uma(2, "Maruzensky", 8, 5), uma(3, "Oguri Cap", 6, 8)]}
+				blockReason={() => null} selectedId={null} onPick={() => {}} onClose={() => {}}
+			/>
+		)
+		fireEvent.click(within(screen.getByRole("group", { name: "Distance" })).getByRole("button", { name: "Medium" }))
+		expect(tileNames()).toEqual(expect.arrayContaining(["Gold Ship", "Oguri Cap"]))
+		expect(tileNames()).not.toContain("Maruzensky")
+		fireEvent.change(screen.getByRole("combobox", { name: "Lowest Medium grade" }), { target: { value: "5" } })
+		expect(tileNames()).toContain("Maruzensky")
+		sortBy("apt_front")
+		expect(tileNames().filter(Boolean)).toEqual(["Maruzensky", "Oguri Cap", "Gold Ship"])
+		expect(screen.getByText("Front S")).toBeInTheDocument()
+	})
+})

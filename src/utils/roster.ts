@@ -4,6 +4,7 @@
  */
 
 import type { OwnedCardRow, OwnedUmaRow, Roster, RosterChanges } from "../types/roster"
+import { MAX_COPIES } from "./probabilityCalculations"
 
 export const STAR_LEVELS = [1, 2, 3, 4, 5]
 export const LIMIT_BREAKS = [0, 1, 2, 3, 4]
@@ -11,6 +12,15 @@ export const LIMIT_BREAKS = [0, 1, 2, 3, 4]
 /** "LB2", or "MLB" at 4: how the game's players say it. */
 export function limitBreakLabel(limitBreak: number): string {
 	return limitBreak >= 4 ? "MLB" : `LB${limitBreak}`
+}
+
+/**
+ * How many copies of a card a Collection row is worth to the odds: the card
+ * itself, one per limit break, and the spares not used yet. Past MLB another
+ * copy adds nothing, so it stops there.
+ */
+export function cardCopies(row: Pick<OwnedCardRow, "limit_break" | "spare_copies">): number {
+	return Math.min(row.limit_break + 1 + row.spare_copies, MAX_COPIES)
 }
 
 /**

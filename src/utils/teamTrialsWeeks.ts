@@ -16,7 +16,7 @@
  * only when it beat them.
  */
 
-import type { TrialsWeek, TrialsWeekEnd, TrialsWeekInput } from "../types/teamTrials"
+import type { TeamTrialsRules, TrialsWeek, TrialsWeekEnd, TrialsWeekInput } from "../types/teamTrials"
 import { addUtcDays, startOfUtcDay } from "./utcDates"
 
 const RESET_HOUR_UTC = 15
@@ -78,7 +78,13 @@ export function addMatch(week: TrialsWeek | null, match: LoggedMatch): TrialsWee
 	}
 }
 
-/** A row as a save sends it: itself, bar the two fields the server owns. */
+/**
+ * A row as a save sends it: itself, bar the two fields the server owns, and
+ * bar its note. A save without the note keeps the stored one, so how the week
+ * ended can be picked while its note is still being typed (and saved on its
+ * own) without one save undoing the other. The note's own save, and Undo,
+ * add it back.
+ */
 export function weekInput(week: TrialsWeek): TrialsWeekInput {
 	return {
 		class_name: week.class_name,
@@ -105,6 +111,16 @@ export function classNumber(className: string | null | undefined): number | null
 export function gameClassName(className: string | null | undefined, classNames: string[]): string {
 	const own = classNumber(className)
 	return own != null ? classNames.find((name) => classNumber(name) === own) ?? "" : ""
+}
+
+/** The game's classes by name, lowest first: "Class 1" ... "Class 6". */
+export function gameClassNames(rules: Pick<TeamTrialsRules, "classes">): string[] {
+	return rules.classes.map((entry) => entry.team_class).sort((a, b) => a - b).map((number) => `Class ${number}`)
+}
+
+/** The class the account plays in, by the calculator's name ("Class 5.5"); null when none is set. */
+export function accountClassName(ranks: ReadonlyArray<{ id: number; name: string }>, stats: { team_trials_rank: number | null } | null): string | null {
+	return ranks.find((rank) => rank.id === stats?.team_trials_rank)?.name ?? null
 }
 
 /**

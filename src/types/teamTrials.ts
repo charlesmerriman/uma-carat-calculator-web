@@ -73,6 +73,18 @@ export interface TeamTrialsRules {
 	classes: TrialsClass[]
 }
 
+/**
+ * GET /team-trials/affinity: what a lineage's affinity is added up from
+ * (utils/affinity.ts). `members` are character ids; a saddle's `group` is
+ * shared by the same race at another venue, `type` 3 is a single G1 and
+ * `grade` its first race's (100 G1). backend/docs/api-reference.md has the rest.
+ */
+export interface AffinityTables {
+	relations: Array<{ type: number; point: number; members: number[] }>
+	ranks: Array<{ rank: number; min: number; max: number }>
+	saddles: Array<{ id: number; group: number; type: number; grade: number | null }>
+}
+
 // ── A lineup ─────────────────────────────────────────────────────────────────
 
 export type TrialsRaceKey = "sprint" | "mile" | "medium" | "long" | "dirt"
@@ -171,10 +183,18 @@ export interface TrialsPlannedRunner {
 	updated_at: string
 	cards: TrialsPlannedCard[]
 	parents: TrialsPlannedParent[]
+	/**
+	 * The player's own note on this uma. Absent from an API older than the
+	 * field; a PUT without it keeps the stored note, so an old tab can't wipe it.
+	 */
+	note?: string
 }
 
 /** What a plan PUT sends (the server owns `key` from the path, `order` and `updated_at`). */
-export type TrialsPlannedRunnerInput = Pick<TrialsPlannedRunner, "race" | "uma" | "style" | "target_score" | "cards" | "parents">
+export type TrialsPlannedRunnerInput = Pick<
+	TrialsPlannedRunner,
+	"race" | "uma" | "style" | "target_score" | "cards" | "parents" | "note"
+>
 
 /**
  * GET /team-trials/lineups: a kind never saved is null, and every planned
@@ -207,6 +227,11 @@ export interface TrialsWeek {
 	top_score: number | null
 	ended: TrialsWeekEnd
 	updated_at: string
+	/**
+	 * The player's note on the week. Absent from an API older than the field;
+	 * a save without it keeps the stored note.
+	 */
+	note?: string
 }
 
 /** What a save sends: the row whole, bar the two fields the server owns. */
@@ -220,7 +245,7 @@ export interface TrialsWeeksPayload {
 
 /**
  * A runner in a stored match (GET /team-trials/matches). `import_key` is the
- * game's id for the veteran, the statistics' key; `uma` and `trained_uma` are
+ * game's id for the veteran, with `card` the statistics' key; `uma` and `trained_uma` are
  * the server's links, null when the site has no such row. `score` is hers as
  * the game shows it, `base` before bonuses.
  */
@@ -262,12 +287,12 @@ export interface TrialsMatchesPayload {
 
 /**
  * GET /team-trials/matches/skills: how often each veteran's skills fired, by
- * veteran and race, over the same newest 500 matches as the list. Each skill
+ * veteran (`card` is her outfit's game id) and race, over the same newest 500 matches as the list. Each skill
  * is `[game id, fired, of]`: `of` the matches she carried it in, `fired` how
  * many of those it fired in. A match with no readable replay is left out.
  */
 export interface TrialsSkillTally {
-	runners: Array<{ import_key: number; race: TrialsRaceKey; skills: Array<[number, number, number]> }>
+	runners: Array<{ import_key: number; card: number; race: TrialsRaceKey; skills: Array<[number, number, number]> }>
 }
 
 /** One match as a POST sends it (utils/teamTrialsMatch.ts `matchPost`). */

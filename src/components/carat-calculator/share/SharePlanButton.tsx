@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { BannerSupport, BannerUma, UserStepUpSelection } from "../../../types"
-import type { BannerResources } from "../../../hooks/bannerResources"
+import type { BannerResources, PullSources } from "../../../hooks/bannerResources"
 import type { PlannerRow } from "../../../utils/plannerSections"
 import { useAccount } from "../../../services/AuthContext"
 import { ShareOption, SharePictureButton } from "../../share/SharePictureButton"
@@ -12,9 +12,10 @@ import { PlanPicture } from "./PlanPicture"
  * with two options. The panel, the drawing and Copy / Share / Download are
  * SharePictureButton's, shared with the PvP team's picture.
  */
-export function SharePlanButton({ plannerRows, bannerResources, umaBannerData, supportBannerData, userStepUpSelectionData, planName = null, inBar = false }: {
+export function SharePlanButton({ plannerRows, bannerResources, pullSources, umaBannerData, supportBannerData, userStepUpSelectionData, planName = null, inBar = false }: {
 	plannerRows: PlannerRow[]
 	bannerResources: BannerResources[]
+	pullSources: PullSources
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	userStepUpSelectionData: UserStepUpSelection[]
@@ -31,6 +32,9 @@ export function SharePlanButton({ plannerRows, bannerResources, umaBannerData, s
 	// shows a name either, so showing it is the player's choice each time.
 	const [showName, setShowName] = useState(false)
 	const [hideSpend, setHideSpend] = useState(false)
+	// Paid carats are one tile of the picture, there only when some are spent:
+	// with none, the box would do nothing.
+	const spendsPaid = plannerRows.some((row) => row.kind === "banner" && (bannerResources[row.index]?.paidCaratsSpent ?? 0) > 0)
 
 	return (
 		<SharePictureButton
@@ -53,15 +57,18 @@ export function SharePlanButton({ plannerRows, bannerResources, umaBannerData, s
 							{avatar ? "Show my name and picture" : "Show my name"} ({name})
 						</ShareOption>
 					)}
-					<ShareOption checked={hideSpend} onChange={setHideSpend}>
-						Hide paid carats
-					</ShareOption>
+					{spendsPaid && (
+						<ShareOption checked={hideSpend} onChange={setHideSpend}>
+							Hide paid carats
+						</ShareOption>
+					)}
 				</>
 			}
 			picture={(now) => (
 				<PlanPicture
 					plannerRows={plannerRows}
 					bannerResources={bannerResources}
+					pullSources={pullSources}
 					umaBannerData={umaBannerData}
 					supportBannerData={supportBannerData}
 					userStepUpSelectionData={userStepUpSelectionData}

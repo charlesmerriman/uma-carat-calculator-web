@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { RaceEvent } from "../types"
 import type { CatalogueUma, PvpTeam } from "../types/pvpTeam"
+import { makeVeteran } from "./fixtures/teamTrialsFixture"
 import replayFixture from "./fixtures/umadumpReplay.json"
 
 /**
@@ -51,17 +54,22 @@ const TEAM: PvpTeam = {
 
 const session = vi.hoisted(() => ({ signedIn: true }))
 // The account's veterans, as GET /trained-umas answers.
-const veterans = vi.hoisted(() => ({ list: [] as unknown[] }))
+const veterans = vi.hoisted(() => ({ list: [] as unknown[], viewer: 1 }))
 // The event's logged runs, as GET /pvp-runs answers.
 const runs = vi.hoisted(() => ({ list: [] as unknown[] }))
+// The player's gallery posts, and what a PATCH on one answers.
+const myPosts = vi.hoisted(() => ({ list: [] as unknown[], patched: {} as unknown }))
+// Set: every save waits on it.
+const finalsSave = vi.hoisted(() => ({ hold: null as Promise<Response> | null }))
 const teams = vi.hoisted(() => ({ list: [] as PvpTeam[] }))
 const toastError = vi.hoisted(() => vi.fn())
 const toastSuccess = vi.hoisted(() => vi.fn())
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError, success: toastSuccess }) }))
-// The folder watch keeps its handle in IndexedDB; here nothing is kept between visits.
-vi.mock("idb-keyval", () => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => undefined), del: vi.fn(async () => undefined) }))
+// The umadump watch keeps its folder in IndexedDB; here there is none (CmRunsWatch.test.tsx has it).
+vi.mock("idb-keyval", () => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => undefined), del: vi.fn(async () => undefined), update: vi.fn(async () => undefined) }))
 vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorDataSafe: () => null,
 	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS }),
 }))
 vi.mock("../services/AuthContext", async () => ({
@@ -106,10 +114,45 @@ function puts(): Array<{ path: string; body: Record<string, unknown> }> {
 		}))
 }
 
+/** One entry of a bulk save: its slot, and the ticket's body (null clears it). */
+type SentSlot = { stage: string; day?: number; ticket?: number; run: { runners: unknown[] } | null }
+
+/**
+ * Every bulk save sent so far (PUT .../slots), as its list of slots. One
+ * entry here is ONE request, however many tickets it carries.
+ */
+function bulkSaves(): SentSlot[][] {
+	return puts()
+		.filter((put) => put.path === "/pvp-runs/cm/10/slots")
+		.map((put) => put.body.slots as SentSlot[])
+}
+
+/** How many requests that write were sent (everything but the GETs). */
+function writesSent(): number {
+	return fetchMock.mock.calls.filter(([, init]) => ((init as RequestInit | undefined)?.method ?? "GET") !== "GET").length
+}
+
+/** The latest success toast's Undo. */
+function undo() {
+	const [, options] = toastSuccess.mock.calls.at(-1) as [string, { action: { onClick: () => void } }]
+	options.action.onClick()
+}
+
+/** The page's query cache, for a test that reads what a save did to it. */
+const cache = { client: null as QueryClient | null }
+function KeepCache() {
+	const client = useQueryClient()
+	useEffect(() => {
+		cache.client = client
+	}, [client])
+	return null
+}
+
 function show(event: RaceEvent = CM) {
 	return render(
 		<MemoryRouter>
 			<TestQueryProvider>
+				<KeepCache />
 				<RunsView event={event} onOpenMyTeam={() => {}} />
 			</TestQueryProvider>
 		</MemoryRouter>
@@ -121,8 +164,13 @@ beforeEach(() => {
 	teams.list = [TEAM]
 	veterans.list = []
 	runs.list = []
+	myPosts.list = []
+	finalsSave.hold = null
 	fetchMock.mockImplementation((url: string, init?: RequestInit) => {
-		if (init?.method && init.method !== "GET") return Promise.resolve(new Response("{}", { status: 200 }))
+		if (init?.method === "PATCH") return Promise.resolve(new Response(JSON.stringify(myPosts.patched), { status: 200 }))
+		if (init?.method && init.method !== "GET") return finalsSave.hold ?? Promise.resolve(new Response("{}", { status: 200 }))
+		if (String(url).endsWith("/gallery/my-posts")) return Promise.resolve(new Response(JSON.stringify(myPosts.list), { status: 200 }))
+		if (/\/trained-umas\/\d+$/.test(String(url))) return Promise.resolve(new Response(JSON.stringify({ id: 0, game_data: { viewer_id: veterans.viewer } }), { status: 200 }))
 		const body = JSON.stringify(String(url).includes("/trained-umas") ? veterans.list : String(url).includes("/pvp-runs") ? runs.list : [])
 		return Promise.resolve(new Response(body, { status: 200 }))
 	})
@@ -134,6 +182,39 @@ afterEach(() => {
 	fetchMock.mockReset()
 	toastError.mockReset()
 	toastSuccess.mockReset()
+})
+
+// The picture itself is RunsPicture.test.tsx's.
+describe("Share picture", () => {
+	const button = () => screen.queryByRole("button", { name: "Share picture" })
+
+	it("shows once a day's race is logged, never for a lineup or a skip alone", async () => {
+		runs.list = [logged(1, []), logged(2, [], { runners: [], skipped: true })]
+		const { unmount } = show()
+		expect(await screen.findByRole("tab", { name: /Day 1/ })).toBeTruthy()
+		expect(button()).toBeNull()
+		unmount()
+		runs.list = [logged(1, [{ race: 1, winner: null }])]
+		show()
+		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
+	})
+
+	it("shows for the Finals alone", async () => {
+		runs.list = [logged(1, [{ race: 1, winner: 0 }], { stage: "final", day: null, ticket: null, placement: 1 })]
+		show()
+		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
+	})
+
+	it("shows on a League of Heroes too, from its first race and never for a placement alone", async () => {
+		runs.list = [logged(1, [], { kind: "loh", stage: "final", day: null, ticket: null, placement: 214 })]
+		const { unmount } = show(LOH)
+		expect(await screen.findByRole("tab", { name: /Tickets\s*26-30/ })).toBeTruthy()
+		expect(button()).toBeNull()
+		unmount()
+		runs.list = [logged(1, RACES_DONE, { kind: "loh" })]
+		show(LOH)
+		expect(await screen.findByRole("button", { name: "Share picture" })).toBeTruthy()
+	})
 })
 
 describe("who can log runs", () => {
@@ -164,6 +245,8 @@ describe("who can log runs", () => {
 		expect(puts().at(-1)?.body.runners).toHaveLength(3)
 
 		const placement = await screen.findByLabelText("Your placement")
+		// The league and the group are a Champions Meeting's.
+		expect(screen.queryByRole("radiogroup", { name: "Your league" })).toBeNull()
 		fireEvent.change(placement, { target: { value: "42" } })
 		fireEvent.blur(placement)
 		await waitFor(() => expect(puts().at(-1)?.body.placement).toBe(42))
@@ -220,16 +303,61 @@ describe("logging a ticket", () => {
 		expect(within(bar).getByText("16 tickets and the Finals not raced yet.")).toBeTruthy()
 		fireEvent.click(within(bar).getByRole("button", { name: "Use Team 1 for all of them" }))
 
-		await waitFor(() => expect(puts()).toHaveLength(17))
-		const paths = puts().map((put) => put.path)
-		expect(paths[0]).toBe("/pvp-runs/cm/10/day/1/ticket/1")
-		expect(paths).toContain("/pvp-runs/cm/10/day/4/ticket/4")
-		expect(paths[16]).toBe("/pvp-runs/cm/10/final")
-		expect(puts().every((put) => (put.body.runners as unknown[]).length === 3)).toBe(true)
+		// Seventeen tickets, ONE request (it was seventeen, which is what kept
+		// the API's request limit high).
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		expect(writesSent()).toBe(1)
+		const [slots] = bulkSaves()
+		expect(slots).toHaveLength(17)
+		expect(slots[0]).toMatchObject({ stage: "day", day: 1, ticket: 1 })
+		expect(slots).toContainEqual(expect.objectContaining({ stage: "day", day: 4, ticket: 4 }))
+		expect(slots[16]).toMatchObject({ stage: "final" })
+		expect(slots.every((slot) => slot.run?.runners.length === 3)).toBe(true)
 		expect(toastSuccess).toHaveBeenCalledWith("Team 1 is on every ticket left.", expect.objectContaining({ action: expect.anything() }))
 		// Nothing is raced yet, so the bar stays, now offering Clear; Ticket 1 is open with its race buttons.
 		await waitFor(() => expect(within(bar).getByRole("button", { name: "Clear them" })).toBeTruthy())
 		expect(screen.getByRole("button", { name: "Ticket 1, race 1: Oguri Cap won" })).toBeTruthy()
+
+		// Undo is one request too: nothing was on any of them, so each is cleared.
+		undo()
+		await waitFor(() => expect(bulkSaves()).toHaveLength(2))
+		expect(writesSent()).toBe(2)
+		expect(bulkSaves()[1]).toHaveLength(17)
+		expect(bulkSaves()[1].every((slot) => slot.run === null)).toBe(true)
+		expect(bulkSaves()[1][16]).toMatchObject({ stage: "final" })
+		// The screen is back where it started.
+		await waitFor(() => expect(within(bar).queryByRole("button", { name: "Clear them" })).toBeNull())
+		expect(within(bar).getByText("16 tickets and the Finals not raced yet.")).toBeTruthy()
+	})
+
+	it("puts everything back and says so when the bulk save is refused", async () => {
+		show()
+		const bar = await screen.findByRole("region", { name: "Every ticket left" })
+		// The server saves a list all or nothing: a refusal means none of the
+		// seventeen was kept, so the runs it answers afterwards are still empty.
+		fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
+			Promise.resolve(
+				init?.method === "PUT"
+					? new Response(
+							JSON.stringify({ error: "That team isn't one of yours for this event.", slot: { stage: "day", day: 1, ticket: 1 } }),
+							{ status: 400 }
+						)
+					: new Response("[]", { status: 200 })
+			)
+		)
+		fireEvent.click(within(bar).getByRole("button", { name: "Use Team 1 for all of them" }))
+		// At once, before the answer: the team is on every ticket.
+		expect(within(bar).getByText("16 tickets and the Finals not raced yet, 17 with a team on.")).toBeTruthy()
+
+		// One request, so one message (the API's own sentence), not seventeen.
+		await waitFor(() => expect(toastError).toHaveBeenCalledWith("That team isn't one of yours for this event."))
+		expect(toastError).toHaveBeenCalledTimes(1)
+		expect(writesSent()).toBe(1)
+		expect(await screen.findByText("Not saved")).toBeTruthy()
+		// The runs are read again, and the screen shows what the server kept: nothing.
+		await waitFor(() => expect(within(bar).getByText("16 tickets and the Finals not raced yet.")).toBeTruthy())
+		expect(within(bar).queryByRole("button", { name: "Clear them" })).toBeNull()
+		expect(screen.queryByRole("button", { name: "Ticket 1, race 1: Oguri Cap won" })).toBeNull()
 	})
 
 	it("offers every team as its own button, and replaces tickets that only hold a team", async () => {
@@ -240,9 +368,11 @@ describe("logging a ticket", () => {
 		const bar = await screen.findByRole("region", { name: "Every ticket left" })
 		fireEvent.click(within(bar).getByRole("button", { name: "Use Plan B for all of them" }))
 
-		await waitFor(() => expect(puts()).toHaveLength(16))
-		expect(puts().every((put) => (put.body.runners as unknown[]).length === 2)).toBe(true)
-		expect(puts().map((put) => put.path)).not.toContain("/pvp-runs/cm/10/day/1/ticket/2")
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		const [slots] = bulkSaves()
+		expect(slots).toHaveLength(16)
+		expect(slots.every((slot) => slot.run?.runners.length === 2)).toBe(true)
+		expect(slots).not.toContainEqual(expect.objectContaining({ day: 1, ticket: 2 }))
 	})
 
 	it("clears every ticket left, and Undo puts them back", async () => {
@@ -250,12 +380,30 @@ describe("logging a ticket", () => {
 		show()
 		const bar = await screen.findByRole("region", { name: "Every ticket left" })
 		fireEvent.click(within(bar).getByRole("button", { name: "Clear them" }))
-		await waitFor(() => expect(deletes()).toEqual(["/pvp-runs/cm/10/day/1/ticket/1", "/pvp-runs/cm/10/day/1/ticket/2"]))
+		// Both tickets cleared in one request (`run: null`), no DELETE each.
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		expect(bulkSaves()[0]).toEqual([
+			{ stage: "day", day: 1, ticket: 1, run: null },
+			{ stage: "day", day: 1, ticket: 2, run: null },
+		])
+		expect(deletes()).toEqual([])
 
-		const [message, options] = toastSuccess.mock.calls.at(-1) as [string, { action: { onClick: () => void } }]
-		expect(message).toBe("Cleared the teams from every ticket left.")
-		options.action.onClick()
-		await waitFor(() => expect(puts().map((put) => put.path)).toEqual(["/pvp-runs/cm/10/day/1/ticket/1", "/pvp-runs/cm/10/day/1/ticket/2"]))
+		expect(toastSuccess.mock.calls.at(-1)?.[0]).toBe("Cleared the teams from every ticket left.")
+		undo()
+		// And one request puts both lineups back.
+		await waitFor(() => expect(bulkSaves()).toHaveLength(2))
+		expect(writesSent()).toBe(2)
+		expect(bulkSaves()[1].map(({ day, ticket, run }) => [day, ticket, run?.runners.length])).toEqual([[1, 1, 3], [1, 2, 3]])
+	})
+
+	it("clears a single ticket on that ticket's own route", async () => {
+		// A list of one is not worth the bulk route: it is the DELETE a tap sends.
+		runs.list = [logged(1, [])]
+		show()
+		const bar = await screen.findByRole("region", { name: "Every ticket left" })
+		fireEvent.click(within(bar).getByRole("button", { name: "Clear them" }))
+		await waitFor(() => expect(deletes()).toEqual(["/pvp-runs/cm/10/day/1/ticket/1"]))
+		expect(bulkSaves()).toEqual([])
 	})
 
 	it("puts a team on one day's tickets", async () => {
@@ -263,8 +411,11 @@ describe("logging a ticket", () => {
 		show()
 		const day = await screen.findByRole("group", { name: "All of Day 1" })
 		fireEvent.click(within(day).getByRole("button", { name: "Plan B" }))
-		await waitFor(() => expect(puts()).toHaveLength(4))
-		expect(puts().every((put) => put.path.startsWith("/pvp-runs/cm/10/day/1/"))).toBe(true)
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		expect(writesSent()).toBe(1)
+		expect(bulkSaves()[0].map(({ stage, day, ticket }) => [stage, day, ticket])).toEqual([
+			["day", 1, 1], ["day", 1, 2], ["day", 1, 3], ["day", 1, 4],
+		])
 		expect(toastSuccess).toHaveBeenCalledWith("Plan B is on Day 1's tickets.", expect.anything())
 	})
 
@@ -443,6 +594,53 @@ describe("the finals", () => {
 		expect(within(finals).getByRole("radio", { name: "1st" })).toHaveAttribute("aria-checked", "true")
 	})
 
+	describe("your league", () => {
+		const FINAL = { stage: "final", day: null, ticket: null, placement: 1, finals_group: "A" }
+		const openFinals = async (extra: object = {}) => {
+			runs.list = [logged(1, [{ race: 1, winner: 0 }], { ...FINAL, ...extra })]
+			show()
+			fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+			return within(await screen.findByRole("region", { name: "Finals" }))
+		}
+
+		it("is picked before the group, sent with the save, and cleared by a second tap", async () => {
+			const finals = await openFinals({ finals_league: "" })
+			const groups = finals.getAllByRole("radiogroup").map((group) => group.getAttribute("aria-label"))
+			expect(groups).toEqual(["Your league", "Your group", "Your placement"])
+			// Nothing is chosen for the player.
+			expect(finals.getByRole("radio", { name: "Graded" })).toHaveAttribute("aria-checked", "false")
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "false")
+
+			fireEvent.click(finals.getByRole("radio", { name: "Open" }))
+			await waitFor(() => expect(puts()).toHaveLength(1))
+			expect(puts()[0].path).toBe("/pvp-runs/cm/10/final")
+			expect(puts()[0].body).toMatchObject({ finals_league: "open", finals_group: "A", placement: 1 })
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "true")
+			expect(finals.getByText("in Group A, Open League")).toBeTruthy()
+
+			fireEvent.click(finals.getByRole("radio", { name: "Open" }))
+			await waitFor(() => expect(puts()).toHaveLength(2))
+			expect(puts()[1].body).toMatchObject({ finals_league: "" })
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "false")
+		})
+
+		it("goes out with every other save of the Finals, and Graded adds nothing to the header", async () => {
+			const finals = await openFinals({ finals_league: "graded" })
+			expect(finals.getByText("in Group A")).toBeTruthy()
+			fireEvent.click(finals.getByRole("radio", { name: "Group B" }))
+			await waitFor(() => expect(puts()).toHaveLength(1))
+			expect(puts()[0].body).toMatchObject({ finals_league: "graded", finals_group: "B" })
+		})
+
+		it("reads as not chosen from an API without the field", async () => {
+			const finals = await openFinals()
+			expect(finals.getByRole("radio", { name: "Open" })).toHaveAttribute("aria-checked", "false")
+			expect(finals.getByText("in Group A")).toBeTruthy()
+			fireEvent.click(finals.getByRole("radio", { name: "Graded" }))
+			await waitFor(() => expect(puts()[0]?.body).toMatchObject({ finals_league: "graded" }))
+		})
+	})
+
 	it("starts the Finals from the team the event's last ticket ran", async () => {
 		runs.list = [logged(3, [{ race: 1, winner: 0 }], { day: 4 })]
 		show()
@@ -453,13 +651,99 @@ describe("the finals", () => {
 	})
 
 	it("offers a button per team, as a ticket does", async () => {
-		// Daptrius, board "CM Runs, Finals Team select", 2026-11-17: only the last team showed.
+		// Team board "CM Runs, Finals Team select", 2026-11-17: only the last team showed.
 		teams.list = [TEAM, { ...TEAM, key: "t2", id: 2, name: "Plan B", members: TEAM.members.slice(0, 2) }]
 		show()
 		fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
 		const finals = screen.getByRole("region", { name: "Finals" })
 		expect(within(finals).getByRole("button", { name: "Use Team 1" })).toBeTruthy()
 		expect(within(finals).getByRole("button", { name: "Use Plan B" })).toBeTruthy()
+	})
+
+	describe("the win on your gallery post", () => {
+		// Over and confirmed, so its Finals have been run.
+		const OVER = { ...CM, start_date: "2020-03-06T00:00:00Z", end_date: "2020-03-12T00:00:00Z", is_predicted: false } as RaceEvent
+		const post = (extra: object = {}) => ({
+			public_id: "mine0001", kind: "pvp_team", win: null, event: { kind: "cm", id: 10, label: "Aquarius Cup" },
+			umas: TEAM.members.map(({ uma, style }) => ({ uma, style })), team: TEAM.members, ...extra,
+		})
+		const OFFER = { name: "Show the win on your post" }
+		const patches = () => fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "PATCH")
+		const openFinals = async () => {
+			show(OVER)
+			fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+			return screen.getByRole("region", { name: "Finals" })
+		}
+		const lineup = () => logged(1, [], { stage: "final", day: null, ticket: null })
+
+		it("is offered once the winner's save is in, and goes when it is taken", async () => {
+			runs.list = [lineup()]
+			myPosts.list = [post()]
+			myPosts.patched = post({ win: { group: null } })
+			let saved: (response: Response) => void = () => {}
+			finalsSave.hold = new Promise((resolve) => (saved = resolve))
+			const finals = await openFinals()
+			expect(within(finals).queryByRole("button", OFFER)).toBeNull()
+
+			fireEvent.click(within(finals).getByRole("button", { name: "The Finals race: Maruzensky won" }))
+			const offer = await within(finals).findByRole("button", OFFER)
+			// The server reads the win from the save, so it waits for it.
+			expect(offer).toBeDisabled()
+			saved(new Response("{}", { status: 200 }))
+			await waitFor(() => expect(offer).toBeEnabled())
+			// The save may have moved a win on show: the posts are read again.
+			const reads = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/gallery/my-posts")).length
+			await waitFor(() => expect(reads()).toBe(2))
+
+			myPosts.list = [myPosts.patched]
+			fireEvent.click(offer)
+			await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Your post shows the win."))
+			const [url, init] = patches()[0] as [string, RequestInit]
+			expect(url).toMatch(/\/gallery\/posts\/mine0001$/)
+			expect(JSON.parse(String(init.body))).toEqual({ show_win: true })
+			await waitFor(() => expect(within(finals).queryByRole("button", OFFER)).toBeNull())
+		})
+
+		it("is not offered for a post of another team, or without one", async () => {
+			runs.list = [{ ...lineup(), races: [{ race: 1, winner: 1 }] }]
+			myPosts.list = [post({ team: TEAM.members.slice(0, 2) }), post({ event: { kind: "cm", id: 11, label: "Other" } })]
+			const finals = await openFinals()
+			await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/gallery/my-posts"))).toBe(true))
+			await waitFor(() => expect(within(finals).queryByRole("button", OFFER)).toBeNull())
+		})
+	})
+})
+
+describe("the gallery after a save", () => {
+	const POST = ["gallery", "post", "mine0001"]
+	const stale = () => cache.client!.getQueryState(POST)?.isInvalidated
+	const galleryReads = () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/gallery/")).length
+
+	it("goes stale on a ticket's save and on its clear, and nothing off screen is fetched", async () => {
+		show()
+		const ticket = () => screen.getByRole("region", { name: "Ticket 1" })
+		await screen.findByRole("region", { name: "Ticket 1" })
+		cache.client!.setQueryData(POST, {})
+		expect(stale()).toBe(false)
+		fireEvent.click(within(ticket()).getByRole("button", { name: "Skip" }))
+		await waitFor(() => expect(stale()).toBe(true))
+
+		cache.client!.setQueryData(POST, {})
+		fireEvent.click(within(ticket()).getByRole("button", { name: "Undo" }))
+		await waitFor(() => expect(deletes()).toHaveLength(1))
+		await waitFor(() => expect(stale()).toBe(true))
+		expect(galleryReads()).toBe(0)
+	})
+
+	it("is left alone by a League of Heroes, which shows nothing there", async () => {
+		runs.list = [logged(1, [{ race: 1, winner: 0 }], { kind: "loh" })]
+		show(LOH)
+		cache.client!.setQueryData(POST, {})
+		fireEvent.click(await screen.findByRole("tab", { name: /Placement/ }))
+		fireEvent.click(screen.getByRole("button", { name: "Same three as Ticket 1" }))
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		await waitFor(() => expect(screen.queryByText(/Saving/)).toBeNull())
+		expect(stale()).toBe(false)
 	})
 })
 
@@ -637,57 +921,40 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		expect(JSON.stringify(puts()[0].body)).not.toMatch(/Trainer|viewer/)
 	})
 
-	describe("watching the umadump folder (Chrome and Edge)", () => {
-		/** A fake umadump folder: race_replays/champions_race holds `files`. */
-		function fakeFolder(files: File[]) {
-			const listing = async function* () {
-				for (const file of files) yield { kind: "file" as const, name: file.name, getFile: async () => file }
-			}
-			const champions = { kind: "directory", name: "champions_race", getDirectoryHandle: async () => Promise.reject(new Error("none")), values: listing }
-			const replays = { kind: "directory", name: "race_replays", getDirectoryHandle: async () => champions, values: async function* () {} }
-			return {
-				kind: "directory",
-				name: "umadump",
-				getDirectoryHandle: async (name: string) => (name === "race_replays" ? replays : Promise.reject(new Error("none"))),
-				values: async function* () {},
-				queryPermission: async () => "granted",
-			}
+	it("leaves out the races of another game account than the Collection's", async () => {
+		const ran = (viewer: number, hour: number) => {
+			const playerTeamMemberArray = replayFixture.playerTeamMemberArray.map((member) => ({ ...member, responseHorseData: { ...member.responseHorseData, viewer_id: viewer } }))
+			return new File([JSON.stringify({ ...replayFixture, playerTeamMemberArray })], `${viewer}-${hour}.json`, { lastModified: Date.UTC(2099, 2, 6, hour) })
 		}
-		const replayFile = (name: string) => new File([JSON.stringify(replayFixture)], name, { lastModified: Date.UTC(2099, 2, 6, 2) })
+		veterans.list = [makeVeteran(7, 41, { import_key: 12 })]
+		veterans.viewer = 1
+		show()
+		const panel = await screen.findByRole("region", { name: "Fill from replays" })
+		fireEvent.change(within(panel).getByLabelText("Choose files"), { target: { files: [ran(1, 2), ran(2, 3), ran(2, 4)] } })
+		const preview = await within(panel).findByRole("region", { name: "What the replays fill" })
+		expect(preview).toHaveTextContent("1 CM race in the files.")
+		expect(preview).toHaveTextContent("2 races are from a different account, left out.")
+		expect(preview).toHaveTextContent("Day 1: 1 race")
+	})
 
-		afterEach(() => {
-			delete (window as unknown as Record<string, unknown>).showDirectoryPicker
-		})
+	it("saves every ticket the replays fill in one request", async () => {
+		show()
+		const panel = await screen.findByRole("region", { name: "Fill from replays" })
+		// The same race seen on Day 1 and on Day 2: two tickets to fill.
+		const files = [6, 7].map(
+			(date) => new File([JSON.stringify(replayFixture)], `day-${date}.json`, { lastModified: Date.UTC(2099, 2, date, 2) })
+		)
+		fireEvent.change(within(panel).getByLabelText("Choose files"), { target: { files } })
+		const preview = await within(panel).findByRole("region", { name: "What the replays fill" })
+		expect(preview).toHaveTextContent("Day 1: 1 race")
+		expect(preview).toHaveTextContent("Day 2: 1 race")
+		fireEvent.click(within(panel).getByRole("button", { name: "Save 2 races" }))
 
-		async function startWatching(files: File[]) {
-			;(window as unknown as Record<string, unknown>).showDirectoryPicker = vi.fn(async () => fakeFolder(files))
-			show()
-			fireEvent.click(await screen.findByRole("button", { name: "Watch the umadump folder" }))
-			return screen.findByText(/^Watching/)
-		}
-
-		it("saves a race that lands while watching, straight away", async () => {
-			const files: File[] = []
-			await startWatching(files)
-			// umadump writes a race; the next read (here, the tab coming back) saves it.
-			files.push(replayFile("race-1.json"))
-			await waitFor(() => {
-				fireEvent(document, new Event("visibilitychange"))
-				expect(puts()).toHaveLength(1)
-			})
-			expect(puts()[0].path).toBe("/pvp-runs/cm/10/day/1/ticket/1")
-			expect(lastRaces()[0]).toMatchObject({ race: 1, winner: null, lost_to: 44 })
-			expect(await screen.findByText(/Day 1, Ticket 1: race 1 added at/)).toBeInTheDocument()
-		})
-
-		it("asks before saving files that were there when the watch started", async () => {
-			await startWatching([replayFile("race-0.json")])
-			const look = await screen.findByRole("button", { name: "1 replay needs a look" })
-			expect(puts()).toHaveLength(0)
-			fireEvent.click(look)
-			const preview = await screen.findByRole("region", { name: "What the replays fill" })
-			expect(preview).toHaveTextContent("Ticket 1 · 1 race · new")
-		})
+		await waitFor(() => expect(bulkSaves()).toHaveLength(1))
+		expect(writesSent()).toBe(1)
+		expect(bulkSaves()[0].map(({ stage, day, ticket }) => [stage, day, ticket])).toEqual([["day", 1, 1], ["day", 2, 1]])
+		expect(bulkSaves()[0].every((slot) => slot.run?.runners.length === 3)).toBe(true)
+		expect(toastSuccess).toHaveBeenCalledWith("Filled 2 tickets from 2 races.")
 	})
 
 	it("places a League of Heroes race 1st to 12th and adds up its points", async () => {

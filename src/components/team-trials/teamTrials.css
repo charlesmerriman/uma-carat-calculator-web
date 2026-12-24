@@ -2,10 +2,10 @@
    game look on 2026-12-11; notes/team-trials-plan.md, "The game look").
 
    The site's navbar, footer and the bar under the navbar stay the site's own and follow the
-   theme. Everything inside .tt-game keeps the game's palette on EVERY theme, the way a
-   screenshot of the game would: its colours are the custom properties below, not the theme's
-   tokens. The one thing borrowed from the site is the strategy colours (--color-style-*), so
-   colour-blind mode still applies.
+   theme. Everything inside .tt-game is the game's own palette, not the theme's tokens: the
+   game's daylight on every light theme, the way a screenshot of the game would look, and one
+   night palette shared by every dark theme ("Night" below). The one thing borrowed from the
+   site is the strategy colours (--color-style-*), so colour-blind mode still applies.
 
    Ported rule for rule from the plan's prototype (notes/team-trials/proto/game.css). Every
    class is prefixed g- and only means something under the root class, which the page and each
@@ -36,6 +36,103 @@
 	font-family: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
 	color: var(--ink);
 }
+
+/* ---------- Night: one palette for every dark theme ----------
+   The owner's pick of 2026-12-18 (notes/team-trials/dark-palette.md, the canvas "Team Trials at
+   night"). On a dark theme (Dark, Gilded, Midnight, Race Day, Violet, Teal, Winning Live) Team
+   Trials draws this one palette, the same on all seven: fixed values, never the theme's tokens,
+   so no theme turns it brown or teal. It is the game's own colours taken to night: surfaces from
+   its slate title bars (#45436a), text from its cream, figures from its brown numbers turned
+   gold, and its green, pink and blue only as edges and light tints (never a solid bright block).
+
+   HOW IT IS WIRED. Each value below is a role. Every rule in this file that has a night colour
+   reads its role with today's daylight value as the fallback:
+
+       .g-chip { background: var(--tt-raised, #fff); }
+
+   The roles exist only under a dark theme, so on a light theme every var() falls back and the
+   game's daylight is drawn exactly as before; on a dark theme the role wins. The daylight has more
+   shades than the night (a chip's white and a foot's lavender are both "raised" at night), which
+   is why the daylight value stays at each rule and the night one lives here once. The game's own
+   variables (--ink, --cream, ...) are pointed at their roles below too.
+   Colour is all a role changes. What changes SHAPE at night (a solid green fill becoming a tint
+   with a green edge, the sheens and the embossed white text going) is in "Night shapes" at the
+   end of the file.
+
+   The game's art is never recoloured: the race tab plates (the board's five stay the game's bright
+   green), ACE, MVP, the rank badges, the horseshoe frames, the strategy marks, the Team Rank emblem
+   and its number, the busts and the cards. The share picture (.g-pic) is inside .tt-game, so it
+   follows: on a dark theme the picture a player posts is the night look (owner, 2026-12-18).
+   Contrast (WCAG AA, every pair measured): notes/team-trials/dark-palette/contrast.txt. */
+:root[data-theme-mode="dark"] :is(.tt-game, .g-cards) {
+	/* Surfaces. */
+	--tt-surface: #1c1b30; /* the screen behind everything, inputs */
+	--tt-card: #24233c; /* columns, cards, windows, the tab bar */
+	--tt-raised: #2e2c4a; /* boxes, buttons, chips, a column's or window's foot */
+	--tt-stripe: #29283f; /* every other row of a list or table */
+	--tt-well: #12111f; /* a gauge's track; the card picker's backdrop */
+	/* Lines. */
+	--tt-hairline: #3f3d63; /* card and box edges (decorative) */
+	--tt-control: #7a76aa; /* buttons, inputs, toggles, chips: 3:1 against what they sit on */
+	--tt-arrow: #7d7898; /* the arrows between a column's runners */
+	/* Ink. */
+	--tt-text: #f3ead6; /* the game's cream */
+	--tt-muted: #bdb5d3; /* small labels, captions */
+	--tt-quiet: #8d88ab; /* the Collection pieces' faintest grey: an unknown letter only */
+	--tt-quiet-edge: #5d5a82;
+	--tt-figure: #ffd47e; /* every number the game writes in brown */
+	--tt-disabled: #857f9e; /* a button's label with nothing to do (exempt from contrast) */
+	/* The game's colours: an edge, its ink, and a 13% tint over whatever it sits on. */
+	--tt-green: #8fdc4a;
+	--tt-green-ink: #b8ef7c;
+	--tt-green-tint: rgba(143, 220, 74, 0.13);
+	--tt-green-deep: #2c4a1c; /* window heads, a race page's column heads, Train next's card heads */
+	--tt-pink: #ff7fa6;
+	--tt-pink-ink: #ffadc6;
+	--tt-pink-tint: rgba(255, 127, 166, 0.13);
+	--tt-blue: #5fbcf6;
+	--tt-blue-ink: #9cd6fb;
+	--tt-blue-tint: rgba(95, 188, 246, 0.13);
+	--tt-gold: #e9b748;
+	--tt-gold-ink: #ffd47e;
+	--tt-gold-tint: rgba(233, 183, 72, 0.13);
+	--tt-orange: #ff9a3c; /* the small bar before a sub-heading */
+	--tt-orange-ink: #ffc48a;
+	--tt-gain: #a6e870; /* + figures */
+	--tt-loss: #ff8fab; /* - figures; a skill that fires in under half her matches */
+	--tt-plan-head: #1f3b55; /* a planned runner's column head */
+	--tt-dot: #8a6f55; /* a white skill's dot */
+	/* The green key: a green tint over a raised key, with the green edge. */
+	--tt-go-key: linear-gradient(180deg, rgba(143, 220, 74, 0.2), rgba(143, 220, 74, 0.1)), var(--tt-raised);
+	/* Shadows and shades. */
+	--tt-key-shadow: #141325; /* the 3px ledge under buttons and the tab bar */
+	--tt-shadow: rgba(0, 0, 0, 0.3);
+	--tt-shadow-deep: rgba(0, 0, 0, 0.4);
+	--tt-shade: rgba(6, 5, 16, 0.72); /* behind an open window */
+	--tt-room-wash: rgba(22, 20, 44, 0.62); /* over the room drawing behind the Aces: a background, not content */
+	/* Aptitude letters: the game's hues, lifted to read on the night boxes (4.5:1 or more, as small text). */
+	--tt-letter-s: #ffc44d;
+	--tt-letter-a: #ff9a5c;
+	--tt-letter-b: #ff8cbb;
+	--tt-letter-c: #8fdc5a;
+	--tt-letter-d: #6cc2f7;
+	--tt-letter-e: #cba3f7;
+	--tt-letter-f: #aea8f8;
+	--tt-letter-g: #b9b9c4;
+}
+/* The game's own variables, pointed at the night roles. Its title bars stay its slate, deeper. */
+:root[data-theme-mode="dark"] .tt-game {
+	--ink: var(--tt-text);
+	--ink-2: var(--tt-muted);
+	--num: var(--tt-figure);
+	--line: var(--tt-hairline);
+	--cream: var(--tt-raised);
+	--cream-line: var(--tt-hairline);
+	--lav: var(--tt-raised);
+	--lav-line: var(--tt-hairline);
+	--slate-1: #4a4877;
+	--slate-2: #35335a;
+}
 :where(.tt-game) *, :where(.tt-game) *::before, :where(.tt-game) *::after { box-sizing: border-box; }
 :where(.tt-game) button { font: inherit; color: inherit; cursor: pointer; }
 :where(.tt-game) :is(h1, h2, h3, p, ol, ul) { margin: 0; padding: 0; list-style: none; }
@@ -55,9 +152,9 @@
 	min-height: 2.75rem;
 	padding: 0.35rem 1.25rem;
 	border-radius: 12px;
-	border: 2px solid #cfc9dd;
-	background: linear-gradient(180deg, #fff 0%, #fff 55%, #efecf5 100%);
-	box-shadow: 0 3px 0 #b7b0c9, 0 5px 8px rgba(60, 40, 100, 0.12);
+	border: 2px solid var(--tt-control, #cfc9dd);
+	background: var(--tt-raised, linear-gradient(180deg, #fff 0%, #fff 55%, #efecf5 100%));
+	box-shadow: 0 3px 0 var(--tt-key-shadow, #b7b0c9), 0 5px 8px var(--tt-shadow, rgba(60, 40, 100, 0.12));
 	font-weight: 900;
 	font-size: 1rem;
 	color: var(--ink);
@@ -66,14 +163,14 @@
 	transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
 }
 .g-btn:hover { filter: brightness(1.04); }
-.g-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b7b0c9; }
+.g-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tt-key-shadow, #b7b0c9); }
 .g-btn svg { font-size: 1.05em; stroke-width: 2.6; }
 .g-btn--sm { min-height: 2.2rem; padding: 0.2rem 0.85rem; font-size: 0.85rem; border-radius: 10px; }
 .g-btn--go {
-	border-color: #4f9f08;
-	background: linear-gradient(180deg, var(--green-1) 0%, var(--green-2) 48%, var(--green-3) 100%);
-	box-shadow: 0 3px 0 var(--green-edge), 0 5px 8px rgba(40, 90, 0, 0.2);
-	color: #fff;
+	border-color: var(--tt-green, #4f9f08);
+	background: var(--tt-go-key, linear-gradient(180deg, var(--green-1) 0%, var(--green-2) 48%, var(--green-3) 100%));
+	box-shadow: 0 3px 0 var(--tt-key-shadow, var(--green-edge)), 0 5px 8px var(--tt-shadow, rgba(40, 90, 0, 0.2));
+	color: var(--tt-green-ink, #fff);
 	text-shadow: 0 1.5px 0 var(--green-edge);
 }
 .g-btn--go::after {
@@ -83,15 +180,15 @@
 	background: linear-gradient(112deg, transparent 0 22%, rgba(255, 255, 255, 0.3) 22% 54%, transparent 54% 64%, rgba(255, 255, 255, 0.18) 64% 100%);
 	pointer-events: none;
 }
-.g-btn--go:active { box-shadow: 0 1px 0 var(--green-edge); }
+.g-btn--go:active { box-shadow: 0 1px 0 var(--tt-key-shadow, var(--green-edge)); }
 .g-btn > * { position: relative; z-index: 1; }
-.g-link { background: none; border: 0; padding: 0; font-weight: 900; color: #3f9a06; text-decoration: underline; text-underline-offset: 2px; margin-left: auto; }
+.g-link { background: none; border: 0; padding: 0; font-weight: 900; color: var(--tt-green-ink, #3f9a06); text-decoration: underline; text-underline-offset: 2px; margin-left: auto; }
 .g-x {
 	position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%);
 	display: flex; align-items: center; justify-content: center;
 	width: 2rem; height: 2rem; border-radius: 50%;
-	border: 2px solid #fff; background: #fff; color: var(--ink);
-	box-shadow: 0 2px 0 rgba(40, 90, 0, 0.35);
+	border: 2px solid var(--tt-raised, #fff); background: var(--tt-raised, #fff); color: var(--ink);
+	box-shadow: 0 2px 0 var(--tt-shadow, rgba(40, 90, 0, 0.35));
 }
 .g-x svg { stroke-width: 3.2; }
 
@@ -100,9 +197,9 @@
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	border-radius: 16px;
-	border: 2px solid #cfc9dd;
-	background: linear-gradient(180deg, #fff 0%, #fff 60%, #efecf5 100%);
-	box-shadow: 0 4px 0 #b7b0c9, 0 8px 16px rgba(40, 30, 80, 0.14);
+	border: 2px solid var(--tt-hairline, #cfc9dd);
+	background: var(--tt-card, linear-gradient(180deg, #fff 0%, #fff 60%, #efecf5 100%));
+	box-shadow: 0 4px 0 var(--tt-key-shadow, #b7b0c9), 0 8px 16px var(--tt-shadow, rgba(40, 30, 80, 0.14));
 }
 .g-menu__tab {
 	position: relative;
@@ -112,45 +209,46 @@
 	min-width: 0;
 	padding: 0.6rem 0.9rem;
 	border: 0;
-	border-left: 2px dashed #ddd7ea;
+	border-left: 2px dashed var(--tt-hairline, #ddd7ea);
 	background: none;
 	text-align: left;
 }
 .g-menu__tab:first-child { border-left: 0; border-radius: 13px 0 0 13px; }
 .g-menu__tab:last-child { border-radius: 0 13px 13px 0; }
-.g-menu__ico { display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; flex: none; border-radius: 50%; background: var(--lav); color: var(--slate-2); font-size: 1.3rem; }
+.g-menu__ico { display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; flex: none; border-radius: 50%; background: var(--lav); color: var(--tt-muted, var(--slate-2)); font-size: 1.3rem; }
 .g-menu__ico svg { stroke-width: 2.4; }
 .g-menu__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .g-menu__text b { font-weight: 900; font-size: 1.05rem; }
 .g-menu__text small { font-size: 0.76rem; font-weight: 700; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-menu__text strong { font-weight: 900; color: var(--num); }
 .g-menu__tab[aria-selected="true"] {
-	background: linear-gradient(180deg, var(--green-1) 0%, var(--green-2) 48%, var(--green-3) 100%);
-	border-left-color: transparent;
+	background: var(--tt-green-tint, linear-gradient(180deg, var(--green-1) 0%, var(--green-2) 48%, var(--green-3) 100%));
+	border-left-color: var(--tt-hairline, transparent);
 	box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.4);
-	color: #fff;
+	color: var(--tt-text, #fff);
 	text-shadow: 0 1px 0 var(--green-edge);
 }
-.g-menu__tab[aria-selected="true"] + .g-menu__tab { border-left-color: transparent; }
-.g-menu__tab[aria-selected="true"] .g-menu__ico { background: #fff; color: #4f9f08; }
-.g-menu__tab[aria-selected="true"] small, .g-menu__tab[aria-selected="true"] strong { color: #fff; }
+.g-menu__tab[aria-selected="true"] + .g-menu__tab { border-left-color: var(--tt-hairline, transparent); }
+.g-menu__tab[aria-selected="true"] .g-menu__ico { background: var(--tt-green-deep, #fff); color: var(--tt-green-ink, #4f9f08); }
+.g-menu__tab[aria-selected="true"] small { color: var(--tt-muted, #fff); }
+.g-menu__tab[aria-selected="true"] strong { color: var(--tt-figure, #fff); }
 .g-menu__tag {
 	position: absolute; left: 0.8rem; top: -0.7rem;
 	padding: 0.05rem 0.55rem;
 	border-radius: 7px;
-	background: linear-gradient(180deg, #ffb836, #ff7d12);
+	background: var(--tt-raised, linear-gradient(180deg, #ffb836, #ff7d12));
 	box-shadow: 0 2px 0 #c45a00;
-	color: #fff; font-size: 0.7rem; font-weight: 900; text-shadow: 0 1px 0 #b85000; white-space: nowrap;
+	color: var(--tt-orange-ink, #fff); font-size: 0.7rem; font-weight: 900; text-shadow: 0 1px 0 #b85000; white-space: nowrap;
 }
 
 /* ---------- The screen ---------- */
 .g-screen {
 	position: relative;
 	border-radius: 18px;
-	background:
+	background: var(--tt-surface,
 		linear-gradient(118deg, transparent 0 62%, rgba(226, 221, 244, 0.5) 62% 78%, transparent 78%),
-		linear-gradient(180deg, #fff 0%, #f6f4fc 100%);
-	box-shadow: 0 0 0 2px var(--lav-line), 0 12px 30px rgba(40, 30, 80, 0.2);
+		linear-gradient(180deg, #fff 0%, #f6f4fc 100%));
+	box-shadow: 0 0 0 2px var(--lav-line), 0 12px 30px var(--tt-shadow-deep, rgba(40, 30, 80, 0.2));
 	overflow: hidden;
 }
 .g-titlebar {
@@ -162,14 +260,24 @@
 	color: #fff;
 }
 .g-titlebar h1 { font-size: 1.2rem; font-weight: 900; letter-spacing: 0.01em; text-shadow: 0 2px 0 rgba(20, 18, 50, 0.5); white-space: nowrap; }
-.g-i { display: flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 0 rgba(20, 18, 50, 0.45); color: var(--slate-2) !important; font-weight: 900 !important; font-size: 1.1rem !important; font-family: Georgia, serif !important; }
-.g-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; background: linear-gradient(180deg, #ebe8f6, #f6f4fc); border-bottom: 2px solid var(--lav-line); }
+.g-i { display: flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 0; background: var(--tt-text, #fff); box-shadow: 0 2px 0 rgba(20, 18, 50, 0.45); color: var(--slate-2) !important; font-weight: 900 !important; font-size: 1.1rem !important; font-family: Georgia, serif !important; }
+.g-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; background: var(--tt-card, linear-gradient(180deg, #ebe8f6, #f6f4fc)); border-bottom: 2px solid var(--lav-line); }
 .g-head__tools, .g-stage__tools { display: flex; gap: 0.5rem; }
 .g-head__tools { padding: 0.35rem 0.75rem 0.45rem 0; }
 .g-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; }
 
-/* ---------- The stage: the room, the Team Rank, the five Aces over their columns ---------- */
-.g-stage { position: relative; height: 21.5rem; overflow: hidden; }
+/* ---------- The stage: the room, the Team Rank, the five Aces over their columns ----------
+   Top to bottom, and nothing overlaps at any width (the team, 2026-12-21): the title bar and the
+   buttons, then the Team Rank's figure and its line, then the match averages pill, then the Aces.
+   - The title bar ends 2.75rem down and the buttons at most 2.85rem (2.45rem on a phone).
+   - The figure always starts below the buttons, so no pair of them can meet however long either
+     gets. The Current lineup's big emblem stands beside the title bar, up to the stage's top; under
+     900px the title bar reaches it, so there the whole row goes below the bar, as the Goal's
+     two emblems do at every width.
+   - The stage is tall enough that the whole row, ribbons included, ends above the Aces' heads. Their art
+     grows with the stage, so the Goal takes another 1rem from 1040px; and they stand 0.8rem higher over
+     the "Lineup filled" note (below), so the stage is that much taller with it open. */
+.g-stage { position: relative; height: 23.5rem; overflow: hidden; }
 .g-stage__room { position: absolute; inset: -6px; background: #f6e8c8 url("/team-trials/room.svg") center / cover no-repeat; filter: blur(1.6px); }
 .g-stage .g-titlebar { position: absolute; left: 0; top: 0; z-index: 6; }
 .g-stage__tools { position: absolute; right: 0.75rem; top: 0.45rem; z-index: 6; }
@@ -178,22 +286,33 @@
 .g-emblem { position: relative; display: block; width: 9.6rem; aspect-ratio: 1; flex: none; margin: -0.6rem 0; filter: drop-shadow(0 3px 2px rgba(120, 70, 0, 0.3)); }
 .g-emblem__frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .g-emblem__icon { position: absolute; left: 16%; top: 33%; width: 68%; height: 34%; }
-.g-rank__fig { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+.g-rank__fig { display: flex; flex-direction: column; align-items: flex-start; align-self: flex-start; gap: 0.2rem; margin-top: 2.6rem; }
 .g-num {
 	font-weight: 1000; font-size: 2.9rem; line-height: 1; letter-spacing: 0.01em; font-variant-numeric: tabular-nums;
-	color: var(--num); -webkit-text-stroke: 7px #fff; paint-order: stroke fill;
+	color: var(--num); -webkit-text-stroke: 7px var(--tt-surface, #fff); paint-order: stroke fill;
 	filter: drop-shadow(0 2px 0 rgba(122, 68, 22, 0.28));
 }
-.g-rank__next { display: flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 rgba(122, 68, 22, 0.22); font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
+.g-rank__next { display: flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--tt-card, #fff); box-shadow: 0 2px 0 rgba(122, 68, 22, 0.22); font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
 .g-rank__next .g-gauge { width: 5.5rem; }
 .g-to { width: 0; height: 0; border: 1.15rem solid transparent; border-left: 1.9rem solid #45c21a; border-right: 0; filter: drop-shadow(0 0 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 1px rgba(40, 90, 0, 0.35)); }
-.g-stage[data-goal] { height: 23.5rem; }
-.g-stage[data-goal] .g-ranks { top: 3.1rem; }
+.g-stage[data-goal] { height: 24rem; }
+.g-stage[data-goal] .g-ranks { top: 3.6rem; }
+.g-stage[data-goal] .g-rank__fig { align-self: auto; margin-top: 0; }
+@media (max-width: 899px) {
+	.g-ranks { top: 3.4rem; }
+	.g-rank__fig { align-self: auto; margin-top: 0; }
+}
+@media (min-width: 768px) {
+	.g-stage:has(+ .g-note) { height: 24.3rem; }
+}
+@media (min-width: 1040px) {
+	.g-stage[data-goal] { height: 25rem; }
+}
 .g-stage[data-goal] .g-emblem { width: 7.2rem; }
 .g-stage[data-goal] .g-num { font-size: 2.3rem; }
 .g-stage[data-goal] .g-rank__next .g-gauge { width: 3.2rem; }
 
-.g-gauge { display: block; height: 0.6rem; border-radius: 999px; background: #5b4634; box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.35); padding: 2px; }
+.g-gauge { display: block; height: 0.6rem; border-radius: 999px; background: var(--tt-well, #5b4634); box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.35); padding: 2px; }
 .g-gauge i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(180deg, #d8ff7a, #7fd11a 55%, #57b506); }
 
 .g-aces { position: absolute; left: 1rem; right: 1rem; bottom: 0; z-index: 3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; height: 100%; pointer-events: none; }
@@ -206,21 +325,28 @@
 	filter: drop-shadow(0 6px 5px rgba(90, 55, 10, 0.3));
 	transform-origin: 50% 100%; transition: transform 0.18s;
 }
+/* The art is cropped at its top edge, straight through most ears and hats: a short fade softens that
+   cut. A button's Ace only: the shared picture's stand in a <span> and keep the art's own edge. */
+.g-aces button img {
+	-webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 7%);
+	mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 7%);
+	-webkit-mask-composite: source-in; mask-composite: intersect;
+}
 .g-aces button:hover img { transform: scale(1.04); }
 @media (prefers-reduced-motion: no-preference) {
 	.g-aces img { animation: g-rise 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; animation-delay: calc(var(--n, 0) * 45ms); }
 	@keyframes g-rise { from { transform: translateY(18%); opacity: 0; } }
 }
 
-.g-goalbar, .g-note { position: relative; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0 1rem 0.7rem; padding: 0.5rem 0.8rem; border-radius: 12px; background: var(--cream); border: 2px solid var(--cream-line); font-weight: 800; font-size: 0.9rem; }
+.g-goalbar, .g-note { position: relative; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0 1rem 0.7rem; padding: 0.5rem 0.8rem; border-radius: 12px; background: var(--tt-card, var(--cream)); border: 2px solid var(--cream-line); font-weight: 800; font-size: 0.9rem; }
 .g-goalbar p { display: flex; align-items: baseline; gap: 0.7rem; }
 .g-goalbar p b { font-size: 1.5rem; font-weight: 1000; }
 .g-goalbar div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .g-note { justify-content: flex-start; }
-.g-note > svg { font-size: 1.2rem; color: #4f9f08; }
+.g-note > svg { font-size: 1.2rem; color: var(--tt-green, #4f9f08); }
 .g-note .g-btn { margin-left: auto; }
-.g-up { color: #2f9a00; }
-.g-down { color: #e0245e; }
+.g-up { color: var(--tt-gain, #2f9a00); }
+.g-down { color: var(--tt-loss, #e0245e); }
 
 /* ---------- The board: five green tabs, round portraits, the game's pins ---------- */
 .g-board { position: relative; z-index: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; margin-top: -1.6rem; padding: 0 1rem 1rem; }
@@ -228,7 +354,7 @@
 .g-goalbar + .g-board, .g-note + .g-board { margin-top: 0; }
 .g-stage:has(+ .g-goalbar) .g-aces button, .g-stage:has(+ .g-note) .g-aces button { bottom: -1.1rem; }
 .g-stage:has(+ .g-goalbar), .g-stage:has(+ .g-note) { margin-bottom: 0.7rem; }
-.g-col { display: flex; flex-direction: column; min-width: 0; filter: drop-shadow(0 3px 0 rgba(60, 40, 100, 0.1)); }
+.g-col { display: flex; flex-direction: column; min-width: 0; filter: drop-shadow(0 3px 0 var(--tt-shadow, rgba(60, 40, 100, 0.1))); }
 .g-col__tab {
 	position: relative; overflow: hidden;
 	display: flex; align-items: center; justify-content: center; gap: 0.5rem;
@@ -254,19 +380,19 @@
 }
 .g-col__tab h2 { position: relative; z-index: 1; font-size: 1.4rem; font-weight: 900; line-height: 1; text-shadow: 0 2px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1.5px 0 0 var(--green-edge), -1.5px 0 0 var(--green-edge); }
 .g-col__tab b { position: relative; z-index: 1; font-size: 1.2rem; font-weight: 1000; text-shadow: 0 2px 0 var(--green-edge); }
-.g-col__body { display: flex; flex: 1; flex-direction: column; border: 2px solid #e6e1f0; border-top: 0; border-radius: 0 0 14px 14px; background: #fff; overflow: hidden; }
+.g-col__body { display: flex; flex: 1; flex-direction: column; border: 2px solid var(--tt-hairline, #e6e1f0); border-top: 0; border-radius: 0 0 14px 14px; background: var(--tt-card, #fff); overflow: hidden; }
 .g-col__body ol { flex: 1; padding: 0.35rem 0.3rem 0.2rem; }
-.g-col__body ol li + li::before { content: ""; display: block; width: 0; height: 0; margin: 0.15rem auto 0; border: 0.42rem solid transparent; border-top: 0.5rem solid #b9906a; border-bottom: 0; }
-.g-col__foot { display: flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.3rem 0.6rem; background: var(--cream); border-top: 2px dotted #e9d3a0; }
+.g-col__body ol li + li::before { content: ""; display: block; width: 0; height: 0; margin: 0.15rem auto 0; border: 0.42rem solid transparent; border-top: 0.5rem solid var(--tt-arrow, #b9906a); border-bottom: 0; }
+.g-col__foot { display: flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.3rem 0.6rem; background: var(--cream); border-top: 2px dotted var(--tt-hairline, #e9d3a0); }
 .g-col__foot b { margin-left: auto; font-size: 1.3rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-sqs { display: inline-flex; gap: 3px; }
-.g-sqs i { width: 0.62rem; height: 0.62rem; border-radius: 3px; border: 1.5px solid #cdbf9f; background: #fff; }
-.g-sqs i[data-on] { border-color: rgba(90, 60, 10, 0.35); }
+.g-sqs i { width: 0.62rem; height: 0.62rem; border-radius: 3px; border: 1.5px solid var(--tt-control, #cdbf9f); background: var(--tt-card, #fff); }
+.g-sqs i[data-on] { border-color: var(--tt-shadow-deep, rgba(90, 60, 10, 0.35)); }
 
 .g-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; width: 100%; padding: 1rem 0.3rem 0.45rem; border: 0; border-radius: 12px; background: none; }
-button.g-slot:hover { background: #f6fbe8; }
+button.g-slot:hover { background: var(--tt-raised, #f6fbe8); }
 button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
-.g-slot[data-changed] { background: #f6fde6; box-shadow: inset 0 0 0 2.5px #9bdc3c; }
+.g-slot[data-changed] { background: var(--tt-green-tint, #f6fde6); box-shadow: inset 0 0 0 2.5px var(--tt-green, #9bdc3c); }
 .g-name { max-width: 100%; margin-top: 0.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; font-weight: 900; line-height: 1.25; letter-spacing: -0.005em; }
 .g-figrow { display: flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 1.7rem; max-width: 100%; white-space: nowrap; }
 .g-fig { position: relative; display: inline-flex; align-items: baseline; gap: 0.3rem; font-variant-numeric: tabular-nums; }
@@ -303,15 +429,15 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-mvp { position: absolute; right: -20%; bottom: -14%; z-index: 4; width: 50%; max-width: none; height: auto; filter: drop-shadow(0 1px 2px rgba(80, 40, 0, 0.35)); }
 .g-rk { position: absolute; right: -9%; top: -7%; z-index: 3; width: 47%; height: auto; filter: drop-shadow(0 1px 1px rgba(60, 30, 0, 0.3)); }
 .g-mark { position: absolute; left: -2%; bottom: 2%; z-index: 3; width: 30%; height: 30%; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
-.g-tag { position: absolute; right: -8%; bottom: 2%; z-index: 3; padding: 0.05em 0.5em; border-radius: 999px; border: 2px dashed #5aa6dc; background: #fff; font-size: calc(var(--s) * 0.098); font-weight: 900; color: #1f6fa8; white-space: nowrap; }
-.g-tag[data-tone="warn"] { border: 2px solid #f4487f; background: #ffe6ee; color: #c2185b; }
+.g-tag { position: absolute; right: -8%; bottom: 2%; z-index: 3; padding: 0.05em 0.5em; border-radius: 999px; border: 2px dashed var(--tt-blue, #5aa6dc); background: var(--tt-card, #fff); font-size: calc(var(--s) * 0.098); font-weight: 900; color: var(--tt-blue-ink, #1f6fa8); white-space: nowrap; }
+.g-tag[data-tone="warn"] { border: 2px solid var(--tt-pink, #f4487f); background: var(--tt-card, #ffe6ee); color: var(--tt-pink-ink, #c2185b); }
 .g-tag + .g-tag { bottom: 26%; }
-.g-tag[data-tone="good"] { border: 2px solid #4f9f08; background: linear-gradient(180deg, var(--green-1), var(--green-3)); color: #fff; text-shadow: 0 1px 0 var(--green-edge); }
-.g-por[data-ring="plan"] .g-por__ring { background: #d9e6f2; box-shadow: 0 0 0 1.5px #8fb5d6; outline: 2px dashed #5aa6dc; outline-offset: 1px; }
+.g-tag[data-tone="good"] { border: 2px solid var(--tt-green, #4f9f08); background: var(--tt-card, linear-gradient(180deg, var(--green-1), var(--green-3))); color: var(--tt-green-ink, #fff); text-shadow: 0 1px 0 var(--green-edge); }
+.g-por[data-ring="plan"] .g-por__ring { background: #d9e6f2; box-shadow: 0 0 0 1.5px #8fb5d6; outline: 2px dashed var(--tt-blue, #5aa6dc); outline-offset: 1px; }
 .g-por[data-ring="plan"] .g-por__ring::after { background: repeating-conic-gradient(from -6deg, #f5faff 0 12deg, #e4f0fb 12deg 24deg); box-shadow: inset 0 0 0 1.5px #a9c8e2; }
-.g-por--empty .g-por__ring { background: #ece8f3; box-shadow: none; outline: 2px dashed #b9b2cc; outline-offset: -2px; }
-.g-por--empty .g-por__ring::after { background: #fff; box-shadow: none; }
-.g-por--empty > svg { position: absolute; inset: 0; margin: auto; width: 30%; height: 30%; color: #a59dbd; stroke-width: 3; }
+.g-por--empty .g-por__ring { background: var(--tt-raised, #ece8f3); box-shadow: none; outline: 2px dashed var(--tt-control, #b9b2cc); outline-offset: -2px; }
+.g-por--empty .g-por__ring::after { background: var(--tt-card, #fff); box-shadow: none; }
+.g-por--empty > svg { position: absolute; inset: 0; margin: auto; width: 30%; height: 30%; color: var(--tt-muted, #a59dbd); stroke-width: 3; }
 .g-por--lg { --s: 6.4rem; }
 .g-por--md { --s: 4.4rem; }
 .g-por--sm { --s: 3.4rem; }
@@ -319,60 +445,68 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 
 /* Aptitude letters, in the game's colours. */
 .g-letter { font-weight: 1000; font-size: 1.05em; }
-.g-letter[data-l="S"] { color: #e79a00; } .g-letter[data-l="A"] { color: #f0682a; } .g-letter[data-l="B"] { color: #ea5490; } .g-letter[data-l="C"] { color: #52b024; }
-.g-letter[data-l="D"] { color: #2893dc; } .g-letter[data-l="E"] { color: #a265e0; } .g-letter[data-l="F"] { color: #7468d8; } .g-letter[data-l="G"] { color: #8b8b8b; } .g-letter[data-l=""] { color: var(--ink-2); }
+.g-letter[data-l="S"] { color: var(--tt-letter-s, #e79a00); } .g-letter[data-l="A"] { color: var(--tt-letter-a, #f0682a); } .g-letter[data-l="B"] { color: var(--tt-letter-b, #ea5490); } .g-letter[data-l="C"] { color: var(--tt-letter-c, #52b024); }
+.g-letter[data-l="D"] { color: var(--tt-letter-d, #2893dc); } .g-letter[data-l="E"] { color: var(--tt-letter-e, #a265e0); } .g-letter[data-l="F"] { color: var(--tt-letter-f, #7468d8); } .g-letter[data-l="G"] { color: var(--tt-letter-g, #8b8b8b); } .g-letter[data-l=""] { color: var(--ink-2); }
 .g-apts { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.18rem; width: 100%; max-width: 13.5rem; min-height: 1.55rem; }
-.g-apt { display: flex; align-items: center; justify-content: space-between; gap: 0.15rem; min-width: 0; padding: 0 0.26rem; border-radius: 8px; border: 1.5px solid #eadfc8; background: #fffdf6; font-size: 0.66rem; font-weight: 800; color: var(--ink-2); line-height: 1.5; }
+.g-apt { display: flex; align-items: center; justify-content: space-between; gap: 0.15rem; min-width: 0; padding: 0 0.26rem; border-radius: 8px; border: 1.5px solid var(--tt-hairline, #eadfc8); background: var(--tt-raised, #fffdf6); font-size: 0.66rem; font-weight: 800; color: var(--ink-2); line-height: 1.5; }
 .g-apt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-apt .g-letter { font-size: 0.98rem; }
 
-.g-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.05rem 0.55rem; border-radius: 999px; border: 1.5px solid #dcd3c2; background: #fff; font-size: 0.72rem; font-weight: 900; color: var(--ink); white-space: nowrap; }
-.g-chip[data-tone="warn"] { border-color: #ff9dbb; background: #ffe6ee; color: #c2185b; }
-.g-chip[data-tone="good"] { border-color: #a5dc5a; background: #efface; color: #2f7d00; }
-.g-chip[data-tone="info"] { border-color: #9fd2f2; background: #e5f4fd; color: #1668a3; }
-.g-chip[data-tone="plan"] { border: 1.5px dashed #5aa6dc; background: #fff; color: #1f6fa8; }
+.g-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.05rem 0.55rem; border-radius: 999px; border: 1.5px solid var(--tt-control, #dcd3c2); background: var(--tt-raised, #fff); font-size: 0.72rem; font-weight: 900; color: var(--ink); white-space: nowrap; }
+.g-chip[data-tone="warn"] { border-color: var(--tt-pink, #ff9dbb); background: var(--tt-pink-tint, #ffe6ee); color: var(--tt-pink-ink, #c2185b); }
+.g-chip[data-tone="good"] { border-color: var(--tt-green, #a5dc5a); background: var(--tt-green-tint, #efface); color: var(--tt-green-ink, #2f7d00); }
+.g-chip[data-tone="info"] { border-color: var(--tt-blue, #9fd2f2); background: var(--tt-blue-tint, #e5f4fd); color: var(--tt-blue-ink, #1668a3); }
+.g-chip[data-tone="plan"] { border: 1.5px dashed var(--tt-blue, #5aa6dc); background: var(--tt-raised, #fff); color: var(--tt-blue-ink, #1f6fa8); }
 .g-chip .g-mark { position: static; width: 1.3rem; height: 1.3rem; filter: none; }
 
 /* ---------- Cards, bands, lists ---------- */
-.g-card { border-radius: 14px; border: 2px solid #e6e1f0; background: #fff; overflow: hidden; }
-.g-band { display: inline-flex; align-items: center; height: 1.9rem; padding: 0 2.2rem 0 0.9rem; clip-path: polygon(0 0, 100% 0, calc(100% - 1.1rem) 100%, 0 100%); background: linear-gradient(180deg, #ff86ac, #f4487f); color: #fff; font-size: 0.95rem; font-weight: 900; text-shadow: 0 1px 0 rgba(120, 0, 50, 0.45); white-space: nowrap; }
-.g-band[data-tone="good"] { background: linear-gradient(180deg, var(--green-2), var(--green-3)); text-shadow: 0 1px 0 var(--green-edge); }
-.g-band[data-tone="note"] { background: linear-gradient(180deg, #55bff5, #1f95d8); text-shadow: 0 1px 0 #0f6398; }
-.g-band[data-tone="slate"] { background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); text-shadow: 0 1px 0 rgba(20, 18, 50, 0.5); }
+.g-card { border-radius: 14px; border: 2px solid var(--tt-hairline, #e6e1f0); background: var(--tt-card, #fff); overflow: hidden; }
+.g-band { display: inline-flex; align-items: center; height: 1.9rem; padding: 0 2.2rem 0 0.9rem; clip-path: polygon(0 0, 100% 0, calc(100% - 1.1rem) 100%, 0 100%); background: var(--tt-pink-tint, linear-gradient(180deg, #ff86ac, #f4487f)); color: var(--tt-pink-ink, #fff); font-size: 0.95rem; font-weight: 900; text-shadow: 0 1px 0 rgba(120, 0, 50, 0.45); white-space: nowrap; }
+.g-band[data-tone="good"] { background: var(--tt-green-tint, linear-gradient(180deg, var(--green-2), var(--green-3))); color: var(--tt-green-ink, #fff); text-shadow: 0 1px 0 var(--green-edge); }
+.g-band[data-tone="note"] { background: var(--tt-blue-tint, linear-gradient(180deg, #55bff5, #1f95d8)); color: var(--tt-blue-ink, #fff); text-shadow: 0 1px 0 #0f6398; }
+.g-band[data-tone="slate"] { background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); color: #fff; text-shadow: 0 1px 0 rgba(20, 18, 50, 0.5); }
 .g-sub { display: flex; align-items: center; gap: 0.5rem; margin: 0.9rem 0 0.45rem; font-size: 0.88rem; font-weight: 900; }
-.g-sub::before { content: ""; width: 0.4rem; height: 1.05rem; border-radius: 3px; background: linear-gradient(180deg, #ffb836, #ff7d12); flex: none; }
-.g-sub::after { content: ""; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, #e3d5b8 0 5px, transparent 5px 9px); }
+.g-sub::before { content: ""; width: 0.4rem; height: 1.05rem; border-radius: 3px; background: var(--tt-orange, linear-gradient(180deg, #ffb836, #ff7d12)); flex: none; }
+.g-sub::after { content: ""; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, var(--tt-hairline, #e3d5b8) 0 5px, transparent 5px 9px); }
 .g-box { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; min-width: 0; padding: 0.3rem 0.3rem 0.35rem; border-radius: 10px; border: 2px solid var(--cream-line); background: var(--cream); text-align: center; }
 .g-box small { font-size: 0.7rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
 .g-box b { font-size: 1.1rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-split { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
 .g-split--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.g-total { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; padding: 0.3rem 0.8rem; border-radius: 10px; background: linear-gradient(90deg, #fff0c2, #ffe08c); font-size: 0.88rem; font-weight: 900; }
+.g-total { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; padding: 0.3rem 0.8rem; border-radius: 10px; background: var(--tt-gold-tint, linear-gradient(90deg, #fff0c2, #ffe08c)); font-size: 0.88rem; font-weight: 900; }
 .g-total b { font-size: 1.45rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
-.g-total[data-tone="pink"] { background: linear-gradient(90deg, #ff8db0, #f4487f); color: #fff; text-shadow: 0 1px 0 rgba(120, 0, 50, 0.4); }
-.g-total[data-tone="pink"] b { color: #fff; }
+.g-total[data-tone="pink"] { background: var(--tt-pink-tint, linear-gradient(90deg, #ff8db0, #f4487f)); color: var(--tt-pink-ink, #fff); text-shadow: 0 1px 0 rgba(120, 0, 50, 0.4); }
+.g-total[data-tone="pink"] b { color: var(--tt-pink-ink, #fff); }
 .g-lines li { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.75rem; font-size: 0.86rem; }
-.g-lines li:nth-child(odd) { background: #fffaf0; }
+.g-lines li:nth-child(odd) { background: var(--tt-stripe, #fffaf0); }
 .g-lines__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .g-lines__text b { font-weight: 900; }
 .g-lines small { font-size: 0.74rem; font-weight: 700; color: var(--ink-2); }
 .g-lines em { font-style: normal; font-weight: 1000; font-size: 1rem; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-lines--offer { border-radius: 10px; border: 2px solid var(--cream-line); overflow: hidden; }
 .g-lines--offer li > small { width: 7.2rem; flex: none; }
-/* The bonus lines sit under the pink total, the second table of the same points. */
+/* The bonus lines sit under the "If all activate" total, the second table of the same points. */
 .g-lines--bonus { margin-top: 0.5rem; }
-.g-dot { display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; flex: none; border-radius: 50%; background: #b9906a; color: #fff; font-size: 0.95rem; }
+/* The fold under a long list ("+9"): a row of the list, the whole row its button. */
+.g-lines li.g-lines__more { padding: 0; }
+.g-lines__more button { flex: 1; padding: 0.35rem 0.75rem; border: 0; background: none; font-size: 0.82rem; font-weight: 900; color: var(--ink-2); }
+.g-lines__more button:hover, .g-lines__more button:focus-visible { color: var(--tt-green-ink, #3d8a08); outline: none; }
+/* "Skills fired": a skill that fires in under half her matches, its name and its "N of M" in red
+   (RunnerStatsLines.tsx; teamTrialsStats.ts firesLow; the team, 2026-12-19). Text only, never a fill.
+   Day 5.65:1 on the striped row; night the palette's own loss colour, 6.65:1. */
+.g-lines li[data-fire="low"] b, .g-lines li[data-fire="low"] em { color: var(--tt-loss, #c8102e); }
+.g-dot { display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; flex: none; border-radius: 50%; background: var(--tt-dot, #b9906a); color: #fff; font-size: 0.95rem; }
 .g-dot svg { stroke-width: 2.6; }
 .g-dot[data-tone="unique"] { background: linear-gradient(135deg, #ff7eb6, #a56bff 55%, #45b7ff); }
 .g-dot[data-tone="gold"] { background: linear-gradient(180deg, #ffd34d, #f09a00); }
-.g-dot[data-tone="white"] { background: #fff; border: 2px solid #cfc6b5; color: #9a8468; }
+.g-dot[data-tone="white"] { background: var(--tt-raised, #fff); border: 2px solid var(--tt-control, #cfc6b5); color: var(--tt-muted, #9a8468); }
 .g-dot[data-tone="pos"] { background: linear-gradient(180deg, #55bff5, #1f95d8); }
-.g-seg { display: inline-flex; align-self: flex-start; padding: 3px; border-radius: 12px; border: 2px solid #cfc9dd; background: #fff; box-shadow: 0 3px 0 #b7b0c9; }
+.g-seg { display: inline-flex; align-self: flex-start; padding: 3px; border-radius: 12px; border: 2px solid var(--tt-control, #cfc9dd); background: var(--tt-raised, #fff); box-shadow: 0 3px 0 var(--tt-key-shadow, #b7b0c9); }
 .g-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.3rem 1rem; border: 0; border-radius: 8px; background: none; font-weight: 900; font-size: 0.9rem; white-space: nowrap; }
 .g-seg button small { font-weight: 800; font-size: 0.74rem; color: var(--ink-2); }
-.g-seg button[aria-pressed="true"], .g-seg button[aria-selected="true"] { background: linear-gradient(180deg, var(--green-1), var(--green-2) 48%, var(--green-3)); color: #fff; text-shadow: 0 1px 0 var(--green-edge); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
-.g-seg button[aria-pressed="true"] small, .g-seg button[aria-selected="true"] small { color: #fff; }
-.g-seg button:disabled { cursor: not-allowed; color: #b5a48f; }
+.g-seg button[aria-pressed="true"], .g-seg button[aria-selected="true"] { background: var(--tt-green-tint, linear-gradient(180deg, var(--green-1), var(--green-2) 48%, var(--green-3))); color: var(--tt-text, #fff); text-shadow: 0 1px 0 var(--green-edge); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
+.g-seg button[aria-pressed="true"] small, .g-seg button[aria-selected="true"] small { color: var(--tt-muted, #fff); }
+.g-seg button:disabled { cursor: not-allowed; color: var(--tt-disabled, #b5a48f); }
 .g-seg--fill { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
 .g-seg--fill button { padding: 0.3rem 0.1rem; font-size: 0.74rem; }
 .g-seg--tabs { margin: 0.75rem 1rem 0; }
@@ -382,13 +516,16 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-empty { padding: 1rem; font-weight: 800; }
 
 /* ---------- Score check ---------- */
-.g-check { display: flex; flex-direction: column; gap: 0.9rem; }
+.g-check { --g-who-w: 7.2rem; display: flex; flex-direction: column; gap: 0.9rem; }
+/* Room for two portraits, or for three (a whole race on one strategy) as soon as any line has them.
+   Set on the panel, not the line, so every line's text keeps one edge. */
+.g-check:has(.g-find__who > :nth-child(3)) { --g-who-w: 10.9rem; }
 @media (min-width: 1024px) { .g-check { flex-direction: row; align-items: flex-start; } .g-check > section { flex: 1; min-width: 0; } .g-rules { width: 21.5rem; flex: none; } }
 .g-group { padding-top: 0.75rem; }
-.g-group + .g-group { border-top: 2px dotted #e3d5b8; }
+.g-group + .g-group { border-top: 2px dotted var(--tt-hairline, #e3d5b8); }
 /* The figure's column grows to its caption ("Team Rank for now"), which never wraps: a fixed width let it run into the text. */
-.g-find { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) minmax(5.4rem, max-content) 8.8rem; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem 0.6rem; }
-.g-find + .g-find { border-top: 2px solid #f3eee4; }
+.g-find { display: grid; grid-template-columns: var(--g-who-w) minmax(0, 1fr) minmax(5.4rem, max-content) 8.8rem; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem 0.6rem; }
+.g-find + .g-find { border-top: 2px solid var(--tt-hairline, #f3eee4); }
 .g-find__who { display: flex; gap: 0.3rem; padding-top: 0.35rem; }
 .g-find__text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .g-find__text b { font-weight: 900; font-size: 0.95rem; }
@@ -396,7 +533,7 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-find__text strong { font-weight: 900; color: var(--ink); }
 .g-find__amt { display: flex; flex-direction: column; align-items: flex-end; }
 .g-find__amt b { font-size: 1.3rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; line-height: 1.1; }
-.g-find__amt b.g-up { color: #2f9a00; } .g-find__amt b.g-down { color: #e0245e; }
+.g-find__amt b.g-up { color: var(--tt-gain, #2f9a00); } .g-find__amt b.g-down { color: var(--tt-loss, #e0245e); }
 .g-find__amt small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
 .g-find .g-btn { width: 100%; }
 .g-rules .g-band { margin-top: 0.75rem; }
@@ -405,15 +542,15 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-table th, .g-table td { padding: 0.5rem 0.75rem; text-align: left; vertical-align: middle; font-weight: 700; white-space: nowrap; }
 .g-table--rules td { white-space: normal; }
 .g-table thead th { background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); color: #fff; font-weight: 900; font-size: 0.78rem; white-space: nowrap; }
-.g-table tbody tr:nth-child(even) { background: #fffaf0; }
+.g-table tbody tr:nth-child(even) { background: var(--tt-stripe, #fffaf0); }
 .g-table tbody th { font-weight: 900; white-space: nowrap; }
-.g-table tbody th small { display: block; font-size: 0.72rem; font-weight: 900; color: #1f7fc4; }
-.g-table tbody th small[data-won="1"] { color: #d88400; }
+.g-table tbody th small { display: block; font-size: 0.72rem; font-weight: 900; color: var(--tt-blue-ink, #1f7fc4); }
+.g-table tbody th small[data-won="1"] { color: var(--tt-gold-ink, #d88400); }
 .g-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .g-table--rules { margin-top: 0.5rem; }
 .g-table--rules th { width: 7.6rem; white-space: normal !important; }
 .g-table--rules td { font-size: 0.8rem; color: var(--ink-2); }
-.g-table--rules tbody tr:nth-child(odd) { background: #fffaf0; } .g-table--rules tbody tr:nth-child(even) { background: #fff; }
+.g-table--rules tbody tr:nth-child(odd) { background: var(--tt-stripe, #fffaf0); } .g-table--rules tbody tr:nth-child(even) { background: var(--tt-card, #fff); }
 .g-scroll { overflow-x: auto; }
 .g-runner { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
 .g-runner > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
@@ -421,18 +558,18 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-runner small { font-size: 0.74rem; font-weight: 800; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- Train next ---------- */
-.g-match { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 0.7rem 1rem; border-radius: 14px; border: 2px solid var(--cream-line); background: linear-gradient(118deg, #fff6d6 0 46%, #ffeeb5 46% 60%, #fff6d6 60%); }
+.g-match { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 0.7rem 1rem; border-radius: 14px; border: 2px solid var(--cream-line); background: var(--tt-card, linear-gradient(118deg, #fff6d6 0 46%, #ffeeb5 46% 60%, #fff6d6 60%)); }
 .g-match__sum { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
 .g-match__sum small { font-size: 0.8rem; font-weight: 900; }
 .g-match__sum .g-num { font-size: 2.4rem; -webkit-text-stroke-width: 6px; }
 .g-match__sum span { font-size: 0.82rem; font-weight: 800; color: var(--ink-2); }
 .g-match__races { display: grid; grid-template-columns: repeat(5, 6.6rem); gap: 0.45rem; }
-.g-match__races li { display: flex; flex-direction: column; align-items: center; padding: 0.3rem 0.2rem 0.35rem; border-radius: 12px; border: 2px solid #9fd2f2; background: #eef8ff; line-height: 1.15; }
+.g-match__races li { display: flex; flex-direction: column; align-items: center; padding: 0.3rem 0.2rem 0.35rem; border-radius: 12px; border: 2px solid var(--tt-blue, #9fd2f2); background: var(--tt-blue-tint, #eef8ff); line-height: 1.15; }
 .g-match__races small { font-size: 0.76rem; font-weight: 900; }
-.g-match__races b { font-size: 1.45rem; font-weight: 1000; letter-spacing: 0.03em; color: #1f8fd6; -webkit-text-stroke: 4px #fff; paint-order: stroke fill; }
+.g-match__races b { font-size: 1.45rem; font-weight: 1000; letter-spacing: 0.03em; color: var(--tt-blue-ink, #1f8fd6); -webkit-text-stroke: 4px #fff; paint-order: stroke fill; }
 .g-match__races span { font-size: 0.8rem; font-weight: 900; color: var(--num); font-variant-numeric: tabular-nums; }
-.g-match__races li[data-won="1"] { border-color: #f2c14a; background: #fff6d0; }
-.g-match__races li[data-won="1"] b { color: #f08a00; }
+.g-match__races li[data-won="1"] { border-color: var(--tt-gold, #f2c14a); background: var(--tt-gold-tint, #fff6d0); }
+.g-match__races li[data-won="1"] b { color: var(--tt-gold-ink, #f08a00); }
 .g-listhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; }
 .g-listhead p { font-size: 0.8rem; font-weight: 800; color: var(--ink-2); }
 .g-review__head { display: flex; align-items: center; gap: 0.75rem; padding: 1.05rem 0.9rem 0.7rem; }
@@ -444,74 +581,143 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-review__pts { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
 .g-review__pts b { font-size: 1.55rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-review__pts small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); }
+/* With a match average in the head: this match's points, place and skills, over the piles that are this match's too. */
+.g-review__last { padding: 0 0.9rem 0.45rem; font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
 .g-review .g-split { padding: 0 0.9rem 0.7rem; }
-.g-review .g-lines { border-top: 2px dotted #e3d5b8; }
+.g-review .g-lines { border-top: 2px dotted var(--tt-hairline, #e3d5b8); }
 .g-review__clean { padding: 0.2rem 0.9rem 0.8rem; font-size: 0.84rem; font-weight: 800; }
-.g-review__foot { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.7rem 0.9rem 0.85rem; border-top: 2px dotted #e3d5b8; background: #faf8fd; }
+.g-review__foot { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.7rem 0.9rem 0.85rem; border-top: 2px dotted var(--tt-hairline, #e3d5b8); background: var(--tt-raised, #faf8fd); }
 .g-gap .g-col__tab { justify-content: space-between; padding: 0 1rem; }
 .g-gap .g-col__tab h2 { font-size: 1.15rem; }
-.g-gap__body { gap: 0.7rem; padding: 0.8rem 0.9rem 1rem; }
-.g-gap__basis { font-size: 0.8rem; font-weight: 800; color: var(--ink-2); }
-.g-gap__now { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding-top: 0.4rem; }
-.g-gap__who { display: flex; flex: 1 0 11rem; flex-direction: column; min-width: 0; }
+.g-gap__body { gap: 0.75rem; padding: 0.8rem 0.9rem 1rem; }
+/* Who holds the slot now, and what she adds: one row. */
+.g-gap__now { display: flex; align-items: center; gap: 0.6rem; }
+.g-gap__who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .g-gap__who b { font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-gap__who small { font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
-.g-gap__now .g-apts { width: 13.5rem; flex: none; }
-.g-gap__with { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 800; color: var(--ink-2); }
-.g-gap .g-sub { margin: 0.2rem 0 0; }
-.g-gap__fits { display: flex; flex-wrap: wrap; gap: 0.9rem 0.5rem; padding-top: 0.6rem; }
-.g-gap__fits li { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 5.4rem; text-align: center; font-size: 0.72rem; font-weight: 900; line-height: 1.2; }
-.g-gap__none { width: auto !important; color: var(--ink-2); }
+/* A figure over its label, right-aligned: her Team Rank, and the tab's one "Top 15 average". */
+.g-gap__pts, .g-gap__level { display: flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1.1; }
+.g-gap__pts b, .g-gap__level b { font-size: 1.3rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-gap__pts small, .g-gap__level small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
+/* The skills under an averaged card's head: the body's own gap spaces them. */
+.g-gap__sub { margin-top: 0; }
+/* Over the cards: the band, then the level and the Show filter together on the right. */
+.g-gap__head { margin: 0 0 0.8rem; }
+.g-gap__level { margin-left: auto; }
+/* One letter at a time: the race's own, or its other. */
+.g-gap__letters { max-width: 100%; }
+.g-gap__letters button { padding: 0.25rem 0.8rem; font-size: 0.8rem; }
+.g-gap__fits { display: flex; flex-wrap: wrap; gap: 0.9rem 0.5rem; padding-top: 0.3rem; }
+.g-gap__fits li { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 5.4rem; text-align: center; font-size: 0.72rem; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+/* Not out on Global yet: when she is due. */
+.g-gap__fits li small { font-size: 0.66rem; font-weight: 800; color: var(--ink-2); }
+.g-gap__none { width: auto !important; align-self: center; color: var(--ink-2); }
+.g-gap__none .g-link { margin-left: 0; }
 
 /* ---------- Weekly log ---------- */
 .g-log__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.75rem 0.9rem 0.75rem 0; }
 .g-log__head div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .g-log .g-fig b { font-size: 1.15rem; }
 .g-log .g-table td .g-gauge { min-width: 6rem; }
+/* No sideways scroll from 768px up (the team, 2026-12-21). With every cell on one line and 0.75rem beside
+   it, the nine columns needed 1,070 to 1,180px, by the uma's name, and the card stops growing at 1,052px,
+   so it scrolled at every width. Now the cells are tighter and a long name wraps (never an ellipsis: the
+   brackets at its end say which outfit). As the card narrows the bar goes first (it only draws the figure
+   beside it), then the cells close up again, then the match count goes, as on a phone. The steps ask the
+   card's width, not the viewport's, so a scrollbar can't tip it over. A phone keeps its sideways scroll. */
+.g-log .g-table th, .g-log .g-table td { padding-inline: 0.5rem; }
+.g-log .g-runner b { white-space: normal; }
+.g-log__bar { width: 10%; }
+@media (min-width: 768px) {
+	.g-log .g-runner b { overflow: visible; overflow-wrap: anywhere; }
+	@container (max-width: 1000px) {
+		.g-log__bar { display: none; }
+	}
+	@container (max-width: 940px) {
+		.g-log .g-table th, .g-log .g-table td { padding-inline: 0.4rem; }
+		.g-log .g-fig b { font-size: 1rem; }
+		.g-log .g-table thead th { white-space: normal; }
+	}
+	@container (max-width: 800px) {
+		.g-log__count { display: none; }
+	}
+}
+/* Each week is its own row group (WeeklyLog.tsx: its row, its note, its matches), striped by week
+   rather than by row, so a week's note line wears its week's colour. */
+.g-log .g-table tbody tr:nth-child(even) { background: none; }
+.g-log .g-table tbody:nth-of-type(even) > tr:not(.g-log__match) { background: var(--tt-stripe, #fffaf0); }
+/* A week's note, on a line of its own under the row: one line until more is typed. The table
+   scrolls sideways on a phone, so the box is held to the width in view (the scroller is the
+   container), never the table's full width. */
+.g-log .g-scroll { container-type: inline-size; }
+.g-log__noterow td { padding-top: 0; }
+.g-log__noteline { display: flex; align-items: flex-start; gap: 0.6rem; max-width: calc(100cqi - 1.5rem); }
+.g-log__noteline > span { padding-top: 0.45rem; font-size: 0.78rem; font-weight: 900; color: var(--ink-2); }
+.g-log .g-notebox { flex: 1; min-width: 0; min-height: 2.1rem; padding-block: 0.35rem; }
 /* How a finished week ended: a select wearing a chip's clothes, so the column reads like the rest of the page's chips. */
-.g-log__end { min-height: 1.7rem; padding: 0 0.5rem; border-radius: 999px; border: 1.5px solid #dcd3c2; background: #fff; font: inherit; font-size: 0.72rem; font-weight: 900; color: var(--ink); }
-.g-log__end[data-tone="good"] { border-color: #a5dc5a; background: #efface; color: #2f7d00; }
-.g-log__end[data-tone="warn"] { border-color: #ff9dbb; background: #ffe6ee; color: #c2185b; }
-.g-log__end:focus-visible { outline: 2px solid #5db60a; outline-offset: 1px; }
+.g-log__end { min-height: 1.7rem; padding: 0 0.5rem; border-radius: 999px; border: 1.5px solid var(--tt-control, #dcd3c2); background: var(--tt-raised, #fff); font: inherit; font-size: 0.72rem; font-weight: 900; color: var(--ink); }
+.g-log__end[data-tone="good"] { border-color: var(--tt-green, #a5dc5a); background: var(--tt-green-tint, #efface); color: var(--tt-green-ink, #2f7d00); }
+.g-log__end[data-tone="warn"] { border-color: var(--tt-pink, #ff9dbb); background: var(--tt-pink-tint, #ffe6ee); color: var(--tt-pink-ink, #c2185b); }
+.g-log__end:focus-visible { outline: 2px solid var(--tt-green, #5db60a); outline-offset: 1px; }
 .g-log__del { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 9px; border: 0; background: none; color: var(--ink-2); }
-.g-log__del:hover, .g-log__del:focus-visible { background: #ffe6ee; color: #c2185b; outline: none; }
+.g-log__del:hover, .g-log__del:focus-visible { background: var(--tt-pink-tint, #ffe6ee); color: var(--tt-pink-ink, #c2185b); outline: none; }
 .g-log__del svg { width: 1rem; height: 1rem; }
 /* "Add a match": the selects and boxes share one right edge, wider than a slot window's target box. */
 .g-matchform .g-field .g-input { width: 13rem; }
 .g-matchform select.g-input { text-align: left; }
 
 /* ---------- Dialogs: the green header, the white body, the buttons on a lavender foot ---------- */
-.g-shade { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(34, 28, 64, 0.66); }
-.g-dialog { display: flex; flex-direction: column; width: 100%; max-width: 34rem; max-height: min(47rem, calc(100vh - 2rem)); border-radius: 18px; background: #fff; box-shadow: 0 0 0 3px #fff, 0 16px 44px rgba(20, 14, 50, 0.45); overflow: hidden; }
+.g-shade { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--tt-shade, rgba(34, 28, 64, 0.66)); }
+/* dvh, never vh: iPhone Safari's 100vh is the height with its toolbars hidden, so a window sized by it
+   ran under the address bar and lost its title and Save (a tester, 2026-12-18, the match file window). */
+.g-dialog { display: flex; flex-direction: column; width: 100%; max-width: 34rem; max-height: min(47rem, calc(100dvh - 2rem)); border-radius: 18px; background: var(--tt-card, #fff); box-shadow: 0 0 0 3px #fff, 0 16px 44px rgba(20, 14, 50, 0.45); overflow: hidden; }
 .g-dialog--wide { max-width: 58rem; }
-.g-dialog__head { position: relative; flex: none; padding: 0.55rem 3rem; background: linear-gradient(180deg, #a6e43a 0%, var(--green-2) 50%, var(--green-3) 100%); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1); text-align: center; overflow: hidden; }
+.g-dialog__head { position: relative; flex: none; padding: 0.55rem 3rem; background: var(--tt-green-deep, linear-gradient(180deg, #a6e43a 0%, var(--green-2) 50%, var(--green-3) 100%)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1); text-align: center; overflow: hidden; }
 .g-dialog__head::after { content: ""; position: absolute; inset: 0 0 0 78%; background: linear-gradient(112deg, transparent 0 18%, rgba(255, 255, 255, 0.28) 18% 55%, transparent 55% 68%, rgba(255, 255, 255, 0.16) 68% 100%); pointer-events: none; }
-.g-dialog__head h2 { font-size: 1.2rem; font-weight: 900; color: #fff; text-shadow: 0 2px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1px 0 0 var(--green-edge), -1px 0 0 var(--green-edge); }
+.g-dialog__head h2 { font-size: 1.2rem; font-weight: 900; color: var(--tt-text, #fff); text-shadow: 0 2px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1px 0 0 var(--green-edge), -1px 0 0 var(--green-edge); }
 .g-dialog__head .g-x { z-index: 2; }
 .g-dialog__body { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 0.9rem 1rem 1rem; }
 .g-dialog__body > * { flex: none; }
 .g-dialog__body--flush { padding: 0 0 0.25rem; }
 .g-dialog__body > .g-split, .g-dialog__body > .g-card, .g-dialog__body > .g-tick { margin-top: 0.75rem; }
-.g-dialog__foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.7rem 1rem 0.85rem; background: #f1eef8; border-top: 2px solid var(--lav-line); }
+.g-dialog__foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.7rem 1rem 0.85rem; background: var(--tt-raised, #f1eef8); border-top: 2px solid var(--lav-line); }
 .g-who { display: flex; align-items: center; gap: 1.5rem; padding: 1.1rem 0 0 0.4rem; }
 .g-who h3 { font-size: 1.3rem; font-weight: 900; line-height: 1.15; }
 .g-who p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.3rem; }
-.g-eq { display: grid; grid-template-columns: 1.25fr auto 1fr auto 1fr auto 1fr; align-items: center; gap: 0.25rem; }
-.g-eq > i { font-style: normal; font-weight: 1000; color: var(--ink-2); }
-.g-styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
-.g-style { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; padding: 0.35rem 0.45rem; border-radius: 10px; border: 2px solid var(--line); background: #fff; text-align: left; }
-.g-style__top { display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; font-weight: 900; }
-.g-style__top .g-mark { position: static; width: 1.4rem; height: 1.4rem; filter: none; flex: none; }
-.g-style__top .g-letter { margin-left: auto; font-size: 1rem; }
-.g-style__fig { font-size: 0.95rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
-.g-style[aria-pressed="true"] { border-color: #5db60a; background: #f2fbdd; box-shadow: 0 0 0 2px #c4ec86; }
+/* A column's strategy block (PlannedRunnerColumn.tsx StrategyBlock; the team, 2026-12-19): one row of
+   three boxes (the race's distance and surface letters with what each counts, and what she adds to
+   Team Rank in the gold of a total), then the four strategies in one row, each its letter over what
+   she would add on it, the one she runs pressed. It replaced a sum of four boxes, a Team Rank band and
+   four big cards, at under half their height. */
+.g-strat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr); gap: 0.3rem; margin-top: 0.7rem; }
+.g-strat .g-box { justify-content: center; padding: 0.2rem 0.3rem 0.25rem; }
+.g-strat .g-box b { font-size: 1rem; line-height: 1.2; }
+.g-strat__rank { border-color: var(--tt-gold, #f6d98a); background: var(--tt-gold-tint, linear-gradient(90deg, #fff0c2, #ffe08c)); }
+.g-strat__rank b { font-size: 1.2rem; }
+.g-strat__picks { container-type: inline-size; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; margin-top: 0.35rem; }
+.g-strat__pick { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; min-width: 0; padding: 0.25rem 0.15rem 0.3rem; border-radius: 10px; border: 2px solid var(--line); background: var(--tt-raised, #fff); }
+.g-strat__pick-top { display: flex; align-items: center; justify-content: center; gap: 0.2rem; max-width: 100%; font-size: 0.76rem; font-weight: 900; white-space: nowrap; }
+.g-strat__pick-top .g-mark { position: static; width: 1.05rem; height: 1.05rem; filter: none; flex: none; }
+.g-strat__pick-top .g-letter { font-size: 0.9rem; }
+.g-strat__pick-fig { font-size: 0.84rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-strat__pick[aria-pressed="true"] { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f2fbdd); box-shadow: 0 0 0 2px #c4ec86; }
+.g-strat__pick:not([aria-pressed="true"]):hover, .g-strat__pick:focus-visible { border-color: var(--tt-green, #b9e37a); outline: none; }
+/* A strategy's mark beside its name and letter needs about 4.6rem a button: four of them in a
+   column under about 21rem (four runners side by side at 1440) leave it out. */
+@container (max-width: 20.5rem) {
+	.g-strat__pick-top .g-mark { display: none; }
+}
 .g-field { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.6rem; font-size: 0.86rem; font-weight: 900; white-space: nowrap; }
 .g-field small { margin-right: auto; font-size: 0.76rem; font-weight: 800; color: var(--ink-2); }
-.g-input { min-height: 2.2rem; padding: 0 0.6rem; border-radius: 10px; border: 2px solid #cfc9dd; background: #fff; font: inherit; font-weight: 800; font-size: 0.88rem; color: var(--ink); }
+.g-input { min-height: 2.2rem; padding: 0 0.6rem; border-radius: 10px; border: 2px solid var(--tt-control, #cfc9dd); background: var(--tt-surface, #fff); font: inherit; font-weight: 800; font-size: 0.88rem; color: var(--ink); }
 .g-field .g-input { width: 7rem; text-align: right; }
-.g-input:focus { outline: none; border-color: #5db60a; }
+.g-input:focus { outline: none; border-color: var(--tt-green, #5db60a); }
+/* The player's note (NoteBox.tsx; not .g-note, the board's notice bar): a .g-input that wraps, keeps their line breaks and grows with
+   what is typed (field-sizing; where a browser lacks it, the box's rows and a drag handle).
+   Its colours are .g-input's, so both palettes come with it. */
+.g-notebox { display: block; width: 100%; min-height: 2.6rem; max-height: 14rem; padding: 0.45rem 0.6rem; field-sizing: content; resize: vertical; font-weight: 700; line-height: 1.4; }
 .g-tick { display: flex; align-items: center; gap: 0.5rem; margin-right: auto; font-size: 0.88rem; font-weight: 900; }
-.g-tick input { width: 1.15rem; height: 1.15rem; accent-color: #5db60a; flex: none; }
+.g-tick input { width: 1.15rem; height: 1.15rem; accent-color: var(--tt-green, #5db60a); flex: none; }
 .g-tick--row { align-items: flex-start; }
 .g-tick--row input { margin-top: 0.1rem; }
 .g-tick small { display: block; font-size: 0.78rem; font-weight: 700; color: var(--ink-2); }
@@ -520,8 +726,47 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-names code { font-weight: 800; color: var(--ink); }
 label.g-btn, label.g-link { cursor: pointer; }
 .g-file { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.86rem; font-weight: 800; color: var(--ink-2); }
-.g-file svg { font-size: 1.15rem; color: #4f9f08; }
+.g-file svg { font-size: 1.15rem; color: var(--tt-green, #4f9f08); }
 .g-file code { font-weight: 800; color: var(--ink); }
+
+/* ---------- The match file window (MatchFileWindow.tsx) on a narrow screen ----------
+   A tester, 2026-12-18, on an iPhone at default zoom: the import window did not fit the screen. The
+   window was wider than its body: the race table needs about 800px (four nowrap columns of portraits and
+   names), so on a phone its Slot 2 and Slot 3 were cut off behind a sideways scroll; the four tiles were
+   81px each at 402px, and "1,125,827" with "Victory +26,829" ran past their edges. Its height had already
+   been fixed by sizing windows with dvh (the dialog rule).
+   These rules key off the window's own body (a container), not the screen, and are scoped to `.g-mf`:
+   `.g-table`, `.g-split` and `.g-box` are shared with the Weekly log, the review and the race page.
+   - Under 50rem the race table's rows become grids: the race and its result on a line of their own, its
+     three runners in three equal columns under the Ace / Slot 2 / Slot 3 heads, names wrapping, never cut.
+     (The table keeps its roles in the markup: Safari drops a table's semantics once its parts change
+     display.)
+   - Under 30rem (a phone) each runner stands over her name, and the tiles go two by two.
+   - The several-files table lets its heads and dates wrap ("2026/12/17," over "9:19 PM") so it fits beside the
+     Already saved chips. */
+.g-mf { container-type: inline-size; }
+.g-mf .g-file code { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 50rem) {
+	.g-mf__races, .g-mf__races thead, .g-mf__races tbody { display: block; }
+	.g-mf__races tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	/* "Race" heads a column that is gone: the race now names its own line. */
+	.g-mf__races thead th:first-child { display: none; }
+	.g-mf__races thead th { padding: 0.45rem 0.5rem; }
+	.g-mf__races tbody th { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 0.6rem; padding: 0.5rem 0.6rem 0.1rem; }
+	.g-mf__races tbody th small { display: inline; }
+	.g-mf__races td { padding: 0.3rem 0.5rem 0.55rem; white-space: normal; }
+	.g-mf__races .g-runner b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2; }
+	.g-mf__races .g-runner small { white-space: normal; }
+	.g-mf .g-mf__batch th, .g-mf .g-mf__batch td { padding: 0.45rem 0.4rem; }
+	.g-mf .g-mf__batch th { white-space: normal; }
+}
+@container (max-width: 30rem) {
+	.g-mf .g-split--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.g-mf__races thead th { text-align: center; }
+	.g-mf__races td { padding: 0.3rem 0.25rem 0.55rem; }
+	.g-mf__races .g-runner { flex-direction: column; gap: 0.3rem; text-align: center; }
+	.g-mf__races .g-runner > span:last-child { align-items: center; }
+}
 
 /* ---------- The picker ---------- */
 .g-pick__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem 0; }
@@ -529,10 +774,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-search svg { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
 .g-search .g-input { width: 100%; padding-left: 2.1rem; }
 .g-sort { display: flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; font-weight: 900; }
-.g-toggle { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2rem; padding: 0 0.8rem 0 0.5rem; border-radius: 999px; border: 2px solid #cfc9dd; background: #fff; font-size: 0.8rem; font-weight: 900; }
-.g-toggle svg { padding: 1px; border-radius: 50%; background: #e3deee; color: #fff; stroke-width: 4; font-size: 1.05rem; }
-.g-toggle[aria-pressed="true"] { border-color: #5db60a; background: #f2fbdd; }
-.g-toggle[aria-pressed="true"] svg { background: #5db60a; }
+.g-toggle { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2rem; padding: 0 0.8rem 0 0.5rem; border-radius: 999px; border: 2px solid var(--tt-control, #cfc9dd); background: var(--tt-raised, #fff); font-size: 0.8rem; font-weight: 900; }
+.g-toggle svg { padding: 1px; border-radius: 50%; background: var(--tt-hairline, #e3deee); color: var(--tt-card, #fff); stroke-width: 4; font-size: 1.05rem; }
+.g-toggle[aria-pressed="true"] { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f2fbdd); }
+.g-toggle[aria-pressed="true"] svg { background: var(--tt-green, #5db60a); }
 .g-pick__count { margin-left: auto; font-size: 0.78rem; font-weight: 800; color: var(--ink-2); }
 .g-pick__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.6rem; min-height: 0; overflow-y: auto; padding: 0.8rem 1rem 1rem; }
 /* Plan ahead with the race's plans: one scroll area for both lists (TrialsPicker.tsx PlanList). */
@@ -540,8 +785,8 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pick__scroll > .g-pick__list { flex: none; overflow: visible; }
 .g-pick__scroll > .g-sub { margin: 0.9rem 1rem 0; }
 .g-pick__scroll > .g-pick__list + .g-sub { margin-top: 0.1rem; }
-.g-vet { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; min-width: 0; padding: 0.9rem 0.7rem 0.6rem; border-radius: 14px; border: 2px solid var(--line); background: #fff; text-align: left; }
-.g-vet:hover { border-color: #5db60a; background: #f9fdee; }
+.g-vet { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; min-width: 0; padding: 0.9rem 0.7rem 0.6rem; border-radius: 14px; border: 2px solid var(--line); background: var(--tt-raised, #fff); text-align: left; }
+.g-vet:hover { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); }
 .g-vet__top { display: flex; align-items: center; gap: 0.9rem; min-width: 0; }
 .g-vet__text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-width: 0; }
 .g-vet__text > b { max-width: 100%; font-weight: 900; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -553,9 +798,11 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* One card in the game's look inside the site's 960px poster frame: the stage with the Aces,
    then the five races. It is 880px wide there (the frame's 40px margins), and never follows
    the viewport, since the picture is drawn off screen at one size. The card has a line and no
-   soft shadow: WebKit draws a blurred shadow as a hard grey band when the picture is made. */
-.g-pic { --s: 5.5rem; border-radius: 14px; background: linear-gradient(180deg, #fff, #f6f4fc); box-shadow: 0 0 0 2px var(--lav-line); overflow: hidden; }
-.g-pic__stage { height: 17.25rem; }
+   soft shadow: WebKit draws a blurred shadow as a hard grey band when the picture is made.
+   It is inside .tt-game, so on a dark theme it is drawn in the night palette like the page. */
+.g-pic { --s: 5.5rem; border-radius: 14px; background: var(--tt-surface, linear-gradient(180deg, #fff, #f6f4fc)); box-shadow: 0 0 0 2px var(--lav-line); overflow: hidden; }
+/* Tall enough that the Aces' ears end below the Team Rank emblem's ribbon. */
+.g-pic__stage { height: 19.5rem; }
 /* Without Team Rank nothing stands above the Aces, so the room is only as tall as they are. */
 .g-pic__stage[data-bare] { height: 13.5rem; }
 .g-pic__stage .g-emblem { width: 7.6rem; }
@@ -563,23 +810,80 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-pic__stage .g-rank__next .g-gauge { display: none; }
 .g-pic__stage .g-aces { left: 0.75rem; right: 0.75rem; gap: 0.45rem; }
 .g-pic__stage .g-aces li > span { bottom: -1.3rem; width: 118%; }
+/* An Ace with layered art (FramedUma's two layers) stands with her ears whole, where the portrait's
+   top edge cuts them flat. The box is the foreground's 392 x 420 canvas, and the base is its 360
+   square inside it, 60 down and 16 in. A layered base is drawn about a tenth larger than the
+   portrait, so at about the portrait's width her face stays the size it was; 114% is the widest
+   that keeps the first and last Ace's canvas inside the stage.
+   The side fade is the portrait's, on the whole Ace, but it starts below the ears: an ear or a hat
+   can reach the canvas's very edge, and fading it would cut what this is here to show. */
+.g-pic__stage .g-aces li > span[data-layers] {
+	bottom: -0.8rem; width: 114%; aspect-ratio: 392 / 420;
+	-webkit-mask-image: linear-gradient(to right, transparent 5%, #000 18%, #000 82%, transparent 95%), linear-gradient(to bottom, #000 26%, transparent 42%);
+	mask-image: linear-gradient(to right, transparent 5%, #000 18%, #000 82%, transparent 95%), linear-gradient(to bottom, #000 26%, transparent 42%);
+	filter: drop-shadow(0 6px 5px rgba(90, 55, 10, 0.3));
+}
+.g-pic__stage .g-aces [data-layers] img { position: absolute; inset: 0; -webkit-mask-image: none; mask-image: none; filter: none; }
+.g-pic__stage .g-aces [data-layers] img:first-child { left: 4.0816%; top: 14.2857%; width: 91.8367%; height: 85.7143%; }
 /* A drawn picture is one frame: the Aces must already be standing in it. */
 .g-pic__stage .g-aces img { animation: none; }
 .g-pic__board { margin-top: -1.2rem; padding: 0 0.75rem 0.75rem; gap: 0.45rem; }
 .g-pic__board .g-col__tab { height: 2.3rem; } .g-pic__board .g-col__tab h2 { font-size: 1.25rem; }
 .g-pic__board .g-slot { padding: 0.85rem 0.2rem 0.35rem; }
-.g-pic__board .g-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.4em; margin-top: 0.25rem; white-space: normal; text-align: center; font-size: 0.8rem; line-height: 1.2; }
+.g-pic__board .g-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.4em; margin: 0.25rem -0.2rem 0; white-space: normal; text-align: center; font-size: 0.85rem; line-height: 1.2; }
 .g-pic__board .g-col__body ol li + li::before { border-width: 0.36rem; border-top-width: 0.42rem; }
+/* The figures from the stored matches (utils/teamTrialsShare.ts; notes/team-trials-plan-3.md, T6). Under
+   each name her average in the race, and her match count under that only when it differs from the count
+   most runners share, which the team's line says once (data-each: once any runner has that second line,
+   every runner keeps its height, so the rows stay level across the columns). Each
+   race's foot is the board's receipt: a rule, then the averages added up. The team's total is a line
+   under the board, the board's "Match averages" pill grown to the picture's width: a green edge and a
+   light tint, the figure at the right like every total above it. */
+.g-pic__fig { display: flex; flex-direction: column; align-items: center; min-height: 1.5rem; margin-top: 0.2rem; line-height: 1.1; white-space: nowrap; }
+.g-pic__board[data-each] .g-pic__fig { min-height: 2.45rem; }
+.g-pic__fig b { font-size: 1.25rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-pic__fig small { margin-top: 0.1rem; font-size: 0.85rem; font-weight: 800; color: var(--ink-2); }
+.g-pic__foot { display: flex; align-items: center; justify-content: center; min-height: 2.7rem; padding: 0.35rem 0.5rem; background: var(--cream); border-top: 2px dotted var(--tt-hairline, #e9d3a0); }
+.g-pic__foot b { position: relative; padding-top: 0.2rem; font-size: 1.4rem; font-weight: 1000; line-height: 1.1; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-pic__foot b::before { content: ""; position: absolute; left: -0.1em; right: -0.1em; top: 0; border-top: 2px solid var(--num); border-radius: 2px; }
+.g-pic__team { display: flex; align-items: center; gap: 0.55rem; margin: 0 0.75rem 0.75rem; padding: 0.5rem 1.1rem; border-radius: 12px; background: var(--tt-card, #f2fbdd); border: 2px solid var(--tt-green, #9bd44a); font-size: 1rem; font-weight: 800; color: var(--ink); }
+.g-pic__team svg { width: 1.3rem; height: 1.3rem; color: var(--tt-green, #4f9f08); stroke-width: 2.6; }
+.g-pic__team b { margin-left: auto; font-size: 1.9rem; font-weight: 1000; line-height: 1; color: var(--num); font-variant-numeric: tabular-nums; }
+/* THE PICTURE NEVER FOLLOWS THE VIEWPORT (LineupPicture.tsx). It is drawn off screen at one size, but
+   the narrower-screen rules further down are media queries on the viewport, and they reached it: drawn
+   from a phone it lost every name and its portraits shrank. Each rule there that touches a piece the
+   picture draws is pinned back here to the picture's own value. The doubled class outranks those rules
+   wherever they sit in the file; a new narrow-screen rule on one of these pieces needs its line here. */
+.tt-game.g-pic { --s: 5.5rem; }
+.g-pic.g-pic .g-pic__stage { height: 19.5rem; }
+.g-pic.g-pic .g-pic__stage[data-bare] { height: 13.5rem; }
+.g-pic.g-pic .g-ranks { top: 0.6rem; gap: 1.1rem; }
+/* The picture is mounted inside the page's own stage, whose narrow rule for the match count box
+   (.g-stage:has(.g-window) .g-ranks) reached in and dropped the emblem onto the Aces' ears. */
+.g-pic.g-pic .g-pic__stage .g-ranks { margin-top: 0; }
+.g-pic.g-pic .g-rank__fig { align-self: auto; margin-top: 0; }
+.g-pic.g-pic .g-emblem { width: 7.6rem; margin: -0.6rem 0; }
+.g-pic.g-pic .g-rank__next { gap: 0.45rem; padding: 0.15rem 0.6rem; font-size: 0.85rem; }
+.g-pic.g-pic .g-pic__board { gap: 0.45rem; margin-top: -1.2rem; padding: 0 0.75rem 0.75rem; }
+.g-pic.g-pic .g-col__tab { height: 2.3rem; padding: 0 0.6rem; border-radius: 12px 12px 0 0; }
+.g-pic.g-pic .g-col__tab h2 { font-size: 1.25rem; text-shadow: 0 2px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1.5px 0 0 var(--green-edge), -1.5px 0 0 var(--green-edge); }
+.g-pic.g-pic .g-col__body { border-width: 0 2px 2px; border-radius: 0 0 14px 14px; }
+.g-pic.g-pic .g-col__body ol { padding: 0.35rem 0.3rem 0.2rem; }
+.g-pic.g-pic .g-col__body ol li + li::before { margin-top: 0.15rem; border-width: 0.36rem; border-top-width: 0.42rem; }
+.g-pic.g-pic .g-slot { gap: 0.1rem; padding: 0.85rem 0.2rem 0.35rem; border-radius: 12px; }
+.g-pic.g-pic .g-slot .g-name { display: -webkit-box; }
+.g-pic.g-pic .g-rk { right: -9%; top: -7%; width: 47%; }
+.g-pic.g-pic .g-slot .g-ace { left: -9%; width: calc(var(--s) * 0.5); }
 
 /* ---------- Narrower than a desktop ---------- */
-/* ---------- The Score check after Daptrius's comments: facts wear no warning, and a bench veteran is compared, not pushed ---------- */
-.g-tag[data-tone="same"] { border: 2px solid #c9c0ae; background: #fff; color: var(--ink-2); }
+/* ---------- The Score check after the team's comments: facts wear no warning, and a bench veteran is compared, not pushed ---------- */
+.g-tag[data-tone="same"] { border: 2px solid var(--tt-control, #c9c0ae); background: var(--tt-card, #fff); color: var(--ink-2); }
 .g-names { padding: 0.15rem 0.2rem 0; font-size: 0.8rem; font-weight: 700; line-height: 1.5; color: var(--ink-2); }
 .g-lines--dead em { color: var(--ink-2); text-decoration: line-through; }
 .g-vet__rank { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; }
 .g-cmp { table-layout: fixed; }
-.g-cmp thead td { width: 13.5rem; background: #fff; }
-.g-cmp thead th { padding: 1.5rem 0.75rem 0.8rem; background: #fff; color: var(--ink); text-shadow: none; text-align: center; white-space: normal; vertical-align: top; }
+.g-cmp thead td { width: 13.5rem; background: var(--tt-card, #fff); }
+.g-cmp thead th { padding: 1.5rem 0.75rem 0.8rem; background: var(--tt-card, #fff); color: var(--ink); text-shadow: none; text-align: center; white-space: normal; vertical-align: top; }
 .g-cmp thead th > small { display: block; margin-bottom: 1.1rem; font-size: 0.74rem; font-weight: 900; color: var(--ink-2); }
 .g-cmp thead th > b { display: block; margin: 0.55rem 0 0.4rem; font-size: 1rem; font-weight: 900; }
 .g-cmp thead th .g-apts { margin: 0 auto; }
@@ -602,7 +906,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-slot .g-fig__x { position: static; margin: 0; }
 	.g-col__foot { flex-wrap: wrap; justify-content: center; gap: 0.15rem 0.4rem; }
 	.g-col__foot b { margin-left: 0; }
-	.g-find { grid-template-columns: 7.4rem minmax(0, 1fr) minmax(5.6rem, max-content); }
+	.g-find { grid-template-columns: var(--g-who-w) minmax(0, 1fr) minmax(5.6rem, max-content); }
 	.g-find .g-btn { grid-column: 2 / -1; width: auto; justify-self: start; }
 	.g-match__races { grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; }
 }
@@ -630,15 +934,23 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-titlebar h1 { font-size: 1rem; }
 	.g-i { width: 1.5rem; height: 1.5rem; }
 	.g-btn--sm { min-height: 1.9rem; padding: 0.1rem 0.55rem; font-size: 0.76rem; }
-	.g-stage__tools { right: 0.4rem; top: 0.35rem; gap: 0.3rem; }
+	/* The title bar's slant and the buttons share one line of a 392px stage: a shorter slant and tighter buttons keep them apart. */
+	.g-stage .g-titlebar { padding: 0 1.1rem 0 0.7rem; gap: 0.4rem; clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%); }
+	.g-stage__tools { right: 0.3rem; top: 0.35rem; gap: 0.2rem; }
+	.g-stage__tools .g-btn--sm { padding-inline: 0.4rem; }
+	/* Under 393px there isn't room for the icons beside the words as well. */
+	@media (max-width: 392px) {
+		.g-stage__tools .g-btn:not(:last-child) svg { display: none; }
+	}
 	.g-head__tools { padding: 0.3rem 0.4rem 0.35rem 0; gap: 0.3rem; }
-	.g-stage { height: 13.4rem; }
-	.g-ranks { top: 2.5rem; gap: 0.3rem; }
+	/* The Aces' art is 27.6% of the screen's width here, so the stage grows with it: their heads stay just
+	   under the averages pill from a phone to 767px. */
+	.g-stage, .g-stage[data-goal] { height: max(13.8rem, calc(7rem + 27.6vw)); }
+	.g-ranks { top: 2.9rem; gap: 0.3rem; }
 	.g-emblem, .g-stage[data-goal] .g-emblem { width: 5.2rem; margin: -0.3rem 0; }
 	.g-stage[data-goal] .g-emblem { width: 4.4rem; }
 	.g-num { font-size: 1.9rem; -webkit-text-stroke-width: 5px; }
-	.g-stage[data-goal] { height: 13.4rem; }
-	.g-stage[data-goal] .g-ranks { top: 2.5rem; }
+	.g-stage[data-goal] .g-ranks { top: 2.9rem; }
 	.g-stage[data-goal] .g-num { font-size: 1.25rem; -webkit-text-stroke-width: 4px; }
 	.g-rank__next { padding: 0.05rem 0.4rem; font-size: 0.62rem; gap: 0.3rem; }
 	.g-rank__next .g-gauge { width: 3rem; height: 0.5rem; }
@@ -668,7 +980,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-slot .g-fig > small:only-child { display: block; font-size: 0.58rem; white-space: normal; text-align: center; line-height: 1.1; }
 	.g-slot .g-fig__x { position: static; margin: 0; flex-direction: column; align-items: center; gap: 0; }
 	.g-fig__x em { font-size: 0.62rem; line-height: 1.1; }
-	.g-slot[data-changed] { box-shadow: inset 0 0 0 2px #9bdc3c; }
+	.g-slot[data-changed] { box-shadow: inset 0 0 0 2px var(--tt-green, #9bdc3c); }
 	.g-tag { font-size: 0.44rem; border-width: 1px !important; right: -5%; bottom: 3%; padding: 0 0.3em; }
 	.g-rk { width: 42%; right: -6%; top: -5%; }
 	/* The ACE sprite at left -9% (-5.8px on the 64px board portrait) lost ~2px of its rounded end to the
@@ -683,8 +995,6 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-mvp { right: -8%; width: 38%; }
 	.g-body { padding: 0.6rem; gap: 0.7rem; }
 	.g-shade { padding: 0.4rem; }
-	.g-eq { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-	.g-eq > i { display: none; }
 	.g-match__sum .g-num { font-size: 2rem; }
 	.g-match__races b { font-size: 1rem; -webkit-text-stroke-width: 3px; }
 	.g-match__races small, .g-match__races span { font-size: 0.64rem; }
@@ -696,13 +1006,12 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-find__who { grid-column: 1 / -1; }
 	.g-find .g-btn { grid-column: 1 / -1; }
 	.g-table .wide { display: none; }
-	.g-gap__now { flex-wrap: wrap; }
 }
 
 /* Compare, from the picker: a slim second button under a veteran's tile. */
 .g-vetwrap { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-.g-vet__cmp { display: flex; align-items: center; justify-content: center; gap: 0.35rem; width: 100%; min-width: 0; padding: 0.3rem 0.6rem; border-radius: 10px; border: 2px solid var(--line); background: #fff; font-size: 0.74rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.g-vet__cmp:hover { border-color: #5db60a; background: #f9fdee; }
+.g-vet__cmp { display: flex; align-items: center; justify-content: center; gap: 0.35rem; width: 100%; min-width: 0; padding: 0.3rem 0.6rem; border-radius: 10px; border: 2px solid var(--line); background: var(--tt-raised, #fff); font-size: 0.74rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-vet__cmp:hover { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); }
 .g-vet__cmp svg { width: 0.9rem; height: 0.9rem; flex: none; }
 
 /* ---------- Added in the app (not in the prototype) ---------- */
@@ -715,26 +1024,23 @@ label.g-btn, label.g-link { cursor: pointer; }
 
 /* A window that only asks: one centred line over its two buttons. */
 .g-confirm { padding: 0.6rem 0.4rem 0.3rem; font-size: 0.92rem; font-weight: 800; line-height: 1.5; text-align: center; color: var(--ink); }
-/* Train next: the one line that says what the figures are, and a strategy a race-mate already runs. */
-.g-gap__note { margin: 0 0.2rem 0.7rem; }
-.g-gap__with .g-chip small { font-weight: 800; color: var(--ink-2); }
 /* A button with nothing to do keeps its shape; only its label goes quiet, as a switch's does. */
-.g-btn:disabled { cursor: not-allowed; color: #b5a48f; }
-.g-btn:disabled svg { color: #b5a48f; }
+.g-btn:disabled { cursor: not-allowed; color: var(--tt-disabled, #b5a48f); }
+.g-btn:disabled svg { color: var(--tt-disabled, #b5a48f); }
 
 /* ---------- Stored matches (notes/team-trials-plan-2.md, PR 8) ---------- */
 /* The board's "Match averages" switch: a light tint when on, like the picker's toggles. */
-.g-btn[aria-pressed="true"] { border-color: #5db60a; background: #f2fbdd; }
+.g-btn[aria-pressed="true"] { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f2fbdd); }
 /* A week's fold button and its list of stored matches. */
 .g-log__week { display: inline-flex; align-items: center; gap: 0.3rem; }
 .g-log__fold { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 8px; border: 0; background: none; color: var(--ink-2); }
 .g-log__fold svg { width: 1rem; height: 1rem; transition: transform 0.15s; }
 .g-log__fold[aria-expanded="true"] svg { transform: rotate(180deg); }
-.g-log__fold:hover, .g-log__fold:focus-visible { background: #f2fbdd; outline: none; }
+.g-log__fold:hover, .g-log__fold:focus-visible { background: var(--tt-green-tint, #f2fbdd); outline: none; }
 /* An unfolded week's matches: a table row each, so every figure sits in its own column (date under
    "Week of", points under "Best match", races won under "Races won", remove in the last). White, so the
    week's stripe never runs into them; tighter than a week's row, since they are its details. */
-.g-table tbody tr.g-log__match { background: #fff; }
+.g-table tbody tr.g-log__match { background: var(--tt-card, #fff); }
 .g-log__match td { padding-top: 0.1rem; padding-bottom: 0.1rem; font-size: 0.8rem; }
 /* The week's last match keeps a little room before the next week's row. */
 .g-log__match[data-last] td { padding-bottom: 0.5rem; }
@@ -744,7 +1050,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* A match row's date and time would widen the first column and push the remove buttons out of the card;
    zero width lets the time run into the empty Class cell beside it instead. */
 .g-log__match td:first-child { width: 0; max-width: 0; overflow: visible; }
-.g-log__match td:first-child::before { content: ""; position: absolute; left: 1.25rem; top: 0; bottom: 0; border-left: 2px dotted #e3d5b8; }
+.g-log__match td:first-child::before { content: ""; position: absolute; left: 1.25rem; top: 0; bottom: 0; border-left: 2px dotted var(--tt-hairline, #e3d5b8); }
 .g-log__match b { font-weight: 900; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-log__match td.num { color: var(--ink-2); }
 
@@ -767,20 +1073,30 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-slot .g-figrow[data-average] { align-self: stretch; justify-content: space-between; align-items: baseline; gap: 0.4rem; }
 .g-figrow[data-average] b { font-size: 1.3rem; font-weight: 1000; line-height: 1; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-figrow[data-average] small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); }
+/* The count reads "11 match average" (the team, 2026-12-19). Beside a six-digit average that is wider than
+   a slot from 1100px ("500 match average" and "101,321" are 105.8 + 80.8px, the row 180px at 1440 and
+   176px at 1100), so there the words may wrap onto a second line. Two lines of 0.72rem at 1.15 are 26.5px,
+   inside the row's 1.7rem, and the last line sits on the figure's baseline (flex-end where `last baseline`
+   is unknown), so the row never grows. Under 1100px the count is one line under the figure (below). */
+@media (min-width: 1100px) {
+	.g-slot .g-figrow[data-average] { align-items: flex-end; align-items: last baseline; }
+	.g-slot .g-figrow[data-average] > small { white-space: normal; line-height: 1.15; text-align: left; }
+	.g-slot .g-figrow[data-average] > b { flex: none; }
+}
 /* The rule hangs off the figure's own span, so it is as wide as the sum whatever box the sum sits in. */
 .g-colsum > span { position: relative; white-space: nowrap; }
 .g-colsum > span::before { content: ""; position: absolute; left: -0.1em; right: -0.1em; top: 0.02em; border-top: 2px solid var(--num); border-radius: 2px; }
 /* Out of the flow, so the emblem and its figure stay where they are: beside the Team Rank line on a wide
-   screen (clear of the Aces' ears), under it below 1100px. */
+   screen (clear of the Aces' ears), under it below 1000px. */
 .g-rank__fig { position: relative; }
-.g-rank__avg { position: absolute; left: calc(100% + 0.5rem); bottom: 0; display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: #f2fbdd; border: 1.5px solid #9bd44a; box-shadow: 0 2px 0 rgba(122, 68, 22, 0.18); font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
-.g-rank__avg svg { width: 0.95rem; height: 0.95rem; color: #4f9f08; stroke-width: 2.6; }
+.g-rank__avg { position: absolute; left: calc(100% + 0.5rem); bottom: 0; display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--tt-card, #f2fbdd); border: 1.5px solid var(--tt-green, #9bd44a); box-shadow: 0 2px 0 rgba(122, 68, 22, 0.18); font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
+.g-rank__avg svg { width: 0.95rem; height: 0.95rem; color: var(--tt-green, #4f9f08); stroke-width: 2.6; }
 .g-rank__avg b { font-size: 0.95rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
 /* The Goal sets two emblems side by side with an arrow between, and the pill (on the Goal's emblem, the
-   right one) would run off the stage beside it, so on the Goal it hangs under the line below 980px. */
+   right one) would run off the stage beside it, so on the Goal it hangs under the line below 1020px. */
 .g-stage[data-goal] .g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
 /* The Aces grow with the stage, and from about 1036px the tallest of them reach up under the line: at
-   1440 the pill covered the top 20px of the fourth Ace's head. So from 980px the pill leaves the figure:
+   1440 the pill covered the top 20px of the fourth Ace's head. So from 1020px the pill leaves the figure:
    with the figure no longer positioned, the pill's box is the row of emblems (.g-ranks, the stage's full
    width), its right edge lines up with the buttons above and its bottom sits on the row's middle line,
    which is the figure's own middle, since the row centres it. That puts it beside the big number, above
@@ -791,18 +1107,18 @@ label.g-btn, label.g-link { cursor: pointer; }
    right when the Goal's own "to" line is empty (the top rank, 15px) or the Now side's is long ("9,000 to
    UD9", 5px). With all three the one-line pill overlapped the number up to about 1115px and was 1.3px
    clear of it at 1440.
-   The switch is at 980px, where the two spots are about equally clear: at 979px under the line the pill
-   is 14.5px above the Aces, and at 980px the stacked pill is 12.6px from the number's drawn edge in that
-   worst case, growing half a pixel per pixel of width. */
-@media (min-width: 980px) {
+   The switch is at 1020px, where both spots are clear in that worst case, with or without a scrollbar
+   taking 15px of the stage: at 1019px the pill under the line is 4.6px above the Aces, and at 1020px
+   the stacked one is 11px from the number's drawn edge, 3.7px with the scrollbar. */
+@media (min-width: 1020px) {
 	.g-stage[data-goal] .g-rank__fig { position: static; }
 	.g-stage[data-goal] .g-rank__avg { left: auto; right: 0.4rem; top: auto; bottom: 50%; margin-top: 0; }
 }
-/* The stacked form, beside the number from 980px and under the line from 768 to 899px. Hung from the
+/* The stacked form, beside the number from 1020px and under the line from 768 to 899px. Hung from the
    figure's left edge on a narrow tablet, the one-line pill ran up to 15px off the stage's right edge at
    768px (a seven-digit sum and an empty Goal "to" line). From 900px the one-line pill has 50px or more
    to spare there, and under the line it keeps the Aces 11px further off than the taller stacked one. */
-@media (min-width: 768px) and (max-width: 899px), (min-width: 980px) {
+@media (min-width: 768px) and (max-width: 899px), (min-width: 1020px) {
 	.g-stage[data-goal] .g-rank__avg { display: grid; grid-template-columns: auto auto; gap: 0 0.4rem; padding: 0.2rem 0.8rem 0.25rem 0.6rem; line-height: 1.1; }
 	.g-stage[data-goal] .g-rank__avg svg { grid-row: 1 / 3; }
 	.g-stage[data-goal] .g-rank__avg small, .g-stage[data-goal] .g-rank__avg b { grid-column: 2; }
@@ -817,7 +1133,11 @@ label.g-btn, label.g-link { cursor: pointer; }
 	/* The 1099px block above centres the foot; the receipt keeps its total on the averages' edge. */
 	.g-col__foot[data-sum] { justify-content: space-between; }
 	.g-col__foot b.g-colsum { margin-left: auto; }
-	/* Too narrow to sit beside the Team Rank line: it hangs under it. */
+}
+/* Too narrow to sit beside the Team Rank line: it hangs under it. From 1000px, not later: the Aces grow with
+   the stage, and by 1099px their ears were 3px under a pill hung there (over it with the "Lineup filled"
+   note open, which stands them higher). */
+@media (max-width: 999px) {
 	.g-rank__avg { left: 0; bottom: auto; top: 100%; margin-top: 0.3rem; }
 }
 @media (min-width: 768px) and (max-width: 1099px) {
@@ -858,11 +1178,10 @@ label.g-btn, label.g-link { cursor: pointer; }
 
 /* ---------- The stage's tools at tablet widths ----------
    Between 768 and 1099px the three buttons at full size and with their long labels ("Read a match file",
-   "Match averages", "Share picture", about 470px with the gaps) reach left over the centred Team Rank
-   emblem: at 800px they covered its "TEAM RANK" lettering, the switch on or off. Here they take the
-   phone's smaller form and the first two their short labels ("Match file", "Averages"), about 340px, so
-   at 768px their left edge stays some 60px right of the emblem. They still pass over the figure beside
-   it, but above it: the smaller buttons end about 2.4rem down and the figure's digits start lower. */
+   "Match averages", "Share picture", about 470px with the gaps) reach left over the Current lineup's
+   emblem, which stands beside them from 900px. Here they take the phone's smaller form and the first two
+   their short labels ("Match file", "Averages"), about 340px, which clears it. The figure, always lower
+   than the buttons, is clear of them at any length (see "The stage"). */
 @media (min-width: 768px) and (max-width: 1099px) {
 	.g-stage__tools { right: 0.4rem; top: 0.3rem; gap: 0.3rem; }
 	.g-stage__tools .g-btn--sm { min-height: 1.9rem; padding: 0.1rem 0.55rem; font-size: 0.76rem; }
@@ -870,12 +1189,66 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-stage__tools .g-wide { display: none; }
 }
 
+/* ---------- The choice of matches (WindowChoice.tsx) ----------
+   A .g-input like every other dropdown here. Beside the board's buttons it takes their height.
+   With four things in the row the stage has less room, so:
+   - from 1100px "Read a match file" takes its short label ("Match file") too. With the long one the
+     row was 48px too wide and covered the edge of the Team Rank emblem.
+   - on a phone the row becomes two: Match file and Share picture beside the title bar, then Averages
+     and this under them. The stage grows by that second line and the Team Rank moves down by it, both
+     ON TOP OF whatever height and place "The stage" gives them (content-box and a margin, never a new
+     figure here), so the emblem, the pill and the Aces keep their distances.
+   The dropdown stays 16px on a phone, like every field (the iPhone zoom rule below). */
+.g-window svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--tt-green, #4f9f08); stroke-width: 2.6; }
+.g-stage__tools .g-window { flex: none; }
+.g-stage__tools .g-window svg { display: none; }
+.g-stage__tools .g-window .g-input { padding: 0 0.35rem; font-size: 0.85rem; }
+.g-race__window { display: flex; justify-content: flex-end; }
+/* No match in the choice: a dash, without the total's rule over it (the two read as an equals sign). */
+.g-colsum > span[data-none]::before { content: none; }
+@media (min-width: 1100px) {
+	.g-stage__tools:has(.g-window) .g-btn:first-child .g-narrow { display: inline; }
+	.g-stage__tools:has(.g-window) .g-btn:first-child .g-wide { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+	.g-stage__tools .g-window .g-input { min-height: 1.9rem; font-size: 0.76rem; }
+}
+@media (max-width: 767px) {
+	.g-stage:has(.g-window) { box-sizing: content-box; padding-top: 2.2rem; }
+	.g-stage:has(.g-window) .g-ranks { margin-top: 2.2rem; }
+	/* An empty full-width item makes the line break, whatever the labels' widths. It stretches the row
+	   over the title bar, so only the controls themselves take a tap, or the (i) would be covered. */
+	.g-stage__tools:has(.g-window) { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.18rem; pointer-events: none; }
+	.g-stage__tools:has(.g-window) > * { pointer-events: auto; }
+	.g-stage__tools:has(.g-window)::before { content: ""; order: 1; flex-basis: 100%; }
+	.g-stage__tools:has(.g-window) > .g-btn[aria-pressed] { order: 2; }
+	.g-stage__tools > .g-window { order: 3; }
+	.g-stage__tools .g-window .g-input { min-height: 1.9rem; font-size: 16px; }
+}
+
 /* ---------- A race's page (RacePage.tsx; notes/team-trials-plan-2.md, PR 4) ----------
    The strip of five races, then the race's runners as columns side by side (a pinned
    past runner after them, wrapping onto a new row when there are more than fit), then
    "Ran it before". Under 768px one column shows at a time, picked by the runner tabs
    (every column is in the markup; the stylesheet hides all but `[data-shown]`). */
-.g-race { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; scroll-margin-top: calc(var(--navbar-h, 65px) + 0.75rem); }
+.g-race { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; }
+
+/* From 48rem the control band is pinned (TrialsBar, `data-trials-band`; 3.25rem tall), so
+   whatever scrolls to a place on this page (a race page opened from low on the board, a
+   list's own button) lands below it: the same two paddings as the screen bars' in
+   index.css, for the document and for the desktop shell's scroller, with 0.75rem of air.
+   Up to 64rem there is also room for the navbar's wordmark row (3.5rem), which comes back
+   on the way up. It is all in the padding because a scroll margin inside .g-screen does
+   nothing: that box clips (overflow: hidden), so it is the scroller a margin counts against. */
+@media (width >= 48rem) {
+	html:has([data-trials-band]) { scroll-padding-top: calc(4.125rem + 3.5rem + 3.25rem + 0.75rem); }
+}
+@media (width >= 64rem) {
+	html:has([data-trials-band]) { scroll-padding-top: calc(4.125rem + 3.25rem + 0.75rem); }
+}
+@media (width >= 64rem) and (height >= 32rem) {
+	[data-app-scroller]:has([data-trials-band]) { scroll-padding-top: calc(3.25rem + 0.75rem); }
+}
 /* A race page is wider than the board, so a pinned past runner fits beside the three at 1440. */
 .g-page:has(.g-race) { max-width: 90rem; }
 
@@ -884,8 +1257,8 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-strip ol { display: grid; flex: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; min-width: 0; }
 .g-strip__back {
 	display: inline-flex; align-items: center; gap: 0.35rem; flex: none;
-	padding: 0 0.9rem; border-radius: 12px; border: 2px solid #cfc9dd;
-	background: linear-gradient(180deg, #fff 0%, #fff 55%, #efecf5 100%); box-shadow: 0 3px 0 #b7b0c9;
+	padding: 0 0.9rem; border-radius: 12px; border: 2px solid var(--tt-control, #cfc9dd);
+	background: var(--tt-raised, linear-gradient(180deg, #fff 0%, #fff 55%, #efecf5 100%)); box-shadow: 0 3px 0 var(--tt-key-shadow, #b7b0c9);
 	font-weight: 900; font-size: 0.9rem;
 }
 .g-strip__back svg { stroke-width: 2.8; }
@@ -893,19 +1266,19 @@ label.g-btn, label.g-link { cursor: pointer; }
 	position: relative; overflow: hidden;
 	display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.05rem;
 	min-height: 3rem; padding: 0.25rem 0.3rem; border-radius: 12px 12px 4px 4px;
-	border: 2px solid #e6e1f0; background: #fff; color: var(--ink); text-decoration: none;
+	border: 2px solid var(--tt-hairline, #e6e1f0); background: var(--tt-card, #fff); color: var(--ink); text-decoration: none;
 }
 .g-strip__race b { font-size: 1.05rem; font-weight: 900; line-height: 1.1; }
 .g-strip__race small { font-size: 0.74rem; font-weight: 800; color: var(--num); font-variant-numeric: tabular-nums; }
-.g-strip__race:hover { border-color: #b9e37a; background: #f9fdee; }
+.g-strip__race:hover { border-color: var(--tt-green, #b9e37a); background: var(--tt-green-tint, #f9fdee); }
 .g-strip__race[aria-current="page"] {
-	border-color: transparent;
-	background: linear-gradient(180deg, var(--green-1) 0%, var(--green-2) 46%, var(--green-3) 100%);
+	border-color: var(--tt-green, transparent);
+	background: var(--tt-green-tint, linear-gradient(180deg, var(--green-1) 0%, var(--green-2) 46%, var(--green-3) 100%));
 	box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1), inset 0 2px 0 rgba(255, 255, 255, 0.45);
-	color: #fff;
+	color: var(--tt-text, #fff);
 }
 .g-strip__race[aria-current="page"] b { text-shadow: 0 2px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1px 0 0 var(--green-edge), -1px 0 0 var(--green-edge); }
-.g-strip__race[aria-current="page"] small { color: #fff; text-shadow: 0 1px 0 var(--green-edge); }
+.g-strip__race[aria-current="page"] small { color: var(--tt-figure, #fff); text-shadow: 0 1px 0 var(--green-edge); }
 
 /* The runners' tabs: a phone's only (below). */
 .g-race__tabs { display: none; }
@@ -913,20 +1286,25 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* The columns: as many 18rem-or-wider columns as fit, sharing the width (auto-fit folds
    the empty tracks away, so three runners fill the row). More than fit wrap onto a new
    row, never a sideways scroll.
-   Each column spans three rows of this grid (head, body, foot) and lays its own three
-   parts on them through a subgrid, so every column in a row has its foot on the same
-   line and at the same height, whether it holds two buttons or three. The row gap is 0
-   because a subgrid shares it: the space between wrapped rows is each column's margin. */
+   Each column spans TWELVE rows of this grid and puts each of its blocks on its own row
+   through a subgrid: head, who (portrait, name), her buttons, aim (the Goal's choice, the
+   target), strategy, base score, bonuses, match figures, skills fired, deck, parents, note
+   (KitRows in PlannedRunnerColumn.tsx, NoteRow in NoteBox.tsx). Each block names its row below, so a column without a block
+   (a pinned runner has no strategy, a plan no figures) leaves that row empty and nothing
+   under it moves. In a row of columns every block starts on one line, whatever each
+   column holds above it (the team, 2026-12-19: the Ace's extra line pushed everything
+   under it out of line): repeated art shares one edge. The row gap is 0 because a subgrid
+   shares it: the space between wrapped rows is each column's margin. */
 .g-lanes {
 	display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
 	column-gap: 0.75rem; row-gap: 0;
 }
 .g-lane {
-	display: grid; grid-row: span 3; grid-template-rows: subgrid; margin-bottom: 0.75rem;
-	min-width: 0; border: 2px solid #e6e1f0; border-radius: 14px; background: #fff; overflow: hidden;
-	filter: drop-shadow(0 3px 0 rgba(60, 40, 100, 0.08));
+	display: grid; grid-row: span 12; grid-template-rows: subgrid; margin-bottom: 0.75rem;
+	min-width: 0; border: 2px solid var(--tt-hairline, #e6e1f0); border-radius: 14px; background: var(--tt-card, #fff); overflow: hidden;
+	filter: drop-shadow(0 3px 0 var(--tt-shadow, rgba(60, 40, 100, 0.08)));
 }
-.g-lane__head { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 2.3rem; padding: 0 0.6rem; background: linear-gradient(180deg, var(--green-1) 0%, var(--green-2) 46%, var(--green-3) 100%); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1), inset 0 2px 0 rgba(255, 255, 255, 0.45); color: #fff; }
+.g-lane__head { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 2.3rem; padding: 0 0.6rem; background: var(--tt-green-deep, linear-gradient(180deg, var(--green-1) 0%, var(--green-2) 46%, var(--green-3) 100%)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1), inset 0 2px 0 rgba(255, 255, 255, 0.45); color: var(--tt-text, #fff); }
 .g-lane__head h2 { font-size: 1.02rem; font-weight: 900; white-space: nowrap; text-shadow: 0 2px 0 var(--green-edge), 0 -1px 0 var(--green-edge), 1px 0 0 var(--green-edge), -1px 0 0 var(--green-edge); }
 /* A pinned past runner is told apart by the game's slate band, never by dimming her. */
 .g-lane__head[data-tone="past"] { background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12); }
@@ -934,23 +1312,44 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* A planned runner on the bench: the game's sky band, the blue of a plan's dashed ring. */
 .g-lane__head[data-tone="plan"] { background: linear-gradient(180deg, #8ccbf2, #5aa6dc); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1), inset 0 2px 0 rgba(255, 255, 255, 0.45); }
 .g-lane__head[data-tone="plan"] h2 { text-shadow: 0 2px 0 #2f78ad, 0 -1px 0 #2f78ad, 1px 0 0 #2f78ad, -1px 0 0 #2f78ad; }
-.g-lane__body { display: flex; flex-direction: column; padding: 0.3rem 0.8rem 0.9rem; }
-.g-lane__body > .g-sub:first-child { margin-top: 0.5rem; }
-.g-lane__body--empty { align-items: center; padding: 1.2rem 0.8rem; }
+.g-lane__head { grid-row: 1; }
+.g-lane__who { grid-row: 2; padding-top: 0.3rem; }
+.g-lane__acts { grid-row: 3; }
+.g-lane__aim { grid-row: 4; }
+.g-lane__strat { grid-row: 5; }
+.g-lane__base { grid-row: 6; }
+.g-lane__bonus { grid-row: 7; }
+.g-lane__runs { grid-row: 8; }
+.g-lane__fired { grid-row: 9; }
+.g-lane__deck { grid-row: 10; }
+.g-lane__kin { grid-row: 11; }
+.g-lane__note { grid-row: 12; }
+.g-lane__who, .g-lane__aim, .g-lane__strat, .g-lane__base, .g-lane__bonus, .g-lane__runs, .g-lane__fired, .g-lane__deck, .g-lane__kin, .g-lane__note {
+	display: flex; flex-direction: column; min-width: 0; padding: 0 0.8rem;
+}
+/* Each list box grows to its row, so its band below starts on one line with its neighbours': the
+   Ace's extra bonus line ("Ace Bonus") never pushes her "With bonuses" lower. */
+.g-lane__base > .g-lines, .g-lane__bonus > .g-lines--bonus { flex: 1; }
+/* An empty place has no blocks, buttons, deck or parents: its one button takes every row under the head. */
+.g-lane__body--empty { grid-row: 2 / -1; display: flex; flex-direction: column; align-items: center; padding: 1.2rem 0.8rem; }
+/* The note row ends the column, so it carries the bottom padding (drawn empty when there's no note). */
+.g-lane__note { padding-bottom: 0.9rem; }
 .g-lane .g-who { gap: 1.1rem; padding: 0.9rem 0 0.2rem 0.3rem; }
 .g-lane .g-who h3 { font-size: 1.12rem; }
-.g-lane .g-eq { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; }
-.g-lane .g-eq > i { display: none; }
 .g-lane .g-box small { white-space: normal; line-height: 1.2; }
-.g-lane .g-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* The slot window these pieces came from was 26rem wide; a column can be under 19rem. The Goal's
-   three-way choice, the target box and the letters wrap in place of clipping, and "On offer"
+   three-way choice, the target box and the letters wrap in place of clipping, and "Base score"
    gives its middle labels less room so the line names keep one line. */
 .g-lane .g-seg--fill button { white-space: normal; line-height: 1.15; min-height: 2.5rem; }
 .g-lane .g-field { flex-wrap: wrap; row-gap: 0.4rem; white-space: normal; }
 .g-lane .g-field > .g-input { width: 6.5rem; margin-left: auto; }
 .g-lane .g-lines--offer li > small { width: 5.4rem; }
-.g-lane__foot { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 0.45rem; padding: 0.6rem 0.7rem 0.75rem; background: #f1eef8; border-top: 2px solid var(--lav-line); }
+/* Her buttons, right under her name (the team, 2026-12-21: they were at the column's foot, a screen
+   down). Tighter than a window's, so a veteran's three share one line in a 21rem column (a 1100px screen);
+   "Make active" brings a second line there, and one button alone on a line keeps half the width. They
+   stretch to the column's two edges, as the boxes under them do. */
+.g-lane__acts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.35rem; min-width: 0; padding: 0.3rem 0.8rem 0.55rem; }
+.g-lane__acts .g-btn { flex: 1 1 auto; min-width: max-content; max-width: calc(50% - 0.175rem); min-height: 1.95rem; padding: 0.1rem 0.4rem; gap: 0.3rem; font-size: 0.78rem; }
 
 .g-loading { display: inline-flex; align-items: center; gap: 0.4rem; }
 @media (prefers-reduced-motion: no-preference) {
@@ -968,34 +1367,42 @@ label.g-btn, label.g-link { cursor: pointer; }
 	--color-gray-200: var(--ink);
 	--color-gray-300: var(--ink-2);
 	--color-gray-400: var(--ink-2);
-	--color-gray-500: #c9b79c;
-	--color-gray-600: #d9ccb2;
+	--color-gray-500: var(--tt-quiet, #c9b79c);
+	--color-gray-600: var(--tt-quiet-edge, #d9ccb2);
 	--color-gray-700: var(--line);
 	--color-gray-900: var(--cream);
 	--color-edge: var(--cream-line);
-	--color-brand: #e07b00;
+	--color-brand: var(--tt-figure, #e07b00);
 	display: flex; flex-direction: column;
 }
 .g-kin > ul { gap: 0.4rem; }
 .g-kin__parents { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; }
 
+/* The slot chooser's places (PutInSlotWindow.tsx): the picker's tiles, one under the other. The
+   portrait's ears and pins reach over its box, so a tile keeps the picker's top padding. */
+.g-places { display: grid; gap: 0.6rem; }
+.g-dialog__body > p + .g-places { margin-top: 0.7rem; }
+
 /* The bench's own grid: auto-fill, so one plan keeps a column's width instead of the row's. */
 .g-lanes--bench { grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
-/* Under the columns: the bench's "New plan" (and, at the cap, why it is off). */
+/* Under the columns: the bench's "Plan an uma" (and, at the cap, why it is off). */
 .g-bench { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .g-bench .g-names { margin: 0; }
 
-/* "Ran it before": one row a past runner, her average on the right edge, a pin to compare. */
+/* "Ran it before": one row a past runner, her average, a pin to compare and "Put in a slot". The
+   list is one grid the rows share (portrait, name, average, the two buttons), so each average and
+   each Compare sits on one edge down the list, also on the row of a runner no longer in the
+   Collection, which has no second button. */
 .g-past .g-sub { margin-top: 0; }
-.g-past__list { border-radius: 12px; border: 2px solid var(--cream-line); overflow: hidden; background: #fff; }
-.g-past__list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.45rem 0.75rem; }
-.g-past__list li:nth-child(odd) { background: #fffaf0; }
-.g-past__who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.g-past__list { display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(3, auto); column-gap: 0.75rem; border-radius: 12px; border: 2px solid var(--cream-line); overflow: hidden; background: var(--tt-card, #fff); }
+.g-past__list li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 0.45rem 0.75rem; }
+.g-past__list li:nth-child(odd) { background: var(--tt-stripe, #fffaf0); }
+.g-past__who { display: flex; flex-direction: column; min-width: 0; }
 .g-past__who b { font-weight: 900; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-past__who small { font-size: 0.74rem; font-weight: 700; color: var(--ink-2); }
-.g-past__list em { font-style: normal; font-weight: 1000; font-size: 1.05rem; color: var(--num); font-variant-numeric: tabular-nums; }
-.g-past__pin { width: auto; flex: none; }
-.g-past__pin[aria-pressed="true"] { border-color: #5db60a; background: #f2fbdd; color: #2f7d00; }
+.g-past__list em { justify-self: end; font-style: normal; font-weight: 1000; font-size: 1.05rem; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-past__acts { display: grid; grid-column: span 2; grid-template-columns: subgrid; column-gap: 0.4rem; }
+.g-past__pin[aria-pressed="true"] { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f2fbdd); color: var(--tt-green-ink, #2f7d00); }
 
 @media (max-width: 767px) {
 	.g-race { padding: 0.6rem; gap: 0.7rem; }
@@ -1011,80 +1418,140 @@ label.g-btn, label.g-link { cursor: pointer; }
 	.g-lane:not([data-shown]) { display: none; }
 	/* A plan's tab shows nothing in the runners' grid (and a runner's, nothing on the bench): no empty row. */
 	.g-lanes:not(:has(> [data-shown])) { display: none; }
-	.g-past__list li { gap: 0.5rem; padding: 0.4rem 0.5rem; }
+	/* The two buttons go on a line of their own under her name, half its width each. */
+	.g-past__list { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.5rem; }
+	.g-past__list li { row-gap: 0.35rem; padding: 0.4rem 0.5rem; }
+	.g-past__acts { grid-column: 2 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- A plan's deck and parents (PlannedRunnerColumn.tsx PlanKit; notes/team-trials-plan-2.md, PR 5.5) ----------
    Six card slots three to a row (a column can be under 19rem, too narrow for six across), the
-   borrowed sixth named under it; two parents side by side; the stars they pass on; and, when the
-   server turned the plan down, its sentence. */
-.g-deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
-.g-deck li { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 0; }
-.g-deck li > small { font-size: 0.7rem; font-weight: 800; color: var(--ink-2); }
+   borrowed sixth named under it, at the cards' own size whether empty or not (the team,
+   2026-12-19: one size, filled or not); two parents, each the card a veteran's is (.g-kin__parents
+   above); the stars they pass on; and, when the server turned the plan down, its sentence. */
+/* The gaps and the label line are a veteran's deck's (VeteranCard.tsx TrainingDeck inside .g-kin), and
+   every card keeps a label line, empty but for the sixth's "Borrowed": a plan's second row of cards
+   then starts on the same line as a veteran's, whose cards each carry their limit break. */
+.g-deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.g-deck li { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; }
+.g-deck li > small, .g-deck li:not(:has(> small))::after { font-size: 0.6875rem; font-weight: 800; color: var(--ink-2); }
+.g-deck li:not(:has(> small))::after { content: "\00a0"; }
+.g-deck__place { position: relative; width: 100%; }
 .g-deck__slot { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: none; }
-.g-deck__slot:hover .card-frame, .g-deck__slot:focus-visible .card-frame { outline: 2px solid #5db60a; outline-offset: 1px; }
+/* A chosen card's gold skills (the picker's .g-gold chips): laid over the foot of its art, inside the
+   frame, so a filled slot stays the size of an empty one. Beside the slot's button, not in it: each is
+   a link. A deck tile is narrower than a picker tile, so a lone name may take a third line there ("Professor of
+   Curvature" cut to "Professor of..." on two), and a word longer than the line breaks instead of
+   being cut at the edge ("Overwhelming"). Over art the night tint (13%) needs the card colour
+   under it to read, as it has in the picker. */
+.g-deck__place > .g-golds { position: absolute; left: 4.5%; right: 4.5%; bottom: 4%; width: auto; margin: 0; }
+.g-deck__place .g-gold { background: linear-gradient(var(--tt-gold-tint, #fff8e6), var(--tt-gold-tint, #fff8e6)), var(--tt-card, #fff); }
+.g-deck__place .g-golds:not([data-many]) .g-gold > span:last-child { -webkit-line-clamp: 3; overflow-wrap: anywhere; hyphens: auto; }
+.g-deck__slot:hover .card-frame, .g-deck__slot:focus-visible .card-frame { outline: 2px solid var(--tt-green, #5db60a); outline-offset: 1px; }
 /* An empty slot: the card's own 3:4, dashed like an empty portrait. */
-.g-deck__empty { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 2px dashed #b9b2cc; background: #f6f4fa; color: #a59dbd; }
+.g-deck__empty { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 2px dashed var(--tt-control, #b9b2cc); background: var(--tt-raised, #f6f4fa); color: var(--tt-muted, #a59dbd); }
 .g-deck__empty svg { width: 1.4rem; height: 1.4rem; stroke-width: 3; }
-.g-deck__slot:hover .g-deck__empty, .g-deck__slot:focus-visible .g-deck__empty { border-color: #5db60a; background: #f9fdee; color: #4f9f08; }
+.g-deck__slot:hover .g-deck__empty, .g-deck__slot:focus-visible .g-deck__empty { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); color: var(--tt-green-ink, #4f9f08); }
 
-/* Side by side where a column is wide enough for both names, else one above the other (a bench
-   column at 1440 is about 16rem, too narrow for two names and their lines). */
-.g-parents { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: 0.45rem; }
-.g-parent { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.45rem 0.5rem; border-radius: 12px; border: 2px solid var(--line); background: #fff; text-align: left; }
-.g-parent:hover, .g-parent:focus-visible { border-color: #5db60a; background: #f9fdee; outline: none; }
-.g-parent__text { display: flex; flex-direction: column; min-width: 0; }
-.g-parent__text b { font-size: 0.84rem; font-weight: 900; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.g-parent__text small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A plan's parent: a veteran's parent card (VeteranCard.tsx LineageCard, coloured by .g-kin), pressed
+   as a whole. The press is the small button at the end of her name's line, whose ::after covers the
+   card: one real button, with nothing nested in it. */
+.g-parent { position: relative; isolation: isolate; }
+.g-parent__change { flex: none; margin-left: auto; padding: 0.15rem; color: var(--ink-2); }
+.g-parent__change svg { width: 1rem; height: 1rem; stroke-width: 2.6; }
+.g-parent__change::after { content: ""; position: absolute; inset: -1px; z-index: 1; border-radius: 0.75rem; border: 2px solid transparent; }
+.g-parent__change:hover, .g-parent__change:focus-visible { color: var(--tt-green-ink, #4f9f08); outline: none; }
+.g-parent__change:hover::after, .g-parent__change:focus-visible::after { border-color: var(--tt-green, #5db60a); }
+/* A borrowed parent's own button, over the card's press: her typed sparks are changed in the spark window. */
+.g-parent__sparks { position: relative; z-index: 2; display: flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 10px; border: 2px dashed var(--tt-control, #cfc9dd); background: var(--tt-raised, #fff); font-size: 0.76rem; font-weight: 900; color: var(--ink-2); text-align: left; }
+/* At the end of the white count's line it lies in the gaps above and below it, so it adds no height. */
+.g-parent div > .g-parent__sparks { min-height: 1.75rem; margin-block: -0.45rem; padding: 0.05rem 0.55rem; }
+.g-parent__sparks svg { width: 0.9rem; height: 0.9rem; stroke-width: 3; }
+.g-parent__sparks:hover, .g-parent__sparks:focus-visible { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); outline: none; }
+/* The height of what is still loading: a line of sparks, the white count and two grandparents, or
+   (typed sparks) the first two alone. The card keeps its size when they land. */
+.g-parent__wait { min-height: 7rem; margin: 0; }
+.g-parent__wait[data-typed] { min-height: 2.9rem; }
+/* An empty place: the top of that card and no more, so an empty plan stays short. */
+.g-parent-add { display: flex; align-items: center; align-self: start; gap: 0.625rem; min-width: 0; padding: 0.625rem; border-radius: 0.75rem; border: 1px solid var(--color-edge); background: color-mix(in srgb, var(--color-gray-900) 40%, transparent); font-size: 0.875rem; font-weight: 600; color: var(--ink); text-align: left; }
+.g-parent-add__tile { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 8px; border: 2px dashed var(--tt-control, #b9b2cc); color: var(--tt-muted, #a59dbd); }
+.g-parent-add__tile svg { width: 1.1rem; height: 1.1rem; stroke-width: 3; }
+.g-parent-add:hover, .g-parent-add:focus-visible { border-color: var(--tt-green, #5db60a); outline: none; }
+.g-parent-add:hover .g-parent-add__tile, .g-parent-add:focus-visible .g-parent-add__tile { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); color: var(--tt-green-ink, #4f9f08); }
 
 /* The stars her parents pass on: a blue spark's chip, then a pink one's, each a light tint with a
    coloured edge (never a solid block), the total after the name as the game writes it. */
 .g-stars { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.55rem; }
 .g-stars li { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1.5px solid; font-size: 0.76rem; font-weight: 800; }
 .g-stars li b { font-weight: 1000; font-variant-numeric: tabular-nums; }
-.g-stars li[data-spark="stat"] { border-color: #8fcdf0; background: #eaf6fd; color: #1668a3; }
-.g-stars li[data-spark="aptitude"] { border-color: #ffa9c4; background: #fff0f5; color: #c2185b; }
+.g-stars li[data-spark="stat"] { border-color: var(--tt-blue, #8fcdf0); background: var(--tt-blue-tint, #eaf6fd); color: var(--tt-blue-ink, #1668a3); }
+.g-stars li[data-spark="aptitude"] { border-color: var(--tt-pink, #ffa9c4); background: var(--tt-pink-tint, #fff0f5); color: var(--tt-pink-ink, #c2185b); }
+/* A pink that moves one of her letters: her own letter to the one she starts with, in the game's
+   letter colours (PlannedRunnerColumn.tsx InheritedStars; utils/teamTrialsLetters.ts). */
+.g-stars__move { display: inline-flex; align-items: baseline; gap: 0.15rem; margin-left: 0.1rem; line-height: 1; }
+.g-stars__move .g-letter { font-size: 0.9rem; }
 
-/* A borrowed parent's typed sparks, under her button (the same chips as the totals, plus her green
-   and a count of her whites), or a dashed "Sparks" button to add them. The cell stacks the two. */
-.g-parent-cell { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-.g-parent__sparks { display: flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0.25rem 0.5rem; border-radius: 10px; border: 2px dashed #cfc9dd; background: #fff; font-size: 0.76rem; font-weight: 900; color: var(--ink-2); text-align: left; }
-.g-parent__sparks svg { width: 0.9rem; height: 0.9rem; stroke-width: 3; }
-.g-parent__sparks:hover, .g-parent__sparks:focus-visible { border-color: #5db60a; background: #f9fdee; outline: none; }
-.g-parent__sparks .g-stars { margin-top: 0; }
-.g-stars > span { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1.5px solid #dcd3c2; background: #fff; font-size: 0.72rem; font-weight: 800; color: var(--ink); }
-.g-stars > span b { font-weight: 1000; font-variant-numeric: tabular-nums; }
-.g-stars > span[data-spark="stat"] { border-color: #8fcdf0; background: #eaf6fd; color: #1668a3; }
-.g-stars > span[data-spark="aptitude"] { border-color: #ffa9c4; background: #fff0f5; color: #c2185b; }
-.g-stars > span[data-spark="unique"] { border-color: #a5dc5a; background: #efface; color: #2f7d00; }
+/* Her affinity with the two parents (PlanAffinity): the number, then the game's mark in a light
+   tint of its band's colour with an edge (never a solid block). */
+.g-affinity { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.5rem; font-size: 0.8rem; font-weight: 900; color: var(--ink-2); }
+.g-affinity b { font-size: 1.05rem; font-weight: 1000; color: var(--num); font-variant-numeric: tabular-nums; }
+.g-affinity__mark { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; border: 1.5px solid var(--tt-control, #dcd3c2); background: var(--tt-raised, #fff); font-size: 1rem; font-weight: 900; line-height: 1; color: var(--ink); }
+.g-affinity[data-band="3"] .g-affinity__mark { border-color: var(--tt-pink, #ffa9c4); background: var(--tt-pink-tint, #fff0f5); color: var(--tt-pink-ink, #c2185b); }
+.g-affinity[data-band="2"] .g-affinity__mark { border-color: var(--tt-gold, #ffd27a); background: var(--tt-gold-tint, #fff8e6); color: var(--tt-gold-ink, #b26a00); }
+.g-affinity[data-band="1"] .g-affinity__mark { border-color: var(--tt-blue, #8fcdf0); background: var(--tt-blue-tint, #eaf6fd); color: var(--tt-blue-ink, #1668a3); }
+/* The change a candidate parent makes, after her figure (the parent window, plan-3 item 7). */
+.g-affinity small { font-size: 0.8rem; font-weight: 1000; font-variant-numeric: tabular-nums; }
+/* On the Parents heading's line (plan-3 item 7): the heading's dashes run up to it. */
+.g-sub-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.9rem 0 0.45rem; }
+.g-sub-row > .g-sub { flex: 1; margin: 0; }
+/* Its 1.6rem mark is taller than the heading: negative block margins keep the line the heading's own
+   height, so a plan with an affinity starts her parents level with her neighbours' (the race page's rows). */
+.g-sub-row > .g-affinity { margin: -0.5rem 0; }
+/* In the parent window: the figure as it stands at the end of the search bar, and each
+   candidate's as the last line of her row. */
+.g-pick__bar > .g-affinity { margin: 0 0 0 auto; }
+/* The parent window's bar: on a phone the search keeps its whole line (its hint names label and memo), and Locked and the affinity share the next. */
+.g-pick__bar--parent > .g-search { flex-basis: 18rem; }
+.g-vet__aff { margin: 0.2rem 0 0; gap: 0.3rem; }
+.g-vet__aff .g-affinity__mark { width: 1.35rem; height: 1.35rem; font-size: 0.85rem; }
+/* A veteran the player made a favorite in the game (plan-3 item 6, T10): the game's own icon
+   for her before her label or memo, or a small lock from an API that sends no icon. The icons
+   are the game's art (51 to 81px wide at source), fitted in one square the size of the
+   affinity mark below it, so a row's text starts at one edge whichever she wears; never
+   recoloured at night, their white outline is the game's. */
+.g-vet__tag { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; }
+.g-vet__tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-vet__tag svg { width: 0.8rem; height: 0.8rem; flex: none; stroke-width: 2.6; }
+.g-vet__tag > .g-vet__fav { width: 1.35rem; height: 1.35rem; flex: none; object-fit: contain; }
 
 /* The spark window: each colour's names as chips (the chosen one tinted in its colour, a light
    tint with an edge, never a solid block), its stars beside them, then the white ones. */
 .g-sparks__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .g-sparks__chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.g-sparks__chip { padding: 0.25rem 0.7rem; border-radius: 999px; border: 2px solid var(--line); background: #fff; font-size: 0.8rem; font-weight: 800; color: var(--ink); }
-.g-sparks__chip:hover, .g-sparks__chip:focus-visible { border-color: #5db60a; outline: none; }
-.g-sparks__chip[aria-pressed="true"][data-spark="stat"] { border-color: #5aaee0; background: #eaf6fd; color: #1668a3; }
-.g-sparks__chip[aria-pressed="true"][data-spark="aptitude"] { border-color: #f27aa0; background: #fff0f5; color: #c2185b; }
-.g-sparks__chip[aria-pressed="true"][data-spark="unique"] { border-color: #7fc23a; background: #efface; color: #2f7d00; }
+.g-sparks__chip { padding: 0.25rem 0.7rem; border-radius: 999px; border: 2px solid var(--line); background: var(--tt-raised, #fff); font-size: 0.8rem; font-weight: 800; color: var(--ink); }
+.g-sparks__chip:not(:disabled):hover, .g-sparks__chip:focus-visible { border-color: var(--tt-green, #5db60a); outline: none; }
+.g-sparks__chip:disabled { cursor: default; }
+.g-sparks__chip[aria-pressed="true"][data-spark="stat"] { border-color: var(--tt-blue, #5aaee0); background: var(--tt-blue-tint, #eaf6fd); color: var(--tt-blue-ink, #1668a3); }
+.g-sparks__chip[aria-pressed="true"][data-spark="aptitude"] { border-color: var(--tt-pink, #f27aa0); background: var(--tt-pink-tint, #fff0f5); color: var(--tt-pink-ink, #c2185b); }
+.g-sparks__chip[aria-pressed="true"][data-spark="unique"] { border-color: var(--tt-green, #7fc23a); background: var(--tt-green-tint, #efface); color: var(--tt-green-ink, #2f7d00); }
 .g-sparks__stars button { padding: 0.25rem 0.6rem; font-size: 0.8rem; letter-spacing: -0.05em; }
 .g-sparks__whites { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.5rem; }
 .g-sparks__whites li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; font-weight: 800; }
 .g-sparks__whites li > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.g-sparks__drop { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 999px; border: 2px solid var(--line); background: #fff; color: var(--ink-2); }
+.g-sparks__drop { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 999px; border: 2px solid var(--line); background: var(--tt-raised, #fff); color: var(--ink-2); }
 .g-sparks__drop svg { width: 0.9rem; height: 0.9rem; stroke-width: 3; }
-.g-sparks__drop:hover, .g-sparks__drop:focus-visible { border-color: #ff9dbb; color: #c2185b; outline: none; }
+.g-sparks__drop:hover, .g-sparks__drop:focus-visible { border-color: var(--tt-pink, #ff9dbb); color: var(--tt-pink-ink, #c2185b); outline: none; }
 .g-sparks__found { margin-top: 0.5rem; }
 .g-sparks .g-search { flex: none; }
 
 /* A save the server turned down, said under what was edited. */
-.g-refused { display: flex; align-items: flex-start; gap: 0.4rem; margin-top: 0.55rem; padding: 0.4rem 0.6rem; border-radius: 10px; border: 1.5px solid #ffa9c4; background: #fff0f5; font-size: 0.82rem; font-weight: 800; line-height: 1.35; color: #c2185b; }
+.g-refused { display: flex; align-items: flex-start; gap: 0.4rem; margin-top: 0.55rem; padding: 0.4rem 0.6rem; border-radius: 10px; border: 1.5px solid var(--tt-pink, #ffa9c4); background: var(--tt-pink-tint, #fff0f5); font-size: 0.82rem; font-weight: 800; line-height: 1.35; color: var(--tt-pink-ink, #c2185b); }
 .g-refused svg { width: 1rem; height: 1rem; margin-top: 0.1rem; }
 /* A stronger runner's "Plan her new deck", under the deck she has now. */
 .g-plannew { margin-top: 0.6rem; }
 
 /* A picked row in the picker (a plan already in the place, the parent already chosen). */
-.g-vet[aria-pressed="true"] { border-color: #5db60a; background: #f9fdee; }
+.g-vet[aria-pressed="true"] { border-color: var(--tt-green, #5db60a); background: var(--tt-green-tint, #f9fdee); }
 
 /* ---------- The team builder's card picker in the game's palette (PvpCardPicker `skin`) ----------
    The picker draws itself with the theme's gray and brand tokens for a dark dialog. Here those
@@ -1092,20 +1559,114 @@ label.g-btn, label.g-link { cursor: pointer; }
    It is portalled to the body, so this class sits on its own root. Not .tt-game: that root's
    resets are unlayered and would beat the picker's Tailwind sizes. */
 .g-cards {
-	--color-gray-950: #221c40;
-	--color-gray-900: #fff8e4;
-	--color-gray-800: #ffffff;
-	--color-gray-700: #ece7dc;
-	--color-gray-600: #d9ccb2;
-	--color-gray-500: #a8916f;
-	--color-gray-400: #a37650;
-	--color-gray-300: #a37650;
-	--color-gray-200: #7a4416;
-	--color-gray-100: #7a4416;
-	--color-edge: #f1dfb3;
-	--color-brand: #3d8a08;
+	--color-gray-950: var(--tt-well, #221c40);
+	--color-gray-900: var(--tt-surface, #fff8e4);
+	--color-gray-800: var(--tt-card, #ffffff);
+	--color-gray-700: var(--tt-raised, #ece7dc);
+	--color-gray-600: var(--tt-hairline, #d9ccb2);
+	--color-gray-500: var(--tt-quiet, #a8916f);
+	--color-gray-400: var(--tt-muted, #a37650);
+	--color-gray-300: var(--tt-muted, #a37650);
+	--color-gray-200: var(--tt-text, #7a4416);
+	--color-gray-100: var(--tt-text, #7a4416);
+	--color-edge: var(--tt-hairline, #f1dfb3);
+	--color-brand: var(--tt-green, #3d8a08);
 	font-family: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
 }
 .g-cards [role="dialog"] { border-radius: 18px; box-shadow: 0 0 0 3px #fff, 0 16px 44px rgba(20, 14, 50, 0.45); }
-.g-cards [role="dialog"] > header { background: linear-gradient(180deg, #f2fbdd, #e4f6c0); }
+.g-cards [role="dialog"] > header { background: var(--tt-green-deep, linear-gradient(180deg, #f2fbdd, #e4f6c0)); }
 .g-cards [role="dialog"] > header h2 { font-weight: 900; }
+/* A card's gold skills under its name (TrialsCardPicker, plan-3 item 5): the game's icon and the
+   name on a light gold tint with a gold edge, two lines at most (a word wider than the line breaks,
+   "Unprecedented" in a narrow window, never cut at the edge). `relative` lifts it over the tile's
+   face (PvpCardPicker TILE_APART). A press opens the skill's popup. */
+.g-golds { display: flex; flex-direction: column; gap: 0.2rem; width: 100%; margin-top: 0.3rem; }
+.g-gold { position: relative; display: flex; align-items: center; gap: 0.25rem; min-width: 0; padding: 0.15rem 0.35rem 0.15rem 0.2rem; border: 1px solid var(--tt-gold, #f2c14a); border-radius: 8px; background: var(--tt-gold-tint, #fff8e6); color: var(--tt-gold-ink, #9a5a00); font-size: 10px; font-weight: 800; line-height: 1.15; text-align: left; }
+.g-gold img { width: 14px; height: 14px; flex: none; }
+.g-gold > span:last-child { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+a.g-gold:hover { border-color: var(--tt-gold-ink, #9a5a00); }
+a.g-gold:focus-visible { outline: 2px solid var(--tt-green, #5db60a); outline-offset: 1px; z-index: 1; }
+/* Two to four golds (cards still to come): one list with hairlines between, a line each. Two take the
+   room of one that wraps. Three or four take the empty second line of the card's name above them too,
+   and four sit a little closer, so in the picker no tile grows, and in the deck they cover no more of
+   the art than they must. */
+.g-golds[data-many] { gap: 0; }
+.g-golds[data-many] .g-gold { padding: 0 0.25rem 0 0.15rem; height: 14px; border-radius: 0; font-size: 9.5px; line-height: 1; }
+.g-golds[data-many] .g-gold + .g-gold { margin-top: -1px; }
+.g-golds[data-many] .g-gold:first-child { border-radius: 6px 6px 0 0; }
+.g-golds[data-many] .g-gold:last-child { border-radius: 0 0 6px 6px; }
+.g-golds[data-many] .g-gold:hover { z-index: 1; }
+.g-golds[data-many] .g-gold img { width: 11px; height: 11px; }
+.g-golds[data-many] .g-gold > span:last-child { display: block; line-height: 12px; white-space: nowrap; text-overflow: ellipsis; }
+/* A skill the game files give no icon: its name still starts where the others do. */
+.g-golds[data-many]:has(img) .g-gold:not(:has(img)) { padding-left: calc(0.4rem + 11px); }
+.g-golds[data-many="4"] .g-gold { height: 13px; }
+.g-cards .g-golds[data-many="4"] { margin-top: 0.15rem; }
+.g-cards li:has(> .g-golds[data-many]:not([data-many="2"])) > button > span:last-child { min-height: 0; }
+/* UmaTL's credit: under the deck, and in the picker's foot. */
+.g-golds-credit { font-size: 11px; font-weight: 700; color: var(--tt-muted, #a37650); }
+.g-golds-credit a { color: inherit; text-decoration: underline; }
+
+/* iPhone Safari zooms the page in when a text field or dropdown whose text is under 16px is tapped,
+   and leaves it zoomed after (a tester, 2026-12-18: the page zoomed in on a phone). So on a
+   phone every field the planner draws is 16px: .g-input (the pickers' search and sorts, Add a match,
+   the spark search, a plan's target), the Weekly log's result dropdown and the card picker's search
+   (a Tailwind text-sm, which this unlayered rule beats). Desktop keeps its sizes. It sits after
+   .g-input and .g-log__end on purpose: same specificity, so the later rule wins. Never
+   maximum-scale or user-scalable=no in the viewport tag instead: that blocks pinch zoom too. */
+@media (max-width: 767px) {
+	.g-input,
+	.g-log__end,
+	.g-cards input[type="search"] { font-size: 16px; }
+	/* Add a match's dropdowns are a fixed 13rem, so a long Top runner name at 16px is wider than
+	   its box. The dropdown cuts it off, but WebKit can still count the hidden text as overflow and
+	   let the form scroll sideways by a few pixels. Each row clips its own overflow. */
+	.g-matchform .g-field { overflow: hidden; }
+}
+
+/* ---------- Night shapes ----------
+   What a dark theme changes beyond colour (see "Night" at the top): the game's solid green, pink
+   and gold fills become a light tint with the colour as an edge, the sheens and the embossed white
+   text go, and the heads become the deep green with a green edge under it. */
+/* The green key and every lit tab or switch. */
+:root[data-theme-mode="dark"] .tt-game .g-btn--go { text-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-btn--go::after, :root[data-theme-mode="dark"] .tt-game .g-dialog__head::after { display: none; }
+:root[data-theme-mode="dark"] .tt-game .g-btn[aria-pressed="true"] { color: var(--tt-green-ink); }
+:root[data-theme-mode="dark"] .tt-game .g-menu__tab[aria-selected="true"],
+:root[data-theme-mode="dark"] .tt-game .g-seg button[aria-pressed="true"],
+:root[data-theme-mode="dark"] .tt-game .g-seg button[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--tt-green); text-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-menu__tag { box-shadow: inset 0 0 0 1.5px var(--tt-orange); text-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-strip__race[aria-current="page"] { box-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-strip__race[aria-current="page"] b, :root[data-theme-mode="dark"] .tt-game .g-strip__race[aria-current="page"] small { text-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-strat__pick[aria-pressed="true"] { box-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-slot[data-changed] { box-shadow: inset 0 0 0 2px var(--tt-green); }
+:root[data-theme-mode="dark"] .tt-game .g-tag[data-tone="good"] { text-shadow: none; }
+/* Bands and totals: a tinted label with its colour as the edge. */
+:root[data-theme-mode="dark"] .tt-game .g-band { box-shadow: inset 4px 0 0 var(--tt-pink); text-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-band[data-tone="good"] { box-shadow: inset 4px 0 0 var(--tt-green); }
+:root[data-theme-mode="dark"] .tt-game .g-band[data-tone="note"] { box-shadow: inset 4px 0 0 var(--tt-blue); }
+:root[data-theme-mode="dark"] .tt-game .g-band[data-tone="slate"] { box-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-total { box-shadow: inset 0 0 0 1.5px var(--tt-gold); }
+:root[data-theme-mode="dark"] .tt-game .g-total[data-tone="pink"] { box-shadow: inset 0 0 0 1.5px var(--tt-pink); text-shadow: none; }
+/* Heads: windows and a race page's columns. */
+:root[data-theme-mode="dark"] .tt-game .g-dialog { box-shadow: 0 0 0 2px var(--tt-hairline), 0 16px 44px rgba(0, 0, 0, 0.6); }
+:root[data-theme-mode="dark"] .tt-game .g-dialog__head, :root[data-theme-mode="dark"] .tt-game .g-lane__head { box-shadow: inset 0 -2px 0 var(--tt-green); }
+:root[data-theme-mode="dark"] .tt-game .g-dialog__head h2, :root[data-theme-mode="dark"] .tt-game .g-lane__head h2 { text-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-lane__head[data-tone="past"] { background: var(--slate-2); box-shadow: inset 0 -2px 0 var(--tt-control); }
+:root[data-theme-mode="dark"] .tt-game .g-lane__head[data-tone="plan"] { background: var(--tt-plan-head); box-shadow: inset 0 -2px 0 var(--tt-blue); }
+/* Train next's cards borrow the race tab's plate. On the board the plate is the game's art and stays
+   (the owner's option A); on a card, which is the site's, it takes the deep green head instead. */
+:root[data-theme-mode="dark"] .tt-game .g-gap .g-col__tab::after { border: 0; border-image: none; background: var(--tt-green-deep); box-shadow: inset 0 -2px 0 var(--tt-green); }
+:root[data-theme-mode="dark"] .tt-game .g-gap .g-col__tab h2, :root[data-theme-mode="dark"] .tt-game .g-gap .g-col__tab b { color: var(--tt-text); text-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-gap .g-col__tab b { color: var(--tt-gain); }
+/* The stage: the room at night under a slate wash; the Team Rank's number as the game draws it. */
+:root[data-theme-mode="dark"] .tt-game .g-stage__room::after { content: ""; position: absolute; inset: 0; background: var(--tt-room-wash); }
+:root[data-theme-mode="dark"] .tt-game .g-rank__next { box-shadow: 0 0 0 1.5px var(--tt-hairline); }
+:root[data-theme-mode="dark"] .tt-game .g-rank__avg { box-shadow: none; }
+:root[data-theme-mode="dark"] .tt-game .g-gauge { box-shadow: inset 0 0 0 1px var(--tt-hairline); }
+:root[data-theme-mode="dark"] .tt-game .g-num { filter: none; }
+:root[data-theme-mode="dark"] .tt-game .g-stage .g-num { color: #8a4a12; -webkit-text-stroke-color: #fff; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35)); }
+:root[data-theme-mode="dark"] .tt-game .g-match__races b { -webkit-text-stroke: 0; }
+/* The team builder's card picker, on its own root. */
+:root[data-theme-mode="dark"] .g-cards [role="dialog"] { box-shadow: 0 0 0 2px var(--tt-hairline), 0 16px 44px rgba(0, 0, 0, 0.6); }
+:root[data-theme-mode="dark"] .g-cards [role="dialog"] > header { box-shadow: inset 0 -2px 0 var(--tt-green); }

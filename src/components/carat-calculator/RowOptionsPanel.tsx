@@ -1,9 +1,21 @@
-import { NotebookPen, Percent, RotateCcw, SlidersHorizontal } from "lucide-react"
+import { useRef } from "react"
+import { CalendarCheck, NotebookPen, Percent, RotateCcw, SlidersHorizontal } from "lucide-react"
 import type { ReactNode } from "react"
-import { NumberField } from "../NumberField"
+import { NumberField, OptionalNumberField } from "../NumberField"
 import { ToggleSwitch } from "../ToggleSwitch"
 import type { PaidCaratUse, UserPlannedBanner } from "../../types"
-import { isPaidCaratUse, pullsAlreadyMade, rowTicketLimit } from "../../utils/rowOptions"
+import { CountStepper } from "./CountStepper"
+import { dailyPullSteps, freePullSteps, pulledSoFarSteps, ticketSteps } from "../../utils/countChips"
+import type { BoxSteps } from "../../utils/countChips"
+import {
+	MAX_ROW_COUNT,
+	isPaidCaratUse,
+	pullsAlreadyMade,
+	rowDailyPullLimit,
+	rowFreePullsLeft,
+	rowTicketLimit,
+	withPulledSoFar,
+} from "../../utils/rowOptions"
 
 /**
  * The row options: per-row overrides of the projection's defaults, in the
@@ -27,7 +39,13 @@ export interface PullShortcut {
 export type RowOptionsChange = Partial<
 	Pick<
 		UserPlannedBanner,
-		"tickets_to_use" | "paid_carat_use" | "pulls_already_made" | "excluded_from_projection"
+		| "number_of_pulls"
+		| "tickets_to_use"
+		| "paid_carat_use"
+		| "pulls_already_made"
+		| "free_pulls_left"
+		| "daily_pulls_to_use"
+		| "excluded_from_projection"
 	>
 >
 
@@ -39,11 +57,23 @@ interface RowOptionsPanelProps {
 	ticketKind: "uma" | "support"
 	/** Tickets the row uses right now, as the automatic figure to show. */
 	ticketsSpent: number
+	/** The banner's own free pulls; 0 when it has none (or is a step-up). */
+	bannerFreePulls: number
+	/** Days in the banner's window: the most daily paid pulls it can take. */
+	dailyPullDays: number
+	/** Daily paid pulls the row may use right now, as the automatic figure to show. */
+	dailyPullsAllowed: number
 	/**
-	 * Whether the banner is running today. "Already pulled" is offered only
-	 * then (or while it still holds a value, so it can be cleared).
+	 * Whether the banner is running today. "Pulled so far" and "Free pulls
+	 * left" are offered only then (or while one still holds a value, so it can
+	 * be cleared).
 	 */
 	isLive: boolean
+	/**
+	 * Sets "Free pulls left" and "Daily paid pulls" to what remains from now.
+	 * Absent when the row has neither to set, which draws no button.
+	 */
+	onUpdateToToday?: () => void
 	pullShortcuts: PullShortcut[]
 	onChange: (change: RowOptionsChange) => void
 	onSetPulls: (pulls: number) => void
@@ -58,7 +88,15 @@ interface RowOptionsPanelProps {
 	 * picker comes in as `aside`; without it the note takes its column too.
 	 */
 	layout?: "wrap" | "columns"
+	/** The planner's last row: its pads open upward, as # Pulls' does (CountStepper). */
+	preferAbove?: boolean
 	className?: string
+}
+
+/** What every pad in the panel shares. */
+interface PadLook {
+	roomy: boolean
+	preferAbove: boolean
 }
 
 const PAID_OPTIONS: { value: PaidCaratUse | ""; label: string }[] = [
@@ -68,20 +106,29 @@ const PAID_OPTIONS: { value: PaidCaratUse | ""; label: string }[] = [
 	{ value: "all", label: "Discount and full price" },
 ]
 
-const LABEL = "text-[11px] font-semibold uppercase tracking-wide text-gray-400"
+// Neither depends on the row, so built once. The API's own bound is their only ceiling.
+const PULLED_SO_FAR_STEPS = pulledSoFarSteps(MAX_ROW_COUNT)
+const TICKET_STEPS = ticketSteps(MAX_ROW_COUNT)
+
+const LABEL = "whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-gray-400"
 
 export const RowOptionsPanel = ({
 	plannedBanner,
 	isStepUp,
 	ticketKind,
 	ticketsSpent,
+	bannerFreePulls,
+	dailyPullDays,
+	dailyPullsAllowed,
 	isLive,
+	onUpdateToToday,
 	pullShortcuts,
 	onChange,
 	onSetPulls,
 	children,
 	aside,
 	layout = "wrap",
+	preferAbove = false,
 	className = "",
 }: RowOptionsPanelProps) => {
 	const ticketLimit = rowTicketLimit(plannedBanner)
@@ -89,33 +136,52 @@ export const RowOptionsPanel = ({
 		? plannedBanner.paid_carat_use
 		: ""
 	const alreadyMade = pullsAlreadyMade(plannedBanner)
+	const freeLeft = rowFreePullsLeft(plannedBanner)
+	const dailyLimit = rowDailyPullLimit(plannedBanner)
 	const excluded = plannedBanner.excluded_from_projection === true
 	// A ticket debt (see MaxPullBreakdown) can make the raw figure negative;
 	// "uses -2 tickets" means nothing to a player.
 	const autoTickets = Math.max(0, ticketsSpent)
+	// Every control in the panel is one height, so the labels above them line up:
+	// 36px in the drawer, which stacks three deep, and 44px on the phone card, a
+	// comfortable tap.
+	const controlHeight = layout === "columns" ? "h-9" : "h-11"
+	// `!` because .pull-input sets a height of its own. `pull-input--neutral` is the
+	// status style the other count fields use: the bare .pull-input has no colours.
+	const countBox = `pull-input pull-input--neutral w-14 ${layout === "columns" ? "h-9!" : "h-11!"}`
+	// The phone card's pads get 44px buttons, like everything else on it.
+	const pad: PadLook = { roomy: layout === "wrap", preferAbove }
+	const setTickets = (value: number) => onChange({ tickets_to_use: Math.min(value, MAX_ROW_COUNT) })
 
 	// Each field once, laid out by `layout` below. The phone card keeps the
 	// original wrapping row; the desktop drawer arranges the same fields.
 	const ticketsField = !isStepUp && (
 		<div className="flex flex-col gap-1">
 			<span className={LABEL}>{ticketKind === "uma" ? "Uma tickets" : "Support tickets"}</span>
-			<div className="flex h-9 items-center gap-1.5">
+			<div className="flex items-center gap-1.5">
 				{/* Shows the automatic figure until the player types over
 				    it, so the field starts at "what it would be now" and
 				    keeps following the plan until they change it. */}
-				<NumberField
+				<CountStepper
 					value={ticketLimit ?? autoTickets}
-					onChange={(value) => onChange({ tickets_to_use: value })}
-					// The neutral status style the other count fields use: the
-					// bare .pull-input carries no colours of its own.
-					className="pull-input pull-input--neutral w-14"
-					ariaLabel="Most tickets to use on this banner"
-					title={
-						ticketLimit === null
-							? `Automatic: this banner uses ${autoTickets}. Type a number to set your own limit.`
-							: `Uses at most ${ticketLimit} here, whatever the ticket setting says.`
-					}
-				/>
+					onChange={setTickets}
+					chips={TICKET_STEPS.chips}
+					label="Tickets"
+					{...pad}
+				>
+					<NumberField
+						value={ticketLimit ?? autoTickets}
+						onChange={setTickets}
+						{...TICKET_STEPS.arrows}
+						className={countBox}
+						ariaLabel="Most tickets to use on this banner"
+						title={
+							ticketLimit === null
+								? `Automatic: this banner uses ${autoTickets}. Type a number to set your own limit.`
+								: `Uses at most ${ticketLimit} here, whatever the ticket setting says.`
+						}
+					/>
+				</CountStepper>
 				{ticketLimit === null ? (
 					<span className="text-xs text-gray-500">Auto</span>
 				) : (
@@ -134,7 +200,9 @@ export const RowOptionsPanel = ({
 	)
 
 	const paidField = !isStepUp && (
-		<label className="flex flex-col gap-1">
+		// On the phone card it takes what the switch leaves of the line, so the two
+		// share it in every theme's font.
+		<label className={`flex min-w-0 flex-col gap-1 ${layout === "wrap" ? "max-w-60 flex-1 basis-32" : ""}`}>
 			<span className={LABEL}>Paid carats</span>
 			<select
 				value={paidUse}
@@ -142,7 +210,7 @@ export const RowOptionsPanel = ({
 					const value = event.target.value
 					onChange({ paid_carat_use: isPaidCaratUse(value) ? value : null })
 				}}
-				className="h-9 min-w-0 rounded-md border border-gray-600 bg-gray-900 px-2 text-sm text-gray-100 focus:border-gray-400 focus:outline-none"
+				className={`${controlHeight} min-w-0 rounded-md border border-gray-600 bg-gray-900 px-2 text-sm text-gray-100 focus:border-gray-400 focus:outline-none`}
 			>
 				{PAID_OPTIONS.map((option) => (
 					<option key={option.value} value={option.value}>
@@ -153,24 +221,78 @@ export const RowOptionsPanel = ({
 		</label>
 	)
 
-	const alreadyField = !isStepUp && (isLive || alreadyMade > 0) && (
+	const pulledSoFarField = !isStepUp && (isLive || alreadyMade > 0) && (
 		<div className="flex flex-col gap-1">
-			<span className={LABEL}>Already pulled</span>
-			<NumberField
-				value={alreadyMade}
-				onChange={(value) => onChange({ pulls_already_made: value })}
-				className="pull-input pull-input--neutral w-16"
-				ariaLabel="Pulls you have already made on this banner"
-				title="Pulls you've already made here. They count toward the 200-pull exchange and cost nothing more."
+			<span className={LABEL}>Pulled so far</span>
+			<PulledSoFarInput
+				made={alreadyMade}
+				planned={plannedBanner.number_of_pulls}
+				boxClass={countBox}
+				pad={pad}
+				onChange={onChange}
 			/>
 		</div>
+	)
+
+	const freePullsField = !isStepUp && bannerFreePulls > 0 && (isLive || freeLeft !== null) && (
+		<LimitField
+			label="Free pulls left"
+			ariaLabel="Free pulls you have left on this banner"
+			title="Free pulls you haven't used yet. Leave it empty for all of them."
+			value={freeLeft}
+			automatic={bannerFreePulls}
+			most={bannerFreePulls}
+			steps={freePullSteps(bannerFreePulls)}
+			boxClass={countBox}
+			pad={pad}
+			onChange={(value) => onChange({ free_pulls_left: value })}
+		/>
+	)
+
+	// No days means no dates yet: a limit typed now would be held to 0.
+	const dailyPullsField = !isStepUp && dailyPullDays > 0 && (
+		<LimitField
+			label="Daily paid pulls"
+			ariaLabel="Most daily paid pulls to use on this banner"
+			title={
+				paidUse === "none"
+					? "This banner doesn't use paid carats."
+					: "The discounted paid pull, once a day. Type a number to set your own limit."
+			}
+			// The row's own "Don't use paid" beats a number (rowSpendSettings), so
+			// the box shows the 0 it really uses and waits.
+			value={paidUse === "none" ? null : dailyLimit}
+			automatic={dailyPullsAllowed}
+			most={dailyPullDays}
+			steps={dailyPullSteps(dailyPullDays)}
+			boxClass={countBox}
+			pad={pad}
+			disabled={paidUse === "none"}
+			onChange={(value) => onChange({ daily_pulls_to_use: value })}
+		/>
+	)
+
+	const updateButton = onUpdateToToday && (
+		<button
+			type="button"
+			onClick={onUpdateToToday}
+			title="Set what's left on this banner, with today's counted as used"
+			// On a phone, a line of its own under the two fields it sets: beside a
+			// field it left a hole where that field has its label.
+			// The panel's one tinted control: in the same grey as the boxes around it,
+			// players took it for part of the heading and hunted for it.
+			className={`${layout === "columns" ? "h-8" : "h-11 basis-full @card-wide:basis-auto"} flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25`}
+		>
+			<CalendarCheck className="h-4 w-4 text-brand" aria-hidden="true" />
+			Update to today
+		</button>
 	)
 
 	const countField = (
 		<div className="flex flex-col gap-1">
 			<span className={LABEL}>Count this banner</span>
 			<div
-				className="flex h-9 items-center"
+				className={`flex ${controlHeight} items-center`}
 				title="Turn off to keep this banner in the plan without spending anything on it."
 			>
 				<ToggleSwitch
@@ -203,21 +325,35 @@ export const RowOptionsPanel = ({
 
 	// The desktop drawer (owner's pick of the two prototyped on the canvas,
 	// 2026-11-16). The column widths are fixed, not sized to content: sized to
-	// content, a row with a long card name or "Already pulled" pushed its
+	// content, a row with a long card name or a live banner's extra fields pushed its
 	// columns sideways and the drawers stopped lining up down the plan.
 	if (layout === "columns") {
+		// With nothing live-only to show, the tickets come over under the switch: a
+		// 2 by 2 block, where the layout's own place left one field against three.
+		const ticketsOnLeft = !freePullsField && !pulledSoFarField && Boolean(dailyPullsField)
 		return (
 			<div className={className}>
 				<div className="grid w-full grid-cols-[22rem_32rem_minmax(14rem,1fr)] py-1">
-					<DrawerSection icon={<SlidersHorizontal />} title="This banner">
-						{/* Two by two: the ticket limit and paid carats, then "Already pulled"
-						    (live banners only) and the switch, which always takes the second
-						    column so its long label never squeezes the first. */}
-						<div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-5 gap-y-3">
-							{ticketsField}
-							{paidField}
-							{alreadyField}
-							<div className="col-start-2">{countField}</div>
+					<DrawerSection icon={<SlidersHorizontal />} title="This banner" action={updateButton}>
+						{/* Two columns, each a flow of its own (the team's layout). On the
+						    left the switch, then (live banners only) the free pulls left and
+						    the pulls already made. On the right the paid carats, how many
+						    daily pulls they buy, and the tickets. The split is measured in
+						    Tracen's font, the widest the site ships: "Count this banner"
+						    takes 121px on one line (wrapped, it pushed its column out of
+						    line with the other), and the paid carats' longest choice 180px. */}
+						<div className="grid grid-cols-[7.75rem_minmax(0,1fr)] gap-x-4">
+							<div className="flex min-w-0 flex-col gap-3">
+								{countField}
+								{freePullsField}
+								{pulledSoFarField}
+								{ticketsOnLeft && ticketsField}
+							</div>
+							<div className="flex min-w-0 flex-col gap-3">
+								{paidField}
+								{dailyPullsField}
+								{!ticketsOnLeft && ticketsField}
+							</div>
 						</div>
 						{shortcutsField}
 					</DrawerSection>
@@ -237,10 +373,14 @@ export const RowOptionsPanel = ({
 	return (
 		<div className={`flex flex-col gap-3 ${className}`}>
 			<div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-				{ticketsField}
-				{paidField}
-				{alreadyField}
+				{/* The drawer's rows, read across: two fields a line on a phone. */}
 				{countField}
+				{paidField}
+				{freePullsField}
+				{dailyPullsField}
+				{updateButton}
+				{pulledSoFarField}
+				{ticketsField}
 				{shortcutsField}
 			</div>
 			{children}
@@ -248,20 +388,134 @@ export const RowOptionsPanel = ({
 	)
 }
 
+/**
+ * The pulls made here so far. Every change sends the pulls still planned with
+ * it, as ONE change to the row, so nothing (a save included) sees half of it.
+ */
+function PulledSoFarInput({ made, planned, boxClass, pad, onChange }: {
+	made: number
+	planned: number
+	boxClass: string
+	pad: PadLook
+	onChange: (change: RowOptionsChange) => void
+}) {
+	// The total to keep, taken when the player enters the field and held until
+	// they leave: see withPulledSoFar for why it can't be read off the row.
+	const heldTotal = useRef<number | null>(null)
+	// Typing, the arrows and the pad all come through here, so a tap past the
+	// total and back again lands on the same # Pulls a typed number would.
+	const setMade = (value: number) =>
+		onChange(withPulledSoFar(heldTotal.current ?? made + planned, Math.min(value, MAX_ROW_COUNT)))
+	return (
+		<div
+			className="flex"
+			onFocus={() => {
+				heldTotal.current ??= made + planned
+			}}
+			// The pad is portalled, but React still bubbles its focus through here.
+			// Going to one of its buttons is the same visit, so the total stays.
+			onBlur={(event) => {
+				if ((event.relatedTarget as Element | null)?.closest("[data-count-pad]")) return
+				heldTotal.current = null
+			}}
+		>
+			<CountStepper
+				value={made}
+				onChange={setMade}
+				chips={PULLED_SO_FAR_STEPS.chips}
+				label="Pulled so far"
+				{...pad}
+			>
+				<NumberField
+					value={made}
+					onChange={setMade}
+					{...PULLED_SO_FAR_STEPS.arrows}
+					className={boxClass}
+					ariaLabel="Pulled so far on this banner"
+					title="The pulls you've made here. Changing it moves # Pulls the other way, so your total stays the same. They count toward the 200-pull exchange: leave out 200 for each one you've used."
+				/>
+			</CountStepper>
+		</div>
+	)
+}
+
+/**
+ * A count with a ceiling, that may be left empty: "[ 50 ] of 120". Empty shows
+ * the automatic number greyed and saves null; anything typed is held to the
+ * ceiling, so a value the API would refuse is never sent.
+ */
+function LimitField({ label, ariaLabel, title, value, automatic, most, steps, boxClass, pad, disabled, onChange }: {
+	label: string
+	ariaLabel: string
+	title: string
+	value: number | null
+	/** What an empty box stands for right now. */
+	automatic: number
+	/** The most there can be: the banner's free pulls, or its days. */
+	most: number
+	/** Its pad and arrow keys. */
+	steps: BoxSteps
+	/** The count box's look, shared with the panel's other count fields. */
+	boxClass: string
+	pad: PadLook
+	disabled?: boolean
+	onChange: (value: number | null) => void
+}) {
+	// A stored number above the ceiling (an editor shortened the banner) counts
+	// as the ceiling in the maths, so that is what it reads.
+	const shown = value === null ? null : Math.min(value, most)
+	return (
+		<div className="flex flex-col gap-1">
+			<span className={LABEL}>{label}</span>
+			<div className="flex items-center gap-1.5">
+				<CountStepper
+					// On automatic the pad starts from the number the box shows greyed.
+					value={shown ?? automatic}
+					onChange={onChange}
+					chips={steps.chips}
+					label={label}
+					auto={{ active: value === null, restore: () => onChange(null) }}
+					{...pad}
+				>
+					<OptionalNumberField
+						value={shown}
+						automatic={automatic}
+						onChange={(next) => onChange(next === null ? null : Math.min(next, most))}
+						{...steps.arrows}
+						className={`${boxClass} disabled:cursor-not-allowed disabled:opacity-50`}
+						ariaLabel={ariaLabel}
+						title={title}
+						disabled={disabled}
+					/>
+				</CountStepper>
+				<span className="whitespace-nowrap text-xs text-gray-400">of {most}</span>
+			</div>
+		</div>
+	)
+}
+
 /** One titled column of the desktop drawer; a hairline divides it from the one before. */
-function DrawerSection({ icon, title, span = 1, children }: {
+function DrawerSection({ icon, title, action, span = 1, children }: {
 	icon: ReactNode
 	title: string
+	/** A button at the title's right end. */
+	action?: ReactNode
 	/** Columns it covers: the note takes the odds column too on a banner with no odds. */
 	span?: 1 | 2
 	children: ReactNode
 }) {
 	return (
 		<section className={`flex min-w-0 flex-col gap-2.5 border-l border-gray-700 px-6 first:border-l-0 first:pl-1 last:pr-1 ${span === 2 ? "col-span-2" : ""}`}>
-			<h4 className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-100 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-brand">
-				{icon}
-				{title}
-			</h4>
+			{/* h-5 is the title's own height: a taller action overhangs it evenly
+			    (-my-1), so a row with the button keeps its fields level with the
+			    odds beside them. */}
+			<div className="flex h-5 items-center justify-between gap-2">
+				<h4 className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-100 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-brand">
+					{icon}
+					{title}
+				</h4>
+				{action && <div className="-my-1">{action}</div>}
+			</div>
 			{children}
 		</section>
 	)

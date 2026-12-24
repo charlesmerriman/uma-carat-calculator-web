@@ -27,10 +27,13 @@ export const LegendRaceNote = ({
 	release,
 	windowStartDate,
 	now,
+	size = "md",
 }: {
 	release: DatedRelease
 	windowStartDate: string
 	now: Date
+	/** "xs" in the strip under a compact row: the words alone, like the events beside them. */
+	size?: "md" | "xs"
 }) => {
 	const count = release.umas.length
 	const sameDay = formatDate(release.start_date) === formatDate(windowStartDate)
@@ -47,15 +50,19 @@ export const LegendRaceNote = ({
 			{...adminTarget}
 			to={legendRacesReleaseHref(release.id)}
 			title={`${release.name}: see who ${isOut ? "joined" : "joins"}`}
-			data-size="md"
-			className="tl-pill gap-2 border-legend-race/50 bg-legend-race/10 font-medium text-gray-200 transition hover:bg-legend-race/20"
+			data-size={size}
+			className={
+				size === "xs"
+					? "tl-mini-event underline-offset-2 hover:underline"
+					: "tl-pill gap-2 border-legend-race/50 bg-legend-race/10 font-medium text-gray-200 transition hover:bg-legend-race/20"
+			}
 		>
-			<Trophy aria-hidden="true" className="h-4 w-4 shrink-0 text-legend-race" />
+			<Trophy aria-hidden="true" className={`shrink-0 text-legend-race ${size === "xs" ? "h-3.5 w-3.5" : "h-4 w-4"}`} />
 			<span>
 				{label}
 				{!sameDay && ` ${formatDate(release.start_date)}`}
 			</span>
-			<ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-legend-race" />
+			<ArrowUpRight aria-hidden="true" className={`shrink-0 text-legend-race ${size === "xs" ? "h-3 w-3" : "h-3.5 w-3.5"}`} />
 		</Link>
 	)
 }

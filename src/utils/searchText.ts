@@ -1,8 +1,7 @@
 /**
- * ONE RULE FOR EVERY NAME SEARCH ON THE SITE (Daptrius, board "Design Parity
- * with the Encyclopedia", 2026-11-19: "Searching for a character like Mr. C.B.
- * on the timeline can be done as `mr cb`, on the ... selectors, legend race,
- * and pvp pages, it has to be done as `mr. C.b.`").
+ * ONE RULE FOR EVERY NAME SEARCH ON THE SITE (team board "Design Parity
+ * with the Encyclopedia", 2026-11-19: the Timeline found Mr. C.B. as `mr cb`,
+ * while the selectors, Legend Races and PvP pages needed `mr. C.b.`).
  *
  * A name and a query are compared as their letters and digits only: case,
  * accents, spaces and punctuation dropped, so "mr cb" finds "Mr. C.B.",

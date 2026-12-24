@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { ALL_A, BLANK, RULES, makeBook, makeUma, makeVeteran, ownerLineup } from "./fixtures/teamTrialsFixture"
 import type { CatalogueSkill } from "../types/pvpTeam"
-import type { TrialsRaces } from "../types/teamTrials"
+import type { StoredMatch, StoredRunner, TrialsRaceKey, TrialsRaces } from "../types/teamTrials"
 import { aceNote, facts, findings, type FindingsInput } from "../utils/teamTrialsFindings"
+import { PERCENTILE_FLOOR } from "../utils/teamTrialsStats"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
+import { newPlan, plansByKey } from "../utils/teamTrialsPlans"
 import type { SkillGates } from "../utils/teamTrialsOffer"
 
 /**
@@ -47,7 +49,19 @@ describe("Team Rank lines", () => {
 		expect(lines[1]).toMatchObject({ amount: "10,000", sub: "at most" })
 		const empty = facts(input(races, { book })).filter((line) => line.race.key === "sprint")
 		expect(empty.map((line) => line.title)).toEqual(["Sprint, slot 1 is empty", "Sprint, slot 2 is empty", "Sprint, slot 3 is empty"])
-		expect(empty[0].action).toBe("Add a veteran")
+		expect(empty[0].action).toBe("Add an uma")
+	})
+
+	it("reads a Stronger runner's evaluation today at her veteran's letters, not the ones her new career starts with", () => {
+		// Her plan's parents start her at Turf C (a 15,000 target on the Goal); her 14,000 today was earned at Turf A.
+		const plan = { ...newPlan([], { key: "p-retrain", race: "mile", uma: 1, style: "pace", target_score: 15000 }), parents: [{ position: 1 as const, uma: 2, trained_uma: null }] }
+		const book = {
+			...makeBook(umas, [makeVeteran(11, 1, { rank_score: 14000 })]),
+			plansByKey: plansByKey([plan]),
+			lettersByPlan: new Map([["p-retrain", { ...ALL_A, turf: 5 }]]),
+		}
+		const races = { ...emptyRaces(), mile: [{ ...newSlot(1, "pace", 11), retrain: true, planned_runner: "p-retrain" }, null, null] }
+		expect(facts(input(races, { book })).filter((line) => line.race.key === "mile" && line.place?.index === 0)).toEqual([])
 	})
 
 	it("looks only at the rows the class fields", () => {
@@ -82,6 +96,77 @@ describe("worth knowing", () => {
 		expect(aceNote(input(races, { book }))).toBeNull()
 		const changed = { ...races, long: [newSlot(1, "front", 11), newSlot(4, "end", 14), newSlot(3, "end", 13)] }
 		expect(aceNote(input(changed, { book, lastMatch: match }))).toBeNull()
+	})
+})
+
+describe("the Ace note over many stored matches", () => {
+	// Veterans 11 to 14 carry their own id as the game's id (`import_key`), as in the fixture.
+	const book = makeBook(umas, [makeVeteran(11, 1), makeVeteran(12, 2), makeVeteran(13, 3), makeVeteran(14, 4)])
+	const races = { ...emptyRaces(), long: [newSlot(1, "front", 11), newSlot(2, "end", 12), newSlot(3, "end", 13)] }
+	// The last match read: Tamamo Cross 22,100 to the Ace's 15,100.
+	const lastMatch = { playedText: "2026/12/11", races: [{ race: "long" as const, runners: [{ veteran: 11, base: 15100 }, { veteran: 12, base: 22100 }, { veteran: 13, base: 18000 }] }] }
+
+	let nextId = 1
+	const runner = (race: TrialsRaceKey, position: number, importKey: number, base: number, score = base): StoredRunner => ({
+		// Veteran 11 is uma 1, and so on.
+		race, position, card: importKey - 10, uma: null, trained_uma: null, import_key: importKey, style: "end", place: position, score, base,
+	})
+	/** One stored match per entry: the Long runners' points before bonuses, Ace first. */
+	const stored = (bases: Array<[number, number, number]>): StoredMatch[] =>
+		bases.map(([ace, second, third], at) => ({
+			id: nextId++, played_at: `2026-12-${10 + at}T10:00:00Z`, week_start: "2026-12-07", score: 0, victory: 0, races_won: 0, won_races: [],
+			support: 0, class_name: "Class 6", runners: [runner("long", 1, 11, ace), runner("long", 2, 12, second), runner("long", 3, 13, third)],
+		}))
+	// The header comment's worked example: the Ace averages 15,400, Tamamo Cross 21,700.
+	const five: Array<[number, number, number]> = [[15000, 22000, 14000], [16000, 21000, 15000], [15500, 20500, 14500], [14500, 23000, 13000], [16000, 22000, 15000]]
+
+	it("argues from the averages once both have run the race together PERCENTILE_FLOOR times", () => {
+		expect(PERCENTILE_FLOOR).toBe(5)
+		const note = aceNote(input(races, { book, stored: stored(five) }))
+		expect(note).toMatchObject({
+			kind: "note", title: "Tamamo Cross outscored your Long Ace", amount: "+630", sub: "per match", place: { race: "long", index: 1 }, who: [2, 1],
+		})
+		expect(note?.text).toBe("5 match average: 21,700 to Oguri Cap's 15,400, before bonuses.")
+	})
+
+	it("keeps to the last match under the floor", () => {
+		const note = aceNote(input(races, { book, lastMatch, stored: stored(five.slice(0, 4)) }))
+		expect(note).toMatchObject({ amount: "+700", sub: "in that match" })
+		expect(note?.text).toBe("Match of 2026/12/11: 22,100 to Oguri Cap's 15,100, before bonuses. The Ace's points count 10% more.")
+		// Under the floor with no match read on this device, there is nothing to argue from.
+		expect(aceNote(input(races, { book, stored: stored(five.slice(0, 4)) }))).toBeNull()
+	})
+
+	it("says nothing when the averages put the Ace ahead, whatever the last match said", () => {
+		const aceAhead: Array<[number, number, number]> = five.map(([ace, second, third]) => [second, ace, third])
+		expect(aceNote(input(races, { book, lastMatch, stored: stored(aceAhead) }))).toBeNull()
+		expect(findings(input(races, { book, lastMatch, stored: stored(aceAhead) })).some((line) => line.title.includes("outscored"))).toBe(false)
+	})
+
+	it("compares points before bonuses: the Ace's 10% does not hide a team-mate ahead of her", () => {
+		// The Ace shows more points as the game counts them, but fewer before bonuses.
+		const matches = stored(five).map((match) => ({ ...match, runners: match.runners.map((each) => (each.position === 1 ? { ...each, score: 30000 } : each)) }))
+		expect(aceNote(input(races, { book, stored: matches }))).toMatchObject({ amount: "+630", sub: "per match" })
+	})
+
+	it("counts only the matches where both ran the race", () => {
+		// A sixth match Tamamo Cross sat out, and a seventh where she ran the Mile: neither moves the averages.
+		const extra = stored([[30000, 0, 14000], [30000, 0, 14000]])
+		extra[0].runners = extra[0].runners.filter((each) => each.import_key !== 12)
+		extra[1].runners = extra[1].runners.map((each) => (each.import_key === 12 ? { ...each, race: "mile" as const } : each))
+		expect(aceNote(input(races, { book, stored: [...stored(five), ...extra] }))?.text).toMatch(/^5 match average: 21,700 to Oguri Cap's 15,400/)
+	})
+
+	it("puts a note from the averages before a bigger gap in a single match", () => {
+		// Dirt has only the last match read, with a 9,000 gap; Long's averages show 6,300.
+		const withDirt = { ...races, dirt: [newSlot(4, "pace", 14), newSlot(3, "pace", 13), null] }
+		const dirtMatch = { playedText: "2026/12/11", races: [{ race: "dirt" as const, runners: [{ veteran: 14, base: 10000 }, { veteran: 13, base: 19000 }] }] }
+		const note = aceNote(input(withDirt, { book, lastMatch: dirtMatch, perRace: 3, stored: stored(five) }))
+		expect(note).toMatchObject({ race: { key: "long" }, sub: "per match" })
+	})
+
+	it("waits while the stored matches load", () => {
+		expect(aceNote(input(races, { book, lastMatch, stored: "loading" }))).toBeNull()
 	})
 })
 

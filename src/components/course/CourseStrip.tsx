@@ -4,7 +4,7 @@
  * layers, the 24 sections, the metres), each row
  * named in a label column, the marks' words above. The look is the overhaul's
  * ruler (notes/course-map-visual-plan.md, "The ruler"); the words go on the
- * segments, never symbols (Henry, 2026-11-01), with Daptrius's triangles on
+ * segments, never symbols (Henry, 2026-11-01), with the team's triangles on
  * the hills.
  *
  * One component, two orientations (owner, 2026-10-29): across the page, or,
@@ -31,6 +31,7 @@ import {
 	courseFacts,
 	elevationProfile,
 	formatMetres,
+	isMark,
 	markerLanes,
 	metreToFraction,
 	rulerTicks,
@@ -42,7 +43,7 @@ import {
 	type CourseSpan,
 } from "../../utils/courseGeometry"
 import CourseIcon from "./CourseIcon"
-import { segmentText } from "../../utils/courseStripText"
+import { MARK_GAP_PX, MARK_PX, markNameHangsLeft, segmentText } from "../../utils/courseStripText"
 import { useDrawIn } from "./useDrawIn"
 
 type Orientation = "horizontal" | "vertical"
@@ -231,23 +232,33 @@ function HeightRow({ course, vertical }: { course: RaceCourse; vertical: boolean
 	)
 }
 
-/** One layer span: solid where it fires, striped for a random point, a dot for a spot, dashed for a window. */
-function LayerSpan({ span, distance, vertical, onPreview, previewed = null }: {
+/**
+ * One layer span: solid where it fires, striped for a random point, one mark for
+ * a spot, dashed for a window. A bar wears its name; a mark is too thin to, so
+ * its name sits right beside it, on its left when it would run past the finish.
+ */
+function LayerSpan({ span, distance, vertical, onPreview, previewed = null, stripPx = STRIP_PX }: {
 	span: CourseSpan & { key?: string }
 	distance: number
 	vertical: boolean
 	onPreview?: (key: string | null) => void
 	/** True when this span is the one under a pointer elsewhere, false when another is, null when none. */
 	previewed?: boolean | null
+	/** The strip's width across the page, to judge which side a mark's name fits. */
+	stripPx?: number
 }) {
 	const reduceMotion = useReducedMotion()
 	const colour = span.colour ?? LIT
-	const point = span.kind === "point" || span.start === span.end
+	const point = isMark(span)
 	const from = metreToFraction(span.start, distance) * 100
 	const size = Math.max(point ? 0.6 : 0.4, metreToFraction(span.end, distance) * 100 - from)
+	const hangsLeft = point && markNameHangsLeft(span.start, span.label ?? "", distance, stripPx)
 	const box: CSSProperties = vertical
 		? { top: `${from}%`, height: `${size}%`, left: 4, right: 4 }
-		: { left: `${from}%`, width: `${size}%`, top: 3, bottom: 3 }
+		: point
+			// Centred on its metre, except at the gate, where half of it would be cut off.
+			? { left: `${from}%`, width: MARK_PX, marginLeft: span.start === 0 ? 0 : -MARK_PX / 2, top: 2, bottom: 2 }
+			: { left: `${from}%`, width: `${size}%`, top: 3, bottom: 3 }
 	const look: CSSProperties = span.kind === "random"
 		? { background: `repeating-linear-gradient(135deg, ${colour} 0 5px, color-mix(in srgb, ${colour} 35%, transparent) 5px 10px)` }
 		: span.kind === "window"
@@ -260,7 +271,8 @@ function LayerSpan({ span, distance, vertical, onPreview, previewed = null }: {
 	return (
 		<motion.div
 			className={`absolute flex items-center overflow-visible ${point ? "rounded-full" : "rounded-[3px]"}`}
-			style={{ ...box, ...look, ...(previewed ? { boxShadow: "0 0 0 2px var(--color-gray-100)", zIndex: 2 } : {}) }}
+			// A mark over any bar in its row or column (down the page two lit skills share one).
+			style={{ ...box, ...look, ...(point ? { zIndex: 1 } : {}), ...(previewed ? { boxShadow: "0 0 0 2px var(--color-gray-100)", zIndex: 2 } : {}) }}
 			data-previewed={previewed === null ? undefined : previewed}
 			// The skill's verdict on hover; the card says it in full (CourseSection).
 			title={span.detail || undefined}
@@ -270,16 +282,20 @@ function LayerSpan({ span, distance, vertical, onPreview, previewed = null }: {
 			animate={{ opacity: previewed === false ? 0.45 : 1, scale: 1, transition: { delay: reduceMotion ? 0 : (span.start / distance) * 0.35, duration: 0.2 } }}
 			exit={{ opacity: 0, transition: { duration: 0.15 } }}
 		>
-			{span.label && !vertical && !point && (
+			{span.label && !vertical && (
 				<span
-					className="relative z-10 ml-1 whitespace-nowrap rounded-[3px] px-1 text-[10px] font-bold leading-tight"
-					style={span.kind === "window"
-						? { color: "var(--color-gray-300)", background: "var(--color-gray-900)" }
-						// The lit skill follows the brand, so its ink and lift are theme
-						// tokens (index.css); a veteran's colour is bright on every theme.
-						: span.colour
-							? { color: VET_INK, background: `color-mix(in srgb, ${colour} 85%, #fff)` }
-							: { color: LIT_INK, background: `color-mix(in srgb, ${colour} 85%, var(--color-course-lit-lift))` }}
+					// `w-max`: beside a mark there is no box to fit, and shrink-to-fit leaves the icon out of its sum.
+					className={`${point ? "absolute w-max" : "relative ml-1"} z-10 whitespace-nowrap rounded-[3px] px-1 text-[10px] font-bold leading-tight`}
+					style={{
+						...(point ? { [hangsLeft ? "right" : "left"]: MARK_PX + MARK_GAP_PX } : {}),
+						...(span.kind === "window"
+							? { color: "var(--color-gray-300)", background: "var(--color-gray-900)" }
+							// The lit skill follows the brand, so its ink and lift are theme
+							// tokens (index.css); a veteran's colour is bright on every theme.
+							: span.colour
+								? { color: VET_INK, background: `color-mix(in srgb, ${colour} 85%, #fff)` }
+								: { color: LIT_INK, background: `color-mix(in srgb, ${colour} 85%, var(--color-course-lit-lift))` }),
+					}}
 				>
 					{span.image && <img src={span.image} alt="" className="mr-1 inline-block h-3 w-3 align-[-2px]" loading="lazy" decoding="async" />}
 					{span.label}
@@ -488,14 +504,14 @@ export default function CourseStrip({
 			{/* No ground row where a course changes surface (Tokyo dirt 1600's
 			    turf start): the race counts as its own surface from the gate,
 			    and a "Turf" stretch made players doubt which aptitude it needs
-			    (Daptrius, 2026-11-09). The facts list still names it. */}
+			    (a tester, 2026-11-09). The facts list still names it. */}
 			{layerRows > 0 && !vertical && (
 				<div className="flex flex-col gap-0.5" data-band="layers">
 					{Array.from({ length: layerRows }, (_, lane) => (
 						<Row key={lane} vertical={false} label={layerLabel(lane)} band={`layer-${lane}`} size={ROW_PX} className="bg-gray-900/25">
 							<AnimatePresence>
 								{layerSpans.filter((span) => (span.lane ?? 0) === lane).map((span) => (
-									<LayerSpan key={span.key ?? `${span.kind}-${span.start}-${lane}`} span={span} distance={distance} vertical={false} onPreview={onPreview} previewed={preview === null ? null : span.key === preview} />
+									<LayerSpan key={span.key ?? `${span.kind}-${span.start}-${lane}`} span={span} distance={distance} vertical={false} stripPx={segmentPx} onPreview={onPreview} previewed={preview === null ? null : span.key === preview} />
 								))}
 							</AnimatePresence>
 						</Row>

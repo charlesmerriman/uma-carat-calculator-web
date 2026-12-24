@@ -2,7 +2,7 @@
  * /app/skills/<game id>: one skill's Encyclopedia page (notes/encyclopedia-plan.md,
  * PR 5): the skill point cost, the unique / inherited pair, each evolution's
  * uma, every uma and card as a link to its page, and "Hide R" / "Hide SR" on
- * the cards (Daptrius's list, items 3, 4 and 9).
+ * the cards (the team's list, items 3, 4 and 9).
  *
  * The visual overhaul's page (encyclopedia.css): a hero washed in the skill's
  * own colour with its kind, type and cost; "How it works" as labelled rows
@@ -21,6 +21,7 @@ import type { SkillDetailData, SkillOwnerUma, SkillSourceCard, SkillSourceUma } 
 import { HIDE_OPTIONS, PAGE_CONTAINER, cardLine, keepCard, type HideFilter } from "../../utils/encyclopedia"
 import { SKILL_LIST_PATH, cardHref, parseGameId, umaHref } from "../../utils/encyclopediaRoutes"
 import { nameLang } from "../../utils/skillList"
+import { splitFamily } from "../../utils/skillFamily"
 import { SKILL_TYPE_WORDS, UMATL_URL, skillKind } from "../../utils/skillSearch"
 import { hasCondition, slotLabel } from "../../utils/skillWords"
 import { EncyclopediaFrame } from "../encyclopedia/EncyclopediaTabs"
@@ -34,7 +35,7 @@ import { ScalingPopover } from "./ScalingPopover"
 import { KindPill } from "../pvp/SkillDetail"
 
 /** The hero's wash, by the skill's kind: the game's gold, pink or a unique's violet; the brand otherwise. */
-const KIND_ACCENT: Record<string, string> = { gold: "#e8b51a", evolved: "#f28cbc", unique: "#c9b1ff" }
+const KIND_ACCENT: Record<string, string> = { gold: "#e8b51a", evolved: "#ff9ad9", unique: "#c9b1ff" }
 
 // ── How it works ────────────────────────────────────────────────────────────
 
@@ -88,7 +89,7 @@ function HowRow({ label, step, children }: { label: string; step: "after" | "whe
 
 /**
  * The game's own condition code, under the reworded chips in the Detailed
- * view (Daptrius's list, item 8). `@` separates alternatives (any one fires
+ * view (the team's list, item 8). `@` separates alternatives (any one fires
  * it), so each goes on its own line; `&` joins clauses that must all hold.
  */
 function GameCode({ code }: { code: string | undefined }) {
@@ -161,7 +162,7 @@ function HowItWorks({ readable, raw, detailed }: {
 					</div>
 				))}
 			</div>
-			{/* Each scaled time already reads "per 1,000 m", so no note explains it again (Daptrius, 2026-11-13). */}
+			{/* Each scaled time already reads "per 1,000 m", so no note explains it again (the team, 2026-11-13). */}
 			{readable.wit_check && <SectionNote>Rolls Wit check.</SectionNote>}
 		</>
 	)
@@ -270,35 +271,44 @@ function CardSources({ rows }: { rows: SkillSourceCard[] }) {
 }
 
 /**
- * The skill's family on one line, left to right: what it grows from and its
- * other versions (a white's gold, a unique's inherited copy), the skill
- * itself, then what it evolves into. What unlocks it, when it is an
- * evolution, sits under the line. Three separate lists until the redesign;
- * drawn together they show where the skill stands.
+ * One labelled list in the family's line; nothing when it is empty. `quiet`
+ * keeps the label for screen readers only: the line already reads weakest to
+ * strongest, so "Weaker" and "Stronger" over it said it twice (the team,
+ * 2026-12-22). Its row stays, so every column's first skill lines up.
+ */
+function FamilyGroup({ title, skills, quiet = false }: { title: string; skills: SkillDetailData["versions"]; quiet?: boolean }) {
+	if (skills.length === 0) return null
+	return (
+		<div className="enc-group">
+			<SubHeading>{quiet ? <><span className="sr-only">{title}</span>{"\u00a0"}</> : title}</SubHeading>
+			<SkillList skills={skills} className="enc-ladder" />
+		</div>
+	)
+}
+
+/**
+ * The skill's family on one line, weakest to strongest (utils/skillFamily.ts):
+ * the versions below it and what it evolves from, the skill itself, then the
+ * versions above it and what it evolves into. Another evolution of the same
+ * gold is neither, so it sits under the skill. A white's gold stood on the
+ * left until 2026-12-22, against the order the rest of the site reads in.
+ * What unlocks it, when it is an evolution, sits under the line.
  */
 function Family({ skill, versions }: { skill: SkillDetailData; versions: SkillDetailData["versions"] }) {
 	const { evolution } = skill
 	const total = (evolution.from ? 1 : 0) + versions.length + evolution.into.length
 	if (total === 0 && evolution.conditions.length === 0) return null
 	const kind = skillKind(skill)
+	const { weaker, equal, stronger } = splitFamily(skill, versions)
 	return (
 		<Section title="The family" count={total > 0 ? total + 1 : undefined}>
 			{total > 0 && (
 				<div className="enc-family">
-					{(evolution.from || versions.length > 0) && (
+					{(weaker.length > 0 || evolution.from) && (
 						<div className="enc-family__col">
-							{evolution.from && (
-								<div className="enc-group">
-									<SubHeading>Evolves from</SubHeading>
-									<SkillList skills={[evolution.from]} className="enc-ladder" />
-								</div>
-							)}
-							{versions.length > 0 && (
-								<div className="enc-group">
-									<SubHeading>Other versions <span className="enc-section__count">{versions.length}</span></SubHeading>
-									<SkillList skills={versions} className="enc-ladder" />
-								</div>
-							)}
+							<FamilyGroup quiet title="Weaker" skills={weaker} />
+							{/* After the whites: the gold it evolves from is the strongest of these. */}
+							<FamilyGroup title="Evolves from" skills={evolution.from ? [evolution.from] : []} />
 						</div>
 					)}
 					<div className="enc-family__col enc-family__col--here">
@@ -314,14 +324,14 @@ function Family({ skill, versions }: { skill: SkillDetailData; versions: SkillDe
 								</span>
 							</div>
 						</div>
+						{/* Equals that aren't evolutions: one group in the game, Carnival Bonus. */}
+						<FamilyGroup title={skill.is_evolved ? "Other evolutions" : "Other versions"} skills={equal} />
 					</div>
-					{evolution.into.length > 0 && (
+					{(stronger.length > 0 || evolution.into.length > 0) && (
 						<div className="enc-family__col">
-							<div className="enc-group">
-								<SubHeading>Evolves into</SubHeading>
-								{/* An evolution names its uma (Daptrius's list): the row's own second line does, from `owners`. */}
-								<SkillList skills={evolution.into} className="enc-ladder" />
-							</div>
+							<FamilyGroup quiet title="Stronger" skills={stronger} />
+							{/* An evolution names its uma (the team's list): the row's own second line does, from `owners`. */}
+							<FamilyGroup title="Evolves into" skills={evolution.into} />
 						</div>
 					)}
 				</div>
@@ -361,7 +371,7 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 	const credit = skill.uses_translation || skill.evolution.conditions.some((condition) => condition.uses_translation)
 		|| skill.sources.cards.some((card) => card.title_translated)
 	// A unique and its inherited copy are each other's other version, listed the
-	// way a white and its gold are (Daptrius, board "Inherit and Unique
+	// way a white and its gold are (team board "Inherit and Unique
 	// parity", 2026-11-12). The game links them by nothing but the id.
 	const versions = skill.pair ? [skill.pair, ...skill.versions] : skill.versions
 	const kind = skillKind(skill)
@@ -423,7 +433,7 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 			)}
 
 			{/* The family straight after how it works: an evolution's unlock conditions
-			    were at the bottom, under the long uma and card lists (Daptrius, 2026-11-13). */}
+			    were at the bottom, under the long uma and card lists (the team, 2026-11-13). */}
 			<Family skill={skill} versions={versions} />
 
 			{/* Side by side when the skill has both; either one alone takes the row. */}

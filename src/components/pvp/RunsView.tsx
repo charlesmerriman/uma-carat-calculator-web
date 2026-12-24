@@ -15,7 +15,7 @@
  * An empty ticket starts in one tap from a team in My team: a button per
  * team, the one the ticket before ran first ("Use Team 1"); "Pick a team"
  * shows them with their umas. A ticket only ever holds a team (owner,
- * 2026-11-12, Daptrius's ask): "Same three as Ticket 2" is gone. The lineup
+ * 2026-11-12, the team's ask): "Same three as Ticket 2" is gone. The lineup
  * is COPIED into the ticket, so editing the team later never changes what was
  * logged. "Use Team 1 for all of them" (EveryTicketLeft) puts a team on every
  * ticket not raced yet and the Finals at once, replacing what was there, and
@@ -44,13 +44,17 @@
  */
 
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
-import { Link } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Loader2, Repeat, Trash2, Trophy, Users, X } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
-import { usePvpRuns, useRunsSaving, useSaveRun, type RunChange } from "../../services/pvpRunQueries"
+import { useMyTeamPost } from "../../services/galleryQueries"
+import { useFinalsWin } from "../../hooks/useFinalsWin"
+import { canShowWin } from "../../utils/galleryWin"
+import { ShowResultButton } from "./gallery/GalleryWin"
+import { usePvpRuns, useRunsSaving, useSaveRun, type RunChange, type SlotChange } from "../../services/pvpRunQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import { statsTitle, veteranText } from "../../utils/veteranGrade"
 import { veteransOf } from "../../utils/trainedUmas"
@@ -62,8 +66,13 @@ import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { FramedUma } from "../FramedUma"
 import { PvpCardPicker } from "./PvpCardPicker"
 import { ReplayImport } from "./ReplayImport"
-import { useReplayContext, useReplayWatch, type ReplayWatch } from "../../hooks/useReplayWatch"
+import { UmadumpButton } from "../umadump/UmadumpButton"
+import { championsFolderOf, listReplayFiles } from "../../services/replayFolder"
+import { reviewAsked } from "../../services/umadumpWatch/watchStatus"
+import { watchSnapshot } from "../../services/umadumpWatch/watchStore"
+import { replayContext, replayDay } from "../../utils/replayTickets"
 import { SaveStatus } from "./SaveStatus"
+import { ShareRunsButton } from "./share/ShareRunsButton"
 import { DebufferMark } from "./DebufferMark"
 import { STYLE_LABELS, styleColor } from "../../utils/pvpGuide"
 import { formatDate, parseApiDate } from "../../utils/dateFormat"
@@ -72,7 +81,8 @@ import {
 	CM_NOT_STARTED,
 	LOH_MAX_PLACEMENT,
 	RUN_RACES,
-	bestTicketWins,
+	bestText,
+	bestTicketPoints,
 	dayLabel,
 	clearLineup,
 	isUnraced,
@@ -83,7 +93,6 @@ import {
 	formatRate,
 	fullyPlaced,
 	isPastDay,
-	lossReasonLabel,
 	lossReasons,
 	nextRaceToPlace,
 	lineupFromTeam,
@@ -92,6 +101,10 @@ import {
 	ordinal,
 	placeOf,
 	placeTallies,
+	placesText,
+	perRaceText,
+	perTicketText,
+	pointsText,
 	racePoints,
 	beatenBy,
 	setLostTo,
@@ -101,6 +114,7 @@ import {
 	roundOfDay,
 	runDayAt,
 	runShape,
+	runStyles,
 	runsOf,
 	sameLineup,
 	setRace,
@@ -114,14 +128,13 @@ import {
 	ticketState,
 	unloggedTickets,
 	unracedSlots,
-	type PointsTally,
 	type RunShape,
 	type Tally,
 	type TicketState,
 } from "../../utils/pvpRuns"
 import type { CalculationConstants, RaceEvent } from "../../types"
 import type { CatalogueSkill, CatalogueUma, MemberStyle, PvpTeam } from "../../types/pvpTeam"
-import type { PvpFinalsGroup, PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../../types/pvpRun"
+import type { PvpFinalsGroup, PvpFinalsLeague, PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../../types/pvpRun"
 import { hoverCardProps } from "../../utils/hoverCards"
 
 /**
@@ -146,8 +159,6 @@ const INSET = "rounded-[10px] border border-edge bg-gray-900/60"
 
 /** One shared empty list, so "no veterans yet" is the same array on every render. */
 const NO_VETERANS: TrainedUma[] = []
-/** The same for runs not loaded yet (the folder watch's deps). */
-const NO_RUNS: PvpRun[] = []
 // The Won by picker recommends nothing.
 const NO_PICKS = new Set<number>()
 /** Won by's quick chips, before "Other…" (notes/cm-runs-plan-2.md, "Won by"). */
@@ -201,6 +212,8 @@ interface Shared {
 	oshiIds: ReadonlySet<number>
 	/** The account's veterans (the Collection page), for each runner's pick. */
 	veterans: TrainedUma[]
+	/** The Finals win this log holds, to offer it to the player's gallery post. */
+	loggedWin: ReturnType<typeof useFinalsWin>
 	onOpenMyTeam: () => void
 }
 
@@ -258,6 +271,9 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	const shape = runShape(event)
 	const { calculationConstants } = useCalculatorData()
 	const runsQuery = usePvpRuns(ref, true)
+	// Asked for here and not under the Finals, where it is drawn: a second reader
+	// of the runs mounting mid-save could fetch the ones from before it.
+	const loggedWin = useFinalsWin(event, true)
 	const catalogue = usePvpCatalogue()
 	const { teams, ensureLoaded } = usePvpTeams()
 	const oshiIds = useOshiIds()
@@ -272,7 +288,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	const catalogueUmas = useMemo(() => [...(catalogueById?.values() ?? [])], [catalogueById])
 	const saving = useRunsSaving(ref)
 	const [failed, setFailed] = useState(false)
-	const save = useSaveRun(ref, (message) => {
+	const { save, saveMany } = useSaveRun(ref, (message) => {
 		setFailed(true)
 		toast.error(message)
 	})
@@ -291,9 +307,21 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	// pins it, so logging a ticket's fifth race doesn't fold it away.
 	const [openByDay, setOpenByDay] = useState<Record<number, number | null>>({})
 	// The "Fill from replays" panel (ReplayImport): open or folded (per device),
-	// and what it previews: files the player picks, or what the folder watch read.
+	// and what it previews: files the player picks, or what is in the folder the
+	// umadump watch keeps, when they come from its "3 replays need a look".
 	const [replaysOpen, setReplaysOpen] = useReplaysOpen()
-	const [replaySource, setReplaySource] = useState<{ from: "files" | "watch"; round: number }>({ from: "files", round: 0 })
+	const [replaySource, setReplaySource] = useState<{ from: "files" | "folder"; round: number }>({ from: "files", round: 0 })
+	const location = useLocation()
+	const navigate = useNavigate()
+	const review = shape.rounds && reviewAsked(location.state, "cmRuns")
+	useEffect(() => {
+		if (!review) return
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- the link is an event from outside the view
+		setReplaySource((source) => ({ from: "folder", round: source.round + 1 }))
+		setReplaysOpen(true)
+		// Cleared from the history entry, so a reload or Back doesn't open it again.
+		navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
+	}, [review, setReplaysOpen, navigate, location.pathname, location.search])
 
 	// The event's teams with at least one uma: the lineups a ticket can copy.
 	const eventTeams = useMemo(() => {
@@ -301,19 +329,24 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 		return teams.filter((team) => sameEvent({ kind: team.kind, id: team.event }, eventRef) && team.members.length > 0)
 	}, [teams, event])
 
-	// Replays: one context for the files and the folder watch (notes/cm-runs-plan-2.md, PRs 5 and 6).
-	const replayContext = useReplayContext(event, calculationConstants, catalogueUmas, veterans, eventTeams)
-	const saveReplay = (slot: PvpRunSlot, change: RunChange) => {
-		setFailed(false)
-		save(slot, change)
+	// What "Fill from replays" previews and saves with (notes/cm-runs-plan-2.md, PR 5).
+	// The umadump watch saves a race as it lands, on any page (services/umadumpWatch/CmRunsReader.tsx).
+	const replays = useMemo(
+		() => replayContext({ event, constants: calculationConstants, umas: catalogueUmas, veterans, teams: eventTeams }),
+		[event, calculationConstants, catalogueUmas, veterans, eventTeams]
+	)
+	/** This CM's replays in the watched folder. Read here: the tab that watches may be another one. */
+	const folderReplays = async (): Promise<File[]> => {
+		const { folder } = watchSnapshot()
+		const where = folder && (await championsFolderOf(folder))
+		if (!where) return []
+		return (await listReplayFiles(where)).filter((file) => replayDay(file.lastModified, { event, constants: calculationConstants }) !== null)
 	}
-	const watch = useReplayWatch({
-		// A CM only, and never against runs or a catalogue not loaded yet.
-		ready: shape.rounds && runsQuery.data !== undefined && catalogue.status === "ready",
-		runs: runsQuery.data ?? NO_RUNS,
-		ctx: replayContext,
-		onSave: saveReplay,
-	})
+	// The panel's Save sends every ticket it fills as one request.
+	const saveReplays = (changes: SlotChange[]) => {
+		setFailed(false)
+		saveMany(changes)
+	}
 
 	if (runsQuery.isError) return <Notice>Your runs didn't load. Reload the page to try again.</Notice>
 	if (catalogue.status === "error") {
@@ -341,6 +374,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 		wonByChips: beatenBy(runs).umas.slice(0, WON_BY_CHIPS).map((entry) => entry.uma),
 		oshiIds,
 		veterans,
+		loggedWin,
 		onOpenMyTeam,
 	}
 	const today = runDayAt(event, calculationConstants, new Date(), shape)
@@ -359,18 +393,19 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 		}
 		save(slot, change)
 	}
-	// One change on many unraced tickets (EveryTicketLeft, DayBulk). Each slot
-	// saves on its own, through the event's one save queue; Undo writes back
-	// what each held, from the runs as they are now.
+	// One change on many unraced tickets (EveryTicketLeft, DayBulk). The slots
+	// go out together as ONE request through the event's save queue, and so
+	// does Undo, which writes back what each held (null: nothing, so it is
+	// cleared), from the runs as they are now.
 	const bulk = (slots: PvpRunSlot[], change: RunChange, message: string) => {
 		setFailed(false)
 		const before = slots.map((slot) => {
 			const run = findRun(runs, slot)
 			return { slot, content: run ? contentOf(run) : null }
 		})
-		for (const slot of slots) save(slot, change)
+		saveMany(slots.map((slot) => ({ slot, change })))
 		toast.success(message, {
-			action: { label: "Undo", onClick: () => before.forEach(({ slot, content }) => save(slot, () => content)) },
+			action: { label: "Undo", onClick: () => saveMany(before.map(({ slot, content }) => ({ slot, change: () => content }))) },
 		})
 	}
 	const bulkTeam = (slots: PvpRunSlot[], choice: LineupChoice, where: string) =>
@@ -390,18 +425,16 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 				) : (
 					<LeagueTabs tab={tab} runs={runs} final={final} shape={shape} onChange={setTab} />
 				)}
-				<SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam={runs.length > 0} />
+				<span className="flex flex-wrap items-center gap-3">
+					<SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam={runs.length > 0} />
+					{/* A CM only, like the import: umadump's Champions replays are all it reads. */}
+					{shape.rounds && <UmadumpButton reader="cmRuns" />}
+					{/* From the first race logged, a ticket's or the Finals'. */}
+					{runs.some((run) => run.races.length > 0) && (
+						<ShareRunsButton event={event} runs={runs} umasById={shared.umasById} oshiIds={oshiIds} veterans={veterans} />
+					)}
+				</span>
 			</div>
-
-			{shape.rounds && watch.state !== "off" && (
-				<WatchBar
-					watch={watch}
-					onLook={() => {
-						setReplaysOpen(true)
-						setReplaySource({ from: "watch", round: replaySource.round + 1 })
-					}}
-				/>
-			)}
 
 			{/* A CM only: the import reads Champions replays (notes/cm-runs-plan-2.md, PR 5). */}
 			{shape.rounds && (
@@ -410,11 +443,10 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 					key={`${replaySource.from}-${replaySource.round}`}
 					open={replaysOpen}
 					onToggle={() => setReplaysOpen(!replaysOpen)}
-					ctx={replayContext}
+					ctx={replays}
 					runs={runs}
-					initialRaces={replaySource.from === "watch" ? watch.races : undefined}
-					watch={watch.supported && watch.state === "off" ? { onStart: watch.start } : undefined}
-					onSave={saveReplay}
+					folderFiles={replaySource.from === "folder" ? folderReplays : undefined}
+					onSave={saveReplays}
 					onSaved={(day) => setTab(day)}
 					onClear={() => setReplaySource({ from: "files", round: replaySource.round + 1 })}
 				/>
@@ -566,7 +598,7 @@ function topChoices(runs: PvpRun[], teams: PvpTeam[], shape: RunShape): LineupCh
  * "Use Team 1 for all of them": one tap puts a team on every ticket not raced
  * yet (unracedSlots: today's and later days', and the Finals), replacing what
  * was there, where it took a tap per ticket, 17 in all. A button per team
- * (Daptrius, 2026-11-05), and Clear once any of them holds a team. Gone once
+ * (the team, 2026-11-05), and Clear once any of them holds a team. Gone once
  * fewer than two tickets are left: a single ticket starts from its own row.
  */
 function EveryTicketLeft({ runs, choices, today, shape, onTeam, onClear }: {
@@ -609,8 +641,8 @@ function EveryTicketLeft({ runs, choices, today, shape, onTeam, onClear }: {
 }
 
 /**
- * One day's tickets in one go (Daptrius, 2026-11-05: "replace all tickets on a
- * specific day"): a team on each ticket of the day not raced yet, or Clear.
+ * One day's tickets in one go (the team, 2026-11-05: fill every ticket of one
+ * day at once): a team on each ticket of the day not raced yet, or Clear.
  * Shown while two or more of the day's tickets are unraced.
  */
 function DayBulk({ day, runs, choices, shape, onTeam, onClear }: {
@@ -837,7 +869,7 @@ function DayHeader({ event, day, today, runs, shape }: { event: RaceEvent; day: 
 		<CardHeader
 			eyebrow={`${shape.rounds ? `Round ${roundOfDay(day)}` : "League of Heroes"}${when}`}
 			title={dayLabel(day, shape)}
-			score={shape.points ? (points.scored ? formatPoints(points.points) : "–") : tally.raced ? `${tally.wins} of ${tally.raced}` : "–"}
+			score={shape.points ? pointsText(points) : tally.raced ? `${tally.wins} of ${tally.raced}` : "–"}
 			detail={
 				shape.points
 					? points.scored
@@ -979,8 +1011,8 @@ function TicketRow({ title, eyebrow, run, choices, open, onOpen, shared, onWrite
 					>
 						Skip
 					</button>
-					{/* A button per team, the one the ticket before ran first (Daptrius,
-					    2026-11-05: "no need to only show team 1"); they wrap on a phone. */}
+					{/* A button per team, the one the ticket before ran first (the team,
+					    2026-11-05: every team, not Team 1 alone); they wrap on a phone. */}
 					<span className="flex w-full flex-wrap gap-1.5 sm:w-auto sm:gap-2">
 						{first && (
 							<button type="button" className={`${PRIMARY_BUTTON} flex-auto sm:flex-none`} onClick={() => start(first)}>
@@ -1038,7 +1070,7 @@ function TicketRow({ title, eyebrow, run, choices, open, onOpen, shared, onWrite
 				<span className="min-w-10 text-right font-display text-xl font-bold text-gray-50 sm:min-w-12 sm:text-2xl">
 					{ticketPoints ? (
 						<>
-							{ticketPoints.scored ? formatPoints(ticketPoints.points) : "–"}
+							{pointsText(ticketPoints)}
 							{ticketPoints.scored > 0 && <span className="text-[13px] font-medium text-gray-400 sm:text-[15px]"> pts</span>}
 						</>
 					) : (
@@ -1380,7 +1412,7 @@ function deviceSwitch(key: string, fallback: boolean): () => [boolean, (on: bool
 const useLogPlaces = deviceSwitch("uma-runs-log-places", false)
 
 /**
- * A League of Heroes' "Log places": on to start (Daptrius, 2026-11-25), since
+ * A League of Heroes' "Log places": on to start (the team, 2026-11-25), since
  * its points come only from places. Its own key, so a CM's choice doesn't carry over.
  */
 const useLohLogPlaces = deviceSwitch("uma-runs-log-places-loh", true)
@@ -1915,46 +1947,6 @@ function NoteField({ note, label, onWrite }: { note: string; label: string; onWr
 	)
 }
 
-/**
- * The folder watch's line (mock 06's foot), under the tabs while it runs:
- * what it last saved, the replays that need a look (they open the preview),
- * and Stop, which forgets the folder on this device. When the browser didn't
- * keep the grant, one click asks again.
- */
-function WatchBar({ watch, onLook }: { watch: ReplayWatch; onLook: () => void }) {
-	const name = watch.folderName ?? "the folder"
-	return (
-		<div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-edge bg-gray-900/40 px-3 py-2 text-xs text-gray-300 sm:text-[13px]">
-			{watch.state === "watching" ? (
-				// Its own line on a phone, the buttons under it; beside them from sm.
-				<span className="flex min-w-0 basis-full items-center gap-2 sm:flex-1 sm:basis-auto">
-					<span className="size-2 shrink-0 rounded-full bg-status-running" aria-hidden="true" />
-					<span className="min-w-0">
-						Watching <code className="text-gray-100">{name}</code>. {watch.last ? `${watch.last}.` : "Each race is saved as it lands."}
-					</span>
-				</span>
-			) : (
-				<span className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
-					Your browser needs your OK to read <code className="text-gray-100">{name}</code> again.
-				</span>
-			)}
-			{watch.state === "needs-grant" && (
-				<button type="button" className={soft({ size: "min-h-8 px-2.5" })} onClick={watch.regrant}>
-					Watch it again
-				</button>
-			)}
-			{watch.state === "watching" && watch.needLook > 0 && (
-				<button type="button" className={soft({ size: "min-h-8 px-2.5", look: "border-brand text-gray-50 hover:border-brand/70" })} onClick={onLook}>
-					{watch.needLook === 1 ? "1 replay needs a look" : `${watch.needLook} replays need a look`}
-				</button>
-			)}
-			<button type="button" className={soft({ size: "min-h-8 px-2.5" })} onClick={watch.stop}>
-				Stop watching
-			</button>
-		</div>
-	)
-}
-
 /** Before any team exists and nothing is logged: one way forward, to My team. */
 function NoTeamYet({ onOpenMyTeam }: { onOpenMyTeam: () => void }) {
 	return (
@@ -1983,12 +1975,14 @@ function FinalsHeader({ event, constants, run }: { event: RaceEvent; constants: 
 	const start = parseApiDate(event.start_date)
 	const finalsDate = start ? formatDate(new Date(start.getTime() + constants.cm_finals_hours * 3_600_000).toISOString()) : ""
 	const placement = run?.placement ?? null
+	// Only the Open League is named, so the line stays short on a phone.
+	const league = run?.finals_league === "open" ? ", Open League" : ""
 	return (
 		<CardHeader
 			eyebrow={finalsDate ? `${finalsDate} · One race` : "One race"}
 			title="Finals"
 			score={placement ? ordinal(placement) : "–"}
-			detail={placement ? (run?.finals_group ? `in Group ${run.finals_group}` : "Group not set") : "Not logged yet"}
+			detail={placement ? (run?.finals_group ? `in Group ${run.finals_group}${league}` : "Group not set") : "Not logged yet"}
 		/>
 	)
 }
@@ -2076,7 +2070,7 @@ function TopBody({ run, choices, shared, onWrite }: {
 /**
  * A row with no lineup yet (the Finals, the Top 96): the first choice in one
  * tap, or the whole list as cards. With `everyTeam`, a button per team, the
- * one run last first, as a ticket shows them (Daptrius, board "CM Runs, Finals
+ * one run last first, as a ticket shows them (team board "CM Runs, Finals
  * Team select", 2026-11-17: the Finals offered only the last team). The Top 96
  * keeps one button: its choices are long "Same three as..." lines.
  */
@@ -2179,6 +2173,15 @@ function FinalsBody({ run, choices, shared, onWrite }: {
 			<LineupBlock title="Finals" eyebrow="Finals" run={run} choices={choices} shared={shared} onWrite={onWrite} />
 			<div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-7">
 				<ChoiceGroup
+					label="Your league"
+					options={([["graded", "Graded"], ["open", "Open"]] as const).map(([key, name]) => ({ key, label: name, on: run.finals_league === key }))}
+					wide
+					// A second tap on the chosen league clears it, as with the group.
+					onPick={(league) =>
+						onWrite((current) => ({ ...current, finals_league: (current.finals_league === league ? "" : league) as PvpFinalsLeague }))
+					}
+				/>
+				<ChoiceGroup
 					label="Your group"
 					options={(["A", "B"] as const).map((group) => ({ key: group, label: `Group ${group}`, on: run.finals_group === group }))}
 					wide
@@ -2251,6 +2254,7 @@ function FinalsBody({ run, choices, shared, onWrite }: {
 						onPick={(uma) => onWrite((current) => setLostTo(current, 1, uma))}
 					/>
 				)}
+				<ShowWinOffer event={shared.event} logged={shared.loggedWin} />
 				<p className="mt-1 text-xs text-gray-400 sm:mt-1.5 sm:text-[13px]">
 					One of yours winning means you placed 1st, so that fills in by itself.
 				</p>
@@ -2266,11 +2270,34 @@ function FinalsBody({ run, choices, shared, onWrite }: {
 	)
 }
 
+/**
+ * "Show the win on your post", under a winner just tapped: only when the
+ * player's gallery post for this CM has the same umas and styles and shows no
+ * win yet. It can be pressed once the Finals' save is in, since the server
+ * reads the win from there. Hiding it again is on the post itself.
+ */
+function ShowWinOffer({ event, logged: { win, saving } }: { event: RaceEvent; logged: Shared["loggedWin"] }) {
+	const { post } = useMyTeamPost(refForRaceEvent(event), win !== null)
+	if (!post || !canShowWin(post, win)) return null
+	return (
+		<ShowResultButton
+			publicId={post.public_id}
+			result="show_win"
+			show
+			saving={saving}
+			className={`self-start disabled:cursor-not-allowed disabled:opacity-50 ${soft({ size: "min-h-11 px-3 sm:min-h-10" })}`}
+			onDone={() => toast.success("Your post shows the win.")}
+		>
+			Show the win on your post
+		</ShowResultButton>
+	)
+}
+
 /** A row of radio buttons; a tap on the chosen one clears it. */
 function ChoiceGroup({ label, options, wide = false, onPick }: {
 	label: string
 	options: Array<{ key: string; label: string; on: boolean }>
-	/** Wider buttons (Group A / Group B). */
+	/** Wider buttons (Graded / Open, Group A / Group B). */
 	wide?: boolean
 	onPick: (key: string) => void
 }) {
@@ -2312,21 +2339,10 @@ function RateBar({ tally, className, label }: { tally: Tally; className: string;
 	)
 }
 
-/** "4 of 5", or an en dash when nothing was raced. No round: the whole event. */
-function bestText(runs: PvpRun[], round?: number): string {
-	const best = bestTicketWins(runs, round)
-	return best === null ? "–" : `${best} of ${RUN_RACES}`
-}
-
 /** A LoH's best ticket by points, or an en dash before any race has all three placed. */
 function bestPointsText(runs: PvpRun[]): string {
-	const scored = runsOf(runs, {}).map((run) => tallyPoints([run])).filter((tally) => tally.scored > 0)
-	return scored.length ? formatPoints(Math.max(...scored.map((tally) => tally.points))) : "–"
-}
-
-/** "220 per ticket" over the tickets with points, or null before any. */
-function perTicketText(points: PointsTally): string | null {
-	return points.tickets ? `${formatPoints(Math.round(points.points / points.tickets))} per ticket` : null
+	const best = bestTicketPoints(runs)
+	return best === null ? "–" : formatPoints(best)
 }
 
 /**
@@ -2418,10 +2434,7 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 	const umas = tallies.filter((tally) => tally.raced > 0)
 	const final = findRun(runs, { stage: "final" })
 	// Each tally's style, from the runs it ran in (a tally is an uma and veteran, not a style).
-	const styles = new Map<string, MemberStyle>()
-	for (const run of dayRuns) {
-		for (const runner of run.runners) styles.set(`${runner.uma}:${runner.trained_uma ?? ""}`, runner.style)
-	}
+	const styles = runStyles(dayRuns)
 	const footnote = shape.rounds ? `Days 1 to ${shape.days}. The Finals race counts on its own.` : `All ${shape.days * shape.tickets} tickets.`
 	return (
 		<aside aria-label={shape.points ? "Your points" : "Your win rates"} className="card-panel min-w-0">
@@ -2513,22 +2526,24 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 											<span className="shrink-0">
 												{shape.points
 													? placed
-														? `${formatPoints(Math.round(placed.points / placed.placed))} a race`
+														? perRaceText(placed)
 														: "No places yet"
 													: `${tally.wins} of ${tally.raced} won`}
 											</span>
 										</div>
 										{placed && (
 											<div className="text-[11px] text-gray-400 sm:text-xs">
-												{`Average place ${(placed.total / placed.placed).toFixed(1)} · top 3 in ${placed.top3} of ${placed.placed}`}
+												{placesText(placed)}
 											</div>
 										)}
-										{/* From replays only: the game's reason, per race she lost (mock 04). */}
+										{/* From replays only: the game's reason, per race she lost (mock 04). Only
+										    the reasons with a confirmed label count (utils/pvpRuns.ts), so a
+										    runner whose codes are all unlabelled has no line. */}
 										{(reasons.get(key)?.length ?? 0) > 0 && (
 											<div className="text-[11px] text-gray-400 sm:text-xs">
 												Why she lost:{" "}
 												<span className="font-semibold text-gray-200">
-													{reasons.get(key)?.map(({ code, count }) => `${lossReasonLabel(code)} ${count}`).join(", ")}
+													{reasons.get(key)?.map(({ label, count }) => `${label} ${count}`).join(", ")}
 												</span>
 											</div>
 										)}
@@ -2571,7 +2586,7 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 								<div className="text-[11px] font-semibold text-gray-400">{shape.rounds ? `Day ${day}` : ticketRange(day, shape)}</div>
 								{shape.points ? (
 									<>
-										<div className={`font-display text-lg font-bold ${dayPoints.scored ? "text-gray-50" : "text-gray-400"}`}>{dayPoints.scored ? formatPoints(dayPoints.points) : "–"}</div>
+										<div className={`font-display text-lg font-bold ${dayPoints.scored ? "text-gray-50" : "text-gray-400"}`}>{pointsText(dayPoints)}</div>
 										<div className="text-[11px] text-gray-400">{dayPoints.scored ? "points" : tally.raced ? "No places yet" : "Not started"}</div>
 									</>
 								) : (

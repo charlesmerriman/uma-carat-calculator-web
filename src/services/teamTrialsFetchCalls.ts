@@ -27,6 +27,11 @@ export function teamTrialsSparksFetch(): Promise<Response> {
 	return fetch(`${API_URL}/team-trials/sparks`, { method: "GET" })
 }
 
+/** The game's affinity tables (utils/affinity.ts). Public, browser-cached for an hour like the rules. */
+export function teamTrialsAffinityFetch(): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/affinity`, { method: "GET" })
+}
+
 export function teamTrialsLineupsFetch(): Promise<Response> {
 	return fetch(`${API_URL}/team-trials/lineups`, { method: "GET", headers: jsonHeaders() })
 }
@@ -82,9 +87,9 @@ export function teamTrialsMatchesFetch(): Promise<Response> {
 	return fetch(`${API_URL}/team-trials/matches`, { method: "GET", headers: jsonHeaders() })
 }
 
-/** How often each veteran's skills fired across the stored matches (the race page's "4 of 6"). */
-export function teamTrialsMatchSkillsFetch(): Promise<Response> {
-	return fetch(`${API_URL}/team-trials/matches/skills`, { method: "GET", headers: jsonHeaders() })
+/** How often each veteran's skills fired across the stored matches (the race page's "4 of 6"), or only those of the weeks from `since` on. */
+export function teamTrialsMatchSkillsFetch(since: string | null): Promise<Response> {
+	return fetch(`${API_URL}/team-trials/matches/skills${since === null ? "" : `?since=${since}`}`, { method: "GET", headers: jsonHeaders() })
 }
 
 /** Store up to 50 matches. A new one counts into its week on the server; one seen before is updated. */

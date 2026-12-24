@@ -19,15 +19,17 @@
  * the answer carries the changed weeks, which go into the log's cache the
  * same way a week's own save does. How often each runner's skills fired is
  * its own small read (the list leaves the skill ids out), made only on a race
- * page.
+ * page and Train next, once for each start the player has picked.
  *
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { getAuthToken } from "./authToken"
 import { refusalText } from "./galleryFetchCalls"
 import { HttpError } from "./queryClient"
 import {
+	teamTrialsAffinityFetch,
 	teamTrialsLineupPut,
 	teamTrialsLineupsFetch,
 	teamTrialsMatchDelete,
@@ -43,6 +45,7 @@ import {
 	teamTrialsWeeksFetch,
 } from "./teamTrialsFetchCalls"
 import type {
+	AffinityTables,
 	TeamTrialsRules,
 	TrialsLineupKind,
 	TrialsLineupPayload,
@@ -57,6 +60,7 @@ import type {
 	TrialsWeekInput,
 	TrialsWeeksPayload,
 } from "../types/teamTrials"
+import { affinityBook, type AffinityBook } from "../utils/affinity"
 import { sparkBook, type SparkBook } from "../utils/typedSparks"
 import { withWeek } from "../utils/teamTrialsWeeks"
 import type { Spark } from "../utils/veteranGameData"
@@ -64,6 +68,7 @@ import type { Spark } from "../utils/veteranGameData"
 export const teamTrialsKeys = {
 	rules: ["teamTrials", "rules"] as const,
 	sparks: ["teamTrials", "sparks"] as const,
+	affinity: ["teamTrials", "affinity"] as const,
 	lineups: ["teamTrials", "lineups"] as const,
 	weeks: ["teamTrials", "weeks"] as const,
 	matches: ["teamTrials", "matches"] as const,
@@ -111,6 +116,24 @@ export function useTeamTrialsSparks(enabled: boolean) {
 }
 
 /**
+ * The game's affinity tables, indexed for the sum (utils/affinity.ts). About
+ * a thousand small groups, so they are fetched only once a plan has both
+ * parents, then kept like the rules.
+ */
+export function useTeamTrialsAffinity(enabled: boolean) {
+	return useQuery<AffinityBook>({
+		queryKey: teamTrialsKeys.affinity,
+		enabled,
+		staleTime: RULES_STALE_MS,
+		queryFn: async () => {
+			const response = await teamTrialsAffinityFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Affinity didn't load."))
+			return affinityBook((await response.json()) as AffinityTables)
+		},
+	})
+}
+
+/**
  * Both lineups as last saved. `staleTime: Infinity`: nothing but this page's
  * own saves changes them, and a refetch landing mid-edit must never replace
  * what the player is building.
@@ -149,7 +172,10 @@ export async function saveTeamTrialsPlan(plan: TrialsPlannedRunner): Promise<Tri
 	// WITHOUT the key as a page older than the field and keeps what that
 	// place held, which would bring back sparks this page has dropped.
 	const parents = plan.parents.map((parent) => ({ ...parent, sparks: parent.trained_uma == null ? (parent.sparks ?? []) : [] }))
-	const response = await teamTrialsPlanPut(key, { race, uma, style, target_score, cards, parents })
+	// The note only when the plan came with one: an API older than the field
+	// never sent it, and a PUT without it keeps whatever note is stored.
+	const note = plan.note !== undefined ? { note: plan.note } : {}
+	const response = await teamTrialsPlanPut(key, { race, uma, style, target_score, cards, parents, ...note })
 	if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your plan wasn't saved."))
 	return (await response.json()) as TrialsPlannedRunner
 }
@@ -220,13 +246,20 @@ export function useTeamTrialsMatches(enabled: boolean) {
 	})
 }
 
-/** How often each veteran's skills fired, by veteran and race. Read only while `enabled`. */
-export function useTeamTrialsMatchSkills(enabled: boolean) {
+/**
+ * How often each veteran's skills fired, by veteran and race, in the weeks from
+ * `since` on (null: every stored match). Read only while `enabled`.
+ *
+ * `since` is in the key, so another start is another read with nothing in it
+ * yet. Never keep the last answer up meanwhile (`placeholderData`): the page
+ * would show one set of matches' fire rates beside another's averages.
+ */
+export function useTeamTrialsMatchSkills(enabled: boolean, since: string | null) {
 	return useQuery({
-		queryKey: teamTrialsKeys.matchSkills,
+		queryKey: [...teamTrialsKeys.matchSkills, since],
 		enabled,
 		queryFn: async (): Promise<TrialsSkillTally> => {
-			const response = await teamTrialsMatchSkillsFetch()
+			const response = await teamTrialsMatchSkillsFetch(since)
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your skills didn't load."))
 			return (await response.json()) as TrialsSkillTally
 		},
@@ -246,7 +279,11 @@ export function useSaveTrialsMatches() {
 		mutationFn: async (matches: TrialsMatchPost[]): Promise<number[]> => {
 			const ordered = [...matches].sort((a, b) => a.played_at.localeCompare(b.played_at))
 			const added: number[] = []
+			// Every request reads the token live, and a long save is several of
+			// them: if someone else signs in part way, the rest isn't theirs.
+			const token = getAuthToken()
 			for (let at = 0; at < ordered.length; at += MATCHES_PER_SAVE) {
+				if (getAuthToken() !== token) throw new HttpError(401, "Your matches weren't saved.")
 				const response = await teamTrialsMatchesPost(ordered.slice(at, at + MATCHES_PER_SAVE))
 				if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your matches weren't saved."))
 				const saved = (await response.json()) as TrialsMatchesSaved
@@ -261,7 +298,7 @@ export function useSaveTrialsMatches() {
 		},
 		// Not awaited: a failed refetch's retry waits for the tab to be visible
 		// (TanStack's focusManager), so awaiting it would hold a hidden tab's
-		// folder watch (hooks/useTrialsFolderWatch.ts) until the player came back.
+		// folder watch (services/umadumpWatch/) until the player came back.
 		onSettled: () => {
 			void client.invalidateQueries({ queryKey: teamTrialsKeys.matches })
 		},

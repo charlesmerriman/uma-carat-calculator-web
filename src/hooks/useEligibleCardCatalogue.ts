@@ -5,12 +5,15 @@ import { isCardEligible, isCardSelectable } from "../utils/selectorTickets"
 import type { BannerUma, BannerSupport, Uma, SupportCard } from "../types"
 import type { PortraitLayers } from "../types/portraitLayers"
 import { outfitCharacter } from "../utils/characterNicknames"
+import { umaPageId } from "../utils/encyclopediaRoutes"
 
 /** One selectable card, flattened out of the banner catalogues. */
 export interface EligibleCard {
 	/** The card's own id — `Uma.id` or `SupportCard.id` depending on `pool`. */
 	value: number
 	label: string
+	/** The game's id, which keys its Encyclopedia page; null when it has none. */
+	pageId: number | null
 	/** Her character's id, whose nicknames the picker's search also reads (never shown). */
 	character: number | null
 	image: string
@@ -47,7 +50,7 @@ export interface EligibleCardCatalogueInput {
  * new SSR with no new uma) has its timeline and uma banner both named "(All)",
  * while the support banner beside them is a real gacha banner under the card's
  * name. Testing the timeline hid SSR Sasami Anshinzawa, whose only banner is
- * one of those, from every selector and step-up (2026-11-18, Daptrius).
+ * one of those, from every selector and step-up (2026-11-18, a tester).
  *
  * Exported for the tests — this rule is invisible from outside and is exactly
  * the kind of thing a rewrite drops on the floor.
@@ -116,7 +119,8 @@ export function buildEligibleCardCatalogue({
 		layersOf: (card: Card) => PortraitLayers | null = () => null,
 		frameOf: (card: Card) => FramedCardArt | null = () => null,
 		// An uma has her outfit's game id; a card carries its character.
-		characterOf: (card: Card) => number | null = () => null
+		characterOf: (card: Card) => number | null = () => null,
+		pageOf: (card: Card) => number | null = () => null
 	): void => {
 		for (const card of cards) {
 			if (seen.has(card.id)) continue
@@ -127,6 +131,7 @@ export function buildEligibleCardCatalogue({
 			if (!isCardEligible(card.first_jp_date, jpCutoffDate)) continue
 			seen.set(card.id, {
 				label: card.name,
+				pageId: pageOf(card),
 				character: characterOf(card),
 				image: card.image,
 				portrait: portraitOf(card),
@@ -140,12 +145,12 @@ export function buildEligibleCardCatalogue({
 	if (pool === "uma") {
 		for (const banner of umaBannerData) {
 			if (!isGachaBanner(banner.name)) continue
-			addEligibleCards(banner.umas, (uma) => uma.portrait ?? uma.image, (uma) => uma.portrait_layers ?? null, undefined, (uma) => outfitCharacter(uma.game_id))
+			addEligibleCards(banner.umas, (uma) => uma.portrait ?? uma.image, (uma) => uma.portrait_layers ?? null, undefined, (uma) => outfitCharacter(uma.game_id), umaPageId)
 		}
 	} else {
 		for (const banner of supportBannerData) {
 			if (!isGachaBanner(banner.name)) continue
-			addEligibleCards(banner.support_cards, () => null, () => null, cardFrameArt, (card) => card.character_id ?? null)
+			addEligibleCards(banner.support_cards, () => null, () => null, cardFrameArt, (card) => card.character_id ?? null, (card) => card.game_id ?? null)
 		}
 	}
 

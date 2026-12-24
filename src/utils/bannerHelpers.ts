@@ -6,6 +6,7 @@ import {
 	stepLabel,
 	stepsAffordable,
 } from "./stepUpLadder"
+import { rowFreePullsLeft } from "./rowOptions"
 import { spendSelectorTickets } from "./selectorTickets"
 import type {
 	SelectableFeaturedCard,
@@ -81,7 +82,8 @@ export interface PullStrategyInput {
 	 * inclusive). Caps the discounted-pull count, since the discount is a
 	 * once-per-day feature. Deliberately the FULL window length rather than the
 	 * days remaining, so the cap can't shrink under a user while the banner is
-	 * live — see the derivation in useBannerResources.
+	 * live — see the derivation in useBannerResources. The row's own limit
+	 * (its daily_pulls_to_use) is already taken off here.
 	 */
 	discountDays: number
 	/** Whether the once-per-day 50-paid-carat discounted pull is enabled. */
@@ -191,8 +193,9 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 		: Math.min(heldTickets, usableTickets)
 
 	// ── maxPossiblePulls (greedy; ignores plannedPulls) ──────────────────────
-	// NOTE: `discountDays` is the banner's full window length, so this figure is
-	// stable for the life of the banner rather than decaying day by day.
+	// NOTE: `discountDays` is the banner's full window length (or the row's own
+	// limit), so this figure is stable for the life of the banner rather than
+	// decaying day by day.
 	// Discounted pulls are strictly the cheapest use of paid carats, so use as
 	// many as the day cap and paid balance allow, then feed the leftover paid
 	// carats into the full-price pool.
@@ -347,7 +350,7 @@ export function bannerTargetFields(
 }
 
 /**
- * What a planner dropdown finds a banner by, beside its own name (Daptrius,
+ * What a planner dropdown finds a banner by, beside its own name (team
  * board "Design Parity with the Encyclopedia", part 4): every uma or card on
  * it, the SR and R rate-ups included, by name and by game ID. A banner's name
  * is written by hand and names only some of what it carries, so "maruzensky"
@@ -905,6 +908,10 @@ export function plannedSteps(
 /**
  * Returns the free pull count for a planned banner, or empty string if no banner is set.
  *
+ * What the row still HAS: the banner's own number, or the player's "Free pulls
+ * left" when that is smaller. The engine and the figures the rows show both
+ * read it here, so the price and the box can't disagree.
+ *
  * TYPESCRIPT CONCEPT: Union Return Types
  *
  * This function returns `number | string` because it serves double duty:
@@ -920,7 +927,7 @@ export function getFreePulls(
 	switch (target.type) {
 		case "Uma":
 		case "Support":
-			return target.banner.free_pulls
+			return Math.min(target.banner.free_pulls, rowFreePullsLeft(plannedBanner) ?? Infinity)
 		// A step-up grants none: every one of its pulls is bought with paid
 		// carats up the cost ladder, so 0 is the real answer, not "unknown".
 		case "StepUp":

@@ -3,10 +3,9 @@
  * pinned panel's section menu. A plain module (no components) so both can
  * import it. Every tab is open to every reader since 2026-12-02 (Pull plans
  * was guide editors only, the Raptive gate); a free reader's lists are cut by
- * the server (kit/limited.ts). The one exception is Team Trials, which shows
- * to whoever may open the Team Trials planner (early access first,
- * notes/team-trials-plan.md): a tab about a page the reader can't open would
- * only puzzle them.
+ * the server (kit/limited.ts). Team Trials follows its planner's gate
+ * (pvpTabs.ts `useTeamTrialsOpen`, everyone since the planner opened): a tab
+ * about a page the reader can't open would only puzzle them.
  */
 
 import { useMemo, useState } from "react"
@@ -15,7 +14,7 @@ import { useCalculatorData } from "../../services/CalculatorContext"
 import type { RankingsSection } from "../../services/rankingsPinStore"
 import { defaultPvpEvent, findEvent, raceEventsInOrder } from "../../utils/pvpGuide"
 import { parsePvpEvent, shortEventName } from "../../utils/pvpEvent"
-import { useTeamTrialsOpen } from "../pvp/pvpSwitchParts"
+import { useTeamTrialsOpen } from "../pvp/pvpTabs"
 
 export interface SectionEntry {
 	id: RankingsSection

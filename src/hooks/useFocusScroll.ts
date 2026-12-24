@@ -34,8 +34,8 @@ export const FOCUS_SCROLL_MARGIN = "scroll-mt-6"
  * `scrollIntoView` cannot scroll past the bottom of a scroller. An item with
  * nothing below it therefore lands wherever the last scroll position leaves it
  * — mid-screen, or lower — no matter what `block` says. A windowed list can
- * answer that by revealing more rows below the target (see
- * `FOCUS_TRAILING_ROWS` in Timeline.tsx); at the true end of the list, or on a
+ * answer that by revealing more rows below the target (Timeline.tsx, "EXTRA
+ * ROWS BELOW A DEEP LINK'S TARGET"); at the true end of the list, or on a
  * page that renders everything at once, this is what answers it instead.
  *
  * Rendered ONLY when the list actually runs out beneath the target, which is

@@ -2,6 +2,9 @@
  * The PvP tab (route: /app/pvp): one Champions Meeting or League of Heroes
  * event at a time.
  *
+ * Over it, for a reader who can open Team Trials, the place's header with the
+ * two pages as tabs (PvpTabs.tsx, mounted by AppShell).
+ *
  * Top to bottom: the control band (past toggle, Previous / event / Next), a
  * compact event header (name, dates, countdown, course pills, key dates), then
  * the views of the event:
@@ -111,11 +114,11 @@ import {
 } from "../../utils/pvpGuide"
 import { PvpGuideView } from "./PvpGuideView"
 import { PvpEarlyAccess } from "./PvpEarlyAccess"
-import { PvpSwitchBar } from "./PvpSwitch"
-import { guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
+import { PVP_BAND, PVP_BAND_ROW, PVP_TABS_SLOT, setPvpTabsSlot, useTeamTrialsOpen } from "./pvpTabs"
+import { earlyAccessText, guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
 import { SupportTile, UmaTile } from "./PvpTiles"
 import { TeamBuilder } from "./TeamBuilder"
-import { RunsView } from "./RunsView"
+import { loadRunsView } from "./loadRunsView"
 import { loadGalleryView } from "./gallery/loadGallery"
 import { loadGuideEditor } from "./editor/loadGuideEditor"
 import { loadCommunityGuides } from "./community/loadCommunityGuides"
@@ -123,8 +126,9 @@ import { loadCommunityWriter } from "./editor/loadCommunityWriter"
 import { useGuideFeed } from "../../services/galleryQueries"
 import { galleryShareUrl } from "../../services/galleryFetchCalls"
 import { COMMUNITY_GUIDES, GUIDES_PARAM, GUIDE_PARAM } from "../../utils/galleryPost"
+import { groupByScenario } from "../../utils/eventScenarios"
 import type { GuideSort } from "../../types/gallery"
-import type { BannerSupport, BannerUma, RaceEvent } from "../../types"
+import type { BannerSupport, BannerUma, RaceEvent, Scenario } from "../../types"
 import type { PvpGuide, PvpStyleTab } from "../../types/pvpGuide"
 import type { UseDeckRequest } from "../../utils/pvpTeams"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
@@ -183,6 +187,8 @@ function parseView(value: string | null, reader: Reader): PvpView {
 const GuideEditor = lazy(loadGuideEditor)
 // The gallery is a chunk of its own too (gallery/loadGallery.ts).
 const GalleryView = lazy(() => loadGalleryView().then((module) => ({ default: module.GalleryView })))
+// And the runs (loadRunsView.ts).
+const RunsView = lazy(() => loadRunsView().then((module) => ({ default: module.RunsView })))
 // And community guides (community/loadCommunityGuides.ts).
 const CommunityGuides = lazy(() => loadCommunityGuides().then((module) => ({ default: module.CommunityGuides })))
 // And the writer of one's own (editor/loadCommunityWriter.ts), with the editor's pieces.
@@ -234,6 +240,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	const {
 		championsMeetingData,
 		leagueOfHeroesData,
+		scenarioData,
 		umaBannerData,
 		supportBannerData,
 		calculationConstants,
@@ -432,13 +439,12 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 
 	return (
 		<div ref={rootRef} className="w-full pb-8">
-			<PvpSwitchBar />
 			<ControlBand
 				ref={bandRef}
 				events={choices}
+				scenarios={scenarioData}
 				event={event}
 				index={index}
-				now={now}
 				showPast={showPast}
 				hasPast={hasPast}
 				onTogglePast={() => setShowPastChoice(!showPast)}
@@ -475,7 +481,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 						/>
 
 						{/* Pinned under the event band (from md) or the navbar (phone) while the page scrolls, so the views stay one tap away
-						    (Daptrius, 2026-10-22). Opaque, or the page shows through. */}
+						    (the team, 2026-10-22). Opaque, or the page shows through. */}
 						<div ref={tabsRef} className="sticky top-(--pvp-tabs-top,0px) z-20 bg-gray-900">
 							<ViewTabs view={view} reader={reader} league={event.event_type !== "champions_meeting"} onChange={(next) => setParam(VIEW_PARAM, next === "recommendations" ? null : next)} />
 						</div>
@@ -527,7 +533,11 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 									    the event's new cards show under the switch. `locked` from
 									    the API covers a payload older than the setting. */}
 									{(guideLocked || guideState.status === "locked") && (
-										<PvpEarlyAccess pending={false} freeEvent={locked ? nearestFreeGuideEvent(events, now) : null} />
+										<PvpEarlyAccess
+											pending={false}
+											freeEvent={locked ? nearestFreeGuideEvent(events, now) : null}
+											text={earlyAccessText(event)}
+										/>
 									)}
 									{guideState.status === "loading" && (
 										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
@@ -568,7 +578,17 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 							)}
 							{view === "team" && <TeamBuilder event={event} />}
 							{view === "runs" && (
-								<RunsView event={event} onOpenMyTeam={() => setParam(VIEW_PARAM, "team")} />
+								<Suspense
+									fallback={
+										// RunsView's own line while its runs load, so the two read as one wait.
+										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
+											<Loader2 className="h-4 w-4 animate-spin" />
+											Loading your runs…
+										</div>
+									}
+								>
+									<RunsView event={event} onOpenMyTeam={() => setParam(VIEW_PARAM, "team")} />
+								</Suspense>
 							)}
 							{view === "gallery" && (
 								<Suspense
@@ -606,6 +626,13 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 function prefetchGallery() {
 	void loadGalleryView().catch(() => {})
 }
+
+function prefetchRuns() {
+	void loadRunsView().catch(() => {})
+}
+
+/** What a tab fetches on the way to a click on it. */
+const PREFETCH: Partial<Record<PvpView, () => void>> = { gallery: prefetchGallery, runs: prefetchRuns }
 
 function prefetchCommunityGuides() {
 	void loadCommunityGuides().catch(() => {})
@@ -677,11 +704,11 @@ function ViewTabs({ view, reader, league, onChange }: { view: PvpView; reader: R
 						role="tab"
 						aria-selected={active}
 						onClick={() => onChange(entry.id)}
-						// Start the gallery's chunk on the way to a click, so the
+						// Start the chunk of the gallery or the runs on the way to a click, so the
 						// tab rarely shows its loading line. A failed start just
 						// means the lazy() fetches it on render instead.
-						onPointerEnter={entry.id === "gallery" ? prefetchGallery : undefined}
-						onFocus={entry.id === "gallery" ? prefetchGallery : undefined}
+						onPointerEnter={PREFETCH[entry.id]}
+						onFocus={PREFETCH[entry.id]}
 						className={`-mb-px flex min-w-0 items-center justify-center gap-1.5 border-b-2 px-2 py-2 text-sm font-semibold transition sm:px-3 ${
 							active
 								? "border-brand text-brand"
@@ -712,7 +739,7 @@ function ViewTabs({ view, reader, league, onChange }: { view: PvpView; reader: R
 /**
  * "Champions Meeting 20 Sagittarius Cup (2026/10/10)". No mark for "has a
  * guide" any more: the star sat in front of CM and LoH alike and read as the
- * event's kind (Daptrius, board "PvP by Scenario", 2026-12-08).
+ * event's kind (team board "PvP by Scenario", 2026-12-08).
  */
 function optionLabel(event: RaceEvent): string {
 	return `${event.name} (${formatDate(event.start_date)})`
@@ -721,16 +748,28 @@ function optionLabel(event: RaceEvent): string {
 /**
  * Previous, the event, Next, and the past-events toggle. From `md` up it is
  * pinned to the top of the scroller (desktop shell) or under the navbar while
- * the page scrolls, opaque so the page doesn't show through (Daptrius asked,
+ * the page scrolls, opaque so the page doesn't show through (the team asked,
  * the owner chose desktop only, 2026-11-25). On a phone it scrolls away
  * (hooks/usePvpStickyOffsets.ts).
+ *
+ * TWO LAYOUTS. A reader who can open Team Trials has the place's header over
+ * the band, and while the band is pinned and the header gone the page tabs
+ * show at its right end (owner, 2026-12-22; pvpTabs.ts). Their room is kept
+ * free at rest too, so from `md` this layout is tighter: under `lg` the toggle
+ * says "Past" (tinted while past events are listed), and under `xl` Previous
+ * and Next are arrows. The picker needs 23.5rem there to show the longest
+ * event's name and date, so where the row is short (the admin "+" at 768px)
+ * the arrows give way first. On a phone it is one row. Every control keeps its
+ * full words as its name. Anyone else gets no header and no tabs, and the
+ * band as it was before them.
  */
-function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
+function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
 	ref: Ref<HTMLDivElement>
 	events: RaceEvent[]
+	/** For the picker's headings (utils/eventScenarios.ts). */
+	scenarios: Scenario[]
 	event: RaceEvent | null
 	index: number
-	now: Date
 	showPast: boolean
 	hasPast: boolean
 	onTogglePast: () => void
@@ -738,8 +777,10 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 	/** Admin view: add a CM after the last one. Absent for everyone else. */
 	onAdd?: () => void
 }) {
-	const upcoming = events.filter((candidate) => !hasEnded(candidate, now))
-	const past = events.filter((candidate) => hasEnded(candidate, now))
+	const withTabs = useTeamTrialsOpen()
+	// A step button in the tighter layout: a square arrow under `xl`.
+	const step = withTabs ? "max-xl:w-10.5 max-xl:min-w-[1.875rem] max-xl:shrink-[99] max-xl:px-0" : "md:max-lg:min-w-0"
+	const stepWord = withTabs ? "max-xl:sr-only" : "md:max-lg:sr-only"
 	const option = (candidate: RaceEvent) => {
 		const value = formatPvpEvent(refForRaceEvent(candidate))
 		return (
@@ -751,62 +792,79 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 	return (
 		// data-popup-top-bar: hover cards keep below this band while it is pinned,
 		// and it joins the navbar to the stuck course map under it (hoverPopup.tsx).
-		<div ref={ref} data-popup-top-bar="" className="border-y border-gray-700/60 bg-gray-950/40 md:sticky md:top-(--pvp-band-top,0px) md:z-30 md:bg-gray-950 md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
+		<div ref={ref} data-popup-top-bar="" className={`md:top-(--pvp-band-top,0px) ${withTabs ? PVP_BAND : "border-y border-gray-700/60 bg-gray-950/40 md:sticky md:z-30 md:bg-gray-950 md:shadow-[0_8px_24px_rgba(0,0,0,0.22)]"}`}>
 			{/* From `md:`, three columns: the past toggle at the far left, under the
 			    site's logo, and Previous / the event / Next centred, the right column
 			    empty to balance them. The toggle sat right beside Previous for a
 			    while, and a reader stepping back through events kept clicking it
-			    instead (Daptrius, 2026-11-04). Stacked on a phone, toggle first.
+			    instead (a tester, 2026-11-04). Stacked on a phone, toggle first.
 			    The picker is 24rem, wide enough for the longest event's name and
 			    date. On a tablet (md to lg) that leaves no room for the buttons'
 			    words, so Previous and Next show their arrows alone and the toggle
-			    says "Show past"; each keeps its full words as its name.
-			    The PvP switch (Events, Team Trials) is NOT in this bar: it has
-			    one of its own above (PvpSwitchBar), because this one has no
-			    room to spare. */}
-			<div className="mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2">
+			    says "Show past"; each keeps its full words as its name. With the
+			    page tabs (above) the right column is theirs, and the row is
+			    PVP_BAND_ROW. */}
+			<div className={withTabs ? PVP_BAND_ROW : "mx-auto flex w-full max-w-[96rem] flex-col items-stretch gap-2 px-3 py-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-2"}>
 				{hasPast && (
 					<button
 						type="button"
 						aria-label={showPast ? "Hide past events" : "Show past events"}
-						className={`${controlButtonClass} w-full md:col-start-1 md:w-auto md:justify-self-start`}
+						className={`${controlButtonClass} md:col-start-1 md:justify-self-start ${
+							withTabs
+								? `shrink-0 max-lg:px-2 ${showPast ? "max-lg:border-brand/55 max-lg:bg-brand/16" : ""}`
+								: "w-full md:w-auto"
+						}`}
 						onClick={onTogglePast}
 					>
-						<History className="h-4 w-4 text-brand" />
-						<span>
+						<History className={`h-4 w-4 text-brand ${withTabs ? "max-lg:hidden" : ""}`} />
+						{withTabs && <span className="lg:hidden">Past</span>}
+						<span className={withTabs ? "max-lg:hidden" : undefined}>
 							{showPast ? "Hide past" : "Show past"}
 							<span className="md:max-lg:hidden"> events</span>
 						</span>
 					</button>
 				)}
-				<div className="flex items-center justify-center gap-2 md:col-start-2">
+				<div className={`flex items-center justify-center gap-2 md:col-start-2 ${withTabs ? "min-w-0 max-md:flex-1 md:max-lg:gap-1" : ""}`}>
 					<button
 						type="button"
-						className={`${paginationButtonClass} md:max-lg:min-w-0`}
+						className={`${paginationButtonClass} ${step}`}
 						disabled={index <= 0}
 						onClick={() => onSelect(events[index - 1])}
 					>
 						<ChevronLeft className="h-4 w-4" />
-						<span className="md:max-lg:sr-only">Previous</span>
+						<span className={stepWord}>Previous</span>
 					</button>
 					<select
 						aria-label="Event"
-						className={`${categorySelectClass} min-w-0 max-w-[24rem] flex-1 md:w-[24rem] md:flex-none`}
+						className={`${categorySelectClass} flex-1 md:w-[24rem] ${
+							withTabs ? "min-w-0 max-lg:px-2 md:flex-initial" : "min-w-0 max-w-[24rem] md:flex-none"
+						}`}
 						value={event ? formatPvpEvent(refForRaceEvent(event)) : ""}
 						onChange={(change) =>
 							onSelect(events.find((candidate) => formatPvpEvent(refForRaceEvent(candidate)) === change.target.value))
 						}
 					>
-						{upcoming.length > 0 && <optgroup label="Upcoming">{upcoming.map(option)}</optgroup>}
-						{past.length > 0 && <optgroup label="Past">{past.map(option)}</optgroup>}
+						{/* One list, oldest first, the order Previous and Next step through.
+						    Past events were a group of their own at the end (a tester,
+						    2026-12-22). The headings are the scenario running when each
+						    event starts, and never change that order. */}
+						{groupByScenario(events, scenarios).map(({ scenario, events: held }) =>
+							scenario ? (
+								<optgroup key={scenario.id} label={scenario.name}>
+									{held.map(option)}
+								</optgroup>
+							) : (
+								held.map(option)
+							)
+						)}
 					</select>
 					<button
 						type="button"
-						className={`${paginationButtonClass} md:max-lg:min-w-0`}
+						className={`${paginationButtonClass} ${step}`}
 						disabled={index < 0 || index >= events.length - 1}
 						onClick={() => onSelect(events[index + 1])}
 					>
-						<span className="md:max-lg:sr-only">Next</span>
+						<span className={stepWord}>Next</span>
 						<ChevronRight className="h-4 w-4" />
 					</button>
 					{onAdd && (
@@ -815,13 +873,14 @@ function ControlBand({ ref, events, event, index, now, showPast, hasPast, onTogg
 							data-admin-chrome=""
 							aria-label="Add a Champions Meeting"
 							title="Add a Champions Meeting (the League of Heroes add is under Add in the admin bar)"
-							className={`${paginationButtonClass} border-admin/60 text-admin`}
+							className={`${paginationButtonClass} ${withTabs ? step : ""} border-admin/60 text-admin`}
 							onClick={onAdd}
 						>
 							<Plus className="h-4 w-4" />
 						</button>
 					)}
 				</div>
+				{withTabs && <div ref={setPvpTabsSlot} data-screen-tabs-slot="" className={PVP_TABS_SLOT} />}
 			</div>
 		</div>
 	)
@@ -874,7 +933,8 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 						<h1 id="pvp-event-name" className="pvp-hero__name">{title}</h1>
 						{scenario && (
 							<p className="pvp-hero__scenario">
-								<small>Scenario</small>
+								{/* The logo and the name say it on screen; a screen reader still gets the word. */}
+								<span className="sr-only">Scenario: </span>
 								{scenario.image && <img src={scenario.image} alt="" loading="lazy" decoding="async" />}
 								<span className="min-w-0">{scenario.name}</span>
 							</p>

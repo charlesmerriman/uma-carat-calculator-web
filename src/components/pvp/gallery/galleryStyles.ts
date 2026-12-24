@@ -41,3 +41,10 @@ export const SMALL_BUTTON =
 /** A text input or textarea. */
 export const FIELD =
 	"rounded border border-gray-600 bg-gray-900 p-2 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+
+/** A choice in a filter's dialog: the applied one wears the brand border, the way OshiPicker marks the uma already in a slot. */
+export function choiceClass(current: boolean): string {
+	return `min-w-0 rounded-lg border transition ${
+		current ? "border-brand bg-brand/10" : "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
+	}`
+}

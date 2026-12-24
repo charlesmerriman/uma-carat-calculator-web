@@ -2,7 +2,7 @@
  * The course map's track view, as this device prefers it: the real shape or
  * the schematic (components/course/CourseSection.tsx; notes/course-map-plan.md,
  * "The toggle"), and the surface coloured by race phase or by corners and
- * straights (Daptrius, 2026-11-06). Per-device conveniences.
+ * straights (the team, 2026-11-06). Per-device conveniences.
  *
  * External stores (useSyncExternalStore) like themeStore.ts, because /app is
  * prerendered and a render that reads localStorage throws in Node. The server
@@ -13,6 +13,9 @@ import { useSyncExternalStore } from "react"
 
 export type CourseShapeChoice = "real" | "schematic"
 export type TrackColours = "phase" | "course"
+
+/** The strip's row names: Phase colours the track like the Phase row, Course like the Course row. */
+export const TRACK_COLOUR_OPTIONS: { value: TrackColours; label: string }[] = [{ value: "phase", label: "Phase" }, { value: "course", label: "Course" }]
 
 /** One remembered choice: `fallback` unless storage holds `other`. */
 function choiceStore<T extends string>(key: string, fallback: T, other: T) {

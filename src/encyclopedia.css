@@ -11,9 +11,9 @@
 
    THE SCREEN HEADER (.enc-head--mast, .enc-tabs, .enc-pin) IS EVERY SCREEN'S:
    the shared ScreenHeader (components/ScreenHeader.tsx) draws it for the
-   Calculator, the Timeline, the Encyclopedia's lists and Rankings (owner,
-   2026-11-25). A change to it shows on all four, in both its shapes (one bar
-   below 64rem, the masthead from there): look at all four, at both widths.
+   Calculator, the Timeline, PvP, the Encyclopedia's lists and Rankings (owner,
+   2026-11-25). A change to it shows on all five, in both its shapes (one bar
+   below 64rem, the masthead from there): look at all five, at both widths.
    THE RANKINGS PAGE ALSO WEARS the hero (Hero, .enc-hero), the flagged
    heading (.enc-section__title) and the silk (notes/rankings-polish-plan.md),
    with its own sizes in rankings.css. A change to those shows on both pages.
@@ -56,7 +56,7 @@
 	     left, the pages at the right on the rule, one line each. It scrolls
 	     away, and the compact bar (.enc-pin) pins in its place: the same tabs
 	     a size down, right-aligned in the same column, so they shrink toward
-	     the same right edge instead of spreading out (Daptrius, 2026-12-08).
+	     the same right edge instead of spreading out (the team, 2026-12-08).
 
 	   ONE TAB (.enc-tab) IN ALL THREE ROWS: an icon, a name, a chip for a badge
 	   where the row has room. Every tab is at full strength (nothing is dimmed
@@ -66,7 +66,11 @@
 
 	   `position: sticky` ON THE HEADER IS ALSO A SIGNAL: ScreenHeader reads it
 	   to know the header is the bar (and so never mounts the compact copy over
-	   it). Keep it on the bar's shape and off the masthead's. */
+	   it). Keep it on the bar's shape and off the masthead's.
+
+	   ON PvP THE PAGE'S OWN BAND IS THE PINNED BAR (ScreenHeader's `pinTabsIn`):
+	   .enc-head--away keeps the header from sticking, and .enc-pin is drawn in
+	   the band, from 48rem. */
 
 	.enc-tabs {
 		display: flex;
@@ -145,6 +149,13 @@
 			border-bottom: 1px solid var(--color-edge);
 			/* Opaque, edge to edge, or the page shows through and beside it. */
 			background: var(--color-gray-900);
+		}
+		/* The page pins its own band: the row scrolls away. `relative`, not
+		   `static`: the clipped title inside is placed against it. */
+		.enc-head--away {
+			position: relative;
+			top: 0;
+			z-index: auto;
 		}
 		.enc-head__in {
 			height: 100%;
@@ -240,20 +251,35 @@
 		   it pins. The masthead's full-size tabs can't go in as they are: a 48px
 		   tab squeezed into this 34px bar looks crushed (owner, 2026-12-11). */
 		.enc-pinbox {
-			box-shadow: 0 10px 24px -12px rgb(0 0 0 / 45%);
+			box-shadow: var(--screen-pin-shadow);
 		}
+	}
+	/* Its row of tabs, from 48rem and not 64: PvP's band wears it on a tablet too.
+	   The other screens draw it only over their masthead, so from 64rem. */
+	@media (width >= 48rem) {
 		.enc-pin {
 			display: flex;
-			height: var(--screen-tabs-h);
+			height: var(--screen-pin-h);
 			align-items: flex-end;
 			justify-content: flex-end;
 			gap: 0.25rem;
 			border-bottom: 1px solid var(--color-edge);
 		}
 		.enc-pin .enc-tab {
-			height: calc(var(--screen-tabs-h) - 0.25rem);
+			flex: 0 0 auto;
+			gap: 0.5rem;
+			height: calc(var(--screen-pin-h) - 0.25rem);
 			padding: 0 0.75rem;
+			border-radius: 0.75rem 0.75rem 0 0;
 			font-size: 0.8125rem;
+		}
+		.enc-pin .enc-tab b svg {
+			width: 1.0625rem;
+			height: 1.0625rem;
+		}
+		.enc-pin .enc-tab[aria-current="page"],
+		.enc-pin .enc-tab[aria-selected="true"] {
+			background: var(--card-fill);
 		}
 		.enc-pin .enc-tab[aria-current="page"]::after,
 		.enc-pin .enc-tab[aria-selected="true"]::after {
@@ -262,9 +288,10 @@
 		}
 	}
 
-	/* ---- The filter bar ----------------------------------------------------
-	   One card: the search box, then each filter as a small caps label and its
-	   chips, so nobody has to guess what a row of chips filters. */
+	/* ---- The filters -------------------------------------------------------
+	   A bar (search, Filters, the count) and a card of filters under it, each a
+	   small caps label and its chips, so nobody has to guess what a row of
+	   chips filters. */
 
 	.enc-toolbar {
 		display: flex;
@@ -275,13 +302,6 @@
 		background: var(--card-fill);
 		box-shadow: var(--card-shadow);
 	}
-	.enc-toolbar__top {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem 1rem;
-	}
 	.enc-toolbar__end {
 		display: flex;
 		align-items: center;
@@ -289,9 +309,9 @@
 		margin-left: auto;
 	}
 
-	/* ---- The pinned finder (Toolbar's `pinned`, the three lists) -----------
-	   The search box, the count and a Filters button, pinned under the
-	   screen's bar (ScreenHeader) while a list scrolls (Daptrius, board
+	/* ---- The pinned finder ------------------------------------------------
+	   The search box, a Filters button and the count, pinned under the
+	   screen's bar (ScreenHeader) while a list scrolls (team board
 	   "Encyclopedia sticky nav", 2026-11-25). Its top is the screen bar's
 	   own offset plus the bar: the navbar's measured height and the phone's
 	   wordmark row where the document scrolls, the scroller's top in the
@@ -321,8 +341,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem 1rem;
+		gap: 0.5rem 0.75rem;
 		min-height: var(--enc-finder-h);
 		padding: 0.5rem 1.125rem;
 		border-radius: 0 0 1.125rem 1.125rem;
@@ -333,34 +352,38 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
-		padding: 0.375rem 0.75rem;
-		border: 1px solid var(--color-gray-600);
+		padding: 0.4375rem 0.875rem;
+		border: 1px solid var(--color-brand);
 		border-radius: 0.5rem;
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: var(--color-gray-200);
-		transition: border-color 0.15s, color 0.15s;
+		background: color-mix(in srgb, var(--color-brand) 12%, transparent);
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: var(--color-gray-100);
+		transition: background-color 0.15s;
 	}
 	.enc-finder__toggle:hover {
-		border-color: var(--color-gray-500);
-		color: var(--color-gray-100);
-	}
-	.enc-finder__toggle[aria-expanded="true"] {
-		border-color: var(--color-brand);
+		background: color-mix(in srgb, var(--color-brand) 22%, transparent);
 	}
 	.enc-finder__toggle svg {
-		width: 0.95rem;
-		height: 0.95rem;
+		width: 1rem;
+		height: 1rem;
+		color: var(--color-brand);
 	}
 	.enc-finder__toggle[aria-expanded="true"] .enc-finder__chevron {
 		transform: rotate(180deg);
 	}
-	/* Something is narrowing the list: a dot in the brand's colour on the button. */
+	/* How many filters are on. */
 	.enc-finder__on {
-		width: 0.45rem;
-		height: 0.45rem;
+		min-width: 1.25rem;
+		padding-inline: 0.3125rem;
+		border: 1px solid var(--color-brand);
 		border-radius: 999px;
-		background: var(--color-brand);
+		background: var(--color-gray-900);
+		font-size: 0.75rem;
+		line-height: 1.125rem;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-gray-100);
 	}
 	/* The filters dropped down from the pinned bar, over the list. */
 	.enc-finder__drop {
@@ -437,12 +460,14 @@
 		color: var(--color-gray-200);
 		white-space: nowrap;
 	}
-	/* One filter per row at every width (Daptrius, 2026-11-13): side by side,
-	   a sub-filter appearing (Debuff's kinds) shoved "Where" sideways.
-	   The rows share one grid, so every row's chips start at the same left
-	   edge whatever its label's length (Daptrius, 2026-11-17: "left aligned
-	   rather than shifting back and forth"). Each row is a subgrid of it. On a
-	   phone the grid has one column and the label sits above its chips. */
+	/* The rows share one grid, so every row's chips start at the same left
+	   edge whatever its label's length (the team, 2026-11-17: aligned on the
+	   left, never shifting about). Each row is a subgrid of it. On a
+	   phone the grid has one column and the label sits above its chips.
+	   A computer has room for two filters a row, each half with an edge of its
+	   own; a filter whose chips outgrow a half, or that appears under another
+	   (Debuff's kinds), is `--wide`, so nothing is ever shoved sideways
+	   (the team, 2026-11-13, when they were side by side with no columns). */
 	.enc-filters {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -451,6 +476,12 @@
 	@media (min-width: 480px) {
 		.enc-filters {
 			grid-template-columns: max-content minmax(0, 1fr);
+		}
+	}
+	@media (min-width: 64rem) {
+		.enc-filters {
+			grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+			column-gap: 0.75rem;
 		}
 	}
 	.enc-filter {
@@ -476,20 +507,45 @@
 			padding-top: 0;
 		}
 	}
-	/* "Set once for every list": a dashed rule between the shared settings
-	   (Where, Collection) and the list's own filters. */
-	.enc-filters__divider {
-		display: flex;
-		grid-column: 1 / -1;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.6875rem;
-		color: var(--color-gray-500);
+	@media (min-width: 64rem) {
+		.enc-filter:not(.enc-filter--wide) {
+			grid-column: span 2;
+		}
+		.enc-filter--wide > .enc-filter__chips {
+			grid-column: 2 / -1;
+		}
 	}
-	.enc-filters__divider::after {
-		content: "";
-		flex: 1;
-		border-top: 1px dashed var(--color-edge);
+	/* Sort starts a row, at the left, on every list: placed by its turn it
+	   landed left or right by how many filters came before it. */
+	@media (min-width: 64rem) {
+		.enc-filter.enc-filter--sort {
+			grid-column: 1 / span 2;
+		}
+	}
+	/* ---- The settings every list shares, under the screen's header ---------
+	   Where and Collection (SharedFilters.tsx), in the page's column. Stacked
+	   on a phone, the label beside its chips; side by side with the room. */
+	.enc-shared {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: 0.375rem 0.75rem;
+		/* AppShell's scroller is a flex column. */
+		flex-shrink: 0;
+		margin-top: 0.75rem;
+	}
+	.enc-shared .enc-filter__label {
+		padding-top: 0.375rem;
+	}
+	@media (min-width: 48rem) {
+		.enc-shared {
+			grid-template-columns: repeat(4, max-content);
+		}
+		.enc-shared > .enc-filter {
+			grid-column: span 2;
+		}
+		.enc-shared > .enc-filter + .enc-filter {
+			margin-left: 1.25rem;
+		}
 	}
 	/* A word and its narrow-screen form ("Medium" / "Med."), one shown at a time. */
 	.enc-word--short {
@@ -513,10 +569,11 @@
 	}
 	/* A filter's chips wrap onto a second line at every width. Until
 	   2026-11-13 a phone scrolled them sideways, which hid choices off the
-	   edge (Daptrius: "this should be minimized as much as possible"). */
+	   edge (the team wanted as little of that as possible). */
 	.enc-filter__chips {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 0.25rem;
 	}
 	.enc-filter__chips > * {
@@ -566,35 +623,26 @@
 		background: linear-gradient(135deg, #f3f5f9 0%, #a9b3c4 100%);
 	}
 
-	/* A card type's chip is its icon (utils/cardTypeIcons.ts): grey and
-	   faded until picked, then in its own colour with the brand's ring. */
+	/* A card type's chip is its icon (utils/cardTypeIcons.ts), an uma's growth
+	   the game's stat icon, always in their own colours: greyed out until
+	   picked, they read as switched off. A picked one gets the brand's ring. */
 	.enc-chip--icon {
-		padding: 0.125rem;
+		padding: 0.1875rem;
 		border-color: transparent;
 		border-radius: 0.5rem;
 	}
 	.enc-chip--icon img {
 		width: 1.75rem;
 		height: 1.75rem;
-		filter: grayscale(1) brightness(0.85);
-		opacity: 0.45;
-		transition: filter 0.15s, opacity 0.15s;
-	}
-	.enc-chip--icon:hover img {
-		opacity: 0.75;
 	}
 	.enc-chip--icon[aria-pressed="true"] {
-		border-color: var(--color-brand);
-		background: transparent;
-	}
-	.enc-chip--icon[aria-pressed="true"] img {
-		filter: none;
-		opacity: 1;
+		background: color-mix(in srgb, var(--color-brand) 25%, transparent);
+		box-shadow: 0 0 0 1px var(--color-brand);
 	}
 
 	/* The uma list's aptitude rows: every chip one width, so Distance's and
 	   Style's four columns line up as a grid under Surface's two
-	   (Daptrius, 2026-11-17). */
+	   (the team, 2026-11-17). */
 	.enc-filter__chips--even > .enc-chip {
 		justify-content: center;
 		width: 4.25rem;
@@ -605,20 +653,72 @@
 			width: 3.5rem;
 		}
 	}
-	/* Under an aptitude row: "Turf at least [A]" for each picked column. */
-	.enc-filter__after {
-		display: flex;
-		flex-basis: 100%;
-		flex-wrap: wrap;
-		gap: 0.25rem 0.875rem;
-		padding-top: 0.125rem;
+	/* After the picks: how they combine ("All of them", "Any of them"), one joined pair. */
+	.enc-match {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		padding-left: 0.5rem;
+		margin-left: 0.25rem;
+		border-left: 1px solid var(--color-edge);
 	}
-	.enc-filter__after .enc-grade,
+	@media (max-width: 479px) {
+		/* On a line of its own, under the picks. */
+		.enc-match {
+			padding-left: 0;
+			margin-left: 0;
+			border-left: 0;
+		}
+	}
 	.enc-filter__chips > .enc-grade:first-child {
 		margin-left: 0;
 	}
 
-	/* An aptitude row's "at least [A]": quiet words, then a chip-sized select. */
+	/* ---- The tokens: every active choice, each with its own × ------------- */
+	.enc-tokens {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+		padding-top: 0.625rem;
+		border-top: 1px solid var(--color-edge);
+	}
+	.enc-token {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.75rem;
+		padding-left: 0.625rem;
+		border: 1px solid color-mix(in srgb, var(--color-brand) 45%, transparent);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--color-brand) 12%, transparent);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-100);
+	}
+	.enc-token button {
+		display: inline-flex;
+		align-items: center;
+		align-self: stretch;
+		padding: 0 0.5rem 0 0.375rem;
+		border-radius: 0 999px 999px 0;
+		color: var(--color-brand);
+	}
+	.enc-token button:hover {
+		color: var(--color-gray-100);
+	}
+	.enc-token svg {
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+	.enc-token .enc-grade select {
+		padding-block: 0;
+	}
+	.enc-token .enc-grade {
+		margin-left: 0;
+		font-size: inherit;
+		color: inherit;
+	}
+
+	/* A chip-sized select, with quiet words before it when it has any ("Turf at least [A]"). */
 	.enc-grade {
 		display: inline-flex;
 		align-items: center;
@@ -628,10 +728,17 @@
 		color: var(--color-gray-400);
 	}
 	.enc-grade select {
-		padding: 0.125rem 0.375rem;
+		/* Drawn here in full: WebKit kept its own square box behind the pill.
+		   The arrow is two gradients, so it takes the theme's ink. */
+		appearance: none;
+		padding: 0.1875rem 1.625rem 0.1875rem 0.625rem;
 		border: 1px solid var(--color-gray-600);
 		border-radius: 999px;
-		background: var(--color-gray-900);
+		background:
+			linear-gradient(45deg, transparent 50%, var(--color-gray-300) 50%) right 0.875rem center / 0.3125rem 0.3125rem no-repeat,
+			linear-gradient(-45deg, transparent 50%, var(--color-gray-300) 50%) right 0.5625rem center / 0.3125rem 0.3125rem no-repeat,
+			var(--color-gray-900);
+		line-height: 1.25rem;
 		font-size: 0.75rem;
 		color: var(--color-gray-100);
 	}
@@ -647,6 +754,68 @@
 		flex-shrink: 0;
 		border-radius: 999px;
 		background: var(--dot, var(--color-gray-400));
+	}
+
+	/* ---- The same filters in a picker (components/filters/PickerFilters.tsx) --
+	   THE BAR is the picker's one always-visible line: the quick rows, the
+	   picker's switches, then Sort, last, so its changing words push nothing.
+	   THE PANEL opens inside the list's scroller, above the tiles. */
+	.pick-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 0.5rem 0.625rem;
+	}
+	/* From the top, not the middle: a second line under Sort leaves the rest of
+	   the line where it was. The type icons are 8px taller than a word. */
+	@media (min-width: 480px) {
+		.pick-bar:has(.enc-chip--icon) > :not(:has(.enc-chip--icon)) {
+			margin-top: 0.25rem;
+		}
+	}
+	/* The switches sit closer together than the rows do. */
+	.pick-bar > .enc-chip + .enc-chip {
+		margin-left: -0.375rem;
+	}
+	/* As wide as its menu and its button: the effect's menu, when there is one,
+	   goes beside them or under them, and never takes the two to a new line. */
+	.pick-sort {
+		flex: 1 1 14.375rem;
+		min-width: 0;
+	}
+	.pick-sort .enc-grade,
+	.pick-sort select {
+		max-width: 100%;
+	}
+	/* On a phone the menu is 16px (the end of this file) and its button only an
+	   arrow, 185px the two of them: they fit beside "Owned only" and go to a line
+	   of their own after "Recommended only", never one without the other. */
+	@media (max-width: 479px) {
+		.pick-sort {
+			flex-basis: 12rem;
+		}
+	}
+	.pick-bar .enc-match {
+		margin-left: 0;
+	}
+	/* An uma's two rows of words read as one without more room between them. */
+	@media (min-width: 480px) {
+		.pick-bar:not(:has(.enc-chip--icon)) {
+			column-gap: 1rem;
+		}
+	}
+	.pick-bar .enc-grade {
+		margin-left: 0;
+	}
+	.pick-panel > * {
+		margin-bottom: 1rem;
+	}
+	.pick-panel > .enc-filters:not(:last-child) {
+		margin-bottom: 0.625rem;
+	}
+	.pick-panel > .enc-tokens:first-child {
+		padding-top: 0;
+		border-top: 0;
 	}
 
 	/* ---- Tiles: an uma or a card in a list ---------------------------------
@@ -883,6 +1052,25 @@
 		text-decoration: none;
 		color: var(--color-gray-400);
 		cursor: help;
+	}
+	/* A list tile's lines: the sort's, then one per picked filter (TileFacts).
+	   Each has its own line, so a row of tiles can be read across; only the
+	   aptitude grades share, being short and on every tile alike. A long effect
+	   wraps, its two lines closer together than two facts are. */
+	.enc-tile__values {
+		display: flex;
+		width: 100%;
+		flex-wrap: wrap;
+		gap: 0.15rem 0.625rem;
+		line-height: 1.3;
+	}
+	.enc-tile__values > :not([data-grade]) {
+		flex-basis: 100%;
+	}
+	/* Several picks matched by "any": the tiles of a row have different numbers
+	   of lines, so the stars follow the name, not the bottom of the tile. */
+	.enc-grid--uneven .enc-tile__facts {
+		margin-top: 0;
 	}
 	/* "Owned": a tick in the tile's top right corner, clear of the art. */
 	/* Top LEFT of the art: a framed card's type icon holds the top right. */
@@ -1190,7 +1378,7 @@
 		}
 		/* Sized to fit between the art's column and the right edge, whole: a
 		   long name at a fixed 8rem ran left under the colour field and lost
-		   its first characters (Daptrius, board "The Japanese Names Background
+		   its first characters (team board "The Japanese Names Background
 		   Text", 2026-11-17). A Japanese character is about 1em wide, so the
 		   room over the character count (`--chars`, pieces.tsx) is the size,
 		   never above 6rem. The hero is the container the 100cqw reads. */
@@ -1554,7 +1742,7 @@
 	}
 	/* Four to a row whenever the box has room for "Medium" and its letter
 	   four times over, else two. A viewport query sent every phone to 2x2, even
-	   with room to spare (Daptrius, 2026-11-13). 25rem is where "Medium" stops
+	   with room to spare (a tester, 2026-11-13). 25rem is where "Medium" stops
 	   being cut: at 21rem and 23rem a 390px and a 430px phone went to four and
 	   showed "Me..." (seen in the 2026-11-13 feature log's phone shots). */
 	.enc-apt__cells {
@@ -1640,7 +1828,7 @@
 	   scaled to the tallest stat on show, and Growth by name (the owner,
 	   2026-11-17: "sectioned off from each other", "the growth shouldn't be
 	   taken out"). On a phone the five sit in one row, each box only the
-	   game's icon, the number and its growth (Daptrius, board "Mobile Uma
+	   game's icon, the number and its growth (team board "Mobile Uma
 	   Stats", 2026-11-17: a row per stat took a screen for five numbers). */
 
 	.enc-stats {
@@ -1944,7 +2132,7 @@
 		/* The branch's pink, mixed into the panel it sits on rather than
 		   see-through, so where the elbow and the spine meet the strokes
 		   overlap without doubling up the colour. */
-		--branch-line: color-mix(in srgb, #f28cbc 65%, var(--card-fill));
+		--branch-line: color-mix(in srgb, #ff9ad9 65%, var(--card-fill));
 		margin: 0.45rem 0 0 1.1rem;
 	}
 	.enc-branches > li {
@@ -2094,7 +2282,7 @@
 		--kind-wash: rgb(232 181 26 / 24%);
 	}
 	.enc-skill[data-kind="evolved"] {
-		--kind: linear-gradient(180deg, #ffe6f2, #f28cbc);
+		--kind: linear-gradient(180deg, #ffecee, #ff9ad9);
 		--kind-wash: rgb(242 140 188 / 22%);
 	}
 	.enc-skill[data-kind="unique"] {
@@ -2238,7 +2426,7 @@
 		--kind-wash: color-mix(in oklab, #e8b51a 46%, transparent);
 	}
 	.enc-skills--plates .enc-skill[data-kind="evolved"] {
-		--kind-wash: color-mix(in oklab, #f28cbc 40%, transparent);
+		--kind-wash: color-mix(in oklab, #ff9ad9 40%, transparent);
 	}
 	/* A unique's foil across the plate; its inherited copy keeps the foil as
 	   its spine only, on a plain plate, so the two read as a pair. */
@@ -2357,9 +2545,9 @@
 		color: #3f2c00;
 	}
 	.kind-pill[data-kind="evolved"] {
-		border-color: #d9649c;
-		background: linear-gradient(135deg, #ffe6f2 0%, #f28cbc 100%);
-		color: #4a1030;
+		border-color: #e880b5;
+		background: linear-gradient(135deg, #ffecee 0%, #ff9ad9 100%);
+		color: #55300f;
 	}
 	.kind-pill[data-kind="unique"] {
 		border-color: transparent;
@@ -2690,7 +2878,7 @@
 	   On a phone, one track from her debut to the end of her senior year: a
 	   post per goal, the year named once over its first goal, a chequered
 	   flag after the last. From 48rem, a track per year side by side
-	   (Daptrius, board "Desktop Career Objectives", 2026-11-17: the single
+	   (team board "Desktop Career Objectives", 2026-11-17: the single
 	   track wrapped to two rows for most characters). The markup is the same
 	   for both, a list per year (CareerObjectives.tsx). A race she must win is
 	   a gold post; a goal that isn't one race (fans, placings) is a diamond.
@@ -3372,9 +3560,9 @@
 		color: #3f2c00;
 	}
 	.skill-card__head[data-kind="evolved"] {
-		border-bottom-color: #d9649c;
-		background: linear-gradient(135deg, #ffe6f2 0%, #f28cbc 100%);
-		color: #4a1030;
+		border-bottom-color: #e880b5;
+		background: linear-gradient(135deg, #ffecee 0%, #ff9ad9 100%);
+		color: #55300f;
 	}
 	.skill-card__head[data-kind="unique"] {
 		border-bottom-color: transparent;
@@ -3404,13 +3592,34 @@
 		font-size: 0.6875rem;
 		color: var(--color-gray-300);
 	}
+	/* The cost, in the header's top right corner. It never shrinks or wraps,
+	   so a long name wraps beside it. */
+	.skill-card__cost {
+		display: block;
+		flex-shrink: 0;
+		align-self: flex-start;
+		text-align: right;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	.skill-card__sp {
+		display: block;
+		font-size: 1.125rem;
+		font-weight: 800;
+		line-height: 1.1;
+		color: var(--color-gray-100);
+	}
+	.skill-card__total {
+		display: block;
+		font-size: 0.6875rem;
+		color: var(--color-gray-300);
+	}
 	/* On a coloured header the words take the header's own dark ink. */
-	.skill-card__head[data-kind="gold"] :is(.skill-card__name, .skill-card__meta),
-	.skill-card__head[data-kind="evolved"] :is(.skill-card__name, .skill-card__meta),
-	.skill-card__head[data-kind="unique"] :is(.skill-card__name, .skill-card__meta) {
+	.skill-card__head:is([data-kind="gold"], [data-kind="evolved"], [data-kind="unique"])
+		:is(.skill-card__name, .skill-card__meta, .skill-card__sp, .skill-card__total) {
 		color: inherit;
 	}
-	.skill-card__head .skill-card__meta {
+	.skill-card__head :is(.skill-card__meta, .skill-card__total) {
 		opacity: 0.85;
 	}
 	.skill-card__text {
@@ -3735,5 +3944,15 @@
 		.enc-skills--plates a.enc-skill:focus-visible {
 			transform: none;
 		}
+	}
+}
+
+/* iPhone Safari zooms the page in on a field or menu whose text is under 16px, and leaves it
+   there. So on a phone the filters' menus and the lists' search are 16px, as every other field
+   is (pvp.css, .pvp-field, which says why it is done this way and not in the viewport tag). */
+@media (max-width: 767px) {
+	.enc-grade select,
+	.enc-search input {
+		font-size: 16px;
 	}
 }

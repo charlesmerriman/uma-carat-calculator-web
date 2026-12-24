@@ -33,14 +33,14 @@ import { useState } from "react"
  * the role honest — and it keeps screen readers announcing a number rather than
  * free text.
  */
-type NumberFieldProps = {
-	value: number
-	onChange: (value: number) => void
+type SharedProps = {
 	className?: string
 	title?: string
 	ariaLabel?: string
 	ariaInvalid?: boolean
 	disabled?: boolean
+	/** Step for a plain Arrow. 1 unless the count only ever moves in bigger lots. */
+	step?: number
 	/**
 	 * Step for Shift+Arrow. Defaults to 10, which is what every field here used
 	 * before the planner's pull field needed its own ruler.
@@ -52,6 +52,19 @@ type NumberFieldProps = {
 	 * modifier to "same as Shift" teaches a shortcut that does nothing.
 	 */
 	largeStep?: number
+}
+
+type NumberFieldProps = SharedProps & {
+	value: number
+	onChange: (value: number) => void
+}
+
+type OptionalNumberFieldProps = SharedProps & {
+	/** Null is an EMPTY box, which is not the same answer as 0. */
+	value: number | null
+	onChange: (value: number | null) => void
+	/** The number an empty box stands for: shown greyed in it, and where the arrows start. */
+	automatic: number
 }
 
 /**
@@ -85,9 +98,27 @@ const sanitise = (raw: string): string => {
 	return String(Number(digits.slice(0, 9)))
 }
 
-export const NumberField = ({
+/** What the box shows for a value from outside. */
+const toDraft = (value: number | null): string => (value === null ? "" : String(value))
+
+/** A count that always has an answer: an emptied box reads as 0. */
+export const NumberField = ({ onChange, ...rest }: NumberFieldProps) => (
+	<CountInput {...rest} automatic={null} onChange={(value) => onChange(value ?? 0)} />
+)
+
+/**
+ * A count the player may leave alone. Empty means "automatic" and is reported
+ * as null, so clearing the box is how the automatic number comes back; typing 0
+ * is an answer of its own.
+ */
+export const OptionalNumberField = (props: OptionalNumberFieldProps) => <CountInput {...props} />
+
+/** The box behind both. `automatic` is null on a field that must hold a number. */
+const CountInput = ({
 	value,
 	onChange,
+	automatic,
+	step = 1,
 	mediumStep = 10,
 	largeStep,
 	className,
@@ -95,8 +126,10 @@ export const NumberField = ({
 	ariaLabel,
 	ariaInvalid,
 	disabled,
-}: NumberFieldProps) => {
-	const [draft, setDraft] = useState(() => String(value))
+}: Omit<OptionalNumberFieldProps, "automatic"> & { automatic: number | null }) => {
+	const [draft, setDraft] = useState(() => toDraft(value))
+	// What an empty box counts as, for the arrows and for assistive tech.
+	const whenEmpty = automatic ?? 0
 
 	// The last `value` this field reconciled with, whether it came from us or
 	// from the parent. Its job is to tell those two apart: the prop arriving
@@ -113,14 +146,15 @@ export const NumberField = ({
 	// that clamped what we sent.
 	if (value !== syncedValue) {
 		setSyncedValue(value)
-		setDraft(String(value))
+		setDraft(toDraft(value))
 	}
 
 	const commit = (next: string): void => {
 		setDraft(next)
-		// An empty box reads as zero to everything downstream; only the DISPLAY
-		// is allowed to be blank.
-		const parsed = next === "" ? 0 : Number(next)
+		// An empty box reads as zero to everything downstream (only the DISPLAY
+		// is allowed to be blank), except on an optional field, where empty is
+		// the answer.
+		const parsed = next === "" ? (automatic === null ? 0 : null) : Number(next)
 		setSyncedValue(parsed)
 		// Emitted on every change, including one that resolves to the number the
 		// parent already holds. That matches what the old inline handlers did,
@@ -145,17 +179,18 @@ export const NumberField = ({
 				? largeStep
 				: event.shiftKey
 				? mediumStep
-				: 1
-		const step = magnitude * (event.key === "ArrowUp" ? 1 : -1)
-		const current = draft === "" ? 0 : Number(draft)
-		commit(String(Math.max(0, current + step)))
+				: step
+		const delta = magnitude * (event.key === "ArrowUp" ? 1 : -1)
+		const current = draft === "" ? whenEmpty : Number(draft)
+		commit(String(Math.max(0, current + delta)))
 	}
 
 	// Clearing the field is allowed while typing — that is how the old `0` gets
 	// replaced rather than typed around — but an empty box must not be LEFT on
-	// screen, where it reads as "unanswered" when the stored value is 0.
+	// screen, where it reads as "unanswered" when the stored value is 0. On an
+	// optional field "unanswered" is the truth, so it stays.
 	const handleBlur = (): void => {
-		if (draft === "") setDraft("0")
+		if (draft === "" && automatic === null) setDraft("0")
 	}
 
 	return (
@@ -167,9 +202,10 @@ export const NumberField = ({
 			pattern="[0-9]*"
 			autoComplete="off"
 			role="spinbutton"
-			aria-valuenow={draft === "" ? 0 : Number(draft)}
+			aria-valuenow={draft === "" ? whenEmpty : Number(draft)}
 			aria-valuemin={0}
 			value={draft}
+			placeholder={automatic === null ? undefined : String(automatic)}
 			className={className}
 			title={title}
 			aria-label={ariaLabel}

@@ -27,6 +27,7 @@ import { SkillMentionsContext, UmaMentionsContext } from "../skillMentionsContex
 import { PvpGuideView } from "../PvpGuideView"
 import { CommunityGuideContext } from "../communityGuideContext"
 import { UntrustedTextContext } from "../../info/untrustedText"
+import { useHasGuideChangelog } from "../../../hooks/useHasGuideChangelog"
 import { useRememberedOpen } from "../../../hooks/useRememberedOpen"
 import { GuideEditorContext, type GuideEditorContextType } from "./GuideEditorContext"
 import { Checklist } from "./Checklist"
@@ -35,6 +36,7 @@ import { EditorTabs } from "./EditorTabs"
 import { GuideTab } from "./GuideTab"
 import { StartGuide } from "./StartGuide"
 import { StyleTab } from "./StyleTab"
+import { ChangelogDialog } from "./ChangelogDialog"
 import { ConflictDialog, CopyFromDialog, DeleteDialog, RevisionsDialog, TrackGreensDialog, VisibilityDialog } from "./EditorDialogs"
 import { communityCapErrors, errorsByTab, hydrateGuide, missingSummary, rowsByTab, validateDocument, type ChecklistItem, type EditorTab, editorTabsFor } from "../../../utils/guideDocument"
 import type { EditorError } from "../../../types/guideDocument"
@@ -255,6 +257,7 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 	onDialog: (dialog: EditorDialog | null) => void
 	onViewAsVisitor: () => void
 }) {
+	const hasChangelog = useHasGuideChangelog(editor.document?.id ?? null)
 	return (
 		<EditorBody
 			event={event}
@@ -281,6 +284,7 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 					}}
 					beside={beside}
 					onBeside={setBeside}
+					hasChangelog={hasChangelog}
 					onOpen={onDialog}
 				/>
 			)}
@@ -308,6 +312,15 @@ function ReadyEditor({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 								editor.restore(old)
 								toast.success("Revision restored. It saves in a moment.")
 							}}
+							onClose={closeDialog}
+						/>
+					)}
+					{dialog === "changelog" && (
+						<ChangelogDialog
+							guideId={document.id}
+							serverGuide={editor.serverGuide}
+							saveNow={editor.saveNow}
+							refreshReader={editor.refreshReader}
 							onClose={closeDialog}
 						/>
 					)}

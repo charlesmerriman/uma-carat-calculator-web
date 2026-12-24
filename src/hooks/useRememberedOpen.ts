@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react"
 
 /**
- * Open/closed state that outlives the page, until a reload (Daptrius,
+ * Open/closed state that outlives the page, until a reload (the team,
  * 2026-10-30: panels closing themselves on every page change). A reload clearing
  * it is the point: it's the quick way back to the defaults, so this is module
  * scope rather than storage. View state only, never part of a plan or a save.

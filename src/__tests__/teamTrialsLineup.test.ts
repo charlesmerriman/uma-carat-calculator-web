@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { ALL_A, BLANK, RULES, makeBook, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import {
 	emptyRaces, goalMode, isEmpty, makeAce, newSlot, normaliseRaces, placeRunner, placedCount, removeRunner, sameRaces, sameSlot,
-	setStyle, setTargets, sharedStyles, slotRating, slotSubject, teamRating, whereOnTeam,
+	planLineages, plannedLetters, setStyle, setTargets, sharedStyles, slotRating, slotSubject, teamRating, whereOnTeam, withoutPlan,
 } from "../utils/teamTrialsLineup"
 import { newPlan, planSlot, plansByKey, settlePlans } from "../utils/teamTrialsPlans"
 import { trialsRace } from "../utils/teamTrialsRating"
@@ -183,6 +183,33 @@ describe("the other edits", () => {
 	})
 })
 
+describe("withoutPlan: a plan deleted from the other lineup's bench", () => {
+	// Uma 4 planned for Medium, beside uma 3's veteran; uma 1's veteran runs Sprint.
+	const plan = newPlan([], { key: "p-medium", race: "medium", uma: 4, style: "late", target_score: 16000 })
+	const races = { ...emptyRaces(), sprint: [newSlot(1, "front", 11), null, null], medium: [newSlot(3, "pace", 13), planSlot(plan), null] }
+
+	it("empties the slot that runs her and leaves every other one as it was", () => {
+		const out = withoutPlan(races, "p-medium")
+		expect(out.medium).toEqual([newSlot(3, "pace", 13), null, null])
+		// The races she isn't in are the same lists: nothing else is rewritten.
+		expect(out.sprint).toBe(races.sprint)
+		expect(out.mile).toBe(races.mile)
+	})
+
+	it("never touches a bare plan of her outfit or another plan's slot", () => {
+		const other = newPlan([], { key: "p-other", race: "dirt", uma: 4, style: "late" })
+		const lineup = { ...emptyRaces(), medium: [newSlot(4, "late"), null, null], dirt: [planSlot(other), null, null] }
+		// Nobody runs her: the same object back, so the caller writes nothing.
+		expect(withoutPlan(lineup, "p-medium")).toBe(lineup)
+	})
+
+	it("empties a Goal 'same uma, stronger' slot whose new deck is the plan, veteran and all", () => {
+		const stronger = newPlan([], { key: "p-stronger", race: "medium", uma: 3, style: "pace", target_score: 12000 })
+		const goal = { ...emptyRaces(), medium: [{ ...planSlot(stronger), trained_uma: 13, retrain: true }, newSlot(4, "late"), null] }
+		expect(withoutPlan(goal, "p-stronger").medium).toEqual([null, newSlot(4, "late"), null])
+	})
+})
+
 describe("normaliseRaces", () => {
 	it("pads a short or missing race to three places", () => {
 		const races = normaliseRaces({ medium: [newSlot(3, "pace", 13)] })
@@ -216,6 +243,61 @@ describe("a slot that runs a planned runner", () => {
 		expect(subject.target).toBe(16000)
 		// On the Goal she counts her plan's target: Medium A, Turf A, Late S 102%.
 		expect(slotRating(RULES, planSlot(plan), medium, withPlans, true)).toBe(16320)
+	})
+
+	it("counts the letters she starts with once her parents are picked, on the slot and the board", () => {
+		// Uma 4's Dirt E, raised to C by her parents' pinks (the page's book carries the letters: hooks/usePlanLetters.ts).
+		const dirtPlan = newPlan([], { key: "p-dirt", race: "dirt", uma: 4, style: "late", target_score: 20000 })
+		const raised = { ...book, plansByKey: plansByKey([dirtPlan]), lettersByPlan: new Map([["p-dirt", { ...ALL_A, dirt: 5, late: 8 }]]) }
+		const races = { ...emptyRaces(), dirt: [planSlot(dirtPlan), null, null] }
+		expect(slotSubject(planSlot(dirtPlan), raised).apt.dirt).toBe(5)
+		// Dirt C is 70%: 20,000 × 100% × 70% × 102%, where her own Dirt E (50%) gave 10,200.
+		expect(slotRating(RULES, planSlot(dirtPlan), dirt, raised, true)).toBe(14280)
+		expect(teamRating(RULES, races, 3, raised, true)).toBe(14280)
+		expect(teamRating(RULES, races, 3, { ...raised, lettersByPlan: undefined }, true)).toBe(10200)
+	})
+
+	describe("a Stronger runner whose slot runs a plan (the owner, 2026-12-17)", () => {
+		const strongerPlan = newPlan([], { key: "p-stronger", race: "medium", uma: 3, style: "pace", target_score: 12000 })
+		const slot = { ...planSlot(strongerPlan), trained_uma: 13, retrain: true }
+		const withPlan = { ...book, plansByKey: plansByKey([strongerPlan]), lineageByPlan: planLineages([{ ...emptyRaces(), medium: [slot, null, null] }], book) }
+
+		it("counts the letters her new career starts with once a parent is picked", () => {
+			// Her copied parents' pinks start her at Turf C (her veteran finished at B): 12,000 × 70%.
+			const started = { ...withPlan, lettersByPlan: new Map([["p-stronger", { ...ALL_A, turf: 5 }]]) }
+			expect(slotSubject(slot, started).apt.turf).toBe(5)
+			expect(slotRating(RULES, slot, medium, started, true)).toBe(8400)
+			expect(teamRating(RULES, { ...emptyRaces(), medium: [slot, null, null] }, 3, started, true)).toBe(8400)
+			// The bench and the picker read the same helper.
+			expect(plannedLetters(strongerPlan, started).turf).toBe(5)
+		})
+
+		it("counts her evaluation today at her veteran's letters when her plan has no target", () => {
+			// "No weaker than now": 10,000 today at Turf B, never 10,000 at the new career's Turf C.
+			const untargeted = { ...strongerPlan, target_score: null }
+			const book2 = { ...withPlan, plansByKey: plansByKey([untargeted]), lettersByPlan: new Map([["p-stronger", { ...ALL_A, turf: 5 }]]) }
+			expect(slotSubject(slot, book2).apt.turf).toBe(6)
+			expect(slotRating(RULES, slot, medium, book2, true)).toBe(9000)
+			// Off the Goal she is her veteran today whatever her plan says.
+			const started = { ...withPlan, lettersByPlan: new Map([["p-stronger", { ...ALL_A, turf: 5 }]]) }
+			expect(slotRating(RULES, slot, medium, started)).toBe(9000)
+		})
+
+		it("keeps her veteran's letters with no parent (her plan isn't in the letters)", () => {
+			// Her Turf B stands: 12,000 × 90%.
+			expect(slotSubject(slot, withPlan).apt.turf).toBe(6)
+			expect(slotRating(RULES, slot, medium, withPlan, true)).toBe(10800)
+			expect(plannedLetters(strongerPlan, withPlan).turf).toBe(6)
+		})
+
+		it("links a plan to the veteran of the Stronger slot that holds her, and nothing else", () => {
+			expect(withPlan.lineageByPlan).toEqual(new Map([["p-stronger", 13]]))
+			// A plain plan slot, a veteran slot without the tag, and a veteran the Collection lost: no link.
+			const plain = { ...planSlot(strongerPlan), planned_runner: "p-plain" }
+			const untagged = { ...slot, retrain: false, planned_runner: "p-untagged" }
+			const lost = { ...slot, trained_uma: 99, planned_runner: "p-lost" }
+			expect(planLineages([{ ...emptyRaces(), medium: [plain, untagged, lost] }], book).size).toBe(0)
+		})
 	})
 
 	it("reads its own target when the book doesn't know the plan", () => {

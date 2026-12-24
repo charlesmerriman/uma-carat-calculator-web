@@ -21,11 +21,11 @@ const CM21 = {
 	start_date: "2026-10-28T00:00:00Z", end_date: "2026-11-03T00:00:00Z",
 } as unknown as RaceEvent
 
-// Gentildonna's banner (88), with the uma on it: its Pull plans row draws her face.
+// Gentildonna's banner (88), with three umas on it: its Pull plans row draws the first two.
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorData: () => ({
 		championsMeetingData: [CM21], leagueOfHeroesData: [], supportBannerData: [], stepUpBannerData: [],
-		umaBannerData: [{ id: 88, banner_timeline: { id: 5 }, umas: [{ id: 41, name: "Maruzensky", portrait: "maruzensky.png", image: "maruzensky.png" }] }],
+		umaBannerData: [{ id: 88, banner_timeline: { id: 5 }, umas: ["maruzensky", "gold-city", "tosen-jordan"].map((name, at) => ({ id: 41 + at, name, portrait: `${name}.png`, image: `${name}.png` })) }],
 	}),
 }))
 // The reader's own saved teams: one for CM 21 with Maruzensky on Pace.
@@ -403,8 +403,8 @@ describe("RankingsPage", () => {
 		expect(row).toHaveTextContent("36%of planners")
 		expect(row).toHaveTextContent("typical · avg 165")
 		expect(row).toHaveTextContent("Predicted")
-		// The banner's face: the uma on it, in the site's frame.
-		expect(row.querySelector(".uma-frame img")).toHaveAttribute("src", "maruzensky.png")
+		// The banner's faces, in the site's frame: two of the three, or they'd run over its name.
+		expect([...row.querySelectorAll(".uma-frame img")].map((img) => img.getAttribute("src"))).toEqual(["maruzensky.png", "gold-city.png"])
 		// The hero is the banner most planners plan, its share in its own line.
 		const hero = screen.getByRole("region", { name: "What players plan to pull on" })
 		expect(hero).not.toHaveTextContent("16,000")

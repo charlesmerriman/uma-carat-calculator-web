@@ -8,7 +8,7 @@
  * /calculator-data, which a build-time render doesn't have, so they stay out.
  *
  * The tab titles keep what the pages set before (the name; a card's name and
- * title, character first, Daptrius 2026-11-17). A skill adds "(Skill)": skill
+ * title, character first, the team 2026-11-17). A skill adds "(Skill)": skill
  * names are ordinary words ("Right-Handed ○"), and a result needs to say what
  * it is. The wording is the owner's to change.
  *

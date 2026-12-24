@@ -6,7 +6,7 @@
  * height when its tabs had labels under the icons. A phone narrower than
  * 440px hides those labels (Navbar.tsx, the sr-only breakpoints), the bar is
  * shorter, and the jump bar parked about 20px below it with the page showing
- * through the gap (Daptrius, board "The bar for quick scrolling leave a gap on
+ * through the gap (team board "The bar for quick scrolling leave a gap on
  * Mobile CSS", 2026-11-17). Measured, it is right at every width and wrap.
  *
  * In an effect only: the page is prerendered, and the CSS keeps a fallback

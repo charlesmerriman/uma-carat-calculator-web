@@ -38,25 +38,31 @@ import { cardFrameArt } from "../../utils/cardFrame"
  * Display only. The rewards are the event's own, for reading; the planner's
  * income comes from the API's ledger, so nothing here is counted twice.
  */
-export function StoryEventStrip({ events, lead }: {
+export function StoryEventStrip({ events, lead, withoutBanner = false }: {
 	events: StoryEvent[]
 	/** Rows drawn first in the same strip: the banner's "Also on rate-up" row (RateUpRow). */
 	lead?: ReactNode
+	/** No card above it (EventStripCard): all four corners, and each event gives its own days. */
+	withoutBanner?: boolean
 }) {
 	return (
-		<div className="flex flex-col divide-y divide-gray-700/70 rounded-b-xl border border-t-0 border-edge bg-gray-800 shadow-(--card-shadow)">
+		<div
+			className={`flex flex-col divide-y divide-gray-700/70 border border-edge bg-gray-800 shadow-(--card-shadow) ${
+				withoutBanner ? "rounded-xl" : "rounded-b-xl border-t-0"
+			}`}
+		>
 			{lead}
 			{events.map((event) => (
-				<StoryEventRow key={event.id} event={event} />
+				<StoryEventRow key={event.id} event={event} withoutBanner={withoutBanner} />
 			))}
 		</div>
 	)
 }
 
-function StoryEventRow({ event }: { event: StoryEvent }) {
+function StoryEventRow({ event, withoutBanner }: { event: StoryEvent; withoutBanner: boolean }) {
 	const name = storyEventName(event)
 	const label = storyEventLabel(event)
-	const line = storyEventLine(event)
+	const line = storyEventLine(event, withoutBanner)
 	const rewards = storyEventRewards(event)
 	const umas = storyEventUmas(event)
 	const oshiIds = useOshiIds()
@@ -67,7 +73,7 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 	const hasTiles = event.cards.length + umas.length > 0
 	// On a phone the rewards and the free cards wait behind a "Rewards" toggle,
 	// so a row is its picture, tag and name (the owner's pick, 2026-12-14,
-	// from Daptrius's "Events Mobile Layout"; the canvas is
+	// from the team board's "Events Mobile Layout"; the canvas is
 	// https://claude.ai/artifact/MRPP3U58rA4nLgBET3UsfL). From md they always
 	// show and the toggle is gone.
 	const foldable = rewards.length > 0 || hasTiles
@@ -87,7 +93,7 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 			} p-3 sm:px-4 md:flex md:flex-row md:items-center md:gap-5`}
 		>
 			{/* Every kind's picture in the one slot, at one size: the art is 2:1
-			    for all of them (Daptrius, 2026-11-20). None, no box. */}
+			    for all of them (the team, 2026-11-20). None, no box. */}
 			{event.image && (
 				<img
 					src={event.image}
@@ -108,7 +114,7 @@ function StoryEventRow({ event }: { event: StoryEvent }) {
 					)}
 				</div>
 				<h4 className="mt-1 text-base leading-snug font-semibold text-balance text-gray-100 md:text-lg">{name}</h4>
-				{/* No claim date: players read it as the event's start (Daptrius,
+				{/* No claim date: players read it as the event's start (a tester,
 				    2026-11-18). The row sits under its banner, which carries the dates. */}
 				{line && <p className="mt-0.5 text-sm text-gray-400">{line}</p>}
 				{foldable && (

@@ -12,22 +12,28 @@
  * `?uma=<id>` starts the list on one uma (the Umas tab links a tile's
  * veterans that way).
  *
+ * Adding a veteran starts with the Partner ID box (PartnerLookup.tsx) for an
+ * account it is open to, above the form to enter her by hand, which it hides
+ * while a found veteran is shown.
+ *
  * Adding and editing happen here only; My team and CM Runs pick from the
  * list (notes/pvp-planner-plan.md, "Manage in the Collection").
  */
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import { VeteranForm } from "./VeteranForm"
 import { VeteranList } from "./VeteranList"
 import { VeteranCard } from "./VeteranCard"
+import { PartnerLookup } from "./PartnerLookup"
 import { useCreateVeteran, useDeleteVeteran, useTrainedUmas, useUpdateVeteran } from "../../services/trainedUmaQueries"
+import { usePartnerLookupOpen } from "../../services/partnerLookup"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { failureText } from "../../services/galleryQueries"
 import { NO_FILTER, shownVeterans, type VeteranFilter } from "../../utils/veteranList"
-import { draftFromVeteran, draftToInput, emptyDraft, type VeteranDraft } from "../../utils/trainedUmas"
+import { draftFromVeteran, draftToInput, emptyDraft, hasGameNumbers, type VeteranDraft } from "../../utils/trainedUmas"
 import type { TrainedUma } from "../../types/trainedUma"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
@@ -50,9 +56,15 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 	const create = useCreateVeteran()
 	const update = useUpdateVeteran()
 	const remove = useDeleteVeteran()
+	// Asked as the tab opens, not the form: the box is then there from the
+	// form's first frame instead of pushing its fields down a moment later.
+	const lookupOpen = usePartnerLookupOpen()
 	const [params, setParams] = useSearchParams()
 	const [filter, setFilter] = useState<VeteranFilter>(() => ({ ...NO_FILTER, uma: Number(params.get("uma")) || null }))
 	const cardRef = useRef<HTMLDivElement>(null)
+	const nameRef = useRef<HTMLHeadingElement>(null)
+	/** The veteran the Partner ID box just opened, until focus has reached her card. */
+	const arriving = useRef<number | null>(null)
 
 	const index = catalogue.status === "ready" ? catalogue : null
 	const byGameId = useMemo<GameIdIndex | null>(() => (index ? gameIdIndex(index.catalogue) : null), [index])
@@ -72,6 +84,13 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 	useEffect(() => {
 		if (chosenId !== null && !window.matchMedia(SIDE_BY_SIDE).matches) cardRef.current?.scrollIntoView({ block: "start" })
 	}, [chosenId])
+	// The box she was opened from is gone with the form, and focus with it: put
+	// it on her name, which also says who opened to a screen reader.
+	useEffect(() => {
+		if (editing !== null || chosenId === null || arriving.current !== chosenId) return
+		arriving.current = null
+		nameRef.current?.focus({ preventScroll: true })
+	}, [chosenId, editing])
 	// A link to her (CM Runs) lands with her tile in view in the list.
 	useEffect(() => {
 		if (asked !== null) document.getElementById(`veteran-${asked}`)?.scrollIntoView({ block: "nearest" })
@@ -99,8 +118,36 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 		requestAnimationFrame(() => document.getElementById(`veteran-${id}`)?.scrollIntoView({ block: "center" }))
 	}
 
+	/** From the Partner ID box: close the form on her card. */
+	const openFound = (id: number) => {
+		arriving.current = id
+		onEditing(null)
+		choose(id)
+		// The list as the server has it, unless she was in it all along.
+		if (!veterans.some((veteran) => veteran.id === id)) void list.refetch()
+	}
+
 	if (editing !== null) {
-		return <Form editing={editing} index={index} oshiIds={oshiIds} create={create} update={update} onClose={() => onEditing(null)} />
+		// A new veteran gets a Note box once the API is known to keep notes: its
+		// veterans carry the field (an older API's never do). With none yet to
+		// tell by, the box shows; an older API ignores a field it doesn't know.
+		const notes = veterans.length === 0 || veterans.some((veteran) => veteran.note !== undefined)
+		return (
+			<Form
+				editing={editing}
+				notes={notes}
+				lead={
+					editing === "new" && lookupOpen
+						? (setAlone) => <PartnerLookup index={index} oshiIds={oshiIds} setAlone={setAlone} onOpen={openFound} />
+						: undefined
+				}
+				index={index}
+				oshiIds={oshiIds}
+				create={create}
+				update={update}
+				onClose={() => onEditing(null)}
+			/>
+		)
 	}
 	if (veterans.length === 0) {
 		return (
@@ -129,7 +176,7 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 				// Her card scrolls on its own beside the list. Its height leaves out
 				// the navbar: on a computer the page scrolls in the shell's scroller,
 				// below the navbar, so a full 100vh pushed the card's foot (Delete) out
-				// of view until the page reached its end (Daptrius, 2026-11-24). A short
+				// of view until the page reached its end (a tester, 2026-11-24). A short
 				// window scrolls the document instead, with the navbar over its top, so
 				// there the card also pins below it.
 				<div
@@ -147,6 +194,7 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 						onEdit={() => onEditing(open)}
 						onDelete={() => remove.mutate(open.id, { onSuccess: () => choose(null) })}
 						onImport={onImport}
+						nameRef={nameRef}
 					/>
 				</div>
 			)}
@@ -155,8 +203,12 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 }
 
 /** The add or edit form, in the list's place. */
-function Form({ editing, index, oshiIds, create, update, onClose }: {
+function Form({ editing, notes, lead, index, oshiIds, create, update, onClose }: {
 	editing: "new" | TrainedUma
+	/** A new veteran's draft has a note (an edited one's has one when she came with one). */
+	notes: boolean
+	/** What the form draws above its fields (VeteranForm's `lead`). */
+	lead?: ComponentProps<typeof VeteranForm>["lead"]
 	index: PvpCatalogueIndex
 	oshiIds: ReadonlySet<number>
 	create: ReturnType<typeof useCreateVeteran>
@@ -173,8 +225,11 @@ function Form({ editing, index, oshiIds, create, update, onClose }: {
 		if (editing === "new") {
 			create.mutate(input, { onSuccess: close })
 		} else {
-			// A veteran from the game takes its label only (the API refuses the rest).
-			const changes = editing.source === "import" ? { label: input.label } : { ...input, uma: undefined }
+			// A veteran from the game takes its label and note only (the API refuses the rest).
+			const changes =
+				hasGameNumbers(editing)
+					? { label: input.label, ...(input.note !== undefined ? { note: input.note } : {}) }
+					: { ...input, uma: undefined }
 			update.mutate({ id: editing.id, changes }, { onSuccess: close })
 		}
 	}
@@ -185,8 +240,9 @@ function Form({ editing, index, oshiIds, create, update, onClose }: {
 			// A fresh form per veteran, so switching from one edit to another resets it.
 			key={editing === "new" ? "new" : editing.id}
 			title={editing === "new" ? "Add a veteran" : `Edit ${name}`}
-			initial={editing === "new" ? emptyDraft() : draftFromVeteran(editing)}
-			fromGame={editing !== "new" && editing.source === "import"}
+			lead={lead}
+			initial={editing === "new" ? { ...emptyDraft(), note: notes ? "" : undefined } : draftFromVeteran(editing)}
+			fromGame={editing !== "new" && hasGameNumbers(editing)}
 			index={index}
 			oshiIds={oshiIds}
 			saving={create.isPending || update.isPending}

@@ -6,7 +6,8 @@
  * ----------------------------
  * The post carries the author's ranks and income settings and nothing else
  * (backend plan_gallery.POSTED_INCOME_FIELDS, the fields the Average Monthly
- * Income tiles read). Never a balance: no carats, tickets, crystals or shards.
+ * Income tiles read). Never a balance: what they held is its own box at
+ * posting and its own block (PostedResources).
  *
  * The five "average a month" figures come from the SAME engine as the
  * Calculator's tiles (useAverageMonthlyIncome), fed those fields and the
@@ -128,9 +129,6 @@ export function PostedIncome({ income, authorName }: { income: PostedIncomeField
 					</li>
 				))}
 			</ul>
-			<p className="mt-3 text-xs text-gray-400">
-				Their carats, tickets and crystals are never shown. Your max below still uses your own.
-			</p>
 		</section>
 	)
 }

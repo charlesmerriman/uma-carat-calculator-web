@@ -93,35 +93,31 @@
 		color: var(--color-gray-50);
 	}
 
-	/* The guide's scenario, on the name's line; it drops under a long name. */
+	/* The guide's scenario, on the name's line; it drops under a long name.
+	   On a phone it has a line of its own, so its logo is drawn large enough
+	   to make out; beside the name (from 40rem, below) it is smaller. The
+	   box is square because every scenario's art is: a wide one cut its top
+	   and bottom off, the title some of them carry with it. */
 	.pvp-hero__scenario {
 		display: flex;
 		min-width: 0;
 		align-items: center;
-		gap: 0.5rem;
-		margin-top: 0.3rem;
+		gap: 0.65rem;
+		margin: 0.35rem 0 0.25rem;
 		font-family: var(--font-display);
-		font-size: 0.9375rem;
+		font-size: 1.25rem;
 		font-weight: 700;
+		line-height: 1.2;
 		color: var(--color-gray-50);
 	}
 
-	.pvp-hero__scenario small {
-		font-family: var(--font-sans);
-		font-size: 0.6875rem;
-		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--color-gray-400);
-	}
-
 	.pvp-hero__scenario img {
-		width: 2.5rem;
-		height: 1.5rem;
+		width: 3.5rem;
+		height: 3.5rem;
 		flex: none;
 		border: 1px solid var(--color-gray-600);
-		border-radius: 0.3rem;
-		object-fit: cover;
+		border-radius: 0.4rem;
+		object-fit: contain;
 	}
 
 	.pvp-hero__facts {
@@ -152,12 +148,15 @@
 		color: var(--color-gray-300);
 	}
 
-	/* Phone: the art on top, whole, at its own 16:9. */
+	/* Phone: the art on top, whole, at its own 16:9 (every event's art is).
+	   No max-height: a cap on the height of a box with a ratio either narrows
+	   it, leaving a strip of card beside the art, or, at full width, crops the
+	   title and the conditions printed on the art. */
 	.pvp-hero__art {
 		position: relative;
 		order: -1;
+		width: 100%;
 		aspect-ratio: 16 / 9;
-		max-height: 13rem;
 	}
 
 	.pvp-hero__art img {
@@ -351,6 +350,17 @@
 
 		.pvp-hero__name {
 			font-size: clamp(2rem, 3.6cqw, 2.75rem);
+		}
+
+		.pvp-hero__scenario {
+			gap: 0.6rem;
+			margin: 0.3rem 0 0;
+			font-size: 1.0625rem;
+		}
+
+		.pvp-hero__scenario img {
+			width: 2.5rem;
+			height: 2.5rem;
 		}
 
 		.pvp-hero__facts {
@@ -2199,6 +2209,11 @@
 		border-top-right-radius: 0.75rem;
 	}
 
+	/* The uma who won the Finals: a thin edge inside her cell, following its corners. */
+	.pvp-gm[data-won] {
+		box-shadow: inset 0 0 0 1px var(--color-brand);
+	}
+
 	.pvp-gm__face {
 		width: clamp(3.75rem, 20cqw, 5.75rem);
 	}
@@ -2209,6 +2224,7 @@
 		width: 100%;
 		align-items: center;
 		justify-content: center;
+		gap: 0.25rem;
 		margin-top: 0.4rem;
 		font-family: var(--font-display);
 		font-size: 0.8125rem;
@@ -2239,6 +2255,21 @@
 
 	.pvp-gm .pvp-style {
 		margin-top: 0.3rem;
+	}
+
+	/* The same edge on the open post, drawn round her column in the space beside
+	   it so nothing moves. The top is higher: ears reach over the frame. */
+	.pvp-post-uma[data-won] {
+		position: relative;
+	}
+
+	.pvp-post-uma[data-won]::before {
+		content: "";
+		position: absolute;
+		inset: -0.9rem -0.4rem -0.35rem;
+		border: 1px solid var(--color-brand);
+		border-radius: 0.75rem;
+		pointer-events: none;
 	}
 
 	/* A running style: a dot in its colour, then the word. */
@@ -2288,4 +2319,15 @@
 			font-size: 0.75rem;
 		}
 	}
+}
+
+/* iPhone Safari zooms the page in when a text field or dropdown whose text is under 16px is tapped,
+   and leaves it zoomed after. So on a phone the PvP pickers' fields are 16px: the card picker's
+   search, the skill picker's search and its Category and Tier dropdowns, and the gallery's uma
+   filter search. Desktop keeps their text-sm. The same rule, at the same breakpoint, as Team
+   Trials' fields (teamTrials.css, after .g-log__end). Outside @layer components on purpose: an
+   unlayered rule beats the text-sm utility at the call site. Never maximum-scale or
+   user-scalable=no in the viewport tag instead: that blocks pinch zoom too. */
+@media (max-width: 767px) {
+	.pvp-field { font-size: 16px; }
 }

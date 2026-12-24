@@ -16,10 +16,14 @@ import {
 	runDayAt,
 	runShape,
 	cmDayAt,
+	contentOf,
 	emptyContent,
+	isUnraced,
 	beatenBy,
+	finalsBegun,
+	finalsWin,
 	fullyPlaced,
-	lossReasonLabel,
+	hasRaced,
 	lossReasons,
 	nextRaceToPlace,
 	placeTallies,
@@ -34,6 +38,7 @@ import {
 	runsOf,
 	sameLineup,
 	sameSlot,
+	sameUmasAndStyles,
 	setRace,
 	summarizeRuns,
 	tallyRun,
@@ -44,6 +49,7 @@ import {
 	unloggedTickets,
 	veteranRecords,
 } from "../utils/pvpRuns"
+import { canShowWin, canShowWinRates, offersWinRates, shownWin, teamMemberOf, winPlace, winRateText } from "../utils/galleryWin"
 import type { RaceEvent } from "../types"
 import type { PvpRun, PvpRunRace, PvpRunRunner } from "../types/pvpRun"
 
@@ -262,6 +268,16 @@ describe("one team for many tickets", () => {
 		expect(unracedSlots([], null)).toEqual([{ stage: "final" }])
 	})
 
+	it("leaves a Finals alone once its league is chosen, and carries the league into a save", () => {
+		const final = (extra: Partial<PvpRun> = {}): PvpRun => ({ ...ticket(1, 1, []), stage: "final", day: null, ticket: null, ...extra })
+		expect(isUnraced(final({ finals_league: "open" }))).toBe(false)
+		expect(unracedSlots([final({ finals_league: "open" })], null)).toEqual([])
+		expect(contentOf(final({ finals_league: "open" })).finals_league).toBe("open")
+		// An API from before the field: not chosen, and still unraced.
+		expect(isUnraced(final())).toBe(true)
+		expect(contentOf(final()).finals_league).toBe("")
+	})
+
 	it("clears a lineup, keeping a ticket only for its note", () => {
 		expect(clearLineup(emptyContent(LINEUP))).toBeNull()
 		expect(clearLineup({ ...emptyContent(LINEUP), note: "rerolled" })).toMatchObject({ runners: [], note: "rerolled" })
@@ -461,21 +477,26 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		expect(beatenBy([run])).toEqual({ umas: [{ uma: 99, losses: 2 }], named: 2 })
 	})
 
-	it("counts each uma's loss reasons, leaving out Win, Lose and blank", () => {
+	it("counts only the loss reasons with a label, in words, most first", () => {
 		const placed = (position: number, place: number, loss_reason: string) => ({ position, place, loss_reason })
 		const run = {
 			runners,
 			races: [
 				{ race: 1, winner: null, places: [placed(0, 8, "ProperGround"), placed(1, 2, "Lose"), placed(2, 9, "")] },
 				{ race: 2, winner: 1, places: [placed(0, 7, "ProperGround"), placed(1, 1, "Win"), placed(2, 6, "Stamina")] },
+				{ race: 3, winner: null, places: [placed(0, 5, "ProperDistance"), placed(1, 4, "Temptaion"), placed(2, 6, "Motivation")] },
+				{ race: 4, winner: null, places: [placed(0, 3, "Temptaion"), placed(1, 7, "Temptaion"), placed(2, 8, "Stamina")] },
 			],
 		}
 		const reasons = lossReasons([run])
-		expect(reasons.get("11:")).toEqual([{ code: "ProperGround", count: 2 }])
+		// Labelled codes beside an unlabelled one: only the labelled ones show.
+		expect(reasons.get("11:")).toEqual([
+			{ label: "Ground aptitude", count: 2 },
+			{ label: "Distance aptitude", count: 1 },
+		])
+		// Only Win, Lose, blank or codes nobody has confirmed: no entry, so no "Why she lost" line.
 		expect(reasons.get("12:")).toBeUndefined()
-		expect(reasons.get("13:")).toEqual([{ code: "Stamina", count: 1 }])
-		// Confirmed codes read as words; the rest as the game's own.
-		expect(["ProperGround", "Stamina"].map(lossReasonLabel)).toEqual(["Ground aptitude", "Stamina"])
+		expect(reasons.get("13:")).toBeUndefined()
 	})
 
 	it("puts the most recent loss first on a tie, by day, ticket and race", () => {
@@ -499,5 +520,115 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		const full = { race: 1, winner: 0, places: [placed(0, 1), placed(1, 4), placed(2, 9)] }
 		expect(fullyPlaced(full, runners)).toBe(true)
 		expect(nextRaceToPlace({ runners, skipped: true, races: [full] })).toBeNull()
+	})
+})
+
+/** The rows of "What counts as a win" in notes/gallery-winner-plan.md; the server's copy is backend test_gallery_wins.py. */
+describe("a Finals win for a gallery post", () => {
+	const final = (extra: Partial<PvpRun> = {}): PvpRun => ({
+		kind: "cm", event: 1, stage: "final", day: null, ticket: null, updated_at: "",
+		...emptyContent(LINEUP), races: [{ race: 1, winner: 1 }], placement: 1, finals_group: "A", ...extra,
+	})
+	const post = (extra: object = {}) => ({
+		win: null,
+		team: [GOLD, OGURI, MARU].map((uma, position) => {
+			const { style } = LINEUP.find((runner) => runner.uma === uma)!
+			return { position, uma, style, cards: [] }
+		}),
+		...extra,
+	})
+
+	it("reads who won and the group", () => {
+		expect(finalsWin([final()])).toEqual({ uma: MARU, group: "A", lineup: LINEUP })
+		expect(finalsWin([final({ finals_group: "B" })])?.group).toBe("B")
+		expect(finalsWin([final({ finals_group: "", placement: null })])).toMatchObject({ uma: MARU, group: null })
+	})
+
+	it("finds none without a winner, against a 2nd or 3rd, or in a ticket or a placement alone", () => {
+		expect(finalsWin([final({ races: [{ race: 1, winner: null }] })])).toBeNull()
+		expect(finalsWin([final({ races: [] })])).toBeNull()
+		expect(finalsWin([final({ placement: 2 })])).toBeNull()
+		expect(finalsWin([final({ kind: "loh", races: [], placement: 1 })])).toBeNull()
+		expect(finalsWin([{ ...final(), stage: "day", day: 4, ticket: 1 }])).toBeNull()
+	})
+
+	it("names the group, or the Finals", () => {
+		expect([winPlace("A"), winPlace("B"), winPlace(null)]).toEqual(["Group A", "Group B", "the Finals"])
+	})
+
+	it("matches the umas and styles in any order, never a changed one", () => {
+		const reordered = [...LINEUP].reverse().map((runner, position) => ({ ...runner, position, is_debuffer: true, trained_uma: 9 }))
+		expect(sameUmasAndStyles(LINEUP, reordered)).toBe(true)
+		expect(sameUmasAndStyles(LINEUP, LINEUP.map((runner) => ({ ...runner, style: "late" as const })))).toBe(false)
+		expect(sameUmasAndStyles(LINEUP, LINEUP.slice(0, 2))).toBe(false)
+	})
+
+	it("is offered only on a post of the same team that shows none, from an API that knows wins", () => {
+		const win = finalsWin([final()])
+		expect(canShowWin(post(), win)).toBe(true)
+		expect(canShowWin(post({ win: { group: "A" } }), win)).toBe(false)
+		expect(canShowWin(post({ win: undefined }), win)).toBe(false)
+		expect(canShowWin(post({ team: post().team.slice(0, 2) }), win)).toBe(false)
+		expect(canShowWin(post(), null)).toBe(false)
+	})
+
+	it("reads the win a post shows, and takes the mark off a copied member", () => {
+		const team = post().team.map((member) => (member.uma === GOLD ? { ...member, won: true } : member))
+		expect(shownWin({ win: { group: "B" }, team })).toMatchObject({ uma: GOLD, group: "B" })
+		expect(shownWin({ win: null, team })).toBeNull()
+		expect(shownWin({ team: post().team })).toBeNull()
+		expect(teamMemberOf(team[0])).toEqual(post().team[0])
+		expect(teamMemberOf(team[0])).not.toHaveProperty("won")
+	})
+
+	it("waits for the Finals of a confirmed meeting", () => {
+		const event = { start_date: "2026-10-31T22:00:00Z", is_predicted: false }
+		const starts = new Date("2026-10-31T22:00:00Z").getTime() + DEFAULT_CONSTANTS.cm_finals_hours * 3_600_000
+		expect(finalsBegun(event, DEFAULT_CONSTANTS, new Date(starts - 1))).toBe(false)
+		expect(finalsBegun(event, DEFAULT_CONSTANTS, new Date(starts))).toBe(true)
+		expect(finalsBegun({ ...event, is_predicted: true }, DEFAULT_CONSTANTS, new Date(starts))).toBe(false)
+	})
+})
+
+/** "What a win rate counts" in backend gallery_wins.py; the server's own tests are in test_gallery_wins.py. */
+describe("win rates for a gallery post", () => {
+	const run = (races: PvpRunRace[], runners = LINEUP): PvpRun => ({
+		kind: "cm", event: 1, stage: "day", day: 1, ticket: 1, updated_at: "", ...emptyContent(runners), races,
+	})
+	const lost = run([{ race: 1, winner: null }])
+	const team = LINEUP.map(({ position, uma, style }) => ({ position, uma, style, cards: [] }))
+	const others = team.map((member) => ({ ...member, style: "end" as const }))
+	const rates = { races: 20, umas: [{ uma: MARU, wins: 12 }, { uma: GOLD, wins: 0 }] }
+
+	it("reads wins of races for one uma, and nothing for one who isn't there", () => {
+		expect(winRateText(rates, MARU)).toBe("Won 12 of 20")
+		expect(winRateText(rates, GOLD)).toBe("Won 0 of 20")
+		expect(winRateText(rates, OGURI)).toBeNull()
+		expect([winRateText(null, MARU), winRateText(undefined, MARU)]).toEqual([null, null])
+	})
+
+	it("needs one race by the same umas and styles, a ticket's or the Finals', won or lost", () => {
+		expect(hasRaced([lost], [...team].reverse())).toBe(true)
+		expect(hasRaced([{ ...lost, stage: "final", day: null, ticket: null }], team)).toBe(true)
+		expect(hasRaced([run([])], team)).toBe(false)
+		expect(hasRaced([run(lost.races, LINEUP.slice(0, 2))], team)).toBe(false)
+		expect(hasRaced([lost], others)).toBe(false)
+	})
+
+	it("is offered on a post that shows none, once the log is read, from an API that knows them", () => {
+		expect(canShowWinRates({ win_rates: null, team }, [lost])).toBe(true)
+		expect(canShowWinRates({ win_rates: rates, team }, [lost])).toBe(false)
+		expect(canShowWinRates({ team }, [lost])).toBe(false)
+		expect(canShowWinRates({ win_rates: null, team }, null)).toBe(false)
+	})
+
+	it("goes by the post in the dialog only until the log is read", () => {
+		const standing = { win_rates: rates, team }
+		expect(offersWinRates(team, null, standing)).toBe(true)
+		expect(offersWinRates(others, null, standing)).toBe(false)
+		expect(offersWinRates(team, [], standing)).toBe(false)
+		expect(offersWinRates(team, [lost], null)).toBe(true)
+		expect(offersWinRates(team, null, null)).toBe(false)
+		expect(offersWinRates(team, [lost], { team })).toBe(false)
 	})
 })

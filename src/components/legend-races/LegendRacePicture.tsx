@@ -1,11 +1,10 @@
-import { FramedUma } from "../FramedUma"
-import { useOshiIds } from "../../hooks/useOshiIds"
 import type { LegendRace } from "../../types/legendRaceEvent"
 
 /**
  * The game's own art for a Legend Race, alone, in a 2:1 box (every piece is
- * 2:1: 512x256 for a banner, 1024x512 for a logo). The caller sizes the box
- * by its height, with a class. Nothing when the race has no art.
+ * 2:1: 512x256 for a banner, 1024x512 for a logo), at the start of the race's
+ * bar on the Timeline (LegendRaceEventRow). The caller sizes the box by its
+ * height, with a class. Nothing when the race has no art.
  *
  * The art is one of two things, and the API says which (`image_is_logo`):
  *
@@ -37,31 +36,6 @@ export function LegendRaceArt({ race, className }: {
 				decoding="async"
 				className={`h-full w-full object-contain ${race.image_is_logo ? "pointer-events-none scale-120" : ""}`}
 			/>
-		</span>
-	)
-}
-
-/**
- * A Legend Race's picture on its event's card (the Legend Races page). The
- * game's banner already has her in it and is drawn alone; her name logo is
- * drawn after her framed portrait, so every race shows a face (the owner,
- * 2026-12-01). A race with no art is her portrait alone, as every uma is drawn.
- *
- * The Timeline's bars don't use this: there her portrait is at the far end of
- * the bar for every race, so the art stands alone (LegendRaceEventRow).
- */
-export function LegendRacePicture({ race }: { race: LegendRace }) {
-	const oshiIds = useOshiIds()
-	const portrait = (
-		<FramedUma src={race.portrait} layers={race.portrait_layers} oshi={oshiIds.has(race.uma_id)} className="w-20 shrink-0" />
-	)
-	if (!race.image) return portrait
-	const picture = <LegendRaceArt race={race} className="h-24" />
-	if (!race.image_is_logo) return picture
-	return (
-		<span className="flex shrink-0 items-center gap-2">
-			{portrait}
-			{picture}
 		</span>
 	)
 }

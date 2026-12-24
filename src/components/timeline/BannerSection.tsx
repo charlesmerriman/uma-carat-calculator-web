@@ -1,17 +1,16 @@
 import { useAdminTarget } from "../../hooks/useAdminTarget"
-import { Dumbbell, Flower2, Repeat, Sparkles, Star, Ticket } from "lucide-react"
-import type { LucideIcon } from "lucide-react"
-import { bannerKey, timelineSupportTiles } from "../../utils/bannerHelpers"
+import { Sparkles, Star, Ticket } from "lucide-react"
+import { timelineSupportTiles } from "../../utils/bannerHelpers"
 import type { BannerKey } from "../../utils/bannerHelpers"
 import { formatDate } from "../../utils/dateFormat"
 import { cardHref, umaHref, umaPageId } from "../../utils/encyclopediaRoutes"
-import type { BannerCategory, BannerSupport, BannerUma, UserPlannedBanner } from "../../types"
+import type { BannerSupport, BannerUma, UserPlannedBanner } from "../../types"
 import { BannerArtPlaceholder } from "./BannerArtPlaceholder"
 import { FeaturePanel } from "./FeaturePanel"
 import type { FeaturedCard } from "./FeaturedTile"
-import { getBannerCardStatus } from "./bannerCardStatus"
+import { CategoryChip } from "./CategoryChip"
+import { windowSideStatus } from "./bannerCardStatus"
 import { sectionLayout } from "./sectionLayout"
-import { CATEGORY_LABELS } from "./timelineShared"
 import type { BannerWindowSection } from "./timelineShared"
 
 /** A Featured tile's page: an uma's only when the Encyclopedia has one ("(All)" has none). */
@@ -25,38 +24,6 @@ const cardTileHref = (item: FeaturedCard): string | null => (item.game_id ? card
  * One banner inside a Timeline card: an optional chip line, then the art and
  * the two feature panels in whichever shape `sectionLayout()` picks.
  */
-
-/**
- * CATEGORY DRIVES THE CHROME, COUNT DRIVES THE GRID. This is the chrome: which
- * chip a section wears. The grid is `sectionLayout()`.
- *
- * `standard` deliberately has no entry: most banners are standard, and a chip
- * on every card is noise rather than signal.
- */
-type CategoryChrome = {
-	label: string
-	icon: LucideIcon
-	/** Defined in timeline.css against the --color-category-* theme tokens. */
-	chipClass: string
-}
-
-const CATEGORY_CHROME: Partial<Record<BannerCategory, CategoryChrome>> = {
-	golden_week_revival: {
-		label: CATEGORY_LABELS.golden_week_revival,
-		icon: Flower2,
-		chipClass: "category-chip--revival",
-	},
-	race_prep_support: {
-		label: CATEGORY_LABELS.race_prep_support,
-		icon: Dumbbell,
-		chipClass: "category-chip--quiet",
-	},
-	rerun: {
-		label: CATEGORY_LABELS.rerun,
-		icon: Repeat,
-		chipClass: "category-chip--quiet",
-	},
-}
 
 /**
  * WHERE THE LAYOUT IS: `src/timeline.css`, section 5.
@@ -111,18 +78,8 @@ export function BannerSection({
 	const umaTarget = useAdminTarget("banneruma", umaBanner?.id)
 	const supportTarget = useAdminTarget("bannersupport", supportBanner?.id)
 
-	const umaExpired = !umaBanner || new Date(umaWindow.end_date) <= today
-	const supportExpired = !supportBanner || new Date(supportWindow.end_date) <= today
-	const umaPlanned = umaBanner ? plannedBannerKeys.has(bannerKey("Uma", umaBanner.id)) : false
-	const supportPlanned = supportBanner
-		? plannedBannerKeys.has(bannerKey("Support", supportBanner.id))
-		: false
-	const umaStaged = umaBanner
-		? stagedBanners.some((b) => b.banner_uma?.id === umaBanner.id)
-		: false
-	const supportStaged = supportBanner
-		? stagedBanners.some((b) => b.banner_support?.id === supportBanner.id)
-		: false
+	const umaStatus = windowSideStatus("Uma", umaBanner, umaWindow.end_date, today, plannedBannerKeys, stagedBanners)
+	const supportStatus = windowSideStatus("Support", supportBanner, supportWindow.end_date, today, plannedBannerKeys, stagedBanners)
 
 	// A grouped section states its own end date only when it actually differs
 	// from the header's — otherwise it would just repeat the header. Real case:
@@ -139,8 +96,6 @@ export function BannerSection({
 		isGrouped &&
 		!section.isStaggered &&
 		(opensLater || banner.end_date !== groupEndDate)
-	const chrome = CATEGORY_CHROME[banner.banner_category]
-	const ChipIcon = chrome?.icon
 
 	// Which shape the section takes, and where each panel goes: one pure
 	// function (sectionLayout.ts), decided by the card counts.
@@ -172,7 +127,7 @@ export function BannerSection({
 			emptyText="No Umamusume banner"
 			tileAspectClass="aspect-square"
 			layout={layout.uma === "band" ? "band" : "column"}
-			status={getBannerCardStatus(!!umaBanner, umaExpired, umaPlanned, umaStaged)}
+			status={umaStatus}
 			actionIcon={Star}
 			onAdd={() => umaBanner && onAddBanner(umaBanner, "Uma")}
 			// Per banner: the uma and support sides of a window are flagged
@@ -195,12 +150,7 @@ export function BannerSection({
 			emptyText="No Support Banner"
 			tileAspectClass="aspect-[3/4]"
 			layout={layout.support === "band" ? "band" : "column"}
-			status={getBannerCardStatus(
-				!!supportBanner,
-				supportExpired,
-				supportPlanned,
-				supportStaged
-			)}
+			status={supportStatus}
 			actionIcon={Ticket}
 			onAdd={() => supportBanner && onAddBanner(supportBanner, "Support")}
 			recommended={supportBanner?.is_recommended === true}
@@ -209,14 +159,9 @@ export function BannerSection({
 		/>
 	)
 
-	const header = (chrome || hasOwnWindow) && (
+	const header = (banner.banner_category !== "standard" || hasOwnWindow) && (
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-			{chrome && ChipIcon && (
-				<span className={`category-chip ${chrome.chipClass}`}>
-					<ChipIcon className="h-3.5 w-3.5" />
-					{chrome.label}
-				</span>
-			)}
+			<CategoryChip category={banner.banner_category} />
 			{hasOwnWindow && (
 				<span className="text-sm font-medium text-gray-400">
 					{opensLater

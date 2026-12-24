@@ -13,6 +13,8 @@ import { formatUsd } from "../../utils/formatCurrency"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { FloatingBackToTop } from "../BackToTop"
 import { CampaignCard } from "./CampaignCard"
+import { ShareSelectorsButton } from "./share/ShareSelectorsButton"
+import { pictureCampaigns } from "./share/selectorsPictureLayout"
 import type { PlannedProduct } from "../../hooks/useSelectorPlanner"
 import type { UserPlannedPurchase } from "../../types"
 
@@ -39,6 +41,8 @@ export const Selectors = () => {
 		anniversaryEventData,
 		userPlannedPurchaseData,
 		setUserPlannedPurchaseData,
+		userCampaignNoteData,
+		setUserCampaignNoteData,
 		setUserStatsData,
 		umaBannerData,
 		supportBannerData,
@@ -62,6 +66,10 @@ export const Selectors = () => {
 		userPlannedPurchaseData,
 		userStatsData
 	)
+
+	// What "Share picture" would draw; with nothing in it there is no button.
+	const noteOf = new Map(userCampaignNoteData?.map((row) => [row.anniversary_event, row.note]))
+	const toShare = pictureCampaigns(plan.campaigns, stepUpBannerData, userStepUpSelectionData, noteOf)
 
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 
@@ -146,6 +154,19 @@ export const Selectors = () => {
 		)
 	}
 
+	/**
+	 * Write, replace or (with "") remove one campaign's note. Every other note in
+	 * the list is kept, the ended campaigns' this page doesn't show included: the
+	 * save sends the whole list, and one left out is deleted on the server.
+	 */
+	const handleNoteChange = (campaignId: number, note: string): void => {
+		setUserCampaignNoteData((previous) => {
+			if (!previous) return previous
+			const others = previous.filter((row) => row.anniversary_event !== campaignId)
+			return note ? [...others, { anniversary_event: campaignId, note }] : others
+		})
+	}
+
 	const setStat = (key: "include_purchases_in_projection" | "webstore_bonus") =>
 		(checked: boolean): void => {
 			setUserStatsData((previous) =>
@@ -161,10 +182,21 @@ export const Selectors = () => {
 			<div ref={topRef} aria-hidden="true" />
 			<header className="flex flex-col gap-3">
 				<div>
-					<h1 className="font-display flex items-center gap-2 text-xl font-bold text-brand">
-						<Sparkles className="h-5 w-5 shrink-0" />
-						Selectors &amp; Purchases
-					</h1>
+					<div className="flex items-center justify-between gap-3">
+						<h1 className="font-display flex items-center gap-2 text-xl font-bold text-brand">
+							<Sparkles className="h-5 w-5 shrink-0" />
+							Selectors &amp; Purchases
+						</h1>
+						{toShare.length > 0 && (
+							<ShareSelectorsButton
+								plan={plan}
+								campaigns={toShare}
+								umaBannerData={umaBannerData}
+								supportBannerData={supportBannerData}
+								planName={purchasesBelongToPlan ? openPlan.name : null}
+							/>
+						)}
+					</div>
 					<p className="mt-1 text-sm text-gray-400">
 						Plan what you'd spend at each anniversary. Prices are for reference
 						only. Nothing here buys anything.
@@ -251,6 +283,8 @@ export const Selectors = () => {
 							onQuantityChange={handleQuantityChange}
 							onTargetChange={handleTargetChange}
 							onStepUpSelectionChange={setUserStepUpSelectionData}
+							note={noteOf.get(campaign.event.id) ?? ""}
+							onNoteChange={userCampaignNoteData ? (note) => handleNoteChange(campaign.event.id, note) : null}
 						/>
 					))}
 				</div>

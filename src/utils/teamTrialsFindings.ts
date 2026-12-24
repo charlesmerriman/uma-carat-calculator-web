@@ -10,13 +10,18 @@
  *   rank    what a letter, a plan, an empty slot or a missing evaluation does
  *           to Team Rank. Team Rank is not how well she runs, and no line says so
  *   note    a fact with its size and NO fix: two of yours on one strategy
- *           (it can be the right call), and a team-mate who outscored her
- *           race's Ace in the last match read
+ *           (it can be the right call), and a team-mate who outscores her
+ *           race's Ace (over the stored matches when there are enough,
+ *           else in the last match read: `aceNote`)
+ *
+ * ONLY THE ACE NOTE READS MATCHES. Every other line is a fact of the lineup
+ * as it stands (letters, plans, empty slots, skills against the slot), so
+ * none of them quotes one match while many are stored.
  *
  * WHAT IT NEVER DOES
  *
  *   It predicts no placing, margin, time or match score.
- *   It NAMES NO REPLACEMENT (Daptrius, 2026-12-12): no line carries a veteran
+ *   It NAMES NO REPLACEMENT (the team, 2026-12-12): no line carries a veteran
  *   who is not already in the slot the line is about. A test holds that on a
  *   lineup with a stronger bench. Comparing two veterans is the player's own
  *   move, from the picker.
@@ -26,12 +31,14 @@
  */
 
 import type { CatalogueSkill } from "../types/pvpTeam"
-import type { TeamTrialsRules, TrialsPlace, TrialsRaceKey, TrialsRaces } from "../types/teamTrials"
+import type { StoredMatch, TeamTrialsRules, TrialsPlace, TrialsRaceKey, TrialsRaces, TrialsSlot } from "../types/teamTrials"
 import { sharedStyles, slotSubject, type TrialsBook } from "./teamTrialsLineup"
 import { aceBonus, slotOffer, startAndPosition, type SkillGates } from "./teamTrialsOffer"
 import {
-	TRIALS_RACES, aptitudeLetter, formatPoints, ratingIsCeiling, ratingOf, slotRates, styleLabel, trialsRace, type TrialsRace,
+	TRIALS_RACES, aptitudeLetter, formatPoints, ratingIsCeiling, ratingOf, slotRates, styleLabel, type TrialsRace,
 } from "./teamTrialsRating"
+import { PERCENTILE_FLOOR } from "./teamTrialsStats"
+import { runnerKey, runnerKeyOf } from "./trainedUmaKeys"
 
 export type FindingKind = "skill" | "rank" | "note"
 
@@ -55,9 +62,10 @@ export interface Finding {
 }
 
 /**
- * One played match, as much as the Ace note needs: per race, each of the
- * player's runners by her veteran id and her points before bonuses, Ace
- * first. `playedText` is the match's date, already formatted for the reader.
+ * The last match read on this device, as much as the Ace note needs when the
+ * stored matches are too few to argue from: per race, each of the player's
+ * runners by her veteran id and her points before bonuses, Ace first.
+ * `playedText` is the match's date, already formatted for the reader.
  */
 export interface MatchForAce {
 	playedText: string
@@ -73,9 +81,16 @@ export interface FindingsInput {
 	gates?: SkillGates
 	lastMatch?: MatchForAce | null
 	/**
+	 * The account's stored matches (GET /team-trials/matches). "loading" while
+	 * they are on their way: the Ace note waits for them rather than argue
+	 * from one match they may contradict. Left out, the note has only the
+	 * last match.
+	 */
+	stored?: readonly StoredMatch[] | "loading"
+	/**
 	 * A guest's lineup: every runner is a plan, because a guest has no
-	 * veterans. "She is planned" on all fifteen is noise there, so those lines
-	 * are left out, and an empty slot asks for a runner.
+	 * veterans to link. "She is planned" on all fifteen is noise there, so
+	 * those lines are left out.
 	 */
 	guest?: boolean
 }
@@ -107,7 +122,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 			if (!slot) {
 				out.push({
 					kind: "rank", race, weight: 1, who: [], title: `${race.label}, slot ${index + 1} is empty`,
-					text: "Nothing here counts.", amount: "0", sub: "Team Rank", place, action: guest ? "Add a runner" : "Add a veteran",
+					text: "Nothing here counts.", amount: "0", sub: "Team Rank", place, action: "Add an uma",
 				})
 				return
 			}
@@ -129,12 +144,15 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 					text: "Add her evaluation in your Collection.", amount: "0", sub: "Team Rank for now", place, action: "Open the slot",
 				})
 			} else {
-				const rates = slotRates(rules, subject.apt, race, slot.style)
-				const counted = ratingOf(rules, subject.score, subject.apt, race, slot.style)
+				// Her evaluation today, at the letters it was earned at: her veteran's, a
+				// Stronger runner's too (subject.apt may be the ones her new career starts with).
+				const apt = veteran.apt
+				const rates = slotRates(rules, apt, race, slot.style)
+				const counted = ratingOf(rules, subject.score, apt, race, slot.style)
 				const low: string[] = []
-				if (rates.distance !== null && rates.distance < 1) low.push(`${race.distanceName} ${aptitudeLetter(subject.apt[race.distance])}`)
-				if (rates.surface !== null && rates.surface < 1) low.push(`${race.surfaceName} ${aptitudeLetter(subject.apt[race.surface])}`)
-				if (rates.style !== null && rates.style < 1) low.push(`${styleLabel(slot.style)} ${aptitudeLetter(subject.apt[slot.style])}`)
+				if (rates.distance !== null && rates.distance < 1) low.push(`${race.distanceName} ${aptitudeLetter(apt[race.distance])}`)
+				if (rates.surface !== null && rates.surface < 1) low.push(`${race.surfaceName} ${aptitudeLetter(apt[race.surface])}`)
+				if (rates.style !== null && rates.style < 1) low.push(`${styleLabel(slot.style)} ${aptitudeLetter(apt[slot.style])}`)
 				if (low.length) {
 					out.push({
 						kind: "rank", race, weight: subject.score - counted, who: [slot.uma], title: `${name} is ${low.join(" and ")}`,
@@ -142,7 +160,7 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 						amount: `-${formatPoints(subject.score - counted)}`, sub: "Team Rank", place, action: "Open the slot",
 					})
 				}
-				if (ratingIsCeiling(subject.apt, race, slot.style)) {
+				if (ratingIsCeiling(apt, race, slot.style)) {
 					out.push({
 						kind: "rank", race, weight: 0, who: [slot.uma], title: `${name} has a blank letter`,
 						text: "Fill in her letter in your Collection.",
@@ -166,36 +184,124 @@ export function facts({ rules, races, perRace, book, skillsById, gates, guest = 
 }
 
 /**
- * The one Ace note, from the last match alone: a team-mate who took more base
- * points than her race's Ace. The biggest gap only. Silent when no match is
- * on record, or once that race's lineup has changed since.
+ * Two runners' points before bonuses, averaged over the stored matches where
+ * BOTH ran `race`, found by the statistics' key for each veteran
+ * (`runnerKey`, utils/trainedUmaKeys.ts). Rounded to whole points,
+ * the figures the note prints. Which places they ran from does not matter:
+ * before bonuses, the Ace's place adds nothing.
  */
-export function aceNote({ rules, races, perRace, book, lastMatch }: FindingsInput): Finding | null {
-	if (!lastMatch) return null
-	const bonus = aceBonus(rules)
-	let top: { gap: number; race: TrialsRace; index: number; hers: number; aces: number; uma: number; aceUma: number } | null = null
-	for (const played of lastMatch.races) {
-		const race = trialsRace(played.race)
-		const slots = races[played.race].slice(0, perRace)
-		// The same runners in the same places, or the match no longer speaks for this race.
-		if (played.runners.length === 0 || played.runners.some((runner, index) => runner.veteran == null || slots[index]?.trained_uma !== runner.veteran)) continue
-		const ace = played.runners[0]
-		played.runners.forEach((runner, index) => {
-			const slot = slots[index]
-			const aceSlot = slots[0]
-			if (index === 0 || !slot || !aceSlot || runner.base <= ace.base) return
-			const gap = runner.base - ace.base
-			if (!top || gap > top.gap) top = { gap, race, index, hers: runner.base, aces: ace.base, uma: slot.uma, aceUma: aceSlot.uma }
-		})
+function pairedBase(stored: readonly StoredMatch[], race: TrialsRaceKey, aceKey: string, herKey: string) {
+	let matches = 0
+	let aces = 0
+	let hers = 0
+	for (const match of stored) {
+		let ace: number | null = null
+		let her: number | null = null
+		for (const runner of match.runners) {
+			if (runner.race !== race || runner.import_key == null) continue
+			const key = runnerKey(runner.import_key, runner.card)
+			if (key === aceKey) ace = runner.base
+			else if (key === herKey) her = runner.base
+		}
+		if (ace == null || her == null) continue
+		matches += 1
+		aces += ace
+		hers += her
 	}
-	if (!top) return null
-	const found: { gap: number; race: TrialsRace; index: number; hers: number; aces: number; uma: number; aceUma: number } = top
+	return { matches, aces: matches ? Math.round(aces / matches) : 0, hers: matches ? Math.round(hers / matches) : 0 }
+}
+
+/** A team-mate ahead of her race's Ace: by how much, and over how many matches (null: the last match read). */
+interface AceGap {
+	gap: number
+	race: TrialsRace
+	index: number
+	hers: number
+	aces: number
+	uma: number
+	aceUma: number
+	over: number | null
+}
+
+/**
+ * The one Ace note: a team-mate who takes more base points than her race's
+ * Ace. One note at most, the biggest gap.
+ *
+ * FROM THE AVERAGES WHEN THERE ARE ENOUGH MATCHES (the team, 2026-12-19: no
+ * single match quoted when there are 11 matches of data). For
+ * the Ace and each team-mate, the stored matches where both ran this race
+ * are counted; at PERCENTILE_FLOOR (5) or more, the race page's floor for
+ * reading her spread, their averages before bonuses decide, EITHER WAY: an
+ * Ace who averages more gets no note, whatever the last match said (a note
+ * its own figures contradict is the spurious advice the team warned of,
+ * 2026-12-11). The average, not the median: the figure is the points gained
+ * per match, and an average of matches is what adds up to that; the board's
+ * "Match averages" are averages too.
+ *
+ * Under the floor the pair has the last match read on this device alone, as
+ * before: silent without one, or once that race's lineup has changed since.
+ * A note from the averages outranks one from a single match, whatever their
+ * sizes: it is the better argued.
+ *
+ * Worked example, five Long matches where both ran, the Ace's points before
+ * bonuses 15,000 / 16,000 / 15,500 / 14,500 / 16,000 and her team-mate's
+ * 22,000 / 21,000 / 20,500 / 23,000 / 22,000: averages 15,400 and 21,700,
+ * a gap of 6,300, and with the Ace's 10% on her points instead, +630 a match.
+ * The gap is worked from the two rounded averages the note prints, so it
+ * checks by eye; a gap that rounds to +0 is no note.
+ */
+export function aceNote({ rules, races, perRace, book, lastMatch, stored }: FindingsInput): Finding | null {
+	if (stored === "loading") return null
+	const bonus = aceBonus(rules)
+	const keyOf = (slot: TrialsSlot) => (slot.trained_uma != null ? runnerKeyOf(book.veteransById.get(slot.trained_uma), book.umasById) : null)
+	const gain = (gap: number) => Math.round(gap * bonus)
+	let averaged: AceGap | null = null
+	let single: AceGap | null = null
+	for (const race of TRIALS_RACES) {
+		const slots = races[race.key].slice(0, perRace)
+		const aceSlot = slots[0]
+		if (!aceSlot) continue
+		const aceKey = keyOf(aceSlot)
+		// The last match speaks for this race only with the same runners in the same places.
+		const played = lastMatch?.races.find((entry) => entry.race === race.key)
+		const sameRunners =
+			played && played.runners.length > 0 && !played.runners.some((runner, index) => runner.veteran == null || slots[index]?.trained_uma !== runner.veteran)
+		for (const [index, slot] of slots.entries()) {
+			if (index === 0 || !slot) continue
+			const herKey = keyOf(slot)
+			const pair = stored && aceKey != null && herKey != null ? pairedBase(stored, race.key, aceKey, herKey) : null
+			if (pair && pair.matches >= PERCENTILE_FLOOR) {
+				const gap = pair.hers - pair.aces
+				if (gain(gap) > 0 && (!averaged || gap > averaged.gap)) {
+					averaged = { gap, race, index, hers: pair.hers, aces: pair.aces, uma: slot.uma, aceUma: aceSlot.uma, over: pair.matches }
+				}
+				// Enough matches: the averages have decided, and the last match is not asked.
+				continue
+			}
+			const runner = sameRunners ? played.runners[index] : undefined
+			if (!played || !runner) continue
+			const gap = runner.base - played.runners[0].base
+			if (gain(gap) > 0 && (!single || gap > single.gap)) {
+				single = { gap, race, index, hers: runner.base, aces: played.runners[0].base, uma: slot.uma, aceUma: aceSlot.uma, over: null }
+			}
+		}
+	}
+	const found = averaged ?? single
+	if (!found) return null
 	const name = (uma: number) => book.umasById.get(uma)?.name ?? "Unknown uma"
+	const figures = `${formatPoints(found.hers)} to ${name(found.aceUma)}'s ${formatPoints(found.aces)}, before bonuses.`
 	return {
 		kind: "note", race: found.race, weight: 5, who: [found.uma, found.aceUma],
 		title: `${name(found.uma)} outscored your ${found.race.label} Ace`,
-		text: `Match of ${lastMatch.playedText}: ${formatPoints(found.hers)} to ${name(found.aceUma)}'s ${formatPoints(found.aces)}, before bonuses. The Ace's points count ${Math.round(bonus * 100)}% more.`,
-		amount: `+${formatPoints(found.gap * bonus)}`, sub: "in that match", place: { race: found.race.key, index: found.index }, action: "Open the slot",
+		// The team's wording for an average over many matches (2026-12-19): "11 Match Average". It
+		// leaves out the Ace's 10%: the score table on the same tab says it ("The Ace"), and fewer
+		// words win (copy.md). The single-match wording is kept as it was.
+		text:
+			found.over != null
+				? `${found.over} match average: ${figures}`
+				: `Match of ${lastMatch?.playedText}: ${figures} The Ace's points count ${Math.round(bonus * 100)}% more.`,
+		amount: `+${formatPoints(gain(found.gap))}`, sub: found.over != null ? "per match" : "in that match",
+		place: { race: found.race.key, index: found.index }, action: "Open the slot",
 	}
 }
 

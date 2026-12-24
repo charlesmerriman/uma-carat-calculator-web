@@ -1,4 +1,6 @@
 import type { BannerRowType } from "./bannerHelpers"
+import { freePullsPerDay } from "./freePulls"
+import { PULLS_PER_PITY_COPY } from "./probabilityCalculations"
 
 /**
  * One button in the stepper pad.
@@ -9,7 +11,8 @@ import type { BannerRowType } from "./bannerHelpers"
  */
 export interface CountChip {
 	label: string
-	title: string
+	/** Hover text, only where the label alone doesn't say it ("Next pity"). */
+	title?: string
 	next: (current: number) => number
 }
 
@@ -50,13 +53,15 @@ export function coarsePullDelta(
 /**
  * The pull/step quantities this planner actually deals in, per row kind.
  *
- *   Uma      −100 −10 +10 +100 | Next pity
- *   Support  −200 +200         | Next pity
+ *   Uma      −100 −10 +10 +100 | Last pity, Next pity
+ *   Support  −200 +200         | Last pity, Next pity
  *   Step Up  −5 +5             | Limit N | Next round
  *
- * A pull row's unit of account is a pity copy, so one preset lands exactly on
- * the next threshold, which is also what turns the field green (see
- * getPullCountStatus). Support rows drop ±10 because their plans move in whole
+ * A pull row's unit of account is a pity copy, so the two presets land exactly
+ * on the threshold below or above, which is also what turns the field green (see
+ * getPullCountStatus). They differ on a row already ON a threshold: "Next pity"
+ * moves on to another copy, "Last pity" has nothing left over to drop, so it
+ * stays put and greys out. Support rows drop ±10 because their plans move in whole
  * pities; a one-off multi is quicker typed (or Shift+arrow) than hunted for.
  *
  * NO "Max" ON A PULL ROW. It used to jump to the affordable ceiling, but
@@ -89,9 +94,9 @@ export function buildCountChips({
 	stepsPerRound: number
 	/**
 	 * Pulls already made on the banner (the row's pulls_already_made). The
-	 * pity counter is the banner's whole count, so "Next pity" lands the
-	 * planned pulls where made + planned reaches the next threshold: 20 made
-	 * means 180 planned, the same number getPullCountStatus turns green.
+	 * pity counter is the banner's whole count, so both pity chips land the
+	 * planned pulls where made + planned is on a threshold: 20 made means 180
+	 * planned, the same number getPullCountStatus turns green.
 	 */
 	priorPulls?: number
 }): CountChipSet {
@@ -144,6 +149,21 @@ export function buildCountChips({
 	}
 
 	const prior = Math.max(0, priorPulls)
+
+	/**
+	 * Round DOWN to where made + planned is a multiple of a pity: 350 made and
+	 * 320 planned is 670, so 250 planned stops on 600. Unchanged, which greys
+	 * the chip out, when there is no exchange down there to stop on: none is
+	 * earned yet (150 is short of the first), or the last one is behind the
+	 * pulls already made (120 made and 50 planned cannot go back to 0). An
+	 * exchange earned exactly so far is a real place to stop: 200 made and 50
+	 * planned goes to 0.
+	 */
+	const toLastPity: CountChip["next"] = (current) => {
+		const threshold = Math.floor((current + prior) / pullsPerPity) * pullsPerPity
+		return threshold === 0 || threshold < prior ? current : threshold - prior
+	}
+
 	// Defined for both pull kinds; the fallback only satisfies the type.
 	const coarse = coarsePullDelta(rowType, pullsPerPity) ?? pullsPerPity
 	const coarseTitle = coarse === pullsPerPity ? "One pity copy" : "Half a pity"
@@ -167,9 +187,16 @@ export function buildCountChips({
 		],
 		presets: [
 			{
+				label: "Last pity",
+				title: prior > 0
+					? `Down to the last pity threshold, counting the ${prior} pulled so far`
+					: `Round down to the last pity threshold (a multiple of ${pullsPerPity} pulls)`,
+				next: toLastPity,
+			},
+			{
 				label: "Next pity",
 				title: prior > 0
-					? `Up to the next pity threshold, counting the ${prior} pulls you've already made`
+					? `Up to the next pity threshold, counting the ${prior} pulled so far`
 					: `Round up to the next pity threshold (a multiple of ${pullsPerPity} pulls)`,
 				next: (current) => toNextMultiple(pullsPerPity)(current + prior) - prior,
 			},
@@ -232,3 +259,67 @@ export const ITEM_CHIPS: CountChipSet = {
 	presets: [],
 	hint: "↑↓ ±1",
 }
+
+/** What the arrow keys move a box by, spelled as NumberField's props. */
+export interface ArrowSteps {
+	step: number
+	mediumStep: number
+	largeStep?: number
+}
+
+/** One box's pad and its arrow keys, built together so they can't disagree. */
+export interface BoxSteps {
+	chips: CountChipSet
+	arrows: ArrowSteps
+}
+
+/**
+ * The pad and keys for one of the row options' count boxes.
+ *
+ * `sizes` are the pad's steps, smallest first: [1, 10] draws "−10 −1 +1 +10".
+ * `most` is a real ceiling (the banner's free pulls, its days), so unlike a
+ * pull count the pad stops there and greys out.
+ */
+function boxSteps(sizes: readonly number[], arrows: ArrowSteps, most: number): BoxSteps {
+	const by = (delta: number): CountChip => ({
+		label: `${delta < 0 ? "−" : "+"}${Math.abs(delta)}`,
+		next: (current) => Math.min(most, Math.max(0, current + delta)),
+	})
+	const { step, mediumStep, largeStep } = arrows
+	return {
+		chips: {
+			deltas: [...[...sizes].reverse().map((size) => by(-size)), ...sizes.map(by)],
+			presets: [],
+			hint: [
+				`↑↓ ±${step}`,
+				...(mediumStep !== step ? [`Shift ±${mediumStep}`] : []),
+				...(largeStep !== undefined ? [`Ctrl ±${largeStep}`] : []),
+			].join(" · "),
+		},
+		arrows,
+	}
+}
+
+/**
+ * "Pulled so far": a multi or a whole exchange at a time, the same on uma and
+ * support rows. Plain arrows stay on 1, because a daily paid pull is a single
+ * and it counts here too.
+ */
+export const pulledSoFarSteps = (most: number): BoxSteps =>
+	boxSteps([10, PULLS_PER_PITY_COPY], { step: 1, mediumStep: 10, largeStep: PULLS_PER_PITY_COPY }, most)
+
+/** Uma or support tickets: singles, or ten for a multi. */
+export const ticketSteps = (most: number): BoxSteps => boxSteps([1, 10], { step: 1, mediumStep: 10 }, most)
+
+/**
+ * "Free pulls left": one day's worth at a time, 10 on a banner that hands out
+ * daily ten-pulls and 1 on the rest. `total` is the banner's own free pulls,
+ * which both decides that and is the ceiling.
+ */
+export const freePullSteps = (total: number): BoxSteps => {
+	const perDay = freePullsPerDay(total)
+	return boxSteps([perDay], { step: perDay, mediumStep: 10 }, total)
+}
+
+/** "Daily paid pulls": one a day, so one at a time, up to the banner's days. */
+export const dailyPullSteps = (days: number): BoxSteps => boxSteps([1], { step: 1, mediumStep: 10 }, days)

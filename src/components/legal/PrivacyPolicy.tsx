@@ -31,7 +31,7 @@ const CONTACT_EMAIL = "Henryhandsomederby@gmail.com"
  * It is not legal advice.
  */
 export const PrivacyPolicy: React.FC = () => {
-	useDocumentMeta("Privacy Policy", "What the Uma Musume Carat Calculator collects, why, how long it is kept, and your rights. Accounts hold no email address or real name, and no IP address is ever stored.")
+	useDocumentMeta("Privacy Policy", "What the Uma Musume Carat Calculator collects, why, how long it is kept, and your rights. Accounts hold no email address or real name, and no visitor's IP address is ever stored.")
 
 	return (
 		// flex-1 on <main> absorbs any leftover viewport height so the footer keeps its
@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 17, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 24, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -133,8 +133,10 @@ export const PrivacyPolicy: React.FC = () => {
 					<p className={paragraph}>
 						When you use the calculator, we store the planning data you enter, including
 						your current in-game resources (such as carats and tickets), your selected
-						income ranks, the banners you plan to pull on, and any notes you write on them.
-						Notes are shown only to you. This data is tied to your
+						income ranks, the banners you plan to pull on, the selectors and packs you plan
+						to buy, and any notes you write on your banners and campaigns.
+						Notes are shown only to you unless you choose to show them on a plan you share or
+						post. This data is tied to your
 						anonymous account so your plan is available the next time you sign in. If you
 						use the Site as a guest, the same planning data is kept in your browser on
 						your own device and is never sent to us. It stays there until you clear it,
@@ -142,12 +144,21 @@ export const PrivacyPolicy: React.FC = () => {
 						account.
 					</p>
 					<p className={paragraph}>
+						If you use the Team Trials planner, we store your lineups, the umas you plan to
+						train with their decks, parents and targets, your weekly log and the notes you
+						write. They are kept on your account, and only you can see them. As a guest, your
+						lineups and planned umas stay in your browser and are never sent to us. When you
+						sign in they are added to your account, except a lineup your account already has
+						one of. That one stays in your browser until you clear it.
+					</p>
+					<p className={paragraph}>
 						If you log your Champions Meeting runs on the PvP page, we store the umas you ran
 						on each ticket and the results you enter. If you add veterans to your Collection,
 						we store each one&apos;s uma, stats, aptitudes and skills, and if you mark the umas
 						and support cards you own, we store which ones, with their stars or limit break.
-						All of it is kept on your account only (a guest can&apos;t add any), only you can
-						see it, and it is deleted with your account. We also count it into totals across
+						All of it is kept on your account only (a guest can&apos;t add any), and it is
+						deleted with your account. Only you can see it, except a Finals win or win rates you
+						choose to show on a gallery post. We also count it into totals across
 						all players, such as how often an uma wins in Champions Meeting. Your saved PvP
 						teams count toward these totals too, whether or not you post them to the gallery.
 						Your Team Trials lineups and matches count too, and so do the decks and parents of
@@ -168,6 +179,21 @@ export const PrivacyPolicy: React.FC = () => {
 						fired. Your opponents&apos; teams never leave your device.
 					</p>
 					<p className={paragraph}>
+						If you start the umadump watch, the Site keeps reading the folder you picked while
+						you have any calculator page open, until you stop it. It saves the same things as
+						when you pick those files yourself. It also compares the game account id in the files
+						with the one from your last import, so two game accounts don&apos;t get mixed up. Your
+						browser remembers the folder, your choices for the watch and, if you play on another
+						game account, a scrambled form of that account&apos;s id. Those stay on your device,
+						and pressing Stop deletes them.
+					</p>
+					<p className={paragraph}>
+						If you look up a veteran by Partner ID, our server asks the game&apos;s servers for
+						her. We send them the ID and nothing about you. If you add her, we store what the
+						game says about her on your account. She may be another player&apos;s, so her
+						trainer&apos;s name, account ids and note on her are removed before she is saved.
+					</p>
+					<p className={paragraph}>
 						If you&apos;re signed in, the notification bell keeps a list of the comments left
 						on your posts and the replies to your comments: which comment it was, and whether
 						you&apos;ve opened the bell since. It doesn&apos;t keep a copy of the comment. The bell
@@ -183,7 +209,10 @@ export const PrivacyPolicy: React.FC = () => {
 						Posting a team to the gallery is your choice, and the post dialog asks you to
 						agree first. Once you post, everyone can see the team, your caption and strategy, your
 						display name, your favorite character picture and, if you support us on Patreon and
-						leave it switched on, your tier. The same shows next to any comment you write, on a
+						leave it switched on, your tier. You can also choose to show which of your umas won
+						the Finals and in which group, and how many of the races you logged with that team
+						each uma won. Those numbers change as you log more races. You can hide either at any
+						time. Your name, picture and tier also show next to any comment you write, on a
 						team or on a PvP guide. A thumbs-up you give a comment only adds to its count: nobody
 						can see who gave it.
 					</p>
@@ -191,9 +220,12 @@ export const PrivacyPolicy: React.FC = () => {
 						When you share or post a pull plan, you pick who can see it: only you, anyone with its
 						link (it isn&apos;t listed anywhere), or everyone in the Pull Plan Library. When someone
 						other than you can see it, its banners and pull counts are shown with your name, picture
-						and tier. Your notes, and your ranks and income settings, are shown only if you tick the
-						box for each. Your carats, tickets and crystals are never shown. What is shown is a copy
-						from that moment: take the post down, or update it without the box, to remove something.
+						and tier. Your notes, your ranks and income settings, the resources you hold now (carats,
+						tickets, shards and crystals), and the selectors and packs you plan
+						to buy (with the cards you picked for them and for each step-up) are each shown only if you
+						tick the box for them. A note on a campaign is shown only if you tick both the notes box and
+						the selectors box. What is shown is a copy from that moment: take the post down, or update
+						it without the box, to remove something.
 					</p>
 					<p className={paragraph}>
 						Share links made before December 7, 2026 keep working until you turn them off in the plan
@@ -278,8 +310,9 @@ export const PrivacyPolicy: React.FC = () => {
 					</p>
 					<p className={paragraph}>
 						The supporter list on the home page names you by the display name you set on your
-						Site account, if your Patreon is linked to it. You can switch that off on your
-						Account page. Everyone else is counted without a name. Your Patreon name is never
+						Site account, if your Patreon is linked to it. On Champion Class, your favorite
+						character picture shows next to your name there too. You can switch that off on
+						your Account page. Everyone else is counted without a name. Your Patreon name is never
 						shown. If you link Patreon to your account, your tier can also show next to your
 						gallery posts, and you can switch that off on your Account page too.
 					</p>
@@ -304,7 +337,8 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							<strong>Showing what you post in the gallery</strong> (your team, plan or guide, caption, strategy,
-							comments, display name, picture and tier, and your profile card). Basis: <strong>your consent</strong>,
+							comments, any Finals win or win rates you choose to show, display name, picture and tier, and your profile
+							card). Basis: <strong>your consent</strong>,
 							Article 6(1)(a), given when you post. You withdraw it by taking the post down or
 							deleting the comment.
 						</li>
@@ -312,7 +346,8 @@ export const PrivacyPolicy: React.FC = () => {
 							<strong>Keeping the supporter list</strong> (the Patreon details described
 							above). Basis: <strong>legitimate interest</strong>, Article 6(1)(f), in giving
 							supporters the benefits they pledged for, thanking them, and keeping an accurate
-							record of who supports us. Showing your name on the home page is based on{" "}
+							record of who supports us. Showing your name on the home page (and, on Champion
+							Class, your picture) is based on{" "}
 							<strong>your consent</strong>, Article 6(1)(a).
 						</li>
 						<li>
@@ -369,6 +404,10 @@ export const PrivacyPolicy: React.FC = () => {
 						into a scrambled value that cannot be turned back into either.{" "}
 						<strong>Your IP address is never stored.</strong> We keep only that scrambled
 						value, and we use it purely to avoid counting the same visitor twice.
+					</p>
+					<p className={paragraph}>
+						The one exception is the staff-only admin area. For security, attempts to sign in
+						there are logged with the IP address, the browser and the username that was typed.
 					</p>
 					<p className={paragraph}>
 						The scrambling changes at the start of every calendar month, so the value
@@ -453,10 +492,11 @@ export const PrivacyPolicy: React.FC = () => {
 						The Site&apos;s own code sets <strong>no cookies</strong>. It uses your
 						browser&apos;s local storage for three things: a sign-in token, so you stay
 						signed in, your display preferences, such as the theme you picked, and your
-						plan while you use the Site as a guest. All three are needed to run the Site
-						as you asked for it, and none is sent anywhere else. You can remove a guest
-						plan with &quot;Clear plan and start over&quot; in the calculator&apos;s
-						settings, or by clearing the Site&apos;s data in your browser.
+						plan, PvP teams and Team Trials lineups while you use the Site as a guest. All
+						three are needed to run the Site as you asked for it, and none is sent anywhere
+						else. You can remove a guest plan with &quot;Clear plan and start over&quot; in
+						the calculator&apos;s settings, and everything by clearing the Site&apos;s data
+						in your browser.
 					</p>
 					<p className={paragraph}>
 						One cookie is set on every visit without asking, because the Site cannot work

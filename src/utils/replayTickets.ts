@@ -34,12 +34,28 @@
 
 import { cmDayAt, CM_NOT_STARTED, CM_RUN_TICKETS, findRun, RUN_RACES } from "./pvpRuns"
 import { parseApiDate } from "./dateFormat"
+import { veteransByNumber } from "./trainedUmaKeys"
 import type { ReplayRace } from "./gameImport/umadumpReplays"
 import type { CalculationConstants, RaceEvent } from "../types"
 import type { PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../types/pvpRun"
-import type { PvpTeam } from "../types/pvpTeam"
+import type { CatalogueUma, PvpTeam } from "../types/pvpTeam"
+import type { TrainedUma } from "../types/trainedUma"
 
 const HOUR_MS = 3_600_000
+
+/** The meeting a race at `at` was run in (none overlap), or null between them. */
+export function cmAt<Meeting extends RaceEvent>(meetings: Meeting[], constants: CalculationConstants, at: number): Meeting | null {
+	return meetings.find((event) => replayDay(at, { event, constants }) !== null) ?? null
+}
+
+/** The meeting that started last: the one on now, or the last one until the next starts. */
+export function latestCm<Meeting extends RaceEvent>(meetings: Meeting[], now: number): Meeting | null {
+	const started = (event: Meeting) => parseApiDate(event.start_date)?.getTime() ?? Infinity
+	return meetings.reduce<Meeting | null>(
+		(latest, event) => (started(event) <= now && (!latest || started(event) > started(latest)) ? event : latest),
+		null
+	)
+}
 
 /** What the import needs from the account and the catalogue. */
 export interface ReplayContext {
@@ -47,10 +63,29 @@ export interface ReplayContext {
 	constants: CalculationConstants
 	/** Our uma id by the game's outfit id (Uma.game_id). */
 	umaByCard: Map<number, number>
-	/** The account's veteran id by its import_key (the game's trained_chara_id). */
-	veteranByKey: Map<number, number>
+	/** The account's veterans by import_key (the game's trained_chara_id), one a number (trainedUmaKeys.ts). */
+	veteranByKey: Map<number, Pick<TrainedUma, "id" | "uma">>
 	/** The event's teams: a new ticket takes a matching one's spots and id. */
-	teams: PvpTeam[]
+	teams: ReplayTeam[]
+}
+
+type ReplayTeam = Pick<PvpTeam, "id" | "members">
+
+/** The game's ids to the site's, from the catalogue and the account's veterans. */
+export function replayContext({ event, constants, umas, veterans, teams }: {
+	event: RaceEvent
+	constants: CalculationConstants
+	umas: CatalogueUma[]
+	veterans: TrainedUma[]
+	teams: ReplayTeam[]
+}): ReplayContext {
+	return {
+		event,
+		constants,
+		umaByCard: new Map(umas.filter((uma) => uma.game_id != null).map((uma) => [uma.game_id as number, uma.id])),
+		veteranByKey: veteransByNumber(veterans),
+		teams,
+	}
 }
 
 export type ReplayOutcome =
@@ -173,12 +208,14 @@ function toContentOrNull(run: PvpRun | undefined): PvpRunContent | null {
 }
 
 /**
- * What the folder watch does with a plan (notes/cm-runs-plan-2.md, PR 6): a
- * group holding a race that arrived WHILE WATCHING (`fresh`), which adds
- * cleanly (a new ticket, or a fill), is saved at once. The rest that needs
- * the player waits for a look: a clean group of older files (umadump ran
+ * What the umadump watch does with a plan (notes/cm-runs-plan-2.md, PR 6;
+ * services/umadumpWatch/CmRunsReader.tsx): a group holding a race that
+ * arrived WHILE WATCHING (`fresh`), which adds cleanly (a new ticket, or a
+ * fill), is saved at once. The rest that needs the player waits for a look: a clean group of older files (umadump ran
  * before the watch), and a fresh one that disagrees with what they logged.
- * An older disagreement isn't raised again; the preview still shows it.
+ * An older disagreement isn't raised again; the preview still shows it. A race
+ * the watch has saved stops being fresh, so one the player then takes off the
+ * ticket is never put back on its own.
  */
 export function watchStep(plan: ReplayPlan, fresh: ReadonlySet<ReplayRace>): { save: PlannedGroup[]; look: PlannedGroup[] } {
 	const clean = (group: PlannedGroup) => group.slot !== null && (group.outcome.status === "new" || group.outcome.status === "fill")
@@ -194,8 +231,8 @@ function isSkippedWhole(run: PvpRun | undefined): boolean {
 }
 
 function toContent(run: PvpRun): PvpRunContent {
-	const { runners, races, finals_group, placement, note, skipped, team } = run
-	return { runners, races, finals_group, placement, note, skipped, team: team ?? null }
+	const { runners, races, finals_group, finals_league, placement, note, skipped, team } = run
+	return { runners, races, finals_group, finals_league: finals_league ?? "", placement, note, skipped, team: team ?? null }
 }
 
 /** Nothing raced, skipped or placed: a ticket the import may write whole (pvpRuns.isUnraced's rule, on content). */
@@ -261,6 +298,8 @@ function writeWhole(current: PvpRunContent | null, races: ReplayRace[], umas: nu
 	const team = ctx.teams.find((candidate) => candidate.members.map((member) => member.uma).sort().join(",") === wanted)
 	const runners: PvpRunRunner[] = first.runners.map((runner, index) => {
 		const uma = umas[index]
+		// The same number on another game account is another uma, and the API refuses a run's veteran in the wrong outfit.
+		const veteran = runner.trainedCharaId !== null ? ctx.veteranByKey.get(runner.trainedCharaId) : undefined
 		const member = team?.members.find((candidate) => candidate.uma === uma)
 		return {
 			position: member?.position ?? index,
@@ -269,13 +308,13 @@ function writeWhole(current: PvpRunContent | null, races: ReplayRace[], umas: nu
 			style: runner.style ?? member?.style ?? "pace",
 			// A replay can't tell a debuffer; the matching team's mark carries over.
 			...(member?.is_debuffer ? { is_debuffer: true } : {}),
-			trained_uma: runner.trainedCharaId !== null ? (ctx.veteranByKey.get(runner.trainedCharaId) ?? null) : null,
+			trained_uma: veteran?.uma === uma ? veteran.id : null,
 		}
 	})
 	runners.sort((a, b) => a.position - b.position)
 	const spotOf = new Map(runners.map((runner) => [runner.uma, runner.position]))
 	const raceRows = races.map((race, index) => fillRace({ race: index + 1, winner: winnerSpot(race, spotOf, ctx) }, race, spotOf, ctx).entry)
-	const base = current ?? { runners: [], races: [], finals_group: "", placement: null, note: "", skipped: false, team: null }
+	const base = current ?? { runners: [], races: [], finals_group: "", finals_league: "", placement: null, note: "", skipped: false, team: null }
 	const content: PvpRunContent = { ...base, runners, races: raceRows, skipped: false, team: team?.id ?? null }
 	return { content: withFinalsPlacement(content, final), outcome: { status: "new" as const } }
 }

@@ -50,7 +50,7 @@ function defaultStyleFor(uma: Pick<CatalogueUma, "running_style">): MemberStyle 
 	}
 }
 
-export function memberAt(members: PvpTeamMember[], position: number): PvpTeamMember | undefined {
+export function memberAt<T extends PvpTeamMember>(members: T[], position: number): T | undefined {
 	return members.find((member) => member.position === position)
 }
 
@@ -535,7 +535,7 @@ export function recommendedIds(guide: PvpGuide | null, style: MemberStyle): { um
 /**
  * The guide's picks for a picker: the place's style's, or with no style yet
  * (an empty spot) every style's, so nothing reads as Front's by default
- * (Daptrius, 2026-11-25). `byStyle` is set only then, a group per style the
+ * (the team, 2026-11-25). `byStyle` is set only then, a group per style the
  * guide fills, for the picker's sections: each holds the rows filed under that
  * style alone, so Runaway doesn't repeat Front's.
  */

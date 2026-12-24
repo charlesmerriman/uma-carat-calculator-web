@@ -60,7 +60,7 @@ function resolveGuaranteedCard(
  * Shared by BannerRow (both layouts) and the share picture, so the picture
  * shows exactly the art the sheet does. Images only: the caller decides whether
  * the cell links anywhere. `large` is the picture's: art as big as its row
- * allows (76px cards, 68px umas, for the sheet's 56), since the art is what a
+ * allows (92px cards, 80px umas, for the sheet's 56), since the art is what a
  * picture is looked at for.
  */
 export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supportBannerData, large = false }: {
@@ -72,16 +72,16 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 }) {
 	// The person's favorite umas, drawn in the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
-	// The picture's sizes fill its row's inner height (PlanPicture: a 88 px
-	// row with 6 px of padding leaves 76): a card at the full 76. An uma is
-	// smaller and sits lower, because her layered ears rise a sixth of the
-	// tile above it and must stay inside the row's border: at 72 px, centred,
-	// they crossed it (Daptrius, 2026-11-20). At 68 px, pushed 4 px down by
-	// mt-2 (a centred item's margin moves it half its size), her frame ends
-	// at the padding's bottom and her ear tips sit about 3 px inside the top
-	// border. Two umas, 68 + 6 + 68, fit the 152 px cell.
-	const umaSize = large ? "mt-2 w-17" : "w-14"
-	const cardClass = large ? "h-19 w-auto object-contain" : "thumb-banner"
+	// The picture's sizes fill its row's inner height (PlanPicture: a 106 px
+	// row with 6 px of padding and its border leaves 92): a card at the full
+	// 92. An uma is smaller and sits lower, because her layered ears rise a
+	// sixth of the tile above it and must stay inside the row's border: too
+	// big, or centred, they crossed it (a tester, 2026-11-20). At 80 px, pushed
+	// 4 px down by mt-2 (a centred item's margin moves it half its size), her
+	// ear tips sit about 3 px inside the top border. Two umas, 80 + 6 + 80,
+	// fit the 172 px cell.
+	const umaSize = large ? "mt-2 w-20" : "w-14"
+	const cardClass = large ? "h-23 w-auto object-contain" : "thumb-banner"
 
 	if (target.type === "StepUp") {
 		const pool = stepUpPool(target)
@@ -123,8 +123,8 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 		// exactly the statement it qualifies: "★3 cards, released by this date".
 		return (
 			<div title={pool?.hint} className="flex flex-col items-center justify-center leading-none">
-				<span className="step-up-pool-chip text-sm font-bold text-step-up">{pool?.chip}</span>
-				{pool?.cutoff && <span className="mt-0.5 text-[9px] text-gray-400">≤ {formatDate(pool.cutoff)}</span>}
+				<span className={`step-up-pool-chip ${large ? "text-[22px]" : "text-sm"} font-bold text-step-up`}>{pool?.chip}</span>
+				{pool?.cutoff && <span className={large ? "mt-1 text-[13px] text-gray-300" : "mt-0.5 text-[9px] text-gray-400"}>≤ {formatDate(pool.cutoff)}</span>}
 			</div>
 		)
 	}
@@ -156,7 +156,7 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 					: images.slice(0, 2).map((img) => (
 							<img key={img.name} src={img.image} alt={img.name} className={cardClass} />
 						))}
-			<ExtraCardsBadge hidden={images.length - 2} />
+			<ExtraCardsBadge hidden={images.length - 2} large={large} />
 		</>
 	)
 }

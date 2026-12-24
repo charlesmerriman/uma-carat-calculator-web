@@ -17,7 +17,7 @@ import { useBackToTop } from "../../hooks/useBackToTop"
 
 /**
  * What every list and every uma, card and skill page renders through: the
- * page, plus the floating "back to top" arrow (Daptrius, board "Mobile UI
+ * page, plus the floating "back to top" arrow (team board "Mobile UI
  * issues on Encyclopedia", 2026-11-13). The anchor is an empty node above the
  * page; useBackToTop measures it and scrolls it into view, whichever element
  * is the live scroller.

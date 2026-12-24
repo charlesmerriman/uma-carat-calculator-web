@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest"
 import type { StoredMatch, StoredRunner, TrialsRaceKey } from "../types/teamTrials"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import type { CatalogueSkill } from "../types/pvpTeam"
-import { averageSums, pastRunners, PERCENTILE_FLOOR, percentile, runnerStats, skillFires, statsKey, type RunnerStats } from "../utils/teamTrialsStats"
-import { makeVeteran } from "./fixtures/teamTrialsFixture"
+import { averageSums, firesLow, pastRunners, PERCENTILE_FLOOR, percentile, runnerStats, skillFires, statsKey, type RunnerStats } from "../utils/teamTrialsStats"
+import { runnerKey, veteransByRunner } from "../utils/trainedUmaKeys"
+import { makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 
 /**
  * A runner's figures over many stored matches (utils/teamTrialsStats.ts),
@@ -12,9 +13,13 @@ import { makeVeteran } from "./fixtures/teamTrialsFixture"
 
 let nextId = 1
 
+/** The outfit each of these veterans runs in. */
+const cardOf = (importKey: number | null) => 100000 + (importKey ?? 0)
+const keyOf = (importKey: number) => runnerKey(importKey, cardOf(importKey))
+
 /** One runner; `base` defaults to her score (no bonuses). */
 const runner = (race: TrialsRaceKey, position: number, importKey: number | null, score: number, extra: Partial<StoredRunner> = {}): StoredRunner => ({
-	race, position, card: 100000 + position, uma: null, trained_uma: null, import_key: importKey, style: "pace", place: position, score, base: score, ...extra,
+	race, position, card: cardOf(importKey), uma: null, trained_uma: null, import_key: importKey, style: "pace", place: position, score, base: score, ...extra,
 })
 
 const match = (playedAt: string, runners: StoredRunner[]): StoredMatch => ({
@@ -26,8 +31,9 @@ describe("runnerStats", () => {
 		const scores = [40000, 52000, 46000, 61000]
 		const places = [3, 1, 2, 1]
 		const matches = scores.map((score, at) => match(`2026-12-1${at}T10:00:00Z`, [runner("mile", 1, 7001, score, { place: places[at] })]))
-		const stats = runnerStats(matches).get(statsKey(7001, "mile"))
+		const stats = runnerStats(matches).get(statsKey(keyOf(7001), "mile"))
 		expect(stats).toEqual({
+			key: keyOf(7001),
 			importKey: 7001,
 			race: "mile",
 			matches: 4,
@@ -47,7 +53,7 @@ describe("runnerStats", () => {
 
 	it("takes the middle score for an odd count", () => {
 		const matches = [30000, 50000, 41000].map((score, at) => match(`2026-12-1${at}T10:00:00Z`, [runner("long", 2, 7002, score)]))
-		const stats = runnerStats(matches).get(statsKey(7002, "long"))
+		const stats = runnerStats(matches).get(statsKey(keyOf(7002), "long"))
 		expect(stats).toMatchObject({ matches: 3, median: 41000, average: 40333, best: 50000, lowest: 30000 })
 	})
 
@@ -59,9 +65,9 @@ describe("runnerStats", () => {
 			runner("sprint", 3, 3, 30000),
 		])
 		const stats = runnerStats([played])
-		expect(stats.get(statsKey(1, "sprint"))?.topOfThree).toBe(1)
-		expect(stats.get(statsKey(2, "sprint"))?.topOfThree).toBe(1)
-		expect(stats.get(statsKey(3, "sprint"))?.topOfThree).toBe(0)
+		expect(stats.get(statsKey(keyOf(1), "sprint"))?.topOfThree).toBe(1)
+		expect(stats.get(statsKey(keyOf(2), "sprint"))?.topOfThree).toBe(1)
+		expect(stats.get(statsKey(keyOf(3), "sprint"))?.topOfThree).toBe(0)
 	})
 
 	it("keeps a veteran's figures by the game's id across a re-import", () => {
@@ -72,20 +78,30 @@ describe("runnerStats", () => {
 		]
 		const stats = runnerStats(matches)
 		expect(stats.size).toBe(1)
-		expect(stats.get(statsKey(7003, "dirt"))).toMatchObject({ matches: 2, average: 45000, lastPlayed: "2026-12-11T10:00:00Z" })
+		expect(stats.get(statsKey(keyOf(7003), "dirt"))).toMatchObject({ matches: 2, average: 45000, lastPlayed: "2026-12-11T10:00:00Z" })
+	})
+
+	it("keeps two game accounts' umas of one number apart", () => {
+		// The Collection was overwritten with another account: the matches of the one before stay.
+		const stats = runnerStats([
+			match("2026-12-10T10:00:00Z", [runner("dirt", 1, 7003, 40000, { card: 100101 })]),
+			match("2026-12-22T10:00:00Z", [runner("dirt", 1, 7003, 60000, { card: 100202 })]),
+		])
+		expect(stats.get(statsKey(runnerKey(7003, 100101), "dirt"))).toMatchObject({ matches: 1, average: 40000 })
+		expect(stats.get(statsKey(runnerKey(7003, 100202), "dirt"))).toMatchObject({ matches: 1, average: 60000 })
 	})
 
 	it("keeps one veteran's races apart", () => {
 		const stats = runnerStats([match("2026-12-10T10:00:00Z", [runner("dirt", 1, 7004, 40000), runner("mile", 2, 7004, 30000)])])
-		expect(stats.get(statsKey(7004, "dirt"))?.average).toBe(40000)
-		expect(stats.get(statsKey(7004, "mile"))?.average).toBe(30000)
+		expect(stats.get(statsKey(keyOf(7004), "dirt"))?.average).toBe(40000)
+		expect(stats.get(statsKey(keyOf(7004), "mile"))?.average).toBe(30000)
 	})
 
 	it("leaves out a runner the file named no veteran for", () => {
 		const stats = runnerStats([match("2026-12-10T10:00:00Z", [runner("medium", 1, null, 60000), runner("medium", 2, 7005, 40000)])])
-		expect([...stats.keys()]).toEqual([statsKey(7005, "medium")])
+		expect([...stats.keys()]).toEqual([statsKey(keyOf(7005), "medium")])
 		// She still counts as a team-mate: the nameless runner's points beat hers.
-		expect(stats.get(statsKey(7005, "medium"))?.topOfThree).toBe(0)
+		expect(stats.get(statsKey(keyOf(7005), "medium"))?.topOfThree).toBe(0)
 	})
 })
 
@@ -93,7 +109,7 @@ describe("percentiles", () => {
 	it("works the module's example: six matches, 25th 43,000, 75th 54,250", () => {
 		const scores = [61000, 40000, 55000, 42000, 52000, 46000]
 		const matches = scores.map((score, at) => match(`2026-12-1${at}T10:00:00Z`, [runner("mile", 1, 7001, score)]))
-		expect(runnerStats(matches).get(statsKey(7001, "mile"))).toMatchObject({ matches: 6, p25: 43000, median: 49000, p75: 54250 })
+		expect(runnerStats(matches).get(statsKey(keyOf(7001), "mile"))).toMatchObject({ matches: 6, p25: 43000, median: 49000, p75: 54250 })
 	})
 
 	it("makes the 50th the median, odd and even", () => {
@@ -108,7 +124,7 @@ describe("percentiles", () => {
 
 	it("starts at the floor, never under it", () => {
 		const at = (count: number) =>
-			runnerStats(Array.from({ length: count }, (_, i) => match(`2026-12-${10 + i}T10:00:00Z`, [runner("dirt", 1, 7004, 40000 + i * 1000)]))).get(statsKey(7004, "dirt"))
+			runnerStats(Array.from({ length: count }, (_, i) => match(`2026-12-${10 + i}T10:00:00Z`, [runner("dirt", 1, 7004, 40000 + i * 1000)]))).get(statsKey(keyOf(7004), "dirt"))
 		expect(at(PERCENTILE_FLOOR - 1)).toMatchObject({ p25: null, p75: null })
 		expect(at(PERCENTILE_FLOOR)).toMatchObject({ p25: 41000, p75: 43000 })
 	})
@@ -122,11 +138,11 @@ describe("skillFires", () => {
 
 	it("puts the most often fired first by share, a tie in her order, and names only what the catalogue knows", () => {
 		const fires = skillFires(
-			{ runners: [{ import_key: 7001, race: "mile", skills: [[10, 5, 8], [20, 4, 6], [30, 2, 3], [99, 6, 6], [40, 6, 6]] }] },
+			{ runners: [{ import_key: 7001, card: cardOf(7001), race: "mile", skills: [[10, 5, 8], [20, 4, 6], [30, 2, 3], [99, 6, 6], [40, 6, 6]] }] },
 			book
 		)
 		// 40 at 6 of 6; 20 and 30 both two thirds, in her order; 10 at 5 of 8. 99 is unknown.
-		expect(fires.get(statsKey(7001, "mile"))?.map((row) => [row.skill.name, row.fired, row.of])).toEqual([
+		expect(fires.get(statsKey(keyOf(7001), "mile"))?.map((row) => [row.skill.name, row.fired, row.of])).toEqual([
 			["Skill 40", 6, 6],
 			["Skill 20", 4, 6],
 			["Skill 30", 2, 3],
@@ -134,20 +150,44 @@ describe("skillFires", () => {
 		])
 	})
 
-	it("keeps each veteran's races apart", () => {
+	it("keeps two game accounts' umas of one number apart", () => {
 		const fires = skillFires(
-			{ runners: [{ import_key: 7001, race: "mile", skills: [[10, 1, 1]] }, { import_key: 7001, race: "long", skills: [[10, 0, 2]] }] },
+			{ runners: [{ import_key: 7001, card: 100101, race: "mile", skills: [[10, 1, 1]] }, { import_key: 7001, card: 100202, race: "mile", skills: [[20, 0, 2]] }] },
 			book
 		)
-		expect(fires.get(statsKey(7001, "long"))?.[0]).toMatchObject({ fired: 0, of: 2 })
-		expect(fires.get(statsKey(7001, "mile"))?.[0]).toMatchObject({ fired: 1, of: 1 })
+		expect(fires.get(statsKey(runnerKey(7001, 100101), "mile"))).toMatchObject([{ fired: 1, of: 1 }])
+		expect(fires.get(statsKey(runnerKey(7001, 100202), "mile"))).toMatchObject([{ fired: 0, of: 2 }])
+	})
+
+	it("keeps each veteran's races apart", () => {
+		const fires = skillFires(
+			{ runners: [{ import_key: 7001, card: cardOf(7001), race: "mile", skills: [[10, 1, 1]] }, { import_key: 7001, card: cardOf(7001), race: "long", skills: [[10, 0, 2]] }] },
+			book
+		)
+		expect(fires.get(statsKey(keyOf(7001), "long"))?.[0]).toMatchObject({ fired: 0, of: 2 })
+		expect(fires.get(statsKey(keyOf(7001), "mile"))?.[0]).toMatchObject({ fired: 1, of: 1 })
+	})
+})
+
+/** A skill that fires in under half her matches is red (the team, 2026-12-19). */
+describe("firesLow", () => {
+	it("is under half, exactly half not", () => {
+		const low = (fired: number, of: number) => firesLow({ fired, of })
+		expect([low(20, 20), low(11, 20), low(10, 20), low(9, 20), low(0, 20)]).toEqual([false, false, false, true, true])
+		// 3 of 7 is under half; 4 of 7 is not.
+		expect([low(3, 7), low(4, 7)]).toEqual([true, false])
+	})
+
+	it("says nothing under the percentiles' floor: 1 of 2 is noise", () => {
+		expect(PERCENTILE_FLOOR).toBe(5)
+		expect([firesLow({ fired: 1, of: 2 }), firesLow({ fired: 0, of: 4 }), firesLow({ fired: 0, of: 5 })]).toEqual([false, false, true])
 	})
 })
 
 describe("averageSums", () => {
 	/** Just the figure the sums read; the rest of a runner's figures don't matter here. */
 	const figures = (average: number): RunnerStats => ({
-		importKey: 0, race: "sprint", matches: 10, average, median: average, p25: null, p75: null, best: average, lowest: average, averagePlace: 1, topOfThree: 0, lastPlayed: "",
+		key: "0:0", importKey: 0, race: "sprint", matches: 10, average, median: average, p25: null, p75: null, best: average, lowest: average, averagePlace: 1, topOfThree: 0, lastPlayed: "",
 	})
 	// Each place's average by the slot's uma id; uma 9 has no matches.
 	const AVERAGES = new Map<number, number>([[1, 60956], [2, 58957], [3, 56817], [4, 52747], [5, 46896], [6, 42278]])
@@ -188,10 +228,11 @@ describe("pastRunners", () => {
 		match("2026-12-10T10:00:00Z", [runner("long", 1, 2, 40000, { uma: 42 }), runner("long", 2, 3, 34000, { uma: 99 })]),
 	]
 	const stats = runnerStats(matches)
-	const byKey = new Map([[1, makeVeteran(201, 41, { import_key: 1 })], [2, makeVeteran(202, 42, { import_key: 2 })]])
+	const umasById = new Map([[41, { ...makeUma(41), game_id: cardOf(1) }], [42, { ...makeUma(42), game_id: cardOf(2) }]])
+	const byKey = veteransByRunner([makeVeteran(201, 41, { import_key: 1 }), makeVeteran(202, 42, { import_key: 2 })], umasById)
 
 	it("lists who ran the race and is not running it now, best average first", () => {
-		const past = pastRunners(stats, matches, "long", new Set([1]), byKey)
+		const past = pastRunners(stats, matches, "long", new Set([keyOf(1)]), byKey)
 		// Game id 1 runs Long now; 2 averages 40,000 there, 3 averages 32,000. 2's Mile figures are another race's.
 		expect(past.map((each) => [each.stats.importKey, each.stats.average])).toEqual([[2, 40000], [3, 32000]])
 		expect(past[0].veteran?.id).toBe(202)
@@ -204,9 +245,25 @@ describe("pastRunners", () => {
 		expect(gone).toMatchObject({ veteran: null, uma: 43 })
 	})
 
+	it("carries the strategy of her newest match in this race, or none when its file didn't say", () => {
+		const runs = [
+			match("2026-12-12T10:00:00Z", [runner("mile", 1, 1, 50000, { style: "end" })]),
+			match("2026-12-11T10:00:00Z", [runner("long", 1, 1, 50000, { style: "late" }), runner("long", 2, 2, 40000, { style: "" })]),
+			match("2026-12-10T10:00:00Z", [runner("long", 1, 1, 50000, { style: "front" }), runner("long", 2, 2, 40000, { style: "front" })]),
+		]
+		const past = pastRunners(runnerStats(runs), runs, "long", new Set(), byKey)
+		expect(past.map((each) => [each.stats.importKey, each.style])).toEqual([[1, "late"], [2, null]])
+	})
+
+	it("lists the uma of the account before beside a runner of the same number, and not as her", () => {
+		const both = [match("2026-12-22T10:00:00Z", [runner("long", 1, 1, 61000)]), match("2026-12-01T10:00:00Z", [runner("long", 1, 1, 20000, { card: 100999, uma: 77 })])]
+		const past = pastRunners(runnerStats(both), both, "long", new Set([keyOf(1)]), byKey)
+		expect(past.map((each) => [each.veteran, each.uma, each.stats.average])).toEqual([[null, 77, 20000]])
+	})
+
 	it("counts a runner active in another race as having run this one", () => {
 		// Game id 2 is on the team (in the Mile, say); in Long she is past.
-		expect(pastRunners(stats, matches, "long", new Set([1]), byKey).some((each) => each.stats.importKey === 2)).toBe(true)
-		expect(pastRunners(stats, matches, "mile", new Set([2]), byKey)).toEqual([])
+		expect(pastRunners(stats, matches, "long", new Set([keyOf(1)]), byKey).some((each) => each.stats.importKey === 2)).toBe(true)
+		expect(pastRunners(stats, matches, "mile", new Set([keyOf(2)]), byKey)).toEqual([])
 	})
 })

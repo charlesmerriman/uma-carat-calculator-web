@@ -88,7 +88,7 @@ describe("filterSkills", () => {
 	})
 
 	it("keeps every sub-type under its type, and one sub-type alone", () => {
-		// Daptrius, 2026-11-12: the greens and the debuffs split into their sub-types.
+		// The team, 2026-11-12: the greens and the debuffs split into their sub-types.
 		const rows = [
 			row(8, "Right-Handed ○", { type: "stat_speed" }),
 			row(9, "Longchamp Racecourse ○", { type: "stat_stamina" }),
@@ -185,7 +185,7 @@ describe("SkillsPage", () => {
 		expect(await screen.findByText("2 skills", { selector: ".enc-count" })).toBeInTheDocument()
 		// Folded away until asked for.
 		expect(screen.queryByRole("group", { name: "When" })).not.toBeInTheDocument()
-		fireEvent.click(screen.getByRole("button", { name: "Show conditions and effects" }))
+		fireEvent.click(screen.getByRole("button", { name: "Filters" }))
 		fireEvent.click(within(screen.getByRole("group", { name: "Does" })).getByRole("button", { name: "Speed" }))
 		expect(screen.getByText("1 skill", { selector: ".enc-count" })).toBeInTheDocument()
 		fireEvent.click(within(screen.getByRole("group", { name: "Strategy" })).getByRole("button", { name: "Front Runner" }))
@@ -193,8 +193,12 @@ describe("SkillsPage", () => {
 		expect(screen.getByText("No skill matches that.")).toBeInTheDocument()
 		fireEvent.click(within(screen.getByRole("group", { name: "Match" })).getByRole("button", { name: "Any of them" }))
 		expect(screen.getByText("2 skills", { selector: ".enc-count" })).toBeInTheDocument()
-		// While a pick is set the rows can't fold away, so nothing filters out of sight.
-		expect(screen.getByRole("button", { name: "Hide conditions and effects" })).toBeDisabled()
+		// Folded, the picks still filter, so they still show, each with its own way off.
+		fireEvent.click(screen.getByRole("button", { name: "Filters, 2 on" }))
+		expect(screen.queryByRole("group", { name: "Does" })).not.toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Remove Does: Speed" }))
+		expect(screen.getByText("1 skill", { selector: ".enc-count" })).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Filters, 1 on" })).toBeInTheDocument()
 		sessionStorage.clear()
 	})
 
@@ -381,17 +385,17 @@ describe("coming back to a scrolled list (board \"Skills Load Issues with Scroll
 })
 
 describe("the pinned finder (board \"Encyclopedia sticky nav\")", () => {
-	it("folds the filters away under a Filters button, and back", async () => {
+	it("opens the rest of the filters from its Filters button, the first ones always there", async () => {
 		renderPage()
 		const button = await screen.findByRole("button", { name: "Filters" })
-		expect(button).toHaveAttribute("aria-expanded", "true")
-		expect(screen.getByRole("group", { name: "Color" })).toBeVisible()
-		fireEvent.click(button)
 		expect(button).toHaveAttribute("aria-expanded", "false")
-		expect(screen.queryByRole("group", { name: "Color" })).not.toBeInTheDocument()
-		// The search box stays in the bar.
-		expect(screen.getByRole("searchbox", { name: "Search skills" })).toBeVisible()
+		expect(screen.getByRole("group", { name: "Color" })).toBeVisible()
+		expect(screen.queryByRole("group", { name: "When" })).not.toBeInTheDocument()
 		fireEvent.click(button)
+		expect(button).toHaveAttribute("aria-expanded", "true")
+		expect(screen.getByRole("group", { name: "When" })).toBeVisible()
+		fireEvent.click(button)
+		expect(screen.queryByRole("group", { name: "When" })).not.toBeInTheDocument()
 		expect(screen.getByRole("group", { name: "Color" })).toBeVisible()
 	})
 })

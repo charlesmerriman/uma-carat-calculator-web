@@ -11,6 +11,7 @@ import {
 	autoUpdate,
 	flip,
 	FloatingPortal,
+	hide,
 	offset,
 	safePolygon,
 	shift,
@@ -67,7 +68,7 @@ const HOVER_OPEN_DELAY_MS = 120
  * SCROLLING. A list scrolled under a still mouse slides tile after tile
  * under the pointer, and the browser counts each as the pointer entering it.
  * The popups opened on those, and the one left open followed its tile out of
- * the window (Daptrius, board "Extra Scroll Bar on the Skills page",
+ * the window (team board "Extra Scroll Bar on the Skills page",
  * 2026-11-25). So:
  * - the pointer "entering" a tile opens nothing when the page scrolled after
  *   the mouse last moved (the tile came to the pointer, not the pointer to
@@ -135,16 +136,17 @@ function pointerStillOver(element: Element | null): boolean {
  * itself, so the slide always has room to work.
  */
 export const CARD_POPUP_PLACEMENT: Placement = "right-start"
-export const cardPopupMiddleware = () => [
+export const cardPopupMiddleware = (edges: () => PopupEdges = popupEdges) => [
 	offset(8),
-	flip(() => ({ crossAxis: false, fallbackPlacements: ["left-start"], padding: popupEdges() })),
-	shift(() => ({ crossAxis: true, padding: popupEdges() })),
+	flip(() => ({ crossAxis: false, fallbackPlacements: ["left-start"], padding: edges() })),
+	shift(() => ({ crossAxis: true, padding: edges() })),
 	// The box's height limit, less the ad and the pinned top bars (CARD_POPUP_BOX's own limit can't
 	// know it). A card that grows shorter here is measured again by Floating
 	// UI before the slide above runs on it.
 	size({
 		apply({ elements }) {
-			elements.floating.style.maxHeight = `calc(100dvh - 1rem - ${footerAdInset() + topBarsInset()}px)`
+			const { top, bottom } = edges()
+			elements.floating.style.maxHeight = `calc(100dvh - ${top + bottom}px)`
 		},
 	}),
 ]
@@ -155,7 +157,7 @@ export const cardPopupMiddleware = () => [
  * computer (measured on the live site, 2026-11-19). A card is often taller
  * than the room under its tile, so it slides down to the window's bottom
  * edge, and its foot ("Open Encyclopedia") ended up under the ad: a tap or a
- * click there opened the ad (Daptrius, 2026-11-19).
+ * click there opened the ad (a tester, 2026-11-19).
  *
  * The popups keep clear of it instead of drawing over it: covering an ad
  * breaks the ad network's rules. Read on every positioning, because the ad
@@ -180,7 +182,7 @@ function footerAdInset(): number {
  * THE BARS PINNED ACROSS THE TOP: the navbar's pinned row, a screen's bar
  * (ScreenHeader) and anything else that marks itself `data-popup-top-bar`. A
  * pinned card is placed level with its row, and its row scrolls up under
- * those bars, so the card used to slide over the menus with it (Daptrius,
+ * those bars, so the card used to slide over the menus with it (team
  * board "Skills Pop-Up Clipping into the Top Menus", 2026-11-25). The popups
  * keep below them instead, and a card whose row has gone under them hides
  * until the row comes back (`hideUnderTopBars`).
@@ -211,9 +213,21 @@ function topBarsInset(): number {
 	return inset
 }
 
+interface PopupEdges {
+	top: number
+	right: number
+	left: number
+	bottom: number
+}
+
 /** The edges a popup stays inside: 8px from the window's, below the pinned top bars and above the footer ad. */
-export function popupEdges() {
+export function popupEdges(): PopupEdges {
 	return { top: 8 + topBarsInset(), right: 8, left: 8, bottom: 8 + footerAdInset() }
+}
+
+/** The same for a popup over a picker (`overPicker`): the picker already covers the pinned top bars, so they take no room. */
+function popupEdgesOverPicker(): PopupEdges {
+	return { ...popupEdges(), top: 8 }
 }
 
 /**
@@ -317,8 +331,8 @@ export interface HoverPopupOptions {
 	/**
 	 * False: the pointer resting on the tile opens nothing; focus, a tap and
 	 * a click still do. For a tile whose click card already holds everything
-	 * its hover showed: a guide's uma tile (Daptrius, 2026-11-19, "kill this
-	 * on hover popup, since it is in the on tap popup").
+	 * its hover showed: a guide's uma tile (a tester, 2026-11-19: the hover
+	 * popup repeated what the tap card already shows).
 	 */
 	hover?: boolean
 	/**
@@ -328,6 +342,14 @@ export interface HoverPopupOptions {
 	 * tap, which already toggles the popup, and never a click inside the popup.
 	 */
 	onPress?: () => void
+	/**
+	 * The tile sits in a full-window picker (PvpCardPicker, z-[10000]), so the
+	 * popup draws above it, on the shared card's layer (HoverCardLayer,
+	 * z-[10001]). It keeps clear of the window's edges and the ad but not of the
+	 * pinned top bars, which the picker covers, and it hides while its tile is
+	 * scrolled out of the picker's own list. Off by default: z-50.
+	 */
+	overPicker?: boolean
 }
 
 /**
@@ -350,7 +372,7 @@ export interface HoverPopupOptions {
  */
 export function useHoverPopup(
 	placement: Placement,
-	{ onOpenChange, interactive = false, tap = true, fit = false, tapOnly = false, pin = false, hover = true, onPress }: HoverPopupOptions = {}
+	{ onOpenChange, interactive = false, tap = true, fit = false, tapOnly = false, pin = false, hover = true, onPress, overPicker = false }: HoverPopupOptions = {}
 ) {
 	const [open, setOpenState] = useState(false)
 	const [pinned, setPinned] = useState(false)
@@ -386,13 +408,14 @@ export function useHoverPopup(
 	// 2026-12-15: "unscrollable"). A touch screen has no hover for it to block.
 	const takesPointer = interactive || pinned || held !== null || (open && pressedWith === "touch")
 	const reducedMotion = useReducedMotion()
+	const edges = overPicker ? popupEdgesOverPicker : popupEdges
 	const { refs, floatingStyles, context, placement: shownPlacement, middlewareData } = useFloating({
 		open,
 		onOpenChange: changeFromFloating,
 		// Fixed to the window, never absolute in <body>: an absolute popup that
 		// followed its tile below the window's edge made the DOCUMENT taller, and
 		// the desktop shell (whose page scrolls in its own box) grew a second
-		// scroll bar for as long as the card was open (Daptrius, board "Extra
+		// scroll bar for as long as the card was open (team board "Extra
 		// Scroll Bar on the Skills page", 2026-11-25). A fixed one past the edge
 		// is only cut off.
 		strategy: "fixed",
@@ -402,23 +425,23 @@ export function useHoverPopup(
 			? [
 					offset(4),
 					// Kept on screen sideways only: no flip, so it never jumps to the other side.
-					shift(() => ({ crossAxis: false, padding: popupEdges() })),
+					shift(() => ({ crossAxis: false, padding: edges() })),
 					size(() => ({
-						padding: popupEdges(),
+						padding: edges(),
 						apply({ availableHeight, elements }) {
 							elements.floating.style.maxHeight = `${Math.max(160, Math.floor(availableHeight))}px`
 						},
 					})),
 				]
 			: pinned
-			? cardPopupMiddleware()
+			? cardPopupMiddleware(edges)
 			: fit
 			? [
 					offset(6),
-					flip(() => ({ fallbackPlacements: ["left-start", "bottom-start", "top-start"], padding: popupEdges() })),
-					shift(() => ({ padding: popupEdges() })),
+					flip(() => ({ fallbackPlacements: ["left-start", "bottom-start", "top-start"], padding: edges() })),
+					shift(() => ({ padding: edges() })),
 					size(() => ({
-						padding: popupEdges(),
+						padding: edges(),
 						apply({ availableHeight, elements }) {
 							elements.floating.style.maxHeight = `${Math.max(160, Math.floor(availableHeight))}px`
 						},
@@ -426,8 +449,8 @@ export function useHoverPopup(
 				]
 			: [
 					offset(4),
-					flip(() => ({ padding: popupEdges() })),
-					shift(() => ({ padding: popupEdges() })),
+					flip(() => ({ padding: edges() })),
+					shift(() => ({ padding: edges() })),
 					// Never taller than the room on the side it opened to. `shift` only
 					// slides a top or bottom popup SIDEWAYS (its main axis is x), so a
 					// guide's skill card taller than the room flipped above its chip and
@@ -435,15 +458,15 @@ export function useHoverPopup(
 					// could scroll it (Henry, 2026-12-15). Capped here, between the
 					// pinned top bars and the footer ad, it scrolls inside itself.
 					size(() => ({
-						padding: popupEdges(),
+						padding: edges(),
 						apply({ availableHeight, elements }) {
 							elements.floating.style.maxHeight = `${Math.max(160, Math.floor(availableHeight))}px`
 						},
 					})),
-				]), hideUnderTopBars()],
+				]), overPicker ? hide() : hideUnderTopBars()],
 		whileElementsMounted: autoUpdateClearOfAds,
 	})
-	const outOfSight = middlewareData.hideUnderTopBars?.hidden === true
+	const outOfSight = overPicker ? middlewareData.hide?.referenceHidden === true : middlewareData.hideUnderTopBars?.hidden === true
 	// A PINNED popup answers only to the click that pinned it, Escape and a
 	// press elsewhere (useDismiss). Hover and focus are switched off for as
 	// long as it is pinned: left on, the pointer leaving the card closed it,
@@ -547,7 +570,7 @@ export function useHoverPopup(
 					aria-hidden="true"
 					style={{ ...floatingStyles, ...styles, ...(outOfSight ? { visibility: "hidden" } : {}) }}
 					{...(takesPointer ? getFloatingProps() : {})}
-					className={`z-50 rounded-lg border border-gray-600 bg-gray-900 p-2 text-left text-xs leading-snug text-gray-200 shadow-lg ${
+					className={`${overPicker ? "z-[10001]" : "z-50"} rounded-lg border border-gray-600 bg-gray-900 p-2 text-left text-xs leading-snug text-gray-200 shadow-lg ${
 						takesPointer ? "" : "pointer-events-none"
 					} ${pinned ? CARD_POPUP_BOX : `max-w-[80vw] overflow-y-auto ${widthClassName}`}`}
 				>

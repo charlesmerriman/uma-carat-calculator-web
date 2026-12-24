@@ -27,21 +27,22 @@
  * pointer, and ends in "Open Encyclopedia". The row stays a real link, so a
  * ctrl/cmd or middle click opens the page in a new tab, Enter on a focused
  * row follows it, and the prerendered page still links every skill.
+ *
+ * All of that is hooks/useSkillPopup.tsx, shared with a skill drawn as something
+ * other than a row (the Team Trials planner's gold chips).
  */
 
 import { useAdminTarget } from "../../hooks/useAdminTarget"
-import { useState, type MouseEvent, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import type { SkillOwnerUma, UnlockCondition } from "../../types/skills"
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { Link } from "react-router-dom"
-import { useSkillPage } from "../../services/encyclopediaQueries"
-import { detailToCardSkill, rowToCardSkill } from "../../utils/skillCard"
+import { useSkillPopup } from "../../hooks/useSkillPopup"
 import { nameLang } from "../../utils/skillList"
 import { SKILL_TYPE_WORDS, skillHref, skillKind } from "../../utils/skillSearch"
 import { colourStyle } from "../../utils/encyclopedia"
-import { KindPill, SkillDetail } from "../pvp/SkillDetail"
-import { useHoverPopup } from "../pvp/hoverPopup"
+import { KindPill } from "../pvp/SkillDetail"
 
 /** What a row needs: the Skills list's row, or a page's skill (which adds how it is had). */
 export interface RowSkill {
@@ -60,23 +61,10 @@ export interface RowSkill {
 	owner_umas?: SkillOwnerUma[]
 }
 
-/** The card's body: the full skill once fetched, the row's own header until then. */
-function HoverCard({ skill, wanted, pinned }: { skill: RowSkill; wanted: boolean; pinned: boolean }) {
-	const page = useSkillPage(wanted ? skill.game_id : null)
-	// Only a pinned card takes the pointer, so only it offers "Open Encyclopedia".
-	if (page.data) return <SkillDetail skill={detailToCardSkill(page.data)} link={pinned} full />
-	return (
-		<>
-			<SkillDetail skill={rowToCardSkill(skill)} link={pinned} full />
-			{!page.isError && <span className="enc-skeleton mt-1 block h-3 w-3/4 rounded" role="status" aria-label="Loading the skill" />}
-		</>
-	)
-}
-
 /**
- * The highest hint level whose discount we know. Daptrius, Discord, 2026-11-18:
- * "Each discount level is a 10% discount", off the BASE cost (not compounding),
- * so Left-Handed's 90 SP is 81 at 1, 72 at 2 and "at the max 3, 63".
+ * The highest hint level whose discount we know. Our game-data expert, Discord,
+ * 2026-11-18: each level takes 10% off the BASE cost (not compounding),
+ * so Left-Handed's 90 SP is 81 at 1, 72 at 2 and 63 at the max of 3.
  */
 const TOP_HINT_LEVEL = 3
 
@@ -86,19 +74,6 @@ function hintedCost(cost: number, hintLevel: number | undefined): number {
 	// Every cost in the game files is a multiple of 10 (checked 2026-11-18,
 	// 1,195 skills), so a 10% step is always whole; the round only guards that.
 	return Math.round((cost * (10 - hintLevel)) / 10)
-}
-
-/**
- * Stops a plain click or tap on a row from following its link, so the popup
- * hook's own click and tap handlers pin the card instead. In the CAPTURE
- * phase: react-router's Link skips navigation when the event arrives already
- * defaultPrevented. A keyboard's Enter (`detail` 0) and a click with a
- * modifier key still follow the link; a middle click never fires `click`.
- */
-function keepPlainClickOnRow(event: MouseEvent<HTMLAnchorElement>) {
-	if (event.detail === 0 || event.button !== 0) return
-	if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-	event.preventDefault()
 }
 
 /**
@@ -125,13 +100,7 @@ export function SkillRow({ skill, sub, hint, face = false, colours, after, hintL
 	/** Drawn under the row, outside its link: an evolution's unlock conditions on an uma page. */
 	after?: ReactNode
 }) {
-	// Fetch on the first hover and keep asking after it closes, so the card
-	// doesn't empty while it fades out.
-	const [wanted, setWanted] = useState(false)
-	const { referenceProps, popup, pinned } = useHoverPopup("bottom-start", {
-		pin: true,
-		onOpenChange: (open) => open && setWanted(true),
-	})
+	const { linkProps, popup } = useSkillPopup(skill)
 	const kind = skillKind(skill)
 	// True when the shown cost has the player's hint discount taken off.
 	const discounted = !fullCost && skill.cost != null && hintedCost(skill.cost, hintLevel) !== skill.cost
@@ -143,9 +112,7 @@ export function SkillRow({ skill, sub, hint, face = false, colours, after, hintL
 	return (
 		<li {...adminTarget}>
 			<Link
-				{...referenceProps}
-				onClickCapture={keepPlainClickOnRow}
-				to={skillHref(skill.game_id)}
+				{...linkProps}
 				className="enc-skill"
 				data-kind={kind}
 				// Only a row that draws her face is hers to colour; colourStyle
@@ -173,7 +140,7 @@ export function SkillRow({ skill, sub, hint, face = false, colours, after, hintL
 						)}
 					</span>
 				</span>
-				{/* Skill points on the right (Daptrius's list, item 4); a unique has none.
+				{/* Skill points on the right (the team's list, item 4); a unique has none.
 				    On an owned uma it is what she pays at the player's hint level. */}
 				{skill.cost != null && (
 					<span className="enc-skill__cost" title={discounted ? `${skill.cost} SP before your hint discount` : undefined}>
@@ -182,7 +149,7 @@ export function SkillRow({ skill, sub, hint, face = false, colours, after, hintL
 				)}
 				{owner && <FramedUma src={owner.portrait} layers={owner.portrait_layers} oshi={oshiIds.has(owner.id)} className="enc-skill__face" />}
 			</Link>
-			{popup(<HoverCard skill={skill} wanted={wanted} pinned={pinned} />, "w-80")}
+			{popup}
 			{after}
 		</li>
 	)
@@ -242,8 +209,8 @@ export function SkillList<T extends RowSkill>({ skills, sub, after, hintLevel, f
 
 /**
  * What unlocks an evolved skill, one line each: on the skill's page and
- * under each evolution on an uma's page (Daptrius, 2026-11-13: they were
- * "hidden at the bottom of a nested menu"). A condition with no English yet
+ * under each evolution on an uma's page (the team, 2026-11-13: they were
+ * buried at the bottom of a nested menu). A condition with no English yet
  * shows the game's Japanese and says so.
  */
 export function UnlockConditions({ conditions }: { conditions: UnlockCondition[] }) {

@@ -1,5 +1,5 @@
 /**
- * The course map's icons: Daptrius's set (his "SVG Overlays" folder,
+ * The course map's icons: the team's set (its "SVG Overlays" folder,
  * 2026-11-02; the owner chose them for the map on 2026-11-03,
  * notes/course-map-visual-plan.md). Each is one path on a 32 x 32 box centred
  * at 0, drawn in `currentColor`, so a callout or a strip segment colours it.
@@ -9,7 +9,7 @@
  * last spurt.
  *
  * On the track, the corner and straight icons turn to the way the race runs
- * (`rotate`, Daptrius, 2026-11-04); hills and the flag stay upright, and so
+ * (`rotate`, the team, 2026-11-04); hills and the flag stay upright, and so
  * does every icon on the strip and in the legend. The shapes' own headings:
  * `straight` and `finalStraight` point right (+x), and `cornerLeft` /
  * `cornerRight` start at the bottom heading up (-y) before they turn.

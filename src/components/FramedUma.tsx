@@ -12,7 +12,7 @@ import type { PortraitLayers } from "../types/portraitLayers"
  * the guide's decks, the team builder and the Collection.
  *
  * LAYERED ART (notes/layered-uma-art-plan.md). With `layers` (the API's
- * `portrait_layers`) and the frame on, the uma is three layers: Daptrius's
+ * `portrait_layers`) and the frame on, the uma is three layers: the art's
  * base, the frame, then a foreground with whatever sticks out past the frame
  * (ears, hair, hats), drawn over it. The foreground reaches a sixth of the
  * tile above it and 16/360 to each side, outside this element's box, so the

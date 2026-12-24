@@ -24,20 +24,45 @@ export interface VeteranInput extends Record<StatKey, number> {
 	skills: VeteranSkill[]
 	/** The evaluation score the game shows on her; a hand entry may type it. */
 	rank_score?: number | null
+	/** The site's own note; left out by a page whose API has no notes. */
+	note?: string
 }
 
 export interface TrainedUma extends VeteranInput {
 	id: number
 	rank_score: number | null
-	/** The game's grade number for that score (utils/veteranGrade.ts reads it); import only. */
+	/** The game's grade number for that score (utils/veteranGrade.ts reads it); null for a hand entry. */
 	rank_grade: number | null
-	/** "import": read from the game's export, numbers fixed. "manual": typed in. */
-	source: "import" | "manual"
+	/**
+	 * "import": read from the game's export. "lookup": found by Partner ID, the
+	 * player's own or a friend's. "manual": typed in. The first two carry the
+	 * game's numbers, which stay fixed: ask utils/trainedUmas.ts hasGameNumbers,
+	 * never `source === "import"`, unless "came from the file" is what you mean.
+	 */
+	source: "import" | "lookup" | "manual"
 	import_key: number | null
 	/** Kept by a re-import only because a logged CM run links it. */
 	missing_from_import: boolean
 	/** The player's own note on her, from the game. Shown only to them. */
 	memo: string
+	/**
+	 * The site's own note on her, written here (never by an import, which owns
+	 * the memo above). Shown only to her owner. Absent from an API older than
+	 * the field, which is how the page knows to hide the field.
+	 */
+	note?: string
+	/**
+	 * The lock the player put on her in the game (`is_locked` in the export),
+	 * which the game calls a favorite; false for a hand entry. The Team Trials
+	 * parent picker filters on it. Absent from an API older than the field.
+	 */
+	is_locked?: boolean
+	/**
+	 * The icon the player gave that favorite: the game's asset number, 1 to 15
+	 * (team-trials/gameArt.ts favoriteIconSrc). Null when she is no favorite;
+	 * absent from an API older than the field, when a favorite shows a plain mark.
+	 */
+	favorite_icon?: number | null
 	/** Another player's veteran (a rental), from the game. */
 	is_borrowed: boolean
 	/**

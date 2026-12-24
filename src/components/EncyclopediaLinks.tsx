@@ -70,7 +70,7 @@ export function EncyclopediaArt({ kind, id, gameId, name, className = "", childr
  *
  * A rounded square, its corner the card frame's type icon's (rx 31 on its
  * 151px square in src/assets/card-overlays, 20.5%), so it sits on a card like
- * the icon in the opposite corner (Daptrius, 2026-11-25; it was a circle).
+ * the icon in the opposite corner (the team, 2026-11-25; it was a circle).
  */
 export function EncyclopediaIconLink({ href, name, className = "", hover }: {
 	href: string | null

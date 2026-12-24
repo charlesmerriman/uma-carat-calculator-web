@@ -1,13 +1,15 @@
 /**
- * A list filter that the tab remembers (Daptrius, board "Encyclopedia Filter
- * Memory", 2026-11-13: "if you are thumbing through different SSR Wit cards
- * only on Global, it resets whenever the page is changed").
+ * A list filter that the tab remembers (team board "Encyclopedia Filter
+ * Memory", 2026-11-13: browsing Global SSR Wit cards, the filter reset on
+ * every page change).
  *
  * WHY sessionStorage, not the address bar: a player leaves a list by a tile,
  * then comes back by the Back button, the Encyclopedia's tabs or a page's
  * breadcrumb. Only the Back button would restore filters kept in the URL.
  * sessionStorage is the tab's: every way back finds the same filters, and a
  * new tab (or a visit tomorrow) starts clean, which is what a filter should do.
+ * The address holds a COPY since 2026-12-22, so a list can be linked to
+ * (hooks/useListAddress.ts); this is still where a filter lives.
  *
  * WHY an external store (useSyncExternalStore), as services/rankingsPinStore.ts
  * does: /app is prerendered and a render that reads storage throws in Node
@@ -55,6 +57,29 @@ function write(key: string, value: string, fallback: string): void {
 
 const serverSnapshot = () => null
 
+/** What `key` holds right now, or null for its default. For an effect or a handler, never a render. */
+export function readRememberedFilter(key: string): string | null {
+	return read(key)
+}
+
+/** Several filters set in one go, "" putting one back to its default: a link's whole list (useListAddress). */
+export function setRememberedFilters(values: Record<string, string>): void {
+	try {
+		for (const [key, value] of Object.entries(values)) {
+			if (value) sessionStorage.setItem(PREFIX + key, value)
+			else sessionStorage.removeItem(PREFIX + key)
+		}
+	} catch {
+		// Not remembered this time, as in write().
+	}
+	listeners.forEach((listener) => listener())
+}
+
+/** One string that changes whenever any of `keys` does, for an effect to depend on. */
+export function useRememberedSnapshot(keys: readonly string[]): string {
+	return useSyncExternalStore(subscribe, () => keys.map((key) => read(key) ?? "").join("\n"), () => "")
+}
+
 /** Tests only (test/setup.ts, after each): forget every remembered filter, so one test's chips don't leak into the next. */
 export function forgetRememberedFilters(): void {
 	try {
@@ -81,7 +106,7 @@ export function useRememberedFilter<T extends string>(
 }
 
 /**
- * A filter that holds several picks at once (Daptrius, board "Allow
+ * A filter that holds several picks at once (team board "Allow
  * Encyclopedia Filtering to select multiple items", 2026-11-17: Speed and Wit
  * skills together, Turf A and Dirt C). `[picks, setPicks]`; no picks means
  * "All". Kept as one comma-separated string under `key`, so the empty default

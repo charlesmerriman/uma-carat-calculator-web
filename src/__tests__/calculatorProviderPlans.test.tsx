@@ -42,6 +42,7 @@ import type {
 	CalculatorContextType,
 	CalculatorData,
 	Plan,
+	UserCampaignNote,
 	UserPlannedBanner,
 	UserPlannedPurchase,
 	UserStats,
@@ -479,6 +480,87 @@ describe('CalculatorProvider plans', () => {
 			expect(mockedSetSeparateIncome).not.toHaveBeenCalled()
 			expect(ctx().userStatsData?.current_carat).toBe(0)
 		})
+	})
+})
+
+describe('CalculatorProvider campaign notes', () => {
+	const note = (campaign: number, text: string): UserCampaignNote => ({ anniversary_event: campaign, note: text })
+	/** Campaign 7 is not in the catalogue the page draws, like one that has ended. */
+	const NOTES_A = [note(1, "plan A's"), note(7, 'over')]
+	const NOTES_B = [note(1, "plan B's")]
+	const planB = (notes?: UserCampaignNote[]) =>
+		json({
+			plan: PLAN_B,
+			user_stats_data: STATS_B,
+			user_planned_banner_data: ROWS_B,
+			user_planned_purchase_data: PURCHASES_B,
+			user_campaign_note_data: notes,
+		})
+	const save = async () => {
+		await act(async () => {
+			await ctx().saveNow()
+		})
+		const [planId, , , , , notes] = mockedPatch.mock.calls[mockedPatch.mock.calls.length - 1]
+		return { planId, notes }
+	}
+
+	beforeEach(() => {
+		mockedInitialFetch.mockResolvedValue(json({ ...calculatorData(), user_campaign_note_data: NOTES_A }))
+		mockedPlanFetch.mockResolvedValue(planB(NOTES_B))
+	})
+
+	it('arms a save for an edited note, and sends the whole list as loaded', async () => {
+		await renderLoaded()
+		await act(async () => {
+			ctx().setUserCampaignNoteData((prev) => [...(prev ?? []), note(2, 'new')])
+		})
+		expect(ctx().timerIsGoing).toBe(true)
+		expect(await save()).toEqual({ planId: PLAN_A.id, notes: [...NOTES_A, note(2, 'new')] })
+	})
+
+	it("a switch brings the plan's notes, so the next save can't write the old plan's into it", async () => {
+		await renderLoaded()
+		await act(async () => {
+			await ctx().switchPlan(PLAN_B.id)
+		})
+		expect(ctx().userCampaignNoteData).toEqual(NOTES_B)
+		expect(mockedPatch).not.toHaveBeenCalled()
+
+		await editOpenPlan(5)
+		expect(await save()).toEqual({ planId: PLAN_B.id, notes: NOTES_B })
+	})
+
+	it.each([
+		['creating a plan', () => ctx().createPlan('What if')],
+		['deleting the open plan', () => ctx().deletePlan(PLAN_A.id)],
+		['turning on separate resources', () => ctx().setSeparateIncome(PLAN_A.id, true)],
+	])('%s puts that plan\'s notes on screen too', async (_name, action) => {
+		mockedCreate.mockResolvedValue(planB(NOTES_B))
+		mockedDelete.mockResolvedValue(json({ active_plan_id: PLAN_B.id }))
+		mockedSetSeparateIncome.mockResolvedValue(json(PLAN_A))
+		await renderLoaded()
+		await act(async () => {
+			await action()
+		})
+		expect(ctx().userCampaignNoteData).toEqual(NOTES_B)
+	})
+
+	it("leaves notes out of the save when the plan's answer has none, never the old plan's", async () => {
+		mockedPlanFetch.mockResolvedValue(planB())
+		await renderLoaded()
+		await act(async () => {
+			await ctx().switchPlan(PLAN_B.id)
+		})
+		await editOpenPlan(5)
+		expect(await save()).toEqual({ planId: PLAN_B.id, notes: null })
+	})
+
+	it('never sends [] to an API that did not send the key', async () => {
+		mockedInitialFetch.mockResolvedValue(json(calculatorData()))
+		await renderLoaded()
+		expect(ctx().userCampaignNoteData).toBeNull()
+		await editOpenPlan(5)
+		expect(await save()).toEqual({ planId: PLAN_A.id, notes: null })
 	})
 })
 

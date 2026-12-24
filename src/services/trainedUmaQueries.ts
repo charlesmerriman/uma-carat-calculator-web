@@ -9,25 +9,29 @@
  *
  * One veteran's full record (her raw game data and spark names, for the
  * Collection's veteran card) is its own query, `trainedUmaKeys.detail(id)`,
- * fetched when her card opens. A veteran from the game never changes, so it
- * is never refetched on its own: an edit or a delete updates it here, and an
- * import drops every one.
+ * fetched when her card opens (or, on the Team Trials page, with every other
+ * veteran the page needs, in one request: services/veteranBatch.ts). A
+ * veteran from the game never changes, so it is never refetched on its own:
+ * an edit or a delete updates it here, and an import drops every one.
  *
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { refusalText } from "./galleryFetchCalls"
+import { importRefusal } from "./importRefusal"
 import { HttpError } from "./queryClient"
 import {
+	trainedUmaAddLookup,
 	trainedUmaCreate,
 	trainedUmaDelete,
-	trainedUmaFetch,
 	trainedUmaImport,
 	trainedUmaPatch,
 	trainedUmasFetch,
 } from "./trainedUmaFetchCalls"
+import { loadVeteran } from "./veteranBatch"
 import type { TrainedUma, VeteranDetail, VeteranInput } from "../types/trainedUma"
+import type { PackedBody } from "../utils/gameImport/collectionWork"
 
 export const trainedUmaKeys = {
 	all: ["trainedUmas"] as const,
@@ -41,17 +45,19 @@ async function readVeteran(response: Response, fallback: string): Promise<Traine
 	return (await response.json()) as TrainedUma
 }
 
+/** Every veteran as a query: useTrainedUmas', and the umadump watch's outside a component. */
+export const trainedUmasQuery = {
+	queryKey: trainedUmaKeys.all,
+	queryFn: async (): Promise<TrainedUma[]> => {
+		const response = await trainedUmasFetch()
+		if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your veterans didn't load."))
+		return (await response.json()) as TrainedUma[]
+	},
+}
+
 /** Every veteran, newest first. Only asks while `enabled` (signed in). */
 export function useTrainedUmas(enabled: boolean) {
-	return useQuery({
-		queryKey: trainedUmaKeys.all,
-		enabled,
-		queryFn: async (): Promise<TrainedUma[]> => {
-			const response = await trainedUmasFetch()
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your veterans didn't load."))
-			return (await response.json()) as TrainedUma[]
-		},
-	})
+	return useQuery({ ...trainedUmasQuery, enabled })
 }
 
 /**
@@ -59,16 +65,25 @@ export function useTrainedUmas(enabled: boolean) {
  * nothing but this page's own writes changes her, and those update the cache.
  */
 export function useVeteran(id: number | null) {
-	return useQuery({
-		queryKey: trainedUmaKeys.detail(id ?? 0),
-		enabled: id !== null,
+	return useQuery({ ...veteranQuery(id ?? 0), enabled: id !== null })
+}
+
+/**
+ * One veteran's record as a query: useVeteran's, and the Team Trials page's
+ * fetch of every plan's linked parents (hooks/usePlanLetters.ts). One key and
+ * one fetch, so the two share a cache entry.
+ *
+ * The fetch is loadVeteran (services/veteranBatch.ts): every veteran asked
+ * for in the same moment travels in ONE request, however many queries there
+ * are. Each query still settles on its own, her record or an HttpError, so a
+ * reader can't tell the difference.
+ */
+export function veteranQuery(id: number) {
+	return {
+		queryKey: trainedUmaKeys.detail(id),
 		staleTime: Infinity,
-		queryFn: async (): Promise<VeteranDetail> => {
-			const response = await trainedUmaFetch(id ?? 0)
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Her details didn't load."))
-			return (await response.json()) as VeteranDetail
-		},
-	})
+		queryFn: (): Promise<VeteranDetail> => loadVeteran(id),
+	}
 }
 
 /**
@@ -92,6 +107,15 @@ export function useCreateVeteran() {
 	const cache = useCacheVeteran()
 	return useMutation({
 		mutationFn: async (input: VeteranInput) => readVeteran(await trainedUmaCreate(input), "That veteran wasn't saved."),
+		onSuccess: cache,
+	})
+}
+
+/** Add the veteran a Partner ID found (PartnerLookup.tsx); `item` is toImportItem's. */
+export function useAddLookedUpVeteran() {
+	const cache = useCacheVeteran()
+	return useMutation({
+		mutationFn: async (item: unknown) => readVeteran(await trainedUmaAddLookup(item), "That veteran wasn't saved."),
 		onSuccess: cache,
 	})
 }
@@ -132,9 +156,9 @@ export interface ImportOutcome {
 export function useImportVeterans() {
 	const client = useQueryClient()
 	return useMutation({
-		mutationFn: async (items: unknown[]): Promise<ImportOutcome> => {
-			const response = await trainedUmaImport(items)
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "The import wasn't saved."))
+		mutationFn: async (packed: PackedBody): Promise<ImportOutcome> => {
+			const response = await trainedUmaImport(packed)
+			if (!response.ok) throw await importRefusal(response, "The import wasn't saved.")
 			return (await response.json()) as ImportOutcome
 		},
 		onSuccess: (outcome) => {

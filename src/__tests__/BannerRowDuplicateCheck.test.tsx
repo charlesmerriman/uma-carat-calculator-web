@@ -1,10 +1,12 @@
 import { render, screen, fireEvent } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { toast } from 'sonner'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
 import type { BannerSupport, BannerUma, UserPlannedBanner, UserStats } from '../types'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
+import { ownedCopiesOf } from '../test/ownedCopies'
 
 // Render each option through the component's own formatOptionLabel so the
 // "(on sheet)" marker is observable, and expose onChange as a click. The
@@ -142,6 +144,8 @@ function renderEmptyRow(bannerType: 'Uma' | 'Support') {
 			stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
+      pullSources={{ tickets: true, paid: true }}
+      ownedCopies={ownedCopiesOf()}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 100 }}
       initialBannerType={bannerType}
     />,
@@ -153,6 +157,42 @@ function renderEmptyRow(bannerType: 'Uma' | 'Support') {
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
+
+describe('BannerRow: picking another banner', () => {
+  it('forgets the free pulls left and the pulls made on the one before, and keeps the choices', () => {
+    const next: BannerUma = { ...umaBanner, id: 2, name: 'Next Banner' }
+    const row: UserPlannedBanner = { ...plannedUmaRow, number_of_pulls: 250, pulls_already_made: 350, free_pulls_left: 50, daily_pulls_to_use: 18 }
+    const setUserPlannedBannerData = vi.fn()
+    render(
+      <BannerRow
+        plannedBanner={row}
+        userPlannedBannerData={[row]}
+        clubRankData={[]}
+        teamTrialsRankData={[]}
+        championsMeetingRankData={[]}
+        userStatsData={userStats}
+        umaBannerData={[umaBanner, next]}
+        supportBannerData={[]}
+        userStepUpSelectionData={[]}
+        stepUpBannerData={[]}
+        constants={DEFAULT_CONSTANTS}
+        setUserPlannedBannerData={setUserPlannedBannerData}
+        pullSources={{ tickets: true, paid: true }}
+        ownedCopies={ownedCopiesOf()}
+        resources={EMPTY_BANNER_RESOURCES}
+      />,
+      { wrapper: MemoryRouter },
+    )
+    fireEvent.click(screen.getAllByTestId('option-Next Banner')[0])
+    expect(setUserPlannedBannerData.mock.calls[0][0][0]).toMatchObject({
+      banner_uma: { id: 2 }, free_pulls_left: null, daily_pulls_to_use: 18,
+      pulls_already_made: 0, number_of_pulls: 250,
+    })
+    // Picking the banner it already had changes nothing about it.
+    fireEvent.click(screen.getAllByTestId('option-Uma Banner')[0])
+    expect(setUserPlannedBannerData.mock.calls[1][0][0]).toMatchObject({ free_pulls_left: 50, pulls_already_made: 350 })
+  })
+})
 
 describe('BannerRow — same-date uma/support duplicate check', () => {
   beforeEach(() => {

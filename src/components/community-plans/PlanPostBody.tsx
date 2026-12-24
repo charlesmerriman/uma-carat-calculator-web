@@ -1,8 +1,9 @@
 /**
  * An opened Community plans post, drawn inside its row (PlanFeedRow), never
  * in a side panel or a dialog (decision 8). Top to bottom: About this plan,
- * the author's income when they posted it, every banner row (the share card's
- * PlanRows, with "Add to my plan" on each), Copy to my plans / Copy link /
+ * what the author held and their income when they posted those, every banner row (the share card's
+ * PlanRows, with "Add to my plan" on each, and their selectors and packs under
+ * each campaign's line when they shared them), Copy to my plans / Copy link /
  * Report (on your own post: its level, PostLevelControl, and Take down),
  * then the comments.
  *
@@ -21,7 +22,7 @@
  * the card asks first when the device holds a plan.
  */
 
-import { useEffect, useId, useState, type FormEvent } from "react"
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { Copy, Flag, Link2, Loader2, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -38,11 +39,13 @@ import type { PlanPost } from "../../types/gallery"
 import type { PlannedBannerTarget } from "../../utils/bannerHelpers"
 import { planTotalsLine, plural } from "../../utils/planTotals"
 import { posterName } from "../../utils/galleryText"
+import { postedCampaigns } from "../../utils/postedCampaigns"
 import { MakeRoom, PlanRows } from "../shared-plan/PlanRows"
 import { GalleryComments } from "../pvp/gallery/GalleryComments"
 import { ReportDialog } from "../pvp/gallery/ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON, SMALL_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PostedIncome } from "./PostedIncome"
+import { PostedResources } from "./PostedResources"
 import { PostLevelControl } from "./PostLevelControl"
 import { SaveButton } from "../pvp/gallery/GalleryBits"
 import { StickerControl } from "./PlanSticker"
@@ -107,6 +110,8 @@ function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }
 				</section>
 			)}
 
+			{post.resources && <PostedResources resources={post.resources} />}
+
 			{post.income && <PostedIncome income={post.income} authorName={posterName(post.poster)} />}
 
 			<section className={SECTION} aria-label="Banners">
@@ -126,6 +131,8 @@ function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }
 /** The banner rows, each with "Add to my plan". */
 function StagedRows({ post }: { post: PlanPost }) {
 	const { status, stage } = useStageBanner()
+	const { anniversaryEventData, stepUpBannerData } = useCalculatorData()
+	const campaigns = useMemo(() => postedCampaigns(post, anniversaryEventData, stepUpBannerData), [post, anniversaryEventData, stepUpBannerData])
 	const [now] = useState(() => new Date())
 
 	const action = (row: UserPlannedBanner, target: Target) => {
@@ -157,7 +164,7 @@ function StagedRows({ post }: { post: PlanPost }) {
 		)
 	}
 
-	return <PlanRows rows={post.rows} action={action} linkArt />
+	return <PlanRows rows={post.rows} action={action} linkArt campaigns={campaigns} />
 }
 
 /** Copy to my plans, Copy link, and Report (or Take down, on your own). */
@@ -245,7 +252,7 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 /**
  * The copy, both paths. Signed in: name it (the post's title, cut to the
  * name limit), and at the cap delete one first. A guest: the copy replaces
- * the device's rows (a post carries no resources, so the guest's own stay),
+ * the device's rows (a copy brings no resources, so the guest's own stay),
  * asked once when there are rows to lose.
  */
 function CopyForm({ post }: { post: PlanPost }) {

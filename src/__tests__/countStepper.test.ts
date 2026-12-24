@@ -42,7 +42,7 @@ describe('buildCountChips — uma rows', () => {
 	it('steps by half a pity, with no Max', () => {
 		// An uma needs one copy, so nobody plans past the first pity and a ±200
 		// would only duplicate "Next pity". Max was cut from pull rows entirely.
-		expect(labels(umaChips())).toEqual(['−100', '−10', '+10', '+100', 'Next pity'])
+		expect(labels(umaChips())).toEqual(['−100', '−10', '+10', '+100', 'Last pity', 'Next pity'])
 	})
 
 	it('steps past any affordable ceiling rather than clamping', () => {
@@ -89,9 +89,47 @@ describe('buildCountChips — uma rows', () => {
 	})
 })
 
+describe('Last pity', () => {
+	const lastPity = (made: number, planned: number) =>
+		chip(
+			buildCountChips({
+				rowType: 'Support',
+				stepLimit: Infinity,
+				pullsPerPity: PULLS_PER_PITY_COPY,
+				stepsPerRound: STEPS_PER_ROUND,
+				priorPulls: made,
+			}),
+			'Last pity',
+		).next(planned)
+
+	it.each([
+		// made, planned, planned after: the pulls so far are part of the counter.
+		[0, 250, 200],
+		[350, 250, 250], // 600 already: greyed out
+		[120, 80, 80], // 200 already
+		[350, 320, 250], // 670 stops on 600
+		[200, 50, 0], // the exchange at 200 is earned, so stop there
+	])('%i so far and %i planned becomes %i', (made, planned, after) => {
+		expect(lastPity(made, planned)).toBe(after)
+	})
+
+	it.each([
+		[0, 0],
+		[0, 150], // short of the first exchange
+		[120, 50],
+		[350, 20], // 370: the last exchange was at 200, behind the 350
+	])('changes nothing with no exchange to go back to (%i so far, %i planned)', (made, planned) => {
+		expect(lastPity(made, planned)).toBe(planned)
+	})
+
+	it('is not on a step-up', () => {
+		expect(labels(stepChips())).not.toContain('Last pity')
+	})
+})
+
 describe('buildCountChips — support rows', () => {
 	it('steps by a whole pity, with no ±10 and no Max', () => {
-		expect(labels(supportChips())).toEqual(['−200', '+200', 'Next pity'])
+		expect(labels(supportChips())).toEqual(['−200', '+200', 'Last pity', 'Next pity'])
 	})
 
 	it('moves a whole pity and floors at zero', () => {

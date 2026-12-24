@@ -4,15 +4,16 @@
  * umas they plan to train, and see what the lineup adds up to.
  * notes/team-trials-plan.md is the plan.
  *
- * WHAT IS THE SITE'S AND WHAT IS THE GAME'S. The navbar, the footer and the
- * bar under the navbar are the site's own and follow the theme. Everything
- * below that bar is drawn the game's way and keeps the game's colours on
+ * WHAT IS THE SITE'S AND WHAT IS THE GAME'S. The navbar, the footer, the PvP
+ * header (pvp/PvpTabs.tsx, mounted by AppShell) and the control band under it
+ * (TrialsBar) are the site's own and follow the theme. Everything below that
+ * band is drawn the game's way and keeps the game's colours on
  * every theme (teamTrials.css; the owner accepted the look on 2026-12-11).
  *
  * OPEN TO EVERYONE since PR 6 of the plan, a guest included, and prerendered
  * like every public route. The one switch that puts it back behind early
- * access is pvpSwitchParts' TEAM_TRIALS_EARLY_ACCESS_ONLY (the API has its
- * own for the lineup routes, views/team_trials.py EARLY_ACCESS_ONLY).
+ * access is pvpTabs' TEAM_TRIALS_EARLY_ACCESS_ONLY (the API has its own for
+ * the lineup routes, views/team_trials.py EARLY_ACCESS_ONLY).
  *
  * A TAB SAVES THE WAY IT LOADED. Signed in, the lineups are the account's;
  * signed out, they are on this device (hooks/useTrialsLineups.ts). The page
@@ -41,6 +42,7 @@ import { Loader2 } from "lucide-react"
 import "./teamTrials.css"
 import { usePvpAccess } from "../../hooks/usePvpAccess"
 import { useAccount } from "../../services/AuthContext"
+import { usePlanLetters } from "../../hooks/usePlanLetters"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useTrialsLineups, type TrialsSaveMode } from "../../hooks/useTrialsLineups"
 import { useCalculatorData } from "../../services/CalculatorContext"
@@ -48,12 +50,13 @@ import { useTeamTrialsRules } from "../../services/teamTrialsQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import type { TrainedUma } from "../../types/trainedUma"
-import type { TrialsBook } from "../../utils/teamTrialsLineup"
+import { planLineages, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { plansByKey } from "../../utils/teamTrialsPlans"
+import { accountClassName } from "../../utils/teamTrialsWeeks"
 import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PvpEarlyAccess } from "../pvp/PvpEarlyAccess"
-import { TEAM_TRIALS_EARLY_ACCESS_ONLY } from "../pvp/pvpSwitchParts"
+import { TEAM_TRIALS_EARLY_ACCESS_ONLY } from "../pvp/pvpTabs"
 import type { DeckCatalogue } from "./PlannedRunnerColumn"
 import { TrialsBar } from "./TrialsBar"
 import { TrialsPlanner } from "./TrialsPlanner"
@@ -83,6 +86,7 @@ const NO_SKILLS = new Map<number, CatalogueSkill>()
 const NO_UMAS: CatalogueUma[] = []
 const NO_VETERANS: TrainedUma[] = []
 const NO_CARDS: DeckCatalogue = { list: [], byId: new Map() }
+const NO_LINEAGES: ReadonlyMap<string, number> = new Map()
 
 /** The four reads (two for a guest). The planner draws once all of them are in. */
 function TrialsLoader({ mode }: { mode: TrialsSaveMode }) {
@@ -96,14 +100,24 @@ function TrialsLoader({ mode }: { mode: TrialsSaveMode }) {
 	const { userStatsData, teamTrialsRankData } = useCalculatorData()
 	const { account } = useAccount()
 
+	const veteransById = useMemo(() => (veterans ? new Map(veterans.map((veteran) => [veteran.id, veteran])) : null), [veterans])
+	// A Stronger runner's plan reads her copied parents from her veteran's file: the slot holding both is the link.
+	const lineageByPlan = useMemo(
+		() => (veteransById ? planLineages([saved.lineups.goal, saved.lineups.current], { veteransById }) : NO_LINEAGES),
+		[saved.lineups, veteransById]
+	)
+	// A plan with parents picked counts the letters she starts with (her parents' records load behind the page).
+	const lettersByPlan = usePlanLetters(saved.plans, veteransById, catalogue.status === "ready" ? catalogue.umasById : null, lineageByPlan)
 	const book = useMemo<TrialsBook | null>(() => {
-		if (catalogue.status !== "ready" || !veterans) return null
+		if (catalogue.status !== "ready" || !veteransById) return null
 		return {
 			umasById: catalogue.umasById,
-			veteransById: new Map(veterans.map((veteran) => [veteran.id, veteran])),
+			veteransById,
 			plansByKey: plansByKey(saved.plans),
+			lettersByPlan,
+			lineageByPlan,
 		}
-	}, [catalogue, veterans, saved.plans])
+	}, [catalogue, veteransById, saved.plans, lettersByPlan, lineageByPlan])
 
 	// The support cards, for a plan's deck on a race page.
 	const cards = useMemo<DeckCatalogue>(
@@ -151,7 +165,7 @@ function TrialsLoader({ mode }: { mode: TrialsSaveMode }) {
 	}
 
 	// The class the account plays in, by name ("Class 6"); null when none is set.
-	const className = teamTrialsRankData.find((rank) => rank.id === userStatsData?.team_trials_rank)?.name ?? null
+	const className = accountClassName(teamTrialsRankData, userStatsData)
 	return (
 		<TrialsPlanner
 			owner={account?.username ?? ""}
@@ -166,6 +180,7 @@ function TrialsLoader({ mode }: { mode: TrialsSaveMode }) {
 			lineups={saved.lineups}
 			plans={saved.plans}
 			refusals={saved.refusals}
+			plansKeepNotes={saved.plansKeepNotes}
 			saveState={saved.saveState}
 			className={className}
 			onLineup={saved.setLineup}

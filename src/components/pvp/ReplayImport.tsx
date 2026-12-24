@@ -1,7 +1,8 @@
 /**
  * CM Runs' "Fill from replays" (notes/cm-runs-plan-2.md, PR 5): umadump's race
  * replay files, dropped or chosen, read in the browser, previewed per day,
- * then saved ticket by ticket through useSaveRun, the path every tap takes.
+ * then saved through useSaveRun, the path every tap takes: every ticket the
+ * files fill in one request (services/pvpRunQueries.ts, "MANY TICKETS AT ONCE").
  *
  * Read: utils/gameImport/umadumpReplays.ts (only the player's own three and
  * the winning uma ever leave a file). Slotted and merged:
@@ -18,23 +19,26 @@
  * it (droppedFiles walks a dropped folder).
  */
 
-import { useMemo, useState, type DragEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ChevronDown, Eye, FileUp, FolderOpen } from "lucide-react"
+import { ChevronDown, FileUp, FolderOpen } from "lucide-react"
+import { failureText } from "../../services/galleryQueries"
+import { knownAccountId } from "../../services/gameAccount"
 import { readReplayFile, type ReplayRace } from "../../utils/gameImport/umadumpReplays"
+import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { mergeReplays, planReplays, type PlannedGroup, type ReplayContext } from "../../utils/replayTickets"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "./gallery/galleryStyles"
-import type { RunChange } from "../../services/pvpRunQueries"
+import type { SlotChange } from "../../services/pvpRunQueries"
 import type { PvpRun, PvpRunSlot } from "../../types/pvpRun"
-
-/** Where umadump is published: a community tool the site does not make. */
-const UMADUMP_URL = "https://github.com/Werseter/umadump"
 
 /** What the chosen files held. */
 interface ReadReplays {
 	races: ReplayRace[]
 	/** Replays of other race types (League of Heroes, room matches...). */
 	otherRaces: number
+	/** CM races of another game account than the Collection's. */
+	otherAccounts: number
 	/** Files that aren't race replays, or aren't JSON. */
 	notReplays: number
 }
@@ -47,24 +51,25 @@ const BODY_ID = "replay-import-body"
 // `webkitdirectory` isn't in React's input types; every desktop browser has it.
 const FOLDER_PICKER = { webkitdirectory: "" } as Record<string, string>
 
-export function ReplayImport({ open, onToggle, ctx, runs, initialRaces, watch, onSave, onSaved, onClear }: {
+export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, onSaved, onClear }: {
 	/** Unfolded (the player's choice, kept per device by the CM Runs view; open to start). */
 	open: boolean
 	onToggle: () => void
-	/** The game's ids to the site's (useReplayContext), shared with the folder watch. */
+	/** The game's ids to the site's (replayContext). */
 	ctx: ReplayContext
 	runs: PvpRun[]
-	/** Races the folder watch read: the preview opens on them, no files to pick. */
-	initialRaces?: ReplayRace[]
-	/** "Watch the umadump folder" (Chrome and Edge), drawn only while the watch is off. */
-	watch?: { onStart: () => void }
-	onSave: (slot: PvpRunSlot, change: RunChange) => void
+	/** The files of the folder the umadump watch keeps: the preview opens on them, no files to pick. */
+	folderFiles?: () => Promise<File[]>
+	/** Every ticket the files fill, saved together. */
+	onSave: (changes: SlotChange[]) => void
 	/** After saving: the first day written, to show it. */
 	onSaved: (day: number | "final") => void
 	/** Start over: the view remounts the panel empty (after Save, or Clear). */
 	onClear: () => void
 }) {
-	const [read, setRead] = useState<ReadReplays | null>(() => (initialRaces ? { races: initialRaces, otherRaces: 0, notReplays: 0 } : null))
+	const client = useQueryClient()
+	const [read, setRead] = useState<ReadReplays | null>(null)
+	const [problem, setProblem] = useState("")
 	const [reading, setReading] = useState(false)
 	const [dragging, setDragging] = useState(false)
 
@@ -77,7 +82,16 @@ export function ReplayImport({ open, onToggle, ctx, runs, initialRaces, watch, o
 		const list = Array.from(files ?? [])
 		if (list.length === 0) return
 		setReading(true)
-		const next: ReadReplays = { races: [], otherRaces: 0, notReplays: 0 }
+		setProblem("")
+		let account: number | null
+		try {
+			account = await knownAccountId(client)
+		} catch (error) {
+			setProblem(failureText(error, "Your veterans didn't load."))
+			setReading(false)
+			return
+		}
+		const next: ReadReplays = { races: [], otherRaces: 0, otherAccounts: 0, notReplays: 0 }
 		for (const file of list) {
 			if (!file.name.toLowerCase().endsWith(".json")) {
 				next.notReplays += 1
@@ -91,14 +105,32 @@ export function ReplayImport({ open, onToggle, ctx, runs, initialRaces, watch, o
 				continue
 			}
 			// The file's own time is when the race was seen; nothing inside says.
-			const result = readReplayFile(json, file.lastModified)
+			const result = readReplayFile(json, file.lastModified, account)
 			if (result.kind === "race") next.races.push(result.race)
 			else if (result.kind === "other-race") next.otherRaces += 1
+			else if (result.kind === "other-account") next.otherAccounts += 1
 			else next.notReplays += 1
 		}
 		setRead(next)
 		setReading(false)
 	}
+
+	// Once: the view mounts a fresh panel each time the player asks.
+	useEffect(() => {
+		// A folder that can't be read any more leaves the panel as it is, to pick files by hand.
+		void folderFiles?.().then(readFiles, () => undefined)
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [])
+
+	// Asked for from the umadump panel, on any page: the preview is under the drop
+	// area, below the first screen, so it is brought into view (its scroll margin
+	// brings the Save row under it too).
+	const previewRef = useRef<HTMLElement>(null)
+	const fromFolder = folderFiles !== undefined
+	useEffect(() => {
+		// jsdom has no scrollIntoView.
+		if (fromFolder && read) previewRef.current?.scrollIntoView?.({ block: "nearest" })
+	}, [fromFolder, read])
 
 	const drop = (dropped: DragEvent<HTMLElement>) => {
 		dropped.preventDefault()
@@ -108,11 +140,13 @@ export function ReplayImport({ open, onToggle, ctx, runs, initialRaces, watch, o
 	}
 
 	const save = () => {
-		for (const group of saving) {
-			const slot = group.slot as PvpRunSlot
-			// Merged again on the ticket as it is when the save runs: a tap still wins.
-			onSave(slot, (current) => mergeReplays(current, group.races, ctx, slot.stage === "final").content ?? current)
-		}
+		onSave(
+			saving.map((group) => {
+				const slot = group.slot as PvpRunSlot
+				// Merged again on the ticket as it is when the save runs: a tap still wins.
+				return { slot, change: (current) => mergeReplays(current, group.races, ctx, slot.stage === "final").content ?? current }
+			})
+		)
 		toast.success(`Filled ${plural(saving.length, "ticket")} from ${plural(savedRaces, "race")}.`)
 		if (saving[0]) onSaved(saving[0].day)
 		onClear()
@@ -174,25 +208,20 @@ export function ReplayImport({ open, onToggle, ctx, runs, initialRaces, watch, o
 								Choose the folder
 								<input type="file" {...FOLDER_PICKER} className="sr-only" onChange={(change) => void readFiles(change.target.files)} />
 							</label>
-							{watch && (
-								<button type="button" className={ACTION_BUTTON} onClick={watch.onStart}>
-									<Eye className="h-4 w-4" aria-hidden="true" />
-									Watch the umadump folder
-								</button>
-							)}
 						</span>
-						{watch && (
-							<span className="text-xs text-gray-400">
-								Chrome and Edge can watch the folder while this page is open, and save each race as it lands.
-							</span>
-						)}
 				</div>
 
 					{reading && <p className="text-sm text-gray-400" role="status">Reading the files…</p>}
 
+					{problem && (
+						<p className="text-sm text-highlight" role="alert">
+							{problem}
+						</p>
+					)}
+
 					{read && plan && (
-						<section className="flex flex-col gap-2" aria-label="What the replays fill">
-							{read.races.length === 0 ? (
+						<section ref={previewRef} className="flex scroll-mb-20 flex-col gap-2" aria-label="What the replays fill">
+							{read.races.length === 0 && read.otherAccounts > 0 ? null : read.races.length === 0 ? (
 								<p className="text-sm text-highlight" role="alert">
 									None of these files is a Champions Meeting race replay.
 								</p>
@@ -203,6 +232,7 @@ export function ReplayImport({ open, onToggle, ctx, runs, initialRaces, watch, o
 							<ul className="flex flex-col gap-0.5 text-xs text-gray-400">
 								{plan.outside > 0 && <li>{plural(plan.outside, "race isn't", "races aren't")} from this CM&apos;s days, left out.</li>}
 								{read.otherRaces > 0 && <li>{plural(read.otherRaces, "replay is", "replays are")} of another kind of race, left out.</li>}
+								{read.otherAccounts > 0 && <li>{plural(read.otherAccounts, "race is", "races are")} from a different account, left out.</li>}
 								{read.notReplays > 0 && <li>{plural(read.notReplays, "file isn't a race replay", "files aren't race replays")}, skipped.</li>}
 							</ul>
 							<p className="text-xs text-gray-400">

@@ -10,12 +10,14 @@
  *            column exactly the poster's width
  *
  * Why 31: one column of about 30 banners is as tall as an iPhone can draw at
- * double size (its canvas cap, utils/shareImage.ts pixelRatioFor). Past that,
- * one ever-taller column would only be drawn at a lower scale, and a 10:1
- * strip is hard to read in Discord's viewer, so the picture grows wider
- * instead. Worked example, 80 banners: one column would be about 960 x 9,950
- * CSS px (10:1, drawn at 1.3x on an iPhone); two columns are about
- * 1,880 x 5,650 (3:1).
+ * double size (its canvas cap, utils/shareImage.ts pixelRatioFor): measured
+ * with 200 pulls on nearly every banner, whose cards are the taller ones (a
+ * line under the meter), 30 came to 960 x 4,260 CSS px, drawn at 1.98x. Past that, one ever-taller column would
+ * only be drawn at a lower scale, and a 10:1 strip is hard to read in
+ * Discord's viewer, so the picture grows wider instead. Worked example, 80
+ * banners at about 125 px each: one column would be about 960 x 10,400 CSS px
+ * (11:1, drawn at 1.3x on an iPhone); two columns are about 1,880 x 5,400
+ * (3:1).
  */
 
 import type { PlannerRow } from "./plannerSections"

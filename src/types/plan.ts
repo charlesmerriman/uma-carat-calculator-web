@@ -26,7 +26,7 @@
  * "copy". Full rules: backend/docs/data-model.md ("Share links").
  */
 
-import type { UserPlannedPurchase } from "./anniversary"
+import type { UserCampaignNote, UserPlannedPurchase } from "./anniversary"
 import type { PlannedBannerPayload, PlannedPurchasePayload } from "../services/calculatorFetchCalls"
 import type { UserPlannedBanner, UserStats } from "./user"
 import type { PlanVisibility } from "./gallery"
@@ -148,6 +148,12 @@ export interface PlanWithRows {
 	 * profile omits it; the provider then keeps what is on screen.
 	 */
 	user_planned_purchase_data?: UserPlannedPurchase[]
+	/**
+	 * THIS plan's campaign notes, from that same stats block. Optional because
+	 * an older API omits it. Unlike the two above, what is on screen is then NOT
+	 * kept: see applyPlan in CalculatorProvider.
+	 */
+	user_campaign_note_data?: UserCampaignNote[]
 }
 
 /**

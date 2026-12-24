@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
-import type { TrialsPlannedRunner } from "../types/teamTrials"
-import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
+import type { TrialsPlannedRunner, TrialsRaces } from "../types/teamTrials"
+import { emptyRaces, newSlot, setStyle, type TrialsBook } from "../utils/teamTrialsLineup"
+import { makeUma } from "./fixtures/teamTrialsFixture"
 import {
-	PLANS_PER_RACE, addPlan, benchFull, editPlan, heldBy, inheritedStars, newPlan, planFromVeteran, planSlot, plansOf, removePlan, sameCharacter,
-	settlePlans, slotToPlan, updatePlan, withCard, withParent, withParentSparks, withPlanStyle,
+	PLANS_PER_RACE, addPlan, benchFull, canBeParent, editPlan, heldBy, inheritedStars, newPlan, planFromVeteran, planSlot, plansOf, putInSlot, removePlan, sameCharacter,
+	settlePlans, slotToPlan, takeBack, updatePlan, withCard, withParent, withParentSparks, withPlanStyle,
 } from "../utils/teamTrialsPlans"
 import type { GameIdIndex } from "../utils/veteranGameData"
 
@@ -202,6 +203,21 @@ describe("a plan's deck and parents (PR 5.5)", () => {
 		expect(sameCharacter({ id: 5, character_id: null }, { id: 6, character_id: null })).toBe(false)
 	})
 
+	it("never offers a parent of the runner's character or of the other parent's", () => {
+		const oguri = { id: 1, character_id: 1006 }
+		const maruzensky = { id: 2, character_id: 1004 }
+		const maruSummer = { id: 20, character_id: 1004 }
+		const goldShip = { id: 3, character_id: 1007 }
+		expect(canBeParent(maruzensky, oguri, undefined)).toBe(true)
+		expect(canBeParent({ id: 40, character_id: 1006 }, oguri, undefined)).toBe(false)
+		// Beside Maruzensky: not her again, not her Summer outfit, anyone else.
+		expect(canBeParent(maruzensky, oguri, maruzensky)).toBe(false)
+		expect(canBeParent(maruSummer, oguri, maruzensky)).toBe(false)
+		expect(canBeParent(goldShip, oguri, maruzensky)).toBe(true)
+		// No character id: matched by herself alone.
+		expect(canBeParent({ id: 5, character_id: null }, oguri, { id: 6, character_id: null })).toBe(true)
+	})
+
 	describe("a stronger runner's plan, from her veteran", () => {
 		const uma = (id: number, gameId: number, character: number) => ({ id, game_id: gameId, character_id: character }) as CatalogueUma
 		const card = (id: number, gameId: number) => ({ id, game_id: gameId }) as CatalogueSupportCard
@@ -210,7 +226,7 @@ describe("a plan's deck and parents (PR 5.5)", () => {
 			cards: new Map([[30036, card(501, 30036)], [30074, card(502, 30074)], [30078, card(506, 30078)]]),
 		}
 		const runner = { id: 1, character_id: 1006 }
-		const relative = (position: number, cardId: number | null) => ({ position, cardId, grade: null, sparks: [], grandparents: [] })
+		const relative = (position: number, cardId: number | null) => ({ position, cardId, grade: null, sparks: [], saddles: null, grandparents: [] })
 
 		it("copies her deck by slot and her parents as bare outfits, through the game's ids", () => {
 			const game = {
@@ -232,6 +248,11 @@ describe("a plan's deck and parents (PR 5.5)", () => {
 		it("leaves out a parent the server would refuse, and an outfit the site doesn't have", () => {
 			const game = { deck: [], parents: [relative(10, 100601), relative(20, null)] }
 			expect(planFromVeteran(game, byGameId, runner)).toEqual({ cards: [], parents: [] })
+		})
+
+		it("leaves out a second parent of the first one's character", () => {
+			const game = { deck: [], parents: [relative(10, 102301), relative(20, 102301)] }
+			expect(planFromVeteran(game, byGameId, runner)).toEqual({ cards: [], parents: [{ position: 1, uma: 23, trained_uma: null }] })
 		})
 
 		it("starts empty with no game data on record", () => {
@@ -264,5 +285,104 @@ describe("a plan's deck and parents (PR 5.5)", () => {
 		it("is empty with no linked parent", () => {
 			expect(inheritedStars([])).toEqual([])
 		})
+	})
+})
+
+describe("putInSlot and its Undo", () => {
+	const book: TrialsBook = { umasById: new Map([1, 2, 3, 4, 5].map((id) => [id, makeUma(id)])), veteransById: new Map() }
+	/** A plans for the Mile, B too, C for the Long. */
+	const A = { ...newPlan([], { key: "a", race: "mile", uma: 1, style: "pace" }) }
+	const B = { ...newPlan([A], { key: "b", race: "mile", uma: 2, style: "end" }) }
+	const C = { ...newPlan([], { key: "c", race: "long", uma: 3, style: "late" }) }
+	const plans = [A, B, C]
+	const at = (index: number) => ({ race: "mile" as const, index })
+	/** Press, then Undo at once: the lineup saved before comes back, the same object. */
+	const press = (races: TrialsRaces, index: number, slot = planSlot(A)) => {
+		const put = putInSlot({ saved: races, races, plans }, at(index), slot, book, keys())
+		return { put, back: takeBack(put.move, { races: put.races, other: emptyRaces(), plans: put.plans }, book) }
+	}
+
+	it("fills an empty place, and Undo empties it", () => {
+		const races = { ...emptyRaces(), mile: [newSlot(4, "front", 40), null, null] }
+		const { put, back } = press(races, 1)
+		expect(put.races.mile).toEqual([newSlot(4, "front", 40), planSlot(A), null])
+		// Nothing about the plans changes, so the saver sends only the lineup.
+		expect(put.plans).toBe(plans)
+		expect(back).toEqual({ races, plans })
+		expect(back.races).toBe(races)
+	})
+
+	it("takes a veteran's place, and Undo puts her back as she was", () => {
+		const stronger = { ...newSlot(4, "front", 40), retrain: true, target_score: 21000 }
+		const races = { ...emptyRaces(), mile: [stronger, newSlot(5, "late", 50), null] }
+		const { put, back } = press(races, 0)
+		expect(put.races.mile).toEqual([planSlot(A), newSlot(5, "late", 50), null])
+		expect(back.races.mile).toEqual([stronger, newSlot(5, "late", 50), null])
+	})
+
+	it("sends the plan she replaces to the bench, and Undo swaps the two again", () => {
+		const races = { ...emptyRaces(), mile: [planSlot(B), null, null] }
+		const { put, back } = press(races, 0)
+		expect(put.races.mile[0]).toEqual(planSlot(A))
+		expect(heldBy(put.races, "b")).toBeNull()
+		expect(put.plans).toContain(B)
+		expect(back.races.mile[0]).toEqual(planSlot(B))
+		expect(heldBy(back.races, "a")).toBeNull()
+	})
+
+	it("moves her from another race, copying the plan that trades with her, and Undo leaves no copy behind", () => {
+		// Her own veteran runs the Long; B's plan stands in the Mile place pressed.
+		const races = { ...emptyRaces(), mile: [planSlot(B), null, null], long: [newSlot(1, "late", 10), null, null] }
+		const { put, back } = press(races, 0)
+		expect(put.races.mile[0]).toEqual(planSlot(A))
+		expect(put.races.long[0]).toEqual({ ...planSlot(B), planned_runner: "k1" })
+		expect(put.move.copies).toEqual(["k1"])
+		expect(back.races).toBe(races)
+		expect(back.plans.map((plan) => plan.key)).toEqual(["a", "b", "c"])
+	})
+
+	it("gives back a Goal that held nothing as empty, not as the Current lineup it read as", () => {
+		const current = { ...emptyRaces(), mile: [newSlot(4, "front", 40), null, null] }
+		const goal = emptyRaces()
+		const put = putInSlot({ saved: goal, races: current, plans }, at(0), planSlot(A), book, keys())
+		expect(takeBack(put.move, { races: put.races, other: current, plans }, book).races).toBe(goal)
+	})
+
+	it("keeps an edit made before Undo: only the places the press changed go back", () => {
+		const races = { ...emptyRaces(), mile: [planSlot(B), newSlot(4, "front", 40), null], long: [newSlot(1, "late", 10), null, null] }
+		const put = putInSlot({ saved: races, races, plans }, at(0), planSlot(A), book, keys())
+		// Meanwhile the other runner's strategy changes, and so does B's, on the bench.
+		const now = setStyle(put.races, at(1), "pace")
+		const later = updatePlan(put.plans, "b", { style: "late" })
+		const back = takeBack(put.move, { races: now, other: emptyRaces(), plans: later }, book)
+		expect(back.races.mile).toEqual([{ ...planSlot(B), style: "late" }, newSlot(4, "pace", 40), null])
+		expect(back.races.long).toEqual([newSlot(1, "late", 10), null, null])
+		expect(back.plans.map((plan) => plan.key)).toEqual(["a", "b", "c"])
+	})
+
+	/** A veteran (id 10) from "Ran it before", in place of a bench plan. */
+	const past = newSlot(1, "pace", 10)
+
+	it("puts a veteran over a plan, who goes to the bench, and Undo swaps them back", () => {
+		const races = { ...emptyRaces(), mile: [planSlot(B), null, null] }
+		const { put, back } = press(races, 0, past)
+		expect(put.races.mile[0]).toEqual(past)
+		expect(heldBy(put.races, "b")).toBeNull()
+		expect(put.plans).toBe(plans)
+		expect(back.races).toBe(races)
+	})
+
+	it("moves a veteran out of another race, and Undo gives back her target there and leaves no plan copy", () => {
+		// She runs the Long as her stronger self; B's plan, in the Mile place pressed, trades into the Long.
+		const stronger = { ...newSlot(1, "late", 10), retrain: true, target_score: 21000 }
+		const races = { ...emptyRaces(), mile: [planSlot(B), null, null], long: [null, stronger, null] }
+		const put = putInSlot({ saved: races, races, plans }, at(0), past, book, keys())
+		expect(put.races.mile[0]).toEqual(past)
+		expect(put.races.long[1]).toEqual({ ...planSlot(B), planned_runner: "k1" })
+		// Something else changed first, so Undo works place by place, not from the saved copy.
+		const now = { ...put.races, dirt: [newSlot(4, "front", 40), null, null] }
+		const back = takeBack(put.move, { races: now, other: emptyRaces(), plans: put.plans }, book)
+		expect(back.races).toEqual({ ...races, dirt: [newSlot(4, "front", 40), null, null] })
+		expect(back.plans.map((plan) => plan.key)).toEqual(["a", "b", "c"])
 	})
 })

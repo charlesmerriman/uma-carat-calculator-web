@@ -5,14 +5,14 @@
  * the limit-break diamonds bottom left. The card's FramedUma
  * (notes/support-card-art-plan.md, owner 2026-11-02).
  *
- * THE LAYERS ARE DAPTRIUS'S. His SVG overlays (src/assets/card-overlays/,
- * from his Drive "SVG Overlays" folder) are drawn on a 762 x 1000 canvas that
- * is the art padded 50 px on every side; his pipeline lays them over the WHOLE
+ * THE LAYERS ARE THE TEAM'S. The SVG overlays (src/assets/card-overlays/,
+ * from the team's Drive "SVG Overlays" folder) are drawn on a 762 x 1000 canvas that
+ * is the art padded 50 px on every side; their pipeline lays them over the WHOLE
  * canvas and scales it to the site's 3:4. App.css "Card frames" does the same:
- * the art sits inset by that padding with his rounded corners, and every
+ * the art sits inset by that padding with its rounded corners, and every
  * overlay stretches over the full card (`preserveAspectRatio="none"` in the
- * files). The frames and limit breaks are his files untouched; the type icons
- * are his too, shrunk to the size today's pictures have and given a darker
+ * files). The frames and limit breaks are those files untouched; the type icons
+ * are theirs too, shrunk to the size today's pictures have and given a darker
  * outline (the owner's pick, canvas version 7).
  *
  * A card with no borderless art (a placeholder, or a new card before its
@@ -24,8 +24,8 @@
  * Used in the guide's decks, the team builder and the Collection (owner,
  * 2026-11-02: those three places first), and since 2026-11-23 on the planner,
  * the Timeline, the Selectors page, the team window, the gallery and Rankings
- * (a banner's cards through utils/cardFrame.ts). Search and the share picture
- * keep the bordered `image` (docs/ui-conventions.md, "Card frames").
+ * (a banner's cards through utils/cardFrame.ts). Search and the pull plan's share
+ * picture keep the bordered `image` (docs/ui-conventions.md, "Card frames").
  * `className` sizes the card; it is always 3:4. The frame
  * is only a look: the caller names the card and its limit break for a screen
  * reader.
@@ -50,7 +50,7 @@ import typeWit from "../assets/card-overlays/type-wit.svg"
 /** Keyed by the API's `rarity`: 1 R, 2 SR, 3 SSR. */
 const FRAMES: Record<number, string> = { 1: frameR, 2: frameSr, 3: frameSsr }
 
-/** Keyed by the API's `card_type`. Daptrius's "Pal" icon is the game's friend card. */
+/** Keyed by the API's `card_type`. The overlays' "Pal" icon is the game's friend card. */
 const TYPE_ICONS: Record<string, string> = {
 	speed: typeSpeed,
 	stamina: typeStamina,
@@ -101,7 +101,7 @@ export function FramedCard({ card, limitBreaks = null, alt = "", className = "",
 					    ordinary card's own art; a placeholder ("SSR Group") is only a
 					    frame and an icon around a see-through middle, and drew whatever
 					    sat behind it (half the Timeline tile's fill, half its name
-					    plate; Daptrius, 2026-11-24). */}
+					    plate; a tester, 2026-11-24). */}
 					<span className="card-frame__backing" aria-hidden="true" />
 					<img src={card.image} alt={alt} loading="lazy" decoding="async" className="card-frame__whole" />
 				</>

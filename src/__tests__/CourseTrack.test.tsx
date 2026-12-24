@@ -1,8 +1,8 @@
 /**
  * The track view (components/course/CourseTrack.tsx) and the switches that
  * reach it (CourseSection): callouts in words beside the track, one per spot,
- * and Strip | Track | Both, Real shape | Schematic (the real shape fetched
- * once a track is shown).
+ * and, in the Layers menu, Strip | Track | Both, Real shape | Schematic (the
+ * real shape fetched once a track is shown) and Phase | Course.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -60,6 +60,33 @@ describe("CourseTrack", () => {
 		expect(onPreview).toHaveBeenLastCalledWith(null)
 	})
 
+	it("ends a skill that lasts to the finish at the goal, its line's round end included", () => {
+		const shape = schematicShape(CHUKYO_1200)
+		const overlays = { spans: [{ key: "a", start: 900, end: 1200, kind: "fixed" as const, label: "A", group: "lit" }], markers: [] }
+		const { container } = render(<CourseTrack course={CHUKYO_1200} shape={shape} overlays={overlays} preview="a" />)
+		const lit = container.querySelector("polyline[data-preview]") as Element
+		const [x, y] = (lit.getAttribute("points") as string).split(" ").at(-1)!.split(",").map(Number)
+		// How far the line's last point is from the goal, along the final straight.
+		const [gx, gy] = shape[shape.length - 1]
+		const [bx, by] = shape[shape.length - 2]
+		const run = Math.hypot(gx - bx, gy - by)
+		const short = ((gx - x) * (gx - bx) + (gy - y) * (gy - by)) / run
+		expect(short).toBeGreaterThanOrEqual(Number(lit.getAttribute("stroke-width")) / 2)
+	})
+
+	it("puts a skill that fires at one spot on its metre with its verdict to hover, two on one metre side by side", () => {
+		const spot = (key: string, label: string, group: string) => ({ key, start: 800, end: 800, kind: "point" as const, label, group, image: `/skills/${key}.png`, detail: "Fires as the late race starts" })
+		const overlays = { spans: [spot("a", "My True Strength", "lit"), spot("b", "Beast Mode", "lit-2")], markers: [] }
+		const { container } = render(<CourseTrack course={CHUKYO_1200} shape={schematicShape(CHUKYO_1200)} overlays={overlays} />)
+		const dots = [...container.querySelectorAll("svg > circle > title")]
+		expect(dots.map((title) => title.textContent)).toEqual(["My True Strength. Fires as the late race starts", "Beast Mode. Fires as the late race starts"])
+		const [a, b] = ["My True Strength", "Beast Mode"].map((label) => {
+			const circle = [...container.querySelectorAll(`[data-layer-icon="${label}"] circle`)].at(-1) as Element
+			return { x: Number(circle.getAttribute("cx")), y: Number(circle.getAttribute("cy")), r: Number(circle.getAttribute("r")) }
+		})
+		expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r)
+	})
+
 	it("draws the previewed layer span bolder and quietens the rest (the strip's hover, Both view)", () => {
 		const overlays = {
 			spans: [
@@ -77,7 +104,7 @@ describe("CourseTrack", () => {
 	})
 
 	it("leaves out where the ground changes, and keeps the spurt on a phone's compact track", () => {
-		// The race counts as its own surface from the gate (Daptrius, 2026-11-09).
+		// The race counts as its own surface from the gate (a tester, 2026-11-09).
 		const { unmount } = render(<CourseTrack course={TOKYO_DIRT_1600} shape={schematicShape(TOKYO_DIRT_1600)} />)
 		expect(screen.queryByText("Dirt from here")).toBeNull()
 		unmount()
@@ -86,7 +113,7 @@ describe("CourseTrack", () => {
 		expect(screen.queryByText("Position keep ends")).toBeNull()
 	})
 
-	it("turns the corner and straight icons the way the track runs, snapped to 22.5 degrees, and keeps hills upright (Daptrius, 2026-11-04)", () => {
+	it("turns the corner and straight icons the way the track runs, snapped to 22.5 degrees, and keeps hills upright (the team, 2026-11-04)", () => {
 		// One point per metre: heading left (-x) to 400 m, down (+y) to 700 m,
 		// then right (+x) to the goal. Corner 3 starts at 300 m heading left; the
 		// final straight starts at 788 m heading right.
@@ -175,6 +202,7 @@ describe("CourseSection's switches", () => {
 	it("opens on the strip, and Track swaps in the track view", () => {
 		serveShape(null)
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		const bar = within(screen.getByRole("group", { name: "Map view" }))
 		expect(bar.getByRole("button", { name: "Strip" })).toHaveAttribute("aria-pressed", "true")
 		expect(container.querySelector('[data-band="track"]')).not.toBeNull()
@@ -185,6 +213,7 @@ describe("CourseSection's switches", () => {
 	it("fetches the real shape only once Track is chosen", async () => {
 		const fetchMock = serveShape(schematicShape(CHUKYO_1200))
 		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		expect(fetchMock).not.toHaveBeenCalled()
 		fireEvent.click(screen.getByRole("button", { name: "Track" }))
 		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
@@ -195,6 +224,7 @@ describe("CourseSection's switches", () => {
 	it("offers no Real shape | Schematic for a course with no path file", async () => {
 		const fetchMock = serveShape(null)
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		fireEvent.click(screen.getByRole("button", { name: "Track" }))
 		// The answer comes back empty, and the track is drawn as the schematic, with no toggle.
 		await waitFor(() => expect(fetchMock).toHaveBeenCalled())
@@ -209,6 +239,7 @@ describe("CourseSection's switches", () => {
 		// The phone's strip is always in the page (CSS hides it), so the
 		// desktop strip makes it two.
 		expect(strips()).toBe(2)
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		fireEvent.click(screen.getByRole("button", { name: "Track" }))
 		await waitFor(() => expect(strips()).toBe(1))
 		// The track alone brings its legend (owner, 2026-11-03); with the strip
@@ -221,6 +252,43 @@ describe("CourseSection's switches", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Strip" }))
 		await waitFor(() => expect(strips()).toBe(2))
 		expect(screen.queryByRole("list", { name: "Track legend" })).toBeNull()
+	})
+
+	it("keeps the switches in the Layers menu, open while the reader picks (owner, 2026-12-22)", async () => {
+		serveShape(schematicShape(CHUKYO_1200))
+		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		// The row itself carries none of them.
+		const layers = screen.getByRole("button", { name: "Layers" })
+		expect(screen.queryByRole("group", { name: "Map view" })).toBeNull()
+		fireEvent.click(layers)
+		const views = within(screen.getByRole("group", { name: "Map view" }))
+		// The strip has no track to color or shape, so the menu doesn't offer it.
+		expect(screen.queryByRole("group", { name: "Track colors" })).toBeNull()
+		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
+
+		fireEvent.mouseDown(views.getByRole("button", { name: "Track" }))
+		fireEvent.click(views.getByRole("button", { name: "Track" }))
+		expect(layers).toHaveAttribute("aria-expanded", "true")
+		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
+		fireEvent.click(shapes.getByRole("button", { name: "Schematic" }))
+		expect(shapes.getByRole("button", { name: "Schematic" })).toHaveAttribute("aria-pressed", "true")
+		const colours = within(screen.getByRole("group", { name: "Track colors" }))
+		fireEvent.click(colours.getByRole("button", { name: "Course" }))
+		expect(colours.getByRole("button", { name: "Course" })).toHaveAttribute("aria-pressed", "true")
+		// Remembered on the device under the names they always had.
+		expect(localStorage.getItem("uma-course-map-shape")).toBe("schematic")
+		expect(localStorage.getItem("uma-course-map-colours")).toBe("course")
+		fireEvent.click(shapes.getByRole("button", { name: "Real shape" }))
+		fireEvent.click(colours.getByRole("button", { name: "Phase" }))
+
+		fireEvent.click(views.getByRole("button", { name: "Strip" }))
+		expect(screen.queryByRole("group", { name: "Track colors" })).toBeNull()
+		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
+		// Escape closes it, and hands the keyboard back to its button.
+		views.getByRole("button", { name: "Strip" }).focus()
+		fireEvent.keyDown(document, { key: "Escape" })
+		expect(screen.queryByRole("group", { name: "Map view" })).toBeNull()
+		expect(layers).toHaveFocus()
 	})
 
 	it("has no Walk the course button (shelved, owner 2026-11-03)", () => {
@@ -243,7 +311,7 @@ describe("CourseSection's switches", () => {
 		expect(screen.queryByText("2%")).toBeNull()
 	})
 
-	it("gives a corner number met at two different spots two callouts (Nakayama 2500's chute, Daptrius 2026-11-06)", () => {
+	it("gives a corner number met at two different spots two callouts (Nakayama 2500's chute, 2026-11-06)", () => {
 		// The race starts on a chute that joins corner 3 partway round (100 m);
 		// the next lap's corner 3 starts at its own entry (1,700 m), elsewhere.
 		render(<CourseTrack course={NAKAYAMA_2500} shape={schematicShape(NAKAYAMA_2500)} />)
@@ -252,7 +320,7 @@ describe("CourseSection's switches", () => {
 		expect(screen.getByText("1,700m")).toBeInTheDocument()
 	})
 
-	it("colours the track by corners and straights on request (Daptrius, 2026-11-06)", () => {
+	it("colours the track by corners and straights on request (the team, 2026-11-06)", () => {
 		const strokes = (container: HTMLElement) => [...container.querySelectorAll("polyline")].map((line) => line.getAttribute("stroke"))
 		const { container, unmount } = render(<CourseTrack course={CHUKYO_1200} shape={schematicShape(CHUKYO_1200)} />)
 		expect(strokes(container)).toContain("var(--color-course-early)")
@@ -293,7 +361,7 @@ describe("CourseSection's switches", () => {
 		vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
 		serveShape(schematicShape(CHUKYO_1200))
 		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
-		const colours = await screen.findByRole("group", { name: "Track colours" })
+		const colours = await screen.findByRole("group", { name: "Track colors" })
 		fireEvent.click(within(colours).getByRole("button", { name: "Course" }))
 		expect(within(colours).getByRole("button", { name: "Course" })).toHaveAttribute("aria-pressed", "true")
 		// Choosing colours didn't also show the track's labels.

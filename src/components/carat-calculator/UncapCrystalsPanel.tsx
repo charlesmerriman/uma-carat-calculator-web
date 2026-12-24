@@ -1,7 +1,9 @@
 import { useState } from "react"
-import Select from "react-select"
 import type { SingleValue } from "react-select"
 import { Gem } from "lucide-react"
+import type { BannerSupport } from "../../types"
+import { PickerSelect } from "../PickerSelect"
+import { BannerSheetOption, BANNER_SHEET_TITLES } from "./BannerSheetOption"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useUncapCrystals } from "../../hooks/useUncapCrystals"
 import { compactSelectStyles } from "../../utils/reactSelectStyles"
@@ -14,6 +16,7 @@ interface BannerOption {
 	value: string
 	label: string
 	endDate: string
+	banner: BannerSupport
 }
 
 const iconCls = "w-4 h-4 shrink-0 text-brand"
@@ -82,6 +85,7 @@ export const UncapCrystalsPanel = () => {
 			value: String(b.id),
 			label: b.name,
 			endDate: b.banner_timeline.end_date,
+			banner: b,
 		}))
 
 	// Resolved against the options rather than stored whole, so a remembered
@@ -114,7 +118,9 @@ export const UncapCrystalsPanel = () => {
 				Uncap Crystals
 			</h3>
 
-			<Select<BannerOption>
+			<PickerSelect<BannerOption>
+				sheetTitle={BANNER_SHEET_TITLES.Support}
+				sheetOption={(option, label, near) => <BannerSheetOption banner={option.banner} type="Support" label={label} drawArt={near} />}
 				styles={compactSelectStyles}
 				menuPortalTarget={document.body}
 				menuPosition="fixed"

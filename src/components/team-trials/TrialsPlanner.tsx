@@ -25,36 +25,65 @@
  * with the lineups it moved (`commitPage`), so the saver can send the plans
  * before the lineup that names them.
  *
- * STORED MATCHES are read only while something shows them: the board's
- * "Match averages" switch, a race page (its runners' figures and "Ran it
- * before"), the Weekly log (its match lists) and the match file window
- * ("Already saved", "All new matches"). The figures are worked out once here
+ * STORED MATCHES are read whenever the planner is up: the Score check's Ace
+ * note argues from them (utils/teamTrialsFindings.ts `aceNote`), and its
+ * count is on the tabs from every tab. They also feed the board's "Match
+ * averages" switch, a race page (its runners' figures and "Ran it before"),
+ * the Weekly log (its match lists) and the match file window ("Already
+ * saved", "All new matches"). The figures are worked out once here
  * (utils/teamTrialsStats.ts) and handed down; nothing below computes them.
  * How often each runner's skills fired is a separate, smaller read, made only
- * while a race page is open (the list leaves the skill ids out).
+ * while a race page or Train next is open (the list leaves the skill ids out).
  * A guest has none of these: the routes are an account's, so a guest's page
- * never asks, and the switch, the figures, the skill lines and "Ran it
- * before" are not drawn for them.
+ * never asks, and the switch, the figures, the skill lines, the choice of
+ * matches and "Ran it before" are not drawn for them.
  *
- * WATCHING THE MATCH FOLDER (hooks/useTrialsFolderWatch.ts) runs here, not in
- * a tab, so new matches are stored whichever tab is open; its one control is
+ * RECENT MATCHES ONLY (WindowChoice.tsx, utils/teamTrialsWindow.ts; the team,
+ * 2026-12-21). One choice narrows every figure built from many matches, and it
+ * is applied ONCE, here: `counted` is the narrowed list, `since` its start,
+ * and the averages, the fire rates, Score check's Ace note, "Ran it before",
+ * Train next and the share picture all come from those two. The full list goes
+ * only where a match is a fact and not part of a figure: the Weekly log, the
+ * match file window ("Already saved"), the newest Support Bonus, and whether
+ * the board opens on averages (below).
+ *
+ * MATCH AVERAGES ARE THE BOARD'S DEFAULT (the team, 2026-12-19: they tell a
+ * player more than the score, so they come first). Until the player presses the
+ * switch it follows the matches: on once they have loaded and at least one
+ * runner of the Current lineup has a stored match (the matches are the
+ * Current team's games, so the Goal never decides it), off for an account
+ * with none, whose board would read "No matches" on every slot. Every stored
+ * match decides it, not the recent ones: picking "This week" on a Monday then
+ * reads "No matches" under the player's own choice, and never swaps the board
+ * to other figures. A press is kept until the page is left; nothing remembers
+ * it on the device (the choice of matches is remembered: trialsWindowStore.ts).
+ *
+ * WATCHING THE MATCH FOLDER is the app's (services/umadumpWatch/), so new
+ * matches are stored whichever /app page is open; this page's one control is
  * in the bar, beside the save state, on every tab (TrialsBar.tsx). The board's
  * tools row has no room for a fourth button: it would cover the title on a
  * phone and the Team Rank crest on a wide screen. A guest has no control:
  * a watched match is stored on the account.
  *
+ * A GUEST OPENS ON THE GOAL. Every runner of theirs is a plan, and a plan
+ * counts only on the Goal, so their Current lineup always adds up to 0. A
+ * guest who switches to Current is opened there from then on, on this device
+ * (services/guestTeamTrialsStore.ts).
+ *
  * Every edit is a function from lineup to lineup (utils/teamTrialsLineup.ts);
  * this component only holds what is open and hands the result to the saver.
  */
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowLeftRight, CalendarDays, ChartColumn, ChevronsUp, ClipboardCheck, Copy, Dumbbell, FileUp, Undo2, Users } from "lucide-react"
-import { useTrialsFolderWatch } from "../../hooks/useTrialsFolderWatch"
+import { toast } from "sonner"
 import { useTrialsMatchFile } from "../../hooks/useTrialsMatchFile"
 import type { TrialsChange, TrialsLineups } from "../../hooks/useTrialsLineups"
+import { readGuestTrialsBoard, rememberGuestTrialsBoard } from "../../services/guestTeamTrialsStore"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
 import { useTeamTrialsMatchSkills, useTeamTrialsMatches, useTeamTrialsWeeks } from "../../services/teamTrialsQueries"
+import { useTrialsWindow } from "../../services/trialsWindowStore"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import type {
 	TeamTrialsRules, TrialsLineupKind, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
@@ -62,15 +91,18 @@ import type {
 import type { TrainedUma } from "../../types/trainedUma"
 import { findings } from "../../utils/teamTrialsFindings"
 import {
-	allStronger, goalChange, goalSummary, isEmpty, makeStronger, newSlot, placeRunner, placedCount, sameRaces, slotAt,
+	allStronger, goalChange, goalSummary, isEmpty, makeActive, makeStronger, newSlot, placeRunner, placedCount, sameRaces, slotAt,
 	slotSubject, teamRating, type TrialsBook,
 } from "../../utils/teamTrialsLineup"
 import { lastMatchLine, matchPlayedText } from "../../utils/teamTrialsMatch"
-import { addPlan, newPlan, planSlot, plansOf } from "../../utils/teamTrialsPlans"
-import { slotOffer } from "../../utils/teamTrialsOffer"
+import { addPlan, newPlan, planSlot, plansOf, putInSlot, takeBack } from "../../utils/teamTrialsPlans"
+import { ifAllActivate, slotOffer } from "../../utils/teamTrialsOffer"
 import { TRIALS_RACES, TRIALS_STYLES, formatPoints, runnersPerRace, runnersText, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { averageSums, runnerStats, skillFires, statsKey, type RunnerStats } from "../../utils/teamTrialsStats"
-import { trainGaps, usualLevel } from "../../utils/teamTrialsTrainNext"
+import { runnerKey, runnerKeyOf } from "../../utils/trainedUmaKeys"
+import { trainPlaces, usualCount, usualLevel } from "../../utils/teamTrialsTrainNext"
+import { gameClassNames, weekStart } from "../../utils/teamTrialsWeeks"
+import { matchesSince, windowSince } from "../../utils/teamTrialsWindow"
 import { CompareWindow } from "./CompareWindow"
 import { GAME_ROOT } from "./gameArt"
 import { ShareLineupButton } from "./share/ShareLineupButton"
@@ -89,6 +121,7 @@ import { TrialsPicker, type PickerRow, type PickerSort } from "./TrialsPicker"
 import { RankEmblem, TitleBar, TrialsStage } from "./TrialsStage"
 import { TrialsTabs, type TrialsTab } from "./TrialsTabs"
 import { WeeklyLog } from "./WeeklyLog"
+import { WindowChoice } from "./WindowChoice"
 import type { GameIdIndex } from "../../utils/veteranGameData"
 
 /** The (i) on the title bar: the score table, from any tab. */
@@ -102,6 +135,16 @@ function InfoButton({ onClick }: { onClick: () => void }) {
 
 type TabKey = "lineup" | "check" | "train" | "log"
 
+/**
+ * The lineup an account's board opens on: Current, unless nobody is in it and
+ * the Goal has a team. That is what a lineup planned signed out looks like
+ * once the account has it, and an empty Current would read as a lost one.
+ */
+const openingBoard = (lineups: TrialsLineups): TrialsLineupKind => (isEmpty(lineups.current) && !isEmpty(lineups.goal) ? "goal" : "current")
+
+/** The toast that offers Undo for "Put in a slot": one at a time, the newest press. */
+const PUT_IN_TOAST = "team-trials-put-in"
+
 /** What a race page's history entry carries: it was opened from the board, and on which place. */
 interface RaceState {
 	fromBoard?: boolean
@@ -111,7 +154,7 @@ interface RaceState {
 /** `?race=` as one of the five races, or null for the board (an unknown key included). */
 const raceFromParam = (value: string | null): TrialsRaceKey | null => TRIALS_RACES.find((race) => race.key === value)?.key ?? null
 
-export function TrialsPlanner({ owner, guest = false, rules, book, veterans, umas, skillsById, cards, byGameId, lineups, plans, refusals, saveState, className, onLineup, onCommit }: {
+export function TrialsPlanner({ owner, guest = false, rules, book, veterans, umas, skillsById, cards, byGameId, lineups, plans, refusals, plansKeepNotes, saveState, className, onLineup, onCommit }: {
 	/** The account's handle: whose match the device remembers. */
 	owner: string
 	/**
@@ -136,6 +179,8 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 	plans: readonly TrialsPlannedRunner[]
 	/** The server's sentence for each plan it turned down, by key. */
 	refusals: ReadonlyMap<string, string>
+	/** Whether the API keeps notes, as the plans it sent say; null before it has sent one (hooks/useTrialsLineups.ts). */
+	plansKeepNotes: boolean | null
 	saveState: PvpTeamsSaveState
 	className: string | null
 	onLineup: (kind: TrialsLineupKind, races: TrialsRaces) => void
@@ -143,7 +188,9 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 	onCommit: (change: TrialsChange) => void
 }) {
 	const perRace = runnersPerRace(rules, className)
-	const [which, setWhich] = useState<TrialsLineupKind>("current")
+	// A guest opens on the Goal, or where they last switched to (the header comment). This component
+	// only draws inside the /app loading gate, so the read never runs in the build-time render.
+	const [which, setWhich] = useState<TrialsLineupKind>(() => (guest ? readGuestTrialsBoard() : openingBoard(lineups)))
 	const [tab, setTab] = useState<TabKey>("lineup")
 	// The race page that is open, from the URL (the header comment), and the place the picker is choosing for.
 	const [params, setParams] = useSearchParams()
@@ -152,15 +199,16 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 	const raceState = (location.state ?? {}) as RaceState
 	const openRace = raceFromParam(params.get("race"))
 	const [picking, setPicking] = useState<TrialsPlace | null>(null)
-	// The race whose bench "New plan" was pressed: the picker opens with no place.
+	// The race whose bench "Plan an uma" was pressed: the picker opens with no place.
 	const [planning, setPlanning] = useState<TrialsRaceKey | null>(null)
 	// A veteran from the picker, side by side with the runner in the place being picked for.
 	const [comparing, setComparing] = useState<{ veteran: TrainedUma; style: TrialsStyle } | null>(null)
 	const [rulesOpen, setRulesOpen] = useState(false)
 	const [confirmingReset, setConfirmingReset] = useState(false)
 	const [readingMatch, setReadingMatch] = useState(false)
-	// The board's "Match averages" switch.
-	const [averagesOn, setAveragesOn] = useState(false)
+	// The board's "Match averages" switch as the player pressed it; null until they do,
+	// when it follows the stored matches (the header comment, `averagesOn` below).
+	const [averagesChoice, setAveragesChoice] = useState<boolean | null>(null)
 
 	const current = lineups.current
 	// A Goal that holds nothing reads as the Current lineup (the header comment).
@@ -179,7 +227,48 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 		if (change.other && !(otherKind === "goal" && isEmpty(lineups.goal))) out[otherKind] = change.other
 		onCommit(out)
 	}
-	/** An uma picked from the bench's "New plan": a plan at the foot of the race's bench, on no slot. */
+	/**
+	 * "Make active" on a race page: the veteran a trained plan became, in her
+	 * place on the Current lineup and on the Goal only where it held her
+	 * (teamTrialsLineup.ts makeActive). The lineups AS SAVED go in, not the
+	 * Goal as it reads: an empty Goal reads as the Current lineup and stays
+	 * unwritten, as commitPage keeps it, and so does a Goal she was not on.
+	 */
+	const activate = (place: TrialsPlace, veteran: TrainedUma) => {
+		const next = makeActive(lineups.current, lineups.goal, which, place, veteran, book)
+		onCommit(next.goal === lineups.goal ? { current: next.current } : next)
+	}
+	// The lineups and plans as they are when Undo is pressed, not as they were when its toast was made.
+	const latest = useRef({ lineups, plans })
+	useEffect(() => {
+		latest.current = { lineups, plans }
+	}, [lineups, plans])
+	// The Undo belongs to this page's copy of the lineups: it goes when the page does.
+	useEffect(() => () => void toast.dismiss(PUT_IN_TOAST), [])
+	/**
+	 * "Put in a slot" on a race page: a bench plan, or a veteran who ran the
+	 * race before, in a place of the lineup on the board, with an Undo
+	 * (teamTrialsPlans.ts putInSlot, takeBack). `slot` is who goes in. Undo
+	 * goes to the lineup she was put on, whichever one shows by then, and gives
+	 * back what was SAVED: a Goal that held nothing holds nothing again.
+	 */
+	const putRunnerIn = (place: TrialsPlace, slot: TrialsSlot) => {
+		const kind = which
+		const put = putInSlot({ saved: lineups[kind], races, plans }, place, slot, book, () => crypto.randomUUID())
+		onCommit({ [kind]: put.races, plans: put.plans })
+		toast(`${book.umasById.get(slot.uma)?.name ?? "Unknown uma"} is in slot ${place.index + 1}`, {
+			id: PUT_IN_TOAST,
+			action: {
+				label: "Undo",
+				onClick: () => {
+					const now = latest.current
+					const back = takeBack(put.move, { races: now.lineups[kind], other: now.lineups[kind === "goal" ? "current" : "goal"], plans: now.plans }, book)
+					onCommit({ [kind]: back.races, plans: back.plans })
+				},
+			},
+		})
+	}
+	/** An uma picked from the bench's "Plan an uma": a plan at the foot of the race's bench, on no slot. */
 	const addBenchPlan = (race: TrialsRaceKey, uma: number, style: TrialsStyle) => {
 		onCommit({ plans: addPlan(plans, newPlan(plans, { key: crypto.randomUUID(), race, uma, style })) })
 		setPlanning(null)
@@ -194,28 +283,13 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 		return [...ids].map((id) => ({ id, name: book.umasById.get(id)?.name ?? "Unknown uma" }))
 	}, [current, book])
 	// The game's classes by name, lowest first.
-	const classNames = useMemo(
-		() => rules.classes.map((entry) => entry.team_class).sort((a, b) => a - b).map((number) => `Class ${number}`),
-		[rules]
-	)
+	const classNames = useMemo(() => gameClassNames(rules), [rules])
 
 	// A read match file: what the device remembers of it, and what a Save does.
 	const matchFile = useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, current, className, classNames, onLineup })
 
-	// New match files in the player's umadump folder, stored as they land (the header comment).
-	const importKeys = useMemo(() => new Set(matchFile.matchBook.veteransByKey.keys()), [matchFile.matchBook])
-	const watch = useTrialsFolderWatch({ rules, importKeys, store: matchFile.storeWatched, enabled: !guest })
-
-	const found = useMemo(
-		() => findings({ rules, races, perRace, book, skillsById, lastMatch: matchFile.forAce, guest }),
-		[rules, races, perRace, book, skillsById, matchFile.forAce, guest]
-	)
-
 	const average = useMemo(() => usualLevel(veterans), [veterans])
-	const gaps = useMemo(
-		() => trainGaps({ rules, races: current, perRace, book, veterans, umas }),
-		[rules, current, perRace, book, veterans, umas]
-	)
+	const averaged = useMemo(() => usualCount(veterans), [veterans])
 	const goal = useMemo(() => goalSummary(rules, current, goalRaces, perRace, book), [rules, current, goalRaces, perRace, book])
 	const currentRating = teamRating(rules, current, perRace, book)
 
@@ -282,9 +356,27 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 	// A race page shows only on the Lineup tab; another tab is the way off it (see TrialsTabs below).
 	const racePageOpen = tab === "lineup" && openRace !== null
 
-	// Stored matches, read only while something shows them (the header comment).
-	const storedMatches = useTeamTrialsMatches(!guest && (averagesOn || tab === "log" || readingMatch || racePageOpen))
-	const stats = useMemo(() => (storedMatches.data ? runnerStats(storedMatches.data.matches) : null), [storedMatches.data])
+	// Stored matches, read whenever the planner is up (the header comment). Never for a guest.
+	const storedMatches = useTeamTrialsMatches(!guest)
+	// The matches the figures are over ("RECENT MATCHES ONLY" in the header). The running week is
+	// the server's word; until the log has loaded, the same rule on this device's clock.
+	const matchWindow = useTrialsWindow()
+	const [weekHere] = useState(() => weekStart(new Date()))
+	const since = windowSince(matchWindow, log.data?.this_week ?? weekHere)
+	const counted = useMemo(() => (storedMatches.data ? matchesSince(storedMatches.data.matches, since) : null), [storedMatches.data, since])
+	const stats = useMemo(() => (counted ? runnerStats(counted) : null), [counted])
+	// For the views that wait for the figures: null only when there are none to wait for
+	// (the read failed, or a guest, whose read never starts and would "load" for good).
+	const noMatches = guest || storedMatches.isError
+	const statsOrLoading = stats ?? (noMatches ? null : "loading")
+	// Nothing stored, nothing to narrow. Drawn while the list loads, since most players have one.
+	const windowChoice = guest || storedMatches.data?.matches.length === 0 ? null : <WindowChoice />
+	// The Ace note waits for the stored matches; a failed read leaves it the last match alone.
+	const storedForCheck = counted ?? (noMatches ? undefined : "loading")
+	const found = useMemo(
+		() => findings({ rules, races, perRace, book, skillsById, lastMatch: matchFile.forAce, stored: storedForCheck, guest }),
+		[rules, races, perRace, book, skillsById, matchFile.forAce, storedForCheck, guest]
+	)
 	/**
 	 * A slot's figures in its race: by the game's id for her veteran, never by
 	 * slot. A plan, or a veteran the import gave no game id, has none (null).
@@ -293,11 +385,36 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 	 */
 	const statsOf = useCallback(
 		(slot: TrialsSlot, race: TrialsRace): RunnerStats | null => {
-			const key = slot.trained_uma != null ? book.veteransById.get(slot.trained_uma)?.import_key : null
+			const key = slot.trained_uma != null ? runnerKeyOf(book.veteransById.get(slot.trained_uma), book.umasById) : null
 			return key != null ? stats?.get(statsKey(key, race.key)) ?? null : null
 		},
 		[book, stats]
 	)
+	// Train next's places: null while the matches load, so the cards never draw in one order
+	// and jump to another. A failed read leaves the places to Team Rank alone.
+	const trainNext = useMemo(
+		() => (storedMatches.isPending ? null : trainPlaces({ rules, races: current, perRace, book, veterans, statsOf: stats ? statsOf : null })),
+		[storedMatches.isPending, rules, current, perRace, book, veterans, stats, statsOf]
+	)
+	/**
+	 * Whether the board shows match averages: as the player pressed it, else on
+	 * once the matches have loaded and cover at least one runner of the Current
+	 * lineup, however long ago (the header comment). Off while they load, so the
+	 * board shows its usual figures until the averages are there to show.
+	 */
+	const averagesOn = useMemo(() => {
+		if (averagesChoice !== null) return averagesChoice
+		if (!storedMatches.data) return false
+		const ran = new Set(
+			storedMatches.data.matches.flatMap((match) => match.runners.flatMap((runner) => (runner.import_key != null ? [statsKey(runnerKey(runner.import_key, runner.card), runner.race)] : [])))
+		)
+		return TRIALS_RACES.some((race) =>
+			current[race.key].slice(0, perRace).some((slot) => {
+				const key = slot?.trained_uma != null ? runnerKeyOf(book.veteransById.get(slot.trained_uma), book.umasById) : null
+				return key != null && ran.has(statsKey(key, race.key))
+			})
+		)
+	}, [averagesChoice, storedMatches.data, current, perRace, book])
 	/**
 	 * With "Match averages" on and the matches loaded: each column's averages
 	 * added up (its foot) and the team's (the pill by the Team Rank), for the
@@ -311,15 +428,19 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 	)
 	// Each runner's skills with how often they fired, named from the catalogue by
 	// the game's id. Null until both the tally and the catalogue are in; the
-	// race page then shows her figures without the skill lines.
-	const matchSkills = useTeamTrialsMatchSkills(!guest && racePageOpen)
+	// race page then shows her figures without the skill lines. Train next's cards
+	// list the ones that fail to fire, so its tab reads it too.
+	const matchSkills = useTeamTrialsMatchSkills(!guest && (racePageOpen || tab === "train"), since)
 	const fires = useMemo(() => {
 		if (!matchSkills.data || skillsById.size === 0) return null
 		const byGameId = new Map([...skillsById.values()].flatMap((skill) => (skill.game_id != null ? [[skill.game_id, skill] as const] : [])))
 		return skillFires(matchSkills.data, byGameId)
 	}, [matchSkills.data, skillsById])
-	const raceMatches: RaceMatches = storedMatches.data && stats
-		? { status: "ready", matches: storedMatches.data.matches, stats, fires }
+	// The Support Bonus: the file read just now, else the newest stored match that has one (the API
+	// sends newest first), however old. A stored 0 is a file that didn't say, so it is passed over.
+	const supportBonus = matchFile.match?.support || (storedMatches.data?.matches.find((match) => match.support > 0)?.support ?? null)
+	const raceMatches: RaceMatches = counted && stats
+		? { status: "ready", matches: counted, stats, fires }
 		: storedMatches.isError
 			? { status: "error" }
 			: { status: "loading" }
@@ -329,7 +450,10 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 	// The picker's first order: what a veteran's skills on record could score in the
 	// place being picked for, on the strategy her card shows. Worked out once when
 	// the picker opens, for every veteran on each strategy (a sort asks for each
-	// many times over, and a few hundred short sums cost nothing).
+	// many times over, and a few hundred short sums cost nothing). It is the race
+	// page's "If all activate" for her there (`ifAllActivate`: before any bonus,
+	// so the Ace's slot reads the same figure as the others), so the two never
+	// show one runner two ways.
 	const pickingRace = picking?.race ?? null
 	const pickerOffers = useMemo(() => {
 		const offers = new Map<string, number | null>()
@@ -339,7 +463,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 			for (const style of TRIALS_STYLES) {
 				const offer = slotOffer(rules, veteran, race, style.key, skillsById)
 				// Null when her skills are not on record: never a 0 she did not earn.
-				offers.set(`${veteran.id}|${style.key}`, offer === "unknown" ? null : offer.total)
+				offers.set(`${veteran.id}|${style.key}`, offer === "unknown" ? null : ifAllActivate(offer))
 			}
 		}
 		return offers
@@ -370,7 +494,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 		{ key: "check", icon: ClipboardCheck, label: "Score check", narrow: "Check", figure: String(found.length), note: "to look at" },
 		guest
 			? { key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: "Sign in", note: "to use it" }
-			: { key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: String(gaps.length), note: gaps.length === 1 ? "slot under your level" : "slots under your level" },
+			: { key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: trainNext ? String(trainNext.length) : "–", note: trainNext?.length === 1 ? "slot" : "slots" },
 		guest
 			? { key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: "Sign in", note: "to keep one" }
 			: { key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: thisWeek ? formatPoints(thisWeek.best_score) : "No match", note: "this week" },
@@ -385,19 +509,14 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 				// A race page stays open across the switch, showing that lineup's runners.
 				onWhich={(kind) => {
 					setWhich(kind)
+					if (guest) rememberGuestTrialsBoard(kind)
 					closeAll()
 				}}
-				classText={
-					<span>
-						{className && <b className="font-semibold text-gray-200">{className}</b>}
-						{className ? " · " : ""}
-						{runnersText(perRace)}
-					</span>
-				}
+				className={className}
+				runners={runnersText(perRace)}
 				saveState={saveState}
 				saveMode={guest ? "guest" : "account"}
 				hasLineup={hasLineup}
-				watch={guest ? undefined : watch}
 			/>
 			<div className={`${GAME_ROOT} g-page`}>
 				<TrialsTabs
@@ -421,21 +540,25 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 							races={races}
 							current={current}
 							other={otherRaces}
-							otherName={onGoal ? "On your current lineup" : "On your goal lineup"}
+							otherName={onGoal ? "current lineup" : "goal lineup"}
 							plans={plans}
 							refusals={refusals}
+							plansKeepNotes={plansKeepNotes}
 							perRace={perRace}
 							goal={onGoal}
 							skillsById={skillsById}
 							cards={cards}
 							byGameId={byGameId}
 							matches={raceMatches}
-							support={matchFile.match?.support ?? null}
+							windowChoice={windowChoice}
+							support={supportBonus}
 							teamRank={currentRating}
 							startAt={raceState.slot ?? 0}
 							fromBoard={raceState.fromBoard === true}
 							onEdit={save}
 							onCommit={commitPage}
+							onMakeActive={activate}
+							onPutInSlot={putRunnerIn}
 							onPick={setPicking}
 							onNewPlan={() => setPlanning(openRace)}
 							onBack={leaveRace}
@@ -464,14 +587,16 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 									<>
 										{matchButton}
 										{!guest && (
-											<GameButton icon={ChartColumn} small narrow="Averages" aria-pressed={averagesOn} onClick={() => setAveragesOn(!averagesOn)}>
+											<GameButton icon={ChartColumn} small narrow="Averages" aria-pressed={averagesOn} onClick={() => setAveragesChoice(!averagesOn)}>
 												Match averages
 											</GameButton>
 										)}
+										{windowChoice}
 										{/* Either lineup, each with its own Team Rank; the panel starts on the board's. */}
 										<ShareLineupButton
 											rules={rules}
 											book={book}
+											stats={statsOrLoading}
 											current={{ races: current, rating: currentRating }}
 											goal={{ races: goalRaces, rating: goal.then }}
 											hasGoal={!sameRaces(goalRaces, current)}
@@ -539,6 +664,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 							<header className="g-head">
 								{/* The score table is on this tab already, so its (i) is left off. */}
 								<TitleBar />
+								{windowChoice && <div className="g-head__tools">{windowChoice}</div>}
 							</header>
 							<div className="g-body">
 								<ScoreCheck rules={rules} book={book} found={found} onOpen={goToPlace} />
@@ -549,21 +675,29 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 						<>
 							<header className="g-head">
 								<TitleBar info={info} />
+								{windowChoice && <div className="g-head__tools">{windowChoice}</div>}
 							</header>
 							<div className="g-body">
 								{guest ? (
 									<TrialsSignIn card text="to see who to train next." />
 								) : (
 									<TrainNext
-										gaps={gaps}
+										places={trainNext}
+										fires={fires ?? (matchSkills.isError ? null : "loading")}
+										onRetrySkills={() => void matchSkills.refetch()}
 										book={book}
 										average={average}
+										averaged={averaged}
+										umas={umas}
+										races={current}
 										review={
 											matchFile.match &&
 											matchFile.review && (
 												<MatchReview
 													match={matchFile.match}
 													rows={matchFile.review}
+													// The board's averages: the cards wait while they load, and read the match alone if the read failed.
+													stats={statsOrLoading}
 													current={current}
 													onStronger={(place) => {
 														onLineup("goal", makeStronger(goalRaces, place, current, book))
@@ -659,7 +793,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 					current={{ veteran: pickingVeteran, uma: book.umasById.get(pickingVeteran.uma), style: pickingSlot.style }}
 					other={{ veteran: comparing.veteran, uma: book.umasById.get(comparing.veteran.uma), style: comparing.style }}
 					skillsById={skillsById}
-					lastMatchLine={matchFile.match ? (veteran) => lastMatchLine(matchFile.match as NonNullable<typeof matchFile.match>, veteran) : undefined}
+					lastMatchLine={matchFile.match ? (veteran) => lastMatchLine(matchFile.match as NonNullable<typeof matchFile.match>, veteran, book.umasById) : undefined}
 					onSwap={() => pick(picking, newSlot(comparing.veteran.uma, comparing.style, comparing.veteran.id))}
 					onClose={() => setComparing(null)}
 				/>

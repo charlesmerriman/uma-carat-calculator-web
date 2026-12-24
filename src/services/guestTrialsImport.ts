@@ -29,7 +29,9 @@
  * at its 30) stays on the device.
  *
  * Every device slot is a plan (the store never keeps a veteran), so the
- * server's own checks are the only ones that can refuse one.
+ * server's own checks are the only ones that can refuse one. A lineup that
+ * could not go is said too, at each load it is tried: the board the player
+ * just laid out would otherwise be missing without a word.
  */
 
 import type {
@@ -79,6 +81,7 @@ export async function importGuestTrialsLineups(account: TrialsLineupsPayload, { 
 	const lineups: TrialsLineupsPayload = { ...account }
 	const added: TrialsLineupKind[] = []
 	const left: TrialsLineupKind[] = []
+	const failed: TrialsLineupKind[] = []
 	const remaining = { current: stored.current, goal: stored.goal, declined: [...stored.declined] }
 	// The plans the server now holds from this device, by key, as it answered them.
 	const sent = new Map<string, TrialsPlannedRunner>()
@@ -103,6 +106,7 @@ export async function importGuestTrialsLineups(account: TrialsLineupsPayload, { 
 			added.push(kind)
 		} catch {
 			// Refused or offline: it stays on the device and is tried at the next load.
+			failed.push(kind)
 		}
 	}
 
@@ -146,6 +150,9 @@ export async function importGuestTrialsLineups(account: TrialsLineupsPayload, { 
 	}
 	if (left.length > 0) {
 		parts.push(`Your account already has a ${listed(left.map((kind) => NAMES[kind]))}, so the one${left.length > 1 ? "s" : ""} on this device stayed there. Sign out to see ${left.length > 1 ? "them" : "it"}.`)
+	}
+	if (failed.length > 0) {
+		parts.push(`Your ${listed(failed.map((kind) => NAMES[kind]))} from this device ${failed.length > 1 ? "weren't" : "wasn't"} added to your account.`)
 	}
 	// The same object when the server took nothing, so the page can tell nothing changed.
 	return { lineups: added.length > 0 || sent.size > 0 ? lineups : account, message: parts.length > 0 ? parts.join(" ") : null }

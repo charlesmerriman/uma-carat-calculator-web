@@ -8,7 +8,7 @@ import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { allRateUps, timelineNamedRateUps, timelineSupportTiles } from '../utils/bannerHelpers'
 import { oddsCards, rateUpCards, type RateUpTarget } from '../utils/rateUpRates'
 
-// Daptrius's live uma values, which the support constants must not read.
+// The team's live uma values, which the support constants must not read.
 const C = { ...DEFAULT_CONSTANTS, rate_up_pool_2: 0.18, rate_up_rate_1: 0.1, rate_up_pool_1: 0.79 }
 
 const ssr = (id: number) => ({ id, name: `SSR ${id}`, image: '', rarity: 3 }) as SupportCard

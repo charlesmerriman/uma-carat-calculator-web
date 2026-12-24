@@ -31,6 +31,8 @@ const stepUpRow = { number_of_pulls: 5, reserved_copies: 0, banner_uma: null, ba
 const purchase = { product: 5, quantity: 2, target_uma: null, target_support: null }
 const selection = { banner_step_up: 4, uma: 11, support: null, slot: 1, is_target: true }
 
+const campaignNote = { anniversary_event: 1, note: 'both SSRs' }
+
 /** `end` stands in for every catalogue field that can change after a save. */
 const catalogue = (end = 'Dec 10'): GuestPlanCatalogue => ({
 	banner_uma_data: [{ id: 7, end }] as unknown as BannerUma[],
@@ -60,6 +62,31 @@ describe('writeGuestPlan / readGuestPlan', () => {
 		expect(plan?.banners).toEqual([umaRow, supportRow])
 		expect(plan?.purchases).toEqual([purchase])
 		expect(plan?.stepUpSelections).toEqual([selection])
+	})
+
+	it('round-trips campaign notes, which are worth keeping on their own', () => {
+		expect(writeGuestPlan(null, [], [], [], [campaignNote])).toBe(true)
+		expect(readGuestPlan()?.campaignNotes).toEqual([campaignNote])
+	})
+
+	it('reads a plan stored before campaign notes, and drops a damaged one', () => {
+		const stored = { version: 1, savedAt: 1, stats: null, banners: [umaRow], purchases: [], stepUpSelections: [] }
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(stored))
+		expect(readGuestPlan()?.campaignNotes).toEqual([])
+
+		const damaged = [{ anniversary_event: 'x', note: 'a' }, { anniversary_event: 1 }, { anniversary_event: 1, note: '' }, null, campaignNote]
+		localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, campaignNotes: damaged }))
+		expect(readGuestPlan()?.campaignNotes).toEqual([campaignNote])
+	})
+
+	it.each([50, 0])('keeps %i free pulls left and daily pulls through a reload, 0 included', (count) => {
+		const row = { ...umaRow, free_pulls_left: count, daily_pulls_to_use: count }
+		writeGuestPlan(dirtyStats, [row, umaRow], [], [])
+		const rows = guestPlanToState(readGuestPlan(), catalogue()).banners
+		expect(rows[0]).toMatchObject({ free_pulls_left: count, daily_pulls_to_use: count })
+		expect(rows[1]).not.toHaveProperty('free_pulls_left')
+		expect(rows[1]).not.toHaveProperty('daily_pulls_to_use')
+		expect(toBannerPayload(rows)).toEqual([row, umaRow])
 	})
 
 	it('stores untouched stats as null, so defaults never overwrite an account', () => {
@@ -191,6 +218,7 @@ describe('guestPlanToState', () => {
 			banners: [],
 			purchases: [],
 			stepUpSelections: [],
+			campaignNotes: [],
 		})
 	})
 
@@ -238,6 +266,12 @@ describe('guestPlanToState', () => {
 		// A rank that no longer exists is "no rank", not a dangling id.
 		expect(state.stats.club_rank).toBeNull()
 		expect(state.stats.current_carat).toBe(1500)
+	})
+
+	it('keeps one note per campaign, and none for a campaign that is gone', () => {
+		// Either would be refused at sign-in, with the whole plan.
+		writeGuestPlan(null, [], [], [], [{ ...campaignNote, note: 'older' }, campaignNote, { anniversary_event: 99, note: 'gone' }])
+		expect(guestPlanToState(readGuestPlan(), catalogue()).campaignNotes).toEqual([campaignNote])
 	})
 
 	it('tolerates a catalogue from an API older than step-ups and campaigns', () => {

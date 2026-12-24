@@ -39,6 +39,16 @@ function inGuide(node: ReactNode) {
 	)
 }
 
+describe("an evolved skill's name", () => {
+	it("keeps the pink's own dark text, never the theme's light grey", () => {
+		const evolved = skill({ id: 5, name: "Ravenous Beast", rarity: 6, is_evolved: true, unique_of: "Oguri Cap" })
+		const { container } = render(inGuide(<><SkillCell skill={evolved} note="Take it" /><SkillChip skill={evolved} note="" /></>))
+		const pinks = container.querySelectorAll(".skill-evolved")
+		expect(pinks).toHaveLength(2)
+		for (const pink of pinks) expect(pink.querySelector('[class*="text-gray"]')).toBeNull()
+	})
+})
+
 describe("hover details in a guide", () => {
 	it("gives a mention in plain text its own popup", () => {
 		render(inGuide(<InlineNote text="Pair it with [[Moxie]]." />))

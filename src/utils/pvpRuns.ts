@@ -31,18 +31,18 @@
  * of 5 races, Round 1 days 1-2 and Round 2 days 3-4, then one final race. A
  * League of Heroes is 30 tickets of 5 races with no rounds, then the Top 96:
  * the team the player entered, one they registered, and a placement they type
- * in, with no race (the two brackets are only watched; Daptrius, 2026-10-30).
+ * in, with no race (the two brackets are only watched; our game-data expert, 2026-10-30).
  * Every player gets a placement, not only the Top 96, so it runs 1 to
- * LOH_MAX_PLACEMENT (Daptrius, 2026-11-25).
+ * LOH_MAX_PLACEMENT (our game-data expert, 2026-11-25).
  *
  * A LoH TICKET ISN'T TIED TO A DAY. Five arrive each day, but a player can hold
- * up to ten and race them later (Daptrius, 2026-10-30), so a ticket logged
+ * up to ten and race them later (our game-data expert, 2026-10-30), so a ticket logged
  * under "day" 2 may have run on day 3. The API still stores them as days 1-6 of
  * 5 (`PVP_RUN_DAYS`), and here that is only a way to group them: the view says
  * "Tickets 6-10" and "Ticket 7", never a day, and nothing is called today or
  * over until the whole event is. RunShape is the one place the two differ.
  *
- * A LoH RACE IS SCORED, NOT WON (Daptrius, 2026-11-25; notes/loh-places-plan.md).
+ * A LoH RACE IS SCORED, NOT WON (our game-data expert, 2026-11-25; notes/loh-places-plan.md).
  * Twelve run (your three, the opponent's three and six NPCs) and each of yours
  * earns points by where she finished (LOH_PLACE_POINTS). A race's points are
  * your three's added up, once all three have a place; a ticket's are its
@@ -59,7 +59,7 @@ import { parseApiDate } from "./dateFormat"
 import { refForRaceEvent } from "./pvpEvent"
 import type { CalculationConstants, RaceEvent } from "../types"
 import type { PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../types/pvpRun"
-import type { PvpTeamMember } from "../types/pvpTeam"
+import type { MemberStyle, PvpTeamMember } from "../types/pvpTeam"
 
 export const CM_RUN_DAYS = 4
 export const CM_RUN_TICKETS = 4
@@ -83,7 +83,7 @@ export interface RunShape {
 	points: boolean
 }
 export const CM_SHAPE: RunShape = { days: CM_RUN_DAYS, tickets: CM_RUN_TICKETS, rounds: true, places: 9, points: false }
-const LOH_SHAPE: RunShape = { days: 6, tickets: 5, rounds: false, places: 12, points: true }
+export const LOH_SHAPE: RunShape = { days: 6, tickets: 5, rounds: false, places: 12, points: true }
 
 export function runShape(event: Pick<RaceEvent, "event_type">): RunShape {
 	return event.event_type === "champions_meeting" ? CM_SHAPE : LOH_SHAPE
@@ -210,7 +210,7 @@ export function lineupFromTeam(members: PvpTeamMember[]): PvpRunRunner[] {
 /**
  * The tickets that show each different lineup logged on the days, latest
  * first: the teams a player registered, which is what a LoH's Top 96 allows
- * (Daptrius, 2026-10-30).
+ * (our game-data expert, 2026-10-30).
  */
 export function registeredLineups(runs: PvpRun[]): PvpRun[] {
 	const found: PvpRun[] = []
@@ -242,6 +242,58 @@ export function sameLineup(a: PvpRunRunner[], b: PvpRunRunner[]): boolean {
 }
 
 /**
+ * The same umas in the same styles, in any order: what "same team" means for a
+ * Finals win on a gallery post (backend gallery_wins.same_lineup). Looser than
+ * sameLineup on purpose: a run holds no cards, and a changed spot, veteran or
+ * debuffer mark is still the team that won.
+ */
+export function sameUmasAndStyles(a: Array<Pick<PvpRunRunner, "uma" | "style">>, b: Array<Pick<PvpRunRunner, "uma" | "style">>): boolean {
+	const has = (lineup: typeof a, { uma, style }: (typeof a)[number]) => lineup.some((other) => other.uma === uma && other.style === style)
+	return a.length === b.length && a.every((runner) => has(b, runner)) && b.every((runner) => has(a, runner))
+}
+
+/**
+ * Whether a logged race of the event, a ticket's or the Finals', was run by
+ * these umas in these styles: what win rates on a gallery post need (backend
+ * gallery_wins.run_record). A lost race counts; a lineup with no race doesn't.
+ */
+export function hasRaced(runs: PvpRun[], lineup: Array<Pick<PvpRunRunner, "uma" | "style">>): boolean {
+	return runs.some((run) => run.races.length > 0 && sameUmasAndStyles(run.runners, lineup))
+}
+
+/** A Champions Meeting Finals won by one of the player's umas. */
+export interface FinalsWin {
+	/** Who won: the catalogue id. */
+	uma: number
+	/** Null when the player didn't log their group. */
+	group: "A" | "B" | null
+	/** The team that raced. */
+	lineup: Array<Pick<PvpRunRunner, "uma" | "style">>
+}
+
+/**
+ * The Finals win in an event's runs, or null (backend gallery_wins.finals_win).
+ * A placement of 2nd or 3rd beside a winner contradicts it, so that is no win;
+ * a blank one is fine. A League of Heroes placement has no race, so never one.
+ */
+export function finalsWin(runs: PvpRun[]): FinalsWin | null {
+	const final = findRun(runs, { stage: "final" })
+	if (!final || (final.placement !== null && final.placement !== 1)) return null
+	const winner = final.races.find((entry) => entry.race === 1)?.winner
+	const runner = final.runners.find((entry) => entry.position === winner)
+	return runner ? { uma: runner.uma, group: final.finals_group || null, lineup: final.runners } : null
+}
+
+/**
+ * Whether a CM's Finals have started (backend gallery_wins.finals_begun): its
+ * start plus `cm_finals_hours`. A predicted or missing start answers no.
+ */
+export function finalsBegun(event: Pick<RaceEvent, "start_date" | "is_predicted">, constants: CalculationConstants, now: Date): boolean {
+	const start = event.is_predicted ? null : parseApiDate(event.start_date)
+	return start !== null && now.getTime() >= start.getTime() + constants.cm_finals_hours * 3_600_000
+}
+
+/**
  * The ticket a new one copies its lineup from: the latest earlier ticket with
  * one (players usually run the same three all day), else null, and the view
  * offers the event's teams. Returned whole so the view can name it ("Same
@@ -257,13 +309,13 @@ export function previousRun(runs: PvpRun[], day: number, ticket: number): PvpRun
 
 /** An empty ticket's content: a lineup and nothing else. */
 export function emptyContent(runners: PvpRunRunner[] = []): PvpRunContent {
-	return { runners, races: [], finals_group: "", placement: null, note: "", skipped: false, team: null }
+	return { runners, races: [], finals_group: "", finals_league: "", placement: null, note: "", skipped: false, team: null }
 }
 
 /** A run's content, the part a PUT sends. */
 export function contentOf(run: PvpRun): PvpRunContent {
-	const { runners, races, finals_group, placement, note, skipped, team } = run
-	return { runners, races, finals_group, placement, note, skipped, team: team ?? null }
+	const { runners, races, finals_group, finals_league, placement, note, skipped, team } = run
+	return { runners, races, finals_group, finals_league: finals_league ?? "", placement, note, skipped, team: team ?? null }
 }
 
 /**
@@ -334,7 +386,7 @@ export function setLostTo(content: PvpRunContent, race: number, uma: number | nu
 /**
  * A League of Heroes uma's points by where she finished: 1st 100, 2nd 60, 3rd
  * 40, 4th 30, 5th 20, and 6th to 12th all LOH_POINTS_PAST_FIFTH. The JP table
- * (Daptrius, via the Suppenpen wiki, 2026-11-25); check it again when LoH
+ * (our game-data expert, via the Suppenpen wiki, 2026-11-25); check it again when LoH
  * reaches Global. Never stored: every total is worked out from the places.
  */
 export const LOH_PLACE_POINTS = [100, 60, 40, 30, 20] as const
@@ -377,7 +429,7 @@ export function tallyPoints(runs: Array<Pick<PvpRun, "races" | "runners">>): Poi
 
 /**
  * The points every League of Heroes player holds before spending a ticket
- * (Daptrius, 2026-11-25), so an empty run reads 4,000, not 0. It counts only in
+ * (our game-data expert, 2026-11-25), so an empty run reads 4,000, not 0. It counts only in
  * the event's total (eventPoints): a ticket's, a day's and an uma's points stay
  * what her races earned.
  */
@@ -391,6 +443,27 @@ export function eventPoints(tally: PointsTally): number {
 /** "1,240": points read with a thousands comma. */
 export function formatPoints(points: number): string {
 	return points.toLocaleString("en-US")
+}
+
+/** Some tickets' points, or an en dash before any race has all three placed. */
+export function pointsText(tally: PointsTally): string {
+	return tally.scored ? formatPoints(tally.points) : "–"
+}
+
+/** "220 per ticket" over the tickets with points, or null before any. */
+export function perTicketText(points: PointsTally): string | null {
+	return points.tickets ? `${formatPoints(Math.round(points.points / points.tickets))} per ticket` : null
+}
+
+/** "41 a race": an uma's points over the races she has a place in. */
+export function perRaceText({ points, placed }: Pick<PlaceTally, "points" | "placed">): string {
+	return `${formatPoints(Math.round(points / placed))} a race`
+}
+
+/** A LoH's best ticket by points, or null before any race has all three placed. */
+export function bestTicketPoints(runs: PvpRun[]): number | null {
+	const scored = runsOf(runs, {}).map((run) => tallyPoints([run])).filter((tally) => tally.scored > 0)
+	return scored.length ? Math.max(...scored.map((tally) => tally.points)) : null
 }
 
 /** An uma's (and veteran's) places over the races she has one in. */
@@ -440,45 +513,55 @@ function raceOrder(run: Pick<PvpRun, "stage" | "day" | "ticket">, race: number):
 
 /**
  * The game's loss reasons in words, only where someone has checked the game
- * says the same (notes/cm-runs-plan-2.md, "Loss reasons"). The owner's CM 22
+ * means the same (notes/cm-runs-plan-2.md, "Loss reasons"). The owner's CM 22
  * replays showed the two aptitude codes on exactly the runners with a G on
- * dirt and an E at a mile. Every other code shows as the game's own word
- * until it's confirmed: a relabel is this map, never a migration.
+ * dirt and an E at a mile.
+ *
+ * ONLY THESE ARE SHOWN (owner, 2026-12-20). Every other code is still stored
+ * per runner just as the replay wrote it (`PvpRunRacePlace.loss_reason`), but
+ * nobody can say what it means, so the site hides it until it's confirmed:
+ * never the raw code, never a guessed word. Confirming one later is one entry
+ * here, and it then shows for every replay already imported; no migration,
+ * no API change.
+ *
+ * A Map, not an object literal, so a code can never match an inherited
+ * property name.
  */
-const LOSS_REASON_LABELS: Record<string, string> = {
-	ProperGround: "Ground aptitude",
-	ProperDistance: "Distance aptitude",
-}
-
-export function lossReasonLabel(code: string): string {
-	return LOSS_REASON_LABELS[code] ?? code
-}
+const LOSS_REASON_LABELS = new Map<string, string>([
+	["ProperGround", "Ground aptitude"],
+	["ProperDistance", "Distance aptitude"],
+])
 
 /**
- * Each uma and veteran's loss reasons (from replays), keyed `uma:veteran`
- * like placeTallies, most first. "Win", "Lose" and blank say nothing about
- * why, so they're left out.
+ * Each uma and veteran's loss reasons (from replays) in words, keyed
+ * `uma:veteran` like placeTallies, most first. Only a code with a label
+ * counts: "Win", "Lose" and blank say nothing about why and have none, and an
+ * unconfirmed code is hidden (above). An uma with no labelled reason gets no
+ * entry, so her "Why she lost" line isn't drawn.
+ *
+ * Counted by label, so two codes ever given the same words add up to one
+ * entry instead of showing it twice.
  */
-export function lossReasons(runs: Array<Pick<PvpRun, "races" | "runners">>): Map<string, Array<{ code: string; count: number }>> {
+export function lossReasons(runs: Array<Pick<PvpRun, "races" | "runners">>): Map<string, Array<{ label: string; count: number }>> {
 	const counts = new Map<string, Map<string, number>>()
 	for (const run of runs) {
 		for (const race of run.races) {
 			for (const place of race.places ?? []) {
-				const code = place.loss_reason ?? ""
-				if (!code || code === "Win" || code === "Lose") continue
+				const label = LOSS_REASON_LABELS.get(place.loss_reason ?? "")
+				if (!label) continue
 				const runner = run.runners.find((candidate) => candidate.position === place.position)
 				if (!runner) continue
 				const key = `${runner.uma}:${runner.trained_uma ?? ""}`
-				const byCode = counts.get(key) ?? new Map<string, number>()
-				byCode.set(code, (byCode.get(code) ?? 0) + 1)
-				counts.set(key, byCode)
+				const byLabel = counts.get(key) ?? new Map<string, number>()
+				byLabel.set(label, (byLabel.get(label) ?? 0) + 1)
+				counts.set(key, byLabel)
 			}
 		}
 	}
 	return new Map(
-		[...counts.entries()].map(([key, byCode]) => [
+		[...counts.entries()].map(([key, byLabel]) => [
 			key,
-			[...byCode.entries()].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([code, count]) => ({ code, count })),
+			[...byLabel.entries()].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([label, count]) => ({ label, count })),
 		])
 	)
 }
@@ -586,15 +669,15 @@ export function isPastDay(day: number, today: number | null): boolean {
 
 /**
  * A ticket the bulk tools may change: nothing raced, skipped, placed or
- * grouped on it, so at most a lineup (and a note). Once a race is logged a
+ * grouped on it and no league, so at most a lineup (and a note). Once a race is logged a
  * ticket is what happened and keeps its lineup (notes/runs-follow-team-plan.md).
  */
 export function isUnraced(run: PvpRun | undefined): boolean {
-	return !run || (run.races.length === 0 && !run.skipped && run.placement === null && run.finals_group === "")
+	return !run || (run.races.length === 0 && !run.skipped && run.placement === null && run.finals_group === "" && !run.finals_league)
 }
 
 /**
- * The slots "Use Team 1 for all of them" and "Clear" act on (Daptrius,
+ * The slots "Use Team 1 for all of them" and "Clear" act on (the team,
  * 2026-11-05: replace or clear every team, or a day's): the unraced tickets of
  * `day`, or with no day every unraced ticket on a day that isn't over, then
  * the Finals. A past day's unplayed tickets are left for "Mark the rest
@@ -686,6 +769,29 @@ export function runsOf(runs: PvpRun[], filter: { round?: number; day?: number })
 export function bestTicketWins(runs: PvpRun[], round?: number): number | null {
 	const raced = runsOf(runs, { round }).filter((run) => run.races.length > 0)
 	return raced.length ? Math.max(...raced.map((run) => tallyRun(run).wins)) : null
+}
+
+/** "4 of 5", a round's best ticket in words, or an en dash when nothing was raced. No round: the whole event. */
+export function bestText(runs: PvpRun[], round?: number): string {
+	const best = bestTicketWins(runs, round)
+	return best === null ? "–" : `${best} of ${RUN_RACES}`
+}
+
+/**
+ * The style each uma (each veteran) ran, keyed `uma:veteran` like the tallies.
+ * A tally isn't tied to a style, so one who changed hers shows the last one.
+ */
+export function runStyles(runs: Array<Pick<PvpRun, "runners">>): Map<string, MemberStyle> {
+	const styles = new Map<string, MemberStyle>()
+	for (const run of runs) {
+		for (const runner of run.runners) styles.set(`${runner.uma}:${runner.trained_uma ?? ""}`, runner.style)
+	}
+	return styles
+}
+
+/** "Average place 2.4 · top 3 in 9 of 10". */
+export function placesText({ total, placed, top3 }: Pick<PlaceTally, "total" | "placed" | "top3">): string {
+	return `Average place ${(total / placed).toFixed(1)} · top 3 in ${top3} of ${placed}`
 }
 
 // ── History (the Collection's CM history tab) ───────────────────────────

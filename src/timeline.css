@@ -21,11 +21,11 @@
    without touching a class string in a component.
 
      tl-bar            the sticky band of controls above the list
-     tl-control        a button, select or search field in that band
+     tl-control        a button or the search field in that band
      tl-readout        the "Showing 10 of 190" count and the page indicator
      tl-anchor         the wrapper around a card that a deep link scrolls to
                        (and a Legend Race event's bars beneath a card, which
-                       a link from the Legend Races page lands on)
+                       a ?focus=legend- link lands on)
      tl-card           a card's panel (banner window, race event, marker)
      tl-icon-box       the 40px icon square in a card's header
      tl-title          a card's title
@@ -53,8 +53,18 @@
                        "available", "planned", "staged", "expired"
      tl-stat           a boxed course fact; tl-stat-label and tl-stat-value
                        are its two lines
-     tl-month          the heading before each month's first card;
-                       tl-month-label is its words, tl-month-rule its line
+     tl-mini           a card's panel in the compact view (also a tl-card);
+                       its parts are tl-mini-*, all of them sized in section 5
+                       ("The compact view"). tl-mini-side is one banner's box:
+                       data-kind is "uma" or "card", data-recommended its gold,
+                       and --tl-side-tint how strong its wash is
+     tl-month          the heading before each month's first card, and over
+                       the "Running now" block; tl-month-label is its words,
+                       tl-month-rule its line
+     tl-running        a compact row in the "Running now" block; data-place is
+                       "first", "middle" or "last". --tl-running-tint and
+                       --tl-running-edge are how strong its wash and its
+                       outline are
 
    RULES THIS FILE KEEPS
    - The rules below are UNLAYERED, as they were in App.css, so they outrank
@@ -282,6 +292,53 @@
 	   narrower shape (2:1 against about 2.5:1) and holds a face and a name,
 	   which were unreadable at the 56px it had first (owner, 2026-12-02). */
 	--tl-legend-art-h: 6rem;
+
+	/* THE COMPACT VIEW'S ROW (CompactCard). The tiles set the height of a
+	   line: an uma is a seventh taller than her frame (her ears, a sixth of the
+	   tile), a support card is 4:3, so a card 7/8 of the uma's width is as tall
+	   as she is. The art is always 16:9; from lg it is as tall as the whole
+	   line, tinted boxes and padding included, so it meets the card's edges.
+
+	                 uma     card     tiles    art
+	     phone       42px    36.75px  49px     87 x 49px
+	     from sm     54px    47.25px  63px     112 x 63px
+	     from lg     54px    47.25px  63px     140 x 79px */
+	--tl-mini-uma: 2.625rem;
+	--tl-mini-art-h: calc(var(--tl-mini-uma) * 7 / 6);
+	--tl-mini-art-w: calc(var(--tl-mini-art-h) * 16 / 9);
+	/* The dates on one line, and the countdown with "Estimated" on another. */
+	--tl-mini-when-w: 11.75rem;
+	/* The arrow and its margin, on a window's second line too (it has none). */
+	--tl-mini-toggle-w: 2.625rem;
+	/* The Stage button's place: as wide as "120 free" over it, so the second
+	   face is at one edge whatever a box says. */
+	--tl-mini-act-w: 4.375rem;
+	/* A run of more than four: the ten cards of a "10 Select 2" shrink to stay
+	   on one line, down to the floor and no further. */
+	--tl-mini-run-max: 2.75rem;
+	--tl-mini-run-min: 1.75rem;
+	/* The shelf under the lines: its pictures are one height too. */
+	--tl-mini-small-h: 1.75rem;
+}
+
+@media (min-width: 40rem) {
+	:root {
+		--tl-mini-uma: 3.375rem;
+		--tl-mini-act-w: 5rem;
+		--tl-mini-run-min: 2.25rem;
+	}
+}
+
+@media (min-width: 64rem) {
+	:root {
+		--tl-mini-art-h: 4.9375rem;
+	}
+}
+
+@media (min-width: 80rem) {
+	:root {
+		--tl-mini-run-min: 1.75rem;
+	}
 }
 
 @media (min-width: 48rem) {
@@ -631,6 +688,416 @@
 		border-radius: 0 2px 2px 0;
 	}
 
+	/* ── The compact view ────────────────────────────────────────────────
+	   CompactCard.tsx. A card is one or more lines and, under them, a shelf.
+
+	   THE LINE IS FIXED TRACKS, so the art, the dates, the umas, the cards and
+	   the Stage buttons each keep one edge down the whole list, whatever a row
+	   holds:
+
+	     from lg   art | dates | umas | support cards | arrow
+	     below     art | dates | arrow
+	               umas | support cards     (one under the other on a phone)
+
+	   A BANNER IS A TINTED BOX (tl-mini-side; its paint is after this layer):
+	   its faces, each beside its own name, and at the end the Stage button with
+	   what is free over it. Two faces take half the box each. Where half is too
+	   narrow for a name (sm to xl, two boxes abreast) the names stack beside
+	   the faces, and the button goes under them.
+
+	   Nothing here clips: her ears reach past her frame at this size too, and
+	   the box's own padding is the room they need. */
+	.tl-mini-anchor {
+		margin-block: 0.25rem;
+	}
+
+	.tl-mini-line {
+		display: grid;
+		align-items: center;
+		column-gap: 0.75rem;
+		grid-template-columns: var(--tl-mini-art-w) minmax(0, 1fr) var(--tl-mini-toggle-w);
+		grid-template-rows: minmax(var(--tl-mini-art-h), auto);
+	}
+
+	.tl-mini-line + .tl-mini-line {
+		border-top-width: 1px;
+	}
+
+	/* The art is set into the card's edge, so it takes the card's corners: the
+	   first line's the top one, the last line's the bottom one (from lg, where
+	   the art reaches it) unless a shelf is under it. The card can't clip it
+	   instead, because of her ears.
+
+	   It is as tall as its row of the grid, trimmed at the sides if words wrap
+	   beside it. The row decides, so the art has no height of its own: a tall
+	   picture (a scenario's cut-out) would push the line open. */
+	.tl-mini-art {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--tl-mini-art-w);
+		height: 0;
+		min-height: 100%;
+		object-fit: cover;
+		border-bottom-right-radius: 0.5rem;
+	}
+
+	.tl-mini-art[data-whole] {
+		object-fit: contain;
+	}
+
+	.tl-mini-line:first-child > .tl-mini-art {
+		border-top-left-radius: calc(var(--radius-xl) - 1px);
+	}
+
+	.tl-mini-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		grid-row: 1;
+		grid-column: 3;
+	}
+
+	.tl-mini-when {
+		min-width: 0;
+		padding-block: 0.1875rem;
+	}
+
+	.tl-mini-tags {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 0.625rem;
+	}
+
+	.tl-mini-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.1875rem;
+		font-size: 0.75rem;
+		line-height: 1rem;
+		font-weight: 600;
+	}
+
+	.tl-mini-body {
+		display: grid;
+		gap: 0.25rem;
+		grid-column: 1 / -1;
+		min-width: 0;
+		padding: 0.25rem 0.375rem 0.375rem;
+	}
+
+	/* One banner. The two boxes of a line are one height (the grid's), and what
+	   is in the shorter one keeps together in the middle of it. */
+	.tl-mini-side {
+		display: grid;
+		align-content: center;
+		align-items: center;
+		min-width: 0;
+		gap: 0.25rem 0.5rem;
+		padding: 0.125rem 0.375rem;
+		border-width: 1px;
+		border-radius: 0.5rem;
+		grid-template-columns: minmax(0, 1fr) minmax(var(--tl-mini-act-w), auto);
+	}
+
+	/* An even share of the box each, so two faces are at two fixed edges down
+	   the list. A share grows for a name that is one long word
+	   (Matikanetannhauser), since no name breaks inside a word; two that can't
+	   fit even so take a line each. */
+	.tl-mini-pairs {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.375rem;
+	}
+
+	.tl-mini-pair {
+		display: grid;
+		flex: 1 1 0;
+		align-items: center;
+		min-width: min-content;
+		gap: 0.375rem;
+		grid-template-columns: auto minmax(min-content, 1fr);
+	}
+
+	.tl-mini-name {
+		font-size: 0.8125rem;
+		line-height: 1.25;
+	}
+
+	/* What is free, over the button. */
+	.tl-mini-act {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		justify-content: center;
+		gap: 0.125rem;
+	}
+
+	.tl-mini-stage {
+		min-width: 3.5rem;
+		min-height: 2.25rem;
+		padding-inline: 0.25rem;
+	}
+
+	/* More than four: the tiles in a run across the box, their names under it. */
+	.tl-mini-side[data-many] {
+		padding-block: 0.25rem;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: "tiles tiles" "names act";
+	}
+
+	.tl-mini-tiles {
+		grid-area: tiles;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.25rem;
+	}
+
+	.tl-mini-names {
+		grid-area: names;
+		min-width: 0;
+	}
+
+	.tl-mini-side[data-many] .tl-mini-act {
+		grid-area: act;
+	}
+
+	/* An uma stands in the box her ears fill, so she lines up with the cards. */
+	.tl-mini-tile {
+		display: block;
+		flex: none;
+	}
+
+	.tl-mini-tile[data-kind="uma"] {
+		width: var(--tl-mini-uma);
+		padding-top: calc(var(--tl-mini-uma) / 6);
+	}
+
+	.tl-mini-tile[data-kind="card"] {
+		width: calc(var(--tl-mini-uma) * 7 / 8);
+	}
+
+	/* A tenth of the run less its nine gaps; the last 0.05rem is for rounding,
+	   which would otherwise drop the tenth card to a line of its own. */
+	.tl-mini-tiles > .tl-mini-tile[data-kind="card"] {
+		width: clamp(var(--tl-mini-run-min), calc((100% - 2.3rem) / 10), var(--tl-mini-run-max));
+	}
+
+	.tl-mini-tile[data-size="small"][data-kind="uma"] {
+		width: calc(var(--tl-mini-small-h) * 6 / 7);
+		padding-top: calc(var(--tl-mini-small-h) / 7);
+	}
+
+	.tl-mini-tile[data-size="small"][data-kind="card"] {
+		width: calc(var(--tl-mini-small-h) * 3 / 4);
+	}
+
+	/* The rows with no banner: words, and what sits at the far end of them.
+	   Their text starts on the faces' edge and ends on the buttons'. */
+	.tl-mini-body:has(> .tl-mini-words) {
+		align-items: center;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 0.75rem;
+		padding-inline: 0.8125rem;
+	}
+
+	.tl-mini-body:has(> .tl-mini-words:only-child) {
+		padding-right: 0.125rem;
+	}
+
+	.tl-mini-words {
+		min-width: 0;
+	}
+
+	.tl-mini-aside {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.375rem;
+		max-width: 12rem;
+	}
+
+	.tl-mini-aside:empty {
+		display: none;
+	}
+
+	/* The shelf: the events running with the banner, along the card's foot. */
+	.tl-mini-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.125rem 1.25rem;
+		padding: 0.25rem 0.75rem;
+		border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
+		font-size: 0.78125rem;
+		line-height: 1.125rem;
+		font-weight: 500;
+	}
+
+	.tl-mini-event {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-width: 0;
+	}
+
+	/* A fixed box, so an event's words hold still while its picture loads. A
+	   phone leaves the pictures out: there each one would cost its event a
+	   line of its own. */
+	.tl-mini-event-art {
+		display: none;
+		width: calc(var(--tl-mini-small-h) * 2);
+		height: var(--tl-mini-small-h);
+		object-fit: contain;
+		object-position: right center;
+	}
+
+	@media (min-width: 40rem) {
+		.tl-mini-event-art {
+			display: block;
+		}
+
+		.tl-mini-body {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.5rem;
+		}
+
+		/* Cards keep their own column even alone; umas alone, or a run of more
+		   than four alone, take the whole line. */
+		.tl-mini-side[data-kind="card"] {
+			grid-column: 2;
+		}
+
+		.tl-mini-side[data-wide] {
+			grid-column: 1 / -1;
+		}
+
+		.tl-mini-pair {
+			gap: 0.5rem;
+		}
+
+		.tl-mini-stage {
+			min-height: 1.5rem;
+		}
+	}
+
+	/* Two boxes abreast and too narrow for a name beside each face: the faces,
+	   then their names one over the other, then the button. */
+	@media (40rem <= width < 80rem) {
+		.tl-mini-name {
+			font-size: 0.875rem;
+		}
+
+		.tl-mini-side:is([data-count="1"], [data-count="2"]):not([data-wide]) {
+			gap: 0 0.5rem;
+			grid-template-columns: auto auto minmax(0, 1fr);
+		}
+
+		.tl-mini-side:is([data-count="1"], [data-count="2"]):not([data-wide]) :is(.tl-mini-pairs, .tl-mini-pair) {
+			display: contents;
+		}
+
+		.tl-mini-side:not([data-wide]) .tl-mini-pair > .tl-mini-tile {
+			grid-row: 1 / span 3;
+		}
+
+		.tl-mini-side:not([data-wide]) .tl-mini-name {
+			grid-column: 3;
+		}
+
+		.tl-mini-side:not([data-wide]) .tl-mini-pair:nth-child(2) > .tl-mini-name {
+			grid-row: 2;
+		}
+
+		.tl-mini-side:is([data-count="1"], [data-count="2"]):not([data-wide]) .tl-mini-act {
+			flex-direction: row-reverse;
+			justify-content: flex-end;
+			align-items: center;
+			gap: 0.375rem;
+			grid-column: 3;
+			grid-row: 3;
+			margin-top: 0.125rem;
+		}
+
+		/* One face: her name starts beside her, not past an empty second place. */
+		.tl-mini-side[data-count="1"]:not([data-wide]) :is(.tl-mini-name, .tl-mini-act) {
+			grid-column: 2 / -1;
+		}
+
+		.tl-mini-side[data-count="1"]:not([data-wide]) .tl-mini-name {
+			grid-row: 1 / span 2;
+			align-self: end;
+		}
+
+		.tl-mini-side[data-count="1"]:not([data-wide]) .tl-mini-act {
+			align-self: start;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.tl-mini-line {
+			grid-template-columns: var(--tl-mini-art-w) var(--tl-mini-when-w) minmax(0, 1fr) var(--tl-mini-toggle-w);
+		}
+
+		.tl-mini-art {
+			border-bottom-right-radius: 0;
+		}
+
+		.tl-mini-line:last-child > .tl-mini-art {
+			border-bottom-left-radius: calc(var(--radius-xl) - 1px);
+		}
+
+		.tl-mini-toggle {
+			grid-column: 4;
+		}
+
+		.tl-mini-body {
+			grid-column: 3;
+			padding: 0.25rem 0;
+		}
+
+		.tl-mini-body:has(> .tl-mini-words) {
+			padding-inline: 0.4375rem;
+		}
+
+		.tl-mini-side {
+			padding: 0.1875rem 0.5rem 0.1875rem 0.375rem;
+		}
+	}
+
+	@media (min-width: 80rem) {
+		/* The button holds the middle of its box, free pulls above it or not. */
+		.tl-mini-act {
+			display: grid;
+			align-self: stretch;
+			justify-items: end;
+			gap: 0;
+			grid-template-columns: 100%;
+			grid-template-rows: 1fr auto 1fr;
+		}
+
+		.tl-mini-stage {
+			grid-row: 2;
+		}
+
+		/* A run leaves room for the button beside it, and its names get the
+		   whole box. */
+		.tl-mini-side[data-many] {
+			grid-template-areas: "tiles act" "names names";
+		}
+	}
+
+	@media (min-width: 90rem) {
+		.tl-mini-name {
+			font-size: 0.875rem;
+		}
+	}
+
 	/* ── Tile caps (the numbers and their reason are in :root above) ───── */
 	.tl-panel[data-kind="uma"] .tl-tile {
 		max-width: var(--tl-uma-tile);
@@ -642,6 +1109,143 @@
 
 	.tl-panel[data-kind="support"][data-layout="band"] .tl-tile {
 		max-width: var(--tl-support-band-tile);
+	}
+}
+
+/* Over a compact row's Stage button there is room for one chip, a step smaller:
+   what is free, on the gold and with the star when the banner is recommended. */
+.tl-mini-act > :is(.recommended-chip, .free-pulls-chip) {
+	margin-left: 0;
+	padding: 0 0.3125rem;
+	font-size: 0.6875rem;
+	line-height: 1.0625rem;
+	letter-spacing: 0;
+	white-space: nowrap;
+}
+
+@media (min-width: 40rem) {
+	.tl-mini-act > :is(.recommended-chip, .free-pulls-chip) {
+		padding-inline: 0.375rem;
+		font-size: 0.75rem;
+	}
+}
+
+/* ── The compact row's paint ──────────────────────────────────────────────
+   A banner's box is a wash of its kind's own colour (--color-type-*, the
+   colours of the planner's type tiles) over the card, with an edge one step
+   stronger: enough to tell umas from support cards down the list, and nowhere
+   near a solid fill. A recommended banner's box is gold, as its panel is on the
+   full card.
+
+   --tl-side-tint is how much of the colour goes in. Most themes' kind colours
+   are deep (or pale, on a light theme) and take about half; Winning Live's are
+   neon and take a tenth. personalityThemes.css sets that one number. */
+.tl-mini-line {
+	border-color: var(--color-edge);
+}
+
+.tl-mini-side {
+	--tl-side-kind: var(--color-type-uma);
+	border-color: var(--color-gray-600);
+	background-color: var(--color-gray-700);
+}
+
+.tl-mini-side[data-kind="card"] {
+	--tl-side-kind: var(--color-type-support);
+}
+
+.tl-mini-foot {
+	color: var(--color-gray-300);
+	background-color: var(--color-gray-700);
+}
+
+@supports (background-color: color-mix(in srgb, red 12%, blue)) {
+	.tl-mini-side {
+		border-color: color-mix(in srgb, var(--tl-side-kind) var(--tl-side-edge, 80%), var(--card-fill));
+		background-color: color-mix(in srgb, var(--tl-side-kind) var(--tl-side-tint, 45%), var(--card-fill));
+	}
+
+	.tl-mini-side[data-recommended] {
+		--tl-side-kind: var(--color-recommended-fill);
+		--tl-side-tint: 16%;
+		--tl-side-edge: 60%;
+	}
+
+	.tl-mini-foot {
+		background-color: color-mix(in srgb, var(--color-gray-700) 50%, var(--card-fill));
+	}
+}
+
+/* ── The "Running now" block ──────────────────────────────────────────────
+   The compact rows that are all on at this moment (runningPlaces), as one
+   panel: a light wash and a thin edge down behind them, under one heading.
+
+   Each row is still a child of the list by itself, so each draws its own slice,
+   and the slices meet because a card's margins are inside its row. A slice is
+   a pseudo-element BEHIND the row and takes no room, so nothing in or after the
+   block moves for it. `isolation` keeps it behind this row's card and in front
+   of the page. */
+.tl-running {
+	position: relative;
+	isolation: isolate;
+}
+
+.tl-running::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0 0.125rem;
+	border: 0 solid var(--color-gray-600);
+	border-inline-width: 1px;
+	background-color: var(--color-gray-800);
+	pointer-events: none;
+}
+
+/* Its two ends. The ad script puts a container between two rows on a phone, so
+   the block also closes above one and opens again below it: the edges would
+   otherwise stop dead on either side of the ad. Anything in the list without a
+   data-row-key is not a row of ours. */
+.tl-running[data-place="first"]::before,
+:not([data-row-key]) + .tl-running::before {
+	top: -0.25rem;
+	border-top-width: 1px;
+	border-start-start-radius: calc(var(--radius-xl) + 0.375rem);
+	border-start-end-radius: calc(var(--radius-xl) + 0.375rem);
+}
+
+/* Half of the heading's own top margin, so the panel starts as far above the
+   heading as it reaches past the cards' sides. */
+.tl-running[data-place="first"]::before {
+	top: 0.5rem;
+}
+
+.tl-running[data-place="last"]::before,
+.tl-running:has(+ :not([data-row-key]))::before {
+	bottom: -0.25rem;
+	border-bottom-width: 1px;
+	border-end-start-radius: calc(var(--radius-xl) + 0.375rem);
+	border-end-end-radius: calc(var(--radius-xl) + 0.375rem);
+}
+
+@supports (background-color: color-mix(in srgb, red 12%, blue)) {
+	.tl-running::before {
+		border-color: color-mix(in srgb, var(--color-brand) var(--tl-running-edge, 35%), transparent);
+		background-color: color-mix(in srgb, var(--color-brand) var(--tl-running-tint, 9%), transparent);
+	}
+}
+
+/* The words on the bar's "Compact view" button: read out always, drawn from sm
+   to lg and again from 90rem. On a phone the search box needs the row, and
+   from lg the bar is one line of three columns (--tl-bar-h below counts on it)
+   that is already full until there. */
+@media (width < 40rem), (64rem <= width < 90rem) {
+	.tl-compact-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 }
 

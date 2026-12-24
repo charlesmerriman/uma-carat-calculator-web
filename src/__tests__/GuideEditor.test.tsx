@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { Fragment, StrictMode } from "react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { PvpCatalogueIndex } from "../hooks/usePvpCatalogue"
-import type { GuideDocument } from "../types/guideDocument"
+import type { ChangelogChange, ChangelogEntry, GuideDocument } from "../types/guideDocument"
 import type { PvpGuide } from "../types/pvpGuide"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma, PvpCatalogue } from "../types/pvpTeam"
 import type { RaceEvent } from "../types"
@@ -60,6 +62,7 @@ const READER: PvpGuide = {
 const EDITABLE = { guides: [{ id: 7, kind: "cm", event: 10, name: "Aquarius Cup", visibility: "private", tools_public: false, version: 3, updated_at: "x", filled: ["front"] }], events: [] }
 
 vi.mock("../services/CalculatorContext", () => ({
+	useCalculatorDataSafe: () => null,
 	useCalculatorData: () => ({ scenarioData: [{ id: 1, name: "Grand Live", image: null }], umaBannerData: [], supportBannerData: [] }),
 }))
 vi.mock("../hooks/usePvpCatalogue", () => ({ usePvpCatalogue: () => ({ status: "ready", ...INDEX }) }))
@@ -110,13 +113,16 @@ function ReaderProbe() {
 	return <output data-testid="reader">{state.status}</output>
 }
 
-function renderEditor() {
+function renderEditor({ strict = false } = {}) {
 	const onViewAsVisitor = vi.fn()
+	const Mode = strict ? StrictMode : Fragment
 	render(
-		<MemoryRouter>
+		<Mode>
+		<TestQueryProvider><MemoryRouter>
 			<GuideEditor event={EVENT} onViewAsVisitor={onViewAsVisitor} autosaveMs={10} />
 			<ReaderProbe />
-		</MemoryRouter>
+		</MemoryRouter></TestQueryProvider>
+		</Mode>
 	)
 	return { onViewAsVisitor }
 }
@@ -304,5 +310,264 @@ describe("GuideEditor", () => {
 		answers["GET /pvp-guides/editable"] = respond(403, { error: "Only guide editors can do that." })
 		renderEditor()
 		expect(await screen.findByText("This account can't edit guides.")).toBeInTheDocument()
+	})
+})
+
+describe("GuideEditor changelog", () => {
+	const at = (hour: number) => new Date(2099, 0, 9, hour, 5).toISOString()
+	const line = (key: string, text: string) => ({ key, text, automatic: text, hidden: false })
+	const ENTRIES = (): ChangelogEntry[] => [
+		{
+			id: 31, changed_at: at(18), audience: "public", is_hidden: false,
+			// Neither name is in the guide any more: the chips come from the catalogue.
+			lines: [
+				line("skill:front:speed:3", "Removed [[Left-Handed ○]] from Front."),
+				line("uma:late:42", "Removed ((Gold Ship)) from Late."),
+				line("text:meta_analysis", "Updated the meta analysis."),
+			],
+		},
+		{ id: 30, changed_at: at(9), audience: "internal", is_hidden: false, lines: [line("ranking", "Changed the style ranking to Front.")] },
+	]
+	/** What the API holds, changed by each PATCH as it would. */
+	let entries: ChangelogEntry[]
+	const ROLLED = "many:skill:front"
+	const MEMBERS = Array.from({ length: 7 }, (_, index) => line(`skill:front:speed:${100 + index}`, `Removed skill ${index} from Front.`))
+
+	function patch(id: number) {
+		return (body: unknown) => {
+			const change = body as ChangelogChange
+			const entry = entries.find((row) => row.id === id)!
+			let lines = entry.lines
+			if (change.reword) {
+				const { key, text } = change.reword
+				lines = lines.map((row) => (row.key === key ? { ...row, text: text || row.automatic } : row))
+			}
+			if (change.hide?.includes(ROLLED)) lines = lines.flatMap((row) => (row.key === ROLLED ? MEMBERS.map((member) => ({ ...member, hidden: true })) : [row]))
+			lines = lines.map((row) => ({ ...row, hidden: change.hide?.includes(row.key) ? true : change.show?.includes(row.key) ? false : row.hidden }))
+			if (change.show?.includes(MEMBERS[0].key) && MEMBERS.every((member) => change.show?.includes(member.key))) {
+				lines = [line(ROLLED, "Changed 7 skills on Front."), ...lines.filter((row) => !MEMBERS.some((member) => member.key === row.key))]
+			}
+			const next = { ...entry, lines, is_hidden: change.is_hidden ?? entry.is_hidden }
+			entries = entries.map((row) => (row.id === id ? next : row))
+			return { status: 200, body: next }
+		}
+	}
+	const patches = () => calls.filter((call) => call.method === "PATCH")
+	const readerFetches = () => calls.filter((call) => call.method === "GET" && call.path === "/pvp-guides/cm/10")
+
+	beforeEach(() => {
+		entries = ENTRIES()
+		answers["GET /pvp-guides/7/changelog"] = () => ({ status: 200, body: { entries } })
+		answers["PATCH /pvp-guides/7/changelog/31"] = patch(31)
+		answers["PATCH /pvp-guides/7/changelog/30"] = patch(30)
+		answers["GET /pvp-guides/cm/10"] = respond(200, READER)
+	})
+
+	async function openPanel() {
+		renderEditor()
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Changelog" }))
+		const dialog = screen.getByRole("dialog", { name: "Changelog" })
+		await within(dialog).findAllByRole("listitem")
+		return dialog
+	}
+	const block = (index: number) => within(screen.getByRole("dialog", { name: "Changelog" })).getAllByRole("region")[index]
+	const row = (text: RegExp) => within(block(0)).getAllByRole("listitem").find((item) => text.test(item.textContent ?? ""))!
+	/** A press with the focus where a real one leaves it. */
+	const press = (scope: HTMLElement, name: string | RegExp) => {
+		const button = within(scope).getByRole("button", { name })
+		button.focus()
+		fireEvent.click(button)
+	}
+
+	it("has no Changelog in the menu on an API without the route", async () => {
+		delete answers["GET /pvp-guides/7/changelog"]
+		renderEditor()
+		expect(await screen.findByRole("menuitem", { name: "Revision history" })).toBeInTheDocument()
+		await waitFor(() => expect(calls.some((call) => call.path === "/pvp-guides/7/changelog")).toBe(true))
+		expect(screen.queryByRole("menuitem", { name: "Changelog" })).not.toBeInTheDocument()
+	})
+
+	it("lists each sitting with its time, the internal one marked, and chips for what has left the guide", async () => {
+		await openPanel()
+		expect(within(block(0)).getByRole("heading").textContent).toMatch(/^2099\/1\/9 · \D*6:05|18:05/)
+		expect(within(block(0)).queryByText("Editors only")).toBeNull()
+		expect(within(block(1)).getByText("Editors only")).toBeInTheDocument()
+		// A chip, and a face with her name: neither is left as the marks.
+		expect(row(/Left-Handed/).textContent).toMatch(/^Removed Left-Handed\s○ from Front\./)
+		expect(row(/Gold Ship/).querySelector(".uma-frame")).not.toBeNull()
+	})
+
+	it("sends the waiting save before it asks for the entries", async () => {
+		renderEditor()
+		const item = await screen.findByRole("menuitem", { name: "Changelog" })
+		fireEvent.change(screen.getByLabelText("Style ranking"), { target: { value: "End" } })
+		fireEvent.click(item)
+		await within(screen.getByRole("dialog", { name: "Changelog" })).findAllByRole("listitem")
+		const order = calls.map((call) => `${call.method} ${call.path}`)
+		expect(order.lastIndexOf("GET /pvp-guides/7/changelog")).toBeGreaterThan(order.indexOf("PUT /pvp-guides/7/document"))
+		expect(puts()).toHaveLength(1)
+	})
+
+	it("waits for a save already on its way, and sends no second one beside it", async () => {
+		renderEditor()
+		const item = await screen.findByRole("menuitem", { name: "Changelog" })
+		let land = () => {}
+		const answered = globalThis.fetch
+		vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+			if (init?.method === "PUT") await new Promise<void>((resolve) => { land = resolve })
+			return answered(url, init)
+		}))
+		fireEvent.change(screen.getByLabelText("Style ranking"), { target: { value: "End" } })
+		expect(await screen.findByText("Saving…")).toBeInTheDocument()
+		const asked = () => calls.filter((call) => call.path === "/pvp-guides/7/changelog").length
+		const before = asked()
+		fireEvent.click(item)
+		expect(await screen.findByText("Loading…")).toBeInTheDocument()
+		await new Promise((resolve) => setTimeout(resolve, 30))
+		expect(asked()).toBe(before)
+		land()
+		await within(screen.getByRole("dialog", { name: "Changelog" })).findAllByRole("listitem")
+		expect(puts()).toHaveLength(1)
+	})
+
+	it("waits for the save when two callers ask for it at once", async () => {
+		// Strict mode runs the panel's effect twice, so the second finds the edit
+		// already taken by the first and must still wait for it to land.
+		renderEditor({ strict: true })
+		const item = await screen.findByRole("menuitem", { name: "Changelog" })
+		let land = () => {}
+		const answered = globalThis.fetch
+		vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+			if (init?.method === "PUT") await new Promise<void>((resolve) => { land = resolve })
+			return answered(url, init)
+		}))
+		const asked = () => calls.filter((call) => call.path === "/pvp-guides/7/changelog").length
+		const before = asked()
+		fireEvent.change(screen.getByLabelText("Style ranking"), { target: { value: "End" } })
+		fireEvent.click(item)
+		await new Promise((resolve) => setTimeout(resolve, 30))
+		expect(asked()).toBe(before)
+		land()
+		await within(screen.getByRole("dialog", { name: "Changelog" })).findAllByRole("listitem")
+		expect(puts()).toHaveLength(1)
+	})
+
+	it("rewords a line in place, brings the automatic wording back, and keeps the focus on the line", async () => {
+		await openPanel()
+		press(row(/meta analysis/), "Reword")
+		const field = screen.getByRole("textbox", { name: "Wording" })
+		expect(field).toHaveFocus()
+		expect(field).toHaveValue("Updated the meta analysis.")
+		expect(field).toHaveAttribute("maxlength", "300")
+		fireEvent.change(field, { target: { value: "New meta:\n[[Groundwork]] first." } })
+		fireEvent.keyDown(field, { key: "Enter" })
+		await waitFor(() => expect(row(/New meta/)).toBeDefined())
+		expect(patches()[0].body).toEqual({ reword: { key: "text:meta_analysis", text: "New meta: [[Groundwork]] first." } })
+		expect(within(row(/New meta/)).getByRole("button", { name: "Reword" })).toHaveFocus()
+
+		press(row(/New meta/), "Use the automatic wording")
+		await waitFor(() => expect(row(/Updated the meta analysis/)).toBeDefined())
+		expect(patches()[1].body).toEqual({ reword: { key: "text:meta_analysis", text: "" } })
+		expect(within(row(/meta analysis/)).queryByRole("button", { name: "Use the automatic wording" })).toBeNull()
+		expect(within(row(/meta analysis/)).getByRole("button", { name: "Reword" })).toHaveFocus()
+	})
+
+	it("cancels a rewording on Escape and leaves the panel open", async () => {
+		await openPanel()
+		press(row(/meta analysis/), "Reword")
+		const field = screen.getByRole("textbox", { name: "Wording" })
+		fireEvent.change(field, { target: { value: "Something else" } })
+		// Not prevented, the browser would close the dialog.
+		expect(fireEvent.keyDown(field, { key: "Escape" })).toBe(false)
+		expect(within(row(/meta analysis/)).getByRole("button", { name: "Reword" })).toHaveFocus()
+		expect(patches()).toHaveLength(0)
+	})
+
+	it("shows a refusal under the wording and keeps what was typed", async () => {
+		const message = "No skill on global has this name: [[Nope]]"
+		answers["PATCH /pvp-guides/7/changelog/31"] = respond(400, { error: message, errors: [{ path: "reword.text", message }] })
+		await openPanel()
+		const fetched = readerFetches().length
+		press(row(/meta analysis/), "Reword")
+		const field = screen.getByRole("textbox", { name: "Wording" })
+		fireEvent.change(field, { target: { value: "See [[Nope]]" } })
+		fireEvent.click(screen.getByRole("button", { name: "Save" }))
+		expect(await within(block(0)).findByRole("alert")).toHaveTextContent(message)
+		expect(screen.getByRole("textbox", { name: "Wording" })).toHaveValue("See [[Nope]]")
+		expect(readerFetches()).toHaveLength(fetched)
+	})
+
+	it("deletes a line in place and puts it back, and the next save goes out on the same version", async () => {
+		await openPanel()
+		press(row(/Gold Ship/), "Delete")
+		await waitFor(() => expect(within(row(/Gold Ship/)).getByText("Deleted")).toBeInTheDocument())
+		expect(patches()[0].body).toEqual({ hide: ["uma:late:42"] })
+		expect(row(/Gold Ship/).querySelector("del")).not.toBeNull()
+		const undo = within(row(/Gold Ship/)).getByRole("button", { name: "Put back" })
+		expect(undo).toHaveFocus()
+		// The reader's guide is asked for again, and the page has it.
+		await waitFor(() => expect(screen.getByTestId("reader").textContent).toBe("ready"))
+		const fetched = readerFetches().length
+		fireEvent.click(undo)
+		await waitFor(() => expect(within(row(/Gold Ship/)).getByRole("button", { name: "Delete" })).toHaveFocus())
+		expect(patches()[1].body).toEqual({ show: ["uma:late:42"] })
+		await waitFor(() => expect(readerFetches().length).toBe(fetched + 1))
+
+		expect(puts()).toHaveLength(0)
+		fireEvent.click(screen.getByRole("button", { name: "Close" }))
+		fireEvent.change(screen.getByLabelText("Style ranking"), { target: { value: "End" } })
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		expect(puts()[0].body as GuideDocument).toMatchObject({ version: 3, style_ranking: "End", short_description: "Mile on turf." })
+		expect(await screen.findByText("Saved")).toBeInTheDocument()
+	})
+
+	it("says beside its line that a line has gone", async () => {
+		const message = "That line isn't there any more."
+		answers["PATCH /pvp-guides/7/changelog/31"] = respond(400, { error: message, errors: [{ path: "hide[0]", message }] })
+		await openPanel()
+		press(row(/Gold Ship/), "Delete")
+		await waitFor(() => expect(within(row(/Gold Ship/)).getByRole("alert")).toHaveTextContent(message))
+		expect(within(block(0)).getAllByRole("alert")).toHaveLength(1)
+	})
+
+	it("deletes a rolled-up line and puts every line under it back in one press", async () => {
+		entries[0].lines = [line(ROLLED, "Changed 7 skills on Front."), line("text:meta_analysis", "Updated the meta analysis.")]
+		await openPanel()
+		press(row(/Changed 7 skills/), "Delete")
+		const all = await within(block(0)).findByRole("button", { name: "Put back all 7" })
+		expect(all).toHaveFocus()
+		expect(within(block(0)).getAllByText("Deleted")).toHaveLength(7)
+		fireEvent.click(all)
+		await waitFor(() => expect(within(row(/Changed 7 skills/)).getByRole("button", { name: "Delete" })).toHaveFocus())
+		expect(patches()[1].body).toEqual({ show: MEMBERS.map((member) => member.key) })
+		expect(within(block(0)).queryByRole("button", { name: /^Put back/ })).toBeNull()
+	})
+
+	it("deletes a whole internal entry and puts it back, with nothing to fetch for readers", async () => {
+		await openPanel()
+		const fetched = readerFetches().length
+		press(block(1), "Delete entry")
+		await waitFor(() => expect(within(block(1)).getByRole("button", { name: "Put back" })).toHaveFocus())
+		expect(patches()[0].body).toEqual({ is_hidden: true })
+		expect(within(block(1)).getByText("Deleted")).toBeInTheDocument()
+		// Its lines stay to be read, and come back as one.
+		expect(within(block(1)).getByRole("listitem")).toHaveTextContent("Changed the style ranking to Front.")
+		expect(within(block(1)).queryByRole("button", { name: "Reword" })).toBeNull()
+		press(block(1), "Put back")
+		await waitFor(() => expect(within(block(1)).getByRole("button", { name: "Delete entry" })).toHaveFocus())
+		expect(patches()[1].body).toEqual({ is_hidden: false })
+		expect(readerFetches()).toHaveLength(fetched)
+	})
+
+	it("says when the list didn't load, and when it is empty", async () => {
+		answers["GET /pvp-guides/7/changelog"] = respond(500, {})
+		renderEditor()
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Changelog" }))
+		expect(await screen.findByText("The changelog didn't load.")).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Close" }))
+		entries = []
+		answers["GET /pvp-guides/7/changelog"] = respond(200, { entries: [] })
+		fireEvent.click(screen.getByRole("menuitem", { name: "Changelog" }))
+		expect(await screen.findByText("No changes yet.")).toBeInTheDocument()
 	})
 })

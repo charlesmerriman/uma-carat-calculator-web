@@ -9,7 +9,7 @@
 
 import type { RefObject } from "react"
 import { differenceInCalendarDays } from "date-fns"
-import { parseApiDate } from "../../utils/dateFormat"
+import { formatDate, parseApiDate } from "../../utils/dateFormat"
 import { startOfUtcDay } from "../../utils/utcDates"
 import { isRaceEvent } from "../../types"
 import type { TimelineRowFocus } from "../../utils/timelineFocus"
@@ -19,8 +19,10 @@ import type {
 	AttachedAnniversaryEvent,
 	BannerCategory,
 	BannerTimelineForViewing,
+	LegendRaceEvent,
 	RaceEvent,
 	Scenario,
+	StoryEvent,
 	TimelineEvent,
 } from "../../types"
 import { nameMatches } from "../../utils/searchText"
@@ -89,7 +91,7 @@ export function getCountdownState(startDate: string, endDate: string, today: Dat
  * Display names for the banner categories, in the order the filter offers them.
  *
  * One source of truth because the same words appear twice — on the chip in a
- * timeline section and in the category filter's dropdown — and a reader
+ * timeline section and in the filter's menu — and a reader
  * filtering for "Golden Week Revival" has to see that exact phrase on the cards
  * that come back.
  *
@@ -208,6 +210,9 @@ export type TimelineRow =
 	| { kind: "banner_window"; group: BannerWindowGroup }
 	| { kind: "marker"; marker: TimelineMarker }
 	| { kind: "marker_pair"; scenario: TimelineMarker; anniversary: TimelineMarker }
+	// Events whose banner card the filter took away (timelineFilter.ts,
+	// eventRowsWithoutBanners). With the card there they hang beneath it.
+	| { kind: "events"; startDate: string; storyEvents: StoryEvent[]; legendRaceEvents: LegendRaceEvent[] }
 
 /**
  * A scenario launch or a campaign opening, rendered as its own card in the
@@ -273,6 +278,7 @@ export function timelineRowKey(row: TimelineRow): string {
 		// must not share a key).
 		return `${row.scenario.key}+${row.anniversary.key}`
 	}
+	if (row.kind === "events") return `ev-${row.startDate}`
 	return `win-${row.group.start_date}`
 }
 
@@ -383,7 +389,7 @@ export const TIMELINE_FOCUS_HIGHLIGHT =
  * WITHIN a group, a Golden Week revival goes after the ordinary banner it runs
  * beside, and nothing else moves (a stable sort). API order put it on top
  * of some cards and under others, and the card's sections and its title both
- * read in this order (Daptrius, 2026-11-04). The group's identity is its
+ * read in this order (the team, 2026-11-04). The group's identity is its
  * start date, never its first banner, so the move changes no key.
  *
  * Pure, and called on an already-filtered list: grouping must run AFTER the
@@ -553,6 +559,34 @@ export function buildWindowSections(
 		})
 	}
 	return sections
+}
+
+/**
+ * How each side of a staggered release differs from the window its card states,
+ * e.g. "Support banner starts 2026/10/27". A side that matches says nothing.
+ */
+export function staggerNotes(
+	sections: BannerWindowSection[],
+	window: Pick<BannerWindowGroup, "start_date" | "end_date">
+): { text: string; side: "uma" | "support" }[] {
+	return sections.flatMap((section) => {
+		if (!section.isStaggered) return []
+		const sides = [
+			{ label: "Umamusume banner", side: "uma" as const, row: section.umaWindow },
+			{ label: "Support banner", side: "support" as const, row: section.supportWindow },
+		]
+		return sides.flatMap(({ label, side, row }) => {
+			const opensLater = row.start_date !== window.start_date
+			const endsEarlier = row.end_date !== window.end_date
+			const text =
+				opensLater && endsEarlier
+					? `${label} runs ${formatDate(row.start_date)} through ${formatDate(row.end_date)}`
+					: opensLater ? `${label} starts ${formatDate(row.start_date)}`
+						: endsEarlier ? `${label} ends ${formatDate(row.end_date)}`
+							: null
+			return text ? [{ text, side }] : []
+		})
+	})
 }
 
 /**
@@ -759,7 +793,8 @@ export function timelineRowStartDate(row: TimelineRow): string {
 	return row.kind === "race" ? row.event.start_date
 		: row.kind === "banner_window" ? row.group.start_date
 			: row.kind === "marker" ? row.marker.startDate
-				: row.scenario.startDate
+				: row.kind === "events" ? row.startDate
+					: row.scenario.startDate
 }
 
 /**
@@ -775,6 +810,63 @@ export function timelineRowStartDate(row: TimelineRow): string {
 export function timelineRowStart(row: TimelineRow): number {
 	const ms = new Date(timelineRowStartDate(row)).getTime()
 	return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms
+}
+
+/** Every window a row stands for. An event with no start of its own opens with its row. */
+function rowWindows(row: TimelineRow): { start: string; end: string | null }[] {
+	if (row.kind === "race") return [{ start: row.event.start_date, end: row.event.end_date }]
+	if (row.kind === "banner_window") return [{ start: row.group.start_date, end: row.group.end_date }]
+	if (row.kind === "events") {
+		return [...row.storyEvents, ...row.legendRaceEvents].map((event) => ({
+			start: event.start_date ?? row.startDate,
+			end: event.end_date,
+		}))
+	}
+	return rowMarkers(row).map((marker) => ({ start: marker.startDate, end: marker.endDate }))
+}
+
+/**
+ * Is anything on this row open at this moment?
+ *
+ * Compared by the instant, where the countdown pill counts calendar days: a
+ * window opening later today says "Starts Today" and is not running yet. The
+ * other way round they always agree, so a running row's pill says how long is
+ * left (or "Starts Today", once it has).
+ *
+ * A window with no end is never running: a scenario stays playable for good,
+ * and would be "on now" for ever. A staggered release counts from its first
+ * half's start to its last half's end, the window its full card states.
+ */
+export function isRowRunning(row: TimelineRow, today: Date): boolean {
+	return rowWindows(row).some(({ start, end }) => {
+		const opens = parseApiDate(start)
+		const closes = end === null ? null : parseApiDate(end)
+		return opens !== null && closes !== null && opens <= today && today <= closes
+	})
+}
+
+/** Where a row stands in the block of rows running together. */
+export type RunningPlace = "first" | "middle" | "last"
+
+/**
+ * The compact view's "Running now" block: each row's place in it, or null for a
+ * row outside.
+ *
+ * Read off a row's neighbours, never "the first N rows": an event that is over
+ * can sit between two running banners when the filter has taken its own banner
+ * away, and the rows after it are then a block of their own. One running row by
+ * itself is not a block. There is nothing to group it with, and its pill
+ * already says it is on.
+ */
+export function runningPlaces(rows: readonly TimelineRow[], today: Date): (RunningPlace | null)[] {
+	const running = rows.map((row) => isRowRunning(row, today))
+	return running.map((isRunning, index) => {
+		const joinsAbove = index > 0 && running[index - 1]
+		const joinsBelow = index < running.length - 1 && running[index + 1]
+		if (!isRunning || (!joinsAbove && !joinsBelow)) return null
+		if (!joinsAbove) return "first"
+		return joinsBelow ? "middle" : "last"
+	})
 }
 
 /**

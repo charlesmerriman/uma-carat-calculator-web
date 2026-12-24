@@ -32,7 +32,7 @@ const CTX: ReplayContext = {
 	event: EVENT,
 	constants: DEFAULT_CONSTANTS,
 	umaByCard: new Map([[106801, 41], [102001, 42], [101502, 43], [100601, 50]]),
-	veteranByKey: new Map([[1001, 7]]),
+	veteranByKey: new Map([[1001, { id: 7, uma: 41 }]]),
 	teams: [TEAM],
 }
 
@@ -78,6 +78,11 @@ describe("groupReplays", () => {
 })
 
 describe("planReplays and mergeReplays", () => {
+	it("links no veteran whose number is another outfit's: she is another game account's", () => {
+		const { content } = mergeReplays(null, planReplays(day4(1), [], CTX).groups[0].races, { ...CTX, veteranByKey: new Map([[1001, { id: 7, uma: 42 }]]) })
+		expect(content?.runners.map((each) => each.trained_uma)).toEqual([null, null, null])
+	})
+
 	it("writes an empty ticket whole: the team's spots, the replay's styles, the veteran, places and Won by", () => {
 		const plan = planReplays(day4(5, [2]), [], CTX)
 		expect(plan.groups.map((group) => [group.slot, group.outcome.status])).toEqual([[{ stage: "day", day: 4, ticket: 1 }, "new"]])
@@ -151,6 +156,20 @@ describe("planReplays and mergeReplays", () => {
 		const { content } = mergeReplays(null, [finals], CTX, true)
 		expect(content?.placement).toBe(1)
 		expect(content?.races).toHaveLength(1)
+	})
+
+	it("keeps the league the player chose, on a Finals it writes whole and on one it fills", () => {
+		const finals = race(121, true)
+		const chosen = (content: Partial<PvpRunContent>) =>
+			run(1, { finals_league: "open", ...content, ...({ stage: "final", day: null, ticket: null } as object) })
+		// A lineup and the league, no race yet; then the race tapped by hand, places missing.
+		for (const [logged, status] of [[chosen({ runners: LINEUP }), "new"], [chosen({ runners: LINEUP, races: [{ race: 1, winner: 1 }] }), "fill"]] as const) {
+			const [group] = planReplays([finals], [logged], CTX).groups
+			expect([group.slot, group.outcome.status]).toEqual([{ stage: "final" }, status])
+			expect(mergeReplays(logged, group.races, CTX, true).content).toMatchObject({ finals_league: "open", placement: 1 })
+		}
+		// The replay never says a league, so a Finals nobody touched has none.
+		expect(mergeReplays(null, [finals], CTX, true).content?.finals_league).toBe("")
 	})
 
 	it("saves a group with a race that arrived while watching, and asks about the rest", () => {

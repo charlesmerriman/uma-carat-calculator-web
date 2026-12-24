@@ -77,6 +77,9 @@ const STAT_FIELDS: Record<StatKey, string> = {
 	wit: "wiz",
 }
 
+export const APTITUDE_KEYS = Object.keys(APTITUDE_FIELDS) as AptitudeKey[]
+export const STAT_KEYS = Object.keys(STAT_FIELDS) as StatKey[]
+
 const NOT_A_VETERAN_FILE =
 	"That file isn't a veteran list. Pick trained_chara_data.json from the folder umadump wrote."
 

@@ -38,7 +38,9 @@ export function GradePill({ grade: given, className = "" }: { grade: Grade; clas
 /**
  * A skill's zone against the race in one bar: the four phases underneath,
  * quietly, the zone over them, the last-spurt line at 2/3. The one-lane strip
- * a popup far from the map shows (owner, 2026-11-04).
+ * a popup far from the map shows (owner, 2026-11-04). A skill that can't be
+ * delayed is its firing tick alone, wide enough to show on both sides of the
+ * last-spurt line when it fires right there.
  */
 export function ZoneBar({ entry, distance, className = "" }: { entry: SkillZoneEntry; distance: number; className?: string }) {
 	const { mid, late, finalSixth } = phaseStarts(distance)
@@ -49,7 +51,7 @@ export function ZoneBar({ entry, distance, className = "" }: { entry: SkillZoneE
 			{phases.map(([from, to, name]) => (
 				<span key={name} className="absolute inset-y-0 opacity-40" style={{ left: at(from), width: `${(metreToFraction(to, distance) - metreToFraction(from, distance)) * 100}%`, background: `var(--color-course-${name})` }} />
 			))}
-			{(entry.zones ?? []).map((zone, index) => {
+			{!entry.instant && (entry.zones ?? []).map((zone, index) => {
 				const from = metreToFraction(zone.start, distance) * 100
 				const width = Math.max(0.8, metreToFraction(zone.end, distance) * 100 - from)
 				return (
@@ -67,7 +69,10 @@ export function ZoneBar({ entry, distance, className = "" }: { entry: SkillZoneE
 				)
 			})}
 			{entry.fires_at !== undefined && entry.zones.length > 0 && (
-				<span className="absolute -inset-y-0.5 w-[3px] -translate-x-px rounded-sm" style={{ left: at(entry.fires_at), background: "var(--color-course-lit)" }} />
+				<span
+					className={`absolute -inset-y-0.5 rounded-sm ${entry.instant ? `w-2 ${entry.fires_at === 0 ? "" : "-translate-x-[3px]"}` : "w-[3px] -translate-x-px"}`}
+					style={{ left: at(entry.instant ? entry.zones[0].start : entry.fires_at), background: "var(--color-course-lit)" }}
+				/>
 			)}
 			<span className="absolute -inset-y-[3px] w-0.5" style={{ left: at(late), background: "var(--color-course-beacon)" }} />
 		</span>

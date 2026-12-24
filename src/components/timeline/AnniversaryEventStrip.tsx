@@ -17,21 +17,24 @@ import { selectorsCampaignHref } from "../../utils/selectorsFocus"
 
 const EVENT_TYPE_STYLES: Record<
 	AttachedAnniversaryEvent["event_type"],
-	{ label: string; className: string }
+	{ label: string; className: string; inkClassName: string }
 > = {
 	anniversary: {
 		label: "Anniversary",
 		className: "border-brand/50 bg-brand/15 text-brand",
+		inkClassName: "text-brand",
 	},
 	// Text from theme tokens: a stock amber-300 / sky-300 is unreadable on a
 	// light theme. The 500-shade border and wash read on either mode.
 	new_year: {
 		label: "New Year",
 		className: "border-amber-500/50 bg-amber-500/15 text-new-year",
+		inkClassName: "text-new-year",
 	},
 	campaign: {
 		label: "Campaign",
 		className: "border-sky-500/50 bg-sky-500/15 text-campaign",
+		inkClassName: "text-campaign",
 	},
 }
 
@@ -85,4 +88,30 @@ export const AnniversaryEventStrip = ({
 			</Link>
 		</div>
 	)
+}
+
+/**
+ * The same campaign on a compact row, over its dates: the way to plan its
+ * purchases, as "Plan purchases" is above a full card.
+ */
+export const AnniversaryEventTag = ({ event }: { event: AttachedAnniversaryEvent }) => {
+	const style = EVENT_TYPE_STYLES[event.event_type] ?? EVENT_TYPE_STYLES.campaign
+	const adminTarget = useAdminTarget("anniversaryevent", event.id)
+	return (
+		<Link
+			{...adminTarget}
+			to={selectorsCampaignHref(event.id)}
+			title="Plan purchases"
+			className={`tl-mini-tag underline-offset-2 hover:underline ${style.inkClassName}`}
+		>
+			{event.name} Part {event.part_number}
+			<ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+		</Link>
+	)
+}
+
+/** The campaign's step-ups, in the strip under a compact row. Nothing when it has none. */
+export const StepUpTag = ({ stepUps }: { stepUps: BannerStepUpSummary[] }) => {
+	const text = formatStepUpChip(stepUps)
+	return text && <span className="tl-mini-tag text-step-up">{text}</span>
 }

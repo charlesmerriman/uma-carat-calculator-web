@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import { ArrowUpRight, Trophy } from "lucide-react"
+import { Trophy } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { FramedUma } from "../FramedUma"
 import { LegendRaceArt } from "../legend-races/LegendRacePicture"
@@ -9,7 +9,6 @@ import { useOshiIds } from "../../hooks/useOshiIds"
 import { useAdminTimelineEvents, type AdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { AdminEventControls, EventRewards } from "./StoryEventStrip"
 import { formatDate } from "../../utils/dateFormat"
-import { legendRacesEventHref } from "../../utils/dailyLegendRaces"
 import { umaHref } from "../../utils/encyclopediaRoutes"
 import { CARD_LINK_TITLE, hoverCardProps } from "../../utils/hoverCards"
 import { storyEventRewards } from "../../utils/storyEvents"
@@ -19,7 +18,7 @@ import type { TimelineFocusProps } from "./timelineShared"
 /**
  * A limited-time Legend Race event beneath the banner running when it starts:
  * ONE section, all its races together, so an event is never split across
- * banners (the owner, 2026-12-01; Daptrius, 2026-11-30).
+ * banners (the owner, 2026-12-01; the team, 2026-11-30).
  *
  * Inside it, ONE BAR PER RACE, each laid out as a story event's row is
  * (StoryEventStrip), because the two sit in the same strip and are read
@@ -34,9 +33,9 @@ import type { TimelineFocusProps } from "./timelineShared"
  * race on one line after it, with 56px pictures: the pictures were too small
  * to read and the row matched nothing around it.
  *
- * It is also where a link from the event's card on the Legend Races page
- * lands (?focus=legend-624, utils/timelineFocus.ts), so the section takes the
- * card's two focus props itself. It wears `tl-anchor` for the scroll margin
+ * It is also where a link to the event lands (?focus=legend-624,
+ * utils/timelineFocus.ts), so the section takes the card's two focus props
+ * itself. It wears `tl-anchor` for the scroll margin
  * that clears the pinned control bar (timeline.css, section 6).
  */
 export function LegendRaceEventRow({ event, focusRef, isFocused = false }: { event: LegendRaceEvent } & TimelineFocusProps) {
@@ -109,15 +108,9 @@ function RaceBar({ event, eventName, race, number, oshi, admin }: {
 						<Trophy aria-hidden="true" className="h-3 w-3 shrink-0" />
 						Legend Race
 					</span>
-					{/* The event, said on each of its bars, and the way to its card. */}
-					<Link
-						to={legendRacesEventHref(event.id)}
-						title="On the Legend Races page"
-						className="min-w-0 text-sm font-semibold text-brand transition hover:text-brand/75"
-					>
-						{eventName}
-						<ArrowUpRight aria-hidden="true" className="ml-0.5 inline h-3.5 w-3.5 align-[-0.15em]" />
-					</Link>
+					{/* The event, said on each of its bars. Not a link: these bars are
+					    the only place an event is drawn. */}
+					<span className="min-w-0 text-sm font-semibold text-gray-300">{eventName}</span>
 					{event.is_predicted && <PredictedBadge />}
 					{admin && <AdminEventControls admin={admin} id={event.id} shown={event.on_timeline !== false} />}
 				</div>

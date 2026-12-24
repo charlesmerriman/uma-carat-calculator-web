@@ -83,6 +83,12 @@ export interface ChampionsMeeting {
 	 */
 	guide_visibility?: "supporters" | "public" | null
 	/**
+	 * Whether that guide's editors marked it unfinished. The early-access card
+	 * says so (hooks/usePvpAccess.ts, `earlyAccessText`). False for no guide or
+	 * a Private one. Optional, as above.
+	 */
+	guide_under_construction?: boolean
+	/**
 	 * The retired "My team and Gallery" switch (notes/guide-visibility-plan-2.md):
 	 * still sent, read by nothing, dropped with the API's column.
 	 */
@@ -145,6 +151,12 @@ export interface LeagueOfHeroes {
 	 * Optional, as above.
 	 */
 	guide_visibility?: "supporters" | "public" | null
+	/**
+	 * Whether that guide's editors marked it unfinished. The early-access card
+	 * says so (hooks/usePvpAccess.ts, `earlyAccessText`). False for no guide or
+	 * a Private one. Optional, as above.
+	 */
+	guide_under_construction?: boolean
 	/**
 	 * The retired "My team and Gallery" switch (notes/guide-visibility-plan-2.md):
 	 * still sent, read by nothing, dropped with the API's column.
