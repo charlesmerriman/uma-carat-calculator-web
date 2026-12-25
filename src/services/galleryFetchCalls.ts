@@ -67,10 +67,11 @@ export async function refusalText(response: Response, fallback: string): Promise
 export async function refusal(response: Response, fallback: string): Promise<{ text: string; field: string | null; code?: string }> {
 	try {
 		const body = (await response.json()) as { error?: unknown; field?: unknown; detail?: unknown; code?: unknown }
-		// A rate limit is DRF's own 429, which carries `detail`, never `error`.
+		// A gallery rate limit is DRF's own 429, which carries `detail`, never `error`.
 		// Without this the player saw the route's generic "didn't load" and a
 		// Try again button that kept failing for up to an hour.
-		if (response.status === 429) return { text: throttledText(body.detail), field: null }
+		// A route that words its own limit (Team Trials' match saves) sends `error`.
+		if (response.status === 429 && !(typeof body.error === "string" && body.error)) return { text: throttledText(body.detail), field: null }
 		return {
 			text: typeof body.error === "string" && body.error ? body.error : fallback,
 			field: typeof body.field === "string" ? body.field : null,
