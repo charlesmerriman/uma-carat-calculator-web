@@ -320,8 +320,12 @@ export interface TrialsMatchPost {
 	}>
 }
 
-/** POST /team-trials/matches: each match in the order sent, and the week rows the save changed. */
+/**
+ * POST /team-trials/matches: each match in the order sent, and the week rows
+ * the save changed. An account keeps its newest 1,000: once full, a match older
+ * than those is not stored (`id` null, `new` false).
+ */
 export interface TrialsMatchesSaved {
-	matches: Array<{ id: number; played_at: string; new: boolean }>
+	matches: Array<{ id: number | null; played_at: string; new: boolean }>
 	weeks: TrialsWeek[]
 }

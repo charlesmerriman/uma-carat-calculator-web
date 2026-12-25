@@ -176,7 +176,8 @@ export const PrivacyPolicy: React.FC = () => {
 						browser too, and we store each match on your account: when it was played, its
 						score and class, and for each of your runners which uma and veteran she is, her
 						race, place, score and running style, the skills she carried and which of them
-						fired. Your opponents&apos; teams never leave your device.
+						fired. We keep your newest 1,000 matches and delete older ones. Your
+						opponents&apos; teams never leave your device.
 					</p>
 					<p className={paragraph}>
 						If you start the umadump watch, the Site keeps reading the folder you picked while
