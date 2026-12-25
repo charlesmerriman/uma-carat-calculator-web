@@ -364,6 +364,29 @@ describe('opening a row', () => {
     expect(within(row('Mejiro Dober')).getByRole('button', { name: /^Show more: / })).toHaveFocus()
   })
 
+  it('keeps the arrow on the card itself, above its strip, with room made for it', () => {
+    events = [
+      banner(1, {
+        umas: ['Rice Shower'],
+        anniversary_event: { id: 4, name: '3rd Anniversary', event_type: 'anniversary', part_number: 2, accent_label: '' },
+      } as unknown as Partial<BannerTimelineForViewing>),
+    ]
+    renderTimeline()
+    expand('Rice Shower')
+    // The wrapper's own child: placed against the panel, a campaign strip would push it down.
+    const showLess = screen.getByRole('button', { name: 'Show less' })
+    expect(showLess).toHaveAttribute('aria-expanded', 'true')
+    expect(showLess.parentElement).toHaveClass('tl-anchor', 'tl-mini-anchor')
+    const rooms = [...document.querySelectorAll<HTMLElement>('[data-toggle-room]')]
+    expect(rooms.map((part) => part.dataset.toggleRoom)).toEqual(['strip', 'head'])
+    expect(rooms[0]).toContainElement(screen.getByRole('link', { name: 'Plan purchases' }))
+  })
+
+  it('leaves no trace of the arrow in the full view', () => {
+    renderTimeline('/app/timeline', false)
+    expect(document.querySelectorAll('[data-toggle-room], .tl-mini-toggle, .tl-mini-anchor')).toHaveLength(0)
+  })
+
   it('opens the row a link names, and nothing else', () => {
     renderTimeline('/app/timeline?focus=banner-2')
     expect(rows()).toHaveLength(1)

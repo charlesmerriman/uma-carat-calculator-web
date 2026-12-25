@@ -23,6 +23,7 @@ import {
 } from "../../utils/storyEvents"
 import { FramedCard } from "../FramedCard"
 import { cardFrameArt } from "../../utils/cardFrame"
+import { useToggleRoom } from "./rowCollapseContext"
 
 /**
  * The rows that sit flush BENEATH a banner's Timeline card: each free card
@@ -45,8 +46,11 @@ export function StoryEventStrip({ events, lead, withoutBanner = false }: {
 	/** No card above it (EventStripCard): all four corners, and each event gives its own days. */
 	withoutBanner?: boolean
 }) {
+	// Under a banner it is nowhere near the card's top corner.
+	const toggleRoom = useToggleRoom("events")
 	return (
 		<div
+			{...(withoutBanner ? toggleRoom : {})}
 			className={`flex flex-col divide-y divide-gray-700/70 border border-edge bg-gray-800 shadow-(--card-shadow) ${
 				withoutBanner ? "rounded-xl" : "rounded-b-xl border-t-0"
 			}`}

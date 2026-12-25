@@ -159,10 +159,23 @@ by default, kept in `localStorage` (`uma-planner-timeline-compact`).
   the month headings, the anchor and the deep links are one code path; `Timeline.tsx` only
   picks `Compact*` or the full card at the end. `CompactBannerCard` builds its lines from the
   full card's own `buildWindowSections`, so the two can't hold different banners.
-- **Whatever a row leaves out is behind its arrow**, which puts the full card in its place, with
-  a "Show less" in the header. The opened rows are `rowChoices`, by `timelineRowKey`; the
-  keyboard focus moves to the control that took the old one's place. So a row never grows a
-  "more" of its own. The one thing it names on top is an SR or R the search box found the row by.
+- **Whatever a row leaves out is behind its arrow**, which puts the full card in its place. The
+  same arrow, turned up ("Show less"), folds it again. The opened rows are `rowChoices`, by
+  `timelineRowKey`; the keyboard focus moves to the control that took the old one's place. So a
+  row never grows a "more" of its own. The one thing it names on top is an SR or R the search
+  box found the row by.
+- **The arrow never moves under a thumb.** Open or folded, its box is at one place on screen, so
+  a second tap in the same spot undoes the first. Both states are `.tl-mini-toggle`, a fixed
+  distance from the card's top and right edges (`--tl-mini-toggle-top`: the middle of the
+  shortest line, never the middle of this one, because the open card can't know how tall its
+  row was). On an open card it belongs to the wrapper, not the panel, since a campaign strip
+  pushes the panel down, and the wrapper keeps the row's margins (`tl-mini-anchor`) instead of
+  a full card's.
+- **Nothing lies under the arrow on an open card.** A part that reaches the top right corner
+  gives up room for it: `useToggleRoom` (`rowCollapseContext.ts`) marks the part, "Room for the
+  arrow" in `timeline.css` says how much. A new card, or a new thing in that corner, needs the
+  same. A campaign strip also grows until the arrow fits inside it (51px on a phone, 81px from
+  `lg`). A card in the full view carries none of this, the attribute included.
 - **A deep-linked row starts open** (`isRowOpen`). The link promised that card, and a Legend
   Race event's bars, where `?focus=legend-<id>` lands, are only on the full card.
 - **The full view's markup is the same with or without the mode**: `CollapseRow` draws nothing

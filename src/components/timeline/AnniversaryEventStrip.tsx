@@ -4,6 +4,7 @@ import { ArrowUpRight, Sparkles } from "lucide-react"
 import type { AttachedAnniversaryEvent, BannerStepUpSummary } from "../../types"
 import { formatStepUpChip } from "./timelineShared"
 import { selectorsCampaignHref } from "../../utils/selectorsFocus"
+import { useToggleRoom } from "./rowCollapseContext"
 
 /**
  * The band that sits flush on top of a banner card when that banner is part of
@@ -51,10 +52,12 @@ export const AnniversaryEventStrip = ({
 	// calculator's new button — the feature is otherwise undiscoverable.
 	const stepUpChip = formatStepUpChip(stepUps)
 	const adminTarget = useAdminTarget("anniversaryevent", event.id)
+	const toggleRoom = useToggleRoom("strip")
 
 	return (
 		<div
 			{...adminTarget}
+			{...toggleRoom}
 			className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-t-xl border border-b-0 px-3 py-1.5 ${style.className}`}
 		>
 			<Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
