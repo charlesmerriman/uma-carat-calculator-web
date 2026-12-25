@@ -66,7 +66,7 @@ the header of `src/timeline.css`: `tl-bar`, `tl-control`, `tl-readout`, `tl-anch
 `tl-icon-box`, `tl-title`, `tl-pill` (with `data-size`), `tl-countdown`, `tl-panel` (with
 `data-kind` and `data-layout`), `tl-panel-title`, `tl-tile`, `tl-plate`, `tl-plate-skirt`,
 `tl-rate-ups`, `tl-legend-art`, `tl-stage` (with `data-status`), `tl-stat`, `tl-mini`, `tl-mini-side` (with
-`data-kind` and `data-recommended`), `tl-month`.
+`data-kind` and `data-recommended`), `tl-running` (with `data-place`), `tl-month`.
 
 Three rules ride on them:
 
@@ -116,7 +116,8 @@ no clip, no size, the plate and its skirt one fill, nothing across the top of a 
   row. A row is found by its `data-row-key`, never by counting the list's children: the ad
   script can add one of its own.
 - **A heading opens a month, and also opens whatever is first on screen**: page 2 of the
-  paged view and a filtered list both start by saying which month they are in.
+  paged view and a filtered list both start by saying which month they are in. The compact
+  view's "Running now" block is the one place without them (below).
 - **The month is the one the card's own printed date falls in**: `formatMonthName` reads
   the row's start (`timelineRowStartDate`) in the viewer's zone, as `formatDate` does.
 - **A deep link lands the card below the sticky control bar, with its month heading.** The
@@ -158,10 +159,23 @@ by default, kept in `localStorage` (`uma-planner-timeline-compact`).
   the month headings, the anchor and the deep links are one code path; `Timeline.tsx` only
   picks `Compact*` or the full card at the end. `CompactBannerCard` builds its lines from the
   full card's own `buildWindowSections`, so the two can't hold different banners.
-- **Whatever a row leaves out is behind its arrow**, which puts the full card in its place, with
-  a "Show less" in the header. The opened rows are `rowChoices`, by `timelineRowKey`; the
-  keyboard focus moves to the control that took the old one's place. So a row never grows a
-  "more" of its own. The one thing it names on top is an SR or R the search box found the row by.
+- **Whatever a row leaves out is behind its arrow**, which puts the full card in its place. The
+  same arrow, turned up ("Show less"), folds it again. The opened rows are `rowChoices`, by
+  `timelineRowKey`; the keyboard focus moves to the control that took the old one's place. So a
+  row never grows a "more" of its own. The one thing it names on top is an SR or R the search
+  box found the row by.
+- **The arrow never moves under a thumb.** Open or folded, its box is at one place on screen, so
+  a second tap in the same spot undoes the first. Both states are `.tl-mini-toggle`, a fixed
+  distance from the card's top and right edges (`--tl-mini-toggle-top`: the middle of the
+  shortest line, never the middle of this one, because the open card can't know how tall its
+  row was). On an open card it belongs to the wrapper, not the panel, since a campaign strip
+  pushes the panel down, and the wrapper keeps the row's margins (`tl-mini-anchor`) instead of
+  a full card's.
+- **Nothing lies under the arrow on an open card.** A part that reaches the top right corner
+  gives up room for it: `useToggleRoom` (`rowCollapseContext.ts`) marks the part, "Room for the
+  arrow" in `timeline.css` says how much. A new card, or a new thing in that corner, needs the
+  same. A campaign strip also grows until the arrow fits inside it (51px on a phone, 81px from
+  `lg`). A card in the full view carries none of this, the attribute included.
 - **A deep-linked row starts open** (`isRowOpen`). The link promised that card, and a Legend
   Race event's bars, where `?focus=legend-<id>` lands, are only on the full card.
 - **The full view's markup is the same with or without the mode**: `CollapseRow` draws nothing
@@ -191,6 +205,44 @@ by default, kept in `localStorage` (`uma-planner-timeline-compact`).
 - On a phone an event on the shelf is its name alone.
 
 Covered by `src/__tests__/TimelineCompact.test.tsx`.
+
+#### The "Running now" block
+
+Consecutive compact rows that are on at this moment are drawn as one block: one "Running now"
+heading, and a light wash with a thin edge behind the rows. Rows whose windows overlap are
+otherwise only tied together by their "Ends in" pills.
+
+- **It is a mark on the rows, never a box around them.** `runningPlaces` (`timelineShared.ts`)
+  gives each row its place, written as `tl-running` and `data-place` (`first`, `middle`,
+  `last`), and `timeline.css` draws a slice of the block behind each. The list keeps one child
+  per row, in the same order. The slices take no room, so only the headings move anything.
+- **The heading is a month heading with other words** (`TimelineMonthHeading`), inside the first
+  row, so the scroll margin of a deep link and every theme's paint already fit it.
+- **No month heading inside the block**; the row after it always opens with its month, even the
+  month the last running row is in.
+- **Running goes by the instant** (`isRowRunning`), where the countdown pill counts calendar
+  days: a window that opens later today says "Starts Today" and sits below the block.
+
+  | Row | Running |
+  |---|---|
+  | A race | between its own start and end |
+  | A banner window | from its earliest start to its latest end, the window its full card states, so a staggered release is one window |
+  | A campaign | between the dates its row prints |
+  | A scenario | never: it has no end |
+  | A campaign and scenario pair | while the campaign is |
+  | Events without their banner | while any one of them is |
+
+- **One running row by itself gets no block**: there is nothing to group it with.
+- **It is read off neighbours on screen**, so a page that starts inside the block repeats the
+  heading, a search groups what it leaves, and an ended event between two running banners
+  splits the block in two, each with its heading.
+- **An ad between two of its rows splits the panel, not the block**: `timeline.css` closes it above
+  the ad script's container and opens it again below. Phones get one between running rows, and
+  the geometry check blocks the ad script, so a change here needs a look with ads on.
+- **The past list has none.** The only rows still on there are campaigns, listed as past because
+  they have begun (see "Marker cards").
+- A theme may set how strong it is with `--tl-running-tint` and `--tl-running-edge`, and nothing
+  else.
 
 ### Concurrent banners are one card, grouped at render time
 

@@ -1,6 +1,26 @@
 /**
- * The Team Trials page's two lineups (Current and Goal), the account's
- * planned runners, and their auto-save.
+ * The Team Trials page's two lineups (Current and Goal), the planned
+ * runners, and their auto-save.
+ *
+ * A TAB SAVES THE WAY IT LOADED. An account's lineups and plans live on the
+ * server; a guest's live on this device (services/guestTeamTrialsStore.ts).
+ * `mode` is decided once by the page, before this hook mounts, and never
+ * changes for the life of the mount (TeamTrialsPage keys its loader by it),
+ * so an account's lineup can never be written to the device store and a
+ * guest's edit can never be sent with a token that arrived halfway through.
+ *
+ * GUEST. Read from the device at mount and written back on every edit, at
+ * once, lineups and plans together: a write is one synchronous localStorage
+ * call, and a guest who closes the tab a second after their last click
+ * should still find it. A browser that refuses the write is told so, once.
+ * Every edit goes through the same `commit` as an account's (settlePlans
+ * included), so a plan behaves the same either way; nothing is queued for a
+ * server, so nothing below the commit runs for a guest.
+ *
+ * ACCOUNT. Before the board is shown, whatever this device holds from a
+ * signed-out visit is handed to the account, once (services/
+ * guestTrialsImport.ts: a lineup only into a kind the account has empty,
+ * never over one it has, its plans PUT first).
  *
  * Loaded once, then the page's own copy is the truth: every edit replaces one
  * lineup or the plan list, and a short while after the last edit what
@@ -48,13 +68,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { failureText } from "../services/galleryQueries"
+import { readGuestTrialsLineups, subscribeToGuestTrialsLineups, writeGuestTrialsLineups } from "../services/guestTeamTrialsStore"
+import { importGuestTrialsLineups } from "../services/guestTrialsImport"
 import { HttpError } from "../services/queryClient"
 import type { PvpTeamsSaveState } from "../services/PvpTeamsContext"
 import {
 	removeTeamTrialsPlan, saveTeamTrialsLineup, saveTeamTrialsPlan, teamTrialsKeys, useTeamTrialsLineups,
 } from "../services/teamTrialsQueries"
 import type { TrialsLineupKind, TrialsLineupsPayload, TrialsPlannedRunner, TrialsRaces } from "../types/teamTrials"
-import { normaliseRaces } from "../utils/teamTrialsLineup"
+import { emptyRaces, normaliseRaces } from "../utils/teamTrialsLineup"
 import { settlePlans } from "../utils/teamTrialsPlans"
 import { useAutoSave } from "./useAutoSave"
 
@@ -65,6 +87,9 @@ const KINDS: TrialsLineupKind[] = ["current", "goal"]
 const NO_PLANS: TrialsPlannedRunner[] = []
 
 export type TrialsLineups = Record<TrialsLineupKind, TrialsRaces>
+
+/** Where this mount of the page keeps its lineups: the account, or this device. */
+export type TrialsSaveMode = "account" | "guest"
 
 /** One edit, whole: either lineup, the plan list, or any of them together (a plan made and slotted at once). */
 export interface TrialsChange {
@@ -77,7 +102,7 @@ export interface TrialsLineupsState {
 	status: "loading" | "error" | "ready"
 	/** Both lineups as the page shows them. Empty boards until loaded. */
 	lineups: TrialsLineups
-	/** Every planned runner on the account, every race. */
+	/** Every planned runner (the account's, or this device's), every race. */
 	plans: readonly TrialsPlannedRunner[]
 	saveState: PvpTeamsSaveState
 	/** The server's sentence for each plan it refused, by key, until she saves. */
@@ -117,18 +142,31 @@ function namedPlans(races: TrialsRaces): string[] {
 	return Object.values(races).flatMap((slots) => slots.flatMap((slot) => (slot?.planned_runner != null ? [slot.planned_runner] : [])))
 }
 
-export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
+/** The device's lineups and plans as the page keeps them; two empty boards and no plans when it holds none. */
+function deviceState(): { lineups: TrialsLineups; plans: readonly TrialsPlannedRunner[] } {
+	const stored = readGuestTrialsLineups()
+	return { lineups: { current: stored?.current ?? emptyRaces(), goal: stored?.goal ?? emptyRaces() }, plans: stored?.plans ?? NO_PLANS }
+}
+
+export function useTrialsLineups(mode: TrialsSaveMode): TrialsLineupsState {
+	const guest = mode === "guest"
 	const client = useQueryClient()
-	const query = useTeamTrialsLineups(enabled)
+	// A guest asks the server for nothing: the route needs an account.
+	const query = useTeamTrialsLineups(!guest)
+
+	// A guest's lineups and plans, read once at mount. The page is inside the
+	// /app loading gate, so this initialiser never runs in the build-time render.
+	const [device, setDevice] = useState(() => (guest ? deviceState() : null))
 
 	// What the server last sent, as the page keeps it (five races, three places each).
-	const loaded = useMemo(
+	const fromServer = useMemo(
 		() => ({
 			lineups: { current: normaliseRaces(query.data?.current?.races), goal: normaliseRaces(query.data?.goal?.races) } as TrialsLineups,
 			plans: query.data?.planned_runners ?? NO_PLANS,
 		}),
 		[query.data]
 	)
+	const loaded = device ?? fromServer
 	// The page's own copy, from the first edit on. Until then the loaded one shows.
 	const [edited, setEdited] = useState<{ lineups: TrialsLineups; plans: readonly TrialsPlannedRunner[] } | null>(null)
 	const shown = edited ?? loaded
@@ -158,6 +196,34 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 	}, [shown])
 	// The tail of every write the page has sent or queued (the header: one chain, one order).
 	const chain = useRef<Promise<void>>(Promise.resolve())
+
+	// ACCOUNT, once per mount: hand over what a signed-out visit left on this
+	// device. The board waits for it (status below), so the player never sees
+	// an empty board fill in, and cannot edit a lineup the import is saving.
+	const [handedOver, setHandedOver] = useState(guest)
+	const handOverStarted = useRef(false)
+	useEffect(() => {
+		if (guest || !query.data || handOverStarted.current) return
+		handOverStarted.current = true
+		const account = query.data
+		void importGuestTrialsLineups(account, { saveLineup: saveTeamTrialsLineup, savePlan: saveTeamTrialsPlan })
+			.then(({ lineups: after, message }) => {
+				// Whatever the server took, said or not (a plan sent for a lineup it then refused is on the account).
+				if (after !== account) client.setQueryData<TrialsLineupsPayload>(teamTrialsKeys.lineups, after)
+				if (message) toast(message)
+			})
+			.finally(() => setHandedOver(true))
+	}, [guest, query.data, client])
+
+	// GUEST: another tab changed the device's lineups or plans. This tab shows
+	// them, since the next write from here would replace them anyway.
+	useEffect(() => {
+		if (!guest) return undefined
+		return subscribeToGuestTrialsLineups(() => {
+			setDevice(deviceState())
+			setEdited(null)
+		})
+	}, [guest])
 
 	/** Write into the cached GET, so coming back to the page shows what was saved. */
 	const cache = useCallback(
@@ -252,6 +318,9 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 
 	const { timerIsGoing, startTimer } = useAutoSave({ saveFn: saveDirty, delayMs: SAVE_DELAY_MS })
 
+	// Said once: a browser that refuses one write refuses them all.
+	const warnedDevice = useRef(false)
+
 	const commit = useCallback(
 		(change: TrialsChange) => {
 			const state = box.current
@@ -264,7 +333,21 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 				const settled = settlePlans(races, plans, newKey)
 				lineups[kind] = settled.races
 				plans = settled.plans
-				state.dirty.add(kind)
+				if (!guest) state.dirty.add(kind)
+			}
+			if (guest) {
+				// The device, at once, lineups and plans together (the header comment).
+				// Whatever the sign-in import marked as already offered stays marked.
+				state.lineups = lineups
+				state.plans = plans
+				setEdited({ lineups, plans })
+				const landed = writeGuestTrialsLineups({ ...lineups, plans, declined: readGuestTrialsLineups()?.declined ?? [] })
+				setRequestState(landed ? "saved" : "error")
+				if (!landed && !warnedDevice.current) {
+					warnedDevice.current = true
+					toast.error("This browser won't keep your lineup. Sign in to save it to your account.")
+				}
+				return
 			}
 			// What the plan list owes the server: a plan new or changed (a new object) is
 			// PUT, one gone is DELETEd. A plan removed then made again under its key is PUT.
@@ -289,22 +372,30 @@ export function useTrialsLineups(enabled: boolean): TrialsLineupsState {
 			setEdited({ lineups, plans })
 			startTimer()
 		},
-		[startTimer]
+		[guest, startTimer]
 	)
 
 	const setLineup = useCallback((kind: TrialsLineupKind, races: TrialsRaces) => commit({ [kind]: races }), [commit])
 
-	// Leaving the page with a save still waiting: send it on the way out, on
-	// the same chain, so its lineup still waits for its plans.
-	// useAutoSave drops its timer on unmount without running it.
+	// ACCOUNT: leaving the page with a save still waiting sends it on the way
+	// out, on the same chain, so its lineup still waits for its plans.
+	// useAutoSave drops its timer on unmount without running it. (A guest
+	// never has one waiting: every edit is written as it is made.)
 	useEffect(() => {
+		if (guest) return undefined
 		return () => {
 			void enqueue().catch(() => undefined)
 		}
-	}, [enqueue])
+	}, [guest, enqueue])
+
+	let status: TrialsLineupsState["status"] = "ready"
+	if (!guest) {
+		if (query.isError) status = "error"
+		else if (query.isPending || !handedOver) status = "loading"
+	}
 
 	return {
-		status: query.isPending && enabled ? "loading" : query.isError ? "error" : "ready",
+		status,
 		lineups: shown.lineups,
 		plans: shown.plans,
 		saveState: timerIsGoing ? "pending" : requestState,

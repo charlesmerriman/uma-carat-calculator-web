@@ -218,13 +218,10 @@ describe("who it runs for, and what everyone else pays", () => {
 		expect(idb.has(WATCH_KEY)).toBe(true)
 	})
 
-	it("doesn't run Team Trials for an account that lost early access, and keeps the folder", async () => {
+	it("runs Team Trials for an account without early access", async () => {
 		keep(fakeFolder([matchFile(LATER)]))
 		render(tree({ username: OWNER, early_access: false }))
-		await settle()
-		expect(state()).toBe("watching")
-		expect(load).not.toHaveBeenCalled()
-		expect(fetching).not.toHaveBeenCalled()
+		await waitFor(() => expect(posts).toHaveLength(1), { timeout: 5000 })
 	})
 
 	it("doesn't run a reader that is switched off", async () => {

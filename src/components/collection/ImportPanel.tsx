@@ -112,7 +112,7 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 	const [overwrite, setOverwrite] = useState<false | "yes" | "half">(false)
 	const client = useQueryClient()
 	const { account } = useAccount()
-	// A match file is read only for an account the Team Trials planner is open to.
+	// A match file is read only for an account the Team Trials planner is open to (every one, since it opened).
 	const teamTrialsOpen = useTeamTrialsOpen()
 
 	// The files are read, and the import packed, off the page (services/collectionWorker.ts).

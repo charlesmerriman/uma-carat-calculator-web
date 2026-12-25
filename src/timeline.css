@@ -58,8 +58,15 @@
                        ("The compact view"). tl-mini-side is one banner's box:
                        data-kind is "uma" or "card", data-recommended its gold,
                        and --tl-side-tint how strong its wash is
-     tl-month          the heading before each month's first card;
-                       tl-month-label is its words, tl-month-rule its line
+     data-toggle-room  on an OPENED row's full card only: a part that makes room
+                       for the arrow in the card's corner. Never themed
+     tl-month          the heading before each month's first card, and over
+                       the "Running now" block; tl-month-label is its words,
+                       tl-month-rule its line
+     tl-running        a compact row in the "Running now" block; data-place is
+                       "first", "middle" or "last". --tl-running-tint and
+                       --tl-running-edge are how strong its wash and its
+                       outline are
 
    RULES THIS FILE KEEPS
    - The rules below are UNLAYERED, as they were in App.css, so they outrank
@@ -305,6 +312,11 @@
 	--tl-mini-when-w: 11.75rem;
 	/* The arrow and its margin, on a window's second line too (it has none). */
 	--tl-mini-toggle-w: 2.625rem;
+	/* The arrow's own box, and how far under the card's top edge it sits: the
+	   middle of the shortest line, and the same on every row and on the full
+	   card a row opens into, so the control never moves under a thumb. */
+	--tl-mini-toggle-size: 2.25rem;
+	--tl-mini-toggle-top: calc((var(--tl-mini-art-h) - var(--tl-mini-toggle-size)) / 2);
 	/* The Stage button's place: as wide as "120 free" over it, so the second
 	   face is at one edge whatever a box says. */
 	--tl-mini-act-w: 4.375rem;
@@ -703,6 +715,7 @@
 	   Nothing here clips: her ears reach past her frame at this size too, and
 	   the box's own padding is the room they need. */
 	.tl-mini-anchor {
+		position: relative;
 		margin-block: 0.25rem;
 	}
 
@@ -745,14 +758,48 @@
 		border-top-left-radius: calc(var(--radius-xl) - 1px);
 	}
 
+	/* THE ARROW STAYS WHERE IT WAS TAPPED. On a row it is in the last track, at
+	   a fixed distance from the card's top edge: centred, it moved with the
+	   line's height, and the open card can't know that height. On the open card
+	   (CollapseRow) it is the wrapper's, at the same distance from the same two
+	   edges: the wrapper's gutter and the card's 1px border, then the track's
+	   own margin. What it would lie on there makes room ("Room for the arrow",
+	   after this layer). */
 	.tl-mini-toggle {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 2.25rem;
-		height: 2.25rem;
+		align-self: start;
+		width: var(--tl-mini-toggle-size);
+		height: var(--tl-mini-toggle-size);
+		margin-top: var(--tl-mini-toggle-top);
 		grid-row: 1;
 		grid-column: 3;
+	}
+
+	.tl-mini-toggle[aria-expanded="true"] {
+		position: absolute;
+		z-index: 1;
+		top: 1px;
+		right: calc(0.5rem + 1px + var(--tl-mini-toggle-w) - var(--tl-mini-toggle-size));
+	}
+
+	/* An open card is never shorter than the row it replaced, not even for a
+	   moment. Safari first lays a new card out with its container queries
+	   unanswered, 26px tall, and at the foot of the page that shortens the page
+	   and pulls the scroll up with it: the arrow then landed 79px lower. Each
+	   floor is under the shortest open card of its kind, so it never shows, and
+	   over all but the very longest rows. */
+	.tl-mini-anchor:has(> .tl-mini-toggle) {
+		min-height: 5.25rem;
+	}
+
+	.tl-mini-anchor:has([data-toggle-room="line-first"]) {
+		min-height: 10.5rem;
+	}
+
+	.tl-mini-anchor:has([data-toggle-room="head"]) {
+		min-height: 24rem;
 	}
 
 	.tl-mini-when {
@@ -1168,6 +1215,141 @@
 
 	.tl-mini-foot {
 		background-color: color-mix(in srgb, var(--color-gray-700) 50%, var(--card-fill));
+	}
+}
+
+/* ── Room for the arrow ───────────────────────────────────────────────────
+   On a full card opened from its compact row, the parts that reach the card's
+   top right corner give it up to the arrow (`.tl-mini-toggle`): nothing may lie
+   under it. A part says which it is with `data-toggle-room`
+   (rowCollapseContext.ts), an attribute the full view never has.
+
+   --tl-mini-toggle-w is the corner's width from the card's border inwards, so
+   a part inside the panel's padding gives up that much less.
+
+   Unlayered: the strip and the event rows set their padding with utilities. */
+[data-toggle-room] {
+	--tl-toggle-room: calc(var(--tl-mini-toggle-w) - 0.5rem);
+}
+
+/* Its height holds the arrow whole, and centred like its words. The gap is a
+   step tighter, or the corner costs a phone's strip a second line. */
+[data-toggle-room="strip"] {
+	column-gap: 0.5rem;
+	min-height: calc(2 * (1px + var(--tl-mini-toggle-top)) + var(--tl-mini-toggle-size));
+	padding-right: var(--tl-mini-toggle-w);
+}
+
+/* Stacked on a phone: only the title is up there, the pills are under it. */
+[data-toggle-room="head"] > :first-child,
+[data-toggle-room="line"],
+[data-toggle-room="line-first"] {
+	padding-right: var(--tl-toggle-room);
+}
+
+/* The first event's row. A Legend Race's picture has the whole line on a phone
+   and stops short of the corner, so that one stays centred. */
+[data-toggle-room="events"] > section:first-child:not(.tl-anchor),
+[data-toggle-room="events"] > .tl-anchor:first-child > ol > li:first-child:not(:has(.tl-legend-art)) {
+	padding-right: var(--tl-mini-toggle-w);
+}
+
+@media (min-width: 40rem) {
+	[data-toggle-room] {
+		--tl-toggle-room: calc(var(--tl-mini-toggle-w) - 0.75rem);
+	}
+
+	[data-toggle-room="strip"] {
+		column-gap: 0.75rem;
+	}
+
+	/* One line now, title left and pills right. */
+	[data-toggle-room="head"] {
+		padding-right: var(--tl-toggle-room);
+	}
+
+	[data-toggle-room="head"] > :first-child {
+		padding-right: 0;
+	}
+}
+
+@media (min-width: 48rem) {
+	[data-toggle-room="line-first"] {
+		padding-right: 0;
+	}
+
+	[data-toggle-room="line-second"] {
+		padding-right: var(--tl-toggle-room);
+	}
+
+	/* Each row ends in its pictures now: every row, so they keep one edge. */
+	[data-toggle-room="events"] > section:not(.tl-anchor),
+	[data-toggle-room="events"] > .tl-anchor > ol > li {
+		padding-right: var(--tl-mini-toggle-w);
+	}
+}
+
+/* Under a campaign strip the arrow is on the strip, never on the header. */
+[data-toggle-room="strip"] + .tl-card [data-toggle-room="head"],
+[data-toggle-room="strip"] + .tl-card [data-toggle-room="head"] > :first-child {
+	padding-right: 0;
+}
+
+/* ── The "Running now" block ──────────────────────────────────────────────
+   The compact rows that are all on at this moment (runningPlaces), as one
+   panel: a light wash and a thin edge down behind them, under one heading.
+
+   Each row is still a child of the list by itself, so each draws its own slice,
+   and the slices meet because a card's margins are inside its row. A slice is
+   a pseudo-element BEHIND the row and takes no room, so nothing in or after the
+   block moves for it. `isolation` keeps it behind this row's card and in front
+   of the page. */
+.tl-running {
+	position: relative;
+	isolation: isolate;
+}
+
+.tl-running::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0 0.125rem;
+	border: 0 solid var(--color-gray-600);
+	border-inline-width: 1px;
+	background-color: var(--color-gray-800);
+	pointer-events: none;
+}
+
+/* Its two ends. The ad script puts a container between two rows on a phone, so
+   the block also closes above one and opens again below it: the edges would
+   otherwise stop dead on either side of the ad. Anything in the list without a
+   data-row-key is not a row of ours. */
+.tl-running[data-place="first"]::before,
+:not([data-row-key]) + .tl-running::before {
+	top: -0.25rem;
+	border-top-width: 1px;
+	border-start-start-radius: calc(var(--radius-xl) + 0.375rem);
+	border-start-end-radius: calc(var(--radius-xl) + 0.375rem);
+}
+
+/* Half of the heading's own top margin, so the panel starts as far above the
+   heading as it reaches past the cards' sides. */
+.tl-running[data-place="first"]::before {
+	top: 0.5rem;
+}
+
+.tl-running[data-place="last"]::before,
+.tl-running:has(+ :not([data-row-key]))::before {
+	bottom: -0.25rem;
+	border-bottom-width: 1px;
+	border-end-start-radius: calc(var(--radius-xl) + 0.375rem);
+	border-end-end-radius: calc(var(--radius-xl) + 0.375rem);
+}
+
+@supports (background-color: color-mix(in srgb, red 12%, blue)) {
+	.tl-running::before {
+		border-color: color-mix(in srgb, var(--color-brand) var(--tl-running-edge, 35%), transparent);
+		background-color: color-mix(in srgb, var(--color-brand) var(--tl-running-tint, 9%), transparent);
 	}
 }
 

@@ -2559,10 +2559,29 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 ## Team Trials page (`components/team-trials/`, `/app/team-trials`)
 
 The PvP place's second page (plan: `notes/team-trials-plan.md` in the notes repo). Its header
-is the place's, shared with Events (`pvp/PvpTabs.tsx`; see "Screen bars", "PvP pins one band"),
-drawn only for a reader who can open Team Trials (`useTeamTrialsOpen`, early access for now).
+is the place's, shared with Events (`pvp/PvpTabs.tsx`; see "Screen bars", "PvP pins one band").
 Under it is the page's control band, `TrialsBar`: the lineup choice at the left, the class, the
-save state and the match folder watch in the middle, the page tabs' room at the right.
+save state and the Umadump button in the middle, the page tabs' room at the right. **Open to
+everyone, a guest included, and prerendered**; the one switch that puts the page, the PvP header
+and the Rankings tab back behind early access is `pvpTabs.TEAM_TRIALS_EARLY_ACCESS_ONLY`, and the
+API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the two move together.
+
+- **A guest's lineups are on their device** (`docs/state-and-guest-mode.md`, "Guest lineups").
+  `TeamTrialsPage` picks account or guest from the token and keys its loader by it, so one
+  mount saves one way; the planner below reads `useTrialsGuest()`. A guest plans with umas
+  only, and the page asks the server for no veterans, lineups, weeks or stored matches: the
+  picker's "My veterans", Train next and the Weekly log each show one line led by a sign-in
+  link (`TrialsSignIn.tsx`), and what comes from stored matches or a game file is not drawn
+  (the match button, averages and their window, the Umadump button, "Ran it before", "Make
+  active", "Same team, all stronger"). A guest's race page has the runners, the bench, "Put in
+  a slot", and each plan's deck, parents, typed sparks and note; the parent window is "Any
+  uma" alone, with no tabs. The share picture works.
+- **A guest opens on the Goal**, and then on whichever board they last chose
+  (`readGuestTrialsBoard`): with no veterans everything they place is a plan, and Current is
+  what an account fields. An account opens on Current, unless it is empty and the Goal is not
+  (a lineup planned signed out, handed over at sign-in).
+- **A Goal with nobody in Current stands alone**: one Team Rank, no "Changed" on the slots and
+  no "Start over from current", which would only empty it.
 
 - **The band pins from `md`** and is 3.25rem tall in every state, loading and failed included.
   `teamTrials.css` keys two scroll paddings off `data-trials-band` with that figure, so a race
@@ -2629,7 +2648,8 @@ save state and the match folder watch in the middle, the page tabs' room at the 
   plan. A veteran's note waits for a pause in the typing (and saves on blur and unmount): each save
   is its own PATCH. An API with no `note` field draws none. "Ran it before" (`pastRunners`) lists
   veterans with figures in the race who are not running it now; a pin (`services/trialsPinStore.ts`,
-  per device, by game id and outfit) puts one beside the runners.
+  per device, by game id and outfit) puts one beside the runners, and "Put in a slot" runs her
+  again (below).
 - **A planned runner is an uma the player means to train, kept per race**
   (`utils/teamTrialsPlans.ts`, `PlannedRunnerColumn.tsx`; at most `PLANS_PER_RACE`, 30). Both
   lineups share the one list: a slot points at a plan (`planned_runner`), the plan owns her style
@@ -2644,7 +2664,10 @@ save state and the match folder watch in the middle, the page tabs' room at the 
   lineup the board shows. It is the picker's "Plan ahead" pick from the plan's side; she stays a
   plan ("Make active" is what links the veteran she became). The toast's Undo is `takeBack`: the
   saved lineup exactly (a Goal that held nothing is empty again), without the plan copies a
-  cross-race trade made, and an edit made in between is kept.
+  cross-race trade made, and an edit made in between is kept. A row in "Ran it before" has the same
+  button and window (2026-12-24): her veteran goes in the place, on the strategy she ran there in
+  her newest stored match (`PastRunner.style`), or the picker's `bestStyle` when that match's file
+  didn't say. A runner no longer in the Collection has no button.
 - **The saver sends plans, then lineups, then plan deletes, on one chain**
   (`hooks/useTrialsLineups.ts`): the server refuses a lineup that names a plan it has not seen, and
   a delete of a plan a slot still holds. A plan it refuses shows its sentence in her column and
@@ -2853,8 +2876,9 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   and a thin average never ranks above a well-run one. Shares and averages only; the
   one count is the line a lineup list shows under the server's floor ("Opens at 30 saved lineups.
   12 to go."), for the whole tab first and then per race. **The tab shows only to whoever
-  may open the Team Trials planner** (`useVisibleSections` reads `useTeamTrialsOpen()`), so
-  it opens to everyone in the same change the planner does. The site's look, every uma a
+  may open the Team Trials planner** (`useVisibleSections` reads `useTeamTrialsOpen()`):
+  everyone, since the planner opened, a free reader's lists cut by the server like every
+  other tab's. The site's look, every uma a
   `FramedUma`: the game's look is the planner's alone. Its pinned window lists the most run.
 - **Pull plans** (`PullPlans.tsx`) is the admin's Popular banners tables for supporters, as
   one list of `PullPlanRow`s: the date block, the kind badge (`.banner-type-tile--*`), the
@@ -3125,7 +3149,17 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   - **Sort is a menu and a reverse button** (`SortControl`) that says which way the list runs
     ("Newest first"). Reversing flips the comparison only: whatever a sort can't place (JP only,
     undated, no effect, no cost, no aptitude) stays last both ways (`sortList`, `sortByValue`,
-    `sortByEffect`). Sorted by id, date or an aptitude, a tile says its value (`sortFact`).
+    `sortByEffect`).
+  - **A tile says what it is sorted and filtered by** (`utils/encyclopediaFacts.ts`, drawn by
+    `TileFacts`): the sort's value first ("ID 30265", a date, "Mile A", an effect), then its own
+    value for each picked filter, in the filter rows' order, never the same one twice. An uma's
+    picked aptitudes, growth ("Speed +20%") and release date; a card's picked effects at max limit
+    break (the effect it is sorted by keeps the sort's reading, "My limit break" included), its
+    date, and which gold kinds it gives once two or more are picked (one kind would be the same
+    line on every tile). Stars, type and rarity are on the tile already. Each has its own line;
+    only aptitude grades share one. A row lines up along its bottom, except when several picks are
+    matched by "any": the tiles then have different numbers of lines, and `.enc-grid--uneven` lines
+    them up from the name. The pickers still say the sort's value alone.
   - **A query of digits is an id** (`searchMatches`): the start of a card's or outfit's game id,
     or its character's 4-digit id (`character_id`; an outfit id starts with it).
 - **The jump bar sticks**, and where depends on what scrolls: under the navbar when the

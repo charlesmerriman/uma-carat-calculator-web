@@ -115,6 +115,40 @@ describe("timeline.css", () => {
 		}
 	})
 
+	it("draws the Running now block without taking room or clipping", () => {
+		// Its rows sit where they would without it: the wash and the edge are a
+		// shape behind each row, out of the flow.
+		const parts = matching(/\.tl-running\b/)
+		expect(parts.length).toBeGreaterThan(3)
+		for (const rule of parts) {
+			expect(rule.body, rule.selector).not.toMatch(/overflow(-[xy])?\s*:|clip-path\s*:|(^|[;\s])contain\s*:/)
+			expect(rule.body, rule.selector).not.toMatch(/(^|[;\s])(margin|padding)[a-z-]*\s*:/)
+			if (!rule.selector.includes("::before")) expect(rule.body, rule.selector).not.toMatch(/border/)
+		}
+		expect(matching(/^\.tl-running::before$/)[0].body).toMatch(/position\s*:\s*absolute/)
+	})
+
+	it("closes the Running now block on both sides of an ad", () => {
+		// The ad script puts a container between two rows on a phone, and the
+		// block's edges stopped dead above it and started again below.
+		const [above] = matching(/\.tl-running:has\(\+ :not\(\[data-row-key\]\)\)::before/)
+		const [below] = matching(/:not\(\[data-row-key\]\) \+ \.tl-running::before/)
+		expect(above.body).toMatch(/border-bottom-width/)
+		expect(below.body).toMatch(/border-top-width/)
+	})
+
+	it("keeps a compact row's arrow a fixed distance from the card's top, open or folded", () => {
+		// Centred in its line it moved with the line's height, which the open
+		// card can't know, so the way back was never where the reader tapped.
+		const [arrow] = matching(/^\.tl-mini-toggle$/)
+		expect(arrow.body).toMatch(/align-self\s*:\s*start/)
+		expect(arrow.body).toMatch(/margin-top\s*:\s*var\(--tl-mini-toggle-top\)/)
+		const [open] = matching(/^\.tl-mini-toggle\[aria-expanded="true"\]$/)
+		expect(open.body).toMatch(/position\s*:\s*absolute/)
+		// The shared margin stays: a second one here is how the two would part.
+		expect(open.body).not.toMatch(/margin/)
+	})
+
 	it("caps the art on its width, never its height", () => {
 		// max-height with a percentage width squashes the picture
 		// (measured: 1030x580 became 1030x368).

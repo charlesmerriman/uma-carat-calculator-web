@@ -826,14 +826,11 @@ describe("PvpGuidePage changelog", () => {
 describe("PvpGuidePage's header", () => {
 	const live = () => [...document.querySelectorAll<HTMLElement>('nav[aria-label="PvP"]:not([inert])')]
 
-	it("holds the place's two pages, only for a reader who can open Team Trials", () => {
-		respond(404)
-		const first = renderPage("/app/pvp?event=cm-10")
-		expect(screen.queryByRole("navigation", { name: "PvP" })).not.toBeInTheDocument()
-		expect(document.querySelector("[data-screen-tabs-slot]")).toBeNull()
-		first.unmount()
-
-		session.account = { early_access: true }
+	it.each([
+		["a guest", null],
+		["an account without early access", { early_access: false }],
+	])("holds the place's two pages, for %s", (_who, account) => {
+		session.account = account
 		try {
 			respond(404)
 			renderPage("/app/pvp?event=cm-10")

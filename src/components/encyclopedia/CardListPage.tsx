@@ -10,8 +10,9 @@
  *
  * A tile is the card in the site's own frame (FramedCard), which already
  * carries its type icon, so under it go only the name, the title and the
- * rarity, then what the list is sorted by (an effect, the id, the date). The
- * type's word is still there for a screen reader.
+ * rarity, then what the list is sorted by (an effect, the id, the date) and the
+ * card's value for each picked filter (utils/encyclopediaFacts.ts). The type's
+ * word is still there for a screen reader.
  */
 
 import { useMemo } from "react"
@@ -24,19 +25,21 @@ import { cardHref } from "../../utils/encyclopediaRoutes"
 import { TYPE_FILTERS } from "../../utils/skillSearch"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import { GroupedGrid } from "./groups"
+import { TileFacts } from "./TileFacts"
 import { cardIdKey, effectKey, groupsFor, letterKey, mergeSmallGroups, releaseKey, releaseYear } from "../../utils/encyclopediaGroups"
 import { Count, SearchBox, Toolbar } from "./listFilters"
-import { Chips, EffectFact, EffectFilter, EffectSortSelect, PickChips, SortControl } from "../filters/filterParts"
+import { Chips, EffectFilter, EffectSortSelect, PickChips, SortControl } from "../filters/filterParts"
 import { useCardEffects } from "../../services/encyclopediaQueries"
 import { useEntryDates } from "../../hooks/useEntryDates"
 import { EmptyNote, GridSkeleton, JpTag, OwnedMark, RarityTag, TileLink, TranslationCredit } from "./pieces"
 import {
 	CARD_SORT_OPTIONS, EFFECT_AT_OPTIONS, PAGE_CONTAINER, RARITY_OPTIONS, REVERSED_VALUES, TYPE_OPTIONS,
-	countLine, effectReading, effectValue, filterCards, listWhere, ownedMatches, sortByEffect, sortFact,
+	countLine, effectReading, effectValue, filterCards, listWhere, ownedMatches, sortByEffect,
 	sortList, values,
 	type CardSortOrder, type EffectAt,
 } from "../../utils/encyclopedia"
 import { RARITY_PICKS, TYPE_PICKS, cardDetailsPass, effectChoices, goldOptions, yearOptions } from "../../utils/encyclopediaFilters"
+import { cardFacts } from "../../utils/encyclopediaFacts"
 import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
 const GOLD_VALUES = values(TYPE_FILTERS)
@@ -149,14 +152,14 @@ const CardListBody = () => {
 	// An effect filter with nothing to read yet would show every card, then drop most of them.
 	const waiting = catalogue.status === "loading" || (filteringByEffect && effects.isPending)
 
+	// Matched by "any", each has some of the picked effects, so the tiles have different numbers of lines.
+	const uneven = picked.effectMatch === "any" && picked.effects.length > 1
+
 	const tile = (card: (typeof shown)[number]) => {
 		const limitBreak = showOwned ? owned.cards.get(card.id) : undefined
-		// While sorting by an effect, the tile says what the card gives for it (owner, 2026-11-13).
-		const row = effectData?.cards[String(card.id)]
-		const at = limitBreakOf(card)
-		const reading = effectType && row && at !== null ? effectReading(row, effectType.type, at) : null
-		// Sorted by id or date, the tile says its id or date (board, 2026-11-17).
-		const fact = sortFact(sort, card, dates)
+		const facts = cardFacts(card, picked, {
+			sort, dates, golds: goldPicks, effects: allEffects, sortedEffect: effectType, limitBreak: limitBreakOf(card),
+		})
 		return (
 			<li key={card.id}>
 				<TileLink resource="supportcard" recordId={card.id} to={cardHref(card.game_id as number)} className="enc-tile">
@@ -169,12 +172,7 @@ const CardListBody = () => {
 						<span className="sr-only">{CARD_TYPE_LABELS[card.card_type ?? ""]}</span>
 						{!card.on_global && <JpTag />}
 					</span>
-					{reading && effectType && (
-						<span className="enc-tile__effect">
-							<EffectFact type={effectType} reading={reading} />
-						</span>
-					)}
-					{fact && <span className="enc-tile__effect">{fact}</span>}
+					<TileFacts facts={facts} />
 				</TileLink>
 			</li>
 		)
@@ -227,7 +225,7 @@ const CardListBody = () => {
 			) : shown.length === 0 ? (
 				<EmptyNote>No card matches that.</EmptyNote>
 			) : (
-				<GroupedGrid scope="cards" items={shown} groups={groups} tile={tile} noun={["card", "cards"]} className="enc-grid enc-grid--cards" />
+				<GroupedGrid scope="cards" items={shown} groups={groups} tile={tile} noun={["card", "cards"]} className={`enc-grid enc-grid--cards${uneven ? " enc-grid--uneven" : ""}`} />
 			)}
 			{/* A JP-only card's title is UmaTL's until Global (or an editor) names it. */}
 			{shown.some((card) => !card.on_global && card.title) && <TranslationCredit what="Some JP only titles are" />}

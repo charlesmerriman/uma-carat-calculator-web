@@ -364,6 +364,29 @@ describe('opening a row', () => {
     expect(within(row('Mejiro Dober')).getByRole('button', { name: /^Show more: / })).toHaveFocus()
   })
 
+  it('keeps the arrow on the card itself, above its strip, with room made for it', () => {
+    events = [
+      banner(1, {
+        umas: ['Rice Shower'],
+        anniversary_event: { id: 4, name: '3rd Anniversary', event_type: 'anniversary', part_number: 2, accent_label: '' },
+      } as unknown as Partial<BannerTimelineForViewing>),
+    ]
+    renderTimeline()
+    expand('Rice Shower')
+    // The wrapper's own child: placed against the panel, a campaign strip would push it down.
+    const showLess = screen.getByRole('button', { name: 'Show less' })
+    expect(showLess).toHaveAttribute('aria-expanded', 'true')
+    expect(showLess.parentElement).toHaveClass('tl-anchor', 'tl-mini-anchor')
+    const rooms = [...document.querySelectorAll<HTMLElement>('[data-toggle-room]')]
+    expect(rooms.map((part) => part.dataset.toggleRoom)).toEqual(['strip', 'head'])
+    expect(rooms[0]).toContainElement(screen.getByRole('link', { name: 'Plan purchases' }))
+  })
+
+  it('leaves no trace of the arrow in the full view', () => {
+    renderTimeline('/app/timeline', false)
+    expect(document.querySelectorAll('[data-toggle-room], .tl-mini-toggle, .tl-mini-anchor')).toHaveLength(0)
+  })
+
   it('opens the row a link names, and nothing else', () => {
     renderTimeline('/app/timeline?focus=banner-2')
     expect(rows()).toHaveLength(1)
@@ -457,5 +480,111 @@ describe('the other rows', () => {
     expect(rows()).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
     expect(rows()).toHaveLength(3)
+  })
+})
+
+describe('"Running now"', () => {
+  const day = 24 * 60 * 60 * 1000
+  const at = (days: number) => new Date(Date.now() + days * day).toISOString()
+  const window = (id: number, uma: string, start: number, end: number) =>
+    banner(id, { umas: [uma], cards: [`Card ${id}`], start_date: at(start), end_date: at(end) })
+
+  const listed = () => [...document.querySelectorAll<HTMLElement>('[data-row-key]')]
+  /** Each row as the list draws it: its heading, if any, and its place in the block. */
+  const outline = () =>
+    listed().map((element) => [element.querySelector('.tl-month')?.textContent ?? null, element.dataset.place ?? null])
+  const monthOf = (days: number) =>
+    new Date(at(days)).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+
+  beforeEach(() => {
+    // Started in different months, so a month heading would cut the block.
+    events = [
+      window(1, 'Rice Shower', -45, 1),
+      window(2, 'Mejiro Dober', -10, 5),
+      race(3, { start_date: at(-2), end_date: at(2) }),
+      window(4, 'Gold City', 0.01, 12),
+      window(5, 'Air Shakur', 400, 410),
+    ]
+  })
+
+  it('puts one heading over the rows that are on, and opens the month again after them', () => {
+    renderTimeline()
+    // Gold City opens in a few minutes: not running yet, so it is outside.
+    expect(outline()).toEqual([
+      ['Running now', 'first'],
+      [null, 'middle'],
+      [null, 'last'],
+      [monthOf(0.01), null],
+      [monthOf(400), null],
+    ])
+    // Still one child per row, and each keeps its pill.
+    const [first] = listed()
+    expect(new Set(listed().map((element) => element.parentElement))).toEqual(new Set([first.parentElement]))
+    expect(first.querySelector('.tl-countdown')).toHaveTextContent(/^Ends /)
+  })
+
+  it('is on the compact view alone', () => {
+    renderTimeline('/app/timeline', false)
+    expect(screen.queryByText('Running now')).toBeNull()
+    expect(document.querySelector('.tl-running, [data-row-key][data-place]')).toBeNull()
+    expect(listed()[0].querySelector('.tl-month')).toHaveTextContent(monthOf(-45))
+  })
+
+  it('keeps an opened row in the block', () => {
+    renderTimeline()
+    expand('Mejiro Dober')
+    expect(screen.getByRole('button', { name: 'Show less' })).toBeInTheDocument()
+    expect(outline().slice(0, 3)).toEqual([['Running now', 'first'], [null, 'middle'], [null, 'last']])
+  })
+
+  it('keeps the heading right above the card a link lands on, for its scroll margin', () => {
+    renderTimeline('/app/timeline?focus=banner-1')
+    const heading = screen.getByRole('heading', { name: 'Running now' })
+    expect(heading.nextElementSibling).toHaveClass('tl-anchor')
+    expect(heading.nextElementSibling).toHaveTextContent('Rice Shower')
+  })
+
+  it('says nothing for one running row, or none', () => {
+    events = [window(1, 'Rice Shower', -45, 1), window(5, 'Air Shakur', 400, 410)]
+    const { unmount } = renderTimeline()
+    expect(outline()).toEqual([[monthOf(-45), null], [monthOf(400), null]])
+    unmount()
+
+    events = [window(5, 'Air Shakur', 400, 410), window(6, 'Gold City', 401, 411)]
+    renderTimeline()
+    expect(screen.queryByText('Running now')).toBeNull()
+  })
+
+  it('groups what a search leaves', () => {
+    renderTimeline()
+    const search = screen.getByPlaceholderText('Search characters or events...')
+    fireEvent.change(search, { target: { value: 'mejiro dober' } })
+    expect(outline()).toEqual([[monthOf(-10), null]])
+    fireEvent.change(search, { target: { value: 'card' } })
+    expect(outline().slice(0, 3)).toEqual([['Running now', 'first'], [null, 'last'], [monthOf(0.01), null]])
+  })
+
+  it('starts a page that opens inside the block with the heading', () => {
+    events = Array.from({ length: 33 }, (_, i) => window(i + 1, `Uma ${i + 1}`, -40 + i, 20))
+    renderTimeline()
+    fireEvent.click(screen.getByRole('button', { name: 'Use pages' }))
+    expect(outline()[0]).toEqual(['Running now', 'first'])
+    expect(outline()[29]).toEqual([null, 'last'])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0])
+    expect(outline()).toEqual([['Running now', 'first'], [null, 'middle'], [null, 'last']])
+  })
+
+  it('leaves the past list by month, a campaign that is still open included', () => {
+    events = [window(1, 'Rice Shower', -45, -30), window(2, 'Mejiro Dober', -10, 5), window(3, 'Gold City', -9, 5)]
+    campaigns = [4, 5].map((id) => ({
+      id, name: `Campaign ${id}`, event_type: 'new_year', image: null, is_predicted: false,
+      start_date: at(-5 + id / 10), main_start_date: null, end_date: at(5),
+    }) as unknown as AnniversaryEvent)
+    renderTimeline()
+    expect(outline()).toEqual([['Running now', 'first'], [null, 'last']])
+    fireEvent.click(screen.getByRole('button', { name: 'Show past events' }))
+    expect(listed()).toHaveLength(3)
+    expect(screen.queryByText('Running now')).toBeNull()
+    expect(document.querySelector('.tl-running')).toBeNull()
   })
 })

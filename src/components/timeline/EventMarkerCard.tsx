@@ -3,8 +3,8 @@ import { Sparkles } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { DateTimeRange } from "./DateTimeRange"
 import { CopyTimelineLink } from "./CopyTimelineLink"
-import { CollapseRow } from "./CollapseRow"
 import { TimelineCard } from "./TimelineCard"
+import { useToggleRoom, type ToggleRoom } from "./rowCollapseContext"
 import type { TimelineFocusProps, TimelineMarker } from "./timelineShared"
 
 /**
@@ -84,20 +84,21 @@ const tintClass = (tinted: boolean): string => (tinted ? "border-brand/40" : "")
 const EventMarkerBody = ({
 	marker,
 	artAlign,
-	collapse = false,
+	toggleRoom,
 }: {
 	marker: TimelineMarker
 	artAlign: "center" | "row"
-	/** This half carries the way back to the compact row (one per card). */
-	collapse?: boolean
+	/** Where this first line sits against the arrow of a card opened from its compact row. */
+	toggleRoom: Extract<ToggleRoom, `line${string}`>
 }) => {
+	const roomProps = useToggleRoom(toggleRoom)
 	// A scenario announces a change in how the game is played, so it gets the
 	// louder heading; a campaign is a recurring sale and sits quieter.
 	const isScenario = marker.kind === "scenario"
 
 	return (
 		<>
-			<div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+			<div {...roomProps} className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
 				<MarkerChip kind={marker.kind} />
 				<h3
 					className={`tl-title min-w-0 font-bold text-gray-100 ${
@@ -110,7 +111,6 @@ const EventMarkerBody = ({
 				{/* kind + sourceId is exactly a TimelineFocus. In a pair each half
 				    links to itself, and both land on the shared panel. */}
 				<CopyTimelineLink focus={{ kind: marker.kind, id: marker.sourceId }} name={marker.name} />
-				{collapse && <CollapseRow className="ml-auto" />}
 			</div>
 
 			{/* The bottom margin belongs to the art below, so it goes when the art does. */}
@@ -156,7 +156,7 @@ export const EventMarkerCard = ({
 	const adminTarget = useAdminTarget(marker.kind === "scenario" ? "scenario" : "anniversaryevent", marker.sourceId)
 	return (
 		<TimelineCard focusRef={focusRef} isFocused={isFocused} panelClassName={tintClass(marker.kind === "scenario")} adminTarget={adminTarget}>
-			<EventMarkerBody marker={marker} artAlign="center" collapse />
+			<EventMarkerBody marker={marker} artAlign="center" toggleRoom="line" />
 		</TimelineCard>
 	)
 }
@@ -196,7 +196,7 @@ export const EventMarkerPairCard = ({
 		 */}
 		<div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-6">
 			<div className="min-w-0">
-				<EventMarkerBody marker={anniversary} artAlign="row" />
+				<EventMarkerBody marker={anniversary} artAlign="row" toggleRoom="line-first" />
 			</div>
 			{/*
 			 * The divider. Stacked, it is a short centred horizontal rule between
@@ -209,7 +209,7 @@ export const EventMarkerPairCard = ({
 				className="mx-auto h-px w-2/3 bg-gray-600 md:mx-0 md:my-4 md:h-auto md:w-px md:self-stretch"
 			/>
 			<div className="min-w-0">
-				<EventMarkerBody marker={scenario} artAlign="center" collapse />
+				<EventMarkerBody marker={scenario} artAlign="center" toggleRoom="line-second" />
 			</div>
 		</div>
 	</TimelineCard>

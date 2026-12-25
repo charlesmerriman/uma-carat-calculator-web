@@ -50,13 +50,28 @@ export function goldOptions(cards: readonly Pick<CatalogueSupportCard, "gold_typ
 		.map(({ value, label }) => ({ value, label }))
 }
 
+/** The deeper filters' picks, for the matching here and the tile's facts (utils/encyclopediaFacts.ts). */
+export interface CardPicks {
+	effects: readonly string[]
+	effectMatch: Match
+	golds: readonly string[]
+	years: readonly string[]
+}
+export interface UmaPicks {
+	/** Each picked aptitude with its own lowest grade. */
+	aptitudes: readonly { key: AptitudeKey; min: string }[]
+	growth: readonly GrowthStat[]
+	growthMatch: Match
+	years: readonly string[]
+}
+
 /**
  * Does a card pass the deeper filters? The picks are the ones the list offers
  * (`knownPicks`). Until the effects land (`effects` null) theirs filters nothing.
  */
 export function cardDetailsPass(
 	card: Pick<CatalogueSupportCard, "id" | "gold_types">,
-	picks: { effects: readonly string[]; effectMatch: Match; golds: readonly string[]; years: readonly string[] },
+	picks: CardPicks,
 	dates: Map<number, ReleaseDates>,
 	effects: CardEffectsData | null,
 ): boolean {
@@ -68,7 +83,7 @@ export function cardDetailsPass(
 /** The same for an uma: every picked aptitude at its own lowest grade, her growth and her year. */
 export function umaDetailsPass(
 	uma: Pick<CatalogueUma, "id" | "apt" | "growth">,
-	picks: { aptitudes: readonly { key: AptitudeKey; min: string }[]; growth: readonly GrowthStat[]; growthMatch: Match; years: readonly string[] },
+	picks: UmaPicks,
 	dates: Map<number, ReleaseDates>,
 ): boolean {
 	return picks.aptitudes.every((pick) => aptitudeMatches(uma.apt, pick.key, pick.min))

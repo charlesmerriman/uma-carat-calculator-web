@@ -99,8 +99,6 @@ player owns and how their races went.
 
 ### Run your Team Trials
 
-The newest part of the site, in early access for supporters.
-
 - **The board** lays out all fifteen runners the way the game does, with the Team Rank and the
   distance to the next one.
 - **Match averages**, read from the same tool's match files, give each runner an average score,

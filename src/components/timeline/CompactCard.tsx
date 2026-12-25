@@ -34,7 +34,7 @@ import {
  * kinds, so a glance down the list tells umas from support cards.
  * Everything it leaves out is behind its arrow, which swaps the row for the
  * full card in place (Timeline.tsx holds which rows are open; the way back is
- * CollapseRow, in the card's header). So a row never needs a "more" of its own
+ * CollapseRow, the same arrow at the same place on screen). So a row never needs a "more" of its own
  * for any one thing it hides.
  *
  * PILLS ARE FOR WHAT STANDS OUT. Nearly every upcoming row is estimated and

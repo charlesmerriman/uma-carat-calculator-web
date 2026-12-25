@@ -299,9 +299,8 @@ export const ApplicationViews = () => (
 					</Suspense>
 				}
 			/>
-			{/* The PvP place's second page (notes/team-trials-plan.md). Early
-			    access for now, and noindex: not prerendered or in the sitemap
-			    until it opens to everyone. Static, so it outranks ":publicId". */}
+			{/* The PvP place's second page (notes/team-trials-plan.md), open to
+			    everyone and prerendered. Static, so it outranks ":publicId". */}
 			<Route
 				path="team-trials"
 				element={

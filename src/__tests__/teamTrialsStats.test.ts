@@ -245,6 +245,16 @@ describe("pastRunners", () => {
 		expect(gone).toMatchObject({ veteran: null, uma: 43 })
 	})
 
+	it("carries the strategy of her newest match in this race, or none when its file didn't say", () => {
+		const runs = [
+			match("2026-12-12T10:00:00Z", [runner("mile", 1, 1, 50000, { style: "end" })]),
+			match("2026-12-11T10:00:00Z", [runner("long", 1, 1, 50000, { style: "late" }), runner("long", 2, 2, 40000, { style: "" })]),
+			match("2026-12-10T10:00:00Z", [runner("long", 1, 1, 50000, { style: "front" }), runner("long", 2, 2, 40000, { style: "front" })]),
+		]
+		const past = pastRunners(runnerStats(runs), runs, "long", new Set(), byKey)
+		expect(past.map((each) => [each.stats.importKey, each.style])).toEqual([[1, "late"], [2, null]])
+	})
+
 	it("lists the uma of the account before beside a runner of the same number, and not as her", () => {
 		const both = [match("2026-12-22T10:00:00Z", [runner("long", 1, 1, 61000)]), match("2026-12-01T10:00:00Z", [runner("long", 1, 1, 20000, { card: 100999, uma: 77 })])]
 		const past = pastRunners(runnerStats(both), both, "long", new Set([keyOf(1)]), byKey)

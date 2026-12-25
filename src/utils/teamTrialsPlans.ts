@@ -198,10 +198,10 @@ export function settlePlans(
 	return { races: outRaces, plans: outPlans }
 }
 
-// ── A bench plan put in a slot, and its Undo ─────────────────────────────────
+// ── A runner put in a slot, and its Undo ─────────────────────────────────────
 
 /** What one `putInSlot` did, for its Undo (`takeBack`). */
-export interface PlanMove {
+export interface SlotMove {
 	/** The lineup as SAVED before the press: an empty Goal stays empty here, though the page read it as the Current lineup. */
 	saved: TrialsRaces
 	/** The lineup the page showed before the press, and the one it made. */
@@ -212,12 +212,13 @@ export interface PlanMove {
 }
 
 /**
- * Put a bench plan in `place`: the slot the picker's "Plan ahead" tab makes
- * (planSlot), placed the way every runner is (placeRunner). Whoever stood there
- * leaves the lineup: a veteran is still in the Collection, and a plan is on
- * the bench because no slot holds her now. The exception is placeRunner's
- * usual one: if the plan's character already ran elsewhere, whoever stood in
- * `place` takes that place.
+ * Put `slot` in `place`, the way every runner is placed (placeRunner): a bench
+ * plan's slot (planSlot), or a veteran's from "Ran it before" (newSlot), the
+ * same ones the picker's two tabs make. Whoever stood there leaves the
+ * lineup: a veteran is still in the Collection, and a plan is on the bench
+ * because no slot holds her now. The exception is placeRunner's usual one: if
+ * her character already ran elsewhere, whoever stood in `place` takes that
+ * place.
  *
  * A trade like that can carry another plan into another race, which copies her
  * there (settlePlans). It is settled here, not left to the saver, so the Undo
@@ -226,11 +227,11 @@ export interface PlanMove {
 export function putInSlot(
 	{ saved, races, plans }: { saved: TrialsRaces; races: TrialsRaces; plans: readonly TrialsPlannedRunner[] },
 	place: TrialsPlace,
-	plan: TrialsPlannedRunner,
+	slot: TrialsSlot,
 	book: TrialsBook,
 	newKey: () => string
-): { races: TrialsRaces; plans: readonly TrialsPlannedRunner[]; move: PlanMove } {
-	const next = settlePlans(placeRunner(races, place, planSlot(plan), book), plans, newKey)
+): { races: TrialsRaces; plans: readonly TrialsPlannedRunner[]; move: SlotMove } {
+	const next = settlePlans(placeRunner(races, place, slot, book), plans, newKey)
 	const had = new Set(plans.map((each) => each.key))
 	const copies = next.plans.flatMap((each) => (had.has(each.key) ? [] : [each.key]))
 	return { races: next.races, plans: next.plans, move: { saved, before: races, after: next.races, copies } }
@@ -251,7 +252,7 @@ export function putInSlot(
  * The copies the press made go with it, unless a slot of either lineup runs one.
  */
 export function takeBack(
-	move: PlanMove,
+	move: SlotMove,
 	{ races, other, plans }: { races: TrialsRaces; other: TrialsRaces; plans: readonly TrialsPlannedRunner[] },
 	book: TrialsBook
 ): { races: TrialsRaces; plans: readonly TrialsPlannedRunner[] } {

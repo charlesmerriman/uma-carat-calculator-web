@@ -39,15 +39,24 @@ export function isPvpScreen(pathname: string): boolean {
 }
 
 /**
+ * The planner's one gate on the web. `false` since it opened to everyone
+ * (notes/team-trials-plan.md, PR 6): guests and free accounts get the page,
+ * the PvP header, its Rankings tab and what reads a match file (the umadump
+ * watch, the Collection's import). `true` puts them all back behind early
+ * access in one line; the API has the same switch for its own routes
+ * (views/team_trials.py EARLY_ACCESS_ONLY), and the two move together.
+ */
+export const TEAM_TRIALS_EARLY_ACCESS_ONLY: boolean = false
+
+/**
  * Whether this reader may open the Team Trials planner, and so whether there
- * is a header at all: with one page there is nothing to switch, and nobody is
- * offered a page that would turn them away. While Team Trials is in early
- * access that is `account.early_access` (supporters, staff, and accounts
- * granted it); opening it to everyone removes the check here.
+ * is a PvP header at all: with one page there is nothing to switch, and nobody
+ * is offered a page that would turn them away. A caller that also needs an
+ * ACCOUNT (the match folder watch) checks for one itself: a guest is open too.
  */
 export function useTeamTrialsOpen(): boolean {
 	const { account } = useAccount()
-	return Boolean(account?.early_access)
+	return !TEAM_TRIALS_EARLY_ACCESS_ONLY || Boolean(account?.early_access)
 }
 
 /* ---- The tabs' spot in the band -------------------------------------------
