@@ -4071,6 +4071,18 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   filled in the brand colour while on). The view needs the mode; turning the mode off turns
   the view off; losing the token (sign-out, a 401, another tab) clears both
   (`AuthProvider`).
+- **The authenticator code** (`services/adminUnlock.ts`, `AdminCodeDialog.tsx`,
+  `notes/admin-mode-code-plan.md`), once every 14 days in a browser, where the API asks for it
+  (`account.site_admin.code`; absent or `"off"`, none of this runs and no header is sent).
+  Switching Admin mode on asks first and stays off until a code is right. Every
+  `/site-admin/` call goes through `siteAdminFetch`, uploads included, which sends the string the
+  server gave as `X-Admin-Unlock`. A call refused with `code_required` waits for the one dialog
+  and is sent again as it was, so a save finishes by itself and a form keeps its edits on Cancel.
+  A new call picks its `ask`: a write always opens the dialog, a read only in Admin view or
+  on the panel and not again after a Cancel (then "Enter code" shows on the bar or the panel), and
+  what runs while someone types (`"never"`) not at all. After a right code only the refused reads
+  are read again (`AdminMount`); never `refresh()` the account for it, which unmounts the panel. The
+  string is forgotten when the mode goes off or the sign-in changes.
 - **Where it mounts**: `components/admin/AdminMount.tsx` at the app root (`App.tsx`),
   beside the routes, because the info pages and the Encyclopedia's detail pages are outside
   `/app`'s gate and editable too. It draws nothing unless the account is a site admin AND

@@ -17,17 +17,15 @@
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { anyUnsavedForm, dropLastWrite, lastWrite, noteWrite } from "./adminUndo"
-import { authHeaders } from "./authToken"
 import { refreshCatalogueIfMounted } from "./catalogueRefresh"
 import type { LabDryRun, LabWrite } from "./labChanges"
 import type { LabScriptKind, LabScriptList, LabScriptRow } from "./labScripts"
-import { SiteAdminError, siteAdminFetch, type SiteAdminSchema } from "./siteAdminFetchCalls"
+import { siteAdminFetch, type SiteAdminSchema } from "./siteAdminFetchCalls"
 import type {
 	AdminEdit, AdminList, AdminRecord, AttentionAnswer, BotMoment, ChangePage, DeletePreview, DismissedRow, ImpactAnswer, SaveBody,
 	SearchGroup,
 } from "../types/siteAdmin"
 
-const API_URL = import.meta.env.VITE_API_URL
 const ROOT = "site-admin"
 
 export const siteAdminKeys = {
@@ -146,7 +144,8 @@ export async function runBatch(queryClient: QueryClient, writes: BatchWrite[]): 
  * nothing, so nothing is noted for Ctrl+Z and nothing is read again.
  */
 export function checkLab(writes: readonly LabWrite[], asOf: number | undefined, signal?: AbortSignal): Promise<LabDryRun> {
-	return siteAdminFetch<LabDryRun>("lab/dry-run", { method: "POST", body: { writes, as_of: asOf }, signal })
+	// It runs when Review opens, unasked: like a read, it asks for the code once.
+	return siteAdminFetch<LabDryRun>("lab/dry-run", { method: "POST", body: { writes, as_of: asOf }, signal, ask: "once" })
 }
 
 /**
@@ -192,7 +191,7 @@ export async function removeLabScript(queryClient: QueryClient, id: number): Pro
 }
 
 export async function fetchDeletePreview(resource: string, id: number): Promise<DeletePreview> {
-	return siteAdminFetch<DeletePreview>(`${resource}/${id}/delete`)
+	return siteAdminFetch<DeletePreview>(`${resource}/${id}/delete`, { ask: "always" })
 }
 
 export async function deleteRecord(queryClient: QueryClient, resource: string, id: number, confirm: number): Promise<void> {
@@ -321,6 +320,8 @@ export function useImpact(resource: string, id: number | null, body: SaveBody | 
 				method: "POST",
 				body: { fields: body?.fields ?? {}, inlines: body?.inlines ?? {} },
 				signal,
+				// Runs while someone types: never a dialog over the field.
+				ask: "never",
 			}),
 		enabled: id !== null && body !== null,
 		staleTime: 60 * 1000,
@@ -396,12 +397,9 @@ export function useImageFolder(prefix: string | undefined, enabled: boolean) {
 }
 
 /** Upload a picture into its folder; answers its key, to pick, and its address. */
-export async function uploadImage(prefix: string, file: File): Promise<{ key: string; url: string }> {
+export function uploadImage(prefix: string, file: File): Promise<{ key: string; url: string }> {
 	const form = new FormData()
 	form.append("prefix", prefix)
 	form.append("file", file)
-	const response = await fetch(`${API_URL}/site-admin/images`, { method: "POST", headers: authHeaders(), body: form })
-	const body = (await response.json().catch(() => ({}))) as Record<string, unknown>
-	if (!response.ok) throw new SiteAdminError(response.status, body)
-	return body as { key: string; url: string }
+	return siteAdminFetch<{ key: string; url: string }>("images", { method: "POST", body: form })
 }
