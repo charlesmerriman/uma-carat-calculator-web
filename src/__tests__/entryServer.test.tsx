@@ -46,6 +46,7 @@ const EXPECTED: Record<(typeof PRERENDER_ROUTES)[number], { title: string; phras
 	"/app/umas": { title: `Encyclopedia: Umas | ${SITE_NAME}`, phrase: "Loading your plan" },
 	"/app/cards": { title: `Encyclopedia: Support Cards | ${SITE_NAME}`, phrase: "Loading your plan" },
 	"/app/skills": { title: `Encyclopedia: Skills | ${SITE_NAME}`, phrase: "Loading your plan" },
+	"/app/compare": { title: `Encyclopedia: Compare Support Cards | ${SITE_NAME}`, phrase: "Loading your plan" },
 }
 
 describe("entry-server render()", () => {

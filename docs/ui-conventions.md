@@ -3004,8 +3004,8 @@ workspace's notes repo). **Open to everyone since 2026-11-18** (supporters and s
 first, from 2026-11-12; `notes/encyclopedia-open-plan.md`).
 
 - **Routes**: `/app/umas`, `/app/umas/:gameId`, `/app/cards`, `/app/cards/:gameId`,
-  `/app/skills`, `/app/skills/:gameId` (`SkillPage`; an old `?skill=` link redirects there). A
-  page is keyed by the GAME's id;
+  `/app/skills`, `/app/skills/:gameId` (`SkillPage`; an old `?skill=` link redirects there), and
+  `/app/compare` ("Compare" below). A page is keyed by the GAME's id;
   `utils/encyclopediaRoutes.ts` is the only builder of these links (`umaHref`, `cardHref`), and
   `parseGameId` reads only the leading digits so a readable suffix can come later.
 - **No gate**: every list and page is wrapped in `EncyclopediaFrame`, which only adds the
@@ -3379,6 +3379,28 @@ opened on hover for one release (v2.17).
   nothing opens two cards. **A guide uma tile (`UmaTile`) has no hover** when her card exists
   (`hover={false}`; the team, 2026-11-19): the card already holds the note and the unique's
   verdict, and opening it lights the course map. Keyboard focus still opens the small popup.
+
+### Compare (`/app/compare`, `components/compare/`)
+
+Up to five support cards side by side, the Encyclopedia's fourth tab (`notes/card-compare-plan.md`).
+Open to everyone and prerendered as the app shell, like the lists. It wears the screen's header
+(`isEncyclopediaScreen`) and isn't a list (`isEncyclopediaList`): no Where or Collection strip.
+
+- **The numbers are `effectReading`'s** (`utils/encyclopedia.ts`), the reader behind the card list's
+  "By effect" sort, from the same `GET /encyclopedia/card-effects`. How a unique effect combines with
+  a card's own lives there and nowhere else. A value the API lists in `varies` depends on a condition
+  or a scale, so it reads "up to 20%". The condition is in words under the table (`uniqueWords`, the
+  hover card's line).
+- **What is compared is text**, `30028:4,30028:2,30086:4:off` (`utils/compareCards.ts`): game id,
+  limit break, `off` for the unique. It is a remembered filter, `compare:cards`, so the tab keeps it
+  and the address carries a copy, as a list's filters. Its line in the spec has `repeats`, since a card may be there twice.
+- **`CompareTable` knows columns and rows of ready text**, nothing about cards: another kind of thing
+  to compare is another maker of columns and rows.
+- **On a phone each effect's name sits over its numbers**, and nothing scrolls sideways: a pinned row
+  can't stick to the page from inside a sideways scroller. The pinned copy of the heads is a second
+  copy in a zero-tall sticky anchor, for the screen header's reason (a sticky box that shrinks flickers).
+- **The picker is the PvP one** (`PvpCardPicker` with `place="compare"`): any card may go in again,
+  Owned only starts off, and a list with no placeholder cards draws no Placeholder switch.
 
 ## Projection settings (`carat-calculator/ProjectionSettings.tsx`)
 

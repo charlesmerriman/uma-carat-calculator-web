@@ -13,13 +13,13 @@
  */
 
 import type { ReactNode } from "react"
-import type { CardPageData, CardUniqueAmount } from "../../types/encyclopedia"
+import type { CardPageData } from "../../types/encyclopedia"
 import type { CatalogueSupportCard } from "../../types/pvpTeam"
 import { FramedCard } from "../FramedCard"
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { formatDate } from "../../utils/dateFormat"
 import { colourStyle, RARITY_WORDS } from "../../utils/encyclopedia"
-import { effectAt, effectColumns } from "../../utils/hoverCards"
+import { effectAt, effectColumns, uniqueWords } from "../../utils/hoverCards"
 import { CardFoot, CardHead, ChipRow, Label, Loading } from "./parts"
 
 export interface CardHoverCardProps {
@@ -68,9 +68,6 @@ function CardBody({ page, ownedLimitBreak, links }: { page: CardPageData; ownedL
 	const columns = effectColumns(page.caps ?? [], ownedLimitBreak)
 	const effects = page.effects ?? []
 	const unique = page.unique_effect ?? null
-	// The parts' own lines carry the numbers ("Training Effectiveness 5%"); the
-	// game's sentence is the fallback when a part can't be read yet.
-	const uniqueLines = unique?.amounts?.every((amount) => amount.line) ? withConditions(unique.amounts) : null
 	const skills = (source: string) => page.skills.filter((skill) => skill.source === source)
 	const hints = skills("hint")
 	return (
@@ -107,7 +104,7 @@ function CardBody({ page, ownedLimitBreak, links }: { page: CardPageData; ownedL
 			{unique && (
 				<div className="skill-card__block">
 					<Label>{`Unique effect · from Lv ${unique.level}`}</Label>
-					<span className="skill-card__text">{uniqueLines ?? unique.text}</span>
+					<span className="skill-card__text">{uniqueWords(unique).text}</span>
 				</div>
 			)}
 			{page.skills.length > 0 && (
@@ -118,21 +115,4 @@ function CardBody({ page, ownedLimitBreak, links }: { page: CardPageData; ownedL
 			)}
 		</>
 	)
-}
-
-/**
- * A unique effect's parts as one line, each condition in brackets after the
- * parts it covers: "Skill Point Bonus 2 (Friendship Gauge 80+)". A part's
- * `line` never holds its condition, so joining the lines alone told the reader
- * the bonus was always on (Henry, 2026-12-05). The backend's `named_text`
- * (support_effects.py) groups the same way for the page's sentence.
- */
-function withConditions(amounts: CardUniqueAmount[]): string {
-	const groups = new Map<string | null, string[]>()
-	for (const amount of amounts) {
-		const lines = groups.get(amount.condition) ?? []
-		lines.push(amount.line ?? amount.name)
-		groups.set(amount.condition, lines)
-	}
-	return [...groups].map(([condition, lines]) => lines.join(", ") + (condition ? ` (${condition})` : "")).join(", ")
 }

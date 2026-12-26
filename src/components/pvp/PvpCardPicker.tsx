@@ -89,7 +89,10 @@ interface PickerItem extends PickerEntry {
 	placeholder: boolean
 }
 
-type PickerPlace = "uma" | "card" | "borrow"
+type PickerPlace = "uma" | "card" | "borrow" | "compare"
+
+/** The places whose Owned only starts off. */
+const STARTS_ON_ALL: ReadonlySet<PickerPlace> = new Set(["borrow", "compare"])
 
 /**
  * The team pickers' filters, kept until the page reloads (the team, 2026-10-30:
@@ -97,7 +100,8 @@ type PickerPlace = "uma" | "card" | "borrow"
  * the picker is rebuilt on each opening. Only reachable behind the /app gate,
  * so prerendering never writes it. Owned only is per place: the borrow slot
  * holds a friend's card, so it starts on the full list and keeps its own
- * choice. The rest carry across every slot of a kind.
+ * choice. So does Compare, whose reader may be weighing a card they don't have.
+ * The rest carry across every slot of a kind.
  */
 const rememberedOwnedOnly: Partial<Record<PickerPlace, boolean>> = {}
 const remembered: { filters: PickerMemory; placeholders: boolean } = { filters: FRESH_MEMORY, placeholders: false }
@@ -151,7 +155,7 @@ type PvpCardPickerProps = {
 	 * Never a rule: an unowned card is still pickable with the switch off.
 	 */
 	owned?: OwnedForPicker | null
-	/** A team slot: remembers the filters for that place. Omitted: they start fresh. */
+	/** A team slot, or Compare: remembers the filters for that place. Omitted: they start fresh. */
 	place?: PickerPlace
 	/**
 	 * A book button on each tile that opens its card, whose "Open Encyclopedia"
@@ -245,12 +249,15 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 	// Each tile's Encyclopedia page (early access; none for a placeholder card).
 	const pages = useEncyclopediaHrefs()
 	const [pinnedSkills, setPinnedSkills] = useState<number[]>([])
-	// The stand-in cards, which no other choice shows.
-	const [placeholders, setPlaceholders] = useState(place ? remembered.placeholders : false)
+	// The stand-in cards, which no other choice shows. A list without any (Compare's) has no
+	// switch for them, so it never opens on one left on in a team's picker.
+	const hasPlaceholders = props.pool === "support" && props.items.some((card) => card.placeholder)
+	const [placeholdersPick, setPlaceholders] = useState(place ? remembered.placeholders : false)
+	const placeholders = placeholdersPick && hasPlaceholders
 	const [recommendedOnlyPick, setRecommendedOnly] = useState(false)
 	const recommendedOnly = recommendedOnlyPick && recommended.size > 0
 	const [ownedOnly, setOwnedOnly] = useState(
-		() => (place && rememberedOwnedOnly[place]) ?? (place !== "borrow" && Boolean(owned && owned.ids.size > 0))
+		() => (place && rememberedOwnedOnly[place]) ?? (!(place && STARTS_ON_ALL.has(place)) && Boolean(owned && owned.ids.size > 0))
 	)
 	const choosePlaceholders = (next: boolean) => {
 		setPlaceholders(next)
@@ -552,7 +559,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 									choosePlaceholders(false)
 								}}
 								standing={placeholders}
-								stand={
+								stand={hasPlaceholders && (
 									// Beside the rarities, not one of them: the stand-ins are
 									// no rarity's cards (owner, 2026-10-27).
 									<div className="enc-match" role="group" aria-label="Placeholder cards">
@@ -565,7 +572,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 											}}
 										/>
 									</div>
-								}
+								)}
 							/>
 						}
 					>

@@ -181,11 +181,11 @@ describe("indexEntries", () => {
 })
 
 describe("the masthead", () => {
-	it("is the shared screen header: the title, and the three lists by name (owner, 2026-11-25)", () => {
+	it("is the shared screen header: the title, and the three lists and Compare by name (owner, 2026-11-25)", () => {
 		render(<TestQueryProvider><MemoryRouter initialEntries={["/app/cards"]}><EncyclopediaScreenTabs /></MemoryRouter></TestQueryProvider>)
 		expect(screen.getByRole("heading", { level: 1, name: "Encyclopedia" })).toBeInTheDocument()
 		const lists = screen.getByRole("navigation", { name: "Encyclopedia lists" })
-		expect([...lists.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["/app/umas", "/app/cards", "/app/skills"])
+		expect([...lists.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["/app/umas", "/app/cards", "/app/skills", "/app/compare"])
 		expect(screen.getByRole("link", { name: "Support cards" })).toHaveAttribute("aria-current", "page")
 	})
 })

@@ -33,7 +33,7 @@ import type { AnniversaryEvent, BannerStepUp, BannerSupport, BannerUma, RaceEven
 import { allRateUps } from "./bannerHelpers"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma, PvpCatalogue } from "../types/pvpTeam"
 import { cardLine } from "./encyclopedia"
-import { UMA_LIST_PATH, cardHref, umaHref } from "./encyclopediaRoutes"
+import { COMPARE_PATH, UMA_LIST_PATH, cardHref, umaHref } from "./encyclopediaRoutes"
 import { skillHref } from "./skillSearch"
 import type { PortraitLayers } from "../types/portraitLayers"
 import { nameMatches } from "./searchText"
@@ -105,6 +105,7 @@ export function pageEntries(): SearchEntry[] {
 		page("Pull Plan Library", "/app/plans", "community plans posted pull plans copy browse"),
 		page("Encyclopedia", UMA_LIST_PATH, "umas support cards skills characters wiki"),
 		page("Skills", "/app/skills", "encyclopedia"),
+		page("Compare", COMPARE_PATH, "support cards side by side effects limit break encyclopedia"),
 		page("Collection", "/app/collection", "veterans owned cards history"),
 		page("FAQ", "/faq", "questions income help"),
 		page("Changelog", "/changelog", "patch notes updates"),

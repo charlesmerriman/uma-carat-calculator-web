@@ -21,7 +21,7 @@
  */
 
 import type { RaceEvent } from "../types"
-import type { CardEffect, StarStats } from "../types/encyclopedia"
+import type { CardEffect, CardUniqueAmount, CardUniqueEffect, StarStats } from "../types/encyclopedia"
 import type { AptitudeKey, MemberStyle } from "../types/pvpTeam"
 import { aptitudeKeysForEvent } from "./courseAptitude"
 import { effectValue } from "./encyclopedia"
@@ -159,6 +159,35 @@ export function effectColumns(caps: readonly number[], ownedLimitBreak: number |
 export function effectAt(effect: CardEffect, level: number): string {
 	const value = level >= 1 ? effect.values[level - 1] : null
 	return value == null ? "–" : effectValue(value, effect.format)
+}
+
+/**
+ * A unique effect in one line, for a place with no room for both its sentence
+ * and its numbers (the hover card, Compare): the parts' own lines, which carry
+ * the numbers ("Training Effectiveness 5%"), or the sentence when a part can't
+ * be read yet. `translated` is whether the words shown are UmaTL's.
+ */
+export function uniqueWords(unique: CardUniqueEffect): { text: string; translated: boolean } {
+	const amounts = unique.amounts ?? []
+	if (amounts.length > 0 && amounts.every((amount) => amount.line)) return { text: withConditions(amounts), translated: false }
+	return { text: unique.text, translated: Boolean(unique.translated) }
+}
+
+/**
+ * A unique effect's parts as one line, each condition in brackets after the
+ * parts it covers: "Skill Point Bonus 2 (Friendship Gauge 80+)". A part's
+ * `line` never holds its condition, so joining the lines alone told the reader
+ * the bonus was always on (the team, 2026-12-05). The backend's `named_text`
+ * (support_effects.py) groups the same way for the page's sentence.
+ */
+function withConditions(amounts: readonly CardUniqueAmount[]): string {
+	const groups = new Map<string | null, string[]>()
+	for (const amount of amounts) {
+		const lines = groups.get(amount.condition) ?? []
+		lines.push(amount.line ?? amount.name)
+		groups.set(amount.condition, lines)
+	}
+	return [...groups].map(([condition, lines]) => lines.join(", ") + (condition ? ` (${condition})` : "")).join(", ")
 }
 
 /**
