@@ -9,6 +9,7 @@
  * isTeamPost() (utils/galleryPost.ts), never by which keys it has.
  */
 
+import type { CreatorChannel } from "./account"
 import type { PlannedBannerPayload } from "../services/calculatorFetchCalls"
 import type { UserStats, UserStepUpSelection } from "./user"
 import type { PvpEventKind } from "../utils/pvpEvent"
@@ -64,6 +65,8 @@ export interface ProfileCardData {
 	>
 	/** Their shared plans' totals. Empty unless they turned that on. */
 	plans: { public_id: string; row_count: number; pull_count: number; step_count: number }[]
+	/** A content creator's channel link, or null. Absent from an older API. */
+	channel?: CreatorChannel | null
 }
 
 /** The viewer's vote on a post or a comment. A guest's is null: they can't vote. */

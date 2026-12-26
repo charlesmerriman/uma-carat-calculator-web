@@ -34,7 +34,7 @@ export const Terms: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Terms of Service</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: October 22, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 26, 2026</p>
 
 					<p className={paragraph}>
 						These terms govern your use of the Uma Musume Carat Calculator (&quot;the
@@ -121,7 +121,10 @@ export const Terms: React.FC = () => {
 					<ul className={list}>
 						<li>harassment, hate, or attacks on other players</li>
 						<li>sexual or violent content</li>
-						<li>spam, advertising, or links</li>
+						<li>
+							spam, advertising, or links (a content creator&apos;s own channel goes on their
+							Account page)
+						</li>
 						<li>anyone&apos;s personal information</li>
 						<li>anything illegal, or anything you don&apos;t have the right to share</li>
 					</ul>
@@ -130,6 +133,10 @@ export const Terms: React.FC = () => {
 						or comment that breaks these rules from its Report button. We may hide or remove
 						any post or comment, and stop an account posting, commenting or voting, when we
 						think it breaks these rules or the law.
+					</p>
+					<p className={paragraph}>
+						We decide who is marked as a content creator. We can refuse a request, or take the
+						label and its features away, at any time and without giving a reason.
 					</p>
 
 					<h2 className={heading}>Availability</h2>

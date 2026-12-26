@@ -97,6 +97,28 @@ describe("ProfileCard", () => {
 		expect(screen.queryByText("No gallery teams yet.")).toBeNull()
 	})
 
+	it("links a creator's channel, in a new tab search engines don't follow", async () => {
+		answer({ ...FULL, channel: { platform: "youtube", label: "@SomeName", url: "https://www.youtube.com/@SomeName" } })
+		show()
+		const link = await screen.findByRole("link", { name: "YouTube @SomeName" })
+		expect(link).toHaveAttribute("href", "https://www.youtube.com/@SomeName")
+		expect(link).toHaveAttribute("target", "_blank")
+		expect(link).toHaveAttribute("rel", "noopener noreferrer nofollow ugc")
+	})
+
+	it("names the platform alone when the address holds only an id", async () => {
+		answer({ ...FULL, channel: { platform: "youtube", label: "", url: "https://www.youtube.com/channel/UCx" } })
+		show()
+		expect(await screen.findByRole("link", { name: "YouTube" })).toBeTruthy()
+	})
+
+	it("draws no channel when there is none", async () => {
+		answer({ ...FULL, channel: null })
+		show()
+		await screen.findByText("Pace core")
+		expect(screen.queryByRole("link", { name: /YouTube|Twitch/ })).toBeNull()
+	})
+
 	it("says so when the card is gone", async () => {
 		answer({ error: "This card isn't available." }, 404)
 		show()

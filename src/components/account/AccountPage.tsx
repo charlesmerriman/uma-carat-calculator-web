@@ -191,6 +191,13 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 	const [nameDraft, setNameDraft] = useState(account.display_name ?? "")
 	useEffect(() => setNameDraft(account.display_name ?? ""), [account.display_name])
 	const [savingName, setSavingName] = useState(false)
+	// A content creator's channel, the same way. What comes back can differ from
+	// what was typed: the server keeps an address it builds itself.
+	const storedChannel = account.channel?.url ?? ""
+	const [channelDraft, setChannelDraft] = useState(storedChannel)
+	useEffect(() => setChannelDraft(storedChannel), [storedChannel])
+	const [savingChannel, setSavingChannel] = useState(false)
+	const channelChanged = channelDraft.trim() !== storedChannel
 	// Which slot the picker is open for (null: closed). Slot 0 is the picture.
 	const [pickerSlot, setPickerSlot] = useState<number | null>(null)
 	const [savingOshis, setSavingOshis] = useState(false)
@@ -258,16 +265,23 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 	}
 
 	/**
-	 * One writer for both preferences. Resolves true on success, after asking
+	 * One writer for every preference. Resolves true on success, after asking
 	 * AuthProvider to re-read the account so the navbar picks the change up too.
+	 * `onSaved` gets the account the server answered with, for a field whose
+	 * stored value isn't the one typed.
 	 */
-	const savePreferences = async (body: AccountPreferencesPatch, success: string): Promise<boolean> => {
+	const savePreferences = async (
+		body: AccountPreferencesPatch,
+		success: string,
+		onSaved?: (saved: Account) => void
+	): Promise<boolean> => {
 		try {
 			const response = await accountPatch(body)
 			if (!response.ok) {
 				toast.error(await patchErrorMessage(response))
 				return false
 			}
+			onSaved?.((await response.json()) as Account)
 			toast.success(success)
 			refresh()
 			return true
@@ -288,6 +302,21 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			)
 		} finally {
 			setSavingName(false)
+		}
+	}
+
+	const handleSaveChannel = async (): Promise<void> => {
+		if (!channelChanged) return
+		setSavingChannel(true)
+		try {
+			const typed = channelDraft.trim()
+			await savePreferences(
+				{ channel_url: typed },
+				typed ? "Channel saved." : "Channel removed.",
+				(saved) => setChannelDraft(saved.channel?.url ?? "")
+			)
+		} finally {
+			setSavingChannel(false)
 		}
 	}
 
@@ -465,6 +494,42 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 				    share links (owner, 2026-12-01, notes/pull-plan-database-plan-3.md):
 				    a card lists Library posts, and those are listed already. */}
 			</section>
+
+			{/* A content creator's channel link. Only they see the card; the server
+			    refuses a link from anyone else. Text, not type="url", which would
+			    refuse an address typed without https://. */}
+			{account.content_creator && (
+				<section className={`${CARD} mt-4`} aria-labelledby="content-creator">
+					<h2 id="content-creator" className={CARD_TITLE}>
+						Content creator
+					</h2>
+					<form
+						className="mt-4 flex flex-wrap items-end gap-3"
+						onSubmit={(event) => {
+							event.preventDefault()
+							void handleSaveChannel()
+						}}
+					>
+						<label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-gray-400" title="Shows on your profile card">
+							YouTube or Twitch channel
+							<input
+								type="text"
+								inputMode="url"
+								value={channelDraft}
+								onChange={(event) => setChannelDraft(event.target.value)}
+								placeholder="youtube.com/@name"
+								autoComplete="off"
+								autoCapitalize="none"
+								spellCheck={false}
+								className={INPUT}
+							/>
+						</label>
+						<button type="submit" disabled={!channelChanged || savingChannel} className={BUTTON_PRIMARY}>
+							{savingChannel ? "Saving…" : "Save"}
+						</button>
+					</form>
+				</section>
+			)}
 
 			{/* Favorites: one tile per covered slot (everyone has at least one),
 			    plus any held picks a lapse or downgrade stopped covering (greyed).

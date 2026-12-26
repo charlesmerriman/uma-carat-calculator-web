@@ -2545,6 +2545,10 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   page. It has the title's neutral edge and words, with a camera icon and **no fill**
   (`.gallery-chip--creator`): the two can stand side by side, and a filled neutral chip means
   someone who helps make the site. No colour of its own, and no YouTube red or Twitch purple.
+- **A creator's channel link** (`channel`) shows on the profile card under the chips, and nowhere
+  else: "YouTube @name" or "Twitch name", in a new tab with `noopener noreferrer nofollow ugc`.
+  They set it in the "Content creator" card on `/account`, which only they see. The address is
+  the server's own (backend `channel_links.py`), so after a save the field shows that one.
 - **The web developer's comments have a strip of hazard tape** (`flair.look: "hazard_tape"`,
   `.comment-tape` in App.css): 3px, still, in the margin beside the picture, and an ordinary
   comment otherwise. It is what is left of a moving jackpot frame (2026-12-24) that the team
