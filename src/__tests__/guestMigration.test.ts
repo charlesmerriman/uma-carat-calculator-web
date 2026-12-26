@@ -42,6 +42,12 @@ describe('statsAreDirty', () => {
 	it('is true when a rank is selected (null → id)', () => {
 		expect(statsAreDirty({ ...DEFAULT_GUEST_STATS, club_rank: 2 })).toBe(true)
 	})
+
+	it('is true when only the balance date is set, and false when an older bundle never had one', () => {
+		expect(statsAreDirty({ ...DEFAULT_GUEST_STATS, balances_at: '2026-12-07T18:00:00Z' })).toBe(true)
+		const { balances_at: _none, ...older } = DEFAULT_GUEST_STATS
+		expect(statsAreDirty(older)).toBe(false)
+	})
 })
 
 // ── stash write / read roundtrip ──────────────────────────────────────────────

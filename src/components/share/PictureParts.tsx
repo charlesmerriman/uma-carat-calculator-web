@@ -32,16 +32,18 @@ export function PictureMark() {
  * brings a reader back from a posted picture, so it's large enough to read when
  * a feed shows the whole picture about 400px wide.
  *
+ * `dateLead` goes before the date when it is some other day than that one.
+ *
  * A plain div: the ad network adds its privacy links to every footer element
  * on the page, and they were drawn into the picture.
  */
-export function PictureFooter({ lead, now }: { lead: string; now: Date }) {
+export function PictureFooter({ lead, now, dateLead }: { lead: string; now: Date; dateLead?: string }) {
 	return (
 		<div className="relative mt-8 flex items-baseline justify-between gap-4 border-t border-edge px-10 py-5">
 			<p className="text-[17px] text-gray-300">
 				{lead} <span className="font-display ml-1 text-[27px] font-bold tracking-tight text-brand">umacaratcalculator.com</span>
 			</p>
-			<p className="text-[15px] text-gray-300">{formatDate(now.toISOString())}</p>
+			<p className="text-[15px] text-gray-300">{dateLead && `${dateLead} `}{formatDate(now.toISOString())}</p>
 		</div>
 	)
 }

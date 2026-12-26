@@ -10,6 +10,8 @@ import { Trophy, Gift, Diamond, TrendingUp, Sword, Crown, Carrot, Dumbbell, Tick
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useXrayTarget } from "../../hooks/useAdminTarget"
 import { useAverageMonthlyIncome } from "../../hooks/useAverageMonthlyIncome"
+import { BalanceDateField, BalanceDatePrompt } from "./BalanceDate"
+import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { UncapCrystalsPanel } from "./UncapCrystalsPanel"
 import { ProjectionSettings } from "./ProjectionSettings"
 import { ToggleSwitch } from "../ToggleSwitch"
@@ -18,13 +20,14 @@ import { CountStepper } from "./CountStepper"
 import { ITEM_CHIPS } from "../../utils/countChips"
 import { useCoarsePointer } from "../../hooks/useCoarsePointer"
 import { shopTicketsPerMonth } from "../../utils/cumulativeIncome"
-import { projectionAnchor } from "../../utils/projectionAnchor"
+import { balanceDate, balancesFromNow, projectionAnchor } from "../../utils/projectionAnchor"
 import { upcomingSkipCount } from "../../utils/raceParticipation"
 import { upcomingRaceRewardRange } from "../../utils/incomeLedger"
 import type { RaceRank } from "../../utils/incomeLedger"
 import type { IncomeLedgerRow, LedgerRowKind } from "../../types/ledger"
 import { countLabel } from "../../utils/plural"
-import type { CalculationConstants, ClubRank, TeamTrialsRank, ChampionsMeetingRank, LeagueOfHeroesRank } from "../../types"
+import { formatDate } from "../../utils/dateFormat"
+import type { CalculationConstants, ClubRank, TeamTrialsRank, ChampionsMeetingRank, LeagueOfHeroesRank, UserStats } from "../../types"
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -426,7 +429,17 @@ export const IncomeForm = () => {
 		return incomeStartsOpenOnPhone(userStatsData)
 	})
 
+	const balancesAt = balanceDate(userStatsData)
+	const balanceQuestion = useBalanceDateQuestion(balancesAt)
+
 	if (!userStatsData) return null
+
+	// A balance changed under a set date: ask whether the date moves too.
+	const setBalance = (change: Partial<UserStats>) => {
+		setUserStatsData({ ...userStatsData, ...change })
+		balanceQuestion.ask()
+	}
+	const setBalanceDate = (next: string | null) => setUserStatsData({ ...userStatsData, balances_at: next })
 
 	// Every income toggle defaults ON; only an explicit false turns it off.
 	const shopTicketsOn = userStatsData.monthly_shop_tickets !== false
@@ -667,7 +680,7 @@ export const IncomeForm = () => {
 												badge={userStatsData.daily_carat ? "+50/day" : "+0/day"}
 												title={
 													userStatsData.daily_carat
-														? "Daily Carat Pack: +50 carats every day, plus 500 paid carats each time it is re-bought (every 30 days, starting 30 days from today)"
+														? `Daily Carat Pack: +50 carats every day, plus 500 paid carats each time it is re-bought (every 30 days, starting 30 days from ${balancesAt ? formatDate(balancesAt.toISOString()) : "today"})`
 														: "Daily Carat Pack off: no daily carats and no paid carats from repurchases"
 												}
 											/>
@@ -780,6 +793,10 @@ export const IncomeForm = () => {
 								<Diamond className={iconCls} />
 								Current Resources
 							</h3>
+							<BalanceDateField value={userStatsData.balances_at} onChange={setBalanceDate} />
+							{balanceQuestion.asked && balancesAt && (
+								<BalanceDatePrompt date={balancesAt} onSetNow={() => setBalanceDate(balancesFromNow())} className="mx-auto mb-3 w-full max-w-[34rem] @3xl:max-w-none" />
+							)}
 							{/* Capped and centred while compact — see the rank grid above.
 							    From @3xl four across in two rows, filled down the columns, so
 							    the top row reads carats and tickets and the bottom one crystals
@@ -789,60 +806,55 @@ export const IncomeForm = () => {
 									icon={<img src="/item_icon_00043.png" alt="Carats" className="w-8 h-8 object-contain" />}
 									label="Carats"
 									value={userStatsData.current_carat}
-									onChange={(v) => setUserStatsData({ ...userStatsData, current_carat: v })}
+									onChange={(v) => setBalance({ current_carat: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00144.png" alt="SSR Crystals" className="w-8 h-8 object-contain" />}
 									label="SSR Crystals"
 									stepper
 									value={userStatsData.ssr_crystals}
-									onChange={(v) => setUserStatsData({ ...userStatsData, ssr_crystals: v })}
+									onChange={(v) => setBalance({ ssr_crystals: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00043.png" alt="Paid Carats" className="w-8 h-8 object-contain" />}
 									label="Paid Carats"
 									value={userStatsData.current_paid_carat}
-									onChange={(v) =>
-										setUserStatsData({
-											...userStatsData,
-											current_paid_carat: v,
-										})
-									}
+									onChange={(v) => setBalance({ current_paid_carat: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00145.png" alt="SR Crystals" className="w-8 h-8 object-contain" />}
 									label="SR Crystals"
 									stepper
 									value={userStatsData.sr_crystals}
-									onChange={(v) => setUserStatsData({ ...userStatsData, sr_crystals: v })}
+									onChange={(v) => setBalance({ sr_crystals: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00041.png" alt="Uma Tickets" className="w-8 h-8 object-contain" />}
 									label="Uma Tickets"
 									stepper
 									value={userStatsData.uma_ticket}
-									onChange={(v) => setUserStatsData({ ...userStatsData, uma_ticket: v })}
+									onChange={(v) => setBalance({ uma_ticket: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00149.png" alt="SSR Shards" className="w-8 h-8 object-contain" />}
 									label="SSR Shards"
 									stepper
 									value={userStatsData.ssr_shards}
-									onChange={(v) => setUserStatsData({ ...userStatsData, ssr_shards: v })}
+									onChange={(v) => setBalance({ ssr_shards: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00111.png" alt="Support Tickets" className="w-8 h-8 object-contain" />}
 									label="Support Tickets"
 									stepper
 									value={userStatsData.support_ticket}
-									onChange={(v) => setUserStatsData({ ...userStatsData, support_ticket: v })}
+									onChange={(v) => setBalance({ support_ticket: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00150.png" alt="SR Shards" className="w-8 h-8 object-contain" />}
 									label="SR Shards"
 									stepper
 									value={userStatsData.sr_shards}
-									onChange={(v) => setUserStatsData({ ...userStatsData, sr_shards: v })}
+									onChange={(v) => setBalance({ sr_shards: v })}
 								/>
 							</div>
 						</div>

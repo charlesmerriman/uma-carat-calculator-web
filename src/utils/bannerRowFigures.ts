@@ -1,4 +1,3 @@
-import { startOfDay } from "date-fns"
 import type { UserPlannedBanner } from "../types"
 import type { BannerResources, PullSources } from "../hooks/bannerResources"
 import {
@@ -8,6 +7,7 @@ import {
 	getStepCountStatus,
 	plannedBannerTimeline,
 } from "./bannerHelpers"
+import { endedBefore } from "./projectionAnchor"
 import { pullsAlreadyMade } from "./rowOptions"
 import type { PullCountStatus, ReservedFunding } from "./bannerHelpers"
 
@@ -91,12 +91,14 @@ export function bannerRowFigures(
 	/** The projection's plan-wide answer. Required, so no caller's labels can drift from the sheet's. */
 	pullSources: PullSources,
 	isStepUp: boolean,
+	/** The instant `resources` were worked out from (BannerProjection.now). */
 	now: Date
 ): BannerRowFigures {
-	// A banner ending *today* is still active, so it shows an estimate.
+	// Over before the balances are from, the rule the engine charges by, so a
+	// row never reads "Passed" while its pulls still come off the ones after it.
 	const endDate = plannedBannerTimeline(plannedBanner)?.end_date
 	const bannerHasEnded =
-		!!endDate && new Date(endDate).getTime() < startOfDay(now).getTime()
+		!!endDate && endedBefore(new Date(endDate), now)
 
 	const maxPossiblePulls: number | "Passed" = bannerHasEnded ? "Passed" : resources.maxPossiblePulls
 	// A step-up row's engine fields are optional (absent on every other kind),

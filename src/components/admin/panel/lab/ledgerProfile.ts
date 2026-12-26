@@ -92,5 +92,6 @@ export function sampleStats(sample: SampleProfile): UserStats {
 		sr_crystals: 0,
 		ssr_shards: 0,
 		sr_shards: 0,
+		balances_at: null,
 	}
 }

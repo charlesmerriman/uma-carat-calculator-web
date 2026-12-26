@@ -92,7 +92,7 @@ export function backgroundBanners({
 	const supportOn = stats.daily_pulls_other_support_banners === true
 	if (!umaOn && !supportOn) return []
 
-	const counted = walkOrder.filter(isCharged)
+	const counted = walkOrder.filter((entry) => isCharged(entry, now))
 	// No counted row, no horizon: nothing is measured, so nothing to charge.
 	if (counted.length === 0) return []
 	const horizon = new Date(Math.max(...counted.map((entry) => entry.endDate.getTime())))

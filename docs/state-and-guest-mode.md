@@ -310,6 +310,9 @@ stepUpSelections, campaignNotes }`. Four rules, each with a failure behind it.
   one id the server does not know would 400 the whole body.
 - **Stats are read over the defaults**, key by key and type-checked, so a stat added after
   the plan was saved gets its default instead of arriving `undefined`.
+- **A stat that is not a number or a switch needs a reader of its own** in `readStats`, or it is
+  dropped on every reload. Two have one: `skipped_race_events`, and `balances_at`, the date the
+  balances are from (a string; one that can't be read becomes "now").
 - **Every storage call is wrapped, and a failed write is reported.** `writeGuestPlan`
   returns whether it landed. On the first failure the guest gets one toast, the context's
   `isGuestPlanStored` goes false and the navbar button's tooltip says so. The calculator carries

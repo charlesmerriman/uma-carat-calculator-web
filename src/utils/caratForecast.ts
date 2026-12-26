@@ -38,6 +38,11 @@
  * 2026-11-16: a player read the lone dot as misplaced), so the reader can
  * see which drop is its own.
  *
+ * A BANNER THAT WAS OVER before the balances are from is not on the chart at
+ * all. Its pulls are already out of those balances (isCharged), so it has no
+ * dot and no drop, and its end date is not a moment another banner's pulls
+ * can come off at.
+ *
  * Every other dot still re-anchors the line to its row if the two differ
  * (they agree to the carat in practice; a floored paid balance is the case
  * it covers). The rows stay the source of truth, and the chart never invents
@@ -53,6 +58,7 @@ import type { MaxPullBreakdown } from "./bannerHelpers"
 import { plannedBannerTarget } from "./bannerHelpers"
 import { countedAt, isCharged } from "./incomeProjection"
 import type { IncomeProjection, WalkEntry } from "./incomeProjection"
+import { endedBefore } from "./projectionAnchor"
 import { isExcludedFromProjection } from "./rowOptions"
 import { addUtcDays, utcDaysBetween } from "./utcDates"
 
@@ -100,7 +106,7 @@ export interface ForecastMarker {
 	 * `point` is the position in `points` of the vertex where that drop
 	 * starts: the plot joins it to the floating dot with a dashed line, so
 	 * the dot visibly owns its drop (owner, 2026-11-16). Absent when the drop
-	 * is not on the chart (charged before today, or it spent nothing).
+	 * is not on the chart (it spent nothing).
 	 */
 	chargedEarly?: { t: number; by: number; point?: number }
 }
@@ -185,8 +191,8 @@ const subtract = (a: Balances, b: Balances): Balances => ({
 })
 
 /** What a row's pulls take from each balance: tickets from its own kind only. */
-function rowSpend(entry: WalkEntry, row: BannerResources | undefined): Balances {
-	if (!row || !isCharged(entry)) return { free: 0, paid: 0, uma: 0, support: 0 }
+function rowSpend(entry: WalkEntry, row: BannerResources | undefined, now: Date): Balances {
+	if (!row || !isCharged(entry, now)) return { free: 0, paid: 0, uma: 0, support: 0 }
 	const isUma = plannedBannerTarget(entry.banner).type === "Uma"
 	return {
 		free: row.freeCaratsSpent,
@@ -198,7 +204,7 @@ function rowSpend(entry: WalkEntry, row: BannerResources | undefined): Balances 
 
 export function buildCaratForecast({
 	projection,
-	walkOrder,
+	walkOrder: planned,
 	resources,
 	currentFreeCarats,
 	currentPaidCarats = 0,
@@ -207,6 +213,7 @@ export function buildCaratForecast({
 	backgroundSpends = [],
 }: BuildParams): CaratForecast | null {
 	const { today, now, incomeTo } = projection
+	const walkOrder = planned.filter((entry) => !endedBefore(entry.endDate, now))
 	const income = (at: Date): Balances => {
 		const i = incomeTo(at)
 		return { free: i.freeCarats, paid: i.paidCarats, uma: i.umaTickets, support: i.supportTickets }
@@ -232,11 +239,6 @@ export function buildCaratForecast({
 		charge[walkPosition] = earliest
 	}
 
-	// A charge that has already happened is not on a forward-looking chart,
-	// but the engine still made it, and every later row is measured after it.
-	// So its spend comes off the starting balances instead of being drawn.
-	// A banner still running can be one of those (charged early, at the end
-	// of a banner inside it that has ended): its dot is still drawn.
 	let offset: Balances = {
 		free: currentFreeCarats,
 		paid: currentPaidCarats,
@@ -248,26 +250,20 @@ export function buildCaratForecast({
 		const chargeAt = charge[walkPosition]
 		const ownT = countedAt(entry).getTime()
 		const early = chargeAt.t < ownT
-		if (chargeAt.t < now.getTime()) {
-			offset = subtract(offset, rowSpend(entry, resources[entry.index]))
-		} else if (early) {
-			steps.push({ kind: "early", t: chargeAt.t, entry, walkPosition })
-		}
-		if (ownT >= now.getTime()) {
-			steps.push({
-				kind: "dot",
-				t: ownT,
-				entry,
-				walkPosition,
-				chargedEarly: early ? chargeAt : undefined,
-			})
-		}
+		if (early) steps.push({ kind: "early", t: chargeAt.t, entry, walkPosition })
+		steps.push({
+			kind: "dot",
+			t: ownT,
+			entry,
+			walkPosition,
+			chargedEarly: early ? chargeAt : undefined,
+		})
 	})
-	if (!steps.some((step) => step.kind === "dot")) return null
+	if (steps.length === 0) return null
 
 	// Background banners' daily pulls: a drop on the paid layer with no dot,
-	// since there is no row to jump to. One already due comes off the start,
-	// like a past banner's spend. The engine has placed each `at` no later than
+	// since there is no row to jump to. One already due comes off the start.
+	// The engine has placed each `at` no later than
 	// the first row that includes it, which is what stops the re-anchor below
 	// counting it a second time.
 	const drains: { at: Date; paidCarats: number }[] = []
@@ -314,7 +310,7 @@ export function buildCaratForecast({
 
 	// A banner's pulls coming off at another banner's end: a drop with no dot.
 	const placeEarlyDrop = (entry: WalkEntry, t: number) => {
-		const spent = rowSpend(entry, resources[entry.index])
+		const spent = rowSpend(entry, resources[entry.index], now)
 		if (!CHANNELS.some((k) => spent[k] !== 0)) return
 		const at = new Date(t)
 		points.push(toPoint(t, add(offset, income(at))))
@@ -331,7 +327,7 @@ export function buildCaratForecast({
 		const before: Balances = row
 			? { free: row.freeCarats, paid: row.paidCarats, uma: row.umaTickets, support: row.supportTickets }
 			: expected
-		const spent = rowSpend(entry, row)
+		const spent = rowSpend(entry, row, now)
 		if (chargedEarly) {
 			// Its pulls are already off the line, so the line carries straight
 			// on. The vertex is there for the hover; the plot draws the dot at

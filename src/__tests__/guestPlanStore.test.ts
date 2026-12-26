@@ -103,6 +103,17 @@ describe('writeGuestPlan / readGuestPlan', () => {
 		expect(readGuestPlan()?.banners).toEqual([umaRow])
 	})
 
+	it('keeps the balance date over a reload, and drops one it cannot read', () => {
+		const balances_at = '2026-12-07T22:59:59.000Z'
+		writeGuestPlan({ ...DEFAULT_GUEST_STATS, balances_at }, [], [], [])
+		expect(readGuestPlan()?.stats?.balances_at).toBe(balances_at)
+		for (const damaged of ['soon', 7, { at: balances_at }, undefined]) {
+			const stats = { ...dirtyStats, balances_at: damaged }
+			localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, savedAt: 1, stats, banners: [umaRow], purchases: [], stepUpSelections: [] }))
+			expect(readGuestPlan()?.stats).toMatchObject({ current_carat: 1500, balances_at: null })
+		}
+	})
+
 	it('stores untouched stats as null, so defaults never overwrite an account', () => {
 		writeGuestPlan({ ...DEFAULT_GUEST_STATS }, [umaRow], [], [])
 		expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).stats).toBeNull()

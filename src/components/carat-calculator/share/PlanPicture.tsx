@@ -60,6 +60,7 @@ export function PlanPicture({
 	ownerPictureLayers = null,
 	hideSpend,
 	now,
+	balancesDated = false,
 }: {
 	plannerRows: PlannerRow[]
 	/** Positional against the plan's rows: read by each row's ORIGINAL index. */
@@ -79,6 +80,8 @@ export function PlanPicture({
 	/** Leaves out the paid carats tile, for players who'd rather not show spend. */
 	hideSpend: boolean
 	now: Date
+	/** `now` is a date the player set ("Balances as of"), so the foot says so: a bare one reads as the day the picture was made. */
+	balancesDated?: boolean
 }) {
 	const banners = plannerRows.flatMap((row) => (row.kind === "banner" ? [row] : []))
 	const resourcesOf = (index: number) => bannerResources[index] ?? EMPTY_BANNER_RESOURCES
@@ -185,7 +188,7 @@ export function PlanPicture({
 				))}
 			</div>
 
-			<PictureFooter lead="Plan yours at" now={now} />
+			<PictureFooter lead="Plan yours at" now={now} dateLead={balancesDated ? "Balances as of" : undefined} />
 		</div>
 	)
 }

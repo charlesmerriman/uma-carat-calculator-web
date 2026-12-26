@@ -12,6 +12,7 @@ import { ReservedColumnIcons, RESERVED_COLUMN_TITLE } from "./ReservedColumnIcon
 import { PlannerSectionBand } from "./PlannerSectionBand"
 import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
 import { hasPlansBar } from "../../utils/plansBar"
+import { balanceDate } from "../../utils/projectionAnchor"
 import { PlanSwitcher } from "./PlanSwitcher"
 import { SharePlanButton } from "./share/SharePlanButton"
 import { CaratForecastChart } from "./CaratForecastChart"
@@ -345,6 +346,7 @@ export const CaratCalculator: React.FC = () => {
 											bannerResources={bannerResources}
 											pullSources={pullSources}
 											now={projectedFrom}
+											balancesDated={balanceDate(userStatsData) !== null}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
@@ -391,6 +393,7 @@ export const CaratCalculator: React.FC = () => {
 											bannerResources={bannerResources}
 											pullSources={pullSources}
 											now={projectedFrom}
+											balancesDated={balanceDate(userStatsData) !== null}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
