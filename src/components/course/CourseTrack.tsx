@@ -12,7 +12,8 @@
  * and words in callouts beside the track, one per spot listing each lap's
  * metres, with the team's icons. A course over one lap is drawn as rings,
  * later laps inside or outside per course, blended across two corners
- * (withLapRings).
+ * (withLapRings), or as the one loop it really is (`laps="real"`, lapGround),
+ * whole or a lap at a time (notes/course-real-shape-plan.md).
  *
  * Callouts are HTML over the SVG, placed by percentage (the box keeps the
  * shape's aspect ratio), so their text is the page's own; placeLabels
@@ -32,6 +33,8 @@ import {
 	finalStraight,
 	formatMetres,
 	isMark,
+	lapGround,
+	lapShare,
 	metreNearPoint,
 	metreToFraction,
 	phaseStarts,
@@ -261,7 +264,7 @@ function CalloutBox({ callout, style }: { callout: Callout; style: CSSProperties
 	)
 }
 
-export default function CourseTrack({ course, shape: baseShape, overlays, widthPx: widestPx = BOX_PX, maxHeightPx, compact = false, fewCallouts, showWords = true, colours = "phase", className = "", preview = null, onPreview, cursor: sharedCursor, tapReads = true }: {
+export default function CourseTrack({ course, shape: baseShape, overlays, widthPx: widestPx = BOX_PX, maxHeightPx, compact = false, fewCallouts, showWords = true, colours = "phase", className = "", preview = null, onPreview, cursor: sharedCursor, tapReads = true, laps = "rings", lap = null }: {
 	course: RaceCourse
 	/** The real shape or the schematic, in screen axes (utils/courseSchematic.ts). */
 	shape: Shape
@@ -299,6 +302,18 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	cursor?: CourseCursor
 	/** False where a tap on the track already does something else (the phone's labels). */
 	tapReads?: boolean
+	/**
+	 * How a course that runs over its own ground is drawn. "rings": each later
+	 * lap pulled apart into a ring of its own. "real": one loop, the course's
+	 * true footprint, the later pass painted over the earlier (owner, 2026-12-10).
+	 */
+	laps?: "rings" | "real"
+	/**
+	 * On the one loop, the only lap to draw (0 is lap 1), or null for the whole
+	 * race. The rest of the course stays as bare track bed, so the footprint
+	 * never changes; the laps are `lapGround(shape, distance).laps`.
+	 */
+	lap?: number | null
 }) {
 	const distance = course.distance
 	const { ref, progress } = useDrawIn<HTMLDivElement>(1.4)
@@ -328,30 +343,48 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		// no wider than a desktop's share of the course (about 3.2%), or a
 		// phone's thicker track spaced its inner ring so far in that the bend
 		// folded over itself (Chukyo dirt 1800). One-lap courses keep theirs.
-		const ringed = withLapRings(baseShape, course, 1) !== baseShape
+		const ground = laps === "real" ? lapGround(baseShape, distance) : null
+		const ringed = !ground && withLapRings(baseShape, course, 1) !== baseShape
 		const track = ringed ? Math.min(nominal, size * 0.032) : nominal
 		// Ring spacing, in track widths. It used to be a share of the course's
 		// size (4.5%), which on a phone, whose track is drawn thicker, was less
 		// than the track's own width with its kerb: later laps ran over earlier
 		// ones (a tester, 2026-11-06: Hanshin's and Kyoto's laps overlapped).
-		const shape = withLapRings(baseShape, course, track * RING_GAP_TRACKS)
+		const shape = ground ? ground.shape : withLapRings(baseShape, course, track * RING_GAP_TRACKS)
 		const bounds = shapeBounds(shape)
 		const box = { x: bounds.minX - pad.x, y: bounds.minY - pad.top, width: bounds.width + 2 * pad.x, height: bounds.height + pad.top + pad.bottom }
 		const centre = [bounds.minX + bounds.width / 2, bounds.minY + bounds.height / 2] as const
 		const clockwise = (cumulativeTurn(shape).at(-1) ?? 0) >= 0
-		return { shape, box, size, centre, clockwise, track, ringed }
-	}, [baseShape, course, compact])
-	const { shape, box, size, centre, clockwise, track, ringed } = drawing
+		return { shape, box, size, centre, clockwise, track, ringed, ground }
+	}, [baseShape, course, distance, compact, laps])
+	const { shape, box, size, centre, clockwise, track, ringed, ground } = drawing
+	// The one lap being shown, or null for the whole race. Everything below that
+	// belongs to a place on the race asks `inLap` (a spot) or `lapShare` (a
+	// stretch) before it is drawn.
+	const shownLap = ground && lap !== null ? ground.laps[lap] ?? null : null
+	const lapFrom = shownLap?.start ?? 0
+	const lapTo = shownLap?.end ?? distance
+	// The metre a lap ends on starts the next one, except the finish.
+	const inLap = (metre: number) => metre >= lapFrom && (metre < lapTo || lapTo === distance)
+	// Of the whole race on one loop, a later pass is painted over the earlier, and
+	// a phase that changes under it changes nothing the reader can see.
+	const painted = (metre: number) => {
+		if (!ground || shownLap) return true
+		const index = Math.round(metreToFraction(metre, distance) * (shape.length - 1))
+		return ground.passes[index].at(-1) === index
+	}
 	const [ownCursor] = useState(createCourseCursor)
 	const cursor = sharedCursor ?? ownCursor
 	// The pointer in the shape's units, then the nearest spot on the path AS
 	// DRAWN (the rings, not the course before them), so on a course of more than
-	// one lap it is the pass being pointed at.
+	// one lap it is the pass being pointed at. On the one loop the passes share a
+	// line: the lap being shown, or of the whole race the later pass, which is
+	// the one drawn on top.
 	const reader = useCursorReader(cursor, (x, y, touch) => {
 		const at = ref.current?.getBoundingClientRect()
 		if (!at || at.width === 0) return null
 		const scale = box.width / at.width
-		const { metre, away } = metreNearPoint(shape, [box.x + (x - at.left) * scale, box.y + (y - at.top) * scale], distance)
+		const { metre, away } = metreNearPoint(shape, [box.x + (x - at.left) * scale, box.y + (y - at.top) * scale], distance, shownLap ? { lap: shownLap } : ground ? { onTop: track / 2 } : undefined)
 		return away <= Math.max(track * POINT_TRACKS, (touch ? TOUCH_PX : POINT_PX) * scale) ? metre : null
 	}, tapReads)
 	// The outside of the track is the left of travel on a clockwise course.
@@ -369,7 +402,9 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// here, so "the same spot" is judged on this path, never on the rings. On
 	// the rings, a spot passed three times (Nakayama 3600's home straight) has
 	// its outer pass two ring gaps out, past `near`, and split into two chips.
-	const PB = (metre: number) => pointAtMetre(baseShape, metre, distance)
+	// On the one loop the drawn path already is that ground.
+	const flat = ground ? shape : baseShape
+	const PB = (metre: number) => pointAtMetre(flat, metre, distance)
 
 	const facts = courseFacts(course)
 	const { mid, late, finalSixth } = phaseStarts(distance)
@@ -411,7 +446,10 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// Hills: a bracket just outside the track. A hill run on each lap at one
 	// spot is ONE bracket, the first lap's, and one label with each lap's metres.
 	const hills: { start: number; end: number; kind: "uphill" | "downhill"; label: string; percent: number; starts: number[]; bracket: [number, number][] }[] = []
-	for (const hill of slopeParts(course)) {
+	for (const whole of slopeParts(course)) {
+		const share = lapShare(whole.start, whole.end, shownLap)
+		if (!share) continue
+		const hill = { ...whole, ...share }
 		const middle = PB((hill.start + hill.end) / 2)
 		const same = hills.find((other) => other.label === hill.label && near(PB((other.start + other.end) / 2), middle))
 		if (same) {
@@ -423,12 +461,19 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 
 	// The layers: one arc lane per GROUP (the lit skill, each veteran), since
 	// the arcs carry no words; the strip gives every label its own row.
-	const layerSpans = ((overlays?.spans ?? []) as (CourseSpan & { key?: string })[]).filter((span) => span.kind !== "phase" && span.kind !== "anywhere" && span.kind !== "passive")
+	const allSpans = ((overlays?.spans ?? []) as (CourseSpan & { key?: string })[]).filter((span) => span.kind !== "phase" && span.kind !== "anywhere" && span.kind !== "passive")
+	// One lap on its own: the spots on it, and the part of each zone it runs.
+	const layerSpans = !shownLap ? allSpans : allSpans.flatMap((span) => {
+		if (isMark(span)) return inLap(span.start) ? [span] : []
+		const share = lapShare(span.start, span.end, shownLap)
+		return share ? [{ ...span, ...share }] : []
+	})
 	// The strip's hover, on the arcs: the one under the pointer bolder, the rest quiet.
 	const previewing = preview !== null && layerSpans.some((span) => span.key === preview)
 	const emphasis = (span: { key?: string }) => (!previewing ? 1 : span.key === preview ? 1.7 : 0)
 	const quiet = (span: { key?: string }, base: number) => (previewing && span.key !== preview ? 0.25 : base)
-	const groups = [...new Set(layerSpans.map((span) => span.group ?? "lit"))]
+	// Counted over the whole race, so a group keeps its lane from lap to lap.
+	const groups = [...new Set(allSpans.map((span) => span.group ?? "lit"))]
 	const laneOf = (span: CourseSpan) => groups.indexOf(span.group ?? "lit")
 	// The lanes' place across the track and stroke, in track widths
 	// (layerLanes): on the track itself, on every course.
@@ -440,11 +485,10 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// One callout per spot, most important first (they're placed in order).
 	// The spurt chip right after, inside the curve, the most important point on
 	// the course (notes/course-map-plan-2.md, section 1), so it is never crowded out.
-	const allCallouts: Callout[] = [
-		{ key: "start", at: 0, point: P(0), label: "Start", tone: "start" },
-		{ key: "goal", at: distance, point: P(distance), label: "Goal", tone: "goal" },
-	]
-	{
+	const allCallouts: Callout[] = []
+	if (inLap(0)) allCallouts.push({ key: "start", at: 0, point: P(0), label: "Start", tone: "start" })
+	if (inLap(distance)) allCallouts.push({ key: "goal", at: distance, point: P(distance), label: "Goal", tone: "goal" })
+	if (inLap(late)) {
 		const [x, y] = P(late)
 		const [ox, oy] = awayFromMiddle([x, y])
 		allCallouts.push({
@@ -462,7 +506,11 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		})
 	}
 	// A corner's and a straight's callout points at where it STARTS, the metre
-	// it names, like every other callout (the team, 2026-11-03).
+	// it names, like every other callout (the team, 2026-11-03). One already
+	// under way as the lap being shown begins (Nakayama 2500's chute joins corner
+	// 3 partway round, so its lap 2 begins there) is named where the lap picks it
+	// up, without a metre: that is not where it starts.
+	const underWay = (metre: number) => shownLap !== null && metre > 0 && metre === lapFrom
 	const cornerIcon: CourseIconName = course.direction === "right" ? "cornerRight" : "cornerLeft"
 	// One chip per corner SPOT, with each lap's metres: the same number on the
 	// same ground. The number alone isn't enough: Nakayama 2500 starts on a
@@ -472,10 +520,12 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// 2026-11-06: the corner's place was unclear).
 	const cornerSpots: { number: number; starts: number[]; base: [number, number] }[] = []
 	for (const corner of [...course.corners].sort((a, b) => a.start - b.start)) {
-		const base = PB(corner.start)
+		const start = lapShare(corner.start, corner.start + corner.length, shownLap)?.start
+		if (start === undefined) continue
+		const base = PB(start)
 		const same = cornerSpots.find((spot) => spot.number === corner.number && near(spot.base, base))
-		if (same) same.starts.push(corner.start)
-		else cornerSpots.push({ number: corner.number, starts: [corner.start], base })
+		if (same) same.starts.push(start)
+		else cornerSpots.push({ number: corner.number, starts: [start], base })
 	}
 	for (const { number, starts } of cornerSpots) {
 		allCallouts.push({
@@ -483,7 +533,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 			at: starts[0],
 			point: P(starts[0]),
 			label: number > 0 ? `Corner ${number}` : "Corner",
-			detail: starts.map(formatMetres).join(", "),
+			detail: underWay(starts[0]) ? undefined : starts.map(formatMetres).join(", "),
 			tone: "corner",
 			icon: cornerIcon,
 			// A corner run on each lap is the same ground, so the first lap's heading serves.
@@ -491,35 +541,38 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		})
 	}
 	const straight = finalStraight(course)
+	// Where the lap being shown has the final straight from, if it runs any of it.
+	const straightFrom = straight && lapShare(straight.start, distance, shownLap)?.start
 	// Every other straight: one callout per spot with each lap's start metres,
 	// like the corners (the team's render). Not the one leaving the gate: the
-	// Start callout is already there.
+	// Start callout is already there. Nor one a lap begins on.
 	const straightSpots: { at: number[]; base: [number, number] }[] = []
 	for (const part of [...course.straights].sort((a, b) => a.start - b.start)) {
 		if (part.start === 0 || part.start === straight?.start) continue
+		if (lapShare(part.start, part.start + part.length, shownLap)?.start !== part.start) continue
 		const base = PB(part.start)
 		const same = straightSpots.find((spot) => near(spot.base, base))
 		if (same) same.at.push(part.start)
 		else straightSpots.push({ at: [part.start], base })
 	}
-	if (straight) {
+	if (straightFrom !== undefined) {
 		// On a course of more than one lap the final straight is the home
 		// straight an earlier lap already ran: that pass joins this chip instead
 		// of a second chip beside it (owner, 2026-11-06), named for what it is,
 		// since the earlier metre isn't the final straight yet.
-		const earlier = straightSpots.find((spot) => near(spot.base, PB(straight.start)))
+		const earlier = straightSpots.find((spot) => near(spot.base, PB(straightFrom)))
 		if (earlier) straightSpots.splice(straightSpots.indexOf(earlier), 1)
 		const before = earlier ? ` (${earlier.at.map(formatMetres).join(", ")} ${earlier.at.length === 1 ? "a lap before" : "on earlier laps"})` : ""
 		allCallouts.push({
 			key: "final-straight",
-			at: straight.start,
-			point: P(straight.start),
+			at: straightFrom,
+			point: P(straightFrom),
 			label: "Final straight",
 			// Its start, not its length: every other callout counts from the gate.
-			detail: formatMetres(straight.start) + before,
+			detail: underWay(straightFrom) ? undefined : formatMetres(straightFrom) + before,
 			tone: "straight",
 			icon: "finalStraight",
-			iconRotate: iconTurn(shape, straight.start, distance, "finalStraight"),
+			iconRotate: iconTurn(shape, straightFrom, distance, "finalStraight"),
 		})
 	}
 	for (const spot of straightSpots) {
@@ -543,11 +596,11 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// players doubt which aptitude it needs (a tester, 2026-11-09).
 	// Halfway and Position keep ends keep their callouts (owner, 2026-11-03), quietly.
 	for (const marker of facts.markers) {
-		if (marker.kind === "spurt-start") continue
+		if (marker.kind === "spurt-start" || !inLap(marker.at)) continue
 		allCallouts.push({ key: `marker-${marker.kind}`, at: marker.at, point: P(marker.at), label: marker.label, detail: formatMetres(marker.at), tone: "mark" })
 	}
 	for (const marker of overlays?.markers ?? []) {
-		if (marker.kind === "heal-check") allCallouts.push({ key: "heal-check", at: marker.at, point: P(marker.at), label: marker.label, detail: formatMetres(marker.at), tone: "heal" })
+		if (marker.kind === "heal-check" && inLap(marker.at)) allCallouts.push({ key: "heal-check", at: marker.at, point: P(marker.at), label: marker.label, detail: formatMetres(marker.at), tone: "heal" })
 	}
 	// A layer's skill is marked by its ICON at its zone's start, on its arc
 	// (owner, 2026-11-04: name chips for several skills on one line were
@@ -592,7 +645,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		spans.forEach((span, index) => {
 			const paired = index % 2 === 1 || index + 1 < spans.length
 			const across = paired ? (index % 2 === 0 ? -0.5 : 0.5) * markGap * outside : 0
-			addIcon(span, Math.min(distance, span.start + Math.floor(index / 2) * markGapMetres), across)
+			addIcon(span, Math.min(lapTo, span.start + Math.floor(index / 2) * markGapMetres), across)
 		})
 	}
 	// Several skills often start at one metre (the late-race start): an icon
@@ -613,7 +666,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// triangles on a phone too, bare or with words); the headline under it says
 	// the rest. A course that passes its corners twice has no room for them
 	// either: the strip under the track names them.
-	const twoLaps = course.corners.length > 4
+	const twoLaps = course.corners.filter((corner) => lapShare(corner.start, corner.start + corner.length, shownLap)).length > 4
 	const worded = (fewCallouts ?? compact)
 		? allCallouts
 			.filter((callout) => ["start", "goal", "spurt", "uphill", "downhill"].includes(callout.tone) || (callout.tone === "corner" && !twoLaps) || callout.key === "final-straight")
@@ -667,7 +720,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		let reach = 0
 		for (let i = 0; i <= lastPoint; i++) {
 			if (Math.abs(i - index) < lastPoint * 0.2) continue
-			if (Math.hypot(baseShape[i][0] - bx, baseShape[i][1] - by) > size * 0.04) continue
+			if (Math.hypot(flat[i][0] - bx, flat[i][1] - by) > size * 0.04) continue
 			const past = (shape[i][0] - point[0]) * direction[0] + (shape[i][1] - point[1]) * direction[1]
 			reach = Math.max(reach, past)
 		}
@@ -802,6 +855,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// course's other lap runs just inside). A gate boxed in on every side, like
 	// Nakayama 3600's, gets no arrow: the corner icons already turn its way.
 	const directionArrow = (() => {
+		if (!inLap(0)) return null
 		const last = shape.length - 1
 		const drawn = [...shape, ...hills.flatMap((hill) => hill.bracket)]
 		for (const metre of [Math.min(distance * 0.04, 90), Math.min(distance * 0.02, 40)]) {
@@ -857,12 +911,12 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 				    round cap poked a black nub out past the chequer and behind the
 				    gate (Henry, 2026-11-04), so the kerb now stops flush with both. */}
 				<polyline points={points(shape)} fill="none" stroke="var(--color-course-bed)" strokeWidth={track * 1.55} strokeLinejoin="round" strokeLinecap="butt" />
-				<TrackPhaseEdge course={course} cursor={cursor} lineOf={(start, end) => points(exactSlice(shape, start, end, distance))} width={track * 1.32} />
-				{stretches.map((stretch) => (
-					<PhaseLine key={stretch.start} shape={shape} start={stretch.start} end={stretch.end} distance={distance} stroke={stretch.stroke} width={track} progress={progress} />
+				<TrackPhaseEdge course={course} cursor={cursor} lineOf={(start, end) => (start < lapTo && end > lapFrom ? points(exactSlice(shape, Math.max(start, lapFrom), Math.min(end, lapTo), distance)) : "")} width={track * 1.32} />
+				{stretches.filter((stretch) => stretch.start < lapTo && stretch.end > lapFrom).map((stretch) => (
+					<PhaseLine key={stretch.start} shape={shape} start={Math.max(stretch.start, lapFrom)} end={Math.min(stretch.end, lapTo)} distance={distance} stroke={stretch.stroke} width={track} progress={progress} />
 				))}
 				{/* Thin ticks where a phase changes; by course, the colours change there instead. */}
-				{colours === "phase" && [mid, finalSixth].map((metre) => <line key={metre} {...across(metre, track * 0.55)} stroke="var(--color-course-tick)" strokeWidth={track * 0.12} />)}
+				{colours === "phase" && [mid, finalSixth].filter((metre) => inLap(metre) && painted(metre)).map((metre) => <line key={metre} {...across(metre, track * 0.55)} stroke="var(--color-course-tick)" strokeWidth={track * 0.12} />)}
 				{hills.map((hill) => (
 					<g key={hill.start} stroke={hill.kind === "uphill" ? "var(--color-course-up)" : "var(--color-course-down)"} strokeWidth={track * 0.22} fill="none" strokeLinecap="round">
 						<polyline points={points(hill.bracket)} />
@@ -882,10 +936,10 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 					const width = (span.kind === "window" ? track * laneStroke * 0.47 : track * laneStroke) * Math.max(1, emphasis(span))
 					// The line's round ends reach half its width past its points, which carried a skill
 					// that lasts to the finish out past the chequer. So its points stop that much short
-					// of the gate and the goal, and the round end lands on them.
+					// of the gate and the goal (or the shown lap's own ends), and the round end lands on them.
 					const cap = (width / 2 + track * LANE_EDGE) * metresPerUnit
-					const from = Math.max(span.start, cap)
-					const to = Math.min(Math.max(span.end, span.start + distance / 400), distance - cap)
+					const from = Math.max(span.start, lapFrom + cap)
+					const to = Math.min(Math.max(span.end, span.start + distance / 400), lapTo - cap)
 					const line = points(parallel(exactSlice(shape, Math.min(from, to), to, distance), offset))
 					const dashes = span.kind === "random" ? `${track * 0.5} ${track * 0.32}` : span.kind === "window" ? `${track * 0.12} ${track * 0.22}` : undefined
 					return (
@@ -919,16 +973,16 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 				})}
 				{icons.filter((icon) => !icon.mark).map(skillIcon)}
 				{/* The last-spurt line across the track, a dot at its outer end. */}
-				<line {...across(late, track * 1.05)} stroke="var(--color-course-beacon)" strokeWidth={track * 0.26} strokeLinecap="round" />
-				<circle cx={beaconEnd[0]} cy={beaconEnd[1]} r={track * 0.3} fill="var(--color-course-beacon)" />
-				{(overlays?.markers ?? []).filter((marker) => marker.kind === "heal-check").map((marker) => (
+				{inLap(late) && <line {...across(late, track * 1.05)} stroke="var(--color-course-beacon)" strokeWidth={track * 0.26} strokeLinecap="round" />}
+				{inLap(late) && <circle cx={beaconEnd[0]} cy={beaconEnd[1]} r={track * 0.3} fill="var(--color-course-beacon)" />}
+				{(overlays?.markers ?? []).filter((marker) => marker.kind === "heal-check" && inLap(marker.at)).map((marker) => (
 					<line key="heal-check" {...across(marker.at, track * 1.3)} stroke="var(--color-course-heal)" strokeWidth={track * 0.14} strokeDasharray={`${track * 0.2} ${track * 0.16}`} />
 				))}
-				{facts.markers.filter((marker) => marker.kind !== "spurt-start").map((marker) => (
+				{facts.markers.filter((marker) => marker.kind !== "spurt-start" && inLap(marker.at)).map((marker) => (
 					<line key={marker.kind} {...across(marker.at, track * 0.62)} stroke="var(--color-course-mark)" strokeWidth={track * 0.1} strokeDasharray={`${track * 0.14} ${track * 0.12}`} />
 				))}
-				{/* The gate and the finish. */}
-				<line {...across(0, track * 0.6)} stroke="var(--color-course-gate)" strokeWidth={track * 0.28} />
+				{/* The gate and the finish. The post is there on every lap; the gate only on the first. */}
+				{inLap(0) && <line {...across(0, track * 0.6)} stroke="var(--color-course-gate)" strokeWidth={track * 0.28} />}
 				{chequer.map((square, index) => <polygon key={index} points={square.points} fill={square.dark ? "#0b0b0f" : "#f8fafc"} />)}
 				{directionArrow && <polygon points={directionArrow} fill="var(--color-course-gate)" data-course="direction" />}
 				{/* Leaders from the kerb's edge to each callout, in the callout's own
@@ -974,12 +1028,12 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 					)
 				})}
 				{icons.filter((icon) => icon.mark).map(skillIcon)}
-				<TrackDot course={course} cursor={cursor} shape={shape} track={track} />
+				<TrackDot course={course} cursor={cursor} shape={shape} track={track} lap={shownLap} />
 			</svg>
 			{shown.map((callout) => (
 				<CalloutBox key={callout.key} callout={callout} style={percent(positions[callout.key])} />
 			))}
-			<TrackReadout course={course} cursor={cursor} id={reader.id} shape={shape} frame={box} track={track} path={trackPoints} chips={chips} />
+			<TrackReadout course={course} cursor={cursor} id={reader.id} shape={shape} lap={shownLap} frame={box} track={track} path={trackPoints} chips={chips} />
 		</div>
 	)
 }

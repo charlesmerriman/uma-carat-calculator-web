@@ -465,27 +465,49 @@ export function pointAtMetre(shape: Shape, metre: number, distance: number): [nu
 /**
  * `pointAtMetre` the other way round: the metre of the spot on the path nearest
  * a point, and how far the point is from it, in the shape's units. A course
- * over one lap passes the same ground more than once, and its later laps are
+ * over one lap passes the same ground more than once. Its later laps are either
  * drawn as rings (withLapRings): given the RINGED shape, the nearest ring wins,
- * so the metre is that of the pass being pointed at.
+ * so the metre is that of the pass being pointed at. Or it is one loop
+ * (lapGround), where the passes lie on one line and "nearest" is a coin toss
+ * between them:
+ *
+ *  - `lap` looks along one lap only (a lap never runs its own ground twice, so
+ *    there is one answer);
+ *  - `onTop`, half the drawn surface's width, settles the whole race: the
+ *    LATEST pass whose surface is under the point, since the race is painted
+ *    in order and that is the colour the reader sees there.
  */
-export function metreNearPoint(shape: Shape, [x, y]: ShapePoint, distance: number): { metre: number; away: number } {
+export function metreNearPoint(shape: Shape, [x, y]: ShapePoint, distance: number, { lap = null, onTop }: { lap?: LapRange | null; onTop?: number } = {}): { metre: number; away: number } {
 	const last = shape.length - 1
-	let nearest = Infinity
-	let at = 0
-	for (let i = 0; i < last; i++) {
+	const first = lap ? Math.round(metreToFraction(lap.start, distance) * last) : 0
+	const end = lap ? Math.round(metreToFraction(lap.end, distance) * last) : last
+	/** The spot on piece i nearest the point: how far away, and where, in points along the path. */
+	const onPiece = (i: number) => {
 		const [ax, ay] = shape[i]
 		const dx = shape[i + 1][0] - ax
 		const dy = shape[i + 1][1] - ay
 		// How far along this piece the point falls, held to the piece's own ends.
 		const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
-		const away = Math.hypot(ax + dx * t - x, ay + dy * t - y)
-		if (away < nearest) {
-			nearest = away
-			at = i + t
+		return { away: Math.hypot(ax + dx * t - x, ay + dy * t - y), at: i + t }
+	}
+	let best = { away: Infinity, at: first }
+	for (let i = first; i < end; i++) {
+		const spot = onPiece(i)
+		if (spot.away < best.away) best = spot
+	}
+	if (onTop !== undefined) {
+		// Each run of pieces within reach is one pass; the last run is the one on
+		// top. The quarter is for a point beside the track, on no surface at all.
+		const reach = Math.max(onTop, best.away + onTop / 4)
+		let inRun = false
+		for (let i = first; i < end; i++) {
+			const spot = onPiece(i)
+			const within = spot.away <= reach
+			if (within && (!inRun || spot.away < best.away)) best = spot
+			inRun = within
 		}
 	}
-	return { metre: fractionToMetre(at / last, distance), away: nearest }
+	return { metre: fractionToMetre(best.at / last, distance), away: best.away }
 }
 
 /** The shape's box: its size and where it starts. */
@@ -526,11 +548,6 @@ export function cumulativeTurn(shape: Shape): number[] {
 // (Nakayama 2000: 357.1; Nakayama 3600: 716.8 for two), and 10 degrees clears
 // that without reaching the next course up (540, 549.5 or 557.9).
 const TURN_SLACK = 10
-
-/** Which lap each point is on, from 0: a lap ends each time the course has turned 360 degrees. */
-export function lapOf(shape: Shape): number[] {
-	return cumulativeTurn(shape).map((turn) => Math.max(0, Math.floor((Math.abs(turn) + TURN_SLACK) / 360)))
-}
 
 /** 0 to 1, easing in and out: how far through a blend a point is. */
 function smoothstep(t: number): number {
@@ -610,6 +627,168 @@ export function withLapRings(shape: Shape, course: RaceCourse, gap: number): Sha
 		const ny = ((bx - ax) / length) * side
 		return [x + nx * gap * offset, y + ny * gap * offset] as const
 	})
+}
+
+/** One lap of a race, in metres from the gate. */
+export interface LapRange {
+	start: number
+	end: number
+}
+
+export interface LapGround {
+	/**
+	 * The course as ONE loop: every later pass moved onto the line of the first
+	 * pass over the same ground. The very shape handed in when the race never
+	 * runs its own ground twice.
+	 */
+	shape: Shape
+	/** In race order; one entry when the race never runs its own ground twice. */
+	laps: LapRange[]
+	/**
+	 * Per point of the shape, the points on the same ground: its own index and
+	 * the nearest one of every other pass, in race order. Length 1 on ground the
+	 * race runs once.
+	 */
+	passes: number[][]
+}
+
+// Two passes nearer than this are the same ground. The game's own passes sit
+// 0.2 to 1.6 m apart (3.2 m at the most, where Hanshin 3200's outer course
+// joins the inner one); the track is drawn 15 to 30 m wide.
+const SAME_GROUND_M = 10
+// Two points nearer than this ALONG the race are one pass, not two.
+const PASS_GAP_M = 200
+
+// One answer per shape: it compares every point with every other, and the map
+// is drawn in several places from the same shape.
+const GROUNDS = new WeakMap<Shape, { distance: number; ground: LapGround }>()
+
+/**
+ * Where a race runs over its own ground: the course as one loop, and its laps
+ * (notes/course-real-shape-plan.md). The game's path already retraces itself to
+ * within a metre or two, so the true footprint is the stored shape with the
+ * passes laid on one line; left a metre apart, a sliver of the lower one would
+ * show along one edge.
+ *
+ * A LAP is one full circuit FROM THE GATE, not from the finish line: a new one
+ * starts the moment the race is about to run ground this lap already ran. So no
+ * lap ever covers itself, and every course that reuses ground has at least two:
+ * Kyoto 3200 is 0 to 1,830 and 1,830 to 3,200 m; Nakayama 2000, which starts on
+ * its home straight, is 0 to 1,684 and the last 316 m. The boundary falls a few
+ * metres short of the gate's own spot (SAME_GROUND_M).
+ *
+ * Worked out from the shape each time, never stored: an editor swapping a
+ * course's path can't leave a stale lap table behind.
+ */
+export function lapGround(base: Shape, distance: number): LapGround {
+	const known = GROUNDS.get(base)
+	if (known?.distance === distance) return known.ground
+
+	const last = base.length - 1
+	let length = 0
+	for (let i = 1; i <= last; i++) length += Math.hypot(base[i][0] - base[i - 1][0], base[i][1] - base[i - 1][1])
+	// The shape's units are near metres but not exact ones (Kyoto 3200's path is
+	// 3,295 long), so a reach in metres is scaled by the course's own length.
+	const reach = SAME_GROUND_M * (length / distance || 1)
+	const gap = Math.max(2, Math.round((PASS_GAP_M / distance) * last))
+
+	const passes = base.map(([x, y], i) => {
+		// The points within reach, a run of them being one pass: its nearest stands for it.
+		const others: number[] = []
+		let away = Infinity
+		let previous = -Infinity
+		for (let j = 0; j <= last; j++) {
+			if (Math.abs(i - j) < gap) continue
+			const d = Math.hypot(base[j][0] - x, base[j][1] - y)
+			if (d >= reach) continue
+			if (j - previous > gap) {
+				others.push(j)
+				away = d
+			} else if (d < away) {
+				others[others.length - 1] = j
+				away = d
+			}
+			previous = j
+		}
+		return [...others, i].sort((a, b) => a - b)
+	})
+
+	const starts = [0]
+	passes.forEach((members, i) => {
+		const lapStart = starts[starts.length - 1]
+		if (members.some((other) => other >= lapStart && other < i)) starts.push(i)
+	})
+	const metre = (index: number) => (index / last) * distance
+	const laps = starts.map((start, n) => ({ start: metre(start), end: n + 1 < starts.length ? metre(starts[n + 1]) : distance }))
+
+	const shape = starts.length === 1 ? base : onOneLine(base, passes, reach, distance)
+	const ground = { shape, laps, passes }
+	GROUNDS.set(base, { distance, ground })
+	return ground
+}
+
+// Every step onto or off a shared line is spread over this much of the race
+// either side, or the track shows a notch where a pass joins the loop.
+const JOIN_EASE_M = 25
+
+/**
+ * The path with every later pass moved onto the line of the first pass over the
+ * same ground. How far each point has to move is worked out by itself
+ * (ontoFirstPass), then averaged along the race: two passes hold their distance
+ * from each other for hundreds of metres, so the average changes nothing there
+ * but the centimetres, and where they join or part the move comes on gently.
+ */
+function onOneLine(base: Shape, passes: number[][], reach: number, distance: number): Shape {
+	const last = base.length - 1
+	const moves = base.map((point, i): ShapePoint => (passes[i][0] === i ? [0, 0] : ontoFirstPass(base, passes[i][0], point, reach)))
+	const ease = Math.round((JOIN_EASE_M / distance) * last)
+	return base.map(([x, y], i) => {
+		const near = moves.slice(Math.max(0, i - ease), i + ease + 1)
+		if (near.every(([dx, dy]) => dx === 0 && dy === 0)) return base[i]
+		return [x + near.reduce((sum, [dx]) => sum + dx, 0) / near.length, y + near.reduce((sum, [, dy]) => sum + dy, 0) / near.length]
+	})
+}
+
+/**
+ * The move that puts a later pass's point on the line of the pass at index
+ * `at`: all of it for two passes that run together, less as they part.
+ */
+function ontoFirstPass(base: Shape, at: number, [x, y]: ShapePoint, reach: number): ShapePoint {
+	let on: ShapePoint = base[at]
+	let away = Infinity
+	for (const from of [at - 1, at]) {
+		if (from < 0 || from + 1 >= base.length) continue
+		const [ax, ay] = base[from]
+		const dx = base[from + 1][0] - ax
+		const dy = base[from + 1][1] - ay
+		const along = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)
+		// Coming up to the gate there is no line yet to land on: the first piece
+		// carried on backwards. Held to its end, the last few points before the
+		// gate would all land ON the gate, in one heap with no direction.
+		const t = from === 0 && along < 0 ? along : Math.min(1, Math.max(0, along))
+		const spot: ShapePoint = [ax + dx * t, ay + dy * t]
+		const d = Math.hypot(spot[0] - x, spot[1] - y)
+		if (d >= away) continue
+		away = d
+		on = spot
+	}
+	const share = 1 - smoothstep((away / reach - 0.3) / 0.7)
+	return [(on[0] - x) * share, (on[1] - y) * share]
+}
+
+/**
+ * The part of a stretch one lap runs, or null for none; with no lap, all of it.
+ * A lap starts a few metres before the ground it repeats (lapGround), so a
+ * stretch that only just reaches over the line belongs to the lap that has the
+ * rest of it: a 4 m scrap of a hill or a skill's zone is nothing to read. A
+ * stretch whose start is that near keeps its own start, the metre it is known by.
+ */
+export function lapShare(start: number, end: number, lap: LapRange | null): LapRange | null {
+	if (!lap) return { start, end }
+	const from = lap.start - start < SAME_GROUND_M ? start : lap.start
+	const to = Math.min(end, lap.end)
+	const inside = to - Math.max(start, lap.start)
+	return inside <= 0 || inside < Math.min(SAME_GROUND_M, (end - start) / 2) ? null : { start: from, end: to }
 }
 
 /**
