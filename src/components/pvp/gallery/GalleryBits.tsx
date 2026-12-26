@@ -1,7 +1,7 @@
 /**
  * The small pieces the gallery's feed, post panel and comments share: who
- * posted (picture, name, tier chip), the upvote, the Save button, an uma's
- * picture and style, and a read-only team.
+ * posted (picture, name, tier chip), a comment's title, the upvote, the Save
+ * button, an uma's picture and style, and a read-only team.
  */
 
 import { useState, type CSSProperties, type ReactNode } from "react"
@@ -41,6 +41,20 @@ export function TierChip({ poster }: { poster: Pick<GalleryPoster, "tier_name" |
 			{poster.tier_name}
 		</span>
 	)
+}
+
+/**
+ * The title beside the name of anyone who helps make the site, on their
+ * comments. The words are the admin's, drawn as they were typed (backend
+ * comment_flair.py: a group's name). Never decided here from a name.
+ *
+ * The tier chip's own lettering, on neutral colours (App.css): the two can sit
+ * side by side, and the filled or pink ones are what a supporter pays for.
+ * It was a solid gold plate in capitals until 2026-12-26, which out-shouted
+ * both the name and the tiers.
+ */
+export function CommentTitle({ title }: { title: string }) {
+	return <span className="gallery-chip gallery-chip--title">{title}</span>
 }
 
 /** "You" beside your own post or comment, so it is findable in a list. */

@@ -832,7 +832,7 @@ describe("the post panel", () => {
 		expect(screen.getAllByRole("button", { name: "Reply" }).length).toBeGreaterThan(0)
 	})
 
-	it("dresses up only the comments the API gives a flair, and takes it off while editing", async () => {
+	it("tapes only the comment the API says to, which is ordinary in every other way", async () => {
 		const comment = (id: number, extra: Partial<GalleryComment>): GalleryComment => ({
 			id, state: "visible", body: `Body ${id}`, created_at: "2026-10-11T00:00:00Z", edited: false,
 			earlier_version: false, is_author: false, is_mine: false, poster: poster(null), score: 0, my_vote: "none", replies: [], ...extra,
@@ -845,20 +845,22 @@ describe("the post panel", () => {
 			})
 		)
 		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
-		const dressed = (await screen.findByText("Body 2")).closest<HTMLElement>(".loud")
-		expect(dressed).not.toBeNull()
-		expect(screen.getAllByText("Web Developer")).toHaveLength(1)
-		expect(screen.getByText("Body 1").closest(".loud")).toBeNull()
-		// A screen reader gets the words, never the tape.
-		for (const line of screen.getAllByText("Please remain calm")) expect(line.closest("[aria-hidden]")).not.toBeNull()
-		// Edit and Delete are where every comment has them, outside the panel.
-		expect(within(dressed!).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
+		const body = await screen.findByText("Body 2")
+		const plain = screen.getByText("Body 1")
+		expect(body.closest(".comment-tape")).not.toBeNull()
+		expect(plain.closest(".comment-tape")).toBeNull()
+		// The same words in the same place and style as the comment beside it.
+		expect(body.className).toBe(plain.className)
+		const names = screen.getAllByText("Poster free").filter((name) => name.closest("section[aria-label=Comments]"))
+		expect(names).toHaveLength(2)
+		expect(names[0].className).toBe(names[1].className)
+		// The strip is CSS alone, so there is nothing extra to read out.
+		expect(body.closest(".comment-tape")!.children).toHaveLength(plain.parentElement!.children.length)
 		fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1])
 		expect(screen.getByRole("textbox", { name: "Edit your comment" })).toHaveValue("Body 2")
-		expect(document.querySelector(".loud")).toBeNull()
 	})
 
-	it("puts a title beside a name without dressing up the comment", async () => {
+	it("puts a title beside a name as it was typed, in the tier chip's lettering", async () => {
 		vi.mocked(galleryCommentsFetch).mockImplementation(() =>
 			json({
 				count: 1, page: 1, has_more: false,
@@ -870,9 +872,11 @@ describe("the post panel", () => {
 			})
 		)
 		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
-		expect(await screen.findByText("PvP Advisor")).toBeInTheDocument()
-		expect(screen.getByText("Nice")).toBeInTheDocument()
-		expect(document.querySelector(".loud")).toBeNull()
+		const title = await screen.findByText("PvP Advisor")
+		expect(title).toHaveClass("gallery-chip", "gallery-chip--title")
+		// Never one of the paid tiers' looks.
+		expect(title).not.toHaveAttribute("data-gallery-style")
+		expect(screen.getByText("Nice").closest(".comment-tape")).toBeNull()
 	})
 
 	it("offers no Reply without a display name, and says what to set", async () => {

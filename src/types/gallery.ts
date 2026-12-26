@@ -233,7 +233,7 @@ export interface GalleryComment {
 	poster: GalleryPoster | null
 	/**
 	 * For someone who helps make the site: the title beside their name, and the
-	 * look of the whole comment if that title has one. Null for everyone else;
+	 * comment's look if that title has one (a strip of hazard tape at its side). Null for everyone else;
 	 * an API older than flair sends no key.
 	 */
 	flair?: { title: string; look: "hazard_tape" | null } | null
