@@ -139,6 +139,8 @@ export interface PlotProps {
 	pullCost: number
 	bannerName: (marker: Pick<ForecastMarker, "index">) => string
 	endDateOf: (marker: ForecastMarker) => string | null
+	/** Whether this banner's row is counted to another date than its end ("Count to"). */
+	isCounted: (marker: Pick<ForecastMarker, "index">) => boolean
 	/** Scroll to this banner's row and flash it. */
 	onSelectMarker: (marker: ForecastMarker) => void
 	/**
@@ -174,6 +176,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	pullCost,
 	bannerName,
 	endDateOf,
+	isCounted,
 	onSelectMarker,
 	onPickDay,
 }) => {
@@ -344,6 +347,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 					pityPulls={pityPulls}
 					bannerName={bannerName}
 					endDateOf={endDateOf}
+					isCounted={isCounted}
 				/>
 			)}
 			cursor={{ stroke: "var(--color-gray-400)", strokeWidth: 1 }}
@@ -615,14 +619,14 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			<ul className="sr-only">
 				{markers.map((m) => (
 					<li key={`${m.index}-${m.t}`}>
-						{bannerName(m)}, ends {formatDate(endDateOf(m))}: {formatCarats(m.before)} free carats
+						{bannerName(m)}, {isCounted(m) ? `counted to ${markerDate(m)}` : `ends ${formatDate(endDateOf(m))}`}: {formatCarats(m.before)} free carats
 						available
 						{m.excluded ? ", left out of the projection" : `, ${formatCarats(m.after)} left after its pulls`}
 						{!m.excluded && m.paidBefore - m.paidAfter > 0
 							? `; ${formatCarats(m.paidBefore - m.paidAfter)} paid carats spent, ${formatCarats(m.paidAfter)} left`
 							: ""}
 						{m.chargedEarly
-							? `; its pulls come off on ${formatDate(new Date(m.chargedEarly.t).toISOString())}, when ${bannerName({ index: m.chargedEarly.by })} ends`
+							? `; its pulls come off on ${formatDate(new Date(m.chargedEarly.t).toISOString())}, when ${bannerName({ index: m.chargedEarly.by })} ${isCounted({ index: m.chargedEarly.by }) ? "is counted" : "ends"}`
 							: ""}
 					</li>
 				))}
@@ -908,6 +912,9 @@ const vertexDate = (t: number) => {
 	return startOfUtcDay(at).getTime() === t ? formatUtcDay(at) : formatDate(at.toISOString())
 }
 
+/** A counted row's date: where its dot stands, which is today once the date it chose has passed. */
+const markerDate = (marker: ForecastMarker) => formatDate(new Date(marker.t).toISOString())
+
 // Only the fields of Recharts' tooltip props this readout reads.
 type ForecastTooltipProps = {
 	active?: boolean
@@ -918,6 +925,7 @@ type ForecastTooltipProps = {
 	pityPulls: number
 	bannerName: (marker: Pick<ForecastMarker, "index">) => string
 	endDateOf: (marker: ForecastMarker) => string | null
+	isCounted: (marker: Pick<ForecastMarker, "index">) => boolean
 }
 
 /** The hover readout. Recharts hands it the nearest vertex. */
@@ -929,9 +937,12 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 	pityPulls,
 	bannerName,
 	endDateOf,
+	isCounted,
 }) => {
 	const datum = payload?.[0]?.payload as (Partial<LineDatum> & Partial<PullDatum>) | undefined
 	if (!active || !datum) return null
+	const dateLine = (marker: ForecastMarker) =>
+		isCounted(marker) ? `Counted to ${markerDate(marker)}` : `Ends ${formatDate(endDateOf(marker))}`
 	const goHint = touch ? "Tap again to go to its row" : "Click to go to its row"
 
 	let body: React.ReactNode
@@ -942,8 +953,8 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 			<>
 				<div className="text-sm font-semibold text-gray-100 tabular-nums">{bar.pulls} pulls</div>
 				<div className="font-medium text-gray-300">{bannerName(bar.marker)}</div>
-				<div className="text-gray-400">Ends {formatDate(endDateOf(bar.marker))}</div>
-				<ChargedEarlyNote marker={bar.marker} bannerName={bannerName} />
+				<div className="text-gray-400">{dateLine(bar.marker)}</div>
+				<ChargedEarlyNote marker={bar.marker} bannerName={bannerName} isCounted={isCounted} />
 				<div className="mt-1 text-gray-400 tabular-nums">
 					{bar.breakdown.tickets} from tickets, {bar.breakdown.freeCaratPulls} from free carats,{" "}
 					{bar.breakdown.paidPulls} from paid
@@ -961,8 +972,8 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 	} else if (datum.marker) {
 		body = (
 			<>
-				<MarkerReadout marker={datum.marker} name={bannerName(datum.marker)} endDate={endDateOf(datum.marker)} />
-				<ChargedEarlyNote marker={datum.marker} bannerName={bannerName} />
+				<MarkerReadout marker={datum.marker} name={bannerName(datum.marker)} dateLine={dateLine(datum.marker)} />
+				<ChargedEarlyNote marker={datum.marker} bannerName={bannerName} isCounted={isCounted} />
 				<div className="mt-1 text-gray-500">{goHint}</div>
 			</>
 		)
@@ -1034,21 +1045,22 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 const ChargedEarlyNote: React.FC<{
 	marker: ForecastMarker
 	bannerName: (marker: Pick<ForecastMarker, "index">) => string
-}> = ({ marker, bannerName }) => {
+	isCounted: (marker: Pick<ForecastMarker, "index">) => boolean
+}> = ({ marker, bannerName, isCounted }) => {
 	if (!marker.chargedEarly) return null
 	const { t, by } = marker.chargedEarly
 	return (
 		<div className="mt-1 text-gray-400">
 			It started first, so its pulls come off on {formatDate(new Date(t).toISOString())}, when{" "}
-			{bannerName({ index: by })} ends.
+			{bannerName({ index: by })} {isCounted({ index: by }) ? "is counted" : "ends"}.
 		</div>
 	)
 }
 
-const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; endDate: string | null }> = ({
+const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; dateLine: string }> = ({
 	marker,
 	name,
-	endDate,
+	dateLine,
 }) => {
 	const spent = marker.before - marker.after
 	const paidSpent = marker.paidBefore - marker.paidAfter
@@ -1060,7 +1072,7 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; endDate: s
 					{formatCarats(marker.paidBefore)} paid carats
 				</div>
 				<div className="font-medium text-gray-300">{name}</div>
-				<div className="text-gray-400">Ends {formatDate(endDate)}</div>
+				<div className="text-gray-400">{dateLine}</div>
 				<div className="mt-1 text-gray-400">
 					{marker.excluded
 						? "Left out of the projection"
@@ -1090,7 +1102,7 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; endDate: s
 				{formatCarats(marker.before)} carats
 			</div>
 			<div className="font-medium text-gray-300">{name}</div>
-			<div className="text-gray-400">Ends {formatDate(endDate)}</div>
+			<div className="text-gray-400">{dateLine}</div>
 			{marker.excluded ? (
 				<div className="mt-1 text-gray-400">Left out of the projection</div>
 			) : spent > 0 ? (

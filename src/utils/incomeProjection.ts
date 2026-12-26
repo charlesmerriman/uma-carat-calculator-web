@@ -12,7 +12,7 @@
  * `createIncomeProjection`.
  *
  * Nothing about the model changed in the move. Income is still a pure function
- * of the end date, measured from the two anchors (`today` for spans, `now` for
+ * of the date asked for, measured from the two anchors (`today` for spans, `now` for
  * reward instants), and the constants still arrive as a parameter.
  */
 
@@ -35,7 +35,7 @@ import {
 } from "./incomeLedger"
 import { addsUp, recurringWorking, type IncomeWorking } from "./incomeWorking"
 import { startOfUtcDay } from "./utcDates"
-import { plannedBannerTimeline } from "./bannerHelpers"
+import { plannedBannerTimeline, plannedCountDate } from "./bannerHelpers"
 import { purchaseCarats } from "./campaignPurchases"
 import type {
 	UserStats,
@@ -387,9 +387,27 @@ export interface WalkEntry {
 	banner: UserPlannedBanner
 	/** Its position in `userPlannedBannerData`, which every result is keyed by. */
 	index: number
+	/** The banner's own window. The charge order and "has it ended" read these. */
 	endDate: Date
 	startDate: Date | null
+	/**
+	 * Set only on a row counted to another date than its banner's end
+	 * (UserPlannedBanner.count_to). `chosen` is that date. `at` is the instant
+	 * its balances are measured at: `chosen`, or now once that has passed, so a
+	 * running banner counted to its start shows what the player holds today.
+	 * Read `at` through countedAt() and `chosen` through dailyPullsUntil().
+	 */
+	counted?: { chosen: Date; at: Date }
 }
+
+/** The instant a row's balances are measured at. The one answer for the rows, the chart and the breakdown. */
+export const countedAt = (entry: WalkEntry): Date => entry.counted?.at ?? entry.endDate
+
+/**
+ * The last day a row left on automatic takes a daily paid pull. The chosen date
+ * even once it has passed: moved up to today it would grow by a pull every day.
+ */
+export const dailyPullsUntil = (entry: WalkEntry): Date => entry.counted?.chosen ?? entry.endDate
 
 /**
  * THE ORDER. Income does not depend on it — only spend attribution does, so
@@ -402,14 +420,22 @@ export interface WalkEntry {
  * display position) is the same ordering without the artifact that a nudged
  * banner can collide with one genuinely starting the next day. A banner with
  * no resolvable end date is left out, and keeps its zeroed slot.
+ *
+ * The order is the banners' real starts whatever date each row is counted to.
+ * `now` only settles a counted date that has passed; pass the projection's own.
  */
-export function projectionWalkOrder(userPlannedBannerData: UserPlannedBanner[]): WalkEntry[] {
+export function projectionWalkOrder(userPlannedBannerData: UserPlannedBanner[], now: Date = new Date()): WalkEntry[] {
 	return userPlannedBannerData
 		.map((banner, index) => {
 			const timeline = plannedBannerTimeline(banner)
 			const endDate = timeline?.end_date ? new Date(timeline.end_date) : null
 			const startDate = timeline?.start_date ? new Date(timeline.start_date) : null
-			return { banner, index, endDate, startDate }
+			const chosen = plannedCountDate(banner)
+			if (!endDate || !chosen) return { banner, index, endDate, startDate }
+			// Never before now, and the end wins over that: a banner that has
+			// ended stays in the past, where nothing draws it.
+			const at = new Date(Math.min(endDate.getTime(), Math.max(now.getTime(), chosen.getTime())))
+			return { banner, index, endDate, startDate, counted: { chosen, at } }
 		})
 		.filter((entry): entry is WalkEntry => entry.endDate !== null)
 		.sort((a, b) => {

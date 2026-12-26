@@ -89,6 +89,20 @@ describe('writeGuestPlan / readGuestPlan', () => {
 		expect(toBannerPayload(rows)).toEqual([row, umaRow])
 	})
 
+	it.each(['start', 'free_pulls'] as const)('keeps a row counted to %s through a reload', (count_to) => {
+		const row = { ...umaRow, count_to }
+		writeGuestPlan(dirtyStats, [row, umaRow], [], [])
+		const rows = guestPlanToState(readGuestPlan(), catalogue()).banners
+		expect(rows.map((planned) => planned.count_to)).toEqual([count_to, undefined])
+		expect(toBannerPayload(rows)).toEqual([row, umaRow])
+	})
+
+	it('drops a count_to it does not know, and keeps the row', () => {
+		const stored = { version: 1, savedAt: 1, stats: null, banners: [{ ...umaRow, count_to: 'end' }], purchases: [], stepUpSelections: [] }
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(stored))
+		expect(readGuestPlan()?.banners).toEqual([umaRow])
+	})
+
 	it('stores untouched stats as null, so defaults never overwrite an account', () => {
 		writeGuestPlan({ ...DEFAULT_GUEST_STATS }, [umaRow], [], [])
 		expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).stats).toBeNull()

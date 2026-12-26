@@ -6,7 +6,8 @@ import {
 	stepLabel,
 	stepsAffordable,
 } from "./stepUpLadder"
-import { rowFreePullsLeft } from "./rowOptions"
+import { lastFreePullsAt } from "./freePulls"
+import { rowCountTo, rowFreePullsLeft } from "./rowOptions"
 import { spendSelectorTickets } from "./selectorTickets"
 import type {
 	SelectableFeaturedCard,
@@ -774,13 +775,38 @@ export function plannedBannerTarget(
  *
  * All three banner kinds point at the same BannerTimeline shape, which is what
  * lets every date, ordering and income path treat them identically. Income is a
- * pure function of a banner's end date, so this is the only thing the income
- * half of the engine needs to know about a row.
+ * pure function of one date per row: this timeline's end, unless the row says
+ * otherwise (plannedCountDate, below).
  */
 export function plannedBannerTimeline(
 	plannedBanner: BannerTargetFields
 ): BannerTimeline | null {
 	return plannedBannerTarget(plannedBanner).timeline
+}
+
+/**
+ * The date a row is counted to, or null when that is its banner's end, which is
+ * every row until the player picks another ("Count to" in the row options).
+ *
+ *   a banner from Jan 10 22:00 to Jan 28 21:59 with 120 free pulls:
+ *   "start" is Jan 10 22:00, "free_pulls" is Jan 21 15:00 (the 12th batch of 10)
+ *
+ * Counted from the banner's OWN free pulls, never what the player has left of
+ * them: using some early doesn't change when the last ones come. Never after
+ * the end. It may be in the past on a running banner; WalkEntry.countAt is
+ * where that is dealt with.
+ */
+export function plannedCountDate(
+	plannedBanner: BannerTargetFields & Pick<UserPlannedBanner, "count_to">
+): Date | null {
+	const countTo = rowCountTo(plannedBanner)
+	const target = plannedBannerTarget(plannedBanner)
+	if (!countTo || !target.timeline?.start_date || !target.timeline.end_date) return null
+	const freePulls = target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0
+	const date =
+		countTo === "start" ? new Date(target.timeline.start_date) : lastFreePullsAt(freePulls, target.timeline)
+	const end = new Date(target.timeline.end_date)
+	return date < end ? date : end
 }
 
 /**

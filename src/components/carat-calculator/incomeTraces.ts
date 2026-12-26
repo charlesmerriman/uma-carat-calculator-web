@@ -6,7 +6,7 @@
  *
  * Three kinds of figure, by the selection's id:
  *
- *   "<row index>"    a planner row: the engine's breakdown to the row's end,
+ *   "<row index>"    a planner row: the engine's breakdown to the date the row is counted to,
  *                    from the same inputs the rows read
  *   "day-<ms>"       a day on the forecast chart: the same, to that instant
  *   "monthly"        the Average Monthly Income tiles (below)
@@ -24,7 +24,7 @@
 import { MONTHLY_WINDOW_MONTHS, averageMonthlyIncome, monthlyWindowEnd } from "../../hooks/useAverageMonthlyIncome"
 import type { UserPlannedBanner } from "../../types"
 import { plannedBannerTimeline } from "../../utils/bannerHelpers"
-import { createIncomeProjection, type IncomeProjectionParams } from "../../utils/incomeProjection"
+import { countedAt, createIncomeProjection, projectionWalkOrder, type IncomeProjectionParams } from "../../utils/incomeProjection"
 import { startOfUtcDay } from "../../utils/utcDates"
 import type { IncomeTrace } from "../admin/traceStore"
 
@@ -68,7 +68,9 @@ export function traceFor(id: string, inputs: TraceInputs, now: Date = new Date()
 	if (day && Number.isNaN(day.getTime())) return null
 	const banner = day ? undefined : userPlannedBannerData[Number(id)]
 	const timeline = banner ? plannedBannerTimeline(banner) : null
-	const end = day ? day.toISOString() : timeline?.end_date
+	// The row's own place in the walk, so its date is worked out where every other reader's is.
+	const entry = banner ? projectionWalkOrder([banner], now)[0] : undefined
+	const end = day ? day.toISOString() : entry?.counted ? countedAt(entry).toISOString() : timeline?.end_date
 	if (!end) return null
 	return {
 		id,

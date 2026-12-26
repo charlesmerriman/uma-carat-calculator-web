@@ -22,6 +22,7 @@ import { plannedBannerTarget } from "../utils/bannerHelpers"
 import { authHeaders, getAuthToken } from "./authToken"
 import type {
 	CalculatorData,
+	CountTo,
 	UserStats,
 	PaidCaratUse,
 	UserPlannedBanner,
@@ -59,6 +60,7 @@ export interface PlannedBannerPayload {
 	pulls_already_made?: number
 	free_pulls_left?: number | null
 	daily_pulls_to_use?: number | null
+	count_to?: CountTo | null
 	excluded_from_projection?: boolean
 	banner_uma: number | null
 	banner_support: number | null

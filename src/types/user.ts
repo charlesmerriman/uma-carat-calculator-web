@@ -16,6 +16,13 @@ export type SkippedRaceEvents = Partial<Record<Exclude<LedgerRowKind, "event">, 
 export type PaidCaratUse = "none" | "discount" | "all"
 
 /**
+ * The date a row is counted to, when it isn't the banner's end
+ * (UserPlannedBanner.count_to): the moment the banner opens, or when its last
+ * free pulls are handed out.
+ */
+export type CountTo = "start" | "free_pulls"
+
+/**
  * Represents the user's current resources and income settings.
  * The rank fields store FK ids that reference rank objects. They are
  * nullable because the backend FKs are nullable — new accounts and
@@ -181,6 +188,13 @@ interface BasePlannedBanner {
 	 * over the ticket switch; 0 buys none. A choice, so it travels in copies.
 	 */
 	daily_pulls_to_use?: number | null
+	/**
+	 * The date the row's carats and tickets are counted to. Null/absent = the
+	 * banner's end. A choice, so it travels in copies. Read it through
+	 * rowCountTo (utils/rowOptions), and the date itself through
+	 * plannedCountDate (utils/bannerHelpers).
+	 */
+	count_to?: CountTo | null
 	/** The row stays in the plan but spends nothing. Absent = false. */
 	excluded_from_projection?: boolean
 	banner_uma?: BannerUma | null

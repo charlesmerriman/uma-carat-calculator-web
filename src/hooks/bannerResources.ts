@@ -86,8 +86,8 @@ export interface BannerResources {
 	 */
 	dailyPullDays: number
 	/**
-	 * How many of those days this row may use, after the paid settings and the
-	 * row's own limit. 0 when it buys no daily pull at all.
+	 * How many of those days this row may use, after the paid settings, the
+	 * date it is counted to and the row's own limit. 0 when it buys no daily pull at all.
 	 */
 	dailyPullsAllowed: number
 	/** Which resources paid for this banner's reserved copies. */

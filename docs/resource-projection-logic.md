@@ -18,8 +18,9 @@ helpers in `utils/incomeCalculationUtils.ts`. The section below is why.
 ## The model
 
 > Build one flat, dated timeline of every reward. Then, for each banner, ask that
-> timeline for the **total income from today up to that banner's end date**, and
-> subtract what the banners resolving earlier already spent.
+> timeline for the **total income from today up to that banner's end date** (or the
+> date its row says to count to), and subtract what the banners resolving earlier
+> already spent.
 
 The model came from the source spreadsheet, and matching it was why the rewrite
 happened.
@@ -38,8 +39,8 @@ sheet: the Daily Carat Pack losing a day per window, misc earnings sawtoothing
 was found and fixed individually.
 
 A closed form measured from a fixed anchor has nothing to lose. **Income is now a
-pure function of a banner's end date** — nothing about the rest of the plan
-reaches the calculation.
+pure function of one date per row** (the banner's end, unless the row's "Count to"
+names an earlier one). Nothing about the rest of the plan reaches the calculation.
 
 ### The consequence worth internalising
 
@@ -58,7 +59,7 @@ running spend total — it just stops carrying income.
 | `utils/utcDates.ts` | `DATEDIF` / `EOMONTH` / `WEEKDAY` / `CEILING` equivalents, in UTC |
 | `utils/cumulativeIncome.ts` | One closed form per income source |
 | `utils/incomeLedger.ts` | Queries over the ledger (event payouts, race counts) |
-| `utils/incomeProjection.ts` | `incomeTo(end)`, the campaign credits and the walk order, shared by the rows and the forecast chart |
+| `utils/incomeProjection.ts` | `incomeTo(end)`, the campaign credits, the walk order and the date each row is counted to (`countedAt`), shared by the rows and the forecast chart |
 | `hooks/useBannerResources.ts` | The engine: income − spend, per banner |
 | `utils/caratForecast.ts` | The forecast chart's line: the same `incomeTo` per day, anchored to each row (see "The carat forecast") |
 | `utils/bannerHelpers.ts` | `applyPullStrategy`, `applyStepUpStrategy`, `allocateReservedCopies` |
@@ -89,7 +90,7 @@ for each background banner B:                      // only with its switch on
     paid  = max(0, startingPaid + income(B.end).paid - spent.paid)
     spent.paid += min(B.days, floor(paid / 50)) * 50
 for each banner:
-    E        = its end date
+    E        = the date it is counted to           // its end date, unless count_to says otherwise
     income   = cumulativeIncome(today, now, E)     // absolute, order-independent
     free     = startingFree + income.free - spent.free
     paid     = max(0, startingPaid + income.paid - spent.paid)
@@ -290,8 +291,8 @@ figure dripped as `floor(monthly / 30)`.
 
 ## Invariants
 
-- **A banner's income depends only on its end date** — not its position, not how
-  many other banners are planned. This replaces the legacy engine's "banner count
+- **A banner's income depends on one date**: its end, or the date the row is counted to.
+  Never its position, or how many other banners are planned. This replaces the legacy engine's "banner count
   invariance" and is strictly stronger.
 - **Free and paid carats are tracked separately.** Paid is floored at 0; free
   absorbs any shortfall and goes negative, which is what the row's red state
@@ -336,6 +337,25 @@ figure dripped as `floor(monthly / 30)`.
   the made pulls back to 0 with # Pulls as typed. A row left out of the projection follows
   the same rule; a step-up has no such field. The "Set pulls" shortcuts (`pullsToNextExchange`, `pullsForChance`)
   are built from the same odds the strip shows, so they cannot disagree with it.
+- **"Count to" picks the date a row's balances are read on** (`count_to`: null is the
+  banner's end, `start`, or `free_pulls`, the last hand-out of its free pulls by
+  `lastFreePullsAt`). `plannedCountDate` turns the choice into a date; a step-up, or a
+  banner with no free pulls, asked for `free_pulls` reads as its end. The walk entry then
+  carries two dates (`WalkEntry.counted`), read only through their helpers:
+  - `countedAt(entry)`, where balances are measured: the row's `incomeTo`, the chart's dot
+    and drop, the row breakdown and its trace, and the back-pass that dates a background
+    banner's spend. It is held to today at the earliest, so a live banner counted to its
+    start shows what the player holds now.
+  - `dailyPullsUntil(entry)`, the chosen date itself, which ends the automatic daily paid
+    pulls: one if the start has passed. A number in `daily_pulls_to_use` wins over the
+    date, capped by the banner's whole window as ever.
+
+  **The date moves what a row HAS, never when it is charged.** The sort, the background
+  banners' horizon, `bannerHasEnded` and the paid sources keep the banner's real dates. So
+  switching a row to its start lowers that row and leaves the later rows' income alone; a
+  later row moves only by the daily paid pulls the switched row no longer makes. "Update
+  to today" fills the daily paid pulls with the days left up to the chosen date.
+  `countTo.test.ts` holds the worked numbers.
 - **Monthly shop tickets have a default and a cap, and they are two constants.**
   `monthly_shop_*_tickets` (4) is what an untouched account is assumed to buy;
   `monthly_shop_*_tickets_max` (9) only caps a player's own count
@@ -688,16 +708,17 @@ add a model of its own:
   today, plus `incomeTo` (the very function the rows use), minus what earlier
   banners took. Sampled daily, or every few days on a plan reaching years out
   (at most 400 samples).
-- **At a banner's end date** the line meets that row's `freeCarats` (its "Carat
-  Est." box) and drops by `freeCaratsSpent`, which the engine now reports per row.
+- **At the date a banner is counted to** (its end, unless the row says otherwise) the line
+  meets that row's `freeCarats` (its "Carat Est." box) and drops by `freeCaratsSpent`, which the engine now reports per row.
   A row left out of the projection is drawn hollow and drops by nothing.
 - **Each dot shows its row's number.** The engine charges in START order, the axis
-  runs in END order. They agree unless one banner sits inside another's window.
+  runs in the order of the dates the rows are counted to. They agree unless one banner sits
+  inside another's window (or an earlier-starting row is counted to a later date).
   There the engine charges the OUTER banner first, so the inner row already has the
   outer one's pulls taken off and no line can pass through both dots. The chart takes
-  the outer banner's pulls off at the inner banner's end (the earliest end among the
+  the outer banner's pulls off at the inner banner's date (the earliest one among the
   rows the engine charged after it, the rule `BackgroundSpend.at` follows), so the
-  inner dot sits on the line. The outer dot floats above the line at its own end date
+  inner dot sits on the line. The outer dot floats above the line at its own date
   with its row's numbers and no drop of its own (`ForecastMarker.chargedEarly`), and
   its hover says why (owner, 2026-10-21; it used to dip, spike, and then run high by
   the inner banner's spend until the next dot). A dashed line joins the floating dot

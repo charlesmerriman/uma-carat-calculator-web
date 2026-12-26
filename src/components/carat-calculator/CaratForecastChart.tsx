@@ -15,7 +15,7 @@ import {
 	formatCarats,
 } from "../../utils/caratForecast"
 import type { ForecastMarker } from "../../utils/caratForecast"
-import { plannedBannerTarget, plannedBannerTimeline } from "../../utils/bannerHelpers"
+import { plannedBannerTarget, plannedBannerTimeline, plannedCountDate } from "../../utils/bannerHelpers"
 import { upcomingSkippedRaces } from "../../utils/raceParticipation"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
 import { loadForecastPlot } from "./loadForecastPlot"
@@ -199,19 +199,20 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 
 	const forecast = useMemo(() => {
 		if (!userStatsData) return null
+		const projection = createIncomeProjection({
+			userStatsData,
+			clubRankData,
+			teamTrialsRankData,
+			championsMeetingRankData,
+			leagueOfHeroesRankData,
+			anniversaryEventData,
+			userPlannedPurchaseData,
+			incomeLedger,
+			constants: calculationConstants,
+		})
 		return buildCaratForecast({
-			projection: createIncomeProjection({
-				userStatsData,
-				clubRankData,
-				teamTrialsRankData,
-				championsMeetingRankData,
-				leagueOfHeroesRankData,
-				anniversaryEventData,
-				userPlannedPurchaseData,
-				incomeLedger,
-				constants: calculationConstants,
-			}),
-			walkOrder: projectionWalkOrder(userPlannedBannerData),
+			projection,
+			walkOrder: projectionWalkOrder(userPlannedBannerData, projection.now),
 			resources: chartResources,
 			backgroundSpends: chartBackgroundSpends,
 			currentFreeCarats: userStatsData.current_carat || 0,
@@ -249,6 +250,14 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		(marker: ForecastMarker) => {
 			const banner = userPlannedBannerData[marker.index]
 			return banner ? plannedBannerTimeline(banner)?.end_date ?? null : null
+		},
+		[userPlannedBannerData]
+	)
+
+	const isCounted = useCallback(
+		(marker: Pick<ForecastMarker, "index">) => {
+			const banner = userPlannedBannerData[marker.index]
+			return Boolean(banner && plannedCountDate(banner))
 		},
 		[userPlannedBannerData]
 	)
@@ -517,6 +526,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 							pullCost={calculationConstants.pull_cost_carats}
 							bannerName={bannerName}
 							endDateOf={endDateOf}
+							isCounted={isCounted}
 							onSelectMarker={selectMarker}
 							onPickDay={xrayOn ? pickDay : undefined}
 						/>

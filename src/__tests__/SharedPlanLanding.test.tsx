@@ -196,6 +196,15 @@ describe('SharedPlanLanding', () => {
 		expect(screen.queryByText(/your max/i)).not.toBeInTheDocument()
 	})
 
+	it("says which date a row's max is for, only when it isn't the end", async () => {
+		const [first, second] = SUMMARY.rows
+		mockedSummary.mockResolvedValue(json({ ...SUMMARY, rows: [first, { ...second, count_to: 'start' }] }))
+		renderCard()
+
+		expect(await screen.findByText(/· counted to/)).toBeInTheDocument()
+		expect(screen.getAllByText(/· counted to/)).toHaveLength(1)
+	})
+
 	it('copies nothing just by being opened', async () => {
 		const value = renderCard()
 

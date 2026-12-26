@@ -449,6 +449,33 @@ describe('the pads on the row options', () => {
   })
 })
 
+describe('the date a row is counted to', () => {
+  const field = () => screen.getAllByRole('combobox', { name: 'Count to' })[0]
+  const choices = () => within(field()).getAllByRole('option').map((option) => option.textContent)
+
+  it('starts at the end, saves a choice, and saves the end as nothing', () => {
+    const { lastRow } = renderRow({ banner_uma: liveBanner })
+    expect(field()).toHaveValue('')
+    expect(choices()).toEqual(['Start', 'End of free pulls', 'End'])
+    fireEvent.change(field(), { target: { value: 'free_pulls' } })
+    expect(lastRow().count_to).toBe('free_pulls')
+    fireEvent.change(field(), { target: { value: '' } })
+    expect(lastRow().count_to).toBeNull()
+  })
+
+  it('offers no end of free pulls on a banner without any', () => {
+    renderRow({ count_to: 'free_pulls' })
+    expect(choices()).toEqual(['Start', 'End'])
+    expect(field()).toHaveValue('')
+    expect(screen.queryByText(/^Count:/)).toBeNull()
+  })
+
+  it('names the date on the row, on the card and in the table', () => {
+    renderRow({ count_to: 'start' })
+    expect(screen.getAllByText(/^Count:/)).toHaveLength(2)
+  })
+})
+
 describe('the drawer\'s layout', () => {
   /** Labels of the desktop drawer's two columns, top to bottom. */
   const columns = () => {

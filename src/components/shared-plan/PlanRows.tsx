@@ -22,7 +22,7 @@ import type { PlannedBannerPayload } from "../../services/calculatorFetchCalls"
 import { PLAN_CAP } from "../../types"
 import type { Plan, UserPlannedBanner } from "../../types"
 import type { BannerResources, PullSources } from "../../hooks/bannerResources"
-import { plannedBannerTarget, plannedPulls, plannedSteps } from "../../utils/bannerHelpers"
+import { plannedBannerTarget, plannedCountDate, plannedPulls, plannedSteps } from "../../utils/bannerHelpers"
 import type { BannerRowType, PlannedBannerTarget } from "../../utils/bannerHelpers"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { formatDate } from "../../utils/dateFormat"
@@ -61,7 +61,7 @@ const ROW_GRID_WITH_ACTION =
 /** One banner of the plan as the card shows it: art, name, kind and end date.
  * The date is the catalogue's, so it says when the banner closes, which is
  * what a reader weighs a plan by. */
-const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
+const BannerLine = ({ target, planned, max, note, counted, countDate, action, linkArt }: {
 	target: Exclude<PlannedBannerTarget, { type: "Empty" }>
 	/** Each uma and card links to its Encyclopedia page (PlanRows' `linkArt`). */
 	linkArt: boolean
@@ -71,6 +71,8 @@ const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
 	note: string | undefined
 	/** False on a row the owner left out of the projection. */
 	counted: boolean
+	/** The date `max` is worked out for, when it isn't the banner's end. */
+	countDate: Date | null
 	/** The row's own control, when the list has an action column; null leaves the cell empty. */
 	action?: ReactNode
 }) => {
@@ -121,6 +123,7 @@ const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
 					<BannerTypeIcon type={target.type} className="h-3.5 w-3.5" />
 					<span>{TYPE_LABEL[target.type]}</span>
 					<span className="text-gray-500">· ends {formatDate(target.timeline.end_date)}</span>
+					{countDate && <span className="text-gray-500">· counted to {formatDate(countDate.toISOString())}</span>}
 					{!counted && <span className="text-gray-500">· not counted in the plan</span>}
 				</p>
 				{planned !== null && (
@@ -294,6 +297,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 							max={maxText(row, resources[index], pullSources, isStepUp, now)}
 							note={row.note}
 							counted={!row.excluded_from_projection}
+							countDate={plannedCountDate(row)}
 							action={action?.(row, target)}
 							linkArt={linkArt}
 						/>
