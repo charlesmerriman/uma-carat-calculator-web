@@ -25,6 +25,7 @@ import { MONTHLY_WINDOW_MONTHS, averageMonthlyIncome, monthlyWindowEnd } from ".
 import type { UserPlannedBanner } from "../../types"
 import { plannedBannerTimeline } from "../../utils/bannerHelpers"
 import { countedAt, createIncomeProjection, projectionWalkOrder, type IncomeProjectionParams } from "../../utils/incomeProjection"
+import { projectionAnchor } from "../../utils/projectionAnchor"
 import { startOfUtcDay } from "../../utils/utcDates"
 import type { IncomeTrace } from "../admin/traceStore"
 
@@ -61,7 +62,8 @@ function monthlyTrace(inputs: TraceInputs, now: Date): IncomeTrace {
 }
 
 /** The trace a selection id asks for, or null when it names nothing (a row with no end date, a bad instant). */
-export function traceFor(id: string, inputs: TraceInputs, now: Date = new Date()): IncomeTrace | null {
+export function traceFor(id: string, inputs: TraceInputs, clock?: Date): IncomeTrace | null {
+	const { now } = projectionAnchor(inputs.userStatsData, clock)
 	if (id === "monthly") return monthlyTrace(inputs, now)
 	const { userPlannedBannerData, ...projection } = inputs
 	const day = id.startsWith("day-") ? new Date(Number(id.slice(4))) : null

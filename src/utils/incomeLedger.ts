@@ -272,7 +272,7 @@ export function raceDayAmounts(rank: RaceRank, eventNumber: number | null, payou
 
 /**
  * The lowest and highest carats a rank pays across the race events of one
- * kind still ahead (from the start of today, like raceEventsInWindow), for
+ * kind still ahead (from `from`, the projection's `racesFrom`), for
  * the rank picker's badge. Null when no such event is in the ledger, and the
  * caller shows the rank's own amount.
  *
@@ -282,12 +282,11 @@ export function upcomingRaceRewardRange(
 	ledger: IncomeLedgerRow[],
 	kind: LedgerRowKind,
 	rank: RaceRank,
-	now: Date
+	from: Date
 ): { min: number; max: number } | null {
-	const from = startOfUtcDay(now).getTime()
 	let range: { min: number; max: number } | null = null
 	for (const row of ledger) {
-		if (row.kind !== kind || new Date(row.date).getTime() < from) continue
+		if (row.kind !== kind || new Date(row.date).getTime() < from.getTime()) continue
 		const amount = raceRewardAmount(rank, row.event_number ?? null)
 		range = range
 			? { min: Math.min(range.min, amount), max: Math.max(range.max, amount) }
@@ -303,8 +302,8 @@ export function upcomingRaceRewardRange(
  * Summed PER EVENT rather than `count x rank amount`, because what a rank
  * pays depends on the event's number (raceRewardAmount), and per PAYOUT DAY
  * within each event (raceDayAmounts), so the carats land on the days the
- * game pays them. Each payout instant is held to raceEventsInWindow's bounds
- * (from the start of today to `end`). Tickets and shards are per rank only, as
+ * game pays them. Each payout instant is held to the window from `from` (the
+ * projection's `racesFrom`, exactly as given) to `end`. Tickets and shards are per rank only, as
  * in the sheet, and held to the same bounds at their own instants (the row's
  * `tickets_at` / `shards_at`: a CM's on day 4, an LoH's shards on day 3 and
  * tickets on day 4).
@@ -312,7 +311,7 @@ export function upcomingRaceRewardRange(
 export function cumulativeRaceRewards(
 	ledger: ParsedLedgerRow[],
 	kind: LedgerRowKind,
-	today: Date,
+	from: Date,
 	end: Date,
 	userRank: RaceRank | undefined
 ): RaceRewards {
@@ -326,7 +325,7 @@ export function cumulativeRaceRewards(
 	if (!userRank) return total
 	for (const row of ledger) {
 		if (row.kind !== kind) continue
-		const paid = raceRowRewards(row, userRank, today, end)
+		const paid = raceRowRewards(row, userRank, from, end)
 		total.carats += paid.carats
 		total.umaTickets += paid.umaTickets
 		total.supportTickets += paid.supportTickets
@@ -340,14 +339,14 @@ export function cumulativeRaceRewards(
  * What ONE race event pays inside the window at the user's rank: the rule
  * cumulativeRaceRewards adds up and raceRewardEntries lists.
  */
-function raceRowRewards(row: ParsedLedgerRow, userRank: RaceRank, today: Date, end: Date): RaceRewards {
+function raceRowRewards(row: ParsedLedgerRow, userRank: RaceRank, from: Date, end: Date): RaceRewards {
 	const paid: RaceRewards = { carats: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0, srShards: 0 }
 	// Carats day by day: every payout instant inside the window, whether or
 	// not the event's last day is, so a banner ending mid-event gets the days
 	// already paid and the next banner the rest (raceDayAmounts).
-	const from = startOfUtcDay(today).getTime()
+	const since = from.getTime()
 	const until = end.getTime()
-	const inWindow = (instant: Date) => instant.getTime() >= from && instant.getTime() <= until
+	const inWindow = (instant: Date) => instant.getTime() >= since && instant.getTime() <= until
 	const days = raceDayAmounts(userRank, row.event_number, row.parsedPayouts.length)
 	row.parsedPayouts.forEach((instant, day) => {
 		if (inWindow(instant)) paid.carats += days[day]
@@ -370,14 +369,14 @@ function raceRowRewards(row: ParsedLedgerRow, userRank: RaceRank, today: Date, e
 export function raceRewardEntries(
 	ledger: ParsedLedgerRow[],
 	kind: LedgerRowKind,
-	today: Date,
+	from: Date,
 	end: Date,
 	userRank: RaceRank | undefined
 ): Array<{ row: ParsedLedgerRow; paid: RaceRewards }> {
 	if (!userRank) return []
 	return ledger
 		.filter((row) => row.kind === kind)
-		.map((row) => ({ row, paid: raceRowRewards(row, userRank, today, end) }))
+		.map((row) => ({ row, paid: raceRowRewards(row, userRank, from, end) }))
 		.filter(({ paid }) => paid.carats || paid.umaTickets || paid.supportTickets || paid.ssrShards || paid.srShards)
 }
 

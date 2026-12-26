@@ -12,10 +12,12 @@ import { PlanPicture } from "./PlanPicture"
  * with two options. The panel, the drawing and Copy / Share / Download are
  * SharePictureButton's, shared with the PvP team's picture.
  */
-export function SharePlanButton({ plannerRows, bannerResources, pullSources, umaBannerData, supportBannerData, userStepUpSelectionData, planName = null, inBar = false }: {
+export function SharePlanButton({ plannerRows, bannerResources, pullSources, now, umaBannerData, supportBannerData, userStepUpSelectionData, planName = null, inBar = false }: {
 	plannerRows: PlannerRow[]
 	bannerResources: BannerResources[]
 	pullSources: PullSources
+	/** The instant the rows were worked out from, which the picture is dated by. */
+	now?: Date
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	userStepUpSelectionData: UserStepUpSelection[]
@@ -64,7 +66,7 @@ export function SharePlanButton({ plannerRows, bannerResources, pullSources, uma
 					)}
 				</>
 			}
-			picture={(now) => (
+			picture={(opened) => (
 				<PlanPicture
 					plannerRows={plannerRows}
 					bannerResources={bannerResources}
@@ -76,7 +78,7 @@ export function SharePlanButton({ plannerRows, bannerResources, pullSources, uma
 					ownerPicture={showName ? avatar : null}
 					ownerPictureLayers={showName ? account?.avatar_layers ?? null : null}
 					hideSpend={hideSpend}
-					now={now}
+					now={now ?? opened}
 				/>
 			)}
 		/>

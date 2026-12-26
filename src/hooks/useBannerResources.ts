@@ -33,7 +33,7 @@
  */
 
 import { useMemo } from "react"
-import { countedAt, createIncomeProjection, dailyPullsUntil, projectionWalkOrder } from "../utils/incomeProjection"
+import { countedAt, createIncomeProjection, dailyPullsUntil, isCharged, projectionWalkOrder } from "../utils/incomeProjection"
 import { startOfUtcDay, utcDaysBetween } from "../utils/utcDates"
 import {
 	applyPullStrategy,
@@ -45,7 +45,7 @@ import {
 	plannedSteps,
 } from "../utils/bannerHelpers"
 import type { PullStrategyResult } from "../utils/bannerHelpers"
-import { isExcludedFromProjection, rowSpendSettings } from "../utils/rowOptions"
+import { rowSpendSettings } from "../utils/rowOptions"
 import { addSelectorTickets, isCardSelectable } from "../utils/selectorTickets"
 import { backgroundBanners } from "../utils/backgroundDailyPulls"
 import type { BackgroundBanner } from "../utils/backgroundDailyPulls"
@@ -129,6 +129,12 @@ export interface BannerProjection {
 	backgroundSpends: BackgroundSpend[]
 	/** What the rows' "Free/Tickets/Paid" box has to name, for the whole plan. */
 	pullSources: PullSources
+	/**
+	 * The instant all of this was worked out from (projectionAnchor). Anything
+	 * drawn beside the rows takes it instead of reading the clock again, so it
+	 * starts where they did.
+	 */
+	now: Date
 }
 
 /**
@@ -282,7 +288,7 @@ export function projectBannerResources({
 	supportBannerData = [],
 	userStepUpSelectionData = [],
 }: BannerResourcesParams): BannerProjection {
-	if (!userStatsData) return { rows: [], backgroundSpends: [], pullSources: { tickets: true, paid: true } }
+	if (!userStatsData) return { rows: [], backgroundSpends: [], pullSources: { tickets: true, paid: true }, now: new Date() }
 
 	const results: BannerResources[] = userPlannedBannerData.map(
 		() => EMPTY_BANNER_RESOURCES
@@ -595,7 +601,7 @@ export function projectBannerResources({
 		// (the result above is filled in as usual) but commits nothing, so
 		// the banners after it see the balances as if it were not planned.
 		// Its selectors and crystals stay in the pool for the same reason.
-		if (isExcludedFromProjection(banner)) continue
+		if (!isCharged(step.entry)) continue
 
 		// Bank what this banner committed, so the banners after it start from
 		// a balance that already accounts for it.
@@ -631,6 +637,7 @@ export function projectBannerResources({
 		rows: results,
 		backgroundSpends,
 		pullSources: planPullSources(userPlannedBannerData, userStatsData, walkOrder, incomeProjection),
+		now,
 	}
 }
 

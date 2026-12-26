@@ -36,8 +36,8 @@ import { startOfDay } from "date-fns"
 import type { BannerResources } from "../../hooks/bannerResources"
 import type { UserPlannedBanner } from "../../types"
 import { plannedBannerTarget, plannedBannerTimeline } from "../../utils/bannerHelpers"
-import { countedAt, createIncomeProjection, projectionWalkOrder, type IncomePart, type IncomeProjectionParams } from "../../utils/incomeProjection"
-import { isExcludedFromProjection } from "../../utils/rowOptions"
+import { countedAt, createIncomeProjection, isCharged, projectionWalkOrder, type IncomePart, type IncomeProjectionParams } from "../../utils/incomeProjection"
+import { projectionAnchor } from "../../utils/projectionAnchor"
 import { INCOME_LABELS } from "../admin/incomeLines"
 
 /** Is the breakdown offered on a planner row? Today: only in Admin view. */
@@ -97,10 +97,12 @@ function workingText(part: IncomePart, field: "freeCarats" | "umaTickets" | "sup
 
 /**
  * The breakdown of row `index`, or null when the row has no end date yet (no
- * banner picked) or has already ended. `rows` is the hook's answer, positional against the plan.
+ * banner picked) or has already ended. `rows` is the hook's answer, positional against the plan,
+ * and `clock` the instant it was worked out from (BannerProjection.now), or the parts can miss the row.
  */
-export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: readonly BannerResources[], now: Date = new Date()): RowBreakdownModel | null {
+export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: readonly BannerResources[], clock?: Date): RowBreakdownModel | null {
 	const { userPlannedBannerData, ...projection } = inputs
+	const { now } = projectionAnchor(projection.userStatsData, clock)
 	const walk = projectionWalkOrder(userPlannedBannerData, now)
 	const place = walk.findIndex((entry) => entry.index === index)
 	const row = rows[index]
@@ -113,7 +115,7 @@ export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: reado
 	if (entry.endDate.getTime() < startOfDay(now).getTime()) return null
 	const breakdown = createIncomeProjection({ ...projection, now }).incomeBreakdownTo(countedAt(entry))
 	// The banners charged before this one, as the hook's loop charges them.
-	const earlier = walk.slice(0, place).filter((before) => !isExcludedFromProjection(before.banner))
+	const earlier = walk.slice(0, place).filter(isCharged)
 	const stats = projection.userStatsData
 
 	const side = (field: "freeCarats" | "umaTickets" | "supportTickets", held: number, total: number): BreakdownSide => {

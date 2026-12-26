@@ -16,7 +16,8 @@ import { useAdminSelection } from "../admin/adminSelection"
 import { publishTrace } from "../admin/traceStore"
 import { traceFor } from "./incomeTraces"
 
-export const TraceBridge = () => {
+/** `now` is the instant the rows were worked out from, so a trace adds up to the figure it was opened on. */
+export const TraceBridge = ({ now }: { now: Date }) => {
 	const selection = useAdminSelection()
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
@@ -29,9 +30,9 @@ export const TraceBridge = () => {
 		publishTrace(traceFor(id, {
 			userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 			anniversaryEventData, userPlannedPurchaseData, incomeLedger, constants: calculationConstants, userPlannedBannerData,
-		}))
+		}, now))
 	}, [
-		id, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
+		id, now, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
 	])
 	useEffect(() => () => publishTrace(null), [])

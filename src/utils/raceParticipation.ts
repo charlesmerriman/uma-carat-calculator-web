@@ -96,44 +96,36 @@ export function racePayoutAhead(
 
 /**
  * The ledger rows of every skipped event whose payout is still ahead, in date
- * order. Read from the FULL ledger (CalculatorContext's `fullIncomeLedger`):
+ * order. `from` is the projection's `racesFrom`, exactly as given. Read from the FULL ledger (CalculatorContext's `fullIncomeLedger`):
  * the projection ledger has these rows removed, which is how a skip works.
- * The forecast chart marks each one where it would have paid. Same bound as
- * racePayoutAhead, so the chart marks exactly the skips that change a number.
+ * The forecast chart marks each one where it would have paid. Same bound as the
+ * engine's, so the chart marks exactly the skips that change a number.
  */
 export function upcomingSkippedRaces<T extends IncomeLedgerRow>(
 	ledger: T[],
 	skips: SkippedRaceEvents | undefined,
-	now: Date
+	from: Date
 ): T[] {
 	if (!skips) return []
-	const from = startOfUtcDay(now).getTime()
 	return ledger.filter(
 		(row) =>
 			row.kind !== "event" &&
 			isRaceSkipped(skips, row.kind, row.source_id) &&
-			new Date(row.date).getTime() >= from
+			new Date(row.date).getTime() >= from.getTime()
 	)
 }
 
 /**
  * How many events are skipped whose payout is still ahead. Past skips are
- * left out: they change no number, so "Skipping 3 events" when only one
+ * left out (the same rows the chart marks): they change no number, so "Skipping 3 events" when only one
  * still matters would send the player looking for two that don't.
  */
 export function upcomingSkipCount(
 	ledger: IncomeLedgerRow[],
 	skips: SkippedRaceEvents | undefined,
-	now: Date
+	from: Date
 ): number {
-	if (!skips) return 0
-	return RACE_KINDS.reduce(
-		(count, kind) =>
-			count +
-			(skips[kind] ?? []).filter((id) => racePayoutAhead(ledger, kind, id, now))
-				.length,
-		0
-	)
+	return upcomingSkippedRaces(ledger, skips, from).length
 }
 
 /**

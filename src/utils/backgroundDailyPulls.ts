@@ -41,7 +41,7 @@
  * banner cannot put the plan into debt, it just stops when the paid carats do.
  */
 
-import { isExcludedFromProjection } from "./rowOptions"
+import { isCharged } from "./incomeProjection"
 import { startOfUtcDay, utcDaysBetween } from "./utcDates"
 import type { WalkEntry } from "./incomeProjection"
 import type { BannerSupport, BannerUma, UserStats } from "../types"
@@ -67,9 +67,9 @@ interface BackgroundBannersParams {
 	/** The plan's rows that have a date, as projectionWalkOrder returns them. */
 	walkOrder: WalkEntry[]
 	stats: Pick<UserStats, "daily_pulls_other_uma_banners" | "daily_pulls_other_support_banners">
-	/** UTC midnight today: where the day count starts. */
+	/** The projection's UTC midnight: where the day count starts. */
 	today: Date
-	/** The live instant: a banner that has already closed takes no pull. */
+	/** The projection's instant: a banner that had already closed by then takes no pull. */
 	now: Date
 }
 
@@ -92,7 +92,7 @@ export function backgroundBanners({
 	const supportOn = stats.daily_pulls_other_support_banners === true
 	if (!umaOn && !supportOn) return []
 
-	const counted = walkOrder.filter((entry) => !isExcludedFromProjection(entry.banner))
+	const counted = walkOrder.filter(isCharged)
 	// No counted row, no horizon: nothing is measured, so nothing to charge.
 	if (counted.length === 0) return []
 	const horizon = new Date(Math.max(...counted.map((entry) => entry.endDate.getTime())))
