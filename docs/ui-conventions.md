@@ -1992,8 +1992,16 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   nothing, since its names cost the catalogue; owner, 2026-11-03) has an Accels | Speed switch:
   the accels that can land at the spurt start (`accelRows` on the API's `spurt.useful`), or the
   speed skills that help on this course (`speedRows` on `speed_rank.useful`), each most useful
-  first, the score never shown as a number. It has a search box over skill and uma names, eight
-  rows then "Show all", and style pills with the guide tab's style first (`useStyleTab`, a store
+  first, the score never shown as a number. A skill that gives both acceleration and speed is in
+  both lists as soon as one of them wants it, placed by each list's own score, so last where that
+  is 0 (`belongs`). Its search box finds every skill out on Global by skill or uma name, whatever
+  its kind (`utils/courseSkillSearch.ts`, from the zones and the catalogue already loaded): the
+  open list's matches first in their order, then the rest by how well the name matches, the ones
+  that can't fire here last with "Can't fire on this course" and no bar. While words are typed the
+  switch and the pills only decide which rows come first, and a style-gated row names its style. A
+  skill announced for Global and not out yet (the catalogue's `availability`) is found only if the
+  open list has it. It has eight
+  rows then "Show all" (a search draws a hundred at a time), and style pills with the guide tab's style first (`useStyleTab`, a store
   snapshot of the address), which keep a skill only when its style condition and its placing suit
   the style (`shownForStyle`); a unique, or its inherited white (the same name), shows the uma's
   `FramedUma` and names her on a quieter line; a click pins one and shows its card. Beside the
