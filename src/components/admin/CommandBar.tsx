@@ -121,7 +121,7 @@ const CommandDialog = ({ onClose }: { onClose: () => void }) => {
 		.map((tool) => ({
 			key: `tool-${tool.id}`,
 			label: tool.label,
-			hint: place,
+			hint: tool.on === undefined ? place : tool.on ? "On" : "Off",
 			icon: tool.adds ? (RESOURCE_ICONS[tool.adds] ?? Plus) : (tool.icon ?? Wrench),
 			run: tool.run,
 		}))

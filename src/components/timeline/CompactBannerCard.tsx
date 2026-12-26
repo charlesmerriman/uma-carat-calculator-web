@@ -170,6 +170,7 @@ function SectionLine({ section, group, today, title, campaign, plannedBannerKeys
 					end={dates.end_date}
 					isPredicted={dates.is_predicted}
 					today={today}
+					jpRows={[umaWindow, supportWindow]}
 				/>
 			}
 		>

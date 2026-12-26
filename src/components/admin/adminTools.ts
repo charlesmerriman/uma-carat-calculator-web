@@ -18,6 +18,11 @@ export interface AdminTool {
 	run: () => void
 	/** The resource the tool adds: the bar lists it under Add, and hides it unless this account may add one. */
 	adds?: string
+	/**
+	 * A switch, not an action: whether it is on now. The bar's row and the
+	 * command bar's then say which way it is, and `run` flips it.
+	 */
+	on?: boolean
 }
 
 const byOwner = new Map<string, readonly AdminTool[]>()
@@ -25,7 +30,9 @@ let list: readonly AdminTool[] = []
 const listeners = new Set<() => void>()
 
 function publish(): void {
-	list = [...byOwner.values()].flat()
+	// Switches after the actions. A page and the admin chunk mount in either
+	// order, and the command bar's first tool is the one Enter runs.
+	list = [...byOwner.values()].flat().sort((a, b) => Number(a.on !== undefined) - Number(b.on !== undefined))
 	listeners.forEach((listener) => listener())
 }
 
@@ -38,7 +45,7 @@ const now = () => list
 const empty: readonly AdminTool[] = []
 const none = () => empty
 
-/** The tools every mounted page has registered, in mount order. */
+/** The tools every mounted page has registered, in mount order, switches last. */
 export function useRegisteredAdminTools(): readonly AdminTool[] {
 	return useSyncExternalStore(subscribe, now, none)
 }

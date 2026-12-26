@@ -33,6 +33,7 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx` |
 | Events on a card of their own, when their banner is filtered away | `EventStripCard.tsx` |
 | The compact view: the row and its parts, a banner's row, the other rows | `CompactCard.tsx`, `CompactBannerCard.tsx`, `CompactEventCards.tsx` |
+| The spot where Admin mode's JP dates go (empty for a player) | `JpDates.tsx` |
 | "Show less" on a card opened from its compact row | `CollapseRow.tsx`, `rowCollapseContext.ts` |
 | Every width, track and cap; the chips; the hook names | `src/timeline.css` |
 

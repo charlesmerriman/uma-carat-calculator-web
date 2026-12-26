@@ -15,7 +15,8 @@
  * WHAT IS AN ADD AND WHAT IS A TOOL. A page registers one list. A tool that
  * names the table it adds to (`adds`) goes under Add, and the bar hides it
  * from an account that may not add to that table; every other tool goes
- * under Tools. So a page says each tool once and the bar sorts them.
+ * under Tools. So a page says each tool once and the bar sorts them. A tool
+ * with an `on` is a switch: its row is ticked while it is on.
  *
  * EDIT MANY. While tiles are picked on the page (Shift-click, adminPicks.ts)
  * the middle of the bar is the bulk controls, the same component the Library
@@ -39,7 +40,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { ChartNoAxesColumn, ChevronUp, Layers, LayoutDashboard, List, MousePointerClick, Plus, ScanSearch, Search, Send, TriangleAlert, Wrench, X, type LucideIcon } from "lucide-react"
+import { ChartNoAxesColumn, Check, ChevronUp, Layers, LayoutDashboard, List, MousePointerClick, Plus, ScanSearch, Search, Send, TriangleAlert, Wrench, X, type LucideIcon } from "lucide-react"
 import { isRemoteBackend } from "../../config/apiSource"
 import { setAdminView } from "../../services/adminModeStore"
 import { useTray } from "../../services/adminTray"
@@ -215,9 +216,10 @@ export const AdminBar = () => {
 							{others.map((tool) => {
 								const Icon = tool.icon ?? Wrench
 								return (
-									<button key={tool.id} type="button" className="admin-bar__row" onClick={() => run(tool)}>
+									<button key={tool.id} type="button" className="admin-bar__row" aria-pressed={tool.on} onClick={() => run(tool)}>
 										<Icon aria-hidden="true" />
 										{tool.label}
+										{tool.on && <Check aria-hidden="true" className="ml-auto" />}
 									</button>
 								)
 							})}
