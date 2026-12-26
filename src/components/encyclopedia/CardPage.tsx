@@ -31,6 +31,7 @@ import {
 } from "./pieces"
 import { BannerLinks, CardList, OutfitList, ReleaseFacts } from "./facts"
 import { CardEffects } from "./CardEffects"
+import { CompareButton } from "../compare/CompareButton"
 import { SkillList } from "./skillRows"
 import { PAGE_CONTAINER, limitBreakWords } from "../../utils/encyclopedia"
 import { useOwned } from "../../hooks/useOwned"
@@ -128,7 +129,15 @@ export function CardDetail({ card }: { card: CardPageData }) {
 			<JumpBar items={jump} />
 
 			{hasEffects && (
-				<CardEffects id="effects" accent={CARD_TYPE_COLORS[card.card_type]} effects={effects} caps={caps} unique={card.unique_effect ?? null} limitBreak={limitBreak} />
+				<CardEffects
+					id="effects"
+					accent={CARD_TYPE_COLORS[card.card_type]}
+					effects={effects}
+					caps={caps}
+					unique={card.unique_effect ?? null}
+					limitBreak={limitBreak}
+					action={<CompareButton gameId={card.game_id} limitBreak={limitBreak} />}
+				/>
 			)}
 			{card.skills.length > 0 && (
 				<Section id="skills" title="Skills" count={card.skills.length}>
