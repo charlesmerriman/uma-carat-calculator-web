@@ -6,6 +6,7 @@ import {
 } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
 import { setAdminMode, useAdminMode } from "../../services/adminModeStore"
+import { waitForAdminCode } from "../../services/adminUnlock"
 import { ADMIN_PANEL_PATH, isSiteAdmin } from "../admin/adminRoutes"
 import { confirmLeaveEditor } from "../admin/adminSelection"
 import { clearTray, currentTray } from "../../services/adminTray"
@@ -114,6 +115,17 @@ export const SiteMenu = () => {
 		setThemeOpen(false)
 	}
 	const close = () => setOpen(false)
+
+	// On asks for the authenticator code first, where the API wants one, and
+	// stays off until a code is right (services/adminUnlock.ts).
+	const switchAdminMode = async (on: boolean): Promise<void> => {
+		if (!on) {
+			if (confirmLeaveEditor()) setAdminMode(false)
+			return
+		}
+		const asks = (account?.site_admin?.code ?? "off") !== "off"
+		if (!asks || (await waitForAdminCode())) setAdminMode(true)
+	}
 
 	const handleSignOut = async (): Promise<void> => {
 		// Admin mode's changes tray (PR 14) is kept on this device for this
@@ -253,7 +265,7 @@ export const SiteMenu = () => {
 							<div className={`${MENU_ITEM} cursor-default hover:bg-transparent`}>
 								<Wrench className="h-4 w-4" aria-hidden="true" />
 								<span className="flex-1">Admin mode</span>
-								<ToggleSwitch checked={adminMode} onChange={(on) => (on || confirmLeaveEditor()) && setAdminMode(on)} ariaLabel="Admin mode" />
+								<ToggleSwitch checked={adminMode} onChange={(on) => void switchAdminMode(on)} ariaLabel="Admin mode" />
 							</div>
 							{adminMode && (
 								<Link role="menuitem" to={ADMIN_PANEL_PATH} onClick={close} className={`${MENU_ITEM} desktop-nav:hidden`}>

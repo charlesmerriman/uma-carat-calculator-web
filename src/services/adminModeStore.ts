@@ -20,11 +20,13 @@
  *
  * Both switches are cleared on sign-out (AuthProvider), with the staff marker,
  * so the next person on that browser starts as a player. Turning the mode off
- * turns the view off too.
+ * turns the view off too, and forgets the authenticator code's string
+ * (adminUnlock.ts): turning it on again asks. The view button does not.
  */
 
 import { useSyncExternalStore } from "react"
 import { clearAdminUndo } from "./adminUndo"
+import { clearAdminUnlock } from "./adminUnlock"
 
 export const ADMIN_MODE_KEY = "uma-planner-admin-mode"
 export const ADMIN_VIEW_KEY = "uma-planner-admin-view"
@@ -96,7 +98,13 @@ export function useAdminView(): boolean {
 	return useSyncExternalStore(subscribe, viewNow, offOnServer)
 }
 
+/** The same answer outside React (siteAdminFetchCalls.ts). */
+export function adminViewNow(): boolean {
+	return viewNow()
+}
+
 export function setAdminMode(on: boolean): void {
+	if (!on) clearAdminUnlock()
 	write({ mode: on, view: on && current().view })
 }
 
@@ -108,6 +116,7 @@ export function setAdminView(on: boolean): void {
 export function clearAdminFlags(): void {
 	write(OFF)
 	clearAdminUndo()
+	clearAdminUnlock()
 }
 
 /** Tests only: forget the cached snapshot so the next read is from storage. */

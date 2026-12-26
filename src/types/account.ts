@@ -82,7 +82,13 @@ export interface SiteAdmin {
 	sections: AdminSection[]
 	/** The pages to draw. Absent from an API older than the overhaul's: then they are worked out from `sections`. */
 	pages?: AdminPage[]
-	/** The authenticator unlock for people and settings: "none" until release 3. */
+	/**
+	 * Whether Admin mode asks this account for its authenticator code: "setup"
+	 * when it has no authenticator to read one from. Not whether this browser has
+	 * typed one. Absent from an API older than the code, which asks for nothing.
+	 */
+	code?: "off" | "on" | "setup"
+	/** The unlock for people and settings: "none" until release 3. */
 	unlock: "none" | "locked" | "open"
 }
 
