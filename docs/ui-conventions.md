@@ -1859,8 +1859,7 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   guide (`SkillCell`, `SkillChip`, a mention, an uma's unique) lights the map while its detail is
   open.
 - **The overlay contract**: the strip draws the record, then `courseFacts(course)` plus any
-  `overlays` (`{spans, markers}` in metres) and an optional `cursor` (a metre or a motion
-  value). A later layer is a pure function to that shape; it never changes the strip.
+  `overlays` (`{spans, markers}` in metres). A later layer is a pure function to that shape; it never changes the strip.
 - **Words sit above the lines**: a segment's label has its band's fill as a background and
   `z-10`, so a marker line through the middle never cuts it.
 - **Colours** are `--color-course-*` in `index.css`'s `:root`, with a light-theme set under
@@ -2033,6 +2032,24 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   inner column). `CourseSection` measures the block's bottom the moment the store changes
   (`subscribeCourseMap`) and again after the render, and scrolls the block's scroller by the
   move when the pointer was below the block. Measured, never assumed.
+- **Pointing at the map reads it** (the team, 2026-12-26; `useCourseCursor.ts`, `CourseCursor.tsx`):
+  a mouse over the strip or the track marks its metre on both (a line through the strip's rows,
+  a dot on the track), lights that phase on both (a ring on its band, a thin edge along its
+  stretch of kerb; nothing else is dimmed), and shows a readout where the pointer is, never on
+  the other drawing: the metre, then the phase, the corner or straight and the hill, in the names
+  the map already uses (`courseAt`). On the strip the readout is in the marks' words' space above
+  the rows (on the ruler below them it was often off the screen under a track); down the page, in
+  the margin; on the track, beside the dot, in whichever of sixteen places best keeps in the box
+  and off the track (`utils/courseReadout.ts`). The metre comes from `fractionToMetre` and, on
+  the track, `metreNearPoint` over the path AS DRAWN, so on rings the pass pointed at wins.
+  **The metre lives in a cursor store, one for the map in place and one for the stuck bar, handed
+  to the drawings and read only by the small pieces in `CourseCursor.tsx`: never read it in
+  `CourseSection`, `CourseStrip` or `CourseTrack`, or the block redraws on every pointer move** (a
+  test counts). A drawing given no cursor keeps its own, which is how the Timeline's drawer has
+  it. It sits beside `preview` (which skill) and takes no pointer events, so a skill's bar under
+  the line still hovers. A finger marks with a TAP, and a tap outside the map clears it; a drag is
+  never read, since it scrolls the strip sideways or the page. A tap on a phone's in-place track
+  is its labels' (`tapReads`), so there the strip under it does the marking.
 - **The strip and the track preview each other** (owner, 2026-11-04): the layer span under the
   pointer on either (`onPreview`, by span key) draws its arc bolder on the track and quietens
   the others (`preview` on `CourseTrack`, `data-preview` on the lit arc), and its bar on the

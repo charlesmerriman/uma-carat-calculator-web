@@ -84,6 +84,11 @@ export function metreToFraction(metre: number, distance: number): number {
 	return Math.min(1, Math.max(0, metre / distance))
 }
 
+/** The other way round: how far along the race a fraction of the strip is, clamped to the course. */
+export function fractionToMetre(fraction: number, distance: number): number {
+	return Math.min(1, Math.max(0, fraction)) * distance
+}
+
 /** "1,200m", the way the course pairs above the strip write metres. */
 export function formatMetres(metres: number): string {
 	return `${Math.round(metres).toLocaleString("en-US")}m`
@@ -301,6 +306,26 @@ function partAt(parts: TrackPart[], metre: number): TrackPart | undefined {
 	return parts.find((part) => metre >= part.start && metre < part.end) ?? parts.at(-1)
 }
 
+/**
+ * What is at one metre, in the names the map already uses: the phase, the
+ * corner or straight, and the hill. A stretch the game leaves out (a gap) and
+ * flat ground have no name, so they say nothing. On a boundary the later one
+ * wins, as in `partAt`; the finish belongs to whatever runs up to it.
+ */
+export interface CourseSpot {
+	metre: number
+	phase: CourseSpan
+	names: string[]
+}
+
+export function courseAt(course: RaceCourse, metre: number, geometry: RaceGeometry = GAME_GEOMETRY): CourseSpot {
+	const phases = phaseBands(course.distance, geometry)
+	const phase = phases.find((band) => metre < band.end) ?? phases[phases.length - 1]
+	const part = partAt(trackParts(course), metre)
+	const hill = slopeParts(course).find((slope) => metre >= slope.start && (metre < slope.end || slope.end >= course.distance))
+	return { metre, phase, names: [phase.label, part?.label, hill?.label].filter((name): name is string => Boolean(name)) }
+}
+
 // How near the late-race start a hill must be to count as "at the spurt
 // start" in the chips: a presentation choice, not a game rule
 // (notes/course-map-plan-2.md, section 1).
@@ -435,6 +460,32 @@ export function pointAtMetre(shape: Shape, metre: number, distance: number): [nu
 	const [x0, y0] = shape[below]
 	const [x1, y1] = shape[above]
 	return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]
+}
+
+/**
+ * `pointAtMetre` the other way round: the metre of the spot on the path nearest
+ * a point, and how far the point is from it, in the shape's units. A course
+ * over one lap passes the same ground more than once, and its later laps are
+ * drawn as rings (withLapRings): given the RINGED shape, the nearest ring wins,
+ * so the metre is that of the pass being pointed at.
+ */
+export function metreNearPoint(shape: Shape, [x, y]: ShapePoint, distance: number): { metre: number; away: number } {
+	const last = shape.length - 1
+	let nearest = Infinity
+	let at = 0
+	for (let i = 0; i < last; i++) {
+		const [ax, ay] = shape[i]
+		const dx = shape[i + 1][0] - ax
+		const dy = shape[i + 1][1] - ay
+		// How far along this piece the point falls, held to the piece's own ends.
+		const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
+		const away = Math.hypot(ax + dx * t - x, ay + dy * t - y)
+		if (away < nearest) {
+			nearest = away
+			at = i + t
+		}
+	}
+	return { metre: fractionToMetre(at / last, distance), away: nearest }
 }
 
 /** The shape's box: its size and where it starts. */

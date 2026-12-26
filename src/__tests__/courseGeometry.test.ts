@@ -5,12 +5,15 @@
  */
 import { describe, expect, it } from "vitest"
 import {
+	courseAt,
 	courseFacts,
 	derivedFacts,
 	elevationProfile,
 	formatMetres,
+	fractionToMetre,
 	lapOf,
 	markerLanes,
+	metreNearPoint,
 	metreToFraction,
 	phaseBands,
 	pointAtMetre,
@@ -262,5 +265,48 @@ describe("metres to positions", () => {
 			{ at: 560, kind: "position-keep-end", label: "c" },
 		]
 		expect(markerLanes(markers, 1200)).toEqual([0, 0, 1])
+	})
+})
+
+describe("the pointer's metre, back from a place", () => {
+	it("reads a fraction of the strip back to the metre it came from, held to the race", () => {
+		for (const metre of [0, 1, 533, 1199.5, 1200]) expect(fractionToMetre(metreToFraction(metre, 1200), 1200)).toBeCloseTo(metre, 6)
+		expect(fractionToMetre(-0.2, 1200)).toBe(0)
+		expect(fractionToMetre(1.4, 1200)).toBe(1200)
+	})
+
+	it("reads a point of the drawn track back to its metre, each lap on its own ring", () => {
+		for (const course of [CHUKYO_1200, KAWASAKI_2100, NAKAYAMA_3600]) {
+			const shape = withLapRings(schematicShape(course), course, 40)
+			for (let metre = 0; metre <= course.distance; metre += 37) {
+				const near = metreNearPoint(shape, pointAtMetre(shape, metre, course.distance), course.distance)
+				// Two metres: where a ring steps out, its path crosses itself within a few.
+				expect(Math.abs(near.metre - metre)).toBeLessThan(2)
+				expect(near.away).toBeLessThan(0.01)
+			}
+		}
+	})
+
+	it("gives a point beside the track the nearest metre and how far off it is", () => {
+		const line = Array.from({ length: 1001 }, (_, i) => [i, 0] as const)
+		expect(metreNearPoint(line, [250.5, 30], 2000)).toEqual({ metre: 501, away: 30 })
+		// Past the finish, the finish.
+		expect(metreNearPoint(line, [1010, 0], 2000)).toEqual({ metre: 2000, away: 10 })
+	})
+})
+
+describe("what is at a metre", () => {
+	it("names the phase, the corner or straight and the hill, the later one on a boundary", () => {
+		expect(courseAt(CHUKYO_1200, 0).names).toEqual(["Early-race", "Straight"])
+		expect(courseAt(CHUKYO_1200, 550).names).toEqual(["Mid-race", "Corner 4", "Downhill 1%"])
+		expect(courseAt(CHUKYO_1200, 800).names).toEqual(["Late-race", "Final straight", "Downhill 1%"])
+		expect(courseAt(CHUKYO_1200, 1200).names).toEqual(["Last spurt", "Final straight"])
+	})
+
+	it("tells the laps apart, and says nothing of a stretch the game leaves out", () => {
+		expect(courseAt(NAKAYAMA_3600, 300).names).toEqual(["Early-race", "Corner 1", "Uphill 1.5%"])
+		expect(courseAt(NAKAYAMA_3600, 1980).names).toEqual(["Mid-race", "Corner 1", "Uphill 1.5%"])
+		// Santa Anita opens with 200 m in neither list.
+		expect(courseAt(SANTA_ANITA_2400, 100).names).toEqual(["Early-race"])
 	})
 })
