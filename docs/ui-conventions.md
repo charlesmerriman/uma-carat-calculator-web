@@ -1281,9 +1281,16 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   so they wait for the owner to confirm the ladder); the aptitude grid, with an up-arrow
   where she is above the uma's own letter. Tabs **Skills** (unique, evolved, gold, white,
   in the PvP guide's surfaces), **Sparks** (hers; "As a parent she passes on", her sparks plus
-  her two parents' summed by name; the lineage, two parents with their two each) and
+  her two parents' summed by name; the lineage, two parents with their two each,
+  `LineageCard.tsx`) and
   **Training** (the deck with limit breaks, finishing places, scenario, fans, titles). A hand
   entry's Sparks and Training offer the import instead.
+- **A lineage names its sparks by two switches** (`services/lineageSparksStore.ts`, on the
+  device, one choice for the Collection and Team Trials). **All sparks**, off to start, names
+  every spark of the parents and grandparents; at rest a parent shows her coloured ones and a
+  count of the rest, a grandparent her blue one. **Group races**, off to start and only there with
+  All sparks on, folds two or more race sparks of one uma into "N race sparks", which opens.
+  A race spark is `Spark.kind === "race"`, the game's own type, never told by its name.
 - **Her game data is fetched when her card opens** (`useVeteran`, GET /trained-umas/<id>: the
   raw `game_data` and the API's `sparks` names), never with the list, and read only through
   `utils/veteranGameData.ts`, which trusts nothing about the shape. Her lineage and deck name

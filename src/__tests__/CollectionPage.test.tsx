@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { toast } from "sonner"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { resetVeteranBatchForTests } from "../services/veteranBatch"
+import { resetLineageSparksForTests } from "../services/lineageSparksStore"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { PvpRun } from "../types/pvpRun"
 import type { Roster } from "../types/roster"
@@ -190,6 +191,9 @@ afterEach(() => {
 	fetchMock.mockReset()
 	// A veteran's record leaves a few milliseconds after her card asks: none may land in the next test's calls.
 	resetVeteranBatchForTests()
+	// "All sparks" is remembered on the device: one test's choice must not open the next's.
+	localStorage.clear()
+	resetLineageSparksForTests()
 })
 
 describe("who sees what", () => {
@@ -765,7 +769,7 @@ describe("her card", () => {
 		factor_info_array: factors(103, 1000401),
 		succession_chara_array: [
 			{ position_id: 10, card_id: 100401, rank: 17, factor_info_array: factors(102, 3401) },
-			{ position_id: 11, card_id: 100601, rank: 15, factor_info_array: factors(201) },
+			{ position_id: 11, card_id: 100601, rank: 15, factor_info_array: factors(201, 1000401) },
 			{ position_id: 20, card_id: 100601, rank: 18, factor_info_array: factors(201) },
 		],
 		support_card_list: [{ position: 1, support_card_id: 30028, limit_break_count: 4 }],
@@ -797,6 +801,10 @@ describe("her card", () => {
 		expect(passes.getByText("0 unique sparks and 1 white spark across the three of them")).toBeInTheDocument()
 		expect(card.getByText("Parent · SS")).toBeInTheDocument()
 		expect(card.getByText("Parent · SS+")).toBeInTheDocument()
+		// Her own Oka Sho alone until every spark is asked for, then her grandparent's too.
+		expect(card.getAllByText("Oka Sho")).toHaveLength(1)
+		fireEvent.click(card.getByRole("button", { name: "All sparks" }))
+		expect(card.getAllByText("Oka Sho")).toHaveLength(2)
 
 		fireEvent.click(card.getByRole("tab", { name: /Training/ }))
 		expect(card.getByRole("img", { name: "Finishing places, in order: 1, 2, 1" })).toBeInTheDocument()

@@ -127,7 +127,8 @@ import { pastRunners, statsKey, type PastRunner, type RunnerStats, type SkillFir
 import { runnerKeyOf, veteransByRunner } from "../../utils/trainedUmaKeys"
 import { readVeteranGame, type GameIdIndex, type VeteranGame } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
-import { ParentCard, TrainingDeck } from "../collection/VeteranCard"
+import { AllSparksSwitch, GroupRacesSwitch, ParentCard } from "../collection/LineageCard"
+import { TrainingDeck } from "../collection/VeteranCard"
 import { GoalChoice } from "./GoalChoice"
 import { Chip, GameButton } from "./gamePieces"
 import { MAKE_ACTIVE, MakeActiveWindow } from "./MakeActiveWindow"
@@ -927,7 +928,11 @@ function DeckAndParents({ veteran, byGameId, oshiIds, onPlan }: {
 				<>
 					{parents && (
 						<>
-							<h3 className="g-sub">Parents</h3>
+							<div className="g-sub-row">
+								<h3 className="g-sub">Parents</h3>
+								<AllSparksSwitch className="g-toggle" />
+							</div>
+							<GroupRacesSwitch className="g-toggle g-kin__races" />
 							<div className="g-kin">{parents}</div>
 						</>
 					)}

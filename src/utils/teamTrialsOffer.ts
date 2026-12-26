@@ -140,6 +140,8 @@ export interface SlotOffer {
 	gold: number
 	evolved: number
 	white: number
+	/** The white skills counted, by name, in her own order. */
+	whiteNames: string[]
 	/** One gold, evolved or white skill's line, for "4 × 1,200". */
 	each: { gold: number; evolved: number; white: number }
 	/** Skills counted, and skills on record (negatives aside). */
@@ -218,7 +220,7 @@ export function slotOffer(
 	if (veteran.skills.length === 0) return "unknown"
 	const { start, position } = startAndPosition(rules)
 	const offer: SlotOffer = {
-		unique: null, gold: 0, evolved: 0, white: 0,
+		unique: null, gold: 0, evolved: 0, white: 0, whiteNames: [],
 		each: { gold: skillPoints(rules, RARITY_GOLD, 1), evolved: skillPoints(rules, RARITY_EVOLVED, 1), white: skillPoints(rules, RARITY_WHITE, 1) },
 		counted: 0, owned: 0, skillPoints: 0, start, position, total: 0, day: [], locked: [], lockedPoints: 0,
 	}
@@ -239,7 +241,10 @@ export function slotOffer(
 		if (isUnique(skill.rarity)) offer.unique = { name: skill.name, level: owned.level, points }
 		else if (skill.rarity === RARITY_GOLD) offer.gold += 1
 		else if (skill.rarity === RARITY_EVOLVED) offer.evolved += 1
-		else offer.white += 1
+		else {
+			offer.white += 1
+			offer.whiteNames.push(skill.name)
+		}
 		offer.counted += 1
 		offer.skillPoints += points
 	}
