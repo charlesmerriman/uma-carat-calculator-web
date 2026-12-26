@@ -13,6 +13,7 @@ import { newPlan, planSlot } from "../utils/teamTrialsPlans"
 import { resetPickerTabForTests } from "../services/trialsPickerStore"
 import { resetPinsForTests } from "../services/trialsPinStore"
 import { resetVeteranBatchForTests } from "../services/veteranBatch"
+import { resetLineageSparksForTests } from "../services/lineageSparksStore"
 
 /**
  * The Team Trials page as a player meets it: who gets in, the board drawn
@@ -133,7 +134,7 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 const recordOf = (id: number) => ({
 	...veterans.find((each) => each.id === id),
 	game_data: gameData[id],
-	sparks: { "103": { name: "Speed", kind: "stat", stars: 3 }, "1102": { name: "Turf", kind: "aptitude", stars: 2 } },
+	sparks: { "103": { name: "Speed", kind: "stat", stars: 3 }, "1102": { name: "Turf", kind: "aptitude", stars: 2 }, "2003601": { name: "Straightaway Adept", kind: "skill", stars: 1 }, "1000101": { name: "February S.", kind: "race", stars: 1 }, "1000202": { name: "Oka Sho", kind: "race", stars: 2 } },
 })
 
 beforeEach(() => {
@@ -227,6 +228,7 @@ afterEach(() => {
 	// The picker remembers its list on the device: one test's choice must not open the next test's picker.
 	resetPickerTabForTests()
 	resetPinsForTests()
+	resetLineageSparksForTests()
 	// Veteran records leave a few milliseconds after they are asked for: none may land in the next test.
 	resetVeteranBatchForTests()
 })
@@ -1023,6 +1025,10 @@ describe("a runner's base score", () => {
 		expect(within(panel).getByText("Support Bonus").closest("li")).toHaveTextContent("no match read")
 		expect(within(panel).getByText("Opponent Rating Bonus").closest("li")).toHaveTextContent(/about \d+%/)
 		expect(within(panel).getByText("With bonuses")).toBeInTheDocument()
+		// The white skills open to their names.
+		expect(within(panel).queryByText("White Skill")).not.toBeInTheDocument()
+		fireEvent.click(within(panel).getByRole("button", { name: /White skills/, expanded: false }))
+		expect(within(panel).getByText("White Skill")).toBeInTheDocument()
 	})
 
 	it("takes the Support Bonus from the newest stored match that has one", async () => {
@@ -1655,6 +1661,69 @@ describe("planned runners", () => {
 		expect(within(bench).getByRole("button", { name: "Add parent 2" })).toHaveTextContent("Parent 2")
 		fireEvent.click(within(bench).getByRole("button", { name: "Parent 1: Oguri Cap" }))
 		expect(screen.getByRole("dialog", { name: "Gold Ship · Parent 1" })).toBeInTheDocument()
+	})
+
+	it("names every spark of a parent and her own parents with All sparks on, and remembers it", async () => {
+		veterans = [makeVeteran(11, 1, { has_game_data: true, rank_grade: 17 })]
+		const own = [{ factor_id: 103 }, { factor_id: 2003601 }]
+		gameData = { 11: { factor_info_array: own, succession_chara_array: [{ position_id: 10, card_id: 104601, factor_info_array: [...own, { factor_id: 1102 }] }] } }
+		saved = { ...lineup({}), planned_runners: [{ ...goldShip, parents: [{ position: 1, uma: 1, trained_uma: 11 }] }] }
+		const view = show("/app/team-trials?race=mile")
+		let bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		await waitFor(() => expect(parentCard(bench, "Parent 1: Oguri Cap")).toHaveTextContent(/Speed★★★.*\+ 1 white spark.*Smart FalconSpeed ★★★/))
+		expect(parentCard(bench, "Parent 1: Oguri Cap")).not.toHaveTextContent("Straightaway Adept")
+
+		fireEvent.click(within(bench).getByRole("button", { name: "All sparks" }))
+		// Hers, then her own parent's: named, with no count left over and her blue said once.
+		expect(parentCard(bench, "Parent 1: Oguri Cap")).toHaveTextContent(/Speed★★★.*Straightaway Adept★.*Smart FalconSpeed★★★.*Turf★★.*Straightaway Adept★/)
+		expect(parentCard(bench, "Parent 1: Oguri Cap")).not.toHaveTextContent("white spark")
+		// The window's row for her says what she carries.
+		fireEvent.click(within(bench).getByRole("button", { name: "Parent 1: Oguri Cap" }))
+		const row = within(screen.getByRole("dialog", { name: "Gold Ship · Parent 1" })).getByRole("button", { name: /Oguri Cap/ })
+		await waitFor(() => expect(row).toHaveTextContent(/Speed★★★.*\+ 1 white spark$/))
+
+		view.unmount()
+		show("/app/team-trials?race=mile")
+		bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		expect(await within(bench).findByRole("button", { name: "All sparks" })).toHaveAttribute("aria-pressed", "true")
+	})
+
+	it("groups race sparks into one entry that opens, on this device's say", async () => {
+		veterans = [makeVeteran(11, 1, { has_game_data: true })]
+		const races = [{ factor_id: 1000101 }, { factor_id: 1000202 }]
+		// Oguri Cap has two race sparks, her own parent one.
+		gameData = { 11: { factor_info_array: [{ factor_id: 103 }, ...races], succession_chara_array: [{ position_id: 10, card_id: 104601, factor_info_array: [races[0]] }] } }
+		saved = { ...lineup({}), planned_runners: [{ ...goldShip, parents: [{ position: 1, uma: 1, trained_uma: 11 }] }] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		await waitFor(() => expect(parentCard(bench, "Parent 1: Oguri Cap")).toHaveTextContent("+ 2 white sparks"))
+		// Nothing to group until every spark is named, and then each race is, to start.
+		expect(within(bench).queryByRole("button", { name: "Group races" })).not.toBeInTheDocument()
+		fireEvent.click(within(bench).getByRole("button", { name: "All sparks" }))
+		expect(within(bench).getAllByText("February S.")).toHaveLength(2)
+
+		fireEvent.click(within(bench).getByRole("button", { name: "Group races" }))
+		// Her parent's lone race stays itself: an entry would take the same room.
+		expect(within(bench).getAllByText("February S.")).toHaveLength(1)
+		expect(within(bench).queryByText("Oka Sho")).not.toBeInTheDocument()
+		fireEvent.click(within(bench).getByRole("button", { name: "2 race sparks" }))
+		expect(within(bench).getByText("Oka Sho")).toBeInTheDocument()
+		expect(localStorage.getItem("uma-lineage-races")).toBe("grouped")
+		// The entry is its own press, over the card's: the parent window didn't open.
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+	})
+
+	it("marks a parent added by Partner ID in the window, before a rental", async () => {
+		veterans = [makeVeteran(11, 1, { source: "lookup" }), makeVeteran(12, 3, { is_borrowed: true })]
+		saved = { ...lineup({}), planned_runners: [goldShip] }
+		show("/app/team-trials?race=mile")
+		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
+		// No parent, nothing to name: no switch.
+		expect(within(bench).queryByRole("button", { name: "All sparks" })).not.toBeInTheDocument()
+		fireEvent.click(within(bench).getByRole("button", { name: "Add parent 1" }))
+		const parents = within(screen.getByRole("dialog", { name: "Gold Ship · Parent 1" }))
+		expect(parents.getByRole("button", { name: /Oguri Cap/ })).toHaveTextContent("Partner ID")
+		expect(parents.getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent("Borrowed")
 	})
 
 	it("shows a linked parent by name and grade when there is no game data of hers", async () => {

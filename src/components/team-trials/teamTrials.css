@@ -484,12 +484,20 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-lines small { font-size: 0.74rem; font-weight: 700; color: var(--ink-2); }
 .g-lines em { font-style: normal; font-weight: 1000; font-size: 1rem; color: var(--num); font-variant-numeric: tabular-nums; }
 .g-lines--offer { border-radius: 10px; border: 2px solid var(--cream-line); overflow: hidden; }
-.g-lines--offer li > small { width: 7.2rem; flex: none; }
+.g-lines--offer li > small, .g-lines--offer .g-lines__open button > small { width: 7.2rem; flex: none; }
 /* The bonus lines sit under the "If all activate" total, the second table of the same points. */
 .g-lines--bonus { margin-top: 0.5rem; }
 /* The fold under a long list ("+9"): a row of the list, the whole row its button. */
 .g-lines li.g-lines__more { padding: 0; }
 .g-lines__more button { flex: 1; padding: 0.35rem 0.75rem; border: 0; background: none; font-size: 0.82rem; font-weight: 900; color: var(--ink-2); }
+/* "White skills" opens to their names: the row is its button, laid out as every row, and the names run under it. */
+.g-lines li.g-lines__open { flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+.g-lines__open button { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.4rem 0.75rem; border: 0; background: none; font-size: inherit; color: inherit; text-align: left; }
+.g-lines__open b { display: inline-flex; align-items: center; gap: 0.25rem; }
+.g-lines__open svg { width: 0.9rem; height: 0.9rem; flex: none; stroke-width: 3; color: var(--ink-2); }
+.g-lines__open button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.g-lines__open button:hover b, .g-lines__open button:focus-visible b { color: var(--tt-green-ink, #3d8a08); }
+.g-lines__open > .g-names { margin: 0; padding: 0 0.75rem 0.5rem; }
 .g-lines__more button:hover, .g-lines__more button:focus-visible { color: var(--tt-green-ink, #3d8a08); outline: none; }
 /* "Skills fired": a skill that fires in under half her matches, its name and its "N of M" in red
    (RunnerStatsLines.tsx; teamTrialsStats.ts firesLow; the team, 2026-12-19). Text only, never a fill.
@@ -1343,7 +1351,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane .g-seg--fill button { white-space: normal; line-height: 1.15; min-height: 2.5rem; }
 .g-lane .g-field { flex-wrap: wrap; row-gap: 0.4rem; white-space: normal; }
 .g-lane .g-field > .g-input { width: 6.5rem; margin-left: auto; }
-.g-lane .g-lines--offer li > small { width: 5.4rem; }
+.g-lane .g-lines--offer li > small, .g-lane .g-lines--offer .g-lines__open button > small { width: 5.4rem; }
 /* Her buttons, right under her name (the team, 2026-12-21: they were at the column's foot, a screen
    down). Tighter than a window's, so a veteran's three share one line in a 21rem column (a 1100px screen);
    "Make active" brings a second line there, and one button alone on a line keeps half the width. They
@@ -1507,9 +1515,17 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* Its 1.6rem mark is taller than the heading: negative block margins keep the line the heading's own
    height, so a plan with an affinity starts her parents level with her neighbours' (the race page's rows). */
 .g-sub-row > .g-affinity { margin: -0.5rem 0; }
+/* "All sparks" (LineageCard.tsx AllSparksSwitch) on the same line, held to the heading's height the same way. */
+.g-sub-row > .g-toggle { flex: none; min-height: 1.7rem; margin: -0.5rem 0; padding: 0 0.6rem 0 0.35rem; font-size: 0.74rem; }
+/* "Group races" on a line of its own under the heading in every column, never beside "All sparks":
+   a narrow plan's heading has no room for both, and the columns' parents must start level. */
+.g-kin__races { align-self: flex-end; min-height: 1.7rem; margin-bottom: 0.45rem; padding: 0 0.6rem 0 0.35rem; font-size: 0.74rem; }
 /* In the parent window: the figure as it stands at the end of the search bar, and each
    candidate's as the last line of her row. */
 .g-pick__bar > .g-affinity { margin: 0 0 0 auto; }
+/* A candidate's own sparks, under her name and figure (TrialsPicker CandidateSparks): the coloured ones, then the white count. */
+.g-vet__sparks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.g-vet__sparks > small { font-size: 0.72rem; font-weight: 800; color: var(--ink-2); }
 /* The parent window's bar: on a phone the search keeps its whole line (its hint names label and memo), and Locked and the affinity share the next. */
 .g-pick__bar--parent > .g-search { flex-basis: 18rem; }
 .g-vet__aff { margin: 0.2rem 0 0; gap: 0.3rem; }

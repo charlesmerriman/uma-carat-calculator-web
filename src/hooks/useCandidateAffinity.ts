@@ -13,7 +13,7 @@ import type { TrialsPlannedParent } from "../types/teamTrials"
 import type { VeteranDetail } from "../types/trainedUma"
 import { UNKNOWN_PARENT, affinityChange, affinityParent, affinityWith, type Affinity, type AffinityParent } from "../utils/affinity"
 import type { TrialsBook } from "../utils/teamTrialsLineup"
-import { readVeteranGame } from "../utils/veteranGameData"
+import { readVeteranGame, type Spark } from "../utils/veteranGameData"
 
 /**
  * One parent as the sum reads her: her character, and a linked veteran's own
@@ -59,6 +59,8 @@ export function useCandidateAffinity({ book, runner, position, current, other, s
 }): {
 	now: Affinity | null
 	of: (candidate: Pick<TrialsPlannedParent, "uma" | "trained_uma">) => CandidateAffinity | null
+	/** A shown veteran's own sparks, from the same record; null while it loads or with no game file. */
+	sparksOf: (veteran: number) => readonly Spark[] | null
 } {
 	const tables = useTeamTrialsAffinity(true).data
 	const trainee = runner.character_id ?? null
@@ -73,7 +75,7 @@ export function useCandidateAffinity({ book, runner, position, current, other, s
 		[tables, beside, nowParent, trainee, position]
 	)
 	// Her game file read once per record, not on every render of the list.
-	const games = useMemo(() => new Map([...records].map(([id, detail]) => [id, readVeteranGame(detail.game_data)])), [records])
+	const games = useMemo(() => new Map([...records].map(([id, detail]) => [id, readVeteranGame(detail.game_data, detail.sparks)])), [records])
 
 	const of = (candidate: Pick<TrialsPlannedParent, "uma" | "trained_uma">): CandidateAffinity | null => {
 		if (!tables || !beside) return null
@@ -86,7 +88,8 @@ export function useCandidateAffinity({ book, runner, position, current, other, s
 		if (!affinity) return null
 		return { affinity, change: now ? affinityChange(now, affinity) : null }
 	}
-	return { now, of }
+	const sparksOf = (veteran: number) => games.get(veteran)?.sparks ?? null
+	return { now, of, sparksOf }
 }
 
 function recordsById(results: UseQueryResult<VeteranDetail>[]): ReadonlyMap<number, VeteranDetail> {

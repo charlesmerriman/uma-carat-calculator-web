@@ -246,6 +246,12 @@ export function legacyOf(game: { sparks: readonly Spark[]; parents: readonly Pic
 	}
 }
 
+/** The coloured sparks (stat, aptitude, unique), of which she carries at most one each: what a parent's card always names. */
+export const isColoredSpark = (spark: Pick<Spark, "kind">): boolean => spark.kind === "stat" || spark.kind === "aptitude" || spark.kind === "unique"
+
+/** "1 white spark", "14 white sparks". */
+export const whiteSparkCount = (count: number): string => `${count} white ${count === 1 ? "spark" : "sparks"}`
+
 /** Her blue spark, the one a grandparent row shows beside the name. */
 export function statSpark(relative: Relative): Spark | null {
 	return relative.sparks.find((spark) => spark.kind === "stat") ?? null

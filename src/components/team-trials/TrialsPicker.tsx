@@ -54,7 +54,9 @@ import type { TrainedUma } from "../../types/trainedUma"
 import { newSlot, plannedLetters, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
 import { canBeParent, heldBy } from "../../utils/teamTrialsPlans"
 import { bestStyle, formatPoints, raceLetters, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
+import { isColoredSpark, whiteSparkCount, type Spark } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
+import { tileFlag } from "../../utils/veteranLook"
 import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
 import { favoriteIconSrc } from "./gameArt"
 import { AffinityFigure, AffinityLine } from "./PlanAffinity"
@@ -66,6 +68,7 @@ import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 import { useCandidateAffinity, type CandidateAffinity } from "../../hooks/useCandidateAffinity"
 import { nameMatches } from "../../utils/searchText"
 import { rememberPickerTab, useRememberedPickerTab, type PickerTab } from "../../services/trialsPickerStore"
+import { SparkChip } from "../collection/LineageCard"
 import { useGlobalAvailability } from "../../hooks/useGlobalAvailability"
 import { availabilityTag, DEFAULT_GLOBAL_FILTER, GLOBAL_FILTER_OPTIONS, passesGlobalFilter, type GlobalFilter } from "../../utils/globalAvailability"
 
@@ -576,6 +579,23 @@ function CandidateFigure({ value }: { value: CandidateAffinity | null }) {
 	)
 }
 
+/** A veteran's own sparks on her row: the coloured ones by name, the white ones counted, as her parent card reads at rest. */
+function CandidateSparks({ sparks }: { sparks: readonly Spark[] | null }) {
+	if (!sparks?.length) return null
+	const whites = sparks.filter((spark) => !isColoredSpark(spark)).length
+	return (
+		// .g-kin points the chips' theme colours at the game's palette.
+		<span className="g-kin">
+			<span className="g-vet__sparks">
+				{sparks.filter(isColoredSpark).map((spark) => (
+					<SparkChip key={spark.id} spark={spark} small />
+				))}
+				{whites > 0 && <small>+ {whiteSparkCount(whites)}</small>}
+			</span>
+		</span>
+	)
+}
+
 /**
  * One of a plan's two parents (PR 5.5): "My veterans", a parent the player
  * has trained (linked, so her sparks count toward the stars), or "Any uma",
@@ -599,7 +619,9 @@ function CandidateFigure({ value }: { value: CandidateAffinity | null }) {
  * the player gave her in the game (T10), a row shows her label and the
  * game's memo, and the search reads both. Each row shows the affinity she would make in this
  * place and the change from the parent there now, and the bar shows the
- * figure as it stands (item 7, hooks/useCandidateAffinity.ts).
+ * figure as it stands (item 7, hooks/useCandidateAffinity.ts). Since
+ * 2026-12-26 a veteran's row shows her own sparks too, from the record that
+ * figure is worked out from, and says when she was added by Partner ID.
  */
 export function ParentPicker({ book, runner, position, current, other, onPick, onRemove, onClose }: {
 	book: TrialsBook
@@ -717,10 +739,11 @@ export function ParentPicker({ book, runner, position, current, other, onPick, o
 														{tag && <span>{tag}</span>}
 													</small>
 												)}
-												{veteran.is_borrowed && <Chip>Borrowed</Chip>}
+												{(veteran.source === "lookup" || veteran.is_borrowed) && <Chip>{tileFlag(veteran)?.text}</Chip>}
 												<CandidateFigure value={affinity.of({ uma: uma.id, trained_uma: veteran.id })} />
 											</span>
 										</span>
+										<CandidateSparks sparks={affinity.sparksOf(veteran.id)} />
 									</button>
 								</li>
 							)

@@ -1004,6 +1004,10 @@
 	background: color-mix(in srgb, var(--spark) 16%, transparent);
 	border-color: color-mix(in srgb, var(--spark) 60%, transparent);
 }
+/* The entry a row of race sparks folds into (LineageCard.tsx "Group races"): a chip that is pressed.
+   Its type is set here: the race page's reset gives every button its parent's, which would size it by where it sits. */
+.spark-chip.spark-races { padding: 1px 0.5rem; font-size: 11px; line-height: 1rem; font-weight: inherit; color: var(--color-gray-100); cursor: pointer; }
+.spark-races:is(:hover, :focus-visible) { border-color: var(--color-brand); outline: none; }
 .spark-dot { background: var(--spark, var(--color-gray-400)); }
 
 /* Her finishing place in each race: gold, silver and bronze for the podium,
