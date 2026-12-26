@@ -108,6 +108,8 @@ interface CaratForecastChartProps {
 	resources: BannerResources[]
 	/** The daily pulls on banners outside the plan, from the same engine call. */
 	backgroundSpends: BackgroundSpend[]
+	/** The instant they were both worked out from: where the line starts. */
+	now: Date
 	/** Which slot the page put it in; names the move button's direction. */
 	position: ForecastPosition
 	onMove: () => void
@@ -121,6 +123,7 @@ interface CaratForecastChartProps {
 export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 	resources,
 	backgroundSpends,
+	now,
 	position,
 	onMove,
 	scrollIntoViewOnMount,
@@ -153,6 +156,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			calculationConstants: calculatorData.calculationConstants,
 			resources,
 			backgroundSpends,
+			now,
 		}),
 		[
 			calculatorData.userStatsData,
@@ -168,6 +172,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			calculatorData.calculationConstants,
 			resources,
 			backgroundSpends,
+			now,
 		]
 	)
 	const {
@@ -184,6 +189,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		calculationConstants,
 		resources: chartResources,
 		backgroundSpends: chartBackgroundSpends,
+		now: chartNow,
 	} = useDeferredValue(liveInputs)
 
 	// The page hands down a new click handler on every render. The plot is
@@ -197,9 +203,9 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		[]
 	)
 
-	const forecast = useMemo(() => {
+	const projection = useMemo(() => {
 		if (!userStatsData) return null
-		const projection = createIncomeProjection({
+		return createIncomeProjection({
 			userStatsData,
 			clubRankData,
 			teamTrialsRankData,
@@ -209,16 +215,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			userPlannedPurchaseData,
 			incomeLedger,
 			constants: calculationConstants,
-		})
-		return buildCaratForecast({
-			projection,
-			walkOrder: projectionWalkOrder(userPlannedBannerData, projection.now),
-			resources: chartResources,
-			backgroundSpends: chartBackgroundSpends,
-			currentFreeCarats: userStatsData.current_carat || 0,
-			currentPaidCarats: userStatsData.current_paid_carat || 0,
-			currentUmaTickets: userStatsData.uma_ticket || 0,
-			currentSupportTickets: userStatsData.support_ticket || 0,
+			now: chartNow,
 		})
 	}, [
 		userStatsData,
@@ -230,10 +227,22 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		userPlannedPurchaseData,
 		incomeLedger,
 		calculationConstants,
-		userPlannedBannerData,
-		chartResources,
-		chartBackgroundSpends,
+		chartNow,
 	])
+
+	const forecast = useMemo(() => {
+		if (!userStatsData || !projection) return null
+		return buildCaratForecast({
+			projection,
+			walkOrder: projectionWalkOrder(userPlannedBannerData, projection.now),
+			resources: chartResources,
+			backgroundSpends: chartBackgroundSpends,
+			currentFreeCarats: userStatsData.current_carat || 0,
+			currentPaidCarats: userStatsData.current_paid_carat || 0,
+			currentUmaTickets: userStatsData.uma_ticket || 0,
+			currentSupportTickets: userStatsData.support_ticket || 0,
+		})
+	}, [userStatsData, projection, userPlannedBannerData, chartResources, chartBackgroundSpends])
 
 	// Stable while the rows are, like endDateLookup below, so the memoised
 	// plot is not redrawn for a render that changed nothing it shows.
@@ -289,13 +298,13 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 	// removed, which is how a skip works (utils/raceParticipation).
 	const skipMarkers = useMemo(
 		() =>
-			forecast
+			forecast && projection
 				? buildSkipMarkers(
 						forecast,
-						upcomingSkippedRaces(fullIncomeLedger, userStatsData?.skipped_race_events, new Date())
+						upcomingSkippedRaces(fullIncomeLedger, userStatsData?.skipped_race_events, projection.racesFrom)
 				  )
 				: [],
-		[forecast, fullIncomeLedger, userStatsData]
+		[forecast, projection, fullIncomeLedger, userStatsData]
 	)
 
 	// Admin view's X-ray: a click on the plot opens what income reached that day

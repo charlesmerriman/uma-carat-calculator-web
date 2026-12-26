@@ -38,6 +38,8 @@ export interface RowBreakdownProps {
 	index: number
 	/** The hook's rows, positional against the plan. */
 	rows: readonly BannerResources[]
+	/** The instant those rows were worked out from. */
+	now?: Date
 	/** The figures' box on screen when it opened: the card sits beside it. */
 	anchor: { top: number; left: number; right: number; bottom: number }
 	sheet: boolean
@@ -134,7 +136,7 @@ const Side = ({ side, end }: { side: BreakdownSide; end: string }) => {
 	)
 }
 
-export const RowBreakdown = ({ index, rows, anchor, sheet, onClose, onOpenTrace }: RowBreakdownProps) => {
+export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenTrace }: RowBreakdownProps) => {
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
@@ -144,10 +146,10 @@ export const RowBreakdown = ({ index, rows, anchor, sheet, onClose, onOpenTrace 
 			? rowBreakdown(index, {
 				userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 				anniversaryEventData, userPlannedPurchaseData, incomeLedger, constants: calculationConstants, userPlannedBannerData,
-			}, rows)
+			}, rows, now)
 			: null,
 		[
-			index, rows, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
+			index, rows, now, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 			anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
 		],
 	)

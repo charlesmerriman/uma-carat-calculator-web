@@ -10,6 +10,7 @@
 import { useMemo } from "react"
 import { parseApiDate } from "../utils/dateFormat"
 import { purchaseCarats } from "../utils/campaignPurchases"
+import { projectionAnchor } from "../utils/projectionAnchor"
 import type {
 	AnniversaryEvent,
 	AnniversaryEventProduct,
@@ -64,9 +65,9 @@ export function useSelectorPlanner(
 		const byProduct = new Map(
 			userPlannedPurchaseData.map((purchase) => [purchase.product, purchase])
 		)
-		// `today` rather than a live instant: a campaign shouldn't flip to
-		// "passed" mid-session, and the projection anchors to the same day.
-		const today = new Date()
+		// The projection's own instant, so the campaigns listed here are the ones
+		// whose purchases it can still credit.
+		const { now } = projectionAnchor(userStatsData)
 
 		// Undated campaigns sort last. They can't be projected (see the projection
 		// hook — no honest instant to credit them at), so they belong out of the
@@ -77,7 +78,7 @@ export function useSelectorPlanner(
 			// total for upcoming purchases, rather than a mixture of history and plan.
 			.filter((event) => {
 				const endDate = event.end_date ? parseApiDate(event.end_date) : null
-				return !endDate || endDate.getTime() > today.getTime()
+				return !endDate || endDate.getTime() > now.getTime()
 			})
 			.sort((a, b) => {
 				if (!a.start_date && !b.start_date) return a.name.localeCompare(b.name)

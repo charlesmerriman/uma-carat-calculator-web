@@ -218,7 +218,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 			).banners,
 		[payload, umaBannerData, supportBannerData, stepUpBannerData]
 	)
-	const { rows: resources, pullSources } = useBannerProjection({
+	const { rows: resources, pullSources, now } = useBannerProjection({
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
@@ -248,7 +248,6 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 
 	const selectorCards = useSelectorCards(umaBannerData, supportBannerData)
 
-	const now = new Date()
 	if (plannerRows.length === 0) return <p className="mt-4 text-sm text-gray-400">This plan has no banners in it yet.</p>
 	return (
 		<>

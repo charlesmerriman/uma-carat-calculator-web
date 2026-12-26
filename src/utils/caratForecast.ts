@@ -51,7 +51,7 @@ import type { IncomeLedgerRow } from "../types/ledger"
 import type { UserPlannedBanner } from "../types"
 import type { MaxPullBreakdown } from "./bannerHelpers"
 import { plannedBannerTarget } from "./bannerHelpers"
-import { countedAt } from "./incomeProjection"
+import { countedAt, isCharged } from "./incomeProjection"
 import type { IncomeProjection, WalkEntry } from "./incomeProjection"
 import { isExcludedFromProjection } from "./rowOptions"
 import { addUtcDays, utcDaysBetween } from "./utcDates"
@@ -186,7 +186,7 @@ const subtract = (a: Balances, b: Balances): Balances => ({
 
 /** What a row's pulls take from each balance: tickets from its own kind only. */
 function rowSpend(entry: WalkEntry, row: BannerResources | undefined): Balances {
-	if (!row || isExcludedFromProjection(entry.banner)) return { free: 0, paid: 0, uma: 0, support: 0 }
+	if (!row || !isCharged(entry)) return { free: 0, paid: 0, uma: 0, support: 0 }
 	const isUma = plannedBannerTarget(entry.banner).type === "Uma"
 	return {
 		free: row.freeCaratsSpent,

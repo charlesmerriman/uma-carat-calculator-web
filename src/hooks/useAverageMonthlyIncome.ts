@@ -19,6 +19,7 @@ import {
 	cumulativeRaceRewards,
 	parseLedger,
 } from "../utils/incomeLedger"
+import { projectionAnchor } from "../utils/projectionAnchor"
 import { startOfUtcDay } from "../utils/utcDates"
 import type { CalculationConstants } from "../types/constants"
 import type {
@@ -126,12 +127,12 @@ export function averageMonthlyIncome({
 	leagueOfHeroesRankData,
 	incomeLedger,
 	constants,
-}: AverageMonthlyIncomeParams, now: Date = new Date()): AverageMonthlyIncome {
+}: AverageMonthlyIncomeParams, clock?: Date): AverageMonthlyIncome {
 	{
 		const zero = { carats: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0, srShards: 0 }
 		if (!userStatsData) return zero
 
-		const today = startOfUtcDay(now)
+		const { now, today, racesFrom } = projectionAnchor(userStatsData, clock)
 		const end = monthlyWindowEnd(now)
 
 		const ledger = parseLedger(incomeLedger)
@@ -150,11 +151,11 @@ export function averageMonthlyIncome({
 		// Valued per event, not count x rank amount: what a rank pays
 		// depends on the event's number (raceRewardAmount).
 		const cmRewards = cumulativeRaceRewards(
-			ledger, "champions_meeting", today, end,
+			ledger, "champions_meeting", racesFrom, end,
 			cmRank
 		)
 		const lohRewards = cumulativeRaceRewards(
-			ledger, "league_of_heroes", today, end,
+			ledger, "league_of_heroes", racesFrom, end,
 			lohRank
 		)
 		const pack = userStatsData.daily_carat

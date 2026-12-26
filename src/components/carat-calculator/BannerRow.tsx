@@ -123,6 +123,12 @@ interface BannerRowProps {
 	resources: BannerResources
 	/** Which kinds of pull the plan uses at all: the projection's one answer for every row. */
 	pullSources: PullSources
+	/**
+	 * The instant `resources` were worked out from (BannerProjection.now), so the
+	 * figures say "Passed" by the same date they were counted by. "Is this banner
+	 * running" asks the clock instead.
+	 */
+	now?: Date
 	/** Copies of each rate-up card the player already has, for the odds (useOwnedCopies). */
 	ownedCopies: OwnedCopies
 	setUserPlannedBannerData: React.Dispatch<
@@ -174,6 +180,7 @@ export const BannerRow = ({
 	constants,
 	resources,
 	pullSources,
+	now: projectedFrom,
 	ownedCopies,
 	setUserPlannedBannerData,
 	initialBannerType,
@@ -224,7 +231,7 @@ export const BannerRow = ({
 		alreadyMade,
 		countStatus,
 		stats: derivedStats,
-	} = bannerRowFigures(plannedBanner, resources, pullSources, isStepUp, currentDate)
+	} = bannerRowFigures(plannedBanner, resources, pullSources, isStepUp, projectedFrom ?? currentDate)
 
 	// What turns the figures into a control, spread onto whichever strip is drawn (the card's or
 	// the table's). Only where there is something to break down: a row with a banner that has

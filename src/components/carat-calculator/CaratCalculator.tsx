@@ -108,7 +108,7 @@ export const CaratCalculator: React.FC = () => {
 	const canBreakDown = breakdownIsOpen(adminView)
 	const [breakdownAt, setBreakdownAt] = useState<{ index: number; anchor: DOMRect; sheet: boolean } | null>(null)
 	const closeBreakdown = useCallback(() => setBreakdownAt(null), [])
-	const { rows: bannerResources, backgroundSpends, pullSources } = useBannerProjection({
+	const { rows: bannerResources, backgroundSpends, pullSources, now: projectedFrom } = useBannerProjection({
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
@@ -269,6 +269,7 @@ export const CaratCalculator: React.FC = () => {
 		<CaratForecastChart
 			resources={bannerResources}
 			backgroundSpends={backgroundSpends}
+			now={projectedFrom}
 			position={forecastPosition.position}
 			onMove={forecastPosition.move}
 			scrollIntoViewOnMount={forecastPosition.justMoved}
@@ -288,13 +289,14 @@ export const CaratCalculator: React.FC = () => {
 	return (
 		<div className="w-full">
 			{/* Admin view: a picked row's income trace (PR 16). Draws nothing. */}
-			<TraceBridge />
+			<TraceBridge now={projectedFrom} />
 			{canBreakDown && breakdownAt && (
 				<RowBreakdown
 					// A new row is a new card: its tab and its opened lines start over.
 					key={breakdownAt.index}
 					index={breakdownAt.index}
 					rows={bannerResources}
+					now={projectedFrom}
 					anchor={breakdownAt.anchor}
 					sheet={breakdownAt.sheet}
 					onClose={closeBreakdown}
@@ -342,6 +344,7 @@ export const CaratCalculator: React.FC = () => {
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
 											pullSources={pullSources}
+											now={projectedFrom}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
@@ -387,6 +390,7 @@ export const CaratCalculator: React.FC = () => {
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
 											pullSources={pullSources}
+											now={projectedFrom}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
@@ -595,6 +599,7 @@ export const CaratCalculator: React.FC = () => {
 																setUserPlannedBannerData={setUserPlannedBannerData}
 																resources={resources}
 																pullSources={pullSources}
+																now={projectedFrom}
 																ownedCopies={ownedCopies}
 																initialBannerType={plannedBanner.initialBannerType}
 																isLastRow={plannerRow.index === lastRowIndex}

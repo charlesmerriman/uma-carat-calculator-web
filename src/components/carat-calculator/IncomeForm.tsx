@@ -18,6 +18,7 @@ import { CountStepper } from "./CountStepper"
 import { ITEM_CHIPS } from "../../utils/countChips"
 import { useCoarsePointer } from "../../hooks/useCoarsePointer"
 import { shopTicketsPerMonth } from "../../utils/cumulativeIncome"
+import { projectionAnchor } from "../../utils/projectionAnchor"
 import { upcomingSkipCount } from "../../utils/raceParticipation"
 import { upcomingRaceRewardRange } from "../../utils/incomeLedger"
 import type { RaceRank } from "../../utils/incomeLedger"
@@ -302,12 +303,14 @@ const RaceRewardBadge = ({
 	rank,
 	kind,
 	ledger,
+	from,
 }: {
 	rank: RaceRank
 	kind: LedgerRowKind
 	ledger: IncomeLedgerRow[]
+	from: Date
 }) => {
-	const range = upcomingRaceRewardRange(ledger, kind, rank, new Date()) ?? {
+	const range = upcomingRaceRewardRange(ledger, kind, rank, from) ?? {
 		min: rank.income_amount,
 		max: rank.income_amount,
 	}
@@ -436,7 +439,8 @@ export const IncomeForm = () => {
 	// panel says when some are in force. Otherwise a player who skipped a CM
 	// weeks ago sees lower numbers here and no reason why. The full ledger,
 	// because the projection's has the skipped rows taken out already.
-	const skippedRaces = upcomingSkipCount(fullIncomeLedger, userStatsData.skipped_race_events, new Date())
+	const { racesFrom } = projectionAnchor(userStatsData)
+	const skippedRaces = upcomingSkipCount(fullIncomeLedger, userStatsData.skipped_race_events, racesFrom)
 
 	// `kind` is the tile's theme hook (data-income): a theme with kind colours
 	// ties the two ticket counts to Uma and Support (personalityThemes.css).
@@ -596,7 +600,7 @@ export const IncomeForm = () => {
 											/>
 											<div className="ml-auto w-20 @income-wide:ml-0 @income-wide:w-20 @income-wide:col-span-1 @income-wide:justify-self-end">
 												{championsMeetingRank && (
-													<RaceRewardBadge rank={championsMeetingRank} kind="champions_meeting" ledger={incomeLedger} />
+													<RaceRewardBadge rank={championsMeetingRank} kind="champions_meeting" ledger={incomeLedger} from={racesFrom} />
 												)}
 											</div>
 										</div>
@@ -611,7 +615,7 @@ export const IncomeForm = () => {
 											/>
 											<div className="ml-auto w-20 @income-wide:ml-0 @income-wide:w-20 @income-wide:col-span-1 @income-wide:justify-self-end">
 												{leagueOfHeroesRank && (
-													<RaceRewardBadge rank={leagueOfHeroesRank} kind="league_of_heroes" ledger={incomeLedger} />
+													<RaceRewardBadge rank={leagueOfHeroesRank} kind="league_of_heroes" ledger={incomeLedger} from={racesFrom} />
 												)}
 											</div>
 										</div>
