@@ -6,7 +6,8 @@
  * right column is already full, so the course gets a drawer under the art and
  * the panels instead of a third panel. Inside: the course's name, its real
  * shape as a track (owner, 2026-11-03: the actual course map, never the strip
- * or the schematic), the headline, and the way to the full map in the event's
+ * or the schematic: one loop, with a button per lap on a course that runs over
+ * its own ground), the headline, and the way to the full map in the event's
  * guide. The shape is fetched when the drawer opens, and earlier when a
  * pointer or focus reaches the button. The open and close are a height
  * animation, so they check useReducedMotion themselves (MotionConfig only
@@ -21,8 +22,11 @@ import { useCourseShape, usePrefetchCourseShape } from "../../services/courseQue
 import { useTrackColours } from "../../services/courseShapeStore"
 import CourseHeadline from "./CourseHeadline"
 import CourseFactsList from "./CourseFactsList"
+import CourseLapButtons from "./CourseLapButtons"
 import CourseTrack from "./CourseTrack"
 import { courseName } from "./courseName"
+import { useCourseLaps } from "./useCourseLaps"
+import { usePhoneTrackWidth } from "./usePhoneTrackWidth"
 
 // The drawer's desktop track is the guide's own (CourseTrack's default box,
 // 1000px), so it lays its chips out exactly as the guide's map does. The chips
@@ -32,13 +36,15 @@ import { courseName } from "./courseName"
 // laps) came out differently here. Scaling the 1000px layout down instead
 // would shrink the chips' 11px text to about 8px. The card sits in the same
 // 96rem column as the guide, so it has the room; the open drawer is taller.
-// A phone's card, less its padding (below Tailwind's sm, 640px).
+// A phone's card, less its padding (below Tailwind's sm, 640px), at its widest.
 const PHONE_TRACK_PX = 340
 
 function DrawerTrack({ course }: { course: RaceCourse }) {
 	const shape = useCourseShape(course.id)
 	// The guide's Phase | Course choice, remembered on this device; the drawer has no switch of its own.
 	const colours = useTrackColours()
+	const laps = useCourseLaps(course, shape.data ?? null)
+	const [boxRef, phoneTrackPx] = usePhoneTrackWidth(PHONE_TRACK_PX)
 	if (shape.isPending) {
 		return (
 			<div className="mx-auto flex aspect-[2/1] w-full max-w-250 items-center justify-center">
@@ -54,10 +60,11 @@ function DrawerTrack({ course }: { course: RaceCourse }) {
 	// callouts are sized for the box without measuring it, so a phone gets its
 	// own box size and only the callouts that fit it.
 	return (
-		<>
-			<CourseTrack course={course} shape={shape.data} colours={colours} className="hidden sm:block" />
-			<CourseTrack course={course} shape={shape.data} widthPx={PHONE_TRACK_PX} compact colours={colours} className="sm:hidden" />
-		</>
+		<div ref={boxRef}>
+			{laps.count > 1 && <div className="mb-2 flex"><CourseLapButtons laps={laps} /></div>}
+			<CourseTrack course={course} shape={shape.data} colours={colours} laps="real" lap={laps.lap} className="hidden sm:block" />
+			<CourseTrack course={course} shape={shape.data} widthPx={phoneTrackPx} compact colours={colours} laps="real" lap={laps.lap} className="sm:hidden" />
+		</div>
 	)
 }
 

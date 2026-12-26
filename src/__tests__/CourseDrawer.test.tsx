@@ -4,7 +4,7 @@
  * (fetched on open, never the strip or the schematic), the chips and the way
  * to the full map; and only on a card whose event has a course.
  */
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import CourseDrawer from "../components/course/CourseDrawer"
@@ -12,7 +12,8 @@ import { RaceEventCard } from "../components/timeline/RaceEventCard"
 import type { ChampionsMeeting } from "../types"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { schematicShape } from "../utils/courseSchematic"
-import { CHUKYO_1200 } from "./courseFixtures"
+import { CHUKYO_1200, KYOTO_3200 } from "./courseFixtures"
+import { KYOTO_3200_SHAPE } from "./courseShapeFixtures"
 
 let fetchMock: ReturnType<typeof vi.fn>
 
@@ -24,10 +25,10 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-function renderDrawer() {
+function renderDrawer(course = CHUKYO_1200) {
 	return render(
 		<MemoryRouter>
-			<CourseDrawer course={CHUKYO_1200} guideHref="/app/pvp?event=cm-21" />
+			<CourseDrawer course={course} guideHref="/app/pvp?event=cm-21" />
 		</MemoryRouter>,
 		{ wrapper: TestQueryProvider },
 	)
@@ -55,6 +56,27 @@ describe("CourseDrawer", () => {
 		expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/race-courses/${CHUKYO_1200.id}/shape`), expect.anything())
 		expect(screen.getByLabelText("Read off the course")).toHaveTextContent("Final straight 412m")
 		expect(screen.getByRole("link", { name: "See the full course map in the guide" })).toHaveAttribute("href", "/app/pvp?event=cm-21")
+	})
+
+	it("has no lap buttons on a course of one lap", async () => {
+		renderDrawer()
+		fireEvent.click(screen.getByRole("button", { name: "Course map" }))
+		await screen.findAllByText("Corner 3")
+		expect(screen.queryByRole("group", { name: "Lap" })).toBeNull()
+	})
+
+	it("draws two laps as one loop, with a button per lap, whatever the guide's map is set to", async () => {
+		fetchMock.mockImplementation(async () => new Response(JSON.stringify({ shape: KYOTO_3200_SHAPE })))
+		renderDrawer(KYOTO_3200)
+		fireEvent.click(screen.getByRole("button", { name: "Course map" }))
+		const laps = within(await screen.findByRole("group", { name: "Lap" }))
+		expect(laps.getAllByRole("button").map((button) => button.textContent)).toEqual(["All laps", "Lap 1", "Lap 2"])
+		// Twice: the desktop and the phone track. Lap 1 ends before the spurt and the goal.
+		expect(screen.getAllByText("Spurt starts")).toHaveLength(2)
+		fireEvent.click(laps.getByRole("button", { name: "Lap 1" }))
+		expect(screen.queryByText("Spurt starts")).toBeNull()
+		expect(screen.queryByText("Goal")).toBeNull()
+		expect(screen.getAllByText("Start")).toHaveLength(2)
 	})
 
 	it("starts the fetch when a pointer reaches the button", () => {

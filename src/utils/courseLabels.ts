@@ -97,6 +97,12 @@ export interface LabelRequest {
 	 * is the outside). Those places come after every place on its own side.
 	 */
 	otherSide?: number
+	/**
+	 * More places it may take, tried after its own side's. For a chip in a small
+	 * loop: the places counted out from its spot step over the narrow band down
+	 * the middle where it fits.
+	 */
+	also?: readonly (readonly [number, number])[]
 }
 
 /** Points a chip must keep clear of, and how far either side of them is too near. */
@@ -191,7 +197,7 @@ const OTHER_SIDE_MOVES = 7
  * Where a chip may go, in the order tried: each reach out from the track, and
  * at each, straight out, then swung and slid either way (REACHES, MOVES);
  * then, for a chip that may, the same on the other side of the track.
- * `ownSide` is how many of them are on its own side.
+ * `ownSide` is how many of them are on its own side (`also` counted in).
  */
 function spotsFor(request: LabelRequest, distance: number): { spots: [number, number][]; ownSide: number } {
 	const [ax, ay] = request.anchor
@@ -214,6 +220,7 @@ function spotsFor(request: LabelRequest, distance: number): { spots: [number, nu
 	for (const reach of REACHES) {
 		for (const move of MOVES) add(ax, ay, dx, dy, out * reach, move)
 	}
+	for (const [x, y] of request.also ?? []) spots.push([x, y])
 	const ownSide = spots.length
 	if (request.otherSide !== undefined) {
 		const [fx, fy] = request.from ?? request.anchor
