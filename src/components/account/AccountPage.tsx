@@ -9,6 +9,7 @@ import { OguriSpinner } from "../OguriSpinner"
 import { Avatar } from "./Avatar"
 import { OshiPicker } from "./OshiPicker"
 import { MyGalleryPosts } from "./MyGalleryPosts"
+import { CreatorChip } from "../pvp/gallery/GalleryBits"
 import { CollectionSummary } from "../collection/CollectionSummary"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { PROVIDERS } from "../../constants/providers"
@@ -92,6 +93,9 @@ const INPUT =
 
 /** What the person has to type before the delete button arms. */
 const DELETE_PHRASE = "delete"
+
+/** The most favorites any account covers (OSHI_SLOT_CAP in the API): with these, Patreon has no more to offer. */
+const MOST_OSHI_SLOTS = 7
 
 /** The server's cap (CustomUser.display_name); mirrored on the input so the field stops at it. */
 const DISPLAY_NAME_MAX = 32
@@ -392,6 +396,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 								{supporter.tier}
 							</span>
 						)}
+						{account.content_creator && <CreatorChip />}
 					</div>
 					{/* The handle stays on the page when a chosen name is shown: it is
 					    the account's identity, and what to quote when asking for help. */}
@@ -471,7 +476,8 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 				</h2>
 				<p className="mt-1 text-sm leading-relaxed text-gray-400">
 					The first one is your picture in the menu and on this page.{" "}
-					{supporter.is_supporter
+					{/* A creator on a lower tier has more slots than the tier gives. */}
+					{supporter.is_supporter && !account.content_creator
 						? `Your tier covers ${oshiSlots}.`
 						: oshiSlots > 1
 							? `You can pick ${oshiSlots}.`
@@ -561,7 +567,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 						)
 					})}
 				</ul>
-				{!supporter.is_supporter && (
+				{!supporter.is_supporter && oshiSlots < MOST_OSHI_SLOTS && (
 					<a
 						href={PATREON_URL}
 						target="_blank"

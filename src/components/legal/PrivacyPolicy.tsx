@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 24, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 26, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -243,8 +243,9 @@ export const PrivacyPolicy: React.FC = () => {
 					</p>
 					<p className={paragraph}>
 						Anyone who can see your post or comment can open your profile card. It shows the same
-						name, picture and tier, your favorite characters and your other gallery posts. A plan
-						that only you, or only people with its link, can see never appears there.
+						name, picture and tier, your favorite characters and your other gallery posts. A
+						content creator&apos;s card also shows their label (see &quot;Content Creators&quot;
+						below). A plan that only you, or only people with its link, can see never appears there.
 					</p>
 					<ul className={list}>
 						<li>
@@ -281,6 +282,19 @@ export const PrivacyPolicy: React.FC = () => {
 						deletes your posts, the guides you wrote, your votes, your saved posts, and your comments, except that a comment someone
 						has replied to stays in its thread as &quot;[deleted]&quot;, with no text and no
 						name.
+					</p>
+
+					<h2 className={heading}>Content Creators</h2>
+					<p className={paragraph}>
+						If you ask to be marked as a content creator, you message us on Discord with your
+						channel and your username on the Site. We use them to decide. The message stays on
+						Discord, under Discord&apos;s own privacy policy.
+					</p>
+					<p className={paragraph}>
+						If we say yes, we store on your account that you are a content creator. A Content
+						Creator label then shows next to your name on your posts, your comments and your
+						profile card, and everyone who can see those can see it. If you don&apos;t want it any
+						more, ask us and we will take it off. Deleting your account deletes it too.
 					</p>
 
 					<h2 className={heading}>Patreon Supporters</h2>
@@ -350,6 +364,11 @@ export const PrivacyPolicy: React.FC = () => {
 							record of who supports us. Showing your name on the home page (and, on Champion
 							Class, your picture) is based on{" "}
 							<strong>your consent</strong>, Article 6(1)(a).
+						</li>
+						<li>
+							<strong>Marking content creators</strong> (the label). Basis:{" "}
+							<strong>your consent</strong>, Article 6(1)(a), given when you ask for it. You
+							withdraw it by asking us to take the label off.
 						</li>
 						<li>
 							<strong>Moderating the gallery</strong> (reports, and limits on how often you
@@ -539,7 +558,8 @@ export const PrivacyPolicy: React.FC = () => {
 						<a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer" className={link}>
 							its own privacy policy
 						</a>
-						, and the Site never receives or stores it.
+						, and the Site never receives or stores it. The same goes for a request to be marked
+						as a content creator, except that we store the result, as described above.
 					</p>
 
 					<h2 className={heading}>How Long We Keep It</h2>
@@ -553,6 +573,10 @@ export const PrivacyPolicy: React.FC = () => {
 							your account. A PvP guide you wrote stays until you delete it or your account,
 							whether or not it is posted. Reports are kept as a record of what our moderators decided, with
 							your account reference removed if you delete your account.
+						</li>
+						<li>
+							<strong>A content creator&apos;s label</strong>: until we take it off, because you
+							asked or because we decided to, or you delete your account.
 						</li>
 						<li>
 							<strong>Patreon supporter list</strong>: while you pledge, then kept marked as
@@ -606,7 +630,8 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							<strong>Rectification</strong>: to correct it. Everything we hold is editable
-							by you on the Account page or in the calculator.
+							by you on the Account page or in the calculator, except a Content Creator label,
+							which we take off when you ask.
 						</li>
 						<li>
 							<strong>Erasure</strong>: to have it deleted. The &quot;Delete account&quot;
