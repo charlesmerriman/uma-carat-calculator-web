@@ -28,6 +28,11 @@
  * doesn't shrink while it runs; the two differ on purpose. Past the horizon
  * nothing is charged, because no row is measured after it.
  *
+ * The horizon is the banner's REAL end, whatever date its row is counted to
+ * ("Count to"). These are pulls on other banners: choosing to read one row at
+ * its start doesn't stop the player taking them. Which row first feels them is
+ * another matter, and does follow the chosen date (BackgroundSpend.at).
+ *
  * HOW MUCH
  * --------
  * Not decided here. The engine (useBannerResources) walks these alongside the

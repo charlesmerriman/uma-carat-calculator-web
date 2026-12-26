@@ -3,14 +3,16 @@ import { CalendarCheck, NotebookPen, Percent, RotateCcw, SlidersHorizontal } fro
 import type { ReactNode } from "react"
 import { NumberField, OptionalNumberField } from "../NumberField"
 import { ToggleSwitch } from "../ToggleSwitch"
-import type { PaidCaratUse, UserPlannedBanner } from "../../types"
+import type { CountTo, PaidCaratUse, UserPlannedBanner } from "../../types"
 import { CountStepper } from "./CountStepper"
 import { dailyPullSteps, freePullSteps, pulledSoFarSteps, ticketSteps } from "../../utils/countChips"
 import type { BoxSteps } from "../../utils/countChips"
 import {
 	MAX_ROW_COUNT,
+	isCountTo,
 	isPaidCaratUse,
 	pullsAlreadyMade,
+	rowCountTo,
 	rowDailyPullLimit,
 	rowFreePullsLeft,
 	rowTicketLimit,
@@ -45,6 +47,7 @@ export type RowOptionsChange = Partial<
 		| "pulls_already_made"
 		| "free_pulls_left"
 		| "daily_pulls_to_use"
+		| "count_to"
 		| "excluded_from_projection"
 	>
 >
@@ -59,6 +62,8 @@ interface RowOptionsPanelProps {
 	ticketsSpent: number
 	/** The banner's own free pulls; 0 when it has none (or is a step-up). */
 	bannerFreePulls: number
+	/** Whether the banner has dates: without them there is no other date to count to. */
+	hasDates: boolean
 	/** Days in the banner's window: the most daily paid pulls it can take. */
 	dailyPullDays: number
 	/** Daily paid pulls the row may use right now, as the automatic figure to show. */
@@ -106,11 +111,21 @@ const PAID_OPTIONS: { value: PaidCaratUse | ""; label: string }[] = [
 	{ value: "all", label: "Discount and full price" },
 ]
 
+/** In date order; the last is the default, saved as null. */
+const COUNT_TO_OPTIONS: { value: CountTo | ""; label: string }[] = [
+	{ value: "start", label: "Start" },
+	{ value: "free_pulls", label: "End of free pulls" },
+	{ value: "", label: "End" },
+]
+
 // Neither depends on the row, so built once. The API's own bound is their only ceiling.
 const PULLED_SO_FAR_STEPS = pulledSoFarSteps(MAX_ROW_COUNT)
 const TICKET_STEPS = ticketSteps(MAX_ROW_COUNT)
 
 const LABEL = "whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-gray-400"
+
+/** The drawer's two columns of fields. The split is explained where they are laid out. */
+const DRAWER_COLUMNS = "grid grid-cols-[7.75rem_minmax(0,1fr)] gap-x-4"
 
 export const RowOptionsPanel = ({
 	plannedBanner,
@@ -118,6 +133,7 @@ export const RowOptionsPanel = ({
 	ticketKind,
 	ticketsSpent,
 	bannerFreePulls,
+	hasDates,
 	dailyPullDays,
 	dailyPullsAllowed,
 	isLive,
@@ -151,6 +167,7 @@ export const RowOptionsPanel = ({
 	const countBox = `pull-input pull-input--neutral w-14 ${layout === "columns" ? "h-9!" : "h-11!"}`
 	// The phone card's pads get 44px buttons, like everything else on it.
 	const pad: PadLook = { roomy: layout === "wrap", preferAbove }
+	const selectBox = `${controlHeight} min-w-0 rounded-md border border-gray-600 bg-gray-900 px-2 text-sm text-gray-100 focus:border-gray-400 focus:outline-none`
 	const setTickets = (value: number) => onChange({ tickets_to_use: Math.min(value, MAX_ROW_COUNT) })
 
 	// Each field once, laid out by `layout` below. The phone card keeps the
@@ -210,7 +227,7 @@ export const RowOptionsPanel = ({
 					const value = event.target.value
 					onChange({ paid_carat_use: isPaidCaratUse(value) ? value : null })
 				}}
-				className={`${controlHeight} min-w-0 rounded-md border border-gray-600 bg-gray-900 px-2 text-sm text-gray-100 focus:border-gray-400 focus:outline-none`}
+				className={selectBox}
 			>
 				{PAID_OPTIONS.map((option) => (
 					<option key={option.value} value={option.value}>
@@ -304,6 +321,36 @@ export const RowOptionsPanel = ({
 		</div>
 	)
 
+	// On a step-up too, which has no free pulls: Start and End only.
+	const countToField = hasDates && (
+		// The drawer's own line under its two columns, whose fields and order are the
+		// team's: the label over the left one, the box over the right.
+		<label
+			className={
+				layout === "wrap"
+					? "flex min-w-0 max-w-60 flex-1 basis-32 flex-col gap-1"
+					: `${DRAWER_COLUMNS} items-center`
+			}
+		>
+			<span className={LABEL}>Count to</span>
+			<select
+				value={rowCountTo(plannedBanner) ?? ""}
+				onChange={(event) => {
+					const value = event.target.value
+					onChange({ count_to: isCountTo(value) ? value : null })
+				}}
+				title="The carats and tickets you'll have by this date, its own rewards included."
+				className={selectBox}
+			>
+				{COUNT_TO_OPTIONS.filter((option) => option.value !== "free_pulls" || bannerFreePulls > 0).map((option) => (
+					<option key={option.value} value={option.value}>
+						{option.label}
+					</option>
+				))}
+			</select>
+		</label>
+	)
+
 	const shortcutsField = pullShortcuts.length > 0 && (
 		<div className="flex flex-col gap-1">
 			<span className={LABEL}>Set pulls</span>
@@ -342,7 +389,7 @@ export const RowOptionsPanel = ({
 						    Tracen's font, the widest the site ships: "Count this banner"
 						    takes 121px on one line (wrapped, it pushed its column out of
 						    line with the other), and the paid carats' longest choice 180px. */}
-						<div className="grid grid-cols-[7.75rem_minmax(0,1fr)] gap-x-4">
+						<div className={DRAWER_COLUMNS}>
 							<div className="flex min-w-0 flex-col gap-3">
 								{countField}
 								{freePullsField}
@@ -355,6 +402,7 @@ export const RowOptionsPanel = ({
 								{!ticketsOnLeft && ticketsField}
 							</div>
 						</div>
+						{countToField}
 						{shortcutsField}
 					</DrawerSection>
 					{aside && (
@@ -375,6 +423,7 @@ export const RowOptionsPanel = ({
 			<div className="flex flex-wrap items-end gap-x-5 gap-y-3">
 				{/* The drawer's rows, read across: two fields a line on a phone. */}
 				{countField}
+				{countToField}
 				{paidField}
 				{freePullsField}
 				{dailyPullsField}

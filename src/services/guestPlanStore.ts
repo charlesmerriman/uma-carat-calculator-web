@@ -50,7 +50,7 @@ import type {
 import { DEFAULT_GUEST_STATS, statsAreDirty } from "./guestMigration"
 import { isTargetCopies } from "../utils/probabilityCalculations"
 import { readSkippedRaceEvents } from "../utils/raceParticipation"
-import { isPaidCaratUse } from "../utils/rowOptions"
+import { isCountTo, isPaidCaratUse } from "../utils/rowOptions"
 
 const STORAGE_KEY = "guestPlan.v1"
 
@@ -120,6 +120,7 @@ function readBanner(raw: unknown): PlannedBannerPayload | null {
 		// line above they are kept at 0; only an absent value means "all".
 		...(isCount(row.free_pulls_left) ? { free_pulls_left: row.free_pulls_left } : {}),
 		...(isCount(row.daily_pulls_to_use) ? { daily_pulls_to_use: row.daily_pulls_to_use } : {}),
+		...(isCountTo(row.count_to) ? { count_to: row.count_to } : {}),
 		...(row.excluded_from_projection === true ? { excluded_from_projection: true } : {}),
 		banner_uma: row.banner_uma,
 		banner_support: row.banner_support,
@@ -395,6 +396,7 @@ export function guestPlanToState(
 			...(row.pulls_already_made ? { pulls_already_made: row.pulls_already_made } : {}),
 			...(row.free_pulls_left != null ? { free_pulls_left: row.free_pulls_left } : {}),
 			...(row.daily_pulls_to_use != null ? { daily_pulls_to_use: row.daily_pulls_to_use } : {}),
+			...(row.count_to != null ? { count_to: row.count_to } : {}),
 			...(row.excluded_from_projection ? { excluded_from_projection: true } : {}),
 			...target
 		})

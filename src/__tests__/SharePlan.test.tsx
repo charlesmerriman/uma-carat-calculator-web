@@ -114,6 +114,14 @@ describe('PlanPicture', () => {
     expect(values).toEqual(['20,000', '133', '5,000', '33'])
   })
 
+  it("says which date a row's figures are for, only when it isn't the end", () => {
+    const counted = { ...row(1, 'Kitasan Black', 100), count_to: 'start' } as UserPlannedBanner
+    renderPicture({ plannerRows: [{ kind: 'banner', banner: counted, index: 0 }, ROWS[1]] })
+
+    expect(screen.getAllByText(/^Counted to/)).toHaveLength(1)
+    expect(screen.getByText(/^Counted to/).parentElement).toHaveTextContent('2099/1/1')
+  })
+
   it('counts a step-up row in steps', () => {
     const stepUp = {
       id: 3, number_of_pulls: 5, reserved_copies: 0,

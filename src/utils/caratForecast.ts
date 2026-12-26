@@ -15,6 +15,10 @@
  * the row's pulls spend (`freeCaratsSpent`). The drop is drawn at the END date
  * because that is the checkpoint the row's number is measured at.
  *
+ * A row can move that checkpoint to its banner's start or the end of its free
+ * pulls ("Count to"). Its dot and drop go with it. So everywhere below, a
+ * banner's "end" is the date its row is counted to: countedAt(entry).
+ *
  * A BANNER INSIDE ANOTHER'S WINDOW (owner's call, 2026-10-21)
  * -----------------------------------------------------------
  * The engine charges banners in START order (projectionWalkOrder); a timeline
@@ -47,6 +51,7 @@ import type { IncomeLedgerRow } from "../types/ledger"
 import type { UserPlannedBanner } from "../types"
 import type { MaxPullBreakdown } from "./bannerHelpers"
 import { plannedBannerTarget } from "./bannerHelpers"
+import { countedAt } from "./incomeProjection"
 import type { IncomeProjection, WalkEntry } from "./incomeProjection"
 import { isExcludedFromProjection } from "./rowOptions"
 import { addUtcDays, utcDaysBetween } from "./utcDates"
@@ -67,7 +72,7 @@ export interface ForecastPoint {
 	marker?: number
 }
 
-/** One planned banner on the chart, at its end date. */
+/** One planned banner on the chart, at the date its row is counted to. */
 export interface ForecastMarker {
 	/** Position in `userPlannedBannerData`: the key every result is read by. */
 	index: number
@@ -222,8 +227,8 @@ export function buildCaratForecast({
 	const charge: { t: number; by: number }[] = []
 	let earliest = { t: Infinity, by: -1 }
 	for (let walkPosition = walkOrder.length - 1; walkPosition >= 0; walkPosition--) {
-		const { endDate, index } = walkOrder[walkPosition]
-		if (endDate.getTime() <= earliest.t) earliest = { t: endDate.getTime(), by: index }
+		const t = countedAt(walkOrder[walkPosition]).getTime()
+		if (t <= earliest.t) earliest = { t, by: walkOrder[walkPosition].index }
 		charge[walkPosition] = earliest
 	}
 
@@ -241,16 +246,17 @@ export function buildCaratForecast({
 	const steps: RowStep[] = []
 	walkOrder.forEach((entry, walkPosition) => {
 		const chargeAt = charge[walkPosition]
-		const early = chargeAt.t < entry.endDate.getTime()
+		const ownT = countedAt(entry).getTime()
+		const early = chargeAt.t < ownT
 		if (chargeAt.t < now.getTime()) {
 			offset = subtract(offset, rowSpend(entry, resources[entry.index]))
 		} else if (early) {
 			steps.push({ kind: "early", t: chargeAt.t, entry, walkPosition })
 		}
-		if (entry.endDate >= now) {
+		if (ownT >= now.getTime()) {
 			steps.push({
 				kind: "dot",
-				t: entry.endDate.getTime(),
+				t: ownT,
 				entry,
 				walkPosition,
 				chargedEarly: early ? chargeAt : undefined,
@@ -321,7 +327,7 @@ export function buildCaratForecast({
 		const { entry, t, chargedEarly } = step
 		const row = resources[entry.index]
 		const excluded = isExcludedFromProjection(entry.banner)
-		const expected = add(offset, income(entry.endDate))
+		const expected = add(offset, income(countedAt(entry)))
 		const before: Balances = row
 			? { free: row.freeCarats, paid: row.paidCarats, uma: row.umaTickets, support: row.supportTickets }
 			: expected

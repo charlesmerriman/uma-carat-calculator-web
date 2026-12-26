@@ -8,7 +8,7 @@
  * which is what let them ship without moving anyone's numbers.
  */
 
-import type { PaidCaratUse, UserPlannedBanner, UserStats } from "../types/user"
+import type { CountTo, PaidCaratUse, UserPlannedBanner, UserStats } from "../types/user"
 import {
 	MAX_COPIES,
 	PULLS_PER_PITY_COPY,
@@ -19,6 +19,10 @@ const PAID_CARAT_USES: readonly PaidCaratUse[] = ["none", "discount", "all"]
 
 export function isPaidCaratUse(value: unknown): value is PaidCaratUse {
 	return PAID_CARAT_USES.includes(value as PaidCaratUse)
+}
+
+export function isCountTo(value: unknown): value is CountTo {
+	return value === "start" || value === "free_pulls"
 }
 
 /** What applyPullStrategy needs to know about one row's spending. */
@@ -96,6 +100,19 @@ export function rowFreePullsLeft(row: Pick<UserPlannedBanner, "free_pulls_left">
 	return countOrNull(row.free_pulls_left)
 }
 
+/**
+ * What the row is counted to, or null for the banner's end. "free_pulls" on a
+ * banner that has none (a step-up never does, and an editor can take an
+ * ordinary one's away) reads as the end: there is no such date to count to.
+ */
+export function rowCountTo(
+	row: Pick<UserPlannedBanner, "count_to" | "banner_uma" | "banner_support">
+): CountTo | null {
+	if (!isCountTo(row.count_to)) return null
+	const freePulls = (row.banner_uma ?? row.banner_support)?.free_pulls ?? 0
+	return row.count_to === "free_pulls" && freePulls <= 0 ? null : row.count_to
+}
+
 /** Whether the row stays out of the spend. */
 export function isExcludedFromProjection(
 	row: Pick<UserPlannedBanner, "excluded_from_projection">
@@ -139,6 +156,7 @@ export function hasRowOptions(row: UserPlannedBanner): boolean {
 		pullsAlreadyMade(row) > 0 ||
 		rowFreePullsLeft(row) !== null ||
 		rowDailyPullLimit(row) !== null ||
+		rowCountTo(row) !== null ||
 		isExcludedFromProjection(row)
 	)
 }

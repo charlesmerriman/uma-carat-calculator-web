@@ -49,6 +49,7 @@ import {
 	plannedBannerTarget,
 	comparePlannedBanners,
 	plannedBannerTimeline,
+	plannedCountDate,
 } from "../../utils/bannerHelpers"
 import { nameMatches } from "../../utils/searchText"
 import type {
@@ -90,6 +91,8 @@ const copyChips = buildCopyChips()
 // 2026-10-16). The maths and the panel's rendering stay in place, so turning
 // them back on is this one line.
 const SHOW_PULL_SHORTCUTS = false
+
+const COUNT_DATE_TITLE = "The date this banner's carats and tickets are counted to"
 
 interface BannerRowProps {
 	plannedBanner: UserPlannedBanner
@@ -357,6 +360,12 @@ export const BannerRow = ({
 	// Hoisted above the images cell because the cell links to this banner's
 	// window on the Timeline; the date column further down reads the same value.
 	const bannerTimeline = plannedBannerTimeline(plannedBanner)
+	// Named under the dates when the row isn't counted to its end, or two people
+	// comparing the same banner would read different carats and not know why.
+	const countDate = plannedCountDate(plannedBanner)
+	const countDateLine = countDate && (
+		<>Count: <span className="text-gray-100">{formatDate(countDate.toISOString())}</span></>
+	)
 
 	/**
 	 * Where the card art points: this row's banner window on the Timeline.
@@ -636,6 +645,7 @@ export const BannerRow = ({
 			<div className="flex flex-col text-xs leading-snug text-gray-400 @max-[18rem]:text-[11px]">
 				<div>Start: <span className="text-gray-100">{formatDate(bannerTimeline.start_date)}</span></div>
 				<div>End: <span className="text-gray-100">{formatDate(bannerTimeline.end_date)}</span></div>
+				{countDateLine && <div title={COUNT_DATE_TITLE}>{countDateLine}</div>}
 			</div>
 			{isStepUp && stepUpCutoff && (
 				// Phone cards have vertical room the h-16 desktop track does not, so
@@ -801,6 +811,8 @@ export const BannerRow = ({
 	const handleUpdateToToday = (): void => {
 		if (!bannerTimeline) return
 		const now = new Date()
+		// The days left are the ones up to the date the row is counted to.
+		const window = { ...bannerTimeline, end_date: countDate?.toISOString() ?? bannerTimeline.end_date }
 		handleRowOptionsChange({
 			...(bannerFreePulls > 0 ? { free_pulls_left: freePullsLeftAt(bannerFreePulls, bannerTimeline, now) } : {}),
 			...(usesDailyPulls
@@ -808,7 +820,7 @@ export const BannerRow = ({
 						// Never above the player's own limit: five a banner is
 						// still five with eighteen days to go.
 						daily_pulls_to_use: Math.min(
-							dailyPullsLeftAt(bannerTimeline, now),
+							dailyPullsLeftAt(window, now),
 							resources.dailyPullDays,
 							rowDailyPullLimit(plannedBanner) ?? Infinity
 						),
@@ -891,6 +903,7 @@ export const BannerRow = ({
 				ticketKind={bannerType === "Support" ? "support" : "uma"}
 				ticketsSpent={resources.ticketsSpent}
 				bannerFreePulls={bannerFreePulls}
+				hasDates={Boolean(bannerTimeline?.start_date && bannerTimeline.end_date)}
 				dailyPullDays={resources.dailyPullDays}
 				dailyPullsAllowed={resources.dailyPullsAllowed}
 				isLive={isLive}
@@ -1087,12 +1100,20 @@ export const BannerRow = ({
 			</div>
 
 			{/* === Start / End Date === */}
-			<div className="flex min-w-0 flex-col items-start justify-center gap-0.5 py-2 px-1 text-xs text-gray-400 relative">
+			{/* A third line ("Count:") has to fit the same h-16 row and 6.75rem track,
+			    so the cell drops a size and never wraps: at text-xs the widest font
+			    broke the line in two and pushed it into the row below. */}
+			<div
+				className={`flex min-w-0 flex-col items-start justify-center px-1 py-2 text-gray-400 relative ${
+					countDate ? "whitespace-nowrap text-[11px] leading-[15px] tracking-tight" : "gap-0.5 text-xs"
+				}`}
+			>
 				<div className="absolute right-0 top-3 bottom-3 w-px bg-gray-700" />
 				{bannerTimeline ? (
 					<>
 						<span>Start: <span className="text-gray-100">{formatDate(bannerTimeline.start_date)}</span></span>
 						<span>End: <span className="text-gray-100">{formatDate(bannerTimeline.end_date)}</span></span>
+						{countDateLine && <span title={COUNT_DATE_TITLE}>{countDateLine}</span>}
 					</>
 				) : (
 					<span className="text-gray-600">–</span>

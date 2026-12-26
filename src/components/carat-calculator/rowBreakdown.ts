@@ -4,7 +4,8 @@
  * card (RowBreakdown.tsx) only draws and the tests run the code that ships.
  *
  *   what the account holds now
- * + the income by the banner's end     (the engine's own breakdown)
+ * + the income by the banner's end     (the engine's own breakdown; or by
+ *                                       the date its row is counted to)
  * - what the banners before it spend   (the rows' own spend, in walk order)
  * = the row's figure
  *
@@ -35,7 +36,7 @@ import { startOfDay } from "date-fns"
 import type { BannerResources } from "../../hooks/bannerResources"
 import type { UserPlannedBanner } from "../../types"
 import { plannedBannerTarget, plannedBannerTimeline } from "../../utils/bannerHelpers"
-import { createIncomeProjection, projectionWalkOrder, type IncomePart, type IncomeProjectionParams } from "../../utils/incomeProjection"
+import { countedAt, createIncomeProjection, projectionWalkOrder, type IncomePart, type IncomeProjectionParams } from "../../utils/incomeProjection"
 import { isExcludedFromProjection } from "../../utils/rowOptions"
 import { INCOME_LABELS } from "../admin/incomeLines"
 
@@ -77,7 +78,7 @@ export interface BreakdownSide {
 
 export interface RowBreakdownModel {
 	title: string
-	/** The banner's end, as the API wrote it. */
+	/** What the row is counted to: the banner's end as the API wrote it, or the date the row chose. */
 	end: string
 	sides: Record<BreakdownBalance, BreakdownSide>
 }
@@ -100,7 +101,7 @@ function workingText(part: IncomePart, field: "freeCarats" | "umaTickets" | "sup
  */
 export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: readonly BannerResources[], now: Date = new Date()): RowBreakdownModel | null {
 	const { userPlannedBannerData, ...projection } = inputs
-	const walk = projectionWalkOrder(userPlannedBannerData)
+	const walk = projectionWalkOrder(userPlannedBannerData, now)
 	const place = walk.findIndex((entry) => entry.index === index)
 	const row = rows[index]
 	if (place < 0 || !row) return null
@@ -110,7 +111,7 @@ export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: reado
 	// A banner that has ended shows zeros on its row: there is nothing to break down. The row's own
 	// test (utils/bannerRowFigures.ts): one ending today, on the viewer's clock, still shows an estimate.
 	if (entry.endDate.getTime() < startOfDay(now).getTime()) return null
-	const breakdown = createIncomeProjection({ ...projection, now }).incomeBreakdownTo(entry.endDate)
+	const breakdown = createIncomeProjection({ ...projection, now }).incomeBreakdownTo(countedAt(entry))
 	// The banners charged before this one, as the hook's loop charges them.
 	const earlier = walk.slice(0, place).filter((before) => !isExcludedFromProjection(before.banner))
 	const stats = projection.userStatsData
@@ -142,7 +143,7 @@ export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: reado
 
 	return {
 		title: timeline.name,
-		end: timeline.end_date,
+		end: entry.counted ? entry.counted.at.toISOString() : timeline.end_date,
 		sides: {
 			carats: side("freeCarats", stats.current_carat || 0, row.freeCarats),
 			umaTickets: side("umaTickets", stats.uma_ticket || 0, row.umaTickets),

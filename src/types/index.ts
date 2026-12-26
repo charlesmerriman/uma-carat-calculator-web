@@ -37,6 +37,7 @@ export type {
 export type {
 	UserStats,
 	PaidCaratUse,
+	CountTo,
 	UserPlannedBanner,
 	SavedPlannedBanner,
 	LocalPlannedBanner,
