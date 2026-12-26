@@ -1859,8 +1859,7 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   guide (`SkillCell`, `SkillChip`, a mention, an uma's unique) lights the map while its detail is
   open.
 - **The overlay contract**: the strip draws the record, then `courseFacts(course)` plus any
-  `overlays` (`{spans, markers}` in metres) and an optional `cursor` (a metre or a motion
-  value). A later layer is a pure function to that shape; it never changes the strip.
+  `overlays` (`{spans, markers}` in metres). A later layer is a pure function to that shape; it never changes the strip.
 - **Words sit above the lines**: a segment's label has its band's fill as a background and
   `z-10`, so a marker line through the middle never cuts it.
 - **Colours** are `--color-course-*` in `index.css`'s `:root`, with a light-theme set under
@@ -2041,6 +2040,24 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   inner column). `CourseSection` measures the block's bottom the moment the store changes
   (`subscribeCourseMap`) and again after the render, and scrolls the block's scroller by the
   move when the pointer was below the block. Measured, never assumed.
+- **Pointing at the map reads it** (the team, 2026-12-26; `useCourseCursor.ts`, `CourseCursor.tsx`):
+  a mouse over the strip or the track marks its metre on both (a line through the strip's rows,
+  a dot on the track), lights that phase on both (a ring on its band, a thin edge along its
+  stretch of kerb; nothing else is dimmed), and shows a readout where the pointer is, never on
+  the other drawing: the metre, then the phase, the corner or straight and the hill, in the names
+  the map already uses (`courseAt`). On the strip the readout is in the marks' words' space above
+  the rows (on the ruler below them it was often off the screen under a track); down the page, in
+  the margin; on the track, beside the dot, in whichever of sixteen places best keeps in the box
+  and off the track (`utils/courseReadout.ts`). The metre comes from `fractionToMetre` and, on
+  the track, `metreNearPoint` over the path AS DRAWN, so on rings the pass pointed at wins.
+  **The metre lives in a cursor store, one for the map in place and one for the stuck bar, handed
+  to the drawings and read only by the small pieces in `CourseCursor.tsx`: never read it in
+  `CourseSection`, `CourseStrip` or `CourseTrack`, or the block redraws on every pointer move** (a
+  test counts). A drawing given no cursor keeps its own, which is how the Timeline's drawer has
+  it. It sits beside `preview` (which skill) and takes no pointer events, so a skill's bar under
+  the line still hovers. A finger marks with a TAP, and a tap outside the map clears it; a drag is
+  never read, since it scrolls the strip sideways or the page. A tap on a phone's in-place track
+  is its labels' (`tapReads`), so there the strip under it does the marking.
 - **The strip and the track preview each other** (owner, 2026-11-04): the layer span under the
   pointer on either (`onPreview`, by span key) draws its arc bolder on the track and quietens
   the others (`preview` on `CourseTrack`, `data-preview` on the lit arc), and its bar on the
@@ -2463,13 +2480,14 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   and an empty spot gets the post's uma with it. It goes in through `deckToMemberCards`, as
   a guide's deck does, so a card that can't go there is left out and named in the toast. It
   counts as a copy of the post, through the same route as the whole team.
-- **The web developer's comments wear a joke frame on purpose** (`LoudComment`, `loudComment.css`):
-  the API's `flair.look: "hazard_tape"` puts the comment in a jackpot panel with hazard tape and an
-  Oguri in a hard hat. `flair.title` alone is the gold plate beside the name (`CommentTitle`), which
-  the rest of the team wear on ordinary comments; its words come from the admin. The quiet-design rules don't apply inside it and it is a precedent for
-  nothing else. The words stay the ordinary comment size and nothing leaves the panel (the owner
-  cut a full-screen stampede, 2026-12-24); it stands still under reduced motion, the costume is
-  `aria-hidden`, and the votes, Reply, Edit and Delete stay outside it.
+- **A title beside a commenter's name** (`flair.title`, `CommentTitle` in GalleryBits.tsx) marks
+  someone who helps make the site. The words are the admin's, drawn as typed. It is a
+  `.gallery-chip` like the tier chip, in neutral colours (`.gallery-chip--title`), so it is never
+  taken for a paid tier or for Author and You, which are the theme's accent. A long one wraps.
+- **The web developer's comments have a strip of hazard tape** (`flair.look: "hazard_tape"`,
+  `.comment-tape` in App.css): 3px, still, in the margin beside the picture, and an ordinary
+  comment otherwise. It is what is left of a moving jackpot frame (2026-12-24) that the team
+  found far too much (2026-12-26). The quiet-design rules hold here as everywhere.
 - **Comments** (`GalleryComments`): one level of replies, plain text (no links drawn),
   states `visible` / `deleted` ("[deleted]") / `removed` ("[removed]") / `under_review`
   (your own hidden comment). Reply shows only to someone who can write (signed in with a

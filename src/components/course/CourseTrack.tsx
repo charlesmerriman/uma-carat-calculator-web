@@ -23,7 +23,7 @@
  * gate to finish once, on a motion value: no React render per frame. (Walk the course was shelved, owner 2026-11-03;
  * a runner on the course belongs to the run view, notes/course-map-later.md.)
  */
-import { useMemo, type CSSProperties, type ReactNode } from "react"
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import { motion, useTransform, type MotionValue } from "framer-motion"
 import type { RaceCourse } from "../../types"
 import {
@@ -32,6 +32,7 @@ import {
 	finalStraight,
 	formatMetres,
 	isMark,
+	metreNearPoint,
 	metreToFraction,
 	phaseStarts,
 	pointAtMetre,
@@ -48,6 +49,8 @@ import {
 import { placeLabels } from "../../utils/courseLabels"
 import type { TrackColours } from "../../services/courseShapeStore"
 import CourseIcon, { type CourseIconName } from "./CourseIcon"
+import { TrackDot, TrackPhaseEdge, TrackReadout } from "./CourseCursor"
+import { createCourseCursor, useCursorReader, type CourseCursor } from "./useCourseCursor"
 import { useDrawIn } from "./useDrawIn"
 
 const PHASE_STROKES = ["var(--color-course-early)", "var(--color-course-mid)", "var(--color-course-late)", "var(--color-course-spurt)"]
@@ -82,6 +85,12 @@ const BRACKET_CLEAR_TRACKS = 0.9
 // Centre to centre between one lap's ring and the next, in track widths: the
 // kerb (1.55) plus most of a track of air between them.
 const RING_GAP_TRACKS = 2.4
+// How near the track counts as pointing at it, from its centre line: a little
+// past the kerb in track widths, and no less than a mouse or a fingertip needs
+// on a small drawing. Between two rings the nearer one wins.
+const POINT_TRACKS = 1.2
+const POINT_PX = 10
+const TOUCH_PX = 24
 
 type Tone = "start" | "goal" | "spurt" | "corner" | "straight" | "uphill" | "downhill" | "mark" | "heal" | "layer"
 
@@ -252,7 +261,7 @@ function CalloutBox({ callout, style }: { callout: Callout; style: CSSProperties
 	)
 }
 
-export default function CourseTrack({ course, shape: baseShape, overlays, widthPx: widestPx = BOX_PX, maxHeightPx, compact = false, fewCallouts, showWords = true, colours = "phase", className = "", preview = null, onPreview }: {
+export default function CourseTrack({ course, shape: baseShape, overlays, widthPx: widestPx = BOX_PX, maxHeightPx, compact = false, fewCallouts, showWords = true, colours = "phase", className = "", preview = null, onPreview, cursor: sharedCursor, tapReads = true }: {
 	course: RaceCourse
 	/** The real shape or the schematic, in screen axes (utils/courseSchematic.ts). */
 	shape: Shape
@@ -286,6 +295,10 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	preview?: string | null
 	/** Hears which arc (by span `key`) the pointer is over, null when it leaves: the strip lights it. */
 	onPreview?: (key: string | null) => void
+	/** Where the reader is pointing, shared with the strip beside it (useCourseCursor.ts); its own without one. */
+	cursor?: CourseCursor
+	/** False where a tap on the track already does something else (the phone's labels). */
+	tapReads?: boolean
 }) {
 	const distance = course.distance
 	const { ref, progress } = useDrawIn<HTMLDivElement>(1.4)
@@ -329,6 +342,18 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		return { shape, box, size, centre, clockwise, track, ringed }
 	}, [baseShape, course, compact])
 	const { shape, box, size, centre, clockwise, track, ringed } = drawing
+	const [ownCursor] = useState(createCourseCursor)
+	const cursor = sharedCursor ?? ownCursor
+	// The pointer in the shape's units, then the nearest spot on the path AS
+	// DRAWN (the rings, not the course before them), so on a course of more than
+	// one lap it is the pass being pointed at.
+	const reader = useCursorReader(cursor, (x, y, touch) => {
+		const at = ref.current?.getBoundingClientRect()
+		if (!at || at.width === 0) return null
+		const scale = box.width / at.width
+		const { metre, away } = metreNearPoint(shape, [box.x + (x - at.left) * scale, box.y + (y - at.top) * scale], distance)
+		return away <= Math.max(track * POINT_TRACKS, (touch ? TOUCH_PX : POINT_PX) * scale) ? metre : null
+	}, tapReads)
 	// The outside of the track is the left of travel on a clockwise course.
 	const outside = clockwise ? 1 : -1
 	// Narrowed to fit a height cap, if there is one; the labels size by it.
@@ -739,6 +764,8 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		placed.push({ x, y, w, h })
 		return true
 	})
+	// The callouts for the pointer's readout to keep off, sizes back in px.
+	const chips = placed.map(({ x, y, w, h }) => ({ x, y, width: w / unitsPerPx, height: h / unitsPerPx }))
 	const percent = ([x, y]: [number, number]): CSSProperties => ({
 		left: `${((x - box.x) / box.width) * 100}%`,
 		top: `${((y - box.y) / box.height) * 100}%`,
@@ -824,12 +851,13 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	})()
 
 	return (
-		<div ref={ref} className={`relative mx-auto w-full ${className}`} style={{ maxWidth: widthPx, width: maxHeightPx ? widthPx : undefined, aspectRatio: `${box.width} / ${box.height}` }} aria-hidden="true">
+		<div ref={ref} className={`relative mx-auto w-full ${className}`} style={{ maxWidth: widthPx, width: maxHeightPx ? widthPx : undefined, aspectRatio: `${box.width} / ${box.height}` }} aria-hidden="true" {...reader.handlers}>
 			<svg viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`} className="absolute inset-0 h-full w-full overflow-visible">
 				{/* The kerb, then the race over it, phase by phase. Butt ends: a
 				    round cap poked a black nub out past the chequer and behind the
 				    gate (Henry, 2026-11-04), so the kerb now stops flush with both. */}
 				<polyline points={points(shape)} fill="none" stroke="var(--color-course-bed)" strokeWidth={track * 1.55} strokeLinejoin="round" strokeLinecap="butt" />
+				<TrackPhaseEdge course={course} cursor={cursor} lineOf={(start, end) => points(exactSlice(shape, start, end, distance))} width={track * 1.32} />
 				{stretches.map((stretch) => (
 					<PhaseLine key={stretch.start} shape={shape} start={stretch.start} end={stretch.end} distance={distance} stroke={stretch.stroke} width={track} progress={progress} />
 				))}
@@ -946,10 +974,12 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 					)
 				})}
 				{icons.filter((icon) => icon.mark).map(skillIcon)}
+				<TrackDot course={course} cursor={cursor} shape={shape} track={track} />
 			</svg>
 			{shown.map((callout) => (
 				<CalloutBox key={callout.key} callout={callout} style={percent(positions[callout.key])} />
 			))}
+			<TrackReadout course={course} cursor={cursor} id={reader.id} shape={shape} frame={box} track={track} path={trackPoints} chips={chips} />
 		</div>
 	)
 }

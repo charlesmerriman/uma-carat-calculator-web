@@ -71,6 +71,7 @@ import CourseLegend from "./CourseLegend"
 import CourseLayersMenu, { type VeteranMenuRow } from "./CourseLayersMenu"
 import CourseStrip, { type LaneHead } from "./CourseStrip"
 import CourseTrack from "./CourseTrack"
+import { createCourseCursor } from "./useCourseCursor"
 import CourseVerdictCard from "./CourseVerdictCard"
 import CourseViewChoices from "./CourseViewChoices"
 import Segmented from "./Segmented"
@@ -243,6 +244,11 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const styleTab = useStyleTab()
 	// The strip's layer span under the pointer, lit on the track above it (Both view).
 	const [preview, setPreview] = useState<string | null>(null)
+	// The metre under the pointer, one for the map in place and one for the bar
+	// stuck to the top. Handed down, never read here: it changes as fast as the
+	// pointer moves, and this block must not redraw for it (useCourseCursor.ts).
+	const [cursor] = useState(createCourseCursor)
+	const [stuckCursor] = useState(createCourseCursor)
 	const veteransOn = signedIn && layers.veterans && event !== null
 	const [veteranData, setVeteranData] = useState<VeteranLayerData | null>(null)
 	const zones = useCourseZones(lit.length > 0 || veteransOn ? course.id : null).data
@@ -640,7 +646,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			    sideways (overscroll-x-contain: a swipe at its end never turns into
 			    the browser's back gesture). */}
 			{narrow && phoneStuckView === "strip" ? (
-				<div className="-mx-3 overflow-x-auto overscroll-x-contain px-3">
+				<div className="-mx-3 overflow-x-auto overscroll-x-contain px-3" data-strip-scroller="">
 					<CourseStrip
 						course={course}
 						orientation="horizontal"
@@ -652,6 +658,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						reservedLanes={shownLanes}
 						preview={preview}
 						onPreview={setPreview}
+						cursor={stuckCursor}
 					/>
 				</div>
 			) : narrow ? (
@@ -666,6 +673,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							showWords={false}
 							colours={trackColours}
 							overlays={layer.overlays}
+							cursor={stuckCursor}
 						/>
 					) : (
 						<div className="flex items-center justify-center" style={{ height: STUCK_PHONE_TRACK_PX.height }}>
@@ -697,6 +705,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 								overlays={layer.overlays}
 								preview={preview}
 								onPreview={setPreview}
+								cursor={stuckCursor}
 							/>
 						)}
 					</div>
@@ -704,10 +713,10 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{stuckView === "both" && (
 					// Spaced for the narrower room beside the track, so a part's metres
 					// show only where they fit (at the default 1,000 they ran into its words).
-					<CourseStrip course={course} orientation="horizontal" slim widthPx={STUCK_BOTH_STRIP_PX} overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} className="min-w-0 flex-1" />
+					<CourseStrip course={course} orientation="horizontal" slim widthPx={STUCK_BOTH_STRIP_PX} overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} cursor={stuckCursor} className="min-w-0 flex-1" />
 				)}
 				{stuckView === "strip" && (
-					<CourseStrip course={course} orientation="horizontal" slim overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} className="min-w-0 flex-1" />
+					<CourseStrip course={course} orientation="horizontal" slim overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} cursor={stuckCursor} className="min-w-0 flex-1" />
 				)}
 			</div>
 			)}
@@ -807,7 +816,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 									<Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading the course map" />
 								</div>
 							)
-							: <CourseTrack course={course} shape={shape} colours={trackColours} overlays={layer.overlays} preview={preview} onPreview={setPreview} />)}
+							: <CourseTrack course={course} shape={shape} colours={trackColours} overlays={layer.overlays} preview={preview} onPreview={setPreview} cursor={cursor} />)}
 						{view !== "strip" && (litSkills.length > 0 || reserveLit) && (
 							// The lit skills by icon and name, each a hover target for its arc.
 							// In a guide the line stays while empty (see reserveLit).
@@ -825,6 +834,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 								reservedLanes={shownLanes}
 								preview={preview}
 								onPreview={setPreview}
+								cursor={cursor}
 							/>
 						)}
 					</motion.div>
@@ -849,7 +859,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{narrow && phoneShape && (
 					// Bare on a phone, the words over a small track crowd it (Henry,
 					// 2026-11-04); a tap shows them, another hides them. The box keeps
-					// its size either way, so nothing below it moves.
+					// its size either way, so nothing below it moves. The tap is the
+					// labels', so it doesn't mark a spot too (tapReads); a tap on the
+					// strip marks its spot on both.
 					<button
 						type="button"
 						aria-pressed={trackWords}
@@ -857,7 +869,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						onClick={() => setTrackWords(!trackWords)}
 						className="mb-3 block w-full"
 					>
-						<CourseTrack course={course} shape={phoneShape} widthPx={PHONE_TRACK_PX} compact showWords={trackWords} colours={trackColours} overlays={layer.overlays} />
+						<CourseTrack course={course} shape={phoneShape} widthPx={PHONE_TRACK_PX} compact showWords={trackWords} colours={trackColours} overlays={layer.overlays} cursor={cursor} tapReads={false} />
 						<span className="mt-1 block text-center text-[11px] text-gray-500">{trackWords ? "Tap the track to hide labels" : "Tap the track for labels"}</span>
 					</button>
 				)}
@@ -886,7 +898,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					</div>
 				</div>
 				{stripDown ? (
-					<CourseStrip course={course} orientation="vertical" overlays={layer.overlays} laneHeads={layer.heads} />
+					<CourseStrip course={course} orientation="vertical" overlays={layer.overlays} laneHeads={layer.heads} cursor={cursor} />
 				) : (
 					// overscroll-x-contain: a swipe that reaches the strip's end stops
 					// there, never turning into the browser's back gesture.
@@ -898,6 +910,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							widthPx={PHONE_STRIP_PX}
 							overlays={layer.overlays}
 							laneHeads={layer.heads}
+							cursor={cursor}
 						/>
 					</div>
 				)}
