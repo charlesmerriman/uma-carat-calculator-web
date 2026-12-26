@@ -4146,8 +4146,10 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   (`timeline/JpDates.tsx`) that draws whatever `services/jpDatesSlot.ts` holds, and the lazy
   chunk puts the drawing there, so a player downloads neither the words nor the styles and the
   off page has the same elements as before. From `xl` a full card keeps its
-  height (bar one that says it per banner); below it a card grows by a line, and so does a compact row on a phone. `holdPlace.ts`
-  keeps the reader's row still when the switch turns. The
+  height unless its header has no room left (a long name beside several pills) or it says them
+  per banner; below `xl` a card grows by a line. A compact row grows on a phone, and on a
+  computer only when a campaign's name is over its dates too. `holdPlace.ts` keeps the reader's
+  row still when the switch turns. The
   day is `formatJpDay` ("Dates", above).
 - **Figures on the page** (`adminFigures.ts`, `FiguresLayer.tsx`): the bar's Figures switch,
   off by default and remembered. On, a dot on each record a needs-attention check names and

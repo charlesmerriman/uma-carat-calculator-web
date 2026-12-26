@@ -1843,8 +1843,9 @@ html[data-admin-view] #root {
    the dates it belongs to, and a fixed layer like the figures' trails the page
    on a fast scroll. Placed so a card keeps its height wherever there is room:
    beside a full card's dates, and in a compact line's spare height. Below xl a
-   full card grows by a line, on a phone a compact row does too, and
-   AdminJpDates.tsx holds the reader's place. */
+   full card grows by a line, on a phone a compact row does too, and wider than
+   that only the few whose line is already full. holdPlace.ts keeps the
+   reader's row still. */
 .admin-jp {
 	display: inline-flex;
 	align-items: flex-start;
@@ -1897,12 +1898,14 @@ html[data-admin-view] #root {
 	line-height: 0.875rem;
 }
 
-/* Under the dates, in a column 11.75rem wide (--tl-mini-when-w): a size down,
-   so the tag and both days fit it on one line. */
+/* Under the dates, in a column 11.75rem wide (--tl-mini-when-w): a size and a
+   weight down, so the tag and both days fit it on one line in every theme's
+   font (measured; semibold ran to the next column in the widest). */
 .admin-jp[data-place="line"] {
 	display: flex;
 	gap: 0.25rem;
 	font-size: 0.75rem;
+	font-weight: 500;
 	line-height: 1rem;
 }
 
