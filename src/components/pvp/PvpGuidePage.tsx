@@ -99,6 +99,7 @@ import {
 	refForRaceEvent,
 	splitEventName,
 } from "../../utils/pvpEvent"
+import { COMMENT_PARAM, withoutComment } from "../../utils/commentLink"
 import {
 	PVP_STYLE_PARAM,
 	defaultPvpEvent,
@@ -213,7 +214,9 @@ function inPageOrder(params: URLSearchParams): URLSearchParams {
 		if (value !== null) ordered.set(name, value)
 	}
 	params.forEach((value, name) => {
-		if (!PARAM_ORDER.includes(name)) ordered.append(name, value)
+		// A linked comment not reached yet (utils/commentLink.ts) stays behind: the
+		// reader has gone to another event or tab, and it isn't there.
+		if (!PARAM_ORDER.includes(name) && name !== COMMENT_PARAM) ordered.append(name, value)
 	})
 	return ordered
 }
@@ -291,7 +294,8 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	const wantedStyle = urlStyle ?? recalledPvpStyle()
 
 	// Where the tab left the page, for the next visit (services/pvpPageMemory.ts).
-	useEffect(() => rememberPvpPage(search), [search])
+	// Never a linked comment: coming back is to the page, not to an old comment.
+	useEffect(() => rememberPvpPage(withoutComment(search)), [search])
 	useEffect(() => {
 		if (urlStyle) rememberPvpStyle(urlStyle)
 	}, [urlStyle])

@@ -37,6 +37,7 @@ import { HttpError } from "../../services/queryClient"
 import { GALLERY_FEED_STEP, NO_PLAN_FILTERS } from "../../types/gallery"
 import type { PlanFeed, PlanPostRow, PlanSort, PlanWindow } from "../../types/gallery"
 import { REMEMBER_KEY, VIEW_PARAMS, filtersSet, readView, writeView, type PlanView } from "../../utils/planFeedView"
+import { COMMENT_PARAM } from "../../utils/commentLink"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { SavedLink } from "../pvp/gallery/GalleryBits"
@@ -100,6 +101,8 @@ export const CommunityPlansPage = () => {
 	}
 	const setOpen = (publicId: string | null) => {
 		const next = new URLSearchParams(params)
+		// Another plan, or none: a linked comment belongs to the one it named.
+		next.delete(COMMENT_PARAM)
 		if (publicId) next.set("post", publicId)
 		else next.delete("post")
 		setParams(next, { replace: true })

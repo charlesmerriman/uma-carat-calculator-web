@@ -1414,6 +1414,43 @@ describe("PvpGuidePage comments", () => {
 		expect(await screen.findByRole("button", { name: "Comments on the whole guide (3)" })).toBeInTheDocument()
 	})
 
+	/** The bell's row for a comment on the guide. */
+	const isOpen = (name: RegExp) => screen.getByRole("button", { name }).getAttribute("aria-expanded")
+
+	it("unfolds a linked comment's own style, and forgets the comment for the next visit", async () => {
+		renderPage("/app/pvp?event=cm-10&style=front&comment=5")
+		const comment = (await screen.findByText("Why Seiun first?")).closest("[data-comment-id]")
+		await waitFor(() => expect(comment).toHaveFocus())
+		expect(isOpen(/^Comments on Front/)).toBe("true")
+		expect(isOpen(/^Comments on the whole guide/)).toBe("false")
+		expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-10&style=front")
+		expect(sessionStorage.getItem("pvp-page")).toBe("?event=cm-10&style=front")
+	})
+
+	it("unfolds the whole guide's thread for a comment on no style, whatever tab was last open", async () => {
+		sessionStorage.setItem("pvp-style", "end")
+		renderPage("/app/pvp?event=cm-10&comment=5")
+		const comment = (await screen.findByText("Why Seiun first?")).closest("[data-comment-id]")
+		await waitFor(() => expect(comment).toHaveFocus())
+		expect(isOpen(/^Comments on the whole guide/)).toBe("true")
+		expect(isOpen(/^Comments on End/)).toBe("false")
+	})
+
+	it("opens the whole guide's thread for a style the guide no longer has", async () => {
+		renderPage("/app/pvp?event=cm-10&style=runaway&comment=999")
+		expect(await screen.findByText("Why Seiun first?")).toBeInTheDocument()
+		expect(isOpen(/^Comments on the whole guide/)).toBe("true")
+		await waitFor(() => expect(screen.getByTestId("location").textContent).not.toContain("comment="))
+	})
+
+	it("drops a linked comment the reader leaves before it is reached", async () => {
+		fetchMock.mockImplementation(() => new Promise(() => {}))
+		renderPage("/app/pvp?event=cm-10&style=front&comment=5")
+		expect(sessionStorage.getItem("pvp-page")).toBe("?event=cm-10&style=front")
+		fireEvent.click(screen.getByRole("tab", { name: "Gallery" }))
+		expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-10&view=gallery&style=front")
+	})
+
 	it("shows each style's count on the All tab, and goes to that tab", async () => {
 		renderPage()
 		await screen.findByText("Recommended stats")

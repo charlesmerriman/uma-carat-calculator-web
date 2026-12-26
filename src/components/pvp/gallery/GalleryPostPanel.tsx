@@ -27,6 +27,7 @@ import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
 import { useCardReleases } from "../../../hooks/useCardReleases"
+import { useLinkedComment } from "../../../hooks/useCommentArrival"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
 import { useFinalsWin } from "../../../hooks/useFinalsWin"
 import type { PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
@@ -54,6 +55,7 @@ export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPos
 	onOpenMyTeam: () => void
 }) {
 	const post = useGalleryPost(publicId)
+	const linked = useLinkedComment()
 	const headingId = useId()
 	const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -160,7 +162,7 @@ export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPos
 							<PostBody post={post.data} event={event} index={index} onOpenMyTeam={onOpenMyTeam} onTakenDown={onClose} />
 						</div>
 						<div className="shrink-0 px-4 pt-2 pb-4 @4xl:w-[22rem] app-shell:@4xl:overflow-y-auto app-shell:@4xl:overscroll-contain @4xl:border-l @4xl:border-gray-700 @4xl:p-4">
-							<GalleryComments source={postThread(publicId)} />
+							<GalleryComments source={postThread(publicId)} linked={linked} />
 						</div>
 					</div>
 				)}

@@ -1147,6 +1147,27 @@ Notifications card has a switch per kind in `NOTIFICATION_KINDS` order, saved as
 `notifications_off` through `PATCH /account`; the panel's Settings link lands on
 `/account#notifications`. Design and the API side: `notes/comment-notifications-plan.md`.
 
+**A comment row lands on the comment** (2026-12-26). Its `link` is the address that opens the
+thread plus `&comment=<id>` (`utils/commentLink.ts`); a reply's names the reply.
+`hooks/useCommentArrival.ts` answers it for all four homes of a thread (a team post, a plan
+post, a community guide, a section of the site's guide):
+
+- **Where it is.** `useLinkedComment()` is read where the thread is drawn and handed to
+  `GalleryComments` as `linked`. `GuideComments` decides which section is meant (`?style=`, or
+  the whole guide's with none) and unfolds only that one. The thread loads its pages from the
+  first until it has the comment, 20 at most, and asks again for a thread that was already on
+  screen, since the news is usually newer than it.
+- **Getting there.** `utils/holdInView.ts` scrolls only what hides the comment (never
+  `scrollIntoView`: most threads sit in a sticky box, where it runs the page away), clear of
+  the pinned rows (`.comment-item`'s scroll margin), and for ten seconds brings it back when
+  late content pushes it off. Any input from the reader ends that. Focus goes to the comment,
+  and a hairline and light tint mark it for five seconds. The team window closes if it lands on
+  top of it.
+- **Then the parameter goes** (`replace`, the entry's state kept), so a refresh or a copied
+  address opens the post and pulls nobody back, and the same row works twice. A page that
+  writes its own address before then leaves it out, and the PvP page's memory never holds it.
+- **No such comment** (deleted, hidden): the thread comes into view, and nothing is said.
+
 ## Collection page (`components/collection/`)
 
 `/app/collection`: everything confirmed about the player's own game account (owner,
