@@ -2533,6 +2533,11 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   someone who helps make the site. The words are the admin's, drawn as typed. It is a
   `.gallery-chip` like the tier chip, in neutral colours (`.gallery-chip--title`), so it is never
   taken for a paid tier or for Author and You, which are the theme's accent. A long one wraps.
+- **"Content Creator"** (`poster.creator`, `CreatorChip` in GalleryBits.tsx) sits after the tier
+  chip wherever `PosterLine` draws a name, on the profile card and on the person's own Account
+  page. It has the title's neutral edge and words, with a camera icon and **no fill**
+  (`.gallery-chip--creator`): the two can stand side by side, and a filled neutral chip means
+  someone who helps make the site. No colour of its own, and no YouTube red or Twitch purple.
 - **The web developer's comments have a strip of hazard tape** (`flair.look: "hazard_tape"`,
   `.comment-tape` in App.css): 3px, still, in the margin beside the picture, and an ordinary
   comment otherwise. It is what is left of a moving jackpot frame (2026-12-24) that the team

@@ -1,11 +1,11 @@
 /**
  * The small pieces the gallery's feed, post panel and comments share: who
- * posted (picture, name, tier chip), a comment's title, the upvote, the Save
+ * posted (picture, name, tier and creator chips), a comment's title, the upvote, the Save
  * button, an uma's picture and style, and a read-only team.
  */
 
 import { useState, type CSSProperties, type ReactNode } from "react"
-import { ArrowBigDown, ArrowBigUp, Bookmark, Copy, Heart } from "lucide-react"
+import { ArrowBigDown, ArrowBigUp, Bookmark, Copy, Heart, Video } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar } from "../../account/Avatar"
 import { STYLE_LABELS } from "../../../utils/pvpGuide"
@@ -44,6 +44,21 @@ export function TierChip({ poster }: { poster: Pick<GalleryPoster, "tier_name" |
 }
 
 /**
+ * "Content Creator" beside somebody staff marked as one
+ * (notes/content-creators-plan.md). The comment titles' neutral edge and
+ * lettering, with a camera and no fill: a title says someone helps make the
+ * site, and this must not read as one.
+ */
+export function CreatorChip() {
+	return (
+		<span className="gallery-chip gallery-chip--creator">
+			<Video className="h-3 w-3" aria-hidden="true" />
+			Content Creator
+		</span>
+	)
+}
+
+/**
  * The title beside the name of anyone who helps make the site, on their
  * comments. The words are the admin's, drawn as they were typed (backend
  * comment_flair.py: a group's name). Never decided here from a name.
@@ -63,7 +78,7 @@ export function YouChip() {
 }
 
 /**
- * Picture, name and tier chip, in one line when they fit; `extra` follows
+ * Picture, name and the tier and creator chips, in one line when they fit; `extra` follows
  * them. When they don't, the chips and `extra` wrap to a second line and the
  * name keeps its room: it used to be the only thing allowed to shrink, so a
  * phone feed showed "K..." and "Moon...", and comment headers "Kor..." even on
@@ -87,6 +102,12 @@ export function PosterLine({ poster, extra, mine = false, card, avatarClassName 
 	nameClassName?: string
 }) {
 	const [cardOpen, setCardOpen] = useState(false)
+	const chips = (
+		<>
+			<TierChip poster={poster} />
+			{poster.creator && <CreatorChip />}
+		</>
+	)
 	const who = (
 		<>
 			<Avatar src={poster.portrait} layers={poster.portrait_layers} size="sm" oshi={mine} className={avatarClassName} />
@@ -109,10 +130,10 @@ export function PosterLine({ poster, extra, mine = false, card, avatarClassName 
 			) : (
 				<span className="flex min-w-0 max-w-full items-center gap-2">{who}</span>
 			)}
-			<TierChip poster={poster} />
+			{chips}
 			{extra}
 			{card && cardOpen && (
-				<ProfileCard target={card} name={posterName(poster)} tier={poster.tier_name ? <TierChip poster={poster} /> : null} onClose={() => setCardOpen(false)} />
+				<ProfileCard target={card} name={posterName(poster)} chips={poster.tier_name || poster.creator ? chips : null} onClose={() => setCardOpen(false)} />
 			)}
 		</div>
 	)
