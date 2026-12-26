@@ -1872,8 +1872,8 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
 - **The track view** (`CourseTrack`, behind Strip | Track | Both in the Layers menu from `sm` up,
   and compact over the strip on a phone, where `CourseSection` reads the screen in an effect and
   fetches the shape at once): the course along its real shape (`GET /race-courses/<id>/shape`
-  through `services/courseQueries.ts`, fetched the first time Track is chosen, the box held while
-  it loads) or the schematic (`utils/courseSchematic.ts`, from the record), Real shape |
+  through `services/courseQueries.ts`, fetched as the map opens, since it opens on Both (the team,
+  2026-12-26: readers never found the track behind the menu), the box held while it loads) or the schematic (`utils/courseSchematic.ts`, from the record), Real shape |
   Schematic and Phase | Course (the surface in the four phase colours, or in the strip's Course
   row colours: the team, 2026-11-06) remembered per device in `services/courseShapeStore.ts`; the
   Timeline drawer follows the same choice. **All three switches are in the Layers menu** (owner,

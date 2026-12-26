@@ -78,15 +78,24 @@ function mockAccelFetch() {
 	})
 }
 
+/**
+ * The course's skill zones, and no real shape: the map opens on Both, so its
+ * shape is fetched too. A new Response each time, since a body reads only once.
+ */
+function serveZones(zones: SkillZoneMap) {
+	return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+		new Response(JSON.stringify(String(input).includes("/skill-zones") ? zones : { shape: null })))
+}
+
 describe("the course map's layers", () => {
-	it("fetches nothing until a layer needs the zones", () => {
-		const fetchSpy = vi.spyOn(globalThis, "fetch")
+	it("fetches only the map's own shape until a layer needs the zones", () => {
+		const fetchSpy = serveZones(ZONES)
 		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
-		expect(fetchSpy).not.toHaveBeenCalled()
+		expect(fetchSpy.mock.calls.map(([input]) => String(input)).filter((url) => !url.endsWith("/shape"))).toEqual([])
 	})
 
 	it("lights the open skill row's zones, with the legend", async () => {
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(ZONES)))
+		serveZones(ZONES)
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
 		act(() => setCourseFocus({ skillId: 88, name: "Final Push" }))
 		await waitFor(() => expect(container.querySelector('[data-band="layers"]')).not.toBeNull())
@@ -97,7 +106,7 @@ describe("the course map's layers", () => {
 
 	it("draws a pinned skill and a hovered one together, the second in its own colour and rows", async () => {
 		const two: SkillZoneMap = { ...ZONES, "89": { kind: "place", zones: [{ start: 100, end: 300, kind: "fixed" }], styles: null } }
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(two)))
+		serveZones(two)
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
 		act(() => toggleCoursePin({ skillId: 88, name: "Final Push" }))
 		act(() => setCourseFocus({ skillId: 89, name: "Early Lead" }))
@@ -116,7 +125,7 @@ describe("the course map's layers", () => {
 
 	it("holds room for one skill, grows only for a second, and shrinks back (owner, 2026-11-29)", async () => {
 		const two: SkillZoneMap = { ...ZONES, "89": { kind: "place", zones: [{ start: 100, end: 300, kind: "fixed" }], styles: null } }
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(two)))
+		serveZones(two)
 		const guide = { skill_recommendations: [] } as unknown as Parameters<typeof CourseSection>[0]["guide"]
 		const { container } = render(<CourseSection course={CHUKYO_1200} guide={guide} />, { wrapper: TestQueryProvider })
 		// The desktop strip's rows (the phone's strip is in the DOM too, after it).
@@ -154,7 +163,7 @@ describe("the course map's layers", () => {
 	})
 
 	it("keeps what the pointer is on in place when lighting from below grows the block (the hover loop, 2026-11-04)", async () => {
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(ZONES)))
+		serveZones(ZONES)
 		// The block's bottom: 300 when the store changes, 400 once the lit rows are in.
 		let measured = 0
 		const rect = (bottom: number) => ({ x: 0, y: 0, top: 0, left: 0, right: 0, width: 0, height: bottom, bottom, toJSON: () => ({}) }) as DOMRect
@@ -405,11 +414,12 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		expect(within(bar).getAllByText("Phase")).toHaveLength(2)
 		// Beside the strip, the smaller one.
 		expect(width()).toBeLessThanOrEqual(480)
-		// The map in place is still on its own Strip.
+		// The bar was left on Strip, and the map in place is still on its own Both.
+		fireEvent.click(within(views).getByRole("button", { name: "Strip" }))
 		const inRow = screen.getAllByRole("button", { name: "Layers" }).find((button) => !bar.contains(button))!
 		fireEvent.click(inRow)
 		const inPlace = screen.getByRole("group", { name: "Map view" })
-		expect(within(inPlace).getByRole("button", { name: "Strip" })).toHaveAttribute("aria-pressed", "true")
+		expect(within(inPlace).getByRole("button", { name: "Both" })).toHaveAttribute("aria-pressed", "true")
 	})
 
 	it("names the lit skills in the bar's top row in Track and Both, not over the strip (owner, 2026-11-29)", async () => {
