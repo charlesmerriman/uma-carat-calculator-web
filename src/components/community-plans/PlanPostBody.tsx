@@ -31,6 +31,7 @@ import { useAccount } from "../../services/AuthContext"
 import { galleryShareUrl, galleryView } from "../../services/galleryFetchCalls"
 import { failureText, postThread, usePlanPost, useTakeDownPost } from "../../services/galleryQueries"
 import { HttpError } from "../../services/queryClient"
+import { useLinkedComment } from "../../hooks/useCommentArrival"
 import { useStageBanner } from "../../hooks/useStageBanner"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { PLAN_CAP, PLAN_NAME_MAX_LENGTH } from "../../types"
@@ -90,6 +91,7 @@ export function PlanPostBody({ publicId, onTakenDown }: { publicId: string; onTa
 
 function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }) {
 	const aboutId = useId()
+	const linked = useLinkedComment()
 	const { pull_count: pulls, step_count: steps, row_count: rowCount } = post.plan
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
@@ -123,7 +125,7 @@ function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }
 
 			<Actions post={post} onTakenDown={onTakenDown} />
 
-			<GalleryComments source={postThread(post.public_id)} placeholder="Leave some feedback on this plan" />
+			<GalleryComments source={postThread(post.public_id)} linked={linked} placeholder="Leave some feedback on this plan" />
 		</div>
 	)
 }

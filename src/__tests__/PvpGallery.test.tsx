@@ -10,7 +10,7 @@
  */
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { MemoryRouter, useLocation } from "react-router-dom"
+import { Link, MemoryRouter, useLocation } from "react-router-dom"
 import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GalleryView } from "../components/pvp/gallery/GalleryView"
@@ -32,6 +32,7 @@ import {
 } from "../services/galleryFetchCalls"
 import { pvpRunPut, pvpRunsFetch } from "../services/pvpRunFetchCalls"
 import { useSaveRun } from "../services/pvpRunQueries"
+import { resetRankingsPinForTests } from "../services/rankingsPinStore"
 import { withinRelease } from "../utils/pvpTeams"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { RaceEvent } from "../types"
@@ -165,6 +166,8 @@ function renderGallery(url = "/app/pvp?event=cm-19&view=gallery", teams = teamsV
 				<PvpTeamsContext.Provider value={teams}>
 					<GalleryView event={event} onOpenMyTeam={onOpenMyTeam} />
 					<Address />
+					{/* The bell's row, standing in: the same address again. */}
+					<Link to={url}>The bell's row</Link>
 				</PvpTeamsContext.Provider>
 				<SaveARun />
 			</TestQueryProvider>
@@ -929,6 +932,121 @@ describe("the post panel", () => {
 		fireEvent.click(await screen.findByRole("button", { name: "Give a thumbs-down (score 3)" }))
 		await waitFor(() => expect(vi.mocked(galleryCommentVote)).toHaveBeenCalledWith(7, "down"))
 		expect(await screen.findByRole("button", { name: "Take back your thumbs-down (score 1)" })).toHaveAttribute("aria-pressed", "true")
+	})
+})
+
+describe("a link to one comment (the bell's rows)", () => {
+	const POST = "/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1"
+	const comment = (id: number, extra: Partial<GalleryComment> = {}): GalleryComment => ({
+		id, state: "visible", body: `Body ${id}`, created_at: "2026-10-11T00:00:00Z", edited: false,
+		earlier_version: false, is_author: false, is_mine: false, poster: poster(null), score: 0, my_vote: "none", replies: [], ...extra,
+	})
+	/** The thread as `pages` of top-level comments, read afresh on each request. */
+	const thread = (pages: () => GalleryComment[][]) =>
+		vi.mocked(galleryCommentsFetch).mockImplementation((_id, page = 1) =>
+			json({ count: 0, page, has_more: page < pages().length, results: pages()[page - 1] ?? [] })
+		)
+	const item = (id: number) => screen.getByText(`Body ${id}`).closest<HTMLElement>("[data-comment-id]")!
+	const address = () => screen.getByTestId("address").textContent
+	/** The comment in view: focus on it, the mark on it alone, and the address without it. */
+	const arrivedAt = async (id: number) => {
+		await waitFor(() => expect(item(id)).toHaveFocus())
+		expect(item(id)).toHaveClass("comment-item--marked")
+		expect(document.querySelectorAll(".comment-item--marked")).toHaveLength(1)
+		expect(address()).toBe(POST)
+	}
+
+	it("goes to the comment and drops it from the address, keeping the post", async () => {
+		thread(() => [[comment(1), comment(2)]])
+		renderGallery(`${POST}&comment=2`)
+		await screen.findByText("Body 2")
+		await arrivedAt(2)
+	})
+
+	it("goes to a reply itself, on a later page of the thread", async () => {
+		thread(() => [[comment(1)], [comment(2)], [comment(3, { replies: [comment(4), comment(5)] })], [comment(6)]])
+		renderGallery(`${POST}&comment=5`)
+		await screen.findByText("Body 5")
+		await arrivedAt(5)
+		// It stopped at the page the reply is on.
+		expect(vi.mocked(galleryCommentsFetch).mock.calls.map(([, page]) => page)).toEqual([1, 2, 3])
+	})
+
+	it("answers the same row again, and asks a thread already open for what is new", async () => {
+		let written = [comment(1)]
+		thread(() => [written])
+		renderGallery(`${POST}&comment=2`)
+		await screen.findByText("Body 1")
+		await waitFor(() => expect(address()).toBe(POST))
+		// Not there: the thread itself has the focus, and nothing is marked or said.
+		await waitFor(() => expect(screen.getByRole("region", { name: "Comments" })).toHaveFocus())
+		expect(document.querySelector(".comment-item--marked")).toBeNull()
+
+		written = [comment(1), comment(2)]
+		fireEvent.click(screen.getByRole("link", { name: "The bell's row" }))
+		await screen.findByText("Body 2")
+		await arrivedAt(2)
+		// A third time, with the comment already on screen: no request, the same landing.
+		act(() => (document.activeElement as HTMLElement).blur())
+		const asked = vi.mocked(galleryCommentsFetch).mock.calls.length
+		fireEvent.click(screen.getByRole("link", { name: "The bell's row" }))
+		await arrivedAt(2)
+		expect(vi.mocked(galleryCommentsFetch).mock.calls).toHaveLength(asked)
+	})
+
+	it("shows the thread's own error, and stops, when it doesn't load", async () => {
+		vi.mocked(galleryCommentsFetch).mockImplementation(() => json({}, 500))
+		renderGallery(`${POST}&comment=2`)
+		expect(await screen.findByText("The comments didn't load.")).toBeInTheDocument()
+		await waitFor(() => expect(address()).toBe(POST))
+	})
+
+	it.each([
+		{ where: "on top of the comment", left: 0, docked: "retracted" },
+		{ where: "beside it", left: 500, docked: null },
+	])("puts the pinned Rankings window away only when it is $where", async ({ left, docked }) => {
+		localStorage.setItem("rankings-pin", "guides")
+		resetRankingsPinForTests()
+		const rankings = document.body.appendChild(document.createElement("aside"))
+		rankings.id = "rankings-window"
+		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+			return new DOMRect(this === rankings ? left : 100, 100, 300, 300)
+		})
+		thread(() => [[comment(1), comment(2)]])
+		renderGallery(`${POST}&comment=2`)
+		await screen.findByText("Body 2")
+		await arrivedAt(2)
+		expect(localStorage.getItem("rankings-pin-docked")).toBe(docked)
+		// Still pinned, whichever: one press of its edge tab brings it back.
+		expect(localStorage.getItem("rankings-pin")).toBe("guides")
+		vi.mocked(Element.prototype.getBoundingClientRect).mockRestore()
+		rankings.remove()
+		localStorage.clear()
+		resetRankingsPinForTests()
+	})
+
+	it("leaves someone who is writing where they are", async () => {
+		let next: (response: Response) => void = () => {}
+		vi.mocked(galleryCommentsFetch).mockImplementation((_id, page) =>
+			page === 1
+				? json({ count: 2, page: 1, has_more: true, results: [comment(1)] })
+				: new Promise((resolve) => { next = resolve })
+		)
+		renderGallery(`${POST}&comment=2`)
+		const box = await screen.findByRole("textbox", { name: "Your comment" })
+		await screen.findByText("Body 1")
+		act(() => box.focus())
+		await act(async () => next(await json({ count: 2, page: 2, has_more: false, results: [comment(2)] })))
+		expect(await screen.findByText("Body 2")).toBeInTheDocument()
+		await waitFor(() => expect(item(2)).toHaveClass("comment-item--marked"))
+		expect(box).toHaveFocus()
+	})
+
+	it("ignores an address that names no comment", async () => {
+		thread(() => [[comment(1)]])
+		renderGallery(`${POST}&comment=1x`)
+		await screen.findByText("Body 1")
+		expect(document.querySelector(".comment-item--marked")).toBeNull()
 	})
 })
 

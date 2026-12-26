@@ -847,6 +847,46 @@
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gray-100) 45%, transparent);
 }
 
+/* One comment (and its thread), and what a link to it needs
+   (hooks/useCommentArrival.ts). The margin is the pinned rows lying over it,
+   for utils/holdInView.ts to read: PvP's own (hooks/usePvpStickyOffsets.ts),
+   and in a running style's thread the style tabs (--comment-bars,
+   PvpGuideView.tsx). The navbar and the screen bars are in the page's scroll
+   padding (index.css). */
+.comment-item,
+.comment-thread {
+	scroll-margin-top: calc(var(--pvp-below-tabs, 0px) + var(--comment-bars, 0px));
+}
+
+/* The one the reader was just brought to, for five seconds: a hairline and a
+   light tint, in the gap around it so nothing beside it moves. ::after, since
+   the hazard tape below has ::before. */
+.comment-item {
+	position: relative;
+}
+
+.comment-item::after {
+	content: "";
+	position: absolute;
+	inset: -6px;
+	border: 1px solid color-mix(in srgb, var(--color-brand) 55%, transparent);
+	border-radius: 0.5rem;
+	background: color-mix(in srgb, var(--color-brand) 8%, transparent);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 600ms;
+}
+
+.comment-item--marked::after {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.comment-item::after {
+		transition: none;
+	}
+}
+
 /* The web developer's comments: a thin strip of hazard tape beside the picture
    and nothing else (CommentItem in GalleryComments.tsx says what it replaced).
    It hangs in the empty margin, so a taped comment lines up with its neighbours

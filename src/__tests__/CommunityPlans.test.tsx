@@ -12,6 +12,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { REMEMBER_KEY } from "../utils/planFeedView"
 import { CommunityPlansPage } from "../components/community-plans/CommunityPlansPage"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { CalculatorContext } from "../services/CalculatorContext"
@@ -233,6 +234,27 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.useRealTimers()
+})
+
+describe("a link to one comment (the bell's rows)", () => {
+	it("opens the plan at the comment, through the remembered view, then drops it from the address", async () => {
+		// The page puts the last view back in the address as it opens, and must not lose the comment doing it.
+		window.localStorage.setItem(REMEMBER_KEY, "sort=new")
+		vi.mocked(galleryCommentsFetch).mockImplementation(() =>
+			json({
+				count: 1, page: 1, has_more: false,
+				results: [{
+					id: 9, state: "visible", body: "Linked here", created_at: "2026-10-11T00:00:00Z", edited: false,
+					earlier_version: false, is_author: false, is_mine: false, poster: poster(), score: 0, my_vote: "none", replies: [],
+				}],
+			})
+		)
+		renderPage({ url: "/app/plans?post=P2&comment=9" })
+		const comment = (await screen.findByText("Linked here")).closest("[data-comment-id]")
+		await waitFor(() => expect(comment).toHaveFocus())
+		expect(comment).toHaveClass("comment-item--marked")
+		expect(screen.getByTestId("address").textContent).toBe("/app/plans?post=P2&sort=new")
+	})
 })
 
 describe("open to everyone", () => {

@@ -17,9 +17,13 @@
  * Plain text only. Line breaks are kept and nothing is turned into a link:
  * the API refuses links outright (gallery_moderation.py), and drawing one
  * would undo that. A refusal shows under the box it is about.
+ *
+ * `linked` is the comment the address asks for (a row in the bell): the thread
+ * finds it, brings it into view and marks it for a moment
+ * (hooks/useCommentArrival.ts).
  */
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { Flag, Loader2, Pencil, Reply, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -35,6 +39,7 @@ import {
 	useGalleryComments,
 	type CommentThreadSource,
 } from "../../../services/galleryQueries"
+import { COMMENT_ID_ATTRIBUTE, useCommentArrival, type LinkedComment } from "../../../hooks/useCommentArrival"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
 import { formatDate } from "../../../utils/dateFormat"
 import { formatTimeAgo } from "../../../utils/relativeDate"
@@ -48,10 +53,13 @@ type Writes = ReturnType<typeof useCommentWrites>
  */
 export function GalleryComments({
 	source,
+	linked,
 	placeholder = "Leave some feedback on this team",
 	heading = true,
 }: {
 	source: CommentThreadSource
+	/** useLinkedComment(), or null where this isn't the thread it is in. */
+	linked: LinkedComment | null
 	placeholder?: string
 	heading?: boolean
 }) {
@@ -62,10 +70,12 @@ export function GalleryComments({
 	const [replyTo, setReplyTo] = useState<number | null>(null)
 	const [reporting, setReporting] = useState<number | null>(null)
 	const canWrite = isLoggedIn && Boolean(account?.display_name)
+	const sectionRef = useRef<HTMLElement>(null)
+	const marked = useCommentArrival(linked, thread, sectionRef)
 	const comments = thread.data?.pages.flatMap((page) => page.results) ?? []
 
 	return (
-		<section aria-label="Comments" className="flex min-w-0 flex-col gap-3">
+		<section ref={sectionRef} tabIndex={-1} aria-label="Comments" className="comment-thread flex min-w-0 flex-col gap-3 outline-none">
 			{heading && <h3 className="text-sm font-semibold text-gray-100">Comments</h3>}
 			{canWrite ? (
 				<CommentBox writes={writes} placeholder={placeholder} />
@@ -105,6 +115,7 @@ export function GalleryComments({
 						<li key={comment.id} className="flex flex-col gap-2">
 							<CommentItem
 								comment={comment}
+								marked={marked === comment.id}
 								canWrite={canWrite}
 								signedIn={isLoggedIn}
 								writes={writes}
@@ -117,6 +128,7 @@ export function GalleryComments({
 										<li key={reply.id}>
 											<CommentItem
 												comment={reply}
+												marked={marked === reply.id}
 												canWrite={canWrite}
 												signedIn={isLoggedIn}
 												writes={writes}
@@ -157,8 +169,10 @@ export function GalleryComments({
 	)
 }
 
-function CommentItem({ comment, canWrite, signedIn, writes, onReply, onReport }: {
+function CommentItem({ comment, marked, canWrite, signedIn, writes, onReply, onReport }: {
 	comment: GalleryComment
+	/** The one the reader was just brought to. */
+	marked: boolean
 	/** Signed in with a display name: may reply. */
 	canWrite: boolean
 	signedIn: boolean
@@ -168,10 +182,13 @@ function CommentItem({ comment, canWrite, signedIn, writes, onReply, onReport }:
 }) {
 	const [editing, setEditing] = useState(false)
 	const [confirmDelete, setConfirmDelete] = useState(false)
+	// How a link finds it, and lets focus rest on it without a stop for Tab.
+	const place = { [COMMENT_ID_ATTRIBUTE]: comment.id, tabIndex: -1 }
+	const look = `comment-item outline-none ${marked ? "comment-item--marked" : ""}`
 
 	if (comment.state === "deleted" || comment.state === "removed" || !comment.poster) {
 		return (
-			<div className="flex items-center gap-2 text-sm italic text-gray-500">
+			<div {...place} className={`${look} flex items-center gap-2 text-sm italic text-gray-500`}>
 				<Avatar src={null} size="sm" />
 				{comment.state === "removed" ? "[removed]" : "[deleted]"}
 			</div>
@@ -204,7 +221,7 @@ function CommentItem({ comment, canWrite, signedIn, writes, onReply, onReport }:
 	const taped = comment.flair?.look === "hazard_tape"
 
 	return (
-		<div className={`flex flex-col gap-1 ${taped ? "comment-tape" : ""}`}>
+		<div {...place} className={`${look} flex flex-col gap-1 ${taped ? "comment-tape" : ""}`}>
 			<PosterLine
 				poster={comment.poster}
 				mine={comment.is_mine}

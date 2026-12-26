@@ -46,7 +46,7 @@ const HOUR_AGO = new Date(Date.now() - 60 * 60 * 1000).toISOString()
 const ITEMS: NotificationItem[] = [
 	{
 		id: "comment-1", kind: "comments", reason: "post", created_at: HOUR_AGO, read: false,
-		link: "/app/pvp?event=cm-21&view=gallery&post=abc",
+		link: "/app/pvp?event=cm-21&view=gallery&post=abc&comment=481",
 		who: { display_name: "Alice", portrait: null, portrait_layers: null, tier_name: null, gallery_style: null },
 		snippet: "Why Pace first?",
 		where: { kind: "team", own: true, event: "CM 21", section: "" },
@@ -133,7 +133,7 @@ describe("NotificationBell", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Notifications, 2 new" }))
 		expect(await screen.findByText("Why Pace first?")).toBeInTheDocument()
 		const comment = screen.getByRole("link", { name: /Alice commented on your team for CM 21/ })
-		expect(comment).toHaveAttribute("href", "/app/pvp?event=cm-21&view=gallery&post=abc")
+		expect(comment).toHaveAttribute("href", "/app/pvp?event=cm-21&view=gallery&post=abc&comment=481")
 		expect(comment).toHaveAttribute("data-unread")
 		const banner = screen.getByRole("link", { name: /Now live.*Kitasan Black and Satono Diamond/ })
 		expect(banner).toHaveAttribute("href", "/app/timeline?focus=banner-7")

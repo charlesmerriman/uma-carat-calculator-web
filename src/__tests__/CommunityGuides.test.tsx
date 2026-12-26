@@ -108,7 +108,8 @@ function post(publicId: string, extra: Partial<GuidePost> = {}): GuidePost {
 	}
 }
 
-function renderGuides({ openGuide = null, onUseDeck = vi.fn(), onSort = vi.fn(), onBack = vi.fn() }: {
+function renderGuides({ url = "/", openGuide = null, onUseDeck = vi.fn(), onSort = vi.fn(), onBack = vi.fn() }: {
+	url?: string
 	openGuide?: string | null
 	onUseDeck?: (deck: PvpDeck) => void
 	onSort?: (sort: "top" | "new") => void
@@ -116,7 +117,7 @@ function renderGuides({ openGuide = null, onUseDeck = vi.fn(), onSort = vi.fn(),
 } = {}) {
 	render(
 		<TestQueryProvider>
-			<MemoryRouter>
+			<MemoryRouter initialEntries={[url]}>
 				<CommunityGuides
 					event={EVENT}
 					sort="top"
@@ -184,6 +185,22 @@ describe("one guide", () => {
 		expect(galleryView).toHaveBeenCalledWith("AAA11111")
 		expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("aria-pressed", "false")
+	})
+
+	it("goes to the comment the address names", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation(() => json(post("AAA11111")))
+		vi.mocked(galleryCommentsFetch).mockImplementation(() =>
+			json({
+				count: 1, page: 1, has_more: false,
+				results: [{
+					id: 9, state: "visible", body: "Linked here", created_at: "2026-10-11T00:00:00Z", edited: false,
+					earlier_version: false, is_author: false, is_mine: false, poster: poster, score: 0, my_vote: "none", replies: [],
+				}],
+			})
+		)
+		renderGuides({ url: "/app/pvp?event=cm-20&guides=community&guide=AAA11111&comment=9", openGuide: "AAA11111" })
+		const comment = (await screen.findByText("Linked here")).closest("[data-comment-id]")
+		await waitFor(() => expect(comment).toHaveFocus())
 	})
 
 	it("hands the deck itself to My team, and counts it", async () => {

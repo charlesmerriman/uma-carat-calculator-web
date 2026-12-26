@@ -710,7 +710,9 @@ function StyleColumn({ guide, styles, style, onStyleChange, budget, onBudget, ev
 						section={shown}
 						label={`Comments on ${STYLE_LABELS[shown]}`}
 						placeholder={`Ask a question about ${STYLE_LABELS[shown]}, or share what worked`}
-						className="mt-4 border-t border-gray-700/70 pt-3"
+						// The style tabs are pinned over this column too, so a comment
+						// a link brings up has to clear them as well (.comment-item).
+						className="mt-4 border-t border-gray-700/70 pt-3 [--comment-bars:3.25rem]"
 					/>
 				</div>
 			)}
