@@ -45,6 +45,7 @@ import {
 	plannedSteps,
 } from "../utils/bannerHelpers"
 import type { PullStrategyResult } from "../utils/bannerHelpers"
+import { endedBefore } from "../utils/projectionAnchor"
 import { rowSpendSettings } from "../utils/rowOptions"
 import { addSelectorTickets, isCardSelectable } from "../utils/selectorTickets"
 import { backgroundBanners } from "../utils/backgroundDailyPulls"
@@ -601,7 +602,8 @@ export function projectBannerResources({
 		// (the result above is filled in as usual) but commits nothing, so
 		// the banners after it see the balances as if it were not planned.
 		// Its selectors and crystals stay in the pool for the same reason.
-		if (!isCharged(step.entry)) continue
+		// So does a row whose banner ended before the balances are from.
+		if (!isCharged(step.entry, now)) continue
 
 		// Bank what this banner committed, so the banners after it start from
 		// a balance that already accounts for it.
@@ -621,11 +623,13 @@ export function projectBannerResources({
 	// first row measured after it (see BackgroundSpend.at). Read backwards
 	// so each step knows the earliest date among the rows that follow it: the
 	// one each is COUNTED to, since that is where its numbers include the spend.
+	// A row whose banner is already over shows no numbers, so it moves nothing.
 	let earliestLaterRow = Infinity
 	let spendIndex = backgroundSpends.length - 1
 	for (let i = steps.length - 1; i >= 0; i--) {
 		const step = steps[i]
 		if (step.kind === "row") {
+			if (endedBefore(step.entry.endDate, now)) continue
 			earliestLaterRow = Math.min(earliestLaterRow, countedAt(step.entry).getTime())
 			continue
 		}

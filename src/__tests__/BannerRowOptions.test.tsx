@@ -7,6 +7,7 @@ import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import type { BannerUma, UserPlannedBanner, UserStats } from '../types'
+import { formatDate } from '../utils/dateFormat'
 import { ownedCopiesOf } from '../test/ownedCopies'
 
 /**
@@ -276,6 +277,21 @@ describe('update to today', () => {
     vi.setSystemTime(new Date('2026-12-28T12:00:00Z'))
     renderRow({ banner_uma: dated, free_pulls_left: 50 })
     expect(button()).toBeUndefined()
+  })
+
+  it('counts from the date the balances are from, names it, and is offered while the banner ran then', () => {
+    // Long over by the clock; running on the balance date.
+    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'))
+    const { lastRow } = renderRow({ banner_uma: dated }, 0, true, { balances_at: '2026-12-08T14:00:00Z' })
+    expect(button()).toBeUndefined()
+    fireEvent.click(screen.getAllByRole('button', { name: `Update to ${formatDate('2026-12-08T14:00:00Z')}` })[0])
+    expect(lastRow()).toMatchObject({ free_pulls_left: 50, daily_pulls_to_use: 18 })
+    cleanup()
+    // Not running on that date: nothing was used yet, so nothing to work out. The boxes stay.
+    vi.setSystemTime(new Date('2026-12-08T14:00:00Z'))
+    renderRow({ banner_uma: dated }, 0, true, { balances_at: '2026-11-20T14:00:00Z' })
+    expect(screen.queryByRole('button', { name: /^Update to/ })).toBeNull()
+    expect(screen.getAllByRole('spinbutton', { name: 'Pulled so far on this banner' }).length).toBeGreaterThan(0)
   })
 })
 

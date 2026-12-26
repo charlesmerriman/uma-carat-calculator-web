@@ -130,16 +130,16 @@ describe('buildCaratForecast', () => {
     expect(valuesAt(forecast.points, day(20).getTime())).toEqual([3000])
   })
 
-  it('takes an ended banner\'s spend off the starting balance instead of drawing it', () => {
+  it('leaves a banner that was over before the balances are from off the chart, spend and all', () => {
     const forecast = buildCaratForecast({
       projection: fakeProjection,
       walkOrder: [entry(0, -20, -5), entry(1, 0, 10)],
-      resources: [row(900, 400), row(1600, 0)],
+      resources: [row(900, 400), row(2000, 0)],
       currentFreeCarats: 1000,
     })!
     expect(forecast.markers.map((m) => m.index)).toEqual([1])
-    expect(forecast.points[0].value).toBe(600)
-    expect(valuesAt(forecast.points, day(10).getTime())).toEqual([1600])
+    // Its 400 are already out of the 1,000 held.
+    expect(forecast.points[0].value).toBe(1000)
   })
 
   it("takes an outer banner's pulls off at the inner banner's end, and floats its dot", () => {
@@ -174,21 +174,20 @@ describe('buildCaratForecast', () => {
     expect(forecast.points[forecast.points.length - 1].value).toBe(4500)
   })
 
-  it('takes an outer banner charged at an inner end already past off the start', () => {
-    // Banner 1 sat inside banner 0 and has ended, so both spends are behind
-    // us: they come off the starting balance. Banner 0 is still running, so
-    // its dot is drawn, floating, with nothing left to drop.
+  it('takes an outer banner off at its own end once the banner inside it is over', () => {
+    // Banner 1 sat inside banner 0 and has ended, so it costs nothing and its
+    // end is no longer where banner 0's pulls come off. Banner 0 is still
+    // running: an ordinary dot on the line, with its own drop.
     const forecast = buildCaratForecast({
       projection: fakeProjection,
       walkOrder: [entry(0, -10, 20), entry(1, -8, -2)],
       resources: [row(3000, 300), row(1000, 100)],
       currentFreeCarats: 1000,
     })!
-    expect(forecast.points[0].value).toBe(600)
+    expect(forecast.points[0].value).toBe(1000)
     expect(forecast.markers.map((m) => m.index)).toEqual([0])
-    // Its drop is not on the chart, so there is no point for a dashed line.
-    expect(forecast.markers[0].chargedEarly).toEqual({ t: day(-2).getTime(), by: 1 })
-    expect(valuesAt(forecast.points, day(20).getTime())).toEqual([2600])
+    expect(forecast.markers[0].chargedEarly).toBeUndefined()
+    expect(valuesAt(forecast.points, day(20).getTime())).toEqual([3000, 2700])
   })
 
   it('widens the sample step on a plan years long, keeping markers exact', () => {

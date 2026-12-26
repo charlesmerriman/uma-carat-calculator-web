@@ -912,7 +912,7 @@ const vertexDate = (t: number) => {
 	return startOfUtcDay(at).getTime() === t ? formatUtcDay(at) : formatDate(at.toISOString())
 }
 
-/** A counted row's date: where its dot stands, which is today once the date it chose has passed. */
+/** A counted row's date: where its dot stands, which is the start of the line once the date it chose has passed. */
 const markerDate = (marker: ForecastMarker) => formatDate(new Date(marker.t).toISOString())
 
 // Only the fields of Recharts' tooltip props this readout reads.

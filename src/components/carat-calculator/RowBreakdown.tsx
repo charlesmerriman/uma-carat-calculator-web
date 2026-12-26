@@ -25,6 +25,7 @@ import { ChevronDown, X } from "lucide-react"
 import type { BannerResources } from "../../hooks/bannerResources"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { formatDate } from "../../utils/dateFormat"
+import { balanceDate } from "../../utils/projectionAnchor"
 import { BALANCES, rowBreakdown, type BreakdownBalance, type BreakdownLine, type BreakdownSide } from "./rowBreakdown"
 
 /** Narrower than this, the breakdown is a sheet from the bottom (Tailwind's `sm`). */
@@ -102,19 +103,19 @@ const Sum = ({ label, value, negative = false }: { label: string; value: string;
 	</div>
 )
 
-const Side = ({ side, end }: { side: BreakdownSide; end: string }) => {
+const Side = ({ side, end, held }: { side: BreakdownSide; end: string; held: string }) => {
 	if (!side.agrees) {
 		// The three sums and the row disagree (rowBreakdown.ts says when that can happen): show no parts.
 		return (
 			<div className="px-4 pt-1 pb-3">
-				<Sum label="You have now" value={whole(side.held)} />
+				<Sum label={held} value={whole(side.held)} />
 				<p className="pt-1 text-xs text-gray-400">The parts don't add up to this figure right now, so they aren't listed. Close this and open it again.</p>
 			</div>
 		)
 	}
 	return (
 		<div className="flex flex-col px-4 pt-1 pb-1">
-			<Sum label="You have now" value={whole(side.held)} />
+			<Sum label={held} value={whole(side.held)} />
 			<Sum label={`Income by ${end}`} value={signed(side.income)} />
 			{side.lines.length > 0 && (
 				<ul className="mb-1 flex flex-col border-l-2 border-gray-600">
@@ -197,6 +198,7 @@ export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenT
 	const side = model.sides[balance]
 	const chosen = BALANCES.find((item) => item.key === balance) ?? BALANCES[0]
 	const end = formatDate(model.end)
+	const balancesAt = balanceDate(userStatsData)
 	// The row shows its carats rounded down to the ten below (utils/bannerRowFigures.ts); the card ends on the same figure.
 	const shown = balance === "carats" ? Math.floor(side.total / 10) * 10 : Math.round(side.total)
 	return (
@@ -236,7 +238,7 @@ export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenT
 				))}
 			</div>
 			<div role="tabpanel" className="min-h-0 overflow-y-auto">
-				<Side side={side} end={end} />
+				<Side side={side} end={end} held={balancesAt ? `You had on ${formatDate(balancesAt.toISOString())}` : "You have now"} />
 			</div>
 			<div className={`mt-1 flex flex-col gap-1 border-t border-gray-600 bg-gray-700 px-4 pt-3 ${sheet ? "pb-5" : "rounded-b-xl pb-3.5"}`}>
 				<div className="flex items-baseline justify-between gap-4 font-bold">

@@ -64,6 +64,8 @@ export const DEFAULT_GUEST_STATS: UserStats = {
 	sr_crystals: 0,
 	ssr_shards: 0,
 	sr_shards: 0,
+	// The balances are from now, the same as the backend's NULL.
+	balances_at: null,
 	// Taking part in every race event, the same as the backend's {} default.
 	skipped_race_events: {}
 }
@@ -102,7 +104,8 @@ export function statsAreDirty(stats: UserStats | null): boolean {
 	return (Object.keys(DEFAULT_GUEST_STATS) as (keyof UserStats)[]).some((key) =>
 		key === "skipped_race_events"
 			? Object.values(stats.skipped_race_events ?? {}).some((ids) => ids.length > 0)
-			: stats[key] !== DEFAULT_GUEST_STATS[key]
+			: // A field an older bundle or API never sent is one at its default.
+				(stats[key] ?? null) !== (DEFAULT_GUEST_STATS[key] ?? null)
 	)
 }
 

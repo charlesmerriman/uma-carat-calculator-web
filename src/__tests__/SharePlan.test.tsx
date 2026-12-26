@@ -122,6 +122,15 @@ describe('PlanPicture', () => {
     expect(screen.getByText(/^Counted to/).parentElement).toHaveTextContent('2099/1/1')
   })
 
+  it('dates the picture, and says so when the date is the one the balances are from', () => {
+    const { unmount } = renderPicture({ now: new Date(2026, 11, 22, 12) })
+    expect(screen.getByText('2026/12/22')).toBeInTheDocument()
+    unmount()
+
+    renderPicture({ now: new Date(2026, 11, 7, 12), balancesDated: true })
+    expect(screen.getByText('Balances as of 2026/12/7')).toBeInTheDocument()
+  })
+
   it('counts a step-up row in steps', () => {
     const stepUp = {
       id: 3, number_of_pulls: 5, reserved_copies: 0,

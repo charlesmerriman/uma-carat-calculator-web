@@ -34,7 +34,7 @@ import {
 	raceRewardEntries,
 } from "./incomeLedger"
 import { addsUp, recurringWorking, type IncomeWorking } from "./incomeWorking"
-import { projectionAnchor } from "./projectionAnchor"
+import { endedBefore, projectionAnchor } from "./projectionAnchor"
 import { isExcludedFromProjection } from "./rowOptions"
 import { startOfUtcDay } from "./utcDates"
 import { plannedBannerTimeline, plannedCountDate } from "./bannerHelpers"
@@ -418,8 +418,18 @@ export const dailyPullsUntil = (entry: WalkEntry): Date => entry.counted?.chosen
  * Whether a row's pulls are taken off the balances the rows after it see. The
  * one rule for everything that subtracts a row's spending: the engine, the
  * chart, the breakdown and the daily pulls outside the plan.
+ *
+ * Not a row left out of the projection, and not one whose banner was over
+ * before `now`, the instant the balances are from: those pulls are already out
+ * of them. 200 pulls on a banner that ended Dec 10, opened Dec 22:
+ *
+ *   no date set, or Dec 14:  costs nothing, the balance is from after it
+ *   Dec 7 set:               costs 30,000, the balance is from before it
+ *
+ * It is the BANNER'S end that decides, never the date the row is counted to.
  */
-export const isCharged = (entry: Pick<WalkEntry, "banner">): boolean => !isExcludedFromProjection(entry.banner)
+export const isCharged = (entry: Pick<WalkEntry, "banner" | "endDate">, now: Date): boolean =>
+	!isExcludedFromProjection(entry.banner) && !endedBefore(entry.endDate, now)
 
 /**
  * THE ORDER. Income does not depend on it — only spend attribution does, so

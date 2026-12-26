@@ -32,12 +32,11 @@
  * line and nothing else.
  */
 
-import { startOfDay } from "date-fns"
 import type { BannerResources } from "../../hooks/bannerResources"
 import type { UserPlannedBanner } from "../../types"
 import { plannedBannerTarget, plannedBannerTimeline } from "../../utils/bannerHelpers"
 import { countedAt, createIncomeProjection, isCharged, projectionWalkOrder, type IncomePart, type IncomeProjectionParams } from "../../utils/incomeProjection"
-import { projectionAnchor } from "../../utils/projectionAnchor"
+import { endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
 import { INCOME_LABELS } from "../admin/incomeLines"
 
 /** Is the breakdown offered on a planner row? Today: only in Admin view. */
@@ -110,12 +109,12 @@ export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: reado
 	const entry = walk[place]
 	const timeline = plannedBannerTimeline(entry.banner)
 	if (!timeline?.end_date) return null
-	// A banner that has ended shows zeros on its row: there is nothing to break down. The row's own
-	// test (utils/bannerRowFigures.ts): one ending today, on the viewer's clock, still shows an estimate.
-	if (entry.endDate.getTime() < startOfDay(now).getTime()) return null
+	// A banner over before the balances are from shows zeros on its row: there is nothing to break
+	// down. The row's own test (utils/bannerRowFigures.ts).
+	if (endedBefore(entry.endDate, now)) return null
 	const breakdown = createIncomeProjection({ ...projection, now }).incomeBreakdownTo(countedAt(entry))
 	// The banners charged before this one, as the hook's loop charges them.
-	const earlier = walk.slice(0, place).filter(isCharged)
+	const earlier = walk.slice(0, place).filter((before) => isCharged(before, now))
 	const stats = projection.userStatsData
 
 	const side = (field: "freeCarats" | "umaTickets" | "supportTickets", held: number, total: number): BreakdownSide => {

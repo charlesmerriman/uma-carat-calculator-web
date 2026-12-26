@@ -49,7 +49,7 @@ export function PostedIncome({ income, authorName }: { income: PostedIncomeField
 	} = useCalculatorData()
 
 	// The posted fields over a block of the right shape. See the header.
-	const stats = userStatsData ? ({ ...userStatsData, ...income } satisfies UserStats) : null
+	const stats = userStatsData ? ({ ...userStatsData, balances_at: null, ...income } satisfies UserStats) : null
 	const monthly = useAverageMonthlyIncome({
 		userStatsData: stats,
 		clubRankData,

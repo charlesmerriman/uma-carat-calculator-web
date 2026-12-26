@@ -48,6 +48,7 @@ import type {
 	StepUpSelectionPayload
 } from "./calculatorFetchCalls"
 import { DEFAULT_GUEST_STATS, statsAreDirty } from "./guestMigration"
+import { parseApiDate } from "../utils/dateFormat"
 import { isTargetCopies } from "../utils/probabilityCalculations"
 import { readSkippedRaceEvents } from "../utils/raceParticipation"
 import { isCountTo, isPaidCaratUse } from "../utils/rowOptions"
@@ -181,6 +182,12 @@ function readStats(raw: unknown): UserStats | null {
 	const stats: Record<string, unknown> = { ...DEFAULT_GUEST_STATS }
 	for (const [key, fallback] of Object.entries(DEFAULT_GUEST_STATS)) {
 		const value = stored[key]
+		// A date is a string, which no rule below lets through: without this the
+		// balance date would be gone after every reload. A damaged one is "now".
+		if (key === "balances_at") {
+			stats[key] = typeof value === "string" && parseApiDate(value) ? value : null
+			continue
+		}
 		// The one non-scalar stat, read by its own reader. Any damage there
 		// degrades to "skipping nothing" on its own, like a bad scalar does.
 		if (key === "skipped_race_events") {

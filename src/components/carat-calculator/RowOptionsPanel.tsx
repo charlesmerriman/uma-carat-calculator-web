@@ -4,7 +4,10 @@ import type { ReactNode } from "react"
 import { NumberField, OptionalNumberField } from "../NumberField"
 import { ToggleSwitch } from "../ToggleSwitch"
 import type { CountTo, PaidCaratUse, UserPlannedBanner } from "../../types"
+import { BalanceDatePrompt } from "./BalanceDate"
+import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { CountStepper } from "./CountStepper"
+import { formatDate } from "../../utils/dateFormat"
 import { dailyPullSteps, freePullSteps, pulledSoFarSteps, ticketSteps } from "../../utils/countChips"
 import type { BoxSteps } from "../../utils/countChips"
 import {
@@ -69,16 +72,20 @@ interface RowOptionsPanelProps {
 	/** Daily paid pulls the row may use right now, as the automatic figure to show. */
 	dailyPullsAllowed: number
 	/**
-	 * Whether the banner is running today. "Pulled so far" and "Free pulls
-	 * left" are offered only then (or while one still holds a value, so it can
-	 * be cleared).
+	 * Whether the banner is running today, or was on the day the balances are
+	 * from. "Pulled so far" and "Free pulls left" are offered only then (or while
+	 * one still holds a value, so it can be cleared).
 	 */
 	isLive: boolean
 	/**
-	 * Sets "Free pulls left" and "Daily paid pulls" to what remains from now.
-	 * Absent when the row has neither to set, which draws no button.
+	 * Sets "Free pulls left" and "Daily paid pulls" to what remains from now, or
+	 * from the day the balances are from when one is set. Absent when the row has
+	 * neither to set, which draws no button.
 	 */
 	onUpdateToToday?: () => void
+	/** The day the balances are from, when the player set one: the button names it, and a changed count asks about it. */
+	balancesAt?: Date | null
+	onBalancesFromNow?: () => void
 	pullShortcuts: PullShortcut[]
 	onChange: (change: RowOptionsChange) => void
 	onSetPulls: (pulls: number) => void
@@ -138,6 +145,8 @@ export const RowOptionsPanel = ({
 	dailyPullsAllowed,
 	isLive,
 	onUpdateToToday,
+	balancesAt = null,
+	onBalancesFromNow,
 	pullShortcuts,
 	onChange,
 	onSetPulls,
@@ -168,6 +177,21 @@ export const RowOptionsPanel = ({
 	// The phone card's pads get 44px buttons, like everything else on it.
 	const pad: PadLook = { roomy: layout === "wrap", preferAbove }
 	const selectBox = `${controlHeight} min-w-0 rounded-md border border-gray-600 bg-gray-900 px-2 text-sm text-gray-100 focus:border-gray-400 focus:outline-none`
+	// What was pulled is from the same day as the balances. Changing it under a
+	// set date asks about the date, as changing a balance does (IncomeForm).
+	const balanceQuestion = useBalanceDateQuestion(balancesAt)
+	const changeProgress = (change: RowOptionsChange) => {
+		onChange(change)
+		balanceQuestion.ask()
+	}
+	const balanceDay = balancesAt && formatDate(balancesAt.toISOString())
+	const prompt = balanceQuestion.asked && balancesAt && onBalancesFromNow && (
+		<BalanceDatePrompt
+			date={balancesAt}
+			onSetNow={onBalancesFromNow}
+			className={layout === "wrap" ? "basis-full" : ""}
+		/>
+	)
 	const setTickets = (value: number) => onChange({ tickets_to_use: Math.min(value, MAX_ROW_COUNT) })
 
 	// Each field once, laid out by `layout` below. The phone card keeps the
@@ -246,7 +270,7 @@ export const RowOptionsPanel = ({
 				planned={plannedBanner.number_of_pulls}
 				boxClass={countBox}
 				pad={pad}
-				onChange={onChange}
+				onChange={changeProgress}
 			/>
 		</div>
 	)
@@ -262,7 +286,7 @@ export const RowOptionsPanel = ({
 			steps={freePullSteps(bannerFreePulls)}
 			boxClass={countBox}
 			pad={pad}
-			onChange={(value) => onChange({ free_pulls_left: value })}
+			onChange={(value) => changeProgress({ free_pulls_left: value })}
 		/>
 	)
 
@@ -293,7 +317,11 @@ export const RowOptionsPanel = ({
 		<button
 			type="button"
 			onClick={onUpdateToToday}
-			title="Set what's left on this banner, with today's counted as used"
+			title={
+				balanceDay
+					? `Set what was left on this banner on ${balanceDay}, with that day's counted as used`
+					: "Set what's left on this banner, with today's counted as used"
+			}
 			// On a phone, a line of its own under the two fields it sets: beside a
 			// field it left a hole where that field has its label.
 			// The panel's one tinted control: in the same grey as the boxes around it,
@@ -301,7 +329,7 @@ export const RowOptionsPanel = ({
 			className={`${layout === "columns" ? "h-8" : "h-11 basis-full @card-wide:basis-auto"} flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25`}
 		>
 			<CalendarCheck className="h-4 w-4 text-brand" aria-hidden="true" />
-			Update to today
+			Update to {balanceDay ?? "today"}
 		</button>
 	)
 
@@ -402,6 +430,7 @@ export const RowOptionsPanel = ({
 								{!ticketsOnLeft && ticketsField}
 							</div>
 						</div>
+						{prompt}
 						{countToField}
 						{shortcutsField}
 					</DrawerSection>
@@ -429,6 +458,7 @@ export const RowOptionsPanel = ({
 				{dailyPullsField}
 				{updateButton}
 				{pulledSoFarField}
+				{prompt}
 				{ticketsField}
 				{shortcutsField}
 			</div>

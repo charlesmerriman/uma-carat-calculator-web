@@ -87,6 +87,12 @@ export interface UserStats {
 	ssr_shards: number
 	sr_shards: number
 	/**
+	 * The moment the balances above are from. Empty means now. Read only through
+	 * utils/projectionAnchor.ts, which owns what a set, future or too early date
+	 * means. Optional for the same reason as the field below.
+	 */
+	balances_at?: string | null
+	/**
 	 * Optional because an API older than the field doesn't send it, and that
 	 * has to mean "skipping nothing", which is what every plan did before.
 	 */

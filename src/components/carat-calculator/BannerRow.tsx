@@ -36,6 +36,7 @@ import { PickerSelect } from "../PickerSelect"
 import { BannerSheetOption, BANNER_SHEET_TITLES } from "./BannerSheetOption"
 import { formatDate } from "../../utils/dateFormat"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
+import { balanceDate, balancesFromNow, endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
 import { timelineFocusHref } from "../../utils/timelineFocus"
 import {
 	bannerSearchTerms,
@@ -189,7 +190,8 @@ export const BannerRow = ({
 	isLastRow = false
 }: BannerRowProps) => {
 	// Search-only nicknames for the banner dropdown (utils/characterNicknames.ts).
-	const nicknames = useCalculatorDataSafe()?.characterNicknames
+	const calculator = useCalculatorDataSafe()
+	const nicknames = calculator?.characterNicknames
 	// The row's kind: from its FK when it has one, else the kind it was staged
 	// as. Never sniffed inline — see plannedBannerRowType for why the old
 	// `?? "Uma"` on the FK check was a latent bug.
@@ -215,7 +217,12 @@ export const BannerRow = ({
 	const selectedBannerId = target.type === "Empty" ? undefined : target.banner.id
 	const currentBanner = targetBannerData.find((banner) => banner.id === selectedBannerId)
 
+	// Two moments. `currentDate` is the clock: what is running, and what can still be
+	// picked. `countedFrom` is when the balances are from, which is the clock too until
+	// the player sets a date (utils/projectionAnchor.ts).
 	const currentDate = new Date()
+	const countedFrom = projectionAnchor(userStatsData, currentDate).now
+	const balancesAt = balanceDate(userStatsData, currentDate)
 
 	// What the row shows, from its resources: the "Passed" gate for a banner that
 	// has ended, the carats floored to tens, the funding, the field colours and
@@ -231,7 +238,7 @@ export const BannerRow = ({
 		alreadyMade,
 		countStatus,
 		stats: derivedStats,
-	} = bannerRowFigures(plannedBanner, resources, pullSources, isStepUp, projectedFrom ?? currentDate)
+	} = bannerRowFigures(plannedBanner, resources, pullSources, isStepUp, projectedFrom ?? countedFrom)
 
 	// What turns the figures into a control, spread onto whichever strip is drawn (the card's or
 	// the table's). Only where there is something to break down: a row with a banner that has
@@ -800,15 +807,18 @@ export const BannerRow = ({
 		setUserPlannedBannerData(updateBannerInList((banner) => ({ ...banner, ...change })))
 	}
 
-	// "Pulled so far" and "Free pulls left" only mean something while the banner runs. Offered from
-	// its start until it ends (bannerHasEnded's own cutoff).
-	const isLive =
+	// "Pulled so far" and "Free pulls left" only mean something while the banner runs: today, or on
+	// the day the balances are from.
+	const runsAt = (at: Date): boolean =>
 		!!bannerTimeline?.start_date &&
-		new Date(bannerTimeline.start_date).getTime() <= currentDate.getTime() &&
-		!bannerHasEnded
+		!!bannerTimeline.end_date &&
+		new Date(bannerTimeline.start_date) <= at &&
+		!endedBefore(new Date(bannerTimeline.end_date), at)
+	const isLive = runsAt(currentDate) || runsAt(countedFrom)
 
 	// "Update to today": what is left of the banner from the moment it is
-	// pressed. Only then, never by itself: a figure that recounts on its own
+	// pressed, or from the day the balances are from when one is set. Only
+	// then, never by itself: a figure that recounts on its own
 	// shrinks a plan nobody touched.
 	const bannerFreePulls = target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0
 	// A daily number on a row switches daily paid pulls ON over the projection
@@ -817,7 +827,7 @@ export const BannerRow = ({
 		!isStepUp && resources.dailyPullDays > 0 && rowSpendSettings(plannedBanner, userStatsData).discountedPaidPulls
 	const handleUpdateToToday = (): void => {
 		if (!bannerTimeline) return
-		const now = new Date()
+		const now = balanceDate(userStatsData) ?? new Date()
 		// The days left are the ones up to the date the row is counted to.
 		const window = { ...bannerTimeline, end_date: countDate?.toISOString() ?? bannerTimeline.end_date }
 		handleRowOptionsChange({
@@ -835,7 +845,7 @@ export const BannerRow = ({
 				: {}),
 		})
 	}
-	const canUpdateToToday = isLive && !isStepUp && (bannerFreePulls > 0 || usesDailyPulls)
+	const canUpdateToToday = runsAt(countedFrom) && !isStepUp && (bannerFreePulls > 0 || usesDailyPulls)
 
 	// The "set my pulls" shortcuts. Built from the same odds the strip shows
 	// (the chosen card's own rate, pulls already made, funded reserved and owned copies),
@@ -915,6 +925,12 @@ export const BannerRow = ({
 				dailyPullsAllowed={resources.dailyPullsAllowed}
 				isLive={isLive}
 				onUpdateToToday={canUpdateToToday ? handleUpdateToToday : undefined}
+				balancesAt={balancesAt}
+				onBalancesFromNow={
+					calculator
+						? () => calculator.setUserStatsData((stats) => stats && { ...stats, balances_at: balancesFromNow() })
+						: undefined
+				}
 				pullShortcuts={pullShortcuts}
 				onChange={handleRowOptionsChange}
 				onSetPulls={handlePullCountChange}
