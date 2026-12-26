@@ -1161,8 +1161,8 @@ post, a community guide, a section of the site's guide):
   `scrollIntoView`: most threads sit in a sticky box, where it runs the page away), clear of
   the pinned rows (`.comment-item`'s scroll margin), and for ten seconds brings it back when
   late content pushes it off. Any input from the reader ends that. Focus goes to the comment,
-  and a hairline and light tint mark it for five seconds. The team window closes if it lands on
-  top of it.
+  and a hairline and light tint mark it for five seconds. A team window or pinned
+  Rankings window that is on top of it is put away (Rankings to its edge tab).
 - **Then the parameter goes** (`replace`, the entry's state kept), so a refresh or a copied
   address opens the post and pulls nobody back, and the same row works twice. A page that
   writes its own address before then leaves it out, and the PvP page's memory never holds it.

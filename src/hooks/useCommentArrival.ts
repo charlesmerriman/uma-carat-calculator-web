@@ -28,6 +28,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useState, type RefObject } 
 import { useLocation, useNavigate } from "react-router-dom"
 import { useTeamDrawer } from "../services/TeamDrawerContext"
 import type { useGalleryComments } from "../services/galleryQueries"
+import { dockRankings } from "../services/rankingsPinStore"
 import { parseCommentParam, withoutComment } from "../utils/commentLink"
 import { holdInView } from "../utils/holdInView"
 
@@ -110,13 +111,17 @@ export function useCommentArrival(
 		// The page count too: the next page can arrive and still leave more to load.
 	}, [needsMore, isFresh, loaded.length, fetchNextPage, refetch])
 
-	// The team window floats over the page and stays open from page to page. One
-	// that landed on top of the comment is put away; beside it, it stays.
-	const clearOfTeamWindow = useEffectEvent((node: HTMLElement) => {
-		if (!drawer?.open) return
-		const cover = document.getElementById("team-drawer")?.getBoundingClientRect()
+	// The team window and the pinned Rankings window float over the page and stay
+	// open from page to page. One that landed on top of the comment is put away
+	// (Rankings to its edge tab); beside it, it stays.
+	const clearOfWindows = useEffectEvent((node: HTMLElement) => {
 		const at = node.getBoundingClientRect()
-		if (cover && cover.left < at.right && cover.right > at.left && cover.top < at.bottom && cover.bottom > at.top) drawer.setOpen(false)
+		const covers = (id: string) => {
+			const box = document.getElementById(id)?.getBoundingClientRect()
+			return !!box && box.left < at.right && box.right > at.left && box.top < at.bottom && box.bottom > at.top
+		}
+		if (drawer?.open && covers("team-drawer")) drawer.setOpen(false)
+		if (covers("rankings-window")) dockRankings(false)
 	})
 
 	// In a layout effect, so the reader never sees the page before the scroll.
@@ -131,7 +136,7 @@ export function useCommentArrival(
 			// and where Tab goes on from. On the next frame: a post that opens in
 			// this same moment puts focus on its own title first.
 			target.focus({ preventScroll: true })
-			clearOfTeamWindow(target)
+			clearOfWindows(target)
 		})
 	}, [outcome, sectionRef])
 

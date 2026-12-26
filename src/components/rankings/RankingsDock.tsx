@@ -120,6 +120,8 @@ function Dock({ entry, shown, docked, list }: { entry: SectionEntry; shown: Sect
 					<motion.aside
 						key="rankings-window"
 						ref={windowRef}
+						// Read by hooks/useCommentArrival.ts, which retracts a window that covers a comment it opened.
+						id="rankings-window"
 						aria-label={`Rankings: ${entry.label}`}
 						initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -24 }}
 						animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}

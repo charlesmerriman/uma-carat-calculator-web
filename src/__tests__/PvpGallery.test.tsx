@@ -32,6 +32,7 @@ import {
 } from "../services/galleryFetchCalls"
 import { pvpRunPut, pvpRunsFetch } from "../services/pvpRunFetchCalls"
 import { useSaveRun } from "../services/pvpRunQueries"
+import { resetRankingsPinForTests } from "../services/rankingsPinStore"
 import { withinRelease } from "../utils/pvpTeams"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { RaceEvent } from "../types"
@@ -998,6 +999,30 @@ describe("a link to one comment (the bell's rows)", () => {
 		renderGallery(`${POST}&comment=2`)
 		expect(await screen.findByText("The comments didn't load.")).toBeInTheDocument()
 		await waitFor(() => expect(address()).toBe(POST))
+	})
+
+	it.each([
+		{ where: "on top of the comment", left: 0, docked: "retracted" },
+		{ where: "beside it", left: 500, docked: null },
+	])("puts the pinned Rankings window away only when it is $where", async ({ left, docked }) => {
+		localStorage.setItem("rankings-pin", "guides")
+		resetRankingsPinForTests()
+		const rankings = document.body.appendChild(document.createElement("aside"))
+		rankings.id = "rankings-window"
+		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+			return new DOMRect(this === rankings ? left : 100, 100, 300, 300)
+		})
+		thread(() => [[comment(1), comment(2)]])
+		renderGallery(`${POST}&comment=2`)
+		await screen.findByText("Body 2")
+		await arrivedAt(2)
+		expect(localStorage.getItem("rankings-pin-docked")).toBe(docked)
+		// Still pinned, whichever: one press of its edge tab brings it back.
+		expect(localStorage.getItem("rankings-pin")).toBe("guides")
+		vi.mocked(Element.prototype.getBoundingClientRect).mockRestore()
+		rankings.remove()
+		localStorage.clear()
+		resetRankingsPinForTests()
 	})
 
 	it("leaves someone who is writing where they are", async () => {
