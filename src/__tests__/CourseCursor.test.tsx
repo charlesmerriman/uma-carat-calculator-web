@@ -16,7 +16,8 @@ import { createCourseCursor } from "../components/course/useCourseCursor"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { schematicShape } from "../utils/courseSchematic"
 import { placeReadout, slideInside } from "../utils/courseReadout"
-import { CHUKYO_1200, NAKAYAMA_3600 } from "./courseFixtures"
+import { CHUKYO_1200, KYOTO_3200, NAKAYAMA_3600 } from "./courseFixtures"
+import { KYOTO_3200_SHAPE } from "./courseShapeFixtures"
 import type { RaceCourse } from "../types"
 
 // Both drawings are full of these, so counting them counts the drawings' renders.
@@ -149,6 +150,54 @@ describe("pointing at the course map", () => {
 		expect(cursor.get()?.metre).toBe(600)
 		unmount()
 		expect(cursor.get()).toBeNull()
+	})
+})
+
+describe("pointing at the course drawn as one loop", () => {
+	function drawLoop(lap: number | null) {
+		const cursor = createCourseCursor()
+		const { container, unmount } = render(<CourseTrack course={KYOTO_3200} shape={KYOTO_3200_SHAPE} cursor={cursor} laps="real" lap={lap} />)
+		const track = container.querySelector<HTMLElement>("[data-course-reader]")!
+		const kerb = track.querySelector("polyline")!.getAttribute("points")!.split(" ").map((pair) => pair.split(",").map(Number))
+		const [left, top] = viewBox(track)
+		return {
+			cursor, unmount, mark: (kind: string) => track.querySelector(`[data-cursor="${kind}"]`),
+			point: (metre: number) => {
+				const [x, y] = kerb[Math.round((metre / 3200) * 1000)]
+				fireEvent.pointerMove(track, { pointerType: "mouse", clientX: x - left, clientY: y - top })
+				return cursor.get()?.metre ?? null
+			},
+		}
+	}
+
+	it("reads the later pass where the whole race shares ground, the one drawn on top", () => {
+		const { point, mark } = drawLoop(null)
+		// 499 m is corner 3 of lap one; lap two passes the same spot at about 2,337 m.
+		expect(point(499)).toBeGreaterThan(2300)
+		expect(mark("readout")).toHaveTextContent("Corner 3")
+		expect(mark("dot")).not.toBeNull()
+		// Corner 1 is run once.
+		expect(point(1501)).toBe(1501)
+	})
+
+	it("reads the shown lap's own metre, and nothing on ground it doesn't run", () => {
+		const first = drawLoop(0)
+		expect(first.point(499)).toBe(499)
+		// The gate, with the lap's own end 9 m short of it.
+		expect(first.point(0)).toBe(0)
+		expect(first.mark("dot")).not.toBeNull()
+		first.unmount()
+		const second = drawLoop(1)
+		expect(second.point(499)).toBeGreaterThan(2300)
+		expect(second.point(1501)).toBeNull()
+	})
+
+	it("puts no dot on a lap that doesn't run the metre pointed at on the strip", () => {
+		const { cursor, mark } = drawLoop(1)
+		act(() => cursor.set({ metre: 1501, by: "the strip" }))
+		expect(mark("dot")).toBeNull()
+		act(() => cursor.set({ metre: 2500, by: "the strip" }))
+		expect(mark("dot")).not.toBeNull()
 	})
 })
 

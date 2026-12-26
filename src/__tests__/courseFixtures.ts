@@ -7,7 +7,9 @@
  * (CM 22) starts on turf; Nakayama 2500 starts on a chute that joins the loop
  * inside corner 3, so its first corner is 146 m of a 250 m bend; Hanshin 2200
  * runs exactly one lap, home straight to home straight; Kawasaki 2100 runs
- * its home straight twice, a 400 m straight between short bends.
+ * its home straight twice, a 400 m straight between short bends; Nakayama 2000
+ * starts on its home straight and finishes back over it; Kyoto 3200 goes round
+ * twice from a gate on the back straight.
  */
 import type { RaceCourse } from "../types"
 
@@ -102,4 +104,36 @@ export const TOKYO_DIRT_1600: RaceCourse = {
 	straights: [{ start: 0, length: 650, front: 2 }, { start: 1099, length: 501, front: 1 }],
 	slopes: [{ start: 575, length: 200, slope: -10000 }, { start: 1100, length: 250, slope: 15000 }],
 	surface_changes: [{ start: 0, surface: "turf" }, { start: 100, surface: "dirt" }],
+}
+
+export const NAKAYAMA_2000: RaceCourse = {
+	...base, game_id: 10504, racecourse: "Nakayama", surface: "turf", distance: 2000, variant: "inner", direction: "right",
+	corners: [
+		{ start: 375, length: 250, number: 1 }, { start: 625, length: 250, number: 2 },
+		{ start: 1200, length: 250, number: 3 }, { start: 1450, length: 240, number: 4 },
+	],
+	straights: [{ start: 0, length: 375, front: 1 }, { start: 875, length: 325, front: 2 }, { start: 1690, length: 310, front: 1 }],
+	slopes: [
+		{ start: 125, length: 110, slope: 20000 }, { start: 325, length: 200, slope: 15000 },
+		{ start: 625, length: 400, slope: -15000 }, { start: 1825, length: 110, slope: 20000 },
+	],
+	surface_changes: [],
+}
+
+export const KYOTO_3200: RaceCourse = {
+	...base, game_id: 10811, racecourse: "Kyoto", surface: "turf", distance: 3200, variant: "outer", direction: "right",
+	corners: [
+		{ start: 458, length: 250, number: 3 }, { start: 708, length: 250, number: 4 },
+		{ start: 1450, length: 200, number: 1 }, { start: 1650, length: 200, number: 2 },
+		{ start: 2300, length: 250, number: 3 }, { start: 2550, length: 247, number: 4 },
+	],
+	straights: [
+		{ start: 0, length: 458, front: 2 }, { start: 958, length: 492, front: 1 },
+		{ start: 1850, length: 450, front: 2 }, { start: 2797, length: 403, front: 1 },
+	],
+	slopes: [
+		{ start: 208, length: 100, slope: 20000 }, { start: 308, length: 225, slope: 10000 }, { start: 533, length: 150, slope: -20000 },
+		{ start: 2050, length: 100, slope: 20000 }, { start: 2150, length: 225, slope: 10000 }, { start: 2375, length: 150, slope: -20000 },
+	],
+	surface_changes: [],
 }

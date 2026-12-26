@@ -9,7 +9,7 @@
  */
 import { useLayoutEffect, useRef, type CSSProperties } from "react"
 import type { RaceCourse } from "../../types"
-import { courseAt, formatMetres, metreToFraction, phaseBands, pointAtMetre, type CourseSpan, type Shape } from "../../utils/courseGeometry"
+import { courseAt, formatMetres, metreToFraction, phaseBands, pointAtMetre, type CourseSpan, type LapRange, type Shape } from "../../utils/courseGeometry"
 import { placeReadout, slideInside, type ReadoutBox } from "../../utils/courseReadout"
 import { useCursor, type CourseCursor } from "./useCourseCursor"
 
@@ -129,9 +129,19 @@ export function TrackPhaseEdge({ course, cursor, lineOf, width }: {
 	return <polyline data-cursor="phase" points={lineOf(phase.start, phase.end)} fill="none" stroke={CURSOR} strokeWidth={width} strokeLinejoin="round" strokeLinecap="butt" pointerEvents="none" />
 }
 
-/** The dot, on the pass of the track the metre is on. */
-export function TrackDot({ course, cursor, shape, track }: { course: RaceCourse; cursor: CourseCursor; shape: Shape; track: number }) {
-	const metre = useCursor(cursor, (spot) => spot?.metre ?? null)
+/**
+ * Is a pointed-at metre on the lap the track is showing? One it doesn't run
+ * (pointed at on the strip, which is always the whole race) marks nothing on
+ * the track: that ground is bare there, or carries this lap's colours. The
+ * cursor holds whole metres and a lap's ends are not whole.
+ */
+function onLap(metre: number, lap: LapRange | null): boolean {
+	return !lap || (metre >= Math.floor(lap.start) && metre <= Math.ceil(lap.end))
+}
+
+/** The dot, on the pass of the track the metre is on. `lap`: the only lap shown, if there is one. */
+export function TrackDot({ course, cursor, shape, track, lap }: { course: RaceCourse; cursor: CourseCursor; shape: Shape; track: number; lap: LapRange | null }) {
+	const metre = useCursor(cursor, (spot) => (spot && onLap(spot.metre, lap) ? spot.metre : null))
 	if (metre === null) return null
 	const [x, y] = pointAtMetre(shape, metre, course.distance)
 	return <circle data-cursor="dot" cx={x} cy={y} r={track * 0.42} fill={CURSOR} stroke="var(--color-course-edge)" strokeWidth={track * 0.2} pointerEvents="none" />
@@ -146,11 +156,13 @@ export interface TrackFrame {
 }
 
 /** The track's readout: beside the dot, off the track, clear of the callouts where it can be. */
-export function TrackReadout({ course, cursor, id, shape, frame, track, path, chips }: {
+export function TrackReadout({ course, cursor, id, shape, lap, frame, track, path, chips }: {
 	course: RaceCourse
 	cursor: CourseCursor
 	id: string
 	shape: Shape
+	/** The only lap shown, if there is one. */
+	lap: LapRange | null
 	frame: TrackFrame
 	/** The track's width, in the shape's units. */
 	track: number
@@ -158,7 +170,7 @@ export function TrackReadout({ course, cursor, id, shape, frame, track, path, ch
 	/** The callouts: middles in the shape's units, sizes in px (their text doesn't scale). */
 	chips: readonly ReadoutBox[]
 }) {
-	const metre = useCursor(cursor, (spot) => (spot?.by === id ? spot.metre : null))
+	const metre = useCursor(cursor, (spot) => (spot?.by === id && onLap(spot.metre, lap) ? spot.metre : null))
 	const ref = useRef<HTMLDivElement>(null)
 	const place = useRef<number | null>(null)
 	useLayoutEffect(() => {

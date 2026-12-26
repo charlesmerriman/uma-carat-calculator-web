@@ -11,7 +11,8 @@ import CourseTrack from "../components/course/CourseTrack"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { schematicShape } from "../utils/courseSchematic"
 import { LANE_EDGE, layerLanes, shapeBounds, withLapRings } from "../utils/courseGeometry"
-import { CHUKYO_1200, NAKAYAMA_2500, NAKAYAMA_3600, TOKYO_DIRT_1600 } from "./courseFixtures"
+import { CHUKYO_1200, KYOTO_3200, NAKAYAMA_2000, NAKAYAMA_2500, NAKAYAMA_3600, TOKYO_DIRT_1600 } from "./courseFixtures"
+import { KYOTO_3200_SHAPE } from "./courseShapeFixtures"
 
 /** The shape endpoint answers with `shape` (null: a course with no path file). */
 function serveShape(shape: readonly (readonly [number, number])[] | null) {
@@ -195,6 +196,101 @@ describe("CourseTrack", () => {
 		const below = centre - half > outerY + boxWidth * 0.01
 		const inside = centre + half < innerY - boxWidth * 0.01
 		expect(below || inside).toBe(true)
+	})
+})
+
+describe("the course as one loop (laps=\"real\")", () => {
+	const kerb = (container: HTMLElement) => container.querySelector("svg polyline")!.getAttribute("points")!.split(" ").map((pair) => pair.split(",").map(Number))
+	const words = (container: HTMLElement) => [...container.querySelectorAll("b")].map((label) => label.textContent)
+
+	it("runs the finish back over the gate's straight, where the default still draws rings (Nakayama 2000)", () => {
+		const shape = schematicShape(NAKAYAMA_2000)
+		// The gap between the gate and the line the race finishes along.
+		const apart = (container: HTMLElement) => Math.abs(kerb(container)[0][1] - kerb(container).at(-1)![1])
+		const rings = render(<CourseTrack course={NAKAYAMA_2000} shape={shape} />)
+		expect(apart(rings.container)).toBeGreaterThan(30)
+		rings.unmount()
+		const loop = render(<CourseTrack course={NAKAYAMA_2000} shape={shape} laps="real" />)
+		expect(apart(loop.container)).toBeLessThan(1)
+		expect(words(loop.container)).toEqual(expect.arrayContaining(["Start", "Goal"]))
+	})
+
+	it("draws a course that never repeats itself the same either way", () => {
+		const html = (laps: "rings" | "real") => {
+			const { container, unmount } = render(<CourseTrack course={CHUKYO_1200} shape={schematicShape(CHUKYO_1200)} laps={laps} />)
+			const drawn = container.innerHTML
+			unmount()
+			return drawn
+		}
+		expect(html("real")).toBe(html("rings"))
+	})
+
+	it("shows one lap with only what it runs, on the whole course's bed", () => {
+		const draw = (lap: number | null) => {
+			const { container, unmount } = render(<CourseTrack course={KYOTO_3200} shape={KYOTO_3200_SHAPE} laps="real" lap={lap} />)
+			const drawn = { words: words(container), text: container.textContent, bed: kerb(container), gate: container.querySelectorAll('line[stroke="var(--color-course-gate)"]').length, arrow: container.querySelector('[data-course="direction"]') }
+			unmount()
+			return drawn
+		}
+		const [all, one, two] = [draw(null), draw(0), draw(1)]
+		// The footprint never changes.
+		expect(one.bed).toEqual(all.bed)
+		expect(two.bed).toEqual(all.bed)
+		expect(one.words).toContain("Start")
+		expect(one.words).not.toContain("Goal")
+		expect(one.words).not.toContain("Spurt starts")
+		expect(one.gate).toBe(1)
+		expect(two.words).toEqual(expect.arrayContaining(["Goal", "Spurt starts", "Final straight"]))
+		expect(two.words).not.toContain("Start")
+		expect(two.gate).toBe(0)
+		expect(two.arrow).toBeNull()
+		// Corner 3 is run on both laps: each names its own metre, the whole race both.
+		expect(all.text).toContain("458m, 2,300m")
+		expect(one.text).toContain("Corner 3458m")
+		expect(one.text).not.toContain("2,300m")
+		expect(two.text).toContain("Corner 32,300m")
+		// Corners 1 and 2 are lap one's alone.
+		expect(two.words).not.toContain("Corner 1")
+	})
+
+	it("ticks a phase change only where its colours show", () => {
+		const ticks = (lap: number | null) => {
+			const { container, unmount } = render(<CourseTrack course={KYOTO_3200} shape={KYOTO_3200_SHAPE} laps="real" lap={lap} />)
+			const count = container.querySelectorAll('line[stroke="var(--color-course-tick)"]').length
+			unmount()
+			return count
+		}
+		// Mid-race starts at 533 m, under lap two's late race; the last spurt at 2,667 m.
+		expect(ticks(null)).toBe(1)
+		expect(ticks(0)).toBe(1)
+		expect(ticks(1)).toBe(1)
+	})
+
+	it("names a corner a lap begins inside, without a metre it doesn't start on (Nakayama 2500)", () => {
+		// The gate's chute joins the loop inside corner 3, and so does lap two.
+		const { container } = render(<CourseTrack course={NAKAYAMA_2500} shape={schematicShape(NAKAYAMA_2500)} laps="real" lap={1} />)
+		const corner = [...container.querySelectorAll("b")].find((label) => label.textContent === "Corner 3")!.closest("div")!
+		expect(corner.textContent).toBe("Corner 3")
+		expect(container.textContent).toContain("Corner 41,950m")
+	})
+
+	it("cuts a skill's zone to the lap, and keeps a spot off the lap that doesn't run it", () => {
+		const overlays = {
+			spans: [
+				{ key: "zone", start: 1500, end: 2400, kind: "fixed" as const, label: "Long zone", group: "a", image: "/a.png" },
+				{ key: "spot", start: 2133, end: 2133, kind: "point" as const, label: "One spot", group: "b", image: "/b.png" },
+			],
+			markers: [],
+		}
+		const icons = (lap: number | null) => {
+			const { container, unmount } = render(<CourseTrack course={KYOTO_3200} shape={KYOTO_3200_SHAPE} overlays={overlays} laps="real" lap={lap} />)
+			const drawn = [...container.querySelectorAll("[data-layer-icon]")].map((icon) => icon.getAttribute("data-layer-icon"))
+			unmount()
+			return drawn.sort()
+		}
+		expect(icons(null)).toEqual(["Long zone", "One spot"])
+		expect(icons(0)).toEqual(["Long zone"])
+		expect(icons(1)).toEqual(["Long zone", "One spot"])
 	})
 })
 
