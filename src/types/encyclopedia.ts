@@ -215,6 +215,10 @@ export interface CardEffectsRow {
 	caps: number[]
 	/** An effect type's value at each cap; null before it unlocks. */
 	effects: Record<string, (number | null)[]>
-	/** The unique effect's plain values; `conditional` when a part nobody decoded was left out. */
-	unique: { level: number; values: Record<string, number>; conditional: boolean } | null
+	/**
+	 * The most the unique effect gives, by effect type. `varies` lists the types
+	 * whose value depends on a condition or a scale (absent from an older API);
+	 * `conditional` is true when a part nobody decoded was left out.
+	 */
+	unique: { level: number; values: Record<string, number>; varies?: number[]; conditional: boolean } | null
 }

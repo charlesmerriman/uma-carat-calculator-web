@@ -22,6 +22,10 @@ export interface AddressFilter {
 	allow?: readonly string[] | RegExp
 	/** Holds several values, comma-separated. */
 	many?: boolean
+	/** Of several: the same value twice stays twice (Compare's two copies of a card). */
+	repeats?: boolean
+	/** Of several: how many it holds; the rest of a longer link is dropped. */
+	most?: number
 	/** What the address says for a value this list reads as another one (Where, a setting several lists share). */
 	writes?: (value: string) => string
 }
@@ -32,7 +36,10 @@ const MAX_TEXT = 80
 function clean(filter: AddressFilter, raw: string): string {
 	const { allow } = filter
 	const ok = (value: string) => value !== "" && (allow === undefined || (allow instanceof RegExp ? allow.test(value) : allow.includes(value)))
-	if (filter.many) return [...new Set(raw.split(","))].filter(ok).join(",")
+	if (filter.many) {
+		const picks = raw.split(",").filter(ok)
+		return (filter.repeats ? picks : [...new Set(picks)]).slice(0, filter.most).join(",")
+	}
 	return ok(raw) && raw !== filter.fallback ? raw.slice(0, MAX_TEXT) : ""
 }
 

@@ -28,7 +28,7 @@ const settled = new Map<string, string>()
 /** Typing writes once it pauses: Safari refuses more than 100 address changes in ten seconds. */
 const TYPING_PAUSE_MS = 400
 
-/** `filters` must be a constant: one array per list, made at module level. The first is its search box. */
+/** `filters` must be a constant: one array per list, made at module level. The first is its search box, where it has one. */
 export function useListAddress(filters: readonly AddressFilter[]): void {
 	const { pathname, search, hash, state } = useLocation()
 	const navigate = useNavigate()
@@ -53,7 +53,8 @@ export function useListAddress(filters: readonly AddressFilter[]): void {
 			void navigate({ pathname, search: next, hash }, { replace: true, state })
 		}
 		const query = readRememberedFilter(list) ?? ""
-		const typing = lastQuery.current !== null && lastQuery.current !== query
+		// Only free text is typed; Compare's first filter is its cards, and each press is one change.
+		const typing = filters[0].allow === undefined && lastQuery.current !== null && lastQuery.current !== query
 		lastQuery.current = query
 		if (!typing) {
 			write()

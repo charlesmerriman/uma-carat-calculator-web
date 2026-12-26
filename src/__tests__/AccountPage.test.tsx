@@ -345,6 +345,29 @@ describe('AccountPage oshis', () => {
 		)
 	})
 
+	it('offers a creator, who has the most slots already, nothing on Patreon', () => {
+		signedIn(account({ content_creator: true, oshi_slots: 7, oshi_variants: true }))
+
+		renderPage()
+
+		expect(screen.getByText('Content Creator')).toBeInTheDocument()
+		expect(screen.getByText(/you can pick 7/i)).toBeInTheDocument()
+		expect(screen.queryByRole('link', { name: /more slots on patreon/i })).toBeNull()
+	})
+
+	it("doesn't credit a paying creator's slots to the tier", () => {
+		signedIn(account({
+			content_creator: true, oshi_slots: 7, supporter: { is_supporter: true, tier: 'Junior Class', benefits: [] },
+		}))
+
+		renderPage()
+
+		expect(screen.getByText('Junior Class')).toBeInTheDocument()
+		expect(screen.getByText('Content Creator')).toBeInTheDocument()
+		expect(screen.getByText(/you can pick 7/i)).toBeInTheDocument()
+		expect(screen.queryByText(/your tier covers/i)).toBeNull()
+	})
+
 	it('lets a free account pick its picture from /umas and saves the list', async () => {
 		signedIn(account())
 		mockedUmas.mockImplementation(abortableUmas(response(200, UMAS)))

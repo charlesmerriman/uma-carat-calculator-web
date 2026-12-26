@@ -12,6 +12,8 @@
 export const UMA_LIST_PATH = "/app/umas"
 export const CARD_LIST_PATH = "/app/cards"
 export const SKILL_LIST_PATH = "/app/skills"
+/** Support cards side by side (components/compare). Not under /app/cards, where the next part is a card's id. */
+export const COMPARE_PATH = "/app/compare"
 
 export const umaHref = (gameId: number): string => `${UMA_LIST_PATH}/${gameId}`
 export const cardHref = (gameId: number): string => `${CARD_LIST_PATH}/${gameId}`
@@ -50,15 +52,16 @@ export function parseGameId(raw: string | undefined): number | null {
 }
 
 /**
- * The Encyclopedia screen's tabs: its three lists, by name only (team
- * board "Encyclopedia sticky nav", 2026-11-25: names, no counts).
+ * The Encyclopedia screen's tabs: its three lists and Compare, by name only
+ * (team board "Encyclopedia sticky nav", 2026-11-25: names, no counts).
  * Drawn by the shared ScreenHeader
- * (components/encyclopedia/EncyclopediaScreenTabs.tsx) on the three lists.
+ * (components/encyclopedia/EncyclopediaScreenTabs.tsx) on those four.
  */
 export const ENCYCLOPEDIA_TABS = [
 	{ to: UMA_LIST_PATH, label: "Umas" },
 	{ to: CARD_LIST_PATH, label: "Support cards", short: "Supports" },
 	{ to: SKILL_LIST_PATH, label: "Skills" },
+	{ to: COMPARE_PATH, label: "Compare" },
 ] as const
 
 /** The three lists, each by the scope its filters are remembered under ("cards:type"). */
@@ -78,9 +81,15 @@ export function encyclopediaListOf(pathname: string): EncyclopediaList | null {
 /** Whether `pathname` is one of the three lists (not a detail page). */
 export const isEncyclopediaList = (pathname: string): boolean => encyclopediaListOf(pathname) !== null
 
-/** Whether a pathname is one of the Encyclopedia's lists or pages. */
+/** Whether `pathname` is Compare. */
+export const isComparePath = (pathname: string): boolean => pathname.replace(/\/+$/, "") === COMPARE_PATH
+
+/** Whether `pathname` wears the Encyclopedia screen's header: a list or Compare, not a detail page. */
+export const isEncyclopediaScreen = (pathname: string): boolean => isEncyclopediaList(pathname) || isComparePath(pathname)
+
+/** Whether a pathname is one of the Encyclopedia's lists or pages, Compare included. */
 export function isEncyclopediaPath(pathname: string): boolean {
-	return /^\/app\/(umas|cards|skills)(\/|$)/.test(pathname)
+	return /^\/app\/(umas|cards|skills|compare)(\/|$)/.test(pathname)
 }
 
 /** Which kind of detail page: the key its payload is cached under (services/encyclopediaQueries.ts). */

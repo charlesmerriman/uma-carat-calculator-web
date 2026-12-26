@@ -2,26 +2,34 @@
  * How the course map is drawn, at the top of the Layers menu (owner,
  * 2026-12-22: as three switches on the map's row they were most of its
  * buttons): Strip | Track | Both, and while a track is showing, the track's
- * color and shape.
+ * color and, on a course that runs over its own ground, its shape: the laps
+ * pulled apart (Schematic) or the one loop (Real shape). The lap buttons are on
+ * the map's own row (CourseLapButtons): this menu lies over the map, and a lap
+ * is picked while looking at it.
  *
  * The map in place and the bar stuck to the top each keep their own view
  * (courseMapStore, `StuckView`), so the view comes in as a prop. The color and
  * the shape are one choice for both, kept on the device (courseShapeStore).
  */
-import { setCourseShapeChoice, setTrackColours, TRACK_COLOUR_OPTIONS, useTrackColours, type CourseShapeChoice, type TrackColours } from "../../services/courseShapeStore"
+import { setCourseLapsChoice, setTrackColours, TRACK_COLOUR_OPTIONS, useTrackColours, type CourseLapsChoice, type TrackColours } from "../../services/courseShapeStore"
 import type { StuckView } from "../../services/courseMapStore"
 import Segmented from "./Segmented"
 
 const VIEW_OPTIONS: { value: StuckView; label: string }[] = [{ value: "strip", label: "Strip" }, { value: "track", label: "Track" }, { value: "both", label: "Both" }]
-const SHAPE_OPTIONS: { value: CourseShapeChoice; label: string }[] = [{ value: "real", label: "Real shape" }, { value: "schematic", label: "Schematic" }]
+const SHAPE_OPTIONS: { value: CourseLapsChoice; label: string }[] = [{ value: "apart", label: "Schematic" }, { value: "loop", label: "Real shape" }]
+
+/** Schematic | Real shape. The phone's map has it under its track, everywhere else has it in this menu. */
+export function ShapeSwitch({ value, fill }: { value: CourseLapsChoice; fill?: boolean }) {
+	return <Segmented fill={fill} label="Track shape" value={value} onChange={setCourseLapsChoice} options={SHAPE_OPTIONS} />
+}
 
 export default function CourseViewChoices({ label, view, onView, shape }: {
 	/** The view group's name for a screen reader ("Map view", or the stuck bar's). */
 	label: string
 	view: StuckView
 	onView: (next: StuckView) => void
-	/** The shape being drawn, or null for a course with no real shape (or one still loading): nothing to choose. */
-	shape: CourseShapeChoice | null
+	/** How the laps are drawn, or null where both ways are the same drawing (or the shape is still loading): nothing to choose. */
+	shape: CourseLapsChoice | null
 }) {
 	const colours = useTrackColours()
 	return (
@@ -40,7 +48,7 @@ export default function CourseViewChoices({ label, view, onView, shape }: {
 			{view !== "strip" && shape && (
 				<>
 					<span aria-hidden="true">Shape</span>
-					<Segmented fill label="Track shape" value={shape} onChange={setCourseShapeChoice} options={SHAPE_OPTIONS} />
+					<ShapeSwitch fill value={shape} />
 				</>
 			)}
 		</div>

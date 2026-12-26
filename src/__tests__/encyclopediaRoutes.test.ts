@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { cardHref, isEncyclopediaList, isEncyclopediaPath, parseGameId, umaHref, umaPageId } from "../utils/encyclopediaRoutes"
+import { cardHref, isEncyclopediaList, isEncyclopediaPath, isEncyclopediaScreen, parseGameId, umaHref, umaPageId } from "../utils/encyclopediaRoutes"
 import { cardReleases, umaReleases } from "../utils/encyclopediaBanners"
 import type { BannerSupport, BannerUma } from "../types"
 
@@ -29,7 +29,7 @@ describe("encyclopedia routes", () => {
 	})
 
 	it("knows the Encyclopedia's paths, the skills included", () => {
-		for (const path of ["/app/umas", "/app/umas/100101", "/app/cards/30001", "/app/skills", "/app/skills/200011"]) {
+		for (const path of ["/app/umas", "/app/umas/100101", "/app/cards/30001", "/app/skills", "/app/skills/200011", "/app/compare"]) {
 			expect(isEncyclopediaPath(path), path).toBe(true)
 		}
 		expect(isEncyclopediaPath("/app/umasx")).toBe(false)
@@ -64,5 +64,10 @@ describe("the Encyclopedia screen's bar", () => {
 	it("shows on the three lists, not on a page or elsewhere", () => {
 		expect(["/app/umas", "/app/cards/", "/app/skills"].map(isEncyclopediaList)).toEqual([true, true, true])
 		expect(["/app/umas/100101", "/app/skills/200012", "/app", "/app/timeline"].map(isEncyclopediaList)).toEqual([false, false, false, false])
+	})
+
+	it("is Compare's too, which is not a list: no Where or Collection there", () => {
+		expect(["/app/umas", "/app/compare", "/app/compare/", "/app/cards/30001"].map(isEncyclopediaScreen)).toEqual([true, true, true, false])
+		expect(isEncyclopediaList("/app/compare")).toBe(false)
 	})
 })

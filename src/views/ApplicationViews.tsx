@@ -31,7 +31,7 @@ import { loadCommunityPlans } from "../components/community-plans/loadCommunityP
 import { AppRouteMeta } from "./AppRouteMeta"
 import { SharedPlanLanding } from "../components/shared-plan/SharedPlanLanding"
 import { isPublicId } from "../utils/appRoutes"
-import { encyclopediaPageOf, isEncyclopediaList, isEncyclopediaPath } from "../utils/encyclopediaRoutes"
+import { encyclopediaPageOf, isEncyclopediaPath, isEncyclopediaScreen } from "../utils/encyclopediaRoutes"
 import { EncyclopediaAdminTools } from "../components/encyclopedia/EncyclopediaAdminTools"
 import { isAdminPath } from "../components/admin/adminRoutes"
 import { PvpTeamsProvider } from "../services/PvpTeamsProvider"
@@ -50,6 +50,8 @@ const AdminPanel = lazy(() => import("../components/admin/panel/AdminPanel"))
 // The Team Trials planner brings its own stylesheet (the game's look), so it
 // loads with the page, not with the app.
 const TeamTrialsPage = lazy(() => import("../components/team-trials/TeamTrialsPage").then((module) => ({ default: module.TeamTrialsPage })))
+// Its own chunk too: only its visitors need the table and the card picker behind it.
+const ComparePage = lazy(() => import("../components/compare/ComparePage").then((module) => ({ default: module.ComparePage })))
 
 /* The page area while the initial fetch is still out. Sized to roughly fill the
    space the calculator will occupy, so the footer doesn't ride up under the
@@ -118,7 +120,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 	const showCalculatorTabs = isCalculatorScreen(pathname)
 	const showTimelineTabs = isTimelineScreen(pathname)
 	const showPvpTabs = isPvpScreen(pathname)
-	const showEncyclopediaTabs = isEncyclopediaList(pathname)
+	const showEncyclopediaTabs = isEncyclopediaScreen(pathname)
 	useEffect(() => {
 		if (onCalculator) void loadForecastPlot().catch(() => {})
 	}, [onCalculator])
@@ -195,7 +197,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 						    Up here and not in the page, so it stays put while Team Trials'
 						    chunk loads. Its tabs pin in the page's own band. */}
 						{showPvpTabs && <PvpTabs />}
-						{/* The Encyclopedia's three lists (Umas, Support cards, Skills), the same way. */}
+						{/* The Encyclopedia's (Umas, Support cards, Skills, Compare), the same way. */}
 						{showEncyclopediaTabs && <EncyclopediaScreenTabs />}
 						{/* The admin bar's adds on every Encyclopedia page (nothing unless Admin view is on). */}
 						{isEncyclopediaPath(pathname) && <EncyclopediaAdminTools />}
@@ -282,6 +284,16 @@ export const ApplicationViews = () => (
 			<Route path="umas/:gameId" element={<UmaPage />}/>
 			<Route path="cards" element={<CardListPage />}/>
 			<Route path="cards/:gameId" element={<CardPage />}/>
+			{/* Support cards side by side (notes/card-compare-plan.md). Static, and
+			    seven letters, so it is never read as a shared plan's id. */}
+			<Route
+				path="compare"
+				element={
+					<Suspense fallback={<PageLoading />}>
+						<ComparePage />
+					</Suspense>
+				}
+			/>
 			{/* A static path, so it outranks the ":publicId" share route below;
 			    "pvp" is also too short to pass isPublicId. */}
 			<Route path="pvp" element={<PvpGuidePage />}/>
