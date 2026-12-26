@@ -74,9 +74,13 @@ export const PrivacyPolicy: React.FC = () => {
 						Switzerland).
 					</p>
 					<p className={paragraph}>
-						Patreon supporters are the one exception. If you pledge to us on Patreon, Patreon
-						shares your name and email address with us, and we keep them in our supporter
-						list. See &quot;Patreon Supporters&quot; below.
+						There are two exceptions. The first is Patreon supporters. If you pledge to us on
+						Patreon, Patreon shares your name and email address with us, and we keep them in our
+						supporter list. See &quot;Patreon Supporters&quot; below.
+					</p>
+					<p className={paragraph}>
+						The second is content creators, who can choose to show a link to their YouTube or
+						Twitch channel. See &quot;Content Creators&quot; below.
 					</p>
 
 					<h2 className={heading}>Who Is Responsible</h2>
@@ -245,8 +249,8 @@ export const PrivacyPolicy: React.FC = () => {
 					<p className={paragraph}>
 						Anyone who can see your post or comment can open your profile card. It shows the same
 						name, picture and tier, your favorite characters and your other gallery posts. A
-						content creator&apos;s card also shows their label (see &quot;Content Creators&quot;
-						below). A plan that only you, or only people with its link, can see never appears there.
+						content creator&apos;s card also shows their label and their channel link (see
+						&quot;Content Creators&quot; below). A plan that only you, or only people with its link, can see never appears there.
 					</p>
 					<ul className={list}>
 						<li>
@@ -295,7 +299,19 @@ export const PrivacyPolicy: React.FC = () => {
 						If we say yes, we store on your account that you are a content creator. A Content
 						Creator label then shows next to your name on your posts, your comments and your
 						profile card, and everyone who can see those can see it. If you don&apos;t want it any
-						more, ask us and we will take it off. Deleting your account deletes it too.
+						more, ask us and we will take it off.
+					</p>
+					<p className={paragraph}>
+						A content creator can also add a link to their YouTube or Twitch channel on the
+						Account page. This is your choice. We store only the link. We don&apos;t connect to
+						your YouTube or Twitch account or collect anything from it. Anyone who can open your
+						profile card sees the link. If your channel shows your name or your face, the link
+						tells people who you are.
+					</p>
+					<p className={paragraph}>
+						You can change or remove the link at any time. We may remove it too, for example if
+						the channel isn&apos;t yours. If you stop being a content creator on the Site, the
+						link is deleted. Deleting your account deletes both the label and the link.
 					</p>
 
 					<h2 className={heading}>Patreon Supporters</h2>
@@ -367,9 +383,10 @@ export const PrivacyPolicy: React.FC = () => {
 							<strong>your consent</strong>, Article 6(1)(a).
 						</li>
 						<li>
-							<strong>Marking content creators</strong> (the label). Basis:{" "}
-							<strong>your consent</strong>, Article 6(1)(a), given when you ask for it. You
-							withdraw it by asking us to take the label off.
+							<strong>Marking content creators</strong> (the label, and the channel link if you
+							add one). Basis: <strong>your consent</strong>, Article 6(1)(a), given when you
+							ask for the label and when you save a link. You withdraw it by asking us to take
+							the label off, or by removing the link.
 						</li>
 						<li>
 							<strong>Moderating the gallery</strong> (reports, and limits on how often you
@@ -576,8 +593,9 @@ export const PrivacyPolicy: React.FC = () => {
 							your account reference removed if you delete your account.
 						</li>
 						<li>
-							<strong>A content creator&apos;s label</strong>: until we take it off, because you
-							asked or because we decided to, or you delete your account.
+							<strong>A content creator&apos;s label and channel link</strong>: the label until
+							we take it off, because you asked or because we decided to. The link until you or
+							we remove it, or the label comes off. Both go when you delete your account.
 						</li>
 						<li>
 							<strong>Patreon supporter list</strong>: while you pledge, then kept marked as
@@ -610,8 +628,8 @@ export const PrivacyPolicy: React.FC = () => {
 						the EU-US Data Privacy Framework, and its UK and Swiss extensions, which the
 						European Commission recognizes as adequate protection; Raptive&apos;s statement,
 						linked above, covers its own transfers. For the database, the
-						only personal data transferred is the anonymous account data and the supporter
-						list described above, and both are protected by Standard Contractual Clauses in DigitalOcean&apos;s data
+						only personal data transferred is the account data, any content creator&apos;s
+						channel link and the supporter list described above, and all of it is protected by Standard Contractual Clauses in DigitalOcean&apos;s data
 						processing agreement.
 					</p>
 
@@ -627,7 +645,7 @@ export const PrivacyPolicy: React.FC = () => {
 								Account page
 							</Link>{" "}
 							shows all of it: your username, your linked sign-in methods, your display
-							name, your favorite characters, and the plans themselves are on the calculator.
+							name, your favorite characters, your channel link if you added one, and the plans themselves are on the calculator.
 						</li>
 						<li>
 							<strong>Rectification</strong>: to correct it. Everything we hold is editable
@@ -641,7 +659,8 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							<strong>Portability</strong>: to receive a copy of your data in a usable
-							form. Email us and we will send your plan data as a file.
+							form. Email us and we will send your plan data, and your channel link if you
+							added one, as a file.
 						</li>
 						<li>
 							<strong>Restriction and objection</strong>: to ask us to stop or limit

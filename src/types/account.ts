@@ -65,6 +65,17 @@ export interface SupporterStatus {
 	benefits?: string[]
 }
 
+/**
+ * A content creator's one link (backend channel_links.describe). `url` is
+ * always an https address on youtube.com or twitch.tv, built by the server.
+ */
+export interface CreatorChannel {
+	platform: "youtube" | "twitch"
+	/** The name as the platform writes it, or "" when the address holds only a channel id. */
+	label: string
+	url: string
+}
+
 /** The Admin panel's pages (backend site_admin/registry.SECTIONS), in order. */
 export type AdminSection = "today" | "content" | "site" | "people" | "history"
 
@@ -171,6 +182,8 @@ export interface Account {
 	 * above). `supporter` stays about the pledge alone. Absent from an older API.
 	 */
 	content_creator?: boolean
+	/** Their channel link as their profile card shows it, or null. Absent from an older API. */
+	channel?: CreatorChannel | null
 	/**
 	 * Whether the PvP page offers this account the guide editor: staff
 	 * accounts only (backend pvp_guide_editing.can_edit). Draws the tab only;
@@ -201,7 +214,7 @@ export interface Account {
 
 /**
  * The body of PATCH /account. Partial: send only what changed. The server
- * writes these two fields and ignores anything else in the body.
+ * writes these fields and ignores anything else in the body.
  *
  * `oshis` is the WHOLE ordered list of uma ids, replacing what is stored; the
  * first becomes the picture and `[]` clears them. The server refuses a list
@@ -216,6 +229,12 @@ export interface AccountPreferencesPatch {
 	show_name_on_supporters?: boolean
 	/** The whole list of kinds switched off; the server keeps its own order. */
 	notifications_off?: NotificationKind[]
+	/**
+	 * A content creator's YouTube or Twitch channel as they typed it, or "" to
+	 * remove it. The server stores an address it builds itself and answers with
+	 * that one as `channel`.
+	 */
+	channel_url?: string
 }
 
 /**
