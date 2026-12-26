@@ -23,26 +23,28 @@
  * height that still scrolls within itself, so the map is never stranded at
  * the top of a long page. Under the map (below lg) nothing is capped.
  *
- * A search box above the pills (Henry, 2026-11-04: "We need search function
- * for accel") narrows the rows by the skill's name or its owner uma's,
- * client-side, inside the picked style.
+ * A search box above the pills finds every skill out on Global by its name or
+ * its owner uma's, of any kind (the team, 2026-12-26; it only narrowed the
+ * listed rows before): the listed ones first, in their order, then the rest by
+ * name, the ones that can't fire here last and saying so
+ * (utils/courseSkillSearch.ts). So while words are typed the switch and the
+ * pills only decide which rows come first, and a row gated to a style names it.
  *
  * An Accels / Speed switch in the header (lane B of course-map-feedback-plan.md;
  * Henry: "Not the other spd skills?") turns the column into the speed skills,
  * ranked by the API's `speed_rank` (speedRows), the title following it.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { FramedUma } from "../FramedUma"
 import type { RaceCourse } from "../../types"
 import type { CatalogueUma } from "../../types/pvpTeam"
-import { foldText, skillMatches, skillSearchWords } from "../../utils/skillList"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useCourseZones } from "../../services/courseQueries"
 import { LIT_SLOT_COLOURS, toggleCoursePin, useCoursePins, useStyleTab, type StyleChoice } from "../../services/courseMapStore"
 import { accelRows, grade, speedRows, verdictLines, type AccelRow } from "../../utils/courseLayers"
 import { GradePill, ZoneBar } from "./CourseVerdictCard"
-import { nameMatches } from "../../utils/searchText"
+import { searchCourseSkills } from "../../utils/courseSkillSearch"
 import { nicknamesOf } from "../../utils/characterNicknames"
 
 const STYLES: { value: StyleChoice; label: string }[] = [
@@ -56,16 +58,19 @@ const STYLE_NAMES: Record<string, string> = { front: "Front", pace: "Pace", late
 // Enough to see the best of a style; the rest behind "Show all", which also
 // lets the column outgrow the map (see the docblock).
 const FIRST_ROWS = 8
+// How many of a search's rows an opened column draws at a time: one letter can
+// match nine hundred skills, a third of a second of drawing on a computer. A
+// list is short enough to draw whole.
+const SEARCH_ROWS = 100
 
 type ListKind = "accel" | "speed"
 // What the column says for each list: its title (and landmark name), the
-// list's name, the search box's name and the empty style's line.
-const LISTS: Record<ListKind, { label: string; title: string; rows: string; search: string; none: string; loading: string }> = {
+// list's name and the empty style's line.
+const LISTS: Record<ListKind, { label: string; title: string; rows: string; none: string; loading: string }> = {
 	accel: {
 		label: "Accels",
 		title: "Skills on this course",
 		rows: "Accels on this course",
-		search: "Search the accels",
 		none: "No accel lands at the late-race start here for this style.",
 		loading: "Loading the accels…",
 	},
@@ -73,7 +78,6 @@ const LISTS: Record<ListKind, { label: string; title: string; rows: string; sear
 		label: "Speed",
 		title: "Skills on this course",
 		rows: "Speed skills on this course",
-		search: "Search the speed skills",
 		none: "No speed skill pays off here for this style.",
 		loading: "Loading the speed skills…",
 	},
@@ -96,6 +100,8 @@ interface Owner {
  * so, since that's why it takes no cut. The ranking itself is never shown.
  */
 function RankParts({ entry, list }: { entry: AccelRow["entry"]; list: ListKind }) {
+	// Nothing it does applies on a course it can't fire on.
+	if (entry.kind === "never") return null
 	const rank = list === "speed" ? entry.speed_rank : undefined
 	const words = entry.effect_words ?? []
 	const carry = (list === "speed" ? rank?.carry : entry.spurt?.carry) ?? 0
@@ -123,27 +129,35 @@ function RankParts({ entry, list }: { entry: AccelRow["entry"]; list: ListKind }
 	)
 }
 
-function AccelRows({ course, rows, all, list, style, searching, owners, skillsById }: {
+/** The list whose numbers a row shows: the open one, or a found skill's own when it isn't of that kind. */
+function partsOf(entry: AccelRow["entry"], list: ListKind): ListKind {
+	const other: ListKind = list === "accel" ? "speed" : "accel"
+	return !entry.effects?.includes(list) && entry.effects?.includes(other) ? other : list
+}
+
+function AccelRows({ course, rows, shown, list, style, searching, unreleased, owners, skillsById }: {
 	course: RaceCourse
 	rows: AccelRow[]
-	/** Every row, past the first eight (the column's "Show all"). */
-	all: boolean
+	/** How many of them to draw: the first eight, or more after "Show all". */
+	shown: number
 	list: ListKind
 	style: StyleChoice
-	/** A search is narrowing the rows: an empty list says so. */
+	/** The rows are a search's results: an empty list says so. */
 	searching: boolean
+	/** The search matched a skill that isn't out on Global yet, and left it out. */
+	unreleased: boolean
 	owners: Map<number, Owner>
 	skillsById: Map<number, { name: string; image: string | null }>
 }) {
 	const oshiIds = useOshiIds()
 	const pins = useCoursePins()
 	if (rows.length === 0) {
-		return <p className="text-xs text-gray-400">{searching ? "No skill here matches that." : LISTS[list].none}</p>
+		const nothing = !searching ? LISTS[list].none : unreleased ? "Not out on Global yet." : "No skill matches that."
+		return <p className="text-xs text-gray-400">{nothing}</p>
 	}
-	const shown = all ? rows : rows.slice(0, FIRST_ROWS)
 	return (
-		<ul className="flex flex-col gap-1" aria-label={LISTS[list].rows}>
-			{shown.map(({ skillId, entry }) => {
+		<ul className="flex flex-col gap-1" aria-label={searching ? "Matching skills" : LISTS[list].rows}>
+			{rows.slice(0, shown).map(({ skillId, entry }) => {
 				const skill = skillsById.get(skillId)
 				const name = skill?.name ?? `Skill ${skillId}`
 				const owner = owners.get(skillId)
@@ -179,7 +193,8 @@ function AccelRows({ course, rows, all, list, style, searching, owners, skillsBy
 							<span className="min-w-0 flex-1">
 								<span className="block text-[12.5px] font-bold leading-tight text-gray-100">
 									{name}
-									{style === "all" && entry.styles && (
+									{/* A search shows skills of every style whichever pill is lit, so it names them too. */}
+									{(style === "all" || searching) && entry.styles && (
 										<span className="font-normal text-gray-500"> · {entry.styles.map((key) => STYLE_NAMES[key] ?? key).join(", ")}</span>
 									)}
 								</span>
@@ -190,8 +205,10 @@ function AccelRows({ course, rows, all, list, style, searching, owners, skillsBy
 									</span>
 								)}
 								{first && <span className="mt-0.5 block text-[11px] leading-snug text-gray-300">{first}</span>}
-								<RankParts entry={entry} list={list} />
-								<ZoneBar entry={entry} distance={course.distance} className="mt-1.5" />
+								<RankParts entry={entry} list={partsOf(entry, list)} />
+								{/* No bar in a search for a skill with no zone, like the verdict card. The Speed list keeps
+								    its bar on a skill that can fire anywhere. */}
+								{(entry.kind === "place" || (entry.kind === "anywhere" && !searching)) && <ZoneBar entry={entry} distance={course.distance} className="mt-1.5" />}
 							</span>
 							{given && <GradePill grade={given} className="mt-px shrink-0" />}
 						</button>
@@ -256,24 +273,29 @@ export default function CourseAccelList({
 		},
 		[zones.data, list, style, owners, fieldSize],
 	)
-	// The search: a row stays when its skill matches by any of its names or
-	// its id (skillMatches), or its owner uma's name holds what was typed
-	// (one substring, case and accents ignored).
-	const needle = foldText(query.trim())
-	const found = useMemo(() => {
-		if (!needle) return rows
-		const words = skillSearchWords(needle)
-		return rows.filter(({ skillId }) => {
-			const skill = ready?.skillsById.get(skillId) ?? { name: `Skill ${skillId}` }
-			const ownerUma = owners.get(skillId)?.uma
-			return skillMatches(skill, words) || nameMatches(needle, ownerUma?.name ?? "", ...nicknamesOf(ownerUma?.character_id, ready?.catalogue.character_nicknames))
+	// The search reads every skill of the catalogue. Deferred, so a keystroke is
+	// drawn before the rows it finds: one letter matches most of a thousand.
+	const typed = useDeferredValue(query.trim())
+	const search = useMemo(() => {
+		if (!typed || !zones.data || !ready) return null
+		return searchCourseSkills(typed, {
+			zones: zones.data,
+			listed: rows,
+			skills: ready.catalogue.skills,
+			ownerNames: (skillId) => {
+				const uma = owners.get(skillId)?.uma
+				return uma ? [uma.name, ...nicknamesOf(uma.character_id, ready.catalogue.character_nicknames)] : []
+			},
 		})
-	}, [rows, needle, ready, owners])
+	}, [typed, rows, zones.data, ready, owners])
+	const found = search?.rows ?? rows
 	const loaded = zones.data !== undefined && ready !== null
 
 	// "Show all": every row, and a column allowed to outgrow the map. Until
 	// then the column is the map's height and the rows scroll inside it.
 	const [all, setAll] = useState(false)
+	const [searchRows, setSearchRows] = useState(SEARCH_ROWS)
+	const shown = !all ? FIRST_ROWS : search ? searchRows : rows.length
 	// Whether rows are cut off by the box right now. Fewer than nine rows can
 	// still be cut beside a short strip, and "Show all" is the way to them
 	// too, so the button follows what is hidden, measured, never a guess from
@@ -308,7 +330,7 @@ export default function CourseAccelList({
 		<div className={`flex flex-col p-3 ${all ? "lg:max-h-[calc(100vh-6rem)]" : "lg:absolute lg:inset-0"}`}>
 			<div className="flex items-baseline justify-between gap-2">
 				<h4 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-300">{words.title}</h4>
-				{loaded && <span className="shrink-0 text-[11px] text-gray-500">{found.length} here</span>}
+				{loaded && <span className="shrink-0 text-[11px] text-gray-500">{found.length} {search ? "found" : "here"}</span>}
 			</div>
 			<div role="group" aria-label="Which skills" className="mt-2 inline-flex self-start rounded-full border border-gray-600 p-0.5">
 				{(Object.keys(LISTS) as ListKind[]).map((kind) => (
@@ -328,9 +350,14 @@ export default function CourseAccelList({
 			<input
 				type="search"
 				value={query}
-				onChange={(event) => setQuery(event.target.value)}
+				onChange={(event) => {
+					setQuery(event.target.value)
+					setSearchRows(SEARCH_ROWS)
+					// The best match is the first row, so show the top of the new results.
+					if (boxRef.current) boxRef.current.scrollTop = 0
+				}}
 				placeholder="Search a skill or uma"
-				aria-label={words.search}
+				aria-label="Search skills"
 				className="mt-2 w-full rounded-lg border border-gray-600 bg-gray-800/70 px-2.5 py-1 text-xs text-gray-100 placeholder:text-gray-500 focus:border-brand focus:outline-none"
 			/>
 			<div role="group" aria-label="Running style" className="my-2 flex flex-wrap gap-1">
@@ -357,14 +384,20 @@ export default function CourseAccelList({
 					) : !loaded ? (
 						<p className="text-xs text-gray-400" role="status">{words.loading}</p>
 					) : (
-						<AccelRows course={course} rows={found} all={all} list={list} style={style} searching={needle !== ""} owners={owners} skillsById={ready.skillsById} />
+						<AccelRows course={course} rows={found} shown={shown} list={list} style={style} searching={search !== null} unreleased={search?.unreleased ?? false} owners={owners} skillsById={ready.skillsById} />
+					)}
+					{/* The next of a wide search's rows, at the end of the ones drawn. */}
+					{all && loaded && found.length > shown && (
+						<button type="button" onClick={() => setSearchRows((was) => was + SEARCH_ROWS)} className="mt-2 text-xs font-semibold text-brand transition hover:text-brand/75">
+							Show {Math.min(SEARCH_ROWS, found.length - shown)} more
+						</button>
 					)}
 				</div>
 			</div>
 			{/* Outside the scroller, so it is always in reach at the column's foot. */}
 			{canGrow && (
 				<button type="button" onClick={() => setAll((was) => !was)} className="mt-2 self-start text-xs font-semibold text-brand transition hover:text-brand/75">
-					{all ? "Show fewer" : `Show all ${found.length}`}
+					{all ? "Show fewer" : search && found.length > SEARCH_ROWS ? "Show more" : `Show all ${found.length}`}
 				</button>
 			)}
 			{foot && <div className="mt-2 shrink-0 border-t border-gray-700 pt-2">{foot}</div>}

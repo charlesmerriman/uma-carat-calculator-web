@@ -65,15 +65,20 @@ function mockAccelFetch() {
 				"95": { kind: "place", zones: [{ start: 800, end: 1200, kind: "fixed" }], styles: null, effects: ["speed"],
 					fires_at: 800, spurt: { from: 0, to: 0 }, speed_kind: "target",
 					speed_rank: { useful: 0, speed: 0, carry: 0, accelerating: 1 } },
+				// No list ranks these: one that can't fire here, a passive, and one not out on Global.
+				"96": { kind: "never", zones: [], styles: null, effects: ["speed"], effect_words: ["Velocity +0.15"] },
+				"97": { kind: "passive", zones: [], styles: null },
+				"98": { kind: "never", zones: [], styles: null, effects: ["accel"] },
 			}))
 		}
-		const skill = (id: number, name: string, rarity = 1) => ({ id, name, description: "", image: null, rarity, tier: 1, group_id: id, cost: 100 })
+		const skill = (id: number, name: string, rarity = 1, availability = "global") => ({ id, name, description: "", image: null, rarity, tier: 1, group_id: id, cost: 100, availability })
 		return new Response(JSON.stringify({
 			umas: [{ id: 1, name: "Seiun Sky", portrait: null, skills: [{ skill: 89, source: "unique", level: 1 }] }],
 			support_cards: [],
 			// 90 is the unique's inherited white: the same name.
 			skills: [skill(88, "Final Push"), skill(89, "Angling and Scheming", 5), skill(90, "Angling and Scheming"), skill(91, "Red Shift"),
-				skill(92, "Homestretch Haste"), skill(93, "Uma Stan"), skill(94, "Sublimated Thunder"), skill(95, "Late Charger")],
+				skill(92, "Homestretch Haste"), skill(93, "Uma Stan"), skill(94, "Sublimated Thunder"), skill(95, "Late Charger"),
+				skill(96, "Downhill Speedster"), skill(97, "Firm Conditions"), skill(98, "Coming Soon", 1, "announced")],
 		}))
 	})
 }
@@ -233,28 +238,62 @@ describe("the course map's layers", () => {
 		await waitFor(() => expect(screen.queryByLabelText("Final Push on this course")).toBeNull())
 	})
 
-	it("searches the accels by skill name and by the owner uma's name", async () => {
+	it("finds every skill out on Global by its name or its owner uma's, the listed ones first", async () => {
 		mockAccelFetch()
 		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
 		fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
 		const list = within(await screen.findByRole("list", { name: "Accels on this course" }))
-		const search = screen.getByRole("searchbox", { name: "Search the accels" })
+		const search = screen.getByRole("searchbox", { name: "Search skills" })
 		// Her name finds her unique and its inherited white, in rank order.
 		fireEvent.change(search, { target: { value: "SEIUN" } })
 		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(2))
-		expect(screen.getByText("2 here")).toBeInTheDocument()
+		expect(screen.getByText("2 found")).toBeInTheDocument()
 		expect(list.getAllByRole("button")[1]).toHaveTextContent("inherited from Seiun Sky")
 		fireEvent.change(search, { target: { value: "push" } })
 		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(1))
 		expect(list.getByRole("button")).toHaveTextContent("Final Push")
-		// Red Shift fires too early to be listed, so the search can't find it.
+		// Red Shift fires too early to be listed; the search finds it and says when.
 		fireEvent.change(search, { target: { value: "red shift" } })
-		expect(await screen.findByText("No skill here matches that.")).toBeInTheDocument()
-		expect(screen.getByText("0 here")).toBeInTheDocument()
-		// The search holds across a style pill.
+		await waitFor(() => expect(list.getByRole("button")).toHaveTextContent("Red Shift"))
+		expect(list.getByRole("button")).toHaveTextContent("Fires 250m before the late race starts")
+		// A style pill hides nothing from a search; the row says whose it is.
 		fireEvent.change(search, { target: { value: "push" } })
 		fireEvent.click(screen.getByRole("button", { name: "Pace" }))
-		expect(await screen.findByText("No skill here matches that.")).toBeInTheDocument()
+		await waitFor(() => expect(list.getByRole("button")).toHaveTextContent("Final Push · Front"))
+		// "s": the Pace accels first, then everything else by name, what can't fire here last.
+		fireEvent.change(search, { target: { value: "s" } })
+		await waitFor(() => expect(list.getAllByRole("button").length).toBeGreaterThan(3))
+		fireEvent.click(screen.getByRole("button", { name: /^Show all/ }))
+		const names = list.getAllByRole("button").map((row) => row.textContent)
+		expect(names[0]).toContain("Angling and Scheming")
+		expect(names[1]).toContain("Angling and Scheming")
+		expect(names[2]).toContain("Sublimated Thunder")
+		expect(names.at(-1)).toContain("Downhill Speedster")
+		fireEvent.change(search, { target: { value: "zzz" } })
+		expect(await screen.findByText("No skill matches that.")).toBeInTheDocument()
+		expect(screen.getByText("0 found")).toBeInTheDocument()
+		// One not out on Global yet stays out, and the empty list says why.
+		fireEvent.change(search, { target: { value: "coming soon" } })
+		expect(await screen.findByText("Not out on Global yet.")).toBeInTheDocument()
+	})
+
+	it("says a found skill can't fire here, with no bar or numbers, and pins it like any other", async () => {
+		mockAccelFetch()
+		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
+		await screen.findByRole("list", { name: "Accels on this course" })
+		const search = screen.getByRole("searchbox", { name: "Search skills" })
+		fireEvent.change(search, { target: { value: "firm" } })
+		const list = within(await screen.findByRole("list", { name: "Matching skills" }))
+		await waitFor(() => expect(list.getByRole("button")).toHaveTextContent("Firm ConditionsOn for the whole race here"))
+		fireEvent.change(search, { target: { value: "downhill" } })
+		await waitFor(() => expect(list.getByRole("button").textContent).toBe("Downhill SpeedsterCan't fire on this course"))
+		// The zone bar is the row's only aria-hidden block with phases in it.
+		expect(list.getByRole("button").querySelector(".h-1\\.5")).toBeNull()
+		fireEvent.click(list.getByRole("button"))
+		const card = within(await screen.findByLabelText("Downhill Speedster on this course"))
+		expect(card.getByText("Can't fire on this course")).toBeInTheDocument()
+		expect(within(container).getAllByText("Downhill Speedster").length).toBeGreaterThan(1)
 	})
 
 	it("offers Show all once the map's height cuts the rows off, and Show fewer after", async () => {
@@ -306,7 +345,7 @@ describe("the course map's layers", () => {
 		expect(rows[2]).toHaveTextContent("Fires while still speeding up 25% of the time")
 		expect(rows[3]).toHaveTextContent("Not tied to a place on the course")
 		// The search works on this list too.
-		fireEvent.change(screen.getByRole("searchbox", { name: "Search the speed skills" }), { target: { value: "stan" } })
+		fireEvent.change(screen.getByRole("searchbox", { name: "Search skills" }), { target: { value: "stan" } })
 		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(1))
 	})
 

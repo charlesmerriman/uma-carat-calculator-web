@@ -359,6 +359,31 @@ describe("accels on this course", () => {
 		expect(speedRows(zones, "front", (id) => (id === 1 ? 0 : 1)).map((row) => row.skillId)).toEqual([1, 2, 4])
 	})
 
+	it("lists a skill with both effects in both lists once one of them wants it, by each list's own score", () => {
+		const both = (accelUseful: number, speedUseful: number, extra: Partial<SkillZoneEntry> = {}): SkillZoneEntry =>
+			accel({ from: 100, to: 100, useful: accelUseful }, { effects: ["accel", "speed"], speed_rank: { useful: speedUseful, speed: speedUseful, carry: 0 }, ...extra })
+		const zones: SkillZoneMap = {
+			// Fires into the late race: only its speed is worth anything here.
+			"1": both(0, 0.35),
+			// The other way round, and one worth something to both.
+			"2": both(0.8, 0),
+			"3": both(0.4, 0.1),
+			"4": accel({ from: 0, to: 0, useful: 0.1 }),
+			// Not tied to a place: ranked under Speed, so an accel too.
+			"5": { kind: "anywhere", zones: [], styles: null, effects: ["accel", "speed"], speed_rank: { useful: 0.25, speed: 0.25, carry: 0 } },
+			// One effect alone, worth nothing: in neither.
+			"6": accel({ from: 100, to: 100, useful: 0 }),
+			// Both effects, but no use to either list, can't fire, or can't be read.
+			"7": both(0, 0),
+			"8": { kind: "never", zones: [], styles: null, effects: ["accel", "speed"] },
+			"9": both(1, 1, { unreadable: true }),
+			// The style still decides.
+			"10": both(0, 0.2, { styles: ["end"] }),
+		}
+		expect(accelRows(zones, "front").map((row) => [row.skillId, row.useful])).toEqual([[2, 0.8], [3, 0.4], [4, 0.1], [1, 0], [5, 0]])
+		expect(speedRows(zones, "front").map((row) => [row.skillId, row.useful])).toEqual([[1, 0.35], [5, 0.25], [3, 0.1], [2, 0]])
+	})
+
 	// Lane A (notes/course-map-feedback-plan.md): the pills check where in the
 	// field a skill needs to be. The owner's three examples are the table.
 	const IRON = accel({ from: 0, to: 0, useful: 1.2 }, { placing: [{ rate: [65, 70] }] })

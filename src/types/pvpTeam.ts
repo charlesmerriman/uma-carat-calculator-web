@@ -135,8 +135,9 @@ export interface CatalogueSkill {
 	/** "○ white", "◎ white", "◎ gold" or "evolved": the tag the guide editor's picker shows. */
 	version?: string
 	/**
-	 * Only on the rows the guide editor adds from GET /skills (withShownSkills):
-	 * where the game has it. The builder's own catalogue rows are all on global.
+	 * Where the game has it. A catalogue row is "global", or "announced" (coming
+	 * to Global, not out yet); the guide editor's rows from GET /skills
+	 * (withShownSkills) add the rest. Absent from an API older than the field.
 	 */
 	availability?: SkillAvailability
 	/**
