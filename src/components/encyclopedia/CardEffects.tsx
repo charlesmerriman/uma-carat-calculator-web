@@ -20,7 +20,7 @@
  * when they own the card, else at the top level.
  */
 
-import { useState, type CSSProperties } from "react"
+import { useState, type CSSProperties, type ReactNode } from "react"
 import { Lock, Minus, Plus } from "lucide-react"
 import type { CardEffect, CardUniqueEffect } from "../../types/encyclopedia"
 import { effectValue } from "../../utils/encyclopedia"
@@ -46,7 +46,7 @@ const LIMIT_BREAK_WORDS = ["0", "1", "2", "3", "MLB"]
 
 const STEPS = [-5, -1, 1, 5]
 
-export function CardEffects({ id, accent, effects, caps, unique, limitBreak }: {
+export function CardEffects({ id, accent, effects, caps, unique, limitBreak, action }: {
 	id?: string
 	/** The card's type colour: what its level track, unique effect and effect rules are drawn in. */
 	accent?: string
@@ -56,6 +56,8 @@ export function CardEffects({ id, accent, effects, caps, unique, limitBreak }: {
 	unique: CardUniqueEffect | null
 	/** The owner's limit break (0..4) when they own the card. */
 	limitBreak?: number
+	/** Beside the limit break switch: the card page's "Compare". */
+	action?: ReactNode
 }) {
 	const top = caps[caps.length - 1]
 	// Until the reader picks a level, follow what they own. The Collection
@@ -74,12 +76,15 @@ export function CardEffects({ id, accent, effects, caps, unique, limitBreak }: {
 			title="Effects"
 			count={effects.length}
 			aside={
-				<Switch
-					label="Limit break"
-					options={caps.map((cap, index) => ({ value: cap, label: LIMIT_BREAK_WORDS[index] ?? String(index) }))}
-					value={level}
-					onChange={setPicked}
-				/>
+				<div className="flex flex-wrap items-center gap-2">
+					{action}
+					<Switch
+						label="Limit break"
+						options={caps.map((cap, index) => ({ value: cap, label: LIMIT_BREAK_WORDS[index] ?? String(index) }))}
+						value={level}
+						onChange={setPicked}
+					/>
+				</div>
 			}
 		>
 			{/* The effects are the card's TYPE at work, so they take its colour (the

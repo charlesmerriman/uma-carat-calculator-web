@@ -3433,6 +3433,9 @@ Open to everyone and prerendered as the app shell, like the lists. It wears the 
   copy in a zero-tall sticky anchor, for the screen header's reason (a sticky box that shrinks flickers).
 - **The picker is the PvP one** (`PvpCardPicker` with `place="compare"`): any card may go in again,
   Owned only starts off, and a list with no placeholder cards draws no Placeholder switch.
+- **A card's page adds to it** (`CompareButton`, beside the limit break switch), at the player's own
+  limit break when they own the card. That page is prerendered, so the button reads the tab's memory
+  only in its press.
 
 ## Projection settings (`carat-calculator/ProjectionSettings.tsx`)
 
