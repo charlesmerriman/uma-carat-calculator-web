@@ -66,6 +66,8 @@ const CHAR_PX = 6.3
 const LABEL_PAD_PX = 18
 const ICON_PX = 18
 const LABEL_HEIGHT_PX = 24
+// What a second line of words adds to a chip's height (a `stacked` callout).
+const LINE_PX = 13
 // The least space kept between two chips, across (and two thirds of it down).
 const CHIP_GAP_PX = 6
 // The track's kerb, either side of the centreline, in track widths (it is
@@ -80,6 +82,8 @@ const CHIP_CLEAR_TRACKS = 1.5
 // the same map costs a lookup (see `layout` in the component).
 const PLACED = new Map<string, Record<string, [number, number]>>()
 const PLACED_KEPT = 32
+// How many steps across the loop a stacked chip's places inside it are taken at (`placesInside`).
+const INSIDE_STEPS = 40
 // Where a leader starts: this far out from its spot on the centre line,
 // towards its chip, in track widths. Just past the kerb's edge (KERB_HALF).
 const LEADER_LIFT_TRACKS = 0.8
@@ -117,6 +121,8 @@ interface Callout {
 	inward?: boolean
 	/** A hill's grade, for its short chip on a phone. */
 	percent?: number
+	/** Its metre under its words, not after them: a narrower, taller chip. */
+	stacked?: boolean
 }
 
 /** The slice of the shape between two metres. */
@@ -150,6 +156,14 @@ function parallel(section: Shape, offset: number): [number, number][] {
 	})
 }
 
+/** How far a point is from the line between two others. */
+function awayFromLine([x, y]: readonly [number, number], [ax, ay]: readonly [number, number], [bx, by]: readonly [number, number]): number {
+	const dx = bx - ax
+	const dy = by - ay
+	const along = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
+	return Math.hypot(ax + dx * along - x, ay + dy * along - y)
+}
+
 /** The unit tangent and left normal of travel at a metre. */
 function frameAt(shape: Shape, metre: number, distance: number) {
 	const last = shape.length - 1
@@ -180,18 +194,25 @@ function iconTurn(shape: Shape, metre: number, distance: number, icon: CourseIco
 	return ((turn % 360) + 360) % 360
 }
 
-/** One stretch of the track (a phase, or a corner or straight), drawn in as the draw-in's progress passes it. */
-function PhaseLine({ shape, start, end, distance, stroke, width, progress }: {
+/**
+ * One stretch of the track (a phase, or a corner or straight), drawn in as the
+ * draw-in's progress passes it: over the race, or over the one lap being shown,
+ * which would otherwise sit bare until the race before it had been "drawn".
+ */
+function PhaseLine({ shape, start, end, from: drawFrom, to: drawTo, distance, stroke, width, progress }: {
 	shape: Shape
 	start: number
 	end: number
+	/** The metres the draw-in runs over: the whole race's, or the shown lap's. */
+	from: number
+	to: number
 	distance: number
 	stroke: string
 	width: number
 	progress: MotionValue<number>
 }) {
-	const from = start / distance
-	const span = (end - start) / distance
+	const from = (start - drawFrom) / (drawTo - drawFrom)
+	const span = (end - start) / (drawTo - drawFrom)
 	const drawn = useTransform(progress, (value) => Math.min(1, Math.max(0, (value - from) / span)))
 	return (
 		<motion.polyline
@@ -246,6 +267,7 @@ function CalloutBox({ callout, style }: { callout: Callout; style: CSSProperties
 	const detail: ReactNode = callout.detail && (
 		<span className={callout.tone === "spurt" ? "font-normal opacity-70" : "font-normal text-gray-400"}>{callout.detail}</span>
 	)
+	const label = callout.label && <b className={callout.tone === "mark" ? "font-semibold" : callout.tone === "spurt" ? "font-extrabold" : "font-bold"}>{callout.label}</b>
 	return (
 		<div
 			className={`pointer-events-none absolute inline-flex items-center gap-1 whitespace-nowrap rounded-[7px] border px-2 py-[3px] text-[11px] leading-tight shadow-[0_2px_8px_rgb(0_0_0/25%)] ${TONES[callout.tone]}`}
@@ -258,8 +280,7 @@ function CalloutBox({ callout, style }: { callout: Callout; style: CSSProperties
 		>
 			{callout.icon && <CourseIcon name={callout.icon} rotate={callout.iconRotate} className={`h-3.5 w-3.5 shrink-0 ${ICON_TONES[callout.tone] ?? ""}`} />}
 			{/* An icon-only chip (a bare track) has no label. */}
-			{callout.label && <b className={callout.tone === "mark" ? "font-semibold" : callout.tone === "spurt" ? "font-extrabold" : "font-bold"}>{callout.label}</b>}
-			{detail}
+			{callout.stacked ? <span className="flex flex-col text-left">{label}{detail}</span> : <>{label}{detail}</>}
 		</div>
 	)
 }
@@ -671,7 +692,10 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		? allCallouts
 			.filter((callout) => ["start", "goal", "spurt", "uphill", "downhill"].includes(callout.tone) || (callout.tone === "corner" && !twoLaps) || callout.key === "final-straight")
 			// Only the spurt keeps its metre: the strip under the track has the rest.
-			.map((callout) => (callout.tone === "spurt" ? callout : { ...callout, detail: undefined }))
+			// On a phone's one loop it goes on a second line: in one, the chip is as
+			// wide as the inside of the loop, and lay over the home straight and the
+			// gate (Kyoto 2000).
+			.map((callout) => (callout.tone === "spurt" ? { ...callout, stacked: compact && ground !== null && ground.laps.length > 1 } : { ...callout, detail: undefined }))
 			// A hill keeps its triangle and its percent, the strip's short form
 			// for a hill too narrow for its words: "Uphill 2%" in full was as wide
 			// as the final straight's chip, and on a small track the two fought
@@ -681,13 +705,14 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// Bare (a phone's track until it's tapped): the chips that carry an icon keep
 	// it, without their words, like gametora's map (Henry, 2026-11-04). Start and
 	// Goal have no icon; the gate bar and the chequer already mark them.
-	const callouts = showWords ? worded : worded.filter((callout) => callout.icon).map((callout) => ({ ...callout, label: "", detail: undefined }))
+	const callouts = showWords ? worded : worded.filter((callout) => callout.icon).map((callout) => ({ ...callout, label: "", detail: undefined, stacked: false }))
 
 	// Every callout sits past the outermost layer arc so no word covers a zone.
 	const labelReach = outermost < 0 ? size * 0.11 : Math.max(size * 0.11, track * (1.85 + outermost * 0.62) + track * 1.6)
 	const estimate = (callout: Callout) => {
-		const text = callout.label.length + (callout.detail ? callout.detail.length + 1.5 : 0)
-		return { width: (text * CHAR_PX + LABEL_PAD_PX + (callout.icon ? ICON_PX : 0)) * unitsPerPx, height: LABEL_HEIGHT_PX * unitsPerPx }
+		const detail = callout.detail?.length ?? 0
+		const text = callout.stacked ? Math.max(callout.label.length, detail) : callout.label.length + (detail ? detail + 1.5 : 0)
+		return { width: (text * CHAR_PX + LABEL_PAD_PX + (callout.icon ? ICON_PX : 0)) * unitsPerPx, height: (LABEL_HEIGHT_PX + (callout.stacked ? LINE_PX : 0)) * unitsPerPx }
 	}
 	// How far out, along `direction`, the track's OTHER passes of this spot run
 	// past `point`: on rings, a chip anchored on an inner pass would otherwise
@@ -726,6 +751,35 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		}
 		return reach
 	}
+	// The places for a stacked chip, nearest to `from` first: down the middle of
+	// the loop, where a low one leaves it a few pixels to spare either way.
+	const placesInside = (from: readonly [number, number], chipWidth: number) => {
+		const { minX, width } = shapeBounds(shape)
+		const places: [number, number][] = []
+		for (let step = 1; step < INSIDE_STEPS; step++) {
+			const x = minX + (width * step) / INSIDE_STEPS
+			// Where the track passes this far across, top to bottom.
+			const passes = shape
+				.flatMap(([ax, ay], index) => {
+					const [bx, by] = shape[Math.min(index + 1, lastPoint)]
+					return (ax < x) === (bx < x) ? [] : [ay + ((by - ay) * (x - ax)) / (bx - ax)]
+				})
+				.sort((a, b) => a - b)
+			passes.slice(1).forEach((below, index) => {
+				const middle = (passes[index] + below) / 2
+				if (below - passes[index] < track * 2) return
+				// Halfway between the lowest the track above comes over the chip's width
+				// and the highest the track below does: the back straight often slants.
+				const over = shape.filter(([px, py]) => Math.abs(px - x) < chipWidth / 2 && py >= passes[index] - track && py <= below + track)
+				const top = Math.max(passes[index], ...over.map(([, py]) => py).filter((py) => py < middle))
+				const foot = Math.min(below, ...over.map(([, py]) => py).filter((py) => py >= middle))
+				places.push([x, (top + foot) / 2])
+			})
+		}
+		return places.sort((a, b) => Math.hypot(a[0] - from[0], a[1] - from[1]) - Math.hypot(b[0] - from[0], b[1] - from[1]))
+	}
+	// With it there, the inside of the loop is its own: another chip's "other side" would push it onto the track.
+	const insideTaken = callouts.some((callout) => callout.stacked)
 	const requests = callouts.map((callout) => {
 		// Away from the middle of the drawing, except on a straight course,
 		// where that points along the track and every chip queued off its
@@ -756,7 +810,8 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		// callout's own point (the spurt's, from its line), lifted to the kerb's
 		// edge for a chip whose point is on the track (edgeTowards).
 		const offTrack = ["layer", "uphill", "downhill"].includes(callout.tone)
-		const air = [CHIP_GAP_PX * unitsPerPx, (CHIP_GAP_PX / 1.5) * unitsPerPx] as const
+		// (A stacked chip is alone inside the loop, with no air to spare it.)
+		const air = callout.stacked ? [0, 0] as const : [CHIP_GAP_PX * unitsPerPx, (CHIP_GAP_PX / 1.5) * unitsPerPx] as const
 		return {
 			key: callout.key, anchor, direction, width: width + air[0], height: height + air[1], reach, noMargin: callout.inward, air,
 			from: callout.leaderFrom ?? callout.point,
@@ -764,8 +819,10 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 			// It may sit across the track too (inside the loop) when that clears a
 			// fault: as far in from its point as it sits out, and a hill's from its
 			// bracket, which is already a track and a quarter outside.
-			otherSide: callout.inward ? undefined : reach + (offTrack ? track * 1.25 : 0),
-			travel: frameAt(shape, callout.at, distance).t,
+			otherSide: callout.inward || insideTaken ? undefined : reach + (offTrack ? track * 1.25 : 0),
+			// Nor has it an order to keep with the rest, all on the other side of the track.
+			travel: callout.stacked ? undefined : frameAt(shape, callout.at, distance).t,
+			also: callout.stacked ? placesInside(anchor, width) : undefined,
 		}
 	})
 	// Worked out once per layout, not once per draw: the track redraws on every
@@ -780,7 +837,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		// No chip lies across the track and its kerb (a wide chip at a bend,
 		// like Nakayama 3600's "Final straight 3,290m (1,615m a lap before)",
 		// reached back over it)...
-		{ points: trackPoints, halfWidth: track * (KERB_HALF + 0.2) },
+		{ points: trackPoints, halfWidth: track * (KERB_HALF + (insideTaken ? 0 : 0.2)) },
 		{
 			// ...and none within a track and a half of the kerb (CHIP_CLEAR_TRACKS)
 			// while there's a clear spot elsewhere. The spurt chip, inside the
@@ -831,6 +888,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		const length = Math.hypot(dx, dy) || 1
 		return [spot[0] + (dx / length) * track * LEADER_LIFT_TRACKS, spot[1] + (dy / length) * track * LEADER_LIFT_TRACKS]
 	}
+	const leaderStart = (callout: Callout) => callout.leaderFrom ?? (["layer", "uphill", "downhill"].includes(callout.tone) ? callout.point : edgeTowards(callout.point, positions[callout.key]))
 	const halfTick = (from: [number, number], to: readonly [number, number]) => ({ x1: from[0], y1: from[1], x2: (from[0] + to[0]) / 2, y2: (from[1] + to[1]) / 2 })
 
 	// The chequer at the goal: four by four squares along the last track-width.
@@ -848,24 +906,38 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 			}
 		}
 	}
+	const beaconEnd = (() => {
+		const { n } = frameAt(shape, late, distance)
+		const [x, y] = P(late)
+		return [x + n[0] * track * 1.05 * outside, y + n[1] * track * 1.05 * outside]
+	})()
 	// The arrow beside the gate that says which way the race runs (Henry,
 	// 2026-11-03, after gametora): a little past the start, pointing the way of
 	// travel, on the first side with nothing drawn: inside the kerb, then outside
 	// (where the hill brackets live), then further out either way (a two-lap
 	// course's other lap runs just inside). A gate boxed in on every side, like
 	// Nakayama 3600's, gets no arrow: the corner icons already turn its way.
+	// On the one loop the spurt can start just past the gate (Hanshin 3200) and
+	// its chip fills a phone's loop, so there the arrow keeps off the words,
+	// their lines and the last-spurt line too, and may sit a little further on.
+	const words = ground && ground.laps.length > 1 ? placed : []
+	const lines = words.length === 0 ? [] : shown.map((callout) => [leaderStart(callout), positions[callout.key]] as const)
+	const offWords = (x: number, y: number) =>
+		words.every((chip) => Math.abs(chip.x - x) > chip.w / 2 + track * 0.6 || Math.abs(chip.y - y) > chip.h / 2 + track * 0.6) &&
+		lines.every(([from, to]) => awayFromLine([x, y], from, to) > track * 0.6) &&
+		(words.length === 0 || !inLap(late) || Math.hypot(beaconEnd[0] - x, beaconEnd[1] - y) > track)
 	const directionArrow = (() => {
 		if (!inLap(0)) return null
 		const last = shape.length - 1
 		const drawn = [...shape, ...hills.flatMap((hill) => hill.bracket)]
-		for (const metre of [Math.min(distance * 0.04, 90), Math.min(distance * 0.02, 40)]) {
+		for (const metre of [Math.min(distance * 0.04, 90), Math.min(distance * 0.02, 40), ...(words.length > 0 ? [distance * 0.06, distance * 0.08] : [])]) {
 			const { t, n } = frameAt(shape, metre, distance)
 			const [px, py] = P(metre)
 			const here = metreToFraction(metre, distance) * last
 			// Everything drawn but this stretch of the track itself.
 			const others = drawn.filter((_, index) => index > last || Math.abs(index - here) > (last * 150) / distance)
 			const clear = (x: number, y: number) => others.every(([ox, oy]) => Math.hypot(ox - x, oy - y) > track * 1.1)
-			const side = [-1.35, 1.35, -2.9, 2.9].map((k) => k * outside).find((k) => clear(px + n[0] * track * k, py + n[1] * track * k))
+			const side = [-1.35, 1.35, -2.9, 2.9].map((k) => k * outside).find((k) => clear(px + n[0] * track * k, py + n[1] * track * k) && offWords(px + n[0] * track * k, py + n[1] * track * k))
 			if (side === undefined) continue
 			const cx = px + n[0] * track * side
 			const cy = py + n[1] * track * side
@@ -898,11 +970,6 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 			</g>
 		)
 	}
-	const beaconEnd = (() => {
-		const { n } = frameAt(shape, late, distance)
-		const [x, y] = P(late)
-		return [x + n[0] * track * 1.05 * outside, y + n[1] * track * 1.05 * outside]
-	})()
 
 	return (
 		<div ref={ref} className={`relative mx-auto w-full ${className}`} style={{ maxWidth: widthPx, width: maxHeightPx ? widthPx : undefined, aspectRatio: `${box.width} / ${box.height}` }} aria-hidden="true" {...reader.handlers}>
@@ -913,7 +980,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 				<polyline points={points(shape)} fill="none" stroke="var(--color-course-bed)" strokeWidth={track * 1.55} strokeLinejoin="round" strokeLinecap="butt" />
 				<TrackPhaseEdge course={course} cursor={cursor} lineOf={(start, end) => (start < lapTo && end > lapFrom ? points(exactSlice(shape, Math.max(start, lapFrom), Math.min(end, lapTo), distance)) : "")} width={track * 1.32} />
 				{stretches.filter((stretch) => stretch.start < lapTo && stretch.end > lapFrom).map((stretch) => (
-					<PhaseLine key={stretch.start} shape={shape} start={Math.max(stretch.start, lapFrom)} end={Math.min(stretch.end, lapTo)} distance={distance} stroke={stretch.stroke} width={track} progress={progress} />
+					<PhaseLine key={stretch.start} shape={shape} start={Math.max(stretch.start, lapFrom)} end={Math.min(stretch.end, lapTo)} from={lapFrom} to={lapTo} distance={distance} stroke={stretch.stroke} width={track} progress={progress} />
 				))}
 				{/* Thin ticks where a phase changes; by course, the colours change there instead. */}
 				{colours === "phase" && [mid, finalSixth].filter((metre) => inLap(metre) && painted(metre)).map((metre) => <line key={metre} {...across(metre, track * 0.55)} stroke="var(--color-course-tick)" strokeWidth={track * 0.12} />)}
@@ -991,8 +1058,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 				    The spurt chip's runs from its line; a layer's from its arc; a
 				    hill's from its bracket. */}
 				{shown.map((callout) => {
-					const offTrack = ["layer", "uphill", "downhill"].includes(callout.tone)
-					const from = callout.leaderFrom ?? (offTrack ? callout.point : edgeTowards(callout.point, positions[callout.key]))
+					const from = leaderStart(callout)
 					return (
 						<g key={`leader-${callout.key}`} stroke={LEADERS[callout.tone]} fill={LEADERS[callout.tone]}>
 							<line x1={from[0]} y1={from[1]} x2={positions[callout.key][0]} y2={positions[callout.key][1]} strokeWidth={track * 0.09} opacity={0.9} />

@@ -1896,14 +1896,17 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   and compact over the strip on a phone, where `CourseSection` reads the screen in an effect and
   fetches the shape at once): the course along its real shape (`GET /race-courses/<id>/shape`
   through `services/courseQueries.ts`, fetched as the map opens, since it opens on Both (the team,
-  2026-12-26: readers never found the track behind the menu), the box held while it loads) or the schematic (`utils/courseSchematic.ts`, from the record), Real shape |
-  Schematic and Phase | Course (the surface in the four phase colours, or in the strip's Course
-  row colours: the team, 2026-11-06) remembered per device in `services/courseShapeStore.ts`; the
-  Timeline drawer follows the same choice. **All three switches are in the Layers menu** (owner,
+  2026-12-26: readers never found the track behind the menu), the box held while it loads) or, for a course with no shape stored, a drawing worked out from the record
+  (`utils/courseSchematic.ts`). Schematic | Real shape (below) and Phase | Course (the surface in
+  the four phase colours, or in the strip's Course row colours: the team, 2026-11-06) are
+  remembered per device in `services/courseShapeStore.ts`; the Timeline drawer follows Phase |
+  Course only. **All three switches are in the Layers menu** (owner,
   2026-12-22: on the row they were most of its buttons; `CourseViewChoices`), so the row is
   Skills, Stick to top, Layers, Hide the map. Color and Shape are in the menu only while a track
-  is showing. The stuck bar has the same menu with its own view (`stuckView`). A phone has no
-  Layers menu: Phase | Course sits under its track, and Strip | Track on its stuck bar. The look
+  is showing, and Shape only on a course with more than one lap (it changes nothing on the rest).
+  The stuck bar has the same menu with its own view (`stuckView`). A phone has no Layers menu:
+  Phase | Course and Schematic | Real shape sit under its track, and Strip | Track on its stuck
+  bar. The look
   (`notes/course-map-visual-plan.md`, "The track"): a kerb under the surface in the four phase colours, thin ticks where a phase changes,
   a gate bar at the start and a chequer at the goal, the last-spurt line across the track with a
   dot at its outer end, hills as brackets outside the track, and callouts beside it with
@@ -1944,6 +1947,28 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   change (Tokyo dirt 1600's turf start) gets no callout and no strip row: the race counts as its
   own surface from the gate, and showing the turf made players doubt the aptitude (a tester,
   2026-11-09). Only the facts list names it.
+- **Schematic | Real shape, and the laps** (owner, 2026-12-26; `notes/course-real-shape-plan.md`).
+  Both draw the same stored path. **Schematic** (the default) pulls the laps apart into the rings
+  above (`laps="rings"`). **Real shape** draws the course as the one loop it is (`laps="real"`,
+  `utils/courseGeometry.ts` `lapGround`): the ground covered twice is drawn once, later metres on
+  top. The choice is `CourseLapsChoice` ("apart" | "loop") under `uma-course-map-laps`; the older
+  `uma-course-map-shape` meant something else and is read by nothing.
+  - **A lap starts at the gate** and ends where the race comes back to it, so the last lap is
+    often short. `useCourseLaps` holds the count and the lap picked (null is All laps), kept with
+    the course it was picked on, so another event opens on All laps. `CourseLapButtons` (All laps,
+    Lap 1, ...) shows only on Real shape with more than one lap: on the map's own row, in the
+    stuck bar's row on a computer, and under a phone's track. A phone's stuck bar follows the pick.
+  - **One lap drawn** keeps the rest of the ground as the bare bed, and shows only that lap's
+    phases, callouts (with that lap's metres), hills and skills. The draw-in runs over that lap.
+    The strip always shows the whole race. Picking a lap never remounts the track.
+  - **On a phone the one loop's spurt chip is two lines** (the metre under the words) and stands
+    in the middle of the loop: on one line it covered the home straight and the gate. Those places
+    are `LabelRequest.also`, extra places a single chip may ask the placer for.
+  - **The gate's arrow** keeps off the chips, their leaders and the spurt line on the one loop, and
+    may stand a little further past the gate to do it.
+- **A phone's track is laid out for its real width** (`usePhoneTrackWidth`, both the guide's and
+  the drawer's): the chips are a fixed size, so a layout for 358 px squeezed onto a 320 px phone put
+  them on top of each other. The first paint uses the widest size, then the box is measured.
 - **Layers** (`utils/courseLayers.ts`, `services/courseMapStore.ts`): the skill row open
   in the team builder's Guide skills panel lights its zones (the panel sets the store's
   `focus`, and clears it on unmount), and the Layers menu (`CourseLayersMenu`, every layer off
@@ -2106,11 +2131,11 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   gone; a runner belongs to the run view (`notes/course-map-later.md`), with the race logic.
 - **The Timeline race card's drawer** (`CourseDrawer`): a "Course map" button at the card's
   foot, closed by default, opening (a height animation under `useReducedMotion`) to the
-  name, the course's REAL shape as a track (owner, 2026-11-03: never the strip or the
-  schematic), the headline and a link to the guide. The shape is fetched on open, or earlier
+  name, the course as the one loop (`laps="real"`; owner, 2026-11-03: never the strip or the
+  schematic), its lap buttons where there is more than one lap, the headline and a link to the guide. The shape is fetched on open, or earlier
   when a pointer or focus reaches the button. Two tracks, CSS picking: from `sm` up the guide's
   own (its 1,000 px layout, scaled down, so the chips land where the guide's do), and a phone's
-  340 px `compact` one that calls out only the start, the goal, the spurt, the corners, the hills
+  `compact` one (340 px at most) that calls out only the start, the goal, the spurt, the corners, the hills
   and the final straight (the headline says the rest). Only for an event with a course. The
   headline is one component (`CourseHeadline`) in both.
 - **The draw-in**: the first paint is the finished strip (the motion value starts at 1);
