@@ -38,7 +38,7 @@ interface RouteMeta {
 
 type AppPath =
 	| "/app" | "/app/timeline" | "/app/selectors" | "/app/legend-races" | "/app/pvp" | "/app/skills" | "/app/collection"
-	| "/app/rankings" | "/app/plans" | "/app/umas" | "/app/cards" | "/app/admin" | "/app/team-trials"
+	| "/app/rankings" | "/app/plans" | "/app/umas" | "/app/cards" | "/app/compare" | "/app/admin" | "/app/team-trials"
 
 const META: Record<AppPath, RouteMeta> = {
 	"/app": {
@@ -112,6 +112,11 @@ const META: Record<AppPath, RouteMeta> = {
 		title: "Encyclopedia: Support Cards",
 		description:
 			"The Uma Musume Encyclopedia's support card list. Every card on global and in JP, with its effects at every level, the skills it teaches and its banners.",
+	},
+	"/app/compare": {
+		title: "Encyclopedia: Compare Support Cards",
+		description:
+			"Put Uma Musume support cards side by side and compare their effects at any limit break, with each unique effect on or off.",
 	},
 	// Staff only (notes/admin-mode-plan.md): noindex below, never prerendered,
 	// and every page under it shares this.

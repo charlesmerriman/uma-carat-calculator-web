@@ -1,0 +1,333 @@
+/* Compare (/app/compare): the table's two layouts, a card's column head and the
+   pinned row (CompareTable.tsx has the why). Colours are theme tokens. In
+   @layer components like encyclopedia.css, whose panel and section it sits in. */
+
+@layer components {
+	/* The table's own rows reach nearer the edge than a page's text: five columns on a phone need the room. */
+	.cmp-panel {
+		padding: 0.75rem 0.5rem;
+	}
+	.cmp {
+		--cmp-gap: 0.25rem;
+		position: relative;
+	}
+	/* One grid for the heads, the pinned row and every effect, so a column is one edge all the way down. */
+	.cmp-grid {
+		display: grid;
+		grid-template-columns: repeat(var(--places), minmax(0, 1fr));
+		column-gap: var(--cmp-gap);
+	}
+	/* The names' column, which a phone doesn't have. */
+	.cmp-corner {
+		display: none;
+	}
+
+	/* ---- A column's head ----
+	   Five lines (art, name, limit break, unique, the buttons) shared by every
+	   column (subgrid), so each control lines up across the table however long a
+	   name is, and a line no card needs takes no room. */
+	.cmp-heads {
+		row-gap: 0.375rem;
+		padding-bottom: 0.75rem;
+	}
+	.cmp-head,
+	.cmp-card {
+		display: grid;
+		min-width: 0;
+		grid-template-rows: subgrid;
+		justify-items: center;
+	}
+	.cmp-head {
+		grid-row: span 5;
+	}
+	.cmp-card {
+		width: 100%;
+		grid-row: span 2;
+	}
+	.cmp-card__art,
+	.cmp-add {
+		width: 100%;
+		max-width: 7rem;
+	}
+	.cmp-card__name {
+		display: -webkit-box;
+		width: 100%;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--color-gray-50);
+		text-align: center;
+	}
+	.cmp-card:hover .cmp-card__name {
+		color: var(--color-brand);
+	}
+
+	.cmp-lb {
+		position: relative;
+		width: 100%;
+		max-width: 7rem;
+	}
+	.cmp-lb select {
+		width: 100%;
+		height: 2rem;
+		padding: 0 1.1rem 0 0.4rem;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.5rem;
+		appearance: none;
+		background: var(--enc-inset);
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--color-gray-50);
+		cursor: pointer;
+	}
+	.cmp-lb select:hover {
+		border-color: var(--color-brand);
+	}
+	.cmp-lb svg {
+		position: absolute;
+		top: 50%;
+		right: 0.25rem;
+		width: 0.875rem;
+		height: 0.875rem;
+		color: var(--color-gray-400);
+		transform: translateY(-50%);
+		pointer-events: none;
+	}
+
+	.cmp-unique {
+		display: flex;
+		width: 100%;
+		max-width: 7rem;
+	}
+	.cmp-unique button {
+		width: 100%;
+		height: 1.75rem;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.5rem;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		color: var(--color-gray-300);
+		transition: border-color 0.15s, background-color 0.15s;
+	}
+	.cmp-unique button:hover {
+		border-color: var(--color-brand);
+	}
+	/* On: the site's chip, a light tint and a thin edge. */
+	.cmp-unique button[aria-pressed="true"] {
+		border-color: var(--color-brand);
+		background: color-mix(in srgb, var(--color-brand) 14%, transparent);
+		color: var(--color-gray-50);
+	}
+
+	/* Remove keeps the right-hand place when a full table has no room for a copy. */
+	.cmp-tools {
+		display: flex;
+		width: 100%;
+		max-width: 7rem;
+		justify-content: flex-end;
+		gap: 0.125rem;
+	}
+	.cmp-tools button {
+		display: flex;
+		height: 1.75rem;
+		flex: 0 1 50%;
+		align-items: center;
+		justify-content: center;
+		border-radius: 0.5rem;
+		color: var(--color-gray-300);
+		transition: background-color 0.15s, color 0.15s;
+	}
+	.cmp-tools button:hover {
+		background: var(--enc-inset);
+		color: var(--color-gray-50);
+	}
+	.cmp-tools svg {
+		width: 0.9375rem;
+		height: 0.9375rem;
+	}
+
+	/* The next place: a card's shape. */
+	.cmp-add {
+		display: flex;
+		aspect-ratio: 3 / 4;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		border: 1.5px dashed var(--color-gray-500);
+		border-radius: 0.625rem;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--color-gray-100);
+		text-align: center;
+		transition: border-color 0.15s, background-color 0.15s;
+	}
+	.cmp-add:hover {
+		border-color: var(--color-brand);
+		background: color-mix(in srgb, var(--color-brand) 10%, transparent);
+	}
+	.cmp-add svg {
+		width: 1.25rem;
+		height: 1.25rem;
+		color: var(--color-brand);
+	}
+	.cmp-empty {
+		display: flex;
+		justify-content: center;
+		padding: 1.5rem 0;
+	}
+	.cmp-empty .cmp-add {
+		width: 7rem;
+	}
+
+	/* ---- The rows ---- */
+	/* By the last line, so "up to" over one number leaves them all on one line. */
+	.cmp-row {
+		align-items: end;
+		padding: 0.375rem 0 0.5rem;
+		border-top: 1px solid var(--color-edge);
+	}
+	.cmp-row__name {
+		grid-column: 1 / -1;
+		padding-left: 0.25rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--color-gray-300);
+	}
+	.cmp-cell {
+		min-width: 0;
+		font-size: 0.9375rem;
+		line-height: 1.25;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-gray-50);
+		text-align: center;
+	}
+	.cmp-cell b {
+		font-weight: 700;
+	}
+	.cmp-cell__upto {
+		display: block;
+		font-size: 0.6875rem;
+		color: var(--color-gray-300);
+	}
+
+	/* ---- The pinned row ----
+	   Under the screen's bar, wherever that is: the same three cases as
+	   .enc-finder (encyclopedia.css). */
+	.cmp-anchor {
+		position: sticky;
+		top: calc(var(--navbar-h, 4.125rem) + var(--navbar-reveal, 0px) + var(--screen-tabs-h));
+		z-index: 20;
+		height: 0;
+	}
+	@media (min-width: 64rem) {
+		.cmp-anchor {
+			top: calc(var(--navbar-h, 4.125rem) + var(--screen-tabs-h));
+		}
+	}
+	@media (min-width: 64rem) and (min-height: 32rem) {
+		.cmp-anchor {
+			top: var(--screen-tabs-h);
+		}
+	}
+	/* Always there, so its height is known before it shows (usePastHeads). */
+	.cmp-pin[data-shown="false"] {
+		visibility: hidden;
+	}
+	.cmp-pin {
+		padding: 0.25rem 0;
+		border-bottom: 1px solid var(--color-edge);
+		background: var(--card-fill);
+	}
+	.cmp-pin__col {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.125rem;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--color-gray-50);
+	}
+	.cmp-pin__art {
+		width: 2.25rem;
+	}
+
+	/* ---- The unique effects ---- */
+	.cmp-uniques {
+		display: grid;
+		gap: 0.875rem;
+	}
+	.cmp-uniques li {
+		display: flex;
+		min-width: 0;
+		align-items: flex-start;
+		gap: 0.75rem;
+	}
+	.cmp-uniques__art {
+		width: 2.75rem;
+	}
+	.cmp-uniques__words {
+		display: flex;
+		min-width: 0;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: 0.625rem;
+		font-size: 0.875rem;
+		line-height: 1.45;
+		color: var(--color-gray-100);
+	}
+	.cmp-uniques__words > b {
+		color: var(--color-gray-50);
+	}
+	.cmp-uniques__words > :last-child {
+		flex-basis: 100%;
+	}
+	.cmp-uniques__level {
+		font-size: 0.75rem;
+		color: var(--color-gray-400);
+	}
+
+	/* From a tablet up: the names have a column, and there are always five places. */
+	@media (min-width: 48rem) {
+		.cmp-panel {
+			padding: 1.25rem 1.5rem 1rem;
+		}
+		.cmp {
+			--cmp-gap: 1rem;
+		}
+		.cmp-grid {
+			grid-template-columns: 11rem repeat(5, minmax(0, 1fr));
+		}
+		.cmp-corner {
+			display: block;
+		}
+		.cmp-card__name {
+			font-size: 0.8125rem;
+		}
+		.cmp-lb select,
+		.cmp-unique button,
+		.cmp-add {
+			font-size: 0.8125rem;
+		}
+		.cmp-row {
+			padding: 0.4375rem 0;
+		}
+		.cmp-row__name {
+			grid-column: auto;
+			padding-left: 0;
+			font-size: 0.8125rem;
+		}
+		.cmp-cell__upto {
+			display: inline;
+			font-size: 0.8125rem;
+		}
+	}
+}

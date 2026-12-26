@@ -587,6 +587,8 @@ export interface EffectReading {
 	value: number
 	/** True when the unique effect is unlocked here and has a part nobody has decoded: the value may be higher. */
 	unsure: boolean
+	/** True when part of the value depends on a condition or a scale (the unique's), so it is the most the card gives. */
+	varies: boolean
 }
 
 /**
@@ -602,11 +604,12 @@ export function effectReading(row: CardEffectsRow, type: number, limitBreak: num
 	const unique = row.unique && row.unique.level <= (row.caps[limitBreak] ?? 0) ? row.unique : null
 	const extra = unique?.values[String(type)]
 	const unsure = Boolean(unique?.conditional)
-	if (extra === undefined) return own === null ? null : { value: own, unsure }
+	if (extra === undefined) return own === null ? null : { value: own, unsure, varies: false }
+	const varies = Boolean(unique?.varies?.includes(type))
 	if (own !== null && MULTIPLIED_TYPES.has(type)) {
-		return { value: Math.floor((100 + own) * (1 + extra / 100) - 100), unsure }
+		return { value: Math.floor((100 + own) * (1 + extra / 100) - 100), unsure, varies }
 	}
-	return { value: (own ?? 0) + extra, unsure }
+	return { value: (own ?? 0) + extra, unsure, varies }
 }
 
 /**

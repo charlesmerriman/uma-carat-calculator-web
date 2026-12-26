@@ -306,6 +306,14 @@ describe("the Owned filter (the player's Collection)", () => {
 		expect(tileNames()).toEqual(["Fine Motion", "Kitasan Black", "Super Creek"])
 	})
 
+	it("starts Compare on every card, owned or not, and draws no placeholder switch for a list without one", () => {
+		const owned = { ids: new Set([11]), limitBreaks: new Map([[11, 2]]) }
+		renderSupportPicker({ owned, place: "compare" })
+		expect(tileNames()).toHaveLength(3)
+		expect(screen.getByRole("button", { name: "Owned only" })).toHaveAttribute("aria-pressed", "false")
+		expect(screen.queryByRole("button", { name: "Placeholder" })).toBeNull()
+	})
+
 	it("keeps placeholders under their own switch, out of All, and never behind Owned only", () => {
 		const anySpeed = { ...card(40, "Your best SSR Speed card", [], "speed"), placeholder: true }
 		const anyWit = { ...card(41, "Your best SR Wit card", [], "wit", 2), placeholder: true }

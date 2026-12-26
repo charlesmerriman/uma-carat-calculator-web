@@ -172,11 +172,11 @@ describe("effectReading and sortByEffect", () => {
 	const spe = card({ level: 30, values: { "19": 40, "15": 2 }, conditional: false }, { "19": [20, 25, 30, 35, 35], "15": [5, 5, 8, 10, 10] })
 
 	it("multiplies a unique Specialty Priority with the card's own: 35 and 40 give 89, not 75", () => {
-		expect(effectReading(spe, 19, 4)).toEqual({ value: 89, unsure: false })
+		expect(effectReading(spe, 19, 4)).toEqual({ value: 89, unsure: false, varies: false })
 	})
 
 	it("adds any other unique value, once unlocked at that limit break's cap", () => {
-		expect(effectReading(spe, 15, 4)).toEqual({ value: 12, unsure: false })
+		expect(effectReading(spe, 15, 4)).toEqual({ value: 12, unsure: false, varies: false })
 		const late = card({ level: 45, values: { "15": 2 }, conditional: false }, { "15": [5, 5, 8, 10, 10] })
 		expect(effectReading(late, 15, 2)?.value).toBe(8) // cap 40, unique not yet
 		expect(effectReading(late, 15, 3)?.value).toBe(12) // cap 45, unique on
@@ -184,7 +184,7 @@ describe("effectReading and sortByEffect", () => {
 
 	it("says when the unique has a part nobody decoded, and is null for an effect the card lacks", () => {
 		const unsure = card({ level: 30, values: {}, conditional: true }, { "15": [5, 5, 8, 10, 10] })
-		expect(effectReading(unsure, 15, 4)).toEqual({ value: 10, unsure: true })
+		expect(effectReading(unsure, 15, 4)).toEqual({ value: 10, unsure: true, varies: false })
 		expect(effectReading(unsure, 19, 4)).toBeNull()
 	})
 
