@@ -4,10 +4,11 @@ import { timelineSupportTiles } from "../../utils/bannerHelpers"
 import type { BannerKey } from "../../utils/bannerHelpers"
 import { formatDate } from "../../utils/dateFormat"
 import { cardHref, umaHref, umaPageId } from "../../utils/encyclopediaRoutes"
-import type { BannerSupport, BannerUma, UserPlannedBanner } from "../../types"
+import type { BannerSupport, BannerTimelineForViewing, BannerUma, UserPlannedBanner } from "../../types"
 import { BannerArtPlaceholder } from "./BannerArtPlaceholder"
 import { FeaturePanel } from "./FeaturePanel"
 import type { FeaturedCard } from "./FeaturedTile"
+import { JpDates } from "./JpDates"
 import { CategoryChip } from "./CategoryChip"
 import { windowSideStatus } from "./bannerCardStatus"
 import { sectionLayout } from "./sectionLayout"
@@ -45,6 +46,8 @@ const cardTileHref = (item: FeaturedCard): string | null => (item.game_id ? card
 
 type BannerSectionProps = {
 	section: BannerWindowSection
+	/** Every banner on the card: when their JP dates differ, each section says its own (JpDates). */
+	cardBanners: BannerTimelineForViewing[]
 	/** True when this card carries more than one banner. */
 	isGrouped: boolean
 	/** The card header's window, so a section can flag its own if it differs. */
@@ -58,6 +61,7 @@ type BannerSectionProps = {
 
 export function BannerSection({
 	section,
+	cardBanners,
 	isGrouped,
 	groupStartDate,
 	groupEndDate,
@@ -159,6 +163,9 @@ export function BannerSection({
 		/>
 	)
 
+	// On the section's own line when it has one, else the first thing in it.
+	const jpDates = <JpDates place="section" rows={[umaWindow, supportWindow]} card={cardBanners} />
+
 	const header = (banner.banner_category !== "standard" || hasOwnWindow) && (
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
 			<CategoryChip category={banner.banner_category} />
@@ -169,12 +176,13 @@ export function BannerSection({
 						: `This banner ends ${formatDate(banner.end_date)}`}
 				</span>
 			)}
+			{jpDates}
 		</div>
 	)
 
 	return (
 		<div {...windowTarget} className={`flex flex-col ${layout.hasBand ? "gap-3" : "gap-2"}`}>
-			{header}
+			{header || jpDates}
 
 			{hasColumnPanel &&
 				(layout.showArt ? (

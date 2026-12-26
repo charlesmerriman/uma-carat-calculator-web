@@ -187,3 +187,27 @@ export function formatMonth(date: Date): string {
 export function formatUtcDay(date: Date): string {
 	return `${date.getUTCFullYear()}/${date.getUTCMonth() + 1}/${date.getUTCDate()}`
 }
+
+/**
+ * A record's `jp_start_date` or `jp_end_date` as the JP calendar day it stands
+ * for, `YYYY-MM-DD`: the same day for every viewer.
+ *
+ * These columns hold a DAY, not a moment. The day is the UTC date of the stored
+ * value, whichever hour it carries: a banner's 2021-03-02 is stored as
+ * 2021-03-02T22:00:00Z and its last day as ...T21:59:59Z (the backend's
+ * `jp_day_instant`), and the early Champions Meetings are at 00:00:00Z. So
+ * neither `formatDate` nor a conversion to Japan's own time can read them: at
+ * 22:00 UTC it is already the 3rd in Tokyo.
+ *
+ * Zero-padded with dashes, unlike `formatDate`: the way the team's sheet writes
+ * these days, and set apart from the Global dates they are shown beside.
+ * Admin mode only (components/admin/JpDatesLine.tsx).
+ */
+export function formatJpDay(dateStr: string | null | undefined): string {
+	if (dateStr == null) return ""
+	// A date-only string is already the day; parseApiDate would make it a LOCAL
+	// midnight, which UTC reads as the day before east of Greenwich.
+	const dateOnly = dateStr.trim()
+	if (DATE_ONLY.test(dateOnly)) return dateOnly
+	return parseApiDate(dateStr)?.toISOString().slice(0, 10) ?? dateStr
+}

@@ -19,6 +19,7 @@ import { BookOpen, Loader2, Trophy } from "lucide-react"
 import { Link } from "react-router-dom"
 import PredictedBadge from "../PredictedBadge"
 import { DateTimeRange } from "./DateTimeRange"
+import { JpDates } from "./JpDates"
 import { BannerArtPlaceholder } from "./BannerArtPlaceholder"
 import { getCountdownLabel, getCountdownState } from "./timelineShared"
 import { CourseDetails } from "./CourseDetails"
@@ -115,6 +116,7 @@ export function RaceEventCard({
 					</div>
 					<p className="mt-0.5 text-sm text-gray-400">
 						<DateTimeRange start={event.start_date} end={event.end_date} />
+						<JpDates place="card" rows={[event]} />
 					</p>
 					{skipped && (
 						<p className="mt-0.5 text-sm text-gray-400">

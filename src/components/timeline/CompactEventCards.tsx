@@ -45,7 +45,7 @@ export function CompactRaceCard({ event, today, onOpen, focusRef, isFocused }: {
 				name={event.name}
 				onOpen={onOpen}
 				art={<CompactArt src={event.image} icon={Trophy} />}
-				when={<CompactWhen start={event.start_date} end={event.end_date} isPredicted={event.is_predicted} today={today} />}
+				when={<CompactWhen start={event.start_date} end={event.end_date} isPredicted={event.is_predicted} today={today} jpRows={[event]} />}
 			>
 				<Words name={event.name} line={availableCourseDetails(event).map((detail) => detail.value).join(", ")} />
 				<div className="tl-mini-aside">

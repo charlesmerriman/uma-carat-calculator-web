@@ -26,7 +26,10 @@ the `/app` loading gate.
 
 **The other formatters in `utils/dateFormat.ts` are for one job each**: `formatUtcDay` and
 `formatMonth` read UTC (ledger days, the forecast), `formatMonthName` and `formatQuarterName`
-are headings, and `formatSheetsDate` is only for the Lab's copy-out.
+are headings, and `formatSheetsDate` is only for the Lab's copy-out. `formatJpDay` is for a
+record's `jp_start_date` and `jp_end_date`, in Admin mode: they hold a JP calendar day, stored at
+22:00, 21:59:59 or 00:00 UTC, so the day is the UTC date. `formatDate` reads them a day late in
+Japan, or a day early in the US. It writes `YYYY-MM-DD`, as the team's sheet does.
 
 **A feed read top to bottom may say how long ago instead**: `formatTimeAgo` in
 `utils/relativeDate.ts` ("just now", "5 minutes ago", "2 days ago", then `formatDate` past
@@ -4017,7 +4020,8 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   while Admin view is on. It floats and never pushes the page. A page's tools join it through
   `useAdminTools(owner, tools)` (`adminTools.ts`): a tool that names the table it adds to
   (`adds`) is listed under Add (hidden from an account that may not add there), every other
-  under Tools. Then On this page (every kind of record the page draws, counted from the
+  under Tools, where a tool with an `on` is a switch, ticked while it is on and last in the
+  list (the command bar says On or Off beside it). Then On this page (every kind of record the page draws, counted from the
   page's own marks, `adminTargets.pageKinds`; a row opens the first of its kind), Needs
   attention (this page's, `pageAttention.ts`), Changes (the tray) with its Publish, Figures,
   X-ray, Find (the command bar), Panel and the close. While tiles are picked the middle is the
@@ -4133,6 +4137,18 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   pages by name, then records by each table's own Django admin search, a heading a table, a
   banner's picture beside its name (an uma or card row shows its table's icon: they are drawn
   framed or not at all). Enter opens here, Ctrl+Enter on the record's panel page.
+- **JP dates** (`adminJpDates.ts`, `AdminJpDates.tsx`, `JpDatesLine.tsx`): a switch under Tools
+  on the Timeline, off by default, kept on the device (`uma-planner-admin-jp-dates`). On, each
+  banner, Champions Meeting and League of Heroes shows its JP start and end: beside the dates on
+  a full card, under them on a compact row. A card whose banners ran apart on JP (the launch
+  card) says it once per banner. It is the one thing Admin view draws INSIDE a card, since a
+  fixed layer trails the page on a fast scroll. The cards hold only an empty spot
+  (`timeline/JpDates.tsx`) that draws whatever `services/jpDatesSlot.ts` holds, and the lazy
+  chunk puts the drawing there, so a player downloads neither the words nor the styles and the
+  off page has the same elements as before. From `xl` a full card keeps its
+  height (bar one that says it per banner); below it a card grows by a line, and so does a compact row on a phone. `holdPlace.ts`
+  keeps the reader's row still when the switch turns. The
+  day is `formatJpDay` ("Dates", above).
 - **Figures on the page** (`adminFigures.ts`, `FiguresLayer.tsx`): the bar's Figures switch,
   off by default and remembered. On, a dot on each record a needs-attention check names and
   "Planned by N" under each uma and support banner (the Django admin list's own column, asked

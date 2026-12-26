@@ -172,6 +172,27 @@ describe("the command bar", () => {
 		expect(ran).toHaveBeenCalledTimes(1)
 	})
 
+	it("says which way a switch is, and lists it after the actions", () => {
+		act(() => {
+			setAdminMode(true)
+			setAdminView(true)
+		})
+		// Registered first, as the admin chunk's own can be: Enter must still run the page's action.
+		const TOOLS: AdminTool[] = [
+			{ id: "days", label: "JP dates", on: true, run: () => {} },
+			{ id: "marks", label: "JP marks", on: false, run: () => {} },
+			{ id: "confirm", label: "Confirm global dates", run: () => {} },
+		]
+		const Owner = () => {
+			useAdminTools("test", TOOLS)
+			return null
+		}
+		renderIn(<><Owner /><CommandBar /></>)
+		fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })
+		const rows = within(screen.getByRole("group", { name: "On this page" })).getAllByRole("option")
+		expect(rows.map((row) => row.textContent)).toEqual([expect.stringMatching(/^Confirm global dates/), "JP datesOn", "JP marksOff"])
+	})
+
 	it("never lists a record this account has since deleted", async () => {
 		const [newest, older] = CHANGES_BATCH.results
 		// The newest row for one uma is its delete; its older change row must not bring it back.

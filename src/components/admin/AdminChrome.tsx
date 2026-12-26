@@ -21,6 +21,7 @@ import { capitalize } from "./form/adminStyles"
 import { AdminUndoKey } from "./AdminUndoKey"
 import { CommandBar } from "./CommandBar"
 import { AdminBar } from "./AdminBar"
+import { AdminJpDates } from "./AdminJpDates"
 import { AdminTimelineEvents } from "./AdminTimelineEvents"
 import { EditorCard } from "./EditorCard"
 import { FiguresLayer } from "./FiguresLayer"
@@ -56,6 +57,7 @@ const AdminChrome = () => {
 					{figures && <FiguresLayer />}
 					<AdminBar />
 					<AdminTimelineEvents />
+					<AdminJpDates />
 					<EditorCard key={serial} />
 				</>
 			)}

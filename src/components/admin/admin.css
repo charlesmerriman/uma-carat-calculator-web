@@ -1837,3 +1837,78 @@ html[data-admin-view] #root {
 		display: none;
 	}
 }
+
+/* ── JP DATES ON THE TIMELINE (JpDatesLine.tsx) ────────────────────────────
+   The one thing Admin view draws INSIDE a Timeline card: it has to scroll with
+   the dates it belongs to, and a fixed layer like the figures' trails the page
+   on a fast scroll. Placed so a card keeps its height wherever there is room:
+   beside a full card's dates, and in a compact line's spare height. Below xl a
+   full card grows by a line, on a phone a compact row does too, and
+   AdminJpDates.tsx holds the reader's place. */
+.admin-jp {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: 0.375rem;
+	/* The dates' own line, never a pixel taller: top, not the baseline of the smaller tag. */
+	vertical-align: top;
+	color: var(--admin-ink);
+	font-size: 0.875rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0;
+	line-height: 1.25rem;
+	white-space: nowrap;
+}
+
+/* From sm the header is one row, its pills beside this text, and until the art
+   sits beside the panels (xl) there is no room for a longer line: it pushed the
+   pills onto a second row. So there the JP dates take a line of their own, after
+   the Estimated badge, and ask for no width (0, then stretched to the line). */
+@media (min-width: 40rem) and (max-width: 79.99rem) {
+	.admin-jp[data-place="card"] {
+		display: flex;
+		order: 1;
+		width: 0;
+		min-width: 100%;
+	}
+}
+
+/* After a race card's dates, where only a space parts the two: as far off as
+   on a banner's card. */
+@media (min-width: 80rem) {
+	p > .admin-jp {
+		margin-left: 0.25rem;
+	}
+}
+
+.admin-jp__days {
+	display: flex;
+	flex-direction: column;
+}
+
+.admin-jp__tag {
+	margin-top: 0.125rem;
+	padding: 0 0.25rem;
+	border: 1px solid var(--color-admin);
+	border-radius: 0.25rem;
+	color: var(--color-admin);
+	font-size: 0.6875rem;
+	font-weight: 700;
+	line-height: 0.875rem;
+}
+
+/* Under the dates, in a column 11.75rem wide (--tl-mini-when-w): a size down,
+   so the tag and both days fit it on one line. */
+.admin-jp[data-place="line"] {
+	display: flex;
+	gap: 0.25rem;
+	font-size: 0.75rem;
+	line-height: 1rem;
+}
+
+.admin-jp[data-place="line"] .admin-jp__tag {
+	margin-top: 0.0625rem;
+	padding: 0 0.1875rem;
+	font-size: 0.625rem;
+	line-height: 0.75rem;
+}
