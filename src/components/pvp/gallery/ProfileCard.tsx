@@ -29,11 +29,11 @@ const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-300
 const ROW =
 	"flex items-center justify-between gap-3 rounded-lg border border-gray-700 bg-gray-900/60 px-3 py-2 transition hover:border-gray-500"
 
-export function ProfileCard({ target, name, tier, onClose }: {
+export function ProfileCard({ target, name, chips, onClose }: {
 	target: ProfileCardTarget
 	name: string
-	/** The tier chip from the line it opened on: nothing without a tier. */
-	tier: ReactNode
+	/** The tier and creator chips from the line it opened on, or null with neither. */
+	chips: ReactNode
 	onClose: () => void
 }) {
 	const card = useQuery({
@@ -50,7 +50,7 @@ export function ProfileCard({ target, name, tier, onClose }: {
 	return (
 		<GalleryModal title={name} onClose={onClose}>
 			<div className="flex flex-col gap-4">
-				{tier && <div className="flex">{tier}</div>}
+				{chips && <div className="flex flex-wrap gap-2">{chips}</div>}
 				{card.isPending && (
 					<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
 						<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

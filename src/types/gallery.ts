@@ -41,6 +41,8 @@ export interface GalleryPoster {
 	/** Their Patreon tier's name, or null (no pledge, or they hid it). */
 	tier_name: string | null
 	gallery_style: GalleryStyle | null
+	/** Staff marked them a content creator (backend public_identity.py). Absent from an older API. */
+	creator?: boolean
 }
 
 /** What a name opens: a person is reached through something they posted. */

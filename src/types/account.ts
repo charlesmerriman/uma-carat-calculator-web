@@ -124,7 +124,7 @@ export interface Account {
 	oshis: Oshi[]
 	/**
 	 * How many favorites the account covers: 1 for everyone, more by Patreon
-	 * tier (the free slot plus 2, 4 or 6). A count the server has already
+	 * tier (the free slot plus 2, 4 or 6), and the most for creators and staff. A count the server has already
 	 * resolved from its ladder, not a tier order — draw this many tiles and do
 	 * no arithmetic. Top-level rather than inside `supporter` because a free
 	 * account has a count too.
@@ -139,14 +139,14 @@ export interface Account {
 	oshi_uma_ids?: number[]
 	/**
 	 * Whether a costume variant ("Special Week (Summer)") may be ADDED as a
-	 * favorite: supporters and staff. Resolved by the server like
+	 * favorite: supporters, creators and staff. Resolved by the server like
 	 * `oshi_slots`, so the picker only locks tiles; the rule lives in the
 	 * serializer. A variant already held is never taken away.
 	 */
 	oshi_variants: boolean
 	/**
 	 * Whether the ad script should show this account no ads: supporters on
-	 * any paid tier and staff (backend benefits.ad_free_for). The provider
+	 * any paid tier, creators and staff (backend benefits.ad_free_for). The provider
 	 * turns it into the body class Raptive's layout honours
 	 * (services/adFreeClass.ts). Optional because an API older than the
 	 * field sends nothing, which reads as "ads".
@@ -154,11 +154,17 @@ export interface Account {
 	ad_free?: boolean
 	/**
 	 * Whether features still in early access are open to this account:
-	 * supporters, staff, and accounts the owner granted it in the admin
+	 * supporters, creators, staff, and accounts the owner granted it in the admin
 	 * (backend benefits.early_access_for). It says who;
 	 * which features are early is the client's (hooks/usePvpAccess.ts).
 	 */
 	early_access: boolean
+	/**
+	 * Whether staff marked them a content creator: the label beside their name,
+	 * and every paid feature with no pledge (already resolved in the fields
+	 * above). `supporter` stays about the pledge alone. Absent from an older API.
+	 */
+	content_creator?: boolean
 	/**
 	 * Whether the PvP page offers this account the guide editor: staff
 	 * accounts only (backend pvp_guide_editing.can_edit). Draws the tab only;
