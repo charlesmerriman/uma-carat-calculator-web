@@ -199,23 +199,21 @@ describe("CourseTrack", () => {
 })
 
 describe("CourseSection's switches", () => {
-	it("opens on the strip, and Track swaps in the track view", () => {
+	it("opens on both, and Track drops the strip", () => {
 		serveShape(null)
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
 		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		const bar = within(screen.getByRole("group", { name: "Map view" }))
-		expect(bar.getByRole("button", { name: "Strip" })).toHaveAttribute("aria-pressed", "true")
+		expect(bar.getByRole("button", { name: "Both" })).toHaveAttribute("aria-pressed", "true")
 		expect(container.querySelector('[data-band="track"]')).not.toBeNull()
 		fireEvent.click(bar.getByRole("button", { name: "Track" }))
 		expect(bar.getByRole("button", { name: "Track" })).toHaveAttribute("aria-pressed", "true")
 	})
 
-	it("fetches the real shape only once Track is chosen", async () => {
+	it("fetches the real shape as the map opens", async () => {
 		const fetchMock = serveShape(schematicShape(CHUKYO_1200))
 		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
 		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
-		expect(fetchMock).not.toHaveBeenCalled()
-		fireEvent.click(screen.getByRole("button", { name: "Track" }))
 		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
 		expect(shapes.getByRole("button", { name: "Real shape" })).toHaveAttribute("aria-pressed", "true")
 		expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/race-courses/${CHUKYO_1200.id}/shape`), expect.anything())
@@ -263,6 +261,7 @@ describe("CourseSection's switches", () => {
 		fireEvent.click(layers)
 		const views = within(screen.getByRole("group", { name: "Map view" }))
 		// The strip has no track to color or shape, so the menu doesn't offer it.
+		fireEvent.click(views.getByRole("button", { name: "Strip" }))
 		expect(screen.queryByRole("group", { name: "Track colors" })).toBeNull()
 		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
 

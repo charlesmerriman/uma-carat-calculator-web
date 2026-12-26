@@ -168,7 +168,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	guide?: PvpGuide | null
 }) {
 	const reduceMotion = useReducedMotion()
-	const [view, setView] = useState<View>("strip")
+	// Both until the reader picks another (the team, 2026-12-26: people never found
+	// the track behind the Layers menu). The stuck bar keeps its own, slimmer start.
+	const [view, setView] = useState<View>("both")
 	// Remembered per device, through a store: the page is prerendered.
 	const shapeChoice = useCourseShapeChoice()
 	// The track's surface by race phase or by corners and straights, remembered the same way.
@@ -211,9 +213,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const stuckView = useStuckView()
 	// A phone's own pick, the track until the reader picks the strip (courseMapStore).
 	const phoneStuckView = usePhoneStuckView()
-	// The real shape, fetched the first time Track is chosen on a desktop (most
-	// readers stay on the strip), in place or for the stuck bar, and right away
-	// on a phone.
+	// The real shape, fetched as the map opens: the page starts on Both, and a
+	// phone always draws its track. Only a map switched to Strip, with a slim
+	// stuck bar, does without it.
 	const real = useCourseShape(view !== "strip" || narrow || (sticky && stuckView !== "strip") ? course.id : null)
 	const realShape = real.data ?? null
 	// Waiting for it holds the box, rather than flash the schematic first.
