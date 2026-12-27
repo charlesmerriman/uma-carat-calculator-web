@@ -52,7 +52,21 @@ export interface PullRecordContent extends PullCounts {
 export interface PullRecord extends PullRecordContent {
 	gacha: number | null
 	product: number | null
+	/** Typed, or from umadump's gacha history. */
+	source: "hand" | "file"
+	/** What the file's draws cost; null on a typed record. */
+	carats: number | null
 	updated_at: string
+}
+
+/** What POST /pull-records/import answers. */
+export interface PullImportOutcome {
+	/** `new`: draws added. `typed`: the player's own record, left as it is. */
+	banners: Array<{ gacha: number; new: number; typed: boolean }>
+	/** Banners the site doesn't have. */
+	unknown: number[]
+	/** Every record as it is now. */
+	records: PullRecord[]
 }
 
 /** What a record is OF: how the API addresses one. */

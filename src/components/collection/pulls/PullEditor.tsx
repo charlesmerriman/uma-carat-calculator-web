@@ -201,9 +201,11 @@ function CardPicker({ row, cards, cardsById, planned, offered, onChange }: {
 	)
 }
 
-export function PullEditor({ row, draft, cardsById, planned, offered, recorded, changed, busy, onCount, onChange, onSave, onCancel, onRemove }: {
+export function PullEditor({ row, draft, charged, cardsById, planned, offered, recorded, changed, busy, onCount, onChange, onSave, onCancel, onRemove }: {
 	row: PullBanner
 	draft: PullRecordContent
+	/** What the game charged for these counts, when a file said. */
+	charged: number | null
 	cardsById: ReadonlyMap<number, PullCard>
 	planned: number | null
 	offered: PullCard[]
@@ -221,7 +223,7 @@ export function PullEditor({ row, draft, cardsById, planned, offered, recorded, 
 }) {
 	const [removing, setRemoving] = useState(false)
 	const pulls = totalPulls(draft)
-	const carats = caratsSpent(draft, row)
+	const carats = charged ?? caratsSpent(draft, row)
 	let counts: ReactNode = null
 	if (row.kind === "paid_once") {
 		counts = (

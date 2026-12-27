@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { Check, Columns3, Copy, LayoutGrid, Loader2, PanelLeftOpen, PanelRightOpen, Pencil, Plus, Send, Sparkles, Star, Trash2 } from "lucide-react"
+import { Check, Copy, LayoutGrid, Loader2, PanelLeftOpen, PanelRightOpen, Pencil, Plus, Send, Sparkles, Star, Trash2 } from "lucide-react"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { usePvpGuide } from "../../hooks/usePvpGuide"
@@ -61,7 +61,6 @@ import { GuideSkillsBody } from "./GuideSkillsPanel"
 import { DockedPanel, SideDrawer } from "./SidePanel"
 import { PvpCardPicker } from "./PvpCardPicker"
 import { TeamEditor } from "./TeamEditor"
-import { CompareTeams, type ComparedTeam } from "./CompareTeams"
 import type { DeckDeal } from "./TeamGrid"
 import { TeamNotes } from "./TeamNotes"
 import { ShareTeamButton } from "./share/ShareTeamButton"
@@ -210,13 +209,6 @@ function ReadyBuilder({ event, teamsState, index }: {
 	// drawer lands on the same team.
 	const team = eventTeams.find((candidate) => candidate.key === selectedKey) ?? preferredTeam(eventTeams)
 	const members = team?.members ?? NO_MEMBERS
-
-	// "Compare teams": the selected team against another that has an uma,
-	// starting on the one edited last.
-	const [comparing, setComparing] = useState(false)
-	const comparedTeam = (each: PvpTeam): ComparedTeam => ({ key: each.key, label: teamLabel(each, eventTeams.indexOf(each)), members: each.members })
-	const comparable = team && team.members.length > 0 ? eventTeams.filter((candidate) => candidate !== team && candidate.members.length > 0) : []
-	const compareFirst = comparable.reduce<PvpTeam | null>((latest, candidate) => (!latest || candidate.updatedAt >= latest.updatedAt ? candidate : latest), null)
 
 	// Stars come from the event's guide; usePvpGuide caches it, so this is
 	// free when the player has just read the Recommendations view.
@@ -517,7 +509,6 @@ function ReadyBuilder({ event, teamsState, index }: {
 							})
 							if (key) setSelectedKey(key)
 						}}
-						onCompare={compareFirst ? () => setComparing(true) : null}
 						onRename={(name) => team && renameTeam(team.key, name)}
 						onDelete={() => {
 							if (!team) return
@@ -550,18 +541,6 @@ function ReadyBuilder({ event, teamsState, index }: {
 							eventHref={pvpEventHref(ref)}
 							saving={saveState === "pending" || saveState === "saving"}
 							onPublish={() => setPublishing(true)}
-						/>
-					)}
-					{comparing && team && compareFirst && (
-						<CompareTeams
-							team={comparedTeam(team)}
-							others={comparable.map(comparedTeam)}
-							startOn={compareFirst.key}
-							event={event}
-							guide={guide}
-							index={index}
-							veterans={mode === "account" ? veterans : undefined}
-							onClose={() => setComparing(false)}
 						/>
 					)}
 					{publishing && team?.id != null && (
@@ -809,7 +788,7 @@ function TeamFaces({ members, umasById, oshiIds }: { members: PvpTeamMember[]; u
 	)
 }
 
-function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode, saveState, onSelect, onCreate, onDuplicate, onCompare, onRename, onDelete }: {
+function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode, saveState, onSelect, onCreate, onDuplicate, onRename, onDelete }: {
 	/** For each team tab's three faces, so two teams are told apart at a glance. */
 	umasById: Map<number, CatalogueUma>
 	/** Drawn first: the Guide picks button, below xl. */
@@ -825,8 +804,6 @@ function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode
 	onSelect: (key: string) => void
 	onCreate: () => void
 	onDuplicate: () => void
-	/** Null until two of the teams have an uma: nothing to compare, so no button. */
-	onCompare: (() => void) | null
 	onRename: (name: string) => void
 	onDelete: () => void
 }) {
@@ -879,7 +856,7 @@ function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode
 				</>
 			)}
 
-			<div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+			<div className="ml-auto flex items-center gap-1.5">
 				<SaveStatus mode={mode} saveState={saveState} hasTeam={selected !== null} />
 				{selected &&
 					(renaming ? (
@@ -920,11 +897,6 @@ function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode
 							<IconButton label="Duplicate team" disabledReason={atCap ? capReason : null} onClick={onDuplicate}>
 								<Copy className="h-4 w-4" />
 							</IconButton>
-							{onCompare && (
-								<IconButton label="Compare teams" onClick={onCompare}>
-									<Columns3 className="h-4 w-4" />
-								</IconButton>
-							)}
 							<IconButton label="Delete team" onClick={() => setConfirmingDelete(true)}>
 								<Trash2 className="h-4 w-4" />
 							</IconButton>

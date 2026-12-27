@@ -24,7 +24,7 @@ const gacha = (id: number, extra: Partial<GameGacha> = {}): GameGacha => ({
 	once_only: false, pull_cost: 150, daily_cost: 50, featured: [], banner_uma: null, banner_support: null, ...extra,
 })
 const record = (extra: Partial<PullRecord>): PullRecord => ({
-	gacha: null, product: null, full_price_pulls: 0, daily_pulls: 0, free_pulls: 0, ticket_pulls: 0, cards: [], updated_at: "2026-06-01T00:00:00Z", ...extra,
+	gacha: null, product: null, full_price_pulls: 0, daily_pulls: 0, free_pulls: 0, ticket_pulls: 0, cards: [], source: "hand", carats: null, updated_at: "2026-06-01T00:00:00Z", ...extra,
 })
 const campaign = (opens: string, products: Array<{ id: number; type: string }>) =>
 	({
@@ -54,6 +54,12 @@ describe("what was spent", () => {
 		const rarity = new Map([[30900, 3], [190101, 3], [190201, 2]])
 		// 30901 isn't in the catalogue: an SSR, since nothing less is kept outside a ticket scout.
 		expect(pullTotals(records, rows, (id) => rarity.get(id))).toEqual({ pulls: 95, carats: 9200, threeStars: 1, ssrs: 4 })
+	})
+
+	it("counts what the game charged where umadump's file says so", () => {
+		const rows = rowsOf({ gachas: [gacha(1)] })
+		const records = [record({ gacha: 1, full_price_pulls: 10, source: "file", carats: 900 })]
+		expect(pullTotals(records, rows, () => 3).carats).toBe(900)
 	})
 })
 
