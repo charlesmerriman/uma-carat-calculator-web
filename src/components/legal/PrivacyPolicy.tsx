@@ -245,7 +245,10 @@ export const PrivacyPolicy: React.FC = () => {
 						tickets, shards and crystals), and the selectors and packs you plan
 						to buy (with the cards you picked for them and for each step-up) are each shown only if you
 						tick the box for them. A note on a campaign is shown only if you tick both the notes box and
-						the selectors box. What is shown is a copy from that moment: take the post down, or update
+						the selectors box. You can also add how much you spend on the game in a year, in US
+						dollars. It is optional and it is the number you type: we never work it out from your
+						plan. It shows beside your name to anyone who can see the plan, until you change or
+						remove it. The rest of what is shown is a copy from that moment: take the post down, or update
 						it without the box, to remove something.
 					</p>
 					<p className={paragraph}>

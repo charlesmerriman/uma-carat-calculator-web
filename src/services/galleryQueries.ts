@@ -33,6 +33,7 @@ import {
 	galleryPostSave,
 	galleryPostFetch,
 	galleryPostSetLevel,
+	galleryPostSetSpend,
 	galleryPostSetSticker,
 	galleryPostSetWords,
 	galleryPostShowResults,
@@ -65,6 +66,7 @@ import type {
 	PlanFeed,
 	PlanFilters,
 	PlanPost,
+	PlanPostRow,
 	PlanSort,
 	PlanSticker,
 	PlanVisibility,
@@ -110,7 +112,7 @@ export const galleryKeys = {
 	planFeed: (sort: PlanSort, window: PlanWindow, filters: PlanFilters, limit: number) =>
 		[
 			"gallery", "feed", "plans", sort, sort === "top" ? window : null,
-			filters.range, filters.strategies.join(","), filters.spending, filters.sweat, filters.sticker, limit,
+			filters.range, filters.strategies.join(","), filters.spendMin, filters.spendMax, filters.sweat, filters.sticker, limit,
 		] as const,
 	/**
 	 * One event's community guides, under the same "feed" prefix so a vote,
@@ -473,25 +475,38 @@ export function useSetPostLevel() {
 }
 
 /**
- * Change your own plan post's sticker. The rows on screen take the new
- * sticker at once (no list waits on a refetch to show it), then the post's
- * cache takes the answer and the feeds refetch, since a sticker filter may
- * now leave the post out. The sticker moves no date and no vote.
+ * The answer to a change of one field on your own plan post. The rows on
+ * screen take `changed` at once (no list waits on a refetch to show it), then
+ * the post's cache takes the answer and the feeds refetch, since a filter may
+ * now leave the post out.
  */
+function takeChangedPost(client: QueryClient, post: PlanPost, changed: Partial<PlanPostRow>): void {
+	client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) =>
+		feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, ...changed } as GalleryRowBase : row))
+	)
+	client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
+		posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
+	)
+	rememberPublished(client, post)
+}
+
+/** Change your own plan post's sticker. It moves no date and no vote. */
 export function useSetPostSticker() {
 	const client = useQueryClient()
 	return useMutation({
 		mutationFn: async ({ publicId, sticker }: { publicId: string; sticker: PlanSticker | null }) =>
 			readJson<PlanPost>(await galleryPostSetSticker(publicId, sticker ?? ""), "That didn't save. Try again in a moment."),
-		onSuccess: (post) => {
-			client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) =>
-				feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, sticker: post.sticker ?? null } as GalleryRowBase : row))
-			)
-			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
-				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
-			)
-			rememberPublished(client, post)
-		},
+		onSuccess: (post) => takeChangedPost(client, post, { sticker: post.sticker ?? null }),
+	})
+}
+
+/** Change the yearly spend on your own plan post, or take it off (null). It moves no date and no vote. */
+export function useSetPostSpend() {
+	const client = useQueryClient()
+	return useMutation({
+		mutationFn: async ({ publicId, amount }: { publicId: string; amount: number | string | null }) =>
+			readJson<PlanPost>(await galleryPostSetSpend(publicId, amount), "That didn't save. Try again in a moment."),
+		onSuccess: (post) => takeChangedPost(client, post, { yearly_spend: post.yearly_spend ?? null }),
 	})
 }
 

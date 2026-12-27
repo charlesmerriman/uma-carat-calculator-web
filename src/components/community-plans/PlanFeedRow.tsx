@@ -49,6 +49,7 @@ import { PlanStickerPill } from "./PlanSticker"
 import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { cardFrameArt } from "../../utils/cardFrame"
 import { umaPageId } from "../../utils/encyclopediaRoutes"
+import { yearlySpendLabel } from "../../utils/spendRange"
 
 /** The list's columns, shared by the heading line and every row. */
 export const PLAN_ROW_GRID =
@@ -245,11 +246,9 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 	const look = row.poster.gallery_style
 	const label = <T extends string>(list: Array<{ value: T; label: string }> | undefined, value: T | null) =>
 		list?.find((choice) => choice.value === value)?.label ?? null
-	// The spending chip keeps the short label ("Minnow"); a row has room for a
-	// word, so what it means rides along as the chip's tooltip.
-	const spendingMeaning = choices?.spending.find((level) => level.value === row.spending)?.meaning
 	const chips = [
-		label(choices?.spending, row.spending),
+		// $0 is an amount, so against null.
+		row.yearly_spend != null && yearlySpendLabel(row.yearly_spend),
 		label(choices?.sweat, row.sweat),
 		...row.strategies.map((style) => label(choices?.strategies, style)),
 		row.range && `Up to ${row.range.label}`,
@@ -258,7 +257,6 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 		row.plan.has_resources && "Resources",
 		row.plan.has_purchases && "Selectors",
 	].filter((chip): chip is string => typeof chip === "string" && chip !== "")
-	const spendingChip = label(choices?.spending, row.spending)
 	const rowRef = useRef<HTMLLIElement>(null)
 	const headRef = useRef<HTMLDivElement>(null)
 	const titleRef = useRef<HTMLButtonElement>(null)
@@ -319,12 +317,7 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 					{chips.length > 0 && (
 						<ul className="flex flex-wrap gap-1" aria-label="Tags">
 							{chips.map((chip, index) => (
-								<li
-									key={`${chip}-${index}`}
-									className={CHIP}
-									// The spending chip is always first when there is one.
-									title={index === 0 && chip === spendingChip ? spendingMeaning : undefined}
-								>
+								<li key={`${chip}-${index}`} className={CHIP}>
 									{chip}
 								</li>
 							))}

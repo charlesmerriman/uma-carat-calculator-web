@@ -18,8 +18,10 @@
  *   Title            required for the Library only (an untitled post reads
  *                    "Pull plan, N banners"); the row's headline
  *   About this plan  optional, only on the opened post
- *   Spending, Sweat, Strategy   optional picks, the list's filters; every
- *                    label and meaning from the feed's `filters` block
+ *   Yearly spend     optional, a number the author types, never worked out
+ *                    from their purchases (utils/spendRange.ts)
+ *   Sweat, Strategy  optional picks, the list's filters; every label from the
+ *                    feed's `filters` block
  *   Range            shown, never asked: the server works it out from the
  *                    plan's last counted banner
  *   Include my selectors and packs / my notes / my income / my current
@@ -80,7 +82,6 @@ import {
 	NO_PLAN_FILTERS,
 	type PlanFilterChoices,
 	type PlanPost,
-	type PlanSpending,
 	type PlanStrategy,
 	type PlanSticker,
 	type PlanSweat,
@@ -91,13 +92,14 @@ import { galleryShareUrl } from "../../services/galleryFetchCalls"
 import { planPostHref } from "../../utils/galleryPost"
 import { PLAN_LEVELS, showsName } from "../../utils/planPostLevel"
 import { plural } from "../../utils/planTotals"
-import { spendingOptionLabel } from "../../utils/planFeedView"
 import { parseApiDate } from "../../utils/dateFormat"
 import { planRange } from "../../utils/planRange"
 import { postedCampaigns } from "../../utils/postedCampaigns"
 import { heldItems } from "../../utils/postedResources"
+import { typedSpend } from "../../utils/spendRange"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
+import { SpendInput } from "./SpendControl"
 
 const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-400"
 
@@ -220,7 +222,9 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 		!levelsKnown ? "public" : editing || plan?.post_public_id != null ? (postedLevel ?? "public") : "link"
 	)
 	const [about, setAbout] = useState(initial?.strategy ?? "")
-	const [spending, setSpending] = useState<PlanSpending | "">(initial?.spending ?? "")
+	const [spend, setSpend] = useState(initial?.yearly_spend != null ? String(initial.yearly_spend) : "")
+	// An API older than the amounts would drop one without a word: no box.
+	const spendKnown = choices.spend_stops !== undefined
 	const [sweat, setSweat] = useState<PlanSweat | "">(initial?.sweat ?? "")
 	const [sticker, setSticker] = useState<PlanSticker | "">(initial?.sticker ?? "")
 	const [strategies, setStrategies] = useState<PlanStrategy[]>(initial?.strategies ?? [])
@@ -299,7 +303,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 		const words = {
 			caption: caption.trim(),
 			strategy: about.trim(),
-			spending,
+			...(spendKnown ? { yearly_spend: typedSpend(spend) } : {}),
 			sweat,
 			sticker,
 			strategies,
@@ -357,7 +361,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 		</p>
 	)
 	const errorAt = (field: string | null) => error && (error.field ?? null) === field && errorBox
-	const errorElsewhere = error && !["caption", "strategy", "notes"].includes(error.field ?? "") && errorBox
+	const errorElsewhere = error && !["caption", "strategy", "yearly_spend", "notes"].includes(error.field ?? "") && errorBox
 
 	return (
 		<form
@@ -463,8 +467,6 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 			</label>
 			{errorAt("strategy")}
 
-			{/* One box per line: "Orca - Discounted packs only" is wider than half
-			    of the dialog's 32rem, and a closed select cuts its text off. */}
 			<div className="grid gap-3">
 				{/* What the post is for; the labels come from the feed's filters,
 				    and an API older than stickers sends none, so no field. */}
@@ -481,19 +483,13 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 						</select>
 					</label>
 				)}
-				<label className="flex flex-col gap-1">
-					Spending level (optional)
-					<select value={spending} onChange={(change) => setSpending(change.target.value as PlanSpending | "")} className={FIELD}>
-						<option value="">Not saying</option>
-						{/* "Minnow - Daily Carat Pack only": what a level means shows
-						    before it is picked (Henry, board 2026-11-24). */}
-						{choices.spending.map((level) => (
-							<option key={level.value} value={level.value}>
-								{spendingOptionLabel(level)}
-							</option>
-						))}
-					</select>
-				</label>
+				{spendKnown && (
+					<label className="flex flex-col gap-1">
+						Yearly spend in USD (optional)
+						<SpendInput value={spend} onChange={setSpend} describedBy={error?.field === "yearly_spend" ? errorId : undefined} />
+					</label>
+				)}
+				{errorAt("yearly_spend")}
 				<label className="flex flex-col gap-1">
 					Sweat level (optional)
 					<select value={sweat} onChange={(change) => setSweat(change.target.value as PlanSweat | "")} className={FIELD}>

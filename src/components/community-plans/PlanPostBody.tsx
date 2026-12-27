@@ -4,7 +4,8 @@
  * what the author held and their income when they posted those, every banner row (the share card's
  * PlanRows, with "Add to my plan" on each, and their selectors and packs under
  * each campaign's line when they shared them), Copy to my plans / Copy link /
- * Report (on your own post: Edit, its level, PostLevelControl, and Take down),
+ * Report (on your own post: Edit, its level, PostLevelControl, its sticker,
+ * its yearly spend, SpendControl, and Take down),
  * then the comments.
  *
  * The full post (GET /gallery/posts/<id>) is fetched when the row opens, and
@@ -51,6 +52,7 @@ import { PostPlanDialog } from "./PostPlanDialog"
 import { PostLevelControl } from "./PostLevelControl"
 import { SaveButton } from "../pvp/gallery/GalleryBits"
 import { StickerControl } from "./PlanSticker"
+import { SpendButton, SpendForm } from "./SpendControl"
 
 type Target = Exclude<PlannedBannerTarget, { type: "Empty" }>
 
@@ -177,6 +179,7 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 	const { prompt } = useSignInPrompt()
 	const takeDown = useTakeDownPost()
 	const [copyOpen, setCopyOpen] = useState(false)
+	const [spendOpen, setSpendOpen] = useState(false)
 	const [reporting, setReporting] = useState(false)
 	const [editing, setEditing] = useState(false)
 	const [confirmTakeDown, setConfirmTakeDown] = useState(false)
@@ -206,7 +209,15 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center gap-2">
 				{post.can_edit && (
-					<button type="button" onClick={() => setEditing(true)} className={ACTION_BUTTON}>
+					<button
+						type="button"
+						onClick={() => {
+							// Edit has the amount too: one open box for it, never two that disagree.
+							setSpendOpen(false)
+							setEditing(true)
+						}}
+						className={ACTION_BUTTON}
+					>
 						<Pencil className="h-4 w-4" aria-hidden="true" />
 						Edit
 					</button>
@@ -225,6 +236,9 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 				{/* The author's sticker, changed here without posting again; an API
 				    older than stickers sends no key, and gets no control. */}
 				{post.is_mine && post.sticker !== undefined && <StickerControl publicId={post.public_id} sticker={post.sticker} />}
+				{post.is_mine && post.yearly_spend !== undefined && (
+					<SpendButton amount={post.yearly_spend} open={spendOpen} onToggle={() => setSpendOpen((was) => !was)} />
+				)}
 				{post.is_mine ? (
 					confirmTakeDown ? (
 						<span className="flex items-center gap-1.5 text-sm text-gray-300">
@@ -261,6 +275,9 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 					plan={plans.find((plan) => plan.post_public_id === post.public_id) ?? null}
 					onClose={() => setEditing(false)}
 				/>
+			)}
+			{spendOpen && (
+				<SpendForm publicId={post.public_id} amount={post.yearly_spend ?? null} onDone={() => setSpendOpen(false)} className={SECTION} />
 			)}
 			{reporting && <ReportDialog target={{ post: post.public_id }} what="plan" onClose={() => setReporting(false)} />}
 		</div>
