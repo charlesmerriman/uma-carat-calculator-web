@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { render as renderPlain, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { describe, it, expect } from 'vitest'
+import { TestQueryProvider } from '../test/TestQueryProvider'
 import { MemoryRouter } from 'react-router-dom'
 import { RaceEventCard } from '../components/timeline/RaceEventCard'
 import { isRaceEvent, isBannerTimeline } from '../types'
@@ -18,6 +20,9 @@ import type {
  * other shows up here as a failing DOM comparison, which is exactly the failure
  * that extracting RaceEventCard was meant to make impossible.
  */
+
+/** The card asks for the player's runs, so it needs a query client (hooks/useRaceRewards). */
+const render = (ui: ReactElement) => renderPlain(ui, { wrapper: TestQueryProvider })
 
 const TODAY = new Date('2099-01-01T00:00:00Z')
 

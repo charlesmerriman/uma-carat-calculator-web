@@ -104,7 +104,7 @@ describe("RaceEventCard", () => {
 		)
 		expect(screen.getByRole("button", { name: "Course map" })).toBeInTheDocument()
 		unmount()
-		render(<MemoryRouter><RaceEventCard event={{ ...meeting, course: null }} today={today} /></MemoryRouter>)
+		render(<MemoryRouter><RaceEventCard event={{ ...meeting, course: null }} today={today} /></MemoryRouter>, { wrapper: TestQueryProvider })
 		expect(screen.queryByRole("button", { name: "Course map" })).toBeNull()
 	})
 })

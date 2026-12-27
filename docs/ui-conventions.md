@@ -2410,7 +2410,8 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   is guessed: null is "not known", never 0.** A day has no total until all four tickets are finished
   or skipped, and no carats show until the league (and for Days 3 and 4 the Round 2 group) is
   picked, asked on the day card (`EventQuestions`). Amounts come from `calculation_constants` and the
-  CM finish rows, as parameters. The planner reads none of it.
+  CM finish rows, as parameters. The Timeline's "Your rewards" reads the same sums (`docs/timeline.md`);
+  the planner reads none of it.
 - **Three answers are about the whole event and live on the Finals' row**: the league, the Round 2
   group and "Did not qualify" (`missed_finals`). Clearing the Finals keeps them, on the server and in
   the cache (`clearedContent`, applied in `useSaveRun`), and a bulk change's Undo leaves them as they
