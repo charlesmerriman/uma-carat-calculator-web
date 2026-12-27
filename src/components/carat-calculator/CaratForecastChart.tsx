@@ -19,6 +19,7 @@ import { plannedBannerTarget, plannedBannerTimeline, plannedCountDate } from "..
 import { upcomingSkippedRaces } from "../../utils/raceParticipation"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
 import { dayRewards } from "../../utils/dayRewards"
+import { forecastEvents } from "../../utils/forecastEvents"
 import { addUtcDays, endOfUtcDay, utcDaysBetween } from "../../utils/utcDates"
 import ForecastDay from "./ForecastDay"
 import ForecastRange, { SHORTEST_DAYS } from "./ForecastRange"
@@ -75,6 +76,8 @@ const FORECAST_LAYERS = [
 	{ key: "counts", label: "Carat counts", views: ["carats"], swatch: false },
 	// Two small charts under the plot (ForecastTickets), each with a key of its own.
 	{ key: "tickets", label: "Tickets", views: ["carats"], swatch: false },
+	// Anniversaries, PvP events and scenarios behind the line (ForecastPlot's EventMarks).
+	{ key: "events", label: "Events", views: ["carats", "pulls"], swatch: false },
 	// A click picks a day, and what it pays is listed under the chart (ForecastDay).
 	{ key: "days", label: "Day by day", views: ["carats", "pulls"], swatch: false },
 	// A slider that picks which part of a long plan is drawn (ForecastRange).
@@ -83,7 +86,7 @@ const FORECAST_LAYERS = [
 
 type LayerKey = (typeof FORECAST_LAYERS)[number]["key"]
 type LayerState = Record<LayerKey, boolean>
-const NO_LAYERS: LayerState = { paid: false, counts: false, tickets: false, days: false, zoom: false }
+const NO_LAYERS: LayerState = { paid: false, counts: false, tickets: false, events: false, days: false, zoom: false }
 
 /** Zoom is offered only on a plan longer than this, about six months: a shorter one has a point a day already. */
 const ZOOM_OVER_DAYS = 183
@@ -358,6 +361,17 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		[forecast, projection, fullIncomeLedger, userStatsData]
 	)
 
+	// What the Events layer marks, inside what is drawn, so it follows the zoom. The
+	// site's own calendar and not the plan's, so a skipped event is still there.
+	const { championsMeetingData, leagueOfHeroesData, scenarioData } = calculatorData
+	const events = useMemo(
+		() =>
+			layers.events && forecast
+				? forecastEvents({ anniversaryEventData, championsMeetingData, leagueOfHeroesData, scenarioData }, forecast.start, forecast.end)
+				: null,
+		[layers.events, forecast, anniversaryEventData, championsMeetingData, leagueOfHeroesData, scenarioData]
+	)
+
 	// Admin view's X-ray: a click on the plot opens what income reached that day
 	// (TraceBridge, `trace:day-<instant>`). It goes through the admin's one
 	// selection store, and for a player there is no handler at all.
@@ -617,6 +631,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 							showCounts={layers.counts}
 							showTickets={layers.tickets}
 							skipMarkers={skipMarkers}
+							events={events}
 							pityPulls={PULLS_PER_PITY_COPY}
 							pullCost={calculationConstants.pull_cost_carats}
 							bannerName={bannerName}

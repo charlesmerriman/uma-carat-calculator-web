@@ -25,6 +25,7 @@ import type {
 	SkipMarker,
 } from "../../utils/caratForecast"
 import { forecastValueAt, formatCarats } from "../../utils/caratForecast"
+import { eventsOn, type ForecastEvent } from "../../utils/forecastEvents"
 import { formatDate, formatUtcDay } from "../../utils/dateFormat"
 import { standsForUtcDay } from "../../utils/utcDates"
 import type { Box, LabelPoint, PixelLine } from "../../utils/forecastLabels"
@@ -111,6 +112,8 @@ export interface PlotProps {
 	/** The pulls view's two lines (buildPullSeries). */
 	pullSeries: PullPoint[]
 	skipMarkers: SkipMarker[]
+	/** What the Events layer marks behind the lines, clipped to the chart; null when it is off. */
+	events: ForecastEvent[] | null
 	/** Pulls per pity copy (PULLS_PER_PITY_COPY, 200). */
 	pityPulls: number
 	/** Carats per pull, from the API's calculation constants. */
@@ -154,6 +157,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	showTickets,
 	pullSeries,
 	skipMarkers,
+	events,
 	pityPulls,
 	pullCost,
 	bannerName,
@@ -342,6 +346,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 					bannerName={bannerName}
 					endDateOf={endDateOf}
 					isCounted={isCounted}
+					eventsAt={(t) => (events ? eventsOn(events, points, t) : [])}
 				/>
 			)}
 			cursor={{ stroke: "var(--color-gray-400)", strokeWidth: 1 }}
@@ -419,6 +424,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								tickLine={false}
 								width={Y_AXIS_WIDTH}
 							/>
+							{events && <EventMarks events={events} />}
 							<ReferenceLine y={0} stroke="var(--color-gray-500)" />
 							{showCaratPity && (
 								<ReferenceLine
@@ -550,6 +556,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								tickLine={false}
 								width={Y_AXIS_WIDTH}
 							/>
+							{events && <EventMarks events={events} />}
 							<ReferenceLine
 								y={pityPulls}
 								stroke="var(--color-gray-400)"
@@ -660,8 +667,56 @@ const ForecastPlot: React.FC<PlotProps> = ({
 						Skipping {s.name}, {formatDate(new Date(s.t).toISOString())}: its rewards are not counted
 					</li>
 				))}
+				{events?.map((event) => (
+					<li key={event.key}>
+						{event.name}, {formatDate(new Date(event.from).toISOString())}
+						{event.kind !== "scenario" && ` to ${formatDate(new Date(event.to).toISOString())}`}
+					</li>
+				))}
 			</ul>
 		</div>
+	)
+}
+
+/** How tall the strip of Champions Meetings and League of Heroes is, in pixels. */
+const RACE_STRIP = 5
+
+/**
+ * THE EVENTS LAYER: what is on, behind the lines. A long plan holds dozens of
+ * these, so each kind takes only the room it needs: anniversaries and New Year
+ * a grey band the height of the plot, Champions Meetings and League of Heroes a
+ * block each in a strip along its foot (as bands, 46 of them were stripes), and
+ * a new scenario a line. No text: the readout names what is on at the pointer.
+ *
+ * Drawn through Recharts' own scales, like CaratCountLabels below, and placed
+ * before the lines in the chart, so they are drawn over it.
+ */
+const EventMarks: React.FC<{ events: ForecastEvent[] }> = ({ events }) => {
+	const xScale = useXAxisScale()
+	const plot = usePlotArea()
+	if (!xScale || !plot) return null
+	const right = plot.x + plot.width
+	const foot = plot.y + plot.height
+	const at = (t: number) => Math.min(right, Math.max(plot.x, xScale(t) ?? plot.x))
+	return (
+		<g className="pointer-events-none" aria-hidden="true">
+			{events.map(({ key, kind, from, to }) => {
+				const x = at(from)
+				if (kind === "scenario") {
+					// Lighter on a phone (owner, 2026-12-27): a long plan has one every 25 pixels there, and at full
+					// strength they competed with the forecast line. The grey the bands take, since it comes out
+					// about as strong on every theme (1.7 to 2.3 to 1 on the card, where a band is 1.2).
+					return <line key={key} x1={x} x2={x} y1={plot.y} y2={foot} strokeWidth={1} className="stroke-gray-400/40 sm:stroke-gray-500" />
+				}
+				// Never thinner than two pixels: six days of a three-year plan on a phone are less than that.
+				const width = Math.max(2, at(to) - x)
+				return kind === "campaign" ? (
+					<rect key={key} x={x} y={plot.y} width={width} height={plot.height} fill="var(--color-gray-400)" fillOpacity={0.14} />
+				) : (
+					<rect key={key} x={x} y={foot - RACE_STRIP} width={width} height={RACE_STRIP} fill="var(--color-gray-400)" />
+				)
+			})}
+		</g>
 	)
 }
 
@@ -969,6 +1024,8 @@ type ForecastTooltipProps = {
 	bannerName: (marker: Pick<ForecastMarker, "index">) => string
 	endDateOf: (marker: ForecastMarker) => string | null
 	isCounted: (marker: Pick<ForecastMarker, "index">) => boolean
+	/** What the Events layer has on at a vertex. */
+	eventsAt: (t: number) => ForecastEvent[]
 }
 
 /** The hover readout. Recharts hands it the nearest vertex. */
@@ -981,6 +1038,7 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 	bannerName,
 	endDateOf,
 	isCounted,
+	eventsAt,
 }) => {
 	const datum = payload?.[0]?.payload as (Partial<LineDatum> & Partial<PullDatum>) | undefined
 	if (!active || !datum) return null
@@ -1077,6 +1135,12 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 	return (
 		<div className="max-w-[15rem] rounded-md border border-edge bg-gray-800 px-3 py-2 text-xs shadow-lg">
 			{body}
+			{/* A skipped event's own readout names it already. */}
+			{eventsAt(datum.t!).filter((event) => event.name !== datum.skip?.name).map((event, position) => (
+				<div key={event.key} className={`font-medium text-gray-300 ${position === 0 ? "mt-1 border-t border-edge pt-1" : ""}`}>
+					{event.name}
+				</div>
+			))}
 		</div>
 	)
 }

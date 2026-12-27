@@ -20,6 +20,8 @@ const context = {
 	userStatsData: { current_carat: 5000 } as UserStats,
 	clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
 	anniversaryEventData: [], userPlannedPurchaseData: [], incomeLedger: [], fullIncomeLedger: [],
+	championsMeetingData: [{ id: 1, name: "CM 20", start_date: "2027-01-06T22:00:00Z", end_date: "2027-01-12T21:59:59Z" }],
+	leagueOfHeroesData: [], scenarioData: [],
 	calculationConstants: DEFAULT_CONSTANTS,
 	userPlannedBannerData: [{
 		id: 1, number_of_pulls: 0, reserved_copies: 0,
@@ -73,6 +75,19 @@ describe("the forecast's optional layers", () => {
 		expect(tick("Tickets")).toBeChecked()
 		// Not a boolean, so it reads as off; a layer that no longer exists is ignored.
 		expect(tick("Carat counts")).not.toBeChecked()
+	})
+})
+
+describe("Events", () => {
+	beforeEach(() => localStorage.clear())
+
+	it("are marked once ticked, in both views", async () => {
+		await open()
+		expect(plot().events).toBeNull()
+		fireEvent.click(tick("Events"))
+		expect(plot().events?.map((event) => event.name)).toEqual(["CM 20"])
+		fireEvent.click(screen.getByRole("button", { name: "Pulls" }))
+		expect(tick("Events")).toBeChecked()
 	})
 })
 
