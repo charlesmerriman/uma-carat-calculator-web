@@ -27,13 +27,14 @@ import { plannedBannerTimeline } from "../../utils/bannerHelpers"
 import { countedAt, createIncomeProjection, projectionWalkOrder, type IncomeProjectionParams } from "../../utils/incomeProjection"
 import { projectionAnchor } from "../../utils/projectionAnchor"
 import { standsForUtcDay } from "../../utils/utcDates"
+import type { EventKindNames } from "../../utils/incomeLabels"
 import type { IncomeTrace } from "../admin/traceStore"
 
 /** The projection's inputs, as the calculator's context holds them, and the plan's rows. */
-export type TraceInputs = Omit<IncomeProjectionParams, "now"> & { userPlannedBannerData: UserPlannedBanner[] }
+export type TraceInputs = Omit<IncomeProjectionParams, "now"> & { userPlannedBannerData: UserPlannedBanner[]; eventKinds?: EventKindNames }
 
 function monthlyTrace(inputs: TraceInputs, now: Date): IncomeTrace {
-	const { userPlannedBannerData: _rows, ...projection } = inputs
+	const { userPlannedBannerData: _rows, eventKinds, ...projection } = inputs
 	const end = monthlyWindowEnd(now)
 	// One clock for both sums: a reward that lands between two reads of it would split them.
 	const tiles = averageMonthlyIncome(projection, now)
@@ -47,6 +48,7 @@ function monthlyTrace(inputs: TraceInputs, now: Date): IncomeTrace {
 		end: end.toISOString(),
 		utcDay: true,
 		breakdown,
+		eventKinds,
 		monthly: {
 			months: MONTHLY_WINDOW_MONTHS,
 			...tiles,
@@ -65,7 +67,7 @@ function monthlyTrace(inputs: TraceInputs, now: Date): IncomeTrace {
 export function traceFor(id: string, inputs: TraceInputs, clock?: Date): IncomeTrace | null {
 	const { now } = projectionAnchor(inputs.userStatsData, clock)
 	if (id === "monthly") return monthlyTrace(inputs, now)
-	const { userPlannedBannerData, ...projection } = inputs
+	const { userPlannedBannerData, eventKinds, ...projection } = inputs
 	const day = id.startsWith("day-") ? new Date(Number(id.slice(4))) : null
 	if (day && Number.isNaN(day.getTime())) return null
 	const banner = day ? undefined : userPlannedBannerData[Number(id)]
@@ -81,6 +83,7 @@ export function traceFor(id: string, inputs: TraceInputs, clock?: Date): IncomeT
 		// A daily point is a whole UTC day's (ForecastPlot `vertexDate`).
 		utcDay: day !== null && standsForUtcDay(day),
 		breakdown: createIncomeProjection({ ...projection, now }).incomeBreakdownTo(new Date(end)),
+		eventKinds,
 		clubRankId: inputs.userStatsData.club_rank ?? null,
 		teamTrialsRankId: inputs.userStatsData.team_trials_rank ?? null,
 	}
