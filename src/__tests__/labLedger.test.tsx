@@ -15,12 +15,10 @@
  * The fixture is incomeBreakdown.test.tsx's: every income source on.
  */
 import { describe, expect, it } from "vitest"
-import {
-	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, ledgerTotals, oddCells, oddDays,
-	type Ledger, type LedgerCurrency,
-} from "../components/admin/panel/lab/ledgerRows"
+import { bannerEnds, ledgerCsv, ledgerTotals, oddCells, oddDays } from "../components/admin/panel/lab/ledgerRows"
 import { EMPTY_SAMPLE, sampleStats } from "../components/admin/panel/lab/ledgerProfile"
 import { INCOME_LABELS } from "../utils/incomeLabels"
+import { LEDGER_CURRENCIES, buildLedger, dayEnds, type Ledger, type LedgerCurrency } from "../utils/incomeWindows"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import type {
 	AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,

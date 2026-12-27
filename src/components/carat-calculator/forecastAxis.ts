@@ -4,6 +4,8 @@
  * stand on the same dates and must line up with them.
  */
 
+import type { MouseEvent } from "react"
+
 /** The x axis's own text. */
 export const AXIS_TICK = { fill: "var(--color-gray-400)", fontSize: 11 }
 
@@ -12,6 +14,20 @@ export const Y_AXIS_WIDTH = 44
 
 /** The plot's margins, the same on every chart so their right edges meet. */
 export const PLOT_MARGIN = { top: 16, right: 20, bottom: 4, left: 4 }
+
+/**
+ * The vertex nearest a click, by the same measure the readout uses, so a click
+ * picks the date on screen. Worked out from the pointer and not read off
+ * Recharts' `activeLabel`: a mouse move sets that, and a finger's tap makes its
+ * move and its click at once, so a tap got the place tapped before it.
+ */
+export function vertexUnderPointer(vertices: readonly { t: number }[], event: MouseEvent<Element>, start: number, end: number): number {
+	const box = event.currentTarget.getBoundingClientRect()
+	const left = box.left + PLOT_MARGIN.left + Y_AXIS_WIDTH
+	const width = box.right - PLOT_MARGIN.right - left
+	const at = start + ((event.clientX - left) / width) * (end - start)
+	return vertices.reduce((nearest, { t }) => (Math.abs(t - at) < Math.abs(nearest - at) ? t : nearest), start)
+}
 
 /**
  * Round ticks (1, 2, 5 x 10^n) covering [min, max] in about `count` steps,

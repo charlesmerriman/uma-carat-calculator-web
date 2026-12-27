@@ -63,6 +63,8 @@ running spend total — it just stops carrying income.
 | `hooks/useBannerResources.ts` | The engine: income − spend, per banner |
 | `utils/projectionAnchor.ts` | Where the projection starts: the clock, or the date the balances are from (see "The date the balances are from") |
 | `utils/caratForecast.ts` | The forecast chart's line: the same `incomeTo` per day, anchored to each row (see "The carat forecast") |
+| `utils/incomeWindows.ts` | Income between two dates, as the difference of two of the engine's answers (the Lab's Ledger, the day view) |
+| `utils/dayRewards.ts` | What one UTC day pays, line by line, for the forecast's day view |
 | `utils/bannerHelpers.ts` | `applyPullStrategy`, `applyStepUpStrategy`, `allocateReservedCopies` |
 | `utils/stepUpLadder.ts` | The step-up cost ladder and its odds, in closed form |
 | `utils/rateUpRates.ts` | Each rate-up card's per-pull rate on an ordinary banner |
@@ -764,6 +766,11 @@ add a model of its own:
   pays, and the rise from the day before is what the day paid. The Lab's "By day" uses the same
   days. It is UTC for every viewer, because daily carats, club rank and the passes are counted
   in UTC days. The points used to sit on midnights, which put every dated reward on the day after.
+- **The day view** ("Day by day") is the engine's answer for the end of a day minus its answer
+  for the day before, part by part, from the projection the line is drawn with. So a day's lines
+  come to its total, and its total is the rise on the chart (`dayRewards.test.ts`). On a
+  banner's last day it can list more than the row counts: the row stops at 21:59:59, and a 22:00
+  reward is the day's but not the row's.
 - **At the date a banner is counted to** (its end, unless the row says otherwise) the line
   meets that row's `freeCarats` (its "Carat Est." box) and drops by `freeCaratsSpent`, which the engine now reports per row.
   A row left out of the projection is drawn hollow and drops by nothing.

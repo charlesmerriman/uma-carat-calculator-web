@@ -1,5 +1,5 @@
 import type React from "react"
-import { Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts"
+import { Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts"
 import { formatCarats } from "../../utils/caratForecast"
 import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, niceTicks } from "./forecastAxis"
 
@@ -39,9 +39,12 @@ interface ForecastTicketsProps {
 	/** The dot the pointer is on, whose own row the plot's readout shows. */
 	hovered: TicketDatum | null
 	animate: boolean
+	/** The plot's own click and marked day, so all three charts pick and show the same one. */
+	onPick?: (state: unknown, event: React.MouseEvent<Element>) => void
+	pickedDay: number | null
 }
 
-const ForecastTickets: React.FC<ForecastTicketsProps> = ({ data, start, end, syncId, hovered, animate }) => (
+const ForecastTickets: React.FC<ForecastTicketsProps> = ({ data, start, end, syncId, hovered, animate, onPick, pickedDay }) => (
 	<>
 		{/* A ticket this plan never holds gets no chart. */}
 		{STRIPS.filter((strip) => data.some((point) => point[strip.key] > 0)).map((strip) => {
@@ -56,7 +59,7 @@ const ForecastTickets: React.FC<ForecastTicketsProps> = ({ data, start, end, syn
 					</p>
 					<div className="h-[90px]">
 						<ResponsiveContainer width="100%" height="100%">
-							<LineChart data={data} margin={PLOT_MARGIN} syncId={syncId}>
+							<LineChart data={data} margin={PLOT_MARGIN} syncId={syncId} onClick={onPick}>
 								<CartesianGrid vertical={false} stroke="var(--color-gray-700)" />
 								<XAxis dataKey="t" type="number" scale="time" domain={[start, end]} hide />
 								<YAxis
@@ -69,6 +72,7 @@ const ForecastTickets: React.FC<ForecastTicketsProps> = ({ data, start, end, syn
 									tickLine={false}
 									width={Y_AXIS_WIDTH}
 								/>
+								{pickedDay !== null && <ReferenceLine x={pickedDay} stroke="var(--color-gray-200)" strokeWidth={1.5} />}
 								<Tooltip
 									content={(props) => {
 										const at = hovered ?? (props.payload?.[0]?.payload as TicketDatum | undefined)
