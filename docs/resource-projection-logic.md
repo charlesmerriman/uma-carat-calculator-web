@@ -626,20 +626,20 @@ Worked out from that ratio. No SR was featured on 2026-12-27, so it has not been
 the game's own rates screen. ★2 umas follow the same rule (three coming banners feature only
 a ★2, so their strip is about one).
 
-**Only a real ten-pull has one**, so the engine counts them from what pays for the row's pulls
-(`applyPullStrategy`, `BannerResources.tenPulls`):
+**Only a ten-pull paid with carats has one** (the team, 2026-12-27), so the engine counts them
+from what pays for the row's pulls (`applyPullStrategy`, `BannerResources.tenPulls`):
 
 | Pulls | Ten-pulls |
 |---|---|
-| Free, on a banner that hands out ten a day (`freePullsPerDay`) | every whole ten |
-| Free, one a day | none |
-| Tickets | none: ten used at once are still single pulls |
+| On carats at full price | every whole ten. Assumed: a row doesn't say how it is pulled |
+| Tickets | none, ten used at once included |
 | The daily paid pull | none |
-| Full price | every whole ten. Assumed: a row doesn't say how it is pulled |
+| Free | none: nobody has checked whether the free ten a day has the guarantee |
 
-Example: 100 pulls, 25 on tickets, are 75 at full price: seven ten-pulls and 30 single pulls.
+Example: 100 pulls, 13 on tickets, are 87 on carats: eight ten-pulls and 20 other pulls, an 18.7%
+chance of a featured SR's MLB where ten ten-pulls give 22.2%.
 
-| One featured SR, all at full price | 10 pulls | 50 | 100 | 200 |
+| One featured SR, all on carats | 10 pulls | 50 | 100 | 200 |
 |---|---|---|---|---|
 | At least one copy | 28.4% | 81.2% | 96.5% | 100% |
 | MLB | 0.0% | 2.1% | 22.2% | 89.4% |

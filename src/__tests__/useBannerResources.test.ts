@@ -1160,13 +1160,11 @@ describe('free pulls left', () => {
     expect(result.maxPullBreakdown.freePulls).toBe(left)
   })
 
-  it('makes ten-pulls of free pulls that come ten a day, whatever is left of them', () => {
-    // 120 free is ten a day: 15 left make one ten-pull, and the 55 paid for make five.
-    expect(render([live(70, { free_pulls_left: 15 })], held)[0].tenPulls).toBe(6)
-    // 15 in all is one a day, so only the 55 can.
-    const few = live(70)
-    few.banner_uma!.free_pulls = 15
-    expect(render([few], held)[0].tenPulls).toBe(5)
+  it('makes ten-pulls of the pulls on carats alone', () => {
+    // 200 planned: 120 free, 13 tickets, 67 on carats.
+    expect(render([live(200)], { ...held, uma_ticket: 13 })[0].tenPulls).toBe(6)
+    // With 15 free pulls left, 172 are on carats.
+    expect(render([live(200, { free_pulls_left: 15 })], { ...held, uma_ticket: 13 })[0].tenPulls).toBe(17)
   })
 
   it('takes the free pulls that are gone off Max Pulls', () => {
