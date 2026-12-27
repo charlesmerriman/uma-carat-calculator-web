@@ -106,7 +106,7 @@ export function PullTile({ row, record, large, cardsById, open, edited, onToggle
 				data-stretch-item=""
 			>
 				<span
-					className={`pull-tile__box rounded-xl border transition ${open ? "border-brand bg-brand/10 ring-1 ring-brand" : "border-edge bg-(--card-fill) group-hover:border-gray-500"}`}
+					className={`pull-tile__box rounded-xl border transition ${open ? "border-brand bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--card-fill))] ring-1 ring-brand" : "border-edge bg-(--card-fill) group-hover:border-gray-500"}`}
 					data-stretch="box"
 				/>
 				<span className="pull-tile__words flex flex-col" data-stretch="slide">
