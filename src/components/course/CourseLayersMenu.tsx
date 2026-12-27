@@ -60,7 +60,7 @@ function SignInLink() {
 }
 
 // The menu's gap from the screen's foot, and the height it can always grow to
-// (Track adds two rows to it). On a short laptop the map's row starts near
+// (Track adds a row to it). On a short laptop the map's row starts near
 // that foot, so opening the menu scrolls the page until this much fits.
 const SCREEN_GAP_PX = 16
 const LEAST_HEIGHT_PX = 320

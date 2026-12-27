@@ -285,7 +285,47 @@ function CalloutBox({ callout, style }: { callout: Callout; style: CSSProperties
 	)
 }
 
-export default function CourseTrack({ course, shape: baseShape, overlays, widthPx: widestPx = BOX_PX, maxHeightPx, compact = false, fewCallouts, showWords = true, colours = "phase", className = "", preview = null, onPreview, cursor: sharedCursor, tapReads = true, laps = "rings", lap = null }: {
+/** The course as `laps` draws it: its path, its box with the callouts' room, and its track's width. */
+function drawingOf(baseShape: Shape, course: RaceCourse, compact: boolean, laps: "rings" | "real") {
+	const distance = course.distance
+	const base = shapeBounds(baseShape)
+	const size = Math.max(base.width, base.height) || 1
+	// Room for the callouts round the track; a phone's box needs more. A
+	// desktop's has more at the sides than above and below, because a chip
+	// is far wider than it is tall. (0.17 all round until the chips kept a
+	// track and a half clear of the kerb: one on a bend near the box's side,
+	// like Chukyo 1200's Corner 4, had nowhere to go but round.) A phone's
+	// has more below: the finish runs along the bottom, so the final
+	// straight, the hills on it and the last corner all want that edge,
+	// and a phone's chips are big for its box. Henry's markup (2026-11-06)
+	// put Corner 4 down there and the final straight under it.
+	const pad = compact
+		? { x: size * 0.48, top: size * 0.35, bottom: size * 0.62 }
+		: { x: size * 0.27, top: size * 0.2, bottom: size * 0.2 }
+	// The track's width in the shape's units: 2% of the box (3% on a phone),
+	// sized on the course before its rings so the rings can be spaced by it.
+	// (Rings drawn outside widen the box a little; the track stays this wide.)
+	const nominal = (base.width + 2 * pad.x) * (compact ? 0.03 : 0.02)
+	// A course drawn as rings needs room for them on its bends: its track is
+	// no wider than a desktop's share of the course (about 3.2%), or a
+	// phone's thicker track spaced its inner ring so far in that the bend
+	// folded over itself (Chukyo dirt 1800). One-lap courses keep theirs.
+	const ground = laps === "real" ? lapGround(baseShape, distance) : null
+	const ringed = !ground && withLapRings(baseShape, course, 1) !== baseShape
+	const track = ringed ? Math.min(nominal, size * 0.032) : nominal
+	// Ring spacing, in track widths. It used to be a share of the course's
+	// size (4.5%), which on a phone, whose track is drawn thicker, was less
+	// than the track's own width with its kerb: later laps ran over earlier
+	// ones (a tester, 2026-11-06: Hanshin's and Kyoto's laps overlapped).
+	const shape = ground ? ground.shape : withLapRings(baseShape, course, track * RING_GAP_TRACKS)
+	const bounds = shapeBounds(shape)
+	const box = { x: bounds.minX - pad.x, y: bounds.minY - pad.top, width: bounds.width + 2 * pad.x, height: bounds.height + pad.top + pad.bottom }
+	const centre = [bounds.minX + bounds.width / 2, bounds.minY + bounds.height / 2] as const
+	const clockwise = (cumulativeTurn(shape).at(-1) ?? 0) >= 0
+	return { shape, box, size, centre, clockwise, track, ringed, ground }
+}
+
+export default function CourseTrack({ course, shape: baseShape, overlays, widthPx: widestPx = BOX_PX, maxHeightPx, compact = false, fewCallouts, showWords = true, colours = "phase", className = "", preview = null, onPreview, cursor: sharedCursor, tapReads = true, laps = "rings", lap = null, keepRoom = false }: {
 	course: RaceCourse
 	/** The real shape or the schematic, in screen axes (utils/courseSchematic.ts). */
 	shape: Shape
@@ -335,50 +375,27 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	 * never changes; the laps are `lapGround(shape, distance).laps`.
 	 */
 	lap?: number | null
+	/**
+	 * Holds the height of the taller of the two drawings (`laps`), whichever is
+	 * drawn: a phone's switch between them sits under the track, and would slip
+	 * from under the finger that pressed it.
+	 */
+	keepRoom?: boolean
 }) {
 	const distance = course.distance
 	const { ref, progress } = useDrawIn<HTMLDivElement>(1.4)
 	// (The breathing glow over the spurt line is gone: Henry, 2026-11-06, board
 	// post 1568126648560390237. The beacon line and the spurt chip mark the spot.)
 
-	const drawing = useMemo(() => {
-		const base = shapeBounds(baseShape)
-		const size = Math.max(base.width, base.height) || 1
-		// Room for the callouts round the track; a phone's box needs more. A
-		// desktop's has more at the sides than above and below, because a chip
-		// is far wider than it is tall. (0.17 all round until the chips kept a
-		// track and a half clear of the kerb: one on a bend near the box's side,
-		// like Chukyo 1200's Corner 4, had nowhere to go but round.) A phone's
-		// has more below: the finish runs along the bottom, so the final
-		// straight, the hills on it and the last corner all want that edge,
-		// and a phone's chips are big for its box. Henry's markup (2026-11-06)
-		// put Corner 4 down there and the final straight under it.
-		const pad = compact
-			? { x: size * 0.48, top: size * 0.35, bottom: size * 0.62 }
-			: { x: size * 0.27, top: size * 0.2, bottom: size * 0.2 }
-		// The track's width in the shape's units: 2% of the box (3% on a phone),
-		// sized on the course before its rings so the rings can be spaced by it.
-		// (Rings drawn outside widen the box a little; the track stays this wide.)
-		const nominal = (base.width + 2 * pad.x) * (compact ? 0.03 : 0.02)
-		// A course drawn as rings needs room for them on its bends: its track is
-		// no wider than a desktop's share of the course (about 3.2%), or a
-		// phone's thicker track spaced its inner ring so far in that the bend
-		// folded over itself (Chukyo dirt 1800). One-lap courses keep theirs.
-		const ground = laps === "real" ? lapGround(baseShape, distance) : null
-		const ringed = !ground && withLapRings(baseShape, course, 1) !== baseShape
-		const track = ringed ? Math.min(nominal, size * 0.032) : nominal
-		// Ring spacing, in track widths. It used to be a share of the course's
-		// size (4.5%), which on a phone, whose track is drawn thicker, was less
-		// than the track's own width with its kerb: later laps ran over earlier
-		// ones (a tester, 2026-11-06: Hanshin's and Kyoto's laps overlapped).
-		const shape = ground ? ground.shape : withLapRings(baseShape, course, track * RING_GAP_TRACKS)
-		const bounds = shapeBounds(shape)
-		const box = { x: bounds.minX - pad.x, y: bounds.minY - pad.top, width: bounds.width + 2 * pad.x, height: bounds.height + pad.top + pad.bottom }
-		const centre = [bounds.minX + bounds.width / 2, bounds.minY + bounds.height / 2] as const
-		const clockwise = (cumulativeTurn(shape).at(-1) ?? 0) >= 0
-		return { shape, box, size, centre, clockwise, track, ringed, ground }
-	}, [baseShape, course, distance, compact, laps])
+	const drawing = useMemo(() => drawingOf(baseShape, course, compact, laps), [baseShape, course, compact, laps])
 	const { shape, box, size, centre, clockwise, track, ringed, ground } = drawing
+	// What the other drawing is taller by, as a share of the box's width (`keepRoom`),
+	// which on a wide phone is less than its container's (a margin's 100%).
+	const spare = useMemo(() => {
+		if (!keepRoom) return 0
+		const other = drawingOf(baseShape, course, compact, laps === "real" ? "rings" : "real").box
+		return Math.max(0, other.height / other.width - box.height / box.width)
+	}, [keepRoom, baseShape, course, compact, laps, box])
 	// The one lap being shown, or null for the whole race. Everything below that
 	// belongs to a place on the race asks `inLap` (a spot) or `lapShare` (a
 	// stretch) before it is drawn.
@@ -997,7 +1014,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	}
 
 	return (
-		<div ref={ref} className={`relative mx-auto w-full ${className}`} style={{ maxWidth: widthPx, width: maxHeightPx ? widthPx : undefined, aspectRatio: `${box.width} / ${box.height}` }} aria-hidden="true" {...reader.handlers}>
+		<div ref={ref} className={`relative mx-auto w-full ${className}`} style={{ maxWidth: widthPx, width: maxHeightPx ? widthPx : undefined, aspectRatio: `${box.width} / ${box.height}`, marginBottom: spare > 0 ? `calc(min(100%, ${widthPx}px) * ${spare})` : undefined }} aria-hidden="true" {...reader.handlers}>
 			<svg viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`} className="absolute inset-0 h-full w-full overflow-visible">
 				{/* The kerb, then the race over it, phase by phase. Butt ends: a
 				    round cap poked a black nub out past the chequer and behind the
