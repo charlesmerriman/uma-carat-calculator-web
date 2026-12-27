@@ -51,6 +51,7 @@ import { TrashIcon } from "./TrashIcon"
 import { FramedCard } from "../FramedCard"
 import { cardFrameArt } from "../../utils/cardFrame"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
+import { projectionAnchor } from "../../utils/projectionAnchor"
 
 // Static, so built once rather than per render.
 const copyChips = buildCopyChips()
@@ -86,7 +87,8 @@ export const StagedBannerRow = ({
 	stagedBanners
 }: StagedBannerRowProps) => {
 	// Search-only nicknames for the banner dropdown (utils/characterNicknames.ts).
-	const nicknames = useCalculatorDataSafe()?.characterNicknames
+	const calculator = useCalculatorDataSafe()
+	const nicknames = calculator?.characterNicknames
 	const target = plannedBannerTarget(stagedBanner)
 	const bannerType: BannerRowType = plannedBannerRowType(stagedBanner)
 
@@ -100,7 +102,8 @@ export const StagedBannerRow = ({
 		stepUpBannerData,
 	})
 
-	const currentDate = new Date()
+	// What can be picked goes by when the balances are from, as on a confirmed row.
+	const countedFrom = projectionAnchor(calculator?.userStatsData ?? null).now
 
 	// Match within the type namespace only. targetBannerData is already scoped to
 	// bannerType, and uma/support ids are independent — comparing against the
@@ -289,7 +292,7 @@ export const StagedBannerRow = ({
 				)
 			}}
 			options={targetBannerData
-				.filter((banner) => isSelectableBanner(banner, currentDate))
+				.filter((banner) => isSelectableBanner(banner, countedFrom))
 				.map((banner) => ({
 					value: banner,
 					label: banner.name,

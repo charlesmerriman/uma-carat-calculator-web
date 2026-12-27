@@ -217,9 +217,9 @@ export const BannerRow = ({
 	const selectedBannerId = target.type === "Empty" ? undefined : target.banner.id
 	const currentBanner = targetBannerData.find((banner) => banner.id === selectedBannerId)
 
-	// Two moments. `currentDate` is the clock: what is running, and what can still be
-	// picked. `countedFrom` is when the balances are from, which is the clock too until
-	// the player sets a date (utils/projectionAnchor.ts).
+	// Two moments. `currentDate` is the clock: what is running. `countedFrom` is when
+	// the balances are from, which is the clock too until the player sets a date
+	// (utils/projectionAnchor.ts): what a row costs, and what can still be picked.
 	const currentDate = new Date()
 	const countedFrom = projectionAnchor(userStatsData, currentDate).now
 	const balancesAt = balanceDate(userStatsData, currentDate)
@@ -632,7 +632,7 @@ export const BannerRow = ({
 				)
 			}}
 			options={targetBannerData
-				.filter((banner) => isSelectableBanner(banner, currentDate))
+				.filter((banner) => isSelectableBanner(banner, countedFrom))
 				.map((banner) => ({
 					value: banner,
 					label: banner.name,
