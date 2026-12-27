@@ -301,56 +301,18 @@ export function withCard(plan: TrialsPlannedRunner, slot: number, card: number |
 	return { ...plan, cards: cards.sort((a, b) => a.slot - b.slot) }
 }
 
-/**
- * Her parent at `position` set to an outfit (and maybe the player's veteran
- * of it), or emptied with null. A borrowed parent's typed sparks stay only
- * when the same outfit is picked again with no veteran: they are that uma's,
- * and a linked veteran's come from her file (the server keeps the same rule,
- * team_trials_plans._sparks_to_write).
- */
+/** Her parent at `position` set to an outfit (and maybe the player's veteran of it), or emptied with null (parents.placeParent). */
 export function withParent(
 	plan: TrialsPlannedRunner,
 	position: 1 | 2,
 	parent: Pick<TrialsPlannedParent, "uma" | "trained_uma"> | null
 ): TrialsPlannedRunner {
-	const old = plan.parents.find((each) => each.position === position)
-	const parents = plan.parents.filter((each) => each.position !== position)
-	if (parent) {
-		const keep = parent.trained_uma == null && old && old.trained_uma == null && old.uma === parent.uma && old.sparks?.length ? old.sparks : null
-		parents.push({ position, uma: parent.uma, trained_uma: parent.trained_uma, ...(keep ? { sparks: keep } : {}) })
-	}
-	return { ...plan, parents: parents.sort((a, b) => a.position - b.position) }
+	return { ...plan, parents: placeParent(plan.parents, position, parent) }
 }
 
-/** A borrowed parent's typed sparks (utils/typedSparks.ts) replaced. A linked veteran, or no parent there, is left as she is. */
+/** A borrowed parent's typed sparks replaced (parents.typeParentSparks). */
 export function withParentSparks(plan: TrialsPlannedRunner, position: 1 | 2, sparks: number[]): TrialsPlannedRunner {
-	return {
-		...plan,
-		parents: plan.parents.map((each) => (each.position === position && each.trained_uma == null ? { ...each, sparks } : each)),
-	}
-}
-
-/**
- * The same character, by the server's test (team_trials_plans._check_parents):
- * the same outfit, or two outfits of one character. An uma with no character
- * id is matched by herself alone.
- */
-export function sameCharacter(a: Pick<CatalogueUma, "id" | "character_id">, b: Pick<CatalogueUma, "id" | "character_id">): boolean {
-	return a.id === b.id || (a.character_id != null && a.character_id === b.character_id)
-}
-
-/**
- * Can `uma` be a parent of `runner`, beside `other` (the other parent's
- * outfit, if any)? Never the runner's own character, and never the other
- * parent's (our game-data expert, 2026-12-17), in any outfit: the server refuses both
- * (team_trials_plans._check_parents), so the parent pickers don't offer them.
- */
-export function canBeParent(
-	uma: Pick<CatalogueUma, "id" | "character_id">,
-	runner: Pick<CatalogueUma, "id" | "character_id">,
-	other: Pick<CatalogueUma, "id" | "character_id"> | undefined
-): boolean {
-	return !sameCharacter(uma, runner) && !(other && sameCharacter(uma, other))
+	return { ...plan, parents: typeParentSparks(plan.parents, position, sparks) }
 }
 
 /**
