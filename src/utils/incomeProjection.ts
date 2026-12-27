@@ -158,6 +158,32 @@ export interface IncomeProjection {
 	incomeBreakdownTo: (end: Date) => IncomeBreakdown
 }
 
+/**
+ * The same projection, keeping each answer by its end date. Income to a date is
+ * a pure function of the date and the settings, so an answer holds for as long
+ * as the projection does: a setting or a new `now` makes another projection,
+ * and that one starts empty. Never keep answers longer than that. Rewards are
+ * filtered by the exact instant, so an old one can be wrong an hour later.
+ */
+export function rememberIncome(projection: IncomeProjection): IncomeProjection {
+	const remember = <Answer>(ask: (end: Date) => Answer) => {
+		const answers = new Map<number, Answer>()
+		return (end: Date): Answer => {
+			const key = end.getTime()
+			const known = answers.get(key)
+			if (known !== undefined) return known
+			const answer = ask(end)
+			answers.set(key, answer)
+			return answer
+		}
+	}
+	return {
+		...projection,
+		incomeTo: remember(projection.incomeTo),
+		incomeBreakdownTo: remember(projection.incomeBreakdownTo),
+	}
+}
+
 export function createIncomeProjection({
 	userStatsData,
 	clubRankData,

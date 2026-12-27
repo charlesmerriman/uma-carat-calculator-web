@@ -116,7 +116,14 @@ export interface ForecastMarker {
 	chargedEarly?: { t: number; by: number; point?: number }
 }
 
+/** Part of the forecast: whole UTC days, both included. */
+export interface ForecastView {
+	from: Date
+	to: Date
+}
+
 export interface CaratForecast {
+	/** Where the axis starts and ends: the whole plan's, or the view's. */
 	start: number
 	end: number
 	points: ForecastPoint[]
@@ -151,6 +158,13 @@ interface BuildParams {
 	 * means none, which is everyone with both switches off.
 	 */
 	backgroundSpends?: { at: Date; paidCarats: number }[]
+	/**
+	 * Return only these days (the Zoom layer). The plan is still walked from its
+	 * start, since what was spent before them is off every balance in them, so a
+	 * point is the same number zoomed or not. Only the sampling changes: a point
+	 * a day where the whole plan had one every few days.
+	 */
+	view?: ForecastView | null
 }
 
 /**
@@ -216,6 +230,7 @@ export function buildCaratForecast({
 	currentUmaTickets = 0,
 	currentSupportTickets = 0,
 	backgroundSpends = [],
+	view,
 }: BuildParams): CaratForecast | null {
 	const { today, now, incomeTo } = projection
 	const walkOrder = planned.filter((entry) => !endedBefore(entry.endDate, now))
@@ -290,14 +305,21 @@ export function buildCaratForecast({
 		Math.max(FORECAST_MIN_DAYS, utcDaysBetween(today, lastEnd) + FORECAST_TAIL_DAYS)
 	)
 	const totalDays = utcDaysBetween(today, horizon)
-	const step = Math.max(1, Math.ceil(totalDays / FORECAST_MAX_SAMPLES))
+	// The days drawn, counted from today (0): all of them, or the view's.
+	const finalDay = totalDays - 1
+	const lastDay = view ? Math.min(finalDay, Math.max(0, utcDaysBetween(today, view.to))) : finalDay
+	const firstDay = view ? Math.min(lastDay, Math.max(0, utcDaysBetween(today, view.from))) : 0
+	const step = Math.max(1, Math.ceil((lastDay - firstDay + 1) / FORECAST_MAX_SAMPLES))
 
-	const samples: Date[] = []
 	// A day's point is its last instant, so its number holds everything paid
 	// that day and the rise from the day before is what the day paid. The first
 	// is the end of today, the last the end of the day before the horizon.
-	for (let days = step; days < totalDays; days += step) samples.push(endOfUtcDay(addUtcDays(today, days - 1)))
-	samples.push(endOfUtcDay(addUtcDays(horizon, -1)))
+	const endOfDay = (days: number) => endOfUtcDay(addUtcDays(today, days))
+	const samples: Date[] = []
+	// A view that starts later opens on the end of the day before it, so its first day's rise is on it.
+	if (firstDay > 0) samples.push(endOfDay(firstDay - 1))
+	for (let days = firstDay - 1 + step; days < lastDay; days += step) samples.push(endOfDay(days))
+	samples.push(endOfDay(lastDay))
 
 	const points: ForecastPoint[] = [toPoint(today.getTime(), add(offset, income(today)))]
 	const markers: ForecastMarker[] = []
@@ -397,7 +419,34 @@ export function buildCaratForecast({
 		points.push(toPoint(sample.getTime(), add(offset, income(sample))))
 	}
 
-	return { start: today.getTime(), end: horizon.getTime(), points, markers }
+	const start = firstDay > 0 ? samples[0].getTime() : today.getTime()
+	const end = lastDay < finalDay ? endOfDay(lastDay).getTime() : horizon.getTime()
+	return firstDay > 0 ? pointsFrom(start, end, points, markers) : { start, end, points, markers }
+}
+
+/**
+ * A walked plan without what came before `start`. `points` and `markers` name
+ * each other by position, so both are counted again. A banner whose early drop
+ * was before `start` keeps its dot and loses its dashed line: there is no drop
+ * to join it to.
+ */
+function pointsFrom(start: number, end: number, points: ForecastPoint[], markers: ForecastMarker[]): CaratForecast {
+	const cut = points.findIndex((point) => point.t >= start)
+	const keptMarkers = markers.map((marker, position) => ({ marker, position })).filter(({ marker }) => marker.t >= start)
+	const newPosition = new Map(keptMarkers.map(({ position }, index) => [position, index]))
+	return {
+		start,
+		end,
+		points: points.slice(cut).map((point) => {
+			if (point.marker === undefined) return point
+			return { ...point, marker: newPosition.get(point.marker) }
+		}),
+		markers: keptMarkers.map(({ marker }) => {
+			if (marker.chargedEarly?.point === undefined) return marker
+			const { point, ...charge } = marker.chargedEarly
+			return { ...marker, chargedEarly: point >= cut ? { ...charge, point: point - cut } : charge }
+		}),
+	}
 }
 
 /** A carat count for display: whole, with thousands separators ("12,345"). */

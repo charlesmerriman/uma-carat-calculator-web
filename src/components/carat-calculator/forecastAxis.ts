@@ -5,6 +5,8 @@
  */
 
 import type { MouseEvent } from "react"
+import { formatMonth, formatUtcDay } from "../../utils/dateFormat"
+import { addUtcDays, endOfUtcDay, utcDaysBetween } from "../../utils/utcDates"
 
 /** The x axis's own text. */
 export const AXIS_TICK = { fill: "var(--color-gray-400)", fontSize: 11 }
@@ -46,8 +48,30 @@ export function niceTicks(min: number, max: number, count: number): number[] {
 	return ticks
 }
 
+/**
+ * Where a zoomed chart's scale starts. Zero, unless more than half of the
+ * height would be the empty band under the line: 28 days at 500,000 carats are
+ * a flat line against zero. The whole plan always starts at zero.
+ */
+export const zoomedFloor = (low: number, high: number): number => (low > high / 2 ? low : 0)
+
+/** Shorter than this, a zoomed chart is dated by the day: it can hold a single first of the month. */
+const DATED_BY_DAY_UNDER = 92
+
+/** The x axis's ticks and how they read: a month each, or a week each when zoomed in close. */
+export function dateAxis(start: number, end: number, zoomed: boolean): { ticks: number[]; tickFormatter: (t: number) => string } {
+	if (!zoomed || utcDaysBetween(new Date(start), new Date(end)) > DATED_BY_DAY_UNDER) {
+		return { ticks: monthStarts(start, end), tickFormatter: (t) => formatMonth(new Date(t)) }
+	}
+	// On the days' own points, their last instants, so a tick is under the day it
+	// names. The first is the first day shown: the axis starts as the day before ends.
+	const ticks: number[] = []
+	for (let day = endOfUtcDay(new Date(start + 1)); day.getTime() <= end; day = addUtcDays(day, 7)) ticks.push(day.getTime())
+	return { ticks, tickFormatter: (t) => formatUtcDay(new Date(t)) }
+}
+
 /** First-of-month UTC instants inside [start, end]. */
-export function monthStarts(start: number, end: number): number[] {
+function monthStarts(start: number, end: number): number[] {
 	const out: number[] = []
 	const d = new Date(start)
 	let cursor = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)

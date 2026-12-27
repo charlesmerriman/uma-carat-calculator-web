@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowDownToLine, ArrowUpToLine, ChevronDown } from "luci
 import { useCalculatorData } from "../../services/CalculatorContext"
 import type { BannerResources } from "../../hooks/bannerResources"
 import type { BackgroundSpend } from "../../hooks/useBannerResources"
-import { createIncomeProjection, projectionWalkOrder } from "../../utils/incomeProjection"
+import { createIncomeProjection, projectionWalkOrder, rememberIncome } from "../../utils/incomeProjection"
 import {
 	buildCaratForecast,
 	buildPullBars,
@@ -19,8 +19,9 @@ import { plannedBannerTarget, plannedBannerTimeline, plannedCountDate } from "..
 import { upcomingSkippedRaces } from "../../utils/raceParticipation"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
 import { dayRewards } from "../../utils/dayRewards"
-import { addUtcDays, endOfUtcDay } from "../../utils/utcDates"
+import { addUtcDays, endOfUtcDay, utcDaysBetween } from "../../utils/utcDates"
 import ForecastDay from "./ForecastDay"
+import ForecastRange, { SHORTEST_DAYS } from "./ForecastRange"
 import { loadForecastPlot } from "./loadForecastPlot"
 import type { ForecastUnit } from "./ForecastPlot"
 import type { ForecastPosition } from "../../hooks/useForecastPosition"
@@ -76,11 +77,16 @@ const FORECAST_LAYERS = [
 	{ key: "tickets", label: "Tickets", views: ["carats"], swatch: false },
 	// A click picks a day, and what it pays is listed under the chart (ForecastDay).
 	{ key: "days", label: "Day by day", views: ["carats", "pulls"], swatch: false },
+	// A slider that picks which part of a long plan is drawn (ForecastRange).
+	{ key: "zoom", label: "Zoom", views: ["carats", "pulls"], swatch: false },
 ] as const satisfies readonly { key: string; label: string; views: readonly ForecastUnit[]; swatch: boolean }[]
 
 type LayerKey = (typeof FORECAST_LAYERS)[number]["key"]
 type LayerState = Record<LayerKey, boolean>
-const NO_LAYERS: LayerState = { paid: false, counts: false, tickets: false, days: false }
+const NO_LAYERS: LayerState = { paid: false, counts: false, tickets: false, days: false, zoom: false }
+
+/** Zoom is offered only on a plan longer than this, about six months: a shorter one has a point a day already. */
+const ZOOM_OVER_DAYS = 183
 
 /** A stored layer set, read defensively: only known keys, only booleans. */
 function readLayers(raw: string | null): LayerState {
@@ -110,6 +116,18 @@ const UNITS: { value: ForecastUnit; label: string }[] = [
  * headline, the move button) stays in the main bundle and renders at once.
  */
 const ForecastPlot = lazy(loadForecastPlot)
+
+/**
+ * The part of the plan zoomed to, in days from its start (`to` is the first day
+ * after it), held inside the plan: an edit can shorten it. Null for all of it.
+ */
+function daysOfZoom(zoom: { from: number; to: number } | null, planStart: number, planDays: number): { from: number; to: number } | null {
+	if (!zoom) return null
+	const at = (t: number) => utcDaysBetween(new Date(planStart), new Date(t))
+	const to = Math.min(planDays, Math.max(SHORTEST_DAYS, at(zoom.to)))
+	const from = Math.max(0, Math.min(at(zoom.from), to - SHORTEST_DAYS))
+	return to - from >= planDays ? null : { from, to }
+}
 
 interface CaratForecastChartProps {
 	resources: BannerResources[]
@@ -215,7 +233,9 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 
 	const projection = useMemo(() => {
 		if (!userStatsData) return null
-		return createIncomeProjection({
+		// Remembered: the whole plan, the part zoomed to and the day view ask for
+		// the same dates, and dragging the slider asks for them again each step.
+		return rememberIncome(createIncomeProjection({
 			userStatsData,
 			clubRankData,
 			teamTrialsRankData,
@@ -227,7 +247,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			careerPeriods,
 			constants: calculationConstants,
 			now: chartNow,
-		})
+		}))
 	}, [
 		userStatsData,
 		clubRankData,
@@ -242,9 +262,16 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		chartNow,
 	])
 
-	const forecast = useMemo(() => {
+	// THE LAYERS AND THE ZOOM. The slider moves at once and the chart follows it
+	// (useDeferredValue), like the planner's edits above. Not remembered between
+	// visits: the chart opens on the whole plan.
+	const [layers, setLayers] = useState<LayerState>(NO_LAYERS)
+	const [zoom, setZoom] = useState<{ from: number; to: number } | null>(null)
+	const drawnZoom = useDeferredValue(layers.zoom ? zoom : null)
+
+	const buildInputs = useMemo(() => {
 		if (!userStatsData || !projection) return null
-		return buildCaratForecast({
+		return {
 			projection,
 			walkOrder: projectionWalkOrder(userPlannedBannerData, projection.now),
 			resources: chartResources,
@@ -253,8 +280,20 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			currentPaidCarats: userStatsData.current_paid_carat || 0,
 			currentUmaTickets: userStatsData.uma_ticket || 0,
 			currentSupportTickets: userStatsData.support_ticket || 0,
-		})
+		}
 	}, [userStatsData, projection, userPlannedBannerData, chartResources, chartBackgroundSpends])
+
+	// The whole plan always: the heading speaks for all of it, whatever is drawn.
+	const wholePlan = useMemo(() => (buildInputs ? buildCaratForecast(buildInputs) : null), [buildInputs])
+	const planStart = wholePlan?.start ?? 0
+	const planDays = wholePlan ? utcDaysBetween(new Date(wholePlan.start), new Date(wholePlan.end)) : 0
+	const canZoom = planDays > ZOOM_OVER_DAYS
+	const forecast = useMemo(() => {
+		const range = canZoom ? daysOfZoom(drawnZoom, planStart, planDays) : null
+		if (!buildInputs || !range) return wholePlan
+		const day = (days: number) => addUtcDays(new Date(planStart), days)
+		return buildCaratForecast({ ...buildInputs, view: { from: day(range.from), to: day(range.to - 1) } })
+	}, [buildInputs, wholePlan, canZoom, drawnZoom, planStart, planDays])
 
 	// Stable while the rows are, like endDateLookup below, so the memoised
 	// plot is not redrawn for a render that changed nothing it shows.
@@ -343,7 +382,6 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			// Storage blocked: the carats view.
 		}
 	}, [])
-	const [layers, setLayers] = useState<LayerState>(NO_LAYERS)
 	useEffect(() => {
 		try {
 			// eslint-disable-next-line react-hooks/set-state-in-effect -- storage only exists after mount, as in TeamDrawerProvider
@@ -353,6 +391,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		}
 	}, [])
 	const toggleLayer = (key: LayerKey) => {
+		if (key === "zoom") setZoom(null)
 		setLayers((was) => {
 			const next = { ...was, [key]: !was[key] }
 			try {
@@ -398,8 +437,11 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 	// From the balances' own day, never the clock: with a date set in "Balances
 	// as of", the first day ahead of them may be weeks ago. A day picked before an
 	// edit moved the ends is held inside them.
-	const firstDay = projection ? endOfUtcDay(addUtcDays(projection.today, 1)).getTime() : 0
-	const lastDay = forecast ? endOfUtcDay(addUtcDays(new Date(forecast.end), -1)).getTime() : 0
+	// Zoomed in, only the days on the chart: the line that marks the day is on it.
+	// A zoomed chart starts on the end of the day before its first, so that is one day in.
+	const tomorrow = projection ? endOfUtcDay(addUtcDays(projection.today, 1)).getTime() : 0
+	const firstDay = forecast && forecast !== wholePlan ? Math.max(tomorrow, endOfUtcDay(new Date(forecast.start + 1)).getTime()) : tomorrow
+	const lastDay = forecast ? forecast.points[forecast.points.length - 1].t : 0
 	const shownDay = Math.min(Math.max(picked ?? firstDay, firstDay), lastDay)
 	// The chart's own projection, so the day and the line can't disagree.
 	const day = useMemo(
@@ -415,20 +457,22 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		sectionRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
 	}, [scrollIntoViewOnMount])
 
-	if (!forecast) return null
+	if (!forecast || !wholePlan) return null
 
 	// The headline: the plan's tightest moment, after the banner that causes it.
-	const charged = forecast.markers.filter((m) => !m.excluded)
+	const charged = wholePlan.markers.filter((m) => !m.excluded)
 	const lowest = charged.reduce<ForecastMarker | null>(
 		(low, m) => (!low || m.after < low.after ? m : low),
 		null
 	)
 	// The paid band is drawn when it is switched on AND the plan ever holds
 	// paid carats; switched on over a plan with none, there is nothing to draw.
-	const showPaid = layers.paid && forecast.points.some((p) => p.paid > 0)
+	const showPaid = layers.paid && wholePlan.points.some((p) => p.paid > 0)
 	const moveLabel = position === "top" ? "Move below banners" : "Move above banners"
 	// The optional layers this view has, as checkboxes at the end of its legend.
-	const layerTicks = FORECAST_LAYERS.filter((layer) => (layer.views as readonly ForecastUnit[]).includes(unit)).map((layer) => (
+	const layerTicks = FORECAST_LAYERS.filter(
+		(layer) => (layer.views as readonly ForecastUnit[]).includes(unit) && (layer.key !== "zoom" || canZoom)
+	).map((layer) => (
 		<label key={layer.key} className="inline-flex cursor-pointer items-center gap-1.5 hover:text-gray-200">
 			<input
 				type="checkbox"
@@ -441,6 +485,12 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			{layer.label}
 		</label>
 	))
+	const range = daysOfZoom(zoom, planStart, planDays) ?? { from: 0, to: planDays }
+	// Kept as dates, not as days from today, so the part stays put when the day changes.
+	const changeRange = (from: number, to: number) => {
+		const at = (days: number) => addUtcDays(new Date(planStart), days).getTime()
+		setZoom(to - from >= planDays ? null : { from: at(from), to: at(to) })
+	}
 	// Stable across renders, so memos keyed on it keep their cache.
 	const endDateOf = endDateLookup
 
@@ -575,8 +625,12 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 							onSelectMarker={selectMarker}
 							onPickDay={xrayOn ? traceDay : layers.days ? pickDay : undefined}
 							pickedDay={day ? shownDay : null}
+							zoomed={forecast !== wholePlan}
 						/>
 					</Suspense>
+					{canZoom && layers.zoom && (
+						<ForecastRange start={new Date(planStart)} days={planDays} from={range.from} to={range.to} onChange={changeRange} />
+					)}
 					{day && (
 						<ForecastDay
 							day={day}
