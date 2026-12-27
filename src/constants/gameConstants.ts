@@ -322,4 +322,18 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	loh_round_two_hours: null,
 	loh_finals_registration_closes_hours: null,
 	loh_finals_hours: null,
+
+	cm_carats_graded_round1: [10, 15, 20, 30, 40, 50],
+	cm_carats_graded_round2_a: [20, 30, 40, 50, 75, 150],
+	cm_carats_graded_round2_b: [15, 20, 30, 40, 50, 100],
+	cm_carats_open_round1: [5, 10, 15, 20, 25, 30],
+	cm_carats_open_round2_a: [15, 20, 30, 40, 50, 100],
+	cm_carats_open_round2_b: [10, 15, 20, 30, 40, 50],
+	cm_free_tickets_a_day: 3,
+	cm_extra_ticket_carats: 30,
+	cm_finals_open_b_carats: [700, 600, 500],
+	cm_finals_open_b_later_carats: [1200, 1050, 900],
+	cm_finals_open_b_later_from: 30,
+	cm_finals_open_b_uma_tickets: [2, 2, 1],
+	cm_finals_open_b_support_tickets: [1, 0, 0],
 }

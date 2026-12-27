@@ -32,7 +32,7 @@
  * is written whole.
  */
 
-import { cmDayAt, CM_NOT_STARTED, CM_RUN_TICKETS, findRun, RUN_RACES } from "./pvpRuns"
+import { cmDayAt, CM_NOT_STARTED, CM_RUN_TICKETS, contentOf, emptyContent, findRun, RUN_RACES } from "./pvpRuns"
 import { parseApiDate } from "./dateFormat"
 import { veteransByNumber } from "./trainedUmaKeys"
 import type { ReplayRace } from "./gameImport/umadumpReplays"
@@ -172,7 +172,7 @@ export function planReplays(races: ReplayRace[], runs: PvpRun[], ctx: ReplayCont
 		used.set(group.day, taken)
 		const run = slot ? findRun(runs, slot) : undefined
 		const outcome: ReplayOutcome = slot
-			? mergeReplays(run ? toContent(run) : null, group.races, ctx, slot.stage === "final").outcome
+			? mergeReplays(run ? contentOf(run) : null, group.races, ctx, slot.stage === "final").outcome
 			: { status: "mismatch", reason: group.day === "final" ? "A second Finals race." : `More than ${CM_RUN_TICKETS} tickets of races on this day.` }
 		planned.push({ day: group.day, slot, races: group.races, outcome })
 	}
@@ -204,7 +204,7 @@ function pickTicket(day: number, races: ReplayRace[], runs: PvpRun[], ctx: Repla
 }
 
 function toContentOrNull(run: PvpRun | undefined): PvpRunContent | null {
-	return run ? toContent(run) : null
+	return run ? contentOf(run) : null
 }
 
 /**
@@ -228,11 +228,6 @@ export function watchStep(plan: ReplayPlan, fresh: ReadonlySet<ReplayRace>): { s
 
 function isSkippedWhole(run: PvpRun | undefined): boolean {
 	return Boolean(run?.skipped) && (run?.races.length ?? 0) === 0
-}
-
-function toContent(run: PvpRun): PvpRunContent {
-	const { runners, races, finals_group, finals_league, placement, note, skipped, team } = run
-	return { runners, races, finals_group, finals_league: finals_league ?? "", placement, note, skipped, team: team ?? null }
 }
 
 /** Nothing raced, skipped or placed: a ticket the import may write whole (pvpRuns.isUnraced's rule, on content). */
@@ -314,8 +309,8 @@ function writeWhole(current: PvpRunContent | null, races: ReplayRace[], umas: nu
 	runners.sort((a, b) => a.position - b.position)
 	const spotOf = new Map(runners.map((runner) => [runner.uma, runner.position]))
 	const raceRows = races.map((race, index) => fillRace({ race: index + 1, winner: winnerSpot(race, spotOf, ctx) }, race, spotOf, ctx).entry)
-	const base = current ?? { runners: [], races: [], finals_group: "", finals_league: "", placement: null, note: "", skipped: false, team: null }
-	const content: PvpRunContent = { ...base, runners, races: raceRows, skipped: false, team: team?.id ?? null }
+	// A Finals raced is one the player qualified for: the API refuses both at once.
+	const content: PvpRunContent = { ...(current ?? emptyContent()), runners, races: raceRows, skipped: false, missed_finals: false, team: team?.id ?? null }
 	return { content: withFinalsPlacement(content, final), outcome: { status: "new" as const } }
 }
 

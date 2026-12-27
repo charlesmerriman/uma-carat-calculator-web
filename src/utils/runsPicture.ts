@@ -105,7 +105,7 @@ export interface PictureRound {
 export type TitleMetal = "platinum" | "gold" | "silver" | "bronze"
 
 export interface PictureFinals {
-	/** "1st". A race logged without a placement says "Won" or "Lost". */
+	/** "1st", or "Did not qualify". A race logged without a placement says "Won" or "Lost". */
 	result: string
 	/** "" when it was never set: the picture leaves it out. */
 	group: PvpFinalsGroup
@@ -283,9 +283,11 @@ function ticketFigures(run: PvpRun | undefined, ticket: number, shape: RunShape)
 	}
 }
 
-/** The Finals once it has a race or a placement, else null: a lineup alone is no result. */
+/** The Finals once it has a race or a placement, or was missed, else null: a lineup alone is no result. */
 function finalsFigures(runs: PvpRun[]): PictureFinals | null {
 	const final = findRun(runs, { stage: "final" })
+	// Nobody ran it, so a lineup put on for it isn't drawn.
+	if (final?.missed_finals) return { result: "Did not qualify", group: "", metal: null, runners: [], winner: null }
 	const race = final?.races.find((entry) => entry.race === 1)
 	if (!final || (!race && final.placement === null)) return null
 	return {
@@ -331,7 +333,7 @@ export function racedVeterans(runs: PvpRun[], veterans: TrainedUma[]): TrainedUm
 export function runsKey(runs: PvpRun[]): string {
 	return JSON.stringify(
 		runs.map((run) => [
-			run.stage, run.day, run.ticket, run.skipped, run.placement, run.finals_group, run.finals_league ?? "",
+			run.stage, run.day, run.ticket, run.skipped, run.placement, run.finals_group, run.finals_league ?? "", run.missed_finals ?? false,
 			run.runners.map((runner) => [runner.position, runner.uma, runner.style, runner.trained_uma ?? null]),
 			run.races.map((race) => [race.race, race.winner, (race.places ?? []).map((place) => [place.position, place.place])]),
 		])

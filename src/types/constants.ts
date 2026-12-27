@@ -123,4 +123,23 @@ export interface CalculationConstants {
 	loh_round_two_hours: number | null
 	loh_finals_registration_closes_hours: number | null
 	loh_finals_hours: number | null
+
+	// What a logged Champions Meeting ticket paid (utils/runCarats.ts, the only
+	// reader): carats for 0 to 5 wins, by league, round and Round 2 group.
+	cm_carats_graded_round1: number[]
+	cm_carats_graded_round2_a: number[]
+	cm_carats_graded_round2_b: number[]
+	cm_carats_open_round1: number[]
+	cm_carats_open_round2_a: number[]
+	cm_carats_open_round2_b: number[]
+	/** Tickets a day that cost nothing to use, and what each one past them costs. */
+	cm_free_tickets_a_day: number
+	cm_extra_ticket_carats: number
+	/** The Open League's Group B Finals, 1st to 3rd: the one result with no rank row. */
+	cm_finals_open_b_carats: number[]
+	cm_finals_open_b_later_carats: number[]
+	/** The first Champions Meeting that pays the later amounts. */
+	cm_finals_open_b_later_from: number
+	cm_finals_open_b_uma_tickets: number[]
+	cm_finals_open_b_support_tickets: number[]
 }

@@ -233,7 +233,7 @@ function SideBlock({ label, value, detail, fill }: { label: string; value: strin
  * (titleMetal), and the group is the game's own lettering.
  */
 function FinalsBlock({ finals, faces, fill, alone }: { finals: PictureFinals; faces: Faces; fill: string; alone: boolean }) {
-	// "Won" and "Lost" (no placement logged) are wider than "1st" and would push the faces out on Winning Live.
+	// "Won", "Lost" (no placement logged) and "Did not qualify" are wider than "1st" and would push the faces out on Winning Live.
 	const word = !/^\d/.test(finals.result)
 	const size = alone ? "text-[84px]" : word ? "text-[42px]" : "text-[60px]"
 	const lettering = finals.group === "A" ? groupA : finals.group === "B" ? groupB : null
