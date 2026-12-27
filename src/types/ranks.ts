@@ -67,6 +67,13 @@ export interface ChampionsMeetingRank {
 	day_amounts?: number[]
 	/** Ascending. Absent from an API older than the field. */
 	rewards?: RaceRankReward[]
+	/**
+	 * Which Finals result this finish is: blank and null on "None". Absent from
+	 * an older API. How utils/runCarats.ts finds what a logged result paid.
+	 */
+	finals_league?: "" | "graded" | "open"
+	finals_group?: "" | "A" | "B"
+	finals_place?: number | null
 }
 
 export interface LeagueOfHeroesRank {

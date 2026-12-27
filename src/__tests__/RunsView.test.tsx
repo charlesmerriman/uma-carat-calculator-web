@@ -70,7 +70,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError, su
 vi.mock("idb-keyval", () => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => undefined), del: vi.fn(async () => undefined), update: vi.fn(async () => undefined) }))
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorDataSafe: () => null,
-	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS }),
+	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS, championsMeetingRankData: [] }),
 }))
 vi.mock("../services/AuthContext", async () => ({
 	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),

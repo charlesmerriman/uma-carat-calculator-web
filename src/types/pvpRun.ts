@@ -70,6 +70,14 @@ export interface PvpRunContent {
 	 * doesn't send it: read it with `?? ""`.
 	 */
 	finals_league?: PvpFinalsLeague
+	/**
+	 * The Champions Meeting's Round 2 group, and "did not qualify" for its
+	 * Finals. Like the league they are about the whole event, live on the
+	 * final's row and outlast clearing it (pvpRuns.clearedContent). Optional
+	 * for the same reason.
+	 */
+	round_two_group?: PvpFinalsGroup
+	missed_finals?: boolean
 	/** The final only: 1..3, or null when not entered. */
 	placement: number | null
 	note: string

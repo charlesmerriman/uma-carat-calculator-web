@@ -309,13 +309,47 @@ export function previousRun(runs: PvpRun[], day: number, ticket: number): PvpRun
 
 /** An empty ticket's content: a lineup and nothing else. */
 export function emptyContent(runners: PvpRunRunner[] = []): PvpRunContent {
-	return { runners, races: [], finals_group: "", finals_league: "", placement: null, note: "", skipped: false, team: null }
+	return {
+		runners, races: [], finals_group: "", finals_league: "", round_two_group: "", missed_finals: false,
+		placement: null, note: "", skipped: false, team: null,
+	}
 }
 
 /** A run's content, the part a PUT sends. */
 export function contentOf(run: PvpRun): PvpRunContent {
-	const { runners, races, finals_group, finals_league, placement, note, skipped, team } = run
-	return { runners, races, finals_group, finals_league: finals_league ?? "", placement, note, skipped, team: team ?? null }
+	const { runners, races, finals_group, placement, note, skipped, team } = run
+	return { runners, races, finals_group, ...eventAnswers(run), placement, note, skipped, team: team ?? null }
+}
+
+/**
+ * What the player said about the whole Champions Meeting, which its final's
+ * row holds: the league, the Round 2 group and "did not qualify". Blank from
+ * an API older than a field, and always blank on a ticket or a LoH.
+ */
+function eventAnswers(content: PvpRunContent) {
+	return {
+		finals_league: content.finals_league ?? "",
+		round_two_group: content.round_two_group ?? "",
+		missed_finals: content.missed_finals ?? false,
+	}
+}
+
+/**
+ * What a slot holds once cleared: nothing, except that a final keeps the
+ * player's answers (backend pvp_runs._clear_slot). The screen has to agree, or
+ * the league would look unsaid and the next save would blank it for real.
+ */
+export function clearedContent(current: PvpRunContent): PvpRunContent | null {
+	const answers = eventAnswers(current)
+	return Object.values(answers).some(Boolean) ? { ...emptyContent(), ...answers } : null
+}
+
+/**
+ * A slot put back to what it held before a bulk change (null: nothing), with
+ * the answers as they are now: one given since isn't part of what is undone.
+ */
+export function restoredContent(before: PvpRunContent | null, current: PvpRunContent): PvpRunContent | null {
+	return before && { ...before, ...eventAnswers(current) }
 }
 
 /**
@@ -669,11 +703,13 @@ export function isPastDay(day: number, today: number | null): boolean {
 
 /**
  * A ticket the bulk tools may change: nothing raced, skipped, placed or
- * grouped on it and no league, so at most a lineup (and a note). Once a race is logged a
- * ticket is what happened and keeps its lineup (notes/runs-follow-team-plan.md).
+ * grouped on it, and no "did not qualify", so at most a lineup (and a note).
+ * Once a race is logged a ticket is what happened and keeps its lineup
+ * (notes/runs-follow-team-plan.md). The league and the Round 2 group don't
+ * count: they are said on Day 1, days before the Finals whose row holds them.
  */
 export function isUnraced(run: PvpRun | undefined): boolean {
-	return !run || (run.races.length === 0 && !run.skipped && run.placement === null && run.finals_group === "" && !run.finals_league)
+	return !run || (run.races.length === 0 && !run.skipped && run.placement === null && run.finals_group === "" && !run.missed_finals)
 }
 
 /**
@@ -701,6 +737,13 @@ export function unracedSlots(runs: PvpRun[], today: number | null, shape: RunSha
 /** An unraced ticket with its lineup taken off: gone (no row) unless it holds a note. */
 export function clearLineup(current: PvpRunContent): PvpRunContent | null {
 	return current.note ? { ...current, runners: [], races: [], team: null } : null
+}
+
+/** The line under the Finals' placement: "Group A", "Did not qualify", or `none` with nothing logged. */
+export function finalsDetail(final: PvpRun | undefined, none: string): string {
+	if (final?.missed_finals) return "Did not qualify"
+	if (final?.finals_group) return `Group ${final.finals_group}`
+	return final?.placement ? "Group not set" : none
 }
 
 // ── Win rates ────────────────────────────────────────────────────────────
@@ -811,7 +854,7 @@ export interface EventHistory {
  * The runs grouped by event, newest event first. `events` is every event in
  * date order (raceEventsInOrder); a run whose event isn't in it (removed in
  * the admin) is left out. An event shows once anything was logged, even a
- * skipped ticket.
+ * skipped ticket; a league or a Round 2 group alone is nothing logged.
  */
 export function eventHistory(runs: PvpRun[], events: RaceEvent[]): EventHistory[] {
 	const byEvent = new Map<string, PvpRun[]>()
@@ -823,7 +866,7 @@ export function eventHistory(runs: PvpRun[], events: RaceEvent[]): EventHistory[
 	for (const event of [...events].reverse()) {
 		const ref = refForRaceEvent(event)
 		const own = byEvent.get(`${ref.kind}-${ref.id}`)
-		if (!own) continue
+		if (!own?.some((run) => run.runners.length > 0 || run.note || !isUnraced(run))) continue
 		const { total, umas } = summarizeRuns(runsOf(own, {}))
 		history.push({ event, runs: own, total, umas: umas.filter((tally) => tally.raced > 0), final: findRun(own, { stage: "final" }) })
 	}
