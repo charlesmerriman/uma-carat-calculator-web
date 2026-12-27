@@ -580,9 +580,11 @@ export const BannerRow = ({
 		) : undefined
 
 	// Uma rows only: a support card is chased to MLB, where the same figure is
-	// the exchange's 400. Not on a two-card row, whose odds are about the pair.
+	// the exchange's 400. Not on a two-card row, whose odds are about the pair,
+	// nor for a ★2 or ★1, which every ten-pull's last pull favours: the flat rate
+	// would name too late a pull.
 	const halfBy =
-		target.type === "Uma" && chosenCards?.primary && !chosenCards.second
+		target.type === "Uma" && chosenCards?.primary?.rarity === 3 && !chosenCards.second
 			? halfByPull({
 					rate: chosenCards.primary.rate,
 					alreadyMade,

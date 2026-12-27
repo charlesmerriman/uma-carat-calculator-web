@@ -674,8 +674,9 @@ An uma row's odds panel says by which pull at least half the players have a firs
 (`halfByPull` in `utils/rowOptions.ts`): 93 at 0.75%, where the strip's None box first reads
 50% or less, and never past the exchange at 200. It counts from the banner's first pull,
 so it is left off once pulls have been made there or a copy is owned or reserved. It is left
-off a two-card row too, whose odds are about the pair, and off support rows, where the card
-is chased to MLB.
+off a two-card row too, whose odds are about the pair, for a ★2 or ★1 card (a ten-pull's last
+pull is ★2 or better, which the flat rate leaves out), and off support rows, where the card is
+chased to MLB.
 
 ### The pull simulator
 

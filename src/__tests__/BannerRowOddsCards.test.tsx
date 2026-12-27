@@ -280,6 +280,7 @@ describe('Half by pull N', () => {
     ['a copy owned', () => void renderRow(kitasan, {}, { 'Uma:1': 1 })],
     ['pulls already made', () => void renderRow(kitasan, { pulls_already_made: 40 })],
     ['a second card on', () => void renderRow(pair, { second_card: 2 })],
+    ['a ★2 as the card', () => void renderRow(banner([{ ...uma(1, 'Kitasan Black'), rarity: 2 }]))],
   ])('is left off with %s', (_, render) => {
     render()
     openOdds(/Kitasan Black/)
