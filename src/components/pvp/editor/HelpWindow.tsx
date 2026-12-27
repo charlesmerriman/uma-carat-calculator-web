@@ -66,7 +66,8 @@ export function HelpWindow({ className, label, iconOnly = false, side = "right",
 						role="dialog"
 						aria-modal="false"
 						aria-labelledby={titleId}
-						className={`fixed inset-x-2 bottom-2 z-40 flex max-h-[min(44rem,calc(100dvh-5rem))] flex-col rounded-xl border border-edge bg-gray-900 shadow-2xl sm:inset-x-auto sm:bottom-4 sm:w-[34rem] ${side === "left" ? "sm:left-4" : "sm:right-4"}`}
+						// Above the ad bar, which lies over everything at the foot of the screen (as BackToTop is).
+						className={`fixed inset-x-2 bottom-28 z-40 flex max-h-[min(44rem,calc(100dvh-14rem))] [.ad-free-member_&]:bottom-2 sm:[.ad-free-member_&]:bottom-4 flex-col rounded-xl border border-edge bg-gray-900 shadow-2xl sm:inset-x-auto sm:w-[34rem] ${side === "left" ? "sm:left-4" : "sm:right-4"}`}
 					>
 						<div className="flex items-center gap-2 border-b border-gray-700 px-4 py-2.5">
 							<h2 id={titleId} className="text-base font-semibold text-gray-100">

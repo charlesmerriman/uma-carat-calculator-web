@@ -202,7 +202,8 @@ export const BannerNoteEditor = ({
 						placeholder="A reminder for yourself. Only you can see it."
 						className={`w-full ${fill ? "min-h-[4.5rem] flex-1 resize-none" : "resize-y"} ${standalone ? "field-sizing-content min-h-[3.75rem]" : ""} rounded-md border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 placeholder:text-gray-500 focus:border-gray-400 focus:outline-none`}
 					/>
-					<MentionList id={listId} box={box} />
+					{/* The desktop drawer lets the list float over the rows below; the cards clip. */}
+					<MentionList id={listId} box={box} inFlow={!fill} />
 				</div>
 			)}
 			{draft.length >= COUNTER_THRESHOLD && (

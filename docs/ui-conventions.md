@@ -3961,6 +3961,8 @@ Preview, on the Selectors card and its picture, on an opened Library post and on
 - **The catalogue waits for a mention.** The Calculator doesn't load it (`PAGES_WITHOUT_CARDS`),
   so `NoteMentions` asks for it only when a note on show names somebody, and the box only once a
   name is being typed.
+- **The list of names takes its own space (`inFlow`) in a card that clips**, the phone's banner card
+  and a campaign's card. Floating there, it is cut off, and showing it slides the card's insides up.
 - **A name nobody knows is plain text**: a skill's bare name (a pull plan is about skills Global
   doesn't have yet), an uma's as typed, brackets and all.
 - **Where a note is drawn plain** (the row button's tooltip, the picture's line count) it goes
