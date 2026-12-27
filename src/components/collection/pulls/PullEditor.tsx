@@ -1,5 +1,5 @@
 /**
- * One row's form, open in place under it: how many pulls, how they were paid
+ * One banner's form, in the panel under its line of tiles: how many pulls, how they were paid
  * for, and the cards got. Nothing is saved until Save, and then the whole
  * record at once.
  *
@@ -140,14 +140,14 @@ function CardPicker({ row, cards, cardsById, planned, offered, onChange }: {
 	return (
 		<div className="flex flex-col gap-2.5">
 			{cards.length > 0 && (
-				<ul className="flex max-w-3xl flex-col divide-y divide-edge rounded-lg border border-edge">
+				<ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,25rem),1fr))] gap-2">
 					{cards.map(({ card, pulled, exchanged }) => {
 						const known = cardsById.get(card)
 						const name = known?.name ?? `Card ${card}`
 						return (
-							<li key={card} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
+							<li key={card} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-edge px-3 py-2.5">
 								<PullCardArt card={known} size="large" />
-								<span className="min-w-0 flex-[1_1_7rem]">
+								<span className="min-w-0 flex-[1_1_5.5rem]">
 									<span className="block text-sm font-semibold leading-tight text-gray-100">{name}</span>
 									{known?.kind === "card" && known.card.title && <span className="block truncate text-xs text-gray-300">{known.card.title}</span>}
 								</span>
@@ -248,20 +248,24 @@ export function PullEditor({ row, draft, charged, cardsById, planned, offered, r
 		)
 	}
 	return (
-		<div className="flex flex-col gap-4 border-t border-edge p-3 sm:p-4">
-			{counts && (
-				<div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-					{counts}
-					{/* A ticket scout has the one number, right beside this. */}
-					{pulls > 0 && row.kind !== "ticket" && (
-						<span className="flex items-center sm:min-h-11 text-sm font-semibold tabular-nums text-gray-200">
-							{pulls.toLocaleString("en-US")} {pulls === 1 ? "pull" : "pulls"}
-							{carats > 0 && ` · ${carats.toLocaleString("en-US")} carats`}
-						</span>
-					)}
-				</div>
-			)}
-			<CardPicker row={row} cards={draft.cards} cardsById={cardsById} planned={planned} offered={offered} onChange={(cards) => onChange({ ...draft, cards })} />
+		<div className="flex flex-col gap-4 p-3 sm:p-4">
+			{/* From sm several tiles share a line, so the form says whose it is. On a phone it hangs right under its own. */}
+			<h3 className="font-display hidden text-lg font-bold leading-tight text-gray-100 sm:block">{row.name}</h3>
+			<div className={counts ? "grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-8" : ""}>
+				{counts && (
+					<div className="flex flex-col gap-2">
+						{counts}
+						{/* A ticket scout has the one number, right above this. */}
+						{pulls > 0 && row.kind !== "ticket" && (
+							<span className="text-sm font-semibold tabular-nums text-gray-200">
+								{pulls.toLocaleString("en-US")} {pulls === 1 ? "pull" : "pulls"}
+								{carats > 0 && ` · ${carats.toLocaleString("en-US")} carats`}
+							</span>
+						)}
+					</div>
+				)}
+				<CardPicker row={row} cards={draft.cards} cardsById={cardsById} planned={planned} offered={offered} onChange={(cards) => onChange({ ...draft, cards })} />
+			</div>
 			<div className="flex flex-wrap items-center gap-2">
 				<button type="button" className={PRIMARY_BUTTON} disabled={busy || !changed} onClick={onSave}>
 					{busy && <Loader2 className="h-4 w-4 animate-spin" />}

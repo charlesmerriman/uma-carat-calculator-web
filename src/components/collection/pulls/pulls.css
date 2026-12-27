@@ -1,0 +1,157 @@
+/* ==========================================================================
+   THE COLLECTION'S PULLS TAB: a banner's box in its two shapes.
+
+   The list's wrapper says which (`data-view`, PullsViews.tsx) and only CSS
+   reads it: a switch re-renders no box, so an open form keeps what was typed
+   and 300 banners cost one attribute.
+
+   `.pull-tile` is the button. Its border and fill are a layer of their own
+   (`.pull-tile__box`), so the switch can stretch the box without stretching
+   the words and pictures in it (stretch.ts).
+   ========================================================================== */
+
+/* ── The grids. A box and its open form are two items of one grid (PullTile.tsx). */
+.pull-tiles {
+	display: grid;
+	grid-auto-flow: dense;
+	gap: 0.625rem;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+/* Two of these and the gap are usePullsView's ONE_COLUMN: change them together. */
+.pull-tiles--large {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+}
+[data-view="rows"] > * > .pull-tiles {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* ── A box as a tile: words over the count on the left, pictures on the right. */
+.pull-tile {
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	min-width: 0;
+	grid-template: "words pictures" auto "count pictures" auto / minmax(0, 1fr) auto;
+	column-gap: 0.75rem;
+	align-content: center;
+	/* The 1px is the box's border, which isn't in this layer. */
+	padding: calc(0.5rem + 1px) calc(0.75rem + 1px);
+	scroll-margin-top: 5rem;
+	border-radius: var(--radius-xl);
+	text-align: left;
+}
+.pull-tile__box {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+}
+.pull-tile__words {
+	grid-area: words;
+	align-self: end;
+	min-width: 0;
+}
+.pull-tile__words:not(:has(~ .pull-tile__count)) {
+	grid-row: 1 / -1;
+	align-self: center;
+}
+.pull-tile__count {
+	grid-area: count;
+	justify-self: start;
+	padding-top: 0.125rem;
+	/* In the switch it crosses the pictures: over them, never behind. */
+	z-index: 1;
+}
+.pull-tile__banner {
+	grid-area: pictures;
+	align-self: center;
+}
+.pull-tile--large {
+	grid-template-rows: auto 1fr;
+	align-content: stretch;
+	padding-block: calc(0.75rem + 1px);
+}
+.pull-tile--large > .pull-tile__words {
+	align-self: start;
+}
+.pull-tile--large > .pull-tile__count {
+	align-self: end;
+	padding-top: 0.5rem;
+}
+.pull-tile--large > .pull-tile__got {
+	grid-area: pictures;
+}
+
+/* ── What only one of the two shapes shows (`data-only`). Out of the layout and hidden, but still there, so the switch can fade it out and in where it belongs. */
+[data-view="tiles"] [data-only="rows"],
+[data-view="rows"] [data-only="tiles"] {
+	position: absolute;
+	visibility: hidden;
+}
+/* A large tile is all what the banner gave; the banner itself waits at the left, where a row has it. */
+[data-view="tiles"] .pull-tile--large > .pull-tile__banner {
+	grid-area: 1 / 1 / -1 / 2;
+	justify-self: start;
+}
+/* The kind written out ends where its icon does: starting there, it would stick out of the page. */
+[data-view="tiles"] .pull-tile__kind {
+	right: 0;
+}
+/* No rows on a screen this narrow (usePullsView's ONE_COLUMN), so nothing waits and no hidden art is downloaded. */
+@media (max-width: 46.6rem) {
+	[data-only="rows"] {
+		display: none !important;
+	}
+}
+
+/* ── A box as a row: the banner, its name, what it gave, the count. Each keeps one edge down the page. */
+[data-view="rows"] .pull-tile {
+	grid-template: "banner words pictures count" auto / 8.75rem minmax(12rem, 1fr) auto 5.5rem;
+	column-gap: 1rem;
+	align-content: center;
+	padding-block: calc(0.5rem + 1px);
+}
+[data-view="rows"] .pull-tile > .pull-tile__words {
+	grid-row: auto;
+	align-self: center;
+}
+[data-view="rows"] .pull-tile > .pull-tile__count {
+	align-self: center;
+	justify-self: end;
+	padding-top: 0;
+}
+[data-view="rows"] .pull-tile > .pull-tile__banner {
+	grid-area: banner;
+	justify-self: start;
+}
+/* The kind is written out, and has to fit the column beside the ticket or carat icon. */
+[data-view="rows"] .pull-tile__icon {
+	width: 2.25rem;
+	height: 2.25rem;
+}
+/* Pictures at one height, umas and cards alike. ONE_LINE_MAX (PullTile.tsx) of them fit one line of a computer's screen; more are smaller. */
+[data-view="rows"] .pull-tile__got {
+	--height: 5rem;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.625rem;
+}
+[data-view="rows"] .pull-tile__got[data-many] {
+	--height: 3.75rem;
+	gap: 0.5rem;
+}
+[data-view="rows"] .pull-tile__got > [data-kind="uma"] {
+	width: var(--height);
+}
+[data-view="rows"] .pull-tile__got > [data-kind="card"] {
+	width: calc(var(--height) * 0.75);
+}
+@media (max-width: 63.99rem) {
+	[data-view="rows"] .pull-tile {
+		grid-template-columns: 8.75rem minmax(10rem, 1fr) auto 5.5rem;
+	}
+	[data-view="rows"] .pull-tile__got[data-many] {
+		--height: 2.75rem;
+		gap: 0.375rem;
+	}
+}

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
@@ -49,6 +50,7 @@ vi.mock("../services/CalculatorContext", () => ({
 }))
 
 const { PullsTab } = await import("../components/collection/pulls/PullsTab")
+const { beforeStretch } = await import("../components/collection/pulls/stretch")
 
 let records: PullRecord[]
 let sent: Array<{ method: string; path: string; body: PullRecordContent | null }>
@@ -132,7 +134,7 @@ describe("the rows", () => {
 		await open("Site banner")
 		fireEvent.click(screen.getByRole("button", { name: "Tickets" }))
 		expect(screen.getByText("Ticket scout")).toBeInTheDocument()
-		expect(screen.getByText("Site banner")).toBeInTheDocument()
+		expect(screen.getByRole("group", { name: "Site banner" })).toBeInTheDocument()
 		expect(screen.queryByText("Paid scout")).not.toBeInTheDocument()
 	})
 
@@ -145,7 +147,7 @@ describe("the rows", () => {
 	it("opens a planner row's banner with its pulls so far, which no other count adds to", async () => {
 		show("?tab=pulls&banner=support-7&pulls=40")
 		const form = within((await screen.findByRole("button", { name: "Save" })).closest("li") as HTMLElement)
-		expect(form.getByText("Site banner")).toBeInTheDocument()
+		expect(form.getByRole("heading", { name: "Site banner" })).toBeInTheDocument()
 		expect(form.getByRole("spinbutton", { name: "Full price" })).toHaveValue("40")
 		type(form.getByRole("spinbutton", { name: "Tickets" }), "10")
 		expect(form.getByText("40 pulls · 4,500 carats")).toBeInTheDocument()
@@ -164,6 +166,82 @@ describe("the rows", () => {
 	})
 })
 
+describe("tiles or rows", () => {
+	const view = (name: string) => screen.getByRole("button", { name })
+	const names = () => screen.getAllByRole("listitem").map((item) => item.textContent)
+	const media = window.matchMedia
+	afterEach(() => {
+		window.matchMedia = media
+		const tiles = screen.queryByRole("button", { name: "Tiles" })
+		if (tiles) fireEvent.click(tiles)
+	})
+
+	it("switches in place: the same order, and an open form with what was typed", async () => {
+		show()
+		const form = await open("Site banner")
+		const search = form.getByRole("searchbox")
+		type(search, "old one")
+		const before = names()
+		expect(view("Tiles")).toHaveAttribute("aria-pressed", "true")
+		fireEvent.click(view("Rows"))
+		expect(view("Rows")).toHaveAttribute("aria-pressed", "true")
+		expect(localStorage.getItem("uma-pulls-view")).toBe("rows")
+		expect(names()).toEqual(before)
+		expect(search).toBeInTheDocument()
+		expect(search).toHaveValue("old one")
+		fireEvent.click(form.getByRole("button", { name: "Add Card Ten (Old one)" }))
+		fireEvent.click(view("Tiles"))
+		expect(form.getByRole("group", { name: "Card Ten, pulled" })).toHaveTextContent("1")
+		expect(localStorage.getItem("uma-pulls-view")).toBeNull()
+	})
+
+	it("has nothing to switch where the tiles are one column, and draws tiles there whatever was picked", async () => {
+		const wide = show()
+		fireEvent.click(await screen.findByRole("button", { name: "Rows" }))
+		wide.unmount()
+		window.matchMedia = (query) => ({ ...media(query), matches: query.includes("max-width") })
+		const { container, unmount } = show()
+		expect(await screen.findByText("Site banner")).toBeInTheDocument()
+		expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument()
+		expect(container.querySelector("[data-view]")).toHaveAttribute("data-view", "tiles")
+		unmount()
+		window.matchMedia = media
+		show()
+		expect(await screen.findByRole("button", { name: "Rows" })).toHaveAttribute("aria-pressed", "true")
+	})
+
+	it("keeps the banner at the top of the screen there, animated or not", () => {
+		const scroller = document.createElement("div")
+		scroller.style.overflowY = "auto"
+		scroller.innerHTML = `<div data-view="tiles">${"<p data-stretch-item><b data-stretch='box'></b></p>".repeat(3)}</div>`
+		document.body.append(scroller)
+		Object.defineProperties(scroller, { scrollHeight: { value: 2000 }, clientHeight: { value: 500 } })
+		const list = scroller.firstElementChild as HTMLElement
+		const animate = vi.fn()
+		// Each item `tall` px, the page scrolled: the second starts at 40, the first is above the screen.
+		let tall = 100
+		scroller.scrollTop = 60
+		const box = (at: number) => () => new DOMRect(0, at * tall - scroller.scrollTop, 300, tall)
+		;[...list.children].forEach((item, at) => {
+			item.getBoundingClientRect = box(at)
+			const part = item.firstElementChild as HTMLElement
+			Object.assign(part, { getBoundingClientRect: box(at), animate, getAnimations: () => [] })
+		})
+		Object.assign(list, { getBoundingClientRect: () => new DOMRect(0, 0, 300, 3 * tall), animate, getAnimations: () => [] })
+		const still = beforeStretch(list, 0)
+		tall = 250
+		still(false)
+		expect(scroller.scrollTop).toBe(210)
+		expect(animate).not.toHaveBeenCalled()
+		const moving = beforeStretch(list, 0)
+		tall = 100
+		moving(true)
+		expect(scroller.scrollTop).toBe(60)
+		expect(animate).toHaveBeenCalledWith([{ inset: "0px 0px -150px 0px" }, { inset: "0px" }], expect.anything())
+		scroller.remove()
+	})
+})
+
 describe("the forms", () => {
 	it("saves an ordinary banner whole, only when Save is pressed", async () => {
 		show()
@@ -175,7 +253,7 @@ describe("the forms", () => {
 		fireEvent.click(form.getByRole("button", { name: "Card Nine, exchanged: one more" }))
 		expect(sent).toEqual([])
 		fireEvent.click(form.getByRole("button", { name: "Save" }))
-		await waitFor(() => expect(form.queryByRole("button", { name: "Save" })).not.toBeInTheDocument())
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument())
 		expect(sent).toEqual([
 			{
 				method: "PUT",
@@ -183,7 +261,11 @@ describe("the forms", () => {
 				body: { full_price_pulls: 60, daily_pulls: 4, free_pulls: 0, ticket_pulls: 0, cards: [{ card: 30900, pulled: 1, exchanged: 1 }] },
 			},
 		])
-		expect(form.getByText("64")).toBeInTheDocument()
+		// Its first card moves it to the grid of what the player got: a new tile, which has the focus.
+		const tile = screen.getByRole("button", { name: /Site banner/ })
+		expect(within(tile).getByText("64")).toBeInTheDocument()
+		expect(within(tile).getByTitle("Card Nine ×2")).toBeInTheDocument()
+		await waitFor(() => expect(tile).toHaveFocus())
 	})
 
 	it("adds any card that was out through the search", async () => {
@@ -237,6 +319,45 @@ describe("the forms", () => {
 })
 
 describe("nothing is lost", () => {
+	it("gives the focus back to the banner on Cancel", async () => {
+		show()
+		const form = await open("Site banner")
+		form.getByRole("button", { name: "Cancel" }).focus()
+		fireEvent.click(form.getByRole("button", { name: "Cancel" }))
+		expect(screen.getByRole("button", { name: /Site banner/ })).toHaveFocus()
+	})
+
+	// Safari doesn't focus a button that is clicked, so the page's body holds the focus here.
+	it("gives the focus back once, not again after the player's next tap", async () => {
+		show()
+		const form = await open("Site banner")
+		fireEvent.click(form.getByRole("button", { name: "Cancel" }))
+		const tile = screen.getByRole("button", { name: /Site banner/ })
+		expect(tile).toHaveFocus()
+		tile.blur()
+		await open("Ticket scout")
+		expect(tile).not.toHaveFocus()
+	})
+
+	it("keeps a form as it is when its banner gets its first card from somewhere else", async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+		render(
+			<MemoryRouter initialEntries={["/app/collection?tab=pulls"]}>
+				<QueryClientProvider client={client}>
+					<PullsTab />
+				</QueryClientProvider>
+			</MemoryRouter>
+		)
+		const form = await open("Site banner")
+		const search = form.getByRole("searchbox")
+		type(search, "old")
+		records = [record({ gacha: 30010, full_price_pulls: 10, source: "file", cards: [{ card: 30900, pulled: 1, exchanged: 0 }] })]
+		await act(() => client.refetchQueries({ queryKey: ["pullRecords"] }))
+		await waitFor(() => expect(form.getByText("umadump")).toBeInTheDocument())
+		expect(search).toBeInTheDocument()
+		expect(search).toHaveValue("old")
+	})
+
 	it("keeps what was typed when the row is folded, and Cancel drops it", async () => {
 		show()
 		const form = await open("Site banner")
