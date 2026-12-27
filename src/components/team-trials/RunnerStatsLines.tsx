@@ -7,8 +7,12 @@
  * meant, 2026-12-19), and how often each of her skills fired ("4 of 6", over
  * the matches with a replay she carried it in).
  * A runner carries 13 to 15 skills, which pushed her deck a screen down on a
- * phone, so the list shows the FIRES_SHOWN most often fired and folds the
+ * phone, so the list shows its first FIRES_SHOWN lines and folds the
  * rest behind "+9", which opens them in place.
+ *
+ * HER OWN UNIQUE IS THE FIRST LINE, always, even at "0 of 8" (the team,
+ * 2026-12-26: it matters most to her score). The rest are most often fired
+ * first (`skillFires`).
  *
  * A SKILL THAT FIRES IN UNDER HALF her matches is red, its name and its "N
  * of M" (the team, 2026-12-19; `firesLow` says why one colour and not the
@@ -17,9 +21,9 @@
  *
  * THE FOLD NEVER HIDES A RED LINE (owner, 2026-12-20): the list keeps its
  * order, the first FIRES_SHOWN show, every red line after them shows, and
- * "+N" stands where the rest were, folding only those. The list is most fired
- * first, so the red lines are its tail and "+N" sits between the top and
- * them. When nothing (or one line) would fold, there is no "+N".
+ * "+N" stands where the rest were, folding only those. Below her unique the
+ * list is most fired first, so the red lines are its tail and "+N" sits
+ * between the top and them. When nothing (or one line) would fold, there is no "+N".
  *
  * A percentile under PERCENTILE_FLOOR matches is a dash: the line stays, so
  * the runners' columns keep their lines level, and a dash says "not yet"
@@ -60,11 +64,11 @@ const pointsOr = (points: number | null) => (points == null ? "–" : formatPoin
 export function RunnerStatsLines({ stats, fires }: {
 	/** Her figures in this race; null when no stored match has her in it. */
 	stats: RunnerStats | null
-	/** Her skills, most often fired first; null while they load or with no replay of hers. */
+	/** Her skills, her unique first and then the most often fired; null while they load or with no replay of hers. */
 	fires: SkillFire[] | null
 }) {
 	const [open, setOpen] = useState(false)
-	// Most often fired first (skillFires), so the fold keeps the top of the list;
+	// Her unique, then most often fired first (skillFires), so the fold keeps the top of the list;
 	// past it, only the lines that are not red fold away.
 	const hidden = fires ? fires.filter((row, index) => index >= FIRES_SHOWN && !firesLow(row)) : []
 	const folded = !open && hidden.length > 1

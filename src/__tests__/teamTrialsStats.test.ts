@@ -150,6 +150,28 @@ describe("skillFires", () => {
 		])
 	})
 
+	it("puts her own unique first even if it never fired, and leaves an inherited one in the ordinary order", () => {
+		// The catalogue's ids differ from the game's, as they do on the site.
+		const named = (id: number, gameId: number, name: string, rarity: number) => [gameId, { ...skill(gameId, name), id, rarity }] as const
+		const catalogue = new Map([
+			named(1, 200012, "White", 1),
+			named(2, 200331, "Gold", 2),
+			// Another uma's unique, inherited: the same kind of name, but a white skill.
+			named(3, 900071, "Inherited", 1),
+			named(4, 100681, "Unique", 5),
+		])
+		const fires = skillFires(
+			{ runners: [{ import_key: 7001, card: cardOf(7001), race: "mile", skills: [[200012, 3, 8], [900071, 5, 8], [200331, 8, 8], [100681, 0, 8]] }] },
+			catalogue
+		)
+		expect(fires.get(statsKey(keyOf(7001), "mile"))?.map((row) => [row.skill.name, row.fired])).toEqual([
+			["Unique", 0],
+			["Gold", 8],
+			["Inherited", 5],
+			["White", 3],
+		])
+	})
+
 	it("keeps two game accounts' umas of one number apart", () => {
 		const fires = skillFires(
 			{ runners: [{ import_key: 7001, card: 100101, race: "mile", skills: [[10, 1, 1]] }, { import_key: 7001, card: 100202, race: "mile", skills: [[20, 0, 2]] }] },
