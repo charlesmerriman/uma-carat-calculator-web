@@ -143,6 +143,9 @@ clock, which is everyone until they set one. A date still ahead reads as empty, 
   | no date, or Dec 14 | "Passed" | untouched |
   | Dec 7 | an ordinary row | 30,000 lower |
 
+  So the banner menus (a row's, a new row's, the uncap estimate's) offer what had not ended by the
+  date: that Dec 10 banner can be picked with Dec 7 set, and not without a date.
+
 - **Balances, "Pulled so far" and "Free pulls left" have to be from one day.** Changing any of
   them under a set date shows one line with a "Set to today" button (`BalanceDate.tsx`); nothing
   moves by itself. "Update to today" counts from the set date and names it.

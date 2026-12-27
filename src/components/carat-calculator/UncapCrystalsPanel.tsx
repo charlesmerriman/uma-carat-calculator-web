@@ -8,6 +8,7 @@ import { useCalculatorData } from "../../services/CalculatorContext"
 import { useUncapCrystals } from "../../hooks/useUncapCrystals"
 import { compactSelectStyles } from "../../utils/reactSelectStyles"
 import { isSelectableBanner } from "../../utils/bannerHelpers"
+import { projectionAnchor } from "../../utils/projectionAnchor"
 
 interface BannerOption {
 	/** The support banner's id, not its end date — two banners can share an end
@@ -69,7 +70,7 @@ export const UncapCrystalsPanel = () => {
 	// Lazy initialiser: read storage once, on mount, not on every render.
 	const [selectedBannerId, setSelectedBannerId] = useState<string | null>(readSelectedBannerId)
 
-	const now = new Date()
+	const { now } = projectionAnchor(userStatsData)
 
 	// Uncap crystals are a SUPPORT-CARD currency (SSR/SR are support rarities),
 	// so the list is the support banner catalogue rather than the whole
