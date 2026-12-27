@@ -982,7 +982,8 @@ optional layer (off by default), and the Pulls view reads the ticket balances to
 
 ## Hint books
 
-The Hint Books panel (`HintBooksPanel.tsx`, under Uncap Crystals) answers "how many books can I spend now
+The Hint Books panel (`HintBooksPanel.tsx`, sharing one place with Uncap Crystals behind the switch in
+`EstimatePanel.tsx`) answers "how many books can I spend now
 and still max an uma on that banner". It stands apart from the rest of the projection: books are in no row, tile or
 chart, and only `utils/hintBooks.ts` counts them. The four kinds are always listed as Book, Textbook, Rare Book, Rare
 Textbook, and never added together, because the game swaps none for another.
@@ -1009,7 +1010,8 @@ cover (`hintBookGoal`): 35 held, 20 coming and 48 needed keeps 28 and frees 7. W
 reads "Short 4" instead.
 
 What is held is a balance on the stats block, so changing it under a set date asks the "Balances as of" question. The banner and
-the number of umas are kept for the visit only (`useEstimateBanner`, shared with Uncap Crystals).
+the number of umas are kept for the visit only (`useEstimateBanner`, shared with Uncap Crystals), and so is which half of the
+switch is on.
 
 ---
 

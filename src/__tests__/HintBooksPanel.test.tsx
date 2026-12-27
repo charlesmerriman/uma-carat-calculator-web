@@ -4,7 +4,6 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HintBooksPanel } from '../components/carat-calculator/HintBooksPanel'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
-import { forgetRememberedOpen } from '../hooks/useRememberedOpen'
 import { CalculatorContext } from '../services/CalculatorContext'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import type { BannerUma, CalculatorContextType, UserStats } from '../types'
@@ -34,10 +33,7 @@ function Panel({ start }: { start: Partial<UserStats> }) {
   )
 }
 
-const show = (start: Partial<UserStats> = {}) => {
-  render(<Panel start={start} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Hint Books' }))
-}
+const show = (start: Partial<UserStats> = {}) => render(<Panel start={start} />)
 /** One line of the table, without the box: Coming, Needed, Spend now. */
 const line = (kind: string) =>
   within(screen.getByRole('rowheader', { name: kind }).closest('tr')!).getAllByRole('cell').slice(1).map((cell) => cell.textContent)
@@ -45,17 +41,10 @@ const line = (kind: string) =>
 describe('the Hint Books panel', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T12:00:00Z') })
-    forgetRememberedOpen()
     sessionStorage.clear()
   })
   afterEach(() => {
     vi.useRealTimers()
-  })
-
-  it('is closed until opened', () => {
-    render(<Panel start={{}} />)
-    expect(screen.getByRole('button', { name: 'Hint Books' })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('asks for a banner before it says anything', () => {

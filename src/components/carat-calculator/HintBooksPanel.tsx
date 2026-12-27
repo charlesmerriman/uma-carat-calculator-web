@@ -6,17 +6,16 @@
  * Four answers and never a total: nothing in the game swaps one kind for
  * another, and one total would hide that it is the rare ones to hoard.
  *
- * Under Uncap Crystals and closed until opened (owner, 2026-12-26): the income
- * panel is long already. Opened, it stays open until a reload.
+ * Shares its place with Uncap Crystals, behind the switch in EstimatePanel,
+ * which also owns the `estimate` container these classes measure: with room, the
+ * picker and the settings stand left of the table, so it is no taller than the
+ * income tiles beside it.
  */
 
-import { useId, useMemo } from "react"
-import { ChevronDown, Library } from "lucide-react"
-import { motion, useReducedMotion } from "framer-motion"
+import { useMemo } from "react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { useEstimateBanner, useVisitChoice } from "../../hooks/useEstimateBanner"
-import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { ITEM_CHIPS } from "../../utils/countChips"
 import { HINT_BOOKS, comingHintBooks, heldHintBooks, hintBookGoal, neededHintBooks } from "../../utils/hintBooks"
 import { balanceDate, balancesFromNow, projectionAnchor } from "../../utils/projectionAnchor"
@@ -28,19 +27,15 @@ import { CountStepper } from "./CountStepper"
 import { EstimateBannerSelect } from "./EstimateBannerSelect"
 
 const FIELD =
-	"rounded-md border border-gray-600 bg-gray-700 px-1 py-1 text-center text-xs text-gray-100 outline-none focus:border-gray-500 @income-wide:text-sm"
+	"rounded-md border border-gray-600 bg-gray-700 px-1 py-1 text-center text-xs text-gray-100 outline-none focus:border-gray-500 @min-[42rem]/estimate:text-sm"
 
 /** Past any real plan, and few enough digits for the box. */
 const MAX_UMAS = 99
 
 export const HintBooksPanel = () => {
 	const { userStatsData, setUserStatsData, incomeLedger, hintBookStock, umaBannerData, calculationConstants } = useCalculatorData()
-	const [open, setOpen] = useRememberedOpen("hint-books", false)
 	const { options, selected, select } = useEstimateBanner("hintBooks.selectedBannerId", umaBannerData, projectionAnchor(userStatsData).now)
 	const [umasChoice, setUmasChoice] = useVisitChoice("hintBooks.umas")
-	// MotionConfig's reducedMotion="user" stops transforms, not a height animation.
-	const reducedMotion = useReducedMotion()
-	const bodyId = useId()
 
 	const balancesAt = balanceDate(userStatsData)
 	const balanceQuestion = useBalanceDateQuestion(balancesAt)
@@ -68,96 +63,72 @@ export const HintBooksPanel = () => {
 	}
 
 	return (
-		<div className="border-t border-gray-700">
-			<button
-				type="button"
-				onClick={() => setOpen((previous) => !previous)}
-				aria-expanded={open}
-				aria-controls={bodyId}
-				className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2.5 text-left transition-colors hover:bg-gray-700/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand @income-wide:px-5"
-			>
-				<Library className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-				<span className="font-display text-sm font-semibold text-gray-100">Hint Books</span>
-				<span className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-brand/40 bg-brand/10">
-					<ChevronDown className={`h-4 w-4 shrink-0 text-brand transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
-				</span>
-			</button>
-
-			{/* The same closing box as Projection settings: `inert` keeps what is
-			    hidden out of the tab order. */}
-			<motion.div
-				id={bodyId}
-				initial={false}
-				animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
-				transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeInOut" }}
-				style={{ overflow: "hidden" }}
-			>
-				<div inert={!open} aria-hidden={!open} className="mx-auto max-w-[34rem] px-4 pb-4 pt-1 @income-wide:max-w-none @income-wide:px-5 @income-wide:pb-5">
-					<div className="flex items-center gap-3">
-						<div className="min-w-0 flex-1">
-							<EstimateBannerSelect type="Uma" options={options} selected={selected} onSelect={select} />
-						</div>
-						<div className="flex shrink-0 items-center gap-1.5">
-							<span className="text-xs text-gray-300" title="How many umas to save for">Umas</span>
-							<CountStepper value={umas} onChange={setUmas} chips={ITEM_CHIPS} label="Umas">
-								<NumberField value={umas} onChange={setUmas} mediumStep={1} ariaLabel="Umas to save for" className={`${FIELD} w-10`} />
-							</CountStepper>
-						</div>
+		<div className="grid flex-1 content-start gap-3 @min-[36rem]/estimate:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] @min-[36rem]/estimate:grid-rows-[auto_1fr] @min-[36rem]/estimate:gap-x-6">
+			<div className="grid min-w-0 grid-cols-1 content-start gap-3">
+				<div className="flex items-center gap-3 @min-[36rem]/estimate:flex-col @min-[36rem]/estimate:items-stretch">
+					<div className="min-w-0 flex-1">
+						<EstimateBannerSelect type="Uma" options={options} selected={selected} onSelect={select} />
 					</div>
-
-					{balanceQuestion.asked && balancesAt && (
-						<BalanceDatePrompt date={balancesAt} onSetNow={() => setStats({ balances_at: balancesFromNow() })} className="mt-3" />
-					)}
-
-					<table className="mt-3 w-full text-xs tabular-nums @income-wide:text-sm">
-						<thead>
-							<tr className="text-right text-gray-400 [&>th]:pb-1.5 [&>th]:pl-2 [&>th]:text-xs [&>th]:font-semibold">
-								<td />
-								<th scope="col" className="w-14 !text-center">Have</th>
-								<th scope="col" title="From events, the monthly shop and the Training Pass, by the end of the banner">Coming</th>
-								<th scope="col" title="To raise every hint of each uma all the way">Needed</th>
-								<th scope="col" className="whitespace-nowrap">Spend now</th>
-							</tr>
-						</thead>
-						<tbody>
-							{HINT_BOOKS.map((kind, index) => {
-								const answer = coming && hintBookGoal(held[index], coming[index], needed[index])
-								return (
-									<tr key={kind.held} className="border-t border-gray-700 text-right text-gray-100 [&>td]:py-1.5 [&>td]:pl-2">
-										<th scope="row" className="text-left font-normal leading-tight text-gray-300">
-											<span className="flex items-center gap-1 @income-wide:gap-1.5">
-												{/* Empty alt: the label beside it already names the book. */}
-												<img src={kind.icon} alt="" className="h-6 w-6 shrink-0 object-contain @income-wide:h-7 @income-wide:w-7" />
-												{kind.label}
-											</span>
-										</th>
-										<td>
-											<CountStepper value={held[index]} onChange={(next) => setHeld({ [kind.held]: next })} chips={ITEM_CHIPS} label={kind.label}>
-												<NumberField value={held[index]} onChange={(next) => setHeld({ [kind.held]: next })} ariaLabel={`${kind.label}, have`} className={`${FIELD} w-12`} />
-											</CountStepper>
-										</td>
-										<td>{coming ? coming[index].toLocaleString() : "–"}</td>
-										<td>{coming ? needed[index].toLocaleString() : "–"}</td>
-										<td className={`whitespace-nowrap font-bold ${answer ? (answer.short > 0 ? "text-pull-over" : "text-pull-ok") : ""}`}>
-											{!answer ? "–" : answer.short > 0 ? `Short ${answer.short.toLocaleString()}` : answer.spendNow.toLocaleString()}
-										</td>
-									</tr>
-								)
-							})}
-						</tbody>
-					</table>
-
-					<label className="mt-2 flex items-center gap-3 border-t border-gray-700 pt-3">
-						<ToggleSwitch
-							ariaLabel="Monthly shop books"
-							// ON by default, so a field the API didn't send reads as on.
-							checked={userStatsData.monthly_shop_books !== false}
-							onChange={(checked) => setStats({ monthly_shop_books: checked })}
-						/>
-						<span className="text-sm text-gray-300">Monthly shop books</span>
-					</label>
+					<div className="flex shrink-0 items-center gap-1.5 @min-[36rem]/estimate:justify-between">
+						<span className="text-xs text-gray-300 @min-[36rem]/estimate:text-sm" title="How many umas to save for">Umas</span>
+						<CountStepper value={umas} onChange={setUmas} chips={ITEM_CHIPS} label="Umas">
+							<NumberField value={umas} onChange={setUmas} mediumStep={1} ariaLabel="Umas to save for" className={`${FIELD} w-10`} />
+						</CountStepper>
+					</div>
 				</div>
-			</motion.div>
+
+				{balanceQuestion.asked && balancesAt && (
+					<BalanceDatePrompt date={balancesAt} onSetNow={() => setStats({ balances_at: balancesFromNow() })} />
+				)}
+			</div>
+
+			<table className="w-full text-xs tabular-nums @min-[36rem]/estimate:col-start-2 @min-[36rem]/estimate:row-span-2 @min-[36rem]/estimate:row-start-1 @min-[42rem]/estimate:text-sm">
+				<thead>
+					<tr className="text-right text-gray-400 [&>th]:pb-1.5 [&>th]:pl-2 [&>th]:text-xs [&>th]:font-semibold">
+						<td />
+						<th scope="col" className="w-14 !text-center">Have</th>
+						<th scope="col" title="From events, the monthly shop and the Training Pass, by the end of the banner">Coming</th>
+						<th scope="col" title="To raise every hint of each uma all the way">Needed</th>
+						<th scope="col" className="whitespace-nowrap">Spend now</th>
+					</tr>
+				</thead>
+				<tbody>
+					{HINT_BOOKS.map((kind, index) => {
+						const answer = coming && hintBookGoal(held[index], coming[index], needed[index])
+						return (
+							<tr key={kind.held} className="border-t border-gray-700 text-right text-gray-100 [&>td]:py-1 [&>td]:pl-2">
+								<th scope="row" className="text-left font-normal leading-tight text-gray-300">
+									<span className="flex items-center gap-1.5">
+										{/* Empty alt: the label beside it already names the book. */}
+										<img src={kind.icon} alt="" className="h-6 w-6 shrink-0 object-contain" />
+										{kind.label}
+									</span>
+								</th>
+								<td>
+									<CountStepper value={held[index]} onChange={(next) => setHeld({ [kind.held]: next })} chips={ITEM_CHIPS} label={kind.label}>
+										<NumberField value={held[index]} onChange={(next) => setHeld({ [kind.held]: next })} ariaLabel={`${kind.label}, have`} className={`${FIELD} w-12`} />
+									</CountStepper>
+								</td>
+								<td>{coming ? coming[index].toLocaleString() : "–"}</td>
+								<td>{coming ? needed[index].toLocaleString() : "–"}</td>
+								<td className={`whitespace-nowrap font-bold ${answer ? (answer.short > 0 ? "text-pull-over" : "text-pull-ok") : ""}`}>
+									{!answer ? "–" : answer.short > 0 ? `Short ${answer.short.toLocaleString()}` : answer.spendNow.toLocaleString()}
+								</td>
+							</tr>
+						)
+					})}
+				</tbody>
+			</table>
+
+			<label className="flex items-center gap-3 self-start border-t border-gray-700 pt-3">
+				<ToggleSwitch
+					ariaLabel="Monthly shop books"
+					// ON by default, so a field the API didn't send reads as on.
+					checked={userStatsData.monthly_shop_books !== false}
+					onChange={(checked) => setStats({ monthly_shop_books: checked })}
+				/>
+				<span className="text-sm text-gray-300">Monthly shop books</span>
+			</label>
 		</div>
 	)
 }
