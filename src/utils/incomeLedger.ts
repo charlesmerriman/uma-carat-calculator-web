@@ -67,8 +67,11 @@ const NO_REWARDS: LedgerRewards = {
  * opened earlier today has already paid out, so its carats are in the balance
  * the user typed in — counting them again would double them. This is the one
  * place the live instant is used rather than midnight.
+ *
+ * Hint books land with the lump too, and utils/hintBooks adds them up by this
+ * same rule.
  */
-function eventPaysInWindow(row: ParsedLedgerRow, now: Date, end: Date): boolean {
+export function eventPaysInWindow(row: ParsedLedgerRow, now: Date, end: Date): boolean {
 	return row.kind === "event" && row.parsedDate >= now && row.parsedDate <= end
 }
 
@@ -101,6 +104,12 @@ function eventCountsInWindow(row: ParsedLedgerRow, now: Date, end: Date): boolea
 	return eventPaysInWindow(row, now, end) || eventCaratsInWindow(row, now, end) > 0
 }
 
+/** A row that is in the ledger for its hint books alone. */
+const paysOnlyBooks = (row: IncomeLedgerRow): boolean =>
+	Boolean(row.hint_books) &&
+	!(row.carats || row.uma_tickets || row.support_tickets ||
+		row.ssr_shards || row.ssr_crystals || row.sr_shards || row.sr_crystals)
+
 export function cumulativeEventRewards(
 	ledger: ParsedLedgerRow[],
 	now: Date,
@@ -128,7 +137,8 @@ export function cumulativeEventRewards(
  * The rows cumulativeEventRewards adds, one by one, each with what it adds
  * (Admin mode's "where a number comes from", notes/admin-mode-plan.md PR 16).
  * The same rule (eventCountsInWindow, eventCaratsInWindow), so the list and
- * the sum cannot disagree.
+ * the sum cannot disagree. A row that pays only hint books adds nothing here,
+ * so it isn't listed.
  */
 export function eventRewardEntries(
 	ledger: ParsedLedgerRow[],
@@ -136,7 +146,7 @@ export function eventRewardEntries(
 	end: Date
 ): Array<{ row: ParsedLedgerRow; carats: number; itemsCount: boolean }> {
 	return ledger
-		.filter((row) => eventCountsInWindow(row, now, end))
+		.filter((row) => eventCountsInWindow(row, now, end) && !paysOnlyBooks(row))
 		.map((row) => ({ row, carats: eventCaratsInWindow(row, now, end), itemsCount: eventPaysInWindow(row, now, end) }))
 }
 

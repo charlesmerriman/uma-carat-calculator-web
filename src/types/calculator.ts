@@ -36,8 +36,8 @@ import type { PlanPublishBody } from "../services/galleryFetchCalls"
 export type PostPlanResult = { ok: true; post: PlanPost } | { ok: false; text: string; field: string | null }
 import type { StoryEvent } from "./storyEvent"
 import type { Plan, PlanSharingChanges, SharedPlanCopyOptions } from "./plan"
-import type { IncomeLedgerRow } from "./ledger"
 import type { CareerPeriod } from "./careers"
+import type { HintBookStockStep, IncomeLedgerRow } from "./ledger"
 import type { CalculationConstants } from "./constants"
 import type { CharacterNicknameMap } from "../utils/characterNicknames"
 
@@ -111,6 +111,8 @@ export interface CalculatorData {
 	income_ledger: IncomeLedgerRow[]
 	/** When a career costs half the TP or its races pay more. Absent on an older API: no such days. */
 	career_periods?: CareerPeriod[]
+	/** Absent on an API older than the hint books: the monthly sources then pay none. */
+	hint_book_stock_data?: HintBookStockStep[]
 	/** Admin-editable tunables. Absent on an older API; see DEFAULT_CONSTANTS. */
 	calculation_constants: CalculationConstants
 }
@@ -212,6 +214,8 @@ export interface CalculatorContextType {
 	 * this visitor (hooks/useCareersAccess.ts). The one gate: pass it on as it is.
 	 */
 	careerPeriods: CareerPeriod[] | null
+	/** The hint books the shop and the Training Pass pay each month, by date. */
+	hintBookStock: HintBookStockStep[]
 	calculationConstants: CalculationConstants
 	timerIsGoing: boolean
 	// The initial /calculator-data fetch. Exposed rather than gated inside the

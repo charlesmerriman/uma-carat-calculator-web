@@ -25,6 +25,7 @@ import type {
 	UserPlannedPurchase,
 	UserStepUpSelection,
 	CareerPeriod,
+	HintBookStockStep,
 	IncomeLedgerRow,
 	Plan,
 	PlanSharingChanges,
@@ -144,6 +145,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const [organizedTimelineData, setOrganizedTimelineData] = useState<OrganizedTimelineData>([])
 	const [incomeLedger, setIncomeLedger] = useState<IncomeLedgerRow[]>([])
 	const [careerPeriods, setCareerPeriods] = useState<CareerPeriod[]>([])
+	const [hintBookStock, setHintBookStock] = useState<HintBookStockStep[]>([])
 	const [calculationConstants, setCalculationConstants] =
 		useState<CalculationConstants>(DEFAULT_CONSTANTS)
 	const [isLoading, setIsLoading] = useState(true)
@@ -382,6 +384,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// degrade to an empty projection, not crash the calculator.
 		setIncomeLedger(data.income_ledger ?? [])
 		setCareerPeriods(data.career_periods ?? [])
+		setHintBookStock(data.hint_book_stock_data ?? [])
 		// Overlaid rather than replaced: a constant the API doesn't know
 		// about yet keeps its built-in default instead of arriving
 		// undefined and turning every downstream total into NaN.
@@ -1149,6 +1152,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		incomeLedger: projectionLedger,
 		fullIncomeLedger: incomeLedger,
 		careerPeriods: careersOpen ? careerPeriods : null,
+		hintBookStock,
 		calculationConstants,
 		timerIsGoing,
 		isLoading: isLoading || careersPending,

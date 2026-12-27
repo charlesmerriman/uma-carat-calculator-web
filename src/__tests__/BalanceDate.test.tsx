@@ -29,7 +29,7 @@ function Screen({ start, children }: { start: Partial<UserStats>; children: (sta
   const calculator = {
     userStatsData: held, setUserStatsData: setHeld, calculationConstants: DEFAULT_CONSTANTS, resetGuestPlan: vi.fn(),
     clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
-    incomeLedger: [], fullIncomeLedger: [], careerPeriods: [], supportBannerData: [],
+    incomeLedger: [], fullIncomeLedger: [], careerPeriods: [], supportBannerData: [], umaBannerData: [], hintBookStock: [],
   } as unknown as CalculatorContextType
   return (
     <AuthContext.Provider value={{ isLoggedIn: false, account: null } as unknown as AuthContextType}>

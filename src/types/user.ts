@@ -103,6 +103,17 @@ export interface UserStats {
 	 */
 	balances_at?: string | null
 	/**
+	 * Hint books held. Optional because an API, or a guest's plan on this
+	 * device, older than the fields doesn't have them: absent is 0. Read them
+	 * through heldHintBooks (utils/hintBooks).
+	 */
+	hint_books?: number
+	hint_textbooks?: number
+	rare_hint_books?: number
+	rare_hint_textbooks?: number
+	/** Buys the shop's hint books every month. On by default, so absent is on. */
+	monthly_shop_books?: boolean
+	/**
 	 * Optional because an API older than the field doesn't send it, and that
 	 * has to mean "skipping nothing", which is what every plan did before.
 	 */

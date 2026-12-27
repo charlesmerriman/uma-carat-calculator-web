@@ -971,7 +971,7 @@ included, until its iPhone export is settled (board, "Plan Images Export").
 
 ### Dropdowns: `PickerSelect`, a sheet on touch screens
 
-The planner's banner lists (both banner rows, Uncap Crystals) are
+The planner's banner lists (both banner rows, Uncap Crystals, Hint Books) are
 `components/PickerSelect.tsx`, never react-select directly. With a mouse it is react-select,
 given the props untouched. On a touch screen the same props draw a button that opens
 `PickerSheet.tsx`: a native `<dialog>` along the bottom of the screen, full width on a phone.
