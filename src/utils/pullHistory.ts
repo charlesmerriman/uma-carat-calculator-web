@@ -281,8 +281,9 @@ export function pullCards(umas: readonly CatalogueUma[], cards: readonly Catalog
 
 /**
  * What a row's search offers: the banner's own kind, ★3 or SSR (★2 and SR too
- * on a ticket banner), out on Global by the day the banner ended. A card the
- * site has no date for is offered: the player holds it, so it was out.
+ * on a ticket banner), out on Global by the day the banner ended, and never one
+ * only events or the story give away: no banner can hold it. A card the site has
+ * no date for is offered: the player holds it, so it was out.
  *
  * A selector is searched the same way, not by the planner's eligibility rule
  * (utils/selectorTickets.ts): that one refuses a card whose Japanese date is
@@ -295,7 +296,8 @@ export function cardsOutBy(cards: Iterable<PullCard>, row: Pick<PullBanner, "kin
 	return [...cards].filter((each) => {
 		if ((each.kind === "uma") !== (row.cardType === "uma")) return false
 		if ((each.rarity ?? TOP_RARITY) < lowest) return false
-		if ((each.kind === "uma" ? each.uma : each.card).on_global === false) return false
+		const { on_global: onGlobal, in_gacha: inGacha } = each.kind === "uma" ? each.uma : each.card
+		if (onGlobal === false || inGacha === false) return false
 		const released = each.kind === "uma" ? (releases.umas.get(each.uma.id) ?? launch) : collectionCardRelease(each.card, releases.supports)
 		return released === undefined || released <= end
 	})

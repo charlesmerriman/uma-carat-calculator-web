@@ -51,6 +51,8 @@ export interface CatalogueUma {
 	is_variant: boolean
 	/** In the global game today (has skill links from the global snapshot). */
 	on_global?: boolean
+	/** False for one only events or the story give away: no banner ever had it. Absent from an older API. */
+	in_gacha?: boolean
 	apt: Record<AptitudeKey, number | null>
 	/** Only the stats with a growth bonus, in percent; {} for none, null when not imported. For the Encyclopedia's list. Absent from an older API. */
 	growth?: Partial<Record<GrowthStat, number>> | null
@@ -78,6 +80,8 @@ export interface CatalogueSupportCard {
 	group_members?: string[]
 	/** In the global game today (has skill links from the global snapshot). */
 	on_global?: boolean
+	/** False for one only events or the story give away: no banner ever had it. Absent from an older API. */
+	in_gacha?: boolean
 	/**
 	 * A stand-in for "your best SSR Speed card" (owner, 2026-10-27): always
 	 * out, exempt from the deck's uma rules, and a deck may hold it twice.
