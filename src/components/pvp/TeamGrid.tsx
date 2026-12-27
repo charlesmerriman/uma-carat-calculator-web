@@ -37,7 +37,7 @@ import { EncyclopediaIconLink } from "../EncyclopediaLinks"
 import type { PlannedParent } from "../../types/parents"
 import type { ParentBook } from "../../utils/parents"
 import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
-import { useMemberFamily } from "../../hooks/useMemberFamily"
+import { memberLetters, useMemberFamily } from "../../hooks/useMemberFamily"
 import { MemberParents } from "./MemberParents"
 import type { PortraitLayers } from "../../types/portraitLayers"
 
@@ -294,13 +294,7 @@ function MemberPanel({
 						{outfit && <span className="pvp-member__outfit">{" "}{outfit}</span>}
 					</h3>
 					{course && uma && (
-						<AptitudeLetters
-							// Her veteran's letters once one is linked: inheritance may have fixed a D.
-							// Else the ones her planned parents start her on, else her own.
-							apt={veterans?.find((veteran) => veteran.id === member.trained_uma)?.apt ?? family.letters ?? uma.apt}
-							course={course}
-							style={member.style}
-						/>
+						<AptitudeLetters apt={memberLetters(member, uma, family, book)} course={course} style={member.style} />
 					)}
 					{veterans && onVeteranChange && (
 						<VeteranPicker
@@ -574,8 +568,9 @@ export function PageName({ href, name, hover }: { href: string | null; name: str
 /**
  * "Turf A · Medium S · Front B": the letters this race asks of her. A and S
  * in gold, D and below in red, so a poor fit stands out before race day.
+ * Shared with CompareTeams.
  */
-function AptitudeLetters({ apt, course, style }: {
+export function AptitudeLetters({ apt, course, style }: {
 	apt: CatalogueUma["apt"]
 	course: Pick<RaceEvent, "surface_type" | "distance" | "length">
 	style: MemberStyle
