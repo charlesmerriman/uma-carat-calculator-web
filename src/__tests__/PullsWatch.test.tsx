@@ -41,7 +41,8 @@ const { UmadumpWatchProvider } = await import("../services/umadumpWatch/UmadumpW
 const { markPulls, watchSnapshot } = await import("../services/umadumpWatch/watchStore")
 
 const WATCH_KEY = "uma-umadump-watch"
-const MINE = "111"
+// Nine digits: a check that a name is never sent met "111" inside a timestamp (CI, 2026-12-27).
+const MINE = "918273645"
 const OTHER = "222"
 
 type Sent = { banners: Array<{ gacha: number; use_file: boolean; draws: SentDraw[] }> }
@@ -326,9 +327,9 @@ describe("a history picked by hand after an overwrite", () => {
 		write(OTHER, [1])
 		const json = (name: string, row: object) => new File([JSON.stringify([row])], name)
 		await pick([
-			json("trained_chara_data.json", { viewer_id: 111, trained_chara_id: 12, card_id: 100601, speed: 1200, stamina: 800, power: 1000, guts: 400, wiz: 900, skill_array: [] }),
+			json("trained_chara_data.json", { viewer_id: Number(MINE), trained_chara_id: 12, card_id: 100601, speed: 1200, stamina: 800, power: 1000, guts: 400, wiz: 900, skill_array: [] }),
 			json("card_data.json", { card_id: 100601, rarity: 4, talent_level: 5 }),
-			json("support_card_data.json", { viewer_id: 111, support_card_id: 30028, limit_break_count: 4, stock: 1 }),
+			json("support_card_data.json", { viewer_id: Number(MINE), support_card_id: 30028, limit_break_count: 4, stock: 1 }),
 			...histories[OTHER],
 		])
 		fireEvent.click(within(await screen.findByRole("dialog", { name: "Overwrite everything with this account?" })).getByRole("button", { name: "Overwrite" }))
