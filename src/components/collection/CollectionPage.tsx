@@ -1,15 +1,16 @@
 /**
  * The Collection page (/app/collection): everything confirmed about the
- * player's own game account, kept on their site account, in four tabs:
+ * player's own game account, kept on their site account, in five tabs:
  * Veterans (the umas they finished training), Umas and Support cards (what
- * they own; RosterGrids.tsx), and CM history (every event logged in CM Runs,
- * CmHistoryTab.tsx). notes/pvp-planner-plan.md, R2, "The Collection".
+ * they own; RosterGrids.tsx), CM history (every event logged in CM Runs,
+ * CmHistoryTab.tsx) and Pulls (every banner since launch, what they spent on it
+ * and got; pulls/PullsTab.tsx, a chunk that loads when the tab is opened). notes/pvp-planner-plan.md, R2, "The Collection".
  *
  * The tab is `?tab=` (veterans by default), so a link can open one, and each
  * tab is a card with its count (owner, 2026-10-27, the redesign:
  * notes/collection-redesign-plan.md). `?veteran=` opens that veteran's card
  * (VeteransTab.tsx): CM Runs' win rates link here. "Import from the game"
- * sits in the header: one import fills all three. The umadump watch's "Review"
+ * sits in the header: one import fills the first three. The umadump watch's "Review"
  * lands here with that import already filled from the folder.
  *
  * Account only (owner, 2026-10-26): a guest gets a sign-in card. Not in the
@@ -38,10 +39,13 @@ import { UmadumpButton } from "../umadump/UmadumpButton"
 import { reviewAsked } from "../../services/umadumpWatch/watchStatus"
 import { loadImportPanel } from "./loadImportPanel"
 import type { ImportPanel } from "./ImportPanel"
+import { loadPullsTab } from "./loadPullsTab"
+import type { PullsTab } from "./pulls/PullsTab"
 import { OwnedCardsGrid, OwnedUmasGrid } from "./RosterGrids"
 import { VeteransTab, type Editing } from "./VeteransTab"
 import { CmHistoryTab } from "./CmHistoryTab"
 import { usePvpRunHistory } from "../../services/pvpRunQueries"
+import { usePullRecords } from "../../services/pullRecordQueries"
 import { SaveStatus } from "../pvp/SaveStatus"
 import { useClearRoster, useEditRoster, useRoster, useRosterSaving } from "../../services/rosterQueries"
 import { useCalculatorData } from "../../services/CalculatorContext"
@@ -85,8 +89,8 @@ export function CollectionPage() {
 	)
 }
 
-type CollectionTab = "veterans" | "umas" | "cards" | "history"
-const TAB_IDS: CollectionTab[] = ["veterans", "umas", "cards", "history"]
+type CollectionTab = "veterans" | "umas" | "cards" | "history" | "pulls"
+const TAB_IDS: CollectionTab[] = ["veterans", "umas", "cards", "history", "pulls"]
 
 function SignedInCollection() {
 	const [params, setParams] = useSearchParams()
@@ -160,6 +164,8 @@ function SignedInCollection() {
 					<VeteransTab editing={editing} onEditing={setEditing} onImport={openImportAtTop} />
 				) : tab === "history" ? (
 					<CmHistoryTab />
+				) : tab === "pulls" ? (
+					<PullsChunk />
 				) : (
 					<RosterTab tab={tab} />
 				)}
@@ -169,18 +175,19 @@ function SignedInCollection() {
 }
 
 /**
- * The four tabs as cards, each with its count: how many veterans, how
- * many of the umas and cards on Global the player owns, with a bar, and how
- * many events have runs logged. The counts
- * fill in as the lists load (one cached request each, shared with the tabs).
- * Four across at every width; on a phone they drop the hints, so the list
- * starts on the first screen.
+ * The five tabs as cards, each with its count: how many veterans, how
+ * many of the umas and cards on Global the player owns, with a bar, how
+ * many events have runs logged, and how many banners have a pull record. The
+ * counts fill in as the lists load (one cached request each, shared with the tabs).
+ * Five across, or three and two on a phone, where five would leave each
+ * about 65px; there they drop the hints, so the list starts on the first screen.
  */
 function TabCards({ tab, onChoose }: { tab: CollectionTab; onChoose: (tab: CollectionTab) => void }) {
 	const veterans = useTrainedUmas(true).data
 	const roster = useRoster(true).data
 	const runs = usePvpRunHistory(true).data
 	const loggedEvents = runs ? new Set(runs.map((run) => `${run.kind}-${run.event}`)).size : undefined
+	const records = usePullRecords(true).data
 	const catalogue = usePvpCatalogue()
 	const ready = catalogue.status === "ready" ? catalogue.catalogue : null
 	const owned = (ids: Set<number>, rows: Array<{ id: number; on_global?: boolean }>) => {
@@ -192,7 +199,7 @@ function TabCards({ tab, onChoose }: { tab: CollectionTab; onChoose: (tab: Colle
 	const newest = veterans?.find((veteran) => veteran.trained_at)?.trained_at
 
 	return (
-		<div role="tablist" aria-label="Collection" className="grid grid-cols-4 gap-2 sm:gap-3">
+		<div role="tablist" aria-label="Collection" className="grid grid-cols-6 gap-2 sm:grid-cols-5 sm:gap-3">
 			<TabCard id="veterans" tab={tab} onChoose={onChoose} label="Veterans" hint="umas you trained" count={veterans?.length}>
 				{newest && <span className="hidden text-xs text-gray-300 sm:block">Newest trained {formatDate(newest)}</span>}
 			</TabCard>
@@ -208,7 +215,7 @@ function TabCards({ tab, onChoose }: { tab: CollectionTab; onChoose: (tab: Colle
 						<span className="hidden sm:inline">Support cards</span>
 					</>
 				}
-				hint="owned, with limit breaks"
+				hint="owned"
 				count={cards?.count}
 				total={cards?.total}
 			/>
@@ -224,12 +231,14 @@ function TabCards({ tab, onChoose }: { tab: CollectionTab; onChoose: (tab: Colle
 				}
 				hint="events you logged"
 				count={loggedEvents}
+				half
 			/>
+			<TabCard id="pulls" tab={tab} onChoose={onChoose} label="Pulls" hint="banners recorded" count={records?.length} half />
 		</div>
 	)
 }
 
-function TabCard({ id, tab, onChoose, label, hint, count, total, children }: {
+function TabCard({ id, tab, onChoose, label, hint, count, total, half = false, children }: {
 	id: CollectionTab
 	tab: CollectionTab
 	onChoose: (tab: CollectionTab) => void
@@ -238,6 +247,8 @@ function TabCard({ id, tab, onChoose, label, hint, count, total, children }: {
 	count: number | undefined
 	/** "of N", with a bar, for a list the catalogue bounds. */
 	total?: number
+	/** On a phone: half the row, for the second line's two. The first line's three take a third each. */
+	half?: boolean
 	children?: ReactNode
 }) {
 	const current = tab === id
@@ -248,13 +259,14 @@ function TabCard({ id, tab, onChoose, label, hint, count, total, children }: {
 			id={`collection-tab-${id}`}
 			aria-selected={current}
 			onClick={() => onChoose(id)}
-			className={`flex min-w-0 flex-col gap-1.5 rounded-2xl border px-3 py-2.5 text-left transition sm:px-4 sm:py-3.5 ${
+			className={`${half ? "col-span-3" : "col-span-2"} flex min-w-0 flex-col gap-1.5 rounded-2xl border px-3 py-2.5 text-left transition sm:col-span-1 sm:px-4 sm:py-3.5 ${
 				current ? "border-brand bg-brand/10 ring-1 ring-brand" : "border-edge bg-(--card-fill) hover:border-gray-500"
 			}`}
 		>
 			<span className="flex items-baseline justify-between gap-2">
 				<span className={`truncate text-xs font-bold sm:text-sm ${current ? "text-brand" : "text-gray-200"}`}>{label}</span>
-				<span className="hidden text-xs text-gray-400 lg:inline">{hint}</span>
+				{/* From xl: any narrower, five across leaves no room beside "Support cards". */}
+				<span className="hidden text-xs text-gray-400 xl:inline">{hint}</span>
 			</span>
 			<span className="font-display whitespace-nowrap text-xl font-bold leading-none text-gray-100 sm:text-2xl">
 				{count ?? <Loader2 className="h-5 w-5 animate-spin text-gray-500" aria-label="Loading" />}
@@ -268,6 +280,33 @@ function TabCard({ id, tab, onChoose, label, hint, count, total, children }: {
 				children
 			)}
 		</button>
+	)
+}
+
+/**
+ * The Pulls tab, once its code has arrived. By hand, not lazy(), like the
+ * import panel: a chunk that doesn't arrive says so here and leaves the rest of
+ * the page standing. Choosing the tab again tries again.
+ */
+function PullsChunk() {
+	const [loaded, setLoaded] = useState<{ Tab: typeof PullsTab } | "failed" | null>(null)
+	useEffect(() => {
+		let live = true
+		loadPullsTab().then(
+			(module) => live && setLoaded({ Tab: module.PullsTab }),
+			() => live && setLoaded("failed")
+		)
+		return () => {
+			live = false
+		}
+	}, [])
+	if (loaded === "failed") return <Notice>Your pulls didn&apos;t load. Reload the page to try again.</Notice>
+	if (loaded) return <loaded.Tab />
+	return (
+		<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
+			<Loader2 className="h-4 w-4 animate-spin" />
+			Loading your pulls…
+		</div>
 	)
 }
 
