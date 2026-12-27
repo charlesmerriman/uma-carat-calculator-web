@@ -4689,6 +4689,13 @@ then scrolls itself into view. Its numbers are explained in
   Dated rewards and regular income are two groups: the day a Team Trials payout lands on is the
   engine's rule, not the game's calendar. The date says "UTC", since the Timeline shows a 22:00
   reward a day later in Japan.
+- **Zoom** (a layer, both views, offered on a plan over 183 days) draws part of the plan, a point
+  a day (`ForecastRange.tsx`, `buildCaratForecast`'s `view`). Three native range inputs over one
+  track: the two handles, and between them one wide thumb, like a scrollbar's, that moves both.
+  On a phone the handles would overlap, so it is three buttons there (3 months, 6 months, All)
+  and the wide thumb. At least 28 days; the whole plan again on each visit. The heading, "Short
+  by" included, always speaks for the whole plan. Zoomed in, the scale leaves zero when more than
+  half the height would be empty (`zoomedFloor`), and a short part is dated by the week.
 - **A click on the plot is read off the pointer** (`vertexUnderPointer`), never Recharts'
   `activeLabel`: only a mouse move sets that, so a tap picked the place tapped before it.
 - **Folded or open is remembered per device** (`uma-planner-forecast-open`), read in an

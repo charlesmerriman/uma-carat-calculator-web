@@ -25,10 +25,10 @@ import type {
 	SkipMarker,
 } from "../../utils/caratForecast"
 import { forecastValueAt, formatCarats } from "../../utils/caratForecast"
-import { formatDate, formatMonth, formatUtcDay } from "../../utils/dateFormat"
+import { formatDate, formatUtcDay } from "../../utils/dateFormat"
 import { standsForUtcDay } from "../../utils/utcDates"
 import type { Box, LabelPoint, PixelLine } from "../../utils/forecastLabels"
-import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, monthStarts, niceTicks, vertexUnderPointer } from "./forecastAxis"
+import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, dateAxis, niceTicks, vertexUnderPointer, zoomedFloor } from "./forecastAxis"
 import ForecastTickets from "./ForecastTickets"
 import { LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeForecastLabels } from "../../utils/forecastLabels"
 
@@ -129,6 +129,8 @@ export interface PlotProps {
 	onPickDay?: (t: number, at: { x: number; y: number }) => void
 	/** The day the day view shows, marked with a line; null when it is off. */
 	pickedDay: number | null
+	/** `forecast` is part of the plan (the Zoom layer), not all of it. */
+	zoomed: boolean
 }
 
 const RACE_KIND_LABEL: Record<string, string> = {
@@ -160,6 +162,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	onSelectMarker,
 	onPickDay,
 	pickedDay,
+	zoomed,
 }) => {
 	const reduceMotion = useReducedMotion() ?? false
 	// ANIMATE ONCE PER VIEW. Recharts replays a series' animation whenever its
@@ -174,6 +177,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const gradientId = useId()
 	const syncId = useId()
 	const { points, markers, start, end } = forecast
+	const dates = dateAxis(start, end, zoomed)
 
 	// TOUCH: tap once to read, tap again to go. On a phone the tap that opens
 	// the readout is also a click; jumping on it would scroll the reader away
@@ -297,24 +301,28 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const low = Math.min(...values)
 	const zeroOffset = high <= 0 ? 0 : low >= 0 ? 1 : high / (high - low)
 	const last = points[points.length - 1]
+	// A zoomed chart can stop days after a banner, with its dot where the end
+	// label goes. The label sits under the line then. The whole plan runs 30 days on.
+	const labelBelow = zoomed && points.some((p) => p.t > end - (end - start) * 0.15 && p.value > last.value)
 
 	// THE PITY LINE. In pulls it is always drawn: reaching it is the question
 	// the view answers. In carats it is 200 pulls' worth, drawn only when the
 	// line comes near it; otherwise a plan holding 8,000 would be squashed
 	// flat under an empty band up to 30,000.
 	const pityCarats = pityPulls * pullCost
-	const showCaratPity = high > 0 && pityCarats <= high * 1.25
-	const caratTicks = niceTicks(Math.min(0, low), Math.max(high, showCaratPity ? pityCarats : high), 4)
+	const caratFloor = zoomed ? zoomedFloor(low, high) : 0
+	const showCaratPity = high > 0 && pityCarats <= high * 1.25 && pityCarats >= caratFloor
+	const caratTicks = niceTicks(Math.min(caratFloor, low), Math.max(high, showCaratPity ? pityCarats : high), 4)
 	const pullHigh = Math.max(
 		pityPulls,
 		...pullSeries.map((p) => Math.max(p.uma, p.support, p.floatPulls ?? 0))
 	)
-	const pullTicks = niceTicks(0, pullHigh, 4)
+	const pullTicks = niceTicks(zoomed ? zoomedFloor(Math.min(...pullSeries.map((p) => Math.min(p.uma, p.support))), pullHigh) : 0, pullHigh, 4)
 	// End labels name the two lines where they finish. When the two ends are
 	// within ~14px of each other they would collide, so the legend alone
 	// carries the names (dataviz: never stack colliding end labels).
 	const lastPull = pullSeries[pullSeries.length - 1]
-	const pullSpan = pullTicks[pullTicks.length - 1] || 1
+	const pullSpan = pullTicks[pullTicks.length - 1] - pullTicks[0] || 1
 	const endLabelsFit = Math.abs(lastPull.uma - lastPull.support) / pullSpan >= 0.09
 	// Set just ABOVE its line ("inside bottom left" of the band above it):
 	// below it, it sat on the start of the lines.
@@ -394,8 +402,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								type="number"
 								scale="time"
 								domain={[start, end]}
-								ticks={monthStarts(start, end)}
-								tickFormatter={(t: number) => formatMonth(new Date(t))}
+								{...dates}
 								minTickGap={28}
 								tick={AXIS_TICK}
 								axisLine={false}
@@ -404,6 +411,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 							<YAxis
 								domain={[caratTicks[0], caratTicks[caratTicks.length - 1]]}
 								ticks={caratTicks}
+								// The wash under the line reaches down to zero, off the plot when it starts higher.
+								allowDataOverflow={caratTicks[0] > 0}
 								tickFormatter={compactCarats}
 								tick={AXIS_TICK}
 								axisLine={false}
@@ -502,7 +511,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 									value: formatCarats(last.value),
 									// For a zero-size dot, "inside bottom right" means above
 									// and to the left of the point, clear of the plot's edge.
-									position: "insideBottomRight",
+									position: labelBelow ? "insideTopRight" : "insideBottomRight",
 									offset: 8,
 									fill: "var(--color-gray-200)",
 									fontSize: 11,
@@ -514,6 +523,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 									lineData={lineData}
 									hasPaid={hasPaid}
 									last={last}
+									labelBelow={labelBelow}
 									pity={showCaratPity ? { value: pityCarats, label: pityLabel } : null}
 								/>
 							)}
@@ -526,15 +536,14 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								type="number"
 								scale="time"
 								domain={[start, end]}
-								ticks={monthStarts(start, end)}
-								tickFormatter={(t: number) => formatMonth(new Date(t))}
+								{...dates}
 								minTickGap={28}
 								tick={AXIS_TICK}
 								axisLine={false}
 								tickLine={false}
 							/>
 							<YAxis
-								domain={[0, pullTicks[pullTicks.length - 1]]}
+								domain={[pullTicks[0], pullTicks[pullTicks.length - 1]]}
 								ticks={pullTicks}
 								tick={AXIS_TICK}
 								axisLine={false}
@@ -678,9 +687,11 @@ const CaratCountLabels: React.FC<{
 	hasPaid: boolean
 	/** The line's last point, whose own label (the end label) is kept clear. */
 	last: { t: number; value: number }
+	/** That label is under the line and not over it. */
+	labelBelow: boolean
 	/** The pity line and its label, when drawn, kept clear too. */
 	pity: { value: number; label: string } | null
-}> = ({ lineData, hasPaid, last, pity }) => {
+}> = ({ lineData, hasPaid, last, labelBelow, pity }) => {
 	const xScale = useXAxisScale()
 	const yScale = useYAxisScale()
 	const plot = usePlotArea()
@@ -714,7 +725,8 @@ const CaratCountLabels: React.FC<{
 		// (the ReferenceDot above, "insideBottomRight" at offset 8, 11px type).
 		const end = px(last.t, last.value)
 		const endWidth = estimateTextWidth(formatCarats(last.value), 11)
-		const reserved: Box[] = [{ x0: end.x - 8 - endWidth, y0: end.y - 22, x1: end.x, y1: end.y }]
+		const endTop = labelBelow ? end.y : end.y - 22
+		const reserved: Box[] = [{ x0: end.x - 8 - endWidth, y0: endTop, x1: end.x, y1: endTop + 22 }]
 		// The pity label: "insideBottomLeft" of its line, 11px type.
 		if (pity) {
 			const y = yScale(pity.value) ?? NaN
@@ -728,7 +740,7 @@ const CaratCountLabels: React.FC<{
 			...label,
 			text: texts.get(label.key as number) ?? "",
 		}))
-	}, [xScale, yScale, plot, lineData, hasPaid, last, pity])
+	}, [xScale, yScale, plot, lineData, hasPaid, last, labelBelow, pity])
 
 	return (
 		// Out of the pointer's way: the dots underneath keep their hover.

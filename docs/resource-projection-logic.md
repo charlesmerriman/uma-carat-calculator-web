@@ -806,6 +806,10 @@ add a model of its own:
   pays, and the rise from the day before is what the day paid. The Lab's "By day" uses the same
   days. It is UTC for every viewer, because daily carats, club rank and the passes are counted
   in UTC days. The points used to sit on midnights, which put every dated reward on the day after.
+- **Zoomed in** (`view`), the plan is still walked from its start and only the points inside
+  are returned, so a date has one number zoomed or not (`forecastZoom.test.ts`). The chart keeps
+  its projection's answers (`rememberIncome`) for as long as it keeps the projection, never
+  longer: rewards are filtered by the exact `now`.
 - **The day view** ("Day by day") is the engine's answer for the end of a day minus its answer
   for the day before, part by part, from the projection the line is drawn with. So a day's lines
   come to its total, and its total is the rise on the chart (`dayRewards.test.ts`). On a

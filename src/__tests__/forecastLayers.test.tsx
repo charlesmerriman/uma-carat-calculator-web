@@ -5,7 +5,7 @@
  * has no layout for Recharts to measure.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CaratForecastChart } from "../components/carat-calculator/CaratForecastChart"
 import { PLOT_MARGIN, Y_AXIS_WIDTH, vertexUnderPointer } from "../components/carat-calculator/forecastAxis"
 import type { PlotProps } from "../components/carat-calculator/ForecastPlot"
@@ -130,6 +130,87 @@ describe("Day by day", () => {
 		fireEvent.click(tick("Day by day"))
 		pick("2027-01-05T12:00:00Z")
 		expect(heading()).toHaveTextContent("2027/1/5 UTC")
+	})
+})
+
+describe("Zoom", () => {
+	const plan = context.userPlannedBannerData
+	const DAY = 86_400_000
+	beforeEach(() => {
+		localStorage.clear()
+		context.userStatsData = { current_carat: 5000 } as UserStats
+		vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+		context.userPlannedBannerData = [{
+			id: 1, number_of_pulls: 0, reserved_copies: 0,
+			banner_uma: { id: 1, name: "Far", umas: [], free_pulls: 0, banner_timeline: { id: 1, name: "Far", start_date: "2028-01-10T22:00:00Z", end_date: "2028-01-20T21:59:59Z" } },
+		}] as unknown as UserPlannedBanner[]
+	})
+	afterEach(() => {
+		context.userPlannedBannerData = plan
+		vi.unstubAllGlobals()
+	})
+	const slide = (name: string, value: number) => fireEvent.change(screen.getByRole("slider", { name }), { target: { value } })
+	const drawnDays = () => Math.round((plot().forecast.end - plot().forecast.start) / DAY)
+	const heading = () => screen.getByRole("heading", { level: 3 })
+
+	it("is offered on a long plan only, whatever is stored", async () => {
+		localStorage.setItem(LAYERS_KEY, JSON.stringify({ zoom: true }))
+		context.userPlannedBannerData = plan
+		await open()
+		expect(screen.queryByRole("checkbox", { name: "Zoom" })).toBeNull()
+		expect(screen.queryByRole("slider")).toBeNull()
+		expect(plot().zoomed).toBe(false)
+	})
+
+	it("opens on the whole plan, draws what the handles leave, and All puts it back", async () => {
+		await open()
+		fireEvent.click(tick("Zoom"))
+		const whole = drawnDays()
+		expect(plot().zoomed).toBe(false)
+		slide("From", 100)
+		slide("To", 160)
+		expect(plot().zoomed).toBe(true)
+		// 60 days, from the end of the day before.
+		expect(drawnDays()).toBe(60)
+		expect(screen.getByRole("slider", { name: "From" })).toHaveAttribute("aria-valuetext", "2027/4/11")
+		expect(screen.getByRole("slider", { name: "To" })).toHaveAttribute("aria-valuetext", "2027/6/9")
+		fireEvent.click(screen.getByRole("button", { name: "All" }))
+		expect(drawnDays()).toBe(whole)
+	})
+
+	it("never shows less than four weeks, and the part between the handles moves both", async () => {
+		await open()
+		fireEvent.click(tick("Zoom"))
+		slide("To", 5)
+		expect(drawnDays()).toBe(28)
+		slide("Zoom", 40)
+		expect(screen.getByRole("slider", { name: "From" })).toHaveValue("40")
+		expect(screen.getByRole("slider", { name: "To" })).toHaveValue("68")
+		fireEvent.click(screen.getByRole("button", { name: "3 months" }))
+		expect(screen.getByRole("slider", { name: "From" })).toHaveValue("40")
+		expect(drawnDays()).toBe(91)
+	})
+
+	it("holds the picked day inside the part shown", async () => {
+		await open()
+		fireEvent.click(tick("Zoom"))
+		fireEvent.click(tick("Day by day"))
+		expect(heading()).toHaveTextContent("2027/1/2 UTC")
+		slide("From", 100)
+		expect(heading()).toHaveTextContent("2027/4/11 UTC")
+		expect(screen.getByRole("button", { name: "Previous day" })).toBeDisabled()
+	})
+
+	it("goes back to the whole plan when it is unticked, and is ticked in the Pulls view too", async () => {
+		await open()
+		fireEvent.click(screen.getByRole("button", { name: "Pulls" }))
+		fireEvent.click(tick("Zoom"))
+		slide("From", 100)
+		expect(plot().zoomed).toBe(true)
+		fireEvent.click(tick("Zoom"))
+		expect(plot().zoomed).toBe(false)
+		fireEvent.click(tick("Zoom"))
+		expect(plot().zoomed).toBe(false)
 	})
 })
 
