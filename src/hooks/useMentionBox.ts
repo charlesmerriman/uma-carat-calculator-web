@@ -5,7 +5,7 @@
  * caller's: MentionField for the guide editors, BannerNoteEditor for a note.
  */
 
-import { useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from "react"
 import type { PvpCatalogueIndex } from "./usePvpCatalogue"
 import type { CatalogueSkill, CatalogueUma } from "../types/pvpTeam"
 import { mentionName } from "../utils/catalogueMentions"
@@ -46,6 +46,9 @@ export function useMentionBox({ value, onChange, index }: {
 	const fieldRef = useRef<MentionBoxElement | null>(null)
 	const [caret, setCaret] = useState<number | null>(null)
 	const [highlighted, setHighlighted] = useState(0)
+	/** `leave`'s timer: the box can go before it is up. */
+	const leaving = useRef(0)
+	useEffect(() => () => window.clearTimeout(leaving.current), [])
 	// An object, so placing the caret twice at one spot is still two placings.
 	const [placing, setPlacing] = useState<{ at: number } | null>(null)
 
@@ -166,7 +169,10 @@ export function useMentionBox({ value, onChange, index }: {
 	return {
 		fieldProps,
 		/** Close the list a moment after the box is left, so a click on it still lands. */
-		leave: () => window.setTimeout(() => setCaret(null), 150),
+		leave: () => {
+			window.clearTimeout(leaving.current)
+			leaving.current = window.setTimeout(() => setCaret(null), 150)
+		},
 		/** The caret is inside a name being typed: "skill", "uma" or null. */
 		naming: mention?.kind ?? null,
 		suggestions,
