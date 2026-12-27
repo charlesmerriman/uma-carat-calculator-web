@@ -484,6 +484,24 @@ describe("a post opens in place", () => {
 		}
 	})
 
+	it("opens the author's own post for editing, and offers it to nobody else", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, can_edit: true, visibility: "public" })))
+		renderPage({ url: "/app/plans?post=P1" })
+		fireEvent.click(await within(await waitFor(() => rowOf("Plan P1"))).findByRole("button", { name: "Edit" }))
+		expect(await screen.findByRole("dialog", { name: "Edit your post" })).toBeInTheDocument()
+	})
+
+	it.each([
+		["someone else's post", { is_mine: false, can_edit: false }],
+		["an API that can't save an edit", { is_mine: true }],
+	])("has no Edit on %s", async (_name, fields) => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, fields)))
+		renderPage({ url: "/app/plans?post=P1" })
+		const first = await waitFor(() => rowOf("Plan P1"))
+		await within(first).findByRole("button", { name: "Copy to my plans" })
+		expect(within(first).queryByRole("button", { name: "Edit" })).toBeNull()
+	})
+
 	it("gives the author one level control on their own post, and moves it", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, visibility: "public" })))
 		vi.mocked(galleryPostSetLevel).mockImplementation((id, visibility) => json(full(id, { is_mine: true, visibility })))

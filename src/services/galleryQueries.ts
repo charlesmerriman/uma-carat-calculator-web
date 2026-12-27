@@ -34,16 +34,20 @@ import {
 	galleryPostFetch,
 	galleryPostSetLevel,
 	galleryPostSetSticker,
+	galleryPostSetWords,
 	galleryPostShowResults,
 	galleryPostTakeDown,
 	galleryVote,
 	planFeedFetch,
+	refusal,
 	refusalText,
+	type PlanPostWords,
 } from "./galleryFetchCalls"
 import { guideFeedFetch } from "./guideGalleryFetchCalls"
 import { HttpError } from "./queryClient"
 import { sameEvent, type PvpEventRef } from "../utils/pvpEvent"
 import { isTeamPost } from "../utils/galleryPost"
+import type { PostPlanResult } from "../types/calculator"
 import type {
 	AnyGalleryPost,
 	GalleryComment,
@@ -520,6 +524,21 @@ export function useShowResults() {
 			void client.invalidateQueries({ queryKey: galleryKeys.own() })
 		},
 	})
+}
+
+/**
+ * Save an edited plan post (PostPlanDialog, `edit`), answered as postPlan
+ * answers, so the dialog reads one result whichever way it saved.
+ */
+export async function editPlanPost(publicId: string, words: PlanPostWords): Promise<PostPlanResult> {
+	const failed = "Your post didn't save. Try again in a moment."
+	try {
+		const response = await galleryPostSetWords(publicId, words)
+		if (!response.ok) return { ok: false, ...(await refusal(response, failed)) }
+		return { ok: true, post: (await response.json()) as PlanPost }
+	} catch {
+		return { ok: false, text: failed, field: null }
+	}
 }
 
 /**

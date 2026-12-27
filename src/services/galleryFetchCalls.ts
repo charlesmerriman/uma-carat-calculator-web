@@ -146,6 +146,12 @@ export function planPostCopy(publicId: string, name?: string): Promise<Response>
 	return post(`/plan-gallery/posts/${encodeURIComponent(publicId)}/copy`, name === undefined ? {} : { name })
 }
 
+/** The parts of a plan post its author writes or picks, and who may read it. */
+export type PlanPostWords = Pick<
+	PlanPublishBody,
+	"caption" | "strategy" | "spending" | "sweat" | "sticker" | "strategies" | "visibility" | "confirm_public_identity"
+>
+
 /** What the posting dialog sends. The ticks are the person's own, every time. */
 export interface PlanPublishBody {
 	caption: string
@@ -177,6 +183,15 @@ export interface PlanPublishBody {
 /** Post one of your plans, or update its newest post: 201 for a new post, 200 for an update. */
 export function planPublish(planId: number, body: PlanPublishBody): Promise<Response> {
 	return post(`/plans/${planId}/publish`, body)
+}
+
+/**
+ * Change your own plan post's words, picks and level (PATCH
+ * /gallery/posts/<id>). The banners and notes stay as they were posted, so it
+ * works when the plan behind the post is gone. The answer is the post in full.
+ */
+export function galleryPostSetWords(publicId: string, words: PlanPostWords): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { ...words }, "PATCH")
 }
 
 /**

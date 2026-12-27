@@ -377,6 +377,8 @@ export interface PostedPurchase {
 
 /** One Community plans post in full, fetched when its row is opened. */
 export interface PlanPost extends PlanPostRow {
+	/** True for its author. Absent from an API whose posts can't be edited in place. */
+	can_edit?: boolean
 	/** "About this plan" (the gallery's `strategy` column), "" when there is none. */
 	strategy: string
 	hidden: boolean
