@@ -299,8 +299,6 @@ export interface PvpGuide {
 	event: number
 	/** "private" only for staff previewing a draft; nobody else receives one. */
 	visibility: GuideVisibility
-	/** My team and the Gallery open to everyone with it; only ever on "public". */
-	tools_public: boolean
 	updated_at: string
 	scenario: { id: number; name: string; image: string | null } | null
 	style_ranking: string

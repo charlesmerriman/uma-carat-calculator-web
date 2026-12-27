@@ -537,7 +537,7 @@ a redirect; no route requires an account.
 
 Planned banners use a **discriminated union**:
 
-- `SavedPlannedBanner` — has `id` (from the DB) and `user`
+- `SavedPlannedBanner` — has `id` (from the DB)
 - `LocalPlannedBanner` — has `tempId` (client-only, before first save)
 
 Code tells the two apart by which key is set, and matches a row to its state by `id` or

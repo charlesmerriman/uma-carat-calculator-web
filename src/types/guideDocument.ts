@@ -98,9 +98,8 @@ export interface GuideDocument {
 	version: number
 	event_type: "champions_meeting" | "league_of_heroes"
 	event: number
-	/** Shown, never saved with the document: PATCH /pvp-guides/<id> sets them. */
+	/** Shown, never saved with the document: PATCH /pvp-guides/<id> sets it. */
 	visibility: GuideVisibility
-	tools_public: boolean
 	updated_at: string
 	scenario: number | null
 	style_ranking: string
@@ -118,7 +117,7 @@ export interface GuideDocument {
 }
 
 /** The body of a save: the document minus what the server owns. */
-export type GuideDocumentPut = Omit<GuideDocument, "id" | "event_type" | "event" | "visibility" | "tools_public" | "updated_at">
+export type GuideDocumentPut = Omit<GuideDocument, "id" | "event_type" | "event" | "visibility" | "updated_at">
 
 /** One problem with a document, where it is ("decks[2].slots[5].note", "" for the whole). */
 export interface EditorError {
@@ -132,7 +131,6 @@ export interface EditableGuideRow {
 	event: number
 	name: string
 	visibility: GuideVisibility
-	tools_public: boolean
 	version: number
 	updated_at: string
 	filled: PvpStyle[]

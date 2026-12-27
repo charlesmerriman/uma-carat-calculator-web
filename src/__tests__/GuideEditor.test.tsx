@@ -44,7 +44,7 @@ const EVENT = {
 
 function document(): GuideDocument {
 	return {
-		id: 7, version: 3, event_type: "champions_meeting", event: 10, visibility: "private", tools_public: false, updated_at: "2099-01-01T00:00:00Z",
+		id: 7, version: 3, event_type: "champions_meeting", event: 10, visibility: "private", updated_at: "2099-01-01T00:00:00Z",
 		scenario: null, style_ranking: "Front >> End", short_description: "Mile on turf.", meta_analysis: "", under_construction: false, admin_comments: "",
 		stat_configs: [{ style: "everyone", label: "", speed: "1100+", stamina: "", power: "", guts: "", wit: "", footnote: "" }],
 		team_comps: [],
@@ -55,11 +55,11 @@ function document(): GuideDocument {
 	}
 }
 const READER: PvpGuide = {
-	event_type: "champions_meeting", event: 10, visibility: "private", tools_public: false, updated_at: "2099-01-01T00:00:00Z", scenario: null,
+	event_type: "champions_meeting", event: 10, visibility: "private", updated_at: "2099-01-01T00:00:00Z", scenario: null,
 	style_ranking: "Front >> End", short_description: "Mile on turf.", meta_analysis: "", under_construction: false, team_comps: [], stat_configs: [],
 	uma_recommendations: [], skill_recommendations: [], style_notes: [], decks: [], skill_mentions: {},
 }
-const EDITABLE = { guides: [{ id: 7, kind: "cm", event: 10, name: "Aquarius Cup", visibility: "private", tools_public: false, version: 3, updated_at: "x", filled: ["front"] }], events: [] }
+const EDITABLE = { guides: [{ id: 7, kind: "cm", event: 10, name: "Aquarius Cup", visibility: "private", version: 3, updated_at: "x", filled: ["front"] }], events: [] }
 
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorDataSafe: () => null,
@@ -88,7 +88,7 @@ beforeEach(() => {
 		"GET /pvp-guides/7/document": respond(200, document()),
 		"PUT /pvp-guides/7/document": (body) => ({
 			status: 200,
-			body: { document: { ...(body as GuideDocument), id: 7, event_type: "champions_meeting", event: 10, visibility: "private", tools_public: false, updated_at: "x", version: 4 }, guide: READER },
+			body: { document: { ...(body as GuideDocument), id: 7, event_type: "champions_meeting", event: 10, visibility: "private", updated_at: "x", version: 4 }, guide: READER },
 		}),
 	}
 	vi.stubGlobal(

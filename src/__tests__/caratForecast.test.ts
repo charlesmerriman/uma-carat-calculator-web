@@ -234,7 +234,6 @@ function timeline(id: number, startDay: number, endDay: number): BannerTimeline 
 function umaBanner(id: number, startDay: number, endDay: number, pulls: number): UserPlannedBanner {
   return {
     id,
-    user: 1,
     number_of_pulls: pulls,
     reserved_copies: 0,
     banner_uma: {
@@ -252,7 +251,6 @@ function umaBanner(id: number, startDay: number, endDay: number, pulls: number):
 function stepUpBanner(id: number, startDay: number, endDay: number, steps: number): UserPlannedBanner {
   return {
     id,
-    user: 1,
     // number_of_pulls carries steps on a step-up row.
     number_of_pulls: steps,
     reserved_copies: 0,
