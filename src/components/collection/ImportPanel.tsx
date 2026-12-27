@@ -63,7 +63,7 @@ import { failureText } from "../../services/galleryQueries"
 import { NOT_READ, openCollectionWork, type CollectionWork } from "../../services/collectionWorker"
 import { COLLECTION_FILES, collectionFiles } from "../../services/replayFolder"
 import { tellTabs } from "../../services/umadumpWatch/tabs"
-import { noteImport, watchSnapshot } from "../../services/umadumpWatch/watchStore"
+import { markPulls, noteImport, watchSnapshot } from "../../services/umadumpWatch/watchStore"
 import { umasFit } from "../../utils/gameImport/gameAccount"
 import { gameIdsOf } from "../../utils/gameImport/gameIds"
 import { pullIdsOf } from "../../utils/gameImport/umadumpGacha"
@@ -270,12 +270,19 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 					lines.push(`${label}: ${parts.length ? parts.join(", ") : "no change"}.`)
 				}
 			}
-			if (read.pulls && work && replace && read.pulls.records.some((record) => record.source === "file")) {
+			const fromFile = read.pulls?.records.some((record) => record.source === "file")
+			if (read.pulls && fromFile && (replace || watchSnapshot().pulls.replaced)) {
+				if (!read.veterans && !read.umas && !read.supportCards && !read.match) {
+					setOtherError(OTHER_PULLS)
+					return
+				}
 				lines.push(OTHER_PULLS)
 			} else if (read.pulls && work) {
 				const { banners, records } = await importPulls(await work.packPulls({ useFile: [...useFile], without: typedKept }))
 				if (banners.length > 0) client.setQueryData<PullRecord[]>(pullRecordKeys.all, records)
 				tellTabs({ kind: "saved", keys: [pullRecordKeys.all] })
+				// The first pulls from a file since any overwrite: this account's, so the watch may add to them.
+				if (!fromFile) markPulls((marks) => ({ ...marks, replaced: false }))
 				const updated = banners.filter((banner) => banner.new > 0).length
 				lines.push(`Pulls: ${updated ? `${plural(updated, "banner", "banners")} updated` : "no change"}.`)
 			}
