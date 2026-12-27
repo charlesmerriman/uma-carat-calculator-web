@@ -48,13 +48,13 @@ const ONE_LINE_MAX = 7
  * game's ticket or carat icon, or its kind. A row has room to write that kind
  * out (`.pull-tile__kind`).
  */
-function BannerArt({ row, cardsById }: { row: PullBanner; cardsById: ReadonlyMap<number, PullCard> }) {
+function BannerArt({ row, large, cardsById }: { row: PullBanner; large: boolean; cardsById: ReadonlyMap<number, PullCard> }) {
 	const featured = row.featured.flatMap((id) => cardsById.get(id) ?? [])
 	if (featured.length > 0) {
 		return (
-			<span className="pull-tile__banner relative flex shrink-0 gap-1" data-stretch="picture">
+			<span className="pull-tile__banner relative flex shrink-0 gap-1" data-stretch="picture" data-only={large ? "rows" : undefined}>
 				{featured.slice(0, 2).map((card) => (
-					<PullCardArt key={card.gameId} card={card} size="medium" alt={card.name} />
+					<PullCardArt key={card.gameId} card={card} size={large ? "large" : "medium"} alt={card.name} />
 				))}
 				<ExtraCardsBadge hidden={featured.length - 2} />
 			</span>
@@ -63,17 +63,18 @@ function BannerArt({ row, cardsById }: { row: PullBanner; cardsById: ReadonlyMap
 	const isUma = row.cardType === "uma"
 	const label = isUma ? "Uma" : "Support"
 	const icon = row.kind === "paid_once" ? "00043" : isUma ? "00041" : "00111"
+	const ownIcon = row.kind === "ticket" || row.kind === "paid_once"
+	// On a small box the icon and the written kind move apart, each on its own; a large one has both on its row alone.
 	return (
-		<span className="pull-tile__banner flex shrink-0 items-center gap-1.5">
+		<span className="pull-tile__banner relative flex shrink-0 items-center gap-1.5" data-stretch={large ? "slide" : undefined} data-only={large ? "rows" : undefined}>
 			<span className="sr-only">{label}</span>
-			{row.kind === "ticket" || row.kind === "paid_once" ? (
-				<img src={`/item_icon_${icon}.png`} alt="" loading="lazy" decoding="async" className="pull-tile__icon h-11 w-11" data-stretch="picture" />
-			) : (
-				<span className="pull-tile__icon--plain flex h-11 w-11 items-center justify-center rounded-lg border border-edge bg-gray-900/60 text-gray-200" data-stretch="picture">
+			{ownIcon && <img src={`/item_icon_${icon}.png`} alt="" loading="lazy" decoding="async" className="pull-tile__icon h-11 w-11" data-stretch={large ? undefined : "picture"} />}
+			{!ownIcon && !large && (
+				<span className="flex h-11 w-11 items-center justify-center rounded-lg border border-edge bg-gray-900/60 text-gray-200" data-stretch="picture" data-only="tiles">
 					<BannerTypeIcon type={label} className="h-5 w-5" />
 				</span>
 			)}
-			<span className="pull-tile__kind" aria-hidden="true" data-stretch="slide">
+			<span className={large ? "" : "pull-tile__kind"} aria-hidden="true" data-stretch={large ? undefined : "slide"} data-only={large ? undefined : "rows"}>
 				<BannerTypeChip type={label} />
 			</span>
 		</span>
@@ -134,7 +135,7 @@ export function PullTile({ row, record, large, cardsById, open, edited, onToggle
 						<GotCards cards={record.cards} cardsById={cardsById} size="fill" />
 					</span>
 				)}
-				<BannerArt row={row} cardsById={cardsById} />
+				<BannerArt row={row} large={large} cardsById={cardsById} />
 			</button>
 			{open && (
 				<div role="group" aria-label={row.name} className="card-panel col-span-full min-w-0 border-brand" data-stretch-item="" data-stretch="slide">

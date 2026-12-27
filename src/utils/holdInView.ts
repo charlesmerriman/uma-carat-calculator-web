@@ -33,7 +33,7 @@ const HOLD_MS = 10_000
 const READER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const
 
 /** Every box around `node` that scrolls up and down, the innermost first, the document last. */
-function scrollersOf(node: Element): Element[] {
+export function scrollersOf(node: Element): Element[] {
 	const found: Element[] = []
 	const page = document.scrollingElement ?? document.documentElement
 	for (let box = node.parentElement; box && box !== page; box = box.parentElement) {
