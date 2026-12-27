@@ -39,7 +39,7 @@ const stats = {
 	training_pass: true, misc_earnings: true, monthly_shop_tickets: true, spend_tickets_on_banners: true,
 	discounted_paid_pulls: false, full_price_paid_pulls: true, club_rank: 1, team_trials_rank: 1,
 	champions_meeting_rank: 1, league_of_heroes_rank: 1, ssr_crystals: 0,
-	careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1, sr_crystals: 0, ssr_shards: 0, sr_shards: 0,
+	careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8, sr_crystals: 0, ssr_shards: 0, sr_shards: 0,
 } as unknown as UserStats
 
 const rank = { id: 1, name: "Rank", income_amount: 3000, uma_ticket_amount: 2, support_ticket_amount: 1, ssr_shard_amount: 5, sr_shard_amount: 3 }
@@ -144,18 +144,18 @@ describe("the income breakdown", () => {
 		expect(careers?.freeCarats).toBe(26 * -90 + 15 * -68 + 10 * -50 + 10 * -28)
 	})
 
-	it("works the days before and after more rerolls as lines of their own", () => {
-		const careerPeriods: CareerPeriod[] = [{ kind: "max_rerolls", value: 3, start: day(20), end: null }]
+	it("works the days before and after the Reroll Pack as lines of their own", () => {
+		const careerPeriods: CareerPeriod[] = [{ kind: "reroll_pack", value: 0, start: day(20), end: null }]
 		const careers = createIncomeProjection({
-			userStatsData: { ...stats, rerolls_per_career: 3 }, clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
+			userStatsData: { ...stats, reroll_pack: true }, clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
 			anniversaryEventData: [], userPlannedPurchaseData: [], incomeLedger: [], careerPeriods, constants: DEFAULT_CONSTANTS, now: NOW,
 		}).incomeBreakdownTo(new Date(day(60, "T21:59:59Z"))).parts.find((part) => part.key === "careers")
 		// The resets of day 0 to day 20, then day 21 to day 60.
 		expect(careers?.working?.terms.map((term) => [term.count, term.unit[1], Math.round(term.each)])).toEqual([
-			[21, "ordinary days with 1 reroll", -90],
-			[40, "ordinary days with 3 rerolls", -570],
+			[21, "ordinary days with 8 rerolls", -90],
+			[40, "ordinary days with free rerolls", -10],
 		])
-		expect(careers?.freeCarats).toBe(21 * -90 + 40 * -570)
+		expect(careers?.freeCarats).toBe(21 * -90 + 40 * -10)
 	})
 
 	it("works the daily carats as days x the blended rate, rounded up to the next 10", () => {

@@ -265,14 +265,12 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	// Careers. 144 free TP is 1 every 10 minutes.
 	career_tp: 30,
 	reroll_tp: 30,
-	extra_reroll_carats: 30,
 	tp_per_refill: 30,
 	refill_carats: 10,
 	career_free_tp_per_day: 144,
 	race_carats: 5,
 	race_carats_percent: 5,
 	race_carats_daily_max: 20,
-	career_max_rerolls: 1,
 
 	// The sheet models this as a MONTHLY figure and drips it as monthly/30;
 	// MISC_EARNINGS_PER_DAY is the legacy engine's per-day equivalent.

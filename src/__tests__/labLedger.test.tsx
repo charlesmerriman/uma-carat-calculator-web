@@ -16,7 +16,7 @@
  */
 import { describe, expect, it } from "vitest"
 import { bannerEnds, ledgerCsv, ledgerTotals, oddCells, oddDays } from "../components/admin/panel/lab/ledgerRows"
-import { EMPTY_SAMPLE, sampleStats } from "../components/admin/panel/lab/ledgerProfile"
+import { EMPTY_SAMPLE, readSample, sampleStats } from "../components/admin/panel/lab/ledgerProfile"
 import { INCOME_LABELS } from "../utils/incomeLabels"
 import { LEDGER_CURRENCIES, buildLedger, dayEnds, type Ledger, type LedgerCurrency } from "../utils/incomeWindows"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
@@ -229,6 +229,14 @@ describe("a figure far from the usual", () => {
 	it("marks a day over four times the usual day", () => {
 		const odd = oddDays(made([0, 0, 0, 5400, 0, 200, 0], [75, 75, 75, 75, 75, 75, 75]))
 		expect([...odd]).toEqual(["row-3"])
+	})
+})
+
+describe("the Lab's sample profile", () => {
+	it("reads one kept from when rerolls were typed per career", () => {
+		localStorage.setItem("lab.ledger.sample", JSON.stringify({ careers_enabled: true, careers_per_day: 8, rerolls_per_career: 1 }))
+		expect(readSample()).toEqual({ ...EMPTY_SAMPLE, careers_enabled: true, careers_per_day: 8, rerolls_per_day: 8 })
+		localStorage.clear()
 	})
 })
 

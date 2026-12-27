@@ -71,7 +71,7 @@ const read = (banners: UserPlannedBanner[], extra: Partial<UserStats> = {}) => {
 
 const NEAR = [banner(1, "2027-01-10T22:00:00Z", "2027-01-28T21:59:59Z", 0)]
 const DATED = { balances_at: "2026-12-07T18:00:00Z" }
-const CAREERS = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }
+const CAREERS = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8 }
 const BALANCES = LEDGER_CURRENCIES.map((item) => item.key)
 const utc = (day: string) => new Date(`${day}T12:00:00Z`)
 const names = (lines: DayRewards["dated"]) => lines.map((line) => line.name)

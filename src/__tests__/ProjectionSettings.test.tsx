@@ -7,7 +7,6 @@ import { AuthContext, type AuthContextType } from '../services/AuthContext'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import type { CalculationConstants, CalculatorContextType, CareerPeriod, UserStats } from '../types'
-import { formatDate } from '../utils/dateFormat'
 
 /**
  * The projection settings, as the last row of the Income & Resources panel
@@ -102,7 +101,7 @@ describe('ProjectionSettings', () => {
 
   it('says nothing of careers to anyone they are closed to, whatever is saved', () => {
     const constants = { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2700 }
-    render(<Harness constants={constants} stats={{ careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }} />)
+    render(<Harness constants={constants} stats={{ careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8 }} />)
     expect(header()).toHaveTextContent('4 of 6 on')
     expect(header()).not.toHaveTextContent('Careers')
     open()
@@ -133,42 +132,36 @@ describe('ProjectionSettings', () => {
     type('Careers a day', '8')
     type('Races per career', '12')
     expect(screen.getByText('32 carats spent and 22 won on a normal day.')).toBeInTheDocument()
-    type('Rerolls per career', '1')
+    type('Rerolls a day', '8')
     expect(screen.getByText('112 carats spent and 22 won on a normal day.')).toBeInTheDocument()
-    expect(latestStats).toMatchObject({ careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 })
+    expect(latestStats).toMatchObject({ careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8 })
   })
 
-  it('stops each careers box at its most, the rerolls at what the game allows', () => {
-    render(<Harness careers stats={{ careers_enabled: true, rerolls_per_career: 3 }} />)
+  it('stops each careers box at its most, the rerolls at one per career', () => {
+    render(<Harness careers stats={{ careers_enabled: true }} />)
     open()
-    // Saved while more were allowed: shown as the projection reads it.
-    expect(screen.getByLabelText('Rerolls per career')).toHaveValue('1')
-    for (const label of ['Careers a day', 'Races per career', 'Rerolls per career']) {
+    for (const label of ['Careers a day', 'Races per career', 'Rerolls a day']) {
       fireEvent.change(screen.getByLabelText(label), { target: { value: '999' } })
     }
-    expect(latestStats).toMatchObject({ careers_per_day: 100, races_per_career: 100, rerolls_per_career: 1 })
+    expect(latestStats).toMatchObject({ careers_per_day: 100, races_per_career: 100, rerolls_per_day: 100 })
   })
 
-  it('takes the 3 rerolls to come, counts 1 until the day, and says so only when more are typed', () => {
-    const start = new Date(Date.now() + 300 * 86_400_000).toISOString()
-    const { unmount } = render(
-      <Harness careers={[{ kind: 'max_rerolls', value: 3, start, end: null }]} stats={{ careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }} />,
-    )
+  it('counts rerolls by the day, and finds them again after fewer careers for a while', () => {
+    render(<Harness careers stats={{ careers_enabled: true, careers_per_day: 12, races_per_career: 0 }} />)
     open()
-    const note = `1 until ${formatDate(start)}`
-    const normal = '112 carats spent and 22 won on a normal day.'
-    expect(screen.queryByText(note)).not.toBeInTheDocument()
-    expect(screen.getByText(normal)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Rerolls per career'), { target: { value: '9' } })
-    expect(latestStats?.rerolls_per_career).toBe(3)
-    expect(screen.getByText(note)).toBeInTheDocument()
-    expect(screen.getByText(normal)).toBeInTheDocument()
-    unmount()
-
-    // Once the day has come, the same three all count.
-    render(<Harness careers={[{ kind: 'max_rerolls', value: 3, start: '2026-01-01T22:00:00Z', end: null }]} stats={latestStats!} />)
-    expect(screen.queryByText(/until/)).not.toBeInTheDocument()
-    expect(screen.getByText('592 carats spent and 22 won on a normal day.')).toBeInTheDocument()
+    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    const spent = (carats: number) => expect(screen.getByText(`${carats} carats spent and 0 won on a normal day.`)).toBeInTheDocument()
+    spent(72)
+    type('Rerolls a day', '5')
+    spent(122)
+    // 3 careers with 3 rerolls need 180 TP and buy 36.
+    type('Careers a day', '3')
+    expect(screen.getByLabelText('Rerolls a day')).toHaveValue('3')
+    spent(12)
+    expect(latestStats).toMatchObject({ careers_per_day: 3, rerolls_per_day: 5 })
+    type('Careers a day', '12')
+    expect(screen.getByLabelText('Rerolls a day')).toHaveValue('5')
+    spent(122)
   })
 
   it('leaves misc earnings as they are with careers on', () => {

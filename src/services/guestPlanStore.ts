@@ -48,6 +48,7 @@ import type {
 	StepUpSelectionPayload
 } from "./calculatorFetchCalls"
 import { DEFAULT_GUEST_STATS, statsAreDirty } from "./guestMigration"
+import { storedRerollsPerDay } from "../utils/careerExpenses"
 import { parseApiDate } from "../utils/dateFormat"
 import { isTargetCopies } from "../utils/probabilityCalculations"
 import { readSkippedRaceEvents } from "../utils/raceParticipation"
@@ -181,7 +182,7 @@ function readStats(raw: unknown): UserStats | null {
 	const stored = raw as Record<string, unknown>
 	const stats: Record<string, unknown> = { ...DEFAULT_GUEST_STATS }
 	for (const [key, fallback] of Object.entries(DEFAULT_GUEST_STATS)) {
-		const value = stored[key]
+		const value = key === "rerolls_per_day" ? storedRerollsPerDay(stored) : stored[key]
 		// A date is a string, which no rule below lets through: without this the
 		// balance date would be gone after every reload. A damaged one is "now".
 		if (key === "balances_at") {

@@ -11,11 +11,10 @@ export interface CareerPeriod {
 	/**
 	 * "tp": `value` is what starting a career costs. "rewards": a percentage of the usual race carats.
 	 *
-	 * The three that never end. "max_rerolls": the most rerolls in one career. "reroll_pack": what a
-	 * reroll costs whoever buys the pack, 0. "daily_pack_rewards": the percentage points the Daily
-	 * Carat Pack adds to what a race pays that day.
+	 * The two that never end. "reroll_pack": what a reroll costs whoever buys the pack, 0.
+	 * "daily_pack_rewards": the percentage points the Daily Carat Pack adds to what a race pays that day.
 	 */
-	kind: "tp" | "rewards" | "max_rerolls" | "reroll_pack" | "daily_pack_rewards"
+	kind: "tp" | "rewards" | "reroll_pack" | "daily_pack_rewards"
 	value: number
 	/** ISO instants. A daily reset between the two is a day of the period. */
 	start: string
