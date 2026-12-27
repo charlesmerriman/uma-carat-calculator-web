@@ -1,13 +1,16 @@
 /**
  * The track view (components/course/CourseTrack.tsx) and the switches that
  * reach it (CourseSection): callouts in words beside the track, one per spot,
- * and, in the Layers menu, Strip | Track | Both, Phase | Course, and on a course
- * that runs over its own ground Schematic | Real shape, with its lap buttons.
+ * in the Layers menu Strip | Track | Both and Phase | Course, and on the map's
+ * own row, for a course that runs over its own ground, Schematic | Real shape
+ * with its lap buttons.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import type { CSSProperties } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import CourseSection from "../components/course/CourseSection"
 import CourseTrack from "../components/course/CourseTrack"
+import { setStickyMap, setStuckView } from "../services/courseMapStore"
 import { setCourseLapsChoice } from "../services/courseShapeStore"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { schematicShape } from "../utils/courseSchematic"
@@ -26,6 +29,8 @@ afterEach(() => {
 	vi.unstubAllGlobals()
 	// The store keeps its pick for the page's life, so a test's would reach the next one.
 	setCourseLapsChoice("apart")
+	setStickyMap(false)
+	setStuckView("strip")
 })
 
 describe("CourseTrack", () => {
@@ -360,10 +365,9 @@ describe("CourseSection's switches", () => {
 		expect(bar.getByRole("button", { name: "Track" })).toHaveAttribute("aria-pressed", "true")
 	})
 
-	it("fetches the real shape as the map opens", async () => {
+	it("fetches the real shape as the map opens, and offers it on the map's own row (owner, 2026-12-27)", async () => {
 		const fetchMock = serveShape(KYOTO_3200_SHAPE)
 		render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
-		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
 		expect(shapes.getByRole("button", { name: "Schematic" })).toHaveAttribute("aria-pressed", "true")
 		expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/race-courses/${KYOTO_3200.id}/shape`), expect.anything())
@@ -381,10 +385,11 @@ describe("CourseSection's switches", () => {
 
 	it("has a button per lap on Real shape alone, and draws the one picked", async () => {
 		serveShape(KYOTO_3200_SHAPE)
-		render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
-		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
+		const { container } = render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
 		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
+		// Out of reach on Schematic, their room kept: the row and the map stay put.
 		expect(screen.queryByRole("group", { name: "Lap" })).toBeNull()
+		expect(container.querySelector('[role="group"][aria-label="Lap"]')).not.toBeNull()
 		fireEvent.click(shapes.getByRole("button", { name: "Real shape" }))
 		const laps = within(screen.getByRole("group", { name: "Lap" }))
 		expect(laps.getAllByRole("button").map((button) => button.textContent)).toEqual(["All laps", "Lap 1", "Lap 2"])
@@ -397,9 +402,39 @@ describe("CourseSection's switches", () => {
 		expect(screen.getAllByText("Spurt starts")).toHaveLength(spurts - 1)
 		expect(screen.queryByText("Goal")).toBeNull()
 		expect(screen.getByText("Start")).toBeInTheDocument()
-		// The strip alone has no track to show a lap of.
+		// The strip alone has no track to shape, or to show a lap of.
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		fireEvent.click(screen.getByRole("button", { name: "Strip" }))
+		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
 		expect(screen.queryByRole("group", { name: "Lap" })).toBeNull()
+	})
+
+	it("has the switch on the bar stuck to the top as well, both on the one choice", async () => {
+		serveShape(KYOTO_3200_SHAPE)
+		setStickyMap(true)
+		setStuckView("track")
+		// jsdom lays nothing out: every box is at 0, which is on the line, so the bar docks.
+		render(<div style={{ "--pvp-stick-line": "120px" } as CSSProperties}><CourseSection course={KYOTO_3200} /></div>, { wrapper: TestQueryProvider })
+		const bar = within(await screen.findByRole("region", { name: "Course map, stuck to the top" }))
+		fireEvent.click(within(await bar.findByRole("group", { name: "Track shape" })).getByRole("button", { name: "Real shape" }))
+		expect(bar.getByRole("group", { name: "Lap" })).toBeInTheDocument()
+		// The row's switch and the bar's.
+		for (const button of screen.getAllByRole("button", { name: "Real shape" })) expect(button).toHaveAttribute("aria-pressed", "true")
+		expect(screen.getAllByRole("button", { name: "Real shape" })).toHaveLength(2)
+	})
+
+	it("has it under a phone's track, with the laps on a line under it", async () => {
+		serveShape(KYOTO_3200_SHAPE)
+		vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+		render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
+		// The computer's row is in the page too (CSS hides it), so the phone's is the last.
+		await waitFor(() => expect(screen.getAllByRole("group", { name: "Track shape" })).toHaveLength(2))
+		const shapes = screen.getAllByRole("group", { name: "Track shape" }).at(-1)!
+		expect(screen.getByRole("button", { name: "Show the track's labels" }).compareDocumentPosition(shapes)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+		expect(screen.queryByRole("group", { name: "Lap" })).toBeNull()
+		fireEvent.click(within(shapes).getByRole("button", { name: "Real shape" }))
+		const laps = screen.getAllByRole("group", { name: "Lap" }).at(-1)!
+		expect(shapes.compareDocumentPosition(laps)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 	})
 
 	it("opens another course on All laps", async () => {
@@ -445,17 +480,17 @@ describe("CourseSection's switches", () => {
 		expect(screen.queryByRole("list", { name: "Track legend" })).toBeNull()
 	})
 
-	it("keeps the switches in the Layers menu, open while the reader picks (owner, 2026-12-22)", async () => {
+	it("keeps the view and the colors in the Layers menu, open while the reader picks (owner, 2026-12-22)", async () => {
 		serveShape(KYOTO_3200_SHAPE)
 		// The old choice, which meant another drawing: nothing reads it.
 		localStorage.setItem("uma-course-map-shape", "schematic")
 		render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
-		// The row itself carries none of them.
+		// The row itself carries neither.
 		const layers = screen.getByRole("button", { name: "Layers" })
 		expect(screen.queryByRole("group", { name: "Map view" })).toBeNull()
 		fireEvent.click(layers)
 		const views = within(screen.getByRole("group", { name: "Map view" }))
-		// The strip has no track to color or shape, so the menu doesn't offer it.
+		// The strip has no track to color, so the menu doesn't offer it.
 		fireEvent.click(views.getByRole("button", { name: "Strip" }))
 		expect(screen.queryByRole("group", { name: "Track colors" })).toBeNull()
 		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
@@ -463,7 +498,9 @@ describe("CourseSection's switches", () => {
 		fireEvent.mouseDown(views.getByRole("button", { name: "Track" }))
 		fireEvent.click(views.getByRole("button", { name: "Track" }))
 		expect(layers).toHaveAttribute("aria-expanded", "true")
+		// The shape is the row's alone: one switch, and not in the menu.
 		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
+		expect(within(screen.getByRole("group", { name: "Map view" }).parentElement!.parentElement!).queryByText("Schematic")).toBeNull()
 		expect(shapes.getByRole("button", { name: "Schematic" })).toHaveAttribute("aria-pressed", "true")
 		fireEvent.click(shapes.getByRole("button", { name: "Real shape" }))
 		expect(shapes.getByRole("button", { name: "Real shape" })).toHaveAttribute("aria-pressed", "true")
