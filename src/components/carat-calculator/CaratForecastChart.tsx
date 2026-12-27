@@ -69,11 +69,13 @@ const FORECAST_LAYERS = [
 	// Each banner's dot labelled with its carats (ForecastPlot's
 	// CaratCountLabels). Text, not a series, so it has no line key to show.
 	{ key: "counts", label: "Carat counts", views: ["carats"], swatch: false },
+	// Two small charts under the plot (ForecastTickets), each with a key of its own.
+	{ key: "tickets", label: "Tickets", views: ["carats"], swatch: false },
 ] as const satisfies readonly { key: string; label: string; views: readonly ForecastUnit[]; swatch: boolean }[]
 
 type LayerKey = (typeof FORECAST_LAYERS)[number]["key"]
 type LayerState = Record<LayerKey, boolean>
-const NO_LAYERS: LayerState = { paid: false, counts: false }
+const NO_LAYERS: LayerState = { paid: false, counts: false, tickets: false }
 
 /** A stored layer set, read defensively: only known keys, only booleans. */
 function readLayers(raw: string | null): LayerState {
@@ -530,6 +532,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 							pullSeries={pullSeries}
 							showPaid={showPaid}
 							showCounts={layers.counts}
+							showTickets={layers.tickets}
 							skipMarkers={skipMarkers}
 							pityPulls={PULLS_PER_PITY_COPY}
 							pullCost={calculationConstants.pull_cost_carats}

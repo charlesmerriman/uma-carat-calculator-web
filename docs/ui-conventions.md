@@ -4641,6 +4641,12 @@ then scrolls itself into view. Its numbers are explained in
   over-planned); with it off, the step-up's dot stays on the free line. The second is **Carat
   counts**: each banner's dot labelled with the free carats on hand when it ends (a step-up's
   paid carats), placed by `utils/forecastLabels.ts`; a dot with no clear room gets no label.
+- **Tickets** (a layer, Carats view) is two 90px charts under the plot, uma and support
+  (`ForecastTickets.tsx`): never a second scale on the carat chart (owner, 2026-10-19), and never
+  one shared chart, since every reward pays the same number of each and the lines would overlap.
+  Steps, in the two series colours; a ticket the plan never holds gets no chart. They take the
+  plot's own rows because Recharts' `syncId` matches charts by a row's position, and the same
+  margins and axis width (`forecastAxis.ts`), so one hover line runs through all three.
 - **Folded or open is remembered per device** (`uma-planner-forecast-open`), read in an
   effect because `/app` is prerendered.
 - The line draws itself in on mount (Recharts' own animation), skipped under
