@@ -9,7 +9,7 @@ import type {
 	BannerStepUp,
 	UserStepUpSelection
 } from "../../types"
-import React, { useContext } from "react"
+import React, { useContext, useState } from "react"
 import type { OwnedCopies } from "../../hooks/useOwnedCopies"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { Link } from "react-router-dom"
@@ -28,8 +28,10 @@ import { dailyPullsLeftAt, freePullsLeftAt } from "../../utils/freePulls"
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
-import { oddsIncludes, oddsLabels, oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
+import { oddsCaptionText, oddsIncludes, oddsLabels, oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
 import { OddsCaption, OddsCardsPanel } from "./OddsCards"
+import { loadPullSimulator } from "./loadPullSimulator"
+import type { PullSimulator } from "./PullSimulator"
 import { MobileBannerCard } from "./MobileBannerCard"
 import { NumberField } from "../NumberField"
 import { PickerSelect } from "../PickerSelect"
@@ -78,7 +80,7 @@ import {
 } from "../../utils/reactSelectStyles"
 import { RecommendedMark } from "./RecommendedMark"
 import { usePhoneOddsHidden } from "../../hooks/usePhoneOddsHidden"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, Dices } from "lucide-react"
 import { BannerTypeBadge } from "./BannerTypeBadge"
 import { BannerArt } from "./BannerArt"
 import { stepUpPool } from "../../utils/stepUpSelection"
@@ -551,6 +553,31 @@ export const BannerRow = ({
 	const pairedTopLabel =
 		canChooseCards && chosenCards.second ? oddsGoal.label : undefined
 
+	// --- Simulator ---
+	// Loaded by hand on the press, not with lazy(): a file that doesn't arrive
+	// must leave the page standing. Held here, beside both layouts, so a phone
+	// turned on its side doesn't hide the open window's own card.
+	const [simulator, setSimulator] = useState<{ Window: typeof PullSimulator } | null>(null)
+	const canSimulate = chosenCards?.primary != null && plannedCount > 0
+	const openSimulator = () => {
+		loadPullSimulator().then(
+			(module) => setSimulator({ Window: module.PullSimulator }),
+			() => toast.error("The simulator didn't load. Try again.")
+		)
+	}
+	const renderSimulateButton = (className: string) =>
+		canSimulate ? (
+			<button
+				type="button"
+				aria-haspopup="dialog"
+				onClick={openSimulator}
+				className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25 ${className}`}
+			>
+				<Dices className="h-4 w-4 text-brand" aria-hidden="true" />
+				Simulate
+			</button>
+		) : undefined
+
 	const renderOddsCaption = (open: boolean, onToggle: () => void) =>
 		chosenCards?.primary ? (
 			<OddsCaption
@@ -580,6 +607,7 @@ export const BannerRow = ({
 				copyLabels={oddsLabels(plannedBanner)}
 				groupByRarity={target.type === "Support"}
 				layout={layout}
+				action={layout === "inline" ? renderSimulateButton("h-11") : undefined}
 				className={className}
 			/>
 		) : null
@@ -919,6 +947,7 @@ export const BannerRow = ({
 		(desktop ? drawerOpen : noteOpen) && hasBanner ? (
 			<RowOptionsPanel
 				aside={desktop ? renderOddsPanel("", true, "stacked") : undefined}
+				asideAction={desktop ? renderSimulateButton("h-8") : undefined}
 				layout={desktop ? "columns" : "wrap"}
 				preferAbove={isLastRow}
 				plannedBanner={plannedBanner}
@@ -1242,6 +1271,29 @@ export const BannerRow = ({
 		{renderNoteEditor(
 			`hidden @banner-table:flex border-t border-gray-700 bg-gray-800 px-3 py-2 ${ROW_DRAWER_CLASS[bannerType]}`,
 			true
+		)}
+
+		{/* The same numbers the strip was worked out from, so the two can't differ. */}
+		{simulator && canSimulate && odds && chosenCards?.primary && (target.type === "Uma" || target.type === "Support") && (
+			<simulator.Window
+				bannerName={target.banner.name}
+				plannedBanner={plannedBanner}
+				target={target}
+				chosen={chosenCards}
+				rules={{
+					planned: plannedCount,
+					alreadyMade,
+					reservedCopies: fundedReservedCopies,
+					ownedFirst: ownedPrimary,
+					ownedSecond: chosenCards.second ? ownedOf(chosenCards.second.id) : 0,
+					twoCardTarget: chosenCards.second ? oddsGoal.copies : null,
+				}}
+				constants={constants}
+				odds={odds}
+				caption={canChooseCards ? oddsCaptionText(chosenCards.primary, chosenCards.second, oddsGoal.label) : undefined}
+				pairedWith={pairedTopLabel}
+				onClose={() => setSimulator(null)}
+			/>
 		)}
 		</>
 	)

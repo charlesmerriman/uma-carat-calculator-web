@@ -1,7 +1,8 @@
 import { useId } from "react"
+import type { ReactNode } from "react"
 import { ChevronDown, Minus, Plus } from "lucide-react"
 import type { RateUpCard } from "../../utils/rateUpRates"
-import { formatRate, type OddsTarget } from "../../utils/oddsDisplay"
+import { formatRate, oddsCaptionText, type OddsTarget } from "../../utils/oddsDisplay"
 import { MAX_COPIES } from "../../utils/probabilityCalculations"
 
 /**
@@ -49,9 +50,7 @@ export const OddsCaption = ({
 	open,
 	onToggle,
 }: OddsCaptionProps) => {
-	const text = second
-		? `${primary.name} ${targetLabel} + ${second.name}`
-		: `Odds for ${primary.name}`
+	const text = oddsCaptionText(primary, second, targetLabel)
 	const title = second
 		? `Chance of ${primary.name} at ${targetLabel} and ${second.name} at each level. The boxes add up to ${primary.name}'s ${targetLabel} chance.`
 		: canChoose
@@ -110,6 +109,8 @@ interface OddsCardsPanelProps {
 	 * form whose controls match the row options' 36px fields.
 	 */
 	layout?: "inline" | "stacked"
+	/** The phone card's last line. The drawer has its own place for it, beside the title. */
+	action?: ReactNode
 	className?: string
 }
 
@@ -177,6 +178,7 @@ export const OddsCardsPanel = ({
 	copyLabels,
 	groupByRarity = false,
 	layout = "inline",
+	action,
 	className = "",
 }: OddsCardsPanelProps) => {
 	const tall = layout === "stacked"
@@ -195,7 +197,14 @@ export const OddsCardsPanel = ({
 	const others = cards.filter((card) => card.id !== primary.id)
 	// One rate-up card: the caption above already names it, and there is
 	// nothing to pick or to pair it with.
-	if (others.length === 0) return <div className={className}>{ownedStepper(primary)}</div>
+	if (others.length === 0) {
+		return (
+			<div className={`flex flex-wrap items-center justify-between gap-2 ${className}`}>
+				{ownedStepper(primary)}
+				{action}
+			</div>
+		)
+	}
 
 	// What ticking the box turns on: the card already chosen, or the first
 	// other one. The select shows it greyed out until then, so the player can
@@ -333,6 +342,7 @@ export const OddsCardsPanel = ({
 				{targetGroup}
 			</div>
 			<p className="w-full text-[11px] leading-snug text-gray-400">{helperText}</p>
+			{action}
 		</div>
 	)
 }

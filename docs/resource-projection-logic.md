@@ -70,6 +70,7 @@ running spend total — it just stops carrying income.
 | `utils/stepUpLadder.ts` | The step-up cost ladder and its odds, in closed form |
 | `utils/rateUpRates.ts` | Each rate-up card's per-pull rate on an ordinary banner |
 | `utils/probabilityCalculations.ts` | The copy-count distribution both kinds of row show |
+| `utils/pullSimulator.ts` | One made-up run of a row's pulls, on the strip's own rates (see "The pull simulator") |
 | `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |
@@ -665,6 +666,28 @@ reference values in the tests come from a separate brute-force model that walks 
 
 With copies owned: 350 made, 250 to go, A (one owned) to MLB and B (two owned) reads
 0.0 / 0.0 / 4.4 / 12.4 / 18.2 / 49.9, which sums to the 84.8% above.
+
+### The pull simulator
+
+**Simulate**, at the right of the drawer's Odds title and last in the phone card's odds panel,
+opens one made-up run of the row's planned pulls beside the same strip. It is offered when the
+row has pulls planned and a rate-up card, never on a step-up.
+
+- **It has no odds of its own** (`utils/pullSimulator.ts`). A named card's chance is its
+  `RateUpCard.rate`, the exchanges are `pityExchanges`, and the strip in the window is the
+  row's own six numbers. `pullSimulator.test.ts` pins both halves: every chance equals the
+  strip's, and 50,000 seeded runs land in the strip's boxes as often as it says. Change the
+  strip's maths and that test is where the simulator has to follow.
+- **Named:** every SSR rate-up on an ordinary banner. A select banner lists ten and rates up
+  two, so only the row's own cards are named there. An SR or R is named only when the row's
+  odds are about it. The rest of the 3% is "Other ★3" or "Other SSR": the site has no full
+  pool for a predicted banner, so it never says which, and it says nothing about SRs and Rs.
+- **Free copies are handed out when the last planned pull is made**, by the strip's own rules
+  (`finishRun`). A two-card run whose first card falls short of its target lands in no box,
+  because the strip has none for it.
+- **Nothing is stored or sent.** The run is component state, gone when the window closes. It
+  never enters the plan or the pull history, and the title says "Simulated".
+- The window is a file of its own (`loadPullSimulator`), fetched on the press.
 
 ## Step-up banners
 

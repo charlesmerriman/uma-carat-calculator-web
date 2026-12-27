@@ -96,6 +96,8 @@ interface RowOptionsPanelProps {
 	children?: ReactNode
 	/** The odds picker, the desktop drawer's middle column (BannerRow); "columns" layout only. */
 	aside?: ReactNode
+	/** A button at the right end of the Odds title. */
+	asideAction?: ReactNode
 	/**
 	 * "wrap" is the phone card's one wrapping row. "columns" is the desktop
 	 * drawer: three titled columns of fixed width (This banner, Odds, Note), so
@@ -156,6 +158,7 @@ export const RowOptionsPanel = ({
 	onSetPulls,
 	children,
 	aside,
+	asideAction,
 	layout = "wrap",
 	preferAbove = false,
 	className = "",
@@ -448,7 +451,7 @@ export const RowOptionsPanel = ({
 						{shortcutsField}
 					</DrawerSection>
 					{aside && (
-						<DrawerSection icon={<Percent />} title="Odds">
+						<DrawerSection icon={<Percent />} title="Odds" action={asideAction}>
 							{aside}
 						</DrawerSection>
 					)}

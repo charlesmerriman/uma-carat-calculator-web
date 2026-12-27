@@ -436,6 +436,13 @@ describe('BannerRow — step-up rows', () => {
     expect(screen.queryByText(/^Free/)).toBeNull()
   })
 
+  it('has no simulator: its pulls come from its own ladder', () => {
+    renderStepUpRow(5, 10, '5x1')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Row options and note' }).at(-1)!)
+    expect(screen.getAllByText('Count this banner').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Simulate' })).toBeNull()
+  })
+
   it('names the count field for steps, not pulls', () => {
     renderStepUpRow(5, 10, '5x1')
     expect(
