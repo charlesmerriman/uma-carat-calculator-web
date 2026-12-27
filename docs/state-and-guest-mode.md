@@ -485,10 +485,11 @@ when the builder first mounts.
 `services/socialAuth.ts`:
 
 - `startSocialLogin(provider, returnTo?)` fetches the consent URL, parks
-  `{provider, state, createdAt, returnTo}` in sessionStorage under `oauthState.v1`, then
-  `window.location.assign`s to the provider.
+  `{provider, state, createdAt, returnTo}` in localStorage under `oauthState.v1`, then
+  `window.location.assign`s to the provider. localStorage, because the Discord app on Android
+  can take over the consent link and come back in a new tab, which a per-tab record refused.
 - `completeSocialLogin` reads and **immediately clears** that entry (single-use by
-  design), compares the returned `state`, then POSTs the code. It resolves to `returnTo`, the page
+  design; an entry with another `state` is another tab's sign-in and is left alone), compares the returned `state`, then POSTs the code. It resolves to `returnTo`, the page
   the sign-in began on, else the callback lands on `/app`.
 - `safeReturnPath` allows only paths under `/app`. That rules out an open redirect, and the
   calculator's provider has to mount there to import a guest's plan.
@@ -496,6 +497,13 @@ when the builder first mounts.
 `components/auth/OAuthCallback.tsx` drives this and **guards the exchange with a
 `useRef`**. The authorization code is single-use, so StrictMode's double mount would
 otherwise replay a spent code and show an error to a user who actually signed in fine.
+
+**Neither sign-in page stops someone who is signed in** (`status === "ready"`). A browser
+reloads a tab left on `/auth/callback`, and its spent code fails; that person goes to `/app`,
+and only someone signed out sees "Sign in failed". `/login` moves on the same way, to
+`returnTo` when it has one. Both wait for `status`, since a dead token still needs the form,
+and both ask whether the tab ARRIVED signed in: a tab that followed another tab's sign-in to
+`/app` would load beside it and import the same guest plan twice.
 
 Server-side flow, scopes, and the privacy constraints:
 [auth-and-privacy.md](https://github.com/charlesmerriman/uma-carat-calculator-api/blob/HEAD/docs/auth-and-privacy.md) in the API repo.
@@ -520,9 +528,10 @@ account.
   disables the button as a courtesy, but the rule lives on the server.
 
 `components/auth/OAuthCallback.tsx` is **shared by both flows**. At mount it asks
-`peekPendingLinkProvider()` (non-consuming) — but only while `isLoggedIn`,
+`peekPendingLinkProvider(state)` (non-consuming, and only for the state in the address,
+since every tab shares the entry) — but only while `isLoggedIn`,
 because a link can only have been started by someone signed in, and a parked
-link in a token-less tab is stale. A link then finishes with `refresh()` and
+link in a token-less browser is stale. A link then finishes with `refresh()` and
 lands on `/account`; otherwise it is the sign-in flow exactly as before. The
 flow is latched in a `useState` initialiser so the error screen cannot flip to
 sign-in copy after the pending entry has been consumed — this is the one

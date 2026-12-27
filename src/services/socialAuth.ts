@@ -26,10 +26,17 @@ export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number]
 
 /**
  * Where the pending login's `state` is parked while the browser is away at the
- * provider. sessionStorage (not localStorage) so it is tab-scoped and cleared
- * when the tab closes — and, unlike a cookie, it survives the cross-origin
- * round trip without needing SameSite=None, which plain http://localhost in
- * dev can't do.
+ * provider.
+ *
+ * localStorage, so any tab of this browser can finish the sign-in. It was
+ * sessionStorage, which belongs to one tab: on Android the Discord app can take
+ * over the consent link and come back in a NEW tab, which held no record and
+ * refused a good sign-in. The login CSRF defence is unchanged, because what it
+ * needs is a value an attacker can't write into this BROWSER. The entry still
+ * works once and for ten minutes.
+ *
+ * Not a cookie: dev is cross-origin, and one would need SameSite=None, which
+ * plain http://localhost can't do.
  */
 const STATE_KEY = "oauthState.v1"
 
@@ -118,29 +125,31 @@ function parsePendingLogin(raw: string | null): PendingLogin | null {
  */
 export function peekPendingLoginProvider(): SocialProvider | null {
 	try {
-		return parsePendingLogin(sessionStorage.getItem(STATE_KEY))?.provider ?? null
+		return parsePendingLogin(localStorage.getItem(STATE_KEY))?.provider ?? null
 	} catch {
 		return null
 	}
 }
 
 /**
- * Reads and validates the pending login, clearing it either way.
+ * Reads the pending login this `state` belongs to, and clears it.
  *
- * Single-use by design: a `state` must never be accepted twice, so it is
- * removed the moment it's read, before any validation can fail and return
- * early. Wrapped in try/catch because sessionStorage throws in some
- * private-browsing modes.
+ * Single-use by design: a `state` must never be accepted twice, so its entry is
+ * removed the moment it's read. An entry with ANOTHER state is left alone: every
+ * tab shares it, so an old callback tab that Chrome reloads must not spend the
+ * sign-in another tab is in the middle of. Wrapped in try/catch because storage
+ * throws in some private-browsing modes.
  */
-function takePendingLogin(): PendingLogin | null {
-	let raw: string | null = null
+function takePendingLogin(state: string): PendingLogin | null {
 	try {
-		raw = sessionStorage.getItem(STATE_KEY)
-		sessionStorage.removeItem(STATE_KEY)
+		const pending = parsePendingLogin(localStorage.getItem(STATE_KEY))
+		if (pending && pending.state !== state) return null
+		// Ours, or stale or malformed and no use to anyone.
+		localStorage.removeItem(STATE_KEY)
+		return pending
 	} catch {
 		return null
 	}
-	return parsePendingLogin(raw)
 }
 
 /**
@@ -182,7 +191,7 @@ export async function startSocialLogin(provider: SocialProvider, returnTo?: stri
 			createdAt: Date.now(),
 			returnTo: safeReturnPath(returnTo) ?? undefined
 		}
-		sessionStorage.setItem(STATE_KEY, JSON.stringify(pending))
+		localStorage.setItem(STATE_KEY, JSON.stringify(pending))
 	} catch {
 		// Private browsing with storage disabled. Without the saved state we
 		// can't verify the callback, so fail here rather than send the user on
@@ -197,7 +206,7 @@ export async function startSocialLogin(provider: SocialProvider, returnTo?: stri
  * Step 4: verify the callback and trade the code for an API token.
  *
  * The state comparison is what stops login CSRF — an attacker can craft a
- * callback URL but cannot write to this tab's sessionStorage, so a forged
+ * callback URL but cannot write to this browser's storage, so a forged
  * callback has nothing to match against.
  *
  * Resolves to the page the sign-in was started for (startSocialLogin's
@@ -208,7 +217,7 @@ export async function completeSocialLogin(
 	code: string,
 	state: string
 ): Promise<string | null> {
-	const pending = takePendingLogin()
+	const pending = takePendingLogin(state)
 
 	if (
 		!pending ||
