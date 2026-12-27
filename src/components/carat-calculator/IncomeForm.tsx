@@ -15,11 +15,13 @@ import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { UncapCrystalsPanel } from "./UncapCrystalsPanel"
 import { HintBooksPanel } from "./HintBooksPanel"
 import { ProjectionSettings } from "./ProjectionSettings"
+import { EarlyAccessPill } from "./EarlyAccessPill"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { NumberField } from "../NumberField"
 import { CountStepper } from "./CountStepper"
 import { ITEM_CHIPS } from "../../utils/countChips"
 import { useCoarsePointer } from "../../hooks/useCoarsePointer"
+import { CAREERS_EARLY_ACCESS_ONLY } from "../../hooks/useCareersAccess"
 import { shopTicketsPerMonth } from "../../utils/cumulativeIncome"
 import { balanceDate, balancesFromNow, projectionAnchor } from "../../utils/projectionAnchor"
 import { upcomingSkipCount } from "../../utils/raceParticipation"
@@ -27,6 +29,7 @@ import { upcomingRaceRewardRange } from "../../utils/incomeLedger"
 import type { RaceRank } from "../../utils/incomeLedger"
 import type { IncomeLedgerRow, LedgerRowKind } from "../../types/ledger"
 import { countLabel } from "../../utils/plural"
+import { rerollPackStart } from "../../utils/careerExpenses"
 import { formatDate } from "../../utils/dateFormat"
 import type { CalculationConstants, ClubRank, TeamTrialsRank, ChampionsMeetingRank, LeagueOfHeroesRank, UserStats } from "../../types"
 
@@ -455,7 +458,10 @@ export const IncomeForm = () => {
 	// panel says when some are in force. Otherwise a player who skipped a CM
 	// weeks ago sees lower numbers here and no reason why. The full ledger,
 	// because the projection's has the skipped rows taken out already.
-	const { racesFrom } = projectionAnchor(userStatsData)
+	const { racesFrom, now } = projectionAnchor(userStatsData)
+
+	// Null with careers closed to this visitor, and until the game's pack has a date.
+	const rerollPackFrom = rerollPackStart(careerPeriods ?? [])
 	const skippedRaces = upcomingSkipCount(fullIncomeLedger, userStatsData.skipped_race_events, racesFrom)
 
 	// `kind` is the tile's theme hook (data-income): a theme with kind colours
@@ -770,6 +776,23 @@ export const IncomeForm = () => {
 											</div>
 										)}
 									</div>
+									{/* Only careers read this one (utils/careerExpenses), so whoever they
+									    are closed to never sees it. Shown with the Careers switch off too,
+									    so turning that on doesn't move this column. */}
+									{rerollPackFrom !== null && (
+										<div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-t border-gray-700 pt-3">
+											<label className="flex items-center gap-3">
+												<ToggleSwitch
+													ariaLabel="Reroll Pack"
+													checked={userStatsData.reroll_pack === true}
+													onChange={(checked) => setUserStatsData({ ...userStatsData, reroll_pack: checked })}
+												/>
+												<span className="text-sm text-gray-300">Reroll Pack</span>
+											</label>
+											{CAREERS_EARLY_ACCESS_ONLY && <EarlyAccessPill />}
+											{Date.parse(rerollPackFrom) > now.getTime() && <span className="text-xs text-gray-400">from {formatDate(rerollPackFrom)}</span>}
+										</div>
+									)}
 									{/* Same setting as the toggle on the Selectors page, surfaced here
 									    too so it's visible right alongside the other things that change
 									    the projection, without switching tabs. */}

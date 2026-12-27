@@ -141,12 +141,14 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 		{ key: "champions_meeting_rank", label: "CM", options: championsMeetingRankData },
 		{ key: "league_of_heroes_rank", label: "LoH", options: leagueOfHeroesRankData },
 	]
-	const switches: ReadonlyArray<{ key: "daily_carat" | "training_pass" | "misc_earnings" | "monthly_shop_tickets" | "careers_enabled"; label: string }> = [
+	const switches: ReadonlyArray<{ key: "daily_carat" | "training_pass" | "misc_earnings" | "monthly_shop_tickets" | "careers_enabled" | "reroll_pack"; label: string }> = [
 		{ key: "daily_carat", label: "Daily carat pack" },
 		{ key: "training_pass", label: "Training pass" },
 		{ key: "misc_earnings", label: "Misc earnings" },
 		{ key: "monthly_shop_tickets", label: "Shop tickets" },
 		{ key: "careers_enabled", label: "Careers" },
+		// It changes nothing but careers.
+		...(sample.careers_enabled ? [{ key: "reroll_pack", label: "Reroll pack" } as const] : []),
 	]
 
 	return (
@@ -208,8 +210,8 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 						<label key={key} className="lab-pick">
 							<span>{label}</span>
 							<NumberField
-								value={Math.min(sample[key], max(calculationConstants))}
-								onChange={(next) => changeSample({ [key]: Math.min(next, max(calculationConstants)) })}
+								value={Math.min(sample[key], max(calculationConstants, careerPeriods ?? []))}
+								onChange={(next) => changeSample({ [key]: Math.min(next, max(calculationConstants, careerPeriods ?? [])) })}
 								ariaLabel={label}
 								className="w-8 bg-transparent text-center"
 							/>

@@ -38,7 +38,10 @@ export interface CalculationConstants {
 
 	// Careers (utils/careerExpenses.ts)
 	career_tp: number
+	/** A career's first reroll. */
 	reroll_tp: number
+	/** Each reroll after it, in carats. */
+	extra_reroll_carats: number
 	tp_per_refill: number
 	refill_carats: number
 	/** TP a player gets back by itself each day, used before any refill. 0 = none counted. */
@@ -48,6 +51,7 @@ export interface CalculationConstants {
 	race_carats_percent: number
 	/** The most races that can pay in one day. */
 	race_carats_daily_max: number
+	/** Today. The day the game raises it is in `career_periods`. */
 	career_max_rerolls: number
 
 	// Login campaigns & annual gifts
