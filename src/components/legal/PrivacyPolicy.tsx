@@ -138,7 +138,7 @@ export const PrivacyPolicy: React.FC = () => {
 						When you use the calculator, we store the planning data you enter, including
 						your current in-game resources (such as carats and tickets) and the date you
 						say they are from, your selected
-						income ranks, the banners you plan to pull on, the selectors and packs you plan
+						income ranks, how many careers you do, the banners you plan to pull on, the selectors and packs you plan
 						to buy, and any notes you write on your banners and campaigns.
 						Notes are shown only to you unless you choose to show them on a plan you share or
 						post. This data is tied to your

@@ -14,6 +14,7 @@
  */
 
 import type { UserStats } from "../../../../types"
+import { CAREER_FIELDS } from "../../../carat-calculator/careerFields"
 
 export interface SampleProfile {
 	club_rank: number | null
@@ -24,17 +25,22 @@ export interface SampleProfile {
 	training_pass: boolean
 	misc_earnings: boolean
 	monthly_shop_tickets: boolean
+	careers_enabled: boolean
+	careers_per_day: number
+	races_per_career: number
+	rerolls_per_career: number
 }
 
 export const EMPTY_SAMPLE: SampleProfile = {
 	club_rank: null, team_trials_rank: null, champions_meeting_rank: null, league_of_heroes_rank: null,
 	daily_carat: false, training_pass: false, misc_earnings: true, monthly_shop_tickets: false,
+	careers_enabled: false, careers_per_day: 0, races_per_career: 0, rerolls_per_career: 0,
 }
 
 const STORAGE_KEY = "lab.ledger.sample"
 
 const RANKS = ["club_rank", "team_trials_rank", "champions_meeting_rank", "league_of_heroes_rank"] as const
-const SWITCHES = ["daily_carat", "training_pass", "misc_earnings", "monthly_shop_tickets"] as const
+const SWITCHES = ["daily_carat", "training_pass", "misc_earnings", "monthly_shop_tickets", "careers_enabled"] as const
 
 /** The sample kept on this device, or the empty one. Anything unexpected in storage is ignored field by field. */
 export function readSample(): SampleProfile {
@@ -44,6 +50,7 @@ export function readSample(): SampleProfile {
 		const held = stored as Record<string, unknown>
 		const sample = { ...EMPTY_SAMPLE }
 		for (const key of RANKS) if (typeof held[key] === "number") sample[key] = held[key]
+		for (const { key } of CAREER_FIELDS) if (typeof held[key] === "number") sample[key] = held[key]
 		for (const key of SWITCHES) if (typeof held[key] === "boolean") sample[key] = held[key]
 		return sample
 	} catch {
@@ -77,6 +84,10 @@ export function sampleStats(sample: SampleProfile): UserStats {
 		misc_earnings: sample.misc_earnings,
 		custom_misc_earnings_monthly: null,
 		monthly_shop_tickets: sample.monthly_shop_tickets,
+		careers_enabled: sample.careers_enabled,
+		careers_per_day: sample.careers_per_day,
+		races_per_career: sample.races_per_career,
+		rerolls_per_career: sample.rerolls_per_career,
 		shop_uma_tickets_bought: null,
 		shop_support_tickets_bought: null,
 		spend_tickets_on_banners: false,
