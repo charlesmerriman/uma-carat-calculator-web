@@ -2695,6 +2695,12 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   deck's rises in from below (`AnimatePresence mode="popLayout"`); a panel that appears mid
   deal (an empty spot that just got its uma) deals its cards in too. A pick, a removal, Undo
   and the team window keep the keys and stay instant; `useReducedMotion()` zeroes it.
+- **Compare teams** (`CompareTeams.tsx`, `utils/teamDifferences.ts`): a toolbar button once two of
+  the event's teams have an uma, the selected team against another. Umas paired by character, then
+  style, then order; the cards one deck has and the other doesn't (counted, whatever the slot); the
+  guide's skills only one team gets, by the skills panel's own rule. It lists differences, keeps no
+  totals and never says which team is better. No hover cards inside: the dialog draws over them.
+  Parents aren't listed. The letters are the grid's (`memberLetters`), planned parents included.
 - **Notes** (`TeamNotes.tsx`): ten per team, read-only until the pen, `==red==` and line breaks
   kept, the eraser's Undo in a toast. Colours are the `--color-note-*` tokens.
 
