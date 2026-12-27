@@ -778,19 +778,27 @@ export const IncomeForm = () => {
 									</div>
 									{/* Only careers read this one (utils/careerExpenses), so whoever they
 									    are closed to never sees it. Shown with the Careers switch off too,
-									    so turning that on doesn't move this column. */}
+									    so turning that on doesn't move this column.
+
+									    Its own @container, as the passes above have: on a phone the
+									    pill and the date go under the switch, together, where one line
+									    would run edge to edge. */}
 									{rerollPackFrom !== null && (
-										<div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-t border-gray-700 pt-3">
-											<label className="flex items-center gap-3">
-												<ToggleSwitch
-													ariaLabel="Reroll Pack"
-													checked={userStatsData.reroll_pack === true}
-													onChange={(checked) => setUserStatsData({ ...userStatsData, reroll_pack: checked })}
-												/>
-												<span className="text-sm text-gray-300">Reroll Pack</span>
-											</label>
-											{CAREERS_EARLY_ACCESS_ONLY && <EarlyAccessPill />}
-											{Date.parse(rerollPackFrom) > now.getTime() && <span className="text-xs text-gray-400">from {formatDate(rerollPackFrom)}</span>}
+										<div className="@container mt-3 border-t border-gray-700 pt-3">
+											<div className="flex flex-col items-center justify-center gap-x-3 gap-y-1.5 @min-[26rem]:flex-row">
+												<label className="flex items-center gap-3">
+													<ToggleSwitch
+														ariaLabel="Reroll Pack"
+														checked={userStatsData.reroll_pack === true}
+														onChange={(checked) => setUserStatsData({ ...userStatsData, reroll_pack: checked })}
+													/>
+													<span className="text-sm text-gray-300">Reroll Pack</span>
+												</label>
+												<div className="flex items-center gap-3 empty:hidden">
+													{CAREERS_EARLY_ACCESS_ONLY && <EarlyAccessPill />}
+													{Date.parse(rerollPackFrom) > now.getTime() && <span className="text-xs text-gray-400">from {formatDate(rerollPackFrom)}</span>}
+												</div>
+											</div>
 										</div>
 									)}
 									{/* Same setting as the toggle on the Selectors page, surfaced here
