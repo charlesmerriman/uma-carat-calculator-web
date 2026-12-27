@@ -1,7 +1,7 @@
 /**
  * Which of the umadump watch's readers this account may use. Each keeps its
  * feature's own rule: Team Trials follows its page's gate (open to any account
- * since the page opened), CM Runs and the Collection belong to any account.
+ * since the page opened), CM Runs, the Collection and its Pulls belong to any account.
  */
 
 import { useMemo } from "react"
@@ -15,7 +15,7 @@ export function useOpenReaders(): ReaderKey[] {
 	const signedIn = isLoggedIn && Boolean(account)
 	const teamTrials = useTeamTrialsOpen()
 	return useMemo(() => {
-		const open: Record<ReaderKey, boolean> = { teamTrials, cmRuns: true, collection: true }
+		const open: Record<ReaderKey, boolean> = { teamTrials, cmRuns: true, collection: true, pulls: true }
 		return signedIn ? READER_KEYS.filter((key) => open[key]) : []
 	}, [signedIn, teamTrials])
 }

@@ -6,7 +6,8 @@
  *
  * WHAT GOES: the imported veterans, the umas and the support cards. Saved
  * matches, logged CM results and veterans typed in by hand stay: they are no
- * file's to replace (the owner's word).
+ * file's to replace (the owner's word). So do the pulls, and the new account's
+ * are kept off them (PullsReader.tsx).
  *
  * ALL OR NOTHING, as far as two requests can be. Nothing is sent before all
  * three files are there, whole, this account's, and fit each other. The veterans
@@ -32,7 +33,7 @@ import type { ExportKind } from "../../utils/gameImport/umadumpRoster"
 import { isRefusal } from "./pollFolder"
 import { tellTabs } from "./tabs"
 import { reportStatus } from "./watchStatus"
-import { markCollection, setAccounts } from "./watchStore"
+import { markCollection, markPulls, setAccounts } from "./watchStore"
 
 const UNSAVED = "Your Collection wasn't overwritten."
 /** The veteran file comes minutes after the other two, once the game lists them. */
@@ -98,6 +99,7 @@ export async function overwriteCollection({ client, folder, id, veteransSaved, s
 
 		// A new Collection: nobody left out of the old one, and these contents are no news.
 		markCollection(() => ({ unticked: [], told: {}, saved: { veterans: veterans.key, umas: umas.key, support_cards: cards.key }, sentAt: Date.now() }))
+		markPulls((marks) => ({ ...marks, replaced: true }))
 		setAccounts((was) => ({ ...was, asked: null, replacing: null }))
 		const text = [count(veterans.veterans.length, "veteran"), count(umas.count, "uma"), count(cards.count, "card")].join(", ")
 		reportStatus("collection", { waiting: null, failing: null, last: { text, at: Date.now() } })

@@ -137,7 +137,7 @@ function SignedInCollection() {
 			<PageHeader
 				actions={
 					<>
-						<UmadumpButton reader="collection" />
+						<UmadumpButton reader={tab === "pulls" ? "pulls" : "collection"} />
 						{tab === "veterans" && editing === null && (
 							<button type="button" className={ACTION_BUTTON} onClick={() => setEditing("new")}>
 								<Plus className="h-4 w-4" />

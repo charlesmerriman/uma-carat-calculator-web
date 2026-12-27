@@ -4550,8 +4550,8 @@ the team.
 ## The umadump watch (`services/umadumpWatch/`)
 
 One folder watch for every `/app` page (Chrome and Edge, File System Access API). A feature is a
-*reader*: which files it wants and what to do with them. Team Trials, CM Runs and the Collection are
-the three.
+*reader*: which files it wants and what to do with them. Team Trials, CM Runs, the Collection and its
+Pulls are the four.
 
 - **`UmadumpWatchProvider` mounts once in `AppShell`, behind the loading gate, and draws nothing.**
   It opens `watchStore.ts` for the signed-in account and loads `WatchRunner` (the lock, the timer,
@@ -4569,7 +4569,7 @@ the three.
 - **Switches and options are the record's** (`switchReader`, `setOption`), the same in every tab.
   Turning a reader on starts it over, so files that came while it was off were "there before".
 - **Adding a reader** is a key in `READER_KEYS`, a component in `WatchRunner`'s `READERS`, who may use
-  it in `openReaders.ts` and its name in the panel. `reader.ts` is the contract, with how the three
+  it in `openReaders.ts` and its name in the panel. `reader.ts` is the contract, with how they
   fit it. The watch owns opening a file once, half-written files, retries, a change held
   back, the error notice and stopping (`pollFolder.ts`); a reader never re-implements those.
 - **The Collection asks first, unless the player turns that off** (`CollectionReader.tsx`; "Ask first"
@@ -4584,6 +4584,12 @@ the three.
   - **The uma file names no game account**, so a new one is judged by the other two: saved only while
     both say the known account, once it has every outfit the veterans were trained in (`umasFit`) and
     the three files have been still for three minutes. umadump writes it first.
+- **Pulls saves without asking, since nothing is replaced** (`PullsReader.tsx`): the API adds what the
+  account lacks and leaves a typed record alone. At most once every five minutes, and only when the
+  contents changed (`PullMarks` in the watch's record). **The only thing that says whose pulls they are
+  is the folder's name**, `gacha_history/<account id>/`, matched against the known account
+  (`gachaFolderOf`); with none known and two folders there it reads neither. After the Collection was
+  overwritten with another game account nothing is saved until the pulls kept from files are gone.
 - **A game file is parsed, compared and packed in a worker, never on the page**
   (`services/collectionWorker.ts`, the watch and the import panel alike). The page makes the requests
   and hands the answers over unread, so the token stays with `authToken.ts`. A reader with a large

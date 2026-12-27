@@ -204,7 +204,7 @@ export const PrivacyPolicy: React.FC = () => {
 						If you start the umadump watch, the Site keeps reading the folder you picked while
 						you have any calculator page open, until you stop it. It saves the same things as
 						when you pick those files yourself. It also compares the game account id in the files
-						with the one from your last import, so two game accounts don&apos;t get mixed up. Your
+						and folder names with the one from your last import, so two game accounts don&apos;t get mixed up. Your
 						browser remembers the folder, your choices for the watch and, if you play on another
 						game account, a scrambled form of that account&apos;s id. Those stay on your device,
 						and pressing Stop deletes them.
