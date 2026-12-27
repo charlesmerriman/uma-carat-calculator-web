@@ -4,6 +4,7 @@ import { useCalculatorDataSafe } from "../services/CalculatorContext"
 import { usePvpRunHistory } from "../services/pvpRunQueries"
 import { parseApiDate } from "../utils/dateFormat"
 import { raceRewardSchedule, type RaceRewardSchedule } from "../utils/incomeLedger"
+import { projectionAnchor } from "../utils/projectionAnchor"
 import { isRaceSkipped, racePayoutAhead } from "../utils/raceParticipation"
 import { caratContext, eventCarats, type EventCarats } from "../utils/runCarats"
 import type { RaceEvent } from "../types"
@@ -36,13 +37,16 @@ export interface RaceRewards extends Omit<RaceRewardSchedule, "days"> {
  * WHILE A PAYOUT IS STILL AHEAD the numbers are the typical ones for that
  * finish, and a day that has already paid shows what the player's CM Runs
  * earned once all four of its tickets are logged (utils/runCarats). Never a day
- * ahead: that one must read the same here and in the planner's rows, which
- * don't read the log yet (notes/run-carats-plan.md, Design 6 and PR 5).
+ * the planner still counts, which must read the same here and in its rows, and
+ * those don't read the log yet (notes/run-carats-plan.md, Design 6 and PR 5).
+ * That is every day ahead, and with a balance date set every day since it: the
+ * projection's own bound, `racesFrom`.
  * "Not taking part" wins over anything logged.
  *
  * ONCE THEY ARE ALL BEHIND, the bound the "Taking part" switch goes away on
- * (racePayoutAhead), the panel stays only for a player who logged that event:
- * what they earned, and null for a day that isn't fully logged.
+ * (racePayoutAhead), the panel stays only for a player who logged that event,
+ * once the planner counts none of it: what they earned, and null for a day that
+ * isn't fully logged.
  *
  * Reads the UNFILTERED ledger, like the switch: a skipped event is missing from
  * the projection's one, and the panel still shows what skipping gives up.
@@ -59,7 +63,11 @@ export function useRaceRewards(event: RaceEvent): RaceRewards | null {
 	if (!stats || !ledger || !row) return null
 
 	const now = new Date()
-	if (!racePayoutAhead(ledger, kind, event.id, now)) return logged && finishedRewards(row, logged)
+	const { racesFrom } = projectionAnchor(stats, now)
+	const plannerCounts = (at: string) => new Date(at) >= racesFrom
+	if (!racePayoutAhead(ledger, kind, event.id, now)) {
+		return logged && !row.payouts?.some(plannerCounts) ? finishedRewards(row, logged) : null
+	}
 
 	const ranks =
 		kind === "champions_meeting"
@@ -74,7 +82,7 @@ export function useRaceRewards(event: RaceEvent): RaceRewards | null {
 	if (schedule.total === 0 && !schedule.tickets && !schedule.shards) return null
 	const counted = !isRaceSkipped(stats.skipped_race_events, kind, event.id)
 	const days = schedule.days.map((day, index) => {
-		const earned = day.paid && counted ? payoutOf(logged, schedule.days.length, index) : null
+		const earned = day.paid && counted && !plannerCounts(day.at) ? payoutOf(logged, schedule.days.length, index) : null
 		return earned === null ? { ...day, logged: false } : { ...day, carats: earned, logged: true }
 	})
 	return {

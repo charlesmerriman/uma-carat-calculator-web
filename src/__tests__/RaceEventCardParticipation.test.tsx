@@ -278,6 +278,27 @@ describe('RaceEventCard rewards panel with CM Runs logged', () => {
     expect(screen.queryByText('Your rewards')).toBeNull()
   })
 
+  it('stays typical on a payout the planner counts since the balance date', async () => {
+    // The rows count Day 2 on, at the picked finish, so only Day 1 can say what it earned.
+    const since = { champions_meeting_rank: 1, balances_at: '2099-01-11T12:00:00Z' }
+    runs = [...DAYS, final({ finals_group: 'A', placement: 2 })]
+    vi.setSystemTime(new Date(DURING))
+    const { unmount } = render(<Harness signedIn event={CM} stats={since} />)
+    await waitFor(() => expect(amounts()).toEqual(['+120', '+130', '+270', '+270', '+2,500']))
+    expect(faded()).toEqual([false, true, false, false, false])
+    unmount()
+
+    vi.setSystemTime(new Date(AFTER))
+    const finished = render(<Harness signedIn event={CM} stats={since} />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText('Your rewards')).toBeNull()
+    finished.unmount()
+
+    // A date after the last payout: the planner counts none of it.
+    render(<Harness signedIn event={CM} stats={{ ...since, balances_at: '2099-01-20T00:00:00Z' }} />)
+    expect(await screen.findByText('carats earned')).toBeInTheDocument()
+  })
+
   it('asks for nothing as a guest, or before the event starts', () => {
     vi.setSystemTime(new Date(DURING))
     const { unmount } = render(<Harness event={CM} stats={{ champions_meeting_rank: 1 }} />)
