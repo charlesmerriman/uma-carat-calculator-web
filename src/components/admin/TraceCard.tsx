@@ -19,11 +19,12 @@ import { formatDate, formatUtcDay } from "../../utils/dateFormat"
 import type { IncomePart } from "../../utils/incomeProjection"
 import { rawSum, type IncomeCurrency, type IncomeWorking } from "../../utils/incomeWorking"
 import { openAdminEditor } from "./adminSelection"
-import { ENTRY_RESOURCE, INCOME_LABELS as LABELS, incomeAmounts as amounts } from "./incomeLines"
+import { INCOME_LABELS as LABELS } from "../../utils/incomeLabels"
+import { ENTRY_RESOURCE, incomeAmounts as amounts } from "./incomeLines"
 import { useIncomeTrace, type IncomeTrace } from "./traceStore"
 
-// The parts' names, the record behind an entry and "what it pays" are
-// incomeLines.ts's, shared with the Lab's Ledger.
+// The record behind an entry and "what it pays" are incomeLines.ts's, shared
+// with the Lab's Ledger.
 const round = (value: number) => Math.round(value).toLocaleString("en-US")
 
 const PAYS: Record<IncomeCurrency, [string, string]> = {
@@ -133,7 +134,7 @@ export const TraceCard = ({ id }: { id: string | null }) => {
 														) : (
 															<span className="text-(--admin-ink)">{entry.name}</span>
 														)}
-														<span className="text-(--admin-ink-3)">{amounts({ ...entry, paidCarats: 0 })}</span>
+														<span className="text-(--admin-ink-3)">{amounts(entry)}</span>
 													</li>
 												)
 											})}

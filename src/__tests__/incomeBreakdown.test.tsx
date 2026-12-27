@@ -102,7 +102,8 @@ describe("the income breakdown", () => {
 				const entries = part.entries ?? []
 				sawEntries += entries.length
 				const carats = entries.reduce((sum, entry) => sum + entry.freeCarats, 0)
-				expect(carats).toBeCloseTo(part.key === "purchases" ? part.freeCarats + part.paidCarats : part.freeCarats, 6)
+				expect(carats).toBeCloseTo(part.freeCarats, 6)
+				expect(entries.reduce((sum, entry) => sum + entry.paidCarats, 0)).toBeCloseTo(part.paidCarats, 6)
 				expect(entries.reduce((sum, entry) => sum + entry.umaTickets, 0)).toBe(part.umaTickets)
 			}
 		}
@@ -231,6 +232,14 @@ describe("the trace card", () => {
 		fireEvent.click(dated.getByRole("button", { name: "Story event" }))
 		expect(currentAdminSelection()).toMatchObject({ resource: "storyevent", id: "11" })
 		closeAdminEditor(true)
+		publishTrace(null)
+	})
+
+	it("names a bought pack and splits its free bonus from its paid carats", () => {
+		const end = day(60, "T21:59:59Z")
+		publishTrace({ id: "0", title: "A banner", end, breakdown: projection.incomeBreakdownTo(new Date(end)), clubRankId: 1, teamTrialsRankId: 1 })
+		render(<TraceCard id="0" />)
+		expect(screen.getByText("Anniversary: 2x Pack").nextSibling).toHaveTextContent("200 carats, 2,000 paid carats")
 		publishTrace(null)
 	})
 

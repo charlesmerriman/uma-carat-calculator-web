@@ -25,8 +25,9 @@ import { ChevronDown, X } from "lucide-react"
 import type { BannerResources } from "../../hooks/bannerResources"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { formatDate } from "../../utils/dateFormat"
+import { eventKindNames } from "../../utils/incomeLabels"
 import { balanceDate } from "../../utils/projectionAnchor"
-import { BALANCES, rowBreakdown, type BreakdownBalance, type BreakdownLine, type BreakdownSide } from "./rowBreakdown"
+import { BALANCES, rowBreakdown, type BreakdownBalance, type BreakdownEntry, type BreakdownLine, type BreakdownSide, type BreakdownType } from "./rowBreakdown"
 
 /** Narrower than this, the breakdown is a sheet from the bottom (Tailwind's `sm`). */
 export const BREAKDOWN_SHEET_BELOW = 640
@@ -53,24 +54,53 @@ const whole = (value: number) => Math.round(value).toLocaleString("en-US")
 /** An amount with its sign always written: "+13,570", "-13,800". Zero has none. */
 const signed = (value: number) => (Math.round(value) > 0 ? `+${whole(value)}` : whole(value))
 
-/** One income line. A dated line opens to its entries. */
+/** A line's name and sum, with a count and an arrow when it opens. */
+const Head = ({ name, count, amount, open }: { name: string; count: number; amount: number; open: boolean }) => (
+	<>
+		<span className="flex min-w-0 items-center gap-1.5 font-semibold text-gray-100">
+			<span className="truncate">{name}</span>
+			{count > 0 && (
+				<span className="inline-flex h-[1.15rem] min-w-5 items-center justify-center rounded-full border border-gray-600 bg-gray-700 px-1 text-[0.7rem] font-bold text-gray-400">
+					{count}
+				</span>
+			)}
+			{count > 0 && <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />}
+		</span>
+		<span className="font-semibold tabular-nums text-gray-100">{whole(amount)}</span>
+	</>
+)
+
+const Entry = ({ entry }: { entry: BreakdownEntry }) => (
+	<li className="grid grid-cols-[4.6rem_minmax(0,1fr)_auto] items-baseline gap-2.5">
+		<span className="tabular-nums text-gray-400">{formatDate(entry.at.toISOString())}</span>
+		<span className="truncate text-gray-100">{entry.name}</span>
+		<span className="font-semibold tabular-nums text-gray-100">{whole(entry.amount)}</span>
+	</li>
+)
+
+/** One kind of event, which opens to its events. */
+const TypeLine = ({ type }: { type: BreakdownType }) => {
+	const [open, setOpen] = useState(false)
+	const entriesId = useId()
+	return (
+		<li className="flex flex-col">
+			<button type="button" aria-expanded={open} aria-controls={entriesId} onClick={() => setOpen((was) => !was)} className="flex items-baseline justify-between gap-4 py-0.5 text-left">
+				<Head name={type.name} count={type.entries.length} amount={type.amount} open={open} />
+			</button>
+			{open && (
+				<ul id={entriesId} className="mt-0.5 mb-1.5 flex flex-col gap-0.5">
+					{type.entries.map((entry, position) => <Entry key={`${entry.name}-${position}`} entry={entry} />)}
+				</ul>
+			)}
+		</li>
+	)
+}
+
+/** One income line. A dated line opens to its entries, and event rewards to their types first. */
 const Line = ({ line }: { line: BreakdownLine }) => {
 	const [open, setOpen] = useState(false)
 	const entriesId = useId()
-	const head = (
-		<>
-			<span className="flex min-w-0 items-center gap-1.5 font-semibold text-gray-100">
-				<span className="truncate">{line.name}</span>
-				{line.entries.length > 0 && (
-					<span className="inline-flex h-[1.15rem] min-w-5 items-center justify-center rounded-full border border-gray-600 bg-gray-700 px-1 text-[0.7rem] font-bold text-gray-400">
-						{line.entries.length}
-					</span>
-				)}
-				{line.entries.length > 0 && <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />}
-			</span>
-			<span className="font-semibold tabular-nums text-gray-100">{whole(line.amount)}</span>
-		</>
-	)
+	const head = <Head name={line.name} count={line.entries.length} amount={line.amount} open={open} />
 	return (
 		<li className="flex flex-col py-1.5 pl-3">
 			{line.entries.length > 0 ? (
@@ -83,13 +113,9 @@ const Line = ({ line }: { line: BreakdownLine }) => {
 			{line.working && <span className="text-xs text-gray-400">{line.working}</span>}
 			{open && (
 				<ul id={entriesId} className="mt-1.5 flex flex-col gap-0.5 rounded-lg bg-gray-700 px-2.5 py-2 text-xs">
-					{line.entries.map((entry, position) => (
-						<li key={`${entry.name}-${position}`} className="grid grid-cols-[4.6rem_minmax(0,1fr)_auto] items-baseline gap-2.5">
-							<span className="tabular-nums text-gray-400">{formatDate(entry.at.toISOString())}</span>
-							<span className="truncate text-gray-100">{entry.name}</span>
-							<span className="font-semibold tabular-nums text-gray-100">{whole(entry.amount)}</span>
-						</li>
-					))}
+					{line.types.length > 0
+						? line.types.map((type) => <TypeLine key={type.key} type={type} />)
+						: line.entries.map((entry, position) => <Entry key={`${entry.name}-${position}`} entry={entry} />)}
 				</ul>
 			)}
 		</li>
@@ -141,17 +167,21 @@ export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenT
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+		storyEventData, optionalStoryEventData,
 	} = useCalculatorData()
+	const eventKinds = useMemo(() => eventKindNames([...(storyEventData ?? []), ...(optionalStoryEventData ?? [])]), [storyEventData, optionalStoryEventData])
 	const model = useMemo(
 		() => userStatsData
 			? rowBreakdown(index, {
 				userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 				anniversaryEventData, userPlannedPurchaseData, incomeLedger, constants: calculationConstants, userPlannedBannerData,
+				eventKinds,
 			}, rows, now)
 			: null,
 		[
 			index, rows, now, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 			anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+			eventKinds,
 		],
 	)
 	const [balance, setBalance] = useState<BreakdownBalance>("carats")

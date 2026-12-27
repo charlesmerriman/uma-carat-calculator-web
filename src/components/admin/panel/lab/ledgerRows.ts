@@ -98,7 +98,7 @@ export interface LedgerEntry {
 	/** The ledger row's kind ("event", "champions_meeting", ...), or "purchase". */
 	kind: string
 	sourceId: number | null
-	/** What it adds in this window, or null when the engine doesn't split it by this balance. */
+	/** What it adds in this window, or null when the entries don't come to their cell. */
 	amount: number | null
 }
 
@@ -134,11 +134,6 @@ type PartEntry = NonNullable<IncomePart["entries"]>[number]
 /** Legend Race rows share an event's id (one row per race), so the name and the instant are part of the key. */
 const entryKey = (entry: PartEntry) => `${entry.kind}:${entry.sourceId}:${entry.name}:${entry.at.getTime()}`
 
-/** An entry's amount in one balance. Entries are not split into paid carats. */
-function entryAmount(entry: PartEntry, currency: LedgerCurrency): number {
-	return currency === "paidCarats" ? 0 : entry[currency]
-}
-
 /** Money and counts are compared to the hundredth: a day's share of an event is a fraction. */
 const same = (a: number, b: number) => Math.abs(a - b) < 0.005
 
@@ -149,11 +144,8 @@ function windowEntries(part: IncomePart, before: IncomePart | undefined, currenc
 	for (const entry of part.entries ?? []) {
 		const key = entryKey(entry)
 		const prior = earlier.get(key)
-		const added = entryAmount(entry, currency) - (prior ? entryAmount(prior, currency) : 0)
-		// A purchase's entry holds free and paid carats as one figure, so it is
-		// listed by being new in this window, without an amount of its own.
-		const isNew = part.key === "purchases" && !prior && amount !== 0
-		if (same(added, 0) && !isNew) continue
+		const added = entry[currency] - (prior ? prior[currency] : 0)
+		if (same(added, 0)) continue
 		entries.push({ key, name: entry.name, at: entry.at, kind: entry.kind, sourceId: entry.sourceId, amount: added })
 	}
 	// Never an amount that disagrees with its cell: shown only when the entries come to it.

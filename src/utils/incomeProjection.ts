@@ -49,6 +49,7 @@ import type {
 	AnniversaryEvent,
 	UserPlannedPurchase,
 	IncomeLedgerRow,
+	ParsedLedgerRow,
 } from "../types"
 import type { CalculationConstants } from "../types/constants"
 
@@ -73,6 +74,8 @@ export interface IncomeProjectionParams {
 /** One campaign purchase, resolved to the instant its carats are credited. */
 export interface PurchaseCredit {
 	creditAt: Date
+	/** What was bought, as the breakdown lists it: "2.5th Anniversary: 7500 Carat Pack". */
+	name: string
 	productType: string
 	jpCutoff: string | null
 	/** The card picked for a selector on the Selectors page, if any. */
@@ -110,9 +113,25 @@ export interface IncomePart {
 	ssrShards: number
 	ssrCrystals: number
 	/** A dated part's rows: what each ledger row (or campaign purchase) adds. */
-	entries?: Array<{ name: string; at: Date; kind: string; sourceId: number | null; freeCarats: number; umaTickets: number; supportTickets: number; ssrShards: number }>
+	entries?: IncomeEntry[]
 	/** A recurring part's "count x amount", present only when it adds up to the part exactly (utils/incomeWorking.ts). */
 	working?: IncomeWorking
+}
+
+export interface IncomeEntry {
+	name: string
+	at: Date
+	/** The ledger row's kind ("event", "champions_meeting", ...), or "purchase". */
+	kind: string
+	/** Which kind of event, on an event row (IncomeLedgerRow.event_kind). Named by utils/incomeLabels.ts. */
+	eventKind: string | null
+	sourceId: number | null
+	freeCarats: number
+	/** A campaign purchase's own carats: nothing else dated pays any. */
+	paidCarats: number
+	umaTickets: number
+	supportTickets: number
+	ssrShards: number
 }
 
 export interface IncomeBreakdown {
@@ -194,6 +213,7 @@ export function createIncomeProjection({
 				)
 				return [{
 					creditAt: new Date(startDate),
+					name: `${entry.event.name}: ${quantity > 1 ? `${quantity}x ` : ""}${product.name}`,
 					productType: product.product_type,
 					jpCutoff: product.jp_cutoff_date,
 					// The card picked for a selector on the Selectors page. The
@@ -340,8 +360,8 @@ export function createIncomeProjection({
 
 	const incomeBreakdownTo = (end: Date): IncomeBreakdown => {
 		const { totals, parts } = partsTo(end)
-		const ledgerEntry = (row: { name: string; parsedDate: Date; kind: string; source_id: number }) => ({
-			name: row.name, at: row.parsedDate, kind: row.kind, sourceId: row.source_id,
+		const ledgerEntry = (row: ParsedLedgerRow) => ({
+			name: row.name, at: row.parsedDate, kind: row.kind, eventKind: row.event_kind ?? null, sourceId: row.source_id, paidCarats: 0,
 		})
 		const entries: Record<string, IncomePart["entries"]> = {
 			events: eventRewardEntries(ledger, now, end).map(({ row, carats, itemsCount }) => ({
@@ -357,8 +377,8 @@ export function createIncomeProjection({
 				supportTickets: paid.supportTickets, ssrShards: paid.ssrShards,
 			})),
 			purchases: purchaseCredits.filter((credit) => creditInWindow(credit, end)).map((credit) => ({
-				name: credit.productType, at: credit.creditAt, kind: "purchase", sourceId: null,
-				freeCarats: credit.freeCarats + credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
+				name: credit.name, at: credit.creditAt, kind: "purchase", eventKind: null, sourceId: null,
+				freeCarats: credit.freeCarats, paidCarats: credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
 			})),
 		}
 		// Each recurring part's working, from the engine's own counts and rates,
