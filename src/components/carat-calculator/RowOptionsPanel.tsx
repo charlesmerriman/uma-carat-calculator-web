@@ -470,11 +470,11 @@ export const RowOptionsPanel = ({
 				{freePullsField}
 				{dailyPullsField}
 				{updateButton}
-				{recordLink}
 				{pulledSoFarField}
 				{prompt}
 				{ticketsField}
 				{shortcutsField}
+				{recordLink}
 			</div>
 			{children}
 		</div>
