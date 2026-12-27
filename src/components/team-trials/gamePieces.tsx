@@ -9,7 +9,7 @@
 
 import type { ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { X, type LucideIcon } from "lucide-react"
+import { Check, Search, X, type LucideIcon } from "lucide-react"
 import type { TrialsStyle } from "../../types/teamTrials"
 import { aptitudeLetter, styleLabel, type Aptitudes, type TrialsRace } from "../../utils/teamTrialsRating"
 import { GAME_ROOT, styleMarkSrc, useEscape } from "./gameArt"
@@ -144,5 +144,26 @@ export function GameWindow({ title, wide = false, covered = false, onClose, chil
 			</div>
 		</div>,
 		document.body
+	)
+}
+
+/** A window's search. `label` is what a screen reader hears, `hint` what the empty box says. */
+export function SearchBox({ label, hint, value, onChange }: { label: string; hint: string; value: string; onChange: (text: string) => void }) {
+	return (
+		<label className="g-search">
+			<span className="sr-only">{label}</span>
+			<Search aria-hidden="true" />
+			<input className="g-input" type="search" placeholder={hint} value={value} onChange={(change) => onChange(change.target.value)} />
+		</label>
+	)
+}
+
+/** A switch drawn as a pill with a tick. */
+export function Toggle({ on, onChange, children }: { on: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
+	return (
+		<button type="button" className="g-toggle" aria-pressed={on} onClick={() => onChange(!on)}>
+			<Check aria-hidden="true" />
+			{children}
+		</button>
 	)
 }

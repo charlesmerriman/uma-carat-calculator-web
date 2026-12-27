@@ -12,7 +12,7 @@
  * 100701, so 10070102 is it at 2 stars. A "family" here is that own number
  * (Math.floor(id / 100)): one spark at its three star levels.
  *
- * The rules mirror the server's (team_trials_plans._check_sparks), so the
+ * The rules mirror the server's (parents.sparks_refusal), so the
  * window never offers what a save would refuse: each spark once, at most one
  * stat (blue), one aptitude (pink) and one unique (green), the green her own.
  */

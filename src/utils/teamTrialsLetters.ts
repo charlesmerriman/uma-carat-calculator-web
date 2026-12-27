@@ -47,6 +47,7 @@
  */
 
 import type { AptitudeKey, CatalogueUma } from "../types/pvpTeam"
+import type { PlannedParent } from "../types/parents"
 import type { TrialsPlannedParent } from "../types/teamTrials"
 import type { VeteranDetail } from "../types/trainedUma"
 import { inheritedStars } from "./teamTrialsPlans"
@@ -193,7 +194,7 @@ export function parentLegacy(parent: TrialsPlannedParent, detail: VeteranDetail 
  * page counts what it has (one parent loaded, the other a bare outfit or
  * still loading) and the letter rises when the rest arrives; it never blanks.
  */
-export function planStartLetters(own: Aptitudes, parents: readonly TrialsPlannedParent[], legacies: readonly Pick<Legacy, "totals">[]): Aptitudes {
+export function planStartLetters(own: Aptitudes, parents: readonly PlannedParent[], legacies: readonly Pick<Legacy, "totals">[]): Aptitudes {
 	if (parents.length === 0) return own
 	return startingLetters(own, inheritedStars(legacies))
 }

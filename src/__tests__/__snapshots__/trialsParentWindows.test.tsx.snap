@@ -1,0 +1,542 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Team Trials' parents, as they were > draws a plan's Parents block 1`] = `
+"<div class="g-lane__kin">
+<div class="g-sub-row">
+<h3 class="g-sub">Parents</h3>
+<button type="button" aria-pressed="false" class="g-toggle">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check h-3.5 w-3.5" aria-hidden="true">
+<path d="M20 6 9 17l-5-5">
+</path>
+</svg>All sparks</button>
+<p class="g-affinity">Affinity<b>24+</b>
+</p>
+</div>
+<div class="g-kin">
+<div class="g-kin__parents">
+<div class="flex min-w-0 flex-col gap-2 rounded-xl p-2.5 border border-edge bg-gray-900/40 g-parent">
+<div class="flex min-w-0 items-center gap-2.5">
+<span class="uma-frame   w-11 shrink-0">
+</span>
+<span class="flex min-w-0 flex-col">
+<span class="truncate text-sm font-semibold text-gray-100">Oguri Cap</span>
+<span class="truncate text-xs text-gray-400">Parent · UG · Speed parent</span>
+</span>
+<button type="button" class="g-parent__change" aria-label="Parent 1: Oguri Cap">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left-right" aria-hidden="true">
+<path d="M8 3 4 7l4 4">
+</path>
+<path d="M4 7h16">
+</path>
+<path d="m16 21 4-4-4-4">
+</path>
+<path d="M20 17H4">
+</path>
+</svg>
+</button>
+</div>
+<div class="flex flex-wrap gap-1">
+<span class="spark-chip inline-flex max-w-full items-center gap-1 rounded-full text-gray-100 px-2 py-px text-[11px] leading-4" data-spark="stat">
+<span class="truncate">Speed</span>
+<span class="tracking-tighter text-brand" aria-hidden="true">★★★</span>
+<span class="sr-only">, 3 stars</span>
+</span>
+<span class="spark-chip inline-flex max-w-full items-center gap-1 rounded-full text-gray-100 px-2 py-px text-[11px] leading-4" data-spark="aptitude">
+<span class="truncate">Mile</span>
+<span class="tracking-tighter text-brand" aria-hidden="true">★★★</span>
+<span class="sr-only">, 3 stars</span>
+</span>
+</div>
+<span class="text-[11px] text-gray-400">+ 3 white sparks</span>
+<div class="border-t border-edge pt-2">
+<ul class="flex flex-col gap-1.5">
+<li class="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300">
+<div class="flex min-w-0 items-center gap-2">
+<span class="uma-frame   w-6.5 shrink-0">
+</span>
+<span class="min-w-0 flex-1 truncate">Smart Falcon</span>
+<span class="shrink-0 whitespace-nowrap">Speed <span class="tracking-tighter text-brand" aria-hidden="true">★★</span>
+<span class="sr-only">, 2 stars</span>
+</span>
+</div>
+</li>
+<li class="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300">
+<div class="flex min-w-0 items-center gap-2">
+<span class="uma-frame   w-6.5 shrink-0">
+</span>
+<span class="min-w-0 flex-1 truncate">Agnes Tachyon</span>
+<span class="shrink-0 whitespace-nowrap">Speed <span class="tracking-tighter text-brand" aria-hidden="true">★</span>
+<span class="sr-only">, 1 star</span>
+</span>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="flex min-w-0 flex-col gap-2 rounded-xl p-2.5 border border-edge bg-gray-900/40 g-parent">
+<div class="flex min-w-0 items-center gap-2.5">
+<span class="uma-frame   w-11 shrink-0">
+</span>
+<span class="flex min-w-0 flex-col">
+<span class="truncate text-sm font-semibold text-gray-100">Smart Falcon</span>
+<span class="truncate text-xs text-gray-400">Parent</span>
+</span>
+<button type="button" class="g-parent__change" aria-label="Parent 2: Smart Falcon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left-right" aria-hidden="true">
+<path d="M8 3 4 7l4 4">
+</path>
+<path d="M4 7h16">
+</path>
+<path d="m16 21 4-4-4-4">
+</path>
+<path d="M20 17H4">
+</path>
+</svg>
+</button>
+</div>
+<div class="flex flex-wrap gap-1">
+<span class="spark-chip inline-flex max-w-full items-center gap-1 rounded-full text-gray-100 px-2 py-px text-[11px] leading-4" data-spark="stat">
+<span class="truncate">Speed</span>
+<span class="tracking-tighter text-brand" aria-hidden="true">★★★</span>
+<span class="sr-only">, 3 stars</span>
+</span>
+<span class="spark-chip inline-flex max-w-full items-center gap-1 rounded-full text-gray-100 px-2 py-px text-[11px] leading-4" data-spark="aptitude">
+<span class="truncate">Mile</span>
+<span class="tracking-tighter text-brand" aria-hidden="true">★★</span>
+<span class="sr-only">, 2 stars</span>
+</span>
+<span class="spark-chip inline-flex max-w-full items-center gap-1 rounded-full text-gray-100 px-2 py-px text-[11px] leading-4" data-spark="unique">
+<span class="truncate">Victory Cheer!</span>
+<span class="tracking-tighter text-brand" aria-hidden="true">★★</span>
+<span class="sr-only">, 2 stars</span>
+</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="text-[11px] text-gray-400">+ 2 white sparks</span>
+<button type="button" class="g-parent__sparks" aria-label="Sparks of parent 2">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil" aria-hidden="true">
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">
+</path>
+<path d="m15 5 4 4">
+</path>
+</svg>Sparks</button>
+</div>
+</div>
+</div>
+</div>
+<ul class="g-stars" aria-label="Stars from her parents">
+<li data-spark="stat">Speed<b>9★</b>
+</li>
+<li data-spark="aptitude">Mile<b>6★</b>
+<span class="g-stars__move">
+<b class="g-letter" data-l="D">D</b>→<b class="g-letter" data-l="B">B</b>
+</span>
+</li>
+</ul>
+<p class="g-refused" role="alert">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert" aria-hidden="true">
+<circle cx="12" cy="12" r="10">
+</circle>
+<line x1="12" x2="12" y1="8" y2="12">
+</line>
+<line x1="12" x2="12.01" y1="16" y2="16">
+</line>
+</svg>The two parents can't be the same uma.</p>
+</div>"
+`;
+
+exports[`Team Trials' parents, as they were > draws the parent window for a guest, with no veterans to offer 1`] = `
+"<div class="tt-game">
+<div class="g-shade">
+<div role="dialog" aria-modal="true" aria-label="Gold Ship · Parent 1" class="g-dialog g-dialog--wide">
+<header class="g-dialog__head">
+<h2>Gold Ship · Parent 1</h2>
+<button type="button" class="g-x" aria-label="Close">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true">
+<path d="M18 6 6 18">
+</path>
+<path d="m6 6 12 12">
+</path>
+</svg>
+</button>
+</header>
+<div class="g-pick__bar g-pick__bar--parent">
+<label class="g-search">
+<span class="sr-only">Search umas</span>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true">
+<path d="m21 21-4.34-4.34">
+</path>
+<circle cx="11" cy="11" r="8">
+</circle>
+</svg>
+<input class="g-input" placeholder="Search an uma" type="search" value="">
+</label>
+</div>
+<ul class="g-pick__list">
+<li>
+<button type="button" class="g-vet" aria-pressed="false">
+<span class="g-vet__top">
+<span class="g-por g-por--md">
+<span class="g-por__ring">
+</span>
+</span>
+<span class="g-vet__text">
+<b title="Agnes Tachyon">Agnes Tachyon</b>
+<span class="g-affinity g-vet__aff">
+<span class="sr-only">Affinity</span>
+<b>24+</b>
+</span>
+</span>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="g-vet" aria-pressed="false">
+<span class="g-vet__top">
+<span class="g-por g-por--md">
+<span class="g-por__ring">
+</span>
+</span>
+<span class="g-vet__text">
+<b title="Oguri Cap">Oguri Cap</b>
+<small>Starlight Beat</small>
+<span class="g-affinity g-vet__aff">
+<span class="sr-only">Affinity</span>
+<b>24+</b>
+</span>
+</span>
+</span>
+</button>
+</li>
+</ul>
+</div>
+</div>
+</div>"
+`;
+
+exports[`Team Trials' parents, as they were > draws the parent window over the player's veterans, and over any uma > any uma 1`] = `
+"<div class="tt-game">
+<div class="g-shade">
+<div role="dialog" aria-modal="true" aria-label="Gold Ship · Parent 1" class="g-dialog g-dialog--wide">
+<header class="g-dialog__head">
+<h2>Gold Ship · Parent 1</h2>
+<button type="button" class="g-x" aria-label="Close">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true">
+<path d="M18 6 6 18">
+</path>
+<path d="m6 6 12 12">
+</path>
+</svg>
+</button>
+</header>
+<div class="g-seg g-seg--tabs" role="tablist">
+<button type="button" role="tab" aria-selected="false">My veterans<small>2</small>
+</button>
+<button type="button" role="tab" aria-selected="true">Any uma</button>
+</div>
+<div class="g-pick__bar g-pick__bar--parent">
+<label class="g-search">
+<span class="sr-only">Search umas</span>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true">
+<path d="m21 21-4.34-4.34">
+</path>
+<circle cx="11" cy="11" r="8">
+</circle>
+</svg>
+<input class="g-input" placeholder="Search an uma" type="search" value="">
+</label>
+<p class="g-affinity">Affinity<b>24+</b>
+</p>
+</div>
+<ul class="g-pick__list">
+<li>
+<button type="button" class="g-vet" aria-pressed="false">
+<span class="g-vet__top">
+<span class="g-por g-por--md">
+<span class="g-por__ring">
+</span>
+</span>
+<span class="g-vet__text">
+<b title="Agnes Tachyon">Agnes Tachyon</b>
+<span class="g-affinity g-vet__aff">
+<span class="sr-only">Affinity</span>
+<b>24+</b>
+</span>
+</span>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="g-vet" aria-pressed="false">
+<span class="g-vet__top">
+<span class="g-por g-por--md">
+<span class="g-por__ring">
+</span>
+</span>
+<span class="g-vet__text">
+<b title="Oguri Cap">Oguri Cap</b>
+<small>Starlight Beat</small>
+<span class="g-affinity g-vet__aff">
+<span class="sr-only">Affinity</span>
+<b>24+</b>
+</span>
+</span>
+</span>
+</button>
+</li>
+</ul>
+<footer class="g-dialog__foot">
+<button type="button" class="g-btn g-btn--sm">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 lucide-trash-2" aria-hidden="true">
+<path d="M10 11v6">
+</path>
+<path d="M14 11v6">
+</path>
+<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6">
+</path>
+<path d="M3 6h18">
+</path>
+<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+</path>
+</svg>
+<span>Remove</span>
+</button>
+</footer>
+</div>
+</div>
+</div>"
+`;
+
+exports[`Team Trials' parents, as they were > draws the parent window over the player's veterans, and over any uma > my veterans 1`] = `
+"<div class="tt-game">
+<div class="g-shade">
+<div role="dialog" aria-modal="true" aria-label="Gold Ship · Parent 1" class="g-dialog g-dialog--wide">
+<header class="g-dialog__head">
+<h2>Gold Ship · Parent 1</h2>
+<button type="button" class="g-x" aria-label="Close">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true">
+<path d="M18 6 6 18">
+</path>
+<path d="m6 6 12 12">
+</path>
+</svg>
+</button>
+</header>
+<div class="g-seg g-seg--tabs" role="tablist">
+<button type="button" role="tab" aria-selected="true">My veterans<small>2</small>
+</button>
+<button type="button" role="tab" aria-selected="false">Any uma</button>
+</div>
+<div class="g-pick__bar g-pick__bar--parent">
+<label class="g-search">
+<span class="sr-only">Search veterans</span>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true">
+<path d="m21 21-4.34-4.34">
+</path>
+<circle cx="11" cy="11" r="8">
+</circle>
+</svg>
+<input class="g-input" placeholder="Search a name, label or memo" type="search" value="">
+</label>
+<button type="button" class="g-toggle" aria-pressed="false">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true">
+<path d="M20 6 9 17l-5-5">
+</path>
+</svg>Favorites</button>
+<p class="g-affinity">Affinity<b>24+</b>
+</p>
+</div>
+<ul class="g-pick__list">
+<li>
+<button type="button" class="g-vet" aria-pressed="true">
+<span class="g-vet__top">
+<span class="g-por g-por--md">
+<span class="g-por__ring">
+</span>
+<img class="g-rk" alt="UG" title="UG" src="/team-trials/rank/UG.webp">
+</span>
+<span class="g-vet__text">
+<b title="Oguri Cap">Oguri Cap</b>
+<small>Starlight Beat</small>
+<small class="g-vet__tag">
+<img class="g-vet__fav" alt="Favorite" src="/team-trials/favorite/03.webp">
+<span>Speed parent · Mile</span>
+</small>
+<span class="g-affinity g-vet__aff">
+<span class="sr-only">Affinity</span>
+<b>24+</b>
+</span>
+</span>
+</span>
+<span class="g-kin">
+<span class="g-vet__sparks">
+<span class="spark-chip inline-flex max-w-full items-center gap-1 rounded-full text-gray-100 px-2 py-px text-[11px] leading-4" data-spark="stat">
+<span class="truncate">Speed</span>
+<span class="tracking-tighter text-brand" aria-hidden="true">★★★</span>
+<span class="sr-only">, 3 stars</span>
+</span>
+<span class="spark-chip inline-flex max-w-full items-center gap-1 rounded-full text-gray-100 px-2 py-px text-[11px] leading-4" data-spark="aptitude">
+<span class="truncate">Mile</span>
+<span class="tracking-tighter text-brand" aria-hidden="true">★★★</span>
+<span class="sr-only">, 3 stars</span>
+</span>
+<small>+ 3 white sparks</small>
+</span>
+</span>
+</button>
+</li>
+<li>
+<button type="button" class="g-vet" aria-pressed="false">
+<span class="g-vet__top">
+<span class="g-por g-por--md">
+<span class="g-por__ring">
+</span>
+<img class="g-rk" alt="UG" title="UG" src="/team-trials/rank/UG.webp">
+</span>
+<span class="g-vet__text">
+<b title="Agnes Tachyon">Agnes Tachyon</b>
+<small class="g-vet__tag">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-lock" aria-hidden="true">
+<rect width="18" height="11" x="3" y="11" rx="2" ry="2">
+</rect>
+<path d="M7 11V7a5 5 0 0 1 10 0v4">
+</path>
+</svg>
+<span class="sr-only">Favorite</span>
+</small>
+<span class="g-chip" data-tone="">Borrowed</span>
+<span class="g-affinity g-vet__aff">
+<span class="sr-only">Affinity</span>
+<b>24+</b>
+</span>
+</span>
+</span>
+</button>
+</li>
+</ul>
+<footer class="g-dialog__foot">
+<button type="button" class="g-btn g-btn--sm">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 lucide-trash-2" aria-hidden="true">
+<path d="M10 11v6">
+</path>
+<path d="M14 11v6">
+</path>
+<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6">
+</path>
+<path d="M3 6h18">
+</path>
+<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+</path>
+</svg>
+<span>Remove</span>
+</button>
+</footer>
+</div>
+</div>
+</div>"
+`;
+
+exports[`Team Trials' parents, as they were > draws the spark window 1`] = `
+"<div class="tt-game">
+<div class="g-shade">
+<div role="dialog" aria-modal="true" aria-label="Smart Falcon's sparks" class="g-dialog">
+<header class="g-dialog__head">
+<h2>Smart Falcon's sparks</h2>
+<button type="button" class="g-x" aria-label="Close">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true">
+<path d="M18 6 6 18">
+</path>
+<path d="m6 6 12 12">
+</path>
+</svg>
+</button>
+</header>
+<div class="g-dialog__body g-sparks">
+<h3 class="g-sub">Stat</h3>
+<div class="g-sparks__row">
+<div class="g-sparks__chips" role="group" aria-label="Stat">
+<button type="button" class="g-sparks__chip" data-spark="stat" aria-pressed="true">Speed</button>
+</div>
+<div class="g-seg g-sparks__stars" role="group" aria-label="Speed stars">
+<button type="button" aria-pressed="false" aria-label="1 star">★</button>
+<button type="button" aria-pressed="false" aria-label="2 stars">★★</button>
+<button type="button" aria-pressed="true" aria-label="3 stars">★★★</button>
+</div>
+</div>
+<h3 class="g-sub">Aptitude</h3>
+<div class="g-sparks__row">
+<div class="g-sparks__chips" role="group" aria-label="Aptitude">
+<button type="button" class="g-sparks__chip" data-spark="aptitude" aria-pressed="true">Mile</button>
+</div>
+<div class="g-seg g-sparks__stars" role="group" aria-label="Mile stars">
+<button type="button" aria-pressed="false" aria-label="1 star">★</button>
+<button type="button" aria-pressed="true" aria-label="2 stars">★★</button>
+<button type="button" aria-pressed="false" aria-label="3 stars">★★★</button>
+</div>
+</div>
+<h3 class="g-sub">Unique</h3>
+<div class="g-sparks__row">
+<div class="g-sparks__chips" role="group" aria-label="Unique">
+<button type="button" class="g-sparks__chip" data-spark="unique" aria-pressed="true">Victory Cheer!</button>
+</div>
+<div class="g-seg g-sparks__stars" role="group" aria-label="Victory Cheer! stars">
+<button type="button" aria-pressed="false" aria-label="1 star">★</button>
+<button type="button" aria-pressed="true" aria-label="2 stars">★★</button>
+<button type="button" aria-pressed="false" aria-label="3 stars">★★★</button>
+</div>
+</div>
+<h3 class="g-sub">Skills and races</h3>
+<ul class="g-sparks__whites">
+<li>
+<span>Straightaway Adept</span>
+<div class="g-seg g-sparks__stars" role="group" aria-label="Straightaway Adept stars">
+<button type="button" aria-pressed="true" aria-label="1 star">★</button>
+<button type="button" aria-pressed="false" aria-label="2 stars">★★</button>
+<button type="button" aria-pressed="false" aria-label="3 stars">★★★</button>
+</div>
+<button type="button" class="g-sparks__drop" aria-label="Remove Straightaway Adept">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true">
+<path d="M18 6 6 18">
+</path>
+<path d="m6 6 12 12">
+</path>
+</svg>
+</button>
+</li>
+<li>
+<span>February S.</span>
+<div class="g-seg g-sparks__stars" role="group" aria-label="February S. stars">
+<button type="button" aria-pressed="true" aria-label="1 star">★</button>
+<button type="button" aria-pressed="false" aria-label="2 stars">★★</button>
+<button type="button" aria-pressed="false" aria-label="3 stars">★★★</button>
+</div>
+<button type="button" class="g-sparks__drop" aria-label="Remove February S.">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true">
+<path d="M18 6 6 18">
+</path>
+<path d="m6 6 12 12">
+</path>
+</svg>
+</button>
+</li>
+</ul>
+<label class="g-search">
+<span class="sr-only">Add a skill or race</span>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true">
+<path d="m21 21-4.34-4.34">
+</path>
+<circle cx="11" cy="11" r="8">
+</circle>
+</svg>
+<input class="g-input" placeholder="Add a skill or race" type="search" value="s">
+</label>
+</div>
+<footer class="g-dialog__foot">
+<button type="button" class="g-btn g-btn--go">
+<span>Done</span>
+</button>
+</footer>
+</div>
+</div>
+</div>"
+`;

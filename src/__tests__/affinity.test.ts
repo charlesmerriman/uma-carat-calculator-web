@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { AffinityTables } from "../types/teamTrials"
 import {
-	AFFINITY_SWITCHES, UNKNOWN_PARENT, affinityBook, affinityChange, affinityOf, affinityParent, affinityWith, bandOf, lineageOfVeteran, type AffinityLineage,
+	AFFINITY_SWITCHES, UNKNOWN_PARENT, affinityBook, affinityChange, affinityOf, affinityParent, bandOf, lineageOfVeteran, type AffinityBook, type AffinityLineage, type AffinityParent,
 } from "../utils/affinity"
 import { readVeteranGame } from "../utils/veteranGameData"
 import fixture from "./fixtures/affinitySmartFalcon.json"
@@ -17,6 +17,10 @@ import fixture from "./fixtures/affinitySmartFalcon.json"
 const book = affinityBook(fixture.tables as AffinityTables)
 const falcon = readVeteranGame(fixture.game_data)!
 const lineage = lineageOfVeteran(1046, falcon)!
+
+/** The figure with `candidate` at `position` and `other` in the other place. */
+const affinityWith = (tables: AffinityBook, trainee: number, position: 1 | 2, candidate: AffinityParent, other: AffinityParent) =>
+	affinityOf(tables, { trainee, parents: position === 1 ? [candidate, other] : [other, candidate] })
 
 const ON = AFFINITY_SWITCHES
 const relations = (parts: ReturnType<typeof affinityOf>) => parts!.parts.filter((part) => part.kind === "relation").map((part) => part.points)
