@@ -80,7 +80,7 @@ import CourseViewChoices, { ShapeSwitch } from "./CourseViewChoices"
 import Segmented from "./Segmented"
 import { courseName } from "./courseName"
 import { useCourseLaps } from "./useCourseLaps"
-import { usePhoneTrackWidth } from "./usePhoneTrackWidth"
+import { useTrackWidth } from "./useTrackWidth"
 import VeteranLayerSource, { type VeteranLayerData } from "./VeteranLayerSource"
 
 // "both": the track with the strip under it, as in the team's render (owner, 2026-11-03).
@@ -238,7 +238,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// The phone's track: the real shape once it is in, the oval for a
 	// course with no path file, nothing while the fetch is out.
 	const phoneShape = realShape ?? (real.data === null ? schematic : null)
-	const [phoneBoxRef, phoneTrackPx] = usePhoneTrackWidth(PHONE_TRACK_PX)
+	const [trackBoxRef, trackPx] = useTrackWidth(PHONE_TRACK_PX)
 	const fade = { duration: reduceMotion ? 0 : 0.2 }
 
 	// The layers (notes/course-map-plan.md, "The layer menu"): the skill row
@@ -819,7 +819,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{stickyButton}
 			</div>
 			<div className={`grid gap-4 ${accelsOpen ? "lg:grid-cols-[minmax(0,1fr)_330px]" : ""}`}>
-			<div className="min-w-0">
+			<div ref={trackBoxRef} className="min-w-0">
 			<div className="hidden sm:block">
 				<AnimatePresence mode="wait" initial={false}>
 					<motion.div
@@ -835,7 +835,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 									<Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading the course map" />
 								</div>
 							)
-							: <CourseTrack course={course} shape={shape} colours={trackColours} overlays={layer.overlays} preview={preview} onPreview={setPreview} cursor={cursor} {...lapProps} />)}
+							: <CourseTrack course={course} shape={shape} widthPx={trackPx.desktopPx} colours={trackColours} overlays={layer.overlays} preview={preview} onPreview={setPreview} cursor={cursor} {...lapProps} />)}
 						{view !== "strip" && (litSkills.length > 0 || reserveLit) && (
 							// The lit skills by icon and name, each a hover target for its arc.
 							// In a guide the line stays while empty (see reserveLit).
@@ -874,7 +874,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			    at full size in its own sideways scroller, since squeezed to the
 			    screen it was illegible (Henry, 2026-11-04); "Down" turns it to run
 			    down the page instead. */}
-			<div ref={phoneBoxRef} className="sm:hidden">
+			<div className="sm:hidden">
 				{narrow && phoneShape && (
 					// Bare on a phone, the words over a small track crowd it (Henry,
 					// 2026-11-04); a tap shows them, another hides them. The box keeps
@@ -888,7 +888,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						onClick={() => setTrackWords(!trackWords)}
 						className="mb-3 block w-full"
 					>
-						<CourseTrack course={course} shape={phoneShape} widthPx={phoneTrackPx} compact showWords={trackWords} colours={trackColours} overlays={layer.overlays} cursor={cursor} tapReads={false} {...lapProps} />
+						<CourseTrack course={course} shape={phoneShape} widthPx={trackPx.phonePx} compact showWords={trackWords} colours={trackColours} overlays={layer.overlays} cursor={cursor} tapReads={false} {...lapProps} />
 						<span className="mt-1 block text-center text-[11px] text-gray-500">{trackWords ? "Tap the track to hide labels" : "Tap the track for labels"}</span>
 					</button>
 				)}

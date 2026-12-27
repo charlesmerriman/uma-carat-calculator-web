@@ -26,16 +26,12 @@ import CourseLapButtons from "./CourseLapButtons"
 import CourseTrack from "./CourseTrack"
 import { courseName } from "./courseName"
 import { useCourseLaps } from "./useCourseLaps"
-import { usePhoneTrackWidth } from "./usePhoneTrackWidth"
+import { useTrackWidth } from "./useTrackWidth"
 
-// The drawer's desktop track is the guide's own (CourseTrack's default box,
-// 1000px), so it lays its chips out exactly as the guide's map does. The chips
-// are HTML at a fixed px size, placed by a guess at their size in the box
-// (nothing is measured), so a different box width gives a different layout:
-// at 720px every fix tuned on the guide's map (chip clearance, Corner 4,
-// laps) came out differently here. Scaling the 1000px layout down instead
-// would shrink the chips' 11px text to about 8px. The card sits in the same
-// 96rem column as the guide, so it has the room; the open drawer is taller.
+// The drawer's desktop track is the guide's own: the same box, 1000px at its
+// widest, and laid out for the width it really gets (useTrackWidth), so its
+// chips land where the guide's do at that width. The card sits in the same
+// 96rem column as the guide, so it has the room.
 // A phone's card, less its padding (below Tailwind's sm, 640px), at its widest.
 const PHONE_TRACK_PX = 340
 
@@ -44,7 +40,7 @@ function DrawerTrack({ course }: { course: RaceCourse }) {
 	// The guide's Phase | Course choice, remembered on this device; the drawer has no switch of its own.
 	const colours = useTrackColours()
 	const laps = useCourseLaps(course, shape.data ?? null)
-	const [boxRef, phoneTrackPx] = usePhoneTrackWidth(PHONE_TRACK_PX)
+	const [boxRef, trackPx] = useTrackWidth(PHONE_TRACK_PX)
 	if (shape.isPending) {
 		return (
 			<div className="mx-auto flex aspect-[2/1] w-full max-w-250 items-center justify-center">
@@ -62,8 +58,8 @@ function DrawerTrack({ course }: { course: RaceCourse }) {
 	return (
 		<div ref={boxRef}>
 			{laps.count > 1 && <div className="mb-2 flex"><CourseLapButtons laps={laps} /></div>}
-			<CourseTrack course={course} shape={shape.data} colours={colours} laps="real" lap={laps.lap} className="hidden sm:block" />
-			<CourseTrack course={course} shape={shape.data} widthPx={phoneTrackPx} compact colours={colours} laps="real" lap={laps.lap} className="sm:hidden" />
+			<CourseTrack course={course} shape={shape.data} widthPx={trackPx.desktopPx} colours={colours} laps="real" lap={laps.lap} className="hidden sm:block" />
+			<CourseTrack course={course} shape={shape.data} widthPx={trackPx.phonePx} compact colours={colours} laps="real" lap={laps.lap} className="sm:hidden" />
 		</div>
 	)
 }

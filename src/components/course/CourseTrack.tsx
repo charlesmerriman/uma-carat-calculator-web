@@ -692,9 +692,9 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		? allCallouts
 			.filter((callout) => ["start", "goal", "spurt", "uphill", "downhill"].includes(callout.tone) || (callout.tone === "corner" && !twoLaps) || callout.key === "final-straight")
 			// Only the spurt keeps its metre: the strip under the track has the rest.
-			// On a phone's one loop it goes on a second line: in one, the chip is as
-			// wide as the inside of the loop, and lay over the home straight and the
-			// gate (Kyoto 2000).
+			// On a phone's one loop it always goes on a second line: in one, the chip is
+			// as wide as the inside of the loop, and lay over the home straight and the
+			// gate (Kyoto 2000). Elsewhere, only where that helps (`twoLines` below).
 			.map((callout) => (callout.tone === "spurt" ? { ...callout, stacked: compact && ground !== null && ground.laps.length > 1 } : { ...callout, detail: undefined }))
 			// A hill keeps its triangle and its percent, the strip's short form
 			// for a hill too narrow for its words: "Uphill 2%" in full was as wide
@@ -705,7 +705,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// Bare (a phone's track until it's tapped): the chips that carry an icon keep
 	// it, without their words, like gametora's map (Henry, 2026-11-04). Start and
 	// Goal have no icon; the gate bar and the chequer already mark them.
-	const callouts = showWords ? worded : worded.filter((callout) => callout.icon).map((callout) => ({ ...callout, label: "", detail: undefined, stacked: false }))
+	const drawnCallouts = showWords ? worded : worded.filter((callout) => callout.icon).map((callout) => ({ ...callout, label: "", detail: undefined, stacked: false }))
 
 	// Every callout sits past the outermost layer arc so no word covers a zone.
 	const labelReach = outermost < 0 ? size * 0.11 : Math.max(size * 0.11, track * (1.85 + outermost * 0.62) + track * 1.6)
@@ -767,7 +767,8 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 				.sort((a, b) => a - b)
 			passes.slice(1).forEach((below, index) => {
 				const middle = (passes[index] + below) / 2
-				if (below - passes[index] < track * 2) return
+				// Never the gap between two rings: the chip's room is inside the innermost.
+				if (below - passes[index] < track * (ringed ? RING_GAP_TRACKS + 1 : 2)) return
 				// Halfway between the lowest the track above comes over the chip's width
 				// and the highest the track below does: the back straight often slants.
 				const over = shape.filter(([px, py]) => Math.abs(px - x) < chipWidth / 2 && py >= passes[index] - track && py <= below + track)
@@ -778,89 +779,112 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		}
 		return places.sort((a, b) => Math.hypot(a[0] - from[0], a[1] - from[1]) - Math.hypot(b[0] - from[0], b[1] - from[1]))
 	}
-	// With it there, the inside of the loop is its own: another chip's "other side" would push it onto the track.
-	const insideTaken = callouts.some((callout) => callout.stacked)
-	const requests = callouts.map((callout) => {
-		// Away from the middle of the drawing, except on a straight course,
-		// where that points along the track and every chip queued off its
-		// ends (Niigata 1000's on a phone sat on each other): there, the
-		// side of the track (up, the spurt chip down).
-		const [ox, oy] = course.direction === "straight" ? [0, -1] : awayFromMiddle(callout.point)
-		const direction = callout.inward ? [-ox, -oy] as const : [ox, oy] as const
-		// The chip is placed from the outermost pass at its spot; the leader
-		// still starts at the callout's own point, across the passes outside it.
-		// The spurt chip, the other way: from the INNERMOST pass, and as far
-		// inside that one as it sits inside its own (a track and a half and a
-		// bit, see its callout). Nakayama 3600's spurt starts on the outer lap,
-		// and placed from there its only room "inside its curve" was the gap
-		// between two rings, over the track.
-		const past = outerPasses(callout.at, callout.point, direction)
-		const out = callout.inward && past > 0 ? past + track * 1.6 : past
-		const anchor = [callout.point[0] + direction[0] * out, callout.point[1] + direction[1] * out] as const
-		// A few px of air round each chip when checking for clashes: the
-		// widths are estimates from the text, and a chip moved off an inner
-		// pass otherwise met its neighbour edge to edge (Goal and Corner 1 on Oi 2000).
-		const { width, height } = estimate(callout)
-		// Its first try sits just clear of the track: the kerb, the clear air,
-		// then half the chip's own depth that way. A shared distance put a
-		// wide chip back on the track and a small one too far out.
-		const depth = (Math.abs(direction[0]) * width + Math.abs(direction[1]) * height) / 2
-		const reach = callout.inward ? 0 : track * (KERB_HALF + CHIP_CLEAR_TRACKS + 0.25) + depth
-		// What the placer scores is what is drawn below: the leader from the
-		// callout's own point (the spurt's, from its line), lifted to the kerb's
-		// edge for a chip whose point is on the track (edgeTowards).
-		const offTrack = ["layer", "uphill", "downhill"].includes(callout.tone)
-		// (A stacked chip is alone inside the loop, with no air to spare it.)
-		const air = callout.stacked ? [0, 0] as const : [CHIP_GAP_PX * unitsPerPx, (CHIP_GAP_PX / 1.5) * unitsPerPx] as const
-		return {
-			key: callout.key, anchor, direction, width: width + air[0], height: height + air[1], reach, noMargin: callout.inward, air,
-			from: callout.leaderFrom ?? callout.point,
-			lift: callout.leaderFrom || offTrack ? 0 : track * LEADER_LIFT_TRACKS,
-			// It may sit across the track too (inside the loop) when that clears a
-			// fault: as far in from its point as it sits out, and a hill's from its
-			// bracket, which is already a track and a quarter outside.
-			otherSide: callout.inward || insideTaken ? undefined : reach + (offTrack ? track * 1.25 : 0),
-			// Nor has it an order to keep with the rest, all on the other side of the track.
-			travel: callout.stacked ? undefined : frameAt(shape, callout.at, distance).t,
-			also: callout.stacked ? placesInside(anchor, width) : undefined,
+	/** Where each of these callouts goes, the spurt chip on one line or two (`stacked`). */
+	const layOut = (callouts: Callout[]) => {
+		// With a two-line chip there, the inside of the loop is its own: another chip's "other side" would push it onto the track.
+		const insideTaken = callouts.some((callout) => callout.stacked)
+		const requests = callouts.map((callout) => {
+			// Away from the middle of the drawing, except on a straight course,
+			// where that points along the track and every chip queued off its
+			// ends (Niigata 1000's on a phone sat on each other): there, the
+			// side of the track (up, the spurt chip down).
+			const [ox, oy] = course.direction === "straight" ? [0, -1] : awayFromMiddle(callout.point)
+			const direction = callout.inward ? [-ox, -oy] as const : [ox, oy] as const
+			// The chip is placed from the outermost pass at its spot; the leader
+			// still starts at the callout's own point, across the passes outside it.
+			// The spurt chip, the other way: from the INNERMOST pass, and as far
+			// inside that one as it sits inside its own (a track and a half and a
+			// bit, see its callout). Nakayama 3600's spurt starts on the outer lap,
+			// and placed from there its only room "inside its curve" was the gap
+			// between two rings, over the track.
+			const past = outerPasses(callout.at, callout.point, direction)
+			const out = callout.inward && past > 0 ? past + track * 1.6 : past
+			const anchor = [callout.point[0] + direction[0] * out, callout.point[1] + direction[1] * out] as const
+			// A few px of air round each chip when checking for clashes: the
+			// widths are estimates from the text, and a chip moved off an inner
+			// pass otherwise met its neighbour edge to edge (Goal and Corner 1 on Oi 2000).
+			const { width, height } = estimate(callout)
+			// Its first try sits just clear of the track: the kerb, the clear air,
+			// then half the chip's own depth that way. A shared distance put a
+			// wide chip back on the track and a small one too far out.
+			const depth = (Math.abs(direction[0]) * width + Math.abs(direction[1]) * height) / 2
+			const reach = callout.inward ? 0 : track * (KERB_HALF + CHIP_CLEAR_TRACKS + 0.25) + depth
+			// What the placer scores is what is drawn below: the leader from the
+			// callout's own point (the spurt's, from its line), lifted to the kerb's
+			// edge for a chip whose point is on the track (edgeTowards).
+			const offTrack = ["layer", "uphill", "downhill"].includes(callout.tone)
+			// (A stacked chip is alone inside the loop, with no air to spare it.)
+			const air = callout.stacked ? [0, 0] as const : [CHIP_GAP_PX * unitsPerPx, (CHIP_GAP_PX / 1.5) * unitsPerPx] as const
+			return {
+				key: callout.key, anchor, direction, width: width + air[0], height: height + air[1], reach, noMargin: callout.inward, air,
+				from: callout.leaderFrom ?? callout.point,
+				lift: callout.leaderFrom || offTrack ? 0 : track * LEADER_LIFT_TRACKS,
+				// It may sit across the track too (inside the loop) when that clears a
+				// fault: as far in from its point as it sits out, and a hill's from its
+				// bracket, which is already a track and a quarter outside.
+				otherSide: callout.inward || insideTaken ? undefined : reach + (offTrack ? track * 1.25 : 0),
+				// Nor has it an order to keep with the rest, all on the other side of the track.
+				travel: callout.stacked ? undefined : frameAt(shape, callout.at, distance).t,
+				also: callout.stacked ? placesInside(anchor, width) : undefined,
+			}
+		})
+		// Worked out once per layout, not once per draw: the track redraws on every
+		// frame of its draw-in and on every hover over a layer's arc, and the
+		// placer is a search. The requests say everything a layout depends on
+		// (every point in them comes off the shape), with the box and the track's
+		// width beside them.
+		const layout = JSON.stringify([requests, labelReach, track, box])
+		const positions = PLACED.get(layout) ?? placeLabels(
+			requests,
+			labelReach,
+			// No chip lies across the track and its kerb (a wide chip at a bend,
+			// like Nakayama 3600's "Final straight 3,290m (1,615m a lap before)",
+			// reached back over it)...
+			{ points: trackPoints, halfWidth: track * (KERB_HALF + (insideTaken ? 0 : 0.2)) },
+			{
+				// ...and none within a track and a half of the kerb (CHIP_CLEAR_TRACKS)
+				// while there's a clear spot elsewhere. The spurt chip, inside the
+				// curve, keeps only off the track: a small track's curve has no room
+				// for the margin, and outside it the chip's leader crossed the track.
+				margin: { points: trackPoints, halfWidth: track * (KERB_HALF + CHIP_CLEAR_TRACKS) },
+				// Nor over a hill's bracket and its ticks (Henry, 2026-11-06).
+				keepOut: bracketPoints.length ? [{ points: bracketPoints, halfWidth: track * BRACKET_CLEAR_TRACKS }] : [],
+				// Inside the box: a chip that spilled out used to be clamped straight
+				// back in, onto whatever was there (Corner 4 and the final straight
+				// on a phone's Chukyo 1200 landed on the track).
+				bounds: box,
+				// A leader that leaves the track and comes back over it is a fault of
+				// its own level; one over a hill's bracket, a mild one.
+				leaderTrack: { points: trackPoints, halfWidth: track * KERB_HALF },
+				leaderAvoid: { points: bracketPoints, halfWidth: track * 0.35 },
+			},
+		)
+		if (!PLACED.has(layout)) {
+			// The oldest goes first: a Map keeps its keys in the order they were set.
+			if (PLACED.size >= PLACED_KEPT) PLACED.delete(PLACED.keys().next().value as string)
+			PLACED.set(layout, positions)
 		}
-	})
-	// Worked out once per layout, not once per draw: the track redraws on every
-	// frame of its draw-in and on every hover over a layer's arc, and the
-	// placer is a search. The requests say everything a layout depends on
-	// (every point in them comes off the shape), with the box and the track's
-	// width beside them.
-	const layout = JSON.stringify([requests, labelReach, track, box])
-	const positions = PLACED.get(layout) ?? placeLabels(
-		requests,
-		labelReach,
-		// No chip lies across the track and its kerb (a wide chip at a bend,
-		// like Nakayama 3600's "Final straight 3,290m (1,615m a lap before)",
-		// reached back over it)...
-		{ points: trackPoints, halfWidth: track * (KERB_HALF + (insideTaken ? 0 : 0.2)) },
-		{
-			// ...and none within a track and a half of the kerb (CHIP_CLEAR_TRACKS)
-			// while there's a clear spot elsewhere. The spurt chip, inside the
-			// curve, keeps only off the track: a small track's curve has no room
-			// for the margin, and outside it the chip's leader crossed the track.
-			margin: { points: trackPoints, halfWidth: track * (KERB_HALF + CHIP_CLEAR_TRACKS) },
-			// Nor over a hill's bracket and its ticks (Henry, 2026-11-06).
-			keepOut: bracketPoints.length ? [{ points: bracketPoints, halfWidth: track * BRACKET_CLEAR_TRACKS }] : [],
-			// Inside the box: a chip that spilled out used to be clamped straight
-			// back in, onto whatever was there (Corner 4 and the final straight
-			// on a phone's Chukyo 1200 landed on the track).
-			bounds: box,
-			// A leader that leaves the track and comes back over it is a fault of
-			// its own level; one over a hill's bracket, a mild one.
-			leaderTrack: { points: trackPoints, halfWidth: track * KERB_HALF },
-			leaderAvoid: { points: bracketPoints, halfWidth: track * 0.35 },
-		},
-	)
-	if (!PLACED.has(layout)) {
-		// The oldest goes first: a Map keeps its keys in the order they were set.
-		if (PLACED.size >= PLACED_KEPT) PLACED.delete(PLACED.keys().next().value as string)
-		PLACED.set(layout, positions)
+		return { callouts, positions, twoLines: insideTaken }
 	}
+	// How much of the race the spurt chip covers: the points whose surface, half a
+	// track either side of the centre line, reaches under the chip's own box.
+	const covers = (laid: ReturnType<typeof layOut>) => {
+		const spurt = laid.callouts.find((callout) => callout.tone === "spurt")
+		if (!spurt) return 0
+		const { width, height } = estimate(spurt)
+		const [x, y] = laid.positions[spurt.key]
+		return shape.filter(([px, py]) => Math.abs(px - x) < (width + track) / 2 && Math.abs(py - y) < (height + track) / 2).length
+	}
+	// On a small track the spurt chip on one line can be wider than the inside of
+	// its curve, and lies over the race (Schematic on a phone, whose inner lap is
+	// smaller still). There it is tried on two lines, and keeps them when that
+	// covers less. A chip that covers nothing is never laid out twice.
+	const oneLine = layOut(drawnCallouts)
+	const hidden = covers(oneLine)
+	const twoLines = hidden > 0 && !oneLine.twoLines && drawnCallouts.some((callout) => callout.tone === "spurt" && callout.detail)
+		? layOut(drawnCallouts.map((callout) => (callout.tone === "spurt" ? { ...callout, stacked: true } : callout)))
+		: null
+	const { callouts, positions, twoLines: spurtOnTwo } = twoLines && covers(twoLines) < hidden ? twoLines : oneLine
 	// (No chip is slid back into the box here any more: the placer scores a
 	// place past the edge where it would slide to, so what it returns is inside.)
 	// A layer's name chip that still sits on another chip is dropped (the
@@ -920,7 +944,8 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	// On the one loop the spurt can start just past the gate (Hanshin 3200) and
 	// its chip fills a phone's loop, so there the arrow keeps off the words,
 	// their lines and the last-spurt line too, and may sit a little further on.
-	const words = ground && ground.laps.length > 1 ? placed : []
+	// Wherever the chip took two lines, the same.
+	const words = (ground && ground.laps.length > 1) || spurtOnTwo ? placed : []
 	const lines = words.length === 0 ? [] : shown.map((callout) => [leaderStart(callout), positions[callout.key]] as const)
 	const offWords = (x: number, y: number) =>
 		words.every((chip) => Math.abs(chip.x - x) > chip.w / 2 + track * 0.6 || Math.abs(chip.y - y) > chip.h / 2 + track * 0.6) &&
