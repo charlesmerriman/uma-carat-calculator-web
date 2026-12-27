@@ -343,6 +343,7 @@ function realEngineParams() {
     anniversaryEventData: [],
     userPlannedPurchaseData: [],
     incomeLedger: [],
+    careerPeriods: [],
     constants: DEFAULT_CONSTANTS,
   }
 }
@@ -405,6 +406,24 @@ describe('buildCaratForecast with the real engine', () => {
     }
     // The pulls really did spend something, or this test proves nothing.
     expect(result.current.every((r) => r.freeCaratsSpent > 0)).toBe(true)
+  })
+
+  it('meets every row on the way down as well, with careers that cost more than they win', () => {
+    const base = realEngineParams()
+    const params = {
+      ...base,
+      userStatsData: { ...base.userStatsData, careers_enabled: true, careers_per_day: 20, races_per_career: 0, rerolls_per_career: 1 } as UserStats,
+    }
+    const banners = [umaBanner(1, 0, 9, 0), umaBanner(2, 10, 19, 0), umaBanner(3, 20, 40, 0)]
+    const { result } = renderHook(() => useBannerResources({ ...params, userPlannedBannerData: banners }))
+    const { markers } = buildCaratForecast({
+      projection: createIncomeProjection(params),
+      walkOrder: projectionWalkOrder(banners),
+      resources: result.current,
+      currentFreeCarats: 5000,
+    })!
+    expect(markers.map((marker) => marker.before)).toEqual(result.current.map((row) => row.freeCarats))
+    expect(markers[2].before).toBeLessThan(markers[0].before)
   })
 
   it('meets the inner row of a nested pair and is right after the pair', () => {
@@ -592,6 +611,7 @@ describe('the paid layer against the real engine', () => {
       anniversaryEventData: [],
       userPlannedPurchaseData: [],
       incomeLedger: [],
+      careerPeriods: [],
       constants: DEFAULT_CONSTANTS,
     }
     const banners = [stepUpBanner(1, 0, 20, 5)]

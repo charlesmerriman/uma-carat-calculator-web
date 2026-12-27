@@ -394,6 +394,7 @@ export const IncomeForm = () => {
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
 		incomeLedger,
+		careerPeriods,
 		fullIncomeLedger,
 		calculationConstants,
 		setUserStatsData,
@@ -408,6 +409,7 @@ export const IncomeForm = () => {
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
 		incomeLedger,
+		careerPeriods,
 		constants: calculationConstants,
 	})
 

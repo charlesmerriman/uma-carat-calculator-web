@@ -57,7 +57,7 @@ const read = (banners: UserPlannedBanner[], extra: Partial<UserStats> = {}) => {
 		championsMeetingRankData: [{ id: 1, name: "CM", income_amount: 1300, uma_ticket_amount: 2, support_ticket_amount: 1, ssr_shard_amount: 5, sr_shard_amount: 3 }] as unknown as ChampionsMeetingRank[],
 		leagueOfHeroesRankData: [], anniversaryEventData: [campaign],
 		userPlannedPurchaseData: [{ id: 1, product: 7, quantity: 2, target_uma: null, target_support: null }] as unknown as UserPlannedPurchase[],
-		incomeLedger: LEDGER, constants: DEFAULT_CONSTANTS, userPlannedBannerData: banners,
+		incomeLedger: LEDGER, careerPeriods: [], constants: DEFAULT_CONSTANTS, userPlannedBannerData: banners,
 	}
 	const { rows, backgroundSpends, now } = projectBannerResources(data)
 	const projection = createIncomeProjection({ ...data, now })
@@ -71,6 +71,7 @@ const read = (banners: UserPlannedBanner[], extra: Partial<UserStats> = {}) => {
 
 const NEAR = [banner(1, "2027-01-10T22:00:00Z", "2027-01-28T21:59:59Z", 0)]
 const DATED = { balances_at: "2026-12-07T18:00:00Z" }
+const CAREERS = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }
 const BALANCES = LEDGER_CURRENCIES.map((item) => item.key)
 const utc = (day: string) => new Date(`${day}T12:00:00Z`)
 const names = (lines: DayRewards["dated"]) => lines.map((line) => line.name)
@@ -103,7 +104,7 @@ describe("what one day pays", () => {
 		expect(dayRewards(projection, utc("2027-01-24")).dated).toEqual([])
 	})
 
-	it.each([["no date set", {}], ["a set balance date", DATED]])("adds up line by line and day by day to the engine's answer (%s)", (_, extra) => {
+	it.each([["no date set", {}], ["a set balance date", DATED], ["careers counted", CAREERS]])("adds up line by line and day by day to the engine's answer (%s)", (_, extra) => {
 		const { projection } = read(NEAR, extra)
 		const start = projection.incomeTo(endOfUtcDay(projection.today))
 		const running = Object.fromEntries(BALANCES.map((key) => [key, start[key]]))
@@ -138,7 +139,7 @@ describe("what one day pays", () => {
 })
 
 describe("one number for one date", () => {
-	it.each([["no date set", {}], ["a set balance date", DATED]])("the chart rises by what the day view says (%s)", (_, extra) => {
+	it.each([["no date set", {}], ["a set balance date", DATED], ["careers counted", CAREERS]])("the chart rises by what the day view says (%s)", (_, extra) => {
 		const { projection, forecast } = read(NEAR, extra)
 		for (let offset = 1; offset <= 50; offset++) {
 			const at = addUtcDays(projection.today, offset)

@@ -19,7 +19,7 @@ import { closeAdminEditor, currentAdminSelection } from "../components/admin/adm
 import { publishTrace } from "../components/admin/traceStore"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import type {
-	AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
+	AnniversaryEvent, CareerPeriod, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
 	UserPlannedPurchase, UserStats,
 } from "../types"
 import { traceFor, type TraceInputs } from "../components/carat-calculator/incomeTraces"
@@ -38,7 +38,8 @@ const stats = {
 	support_selector_ticket: 0, include_purchases_in_projection: true, webstore_bonus: true, daily_carat: true,
 	training_pass: true, misc_earnings: true, monthly_shop_tickets: true, spend_tickets_on_banners: true,
 	discounted_paid_pulls: false, full_price_paid_pulls: true, club_rank: 1, team_trials_rank: 1,
-	champions_meeting_rank: 1, league_of_heroes_rank: 1, ssr_crystals: 0, sr_crystals: 0, ssr_shards: 0, sr_shards: 0,
+	champions_meeting_rank: 1, league_of_heroes_rank: 1, ssr_crystals: 0,
+	careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1, sr_crystals: 0, ssr_shards: 0, sr_shards: 0,
 } as unknown as UserStats
 
 const rank = { id: 1, name: "Rank", income_amount: 3000, uma_ticket_amount: 2, support_ticket_amount: 1, ssr_shard_amount: 5, sr_shard_amount: 3 }
@@ -62,6 +63,12 @@ const ledger: IncomeLedgerRow[] = [
 	row({ source_id: 22, kind: "league_of_heroes", name: "LoH", date: day(25, "T21:59:59Z"), event_number: 20 }),
 ]
 
+// Two periods that overlap, so all four kinds of day are in the fixture.
+const careerWeeks: CareerPeriod[] = [
+	{ kind: "tp", value: 15, start: day(10, "T22:00:00Z"), end: day(30, "T21:59:59Z") },
+	{ kind: "rewards", value: 200, start: day(20, "T22:00:00Z"), end: day(45, "T21:59:59Z") },
+]
+
 const campaign = {
 	id: 1, name: "Anniversary", event_type: "anniversary", start_date: day(20), main_start_date: day(20),
 	products: [{ id: 7, name: "Pack", product_type: "carat_pack", usd_cost: 9.99, paid_carat_amount: 1000, webstore_multiplier: 1.1, opens_at: null, jp_cutoff_date: null }],
@@ -76,6 +83,7 @@ const projection = createIncomeProjection({
 	anniversaryEventData: [campaign],
 	userPlannedPurchaseData: [{ id: 1, product: 7, quantity: 2, target_uma: null, target_support: null }] as unknown as UserPlannedPurchase[],
 	incomeLedger: ledger,
+	careerPeriods: careerWeeks,
 	constants: DEFAULT_CONSTANTS,
 	now: NOW,
 })
@@ -126,6 +134,16 @@ describe("the income breakdown", () => {
 		}
 	})
 
+	it("works careers as each kind of day x its own carats, below zero and all", () => {
+		const careers = projection.incomeBreakdownTo(new Date(day(60, "T21:59:59Z"))).parts.find((part) => part.key === "careers")
+		// The first reset is Dec 1 at 15:00, after the 09:30 the balances are from.
+		expect(careers?.working?.terms.map((term) => [term.count, term.unit[1], term.each])).toEqual([
+			[26, "ordinary days", expect.closeTo(-138)], [15, "days with double rewards", expect.closeTo(-116)],
+			[10, "days at half TP", expect.closeTo(-98)], [10, "days at half TP with double rewards", expect.closeTo(-76)],
+		])
+		expect(careers?.freeCarats).toBe(26 * -138 + 15 * -116 + 10 * -98 + 10 * -76)
+	})
+
 	it("works the daily carats as days x the blended rate, rounded up to the next 10", () => {
 		const end = new Date(day(24, "T21:59:59Z"))
 		const daily = projection.incomeBreakdownTo(end).parts.find((part) => part.key === "daily")
@@ -147,6 +165,7 @@ describe("the traces X-ray opens on the Calculator (incomeTraces.traceFor, notes
 		anniversaryEventData: [campaign],
 		userPlannedPurchaseData: purchases,
 		incomeLedger: ledger,
+		careerPeriods: careerWeeks,
 		constants: DEFAULT_CONSTANTS,
 		userPlannedBannerData: [],
 	}

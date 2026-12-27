@@ -166,7 +166,7 @@ const Side = ({ side, end, held }: { side: BreakdownSide; end: string; held: str
 export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenTrace }: RowBreakdownProps) => {
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData,
 		storyEventData, optionalStoryEventData,
 	} = useCalculatorData()
 	const eventKinds = useMemo(() => eventKindNames([...(storyEventData ?? []), ...(optionalStoryEventData ?? [])]), [storyEventData, optionalStoryEventData])
@@ -174,13 +174,13 @@ export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenT
 		() => userStatsData
 			? rowBreakdown(index, {
 				userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-				anniversaryEventData, userPlannedPurchaseData, incomeLedger, constants: calculationConstants, userPlannedBannerData,
+				anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, constants: calculationConstants, userPlannedBannerData,
 				eventKinds,
 			}, rows, now)
 			: null,
 		[
 			index, rows, now, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-			anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+			anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData,
 			eventKinds,
 		],
 	)

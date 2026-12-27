@@ -108,7 +108,7 @@ const figure = (value: number) => value.toLocaleString("en-US", { maximumFractio
 
 /** The working's terms that pay into one balance: "25 days × 96.43". Null when none do. */
 function workingText(part: IncomePart, field: "freeCarats" | "umaTickets" | "supportTickets"): string | null {
-	const terms = (part.working?.terms ?? []).filter((term) => term.pays === field && term.count > 0 && term.each > 0)
+	const terms = (part.working?.terms ?? []).filter((term) => term.pays === field && term.count > 0 && term.each !== 0)
 	if (terms.length === 0) return null
 	return terms.map((term) => `${figure(term.count)} ${term.unit[term.count === 1 ? 0 : 1]} × ${figure(term.each)}`).join(" + ")
 }

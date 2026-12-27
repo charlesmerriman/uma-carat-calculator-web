@@ -61,7 +61,7 @@ const uma = (id: number, start: string, end: string, pulls = 0, freePulls = 0, e
 }) as unknown as UserPlannedBanner
 
 const inputs = (banners: UserPlannedBanner[], userStatsData: UserStats, incomeLedger: IncomeLedgerRow[] = []): BreakdownInputs => ({
-	userStatsData, incomeLedger, userPlannedBannerData: banners, constants: DEFAULT_CONSTANTS,
+	userStatsData, incomeLedger, careerPeriods: [], userPlannedBannerData: banners, constants: DEFAULT_CONSTANTS,
 	clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
 	anniversaryEventData: [], userPlannedPurchaseData: [],
 })
@@ -96,6 +96,15 @@ describe('a balance typed on Dec 7 and never touched', () => {
 		openedOn(clock)
 		expect([reads(null), reads(null, dec12Gift)]).toEqual([undated, withGift])
 		expect([reads(DEC_7), reads(DEC_7, dec12Gift)]).toEqual([15_170, 16_670])
+	})
+
+	it('counts careers from the date, not from the visit', () => {
+		// 8 a day, 12 races, 1 reroll: 138 carats a day, on the 52 resets from Dec 7 at 18:00 to Jan 28.
+		const careers = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }
+		for (const clock of ['2026-12-07T18:00:00Z', '2026-12-21T18:00:00Z']) {
+			openedOn(clock)
+			expect(reads(DEC_7, [], careers) - reads(DEC_7)).toBe(-52 * 138)
+		}
 	})
 
 	it('counts a gift by the instant of the date, not its day', () => {

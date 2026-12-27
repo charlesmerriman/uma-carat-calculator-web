@@ -13,6 +13,7 @@ import type {
   Uma,
   AnniversaryEvent,
   UserPlannedPurchase,
+  CareerPeriod,
   IncomeLedgerRow,
   BannerUma,
   BannerSupport,
@@ -71,6 +72,7 @@ const noIncome = {
   anniversaryEventData: [] as AnniversaryEvent[],
   userPlannedPurchaseData: [] as UserPlannedPurchase[],
   incomeLedger: [] as IncomeLedgerRow[],
+  careerPeriods: [] as CareerPeriod[],
   constants: DEFAULT_CONSTANTS,
 }
 

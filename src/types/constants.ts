@@ -36,6 +36,22 @@ export interface CalculationConstants {
 	/** SSR uncap shards per month from an ACTIVE paid pass. The free tier gets none. */
 	training_pass_paid_ssr_shards: number
 
+	// Careers (utils/careerExpenses.ts)
+	career_tp: number
+	reroll_tp: number
+	tp_per_refill: number
+	refill_carats: number
+	/** TP a player gets back by itself each day, used before any refill. 0 = none counted. */
+	career_free_tp_per_day: number
+	race_carats: number
+	/** How often a race pays, in percent: 5 is 5%. */
+	race_carats_percent: number
+	/** The most races that can pay in one day. */
+	race_carats_daily_max: number
+	career_max_rerolls: number
+	/** How much of the next line is careers. Read through miscEarningsEstimate. */
+	misc_earnings_career_share_monthly: number
+
 	// Login campaigns & annual gifts
 	misc_earnings_monthly: number
 	misc_earnings_delay_days: number

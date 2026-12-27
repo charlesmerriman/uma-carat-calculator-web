@@ -192,6 +192,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 		userPlannedPurchaseData,
 		userStepUpSelectionData,
 		incomeLedger,
+		careerPeriods,
 		calculationConstants
 	} = useCalculatorData()
 	const hasCounts = payload.every((row) => typeof row.number_of_pulls === "number")
@@ -229,6 +230,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 		anniversaryEventData,
 		userPlannedPurchaseData,
 		incomeLedger,
+		careerPeriods,
 		constants: calculationConstants,
 		umaBannerData,
 		supportBannerData,

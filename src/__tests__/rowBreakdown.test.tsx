@@ -85,6 +85,7 @@ const INPUTS: BreakdownInputs = {
 	leagueOfHeroesRankData: [rank] as unknown as LeagueOfHeroesRank[],
 	anniversaryEventData: [] as AnniversaryEvent[],
 	userPlannedPurchaseData: [] as UserPlannedPurchase[],
+	careerPeriods: [],
 	incomeLedger: [
 		ledgerRow({ source_id: 11, name: "Story event", date: day(4, "T22:00:00Z"), carats: 1200, uma_tickets: 3, event_kind: "story" }),
 		ledgerRow({ source_id: 12, name: "Login campaign", date: day(18, "T22:00:00Z"), carats: 500, support_tickets: 2, event_kind: "login_gift" }),
