@@ -886,9 +886,17 @@ add a model of its own:
   row is counted to, and end on the row's number → `ui-conventions.md` ("Where this comes from").
 - **The day view** ("Day by day") is the engine's answer for the end of a day minus its answer
   for the day before, part by part, from the projection the line is drawn with. So a day's lines
-  come to its total, and its total is the rise on the chart (`dayRewards.test.ts`). On a
-  banner's last day it can list more than the row counts: the row stops at 21:59:59, and a 22:00
-  reward is the day's but not the row's.
+  come to its total, and its total is the rise on the chart (`dayRewards.test.ts`). A banner's
+  row stops at 21:59:59 on its last day and most events pay at 22:00, so what pays after a row was
+  counted is listed apart, under "After <banner> ends" ("is counted" for a row counted to another
+  date). A third read of the engine, at that instant, splits the day; no figure changes:
+
+  | A plan's Neo Universe row, ending 2027/1/20 | Carats | Held, to the ten |
+  |---|---|---|
+  | The end of 1/19 | | 45,420 |
+  | 1/20 up to 21:59:59 (an event 150, daily carats 100, the daily pack 50) | 300 | **45,720, the row's Carat Est.** |
+  | 1/20 at 22:00, under "After Neo Universe ends" | 540 | |
+  | The day's total | 840 | |
 - **At the date a banner is counted to** (its end, unless the row says otherwise) the line
   meets that row's `freeCarats` (its "Carat Est." box) and drops by `freeCaratsSpent`, which the engine now reports per row.
   A row left out of the projection is drawn hollow and drops by nothing.

@@ -4667,8 +4667,11 @@ then scrolls itself into view. Its numbers are explained in
   rides on colour alone.
 - **Dots wear a 2px ring in `--card-fill`**, the card's own fill, so they stay legible
   on the line. A row left out of the projection is a hollow dot.
-- **One direct label** (where the line ends, a zero-size `ReferenceDot`), unless the Carat
-  counts layer below is on. Everything else is the tooltip, pinned near the top of
+- **One direct label** (where the line ends, `EndFigure`), unless the Carat counts layer below is
+  on. Just above the line; where the paid band is too low to hold it, just under the line
+  instead, and over the band only on a line too steep for that (`placeEndLabel`), since above the
+  band it can read as the total. **A banner's figures on the chart are its row's**, rounded down to
+  the ten by the same `shownCarats`; a plain day's are whole. Everything else is the tooltip, pinned near the top of
   the plot, and a screen-reader list of every banner under the chart. Recharts' accessibility
   layer steps the tooltip with the arrow keys.
 - **Two views, Carats and Pulls** (switch under the heading, remembered per device as
@@ -4728,6 +4731,8 @@ then scrolls itself into view. Its numbers are explained in
   since people step through days and watch the line. A click picks the nearest vertex's day and
   the arrows go one day at a time, from the first whole day after the balances to the chart's
   last. A click on a banner's dot still goes to its row, and with X-ray on the click is X-ray's.
+  What pays after a banner's row was counted that day is a last group under its name
+  ("After Neo Universe ends"), so everything above it is in the row.
   Dated rewards and regular income are two groups: the day a Team Trials payout lands on is the
   engine's rule, not the game's calendar. The date says "UTC", since the Timeline shows a 22:00
   reward a day later in Japan.

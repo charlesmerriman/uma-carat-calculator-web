@@ -9,7 +9,7 @@ import { projectBannerResources } from "../hooks/useBannerResources"
 import { DEFAULT_GUEST_STATS } from "../services/guestMigration"
 import type { AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, TeamTrialsRank, UserPlannedBanner, UserPlannedPurchase, UserStats } from "../types"
 import { FORECAST_MAX_SAMPLES, buildCaratForecast, type CaratForecast } from "../utils/caratForecast"
-import { dayRewards, type DayRewards } from "../utils/dayRewards"
+import { dayRewards, type DayCut, type DayRewards } from "../utils/dayRewards"
 import { createIncomeProjection, projectionWalkOrder, type IncomeBreakdown, type IncomePart } from "../utils/incomeProjection"
 import { LEDGER_CURRENCIES } from "../utils/incomeWindows"
 import { addUtcDays, endOfUtcDay } from "../utils/utcDates"
@@ -185,5 +185,39 @@ describe("one number for one date", () => {
 		// The Dodgeball event pays at 22:00 on the first banner's last day: on that day's list, not in its row.
 		const last = new Date(forecast.markers[0].t)
 		expect(projection.incomeTo(endOfUtcDay(last)).freeCarats - projection.incomeTo(last).freeCarats).toBe(540)
+	})
+
+	// The row stops at 21:59:59; the day's list goes on, and says which lines came after.
+	it.each([["no date set", {}], ["a set balance date", DATED], ["careers counted", CAREERS]])("what is listed before a banner's end is what its row counts (%s)", (_, extra) => {
+		const { projection, forecast, rows } = read([banner(1, "2027-01-02T22:00:00Z", "2027-01-18T21:59:59Z", 0)], extra)
+		const dot = forecast.markers[0]
+		const cut: DayCut = { at: new Date(dot.t), banner: "Banner 1", counted: false }
+		const day = dayRewards(projection, cut.at, [cut])
+		expect(day.after).toHaveLength(1)
+		expect(day.after[0].banners).toEqual([{ name: "Banner 1", counted: false }])
+		expect(names(day.after[0].lines)).toEqual(["Dodgeball Deathmatch"])
+		expect(names(day.dated)).toEqual(["17th Legend Race"])
+
+		const before = [...day.dated, ...day.regular].reduce((sum, line) => sum + line.amounts.freeCarats, 0)
+		const eve = heldOn(forecast, addUtcDays(cut.at, -1)).value
+		expect(eve + before).toBeCloseTo(rows[dot.index].freeCarats, 6)
+		// Splitting the day moves lines, and no figure.
+		const whole = dayRewards(projection, cut.at)
+		expect(day.total).toEqual(whole.total)
+		expect(day.balances).toEqual(whole.balances)
+		expect(whole.after).toEqual([])
+		expect(before + 540).toBeCloseTo(whole.total.freeCarats, 6)
+	})
+
+	it("splits the day only at rows counted inside it, and only where something pays after them", () => {
+		const { projection } = read(NEAR)
+		const cut = (at: string, banner: string, counted = false): DayCut => ({ at: new Date(at), banner, counted })
+		const cuts = [
+			cut("2027-01-18T21:59:59Z", "B"), cut("2027-01-18T12:00:00Z", "A", true), cut("2027-01-18T21:59:59Z", "C"), cut("2027-01-18T21:59:59Z", "B"),
+			cut("2027-01-18T22:30:00Z", "Late"), cut("2027-01-17T21:59:59Z", "Eve"),
+		]
+		const day = dayRewards(projection, utc("2027-01-18"), cuts)
+		expect(day.dated).toEqual([])
+		expect(day.after.map((later) => [later.banners.map((item) => item.name), names(later.lines)])).toEqual([[["A"], ["17th Legend Race"]], [["B", "C"], ["Dodgeball Deathmatch"]]])
 	})
 })

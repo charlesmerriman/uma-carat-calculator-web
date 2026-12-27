@@ -169,6 +169,67 @@ export function placeForecastLabels(
 	})
 }
 
+/** The end label's type size, its gap from the line's last point, and how far under the line it may go to be clear. */
+export const END_LABEL_FONT_SIZE = 11
+const END_LABEL_GAP = 8
+const END_LABEL_REACH = 24
+
+export interface EndLabel {
+	/** Right-aligned at `x`, on the baseline `y`. */
+	x: number
+	y: number
+	box: Box
+}
+
+/** A line's height at `x`, straight between its vertices. */
+function heightAt(line: PixelLine, x: number): number {
+	const next = line.findIndex((vertex) => vertex.x >= x)
+	if (next <= 0) return line[next === 0 ? 0 : line.length - 1]?.y ?? NaN
+	const [a, b] = [line[next - 1], line[next]]
+	return b.x === a.x ? b.y : a.y + ((x - a.x) / (b.x - a.x)) * (b.y - a.y)
+}
+
+/**
+ * Where the figure at the line's end goes: just above it (`below`: just under
+ * it). `edge` is the paid band's top edge, when it shows. A band too low to
+ * hold the figure would have it struck through, or sitting on the band's top
+ * where the free carats read as the total. Then it goes under the line, inside
+ * the free carats' own area, as near as it is clear; and over the band only
+ * from a line too steep for that.
+ *
+ * With no clear spot at all it stays where it was; it has a halo.
+ */
+export function placeEndLabel(
+	text: string,
+	end: { x: number; y: number },
+	line: PixelLine,
+	edge: PixelLine | null,
+	dots: readonly { x: number; y: number }[],
+	bounds: Box,
+	below: boolean
+): EndLabel {
+	const x = end.x - END_LABEL_GAP
+	const width = estimateTextWidth(text, END_LABEL_FONT_SIZE)
+	// Digits stand about 8px over the baseline, a comma hangs 2 under it.
+	const at = (baseline: number): EndLabel => ({ x, y: baseline, box: { x0: x - width, y0: baseline - 9, x1: x, y1: baseline + 2 } })
+	const above = end.y - END_LABEL_GAP
+	const under = end.y + END_LABEL_GAP + 9
+	const usual = below ? under : above
+	const lines = edge ? [line, edge] : [line]
+	// Paid carats all spent: the edge is on the line, and over it is just over the line.
+	const bandAtX = edge ? heightAt(line, x) - heightAt(edge, x) : 0
+	const overBand = edge !== null && bandAtX >= 1 && heightAt(edge, x) > above
+	const baselines = below || !overBand ? [usual] : []
+	for (let step = 0; step <= END_LABEL_REACH; step++) baselines.push(under + step)
+	for (let y = above; y - 9 >= bounds.y0; y--) baselines.push(y)
+	const clear = ({ box }: EndLabel) =>
+		box.y0 >= bounds.y0 &&
+		box.y1 <= bounds.y1 &&
+		!lines.some((drawn) => lineHitsBox(drawn, grow(box, 1))) &&
+		!dots.some((dot) => overlaps(box, { x0: dot.x - DOT_RADIUS, y0: dot.y - DOT_RADIUS, x1: dot.x + DOT_RADIUS, y1: dot.y + DOT_RADIUS }))
+	return baselines.map(at).find(clear) ?? at(usual)
+}
+
 /**
  * A carat count as a label: "47.5K", "140.3K", "850", "-1.2K". One decimal,
  * like the axis, because a full "140,302" is twice as wide and the labels are

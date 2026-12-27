@@ -15,10 +15,11 @@ import {
 	formatCarats,
 } from "../../utils/caratForecast"
 import type { ForecastMarker } from "../../utils/caratForecast"
+import { shownCarats } from "../../utils/bannerRowFigures"
 import { plannedBannerTarget, plannedBannerTimeline, plannedCountDate } from "../../utils/bannerHelpers"
 import { upcomingSkippedRaces } from "../../utils/raceParticipation"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
-import { dayRewards } from "../../utils/dayRewards"
+import { dayRewards, type DayCut } from "../../utils/dayRewards"
 import { forecastEvents } from "../../utils/forecastEvents"
 import { addUtcDays, endOfUtcDay, utcDaysBetween } from "../../utils/utcDates"
 import ForecastDay from "./ForecastDay"
@@ -458,10 +459,14 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 	const lastDay = forecast ? forecast.points[forecast.points.length - 1].t : 0
 	const shownDay = Math.min(Math.max(picked ?? firstDay, firstDay), lastDay)
 	// The chart's own projection, so the day and the line can't disagree.
-	const day = useMemo(
-		() => (projection && open && layers.days ? dayRewards(projection, new Date(shownDay)) : null),
-		[projection, open, layers.days, shownDay]
-	)
+	// The banners counted on that day, so what pays after a row was counted is listed as such.
+	const day = useMemo(() => {
+		if (!projection || !open || !layers.days) return null
+		const cuts = (wholePlan?.markers ?? []).map(
+			(marker): DayCut => ({ at: new Date(marker.t), banner: bannerName(marker), counted: isCounted(marker) })
+		)
+		return dayRewards(projection, new Date(shownDay), cuts)
+	}, [projection, open, layers.days, shownDay, wholePlan, bannerName, isCounted])
 	const stepDay = (days: number) => setPicked(addUtcDays(new Date(shownDay), days).getTime())
 
 	const sectionRef = useRef<HTMLElement>(null)
@@ -541,7 +546,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 									aria-hidden="true"
 								/>
 								<span className="truncate">
-									Short by <span className="font-semibold text-gray-200">{formatCarats(-lowest.after)}</span>{" "}
+									Short by <span className="font-semibold text-gray-200">{formatCarats(-shownCarats(lowest.after))}</span>{" "}
 									carats after {bannerName(lowest)}
 								</span>
 							</p>

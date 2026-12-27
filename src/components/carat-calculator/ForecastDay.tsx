@@ -1,6 +1,6 @@
 import type React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import type { DayLine, DayRewards } from "../../utils/dayRewards"
+import type { DayAfter, DayLine, DayRewards } from "../../utils/dayRewards"
 import { formatUtcDay } from "../../utils/dateFormat"
 
 /**
@@ -47,6 +47,18 @@ const Lines: React.FC<{ heading: string; lines: DayLine[]; balances: DayRewards[
 		</tbody>
 	)
 
+/** "After A and B end": in the plan's own words for a row counted to another date, "After A is counted". */
+function afterHeading(banners: DayAfter["banners"]): string {
+	const said = (counted: boolean) => {
+		const names = banners.filter((banner) => banner.counted === counted).map((banner) => banner.name)
+		if (names.length === 0) return []
+		const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
+		const one = names.length === 1
+		return [`${list} ${counted ? (one ? "is counted" : "are counted") : one ? "ends" : "end"}`]
+	}
+	return `After ${[...said(false), ...said(true)].join(" and ")}`
+}
+
 const StepButton: React.FC<{ label: string; onClick?: () => void; children: React.ReactNode }> = ({ label, onClick, children }) => (
 	<button
 		type="button"
@@ -85,6 +97,10 @@ const ForecastDay: React.FC<ForecastDayProps> = ({ day, onPrevious, onNext }) =>
 			</thead>
 			<Lines heading="On this day" lines={day.dated} balances={day.balances} />
 			<Lines heading="Regular income" lines={day.regular} balances={day.balances} />
+			{/* Last, so that everything over it is in the banner's row. */}
+			{day.after.map((later) => (
+				<Lines key={later.at} heading={afterHeading(later.banners)} lines={later.lines} balances={day.balances} />
+			))}
 			<tfoot>
 				<tr className="border-t border-edge font-semibold text-gray-100">
 					<th scope="row" className="pt-1.5 text-left">Total</th>

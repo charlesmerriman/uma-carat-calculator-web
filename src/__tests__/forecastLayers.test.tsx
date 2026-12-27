@@ -107,6 +107,19 @@ describe("Day by day", () => {
 		expect(plot().pickedDay).toBeNull()
 	})
 
+	it("names the banner whose row stopped before a reward of the same day", async () => {
+		const gift = { date: "2027-01-20T22:00:00Z", kind: "event", source_id: 1, name: "Late gift", is_predicted: false, event_number: null, carats: 300, uma_tickets: 0, support_tickets: 0, ssr_shards: 0, ssr_crystals: 0, sr_shards: 0, sr_crystals: 0 }
+		context.incomeLedger = [gift] as never[]
+		await open()
+		fireEvent.click(tick("Day by day"))
+		pick("2027-01-20T23:59:59.999Z")
+		const group = screen.getByText("After Banner ends").closest("tbody")
+		expect(group).toHaveTextContent("Late gift300")
+		pick("2027-01-19T23:59:59.999Z")
+		expect(screen.queryByText(/^After/)).toBeNull()
+		context.incomeLedger = []
+	})
+
 	it("opens on tomorrow, the first whole day, and goes no further back", async () => {
 		await open()
 		fireEvent.click(tick("Day by day"))

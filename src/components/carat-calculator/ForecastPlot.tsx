@@ -5,6 +5,7 @@ import {
 	Area,
 	ComposedChart,
 	CartesianGrid,
+	DefaultZIndexes,
 	Line,
 	ReferenceDot,
 	ReferenceLine,
@@ -12,6 +13,7 @@ import {
 	Tooltip,
 	XAxis,
 	YAxis,
+	ZIndexLayer,
 	usePlotArea,
 	useXAxisScale,
 	useYAxisScale,
@@ -25,13 +27,14 @@ import type {
 	SkipMarker,
 } from "../../utils/caratForecast"
 import { forecastValueAt, formatCarats } from "../../utils/caratForecast"
+import { shownCarats } from "../../utils/bannerRowFigures"
 import { eventsOn, type ForecastEvent } from "../../utils/forecastEvents"
 import { formatDate, formatUtcDay } from "../../utils/dateFormat"
 import { standsForUtcDay } from "../../utils/utcDates"
 import type { Box, LabelPoint, PixelLine } from "../../utils/forecastLabels"
 import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, dateAxis, niceTicks, vertexUnderPointer, zoomedFloor } from "./forecastAxis"
 import ForecastTickets from "./ForecastTickets"
-import { LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeForecastLabels } from "../../utils/forecastLabels"
+import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
 
 /**
  * THE FORECAST PLOT, drawn with Recharts. Loaded lazily (loadForecastPlot):
@@ -63,6 +66,9 @@ function compactCarats(value: number): string {
 	const thousands = value / 1000
 	return `${Number.isInteger(thousands) ? thousands : thousands.toFixed(1)}K`
 }
+
+/** A banner's figure as its row shows it, down to the ten, so its dot and its row say one number. */
+const rowCarats = (value: number) => formatCarats(shownCarats(value))
 
 /** One row of the carats view's data: a vertex of the line, maybe a dot. */
 interface LineDatum {
@@ -147,6 +153,15 @@ const RACE_KIND_LABEL: Record<string, string> = {
  */
 function floatingDotValue(marker: ForecastMarker, paidBand: boolean): number {
 	return marker.stepUp && paidBand ? marker.before + Math.max(0, marker.paidBefore) : marker.before
+}
+
+/**
+ * Where a banner's dot is drawn: off the line for a banner charged early, on the
+ * paid band's top for a step-up when the band shows, else on the line.
+ */
+function dotValue(datum: LineDatum, marker: ForecastMarker, paidBand: boolean): number {
+	if (marker.chargedEarly) return floatingDotValue(marker, paidBand)
+	return marker.stepUp && paidBand ? datum.value + datum.paid : datum.value
 }
 
 const ForecastPlot: React.FC<PlotProps> = ({
@@ -308,6 +323,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	// A zoomed chart can stop days after a banner, with its dot where the end
 	// label goes. The label sits under the line then. The whole plan runs 30 days on.
 	const labelBelow = zoomed && points.some((p) => p.t > end - (end - start) * 0.15 && p.value > last.value)
+
+	const endFigure: EndFigureProps = { lineData, hasPaid, last, labelBelow }
 
 	// THE PITY LINE. In pulls it is always drawn: reaching it is the question
 	// the view answers. In carats it is 200 pulls' worth, drawn only when the
@@ -507,29 +524,11 @@ const ForecastPlot: React.FC<PlotProps> = ({
 									)
 								}
 							/>
-							{/* The one direct label: where the line ends up. An invisible
-							    dot at the last point, carrying the number above it. */}
-							<ReferenceDot
-								x={last.t}
-								y={last.value}
-								r={0}
-								label={{
-									value: formatCarats(last.value),
-									// For a zero-size dot, "inside bottom right" means above
-									// and to the left of the point, clear of the plot's edge.
-									position: labelBelow ? "insideTopRight" : "insideBottomRight",
-									offset: 8,
-									fill: "var(--color-gray-200)",
-									fontSize: 11,
-									fontWeight: 600,
-								}}
-							/>
+							{/* The one direct label: where the line ends up. */}
+							<EndFigure {...endFigure} />
 							{showCounts && (
 								<CaratCountLabels
-									lineData={lineData}
-									hasPaid={hasPaid}
-									last={last}
-									labelBelow={labelBelow}
+									{...endFigure}
 									pity={showCaratPity ? { value: pityCarats, label: pityLabel } : null}
 								/>
 							)}
@@ -651,11 +650,11 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			<ul className="sr-only">
 				{markers.map((m) => (
 					<li key={`${m.index}-${m.t}`}>
-						{bannerName(m)}, {isCounted(m) ? `counted to ${markerDate(m)}` : `ends ${formatDate(endDateOf(m))}`}: {formatCarats(m.before)} free carats
+						{bannerName(m)}, {isCounted(m) ? `counted to ${markerDate(m)}` : `ends ${formatDate(endDateOf(m))}`}: {rowCarats(m.before)} free carats
 						available
-						{m.excluded ? ", left out of the projection" : `, ${formatCarats(m.after)} left after its pulls`}
+						{m.excluded ? ", left out of the projection" : `, ${rowCarats(m.after)} left after its pulls`}
 						{!m.excluded && m.paidBefore - m.paidAfter > 0
-							? `; ${formatCarats(m.paidBefore - m.paidAfter)} paid carats spent, ${formatCarats(m.paidAfter)} left`
+							? `; ${formatCarats(m.paidBefore - m.paidAfter)} paid carats spent, ${rowCarats(m.paidAfter)} left`
 							: ""}
 						{m.chargedEarly
 							? `; its pulls come off on ${formatDate(new Date(m.chargedEarly.t).toISOString())}, when ${bannerName({ index: m.chargedEarly.by })} ${isCounted({ index: m.chargedEarly.by }) ? "is counted" : "ends"}`
@@ -720,6 +719,66 @@ const EventMarks: React.FC<{ events: ForecastEvent[] }> = ({ events }) => {
 	)
 }
 
+interface EndFigureProps {
+	lineData: LineDatum[]
+	hasPaid: boolean
+	/** The line's last point, whose own figure is written beside it. */
+	last: { t: number; value: number }
+	/** That figure goes under the line first, not over it. */
+	labelBelow: boolean
+}
+
+/** Where the plot's data falls in pixels, through Recharts' own scales; null until it has measured itself. */
+function usePlotPixels({ lineData, hasPaid, last, labelBelow }: EndFigureProps) {
+	const xScale = useXAxisScale()
+	const yScale = useYAxisScale()
+	const plot = usePlotArea()
+	return useMemo(() => {
+		if (!xScale || !yScale || !plot) return null
+		const px = (t: number, value: number) => ({ x: xScale(t) ?? NaN, y: yScale(value) ?? NaN })
+		const lines: PixelLine[] = [lineData.map((d) => px(d.t, d.value))]
+		if (hasPaid) lines.push(lineData.map((d) => px(d.t, d.value + d.paid)))
+		const dots = lineData.flatMap((datum) => {
+			const at = datum.marker ? px(datum.t, dotValue(datum, datum.marker, hasPaid)) : null
+			return at && Number.isFinite(at.x) && Number.isFinite(at.y) ? [{ ...at, marker: datum.marker! }] : []
+		})
+		const area: Box = { x0: plot.x, y0: plot.y, x1: plot.x + plot.width, y1: plot.y + plot.height }
+		const endLabel = placeEndLabel(formatCarats(last.value), px(last.t, last.value), lines[0], lines[1] ?? null, dots, area, labelBelow)
+		return { px, plot, lines, dots, endLabel }
+	}, [xScale, yScale, plot, lineData, hasPaid, last, labelBelow])
+}
+
+/** A label's halo in the card's colour, which keeps it readable where it has to cross a line or the grid. */
+const LABEL_STYLE: React.CSSProperties = {
+	fill: "var(--color-gray-200)",
+	stroke: "var(--card-fill)",
+	strokeWidth: 3,
+	strokeLinejoin: "round",
+	paintOrder: "stroke",
+	fontVariantNumeric: "tabular-nums",
+}
+
+/** The free carats at the line's end, written where no line runs through them (placeEndLabel). */
+const EndFigure: React.FC<EndFigureProps> = (props) => {
+	const label = usePlotPixels(props)?.endLabel
+	if (!label) return null
+	return (
+		<ZIndexLayer zIndex={DefaultZIndexes.label}>
+			<text
+				className="pointer-events-none"
+				x={label.x}
+				y={label.y}
+				textAnchor="end"
+				fontSize={END_LABEL_FONT_SIZE}
+				fontWeight={600}
+				style={LABEL_STYLE}
+			>
+				{formatCarats(props.last.value)}
+			</text>
+		</ZIndexLayer>
+	)
+}
+
 /**
  * THE CARAT COUNTS LAYER (a player's request, 2026-11-25: "it would be nice if
  * we could see crystal count ... instead of manually checking everything").
@@ -737,54 +796,24 @@ const EventMarks: React.FC<{ events: ForecastEvent[] }> = ({ events }) => {
  * Rendered as a child of the chart, inside its SVG, which Recharts 3 allows
  * for any component that reads the chart through its hooks.
  */
-const CaratCountLabels: React.FC<{
-	lineData: LineDatum[]
-	hasPaid: boolean
-	/** The line's last point, whose own label (the end label) is kept clear. */
-	last: { t: number; value: number }
-	/** That label is under the line and not over it. */
-	labelBelow: boolean
+const CaratCountLabels: React.FC<EndFigureProps & {
 	/** The pity line and its label, when drawn, kept clear too. */
 	pity: { value: number; label: string } | null
-}> = ({ lineData, hasPaid, last, labelBelow, pity }) => {
-	const xScale = useXAxisScale()
-	const yScale = useYAxisScale()
-	const plot = usePlotArea()
+}> = ({ pity, ...props }) => {
+	const pixels = usePlotPixels(props)
 	const placed = useMemo(() => {
-		if (!xScale || !yScale || !plot) return []
-		const px = (t: number, value: number) => ({ x: xScale(t) ?? NaN, y: yScale(value) ?? NaN })
-
+		if (!pixels) return []
+		const { px, plot, lines, dots, endLabel } = pixels
 		const texts = new Map<number, string>()
-		const points: LabelPoint[] = []
-		for (const datum of lineData) {
-			const marker = datum.marker
-			if (!marker) continue
-			// Where its dot is drawn: off the line for a banner charged early, on
-			// the paid band's top for a step-up when the band shows, else on the line.
-			const dotValue = marker.chargedEarly
-				? floatingDotValue(marker, hasPaid)
-				: marker.stepUp && hasPaid
-				? datum.value + datum.paid
-				: datum.value
-			const at = px(datum.t, dotValue)
-			if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) continue
-			const text = formatLabelCarats(marker.stepUp ? marker.paidBefore : marker.before)
+		const points: LabelPoint[] = dots.map(({ x, y, marker }) => {
+			const text = formatLabelCarats(shownCarats(marker.stepUp ? marker.paidBefore : marker.before))
 			texts.set(marker.index, text)
-			points.push({ key: marker.index, ...at, text })
-		}
-
-		const lines: PixelLine[] = [lineData.map((d) => px(d.t, d.value))]
-		if (hasPaid) lines.push(lineData.map((d) => px(d.t, d.value + d.paid)))
-
-		// The end label: right-aligned 8px left of the last point, 8px above it
-		// (the ReferenceDot above, "insideBottomRight" at offset 8, 11px type).
-		const end = px(last.t, last.value)
-		const endWidth = estimateTextWidth(formatCarats(last.value), 11)
-		const endTop = labelBelow ? end.y : end.y - 22
-		const reserved: Box[] = [{ x0: end.x - 8 - endWidth, y0: endTop, x1: end.x, y1: endTop + 22 }]
+			return { key: marker.index, x, y, text }
+		})
+		const reserved: Box[] = [endLabel.box]
 		// The pity label: "insideBottomLeft" of its line, 11px type.
 		if (pity) {
-			const y = yScale(pity.value) ?? NaN
+			const { y } = px(props.last.t, pity.value)
 			if (Number.isFinite(y)) {
 				reserved.push({ x0: plot.x, y0: y - 18, x1: plot.x + 10 + estimateTextWidth(pity.label, 11), y1: y + 2 })
 			}
@@ -795,34 +824,28 @@ const CaratCountLabels: React.FC<{
 			...label,
 			text: texts.get(label.key as number) ?? "",
 		}))
-	}, [xScale, yScale, plot, lineData, hasPaid, last, labelBelow, pity])
+	}, [pixels, props.last.t, pity])
 
 	return (
-		// Out of the pointer's way: the dots underneath keep their hover.
-		<g className="pointer-events-none" aria-hidden="true">
-			{placed.map((label) => (
-				<text
-					key={label.key}
-					x={label.x}
-					y={label.y}
-					textAnchor={label.anchor}
-					fontSize={LABEL_FONT_SIZE}
-					fontWeight={600}
-					// A halo in the card's colour keeps a label readable where it
-					// has to cross the line or the grid.
-					style={{
-						fill: "var(--color-gray-200)",
-						stroke: "var(--card-fill)",
-						strokeWidth: 3,
-						strokeLinejoin: "round",
-						paintOrder: "stroke",
-						fontVariantNumeric: "tabular-nums",
-					}}
-				>
-					{label.text}
-				</text>
-			))}
-		</g>
+		// Over the lines, or a halo that has to cross one is drawn under it.
+		<ZIndexLayer zIndex={DefaultZIndexes.label}>
+			{/* Out of the pointer's way: the dots underneath keep their hover. */}
+			<g className="pointer-events-none" aria-hidden="true">
+				{placed.map((label) => (
+					<text
+						key={label.key}
+						x={label.x}
+						y={label.y}
+						textAnchor={label.anchor}
+						fontSize={LABEL_FONT_SIZE}
+						fontWeight={600}
+						style={LABEL_STYLE}
+					>
+						{label.text}
+					</text>
+				))}
+			</g>
+		</ZIndexLayer>
 	)
 }
 
@@ -1176,7 +1199,7 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; dateLine: 
 		return (
 			<>
 				<div className="text-sm font-semibold text-gray-100 tabular-nums">
-					{formatCarats(marker.paidBefore)} paid carats
+					{rowCarats(marker.paidBefore)} paid carats
 				</div>
 				<div className="font-medium text-gray-300">{name}</div>
 				<div className="text-gray-400">{dateLine}</div>
@@ -1190,10 +1213,10 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; dateLine: 
 									// Over-planned past the budget: the deficit is the message,
 									// as on the step-up row itself.
 									<span className="font-semibold text-(--color-pull-over)">
-										short by {formatCarats(-marker.paidAfter)}
+										short by {formatCarats(-shownCarats(marker.paidAfter))}
 									</span>
 								) : (
-									<>leaving {formatCarats(marker.paidAfter)}</>
+									<>leaving {rowCarats(marker.paidAfter)}</>
 								)}
 							</>
 						) : (
@@ -1206,7 +1229,7 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; dateLine: 
 	return (
 		<>
 			<div className="text-sm font-semibold text-gray-100 tabular-nums">
-				{formatCarats(marker.before)} carats
+				{rowCarats(marker.before)} carats
 			</div>
 			<div className="font-medium text-gray-300">{name}</div>
 			<div className="text-gray-400">{dateLine}</div>
@@ -1217,10 +1240,10 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; dateLine: 
 					Pulls spend {formatCarats(spent)},{" "}
 					{marker.after < 0 ? (
 						<span className="font-semibold text-(--color-pull-over)">
-							short by {formatCarats(-marker.after)}
+							short by {formatCarats(-shownCarats(marker.after))}
 						</span>
 					) : (
-						<>leaving {formatCarats(marker.after)}</>
+						<>leaving {rowCarats(marker.after)}</>
 					)}
 				</div>
 			) : (
@@ -1231,10 +1254,10 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; dateLine: 
 					and {formatCarats(paidSpent)} paid,{" "}
 					{marker.paidAfter < 0 ? (
 						<span className="font-semibold text-(--color-pull-over)">
-							short by {formatCarats(-marker.paidAfter)}
+							short by {formatCarats(-shownCarats(marker.paidAfter))}
 						</span>
 					) : (
-						<>leaving {formatCarats(marker.paidAfter)}</>
+						<>leaving {rowCarats(marker.paidAfter)}</>
 					)}
 				</div>
 			)}

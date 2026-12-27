@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Box, LabelPoint, PlacedLabel } from "../utils/forecastLabels"
-import { formatLabelCarats, placeForecastLabels } from "../utils/forecastLabels"
+import { formatLabelCarats, placeEndLabel, placeForecastLabels } from "../utils/forecastLabels"
 
 const BOUNDS: Box = { x0: 0, y0: 0, x1: 400, y1: 200 }
 const point = (key: number, x: number, y: number, text = "90.0K"): LabelPoint => ({ key, x, y, text })
@@ -47,6 +47,44 @@ describe("placeForecastLabels", () => {
 		const [label] = placeForecastLabels([point(1, 395, 100)], [], [], BOUNDS)
 		expect(label.box.x1).toBeLessThanOrEqual(BOUNDS.x1)
 		expect(label.anchor).not.toBe("start")
+	})
+})
+
+describe("placeEndLabel", () => {
+	const end = { x: 380, y: 100 }
+	const flat = [{ x: 0, y: 100 }, end]
+	const steep = [{ x: 0, y: 480 }, end]
+	/** The paid band's top edge, `by` pixels over a line. */
+	const band = (line: typeof flat, by: number) => line.map(({ x, y }) => ({ x, y: y - by }))
+	const place = (line: typeof flat, edge: typeof flat | null = null, dots: { x: number; y: number }[] = [], below = false) =>
+		placeEndLabel("85,173", end, line, edge, dots, BOUNDS, below)
+
+	it("sits just over the line with no band, a tall one, or one that is spent", () => {
+		expect(place(flat)).toMatchObject({ x: 372, y: 92 })
+		expect(place(flat, band(flat, 40)).y).toBe(92)
+		expect(place(flat, band(flat, 0)).y).toBe(92)
+	})
+
+	it("goes under the line when a low band would run through it or be under it", () => {
+		for (const by of [2, 4, 8, 12, 16]) expect(place(flat, band(flat, by)).box.y0, `${by}px`).toBeGreaterThan(100)
+	})
+
+	it("goes over the band only where the line is too steep to be under", () => {
+		// Its right end is 8px back from the line's, where this band's edge is 8px lower.
+		const { box } = place(steep, band(steep, 30))
+		expect(box.y1).toBeLessThan(100 - 30 + 8)
+	})
+
+	it("keeps off a banner's dot, and stays put with nowhere to go", () => {
+		const dot = { x: 350, y: 112 }
+		const { box } = place(flat, band(flat, 12), [dot])
+		expect(overlaps(box, { x0: dot.x - 6, y0: dot.y - 6, x1: dot.x + 6, y1: dot.y + 6 })).toBe(false)
+		const everywhere = Array.from({ length: 40 }, (_, i) => ({ x: 350, y: i * 5 }))
+		expect(place(flat, null, everywhere).y).toBe(92)
+	})
+
+	it("starts under the line when it is asked to", () => {
+		expect(place(flat, null, [], true).box.y0).toBeGreaterThan(100)
 	})
 })
 
