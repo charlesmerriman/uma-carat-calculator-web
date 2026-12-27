@@ -67,7 +67,7 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 	const pairs = pairMembers(team.members, other.members, index.umasById)
 	const same = sameTeam(pairs)
 	const skills = guide && !same ? skillDifferences(guide, team.members, other.members, index) : null
-	const side = (member: PvpTeamMember | null) => (member ? <UmaSide key={member.uma} member={member} event={event} index={index} book={book} /> : <Nothing />)
+	const side = (member: PvpTeamMember | null) => (member ? <UmaSide member={member} event={event} index={index} book={book} /> : <Nothing />)
 
 	return (
 		<GalleryModal title="Compare teams" wide onClose={onClose}>
@@ -103,8 +103,7 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 					<ul className="divide-y divide-gray-700">
 						{pairs.map(({ left, right }) => {
 							const cards = cardDifferences(left, right)
-							// Two debuffers with no cards yet have no deck to call the same.
-							const sameDeck = cards.left.length === 0 && cards.right.length === 0 && (left?.cards.length ?? 0) > 0
+							const differ = cards.left.length > 0 || cards.right.length > 0
 							return (
 								// The top room is for her ears, which rise over the frame.
 								<li key={`${left?.position ?? "none"}-${right?.position ?? "none"}`} className="flex flex-col gap-3 pt-5 pb-4">
@@ -112,14 +111,14 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 										{side(left)}
 										{side(right)}
 									</div>
-									{sameDeck ? (
-										<p className="text-center text-sm text-gray-200">Same deck</p>
-									) : (
+									{differ && (
 										<div className={SIDES}>
 											<CardList cards={cards.left} index={index} />
 											<CardList cards={cards.right} index={index} />
 										</div>
 									)}
+									{/* Two debuffers with no cards yet have no deck to call the same. */}
+									{!differ && left && left.cards.length > 0 && <p className="text-center text-sm text-gray-200">Same deck</p>}
 								</li>
 							)
 						})}
@@ -194,7 +193,7 @@ function SkillList({ skills, label }: { skills: SkillDifference[]; label: string
 						<span className="block text-xs leading-snug text-gray-300 [overflow-wrap:anywhere]">{sources.join(", ")}</span>
 					</span>
 					{tier !== null && (
-						<span className="justify-self-center rounded sm:mt-0.5 border border-gray-600 bg-gray-900 px-1 text-[10px] font-bold text-gray-300">{tierLabel(tier)}</span>
+						<span className="justify-self-center rounded border sm:mt-0.5 border-gray-600 bg-gray-900 px-1 text-[10px] font-bold text-gray-300">{tierLabel(tier)}</span>
 					)}
 				</li>
 			))}

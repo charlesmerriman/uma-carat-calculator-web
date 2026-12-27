@@ -140,6 +140,15 @@ describe("Compare teams", () => {
 		expect(dialog.queryByRole("list")).toBeNull()
 	})
 
+	it("says nothing of two empty decks, a debuffer's say", () => {
+		renderBuilder([team("t1", [oguri([])], 2), team("t2", [oguri([], { is_debuffer: true })], 1)])
+		const dialog = open()
+		expect(dialog.getAllByText("Oguri Cap")).toHaveLength(2)
+		expect(dialog.getByRole("img", { name: "Debuffer" })).toBeInTheDocument()
+		expect(dialog.queryByText("Same deck")).toBeNull()
+		expect(dialog.getAllByRole("list")).toHaveLength(1)
+	})
+
 	it("says Same deck once when only her style changed, and lists no skills without a guide", () => {
 		guideState.current = { status: "none" }
 		renderBuilder([team("t1", [oguri([308])], 2), team("t2", [oguri([308], { style: "pace" }), { position: 1, uma: 3, style: "front", cards: [{ slot: 1, support_card: 302 }] }], 1)])
