@@ -10,8 +10,9 @@
  * tests run the code that ships.
  */
 
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import { useCalculatorData } from "../../services/CalculatorContext"
+import { eventKindNames } from "../../utils/incomeLabels"
 import { useAdminSelection } from "../admin/adminSelection"
 import { publishTrace } from "../admin/traceStore"
 import { traceFor } from "./incomeTraces"
@@ -22,18 +23,20 @@ export const TraceBridge = ({ now }: { now: Date }) => {
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
 		anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData,
+		storyEventData, optionalStoryEventData,
 	} = useCalculatorData()
+	const eventKinds = useMemo(() => eventKindNames([...(storyEventData ?? []), ...(optionalStoryEventData ?? [])]), [storyEventData, optionalStoryEventData])
 	const id = selection?.kind === "record" && selection.resource === "trace" ? selection.id : null
 
 	useEffect(() => {
 		if (id === null || !userStatsData) return
 		publishTrace(traceFor(id, {
 			userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-			anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, constants: calculationConstants, userPlannedBannerData,
+			anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, constants: calculationConstants, userPlannedBannerData, eventKinds,
 		}, now))
 	}, [
 		id, now, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData, eventKinds,
 	])
 	useEffect(() => () => publishTrace(null), [])
 	return null
