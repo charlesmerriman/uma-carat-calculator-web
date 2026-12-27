@@ -172,6 +172,16 @@ describe("planReplays and mergeReplays", () => {
 		expect(mergeReplays(null, [finals], CTX, true).content?.finals_league).toBe("")
 	})
 
+	it("clears \"Did not qualify\" when a Finals replay arrives, and keeps the league and Round 2 group", () => {
+		const finals = race(121, true)
+		const missed = run(1, { finals_league: "open", round_two_group: "B", missed_finals: true, ...({ stage: "final", day: null, ticket: null } as object) })
+		const [group] = planReplays([finals], [missed], CTX).groups
+		expect(group.outcome.status).toBe("new")
+		expect(mergeReplays(missed, group.races, CTX, true).content).toMatchObject({
+			finals_league: "open", round_two_group: "B", missed_finals: false, placement: 1,
+		})
+	})
+
 	it("saves a group with a race that arrived while watching, and asks about the rest", () => {
 		const old = day4(5)
 		const fresh = day4(7).slice(5).map((entry) => ({ ...entry }))
