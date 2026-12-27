@@ -33,7 +33,6 @@ import {
 	galleryPostSave,
 	galleryPostFetch,
 	galleryPostSetLevel,
-	galleryPostSetSpend,
 	galleryPostSetSticker,
 	galleryPostSetWords,
 	galleryPostShowResults,
@@ -179,12 +178,14 @@ export function usePlanFeed(
 /**
  * One plan post in full, opened from its row. The same cache entry as a
  * team's (galleryKeys.post), so patchPost reaches it with no second path.
+ * `fresh`: ask again on mount even when a recent copy is cached.
  */
-export function usePlanPost(publicId: string | null) {
+export function usePlanPost(publicId: string | null, { fresh = false } = {}) {
 	return useQuery({
 		queryKey: galleryKeys.post(publicId ?? ""),
 		queryFn: async () => readJson<PlanPost>(await galleryPostFetch(publicId ?? ""), "The plan didn't load."),
 		enabled: publicId !== null,
+		refetchOnMount: fresh ? "always" : true,
 	})
 }
 
@@ -497,16 +498,6 @@ export function useSetPostSticker() {
 		mutationFn: async ({ publicId, sticker }: { publicId: string; sticker: PlanSticker | null }) =>
 			readJson<PlanPost>(await galleryPostSetSticker(publicId, sticker ?? ""), "That didn't save. Try again in a moment."),
 		onSuccess: (post) => takeChangedPost(client, post, { sticker: post.sticker ?? null }),
-	})
-}
-
-/** Change the yearly spend on your own plan post, or take it off (null). It moves no date and no vote. */
-export function useSetPostSpend() {
-	const client = useQueryClient()
-	return useMutation({
-		mutationFn: async ({ publicId, amount }: { publicId: string; amount: number | string | null }) =>
-			readJson<PlanPost>(await galleryPostSetSpend(publicId, amount), "That didn't save. Try again in a moment."),
-		onSuccess: (post) => takeChangedPost(client, post, { yearly_spend: post.yearly_spend ?? null }),
 	})
 }
 

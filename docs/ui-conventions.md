@@ -4059,8 +4059,8 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   17rem column from `lg`, a sheet on `GalleryModal` below) beside the list.
 - **Yearly spend is the number its author typed** (`utils/spendRange.ts`,
   `notes/yearly-spend-plan.md`), never worked out. It is the row's first chip ("$120 a year"; $0
-  is an amount, no amount draws nothing), a box in the post dialog and in Edit, and a button on your
-  own open post beside the level and the sticker (`SpendControl.tsx`): one number, one tap. The filter is `SpendRange.tsx`: two native range inputs over
+  is an amount, no amount draws nothing) and a box in the post dialog and in Edit (`SpendInput.tsx`), with no
+  button of its own on the open post. The filter is `SpendRange.tsx`: two native range inputs over
   one track, moving by the API's stops, not by dollars. The list is asked for once the thumb
   rests. No slider while no listed plan has an amount. A plan with none is left out as soon
   as either thumb moves.
@@ -4129,15 +4129,19 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
 - **Editing a post** (the Edit button on your own open post, `can_edit`). `PostPlanDialog` with
   `edit`: the same form, saved by `editPlanPost` (a PATCH of the words, picks and level), so the
   posted banners and notes stay. "Bring in the latest banners" turns the save into `postPlan`'s
-  update, and is there only when the post is a plan's newest. In every update "On your post now"
-  marks the boxes the post shows today, because an unticked one leaves it.
+  update, and is there only when the post is a plan's newest.
+- **An update's "Also show" boxes start ticked for what the post shows now**, and no other (owner,
+  2026-12-27: unticked, notes and income dropped off without a word). They come from the post's
+  `has_*` flags as read for that opening (`usePlanPost` with `fresh`), never from a cached copy, which
+  could tick a part another device took off; a failed read ticks nothing. Untick one and "On your post now" appears beside
+  it, because it leaves the post. A new post, "Post it as a new plan" included, starts with none.
 - **Posting** (`PostPlanDialog`, the `PublishDialog` pattern on `GalleryModal`): title,
   About, the four optional picks worded by the feed's `filters` (one is the sticker, what the
   post is for: `PlanSticker.tsx`, `notes/plan-post-stickers-plan.md`), the range shown never
   asked, "Include my selectors and packs" (only with something planned in a campaign that
   hasn't ended, and an API that sends `has_purchases`), "Include my notes", "Include my
   income" and "Include my current resources" (only with a balance above zero, and an API that
-  sends `has_resources`), all UNTICKED ON EVERY OPEN, the agree box,
+  sends `has_resources`), all unticked on a new post, the agree box,
   and on a posted plan "Update post" and "Take it down". It sends through the provider's
   `postPlan`, which saves a pending edit first (the post copies the SAVED rows); a refusal
   shows inline beside the field it names (`notes` beside its box). A campaign's note goes only

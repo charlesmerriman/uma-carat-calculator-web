@@ -25,13 +25,16 @@
  *   Range            shown, never asked: the server works it out from the
  *                    plan's last counted banner
  *   Include my selectors and packs / my notes / my income / my current
- *                    resources   UNTICKED ON EVERY OPEN. Showing them is the
- *                    author's choice each time they post, never carried over
- *                    from a share link or an earlier post. The first and the
- *                    last are there only when there is something to show, by the
- *                    API's own rules, and only on an API that knows them. With
- *                    the first ticked the notes box covers those campaigns'
- *                    notes too, and its label says so
+ *                    resources   An UPDATE starts with a box ticked for each part
+ *                    the post shows today, and no other (owner, 2026-12-27:
+ *                    unticked, an update took them off without a word). A NEW
+ *                    post, "Post it as a new plan" included, starts with none:
+ *                    showing them is the author's choice, never carried over from
+ *                    a share link or another post. The first and the last are
+ *                    there only when there is something to show, by the API's own
+ *                    rules, and only on an API that knows them. With the first
+ *                    ticked the notes box covers those campaigns' notes too, and
+ *                    its label says so
  *   The agree box    their name, picture and tier show beside it; not for
  *                    "Only me", which shows nothing to anyone
  *
@@ -58,8 +61,12 @@
  * above, with its boxes. It is there only while `plan`, the plan whose newest
  * post this is, exists: that is the post the update would change.
  *
- * An update starts from today's plan, so what isn't ticked leaves the post.
- * "On your post now" marks the boxes the post shows today.
+ * An update starts from today's plan, so what isn't ticked leaves the post:
+ * untick a part the post shows and "On your post now" appears beside it.
+ *
+ * THE TICKS COME FROM A READ MADE FOR THIS OPENING, never from a cached copy of
+ * the post: one from before another device took the income off would tick it, and
+ * put it back in public. A read that failed ticks nothing.
  *
  * The send is CalculatorProvider.postPlan, which saves any pending edit
  * first: the post is a copy of the saved rows. A refused note names its
@@ -67,7 +74,7 @@
  * to set one the team dialog offers.
  */
 
-import { useId, useState } from "react"
+import { useId, useState, type ChangeEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
@@ -99,7 +106,7 @@ import { heldItems } from "../../utils/postedResources"
 import { typedSpend } from "../../utils/spendRange"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
-import { SpendInput } from "./SpendControl"
+import { SpendInput } from "./SpendInput"
 
 const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-400"
 
@@ -119,15 +126,15 @@ type PostPlanDialogProps = { onClose: () => void } & (
 export function PostPlanDialog({ plan, edit, onClose }: PostPlanDialogProps) {
 	const { account } = useAccount()
 	const displayName = account?.display_name ?? ""
-	// An edit already holds its post in full.
-	const postId = edit ? null : (plan.post_public_id ?? null)
-	const existing = usePlanPost(postId)
+	const postId = edit ? edit.public_id : (plan.post_public_id ?? null)
+	const existing = usePlanPost(postId, { fresh: true })
 	// The same request the page's default list makes, so it is usually cached.
 	const feed = usePlanFeed({ sort: "top", window: "week", filters: NO_PLAN_FILTERS, limit: GALLERY_FEED_STEP })
 	const updating = postId !== null
-	// A disabled query reads as pending too, hence the postId check. A post
-	// that doesn't load (taken down meanwhile) just means blank boxes.
-	const loading = (updating && existing.isPending) || feed.isPending
+	// Fetched for this opening, and once in, in: a later refetch must not take
+	// the form away. A post that doesn't load (taken down meanwhile) just means
+	// blank boxes.
+	const loading = (updating && !existing.isFetchedAfterMount) || feed.isPending
 
 	// Whether the API knows about posted selectors, and posted resources: every
 	// row it sends says so. An older one would drop the tick without a word.
@@ -163,7 +170,8 @@ export function PostPlanDialog({ plan, edit, onClose }: PostPlanDialogProps) {
 					choices={feed.data.filters}
 					purchasesKnown={knows("has_purchases")}
 					resourcesKnown={knows("has_resources")}
-					initial={edit ?? existing.data}
+					initial={existing.data ?? edit}
+					onPost={existing.isError ? undefined : existing.data?.plan}
 					editing={edit !== undefined}
 					onClose={onClose}
 				/>
@@ -172,20 +180,32 @@ export function PostPlanDialog({ plan, edit, onClose }: PostPlanDialogProps) {
 	)
 }
 
-/** Beside a box whose part the post shows today: unticked, an update takes it off. */
+type PlanSummary = PlanPost["plan"]
+
+/** The "Also show" boxes ticked for what `post` shows; none without one. Only a plain true counts: an older API leaves keys out. */
+const boxesFor = (post: PlanSummary | undefined) => ({
+	notes: post?.has_notes === true,
+	income: post?.has_income === true,
+	purchases: post?.has_purchases === true,
+	resources: post?.has_resources === true,
+})
+
+/** Beside an unticked box whose part the post shows today: this update takes it off. */
 function OnPostNow() {
 	return <span className="ml-2 inline-block whitespace-nowrap rounded-full border border-gray-600 px-2 py-0.5 text-xs text-gray-300">On your post now</span>
 }
 
-function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, initial, editing, onClose }: {
+function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, initial, onPost, editing, onClose }: {
 	/** Null only when editing a post no plan can update. */
 	plan: Plan | null
 	displayName: string
 	choices: PlanFilterChoices
 	purchasesKnown: boolean
 	resourcesKnown: boolean
-	/** The post being updated: its words and picks fill the form. Never its ticks. */
+	/** The post being updated: its words and picks fill the form. */
 	initial: PlanPost | undefined
+	/** What that post shows, as read for this opening: the boxes an update starts with. */
+	onPost: PlanSummary | undefined
 	/** Editing `initial` itself, from the Library. */
 	editing: boolean
 	onClose: () => void
@@ -228,11 +248,13 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 	const [sweat, setSweat] = useState<PlanSweat | "">(initial?.sweat ?? "")
 	const [sticker, setSticker] = useState<PlanSticker | "">(initial?.sticker ?? "")
 	const [strategies, setStrategies] = useState<PlanStrategy[]>(initial?.strategies ?? [])
-	// Unticked on every open: see the header.
-	const [includeNotes, setIncludeNotes] = useState(false)
-	const [includeIncome, setIncludeIncome] = useState(false)
-	const [includePurchases, setIncludePurchases] = useState(false)
-	const [includeResources, setIncludeResources] = useState(false)
+	// Every opening on a post is an update of it, until "Post it as a new plan": see the header.
+	const [include, setInclude] = useState(() => boxesFor(onPost))
+	const box = (part: keyof typeof include) => ({
+		type: "checkbox",
+		checked: include[part],
+		onChange: (change: ChangeEvent<HTMLInputElement>) => setInclude({ ...include, [part]: change.target.checked }),
+	})
 	const [agreed, setAgreed] = useState(false)
 	const [sending, setSending] = useState(false)
 	const [confirmTakeDown, setConfirmTakeDown] = useState(false)
@@ -260,7 +282,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 	// The API's rule again (plan_gallery.posted_balances): something above zero.
 	// The numbers on screen are the open plan's.
 	const hasResources = resourcesKnown && ((planOpen && heldItems(userStatsData).length > 0) || closedPlan)
-	const notesCoverCampaigns = includePurchases && (closedPlan || campaigns.some(({ note }) => note !== ""))
+	const notesCoverCampaigns = include.purchases && (closedPlan || campaigns.some(({ note }) => note !== ""))
 	const posted = !editing && plan?.post_public_id != null
 	// A posted plan may be posted again as a new post (header); until the
 	// person picks that, the dialog updates the plan's newest post.
@@ -314,10 +336,10 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 			posting && plan
 				? await postPlan(plan.id, {
 						...words,
-						include_notes: includeNotes,
-						include_income: includeIncome,
-						include_purchases: hasPurchases && includePurchases,
-						include_resources: hasResources && includeResources,
+						include_notes: include.notes,
+						include_income: include.income,
+						include_purchases: hasPurchases && include.purchases,
+						include_resources: hasResources && include.resources,
 						as_new: posted && asNew,
 					})
 				: await editPlanPost(initial?.public_id ?? "", words)
@@ -402,7 +424,10 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 							type="radio"
 							name="post-mode"
 							checked={!asNew}
-							onChange={() => setAsNew(false)}
+							onChange={() => {
+								setAsNew(false)
+								setInclude(boxesFor(onPost))
+							}}
 							className="mt-0.5 accent-brand"
 						/>
 						<span>
@@ -419,6 +444,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 							checked={asNew}
 							onChange={() => {
 								setAsNew(true)
+								setInclude(boxesFor(undefined))
 								setConfirmTakeDown(false)
 							}}
 							className="mt-0.5 accent-brand"
@@ -537,36 +563,25 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 				<p className={HEADING}>Also show</p>
 				{hasPurchases && (
 					<label className="flex cursor-pointer items-start gap-2 text-gray-100">
-						<input
-							type="checkbox"
-							checked={includePurchases}
-							onChange={(change) => setIncludePurchases(change.target.checked)}
-							className="mt-0.5 accent-brand"
-						/>
+						<input {...box("purchases")} className="mt-0.5 accent-brand" />
 						<span>
 							Include my selectors and packs
-							{shown?.has_purchases && <OnPostNow />}
+							{shown?.has_purchases && !include.purchases && <OnPostNow />}
 						</span>
 					</label>
 				)}
 				<label className="flex cursor-pointer items-start gap-2 text-gray-100">
-					<input
-						type="checkbox"
-						checked={includeNotes}
-						onChange={(change) => setIncludeNotes(change.target.checked)}
-						className="mt-0.5 accent-brand"
-						{...faultProps("notes")}
-					/>
+					<input {...box("notes")} className="mt-0.5 accent-brand" {...faultProps("notes")} />
 					<span>
 						{notesCoverCampaigns ? (
 							<>
 								Include my notes on banners and campaigns
-								{shown?.has_notes && <OnPostNow />}
+								{shown?.has_notes && !include.notes && <OnPostNow />}
 							</>
 						) : (
 							<>
 								Include my notes
-								{shown?.has_notes && <OnPostNow />}
+								{shown?.has_notes && !include.notes && <OnPostNow />}
 								<span className="block text-xs text-gray-400">The note shows on each banner.</span>
 							</>
 						)}
@@ -574,15 +589,10 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 				</label>
 				{errorAt("notes")}
 				<label className="flex cursor-pointer items-start gap-2 text-gray-100">
-					<input
-						type="checkbox"
-						checked={includeIncome}
-						onChange={(change) => setIncludeIncome(change.target.checked)}
-						className="mt-0.5 accent-brand"
-					/>
+					<input {...box("income")} className="mt-0.5 accent-brand" />
 					<span>
 						Include my income
-						{shown?.has_income && <OnPostNow />}
+						{shown?.has_income && !include.income && <OnPostNow />}
 						<span className="block text-xs text-gray-400">
 							Your ranks, your income settings and what they earn a month.
 						</span>
@@ -590,15 +600,10 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 				</label>
 				{hasResources && (
 					<label className="flex cursor-pointer items-start gap-2 text-gray-100">
-						<input
-							type="checkbox"
-							checked={includeResources}
-							onChange={(change) => setIncludeResources(change.target.checked)}
-							className="mt-0.5 accent-brand"
-						/>
+						<input {...box("resources")} className="mt-0.5 accent-brand" />
 						<span>
 							Include my current resources
-							{shown?.has_resources && <OnPostNow />}
+							{shown?.has_resources && !include.resources && <OnPostNow />}
 							<span className="block text-xs text-gray-400">Your carats, tickets, shards and crystals.</span>
 						</span>
 					</label>
