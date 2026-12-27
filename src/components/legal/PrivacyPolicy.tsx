@@ -549,10 +549,11 @@ export const PrivacyPolicy: React.FC = () => {
 					<h2 className={heading}>Cookies and Local Storage</h2>
 					<p className={paragraph}>
 						The Site&apos;s own code sets <strong>no cookies</strong>. It uses your
-						browser&apos;s local storage for three things: a sign-in token, so you stay
-						signed in, your display preferences, such as the theme you picked, and your
-						plan, PvP teams and Team Trials lineups while you use the Site as a guest. All
-						three are needed to run the Site as you asked for it, and none is sent anywhere
+						browser&apos;s local storage for four things: a sign-in token, so you stay
+						signed in, a one-time code for signing in or connecting an account,
+						your display preferences, such as the theme you picked, and your plan, PvP
+						teams and Team Trials lineups while you use the Site as a guest. All four are
+						needed to run the Site as you asked for it, and none is sent anywhere
 						else. You can remove a guest plan with &quot;Clear plan and start over&quot; in
 						the calculator&apos;s settings, and everything by clearing the Site&apos;s data
 						in your browser.

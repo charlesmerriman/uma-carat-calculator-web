@@ -18,15 +18,20 @@ import { PROVIDERS } from "../../constants/providers"
  * ONE PAGE, TWO FLOWS. Sign-in (socialAuth.ts) and account linking
  * (accountLinking.ts) both register this URL with the providers, so this page
  * has to work out which one it is finishing. It asks the two services, each of
- * which parks its pending state under its OWN sessionStorage key — mirroring
- * the two salts on the server — and a link is only considered while someone is
- * signed in, because a link can only have been started by someone who was.
+ * which parks its pending state under its OWN storage key — mirroring the two
+ * salts on the server — and a link is only considered while someone is signed
+ * in, because a link can only have been started by someone who was.
  *
  *   sign-in  → trade the code for an API token, hand off to /app, or to the
  *              /app page the sign-in started from (where CalculatorProvider
  *              picks up any stashed guest plan either way).
  *   link     → attach the identity to the signed-in account, re-read
  *              /account, hand off to /account.
+ *
+ * A FAILED SIGN-IN IS ONLY SHOWN TO SOMEONE WHO IS SIGNED OUT. A tab left on
+ * this address is reloaded by the browser later (Android Chrome drops background
+ * tabs), and its spent code then fails for a person who has been signed in all
+ * along. They go to /app; the error would tell them to sign in again.
  */
 
 type Flow = "login" | "link"
@@ -36,8 +41,13 @@ export const OAuthCallback: React.FC = () => {
 
 	const [searchParams] = useSearchParams()
 	const navigate = useNavigate()
-	const { isLoggedIn, refresh } = useAccount()
+	const { isLoggedIn, status, refresh } = useAccount()
 	const [exchangeError, setExchangeError] = useState<string | null>(null)
+
+	const code = searchParams.get("code")
+	const state = searchParams.get("state")
+	const providerError = searchParams.get("error")
+
 	// Which flow this page is finishing, LATCHED at mount. It has to be read
 	// before completeAccountLink consumes the parked entry, and it must not
 	// change afterwards or the error screen would switch to the sign-in copy.
@@ -50,12 +60,8 @@ export const OAuthCallback: React.FC = () => {
 	// allowed because this route is never prerendered or hydrated (see
 	// prerenderRoutes.ts): the browser renders it from the empty shell, so
 	// there is no server snapshot to disagree with.
-	const [linkProvider] = useState(() => (isLoggedIn ? peekPendingLinkProvider() : null))
+	const [linkProvider] = useState(() => (isLoggedIn ? peekPendingLinkProvider(state) : null))
 	const flow: Flow = linkProvider ? "link" : "login"
-
-	const code = searchParams.get("code")
-	const state = searchParams.get("state")
-	const providerError = searchParams.get("error")
 
 	/**
 	 * The authorization code is SINGLE-USE. React StrictMode mounts every
@@ -84,6 +90,19 @@ export const OAuthCallback: React.FC = () => {
 	}
 
 	const error = paramError ?? exchangeError
+
+	// Signed in on ARRIVAL, for the reason Login gives: a failed tab must not
+	// follow another tab's sign-in to /app. Then `status` decides, since a token
+	// the server has stopped accepting is not signed in and that person does need
+	// the error; "loading" keeps the spinner up until /account has answered.
+	const [arrivedSignedIn] = useState(isLoggedIn)
+	const maySkipError = arrivedSignedIn && !isLinking
+	const alreadySignedIn = maySkipError && error !== null && status === "ready"
+	const showError = error !== null && !(maySkipError && (status === "ready" || status === "loading"))
+
+	useEffect(() => {
+		if (alreadySignedIn) navigate("/app", { replace: true })
+	}, [alreadySignedIn, navigate])
 
 	useEffect(() => {
 		if (paramError || !code || !state) return
@@ -131,7 +150,7 @@ export const OAuthCallback: React.FC = () => {
 				</div>
 
 				<div className="px-8 py-7">
-					{error ? (
+					{showError ? (
 						<>
 							<h2 className="mb-3 text-xl font-semibold text-gray-100">
 								{isLinking ? "Couldn't connect" : "Sign in failed"}

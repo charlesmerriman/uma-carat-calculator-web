@@ -26,7 +26,6 @@ function jsonResponse(data: unknown, ok = true, status = 200): Response {
 let assignMock: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
-	sessionStorage.clear()
 	localStorage.clear()
 	setAuthToken('T0K3N')
 	assignMock = vi.fn()
@@ -42,7 +41,7 @@ afterEach(() => {
 })
 
 function pendingLink(overrides: Record<string, unknown> = {}): void {
-	sessionStorage.setItem(
+	localStorage.setItem(
 		LINK_KEY,
 		JSON.stringify({ provider: 'patreon', state: 'LINK-ST8', createdAt: Date.now(), ...overrides }),
 	)
@@ -61,12 +60,12 @@ describe('startAccountLink', () => {
 
 		await startAccountLink('patreon')
 
-		expect(JSON.parse(sessionStorage.getItem(LINK_KEY) ?? '{}')).toMatchObject({
+		expect(JSON.parse(localStorage.getItem(LINK_KEY) ?? '{}')).toMatchObject({
 			provider: 'patreon',
 			state: 'LINK-ST8',
 		})
 		// The separation that mirrors the server's two salts.
-		expect(sessionStorage.getItem(LOGIN_KEY)).toBeNull()
+		expect(localStorage.getItem(LOGIN_KEY)).toBeNull()
 		expect(assignMock).toHaveBeenCalledWith('https://www.patreon.com/oauth2/authorize?x=1')
 	})
 
@@ -91,7 +90,7 @@ describe('startAccountLink', () => {
 
 		await expect(startAccountLink('patreon')).rejects.toThrow(message)
 		expect(assignMock).not.toHaveBeenCalled()
-		expect(sessionStorage.getItem(LINK_KEY)).toBeNull()
+		expect(localStorage.getItem(LINK_KEY)).toBeNull()
 	})
 })
 
@@ -99,34 +98,44 @@ describe('peekPendingLinkProvider', () => {
 	it('reports the pending provider without consuming it', () => {
 		pendingLink()
 
-		expect(peekPendingLinkProvider()).toBe('patreon')
-		expect(peekPendingLinkProvider()).toBe('patreon')
-		expect(sessionStorage.getItem(LINK_KEY)).not.toBeNull()
+		expect(peekPendingLinkProvider('LINK-ST8')).toBe('patreon')
+		expect(peekPendingLinkProvider('LINK-ST8')).toBe('patreon')
+		expect(localStorage.getItem(LINK_KEY)).not.toBeNull()
 	})
 
 	it('does not see a pending SIGN-IN, and sign-in does not see a pending link', () => {
-		sessionStorage.setItem(
+		localStorage.setItem(
 			LOGIN_KEY,
 			JSON.stringify({ provider: 'google', state: 'S', createdAt: Date.now() }),
 		)
 		pendingLink()
 
-		expect(peekPendingLinkProvider()).toBe('patreon')
+		expect(peekPendingLinkProvider('LINK-ST8')).toBe('patreon')
 		expect(peekPendingLoginProvider()).toBe('google')
-		sessionStorage.removeItem(LINK_KEY)
-		expect(peekPendingLinkProvider()).toBeNull()
+		localStorage.removeItem(LINK_KEY)
+		expect(peekPendingLinkProvider('LINK-ST8')).toBeNull()
 		expect(peekPendingLoginProvider()).toBe('google')
 	})
 
-	it('treats a stale or malformed entry as nothing pending', () => {
-		pendingLink({ createdAt: Date.now() - 11 * 60 * 1000 })
-		expect(peekPendingLinkProvider()).toBeNull()
+	it('answers only for the state the link was started with', () => {
+		pendingLink()
 
-		sessionStorage.setItem(LINK_KEY, '{not json')
-		expect(peekPendingLinkProvider()).toBeNull()
+		expect(peekPendingLinkProvider('SIGN-IN-ST8')).toBeNull()
+		expect(peekPendingLinkProvider(null)).toBeNull()
+	})
+
+	// So the page says the CONNECTION took too long, and offers the account page.
+	it('still knows a link that took too long is a link', () => {
+		pendingLink({ createdAt: Date.now() - 11 * 60 * 1000 })
+		expect(peekPendingLinkProvider('LINK-ST8')).toBe('patreon')
+	})
+
+	it('treats a malformed entry as nothing pending', () => {
+		localStorage.setItem(LINK_KEY, '{not json')
+		expect(peekPendingLinkProvider('LINK-ST8')).toBeNull()
 
 		pendingLink({ provider: 'myspace' })
-		expect(peekPendingLinkProvider()).toBeNull()
+		expect(peekPendingLinkProvider('LINK-ST8')).toBeNull()
 	})
 })
 
@@ -153,7 +162,7 @@ describe('completeAccountLink', () => {
 
 		await completeAccountLink('patreon', 'CODE', 'LINK-ST8')
 
-		expect(sessionStorage.getItem(LINK_KEY)).toBeNull()
+		expect(localStorage.getItem(LINK_KEY)).toBeNull()
 		await expect(completeAccountLink('patreon', 'CODE', 'LINK-ST8')).rejects.toThrow(/no longer valid/i)
 	})
 

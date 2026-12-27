@@ -7,7 +7,7 @@ import { completeAccountLink } from '../services/accountLinking'
 import { ApiError } from '../services/userServices'
 
 // Only the consuming calls are stubbed; the peek helpers run for real against
-// sessionStorage, because which flow the page picks IS what is under test.
+// localStorage, because which flow the page picks IS what is under test.
 vi.mock('../services/socialAuth', async () => {
   const actual = await vi.importActual<typeof import('../services/socialAuth')>('../services/socialAuth')
   return { ...actual, completeSocialLogin: vi.fn() }
@@ -29,7 +29,7 @@ vi.mock('react-router-dom', async () => {
 
 // Stands in for AuthProvider: who is signed in decides whether a parked link
 // is honoured at all.
-const auth = vi.hoisted(() => ({ isLoggedIn: false, refresh: vi.fn() }))
+const auth = vi.hoisted(() => ({ isLoggedIn: false, status: 'anonymous', refresh: vi.fn() }))
 vi.mock('../services/AuthContext', () => ({ useAccount: () => auth }))
 
 const mockedComplete = vi.mocked(completeSocialLogin)
@@ -44,7 +44,7 @@ function renderAt(query: string) {
 }
 
 function parkLink() {
-  sessionStorage.setItem(
+  localStorage.setItem(
     'accountLinkState.v1',
     JSON.stringify({ provider: 'patreon', state: 'LINK-ST8', createdAt: Date.now() }),
   )
@@ -56,8 +56,9 @@ beforeEach(() => {
   mockNavigate.mockReset()
   auth.refresh.mockReset()
   auth.isLoggedIn = false
-  sessionStorage.clear()
-  sessionStorage.setItem(
+  auth.status = 'anonymous'
+  localStorage.clear()
+  localStorage.setItem(
     'oauthState.v1',
     JSON.stringify({ provider: 'google', state: 'ST8', createdAt: Date.now() }),
   )
@@ -154,6 +155,63 @@ describe('OAuthCallback', () => {
   })
 })
 
+/**
+ * A tab left on /auth/callback gets reloaded by the browser, and its code was
+ * spent long ago. The person may have been signed in the whole time.
+ */
+describe('OAuthCallback reloaded with a spent code', () => {
+  const spent = new ApiError('This sign-in link is no longer valid. Please try again.')
+
+  it('goes to the app when they are already signed in', async () => {
+    auth.isLoggedIn = true
+    auth.status = 'ready'
+    mockedComplete.mockRejectedValue(spent)
+
+    renderAt('?code=CODE&state=OLD')
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/app', { replace: true }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  // Two tabs reaching /app together would each import the device's guest plan.
+  it('keeps the error when another tab signs in afterwards', async () => {
+    const at = () => (
+      <MemoryRouter initialEntries={['/auth/callback?error=access_denied']}>
+        <OAuthCallback />
+      </MemoryRouter>
+    )
+    const { rerender } = render(at())
+    auth.isLoggedIn = true
+    auth.status = 'ready'
+    rerender(at())
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('waits for the account check, then shows the error if the token is dead', async () => {
+    auth.isLoggedIn = true
+    auth.status = 'loading'
+
+    const page = (
+      <MemoryRouter initialEntries={['/auth/callback?error=access_denied']}>
+        <OAuthCallback />
+      </MemoryRouter>
+    )
+    const { rerender } = render(page)
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    auth.isLoggedIn = false
+    auth.status = 'anonymous'
+    rerender(
+      <MemoryRouter initialEntries={['/auth/callback?error=access_denied']}>
+        <OAuthCallback />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+})
+
 describe('OAuthCallback finishing an account link', () => {
   it('completes the LINK, re-reads the account and lands on /account', async () => {
     auth.isLoggedIn = true
@@ -200,6 +258,7 @@ describe('OAuthCallback finishing an account link', () => {
 
   it('surfaces the server conflict message and offers a way back to the account', async () => {
     auth.isLoggedIn = true
+    auth.status = 'ready'
     parkLink()
     mockedLink.mockRejectedValue(
       new ApiError('That patreon account is already linked to a different account.'),

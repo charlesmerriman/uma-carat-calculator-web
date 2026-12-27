@@ -1,12 +1,13 @@
 import { useState } from "react"
 import type React from "react"
-import { Link, useLocation } from "react-router-dom"
+import { Link, Navigate, useLocation } from "react-router-dom"
 import { Footer } from "../footer/Footer"
 import { Wordmark } from "../Wordmark"
 import { readGuestPlan } from "../../services/guestPlanStore"
 import { SOCIAL_PROVIDERS, safeReturnPath, startSocialLogin, type SocialProvider } from "../../services/socialAuth"
 import { PROVIDERS } from "../../constants/providers"
 import { ApiError } from "../../services/userServices"
+import { useAccount } from "../../services/AuthContext"
 import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 
 export const Login: React.FC = () => {
@@ -17,6 +18,11 @@ export const Login: React.FC = () => {
 	// from outside cannot set it; checked again before it is stored.
 	const location = useLocation()
 	const returnTo = safeReturnPath((location.state as { returnTo?: unknown } | null)?.returnTo)
+	const { isLoggedIn, status } = useAccount()
+	// Read once, on arrival. A tab waiting here while ANOTHER one signs in must
+	// not follow it to /app: both would load at once with this device's guest
+	// plan still unclaimed, and each would import it (guestPlanImport.ts).
+	const [arrivedSignedIn] = useState(isLoggedIn)
 
 	// Which provider is mid-redirect, so only that button shows a pending state.
 	const [pendingProvider, setPendingProvider] = useState<SocialProvider | null>(null)
@@ -41,6 +47,10 @@ export const Login: React.FC = () => {
 			setPendingProvider(null)
 		}
 	}
+
+	// Nothing to do here for someone already signed in. Waits for the server's
+	// answer ("ready"), because a dead token still needs this form.
+	if (arrivedSignedIn && status === "ready") return <Navigate to={returnTo ?? "/app"} replace />
 
 	const buttonBase =
 		"flex w-full items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-semibold " +
