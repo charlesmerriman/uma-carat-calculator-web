@@ -17,6 +17,7 @@ import { clearAuthToken, setAuthToken } from '../services/authToken'
 import { useCalculatorData } from '../services/CalculatorContext'
 import { initialCalculatorDataFetch, userCalculatorDataPatch } from '../services/calculatorFetchCalls'
 import { CalculatorProvider } from '../services/CalculatorProvider'
+import { TestQueryProvider } from '../test/TestQueryProvider'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { writeGuestPlan } from '../services/guestPlanStore'
 import type { BannerUma, CalculatorContextType, CalculatorData } from '../types'
@@ -69,7 +70,7 @@ const ctx = () => latest.current!
 
 const tree = (auth: Auth) => (
 	<AuthContext.Provider value={auth as AuthContextType}>
-		<CalculatorProvider><Probe /></CalculatorProvider>
+		<TestQueryProvider><CalculatorProvider><Probe /></CalculatorProvider></TestQueryProvider>
 	</AuthContext.Provider>
 )
 const load = async (auth: Auth) => {

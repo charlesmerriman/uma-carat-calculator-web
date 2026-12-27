@@ -83,9 +83,10 @@ export function usePvpRuns(ref: PvpEventRef, enabled: boolean) {
 
 /**
  * Every run the player logged, in every event, for the Collection's CM
- * history and the Timeline's "Your rewards" panels (one request, however many
- * cards ask: hooks/useRaceRewards). A save in CM Runs marks it stale (useSaveRun), so the tab reads
- * fresh numbers the next time it opens.
+ * history, the projection (hooks/useProjectionLedger) and the Timeline's "Your
+ * rewards" panels (one request, however many ask). A save in CM Runs is written
+ * in and marks it stale (updateHistory), so the tab reads fresh numbers the next
+ * time it opens.
  */
 export function usePvpRunHistory(enabled: boolean) {
 	return useQuery({
@@ -126,6 +127,31 @@ function withRun(runs: PvpRun[], ref: PvpEventRef, write: RunWrite, previous: Pv
 }
 
 /**
+ * Bring the history (every event's runs at once) up to a save the server took.
+ * The planner reads it on every /app page, CM Runs included
+ * (hooks/useProjectionLedger), so a save has to reach it without a request of
+ * its own: the saved slots are written in, and it stays marked stale for the
+ * Collection to read again. Only a read already on its way, which may be from
+ * before the save, is asked again.
+ */
+function updateHistory(client: QueryClient, ref: PvpEventRef, writes: RunWrite[]): void {
+	const queryKey = pvpRunKeys.history
+	if (client.isFetching({ queryKey, exact: true }) > 0) {
+		// Cancelled first: a first load isn't restarted by asking again.
+		void client.cancelQueries({ queryKey, exact: true }).then(() => client.invalidateQueries({ queryKey, exact: true, refetchType: "all" }))
+		return
+	}
+	client.setQueryData<PvpRun[]>(queryKey, (history) => {
+		if (!history) return undefined
+		const ofEvent = (run: PvpRun) => run.kind === ref.kind && run.event === ref.id
+		let runs = history.filter(ofEvent)
+		for (const write of writes) runs = withRun(runs, ref, write, runs.find((run) => sameSlot(slotOf(run), write.slot)))
+		return [...history.filter((run) => !ofEvent(run)), ...runs]
+	})
+	void client.invalidateQueries({ queryKey, exact: true, refetchType: "none" })
+}
+
+/**
  * A change to one slot: the ticket as it should be, given the ticket as it is
  * (an empty one when nothing is logged there), or `null` to clear it. A cleared
  * final keeps the player's answers (pvpRuns.clearedContent).
@@ -155,9 +181,8 @@ function saveMutation(client: QueryClient, ref: PvpEventRef) {
 			const response = await sendWrites(ref, writes)
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "That run wasn't saved."))
 		},
-		onSuccess: () => {
-			// Stale, not refetched: the history isn't on screen while CM Runs is.
-			void client.invalidateQueries({ queryKey: pvpRunKeys.history, refetchType: "none" })
+		onSuccess: (_answer: void, writes: RunWrite[]) => {
+			updateHistory(client, ref, writes)
 			const keys: QueryKey[] = [[...key], [...pvpRunKeys.history]]
 			// Any save or clear of a CM run counts the win rates on the player's
 			// gallery post again, and one of the Finals can move or clear its win
