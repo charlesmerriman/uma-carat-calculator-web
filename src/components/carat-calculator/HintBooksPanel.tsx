@@ -9,7 +9,8 @@
  * Shares its place with Uncap Crystals, behind the switch in EstimatePanel,
  * which also owns the `estimate` container these classes measure: with room, the
  * picker and the settings stand left of the table, so it is no taller than the
- * income tiles beside it.
+ * income tiles beside it. There each one is level with a book: the picker with
+ * the first, Umas with the second, the shop switch with the third.
  */
 
 import { useMemo } from "react"
@@ -27,7 +28,10 @@ import { CountStepper } from "./CountStepper"
 import { EstimateBannerSelect } from "./EstimateBannerSelect"
 
 const FIELD =
-	"rounded-md border border-gray-600 bg-gray-700 px-1 py-1 text-center text-xs text-gray-100 outline-none focus:border-gray-500 @min-[42rem]/estimate:text-sm"
+	"rounded-md border border-gray-600 bg-gray-700 px-1 py-1 text-center text-xs text-gray-100 outline-none focus:border-gray-500"
+
+/** One book's row, and the height of whatever stands level with it. */
+const BESIDE_ROW = "@min-[28rem]/estimate:h-[2.1875rem]"
 
 /** Past any real plan, and few enough digits for the box. */
 const MAX_UMAS = 99
@@ -63,14 +67,15 @@ export const HintBooksPanel = () => {
 	}
 
 	return (
-		<div className="grid flex-1 content-start gap-3 @min-[36rem]/estimate:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] @min-[36rem]/estimate:grid-rows-[auto_1fr] @min-[36rem]/estimate:gap-x-6">
-			<div className="grid min-w-0 grid-cols-1 content-start gap-3">
-				<div className="flex items-center gap-3 @min-[36rem]/estimate:flex-col @min-[36rem]/estimate:items-stretch">
-					<div className="min-w-0 flex-1">
+		<div className="grid flex-1 content-start gap-3 @min-[28rem]/estimate:grid-cols-[minmax(0,1fr)_19.5rem] @min-[28rem]/estimate:grid-rows-[auto_1fr] @min-[32rem]/estimate:grid-cols-[minmax(0,1fr)_21rem] @min-[28rem]/estimate:gap-x-4 @min-[28rem]/estimate:gap-y-0">
+			{/* The top padding is the table's heading row, so the picker starts at the first book. */}
+			<div className="grid min-w-0 grid-cols-1 content-start gap-3 @min-[28rem]/estimate:gap-0 @min-[28rem]/estimate:pt-[1.375rem]">
+				<div className="flex items-center gap-3 @min-[28rem]/estimate:flex-col @min-[28rem]/estimate:items-stretch @min-[28rem]/estimate:gap-0">
+					<div className={`min-w-0 flex-1 @min-[28rem]/estimate:flex @min-[28rem]/estimate:flex-none @min-[28rem]/estimate:items-center @min-[28rem]/estimate:*:w-full ${BESIDE_ROW}`}>
 						<EstimateBannerSelect type="Uma" options={options} selected={selected} onSelect={select} />
 					</div>
-					<div className="flex shrink-0 items-center gap-1.5 @min-[36rem]/estimate:justify-between">
-						<span className="text-xs text-gray-300 @min-[36rem]/estimate:text-sm" title="How many umas to save for">Umas</span>
+					<div className={`flex shrink-0 items-center gap-1.5 @min-[28rem]/estimate:justify-between ${BESIDE_ROW}`}>
+						<span className="text-xs text-gray-300" title="How many umas to save for">Umas</span>
 						<CountStepper value={umas} onChange={setUmas} chips={ITEM_CHIPS} label="Umas">
 							<NumberField value={umas} onChange={setUmas} mediumStep={1} ariaLabel="Umas to save for" className={`${FIELD} w-10`} />
 						</CountStepper>
@@ -82,7 +87,7 @@ export const HintBooksPanel = () => {
 				)}
 			</div>
 
-			<table className="w-full text-xs tabular-nums @min-[36rem]/estimate:col-start-2 @min-[36rem]/estimate:row-span-2 @min-[36rem]/estimate:row-start-1 @min-[42rem]/estimate:text-sm">
+			<table className="w-full self-start text-xs tabular-nums @min-[28rem]/estimate:col-start-2 @min-[28rem]/estimate:row-span-2 @min-[28rem]/estimate:row-start-1">
 				<thead>
 					<tr className="text-right text-gray-400 [&>th]:pb-1.5 [&>th]:pl-2 [&>th]:text-xs [&>th]:font-semibold">
 						<td />
@@ -120,14 +125,14 @@ export const HintBooksPanel = () => {
 				</tbody>
 			</table>
 
-			<label className="flex items-center gap-3 self-start border-t border-gray-700 pt-3">
+			<label className={`flex items-center gap-3 self-start border-t border-gray-700 pt-3 @min-[28rem]/estimate:justify-between @min-[28rem]/estimate:gap-2 @min-[28rem]/estimate:border-t-0 @min-[28rem]/estimate:pt-0 ${BESIDE_ROW}`}>
 				<ToggleSwitch
 					ariaLabel="Monthly shop books"
 					// ON by default, so a field the API didn't send reads as on.
 					checked={userStatsData.monthly_shop_books !== false}
 					onChange={(checked) => setStats({ monthly_shop_books: checked })}
 				/>
-				<span className="text-sm text-gray-300">Monthly shop books</span>
+				<span className="text-sm text-gray-300 @min-[28rem]/estimate:-order-1 @min-[28rem]/estimate:text-xs">Monthly shop books</span>
 			</label>
 		</div>
 	)

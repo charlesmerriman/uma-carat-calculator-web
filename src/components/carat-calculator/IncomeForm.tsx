@@ -894,11 +894,11 @@ export const IncomeForm = () => {
 					</div>
 
 					{/* ── Bottom row: Average Monthly Income + Uncap Crystals or Hint Books ──
-					    Two EVEN halves on a desktop, not the 2fr/1fr of the row above:
-					    Hint Books' table needs the width to stand beside its picker, and
-					    in a third of the panel it stood under it and left the income
-					    side empty (owner, 2026-12-27). */}
-					<div className="grid grid-cols-1 border-t border-gray-700 @3xl:grid-cols-2">
+					    Three fifths and two on a desktop, near the 2fr/1fr of the row
+					    above (owner, 2026-12-27: half was far too much). Two fifths is
+					    the least that lets Hint Books' table stand beside its picker;
+					    in a third it stood under it and left the income side empty. */}
+					<div className="grid grid-cols-1 border-t border-gray-700 @3xl:grid-cols-2 @income-wide:grid-cols-[3fr_2fr]">
 						<div className="p-3 @income-wide:p-5 flex flex-col">
 							<h3 className="planner-section-title font-display font-semibold text-sm text-gray-200 mb-2 flex items-center justify-center gap-1.5 @income-wide:mb-3">
 								<TrendingUp className={iconCls} />

@@ -30,7 +30,7 @@ export const EstimatePanel = () => {
 	return (
 		<div className="@container/estimate mx-auto flex h-full w-full max-w-[34rem] flex-col p-3 @3xl:max-w-none @income-wide:p-5">
 			{/* On a phone the longer name gets the wider half, or it touches the end of its bar. */}
-			<div role="group" aria-label="Look up" className="mb-2 grid grid-cols-[5fr_4fr] gap-2 @min-[36rem]/estimate:grid-cols-2 @min-[36rem]/estimate:mb-3">
+			<div role="group" aria-label="Look up" className="mb-2 grid grid-cols-[5fr_4fr] gap-2 @min-[28rem]/estimate:grid-cols-2 @min-[28rem]/estimate:mb-3">
 				{VIEWS.map(({ value, label, Icon }) => (
 					// The button is taller than the bar it draws, so a finger has
 					// more than 26px to hit. The negative margin gives the height back.
@@ -54,7 +54,7 @@ export const EstimatePanel = () => {
 			</div>
 			{/* One height for both on a desktop, Hint Books' own, so the banners
 			    below never move when the switch is pressed. */}
-			<div className="flex flex-1 flex-col @min-[36rem]/estimate:min-h-[10.125rem]">
+			<div className="flex flex-1 flex-col @min-[28rem]/estimate:min-h-[10.125rem]">
 				{view === "books" ? <HintBooksPanel /> : <UncapCrystalsPanel />}
 			</div>
 		</div>
