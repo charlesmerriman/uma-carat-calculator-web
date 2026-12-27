@@ -108,6 +108,16 @@ const STUCK_TRACK_ALONE_PX = { width: 900, height: 360 }
 // The stuck strip's race width beside that track (a 1440 screen leaves it
 // about 780), what its words and metres are spaced for.
 const STUCK_BOTH_STRIP_PX = 720
+// A bar narrower than this (a tablet) has no room for a strip beside the track:
+// at 768 it was 213px of cut-off words, at 640 half that, with a mark's words
+// past the bar's end. There Both puts the strip under the track, the bar's full
+// width, and the track is capped so the bar is about as tall as Track's.
+const STUCK_BESIDE_MIN_PX = 960
+const STUCK_STACKED_TRACK_PX = { width: STUCK_TRACK_PX.width, height: 160 }
+// The bar's own padding and edges, and the strip's label column: what its race
+// loses of the bar's width.
+const STUCK_BAR_SIDES_PX = 34
+const STRIP_LABEL_PX = 60
 // A phone's stuck bar: the small bare track alone (owner, 2026-12-07, for
 // Henry's "mobile view does not get pin option"). The height is the cap: a
 // phone already pins its places row, the View tabs and the style tabs, about
@@ -600,9 +610,10 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const stuckTrackWaiting = real.isPending
 	// Alone, never wider than the bar inside its padding: on a small tablet the
 	// track ran past both ends of it, a slope's chip cut in half.
+	const stuckStacked = stuck !== null && stuckView === "both" && stuck.width < STUCK_BESIDE_MIN_PX
 	const stuckTrackPx = stuckView === "track"
-		? { ...STUCK_TRACK_ALONE_PX, width: Math.min(STUCK_TRACK_ALONE_PX.width, (stuck?.width ?? Infinity) - 34) }
-		: STUCK_TRACK_PX
+		? { ...STUCK_TRACK_ALONE_PX, width: Math.min(STUCK_TRACK_ALONE_PX.width, (stuck?.width ?? Infinity) - STUCK_BAR_SIDES_PX) }
+		: stuckStacked ? STUCK_STACKED_TRACK_PX : STUCK_TRACK_PX
 	const stuckBar = stuck && createPortal(
 		<div
 			ref={stuckBarRef}
@@ -660,7 +671,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			    verdict card: a hovered chip already carries the verdict in its own
 			    popup, so the card beside the track repeated it (owner, 2026-11-25).
 			    Strip: the strip. Track: the track, centred. Both: the track, then
-			    the strip in the room beside it. A phone: its small bare track,
+			    the strip in the room beside it, or under it on a tablet. A phone: its small bare track,
 			    centred, the spinner holding its place while the shape is out, or
 			    the slim strip at the in-place phone strip's width, scrolled
 			    sideways (overscroll-x-contain: a swipe at its end never turns into
@@ -703,7 +714,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					)}
 				</div>
 			) : (
-			<div className={`flex items-start gap-4 ${stuckView === "track" ? "justify-center" : ""}`}>
+			<div className={stuckStacked ? "flex flex-col items-center gap-2" : `flex items-start gap-4 ${stuckView === "track" ? "justify-center" : ""}`}>
 				{stuckView !== "strip" && (
 					<div className="shrink-0">
 						{stuckTrackWaiting ? (
@@ -734,8 +745,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				)}
 				{stuckView === "both" && (
 					// Spaced for the narrower room beside the track, so a part's metres
-					// show only where they fit (at the default 1,000 they ran into its words).
-					<CourseStrip course={course} orientation="horizontal" slim widthPx={STUCK_BOTH_STRIP_PX} overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} cursor={stuckCursor} className="min-w-0 flex-1" />
+					// show only where they fit (at the default 1,000 they ran into its
+					// words); under the track, for the bar's own width.
+					<CourseStrip course={course} orientation="horizontal" slim widthPx={stuckStacked ? stuck.width - STUCK_BAR_SIDES_PX - STRIP_LABEL_PX : STUCK_BOTH_STRIP_PX} overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} cursor={stuckCursor} className={stuckStacked ? "w-full" : "min-w-0 flex-1"} />
 				)}
 				{stuckView === "strip" && (
 					<CourseStrip course={course} orientation="horizontal" slim overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} cursor={stuckCursor} className="min-w-0 flex-1" />
