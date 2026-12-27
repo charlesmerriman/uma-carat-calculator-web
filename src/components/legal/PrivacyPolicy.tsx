@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 26, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 27, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -183,6 +183,16 @@ export const PrivacyPolicy: React.FC = () => {
 						race, place, score and running style, the skills she carried and which of them
 						fired. We keep your newest 1,000 matches and delete older ones. Your
 						opponents&apos; teams never leave your device.
+					</p>
+					<p className={paragraph}>
+						If you keep your pull history in your Collection, we store how many pulls you made
+						on each banner and how you paid for them (full price, daily, free or with tickets),
+						the ★3 umas and SSR support cards you got, the ★2 umas and SR cards from guaranteed
+						tickets, and what you chose with selector tickets. Signed in, you see your own
+						records on that page. We may also add everyone&apos;s pull history together into
+						totals, such as how many pulls a banner got, with no names in them. You can remove
+						one record or all of them there, or email us for a copy, and your records are
+						deleted with your account.
 					</p>
 					<p className={paragraph}>
 						If you start the umadump watch, the Site keeps reading the folder you picked while
@@ -404,8 +414,8 @@ export const PrivacyPolicy: React.FC = () => {
 						<li>
 							<strong>Aggregate statistics</strong> about how the calculator is used (for
 							example, the share of accounts that enable a given income option, which
-							banners are popular, which umas win most in Champions Meeting, or how often a skill
-							fires in Team Trials). Basis: <strong>legitimate interest</strong>, Article
+							banners are popular, how much is pulled on them, which umas win most in Champions
+							Meeting, or how often a skill fires in Team Trials). Basis: <strong>legitimate interest</strong>, Article
 							6(1)(f), in improving the Site. These figures are totals, averages and typical
 							figures (medians) and never identify anyone. Anyone can see these figures on the Site&apos;s
 							Rankings page, with the full lists for Patreon supporters: totals, averages and medians only, never

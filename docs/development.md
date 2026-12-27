@@ -86,7 +86,7 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/app/pvp` | PvP guides (the site's and players' own), the team planner, CM and LoH Runs, and the gallery |
 | `/app/rankings` | Rankings: pull plans, PvP builds, players and guide picks; everyone sees each list's top, supporters the rest (prerendered) |
 | `/app/<public_id>` | A shared plan's landing page (not prerendered) |
-| `/app/collection` | Your veterans (each one's card: stats, aptitudes, skills, sparks, lineage, deck, career), umas and support cards (account only, `noindex`, not prerendered) |
+| `/app/collection` | Your veterans (each one's card: stats, aptitudes, skills, sparks, lineage, deck, career), umas and support cards, CM history and pull history (account only, `noindex`, not prerendered) |
 | `/app/team-trials` | The Team Trials planner, the PvP place's second page: fifteen runners by race, from your veterans or umas you plan to train, with the Team Rank they add up to (open to everyone and prerendered; a guest's lineup is kept on their device) |
 | `/faq` | Every income source, explained |
 | `/changelog` | Patch notes |

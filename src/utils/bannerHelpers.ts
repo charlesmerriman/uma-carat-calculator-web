@@ -381,7 +381,9 @@ export function bannerSearchTerms(banner: PlannableBanner, type: BannerRowType, 
 }
 
 /**
- * Whether a banner is still selectable — its window has not closed yet.
+ * Whether a banner can be picked: its window had not closed at `now`, which is
+ * when the balances are from (projectionAnchor). With an older date set, a banner
+ * that has ended since is one whose pulls still have to come out of them.
  *
  * All three kinds carry the same `banner_timeline`, so this is one rule rather
  * than one per catalogue.
