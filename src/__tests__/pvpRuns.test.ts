@@ -615,7 +615,7 @@ describe("a Finals win for a gallery post", () => {
 		expect(shownWin({ win: { group: "B" }, team })).toMatchObject({ uma: GOLD, group: "B" })
 		expect(shownWin({ win: null, team })).toBeNull()
 		expect(shownWin({ team: post().team })).toBeNull()
-		expect(teamMemberOf(team[0])).toEqual(post().team[0])
+		expect(teamMemberOf(team[0])).toEqual({ ...post().team[0], parents: [] })
 		expect(teamMemberOf(team[0])).not.toHaveProperty("won")
 	})
 

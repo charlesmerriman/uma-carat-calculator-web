@@ -33,10 +33,10 @@ import {
 import { pvpRunPut, pvpRunsFetch } from "../services/pvpRunFetchCalls"
 import { useSaveRun } from "../services/pvpRunQueries"
 import { resetRankingsPinForTests } from "../services/rankingsPinStore"
-import { withinRelease } from "../utils/pvpTeams"
+import { hasParents, withinRelease } from "../utils/pvpTeams"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { RaceEvent } from "../types"
-import { NO_GALLERY_FILTERS, type GalleryComment, type GalleryFeed, type GalleryFilters, type GalleryPost, type GalleryRow } from "../types/gallery"
+import { NO_GALLERY_FILTERS, type GalleryComment, type GalleryFeed, type GalleryFilters, type GalleryPost, type GalleryRow, type GalleryTeamMember } from "../types/gallery"
 import type { PvpRun } from "../types/pvpRun"
 import type { PvpTeam, PvpTeamMember } from "../types/pvpTeam"
 
@@ -98,6 +98,11 @@ vi.mock("../services/pvpRunFetchCalls", async () => ({
 	...(await vi.importActual<typeof import("../services/pvpRunFetchCalls")>("../services/pvpRunFetchCalls")),
 	pvpRunsFetch: vi.fn(),
 	pvpRunPut: vi.fn(),
+}))
+// A posted parent's sparks are ids; the game's list names them.
+vi.mock("../services/teamTrialsFetchCalls", async () => ({
+	...(await vi.importActual<typeof import("../services/teamTrialsFetchCalls")>("../services/teamTrialsFetchCalls")),
+	teamTrialsSparksFetch: () => json({ sparks: [{ id: 103, kind: "stat", name: "Speed", stars: 3 }] }),
 }))
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 
@@ -655,7 +660,7 @@ describe("copying one deck", () => {
 		fireEvent.click(within(within(dialog).getByRole("region", { name: "Mine" })).getByRole("button", { name: /Spot 1.*Add Maruzensky/ }))
 		await waitFor(() =>
 			expect(teams.editTeam).toHaveBeenCalledWith("t1", {
-				members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }] }, OGURI],
+				members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }], parents: [] }, OGURI],
 			})
 		)
 	})
@@ -667,7 +672,7 @@ describe("copying one deck", () => {
 		fireEvent.click(within(dialog).getByRole("button", { name: "New team" }))
 		await waitFor(() =>
 			expect(teams.createTeam).toHaveBeenCalledWith({ kind: "cm", id: 19 }, {
-				members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }] }],
+				members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }], parents: [] }],
 			})
 		)
 	})
@@ -740,7 +745,7 @@ describe("the post panel", () => {
 		fireEvent.click(await screen.findByRole("button", { name: "Copy to My team" }))
 		await waitFor(() => expect(teams.createTeam).toHaveBeenCalled())
 		expect(teams.createTeam).toHaveBeenCalledWith({ kind: "cm", id: 19 }, {
-			members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }] }],
+			members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }], parents: [] }],
 		})
 		expect(toast.success).toHaveBeenCalledWith("Copied to My team.", expect.anything())
 	})
@@ -763,7 +768,7 @@ describe("the post panel", () => {
 		fireEvent.click(await screen.findByRole("button", { name: "Copy to My team" }))
 		await waitFor(() => expect(teams.createTeam).toHaveBeenCalled())
 		const [, content] = vi.mocked(teams.createTeam).mock.calls[0]
-		expect(content?.members?.[1]).toEqual(debuffer)
+		expect(content?.members?.[1]).toEqual({ ...debuffer, parents: [] })
 	})
 
 	it("copies the permanent /post link", async () => {
@@ -1127,12 +1132,12 @@ describe("a Finals win", () => {
 		const { teams } = renderGallery(OPEN)
 		const open = await panel()
 		fireEvent.click(await within(open).findByRole("button", { name: "Copy to My team" }))
-		await waitFor(() => expect(teams.createTeam).toHaveBeenCalledWith({ kind: "cm", id: 19 }, { members: WINNERS }))
+		await waitFor(() => expect(teams.createTeam).toHaveBeenCalledWith({ kind: "cm", id: 19 }, { members: WINNERS.map((member) => ({ ...member, parents: [] })) }))
 
 		// Her deck alone, onto an empty spot: it takes her with it.
 		fireEvent.click(within(open).getByRole("button", { name: "Copy Maruzensky's deck" }))
 		fireEvent.click(await screen.findByRole("button", { name: "New team" }))
-		await waitFor(() => expect(teams.createTeam).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { members: [WINNERS[0]] }))
+		await waitFor(() => expect(teams.createTeam).toHaveBeenLastCalledWith({ kind: "cm", id: 19 }, { members: [{ ...WINNERS[0], parents: [] }] }))
 	})
 })
 
@@ -1236,6 +1241,7 @@ describe("the post dialog", () => {
 						teamId={5}
 						event={event}
 						members={members}
+						parents={false}
 						umasById={new Map([[41, { name: "Maruzensky (Summer)" }]])}
 						displayName={displayName}
 						replacing={ownPost !== null}
@@ -1259,7 +1265,7 @@ describe("the post dialog", () => {
 		fireEvent.click(screen.getByRole("checkbox"))
 		fireEvent.click(post)
 		await waitFor(() => expect(onPosted).toHaveBeenCalled())
-		expect(pvpTeamPublish).toHaveBeenCalledWith(5, "Runaway blocker", "Pace in front.\n\nEnd closes.", { show_win: false, show_win_rates: false })
+		expect(pvpTeamPublish).toHaveBeenCalledWith(5, "Runaway blocker", "Pace in front.\n\nEnd closes.", { show_win: false, show_win_rates: false, show_parents: false })
 	})
 
 	const WIN_BOX = { name: "Show that Maruzensky won Group A" }
@@ -1274,7 +1280,7 @@ describe("the post dialog", () => {
 		fireEvent.click(box)
 		fireEvent.click(screen.getByRole("checkbox", AGREE))
 		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
-		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", { show_win: true, show_win_rates: false }))
+		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", { show_win: true, show_win_rates: false, show_parents: false }))
 	})
 
 	it("starts it ticked when the event's post shows the win, whichever team that post came from", async () => {
@@ -1286,7 +1292,7 @@ describe("the post dialog", () => {
 		fireEvent.click(screen.getByRole("checkbox", WIN_BOX))
 		fireEvent.click(screen.getByRole("checkbox", AGREE))
 		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
-		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", { show_win: false, show_win_rates: false }))
+		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", { show_win: false, show_win_rates: false, show_parents: false }))
 	})
 
 	it("keeps a shown win when the runs don't load", async () => {
@@ -1297,7 +1303,7 @@ describe("the post dialog", () => {
 		expect(await screen.findByRole("checkbox", WIN_BOX)).toBeChecked()
 		fireEvent.click(screen.getByRole("checkbox", AGREE))
 		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
-		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", { show_win: true, show_win_rates: false }))
+		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", { show_win: true, show_win_rates: false, show_parents: false }))
 	})
 
 	it("reads the win off this team's own post when your posts don't load", async () => {
@@ -1323,7 +1329,7 @@ describe("the post dialog", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
 	}
 	const sent = (shown: { show_win: boolean; show_win_rates: boolean }) =>
-		waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", shown))
+		waitFor(() => expect(pvpTeamPublish).toHaveBeenCalledWith(5, "", "", { ...shown, show_parents: false }))
 	const withRates = (extra: Partial<GalleryPost> = {}) => fullPost("mine0001", { team: WINNERS, win: null, win_rates: RATES, ...extra })
 
 	it("offers win rates in a box of their own, unticked, before any Finals", async () => {
@@ -1449,5 +1455,115 @@ describe("withinRelease", () => {
 		const at = (position: 1 | 2 | 11 | 12 | 21, uma: number) => ({ position, uma, trained_uma: null, sparks: [] })
 		const [member] = withinRelease([{ ...TEAM[0], parents: [at(1, 12), at(2, 13), at(11, 14), at(21, 12)] }], releaseFor)
 		expect(member.parents).toEqual([at(2, 13)])
+	})
+})
+
+describe("parents on a post", () => {
+	const AGREE = { name: "Show my name, picture and tier with this team" }
+	const BOX = { name: "Show parents" }
+	/** What the API sends: her place, her outfit, her sparks. */
+	const FAMILY = [
+		{ position: 1 as const, uma: 12, sparks: [103] },
+		{ position: 11 as const, uma: 77, sparks: [] },
+	]
+	const SHOWN: GalleryTeamMember[] = [{ ...TEAM[0], parents: FAMILY }]
+
+	const renderDialog = (parents: boolean) =>
+		render(
+			<MemoryRouter>
+				<TestQueryProvider>
+					<PublishDialog
+						teamId={5}
+						event={LIBRA}
+						members={WINNERS}
+						parents={parents}
+						umasById={new Map()}
+						displayName="Rhondal"
+						replacing={false}
+						onPosted={vi.fn()}
+						onClose={vi.fn()}
+					/>
+				</TestQueryProvider>
+			</MemoryRouter>
+		)
+	const post = async () => {
+		fireEvent.click(await screen.findByRole("checkbox", AGREE))
+		fireEvent.click(screen.getByRole("button", { name: "Post team" }))
+		await waitFor(() => expect(pvpTeamPublish).toHaveBeenCalled())
+		return vi.mocked(pvpTeamPublish).mock.calls[0][3]
+	}
+
+	it("offers the box only with parents to show, and starts it unticked", async () => {
+		vi.mocked(pvpTeamPublish).mockImplementation(() => json(fullPost("mine0001"), 201))
+		const { unmount } = renderDialog(false)
+		await screen.findByRole("checkbox", AGREE)
+		expect(screen.queryByRole("checkbox", BOX)).not.toBeInTheDocument()
+		unmount()
+
+		renderDialog(true)
+		expect(await screen.findByRole("checkbox", BOX)).not.toBeChecked()
+		expect(await post()).toMatchObject({ show_parents: false })
+	})
+
+	it("sends a yes, and nothing about who they are", async () => {
+		vi.mocked(pvpTeamPublish).mockImplementation(() => json(fullPost("mine0001"), 201))
+		renderDialog(true)
+		fireEvent.click(await screen.findByRole("checkbox", BOX))
+		expect(await post()).toEqual({ show_win: false, show_win_rates: false, show_parents: true })
+	})
+
+	it("starts it the way the event's post has it", async () => {
+		vi.mocked(galleryMyPosts).mockImplementation(() => json([fullPost("mine0001", { team: SHOWN })]))
+		renderDialog(true)
+		expect(await screen.findByRole("checkbox", BOX)).toBeChecked()
+	})
+
+	it("draws them under her deck with nothing to change, and not on the feed's card", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(fullPost(id, { team: SHOWN })))
+		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
+		const open = await panel()
+		fireEvent.click(await within(open).findByRole("button", { name: "Parents of Maruzensky" }))
+		expect(within(open).getByText("Oguri Cap")).toBeInTheDocument()
+		expect(within(open).getByText("Gold Ship")).toBeInTheDocument()
+		// Added up on the row, then on her card.
+		await waitFor(() => expect(within(open).getAllByText("Speed")).toHaveLength(2))
+		expect(within(open).queryByRole("button", { name: /^(Change|Add|Sparks of)/ })).not.toBeInTheDocument()
+		for (const card of screen.getAllByRole("article")) {
+			expect(within(card).queryByRole("button", { name: /^Parents/ })).not.toBeInTheDocument()
+		}
+	})
+
+	it("draws nothing for a post that shows none", async () => {
+		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
+		const open = await panel()
+		await within(open).findByText("Maruzensky")
+		expect(within(open).queryByText("Parents")).not.toBeInTheDocument()
+	})
+
+	it("copies them as outfits with typed sparks, and a deck without them", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(fullPost(id, { team: SHOWN })))
+		vi.mocked(galleryCopy).mockImplementation(() => json({ kind: "cm", event: 19, members: SHOWN }))
+		const { teams } = renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
+		const open = await panel()
+		fireEvent.click(await within(open).findByRole("button", { name: "Copy to My team" }))
+		await waitFor(() => expect(teams.createTeam).toHaveBeenCalled())
+		const copied = () => vi.mocked(teams.createTeam).mock.lastCall![1]?.members?.[0].parents
+		expect(copied()).toEqual([
+			{ position: 1, uma: 12, trained_uma: null, sparks: [103] },
+			{ position: 11, uma: 77, trained_uma: null, sparks: [] },
+		])
+		fireEvent.click(within(open).getByRole("button", { name: "Copy Maruzensky's deck" }))
+		fireEvent.click(await screen.findByRole("button", { name: "New team" }))
+		await waitFor(() => expect(teams.createTeam).toHaveBeenCalledTimes(2))
+		expect(copied()).toEqual([])
+	})
+
+	it("counts a linked veteran's real parents, and none for one typed by hand", () => {
+		const planned = [{ ...TEAM[0], parents: [{ position: 1 as const, uma: 12, trained_uma: null, sparks: [] }] }]
+		const linked = [{ ...planned[0], trained_uma: 7 }]
+		expect(hasParents(TEAM)).toBe(false)
+		expect(hasParents(planned)).toBe(true)
+		expect(hasParents(linked, [{ id: 7, has_game_data: true }])).toBe(true)
+		expect(hasParents(linked, [{ id: 7, has_game_data: false }])).toBe(false)
 	})
 })

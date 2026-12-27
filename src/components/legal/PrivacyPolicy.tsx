@@ -162,8 +162,8 @@ export const PrivacyPolicy: React.FC = () => {
 						we store each one&apos;s uma, stats, aptitudes and skills, and if you mark the umas
 						and support cards you own, we store which ones, with their stars or limit break.
 						All of it is kept on your account only (a guest can&apos;t add any), and it is
-						deleted with your account. Only you can see it, except a Finals win or win rates you
-						choose to show on a gallery post. We also count it into totals across
+						deleted with your account. Only you can see it, except a Finals win, win rates or an
+						uma&apos;s parents you choose to show on a gallery post. We also count it into totals across
 						all players, such as how often an uma wins in Champions Meeting. Your saved PvP
 						teams count toward these totals too, whether or not you post them to the gallery.
 						Your Team Trials lineups and matches count too, and so do the decks and parents of
@@ -171,7 +171,7 @@ export const PrivacyPolicy: React.FC = () => {
 						uma, her figures can be one player&apos;s own. If you pick parents for an uma on
 						My team, we store which umas or veterans they are and the sparks you typed for
 						them. As a guest, they stay in your browser until you sign in. Only you can see
-						them. If you import from files the game
+						them, unless you show them on a gallery post. If you import from files the game
 						data tool umadump wrote, the files are read in your browser and we keep everything
 						they say about your veterans, umas and cards, including your game account id and
 						the notes you wrote on your veterans. Other players&apos; account ids in them (a
@@ -231,7 +231,9 @@ export const PrivacyPolicy: React.FC = () => {
 						leave it switched on, your tier. You can also choose to show which of your umas won
 						the Finals and in which group, and how many of the races you logged with that team
 						each uma won. Those numbers change as you log more races. You can hide either at any
-						time. Your name, picture and tier also show next to any comment you write, on a
+						time. You can also choose to show the parents and grandparents of your umas: which
+						umas they are and their sparks. We never show whose they are. To remove them, update
+						the post without the box, or take it down. Your name, picture and tier also show next to any comment you write, on a
 						team or on a PvP guide. A thumbs-up you give a comment only adds to its count: nobody
 						can see who gave it.
 					</p>
@@ -382,7 +384,7 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							<strong>Showing what you post in the gallery</strong> (your team, plan or guide, caption, strategy,
-							comments, any Finals win or win rates you choose to show, display name, picture and tier, and your profile
+							comments, any Finals win, win rates or parents you choose to show, display name, picture and tier, and your profile
 							card). Basis: <strong>your consent</strong>,
 							Article 6(1)(a), given when you post. You withdraw it by taking the post down or
 							deleting the comment.

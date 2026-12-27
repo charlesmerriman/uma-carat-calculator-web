@@ -2545,6 +2545,13 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   can't drop it unasked. **Any save or clear of a CM run** can change what a post shows, so it
   marks every gallery query stale (`pvpRunQueries.ts`); only one on screen refetches. A tap on
   either button (`useShowResults`) writes the answer to every cached copy, one tap at a time.
+- **Parents on a post** (`notes/pvp-parents-plan.md`): "Show parents" in the post dialog, there when
+  an uma has any (`hasParents`), unticked unless the event's post shows them already. There is no
+  button on the open post: parents are part of the team, so a re-post changes them, and
+  `show_parents` always goes out (left out, the server takes them off). The open post draws them
+  under each deck with My team's own row, read only (`PostParents.tsx`, `MemberParents` with `edit`
+  null). A post never says whose a parent is, or that she is a veteran, so nothing here may guess at it. A copied team gets
+  outfits with typed sparks (`teamMemberOf`, then `withinRelease`); "Copy deck" copies cards only.
 - **Any post can be saved** (`SaveButton` on an open team, plan or guide, your own included;
   `notes/saved-posts-plan.md`): a private bookmark (`my_save`), so nothing shows that, or how
   often, a post was saved. "Saved" in each gallery (`SavedLink`, signed in only) opens

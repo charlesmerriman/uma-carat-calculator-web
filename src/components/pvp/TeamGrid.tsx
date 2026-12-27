@@ -392,9 +392,11 @@ function MemberPanel({
 					family={family}
 					book={book}
 					byGameId={byGameId}
-					guest={!veterans}
-					blockReason={(candidate) => (releaseFor ? releaseBlockReason(releaseFor("uma", candidate.id)) : null)}
-					onChange={(parents) => onParentsChange(position, parents)}
+					edit={{
+						guest: !veterans,
+						blockReason: (candidate) => (releaseFor ? releaseBlockReason(releaseFor("uma", candidate.id)) : null),
+						onChange: (parents) => onParentsChange(position, parents),
+					}}
 				/>
 			)}
 		</section>

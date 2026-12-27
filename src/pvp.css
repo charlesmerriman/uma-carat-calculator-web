@@ -2669,6 +2669,16 @@
 		}
 	}
 
+	/* The same row on a post, under the uma's deck: named as My team's container,
+	   so it takes the same shape at the same width. */
+	.pvp-post-kin {
+		container: pvp-team / inline-size;
+	}
+
+	.pvp-post-kin > .pvp-member__parents {
+		margin: 0;
+	}
+
 	/* A team's tab: its name, then its three faces. */
 	.pvp-teamfaces {
 		display: inline-flex;

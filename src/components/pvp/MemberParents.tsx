@@ -10,6 +10,9 @@
  * of the player's veterans with a game file brings her own two, so those lines
  * are read only as well. Everyone else is a choice.
  *
+ * ON A GALLERY POST (`edit` null, gallery/PostParents.tsx) nothing can be
+ * changed and nothing says who a parent is to the poster: an empty place isn't drawn.
+ *
  * The windows are the ones Team Trials opens (components/parents/), in the
  * site's look. Every pick and every tap on a spark is an edit of the team,
  * saved the way the rest of it is.
@@ -45,18 +48,23 @@ interface Side {
 
 type OpenWindow = { kind: "parent" | "sparks"; position: LegacyPosition } | null
 
-export function MemberParents({ uma, family, book, byGameId, guest, blockReason, onChange }: {
+/** What My team can do here; a post has none of it. */
+interface ParentsEdit {
+	/** No Collection to pick a veteran from. */
+	guest: boolean
+	/** Why an uma can't be a parent here (not out by the event), or null. */
+	blockReason: (uma: CatalogueUma) => string | null
+	onChange: (parents: PlannedParent[]) => void
+}
+
+export function MemberParents({ uma, family, book, byGameId, edit }: {
 	/** The uma whose parents these are. */
 	uma: CatalogueUma
 	family: MemberFamily
 	book: ParentBook
 	/** Names a game file's parents, which it holds by the game's ids. */
 	byGameId: Pick<GameIdIndex, "umas">
-	/** No Collection to pick a veteran from. */
-	guest: boolean
-	/** Why an uma can't be a parent here (not out by the event), or null. */
-	blockReason: (uma: CatalogueUma) => string | null
-	onChange: (parents: PlannedParent[]) => void
+	edit: ParentsEdit | null
 }) {
 	const [open, setOpen] = useState(false)
 	const [picking, setPicking] = useState<OpenWindow>(null)
@@ -67,6 +75,7 @@ export function MemberParents({ uma, family, book, byGameId, guest, blockReason,
 	if (linked && !real) return null
 
 	const sides = PLACES.flatMap((place) => sideOf(place, family, book, byGameId) ?? [])
+	if (sides.length === 0 && !edit) return null
 	if (sides.length === 0 && !open) {
 		return (
 			<div className="pvp-member__parents">
@@ -129,7 +138,7 @@ export function MemberParents({ uma, family, book, byGameId, guest, blockReason,
 					<div className="pvp-kin-cards">
 						{PLACES.map((place) => {
 							const side = sides.find((each) => each.place === place)
-							if (!side) return linked ? null : <EmptyPlace key={place} label={`Parent ${place}`} of={uma} onClick={() => setPicking({ kind: "parent", position: place })} />
+							if (!side) return linked || !edit ? null : <EmptyPlace key={place} label={`Parent ${place}`} of={uma} onClick={() => setPicking({ kind: "parent", position: place })} />
 							const parent = parentAt(planned, place)
 							const theirs = linked || bringsHerParents(parent, book)
 							return (
@@ -141,11 +150,11 @@ export function MemberParents({ uma, family, book, byGameId, guest, blockReason,
 									grandparents={theirs ? side.grandparents.map((each) => each.relative) : []}
 									byGameId={byGameId}
 									oshiIds={oshiIds}
-									action={parent && <PlaceButtons parent={parent} name={side.uma?.name ?? "Unknown uma"} onOpen={setPicking} />}
+									action={parent && edit && <PlaceButtons parent={parent} name={side.uma?.name ?? "Unknown uma"} onOpen={setPicking} />}
 								>
-									{!theirs && (
+									{!theirs && (edit || side.grandparents.length > 0) && (
 										<div className="border-t border-edge pt-2">
-											<h4 className="mb-1.5 text-[11px] font-semibold text-gray-400">Her parents</h4>
+											{edit && <h4 className="mb-1.5 text-[11px] font-semibold text-gray-400">Her parents</h4>}
 											<ul className="flex flex-col gap-1.5">
 												{GRANDPARENTS[place].map((position, index) => (
 													<PlannedGrandparent
@@ -157,7 +166,7 @@ export function MemberParents({ uma, family, book, byGameId, guest, blockReason,
 														family={family}
 														book={book}
 														oshiIds={oshiIds}
-														onOpen={setPicking}
+														onOpen={edit && setPicking}
 													/>
 												))}
 											</ul>
@@ -170,16 +179,14 @@ export function MemberParents({ uma, family, book, byGameId, guest, blockReason,
 				</div>
 			)}
 
-			{picking && !linked && (
+			{picking && edit && !linked && (
 				<PlaceWindow
 					key={`${picking.kind}-${picking.position}`}
 					open={picking}
 					uma={uma}
 					parents={planned}
 					book={book}
-					guest={guest}
-					blockReason={blockReason}
-					onChange={onChange}
+					{...edit}
 					onClose={() => setPicking(null)}
 				/>
 			)}
@@ -250,10 +257,11 @@ function PlannedGrandparent({ position, label, of, grandparent, family, book, os
 	family: MemberFamily
 	book: ParentBook
 	oshiIds: ReadonlySet<number>
-	onOpen: (open: OpenWindow) => void
+	/** Null on a post: nobody is picked there, so an empty place isn't drawn. */
+	onOpen: ((open: OpenWindow) => void) | null
 }) {
 	if (!grandparent) {
-		return (
+		return onOpen && (
 			<li>
 				<EmptyPlace label={label} of={of} onClick={() => onOpen({ kind: "parent", position })} />
 			</li>
@@ -265,20 +273,17 @@ function PlannedGrandparent({ position, label, of, grandparent, family, book, os
 			uma={uma}
 			sparks={ownSparks(grandparent, family.games, family.sparkBook) ?? []}
 			oshi={uma ? oshiIds.has(uma.id) : false}
-			action={<PlaceButtons parent={grandparent} name={uma?.name ?? "Unknown uma"} onOpen={onOpen} />}
+			action={onOpen && <PlaceButtons parent={grandparent} name={uma?.name ?? "Unknown uma"} onOpen={onOpen} />}
 		/>
 	)
 }
 
 /** The window that is open: who stands in a place, or the sparks typed for her. */
-function PlaceWindow({ open, uma, parents, book, guest, blockReason, onChange, onClose }: {
+function PlaceWindow({ open, uma, parents, book, guest, blockReason, onChange, onClose }: ParentsEdit & {
 	open: NonNullable<OpenWindow>
 	uma: CatalogueUma
 	parents: readonly PlannedParent[]
 	book: ParentBook
-	guest: boolean
-	blockReason: (uma: CatalogueUma) => string | null
-	onChange: (parents: PlannedParent[]) => void
 	onClose: () => void
 }) {
 	const { position } = open
