@@ -612,6 +612,43 @@ pair (a ★1 uma is 10%, an R card 3.75%). The row's picker lists them under SSR
 headings.
 Background, sources and the admin side: `backend/docs/data-model.md` ("Rate-up rates").
 
+### A ten-pull's last pull
+
+The 10th pull of a ten-pull is ★2 / SR or better, so it has its own chances
+(`RateUpCard.lastPullRate`): an SSR keeps its 0.75%, an R gets nothing, and a featured SR
+takes its usual share of the other 97%:
+
+```
+2.25% ÷ 18% (every SR together, total_rate_2) × 97% = 12.125%
+```
+
+Worked out from that ratio. No SR was featured on 2026-12-27, so it has not been read off
+the game's own rates screen. ★2 umas follow the same rule (three coming banners feature only
+a ★2, so their strip is about one).
+
+**Only a real ten-pull has one**, so the engine counts them from what pays for the row's pulls
+(`applyPullStrategy`, `BannerResources.tenPulls`):
+
+| Pulls | Ten-pulls |
+|---|---|
+| Free, on a banner that hands out ten a day (`freePullsPerDay`) | every whole ten |
+| Free, one a day | none |
+| Tickets | none: ten used at once are still single pulls |
+| The daily paid pull | none |
+| Full price | every whole ten. Assumed: a row doesn't say how it is pulled |
+
+Example: 100 pulls, 25 on tickets, are 75 at full price: seven ten-pulls and 30 single pulls.
+
+| One featured SR, all at full price | 10 pulls | 50 | 100 | 200 |
+|---|---|---|---|---|
+| At least one copy | 28.4% | 81.2% | 96.5% | 100% |
+| MLB | 0.0% | 2.1% | 22.2% | 89.4% |
+| MLB if every pull were 2.25% | 0.0% | 0.5% | 7.6% | 66.1% |
+
+`pullGroups` splits the pulls into the two chances, the way a step-up's are split. An SSR's
+last pull is no different, so its odds stay one plain binomial (`lastPull.test.ts` pins them to
+the last digit). "2.25%" beside a card's name is the chance on an ordinary pull.
+
 ### Copies already owned
 
 Every rate-up card has a stepper in the odds panel ("Own 1LB", in the strip's own words):
@@ -690,8 +727,8 @@ An uma row's odds panel says by which pull at least half the players have a firs
 (`halfByPull` in `utils/rowOptions.ts`): 93 at 0.75%, where the strip's None box first reads
 50% or less, and never past the exchange at 200. It counts from the banner's first pull,
 so it is left off once pulls have been made there or a copy is owned or reserved. It is left
-off a two-card row too, whose odds are about the pair, for a ★2 or ★1 card (a ten-pull's last
-pull is ★2 or better, which the flat rate leaves out), and off support rows, where the card is
+off a two-card row too, whose odds are about the pair, for a ★2 or ★1 card (whose answer would
+depend on what pays for the pulls: "A ten-pull's last pull"), and off support rows, where the card is
 chased to MLB.
 
 ### The pull simulator
@@ -701,7 +738,8 @@ opens one made-up run of the row's planned pulls beside the same strip. It is of
 row has pulls planned and a rate-up card, never on a step-up.
 
 - **It has no odds of its own** (`utils/pullSimulator.ts`). A named card's chance is its
-  `RateUpCard.rate`, the exchanges are `pityExchanges`, and the strip in the window is the
+  `RateUpCard.rate` (`lastPullRate` on a ten-pull's last pull; the run makes the row's ten-pulls
+  first), the exchanges are `pityExchanges`, and the strip in the window is the
   row's own six numbers. `pullSimulator.test.ts` pins both halves: every chance equals the
   strip's, and 50,000 seeded runs land in the strip's boxes as often as it says. Change the
   strip's maths and that test is where the simulator has to follow.
