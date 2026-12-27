@@ -28,6 +28,8 @@ interface MLBChanceDisplayProps {
 	pairedWith?: string
 	/** The hover title: what the percentages already count (oddsIncludes). */
 	title?: string
+	/** The box a simulated run ended in (PullSimulator), ringed. */
+	landed?: number | null
 }
 
 export const MLBChanceDisplay = ({
@@ -36,6 +38,7 @@ export const MLBChanceDisplay = ({
 	header,
 	pairedWith,
 	title,
+	landed = null,
 }: MLBChanceDisplayProps) => {
 	const labels = oddsLabels(plannedBanner).map((label) =>
 		pairedWith ? `${pairedWith} & ${label}` : label
@@ -69,8 +72,9 @@ export const MLBChanceDisplay = ({
 					// raw source text, and a token welded to an interpolation isn't
 					// recognised as one — the old `text-center${…}` meant `sm:px-1` was
 					// never actually generated. Keep interpolations space-separated.
-					className={`flex flex-col items-center justify-center px-0.5 ${header ? "py-1" : "py-1.5"} text-[10px] leading-tight text-center @banner-table:px-1 ${i < labels.length - 1 ? "border-r border-gray-600" : ""}`}
+					className={`flex flex-col items-center justify-center px-0.5 ${header ? "py-1" : "py-1.5"} text-[10px] leading-tight text-center @banner-table:px-1 ${i < labels.length - 1 ? "border-r border-gray-600" : ""}${landed === i ? " bg-brand/15 ring-2 ring-inset ring-brand" : ""}`}
 				>
+					{landed === i && <span className="sr-only">Simulated result</span>}
 					<div className="mlb-label">{label}</div>
 					{/* An outcome the pulls rule out (pity already guarantees more
 					    copies, or there are too few pulls to reach it) is an exact 0

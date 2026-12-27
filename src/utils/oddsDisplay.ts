@@ -84,6 +84,15 @@ export function oddsTargetChoices(plannedBanner: UserPlannedBanner): OddsTarget[
 	}))
 }
 
+/** Which card or cards the strip is about, as its caption and the simulator name them. */
+export function oddsCaptionText(
+	primary: { name: string },
+	second: { name: string } | null,
+	targetLabel: string
+): string {
+	return second ? `${primary.name} ${targetLabel} + ${second.name}` : `Odds for ${primary.name}`
+}
+
 /** A rate as players read it: 0.0075 -> "0.75%", 0.01 -> "1%". */
 export function formatRate(rate: number): string {
 	return `${parseFloat((rate * 100).toFixed(2))}%`
