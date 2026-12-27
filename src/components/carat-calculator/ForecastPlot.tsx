@@ -703,7 +703,10 @@ const EventMarks: React.FC<{ events: ForecastEvent[] }> = ({ events }) => {
 			{events.map(({ key, kind, from, to }) => {
 				const x = at(from)
 				if (kind === "scenario") {
-					return <line key={key} x1={x} x2={x} y1={plot.y} y2={foot} stroke="var(--color-gray-500)" strokeWidth={1} />
+					// Lighter on a phone (owner, 2026-12-27): a long plan has one every 25 pixels there, and at full
+					// strength they competed with the forecast line. The grey the bands take, since it comes out
+					// about as strong on every theme (1.7 to 2.3 to 1 on the card, where a band is 1.2).
+					return <line key={key} x1={x} x2={x} y1={plot.y} y2={foot} strokeWidth={1} className="stroke-gray-400/40 sm:stroke-gray-500" />
 				}
 				// Never thinner than two pixels: six days of a three-year plan on a phone are less than that.
 				const width = Math.max(2, at(to) - x)

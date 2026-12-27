@@ -4711,8 +4711,9 @@ then scrolls itself into view. Its numbers are explained in
 - **Events** (a layer, both views) draws what is on behind the line (`utils/forecastEvents.ts`,
   drawn by `EventMarks` in `ForecastPlot.tsx`), with the Timeline's own dates and names: an
   anniversary or a New Year is a faint band the height of the plot, a Champions Meeting or a
-  League of Heroes a block in a strip along its foot, a scenario launch a thin upright line. Other
-  sales campaigns are left out, since most start on a scenario's day. Greys only, behind the line
+  League of Heroes a block in a strip along its foot, a scenario launch a thin upright line, a
+  lighter one on a phone, where a long plan has one every 25 pixels. Other sales campaigns are left
+  out, since most start on a scenario's day. Greys only, behind the line
   and its fill, and no names on the plot: the readout and the screen-reader list carry them. A long
   plan has a vertex every few days, so a readout names what was on since the vertex before it.
 - **Day by day** (a layer, both views) lists what one day pays under the plot
