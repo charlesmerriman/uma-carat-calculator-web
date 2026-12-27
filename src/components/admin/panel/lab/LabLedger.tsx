@@ -32,9 +32,9 @@ import { INCOME_LABELS } from "../../../../utils/incomeLabels"
 import { ENTRY_RESOURCE } from "../../incomeLines"
 import { readSample, sampleStats, writeSample, type SampleProfile } from "./ledgerProfile"
 import {
-	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, ledgerFigure, ledgerTotals, oddCells, oddDays,
-	type Ledger, type LedgerCurrency, type LedgerEntry, type LedgerRow,
-} from "./ledgerRows"
+	LEDGER_CURRENCIES, buildLedger, dayEnds, type Ledger, type LedgerCurrency, type LedgerEntry, type LedgerRow,
+} from "../../../../utils/incomeWindows"
+import { bannerEnds, ledgerCsv, ledgerFigure, ledgerTotals, oddCells, oddDays } from "./ledgerRows"
 import { useOpenRecord } from "./openRecord"
 
 /** A column's heading: the part's name, cut to what fits a column. The full name is its tooltip. */

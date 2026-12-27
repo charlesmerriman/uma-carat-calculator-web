@@ -4455,8 +4455,8 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   only while X-ray is on (`useXrayTarget` / `useXrayOn` in `hooks/useAdminTarget.ts`, which
   answer nothing unless Admin view AND the switch are on): the Average Monthly Income
   tiles (`trace:monthly`) and a day on the forecast chart (`trace:day-<ms>`, a click on the
-  carats plot, handed up through `ForecastPlot`'s `onPickDay`, which a player's chart never
-  receives). `TraceBridge` publishes what `incomeTraces.ts`'s `traceFor` answers for both. The tiles keep their own sum
+  plot, handed up through `ForecastPlot`'s `onPickDay`; with the switch off, the same click
+  picks the "Day by day" layer's day). `TraceBridge` publishes what `incomeTraces.ts`'s `traceFor` answers for both. The tiles keep their own sum
   (`averageMonthlyIncome`, the hook's body as a plain function): the bridge sets the
   engine's breakdown to `monthlyWindowEnd`, with no campaign purchases, beside it at the
   same `now`, checks that it divides down to the tiles' figures, and the card lists the
@@ -4470,7 +4470,8 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   the column widths. A worked-out column is marked `ƒ` and is the API's value, never
   recomputed here. A stored date is drawn as its day; its time shows only when it is off
   the daily reset (`onDailyReset`), since that is the odd one out. The Lab's styles are
-  `lab.css`, on the admin role tokens only. The Ledger (`LabLedger.tsx`, pure model in
+  `lab.css`, on the admin role tokens only. The Ledger (`LabLedger.tsx`, its rows from
+  `utils/incomeWindows.ts`, shared with the forecast's day view, and the rest of its model in
   `ledgerRows.ts`) lays the planner's income out per banner window and per day: it builds
   ONE `createIncomeProjection`, asks `incomeBreakdownTo` once per end date, and shows a
   window as the difference between two answers ("To this date" is the engine's total,
@@ -4679,6 +4680,16 @@ then scrolls itself into view. Its numbers are explained in
   Steps, in the two series colours; a ticket the plan never holds gets no chart. They take the
   plot's own rows because Recharts' `syncId` matches charts by a row's position, and the same
   margins and axis width (`forecastAxis.ts`), so one hover line runs through all three.
+- **Day by day** (a layer, both views) lists what one day pays under the plot
+  (`ForecastDay.tsx`, figures from `utils/dayRewards.ts`), in the card and not floating over it,
+  since people step through days and watch the line. A click picks the nearest vertex's day and
+  the arrows go one day at a time, from the first whole day after the balances to the chart's
+  last. A click on a banner's dot still goes to its row, and with X-ray on the click is X-ray's.
+  Dated rewards and regular income are two groups: the day a Team Trials payout lands on is the
+  engine's rule, not the game's calendar. The date says "UTC", since the Timeline shows a 22:00
+  reward a day later in Japan.
+- **A click on the plot is read off the pointer** (`vertexUnderPointer`), never Recharts'
+  `activeLabel`: only a mouse move sets that, so a tap picked the place tapped before it.
 - **Folded or open is remembered per device** (`uma-planner-forecast-open`), read in an
   effect because `/app` is prerendered.
 - The line draws itself in on mount (Recharts' own animation), skipped under

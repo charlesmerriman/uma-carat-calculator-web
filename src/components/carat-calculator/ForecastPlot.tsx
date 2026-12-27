@@ -28,7 +28,7 @@ import { forecastValueAt, formatCarats } from "../../utils/caratForecast"
 import { formatDate, formatMonth, formatUtcDay } from "../../utils/dateFormat"
 import { standsForUtcDay } from "../../utils/utcDates"
 import type { Box, LabelPoint, PixelLine } from "../../utils/forecastLabels"
-import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, monthStarts, niceTicks } from "./forecastAxis"
+import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, monthStarts, niceTicks, vertexUnderPointer } from "./forecastAxis"
 import ForecastTickets from "./ForecastTickets"
 import { LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeForecastLabels } from "../../utils/forecastLabels"
 
@@ -122,11 +122,13 @@ export interface PlotProps {
 	/** Scroll to this banner's row and flash it. */
 	onSelectMarker: (marker: ForecastMarker) => void
 	/**
-	 * Admin view's X-ray only (absent for a player): a click on the carats plot
-	 * hands back the vertex under the pointer, its instant and where the click
-	 * was, and the caller opens what income reached that day.
+	 * A click on the plot hands back the vertex nearest the pointer, its instant
+	 * and where the click was. Given while the "Day by day" layer is on, which
+	 * shows what that day pays, or by Admin view's X-ray, which opens its trace.
 	 */
 	onPickDay?: (t: number, at: { x: number; y: number }) => void
+	/** The day the day view shows, marked with a line; null when it is off. */
+	pickedDay: number | null
 }
 
 const RACE_KIND_LABEL: Record<string, string> = {
@@ -157,6 +159,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	isCounted,
 	onSelectMarker,
 	onPickDay,
+	pickedDay,
 }) => {
 	const reduceMotion = useReducedMotion() ?? false
 	// ANIMATE ONCE PER VIEW. Recharts replays a series' animation whenever its
@@ -341,13 +344,28 @@ const ForecastPlot: React.FC<PlotProps> = ({
 		/>
 	)
 
+	// A banner's dot keeps its own click (its row, see selectHandler); the rest of the plot picks a day.
+	const pickAt = onPickDay
+		? (_: unknown, event: React.MouseEvent<Element>) => {
+				onPickDay(vertexUnderPointer(lineData, event, start, end), { x: event.clientX, y: event.clientY })
+		  }
+		: undefined
+	const pickedLine = pickedDay !== null && <ReferenceLine x={pickedDay} stroke="var(--color-gray-200)" strokeWidth={1.5} />
+
 	return (
 		<div
 			// The marker Recharts draws at the nearest vertex lands a pixel or two
 			// from a banner's dot, often under the pointer. Taking the pointer, it
 			// would end the dot's hover the moment it was drawn.
-			className="px-1 pb-2 [&_.recharts-active-dot]:pointer-events-none"
-			onPointerDown={(event) => setTouch(event.pointerType === "touch")}
+			className={`px-1 pb-2 [&_.recharts-active-dot]:pointer-events-none ${onPickDay ? "[&_.recharts-surface]:cursor-pointer" : ""} data-pointer:[&_*]:outline-none`}
+			// Recharts lets the keyboard into the chart, so a click also focuses it, and
+			// the browser rings whatever was clicked: a box round the area under the
+			// line. The ring is for the keyboard only.
+			onPointerDown={(event) => {
+				setTouch(event.pointerType === "touch")
+				event.currentTarget.dataset.pointer = ""
+			}}
+			onKeyUp={(event) => delete event.currentTarget.dataset.pointer}
 		>
 			{/* ResponsiveContainer fills this box, so its height is the chart's. */}
 			<div className="h-[190px] sm:h-[240px]">
@@ -358,11 +376,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 							// The strips' hover line follows this chart's, and this one theirs.
 							syncId={syncId}
 							margin={PLOT_MARGIN}
-							// A banner's dot keeps its own click (its row); the plot's is X-ray's, when it is on.
-							onClick={onPickDay ? (state, event) => {
-								const t = Number(state.activeLabel)
-								if (!hovered && Number.isFinite(t)) onPickDay(t, { x: event.clientX, y: event.clientY })
-							} : undefined}
+							onClick={pickAt}
 						>
 							<defs>
 								<linearGradient id={`${gradientId}-stroke`} x1="0" y1="0" x2="0" y2="1">
@@ -404,6 +418,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 									label={{ value: pityLabel, position: "insideBottomLeft", fill: "var(--color-gray-400)", fontSize: 11 }}
 								/>
 							)}
+							{pickedLine}
 							{tooltip}
 							<Area
 								type="linear"
@@ -504,7 +519,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 							)}
 						</ComposedChart>
 					) : (
-						<ComposedChart data={pullData} margin={PLOT_MARGIN}>
+						<ComposedChart data={pullData} margin={PLOT_MARGIN} onClick={pickAt}>
 							<CartesianGrid vertical={false} stroke="var(--color-gray-700)" />
 							<XAxis
 								dataKey="t"
@@ -531,6 +546,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								stroke="var(--color-gray-400)"
 								label={{ value: pityLabel, position: "insideBottomLeft", fill: "var(--color-gray-400)", fontSize: 11 }}
 							/>
+							{pickedLine}
 							{tooltip}
 							{(["support", "uma"] as const).map((line) => (
 								<Line
@@ -602,7 +618,16 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			</div>
 
 			{showTickets && unit === "carats" && (
-				<ForecastTickets data={lineData} start={start} end={end} syncId={syncId} hovered={hovered && "umaTickets" in hovered ? hovered : null} animate={animate} />
+				<ForecastTickets
+					data={lineData}
+					start={start}
+					end={end}
+					syncId={syncId}
+					hovered={hovered && "umaTickets" in hovered ? hovered : null}
+					animate={animate}
+					onPick={pickAt}
+					pickedDay={pickedDay}
+				/>
 			)}
 
 			{/* The table view, for screen readers: every banner's numbers in order.
@@ -774,6 +799,12 @@ const hoverProps = (datum: HoverDatum, onHover: OnHover) => ({
 	onMouseLeave: () => onHover(null),
 })
 
+/** A dot's click goes to its row, and stops there: the plot under it would pick the day too. */
+const selectHandler = (marker: ForecastMarker, onSelect: (marker: ForecastMarker) => void) => (event: React.MouseEvent) => {
+	event.stopPropagation()
+	onSelect(marker)
+}
+
 /** The red dot for a skipped PvP event, on whichever line it sits. */
 const SkipDot: React.FC<{ cx: number; cy: number; datum: HoverDatum; onHover: OnHover }> = ({ cx, cy, datum, onHover }) => (
 	// Its readout opens anywhere on the drawn dot. No wider ring, unlike a
@@ -807,7 +838,7 @@ const PullDot: React.FC<{
 	const { marker } = payload.bar
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
 	return (
-		<g className="cursor-pointer" onClick={() => onSelect(marker)} {...hoverProps(payload, onHover)}>
+		<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(payload, onHover)}>
 			<circle cx={cx} cy={cy} r={12} fill="transparent" />
 			<circle
 				cx={cx}
@@ -842,7 +873,7 @@ const StepUpDot: React.FC<{
 	if (cx === undefined || cy === undefined || !payload || !marker?.stepUp) return <g />
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
 	return (
-		<g className="cursor-pointer" onClick={() => onSelect(marker)} {...hoverProps(payload, onHover)}>
+		<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(payload, onHover)}>
 			<circle cx={cx} cy={cy} r={12} fill="transparent" />
 			<circle
 				cx={cx}
@@ -880,7 +911,7 @@ const LineDot: React.FC<{
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
 	const short = marker.after < 0 && !marker.excluded
 	return (
-		<g className="cursor-pointer" onClick={() => onSelect(marker)} {...hoverProps(payload, onHover)}>
+		<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(payload, onHover)}>
 			{/* The hit area: a 24px target around an 9px dot. */}
 			<circle cx={cx} cy={cy} r={12} fill="transparent" />
 			<circle
