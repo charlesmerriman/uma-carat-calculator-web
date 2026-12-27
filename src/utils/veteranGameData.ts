@@ -253,6 +253,6 @@ export const isColoredSpark = (spark: Pick<Spark, "kind">): boolean => spark.kin
 export const whiteSparkCount = (count: number): string => `${count} white ${count === 1 ? "spark" : "sparks"}`
 
 /** Her blue spark, the one a grandparent row shows beside the name. */
-export function statSpark(relative: Relative): Spark | null {
+export function statSpark(relative: { sparks: readonly Spark[] }): Spark | null {
 	return relative.sparks.find((spark) => spark.kind === "stat") ?? null
 }

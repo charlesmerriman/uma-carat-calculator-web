@@ -168,7 +168,10 @@ export const PrivacyPolicy: React.FC = () => {
 						teams count toward these totals too, whether or not you post them to the gallery.
 						Your Team Trials lineups and matches count too, and so do the decks and parents of
 						the veterans you run in them. A total never names anyone, but where few players run an
-						uma, her figures can be one player&apos;s own. If you import from files the game
+						uma, her figures can be one player&apos;s own. If you pick parents for an uma on
+						My team, we store which umas or veterans they are and the sparks you typed for
+						them. As a guest, they stay in your browser until you sign in. Only you can see
+						them. If you import from files the game
 						data tool umadump wrote, the files are read in your browser and we keep everything
 						they say about your veterans, umas and cards, including your game account id and
 						the notes you wrote on your veterans. Other players&apos; account ids in them (a

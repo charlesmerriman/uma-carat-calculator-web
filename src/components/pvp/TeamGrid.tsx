@@ -12,7 +12,7 @@
  * and applies the edit (components/pvp/TeamBuilder.tsx).
  */
 
-import type { ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { ChevronDown, ChevronUp, Handshake, Heart, Plus, UserPlus, X } from "lucide-react"
@@ -34,6 +34,11 @@ import type { TrainedUma } from "../../types/trainedUma"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { CARD_LINK_TITLE, hoverCardProps, ringFor } from "../../utils/hoverCards"
 import { EncyclopediaIconLink } from "../EncyclopediaLinks"
+import type { PlannedParent } from "../../types/parents"
+import type { ParentBook } from "../../utils/parents"
+import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
+import { useMemberFamily } from "../../hooks/useMemberFamily"
+import { MemberParents } from "./MemberParents"
 import type { PortraitLayers } from "../../types/portraitLayers"
 
 /**
@@ -81,6 +86,8 @@ export interface TeamGridProps {
 	 */
 	veterans?: TrainedUma[]
 	onVeteranChange?: (position: number, trainedUma: number | null) => void
+	/** Her planned parents replaced (My team). Omitted: no Parents row. The team window draws none. */
+	onParentsChange?: (position: number, parents: PlannedParent[]) => void
 }
 
 const OWNED_SLOTS = [1, 2, 3, 4, 5]
@@ -104,10 +111,14 @@ const DEAL_RISE = 28
  * handshake badge, which is what marks it anyway.
  */
 export function TeamGrid(props: TeamGridProps) {
+	const { umasById, veterans } = props
+	// What the parents are looked up in, once for the three panels.
+	const book = useMemo<ParentBook>(() => ({ umasById, veteransById: new Map((veterans ?? []).map((veteran) => [veteran.id, veteran])) }), [umasById, veterans])
+	const byGameId = useMemo(() => gameIdIndex({ umas: [...umasById.values()], support_cards: [] }), [umasById])
 	return (
 		<div className="pvp-team flex flex-col gap-3" aria-label="Your team">
 			{POSITIONS.map((position) => (
-				<MemberPanel key={position} position={position} {...props} />
+				<MemberPanel key={position} position={position} book={book} byGameId={byGameId} {...props} />
 			))}
 		</div>
 	)
@@ -131,13 +142,17 @@ function MemberPanel({
 	deal,
 	veterans,
 	onVeteranChange,
-}: TeamGridProps & { position: number }) {
+	onParentsChange,
+	book,
+	byGameId,
+}: TeamGridProps & { position: number; book: ParentBook; byGameId: GameIdIndex }) {
 	const member = memberAt(members, position)
 	const reduceMotion = useReducedMotion()
 	const seconds = (value: number) => (reduceMotion ? 0 : value)
 	const dealCount = deal?.counts[position] ?? 0
 	const dealtNow = deal?.now === position
 	const uma = member ? umasById.get(member.uma) : undefined
+	const family = useMemberFamily(onParentsChange ? member : undefined, uma, book)
 	const umaLabel = uma?.name ?? `uma ${position + 1}`
 	// Encyclopedia pages (early access; null for everyone else, and for a
 	// placeholder card). Every tile is already a button (pick, drag), so the
@@ -281,7 +296,8 @@ function MemberPanel({
 					{course && uma && (
 						<AptitudeLetters
 							// Her veteran's letters once one is linked: inheritance may have fixed a D.
-							apt={veterans?.find((veteran) => veteran.id === member.trained_uma)?.apt ?? uma.apt}
+							// Else the ones her planned parents start her on, else her own.
+							apt={veterans?.find((veteran) => veteran.id === member.trained_uma)?.apt ?? family.letters ?? uma.apt}
 							course={course}
 							style={member.style}
 						/>
@@ -367,6 +383,20 @@ function MemberPanel({
 				<span className="pvp-member__divider" aria-hidden="true" />
 				{cardTile(PVP_BORROW_SLOT)}
 			</div>
+
+			{uma && onParentsChange && (
+				<MemberParents
+					// Another uma in the spot starts closed: these are someone else's parents.
+					key={member.uma}
+					uma={uma}
+					family={family}
+					book={book}
+					byGameId={byGameId}
+					guest={!veterans}
+					blockReason={(candidate) => (releaseFor ? releaseBlockReason(releaseFor("uma", candidate.id)) : null)}
+					onChange={(parents) => onParentsChange(position, parents)}
+				/>
+			)}
 		</section>
 	)
 }

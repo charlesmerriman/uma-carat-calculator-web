@@ -13,7 +13,9 @@
  */
 
 import type { RaceEvent } from "../types"
+import type { PlannedParent } from "../types/parents"
 import type { PvpDeck, PvpDeckSlot, PvpGuide } from "../types/pvpGuide"
+import { parentAbove, placeParent, sameCharacter } from "./parents"
 import { hasEnded, isRunning, WHITE_SKILL_RARITY } from "./pvpGuide"
 import { refForRaceEvent, sameEvent } from "./pvpEvent"
 import { releaseBlockReason, type ReleaseStatus } from "./cardRelease"
@@ -65,8 +67,9 @@ function sortCards(cards: PvpTeamCardSlot[]): PvpTeamCardSlot[] {
 /**
  * Put `uma` at `position`. A member already there keeps its cards (swapping
  * the uma is the common edit: "try Oguri instead of Gold Ship with this deck")
- * and its style unless `style` is given. A new member starts on the uma's own
- * running style.
+ * and its style unless `style` is given, and its planned parents: they were
+ * picked for the race too (umaBlockReason refuses an uma who is one of them).
+ * A new member starts on the uma's own running style.
  */
 export function setMemberUma(
 	members: PvpTeamMember[],
@@ -83,7 +86,7 @@ export function setMemberUma(
 				// A veteran is one outfit: another uma in the spot drops the link.
 				trained_uma: current.uma === uma.id ? current.trained_uma : null,
 			}
-		: { position, uma: uma.id, style: style ?? defaultStyleFor(uma), cards: [] }
+		: { position, uma: uma.id, style: style ?? defaultStyleFor(uma), cards: [], parents: [] }
 	return sortMembers([...members.filter((member) => member.position !== position), next])
 }
 
@@ -112,6 +115,11 @@ export function moveMember(members: PvpTeamMember[], position: number, by: -1 | 
 /** Link the veteran `trainedUma` (one of the member's own outfit) to the member, or `null` to unlink. */
 export function setMemberVeteran(members: PvpTeamMember[], position: number, trainedUma: number | null): PvpTeamMember[] {
 	return members.map((member) => (member.position === position ? { ...member, trained_uma: trainedUma } : member))
+}
+
+/** The member's planned parents and grandparents replaced (utils/parents.ts places them). */
+export function setMemberParents(members: PvpTeamMember[], position: number, parents: PlannedParent[]): PvpTeamMember[] {
+	return members.map((member) => (member.position === position ? { ...member, parents } : member))
 }
 
 export function setMemberStyle(members: PvpTeamMember[], position: number, style: MemberStyle): PvpTeamMember[] {
@@ -278,6 +286,10 @@ export type TeamRuleLookups = {
  * card counts for each of its umas (Rice Shower can't take a spot whose deck
  * holds Team Sirius). The server checks the first two rules (pvp_teams.py),
  * not this one.
+ *
+ * A swap keeps her planned parents too, and nobody is her own parent: an uma
+ * whose character is one of the spot's two is refused (the server's rule,
+ * parents.check_families). A grandparent may be her own character.
  */
 export function umaBlockReason(
 	members: PvpTeamMember[],
@@ -297,7 +309,13 @@ export function umaBlockReason(
 			return `${other.name} is already on this team`
 		}
 	}
-	const deck = members.find((member) => member.position === position)?.cards ?? []
+	const spot = memberAt(members, position)
+	for (const parent of spot?.parents ?? []) {
+		if (parentAbove(parent.position) !== null) continue
+		const held = lookups.umasById.get(parent.uma)
+		if (parent.uma === candidate.id || (held && sameCharacter({ ...held, id: parent.uma }, candidate))) return "Already one of her parents here"
+	}
+	const deck = spot?.cards ?? []
 	for (const card of deck) {
 		const held = lookups.cardsById.get(card.support_card)
 		if (!held) continue
@@ -690,5 +708,11 @@ export function withinRelease(
 		.map((member) => ({
 			...member,
 			cards: member.cards.filter((card) => releaseBlockReason(releaseFor("support", card.support_card)) === null),
+			// A parent who isn't out yet goes, and the two under her: they were hers.
+			...(member.parents && {
+				parents: member.parents
+					.filter((parent) => releaseBlockReason(releaseFor("uma", parent.uma)) !== null)
+					.reduce((kept, late) => placeParent(kept, late.position, null), member.parents),
+			}),
 		}))
 }

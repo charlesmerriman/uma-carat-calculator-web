@@ -3,8 +3,8 @@ import type { CatalogueUma } from "../../types/pvpTeam"
 
 /**
  * What the shared parent and spark windows are drawn with. Two pages open
- * them: Team Trials in the game's look (team-trials/gameParentSkin.tsx) and My
- * team in the site's (pvp/siteParentSkin.tsx). The windows own what is shown
+ * them: Team Trials in the game's look (team-trials/TrialsParentWindows.tsx) and My
+ * team in the site's (pvp/MemberParentWindows.tsx). The windows own what is shown
  * and what a press does; a skin owns every element's look and nothing else.
  *
  * `classes` spells each class out in full, so a search for `g-vet` still finds
