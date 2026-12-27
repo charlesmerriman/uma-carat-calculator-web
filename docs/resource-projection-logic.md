@@ -759,6 +759,11 @@ add a model of its own:
   today, plus `incomeTo` (the very function the rows use), minus what earlier
   banners took. Sampled daily, or every few days on a plan reaching years out
   (at most 400 samples).
+- **A day is a whole UTC day, and its point is the day's last instant** (`endOfUtcDay`,
+  2026-12-27). Rewards are paid at 15:00 and 22:00 UTC, so the point holds everything its date
+  pays, and the rise from the day before is what the day paid. The Lab's "By day" uses the same
+  days. It is UTC for every viewer, because daily carats, club rank and the passes are counted
+  in UTC days. The points used to sit on midnights, which put every dated reward on the day after.
 - **At the date a banner is counted to** (its end, unless the row says otherwise) the line
   meets that row's `freeCarats` (its "Carat Est." box) and drops by `freeCaratsSpent`, which the engine now reports per row.
   A row left out of the projection is drawn hollow and drops by nothing.

@@ -26,7 +26,7 @@ import type { UserPlannedBanner } from "../../types"
 import { plannedBannerTimeline } from "../../utils/bannerHelpers"
 import { countedAt, createIncomeProjection, projectionWalkOrder, type IncomeProjectionParams } from "../../utils/incomeProjection"
 import { projectionAnchor } from "../../utils/projectionAnchor"
-import { startOfUtcDay } from "../../utils/utcDates"
+import { standsForUtcDay } from "../../utils/utcDates"
 import type { IncomeTrace } from "../admin/traceStore"
 
 /** The projection's inputs, as the calculator's context holds them, and the plan's rows. */
@@ -78,8 +78,8 @@ export function traceFor(id: string, inputs: TraceInputs, clock?: Date): IncomeT
 		id,
 		title: timeline?.name ?? "A day on the forecast",
 		end,
-		// A daily sample sits on a UTC midnight and is that UTC day's (ForecastPlot `vertexDate`).
-		utcDay: day !== null && startOfUtcDay(day).getTime() === day.getTime(),
+		// A daily point is a whole UTC day's (ForecastPlot `vertexDate`).
+		utcDay: day !== null && standsForUtcDay(day),
 		breakdown: createIncomeProjection({ ...projection, now }).incomeBreakdownTo(new Date(end)),
 		clubRankId: inputs.userStatsData.club_rank ?? null,
 		teamTrialsRankId: inputs.userStatsData.team_trials_rank ?? null,

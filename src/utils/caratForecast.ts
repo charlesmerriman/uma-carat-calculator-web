@@ -48,7 +48,12 @@
  * it covers). The rows stay the source of truth, and the chart never invents
  * a figure the rows don't show.
  *
- * Everything is UTC midnights and instants (utils/utcDates), like the engine.
+ * A DAY'S POINT IS THE END OF THAT UTC DAY (2026-12-27). Rewards are paid at
+ * 15:00 and 22:00 UTC. While the points sat on midnights, every one of them was
+ * missing from its own date: hovering 2027/1/12 left out the Champions Meeting
+ * paid that evening and showed it on 1/13.
+ *
+ * Everything is UTC days and instants (utils/utcDates), like the engine.
  */
 
 import type { BannerResources } from "../hooks/bannerResources"
@@ -60,7 +65,7 @@ import { countedAt, isCharged } from "./incomeProjection"
 import type { IncomeProjection, WalkEntry } from "./incomeProjection"
 import { endedBefore } from "./projectionAnchor"
 import { isExcludedFromProjection } from "./rowOptions"
-import { addUtcDays, utcDaysBetween } from "./utcDates"
+import { addUtcDays, endOfUtcDay, utcDaysBetween } from "./utcDates"
 
 /** One vertex of the line. `t` is epoch milliseconds. */
 export interface ForecastPoint {
@@ -288,8 +293,11 @@ export function buildCaratForecast({
 	const step = Math.max(1, Math.ceil(totalDays / FORECAST_MAX_SAMPLES))
 
 	const samples: Date[] = []
-	for (let day = step; day < totalDays; day += step) samples.push(addUtcDays(today, day))
-	samples.push(horizon)
+	// A day's point is its last instant, so its number holds everything paid
+	// that day and the rise from the day before is what the day paid. The first
+	// is the end of today, the last the end of the day before the horizon.
+	for (let days = step; days < totalDays; days += step) samples.push(endOfUtcDay(addUtcDays(today, days - 1)))
+	samples.push(endOfUtcDay(addUtcDays(horizon, -1)))
 
 	const points: ForecastPoint[] = [toPoint(today.getTime(), add(offset, income(today)))]
 	const markers: ForecastMarker[] = []

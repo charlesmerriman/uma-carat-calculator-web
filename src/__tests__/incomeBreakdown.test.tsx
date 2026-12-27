@@ -179,11 +179,13 @@ describe("the traces X-ray opens on the Calculator (incomeTraces.traceFor, notes
 		)
 	})
 
-	it("a chart day: the engine's answer to that instant, purchases included, read in UTC on a midnight", () => {
-		const midnight = new Date(day(60, "T00:00:00Z"))
-		const trace = traceFor(`day-${midnight.getTime()}`, inputs, NOW)
-		expect(trace?.breakdown.totals).toEqual(projection.incomeTo(midnight))
+	it("a chart day: the engine's answer to that instant, purchases included, named by its UTC date", () => {
+		const dayEnd = new Date(day(60, "T23:59:59.999Z"))
+		const trace = traceFor(`day-${dayEnd.getTime()}`, inputs, NOW)
+		expect(trace?.breakdown.totals).toEqual(projection.incomeTo(dayEnd))
 		expect(trace?.utcDay).toBe(true)
+		// The chart's first point is the only one on a midnight.
+		expect(traceFor(`day-${new Date(day(0, "T00:00:00Z")).getTime()}`, inputs, NOW)?.utcDay).toBe(true)
 		expect(trace?.monthly).toBeUndefined()
 		// A banner's end is an instant, read on the viewer's clock like its row.
 		const instant = new Date(day(60, "T21:59:59Z"))

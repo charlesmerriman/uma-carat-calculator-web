@@ -26,7 +26,7 @@ import type {
 } from "../../utils/caratForecast"
 import { forecastValueAt, formatCarats } from "../../utils/caratForecast"
 import { formatDate, formatMonth, formatUtcDay } from "../../utils/dateFormat"
-import { startOfUtcDay } from "../../utils/utcDates"
+import { standsForUtcDay } from "../../utils/utcDates"
 import type { Box, LabelPoint, PixelLine } from "../../utils/forecastLabels"
 import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, monthStarts, niceTicks } from "./forecastAxis"
 import ForecastTickets from "./ForecastTickets"
@@ -902,15 +902,14 @@ const LineDot: React.FC<{
 }
 
 /**
- * The date under a hovered vertex. A daily sample sits on a UTC midnight and
- * already holds that UTC day's rewards (the engine counts UTC days), so it is
- * read in UTC: read locally, 2029-11-02T00:00Z says "Nov 1" west of Greenwich
- * beside Nov 2's number. Any other vertex is a banner's end or drop instant,
- * read in local time like its row's "Ends" date.
+ * The date under a hovered vertex. A daily point is the end of a UTC day and
+ * holds that day's rewards, so it is read in UTC: read locally, the end of Nov 2
+ * says "Nov 3" east of Greenwich beside Nov 2's number. Any other vertex is a
+ * banner's end or drop instant, read in local time like its row's "Ends" date.
  */
 const vertexDate = (t: number) => {
 	const at = new Date(t)
-	return startOfUtcDay(at).getTime() === t ? formatUtcDay(at) : formatDate(at.toISOString())
+	return standsForUtcDay(at) ? formatUtcDay(at) : formatDate(at.toISOString())
 }
 
 /** A counted row's date: where its dot stands, which is the start of the line once the date it chose has passed. */
