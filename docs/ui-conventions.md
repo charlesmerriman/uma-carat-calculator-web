@@ -1932,10 +1932,11 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   (`utils/courseSchematic.ts`). Schematic | Real shape (below) and Phase | Course (the surface in
   the four phase colours, or in the strip's Course row colours: the team, 2026-11-06) are
   remembered per device in `services/courseShapeStore.ts`; the Timeline drawer follows Phase |
-  Course only. **All three switches are in the Layers menu** (owner,
-  2026-12-22: on the row they were most of its buttons; `CourseViewChoices`), so the row is
-  Skills, Stick to top, Layers, Hide the map. Color and Shape are in the menu only while a track
-  is showing, and Shape only on a course with more than one lap (it changes nothing on the rest).
+  Course only. **View and Color are in the Layers menu** (owner,
+  2026-12-22: on the row they were most of its buttons; `CourseViewChoices`), Color only while a
+  track is showing. **Schematic | Real shape is on the map's own row, not in the menu** (owner,
+  2026-12-27: readers missed it there), so the row is Schematic | Real shape, Skills, Stick to
+  top, Layers, Hide the map.
   The stuck bar has the same menu with its own view (`stuckView`). A phone has no Layers menu:
   Phase | Course and Schematic | Real shape sit under its track, and Strip | Track on its stuck
   bar. The look
@@ -1987,9 +1988,18 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   `uma-course-map-shape` meant something else and is read by nothing.
   - **A lap starts at the gate** and ends where the race comes back to it, so the last lap is
     often short. `useCourseLaps` holds the count and the lap picked (null is All laps), kept with
-    the course it was picked on, so another event opens on All laps. `CourseLapButtons` (All laps,
-    Lap 1, ...) shows only on Real shape with more than one lap: on the map's own row, in the
-    stuck bar's row on a computer, and under a phone's track. A phone's stuck bar follows the pick.
+    the course it was picked on, so another event opens on All laps.
+  - **Where the switch and the laps are** (`CourseShapeControls`): on the map's own row, in the
+    stuck bar's row on a computer or a tablet, and under a phone's track (the laps on a line
+    below the switch). Shown only with a track on screen and on a course with more than one lap
+    and a real shape: anywhere else both are one drawing. Below 1,360 px the row has no room for
+    them beside its buttons, so they are its second line. `CourseLapButtons` (All laps, Lap 1,
+    ...) works only on Real shape. **Nothing on the row moves as the laps come and go**: on
+    Schematic they are `visibility: hidden` with their room kept (`HeldLapButtons`), and a
+    phone's track holds the height of the taller of its two drawings (`keepRoom`), so the switch
+    under it stays under the finger. The stuck bar keeps no room for them (one line, and the
+    course's name wants it); its switch stands to their right, so it stays put too. A phone's
+    stuck bar has neither and follows the pick.
   - **One lap drawn** keeps the rest of the ground as the bare bed, and shows only that lap's
     phases, callouts (with that lap's metres), hills and skills. The draw-in runs over that lap.
     The strip always shows the whole race. Picking a lap never remounts the track.

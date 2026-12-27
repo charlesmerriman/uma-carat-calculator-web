@@ -9,9 +9,9 @@
  * (services/courseQueries.ts); one that runs over its own ground is drawn with
  * its laps pulled apart (Schematic, the default) or as the one loop it is (Real
  * shape: owner, 2026-12-10), the choice remembered per device, and the loop has
- * a button per lap. The switches are in the Layers menu (owner, 2026-12-22;
- * CourseViewChoices), the lap buttons on the map's row. A switch cross-fades; a
- * lap is redrawn in place.
+ * a button per lap. That switch and its laps are on the map's own row
+ * (CourseShapeControls), the others in the Layers menu (owner, 2026-12-22;
+ * CourseViewChoices). A switch cross-fades; a lap is redrawn in place.
  *
  * On a phone it is the compact track over the strip running down the page
  * (owner, 2026-10-29 and 2026-11-03). Two strips, one shown, CSS picking: the
@@ -69,14 +69,14 @@ import { NAVBAR_REVEAL_EVENT } from "../../hooks/useNavbarReveal"
 import CourseAccelList from "./CourseAccelList"
 import CourseFactsList from "./CourseFactsList"
 import CourseHeadline from "./CourseHeadline"
-import CourseLapButtons from "./CourseLapButtons"
 import CourseLegend from "./CourseLegend"
 import CourseLayersMenu, { type VeteranMenuRow } from "./CourseLayersMenu"
+import CourseShapeControls, { HeldLapButtons, ShapeSwitch } from "./CourseShapeControls"
 import CourseStrip, { type LaneHead } from "./CourseStrip"
 import CourseTrack from "./CourseTrack"
 import { createCourseCursor } from "./useCourseCursor"
 import CourseVerdictCard from "./CourseVerdictCard"
-import CourseViewChoices, { ShapeSwitch } from "./CourseViewChoices"
+import CourseViewChoices from "./CourseViewChoices"
 import Segmented from "./Segmented"
 import { courseName } from "./courseName"
 import { useCourseLaps } from "./useCourseLaps"
@@ -234,7 +234,6 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const laps = useCourseLaps(course, realShape)
 	const showing = laps.count > 1 ? lapsChoice : null
 	const lapProps = showing === "loop" ? { laps: "real", lap: laps.lap } as const : { laps: "rings" } as const
-	const lapButtons = showing === "loop" && <CourseLapButtons laps={laps} />
 	// The phone's track: the real shape once it is in, the oval for a
 	// course with no path file, nothing while the fetch is out.
 	const phoneShape = realShape ?? (real.data === null ? schematic : null)
@@ -590,7 +589,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// row is scrolled away: each switches its own view, and the rest is shared.
 	const layersMenu = (label: string, value: View, onChange: (next: View) => void) => (
 		<CourseLayersMenu
-			view={<CourseViewChoices label={label} view={value} onView={onChange} shape={showing} />}
+			view={<CourseViewChoices label={label} view={value} onView={onChange} />}
 			signedIn={signedIn}
 			veteransNote={veteranData?.note ?? null}
 			veterans={layer.menu}
@@ -599,7 +598,11 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// The real shape is still on its way: hold the track's place rather than
 	// flash the oval, as the in-place map does.
 	const stuckTrackWaiting = real.isPending
-	const stuckTrackPx = stuckView === "track" ? STUCK_TRACK_ALONE_PX : STUCK_TRACK_PX
+	// Alone, never wider than the bar inside its padding: on a small tablet the
+	// track ran past both ends of it, a slope's chip cut in half.
+	const stuckTrackPx = stuckView === "track"
+		? { ...STUCK_TRACK_ALONE_PX, width: Math.min(STUCK_TRACK_ALONE_PX.width, (stuck?.width ?? Infinity) - 34) }
+		: STUCK_TRACK_PX
 	const stuckBar = stuck && createPortal(
 		<div
 			ref={stuckBarRef}
@@ -615,8 +618,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 		>
 			<div className="mb-1 flex items-center gap-3">
 				{/* Not on a phone: its row holds the course's name, a switch and
-				    Unstick, and the region's own name says what the bar is. */}
-				{!narrow && <h3 className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>}
+				    Unstick, and the region's own name says what the bar is. Nor on a
+				    tablet, where the lap buttons want its room. */}
+				{!narrow && <h3 className="hidden shrink-0 lg:block text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>}
 				<span className="min-w-0 truncate text-xs text-gray-300">{courseName(course)}</span>
 				{/* The track's arcs carry icons only, so in Track and Both their
 				    names sit here, in the row the bar already has (owner,
@@ -636,17 +640,19 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						/>
 					) : (
 						<>
-							{stuckView !== "strip" && lapButtons}
+							{stuckView !== "strip" && <CourseShapeControls choice={showing} laps={laps} holdLaps={false} className="flex" />}
 							{layersMenu("Stuck map view", stuckView, setStuckView)}
 						</>
 					)}
 					<button
 						type="button"
 						onClick={() => setStickyMap(false)}
+						aria-label="Unstick"
 						className="flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
 					>
 						<PinOff className="h-3.5 w-3.5" aria-hidden="true" />
-						Unstick
+						{/* The pin alone on a small tablet, whose row is full. */}
+						<span className={narrow ? "" : "hidden md:inline"}>Unstick</span>
 					</button>
 				</div>
 			</div>
@@ -761,10 +767,12 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{/* The header's other panel labels (PANEL_LABEL), less their margin. */}
 				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
 				<span className="text-sm text-gray-300">{courseName(course)}</span>
-				<div className="ml-auto hidden flex-wrap items-center gap-2 sm:flex">
-					{/* First, and no taller than the buttons after them, so the rest of the
-					    row stays where it is as they come and go. */}
-					{view !== "strip" && lapButtons && <div className="-my-0.5">{lapButtons}</div>}
+				{/* Before the buttons where the row has room for everything, and no taller,
+				    so they stay where they are as it comes and goes; on a narrower screen
+				    under them, next to the track. (85rem, not 1360px: Tailwind can't order a
+				    px breakpoint against lg's rem, and lg:w-full won.) */}
+				{view !== "strip" && <CourseShapeControls choice={showing} laps={laps} className="order-last ml-auto hidden justify-end sm:flex lg:w-full min-[85rem]:order-none min-[85rem]:-my-0.5 min-[85rem]:w-auto" />}
+				<div className={`ml-auto hidden flex-wrap items-center gap-2 sm:flex ${view !== "strip" && showing ? "min-[85rem]:ml-0" : ""}`}>
 					{accelsButton}
 					{stickyButton}
 					{layersMenu("Map view", view, setView)}
@@ -888,19 +896,21 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						onClick={() => setTrackWords(!trackWords)}
 						className="mb-3 block w-full"
 					>
-						<CourseTrack course={course} shape={phoneShape} widthPx={trackPx.phonePx} compact showWords={trackWords} colours={trackColours} overlays={layer.overlays} cursor={cursor} tapReads={false} {...lapProps} />
-						<span className="mt-1 block text-center text-[11px] text-gray-500">{trackWords ? "Tap the track to hide labels" : "Tap the track for labels"}</span>
+						<CourseTrack course={course} shape={phoneShape} widthPx={trackPx.phonePx} compact keepRoom showWords={trackWords} colours={trackColours} overlays={layer.overlays} cursor={cursor} tapReads={false} {...lapProps} />
+						{/* Padding, never a margin: keepRoom's margin would swallow it. */}
+						<span className="block pt-1 text-center text-[11px] text-gray-500">{trackWords ? "Tap the track to hide labels" : "Tap the track for labels"}</span>
 					</button>
 				)}
 				{/* Outside the track's button, so choosing colours doesn't also toggle its
-				    labels. The laps on a line of their own, under the switch that brings them. */}
+				    labels. The laps on a line of their own, under the switch that brings them,
+				    their room kept, as the taller drawing's is (keepRoom): nothing here moves. */}
 				{narrow && phoneShape && (
 					<div className="-mt-1 mb-3 flex flex-col items-center gap-2">
 						<div className="flex flex-wrap justify-center gap-2">
 							<Segmented<TrackColours> label="Track colors" value={trackColours} onChange={setTrackColours} options={TRACK_COLOUR_OPTIONS} />
 							{showing && <ShapeSwitch value={showing} />}
 						</div>
-						{lapButtons}
+						{showing && <HeldLapButtons choice={showing} laps={laps} />}
 					</div>
 				)}
 				{/* The phone track's foot: "Stick to top" docks the small track once this reaches the line. */}
