@@ -51,8 +51,10 @@ import type { GameGacha, PullRecord, PullRecordContent } from "../../../types/pu
 import type { CatalogueSupportCard, CatalogueUma } from "../../../types/pvpTeam"
 import { MoreMenu } from "../RosterGrids"
 import { PullEditor } from "./PullEditor"
+import { PullsViewList, PullsViewSwitch } from "./PullsViews"
 import { PullTile } from "./PullTile"
 import { usePullRows } from "./usePullRows"
+import "./pulls.css"
 
 const FILTERS: Array<{ id: PullFilter; label: string }> = [
 	{ id: "all", label: "All" },
@@ -76,11 +78,8 @@ function Figure({ value, children }: { value: number; children: ReactNode }) {
 	)
 }
 
-/** The month's banners in two grids: the ones that gave cards, then the rest, smaller. */
-const GRIDS = [
-	{ large: true, columns: "grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]" },
-	{ large: false, columns: "grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))]" },
-]
+/** The month's banners in two grids: the ones that gave cards, then the rest, smaller. In both views, so a switch moves no banner past another. */
+const GRIDS = [true, false]
 
 /** One row's form: what it holds, and whether it is unfolded. */
 interface Draft {
@@ -124,6 +123,7 @@ function PullsList({ umas, cards, gachas, records }: {
 	const recordsByKey = useMemo(() => new Map(records.map((record) => [recordKey(record), record])), [records])
 	const totals = pullTotals(records, rows, (gameId) => cardsById.get(gameId)?.rarity)
 
+	const list = useRef<HTMLDivElement>(null)
 	const [filter, setFilter] = useState<PullFilter>("all")
 	/**
 	 * What the forms hold, by row. Typing is only ever thrown away by Cancel:
@@ -236,77 +236,82 @@ function PullsList({ umas, cards, gachas, records }: {
 						</button>
 					))}
 				</div>
-				<MoreMenu
-					ownedCount={records.length}
-					what={records.length === 1 ? "record" : "records"}
-					hint={null}
-					onDownload={() => downloadFile(new Blob([pullsCsv(rows, records, cardsById)], { type: "text/csv;charset=utf-8" }), `uma-pulls-${fileStamp(new Date())}.csv`)}
-					onClear={() => {
-						setDrafts({})
-						clear.mutate(undefined, { onError: failed("Your pulls weren't cleared.") })
-					}}
-				/>
+				<div className="flex shrink-0 gap-2">
+					<PullsViewSwitch list={list} />
+					<MoreMenu
+						ownedCount={records.length}
+						what={records.length === 1 ? "record" : "records"}
+						hint={null}
+						onDownload={() => downloadFile(new Blob([pullsCsv(rows, records, cardsById)], { type: "text/csv;charset=utf-8" }), `uma-pulls-${fileStamp(new Date())}.csv`)}
+						onClear={() => {
+							setDrafts({})
+							clear.mutate(undefined, { onError: failed("Your pulls weren't cleared.") })
+						}}
+					/>
+				</div>
 			</div>
-			{byMonth(shown).map((group) => (
-				<section key={group.month} aria-label={group.month} className="flex flex-col gap-2.5">
-					<h2 className="text-sm font-bold text-gray-200">{group.month}</h2>
-					{GRIDS.map(({ large, columns }) => {
-						const tiles = group.rows.filter((row) => (drafts[row.key]?.large ?? gaveCards(recordsByKey.get(row.key))) === large)
-						if (tiles.length === 0) return null
-						return (
-							<ul key={columns} className={`grid grid-flow-dense gap-2.5 ${columns}`}>
-								{tiles.map((row) => {
-									const record = recordsByKey.get(row.key)
-									const draft = drafts[row.key]
-									const edited = draft !== undefined && !sameContent(draftOf(record), draft.content)
-									return (
-										<PullTile
-											key={row.key}
-											row={row}
-											record={record}
-											large={large}
-											cardsById={cardsById}
-											open={draft?.open === true}
-											edited={edited}
-											onToggle={() => {
-												if (!draft) setDraft(row.key, { open: true, content: draftOf(record), held: null, large })
-												else setDraft(row.key, edited || !draft.open ? { ...draft, open: !draft.open } : null)
-											}}
-										>
-											{draft?.open && (
-												<PullEditor
-													row={row}
-													draft={draft.content}
-													charged={record && sameCounts(record, draft.content) ? record.carats : null}
-													cardsById={cardsById}
-													planned={plannedPick(row)}
-													offered={cardsOutBy(cardsById.values(), row, releases)}
-													recorded={record !== undefined}
-													changed={record === undefined || edited}
-													busy={save.isPending || remove.isPending}
-													onCount={(key, value) =>
-														setDraft(row.key, {
-															...draft,
-															content: withCount(draft.content, draft.held, key, value),
-															held: key === "full_price_pulls" ? null : draft.held,
-														})
-													}
-													onChange={(content) => setDraft(row.key, { ...draft, content })}
-													onSave={() =>
-														save.mutate({ target: row.target, content: draft.content }, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't saved.") })
-													}
-													onCancel={() => closeRow(row.key)}
-													onRemove={() => remove.mutate(row.target, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't removed.") })}
-												/>
-											)}
-										</PullTile>
-									)
-								})}
-							</ul>
-						)
-					})}
-				</section>
-			))}
+			<PullsViewList list={list}>
+				{byMonth(shown).map((group) => (
+					<section key={group.month} aria-label={group.month} className="flex flex-col gap-2.5">
+						<h2 className="text-sm font-bold text-gray-200" data-stretch-item="" data-stretch="slide">{group.month}</h2>
+						{GRIDS.map((large) => {
+							const tiles = group.rows.filter((row) => (drafts[row.key]?.large ?? gaveCards(recordsByKey.get(row.key))) === large)
+							if (tiles.length === 0) return null
+							return (
+								<ul key={String(large)} className={`pull-tiles ${large ? "pull-tiles--large" : ""}`}>
+									{tiles.map((row) => {
+										const record = recordsByKey.get(row.key)
+										const draft = drafts[row.key]
+										const edited = draft !== undefined && !sameContent(draftOf(record), draft.content)
+										return (
+											<PullTile
+												key={row.key}
+												row={row}
+												record={record}
+												large={large}
+												cardsById={cardsById}
+												open={draft?.open === true}
+												edited={edited}
+												onToggle={() => {
+													if (!draft) setDraft(row.key, { open: true, content: draftOf(record), held: null, large })
+													else setDraft(row.key, edited || !draft.open ? { ...draft, open: !draft.open } : null)
+												}}
+											>
+												{draft?.open && (
+													<PullEditor
+														row={row}
+														draft={draft.content}
+														charged={record && sameCounts(record, draft.content) ? record.carats : null}
+														cardsById={cardsById}
+														planned={plannedPick(row)}
+														offered={cardsOutBy(cardsById.values(), row, releases)}
+														recorded={record !== undefined}
+														changed={record === undefined || edited}
+														busy={save.isPending || remove.isPending}
+														onCount={(key, value) =>
+															setDraft(row.key, {
+																...draft,
+																content: withCount(draft.content, draft.held, key, value),
+																held: key === "full_price_pulls" ? null : draft.held,
+															})
+														}
+														onChange={(content) => setDraft(row.key, { ...draft, content })}
+														onSave={() =>
+															save.mutate({ target: row.target, content: draft.content }, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't saved.") })
+														}
+														onCancel={() => closeRow(row.key)}
+														onRemove={() => remove.mutate(row.target, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't removed.") })}
+													/>
+												)}
+											</PullTile>
+										)
+									})}
+								</ul>
+							)
+						})}
+					</section>
+				))}
+			</PullsViewList>
 			{shown.length === 0 && <p className="text-sm text-gray-300">Nothing recorded yet.</p>}
 		</section>
 	)
