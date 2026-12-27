@@ -29,18 +29,19 @@ export interface SampleProfile {
 	careers_per_day: number
 	races_per_career: number
 	rerolls_per_career: number
+	reroll_pack: boolean
 }
 
 export const EMPTY_SAMPLE: SampleProfile = {
 	club_rank: null, team_trials_rank: null, champions_meeting_rank: null, league_of_heroes_rank: null,
 	daily_carat: false, training_pass: false, misc_earnings: true, monthly_shop_tickets: false,
-	careers_enabled: false, careers_per_day: 0, races_per_career: 0, rerolls_per_career: 0,
+	careers_enabled: false, careers_per_day: 0, races_per_career: 0, rerolls_per_career: 0, reroll_pack: false,
 }
 
 const STORAGE_KEY = "lab.ledger.sample"
 
 const RANKS = ["club_rank", "team_trials_rank", "champions_meeting_rank", "league_of_heroes_rank"] as const
-const SWITCHES = ["daily_carat", "training_pass", "misc_earnings", "monthly_shop_tickets", "careers_enabled"] as const
+const SWITCHES = ["daily_carat", "training_pass", "misc_earnings", "monthly_shop_tickets", "careers_enabled", "reroll_pack"] as const
 
 /** The sample kept on this device, or the empty one. Anything unexpected in storage is ignored field by field. */
 export function readSample(): SampleProfile {
@@ -88,6 +89,7 @@ export function sampleStats(sample: SampleProfile): UserStats {
 		careers_per_day: sample.careers_per_day,
 		races_per_career: sample.races_per_career,
 		rerolls_per_career: sample.rerolls_per_career,
+		reroll_pack: sample.reroll_pack,
 		shop_uma_tickets_bought: null,
 		shop_support_tickets_bought: null,
 		spend_tickets_on_banners: false,

@@ -247,9 +247,9 @@ local reading makes estimates depend on the viewer's timezone.
 
 What a player's daily training runs spend on TP refills and win in races:
 `utils/careerExpenses.ts`, whose header works one day out line by line. The settings are the
-player's (`careers_per_day`, `races_per_career`, `rerolls_per_career`), the prices and odds are
-constants, and `career_periods` in the payload says when a career costs half the TP (or a third) and
-when races pay more. The TP that comes back by itself, 144 a day, is used up before any carat is spent.
+player's (`careers_per_day`, `races_per_career`, `rerolls_per_career`, `reroll_pack`, and the
+`daily_carat` switch), the prices and odds are constants, and `career_periods` in the payload says when
+a career costs half the TP (or a third), when races pay more, and what changes for good. The TP that comes back by itself, 144 a day, is used up before any carat is spent.
 "Races per career" is the total the game shows at the end of a career, so the debut, which never pays,
 is taken off it.
 
@@ -264,6 +264,20 @@ a day, 12 races each and 1 reroll:
 | Feb 8 to Feb 10 | 3 | ordinary | -90 | -270 |
 | **The row** | **45** | | | **-2,630** |
 
+Three changes start on a predicted day and never end (`end: null`): up to 3 rerolls a career, the
+Reroll Pack, and the Daily Carat Pack's extra step on race carats. A banner ending Mar 20, 2028, from
+balances typed on Dec 10, 2027, for a player with 8 careers, 12 races, 3 rerolls typed and both packs:
+
+| Resets | Days | Kind of day | A day | Carats |
+|---|---|---|---|---|
+| Dec 11 to Dec 17 | 7 | 1 reroll is the most | -90 | -630 |
+| Dec 18 to Mar 11 | 85 | the Reroll Pack: all 3 free | -10 | -850 |
+| Mar 12 to Mar 20 | 9 | and race carats doubled | +12 | +108 |
+| **The row** | **101** | | | **-1,372** |
+
+- **A change counts from its day, never before.** The rerolls box takes 3 at once so the plan can hold
+  them, and says how many count until when (`rerollsWaiting`). Without the Reroll Pack the second and
+  third cost 30 carats each, so the same player's day goes from -90 to -570.
 - **It is the one source that can lower a balance as the date moves on.** The answer still depends
   on the date alone. Free carats only: a balance below zero is already a deficit the pull rules know.
 - **`careerSettings()` is the one test for "does this player count careers"**: the switch on and at

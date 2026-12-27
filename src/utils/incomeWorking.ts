@@ -112,11 +112,12 @@ export function recurringWorking(
 	}
 
 	if (settings.careerStretches?.length) {
+		const rerollsDiffer = new Set(settings.careerStretches.map((stretch) => stretch.rerolls)).size > 1
 		out.careers = {
 			terms: settings.careerStretches.map((stretch) => ({
-				count: stretch.days, unit: careerDayName(stretch, k), each: stretch.net, rounded: true, pays: "freeCarats" as const,
+				count: stretch.days, unit: careerDayName(stretch, k, rerollsDiffer), each: stretch.net, rounded: true, pays: "freeCarats" as const,
 			})),
-			note: "Carats won in races less TP refills",
+			note: "Carats won in races less TP refills and rerolls",
 		}
 	}
 
