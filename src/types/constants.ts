@@ -131,6 +131,11 @@ export interface CalculationConstants {
 	support_rate_up_pool_2: number
 	support_rate_up_rate_1: number
 	support_rate_up_pool_1: number
+	/**
+	 * Any ★2 uma or SR card per pull, on the rate-up or not (0.18). Only for a
+	 * ten-pull's last pull (`lastPullRate` in utils/rateUpRates.ts).
+	 */
+	total_rate_2: number
 
 	// Global date prediction (used server-side; served for reference)
 	prediction_factor: number

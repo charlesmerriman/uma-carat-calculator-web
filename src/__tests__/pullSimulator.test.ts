@@ -40,7 +40,7 @@ type Choice = { primary_card?: number; second_card?: number }
 const outcomesFor = (target: RateUpTarget, choice: Choice = {}) => {
   const chosen = oddsCards(target, choice, C)
   const named = namedCards(chosen, target.banner.rate_up_picks)
-  return { ...chosen, named, outcomes: pullOutcomes(named, C) }
+  return { ...chosen, named, outcomes: pullOutcomes(named, C), last: pullOutcomes(named, C, 'last') }
 }
 
 /** The same "random" numbers every time (mulberry32), so no run fails by chance. */
@@ -80,6 +80,16 @@ describe('pullOutcomes', () => {
     expect(outcomes.reduce((sum, { chance }) => sum + chance, 0)).toBeCloseTo(1, 12)
   })
 
+  it.each(cases)('%s, on a ten-pull\'s last pull: the strip\'s own chance there', (_, target, choice, ids, other) => {
+    const { last, outcomes } = outcomesFor(target, choice)
+    const strip = new Map(rateUpCards(target, C).map((c) => [c.id, c]))
+    for (const id of ids) expect(chanceOf(last, id)).toBe(strip.get(id)!.lastPullRate)
+    // The guarantee takes nothing from an SSR.
+    expect(chanceOf(last, 'other')).toBeCloseTo(other, 12)
+    if (ids.every((id) => strip.get(id)!.rarity === 3)) expect(last).toEqual(outcomes)
+    expect(last.reduce((sum, { chance }) => sum + chance, 0)).toBeCloseTo(1, 12)
+  })
+
   it('never goes below zero when an editor names more than the pool holds', () => {
     const { outcomes } = outcomesFor(umaTarget(many(2), { rate_overrides: { 1: 0.02, 2: 0.02 } }))
     expect(chanceOf(outcomes, 'other')).toBe(0)
@@ -99,13 +109,23 @@ describe('rollPulls', () => {
     expect(at(1 - Number.EPSILON)).toBe('nothing')
     expect(rollPulls(outcomes, 0, Math.random)).toEqual([])
   })
+
+  it("uses the last pull's list at the end of each ten-pull, across presses", () => {
+    const { outcomes, last } = outcomesFor(supportTarget(many(1), [card(11, 2)]), { primary_card: 11 })
+    // 0.1 is a miss on an ordinary pull and the SR on a last one.
+    const roll = (count: number, made: number) =>
+      rollPulls(outcomes, count, () => 0.1, { outcomes: last, tenPulls: 2, made })
+        .flatMap((result, index) => (result === 11 ? [made + index + 1] : []))
+    expect(roll(35, 0)).toEqual([10, 20])
+    expect(roll(10, 15)).toEqual([20])
+  })
 })
 
 // ── The runs match ────────────────────────────────────────────────────────────
 
 describe('50,000 runs land in the strip\'s boxes', () => {
   const RUNS = 50_000
-  const none = { alreadyMade: 0, reservedCopies: 0, ownedFirst: 0, ownedSecond: 0 }
+  const none = { tenPulls: 0, alreadyMade: 0, reservedCopies: 0, ownedFirst: 0, ownedSecond: 0 }
 
   /** The strip's six numbers for these rules, put together as BannerRow does. */
   const strip = (rules: RunRules, first: RateUpCard, second: RateUpCard | null) =>
@@ -119,32 +139,38 @@ describe('50,000 runs land in the strip\'s boxes', () => {
           priorPulls: rules.alreadyMade,
           ownedA: rules.ownedFirst,
           ownedB: rules.ownedSecond,
+          lastPulls: { count: rules.tenPulls, rateA: first.lastPullRate, rateB: second.lastPullRate },
         })
       : shiftDistribution(
-          calculateCopyDistribution(rules.planned, first.rate, rules.alreadyMade),
+          calculateCopyDistribution(rules.planned, first.rate, rules.alreadyMade, {
+            trials: rules.tenPulls, rate: first.lastPullRate,
+          }),
           rules.reservedCopies + rules.ownedFirst,
         )
 
   const pair = supportTarget(many(2))
   const cases: [string, RateUpTarget, Choice, RunRules][] = [
     ['uma, 100 pulls', umaTarget(many(1)), {}, { ...none, planned: 100, twoCardTarget: null }],
-    ['uma, 200 pulls', umaTarget(many(1)), {}, { ...none, planned: 200, twoCardTarget: null }],
+    ['uma, 200 pulls as ten-pulls', umaTarget(many(1)), {}, { ...none, planned: 200, tenPulls: 20, twoCardTarget: null }],
     ['support, 350 made and 250 planned', pair, {}, { ...none, planned: 250, alreadyMade: 350, twoCardTarget: null }],
     ['one owned and one reserved', pair, {}, { ...none, planned: 150, ownedFirst: 1, reservedCopies: 1, twoCardTarget: null }],
     ['an SR, at whatever rate the strip gives it', supportTarget(many(1), [card(11, 2)]), { primary_card: 11 }, { ...none, planned: 100, twoCardTarget: null }],
+    ['an SR, 97 pulls with 8 ten-pulls', supportTarget(many(1), [card(11, 2)]), { primary_card: 11 }, { ...none, planned: 97, tenPulls: 8, twoCardTarget: null }],
+    ['an R, 100 pulls as ten-pulls', supportTarget(many(1), [card(21, 1)]), { primary_card: 21 }, { ...none, planned: 100, tenPulls: 10, twoCardTarget: null }],
+    ['an SR and then the SSR', supportTarget(many(1), [card(11, 2)]), { primary_card: 11, second_card: 1 }, { ...none, planned: 200, tenPulls: 15, twoCardTarget: 4 }],
     ['a 0.15% card', supportTarget(many(20)), {}, { ...none, planned: 300, twoCardTarget: null }],
     ['two cards, 200 pulls, first to one copy', pair, { second_card: 2 }, { ...none, planned: 200, twoCardTarget: 1 }],
-    ['two cards, everything at once', pair, { second_card: 2 }, { planned: 250, alreadyMade: 350, reservedCopies: 1, ownedFirst: 1, ownedSecond: 2, twoCardTarget: 5 }],
+    ['two cards, everything at once', pair, { second_card: 2 }, { planned: 250, tenPulls: 25, alreadyMade: 350, reservedCopies: 1, ownedFirst: 1, ownedSecond: 2, twoCardTarget: 5 }],
   ]
 
   it.each(cases)('%s', (_, target, choice, rules) => {
-    const { primary, second, outcomes } = outcomesFor(target, choice)
+    const { primary, second, outcomes, last } = outcomesFor(target, choice)
     const random = seeded(20261227)
     const landed = [0, 0, 0, 0, 0, 0]
     for (let run = 0; run < RUNS; run++) {
       let first = 0
       let other = 0
-      for (const result of rollPulls(outcomes, rules.planned, random)) {
+      for (const result of rollPulls(outcomes, rules.planned, random, { outcomes: last, tenPulls: rules.tenPulls, made: 0 })) {
         if (result === primary!.id) first++
         else if (result === second?.id) other++
       }
@@ -168,7 +194,7 @@ describe('50,000 runs land in the strip\'s boxes', () => {
 
 describe('finishRun', () => {
   const rules = (change: Partial<RunRules>): RunRules => ({
-    planned: 100, alreadyMade: 0, reservedCopies: 0, ownedFirst: 0, ownedSecond: 0, twoCardTarget: null, ...change,
+    planned: 100, tenPulls: 0, alreadyMade: 0, reservedCopies: 0, ownedFirst: 0, ownedSecond: 0, twoCardTarget: null, ...change,
   })
 
   it('has nothing to give on 0 pulls', () => {

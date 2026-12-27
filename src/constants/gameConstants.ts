@@ -329,6 +329,8 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	support_rate_up_pool_2: 0.03,
 	support_rate_up_rate_1: 0.0375,
 	support_rate_up_pool_1: 0.05,
+	// All ★2s, or all SRs, together: 18% of pulls.
+	total_rate_2: 0.18,
 
 	prediction_factor: 0.664,
 

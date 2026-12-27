@@ -449,6 +449,10 @@ export const BannerRow = ({
 	//
 	// Copies the player already owns go in per card, beside that pot and never
 	// in it: an owned copy of the first card is no use to the second.
+	//
+	// The last pull of each real ten-pull has its own chance for an SR or an R
+	// (lastPullRate). How many of those the row makes is the engine's to say,
+	// since it depends on what pays for the pulls.
 	const cardKind = target.type === "Support" ? "Support" : "Uma"
 	const ownedOf = (cardId: number): number => ownedCopies.of(cardKind, cardId)
 	const ownedPrimary = chosenCards?.primary ? ownedOf(chosenCards.primary.id) : 0
@@ -471,12 +475,20 @@ export const BannerRow = ({
 							priorPulls: alreadyMade,
 							ownedA: ownedPrimary,
 							ownedB: ownedOf(chosenCards.second.id),
+							lastPulls: {
+								count: resources.tenPulls,
+								rateA: chosenCards.primary.lastPullRate,
+								rateB: chosenCards.second.lastPullRate,
+							},
 						})
 					: shiftDistribution(
 							calculateCopyDistribution(
 								plannedCount,
 								chosenCards.primary?.rate ?? constants.rate_up_rate_3,
-								alreadyMade
+								alreadyMade,
+								chosenCards.primary
+									? { trials: resources.tenPulls, rate: chosenCards.primary.lastPullRate }
+									: undefined
 							),
 							fundedReservedCopies + ownedPrimary
 						)
@@ -581,8 +593,8 @@ export const BannerRow = ({
 
 	// Uma rows only: a support card is chased to MLB, where the same figure is
 	// the exchange's 400. Not on a two-card row, whose odds are about the pair,
-	// nor for a ★2 or ★1, whose chance changes on a ten-pull's last pull while
-	// the rate here is one number.
+	// nor for a ★2 or ★1, whose chance changes on a ten-pull's last pull, so the
+	// answer would depend on what pays for the pulls.
 	const halfBy =
 		target.type === "Uma" && chosenCards?.primary?.rarity === 3 && !chosenCards.second
 			? halfByPull({
@@ -915,6 +927,8 @@ export const BannerRow = ({
 	// so a shortcut can never land on a count whose strip disagrees with it.
 	// The chance buttons chase oddsGoal, the target the strip's caption names.
 	// The rate falls back exactly as the strip's does, for the same banner.
+	// TO DO before SHOW_PULL_SHORTCUTS goes on: pullsForChance knows one rate, so
+	// for an SR or an R (lastPullRate) it would not match the strip.
 	const shortcutRate = chosenCards
 		? chosenCards.primary?.rate ?? constants.rate_up_rate_3
 		: undefined
@@ -1311,6 +1325,7 @@ export const BannerRow = ({
 				chosen={chosenCards}
 				rules={{
 					planned: plannedCount,
+					tenPulls: resources.tenPulls,
 					alreadyMade,
 					reservedCopies: fundedReservedCopies,
 					ownedFirst: ownedPrimary,
