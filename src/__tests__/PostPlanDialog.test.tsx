@@ -27,7 +27,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
 const FILTERS: PlanFeed["filters"] = {
-	spending: [{ value: "f2p", label: "F2P", meaning: "No purchases" }, { value: "minnow", label: "Minnow", meaning: "Daily Carat Pack only" }],
+	spend_stops: [],
 	sweat: [{ value: "casual", label: "Casual" }],
 	stickers: [{ value: "advice", label: "Advice Wanted" }, { value: "plan_guide", label: "Guide" }, { value: "oshi", label: "Oshi Player" }],
 	strategies: [{ value: "front", label: "Front" }, { value: "pace", label: "Pace" }, { value: "late", label: "Late" }, { value: "end", label: "End" }],
@@ -43,7 +43,7 @@ const POSTED = {
 	stats: { views: 1, score: 0, comments: 0, copies: 0 }, my_vote: "none",
 	poster: { display_name: "Me", portrait: null, tier_name: null, gallery_style: null },
 	plan: { row_count: 2, pull_count: 400, step_count: 0, lead: [], has_notes: true, has_income: true },
-	spending: "minnow", sweat: "casual", sticker: "oshi", strategies: ["pace"], range: { id: 3, label: "Grand Masters" },
+	yearly_spend: 120, sweat: "casual", sticker: "oshi", strategies: ["pace"], range: { id: 3, label: "Grand Masters" },
 	rows: [], income: null,
 } as unknown as PlanPost
 
@@ -102,10 +102,8 @@ describe("PostPlanDialog", () => {
 		const post = screen.getByRole("button", { name: "Post to the Library" })
 		expect(post).toBeDisabled()
 		fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: "  F2P road  " } })
-		fireEvent.change(screen.getByLabelText(/^Spending level/), { target: { value: "f2p" } })
-		// Each level says what it means in its own option, before it is picked.
-		expect(screen.getByRole("option", { name: "Minnow - Daily Carat Pack only" })).toBeInTheDocument()
-		expect(screen.getByLabelText(/^Spending level/)).toHaveValue("f2p")
+		fireEvent.change(screen.getByLabelText(/^Yearly spend/), { target: { value: "$1,200" } })
+		expect(screen.getByLabelText(/^Yearly spend/)).toHaveValue("1200")
 		fireEvent.change(screen.getByLabelText(/^Sticker/), { target: { value: "advice" } })
 		fireEvent.click(screen.getByLabelText("Late"))
 		fireEvent.click(screen.getByLabelText("Front"))
@@ -114,7 +112,7 @@ describe("PostPlanDialog", () => {
 		fireEvent.click(post)
 		await waitFor(() => expect(value.postPlan).toHaveBeenCalled())
 		expect(value.postPlan).toHaveBeenCalledWith(7, {
-			caption: "F2P road", strategy: "", spending: "f2p", sweat: "", sticker: "advice", strategies: ["front", "late"],
+			caption: "F2P road", strategy: "", yearly_spend: 1200, sweat: "", sticker: "advice", strategies: ["front", "late"],
 			include_notes: false, include_income: false, include_purchases: false, include_resources: false,
 			confirm_public_identity: true, as_new: false, visibility: "public",
 		})
@@ -126,7 +124,7 @@ describe("PostPlanDialog", () => {
 		const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" } })
 		expect(await screen.findByDisplayValue("Skip until the anniversary")).toBeInTheDocument()
 		expect(screen.getByDisplayValue("Free carats only.")).toBeInTheDocument()
-		expect(screen.getByLabelText(/^Spending level/)).toHaveValue("minnow")
+		expect(screen.getByLabelText(/^Yearly spend/)).toHaveValue("120")
 		expect(screen.getByLabelText(/^Sticker/)).toHaveValue("oshi")
 		expect(screen.getByLabelText("Pace")).toBeChecked()
 		expect(screen.getByText(/Runs up to Grand Masters/)).toBeInTheDocument()
@@ -139,7 +137,7 @@ describe("PostPlanDialog", () => {
 		expect(screen.getByLabelText(/Update my post/)).toBeChecked()
 		fireEvent.click(screen.getByRole("button", { name: "Update post" }))
 		await waitFor(() =>
-			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_income: true, include_notes: false, as_new: false, sticker: "oshi" }))
+			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_income: true, include_notes: false, as_new: false, sticker: "oshi", yearly_spend: 120 }))
 		)
 	})
 
@@ -161,8 +159,31 @@ describe("PostPlanDialog", () => {
 		const { stickers: _gone, ...older } = FILTERS
 		vi.mocked(planFeedFetch).mockImplementation(() => json({ ...FEED, filters: older }))
 		renderDialog()
-		await screen.findByLabelText(/^Spending level/)
+		await screen.findByLabelText(/^Sweat level/)
 		expect(screen.queryByLabelText(/^Sticker/)).toBeNull()
+	})
+
+	it("puts a refused amount's reason beside its box", async () => {
+		renderDialog({
+			context: { postPlan: vi.fn().mockResolvedValue({ ok: false, text: "Use a whole number from 0 to 100,000.", field: "yearly_spend" }) },
+		})
+		const box = await screen.findByLabelText(/^Yearly spend/)
+		fireEvent.change(box, { target: { value: "119.88" } })
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(screen.getByRole("button", { name: "Share by link" }))
+		await waitFor(() => expect(box).toHaveAccessibleDescription("Use a whole number from 0 to 100,000."))
+		expect(screen.getAllByRole("alert")).toHaveLength(1)
+	})
+
+	it("offers no amount, and sends none, against an API from before them", async () => {
+		const { spend_stops: _gone, ...older } = FILTERS
+		vi.mocked(planFeedFetch).mockImplementation(() => json({ ...FEED, filters: older }))
+		const { value } = renderDialog()
+		fireEvent.click(await screen.findByLabelText("Show my name, picture and tier with this plan"))
+		expect(screen.queryByLabelText(/^Yearly spend/)).toBeNull()
+		fireEvent.click(screen.getByRole("button", { name: "Share by link" }))
+		await waitFor(() => expect(value.postPlan).toHaveBeenCalled())
+		expect(vi.mocked(value.postPlan).mock.calls[0][1]).not.toHaveProperty("yearly_spend")
 	})
 
 	it("never asks on a plan that isn't posted", async () => {
@@ -392,7 +413,7 @@ describe("PostPlanDialog", () => {
 			save()
 			await waitFor(() => expect(onClose).toHaveBeenCalled())
 			expect(galleryPostSetWords).toHaveBeenCalledWith("Post1234", {
-				caption: "Fixed title", strategy: "Free carats only.", spending: "minnow", sweat: "casual", sticker: "oshi",
+				caption: "Fixed title", strategy: "Free carats only.", yearly_spend: 120, sweat: "casual", sticker: "oshi",
 				strategies: ["pace"], confirm_public_identity: false, visibility: "public",
 			})
 			expect(value.postPlan).not.toHaveBeenCalled()
@@ -429,6 +450,18 @@ describe("PostPlanDialog", () => {
 			fireEvent.click(agree()!)
 			save()
 			await waitFor(() => expect(value.notePlanPostLevel).toHaveBeenCalledWith("Post1234", "link"))
+		})
+
+		it.each([
+			["changes", "2,400", 2400],
+			["takes off", "", null],
+		])("%s the yearly spend", async (_name, typed, sent) => {
+			renderDialog({ plan: owner, edit: post })
+			const box = await screen.findByLabelText("Yearly spend in USD (optional)")
+			expect(box).toHaveValue("120")
+			fireEvent.change(box, { target: { value: typed } })
+			save()
+			await waitFor(() => expect(galleryPostSetWords).toHaveBeenCalledWith("Post1234", expect.objectContaining({ yearly_spend: sent })))
 		})
 
 		it("shows a refusal beside its box and stays open", async () => {

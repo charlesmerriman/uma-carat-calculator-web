@@ -363,7 +363,7 @@ describe('PlanSwitcher', () => {
 		it('opens the dialog from the menu', async () => {
 			vi.mocked(planFeedFetch).mockImplementation(() =>
 				Promise.resolve(new Response(JSON.stringify({ count: 0, sort: 'top', window: 'week', limit: 20, has_more: false, results: [],
-					filters: { spending: [], sweat: [], strategies: [], ranges: [] } })))
+					filters: { sweat: [], strategies: [], ranges: [] } })))
 			)
 			withAccess(true)
 			await openOptions()

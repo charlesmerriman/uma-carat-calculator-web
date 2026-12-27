@@ -285,7 +285,6 @@ export interface GalleryCopy {
 
 export type PlanSort = "top" | "new"
 export type PlanWindow = "day" | "week" | "month" | "all"
-export type PlanSpending = "f2p" | "minnow" | "dolphin" | "orca" | "whale"
 export type PlanSweat = "casual" | "semi_comp" | "comp" | "no_life"
 export type PlanStrategy = "front" | "pace" | "late" | "end"
 /**
@@ -356,7 +355,12 @@ export interface PlanPostRow extends GalleryRowBase {
 		/** Absent from an API older than posted resources, which ignores the tick. */
 		has_resources?: boolean
 	}
-	spending: PlanSpending | null
+	/**
+	 * What the author says they spend in a year, in whole US dollars. 0 is an
+	 * answer, null is "didn't say". Absent from an API older than the amounts.
+	 * (Such an API's `spending` label is still sent and no longer read.)
+	 */
+	yearly_spend?: number | null
 	sweat: PlanSweat | null
 	/** Absent from an API older than stickers. */
 	sticker?: PlanSticker | null
@@ -449,7 +453,11 @@ export interface OwnPostList {
 }
 
 export interface PlanFilterChoices {
-	spending: Array<{ value: PlanSpending; label: string; meaning: string }>
+	/**
+	 * Where the yearly spend slider can stop; the last one means "or more".
+	 * Empty while no listed plan has an amount, absent from an older API.
+	 */
+	spend_stops?: number[]
 	sweat: Array<{ value: PlanSweat; label: string }>
 	/** Absent from an API older than stickers. */
 	stickers?: Array<{ value: PlanSticker; label: string }>
@@ -462,12 +470,14 @@ export interface PlanFilterChoices {
 export interface PlanFilters {
 	range: number | null
 	strategies: PlanStrategy[]
-	spending: PlanSpending | null
+	/** Dollars a year, both included; null is no limit on that side. */
+	spendMin: number | null
+	spendMax: number | null
 	sweat: PlanSweat | null
 	sticker: PlanSticker | null
 }
 
-export const NO_PLAN_FILTERS: PlanFilters = { range: null, strategies: [], spending: null, sweat: null, sticker: null }
+export const NO_PLAN_FILTERS: PlanFilters = { range: null, strategies: [], spendMin: null, spendMax: null, sweat: null, sticker: null }
 
 /** GET /plan-gallery: the top `limit` plans for one sort and set of filters. */
 export interface PlanFeed {

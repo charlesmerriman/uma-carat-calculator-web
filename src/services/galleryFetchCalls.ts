@@ -14,7 +14,6 @@ import type {
 	GallerySort,
 	PlanFilters,
 	PlanSort,
-	PlanSpending,
 	PlanStrategy,
 	PlanSticker,
 	PlanSweat,
@@ -131,7 +130,9 @@ export function planFeedFetch({
 	if (sort === "top") query.set("window", topWindow)
 	if (filters.range !== null) query.set("range", String(filters.range))
 	if (filters.strategies.length) query.set("strategy", filters.strategies.join(","))
-	if (filters.spending) query.set("spending", filters.spending)
+	// Against null, never truthiness: "at most $0" is a real limit.
+	if (filters.spendMin !== null) query.set("spend_min", String(filters.spendMin))
+	if (filters.spendMax !== null) query.set("spend_max", String(filters.spendMax))
 	if (filters.sweat) query.set("sweat", filters.sweat)
 	if (filters.sticker) query.set("sticker", filters.sticker)
 	return fetch(`${API_URL}/plan-gallery?${query}`, { headers: jsonHeaders() })
@@ -149,14 +150,18 @@ export function planPostCopy(publicId: string, name?: string): Promise<Response>
 /** The parts of a plan post its author writes or picks, and who may read it. */
 export type PlanPostWords = Pick<
 	PlanPublishBody,
-	"caption" | "strategy" | "spending" | "sweat" | "sticker" | "strategies" | "visibility" | "confirm_public_identity"
+	"caption" | "strategy" | "yearly_spend" | "sweat" | "sticker" | "strategies" | "visibility" | "confirm_public_identity"
 >
 
 /** What the posting dialog sends. The ticks are the person's own, every time. */
 export interface PlanPublishBody {
 	caption: string
 	strategy: string
-	spending: PlanSpending | ""
+	/**
+	 * Whole US dollars, null for none; text that isn't a number goes as typed,
+	 * for the API to refuse. Left out for an API older than the amounts.
+	 */
+	yearly_spend?: number | string | null
 	sweat: PlanSweat | ""
 	/** "" for none. Always sent, so an update can take one off. */
 	sticker: PlanSticker | ""
@@ -214,6 +219,15 @@ export function galleryPostSetLevel(publicId: string, visibility: PlanVisibility
  */
 export function galleryPostSetSticker(publicId: string, sticker: PlanSticker | ""): Promise<Response> {
 	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { sticker }, "PATCH")
+}
+
+/**
+ * Change the yearly spend on your own plan post without posting it again
+ * (PATCH /gallery/posts/<id>); null takes it off. Moves no date. The answer is
+ * the post in full.
+ */
+export function galleryPostSetSpend(publicId: string, amount: number | string | null): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { yearly_spend: amount }, "PATCH")
 }
 
 /**

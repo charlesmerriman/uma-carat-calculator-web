@@ -4035,12 +4035,14 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   heading with "Post a plan" and the way to saved posts; the sort bar (Top for Today / This
   week / This month / All time, and New) with the count; the filter sidebar (`PlanFilters`, a
   17rem column from `lg`, a sheet on `GalleryModal` below) beside the list.
-- **A spending level's option says what it means** ("Minnow - Daily Carat Pack only",
-  `spendingOptionLabel` in `utils/planFeedView.ts`), in the filter and the post dialog
-  alike; both halves are the API's (`plan_gallery.SPENDING_MEANINGS`). The feed row's chip
-  keeps the short label with the meaning as its tooltip. The sidebar is 17rem because the
-  longest option has to fit its closed select; the dialog stacks its two pickers for the
-  same reason.
+- **Yearly spend is the number its author typed** (`utils/spendRange.ts`,
+  `notes/yearly-spend-plan.md`), never worked out. It is the row's first chip ("$120 a year"; $0
+  is an amount, no amount draws nothing), a box in the post dialog, and a button on your own open
+  post (`SpendControl.tsx`), because "Update my post" is a bad way to change one number: it starts
+  with every "Also show" box unticked. The filter is `SpendRange.tsx`: two native range inputs over
+  one track, moving by the API's stops, not by dollars. The list is asked for once the thumb
+  rests. No slider while no listed plan has an amount. A plan with none is left out as soon
+  as either thumb moves.
 - **One grid for every row** (`PLAN_ROW_GRID` in `PlanFeedRow.tsx`), shaped by the LIST's
   width (`@container/plans`), never the window's: wide adds the four lead banners' pictures,
   medium drops them, narrow folds the numbers into one line under the poster. The heading
@@ -4050,8 +4052,8 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   opened post (`PlanPostBody`) renders inside the same `<li>`. One open at a time. While its
   own chevron is scrolled away a "Collapse" button is pinned under the bars (`CollapsePin`, a
   zero-height sticky box, so it never moves the post).
-- **The address holds the view**: `sort`, `window`, `range`, `strategy`, `spending`,
-  `sweat`, `sticker` and `post` (`utils/planFeedView.ts`, defaults left out). The view is
+- **The address holds the view**: `sort`, `window`, `range`, `strategy`, `spend_min`,
+  `spend_max`, `sweat`, `sticker` and `post` (`utils/planFeedView.ts`, defaults left out). The view is
   remembered per device in an EFFECT (render never reads `localStorage`: the page is
   prerendered). `?post=` opens that post; one the list leaves out is drawn on its own above it.
 - **The rows are the share card's** (`shared-plan/PlanRows.tsx`, lifted from
