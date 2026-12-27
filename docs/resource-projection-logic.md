@@ -330,7 +330,7 @@ things matter here:
   The planner rows, the income tiles and the uncap panel therefore can't disagree
   about a skip, and no engine function knows skips exist. `fullIncomeLedger` keeps
   every row as served, for the Timeline switch (it must find a skipped event to offer
-  it back) and for someone else's plan; never project the player's own from it. The switch is drawn only while the row's date is
+  it back) and for someone else's income (`PostedIncome`); never project the player's own from it. The switch is drawn only while the row's date is
   `>= today` by the clock (`racePayoutAhead`), the projection's own bound unless a balance date
   is set.
 - **No row is filtered by "today" server-side.** The ledger is a set of dated
@@ -362,8 +362,11 @@ balance or after it, never both. Balances from Dec 19, 12:00 UTC, "Champion" pic
   logged payout still counts and the rest are 0.
 - **Whose**: the signed-in player's, on their main resources. Not on a plan with separate resources
   (another game account), an event they skip, or a meeting that hasn't started.
-- **Never on someone else's plan**: `PlanRows` (shared and posted plans) and `PostedIncome` read
-  `fullIncomeLedger`, the ledger as served, and so does the Lab's sample.
+- **"Your max" on a shared or posted plan counts the reader's own** (`PlanRows` reads `incomeLedger`),
+  so it is what the row says once copied, and the page makes no request the calculator wouldn't. The
+  author's never reach the page: nothing served carries them.
+- **Never in someone else's income**: `PostedIncome` reads `fullIncomeLedger`, the ledger as served, at
+  the finish the author posted. So does the Lab's sample.
 - **Asked for only when it matters**: while a started meeting still pays after the balance date, which
   is no request on most days. Until the answer comes, and if it fails, typical amounts count. A save in
   CM Runs is written into the cached answer (`updateHistory`), with no request of its own.

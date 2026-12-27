@@ -236,6 +236,7 @@ describe('RaceEventCard rewards panel with CM Runs logged', () => {
 
   const boxes = () => within(screen.getByRole('list', { name: 'Carats by payout day' })).getAllByRole('listitem')
   const amounts = () => boxes().map((box) => box.textContent?.match(/([+−][\d,]+|–)$/)?.[0])
+  const heading = () => screen.getByText('Your rewards').parentElement!.nextElementSibling!.textContent
   const faded = () => boxes().map((box) => box.className.includes('opacity-50'))
   // On Day 3's payout day: the first two are behind the projection.
   const DURING = '2099-01-13T12:00:00Z'
@@ -300,6 +301,7 @@ describe('RaceEventCard rewards panel with CM Runs logged', () => {
     runs = [final({ missed_finals: true })]
     render(<Harness signedIn event={CM} stats={{ champions_meeting_rank: 1 }} />)
     await waitFor(() => expect(amounts()).toEqual(['+130', '+130', '+270', '+270', '+0']))
+    expect(heading()).toBe('800 carats')
     expect(screen.queryByText(/Tickets:/)).toBeNull()
   })
 
@@ -314,13 +316,14 @@ describe('RaceEventCard rewards panel with CM Runs logged', () => {
     // Only Day 1 is in the balance: the planner counts the other four, 2,485.
     expect(boxes().map((box) => within(box).queryByLabelText('Paid') !== null)).toEqual([true, false, false, false, false])
     expect(faded()).toEqual([false, false, false, false, false])
-    expect(screen.getByText('2,605')).toBeInTheDocument()
-    expect(screen.getByText('carats as Champion')).toBeInTheDocument()
+    // It finished 2nd, so the heading doesn't say "as Champion", though Day 4 is still that finish's.
+    expect(heading()).toBe('2,605 carats')
     unmount()
 
     runs = [...day(2, [5, 4, 4, 2]), final({})]
     render(<Harness signedIn event={CM} stats={since} />)
     await waitFor(() => expect(amounts()).toEqual(['–', '+120', '+270', '+270', '+2,500']))
+    expect(heading()).toBe('3,160 carats as Champion')
   })
 
   it('reads no runs for a plan with separate resources: another game account', async () => {

@@ -208,8 +208,8 @@ export interface CalculatorContextType {
 	/**
 	 * Every row as served: skips included, nothing logged. For the Timeline's
 	 * "taking part" switch, which must find a skipped event to offer it back, and
-	 * for what isn't the player's own plan (PostedIncome, PlanRows, the Lab's
-	 * sample). Never project the player's own from it.
+	 * for what isn't the player's own income (PostedIncome, the Lab's sample).
+	 * Never project the player's own from it.
 	 */
 	fullIncomeLedger: IncomeLedgerRow[]
 	/**

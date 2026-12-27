@@ -27,6 +27,7 @@ import { TestQueryProvider } from '../test/TestQueryProvider'
 import type { BannerUma, CalculatorContextType, CalculatorData, UserStats } from '../types'
 import type { PostedIncome as PostedIncomeFields } from '../types/gallery'
 import type { PvpRun } from '../types/pvpRun'
+import { bannerRowFigures } from '../utils/bannerRowFigures'
 import { emptyContent } from '../utils/pvpRuns'
 
 vi.mock('../services/calculatorFetchCalls', async (importOriginal) => ({
@@ -129,9 +130,23 @@ const OtherPeoplesPlans = () =>
 		</MemoryRouter>
 	)
 const others = () => ({
-	max: screen.getByText('January banner').closest('li')!.textContent,
+	max: Number(screen.getByText('January banner').closest('li')!.lastElementChild!.textContent),
 	income: within(screen.getByRole('region', { name: "Someone's income" })).getByText('Carats').parentElement!.textContent,
 })
+
+const OWN_ROW = { id: 9, plan: 1, number_of_pulls: 10, reserved_copies: 0, banner_uma: banner, banner_support: null, banner_step_up: null }
+const ownRow = (incomeLedger: CalculatorContextType['incomeLedger']) =>
+	projectBannerResources({ ...ctx(), incomeLedger, userStatsData: ctx().userStatsData!, constants: ctx().calculationConstants, userPlannedBannerData: [OWN_ROW] })
+/** The same row in the reader's own plan: what its Max Pulls says. */
+const copied = (incomeLedger = ctx().incomeLedger) => {
+	const { rows, pullSources, now } = ownRow(incomeLedger)
+	return bannerRowFigures(OWN_ROW, rows[0], pullSources, false, now).maxPossiblePulls
+}
+/** By hand: what the row has without the meeting, and this much from it, at 150 carats a pull. */
+const maxWith = (carats: number, tickets: number) => {
+	const [plain] = ownRow([]).rows
+	return Math.floor((plain.freeCarats + carats) / 150) + plain.umaTickets + tickets
+}
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T12:00:00Z') })
@@ -245,19 +260,57 @@ describe('nothing moves', () => {
 })
 
 describe("someone else's plan", () => {
-	it("never uses the reader's runs, on a posted or shared plan's rows or an author's income", async () => {
-		// During the meeting, since an author's income has no balance date: from today it still counts the Finals.
-		vi.setSystemTime(new Date('2026-12-22T12:00:00Z'))
-		runs = []
-		await load(true, {}, true)
-		const without = others()
-		expect(meeting().row).toBe(3170)
+	const open = async (logged: PvpRun[], signedIn = true, stats: Partial<UserStats> = {}) => {
 		cleanup()
 		latest.current = null
-		runs = [...LOGGED_DAYS, FINALS_MISSED]
-		await load(true, {}, true)
+		fetchMock.mockClear()
+		runs = logged
+		await load(signedIn, stats, true)
+	}
+
+	it("counts the reader's own logged results in Your max, as the row does once it is in their plan", async () => {
+		await open([])
+		expect(others().max).toBe(maxWith(3170, 5))
+		expect(others().max).toBe(copied())
+		// 2nd in the Finals: 685 carats and a ticket fewer.
+		await open(EXAMPLE)
+		expect(others().max).toBe(maxWith(3170 - 685, 4))
+		expect(others().max).toBe(copied())
+		// The calculator's own request answered it.
+		expect(asked()).toBe(1)
+		await open([...LOGGED_DAYS, FINALS_MISSED])
+		expect(others().max).toBe(maxWith(685, 0))
+		expect(others().max).toBe(copied())
+	})
+
+	it('asks for no runs when no started meeting still pays, as the calculator', async () => {
+		await open(EXAMPLE, true, { balances_at: null })
+		expect(fetchMock).not.toHaveBeenCalled()
+		expect(others().max).toBe(copied())
+	})
+
+	it('keeps the typical amounts for a reader on separate resources', async () => {
+		await open(EXAMPLE)
+		vi.mocked(planFetch).mockImplementation(async () => json({ plan: PLANS[1], user_stats_data: STATS, user_planned_banner_data: ROWS, user_planned_purchase_data: [] }))
+		await act(async () => { await ctx().switchPlan(2) })
+		expect(others().max).toBe(maxWith(3170, 5))
+	})
+
+	it('moves nothing for a guest, and asks for nothing', async () => {
+		clearAuthToken()
+		await open(EXAMPLE, false)
+		expect(fetchMock).not.toHaveBeenCalled()
+		expect(others().max).toBe(copied(ctx().fullIncomeLedger))
+	})
+
+	it("keeps an author's posted income on the finish they posted", async () => {
+		// During the meeting: an author's income has no balance date, and from today it still counts the Finals.
+		vi.setSystemTime(new Date('2026-12-22T12:00:00Z'))
+		await open([])
+		const without = others()
+		await open([...LOGGED_DAYS, FINALS_MISSED])
 		// The reader's own figures did move, so this isn't a page that never got them.
-		expect(meeting().row).toBe(685)
-		expect(others()).toEqual(without)
+		expect(others().max).toBeLessThan(without.max)
+		expect(others().income).toBe(without.income)
 	})
 })
