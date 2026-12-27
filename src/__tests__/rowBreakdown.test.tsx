@@ -11,10 +11,10 @@
  * Then the card: it draws those sums, never lists parts that do not add up,
  * and closes the ways a card with no scrim has to.
  */
-import { fireEvent, render, screen, within } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { RowBreakdown } from "../components/carat-calculator/RowBreakdown"
-import { BALANCES, breakdownIsOpen, rowBreakdown, type BreakdownInputs } from "../components/carat-calculator/rowBreakdown"
+import { BALANCES, rowBreakdown, type BreakdownInputs } from "../components/carat-calculator/rowBreakdown"
 import { eventKindNames } from "../utils/incomeLabels"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { projectBannerResources } from "../hooks/useBannerResources"
@@ -187,16 +187,37 @@ describe("a row's breakdown", () => {
 		expect(rowBreakdown(0, ended, projectBannerResources(ended).rows)).toBeNull()
 	})
 
-	it("is offered only in Admin view, for now", () => {
-		expect(breakdownIsOpen(false)).toBe(false)
-		expect(breakdownIsOpen(true)).toBe(true)
+	// The card says "these parts don't add up" when they don't. Nobody should ever read it.
+	it.each([
+		["a set balance date", { balances_at: day(-20, "T18:00:00Z") }],
+		["careers counted", { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }],
+		["paid pulls at both prices", { discounted_paid_pulls: true, full_price_paid_pulls: true, current_paid_carat: 9000 }],
+		["tickets kept", { spend_tickets_on_banners: false }],
+	])("agrees with the row at every hour of the day (%s)", (_, extra) => {
+		const inputs = { ...INPUTS, userStatsData: { ...stats, ...extra } as UserStats }
+		const today = day(0)
+		for (let hour = 0; hour < 24; hour++) {
+			// The hook reads the clock, and hands on the instant it read.
+			vi.useFakeTimers({ toFake: ["Date"], now: new Date(today.replace("T21:59:59", `T${String(hour).padStart(2, "0")}:30:00`)) })
+			const { rows, now } = projectBannerResources(inputs)
+			vi.useRealTimers()
+			for (const index of PLAN.keys()) {
+				const model = rowBreakdown(index, inputs, rows, now)
+				for (const { key } of BALANCES) expect(model?.sides[key].agrees, `${hour}:30, row ${index}, ${key}`).toBe(true)
+			}
+		}
 	})
 })
 
 describe("the breakdown card", () => {
 	const anchor = { top: 100, left: 300, right: 500, bottom: 144 }
 	const onClose = vi.fn()
-	beforeEach(() => onClose.mockClear())
+	const resized = { place: () => {} }
+	beforeEach(() => {
+		onClose.mockClear()
+		vi.stubGlobal("ResizeObserver", class { constructor(place: () => void) { resized.place = place } observe() {} disconnect() {} })
+	})
+	afterEach(() => vi.unstubAllGlobals())
 	const open = (extra: Partial<Parameters<typeof RowBreakdown>[0]> = {}) => render(<RowBreakdown index={0} rows={ROWS} anchor={anchor} sheet={false} onClose={onClose} {...extra} />)
 
 	it("lays the figure out as three sums and ends on the row's figure", () => {
@@ -254,5 +275,18 @@ describe("the breakdown card", () => {
 		open({ onOpenTrace })
 		fireEvent.click(screen.getByRole("button", { name: "Open the trace" }))
 		expect(onOpenTrace).toHaveBeenCalledTimes(1)
+	})
+
+	it("moves up when an opened line makes it taller, so the total stays on the screen", () => {
+		open({ anchor: { ...anchor, top: 500, bottom: 544 } })
+		const card = screen.getByRole("dialog")
+		const tall = (height: number) => {
+			card.getBoundingClientRect = () => ({ height }) as DOMRect
+			act(() => resized.place())
+			return card.style.top
+		}
+		expect(tall(200)).toBe("484px")
+		expect(tall(600)).toBe(`${window.innerHeight - 600 - 8}px`)
+		expect(tall(200)).toBe("484px")
 	})
 })

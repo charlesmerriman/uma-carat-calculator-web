@@ -5,8 +5,7 @@
  * and what the banners before it spend. Everything in it is rowBreakdown.ts's
  * answer; this file only draws.
  *
- * It is written for players, though only Admin view opens it for now
- * (`breakdownIsOpen`): no record ids, no edit targets, the site's own colours
+ * It is for players: no record ids, no edit targets, the site's own colours
  * (the same grey and brand classes the row uses, so it follows every theme),
  * dates through `formatDate`. The one admin thing in it is the "Open the
  * trace" link, drawn only when the caller passes `onOpenTrace`.
@@ -135,7 +134,7 @@ const Side = ({ side, end, held }: { side: BreakdownSide; end: string; held: str
 		return (
 			<div className="px-4 pt-1 pb-3">
 				<Sum label={held} value={whole(side.held)} />
-				<p className="pt-1 text-xs text-gray-400">The parts don't add up to this figure right now, so they aren't listed. Close this and open it again.</p>
+				<p className="pt-1 text-xs text-gray-400">These parts don't add up to the figure, so they aren't listed.</p>
 			</div>
 		)
 	}
@@ -195,12 +194,17 @@ export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenT
 		const side = right + CARD_WIDTH + EDGE <= window.innerWidth ? right : anchor.left - GAP - CARD_WIDTH
 		return Math.max(EDGE, Math.min(side, window.innerWidth - CARD_WIDTH - EDGE))
 	})()
-	// Its top starts level with the figures and moves up only as far as it must to fit. Measured, since a tab or an opened line changes the height.
+	// Its top starts level with the figures and moves up only as far as it must to fit. Watched, since
+	// a tab or an opened line changes the height, and the foot with the total on it went off the screen.
 	useLayoutEffect(() => {
-		if (sheet || !card.current) return
-		const height = card.current.getBoundingClientRect().height
-		setTop(Math.max(EDGE, Math.min(anchor.top - 16, window.innerHeight - height - EDGE)))
-	}, [sheet, anchor.top, balance, model])
+		const box = card.current
+		if (sheet || !box) return
+		const place = () => setTop(Math.max(EDGE, Math.min(anchor.top - 16, window.innerHeight - box.getBoundingClientRect().height - EDGE)))
+		place()
+		const observer = new ResizeObserver(place)
+		observer.observe(box)
+		return () => observer.disconnect()
+	}, [sheet, anchor.top])
 
 	useEffect(() => {
 		card.current?.focus()

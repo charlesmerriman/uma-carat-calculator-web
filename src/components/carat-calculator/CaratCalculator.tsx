@@ -23,7 +23,6 @@ import { useOwnedCopies } from "../../hooks/useOwnedCopies"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
 import { BREAKDOWN_SHEET_BELOW, RowBreakdown } from "./RowBreakdown"
-import { breakdownIsOpen } from "./rowBreakdown"
 import { openAdminEditor } from "../admin/adminSelection"
 import {
 	nextTempId,
@@ -103,11 +102,10 @@ export const CaratCalculator: React.FC = () => {
 
 	// The rows, plus what the daily pulls on banners outside the plan took
 	// (the two projection-settings switches); the chart draws the latter.
-	// Admin view (PR 16): a row's figures open where they come from.
+	// Admin view adds the link from a row's breakdown to its trace.
 	const adminView = useAdminView()
 	// "Where this comes from" on a row (notes/data-lab-plan.md, PR 11). Which row it is open
 	// on, where that row's figures sat, and its shape, all fixed at the click that opened it.
-	const canBreakDown = breakdownIsOpen(adminView)
 	const [breakdownAt, setBreakdownAt] = useState<{ index: number; anchor: DOMRect; sheet: boolean } | null>(null)
 	const closeBreakdown = useCallback(() => setBreakdownAt(null), [])
 	const { rows: bannerResources, backgroundSpends, pullSources, now: projectedFrom } = useBannerProjection({
@@ -293,7 +291,7 @@ export const CaratCalculator: React.FC = () => {
 		<div className="w-full">
 			{/* Admin view: a picked row's income trace (PR 16). Draws nothing. */}
 			<TraceBridge now={projectedFrom} />
-			{canBreakDown && breakdownAt && (
+			{breakdownAt && (
 				<RowBreakdown
 					// A new row is a new card: its tab and its opened lines start over.
 					key={breakdownAt.index}
@@ -608,10 +606,7 @@ export const CaratCalculator: React.FC = () => {
 																ownedCopies={ownedCopies}
 																initialBannerType={plannedBanner.initialBannerType}
 																isLastRow={plannerRow.index === lastRowIndex}
-																// In Admin view the row's figures trace its income (TraceBridge). Where the
-																// breakdown is offered it takes that click and carries the link to the trace.
-																traceTarget={adminView && !canBreakDown ? `trace:${plannerRow.index}` : undefined}
-																onOpenBreakdown={canBreakDown ? (anchor) => setBreakdownAt({ index: plannerRow.index, anchor, sheet: window.innerWidth < BREAKDOWN_SHEET_BELOW }) : undefined}
+																onOpenBreakdown={(anchor) => setBreakdownAt({ index: plannerRow.index, anchor, sheet: window.innerWidth < BREAKDOWN_SHEET_BELOW })}
 															/>
 														</motion.div>
 													)

@@ -143,14 +143,10 @@ interface BannerRowProps {
 	 * fields (CountStepper preferAbove), since below it is only the sheet's edge.
 	 */
 	isLastRow?: boolean
-	/** In Admin view, the figures open where this row's income comes from (`trace:<index>`, PR 16). */
-	traceTarget?: string
 	/**
 	 * The figures open "where this comes from" (RowBreakdown.tsx), handed the
 	 * figures' box so the card can sit beside it. Absent, the figures are plain
-	 * text as they always were: no role, no tab stop, no listener. The caller
-	 * passes this OR `traceTarget`, never both (the breakdown carries the link
-	 * to the trace), so one click never has two meanings.
+	 * text: no role, no tab stop, no listener.
 	 */
 	onOpenBreakdown?: (box: DOMRect) => void
 }
@@ -187,7 +183,6 @@ export const BannerRow = ({
 	ownedCopies,
 	setUserPlannedBannerData,
 	initialBannerType,
-	traceTarget,
 	onOpenBreakdown,
 	isLastRow = false
 }: BannerRowProps) => {
@@ -263,6 +258,9 @@ export const BannerRow = ({
 			},
 		}
 		: undefined
+	// Underlined in dots, the carats (the second box, "Carat Est."): a pointer over the strip says
+	// it opens, and a finger never sees a pointer.
+	const opensClass = (statIndex: number) => (breakdownOpener && statIndex === 1 ? " underline decoration-gray-400 decoration-dotted underline-offset-4" : "")
 
 	const updateBannerInList = (
 		updater: (banner: UserPlannedBanner) => UserPlannedBanner
@@ -708,7 +706,7 @@ export const BannerRow = ({
 			className={`flex min-w-0 flex-col items-center justify-center px-1 py-1.5 text-center${index < 2 ? " border-r border-gray-700" : ""}`}
 		>
 			<span className="banner-stat-box-label whitespace-normal @card-wide:mb-0.5">{stat.label}</span>
-			<span className={`banner-stat-box-value @card-wide:flex @card-wide:h-9 @card-wide:items-center ${stat.valueClass ?? ""}`}>{stat.value}</span>
+			<span className={`banner-stat-box-value @card-wide:flex @card-wide:h-9 @card-wide:items-center ${stat.valueClass ?? ""}${opensClass(index)}`}>{stat.value}</span>
 		</div>
 	)
 
@@ -725,8 +723,6 @@ export const BannerRow = ({
 	const cardStats = (
 		<div
 			className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}${excluded ? " opacity-50 @card-wide:opacity-100" : ""}`}
-			data-admin={traceTarget}
-			tabIndex={traceTarget ? 0 : undefined}
 			{...breakdownOpener}
 		>
 			{derivedStats.slice(0, 3).map(mobileStatCell)}
@@ -1162,8 +1158,6 @@ export const BannerRow = ({
 				    instead of 2x2, with rule dividers between the boxes. */}
 				<div
 					className={`flex items-stretch rounded-lg bg-gray-700 border border-gray-600 overflow-hidden w-full${breakdownOpener ? " cursor-pointer" : ""}`}
-					data-admin={traceTarget}
-					tabIndex={traceTarget ? 0 : undefined}
 					{...breakdownOpener}
 				>
 					{derivedStats.map((stat, statIndex) => (
@@ -1171,7 +1165,7 @@ export const BannerRow = ({
 							{statIndex > 0 && <div className="w-px bg-gray-600 self-stretch" />}
 							<div title={stat.title} className="flex flex-col items-center justify-center px-1 py-1.5 flex-1">
 								<span className="banner-stat-box-label">{stat.label}</span>
-								<span className={`banner-stat-box-value ${stat.valueClass ?? ""}`}>{stat.value}</span>
+								<span className={`banner-stat-box-value ${stat.valueClass ?? ""}${opensClass(statIndex)}`}>{stat.value}</span>
 							</div>
 						</React.Fragment>
 					))}
