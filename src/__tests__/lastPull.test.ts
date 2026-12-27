@@ -62,6 +62,7 @@ describe('one card, against the reference', () => {
   it.each([
     ['SR, 57 pulls with 3 ten-pulls', 57, 3, SR, [19.85644, 32.900274, 26.405241, 13.70006, 5.173791, 1.964194]],
     ['SR, 100 pulls with 10', 100, 10, SR, [3.541297, 12.222475, 20.670862, 22.843594, 18.560782, 22.160991]],
+    ['SR, 100 pulls with 8: 87 on carats, 13 on tickets', 100, 8, SR, [4.381927, 14.116326, 22.297288, 23.029777, 17.501728, 18.672954]],
     ['SR, 200 pulls with 20', 200, 20, SR, [0, 0.125408, 0.865668, 2.957922, 6.670901, 89.380101]],
     ['R, 100 pulls with 10', 100, 10, R, [3.20676, 11.244483, 19.495304, 22.280348, 18.880424, 24.892681]],
   ])('%s', (_, pulls, tenPulls, card, wanted) => {
@@ -130,9 +131,11 @@ describe('how many real ten-pulls a row makes', () => {
     ['100 pulls, 25 on tickets', { plannedPulls: 100, supportTickets: 25 }, 7],
     ['100 pulls, 12 of them daily pulls', { plannedPulls: 100, discountedPaidPulls: true, discountDays: 12, paidCarats: 5_000 }, 8],
     ['all on tickets', { plannedPulls: 40, supportTickets: 40 }, 0],
-    ['100 pulls, 50 free at ten a day', { plannedPulls: 100, freePulls: 50, freeTenPulls: true }, 10],
-    ['100 pulls, 15 free at one a day', { plannedPulls: 100, freePulls: 15 }, 8],
-    ['fewer pulls than the free ones', { plannedPulls: 34, freePulls: 50, freeTenPulls: true }, 3],
+    ['87 on carats and 13 on tickets', { plannedPulls: 100, supportTickets: 13 }, 8],
+    ['87 on free and paid carats together', { plannedPulls: 100, supportTickets: 13, freeCarats: 3_000, paidCarats: 50_000 }, 8],
+    ['100 pulls, 50 of them free', { plannedPulls: 100, freePulls: 50 }, 5],
+    ['free pulls, tickets, daily pulls and 57 on carats', { plannedPulls: 100, freePulls: 20, supportTickets: 13, discountedPaidPulls: true, discountDays: 10, paidCarats: 5_000 }, 5],
+    ['fewer pulls than the free ones', { plannedPulls: 34, freePulls: 50 }, 0],
     ['none planned', {}, 0],
   ])('%s', (_, input, wanted) => {
     expect(tenPulls(input)).toBe(wanted)
