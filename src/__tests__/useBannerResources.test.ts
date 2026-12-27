@@ -100,7 +100,6 @@ function umaBanner(
 ): UserPlannedBanner {
   return {
     id,
-    user: 1,
     number_of_pulls: pulls,
     reserved_copies: 0,
     banner_uma: {
@@ -138,7 +137,6 @@ function stepUpBanner(
 ): UserPlannedBanner {
   return {
     id,
-    user: 1,
     // number_of_pulls carries steps on a step-up row — read via plannedSteps().
     number_of_pulls: steps,
     reserved_copies: 0,
@@ -441,7 +439,6 @@ describe('result shape', () => {
   it('leaves a zeroed slot for a banner with no resolvable end date', () => {
     const undated: UserPlannedBanner = {
       id: 9,
-      user: 1,
       number_of_pulls: 0,
       reserved_copies: 0,
       banner_uma: {

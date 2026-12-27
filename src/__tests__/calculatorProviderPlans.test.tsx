@@ -85,7 +85,6 @@ const PLAN_B: Plan = { id: 2, name: 'What if', is_active: false, updated_at: '20
 const row = (id: number, bannerId: number, pulls: number, plan: number): UserPlannedBanner =>
 	({
 		id,
-		user: 1,
 		plan,
 		number_of_pulls: pulls,
 		reserved_copies: 0,

@@ -35,7 +35,7 @@ const EVENT = {
 
 function document(extra: Partial<CommunityGuideDocument> = {}): CommunityGuideDocument {
 	return {
-		id: 7, version: 3, event_type: "champions_meeting", event: 10, kind: "cm", visibility: "private", tools_public: false,
+		id: 7, version: 3, event_type: "champions_meeting", event: 10, kind: "cm", visibility: "private",
 		updated_at: "2099-01-01T00:00:00Z", title: "Front line", post: null, changed_since_posted: false,
 		scenario: null, style_ranking: "Front >> End", short_description: "Mile on turf.", meta_analysis: "", under_construction: false,
 		admin_comments: "", stat_configs: [], team_comps: [], uma_recommendations: [], skill_recommendations: [], style_notes: [], decks: [],
@@ -43,7 +43,7 @@ function document(extra: Partial<CommunityGuideDocument> = {}): CommunityGuideDo
 	}
 }
 const READER: PvpGuide = {
-	event_type: "champions_meeting", event: 10, visibility: "private", tools_public: false, updated_at: "2099-01-01T00:00:00Z", scenario: null,
+	event_type: "champions_meeting", event: 10, visibility: "private", updated_at: "2099-01-01T00:00:00Z", scenario: null,
 	style_ranking: "Front >> End", short_description: "Mile on turf.", meta_analysis: "", under_construction: false, team_comps: [], stat_configs: [],
 	uma_recommendations: [], skill_recommendations: [], style_notes: [], decks: [], skill_mentions: {},
 }

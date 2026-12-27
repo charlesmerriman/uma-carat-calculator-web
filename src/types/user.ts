@@ -226,7 +226,6 @@ interface BasePlannedBanner {
 export interface SavedPlannedBanner extends BasePlannedBanner {
 	id: number
 	tempId?: undefined
-	user: number
 	/**
 	 * The plan this row belongs to. Read-only on the server: where a row is
 	 * saved is decided by the PATCH's top-level `plan_id`, never by this.
@@ -238,7 +237,6 @@ export interface SavedPlannedBanner extends BasePlannedBanner {
 export interface LocalPlannedBanner extends BasePlannedBanner {
 	id?: undefined
 	tempId: number
-	user?: undefined
 }
 
 export type UserPlannedBanner = SavedPlannedBanner | LocalPlannedBanner

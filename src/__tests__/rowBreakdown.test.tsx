@@ -56,13 +56,13 @@ function timeline(id: number, name: string, startDay: number, endDay: number): B
 }
 
 const uma = (id: number, name: string, start: number, end: number, pulls: number, extra: Partial<UserPlannedBanner> = {}) => ({
-	id, user: 1, number_of_pulls: pulls, reserved_copies: 0,
+	id, number_of_pulls: pulls, reserved_copies: 0,
 	banner_uma: { id, name, admin_comments: "", umas: [], free_pulls: 0, is_recommended: false, banner_timeline: timeline(id, name, start, end) },
 	...extra,
 }) as UserPlannedBanner
 
 const support = (id: number, name: string, start: number, end: number, pulls: number) => ({
-	id, user: 1, number_of_pulls: pulls, reserved_copies: 0,
+	id, number_of_pulls: pulls, reserved_copies: 0,
 	banner_support: { id, name, admin_comments: "", support_cards: [], free_pulls: 0, is_recommended: false, banner_timeline: timeline(id, name, start, end) },
 }) as UserPlannedBanner
 

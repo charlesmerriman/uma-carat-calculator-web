@@ -48,7 +48,7 @@ const gift = (date: string, carats: number, extra: Partial<IncomeLedgerRow> = {}
 })
 
 const uma = (id: number, start: string, end: string, pulls = 0, freePulls = 0, extra: Partial<UserPlannedBanner> = {}) => ({
-	id, user: 1, number_of_pulls: pulls, reserved_copies: 0,
+	id, number_of_pulls: pulls, reserved_copies: 0,
 	banner_uma: {
 		id, name: `Banner ${id}`, admin_comments: '', umas: [], free_pulls: freePulls, is_recommended: false,
 		banner_timeline: { id, name: `Banner ${id}`, start_date: start, end_date: end },

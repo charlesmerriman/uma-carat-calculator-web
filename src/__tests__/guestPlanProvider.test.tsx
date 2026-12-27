@@ -86,7 +86,6 @@ const storeGuestPlan = (): void => {
 /** A saved account row on banner 200. */
 const ACCOUNT_ROW = {
 	id: 10,
-	user: 1,
 	plan: 1,
 	number_of_pulls: 75,
 	reserved_copies: 0,
