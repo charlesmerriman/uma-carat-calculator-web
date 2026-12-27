@@ -10,7 +10,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { AdminMount } from "../components/admin/AdminMount"
 import { closeAdminEditor, openAdminEditor } from "../components/admin/adminSelection"
 import { SiteMenu } from "../components/navbar/SiteMenu"
@@ -111,6 +111,12 @@ async function type(code: string) {
 }
 
 const callsTo = (key: string) => server.calls.filter((call) => call.key === key)
+
+// AdminMount loads these two lazily, and the first load can take longer than a
+// waitFor on a busy machine. Loaded here, every test finds them ready.
+beforeAll(async () => {
+	await Promise.all([import("../components/admin/AdminChrome"), import("../components/admin/AdminCodeDialog")])
+}, 60_000)
 
 beforeEach(() => {
 	// jsdom has <dialog> but not showModal.

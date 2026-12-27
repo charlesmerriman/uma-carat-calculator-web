@@ -1194,7 +1194,10 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   and in a banner's rate-ups. A row opens in place into its form, and nothing is saved until Save,
   which sends the whole record. Typing is only dropped by Cancel: any number of rows can be open, a
   folded one with changes says "Not saved", and a filter leaves them on screen. A record whose banner
-  or card the site no longer lists keeps its row. `?banner=<game banner id>` opens one. The tab is a
+  or card the site no longer lists keeps its row. `?banner=` opens one: a game banner id, or the site's banner as a planner row's "Record pulls"
+  names it (`uma-67`, `utils/pullRecordLink.ts`: the planner never loads the game's list). That link carries
+  the row's "Pulled so far" as `&pulls=`, a suggestion that a saved record beats and that the other
+  counts are taken out of, so no pull is counted twice (`withCount`). The tab is a
   chunk of its own, loaded by hand (`loadPullsTab.ts`) when it is opened; its tab card's count comes
   from `services/pullRecordQueries.ts`, which imports nothing from `pulls/`.
 - **The Umas and Support cards grids** (`RosterGrids.tsx`): every Global uma or card as a
