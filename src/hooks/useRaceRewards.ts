@@ -24,6 +24,8 @@ export interface RaceRewards extends Omit<RaceRewardSchedule, "days"> {
 	days: RaceRewardDay[]
 	/** The finish picked in the planner's income form, or null when every number is one the player logged. */
 	rankName: string | null
+	/** The Finals' own number is a logged one, so the finish the player picked isn't how it ended. */
+	finalsLogged: boolean
 	/** False once the player has said they're skipping this event. */
 	counted: boolean
 }
@@ -97,6 +99,8 @@ export function useRaceRewards(event: RaceEvent): RaceRewards | null {
 		tickets: tickets && (row.logged_tickets || typical(tickets.at)) ? tickets : null,
 		shards: shards && typical(shards.at) ? shards : null,
 		rankName: rank && days.some((day) => !day.logged && day.carats !== null) ? rank.name : null,
+		// The Finals pay last, and a skipped event's row has nothing logged on it.
+		finalsLogged: days[days.length - 1]?.logged ?? false,
 		counted,
 	}
 }

@@ -157,8 +157,9 @@ their balances are from, and then only the days before it. A typical amount with
 **The panel reads the projection's own row** (`incomeLedger`, "Logged Champions Meeting results" in
 `docs/resource-projection-logic.md`), so every box the planner counts is the number it counts. With a
 balance date set, a finished event's day since that date that isn't fully logged is therefore the
-typical amount, not a dash. A panel with no typical amount in it says "2,335 carats earned", any other
-"2,605 carats as Champion".
+typical amount, not a dash. The heading reads "2,335 carats earned" with no typical amount in the panel,
+"3,305 carats as Champion" while the Finals is still that finish's, and "2,605 carats" once the Finals
+is logged or missed and an earlier day is still typical.
 
 A finished event nobody logged has no panel, one marked "not taking part" shows the typical amounts
 while it runs, and a plan with separate resources reads no runs. The card asks for the runs itself

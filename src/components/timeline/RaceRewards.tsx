@@ -42,8 +42,15 @@ function totalTitle({ days, rankName }: RaceRewardsData): string {
 		: "From the finish you picked in your income settings"
 }
 
+/** What the heading's total is. It names the picked finish only while the Finals still counts as that finish. */
+function totalLabel({ counted, rankName, finalsLogged }: RaceRewardsData): string {
+	if (!counted) return "carats left out"
+	if (rankName === null) return "carats earned"
+	return finalsLogged ? "carats" : `carats as ${rankName}`
+}
+
 export function RaceRewards({ rewards }: { rewards: RaceRewardsData }) {
-	const { days, total, tickets, shards, rankName, counted } = rewards
+	const { days, total, tickets, shards, counted } = rewards
 	return (
 		<section data-kind="rewards" className="tl-panel card-panel p-3">
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -55,7 +62,7 @@ export function RaceRewards({ rewards }: { rewards: RaceRewardsData }) {
 					<span className={`font-semibold ${counted ? "text-gray-50" : "text-gray-400"}`}>
 						{total.toLocaleString()}
 					</span>{" "}
-					{!counted ? "carats left out" : rankName === null ? "carats earned" : `carats as ${rankName}`}
+					{totalLabel(rewards)}
 				</p>
 			</div>
 

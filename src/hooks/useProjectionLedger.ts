@@ -8,8 +8,9 @@
  *
  * WHOSE RUNS: the signed-in player's, and only on their main resources. A plan
  * with separate resources (`mainResources` false) is another game account's, and
- * CM Runs belongs to the main one. Someone else's plan never reads this ledger
- * (PlanRows, PostedIncome).
+ * CM Runs belongs to the main one. "Your max" on a plan someone shared or
+ * posted reads it too (PlanRows): that is the viewer's own projection of those
+ * rows. An author's posted income never does (PostedIncome).
  *
  * WHEN IT ASKS: only while a meeting that has started still pays after the date
  * the balances are from, which on most days is never. Until the answer comes,

@@ -25,7 +25,6 @@ import type { BannerResources, PullSources } from "../../hooks/bannerResources"
 import { plannedBannerTarget, plannedCountDate, plannedPulls, plannedSteps } from "../../utils/bannerHelpers"
 import type { BannerRowType, PlannedBannerTarget } from "../../utils/bannerHelpers"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
-import { withoutSkippedRaces } from "../../utils/raceParticipation"
 import { formatDate } from "../../utils/dateFormat"
 import { plural } from "../../utils/planTotals"
 import { BannerTypeIcon } from "../carat-calculator/BannerTypeBadge"
@@ -192,16 +191,13 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 		leagueOfHeroesRankData,
 		userPlannedPurchaseData,
 		userStepUpSelectionData,
-		fullIncomeLedger,
+		// The viewer's own ledger, as the calculator projects it: their skips and
+		// what they logged in CM Runs. So "Your max" is what the row would say
+		// once copied. Nothing of the author's is in it, or in the payload.
+		incomeLedger,
 		careerPeriods,
 		calculationConstants
 	} = useCalculatorData()
-	// The viewer's picked finish and skips, but never their CM Runs: those are
-	// one account's own results, and this isn't its plan.
-	const incomeLedger = useMemo(
-		() => withoutSkippedRaces(fullIncomeLedger, userStatsData?.skipped_race_events),
-		[fullIncomeLedger, userStatsData?.skipped_race_events]
-	)
 	const hasCounts = payload.every((row) => typeof row.number_of_pulls === "number")
 	const rows = useMemo(
 		() =>
