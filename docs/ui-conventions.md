@@ -4708,6 +4708,13 @@ then scrolls itself into view. Its numbers are explained in
   Steps, in the two series colours; a ticket the plan never holds gets no chart. They take the
   plot's own rows because Recharts' `syncId` matches charts by a row's position, and the same
   margins and axis width (`forecastAxis.ts`), so one hover line runs through all three.
+- **Events** (a layer, both views) draws what is on behind the line (`utils/forecastEvents.ts`,
+  drawn by `EventMarks` in `ForecastPlot.tsx`), with the Timeline's own dates and names: an
+  anniversary or a New Year is a faint band the height of the plot, a Champions Meeting or a
+  League of Heroes a block in a strip along its foot, a scenario launch a thin upright line. Other
+  sales campaigns are left out, since most start on a scenario's day. Greys only, behind the line
+  and its fill, and no names on the plot: the readout and the screen-reader list carry them. A long
+  plan has a vertex every few days, so a readout names what was on since the vertex before it.
 - **Day by day** (a layer, both views) lists what one day pays under the plot
   (`ForecastDay.tsx`, figures from `utils/dayRewards.ts`), in the card and not floating over it,
   since people step through days and watch the line. A click picks the nearest vertex's day and
