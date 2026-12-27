@@ -1915,7 +1915,9 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   offsets. It shows the slim strip; the track alone, up to 360 px tall with the phone's shorter
   callout list (`fewCallouts`) and its words, centred (owner, 2026-11-24: at 240 it was a small
   drawing in a mostly empty bar); or both, the track bare and capped at 240 px with the strip
-  beside it. Never the verdict card: a hovered chip's own popup already carries it (owner,
+  beside it, or, on a bar under
+960 px (a tablet), the strip under it at the bar's full width and the track capped at 160 px, so
+the bar is as tall as Track's. Never the verdict card: a hovered chip's own popup already carries it (owner,
   2026-11-25). Never `compact` (its padding shrinks the drawing); the caps are `CourseTrack`'s
   `maxHeightPx`. By its OWN remembered switch (`useStuckView`), never the in-place Strip | Track
   | Both: changing that while stuck resizes the block above the reader and jumps the page. **On a
