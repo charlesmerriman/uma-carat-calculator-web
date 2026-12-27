@@ -23,6 +23,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { ChevronDown, X } from "lucide-react"
 import type { BannerResources } from "../../hooks/bannerResources"
 import { useCalculatorData } from "../../services/CalculatorContext"
+import { shownCarats } from "../../utils/bannerRowFigures"
 import { formatDate } from "../../utils/dateFormat"
 import { eventKindNames } from "../../utils/incomeLabels"
 import { balanceDate } from "../../utils/projectionAnchor"
@@ -234,7 +235,7 @@ export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenT
 	const end = formatDate(model.end)
 	const balancesAt = balanceDate(userStatsData)
 	// The row shows its carats rounded down to the ten below (utils/bannerRowFigures.ts); the card ends on the same figure.
-	const shown = balance === "carats" ? Math.floor(side.total / 10) * 10 : Math.round(side.total)
+	const shown = balance === "carats" ? shownCarats(side.total) : Math.round(side.total)
 	return (
 		<div
 			ref={card}

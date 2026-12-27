@@ -85,6 +85,16 @@ function pullSplitStat(
 	}
 }
 
+/**
+ * A carat estimate as it is SHOWN: down to the nearest ten. Flooring rather
+ * than rounding to nearest avoids overstating: rounding 145 up to 150 would
+ * imply a pull is affordable while "Max Pulls" (which floors 145/150 to 0)
+ * says it isn't. Presentation only: the raw balances still drive the maths.
+ * Shared by everything that shows a row's figure (the row, its breakdown, its
+ * dot on the forecast), so all of them say one number.
+ */
+export const shownCarats = (carats: number): number => Math.floor(carats / 10) * 10
+
 export function bannerRowFigures(
 	plannedBanner: UserPlannedBanner,
 	resources: BannerResources,
@@ -107,12 +117,8 @@ export function bannerRowFigures(
 	const pullUpperBound = typeof maxPossiblePulls === "number" ? maxPossiblePulls : 0
 	const stepUpperBound = typeof maxPossibleSteps === "number" ? maxPossibleSteps : 0
 
-	// Round a *displayed* carat estimate DOWN to the nearest ten. Flooring rather
-	// than rounding to nearest avoids overstating: rounding 145 up to 150 would
-	// imply a pull is affordable while "Max Pulls" (which floors 145/150 to 0)
-	// says it isn't. Presentation only: the raw balances still drive the maths.
 	// A passed banner shows 0: its resources were spent or expired.
-	const toDisplayCarats = (carats: number): number => (bannerHasEnded ? 0 : Math.floor(carats / 10) * 10)
+	const toDisplayCarats = (carats: number): number => (bannerHasEnded ? 0 : shownCarats(carats))
 	const displayFreeCarats = toDisplayCarats(resources.freeCarats)
 	const displayPaidCarats = toDisplayCarats(resources.paidCarats)
 
