@@ -29,7 +29,7 @@ import { makePoll } from "./pollFolder"
 import { READER_KEYS, memoryOf, type ReaderKey, type ReaderOptions, type ReaderProps, type WatchMemory } from "./reader"
 import { onTabs, tellTabs } from "./tabs"
 import { reportStatus, useHeld, workStatus } from "./watchStatus"
-import { loseGrant, markPulls, useWatchSnapshot, type WatchOptions } from "./watchStore"
+import { loseGrant, useWatchSnapshot, type WatchOptions } from "./watchStore"
 
 const LOCK = "uma-umadump-watch"
 const NO_OPTIONS: ReaderOptions = {}
@@ -114,7 +114,6 @@ function Watching({ folder, memory, readers, options, owner, onUnauthorized }: W
 				memory.delete(key)
 				reportStatus(key, { missing: false, waiting: null, failing: null })
 			}
-			markPulls((marks) => ({ ...marks, replaced: true }))
 			setAccounts((count) => count + 1)
 		}
 		const gate = makeAccountCheck({ client, folder, owner, memory, onStartOver, onUnauthorized })

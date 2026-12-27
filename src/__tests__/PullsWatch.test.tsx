@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { TestQueryProvider } from "../test/TestQueryProvider"
+import type { PvpCatalogueIndex } from "../hooks/usePvpCatalogue"
 import type { SentDraw } from "../utils/gameImport/umadumpGacha"
 import { RULES } from "./fixtures/teamTrialsFixture"
 import { fakeFolder } from "./fixtures/umadumpFolder"
@@ -32,6 +33,7 @@ vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorData: () => ({ userStatsData: null, teamTrialsRankData: [], calculationConstants: DEFAULT_CONSTANTS, championsMeetingData: [], leagueOfHeroesData: [], umaBannerData: [], supportBannerData: [] }),
 }))
 
+const { ImportPanel } = await import("../components/collection/ImportPanel")
 const { UmadumpPanelSlot } = await import("../components/umadump/UmadumpPanelSlot")
 const { UmadumpButton } = await import("../components/umadump/UmadumpButton")
 const { closeUmadumpPanel } = await import("../services/umadumpWatch/panelStore")
@@ -52,6 +54,8 @@ let records: Array<{ gacha: number; source: string }> = []
 let histories: Record<string, File[]> = {}
 let opened = 0
 let minute = 0
+/** Whether the next import of veterans is another account's until it says "overwrite". */
+let another = false
 
 /** umadump writes an account's history: one ★3 pull at each of these seconds. */
 function write(account: string, seconds: number[], cut = 0) {
@@ -76,10 +80,19 @@ function serve() {
 		if (path === "/pull-records/import") {
 			sent.push(JSON.parse(String(init?.body)) as Sent)
 			if (refuse) return json({ error: "No." }, refuse)
+			records = [...records.filter(({ gacha }) => gacha !== 30100), { gacha: 30100, source: "file" }]
 			return json({ banners: [{ gacha: 30100, new: news, typed: false }], unknown: [], records: [] })
 		}
+		if (path === "/trained-umas/import") {
+			if (another) {
+				another = false
+				return json({ error: "Another account.", code: "different_account" }, 409)
+			}
+			return json({ created: 1, updated: 0, removed: 0, kept: 0, veterans: [] })
+		}
+		if (path === "/roster/import") return json({ roster: { umas: [], support_cards: [] } })
 		if (path === "/pvp-catalogue") return json(CATALOGUE)
-		if (path === "/game-gachas") return json({ gachas: [{ id: 30100, kind: "rate_up" }] })
+		if (path === "/game-gachas") return json({ gachas: [{ id: 30100, kind: "rate_up", card_type: "uma", title: "Scout", starts_at: null, ends_at: null, featured: [], banner_uma: null, banner_support: null }] })
 		if (path === "/pull-records") return json({ records })
 		if (path === "/trained-umas") return json(known === null ? [] : [{ id: 1, import_key: 1, source: "import", has_game_data: true }])
 		if (path.startsWith("/trained-umas/")) return json({ id: 1, game_data: { viewer_id: known } })
@@ -127,6 +140,7 @@ beforeEach(() => {
 	records = []
 	histories = {}
 	opened = 0
+	another = false
 	later = 0
 	const now = Date.now.bind(Date)
 	vi.spyOn(Date, "now").mockImplementation(() => now() + later)
@@ -260,6 +274,68 @@ describe("whose pulls", () => {
 		await landed(() => expect(sent).toHaveLength(1))
 		await waitFor(() => expect(watchSnapshot().pulls.replaced).toBe(false))
 		await waitFor(() => expect(panel.queryByText(/^The pulls here/)).toBeNull())
+	})
+})
+
+describe("a history picked by hand after an overwrite", () => {
+	const index = { status: "ready", catalogue: CATALOGUE, umasById: new Map(), cardsById: new Map(), skillsById: new Map() } as unknown as PvpCatalogueIndex
+	const done = vi.fn()
+	/** The import panel beside the watch, with these files picked. */
+	async function pick(files: File[]) {
+		render(
+			<TestQueryProvider>
+				<MemoryRouter>
+					<ImportPanel index={index} onDone={done} />
+					<UmadumpWatchProvider />
+				</MemoryRouter>
+			</TestQueryProvider>
+		)
+		await waitFor(() => expect(watchSnapshot().folder).not.toBeNull())
+		fireEvent.change(screen.getByLabelText(/Choose the files/), { target: { files } })
+		await screen.findByRole("region", { name: "Pulls in the files" })
+		fireEvent.click(screen.getByRole("button", { name: "Save" }))
+	}
+	const replaced = { pulls: { saved: null, sentAt: 0, replaced: true } }
+
+	it("is this account's when there were none from a file: the watch adds to it", async () => {
+		// The watch itself has nothing to read yet.
+		keep(replaced)
+		write(OTHER, [1])
+		await pick(histories[OTHER])
+		await waitFor(() => expect(done).toHaveBeenCalled())
+		expect(watchSnapshot().pulls.replaced).toBe(false)
+		write(MINE, [1, 2])
+		await landed(() => expect(sent).toHaveLength(2))
+	})
+
+	it("isn't added to the account before's", async () => {
+		records = [{ gacha: 30100, source: "file" }]
+		keep(replaced)
+		write(OTHER, [1])
+		await pick(histories[OTHER])
+		expect(await screen.findByRole("alert")).toHaveTextContent("Start over on the Pulls tab first.")
+		expect(sent).toEqual([])
+		expect(done).not.toHaveBeenCalled()
+	})
+
+	it("in the overwrite's own Save, leaves the watch free to go on", async () => {
+		HTMLDialogElement.prototype.showModal = function () { this.open = true }
+		HTMLDialogElement.prototype.close = function () { this.open = false }
+		another = true
+		keep()
+		write(OTHER, [1])
+		const json = (name: string, row: object) => new File([JSON.stringify([row])], name)
+		await pick([
+			json("trained_chara_data.json", { viewer_id: 111, trained_chara_id: 12, card_id: 100601, speed: 1200, stamina: 800, power: 1000, guts: 400, wiz: 900, skill_array: [] }),
+			json("card_data.json", { card_id: 100601, rarity: 4, talent_level: 5 }),
+			json("support_card_data.json", { viewer_id: 111, support_card_id: 30028, limit_break_count: 4, stock: 1 }),
+			...histories[OTHER],
+		])
+		fireEvent.click(within(await screen.findByRole("dialog", { name: "Overwrite everything with this account?" })).getByRole("button", { name: "Overwrite" }))
+		fireEvent.click(within(await screen.findByRole("dialog", { name: "Are you sure?" })).getByRole("button", { name: "Yes, overwrite" }))
+		await waitFor(() => expect(done).toHaveBeenCalled())
+		expect(sent).toHaveLength(1)
+		expect(watchSnapshot().pulls.replaced).toBe(false)
 	})
 })
 

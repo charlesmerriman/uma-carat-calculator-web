@@ -16,6 +16,7 @@
  * (replayFolder.ts, `gachaFolderOf`), and is only compared. After the Collection
  * became another game account's (`PullMarks.replaced`), records from the account
  * before would take this one's draws in, so nothing is saved until they are gone.
+ * An overwrite on this device sets the mark; one made on another isn't noticed.
  *
  * Read, sorted and packed in the worker (services/collectionWorker.ts).
  */
