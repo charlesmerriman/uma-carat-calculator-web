@@ -798,7 +798,7 @@ export const IncomeForm = () => {
 							</h3>
 							<BalanceDateField value={userStatsData.balances_at} onChange={setBalanceDate} />
 							{balanceQuestion.asked && balancesAt && (
-								<BalanceDatePrompt date={balancesAt} onSetNow={() => setBalanceDate(balancesFromNow())} className="mx-auto mb-3 w-full max-w-[34rem] @3xl:max-w-none" />
+								<BalanceDatePrompt besideField date={balancesAt} onSetNow={() => setBalanceDate(balancesFromNow())} className="mx-auto mb-3 w-full max-w-[34rem] @3xl:max-w-none" />
 							)}
 							{/* Capped and centred while compact — see the rank grid above.
 							    From @3xl four across in two rows, filled down the columns, so

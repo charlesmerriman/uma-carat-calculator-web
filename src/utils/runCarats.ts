@@ -169,9 +169,9 @@ export function caratsText(carats: number): string {
 	return `${carats < 0 ? "−" : ""}${Math.abs(carats).toLocaleString("en-US")} carats`
 }
 
-/** "50 carats", or "20 − 30 carats" for a ticket that cost carats to use. */
+/** What a ticket came to after its cost: "50 carats", or "−10 carats" for a fourth one that paid 20. */
 export function ticketCaratsText({ carats, cost }: TicketCarats): string {
-	return cost ? `${carats} − ${caratsText(cost)}` : caratsText(carats)
+	return caratsText(carats - cost)
 }
 
 /** "4 uma, 4 support tickets", "2 uma tickets", or null when it paid none. */

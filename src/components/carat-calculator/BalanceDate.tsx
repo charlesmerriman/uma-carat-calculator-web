@@ -80,13 +80,28 @@ export function BalanceDateField({ value, onChange }: { value: StoredDate; onCha
  * Asked after a balance, "Pulled so far" or "Free pulls left" changes while a
  * date is set: the three have to be from one day, or income or pulls are
  * counted twice. Nothing moves until the button is pressed.
+ *
+ * `besideField`: right under the date's own box (Current Resources), which
+ * already shows the day, so only the button is drawn. The day is still in its
+ * name, since a screen reader reads out the button and not the box above it.
  */
-export function BalanceDatePrompt({ date, onSetNow, className = "" }: { date: Date; onSetNow: () => void; className?: string }) {
+export function BalanceDatePrompt({ date, onSetNow, besideField = false, className = "" }: {
+	date: Date
+	onSetNow: () => void
+	besideField?: boolean
+	className?: string
+}) {
 	const day = formatDate(date.toISOString())
+	const dated = `Balances as of ${day}.`
 	return (
 		<div role="status" className={`flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-gray-100 ${className}`}>
-			<span>Balances as of {day}.</span>
+			{!besideField && <span>{dated}</span>}
 			<button type="button" onClick={onSetNow} className={SMALL_BUTTON}>
+				{besideField && (
+					<>
+						<span className="sr-only">{dated}</span>{" "}
+					</>
+				)}
 				{/* A date from earlier today: "today" would change nothing they can see. */}
 				{day === formatDate(new Date().toISOString()) ? "Set to now" : "Set to today"}
 			</button>

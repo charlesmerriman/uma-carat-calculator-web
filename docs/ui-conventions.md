@@ -2417,7 +2417,7 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   the player. Not on the Finals. A skip moves no win rate; "Tickets used" counts it apart.
   Read a ticket through `ticketState()` (unlogged, skipped, stopped, started, done).
 - **Carats earned** (`utils/runCarats.ts`, 2026-12-27; CM 5 on, never a LoH). A finished ticket
-  shows what it paid ("50 carats"; the fourth one used "20 − 30 carats"), beside its score from
+  shows what it paid ("50 carats"; the fourth one used what is left after its 30, "−10 carats"), beside its score from
   `sm` and under its squares on a phone; a day's header its total; the Finals' header carats and
   tickets; the side column and the phone strip the event's total, naming the days it adds up. **Nothing
   is guessed: null is "not known", never 0.** A day has no total until all four tickets are finished
