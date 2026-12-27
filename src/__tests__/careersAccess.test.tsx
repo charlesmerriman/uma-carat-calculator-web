@@ -20,7 +20,7 @@ import { CalculatorProvider } from '../services/CalculatorProvider'
 import { TestQueryProvider } from '../test/TestQueryProvider'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { writeGuestPlan } from '../services/guestPlanStore'
-import type { BannerUma, CalculatorContextType, CalculatorData } from '../types'
+import type { BannerUma, CalculatorContextType, CalculatorData, UserStats } from '../types'
 import { rowBreakdown } from '../components/carat-calculator/rowBreakdown'
 
 vi.mock('../services/calculatorFetchCalls', async (importOriginal) => ({
@@ -37,6 +37,17 @@ const banner = {
 	banner_timeline: { id: 100, name: 'A banner', start_date: '2027-01-26T22:00:00Z', end_date: '2027-02-04T21:59:59Z' },
 } as unknown as BannerUma
 const PERIODS = [{ kind: 'tp', value: 15, start: '2027-01-18T22:00:00Z', end: '2027-02-07T21:59:59Z' }]
+
+/** What the game changes later, for a player who has it all switched on: 3 rerolls and both packs. */
+const LATER = new Date('2027-12-10T18:00:00Z')
+const EVERYTHING = { ...CAREERS, rerolls_per_career: 3, reroll_pack: true, daily_carat: true }
+const LATER_PERIODS = [
+	{ kind: 'tp', value: 15, start: '2028-01-18T22:00:00Z', end: '2028-02-07T21:59:59Z' },
+	{ kind: 'max_rerolls', value: 3, start: '2027-12-17T22:00:00Z', end: null },
+	{ kind: 'reroll_pack', value: 0, start: '2027-12-17T22:00:00Z', end: null },
+	{ kind: 'daily_pack_rewards', value: 100, start: '2028-03-11T22:00:00Z', end: null },
+]
+const laterBanner = { ...banner, banner_timeline: { ...banner.banner_timeline, start_date: '2028-03-11T22:00:00Z', end_date: '2028-03-20T21:59:59Z' } } as BannerUma
 
 const payload = (signedIn: boolean) => ({
 	club_rank_data: [], team_trials_rank_data: [], champions_meeting_rank_data: [], league_of_heroes_rank_data: [],
@@ -88,11 +99,11 @@ const figures = () => {
 	return {
 		row: rows(inputs)[0].freeCarats - rows(without)[0].freeCarats,
 		tilesLower: averageMonthlyIncome(inputs).carats < averageMonthlyIncome(without).carats,
-		line: rowBreakdown(0, inputs, rows(inputs), NOW)!.sides.carats.lines.find((line) => line.key === 'careers')?.amount,
+		line: rowBreakdown(0, inputs, rows(inputs), new Date())!.sides.carats.lines.find((line) => line.key === 'careers')?.amount,
 	}
 }
-// 39 resets from Dec 28 to Feb 4: 22 ordinary days at -138, then 17 at half TP at -98.
-const COUNTED = { row: -4_702, tilesLower: true, line: -4_702 }
+// 39 resets from Dec 28 to Feb 4: 22 ordinary days at -90, then 17 at half TP at -50.
+const COUNTED = { row: -2_830, tilesLower: true, line: -2_830 }
 const NOTHING = { row: 0, tilesLower: false, line: undefined }
 
 beforeEach(() => {
@@ -156,6 +167,41 @@ describe('careers count for nothing', () => {
 		expect(userCalculatorDataPatch).not.toHaveBeenCalled()
 		await become(account(true, true))
 		expect(figures()).toEqual(COUNTED)
+	})
+})
+
+describe('the changes still to come, with 3 rerolls and both packs saved', () => {
+	beforeEach(() => {
+		vi.setSystemTime(LATER)
+		const signedIn = payload(true)
+		vi.mocked(initialCalculatorDataFetch).mockResolvedValue({
+			ok: true, status: 200, json: async () => ({
+				...signedIn, career_periods: LATER_PERIODS, banner_uma_data: [laterBanner],
+				user_stats_data: { ...signedIn.user_stats_data, ...EVERYTHING },
+				user_planned_banner_data: signedIn.user_planned_banner_data!.map((row) => ({ ...row, banner_uma: laterBanner })),
+			}),
+		} as unknown as Response)
+	})
+
+	/** Every figure the planner draws, whole, not what careers add to it. */
+	const everything = (stats: Partial<UserStats> = {}, careerPeriods = ctx().careerPeriods) => {
+		const data = ctx()
+		const inputs = { ...data, careerPeriods, userStatsData: { ...data.userStatsData!, ...stats }, constants: data.calculationConstants }
+		const { rows } = projectBannerResources(inputs)
+		return { rows, tiles: averageMonthlyIncome(inputs), breakdown: rowBreakdown(0, inputs, rows, LATER) }
+	}
+
+	it('count for early access', async () => {
+		await load(account(true))
+		// From the second calculation: 7 days at -90, 65 at -10, 20 at half TP at +22, then 9 at +12.
+		expect(figures()).toMatchObject({ row: -630 - 650 + 440 + 108, line: -732 })
+	})
+
+	it('change no figure for an account without it: the same as one that never had careers', async () => {
+		await load(account(false))
+		const never = everything({ careers_enabled: false, careers_per_day: 0, races_per_career: 0, rerolls_per_career: 0, reroll_pack: false }, [])
+		expect(everything()).toEqual(never)
+		expect(ctx().userStatsData).toMatchObject(EVERYTHING)
 	})
 })
 

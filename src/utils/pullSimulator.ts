@@ -6,8 +6,8 @@ import type { OddsCards, RateUpCard } from "./rateUpRates"
  * The planner's pull simulator: one run of a row's planned pulls.
  *
  * IT HAS NO ODDS OF ITS OWN. Every named card's chance is the `rate` on the
- * RateUpCard the odds strip already uses (utils/rateUpRates.ts), and the free
- * copies come from `pityExchanges` and the row's own counts, so a run is one
+ * RateUpCard the odds strip already uses (utils/rateUpRates.ts), or its
+ * `lastPullRate` on a ten-pull's last pull, and the free copies come from `pityExchanges` and the row's own counts, so a run is one
  * draw from exactly the distribution the strip shows. pullSimulator.test.ts
  * holds both halves: the chances match card by card, and 50,000 runs land in
  * the strip's six boxes as often as it says.
@@ -53,34 +53,55 @@ export function namedCards(
 /**
  * One pull's outcomes, chances summing to 1: each named card at the strip's
  * own rate, the rest of the SSR pool as "other", and everything else.
+ * "last" is a ten-pull's last pull, which only moves an SR or an R.
  */
 export function pullOutcomes(
 	named: RateUpCard[],
-	constants: Pick<CalculationConstants, "rate_up_pool_3">
+	constants: Pick<CalculationConstants, "rate_up_pool_3">,
+	pull: "usual" | "last" = "usual"
 ): PullOutcome[] {
-	const total = (cards: RateUpCard[]) => cards.reduce((sum, card) => sum + card.rate, 0)
+	const chanceOf = (card: RateUpCard) => (pull === "last" ? card.lastPullRate : card.rate)
+	const total = (cards: RateUpCard[]) => cards.reduce((sum, card) => sum + chanceOf(card), 0)
 	const ssrs = total(named.filter((card) => card.rarity === 3))
 	// Never below zero: twenty cards at 3% / 20 sum to a hair over 3%, and an
 	// editor's override can name more than the pool holds.
 	const other = Math.max(constants.rate_up_pool_3 - ssrs, 0)
 	const nothing = Math.max(1 - total(named) - other, 0)
 	return [
-		...named.map((card): PullOutcome => ({ result: card.id, chance: card.rate })),
+		...named.map((card): PullOutcome => ({ result: card.id, chance: chanceOf(card) })),
 		{ result: "other", chance: other },
 		{ result: "nothing", chance: nothing },
 	]
 }
 
-/** Rolls `count` pulls, one random number each. `random` gives 0 up to (not including) 1. */
+/** What the ten-pulls in a run change: see `rollPulls`. */
+export interface LastPulls {
+	/** pullOutcomes(..., "last"). */
+	outcomes: PullOutcome[]
+	/** The row's real ten-pulls (BannerResources.tenPulls). */
+	tenPulls: number
+	/** Pulls of this run already rolled. */
+	made: number
+}
+
+/**
+ * Rolls `count` pulls, one random number each. `random` gives 0 up to (not including) 1.
+ *
+ * A run makes its ten-pulls first, so 100 pulls with three of them end one at
+ * pulls 10, 20 and 30. The order changes no total, only which box shows what.
+ */
 export function rollPulls(
 	outcomes: PullOutcome[],
 	count: number,
-	random: () => number
+	random: () => number,
+	last?: LastPulls
 ): PullResult[] {
-	return Array.from({ length: count }, () => {
+	return Array.from({ length: count }, (_, index) => {
+		const pull = (last?.made ?? 0) + index + 1
+		const endsTenPull = last && pull % 10 === 0 && pull <= last.tenPulls * 10
 		// Walk the list, taking each outcome's slice off the number, until one covers it.
 		let left = random()
-		for (const { result, chance } of outcomes) {
+		for (const { result, chance } of endsTenPull ? last.outcomes : outcomes) {
 			left -= chance
 			if (left < 0) return result
 		}
@@ -93,6 +114,8 @@ export function rollPulls(
 export interface RunRules {
 	/** Pulls the row plans, all of them rolled. */
 	planned: number
+	/** Real ten-pulls among them (BannerResources.tenPulls). */
+	tenPulls: number
 	/** Pulls made before the plan: they move the exchange counter and are never rolled. */
 	alreadyMade: number
 	/** Funded copies from selectors and crystals. */

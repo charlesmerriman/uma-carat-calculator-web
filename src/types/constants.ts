@@ -38,7 +38,10 @@ export interface CalculationConstants {
 
 	// Careers (utils/careerExpenses.ts)
 	career_tp: number
+	/** A career's first reroll. */
 	reroll_tp: number
+	/** Each reroll after it, in carats. */
+	extra_reroll_carats: number
 	tp_per_refill: number
 	refill_carats: number
 	/** TP a player gets back by itself each day, used before any refill. 0 = none counted. */
@@ -48,9 +51,8 @@ export interface CalculationConstants {
 	race_carats_percent: number
 	/** The most races that can pay in one day. */
 	race_carats_daily_max: number
+	/** Today. The day the game raises it is in `career_periods`. */
 	career_max_rerolls: number
-	/** How much of the next line is careers. Read through miscEarningsEstimate. */
-	misc_earnings_career_share_monthly: number
 
 	// Login campaigns & annual gifts
 	misc_earnings_monthly: number
@@ -129,6 +131,11 @@ export interface CalculationConstants {
 	support_rate_up_pool_2: number
 	support_rate_up_rate_1: number
 	support_rate_up_pool_1: number
+	/**
+	 * Any ★2 uma or SR card per pull, on the rate-up or not (0.18). Only for a
+	 * ten-pull's last pull (`lastPullRate` in utils/rateUpRates.ts).
+	 */
+	total_rate_2: number
 
 	// Global date prediction (used server-side; served for reference)
 	prediction_factor: number

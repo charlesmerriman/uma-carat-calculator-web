@@ -56,8 +56,8 @@ const DAILY_CARAT_PACK_CYCLE_DAYS = 30
 // ── Monthly approximations ────────────────────────────────────────────────────
 
 /**
- * Flat carat approximation for miscellaneous earnings (gifts, team trials,
- * career mode) — mirrors the source sheet's "Misc Earnings" figure. Gated
+ * Flat carat approximation for miscellaneous earnings (gifts, team trials) —
+ * mirrors the source sheet's "Misc Earnings" figure. Gated
  * behind the user's `misc_earnings` toggle (on by default).
  *
  * A DAILY DRIP, not a periodic lump: once the ramp-in below has elapsed, this
@@ -262,18 +262,17 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	training_pass_paid_bonus_support_tickets: TRAINING_PASS_PAID_BONUS_SUPPORT_TICKETS,
 	training_pass_paid_ssr_shards: TRAINING_PASS_PAID_SSR_SHARDS,
 
-	// Careers. The two zeros are unknown, not free: how much TP comes back by
-	// itself, and how much of the misc earnings estimate is careers.
+	// Careers. 144 free TP is 1 every 10 minutes.
 	career_tp: 30,
 	reroll_tp: 30,
+	extra_reroll_carats: 30,
 	tp_per_refill: 30,
 	refill_carats: 10,
-	career_free_tp_per_day: 0,
+	career_free_tp_per_day: 144,
 	race_carats: 5,
 	race_carats_percent: 5,
 	race_carats_daily_max: 20,
 	career_max_rerolls: 1,
-	misc_earnings_career_share_monthly: 0,
 
 	// The sheet models this as a MONTHLY figure and drips it as monthly/30;
 	// MISC_EARNINGS_PER_DAY is the legacy engine's per-day equivalent.
@@ -330,6 +329,8 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	support_rate_up_pool_2: 0.03,
 	support_rate_up_rate_1: 0.0375,
 	support_rate_up_pool_1: 0.05,
+	// All ★2s, or all SRs, together: 18% of pulls.
+	total_rate_2: 0.18,
 
 	prediction_factor: 0.664,
 

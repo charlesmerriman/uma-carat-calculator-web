@@ -138,10 +138,24 @@ describe("the income breakdown", () => {
 		const careers = projection.incomeBreakdownTo(new Date(day(60, "T21:59:59Z"))).parts.find((part) => part.key === "careers")
 		// The first reset is Dec 1 at 15:00, after the 09:30 the balances are from.
 		expect(careers?.working?.terms.map((term) => [term.count, term.unit[1], term.each])).toEqual([
-			[26, "ordinary days", expect.closeTo(-138)], [15, "days with double rewards", expect.closeTo(-116)],
-			[10, "days at half TP", expect.closeTo(-98)], [10, "days at half TP with double rewards", expect.closeTo(-76)],
+			[26, "ordinary days", expect.closeTo(-90)], [15, "days with double rewards", expect.closeTo(-68)],
+			[10, "days at half TP", expect.closeTo(-50)], [10, "days at half TP with double rewards", expect.closeTo(-28)],
 		])
-		expect(careers?.freeCarats).toBe(26 * -138 + 15 * -116 + 10 * -98 + 10 * -76)
+		expect(careers?.freeCarats).toBe(26 * -90 + 15 * -68 + 10 * -50 + 10 * -28)
+	})
+
+	it("works the days before and after more rerolls as lines of their own", () => {
+		const careerPeriods: CareerPeriod[] = [{ kind: "max_rerolls", value: 3, start: day(20), end: null }]
+		const careers = createIncomeProjection({
+			userStatsData: { ...stats, rerolls_per_career: 3 }, clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
+			anniversaryEventData: [], userPlannedPurchaseData: [], incomeLedger: [], careerPeriods, constants: DEFAULT_CONSTANTS, now: NOW,
+		}).incomeBreakdownTo(new Date(day(60, "T21:59:59Z"))).parts.find((part) => part.key === "careers")
+		// The resets of day 0 to day 20, then day 21 to day 60.
+		expect(careers?.working?.terms.map((term) => [term.count, term.unit[1], Math.round(term.each)])).toEqual([
+			[21, "ordinary days with 1 reroll", -90],
+			[40, "ordinary days with 3 rerolls", -570],
+		])
+		expect(careers?.freeCarats).toBe(21 * -90 + 40 * -570)
 	})
 
 	it("works the daily carats as days x the blended rate, rounded up to the next 10", () => {

@@ -29,8 +29,11 @@ import { CAREERS_EARLY_ACCESS_ONLY } from "../../hooks/useCareersAccess"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { NumberField } from "../NumberField"
-import { careerDay, careerSettings, ordinaryDay, wholeCarats } from "../../utils/careerExpenses"
-import { miscEarningsEstimate, miscEarningsMonthly } from "../../utils/cumulativeIncome"
+import { EarlyAccessPill } from "./EarlyAccessPill"
+import { careerDay, careerSettings, ordinaryDay, rerollsWaiting, wholeCarats } from "../../utils/careerExpenses"
+import { miscEarningsMonthly, miscEarningsPerDay } from "../../utils/cumulativeIncome"
+import { formatDate } from "../../utils/dateFormat"
+import { projectionAnchor } from "../../utils/projectionAnchor"
 import { DEFAULT_CONSTANTS } from "../../constants/gameConstants"
 import type { CalculationConstants, CareerPeriod, UserStats } from "../../types"
 import { CAREER_FIELDS } from "./careerFields"
@@ -57,23 +60,17 @@ interface ProjectionSetting {
 	earlyAccess?: boolean
 }
 
-/**
- * What Misc Earnings pays and from what. "And careers" goes once their share is
- * off the estimate; a number the player typed keeps it, having lost nothing.
- */
-function describeMiscEarnings(k: CalculationConstants, stats: UserStats, careerPeriods: CareerPeriod[] | null): string {
-	const custom = stats.custom_misc_earnings_monthly
-	const countsCareers = careerSettings(stats, k, careerPeriods) !== null
-	const monthly = miscEarningsMonthly(custom, k, countsCareers)
-	const sources = monthly < miscEarningsMonthly(custom, k) ? "gifts and team trials" : "gifts, team trials, and careers"
-	return `Roughly ${Math.floor(monthly / 30)} carats a day from ${sources}, starting ${k.misc_earnings_delay_days} days out.`
+/** What Misc Earnings pays and from what. Careers have their own setting, for whoever has it. */
+function describeMiscEarnings(k: CalculationConstants, stats: UserStats): string {
+	const daily = miscEarningsPerDay(stats.custom_misc_earnings_monthly, k)
+	return `Roughly ${daily} carats a day from gifts and team trials, starting ${k.misc_earnings_delay_days} days out.`
 }
 
 /** The tile's own day, from the projection's function: what Careers comes to with nothing special on in the game. */
 function describeCareers(k: CalculationConstants, stats: UserStats, careerPeriods: CareerPeriod[] | null): string {
-	const settings = careerSettings(stats, k, careerPeriods)
-	if (!settings) return "Carats spent on TP refills and won in races."
-	const { spent, won } = careerDay(settings, k, ordinaryDay(k))
+	const settings = careerSettings(stats, careerPeriods)
+	if (!settings || careerPeriods === null) return "Carats spent on TP refills and won in races."
+	const { spent, won } = careerDay(settings, k, ordinaryDay(settings, k, careerPeriods, projectionAnchor(stats).now))
 	const whole = (carats: number) => wholeCarats(1, carats).toLocaleString("en-US")
 	return `${whole(spent)} carats spent and ${whole(won)} won on a normal day.`
 }
@@ -103,9 +100,8 @@ const SETTINGS: ProjectionSetting[] = [
 		key: "misc_earnings",
 		label: "Misc Earnings",
 		short: "Misc earnings",
-		// floor(monthly / 30) is how cumulativeMiscEarningsCarats derives the
-		// daily drip, from the same resolved monthly figure, so the blurb can't
-		// quote a rate the projection doesn't actually pay.
+		// The projection's own daily figure, so the blurb can't quote a rate it
+		// doesn't actually pay.
 		description: describeMiscEarnings,
 	},
 	{
@@ -171,17 +167,14 @@ const MAX_MISC_EARNINGS_MONTHLY = 100_000
  */
 const MiscEarningsAmount = ({
 	custom,
-	countsCareers,
 	constants,
 	onChange,
 }: {
 	custom: number | null | undefined
-	/** Whether the careers share is off the estimate (miscEarningsEstimate). */
-	countsCareers: boolean
 	constants: CalculationConstants
 	onChange: (next: number | null) => void
 }) => {
-	const siteEstimate = miscEarningsEstimate(constants, countsCareers)
+	const siteEstimate = constants.misc_earnings_monthly
 	const isCustom = custom !== null && custom !== undefined
 	return (
 		// w-full makes this its own line under the label and switch, which wrap.
@@ -189,7 +182,7 @@ const MiscEarningsAmount = ({
 			<label className="flex items-center gap-1.5">
 				Carats per month
 				<NumberField
-					value={miscEarningsMonthly(custom, constants, countsCareers)}
+					value={miscEarningsMonthly(custom, constants)}
 					onChange={(next) => {
 						const capped = Math.min(next, MAX_MISC_EARNINGS_MONTHLY)
 						onChange(capped === siteEstimate ? null : capped)
@@ -216,27 +209,37 @@ const MiscEarningsAmount = ({
 const CareerCounts = ({
 	stats,
 	constants,
+	careerPeriods,
 	onChange,
 }: {
 	stats: UserStats
 	constants: CalculationConstants
+	careerPeriods: CareerPeriod[]
 	onChange: (next: Partial<UserStats>) => void
-}) => (
-	<div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-gray-300">
-		{CAREER_FIELDS.map(({ key, label, max }) => (
-			<label key={key} className="flex items-center gap-1.5">
-				{label}
-				<NumberField
-					// Capped the way the projection reads it (careerSettings).
-					value={Math.min(stats[key] ?? 0, max(constants))}
-					onChange={(next) => onChange({ [key]: Math.min(next, max(constants)) })}
-					ariaLabel={label}
-					className="w-10 rounded border border-gray-600 bg-gray-800 px-1 py-0.5 text-center text-sm text-gray-100"
-				/>
-			</label>
-		))}
-	</div>
-)
+}) => {
+	const waiting = rerollsWaiting(stats.rerolls_per_career ?? 0, constants, careerPeriods, projectionAnchor(stats).now)
+	return (
+		<div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-gray-300">
+			{CAREER_FIELDS.map(({ key, label, title, max }) => {
+				const most = max(constants, careerPeriods)
+				return (
+					<label key={key} title={title} className="flex items-center gap-1.5">
+						{label}
+						<NumberField
+							value={Math.min(stats[key] ?? 0, most)}
+							onChange={(next) => onChange({ [key]: Math.min(next, most) })}
+							ariaLabel={label}
+							className="w-10 rounded border border-gray-600 bg-gray-800 px-1 py-0.5 text-center text-sm text-gray-100"
+						/>
+						{key === "rerolls_per_career" && waiting && (
+							<span className="text-gray-400">{waiting.counted} until {formatDate(waiting.from)}</span>
+						)}
+					</label>
+				)
+			})}
+		</div>
+	)
+}
 
 export const ProjectionSettings = () => {
 	const calculatorData = useCalculatorDataSafe()
@@ -326,9 +329,7 @@ export const ProjectionSettings = () => {
 									<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-gray-100">
 										{label}
 										{/* The count pill's look, on the row above. */}
-										{earlyAccess && (
-											<span className="rounded-full border border-gray-600 px-2 py-0.5 text-[11px] font-semibold leading-none text-gray-200">Early access</span>
-										)}
+										{earlyAccess && <EarlyAccessPill />}
 									</div>
 									<div className="text-xs leading-snug text-gray-400">
 										{typeof description === "function" ? description(constants, userStatsData, careerPeriods) : description}
@@ -344,15 +345,15 @@ export const ProjectionSettings = () => {
 								{key === "misc_earnings" && userStatsData.misc_earnings !== false && (
 									<MiscEarningsAmount
 										custom={userStatsData.custom_misc_earnings_monthly}
-										countsCareers={careerSettings(userStatsData, constants, careerPeriods) !== null}
 										constants={constants}
 										onChange={(next) => setUserStatsData({ ...userStatsData, custom_misc_earnings_monthly: next })}
 									/>
 								)}
-								{key === "careers_enabled" && checked && (
+								{key === "careers_enabled" && checked && careerPeriods !== null && (
 									<CareerCounts
 										stats={userStatsData}
 										constants={constants}
+										careerPeriods={careerPeriods}
 										onChange={(next) => setUserStatsData({ ...userStatsData, ...next })}
 									/>
 								)}

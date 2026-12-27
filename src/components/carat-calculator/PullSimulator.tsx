@@ -60,11 +60,16 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 
 	const named = namedCards(chosen, target.banner.rate_up_picks)
 	const outcomes = pullOutcomes(named, constants)
+	const lastOutcomes = pullOutcomes(named, constants, "last")
 	const made = results.length
 	const left = Math.max(rules.planned - made, 0)
 	const next = Math.min(left, TEN)
 
-	const roll = (count: number) => setResults([...results, ...rollPulls(outcomes, count, Math.random)])
+	const roll = (count: number) =>
+		setResults([
+			...results,
+			...rollPulls(outcomes, count, Math.random, { outcomes: lastOutcomes, tenPulls: rules.tenPulls, made }),
+		])
 
 	/** The pulls that gave this, counted from 1. */
 	const pullsOf = (wanted: PullResult) =>

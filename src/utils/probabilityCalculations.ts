@@ -44,7 +44,8 @@ export interface AttemptGroup {
 export interface CopyDistributionInput {
 	/**
 	 * The random attempts, grouped by their chance. A standard banner has one
-	 * group: its pulls at the chased card's rate-up rate. A step-up has two, because its step 3 and 4
+	 * group: its pulls at the chased card's rate-up rate (two for an SR or an R,
+	 * see `pullGroups`). A step-up has two, because its step 3 and 4
 	 * guaranteed slots land on the chased card at 1 in 10, far more often than
 	 * an ordinary pull does. See stepUpLadder.ts.
 	 */
@@ -240,18 +241,39 @@ export function copyDistribution({
 }
 
 /**
+ * A row's pulls as groups of one chance each: the last pull of every ten-pull,
+ * and the rest. 100 pulls on an SR as ten ten-pulls are 90 at 2.25% and 10 at
+ * 12.125%.
+ *
+ * One group when the last pull is no different, which is every SSR, so an SSR's
+ * odds are the plain binomial whatever the pulls are made of.
+ */
+function pullGroups(pulls: number, rate: number, lastPulls?: AttemptGroup): AttemptGroup[] {
+	const last = lastPulls ? Math.min(lastPulls.trials, pulls) : 0
+	if (!lastPulls || last <= 0 || lastPulls.rate === rate) return [{ trials: pulls, rate }]
+	return [
+		{ trials: pulls - last, rate },
+		{ trials: last, rate: lastPulls.rate },
+	]
+}
+
+/**
  * The copy distribution for a STANDARD banner at `pulls` pulls, at `rate` per
  * pull (the chased card's rate-up rate; see utils/rateUpRates.ts), with pity
  * credited every 200 pulls. `priorPulls` are pulls already made on the
  * banner: they move the exchange counter and are never rolled (pityExchanges).
+ *
+ * `lastPulls` are the pulls among them that end a ten-pull, at the card's own
+ * chance there (`RateUpCard.lastPullRate`).
  */
 export function calculateCopyDistribution(
 	pulls: number,
 	rate: number,
-	priorPulls = 0
+	priorPulls = 0,
+	lastPulls?: AttemptGroup
 ): number[] {
 	return copyDistribution({
-		attempts: [{ trials: pulls, rate }],
+		attempts: pullGroups(pulls, rate, lastPulls),
 		guaranteed: getGuaranteedCopies(pulls, priorPulls),
 	})
 }
@@ -332,6 +354,11 @@ export interface TwoCardInput {
 	 */
 	ownedA?: number
 	ownedB?: number
+	/**
+	 * How many of the pulls end a ten-pull, and each card's chance on those
+	 * (`RateUpCard.lastPullRate`). Absent = every pull at the usual rates.
+	 */
+	lastPulls?: { count: number; rateA: number; rateB: number }
 }
 
 /**
@@ -382,6 +409,7 @@ export function twoCardDistribution({
 	priorPulls = 0,
 	ownedA = 0,
 	ownedB = 0,
+	lastPulls,
 }: TwoCardInput): number[] {
 	const n = Math.max(0, Math.floor(pulls))
 	// A target the strip cannot show falls back to MLB rather than throwing;
@@ -392,25 +420,52 @@ export function twoCardDistribution({
 	const pot = pityExchanges(n, priorPulls) + Math.max(0, Math.floor(reservedCopies))
 	const startA = wholeCopies(ownedA)
 	const startB = wholeCopies(ownedB)
-	// B's chance on a pull that did not give A. Guarded so a (nonsensical)
-	// rateA of 1 cannot divide by zero.
-	const rateBGivenNotA = rateA < 1 ? Math.min(rateB / (1 - rateA), 1) : 0
+
+	// The pulls by their chances, as in pullGroups: two SSRs are one group.
+	const last =
+		lastPulls && (lastPulls.rateA !== rateA || lastPulls.rateB !== rateB)
+			? Math.min(Math.max(0, lastPulls.count), n)
+			: 0
+	const groups = [
+		{ trials: n - last, rateA, rateB },
+		...(lastPulls && last > 0
+			? [{ trials: last, rateA: lastPulls.rateA, rateB: lastPulls.rateB }]
+			: []),
+	]
 
 	// joint[i][j]: the chance of EXACTLY i random A and j random B, for
 	// i, j < MAX_COPIES. Index MAX_COPIES is "this many or more", filled below
 	// from what the exact cells leave over, the same way copyDistribution
-	// builds its top bucket.
+	// builds its top bucket. Groups combine as in randomHitsBelowCap, only over
+	// two counts at once.
 	const size = MAX_COPIES + 1
-	const joint = Array.from({ length: size }, () => new Array<number>(size).fill(0))
-	for (let i = 0; i < MAX_COPIES; i++) {
-		const aExactly = getExactProbability(n, i, rateA)
-		for (let j = 0; j < MAX_COPIES; j++) {
-			joint[i][j] = aExactly * getExactProbability(n - i, j, rateBGivenNotA)
+	const table = () => Array.from({ length: size }, () => new Array<number>(size).fill(0))
+	let joint = table()
+	joint[0][0] = 1
+	for (const group of groups) {
+		// B's chance on a pull that did not give A. Guarded so a (nonsensical)
+		// rateA of 1 cannot divide by zero.
+		const rateBGivenNotA = group.rateA < 1 ? Math.min(group.rateB / (1 - group.rateA), 1) : 0
+		const combined = table()
+		for (let i = 0; i < MAX_COPIES; i++) {
+			const aExactly = getExactProbability(group.trials, i, group.rateA)
+			for (let j = 0; j < MAX_COPIES; j++) {
+				const here = aExactly * getExactProbability(group.trials - i, j, rateBGivenNotA)
+				// These i and j on top of every count the groups before could have given.
+				for (let a = 0; i + a < MAX_COPIES; a++) {
+					for (let b = 0; j + b < MAX_COPIES; b++) {
+						combined[i + a][j + b] += joint[a][b] * here
+					}
+				}
+			}
 		}
+		joint = combined
 	}
+	const aAlone = randomHitsBelowCap(groups.map(({ trials, rateA: rate }) => ({ trials, rate })))
+	const bAlone = randomHitsBelowCap(groups.map(({ trials, rateB: rate }) => ({ trials, rate })))
 
-	// The "or more" edges. A row's total is A's own binomial, and a column's
-	// is B's (on its own, B is just a binomial at rateB), so each edge cell is
+	// The "or more" edges. A row's total is A's own odds, and a column's
+	// is B's (each card alone is an ordinary one-card count), so each edge cell is
 	// that total minus the exact cells already in it. Clamped like the top
 	// bucket in copyDistribution: summing small floats can overshoot by a hair.
 	let exactTotal = 0
@@ -422,8 +477,8 @@ export function twoCardDistribution({
 			columnSum += joint[j][i]
 		}
 		exactTotal += rowSum
-		joint[i][MAX_COPIES] = Math.max(getExactProbability(n, i, rateA) - rowSum, 0)
-		joint[MAX_COPIES][i] = Math.max(getExactProbability(n, i, rateB) - columnSum, 0)
+		joint[i][MAX_COPIES] = Math.max(aAlone[i] - rowSum, 0)
+		joint[MAX_COPIES][i] = Math.max(bAlone[i] - columnSum, 0)
 	}
 	let edgeTotal = 0
 	for (let k = 0; k < MAX_COPIES; k++) {

@@ -5,7 +5,7 @@
  */
 
 import { useMemo } from "react"
-import { careerExpenses, careerSettings } from "../utils/careerExpenses"
+import { careerExpenses } from "../utils/careerExpenses"
 import {
 	cumulativeClubRankCarats,
 	cumulativeDailyCarats,
@@ -193,8 +193,7 @@ export function averageMonthlyIncome({
 			cumulativeLoginAndGiftCarats(today, end, constants) +
 			(userStatsData.misc_earnings
 				? cumulativeMiscEarningsCarats(
-						today, end, constants, userStatsData.custom_misc_earnings_monthly,
-						careerSettings(userStatsData, constants, careerPeriods) !== null
+						today, end, constants, userStatsData.custom_misc_earnings_monthly
 				  )
 				: 0) +
 			pack.freeCarats + pack.paidCarats +

@@ -16,7 +16,7 @@
  * reward instants), and the constants still arrive as a parameter.
  */
 
-import { careerExpenses, careerSettings } from "./careerExpenses"
+import { careerExpenses } from "./careerExpenses"
 import {
 	cumulativeClubRankCarats,
 	cumulativeDailyCarats,
@@ -207,7 +207,6 @@ export function createIncomeProjection({
 
 	const ledger = parseLedger(incomeLedger)
 	const careers = careerExpenses(userStatsData, constants, careerPeriods, now)
-	const countsCareers = careerSettings(userStatsData, constants, careerPeriods) !== null
 
 	const clubRank = clubRankData.find((r) => r.id === userStatsData.club_rank)
 	const teamTrialsRank = teamTrialsRankData.find(
@@ -318,7 +317,7 @@ export function createIncomeProjection({
 		const loginAndGifts = cumulativeLoginAndGiftCarats(today, end, constants)
 		const misc = userStatsData.misc_earnings
 			? cumulativeMiscEarningsCarats(
-					today, end, constants, userStatsData.custom_misc_earnings_monthly, countsCareers
+					today, end, constants, userStatsData.custom_misc_earnings_monthly
 			  )
 			: 0
 		// The one part that can be negative: TP refills against race carats.
@@ -433,7 +432,6 @@ export function createIncomeProjection({
 			shopSupportTickets: userStatsData.shop_support_tickets_bought,
 			miscEarnings: Boolean(userStatsData.misc_earnings),
 			customMiscEarningsMonthly: userStatsData.custom_misc_earnings_monthly,
-			countsCareers,
 			careerStretches: careers.stretchesTo(end),
 		})
 		return {

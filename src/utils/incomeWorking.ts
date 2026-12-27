@@ -65,8 +65,6 @@ export interface WorkingSettings {
 	shopSupportTickets?: number | null
 	miscEarnings: boolean
 	customMiscEarningsMonthly?: number | null
-	/** Whether the careers share is off the estimate (miscEarningsEstimate). */
-	countsCareers?: boolean
 	/** The engine's own kinds of day and their counts. Empty with Careers off. */
 	careerStretches?: CareerStretch[]
 }
@@ -108,17 +106,18 @@ export function recurringWorking(
 
 	if (settings.miscEarnings) {
 		out.misc_earnings = {
-			terms: [{ count: miscEarningsDays(today, end, k), unit: DAYS, each: miscEarningsPerDay(settings.customMiscEarningsMonthly, k, settings.countsCareers), pays: "freeCarats" }],
+			terms: [{ count: miscEarningsDays(today, end, k), unit: DAYS, each: miscEarningsPerDay(settings.customMiscEarningsMonthly, k), pays: "freeCarats" }],
 			note: `Counted from ${k.misc_earnings_delay_days} days from today`,
 		}
 	}
 
 	if (settings.careerStretches?.length) {
+		const rerollsDiffer = new Set(settings.careerStretches.map((stretch) => stretch.rerolls)).size > 1
 		out.careers = {
 			terms: settings.careerStretches.map((stretch) => ({
-				count: stretch.days, unit: careerDayName(stretch, k), each: stretch.net, rounded: true, pays: "freeCarats" as const,
+				count: stretch.days, unit: careerDayName(stretch, k, rerollsDiffer), each: stretch.net, rounded: true, pays: "freeCarats" as const,
 			})),
-			note: "Carats won in races less TP refills",
+			note: "Carats won in races less TP refills and rerolls",
 		}
 	}
 

@@ -84,6 +84,8 @@ export interface UserStats {
 	careers_per_day?: number
 	races_per_career?: number
 	rerolls_per_career?: number
+	/** Buys the Reroll Pack: rerolls are free from the day it goes on sale. */
+	reroll_pack?: boolean
 	/** Off by default — planned purchases are budgeting-only until switched on. */
 	include_purchases_in_projection: boolean
 	/** Apply each pack's webstore multiplier. The whole amount stays paid carats. */

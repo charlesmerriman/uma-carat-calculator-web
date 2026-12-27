@@ -58,6 +58,7 @@ function renderRow(
   bannerUma: BannerUma,
   extra: Partial<Pick<UserPlannedBanner, 'primary_card' | 'second_card' | 'primary_target' | 'number_of_pulls' | 'pulls_already_made'>> = {},
   owned: Record<string, number> = {},
+  tenPulls = 0,
 ) {
   const setOwned = vi.fn()
   const planned: UserPlannedBanner = {
@@ -69,7 +70,7 @@ function renderRow(
     ...extra,
   }
   const setUserPlannedBannerData = vi.fn()
-  render(
+  const { unmount } = render(
     <BannerRow
       plannedBanner={planned}
       userPlannedBannerData={[planned]}
@@ -85,7 +86,7 @@ function renderRow(
       setUserPlannedBannerData={setUserPlannedBannerData}
       pullSources={{ tickets: true, paid: true }}
       ownedCopies={ownedCopiesOf(owned, setOwned)}
-      resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 600 }}
+      resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 600, tenPulls }}
       initialBannerType="Uma"
     />,
     { wrapper: MemoryRouter },
@@ -93,7 +94,7 @@ function renderRow(
   /** The row list the last change handed to the provider. */
   const lastSaved = () =>
     setUserPlannedBannerData.mock.calls.at(-1)?.[0] as UserPlannedBanner[]
-  return { lastSaved, setOwned }
+  return { lastSaved, setOwned, unmount }
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -115,6 +116,16 @@ describe('BannerRow odds cards', () => {
     expect(screen.getAllByText('100.0%').length).toBeGreaterThan(0)
     expect(screen.getAllByTitle('Includes 3 exchanges, 0 duplicates and 2 copies you own.').length)
       .toBeGreaterThan(0)
+  })
+
+  it("counts a ten-pull's last pull for a ★2, and not for the ★3 beside it", () => {
+    const mixed = banner([uma(1, 'Kitasan Black'), { ...uma(2, 'Matikanetannhauser'), rarity: 2 }])
+    const twoStar = renderRow(mixed, { number_of_pulls: 100, primary_card: 2 }, {}, 10)
+    // Worked out apart from the site: lastPull.test.ts, "SR, 100 pulls with 10".
+    expect(screen.getAllByText('22.2%').length).toBeGreaterThan(0)
+    twoStar.unmount()
+    renderRow(mixed, { number_of_pulls: 100, primary_card: 1 }, {}, 10)
+    expect(screen.getAllByText('47.1%').length).toBeGreaterThan(0)
   })
 
   it('gives each card of a two-card row its own copies', () => {

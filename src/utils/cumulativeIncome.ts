@@ -83,8 +83,8 @@ export function miscEarningsDays(today: Date, end: Date, k: CalculationConstants
 }
 
 /** Misc earnings per day: the monthly figure over 30, floored, as the sheet does. */
-export function miscEarningsPerDay(custom: number | null | undefined, k: CalculationConstants, countsCareers = false): number {
-	return Math.floor(miscEarningsMonthly(custom, k, countsCareers) / 30)
+export function miscEarningsPerDay(custom: number | null | undefined, k: CalculationConstants): number {
+	return Math.floor(miscEarningsMonthly(custom, k) / 30)
 }
 
 export interface LoginAndGiftCounts {
@@ -259,30 +259,16 @@ export function cumulativeClubRankCarats(
  * Optional, and absent or null means the site's estimate, the same shape as the
  * shop ticket counts. It replaces only the amount: the ramp-in still applies,
  * because the player's typed balance already holds what they earned lately.
- *
- * `countsCareers`: see miscEarningsEstimate.
  */
 export function cumulativeMiscEarningsCarats(
 	today: Date,
 	end: Date,
 	k: CalculationConstants,
-	custom?: number | null,
-	countsCareers = false
+	custom?: number | null
 ): number {
 	const days = miscEarningsDays(today, end, k)
 	if (days === 0) return 0
-	return days * miscEarningsPerDay(custom, k, countsCareers)
-}
-
-/**
- * The site's own monthly estimate. Some of it is careers, so for a player whose
- * careers are counted by themselves (careerSettings, utils/careerExpenses) that
- * share comes off, or the same carats would be counted twice.
- */
-export function miscEarningsEstimate(k: CalculationConstants, countsCareers = false): number {
-	return countsCareers
-		? Math.max(0, k.misc_earnings_monthly - k.misc_earnings_career_share_monthly)
-		: k.misc_earnings_monthly
+	return days * miscEarningsPerDay(custom, k)
 }
 
 /**
@@ -290,16 +276,11 @@ export function miscEarningsEstimate(k: CalculationConstants, countsCareers = fa
  * they set one, otherwise the admin-editable estimate. Everything that shows or
  * spends this number reads it here, so the settings blurb and the projection
  * can't disagree. Floored at 0 for a negative that slipped past the server.
- * The careers share only ever comes off the estimate: a typed figure is theirs.
+ * None of the estimate is careers (the team, 2026-12-27), so the Careers setting
+ * never touches it.
  */
-export function miscEarningsMonthly(
-	custom: number | null | undefined,
-	k: CalculationConstants,
-	countsCareers = false
-): number {
-	return custom === null || custom === undefined
-		? miscEarningsEstimate(k, countsCareers)
-		: Math.max(0, custom)
+export function miscEarningsMonthly(custom: number | null | undefined, k: CalculationConstants): number {
+	return custom === null || custom === undefined ? k.misc_earnings_monthly : Math.max(0, custom)
 }
 
 /**
