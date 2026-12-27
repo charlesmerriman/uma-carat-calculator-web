@@ -119,6 +119,27 @@ describe("the rows", () => {
 		expect(await screen.findByRole("checkbox", { name: "Pulled" })).toBeInTheDocument()
 		expect(sent).toEqual([])
 	})
+
+	it("opens a planner row's banner with its pulls so far, which no other count adds to", async () => {
+		show("?tab=pulls&banner=support-7&pulls=40")
+		const form = within((await screen.findByRole("button", { name: "Save" })).closest("li") as HTMLElement)
+		expect(form.getByText("Site banner")).toBeInTheDocument()
+		expect(form.getByRole("spinbutton", { name: "Full price" })).toHaveValue("40")
+		type(form.getByRole("spinbutton", { name: "Tickets" }), "10")
+		expect(form.getByText("40 pulls · 4,500 carats")).toBeInTheDocument()
+		// Typed by hand, the full price is the player's own and is left alone after.
+		type(form.getByRole("spinbutton", { name: "Full price" }), "60")
+		type(form.getByRole("spinbutton", { name: "Free" }), "5")
+		expect(form.getByRole("spinbutton", { name: "Full price" })).toHaveValue("60")
+		expect(sent).toEqual([])
+	})
+
+	it("shows the saved record, not the planner's number, when there is one", async () => {
+		records = [record({ gacha: 30010, full_price_pulls: 40 })]
+		show("?tab=pulls&banner=support-7&pulls=30")
+		expect(await screen.findByRole("spinbutton", { name: "Full price" })).toHaveValue("40")
+		expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+	})
 })
 
 describe("the forms", () => {
