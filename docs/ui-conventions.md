@@ -2251,6 +2251,8 @@ event, so switching events starts a fresh editor.
   style) and cards (release notes, "Already in this deck"); `PvpSkillPicker` for skills
   (version tag, description, category and tier chosen in the dialog). Text boxes are
   `MentionField`: `[[` offers catalogue names; a markdown box has a toolbar and a Preview.
+  What the box does with a name is `hooks/useMentionBox.ts`, its list `MentionList`, its
+  toolbar `FormatTools`: the Calculator's notes use the same three.
 - **Drag is dnd-kit** (`Sortable.tsx`): umas within a star group, chips within a tier
   group, decks in a list; every row's dialog also has Move earlier / later for the keyboard.
   A deck slot's card drags onto another slot of the same deck (`SlotDrag.tsx`, `swapSlots`), the
@@ -3942,6 +3944,27 @@ would take this page too. Built in the click handler, as every share link is.
 The "Last updated" line formats `updated_at.slice(0, 10)`, the date half only. The build
 renders in UTC and the browser in local time, and an instant near midnight would
 otherwise format to different days on the two sides of hydration.
+
+## Notes with formatting (`utils/playerNote.ts`, `components/notes/`)
+
+A player's note on a planned banner or a campaign takes `**bold**`, `*italic*`, `==red==`,
+`[[Skill]]` and `((Uma))`. The box shows what was typed; `PlayerNote` draws it, in the box's
+Preview, on the Selectors card and its picture, on an opened Library post and on a shared plan.
+
+- **Never markdown.** Notes were plain text for a year first, and markdown would redraw the old
+  ones (a line over "=====" becomes a heading, "- " a bullet, line breaks vanish). `splitPlayerNote`
+  is the guide's one-line parser (`TOKEN`, `remarkHighlight.ts`) plus bold and italic, and it is
+  strict: marks hug their words, and a star after a digit or a Latin letter opens nothing
+  ("3*SR"). `playerNote.test.ts` lists the old notes that must not change.
+- **A player wrote it and others read it.** Only text nodes and the guide's own chip and face:
+  no HTML, link or picture can come from a note.
+- **The catalogue waits for a mention.** The Calculator doesn't load it (`PAGES_WITHOUT_CARDS`),
+  so `NoteMentions` asks for it only when a note on show names somebody, and the box only once a
+  name is being typed.
+- **A name nobody knows is plain text**: a skill's bare name (a pull plan is about skills Global
+  doesn't have yet), an uma's as typed, brackets and all.
+- **Where a note is drawn plain** (the row button's tooltip, the picture's line count) it goes
+  through `plainPlayerNote`, never raw. The API does the same for a shared link's preview.
 
 ## Shared plans: the old share links and their landing card
 
