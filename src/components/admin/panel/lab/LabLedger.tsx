@@ -24,7 +24,7 @@ import { useEffect, useMemo, useState } from "react"
 import { NavLink } from "react-router-dom"
 import { ChartColumn, Download, Pencil, Table2, TriangleAlert } from "lucide-react"
 import { useCalculatorData } from "../../../../services/CalculatorContext"
-import { formatDate } from "../../../../utils/dateFormat"
+import { formatDate, formatUtcDay } from "../../../../utils/dateFormat"
 import { createIncomeProjection } from "../../../../utils/incomeProjection"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_ICON, ADMIN_SMALL, adminChip, adminCount } from "../../form/adminStyles"
@@ -78,6 +78,8 @@ function download(name: string, text: string): void {
 const cellFigure = (value: number) => (Math.round(value) === 0 ? "–" : ledgerFigure(value))
 
 const dateOf = (row: LedgerRow) => formatDate(row.end.end.toISOString())
+/** A day row is a whole UTC day, so its name is the UTC date wherever it is read. */
+const dayOf = (row: LedgerRow) => formatUtcDay(row.end.end)
 
 export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 	const {
@@ -123,7 +125,7 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 
 	const csv = () => {
 		const first = view === "day"
-			? { heading: "Day", text: dateOf }
+			? { heading: "Day", text: dayOf }
 			: { heading: "Banner", text: (row: LedgerRow) => [row.end.label, ...row.end.others].join(" + ") }
 		download(view === "day" ? "ledger-by-day.csv" : "ledger-by-banner.csv", ledgerCsv(ledger, INCOME_LABELS, first, view === "day" ? null : dateOf))
 	}
@@ -439,8 +441,8 @@ const LedgerDays = ({ ledger, balance }: { ledger: Ledger; balance: string }) =>
 								key={row.end.key}
 								type="button"
 								aria-pressed={index === at}
-								aria-label={`${dateOf(row)}: ${ledgerFigure(row.window)}`}
-								title={`${dateOf(row)}: ${ledgerFigure(row.window)}`}
+								aria-label={`${dayOf(row)}: ${ledgerFigure(row.window)}`}
+								title={`${dayOf(row)}: ${ledgerFigure(row.window)}`}
 								className={`lab-day ${index === at ? "lab-day--sel" : odd.has(row.end.key) ? "lab-day--odd" : ""}`}
 								style={{ height: `${Math.max(1.5, (row.window / top) * 100)}%` }}
 								onClick={() => setPicked(index)}
@@ -448,7 +450,7 @@ const LedgerDays = ({ ledger, balance }: { ledger: Ledger; balance: string }) =>
 						))}
 					</div>
 					<div className="lab-days__ticks" aria-hidden="true">
-						{ledger.rows.filter((_, index) => index % 7 === 0).map((row) => <span key={row.end.key}>{dateOf(row)}</span>)}
+						{ledger.rows.filter((_, index) => index % 7 === 0).map((row) => <span key={row.end.key}>{dayOf(row)}</span>)}
 					</div>
 				</div>
 			</section>
@@ -483,7 +485,7 @@ const LedgerDays = ({ ledger, balance }: { ledger: Ledger; balance: string }) =>
 										<td className="lab-n">{first + offset + 1}</td>
 										<td className="lab-frozen">
 											<button type="button" className="lab-cell lab-cell--start" aria-pressed={row === day} onClick={() => setPicked(first + offset)}>
-												{dateOf(row)}
+												{dayOf(row)}
 											</button>
 										</td>
 										{ledger.columns.map((column) => <td key={column.key} className="num">{cellFigure(row.cells[column.key].amount)}</td>)}
@@ -495,9 +497,9 @@ const LedgerDays = ({ ledger, balance }: { ledger: Ledger; balance: string }) =>
 					</div>
 				</div>
 
-				<section className={`${ADMIN_CARD} lab-card lab-card--picked`} aria-label={`What paid on ${dateOf(day)}`}>
+				<section className={`${ADMIN_CARD} lab-card lab-card--picked`} aria-label={`What paid on ${dayOf(day)}`}>
 					<div className="lab-card__head">
-						{dateOf(day)}
+						{dayOf(day)}
 						<span className="lab-spacer" />
 						<span>{ledgerFigure(day.window)}</span>
 					</div>

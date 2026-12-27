@@ -22,6 +22,24 @@ export function startOfUtcDay(date: Date): Date {
 	)
 }
 
+/**
+ * The last instant of the same UTC day. A DAY on the forecast chart, in its day
+ * view and in the Lab's Ledger ends here, so everything paid on a date, at 15:00
+ * and 22:00 UTC alike, is in that date's figure.
+ */
+export function endOfUtcDay(date: Date): Date {
+	return new Date(startOfUtcDay(date).getTime() + MS_PER_DAY - 1)
+}
+
+/**
+ * Whether an instant stands for a whole UTC day and so is named by its UTC
+ * date: a day's end, or the UTC midnight the forecast starts on. Any other
+ * instant (a banner's end) is read on the viewer's own clock.
+ */
+export function standsForUtcDay(at: Date): boolean {
+	return at.getTime() === endOfUtcDay(at).getTime() || at.getTime() === startOfUtcDay(at).getTime()
+}
+
 export function addUtcDays(date: Date, days: number): Date {
 	return new Date(date.getTime() + days * MS_PER_DAY)
 }

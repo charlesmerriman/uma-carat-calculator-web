@@ -9,7 +9,7 @@
  *   - "To this date" is incomeTo's answer for the row's end, to the last bit;
  *   - each column of windows adds up to the engine's part for the last row;
  *   - each row's cells add up to its window;
- *   - the day rows between two banner ends add up to that banner's window;
+ *   - the day rows add up to the engine's total for the last day;
  *   - a cell's entries add up to the cell, or carry no amounts at all.
  *
  * The fixture is incomeBreakdown.test.tsx's: every income source on.
@@ -180,35 +180,25 @@ describe("the Ledger's rows", () => {
 describe("the Ledger by day", () => {
 	const days = dayEnds(NOW, 120)
 
-	it("ends each day where a banner ends, starting with the first end still ahead", () => {
-		expect(days[0].end.toISOString()).toBe("2026-12-01T21:59:59.000Z")
-		expect(days[1].end.toISOString()).toBe("2026-12-02T21:59:59.000Z")
-		// Past the day's end already: the first row is tomorrow's.
-		expect(dayEnds(new Date("2026-12-01T23:00:00Z"), 1)[0].end.toISOString()).toBe("2026-12-02T21:59:59.000Z")
+	it("is whole UTC days, today's first at any hour", () => {
+		expect(days[0].end.toISOString()).toBe("2026-12-01T23:59:59.999Z")
+		expect(days[1].end.toISOString()).toBe("2026-12-02T23:59:59.999Z")
+		expect(dayEnds(new Date("2026-12-01T23:00:00Z"), 1)[0].end.toISOString()).toBe("2026-12-01T23:59:59.999Z")
 	})
 
-	it.each(CURRENCIES)("has day rows that add up to each banner's window (%s)", (currency: LedgerCurrency) => {
+	// Not to each banner's window any more: a banner ends at 21:59:59 and the day goes on for two hours.
+	it.each(CURRENCIES)("has day rows that add up to the engine's total for the last day (%s)", (currency: LedgerCurrency) => {
 		const byDay = buildLedger(projection, days, currency)
-		const byBanner = buildLedger(projection, ends, currency)
-		let from = 0
-		for (const banner of byBanner.rows) {
-			const to = byDay.rows.findIndex((item) => item.end.end.getTime() === banner.end.end.getTime())
-			expect(to, banner.end.label).toBeGreaterThanOrEqual(0)
-			const inWindow = byDay.rows.slice(from, to + 1)
-			expect(inWindow.reduce((sum, item) => sum + item.window, 0), banner.end.label).toBeCloseTo(banner.window, 6)
-			for (const column of byBanner.columns) {
-				expect(inWindow.reduce((sum, item) => sum + item.cells[column.key].amount, 0), `${banner.end.label} ${column.key}`)
-					.toBeCloseTo(banner.cells[column.key].amount, 6)
-			}
-			from = to + 1
-		}
+		const { totals, parts } = projection.incomeBreakdownTo(days[days.length - 1].end)
+		expect(byDay.rows.reduce((sum, item) => sum + item.window, 0)).toBeCloseTo(totals[currency], 6)
+		for (const part of parts) expect(columnSum(byDay, part.key), part.key).toBeCloseTo(part[currency], 6)
 	})
 
 	it("shows the day an event pays, and what paid it", () => {
 		const byDay = buildLedger(projection, days, "freeCarats")
-		// The Story event opens at 22:00 UTC on day 4, so it is in the day that ends on day 5.
+		// The Story event opens at 22:00 UTC on day 4, and it is day 4's.
 		const paid = byDay.rows.find((item) => item.cells.events.entries.some((entry) => entry.name === "Story event"))
-		expect(paid?.end.end.toISOString()).toBe(day(5, "T21:59:59.000Z"))
+		expect(paid?.end.end.toISOString()).toBe(day(4, "T23:59:59.999Z"))
 		expect(paid?.cells.events.entries.find((entry) => entry.name === "Story event")?.amount).toBe(1200)
 		expect(oddDays(byDay).has(paid?.end.key ?? "")).toBe(true)
 	})

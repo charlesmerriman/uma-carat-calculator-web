@@ -15,7 +15,7 @@ import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import type { BannerResources } from '../hooks/bannerResources'
 import { useBannerResources } from '../hooks/useBannerResources'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
-import { addUtcDays, startOfUtcDay, utcDaysBetween } from '../utils/utcDates'
+import { addUtcDays, endOfUtcDay, startOfUtcDay, utcDaysBetween } from '../utils/utcDates'
 import type {
   UserStats,
   ClubRank,
@@ -24,6 +24,7 @@ import type {
   LeagueOfHeroesRank,
   UserPlannedBanner,
   BannerTimeline,
+  IncomeLedgerRow,
 } from '../types'
 
 // ── A fake engine: 100 free carats a day, nothing else ────────────────────────
@@ -97,7 +98,7 @@ describe('buildCaratForecast', () => {
     expect(valuesAt(forecast.points, day(10).getTime())).toEqual([2000, 500])
     expect(valuesAt(forecast.points, day(20).getTime())).toEqual([1500, 900])
     // Between banners it is the balance plus income.
-    expect(valuesAt(forecast.points, day(15).getTime())).toEqual([1000])
+    expect(valuesAt(forecast.points, endOfUtcDay(day(15)).getTime())).toEqual([1000])
     expect(forecast.points[0]).toMatchObject({ t: TODAY.getTime(), value: 1000 })
   })
 
@@ -169,9 +170,9 @@ describe('buildCaratForecast', () => {
     expect(forecast.points.findIndex((p) => p.t === day(10).getTime())).toBe(
       forecast.markers[1].chargedEarly!.point
     )
-    // And the line is right after the pair: 1,000 + 6,000 - 2,000 - 500. It
+    // And the line is right after the pair: 1,000 + 5,900 - 2,000 - 500. It
     // used to stay 500 too high (the inner banner's spend) until the next dot.
-    expect(forecast.points[forecast.points.length - 1].value).toBe(4500)
+    expect(forecast.points[forecast.points.length - 1].value).toBe(4400)
   })
 
   it('takes an outer banner off at its own end once the banner inside it is over', () => {
@@ -292,7 +293,7 @@ describe('buildCaratForecast with background daily pulls', () => {
   it('drops the paid layer at the spend, once, with no correction at the rows', () => {
     const forecast = build(day(10))
     const paidAt = (t: number) => forecast.points.filter((p) => p.t === t).map((p) => p.paid)
-    expect(paidAt(day(5).getTime())).toEqual([1000])
+    expect(paidAt(endOfUtcDay(day(5)).getTime())).toEqual([1000])
     // Arrival, the drop, then the row's dot meeting it: no re-anchor step.
     expect(paidAt(day(10).getTime())).toEqual([1000, 700, 700])
     // Not taken off a second time later on.
@@ -347,6 +348,33 @@ function realEngineParams() {
 }
 
 describe('buildCaratForecast with the real engine', () => {
+  it("holds everything paid on a date in that date's number", () => {
+    // Rewards are paid at 15:00 and 22:00 UTC. The line used to stand on the
+    // midnight BEFORE them, so both read as the next day's.
+    const now = new Date('2027-01-05T09:00:00Z')
+    const reward = (date: string, carats: number) =>
+      ({ date, kind: 'event', source_id: carats, name: `Event ${carats}`, carats, uma_tickets: 0, support_tickets: 0, ssr_shards: 0, ssr_crystals: 0, sr_shards: 0, sr_crystals: 0 }) as IncomeLedgerRow
+    const projection = createIncomeProjection({
+      ...realEngineParams(),
+      incomeLedger: [reward('2027-01-12T15:00:00Z', 150), reward('2027-01-12T22:00:00Z', 1000)],
+      now,
+    })
+    const banner = { banner: umaBanner(1, 0, 9, 0), index: 0, startDate: now, endDate: new Date('2027-01-20T21:59:59Z') }
+    const { points } = buildCaratForecast({
+      projection,
+      walkOrder: [banner],
+      resources: [row(5000 + projection.incomeTo(banner.endDate).freeCarats, 0)],
+      currentFreeCarats: 5000,
+    })!
+    const on = (date: string) => points.find((p) => p.t === new Date(`${date}T23:59:59.999Z`).getTime())!.value
+    // Jan 12 is a Tuesday: the two rewards, the login carats and the pack's 50.
+    const login = projection.incomeBreakdownTo(new Date('2027-01-12T23:59:59.999Z')).parts[0].freeCarats
+      - projection.incomeBreakdownTo(new Date('2027-01-11T23:59:59.999Z')).parts[0].freeCarats
+    expect(on('2027-01-12') - on('2027-01-11')).toBe(150 + 1000 + login + 50)
+    // And the day after holds none of them.
+    expect(on('2027-01-13') - on('2027-01-12')).toBeLessThan(200)
+  })
+
   it('meets every row without a correction step', () => {
     const params = realEngineParams()
     const banners = [

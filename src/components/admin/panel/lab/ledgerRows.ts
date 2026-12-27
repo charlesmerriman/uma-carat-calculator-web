@@ -25,7 +25,7 @@
  */
 
 import type { IncomeBreakdown, IncomePart, IncomeProjection } from "../../../../utils/incomeProjection"
-import { addUtcDays } from "../../../../utils/utcDates"
+import { addUtcDays, endOfUtcDay } from "../../../../utils/utcDates"
 
 /** The balances the Ledger can show, as the engine's parts name them. */
 export type LedgerCurrency = "freeCarats" | "paidCarats" | "umaTickets" | "supportTickets" | "ssrShards"
@@ -78,15 +78,14 @@ export function bannerEnds(banners: readonly EndingBanner[], now: Date): LedgerE
 }
 
 /**
- * One end per day for the next `count` days. A day ends where a banner does,
- * at 21:59:59 UTC (the second before the Global server's daily reset), so a
- * banner's end is a day's end too and a window is a whole number of day rows.
+ * One end per day for the next `count` days, today's first. A day is a whole
+ * UTC day (endOfUtcDay), the same one the forecast chart draws, so staff and
+ * players read one number for one date. It used to end where a banner does, at
+ * 21:59:59, one second before most rewards: they all sat on the day after.
  */
 export function dayEnds(now: Date, count: number): LedgerEnd[] {
-	let first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 21, 59, 59))
-	if (first <= now) first = addUtcDays(first, 1)
 	return Array.from({ length: count }, (_, index) => {
-		const end = addUtcDays(first, index)
+		const end = endOfUtcDay(addUtcDays(now, index))
 		return { key: `day-${end.toISOString().slice(0, 10)}`, end, label: "", picture: null, others: [] }
 	})
 }

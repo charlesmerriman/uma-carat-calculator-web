@@ -180,8 +180,8 @@ export function formatMonth(date: Date): string {
  * `formatMonth`.
  *
  * For instants that ARE a UTC day rather than a moment in one: the forecast
- * chart's daily samples (UTC midnights, each holding that UTC day's income).
- * `formatDate` would read 2029-11-02T00:00Z as Nov 1 anywhere west of
+ * chart's daily points (the end of a UTC day, holding everything it pays).
+ * `formatDate` would read the end of 2029-11-02 as Nov 3 anywhere east of
  * Greenwich. A real event or banner instant still goes through `formatDate`.
  */
 export function formatUtcDay(date: Date): string {
