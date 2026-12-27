@@ -56,7 +56,7 @@ const userStats = {
 
 function renderRow(
   bannerUma: BannerUma,
-  extra: Partial<Pick<UserPlannedBanner, 'primary_card' | 'second_card' | 'primary_target' | 'number_of_pulls'>> = {},
+  extra: Partial<Pick<UserPlannedBanner, 'primary_card' | 'second_card' | 'primary_target' | 'number_of_pulls' | 'pulls_already_made'>> = {},
   owned: Record<string, number> = {},
 ) {
   const setOwned = vi.fn()
@@ -256,6 +256,36 @@ describe('BannerRow odds cards', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Row options and note' }).at(-1)!)
     const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
     expect(headings).toEqual(['This banner', 'Odds', 'Note'])
+  })
+})
+
+describe('Half by pull N', () => {
+  const kitasan = banner([uma(1, 'Kitasan Black')])
+  const openOdds = (name: RegExp | string) =>
+    fireEvent.click(screen.getAllByRole('button', { name }).at(-1)!)
+
+  it('is the first card\'s, whatever # Pulls says', () => {
+    renderRow(kitasan, { number_of_pulls: 0 })
+    openOdds('Odds for Kitasan Black')
+    expect(screen.getByText('Half by pull 93')).toBeInTheDocument()
+  })
+
+  it('follows the card the odds are for on a banner with two', () => {
+    renderRow({ ...pair, rate_overrides: { 2: 0.005 } }, { primary_card: 2 })
+    openOdds('Odds for Satono Diamond')
+    expect(screen.getByText('Half by pull 139')).toBeInTheDocument()
+  })
+
+  it.each<[string, () => void]>([
+    ['a copy owned', () => void renderRow(kitasan, {}, { 'Uma:1': 1 })],
+    ['pulls already made', () => void renderRow(kitasan, { pulls_already_made: 40 })],
+    ['a second card on', () => void renderRow(pair, { second_card: 2 })],
+    ['a ★2 as the card', () => void renderRow(banner([{ ...uma(1, 'Kitasan Black'), rarity: 2 }]))],
+  ])('is left off with %s', (_, render) => {
+    render()
+    openOdds(/Kitasan Black/)
+    expect(screen.getAllByRole('button', { name: 'Simulate' }).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/^Half by pull/)).toBeNull()
   })
 })
 
