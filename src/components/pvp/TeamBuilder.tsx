@@ -44,6 +44,7 @@ import {
 	type CardDrag,
 	type CardDropTarget,
 	dropUma,
+	hasParents,
 	type UmaDrag,
 	type UmaDropTarget,
 } from "../../utils/pvpTeams"
@@ -548,6 +549,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 							event={event}
 							members={team.members}
 							umasById={index.umasById}
+							parents={hasParents(team.members, veterans)}
 							displayName={account?.display_name ?? ""}
 							replacing={eventTeams.some((candidate) => candidate.post)}
 							ownPost={team.post ?? null}

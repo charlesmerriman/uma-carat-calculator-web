@@ -2669,6 +2669,33 @@
 		}
 	}
 
+	/* The same row on a post, under the uma's deck: named as My team's container,
+	   so it takes the same shape at the same width. */
+	.pvp-post-kin {
+		container: pvp-team / inline-size;
+	}
+
+	.pvp-post-kin > .pvp-member__parents {
+		margin: 0;
+	}
+
+	/* Words, chevron and cards on the portrait's and the deck's own edges: a post
+	   has no panel round the uma to inset them from. The press reaches past them. */
+	.pvp-post-kin .pvp-kin-row {
+		width: calc(100% + 1.25rem);
+		margin-inline: -0.625rem;
+		border-radius: 0.75rem;
+		padding-inline: 0.625rem 2.25rem;
+	}
+
+	.pvp-post-kin .pvp-kin-row__chevron {
+		right: 0.625rem;
+	}
+
+	.pvp-post-kin .pvp-kin-open {
+		padding-inline: 0;
+	}
+
 	/* A team's tab: its name, then its three faces. */
 	.pvp-teamfaces {
 		display: inline-flex;

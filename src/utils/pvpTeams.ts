@@ -15,6 +15,7 @@
 import type { RaceEvent } from "../types"
 import type { PlannedParent } from "../types/parents"
 import type { PvpDeck, PvpDeckSlot, PvpGuide } from "../types/pvpGuide"
+import type { TrainedUma } from "../types/trainedUma"
 import { parentAbove, placeParent, sameCharacter } from "./parents"
 import { hasEnded, isRunning, WHITE_SKILL_RARITY } from "./pvpGuide"
 import { refForRaceEvent, sameEvent } from "./pvpEvent"
@@ -52,7 +53,7 @@ function defaultStyleFor(uma: Pick<CatalogueUma, "running_style">): MemberStyle 
 	}
 }
 
-export function memberAt<T extends PvpTeamMember>(members: T[], position: number): T | undefined {
+export function memberAt<T extends Pick<PvpTeamMember, "position">>(members: T[], position: number): T | undefined {
 	return members.find((member) => member.position === position)
 }
 
@@ -120,6 +121,17 @@ export function setMemberVeteran(members: PvpTeamMember[], position: number, tra
 /** The member's planned parents and grandparents replaced (utils/parents.ts places them). */
 export function setMemberParents(members: PvpTeamMember[], position: number, parents: PlannedParent[]): PvpTeamMember[] {
 	return members.map((member) => (member.position === position ? { ...member, parents } : member))
+}
+
+/**
+ * Whether anyone on the team has parents a post could show: her linked
+ * veteran's real ones, else the planned ones. A veteran typed by hand has none
+ * on record, and what was planned under her stays private, as the server reads it.
+ */
+export function hasParents(members: PvpTeamMember[], veterans: readonly Pick<TrainedUma, "id" | "has_game_data">[] = []): boolean {
+	return members.some((member) =>
+		member.trained_uma != null ? veterans.some((veteran) => veteran.id === member.trained_uma && veteran.has_game_data) : Boolean(member.parents?.length)
+	)
 }
 
 export function setMemberStyle(members: PvpTeamMember[], position: number, style: MemberStyle): PvpTeamMember[] {

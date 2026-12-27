@@ -93,7 +93,7 @@ export function profileCardFetch(target: ProfileCardTarget): Promise<Response> {
  * Finals win and win rates. Both always go out: leaving one off would mean
  * "keep what shows".
  */
-export function pvpTeamPublish(teamId: number, caption: string, strategy: string, shown: Required<ShownResults>): Promise<Response> {
+export function pvpTeamPublish(teamId: number, caption: string, strategy: string, shown: Required<ShownResults> & { show_parents: boolean }): Promise<Response> {
 	return post(`/pvp-teams/${teamId}/publish`, { confirm_public_identity: true, caption, strategy, ...shown })
 }
 

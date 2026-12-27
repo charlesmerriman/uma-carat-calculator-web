@@ -57,7 +57,7 @@ interface Target {
 }
 
 /** A posted member's deck in a guide deck's shape, for deckToMemberCards. */
-function asDeck(member: PvpTeamMember, index: Pick<PvpCatalogueIndex, "cardsById">): PvpDeck {
+function asDeck(member: GalleryTeamMember, index: Pick<PvpCatalogueIndex, "cardsById">): PvpDeck {
 	return {
 		id: 0,
 		style: "everyone",
@@ -105,8 +105,9 @@ export function CopyDeckDialog({ publicId, member, event, index, onClose, onOpen
 
 	const put = async (target: Target) => {
 		const { team, position, current } = target
-		// Whose deck it becomes: the uma already there, or the post's own.
-		const holder: PvpTeamMember = current ?? { ...teamMemberOf(member), position }
+		// Whose deck it becomes: the uma already there, or the post's own, without
+		// the parents a post may show: this copies cards.
+		const holder: PvpTeamMember = current ?? { ...teamMemberOf(member), position, parents: [] }
 		const fill = deckToMemberCards(asDeck(member, index), holder, index, releaseFor)
 		if (fill.cards.length === 0) {
 			setReplacing(null)

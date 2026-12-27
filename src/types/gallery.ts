@@ -14,6 +14,7 @@ import type { PlannedBannerPayload } from "../services/calculatorFetchCalls"
 import type { UserStats, UserStepUpSelection } from "./user"
 import type { PvpEventKind } from "../utils/pvpEvent"
 import type { MemberStyle, PvpTeamMember } from "./pvpTeam"
+import type { PlannedParent } from "./parents"
 import type { PortraitLayers } from "./portraitLayers"
 import type { PvpGuide } from "./pvpGuide"
 
@@ -124,7 +125,10 @@ export interface GalleryWinRates {
 	umas: Array<{ uma: number; wins: number }>
 }
 
-/** What an author shows or hides on their team post. A key left out stays as it is. */
+/**
+ * What an author shows or hides on their team post. A key left out stays as it
+ * is. Parents aren't here: they go with the team, so only a re-post changes them.
+ */
 export interface ShownResults {
 	show_win?: boolean
 	show_win_rates?: boolean
@@ -141,12 +145,15 @@ export interface GalleryRow extends GalleryRowBase {
 	win_rates?: GalleryWinRates | null
 }
 
+/** A parent on a post: who she is and what she passes on, and never whose (backend gallery_parents.py). */
+export type PostedParent = Pick<PlannedParent, "position" | "uma" | "sparks">
+
 /**
- * One of a posted team's umas: a team member, and `won` on the Finals winner.
- * `won` belongs to the post: take it off with teamMemberOf (utils/galleryWin.ts)
- * before a member goes into anyone's own team.
+ * One of a posted team's umas: a team member, `won` on the Finals winner, and
+ * `parents` when the player shows them. Both are the post's: teamMemberOf
+ * (utils/galleryWin.ts) turns a member into one for anyone's own team.
  */
-export type GalleryTeamMember = PvpTeamMember & { won?: boolean }
+export type GalleryTeamMember = Omit<PvpTeamMember, "parents"> & { won?: boolean; parents?: PostedParent[] }
 
 /** One post in full, for the post panel. */
 export interface GalleryPost extends GalleryRow {
@@ -271,7 +278,7 @@ export const GALLERY_REPORT_REASONS: Array<{ id: GalleryReportReason; label: str
 export interface GalleryCopy {
 	kind: PvpEventKind
 	event: number
-	members: PvpTeamMember[]
+	members: GalleryTeamMember[]
 }
 
 // ── Community plans ──────────────────────────────────────────────────────
