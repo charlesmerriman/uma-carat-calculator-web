@@ -44,7 +44,7 @@ const read = (extra: Partial<UserStats> = {}) => {
 		teamTrialsRankData: [{ id: 1, name: "TT", income_amount: 375 }] as TeamTrialsRank[],
 		championsMeetingRankData: [], leagueOfHeroesRankData: [], anniversaryEventData: [], userPlannedPurchaseData: [],
 		incomeLedger: [gift("2027-01-12T22:00:00Z", 1500), gift("2027-06-01T15:00:00Z", 700)],
-		constants: DEFAULT_CONSTANTS, userPlannedBannerData: BANNERS,
+		careerPeriods: [], constants: DEFAULT_CONSTANTS, userPlannedBannerData: BANNERS,
 	}
 	const { rows, backgroundSpends, now } = projectBannerResources(data)
 	const projection = createIncomeProjection({ ...data, now })
@@ -55,10 +55,11 @@ const read = (extra: Partial<UserStats> = {}) => {
 	return { rows, projection, build }
 }
 const days = (from: string, to: string): ForecastView => ({ from: new Date(`${from}T00:00:00Z`), to: new Date(`${to}T00:00:00Z`) })
+const CAREERS = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }
 const DATED = { balances_at: "2026-12-07T18:00:00Z" }
 
 describe("part of the forecast", () => {
-	it.each([["no date set", {}], ["a set balance date", DATED]])("has a point a day, each the whole plan's number (%s)", (_, extra) => {
+	it.each([["no date set", {}], ["a set balance date", DATED], ["careers counted", CAREERS]])("has a point a day, each the whole plan's number (%s)", (_, extra) => {
 		const { projection, build } = read(extra)
 		const whole = build()
 		const part = build(days("2027-05-20", "2027-08-20"))
