@@ -2410,7 +2410,7 @@ function ChoiceGroup({ label, options, wide = false, inline = false, onPick }: {
 	inline?: boolean
 	onPick: (key: string) => void
 }) {
-	const size = inline ? "min-h-10 min-w-20 px-2.5 text-[13px] sm:min-h-9" : `min-h-11 px-4 text-sm ${wide ? "sm:min-w-26" : "sm:min-w-18"}`
+	const size = inline ? "min-h-10 min-w-22 px-2 text-[13px] sm:min-h-9" : `min-h-11 px-4 text-sm ${wide ? "sm:min-w-26" : "sm:min-w-18"}`
 	return (
 		<div role="radiogroup" aria-label={label} className={inline ? "flex w-full items-center justify-between gap-3 sm:w-auto" : "flex flex-col gap-1.5 sm:gap-2"}>
 			<span className={EYEBROW}>{label}</span>

@@ -2400,7 +2400,21 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   (`isPastDay`) with unlogged tickets offers "Mark the rest skipped"; nothing is skipped for
   the player. Not on the Finals. A skip moves no win rate; "Tickets used" counts it apart.
   Read a ticket through `ticketState()` (unlogged, skipped, stopped, started, done).
-- Tests: `RunsView.test.tsx` (the flows), `pvpRuns.test.ts` (the maths).
+- **Carats earned** (`utils/runCarats.ts`, 2026-12-27; CM 5 on, never a LoH). A finished ticket
+  shows what it paid ("50 carats"; the fourth one used "20 − 30 carats"), beside its score from
+  `sm` and under its squares on a phone; a day's header its total; the Finals' header carats and
+  tickets; the side column and the phone strip the event's total, naming the days it adds up. **Nothing
+  is guessed: null is "not known", never 0.** A day has no total until all four tickets are finished
+  or skipped, and no carats show until the league (and for Days 3 and 4 the Round 2 group) is
+  picked, asked on the day card (`EventQuestions`). Amounts come from `calculation_constants` and the
+  CM finish rows, as parameters. The planner reads none of it.
+- **Three answers are about the whole event and live on the Finals' row**: the league, the Round 2
+  group and "Did not qualify" (`missed_finals`). Clearing the Finals keeps them, on the server and in
+  the cache (`clearedContent`, applied in `useSaveRun`), and a bulk change's Undo leaves them as they
+  are (`restoredContent`). So **`null` never takes "Did not qualify" back**: its Undo saves
+  `missed_finals: false`. The league and the group alone don't count as logged (`isUnraced`); a missed
+  Finals does, pays 0 and 0 tickets, and a Finals replay clears it.
+- Tests: `RunsView.test.tsx` (the flows), `pvpRuns.test.ts` (the maths), `runCarats.test.ts` (the carats).
 
 ### Gallery view (`components/pvp/gallery/`)
 
@@ -4689,7 +4703,7 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   day at a time. Its figures are `runsFigures` (`utils/runsPicture.ts`), built from
   `utils/pvpRuns.ts` at the page's own scope, and the words both print (`bestText`, `placesText`,
   `runStyles`) live there, so the two can't disagree. A part with nothing in it is left out: no
-  Finals block until it has a race or a placement, no round until one of its tickets is raced or
+  Finals block until it has a race or a placement or was missed ("Did not qualify", no faces), no round until one of its tickets is raced or
   skipped, and with only the Finals logged that block is the whole picture. "Show my name" and
   "Show my veterans" are both off; a tally is per uma AND veteran, so hidden veterans are cleared
   before counting, or two of one uma would print as an unexplained pair. It never mounts the page's
