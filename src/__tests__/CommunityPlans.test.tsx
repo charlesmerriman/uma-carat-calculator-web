@@ -696,7 +696,7 @@ describe("the posted income", () => {
 		expect(within(block).queryByText("9,000")).toBeNull()
 		expect(engine).toHaveBeenCalledWith(expect.objectContaining({ incomeLedger: [] }))
 		// A post says nothing of careers, so the viewer's own must not reach the author's figures.
-		expect(engine).toHaveBeenCalledWith(expect.objectContaining({ userStatsData: expect.objectContaining({ careers_enabled: false }) }))
+		expect(engine).toHaveBeenCalledWith(expect.objectContaining({ careerPeriods: null }))
 		expect(within(block).getByText("Club: A")).toBeInTheDocument()
 		expect(within(block).getByText("Daily Carat Pack: on")).toBeInTheDocument()
 		expect(within(block).getByText("Misc earnings: 1,500 a month")).toBeInTheDocument()

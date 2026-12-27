@@ -207,7 +207,11 @@ export interface CalculatorContextType {
 	 * which must find a skipped event to offer it back. Never project from it.
 	 */
 	fullIncomeLedger: IncomeLedgerRow[]
-	careerPeriods: CareerPeriod[]
+	/**
+	 * When careers are cheaper or pay more, or NULL WHILE CAREERS ARE CLOSED to
+	 * this visitor (hooks/useCareersAccess.ts). The one gate: pass it on as it is.
+	 */
+	careerPeriods: CareerPeriod[] | null
 	calculationConstants: CalculationConstants
 	timerIsGoing: boolean
 	// The initial /calculator-data fetch. Exposed rather than gated inside the

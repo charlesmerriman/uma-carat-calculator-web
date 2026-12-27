@@ -91,7 +91,8 @@ interface BannerResourcesParams {
 	anniversaryEventData: AnniversaryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]
 	incomeLedger: IncomeLedgerRow[]
-	careerPeriods: CareerPeriod[]
+	/** Null: careers are closed to this visitor and count for nothing (hooks/useCareersAccess.ts). */
+	careerPeriods: CareerPeriod[] | null
 	/** Admin-editable tunables, already overlaid on DEFAULT_CONSTANTS. */
 	constants: CalculationConstants
 	/**

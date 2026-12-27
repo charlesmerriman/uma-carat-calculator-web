@@ -58,14 +58,20 @@ export interface CareerSettings {
 }
 
 /**
- * The player's careers, or null when there are none to count: switched off, no
- * careers typed yet, or an API older than the setting. The one answer to "is
- * Careers on", for the engine and for the misc earnings share alike.
+ * The player's careers, or null when there are none to count: careers closed to
+ * this visitor (`careerPeriods` is null, hooks/useCareersAccess.ts), switched
+ * off, no careers typed yet, or an API older than the setting. The one answer to
+ * "does Careers count", for the engine and for the misc earnings share alike.
  *
  * Rerolls are capped HERE, at what the game allows today, for the same reason
  * as the shop tickets (shopTicketsPerMonth): the saved count is left alone.
  */
-export function careerSettings(stats: UserStats, k: CalculationConstants): CareerSettings | null {
+export function careerSettings(
+	stats: UserStats,
+	k: CalculationConstants,
+	careerPeriods: CareerPeriod[] | null
+): CareerSettings | null {
+	if (careerPeriods === null) return null
 	const careersPerDay = Math.max(0, stats.careers_per_day ?? 0)
 	if (stats.careers_enabled !== true || careersPerDay === 0) return null
 	return {
@@ -170,11 +176,11 @@ const firstReset = (at: number): number => Math.ceil((at - RESET_HOUR_UTC * MS_P
 export function careerExpenses(
 	stats: UserStats,
 	k: CalculationConstants,
-	careerPeriods: CareerPeriod[],
+	careerPeriods: CareerPeriod[] | null,
 	now: Date
 ): CareerExpenses {
-	const settings = careerSettings(stats, k)
-	if (!settings) return { stretchesTo: () => [], caratsTo: () => 0 }
+	const settings = careerSettings(stats, k, careerPeriods)
+	if (!settings || careerPeriods === null) return { stretchesTo: () => [], caratsTo: () => 0 }
 
 	const first = firstReset(now.getTime())
 	const periods = careerPeriods

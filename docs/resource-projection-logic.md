@@ -264,8 +264,18 @@ a day, 12 races each and 1 reroll:
   least one a day. The misc earnings share reads it too.
 - **Each kind of day is rounded once**, on all its days together (`wholeCarats`), here and in Admin
   mode's working.
-- **A post's income leaves it out** (`PostedIncome`): the reader's own careers would land in the
-  author's figures.
+- **Early access for now, with one gate.** `CalculatorProvider` hands out `careerPeriods` as null
+  unless `account.early_access` (`hooks/useCareersAccess.ts`), and `careerSettings()` answers "none"
+  for a null, so every figure and the settings tile close together. Every reader has to pass the list
+  on, and nothing asks the account a second time. Saved settings stay saved. To open it to everyone,
+  set `CAREERS_EARLY_ACCESS_ONLY` to false.
+- **A post's income leaves it out** (`PostedIncome` passes null): the reader's own careers would land
+  in the author's figures.
+- **Its days are the game's, so it can count one more than "Daily carats" beside it.** Daily carats,
+  like every recurring source from the sheet, counts UTC calendar dates: opened on Dec 27, a banner
+  ending Jan 20 at 21:59 is 24 days away at any hour. Careers counts resets: opened at 07:28, before
+  today's reset at 15:00, there are 25 of them left (Dec 27 to Jan 20); opened at 15:01, 24. So the
+  two agree after the reset and differ by one before it.
 
 ---
 

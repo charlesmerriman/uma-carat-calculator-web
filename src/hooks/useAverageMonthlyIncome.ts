@@ -49,7 +49,8 @@ interface AverageMonthlyIncomeParams {
 	championsMeetingRankData: ChampionsMeetingRank[]
 	leagueOfHeroesRankData: LeagueOfHeroesRank[]
 	incomeLedger: IncomeLedgerRow[]
-	careerPeriods: CareerPeriod[]
+	/** Null: careers are closed to this visitor and count for nothing (hooks/useCareersAccess.ts). */
+	careerPeriods: CareerPeriod[] | null
 	constants: CalculationConstants
 }
 
@@ -193,7 +194,7 @@ export function averageMonthlyIncome({
 			(userStatsData.misc_earnings
 				? cumulativeMiscEarningsCarats(
 						today, end, constants, userStatsData.custom_misc_earnings_monthly,
-						careerSettings(userStatsData, constants) !== null
+						careerSettings(userStatsData, constants, careerPeriods) !== null
 				  )
 				: 0) +
 			pack.freeCarats + pack.paidCarats +

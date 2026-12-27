@@ -42,7 +42,7 @@ describe('races that pay on an average day, at 5% each and 20 at most', () => {
 
 describe('one day', () => {
 	const net = (stats: UserStats, k: CalculationConstants, careerTp: number, rewardPercent: number) =>
-		wholeCarats(1, careerDay(careerSettings(stats, k)!, k, { careerTp, rewardPercent }).net)
+		wholeCarats(1, careerDay(careerSettings(stats, k, [])!, k, { careerTp, rewardPercent }).net)
 
 	// The kind of day, then A and B with no TP counted as free, then with 144 a day.
 	it.each([
@@ -58,7 +58,7 @@ describe('one day', () => {
 
 	// Not 22 exactly: 88 races do pass the limit once in a very long while.
 	it('says what is spent and what is won', () => {
-		const day = (stats: UserStats, k: CalculationConstants) => careerDay(careerSettings(stats, k)!, k, ordinaryDay(k))
+		const day = (stats: UserStats, k: CalculationConstants) => careerDay(careerSettings(stats, k, [])!, k, ordinaryDay(k))
 		expect(day(A, NONE_FREE)).toMatchObject({ spent: 160 })
 		expect(day(A, NONE_FREE).won).toBeCloseTo(22, 6)
 		expect(day(A, SOME_FREE).spent).toBe(112)
@@ -66,7 +66,7 @@ describe('one day', () => {
 	})
 
 	it("a career's first race never pays, and one with no races wins nothing", () => {
-		for (const races of [0, 1]) expect(careerDay(careerSettings(careers(8, races, 0), NONE_FREE)!, NONE_FREE, ordinaryDay(NONE_FREE)).won).toBe(0)
+		for (const races of [0, 1]) expect(careerDay(careerSettings(careers(8, races, 0), NONE_FREE, [])!, NONE_FREE, ordinaryDay(NONE_FREE)).won).toBe(0)
 	})
 })
 
@@ -142,17 +142,22 @@ describe('which days count', () => {
 })
 
 describe('when there is nothing to count', () => {
-	const total = (stats: UserStats) =>
-		careerExpenses(stats, NONE_FREE, [], new Date('2027-01-01T00:00:00Z')).caratsTo(new Date('2027-02-01T00:00:00Z'))
+	const total = (stats: UserStats, periods: CareerPeriod[] | null = []) =>
+		careerExpenses(stats, NONE_FREE, periods, new Date('2027-01-01T00:00:00Z')).caratsTo(new Date('2027-02-01T00:00:00Z'))
 
 	it('is 0 switched off, with no careers a day, and on an API without the settings', () => {
 		expect([total({ ...A, careers_enabled: false }), total(careers(0, 12, 1)), total({} as UserStats)]).toEqual([0, 0, 0])
 	})
 
+	it('is 0 with careers closed to the visitor, whatever is saved', () => {
+		expect(total(A)).toBeLessThan(0)
+		expect(total(A, null)).toBe(0)
+	})
+
 	it('reads no more rerolls than the game allows, and leaves the saved count alone', () => {
 		const many = careers(8, 12, 3)
-		expect(careerSettings(many, NONE_FREE)?.rerollsPerCareer).toBe(1)
-		expect(careerSettings(many, { ...NONE_FREE, career_max_rerolls: 3 })?.rerollsPerCareer).toBe(3)
+		expect(careerSettings(many, NONE_FREE, [])?.rerollsPerCareer).toBe(1)
+		expect(careerSettings(many, { ...NONE_FREE, career_max_rerolls: 3 }, [])?.rerollsPerCareer).toBe(3)
 		expect(many.rerolls_per_career).toBe(3)
 	})
 })
@@ -161,9 +166,9 @@ describe("the careers in the site's misc earnings estimate", () => {
 	const k: CalculationConstants = { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2_700, misc_earnings_career_share_monthly: 900 }
 	const now = new Date('2027-01-01T00:00:00Z')
 	const end = new Date('2027-05-01T00:00:00Z')
-	const ranks = { clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [], incomeLedger: [], careerPeriods: [] }
-	const misc = (stats: UserStats) =>
-		createIncomeProjection({ ...ranks, anniversaryEventData: [], userPlannedPurchaseData: [], constants: k, now, userStatsData: { ...stats, misc_earnings: true } })
+	const ranks = { clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [], incomeLedger: [], careerPeriods: [] as CareerPeriod[] | null }
+	const misc = (stats: UserStats, careerPeriods: CareerPeriod[] | null = []) =>
+		createIncomeProjection({ ...ranks, careerPeriods, anniversaryEventData: [], userPlannedPurchaseData: [], constants: k, now, userStatsData: { ...stats, misc_earnings: true } })
 			.incomeBreakdownTo(end).parts.find((part) => part.key === 'misc_earnings')!
 
 	it('come off only while careers are counted, and never off a number the player typed', () => {
@@ -171,6 +176,8 @@ describe("the careers in the site's misc earnings estimate", () => {
 		expect(misc(A).freeCarats).toBe((usual / 90) * 60)
 		expect(misc(careers(0, 0, 0)).freeCarats).toBe(usual)
 		expect(misc({ ...A, custom_misc_earnings_monthly: 2_700 }).freeCarats).toBe(usual)
+		// Nor while careers are closed to the visitor.
+		expect(misc(A, null).freeCarats).toBe(usual)
 		// Admin mode's working follows it.
 		expect(misc(A).working?.terms[0].each).toBe(60)
 	})

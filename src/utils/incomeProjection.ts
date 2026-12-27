@@ -64,8 +64,11 @@ export interface IncomeProjectionParams {
 	anniversaryEventData: AnniversaryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]
 	incomeLedger: IncomeLedgerRow[]
-	/** When a career costs half the TP or its races pay more (utils/careerExpenses.ts). */
-	careerPeriods: CareerPeriod[]
+	/**
+	 * When a career costs half the TP or its races pay more (utils/careerExpenses.ts).
+	 * Null: careers are closed to this visitor and count for nothing.
+	 */
+	careerPeriods: CareerPeriod[] | null
 	constants: CalculationConstants
 	/**
 	 * The live instant, from which projectionAnchor works out where the projection
@@ -178,7 +181,7 @@ export function createIncomeProjection({
 
 	const ledger = parseLedger(incomeLedger)
 	const careers = careerExpenses(userStatsData, constants, careerPeriods, now)
-	const countsCareers = careerSettings(userStatsData, constants) !== null
+	const countsCareers = careerSettings(userStatsData, constants, careerPeriods) !== null
 
 	const clubRank = clubRankData.find((r) => r.id === userStatsData.club_rank)
 	const teamTrialsRank = teamTrialsRankData.find(
