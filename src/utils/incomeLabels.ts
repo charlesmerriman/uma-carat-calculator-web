@@ -42,3 +42,21 @@ export function eventKindNames(events: readonly Pick<StoryEvent, "kind" | "kind_
 
 /** What a kind reads as when the payload has no event to name it by, or the row says none. */
 export const OTHER_EVENTS = "Other events"
+
+export interface EventKindGroup<T> {
+	key: string
+	name: string
+	entries: T[]
+}
+
+/** Event rewards by kind of event, in the order the kinds first come. A kind nothing names still gets a group. */
+export function byEventKind<T extends { eventKind: string | null }>(entries: readonly T[], names: EventKindNames | undefined): EventKindGroup<T>[] {
+	const groups = new Map<string, EventKindGroup<T>>()
+	for (const entry of entries) {
+		const key = entry.eventKind ?? ""
+		const group = groups.get(key) ?? { key, name: names?.get(key) ?? OTHER_EVENTS, entries: [] }
+		group.entries.push(entry)
+		groups.set(key, group)
+	}
+	return [...groups.values()]
+}

@@ -45,7 +45,6 @@ import {
 	plannedSteps,
 } from "../utils/bannerHelpers"
 import type { PullStrategyResult } from "../utils/bannerHelpers"
-import { freePullsPerDay } from "../utils/freePulls"
 import { endedBefore } from "../utils/projectionAnchor"
 import { rowSpendSettings } from "../utils/rowOptions"
 import { addSelectorTickets, isCardSelectable } from "../utils/selectorTickets"
@@ -498,10 +497,6 @@ export function projectBannerResources({
 					isUmaBanner,
 					plannedPulls: plannedPulls(banner),
 					freePulls,
-					// By the banner's own total, not by what is left of it.
-					freeTenPulls:
-						(target.type === "Uma" || target.type === "Support") &&
-						freePullsPerDay(target.banner.free_pulls) > 1,
 					umaTickets,
 					supportTickets,
 					freeCarats,

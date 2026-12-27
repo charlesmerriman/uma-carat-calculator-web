@@ -69,8 +69,6 @@ export interface PullStrategyInput {
 	plannedPulls: number
 	/** Free pulls the banner grants (consumed before any paid resource). */
 	freePulls: number
-	/** Whether those come ten a day, as ten-pulls (`freePullsPerDay`). Absent = one at a time. */
-	freeTenPulls?: boolean
 	umaTickets: number
 	supportTickets: number
 	/** Earned carats — receive nearly all income and are spent at full price. */
@@ -150,12 +148,15 @@ export interface PullStrategyResult {
 	 * How many REAL ten-pulls the planned pulls make: the ones whose last pull is
 	 * ★2 / SR or better. Only the odds of a ★2, SR, ★1 or R read it.
 	 *
-	 *   Free pulls    ten at a time where the banner hands out ten a day
-	 *   Tickets       none: ten used at once are still ten single pulls, with no
-	 *                 guarantee (Japanese guides, not checked on Global)
+	 * Only a ten-pull paid with carats has that guarantee (the team, 2026-12-27):
+	 *
+	 *   Full price    every whole ten: 87 of them are 8 ten-pulls and 7 singles.
+	 *                 ASSUMED: the site stores no way of pulling, and ten single
+	 *                 pulls cost the same and give less
+	 *   Tickets       none, ten used at once included
 	 *   Daily pull    none: one a day
-	 *   Full price    every whole ten. ASSUMED: the site stores no way of
-	 *                 pulling, and ten single pulls cost the same and give less
+	 *   Free pulls    none. Nobody has checked whether the free ten a day has it,
+	 *                 so the odds don't promise it
 	 */
 	tenPulls: number
 }
@@ -186,7 +187,6 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 		isUmaBanner,
 		plannedPulls,
 		freePulls,
-		freeTenPulls = false,
 		discountDays,
 		discountedPaidPulls,
 		fullPricePaidPulls,
@@ -265,7 +265,6 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 	let remaining = plannedPulls
 
 	// 1. Free pulls.
-	let tenPulls = freeTenPulls ? Math.floor(Math.min(remaining, freePulls) / 10) : 0
 	remaining = Math.max(0, remaining - freePulls)
 
 	// 2. Matching tickets, unless the user is holding them back.
@@ -294,8 +293,10 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 
 	// 4. Full-price pulls: pay from free carats first, then paid (if enabled).
 	//    Remainders combine because a 150 pull can be paid from any carats.
+	// What is left is paid with carats, or planned to be: the only pulls that can
+	// make a real ten-pull. See PullStrategyResult.tenPulls.
+	const tenPulls = Math.floor(remaining / 10)
 	if (remaining > 0) {
-		tenPulls += Math.floor(remaining / 10)
 		let cost = remaining * PULL_COST_CARATS
 		const fromFree = Math.min(freeCarats, cost)
 		freeCarats -= fromFree
