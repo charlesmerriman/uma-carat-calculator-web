@@ -73,7 +73,7 @@ running spend total — it just stops carrying income.
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |
 | `utils/hintBooks.ts` | The Hint Books panel: books coming by a banner's end, and how many can be spent now |
-| `utils/incomeWorking.ts` | The working behind each part, for Admin mode's row breakdown |
+| `utils/incomeWorking.ts` | The working behind each part, for a row's breakdown |
 
 Many of these functions name the spreadsheet cell they came from, and say where ours
 knowingly differs. That is history: nothing is checked against the sheet any more.
@@ -902,4 +902,4 @@ step 7 and the source of most of its bugs.
 Since 2026-12-04 the site is its own source: the projection is no longer checked
 against the Google Sheet it grew out of, and the parity harness, its fixture and
 the snapshot fetcher are gone. A figure is debugged with the Lab and the planner's
-row breakdown in Admin view (`notes/data-lab-plan.md`).
+row breakdown (`notes/data-lab-plan.md`).
