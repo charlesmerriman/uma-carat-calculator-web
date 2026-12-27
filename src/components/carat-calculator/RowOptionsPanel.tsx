@@ -1,5 +1,6 @@
 import { useRef } from "react"
-import { CalendarCheck, NotebookPen, Percent, RotateCcw, SlidersHorizontal } from "lucide-react"
+import { Link } from "react-router-dom"
+import { CalendarCheck, ClipboardPen, NotebookPen, Percent, RotateCcw, SlidersHorizontal } from "lucide-react"
 import type { ReactNode } from "react"
 import { NumberField, OptionalNumberField } from "../NumberField"
 import { ToggleSwitch } from "../ToggleSwitch"
@@ -86,6 +87,8 @@ interface RowOptionsPanelProps {
 	/** The day the balances are from, when the player set one: the button names it, and a changed count asks about it. */
 	balancesAt?: Date | null
 	onBalancesFromNow?: () => void
+	/** The banner's record in the Collection: only on a banner that has ended, signed in. */
+	recordHref?: string
 	pullShortcuts: PullShortcut[]
 	onChange: (change: RowOptionsChange) => void
 	onSetPulls: (pulls: number) => void
@@ -147,6 +150,7 @@ export const RowOptionsPanel = ({
 	onUpdateToToday,
 	balancesAt = null,
 	onBalancesFromNow,
+	recordHref,
 	pullShortcuts,
 	onChange,
 	onSetPulls,
@@ -313,6 +317,11 @@ export const RowOptionsPanel = ({
 		/>
 	)
 
+	// The panel's one action, tinted: in the same grey as the boxes around it,
+	// players took it for part of the heading and hunted for it.
+	// On a phone, a line of its own under the two fields it sets: beside a
+	// field it left a hole where that field has its label.
+	const actionClass = `${layout === "columns" ? "h-8" : "h-11 basis-full @card-wide:basis-auto"} flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25`
 	const updateButton = onUpdateToToday && (
 		<button
 			type="button"
@@ -322,15 +331,19 @@ export const RowOptionsPanel = ({
 					? `Set what was left on this banner on ${balanceDay}, with that day's counted as used`
 					: "Set what's left on this banner, with today's counted as used"
 			}
-			// On a phone, a line of its own under the two fields it sets: beside a
-			// field it left a hole where that field has its label.
-			// The panel's one tinted control: in the same grey as the boxes around it,
-			// players took it for part of the heading and hunted for it.
-			className={`${layout === "columns" ? "h-8" : "h-11 basis-full @card-wide:basis-auto"} flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25`}
+			className={actionClass}
 		>
 			<CalendarCheck className="h-4 w-4 text-brand" aria-hidden="true" />
 			Update to {balanceDay ?? "today"}
 		</button>
+	)
+
+	// Never beside "Update to today", which a banner that has ended doesn't have.
+	const recordLink = recordHref && (
+		<Link to={recordHref} title="Write down what you spent and got here, in your Collection" className={actionClass}>
+			<ClipboardPen className="h-4 w-4 text-brand" aria-hidden="true" />
+			Record pulls
+		</Link>
 	)
 
 	const countField = (
@@ -409,7 +422,7 @@ export const RowOptionsPanel = ({
 		return (
 			<div className={className}>
 				<div className="grid w-full grid-cols-[22rem_32rem_minmax(14rem,1fr)] py-1">
-					<DrawerSection icon={<SlidersHorizontal />} title="This banner" action={updateButton}>
+					<DrawerSection icon={<SlidersHorizontal />} title="This banner" action={updateButton || recordLink}>
 						{/* Two columns, each a flow of its own (the team's layout). On the
 						    left the switch, then (live banners only) the free pulls left and
 						    the pulls already made. On the right the paid carats, how many
@@ -457,6 +470,7 @@ export const RowOptionsPanel = ({
 				{freePullsField}
 				{dailyPullsField}
 				{updateButton}
+				{recordLink}
 				{pulledSoFarField}
 				{prompt}
 				{ticketsField}

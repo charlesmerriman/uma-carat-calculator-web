@@ -201,7 +201,7 @@ function CardPicker({ row, cards, cardsById, planned, offered, onChange }: {
 	)
 }
 
-export function PullEditor({ row, draft, cardsById, planned, offered, recorded, changed, busy, onChange, onSave, onCancel, onRemove }: {
+export function PullEditor({ row, draft, cardsById, planned, offered, recorded, changed, busy, onCount, onChange, onSave, onCancel, onRemove }: {
 	row: PullBanner
 	draft: PullRecordContent
 	cardsById: ReadonlyMap<number, PullCard>
@@ -212,6 +212,8 @@ export function PullEditor({ row, draft, cardsById, planned, offered, recorded, 
 	/** Whether Save would change anything. */
 	changed: boolean
 	busy: boolean
+	/** One of the four counts was typed (PullsTab holds a total that came from the planner). */
+	onCount: (key: keyof PullCounts, value: number) => void
 	onChange: (draft: PullRecordContent) => void
 	onSave: () => void
 	onCancel: () => void
@@ -238,7 +240,7 @@ export function PullEditor({ row, draft, cardsById, planned, offered, recorded, 
 		counts = (
 			<div className="grid grid-cols-4 gap-2 sm:flex sm:gap-3">
 				{countsOf(row).map(({ key, label }) => (
-					<CountField key={key} label={label} value={draft[key]} coarse={key === "full_price_pulls"} onChange={(value) => onChange({ ...draft, [key]: value })} />
+					<CountField key={key} label={label} value={draft[key]} coarse={key === "full_price_pulls"} onChange={(value) => onCount(key, value)} />
 				))}
 			</div>
 		)

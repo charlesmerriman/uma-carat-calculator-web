@@ -14,6 +14,7 @@ import {
 	draftOf,
 	totalPulls,
 	withCard,
+	withCount,
 } from "../utils/pullHistory"
 
 /** The Pulls tab's rows and sums. Every banner, card and record here is made up. */
@@ -53,6 +54,26 @@ describe("what was spent", () => {
 		const rarity = new Map([[30900, 3], [190101, 3], [190201, 2]])
 		// 30901 isn't in the catalogue: an SSR, since nothing less is kept outside a ticket scout.
 		expect(pullTotals(records, rows, (id) => rarity.get(id))).toEqual({ pulls: 95, carats: 9200, threeStars: 1, ssrs: 4 })
+	})
+})
+
+describe("a total from the planner", () => {
+	const forty = { full_price_pulls: 40, daily_pulls: 0, free_pulls: 0, ticket_pulls: 0, cards: [] }
+
+	it("moves pulls out of full price as the player says how they were paid, never adding to it", () => {
+		const daily = withCount(forty, 40, "daily_pulls", 4)
+		expect(daily).toMatchObject({ full_price_pulls: 36, daily_pulls: 4 })
+		const tickets = withCount(daily, 40, "ticket_pulls", 10)
+		expect(tickets).toMatchObject({ full_price_pulls: 26, daily_pulls: 4, ticket_pulls: 10 })
+		expect(totalPulls(tickets)).toBe(40)
+		// Correcting one down gives the pulls back; past the total, the total grows.
+		expect(withCount(tickets, 40, "ticket_pulls", 0).full_price_pulls).toBe(36)
+		expect(withCount(tickets, 40, "ticket_pulls", 50).full_price_pulls).toBe(0)
+	})
+
+	it("leaves the other counts alone with no total held, or when full price itself is typed", () => {
+		expect(withCount(forty, null, "daily_pulls", 4).full_price_pulls).toBe(40)
+		expect(withCount({ ...forty, daily_pulls: 4 }, 40, "full_price_pulls", 60)).toMatchObject({ full_price_pulls: 60, daily_pulls: 4 })
 	})
 })
 

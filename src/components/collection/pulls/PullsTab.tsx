@@ -6,7 +6,9 @@
  * The rows are the game's own list (GET /game-gachas) plus the selectors of
  * the campaigns that have started; what a record adds up to is
  * utils/pullHistory.ts. A row opens in place into its form (PullEditor), and
- * `?banner=<game id>` opens one from a link.
+ * `?banner=` opens one from a link: a game banner id, or the site's banner as
+ * a planner row names it (utils/pullRecordLink.ts), whose `&pulls=` is a
+ * suggestion for a banner with no record yet. A saved record always wins.
  *
  * A chunk of its own (loadPullsTab.ts): only a player who opens the tab
  * downloads it.
@@ -34,6 +36,8 @@ import {
 	sameContent,
 	targetKey,
 	totalPulls,
+	withCount,
+	PULL_COUNT_MAX,
 	type PullBanner,
 	type PullCard,
 	type PullFilter,
@@ -78,6 +82,8 @@ function dateRange(row: PullBanner): string {
 interface Draft {
 	open: boolean
 	content: PullRecordContent
+	/** A total that came from the planner and still stands (utils/pullHistory.ts withCount). */
+	held: number | null
 }
 
 function PullRow({ row, record, cardsById, open, edited, onToggle, children }: {
@@ -221,15 +227,18 @@ function PullsList({ umas, cards, gachas, records }: {
 		document.getElementById(`pull-${key}`)?.querySelector("button")?.focus()
 	}
 
-	// ?banner=<game id>: open that row, once per link.
+	// ?banner=: open that row, once per link.
 	const [params] = useSearchParams()
 	const linked = params.get("banner")
-	const linkedKey = linked && rows.find((row) => row.key === targetKey({ kind: "gacha", id: Number(linked) }))?.key
+	const linkedKey = linked && rows.find((row) => row.siteKey === linked || row.key === targetKey({ kind: "gacha", id: Number(linked) }))?.key
 	const [opened, setOpened] = useState<string | null>(null)
 	if (linkedKey && opened !== linkedKey) {
 		setOpened(linkedKey)
 		setFilter("all")
-		setDraft(linkedKey, { open: true, content: draftOf(recordsByKey.get(linkedKey)) })
+		const record = recordsByKey.get(linkedKey)
+		const pulled = Math.min(Number(params.get("pulls")), PULL_COUNT_MAX)
+		const held = !record && Number.isInteger(pulled) && pulled > 0 ? pulled : null
+		setDraft(linkedKey, { open: true, content: { ...draftOf(record), ...(held !== null && { full_price_pulls: held }) }, held })
 	}
 	const scrolled = useRef<string | null>(null)
 	useEffect(() => {
@@ -304,7 +313,7 @@ function PullsList({ umas, cards, gachas, records }: {
 									open={draft?.open === true}
 									edited={edited}
 									onToggle={() => {
-										if (!draft) setDraft(row.key, { open: true, content: draftOf(record) })
+										if (!draft) setDraft(row.key, { open: true, content: draftOf(record), held: null })
 										else setDraft(row.key, edited || !draft.open ? { ...draft, open: !draft.open } : null)
 									}}
 								>
@@ -318,7 +327,14 @@ function PullsList({ umas, cards, gachas, records }: {
 											recorded={record !== undefined}
 											changed={record === undefined || edited}
 											busy={save.isPending || remove.isPending}
-											onChange={(content) => setDraft(row.key, { open: true, content })}
+											onCount={(key, value) =>
+												setDraft(row.key, {
+													...draft,
+													content: withCount(draft.content, draft.held, key, value),
+													held: key === "full_price_pulls" ? null : draft.held,
+												})
+											}
+											onChange={(content) => setDraft(row.key, { ...draft, content })}
 											onSave={() =>
 												save.mutate({ target: row.target, content: draft.content }, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't saved.") })
 											}

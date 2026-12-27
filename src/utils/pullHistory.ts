@@ -15,6 +15,7 @@ import type { CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { GameGacha, PullCounts, PulledCard, PullRecord, PullRecordContent, PullTarget } from "../types/pullRecord"
 import { collectionCardRelease, earliestRelease, type CardReleases } from "./cardRelease"
 import { formatMonthName, parseApiDate } from "./dateFormat"
+import { siteBannerKey } from "./pullRecordLink"
 
 /** The API's ceilings (models/pull_record.py). */
 export const PULL_COUNT_MAX = 9999
@@ -33,6 +34,8 @@ const FIRST_UMA_GAME_ID = 100_000
 export interface PullBanner {
 	/** "gacha-30150" / "product-12": the row's React key and the open rows' key. */
 	key: string
+	/** The site's banner for it, as a planner row's link names it; null for none. */
+	siteKey: string | null
 	target: PullTarget
 	kind: GameGacha["kind"] | "selector"
 	cardType: GameGacha["card_type"]
@@ -88,6 +91,7 @@ export function pullBanners({ gachas, campaigns, records, siteUmas, siteCards, n
 		const target: PullTarget = { kind: "gacha", id: gacha.id }
 		return {
 			key: targetKey(target),
+			siteKey: gacha.banner_uma !== null ? siteBannerKey("uma", gacha.banner_uma) : gacha.banner_support !== null ? siteBannerKey("support", gacha.banner_support) : null,
 			target,
 			kind: gacha.kind,
 			cardType: gacha.card_type,
@@ -110,6 +114,7 @@ export function pullBanners({ gachas, campaigns, records, siteUmas, siteCards, n
 			if (!isOpen && !recorded.has(targetKey(target))) continue
 			rows.push({
 				key: targetKey(target),
+				siteKey: null,
 				target,
 				kind: "selector",
 				cardType: product.product_type === "uma_selector" ? "uma" : "support",
@@ -130,6 +135,7 @@ export function pullBanners({ gachas, campaigns, records, siteUmas, siteCards, n
 		const target: PullTarget = record.gacha !== null ? { kind: "gacha", id: record.gacha } : { kind: "product", id: record.product ?? 0 }
 		rows.push({
 			key,
+			siteKey: null,
 			target,
 			kind: record.gacha !== null ? "other" : "selector",
 			cardType: record.cards.some((each) => isUmaId(each.card)) ? "uma" : "support",
@@ -214,6 +220,21 @@ export function draftOf(record: PullRecord | undefined): PullRecordContent {
 
 export function sameContent(a: PullRecordContent, b: PullRecordContent): boolean {
 	return JSON.stringify(draftOf(a as PullRecord)) === JSON.stringify(draftOf(b as PullRecord))
+}
+
+/**
+ * One count changed. `held` is a total that came from the planner ("Pulled so
+ * far"), which starts out as all full price. Saying how some of those pulls
+ * were paid moves them out of it, or they would be counted twice:
+ *
+ *   40 full price, then 4 daily  ->  36 full price + 4 daily, still 40
+ *
+ * Null once the player types the full price themselves: the total is theirs then.
+ */
+export function withCount(content: PullRecordContent, held: number | null, key: keyof PullCounts, value: number): PullRecordContent {
+	const next = { ...content, [key]: value }
+	if (held === null || key === "full_price_pulls") return next
+	return { ...next, full_price_pulls: Math.max(0, held - next.daily_pulls - next.free_pulls - next.ticket_pulls) }
 }
 
 /**

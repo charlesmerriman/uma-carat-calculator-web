@@ -9,6 +9,7 @@ import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import type { BannerUma, UserPlannedBanner, UserStats } from '../types'
 import { formatDate } from '../utils/dateFormat'
 import { ownedCopiesOf } from '../test/ownedCopies'
+import { AuthContext, type AuthContextType } from '../services/AuthContext'
 
 /**
  * The row options panel, as BannerRow wires it: the note button opens it, and
@@ -50,7 +51,7 @@ const liveBanner: BannerUma = {
   free_pulls: 120,
 }
 
-function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, openPanel = true, stats: Partial<UserStats> = {}) {
+function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, openPanel = true, stats: Partial<UserStats> = {}, signedIn = false) {
   const planned = {
     tempId: 1,
     number_of_pulls: 0,
@@ -85,7 +86,12 @@ function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, ope
       />
     )
   }
-  render(<Planner />, { wrapper: MemoryRouter })
+  render(
+    <AuthContext value={{ isLoggedIn: signedIn } as AuthContextType}>
+      <Planner />
+    </AuthContext>,
+    { wrapper: MemoryRouter }
+  )
   // Mobile card and desktop row are both in the DOM under jsdom; open one.
   // The panel may already be open: it remembers the last test's row (same banner).
   const [toggle] = screen.getAllByRole('button', { name: /row options and note/i })
@@ -101,6 +107,34 @@ describe('the note panel after a page change', () => {
     cleanup()
     renderRow({}, 0, false)
     expect(screen.getAllByRole('button', { name: /row options and note/i })[0]).toHaveAttribute('aria-expanded', 'true')
+  })
+})
+
+describe('recording an ended banner', () => {
+  const ended: BannerUma = { ...umaBanner, banner_timeline: { ...timeline, start_date: '2020-01-01T22:00:00Z', end_date: '2020-01-20T21:59:59Z' } }
+  const link = () => screen.queryAllByRole('link', { name: 'Record pulls' })[0]
+
+  it('links to its record with the pulls so far, and leaves the row alone', () => {
+    const { changes } = renderRow({ banner_uma: ended, pulls_already_made: 40, number_of_pulls: 200 }, 0, true, {}, true)
+    expect(link()).toHaveAttribute('href', '/app/collection?tab=pulls&banner=uma-10&pulls=40')
+    fireEvent.click(link())
+    expect(changes).not.toHaveBeenCalled()
+  })
+
+  it('never offers the planned number as pulls made', () => {
+    renderRow({ banner_uma: ended, number_of_pulls: 200 }, 0, true, {}, true)
+    expect(link()).toHaveAttribute('href', '/app/collection?tab=pulls&banner=uma-10')
+  })
+
+  it('is not on a banner still to come or running, nor for a guest', () => {
+    renderRow({}, 0, true, {}, true)
+    expect(link()).toBeUndefined()
+    cleanup()
+    renderRow({ banner_uma: liveBanner }, 0, true, {}, true)
+    expect(link()).toBeUndefined()
+    cleanup()
+    renderRow({ banner_uma: ended })
+    expect(link()).toBeUndefined()
   })
 })
 

@@ -9,7 +9,7 @@ import type {
 	BannerStepUp,
 	UserStepUpSelection
 } from "../../types"
-import React from "react"
+import React, { useContext } from "react"
 import type { OwnedCopies } from "../../hooks/useOwnedCopies"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { Link } from "react-router-dom"
@@ -38,6 +38,8 @@ import { formatDate } from "../../utils/dateFormat"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { balanceDate, balancesFromNow, endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
 import { timelineFocusHref } from "../../utils/timelineFocus"
+import { pullRecordHref } from "../../utils/pullRecordLink"
+import { AuthContext } from "../../services/AuthContext"
 import {
 	bannerSearchTerms,
 	bannerKey,
@@ -191,6 +193,8 @@ export const BannerRow = ({
 }: BannerRowProps) => {
 	// Search-only nicknames for the banner dropdown (utils/characterNicknames.ts).
 	const calculator = useCalculatorDataSafe()
+	// Not useAccount, which throws outside an AuthProvider: rows are drawn on their own in tests.
+	const signedIn = useContext(AuthContext)?.isLoggedIn === true
 	const nicknames = calculator?.characterNicknames
 	// The row's kind: from its FK when it has one, else the kind it was staged
 	// as. Never sniffed inline — see plannedBannerRowType for why the old
@@ -847,6 +851,12 @@ export const BannerRow = ({
 	}
 	const canUpdateToToday = runsAt(countedFrom) && !isStepUp && (bannerFreePulls > 0 || usesDailyPulls)
 
+	// A guest has no Collection to record in, and the game's list has no Select Step-Up yet.
+	const recordHref =
+		signedIn && bannerHasEnded && (target.type === "Uma" || target.type === "Support")
+			? pullRecordHref(target.type === "Uma" ? "uma" : "support", target.banner.id, alreadyMade)
+			: undefined
+
 	// The "set my pulls" shortcuts. Built from the same odds the strip shows
 	// (the chosen card's own rate, pulls already made, funded reserved and owned copies),
 	// so a shortcut can never land on a count whose strip disagrees with it.
@@ -931,6 +941,7 @@ export const BannerRow = ({
 						? () => calculator.setUserStatsData((stats) => stats && { ...stats, balances_at: balancesFromNow() })
 						: undefined
 				}
+				recordHref={recordHref}
 				pullShortcuts={pullShortcuts}
 				onChange={handleRowOptionsChange}
 				onSetPulls={handlePullCountChange}
