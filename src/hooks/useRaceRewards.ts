@@ -3,7 +3,7 @@ import { AuthContext } from "../services/AuthContext"
 import { useCalculatorDataSafe } from "../services/CalculatorContext"
 import { usePvpRunHistory } from "../services/pvpRunQueries"
 import { parseApiDate } from "../utils/dateFormat"
-import { raceRewardSchedule, type RacePayoutDay, type RaceRewardSchedule } from "../utils/incomeLedger"
+import { raceRewardSchedule, type RacePayoutDay, type RaceRank, type RaceRewardSchedule } from "../utils/incomeLedger"
 import { projectionAnchor } from "../utils/projectionAnchor"
 import { isRaceSkipped, racePayoutAhead } from "../utils/raceParticipation"
 import type { RaceEvent } from "../types"
@@ -76,7 +76,9 @@ export function useRaceRewards(event: RaceEvent): RaceRewards | null {
 	// `champions_meeting_rank` / `league_of_heroes_rank`: the ledger kinds and
 	// the stats fields share their stems.
 	const rankId = stats[`${kind}_rank`]
-	const rank = rankId == null ? undefined : ranks.find((r) => r.id === rankId)
+	const picked = rankId == null ? undefined : ranks.find((r) => r.id === rankId)
+	// "None" is a finish too, one that pays nothing: the same as none picked.
+	const rank = picked && paysAnything(picked) ? picked : undefined
 	const schedule = raceRewardSchedule(row, rank, now)
 	if (!logged && schedule.total === 0 && !schedule.tickets && !schedule.shards) return null
 
@@ -98,6 +100,9 @@ export function useRaceRewards(event: RaceEvent): RaceRewards | null {
 		counted,
 	}
 }
+
+const paysAnything = (rank: RaceRank): boolean =>
+	rank.income_amount + rank.uma_ticket_amount + rank.support_ticket_amount + rank.ssr_shard_amount + rank.sr_shard_amount > 0
 
 /**
  * Asks for the player's CM Runs once a card whose meeting has started is on
