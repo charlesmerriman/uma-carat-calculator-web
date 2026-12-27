@@ -6,12 +6,15 @@
  *
  * The numbers come from hooks/useRaceRewards, which reads the same split and
  * the same bounds as the projection (utils/incomeLedger raceRewardSchedule),
- * so this panel and the planner rows can't disagree.
+ * so this panel and the planner rows can't disagree. A day that has paid and
+ * is fully logged in CM Runs shows what it earned instead, and a finished
+ * Champions Meeting the player logged keeps the panel, with a dash on a day
+ * that isn't fully logged (notes/run-carats-plan.md, Design 6).
  */
 
 import { Check, Gift } from "lucide-react"
 import { formatDate } from "../../utils/dateFormat"
-import type { RaceRewards as RaceRewardsData } from "../../hooks/useRaceRewards"
+import type { RaceRewardDay, RaceRewards as RaceRewardsData } from "../../hooks/useRaceRewards"
 
 /** "5 uma, 5 support": the parts the rank pays, zeros left out. */
 function itemParts(parts: [number, string][]): string {
@@ -19,6 +22,25 @@ function itemParts(parts: [number, string][]): string {
 		.filter(([count]) => count > 0)
 		.map(([count, label]) => `${count} ${label}`)
 		.join(", ")
+}
+
+/** "+130", an en dash when it isn't known, and a real minus sign for a day whose fourth ticket cost more than the day paid. */
+function dayText(carats: number | null): string {
+	if (carats === null) return "–"
+	return `${carats < 0 ? "−" : "+"}${Math.abs(carats).toLocaleString()}`
+}
+
+function dayTitle({ carats, paid, logged }: RaceRewardDay): string | undefined {
+	if (carats === null) return "Not fully logged in CM Runs"
+	if (logged) return "What you earned, from CM Runs"
+	return paid ? "Already paid, so it's in the balance you entered" : undefined
+}
+
+function totalTitle({ days, rankName }: RaceRewardsData): string {
+	if (rankName === null) return "From what you logged in CM Runs"
+	return days.some((day) => day.logged)
+		? "From what you logged in CM Runs and the finish you picked in your income settings"
+		: "From the finish you picked in your income settings"
 }
 
 export function RaceRewards({ rewards }: { rewards: RaceRewardsData }) {
@@ -30,11 +52,11 @@ export function RaceRewards({ rewards }: { rewards: RaceRewardsData }) {
 					<Gift className="h-4 w-4" />
 					<span>Your rewards</span>
 				</div>
-				<p className="text-sm text-gray-300" title="From the finish you picked in your income settings">
+				<p className="text-sm text-gray-300" title={totalTitle(rewards)}>
 					<span className={`font-semibold ${counted ? "text-gray-50" : "text-gray-400"}`}>
 						{total.toLocaleString()}
 					</span>{" "}
-					{counted ? `carats as ${rankName}` : "carats left out"}
+					{!counted ? "carats left out" : rankName === null ? "carats earned" : `carats as ${rankName}`}
 				</p>
 			</div>
 
@@ -49,15 +71,15 @@ export function RaceRewards({ rewards }: { rewards: RaceRewardsData }) {
 				{days.map((day) => (
 					<li
 						key={day.at}
-						className={`min-w-0 rounded-lg border border-gray-600/80 bg-gray-700/70 px-2 py-2 ${day.paid ? "opacity-50" : ""}`}
-						title={day.paid ? "Already paid, so it's in the balance you entered" : undefined}
+						className={`min-w-0 rounded-lg border border-gray-600/80 bg-gray-700/70 px-2 py-2 ${day.paid && !day.logged && day.carats !== null ? "opacity-50" : ""}`}
+						title={dayTitle(day)}
 					>
 						<div className="flex items-center gap-1 truncate text-xs font-semibold tracking-wide text-gray-400">
-							{day.paid && <Check className="h-3 w-3 shrink-0" aria-label="Paid" />}
+							{day.paid && day.carats !== null && <Check className="h-3 w-3 shrink-0" aria-label="Paid" />}
 							<span className="truncate">{formatDate(day.at)}</span>
 						</div>
 						<div className="mt-1 truncate text-[15px] leading-snug font-semibold text-gray-50">
-							+{day.carats.toLocaleString()}
+							{dayText(day.carats)}
 						</div>
 					</li>
 				))}

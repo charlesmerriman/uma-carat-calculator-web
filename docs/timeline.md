@@ -144,6 +144,23 @@ never branches on which of the two it has — if it ever needs to, they've stopp
 same card and should be split again. `RaceEventCard.test.tsx` renders one of each from the
 same data and diffs the markup, so a change applied to only one type fails there.
 
+**"Your rewards"** (`RaceRewards.tsx`, `hooks/useRaceRewards.ts`) has one box per payout day:
+
+| Day | Box |
+|---|---|
+| Still to come | the typical amount for the finish picked in the income settings |
+| Paid, fully logged in CM Runs | what it earned (`utils/runCarats.ts`), not faded, with a check |
+| Paid, not fully logged | the typical amount, faded, with a check |
+| A finished Champions Meeting the player logged | "2,335 carats earned", with a dash on a day that isn't fully logged |
+
+A logged number shows only where the planner no longer counts the payout, since its rows don't read
+the log: with a balance date set, a day since that date stays typical, and a finished event has no
+panel until the date is past its last payout. A finished event nobody logged has no panel, and one
+marked "not taking part" ignores the log while it runs. The runs come from
+`usePvpRunHistory`, one request for every card, made only when signed in and once a Champions Meeting
+that has started is drawn. So a test that renders a race card needs `TestQueryProvider`. The planner
+still counts the picked finish, never the log.
+
 **All three cards sit in one shell**, `TimelineCard` (the gutter, the panel, the focus
 ring), and the banner and race cards share one header row, `TimelineCardHeader`. A marker
 card has no header row; its chip and name sit inline. Where the cards differ on purpose

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { TestQueryProvider } from '../test/TestQueryProvider'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -155,6 +156,8 @@ function renderTimeline(url = '/app/timeline', compact = true) {
     <MemoryRouter initialEntries={[url]}>
       <Timeline />
     </MemoryRouter>,
+    // A race card asks for the player's runs, through the query client.
+    { wrapper: TestQueryProvider },
   )
 }
 

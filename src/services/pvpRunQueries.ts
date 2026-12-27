@@ -83,13 +83,17 @@ export function usePvpRuns(ref: PvpEventRef, enabled: boolean) {
 
 /**
  * Every run the player logged, in every event, for the Collection's CM
- * history. A save in CM Runs marks it stale (useSaveRun), so the tab reads
+ * history and the Timeline's "Your rewards" panels (one request, however many
+ * cards ask: hooks/useRaceRewards). A save in CM Runs marks it stale (useSaveRun), so the tab reads
  * fresh numbers the next time it opens.
  */
 export function usePvpRunHistory(enabled: boolean) {
 	return useQuery({
 		queryKey: pvpRunKeys.history,
 		enabled,
+		// The Timeline mounts cards as it scrolls: without this, one drawn after
+		// the client's 30 s would ask again. A save here marks it stale at once.
+		staleTime: 5 * 60_000,
 		queryFn: async (): Promise<PvpRun[]> => {
 			const response = await pvpRunHistoryFetch()
 			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your CM history didn't load."))
