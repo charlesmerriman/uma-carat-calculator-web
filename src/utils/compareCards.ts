@@ -94,10 +94,6 @@ export interface CompareCell {
 	upTo: boolean
 	/** The unique has a part nobody has decoded, so the card may give more. */
 	unsure: boolean
-	/** Its bar's length: the value as a share of the row's highest, 0 to 1. */
-	share: number
-	/** How much of that bar the card always gives, 0 to 1: all of it, but for an "up to" value only what it has without its unique. */
-	sure: number
 }
 
 export interface CompareRow {
@@ -105,36 +101,23 @@ export interface CompareRow {
 	label: string
 	/** One per column; null where the card doesn't have it (yet). */
 	cells: (CompareCell | null)[]
-	/** Whether the columns differ here. Only such a row draws bars, so the bars are where to look. */
-	differs: boolean
 }
 
 /**
  * A row for every effect any of these cards has at ANY limit break, its unique
  * included, in the game's own order. Which rows there are never depends on a
  * column's limit break or switch, so changing one moves nothing.
- *
- * A bar says how big a number is beside the others in its row, from zero, and
- * nothing about which card is better: an "up to" value may never get there, and
- * how much an effect is worth depends on the run.
  */
 export function compareRows(cards: readonly { row: CardEffectsRow | undefined; limitBreak: number; unique: boolean }[], data: CardEffectsData): CompareRow[] {
 	const given = new Set(cards.flatMap(({ row }) => (row ? [...Object.keys(row.effects), ...Object.keys(row.unique?.values ?? {})] : [])))
 	return data.types
 		.filter((type) => given.has(String(type.type)))
-		.map((type) => {
-			const readings = cards.map(({ row, limitBreak, unique }) => {
-				if (!row) return null
-				const own = effectReading({ ...row, unique: null }, type.type, limitBreak)
-				const reading = unique ? effectReading(row, type.type, limitBreak) : own
-				return reading && { ...reading, sure: reading.varies ? (own?.value ?? 0) / Math.max(1, reading.value) : 1 }
-			})
-			const top = Math.max(1, ...readings.map((reading) => reading?.value ?? 0))
-			const cells = readings.map((reading) => reading && {
-				text: effectValue(reading.value, type.format), upTo: reading.varies, unsure: reading.unsure,
-				share: reading.value / top, sure: reading.sure,
-			})
-			const words = cells.map((cell) => (cell ? `${cell.text}${cell.upTo}${cell.unsure}` : ""))
-			return { key: String(type.type), label: type.name, cells, differs: new Set(words).size > 1 }
-		})
+		.map((type) => ({
+			key: String(type.type),
+			label: type.name,
+			cells: cards.map(({ row, limitBreak, unique }) => {
+				const reading = row ? effectReading(unique ? row : { ...row, unique: null }, type.type, limitBreak) : null
+				return reading && { text: effectValue(reading.value, type.format), upTo: reading.varies, unsure: reading.unsure }
+			}),
+		}))
 }

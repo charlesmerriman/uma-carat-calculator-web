@@ -122,16 +122,6 @@ describe("ComparePage", () => {
 		expect(breaks.getByRole("radio", { name: "1" })).toHaveFocus()
 	})
 
-	it("draws a bar only in a row whose numbers differ, and none for one card", async () => {
-		await open("/app/compare?cards=30028:4")
-		const bars = () => document.querySelectorAll(".cmp-bar").length
-		expect(bars()).toBe(0)
-		press("Copy Kitasan Black")
-		// 3LB: the same Training Effectiveness as at max, another Specialty Priority.
-		expect(row("Training Effectiveness")).toEqual(["15%", "15%"])
-		expect(bars()).toBe(2)
-	})
-
 	it("replaces the address, so Back leaves the page", async () => {
 		await open("/app/compare?cards=30028:4")
 		press("Copy Kitasan Black")

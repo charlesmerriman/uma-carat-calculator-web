@@ -66,33 +66,6 @@ describe("the table", () => {
 		expect(table(column(KITASAN, 4), column(undefined, 4))[0]).toEqual(["Friendship Bonus", "25%", "–"])
 	})
 
-	/** A row's bars: each one's length, and how much of it is solid. */
-	const bars = (name: string, ...columns: ReturnType<typeof column>[]) => {
-		const row = compareRows(columns, DATA).find(({ label }) => label === name)
-		return { differs: row?.differs, bars: row?.cells.map((cell) => cell && [cell.share, cell.sure]) }
-	}
-
-	it("measures each number from zero against the row's highest", () => {
-		expect(bars("Friendship Bonus", column(KITASAN, 4), column(KITASAN, 0), column(undefined, 4))).toEqual({
-			differs: true, bars: [[1, 1], [0.8, 1], null],
-		})
-	})
-
-	it("draws no bars where every column says the same, or there is one", () => {
-		expect(bars("Power Bonus", column(KITASAN, 4), column(KITASAN, 1)).differs).toBe(false)
-		expect(bars("Power Bonus", column(KITASAN, 4), column(KITASAN, 0)).differs).toBe(true)
-		expect(bars("Friendship Bonus", column(KITASAN, 4)).differs).toBe(false)
-	})
-
-	it("counts an \"up to\" value as sure only as far as the card gives without its unique", () => {
-		// All of it hers: 20% steady beside "up to 20%" is still a difference.
-		const steady = { ...TOP_ROAD, effects: { "8": [20, 20, 20, 20, 20] }, unique: null }
-		expect(bars("Training Effectiveness", column(steady, 4), column(TOP_ROAD, 4))).toEqual({ differs: true, bars: [[1, 1], [1, 0]] })
-		// 15 of her own and up to 5 more.
-		const partly = { ...TOP_ROAD, effects: { "8": [15, 15, 15, 15, 15] }, unique: { level: 30, values: { "8": 5 }, varies: [8], conditional: false } }
-		expect(bars("Training Effectiveness", column(partly, 4), column(partly, 4, false))).toEqual({ differs: true, bars: [[1, 0.75], [0.75, 1]] })
-	})
-
 	it("offers the switch only once the unique is unlocked and gives a number", () => {
 		const late = { ...KITASAN, unique: { level: 40, values: { "8": 5 }, varies: [], conditional: false } }
 		expect([0, 1, 2, 4].map((limitBreak) => uniqueCounts(late, limitBreak))).toEqual([false, false, true, true])
