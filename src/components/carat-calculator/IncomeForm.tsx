@@ -12,8 +12,7 @@ import { useXrayTarget } from "../../hooks/useAdminTarget"
 import { useAverageMonthlyIncome } from "../../hooks/useAverageMonthlyIncome"
 import { BalanceDateField, BalanceDatePrompt } from "./BalanceDate"
 import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
-import { UncapCrystalsPanel } from "./UncapCrystalsPanel"
-import { HintBooksPanel } from "./HintBooksPanel"
+import { EstimatePanel } from "./EstimatePanel"
 import { ProjectionSettings } from "./ProjectionSettings"
 import { EarlyAccessPill } from "./EarlyAccessPill"
 import { ToggleSwitch } from "../ToggleSwitch"
@@ -894,8 +893,12 @@ export const IncomeForm = () => {
 						</div>
 					</div>
 
-					{/* ── Bottom row: Average Monthly Income + Uncap Crystals, Hint Books ── */}
-					<div className="grid grid-cols-1 border-t border-gray-700 @3xl:grid-cols-2 @income-wide:grid-cols-[2fr_1fr]">
+					{/* ── Bottom row: Average Monthly Income + Uncap Crystals or Hint Books ──
+					    Two EVEN halves on a desktop, not the 2fr/1fr of the row above:
+					    Hint Books' table needs the width to stand beside its picker, and
+					    in a third of the panel it stood under it and left the income
+					    side empty (owner, 2026-12-27). */}
+					<div className="grid grid-cols-1 border-t border-gray-700 @3xl:grid-cols-2">
 						<div className="p-3 @income-wide:p-5 flex flex-col">
 							<h3 className="planner-section-title font-display font-semibold text-sm text-gray-200 mb-2 flex items-center justify-center gap-1.5 @income-wide:mb-3">
 								<TrendingUp className={iconCls} />
@@ -921,15 +924,13 @@ export const IncomeForm = () => {
 							    NumberFlowGroup: each figure sits in its own grid cell, so one
 							    growing a digit never moves another, which is the only thing
 							    a group coordinates. */}
-							{/* Beside Uncap Crystals the tiles end where it does, and opening
-							    Hint Books under it must not stretch them: natural height in
-							    the middle layout, the panel's own 8.5rem in the wide one. */}
-							<div {...monthlyTarget} className="mx-auto w-full max-w-[34rem] flex-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-700 @3xl:flex-none @income-wide:max-h-34 @income-wide:max-w-none @income-wide:flex-1 @income-wide:grid-cols-5">
+							{/* The tiles fill the row, whichever of the two is beside them. */}
+							<div {...monthlyTarget} className="mx-auto w-full max-w-[34rem] flex-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-700 @3xl:max-w-none @income-wide:grid-cols-5">
 								{monthlyItems.map((item) => (
 									<div
 										key={item.label}
 										data-income={item.kind}
-										className="flex items-center justify-between gap-2 border-b border-gray-700 bg-gray-900 px-3 py-1.5 last:border-b-0 @income-wide:flex-col @income-wide:justify-center @income-wide:gap-1 @income-wide:p-3 @income-wide:border-b-0 @income-wide:border-r @income-wide:last:border-r-0"
+										className="flex items-center justify-between gap-2 border-b border-gray-700 bg-gray-900 px-3 py-1.5 last:border-b-0 @income-wide:flex-col @income-wide:justify-center @income-wide:gap-1 @income-wide:p-2 @income-wide:border-b-0 @income-wide:border-r @income-wide:last:border-r-0"
 									>
 										<span className="min-w-0 text-xs text-gray-400 leading-tight @income-wide:text-center">{item.label}</span>
 										<div className="flex shrink-0 items-center gap-1.5 @income-wide:w-full @income-wide:justify-center">
@@ -942,8 +943,7 @@ export const IncomeForm = () => {
 						</div>
 
 						<div className="border-t border-gray-700 @3xl:border-t-0 @3xl:border-l">
-							<UncapCrystalsPanel />
-							<HintBooksPanel />
+							<EstimatePanel />
 						</div>
 					</div>
 					{/* ── Last row: what the projection assumes ──

@@ -1,11 +1,8 @@
-import { Gem } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useEstimateBanner } from "../../hooks/useEstimateBanner"
 import { useUncapCrystals } from "../../hooks/useUncapCrystals"
 import { projectionAnchor } from "../../utils/projectionAnchor"
 import { EstimateBannerSelect } from "./EstimateBannerSelect"
-
-const iconCls = "w-4 h-4 shrink-0 text-brand"
 
 // Cell showing a value (or placeholder when no date selected) with optional colored background.
 // `unit` is the singular noun; it pluralises on anything but exactly 1, so the
@@ -50,17 +47,10 @@ export const UncapCrystalsPanel = () => {
 	)
 
 	return (
-		// Capped and centred while the income panel is compact, matching the
-		// blocks above it — see the rank grid in IncomeForm.
-		<div className="mx-auto max-w-[34rem] p-4 @income-wide:max-w-none @income-wide:p-5">
-			<h3 className="planner-section-title font-display font-semibold text-sm text-gray-200 mb-2 flex items-center justify-center gap-1.5">
-				<Gem className={iconCls} />
-				Uncap Crystals
-			</h3>
-
+		<div className="flex flex-1 flex-col gap-3">
 			<EstimateBannerSelect type="Support" options={options} selected={selected} onSelect={select} />
 
-			<div className="mt-3 grid grid-cols-2 overflow-hidden rounded-lg border border-gray-700">
+			<div className="grid flex-1 grid-cols-2 grid-rows-[auto_1fr_1fr] overflow-hidden rounded-lg border border-gray-700">
 				{/* Column headers */}
 				<div className="border-b border-r border-gray-700 px-2 py-1.5 text-center text-xs font-semibold text-gray-400">SSR</div>
 				<div className="border-b border-gray-700 px-2 py-1.5 text-center text-xs font-semibold text-gray-400">SR</div>
