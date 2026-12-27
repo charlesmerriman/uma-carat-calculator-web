@@ -2711,7 +2711,9 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   style, then order; the cards one deck has and the other doesn't (counted, whatever the slot); the
   guide's skills only one team gets, by the skills panel's own rule. It lists differences, keeps no
   totals and never says which team is better. No hover cards inside: the dialog draws over them.
-  Parents aren't listed. The letters are the grid's (`memberLetters`), planned parents included.
+  A pair whose parents differ says "Different parents" (`differentParents`: a linked veteran's own from her
+  file, else the planned ones; in any order; nothing while a file loads or for one typed by hand).
+  The letters are the grid's (`memberLetters`), planned parents included.
 - **Notes** (`TeamNotes.tsx`): ten per team, read-only until the pen, `==red==` and line breaks
   kept, the eraser's Undo in a toast. Colours are the `--color-note-*` tokens.
 

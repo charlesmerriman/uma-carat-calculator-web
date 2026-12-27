@@ -140,6 +140,15 @@ describe("Compare teams", () => {
 		expect(dialog.queryByRole("list")).toBeNull()
 	})
 
+	it("says so of two teams that differ only in an uma's parents, once", () => {
+		const parents = (uma: number) => ({ parents: [{ position: 1 as const, uma, trained_uma: null }] })
+		const second = { position: 1, uma: 3, style: "front" as const, cards: [{ slot: 1, support_card: 302 }] }
+		renderBuilder([team("t1", [oguri([304], parents(3)), second], 2), team("t2", [oguri([304]), second], 1)])
+		const dialog = open()
+		expect(dialog.queryByText("No differences")).toBeNull()
+		expect(within(dialog.getByText("Different parents").closest("li")!).getAllByText("Oguri Cap")).toHaveLength(2)
+	})
+
 	it("says nothing of two empty decks, a debuffer's say", () => {
 		renderBuilder([team("t1", [oguri([])], 2), team("t2", [oguri([], { is_debuffer: true })], 1)])
 		const dialog = open()

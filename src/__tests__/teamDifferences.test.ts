@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import type { PvpGuide, PvpSkillRef, PvpStyle } from "../types/pvpGuide"
 import type { CatalogueSkillLink, MemberStyle, PvpTeamMember } from "../types/pvpTeam"
-import { cardDifferences, pairMembers, sameTeam, skillDifferences } from "../utils/teamDifferences"
+import type { PlannedParent } from "../types/parents"
+import type { VeteranGame } from "../utils/veteranGameData"
+import { cardDifferences, differentParents, pairMembers, sameTeam, skillDifferences } from "../utils/teamDifferences"
 
 /** What differs between two teams for one event (notes/compare-teams-plan.md). */
 
@@ -107,6 +109,64 @@ describe("skillDifferences", () => {
 	})
 })
 
+describe("differentParents", () => {
+	const GAME_IDS = new Map([[2, { game_id: 100601 }], [3, { game_id: 100602 }], [4, { game_id: 100401 }], [5, { game_id: null }]])
+	const parent = (position: PlannedParent["position"], uma: number, sparks: number[] = [], trained_uma: number | null = null): PlannedParent => ({ position, uma, trained_uma, sparks })
+	const relative = (position: number, cardId: number, sparks: number[] = []) => ({ position, cardId, grade: null, saddles: null, sparks: sparks.map((id) => ({ id })) })
+	const file = (...parents: [cardId: number, sparks: number[], grandparent: number][]) =>
+		({ parents: parents.map(([cardId, sparks, under], at) => ({ ...relative(at, cardId, sparks), grandparents: [relative(11, under)] })) }) as unknown as VeteranGame
+	const FILES = new Map<number, VeteranGame | null>([
+		[70, file([100601, [1, 2], 100401], [100401, [3], 100601])],
+		// The same two, saved the other way round.
+		[71, file([100401, [3], 100601], [100601, [2, 1], 100401])],
+		[72, file([100601, [1, 2], 100401], [100401, [9], 100601])],
+		// A file with nobody in it.
+		[73, file()],
+	])
+	const differ = (left: Partial<PvpTeamMember>, right: Partial<PvpTeamMember>) =>
+		differentParents({ left: member(0, 1, "end", [], left), right: member(0, 1, "end", [], right) }, FILES, GAME_IDS)
+	const plan = [parent(1, 2, [5, 6]), parent(2, 4), parent(11, 3)]
+
+	it("compares the planned ones: who, whose veteran, what sparks, and who is under them", () => {
+		expect(differ({ parents: plan }, { parents: [...plan] })).toBe(false)
+		expect(differ({}, { parents: [] })).toBe(false)
+		expect(differ({ parents: plan }, {})).toBe(true)
+		for (const changed of [parent(1, 3, [5, 6]), parent(1, 2, [5]), parent(1, 2, [5, 6], 70)]) {
+			expect(differ({ parents: plan }, { parents: [changed, plan[1], plan[2]] })).toBe(true)
+		}
+		expect(differ({ parents: plan }, { parents: [plan[0], plan[1], parent(11, 4)] })).toBe(true)
+	})
+
+	it("takes parents who traded places, and sparks typed in another order, for the same", () => {
+		expect(differ({ parents: plan }, { parents: [parent(1, 4), parent(2, 2, [6, 5]), parent(22, 3)] })).toBe(false)
+	})
+
+	it("reads a linked veteran's own from her file, never the ones planned before", () => {
+		expect(differ({ trained_uma: 70, parents: plan }, { trained_uma: 70 })).toBe(false)
+		expect(differ({ trained_uma: 70 }, { trained_uma: 71 })).toBe(false)
+		expect(differ({ trained_uma: 70 }, { trained_uma: 72 })).toBe(true)
+	})
+
+	it("says nothing it doesn't know: a file not in, or with no parents on record", () => {
+		for (const unknown of [99, 73]) {
+			expect(differ({ trained_uma: 70 }, { trained_uma: unknown })).toBe(false)
+			expect(differ({ parents: plan }, { trained_uma: unknown })).toBe(false)
+		}
+	})
+
+	it("compares a plan with a file by the two outfits alone", () => {
+		expect(differ({ parents: plan }, { trained_uma: 70 })).toBe(false)
+		expect(differ({ parents: [parent(1, 2), parent(2, 3)] }, { trained_uma: 70 })).toBe(true)
+		expect(differ({}, { trained_uma: 70 })).toBe(true)
+		// An outfit the site has no game id for could be anyone.
+		expect(differ({ parents: [parent(1, 2), parent(2, 5)] }, { trained_uma: 70 })).toBe(false)
+	})
+
+	it("is never said of an empty spot", () => {
+		expect(differentParents({ left: member(0, 1, "end", [], { parents: plan }), right: null }, FILES, GAME_IDS)).toBe(false)
+	})
+})
+
 describe("sameTeam", () => {
 	const same = (left: PvpTeamMember[], right: PvpTeamMember[]) => sameTeam(pairMembers(left, right, UMAS))
 	const base = member(0, 1, "end", [10, 11])
@@ -118,6 +178,9 @@ describe("sameTeam", () => {
 		expect(same([base], [{ ...base, cards: [{ slot: 1, support_card: 10 }, { slot: 6, support_card: 11 }] }])).toBe(true)
 		// A team from before parents and debuffers, against one saved since.
 		expect(same([base], [{ ...base, parents: [], is_debuffer: false, trained_uma: null }])).toBe(true)
+		// Parents who traded places.
+		const planned = (first: number, second: number) => ({ ...base, parents: [{ position: 1 as const, uma: first, trained_uma: null }, { position: 2 as const, uma: second, trained_uma: null }] })
+		expect(same([planned(2, 4)], [planned(4, 2)])).toBe(true)
 	})
 
 	it("is false of anything that isn't", () => {
