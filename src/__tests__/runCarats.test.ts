@@ -82,10 +82,12 @@ describe("the worked example", () => {
 		expect(earned.finals).toEqual({ carats: 1800, umaTickets: 4, supportTickets: 4 })
 	})
 
-	it("shows the fourth ticket with its cost", () => {
+	it("shows what the fourth ticket came to after its cost", () => {
 		const fourth = ticketCarats(EXAMPLE, 2, 4, context(EXAMPLE))!
 		expect(fourth).toEqual({ carats: 20, cost: 30 })
-		expect(ticketCaratsText(fourth)).toBe("20 − 30 carats")
+		expect(ticketCaratsText(fourth)).toBe("−10 carats")
+		expect(ticketCaratsText({ carats: 30, cost: 30 })).toBe("0 carats")
+		expect(ticketCaratsText({ carats: 150, cost: 30 })).toBe("120 carats")
 		expect(ticketCaratsText(ticketCarats(EXAMPLE, 2, 3, context(EXAMPLE))!)).toBe("40 carats")
 	})
 })

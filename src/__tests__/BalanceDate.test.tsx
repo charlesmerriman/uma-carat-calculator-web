@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
@@ -96,15 +96,17 @@ describe('the balance date in Current Resources', () => {
     income({ balances_at: DEC_7 })
     expect(screen.queryByRole('status')).toBeNull()
     type('Uma Tickets', '4')
-    expect(screen.getByRole('status')).toHaveTextContent('Balances as of 2026/12/7.')
+    // The box above shows the day, so only a screen reader gets it again, in the button's name.
+    const button = within(screen.getByRole('status')).getByRole('button', { name: 'Balances as of 2026/12/7. Set to today' })
+    expect(screen.getByText('Balances as of 2026/12/7.')).toHaveClass('sr-only')
     expect(stats).toMatchObject({ uma_ticket: 4, balances_at: DEC_7 })
-    fireEvent.click(screen.getByRole('button', { name: 'Set to today' }))
+    fireEvent.click(button)
     expect(stats).toMatchObject({ uma_ticket: 4, balances_at: NOW.toISOString() })
     expect(screen.queryByRole('status')).toBeNull()
     // The date is from today now, so the offer is the time, not the day.
     act(() => vi.setSystemTime(new Date(NOW.getTime() + 60 * 60 * 1000)))
     type('Uma Tickets', '5')
-    expect(screen.getByRole('button', { name: 'Set to now' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Set to now$/ })).toBeInTheDocument()
   })
 })
 

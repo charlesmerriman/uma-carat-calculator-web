@@ -612,9 +612,9 @@ describe("carats", () => {
 		await waitFor(() => expect(puts()).toHaveLength(1))
 		expect(puts()[0].path).toBe("/pvp-runs/cm/10/final")
 		expect(puts()[0].body).toMatchObject({ finals_league: "graded", runners: [], races: [] })
-		// Each ticket, the fourth's cost, and the day.
+		// Each ticket, the fourth after its cost, and the day.
 		expect(card.getAllByText("40 carats")).toHaveLength(2)
-		expect(card.getByText("20 − 30 carats")).toBeTruthy()
+		expect(card.getByText("−10 carats")).toBeTruthy()
 		expect(card.getByText("120 carats")).toBeTruthy()
 	})
 

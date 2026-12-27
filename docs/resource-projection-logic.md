@@ -152,7 +152,8 @@ clock, which is everyone until they set one. A date still ahead reads as empty, 
   date: that Dec 10 banner can be picked with Dec 7 set, and not without a date.
 
 - **Balances, "Pulled so far" and "Free pulls left" have to be from one day.** Changing any of
-  them under a set date shows one line with a "Set to today" button (`BalanceDate.tsx`); nothing
+  them under a set date shows a "Set to today" button (`BalanceDate.tsx`), with the date written
+  beside it except in Current Resources, whose own box is right above; nothing
   moves by itself. "Update to today" counts from the set date and names it.
 - **The clock still answers what is about the world**: which banners are running, the Timeline
   and its "Taking part" switch, a picture's file name.
