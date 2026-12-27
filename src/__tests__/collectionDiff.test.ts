@@ -31,7 +31,7 @@ const NO_APT = { turf: 8, dirt: null, short: null, mile: null, medium: null, lon
 const held = (import_key: number, extra: Partial<TrainedUma> = {}): TrainedUma => ({
 	id: import_key + 500, uma: 41, label: "", note: "", speed: 1200, stamina: 800, power: 1000, guts: 400, wit: 900, apt: NO_APT,
 	skills: [{ skill: 7, level: 4 }, { skill: 9, level: 1 }], rank_score: 15210, rank_grade: 12, source: "import", import_key,
-	missing_from_import: false, memo: "Ace", is_locked: true, favorite_icon: 5, is_borrowed: false, running_style: 3,
+	missing_from_import: false, memo: "Ace", is_locked: true, favorite_icon: 5, is_borrowed: false, running_style: 3, spark_upgrades: 0,
 	trained_at: "2026-10-01T12:00:00Z", has_game_data: true, created_at: "", updated_at: "", ...extra,
 })
 const compare = (rows: Array<Record<string, unknown>>, account: TrainedUma[], unticked: number[] = []) => {
@@ -54,6 +54,7 @@ describe("veterans", () => {
 		["another favorite icon", { icon_type: 5 }],
 		["a skill level", { skill_array: [{ skill_id: 100061, level: 5 }, { skill_id: 200331, level: 1 }] }],
 		["an aptitude", { proper_ground_dirt: 3 }],
+		["an upgraded spark", { factor_extend_array: [{ position_id: 1, base_factor_id: 201, factor_id: 203 }] }],
 	])("sees %s", (_what, extra) => {
 		expect(compare([row(12, extra)], [held(12)])).toEqual({ ...none, changed: 1 })
 	})

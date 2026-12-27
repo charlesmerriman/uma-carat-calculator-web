@@ -63,6 +63,11 @@ export interface TrainedUma extends VeteranInput {
 	 * absent from an API older than the field, when a favorite shows a plain mark.
 	 */
 	favorite_icon?: number | null
+	/**
+	 * How many spark upgrades her file lists, her parents' included, so the
+	 * umadump watch can tell the game raised one. Absent from an API older than the field.
+	 */
+	spark_upgrades?: number
 	/** Another player's veteran (a rental), from the game. */
 	is_borrowed: boolean
 	/**

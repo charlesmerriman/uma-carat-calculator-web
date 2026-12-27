@@ -31,7 +31,7 @@ import type { TrainedUma } from "../../types/trainedUma"
 export interface Changes {
 	added: number
 	gone: number
-	/** An uma or card raised (stars, potential, hints, limit breaks, copies), a veteran's memo or mark. */
+	/** An uma or card raised (stars, potential, hints, limit breaks, copies), a veteran's memo, mark or sparks. */
 	changed: number
 }
 
@@ -53,6 +53,7 @@ function marksOf({ game_data: raw }: ImportedVeteran) {
 		is_locked: raw.is_locked === 1,
 		favorite_icon: icon === null ? null : icon + 1,
 		running_style: inRange(raw.running_style, 1, 4),
+		spark_upgrades: Array.isArray(raw.factor_extend_array) ? raw.factor_extend_array.length : 0,
 	}
 }
 
@@ -85,7 +86,8 @@ function veteranDiffers(file: ImportedVeteran, held: TrainedUma): boolean {
 		// Absent from an API older than the field.
 		(held.is_locked !== undefined && marks.is_locked !== held.is_locked) ||
 		(held.favorite_icon !== undefined && marks.favorite_icon !== held.favorite_icon) ||
-		(held.running_style !== undefined && marks.running_style !== held.running_style)
+		(held.running_style !== undefined && marks.running_style !== held.running_style) ||
+		(held.spark_upgrades !== undefined && marks.spark_upgrades !== held.spark_upgrades)
 	)
 }
 

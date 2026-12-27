@@ -49,6 +49,25 @@ describe("reading her game data", () => {
 		expect(game?.unknownSparks).toBe(1)
 	})
 
+	it("shows a spark the Agnes Tachyon event raised as it is now, hers and her parents' apart", () => {
+		const raise = (position_id: number, base_factor_id: number, factor_id: number, register_time: string) => ({ position_id, base_factor_id, factor_id, register_time })
+		const names = { ...NAMES, "3403": { name: "Long", kind: "aptitude", stars: 3 } as const }
+		const factor_extend_array = [
+			// Raised twice, the newer one listed first, as the game does.
+			raise(20, 3401, 3403, "2026-12-21 08:28:33"),
+			raise(20, 3401, 3402, "2026-12-20 23:39:04"),
+			raise(1, 3402, 3403, "2026-12-25 16:56:05"),
+			null, { position_id: "1" },
+		]
+		const game = readVeteranGame({ ...veteran(), factor_extend_array }, names)
+		const long = (sparks: Array<{ name: string; stars: number }> = []) => sparks.find((spark) => spark.name === "Long")?.stars
+		expect(long(game?.sparks)).toBe(3)
+		// Both parents had Long at one star; only the second one's was raised.
+		expect(game?.parents.map((parent) => long(parent.sparks))).toEqual([1, 3])
+		// An API that can't name the new spark yet: the old one, not a gap.
+		expect(long(readVeteranGame({ ...veteran(), factor_extend_array }, NAMES)?.sparks)).toBe(2)
+	})
+
 	it("puts each grandparent under her own parent, in position order", () => {
 		const game = readVeteranGame(veteran(), NAMES)
 		expect(game?.parents.map((parent) => [parent.position, parent.cardId, parent.grade])).toEqual([[10, 100401, 18], [20, 100901, 17]])
