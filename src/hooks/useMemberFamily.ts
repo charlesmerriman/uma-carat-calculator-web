@@ -76,3 +76,13 @@ export function useMemberFamily(member: PvpTeamMember | undefined, uma: Catalogu
 		}
 	}, [real, planned, linked, games, sparkBook, book, uma, realAffinity, plannedAffinity])
 }
+
+/**
+ * The aptitude letters an uma on a team is shown with: her linked veteran's
+ * (inheritance may have fixed a D), else the ones her planned parents start
+ * her on, else her own. My team's grid and Compare teams both read it.
+ */
+export function memberLetters(member: PvpTeamMember, uma: CatalogueUma, family: Pick<MemberFamily, "letters">, book: ParentBook): CatalogueUma["apt"] {
+	const veteran = member.trained_uma != null ? book.veteransById.get(member.trained_uma) : undefined
+	return veteran?.apt ?? family.letters ?? uma.apt
+}
