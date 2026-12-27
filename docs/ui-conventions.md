@@ -4103,6 +4103,11 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   plan's NEWEST post. The dialog asks on a posted plan: "Update my post" (the default; keeps
   the link, comments and votes, and offers "Take it down") or "Post it as a new plan"
   (`as_new: true`, within 5 posts in the Library and 10 at all levels).
+- **Editing a post** (the Edit button on your own open post, `can_edit`). `PostPlanDialog` with
+  `edit`: the same form, saved by `editPlanPost` (a PATCH of the words, picks and level), so the
+  posted banners and notes stay. "Bring in the latest banners" turns the save into `postPlan`'s
+  update, and is there only when the post is a plan's newest. In every update "On your post now"
+  marks the boxes the post shows today, because an unticked one leaves it.
 - **Posting** (`PostPlanDialog`, the `PublishDialog` pattern on `GalleryModal`): title,
   About, the four optional picks worded by the feed's `filters` (one is the sticker, what the
   post is for: `PlanSticker.tsx`, `notes/plan-post-stickers-plan.md`), the range shown never

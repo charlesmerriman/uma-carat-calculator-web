@@ -13,14 +13,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { PostPlanDialog } from "../components/community-plans/PostPlanDialog"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { CalculatorContext } from "../services/CalculatorContext"
-import { galleryPostFetch, galleryPostTakeDown, planFeedFetch } from "../services/galleryFetchCalls"
+import { galleryPostFetch, galleryPostSetWords, galleryPostTakeDown, planFeedFetch } from "../services/galleryFetchCalls"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { CalculatorContextType, Plan } from "../types"
 import type { PlanFeed, PlanPost } from "../types/gallery"
 
 vi.mock("../services/galleryFetchCalls", async () => {
 	const actual = await vi.importActual<typeof import("../services/galleryFetchCalls")>("../services/galleryFetchCalls")
-	return { ...actual, planFeedFetch: vi.fn(), galleryPostFetch: vi.fn(), galleryPostTakeDown: vi.fn() }
+	return { ...actual, planFeedFetch: vi.fn(), galleryPostFetch: vi.fn(), galleryPostSetWords: vi.fn(), galleryPostTakeDown: vi.fn() }
 })
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 
@@ -47,8 +47,9 @@ const POSTED = {
 	rows: [], income: null,
 } as unknown as PlanPost
 
-function renderDialog({ plan = PLAN, displayName = "Me", context = {} }: {
-	plan?: Plan
+function renderDialog({ plan = PLAN, edit, displayName = "Me", context = {} }: {
+	plan?: Plan | null
+	edit?: PlanPost
 	displayName?: string
 	context?: Partial<CalculatorContextType>
 } = {}) {
@@ -56,6 +57,7 @@ function renderDialog({ plan = PLAN, displayName = "Me", context = {} }: {
 		isPlanBusy: false,
 		postPlan: vi.fn().mockResolvedValue({ ok: true, post: { ...POSTED, public_id: "New12345" } }),
 		forgetPlanPost: vi.fn(),
+		notePlanPostLevel: vi.fn(),
 		anniversaryEventData: [],
 		stepUpBannerData: [],
 		userPlannedPurchaseData: [],
@@ -73,7 +75,7 @@ function renderDialog({ plan = PLAN, displayName = "Me", context = {} }: {
 			<CalculatorContext.Provider value={value}>
 				<TestQueryProvider>
 					<MemoryRouter>
-						<PostPlanDialog plan={plan} onClose={onClose} />
+						{edit ? <PostPlanDialog plan={plan} edit={edit} onClose={onClose} /> : plan && <PostPlanDialog plan={plan} onClose={onClose} />}
 					</MemoryRouter>
 				</TestQueryProvider>
 			</CalculatorContext.Provider>
@@ -368,6 +370,75 @@ describe("PostPlanDialog", () => {
 			renderDialog({ context: holding({ current_carat: 1200 }) })
 			await ready()
 			expect(box()).toBeNull()
+		})
+	})
+
+	describe("editing a post from the Library", () => {
+		const post = { ...POSTED, visibility: "public" } as PlanPost
+		const owner = { ...PLAN, post_public_id: "Post1234", post_visibility: "public" } as Plan
+		const latest = () => screen.queryByLabelText("Bring in the latest banners from Main")
+		const agree = () => screen.queryByLabelText("Show my name, picture and tier with this plan")
+		const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+		beforeEach(() => vi.mocked(galleryPostSetWords).mockImplementation(() => json(post)))
+
+		it("saves the words and leaves the posted plan alone", async () => {
+			const { value, onClose } = renderDialog({ plan: owner, edit: post })
+			fireEvent.change(await screen.findByLabelText(/^Title/), { target: { value: "Fixed title" } })
+			// Nothing is posted again, so there is nothing to include or agree to.
+			expect(screen.queryByLabelText(/Include my notes/)).toBeNull()
+			expect(agree()).toBeNull()
+			expect(screen.queryByLabelText(/Post it as a new plan/)).toBeNull()
+			save()
+			await waitFor(() => expect(onClose).toHaveBeenCalled())
+			expect(galleryPostSetWords).toHaveBeenCalledWith("Post1234", {
+				caption: "Fixed title", strategy: "Free carats only.", spending: "minnow", sweat: "casual", sticker: "oshi",
+				strategies: ["pace"], confirm_public_identity: false, visibility: "public",
+			})
+			expect(value.postPlan).not.toHaveBeenCalled()
+			expect(toast.success).toHaveBeenCalledWith("Your post is updated.")
+		})
+
+		it("brings in the latest banners when asked, and marks what the post shows now", async () => {
+			const { value } = renderDialog({ plan: owner, edit: post })
+			await screen.findByLabelText(/^Title/)
+			fireEvent.click(latest()!)
+			// Still unticked, as every post is; the mark says what would go.
+			expect(screen.getByLabelText(/^Include my notes.*On your post now/)).not.toBeChecked()
+			fireEvent.click(screen.getByLabelText(/^Include my notes/))
+			fireEvent.click(agree()!)
+			save()
+			await waitFor(() =>
+				expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_notes: true, include_income: false, as_new: false }))
+			)
+			expect(galleryPostSetWords).not.toHaveBeenCalled()
+		})
+
+		it("can still change the words when no plan can update the post", async () => {
+			renderDialog({ plan: null, edit: post })
+			fireEvent.change(await screen.findByLabelText(/^About/), { target: { value: "Plan deleted since." } })
+			expect(latest()).toBeNull()
+			save()
+			await waitFor(() => expect(galleryPostSetWords).toHaveBeenCalledWith("Post1234", expect.objectContaining({ strategy: "Plan deleted since." })))
+		})
+
+		it("asks to show the name only when a draft comes out", async () => {
+			const { value } = renderDialog({ plan: null, edit: { ...post, visibility: "private" } as PlanPost })
+			fireEvent.click(await screen.findByLabelText("Anyone with the link"))
+			expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+			fireEvent.click(agree()!)
+			save()
+			await waitFor(() => expect(value.notePlanPostLevel).toHaveBeenCalledWith("Post1234", "link"))
+		})
+
+		it("shows a refusal beside its box and stays open", async () => {
+			vi.mocked(galleryPostSetWords).mockImplementation(() => json({ error: "Links can't be posted in the gallery.", field: "strategy" }, 400))
+			const { onClose } = renderDialog({ plan: owner, edit: post })
+			await screen.findByLabelText(/^Title/)
+			save()
+			expect(await screen.findByRole("alert")).toHaveTextContent("Links can't be posted")
+			expect(screen.getByLabelText(/^About/)).toHaveAttribute("aria-invalid", "true")
+			expect(onClose).not.toHaveBeenCalled()
 		})
 	})
 

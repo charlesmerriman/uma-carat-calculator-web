@@ -47,6 +47,18 @@
  * always the plan's NEWEST (`post_public_id`); an older one is taken down
  * from the account page's list.
  *
+ * EDITING A POST FROM THE LIBRARY (`edit`: the Edit button on your own open
+ * post, PlanPostBody; players' ask, 2026-12-27). The same form, for that one
+ * post. Saving changes its words, picks and level and leaves the banners and
+ * notes as they were posted (editPlanPost, a PATCH), so a typo can be fixed
+ * without posting today's plan, and a post whose plan was deleted can still be
+ * edited. "Bring in the latest banners" turns the save into the same update as
+ * above, with its boxes. It is there only while `plan`, the plan whose newest
+ * post this is, exists: that is the post the update would change.
+ *
+ * An update starts from today's plan, so what isn't ticked leaves the post.
+ * "On your post now" marks the boxes the post shows today.
+ *
  * The send is CalculatorProvider.postPlan, which saves any pending edit
  * first: the post is a copy of the saved rows. A refused note names its
  * banner or campaign and shows beside the notes box. No display name yet: the same way
@@ -60,7 +72,7 @@ import { toast } from "sonner"
 import { useQueryClient } from "@tanstack/react-query"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useAccount } from "../../services/AuthContext"
-import { failureText, rememberPublished, usePlanFeed, usePlanPost, useTakeDownPost } from "../../services/galleryQueries"
+import { editPlanPost, failureText, rememberPublished, usePlanFeed, usePlanPost, useTakeDownPost } from "../../services/galleryQueries"
 import {
 	GALLERY_CAPTION_MAX,
 	GALLERY_FEED_STEP,
@@ -96,10 +108,17 @@ const SUBMIT: Record<PlanVisibility, string> = {
 	public: "Post to the Library",
 }
 
-export function PostPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+type PostPlanDialogProps = { onClose: () => void } & (
+	| { plan: Plan; edit?: undefined }
+	/** Edit this post. `plan` is the plan whose newest post it is, or null: an older post, or its plan is gone. */
+	| { plan: Plan | null; edit: PlanPost }
+)
+
+export function PostPlanDialog({ plan, edit, onClose }: PostPlanDialogProps) {
 	const { account } = useAccount()
 	const displayName = account?.display_name ?? ""
-	const postId = plan.post_public_id ?? null
+	// An edit already holds its post in full.
+	const postId = edit ? null : (plan.post_public_id ?? null)
 	const existing = usePlanPost(postId)
 	// The same request the page's default list makes, so it is usually cached.
 	const feed = usePlanFeed({ sort: "top", window: "week", filters: NO_PLAN_FILTERS, limit: GALLERY_FEED_STEP })
@@ -113,7 +132,7 @@ export function PostPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => v
 	const knows = (flag: "has_purchases" | "has_resources") => feed.data?.results.every((row) => row.plan[flag] !== undefined) ?? false
 
 	return (
-		<GalleryModal title="Share or post this plan" onClose={onClose}>
+		<GalleryModal title={edit ? "Edit your post" : "Share or post this plan"} onClose={onClose}>
 			{!displayName ? (
 				<div className="flex flex-col gap-4 text-sm text-gray-300">
 					<p>A post shows your display name, and you haven't set one yet.</p>
@@ -142,7 +161,8 @@ export function PostPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => v
 					choices={feed.data.filters}
 					purchasesKnown={knows("has_purchases")}
 					resourcesKnown={knows("has_resources")}
-					initial={existing.data}
+					initial={edit ?? existing.data}
+					editing={edit !== undefined}
 					onClose={onClose}
 				/>
 			)}
@@ -150,19 +170,28 @@ export function PostPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => v
 	)
 }
 
-function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, initial, onClose }: {
-	plan: Plan
+/** Beside a box whose part the post shows today: unticked, an update takes it off. */
+function OnPostNow() {
+	return <span className="ml-2 inline-block whitespace-nowrap rounded-full border border-gray-600 px-2 py-0.5 text-xs text-gray-300">On your post now</span>
+}
+
+function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, initial, editing, onClose }: {
+	/** Null only when editing a post no plan can update. */
+	plan: Plan | null
 	displayName: string
 	choices: PlanFilterChoices
 	purchasesKnown: boolean
 	resourcesKnown: boolean
 	/** The post being updated: its words and picks fill the form. Never its ticks. */
 	initial: PlanPost | undefined
+	/** Editing `initial` itself, from the Library. */
+	editing: boolean
 	onClose: () => void
 }) {
 	const {
 		postPlan,
 		forgetPlanPost,
+		notePlanPostLevel,
 		isPlanBusy,
 		activePlanId,
 		userPlannedBannerData,
@@ -185,9 +214,10 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 	// Library post whatever is picked, so the choice isn't offered: a "link"
 	// would land in the Library under a "your link is ready" toast. Matters
 	// until the api ships, e.g. a dev:live server on develop's web.
-	const levelsKnown = plan.post_visibility !== undefined
+	const levelsKnown = editing || plan?.post_visibility !== undefined
+	const postedLevel = editing ? initial?.visibility : plan?.post_visibility
 	const [level, setLevel] = useState<PlanVisibility>(
-		!levelsKnown ? "public" : plan.post_public_id != null ? (plan.post_visibility ?? "public") : "link"
+		!levelsKnown ? "public" : editing || plan?.post_public_id != null ? (postedLevel ?? "public") : "link"
 	)
 	const [about, setAbout] = useState(initial?.strategy ?? "")
 	const [spending, setSpending] = useState<PlanSpending | "">(initial?.spending ?? "")
@@ -208,8 +238,9 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 	// The API's rule (plan_gallery.posted_purchases): something planned, or cards
 	// picked for a step-up, in a campaign that hasn't ended. The purchases on
 	// screen are the open plan's.
+	const planOpen = plan !== null && plan.id === activePlanId
 	const campaigns =
-		purchasesKnown && plan.id === activePlanId
+		purchasesKnown && planOpen
 			? [
 					...postedCampaigns(
 						{ purchases: userPlannedPurchaseData, step_up_picks: userStepUpSelectionData, campaign_notes: userCampaignNoteData },
@@ -218,26 +249,34 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 					).values(),
 				].filter(({ event }) => !event.end_date || (parseApiDate(event.end_date)?.getTime() ?? Infinity) > now.getTime())
 			: []
-	const hasPurchases = campaigns.length > 0
+	// An edit can be of a plan that isn't open, whose selectors aren't loaded:
+	// the box is offered, and the API adds nothing when there is nothing.
+	const closedPlan = editing && plan !== null && !planOpen
+	const hasPurchases = campaigns.length > 0 || (closedPlan && purchasesKnown)
 	// The API's rule again (plan_gallery.posted_balances): something above zero.
 	// The numbers on screen are the open plan's.
-	const hasResources = resourcesKnown && plan.id === activePlanId && heldItems(userStatsData).length > 0
-	const notesCoverCampaigns = includePurchases && campaigns.some(({ note }) => note !== "")
-	const posted = plan.post_public_id != null
+	const hasResources = resourcesKnown && ((planOpen && heldItems(userStatsData).length > 0) || closedPlan)
+	const notesCoverCampaigns = includePurchases && (closedPlan || campaigns.some(({ note }) => note !== ""))
+	const posted = !editing && plan?.post_public_id != null
 	// A posted plan may be posted again as a new post (header); until the
 	// person picks that, the dialog updates the plan's newest post.
 	const [asNew, setAsNew] = useState(false)
 	const updating = posted && !asNew
+	// An edit posts the plan again only when asked to.
+	const [latest, setLatest] = useState(false)
+	const posting = !editing || latest
+	const shown = editing || updating ? initial?.plan : undefined
 	// What the post's range will be, worked out from the rows on screen when
 	// they are this plan's (the dialog posts the open plan); else the post's own.
-	const range = plan.id === activePlanId ? planRange(userPlannedBannerData, scenarioData ?? [])?.name : initial?.range?.label
-	// Link and Library show the name, so they need the agree box.
-	const namesShown = showsName(level)
+	const range = planOpen ? planRange(userPlannedBannerData, scenarioData ?? [])?.name : closedPlan ? undefined : initial?.range?.label
+	// Link and Library show the name, so they need the agree box. An edit that
+	// posts nothing needs it only when the name starts showing (the API's rule).
+	const namesShown = showsName(level) && (posting || postedLevel === "private")
 	const needsTitle = level === "public"
 	// What an untitled post will read as, when the rows are the ones on screen.
-	const untitledAs = plan.id === activePlanId ? `Pull plan, ${plural(userPlannedBannerData.length, "banner", "banners")}` : "Pull plan"
+	const untitledAs = editing ? (initial?.untitled ? initial.caption : "Pull plan") : planOpen ? `Pull plan, ${plural(userPlannedBannerData.length, "banner", "banners")}` : "Pull plan"
 	// The link exists only for a plan already posted at that level.
-	const existingLink = updating && level === "link" && plan.post_visibility === "link" ? plan.post_public_id : null
+	const existingLink = updating && level === "link" && plan?.post_visibility === "link" ? plan.post_public_id : null
 
 	// Built at click time: galleryShareUrl reads the page's own address.
 	const copyLink = async (publicId: string) => {
@@ -256,38 +295,47 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 	const send = async () => {
 		setSending(true)
 		setError(null)
-		const result = await postPlan(plan.id, {
+		// What both ways of saving send.
+		const words = {
 			caption: caption.trim(),
 			strategy: about.trim(),
 			spending,
 			sweat,
 			sticker,
 			strategies,
-			include_notes: includeNotes,
-			include_income: includeIncome,
-			include_purchases: hasPurchases && includePurchases,
-			include_resources: hasResources && includeResources,
 			confirm_public_identity: namesShown && agreed,
-			as_new: posted && asNew,
 			visibility: level,
-		})
+		}
+		const result =
+			posting && plan
+				? await postPlan(plan.id, {
+						...words,
+						include_notes: includeNotes,
+						include_income: includeIncome,
+						include_purchases: hasPurchases && includePurchases,
+						include_resources: hasResources && includeResources,
+						as_new: posted && asNew,
+					})
+				: await editPlanPost(initial?.public_id ?? "", words)
 		setSending(false)
 		if (!result.ok) {
 			setError({ text: result.text, field: result.field })
 			return
 		}
 		rememberPublished(queryClient, result.post)
+		// postPlan marks the plan menu itself.
+		if (editing) notePlanPostLevel(result.post.public_id, level)
 		onClose()
 		// After the close, so it is not hidden under the dialog.
 		const publicId = result.post.public_id
-		if (updating) toast.success("Your post is updated.")
+		if (editing || updating) toast.success("Your post is updated.")
 		else if (level === "private") toast.success("Saved. Only you can see it.")
 		else if (level === "link") toast.success("Your link is ready.", { action: { label: "Copy link", onClick: () => void copyLink(publicId) } })
 		else toast.success("Your plan is in the Pull Plan Library.", { action: { label: "Open", onClick: () => navigate(planPostHref(publicId)) } })
 	}
 
 	const remove = () => {
-		const publicId = plan.post_public_id
+		const publicId = plan?.post_public_id
 		if (!publicId) return
 		takeDown.mutate(publicId, {
 			onSuccess: () => {
@@ -476,6 +524,14 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 				</div>
 			</fieldset>
 
+			{editing && plan && (
+				<label className="flex cursor-pointer items-start gap-2 text-gray-100">
+					<input type="checkbox" checked={latest} onChange={(change) => setLatest(change.target.checked)} className="mt-0.5 accent-brand" />
+					Bring in the latest banners from {plan.name}
+				</label>
+			)}
+			{posting && (
+			<>
 			<p className="text-xs text-gray-400">
 				{range ? `Runs up to ${range}. ` : ""}
 				The range filter is worked out from your plan's last banner each time you post.
@@ -491,7 +547,10 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 							onChange={(change) => setIncludePurchases(change.target.checked)}
 							className="mt-0.5 accent-brand"
 						/>
-						Include my selectors and packs
+						<span>
+							Include my selectors and packs
+							{shown?.has_purchases && <OnPostNow />}
+						</span>
 					</label>
 				)}
 				<label className="flex cursor-pointer items-start gap-2 text-gray-100">
@@ -504,10 +563,14 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 					/>
 					<span>
 						{notesCoverCampaigns ? (
-							"Include my notes on banners and campaigns"
+							<>
+								Include my notes on banners and campaigns
+								{shown?.has_notes && <OnPostNow />}
+							</>
 						) : (
 							<>
 								Include my notes
+								{shown?.has_notes && <OnPostNow />}
 								<span className="block text-xs text-gray-400">The note shows on each banner.</span>
 							</>
 						)}
@@ -523,6 +586,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 					/>
 					<span>
 						Include my income
+						{shown?.has_income && <OnPostNow />}
 						<span className="block text-xs text-gray-400">
 							Your ranks, your income settings and what they earn a month.
 						</span>
@@ -538,11 +602,14 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 						/>
 						<span>
 							Include my current resources
+							{shown?.has_resources && <OnPostNow />}
 							<span className="block text-xs text-gray-400">Your carats, tickets, shards and crystals.</span>
 						</span>
 					</label>
 				)}
 			</div>
+			</>
+			)}
 
 			{namesShown && (
 				<>
@@ -611,7 +678,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 					className={PRIMARY_BUTTON}
 				>
 					{sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-					{updating ? "Update post" : SUBMIT[level]}
+					{editing ? "Save" : updating ? "Update post" : SUBMIT[level]}
 				</button>
 			</div>
 		</form>
