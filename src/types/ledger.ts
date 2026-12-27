@@ -57,6 +57,14 @@ export interface IncomeLedgerRow {
 	 */
 	event_kind?: string | null
 	day_carats?: number[]
+	/**
+	 * Never served: what the player's CM Runs say this Champions Meeting paid
+	 * them, put on by utils/raceResults. One amount per `payouts`, null where it
+	 * isn't known and the picked finish counts instead; the tickets are null until
+	 * the Finals are logged. Absent on a meeting with nothing logged in full.
+	 */
+	logged_carats?: ReadonlyArray<number | null>
+	logged_tickets?: { uma: number; support: number } | null
 
 	/** Lump carats on `date`. */
 	carats: number

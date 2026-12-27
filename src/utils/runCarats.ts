@@ -1,11 +1,9 @@
 /**
  * What a player's logged Champions Meeting tickets and Finals earned
- * (notes/run-carats-plan.md). No React, no fetches: the CM Runs view and the
- * Timeline's "Your rewards" panel read the same answers from here
+ * (notes/run-carats-plan.md). No React, no fetches: the CM Runs view reads its
+ * answers here, and so does the projection's ledger (utils/raceResults), which
+ * the planner and the Timeline's "Your rewards" panel share
  * (src/__tests__/runCarats.test.ts).
- *
- * THE PLANNER READS NONE OF THIS. It counts the finish picked in the income
- * settings, a typical day; these are the player's own days.
  *
  * THE RULES
  * ---------
@@ -38,7 +36,7 @@ import type { CalculationConstants, ChampionsMeetingRank, RaceEvent } from "../t
 import type { PvpFinalsGroup, PvpFinalsLeague, PvpRun } from "../types/pvpRun"
 
 /** The first Champions Meeting that paid the amounts the site has. */
-const FIRST_CM = 5
+export const FIRST_CM = 5
 /** A meeting's payouts: Days 1 to 4, then the Finals (backend race_payouts.py). */
 const CM_PAYOUTS = CM_RUN_DAYS + 1
 
@@ -52,9 +50,9 @@ export interface CaratContext {
 	roundTwoGroup: PvpFinalsGroup
 }
 
-/** null for an event the site has no ticket amounts for. */
+/** null for an event the site has no ticket amounts for. A ledger row names its meeting by number alone. */
 export function caratContext(
-	event: RaceEvent,
+	event: RaceEvent | { event_type: "champions_meeting"; cm_number: number },
 	runs: PvpRun[],
 	constants: CalculationConstants,
 	ranks: readonly ChampionsMeetingRank[]

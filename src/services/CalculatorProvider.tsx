@@ -72,7 +72,7 @@ import type { PlanPost, PlanVisibility } from "../types/gallery"
 import type { PostPlanResult } from "../types/calculator"
 import { useAutoSave } from "../hooks/useAutoSave"
 import { useCareersOpen, useCareersPending } from "../hooks/useCareersAccess"
-import { withoutSkippedRaces } from "../utils/raceParticipation"
+import { useProjectionLedger } from "../hooks/useProjectionLedger"
 import { overlayCatalogue } from "../utils/adminPreviewOverlay"
 import { useAdminView } from "./adminModeStore"
 import { useAdminPreviews } from "./adminPreviewStore"
@@ -1083,16 +1083,17 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		setPlans((prev) => prev.map((plan) => (plan.post_public_id === publicId ? { ...plan, post_visibility: visibility } : plan)))
 	}, [])
 
-	// The ledger every projection consumer reads, with the race events the
-	// player said they're skipping already taken out. Done HERE, once, rather
-	// than in each engine hook, so the planner rows, the income tiles and the
-	// uncap panel can never disagree about a skip (utils/raceParticipation).
-	// The unfiltered ledger is exposed beside it only for the Timeline's
-	// "taking part" switch, which has to see an event in order to bring it back.
-	const skippedRaceEvents = userStatsData?.skipped_race_events
-	const projectionLedger = useMemo(
-		() => withoutSkippedRaces(incomeLedger, skippedRaceEvents),
-		[incomeLedger, skippedRaceEvents]
+	// The ledger every projection consumer reads: the race events the player said
+	// they're skipping taken out, and what they logged in CM Runs put in. Done
+	// HERE, once, rather than in each engine hook, so the planner rows, the income
+	// tiles, the uncap panel and the Timeline's rewards can never disagree about
+	// either (hooks/useProjectionLedger). A plan with separate resources is
+	// another game account's, so it reads no runs. The ledger as served is exposed
+	// beside it for the Timeline's "taking part" switch, which has to see an event
+	// in order to bring it back, and for someone else's plan.
+	const mainResources = plans.find((plan) => plan.id === activePlanId)?.income_profile_id == null
+	const projectionLedger = useProjectionLedger(
+		incomeLedger, userStatsData, mainResources, calculationConstants, championsMeetingRankData
 	)
 
 	// Careers are early access: this is the gate (hooks/useCareersAccess.ts).

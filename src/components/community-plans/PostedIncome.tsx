@@ -19,8 +19,8 @@
  * viewer's own block only to fill the shape: every field the engine reads is
  * in the posted set (a backend test pins every GameStats field to a side), so
  * nothing of the viewer's reaches a figure. The ledger is the FULL one, not the
- * projection's: the viewer's skipped races are theirs, and the author's skips
- * were never posted. The viewer's careers go the same way: a post doesn't say
+ * projection's: the viewer's skipped races and CM Runs are theirs, and the
+ * author's were never posted. The viewer's careers go the same way: a post doesn't say
  * whether its author counts any, so they are closed here (`careerPeriods`).
  */
 
