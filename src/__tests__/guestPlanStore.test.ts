@@ -114,6 +114,14 @@ describe('writeGuestPlan / readGuestPlan', () => {
 		}
 	})
 
+	it('keeps the careers settings over a reload, and a plan from before them reads as off', () => {
+		const careers = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }
+		writeGuestPlan({ ...DEFAULT_GUEST_STATS, ...careers }, [], [], [])
+		expect(readGuestPlan()?.stats).toMatchObject(careers)
+		localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, savedAt: 1, stats: { current_carat: 1500 }, banners: [], purchases: [], stepUpSelections: [] }))
+		expect(readGuestPlan()?.stats).toMatchObject({ current_carat: 1500, careers_enabled: false, careers_per_day: 0 })
+	})
+
 	it('stores untouched stats as null, so defaults never overwrite an account', () => {
 		writeGuestPlan({ ...DEFAULT_GUEST_STATS }, [umaRow], [], [])
 		expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).stats).toBeNull()

@@ -30,6 +30,8 @@ import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_ICON, ADMIN_SMALL, adminChip, adminCount } from "../../form/adminStyles"
 import { INCOME_LABELS } from "../../../../utils/incomeLabels"
 import { ENTRY_RESOURCE } from "../../incomeLines"
+import { NumberField } from "../../../NumberField"
+import { CAREER_FIELDS } from "../../../carat-calculator/careerFields"
 import { readSample, sampleStats, writeSample, type SampleProfile } from "./ledgerProfile"
 import {
 	LEDGER_CURRENCIES, buildLedger, dayEnds, type Ledger, type LedgerCurrency, type LedgerEntry, type LedgerRow,
@@ -137,11 +139,12 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 		{ key: "champions_meeting_rank", label: "CM", options: championsMeetingRankData },
 		{ key: "league_of_heroes_rank", label: "LoH", options: leagueOfHeroesRankData },
 	]
-	const switches: ReadonlyArray<{ key: "daily_carat" | "training_pass" | "misc_earnings" | "monthly_shop_tickets"; label: string }> = [
+	const switches: ReadonlyArray<{ key: "daily_carat" | "training_pass" | "misc_earnings" | "monthly_shop_tickets" | "careers_enabled"; label: string }> = [
 		{ key: "daily_carat", label: "Daily carat pack" },
 		{ key: "training_pass", label: "Training pass" },
 		{ key: "misc_earnings", label: "Misc earnings" },
 		{ key: "monthly_shop_tickets", label: "Shop tickets" },
+		{ key: "careers_enabled", label: "Careers" },
 	]
 
 	return (
@@ -197,6 +200,17 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 						<label key={item.key} className="lab-check">
 							<input type="checkbox" checked={sample[item.key]} onChange={(event) => changeSample({ [item.key]: event.target.checked })} />
 							{item.label}
+						</label>
+					))}
+					{sample.careers_enabled && CAREER_FIELDS.map(({ key, label, max }) => (
+						<label key={key} className="lab-pick">
+							<span>{label}</span>
+							<NumberField
+								value={Math.min(sample[key], max(calculationConstants))}
+								onChange={(next) => changeSample({ [key]: Math.min(next, max(calculationConstants)) })}
+								ariaLabel={label}
+								className="w-8 bg-transparent text-center"
+							/>
 						</label>
 					))}
 				</div>
