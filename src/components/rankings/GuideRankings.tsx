@@ -1,8 +1,8 @@
 /**
  * The Rankings page's Guides tab (`?view=guides`): how often the PvP guides
- * use each support card, and how many stars they give each uma. The source Google Sheet's
- * "Number of Times Each Card Appears in the PvP Recommendations" table with
- * its filters one to one (Henry, 2026-10-27): card type, scenario, strategy
+ * use each support card, and how many stars they give each uma. Began as the
+ * source Google Sheet's "Number of Times Each Card Appears in the PvP
+ * Recommendations" table with its filters one to one (2026-10-27): card type, scenario, strategy
  * and "Include" (CM, LoH, deck tiers), a card search, an overall ranking and
  * one per card type. Plus our event window (every guide, or the next 3 / 5 /
  * 10 events from a picked one).
