@@ -28,6 +28,7 @@ import {
 	trainingPassMonthly,
 	trainingPassMonths,
 } from "./cumulativeIncome"
+import { careerDayName, wholeCarats, type CareerStretch } from "./careerExpenses"
 import { ceilToTen } from "./utcDates"
 
 /** The balances a part pays into, as `IncomePart` names them. */
@@ -38,8 +39,10 @@ export interface IncomeTerm {
 	count: number
 	/** What one time is, singular and plural: ["day", "days"]. */
 	unit: [string, string]
-	/** What one time pays. */
+	/** What one time pays. Negative on a day whose careers cost more than they win. */
 	each: number
+	/** This term's own product is rounded to whole carats before it is added (utils/careerExpenses.ts `wholeCarats`). */
+	rounded?: boolean
 	pays: IncomeCurrency
 }
 
@@ -62,6 +65,8 @@ export interface WorkingSettings {
 	shopSupportTickets?: number | null
 	miscEarnings: boolean
 	customMiscEarningsMonthly?: number | null
+	/** The engine's own kinds of day and their counts. Empty with Careers off. */
+	careerStretches?: CareerStretch[]
 }
 
 const DAYS: [string, string] = ["day", "days"]
@@ -106,6 +111,16 @@ export function recurringWorking(
 		}
 	}
 
+	if (settings.careerStretches?.length) {
+		const rerollsDiffer = new Set(settings.careerStretches.map((stretch) => stretch.rerolls)).size > 1
+		out.careers = {
+			terms: settings.careerStretches.map((stretch) => ({
+				count: stretch.days, unit: careerDayName(stretch, k, rerollsDiffer), each: stretch.net, rounded: true, pays: "freeCarats" as const,
+			})),
+			note: "Carats won in races less TP refills and rerolls",
+		}
+	}
+
 	if (settings.dailyCaratPack) {
 		const pack = dailyCaratPackCounts(today, end, k)
 		out.daily_carat_pack = {
@@ -140,9 +155,9 @@ export function recurringWorking(
 	return out
 }
 
-/** A working's sum in one balance, before any rounding. */
+/** A working's sum in one balance, before the rounding up to 10. */
 export function rawSum(working: IncomeWorking, pays: IncomeCurrency): number {
-	return working.terms.reduce((sum, term) => (term.pays === pays ? sum + term.count * term.each : sum), 0)
+	return working.terms.reduce((sum, term) => (term.pays === pays ? sum + (term.rounded ? wholeCarats(term.count, term.each) : term.count * term.each) : sum), 0)
 }
 
 /** True when the working's terms come to exactly what the engine's part says, in every balance. */

@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { CalculatorContext } from "../services/CalculatorContext"
 import type { CalculatorContextType } from "../types"
 import { CardPage } from "../components/encyclopedia/CardPage"
+import { useOwned } from "../hooks/useOwned"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { CardPageData, PageSkill } from "../types/encyclopedia"
 
@@ -25,6 +26,14 @@ const CARD: CardPageData = {
 	cards: [],
 }
 
+const toast = vi.hoisted(() => vi.fn())
+vi.mock("sonner", () => ({ toast }))
+// What the player owns, for the test that says so; the real hook otherwise.
+vi.mock("../hooks/useOwned", async (load) => {
+	const real = await load<typeof import("../hooks/useOwned")>()
+	return { ...real, useOwned: vi.fn(real.useOwned) }
+})
+
 const fetchMock = vi.fn()
 
 function renderAt(path: string, calculator?: CalculatorContextType) {
@@ -36,6 +45,7 @@ function renderAt(path: string, calculator?: CalculatorContextType) {
 					<MemoryRouter initialEntries={[path]}>
 						<Routes>
 							<Route path="/app/cards/:gameId" element={<CardPage />} />
+							<Route path="/app/compare" element={<p>the comparison</p>} />
 						</Routes>
 					</MemoryRouter>
 				</TestQueryProvider>
@@ -103,5 +113,50 @@ describe("CardPage", () => {
 		await screen.findByRole("heading", { level: 1, name: "Special Week" })
 		expect(screen.queryByRole("heading", { name: /other cards/ })).not.toBeInTheDocument()
 		expect(screen.queryByRole("heading", { name: "Banners" })).not.toBeInTheDocument()
+	})
+})
+
+describe("CardPage's Compare button", () => {
+	const KEY = "enc-filter:compare:cards"
+	const press = async () => {
+		renderAt("/app/cards/30001")
+		fireEvent.click(await screen.findByRole("button", { name: "Compare" }))
+		expect(screen.getByText("the comparison")).toBeInTheDocument()
+		return sessionStorage.getItem(KEY)
+	}
+	beforeEach(() => {
+		vi.stubGlobal("fetch", fetchMock)
+		const effects = [{ type: 1, name: "Friendship Bonus", help: "", format: "percent", unlock: 1, values: Array.from({ length: 50 }, () => 10) }]
+		const body = JSON.stringify({ ...CARD, effects, caps: [30, 35, 40, 45, 50], unique_effect: null })
+		fetchMock.mockImplementation(() => Promise.resolve(new Response(body, { status: 200 })))
+	})
+	afterEach(() => {
+		vi.unstubAllGlobals()
+		fetchMock.mockReset()
+		toast.mockReset()
+	})
+
+	it("adds the card to the tab's comparison at max limit break, and opens it", async () => {
+		sessionStorage.setItem(KEY, "30028:2")
+		expect(await press()).toBe("30028:2,30001:4")
+	})
+
+	it("adds it at the player's own limit break", async () => {
+		const owned = { signedIn: true, umas: new Map(), cards: new Map([[CARD.id, 0]]), hints: new Map(), empty: false }
+		vi.mocked(useOwned).mockReturnValue(owned)
+		expect(await press()).toBe("30001:0")
+		vi.mocked(useOwned).mockReset()
+	})
+
+	it("doesn't add a card already there, a full comparison included", async () => {
+		sessionStorage.setItem(KEY, "30001:1,1:4,2:4,3:4,4:4")
+		expect(await press()).toBe("30001:1,1:4,2:4,3:4,4:4")
+		expect(toast).not.toHaveBeenCalled()
+	})
+
+	it("opens a full comparison as it is, and says why", async () => {
+		sessionStorage.setItem(KEY, "1:4,2:4,3:4,4:4,5:4")
+		expect(await press()).toBe("1:4,2:4,3:4,4:4,5:4")
+		expect(toast).toHaveBeenCalledWith("Five cards is the most you can compare.")
 	})
 })

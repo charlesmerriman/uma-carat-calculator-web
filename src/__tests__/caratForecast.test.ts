@@ -15,7 +15,7 @@ import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import type { BannerResources } from '../hooks/bannerResources'
 import { useBannerResources } from '../hooks/useBannerResources'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
-import { addUtcDays, startOfUtcDay, utcDaysBetween } from '../utils/utcDates'
+import { addUtcDays, endOfUtcDay, startOfUtcDay, utcDaysBetween } from '../utils/utcDates'
 import type {
   UserStats,
   ClubRank,
@@ -24,6 +24,7 @@ import type {
   LeagueOfHeroesRank,
   UserPlannedBanner,
   BannerTimeline,
+  IncomeLedgerRow,
 } from '../types'
 
 // ── A fake engine: 100 free carats a day, nothing else ────────────────────────
@@ -97,7 +98,7 @@ describe('buildCaratForecast', () => {
     expect(valuesAt(forecast.points, day(10).getTime())).toEqual([2000, 500])
     expect(valuesAt(forecast.points, day(20).getTime())).toEqual([1500, 900])
     // Between banners it is the balance plus income.
-    expect(valuesAt(forecast.points, day(15).getTime())).toEqual([1000])
+    expect(valuesAt(forecast.points, endOfUtcDay(day(15)).getTime())).toEqual([1000])
     expect(forecast.points[0]).toMatchObject({ t: TODAY.getTime(), value: 1000 })
   })
 
@@ -130,16 +131,16 @@ describe('buildCaratForecast', () => {
     expect(valuesAt(forecast.points, day(20).getTime())).toEqual([3000])
   })
 
-  it('takes an ended banner\'s spend off the starting balance instead of drawing it', () => {
+  it('leaves a banner that was over before the balances are from off the chart, spend and all', () => {
     const forecast = buildCaratForecast({
       projection: fakeProjection,
       walkOrder: [entry(0, -20, -5), entry(1, 0, 10)],
-      resources: [row(900, 400), row(1600, 0)],
+      resources: [row(900, 400), row(2000, 0)],
       currentFreeCarats: 1000,
     })!
     expect(forecast.markers.map((m) => m.index)).toEqual([1])
-    expect(forecast.points[0].value).toBe(600)
-    expect(valuesAt(forecast.points, day(10).getTime())).toEqual([1600])
+    // Its 400 are already out of the 1,000 held.
+    expect(forecast.points[0].value).toBe(1000)
   })
 
   it("takes an outer banner's pulls off at the inner banner's end, and floats its dot", () => {
@@ -169,26 +170,25 @@ describe('buildCaratForecast', () => {
     expect(forecast.points.findIndex((p) => p.t === day(10).getTime())).toBe(
       forecast.markers[1].chargedEarly!.point
     )
-    // And the line is right after the pair: 1,000 + 6,000 - 2,000 - 500. It
+    // And the line is right after the pair: 1,000 + 5,900 - 2,000 - 500. It
     // used to stay 500 too high (the inner banner's spend) until the next dot.
-    expect(forecast.points[forecast.points.length - 1].value).toBe(4500)
+    expect(forecast.points[forecast.points.length - 1].value).toBe(4400)
   })
 
-  it('takes an outer banner charged at an inner end already past off the start', () => {
-    // Banner 1 sat inside banner 0 and has ended, so both spends are behind
-    // us: they come off the starting balance. Banner 0 is still running, so
-    // its dot is drawn, floating, with nothing left to drop.
+  it('takes an outer banner off at its own end once the banner inside it is over', () => {
+    // Banner 1 sat inside banner 0 and has ended, so it costs nothing and its
+    // end is no longer where banner 0's pulls come off. Banner 0 is still
+    // running: an ordinary dot on the line, with its own drop.
     const forecast = buildCaratForecast({
       projection: fakeProjection,
       walkOrder: [entry(0, -10, 20), entry(1, -8, -2)],
       resources: [row(3000, 300), row(1000, 100)],
       currentFreeCarats: 1000,
     })!
-    expect(forecast.points[0].value).toBe(600)
+    expect(forecast.points[0].value).toBe(1000)
     expect(forecast.markers.map((m) => m.index)).toEqual([0])
-    // Its drop is not on the chart, so there is no point for a dashed line.
-    expect(forecast.markers[0].chargedEarly).toEqual({ t: day(-2).getTime(), by: 1 })
-    expect(valuesAt(forecast.points, day(20).getTime())).toEqual([2600])
+    expect(forecast.markers[0].chargedEarly).toBeUndefined()
+    expect(valuesAt(forecast.points, day(20).getTime())).toEqual([3000, 2700])
   })
 
   it('widens the sample step on a plan years long, keeping markers exact', () => {
@@ -235,7 +235,6 @@ function timeline(id: number, startDay: number, endDay: number): BannerTimeline 
 function umaBanner(id: number, startDay: number, endDay: number, pulls: number): UserPlannedBanner {
   return {
     id,
-    user: 1,
     number_of_pulls: pulls,
     reserved_copies: 0,
     banner_uma: {
@@ -253,7 +252,6 @@ function umaBanner(id: number, startDay: number, endDay: number, pulls: number):
 function stepUpBanner(id: number, startDay: number, endDay: number, steps: number): UserPlannedBanner {
   return {
     id,
-    user: 1,
     // number_of_pulls carries steps on a step-up row.
     number_of_pulls: steps,
     reserved_copies: 0,
@@ -295,7 +293,7 @@ describe('buildCaratForecast with background daily pulls', () => {
   it('drops the paid layer at the spend, once, with no correction at the rows', () => {
     const forecast = build(day(10))
     const paidAt = (t: number) => forecast.points.filter((p) => p.t === t).map((p) => p.paid)
-    expect(paidAt(day(5).getTime())).toEqual([1000])
+    expect(paidAt(endOfUtcDay(day(5)).getTime())).toEqual([1000])
     // Arrival, the drop, then the row's dot meeting it: no re-anchor step.
     expect(paidAt(day(10).getTime())).toEqual([1000, 700, 700])
     // Not taken off a second time later on.
@@ -345,11 +343,39 @@ function realEngineParams() {
     anniversaryEventData: [],
     userPlannedPurchaseData: [],
     incomeLedger: [],
+    careerPeriods: [],
     constants: DEFAULT_CONSTANTS,
   }
 }
 
 describe('buildCaratForecast with the real engine', () => {
+  it("holds everything paid on a date in that date's number", () => {
+    // Rewards are paid at 15:00 and 22:00 UTC. The line used to stand on the
+    // midnight BEFORE them, so both read as the next day's.
+    const now = new Date('2027-01-05T09:00:00Z')
+    const reward = (date: string, carats: number) =>
+      ({ date, kind: 'event', source_id: carats, name: `Event ${carats}`, carats, uma_tickets: 0, support_tickets: 0, ssr_shards: 0, ssr_crystals: 0, sr_shards: 0, sr_crystals: 0 }) as IncomeLedgerRow
+    const projection = createIncomeProjection({
+      ...realEngineParams(),
+      incomeLedger: [reward('2027-01-12T15:00:00Z', 150), reward('2027-01-12T22:00:00Z', 1000)],
+      now,
+    })
+    const banner = { banner: umaBanner(1, 0, 9, 0), index: 0, startDate: now, endDate: new Date('2027-01-20T21:59:59Z') }
+    const { points } = buildCaratForecast({
+      projection,
+      walkOrder: [banner],
+      resources: [row(5000 + projection.incomeTo(banner.endDate).freeCarats, 0)],
+      currentFreeCarats: 5000,
+    })!
+    const on = (date: string) => points.find((p) => p.t === new Date(`${date}T23:59:59.999Z`).getTime())!.value
+    // Jan 12 is a Tuesday: the two rewards, the login carats and the pack's 50.
+    const login = projection.incomeBreakdownTo(new Date('2027-01-12T23:59:59.999Z')).parts[0].freeCarats
+      - projection.incomeBreakdownTo(new Date('2027-01-11T23:59:59.999Z')).parts[0].freeCarats
+    expect(on('2027-01-12') - on('2027-01-11')).toBe(150 + 1000 + login + 50)
+    // And the day after holds none of them.
+    expect(on('2027-01-13') - on('2027-01-12')).toBeLessThan(200)
+  })
+
   it('meets every row without a correction step', () => {
     const params = realEngineParams()
     const banners = [
@@ -380,6 +406,24 @@ describe('buildCaratForecast with the real engine', () => {
     }
     // The pulls really did spend something, or this test proves nothing.
     expect(result.current.every((r) => r.freeCaratsSpent > 0)).toBe(true)
+  })
+
+  it('meets every row on the way down as well, with careers that cost more than they win', () => {
+    const base = realEngineParams()
+    const params = {
+      ...base,
+      userStatsData: { ...base.userStatsData, careers_enabled: true, careers_per_day: 20, races_per_career: 0, rerolls_per_career: 1 } as UserStats,
+    }
+    const banners = [umaBanner(1, 0, 9, 0), umaBanner(2, 10, 19, 0), umaBanner(3, 20, 40, 0)]
+    const { result } = renderHook(() => useBannerResources({ ...params, userPlannedBannerData: banners }))
+    const { markers } = buildCaratForecast({
+      projection: createIncomeProjection(params),
+      walkOrder: projectionWalkOrder(banners),
+      resources: result.current,
+      currentFreeCarats: 5000,
+    })!
+    expect(markers.map((marker) => marker.before)).toEqual(result.current.map((row) => row.freeCarats))
+    expect(markers[2].before).toBeLessThan(markers[0].before)
   })
 
   it('meets the inner row of a nested pair and is right after the pair', () => {
@@ -567,6 +611,7 @@ describe('the paid layer against the real engine', () => {
       anniversaryEventData: [],
       userPlannedPurchaseData: [],
       incomeLedger: [],
+      careerPeriods: [],
       constants: DEFAULT_CONSTANTS,
     }
     const banners = [stepUpBanner(1, 0, 20, 5)]

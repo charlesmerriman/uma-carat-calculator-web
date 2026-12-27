@@ -34,16 +34,20 @@ import {
 	galleryPostFetch,
 	galleryPostSetLevel,
 	galleryPostSetSticker,
+	galleryPostSetWords,
 	galleryPostShowResults,
 	galleryPostTakeDown,
 	galleryVote,
 	planFeedFetch,
+	refusal,
 	refusalText,
+	type PlanPostWords,
 } from "./galleryFetchCalls"
 import { guideFeedFetch } from "./guideGalleryFetchCalls"
 import { HttpError } from "./queryClient"
 import { sameEvent, type PvpEventRef } from "../utils/pvpEvent"
 import { isTeamPost } from "../utils/galleryPost"
+import type { PostPlanResult } from "../types/calculator"
 import type {
 	AnyGalleryPost,
 	GalleryComment,
@@ -61,6 +65,7 @@ import type {
 	PlanFeed,
 	PlanFilters,
 	PlanPost,
+	PlanPostRow,
 	PlanSort,
 	PlanSticker,
 	PlanVisibility,
@@ -106,7 +111,7 @@ export const galleryKeys = {
 	planFeed: (sort: PlanSort, window: PlanWindow, filters: PlanFilters, limit: number) =>
 		[
 			"gallery", "feed", "plans", sort, sort === "top" ? window : null,
-			filters.range, filters.strategies.join(","), filters.spending, filters.sweat, filters.sticker, limit,
+			filters.range, filters.strategies.join(","), filters.spendMin, filters.spendMax, filters.sweat, filters.sticker, limit,
 		] as const,
 	/**
 	 * One event's community guides, under the same "feed" prefix so a vote,
@@ -173,12 +178,14 @@ export function usePlanFeed(
 /**
  * One plan post in full, opened from its row. The same cache entry as a
  * team's (galleryKeys.post), so patchPost reaches it with no second path.
+ * `fresh`: ask again on mount even when a recent copy is cached.
  */
-export function usePlanPost(publicId: string | null) {
+export function usePlanPost(publicId: string | null, { fresh = false } = {}) {
 	return useQuery({
 		queryKey: galleryKeys.post(publicId ?? ""),
 		queryFn: async () => readJson<PlanPost>(await galleryPostFetch(publicId ?? ""), "The plan didn't load."),
 		enabled: publicId !== null,
+		refetchOnMount: fresh ? "always" : true,
 	})
 }
 
@@ -469,25 +476,28 @@ export function useSetPostLevel() {
 }
 
 /**
- * Change your own plan post's sticker. The rows on screen take the new
- * sticker at once (no list waits on a refetch to show it), then the post's
- * cache takes the answer and the feeds refetch, since a sticker filter may
- * now leave the post out. The sticker moves no date and no vote.
+ * The answer to a change of one field on your own plan post. The rows on
+ * screen take `changed` at once (no list waits on a refetch to show it), then
+ * the post's cache takes the answer and the feeds refetch, since a filter may
+ * now leave the post out.
  */
+function takeChangedPost(client: QueryClient, post: PlanPost, changed: Partial<PlanPostRow>): void {
+	client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) =>
+		feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, ...changed } as GalleryRowBase : row))
+	)
+	client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
+		posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
+	)
+	rememberPublished(client, post)
+}
+
+/** Change your own plan post's sticker. It moves no date and no vote. */
 export function useSetPostSticker() {
 	const client = useQueryClient()
 	return useMutation({
 		mutationFn: async ({ publicId, sticker }: { publicId: string; sticker: PlanSticker | null }) =>
 			readJson<PlanPost>(await galleryPostSetSticker(publicId, sticker ?? ""), "That didn't save. Try again in a moment."),
-		onSuccess: (post) => {
-			client.setQueriesData<AnyFeed>({ queryKey: galleryKeys.feeds() }, (feed) =>
-				feed && mapRows(feed, (row) => (row.public_id === post.public_id ? { ...row, sticker: post.sticker ?? null } as GalleryRowBase : row))
-			)
-			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
-				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
-			)
-			rememberPublished(client, post)
-		},
+		onSuccess: (post) => takeChangedPost(client, post, { sticker: post.sticker ?? null }),
 	})
 }
 
@@ -520,6 +530,21 @@ export function useShowResults() {
 			void client.invalidateQueries({ queryKey: galleryKeys.own() })
 		},
 	})
+}
+
+/**
+ * Save an edited plan post (PostPlanDialog, `edit`), answered as postPlan
+ * answers, so the dialog reads one result whichever way it saved.
+ */
+export async function editPlanPost(publicId: string, words: PlanPostWords): Promise<PostPlanResult> {
+	const failed = "Your post didn't save. Try again in a moment."
+	try {
+		const response = await galleryPostSetWords(publicId, words)
+		if (!response.ok) return { ok: false, ...(await refusal(response, failed)) }
+		return { ok: true, post: (await response.json()) as PlanPost }
+	} catch {
+		return { ok: false, text: failed, field: null }
+	}
 }
 
 /**

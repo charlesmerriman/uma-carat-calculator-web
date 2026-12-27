@@ -24,6 +24,7 @@ function App() {
 			<Link to="/pvp">PvP</Link>
 			<Link to="/faq#tickets">FAQ answer</Link>
 			<Link to="/timeline?focus=banner-1">A banner</Link>
+			<Link to="/pvp?event=cm-22&comment=5">A comment</Link>
 			<button onClick={() => navigate(-1)}>Back</button>
 		</>
 	)
@@ -111,6 +112,15 @@ describe("coming back to a page", () => {
 		go("Timeline")
 		go("PvP")
 		expect(window.scrollY).toBe(500)
+	})
+
+	it("starts a link to a comment at the top, even on a page left part way down", () => {
+		show()
+		go("A comment")
+		scrollTo(500)
+		go("Timeline")
+		go("A comment")
+		expect(window.scrollY).toBe(0)
 	})
 
 	it("leaves a deep link to land itself", () => {

@@ -12,7 +12,7 @@
  *      link is what it is finishing.
  *   4. completeAccountLink() — verify the state, post the code, get the new row.
  *
- * WHY A SEPARATE sessionStorage KEY, AND WHY THAT IS NOT A DETAIL
+ * WHY A SEPARATE STORAGE KEY, AND WHY THAT IS NOT A DETAIL
  *
  * The server signs a link state with a different salt from a sign-in state and
  * binds it to the user id, so the two can never be confused THERE. This module
@@ -32,7 +32,9 @@ import type { LinkedProvider } from "../types/account"
 
 const API_URL = import.meta.env.VITE_API_URL
 
-/** Deliberately NOT socialAuth's "oauthState.v1" — see the module docblock. */
+/** Deliberately NOT socialAuth's "oauthState.v1" — see the module docblock.
+ *  In localStorage for the same reason as that one: the provider can come back
+ *  in a different tab. */
 const LINK_STATE_KEY = "accountLinkState.v1"
 
 /** Matches OAUTH_STATE_MAX_AGE_SECONDS on the backend; a UX guard only. */
@@ -72,6 +74,7 @@ const TOO_MANY = "Too many attempts. Please wait a while and try again."
 const GENERIC_START = "Connecting is unavailable right now. Please try again later."
 const GENERIC_COMPLETE = "Could not connect that account. Please try again."
 
+/** A stored pending link of any age, or null if it is missing or malformed. */
 function parsePendingLink(raw: string | null): PendingLink | null {
 	if (!raw) return null
 	try {
@@ -79,8 +82,7 @@ function parsePendingLink(raw: string | null): PendingLink | null {
 		if (
 			!isSocialProvider(parsed.provider) ||
 			typeof parsed.state !== "string" ||
-			typeof parsed.createdAt !== "number" ||
-			Date.now() - parsed.createdAt > STATE_MAX_AGE_MS
+			typeof parsed.createdAt !== "number"
 		) {
 			return null
 		}
@@ -91,29 +93,35 @@ function parsePendingLink(raw: string | null): PendingLink | null {
 }
 
 /**
- * Which provider a link is pending for, WITHOUT consuming the entry.
+ * Which provider the link with this `state` is for, WITHOUT consuming the
+ * entry, or null when the state isn't a pending link's.
  *
- * OAuthCallback calls this to decide which flow it is finishing. Reading does
- * not spend the state; only completeAccountLink does.
+ * OAuthCallback calls this to decide which flow it is finishing. It asks by
+ * state because every tab shares the entry: a link abandoned in one tab must not
+ * claim a sign-in coming back in another. Age is NOT checked here, so a link
+ * that took too long is still known to be a link and gets its own error;
+ * completeAccountLink is what refuses it.
  */
-export function peekPendingLinkProvider(): SocialProvider | null {
+export function peekPendingLinkProvider(state: string | null): SocialProvider | null {
 	try {
-		return parsePendingLink(sessionStorage.getItem(LINK_STATE_KEY))?.provider ?? null
+		const pending = parsePendingLink(localStorage.getItem(LINK_STATE_KEY))
+		return pending && pending.state === state ? pending.provider : null
 	} catch {
 		return null
 	}
 }
 
-/** Read and clear the pending link — single-use, like a sign-in state. */
-function takePendingLink(): PendingLink | null {
-	let raw: string | null = null
+/** Read and clear the pending link this `state` belongs to. Single-use, and
+ *  another state's entry is left alone, like a sign-in (takePendingLogin). */
+function takePendingLink(state: string): PendingLink | null {
 	try {
-		raw = sessionStorage.getItem(LINK_STATE_KEY)
-		sessionStorage.removeItem(LINK_STATE_KEY)
+		const pending = parsePendingLink(localStorage.getItem(LINK_STATE_KEY))
+		if (pending && pending.state !== state) return null
+		localStorage.removeItem(LINK_STATE_KEY)
+		return pending && Date.now() - pending.createdAt <= STATE_MAX_AGE_MS ? pending : null
 	} catch {
 		return null
 	}
-	return parsePendingLink(raw)
 }
 
 /**
@@ -145,7 +153,7 @@ export async function startAccountLink(provider: SocialProvider): Promise<void> 
 	// Written BEFORE navigating — nothing after assign() runs in this tab.
 	try {
 		const pending: PendingLink = { provider, state: data.state, createdAt: Date.now() }
-		sessionStorage.setItem(LINK_STATE_KEY, JSON.stringify(pending))
+		localStorage.setItem(LINK_STATE_KEY, JSON.stringify(pending))
 	} catch {
 		throw new ApiError("Connecting a provider needs browser storage enabled to work.")
 	}
@@ -166,7 +174,7 @@ export async function completeAccountLink(
 	code: string,
 	state: string
 ): Promise<LinkedProvider> {
-	const pending = takePendingLink()
+	const pending = takePendingLink(state)
 
 	if (
 		!pending ||

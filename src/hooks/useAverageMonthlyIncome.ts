@@ -1,9 +1,11 @@
 /**
  * Calculates average monthly income over a fixed 5-month window starting today.
- * This is purely additive — pull costs are not deducted.
+ * Income only: pull costs are not deducted. Careers can lower it, since the
+ * TP refills they take come off the carats their races win.
  */
 
 import { useMemo } from "react"
+import { careerExpenses } from "../utils/careerExpenses"
 import {
 	cumulativeClubRankCarats,
 	cumulativeDailyCarats,
@@ -19,10 +21,12 @@ import {
 	cumulativeRaceRewards,
 	parseLedger,
 } from "../utils/incomeLedger"
+import { projectionAnchor } from "../utils/projectionAnchor"
 import { startOfUtcDay } from "../utils/utcDates"
 import type { CalculationConstants } from "../types/constants"
 import type {
 	UserStats,
+	CareerPeriod,
 	IncomeLedgerRow,
 	ClubRank,
 	TeamTrialsRank,
@@ -45,6 +49,8 @@ interface AverageMonthlyIncomeParams {
 	championsMeetingRankData: ChampionsMeetingRank[]
 	leagueOfHeroesRankData: LeagueOfHeroesRank[]
 	incomeLedger: IncomeLedgerRow[]
+	/** Null: careers are closed to this visitor and count for nothing (hooks/useCareersAccess.ts). */
+	careerPeriods: CareerPeriod[] | null
 	constants: CalculationConstants
 }
 
@@ -90,6 +96,7 @@ export function useAverageMonthlyIncome({
 	championsMeetingRankData,
 	leagueOfHeroesRankData,
 	incomeLedger,
+	careerPeriods,
 	constants,
 }: AverageMonthlyIncomeParams): AverageMonthlyIncome {
 	return useMemo(() => averageMonthlyIncome({
@@ -99,6 +106,7 @@ export function useAverageMonthlyIncome({
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
 		incomeLedger,
+		careerPeriods,
 		constants,
 	}), [
 		userStatsData,
@@ -107,6 +115,7 @@ export function useAverageMonthlyIncome({
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
 		incomeLedger,
+		careerPeriods,
 		constants,
 	])
 }
@@ -125,13 +134,14 @@ export function averageMonthlyIncome({
 	championsMeetingRankData,
 	leagueOfHeroesRankData,
 	incomeLedger,
+	careerPeriods,
 	constants,
-}: AverageMonthlyIncomeParams, now: Date = new Date()): AverageMonthlyIncome {
+}: AverageMonthlyIncomeParams, clock?: Date): AverageMonthlyIncome {
 	{
 		const zero = { carats: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0, srShards: 0 }
 		if (!userStatsData) return zero
 
-		const today = startOfUtcDay(now)
+		const { now, today, racesFrom } = projectionAnchor(userStatsData, clock)
 		const end = monthlyWindowEnd(now)
 
 		const ledger = parseLedger(incomeLedger)
@@ -150,11 +160,11 @@ export function averageMonthlyIncome({
 		// Valued per event, not count x rank amount: what a rank pays
 		// depends on the event's number (raceRewardAmount).
 		const cmRewards = cumulativeRaceRewards(
-			ledger, "champions_meeting", today, end,
+			ledger, "champions_meeting", racesFrom, end,
 			cmRank
 		)
 		const lohRewards = cumulativeRaceRewards(
-			ledger, "league_of_heroes", today, end,
+			ledger, "league_of_heroes", racesFrom, end,
 			lohRank
 		)
 		const pack = userStatsData.daily_carat
@@ -187,7 +197,8 @@ export function averageMonthlyIncome({
 				  )
 				: 0) +
 			pack.freeCarats + pack.paidCarats +
-			pass.freeCarats + pass.paidCarats
+			pass.freeCarats + pass.paidCarats +
+			careerExpenses(userStatsData, constants, careerPeriods, now).caratsTo(end)
 
 		const umaTickets =
 			events.umaTickets +

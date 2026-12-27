@@ -1,16 +1,22 @@
 import { useRef } from "react"
-import { CalendarCheck, NotebookPen, Percent, RotateCcw, SlidersHorizontal } from "lucide-react"
+import { Link } from "react-router-dom"
+import { CalendarCheck, ClipboardPen, NotebookPen, Percent, RotateCcw, SlidersHorizontal } from "lucide-react"
 import type { ReactNode } from "react"
 import { NumberField, OptionalNumberField } from "../NumberField"
 import { ToggleSwitch } from "../ToggleSwitch"
-import type { PaidCaratUse, UserPlannedBanner } from "../../types"
+import type { CountTo, PaidCaratUse, UserPlannedBanner } from "../../types"
+import { BalanceDatePrompt } from "./BalanceDate"
+import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { CountStepper } from "./CountStepper"
+import { formatDate } from "../../utils/dateFormat"
 import { dailyPullSteps, freePullSteps, pulledSoFarSteps, ticketSteps } from "../../utils/countChips"
 import type { BoxSteps } from "../../utils/countChips"
 import {
 	MAX_ROW_COUNT,
+	isCountTo,
 	isPaidCaratUse,
 	pullsAlreadyMade,
+	rowCountTo,
 	rowDailyPullLimit,
 	rowFreePullsLeft,
 	rowTicketLimit,
@@ -45,6 +51,7 @@ export type RowOptionsChange = Partial<
 		| "pulls_already_made"
 		| "free_pulls_left"
 		| "daily_pulls_to_use"
+		| "count_to"
 		| "excluded_from_projection"
 	>
 >
@@ -59,21 +66,29 @@ interface RowOptionsPanelProps {
 	ticketsSpent: number
 	/** The banner's own free pulls; 0 when it has none (or is a step-up). */
 	bannerFreePulls: number
+	/** Whether the banner has dates: without them there is no other date to count to. */
+	hasDates: boolean
 	/** Days in the banner's window: the most daily paid pulls it can take. */
 	dailyPullDays: number
 	/** Daily paid pulls the row may use right now, as the automatic figure to show. */
 	dailyPullsAllowed: number
 	/**
-	 * Whether the banner is running today. "Pulled so far" and "Free pulls
-	 * left" are offered only then (or while one still holds a value, so it can
-	 * be cleared).
+	 * Whether the banner is running today, or was on the day the balances are
+	 * from. "Pulled so far" and "Free pulls left" are offered only then (or while
+	 * one still holds a value, so it can be cleared).
 	 */
 	isLive: boolean
 	/**
-	 * Sets "Free pulls left" and "Daily paid pulls" to what remains from now.
-	 * Absent when the row has neither to set, which draws no button.
+	 * Sets "Free pulls left" and "Daily paid pulls" to what remains from now, or
+	 * from the day the balances are from when one is set. Absent when the row has
+	 * neither to set, which draws no button.
 	 */
 	onUpdateToToday?: () => void
+	/** The day the balances are from, when the player set one: the button names it, and a changed count asks about it. */
+	balancesAt?: Date | null
+	onBalancesFromNow?: () => void
+	/** The banner's record in the Collection: only on a banner that has ended, signed in. */
+	recordHref?: string
 	pullShortcuts: PullShortcut[]
 	onChange: (change: RowOptionsChange) => void
 	onSetPulls: (pulls: number) => void
@@ -81,6 +96,8 @@ interface RowOptionsPanelProps {
 	children?: ReactNode
 	/** The odds picker, the desktop drawer's middle column (BannerRow); "columns" layout only. */
 	aside?: ReactNode
+	/** A button at the right end of the Odds title. */
+	asideAction?: ReactNode
 	/**
 	 * "wrap" is the phone card's one wrapping row. "columns" is the desktop
 	 * drawer: three titled columns of fixed width (This banner, Odds, Note), so
@@ -106,11 +123,21 @@ const PAID_OPTIONS: { value: PaidCaratUse | ""; label: string }[] = [
 	{ value: "all", label: "Discount and full price" },
 ]
 
+/** In date order; the last is the default, saved as null. */
+const COUNT_TO_OPTIONS: { value: CountTo | ""; label: string }[] = [
+	{ value: "start", label: "Start" },
+	{ value: "free_pulls", label: "End of free pulls" },
+	{ value: "", label: "End" },
+]
+
 // Neither depends on the row, so built once. The API's own bound is their only ceiling.
 const PULLED_SO_FAR_STEPS = pulledSoFarSteps(MAX_ROW_COUNT)
 const TICKET_STEPS = ticketSteps(MAX_ROW_COUNT)
 
 const LABEL = "whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-gray-400"
+
+/** The drawer's two columns of fields. The split is explained where they are laid out. */
+const DRAWER_COLUMNS = "grid grid-cols-[7.75rem_minmax(0,1fr)] gap-x-4"
 
 export const RowOptionsPanel = ({
 	plannedBanner,
@@ -118,15 +145,20 @@ export const RowOptionsPanel = ({
 	ticketKind,
 	ticketsSpent,
 	bannerFreePulls,
+	hasDates,
 	dailyPullDays,
 	dailyPullsAllowed,
 	isLive,
 	onUpdateToToday,
+	balancesAt = null,
+	onBalancesFromNow,
+	recordHref,
 	pullShortcuts,
 	onChange,
 	onSetPulls,
 	children,
 	aside,
+	asideAction,
 	layout = "wrap",
 	preferAbove = false,
 	className = "",
@@ -151,6 +183,22 @@ export const RowOptionsPanel = ({
 	const countBox = `pull-input pull-input--neutral w-14 ${layout === "columns" ? "h-9!" : "h-11!"}`
 	// The phone card's pads get 44px buttons, like everything else on it.
 	const pad: PadLook = { roomy: layout === "wrap", preferAbove }
+	const selectBox = `${controlHeight} min-w-0 rounded-md border border-gray-600 bg-gray-900 px-2 text-sm text-gray-100 focus:border-gray-400 focus:outline-none`
+	// What was pulled is from the same day as the balances. Changing it under a
+	// set date asks about the date, as changing a balance does (IncomeForm).
+	const balanceQuestion = useBalanceDateQuestion(balancesAt)
+	const changeProgress = (change: RowOptionsChange) => {
+		onChange(change)
+		balanceQuestion.ask()
+	}
+	const balanceDay = balancesAt && formatDate(balancesAt.toISOString())
+	const prompt = balanceQuestion.asked && balancesAt && onBalancesFromNow && (
+		<BalanceDatePrompt
+			date={balancesAt}
+			onSetNow={onBalancesFromNow}
+			className={layout === "wrap" ? "basis-full" : ""}
+		/>
+	)
 	const setTickets = (value: number) => onChange({ tickets_to_use: Math.min(value, MAX_ROW_COUNT) })
 
 	// Each field once, laid out by `layout` below. The phone card keeps the
@@ -210,7 +258,7 @@ export const RowOptionsPanel = ({
 					const value = event.target.value
 					onChange({ paid_carat_use: isPaidCaratUse(value) ? value : null })
 				}}
-				className={`${controlHeight} min-w-0 rounded-md border border-gray-600 bg-gray-900 px-2 text-sm text-gray-100 focus:border-gray-400 focus:outline-none`}
+				className={selectBox}
 			>
 				{PAID_OPTIONS.map((option) => (
 					<option key={option.value} value={option.value}>
@@ -229,7 +277,7 @@ export const RowOptionsPanel = ({
 				planned={plannedBanner.number_of_pulls}
 				boxClass={countBox}
 				pad={pad}
-				onChange={onChange}
+				onChange={changeProgress}
 			/>
 		</div>
 	)
@@ -245,7 +293,7 @@ export const RowOptionsPanel = ({
 			steps={freePullSteps(bannerFreePulls)}
 			boxClass={countBox}
 			pad={pad}
-			onChange={(value) => onChange({ free_pulls_left: value })}
+			onChange={(value) => changeProgress({ free_pulls_left: value })}
 		/>
 	)
 
@@ -272,20 +320,33 @@ export const RowOptionsPanel = ({
 		/>
 	)
 
+	// The panel's one action, tinted: in the same grey as the boxes around it,
+	// players took it for part of the heading and hunted for it.
+	// On a phone, a line of its own under the two fields it sets: beside a
+	// field it left a hole where that field has its label.
+	const actionClass = `${layout === "columns" ? "h-8" : "h-11 basis-full @card-wide:basis-auto"} flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25`
 	const updateButton = onUpdateToToday && (
 		<button
 			type="button"
 			onClick={onUpdateToToday}
-			title="Set what's left on this banner, with today's counted as used"
-			// On a phone, a line of its own under the two fields it sets: beside a
-			// field it left a hole where that field has its label.
-			// The panel's one tinted control: in the same grey as the boxes around it,
-			// players took it for part of the heading and hunted for it.
-			className={`${layout === "columns" ? "h-8" : "h-11 basis-full @card-wide:basis-auto"} flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25`}
+			title={
+				balanceDay
+					? `Set what was left on this banner on ${balanceDay}, with that day's counted as used`
+					: "Set what's left on this banner, with today's counted as used"
+			}
+			className={actionClass}
 		>
 			<CalendarCheck className="h-4 w-4 text-brand" aria-hidden="true" />
-			Update to today
+			Update to {balanceDay ?? "today"}
 		</button>
+	)
+
+	// Never beside "Update to today", which a banner that has ended doesn't have.
+	const recordLink = recordHref && (
+		<Link to={recordHref} title="Write down what you spent and got here, in your Collection" className={actionClass}>
+			<ClipboardPen className="h-4 w-4 text-brand" aria-hidden="true" />
+			Record pulls
+		</Link>
 	)
 
 	const countField = (
@@ -302,6 +363,36 @@ export const RowOptionsPanel = ({
 				/>
 			</div>
 		</div>
+	)
+
+	// On a step-up too, which has no free pulls: Start and End only.
+	const countToField = hasDates && (
+		// The drawer's own line under its two columns, whose fields and order are the
+		// team's: the label over the left one, the box over the right.
+		<label
+			className={
+				layout === "wrap"
+					? "flex min-w-0 max-w-60 flex-1 basis-32 flex-col gap-1"
+					: `${DRAWER_COLUMNS} items-center`
+			}
+		>
+			<span className={LABEL}>Count to</span>
+			<select
+				value={rowCountTo(plannedBanner) ?? ""}
+				onChange={(event) => {
+					const value = event.target.value
+					onChange({ count_to: isCountTo(value) ? value : null })
+				}}
+				title="The carats and tickets you'll have by this date, its own rewards included."
+				className={selectBox}
+			>
+				{COUNT_TO_OPTIONS.filter((option) => option.value !== "free_pulls" || bannerFreePulls > 0).map((option) => (
+					<option key={option.value} value={option.value}>
+						{option.label}
+					</option>
+				))}
+			</select>
+		</label>
 	)
 
 	const shortcutsField = pullShortcuts.length > 0 && (
@@ -334,7 +425,7 @@ export const RowOptionsPanel = ({
 		return (
 			<div className={className}>
 				<div className="grid w-full grid-cols-[22rem_32rem_minmax(14rem,1fr)] py-1">
-					<DrawerSection icon={<SlidersHorizontal />} title="This banner" action={updateButton}>
+					<DrawerSection icon={<SlidersHorizontal />} title="This banner" action={updateButton || recordLink}>
 						{/* Two columns, each a flow of its own (the team's layout). On the
 						    left the switch, then (live banners only) the free pulls left and
 						    the pulls already made. On the right the paid carats, how many
@@ -342,7 +433,7 @@ export const RowOptionsPanel = ({
 						    Tracen's font, the widest the site ships: "Count this banner"
 						    takes 121px on one line (wrapped, it pushed its column out of
 						    line with the other), and the paid carats' longest choice 180px. */}
-						<div className="grid grid-cols-[7.75rem_minmax(0,1fr)] gap-x-4">
+						<div className={DRAWER_COLUMNS}>
 							<div className="flex min-w-0 flex-col gap-3">
 								{countField}
 								{freePullsField}
@@ -355,10 +446,12 @@ export const RowOptionsPanel = ({
 								{!ticketsOnLeft && ticketsField}
 							</div>
 						</div>
+						{prompt}
+						{countToField}
 						{shortcutsField}
 					</DrawerSection>
 					{aside && (
-						<DrawerSection icon={<Percent />} title="Odds">
+						<DrawerSection icon={<Percent />} title="Odds" action={asideAction}>
 							{aside}
 						</DrawerSection>
 					)}
@@ -375,13 +468,16 @@ export const RowOptionsPanel = ({
 			<div className="flex flex-wrap items-end gap-x-5 gap-y-3">
 				{/* The drawer's rows, read across: two fields a line on a phone. */}
 				{countField}
+				{countToField}
 				{paidField}
 				{freePullsField}
 				{dailyPullsField}
 				{updateButton}
 				{pulledSoFarField}
+				{prompt}
 				{ticketsField}
 				{shortcutsField}
+				{recordLink}
 			</div>
 			{children}
 		</div>

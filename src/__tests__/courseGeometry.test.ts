@@ -5,12 +5,16 @@
  */
 import { describe, expect, it } from "vitest"
 import {
+	courseAt,
 	courseFacts,
 	derivedFacts,
 	elevationProfile,
 	formatMetres,
-	lapOf,
+	fractionToMetre,
+	lapGround,
+	lapShare,
 	markerLanes,
+	metreNearPoint,
 	metreToFraction,
 	phaseBands,
 	pointAtMetre,
@@ -23,9 +27,11 @@ import {
 	trackParts,
 	withLapRings,
 	type CourseMarker,
+	type Shape,
 } from "../utils/courseGeometry"
 import { schematicShape } from "../utils/courseSchematic"
-import { CHUKYO_1200, KAWASAKI_2100, NAKAYAMA_3600, SANTA_ANITA_2400, TOKYO_DIRT_1600 } from "./courseFixtures"
+import { CHUKYO_1200, HANSHIN_2200, KAWASAKI_2100, NAKAYAMA_2000, NAKAYAMA_2500, NAKAYAMA_3600, SANTA_ANITA_2400, TOKYO_DIRT_1600 } from "./courseFixtures"
+import { HANSHIN_3200_SHAPE, KYOTO_3200_SHAPE } from "./courseShapeFixtures"
 
 describe("Chukyo turf 1200 m, the worked example", () => {
 	it("puts the phases at 1/6, 2/3 and 5/6, phase 3 a band of its own", () => {
@@ -188,15 +194,6 @@ describe("metres to positions", () => {
 		expect(pointAtMetre(line, 550, 1200)[0]).toBeCloseTo(458.33, 2)
 	})
 
-	it("counts a lap each time the course has turned a full circle", () => {
-		// Nakayama 3600 turns two full circles: its home straight is run at the
-		// start, on lap two and at the finish.
-		const laps = lapOf(schematicShape(NAKAYAMA_3600))
-		expect(laps[0]).toBe(0)
-		expect(laps.at(-1)).toBe(2)
-		expect(lapOf(schematicShape(CHUKYO_1200)).every((lap) => lap === 0)).toBe(true)
-	})
-
 	it("moves each later pass a ring further in, blended across the corners before it", () => {
 		const shape = schematicShape(NAKAYAMA_3600)
 		const ringed = withLapRings(shape, NAKAYAMA_3600, 20)
@@ -262,5 +259,141 @@ describe("metres to positions", () => {
 			{ at: 560, kind: "position-keep-end", label: "c" },
 		]
 		expect(markerLanes(markers, 1200)).toEqual([0, 0, 1])
+	})
+})
+
+describe("the pointer's metre, back from a place", () => {
+	it("reads a fraction of the strip back to the metre it came from, held to the race", () => {
+		for (const metre of [0, 1, 533, 1199.5, 1200]) expect(fractionToMetre(metreToFraction(metre, 1200), 1200)).toBeCloseTo(metre, 6)
+		expect(fractionToMetre(-0.2, 1200)).toBe(0)
+		expect(fractionToMetre(1.4, 1200)).toBe(1200)
+	})
+
+	it("reads a point of the drawn track back to its metre, each lap on its own ring", () => {
+		for (const course of [CHUKYO_1200, KAWASAKI_2100, NAKAYAMA_3600]) {
+			const shape = withLapRings(schematicShape(course), course, 40)
+			for (let metre = 0; metre <= course.distance; metre += 37) {
+				const near = metreNearPoint(shape, pointAtMetre(shape, metre, course.distance), course.distance)
+				// Two metres: where a ring steps out, its path crosses itself within a few.
+				expect(Math.abs(near.metre - metre)).toBeLessThan(2)
+				expect(near.away).toBeLessThan(0.01)
+			}
+		}
+	})
+
+	it("gives a point beside the track the nearest metre and how far off it is", () => {
+		const line = Array.from({ length: 1001 }, (_, i) => [i, 0] as const)
+		expect(metreNearPoint(line, [250.5, 30], 2000)).toEqual({ metre: 501, away: 30 })
+		// Past the finish, the finish.
+		expect(metreNearPoint(line, [1010, 0], 2000)).toEqual({ metre: 2000, away: 10 })
+	})
+})
+
+describe("a race over its own ground, as one loop", () => {
+	const lapsOf = (shape: Shape, distance: number) => lapGround(shape, distance).laps.map((lap) => [Math.round(lap.start), Math.round(lap.end)])
+
+	it("leaves a race that never runs its own ground twice as it is, one lap", () => {
+		const shape = schematicShape(CHUKYO_1200)
+		const ground = lapGround(shape, 1200)
+		expect(ground.shape).toBe(shape)
+		expect(ground.laps).toEqual([{ start: 0, end: 1200 }])
+		expect(ground.passes.every((members) => members.length === 1)).toBe(true)
+	})
+
+	it("counts a lap as one circuit from the gate, so no lap runs its own ground twice", () => {
+		// Two laps for a race that only starts on its home straight, three where
+		// the gate's stretch is run three times.
+		for (const [course, count] of [[NAKAYAMA_2000, 2], [HANSHIN_2200, 2], [KAWASAKI_2100, 2], [NAKAYAMA_2500, 2], [NAKAYAMA_3600, 3]] as const) {
+			const { laps, passes } = lapGround(schematicShape(course), course.distance)
+			expect(laps).toHaveLength(count)
+			// End to end, gate to finish.
+			expect(laps[0].start).toBe(0)
+			expect(laps.at(-1)!.end).toBe(course.distance)
+			laps.slice(1).forEach((lap, n) => expect(lap.start).toBe(laps[n].end))
+			passes.forEach((members, i) => {
+				const metre = (index: number) => (index / 1000) * course.distance
+				const start = Math.max(...laps.map((lap) => lap.start).filter((each) => each <= metre(i)))
+				expect(members.filter((other) => other < i && metre(other) >= start)).toEqual([])
+			})
+		}
+	})
+
+	it("finds the laps on real paths, whose passes run a metre or two apart", () => {
+		expect(lapsOf(KYOTO_3200_SHAPE, 3200)).toEqual([[0, 1830], [1830, 3200]])
+		// The outer course, then the inner one.
+		expect(lapsOf(HANSHIN_3200_SHAPE, 3200)).toEqual([[0, 2051], [2051, 3200]])
+	})
+
+	it("lays every later pass on the first one's line, and leaves ground run once where it is", () => {
+		for (const shape of [KYOTO_3200_SHAPE, HANSHIN_3200_SHAPE]) {
+			const { shape: loop, laps, passes } = lapGround(shape, 3200)
+			const gaps: number[] = []
+			loop.forEach((point, i) => {
+				// 45 m either side: clear of where a pass joins the loop or parts from it, which is eased.
+				const around = passes.slice(Math.max(0, i - 14), i + 15).map((members, k) => members[0] < Math.max(0, i - 14) + k)
+				if (!around.includes(true)) expect(point).toEqual(shape[i])
+				if (around.includes(false)) return
+				if (metreNearPoint(shape, shape[i], 3200, { lap: laps[0] }).away < 3) gaps.push(metreNearPoint(loop, point, 3200, { lap: laps[0] }).away)
+			})
+			gaps.sort((a, b) => a - b)
+			expect(gaps.length).toBeGreaterThan(100)
+			// Centimetres on a track drawn 25 m wide; the last few, about to part, under a metre.
+			expect(gaps[Math.floor(gaps.length / 2)]).toBeLessThan(0.1)
+			expect(gaps.at(-1)).toBeLessThan(1)
+			// No heap of points at the gate, nor a step anywhere: each still leads on to the next.
+			for (let i = 1; i < loop.length; i++) {
+				const step = Math.hypot(loop[i][0] - loop[i - 1][0], loop[i][1] - loop[i - 1][1])
+				expect(step).toBeGreaterThan(2.5)
+				expect(step).toBeLessThan(4)
+			}
+		}
+	})
+
+	it("reads a point of the loop as the pass on top, or as the shown lap's own", () => {
+		const { shape, laps } = lapGround(KYOTO_3200_SHAPE, 3200)
+		const at = (metre: number) => pointAtMetre(shape, metre, 3200)
+		// Corner 3, on lap one (500 m) and lap two: the whole race shows lap two there.
+		const later = metreNearPoint(shape, at(500), 3200, { onTop: 12 }).metre
+		expect(later).toBeGreaterThan(laps[1].start)
+		expect(metreNearPoint(shape, at(500), 3200, { lap: laps[0] }).metre).toBeCloseTo(500, 0)
+		expect(metreNearPoint(shape, at(500), 3200, { lap: laps[1] }).metre).toBeCloseTo(later, 0)
+		// The home straight's far end is run on lap one only: nothing on top of it.
+		expect(metreNearPoint(shape, at(1500), 3200, { onTop: 12 }).metre).toBeCloseTo(1500, 0)
+		expect(metreNearPoint(shape, at(1500), 3200, { lap: laps[1] }).away).toBeGreaterThan(50)
+		// Beside the track, on no surface: still the later pass.
+		const [x, y] = at(300)
+		expect(metreNearPoint(shape, [x, y - 20], 3200, { onTop: 12 }).metre).toBeGreaterThan(laps[1].start)
+	})
+
+	it("gives a lap its share of a stretch, but not a scrap over the line", () => {
+		const lap = { start: 1000, end: 2000 }
+		expect(lapShare(900, 1200, null)).toEqual({ start: 900, end: 1200 })
+		expect(lapShare(900, 1200, lap)).toEqual({ start: 1000, end: 1200 })
+		expect(lapShare(1900, 2200, lap)).toEqual({ start: 1900, end: 2000 })
+		expect(lapShare(200, 900, lap)).toBeNull()
+		expect(lapShare(2000, 2100, lap)).toBeNull()
+		// 4 m of it: the other lap's, which has the rest.
+		expect(lapShare(1996, 2200, lap)).toBeNull()
+		expect(lapShare(800, 1004, lap)).toBeNull()
+		// Starting just before the line, it keeps the metre it is known by.
+		expect(lapShare(994, 1300, lap)).toEqual({ start: 994, end: 1300 })
+		// A stretch that short to begin with is all there is of it.
+		expect(lapShare(1500, 1506, lap)).toEqual({ start: 1500, end: 1506 })
+	})
+})
+
+describe("what is at a metre", () => {
+	it("names the phase, the corner or straight and the hill, the later one on a boundary", () => {
+		expect(courseAt(CHUKYO_1200, 0).names).toEqual(["Early-race", "Straight"])
+		expect(courseAt(CHUKYO_1200, 550).names).toEqual(["Mid-race", "Corner 4", "Downhill 1%"])
+		expect(courseAt(CHUKYO_1200, 800).names).toEqual(["Late-race", "Final straight", "Downhill 1%"])
+		expect(courseAt(CHUKYO_1200, 1200).names).toEqual(["Last spurt", "Final straight"])
+	})
+
+	it("tells the laps apart, and says nothing of a stretch the game leaves out", () => {
+		expect(courseAt(NAKAYAMA_3600, 300).names).toEqual(["Early-race", "Corner 1", "Uphill 1.5%"])
+		expect(courseAt(NAKAYAMA_3600, 1980).names).toEqual(["Mid-race", "Corner 1", "Uphill 1.5%"])
+		// Santa Anita opens with 200 m in neither list.
+		expect(courseAt(SANTA_ANITA_2400, 100).names).toEqual(["Early-race"])
 	})
 })

@@ -1,16 +1,17 @@
 /**
  * "Import from the game": read umadump's files in the browser, preview them,
- * save. Up to three files at once, each recognised by its shape, never by its
- * name (utils/gameImport):
+ * save. Any of them at once, each recognised by its shape, never by its name
+ * (utils/gameImport):
  *
  *   trained_chara_data.json   veterans      (umadumpVeterans.ts)
  *   card_data.json            umas owned    (umadumpRoster.ts)
  *   support_card_data.json    cards owned   (umadumpRoster.ts)
+ *   gacha_history.json        pulls         (umadumpGacha.ts)
  *   TT-<date>_<time>.json     a Team Trials match (umadumpTeamTrials.ts),
  *                             while the planner is open to the account
  *
- * An inline panel on the Collection page, like the add form. Everything each
- * file says is sent, the player's own game account id and memos included;
+ * An inline panel on the Collection page, like the add form. Everything the
+ * first three say is sent, the player's own game account id and memos included;
  * other players' account ids are stripped first (owner, 2026-10-26).
  *
  * Veterans: the preview ticks every one, newest first, borrowed ones marked,
@@ -34,7 +35,13 @@
  * Files of two accounts are never sent, and a uma file that lacks an outfit the
  * veterans were trained in is left out: it names no account.
  *
- * The three files are parsed, and the request packed, in a worker: the veteran
+ * PULLS (pulls/PullsPreview.tsx) are added, never replaced: a file read twice
+ * changes nothing. A record the player typed stays, and isn't sent for, unless they
+ * switch that banner to the file. The file doesn't say whose it is, so with the
+ * others it goes after them: a refusal stops it too, and an overwrite adds no
+ * pulls to the account before's. One history at a time.
+ *
+ * The files are parsed, and the requests packed, in a worker: the veteran
  * file is megabytes (services/collectionWorker.ts).
  *
  * A match file is not kept on the account. It sets the Team Trials Current
@@ -51,24 +58,29 @@ import { trainedUmaKeys, useImportVeterans } from "../../services/trainedUmaQuer
 import { fillLineupFromMatch, type PickedMatchFile } from "../../services/trialsMatchImport"
 import { isDifferentAccount } from "../../services/importRefusal"
 import { rosterKeys, useImportRoster } from "../../services/rosterQueries"
+import { gameGachasQuery, importPulls, pullRecordKeys, pullRecordsQuery } from "../../services/pullRecordQueries"
 import { failureText } from "../../services/galleryQueries"
 import { NOT_READ, openCollectionWork, type CollectionWork } from "../../services/collectionWorker"
 import { COLLECTION_FILES, collectionFiles } from "../../services/replayFolder"
 import { tellTabs } from "../../services/umadumpWatch/tabs"
-import { noteImport, watchSnapshot } from "../../services/umadumpWatch/watchStore"
+import { markPulls, noteImport, watchSnapshot } from "../../services/umadumpWatch/watchStore"
 import { umasFit } from "../../utils/gameImport/gameAccount"
 import { gameIdsOf } from "../../utils/gameImport/gameIds"
-import type { FileReport, PackedBody } from "../../utils/gameImport/collectionWork"
+import { pullIdsOf } from "../../utils/gameImport/umadumpGacha"
+import type { FileReport, PackedBody, PullsReport } from "../../utils/gameImport/collectionWork"
 import type { ExportKind } from "../../utils/gameImport/umadumpRoster"
 import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { isTeamTrialsMatch, matchFileTime } from "../../utils/gameImport/umadumpTeamTrials"
 import { matchPlayedText } from "../../utils/teamTrialsMatch"
+import { typedRecords } from "../../utils/pullHistory"
 import { statLine } from "../../utils/trainedUmas"
+import type { GameGacha, PullRecord } from "../../types/pullRecord"
 import type { TrainedUma } from "../../types/trainedUma"
 import { useTeamTrialsOpen } from "../pvp/pvpTabs"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { OverwriteQuestions } from "../umadump/OverwriteQuestions"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
+import { PullsPreview } from "./pulls/PullsPreview"
 
 type Report<Kind extends ExportKind> = Extract<FileReport, { kind: Kind }>
 
@@ -77,9 +89,11 @@ interface ReadFiles {
 	veterans?: Report<"veterans">
 	umas?: Report<"umas">
 	supportCards?: Report<"support_cards">
+	/** A gacha history, with the banner list and the records it was read against. */
+	pulls?: PullsReport & { leftOut: number; gachas: GameGacha[]; records: PullRecord[] }
 	/** The newest Team Trials match among the files, when there is one. */
 	match?: PickedMatchFile
-	/** One sentence per file that was not one of the three. */
+	/** One sentence per file this doesn't read. */
 	problems: string[]
 	/** The veteran file and the card file name two game accounts: nothing is sent. */
 	mixed: boolean
@@ -90,6 +104,8 @@ interface ReadFiles {
 /** Said when the API gave no reason of its own. */
 const UNSAVED = "The import wasn't saved."
 const HALF = "Only your veterans were overwritten."
+const PULLS_UNSAVED = "Your pulls weren't saved."
+const OTHER_PULLS = "Pulls: not added, since the ones here are your other account's. Start over on the Pulls tab first."
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
@@ -104,8 +120,11 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 	const [read, setRead] = useState<ReadFiles>({ problems: [], mixed: false, review: false })
 	const [filling, setFilling] = useState(fromFolder)
 	const [ticked, setTicked] = useState<Set<number>>(new Set())
+	/** Typed banners the player switched to the file. */
+	const [useFile, setUseFile] = useState<Set<number>>(new Set())
 	const [saving, setSaving] = useState(false)
-	const [matchError, setMatchError] = useState("")
+	/** Why the pulls or the match's lineup weren't saved. */
+	const [otherError, setOtherError] = useState("")
 	/** The API said these are another game account's: asking whether to overwrite. */
 	const [asking, setAsking] = useState(false)
 	/** They said yes, for these files: a Save tried again overwrites too. "half": the veterans went through before something failed. */
@@ -134,11 +153,14 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 				if (report.kind === "veterans") next.veterans = report
 				else if (report.kind === "umas") next.umas = report
 				else if (report.kind === "support_cards") next.supportCards = report
-				else if (!report.whole) next.problems.push(`${file.name} isn't JSON.`)
+				else if (report.kind === "pulls") {
+					if (next.pulls) next.problems.push(`${file.name}: one gacha history at a time.`)
+					else next.pulls = { ...(await readPulls(work)), leftOut: report.leftOut }
+				} else if (!report.whole) next.problems.push(`${file.name} couldn't be read. It may have been cut short.`)
 				else if (report.error) next.problems.push(`${file.name}: ${report.error}`)
 				else if (!(await readMatch(file, next))) {
 					next.problems.push(
-						`${file.name} isn't one of the files this reads. Pick trained_chara_data.json, card_data.json or support_card_data.json.`
+						`${file.name} isn't one of the files this reads. Pick trained_chara_data.json, card_data.json, support_card_data.json or gacha_history.json.`
 					)
 				}
 			}
@@ -156,7 +178,15 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 		const unticked = new Set(review ? watchSnapshot().collection.unticked : [])
 		setRead(next)
 		setOverwrite(false)
+		setUseFile(new Set())
 		setTicked(new Set((next.veterans?.veterans ?? []).map((veteran) => veteran.import_key).filter((key) => !unticked.has(key))))
+	}
+
+	/** The gacha history the worker just read, against the banners and the records as they are now. */
+	const readPulls = async (work: CollectionWork) => {
+		const [gachas, records] = await Promise.all([client.fetchQuery(gameGachasQuery), client.fetchQuery({ ...pullRecordsQuery, staleTime: 0 })])
+		await work.knowPulls(pullIdsOf(index.catalogue, gachas))
+		return { ...(await work.pulls()), gachas, records }
 	}
 
 	/** Whether the file is a Team Trials match, kept when it is the newest of those picked: the team as it is now. */
@@ -193,12 +223,13 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 			return next
 		})
 
-	const hasSomething = Boolean(read.veterans || read.umas || read.supportCards || read.match)
+	const typedKept = read.pulls ? typedRecords(read.pulls.records).flatMap(({ gacha }) => (gacha !== null && !useFile.has(gacha) ? [gacha] : [])) : []
+	const hasSomething = Boolean(read.veterans || read.umas || read.supportCards || read.match || read.pulls?.banners.some(({ gacha }) => !typedKept.includes(gacha)))
 
-	/** Veterans first, then the roster; each says how it went in one toast. */
+	/** Veterans first, then the roster, then the pulls; each says how it went in one toast. */
 	const submit = async (replace: boolean) => {
 		setSaving(true)
-		setMatchError("")
+		setOtherError("")
 		saveVeterans.reset()
 		saveRoster.reset()
 		const lines: string[] = []
@@ -239,6 +270,22 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 					lines.push(`${label}: ${parts.length ? parts.join(", ") : "no change"}.`)
 				}
 			}
+			const fromFile = read.pulls?.records.some((record) => record.source === "file")
+			if (read.pulls && fromFile && (replace || watchSnapshot().pulls.replaced)) {
+				if (!read.veterans && !read.umas && !read.supportCards && !read.match) {
+					setOtherError(OTHER_PULLS)
+					return
+				}
+				lines.push(OTHER_PULLS)
+			} else if (read.pulls && work) {
+				const { banners, records } = await importPulls(await work.packPulls({ useFile: [...useFile], without: typedKept }))
+				if (banners.length > 0) client.setQueryData<PullRecord[]>(pullRecordKeys.all, records)
+				tellTabs({ kind: "saved", keys: [pullRecordKeys.all] })
+				// The first pulls from a file since any overwrite: this account's, so the watch may add to them.
+				if (!fromFile) markPulls((marks) => ({ ...marks, replaced: false }))
+				const updated = banners.filter((banner) => banner.new > 0).length
+				lines.push(`Pulls: ${updated ? `${plural(updated, "banner", "banners")} updated` : "no change"}.`)
+			}
 			if (read.match && account) {
 				// Last, so the veterans it names are already in the Collection.
 				const filled = await fillLineupFromMatch({ client, owner: account.username, file: read.match, umas: index.catalogue.umas, veterans: collection })
@@ -251,11 +298,11 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 				saveVeterans.reset()
 				saveRoster.reset()
 				if (read.veterans && read.umas && read.supportCards) setAsking(true)
-				else setMatchError("These files are from a different account. To overwrite your Collection, choose all three.")
+				else setOtherError("These files are from a different account. To overwrite your Collection, choose all three.")
 				return
 			}
-			// A veteran or roster mutation's error is shown below the preview. The lineup's has no mutation to hold it.
-			setMatchError(failureText(failure, "Your Team Trials lineup wasn't saved."))
+			// A veteran or roster mutation's error is shown below the preview. These two have no mutation to hold it.
+			setOtherError(failureText(failure, read.pulls ? PULLS_UNSAVED : "Your Team Trials lineup wasn't saved."))
 		} finally {
 			setSaving(false)
 		}
@@ -276,18 +323,19 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 				</a>{" "}
 				wrote (a community tool we don&apos;t make, for the Steam version): <code className="text-gray-300">trained_chara_data.json</code>{" "}
 				for veterans, <code className="text-gray-300">card_data.json</code> for your umas,{" "}
-				<code className="text-gray-300">support_card_data.json</code> for your cards. One or all three.{" "}
+				<code className="text-gray-300">support_card_data.json</code> for your cards, <code className="text-gray-300">gacha_history.json</code> in
+				the <code className="text-gray-300">gacha_history</code> folder for your pulls. One or more.{" "}
 				{teamTrialsOpen && (
 					<>
 						A Team Trials match file can go in with them and sets your Team Trials lineup. Those are in umadump&apos;s{" "}
 						<code className="text-gray-300">race_replays\team_stadium</code> folder, named TT and the date. If umadump runs as
-						administrator, that folder is under <code className="text-gray-300">C:\Windows\System32</code>, away from your veteran
+						administrator, both folders are under <code className="text-gray-300">C:\Windows\System32</code>, away from your veteran
 						file.{" "}
 					</>
 				)}
 				The files are read here, in
-				your browser. Everything they say is kept on your account, your memos and game account id included. Other players&apos;
-				account ids are removed before anything is sent.
+				your browser. Everything the first three say is kept on your account, your memos and game account id included. Other
+				players&apos; account ids are removed before anything is sent.
 			</p>
 
 			<label className={`${ACTION_BUTTON} w-fit cursor-pointer`}>
@@ -375,6 +423,25 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 				</section>
 			)}
 
+			{read.pulls && (
+				<PullsPreview
+					report={read.pulls}
+					umas={index.catalogue.umas}
+					cards={index.catalogue.support_cards}
+					gachas={read.pulls.gachas}
+					records={read.pulls.records}
+					useFile={useFile}
+					onUseFile={(gacha, use) =>
+						setUseFile((current) => {
+							const next = new Set(current)
+							if (use) next.add(gacha)
+							else next.delete(gacha)
+							return next
+						})
+					}
+				/>
+			)}
+
 			{read.match && (
 				<section className="flex flex-col gap-1 text-sm text-gray-300" aria-label="Team Trials match in the files">
 					<p>A Team Trials match, played {matchPlayedText(read.match.playedAt)}.</p>
@@ -390,9 +457,9 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 					{failure}
 				</p>
 			) : (
-				matchError && (
+				otherError && (
 					<p className="text-sm text-highlight" role="alert">
-						{matchError}
+						{otherError}
 					</p>
 				)
 			)}

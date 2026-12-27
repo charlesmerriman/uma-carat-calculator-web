@@ -11,19 +11,25 @@
  * opens the record that set it where there is one: a rank row, an event, a
  * Champions Meeting or a League of Heroes. The constants behind the formulas
  * are behind the code (release 3), so they are named, not opened. A recurring
+ * Event rewards open by kind of event first, as in the players' own card
+ * (carat-calculator/RowBreakdown.tsx): a year of them is about 190 lines. A recurring
  * line shows its working under it ("24 days x 96.43 carats"), the engine's own
  * counts and rates, only when it adds up to the line (utils/incomeWorking.ts).
  */
 
+import { useId, useState } from "react"
+import { ChevronDown } from "lucide-react"
 import { formatDate, formatUtcDay } from "../../utils/dateFormat"
-import type { IncomePart } from "../../utils/incomeProjection"
+import type { IncomeEntry, IncomePart } from "../../utils/incomeProjection"
 import { rawSum, type IncomeCurrency, type IncomeWorking } from "../../utils/incomeWorking"
 import { openAdminEditor } from "./adminSelection"
-import { ENTRY_RESOURCE, INCOME_LABELS as LABELS, incomeAmounts as amounts } from "./incomeLines"
+import { byEventKind, INCOME_LABELS as LABELS, type EventKindGroup, type EventKindNames } from "../../utils/incomeLabels"
+import { adminCount } from "./form/adminStyles"
+import { ENTRY_RESOURCE, incomeAmounts as amounts } from "./incomeLines"
 import { useIncomeTrace, type IncomeTrace } from "./traceStore"
 
-// The parts' names, the record behind an entry and "what it pays" are
-// incomeLines.ts's, shared with the Lab's Ledger.
+// The record behind an entry and "what it pays" are incomeLines.ts's, shared
+// with the Lab's Ledger.
 const round = (value: number) => Math.round(value).toLocaleString("en-US")
 
 const PAYS: Record<IncomeCurrency, [string, string]> = {
@@ -42,9 +48,9 @@ const figure = (value: number) => value.toLocaleString("en-US", { maximumFractio
  * carats = 2,314.29, rounded up to 2,320". Terms that pay nothing are left out.
  */
 const Working = ({ working, part }: { working: IncomeWorking; part: IncomePart }) => {
-	const terms = working.terms.filter((term) => term.count > 0 && term.each > 0)
+	const terms = working.terms.filter((term) => term.count > 0 && term.each !== 0)
 	if (terms.length === 0) return null
-	const sums = terms.map((term) => `${figure(term.count)} ${term.unit[term.count === 1 ? 0 : 1]} × ${figure(term.each)} ${PAYS[term.pays][term.each === 1 ? 0 : 1]}`)
+	const sums = terms.map((term) => `${figure(term.count)} ${term.unit[term.count === 1 ? 0 : 1]} × ${figure(term.each)} ${PAYS[term.pays][Math.abs(term.each) === 1 ? 0 : 1]}`)
 	const raw = rawSum(working, "freeCarats")
 	return (
 		<div className="flex flex-col pl-3 text-xs text-(--admin-ink-3)">
@@ -69,6 +75,63 @@ const MonthlyFigures = ({ monthly }: { monthly: NonNullable<IncomeTrace["monthly
 		].join(", ")} a month
 	</p>
 )
+
+/** Dated income line by line, each opening the record that set it where there is one. */
+const Entries = ({ entries, id }: { entries: readonly IncomeEntry[]; id?: string }) => (
+	<ul id={id} className="flex flex-col gap-0.5 pl-3 text-xs">
+		{entries.map((entry, index) => {
+			const resource = ENTRY_RESOURCE[entry.kind]
+			return (
+				<li key={`${entry.kind}-${entry.sourceId}-${index}`} className="flex flex-wrap gap-x-2">
+					<span className="text-(--admin-ink-3)">{formatDate(entry.at.toISOString())}</span>
+					{resource && entry.sourceId !== null ? (
+						<button type="button" className="text-(--admin-ink) hover:text-admin hover:underline" onClick={() => openAdminEditor(resource, String(entry.sourceId))}>
+							{entry.name}
+						</button>
+					) : (
+						<span className="text-(--admin-ink)">{entry.name}</span>
+					)}
+					<span className="text-(--admin-ink-3)">{amounts(entry)}</span>
+				</li>
+			)
+		})}
+	</ul>
+)
+
+const PAID_FIELDS = ["freeCarats", "paidCarats", "umaTickets", "supportTickets", "ssrShards"] as const
+type Paid = Record<(typeof PAID_FIELDS)[number], number>
+
+/** One kind of event, which opens to its events. */
+const KindLine = ({ group, paid }: { group: EventKindGroup<IncomeEntry>; paid: Paid }) => {
+	const [open, setOpen] = useState(false)
+	const entriesId = useId()
+	return (
+		<li className="flex flex-col gap-0.5">
+			<button type="button" aria-expanded={open} aria-controls={entriesId} className="flex flex-wrap items-center gap-x-2 text-left hover:text-admin" onClick={() => setOpen((was) => !was)}>
+				<span className="font-medium text-(--admin-ink)">{group.name}</span>
+				<span className={adminCount()}>{group.entries.length}</span>
+				<ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+				<span className="text-(--admin-ink-2)">{amounts(paid)}</span>
+			</button>
+			{open && <Entries id={entriesId} entries={group.entries} />}
+		</li>
+	)
+}
+
+/** Event rewards by kind, the most free carats first, the kinds adding up to the part. */
+const Kinds = ({ entries, names }: { entries: readonly IncomeEntry[]; names: EventKindNames | undefined }) => {
+	const groups = byEventKind(entries, names)
+		.map((group) => ({
+			group,
+			paid: Object.fromEntries(PAID_FIELDS.map((field) => [field, group.entries.reduce((sum, entry) => sum + entry[field], 0)])) as Paid,
+		}))
+		.sort((a, b) => b.paid.freeCarats - a.paid.freeCarats)
+	return (
+		<ul className="flex flex-col gap-1 pl-3 text-xs">
+			{groups.map(({ group, paid }) => <KindLine key={group.key} group={group} paid={paid} />)}
+		</ul>
+	)
+}
 
 export const TraceCard = ({ id }: { id: string | null }) => {
 	const trace = useIncomeTrace()
@@ -120,24 +183,9 @@ export const TraceCard = ({ id }: { id: string | null }) => {
 									</div>
 									{part.working && <Working working={part.working} part={part} />}
 									{part.entries && part.entries.length > 0 && (
-										<ul className="flex flex-col gap-0.5 pl-3 text-xs">
-											{part.entries.map((entry, index) => {
-												const resource = ENTRY_RESOURCE[entry.kind]
-												return (
-													<li key={`${entry.kind}-${entry.sourceId}-${index}`} className="flex flex-wrap gap-x-2">
-														<span className="text-(--admin-ink-3)">{formatDate(entry.at.toISOString())}</span>
-														{resource && entry.sourceId !== null ? (
-															<button type="button" className="text-(--admin-ink) hover:text-admin hover:underline" onClick={() => openAdminEditor(resource, String(entry.sourceId))}>
-																{entry.name}
-															</button>
-														) : (
-															<span className="text-(--admin-ink)">{entry.name}</span>
-														)}
-														<span className="text-(--admin-ink-3)">{amounts({ ...entry, paidCarats: 0 })}</span>
-													</li>
-												)
-											})}
-										</ul>
+										part.key === "events"
+											? <Kinds entries={part.entries} names={trace.eventKinds} />
+											: <Entries entries={part.entries} />
 									)}
 								</li>
 							)

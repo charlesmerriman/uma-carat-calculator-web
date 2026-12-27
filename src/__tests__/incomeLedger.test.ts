@@ -419,6 +419,12 @@ describe('an event paid day by day (day_carats)', () => {
     expect(entries.reduce((sum, entry) => sum + entry.carats, 0)).toBe(cumulativeEventRewards(ledger, before, end).carats)
   })
 
+  it('leaves out a row that is there for its hint books alone', () => {
+    const end = utc('2026-11-11T21:59:59Z')
+    const books = parseLedger([{ ...story, name: 'Books', carats: 0, uma_tickets: 0, payouts: [], day_carats: [], hint_books: [8, 4, 2, 1] }])
+    expect(eventRewardEntries([...ledger, ...books], before, end).map(({ row }) => row.name)).toEqual([story.name])
+  })
+
   it('pays everything at the start when the lists do not line up, or are absent', () => {
     const odd = parseLedger([{ ...story, day_carats: [1080, 1080] }])[0]
     expect(eventCaratsInWindow(odd, before, utc('2026-11-09T23:00:00Z'))).toBe(2160)

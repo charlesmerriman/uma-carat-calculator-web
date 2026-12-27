@@ -24,16 +24,19 @@ import { useEffect, useMemo, useState } from "react"
 import { NavLink } from "react-router-dom"
 import { ChartColumn, Download, Pencil, Table2, TriangleAlert } from "lucide-react"
 import { useCalculatorData } from "../../../../services/CalculatorContext"
-import { formatDate } from "../../../../utils/dateFormat"
+import { formatDate, formatUtcDay } from "../../../../utils/dateFormat"
 import { createIncomeProjection } from "../../../../utils/incomeProjection"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_ICON, ADMIN_SMALL, adminChip, adminCount } from "../../form/adminStyles"
-import { ENTRY_RESOURCE, INCOME_LABELS } from "../../incomeLines"
+import { INCOME_LABELS } from "../../../../utils/incomeLabels"
+import { ENTRY_RESOURCE } from "../../incomeLines"
+import { NumberField } from "../../../NumberField"
+import { CAREER_FIELDS } from "../../../carat-calculator/careerFields"
 import { readSample, sampleStats, writeSample, type SampleProfile } from "./ledgerProfile"
 import {
-	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, ledgerFigure, ledgerTotals, oddCells, oddDays,
-	type Ledger, type LedgerCurrency, type LedgerEntry, type LedgerRow,
-} from "./ledgerRows"
+	LEDGER_CURRENCIES, buildLedger, dayEnds, type Ledger, type LedgerCurrency, type LedgerEntry, type LedgerRow,
+} from "../../../../utils/incomeWindows"
+import { bannerEnds, ledgerCsv, ledgerFigure, ledgerTotals, oddCells, oddDays } from "./ledgerRows"
 import { useOpenRecord } from "./openRecord"
 
 /** A column's heading: the part's name, cut to what fits a column. The full name is its tooltip. */
@@ -43,6 +46,7 @@ const HEADINGS: Record<string, string> = {
 	club_rank: "Club rank",
 	login_and_gifts: "Login, gifts",
 	misc_earnings: "Misc",
+	careers: "Careers",
 	daily_carat_pack: "Carat pack",
 	training_pass: "Training pass",
 	shop_tickets: "Shop",
@@ -78,11 +82,13 @@ function download(name: string, text: string): void {
 const cellFigure = (value: number) => (Math.round(value) === 0 ? "–" : ledgerFigure(value))
 
 const dateOf = (row: LedgerRow) => formatDate(row.end.end.toISOString())
+/** A day row is a whole UTC day, so its name is the UTC date wherever it is read. */
+const dayOf = (row: LedgerRow) => formatUtcDay(row.end.end)
 
 export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, fullIncomeLedger, calculationConstants,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, fullIncomeLedger, careerPeriods, calculationConstants,
 		umaBannerData, supportBannerData, stepUpBannerData,
 	} = useCalculatorData()
 	const [settings, setSettings] = useState<Settings>(userStatsData ? "plan" : "sample")
@@ -107,11 +113,12 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 			// buys nothing and enters every race.
 			userPlannedPurchaseData: mine ? userPlannedPurchaseData : [],
 			incomeLedger: mine ? incomeLedger : fullIncomeLedger,
+			careerPeriods,
 			constants: calculationConstants,
 		})
 	}, [
 		settings, sample, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, fullIncomeLedger, calculationConstants,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, fullIncomeLedger, careerPeriods, calculationConstants,
 	])
 
 	const ledger = useMemo(() => {
@@ -123,7 +130,7 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 
 	const csv = () => {
 		const first = view === "day"
-			? { heading: "Day", text: dateOf }
+			? { heading: "Day", text: dayOf }
 			: { heading: "Banner", text: (row: LedgerRow) => [row.end.label, ...row.end.others].join(" + ") }
 		download(view === "day" ? "ledger-by-day.csv" : "ledger-by-banner.csv", ledgerCsv(ledger, INCOME_LABELS, first, view === "day" ? null : dateOf))
 	}
@@ -134,11 +141,14 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 		{ key: "champions_meeting_rank", label: "CM", options: championsMeetingRankData },
 		{ key: "league_of_heroes_rank", label: "LoH", options: leagueOfHeroesRankData },
 	]
-	const switches: ReadonlyArray<{ key: "daily_carat" | "training_pass" | "misc_earnings" | "monthly_shop_tickets"; label: string }> = [
+	const switches: ReadonlyArray<{ key: "daily_carat" | "training_pass" | "misc_earnings" | "monthly_shop_tickets" | "careers_enabled" | "reroll_pack"; label: string }> = [
 		{ key: "daily_carat", label: "Daily carat pack" },
 		{ key: "training_pass", label: "Training pass" },
 		{ key: "misc_earnings", label: "Misc earnings" },
 		{ key: "monthly_shop_tickets", label: "Shop tickets" },
+		{ key: "careers_enabled", label: "Careers" },
+		// It changes nothing but careers.
+		...(sample.careers_enabled ? [{ key: "reroll_pack", label: "Reroll pack" } as const] : []),
 	]
 
 	return (
@@ -194,6 +204,17 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 						<label key={item.key} className="lab-check">
 							<input type="checkbox" checked={sample[item.key]} onChange={(event) => changeSample({ [item.key]: event.target.checked })} />
 							{item.label}
+						</label>
+					))}
+					{sample.careers_enabled && CAREER_FIELDS.map(({ key, label, max }) => (
+						<label key={key} className="lab-pick">
+							<span>{label}</span>
+							<NumberField
+								value={Math.min(sample[key], max(calculationConstants, careerPeriods ?? []))}
+								onChange={(next) => changeSample({ [key]: Math.min(next, max(calculationConstants, careerPeriods ?? [])) })}
+								ariaLabel={label}
+								className="w-8 bg-transparent text-center"
+							/>
 						</label>
 					))}
 				</div>
@@ -439,8 +460,8 @@ const LedgerDays = ({ ledger, balance }: { ledger: Ledger; balance: string }) =>
 								key={row.end.key}
 								type="button"
 								aria-pressed={index === at}
-								aria-label={`${dateOf(row)}: ${ledgerFigure(row.window)}`}
-								title={`${dateOf(row)}: ${ledgerFigure(row.window)}`}
+								aria-label={`${dayOf(row)}: ${ledgerFigure(row.window)}`}
+								title={`${dayOf(row)}: ${ledgerFigure(row.window)}`}
 								className={`lab-day ${index === at ? "lab-day--sel" : odd.has(row.end.key) ? "lab-day--odd" : ""}`}
 								style={{ height: `${Math.max(1.5, (row.window / top) * 100)}%` }}
 								onClick={() => setPicked(index)}
@@ -448,7 +469,7 @@ const LedgerDays = ({ ledger, balance }: { ledger: Ledger; balance: string }) =>
 						))}
 					</div>
 					<div className="lab-days__ticks" aria-hidden="true">
-						{ledger.rows.filter((_, index) => index % 7 === 0).map((row) => <span key={row.end.key}>{dateOf(row)}</span>)}
+						{ledger.rows.filter((_, index) => index % 7 === 0).map((row) => <span key={row.end.key}>{dayOf(row)}</span>)}
 					</div>
 				</div>
 			</section>
@@ -483,7 +504,7 @@ const LedgerDays = ({ ledger, balance }: { ledger: Ledger; balance: string }) =>
 										<td className="lab-n">{first + offset + 1}</td>
 										<td className="lab-frozen">
 											<button type="button" className="lab-cell lab-cell--start" aria-pressed={row === day} onClick={() => setPicked(first + offset)}>
-												{dateOf(row)}
+												{dayOf(row)}
 											</button>
 										</td>
 										{ledger.columns.map((column) => <td key={column.key} className="num">{cellFigure(row.cells[column.key].amount)}</td>)}
@@ -495,9 +516,9 @@ const LedgerDays = ({ ledger, balance }: { ledger: Ledger; balance: string }) =>
 					</div>
 				</div>
 
-				<section className={`${ADMIN_CARD} lab-card lab-card--picked`} aria-label={`What paid on ${dateOf(day)}`}>
+				<section className={`${ADMIN_CARD} lab-card lab-card--picked`} aria-label={`What paid on ${dayOf(day)}`}>
 					<div className="lab-card__head">
-						{dateOf(day)}
+						{dayOf(day)}
 						<span className="lab-spacer" />
 						<span>{ledgerFigure(day.window)}</span>
 					</div>

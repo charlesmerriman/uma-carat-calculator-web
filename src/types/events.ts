@@ -89,11 +89,6 @@ export interface ChampionsMeeting {
 	 */
 	guide_under_construction?: boolean
 	/**
-	 * The retired "My team and Gallery" switch (notes/guide-visibility-plan-2.md):
-	 * still sent, read by nothing, dropped with the API's column.
-	 */
-	guide_tools_public?: boolean
-	/**
 	 * The course the map draws, or null when the event has none yet (or an
 	 * editor hid its map). Optional: an older API and older fixtures omit it,
 	 * which reads as "no course".
@@ -157,11 +152,6 @@ export interface LeagueOfHeroes {
 	 * a Private one. Optional, as above.
 	 */
 	guide_under_construction?: boolean
-	/**
-	 * The retired "My team and Gallery" switch (notes/guide-visibility-plan-2.md):
-	 * still sent, read by nothing, dropped with the API's column.
-	 */
-	guide_tools_public?: boolean
 	/**
 	 * The course the map draws, or null when the event has none yet (or an
 	 * editor hid its map). Optional: an older API and older fixtures omit it,

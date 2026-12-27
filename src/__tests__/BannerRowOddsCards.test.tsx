@@ -1,6 +1,6 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
 import type { BannerUma, Uma, UserPlannedBanner, UserStats } from '../types'
@@ -56,8 +56,9 @@ const userStats = {
 
 function renderRow(
   bannerUma: BannerUma,
-  extra: Pick<UserPlannedBanner, 'primary_card' | 'second_card' | 'primary_target'> = {},
+  extra: Partial<Pick<UserPlannedBanner, 'primary_card' | 'second_card' | 'primary_target' | 'number_of_pulls' | 'pulls_already_made'>> = {},
   owned: Record<string, number> = {},
+  tenPulls = 0,
 ) {
   const setOwned = vi.fn()
   const planned: UserPlannedBanner = {
@@ -69,7 +70,7 @@ function renderRow(
     ...extra,
   }
   const setUserPlannedBannerData = vi.fn()
-  render(
+  const { unmount } = render(
     <BannerRow
       plannedBanner={planned}
       userPlannedBannerData={[planned]}
@@ -85,7 +86,7 @@ function renderRow(
       setUserPlannedBannerData={setUserPlannedBannerData}
       pullSources={{ tickets: true, paid: true }}
       ownedCopies={ownedCopiesOf(owned, setOwned)}
-      resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 600 }}
+      resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 600, tenPulls }}
       initialBannerType="Uma"
     />,
     { wrapper: MemoryRouter },
@@ -93,7 +94,7 @@ function renderRow(
   /** The row list the last change handed to the provider. */
   const lastSaved = () =>
     setUserPlannedBannerData.mock.calls.at(-1)?.[0] as UserPlannedBanner[]
-  return { lastSaved, setOwned }
+  return { lastSaved, setOwned, unmount }
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -115,6 +116,16 @@ describe('BannerRow odds cards', () => {
     expect(screen.getAllByText('100.0%').length).toBeGreaterThan(0)
     expect(screen.getAllByTitle('Includes 3 exchanges, 0 duplicates and 2 copies you own.').length)
       .toBeGreaterThan(0)
+  })
+
+  it("counts a ten-pull's last pull for a ★2, and not for the ★3 beside it", () => {
+    const mixed = banner([uma(1, 'Kitasan Black'), { ...uma(2, 'Matikanetannhauser'), rarity: 2 }])
+    const twoStar = renderRow(mixed, { number_of_pulls: 100, primary_card: 2 }, {}, 10)
+    // Worked out apart from the site: lastPull.test.ts, "SR, 100 pulls with 10".
+    expect(screen.getAllByText('22.2%').length).toBeGreaterThan(0)
+    twoStar.unmount()
+    renderRow(mixed, { number_of_pulls: 100, primary_card: 1 }, {}, 10)
+    expect(screen.getAllByText('47.1%').length).toBeGreaterThan(0)
   })
 
   it('gives each card of a two-card row its own copies', () => {
@@ -256,5 +267,105 @@ describe('BannerRow odds cards', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Row options and note' }).at(-1)!)
     const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
     expect(headings).toEqual(['This banner', 'Odds', 'Note'])
+  })
+})
+
+describe('Half by pull N', () => {
+  const kitasan = banner([uma(1, 'Kitasan Black')])
+  const openOdds = (name: RegExp | string) =>
+    fireEvent.click(screen.getAllByRole('button', { name }).at(-1)!)
+
+  it('is the first card\'s, whatever # Pulls says', () => {
+    renderRow(kitasan, { number_of_pulls: 0 })
+    openOdds('Odds for Kitasan Black')
+    expect(screen.getByText('Half by pull 93')).toBeInTheDocument()
+  })
+
+  it('follows the card the odds are for on a banner with two', () => {
+    renderRow({ ...pair, rate_overrides: { 2: 0.005 } }, { primary_card: 2 })
+    openOdds('Odds for Satono Diamond')
+    expect(screen.getByText('Half by pull 139')).toBeInTheDocument()
+  })
+
+  it.each<[string, () => void]>([
+    ['a copy owned', () => void renderRow(kitasan, {}, { 'Uma:1': 1 })],
+    ['pulls already made', () => void renderRow(kitasan, { pulls_already_made: 40 })],
+    ['a second card on', () => void renderRow(pair, { second_card: 2 })],
+    ['a ★2 as the card', () => void renderRow(banner([{ ...uma(1, 'Kitasan Black'), rarity: 2 }]))],
+  ])('is left off with %s', (_, render) => {
+    render()
+    openOdds(/Kitasan Black/)
+    expect(screen.getAllByRole('button', { name: 'Simulate' }).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/^Half by pull/)).toBeNull()
+  })
+})
+
+describe('the pull simulator', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const kitasan = banner([uma(1, 'Kitasan Black')])
+  const open = async (caption: RegExp | string) => {
+    fireEvent.click(screen.getAllByRole('button', { name: caption }).at(-1)!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Simulate' }).at(-1)!)
+    return within(await screen.findByRole('dialog', { name: /^Simulated: / }))
+  }
+  /** Every pull gives this number: 0 is the first card, 0.02 an SSR off the rate-up, 0.9 nothing. */
+  const roll = (value: number) => vi.spyOn(Math, 'random').mockReturnValue(value)
+
+  it('is in the drawer, and on the phone card once its odds are shown', () => {
+    renderRow(kitasan)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Odds for Kitasan Black' })[0])
+    expect(screen.getAllByRole('button', { name: 'Simulate' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Show odds' }))
+    expect(screen.getAllByRole('button', { name: 'Simulate' })).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Hide odds' }))
+  })
+
+  it('is not offered on a row with no pulls', () => {
+    renderRow(kitasan, { number_of_pulls: 0 })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Odds for Kitasan Black' })[0])
+    expect(screen.queryByRole('button', { name: 'Simulate' })).toBeNull()
+  })
+
+  it('pulls what the row plans, rings the box, and changes nothing in the plan', async () => {
+    const { lastSaved } = renderRow(kitasan, { number_of_pulls: 17 })
+    const dialog = await open('Odds for Kitasan Black')
+    expect(dialog.getByText('0 of 17')).toBeInTheDocument()
+
+    roll(0.9)
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull 10' }))
+    expect(dialog.getByText('10 of 17')).toBeInTheDocument()
+    expect(dialog.queryByText('Simulated result')).toBeNull()
+
+    roll(0)
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull 7' }))
+    expect(dialog.getByText('Pulls 11, 12, 13, 14, 15, 16, 17')).toBeInTheDocument()
+    expect(dialog.getByText('Simulated result').parentElement).toHaveTextContent('5x')
+    expect(dialog.getByRole('button', { name: 'Pull all' })).toBeDisabled()
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Start over' }))
+    expect(dialog.getByText('0 of 17')).toBeInTheDocument()
+    expect(dialog.queryByText('Simulated result')).toBeNull()
+    expect(lastSaved()).toBeUndefined()
+  })
+
+  it("shows the row's own odds and hands over its exchanges at the end", async () => {
+    renderRow(kitasan, { number_of_pulls: 400 }, { 'Uma:1': 1 })
+    const strip = screen.getAllByTitle(/^Includes 2 exchanges/)[0].textContent
+    const dialog = await open('Odds for Kitasan Black')
+    expect(strip).toContain(dialog.getByText('3x', { selector: '.mlb-label' }).parentElement!.textContent)
+
+    roll(0.02)
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull all' }))
+    expect(dialog.getByText('1 owned · 2 from exchange')).toBeInTheDocument()
+    expect(dialog.getByText('Simulated result').parentElement).toHaveTextContent('3x')
+  })
+
+  it('rings no box when the first of two cards falls short', async () => {
+    renderRow(pair, { second_card: 2, primary_target: 5, number_of_pulls: 30 })
+    const dialog = await open(/Kitasan Black 5x \+ Satono Diamond/)
+    roll(0.9)
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull all' }))
+    expect(dialog.getByText('30 of 30')).toBeInTheDocument()
+    expect(dialog.queryByText('Simulated result')).toBeNull()
   })
 })

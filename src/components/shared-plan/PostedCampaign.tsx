@@ -10,6 +10,7 @@ import type { PlannerMarker } from "../../utils/plannerSections"
 import type { PostedCampaign } from "../../utils/postedCampaigns"
 import { timelineFocusHref } from "../../utils/timelineFocus"
 import { SelectorTile, StepUpPicks } from "../selectors/SelectorTile"
+import { PlayerNote } from "../notes/PlayerNote"
 
 /**
  * The campaign's line, in the scenario band's look (PlannerSectionBand). A
@@ -84,7 +85,7 @@ export function PostedCampaignContents({ campaign: { lines, stepUps, note }, car
 			))}
 			{/* The author's own words: line breaks kept, and a long run of letters
 			    broken anywhere, since nothing here may widen the post. */}
-			{note && <p className="mt-3.5 border-l-4 border-brand/40 pl-3 text-sm whitespace-pre-line wrap-anywhere text-gray-200">{note}</p>}
+			{note && <p className="mt-3.5 border-l-4 border-brand/40 pl-3 text-sm whitespace-pre-line wrap-anywhere text-gray-200"><PlayerNote text={note} /></p>}
 		</div>
 	)
 }

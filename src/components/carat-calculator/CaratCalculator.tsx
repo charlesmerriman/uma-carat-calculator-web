@@ -12,6 +12,7 @@ import { ReservedColumnIcons, RESERVED_COLUMN_TITLE } from "./ReservedColumnIcon
 import { PlannerSectionBand } from "./PlannerSectionBand"
 import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
 import { hasPlansBar } from "../../utils/plansBar"
+import { balanceDate } from "../../utils/projectionAnchor"
 import { PlanSwitcher } from "./PlanSwitcher"
 import { SharePlanButton } from "./share/SharePlanButton"
 import { CaratForecastChart } from "./CaratForecastChart"
@@ -22,7 +23,6 @@ import { useOwnedCopies } from "../../hooks/useOwnedCopies"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
 import { BREAKDOWN_SHEET_BELOW, RowBreakdown } from "./RowBreakdown"
-import { breakdownIsOpen } from "./rowBreakdown"
 import { openAdminEditor } from "../admin/adminSelection"
 import {
 	nextTempId,
@@ -92,6 +92,7 @@ export const CaratCalculator: React.FC = () => {
 		scenarioData,
 		userPlannedPurchaseData,
 		incomeLedger,
+		careerPeriods,
 		calculationConstants,
 		setUserPlannedBannerData,
 		setStagedBanners,
@@ -101,14 +102,13 @@ export const CaratCalculator: React.FC = () => {
 
 	// The rows, plus what the daily pulls on banners outside the plan took
 	// (the two projection-settings switches); the chart draws the latter.
-	// Admin view (PR 16): a row's figures open where they come from.
+	// Admin view adds the link from a row's breakdown to its trace.
 	const adminView = useAdminView()
 	// "Where this comes from" on a row (notes/data-lab-plan.md, PR 11). Which row it is open
 	// on, where that row's figures sat, and its shape, all fixed at the click that opened it.
-	const canBreakDown = breakdownIsOpen(adminView)
 	const [breakdownAt, setBreakdownAt] = useState<{ index: number; anchor: DOMRect; sheet: boolean } | null>(null)
 	const closeBreakdown = useCallback(() => setBreakdownAt(null), [])
-	const { rows: bannerResources, backgroundSpends, pullSources } = useBannerProjection({
+	const { rows: bannerResources, backgroundSpends, pullSources, now: projectedFrom } = useBannerProjection({
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
@@ -118,6 +118,7 @@ export const CaratCalculator: React.FC = () => {
 		anniversaryEventData,
 		userPlannedPurchaseData,
 		incomeLedger,
+		careerPeriods,
 		constants: calculationConstants,
 		umaBannerData,
 		supportBannerData,
@@ -269,6 +270,7 @@ export const CaratCalculator: React.FC = () => {
 		<CaratForecastChart
 			resources={bannerResources}
 			backgroundSpends={backgroundSpends}
+			now={projectedFrom}
 			position={forecastPosition.position}
 			onMove={forecastPosition.move}
 			scrollIntoViewOnMount={forecastPosition.justMoved}
@@ -288,13 +290,14 @@ export const CaratCalculator: React.FC = () => {
 	return (
 		<div className="w-full">
 			{/* Admin view: a picked row's income trace (PR 16). Draws nothing. */}
-			<TraceBridge />
-			{canBreakDown && breakdownAt && (
+			<TraceBridge now={projectedFrom} />
+			{breakdownAt && (
 				<RowBreakdown
 					// A new row is a new card: its tab and its opened lines start over.
 					key={breakdownAt.index}
 					index={breakdownAt.index}
 					rows={bannerResources}
+					now={projectedFrom}
 					anchor={breakdownAt.anchor}
 					sheet={breakdownAt.sheet}
 					onClose={closeBreakdown}
@@ -342,6 +345,8 @@ export const CaratCalculator: React.FC = () => {
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
 											pullSources={pullSources}
+											now={projectedFrom}
+											balancesDated={balanceDate(userStatsData) !== null}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
@@ -387,6 +392,8 @@ export const CaratCalculator: React.FC = () => {
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
 											pullSources={pullSources}
+											now={projectedFrom}
+											balancesDated={balanceDate(userStatsData) !== null}
 											umaBannerData={umaBannerData}
 											supportBannerData={supportBannerData}
 											userStepUpSelectionData={userStepUpSelectionData}
@@ -595,13 +602,11 @@ export const CaratCalculator: React.FC = () => {
 																setUserPlannedBannerData={setUserPlannedBannerData}
 																resources={resources}
 																pullSources={pullSources}
+																now={projectedFrom}
 																ownedCopies={ownedCopies}
 																initialBannerType={plannedBanner.initialBannerType}
 																isLastRow={plannerRow.index === lastRowIndex}
-																// In Admin view the row's figures trace its income (TraceBridge). Where the
-																// breakdown is offered it takes that click and carries the link to the trace.
-																traceTarget={adminView && !canBreakDown ? `trace:${plannerRow.index}` : undefined}
-																onOpenBreakdown={canBreakDown ? (anchor) => setBreakdownAt({ index: plannerRow.index, anchor, sheet: window.innerWidth < BREAKDOWN_SHEET_BELOW }) : undefined}
+																onOpenBreakdown={(anchor) => setBreakdownAt({ index: plannerRow.index, anchor, sheet: window.innerWidth < BREAKDOWN_SHEET_BELOW })}
 															/>
 														</motion.div>
 													)

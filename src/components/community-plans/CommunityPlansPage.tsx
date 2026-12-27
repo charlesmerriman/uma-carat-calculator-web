@@ -11,8 +11,8 @@
  * sheet. A row opens its post in place (PlanFeedRow, PlanPostBody), one at a
  * time.
  *
- * THE ADDRESS HOLDS THE VIEW. Sort, window, the four filters and the open
- * post are query parameters (`?sort=new&spending=f2p&strategy=front,pace&
+ * THE ADDRESS HOLDS THE VIEW. Sort, window, the filters and the open
+ * post are query parameters (`?sort=new&spend_min=100&strategy=front,pace&
  * post=<id>`), so a filtered list or one post can be linked. The sort,
  * window and filters are also remembered per device: on a visit with none in
  * the address, the last ones are put back. That read is in an effect, never
@@ -37,6 +37,7 @@ import { HttpError } from "../../services/queryClient"
 import { GALLERY_FEED_STEP, NO_PLAN_FILTERS } from "../../types/gallery"
 import type { PlanFeed, PlanPostRow, PlanSort, PlanWindow } from "../../types/gallery"
 import { REMEMBER_KEY, VIEW_PARAMS, filtersSet, readView, writeView, type PlanView } from "../../utils/planFeedView"
+import { COMMENT_PARAM } from "../../utils/commentLink"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { SavedLink } from "../pvp/gallery/GalleryBits"
@@ -100,6 +101,8 @@ export const CommunityPlansPage = () => {
 	}
 	const setOpen = (publicId: string | null) => {
 		const next = new URLSearchParams(params)
+		// Another plan, or none: a linked comment belongs to the one it named.
+		next.delete(COMMENT_PARAM)
 		if (publicId) next.set("post", publicId)
 		else next.delete("post")
 		setParams(next, { replace: true })
@@ -156,9 +159,8 @@ export const CommunityPlansPage = () => {
 			<SortBar view={view} count={feed.data?.count} onChange={changeView} />
 
 			<div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-				{/* 17rem: the widest spending option, "Minnow - Daily Carat Pack
-				    only", is 197px in Nunito at 14px and must fit the closed
-				    select beside its arrow (16rem left it about 190px). */}
+				{/* 17rem: a range option names its scenario ("Up to ..."), which has
+				    to fit the closed select beside its arrow. */}
 				<aside className="card-panel hidden w-68 shrink-0 p-3 lg:block" aria-label="Filters">
 					<h2 className="mb-3 text-sm font-semibold text-gray-100">Filters</h2>
 					{feed.data && <PlanFilters choices={feed.data.filters} value={view.filters} onChange={(filters) => changeView({ filters })} />}

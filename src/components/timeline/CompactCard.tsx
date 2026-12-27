@@ -16,6 +16,8 @@ import { CARD_LINK_TITLE, hoverCardProps } from "../../utils/hoverCards"
 import { storyEventLabel, storyEventName, storyEventUmas } from "../../utils/storyEvents"
 import type { LegendRaceEvent, StoryEvent } from "../../types"
 import type { PortraitLayers } from "../../types/portraitLayers"
+import type { JpDated } from "../../services/jpDatesSlot"
+import { JpDates } from "./JpDates"
 import { TimelineCountdown } from "./TimelineCard"
 import {
 	TIMELINE_FOCUS_HIGHLIGHT,
@@ -140,7 +142,7 @@ export function CompactArt({ src, icon: Icon, whole = false }: {
 }
 
 /** The dates over how far off they are. The times of day are the full card's. */
-export function CompactWhen({ tags, start, end = null, isPredicted, today }: {
+export function CompactWhen({ tags, start, end = null, isPredicted, today, jpRows }: {
 	/** What the window belongs to (a campaign, a Golden Week), over its dates. */
 	tags?: ReactNode
 	start: string
@@ -149,6 +151,8 @@ export function CompactWhen({ tags, start, end = null, isPredicted, today }: {
 	isPredicted: boolean
 	/** Absent where the full card has no countdown (a scenario or a campaign). */
 	today?: Date
+	/** The records these dates are of, where the API sends their JP dates too: Admin mode can show those. */
+	jpRows?: readonly JpDated[]
 }) {
 	const state = end && today ? getCountdownState(start, end, today) : null
 	const label = end && today ? getCountdownLabel(start, end, today) : ""
@@ -159,6 +163,7 @@ export function CompactWhen({ tags, start, end = null, isPredicted, today }: {
 				{formatDate(start)}
 				{end && ` to ${formatDate(end)}`}
 			</p>
+			{jpRows && <JpDates place="line" rows={jpRows} />}
 			<div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-snug text-gray-300 empty:hidden">
 				{state === "open" || state === "closing"
 					? <TimelineCountdown size="xs" label={label} state={state} />

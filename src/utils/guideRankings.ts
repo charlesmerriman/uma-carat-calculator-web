@@ -1,9 +1,9 @@
 /**
  * The Rankings page's Guide rankings counting (notes/rankings-page-plan.md):
- * how often the PvP guides use each support card and uma, the source Google
- * Sheet's "Number of Times Each Card Appears in the PvP Recommendations"
- * table brought over with its filters one to one (Henry, 2026-10-27), plus
- * our event window. Pure, so the rules live here and nowhere else; the
+ * how often the PvP guides use each support card, and how many stars they give
+ * each uma, the source Google Sheet's "Number of Times Each Card Appears in
+ * the PvP Recommendations" table brought over with its filters one to one
+ * (the team, 2026-10-27), plus our event window. Pure, so the rules live here and nowhere else; the
  * server (GET /rankings/guides) sends rows and decides nothing.
  *
  * THE RULES
@@ -16,14 +16,18 @@
  *   - Within a guide: strategy (running style) and deck tier (Beginner,
  *     Standard, Whale, Honorable Mentions, other one-off decks) pick the
  *     decks; card type picks the cards.
- *   - Score = times used (the sheet's "# of Use"). A card counts once per
- *     deck it is in, as the main pick or as the borrowed card (owner:
+ *   - A card's score = times used (the sheet's "# of Use"). It counts once
+ *     per deck it is in, as the main pick or as the borrowed card (owner:
  *     borrows count, shown as "N borrowed"). An "or X" alternative never
- *     counts. An uma counts once per guide and style that recommends her,
- *     whatever her stars (owner, 2026-10-27: "times recommended", not summed
- *     stars).
+ *     counts.
+ *   - An uma's score = the stars the guides gave her (1 to 5 per guide and
+ *     style), summed (owner, 2026-12-27: as the sheet did it). It was "times
+ *     recommended" from 2026-10-27 until then.
+ *   - Every figure an opened row draws adds the same thing as the score: each
+ *     appearance carries what it adds (`count`), 1 for a deck, her stars for
+ *     an uma.
  *   - Shares: a card's decks over every deck counted (any card type: "in 31%
- *     of decks"), an uma's picks over every guide-and-style counted.
+ *     of decks"), an uma's stars over every star counted.
  *   - Ties: more events first, then first seen (stable).
  */
 
@@ -61,6 +65,8 @@ export interface CountedGuide {
 
 /** Where a card or uma was counted: one row per deck (card) or per style (uma). */
 export interface RankingAppearance {
+	/** What it adds to the score: 1 for a deck, her stars for an uma. */
+	count: number
 	event: RaceEvent
 	style: PvpStyle
 	/** The deck's tier for a card; null for an uma. */
@@ -97,11 +103,15 @@ export interface CardRank {
 	totals?: RowTotals
 }
 
+/** What an uma's figures count: stars, or picks from an api older than the stars (umaScore). */
+export type UmaUnit = "star" | "pick"
+
 export interface UmaRank {
 	uma: number
-	/** Guides and styles that recommend her. */
-	picks: number
-	/** picks / every guide-and-style counted, 0 to 1. */
+	/** The stars the guides gave her, summed. */
+	score: number
+	unit: UmaUnit
+	/** score / every star counted, 0 to 1. */
 	share: number
 	events: RaceEvent[]
 	appearances: RankingAppearance[]
@@ -249,7 +259,7 @@ export function rankCards(
 				if (row.role === "borrow") rank.borrows += 1
 				if (!rank.events.includes(event)) rank.events.push(event)
 			}
-			rank.appearances.push({ event, style: row.style, tier: row.tier, role: row.role })
+			rank.appearances.push({ event, style: row.style, tier: row.tier, role: row.role, count: 1 })
 		}
 	}
 	// An alternative alone doesn't put a card on the list.
@@ -260,38 +270,42 @@ export function rankCards(
 		.sort((a, b) => b.decks - a.decks || b.events.length - a.events.length)
 }
 
-/** Umas, most picks first. `known` drops one the catalogue doesn't list. */
+/**
+ * Umas, most stars first. `known` drops one the catalogue doesn't list; her
+ * stars still count in the share's whole. A row always has 1 to 5 stars (the
+ * api's check constraint), so nobody is listed with none.
+ */
 export function rankUmas(
 	guides: CountedGuide[],
 	filters: Pick<GuideFilters, "styles">,
 	known: (uma: number) => boolean = () => true
 ): UmaRank[] {
 	const ranks = new Map<number, UmaRank>()
-	// "guide index:style", each a list of recommended umas: the share's denominator.
-	const sections = new Set<string>()
-	guides.forEach(({ event, guide }, index) => {
+	// Every star given under the filters: the share's denominator.
+	let given = 0
+	for (const { event, guide } of guides) {
 		for (const row of guide.umas) {
 			if (!filters.styles.has(row.style)) continue
-			sections.add(`${index}:${row.style}`)
+			given += row.stars
 			if (!known(row.uma)) continue
 			let rank = ranks.get(row.uma)
 			if (!rank) {
-				rank = { uma: row.uma, picks: 0, share: 0, events: [], appearances: [] }
+				rank = { uma: row.uma, score: 0, unit: "star", share: 0, events: [], appearances: [] }
 				ranks.set(row.uma, rank)
 			}
-			rank.picks += 1
+			rank.score += row.stars
 			if (!rank.events.includes(event)) rank.events.push(event)
-			rank.appearances.push({ event, style: row.style, tier: null, role: null })
+			rank.appearances.push({ event, style: row.style, tier: null, role: null, count: row.stars })
 		}
-	})
+	}
 	return [...ranks.values()]
-		.map((rank) => ({ ...rank, share: rank.picks / sections.size }))
-		.sort((a, b) => b.picks - a.picks || b.events.length - a.events.length)
+		.map((rank) => ({ ...rank, share: rank.score / given }))
+		.sort((a, b) => b.score - a.score || b.events.length - a.events.length)
 }
 
 /**
- * How a pick's count splits by event, style or tier, as [key, count] in the
- * order first seen, alternatives left out like the count. What an opened row
+ * How a score splits by event, style or tier, as [key, count] in the order
+ * first seen, alternatives left out like the score. What an opened row
  * shows in place of every deck listed (owner, 2026-10-27: "how many times,
  * not every single one").
  */
@@ -300,7 +314,7 @@ export function breakdown<K>(appearances: RankingAppearance[], keyOf: (appearanc
 	for (const appearance of appearances) {
 		if (appearance.role === "alt") continue
 		const key = keyOf(appearance)
-		totals.set(key, (totals.get(key) ?? 0) + 1)
+		totals.set(key, (totals.get(key) ?? 0) + appearance.count)
 	}
 	return [...totals.entries()]
 }
@@ -312,10 +326,12 @@ export function breakdown<K>(appearances: RankingAppearance[], keyOf: (appearanc
  * `events` is the counted guides' events in event order (countedGuides), so
  * the window and the tick boxes apply; an event where the pick isn't used is
  * a 0, never skipped. A card counts its decks there (alternatives out, like
- * the count); an uma her picks.
+ * the score); an uma her stars.
  */
 export function usageByEvent(appearances: RankingAppearance[], events: RaceEvent[]): number[] {
-	return events.map((event) => appearances.filter((appearance) => appearance.event === event && appearance.role !== "alt").length)
+	return events.map((event) =>
+		appearances.reduce((sum, appearance) => (appearance.event === event && appearance.role !== "alt" ? sum + appearance.count : sum), 0)
+	)
 }
 
 /** An opened row's totals from its appearances (the supporter's path; RowTotals). */
@@ -357,8 +373,18 @@ export function limitedCardRank(rank: LimitedGuideRank & { card: number }, event
 	}
 }
 
+/**
+ * What a free reader's uma was scored by. An api from before the switch to
+ * stars (2026-12-27) sends `picks` alone and orders by it, and is live beside
+ * this page for the minutes between the two deploys: say picks then, never
+ * call them stars.
+ */
+export function umaScore(rank: LimitedGuideRank): Pick<UmaRank, "score" | "unit"> {
+	return rank.stars === undefined ? { score: rank.picks ?? 0, unit: "pick" } : { score: rank.stars, unit: "star" }
+}
+
 export function limitedUmaRank(rank: LimitedGuideRank & { uma: number }, eventOf: (ref: string) => RaceEvent | undefined): UmaRank {
-	return { uma: rank.uma, picks: rank.picks ?? 0, share: rank.share, ...limitedTotals(rank, eventOf) }
+	return { uma: rank.uma, ...umaScore(rank), share: rank.share, ...limitedTotals(rank, eventOf) }
 }
 
 const FILTER_PARAMS: Array<[keyof GuideFilters, string]> = [

@@ -8,6 +8,7 @@ import type {
   TeamTrialsRank,
   ChampionsMeetingRank,
   LeagueOfHeroesRank,
+  CareerPeriod,
   IncomeLedgerRow,
 } from '../types'
 
@@ -63,6 +64,7 @@ const noIncome = {
     { id: 1, name: 'None', income_amount: 0, ...zeroRankRewards },
   ] as LeagueOfHeroesRank[],
   incomeLedger: [] as IncomeLedgerRow[],
+  careerPeriods: [] as CareerPeriod[],
   constants: DEFAULT_CONSTANTS,
 }
 

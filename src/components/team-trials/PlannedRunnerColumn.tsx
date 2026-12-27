@@ -42,14 +42,13 @@ import { TRIALS_STYLES, formatPoints, ratingIsCeiling, ratingOf, slotRates, type
 import { gameIdIndex, readVeteranGame, type GameIdIndex } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { FramedCard } from "../FramedCard"
-import { LineageCard } from "../collection/VeteranCard"
+import { AllSparksSwitch, GroupRacesSwitch, LineageCard } from "../collection/LineageCard"
 import { GameButton, GameWindow, Letter, StyleMark } from "./gamePieces"
 import { LaneNote, NoteRow } from "./NoteBox"
 import { PlanAffinity } from "./PlanAffinity"
 import { RoundPortrait } from "./RoundPortrait"
-import { SparkWindow } from "./SparkWindow"
 import { CardGolds, GoldsCredit, TrialsCardPicker } from "./TrialsCardPicker"
-import { ParentPicker } from "./TrialsPicker"
+import { TrialsParentPicker, TrialsSparkWindow } from "./TrialsParentWindows"
 import { useTrialsGuest } from "./trialsGuest"
 import { PUT_IN_SLOT } from "./PutInSlotWindow"
 
@@ -240,6 +239,8 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 	// Her parents' own parents are named by the game's ids. Only the umas: no card is looked up in it.
 	const byGameId = useMemo(() => gameIdIndex({ umas: [...book.umasById.values()], support_cards: [] }), [book.umasById])
 	const oshiIds = useOshiIds()
+	// A parent whose sparks are on record: an outfit alone has none for the switches to name.
+	const hasSparks = plan.parents.some((parent) => parent.trained_uma != null || parent.sparks?.length || lineageParent(parent, lineage))
 	const cardAt = (slot: number) => plan.cards.find((card) => card.slot === slot)?.support_card ?? null
 	// Each slot's card and its gold skills, once: the tiles draw them and the credit reads them.
 	const deck = DECK_SLOTS.map((slot) => {
@@ -293,8 +294,10 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 					{/* Her affinity on the heading's line, where the parents start (plan-3 item 7), not under the stars. */}
 					<div className="g-sub-row">
 						<h3 className="g-sub">Parents</h3>
+						{hasSparks && <AllSparksSwitch className="g-toggle" />}
 						<PlanAffinity runner={runner} parents={plan.parents} book={book} />
 					</div>
+					{hasSparks && <GroupRacesSwitch className="g-toggle g-kin__races" />}
 					{/* The wrappers a veteran's parents sit in (RacePage.tsx DeckAndParents): the same colours and widths. */}
 					<div className="g-kin">
 						<div className="g-kin__parents">
@@ -342,12 +345,11 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 						/>
 					)}
 					{open?.kind === "parent" && (
-						<ParentPicker
+						<TrialsParentPicker
 							book={book}
 							runner={runner}
 							position={open.position}
-							current={parentAt(open.position)}
-							other={parentAt(open.position === 1 ? 2 : 1)}
+							parents={plan.parents}
 							onPick={(parent) => edit((next) => withParent(next, open.position, parent))}
 							onRemove={() => edit((next) => withParent(next, open.position, null))}
 							onClose={() => setOpen(null)}
@@ -357,7 +359,7 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 						const parent = parentAt(open.position)
 						const uma = parent ? book.umasById.get(parent.uma) : undefined
 						return uma ? (
-							<SparkWindow
+							<TrialsSparkWindow
 								// Null while the list loads or when it failed: the window says which.
 								book={sparkBook}
 								failed={sparkList.isError}
@@ -377,7 +379,7 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 
 /**
  * One of a plan's two parents, as the card a veteran's parent is drawn as
- * (VeteranCard.tsx LineageCard): portrait, name, "Parent · UG5", her coloured
+ * (LineageCard.tsx): portrait, name, "Parent · UG5", her coloured
  * sparks, the count of her white ones, her own two parents. Where each part
  * comes from:
  *   - a linked veteran: her game file, HER two parents as the grandparents.

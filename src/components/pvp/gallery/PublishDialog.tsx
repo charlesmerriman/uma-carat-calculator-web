@@ -22,6 +22,11 @@
  * CM Runs are private until the player says otherwise. A box of its own does the
  * same for win rates, from the first race logged with the team posted.
  *
+ * "Show parents" is there when an uma on the team has any. It starts the way the
+ * event's post has it, so unticked on a first one: a parent may be borrowed, and her
+ * sparks are close to a fingerprint (notes/pvp-parents-plan.md). The request says
+ * yes or no; what a post says about them is the server's (backend gallery_parents.py).
+ *
  * A refusal (a blocked word in the caption, say) shows inside the dialog,
  * next to what caused it: toasts sit below a modal dialog (GalleryModal).
  * When the API names the box (`field`), that box is marked too.
@@ -55,6 +60,8 @@ interface PublishProps {
 	/** The team as it will be posted. */
 	members: PvpTeamMember[]
 	umasById: Map<number, Pick<CatalogueUma, "name">>
+	/** Whether any of them has a parent to show (utils/pvpTeams.ts hasParents). */
+	parents: boolean
 	/** The account's display name, "" when unset. */
 	displayName: string
 	/** This event already has the person's post: posting replaces it. */
@@ -67,12 +74,12 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 	/** This team's own post, when it is the one that's up: the form starts from its words. */
 	ownPost?: string | null
 }) {
-	const { displayName, replacing, onClose, event } = props
+	const { displayName, replacing, onClose, event, parents } = props
 	const existing = useGalleryPost(ownPost)
 	const ref = refForRaceEvent(event)
-	// The event's post whichever team it came from, for the results it may show. If
+	// The event's post whichever team it came from, for what it may show. If
 	// your posts don't load, this team's own post still says (below).
-	const standing = useMyTeamPost(ref, displayName !== "" && ref.kind === "cm")
+	const standing = useMyTeamPost(ref, displayName !== "" && (ref.kind === "cm" || parents))
 	// A disabled query also reads as pending, hence the ownPost check. A post
 	// that doesn't load (taken down meanwhile) just means blank boxes.
 	const loading = (ownPost !== null && existing.isPending) || standing.isPending
@@ -103,10 +110,10 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 	)
 }
 
-function PublishForm({ teamId, event, members, umasById, displayName, replacing, onPosted, onClose, initial, standing }: PublishProps & {
+function PublishForm({ teamId, event, members, umasById, parents, displayName, replacing, onPosted, onClose, initial, standing }: PublishProps & {
 	/** The post being updated, when it is this team's: its words fill the boxes. */
 	initial: GalleryPost | undefined
-	/** The Champions Meeting's post that is up, whichever team it came from. */
+	/** The event's post that is up, whichever team it came from. */
 	standing: GalleryPost | null
 }) {
 	const [caption, setCaption] = useState(initial?.caption ?? "")
@@ -122,6 +129,7 @@ function PublishForm({ teamId, event, members, umasById, displayName, replacing,
 	const ratesOffered = offersWinRates(members, finals.runs, standing)
 	const [ratesTick, setRatesTick] = useState<boolean | null>(null)
 	const showRates = ratesOffered && (ratesTick ?? Boolean(standing?.win_rates))
+	const [parentsTick, setParentsTick] = useState(standing?.team.some((member) => member.parents?.length) ?? false)
 	const [sending, setSending] = useState(false)
 	const [error, setError] = useState<{ text: string; field: string | null } | null>(null)
 	const errorId = useId()
@@ -135,7 +143,11 @@ function PublishForm({ teamId, event, members, umasById, displayName, replacing,
 		setSending(true)
 		setError(null)
 		try {
-			const response = await pvpTeamPublish(teamId, caption.trim(), strategy.trim(), { show_win: showWin, show_win_rates: showRates })
+			const response = await pvpTeamPublish(teamId, caption.trim(), strategy.trim(), {
+				show_win: showWin,
+				show_win_rates: showRates,
+				show_parents: parents && parentsTick,
+			})
 			if (response.ok) {
 				const post = (await response.json()) as GalleryPost
 				rememberPublished(queryClient, post)
@@ -222,6 +234,17 @@ function PublishForm({ teamId, event, members, umasById, displayName, replacing,
 						className="mt-0.5 accent-brand"
 					/>
 					Show win rates
+				</label>
+			)}
+			{parents && (
+				<label className="flex cursor-pointer items-start gap-2 text-gray-100" title="Your umas' parents and grandparents, with their sparks">
+					<input
+						type="checkbox"
+						checked={parentsTick}
+						onChange={(change) => setParentsTick(change.target.checked)}
+						className="mt-0.5 accent-brand"
+					/>
+					Show parents
 				</label>
 			)}
 			<label className="flex cursor-pointer items-start gap-2 text-gray-100">

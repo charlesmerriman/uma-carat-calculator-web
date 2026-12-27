@@ -17,7 +17,6 @@ function jsonResponse(data: unknown, ok = true, status = 200): Response {
 let assignMock: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
-  sessionStorage.clear()
   localStorage.clear()
   assignMock = vi.fn()
   vi.stubGlobal('fetch', vi.fn())
@@ -33,7 +32,7 @@ afterEach(() => {
 })
 
 function readPending(): { provider?: string; state?: string; createdAt?: number; returnTo?: string } | null {
-  const raw = sessionStorage.getItem(STATE_KEY)
+  const raw = localStorage.getItem(STATE_KEY)
   return raw ? JSON.parse(raw) : null
 }
 
@@ -134,7 +133,7 @@ describe('the page to return to', () => {
   })
 
   it('drops a path someone wrote into storage by hand', async () => {
-    sessionStorage.setItem(STATE_KEY, JSON.stringify({ provider: 'google', state: 'ST8', createdAt: Date.now(), returnTo: '//evil.example' }))
+    localStorage.setItem(STATE_KEY, JSON.stringify({ provider: 'google', state: 'ST8', createdAt: Date.now(), returnTo: '//evil.example' }))
     vi.mocked(fetch).mockResolvedValue(jsonResponse({ token: 'abc123' }))
     await expect(completeSocialLogin('google', 'CODE', 'ST8')).resolves.toBeNull()
   })
@@ -143,7 +142,7 @@ describe('the page to return to', () => {
 describe('completeSocialLogin', () => {
   /** Put a valid pending login in place, as startSocialLogin would have. */
   function seedPending(provider = 'google', state = 'ST8', createdAt = Date.now()) {
-    sessionStorage.setItem(STATE_KEY, JSON.stringify({ provider, state, createdAt }))
+    localStorage.setItem(STATE_KEY, JSON.stringify({ provider, state, createdAt }))
   }
 
   it('stores the token returned by the API', async () => {
@@ -160,7 +159,7 @@ describe('completeSocialLogin', () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse({ token: 'abc123' }))
 
     await completeSocialLogin('google', 'CODE', 'ST8')
-    expect(sessionStorage.getItem(STATE_KEY)).toBeNull()
+    expect(localStorage.getItem(STATE_KEY)).toBeNull()
 
     // A second attempt with the same values now has nothing to match against.
     await expect(completeSocialLogin('google', 'CODE', 'ST8')).rejects.toThrow()
@@ -174,7 +173,28 @@ describe('completeSocialLogin', () => {
     expect(localStorage.getItem('authToken')).toBeNull()
   })
 
-  it('rejects when no login was started in this tab', async () => {
+  /**
+   * The Discord app on Android can take over the consent link and come back in
+   * a new tab: same browser, empty sessionStorage.
+   */
+  it('finishes in a different tab from the one that started it', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ authorize_url: 'https://x.test', state: 'ST8' }))
+    await startSocialLogin('discord')
+    sessionStorage.clear()
+
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ token: 'abc123' }))
+    await completeSocialLogin('discord', 'CODE', 'ST8')
+    expect(localStorage.getItem('authToken')).toBe('abc123')
+  })
+
+  it("leaves another tab's sign-in alone when an old callback is reloaded", async () => {
+    seedPending('google', 'NEW-STATE')
+
+    await expect(completeSocialLogin('google', 'OLD-CODE', 'OLD-STATE')).rejects.toThrow()
+    expect(readPending()?.state).toBe('NEW-STATE')
+  })
+
+  it('rejects when no login was started in this browser', async () => {
     await expect(completeSocialLogin('google', 'CODE', 'ST8')).rejects.toThrow()
     expect(fetch).not.toHaveBeenCalled()
   })

@@ -6,7 +6,7 @@
  *
  * Three kinds of figure, by the selection's id:
  *
- *   "<row index>"    a planner row: the engine's breakdown to the row's end,
+ *   "<row index>"    a planner row: the engine's breakdown to the date the row is counted to,
  *                    from the same inputs the rows read
  *   "day-<ms>"       a day on the forecast chart: the same, to that instant
  *   "monthly"        the Average Monthly Income tiles (below)
@@ -24,15 +24,17 @@
 import { MONTHLY_WINDOW_MONTHS, averageMonthlyIncome, monthlyWindowEnd } from "../../hooks/useAverageMonthlyIncome"
 import type { UserPlannedBanner } from "../../types"
 import { plannedBannerTimeline } from "../../utils/bannerHelpers"
-import { createIncomeProjection, type IncomeProjectionParams } from "../../utils/incomeProjection"
-import { startOfUtcDay } from "../../utils/utcDates"
+import { countedAt, createIncomeProjection, projectionWalkOrder, type IncomeProjectionParams } from "../../utils/incomeProjection"
+import { projectionAnchor } from "../../utils/projectionAnchor"
+import { standsForUtcDay } from "../../utils/utcDates"
+import type { EventKindNames } from "../../utils/incomeLabels"
 import type { IncomeTrace } from "../admin/traceStore"
 
 /** The projection's inputs, as the calculator's context holds them, and the plan's rows. */
-export type TraceInputs = Omit<IncomeProjectionParams, "now"> & { userPlannedBannerData: UserPlannedBanner[] }
+export type TraceInputs = Omit<IncomeProjectionParams, "now"> & { userPlannedBannerData: UserPlannedBanner[]; eventKinds?: EventKindNames }
 
 function monthlyTrace(inputs: TraceInputs, now: Date): IncomeTrace {
-	const { userPlannedBannerData: _rows, ...projection } = inputs
+	const { userPlannedBannerData: _rows, eventKinds, ...projection } = inputs
 	const end = monthlyWindowEnd(now)
 	// One clock for both sums: a reward that lands between two reads of it would split them.
 	const tiles = averageMonthlyIncome(projection, now)
@@ -46,6 +48,7 @@ function monthlyTrace(inputs: TraceInputs, now: Date): IncomeTrace {
 		end: end.toISOString(),
 		utcDay: true,
 		breakdown,
+		eventKinds,
 		monthly: {
 			months: MONTHLY_WINDOW_MONTHS,
 			...tiles,
@@ -61,22 +64,26 @@ function monthlyTrace(inputs: TraceInputs, now: Date): IncomeTrace {
 }
 
 /** The trace a selection id asks for, or null when it names nothing (a row with no end date, a bad instant). */
-export function traceFor(id: string, inputs: TraceInputs, now: Date = new Date()): IncomeTrace | null {
+export function traceFor(id: string, inputs: TraceInputs, clock?: Date): IncomeTrace | null {
+	const { now } = projectionAnchor(inputs.userStatsData, clock)
 	if (id === "monthly") return monthlyTrace(inputs, now)
-	const { userPlannedBannerData, ...projection } = inputs
+	const { userPlannedBannerData, eventKinds, ...projection } = inputs
 	const day = id.startsWith("day-") ? new Date(Number(id.slice(4))) : null
 	if (day && Number.isNaN(day.getTime())) return null
 	const banner = day ? undefined : userPlannedBannerData[Number(id)]
 	const timeline = banner ? plannedBannerTimeline(banner) : null
-	const end = day ? day.toISOString() : timeline?.end_date
+	// The row's own place in the walk, so its date is worked out where every other reader's is.
+	const entry = banner ? projectionWalkOrder([banner], now)[0] : undefined
+	const end = day ? day.toISOString() : entry?.counted ? countedAt(entry).toISOString() : timeline?.end_date
 	if (!end) return null
 	return {
 		id,
 		title: timeline?.name ?? "A day on the forecast",
 		end,
-		// A daily sample sits on a UTC midnight and is that UTC day's (ForecastPlot `vertexDate`).
-		utcDay: day !== null && startOfUtcDay(day).getTime() === day.getTime(),
+		// A daily point is a whole UTC day's (ForecastPlot `vertexDate`).
+		utcDay: day !== null && standsForUtcDay(day),
 		breakdown: createIncomeProjection({ ...projection, now }).incomeBreakdownTo(new Date(end)),
+		eventKinds,
 		clubRankId: inputs.userStatsData.club_rank ?? null,
 		teamTrialsRankId: inputs.userStatsData.team_trials_rank ?? null,
 	}

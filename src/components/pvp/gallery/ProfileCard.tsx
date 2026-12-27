@@ -2,17 +2,17 @@
  * A person's card, opened from their name on an open post or a comment
  * (notes/profile-cards-plan.md). Everyone sees it, guests included. Who they
  * are comes from the post or comment it opened on; the API adds what's new:
- * their favorites, their other teams, their posted plans, and their shared
- * plans if they turned that on (backend views/profile_card.py says what never
+ * their favorites, their other teams, their posted plans, their shared
+ * plans if they turned that on, and a content creator's channel (backend views/profile_card.py says what never
  * leaves).
  *
  * The first favorite is their picture, so the card has no picture of its own.
- * A person has no public address, so there's nothing here to link to.
+ * A person has no public address on the site, so nothing here links to one.
  */
 
 import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Loader2 } from "lucide-react"
+import { ArrowUpRight, Loader2 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useOshiIds } from "../../../hooks/useOshiIds"
 import { profileCardFetch, refusalText } from "../../../services/galleryFetchCalls"
@@ -22,6 +22,7 @@ import { pvpEventHref } from "../../../utils/pvpEvent"
 import { guidePostHref, isGuidePost, isPlanPost, isTeamPost, planPostHref } from "../../../utils/galleryPost"
 import { FramedUma } from "../../FramedUma"
 import { GalleryModal } from "./GalleryModal"
+import type { CreatorChannel } from "../../../types/account"
 import type { ProfileCardData, ProfileCardTarget } from "../../../types/gallery"
 import { hoverCardProps } from "../../../utils/hoverCards"
 
@@ -29,11 +30,11 @@ const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-300
 const ROW =
 	"flex items-center justify-between gap-3 rounded-lg border border-gray-700 bg-gray-900/60 px-3 py-2 transition hover:border-gray-500"
 
-export function ProfileCard({ target, name, tier, onClose }: {
+export function ProfileCard({ target, name, chips, onClose }: {
 	target: ProfileCardTarget
 	name: string
-	/** The tier chip from the line it opened on: nothing without a tier. */
-	tier: ReactNode
+	/** The tier and creator chips from the line it opened on, or null with neither. */
+	chips: ReactNode
 	onClose: () => void
 }) {
 	const card = useQuery({
@@ -50,7 +51,12 @@ export function ProfileCard({ target, name, tier, onClose }: {
 	return (
 		<GalleryModal title={name} onClose={onClose}>
 			<div className="flex flex-col gap-4">
-				{tier && <div className="flex">{tier}</div>}
+				{(chips || card.data?.channel) && (
+					<div className="flex flex-col items-start gap-2">
+						{chips && <div className="flex flex-wrap gap-2">{chips}</div>}
+						{card.data?.channel && <ChannelLink channel={card.data.channel} />}
+					</div>
+				)}
 				{card.isPending && (
 					<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
 						<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -61,6 +67,28 @@ export function ProfileCard({ target, name, tier, onClose }: {
 				{card.data && <CardBody card={card.data} onClose={onClose} />}
 			</div>
 		</GalleryModal>
+	)
+}
+
+/**
+ * A content creator's channel. `nofollow ugc`: a player typed it, so it's worth
+ * nothing to somebody after search ranking. <bdi> keeps a right-to-left name
+ * from reordering the platform beside it.
+ */
+function ChannelLink({ channel }: { channel: CreatorChannel }) {
+	return (
+		<a
+			href={channel.url}
+			target="_blank"
+			rel="noopener noreferrer nofollow ugc"
+			className="inline-flex max-w-full items-center gap-1 text-sm text-brand underline-offset-2 hover:underline"
+		>
+			<span className="min-w-0 break-words">
+				{channel.platform === "twitch" ? "Twitch" : "YouTube"}
+				{channel.label && <> <bdi>{channel.label}</bdi></>}
+			</span>
+			<ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+		</a>
 	)
 }
 

@@ -22,7 +22,7 @@ import type { PlannedBannerPayload } from "../../services/calculatorFetchCalls"
 import { PLAN_CAP } from "../../types"
 import type { Plan, UserPlannedBanner } from "../../types"
 import type { BannerResources, PullSources } from "../../hooks/bannerResources"
-import { plannedBannerTarget, plannedPulls, plannedSteps } from "../../utils/bannerHelpers"
+import { plannedBannerTarget, plannedCountDate, plannedPulls, plannedSteps } from "../../utils/bannerHelpers"
 import type { BannerRowType, PlannedBannerTarget } from "../../utils/bannerHelpers"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { formatDate } from "../../utils/dateFormat"
@@ -40,6 +40,7 @@ import { PlannerSectionBand } from "../carat-calculator/PlannerSectionBand"
 import { umaPageId } from "../../utils/encyclopediaRoutes"
 import type { PostedCampaign } from "../../utils/postedCampaigns"
 import { PostedCampaignBand, PostedCampaignContents } from "./PostedCampaign"
+import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
 
 const NO_CAMPAIGNS: ReadonlyMap<number, PostedCampaign> = new Map()
 
@@ -61,7 +62,7 @@ const ROW_GRID_WITH_ACTION =
 /** One banner of the plan as the card shows it: art, name, kind and end date.
  * The date is the catalogue's, so it says when the banner closes, which is
  * what a reader weighs a plan by. */
-const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
+const BannerLine = ({ target, planned, max, note, counted, countDate, action, linkArt }: {
 	target: Exclude<PlannedBannerTarget, { type: "Empty" }>
 	/** Each uma and card links to its Encyclopedia page (PlanRows' `linkArt`). */
 	linkArt: boolean
@@ -71,6 +72,8 @@ const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
 	note: string | undefined
 	/** False on a row the owner left out of the projection. */
 	counted: boolean
+	/** The date `max` is worked out for, when it isn't the banner's end. */
+	countDate: Date | null
 	/** The row's own control, when the list has an action column; null leaves the cell empty. */
 	action?: ReactNode
 }) => {
@@ -121,6 +124,7 @@ const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
 					<BannerTypeIcon type={target.type} className="h-3.5 w-3.5" />
 					<span>{TYPE_LABEL[target.type]}</span>
 					<span className="text-gray-500">· ends {formatDate(target.timeline.end_date)}</span>
+					{countDate && <span className="text-gray-500">· counted to {formatDate(countDate.toISOString())}</span>}
 					{!counted && <span className="text-gray-500">· not counted in the plan</span>}
 				</p>
 				{planned !== null && (
@@ -128,7 +132,7 @@ const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
 						{target.type === "StepUp" ? planned : `${planned} pulls`} · your max {max}
 					</p>
 				)}
-				{note && <p className="mt-1 whitespace-pre-line text-xs text-gray-300">{note}</p>}
+				{note && <p className="mt-1 whitespace-pre-line wrap-anywhere text-xs text-gray-300"><PlayerNote text={note} /></p>}
 			</div>
 			{planned !== null && (
 				<>
@@ -187,7 +191,11 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 		leagueOfHeroesRankData,
 		userPlannedPurchaseData,
 		userStepUpSelectionData,
+		// The viewer's own ledger, as the calculator projects it: their skips and
+		// what they logged in CM Runs. So "Your max" is what the row would say
+		// once copied. Nothing of the author's is in it, or in the payload.
 		incomeLedger,
+		careerPeriods,
 		calculationConstants
 	} = useCalculatorData()
 	const hasCounts = payload.every((row) => typeof row.number_of_pulls === "number")
@@ -215,7 +223,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 			).banners,
 		[payload, umaBannerData, supportBannerData, stepUpBannerData]
 	)
-	const { rows: resources, pullSources } = useBannerProjection({
+	const { rows: resources, pullSources, now } = useBannerProjection({
 		userStatsData,
 		clubRankData,
 		teamTrialsRankData,
@@ -225,6 +233,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 		anniversaryEventData,
 		userPlannedPurchaseData,
 		incomeLedger,
+		careerPeriods,
 		constants: calculationConstants,
 		umaBannerData,
 		supportBannerData,
@@ -244,11 +253,12 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 	)
 
 	const selectorCards = useSelectorCards(umaBannerData, supportBannerData)
+	// Every note on show, so the names they mention are looked up once.
+	const noteTexts = [...rows.map((row) => row.note ?? ""), ...[...campaigns.values()].map((campaign) => campaign.note)]
 
-	const now = new Date()
 	if (plannerRows.length === 0) return <p className="mt-4 text-sm text-gray-400">This plan has no banners in it yet.</p>
 	return (
-		<>
+		<NoteMentions texts={noteTexts}>
 			{hasCounts && rows.length > 0 && (
 				<>
 					<p className="mt-2 text-xs text-gray-400">Your max is what your own resources would cover on each banner if you copied this plan.</p>
@@ -294,13 +304,14 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 							max={maxText(row, resources[index], pullSources, isStepUp, now)}
 							note={row.note}
 							counted={!row.excluded_from_projection}
+							countDate={plannedCountDate(row)}
 							action={action?.(row, target)}
 							linkArt={linkArt}
 						/>
 					)
 				})}
 			</ul>
-		</>
+		</NoteMentions>
 	)
 }
 

@@ -44,7 +44,10 @@ vi.mock("../hooks/usePvpCatalogue", () => ({
 		cards: [],
 		// Maruzensky and Kitasan Black have their game colours; Fine Motion has none (the accent).
 		catalogue: { umas: [], support_cards: [], character_colours: { "1004": ["#E44E3A", "#2C2F80"], "1068": ["#3B3B3B", "#D63A3A"] } },
-		umasById: new Map([[41, { id: 41, name: "Maruzensky", portrait: null, image: null, character_id: 1004 }]]),
+		umasById: new Map([
+			[41, { id: 41, name: "Maruzensky", portrait: null, image: null, character_id: 1004 }],
+			[42, { id: 42, name: "Gold City", portrait: null, image: null, character_id: 1040 }],
+		]),
 		cardsById: new Map([
 			[1, { id: 1, name: "Kitasan Black", card_type: "speed", image: null, character_id: 1068 }],
 			[2, { id: 2, name: "Fine Motion", card_type: "wit", image: null, character_id: null }],
@@ -72,7 +75,7 @@ const LIMITED_GUIDES = {
 	lens_counts: { overall: 30, speed: 12, umas: 3 },
 	cards: Array.from({ length: 10 }, (_, index) => limitedRank(index + 1, 20 - index)),
 	lens_cards: Array.from({ length: 10 }, (_, index) => limitedRank(index + 1, 20 - index)),
-	umas: [{ uma: 41, picks: 2, share: 0.5, events: ["cm-21"], by_event: [["cm-21", 2]], by_style: [["front", 2]], by_tier: [], usage: [2] }],
+	umas: [{ uma: 41, stars: 4, picks: 2, share: 0.5, events: ["cm-21"], by_event: [["cm-21", 4]], by_style: [["front", 4]], by_tier: [], usage: [4] }],
 	previous: null,
 } as unknown as LimitedGuideRankings
 
@@ -291,8 +294,35 @@ describe("RankingsPage", () => {
 		// on CI (2026-10-28); a slowed setImmediate reproduces it every time.
 		const umas = await screen.findByRole("region", { name: "Umas" })
 		expect(within(umas).getByText("Maruzensky")).toBeInTheDocument()
-		expect(within(umas).getByText("1 pick")).toBeInTheDocument()
+		expect(within(umas).getByText("3 stars")).toBeInTheDocument()
 		expect(JSON.parse(localStorage.getItem("rankings-choices") ?? "{}")).toEqual({ guides: { lens: "umas" } })
+	})
+
+	it("counts an uma's stars on her row, her breakdown, the hero, the search and her movement", async () => {
+		// Two umas: Maruzensky's one pick has 3 stars. Last week she had 1, behind Gold City's 2.
+		const front = (uma: number, stars: number) => ({ uma, style: "front" as const, stars })
+		const week = (...umas: Array<ReturnType<typeof front>>) => [{ ...PAYLOAD.guides[0], umas }]
+		fetchMock.mockImplementation(() =>
+			Promise.resolve(
+				new Response(
+					JSON.stringify({ ...PAYLOAD, guides: week(front(42, 2), front(41, 3)), previous: { generated_at: "2026-10-26T00:00:00Z", guides: week(front(42, 2), front(41, 1)) } }),
+					{ status: 200 }
+				)
+			)
+		)
+		renderPage(true)
+		await screen.findByRole("region", { name: "Overall" })
+		fireEvent.click(screen.getByRole("tab", { name: /^Umas/ }))
+		const umas = await screen.findByRole("region", { name: "Umas" })
+		const first = within(umas).getAllByRole("listitem")[0]
+		expect(first).toHaveTextContent("Maruzensky▲up 1")
+		expect(first).toHaveTextContent("3 stars60%")
+		expect(screen.getByRole("region", { name: "What the guides recommend" })).toHaveTextContent("3 stars, 60% of those counted")
+		fireEvent.click(within(first).getByRole("button", { expanded: false }))
+		expect(within(first).getByRole("link", { name: "CM 21 3★" })).toBeInTheDocument()
+		expect(within(first).getByText(/^Front/)).toHaveTextContent("Front 3★")
+		fireEvent.change(screen.getByRole("searchbox", { name: "Find a card or uma" }), { target: { value: "maru" } })
+		expect(within(screen.getByRole("region", { name: "Search" })).getByText("#1 of the umas · 3 stars · 60%")).toBeInTheDocument()
 	})
 
 	it("opens without Beginner decks on the next five events, and Reset ticks every box", async () => {

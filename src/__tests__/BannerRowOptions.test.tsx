@@ -7,7 +7,9 @@ import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import type { BannerUma, UserPlannedBanner, UserStats } from '../types'
+import { formatDate } from '../utils/dateFormat'
 import { ownedCopiesOf } from '../test/ownedCopies'
+import { AuthContext, type AuthContextType } from '../services/AuthContext'
 
 /**
  * The row options panel, as BannerRow wires it: the note button opens it, and
@@ -49,7 +51,7 @@ const liveBanner: BannerUma = {
   free_pulls: 120,
 }
 
-function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, openPanel = true, stats: Partial<UserStats> = {}) {
+function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, openPanel = true, stats: Partial<UserStats> = {}, signedIn = false) {
   const planned = {
     tempId: 1,
     number_of_pulls: 0,
@@ -84,7 +86,12 @@ function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, ope
       />
     )
   }
-  render(<Planner />, { wrapper: MemoryRouter })
+  render(
+    <AuthContext value={{ isLoggedIn: signedIn } as AuthContextType}>
+      <Planner />
+    </AuthContext>,
+    { wrapper: MemoryRouter }
+  )
   // Mobile card and desktop row are both in the DOM under jsdom; open one.
   // The panel may already be open: it remembers the last test's row (same banner).
   const [toggle] = screen.getAllByRole('button', { name: /row options and note/i })
@@ -100,6 +107,34 @@ describe('the note panel after a page change', () => {
     cleanup()
     renderRow({}, 0, false)
     expect(screen.getAllByRole('button', { name: /row options and note/i })[0]).toHaveAttribute('aria-expanded', 'true')
+  })
+})
+
+describe('recording an ended banner', () => {
+  const ended: BannerUma = { ...umaBanner, banner_timeline: { ...timeline, start_date: '2020-01-01T22:00:00Z', end_date: '2020-01-20T21:59:59Z' } }
+  const link = () => screen.queryAllByRole('link', { name: 'Record pulls' })[0]
+
+  it('links to its record with the pulls so far, and leaves the row alone', () => {
+    const { changes } = renderRow({ banner_uma: ended, pulls_already_made: 40, number_of_pulls: 200 }, 0, true, {}, true)
+    expect(link()).toHaveAttribute('href', '/app/collection?tab=pulls&banner=uma-10&pulls=40')
+    fireEvent.click(link())
+    expect(changes).not.toHaveBeenCalled()
+  })
+
+  it('never offers the planned number as pulls made', () => {
+    renderRow({ banner_uma: ended, number_of_pulls: 200 }, 0, true, {}, true)
+    expect(link()).toHaveAttribute('href', '/app/collection?tab=pulls&banner=uma-10')
+  })
+
+  it('is not on a banner still to come or running, nor for a guest', () => {
+    renderRow({}, 0, true, {}, true)
+    expect(link()).toBeUndefined()
+    cleanup()
+    renderRow({ banner_uma: liveBanner }, 0, true, {}, true)
+    expect(link()).toBeUndefined()
+    cleanup()
+    renderRow({ banner_uma: ended })
+    expect(link()).toBeUndefined()
   })
 })
 
@@ -277,6 +312,21 @@ describe('update to today', () => {
     renderRow({ banner_uma: dated, free_pulls_left: 50 })
     expect(button()).toBeUndefined()
   })
+
+  it('counts from the date the balances are from, names it, and is offered while the banner ran then', () => {
+    // Long over by the clock; running on the balance date.
+    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'))
+    const { lastRow } = renderRow({ banner_uma: dated }, 0, true, { balances_at: '2026-12-08T14:00:00Z' })
+    expect(button()).toBeUndefined()
+    fireEvent.click(screen.getAllByRole('button', { name: `Update to ${formatDate('2026-12-08T14:00:00Z')}` })[0])
+    expect(lastRow()).toMatchObject({ free_pulls_left: 50, daily_pulls_to_use: 18 })
+    cleanup()
+    // Not running on that date: nothing was used yet, so nothing to work out. The boxes stay.
+    vi.setSystemTime(new Date('2026-12-08T14:00:00Z'))
+    renderRow({ banner_uma: dated }, 0, true, { balances_at: '2026-11-20T14:00:00Z' })
+    expect(screen.queryByRole('button', { name: /^Update to/ })).toBeNull()
+    expect(screen.getAllByRole('spinbutton', { name: 'Pulled so far on this banner' }).length).toBeGreaterThan(0)
+  })
 })
 
 describe('free pulls left and daily paid pulls', () => {
@@ -446,6 +496,33 @@ describe('the pads on the row options', () => {
     fireEvent.keyDown(box(SO_FAR), { key: 'ArrowUp', ctrlKey: true })
     expect(counts()).toEqual([560, 40])
     expect(changes).toHaveBeenCalledTimes(6)
+  })
+})
+
+describe('the date a row is counted to', () => {
+  const field = () => screen.getAllByRole('combobox', { name: 'Count to' })[0]
+  const choices = () => within(field()).getAllByRole('option').map((option) => option.textContent)
+
+  it('starts at the end, saves a choice, and saves the end as nothing', () => {
+    const { lastRow } = renderRow({ banner_uma: liveBanner })
+    expect(field()).toHaveValue('')
+    expect(choices()).toEqual(['Start', 'End of free pulls', 'End'])
+    fireEvent.change(field(), { target: { value: 'free_pulls' } })
+    expect(lastRow().count_to).toBe('free_pulls')
+    fireEvent.change(field(), { target: { value: '' } })
+    expect(lastRow().count_to).toBeNull()
+  })
+
+  it('offers no end of free pulls on a banner without any', () => {
+    renderRow({ count_to: 'free_pulls' })
+    expect(choices()).toEqual(['Start', 'End'])
+    expect(field()).toHaveValue('')
+    expect(screen.queryByText(/^Count:/)).toBeNull()
+  })
+
+  it('names the date on the row, on the card and in the table', () => {
+    renderRow({ count_to: 'start' })
+    expect(screen.getAllByText(/^Count:/)).toHaveLength(2)
   })
 })
 

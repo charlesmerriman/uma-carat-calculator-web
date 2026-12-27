@@ -5,8 +5,7 @@
  * and what the banners before it spend. Everything in it is rowBreakdown.ts's
  * answer; this file only draws.
  *
- * It is written for players, though only Admin view opens it for now
- * (`breakdownIsOpen`): no record ids, no edit targets, the site's own colours
+ * It is for players: no record ids, no edit targets, the site's own colours
  * (the same grey and brand classes the row uses, so it follows every theme),
  * dates through `formatDate`. The one admin thing in it is the "Open the
  * trace" link, drawn only when the caller passes `onOpenTrace`.
@@ -24,8 +23,11 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { ChevronDown, X } from "lucide-react"
 import type { BannerResources } from "../../hooks/bannerResources"
 import { useCalculatorData } from "../../services/CalculatorContext"
+import { shownCarats } from "../../utils/bannerRowFigures"
 import { formatDate } from "../../utils/dateFormat"
-import { BALANCES, rowBreakdown, type BreakdownBalance, type BreakdownLine, type BreakdownSide } from "./rowBreakdown"
+import { eventKindNames } from "../../utils/incomeLabels"
+import { balanceDate } from "../../utils/projectionAnchor"
+import { BALANCES, rowBreakdown, type BreakdownBalance, type BreakdownEntry, type BreakdownLine, type BreakdownSide, type BreakdownType } from "./rowBreakdown"
 
 /** Narrower than this, the breakdown is a sheet from the bottom (Tailwind's `sm`). */
 export const BREAKDOWN_SHEET_BELOW = 640
@@ -38,6 +40,8 @@ export interface RowBreakdownProps {
 	index: number
 	/** The hook's rows, positional against the plan. */
 	rows: readonly BannerResources[]
+	/** The instant those rows were worked out from. */
+	now?: Date
 	/** The figures' box on screen when it opened: the card sits beside it. */
 	anchor: { top: number; left: number; right: number; bottom: number }
 	sheet: boolean
@@ -50,24 +54,53 @@ const whole = (value: number) => Math.round(value).toLocaleString("en-US")
 /** An amount with its sign always written: "+13,570", "-13,800". Zero has none. */
 const signed = (value: number) => (Math.round(value) > 0 ? `+${whole(value)}` : whole(value))
 
-/** One income line. A dated line opens to its entries. */
+/** A line's name and sum, with a count and an arrow when it opens. */
+const Head = ({ name, count, amount, open }: { name: string; count: number; amount: number; open: boolean }) => (
+	<>
+		<span className="flex min-w-0 items-center gap-1.5 font-semibold text-gray-100">
+			<span className="truncate">{name}</span>
+			{count > 0 && (
+				<span className="inline-flex h-[1.15rem] min-w-5 items-center justify-center rounded-full border border-gray-600 bg-gray-700 px-1 text-[0.7rem] font-bold text-gray-400">
+					{count}
+				</span>
+			)}
+			{count > 0 && <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />}
+		</span>
+		<span className="font-semibold tabular-nums text-gray-100">{whole(amount)}</span>
+	</>
+)
+
+const Entry = ({ entry }: { entry: BreakdownEntry }) => (
+	<li className="grid grid-cols-[4.6rem_minmax(0,1fr)_auto] items-baseline gap-2.5">
+		<span className="tabular-nums text-gray-400">{formatDate(entry.at.toISOString())}</span>
+		<span className="truncate text-gray-100">{entry.name}</span>
+		<span className="font-semibold tabular-nums text-gray-100">{whole(entry.amount)}</span>
+	</li>
+)
+
+/** One kind of event, which opens to its events. */
+const TypeLine = ({ type }: { type: BreakdownType }) => {
+	const [open, setOpen] = useState(false)
+	const entriesId = useId()
+	return (
+		<li className="flex flex-col">
+			<button type="button" aria-expanded={open} aria-controls={entriesId} onClick={() => setOpen((was) => !was)} className="flex items-baseline justify-between gap-4 py-0.5 text-left">
+				<Head name={type.name} count={type.entries.length} amount={type.amount} open={open} />
+			</button>
+			{open && (
+				<ul id={entriesId} className="mt-0.5 mb-1.5 flex flex-col gap-0.5">
+					{type.entries.map((entry, position) => <Entry key={`${entry.name}-${position}`} entry={entry} />)}
+				</ul>
+			)}
+		</li>
+	)
+}
+
+/** One income line. A dated line opens to its entries, and event rewards to their types first. */
 const Line = ({ line }: { line: BreakdownLine }) => {
 	const [open, setOpen] = useState(false)
 	const entriesId = useId()
-	const head = (
-		<>
-			<span className="flex min-w-0 items-center gap-1.5 font-semibold text-gray-100">
-				<span className="truncate">{line.name}</span>
-				{line.entries.length > 0 && (
-					<span className="inline-flex h-[1.15rem] min-w-5 items-center justify-center rounded-full border border-gray-600 bg-gray-700 px-1 text-[0.7rem] font-bold text-gray-400">
-						{line.entries.length}
-					</span>
-				)}
-				{line.entries.length > 0 && <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />}
-			</span>
-			<span className="font-semibold tabular-nums text-gray-100">{whole(line.amount)}</span>
-		</>
-	)
+	const head = <Head name={line.name} count={line.entries.length} amount={line.amount} open={open} />
 	return (
 		<li className="flex flex-col py-1.5 pl-3">
 			{line.entries.length > 0 ? (
@@ -80,13 +113,9 @@ const Line = ({ line }: { line: BreakdownLine }) => {
 			{line.working && <span className="text-xs text-gray-400">{line.working}</span>}
 			{open && (
 				<ul id={entriesId} className="mt-1.5 flex flex-col gap-0.5 rounded-lg bg-gray-700 px-2.5 py-2 text-xs">
-					{line.entries.map((entry, position) => (
-						<li key={`${entry.name}-${position}`} className="grid grid-cols-[4.6rem_minmax(0,1fr)_auto] items-baseline gap-2.5">
-							<span className="tabular-nums text-gray-400">{formatDate(entry.at.toISOString())}</span>
-							<span className="truncate text-gray-100">{entry.name}</span>
-							<span className="font-semibold tabular-nums text-gray-100">{whole(entry.amount)}</span>
-						</li>
-					))}
+					{line.types.length > 0
+						? line.types.map((type) => <TypeLine key={type.key} type={type} />)
+						: line.entries.map((entry, position) => <Entry key={`${entry.name}-${position}`} entry={entry} />)}
 				</ul>
 			)}
 		</li>
@@ -100,19 +129,19 @@ const Sum = ({ label, value, negative = false }: { label: string; value: string;
 	</div>
 )
 
-const Side = ({ side, end }: { side: BreakdownSide; end: string }) => {
+const Side = ({ side, end, held }: { side: BreakdownSide; end: string; held: string }) => {
 	if (!side.agrees) {
 		// The three sums and the row disagree (rowBreakdown.ts says when that can happen): show no parts.
 		return (
 			<div className="px-4 pt-1 pb-3">
-				<Sum label="You have now" value={whole(side.held)} />
-				<p className="pt-1 text-xs text-gray-400">The parts don't add up to this figure right now, so they aren't listed. Close this and open it again.</p>
+				<Sum label={held} value={whole(side.held)} />
+				<p className="pt-1 text-xs text-gray-400">These parts don't add up to the figure, so they aren't listed.</p>
 			</div>
 		)
 	}
 	return (
 		<div className="flex flex-col px-4 pt-1 pb-1">
-			<Sum label="You have now" value={whole(side.held)} />
+			<Sum label={held} value={whole(side.held)} />
 			<Sum label={`Income by ${end}`} value={signed(side.income)} />
 			{side.lines.length > 0 && (
 				<ul className="mb-1 flex flex-col border-l-2 border-gray-600">
@@ -134,21 +163,25 @@ const Side = ({ side, end }: { side: BreakdownSide; end: string }) => {
 	)
 }
 
-export const RowBreakdown = ({ index, rows, anchor, sheet, onClose, onOpenTrace }: RowBreakdownProps) => {
+export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenTrace }: RowBreakdownProps) => {
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData,
+		storyEventData, optionalStoryEventData,
 	} = useCalculatorData()
+	const eventKinds = useMemo(() => eventKindNames([...(storyEventData ?? []), ...(optionalStoryEventData ?? [])]), [storyEventData, optionalStoryEventData])
 	const model = useMemo(
 		() => userStatsData
 			? rowBreakdown(index, {
 				userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-				anniversaryEventData, userPlannedPurchaseData, incomeLedger, constants: calculationConstants, userPlannedBannerData,
-			}, rows)
+				anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, constants: calculationConstants, userPlannedBannerData,
+				eventKinds,
+			}, rows, now)
 			: null,
 		[
-			index, rows, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-			anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+			index, rows, now, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
+			anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData,
+			eventKinds,
 		],
 	)
 	const [balance, setBalance] = useState<BreakdownBalance>("carats")
@@ -162,12 +195,17 @@ export const RowBreakdown = ({ index, rows, anchor, sheet, onClose, onOpenTrace 
 		const side = right + CARD_WIDTH + EDGE <= window.innerWidth ? right : anchor.left - GAP - CARD_WIDTH
 		return Math.max(EDGE, Math.min(side, window.innerWidth - CARD_WIDTH - EDGE))
 	})()
-	// Its top starts level with the figures and moves up only as far as it must to fit. Measured, since a tab or an opened line changes the height.
+	// Its top starts level with the figures and moves up only as far as it must to fit. Watched, since
+	// a tab or an opened line changes the height, and the foot with the total on it went off the screen.
 	useLayoutEffect(() => {
-		if (sheet || !card.current) return
-		const height = card.current.getBoundingClientRect().height
-		setTop(Math.max(EDGE, Math.min(anchor.top - 16, window.innerHeight - height - EDGE)))
-	}, [sheet, anchor.top, balance, model])
+		const box = card.current
+		if (sheet || !box) return
+		const place = () => setTop(Math.max(EDGE, Math.min(anchor.top - 16, window.innerHeight - box.getBoundingClientRect().height - EDGE)))
+		place()
+		const observer = new ResizeObserver(place)
+		observer.observe(box)
+		return () => observer.disconnect()
+	}, [sheet, anchor.top])
 
 	useEffect(() => {
 		card.current?.focus()
@@ -195,8 +233,9 @@ export const RowBreakdown = ({ index, rows, anchor, sheet, onClose, onOpenTrace 
 	const side = model.sides[balance]
 	const chosen = BALANCES.find((item) => item.key === balance) ?? BALANCES[0]
 	const end = formatDate(model.end)
+	const balancesAt = balanceDate(userStatsData)
 	// The row shows its carats rounded down to the ten below (utils/bannerRowFigures.ts); the card ends on the same figure.
-	const shown = balance === "carats" ? Math.floor(side.total / 10) * 10 : Math.round(side.total)
+	const shown = balance === "carats" ? shownCarats(side.total) : Math.round(side.total)
 	return (
 		<div
 			ref={card}
@@ -234,7 +273,7 @@ export const RowBreakdown = ({ index, rows, anchor, sheet, onClose, onOpenTrace 
 				))}
 			</div>
 			<div role="tabpanel" className="min-h-0 overflow-y-auto">
-				<Side side={side} end={end} />
+				<Side side={side} end={end} held={balancesAt ? `You had on ${formatDate(balancesAt.toISOString())}` : "You have now"} />
 			</div>
 			<div className={`mt-1 flex flex-col gap-1 border-t border-gray-600 bg-gray-700 px-4 pt-3 ${sheet ? "pb-5" : "rounded-b-xl pb-3.5"}`}>
 				<div className="flex items-baseline justify-between gap-4 font-bold">

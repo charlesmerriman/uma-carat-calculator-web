@@ -56,8 +56,8 @@ const DAILY_CARAT_PACK_CYCLE_DAYS = 30
 // ── Monthly approximations ────────────────────────────────────────────────────
 
 /**
- * Flat carat approximation for miscellaneous earnings (gifts, team trials,
- * career mode) — mirrors the source sheet's "Misc Earnings" figure. Gated
+ * Flat carat approximation for miscellaneous earnings (gifts, team trials) —
+ * mirrors the source sheet's "Misc Earnings" figure. Gated
  * behind the user's `misc_earnings` toggle (on by default).
  *
  * A DAILY DRIP, not a periodic lump: once the ramp-in below has elapsed, this
@@ -262,6 +262,18 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	training_pass_paid_bonus_support_tickets: TRAINING_PASS_PAID_BONUS_SUPPORT_TICKETS,
 	training_pass_paid_ssr_shards: TRAINING_PASS_PAID_SSR_SHARDS,
 
+	// Careers. 144 free TP is 1 every 10 minutes.
+	career_tp: 30,
+	reroll_tp: 30,
+	extra_reroll_carats: 30,
+	tp_per_refill: 30,
+	refill_carats: 10,
+	career_free_tp_per_day: 144,
+	race_carats: 5,
+	race_carats_percent: 5,
+	race_carats_daily_max: 20,
+	career_max_rerolls: 1,
+
 	// The sheet models this as a MONTHLY figure and drips it as monthly/30;
 	// MISC_EARNINGS_PER_DAY is the legacy engine's per-day equivalent.
 	misc_earnings_monthly: MISC_EARNINGS_PER_DAY * 30,
@@ -285,6 +297,12 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	pull_cost_carats: PULL_COST_CARATS,
 	discounted_pull_cost_carats: DISCOUNTED_PULL_COST_CARATS,
 	shards_per_crystal: SHARDS_PER_CRYSTAL,
+
+	// Five white skills at 12 books and 6 textbooks, two gold ones at 24 and 12.
+	hint_books_per_uma: 60,
+	hint_textbooks_per_uma: 30,
+	rare_hint_books_per_uma: 48,
+	rare_hint_textbooks_per_uma: 24,
 
 	// The ladder repeats every five steps, so these five are the whole thing.
 	step_up_cost_step_1: 500,
@@ -311,6 +329,8 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	support_rate_up_pool_2: 0.03,
 	support_rate_up_rate_1: 0.0375,
 	support_rate_up_pool_1: 0.05,
+	// All ★2s, or all SRs, together: 18% of pulls.
+	total_rate_2: 0.18,
 
 	prediction_factor: 0.664,
 
@@ -322,4 +342,18 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	loh_round_two_hours: null,
 	loh_finals_registration_closes_hours: null,
 	loh_finals_hours: null,
+
+	cm_carats_graded_round1: [10, 15, 20, 30, 40, 50],
+	cm_carats_graded_round2_a: [20, 30, 40, 50, 75, 150],
+	cm_carats_graded_round2_b: [15, 20, 30, 40, 50, 100],
+	cm_carats_open_round1: [5, 10, 15, 20, 25, 30],
+	cm_carats_open_round2_a: [15, 20, 30, 40, 50, 100],
+	cm_carats_open_round2_b: [10, 15, 20, 30, 40, 50],
+	cm_free_tickets_a_day: 3,
+	cm_extra_ticket_carats: 30,
+	cm_finals_open_b_carats: [700, 600, 500],
+	cm_finals_open_b_later_carats: [1200, 1050, 900],
+	cm_finals_open_b_later_from: 30,
+	cm_finals_open_b_uma_tickets: [2, 2, 1],
+	cm_finals_open_b_support_tickets: [1, 0, 0],
 }

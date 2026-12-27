@@ -10,7 +10,7 @@
  */
 
 import { useAdminTarget, type AdminLockedProps, type AdminTargetProps } from "../../hooks/useAdminTarget"
-import type { CSSProperties, ReactNode } from "react"
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react"
 import { Link, type LinkProps } from "react-router-dom"
 import { useReducedMotion } from "framer-motion"
 import { Check, ChevronRight } from "lucide-react"
@@ -285,19 +285,35 @@ export function SectionNote({ children }: { children: ReactNode }) {
 }
 
 /** A segmented switch for a section's heading: the star level, "Hide R". */
-export function Switch<T extends string | number>({ label, options, value, onChange }: {
+export function Switch<T extends string | number>({ label, options, value, onChange, oneStop = false }: {
 	label: string
 	options: { value: T; label: string }[]
 	value: T
 	onChange: (value: T) => void
+	/** One stop for the Tab key, with the arrow keys picking, like a dropdown: for a page with a switch per column (Compare). */
+	oneStop?: boolean
 }) {
+	const arrows = (event: KeyboardEvent<HTMLDivElement>) => {
+		const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key]
+		if (by === undefined) return
+		event.preventDefault()
+		const next = (options.findIndex((option) => option.value === value) + by + options.length) % options.length
+		onChange(options[next].value)
+		;(event.currentTarget.children[next] as HTMLElement).focus()
+	}
 	return (
-		<div role="group" aria-label={label} className="enc-switch">
-			{options.map((option) => (
-				<button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
-					{option.label}
-				</button>
-			))}
+		<div role={oneStop ? "radiogroup" : "group"} aria-label={label} className="enc-switch" onKeyDown={oneStop ? arrows : undefined}>
+			{options.map((option) => {
+				const on = option.value === value
+				return (
+					<button
+						key={option.value} type="button" onClick={() => onChange(option.value)}
+						{...(oneStop ? { role: "radio", "aria-checked": on, tabIndex: on ? 0 : -1 } : { "aria-pressed": on })}
+					>
+						{option.label}
+					</button>
+				)
+			})}
 		</div>
 	)
 }

@@ -4,7 +4,8 @@
  * what the author held and their income when they posted those, every banner row (the share card's
  * PlanRows, with "Add to my plan" on each, and their selectors and packs under
  * each campaign's line when they shared them), Copy to my plans / Copy link /
- * Report (on your own post: its level, PostLevelControl, and Take down),
+ * Report (on your own post: Edit, its level, PostLevelControl, its sticker
+ * and Take down),
  * then the comments.
  *
  * The full post (GET /gallery/posts/<id>) is fetched when the row opens, and
@@ -24,13 +25,14 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
-import { Copy, Flag, Link2, Loader2, Trash2 } from "lucide-react"
+import { Copy, Flag, Link2, Loader2, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useAccount } from "../../services/AuthContext"
 import { galleryShareUrl, galleryView } from "../../services/galleryFetchCalls"
 import { failureText, postThread, usePlanPost, useTakeDownPost } from "../../services/galleryQueries"
 import { HttpError } from "../../services/queryClient"
+import { useLinkedComment } from "../../hooks/useCommentArrival"
 import { useStageBanner } from "../../hooks/useStageBanner"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { PLAN_CAP, PLAN_NAME_MAX_LENGTH } from "../../types"
@@ -46,6 +48,7 @@ import { ReportDialog } from "../pvp/gallery/ReportDialog"
 import { ACTION_BUTTON, DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON, SMALL_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PostedIncome } from "./PostedIncome"
 import { PostedResources } from "./PostedResources"
+import { PostPlanDialog } from "./PostPlanDialog"
 import { PostLevelControl } from "./PostLevelControl"
 import { SaveButton } from "../pvp/gallery/GalleryBits"
 import { StickerControl } from "./PlanSticker"
@@ -90,6 +93,7 @@ export function PlanPostBody({ publicId, onTakenDown }: { publicId: string; onTa
 
 function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }) {
 	const aboutId = useId()
+	const linked = useLinkedComment()
 	const { pull_count: pulls, step_count: steps, row_count: rowCount } = post.plan
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
@@ -123,7 +127,7 @@ function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }
 
 			<Actions post={post} onTakenDown={onTakenDown} />
 
-			<GalleryComments source={postThread(post.public_id)} placeholder="Leave some feedback on this plan" />
+			<GalleryComments source={postThread(post.public_id)} linked={linked} placeholder="Leave some feedback on this plan" />
 		</div>
 	)
 }
@@ -170,11 +174,12 @@ function StagedRows({ post }: { post: PlanPost }) {
 /** Copy to my plans, Copy link, and Report (or Take down, on your own). */
 function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }) {
 	const { isLoggedIn } = useAccount()
-	const { forgetPlanPost } = useCalculatorData()
+	const { forgetPlanPost, plans } = useCalculatorData()
 	const { prompt } = useSignInPrompt()
 	const takeDown = useTakeDownPost()
 	const [copyOpen, setCopyOpen] = useState(false)
 	const [reporting, setReporting] = useState(false)
+	const [editing, setEditing] = useState(false)
 	const [confirmTakeDown, setConfirmTakeDown] = useState(false)
 
 	const share = async () => {
@@ -201,6 +206,12 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center gap-2">
+				{post.can_edit && (
+					<button type="button" onClick={() => setEditing(true)} className={ACTION_BUTTON}>
+						<Pencil className="h-4 w-4" aria-hidden="true" />
+						Edit
+					</button>
+				)}
 				<button type="button" aria-expanded={copyOpen} onClick={() => setCopyOpen((was) => !was)} className={ACTION_BUTTON}>
 					<Copy className="h-4 w-4" aria-hidden="true" />
 					Copy to my plans
@@ -244,6 +255,14 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 				)}
 			</div>
 			{copyOpen && <CopyForm post={post} />}
+			{editing && (
+				<PostPlanDialog
+					edit={post}
+					// An update changes a plan's newest post, so only that one may bring in its banners.
+					plan={plans.find((plan) => plan.post_public_id === post.public_id) ?? null}
+					onClose={() => setEditing(false)}
+				/>
+			)}
 			{reporting && <ReportDialog target={{ post: post.public_id }} what="plan" onClose={() => setReporting(false)} />}
 		</div>
 	)

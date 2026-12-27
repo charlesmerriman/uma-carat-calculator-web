@@ -1,17 +1,22 @@
 /**
  * The track view (components/course/CourseTrack.tsx) and the switches that
  * reach it (CourseSection): callouts in words beside the track, one per spot,
- * and, in the Layers menu, Strip | Track | Both, Real shape | Schematic (the
- * real shape fetched once a track is shown) and Phase | Course.
+ * in the Layers menu Strip | Track | Both and Phase | Course, and on the map's
+ * own row, for a course that runs over its own ground, Schematic | Real shape
+ * with its lap buttons.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import type { CSSProperties } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import CourseSection from "../components/course/CourseSection"
 import CourseTrack from "../components/course/CourseTrack"
+import { setStickyMap, setStuckView } from "../services/courseMapStore"
+import { setCourseLapsChoice } from "../services/courseShapeStore"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { schematicShape } from "../utils/courseSchematic"
 import { LANE_EDGE, layerLanes, shapeBounds, withLapRings } from "../utils/courseGeometry"
-import { CHUKYO_1200, NAKAYAMA_2500, NAKAYAMA_3600, TOKYO_DIRT_1600 } from "./courseFixtures"
+import { CHUKYO_1200, KYOTO_3200, NAKAYAMA_2000, NAKAYAMA_2500, NAKAYAMA_3600, TOKYO_DIRT_1600 } from "./courseFixtures"
+import { KYOTO_3200_SHAPE } from "./courseShapeFixtures"
 
 /** The shape endpoint answers with `shape` (null: a course with no path file). */
 function serveShape(shape: readonly (readonly [number, number])[] | null) {
@@ -20,7 +25,13 @@ function serveShape(shape: readonly (readonly [number, number])[] | null) {
 	return fetchMock
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+	vi.unstubAllGlobals()
+	// The store keeps its pick for the page's life, so a test's would reach the next one.
+	setCourseLapsChoice("apart")
+	setStickyMap(false)
+	setStuckView("strip")
+})
 
 describe("CourseTrack", () => {
 	it("calls out the corners, the final straight, the markers, the hills, the start and the goal", () => {
@@ -198,30 +209,245 @@ describe("CourseTrack", () => {
 	})
 })
 
+describe("the course as one loop (laps=\"real\")", () => {
+	const kerb = (container: HTMLElement) => container.querySelector("svg polyline")!.getAttribute("points")!.split(" ").map((pair) => pair.split(",").map(Number))
+	const words = (container: HTMLElement) => [...container.querySelectorAll("b")].map((label) => label.textContent)
+
+	it("runs the finish back over the gate's straight, where the default still draws rings (Nakayama 2000)", () => {
+		const shape = schematicShape(NAKAYAMA_2000)
+		// The gap between the gate and the line the race finishes along.
+		const apart = (container: HTMLElement) => Math.abs(kerb(container)[0][1] - kerb(container).at(-1)![1])
+		const rings = render(<CourseTrack course={NAKAYAMA_2000} shape={shape} />)
+		expect(apart(rings.container)).toBeGreaterThan(30)
+		rings.unmount()
+		const loop = render(<CourseTrack course={NAKAYAMA_2000} shape={shape} laps="real" />)
+		expect(apart(loop.container)).toBeLessThan(1)
+		expect(words(loop.container)).toEqual(expect.arrayContaining(["Start", "Goal"]))
+	})
+
+	it("draws a course that never repeats itself the same either way", () => {
+		const html = (laps: "rings" | "real") => {
+			const { container, unmount } = render(<CourseTrack course={CHUKYO_1200} shape={schematicShape(CHUKYO_1200)} laps={laps} />)
+			const drawn = container.innerHTML
+			unmount()
+			return drawn
+		}
+		expect(html("real")).toBe(html("rings"))
+	})
+
+	it("shows one lap with only what it runs, on the whole course's bed", () => {
+		const draw = (lap: number | null) => {
+			const { container, unmount } = render(<CourseTrack course={KYOTO_3200} shape={KYOTO_3200_SHAPE} laps="real" lap={lap} />)
+			const drawn = { words: words(container), text: container.textContent, bed: kerb(container), gate: container.querySelectorAll('line[stroke="var(--color-course-gate)"]').length, arrow: container.querySelector('[data-course="direction"]') }
+			unmount()
+			return drawn
+		}
+		const [all, one, two] = [draw(null), draw(0), draw(1)]
+		// The footprint never changes.
+		expect(one.bed).toEqual(all.bed)
+		expect(two.bed).toEqual(all.bed)
+		expect(one.words).toContain("Start")
+		expect(one.words).not.toContain("Goal")
+		expect(one.words).not.toContain("Spurt starts")
+		expect(one.gate).toBe(1)
+		expect(two.words).toEqual(expect.arrayContaining(["Goal", "Spurt starts", "Final straight"]))
+		expect(two.words).not.toContain("Start")
+		expect(two.gate).toBe(0)
+		expect(two.arrow).toBeNull()
+		// Corner 3 is run on both laps: each names its own metre, the whole race both.
+		expect(all.text).toContain("458m, 2,300m")
+		expect(one.text).toContain("Corner 3458m")
+		expect(one.text).not.toContain("2,300m")
+		expect(two.text).toContain("Corner 32,300m")
+		// Corners 1 and 2 are lap one's alone.
+		expect(two.words).not.toContain("Corner 1")
+	})
+
+	it("ticks a phase change only where its colours show", () => {
+		const ticks = (lap: number | null) => {
+			const { container, unmount } = render(<CourseTrack course={KYOTO_3200} shape={KYOTO_3200_SHAPE} laps="real" lap={lap} />)
+			const count = container.querySelectorAll('line[stroke="var(--color-course-tick)"]').length
+			unmount()
+			return count
+		}
+		// Mid-race starts at 533 m, under lap two's late race; the last spurt at 2,667 m.
+		expect(ticks(null)).toBe(1)
+		expect(ticks(0)).toBe(1)
+		expect(ticks(1)).toBe(1)
+	})
+
+	it("names a corner a lap begins inside, without a metre it doesn't start on (Nakayama 2500)", () => {
+		// The gate's chute joins the loop inside corner 3, and so does lap two.
+		const { container } = render(<CourseTrack course={NAKAYAMA_2500} shape={schematicShape(NAKAYAMA_2500)} laps="real" lap={1} />)
+		const corner = [...container.querySelectorAll("b")].find((label) => label.textContent === "Corner 3")!.closest("div")!
+		expect(corner.textContent).toBe("Corner 3")
+		expect(container.textContent).toContain("Corner 41,950m")
+	})
+
+	it("cuts a skill's zone to the lap, and keeps a spot off the lap that doesn't run it", () => {
+		const overlays = {
+			spans: [
+				{ key: "zone", start: 1500, end: 2400, kind: "fixed" as const, label: "Long zone", group: "a", image: "/a.png" },
+				{ key: "spot", start: 2133, end: 2133, kind: "point" as const, label: "One spot", group: "b", image: "/b.png" },
+			],
+			markers: [],
+		}
+		const icons = (lap: number | null) => {
+			const { container, unmount } = render(<CourseTrack course={KYOTO_3200} shape={KYOTO_3200_SHAPE} overlays={overlays} laps="real" lap={lap} />)
+			const drawn = [...container.querySelectorAll("[data-layer-icon]")].map((icon) => icon.getAttribute("data-layer-icon"))
+			unmount()
+			return drawn.sort()
+		}
+		expect(icons(null)).toEqual(["Long zone", "One spot"])
+		expect(icons(0)).toEqual(["Long zone"])
+		expect(icons(1)).toEqual(["Long zone", "One spot"])
+	})
+})
+
+describe("the spurt chip on a phone", () => {
+	const stacked = (props: object) => {
+		const { unmount } = render(<CourseTrack course={KYOTO_3200} shape={KYOTO_3200_SHAPE} widthPx={358} compact {...props} />)
+		const metre = screen.getByText("Spurt starts").nextElementSibling
+		const isStacked = metre?.parentElement?.className.includes("flex-col") ?? false
+		expect(metre).toHaveTextContent("2,133m")
+		unmount()
+		return isStacked
+	}
+
+	it("puts its metre on a second line, to fit inside the loop", () => {
+		expect(stacked({ laps: "real" })).toBe(true)
+		expect(stacked({ laps: "real", lap: 1 })).toBe(true)
+	})
+
+	it("takes a second line on the rings too, where one line covered the inner lap", () => {
+		expect(stacked({})).toBe(true)
+	})
+
+	it("stays on one line where that covers none of the track", () => {
+		expect(stacked({ compact: false, widthPx: 1000 })).toBe(false)
+		expect(stacked({ laps: "real", widthPx: 1000, compact: false })).toBe(false)
+	})
+})
+
+describe("the desktop track's layout", () => {
+	/** The guide's map with its box `width` px wide: the width its track is laid out for. */
+	const laidOutFor = async (width: number) => {
+		serveShape(KYOTO_3200_SHAPE)
+		vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+		const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width, height: 300, top: 0, left: 0, right: width, bottom: 300, x: 0, y: 0 } as DOMRect)
+		const { container, unmount } = render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
+		await waitFor(() => expect(container.querySelector('polygon[data-course="direction"]')).not.toBeNull())
+		const px = container.querySelector('polygon[data-course="direction"]')!.closest("svg")!.parentElement!.style.maxWidth
+		unmount()
+		box.mockRestore()
+		return px
+	}
+
+	it("is made for the width it gets, up to 1,000px", async () => {
+		expect(await laidOutFor(574)).toBe("574px")
+		expect(await laidOutFor(1374)).toBe("1000px")
+	})
+
+	it("is not made again for a phone, which hides it", async () => {
+		expect(await laidOutFor(358)).toBe("1000px")
+	})
+})
+
 describe("CourseSection's switches", () => {
-	it("opens on the strip, and Track swaps in the track view", () => {
+	it("opens on both, and Track drops the strip", () => {
 		serveShape(null)
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
 		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
 		const bar = within(screen.getByRole("group", { name: "Map view" }))
-		expect(bar.getByRole("button", { name: "Strip" })).toHaveAttribute("aria-pressed", "true")
+		expect(bar.getByRole("button", { name: "Both" })).toHaveAttribute("aria-pressed", "true")
 		expect(container.querySelector('[data-band="track"]')).not.toBeNull()
 		fireEvent.click(bar.getByRole("button", { name: "Track" }))
 		expect(bar.getByRole("button", { name: "Track" })).toHaveAttribute("aria-pressed", "true")
 	})
 
-	it("fetches the real shape only once Track is chosen", async () => {
-		const fetchMock = serveShape(schematicShape(CHUKYO_1200))
-		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
-		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
-		expect(fetchMock).not.toHaveBeenCalled()
-		fireEvent.click(screen.getByRole("button", { name: "Track" }))
+	it("fetches the real shape as the map opens, and offers it on the map's own row (owner, 2026-12-27)", async () => {
+		const fetchMock = serveShape(KYOTO_3200_SHAPE)
+		render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
 		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
-		expect(shapes.getByRole("button", { name: "Real shape" })).toHaveAttribute("aria-pressed", "true")
-		expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/race-courses/${CHUKYO_1200.id}/shape`), expect.anything())
+		expect(shapes.getByRole("button", { name: "Schematic" })).toHaveAttribute("aria-pressed", "true")
+		expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/race-courses/${KYOTO_3200.id}/shape`), expect.anything())
 	})
 
-	it("offers no Real shape | Schematic for a course with no path file", async () => {
+	it("offers no shape and no laps on a course that never runs its own ground twice", async () => {
+		serveShape(schematicShape(CHUKYO_1200))
+		setCourseLapsChoice("loop")
+		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
+		await waitFor(() => expect(container.querySelector("svg polyline")).not.toBeNull())
+		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
+		expect(screen.queryByRole("group", { name: "Lap" })).toBeNull()
+	})
+
+	it("has a button per lap on Real shape alone, and draws the one picked", async () => {
+		serveShape(KYOTO_3200_SHAPE)
+		const { container } = render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
+		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
+		// Out of reach on Schematic, their room kept: the row and the map stay put.
+		expect(screen.queryByRole("group", { name: "Lap" })).toBeNull()
+		expect(container.querySelector('[role="group"][aria-label="Lap"]')).not.toBeNull()
+		fireEvent.click(shapes.getByRole("button", { name: "Real shape" }))
+		const laps = within(screen.getByRole("group", { name: "Lap" }))
+		expect(laps.getAllByRole("button").map((button) => button.textContent)).toEqual(["All laps", "Lap 1", "Lap 2"])
+		expect(laps.getByRole("button", { name: "All laps" })).toHaveAttribute("aria-pressed", "true")
+		// The spurt starts on lap 2 (2,133 m), so lap 1's track has no chip for it.
+		// The strips name it on every lap, so it is the count that drops.
+		await waitFor(() => expect(screen.getByText("Goal")).toBeInTheDocument())
+		const spurts = screen.getAllByText("Spurt starts").length
+		fireEvent.click(laps.getByRole("button", { name: "Lap 1" }))
+		expect(screen.getAllByText("Spurt starts")).toHaveLength(spurts - 1)
+		expect(screen.queryByText("Goal")).toBeNull()
+		expect(screen.getByText("Start")).toBeInTheDocument()
+		// The strip alone has no track to shape, or to show a lap of.
+		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
+		fireEvent.click(screen.getByRole("button", { name: "Strip" }))
+		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
+		expect(screen.queryByRole("group", { name: "Lap" })).toBeNull()
+	})
+
+	it("has the switch on the bar stuck to the top as well, both on the one choice", async () => {
+		serveShape(KYOTO_3200_SHAPE)
+		setStickyMap(true)
+		setStuckView("track")
+		// jsdom lays nothing out: every box is at 0, which is on the line, so the bar docks.
+		render(<div style={{ "--pvp-stick-line": "120px" } as CSSProperties}><CourseSection course={KYOTO_3200} /></div>, { wrapper: TestQueryProvider })
+		const bar = within(await screen.findByRole("region", { name: "Course map, stuck to the top" }))
+		fireEvent.click(within(await bar.findByRole("group", { name: "Track shape" })).getByRole("button", { name: "Real shape" }))
+		expect(bar.getByRole("group", { name: "Lap" })).toBeInTheDocument()
+		// The row's switch and the bar's.
+		for (const button of screen.getAllByRole("button", { name: "Real shape" })) expect(button).toHaveAttribute("aria-pressed", "true")
+		expect(screen.getAllByRole("button", { name: "Real shape" })).toHaveLength(2)
+	})
+
+	it("has it under a phone's track, with the laps on a line under it", async () => {
+		serveShape(KYOTO_3200_SHAPE)
+		vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+		render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
+		// The computer's row is in the page too (CSS hides it), so the phone's is the last.
+		await waitFor(() => expect(screen.getAllByRole("group", { name: "Track shape" })).toHaveLength(2))
+		const shapes = screen.getAllByRole("group", { name: "Track shape" }).at(-1)!
+		expect(screen.getByRole("button", { name: "Show the track's labels" }).compareDocumentPosition(shapes)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+		expect(screen.queryByRole("group", { name: "Lap" })).toBeNull()
+		fireEvent.click(within(shapes).getByRole("button", { name: "Real shape" }))
+		const laps = screen.getAllByRole("group", { name: "Lap" }).at(-1)!
+		expect(shapes.compareDocumentPosition(laps)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+	})
+
+	it("opens another course on All laps", async () => {
+		serveShape(KYOTO_3200_SHAPE)
+		setCourseLapsChoice("loop")
+		const { rerender } = render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lap" })).getByRole("button", { name: "Lap 2" }))
+		expect(screen.getByRole("button", { name: "Lap 2" })).toHaveAttribute("aria-pressed", "true")
+		rerender(<CourseSection course={{ ...KYOTO_3200, id: KYOTO_3200.id + 1 }} />)
+		expect(within(await screen.findByRole("group", { name: "Lap" })).getByRole("button", { name: "All laps" })).toHaveAttribute("aria-pressed", "true")
+	})
+
+	it("offers no Schematic | Real shape for a course with no path file", async () => {
 		const fetchMock = serveShape(null)
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
 		fireEvent.click(screen.getByRole("button", { name: "Layers" }))
@@ -254,31 +480,37 @@ describe("CourseSection's switches", () => {
 		expect(screen.queryByRole("list", { name: "Track legend" })).toBeNull()
 	})
 
-	it("keeps the switches in the Layers menu, open while the reader picks (owner, 2026-12-22)", async () => {
-		serveShape(schematicShape(CHUKYO_1200))
-		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
-		// The row itself carries none of them.
+	it("keeps the view and the colors in the Layers menu, open while the reader picks (owner, 2026-12-22)", async () => {
+		serveShape(KYOTO_3200_SHAPE)
+		// The old choice, which meant another drawing: nothing reads it.
+		localStorage.setItem("uma-course-map-shape", "schematic")
+		render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
+		// The row itself carries neither.
 		const layers = screen.getByRole("button", { name: "Layers" })
 		expect(screen.queryByRole("group", { name: "Map view" })).toBeNull()
 		fireEvent.click(layers)
 		const views = within(screen.getByRole("group", { name: "Map view" }))
-		// The strip has no track to color or shape, so the menu doesn't offer it.
+		// The strip has no track to color, so the menu doesn't offer it.
+		fireEvent.click(views.getByRole("button", { name: "Strip" }))
 		expect(screen.queryByRole("group", { name: "Track colors" })).toBeNull()
 		expect(screen.queryByRole("group", { name: "Track shape" })).toBeNull()
 
 		fireEvent.mouseDown(views.getByRole("button", { name: "Track" }))
 		fireEvent.click(views.getByRole("button", { name: "Track" }))
 		expect(layers).toHaveAttribute("aria-expanded", "true")
+		// The shape is the row's alone: one switch, and not in the menu.
 		const shapes = within(await screen.findByRole("group", { name: "Track shape" }))
-		fireEvent.click(shapes.getByRole("button", { name: "Schematic" }))
+		expect(within(screen.getByRole("group", { name: "Map view" }).parentElement!.parentElement!).queryByText("Schematic")).toBeNull()
 		expect(shapes.getByRole("button", { name: "Schematic" })).toHaveAttribute("aria-pressed", "true")
+		fireEvent.click(shapes.getByRole("button", { name: "Real shape" }))
+		expect(shapes.getByRole("button", { name: "Real shape" })).toHaveAttribute("aria-pressed", "true")
 		const colours = within(screen.getByRole("group", { name: "Track colors" }))
 		fireEvent.click(colours.getByRole("button", { name: "Course" }))
 		expect(colours.getByRole("button", { name: "Course" })).toHaveAttribute("aria-pressed", "true")
-		// Remembered on the device under the names they always had.
-		expect(localStorage.getItem("uma-course-map-shape")).toBe("schematic")
+		// Remembered on the device.
+		expect(localStorage.getItem("uma-course-map-laps")).toBe("loop")
 		expect(localStorage.getItem("uma-course-map-colours")).toBe("course")
-		fireEvent.click(shapes.getByRole("button", { name: "Real shape" }))
+		fireEvent.click(shapes.getByRole("button", { name: "Schematic" }))
 		fireEvent.click(colours.getByRole("button", { name: "Phase" }))
 
 		fireEvent.click(views.getByRole("button", { name: "Strip" }))

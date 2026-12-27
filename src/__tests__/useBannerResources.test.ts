@@ -13,6 +13,7 @@ import type {
   Uma,
   AnniversaryEvent,
   UserPlannedPurchase,
+  CareerPeriod,
   IncomeLedgerRow,
   BannerUma,
   BannerSupport,
@@ -71,6 +72,7 @@ const noIncome = {
   anniversaryEventData: [] as AnniversaryEvent[],
   userPlannedPurchaseData: [] as UserPlannedPurchase[],
   incomeLedger: [] as IncomeLedgerRow[],
+  careerPeriods: [] as CareerPeriod[],
   constants: DEFAULT_CONSTANTS,
 }
 
@@ -100,7 +102,6 @@ function umaBanner(
 ): UserPlannedBanner {
   return {
     id,
-    user: 1,
     number_of_pulls: pulls,
     reserved_copies: 0,
     banner_uma: {
@@ -138,7 +139,6 @@ function stepUpBanner(
 ): UserPlannedBanner {
   return {
     id,
-    user: 1,
     // number_of_pulls carries steps on a step-up row — read via plannedSteps().
     number_of_pulls: steps,
     reserved_copies: 0,
@@ -441,7 +441,6 @@ describe('result shape', () => {
   it('leaves a zeroed slot for a banner with no resolvable end date', () => {
     const undated: UserPlannedBanner = {
       id: 9,
-      user: 1,
       number_of_pulls: 0,
       reserved_copies: 0,
       banner_uma: {
@@ -1159,6 +1158,13 @@ describe('free pulls left', () => {
     // The next row starts from what is left, and the breakdown counts the same free pulls.
     expect(later.freeCarats).toBe(render([umaBanner(2, 40, 50)], held)[0].freeCarats - after)
     expect(result.maxPullBreakdown.freePulls).toBe(left)
+  })
+
+  it('makes ten-pulls of the pulls on carats alone', () => {
+    // 200 planned: 120 free, 13 tickets, 67 on carats.
+    expect(render([live(200)], { ...held, uma_ticket: 13 })[0].tenPulls).toBe(6)
+    // With 15 free pulls left, 172 are on carats.
+    expect(render([live(200, { free_pulls_left: 15 })], { ...held, uma_ticket: 13 })[0].tenPulls).toBe(17)
   })
 
   it('takes the free pulls that are gone off Max Pulls', () => {

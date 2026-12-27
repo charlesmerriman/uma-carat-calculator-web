@@ -15,6 +15,10 @@
  * the row's pulls spend (`freeCaratsSpent`). The drop is drawn at the END date
  * because that is the checkpoint the row's number is measured at.
  *
+ * A row can move that checkpoint to its banner's start or the end of its free
+ * pulls ("Count to"). Its dot and drop go with it. So everywhere below, a
+ * banner's "end" is the date its row is counted to: countedAt(entry).
+ *
  * A BANNER INSIDE ANOTHER'S WINDOW (owner's call, 2026-10-21)
  * -----------------------------------------------------------
  * The engine charges banners in START order (projectionWalkOrder); a timeline
@@ -34,12 +38,22 @@
  * 2026-11-16: a player read the lone dot as misplaced), so the reader can
  * see which drop is its own.
  *
+ * A BANNER THAT WAS OVER before the balances are from is not on the chart at
+ * all. Its pulls are already out of those balances (isCharged), so it has no
+ * dot and no drop, and its end date is not a moment another banner's pulls
+ * can come off at.
+ *
  * Every other dot still re-anchors the line to its row if the two differ
  * (they agree to the carat in practice; a floored paid balance is the case
  * it covers). The rows stay the source of truth, and the chart never invents
  * a figure the rows don't show.
  *
- * Everything is UTC midnights and instants (utils/utcDates), like the engine.
+ * A DAY'S POINT IS THE END OF THAT UTC DAY (2026-12-27). Rewards are paid at
+ * 15:00 and 22:00 UTC. While the points sat on midnights, every one of them was
+ * missing from its own date: hovering 2027/1/12 left out the Champions Meeting
+ * paid that evening and showed it on 1/13.
+ *
+ * Everything is UTC days and instants (utils/utcDates), like the engine.
  */
 
 import type { BannerResources } from "../hooks/bannerResources"
@@ -47,9 +61,11 @@ import type { IncomeLedgerRow } from "../types/ledger"
 import type { UserPlannedBanner } from "../types"
 import type { MaxPullBreakdown } from "./bannerHelpers"
 import { plannedBannerTarget } from "./bannerHelpers"
+import { countedAt, isCharged } from "./incomeProjection"
 import type { IncomeProjection, WalkEntry } from "./incomeProjection"
+import { endedBefore } from "./projectionAnchor"
 import { isExcludedFromProjection } from "./rowOptions"
-import { addUtcDays, utcDaysBetween } from "./utcDates"
+import { addUtcDays, endOfUtcDay, utcDaysBetween } from "./utcDates"
 
 /** One vertex of the line. `t` is epoch milliseconds. */
 export interface ForecastPoint {
@@ -67,7 +83,7 @@ export interface ForecastPoint {
 	marker?: number
 }
 
-/** One planned banner on the chart, at its end date. */
+/** One planned banner on the chart, at the date its row is counted to. */
 export interface ForecastMarker {
 	/** Position in `userPlannedBannerData`: the key every result is read by. */
 	index: number
@@ -95,12 +111,19 @@ export interface ForecastMarker {
 	 * `point` is the position in `points` of the vertex where that drop
 	 * starts: the plot joins it to the floating dot with a dashed line, so
 	 * the dot visibly owns its drop (owner, 2026-11-16). Absent when the drop
-	 * is not on the chart (charged before today, or it spent nothing).
+	 * is not on the chart (it spent nothing).
 	 */
 	chargedEarly?: { t: number; by: number; point?: number }
 }
 
+/** Part of the forecast: whole UTC days, both included. */
+export interface ForecastView {
+	from: Date
+	to: Date
+}
+
 export interface CaratForecast {
+	/** Where the axis starts and ends: the whole plan's, or the view's. */
 	start: number
 	end: number
 	points: ForecastPoint[]
@@ -135,6 +158,13 @@ interface BuildParams {
 	 * means none, which is everyone with both switches off.
 	 */
 	backgroundSpends?: { at: Date; paidCarats: number }[]
+	/**
+	 * Return only these days (the Zoom layer). The plan is still walked from its
+	 * start, since what was spent before them is off every balance in them, so a
+	 * point is the same number zoomed or not. Only the sampling changes: a point
+	 * a day where the whole plan had one every few days.
+	 */
+	view?: ForecastView | null
 }
 
 /**
@@ -180,8 +210,8 @@ const subtract = (a: Balances, b: Balances): Balances => ({
 })
 
 /** What a row's pulls take from each balance: tickets from its own kind only. */
-function rowSpend(entry: WalkEntry, row: BannerResources | undefined): Balances {
-	if (!row || isExcludedFromProjection(entry.banner)) return { free: 0, paid: 0, uma: 0, support: 0 }
+function rowSpend(entry: WalkEntry, row: BannerResources | undefined, now: Date): Balances {
+	if (!row || !isCharged(entry, now)) return { free: 0, paid: 0, uma: 0, support: 0 }
 	const isUma = plannedBannerTarget(entry.banner).type === "Uma"
 	return {
 		free: row.freeCaratsSpent,
@@ -193,15 +223,17 @@ function rowSpend(entry: WalkEntry, row: BannerResources | undefined): Balances 
 
 export function buildCaratForecast({
 	projection,
-	walkOrder,
+	walkOrder: planned,
 	resources,
 	currentFreeCarats,
 	currentPaidCarats = 0,
 	currentUmaTickets = 0,
 	currentSupportTickets = 0,
 	backgroundSpends = [],
+	view,
 }: BuildParams): CaratForecast | null {
 	const { today, now, incomeTo } = projection
+	const walkOrder = planned.filter((entry) => !endedBefore(entry.endDate, now))
 	const income = (at: Date): Balances => {
 		const i = incomeTo(at)
 		return { free: i.freeCarats, paid: i.paidCarats, uma: i.umaTickets, support: i.supportTickets }
@@ -222,16 +254,11 @@ export function buildCaratForecast({
 	const charge: { t: number; by: number }[] = []
 	let earliest = { t: Infinity, by: -1 }
 	for (let walkPosition = walkOrder.length - 1; walkPosition >= 0; walkPosition--) {
-		const { endDate, index } = walkOrder[walkPosition]
-		if (endDate.getTime() <= earliest.t) earliest = { t: endDate.getTime(), by: index }
+		const t = countedAt(walkOrder[walkPosition]).getTime()
+		if (t <= earliest.t) earliest = { t, by: walkOrder[walkPosition].index }
 		charge[walkPosition] = earliest
 	}
 
-	// A charge that has already happened is not on a forward-looking chart,
-	// but the engine still made it, and every later row is measured after it.
-	// So its spend comes off the starting balances instead of being drawn.
-	// A banner still running can be one of those (charged early, at the end
-	// of a banner inside it that has ended): its dot is still drawn.
 	let offset: Balances = {
 		free: currentFreeCarats,
 		paid: currentPaidCarats,
@@ -241,27 +268,22 @@ export function buildCaratForecast({
 	const steps: RowStep[] = []
 	walkOrder.forEach((entry, walkPosition) => {
 		const chargeAt = charge[walkPosition]
-		const early = chargeAt.t < entry.endDate.getTime()
-		if (chargeAt.t < now.getTime()) {
-			offset = subtract(offset, rowSpend(entry, resources[entry.index]))
-		} else if (early) {
-			steps.push({ kind: "early", t: chargeAt.t, entry, walkPosition })
-		}
-		if (entry.endDate >= now) {
-			steps.push({
-				kind: "dot",
-				t: entry.endDate.getTime(),
-				entry,
-				walkPosition,
-				chargedEarly: early ? chargeAt : undefined,
-			})
-		}
+		const ownT = countedAt(entry).getTime()
+		const early = chargeAt.t < ownT
+		if (early) steps.push({ kind: "early", t: chargeAt.t, entry, walkPosition })
+		steps.push({
+			kind: "dot",
+			t: ownT,
+			entry,
+			walkPosition,
+			chargedEarly: early ? chargeAt : undefined,
+		})
 	})
-	if (!steps.some((step) => step.kind === "dot")) return null
+	if (steps.length === 0) return null
 
 	// Background banners' daily pulls: a drop on the paid layer with no dot,
-	// since there is no row to jump to. One already due comes off the start,
-	// like a past banner's spend. The engine has placed each `at` no later than
+	// since there is no row to jump to. One already due comes off the start.
+	// The engine has placed each `at` no later than
 	// the first row that includes it, which is what stops the re-anchor below
 	// counting it a second time.
 	const drains: { at: Date; paidCarats: number }[] = []
@@ -283,11 +305,21 @@ export function buildCaratForecast({
 		Math.max(FORECAST_MIN_DAYS, utcDaysBetween(today, lastEnd) + FORECAST_TAIL_DAYS)
 	)
 	const totalDays = utcDaysBetween(today, horizon)
-	const step = Math.max(1, Math.ceil(totalDays / FORECAST_MAX_SAMPLES))
+	// The days drawn, counted from today (0): all of them, or the view's.
+	const finalDay = totalDays - 1
+	const lastDay = view ? Math.min(finalDay, Math.max(0, utcDaysBetween(today, view.to))) : finalDay
+	const firstDay = view ? Math.min(lastDay, Math.max(0, utcDaysBetween(today, view.from))) : 0
+	const step = Math.max(1, Math.ceil((lastDay - firstDay + 1) / FORECAST_MAX_SAMPLES))
 
+	// A day's point is its last instant, so its number holds everything paid
+	// that day and the rise from the day before is what the day paid. The first
+	// is the end of today, the last the end of the day before the horizon.
+	const endOfDay = (days: number) => endOfUtcDay(addUtcDays(today, days))
 	const samples: Date[] = []
-	for (let day = step; day < totalDays; day += step) samples.push(addUtcDays(today, day))
-	samples.push(horizon)
+	// A view that starts later opens on the end of the day before it, so its first day's rise is on it.
+	if (firstDay > 0) samples.push(endOfDay(firstDay - 1))
+	for (let days = firstDay - 1 + step; days < lastDay; days += step) samples.push(endOfDay(days))
+	samples.push(endOfDay(lastDay))
 
 	const points: ForecastPoint[] = [toPoint(today.getTime(), add(offset, income(today)))]
 	const markers: ForecastMarker[] = []
@@ -308,7 +340,7 @@ export function buildCaratForecast({
 
 	// A banner's pulls coming off at another banner's end: a drop with no dot.
 	const placeEarlyDrop = (entry: WalkEntry, t: number) => {
-		const spent = rowSpend(entry, resources[entry.index])
+		const spent = rowSpend(entry, resources[entry.index], now)
 		if (!CHANNELS.some((k) => spent[k] !== 0)) return
 		const at = new Date(t)
 		points.push(toPoint(t, add(offset, income(at))))
@@ -321,11 +353,11 @@ export function buildCaratForecast({
 		const { entry, t, chargedEarly } = step
 		const row = resources[entry.index]
 		const excluded = isExcludedFromProjection(entry.banner)
-		const expected = add(offset, income(entry.endDate))
+		const expected = add(offset, income(countedAt(entry)))
 		const before: Balances = row
 			? { free: row.freeCarats, paid: row.paidCarats, uma: row.umaTickets, support: row.supportTickets }
 			: expected
-		const spent = rowSpend(entry, row)
+		const spent = rowSpend(entry, row, now)
 		if (chargedEarly) {
 			// Its pulls are already off the line, so the line carries straight
 			// on. The vertex is there for the hover; the plot draws the dot at
@@ -387,7 +419,34 @@ export function buildCaratForecast({
 		points.push(toPoint(sample.getTime(), add(offset, income(sample))))
 	}
 
-	return { start: today.getTime(), end: horizon.getTime(), points, markers }
+	const start = firstDay > 0 ? samples[0].getTime() : today.getTime()
+	const end = lastDay < finalDay ? endOfDay(lastDay).getTime() : horizon.getTime()
+	return firstDay > 0 ? pointsFrom(start, end, points, markers) : { start, end, points, markers }
+}
+
+/**
+ * A walked plan without what came before `start`. `points` and `markers` name
+ * each other by position, so both are counted again. A banner whose early drop
+ * was before `start` keeps its dot and loses its dashed line: there is no drop
+ * to join it to.
+ */
+function pointsFrom(start: number, end: number, points: ForecastPoint[], markers: ForecastMarker[]): CaratForecast {
+	const cut = points.findIndex((point) => point.t >= start)
+	const keptMarkers = markers.map((marker, position) => ({ marker, position })).filter(({ marker }) => marker.t >= start)
+	const newPosition = new Map(keptMarkers.map(({ position }, index) => [position, index]))
+	return {
+		start,
+		end,
+		points: points.slice(cut).map((point) => {
+			if (point.marker === undefined) return point
+			return { ...point, marker: newPosition.get(point.marker) }
+		}),
+		markers: keptMarkers.map(({ marker }) => {
+			if (marker.chargedEarly?.point === undefined) return marker
+			const { point, ...charge } = marker.chargedEarly
+			return { ...marker, chargedEarly: point >= cut ? { ...charge, point: point - cut } : charge }
+		}),
+	}
 }
 
 /** A carat count for display: whole, with thousands separators ("12,345"). */

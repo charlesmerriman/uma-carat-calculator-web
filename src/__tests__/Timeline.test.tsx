@@ -345,7 +345,9 @@ function renderTimeline(initialUrl = '/app/timeline') {
   return render(
     <MemoryRouter initialEntries={[initialUrl]}>
       <Timeline />
-    </MemoryRouter>
+    </MemoryRouter>,
+    // A race card asks for the player's runs, through the query client.
+    { wrapper: TestQueryProvider }
   )
 }
 
@@ -1188,7 +1190,8 @@ describe('Timeline tiles link to the Encyclopedia', () => {
         <MemoryRouter initialEntries={['/app/timeline']}>
           <Timeline />
         </MemoryRouter>
-      </AuthContext.Provider>
+      </AuthContext.Provider>,
+      { wrapper: TestQueryProvider }
     )
   }
 

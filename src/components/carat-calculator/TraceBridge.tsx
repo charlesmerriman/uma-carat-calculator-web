@@ -10,29 +10,33 @@
  * tests run the code that ships.
  */
 
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import { useCalculatorData } from "../../services/CalculatorContext"
+import { eventKindNames } from "../../utils/incomeLabels"
 import { useAdminSelection } from "../admin/adminSelection"
 import { publishTrace } from "../admin/traceStore"
 import { traceFor } from "./incomeTraces"
 
-export const TraceBridge = () => {
+/** `now` is the instant the rows were worked out from, so a trace adds up to the figure it was opened on. */
+export const TraceBridge = ({ now }: { now: Date }) => {
 	const selection = useAdminSelection()
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData,
+		storyEventData, optionalStoryEventData,
 	} = useCalculatorData()
+	const eventKinds = useMemo(() => eventKindNames([...(storyEventData ?? []), ...(optionalStoryEventData ?? [])]), [storyEventData, optionalStoryEventData])
 	const id = selection?.kind === "record" && selection.resource === "trace" ? selection.id : null
 
 	useEffect(() => {
 		if (id === null || !userStatsData) return
 		publishTrace(traceFor(id, {
 			userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-			anniversaryEventData, userPlannedPurchaseData, incomeLedger, constants: calculationConstants, userPlannedBannerData,
-		}))
+			anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, constants: calculationConstants, userPlannedBannerData, eventKinds,
+		}, now))
 	}, [
-		id, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+		id, now, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData, eventKinds,
 	])
 	useEffect(() => () => publishTrace(null), [])
 	return null

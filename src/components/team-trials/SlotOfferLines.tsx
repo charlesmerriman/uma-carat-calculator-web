@@ -6,7 +6,8 @@
  *
  * WHAT IS LISTED (the team, 2026-12-19; notes/team-trials-plan-3.md, item 12):
  * her unique, her gold skills with the evolved ones among them (one line, the
- * evolved ones named under it), and her white skills. Strong Start and Good
+ * evolved ones named under it), and her white skills, a line that opens to
+ * their names. Strong Start and Good
  * Positioning are not listed; whether they still count is one switch in
  * teamTrialsOffer.ts, applied to `offer.total`, and every bonus below is
  * taken on that same figure. "If all activate" is `ifAllActivate`, the figure
@@ -35,7 +36,8 @@
  * are empty.
  */
 
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
+import { ChevronDown } from "lucide-react"
 import type { TeamTrialsRules } from "../../types/teamTrials"
 import { aceBonus, goldLine, ifAllActivate, offerBonuses, type SlotOffer } from "../../utils/teamTrialsOffer"
 import { formatPoints } from "../../utils/teamTrialsRating"
@@ -49,6 +51,26 @@ function Line({ name, sub, note, points }: { name: string; sub?: string; note?: 
 			</span>
 			<small>{note}</small>
 			<em>{points}</em>
+		</li>
+	)
+}
+
+/** Her white skills: one line, pressed to name them (there can be sixteen). */
+function WhiteSkillsLine({ names, note, points }: { names: readonly string[]; note: string; points: string }) {
+	const [open, setOpen] = useState(false)
+	return (
+		<li className="g-lines__open">
+			<button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+				<span className="g-lines__text">
+					<b>
+						White skills
+						<ChevronDown aria-hidden="true" />
+					</b>
+				</span>
+				<small>{note}</small>
+				<em>{points}</em>
+			</button>
+			{open && <p className="g-names">{names.join(" · ")}</p>}
 		</li>
 	)
 }
@@ -94,7 +116,7 @@ export function SlotOfferLines({ rules, offer, ace, support, teamRank }: {
 							points={formatPoints(gold.points)}
 						/>
 					)}
-					{offer.white > 0 && <Line name="White skills" note={times(offer.white, offer.each.white)} points={formatPoints(offer.white * offer.each.white)} />}
+					{offer.white > 0 && <WhiteSkillsLine names={offer.whiteNames} note={times(offer.white, offer.each.white)} points={formatPoints(offer.white * offer.each.white)} />}
 				</ul>
 				<p className="g-total">
 					If all activate

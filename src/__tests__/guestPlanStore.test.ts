@@ -89,6 +89,39 @@ describe('writeGuestPlan / readGuestPlan', () => {
 		expect(toBannerPayload(rows)).toEqual([row, umaRow])
 	})
 
+	it.each(['start', 'free_pulls'] as const)('keeps a row counted to %s through a reload', (count_to) => {
+		const row = { ...umaRow, count_to }
+		writeGuestPlan(dirtyStats, [row, umaRow], [], [])
+		const rows = guestPlanToState(readGuestPlan(), catalogue()).banners
+		expect(rows.map((planned) => planned.count_to)).toEqual([count_to, undefined])
+		expect(toBannerPayload(rows)).toEqual([row, umaRow])
+	})
+
+	it('drops a count_to it does not know, and keeps the row', () => {
+		const stored = { version: 1, savedAt: 1, stats: null, banners: [{ ...umaRow, count_to: 'end' }], purchases: [], stepUpSelections: [] }
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(stored))
+		expect(readGuestPlan()?.banners).toEqual([umaRow])
+	})
+
+	it('keeps the balance date over a reload, and drops one it cannot read', () => {
+		const balances_at = '2026-12-07T22:59:59.000Z'
+		writeGuestPlan({ ...DEFAULT_GUEST_STATS, balances_at }, [], [], [])
+		expect(readGuestPlan()?.stats?.balances_at).toBe(balances_at)
+		for (const damaged of ['soon', 7, { at: balances_at }, undefined]) {
+			const stats = { ...dirtyStats, balances_at: damaged }
+			localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, savedAt: 1, stats, banners: [umaRow], purchases: [], stepUpSelections: [] }))
+			expect(readGuestPlan()?.stats).toMatchObject({ current_carat: 1500, balances_at: null })
+		}
+	})
+
+	it('keeps the careers settings over a reload, and a plan from before them reads as off', () => {
+		const careers = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 3, reroll_pack: true }
+		writeGuestPlan({ ...DEFAULT_GUEST_STATS, ...careers }, [], [], [])
+		expect(readGuestPlan()?.stats).toMatchObject(careers)
+		localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, savedAt: 1, stats: { current_carat: 1500 }, banners: [], purchases: [], stepUpSelections: [] }))
+		expect(readGuestPlan()?.stats).toMatchObject({ current_carat: 1500, careers_enabled: false, careers_per_day: 0, reroll_pack: false })
+	})
+
 	it('stores untouched stats as null, so defaults never overwrite an account', () => {
 		writeGuestPlan({ ...DEFAULT_GUEST_STATS }, [umaRow], [], [])
 		expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).stats).toBeNull()

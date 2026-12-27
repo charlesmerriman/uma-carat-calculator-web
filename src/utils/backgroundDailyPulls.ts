@@ -28,6 +28,11 @@
  * doesn't shrink while it runs; the two differ on purpose. Past the horizon
  * nothing is charged, because no row is measured after it.
  *
+ * The horizon is the banner's REAL end, whatever date its row is counted to
+ * ("Count to"). These are pulls on other banners: choosing to read one row at
+ * its start doesn't stop the player taking them. Which row first feels them is
+ * another matter, and does follow the chosen date (BackgroundSpend.at).
+ *
  * HOW MUCH
  * --------
  * Not decided here. The engine (useBannerResources) walks these alongside the
@@ -36,7 +41,7 @@
  * banner cannot put the plan into debt, it just stops when the paid carats do.
  */
 
-import { isExcludedFromProjection } from "./rowOptions"
+import { isCharged } from "./incomeProjection"
 import { startOfUtcDay, utcDaysBetween } from "./utcDates"
 import type { WalkEntry } from "./incomeProjection"
 import type { BannerSupport, BannerUma, UserStats } from "../types"
@@ -62,9 +67,9 @@ interface BackgroundBannersParams {
 	/** The plan's rows that have a date, as projectionWalkOrder returns them. */
 	walkOrder: WalkEntry[]
 	stats: Pick<UserStats, "daily_pulls_other_uma_banners" | "daily_pulls_other_support_banners">
-	/** UTC midnight today: where the day count starts. */
+	/** The projection's UTC midnight: where the day count starts. */
 	today: Date
-	/** The live instant: a banner that has already closed takes no pull. */
+	/** The projection's instant: a banner that had already closed by then takes no pull. */
 	now: Date
 }
 
@@ -87,7 +92,7 @@ export function backgroundBanners({
 	const supportOn = stats.daily_pulls_other_support_banners === true
 	if (!umaOn && !supportOn) return []
 
-	const counted = walkOrder.filter((entry) => !isExcludedFromProjection(entry.banner))
+	const counted = walkOrder.filter((entry) => isCharged(entry, now))
 	// No counted row, no horizon: nothing is measured, so nothing to charge.
 	if (counted.length === 0) return []
 	const horizon = new Date(Math.max(...counted.map((entry) => entry.endDate.getTime())))

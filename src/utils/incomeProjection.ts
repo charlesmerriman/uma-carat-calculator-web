@@ -12,10 +12,11 @@
  * `createIncomeProjection`.
  *
  * Nothing about the model changed in the move. Income is still a pure function
- * of the end date, measured from the two anchors (`today` for spans, `now` for
+ * of the date asked for, measured from the two anchors (`today` for spans, `now` for
  * reward instants), and the constants still arrive as a parameter.
  */
 
+import { careerExpenses } from "./careerExpenses"
 import {
 	cumulativeClubRankCarats,
 	cumulativeDailyCarats,
@@ -34,8 +35,10 @@ import {
 	raceRewardEntries,
 } from "./incomeLedger"
 import { addsUp, recurringWorking, type IncomeWorking } from "./incomeWorking"
+import { endedBefore, projectionAnchor } from "./projectionAnchor"
+import { isExcludedFromProjection } from "./rowOptions"
 import { startOfUtcDay } from "./utcDates"
-import { plannedBannerTimeline } from "./bannerHelpers"
+import { plannedBannerTimeline, plannedCountDate } from "./bannerHelpers"
 import { purchaseCarats } from "./campaignPurchases"
 import type {
 	UserStats,
@@ -45,8 +48,10 @@ import type {
 	LeagueOfHeroesRank,
 	UserPlannedBanner,
 	AnniversaryEvent,
+	CareerPeriod,
 	UserPlannedPurchase,
 	IncomeLedgerRow,
+	ParsedLedgerRow,
 } from "../types"
 import type { CalculationConstants } from "../types/constants"
 
@@ -59,10 +64,16 @@ export interface IncomeProjectionParams {
 	anniversaryEventData: AnniversaryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]
 	incomeLedger: IncomeLedgerRow[]
+	/**
+	 * When a career costs half the TP or its races pay more (utils/careerExpenses.ts).
+	 * Null: careers are closed to this visitor and count for nothing.
+	 */
+	careerPeriods: CareerPeriod[] | null
 	constants: CalculationConstants
 	/**
-	 * The live instant. Optional and defaulted to the clock: a caller only
-	 * passes it so that two readers built in the same render agree on "now".
+	 * The live instant, from which projectionAnchor works out where the projection
+	 * starts. Optional and defaulted to the clock: a caller only passes it so that
+	 * two readers agree on it, and may pass another projection's `now`.
 	 */
 	now?: Date
 }
@@ -70,6 +81,8 @@ export interface IncomeProjectionParams {
 /** One campaign purchase, resolved to the instant its carats are credited. */
 export interface PurchaseCredit {
 	creditAt: Date
+	/** What was bought, as the breakdown lists it: "2.5th Anniversary: 7500 Carat Pack". */
+	name: string
 	productType: string
 	jpCutoff: string | null
 	/** The card picked for a selector on the Selectors page, if any. */
@@ -107,9 +120,25 @@ export interface IncomePart {
 	ssrShards: number
 	ssrCrystals: number
 	/** A dated part's rows: what each ledger row (or campaign purchase) adds. */
-	entries?: Array<{ name: string; at: Date; kind: string; sourceId: number | null; freeCarats: number; umaTickets: number; supportTickets: number; ssrShards: number }>
+	entries?: IncomeEntry[]
 	/** A recurring part's "count x amount", present only when it adds up to the part exactly (utils/incomeWorking.ts). */
 	working?: IncomeWorking
+}
+
+export interface IncomeEntry {
+	name: string
+	at: Date
+	/** The ledger row's kind ("event", "champions_meeting", ...), or "purchase". */
+	kind: string
+	/** Which kind of event, on an event row (IncomeLedgerRow.event_kind). Named by utils/incomeLabels.ts. */
+	eventKind: string | null
+	sourceId: number | null
+	freeCarats: number
+	/** A campaign purchase's own carats: nothing else dated pays any. */
+	paidCarats: number
+	umaTickets: number
+	supportTickets: number
+	ssrShards: number
 }
 
 export interface IncomeBreakdown {
@@ -119,12 +148,40 @@ export interface IncomeBreakdown {
 }
 
 export interface IncomeProjection {
+	/** The three anchors (utils/projectionAnchor.ts). */
 	now: Date
 	today: Date
+	racesFrom: Date
 	purchaseCredits: PurchaseCredit[]
 	incomeTo: (end: Date) => IncomeTotals
 	/** `incomeTo`'s answer with its parts, for the trace card only: it lists entries, so it costs more. */
 	incomeBreakdownTo: (end: Date) => IncomeBreakdown
+}
+
+/**
+ * The same projection, keeping each answer by its end date. Income to a date is
+ * a pure function of the date and the settings, so an answer holds for as long
+ * as the projection does: a setting or a new `now` makes another projection,
+ * and that one starts empty. Never keep answers longer than that. Rewards are
+ * filtered by the exact instant, so an old one can be wrong an hour later.
+ */
+export function rememberIncome(projection: IncomeProjection): IncomeProjection {
+	const remember = <Answer>(ask: (end: Date) => Answer) => {
+		const answers = new Map<number, Answer>()
+		return (end: Date): Answer => {
+			const key = end.getTime()
+			const known = answers.get(key)
+			if (known !== undefined) return known
+			const answer = ask(end)
+			answers.set(key, answer)
+			return answer
+		}
+	}
+	return {
+		...projection,
+		incomeTo: remember(projection.incomeTo),
+		incomeBreakdownTo: remember(projection.incomeBreakdownTo),
+	}
 }
 
 export function createIncomeProjection({
@@ -136,8 +193,9 @@ export function createIncomeProjection({
 	anniversaryEventData,
 	userPlannedPurchaseData,
 	incomeLedger,
+	careerPeriods,
 	constants,
-	now = new Date(),
+	now: clock,
 }: IncomeProjectionParams): IncomeProjection {
 	// Two anchors, and they are NOT interchangeable — the sheet keeps them
 	// apart too. `today` (its $AG$3, TODAY) measures spans, so every estimate
@@ -145,9 +203,10 @@ export function createIncomeProjection({
 	// `now` (its $AG$2, NOW) filters reward instants: an event that already
 	// opened today has paid out, and its carats are in the balance the user
 	// typed in.
-	const today = startOfUtcDay(now)
+	const { now, today, racesFrom } = projectionAnchor(userStatsData, clock)
 
 	const ledger = parseLedger(incomeLedger)
+	const careers = careerExpenses(userStatsData, constants, careerPeriods, now)
 
 	const clubRank = clubRankData.find((r) => r.id === userStatsData.club_rank)
 	const teamTrialsRank = teamTrialsRankData.find(
@@ -189,6 +248,7 @@ export function createIncomeProjection({
 				)
 				return [{
 					creditAt: new Date(startDate),
+					name: `${entry.event.name}: ${quantity > 1 ? `${quantity}x ` : ""}${product.name}`,
 					productType: product.product_type,
 					jpCutoff: product.jp_cutoff_date,
 					// The card picked for a selector on the Selectors page. The
@@ -217,11 +277,11 @@ export function createIncomeProjection({
 		// Valued per event, not count x rank amount: what a rank pays
 		// depends on the event's number (raceRewardAmount).
 		const cmRewards = cumulativeRaceRewards(
-			ledger, "champions_meeting", today, end,
+			ledger, "champions_meeting", racesFrom, end,
 			championsMeetingRank
 		)
 		const lohRewards = cumulativeRaceRewards(
-			ledger, "league_of_heroes", today, end,
+			ledger, "league_of_heroes", racesFrom, end,
 			leagueOfHeroesRank
 		)
 		const pack = userStatsData.daily_carat
@@ -260,6 +320,8 @@ export function createIncomeProjection({
 					today, end, constants, userStatsData.custom_misc_earnings_monthly
 			  )
 			: 0
+		// The one part that can be negative: TP refills against race carats.
+		const careerCarats = careers.caratsTo(end)
 
 		// The same terms in the same order as always: the floating-point sum is
 		// unchanged to the last bit.
@@ -274,7 +336,8 @@ export function createIncomeProjection({
 			misc +
 			pack.freeCarats +
 			pass.freeCarats +
-			purchaseFree
+			purchaseFree +
+			careerCarats
 
 		// A campaign pack's own carats are PAID — they were bought, so they
 		// land in the balance that funds discounted pulls and step-ups. Its
@@ -314,6 +377,7 @@ export function createIncomeProjection({
 			{ ...none, key: "club_rank", kind: "recurring", freeCarats: club },
 			{ ...none, key: "login_and_gifts", kind: "recurring", freeCarats: loginAndGifts },
 			{ ...none, key: "misc_earnings", kind: "recurring", freeCarats: misc },
+			{ ...none, key: "careers", kind: "recurring", freeCarats: careerCarats },
 			{ ...none, key: "daily_carat_pack", kind: "recurring", freeCarats: pack.freeCarats, paidCarats: pack.paidCarats },
 			{ ...none, key: "training_pass", kind: "recurring", freeCarats: pass.freeCarats, paidCarats: pass.paidCarats,
 				umaTickets: pass.umaTickets, supportTickets: pass.supportTickets, ssrShards: pass.ssrShards },
@@ -335,25 +399,25 @@ export function createIncomeProjection({
 
 	const incomeBreakdownTo = (end: Date): IncomeBreakdown => {
 		const { totals, parts } = partsTo(end)
-		const ledgerEntry = (row: { name: string; parsedDate: Date; kind: string; source_id: number }) => ({
-			name: row.name, at: row.parsedDate, kind: row.kind, sourceId: row.source_id,
+		const ledgerEntry = (row: ParsedLedgerRow) => ({
+			name: row.name, at: row.parsedDate, kind: row.kind, eventKind: row.event_kind ?? null, sourceId: row.source_id, paidCarats: 0,
 		})
 		const entries: Record<string, IncomePart["entries"]> = {
 			events: eventRewardEntries(ledger, now, end).map(({ row, carats, itemsCount }) => ({
 				...ledgerEntry(row), freeCarats: carats, umaTickets: itemsCount ? row.uma_tickets : 0,
 				supportTickets: itemsCount ? row.support_tickets : 0, ssrShards: itemsCount ? row.ssr_shards : 0,
 			})),
-			champions_meeting: raceRewardEntries(ledger, "champions_meeting", today, end, championsMeetingRank).map(({ row, paid }) => ({
+			champions_meeting: raceRewardEntries(ledger, "champions_meeting", racesFrom, end, championsMeetingRank).map(({ row, paid }) => ({
 				...ledgerEntry(row), freeCarats: paid.carats, umaTickets: paid.umaTickets,
 				supportTickets: paid.supportTickets, ssrShards: paid.ssrShards,
 			})),
-			league_of_heroes: raceRewardEntries(ledger, "league_of_heroes", today, end, leagueOfHeroesRank).map(({ row, paid }) => ({
+			league_of_heroes: raceRewardEntries(ledger, "league_of_heroes", racesFrom, end, leagueOfHeroesRank).map(({ row, paid }) => ({
 				...ledgerEntry(row), freeCarats: paid.carats, umaTickets: paid.umaTickets,
 				supportTickets: paid.supportTickets, ssrShards: paid.ssrShards,
 			})),
 			purchases: purchaseCredits.filter((credit) => creditInWindow(credit, end)).map((credit) => ({
-				name: credit.productType, at: credit.creditAt, kind: "purchase", sourceId: null,
-				freeCarats: credit.freeCarats + credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
+				name: credit.name, at: credit.creditAt, kind: "purchase", eventKind: null, sourceId: null,
+				freeCarats: credit.freeCarats, paidCarats: credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
 			})),
 		}
 		// Each recurring part's working, from the engine's own counts and rates,
@@ -368,6 +432,7 @@ export function createIncomeProjection({
 			shopSupportTickets: userStatsData.shop_support_tickets_bought,
 			miscEarnings: Boolean(userStatsData.misc_earnings),
 			customMiscEarningsMonthly: userStatsData.custom_misc_earnings_monthly,
+			careerStretches: careers.stretchesTo(end),
 		})
 		return {
 			totals,
@@ -379,7 +444,7 @@ export function createIncomeProjection({
 		}
 	}
 
-	return { now, today, purchaseCredits, incomeTo, incomeBreakdownTo }
+	return { now, today, racesFrom, purchaseCredits, incomeTo, incomeBreakdownTo }
 }
 
 /** One planned banner in the order the projection charges it. */
@@ -387,9 +452,44 @@ export interface WalkEntry {
 	banner: UserPlannedBanner
 	/** Its position in `userPlannedBannerData`, which every result is keyed by. */
 	index: number
+	/** The banner's own window. The charge order and "has it ended" read these. */
 	endDate: Date
 	startDate: Date | null
+	/**
+	 * Set only on a row counted to another date than its banner's end
+	 * (UserPlannedBanner.count_to). `chosen` is that date. `at` is the instant
+	 * its balances are measured at: `chosen`, or now once that has passed, so a
+	 * running banner counted to its start shows what the player holds today.
+	 * Read `at` through countedAt() and `chosen` through dailyPullsUntil().
+	 */
+	counted?: { chosen: Date; at: Date }
 }
+
+/** The instant a row's balances are measured at. The one answer for the rows, the chart and the breakdown. */
+export const countedAt = (entry: WalkEntry): Date => entry.counted?.at ?? entry.endDate
+
+/**
+ * The last day a row left on automatic takes a daily paid pull. The chosen date
+ * even once it has passed: moved up to today it would grow by a pull every day.
+ */
+export const dailyPullsUntil = (entry: WalkEntry): Date => entry.counted?.chosen ?? entry.endDate
+
+/**
+ * Whether a row's pulls are taken off the balances the rows after it see. The
+ * one rule for everything that subtracts a row's spending: the engine, the
+ * chart, the breakdown and the daily pulls outside the plan.
+ *
+ * Not a row left out of the projection, and not one whose banner was over
+ * before `now`, the instant the balances are from: those pulls are already out
+ * of them. 200 pulls on a banner that ended Dec 10, opened Dec 22:
+ *
+ *   no date set, or Dec 14:  costs nothing, the balance is from after it
+ *   Dec 7 set:               costs 30,000, the balance is from before it
+ *
+ * It is the BANNER'S end that decides, never the date the row is counted to.
+ */
+export const isCharged = (entry: Pick<WalkEntry, "banner" | "endDate">, now: Date): boolean =>
+	!isExcludedFromProjection(entry.banner) && !endedBefore(entry.endDate, now)
 
 /**
  * THE ORDER. Income does not depend on it — only spend attribution does, so
@@ -402,14 +502,22 @@ export interface WalkEntry {
  * display position) is the same ordering without the artifact that a nudged
  * banner can collide with one genuinely starting the next day. A banner with
  * no resolvable end date is left out, and keeps its zeroed slot.
+ *
+ * The order is the banners' real starts whatever date each row is counted to.
+ * `now` only settles a counted date that has passed; pass the projection's own.
  */
-export function projectionWalkOrder(userPlannedBannerData: UserPlannedBanner[]): WalkEntry[] {
+export function projectionWalkOrder(userPlannedBannerData: UserPlannedBanner[], now: Date = new Date()): WalkEntry[] {
 	return userPlannedBannerData
 		.map((banner, index) => {
 			const timeline = plannedBannerTimeline(banner)
 			const endDate = timeline?.end_date ? new Date(timeline.end_date) : null
 			const startDate = timeline?.start_date ? new Date(timeline.start_date) : null
-			return { banner, index, endDate, startDate }
+			const chosen = plannedCountDate(banner)
+			if (!endDate || !chosen) return { banner, index, endDate, startDate }
+			// Never before now, and the end wins over that: a banner that has
+			// ended stays in the past, where nothing draws it.
+			const at = new Date(Math.min(endDate.getTime(), Math.max(now.getTime(), chosen.getTime())))
+			return { banner, index, endDate, startDate, counted: { chosen, at } }
 		})
 		.filter((entry): entry is WalkEntry => entry.endDate !== null)
 		.sort((a, b) => {

@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react"
 import type { BannerSupport, BannerUma, UserStepUpSelection } from "../../../types"
 import type { BannerResources, PullSources } from "../../../hooks/bannerResources"
 import { EMPTY_BANNER_RESOURCES } from "../../../hooks/bannerResources"
-import { plannedBannerRowType, plannedBannerTarget, plannedBannerTimeline, plannedPulls, plannedSteps } from "../../../utils/bannerHelpers"
+import { plannedBannerRowType, plannedBannerTarget, plannedBannerTimeline, plannedCountDate, plannedPulls, plannedSteps } from "../../../utils/bannerHelpers"
 import type { PullCountStatus } from "../../../utils/bannerHelpers"
 import { bannerRowFigures } from "../../../utils/bannerRowFigures"
 import { formatDate } from "../../../utils/dateFormat"
@@ -60,6 +60,7 @@ export function PlanPicture({
 	ownerPictureLayers = null,
 	hideSpend,
 	now,
+	balancesDated = false,
 }: {
 	plannerRows: PlannerRow[]
 	/** Positional against the plan's rows: read by each row's ORIGINAL index. */
@@ -79,6 +80,8 @@ export function PlanPicture({
 	/** Leaves out the paid carats tile, for players who'd rather not show spend. */
 	hideSpend: boolean
 	now: Date
+	/** `now` is a date the player set ("Balances as of"), so the foot says so: a bare one reads as the day the picture was made. */
+	balancesDated?: boolean
 }) {
 	const banners = plannerRows.flatMap((row) => (row.kind === "banner" ? [row] : []))
 	const resourcesOf = (index: number) => bannerResources[index] ?? EMPTY_BANNER_RESOURCES
@@ -185,7 +188,7 @@ export function PlanPicture({
 				))}
 			</div>
 
-			<PictureFooter lead="Plan yours at" now={now} />
+			<PictureFooter lead="Plan yours at" now={now} dateLead={balancesDated ? "Balances as of" : undefined} />
 		</div>
 	)
 }
@@ -274,6 +277,7 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 	const isStepUp = bannerType === "StepUp"
 	const figures = bannerRowFigures(banner, resources, pullSources, isStepUp, now)
 	const timeline = plannedBannerTimeline(banner)
+	const countDate = plannedCountDate(banner)
 	const excluded = isExcludedFromProjection(banner)
 	// The sheet's last box, whole: its label is what turns to "Max Steps" on a
 	// step-up row, and that is decided in one place (bannerRowFigures).
@@ -306,6 +310,14 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 					<>
 						<p className="text-[15.5px] font-semibold text-gray-100">{formatDate(timeline.start_date)}</p>
 						<p className="mt-0.5 text-[13.5px] text-gray-300">to {formatDate(timeline.end_date)}</p>
+						{/* Its Carats and Max Pulls are for this date, not the end. */}
+						{countDate && (
+							<p className="mt-1.5 text-[13.5px] text-gray-300">
+								Counted to
+								<br />
+								{formatDate(countDate.toISOString())}
+							</p>
+						)}
 					</>
 				) : (
 					<p className="text-[13.5px] text-gray-300">–</p>

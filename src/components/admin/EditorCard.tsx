@@ -221,8 +221,11 @@ const RecordEditor = ({ selection, side, onSwap }: ScreenProps & { selection: Ex
 			</div>
 			{record.isPending ? (
 				<div className="admin-editor__body"><OguriSpinner /></div>
-			) : record.isError ? (
-				<div className="admin-editor__body"><p role="alert" className="admin-error text-sm">{record.error.message}</p></div>
+			) : record.data === undefined ? (
+				// Only with nothing to show. A re-read in the background can fail too
+				// (isError with data still held), and swapping the form for the message
+				// would throw away what was typed.
+				<div className="admin-editor__body"><p role="alert" className="admin-error text-sm">{record.error?.message}</p></div>
 			) : (
 				<RecordForm
 					key={`${top.resource}-${top.id ?? "new"}`}

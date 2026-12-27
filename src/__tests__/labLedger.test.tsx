@@ -9,18 +9,16 @@
  *   - "To this date" is incomeTo's answer for the row's end, to the last bit;
  *   - each column of windows adds up to the engine's part for the last row;
  *   - each row's cells add up to its window;
- *   - the day rows between two banner ends add up to that banner's window;
+ *   - the day rows add up to the engine's total for the last day;
  *   - a cell's entries add up to the cell, or carry no amounts at all.
  *
  * The fixture is incomeBreakdown.test.tsx's: every income source on.
  */
 import { describe, expect, it } from "vitest"
-import {
-	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, ledgerTotals, oddCells, oddDays,
-	type Ledger, type LedgerCurrency,
-} from "../components/admin/panel/lab/ledgerRows"
+import { bannerEnds, ledgerCsv, ledgerTotals, oddCells, oddDays } from "../components/admin/panel/lab/ledgerRows"
 import { EMPTY_SAMPLE, sampleStats } from "../components/admin/panel/lab/ledgerProfile"
-import { INCOME_LABELS } from "../components/admin/incomeLines"
+import { INCOME_LABELS } from "../utils/incomeLabels"
+import { LEDGER_CURRENCIES, buildLedger, dayEnds, type Ledger, type LedgerCurrency } from "../utils/incomeWindows"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import type {
 	AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
@@ -79,6 +77,7 @@ const projection = createIncomeProjection({
 	anniversaryEventData: [campaign],
 	userPlannedPurchaseData: [{ id: 1, product: 7, quantity: 2, target_uma: null, target_support: null }] as unknown as UserPlannedPurchase[],
 	incomeLedger: ledgerRows,
+	careerPeriods: [],
 	constants: DEFAULT_CONSTANTS,
 	now: NOW,
 })
@@ -164,14 +163,16 @@ describe("the Ledger's rows", () => {
 		}
 	})
 
-	it("names a purchase in its window without an amount the engine doesn't split", () => {
+	it("lists a purchase in its window by name, its paid carats apart from the free bonus", () => {
 		const paid = buildLedger(projection, ends, "paidCarats")
 		// Credited at 22:00 UTC on day 20, a second after the second banner ends: the third window's.
 		expect(paid.rows[1].cells.purchases.amount).toBe(0)
 		const bought = paid.rows[2].cells.purchases
 		expect(bought.amount).toBeGreaterThan(0)
 		expect(bought.entries).toHaveLength(1)
-		expect(bought.entries[0].amount).toBeNull()
+		expect(bought.entries[0]).toMatchObject({ name: "Anniversary: 2x Pack", amount: bought.amount })
+		const free = buildLedger(projection, ends, "freeCarats").rows[2].cells.purchases
+		expect(free.entries[0].amount).toBe(free.amount)
 		// And in no other window.
 		expect(paid.rows.filter((item) => item.cells.purchases.entries.length > 0)).toHaveLength(1)
 	})
@@ -180,35 +181,25 @@ describe("the Ledger's rows", () => {
 describe("the Ledger by day", () => {
 	const days = dayEnds(NOW, 120)
 
-	it("ends each day where a banner ends, starting with the first end still ahead", () => {
-		expect(days[0].end.toISOString()).toBe("2026-12-01T21:59:59.000Z")
-		expect(days[1].end.toISOString()).toBe("2026-12-02T21:59:59.000Z")
-		// Past the day's end already: the first row is tomorrow's.
-		expect(dayEnds(new Date("2026-12-01T23:00:00Z"), 1)[0].end.toISOString()).toBe("2026-12-02T21:59:59.000Z")
+	it("is whole UTC days, today's first at any hour", () => {
+		expect(days[0].end.toISOString()).toBe("2026-12-01T23:59:59.999Z")
+		expect(days[1].end.toISOString()).toBe("2026-12-02T23:59:59.999Z")
+		expect(dayEnds(new Date("2026-12-01T23:00:00Z"), 1)[0].end.toISOString()).toBe("2026-12-01T23:59:59.999Z")
 	})
 
-	it.each(CURRENCIES)("has day rows that add up to each banner's window (%s)", (currency: LedgerCurrency) => {
+	// Not to each banner's window any more: a banner ends at 21:59:59 and the day goes on for two hours.
+	it.each(CURRENCIES)("has day rows that add up to the engine's total for the last day (%s)", (currency: LedgerCurrency) => {
 		const byDay = buildLedger(projection, days, currency)
-		const byBanner = buildLedger(projection, ends, currency)
-		let from = 0
-		for (const banner of byBanner.rows) {
-			const to = byDay.rows.findIndex((item) => item.end.end.getTime() === banner.end.end.getTime())
-			expect(to, banner.end.label).toBeGreaterThanOrEqual(0)
-			const inWindow = byDay.rows.slice(from, to + 1)
-			expect(inWindow.reduce((sum, item) => sum + item.window, 0), banner.end.label).toBeCloseTo(banner.window, 6)
-			for (const column of byBanner.columns) {
-				expect(inWindow.reduce((sum, item) => sum + item.cells[column.key].amount, 0), `${banner.end.label} ${column.key}`)
-					.toBeCloseTo(banner.cells[column.key].amount, 6)
-			}
-			from = to + 1
-		}
+		const { totals, parts } = projection.incomeBreakdownTo(days[days.length - 1].end)
+		expect(byDay.rows.reduce((sum, item) => sum + item.window, 0)).toBeCloseTo(totals[currency], 6)
+		for (const part of parts) expect(columnSum(byDay, part.key), part.key).toBeCloseTo(part[currency], 6)
 	})
 
 	it("shows the day an event pays, and what paid it", () => {
 		const byDay = buildLedger(projection, days, "freeCarats")
-		// The Story event opens at 22:00 UTC on day 4, so it is in the day that ends on day 5.
+		// The Story event opens at 22:00 UTC on day 4, and it is day 4's.
 		const paid = byDay.rows.find((item) => item.cells.events.entries.some((entry) => entry.name === "Story event"))
-		expect(paid?.end.end.toISOString()).toBe(day(5, "T21:59:59.000Z"))
+		expect(paid?.end.end.toISOString()).toBe(day(4, "T23:59:59.999Z"))
 		expect(paid?.cells.events.entries.find((entry) => entry.name === "Story event")?.amount).toBe(1200)
 		expect(oddDays(byDay).has(paid?.end.key ?? "")).toBe(true)
 	})
@@ -251,7 +242,7 @@ describe("the Ledger's download", () => {
 		)
 		const lines = text.split("\n")
 		expect(lines[0].startsWith("Banner,Ends,Daily carats,Team Trials,")).toBe(true)
-		expect(lines[0].endsWith(',"Champions Meetings, at your rank",This window,To this date')).toBe(true)
+		expect(lines[0].endsWith(',Champions Meetings,This window,To this date')).toBe(true)
 		expect(lines[2].startsWith("Second + Second's pair,2026-12-21,")).toBe(true)
 		expect(lines).toHaveLength(3)
 		const last = lines[2].split(",")

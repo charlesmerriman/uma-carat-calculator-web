@@ -182,7 +182,7 @@
 	}
 	/* Four names and four icons don't fit the narrowest phones (under 360px, where
 	   the navbar's own places drop a size): a row of four or more goes by its
-	   names alone there. Rankings' is the one such row today. */
+	   names alone there: Rankings' and the Encyclopedia's. */
 	@media (width < 22.5rem) {
 		.enc-tabs:has(> :nth-child(4)) .enc-tab b {
 			display: none;
@@ -1703,7 +1703,7 @@
 	.enc-switch button:hover {
 		color: var(--color-gray-50);
 	}
-	.enc-switch button[aria-pressed="true"] {
+	.enc-switch button:is([aria-pressed="true"], [aria-checked="true"]) {
 		background: var(--c1-ink);
 		color: var(--color-gray-900);
 	}

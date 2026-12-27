@@ -24,6 +24,8 @@ import type {
 	UserCampaignNote,
 	UserPlannedPurchase,
 	UserStepUpSelection,
+	CareerPeriod,
+	HintBookStockStep,
 	IncomeLedgerRow,
 	Plan,
 	PlanSharingChanges,
@@ -69,7 +71,8 @@ import { planPostCopy, planPublish, refusal, type PlanPublishBody } from "./gall
 import type { PlanPost, PlanVisibility } from "../types/gallery"
 import type { PostPlanResult } from "../types/calculator"
 import { useAutoSave } from "../hooks/useAutoSave"
-import { withoutSkippedRaces } from "../utils/raceParticipation"
+import { useCareersOpen, useCareersPending } from "../hooks/useCareersAccess"
+import { useProjectionLedger } from "../hooks/useProjectionLedger"
 import { overlayCatalogue } from "../utils/adminPreviewOverlay"
 import { useAdminView } from "./adminModeStore"
 import { useAdminPreviews } from "./adminPreviewStore"
@@ -141,6 +144,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const [userStepUpSelectionData, setUserStepUpSelectionData] = useState<UserStepUpSelection[]>([])
 	const [organizedTimelineData, setOrganizedTimelineData] = useState<OrganizedTimelineData>([])
 	const [incomeLedger, setIncomeLedger] = useState<IncomeLedgerRow[]>([])
+	const [careerPeriods, setCareerPeriods] = useState<CareerPeriod[]>([])
+	const [hintBookStock, setHintBookStock] = useState<HintBookStockStep[]>([])
 	const [calculationConstants, setCalculationConstants] =
 		useState<CalculationConstants>(DEFAULT_CONSTANTS)
 	const [isLoading, setIsLoading] = useState(true)
@@ -378,6 +383,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// deploy where the two sides are briefly out of step) should
 		// degrade to an empty projection, not crash the calculator.
 		setIncomeLedger(data.income_ledger ?? [])
+		setCareerPeriods(data.career_periods ?? [])
+		setHintBookStock(data.hint_book_stock_data ?? [])
 		// Overlaid rather than replaced: a constant the API doesn't know
 		// about yet keeps its built-in default instead of arriving
 		// undefined and turning every downstream total into NaN.
@@ -1076,17 +1083,22 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		setPlans((prev) => prev.map((plan) => (plan.post_public_id === publicId ? { ...plan, post_visibility: visibility } : plan)))
 	}, [])
 
-	// The ledger every projection consumer reads, with the race events the
-	// player said they're skipping already taken out. Done HERE, once, rather
-	// than in each engine hook, so the planner rows, the income tiles and the
-	// uncap panel can never disagree about a skip (utils/raceParticipation).
-	// The unfiltered ledger is exposed beside it only for the Timeline's
-	// "taking part" switch, which has to see an event in order to bring it back.
-	const skippedRaceEvents = userStatsData?.skipped_race_events
-	const projectionLedger = useMemo(
-		() => withoutSkippedRaces(incomeLedger, skippedRaceEvents),
-		[incomeLedger, skippedRaceEvents]
+	// The ledger every projection consumer reads: the race events the player said
+	// they're skipping taken out, and what they logged in CM Runs put in. Done
+	// HERE, once, rather than in each engine hook, so the planner rows, the income
+	// tiles, the uncap panel and the Timeline's rewards can never disagree about
+	// either (hooks/useProjectionLedger). A plan with separate resources is
+	// another game account's, so it reads no runs. The ledger as served is exposed
+	// beside it for the Timeline's "taking part" switch, which has to see an event
+	// in order to bring it back, and for someone else's plan.
+	const mainResources = plans.find((plan) => plan.id === activePlanId)?.income_profile_id == null
+	const projectionLedger = useProjectionLedger(
+		incomeLedger, userStatsData, mainResources, calculationConstants, championsMeetingRankData
 	)
+
+	// Careers are early access: this is the gate (hooks/useCareersAccess.ts).
+	const careersOpen = useCareersOpen()
+	const careersPending = useCareersPending(userStatsData?.careers_enabled === true)
 
 	// Admin mode's "see it before you save" (notes/admin-mode-plan.md, PR 13):
 	// while Admin view is on and a form holds unsaved values, the public slices
@@ -1140,9 +1152,11 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
 		incomeLedger: projectionLedger,
 		fullIncomeLedger: incomeLedger,
+		careerPeriods: careersOpen ? careerPeriods : null,
+		hintBookStock,
 		calculationConstants,
 		timerIsGoing,
-		isLoading,
+		isLoading: isLoading || careersPending,
 		fetchError,
 		retryLoad,
 		refreshCatalogue,

@@ -38,7 +38,7 @@ const INDEX: PvpCatalogueIndex = {
 }
 
 const DOCUMENT = {
-	id: 7, version: 3, event_type: "champions_meeting", event: 10, visibility: "private", tools_public: false,
+	id: 7, version: 3, event_type: "champions_meeting", event: 10, visibility: "private",
 	updated_at: "2099-01-01T00:00:00Z", scenario: null, style_ranking: "", short_description: "", meta_analysis: "",
 	under_construction: false, admin_comments: "", stat_configs: [], team_comps: [], uma_recommendations: [],
 	skill_recommendations: [], style_notes: [], decks: [],

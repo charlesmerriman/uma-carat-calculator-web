@@ -4,7 +4,8 @@
  * card (RowBreakdown.tsx) only draws and the tests run the code that ships.
  *
  *   what the account holds now
- * + the income by the banner's end     (the engine's own breakdown)
+ * + the income by the banner's end     (the engine's own breakdown; or by
+ *                                       the date its row is counted to)
  * - what the banners before it spend   (the rows' own spend, in walk order)
  * = the row's figure
  *
@@ -17,32 +18,24 @@
  *   out of the projection exactly as the hook's loop does.
  * Then it CHECKS that the three come to the row's figure (`agrees`). The
  * card lists the parts only when they do: a breakdown that does not add up
- * to the number beside it would be worse than none. (They can differ for a
- * moment: the row was worked out at one instant and this at a later one, and
- * a reward that opens in between moves from "income" to "already paid".)
+ * to the number beside it would be worse than none. (Given the rows' own
+ * instant, `clock`, they always do: it is there for a change that breaks them.)
  *
  * Three balances, the ones the engine spends in a plain line: free carats
  * (the row's "Carat Est."), uma tickets and support tickets. Paid carats are
  * left out on purpose: they are floored at zero and banners outside the plan
  * spend them too, so they do not add up in three lines.
  *
- * WHO SEES IT. `breakdownIsOpen` is the one switch (decision 14 of the plan:
- * Admin view only for now). The PR that opens it to players changes that one
- * line and nothing else.
+ * WHO SEES IT. Everyone, guests included (owner, 2026-12-26). It is worked out
+ * in the browser from what the page already holds: nothing is sent or saved.
  */
 
-import { startOfDay } from "date-fns"
 import type { BannerResources } from "../../hooks/bannerResources"
 import type { UserPlannedBanner } from "../../types"
 import { plannedBannerTarget, plannedBannerTimeline } from "../../utils/bannerHelpers"
-import { createIncomeProjection, projectionWalkOrder, type IncomePart, type IncomeProjectionParams } from "../../utils/incomeProjection"
-import { isExcludedFromProjection } from "../../utils/rowOptions"
-import { INCOME_LABELS } from "../admin/incomeLines"
-
-/** Is the breakdown offered on a planner row? Today: only in Admin view. */
-export function breakdownIsOpen(adminView: boolean): boolean {
-	return adminView
-}
+import { countedAt, createIncomeProjection, isCharged, projectionWalkOrder, type IncomeEntry, type IncomePart, type IncomeProjectionParams } from "../../utils/incomeProjection"
+import { endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
+import { INCOME_LABELS, byEventKind, type EventKindNames } from "../../utils/incomeLabels"
 
 export type BreakdownBalance = "carats" | "umaTickets" | "supportTickets"
 
@@ -60,7 +53,22 @@ export interface BreakdownLine {
 	/** A recurring part's "25 days × 96.43", when the engine's working adds up to the part. */
 	working: string | null
 	/** A dated part's entries that pay into this balance. */
-	entries: Array<{ at: Date; name: string; amount: number }>
+	entries: BreakdownEntry[]
+	/** The same entries by kind of event, the biggest sum first. "Event rewards" alone has them: a year of it is 189 entries. */
+	types: BreakdownType[]
+}
+
+export interface BreakdownEntry {
+	at: Date
+	name: string
+	amount: number
+}
+
+export interface BreakdownType {
+	key: string
+	name: string
+	amount: number
+	entries: BreakdownEntry[]
 }
 
 export interface BreakdownSide {
@@ -77,54 +85,76 @@ export interface BreakdownSide {
 
 export interface RowBreakdownModel {
 	title: string
-	/** The banner's end, as the API wrote it. */
+	/** What the row is counted to: the banner's end as the API wrote it, or the date the row chose. */
 	end: string
 	sides: Record<BreakdownBalance, BreakdownSide>
 }
 
-export type BreakdownInputs = Omit<IncomeProjectionParams, "now"> & { userPlannedBannerData: UserPlannedBanner[] }
+export type BreakdownInputs = Omit<IncomeProjectionParams, "now"> & {
+	userPlannedBannerData: UserPlannedBanner[]
+	/** The names the event types take (utils/incomeLabels.ts eventKindNames). */
+	eventKinds?: EventKindNames
+}
 
 /** Up to two decimals: the daily rate is 96.43, a count is whole. */
 const figure = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 })
 
 /** The working's terms that pay into one balance: "25 days × 96.43". Null when none do. */
 function workingText(part: IncomePart, field: "freeCarats" | "umaTickets" | "supportTickets"): string | null {
-	const terms = (part.working?.terms ?? []).filter((term) => term.pays === field && term.count > 0 && term.each > 0)
+	const terms = (part.working?.terms ?? []).filter((term) => term.pays === field && term.count > 0 && term.each !== 0)
 	if (terms.length === 0) return null
 	return terms.map((term) => `${figure(term.count)} ${term.unit[term.count === 1 ? 0 : 1]} × ${figure(term.each)}`).join(" + ")
 }
 
+/** Event entries by kind, each kind with its sum, the biggest first. */
+function entriesByType(items: readonly IncomeEntry[], field: "freeCarats" | "umaTickets" | "supportTickets", names: EventKindNames | undefined): BreakdownType[] {
+	return byEventKind(items, names)
+		.map(({ key, name, entries }) => ({
+			key,
+			name,
+			amount: entries.reduce((sum, item) => sum + item[field], 0),
+			entries: entries.map((item) => ({ at: item.at, name: item.name, amount: item[field] })),
+		}))
+		.sort((a, b) => b.amount - a.amount)
+}
+
 /**
  * The breakdown of row `index`, or null when the row has no end date yet (no
- * banner picked) or has already ended. `rows` is the hook's answer, positional against the plan.
+ * banner picked) or has already ended. `rows` is the hook's answer, positional against the plan,
+ * and `clock` the instant it was worked out from (BannerProjection.now), or the parts can miss the row.
  */
-export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: readonly BannerResources[], now: Date = new Date()): RowBreakdownModel | null {
-	const { userPlannedBannerData, ...projection } = inputs
-	const walk = projectionWalkOrder(userPlannedBannerData)
+export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: readonly BannerResources[], clock?: Date): RowBreakdownModel | null {
+	const { userPlannedBannerData, eventKinds, ...projection } = inputs
+	const { now } = projectionAnchor(projection.userStatsData, clock)
+	const walk = projectionWalkOrder(userPlannedBannerData, now)
 	const place = walk.findIndex((entry) => entry.index === index)
 	const row = rows[index]
 	if (place < 0 || !row) return null
 	const entry = walk[place]
 	const timeline = plannedBannerTimeline(entry.banner)
 	if (!timeline?.end_date) return null
-	// A banner that has ended shows zeros on its row: there is nothing to break down. The row's own
-	// test (utils/bannerRowFigures.ts): one ending today, on the viewer's clock, still shows an estimate.
-	if (entry.endDate.getTime() < startOfDay(now).getTime()) return null
-	const breakdown = createIncomeProjection({ ...projection, now }).incomeBreakdownTo(entry.endDate)
+	// A banner over before the balances are from shows zeros on its row: there is nothing to break
+	// down. The row's own test (utils/bannerRowFigures.ts).
+	if (endedBefore(entry.endDate, now)) return null
+	const breakdown = createIncomeProjection({ ...projection, now }).incomeBreakdownTo(countedAt(entry))
 	// The banners charged before this one, as the hook's loop charges them.
-	const earlier = walk.slice(0, place).filter((before) => !isExcludedFromProjection(before.banner))
+	const earlier = walk.slice(0, place).filter((before) => isCharged(before, now))
 	const stats = projection.userStatsData
 
 	const side = (field: "freeCarats" | "umaTickets" | "supportTickets", held: number, total: number): BreakdownSide => {
 		const lines: BreakdownLine[] = breakdown.parts
 			.filter((part) => part[field] !== 0)
-			.map((part) => ({
-				key: part.key,
-				name: INCOME_LABELS[part.key] ?? part.key,
-				amount: part[field],
-				working: workingText(part, field),
-				entries: (part.entries ?? []).filter((item) => item[field] !== 0).map((item) => ({ at: item.at, name: item.name, amount: item[field] })),
-			}))
+			.map((part) => {
+				const items = (part.entries ?? []).filter((item) => item[field] !== 0)
+				return {
+					key: part.key,
+					name: INCOME_LABELS[part.key] ?? part.key,
+					amount: part[field],
+					working: workingText(part, field),
+					entries: items.map((item) => ({ at: item.at, name: item.name, amount: item[field] })),
+					types: part.key === "events" ? entriesByType(items, field, eventKinds) : [],
+				}
+			})
 		const spent = earlier
 			.map((before) => {
 				const resources = rows[before.index]
@@ -142,7 +172,7 @@ export function rowBreakdown(index: number, inputs: BreakdownInputs, rows: reado
 
 	return {
 		title: timeline.name,
-		end: timeline.end_date,
+		end: entry.counted ? entry.counted.at.toISOString() : timeline.end_date,
 		sides: {
 			carats: side("freeCarats", stats.current_carat || 0, row.freeCarats),
 			umaTickets: side("umaTickets", stats.uma_ticket || 0, row.umaTickets),

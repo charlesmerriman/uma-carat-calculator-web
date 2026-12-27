@@ -139,6 +139,11 @@ describe("RunsPicture", () => {
 		show([...RUNS, final({ races: races("-"), placement: null, finals_group: "" })])
 		expect(block("Finals").getByText("Lost")).toBeInTheDocument()
 		expect(block("Finals").queryByRole("img", { name: /Group/ })).not.toBeInTheDocument()
+
+		// Missed is a result, unlike not logged: said in words, with no faces under it.
+		show([...RUNS, final({ races: [], placement: null, finals_group: "", missed_finals: true })])
+		expect(block("Finals").getByText("Did not qualify")).toBeInTheDocument()
+		expect(block("Finals").queryAllByRole("img")).toHaveLength(0)
 	})
 
 	it("crowns the Finals winner in either group, but not one a 2nd place contradicts", () => {
@@ -373,6 +378,8 @@ describe("the picture's key and file name", () => {
 		// The league is the Finals box's metal; an API without the field reads as none chosen.
 		expect(runsKey([final({ finals_league: "open" })])).not.toBe(runsKey([final({ finals_league: "graded" })]))
 		expect(runsKey([final()])).toBe(runsKey([final({ finals_league: "" })]))
+		expect(runsKey([final({ missed_finals: true })])).not.toBe(runsKey([final()]))
+		expect(runsKey([final({ missed_finals: false })])).toBe(runsKey([final()]))
 	})
 
 	it("names the event, the player when given, and the minute", () => {

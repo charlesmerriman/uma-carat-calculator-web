@@ -133,6 +133,38 @@ export function trainingPassMonths(today: Date, end: Date, k: CalculationConstan
 	return Math.max(0, utcMonthsBetween(today > launch ? today : launch, end))
 }
 
+/**
+ * The day the n-th complete month after `from` ends: the day utcMonthsBetween
+ * starts counting it. A month too short for the day of the month ends on the
+ * 1st of the next (Jan 31 + 1 month is Mar 1), because that is when
+ * `DATEDIF(..., "M")` first says 1.
+ */
+function monthsAfter(from: Date, months: number): Date {
+	const year = from.getUTCFullYear()
+	const month = from.getUTCMonth() + months
+	const day = from.getUTCDate()
+	const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+	return new Date(day > daysInMonth ? Date.UTC(year, month + 1, 1) : Date.UTC(year, month, day))
+}
+
+const payoutDates = (from: Date, months: number): Date[] =>
+	Array.from({ length: months }, (_, index) => monthsAfter(from, index + 1))
+
+/**
+ * The restocks shopMonths counts, as days, for a stock whose size changes over
+ * time (utils/hintBooks). As many as shopMonths says, always: the count is its.
+ */
+export function shopPayoutDates(today: Date, end: Date, k: CalculationConstants): Date[] {
+	const restockDay = addUtcDays(startOfUtcMonth(today), k.monthly_shop_restock_day - 1)
+	return payoutDates(restockDay, shopMonths(today, end, k))
+}
+
+/** The payouts trainingPassMonths counts, as days: each is the day that month's pass ends. */
+export function trainingPassPayoutDates(today: Date, end: Date, k: CalculationConstants): Date[] {
+	const launch = trainingPassLaunch(k)
+	return payoutDates(today > launch ? today : launch, trainingPassMonths(today, end, k))
+}
+
 /** What one month of the Training Pass pays (see below). */
 export function trainingPassMonthly(hasPaidPass: boolean, k: CalculationConstants): TrainingPassIncome {
 	return {
@@ -244,14 +276,11 @@ export function cumulativeMiscEarningsCarats(
  * they set one, otherwise the admin-editable estimate. Everything that shows or
  * spends this number reads it here, so the settings blurb and the projection
  * can't disagree. Floored at 0 for a negative that slipped past the server.
+ * None of the estimate is careers (the team, 2026-12-27), so the Careers setting
+ * never touches it.
  */
-export function miscEarningsMonthly(
-	custom: number | null | undefined,
-	k: CalculationConstants
-): number {
-	return custom === null || custom === undefined
-		? k.misc_earnings_monthly
-		: Math.max(0, custom)
+export function miscEarningsMonthly(custom: number | null | undefined, k: CalculationConstants): number {
+	return custom === null || custom === undefined ? k.misc_earnings_monthly : Math.max(0, custom)
 }
 
 /**

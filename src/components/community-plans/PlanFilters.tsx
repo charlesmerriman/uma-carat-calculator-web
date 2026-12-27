@@ -1,24 +1,25 @@
 /**
  * Community plans' filters (Henry's notes, decision 12): Sticker (first,
- * 2026-12-15, notes/plan-post-stickers-plan.md), Range, Strategy, Spending
- * level, Sweat level. From `lg` up they are a column
+ * 2026-12-15, notes/plan-post-stickers-plan.md), Range, Strategy, Yearly
+ * spend, Sweat level. From `lg` up they are a column
  * beside the list, in the page's flow; below it the page shows a "Filters"
  * button that opens the same controls in a sheet (GalleryModal).
  *
- * Every label, and each spending level's meaning (written into its option,
- * spendingOptionLabel), comes from the feed's `filters` block, so nothing
- * here is hard-coded and a new level needs no client change. The values live in the page's address (CommunityPlansPage
+ * Every label, and the yearly spend slider's stops, comes from the feed's
+ * `filters` block, so a new choice needs no client change. The slider
+ * (SpendRange) is there once some listed plan has an amount. The values live in the page's address (CommunityPlansPage
  * reads and writes them); this only draws them.
  *
- * How each matches is the server's (plan_gallery.filtered): Sticker,
- * Spending and Sweat, the post has that value; Strategy, the post has ANY ticked one;
+ * How each matches is the server's (plan_gallery.filtered): Sticker and
+ * Sweat, the post has that value; Yearly spend, an amount between the two, both included; Strategy, the post has ANY ticked one;
  * Range, the post runs up to that scenario or an earlier one.
  */
 
 import { useId } from "react"
-import type { PlanFilterChoices, PlanFilters as Filters, PlanSpending, PlanSticker, PlanStrategy, PlanSweat } from "../../types/gallery"
+import type { PlanFilterChoices, PlanFilters as Filters, PlanSticker, PlanStrategy, PlanSweat } from "../../types/gallery"
 import { NO_PLAN_FILTERS } from "../../types/gallery"
-import { filtersSet, spendingOptionLabel } from "../../utils/planFeedView"
+import { filtersSet } from "../../utils/planFeedView"
+import { SpendRange } from "./SpendRange"
 
 const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-400"
 const SELECT =
@@ -29,7 +30,7 @@ export function PlanFilters({ choices, value, onChange }: {
 	value: Filters
 	onChange: (next: Filters) => void
 }) {
-	const ids = { sticker: useId(), range: useId(), spending: useId(), sweat: useId() }
+	const ids = { sticker: useId(), range: useId(), sweat: useId() }
 
 	const toggleStrategy = (style: PlanStrategy, on: boolean) =>
 		onChange({
@@ -102,27 +103,14 @@ export function PlanFilters({ choices, value, onChange }: {
 				</div>
 			</fieldset>
 
-			<div className="flex flex-col gap-1.5">
-				<label htmlFor={ids.spending} className={HEADING}>
-					Spending level
-				</label>
-				{/* Each option says what its level means ("Minnow - Daily Carat
-				    Pack only"), so it reads before anything is picked, on a phone
-				    too, where an option's hover title never shows. */}
-				<select
-					id={ids.spending}
-					value={value.spending ?? ""}
-					onChange={(e) => onChange({ ...value, spending: (e.target.value || null) as PlanSpending | null })}
-					className={SELECT}
-				>
-					<option value="">Any</option>
-					{choices.spending.map((level) => (
-						<option key={level.value} value={level.value}>
-							{spendingOptionLabel(level)}
-						</option>
-					))}
-				</select>
-			</div>
+			{choices.spend_stops && choices.spend_stops.length > 1 && (
+				<SpendRange
+					stops={choices.spend_stops}
+					value={value}
+					onChange={(limits) => onChange({ ...value, ...limits })}
+					headingClass={HEADING}
+				/>
+			)}
 
 			<div className="flex flex-col gap-1.5">
 				<label htmlFor={ids.sweat} className={HEADING}>

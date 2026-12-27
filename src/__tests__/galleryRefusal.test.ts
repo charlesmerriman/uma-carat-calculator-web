@@ -26,6 +26,13 @@ describe("refusal", () => {
 	})
 })
 
+describe("a rate limit with its own sentence", () => {
+	it("is said as sent, not as the gallery's", async () => {
+		const throttled = reply({ error: "That's a lot of matches at once. Try again in about 12 minutes." }, 429)
+		expect(await refusalText(throttled, "Your matches weren't saved.")).toBe("That's a lot of matches at once. Try again in about 12 minutes.")
+	})
+})
+
 describe("throttledText", () => {
 	it("never says zero minutes, and says one in the singular", () => {
 		expect(throttledText("Expected available in 1 second.")).toMatch(/about 1 minute\.$/)

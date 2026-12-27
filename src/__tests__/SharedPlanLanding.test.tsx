@@ -33,6 +33,7 @@ vi.mock('../hooks/useBannerResources', async () => {
 		useBannerProjection: ({ userPlannedBannerData }: { userPlannedBannerData: unknown[] }) => ({
 			rows: userPlannedBannerData.map((_, index) => ({ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 300 + index })),
 			pullSources: { tickets: true, paid: true },
+			now: new Date(),
 		}),
 	}
 })
@@ -194,6 +195,15 @@ describe('SharedPlanLanding', () => {
 
 		expect(await screen.findByText('Kitasan Black banner')).toBeInTheDocument()
 		expect(screen.queryByText(/your max/i)).not.toBeInTheDocument()
+	})
+
+	it("says which date a row's max is for, only when it isn't the end", async () => {
+		const [first, second] = SUMMARY.rows
+		mockedSummary.mockResolvedValue(json({ ...SUMMARY, rows: [first, { ...second, count_to: 'start' }] }))
+		renderCard()
+
+		expect(await screen.findByText(/· counted to/)).toBeInTheDocument()
+		expect(screen.getAllByText(/· counted to/)).toHaveLength(1)
 	})
 
 	it('copies nothing just by being opened', async () => {

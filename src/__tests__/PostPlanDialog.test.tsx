@@ -2,32 +2,33 @@
  * PostPlanDialog: posting a plan to Community plans. The rules are the API's
  * (test_plan_gallery.py) and the send is the provider's (postPlan); these
  * cover what the dialog decides: what it asks, that the "also show" boxes
- * start unticked every time, what it sends, where a refusal shows, and the
- * take-down.
+ * start ticked for what an updated post shows and unticked on a new one, what
+ * it sends, where a refusal shows, and the take-down.
  */
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { PostPlanDialog } from "../components/community-plans/PostPlanDialog"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { CalculatorContext } from "../services/CalculatorContext"
-import { galleryPostFetch, galleryPostTakeDown, planFeedFetch } from "../services/galleryFetchCalls"
-import { TestQueryProvider } from "../test/TestQueryProvider"
+import { galleryPostFetch, galleryPostSetWords, galleryPostTakeDown, planFeedFetch } from "../services/galleryFetchCalls"
+import { galleryKeys } from "../services/galleryQueries"
 import type { CalculatorContextType, Plan } from "../types"
 import type { PlanFeed, PlanPost } from "../types/gallery"
 
 vi.mock("../services/galleryFetchCalls", async () => {
 	const actual = await vi.importActual<typeof import("../services/galleryFetchCalls")>("../services/galleryFetchCalls")
-	return { ...actual, planFeedFetch: vi.fn(), galleryPostFetch: vi.fn(), galleryPostTakeDown: vi.fn() }
+	return { ...actual, planFeedFetch: vi.fn(), galleryPostFetch: vi.fn(), galleryPostSetWords: vi.fn(), galleryPostTakeDown: vi.fn() }
 })
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
 const FILTERS: PlanFeed["filters"] = {
-	spending: [{ value: "f2p", label: "F2P", meaning: "No purchases" }, { value: "minnow", label: "Minnow", meaning: "Daily Carat Pack only" }],
+	spend_stops: [],
 	sweat: [{ value: "casual", label: "Casual" }],
 	stickers: [{ value: "advice", label: "Advice Wanted" }, { value: "plan_guide", label: "Guide" }, { value: "oshi", label: "Oshi Player" }],
 	strategies: [{ value: "front", label: "Front" }, { value: "pace", label: "Pace" }, { value: "late", label: "Late" }, { value: "end", label: "End" }],
@@ -43,19 +44,23 @@ const POSTED = {
 	stats: { views: 1, score: 0, comments: 0, copies: 0 }, my_vote: "none",
 	poster: { display_name: "Me", portrait: null, tier_name: null, gallery_style: null },
 	plan: { row_count: 2, pull_count: 400, step_count: 0, lead: [], has_notes: true, has_income: true },
-	spending: "minnow", sweat: "casual", sticker: "oshi", strategies: ["pace"], range: { id: 3, label: "Grand Masters" },
+	yearly_spend: 120, sweat: "casual", sticker: "oshi", strategies: ["pace"], range: { id: 3, label: "Grand Masters" },
 	rows: [], income: null,
 } as unknown as PlanPost
 
-function renderDialog({ plan = PLAN, displayName = "Me", context = {} }: {
-	plan?: Plan
+function renderDialog({ plan = PLAN, edit, displayName = "Me", context = {}, cached }: {
+	plan?: Plan | null
+	edit?: PlanPost
 	displayName?: string
 	context?: Partial<CalculatorContextType>
+	/** A copy of the post the page loaded a moment ago, fresh by the app's own rule. */
+	cached?: PlanPost
 } = {}) {
 	const value = {
 		isPlanBusy: false,
 		postPlan: vi.fn().mockResolvedValue({ ok: true, post: { ...POSTED, public_id: "New12345" } }),
 		forgetPlanPost: vi.fn(),
+		notePlanPostLevel: vi.fn(),
 		anniversaryEventData: [],
 		stepUpBannerData: [],
 		userPlannedPurchaseData: [],
@@ -68,14 +73,18 @@ function renderDialog({ plan = PLAN, displayName = "Me", context = {} }: {
 		account: { display_name: displayName, early_access: true, oshis: [], oshi_slots: 1, oshi_uma_ids: [] },
 	} as unknown as AuthContextType
 	const onClose = vi.fn()
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+	if (cached) client.setQueryData(galleryKeys.post(cached.public_id), cached)
+	// Edit reads its own post again as it opens.
+	if (edit) vi.mocked(galleryPostFetch).mockImplementation(() => json(edit))
 	render(
 		<AuthContext.Provider value={auth}>
 			<CalculatorContext.Provider value={value}>
-				<TestQueryProvider>
+				<QueryClientProvider client={client}>
 					<MemoryRouter>
-						<PostPlanDialog plan={plan} onClose={onClose} />
+						{edit ? <PostPlanDialog plan={plan} edit={edit} onClose={onClose} /> : plan && <PostPlanDialog plan={plan} onClose={onClose} />}
 					</MemoryRouter>
-				</TestQueryProvider>
+				</QueryClientProvider>
 			</CalculatorContext.Provider>
 		</AuthContext.Provider>
 	)
@@ -100,10 +109,8 @@ describe("PostPlanDialog", () => {
 		const post = screen.getByRole("button", { name: "Post to the Library" })
 		expect(post).toBeDisabled()
 		fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: "  F2P road  " } })
-		fireEvent.change(screen.getByLabelText(/^Spending level/), { target: { value: "f2p" } })
-		// Each level says what it means in its own option, before it is picked.
-		expect(screen.getByRole("option", { name: "Minnow - Daily Carat Pack only" })).toBeInTheDocument()
-		expect(screen.getByLabelText(/^Spending level/)).toHaveValue("f2p")
+		fireEvent.change(screen.getByLabelText(/^Yearly spend/), { target: { value: "$1,200" } })
+		expect(screen.getByLabelText(/^Yearly spend/)).toHaveValue("1200")
 		fireEvent.change(screen.getByLabelText(/^Sticker/), { target: { value: "advice" } })
 		fireEvent.click(screen.getByLabelText("Late"))
 		fireEvent.click(screen.getByLabelText("Front"))
@@ -112,7 +119,7 @@ describe("PostPlanDialog", () => {
 		fireEvent.click(post)
 		await waitFor(() => expect(value.postPlan).toHaveBeenCalled())
 		expect(value.postPlan).toHaveBeenCalledWith(7, {
-			caption: "F2P road", strategy: "", spending: "f2p", sweat: "", sticker: "advice", strategies: ["front", "late"],
+			caption: "F2P road", strategy: "", yearly_spend: 1200, sweat: "", sticker: "advice", strategies: ["front", "late"],
 			include_notes: false, include_income: false, include_purchases: false, include_resources: false,
 			confirm_public_identity: true, as_new: false, visibility: "public",
 		})
@@ -120,25 +127,72 @@ describe("PostPlanDialog", () => {
 		expect(toast.success).toHaveBeenCalledWith("Your plan is in the Pull Plan Library.", expect.anything())
 	})
 
-	it("starts an update from the post's words and picks, never its two ticks", async () => {
+	it("starts an update from the post's words, picks and ticks", async () => {
 		const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" } })
 		expect(await screen.findByDisplayValue("Skip until the anniversary")).toBeInTheDocument()
 		expect(screen.getByDisplayValue("Free carats only.")).toBeInTheDocument()
-		expect(screen.getByLabelText(/^Spending level/)).toHaveValue("minnow")
+		expect(screen.getByLabelText(/^Yearly spend/)).toHaveValue("120")
 		expect(screen.getByLabelText(/^Sticker/)).toHaveValue("oshi")
 		expect(screen.getByLabelText("Pace")).toBeChecked()
 		expect(screen.getByText(/Runs up to Grand Masters/)).toBeInTheDocument()
-		// The post had notes and income; this post shows them only if ticked again.
-		expect(screen.getByLabelText(/Include my notes/)).not.toBeChecked()
-		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
-		fireEvent.click(screen.getByLabelText(/Include my income/))
+		// The post shows notes and income, so both stay unless taken off, which says so.
+		expect(screen.getByLabelText(/Include my notes/)).toBeChecked()
+		expect(screen.getByLabelText(/Include my income/)).toBeChecked()
+		expect(screen.queryByText("On your post now")).toBeNull()
+		fireEvent.click(screen.getByLabelText(/Include my notes/))
+		expect(screen.getByLabelText(/^Include my notes.*On your post now/)).not.toBeChecked()
 		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
 		// Updating is the default for a posted plan.
 		expect(screen.getByLabelText(/Update my post/)).toBeChecked()
 		fireEvent.click(screen.getByRole("button", { name: "Update post" }))
 		await waitFor(() =>
-			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_income: true, include_notes: false, as_new: false, sticker: "oshi" }))
+			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_income: true, include_notes: false, as_new: false, sticker: "oshi", yearly_spend: 120 }))
 		)
+	})
+
+	it("ticks only what the post shows, and nothing for a post that says nothing", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation(() => json({ ...POSTED, plan: { ...POSTED.plan, has_notes: undefined, has_income: false } }))
+		const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" } })
+		expect(await screen.findByLabelText(/Include my notes/)).not.toBeChecked()
+		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(screen.getByRole("button", { name: "Update post" }))
+		await waitFor(() =>
+			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_notes: false, include_income: false, include_purchases: false, include_resources: false }))
+		)
+	})
+
+	it("ticks nothing when the post doesn't load", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation(() => json({ error: "Not found" }, 404))
+		renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" } })
+		expect(await screen.findByLabelText(/Include my notes/)).not.toBeChecked()
+		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
+	})
+
+	// Another device took the income off: an old copy must not put it back.
+	it.each([
+		["what the post shows now", () => json({ ...POSTED, plan: { ...POSTED.plan, has_income: false } }), true],
+		["nothing when that read fails", () => json({ error: "Gone" }, 404), false],
+	])("reads the post again before ticking, over a copy it has: %s", async (_name, answer, notes) => {
+		vi.mocked(galleryPostFetch).mockImplementation(answer)
+		renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" }, cached: POSTED })
+		const box = await screen.findByLabelText(/Include my notes/)
+		expect((box as HTMLInputElement).checked).toBe(notes)
+		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
+	})
+
+	it("starts a new post of a posted plan with no box ticked, and gives them back for the update", async () => {
+		const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" } })
+		fireEvent.click(await screen.findByLabelText(/Post it as a new plan/))
+		expect(screen.getByLabelText(/Include my notes/)).not.toBeChecked()
+		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
+		expect(screen.queryByText("On your post now")).toBeNull()
+		fireEvent.click(screen.getByLabelText(/Update my post/))
+		expect(screen.getByLabelText(/Include my notes/)).toBeChecked()
+		fireEvent.click(screen.getByLabelText(/Post it as a new plan/))
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(screen.getByRole("button", { name: "Post to the Library" }))
+		await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ as_new: true, include_notes: false, include_income: false })))
 	})
 
 	it("posts a posted plan again as a new post when asked", async () => {
@@ -159,8 +213,31 @@ describe("PostPlanDialog", () => {
 		const { stickers: _gone, ...older } = FILTERS
 		vi.mocked(planFeedFetch).mockImplementation(() => json({ ...FEED, filters: older }))
 		renderDialog()
-		await screen.findByLabelText(/^Spending level/)
+		await screen.findByLabelText(/^Sweat level/)
 		expect(screen.queryByLabelText(/^Sticker/)).toBeNull()
+	})
+
+	it("puts a refused amount's reason beside its box", async () => {
+		renderDialog({
+			context: { postPlan: vi.fn().mockResolvedValue({ ok: false, text: "Use a whole number from 0 to 100,000.", field: "yearly_spend" }) },
+		})
+		const box = await screen.findByLabelText(/^Yearly spend/)
+		fireEvent.change(box, { target: { value: "119.88" } })
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(screen.getByRole("button", { name: "Share by link" }))
+		await waitFor(() => expect(box).toHaveAccessibleDescription("Use a whole number from 0 to 100,000."))
+		expect(screen.getAllByRole("alert")).toHaveLength(1)
+	})
+
+	it("offers no amount, and sends none, against an API from before them", async () => {
+		const { spend_stops: _gone, ...older } = FILTERS
+		vi.mocked(planFeedFetch).mockImplementation(() => json({ ...FEED, filters: older }))
+		const { value } = renderDialog()
+		fireEvent.click(await screen.findByLabelText("Show my name, picture and tier with this plan"))
+		expect(screen.queryByLabelText(/^Yearly spend/)).toBeNull()
+		fireEvent.click(screen.getByRole("button", { name: "Share by link" }))
+		await waitFor(() => expect(value.postPlan).toHaveBeenCalled())
+		expect(vi.mocked(value.postPlan).mock.calls[0][1]).not.toHaveProperty("yearly_spend")
 	})
 
 	it("never asks on a plan that isn't posted", async () => {
@@ -341,16 +418,16 @@ describe("PostPlanDialog", () => {
 			)
 		})
 
-		it("stays unticked on a post that shows them already", async () => {
+		it("starts ticked on a post that shows them already", async () => {
 			vi.mocked(galleryPostFetch).mockImplementation(() =>
 				json({ ...POSTED, plan: { ...POSTED.plan, has_resources: true }, resources: { current_carat: 900 } })
 			)
 			const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" }, context: holding({ current_carat: 1200 }) })
 			await screen.findByRole("button", { name: "Update post" })
-			expect(box()).not.toBeChecked()
+			expect(box()).toBeChecked()
 			fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
 			fireEvent.click(screen.getByRole("button", { name: "Update post" }))
-			await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_resources: false })))
+			await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_resources: true })))
 		})
 
 		it.each([
@@ -368,6 +445,88 @@ describe("PostPlanDialog", () => {
 			renderDialog({ context: holding({ current_carat: 1200 }) })
 			await ready()
 			expect(box()).toBeNull()
+		})
+	})
+
+	describe("editing a post from the Library", () => {
+		const post = { ...POSTED, visibility: "public" } as PlanPost
+		const owner = { ...PLAN, post_public_id: "Post1234", post_visibility: "public" } as Plan
+		const latest = () => screen.queryByLabelText("Bring in the latest banners from Main")
+		const agree = () => screen.queryByLabelText("Show my name, picture and tier with this plan")
+		const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+		beforeEach(() => vi.mocked(galleryPostSetWords).mockImplementation(() => json(post)))
+
+		it("saves the words and leaves the posted plan alone", async () => {
+			const { value, onClose } = renderDialog({ plan: owner, edit: post })
+			fireEvent.change(await screen.findByLabelText(/^Title/), { target: { value: "Fixed title" } })
+			// Nothing is posted again, so there is nothing to include or agree to.
+			expect(screen.queryByLabelText(/Include my notes/)).toBeNull()
+			expect(agree()).toBeNull()
+			expect(screen.queryByLabelText(/Post it as a new plan/)).toBeNull()
+			save()
+			await waitFor(() => expect(onClose).toHaveBeenCalled())
+			expect(galleryPostSetWords).toHaveBeenCalledWith("Post1234", {
+				caption: "Fixed title", strategy: "Free carats only.", yearly_spend: 120, sweat: "casual", sticker: "oshi",
+				strategies: ["pace"], confirm_public_identity: false, visibility: "public",
+			})
+			expect(value.postPlan).not.toHaveBeenCalled()
+			expect(toast.success).toHaveBeenCalledWith("Your post is updated.")
+		})
+
+		it("brings in the latest banners when asked, ticked for what the post shows now", async () => {
+			const { value } = renderDialog({ plan: owner, edit: post })
+			await screen.findByLabelText(/^Title/)
+			fireEvent.click(latest()!)
+			expect(screen.getByLabelText(/^Include my notes/)).toBeChecked()
+			// Taking one off is the author's tap, and the mark says it goes.
+			fireEvent.click(screen.getByLabelText(/^Include my income/))
+			expect(screen.getByLabelText(/^Include my income.*On your post now/)).not.toBeChecked()
+			fireEvent.click(agree()!)
+			save()
+			await waitFor(() =>
+				expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_notes: true, include_income: false, as_new: false }))
+			)
+			expect(galleryPostSetWords).not.toHaveBeenCalled()
+		})
+
+		it("can still change the words when no plan can update the post", async () => {
+			renderDialog({ plan: null, edit: post })
+			fireEvent.change(await screen.findByLabelText(/^About/), { target: { value: "Plan deleted since." } })
+			expect(latest()).toBeNull()
+			save()
+			await waitFor(() => expect(galleryPostSetWords).toHaveBeenCalledWith("Post1234", expect.objectContaining({ strategy: "Plan deleted since." })))
+		})
+
+		it("asks to show the name only when a draft comes out", async () => {
+			const { value } = renderDialog({ plan: null, edit: { ...post, visibility: "private" } as PlanPost })
+			fireEvent.click(await screen.findByLabelText("Anyone with the link"))
+			expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+			fireEvent.click(agree()!)
+			save()
+			await waitFor(() => expect(value.notePlanPostLevel).toHaveBeenCalledWith("Post1234", "link"))
+		})
+
+		it.each([
+			["changes", "2,400", 2400],
+			["takes off", "", null],
+		])("%s the yearly spend", async (_name, typed, sent) => {
+			renderDialog({ plan: owner, edit: post })
+			const box = await screen.findByLabelText("Yearly spend in USD (optional)")
+			expect(box).toHaveValue("120")
+			fireEvent.change(box, { target: { value: typed } })
+			save()
+			await waitFor(() => expect(galleryPostSetWords).toHaveBeenCalledWith("Post1234", expect.objectContaining({ yearly_spend: sent })))
+		})
+
+		it("shows a refusal beside its box and stays open", async () => {
+			vi.mocked(galleryPostSetWords).mockImplementation(() => json({ error: "Links can't be posted in the gallery.", field: "strategy" }, 400))
+			const { onClose } = renderDialog({ plan: owner, edit: post })
+			await screen.findByLabelText(/^Title/)
+			save()
+			expect(await screen.findByRole("alert")).toHaveTextContent("Links can't be posted")
+			expect(screen.getByLabelText(/^About/)).toHaveAttribute("aria-invalid", "true")
+			expect(onClose).not.toHaveBeenCalled()
 		})
 	})
 

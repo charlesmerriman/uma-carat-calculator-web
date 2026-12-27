@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react"
 import { useLocation, useNavigationType } from "react-router-dom"
 import { TIMELINE_FOCUS_PARAM } from "../utils/timelineFocus"
 import { SELECTORS_CAMPAIGN_PARAM } from "../utils/selectorsFocus"
+import { COMMENT_PARAM } from "../utils/commentLink"
 
 /**
  * One scroll position per page, instead of one shared by the whole site.
@@ -224,8 +225,11 @@ export function useScrollReset(): void {
 		// what makes the first render a no-op, since there is no previous page.
 		if (pathname === previousPathname) return
 
-		// Back on a page by a link that doesn't name anything else on it.
-		const page = pages.get(pathname)
+		// Back on a page by a link that doesn't name anything else on it. One to a
+		// comment (utils/commentLink.ts) does, and it starts at the top like any new
+		// page: its thread is a few requests away, so it isn't in FOCUS_PARAMS,
+		// which would leave the reader at the last page's offset until it lands.
+		const page = new URLSearchParams(search).has(COMMENT_PARAM) ? undefined : pages.get(pathname)
 		if (page && (search === "" || search === page.search)) {
 			latest.current = page.offsets
 			stopSettling.current = settle(page.offsets)

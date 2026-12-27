@@ -33,6 +33,7 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx` |
 | Events on a card of their own, when their banner is filtered away | `EventStripCard.tsx` |
 | The compact view: the row and its parts, a banner's row, the other rows | `CompactCard.tsx`, `CompactBannerCard.tsx`, `CompactEventCards.tsx` |
+| The spot where Admin mode's JP dates go (empty for a player) | `JpDates.tsx` |
 | "Show less" on a card opened from its compact row | `CollapseRow.tsx`, `rowCollapseContext.ts` |
 | Every width, track and cap; the chips; the hook names | `src/timeline.css` |
 
@@ -142,6 +143,29 @@ file: the card, `BannerSection`, `FeaturePanel`, `FeaturedTile`). `RaceEventCard
 never branches on which of the two it has — if it ever needs to, they've stopped being the
 same card and should be split again. `RaceEventCard.test.tsx` renders one of each from the
 same data and diffs the markup, so a change applied to only one type fails there.
+
+**"Your rewards"** (`RaceRewards.tsx`, `hooks/useRaceRewards.ts`) has one box per payout day:
+
+| Day | Box |
+|---|---|
+| Fully logged in CM Runs, or the Finals logged or missed | what it earned (`utils/runCarats.ts`), not faded |
+| Otherwise, while the event runs or the planner counts the day | the typical amount for the finish picked in the income settings |
+| Otherwise | a dash |
+
+A check marks a day already in the player's balance: every day that has paid, until they set the date
+their balances are from, and then only the days before it. A typical amount with a check is also faded.
+**The panel reads the projection's own row** (`incomeLedger`, "Logged Champions Meeting results" in
+`docs/resource-projection-logic.md`), so every box the planner counts is the number it counts. With a
+balance date set, a finished event's day since that date that isn't fully logged is therefore the
+typical amount, not a dash. The heading reads "2,335 carats earned" with no typical amount in the panel,
+"3,305 carats as Champion" while the Finals is still that finish's, and "2,605 carats" once the Finals
+is logged or missed and an earlier day is still typical.
+
+A finished event nobody logged has no panel, one marked "not taking part" shows the typical amounts
+while it runs, and a plan with separate resources reads no runs. The card asks for the runs itself
+(`usePvpRunHistory`, one request for every card) when signed in and once a Champions Meeting that has
+started is drawn, since the projection asks only while it counts one. So a test that renders a race
+card needs `TestQueryProvider`.
 
 **All three cards sit in one shell**, `TimelineCard` (the gutter, the panel, the focus
 ring), and the banner and race cards share one header row, `TimelineCardHeader`. A marker

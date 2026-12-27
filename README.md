@@ -64,7 +64,7 @@ player owns and how their races went.
 - **A course map** that draws each race's track and shows where a skill can fire on it.
 - **My team**, a team and deck builder beside the guide's picks, and a **Gallery** of posted teams
   with votes, comments and moderation.
-- **CM Runs**, a race-by-race log that works out win rates per uma and per day, and who beat you.
+- **CM Runs**, a race-by-race log that works out win rates per uma and per day, the carats you earned, and who beat you.
   League of Heroes has its own. Runs are entered by hand, or read from replay files for players who
   already use umadump, a community tool.
 

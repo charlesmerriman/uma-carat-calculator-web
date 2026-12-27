@@ -42,11 +42,12 @@ function Editor() {
 
 function renderEditor() {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-	return render(
+	render(
 		<QueryClientProvider client={client}>
 			<MemoryRouter><Editor /></MemoryRouter>
 		</QueryClientProvider>,
 	)
+	return client
 }
 
 const box = (left: number) => ({ top: 200, left, width: 160, height: 200 })
@@ -140,6 +141,30 @@ describe("the editor's tabs", () => {
 		const sources = screen.getByRole("tab", { name: /^Sources and notes/ })
 		expect(sources).toHaveAttribute("aria-selected", "true")
 		await waitFor(() => expect(sources).toHaveTextContent("!"))
+	})
+})
+
+describe("a re-read in the background that fails", () => {
+	it("leaves the form and what was typed in it", async () => {
+		const client = renderEditor()
+		act(() => openAdminEditor("bannertimeline", String(BANNER.id)))
+		fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: "Renamed" } })
+		const failed = vi.fn(() => answer(500, { error: "Something broke." }))
+		routeFetch({ [`GET bannertimeline/${BANNER.id}`]: failed })
+		await act(async () => {
+			await client.refetchQueries()
+			// TanStack Query tells the components a tick later.
+			await new Promise((resolve) => setTimeout(resolve, 20))
+		})
+		expect(failed).toHaveBeenCalled()
+		expect(screen.getByLabelText(/^Name/)).toHaveValue("Renamed")
+	})
+
+	it("still shows the message when the record never loaded", async () => {
+		routeFetch({ [`GET bannertimeline/${BANNER.id}`]: () => answer(500, { error: "Something broke." }) })
+		renderEditor()
+		act(() => openAdminEditor("bannertimeline", String(BANNER.id)))
+		expect(await screen.findByRole("alert")).toBeInTheDocument()
 	})
 })
 

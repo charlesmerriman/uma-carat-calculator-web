@@ -1,5 +1,13 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { SlidersHorizontal } from "lucide-react"
+import { useMentionBox } from "../../hooks/useMentionBox"
+import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
+import { plainPlayerNote } from "../../utils/playerNote"
+import { NoteHelp } from "../notes/NoteHelp"
+import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
+import { FormatTools } from "../pvp/editor/FormatTools"
+import { MentionList } from "../pvp/editor/MentionList"
+import { ICON_BUTTON } from "../pvp/editor/editorStyles"
 
 /**
  * The cap on a planned banner's note, and a campaign's. Mirrors NOTE_MAX_LENGTH in the API's
@@ -57,7 +65,7 @@ export const BannerNoteButton = ({
 			disabled={disabled}
 			aria-label={label}
 			aria-expanded={open}
-			title={hasNote ? note : disabled ? "Pick a banner first" : label}
+			title={hasNote ? plainPlayerNote(note) : disabled ? "Pick a banner first" : label}
 			className={`${className} ${
 				inked ? "text-gray-100" : "text-gray-500"
 			} disabled:cursor-not-allowed disabled:opacity-40`}
@@ -70,6 +78,9 @@ export const BannerNoteButton = ({
 		</button>
 	)
 }
+
+/** A tool sized for a finger, on the phone card and the campaign's card. */
+const TOUCH_TOOL = ICON_BUTTON.replace("h-7 w-7", "h-9 w-9")
 
 interface BannerNoteEditorProps {
 	note: string
@@ -96,7 +107,9 @@ interface BannerNoteEditorProps {
  * row list, so committing per keystroke would PATCH the entire plan once per
  * character.
  *
- * Rendered as a plain string in a textarea, never as HTML.
+ * The box holds the note as it was typed. How it reads is PlayerNote, which
+ * Preview draws in the box's place, and everyone who opens the posted plan
+ * sees. The tools and the list of names are the guide editors' own.
  */
 export const BannerNoteEditor = ({
 	note,
@@ -107,6 +120,13 @@ export const BannerNoteEditor = ({
 	className = "",
 }: BannerNoteEditorProps) => {
 	const [draft, setDraft] = useState(note)
+	const [preview, setPreview] = useState(false)
+	// The names come with the catalogue, which waits until one is being typed:
+	// most notes name nobody, and this is the Calculator (utils/hoverCards.ts,
+	// PAGES_WITHOUT_CARDS, on what loading it here for everyone would cost).
+	const [namesWanted, setNamesWanted] = useState(false)
+	const catalogue = usePvpCatalogue(namesWanted)
+	const listId = useId()
 
 	// Reset the draft when the saved note changes underneath it (the other
 	// form factor's editor committed, or a reload brought new data). This is
@@ -118,7 +138,18 @@ export const BannerNoteEditor = ({
 		setDraft(note)
 	}
 
-	const handleBlur = (): void => {
+	const box = useMentionBox({
+		value: draft,
+		// The box's own maxLength stops typing at the cap, but not a tool or a
+		// picked name, and one note over it fails the whole plan's save.
+		onChange: (next) => {
+			if (next.length <= NOTE_MAX_LENGTH) setDraft(next)
+		},
+		index: catalogue.status === "ready" ? catalogue : null,
+	})
+	if (box.naming && !namesWanted) setNamesWanted(true)
+
+	const commit = (): void => {
 		// Trimmed here because the server trims too: committing the raw text
 		// would leave local state differing from what was saved.
 		const trimmed = draft.trim()
@@ -128,17 +159,53 @@ export const BannerNoteEditor = ({
 
 	return (
 		<div className={`flex flex-col gap-1 ${fill ? "flex-1" : ""} ${className}`}>
-			<textarea
-				value={draft}
-				onChange={(event) => setDraft(event.target.value)}
-				onBlur={handleBlur}
-				maxLength={NOTE_MAX_LENGTH}
-				rows={2}
-				autoFocus={standalone}
-				aria-label={`Note for ${bannerName}`}
-				placeholder="A reminder for yourself. Only you can see it."
-				className={`w-full ${fill ? "min-h-[4.5rem] flex-1 resize-none" : "resize-y"} ${standalone ? "field-sizing-content min-h-[3.75rem]" : ""} rounded-md border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 placeholder:text-gray-500 focus:border-gray-400 focus:outline-none`}
-			/>
+			<div className="-mx-1 flex items-center">
+				<FormatTools
+					wrap={box.wrap}
+					onSkill={() => box.startMention("skill")}
+					onUma={() => box.startMention("uma")}
+					preview={preview}
+					onPreview={() => {
+						// The box is about to go, and a box that is taken away says no goodbye (no blur).
+						commit()
+						setPreview(!preview)
+					}}
+					toolClassName={fill ? ICON_BUTTON : TOUCH_TOOL}
+				>
+					<NoteHelp className={fill ? ICON_BUTTON : TOUCH_TOOL} />
+				</FormatTools>
+			</div>
+			{preview ? (
+				<div
+					aria-label={`Preview of the note for ${bannerName}`}
+					role="group"
+					className={`min-h-[3.75rem] whitespace-pre-line wrap-anywhere rounded-md border border-gray-700 px-2 py-1.5 text-sm text-gray-300 ${fill ? "flex-1" : ""}`}
+				>
+					<NoteMentions texts={[draft]}>
+						<PlayerNote text={draft} />
+					</NoteMentions>
+				</div>
+			) : (
+				<div className={`relative flex flex-col ${fill ? "flex-1" : ""}`}>
+					<textarea
+						{...box.fieldProps}
+						onBlur={() => {
+							box.leave()
+							commit()
+						}}
+						maxLength={NOTE_MAX_LENGTH}
+						rows={2}
+						autoFocus={standalone}
+						aria-label={`Note for ${bannerName}`}
+						aria-autocomplete="list"
+						aria-controls={box.suggestions.length > 0 ? listId : undefined}
+						placeholder="A reminder for yourself. Only you can see it."
+						className={`w-full ${fill ? "min-h-[4.5rem] flex-1 resize-none" : "resize-y"} ${standalone ? "field-sizing-content min-h-[3.75rem]" : ""} rounded-md border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 placeholder:text-gray-500 focus:border-gray-400 focus:outline-none`}
+					/>
+					{/* The desktop drawer lets the list float over the rows below; the cards clip. */}
+					<MentionList id={listId} box={box} inFlow={!fill} />
+				</div>
+			)}
 			{draft.length >= COUNTER_THRESHOLD && (
 				<span className="self-end text-[10px] text-gray-400">
 					{draft.length}/{NOTE_MAX_LENGTH}

@@ -48,9 +48,10 @@ import type {
 	StepUpSelectionPayload
 } from "./calculatorFetchCalls"
 import { DEFAULT_GUEST_STATS, statsAreDirty } from "./guestMigration"
+import { parseApiDate } from "../utils/dateFormat"
 import { isTargetCopies } from "../utils/probabilityCalculations"
 import { readSkippedRaceEvents } from "../utils/raceParticipation"
-import { isPaidCaratUse } from "../utils/rowOptions"
+import { isCountTo, isPaidCaratUse } from "../utils/rowOptions"
 
 const STORAGE_KEY = "guestPlan.v1"
 
@@ -120,6 +121,7 @@ function readBanner(raw: unknown): PlannedBannerPayload | null {
 		// line above they are kept at 0; only an absent value means "all".
 		...(isCount(row.free_pulls_left) ? { free_pulls_left: row.free_pulls_left } : {}),
 		...(isCount(row.daily_pulls_to_use) ? { daily_pulls_to_use: row.daily_pulls_to_use } : {}),
+		...(isCountTo(row.count_to) ? { count_to: row.count_to } : {}),
 		...(row.excluded_from_projection === true ? { excluded_from_projection: true } : {}),
 		banner_uma: row.banner_uma,
 		banner_support: row.banner_support,
@@ -180,6 +182,12 @@ function readStats(raw: unknown): UserStats | null {
 	const stats: Record<string, unknown> = { ...DEFAULT_GUEST_STATS }
 	for (const [key, fallback] of Object.entries(DEFAULT_GUEST_STATS)) {
 		const value = stored[key]
+		// A date is a string, which no rule below lets through: without this the
+		// balance date would be gone after every reload. A damaged one is "now".
+		if (key === "balances_at") {
+			stats[key] = typeof value === "string" && parseApiDate(value) ? value : null
+			continue
+		}
 		// The one non-scalar stat, read by its own reader. Any damage there
 		// degrades to "skipping nothing" on its own, like a bad scalar does.
 		if (key === "skipped_race_events") {
@@ -395,6 +403,7 @@ export function guestPlanToState(
 			...(row.pulls_already_made ? { pulls_already_made: row.pulls_already_made } : {}),
 			...(row.free_pulls_left != null ? { free_pulls_left: row.free_pulls_left } : {}),
 			...(row.daily_pulls_to_use != null ? { daily_pulls_to_use: row.daily_pulls_to_use } : {}),
+			...(row.count_to != null ? { count_to: row.count_to } : {}),
 			...(row.excluded_from_projection ? { excluded_from_projection: true } : {}),
 			...target
 		})

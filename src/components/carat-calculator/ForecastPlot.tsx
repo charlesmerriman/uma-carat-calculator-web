@@ -5,6 +5,7 @@ import {
 	Area,
 	ComposedChart,
 	CartesianGrid,
+	DefaultZIndexes,
 	Line,
 	ReferenceDot,
 	ReferenceLine,
@@ -12,6 +13,7 @@ import {
 	Tooltip,
 	XAxis,
 	YAxis,
+	ZIndexLayer,
 	usePlotArea,
 	useXAxisScale,
 	useYAxisScale,
@@ -19,15 +21,20 @@ import {
 import type {
 	CaratForecast,
 	ForecastMarker,
+	ForecastPoint,
 	PullBar,
 	PullPoint,
 	SkipMarker,
 } from "../../utils/caratForecast"
 import { forecastValueAt, formatCarats } from "../../utils/caratForecast"
-import { formatDate, formatMonth, formatUtcDay } from "../../utils/dateFormat"
-import { startOfUtcDay } from "../../utils/utcDates"
+import { shownCarats } from "../../utils/bannerRowFigures"
+import { eventsOn, type ForecastEvent } from "../../utils/forecastEvents"
+import { formatDate, formatUtcDay } from "../../utils/dateFormat"
+import { standsForUtcDay } from "../../utils/utcDates"
 import type { Box, LabelPoint, PixelLine } from "../../utils/forecastLabels"
-import { LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeForecastLabels } from "../../utils/forecastLabels"
+import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, dateAxis, niceTicks, vertexUnderPointer, zoomedFloor } from "./forecastAxis"
+import ForecastTickets from "./ForecastTickets"
+import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
 
 /**
  * THE FORECAST PLOT, drawn with Recharts. Loaded lazily (loadForecastPlot):
@@ -60,35 +67,8 @@ function compactCarats(value: number): string {
 	return `${Number.isInteger(thousands) ? thousands : thousands.toFixed(1)}K`
 }
 
-/**
- * Round ticks (1, 2, 5 x 10^n) covering [min, max] in about `count` steps,
- * outward on both ends so nothing runs off the plot. Ours rather than
- * Recharts': its own rounding picked 12.5K steps, which nobody counts in.
- */
-function niceTicks(min: number, max: number, count: number): number[] {
-	const span = Math.max(1, max - min)
-	const raw = span / count
-	const magnitude = 10 ** Math.floor(Math.log10(raw))
-	const step = [1, 2, 5, 10].map((m) => m * magnitude).find((s) => s >= raw) ?? 10 * magnitude
-	const first = Math.floor(min / step)
-	const last = Math.max(first + 1, Math.ceil(max / step))
-	const ticks: number[] = []
-	for (let i = first; i <= last; i++) ticks.push(Math.round(i * step))
-	return ticks
-}
-
-/** First-of-month UTC instants inside [start, end]. */
-function monthStarts(start: number, end: number): number[] {
-	const out: number[] = []
-	const d = new Date(start)
-	let cursor = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)
-	while (cursor <= end) {
-		out.push(cursor)
-		const c = new Date(cursor)
-		cursor = Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 1, 1)
-	}
-	return out
-}
+/** A banner's figure as its row shows it, down to the ten, so its dot and its row say one number. */
+const rowCarats = (value: number) => formatCarats(shownCarats(value))
 
 /** One row of the carats view's data: a vertex of the line, maybe a dot. */
 interface LineDatum {
@@ -96,6 +76,9 @@ interface LineDatum {
 	value: number
 	/** Paid carats, stacked on top of `value` as the paid band. */
 	paid: number
+	/** Tickets held at the vertex, for the strips under the plot. */
+	umaTickets: number
+	supportTickets: number
 	/** Set on the vertex where a banner's dot sits (its "before" value). */
 	marker?: ForecastMarker
 	/**
@@ -130,26 +113,35 @@ export interface PlotProps {
 	showPaid: boolean
 	/** Label each banner's dot with its carats (an optional layer, carats view only). */
 	showCounts: boolean
+	/** Draw the ticket charts under the plot (an optional layer, carats view only). */
+	showTickets: boolean
 	/** The pulls view's two lines (buildPullSeries). */
 	pullSeries: PullPoint[]
 	skipMarkers: SkipMarker[]
+	/** What the Events layer marks behind the lines, clipped to the chart; null when it is off. */
+	events: ForecastEvent[] | null
 	/** Pulls per pity copy (PULLS_PER_PITY_COPY, 200). */
 	pityPulls: number
 	/** Carats per pull, from the API's calculation constants. */
 	pullCost: number
 	bannerName: (marker: Pick<ForecastMarker, "index">) => string
 	endDateOf: (marker: ForecastMarker) => string | null
+	/** Whether this banner's row is counted to another date than its end ("Count to"). */
+	isCounted: (marker: Pick<ForecastMarker, "index">) => boolean
 	/** Scroll to this banner's row and flash it. */
 	onSelectMarker: (marker: ForecastMarker) => void
 	/**
-	 * Admin view's X-ray only (absent for a player): a click on the carats plot
-	 * hands back the vertex under the pointer, its instant and where the click
-	 * was, and the caller opens what income reached that day.
+	 * A click on the plot hands back the vertex nearest the pointer, its instant
+	 * and where the click was. Given while the "Day by day" layer is on, which
+	 * shows what that day pays, or by Admin view's X-ray, which opens its trace.
 	 */
 	onPickDay?: (t: number, at: { x: number; y: number }) => void
+	/** The day the day view shows, marked with a line; null when it is off. */
+	pickedDay: number | null
+	/** `forecast` is part of the plan (the Zoom layer), not all of it. */
+	zoomed: boolean
 }
 
-const AXIS_TICK = { fill: "var(--color-gray-400)", fontSize: 11 }
 const RACE_KIND_LABEL: Record<string, string> = {
 	champions_meeting: "Champions Meeting",
 	league_of_heroes: "League of Heroes",
@@ -163,19 +155,33 @@ function floatingDotValue(marker: ForecastMarker, paidBand: boolean): number {
 	return marker.stepUp && paidBand ? marker.before + Math.max(0, marker.paidBefore) : marker.before
 }
 
+/**
+ * Where a banner's dot is drawn: off the line for a banner charged early, on the
+ * paid band's top for a step-up when the band shows, else on the line.
+ */
+function dotValue(datum: LineDatum, marker: ForecastMarker, paidBand: boolean): number {
+	if (marker.chargedEarly) return floatingDotValue(marker, paidBand)
+	return marker.stepUp && paidBand ? datum.value + datum.paid : datum.value
+}
+
 const ForecastPlot: React.FC<PlotProps> = ({
 	forecast,
 	unit,
 	showPaid,
 	showCounts,
+	showTickets,
 	pullSeries,
 	skipMarkers,
+	events,
 	pityPulls,
 	pullCost,
 	bannerName,
 	endDateOf,
+	isCounted,
 	onSelectMarker,
 	onPickDay,
+	pickedDay,
+	zoomed,
 }) => {
 	const reduceMotion = useReducedMotion() ?? false
 	// ANIMATE ONCE PER VIEW. Recharts replays a series' animation whenever its
@@ -188,7 +194,9 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const animate = !reduceMotion && enteredUnit !== unit
 	const entered = () => setEnteredUnit(unit)
 	const gradientId = useId()
+	const syncId = useId()
 	const { points, markers, start, end } = forecast
+	const dates = dateAxis(start, end, zoomed)
 
 	// TOUCH: tap once to read, tap again to go. On a phone the tap that opens
 	// the readout is also a click; jumping on it would scroll the reader away
@@ -231,6 +239,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 				t: p.t,
 				value: p.value,
 				paid: Math.max(0, p.paid),
+				umaTickets: p.umaTickets,
+				supportTickets: p.supportTickets,
 				...(marker && { marker }),
 				...(marker?.chargedEarly && { float: floatingDotValue(marker, showPaid) }),
 			}
@@ -239,6 +249,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			t: skip.t,
 			value: skip.value,
 			paid: Math.max(0, forecastValueAt(points, skip.t, (p) => p.paid)),
+			// A ticket is whole, so a day between two vertices holds the first one's count.
+			...ticketsHeldAt(points, skip.t),
 			skip,
 		}))
 	}, [points, markers, skipMarkers, showPaid])
@@ -308,24 +320,30 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const low = Math.min(...values)
 	const zeroOffset = high <= 0 ? 0 : low >= 0 ? 1 : high / (high - low)
 	const last = points[points.length - 1]
+	// A zoomed chart can stop days after a banner, with its dot where the end
+	// label goes. The label sits under the line then. The whole plan runs 30 days on.
+	const labelBelow = zoomed && points.some((p) => p.t > end - (end - start) * 0.15 && p.value > last.value)
+
+	const endFigure: EndFigureProps = { lineData, hasPaid, last, labelBelow }
 
 	// THE PITY LINE. In pulls it is always drawn: reaching it is the question
 	// the view answers. In carats it is 200 pulls' worth, drawn only when the
 	// line comes near it; otherwise a plan holding 8,000 would be squashed
 	// flat under an empty band up to 30,000.
 	const pityCarats = pityPulls * pullCost
-	const showCaratPity = high > 0 && pityCarats <= high * 1.25
-	const caratTicks = niceTicks(Math.min(0, low), Math.max(high, showCaratPity ? pityCarats : high), 4)
+	const caratFloor = zoomed ? zoomedFloor(low, high) : 0
+	const showCaratPity = high > 0 && pityCarats <= high * 1.25 && pityCarats >= caratFloor
+	const caratTicks = niceTicks(Math.min(caratFloor, low), Math.max(high, showCaratPity ? pityCarats : high), 4)
 	const pullHigh = Math.max(
 		pityPulls,
 		...pullSeries.map((p) => Math.max(p.uma, p.support, p.floatPulls ?? 0))
 	)
-	const pullTicks = niceTicks(0, pullHigh, 4)
+	const pullTicks = niceTicks(zoomed ? zoomedFloor(Math.min(...pullSeries.map((p) => Math.min(p.uma, p.support))), pullHigh) : 0, pullHigh, 4)
 	// End labels name the two lines where they finish. When the two ends are
 	// within ~14px of each other they would collide, so the legend alone
 	// carries the names (dataviz: never stack colliding end labels).
 	const lastPull = pullSeries[pullSeries.length - 1]
-	const pullSpan = pullTicks[pullTicks.length - 1] || 1
+	const pullSpan = pullTicks[pullTicks.length - 1] - pullTicks[0] || 1
 	const endLabelsFit = Math.abs(lastPull.uma - lastPull.support) / pullSpan >= 0.09
 	// Set just ABOVE its line ("inside bottom left" of the band above it):
 	// below it, it sat on the start of the lines.
@@ -344,6 +362,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 					pityPulls={pityPulls}
 					bannerName={bannerName}
 					endDateOf={endDateOf}
+					isCounted={isCounted}
+					eventsAt={(t) => (events ? eventsOn(events, points, t) : [])}
 				/>
 			)}
 			cursor={{ stroke: "var(--color-gray-400)", strokeWidth: 1 }}
@@ -354,275 +374,290 @@ const ForecastPlot: React.FC<PlotProps> = ({
 		/>
 	)
 
+	// A banner's dot keeps its own click (its row, see selectHandler); the rest of the plot picks a day.
+	const pickAt = onPickDay
+		? (_: unknown, event: React.MouseEvent<Element>) => {
+				onPickDay(vertexUnderPointer(lineData, event, start, end), { x: event.clientX, y: event.clientY })
+		  }
+		: undefined
+	const pickedLine = pickedDay !== null && <ReferenceLine x={pickedDay} stroke="var(--color-gray-200)" strokeWidth={1.5} />
+
 	return (
 		<div
-			// ResponsiveContainer fills this box, so its height is the chart's.
 			// The marker Recharts draws at the nearest vertex lands a pixel or two
 			// from a banner's dot, often under the pointer. Taking the pointer, it
 			// would end the dot's hover the moment it was drawn.
-			className="h-[198px] px-1 pb-2 sm:h-[248px] [&_.recharts-active-dot]:pointer-events-none"
-			onPointerDown={(event) => setTouch(event.pointerType === "touch")}
+			className={`px-1 pb-2 [&_.recharts-active-dot]:pointer-events-none ${onPickDay ? "[&_.recharts-surface]:cursor-pointer" : ""} data-pointer:[&_*]:outline-none`}
+			// Recharts lets the keyboard into the chart, so a click also focuses it, and
+			// the browser rings whatever was clicked: a box round the area under the
+			// line. The ring is for the keyboard only.
+			onPointerDown={(event) => {
+				setTouch(event.pointerType === "touch")
+				event.currentTarget.dataset.pointer = ""
+			}}
+			onKeyUp={(event) => delete event.currentTarget.dataset.pointer}
 		>
-			<ResponsiveContainer width="100%" height="100%">
-				{unit === "carats" ? (
-					<ComposedChart
-						data={lineData}
-						margin={{ top: 16, right: 20, bottom: 4, left: 4 }}
-						// A banner's dot keeps its own click (its row); the plot's is X-ray's, when it is on.
-						onClick={onPickDay ? (state, event) => {
-							const t = Number(state.activeLabel)
-							if (!hovered && Number.isFinite(t)) onPickDay(t, { x: event.clientX, y: event.clientY })
-						} : undefined}
-					>
-						<defs>
-							<linearGradient id={`${gradientId}-stroke`} x1="0" y1="0" x2="0" y2="1">
-								<stop offset={zeroOffset} style={{ stopColor: "var(--color-brand)" }} />
-								<stop offset={zeroOffset} style={{ stopColor: "var(--color-pull-over)" }} />
-							</linearGradient>
-							<linearGradient id={`${gradientId}-fill`} x1="0" y1="0" x2="0" y2="1">
-								<stop offset={zeroOffset} style={{ stopColor: "var(--color-brand)", stopOpacity: 0.1 }} />
-								<stop offset={zeroOffset} style={{ stopColor: "var(--color-pull-over)", stopOpacity: 0.1 }} />
-							</linearGradient>
-						</defs>
-						<CartesianGrid vertical={false} stroke="var(--color-gray-700)" />
-						<XAxis
-							dataKey="t"
-							type="number"
-							scale="time"
-							domain={[start, end]}
-							ticks={monthStarts(start, end)}
-							tickFormatter={(t: number) => formatMonth(new Date(t))}
-							minTickGap={28}
-							tick={AXIS_TICK}
-							axisLine={false}
-							tickLine={false}
-						/>
-						<YAxis
-							domain={[caratTicks[0], caratTicks[caratTicks.length - 1]]}
-							ticks={caratTicks}
-							tickFormatter={compactCarats}
-							tick={AXIS_TICK}
-							axisLine={false}
-							tickLine={false}
-							width={44}
-						/>
-						<ReferenceLine y={0} stroke="var(--color-gray-500)" />
-						{showCaratPity && (
-							<ReferenceLine
-								y={pityCarats}
-								stroke="var(--color-gray-400)"
-								label={{ value: pityLabel, position: "insideBottomLeft", fill: "var(--color-gray-400)", fontSize: 11 }}
+			{/* ResponsiveContainer fills this box, so its height is the chart's. */}
+			<div className="h-[190px] sm:h-[240px]">
+				<ResponsiveContainer width="100%" height="100%">
+					{unit === "carats" ? (
+						<ComposedChart
+							data={lineData}
+							// The strips' hover line follows this chart's, and this one theirs.
+							syncId={syncId}
+							margin={PLOT_MARGIN}
+							onClick={pickAt}
+						>
+							<defs>
+								<linearGradient id={`${gradientId}-stroke`} x1="0" y1="0" x2="0" y2="1">
+									<stop offset={zeroOffset} style={{ stopColor: "var(--color-brand)" }} />
+									<stop offset={zeroOffset} style={{ stopColor: "var(--color-pull-over)" }} />
+								</linearGradient>
+								<linearGradient id={`${gradientId}-fill`} x1="0" y1="0" x2="0" y2="1">
+									<stop offset={zeroOffset} style={{ stopColor: "var(--color-brand)", stopOpacity: 0.1 }} />
+									<stop offset={zeroOffset} style={{ stopColor: "var(--color-pull-over)", stopOpacity: 0.1 }} />
+								</linearGradient>
+							</defs>
+							<CartesianGrid vertical={false} stroke="var(--color-gray-700)" />
+							<XAxis
+								dataKey="t"
+								type="number"
+								scale="time"
+								domain={[start, end]}
+								{...dates}
+								minTickGap={28}
+								tick={AXIS_TICK}
+								axisLine={false}
+								tickLine={false}
 							/>
-						)}
-						{tooltip}
-						<Area
-							type="linear"
-							dataKey="value"
-							name="Free carats"
-							// One stack: the paid band sits on top of this area, so its
-							// top edge is the total. Recharts stacks in order, from 0.
-							stackId={hasPaid ? "carats" : undefined}
-							baseValue={0}
-							stroke={`url(#${gradientId}-stroke)`}
-							strokeWidth={2}
-							fill={`url(#${gradientId}-fill)`}
-							isAnimationActive={animate}
-							animationDuration={900}
-							onAnimationEnd={entered}
-							dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
-								// A step-up's dot rides the paid band instead (below), unless
-								// there is no band to ride.
-								<LineDot key={`dot-${props.index}`} {...props} onSelect={select} onHover={setHovered} skipStepUps={hasPaid} />
+							<YAxis
+								domain={[caratTicks[0], caratTicks[caratTicks.length - 1]]}
+								ticks={caratTicks}
+								// The wash under the line reaches down to zero, off the plot when it starts higher.
+								allowDataOverflow={caratTicks[0] > 0}
+								tickFormatter={compactCarats}
+								tick={AXIS_TICK}
+								axisLine={false}
+								tickLine={false}
+								width={Y_AXIS_WIDTH}
+							/>
+							{events && <EventMarks events={events} />}
+							<ReferenceLine y={0} stroke="var(--color-gray-500)" />
+							{showCaratPity && (
+								<ReferenceLine
+									y={pityCarats}
+									stroke="var(--color-gray-400)"
+									label={{ value: pityLabel, position: "insideBottomLeft", fill: "var(--color-gray-400)", fontSize: 11 }}
+								/>
 							)}
-							activeDot={hovered ? false : { r: 5, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-brand)" }}
-						/>
-						{hasPaid && (
-							// Grey on purpose: the free layer wears each theme's brand
-							// colour (gold, blue, green, red, purple across the twelve),
-							// so any second hue clashes with one of them. A neutral reads
-							// as the secondary balance on all of them.
+							{pickedLine}
+							{tooltip}
 							<Area
 								type="linear"
-								dataKey="paid"
-								name="Paid carats"
-								stackId="carats"
-								stroke="var(--color-gray-400)"
-								strokeWidth={1.5}
-								fill="var(--color-gray-400)"
-								fillOpacity={0.16}
-								isAnimationActive={animate}
-								animationDuration={900}
-								dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
-									<StepUpDot key={`paid-dot-${props.index}`} {...props} onSelect={select} onHover={setHovered} />
-								)}
-								activeDot={hovered ? false : { r: 4, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-gray-400)" }}
-							/>
-						)}
-						{caratLeaders.map((leader) => (
-							<ReferenceLine
-								key={`leader-${leader.key}`}
-								segment={[leader.from, leader.to]}
-								stroke={leader.color}
-								strokeWidth={1.5}
-								strokeDasharray="4 3"
-								strokeOpacity={0.6}
-							/>
-						))}
-						{/* The dots of banners charged early, at their rows' numbers above
-						    the line (see caratForecast's module note). An invisible line
-						    whose only values are those dots, so they sit on the chart's
-						    own scale; every other vertex has no value and draws nothing. */}
-						<Line
-							type="linear"
-							dataKey="float"
-							stroke="none"
-							legendType="none"
-							isAnimationActive={false}
-							activeDot={false}
-							dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) =>
-								props.payload?.marker?.stepUp && hasPaid ? (
-									<StepUpDot key={`float-${props.index}`} {...props} onSelect={select} onHover={setHovered} floating />
-								) : (
-									<LineDot key={`float-${props.index}`} {...props} onSelect={select} onHover={setHovered} skipStepUps={false} floating />
-								)
-							}
-						/>
-						{/* The one direct label: where the line ends up. An invisible
-						    dot at the last point, carrying the number above it. */}
-						<ReferenceDot
-							x={last.t}
-							y={last.value}
-							r={0}
-							label={{
-								value: formatCarats(last.value),
-								// For a zero-size dot, "inside bottom right" means above
-								// and to the left of the point, clear of the plot's edge.
-								position: "insideBottomRight",
-								offset: 8,
-								fill: "var(--color-gray-200)",
-								fontSize: 11,
-								fontWeight: 600,
-							}}
-						/>
-						{showCounts && (
-							<CaratCountLabels
-								lineData={lineData}
-								hasPaid={hasPaid}
-								last={last}
-								pity={showCaratPity ? { value: pityCarats, label: pityLabel } : null}
-							/>
-						)}
-					</ComposedChart>
-				) : (
-					<ComposedChart data={pullData} margin={{ top: 16, right: 20, bottom: 4, left: 4 }}>
-						<CartesianGrid vertical={false} stroke="var(--color-gray-700)" />
-						<XAxis
-							dataKey="t"
-							type="number"
-							scale="time"
-							domain={[start, end]}
-							ticks={monthStarts(start, end)}
-							tickFormatter={(t: number) => formatMonth(new Date(t))}
-							minTickGap={28}
-							tick={AXIS_TICK}
-							axisLine={false}
-							tickLine={false}
-						/>
-						<YAxis
-							domain={[0, pullTicks[pullTicks.length - 1]]}
-							ticks={pullTicks}
-							tick={AXIS_TICK}
-							axisLine={false}
-							tickLine={false}
-							width={44}
-						/>
-						<ReferenceLine
-							y={pityPulls}
-							stroke="var(--color-gray-400)"
-							label={{ value: pityLabel, position: "insideBottomLeft", fill: "var(--color-gray-400)", fontSize: 11 }}
-						/>
-						{tooltip}
-						{(["support", "uma"] as const).map((line) => (
-							<Line
-								key={line}
-								type="linear"
-								dataKey={line}
-								name={LINE_LABEL[line]}
-								stroke={LINE_COLOR[line]}
+								dataKey="value"
+								name="Free carats"
+								// One stack: the paid band sits on top of this area, so its
+								// top edge is the total. Recharts stacks in order, from 0.
+								stackId={hasPaid ? "carats" : undefined}
+								baseValue={0}
+								stroke={`url(#${gradientId}-stroke)`}
 								strokeWidth={2}
+								fill={`url(#${gradientId}-fill)`}
 								isAnimationActive={animate}
 								animationDuration={900}
 								onAnimationEnd={entered}
-								dot={(props: { cx?: number; cy?: number; index?: number; payload?: PullDatum }) => (
-									<PullDot key={`${line}-${props.index}`} {...props} line={line} onSelect={select} onHover={setHovered} />
+								dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
+									// A step-up's dot rides the paid band instead (below), unless
+									// there is no band to ride.
+									<LineDot key={`dot-${props.index}`} {...props} onSelect={select} onHover={setHovered} skipStepUps={hasPaid} />
 								)}
-								activeDot={hovered ? false : { r: 4, stroke: "var(--card-fill)", strokeWidth: 2, fill: LINE_COLOR[line] }}
+								activeDot={hovered ? false : { r: 5, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-brand)" }}
 							/>
-						))}
-						{pullLeaders.map((leader) => (
-							<ReferenceLine
-								key={`leader-${leader.key}`}
-								segment={[leader.from, leader.to]}
-								stroke={leader.color}
-								strokeWidth={1.5}
-								strokeDasharray="4 3"
-								strokeOpacity={0.6}
-							/>
-						))}
-						{/* A banner charged early: its row's pulls, floating above its line
-						    (the carats view's float series, for the pulls lines). */}
-						<Line
-							type="linear"
-							dataKey="floatPulls"
-							stroke="none"
-							legendType="none"
-							isAnimationActive={false}
-							activeDot={false}
-							dot={(props: { cx?: number; cy?: number; index?: number; payload?: PullDatum }) => (
-								<PullDot
-									key={`float-${props.index}`}
-									{...props}
-									line={props.payload?.kind ?? "uma"}
-									onSelect={select}
-									onHover={setHovered}
-									floating
+							{hasPaid && (
+								// Grey on purpose: the free layer wears each theme's brand
+								// colour (gold, blue, green, red, purple across the twelve),
+								// so any second hue clashes with one of them. A neutral reads
+								// as the secondary balance on all of them.
+								<Area
+									type="linear"
+									dataKey="paid"
+									name="Paid carats"
+									stackId="carats"
+									stroke="var(--color-gray-400)"
+									strokeWidth={1.5}
+									fill="var(--color-gray-400)"
+									fillOpacity={0.16}
+									isAnimationActive={animate}
+									animationDuration={900}
+									dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
+										<StepUpDot key={`paid-dot-${props.index}`} {...props} onSelect={select} onHover={setHovered} />
+									)}
+									activeDot={hovered ? false : { r: 4, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-gray-400)" }}
 								/>
 							)}
-						/>
-						{endLabelsFit &&
-							(["uma", "support"] as const).map((line) => (
-								<ReferenceDot
-									key={`end-${line}`}
-									x={lastPull.t}
-									y={lastPull[line]}
-									r={0}
-									label={{
-										value: `${line === "uma" ? "Uma" : "Support"} ${lastPull[line]}`,
-										position: "insideBottomRight",
-										offset: 8,
-										fill: "var(--color-gray-200)",
-										fontSize: 11,
-										fontWeight: 600,
-									}}
+							{caratLeaders.map((leader) => (
+								<ReferenceLine
+									key={`leader-${leader.key}`}
+									segment={[leader.from, leader.to]}
+									stroke={leader.color}
+									strokeWidth={1.5}
+									strokeDasharray="4 3"
+									strokeOpacity={0.6}
 								/>
 							))}
-					</ComposedChart>
-				)}
-			</ResponsiveContainer>
+							{/* The dots of banners charged early, at their rows' numbers above
+							    the line (see caratForecast's module note). An invisible line
+							    whose only values are those dots, so they sit on the chart's
+							    own scale; every other vertex has no value and draws nothing. */}
+							<Line
+								type="linear"
+								dataKey="float"
+								stroke="none"
+								legendType="none"
+								isAnimationActive={false}
+								activeDot={false}
+								dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) =>
+									props.payload?.marker?.stepUp && hasPaid ? (
+										<StepUpDot key={`float-${props.index}`} {...props} onSelect={select} onHover={setHovered} floating />
+									) : (
+										<LineDot key={`float-${props.index}`} {...props} onSelect={select} onHover={setHovered} skipStepUps={false} floating />
+									)
+								}
+							/>
+							{/* The one direct label: where the line ends up. */}
+							<EndFigure {...endFigure} />
+							{showCounts && (
+								<CaratCountLabels
+									{...endFigure}
+									pity={showCaratPity ? { value: pityCarats, label: pityLabel } : null}
+								/>
+							)}
+						</ComposedChart>
+					) : (
+						<ComposedChart data={pullData} margin={PLOT_MARGIN} onClick={pickAt}>
+							<CartesianGrid vertical={false} stroke="var(--color-gray-700)" />
+							<XAxis
+								dataKey="t"
+								type="number"
+								scale="time"
+								domain={[start, end]}
+								{...dates}
+								minTickGap={28}
+								tick={AXIS_TICK}
+								axisLine={false}
+								tickLine={false}
+							/>
+							<YAxis
+								domain={[pullTicks[0], pullTicks[pullTicks.length - 1]]}
+								ticks={pullTicks}
+								tick={AXIS_TICK}
+								axisLine={false}
+								tickLine={false}
+								width={Y_AXIS_WIDTH}
+							/>
+							{events && <EventMarks events={events} />}
+							<ReferenceLine
+								y={pityPulls}
+								stroke="var(--color-gray-400)"
+								label={{ value: pityLabel, position: "insideBottomLeft", fill: "var(--color-gray-400)", fontSize: 11 }}
+							/>
+							{pickedLine}
+							{tooltip}
+							{(["support", "uma"] as const).map((line) => (
+								<Line
+									key={line}
+									type="linear"
+									dataKey={line}
+									name={LINE_LABEL[line]}
+									stroke={LINE_COLOR[line]}
+									strokeWidth={2}
+									isAnimationActive={animate}
+									animationDuration={900}
+									onAnimationEnd={entered}
+									dot={(props: { cx?: number; cy?: number; index?: number; payload?: PullDatum }) => (
+										<PullDot key={`${line}-${props.index}`} {...props} line={line} onSelect={select} onHover={setHovered} />
+									)}
+									activeDot={hovered ? false : { r: 4, stroke: "var(--card-fill)", strokeWidth: 2, fill: LINE_COLOR[line] }}
+								/>
+							))}
+							{pullLeaders.map((leader) => (
+								<ReferenceLine
+									key={`leader-${leader.key}`}
+									segment={[leader.from, leader.to]}
+									stroke={leader.color}
+									strokeWidth={1.5}
+									strokeDasharray="4 3"
+									strokeOpacity={0.6}
+								/>
+							))}
+							{/* A banner charged early: its row's pulls, floating above its line
+							    (the carats view's float series, for the pulls lines). */}
+							<Line
+								type="linear"
+								dataKey="floatPulls"
+								stroke="none"
+								legendType="none"
+								isAnimationActive={false}
+								activeDot={false}
+								dot={(props: { cx?: number; cy?: number; index?: number; payload?: PullDatum }) => (
+									<PullDot
+										key={`float-${props.index}`}
+										{...props}
+										line={props.payload?.kind ?? "uma"}
+										onSelect={select}
+										onHover={setHovered}
+										floating
+									/>
+								)}
+							/>
+							{endLabelsFit &&
+								(["uma", "support"] as const).map((line) => (
+									<ReferenceDot
+										key={`end-${line}`}
+										x={lastPull.t}
+										y={lastPull[line]}
+										r={0}
+										label={{
+											value: `${line === "uma" ? "Uma" : "Support"} ${lastPull[line]}`,
+											position: "insideBottomRight",
+											offset: 8,
+											fill: "var(--color-gray-200)",
+											fontSize: 11,
+											fontWeight: 600,
+										}}
+									/>
+								))}
+						</ComposedChart>
+					)}
+				</ResponsiveContainer>
+			</div>
+
+			{showTickets && unit === "carats" && (
+				<ForecastTickets
+					data={lineData}
+					start={start}
+					end={end}
+					syncId={syncId}
+					hovered={hovered && "umaTickets" in hovered ? hovered : null}
+					animate={animate}
+					onPick={pickAt}
+					pickedDay={pickedDay}
+				/>
+			)}
 
 			{/* The table view, for screen readers: every banner's numbers in order.
 			    Sighted readers have the planner rows, which carry the same. */}
 			<ul className="sr-only">
 				{markers.map((m) => (
 					<li key={`${m.index}-${m.t}`}>
-						{bannerName(m)}, ends {formatDate(endDateOf(m))}: {formatCarats(m.before)} free carats
+						{bannerName(m)}, {isCounted(m) ? `counted to ${markerDate(m)}` : `ends ${formatDate(endDateOf(m))}`}: {rowCarats(m.before)} free carats
 						available
-						{m.excluded ? ", left out of the projection" : `, ${formatCarats(m.after)} left after its pulls`}
+						{m.excluded ? ", left out of the projection" : `, ${rowCarats(m.after)} left after its pulls`}
 						{!m.excluded && m.paidBefore - m.paidAfter > 0
-							? `; ${formatCarats(m.paidBefore - m.paidAfter)} paid carats spent, ${formatCarats(m.paidAfter)} left`
+							? `; ${formatCarats(m.paidBefore - m.paidAfter)} paid carats spent, ${rowCarats(m.paidAfter)} left`
 							: ""}
 						{m.chargedEarly
-							? `; its pulls come off on ${formatDate(new Date(m.chargedEarly.t).toISOString())}, when ${bannerName({ index: m.chargedEarly.by })} ends`
+							? `; its pulls come off on ${formatDate(new Date(m.chargedEarly.t).toISOString())}, when ${bannerName({ index: m.chargedEarly.by })} ${isCounted({ index: m.chargedEarly.by }) ? "is counted" : "ends"}`
 							: ""}
 					</li>
 				))}
@@ -631,8 +666,116 @@ const ForecastPlot: React.FC<PlotProps> = ({
 						Skipping {s.name}, {formatDate(new Date(s.t).toISOString())}: its rewards are not counted
 					</li>
 				))}
+				{events?.map((event) => (
+					<li key={event.key}>
+						{event.name}, {formatDate(new Date(event.from).toISOString())}
+						{event.kind !== "scenario" && ` to ${formatDate(new Date(event.to).toISOString())}`}
+					</li>
+				))}
 			</ul>
 		</div>
+	)
+}
+
+/** How tall the strip of Champions Meetings and League of Heroes is, in pixels. */
+const RACE_STRIP = 5
+
+/**
+ * THE EVENTS LAYER: what is on, behind the lines. A long plan holds dozens of
+ * these, so each kind takes only the room it needs: anniversaries and New Year
+ * a grey band the height of the plot, Champions Meetings and League of Heroes a
+ * block each in a strip along its foot (as bands, 46 of them were stripes), and
+ * a new scenario a line. No text: the readout names what is on at the pointer.
+ *
+ * Drawn through Recharts' own scales, like CaratCountLabels below, and placed
+ * before the lines in the chart, so they are drawn over it.
+ */
+const EventMarks: React.FC<{ events: ForecastEvent[] }> = ({ events }) => {
+	const xScale = useXAxisScale()
+	const plot = usePlotArea()
+	if (!xScale || !plot) return null
+	const right = plot.x + plot.width
+	const foot = plot.y + plot.height
+	const at = (t: number) => Math.min(right, Math.max(plot.x, xScale(t) ?? plot.x))
+	return (
+		<g className="pointer-events-none" aria-hidden="true">
+			{events.map(({ key, kind, from, to }) => {
+				const x = at(from)
+				if (kind === "scenario") {
+					// Lighter on a phone (owner, 2026-12-27): a long plan has one every 25 pixels there, and at full
+					// strength they competed with the forecast line. The grey the bands take, since it comes out
+					// about as strong on every theme (1.7 to 2.3 to 1 on the card, where a band is 1.2).
+					return <line key={key} x1={x} x2={x} y1={plot.y} y2={foot} strokeWidth={1} className="stroke-gray-400/40 sm:stroke-gray-500" />
+				}
+				// Never thinner than two pixels: six days of a three-year plan on a phone are less than that.
+				const width = Math.max(2, at(to) - x)
+				return kind === "campaign" ? (
+					<rect key={key} x={x} y={plot.y} width={width} height={plot.height} fill="var(--color-gray-400)" fillOpacity={0.14} />
+				) : (
+					<rect key={key} x={x} y={foot - RACE_STRIP} width={width} height={RACE_STRIP} fill="var(--color-gray-400)" />
+				)
+			})}
+		</g>
+	)
+}
+
+interface EndFigureProps {
+	lineData: LineDatum[]
+	hasPaid: boolean
+	/** The line's last point, whose own figure is written beside it. */
+	last: { t: number; value: number }
+	/** That figure goes under the line first, not over it. */
+	labelBelow: boolean
+}
+
+/** Where the plot's data falls in pixels, through Recharts' own scales; null until it has measured itself. */
+function usePlotPixels({ lineData, hasPaid, last, labelBelow }: EndFigureProps) {
+	const xScale = useXAxisScale()
+	const yScale = useYAxisScale()
+	const plot = usePlotArea()
+	return useMemo(() => {
+		if (!xScale || !yScale || !plot) return null
+		const px = (t: number, value: number) => ({ x: xScale(t) ?? NaN, y: yScale(value) ?? NaN })
+		const lines: PixelLine[] = [lineData.map((d) => px(d.t, d.value))]
+		if (hasPaid) lines.push(lineData.map((d) => px(d.t, d.value + d.paid)))
+		const dots = lineData.flatMap((datum) => {
+			const at = datum.marker ? px(datum.t, dotValue(datum, datum.marker, hasPaid)) : null
+			return at && Number.isFinite(at.x) && Number.isFinite(at.y) ? [{ ...at, marker: datum.marker! }] : []
+		})
+		const area: Box = { x0: plot.x, y0: plot.y, x1: plot.x + plot.width, y1: plot.y + plot.height }
+		const endLabel = placeEndLabel(formatCarats(last.value), px(last.t, last.value), lines[0], lines[1] ?? null, dots, area, labelBelow)
+		return { px, plot, lines, dots, endLabel }
+	}, [xScale, yScale, plot, lineData, hasPaid, last, labelBelow])
+}
+
+/** A label's halo in the card's colour, which keeps it readable where it has to cross a line or the grid. */
+const LABEL_STYLE: React.CSSProperties = {
+	fill: "var(--color-gray-200)",
+	stroke: "var(--card-fill)",
+	strokeWidth: 3,
+	strokeLinejoin: "round",
+	paintOrder: "stroke",
+	fontVariantNumeric: "tabular-nums",
+}
+
+/** The free carats at the line's end, written where no line runs through them (placeEndLabel). */
+const EndFigure: React.FC<EndFigureProps> = (props) => {
+	const label = usePlotPixels(props)?.endLabel
+	if (!label) return null
+	return (
+		<ZIndexLayer zIndex={DefaultZIndexes.label}>
+			<text
+				className="pointer-events-none"
+				x={label.x}
+				y={label.y}
+				textAnchor="end"
+				fontSize={END_LABEL_FONT_SIZE}
+				fontWeight={600}
+				style={LABEL_STYLE}
+			>
+				{formatCarats(props.last.value)}
+			</text>
+		</ZIndexLayer>
 	)
 }
 
@@ -653,51 +796,24 @@ const ForecastPlot: React.FC<PlotProps> = ({
  * Rendered as a child of the chart, inside its SVG, which Recharts 3 allows
  * for any component that reads the chart through its hooks.
  */
-const CaratCountLabels: React.FC<{
-	lineData: LineDatum[]
-	hasPaid: boolean
-	/** The line's last point, whose own label (the end label) is kept clear. */
-	last: { t: number; value: number }
+const CaratCountLabels: React.FC<EndFigureProps & {
 	/** The pity line and its label, when drawn, kept clear too. */
 	pity: { value: number; label: string } | null
-}> = ({ lineData, hasPaid, last, pity }) => {
-	const xScale = useXAxisScale()
-	const yScale = useYAxisScale()
-	const plot = usePlotArea()
+}> = ({ pity, ...props }) => {
+	const pixels = usePlotPixels(props)
 	const placed = useMemo(() => {
-		if (!xScale || !yScale || !plot) return []
-		const px = (t: number, value: number) => ({ x: xScale(t) ?? NaN, y: yScale(value) ?? NaN })
-
+		if (!pixels) return []
+		const { px, plot, lines, dots, endLabel } = pixels
 		const texts = new Map<number, string>()
-		const points: LabelPoint[] = []
-		for (const datum of lineData) {
-			const marker = datum.marker
-			if (!marker) continue
-			// Where its dot is drawn: off the line for a banner charged early, on
-			// the paid band's top for a step-up when the band shows, else on the line.
-			const dotValue = marker.chargedEarly
-				? floatingDotValue(marker, hasPaid)
-				: marker.stepUp && hasPaid
-				? datum.value + datum.paid
-				: datum.value
-			const at = px(datum.t, dotValue)
-			if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) continue
-			const text = formatLabelCarats(marker.stepUp ? marker.paidBefore : marker.before)
+		const points: LabelPoint[] = dots.map(({ x, y, marker }) => {
+			const text = formatLabelCarats(shownCarats(marker.stepUp ? marker.paidBefore : marker.before))
 			texts.set(marker.index, text)
-			points.push({ key: marker.index, ...at, text })
-		}
-
-		const lines: PixelLine[] = [lineData.map((d) => px(d.t, d.value))]
-		if (hasPaid) lines.push(lineData.map((d) => px(d.t, d.value + d.paid)))
-
-		// The end label: right-aligned 8px left of the last point, 8px above it
-		// (the ReferenceDot above, "insideBottomRight" at offset 8, 11px type).
-		const end = px(last.t, last.value)
-		const endWidth = estimateTextWidth(formatCarats(last.value), 11)
-		const reserved: Box[] = [{ x0: end.x - 8 - endWidth, y0: end.y - 22, x1: end.x, y1: end.y }]
+			return { key: marker.index, x, y, text }
+		})
+		const reserved: Box[] = [endLabel.box]
 		// The pity label: "insideBottomLeft" of its line, 11px type.
 		if (pity) {
-			const y = yScale(pity.value) ?? NaN
+			const { y } = px(props.last.t, pity.value)
 			if (Number.isFinite(y)) {
 				reserved.push({ x0: plot.x, y0: y - 18, x1: plot.x + 10 + estimateTextWidth(pity.label, 11), y1: y + 2 })
 			}
@@ -708,35 +824,39 @@ const CaratCountLabels: React.FC<{
 			...label,
 			text: texts.get(label.key as number) ?? "",
 		}))
-	}, [xScale, yScale, plot, lineData, hasPaid, last, pity])
+	}, [pixels, props.last.t, pity])
 
 	return (
-		// Out of the pointer's way: the dots underneath keep their hover.
-		<g className="pointer-events-none" aria-hidden="true">
-			{placed.map((label) => (
-				<text
-					key={label.key}
-					x={label.x}
-					y={label.y}
-					textAnchor={label.anchor}
-					fontSize={LABEL_FONT_SIZE}
-					fontWeight={600}
-					// A halo in the card's colour keeps a label readable where it
-					// has to cross the line or the grid.
-					style={{
-						fill: "var(--color-gray-200)",
-						stroke: "var(--card-fill)",
-						strokeWidth: 3,
-						strokeLinejoin: "round",
-						paintOrder: "stroke",
-						fontVariantNumeric: "tabular-nums",
-					}}
-				>
-					{label.text}
-				</text>
-			))}
-		</g>
+		// Over the lines, or a halo that has to cross one is drawn under it.
+		<ZIndexLayer zIndex={DefaultZIndexes.label}>
+			{/* Out of the pointer's way: the dots underneath keep their hover. */}
+			<g className="pointer-events-none" aria-hidden="true">
+				{placed.map((label) => (
+					<text
+						key={label.key}
+						x={label.x}
+						y={label.y}
+						textAnchor={label.anchor}
+						fontSize={LABEL_FONT_SIZE}
+						fontWeight={600}
+						style={LABEL_STYLE}
+					>
+						{label.text}
+					</text>
+				))}
+			</g>
+		</ZIndexLayer>
 	)
+}
+
+/** The tickets held at an instant: the last vertex's at or before it. */
+function ticketsHeldAt(points: ForecastPoint[], t: number): Pick<ForecastPoint, "umaTickets" | "supportTickets"> {
+	let held = points[0]
+	for (const point of points) {
+		if (point.t > t) break
+		held = point
+	}
+	return { umaTickets: held.umaTickets, supportTickets: held.supportTickets }
 }
 
 /**
@@ -768,6 +888,12 @@ const hoverProps = (datum: HoverDatum, onHover: OnHover) => ({
 	onMouseEnter: () => onHover(datum),
 	onMouseLeave: () => onHover(null),
 })
+
+/** A dot's click goes to its row, and stops there: the plot under it would pick the day too. */
+const selectHandler = (marker: ForecastMarker, onSelect: (marker: ForecastMarker) => void) => (event: React.MouseEvent) => {
+	event.stopPropagation()
+	onSelect(marker)
+}
 
 /** The red dot for a skipped PvP event, on whichever line it sits. */
 const SkipDot: React.FC<{ cx: number; cy: number; datum: HoverDatum; onHover: OnHover }> = ({ cx, cy, datum, onHover }) => (
@@ -802,7 +928,7 @@ const PullDot: React.FC<{
 	const { marker } = payload.bar
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
 	return (
-		<g className="cursor-pointer" onClick={() => onSelect(marker)} {...hoverProps(payload, onHover)}>
+		<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(payload, onHover)}>
 			<circle cx={cx} cy={cy} r={12} fill="transparent" />
 			<circle
 				cx={cx}
@@ -837,7 +963,7 @@ const StepUpDot: React.FC<{
 	if (cx === undefined || cy === undefined || !payload || !marker?.stepUp) return <g />
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
 	return (
-		<g className="cursor-pointer" onClick={() => onSelect(marker)} {...hoverProps(payload, onHover)}>
+		<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(payload, onHover)}>
 			<circle cx={cx} cy={cy} r={12} fill="transparent" />
 			<circle
 				cx={cx}
@@ -875,7 +1001,7 @@ const LineDot: React.FC<{
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
 	const short = marker.after < 0 && !marker.excluded
 	return (
-		<g className="cursor-pointer" onClick={() => onSelect(marker)} {...hoverProps(payload, onHover)}>
+		<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(payload, onHover)}>
 			{/* The hit area: a 24px target around an 9px dot. */}
 			<circle cx={cx} cy={cy} r={12} fill="transparent" />
 			<circle
@@ -897,16 +1023,18 @@ const LineDot: React.FC<{
 }
 
 /**
- * The date under a hovered vertex. A daily sample sits on a UTC midnight and
- * already holds that UTC day's rewards (the engine counts UTC days), so it is
- * read in UTC: read locally, 2029-11-02T00:00Z says "Nov 1" west of Greenwich
- * beside Nov 2's number. Any other vertex is a banner's end or drop instant,
- * read in local time like its row's "Ends" date.
+ * The date under a hovered vertex. A daily point is the end of a UTC day and
+ * holds that day's rewards, so it is read in UTC: read locally, the end of Nov 2
+ * says "Nov 3" east of Greenwich beside Nov 2's number. Any other vertex is a
+ * banner's end or drop instant, read in local time like its row's "Ends" date.
  */
 const vertexDate = (t: number) => {
 	const at = new Date(t)
-	return startOfUtcDay(at).getTime() === t ? formatUtcDay(at) : formatDate(at.toISOString())
+	return standsForUtcDay(at) ? formatUtcDay(at) : formatDate(at.toISOString())
 }
+
+/** A counted row's date: where its dot stands, which is the start of the line once the date it chose has passed. */
+const markerDate = (marker: ForecastMarker) => formatDate(new Date(marker.t).toISOString())
 
 // Only the fields of Recharts' tooltip props this readout reads.
 type ForecastTooltipProps = {
@@ -918,6 +1046,9 @@ type ForecastTooltipProps = {
 	pityPulls: number
 	bannerName: (marker: Pick<ForecastMarker, "index">) => string
 	endDateOf: (marker: ForecastMarker) => string | null
+	isCounted: (marker: Pick<ForecastMarker, "index">) => boolean
+	/** What the Events layer has on at a vertex. */
+	eventsAt: (t: number) => ForecastEvent[]
 }
 
 /** The hover readout. Recharts hands it the nearest vertex. */
@@ -929,9 +1060,13 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 	pityPulls,
 	bannerName,
 	endDateOf,
+	isCounted,
+	eventsAt,
 }) => {
 	const datum = payload?.[0]?.payload as (Partial<LineDatum> & Partial<PullDatum>) | undefined
 	if (!active || !datum) return null
+	const dateLine = (marker: ForecastMarker) =>
+		isCounted(marker) ? `Counted to ${markerDate(marker)}` : `Ends ${formatDate(endDateOf(marker))}`
 	const goHint = touch ? "Tap again to go to its row" : "Click to go to its row"
 
 	let body: React.ReactNode
@@ -942,8 +1077,8 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 			<>
 				<div className="text-sm font-semibold text-gray-100 tabular-nums">{bar.pulls} pulls</div>
 				<div className="font-medium text-gray-300">{bannerName(bar.marker)}</div>
-				<div className="text-gray-400">Ends {formatDate(endDateOf(bar.marker))}</div>
-				<ChargedEarlyNote marker={bar.marker} bannerName={bannerName} />
+				<div className="text-gray-400">{dateLine(bar.marker)}</div>
+				<ChargedEarlyNote marker={bar.marker} bannerName={bannerName} isCounted={isCounted} />
 				<div className="mt-1 text-gray-400 tabular-nums">
 					{bar.breakdown.tickets} from tickets, {bar.breakdown.freeCaratPulls} from free carats,{" "}
 					{bar.breakdown.paidPulls} from paid
@@ -961,8 +1096,8 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 	} else if (datum.marker) {
 		body = (
 			<>
-				<MarkerReadout marker={datum.marker} name={bannerName(datum.marker)} endDate={endDateOf(datum.marker)} />
-				<ChargedEarlyNote marker={datum.marker} bannerName={bannerName} />
+				<MarkerReadout marker={datum.marker} name={bannerName(datum.marker)} dateLine={dateLine(datum.marker)} />
+				<ChargedEarlyNote marker={datum.marker} bannerName={bannerName} isCounted={isCounted} />
 				<div className="mt-1 text-gray-500">{goHint}</div>
 			</>
 		)
@@ -1023,6 +1158,12 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 	return (
 		<div className="max-w-[15rem] rounded-md border border-edge bg-gray-800 px-3 py-2 text-xs shadow-lg">
 			{body}
+			{/* A skipped event's own readout names it already. */}
+			{eventsAt(datum.t!).filter((event) => event.name !== datum.skip?.name).map((event, position) => (
+				<div key={event.key} className={`font-medium text-gray-300 ${position === 0 ? "mt-1 border-t border-edge pt-1" : ""}`}>
+					{event.name}
+				</div>
+			))}
 		</div>
 	)
 }
@@ -1034,21 +1175,22 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 const ChargedEarlyNote: React.FC<{
 	marker: ForecastMarker
 	bannerName: (marker: Pick<ForecastMarker, "index">) => string
-}> = ({ marker, bannerName }) => {
+	isCounted: (marker: Pick<ForecastMarker, "index">) => boolean
+}> = ({ marker, bannerName, isCounted }) => {
 	if (!marker.chargedEarly) return null
 	const { t, by } = marker.chargedEarly
 	return (
 		<div className="mt-1 text-gray-400">
 			It started first, so its pulls come off on {formatDate(new Date(t).toISOString())}, when{" "}
-			{bannerName({ index: by })} ends.
+			{bannerName({ index: by })} {isCounted({ index: by }) ? "is counted" : "ends"}.
 		</div>
 	)
 }
 
-const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; endDate: string | null }> = ({
+const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; dateLine: string }> = ({
 	marker,
 	name,
-	endDate,
+	dateLine,
 }) => {
 	const spent = marker.before - marker.after
 	const paidSpent = marker.paidBefore - marker.paidAfter
@@ -1057,10 +1199,10 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; endDate: s
 		return (
 			<>
 				<div className="text-sm font-semibold text-gray-100 tabular-nums">
-					{formatCarats(marker.paidBefore)} paid carats
+					{rowCarats(marker.paidBefore)} paid carats
 				</div>
 				<div className="font-medium text-gray-300">{name}</div>
-				<div className="text-gray-400">Ends {formatDate(endDate)}</div>
+				<div className="text-gray-400">{dateLine}</div>
 				<div className="mt-1 text-gray-400">
 					{marker.excluded
 						? "Left out of the projection"
@@ -1071,10 +1213,10 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; endDate: s
 									// Over-planned past the budget: the deficit is the message,
 									// as on the step-up row itself.
 									<span className="font-semibold text-(--color-pull-over)">
-										short by {formatCarats(-marker.paidAfter)}
+										short by {formatCarats(-shownCarats(marker.paidAfter))}
 									</span>
 								) : (
-									<>leaving {formatCarats(marker.paidAfter)}</>
+									<>leaving {rowCarats(marker.paidAfter)}</>
 								)}
 							</>
 						) : (
@@ -1087,10 +1229,10 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; endDate: s
 	return (
 		<>
 			<div className="text-sm font-semibold text-gray-100 tabular-nums">
-				{formatCarats(marker.before)} carats
+				{rowCarats(marker.before)} carats
 			</div>
 			<div className="font-medium text-gray-300">{name}</div>
-			<div className="text-gray-400">Ends {formatDate(endDate)}</div>
+			<div className="text-gray-400">{dateLine}</div>
 			{marker.excluded ? (
 				<div className="mt-1 text-gray-400">Left out of the projection</div>
 			) : spent > 0 ? (
@@ -1098,10 +1240,10 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; endDate: s
 					Pulls spend {formatCarats(spent)},{" "}
 					{marker.after < 0 ? (
 						<span className="font-semibold text-(--color-pull-over)">
-							short by {formatCarats(-marker.after)}
+							short by {formatCarats(-shownCarats(marker.after))}
 						</span>
 					) : (
-						<>leaving {formatCarats(marker.after)}</>
+						<>leaving {rowCarats(marker.after)}</>
 					)}
 				</div>
 			) : (
@@ -1112,10 +1254,10 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; endDate: s
 					and {formatCarats(paidSpent)} paid,{" "}
 					{marker.paidAfter < 0 ? (
 						<span className="font-semibold text-(--color-pull-over)">
-							short by {formatCarats(-marker.paidAfter)}
+							short by {formatCarats(-shownCarats(marker.paidAfter))}
 						</span>
 					) : (
-						<>leaving {formatCarats(marker.paidAfter)}</>
+						<>leaving {rowCarats(marker.paidAfter)}</>
 					)}
 				</div>
 			)}

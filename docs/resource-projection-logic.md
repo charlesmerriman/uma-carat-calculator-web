@@ -18,8 +18,9 @@ helpers in `utils/incomeCalculationUtils.ts`. The section below is why.
 ## The model
 
 > Build one flat, dated timeline of every reward. Then, for each banner, ask that
-> timeline for the **total income from today up to that banner's end date**, and
-> subtract what the banners resolving earlier already spent.
+> timeline for the **total income from today up to that banner's end date** (or the
+> date its row says to count to), and subtract what the banners resolving earlier
+> already spent.
 
 The model came from the source spreadsheet, and matching it was why the rewrite
 happened.
@@ -38,8 +39,8 @@ sheet: the Daily Carat Pack losing a day per window, misc earnings sawtoothing
 was found and fixed individually.
 
 A closed form measured from a fixed anchor has nothing to lose. **Income is now a
-pure function of a banner's end date** — nothing about the rest of the plan
-reaches the calculation.
+pure function of one date per row** (the banner's end, unless the row's "Count to"
+names an earlier one). Nothing about the rest of the plan reaches the calculation.
 
 ### The consequence worth internalising
 
@@ -58,17 +59,23 @@ running spend total — it just stops carrying income.
 | `utils/utcDates.ts` | `DATEDIF` / `EOMONTH` / `WEEKDAY` / `CEILING` equivalents, in UTC |
 | `utils/cumulativeIncome.ts` | One closed form per income source |
 | `utils/incomeLedger.ts` | Queries over the ledger (event payouts, race counts) |
-| `utils/incomeProjection.ts` | `incomeTo(end)`, the campaign credits and the walk order, shared by the rows and the forecast chart |
+| `hooks/useProjectionLedger.ts`, `utils/raceResults.ts` | The ledger the projection reads: skipped races out, logged CM Runs results in (see "Logged Champions Meeting results") |
+| `utils/incomeProjection.ts` | `incomeTo(end)`, the campaign credits, the walk order and the date each row is counted to (`countedAt`), shared by the rows and the forecast chart |
 | `hooks/useBannerResources.ts` | The engine: income − spend, per banner |
+| `utils/projectionAnchor.ts` | Where the projection starts: the clock, or the date the balances are from (see "The date the balances are from") |
 | `utils/caratForecast.ts` | The forecast chart's line: the same `incomeTo` per day, anchored to each row (see "The carat forecast") |
+| `utils/incomeWindows.ts` | Income between two dates, as the difference of two of the engine's answers (the Lab's Ledger, the day view) |
+| `utils/dayRewards.ts` | What one UTC day pays, line by line, for the forecast's day view |
 | `utils/bannerHelpers.ts` | `applyPullStrategy`, `applyStepUpStrategy`, `allocateReservedCopies` |
 | `utils/stepUpLadder.ts` | The step-up cost ladder and its odds, in closed form |
 | `utils/rateUpRates.ts` | Each rate-up card's per-pull rate on an ordinary banner |
 | `utils/probabilityCalculations.ts` | The copy-count distribution both kinds of row show |
+| `utils/pullSimulator.ts` | One made-up run of a row's pulls, on the strip's own rates (see "The pull simulator") |
 | `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |
-| `utils/incomeWorking.ts` | The working behind each part, for Admin mode's row breakdown |
+| `utils/hintBooks.ts` | The Hint Books panel: books coming by a banner's end, and how many can be spent now |
+| `utils/incomeWorking.ts` | The working behind each part, for a row's breakdown |
 
 Many of these functions name the spreadsheet cell they came from, and say where ours
 knowingly differs. That is history: nothing is checked against the sheet any more.
@@ -78,8 +85,8 @@ knowingly differs. That is history: nothing is checked against the sheet any mor
 ## The pass
 
 ```
-today = midnight UTC          // the sheet's $AG$3 (TODAY) — measures spans
-now   = the live instant      // the sheet's $AG$2 (NOW)  — filters reward instants
+now   = the live instant      // or the date the balances are from — filters reward instants
+today = its midnight UTC      // measures spans
 
 sort banners by (start day, display position)
 merge in the background banners (below), after the rows on a shared start day
@@ -89,13 +96,14 @@ for each background banner B:                      // only with its switch on
     paid  = max(0, startingPaid + income(B.end).paid - spent.paid)
     spent.paid += min(B.days, floor(paid / 50)) * 50
 for each banner:
-    E        = its end date
+    E        = the date it is counted to           // its end date, unless count_to says otherwise
     income   = cumulativeIncome(today, now, E)     // absolute, order-independent
     free     = startingFree + income.free - spent.free
     paid     = max(0, startingPaid + income.paid - spent.paid)
     strategy = applyPullStrategy(...)              // OR applyStepUpStrategy on a step-up row
     reserved = allocateReservedCopies(...)         // on a step-up: copies of its step 5 pick
     results[displayIndex] = snapshot(...)
+    if B was over before now, or is left out: next // isCharged
     spent += (pre-spend balance − post-spend balance)
 ```
 
@@ -104,6 +112,55 @@ estimate on a given calendar day is identical no matter when the page is opened.
 `now` filters reward instants: an event that already opened today has paid out,
 and its carats are in the balance the user typed in — counting them again would
 double them.
+
+### The date the balances are from
+
+`balances_at` on the stats block ("Balances as of" in Current Resources) moves both anchors to
+an instant in the past. `utils/projectionAnchor.ts` is the only reader: `projectionAnchor(stats,
+clock)` answers `now`, `today` and `racesFrom`, and `createIncomeProjection`,
+`averageMonthlyIncome`, the uncap and hint book panels and the selector planner all ask it. Empty means the
+clock, which is everyone until they set one. A date still ahead reads as empty, and one before
+2025-06-25 as the end of that day, so nothing that was saved can break the page.
+
+10,000 carats typed on Dec 7, a banner ending Jan 28, the daily login only:
+
+| Opened on | No date | "Balances as of" Dec 7 |
+|---|---|---|
+| Dec 7 | 15,170 | 15,170 |
+| Dec 14 | 14,340 | 15,170 |
+| Dec 21 | 13,670 | 15,170 |
+
+- **It is an instant.** "Use now" stores the moment. A picked day stores the END of that day on
+  the player's clock, so that day's gifts count as already held.
+- **Anything drawn beside the rows takes the rows' own instant**, `BannerProjection.now`, instead
+  of reading the clock again: the chart, the row breakdown, the trace, "Passed", the share
+  picture's date. Asking `projectionAnchor` again with it gives the same answer.
+- **Races have their own lower bound, `racesFrom`.** With no date it is `today`: a CM paid at
+  15:00 still counts for a balance typed at 18:00, and the next day puts that right. A set date
+  never moves on, so there it is the exact instant.
+- **A banner that was over before the date costs nothing** (`isCharged`, `endedBefore`): its pulls
+  are already out of the balance. Its row reads "Passed" by the same test, and it is not on the
+  chart. The banner's own end decides, never its "Count to" date. 200 pulls on a banner that
+  ended Dec 10, seen Dec 22:
+
+  | Balances as of | That row | Later rows |
+  |---|---|---|
+  | no date, or Dec 14 | "Passed" | untouched |
+  | Dec 7 | an ordinary row | 30,000 lower |
+
+  So the banner menus (a row's, a new row's, the uncap and hint book estimates') offer what had not ended by the
+  date: that Dec 10 banner can be picked with Dec 7 set, and not without a date.
+
+- **Balances, "Pulled so far" and "Free pulls left" have to be from one day.** Changing any of
+  them under a set date shows a "Set to today" button (`BalanceDate.tsx`), with the date written
+  beside it except in Current Resources, whose own box is right above; nothing
+  moves by itself. "Update to today" counts from the set date and names it.
+- **The clock still answers what is about the world**: which banners are running, the Timeline
+  and its "Taking part" switch, a picture's file name.
+- **It is private to its owner.** Community posts never carry it and a copy to someone else drops
+  it, so a posted income (`PostedIncome`) and the Lab's sample project from now.
+
+`balancesAt.test.ts` holds the worked numbers.
 
 **Ordering.** Keyed on the banner's start day, which is the sheet's `AH44`. The
 sheet implements the tiebreak by nudging duplicate start dates forward a day
@@ -165,7 +222,8 @@ Each is a closed form from `today` to the banner's end date `E`.
 | Daily Carat Pack | Daily drip (free) + a lump per cycle (paid) | `AR42`/`AZ42` |
 | Champions Meeting / LoH | Each payout day inside the window, at the user's rank and the event's number (see "The ledger") | `AS42`/`AT42` |
 | 50-day login + Valentine's + White Day | Completed cycles, plus each gift the window reaches | `AU42` |
-| Misc earnings | Daily drip after a ramp-in; **monthly** figure ÷ 30, rounded down (the player's own `custom_misc_earnings_monthly` when set, else the constant; `miscEarningsMonthly`) | `AV42` |
+| Misc earnings | Daily drip after a ramp-in; **monthly** figure ÷ 30, rounded down (the player's own `custom_misc_earnings_monthly` when set, else the constant; `miscEarningsMonthly`). None of it is careers | `AV42` |
+| Careers | Each daily reset (15:00 UTC) × what a day of that kind comes to; can be negative; only with the switch on (see "Careers") | none, ours |
 | Monthly shop tickets | Complete months since this month's restock day (the 2nd) × the tickets bought a month; only with the switch on | `BG42` |
 | Event rewards | Each event payout with `now ≤ instant ≤ E`; tickets and shards at the event's start | `AL42`/`AL43` (ours pays by the day; see "Event payouts") |
 | Campaign purchases | Paid carats (plus free carats for the webstore bonus), credited at the product's `opens_at` (the campaign's **main part** unless an editor says otherwise) | `AM42`/`AY42` |
@@ -184,6 +242,60 @@ boundary-crossing count.
 `eachDayOfInterval`) with UTC (the throughout curve only). The sheet is UTC
 throughout — its anchor cell is literally labelled "Today's Date UTC" — and a
 local reading makes estimates depend on the viewer's timezone.
+
+### Careers
+
+What a player's daily training runs spend on TP refills and win in races:
+`utils/careerExpenses.ts`, whose header works one day out line by line. The settings are the
+player's (`careers_per_day`, `races_per_career`, `rerolls_per_career`, `reroll_pack`, and the
+`daily_carat` switch), the prices and odds are constants, and `career_periods` in the payload says when
+a career costs half the TP (or a third), when races pay more, and what changes for good. The TP that comes back by itself, 144 a day, is used up before any carat is spent.
+"Races per career" is the total the game shows at the end of a career, so the debut, which never pays,
+is taken off it.
+
+A banner ending Feb 10, from balances typed on Dec 27 at 18:00 UTC, for a player with 8 careers
+a day, 12 races each and 1 reroll:
+
+| Resets | Days | Kind of day | A day | Carats |
+|---|---|---|---|---|
+| Dec 28 to Jan 6 | 10 | half TP, double rewards | -28 | -280 |
+| Jan 7 to Jan 18 | 12 | ordinary | -90 | -1,080 |
+| Jan 19 to Feb 7 | 20 | half TP | -50 | -1,000 |
+| Feb 8 to Feb 10 | 3 | ordinary | -90 | -270 |
+| **The row** | **45** | | | **-2,630** |
+
+Three changes start on a predicted day and never end (`end: null`): up to 3 rerolls a career, the
+Reroll Pack, and the Daily Carat Pack's extra step on race carats. A banner ending Mar 20, 2028, from
+balances typed on Dec 10, 2027, for a player with 8 careers, 12 races, 3 rerolls typed and both packs:
+
+| Resets | Days | Kind of day | A day | Carats |
+|---|---|---|---|---|
+| Dec 11 to Dec 17 | 7 | 1 reroll is the most | -90 | -630 |
+| Dec 18 to Mar 11 | 85 | the Reroll Pack: all 3 free | -10 | -850 |
+| Mar 12 to Mar 20 | 9 | and race carats doubled | +12 | +108 |
+| **The row** | **101** | | | **-1,372** |
+
+- **A change counts from its day, never before.** The rerolls box takes 3 at once so the plan can hold
+  them, and says how many count until when (`rerollsWaiting`). Without the Reroll Pack the second and
+  third cost 30 carats each, so the same player's day goes from -90 to -570.
+- **It is the one source that can lower a balance as the date moves on.** The answer still depends
+  on the date alone. Free carats only: a balance below zero is already a deficit the pull rules know.
+- **`careerSettings()` is the one test for "does this player count careers"**: the switch on and at
+  least one a day.
+- **Each kind of day is rounded once**, on all its days together (`wholeCarats`), here and in Admin
+  mode's working.
+- **Early access for now, with one gate.** `CalculatorProvider` hands out `careerPeriods` as null
+  unless `account.early_access` (`hooks/useCareersAccess.ts`), and `careerSettings()` answers "none"
+  for a null, so every figure and the settings tile close together. Every reader has to pass the list
+  on, and nothing asks the account a second time. Saved settings stay saved. To open it to everyone,
+  set `CAREERS_EARLY_ACCESS_ONLY` to false.
+- **A post's income leaves it out** (`PostedIncome` passes null): the reader's own careers would land
+  in the author's figures.
+- **Its days are the game's, so it can count one more than "Daily carats" beside it.** Daily carats,
+  like every recurring source from the sheet, counts UTC calendar dates: opened on Dec 27, a banner
+  ending Jan 20 at 21:59 is 24 days away at any hour. Careers counts resets: opened at 07:28, before
+  today's reset at 15:00, there are 25 of them left (Dec 27 to Jan 20); opened at 15:01, 24. So the
+  two agree after the reset and differ by one before it.
 
 ---
 
@@ -235,12 +347,50 @@ things matter here:
   those rows already gone (`withoutSkippedRaces`, `utils/raceParticipation.ts`).
   The planner rows, the income tiles and the uncap panel therefore can't disagree
   about a skip, and no engine function knows skips exist. `fullIncomeLedger` keeps
-  every row, for the Timeline switch alone (it must find a skipped event to offer
-  it back); never project from it. The switch is drawn only while the row's date is
-  `>= today` (`racePayoutAhead`), the same bound the projection uses.
+  every row as served, for the Timeline switch (it must find a skipped event to offer
+  it back) and for someone else's income (`PostedIncome`); never project the player's own from it. The switch is drawn only while the row's date is
+  `>= today` by the clock (`racePayoutAhead`), the projection's own bound unless a balance date
+  is set.
 - **No row is filtered by "today" server-side.** The ledger is a set of dated
   facts; the projection applies its window client-side (`now ≤ instant ≤ E` for event
-  payouts, `today ≤ instant ≤ E` for race payouts) so the whole calculation shares one anchor.
+  payouts, `racesFrom ≤ instant ≤ E` for race payouts) so the whole calculation shares one anchor.
+
+### Logged Champions Meeting results
+
+A player who logs a meeting in CM Runs has its real carats counted in place of the finish they picked
+(`utils/raceResults.ts`, 2026-12-27). **A logged result changes the amount of a payout the ledger
+already lists. It never adds one, and never changes which payouts count.** Each payout is dated at the
+reset that opens its day, before that day's tickets can be raced, so a day is either in the typed
+balance or after it, never both. Balances from Dec 19, 12:00 UTC, "Champion" picked:
+
+| Payout | Pays at | Typical | Logged | Counts |
+|---|---|---|---|---|
+| Day 1 | Dec 18, 22:00 | 130 | 120 | 0, it's in the balance |
+| Day 2 | Dec 19, 22:00 | 130 | 120 | 120 |
+| Day 3 | Dec 20, 22:00 | 270 | 295 | 295 |
+| Day 4 | Dec 21, 22:00 | 270 | one ticket missing | 270 |
+| Finals | Dec 23, 22:00 | 2,500, 5 + 5 tickets | 1,800, 4 + 4 tickets | 1,800, 4 + 4 tickets |
+| Total | | 3,170 | | 2,485 (685 and no tickets with the Finals missed) |
+
+- **One place**: `hooks/useProjectionLedger.ts`, which `CalculatorProvider` calls once, puts
+  `logged_carats` and `logged_tickets` on the row after the skips are taken out. `incomeLedger` is that
+  ledger, so the rows, tiles, chart, breakdown and the Timeline's panel all follow. They are read by
+  `racePayoutCarats` and `raceTickets` in `utils/incomeLedger.ts` alone.
+- **null is "not known"** and counts the typical amount; 0 is an amount. With no finish picked, a
+  logged payout still counts and the rest are 0.
+- **Whose**: the signed-in player's, on their main resources. Not on a plan with separate resources
+  (another game account), an event they skip, or a meeting that hasn't started.
+- **"Your max" on a shared or posted plan counts the reader's own** (`PlanRows` reads `incomeLedger`),
+  so it is what the row says once copied, and the page makes no request the calculator wouldn't. The
+  author's never reach the page: nothing served carries them.
+- **Never in someone else's income**: `PostedIncome` reads `fullIncomeLedger`, the ledger as served, at
+  the finish the author posted. So does the Lab's sample.
+- **Asked for only when it matters**: while a started meeting still pays after the balance date, which
+  is no request on most days. Until the answer comes, and if it fails, typical amounts count. A save in
+  CM Runs is written into the cached answer (`updateHistory`), with no request of its own.
+- With no balance date, only a missed Finals and a day just opened can move a figure: every other
+  logged day is already behind today.
+- Any test that renders `CalculatorProvider` needs `TestQueryProvider`.
 
 ### Event payouts
 
@@ -290,8 +440,8 @@ figure dripped as `floor(monthly / 30)`.
 
 ## Invariants
 
-- **A banner's income depends only on its end date** — not its position, not how
-  many other banners are planned. This replaces the legacy engine's "banner count
+- **A banner's income depends on one date**: its end, or the date the row is counted to.
+  Never its position, or how many other banners are planned. This replaces the legacy engine's "banner count
   invariance" and is strictly stronger.
 - **Free and paid carats are tracked separately.** Paid is floored at 0; free
   absorbs any shortfall and goes negative, which is what the row's red state
@@ -315,7 +465,7 @@ figure dripped as `floor(monthly / 30)`.
   the player still has, through `getFreePulls` (`min(left, the banner's own)`), which both
   the engine and `bannerRowFigures` read. For both, null is "all" and 0 is "none". **Neither
   ever recounts itself.** "Update to today" on a live banner sets both to what is left at
-  the moment it is pressed, today's counted as used (`utils/freePulls.ts`: 20 or more free
+  the moment it is pressed (or at the balance date, when one is set), today's counted as used (`utils/freePulls.ts`: 20 or more free
   pulls come 10 a day, fewer come 1 a day; the first batch with the banner, the rest at
   each 15:00 UTC reset). It leaves the daily number alone on a row that uses no daily paid
   pulls, since a number there would switch them on, and never raises a limit the player
@@ -336,6 +486,25 @@ figure dripped as `floor(monthly / 30)`.
   the made pulls back to 0 with # Pulls as typed. A row left out of the projection follows
   the same rule; a step-up has no such field. The "Set pulls" shortcuts (`pullsToNextExchange`, `pullsForChance`)
   are built from the same odds the strip shows, so they cannot disagree with it.
+- **"Count to" picks the date a row's balances are read on** (`count_to`: null is the
+  banner's end, `start`, or `free_pulls`, the last hand-out of its free pulls by
+  `lastFreePullsAt`). `plannedCountDate` turns the choice into a date; a step-up, or a
+  banner with no free pulls, asked for `free_pulls` reads as its end. The walk entry then
+  carries two dates (`WalkEntry.counted`), read only through their helpers:
+  - `countedAt(entry)`, where balances are measured: the row's `incomeTo`, the chart's dot
+    and drop, the row breakdown and its trace, and the back-pass that dates a background
+    banner's spend. It is held to `now` at the earliest, so a live banner counted to its
+    start shows what the player holds now, or held on the balance date.
+  - `dailyPullsUntil(entry)`, the chosen date itself, which ends the automatic daily paid
+    pulls: one if the start has passed. A number in `daily_pulls_to_use` wins over the
+    date, capped by the banner's whole window as ever.
+
+  **The date moves what a row HAS, never when it is charged.** The sort, the background
+  banners' horizon, `bannerHasEnded` and the paid sources keep the banner's real dates. So
+  switching a row to its start lowers that row and leaves the later rows' income alone; a
+  later row moves only by the daily paid pulls the switched row no longer makes. "Update
+  to today" fills the daily paid pulls with the days left up to the chosen date.
+  `countTo.test.ts` holds the worked numbers.
 - **Monthly shop tickets have a default and a cap, and they are two constants.**
   `monthly_shop_*_tickets` (4) is what an untouched account is assumed to buy;
   `monthly_shop_*_tickets_max` (9) only caps a player's own count
@@ -443,6 +612,43 @@ pair (a ★1 uma is 10%, an R card 3.75%). The row's picker lists them under SSR
 headings.
 Background, sources and the admin side: `backend/docs/data-model.md` ("Rate-up rates").
 
+### A ten-pull's last pull
+
+The 10th pull of a ten-pull is ★2 / SR or better, so it has its own chances
+(`RateUpCard.lastPullRate`): an SSR keeps its 0.75%, an R gets nothing, and a featured SR
+takes its usual share of the other 97%:
+
+```
+2.25% ÷ 18% (every SR together, total_rate_2) × 97% = 12.125%
+```
+
+Worked out from that ratio. No SR was featured on 2026-12-27, so it has not been read off
+the game's own rates screen. ★2 umas follow the same rule (three coming banners feature only
+a ★2, so their strip is about one).
+
+**Only a ten-pull paid with carats has one** (the team, 2026-12-27), so the engine counts them
+from what pays for the row's pulls (`applyPullStrategy`, `BannerResources.tenPulls`):
+
+| Pulls | Ten-pulls |
+|---|---|
+| On carats at full price | every whole ten. Assumed: a row doesn't say how it is pulled |
+| Tickets | none, ten used at once included |
+| The daily paid pull | none |
+| Free | none: nobody has checked whether the free ten a day has the guarantee |
+
+Example: 100 pulls, 13 on tickets, are 87 on carats: eight ten-pulls and 20 other pulls, an 18.7%
+chance of a featured SR's MLB where ten ten-pulls give 22.2%.
+
+| One featured SR, all on carats | 10 pulls | 50 | 100 | 200 |
+|---|---|---|---|---|
+| At least one copy | 28.4% | 81.2% | 96.5% | 100% |
+| MLB | 0.0% | 2.1% | 22.2% | 89.4% |
+| MLB if every pull were 2.25% | 0.0% | 0.5% | 7.6% | 66.1% |
+
+`pullGroups` splits the pulls into the two chances, the way a step-up's are split. An SSR's
+last pull is no different, so its odds stay one plain binomial (`lastPull.test.ts` pins them to
+the last digit). "2.25%" beside a card's name is the chance on an ordinary pull.
+
 ### Copies already owned
 
 Every rate-up card has a stepper in the odds panel ("Own 1LB", in the strip's own words):
@@ -514,6 +720,39 @@ reference values in the tests come from a separate brute-force model that walks 
 
 With copies owned: 350 made, 250 to go, A (one owned) to MLB and B (two owned) reads
 0.0 / 0.0 / 4.4 / 12.4 / 18.2 / 49.9, which sums to the 84.8% above.
+
+### "Half by pull N"
+
+An uma row's odds panel says by which pull at least half the players have a first copy
+(`halfByPull` in `utils/rowOptions.ts`): 93 at 0.75%, where the strip's None box first reads
+50% or less, and never past the exchange at 200. It counts from the banner's first pull,
+so it is left off once pulls have been made there or a copy is owned or reserved. It is left
+off a two-card row too, whose odds are about the pair, for a ★2 or ★1 card (whose answer would
+depend on what pays for the pulls: "A ten-pull's last pull"), and off support rows, where the card is
+chased to MLB.
+
+### The pull simulator
+
+**Simulate**, at the right of the drawer's Odds title and last in the phone card's odds panel,
+opens one made-up run of the row's planned pulls beside the same strip. It is offered when the
+row has pulls planned and a rate-up card, never on a step-up.
+
+- **It has no odds of its own** (`utils/pullSimulator.ts`). A named card's chance is its
+  `RateUpCard.rate` (`lastPullRate` on a ten-pull's last pull; the run makes the row's ten-pulls
+  first), the exchanges are `pityExchanges`, and the strip in the window is the
+  row's own six numbers. `pullSimulator.test.ts` pins both halves: every chance equals the
+  strip's, and 50,000 seeded runs land in the strip's boxes as often as it says. Change the
+  strip's maths and that test is where the simulator has to follow.
+- **Named:** every SSR rate-up on an ordinary banner. A select banner lists ten and rates up
+  two, so only the row's own cards are named there. An SR or R is named only when the row's
+  odds are about it. The rest of the 3% is "Other ★3" or "Other SSR": the site has no full
+  pool for a predicted banner, so it never says which, and it says nothing about SRs and Rs.
+- **Free copies are handed out when the last planned pull is made**, by the strip's own rules
+  (`finishRun`). A two-card run whose first card falls short of its target lands in no box,
+  because the strip has none for it.
+- **Nothing is stored or sent.** The run is component state, gone when the window closes. It
+  never enters the plan or the pull history, and the title says "Simulated".
+- The window is a file of its own (`loadPullSimulator`), fetched on the press.
 
 ## Step-up banners
 
@@ -680,7 +919,7 @@ Never read the field directly.
 ## The carat forecast
 
 The chart beside the planner rows (`CaratForecastChart`, below them by default, data from
-`utils/caratForecast.ts`) draws free carats from today to 30 days past the last
+`utils/caratForecast.ts`) draws free carats from today (or the balance date) to 30 days past the last
 planned banner (at least 60 days). It is a third reader of the same engine, so it cannot
 add a model of its own:
 
@@ -688,16 +927,41 @@ add a model of its own:
   today, plus `incomeTo` (the very function the rows use), minus what earlier
   banners took. Sampled daily, or every few days on a plan reaching years out
   (at most 400 samples).
-- **At a banner's end date** the line meets that row's `freeCarats` (its "Carat
-  Est." box) and drops by `freeCaratsSpent`, which the engine now reports per row.
+- **A day is a whole UTC day, and its point is the day's last instant** (`endOfUtcDay`,
+  2026-12-27). Rewards are paid at 15:00 and 22:00 UTC, so the point holds everything its date
+  pays, and the rise from the day before is what the day paid. The Lab's "By day" uses the same
+  days. It is UTC for every viewer, because daily carats, club rank and the passes are counted
+  in UTC days. The points used to sit on midnights, which put every dated reward on the day after.
+- **Zoomed in** (`view`), the plan is still walked from its start and only the points inside
+  are returned, so a date has one number zoomed or not (`forecastZoom.test.ts`). The chart keeps
+  its projection's answers (`rememberIncome`) for as long as it keeps the projection, never
+  longer: rewards are filtered by the exact `now`.
+- **A row's own parts** are one click away on its figures (`RowBreakdown.tsx`), for the date the
+  row is counted to, and end on the row's number → `ui-conventions.md` ("Where this comes from").
+- **The day view** ("Day by day") is the engine's answer for the end of a day minus its answer
+  for the day before, part by part, from the projection the line is drawn with. So a day's lines
+  come to its total, and its total is the rise on the chart (`dayRewards.test.ts`). A banner's
+  row stops at 21:59:59 on its last day and most events pay at 22:00, so what pays after a row was
+  counted is listed apart, under "After <banner> ends" ("is counted" for a row counted to another
+  date). A third read of the engine, at that instant, splits the day; no figure changes:
+
+  | A plan's Neo Universe row, ending 2027/1/20 | Carats | Held, to the ten |
+  |---|---|---|
+  | The end of 1/19 | | 45,420 |
+  | 1/20 up to 21:59:59 (an event 150, daily carats 100, the daily pack 50) | 300 | **45,720, the row's Carat Est.** |
+  | 1/20 at 22:00, under "After Neo Universe ends" | 540 | |
+  | The day's total | 840 | |
+- **At the date a banner is counted to** (its end, unless the row says otherwise) the line
+  meets that row's `freeCarats` (its "Carat Est." box) and drops by `freeCaratsSpent`, which the engine now reports per row.
   A row left out of the projection is drawn hollow and drops by nothing.
 - **Each dot shows its row's number.** The engine charges in START order, the axis
-  runs in END order. They agree unless one banner sits inside another's window.
+  runs in the order of the dates the rows are counted to. They agree unless one banner sits
+  inside another's window (or an earlier-starting row is counted to a later date).
   There the engine charges the OUTER banner first, so the inner row already has the
   outer one's pulls taken off and no line can pass through both dots. The chart takes
-  the outer banner's pulls off at the inner banner's end (the earliest end among the
+  the outer banner's pulls off at the inner banner's date (the earliest one among the
   rows the engine charged after it, the rule `BackgroundSpend.at` follows), so the
-  inner dot sits on the line. The outer dot floats above the line at its own end date
+  inner dot sits on the line. The outer dot floats above the line at its own date
   with its row's numbers and no drop of its own (`ForecastMarker.chargedEarly`), and
   its hover says why (owner, 2026-10-21; it used to dip, spike, and then run high by
   the inner banner's spend until the next dot). A dashed line joins the floating dot
@@ -706,14 +970,50 @@ add a model of its own:
   row re-anchors the line to it, which in practice only a floored paid balance does.
   `caratForecast.test.ts` pins both: against the real engine, an ordinary plan meets
   every row with no step, and a nested pair meets the inner row and the next one.
-- **An ended banner** is not drawn, but its spend comes off the starting balance,
-  because the engine charged it before every later row.
+- **A banner that was over** before the balances are from is not on the chart, dot or drop: the
+  engine charges it nothing. With a balance date set before its end it is an ordinary banner,
+  and the line starts back at that date.
 - **Background daily pulls** (banners outside the plan, see above) drop the paid
   layer at their `at`, with no dot.
 
 Free carats are the line, because that is the balance the rows go red on. Paid carats are an
 optional layer (off by default), and the Pulls view reads the ticket balances too.
 → `ui-conventions.md` ("Carat forecast chart")
+
+## Hint books
+
+The Hint Books panel (`HintBooksPanel.tsx`, sharing one place with Uncap Crystals behind the switch in
+`EstimatePanel.tsx`) answers "how many books can I spend now
+and still max an uma on that banner". It stands apart from the rest of the projection: books are in no row, tile or
+chart, and only `utils/hintBooks.ts` counts them. The four kinds are always listed as Book, Textbook, Rare Book, Rare
+Textbook, and never added together, because the game swaps none for another.
+
+**Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from three sources:
+
+- **Events**: a ledger row's `hint_books`, all on its first day (`eventPaysInWindow`, the rule its tickets follow). A row can be
+  in the ledger for its books alone; `eventRewardEntries` leaves that one out, so no breakdown lists an event that adds 0.
+- **The monthly shop**, unless `monthly_shop_books` is off. The stock is not a constant: it grows on dates the prediction
+  moves. So `shopPayoutDates` gives the days `shopMonths` counts, and each day looks up the step in force in `hint_book_stock_data`.
+- **The Training Pass**, the same way over `trainingPassPayoutDates`. The free part always counts, and the paid part comes on
+  top when the pass is on. A payout is the pass that ends that day, so it takes the step in force the day before.
+
+The shop to a banner ending 2027-05-20, seen on 2026-12-26 with the stock raised in mid-April:
+
+| Restock | Books each time | Total |
+|---|---|---|
+| Jan 2, Feb 2, Mar 2, Apr 2 | 4 / 2 / 2 / 1 | 16 / 8 / 8 / 4 |
+| May 2 | 16 / 8 / 8 / 4 | 16 / 8 / 8 / 4 |
+| **All five** | | **32 / 16 / 16 / 8** |
+
+**Needed** is the number of umas times the four `*_per_uma` constants. **Spend now** is what is held less what the coming books don't
+cover (`hintBookGoal`): 35 held, 20 coming and 48 needed keeps 28 and frees 7. With 10 held, 10 coming and 24 needed it
+reads "Short 4" instead.
+
+What is held is a balance on the stats block, so changing it under a set date asks the "Balances as of" question. The banner and
+the number of umas are kept for the visit only (`useEstimateBanner`, shared with Uncap Crystals), and so is which half of the
+switch is on.
+
+---
 
 ## Adding a new income source
 
@@ -738,4 +1038,4 @@ step 7 and the source of most of its bugs.
 Since 2026-12-04 the site is its own source: the projection is no longer checked
 against the Google Sheet it grew out of, and the parity harness, its fixture and
 the snapshot fetcher are gone. A figure is debugged with the Lab and the planner's
-row breakdown in Admin view (`notes/data-lab-plan.md`).
+row breakdown (`notes/data-lab-plan.md`).

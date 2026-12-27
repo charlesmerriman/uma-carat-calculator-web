@@ -473,6 +473,8 @@ describe("overwriting", () => {
 		await waitFor(() => expect(panel.getByText(/^Last saved: 2 veterans, 2 umas, 2 cards,/)).toBeInTheDocument())
 		expect([veterans.map((each) => each.viewer), umas, cards.map((card) => card.viewer)]).toEqual([[BOB, BOB], [100601, 106801].map((card) => OUTFITS.indexOf(card) + 1), [BOB, BOB]])
 		await waitFor(() => expect(kept().accounts).toEqual({ different: [], asked: null, replacing: null }))
+		// The pulls saved so far are Ann's (PullsWatch.test.tsx).
+		await waitFor(() => expect(watchSnapshot().pulls.replaced).toBe(true))
 
 		// Bob's changes are saved as anyone's are; Ann's match isn't his.
 		later = 6 * 60_000

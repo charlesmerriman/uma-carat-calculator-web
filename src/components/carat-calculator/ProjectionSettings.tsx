@@ -1,6 +1,7 @@
 /**
  * Projection settings: the switches that decide what the projection assumes
- * (spend tickets, misc earnings, paid pulls, the daily pull on other banners).
+ * (spend tickets, misc earnings, careers, paid pulls, the daily pull on other
+ * banners).
  *
  * The last row of the Income & Resources panel since 2026-11-24 (owner: "the
  * gear, which exclusively affects the calculator, should be a drop down inside
@@ -24,12 +25,18 @@ import { ChevronDown, SlidersHorizontal } from "lucide-react"
 import { motion, useReducedMotion } from "framer-motion"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useAccount } from "../../services/AuthContext"
+import { CAREERS_EARLY_ACCESS_ONLY } from "../../hooks/useCareersAccess"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { NumberField } from "../NumberField"
-import { miscEarningsMonthly } from "../../utils/cumulativeIncome"
+import { EarlyAccessPill } from "./EarlyAccessPill"
+import { careerDay, careerSettings, ordinaryDay, rerollsWaiting, wholeCarats } from "../../utils/careerExpenses"
+import { miscEarningsMonthly, miscEarningsPerDay } from "../../utils/cumulativeIncome"
+import { formatDate } from "../../utils/dateFormat"
+import { projectionAnchor } from "../../utils/projectionAnchor"
 import { DEFAULT_CONSTANTS } from "../../constants/gameConstants"
-import type { CalculationConstants, UserStats } from "../../types"
+import type { CalculationConstants, CareerPeriod, UserStats } from "../../types"
+import { CAREER_FIELDS } from "./careerFields"
 
 /** The boolean-valued keys of UserStats — the only fields these toggles set. */
 // `-?` strips the optional marker while mapping. Without it, UserStats'
@@ -45,10 +52,27 @@ type BooleanStatKey = {
 interface ProjectionSetting {
 	key: BooleanStatKey
 	label: string
-	/** What the closed row calls it: short enough for six to share a line. */
+	/** What the closed row calls it: short enough for seven to share a line. */
 	short: string
-	description: string | ((constants: CalculationConstants, stats: UserStats) => string)
+	description: string | ((constants: CalculationConstants, stats: UserStats, careerPeriods: CareerPeriod[] | null) => string)
 	defaultOn?: boolean
+	/** Marked "Early access" on its tile. */
+	earlyAccess?: boolean
+}
+
+/** What Misc Earnings pays and from what. Careers have their own setting, for whoever has it. */
+function describeMiscEarnings(k: CalculationConstants, stats: UserStats): string {
+	const daily = miscEarningsPerDay(stats.custom_misc_earnings_monthly, k)
+	return `Roughly ${daily} carats a day from gifts and team trials, starting ${k.misc_earnings_delay_days} days out.`
+}
+
+/** The tile's own day, from the projection's function: what Careers comes to with nothing special on in the game. */
+function describeCareers(k: CalculationConstants, stats: UserStats, careerPeriods: CareerPeriod[] | null): string {
+	const settings = careerSettings(stats, careerPeriods)
+	if (!settings || careerPeriods === null) return "Carats spent on TP refills and won in races."
+	const { spent, won } = careerDay(settings, k, ordinaryDay(settings, k, careerPeriods, projectionAnchor(stats).now))
+	const whole = (carats: number) => wholeCarats(1, carats).toLocaleString("en-US")
+	return `${whole(spent)} carats spent and ${whole(won)} won on a normal day.`
 }
 
 /**
@@ -76,11 +100,17 @@ const SETTINGS: ProjectionSetting[] = [
 		key: "misc_earnings",
 		label: "Misc Earnings",
 		short: "Misc earnings",
-		// floor(monthly / 30) is how cumulativeMiscEarningsCarats derives the
-		// daily drip, from the same resolved monthly figure, so the blurb can't
-		// quote a rate the projection doesn't actually pay.
-		description: (k, stats) =>
-			`Roughly ${Math.floor(miscEarningsMonthly(stats.custom_misc_earnings_monthly, k) / 30)} carats a day from gifts, team trials, and careers, starting ${k.misc_earnings_delay_days} days out.`,
+		// The projection's own daily figure, so the blurb can't quote a rate it
+		// doesn't actually pay.
+		description: describeMiscEarnings,
+	},
+	{
+		key: "careers_enabled",
+		label: "Careers",
+		short: "Careers",
+		description: describeCareers,
+		defaultOn: false,
+		earlyAccess: CAREERS_EARLY_ACCESS_ONLY,
 	},
 	{
 		key: "discounted_paid_pulls",
@@ -175,6 +205,42 @@ const MiscEarningsAmount = ({
 	)
 }
 
+/** The three boxes under the Careers switch, shown while it's on. */
+const CareerCounts = ({
+	stats,
+	constants,
+	careerPeriods,
+	onChange,
+}: {
+	stats: UserStats
+	constants: CalculationConstants
+	careerPeriods: CareerPeriod[]
+	onChange: (next: Partial<UserStats>) => void
+}) => {
+	const waiting = rerollsWaiting(stats.rerolls_per_career ?? 0, constants, careerPeriods, projectionAnchor(stats).now)
+	return (
+		<div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-gray-300">
+			{CAREER_FIELDS.map(({ key, label, title, max }) => {
+				const most = max(constants, careerPeriods)
+				return (
+					<label key={key} title={title} className="flex items-center gap-1.5">
+						{label}
+						<NumberField
+							value={Math.min(stats[key] ?? 0, most)}
+							onChange={(next) => onChange({ [key]: Math.min(next, most) })}
+							ariaLabel={label}
+							className="w-10 rounded border border-gray-600 bg-gray-800 px-1 py-0.5 text-center text-sm text-gray-100"
+						/>
+						{key === "rerolls_per_career" && waiting && (
+							<span className="text-gray-400">{waiting.counted} until {formatDate(waiting.from)}</span>
+						)}
+					</label>
+				)
+			})}
+		</div>
+	)
+}
+
 export const ProjectionSettings = () => {
 	const calculatorData = useCalculatorDataSafe()
 	const { isLoggedIn } = useAccount()
@@ -198,7 +264,11 @@ export const ProjectionSettings = () => {
 	const constants = calculatorData?.calculationConstants ?? DEFAULT_CONSTANTS
 	if (!userStatsData || !setUserStatsData) return null
 
-	const settingsOn = SETTINGS.filter((setting) => isOn(userStatsData, setting))
+	// Null while careers are closed to this visitor (hooks/useCareersAccess.ts):
+	// their tile is then left out, and out of the count.
+	const careerPeriods = calculatorData?.careerPeriods ?? null
+	const settings = SETTINGS.filter(({ key }) => key !== "careers_enabled" || careerPeriods !== null)
+	const settingsOn = settings.filter((setting) => isOn(userStatsData, setting))
 
 	return (
 		<div className="border-t border-gray-700">
@@ -220,7 +290,7 @@ export const ProjectionSettings = () => {
 					{settingsOn.length > 0 ? settingsOn.map((setting) => setting.short).join(" · ") : "Everything is off"}
 				</span>
 				<span className="ml-auto shrink-0 rounded-full border border-gray-600 bg-gray-900 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-gray-200">
-					{settingsOn.length} of {SETTINGS.length} on
+					{settingsOn.length} of {settings.length} on
 				</span>
 				{/* The same boxed chevron as the panel's own header, so the two
 				    read as one kind of control. */}
@@ -244,8 +314,8 @@ export const ProjectionSettings = () => {
 				    library never has to pass it through. */}
 				<div inert={!open} aria-hidden={!open}>
 				<div className="grid grid-cols-1 gap-2 px-3 pb-3 pt-1 @3xl:grid-cols-2 @income-wide:grid-cols-3 @income-wide:px-5 @income-wide:pb-5">
-					{SETTINGS.map((setting) => {
-						const { key, label, description } = setting
+					{settings.map((setting) => {
+						const { key, label, description, earlyAccess } = setting
 						const checked = isOn(userStatsData, setting)
 						return (
 							// A setting that is on gets the brand edge. Off is the plain
@@ -256,9 +326,13 @@ export const ProjectionSettings = () => {
 								className={`flex flex-wrap items-start justify-between gap-x-3 gap-y-2 rounded-lg border bg-gray-900 px-3 py-2.5 ${checked ? "border-brand/40" : "border-gray-700"}`}
 							>
 								<div className="min-w-0 flex-1">
-									<div className="text-sm font-medium text-gray-100">{label}</div>
+									<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-gray-100">
+										{label}
+										{/* The count pill's look, on the row above. */}
+										{earlyAccess && <EarlyAccessPill />}
+									</div>
 									<div className="text-xs leading-snug text-gray-400">
-										{typeof description === "function" ? description(constants, userStatsData) : description}
+										{typeof description === "function" ? description(constants, userStatsData, careerPeriods) : description}
 									</div>
 								</div>
 								<div className="shrink-0 pt-0.5">
@@ -273,6 +347,14 @@ export const ProjectionSettings = () => {
 										custom={userStatsData.custom_misc_earnings_monthly}
 										constants={constants}
 										onChange={(next) => setUserStatsData({ ...userStatsData, custom_misc_earnings_monthly: next })}
+									/>
+								)}
+								{key === "careers_enabled" && checked && careerPeriods !== null && (
+									<CareerCounts
+										stats={userStatsData}
+										constants={constants}
+										careerPeriods={careerPeriods}
+										onChange={(next) => setUserStatsData({ ...userStatsData, ...next })}
 									/>
 								)}
 							</div>

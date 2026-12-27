@@ -47,4 +47,7 @@ export const PRERENDER_ROUTES = [
 	"/app/umas",
 	"/app/cards",
 	"/app/skills",
+	// Support cards side by side. The comparison draws in the browser; the
+	// prerender carries the page's frame and head tags.
+	"/app/compare",
 ] as const

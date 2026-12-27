@@ -417,12 +417,39 @@ function shownForStyle(entry: SkillZoneEntry, style: MemberStyle | "all", fieldS
 }
 
 /**
+ * What an entry is worth to each list, by the API's own scores: 0 for one
+ * without that effect, with no timing we can read, or with nothing to give
+ * here. An accel needs a place on the course; a speed skill may fire anywhere.
+ */
+function accelScore(entry: SkillZoneEntry): number {
+	if (!entry.effects?.includes("accel") || entry.kind !== "place" || entry.unreadable) return 0
+	return entry.spurt?.useful ?? 0
+}
+
+function speedScore(entry: SkillZoneEntry): number {
+	if (!entry.effects?.includes("speed") || (entry.kind !== "place" && entry.kind !== "anywhere") || entry.unreadable) return 0
+	return entry.speed_rank?.useful ?? 0
+}
+
+/**
+ * Whether a skill with `effect` belongs in that effect's list. A skill that
+ * gives both acceleration and speed is in both lists as soon as one of them
+ * wants it (the team, 2026-12-26: Bring on the Banquet! fires late on some
+ * courses, worth nothing as an accel there, and was only under Speed). Each
+ * list still places it by its own score, so it comes last where that is 0.
+ */
+function belongs(entry: SkillZoneEntry, effect: "accel" | "speed"): boolean {
+	return (entry.effects?.includes(effect) ?? false) && (accelScore(entry) > 0 || speedScore(entry) > 0)
+}
+
+/**
  * "Accels on this course" (notes/course-map-plan-2.md, section 8; owner,
  * 2026-11-03: only the accels "actually useful on the track", "ranked by
  * usefulness", by position with an "all"): every accel that can land at the
  * last spurt's start for this style, most useful first (the API's `useful`),
  * ties by `rank` (uniques first), then id. An accel that can only fire before
- * or after the start, or whose timing can't be read, is left out.
+ * or after the start, or whose timing can't be read, is left out, unless the
+ * Speed list has it (belongs).
  */
 export function accelRows(
 	zones: SkillZoneMap,
@@ -432,12 +459,10 @@ export function accelRows(
 ): AccelRow[] {
 	const rows: AccelRow[] = []
 	for (const [key, entry] of Object.entries(zones)) {
-		if (!entry.effects?.includes("accel") || entry.kind !== "place" || entry.unreadable) continue
 		// Lane A: a unique with no style clause but a back-of-the-field
 		// placing used to show under Front.
-		if (!shownForStyle(entry, style, fieldSize)) continue
-		const useful = entry.spurt?.useful ?? 0
-		if (useful > 0) rows.push({ skillId: Number(key), entry, useful })
+		if (!belongs(entry, "accel") || !shownForStyle(entry, style, fieldSize)) continue
+		rows.push({ skillId: Number(key), entry, useful: accelScore(entry) })
 	}
 	return rows.sort(byScore(rank))
 }
@@ -450,7 +475,8 @@ export function accelRows(
  * the more often it fires while the runner is still speeding up). Ties as the
  * accels, then fewer needs first, the owner's "ease of proc". A skill with no
  * place on the course ("anywhere", Uma Stan) is listed too: the API ranks it
- * at its full strength.
+ * at its full strength. So is an accel's own speed part that is worth nothing
+ * here, last (belongs).
  */
 export function speedRows(
 	zones: SkillZoneMap,
@@ -460,10 +486,8 @@ export function speedRows(
 ): AccelRow[] {
 	const rows: AccelRow[] = []
 	for (const [key, entry] of Object.entries(zones)) {
-		if (!entry.effects?.includes("speed") || (entry.kind !== "place" && entry.kind !== "anywhere") || entry.unreadable) continue
-		if (!shownForStyle(entry, style, fieldSize)) continue
-		const useful = entry.speed_rank?.useful ?? 0
-		if (useful > 0) rows.push({ skillId: Number(key), entry, useful })
+		if (!belongs(entry, "speed") || !shownForStyle(entry, style, fieldSize)) continue
+		rows.push({ skillId: Number(key), entry, useful: speedScore(entry) })
 	}
 	return rows.sort(byScore(rank))
 }

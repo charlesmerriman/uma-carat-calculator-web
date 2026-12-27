@@ -10,20 +10,27 @@ import { Trophy, Gift, Diamond, TrendingUp, Sword, Crown, Carrot, Dumbbell, Tick
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useXrayTarget } from "../../hooks/useAdminTarget"
 import { useAverageMonthlyIncome } from "../../hooks/useAverageMonthlyIncome"
-import { UncapCrystalsPanel } from "./UncapCrystalsPanel"
+import { BalanceDateField, BalanceDatePrompt } from "./BalanceDate"
+import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
+import { EstimatePanel } from "./EstimatePanel"
 import { ProjectionSettings } from "./ProjectionSettings"
+import { EarlyAccessPill } from "./EarlyAccessPill"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { NumberField } from "../NumberField"
 import { CountStepper } from "./CountStepper"
 import { ITEM_CHIPS } from "../../utils/countChips"
 import { useCoarsePointer } from "../../hooks/useCoarsePointer"
+import { CAREERS_EARLY_ACCESS_ONLY } from "../../hooks/useCareersAccess"
 import { shopTicketsPerMonth } from "../../utils/cumulativeIncome"
+import { balanceDate, balancesFromNow, projectionAnchor } from "../../utils/projectionAnchor"
 import { upcomingSkipCount } from "../../utils/raceParticipation"
 import { upcomingRaceRewardRange } from "../../utils/incomeLedger"
 import type { RaceRank } from "../../utils/incomeLedger"
 import type { IncomeLedgerRow, LedgerRowKind } from "../../types/ledger"
 import { countLabel } from "../../utils/plural"
-import type { CalculationConstants, ClubRank, TeamTrialsRank, ChampionsMeetingRank, LeagueOfHeroesRank } from "../../types"
+import { rerollPackStart } from "../../utils/careerExpenses"
+import { formatDate } from "../../utils/dateFormat"
+import type { CalculationConstants, ClubRank, TeamTrialsRank, ChampionsMeetingRank, LeagueOfHeroesRank, UserStats } from "../../types"
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -302,12 +309,14 @@ const RaceRewardBadge = ({
 	rank,
 	kind,
 	ledger,
+	from,
 }: {
 	rank: RaceRank
 	kind: LedgerRowKind
 	ledger: IncomeLedgerRow[]
+	from: Date
 }) => {
-	const range = upcomingRaceRewardRange(ledger, kind, rank, new Date()) ?? {
+	const range = upcomingRaceRewardRange(ledger, kind, rank, from) ?? {
 		min: rank.income_amount,
 		max: rank.income_amount,
 	}
@@ -388,6 +397,7 @@ export const IncomeForm = () => {
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
 		incomeLedger,
+		careerPeriods,
 		fullIncomeLedger,
 		calculationConstants,
 		setUserStatsData,
@@ -402,6 +412,7 @@ export const IncomeForm = () => {
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
 		incomeLedger,
+		careerPeriods,
 		constants: calculationConstants,
 	})
 
@@ -423,7 +434,17 @@ export const IncomeForm = () => {
 		return incomeStartsOpenOnPhone(userStatsData)
 	})
 
+	const balancesAt = balanceDate(userStatsData)
+	const balanceQuestion = useBalanceDateQuestion(balancesAt)
+
 	if (!userStatsData) return null
+
+	// A balance changed under a set date: ask whether the date moves too.
+	const setBalance = (change: Partial<UserStats>) => {
+		setUserStatsData({ ...userStatsData, ...change })
+		balanceQuestion.ask()
+	}
+	const setBalanceDate = (next: string | null) => setUserStatsData({ ...userStatsData, balances_at: next })
 
 	// Every income toggle defaults ON; only an explicit false turns it off.
 	const shopTicketsOn = userStatsData.monthly_shop_tickets !== false
@@ -436,7 +457,11 @@ export const IncomeForm = () => {
 	// panel says when some are in force. Otherwise a player who skipped a CM
 	// weeks ago sees lower numbers here and no reason why. The full ledger,
 	// because the projection's has the skipped rows taken out already.
-	const skippedRaces = upcomingSkipCount(fullIncomeLedger, userStatsData.skipped_race_events, new Date())
+	const { racesFrom, now } = projectionAnchor(userStatsData)
+
+	// Null with careers closed to this visitor, and until the game's pack has a date.
+	const rerollPackFrom = rerollPackStart(careerPeriods ?? [])
+	const skippedRaces = upcomingSkipCount(fullIncomeLedger, userStatsData.skipped_race_events, racesFrom)
 
 	// `kind` is the tile's theme hook (data-income): a theme with kind colours
 	// ties the two ticket counts to Uma and Support (personalityThemes.css).
@@ -596,7 +621,7 @@ export const IncomeForm = () => {
 											/>
 											<div className="ml-auto w-20 @income-wide:ml-0 @income-wide:w-20 @income-wide:col-span-1 @income-wide:justify-self-end">
 												{championsMeetingRank && (
-													<RaceRewardBadge rank={championsMeetingRank} kind="champions_meeting" ledger={incomeLedger} />
+													<RaceRewardBadge rank={championsMeetingRank} kind="champions_meeting" ledger={incomeLedger} from={racesFrom} />
 												)}
 											</div>
 										</div>
@@ -611,7 +636,7 @@ export const IncomeForm = () => {
 											/>
 											<div className="ml-auto w-20 @income-wide:ml-0 @income-wide:w-20 @income-wide:col-span-1 @income-wide:justify-self-end">
 												{leagueOfHeroesRank && (
-													<RaceRewardBadge rank={leagueOfHeroesRank} kind="league_of_heroes" ledger={incomeLedger} />
+													<RaceRewardBadge rank={leagueOfHeroesRank} kind="league_of_heroes" ledger={incomeLedger} from={racesFrom} />
 												)}
 											</div>
 										</div>
@@ -663,7 +688,7 @@ export const IncomeForm = () => {
 												badge={userStatsData.daily_carat ? "+50/day" : "+0/day"}
 												title={
 													userStatsData.daily_carat
-														? "Daily Carat Pack: +50 carats every day, plus 500 paid carats each time it is re-bought (every 30 days, starting 30 days from today)"
+														? `Daily Carat Pack: +50 carats every day, plus 500 paid carats each time it is re-bought (every 30 days, starting 30 days from ${balancesAt ? formatDate(balancesAt.toISOString()) : "today"})`
 														: "Daily Carat Pack off: no daily carats and no paid carats from repurchases"
 												}
 											/>
@@ -750,6 +775,31 @@ export const IncomeForm = () => {
 											</div>
 										)}
 									</div>
+									{/* Only careers read this one (utils/careerExpenses), so whoever they
+									    are closed to never sees it. Shown with the Careers switch off too,
+									    so turning that on doesn't move this column.
+
+									    Its own @container, as the passes above have: on a phone the
+									    pill and the date go under the switch, together, where one line
+									    would run edge to edge. */}
+									{rerollPackFrom !== null && (
+										<div className="@container mt-3 border-t border-gray-700 pt-3">
+											<div className="flex flex-col items-center justify-center gap-x-3 gap-y-1.5 @min-[26rem]:flex-row">
+												<label className="flex items-center gap-3">
+													<ToggleSwitch
+														ariaLabel="Reroll Pack"
+														checked={userStatsData.reroll_pack === true}
+														onChange={(checked) => setUserStatsData({ ...userStatsData, reroll_pack: checked })}
+													/>
+													<span className="text-sm text-gray-300">Reroll Pack</span>
+												</label>
+												<div className="flex items-center gap-3 empty:hidden">
+													{CAREERS_EARLY_ACCESS_ONLY && <EarlyAccessPill />}
+													{Date.parse(rerollPackFrom) > now.getTime() && <span className="text-xs text-gray-400">from {formatDate(rerollPackFrom)}</span>}
+												</div>
+											</div>
+										</div>
+									)}
 									{/* Same setting as the toggle on the Selectors page, surfaced here
 									    too so it's visible right alongside the other things that change
 									    the projection, without switching tabs. */}
@@ -776,6 +826,10 @@ export const IncomeForm = () => {
 								<Diamond className={iconCls} />
 								Current Resources
 							</h3>
+							<BalanceDateField value={userStatsData.balances_at} onChange={setBalanceDate} />
+							{balanceQuestion.asked && balancesAt && (
+								<BalanceDatePrompt besideField date={balancesAt} onSetNow={() => setBalanceDate(balancesFromNow())} className="mx-auto mb-3 w-full max-w-[34rem] @3xl:max-w-none" />
+							)}
 							{/* Capped and centred while compact — see the rank grid above.
 							    From @3xl four across in two rows, filled down the columns, so
 							    the top row reads carats and tickets and the bottom one crystals
@@ -785,67 +839,66 @@ export const IncomeForm = () => {
 									icon={<img src="/item_icon_00043.png" alt="Carats" className="w-8 h-8 object-contain" />}
 									label="Carats"
 									value={userStatsData.current_carat}
-									onChange={(v) => setUserStatsData({ ...userStatsData, current_carat: v })}
+									onChange={(v) => setBalance({ current_carat: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00144.png" alt="SSR Crystals" className="w-8 h-8 object-contain" />}
 									label="SSR Crystals"
 									stepper
 									value={userStatsData.ssr_crystals}
-									onChange={(v) => setUserStatsData({ ...userStatsData, ssr_crystals: v })}
+									onChange={(v) => setBalance({ ssr_crystals: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00043.png" alt="Paid Carats" className="w-8 h-8 object-contain" />}
 									label="Paid Carats"
 									value={userStatsData.current_paid_carat}
-									onChange={(v) =>
-										setUserStatsData({
-											...userStatsData,
-											current_paid_carat: v,
-										})
-									}
+									onChange={(v) => setBalance({ current_paid_carat: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00145.png" alt="SR Crystals" className="w-8 h-8 object-contain" />}
 									label="SR Crystals"
 									stepper
 									value={userStatsData.sr_crystals}
-									onChange={(v) => setUserStatsData({ ...userStatsData, sr_crystals: v })}
+									onChange={(v) => setBalance({ sr_crystals: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00041.png" alt="Uma Tickets" className="w-8 h-8 object-contain" />}
 									label="Uma Tickets"
 									stepper
 									value={userStatsData.uma_ticket}
-									onChange={(v) => setUserStatsData({ ...userStatsData, uma_ticket: v })}
+									onChange={(v) => setBalance({ uma_ticket: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00149.png" alt="SSR Shards" className="w-8 h-8 object-contain" />}
 									label="SSR Shards"
 									stepper
 									value={userStatsData.ssr_shards}
-									onChange={(v) => setUserStatsData({ ...userStatsData, ssr_shards: v })}
+									onChange={(v) => setBalance({ ssr_shards: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00111.png" alt="Support Tickets" className="w-8 h-8 object-contain" />}
 									label="Support Tickets"
 									stepper
 									value={userStatsData.support_ticket}
-									onChange={(v) => setUserStatsData({ ...userStatsData, support_ticket: v })}
+									onChange={(v) => setBalance({ support_ticket: v })}
 								/>
 								<ResourceRow
 									icon={<img src="/item_icon_00150.png" alt="SR Shards" className="w-8 h-8 object-contain" />}
 									label="SR Shards"
 									stepper
 									value={userStatsData.sr_shards}
-									onChange={(v) => setUserStatsData({ ...userStatsData, sr_shards: v })}
+									onChange={(v) => setBalance({ sr_shards: v })}
 								/>
 							</div>
 						</div>
 					</div>
 
-					{/* ── Bottom row: Average Monthly Income + Uncap Crystals ── */}
-					<div className="grid grid-cols-1 border-t border-gray-700 @3xl:grid-cols-2 @income-wide:grid-cols-[2fr_1fr]">
+					{/* ── Bottom row: Average Monthly Income + Uncap Crystals or Hint Books ──
+					    Three fifths and two on a desktop, near the 2fr/1fr of the row
+					    above (owner, 2026-12-27: half was far too much). Two fifths is
+					    the least that lets Hint Books' table stand beside its picker;
+					    in a third it stood under it and left the income side empty. */}
+					<div className="grid grid-cols-1 border-t border-gray-700 @3xl:grid-cols-2 @income-wide:grid-cols-[3fr_2fr]">
 						<div className="p-3 @income-wide:p-5 flex flex-col">
 							<h3 className="planner-section-title font-display font-semibold text-sm text-gray-200 mb-2 flex items-center justify-center gap-1.5 @income-wide:mb-3">
 								<TrendingUp className={iconCls} />
@@ -871,12 +924,13 @@ export const IncomeForm = () => {
 							    NumberFlowGroup: each figure sits in its own grid cell, so one
 							    growing a digit never moves another, which is the only thing
 							    a group coordinates. */}
-							<div {...monthlyTarget} className="mx-auto w-full max-w-[34rem] flex-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-700 @income-wide:max-w-none @income-wide:grid-cols-5">
+							{/* The tiles fill the row, whichever of the two is beside them. */}
+							<div {...monthlyTarget} className="mx-auto w-full max-w-[34rem] flex-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-700 @3xl:max-w-none @income-wide:grid-cols-5">
 								{monthlyItems.map((item) => (
 									<div
 										key={item.label}
 										data-income={item.kind}
-										className="flex items-center justify-between gap-2 border-b border-gray-700 bg-gray-900 px-3 py-1.5 last:border-b-0 @income-wide:flex-col @income-wide:justify-center @income-wide:gap-1 @income-wide:p-3 @income-wide:border-b-0 @income-wide:border-r @income-wide:last:border-r-0"
+										className="flex items-center justify-between gap-2 border-b border-gray-700 bg-gray-900 px-3 py-1.5 last:border-b-0 @income-wide:flex-col @income-wide:justify-center @income-wide:gap-1 @income-wide:p-2 @income-wide:border-b-0 @income-wide:border-r @income-wide:last:border-r-0"
 									>
 										<span className="min-w-0 text-xs text-gray-400 leading-tight @income-wide:text-center">{item.label}</span>
 										<div className="flex shrink-0 items-center gap-1.5 @income-wide:w-full @income-wide:justify-center">
@@ -889,7 +943,7 @@ export const IncomeForm = () => {
 						</div>
 
 						<div className="border-t border-gray-700 @3xl:border-t-0 @3xl:border-l">
-							<UncapCrystalsPanel />
+							<EstimatePanel />
 						</div>
 					</div>
 					{/* ── Last row: what the projection assumes ──

@@ -9,7 +9,7 @@ import type {
 	BannerStepUp,
 	UserStepUpSelection
 } from "../../types"
-import React from "react"
+import React, { useContext, useState } from "react"
 import type { OwnedCopies } from "../../hooks/useOwnedCopies"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { Link } from "react-router-dom"
@@ -17,6 +17,7 @@ import { BannerNoteButton, BannerNoteEditor } from "./BannerNote"
 import { RowOptionsPanel } from "./RowOptionsPanel"
 import type { PullShortcut, RowOptionsChange } from "./RowOptionsPanel"
 import {
+	halfByPull,
 	hasRowOptions,
 	isExcludedFromProjection,
 	pullsForChance,
@@ -28,15 +29,20 @@ import { dailyPullsLeftAt, freePullsLeftAt } from "../../utils/freePulls"
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
-import { oddsIncludes, oddsLabels, oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
+import { oddsCaptionText, oddsIncludes, oddsLabels, oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
 import { OddsCaption, OddsCardsPanel } from "./OddsCards"
+import { loadPullSimulator } from "./loadPullSimulator"
+import type { PullSimulator } from "./PullSimulator"
 import { MobileBannerCard } from "./MobileBannerCard"
 import { NumberField } from "../NumberField"
 import { PickerSelect } from "../PickerSelect"
 import { BannerSheetOption, BANNER_SHEET_TITLES } from "./BannerSheetOption"
 import { formatDate } from "../../utils/dateFormat"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
+import { balanceDate, balancesFromNow, endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
 import { timelineFocusHref } from "../../utils/timelineFocus"
+import { pullRecordHref } from "../../utils/pullRecordLink"
+import { AuthContext } from "../../services/AuthContext"
 import {
 	bannerSearchTerms,
 	bannerKey,
@@ -49,6 +55,7 @@ import {
 	plannedBannerTarget,
 	comparePlannedBanners,
 	plannedBannerTimeline,
+	plannedCountDate,
 } from "../../utils/bannerHelpers"
 import { nameMatches } from "../../utils/searchText"
 import type {
@@ -74,7 +81,7 @@ import {
 } from "../../utils/reactSelectStyles"
 import { RecommendedMark } from "./RecommendedMark"
 import { usePhoneOddsHidden } from "../../hooks/usePhoneOddsHidden"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, Dices } from "lucide-react"
 import { BannerTypeBadge } from "./BannerTypeBadge"
 import { BannerArt } from "./BannerArt"
 import { stepUpPool } from "../../utils/stepUpSelection"
@@ -90,6 +97,8 @@ const copyChips = buildCopyChips()
 // 2026-10-16). The maths and the panel's rendering stay in place, so turning
 // them back on is this one line.
 const SHOW_PULL_SHORTCUTS = false
+
+const COUNT_DATE_TITLE = "The date this banner's carats and tickets are counted to"
 
 interface BannerRowProps {
 	plannedBanner: UserPlannedBanner
@@ -120,6 +129,12 @@ interface BannerRowProps {
 	resources: BannerResources
 	/** Which kinds of pull the plan uses at all: the projection's one answer for every row. */
 	pullSources: PullSources
+	/**
+	 * The instant `resources` were worked out from (BannerProjection.now), so the
+	 * figures say "Passed" by the same date they were counted by. "Is this banner
+	 * running" asks the clock instead.
+	 */
+	now?: Date
 	/** Copies of each rate-up card the player already has, for the odds (useOwnedCopies). */
 	ownedCopies: OwnedCopies
 	setUserPlannedBannerData: React.Dispatch<
@@ -131,14 +146,10 @@ interface BannerRowProps {
 	 * fields (CountStepper preferAbove), since below it is only the sheet's edge.
 	 */
 	isLastRow?: boolean
-	/** In Admin view, the figures open where this row's income comes from (`trace:<index>`, PR 16). */
-	traceTarget?: string
 	/**
 	 * The figures open "where this comes from" (RowBreakdown.tsx), handed the
 	 * figures' box so the card can sit beside it. Absent, the figures are plain
-	 * text as they always were: no role, no tab stop, no listener. The caller
-	 * passes this OR `traceTarget`, never both (the breakdown carries the link
-	 * to the trace), so one click never has two meanings.
+	 * text: no role, no tab stop, no listener.
 	 */
 	onOpenBreakdown?: (box: DOMRect) => void
 }
@@ -171,15 +182,18 @@ export const BannerRow = ({
 	constants,
 	resources,
 	pullSources,
+	now: projectedFrom,
 	ownedCopies,
 	setUserPlannedBannerData,
 	initialBannerType,
-	traceTarget,
 	onOpenBreakdown,
 	isLastRow = false
 }: BannerRowProps) => {
 	// Search-only nicknames for the banner dropdown (utils/characterNicknames.ts).
-	const nicknames = useCalculatorDataSafe()?.characterNicknames
+	const calculator = useCalculatorDataSafe()
+	// Not useAccount, which throws outside an AuthProvider: rows are drawn on their own in tests.
+	const signedIn = useContext(AuthContext)?.isLoggedIn === true
+	const nicknames = calculator?.characterNicknames
 	// The row's kind: from its FK when it has one, else the kind it was staged
 	// as. Never sniffed inline — see plannedBannerRowType for why the old
 	// `?? "Uma"` on the FK check was a latent bug.
@@ -205,7 +219,12 @@ export const BannerRow = ({
 	const selectedBannerId = target.type === "Empty" ? undefined : target.banner.id
 	const currentBanner = targetBannerData.find((banner) => banner.id === selectedBannerId)
 
+	// Two moments. `currentDate` is the clock: what is running. `countedFrom` is when
+	// the balances are from, which is the clock too until the player sets a date
+	// (utils/projectionAnchor.ts): what a row costs, and what can still be picked.
 	const currentDate = new Date()
+	const countedFrom = projectionAnchor(userStatsData, currentDate).now
+	const balancesAt = balanceDate(userStatsData, currentDate)
 
 	// What the row shows, from its resources: the "Passed" gate for a banner that
 	// has ended, the carats floored to tens, the funding, the field colours and
@@ -221,7 +240,7 @@ export const BannerRow = ({
 		alreadyMade,
 		countStatus,
 		stats: derivedStats,
-	} = bannerRowFigures(plannedBanner, resources, pullSources, isStepUp, currentDate)
+	} = bannerRowFigures(plannedBanner, resources, pullSources, isStepUp, projectedFrom ?? countedFrom)
 
 	// What turns the figures into a control, spread onto whichever strip is drawn (the card's or
 	// the table's). Only where there is something to break down: a row with a banner that has
@@ -242,6 +261,9 @@ export const BannerRow = ({
 			},
 		}
 		: undefined
+	// Underlined in dots, the carats (the second box, "Carat Est."): a pointer over the strip says
+	// it opens, and a finger never sees a pointer.
+	const opensClass = (statIndex: number) => (breakdownOpener && statIndex === 1 ? " underline decoration-gray-400 decoration-dotted underline-offset-4" : "")
 
 	const updateBannerInList = (
 		updater: (banner: UserPlannedBanner) => UserPlannedBanner
@@ -357,6 +379,12 @@ export const BannerRow = ({
 	// Hoisted above the images cell because the cell links to this banner's
 	// window on the Timeline; the date column further down reads the same value.
 	const bannerTimeline = plannedBannerTimeline(plannedBanner)
+	// Named under the dates when the row isn't counted to its end, or two people
+	// comparing the same banner would read different carats and not know why.
+	const countDate = plannedCountDate(plannedBanner)
+	const countDateLine = countDate && (
+		<>Count: <span className="text-gray-100">{formatDate(countDate.toISOString())}</span></>
+	)
 
 	/**
 	 * Where the card art points: this row's banner window on the Timeline.
@@ -421,6 +449,10 @@ export const BannerRow = ({
 	//
 	// Copies the player already owns go in per card, beside that pot and never
 	// in it: an owned copy of the first card is no use to the second.
+	//
+	// The last pull of each real ten-pull has its own chance for an SR or an R
+	// (lastPullRate). How many of those the row makes is the engine's to say,
+	// since it depends on what pays for the pulls.
 	const cardKind = target.type === "Support" ? "Support" : "Uma"
 	const ownedOf = (cardId: number): number => ownedCopies.of(cardKind, cardId)
 	const ownedPrimary = chosenCards?.primary ? ownedOf(chosenCards.primary.id) : 0
@@ -443,12 +475,20 @@ export const BannerRow = ({
 							priorPulls: alreadyMade,
 							ownedA: ownedPrimary,
 							ownedB: ownedOf(chosenCards.second.id),
+							lastPulls: {
+								count: resources.tenPulls,
+								rateA: chosenCards.primary.lastPullRate,
+								rateB: chosenCards.second.lastPullRate,
+							},
 						})
 					: shiftDistribution(
 							calculateCopyDistribution(
 								plannedCount,
 								chosenCards.primary?.rate ?? constants.rate_up_rate_3,
-								alreadyMade
+								alreadyMade,
+								chosenCards.primary
+									? { trials: resources.tenPulls, rate: chosenCards.primary.lastPullRate }
+									: undefined
 							),
 							fundedReservedCopies + ownedPrimary
 						)
@@ -526,6 +566,59 @@ export const BannerRow = ({
 	const pairedTopLabel =
 		canChooseCards && chosenCards.second ? oddsGoal.label : undefined
 
+	// --- Simulator ---
+	// Loaded by hand on the press, not with lazy(): a file that doesn't arrive
+	// must leave the page standing. Held here, beside both layouts, so a phone
+	// turned on its side doesn't hide the open window's own card.
+	const [simulator, setSimulator] = useState<{ Window: typeof PullSimulator } | null>(null)
+	const canSimulate = chosenCards?.primary != null && plannedCount > 0
+	const openSimulator = () => {
+		loadPullSimulator().then(
+			(module) => setSimulator({ Window: module.PullSimulator }),
+			() => toast.error("The simulator didn't load. Try again.")
+		)
+	}
+	const renderSimulateButton = (className: string) =>
+		canSimulate ? (
+			<button
+				type="button"
+				aria-haspopup="dialog"
+				onClick={openSimulator}
+				className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25 ${className}`}
+			>
+				<Dices className="h-4 w-4 text-brand" aria-hidden="true" />
+				Simulate
+			</button>
+		) : undefined
+
+	// Uma rows only: a support card is chased to MLB, where the same figure is
+	// the exchange's 400. Not on a two-card row, whose odds are about the pair,
+	// nor for a ★2 or ★1, whose chance changes on a ten-pull's last pull, so the
+	// answer would depend on what pays for the pulls.
+	const halfBy =
+		target.type === "Uma" && chosenCards?.primary?.rarity === 3 && !chosenCards.second
+			? halfByPull({
+					rate: chosenCards.primary.rate,
+					alreadyMade,
+					copiesInHand: fundedReservedCopies + ownedPrimary,
+				})
+			: null
+	/** The odds panel's last line on the phone card, the right end of the Odds title in the drawer. */
+	const renderOddsActions = (buttonClass: string) =>
+		halfBy !== null || canSimulate ? (
+			<div className="flex items-center gap-3">
+				{halfBy !== null && (
+					<span
+						title={`Half the players pulling for ${chosenCards?.primary?.name} have a copy by then`}
+						className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-gray-100"
+					>
+						Half by pull {halfBy}
+					</span>
+				)}
+				{renderSimulateButton(buttonClass)}
+			</div>
+		) : undefined
+
 	const renderOddsCaption = (open: boolean, onToggle: () => void) =>
 		chosenCards?.primary ? (
 			<OddsCaption
@@ -555,6 +648,7 @@ export const BannerRow = ({
 				copyLabels={oddsLabels(plannedBanner)}
 				groupByRarity={target.type === "Support"}
 				layout={layout}
+				action={layout === "inline" ? renderOddsActions("h-11") : undefined}
 				className={className}
 			/>
 		) : null
@@ -609,7 +703,7 @@ export const BannerRow = ({
 				)
 			}}
 			options={targetBannerData
-				.filter((banner) => isSelectableBanner(banner, currentDate))
+				.filter((banner) => isSelectableBanner(banner, countedFrom))
 				.map((banner) => ({
 					value: banner,
 					label: banner.name,
@@ -636,6 +730,7 @@ export const BannerRow = ({
 			<div className="flex flex-col text-xs leading-snug text-gray-400 @max-[18rem]:text-[11px]">
 				<div>Start: <span className="text-gray-100">{formatDate(bannerTimeline.start_date)}</span></div>
 				<div>End: <span className="text-gray-100">{formatDate(bannerTimeline.end_date)}</span></div>
+				{countDateLine && <div title={COUNT_DATE_TITLE}>{countDateLine}</div>}
 			</div>
 			{isStepUp && stepUpCutoff && (
 				// Phone cards have vertical room the h-16 desktop track does not, so
@@ -680,7 +775,7 @@ export const BannerRow = ({
 			className={`flex min-w-0 flex-col items-center justify-center px-1 py-1.5 text-center${index < 2 ? " border-r border-gray-700" : ""}`}
 		>
 			<span className="banner-stat-box-label whitespace-normal @card-wide:mb-0.5">{stat.label}</span>
-			<span className={`banner-stat-box-value @card-wide:flex @card-wide:h-9 @card-wide:items-center ${stat.valueClass ?? ""}`}>{stat.value}</span>
+			<span className={`banner-stat-box-value @card-wide:flex @card-wide:h-9 @card-wide:items-center ${stat.valueClass ?? ""}${opensClass(index)}`}>{stat.value}</span>
 		</div>
 	)
 
@@ -697,8 +792,6 @@ export const BannerRow = ({
 	const cardStats = (
 		<div
 			className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}${excluded ? " opacity-50 @card-wide:opacity-100" : ""}`}
-			data-admin={traceTarget}
-			tabIndex={traceTarget ? 0 : undefined}
 			{...breakdownOpener}
 		>
 			{derivedStats.slice(0, 3).map(mobileStatCell)}
@@ -783,15 +876,18 @@ export const BannerRow = ({
 		setUserPlannedBannerData(updateBannerInList((banner) => ({ ...banner, ...change })))
 	}
 
-	// "Pulled so far" and "Free pulls left" only mean something while the banner runs. Offered from
-	// its start until it ends (bannerHasEnded's own cutoff).
-	const isLive =
+	// "Pulled so far" and "Free pulls left" only mean something while the banner runs: today, or on
+	// the day the balances are from.
+	const runsAt = (at: Date): boolean =>
 		!!bannerTimeline?.start_date &&
-		new Date(bannerTimeline.start_date).getTime() <= currentDate.getTime() &&
-		!bannerHasEnded
+		!!bannerTimeline.end_date &&
+		new Date(bannerTimeline.start_date) <= at &&
+		!endedBefore(new Date(bannerTimeline.end_date), at)
+	const isLive = runsAt(currentDate) || runsAt(countedFrom)
 
 	// "Update to today": what is left of the banner from the moment it is
-	// pressed. Only then, never by itself: a figure that recounts on its own
+	// pressed, or from the day the balances are from when one is set. Only
+	// then, never by itself: a figure that recounts on its own
 	// shrinks a plan nobody touched.
 	const bannerFreePulls = target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0
 	// A daily number on a row switches daily paid pulls ON over the projection
@@ -800,7 +896,9 @@ export const BannerRow = ({
 		!isStepUp && resources.dailyPullDays > 0 && rowSpendSettings(plannedBanner, userStatsData).discountedPaidPulls
 	const handleUpdateToToday = (): void => {
 		if (!bannerTimeline) return
-		const now = new Date()
+		const now = balanceDate(userStatsData) ?? new Date()
+		// The days left are the ones up to the date the row is counted to.
+		const window = { ...bannerTimeline, end_date: countDate?.toISOString() ?? bannerTimeline.end_date }
 		handleRowOptionsChange({
 			...(bannerFreePulls > 0 ? { free_pulls_left: freePullsLeftAt(bannerFreePulls, bannerTimeline, now) } : {}),
 			...(usesDailyPulls
@@ -808,7 +906,7 @@ export const BannerRow = ({
 						// Never above the player's own limit: five a banner is
 						// still five with eighteen days to go.
 						daily_pulls_to_use: Math.min(
-							dailyPullsLeftAt(bannerTimeline, now),
+							dailyPullsLeftAt(window, now),
 							resources.dailyPullDays,
 							rowDailyPullLimit(plannedBanner) ?? Infinity
 						),
@@ -816,13 +914,21 @@ export const BannerRow = ({
 				: {}),
 		})
 	}
-	const canUpdateToToday = isLive && !isStepUp && (bannerFreePulls > 0 || usesDailyPulls)
+	const canUpdateToToday = runsAt(countedFrom) && !isStepUp && (bannerFreePulls > 0 || usesDailyPulls)
+
+	// A guest has no Collection to record in, and the game's list has no Select Step-Up yet.
+	const recordHref =
+		signedIn && bannerHasEnded && (target.type === "Uma" || target.type === "Support")
+			? pullRecordHref(target.type === "Uma" ? "uma" : "support", target.banner.id, alreadyMade)
+			: undefined
 
 	// The "set my pulls" shortcuts. Built from the same odds the strip shows
 	// (the chosen card's own rate, pulls already made, funded reserved and owned copies),
 	// so a shortcut can never land on a count whose strip disagrees with it.
 	// The chance buttons chase oddsGoal, the target the strip's caption names.
 	// The rate falls back exactly as the strip's does, for the same banner.
+	// TO DO before SHOW_PULL_SHORTCUTS goes on: pullsForChance knows one rate, so
+	// for an SR or an R (lastPullRate) it would not match the strip.
 	const shortcutRate = chosenCards
 		? chosenCards.primary?.rate ?? constants.rate_up_rate_3
 		: undefined
@@ -884,6 +990,7 @@ export const BannerRow = ({
 		(desktop ? drawerOpen : noteOpen) && hasBanner ? (
 			<RowOptionsPanel
 				aside={desktop ? renderOddsPanel("", true, "stacked") : undefined}
+				asideAction={desktop ? renderOddsActions("h-8") : undefined}
 				layout={desktop ? "columns" : "wrap"}
 				preferAbove={isLastRow}
 				plannedBanner={plannedBanner}
@@ -891,10 +998,18 @@ export const BannerRow = ({
 				ticketKind={bannerType === "Support" ? "support" : "uma"}
 				ticketsSpent={resources.ticketsSpent}
 				bannerFreePulls={bannerFreePulls}
+				hasDates={Boolean(bannerTimeline?.start_date && bannerTimeline.end_date)}
 				dailyPullDays={resources.dailyPullDays}
 				dailyPullsAllowed={resources.dailyPullsAllowed}
 				isLive={isLive}
 				onUpdateToToday={canUpdateToToday ? handleUpdateToToday : undefined}
+				balancesAt={balancesAt}
+				onBalancesFromNow={
+					calculator
+						? () => calculator.setUserStatsData((stats) => stats && { ...stats, balances_at: balancesFromNow() })
+						: undefined
+				}
+				recordHref={recordHref}
 				pullShortcuts={pullShortcuts}
 				onChange={handleRowOptionsChange}
 				onSetPulls={handlePullCountChange}
@@ -1087,12 +1202,20 @@ export const BannerRow = ({
 			</div>
 
 			{/* === Start / End Date === */}
-			<div className="flex min-w-0 flex-col items-start justify-center gap-0.5 py-2 px-1 text-xs text-gray-400 relative">
+			{/* A third line ("Count:") has to fit the same h-16 row and 6.75rem track,
+			    so the cell drops a size and never wraps: at text-xs the widest font
+			    broke the line in two and pushed it into the row below. */}
+			<div
+				className={`flex min-w-0 flex-col items-start justify-center px-1 py-2 text-gray-400 relative ${
+					countDate ? "whitespace-nowrap text-[11px] leading-[15px] tracking-tight" : "gap-0.5 text-xs"
+				}`}
+			>
 				<div className="absolute right-0 top-3 bottom-3 w-px bg-gray-700" />
 				{bannerTimeline ? (
 					<>
 						<span>Start: <span className="text-gray-100">{formatDate(bannerTimeline.start_date)}</span></span>
 						<span>End: <span className="text-gray-100">{formatDate(bannerTimeline.end_date)}</span></span>
+						{countDateLine && <span title={COUNT_DATE_TITLE}>{countDateLine}</span>}
 					</>
 				) : (
 					<span className="text-gray-600">–</span>
@@ -1107,8 +1230,6 @@ export const BannerRow = ({
 				    instead of 2x2, with rule dividers between the boxes. */}
 				<div
 					className={`flex items-stretch rounded-lg bg-gray-700 border border-gray-600 overflow-hidden w-full${breakdownOpener ? " cursor-pointer" : ""}`}
-					data-admin={traceTarget}
-					tabIndex={traceTarget ? 0 : undefined}
 					{...breakdownOpener}
 				>
 					{derivedStats.map((stat, statIndex) => (
@@ -1116,7 +1237,7 @@ export const BannerRow = ({
 							{statIndex > 0 && <div className="w-px bg-gray-600 self-stretch" />}
 							<div title={stat.title} className="flex flex-col items-center justify-center px-1 py-1.5 flex-1">
 								<span className="banner-stat-box-label">{stat.label}</span>
-								<span className={`banner-stat-box-value ${stat.valueClass ?? ""}`}>{stat.value}</span>
+								<span className={`banner-stat-box-value ${stat.valueClass ?? ""}${opensClass(statIndex)}`}>{stat.value}</span>
 							</div>
 						</React.Fragment>
 					))}
@@ -1193,6 +1314,30 @@ export const BannerRow = ({
 		{renderNoteEditor(
 			`hidden @banner-table:flex border-t border-gray-700 bg-gray-800 px-3 py-2 ${ROW_DRAWER_CLASS[bannerType]}`,
 			true
+		)}
+
+		{/* The same numbers the strip was worked out from, so the two can't differ. */}
+		{simulator && canSimulate && odds && chosenCards?.primary && (target.type === "Uma" || target.type === "Support") && (
+			<simulator.Window
+				bannerName={target.banner.name}
+				plannedBanner={plannedBanner}
+				target={target}
+				chosen={chosenCards}
+				rules={{
+					planned: plannedCount,
+					tenPulls: resources.tenPulls,
+					alreadyMade,
+					reservedCopies: fundedReservedCopies,
+					ownedFirst: ownedPrimary,
+					ownedSecond: chosenCards.second ? ownedOf(chosenCards.second.id) : 0,
+					twoCardTarget: chosenCards.second ? oddsGoal.copies : null,
+				}}
+				constants={constants}
+				odds={odds}
+				caption={canChooseCards ? oddsCaptionText(chosenCards.primary, chosenCards.second, oddsGoal.label) : undefined}
+				pairedWith={pairedTopLabel}
+				onClose={() => setSimulator(null)}
+			/>
 		)}
 		</>
 	)

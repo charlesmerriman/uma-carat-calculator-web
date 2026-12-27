@@ -34,6 +34,7 @@ import { MyGuides } from "./MyGuides"
 import { CommunityGuideContext } from "../communityGuideContext"
 import { UntrustedTextContext } from "../../info/untrustedText"
 import { useAccount } from "../../../services/AuthContext"
+import { useLinkedComment } from "../../../hooks/useCommentArrival"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
 import { galleryShareUrl, galleryView } from "../../../services/galleryFetchCalls"
@@ -228,6 +229,7 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 	top: ReactNode
 }) {
 	const post = useGuidePost(publicId)
+	const linked = useLinkedComment()
 	const { isLoggedIn } = useAccount()
 	const { prompt } = useSignInPrompt()
 	const takeDown = useTakeDownPost()
@@ -397,7 +399,7 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 
 			{/* The thread names its own region ("Comments"). */}
 			<div className="rounded-xl border border-edge bg-gray-800/60 p-3">
-				<GalleryComments source={postThread(guidePost.public_id)} placeholder="Leave some feedback on this guide" />
+				<GalleryComments source={postThread(guidePost.public_id)} linked={linked} placeholder="Leave some feedback on this guide" />
 			</div>
 			{reporting && <ReportDialog target={{ post: guidePost.public_id }} what="guide" onClose={() => setReporting(false)} />}
 		</div>

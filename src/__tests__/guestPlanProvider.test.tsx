@@ -18,6 +18,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { CalculatorProvider } from '../services/CalculatorProvider'
+import { TestQueryProvider } from '../test/TestQueryProvider'
 import { useCalculatorData } from '../services/CalculatorContext'
 import {
 	initialCalculatorDataFetch,
@@ -86,7 +87,6 @@ const storeGuestPlan = (): void => {
 /** A saved account row on banner 200. */
 const ACCOUNT_ROW = {
 	id: 10,
-	user: 1,
 	plan: 1,
 	number_of_pulls: 75,
 	reserved_copies: 0,
@@ -152,9 +152,11 @@ const ctx = (): CalculatorContextType => {
 const renderLoaded = async (): Promise<void> => {
 	latest.current = null
 	render(
-		<CalculatorProvider>
-			<Probe />
-		</CalculatorProvider>
+		<TestQueryProvider>
+			<CalculatorProvider>
+				<Probe />
+			</CalculatorProvider>
+		</TestQueryProvider>
 	)
 	await waitFor(() => expect(latest.current?.isLoading).toBe(false))
 }

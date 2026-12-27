@@ -11,7 +11,8 @@
  * source spreadsheet. Do not reintroduce per-window accumulation.
  *
  * This engine does what the sheet does. Income for a banner is an ABSOLUTE
- * cumulative total from today to that banner's own end date (see
+ * cumulative total from today to one date per row, that banner's own end unless
+ * the row's "Count to" says otherwise (countedAt; see
  * ./utils/cumulativeIncome and ./utils/incomeLedger), computed independently of
  * every other banner. Spend is then subtracted as a running total of what the
  * banners resolving earlier committed — the sheet's `AW42`, a self-join over the
@@ -32,7 +33,7 @@
  */
 
 import { useMemo } from "react"
-import { createIncomeProjection, projectionWalkOrder } from "../utils/incomeProjection"
+import { countedAt, createIncomeProjection, dailyPullsUntil, isCharged, projectionWalkOrder } from "../utils/incomeProjection"
 import { startOfUtcDay, utcDaysBetween } from "../utils/utcDates"
 import {
 	applyPullStrategy,
@@ -44,7 +45,8 @@ import {
 	plannedSteps,
 } from "../utils/bannerHelpers"
 import type { PullStrategyResult } from "../utils/bannerHelpers"
-import { isExcludedFromProjection, rowSpendSettings } from "../utils/rowOptions"
+import { endedBefore } from "../utils/projectionAnchor"
+import { rowSpendSettings } from "../utils/rowOptions"
 import { addSelectorTickets, isCardSelectable } from "../utils/selectorTickets"
 import { backgroundBanners } from "../utils/backgroundDailyPulls"
 import type { BackgroundBanner } from "../utils/backgroundDailyPulls"
@@ -68,6 +70,7 @@ import type {
 	UserPlannedBanner,
 	AnniversaryEvent,
 	UserPlannedPurchase,
+	CareerPeriod,
 	IncomeLedgerRow,
 	BannerUma,
 	BannerSupport,
@@ -88,6 +91,8 @@ interface BannerResourcesParams {
 	anniversaryEventData: AnniversaryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]
 	incomeLedger: IncomeLedgerRow[]
+	/** Null: careers are closed to this visitor and count for nothing (hooks/useCareersAccess.ts). */
+	careerPeriods: CareerPeriod[] | null
 	/** Admin-editable tunables, already overlaid on DEFAULT_CONSTANTS. */
 	constants: CalculationConstants
 	/**
@@ -114,7 +119,7 @@ export interface BackgroundSpend extends BackgroundBanner {
 	paidCarats: number
 	/**
 	 * When a time axis should take the carats off. Its own end date, or the
-	 * end date of the first row the engine measured after charging it,
+	 * date the first row the engine measured after charging it is counted to,
 	 * whichever is earlier. The chart re-anchors its line to every row's own
 	 * numbers, so a drop drawn later than a row that already includes it
 	 * would be counted twice.
@@ -128,6 +133,12 @@ export interface BannerProjection {
 	backgroundSpends: BackgroundSpend[]
 	/** What the rows' "Free/Tickets/Paid" box has to name, for the whole plan. */
 	pullSources: PullSources
+	/**
+	 * The instant all of this was worked out from (projectionAnchor). Anything
+	 * drawn beside the rows takes it instead of reading the clock again, so it
+	 * starts where they did.
+	 */
+	now: Date
 }
 
 /**
@@ -228,8 +239,9 @@ const SOURCE_LOOKAHEAD_DAYS = 365
  *   they ignore these switches and have no such box.
  * - Has: the balance held today, or any income of it. The income is the
  *   engine's own incomeTo, asked at a date past every row, every campaign
- *   purchase and a year of renewals. Income only grows with the date, so
- *   that one answer is above zero whenever any row's would be. It asks past
+ *   purchase and a year of renewals. Tickets and paid carats only grow with
+ *   the date (free carats can fall, with Careers on, and are not asked about),
+ *   so that one answer is above zero whenever any row's would be. It asks past
  *   the last row on purpose: a pass that first pays out next month is still
  *   a source, and the label must not flip when a later banner is added.
  *
@@ -276,12 +288,13 @@ export function projectBannerResources({
 	anniversaryEventData,
 	userPlannedPurchaseData,
 	incomeLedger,
+	careerPeriods,
 	constants,
 	umaBannerData = [],
 	supportBannerData = [],
 	userStepUpSelectionData = [],
 }: BannerResourcesParams): BannerProjection {
-	if (!userStatsData) return { rows: [], backgroundSpends: [], pullSources: { tickets: true, paid: true } }
+	if (!userStatsData) return { rows: [], backgroundSpends: [], pullSources: { tickets: true, paid: true }, now: new Date() }
 
 	const results: BannerResources[] = userPlannedBannerData.map(
 		() => EMPTY_BANNER_RESOURCES
@@ -299,6 +312,7 @@ export function projectBannerResources({
 		anniversaryEventData,
 		userPlannedPurchaseData,
 		incomeLedger,
+		careerPeriods,
 		constants,
 	})
 	const { now, today, purchaseCredits, incomeTo } = incomeProjection
@@ -346,7 +360,7 @@ export function projectBannerResources({
 	}
 
 	// Start day, then display position: see projectionWalkOrder.
-	const walkOrder = projectionWalkOrder(userPlannedBannerData)
+	const walkOrder = projectionWalkOrder(userPlannedBannerData, now)
 
 	const spent: SpendTotals = {
 		freeCarats: 0,
@@ -398,7 +412,7 @@ export function projectBannerResources({
 		}
 
 		const { banner, index, endDate, startDate } = step.entry
-		const income = incomeTo(endDate)
+		const income = incomeTo(countedAt(step.entry))
 
 		const freeCarats =
 			(userStatsData.current_carat || 0) + income.freeCarats - spent.freeCarats
@@ -438,8 +452,13 @@ export function projectBannerResources({
 		// The projection settings' switches with this row's own overrides on top
 		// (utils/rowOptions). Ignored on a step-up, which is paid-only.
 		const spendSettings = rowSpendSettings(banner, userStatsData)
-		// At most one a day, and at most what the row allows (daily_pulls_to_use).
-		const discountDays = Math.min(windowDays, spendSettings.dailyPullLimit)
+		// One for each day up to the date the row is counted to (the whole window,
+		// unless it says otherwise). A number on the row (daily_pulls_to_use) wins
+		// over that date, but never over the window: there is one a day.
+		const daysCounted = Math.max(0, utcDaysBetween(bannerStart, dailyPullsUntil(step.entry)) + 1)
+		const discountDays = Number.isFinite(spendSettings.dailyPullLimit)
+			? Math.min(windowDays, spendSettings.dailyPullLimit)
+			: daysCounted
 		// What is left of the banner's free pulls; "" only on a row with no banner.
 		const freePulls = Number(getFreePulls(banner)) || 0
 
@@ -472,6 +491,7 @@ export function projectBannerResources({
 						paidPulls: 0,
 						freeCaratPulls: 0,
 					},
+					tenPulls: 0,
 			  }
 			: applyPullStrategy({
 					isUmaBanner,
@@ -558,6 +578,7 @@ export function projectBannerResources({
 			paidCarats,
 			maxPossiblePulls: strategy.maxPossiblePulls,
 			maxPullBreakdown: strategy.maxPullBreakdown,
+			tenPulls: strategy.tenPulls,
 			umaTickets,
 			supportTickets,
 			umaSelectorTickets,
@@ -566,7 +587,7 @@ export function projectBannerResources({
 			ssrShards,
 			usdSpent: income.usdSpent,
 			// What this row's pulls take from the free balance. The forecast
-			// chart draws it as the drop at the banner's end date.
+			// chart draws it as the drop at the date the row is counted to.
 			freeCaratsSpent: freeCarats - strategy.freeCarats,
 			paidCaratsSpent: paidCarats - strategy.paidCarats,
 			ticketsSpent: isUmaBanner
@@ -589,7 +610,8 @@ export function projectBannerResources({
 		// (the result above is filled in as usual) but commits nothing, so
 		// the banners after it see the balances as if it were not planned.
 		// Its selectors and crystals stay in the pool for the same reason.
-		if (isExcludedFromProjection(banner)) continue
+		// So does a row whose banner ended before the balances are from.
+		if (!isCharged(step.entry, now)) continue
 
 		// Bank what this banner committed, so the banners after it start from
 		// a balance that already accounts for it.
@@ -607,23 +629,27 @@ export function projectBannerResources({
 
 	// When each background spend shows on a time axis: no later than the
 	// first row measured after it (see BackgroundSpend.at). Read backwards
-	// so each step knows the earliest end among the rows that follow it.
-	let earliestLaterRowEnd = Infinity
+	// so each step knows the earliest date among the rows that follow it: the
+	// one each is COUNTED to, since that is where its numbers include the spend.
+	// A row whose banner is already over shows no numbers, so it moves nothing.
+	let earliestLaterRow = Infinity
 	let spendIndex = backgroundSpends.length - 1
 	for (let i = steps.length - 1; i >= 0; i--) {
 		const step = steps[i]
 		if (step.kind === "row") {
-			earliestLaterRowEnd = Math.min(earliestLaterRowEnd, step.entry.endDate.getTime())
+			if (endedBefore(step.entry.endDate, now)) continue
+			earliestLaterRow = Math.min(earliestLaterRow, countedAt(step.entry).getTime())
 			continue
 		}
 		const spend = backgroundSpends[spendIndex--]
-		if (earliestLaterRowEnd < spend.endDate.getTime()) spend.at = new Date(earliestLaterRowEnd)
+		if (earliestLaterRow < spend.endDate.getTime()) spend.at = new Date(earliestLaterRow)
 	}
 
 	return {
 		rows: results,
 		backgroundSpends,
 		pullSources: planPullSources(userPlannedBannerData, userStatsData, walkOrder, incomeProjection),
+		now,
 	}
 }
 
@@ -639,6 +665,7 @@ export function useBannerProjection(params: BannerResourcesParams): BannerProjec
 		anniversaryEventData,
 		userPlannedPurchaseData,
 		incomeLedger,
+		careerPeriods,
 		constants,
 		umaBannerData,
 		supportBannerData,
@@ -656,6 +683,7 @@ export function useBannerProjection(params: BannerResourcesParams): BannerProjec
 				anniversaryEventData,
 				userPlannedPurchaseData,
 				incomeLedger,
+				careerPeriods,
 				constants,
 				umaBannerData,
 				supportBannerData,
@@ -671,6 +699,7 @@ export function useBannerProjection(params: BannerResourcesParams): BannerProjec
 			anniversaryEventData,
 			userPlannedPurchaseData,
 			incomeLedger,
+			careerPeriods,
 			constants,
 			umaBannerData,
 			supportBannerData,

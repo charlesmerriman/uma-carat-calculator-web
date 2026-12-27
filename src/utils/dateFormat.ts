@@ -180,10 +180,34 @@ export function formatMonth(date: Date): string {
  * `formatMonth`.
  *
  * For instants that ARE a UTC day rather than a moment in one: the forecast
- * chart's daily samples (UTC midnights, each holding that UTC day's income).
- * `formatDate` would read 2029-11-02T00:00Z as Nov 1 anywhere west of
+ * chart's daily points (the end of a UTC day, holding everything it pays).
+ * `formatDate` would read the end of 2029-11-02 as Nov 3 anywhere east of
  * Greenwich. A real event or banner instant still goes through `formatDate`.
  */
 export function formatUtcDay(date: Date): string {
 	return `${date.getUTCFullYear()}/${date.getUTCMonth() + 1}/${date.getUTCDate()}`
+}
+
+/**
+ * A record's `jp_start_date` or `jp_end_date` as the JP calendar day it stands
+ * for, `YYYY-MM-DD`: the same day for every viewer.
+ *
+ * These columns hold a DAY, not a moment. The day is the UTC date of the stored
+ * value, whichever hour it carries: a banner's 2021-03-02 is stored as
+ * 2021-03-02T22:00:00Z and its last day as ...T21:59:59Z (the backend's
+ * `jp_day_instant`), and the early Champions Meetings are at 00:00:00Z. So
+ * neither `formatDate` nor a conversion to Japan's own time can read them: at
+ * 22:00 UTC it is already the 3rd in Tokyo.
+ *
+ * Zero-padded with dashes, unlike `formatDate`: the way the team's sheet writes
+ * these days, and set apart from the Global dates they are shown beside.
+ * Admin mode only (components/admin/JpDatesLine.tsx).
+ */
+export function formatJpDay(dateStr: string | null | undefined): string {
+	if (dateStr == null) return ""
+	// A date-only string is already the day; parseApiDate would make it a LOCAL
+	// midnight, which UTC reads as the day before east of Greenwich.
+	const dateOnly = dateStr.trim()
+	if (DATE_ONLY.test(dateOnly)) return dateOnly
+	return parseApiDate(dateStr)?.toISOString().slice(0, 10) ?? dateStr
 }

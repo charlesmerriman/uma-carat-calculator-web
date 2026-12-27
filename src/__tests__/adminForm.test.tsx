@@ -100,10 +100,16 @@ describe("the draft", () => {
 
 describe("RecordForm", () => {
 	const fetchMock = vi.fn()
+	// "What this save changes" is asked half a second after an edit. On a busy
+	// machine that lands in the middle of a save test, so it has its own mock and
+	// can never take the answer meant for the save.
+	const impactMock = vi.fn()
 
 	beforeEach(() => {
 		fetchMock.mockReset()
-		vi.stubGlobal("fetch", fetchMock)
+		impactMock.mockReset().mockImplementation(async () => answer(404, {}))
+		vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+			String(url).endsWith("/impact") ? impactMock(url, init) : fetchMock(url, init))
 	})
 	afterEach(() => {
 		vi.unstubAllGlobals()
@@ -213,11 +219,11 @@ describe("RecordForm", () => {
 	})
 
 	it("says what the save would change once the edits settle", async () => {
-		fetchMock.mockImplementation(async (url: string) => (String(url).endsWith("/impact") ? answer(200, IMPACT.answer) : answer(404, {})))
+		impactMock.mockImplementation(async () => answer(200, IMPACT.answer))
 		renderForm(banner)
 		fireEvent.change(screen.getByLabelText("Schedule offset (days)"), { target: { value: "3" } })
 		const region = await screen.findByRole("region", { name: "What this save changes" }, { timeout: 2000 })
-		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+		const [url, init] = impactMock.mock.calls[0] as [string, RequestInit]
 		expect(url).toMatch(new RegExp(`/site-admin/bannertimeline/${banner.id}/impact$`))
 		expect(JSON.parse(init.body as string)).toEqual({ fields: { schedule_offset_days: 3 }, inlines: {} })
 		// The real answer moved 12 rows here; eight are listed.

@@ -63,6 +63,9 @@ export function openCollectionWork(): CollectionWork {
 	return {
 		know: ask("know"),
 		read: ask("read"),
+		knowPulls: ask("knowPulls"),
+		pulls: ask("pulls"),
+		packPulls: ask("packPulls"),
 		compare: ask("compare"),
 		sharesVeteran: ask("sharesVeteran"),
 		packVeterans: ask("packVeterans"),

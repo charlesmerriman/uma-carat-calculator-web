@@ -11,6 +11,7 @@ import type { SkillAvailability } from "./pvpGuide"
 import type { PvpEventKind } from "../utils/pvpEvent"
 import type { PvpStyle } from "./pvpGuide"
 import type { PortraitLayers } from "./portraitLayers"
+import type { PlannedParent } from "./parents"
 
 // ── The catalogue ────────────────────────────────────────────────────────────
 
@@ -135,8 +136,9 @@ export interface CatalogueSkill {
 	/** "○ white", "◎ white", "◎ gold" or "evolved": the tag the guide editor's picker shows. */
 	version?: string
 	/**
-	 * Only on the rows the guide editor adds from GET /skills (withShownSkills):
-	 * where the game has it. The builder's own catalogue rows are all on global.
+	 * Where the game has it. A catalogue row is "global", or "announced" (coming
+	 * to Global, not out yet); the guide editor's rows from GET /skills
+	 * (withShownSkills) add the rest. Absent from an API older than the field.
 	 */
 	availability?: SkillAvailability
 	/**
@@ -205,6 +207,13 @@ export interface PvpTeamMember {
 	 * owner's own and of this outfit. Never on a guest's device copy.
 	 */
 	trained_uma?: number | null
+	/**
+	 * Her planned parents and grandparents (utils/parents.ts), kept while a
+	 * veteran is linked. Always sent by this page, `[]` included: a save
+	 * without the key means "from before parents", and the server keeps what
+	 * it has. Absent from an older API's answer.
+	 */
+	parents?: PlannedParent[]
 }
 
 /** What a team holds, the same on the server and on the device. */

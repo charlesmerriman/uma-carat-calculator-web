@@ -16,6 +16,13 @@ export type SkippedRaceEvents = Partial<Record<Exclude<LedgerRowKind, "event">, 
 export type PaidCaratUse = "none" | "discount" | "all"
 
 /**
+ * The date a row is counted to, when it isn't the banner's end
+ * (UserPlannedBanner.count_to): the moment the banner opens, or when its last
+ * free pulls are handed out.
+ */
+export type CountTo = "start" | "free_pulls"
+
+/**
  * Represents the user's current resources and income settings.
  * The rank fields store FK ids that reference rank objects. They are
  * nullable because the backend FKs are nullable — new accounts and
@@ -67,6 +74,18 @@ export interface UserStats {
 	 */
 	daily_pulls_other_uma_banners?: boolean
 	daily_pulls_other_support_banners?: boolean
+	/**
+	 * The player's daily careers, for what they spend on TP refills and win in
+	 * races (utils/careerExpenses). Off, and all 0, on a new account. Read them
+	 * through careerSettings, never directly. Optional because an API older than
+	 * the fields doesn't send them, and that has to mean off.
+	 */
+	careers_enabled?: boolean
+	careers_per_day?: number
+	races_per_career?: number
+	rerolls_per_career?: number
+	/** Buys the Reroll Pack: rerolls are free from the day it goes on sale. */
+	reroll_pack?: boolean
 	/** Off by default — planned purchases are budgeting-only until switched on. */
 	include_purchases_in_projection: boolean
 	/** Apply each pack's webstore multiplier. The whole amount stays paid carats. */
@@ -79,6 +98,23 @@ export interface UserStats {
 	sr_crystals: number
 	ssr_shards: number
 	sr_shards: number
+	/**
+	 * The moment the balances above are from. Empty means now. Read only through
+	 * utils/projectionAnchor.ts, which owns what a set, future or too early date
+	 * means. Optional for the same reason as the field below.
+	 */
+	balances_at?: string | null
+	/**
+	 * Hint books held. Optional because an API, or a guest's plan on this
+	 * device, older than the fields doesn't have them: absent is 0. Read them
+	 * through heldHintBooks (utils/hintBooks).
+	 */
+	hint_books?: number
+	hint_textbooks?: number
+	rare_hint_books?: number
+	rare_hint_textbooks?: number
+	/** Buys the shop's hint books every month. On by default, so absent is on. */
+	monthly_shop_books?: boolean
 	/**
 	 * Optional because an API older than the field doesn't send it, and that
 	 * has to mean "skipping nothing", which is what every plan did before.
@@ -181,6 +217,13 @@ interface BasePlannedBanner {
 	 * over the ticket switch; 0 buys none. A choice, so it travels in copies.
 	 */
 	daily_pulls_to_use?: number | null
+	/**
+	 * The date the row's carats and tickets are counted to. Null/absent = the
+	 * banner's end. A choice, so it travels in copies. Read it through
+	 * rowCountTo (utils/rowOptions), and the date itself through
+	 * plannedCountDate (utils/bannerHelpers).
+	 */
+	count_to?: CountTo | null
 	/** The row stays in the plan but spends nothing. Absent = false. */
 	excluded_from_projection?: boolean
 	banner_uma?: BannerUma | null
@@ -206,7 +249,6 @@ interface BasePlannedBanner {
 export interface SavedPlannedBanner extends BasePlannedBanner {
 	id: number
 	tempId?: undefined
-	user: number
 	/**
 	 * The plan this row belongs to. Read-only on the server: where a row is
 	 * saved is decided by the PATCH's top-level `plan_id`, never by this.
@@ -218,7 +260,6 @@ export interface SavedPlannedBanner extends BasePlannedBanner {
 export interface LocalPlannedBanner extends BasePlannedBanner {
 	id?: undefined
 	tempId: number
-	user?: undefined
 }
 
 export type UserPlannedBanner = SavedPlannedBanner | LocalPlannedBanner

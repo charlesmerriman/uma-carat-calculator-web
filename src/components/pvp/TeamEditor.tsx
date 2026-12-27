@@ -29,6 +29,7 @@ import {
 	recommendedForPlace,
 	setCard,
 	setMemberDebuffer,
+	setMemberParents,
 	setMemberStyle,
 	setMemberVeteran,
 	setMemberUma,
@@ -109,6 +110,7 @@ export function TeamEditor({ event, members, index, guide, layout = "full", deal
 				deal={deal}
 				veterans={veterans}
 				onVeteranChange={veterans ? (position, trainedUma) => onChange(setMemberVeteran(members, position, trainedUma)) : undefined}
+				onParentsChange={(position, parents) => onChange(setMemberParents(members, position, parents))}
 			/>
 
 			{picker?.pool === "uma" && (

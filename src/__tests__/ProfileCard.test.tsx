@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PosterLine } from "../components/pvp/gallery/GalleryBits"
@@ -39,7 +39,7 @@ const show = (onClose = vi.fn()) => {
 	render(
 		<TestQueryProvider>
 			<MemoryRouter>
-				<ProfileCard target={{ kind: "post", id: "aB3dE5gH" }} name="Moonlit Trainer" tier={null} onClose={onClose} />
+				<ProfileCard target={{ kind: "post", id: "aB3dE5gH" }} name="Moonlit Trainer" chips={null} onClose={onClose} />
 			</MemoryRouter>
 		</TestQueryProvider>
 	)
@@ -97,6 +97,28 @@ describe("ProfileCard", () => {
 		expect(screen.queryByText("No gallery teams yet.")).toBeNull()
 	})
 
+	it("links a creator's channel, in a new tab search engines don't follow", async () => {
+		answer({ ...FULL, channel: { platform: "youtube", label: "@SomeName", url: "https://www.youtube.com/@SomeName" } })
+		show()
+		const link = await screen.findByRole("link", { name: "YouTube @SomeName" })
+		expect(link).toHaveAttribute("href", "https://www.youtube.com/@SomeName")
+		expect(link).toHaveAttribute("target", "_blank")
+		expect(link).toHaveAttribute("rel", "noopener noreferrer nofollow ugc")
+	})
+
+	it("names the platform alone when the address holds only an id", async () => {
+		answer({ ...FULL, channel: { platform: "youtube", label: "", url: "https://www.youtube.com/channel/UCx" } })
+		show()
+		expect(await screen.findByRole("link", { name: "YouTube" })).toBeTruthy()
+	})
+
+	it("draws no channel when there is none", async () => {
+		answer({ ...FULL, channel: null })
+		show()
+		await screen.findByText("Pace core")
+		expect(screen.queryByRole("link", { name: /YouTube|Twitch/ })).toBeNull()
+	})
+
 	it("says so when the card is gone", async () => {
 		answer({ error: "This card isn't available." }, 404)
 		show()
@@ -126,6 +148,32 @@ describe("PosterLine", () => {
 		fireEvent.click(screen.getByRole("button", { name: /Moonlit Trainer/ }))
 		expect(await screen.findByText("Pace core")).toBeTruthy()
 		expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/profile-cards\/comment\/7$/)
+	})
+
+	it("marks a content creator, with or without a tier, and only one", () => {
+		const { rerender } = render(<PosterLine poster={{ ...POSTER, creator: true }} />)
+		expect(screen.getByText("Content Creator")).toBeTruthy()
+		rerender(<PosterLine poster={{ ...POSTER, creator: true, tier_name: "Junior Class", gallery_style: "rose" }} />)
+		expect(screen.getByText("Junior Class")).toBeTruthy()
+		expect(screen.getByText("Content Creator")).toBeTruthy()
+		// `creator` is absent from an older API.
+		rerender(<PosterLine poster={POSTER} />)
+		expect(screen.queryByText("Content Creator")).toBeNull()
+	})
+
+	it("carries both chips onto the card it opens", async () => {
+		answer(FULL)
+		render(
+			<TestQueryProvider>
+				<MemoryRouter>
+					<PosterLine poster={{ ...POSTER, creator: true, tier_name: "Junior Class", gallery_style: "rose" }} card={{ kind: "comment", id: 7 }} />
+				</MemoryRouter>
+			</TestQueryProvider>
+		)
+		fireEvent.click(screen.getByRole("button", { name: /Moonlit Trainer/ }))
+		const card = await screen.findByRole("dialog")
+		expect(within(card).getByText("Junior Class")).toBeTruthy()
+		expect(within(card).getByText("Content Creator")).toBeTruthy()
 	})
 
 	it("is plain text in the feed, whose row is already a link", () => {

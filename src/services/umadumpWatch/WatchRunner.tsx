@@ -22,6 +22,7 @@ import { AccountQuestion } from "../../components/umadump/AccountQuestion"
 import type { DirectoryHandle } from "../replayFolder"
 import { CmRunsReader } from "./CmRunsReader"
 import { CollectionReader, NOTICE as COLLECTION_NOTICE } from "./CollectionReader"
+import { PullsReader } from "./PullsReader"
 import { TeamTrialsReader } from "./TeamTrialsReader"
 import { makeAccountCheck } from "./accountCheck"
 import { makePoll } from "./pollFolder"
@@ -33,7 +34,7 @@ import { loseGrant, useWatchSnapshot, type WatchOptions } from "./watchStore"
 const LOCK = "uma-umadump-watch"
 const NO_OPTIONS: ReaderOptions = {}
 
-const READERS: Record<ReaderKey, ComponentType<ReaderProps>> = { teamTrials: TeamTrialsReader, cmRuns: CmRunsReader, collection: CollectionReader }
+const READERS: Record<ReaderKey, ComponentType<ReaderProps>> = { teamTrials: TeamTrialsReader, cmRuns: CmRunsReader, collection: CollectionReader, pulls: PullsReader }
 
 /** Whether this tab is the one that watches. Every browser with the folder API has locks; without them it just watches. */
 function useWatchLock(): boolean {

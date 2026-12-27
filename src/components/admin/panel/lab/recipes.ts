@@ -66,7 +66,10 @@ show(changes())
 		name: "Copy an event's rewards from the last one of its kind",
 		source: `// Give an event the same rewards as the newest earlier event of its kind.
 const NAME = "Type the event's name here"
-const REWARDS = ["carat_amount", "uma_ticket_amount", "support_ticket_amount", "ssr_shard_amount", "sr_shard_amount"]
+const REWARDS = [
+  "carat_amount", "uma_ticket_amount", "support_ticket_amount", "ssr_shard_amount", "sr_shard_amount",
+  "hint_book_amount", "hint_textbook_amount", "rare_hint_book_amount", "rare_hint_textbook_amount",
+]
 
 const events = table("storyevent")
 const event = events.find((e) => [e.name, e.working_name, e.jp_name, e.label].includes(NAME))

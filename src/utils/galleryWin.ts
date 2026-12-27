@@ -64,9 +64,11 @@ export function offersWinRates(
 	return Boolean(standing?.win_rates) && sameUmasAndStyles(members, standing?.team ?? [])
 }
 
-/** A posted member as a team member: without `won`, which is the post's, never a copy's. */
+/**
+ * A posted member as a team member: without `won`, which is the post's, never a
+ * copy's, and with any parents the post shows as outfits with typed sparks.
+ */
 export function teamMemberOf(member: GalleryTeamMember): PvpTeamMember {
-	const own = { ...member }
-	delete own.won
-	return own
+	const { won: _won, parents = [], ...own } = member
+	return { ...own, parents: parents.map(({ position, uma, sparks }) => ({ position, uma, trained_uma: null, sparks })) }
 }

@@ -188,7 +188,7 @@ function hash(text: string): string {
 	return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
 }
 /** Sorted, so a file written in another order is the same contents. */
-const keyOf = (rows: unknown[][]) => hash(rows.map((row) => JSON.stringify(row)).sort().join("\n"))
+export const keyOf = (rows: unknown[][]) => hash(rows.map((row) => JSON.stringify(row)).sort().join("\n"))
 
 export const veteransKey = (file: ImportedVeteran[]): string =>
 	keyOf(file.map((row) => [

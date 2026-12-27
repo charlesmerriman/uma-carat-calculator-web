@@ -11,6 +11,7 @@
 
 import type { PlannedCampaign } from "../../../hooks/useSelectorPlanner"
 import type { BannerStepUp, UserStepUpSelection } from "../../../types"
+import { plainPlayerNote } from "../../../utils/playerNote"
 import { hasCustomSelection, poolFor, selectionsForStepUp } from "../../../utils/stepUpSelection"
 
 /** One campaign the picture draws, with the step-up lists its player picked and
@@ -78,7 +79,7 @@ export function pictureCampaigns(campaigns: PlannedCampaign[], stepUpBannerData:
  */
 function noteHeight(note: string, letters: number): number {
 	if (!note) return 0
-	const lines = note.split("\n").reduce((sum, line) => {
+	const lines = plainPlayerNote(note).split("\n").reduce((sum, line) => {
 		const wide = line.match(/[\u1100-\u11ff\u2e80-\ud7af\uf900-\ufaff\uff00-\uff60]/g)?.length ?? 0
 		return sum + Math.max(1, Math.ceil((line.length + wide) / letters))
 	}, 0)

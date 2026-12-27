@@ -61,6 +61,7 @@ import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
 import { APP_SCROLLER_SELECTOR, claimScrollRestore } from "../../../hooks/useScrollReset"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
 import { refForRaceEvent, sameEvent, type PvpEventRef } from "../../../utils/pvpEvent"
+import { COMMENT_PARAM } from "../../../utils/commentLink"
 import { formatDate } from "../../../utils/dateFormat"
 import { formatTimeAgo } from "../../../utils/relativeDate"
 import { countLabel } from "../../../utils/plural"
@@ -157,6 +158,8 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	/** This address with some parameters changed (`null` removes one). */
 	const withParams = (changes: Record<string, string | null>) => {
 		const next = new URLSearchParams(searchParams)
+		// Whatever changed, the reader has moved on from a linked comment.
+		next.delete(COMMENT_PARAM)
 		for (const [name, value] of Object.entries(changes)) {
 			if (value === null) next.delete(name)
 			else next.set(name, value)

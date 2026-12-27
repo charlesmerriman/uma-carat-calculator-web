@@ -35,12 +35,14 @@
 
 import { lazy, Suspense } from "react"
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
-import { Wrench } from "lucide-react"
+import { KeyRound, Wrench } from "lucide-react"
 import { useAccount } from "../../../services/AuthContext"
+import { useAdminCode, waitForAdminCode } from "../../../services/adminUnlock"
 import type { AdminPage } from "../../../types/account"
 import { OguriSpinner } from "../../OguriSpinner"
 import { ScreenHeader } from "../../ScreenHeader"
 import { ADMIN_PANEL_PATH, adminPages, adminSections, isSiteAdmin } from "../adminRoutes"
+import { ADMIN_ACCENT } from "../form/adminStyles"
 import { PAGE_TABS, pagePaths } from "../panelPages"
 // The admin's roles, parts and marks (also imported by AdminChrome): the panel
 // can open with Admin view off, when that chunk draws nothing.
@@ -75,6 +77,7 @@ const AdminPanel = () => {
 	const { account, status } = useAccount()
 	const { pathname } = useLocation()
 	const navigate = useNavigate()
+	const code = useAdminCode()
 	if (status === "loading") {
 		return (
 			<div className="flex min-h-[40vh] items-center justify-center">
@@ -102,6 +105,13 @@ const AdminPanel = () => {
 				onSelect={(page) => navigate(first[page])}
 			/>
 			<div className="mx-auto w-full max-w-[76rem] px-4 py-6">
+				{/* After a Cancel in the authenticator dialog: the way back to it. */}
+				{code.needed && (
+					<button type="button" className={`${ADMIN_ACCENT} mb-4`} onClick={() => void waitForAdminCode()}>
+						<KeyRound aria-hidden="true" className="size-4" />
+						Enter code
+					</button>
+				)}
 				<Routes>
 					{pages.includes("today") && <Route index element={<TodayPage />} />}
 					{pages.includes("history") && <Route path="history" element={<HistoryPage />} />}

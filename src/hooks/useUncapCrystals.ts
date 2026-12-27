@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { SHARDS_PER_CRYSTAL } from "../constants/gameConstants"
 import { sumUncapAccrual } from "../utils/incomeCalculationUtils"
 import { cumulativeTrainingPassIncome } from "../utils/cumulativeIncome"
-import { startOfUtcDay } from "../utils/utcDates"
+import { projectionAnchor } from "../utils/projectionAnchor"
 import type {
 	UserStats,
 	ChampionsMeetingRank,
@@ -90,7 +90,7 @@ export function useUncapCrystals(
 		const zero = { ssrCrystals: 0, ssrShards: 0, srCrystals: 0, srShards: 0 }
 		if (!userStatsData || !selectedEndDate) return zero
 
-		const now = new Date()
+		const { now, today } = projectionAnchor(userStatsData)
 		const endDate = new Date(selectedEndDate)
 
 		// One window, now -> the chosen banner end. The arithmetic itself is
@@ -113,7 +113,7 @@ export function useUncapCrystals(
 		// Paid tier only, and nothing at all before the pass launches — the helper
 		// clamps the span to its launch date.
 		const pass = cumulativeTrainingPassIncome(
-			startOfUtcDay(now), endDate, userStatsData.training_pass, constants
+			today, endDate, userStatsData.training_pass, constants
 		)
 
 		const totalSsrShards =

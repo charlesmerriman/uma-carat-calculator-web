@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  halfByPull,
   hasRowOptions,
   pullsForChance,
   pullsToNextExchange,
@@ -176,6 +177,28 @@ describe('pullsForChance', () => {
 
   it('needs no pulls when reserved copies already cover the target', () => {
     expect(pullsForChance({ copies: 2, chance: 0.9, rate: 0.0075, guaranteed: 2 })).toBe(0)
+  })
+})
+
+describe('halfByPull', () => {
+  const fresh = { alreadyMade: 0, copiesInHand: 0 }
+
+  // One featured uma, two, an editor's 0.5% pair, and nine sharing the 3%.
+  it.each([
+    [0.0075, 93], // 1 - 0.9925^92 = 49.97%, 1 - 0.9925^93 = 50.35%
+    [0.005, 139], // 1 - 0.995^138 = 49.93%, 1 - 0.995^139 = 50.18%
+    [0.03 / 9, 200], // 1 - 0.99667^199 = 48.5%: the exchange gets there first
+    [0.0015, 200], // 1 - 0.9985^199 = 25.8%
+  ])('at %f a pull is pull %i, where the strip crosses half', (rate, pull) => {
+    expect(halfByPull({ rate, ...fresh })).toBe(pull)
+    // The strip's None box: over half one pull before, half or less there.
+    expect(calculateCopyDistribution(pull - 1, rate)[0]).toBeGreaterThan(50)
+    expect(calculateCopyDistribution(pull, rate)[0]).toBeLessThanOrEqual(50)
+  })
+
+  it('has no answer with pulls made or a copy in hand', () => {
+    expect(halfByPull({ rate: 0.0075, alreadyMade: 50, copiesInHand: 0 })).toBeNull()
+    expect(halfByPull({ rate: 0.0075, alreadyMade: 0, copiesInHand: 1 })).toBeNull()
   })
 })
 

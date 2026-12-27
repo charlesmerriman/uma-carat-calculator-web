@@ -85,7 +85,8 @@ overlap, the next save sends all four.
   PATCH re-sends the whole row list. The note is an optional `note?: string` on the row and
   needs no mapping: `toBannerPayload` spreads the row, so autosave, the Navbar save and the
   guest's device store all carry it. `NOTE_MAX_LENGTH` (1000) mirrors the API's cap, and the
-  textarea's `maxLength` keeps a save from ever failing on it.
+  textarea's `maxLength` (and the same check on what a tool inserts) keeps a save from ever
+  failing on it. How a note is formatted: `ui-conventions.md` ("Notes with formatting").
 - **A campaign's note (Selectors page) uses the same editor**, but it is a collection of its
   own, `userCampaignNoteData`: `{anniversary_event, note}` in both directions, no row id. Two
   rules keep it from losing text. **The save sends the whole list as loaded, ended campaigns
@@ -99,7 +100,7 @@ overlap, the next save sends all four.
   row from checked fields, so it keeps the two ids only when they are real ids and the
   target only when `isTargetCopies` accepts it, and a row stored before they existed
   still loads. The row options (`tickets_to_use`, `paid_carat_use`, `pulls_already_made`,
-  `free_pulls_left`, `daily_pulls_to_use`, `excluded_from_projection`) work the same way. **A new row field must be added to both
+  `free_pulls_left`, `daily_pulls_to_use`, `excluded_from_projection`, `count_to`) work the same way. **A new row field must be added to both
   `readBanner` and `guestPlanToState`**, or a guest loses it on reload.
 
 ---
@@ -310,6 +311,9 @@ stepUpSelections, campaignNotes }`. Four rules, each with a failure behind it.
   one id the server does not know would 400 the whole body.
 - **Stats are read over the defaults**, key by key and type-checked, so a stat added after
   the plan was saved gets its default instead of arriving `undefined`.
+- **A stat that is not a number or a switch needs a reader of its own** in `readStats`, or it is
+  dropped on every reload. Two have one: `skipped_race_events`, and `balances_at`, the date the
+  balances are from (a string; one that can't be read becomes "now").
 - **Every storage call is wrapped, and a failed write is reported.** `writeGuestPlan`
   returns whether it landed. On the first failure the guest gets one toast, the context's
   `isGuestPlanStored` goes false and the navbar button's tooltip says so. The calculator carries
@@ -425,6 +429,9 @@ team drawer edit the same teams and must save through one queue.
   (`isFocus` here, `is_focus` on the server, `focus` in the device store; at most one, set from
   the team window's selector) and `updatedAt`, the last change in ms, which picks between two
   teams for one event (`utils/pvpTeams.ts` `preferredTeam()`). All of it is the owner's alone.
+- **Her planned parents** (`members[].parents`, `types/parents.ts`): this page always sends the
+  key, `[]` for none, because a save without it means "a tab from before parents" and the server
+  keeps what it has. The device copy holds outfits and typed sparks, never a veteran's id.
 - **A team copied from the gallery** goes through `createTeam` like any new team, so a
   guest's copy lands in the device store and an account's on the server. Only an account's
   team can be posted: `post` (the gallery post's public id) is always null on the device,
@@ -478,10 +485,11 @@ when the builder first mounts.
 `services/socialAuth.ts`:
 
 - `startSocialLogin(provider, returnTo?)` fetches the consent URL, parks
-  `{provider, state, createdAt, returnTo}` in sessionStorage under `oauthState.v1`, then
-  `window.location.assign`s to the provider.
+  `{provider, state, createdAt, returnTo}` in localStorage under `oauthState.v1`, then
+  `window.location.assign`s to the provider. localStorage, because the Discord app on Android
+  can take over the consent link and come back in a new tab, which a per-tab record refused.
 - `completeSocialLogin` reads and **immediately clears** that entry (single-use by
-  design), compares the returned `state`, then POSTs the code. It resolves to `returnTo`, the page
+  design; an entry with another `state` is another tab's sign-in and is left alone), compares the returned `state`, then POSTs the code. It resolves to `returnTo`, the page
   the sign-in began on, else the callback lands on `/app`.
 - `safeReturnPath` allows only paths under `/app`. That rules out an open redirect, and the
   calculator's provider has to mount there to import a guest's plan.
@@ -489,6 +497,13 @@ when the builder first mounts.
 `components/auth/OAuthCallback.tsx` drives this and **guards the exchange with a
 `useRef`**. The authorization code is single-use, so StrictMode's double mount would
 otherwise replay a spent code and show an error to a user who actually signed in fine.
+
+**Neither sign-in page stops someone who is signed in** (`status === "ready"`). A browser
+reloads a tab left on `/auth/callback`, and its spent code fails; that person goes to `/app`,
+and only someone signed out sees "Sign in failed". `/login` moves on the same way, to
+`returnTo` when it has one. Both wait for `status`, since a dead token still needs the form,
+and both ask whether the tab ARRIVED signed in: a tab that followed another tab's sign-in to
+`/app` would load beside it and import the same guest plan twice.
 
 Server-side flow, scopes, and the privacy constraints:
 [auth-and-privacy.md](https://github.com/charlesmerriman/uma-carat-calculator-api/blob/HEAD/docs/auth-and-privacy.md) in the API repo.
@@ -513,9 +528,10 @@ account.
   disables the button as a courtesy, but the rule lives on the server.
 
 `components/auth/OAuthCallback.tsx` is **shared by both flows**. At mount it asks
-`peekPendingLinkProvider()` (non-consuming) — but only while `isLoggedIn`,
+`peekPendingLinkProvider(state)` (non-consuming, and only for the state in the address,
+since every tab shares the entry) — but only while `isLoggedIn`,
 because a link can only have been started by someone signed in, and a parked
-link in a token-less tab is stale. A link then finishes with `refresh()` and
+link in a token-less browser is stale. A link then finishes with `refresh()` and
 lands on `/account`; otherwise it is the sign-in flow exactly as before. The
 flow is latched in a `useState` initialiser so the error screen cannot flip to
 sign-in copy after the pending entry has been consumed — this is the one
@@ -534,7 +550,7 @@ a redirect; no route requires an account.
 
 Planned banners use a **discriminated union**:
 
-- `SavedPlannedBanner` — has `id` (from the DB) and `user`
+- `SavedPlannedBanner` — has `id` (from the DB)
 - `LocalPlannedBanner` — has `tempId` (client-only, before first save)
 
 Code tells the two apart by which key is set, and matches a row to its state by `id` or

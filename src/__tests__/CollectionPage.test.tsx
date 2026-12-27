@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { toast } from "sonner"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { resetVeteranBatchForTests } from "../services/veteranBatch"
+import { resetLineageSparksForTests } from "../services/lineageSparksStore"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
+import type { GameGacha, PullRecord } from "../types/pullRecord"
 import type { PvpRun } from "../types/pvpRun"
 import type { Roster } from "../types/roster"
 import type { TrainedUma, VeteranDetail } from "../types/trainedUma"
@@ -77,6 +79,8 @@ let stored: TrainedUma[] = []
 let details: Record<number, Partial<Pick<VeteranDetail, "game_data" | "sparks">>> = {}
 let roster: Roster = { umas: [], support_cards: [] }
 let runs: PvpRun[] = []
+let pullRecords: PullRecord[] = []
+let gachas: GameGacha[] = []
 /** When set, PATCH /roster is refused with this sentence. */
 let rosterRefusal: string | null = null
 /** What the next imports answer instead of saving, first to last. */
@@ -134,6 +138,8 @@ beforeEach(() => {
 	details = {}
 	roster = { umas: [], support_cards: [] }
 	runs = []
+	pullRecords = []
+	gachas = []
 	rosterRefusal = null
 	importRefusals = []
 	holdNextRosterLoad = null
@@ -143,6 +149,8 @@ beforeEach(() => {
 		const path = new URL(String(url), "http://api").pathname
 		const body = await readBody(init)
 		sent.push({ method, path, body })
+		if (path === "/game-gachas") return new Response(JSON.stringify({ gachas }), { status: 200 })
+		if (path === "/pull-records") return new Response(JSON.stringify({ records: pullRecords }), { status: 200 })
 		if (path === "/pvp-runs") return new Response(JSON.stringify(runs), { status: 200 })
 		if (path === "/roster" && method === "GET") {
 			const answer = JSON.stringify(roster)
@@ -161,6 +169,10 @@ beforeEach(() => {
 		}
 		const no = path.endsWith("/import") ? importRefusals.shift() : undefined
 		if (no) return new Response(JSON.stringify(no.body), { status: no.status })
+		if (path === "/pull-records/import") {
+			const banners = (body as { banners: Array<{ gacha: number }> }).banners.map(({ gacha }) => ({ gacha, new: 1, typed: false }))
+			return new Response(JSON.stringify({ banners, unknown: [], records: pullRecords }), { status: 200 })
+		}
 		if (path === "/roster/import") {
 			const counts = { added: 1, updated: 0, removed: 0 }
 			return new Response(JSON.stringify({ umas: counts, support_cards: counts, roster }), { status: 200 })
@@ -190,6 +202,9 @@ afterEach(() => {
 	fetchMock.mockReset()
 	// A veteran's record leaves a few milliseconds after her card asks: none may land in the next test's calls.
 	resetVeteranBatchForTests()
+	// "All sparks" is remembered on the device: one test's choice must not open the next's.
+	localStorage.clear()
+	resetLineageSparksForTests()
 })
 
 describe("who sees what", () => {
@@ -217,6 +232,19 @@ describe("who sees what", () => {
 		expect(card.getByRole("heading", { name: "Oguri Cap" })).toBeInTheDocument()
 		expect(card.getByText("From the game")).toBeInTheDocument()
 		expect(card.getByText("Main Oguri")).toBeInTheDocument()
+	})
+})
+
+describe("the Pulls tab", () => {
+	it("counts the banners recorded, and loads and draws the tab only once it is opened", async () => {
+		pullRecords = [{ gacha: 777, product: null, full_price_pulls: 10, daily_pulls: 0, free_pulls: 0, ticket_pulls: 0, cards: [], source: "hand", carats: null, updated_at: "2026-11-01T00:00:00Z" }]
+		show()
+		const tab = screen.getByRole("tab", { name: /Pulls/ })
+		await waitFor(() => expect(tab).toHaveTextContent("1"))
+		// The tab's own code asks for the banner list, so nothing has asked yet.
+		expect(calls("GET").some((call) => call.path === "/game-gachas")).toBe(false)
+		fireEvent.click(tab)
+		expect(await screen.findByText("Banner 777")).toBeInTheDocument()
 	})
 })
 
@@ -378,6 +406,107 @@ describe("importing from the game", () => {
 	})
 })
 
+describe("importing pulls from umadump's gacha history", () => {
+	// Invented: one single pull on each of two uma banners, and a ten on a banner the site doesn't have.
+	const exec = (id: number, gacha: number, second: string, extra = {}) => ({
+		exec_history_id: id, gacha_id: gacha, gacha_card_type: 1, draw_type: 1, draw_num: 1, cost_id: 0, cost_count: 150, create_time: `2026-12-10 10:00:${second}`, ...extra,
+	})
+	const reward = (id: number, card_id: number) => ({ exec_history_id: id, disp_order: 1, card_id, card_type: 1, new_flag: 0, piece_num: 0 })
+	const history = (name = "gacha_history.json") =>
+		new File([JSON.stringify({
+			gacha_exec_history_array: [exec(3, 30999, "30"), exec(2, 30102, "20"), exec(1, 30100, "10")],
+			gacha_reward_history_array: [reward(1, 100601), reward(2, 100401), reward(3, 100401)],
+		})], name)
+	const gacha = (id: number, title: string): GameGacha => ({
+		id, kind: "rate_up", card_type: "uma", title, starts_at: "2026-12-01T22:00:00Z", ends_at: "2026-12-20T21:59:59Z",
+		once_only: false, pull_cost: 150, daily_cost: 50, featured: [], banner_uma: null, banner_support: null,
+	})
+	const record = (id: number, source: PullRecord["source"]): PullRecord => ({
+		gacha: id, product: null, full_price_pulls: 40, daily_pulls: 0, free_pulls: 0, ticket_pulls: 0, cards: [], source, carats: null, updated_at: "2026-12-11T00:00:00Z",
+	})
+	async function pick(...files: File[]) {
+		show()
+		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
+		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files } })
+		return panel
+	}
+	beforeEach(() => {
+		gachas = [gacha(30100, "Oguri banner"), gacha(30102, "Maruzensky banner")]
+	})
+
+	it("shows each banner, and sends the draws and nothing else", async () => {
+		const panel = await pick(history())
+		const section = within(await panel.findByRole("region", { name: "Pulls in the files" }))
+		expect(section.getByText("2 pulls on 2 banners in the file.")).toBeInTheDocument()
+		expect(section.getByText("1 banner the site doesn't have yet, left out.")).toBeInTheDocument()
+		expect(section.queryByRole("checkbox")).toBeNull()
+		fireEvent.click(panel.getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(calls("POST")).toHaveLength(1))
+		const at = Date.UTC(2026, 11, 10, 10) / 1000
+		expect(calls("POST")[0]).toEqual({
+			path: "/pull-records/import",
+			body: { banners: [
+				{ gacha: 30100, use_file: false, draws: [[at + 10, 1, 0, 150, [100601]]] },
+				{ gacha: 30102, use_file: false, draws: [[at + 20, 1, 0, 150, [100401]]] },
+			] },
+		})
+		await waitFor(() => expect(screen.queryByRole("region", { name: "Import from the game" })).not.toBeInTheDocument())
+	})
+
+	it("keeps a typed record unless its banner is switched to the file", async () => {
+		pullRecords = [record(30100, "hand"), record(30102, "file")]
+		const panel = await pick(history())
+		const section = within(await panel.findByRole("region", { name: "Pulls in the files" }))
+		// Only the typed one asks, first and with both sides shown.
+		const [first] = section.getAllByRole("listitem")
+		expect(first).toHaveTextContent("Typed")
+		expect(first).toHaveTextContent("40 pulls")
+		expect(section.getAllByRole("checkbox")).toHaveLength(1)
+		fireEvent.click(panel.getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(calls("POST")).toHaveLength(1))
+		expect(calls("POST")[0].body.banners).toEqual([expect.objectContaining({ gacha: 30102 })])
+	})
+
+	it("sends a typed banner that was switched as one to replace", async () => {
+		pullRecords = [record(30100, "hand")]
+		const panel = await pick(history())
+		fireEvent.click(await panel.findByRole("checkbox"))
+		fireEvent.click(panel.getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(calls("POST")).toHaveLength(1))
+		expect(calls("POST")[0].body.banners).toEqual([expect.objectContaining({ gacha: 30100, use_file: true }), expect.objectContaining({ gacha: 30102, use_file: false })])
+	})
+
+	it("reads one history at a time, and nothing of a cut one", async () => {
+		const panel = await pick(history(), history("history_000.json"))
+		expect(await panel.findByRole("alert")).toHaveTextContent("history_000.json: one gacha history at a time.")
+		const cut = new File([JSON.stringify({ gacha_exec_history_array: [exec(1, 30100, "10")], gacha_reward_history_array: [] })], "gacha_history.json")
+		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: [cut] } })
+		await waitFor(() => expect(panel.getByRole("alert")).toHaveTextContent("gacha_history.json: it was cut short or edited, so none of it was read."))
+		expect(panel.getByRole("button", { name: "Save" })).toBeDisabled()
+	})
+
+	it("adds no pulls to another account's when the import overwrites", async () => {
+		HTMLDialogElement.prototype.showModal = function () { this.open = true }
+		HTMLDialogElement.prototype.close = function () { this.open = false }
+		pullRecords = [record(30102, "file")]
+		importRefusals = [{ status: 409, body: { error: "This import is from a different game account.", code: "different_account" } }]
+		const json = (name: string, row: object) => new File([JSON.stringify([row])], name)
+		const panel = await pick(
+			json("trained_chara_data.json", { viewer_id: 7, trained_chara_id: 12, card_id: 100401, speed: 1200, stamina: 800, power: 1000, guts: 400, wiz: 900, skill_array: [] }),
+			json("card_data.json", { card_id: 100401, rarity: 4, talent_level: 5 }),
+			json("support_card_data.json", { viewer_id: 7, support_card_id: 30028, limit_break_count: 4, stock: 1 }),
+			history()
+		)
+		await panel.findByRole("region", { name: "Pulls in the files" })
+		fireEvent.click(panel.getByRole("button", { name: "Save" }))
+		fireEvent.click(within(await screen.findByRole("dialog", { name: "Overwrite everything with this account?" })).getByRole("button", { name: "Overwrite" }))
+		fireEvent.click(within(await screen.findByRole("dialog", { name: "Are you sure?" })).getByRole("button", { name: "Yes, overwrite" }))
+		await waitFor(() => expect(screen.queryByRole("region", { name: "Import from the game" })).not.toBeInTheDocument())
+		expect(calls("POST").map((call) => call.path)).toEqual(["/trained-umas/import", "/trained-umas/import", "/roster/import"])
+	})
+})
+
 describe("the Umas and Support cards tabs", () => {
 	it("adds an uma at her base stars with a tap, then sets her stars in her editor; JP-only umas are not offered", async () => {
 		show("/app/collection?tab=umas")
@@ -419,7 +548,7 @@ describe("the Umas and Support cards tabs", () => {
 
 		fireEvent.click(grid.getByRole("button", { name: "More list actions" }))
 		fireEvent.click(grid.getByRole("button", { name: "Start over" }))
-		expect(grid.getByText(/Remove all 1 umas\? This can't be undone\./)).toBeInTheDocument()
+		expect(grid.getByText(/Remove 1 umas\? This can't be undone\./)).toBeInTheDocument()
 		expect(calls("DELETE")).toHaveLength(0)
 		fireEvent.click(grid.getByRole("button", { name: "Remove all" }))
 		// The remove still waiting is sent, and answered, before the list is emptied.
@@ -765,7 +894,7 @@ describe("her card", () => {
 		factor_info_array: factors(103, 1000401),
 		succession_chara_array: [
 			{ position_id: 10, card_id: 100401, rank: 17, factor_info_array: factors(102, 3401) },
-			{ position_id: 11, card_id: 100601, rank: 15, factor_info_array: factors(201) },
+			{ position_id: 11, card_id: 100601, rank: 15, factor_info_array: factors(201, 1000401) },
 			{ position_id: 20, card_id: 100601, rank: 18, factor_info_array: factors(201) },
 		],
 		support_card_list: [{ position: 1, support_card_id: 30028, limit_break_count: 4 }],
@@ -797,6 +926,10 @@ describe("her card", () => {
 		expect(passes.getByText("0 unique sparks and 1 white spark across the three of them")).toBeInTheDocument()
 		expect(card.getByText("Parent · SS")).toBeInTheDocument()
 		expect(card.getByText("Parent · SS+")).toBeInTheDocument()
+		// Her own Oka Sho alone until every spark is asked for, then her grandparent's too.
+		expect(card.getAllByText("Oka Sho")).toHaveLength(1)
+		fireEvent.click(card.getByRole("button", { name: "All sparks" }))
+		expect(card.getAllByText("Oka Sho")).toHaveLength(2)
 
 		fireEvent.click(card.getByRole("tab", { name: /Training/ }))
 		expect(card.getByRole("img", { name: "Finishing places, in order: 1, 2, 1" })).toBeInTheDocument()

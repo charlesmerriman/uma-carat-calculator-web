@@ -65,6 +65,17 @@ export interface SupporterStatus {
 	benefits?: string[]
 }
 
+/**
+ * A content creator's one link (backend channel_links.describe). `url` is
+ * always an https address on youtube.com or twitch.tv, built by the server.
+ */
+export interface CreatorChannel {
+	platform: "youtube" | "twitch"
+	/** The name as the platform writes it, or "" when the address holds only a channel id. */
+	label: string
+	url: string
+}
+
 /** The Admin panel's pages (backend site_admin/registry.SECTIONS), in order. */
 export type AdminSection = "today" | "content" | "site" | "people" | "history"
 
@@ -82,7 +93,13 @@ export interface SiteAdmin {
 	sections: AdminSection[]
 	/** The pages to draw. Absent from an API older than the overhaul's: then they are worked out from `sections`. */
 	pages?: AdminPage[]
-	/** The authenticator unlock for people and settings: "none" until release 3. */
+	/**
+	 * Whether Admin mode asks this account for its authenticator code: "setup"
+	 * when it has no authenticator to read one from. Not whether this browser has
+	 * typed one. Absent from an API older than the code, which asks for nothing.
+	 */
+	code?: "off" | "on" | "setup"
+	/** The unlock for people and settings: "none" until release 3. */
 	unlock: "none" | "locked" | "open"
 }
 
@@ -124,7 +141,7 @@ export interface Account {
 	oshis: Oshi[]
 	/**
 	 * How many favorites the account covers: 1 for everyone, more by Patreon
-	 * tier (the free slot plus 2, 4 or 6). A count the server has already
+	 * tier (the free slot plus 2, 4 or 6), and the most for creators and staff. A count the server has already
 	 * resolved from its ladder, not a tier order — draw this many tiles and do
 	 * no arithmetic. Top-level rather than inside `supporter` because a free
 	 * account has a count too.
@@ -139,14 +156,14 @@ export interface Account {
 	oshi_uma_ids?: number[]
 	/**
 	 * Whether a costume variant ("Special Week (Summer)") may be ADDED as a
-	 * favorite: supporters and staff. Resolved by the server like
+	 * favorite: supporters, creators and staff. Resolved by the server like
 	 * `oshi_slots`, so the picker only locks tiles; the rule lives in the
 	 * serializer. A variant already held is never taken away.
 	 */
 	oshi_variants: boolean
 	/**
 	 * Whether the ad script should show this account no ads: supporters on
-	 * any paid tier and staff (backend benefits.ad_free_for). The provider
+	 * any paid tier, creators and staff (backend benefits.ad_free_for). The provider
 	 * turns it into the body class Raptive's layout honours
 	 * (services/adFreeClass.ts). Optional because an API older than the
 	 * field sends nothing, which reads as "ads".
@@ -154,11 +171,19 @@ export interface Account {
 	ad_free?: boolean
 	/**
 	 * Whether features still in early access are open to this account:
-	 * supporters, staff, and accounts the owner granted it in the admin
+	 * supporters, creators, staff, and accounts the owner granted it in the admin
 	 * (backend benefits.early_access_for). It says who;
 	 * which features are early is the client's (hooks/usePvpAccess.ts).
 	 */
 	early_access: boolean
+	/**
+	 * Whether staff marked them a content creator: the label beside their name,
+	 * and every paid feature with no pledge (already resolved in the fields
+	 * above). `supporter` stays about the pledge alone. Absent from an older API.
+	 */
+	content_creator?: boolean
+	/** Their channel link as their profile card shows it, or null. Absent from an older API. */
+	channel?: CreatorChannel | null
 	/**
 	 * Whether the PvP page offers this account the guide editor: staff
 	 * accounts only (backend pvp_guide_editing.can_edit). Draws the tab only;
@@ -189,7 +214,7 @@ export interface Account {
 
 /**
  * The body of PATCH /account. Partial: send only what changed. The server
- * writes these two fields and ignores anything else in the body.
+ * writes these fields and ignores anything else in the body.
  *
  * `oshis` is the WHOLE ordered list of uma ids, replacing what is stored; the
  * first becomes the picture and `[]` clears them. The server refuses a list
@@ -204,6 +229,12 @@ export interface AccountPreferencesPatch {
 	show_name_on_supporters?: boolean
 	/** The whole list of kinds switched off; the server keeps its own order. */
 	notifications_off?: NotificationKind[]
+	/**
+	 * A content creator's YouTube or Twitch channel as they typed it, or "" to
+	 * remove it. The server stores an address it builds itself and answers with
+	 * that one as `channel`.
+	 */
+	channel_url?: string
 }
 
 /**

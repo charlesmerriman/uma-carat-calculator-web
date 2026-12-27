@@ -5,11 +5,13 @@
  * readers. Drawn only for an event with a course record
  * (notes/course-map-plan.md; the look is notes/course-map-visual-plan.md).
  *
- * The map is the strip by default; Track is the switch (owner, 2026-10-29),
- * with Real shape | Schematic, real when the course has one (fetched
- * the first time Track is chosen, services/courseQueries.ts), the choice
- * remembered per device. The switches are in the Layers menu (owner,
- * 2026-12-22; CourseViewChoices). A switch cross-fades.
+ * The map is Strip | Track | Both. The track is the course's own path
+ * (services/courseQueries.ts); one that runs over its own ground is drawn with
+ * its laps pulled apart (Schematic, the default) or as the one loop it is (Real
+ * shape: owner, 2026-12-10), the choice remembered per device, and the loop has
+ * a button per lap. That switch and its laps are on the map's own row
+ * (CourseShapeControls), the others in the Layers menu (owner, 2026-12-22;
+ * CourseViewChoices). A switch cross-fades; a lap is redrawn in place.
  *
  * On a phone it is the compact track over the strip running down the page
  * (owner, 2026-10-29 and 2026-11-03). Two strips, one shown, CSS picking: the
@@ -24,7 +26,7 @@ import type { RaceCourse, RaceEvent } from "../../types"
 import type { PvpGuide } from "../../types/pvpGuide"
 import { AuthContext } from "../../services/AuthContext"
 import { useCachedCourseZones, useCourseShape, useCourseZones } from "../../services/courseQueries"
-import { setTrackColours, TRACK_COLOUR_OPTIONS, useCourseShapeChoice, useTrackColours, type CourseShapeChoice, type TrackColours } from "../../services/courseShapeStore"
+import { setTrackColours, TRACK_COLOUR_OPTIONS, useCourseLapsChoice, useTrackColours, type TrackColours } from "../../services/courseShapeStore"
 import {
 	COURSE_MAP_ID,
 	setAccelsOpen,
@@ -69,21 +71,24 @@ import CourseFactsList from "./CourseFactsList"
 import CourseHeadline from "./CourseHeadline"
 import CourseLegend from "./CourseLegend"
 import CourseLayersMenu, { type VeteranMenuRow } from "./CourseLayersMenu"
+import CourseShapeControls, { HeldLapButtons, ShapeSwitch } from "./CourseShapeControls"
 import CourseStrip, { type LaneHead } from "./CourseStrip"
 import CourseTrack from "./CourseTrack"
+import { createCourseCursor } from "./useCourseCursor"
 import CourseVerdictCard from "./CourseVerdictCard"
 import CourseViewChoices from "./CourseViewChoices"
 import Segmented from "./Segmented"
 import { courseName } from "./courseName"
+import { useCourseLaps } from "./useCourseLaps"
+import { useTrackWidth } from "./useTrackWidth"
 import VeteranLayerSource, { type VeteranLayerData } from "./VeteranLayerSource"
 
 // "both": the track with the strip under it, as in the team's render (owner, 2026-11-03).
 // The bar stuck to the top has the same three, chosen apart (courseMapStore).
 type View = StuckView
-type ShapeChoice = CourseShapeChoice
 // One colour per team spot for the veterans' layer (notes/course-map-visual-plan.md).
 const VETERAN_COLOURS = ["var(--color-course-vet-1)", "var(--color-course-vet-2)", "var(--color-course-vet-3)"]
-// A phone's block, less its padding (below Tailwind's sm, 640px).
+// A phone's block, less its padding (below Tailwind's sm, 640px), at its widest.
 const PHONE_TRACK_PX = 358
 // The phone strip's race width inside its sideways scroller: a 720px strip less
 // the 60px label column. Wide enough for every section number and the words.
@@ -103,6 +108,16 @@ const STUCK_TRACK_ALONE_PX = { width: 900, height: 360 }
 // The stuck strip's race width beside that track (a 1440 screen leaves it
 // about 780), what its words and metres are spaced for.
 const STUCK_BOTH_STRIP_PX = 720
+// A bar narrower than this (a tablet) has no room for a strip beside the track:
+// at 768 it was 213px of cut-off words, at 640 half that, with a mark's words
+// past the bar's end. There Both puts the strip under the track, the bar's full
+// width, and the track is capped so the bar is about as tall as Track's.
+const STUCK_BESIDE_MIN_PX = 960
+const STUCK_STACKED_TRACK_PX = { width: STUCK_TRACK_PX.width, height: 160 }
+// The bar's own padding and edges, and the strip's label column: what its race
+// loses of the bar's width.
+const STUCK_BAR_SIDES_PX = 34
+const STRIP_LABEL_PX = 60
 // A phone's stuck bar: the small bare track alone (owner, 2026-12-07, for
 // Henry's "mobile view does not get pin option"). The height is the cap: a
 // phone already pins its places row, the View tabs and the style tabs, about
@@ -168,9 +183,11 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	guide?: PvpGuide | null
 }) {
 	const reduceMotion = useReducedMotion()
-	const [view, setView] = useState<View>("strip")
+	// Both until the reader picks another (the team, 2026-12-26: people never found
+	// the track behind the Layers menu). The stuck bar keeps its own, slimmer start.
+	const [view, setView] = useState<View>("both")
 	// Remembered per device, through a store: the page is prerendered.
-	const shapeChoice = useCourseShapeChoice()
+	const lapsChoice = useCourseLapsChoice()
 	// The track's surface by race phase or by corners and straights, remembered the same way.
 	const trackColours = useTrackColours()
 	// The page's course, for skill cards far from the map (CourseVerdict).
@@ -211,20 +228,26 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const stuckView = useStuckView()
 	// A phone's own pick, the track until the reader picks the strip (courseMapStore).
 	const phoneStuckView = usePhoneStuckView()
-	// The real shape, fetched the first time Track is chosen on a desktop (most
-	// readers stay on the strip), in place or for the stuck bar, and right away
-	// on a phone.
+	// The real shape, fetched as the map opens: the page starts on Both, and a
+	// phone always draws its track. Only a map switched to Strip, with a slim
+	// stuck bar, does without it.
 	const real = useCourseShape(view !== "strip" || narrow || (sticky && stuckView !== "strip") ? course.id : null)
 	const realShape = real.data ?? null
-	// Waiting for it holds the box, rather than flash the schematic first.
-	const waiting = view !== "strip" && shapeChoice === "real" && real.isPending
+	// Waiting for it holds the box, rather than flash the oval first.
+	const waiting = view !== "strip" && real.isPending
 
 	const schematic = useMemo(() => schematicShape(course), [course])
-	const showing: ShapeChoice = shapeChoice === "real" && realShape ? "real" : "schematic"
-	const shape = showing === "real" && realShape ? realShape : schematic
-	// The phone's track: the real shape once it is in, the schematic for a
+	// The oval worked out from the record is only for a course with no path file.
+	const shape = realShape ?? schematic
+	// The two ways to draw laps are one drawing on a course that never runs its
+	// own ground twice, so there is a choice, and a lap to pick, only past one lap.
+	const laps = useCourseLaps(course, realShape)
+	const showing = laps.count > 1 ? lapsChoice : null
+	const lapProps = showing === "loop" ? { laps: "real", lap: laps.lap } as const : { laps: "rings" } as const
+	// The phone's track: the real shape once it is in, the oval for a
 	// course with no path file, nothing while the fetch is out.
 	const phoneShape = realShape ?? (real.data === null ? schematic : null)
+	const [trackBoxRef, trackPx] = useTrackWidth(PHONE_TRACK_PX)
 	const fade = { duration: reduceMotion ? 0 : 0.2 }
 
 	// The layers (notes/course-map-plan.md, "The layer menu"): the skill row
@@ -241,6 +264,11 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const styleTab = useStyleTab()
 	// The strip's layer span under the pointer, lit on the track above it (Both view).
 	const [preview, setPreview] = useState<string | null>(null)
+	// The metre under the pointer, one for the map in place and one for the bar
+	// stuck to the top. Handed down, never read here: it changes as fast as the
+	// pointer moves, and this block must not redraw for it (useCourseCursor.ts).
+	const [cursor] = useState(createCourseCursor)
+	const [stuckCursor] = useState(createCourseCursor)
 	const veteransOn = signedIn && layers.veterans && event !== null
 	const [veteranData, setVeteranData] = useState<VeteranLayerData | null>(null)
 	const zones = useCourseZones(lit.length > 0 || veteransOn ? course.id : null).data
@@ -571,16 +599,21 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// row is scrolled away: each switches its own view, and the rest is shared.
 	const layersMenu = (label: string, value: View, onChange: (next: View) => void) => (
 		<CourseLayersMenu
-			view={<CourseViewChoices label={label} view={value} onView={onChange} shape={realShape && showing} />}
+			view={<CourseViewChoices label={label} view={value} onView={onChange} />}
 			signedIn={signedIn}
 			veteransNote={veteranData?.note ?? null}
 			veterans={layer.menu}
 		/>
 	)
 	// The real shape is still on its way: hold the track's place rather than
-	// flash the schematic, as the in-place map does.
-	const stuckTrackWaiting = shapeChoice === "real" && real.isPending
-	const stuckTrackPx = stuckView === "track" ? STUCK_TRACK_ALONE_PX : STUCK_TRACK_PX
+	// flash the oval, as the in-place map does.
+	const stuckTrackWaiting = real.isPending
+	// Alone, never wider than the bar inside its padding: on a small tablet the
+	// track ran past both ends of it, a slope's chip cut in half.
+	const stuckStacked = stuck !== null && stuckView === "both" && stuck.width < STUCK_BESIDE_MIN_PX
+	const stuckTrackPx = stuckView === "track"
+		? { ...STUCK_TRACK_ALONE_PX, width: Math.min(STUCK_TRACK_ALONE_PX.width, (stuck?.width ?? Infinity) - STUCK_BAR_SIDES_PX) }
+		: stuckStacked ? STUCK_STACKED_TRACK_PX : STUCK_TRACK_PX
 	const stuckBar = stuck && createPortal(
 		<div
 			ref={stuckBarRef}
@@ -596,8 +629,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 		>
 			<div className="mb-1 flex items-center gap-3">
 				{/* Not on a phone: its row holds the course's name, a switch and
-				    Unstick, and the region's own name says what the bar is. */}
-				{!narrow && <h3 className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>}
+				    Unstick, and the region's own name says what the bar is. Nor on a
+				    tablet, where the lap buttons want its room. */}
+				{!narrow && <h3 className="hidden shrink-0 lg:block text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>}
 				<span className="min-w-0 truncate text-xs text-gray-300">{courseName(course)}</span>
 				{/* The track's arcs carry icons only, so in Track and Both their
 				    names sit here, in the row the bar already has (owner,
@@ -616,15 +650,20 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							options={[{ value: "strip", label: "Strip" }, { value: "track", label: "Track" }]}
 						/>
 					) : (
-						layersMenu("Stuck map view", stuckView, setStuckView)
+						<>
+							{stuckView !== "strip" && <CourseShapeControls choice={showing} laps={laps} holdLaps={false} className="flex" />}
+							{layersMenu("Stuck map view", stuckView, setStuckView)}
+						</>
 					)}
 					<button
 						type="button"
 						onClick={() => setStickyMap(false)}
+						aria-label="Unstick"
 						className="flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
 					>
 						<PinOff className="h-3.5 w-3.5" aria-hidden="true" />
-						Unstick
+						{/* The pin alone on a small tablet, whose row is full. */}
+						<span className={narrow ? "" : "hidden md:inline"}>Unstick</span>
 					</button>
 				</div>
 			</div>
@@ -632,13 +671,13 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			    verdict card: a hovered chip already carries the verdict in its own
 			    popup, so the card beside the track repeated it (owner, 2026-11-25).
 			    Strip: the strip. Track: the track, centred. Both: the track, then
-			    the strip in the room beside it. A phone: its small bare track,
+			    the strip in the room beside it, or under it on a tablet. A phone: its small bare track,
 			    centred, the spinner holding its place while the shape is out, or
 			    the slim strip at the in-place phone strip's width, scrolled
 			    sideways (overscroll-x-contain: a swipe at its end never turns into
 			    the browser's back gesture). */}
 			{narrow && phoneStuckView === "strip" ? (
-				<div className="-mx-3 overflow-x-auto overscroll-x-contain px-3">
+				<div className="-mx-3 overflow-x-auto overscroll-x-contain px-3" data-strip-scroller="">
 					<CourseStrip
 						course={course}
 						orientation="horizontal"
@@ -650,6 +689,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						reservedLanes={shownLanes}
 						preview={preview}
 						onPreview={setPreview}
+						cursor={stuckCursor}
 					/>
 				</div>
 			) : narrow ? (
@@ -664,6 +704,8 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							showWords={false}
 							colours={trackColours}
 							overlays={layer.overlays}
+							cursor={stuckCursor}
+							{...lapProps}
 						/>
 					) : (
 						<div className="flex items-center justify-center" style={{ height: STUCK_PHONE_TRACK_PX.height }}>
@@ -672,7 +714,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					)}
 				</div>
 			) : (
-			<div className={`flex items-start gap-4 ${stuckView === "track" ? "justify-center" : ""}`}>
+			<div className={stuckStacked ? "flex flex-col items-center gap-2" : `flex items-start gap-4 ${stuckView === "track" ? "justify-center" : ""}`}>
 				{stuckView !== "strip" && (
 					<div className="shrink-0">
 						{stuckTrackWaiting ? (
@@ -695,17 +737,20 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 								overlays={layer.overlays}
 								preview={preview}
 								onPreview={setPreview}
+								cursor={stuckCursor}
+								{...lapProps}
 							/>
 						)}
 					</div>
 				)}
 				{stuckView === "both" && (
 					// Spaced for the narrower room beside the track, so a part's metres
-					// show only where they fit (at the default 1,000 they ran into its words).
-					<CourseStrip course={course} orientation="horizontal" slim widthPx={STUCK_BOTH_STRIP_PX} overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} className="min-w-0 flex-1" />
+					// show only where they fit (at the default 1,000 they ran into its
+					// words); under the track, for the bar's own width.
+					<CourseStrip course={course} orientation="horizontal" slim widthPx={stuckStacked ? stuck.width - STUCK_BAR_SIDES_PX - STRIP_LABEL_PX : STUCK_BOTH_STRIP_PX} overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} cursor={stuckCursor} className={stuckStacked ? "w-full" : "min-w-0 flex-1"} />
 				)}
 				{stuckView === "strip" && (
-					<CourseStrip course={course} orientation="horizontal" slim overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} className="min-w-0 flex-1" />
+					<CourseStrip course={course} orientation="horizontal" slim overlays={layer.overlays} laneHeads={layer.heads} reservedLanes={shownLanes} preview={preview} onPreview={setPreview} cursor={stuckCursor} className="min-w-0 flex-1" />
 				)}
 			</div>
 			)}
@@ -734,7 +779,12 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{/* The header's other panel labels (PANEL_LABEL), less their margin. */}
 				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
 				<span className="text-sm text-gray-300">{courseName(course)}</span>
-				<div className="ml-auto hidden flex-wrap items-center gap-2 sm:flex">
+				{/* Before the buttons where the row has room for everything, and no taller,
+				    so they stay where they are as it comes and goes; on a narrower screen
+				    under them, next to the track. (85rem, not 1360px: Tailwind can't order a
+				    px breakpoint against lg's rem, and lg:w-full won.) */}
+				{view !== "strip" && <CourseShapeControls choice={showing} laps={laps} className="order-last ml-auto hidden justify-end sm:flex lg:w-full min-[85rem]:order-none min-[85rem]:-my-0.5 min-[85rem]:w-auto" />}
+				<div className={`ml-auto hidden flex-wrap items-center gap-2 sm:flex ${view !== "strip" && showing ? "min-[85rem]:ml-0" : ""}`}>
 					{accelsButton}
 					{stickyButton}
 					{layersMenu("Map view", view, setView)}
@@ -789,11 +839,11 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{stickyButton}
 			</div>
 			<div className={`grid gap-4 ${accelsOpen ? "lg:grid-cols-[minmax(0,1fr)_330px]" : ""}`}>
-			<div className="min-w-0">
+			<div ref={trackBoxRef} className="min-w-0">
 			<div className="hidden sm:block">
 				<AnimatePresence mode="wait" initial={false}>
 					<motion.div
-						key={view === "strip" ? "strip" : waiting ? `${view}-waiting` : `${view}-${showing}`}
+						key={view === "strip" ? "strip" : waiting ? `${view}-waiting` : `${view}-${lapProps.laps}`}
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
@@ -805,7 +855,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 									<Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading the course map" />
 								</div>
 							)
-							: <CourseTrack course={course} shape={shape} colours={trackColours} overlays={layer.overlays} preview={preview} onPreview={setPreview} />)}
+							: <CourseTrack course={course} shape={shape} widthPx={trackPx.desktopPx} colours={trackColours} overlays={layer.overlays} preview={preview} onPreview={setPreview} cursor={cursor} {...lapProps} />)}
 						{view !== "strip" && (litSkills.length > 0 || reserveLit) && (
 							// The lit skills by icon and name, each a hover target for its arc.
 							// In a guide the line stays while empty (see reserveLit).
@@ -823,6 +873,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 								reservedLanes={shownLanes}
 								preview={preview}
 								onPreview={setPreview}
+								cursor={cursor}
 							/>
 						)}
 					</motion.div>
@@ -847,7 +898,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{narrow && phoneShape && (
 					// Bare on a phone, the words over a small track crowd it (Henry,
 					// 2026-11-04); a tap shows them, another hides them. The box keeps
-					// its size either way, so nothing below it moves.
+					// its size either way, so nothing below it moves. The tap is the
+					// labels', so it doesn't mark a spot too (tapReads); a tap on the
+					// strip marks its spot on both.
 					<button
 						type="button"
 						aria-pressed={trackWords}
@@ -855,14 +908,21 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						onClick={() => setTrackWords(!trackWords)}
 						className="mb-3 block w-full"
 					>
-						<CourseTrack course={course} shape={phoneShape} widthPx={PHONE_TRACK_PX} compact showWords={trackWords} colours={trackColours} overlays={layer.overlays} />
-						<span className="mt-1 block text-center text-[11px] text-gray-500">{trackWords ? "Tap the track to hide labels" : "Tap the track for labels"}</span>
+						<CourseTrack course={course} shape={phoneShape} widthPx={trackPx.phonePx} compact keepRoom showWords={trackWords} colours={trackColours} overlays={layer.overlays} cursor={cursor} tapReads={false} {...lapProps} />
+						{/* Padding, never a margin: keepRoom's margin would swallow it. */}
+						<span className="block pt-1 text-center text-[11px] text-gray-500">{trackWords ? "Tap the track to hide labels" : "Tap the track for labels"}</span>
 					</button>
 				)}
-				{/* Outside the track's button, so choosing colours doesn't also toggle its labels. */}
+				{/* Outside the track's button, so choosing colours doesn't also toggle its
+				    labels. The laps on a line of their own, under the switch that brings them,
+				    their room kept, as the taller drawing's is (keepRoom): nothing here moves. */}
 				{narrow && phoneShape && (
-					<div className="-mt-1 mb-3 flex justify-center">
-						<Segmented<TrackColours> label="Track colors" value={trackColours} onChange={setTrackColours} options={TRACK_COLOUR_OPTIONS} />
+					<div className="-mt-1 mb-3 flex flex-col items-center gap-2">
+						<div className="flex flex-wrap justify-center gap-2">
+							<Segmented<TrackColours> label="Track colors" value={trackColours} onChange={setTrackColours} options={TRACK_COLOUR_OPTIONS} />
+							{showing && <ShapeSwitch value={showing} />}
+						</div>
+						{showing && <HeldLapButtons choice={showing} laps={laps} />}
 					</div>
 				)}
 				{/* The phone track's foot: "Stick to top" docks the small track once this reaches the line. */}
@@ -884,7 +944,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					</div>
 				</div>
 				{stripDown ? (
-					<CourseStrip course={course} orientation="vertical" overlays={layer.overlays} laneHeads={layer.heads} />
+					<CourseStrip course={course} orientation="vertical" overlays={layer.overlays} laneHeads={layer.heads} cursor={cursor} />
 				) : (
 					// overscroll-x-contain: a swipe that reaches the strip's end stops
 					// there, never turning into the browser's back gesture.
@@ -896,6 +956,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							widthPx={PHONE_STRIP_PX}
 							overlays={layer.overlays}
 							laneHeads={layer.heads}
+							cursor={cursor}
 						/>
 					</div>
 				)}

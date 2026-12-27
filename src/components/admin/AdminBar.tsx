@@ -15,7 +15,8 @@
  * WHAT IS AN ADD AND WHAT IS A TOOL. A page registers one list. A tool that
  * names the table it adds to (`adds`) goes under Add, and the bar hides it
  * from an account that may not add to that table; every other tool goes
- * under Tools. So a page says each tool once and the bar sorts them.
+ * under Tools. So a page says each tool once and the bar sorts them. A tool
+ * with an `on` is a switch: its row is ticked while it is on.
  *
  * EDIT MANY. While tiles are picked on the page (Shift-click, adminPicks.ts)
  * the middle of the bar is the bulk controls, the same component the Library
@@ -33,16 +34,20 @@
  * that writes nothing opens the list, where the reason is. A phone's strip
  * has room for neither: the list still publishes there.
  *
+ * "Enter code" shows after a Cancel in the authenticator dialog, when nothing
+ * else here can load. On the panel, the panel has the button instead.
+ *
  * A "Live" chip says when a dev server is talking to the real site
  * (`npm run dev:live`), since an edit there edits production.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { ChartNoAxesColumn, ChevronUp, Layers, LayoutDashboard, List, MousePointerClick, Plus, ScanSearch, Search, Send, TriangleAlert, Wrench, X, type LucideIcon } from "lucide-react"
+import { ChartNoAxesColumn, Check, ChevronUp, KeyRound, Layers, LayoutDashboard, List, MousePointerClick, Plus, ScanSearch, Search, Send, TriangleAlert, Wrench, X, type LucideIcon } from "lucide-react"
 import { isRemoteBackend } from "../../config/apiSource"
 import { setAdminView } from "../../services/adminModeStore"
 import { useTray } from "../../services/adminTray"
+import { useAdminCode, waitForAdminCode } from "../../services/adminUnlock"
 import { useSiteAdminSchema } from "../../services/siteAdminQueries"
 import { ChangesTray } from "./ChangesTray"
 import { OnThisPage } from "./OnThisPage"
@@ -124,6 +129,7 @@ export const AdminBar = () => {
 	const figures = useAdminFigures()
 	const xray = useAdminXray()
 	const publishing = usePublishTray()
+	const code = useAdminCode()
 	// Which list is open, and on which page it was opened: a list belongs to
 	// the page it was opened on, so moving to another page closes it with no
 	// effect to do the closing.
@@ -188,6 +194,12 @@ export const AdminBar = () => {
 				</span>
 			</span>
 			{import.meta.env.DEV && isRemoteBackend && <span className={adminChip("bad")}>Live site</span>}
+			{code.needed && !onPanel && (
+				<button type="button" className={`${ADMIN_ACCENT} ${ADMIN_SMALL}`} onClick={() => void waitForAdminCode()}>
+					<KeyRound aria-hidden="true" />
+					Enter code
+				</button>
+			)}
 
 			{picking ? (
 				// Edit many: the picked tiles' controls take the bar's middle.
@@ -215,9 +227,10 @@ export const AdminBar = () => {
 							{others.map((tool) => {
 								const Icon = tool.icon ?? Wrench
 								return (
-									<button key={tool.id} type="button" className="admin-bar__row" onClick={() => run(tool)}>
+									<button key={tool.id} type="button" className="admin-bar__row" aria-pressed={tool.on} onClick={() => run(tool)}>
 										<Icon aria-hidden="true" />
 										{tool.label}
+										{tool.on && <Check aria-hidden="true" className="ml-auto" />}
 									</button>
 								)
 							})}

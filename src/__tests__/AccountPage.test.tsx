@@ -345,6 +345,82 @@ describe('AccountPage oshis', () => {
 		)
 	})
 
+	it('offers a creator, who has the most slots already, nothing on Patreon', () => {
+		signedIn(account({ content_creator: true, oshi_slots: 7, oshi_variants: true }))
+
+		renderPage()
+
+		expect(screen.getByText('Content Creator')).toBeInTheDocument()
+		expect(screen.getByText(/you can pick 7/i)).toBeInTheDocument()
+		expect(screen.queryByRole('link', { name: /more slots on patreon/i })).toBeNull()
+	})
+
+	it("doesn't credit a paying creator's slots to the tier", () => {
+		signedIn(account({
+			content_creator: true, oshi_slots: 7, supporter: { is_supporter: true, tier: 'Junior Class', benefits: [] },
+		}))
+
+		renderPage()
+
+		expect(screen.getByText('Junior Class')).toBeInTheDocument()
+		expect(screen.getByText('Content Creator')).toBeInTheDocument()
+		expect(screen.getByText(/you can pick 7/i)).toBeInTheDocument()
+		expect(screen.queryByText(/your tier covers/i)).toBeNull()
+	})
+
+	it('shows the channel field to a creator and nobody else', () => {
+		signedIn(account())
+		const { unmount } = renderPage()
+		expect(screen.queryByLabelText(/youtube or twitch channel/i)).toBeNull()
+		unmount()
+
+		signedIn(account({ content_creator: true, channel: { platform: 'twitch', label: 'somename', url: 'https://www.twitch.tv/somename' } }))
+		renderPage()
+		expect(screen.getByLabelText(/youtube or twitch channel/i)).toHaveValue('https://www.twitch.tv/somename')
+	})
+
+	it("saves a creator's channel and shows the address the server kept", async () => {
+		signedIn(account({ content_creator: true, channel: null }))
+		mockedPatch.mockResolvedValue(response(200, { channel: { platform: 'youtube', label: '@SomeName', url: 'https://www.youtube.com/@SomeName' } }))
+
+		renderPage()
+		const field = screen.getByLabelText(/youtube or twitch channel/i)
+		fireEvent.change(field, { target: { value: ' m.youtube.com/@SomeName/videos ' } })
+		fireEvent.submit(field.closest('form')!)
+
+		await waitFor(() => expect(mockedToast.success).toHaveBeenCalledWith('Channel saved.'))
+		expect(mockedPatch).toHaveBeenCalledWith({ channel_url: 'm.youtube.com/@SomeName/videos' })
+		expect(field).toHaveValue('https://www.youtube.com/@SomeName')
+		expect(auth.refresh).toHaveBeenCalled()
+	})
+
+	it('removes a channel that is cleared', async () => {
+		signedIn(account({ content_creator: true, channel: { platform: 'twitch', label: 'somename', url: 'https://www.twitch.tv/somename' } }))
+		mockedPatch.mockResolvedValue(response(200, { channel: null }))
+
+		renderPage()
+		const field = screen.getByLabelText(/youtube or twitch channel/i)
+		fireEvent.change(field, { target: { value: '' } })
+		fireEvent.submit(field.closest('form')!)
+
+		await waitFor(() => expect(mockedToast.success).toHaveBeenCalledWith('Channel removed.'))
+		expect(mockedPatch).toHaveBeenCalledWith({ channel_url: '' })
+	})
+
+	it("says why a channel was refused and keeps what was typed", async () => {
+		signedIn(account({ content_creator: true, channel: null }))
+		mockedPatch.mockResolvedValue(response(400, { channel_url: ['Use your YouTube or Twitch channel link, like youtube.com/@name or twitch.tv/name.'] }))
+
+		renderPage()
+		const field = screen.getByLabelText(/youtube or twitch channel/i)
+		fireEvent.change(field, { target: { value: 'linktr.ee/somename' } })
+		fireEvent.submit(field.closest('form')!)
+
+		await waitFor(() => expect(mockedToast.error).toHaveBeenCalledWith(
+			'Use your YouTube or Twitch channel link, like youtube.com/@name or twitch.tv/name.'))
+		expect(field).toHaveValue('linktr.ee/somename')
+	})
+
 	it('lets a free account pick its picture from /umas and saves the list', async () => {
 		signedIn(account())
 		mockedUmas.mockImplementation(abortableUmas(response(200, UMAS)))

@@ -42,6 +42,22 @@ describe('statsAreDirty', () => {
 	it('is true when a rank is selected (null → id)', () => {
 		expect(statsAreDirty({ ...DEFAULT_GUEST_STATS, club_rank: 2 })).toBe(true)
 	})
+
+	it('is true when only the balance date is set, and false when an older bundle never had one', () => {
+		expect(statsAreDirty({ ...DEFAULT_GUEST_STATS, balances_at: '2026-12-07T18:00:00Z' })).toBe(true)
+		const { balances_at: _none, ...older } = DEFAULT_GUEST_STATS
+		expect(statsAreDirty(older)).toBe(false)
+	})
+
+	it('is true when only hint books are set, and false when an older bundle never had them', () => {
+		expect(statsAreDirty({ ...DEFAULT_GUEST_STATS, rare_hint_books: 5 })).toBe(true)
+		expect(statsAreDirty({ ...DEFAULT_GUEST_STATS, monthly_shop_books: false })).toBe(true)
+		const {
+			hint_books: _a, hint_textbooks: _b, rare_hint_books: _c, rare_hint_textbooks: _d, monthly_shop_books: _e, ...older
+		} = DEFAULT_GUEST_STATS
+		expect(statsAreDirty(older)).toBe(false)
+		expect(statsAreDirty({ ...older, current_carat: 1 })).toBe(true)
+	})
 })
 
 // ── stash write / read roundtrip ──────────────────────────────────────────────
@@ -150,7 +166,6 @@ describe('toBannerPayload', () => {
 	it('keeps id (and user) on saved banners so the PATCH preserves them', () => {
 		const saved: UserPlannedBanner = {
 			id: 42,
-			user: 1,
 			number_of_pulls: 30, reserved_copies: 0,
 			banner_support: supportBanner,
 		}

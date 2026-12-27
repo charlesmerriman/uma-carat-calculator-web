@@ -230,21 +230,6 @@ export function affinityOf(book: AffinityBook, lineage: AffinityLineage, switche
 export const UNKNOWN_PARENT: AffinityParent = { chara: null, wins: null, grandparents: null }
 
 /**
- * The affinity with `candidate` as the parent at `position` and `other` in
- * the other place (UNKNOWN_PARENT when it is empty). The parent picker shows
- * it on each candidate (the team, 2026-12-18, plan-3 item 7).
- */
-export function affinityWith(
-	book: AffinityBook,
-	trainee: number | null,
-	position: 1 | 2,
-	candidate: AffinityParent,
-	other: AffinityParent
-): Affinity | null {
-	return affinityOf(book, { trainee, parents: position === 1 ? [candidate, other] : [other, candidate] })
-}
-
-/**
  * How far `next` moves the total from `now`, or null when that can't be told:
  * only when the two leave the very same parts unknown is the difference of
  * their known parts the real change (a bare outfit against a veteran, whose

@@ -56,7 +56,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 const slot = (number: number, extra: Record<string, unknown>) => ({ slot: number, order: 0, is_borrow: false, note: "", support_card: null, ...extra })
 const ref = (id: number, name: string) => ({ id, name, image: null, card_type: "speed", rarity: 3 })
 const GUIDE = {
-	event_type: "champions_meeting", event: 10, visibility: "public", tools_public: false, updated_at: "2099-01-01T00:00:00Z", scenario: null,
+	event_type: "champions_meeting", event: 10, visibility: "public", updated_at: "2099-01-01T00:00:00Z", scenario: null,
 	style_ranking: "", short_description: "", meta_analysis: "", team_comps: [], stat_configs: [],
 	uma_recommendations: [], skill_recommendations: [], style_notes: [], skill_mentions: {}, comment_counts: {},
 	decks: [
@@ -75,7 +75,7 @@ vi.mock("../hooks/usePvpGuide", () => ({ usePvpGuide: () => ({ status: "ready", 
 
 const MEMBERS: PvpTeamMember[] = [
 	{ position: 0, uma: 1, style: "late" as const, cards: [{ slot: 1, support_card: 304 }, { slot: 2, support_card: 302 }] },
-	{ position: 1, uma: 3, style: "front" as const, cards: [] },
+	{ position: 1, uma: 3, style: "front" as const, cards: [], parents: [{ position: 1, uma: 6, trained_uma: null, sparks: [103] }] },
 ]
 const team = (key: string, members = MEMBERS): PvpTeam => ({
 	key, id: null, kind: "cm", event: 10, name: "", isFocus: false, notes: [], members, updatedAt: 0,
@@ -134,7 +134,7 @@ describe("Use this deck in My team", () => {
 		expect(value.editTeam).toHaveBeenCalledWith("t1", {
 			members: [
 				MEMBERS[0],
-				{ position: 1, uma: 3, style: "pace", cards: [{ slot: 1, support_card: 304 }, { slot: 2, support_card: 308 }, { slot: 6, support_card: 302 }] },
+				{ position: 1, uma: 3, style: "pace", cards: [{ slot: 1, support_card: 304 }, { slot: 2, support_card: 308 }, { slot: 6, support_card: 302 }], parents: MEMBERS[1].parents },
 			],
 		})
 		expect(screen.queryByRole("region", { name: "Use a guide deck" })).not.toBeInTheDocument()
@@ -173,7 +173,7 @@ describe("Use this deck in My team", () => {
 		expect(value.editTeam).toHaveBeenCalledWith("t1", {
 			members: [
 				...MEMBERS,
-				{ position: 2, uma: 6, style: "pace", cards: [{ slot: 1, support_card: 304 }, { slot: 2, support_card: 308 }, { slot: 6, support_card: 302 }] },
+				{ position: 2, uma: 6, style: "pace", cards: [{ slot: 1, support_card: 304 }, { slot: 2, support_card: 308 }, { slot: 6, support_card: 302 }], parents: [] },
 			],
 		})
 	})

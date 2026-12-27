@@ -14,7 +14,6 @@ import type {
 	GallerySort,
 	PlanFilters,
 	PlanSort,
-	PlanSpending,
 	PlanStrategy,
 	PlanSticker,
 	PlanSweat,
@@ -67,10 +66,11 @@ export async function refusalText(response: Response, fallback: string): Promise
 export async function refusal(response: Response, fallback: string): Promise<{ text: string; field: string | null; code?: string }> {
 	try {
 		const body = (await response.json()) as { error?: unknown; field?: unknown; detail?: unknown; code?: unknown }
-		// A rate limit is DRF's own 429, which carries `detail`, never `error`.
+		// A gallery rate limit is DRF's own 429, which carries `detail`, never `error`.
 		// Without this the player saw the route's generic "didn't load" and a
 		// Try again button that kept failing for up to an hour.
-		if (response.status === 429) return { text: throttledText(body.detail), field: null }
+		// A route that words its own limit (Team Trials' match saves) sends `error`.
+		if (response.status === 429 && !(typeof body.error === "string" && body.error)) return { text: throttledText(body.detail), field: null }
 		return {
 			text: typeof body.error === "string" && body.error ? body.error : fallback,
 			field: typeof body.field === "string" ? body.field : null,
@@ -92,7 +92,7 @@ export function profileCardFetch(target: ProfileCardTarget): Promise<Response> {
  * Finals win and win rates. Both always go out: leaving one off would mean
  * "keep what shows".
  */
-export function pvpTeamPublish(teamId: number, caption: string, strategy: string, shown: Required<ShownResults>): Promise<Response> {
+export function pvpTeamPublish(teamId: number, caption: string, strategy: string, shown: Required<ShownResults> & { show_parents: boolean }): Promise<Response> {
 	return post(`/pvp-teams/${teamId}/publish`, { confirm_public_identity: true, caption, strategy, ...shown })
 }
 
@@ -130,7 +130,9 @@ export function planFeedFetch({
 	if (sort === "top") query.set("window", topWindow)
 	if (filters.range !== null) query.set("range", String(filters.range))
 	if (filters.strategies.length) query.set("strategy", filters.strategies.join(","))
-	if (filters.spending) query.set("spending", filters.spending)
+	// Against null, never truthiness: "at most $0" is a real limit.
+	if (filters.spendMin !== null) query.set("spend_min", String(filters.spendMin))
+	if (filters.spendMax !== null) query.set("spend_max", String(filters.spendMax))
 	if (filters.sweat) query.set("sweat", filters.sweat)
 	if (filters.sticker) query.set("sticker", filters.sticker)
 	return fetch(`${API_URL}/plan-gallery?${query}`, { headers: jsonHeaders() })
@@ -145,11 +147,21 @@ export function planPostCopy(publicId: string, name?: string): Promise<Response>
 	return post(`/plan-gallery/posts/${encodeURIComponent(publicId)}/copy`, name === undefined ? {} : { name })
 }
 
+/** The parts of a plan post its author writes or picks, and who may read it. */
+export type PlanPostWords = Pick<
+	PlanPublishBody,
+	"caption" | "strategy" | "yearly_spend" | "sweat" | "sticker" | "strategies" | "visibility" | "confirm_public_identity"
+>
+
 /** What the posting dialog sends. The ticks are the person's own, every time. */
 export interface PlanPublishBody {
 	caption: string
 	strategy: string
-	spending: PlanSpending | ""
+	/**
+	 * Whole US dollars, null for none; text that isn't a number goes as typed,
+	 * for the API to refuse. Left out for an API older than the amounts.
+	 */
+	yearly_spend?: number | string | null
 	sweat: PlanSweat | ""
 	/** "" for none. Always sent, so an update can take one off. */
 	sticker: PlanSticker | ""
@@ -176,6 +188,15 @@ export interface PlanPublishBody {
 /** Post one of your plans, or update its newest post: 201 for a new post, 200 for an update. */
 export function planPublish(planId: number, body: PlanPublishBody): Promise<Response> {
 	return post(`/plans/${planId}/publish`, body)
+}
+
+/**
+ * Change your own plan post's words, picks and level (PATCH
+ * /gallery/posts/<id>). The banners and notes stay as they were posted, so it
+ * works when the plan behind the post is gone. The answer is the post in full.
+ */
+export function galleryPostSetWords(publicId: string, words: PlanPostWords): Promise<Response> {
+	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { ...words }, "PATCH")
 }
 
 /**

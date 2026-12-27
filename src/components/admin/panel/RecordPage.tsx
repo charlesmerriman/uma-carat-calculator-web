@@ -135,7 +135,9 @@ export const RecordPage = ({ section }: { section: string }) => {
 	}, [dirty, listPath, navigate, nextId, previousId, step])
 
 	if (record.isPending) return <OguriSpinner />
-	if (record.isError) return <p role="alert" className="admin-error text-sm">{record.error.message}</p>
+	// Only with nothing to show: a failed re-read in the background keeps the open
+	// form, and what was typed in it.
+	if (record.data === undefined) return <p role="alert" className="admin-error text-sm">{record.error?.message}</p>
 	const data = record.data
 	const onTimeline = !adding && data.id !== null && TIMELINE_KIND[resource] !== undefined
 	const changes = !adding && data.changes && data.changes.length > 0 ? data.changes : null

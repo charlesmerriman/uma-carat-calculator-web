@@ -11,7 +11,7 @@
  * the token when there is one, as every call does.
  */
 
-import { useQuery, type QueryClient } from "@tanstack/react-query"
+import { useQueries, useQuery, type QueryClient } from "@tanstack/react-query"
 import { authHeaders } from "./authToken"
 import { HttpError } from "./queryClient"
 import { fetchSkillDetail } from "./skillsFetchCalls"
@@ -171,9 +171,16 @@ export function useCardPage(gameId: number | null, { staleTime }: PageOptions = 
 	})
 }
 
+/** Several cards' pages at once, in the order asked, each from the same cache entry as its own page. */
+export function useCardPages(gameIds: readonly number[], { staleTime }: PageOptions = {}) {
+	return useQueries({
+		queries: gameIds.map((gameId) => ({ ...cardPageQuery(gameId), ...(staleTime === undefined ? {} : { staleTime }) })),
+	})
+}
+
 /**
  * Every card's effects (12 KB gzipped), for the card list's Effect filter and
- * "By effect" sort. Asked only once one of them is on show or in use
+ * "By effect" sort, and for Compare. Asked only once one of them is on show or in use
  * (`enabled`), so no other page downloads it.
  */
 export function useCardEffects(enabled: boolean) {

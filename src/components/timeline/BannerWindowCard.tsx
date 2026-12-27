@@ -3,6 +3,7 @@ import PredictedBadge from "../PredictedBadge"
 import type { BannerKey } from "../../utils/bannerHelpers"
 import { formatDate } from "../../utils/dateFormat"
 import { DateTimeRange } from "./DateTimeRange"
+import { JpDates } from "./JpDates"
 import { AnniversaryEventStrip } from "./AnniversaryEventStrip"
 import { LegendRaceNote } from "./LegendRaceNote"
 import { StoryEventStrip } from "./StoryEventStrip"
@@ -207,6 +208,7 @@ export function BannerWindowCard({
 							<span>
 								<DateTimeRange start={group.start_date} end={group.end_date} />
 							</span>
+							<JpDates place="card" rows={group.banners} />
 							{group.is_predicted && <PredictedBadge />}
 						</div>
 					</div>
@@ -216,6 +218,7 @@ export function BannerWindowCard({
 							<span>
 								<DateTimeRange start={group.start_date} end={group.end_date} />
 							</span>
+							<JpDates place="card" rows={group.banners} />
 							{group.is_predicted && <PredictedBadge />}
 						</div>
 					</div>
@@ -233,6 +236,7 @@ export function BannerWindowCard({
 					>
 						<BannerSection
 							section={section}
+							cardBanners={group.banners}
 							isGrouped={isGrouped}
 							groupStartDate={group.start_date}
 							groupEndDate={group.end_date}

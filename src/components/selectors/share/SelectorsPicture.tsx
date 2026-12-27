@@ -9,6 +9,7 @@ import { formatUsd } from "../../../utils/formatCurrency"
 import { PictureFooter, PictureHeadline, PictureMark } from "../../share/PictureParts"
 import { Avatar } from "../../account/Avatar"
 import { SelectorTile, StepUpPicks } from "../SelectorTile"
+import { PlayerNote } from "../../notes/PlayerNote"
 import { isCompact, pictureColumns } from "./selectorsPictureLayout"
 import type { PictureCampaign } from "./selectorsPictureLayout"
 
@@ -174,7 +175,7 @@ function CampaignEntry({ entry, pickOf, catalogue, showDollarTotals }: {
 
 			{/* `wrap-anywhere`: a pasted link has no spaces to break at, and the
 			    card's width is fixed. */}
-			{note && <p className="mt-3 text-[15.5px] leading-[22px] whitespace-pre-line wrap-anywhere text-gray-200">{note}</p>}
+			{note && <p className="mt-3 text-[15.5px] leading-[22px] whitespace-pre-line wrap-anywhere text-gray-200"><PlayerNote text={note} /></p>}
 		</>
 	)
 

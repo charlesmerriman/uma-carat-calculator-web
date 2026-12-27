@@ -9,10 +9,12 @@
  * isTeamPost() (utils/galleryPost.ts), never by which keys it has.
  */
 
+import type { CreatorChannel } from "./account"
 import type { PlannedBannerPayload } from "../services/calculatorFetchCalls"
 import type { UserStats, UserStepUpSelection } from "./user"
 import type { PvpEventKind } from "../utils/pvpEvent"
 import type { MemberStyle, PvpTeamMember } from "./pvpTeam"
+import type { PlannedParent } from "./parents"
 import type { PortraitLayers } from "./portraitLayers"
 import type { PvpGuide } from "./pvpGuide"
 
@@ -41,6 +43,8 @@ export interface GalleryPoster {
 	/** Their Patreon tier's name, or null (no pledge, or they hid it). */
 	tier_name: string | null
 	gallery_style: GalleryStyle | null
+	/** Staff marked them a content creator (backend public_identity.py). Absent from an older API. */
+	creator?: boolean
 }
 
 /** What a name opens: a person is reached through something they posted. */
@@ -62,6 +66,8 @@ export interface ProfileCardData {
 	>
 	/** Their shared plans' totals. Empty unless they turned that on. */
 	plans: { public_id: string; row_count: number; pull_count: number; step_count: number }[]
+	/** A content creator's channel link, or null. Absent from an older API. */
+	channel?: CreatorChannel | null
 }
 
 /** The viewer's vote on a post or a comment. A guest's is null: they can't vote. */
@@ -119,7 +125,10 @@ export interface GalleryWinRates {
 	umas: Array<{ uma: number; wins: number }>
 }
 
-/** What an author shows or hides on their team post. A key left out stays as it is. */
+/**
+ * What an author shows or hides on their team post. A key left out stays as it
+ * is. Parents aren't here: they go with the team, so only a re-post changes them.
+ */
 export interface ShownResults {
 	show_win?: boolean
 	show_win_rates?: boolean
@@ -136,12 +145,15 @@ export interface GalleryRow extends GalleryRowBase {
 	win_rates?: GalleryWinRates | null
 }
 
+/** A parent on a post: who she is and what she passes on, and never whose (backend gallery_parents.py). */
+export type PostedParent = Pick<PlannedParent, "position" | "uma" | "sparks">
+
 /**
- * One of a posted team's umas: a team member, and `won` on the Finals winner.
- * `won` belongs to the post: take it off with teamMemberOf (utils/galleryWin.ts)
- * before a member goes into anyone's own team.
+ * One of a posted team's umas: a team member, `won` on the Finals winner, and
+ * `parents` when the player shows them. Both are the post's: teamMemberOf
+ * (utils/galleryWin.ts) turns a member into one for anyone's own team.
  */
-export type GalleryTeamMember = PvpTeamMember & { won?: boolean }
+export type GalleryTeamMember = Omit<PvpTeamMember, "parents"> & { won?: boolean; parents?: PostedParent[] }
 
 /** One post in full, for the post panel. */
 export interface GalleryPost extends GalleryRow {
@@ -233,7 +245,7 @@ export interface GalleryComment {
 	poster: GalleryPoster | null
 	/**
 	 * For someone who helps make the site: the title beside their name, and the
-	 * look of the whole comment if that title has one. Null for everyone else;
+	 * comment's look if that title has one (a strip of hazard tape at its side). Null for everyone else;
 	 * an API older than flair sends no key.
 	 */
 	flair?: { title: string; look: "hazard_tape" | null } | null
@@ -266,14 +278,13 @@ export const GALLERY_REPORT_REASONS: Array<{ id: GalleryReportReason; label: str
 export interface GalleryCopy {
 	kind: PvpEventKind
 	event: number
-	members: PvpTeamMember[]
+	members: GalleryTeamMember[]
 }
 
 // ── Community plans ──────────────────────────────────────────────────────
 
 export type PlanSort = "top" | "new"
 export type PlanWindow = "day" | "week" | "month" | "all"
-export type PlanSpending = "f2p" | "minnow" | "dolphin" | "orca" | "whale"
 export type PlanSweat = "casual" | "semi_comp" | "comp" | "no_life"
 export type PlanStrategy = "front" | "pace" | "late" | "end"
 /**
@@ -344,7 +355,12 @@ export interface PlanPostRow extends GalleryRowBase {
 		/** Absent from an API older than posted resources, which ignores the tick. */
 		has_resources?: boolean
 	}
-	spending: PlanSpending | null
+	/**
+	 * What the author says they spend in a year, in whole US dollars. 0 is an
+	 * answer, null is "didn't say". Absent from an API older than the amounts.
+	 * (Such an API's `spending` label is still sent and no longer read.)
+	 */
+	yearly_spend?: number | null
 	sweat: PlanSweat | null
 	/** Absent from an API older than stickers. */
 	sticker?: PlanSticker | null
@@ -365,6 +381,8 @@ export interface PostedPurchase {
 
 /** One Community plans post in full, fetched when its row is opened. */
 export interface PlanPost extends PlanPostRow {
+	/** True for its author. Absent from an API whose posts can't be edited in place. */
+	can_edit?: boolean
 	/** "About this plan" (the gallery's `strategy` column), "" when there is none. */
 	strategy: string
 	hidden: boolean
@@ -435,7 +453,11 @@ export interface OwnPostList {
 }
 
 export interface PlanFilterChoices {
-	spending: Array<{ value: PlanSpending; label: string; meaning: string }>
+	/**
+	 * Where the yearly spend slider can stop; the last one means "or more".
+	 * Empty while no listed plan has an amount, absent from an older API.
+	 */
+	spend_stops?: number[]
 	sweat: Array<{ value: PlanSweat; label: string }>
 	/** Absent from an API older than stickers. */
 	stickers?: Array<{ value: PlanSticker; label: string }>
@@ -448,12 +470,14 @@ export interface PlanFilterChoices {
 export interface PlanFilters {
 	range: number | null
 	strategies: PlanStrategy[]
-	spending: PlanSpending | null
+	/** Dollars a year, both included; null is no limit on that side. */
+	spendMin: number | null
+	spendMax: number | null
 	sweat: PlanSweat | null
 	sticker: PlanSticker | null
 }
 
-export const NO_PLAN_FILTERS: PlanFilters = { range: null, strategies: [], spending: null, sweat: null, sticker: null }
+export const NO_PLAN_FILTERS: PlanFilters = { range: null, strategies: [], spendMin: null, spendMax: null, sweat: null, sticker: null }
 
 /** GET /plan-gallery: the top `limit` plans for one sort and set of filters. */
 export interface PlanFeed {

@@ -87,7 +87,7 @@ describe("Guides counting parity with the server (fixtures/guideRankingsParity.j
 			umas.map((rank) => {
 				const totals = rowTotals(rank.appearances, events)
 				return {
-					uma: rank.uma, picks: rank.picks, share: Math.round(rank.share * 1e6) / 1e6, events: rank.events.map(ref),
+					uma: rank.uma, stars: rank.score, share: Math.round(rank.share * 1e6) / 1e6, events: rank.events.map(ref),
 					by_event: totals.byEvent.map(([event, count]) => [ref(event), count]),
 					by_style: totals.byStyle, usage: totals.usage,
 				}

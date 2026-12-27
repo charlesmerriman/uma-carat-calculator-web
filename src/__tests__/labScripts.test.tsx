@@ -77,6 +77,7 @@ function event(id: number, name: string, kind: string, start: string, carats: nu
 	return {
 		id, label: name, picture: null, name, working_name: "", kind, jp_start_at: start,
 		carat_amount: carats, uma_ticket_amount: carats ? 2 : 0, support_ticket_amount: 0, ssr_shard_amount: 0, sr_shard_amount: 0,
+		hint_book_amount: carats ? 10 : 0, hint_textbook_amount: 0, rare_hint_book_amount: 0, rare_hint_textbook_amount: 0,
 	}
 }
 
@@ -87,7 +88,8 @@ const EVENTS: LabTable = {
 		{ name: "working_name", label: "Working name", type: "text", editable: true },
 		{ name: "kind", label: "Kind", type: "text", editable: false },
 		{ name: "jp_start_at", label: "JP start", type: "datetime", editable: false },
-		...["carat_amount", "uma_ticket_amount", "support_ticket_amount", "ssr_shard_amount", "sr_shard_amount"].map((name) => ({ name, label: name, type: "integer" as const, editable: true })),
+		...["carat_amount", "uma_ticket_amount", "support_ticket_amount", "ssr_shard_amount", "sr_shard_amount",
+			"hint_book_amount", "hint_textbook_amount", "rare_hint_book_amount", "rare_hint_textbook_amount"].map((name) => ({ name, label: name, type: "integer" as const, editable: true })),
 	],
 	computed: [],
 	rows: [
@@ -381,7 +383,7 @@ describe("the starters", () => {
 
 	it("copying rewards takes the newest earlier event of the same kind", async () => {
 		const accepted = await accept(recipe("rewards").replace("Type the event's name here", "Next story"))
-		expect(accepted.cells.map((cell) => [cell.field, cell.value])).toEqual([["carat_amount", 800], ["uma_ticket_amount", 2]])
+		expect(accepted.cells.map((cell) => [cell.field, cell.value])).toEqual([["carat_amount", 800], ["uma_ticket_amount", 2], ["hint_book_amount", 10]])
 	})
 
 	it("setting a field where a condition holds touches only the rows that match", async () => {

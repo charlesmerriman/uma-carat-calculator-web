@@ -539,6 +539,10 @@ html:has([data-screen-tabs]) {
 	--color-course-mark: rgb(255 255 255 / 40%);
 	--color-course-gate: #f8fafc;
 	--color-course-beacon: #fff6d6;
+	/* Where the reader is pointing: the strip's line, the track's dot, the lit
+	   phase's edge (components/course/CourseCursor.tsx). The page's own ink, so it
+	   is no phase's colour and no skill's. */
+	--color-course-cursor: #f8fafc;
 	--color-course-heal: #7fe4b0;
 	/* The layers: the lit skill, and one colour per team spot for the veterans
 	   (kept apart from the phases and the running-style colours). The lit skill
@@ -620,6 +624,7 @@ html:has([data-screen-tabs]) {
 	--color-course-mark: rgb(15 23 42 / 45%);
 	--color-course-gate: #0f172a;
 	--color-course-beacon: #0f172a;
+	--color-course-cursor: #0f172a;
 	--color-course-lit-2: #ea580c;
 	--color-course-vet-1: #db2777;
 	--color-course-vet-2: #7c3aed;

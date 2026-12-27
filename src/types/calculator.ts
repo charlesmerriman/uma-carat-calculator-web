@@ -36,7 +36,8 @@ import type { PlanPublishBody } from "../services/galleryFetchCalls"
 export type PostPlanResult = { ok: true; post: PlanPost } | { ok: false; text: string; field: string | null }
 import type { StoryEvent } from "./storyEvent"
 import type { Plan, PlanSharingChanges, SharedPlanCopyOptions } from "./plan"
-import type { IncomeLedgerRow } from "./ledger"
+import type { CareerPeriod } from "./careers"
+import type { HintBookStockStep, IncomeLedgerRow } from "./ledger"
 import type { CalculationConstants } from "./constants"
 import type { CharacterNicknameMap } from "../utils/characterNicknames"
 
@@ -108,6 +109,10 @@ export interface CalculatorData {
 	 * the event rows / champions_meeting_data / league_of_heroes_event_data.
 	 */
 	income_ledger: IncomeLedgerRow[]
+	/** When a career costs half the TP or its races pay more. Absent on an older API: no such days. */
+	career_periods?: CareerPeriod[]
+	/** Absent on an API older than the hint books: the monthly sources then pay none. */
+	hint_book_stock_data?: HintBookStockStep[]
 	/** Admin-editable tunables. Absent on an older API; see DEFAULT_CONSTANTS. */
 	calculation_constants: CalculationConstants
 }
@@ -195,15 +200,25 @@ export interface CalculatorContextType {
 	userStepUpSelectionData: UserStepUpSelection[]
 	/**
 	 * The ledger the projection reads: every row, minus the race events the
-	 * player is skipping (`skipped_race_events`). Every engine consumer takes
-	 * THIS one, so a skip reaches all of them at once.
+	 * player is skipping (`skipped_race_events`), with what they logged in CM
+	 * Runs on the meetings they raced (hooks/useProjectionLedger). Every engine
+	 * consumer takes THIS one, so both reach all of them at once.
 	 */
 	incomeLedger: IncomeLedgerRow[]
 	/**
-	 * Every row, skips included. Only for the Timeline's "taking part" switch,
-	 * which must find a skipped event to offer it back. Never project from it.
+	 * Every row as served: skips included, nothing logged. For the Timeline's
+	 * "taking part" switch, which must find a skipped event to offer it back, and
+	 * for what isn't the player's own income (PostedIncome, the Lab's sample).
+	 * Never project the player's own from it.
 	 */
 	fullIncomeLedger: IncomeLedgerRow[]
+	/**
+	 * When careers are cheaper or pay more, or NULL WHILE CAREERS ARE CLOSED to
+	 * this visitor (hooks/useCareersAccess.ts). The one gate: pass it on as it is.
+	 */
+	careerPeriods: CareerPeriod[] | null
+	/** The hint books the shop and the Training Pass pay each month, by date. */
+	hintBookStock: HintBookStockStep[]
 	calculationConstants: CalculationConstants
 	timerIsGoing: boolean
 	// The initial /calculator-data fetch. Exposed rather than gated inside the

@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 24, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 27, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -74,9 +74,13 @@ export const PrivacyPolicy: React.FC = () => {
 						Switzerland).
 					</p>
 					<p className={paragraph}>
-						Patreon supporters are the one exception. If you pledge to us on Patreon, Patreon
-						shares your name and email address with us, and we keep them in our supporter
-						list. See &quot;Patreon Supporters&quot; below.
+						There are two exceptions. The first is Patreon supporters. If you pledge to us on
+						Patreon, Patreon shares your name and email address with us, and we keep them in our
+						supporter list. See &quot;Patreon Supporters&quot; below.
+					</p>
+					<p className={paragraph}>
+						The second is content creators, who can choose to show a link to their YouTube or
+						Twitch channel. See &quot;Content Creators&quot; below.
 					</p>
 
 					<h2 className={heading}>Who Is Responsible</h2>
@@ -132,8 +136,9 @@ export const PrivacyPolicy: React.FC = () => {
 					</p>
 					<p className={paragraph}>
 						When you use the calculator, we store the planning data you enter, including
-						your current in-game resources (such as carats and tickets), your selected
-						income ranks, the banners you plan to pull on, the selectors and packs you plan
+						your current in-game resources (such as carats and tickets) and the date you
+						say they are from, your selected
+						income ranks, how many careers you do, the banners you plan to pull on, the selectors and packs you plan
 						to buy, and any notes you write on your banners and campaigns.
 						Notes are shown only to you unless you choose to show them on a plan you share or
 						post. This data is tied to your
@@ -157,13 +162,16 @@ export const PrivacyPolicy: React.FC = () => {
 						we store each one&apos;s uma, stats, aptitudes and skills, and if you mark the umas
 						and support cards you own, we store which ones, with their stars or limit break.
 						All of it is kept on your account only (a guest can&apos;t add any), and it is
-						deleted with your account. Only you can see it, except a Finals win or win rates you
-						choose to show on a gallery post. We also count it into totals across
+						deleted with your account. Only you can see it, except a Finals win, win rates or an
+						uma&apos;s parents you choose to show on a gallery post. We also count it into totals across
 						all players, such as how often an uma wins in Champions Meeting. Your saved PvP
 						teams count toward these totals too, whether or not you post them to the gallery.
 						Your Team Trials lineups and matches count too, and so do the decks and parents of
 						the veterans you run in them. A total never names anyone, but where few players run an
-						uma, her figures can be one player&apos;s own. If you import from files the game
+						uma, her figures can be one player&apos;s own. If you pick parents for an uma on
+						My team, we store which umas or veterans they are and the sparks you typed for
+						them. As a guest, they stay in your browser until you sign in. Only you can see
+						them, unless you show them on a gallery post. If you import from files the game
 						data tool umadump wrote, the files are read in your browser and we keep everything
 						they say about your veterans, umas and cards, including your game account id and
 						the notes you wrote on your veterans. Other players&apos; account ids in them (a
@@ -172,17 +180,31 @@ export const PrivacyPolicy: React.FC = () => {
 						your browser, and only your own umas&apos; places, running styles and the reasons
 						they lost, and the uma that won each race, reach us. Other players&apos; names,
 						account ids and builds in those files never
-						leave your device. If you read Team Trials match files, they are read in your
+						leave your device. If you import umadump&apos;s gacha history, it is read in your
+						browser, and the time, number of cards and cost of each pull, with the ★3 umas and
+						SSR support cards it gave (and ★2 and SR ones from guaranteed tickets), reach us.
+						Your game account id doesn&apos;t. If you read Team Trials match files, they are read in your
 						browser too, and we store each match on your account: when it was played, its
 						score and class, and for each of your runners which uma and veteran she is, her
 						race, place, score and running style, the skills she carried and which of them
-						fired. Your opponents&apos; teams never leave your device.
+						fired. We keep your newest 1,000 matches and delete older ones. Your
+						opponents&apos; teams never leave your device.
+					</p>
+					<p className={paragraph}>
+						If you keep your pull history in your Collection, we store how many pulls you made
+						on each banner and how you paid for them (full price, daily, free or with tickets),
+						the ★3 umas and SSR support cards you got, the ★2 umas and SR cards from guaranteed
+						tickets, and what you chose with selector tickets. Signed in, you see your own
+						records on that page. We may also add everyone&apos;s pull history together into
+						totals, such as how many pulls a banner got, with no names in them. You can remove
+						one record or all of them there, or email us for a copy, and your records are
+						deleted with your account.
 					</p>
 					<p className={paragraph}>
 						If you start the umadump watch, the Site keeps reading the folder you picked while
 						you have any calculator page open, until you stop it. It saves the same things as
 						when you pick those files yourself. It also compares the game account id in the files
-						with the one from your last import, so two game accounts don&apos;t get mixed up. Your
+						and folder names with the one from your last import, so two game accounts don&apos;t get mixed up. Your
 						browser remembers the folder, your choices for the watch and, if you play on another
 						game account, a scrambled form of that account&apos;s id. Those stay on your device,
 						and pressing Stop deletes them.
@@ -212,7 +234,9 @@ export const PrivacyPolicy: React.FC = () => {
 						leave it switched on, your tier. You can also choose to show which of your umas won
 						the Finals and in which group, and how many of the races you logged with that team
 						each uma won. Those numbers change as you log more races. You can hide either at any
-						time. Your name, picture and tier also show next to any comment you write, on a
+						time. You can also choose to show the parents and grandparents of your umas: which
+						umas they are and their sparks. We never show whose they are. To remove them, update
+						the post without the box, or take it down. Your name, picture and tier also show next to any comment you write, on a
 						team or on a PvP guide. A thumbs-up you give a comment only adds to its count: nobody
 						can see who gave it.
 					</p>
@@ -224,7 +248,10 @@ export const PrivacyPolicy: React.FC = () => {
 						tickets, shards and crystals), and the selectors and packs you plan
 						to buy (with the cards you picked for them and for each step-up) are each shown only if you
 						tick the box for them. A note on a campaign is shown only if you tick both the notes box and
-						the selectors box. What is shown is a copy from that moment: take the post down, or update
+						the selectors box. You can also add how much you spend on the game in a year, in US
+						dollars. It is optional and it is the number you type: we never work it out from your
+						plan. It shows beside your name to anyone who can see the plan, until you change or
+						remove it. The rest of what is shown is a copy from that moment: take the post down, or update
 						it without the box, to remove something.
 					</p>
 					<p className={paragraph}>
@@ -242,8 +269,9 @@ export const PrivacyPolicy: React.FC = () => {
 					</p>
 					<p className={paragraph}>
 						Anyone who can see your post or comment can open your profile card. It shows the same
-						name, picture and tier, your favorite characters and your other gallery posts. A plan
-						that only you, or only people with its link, can see never appears there.
+						name, picture and tier, your favorite characters and your other gallery posts. A
+						content creator&apos;s card also shows their label and their channel link (see
+						&quot;Content Creators&quot; below). A plan that only you, or only people with its link, can see never appears there.
 					</p>
 					<ul className={list}>
 						<li>
@@ -280,6 +308,31 @@ export const PrivacyPolicy: React.FC = () => {
 						deletes your posts, the guides you wrote, your votes, your saved posts, and your comments, except that a comment someone
 						has replied to stays in its thread as &quot;[deleted]&quot;, with no text and no
 						name.
+					</p>
+
+					<h2 className={heading}>Content Creators</h2>
+					<p className={paragraph}>
+						If you ask to be marked as a content creator, you message us on Discord with your
+						channel and your username on the Site. We use them to decide. The message stays on
+						Discord, under Discord&apos;s own privacy policy.
+					</p>
+					<p className={paragraph}>
+						If we say yes, we store on your account that you are a content creator. A Content
+						Creator label then shows next to your name on your posts, your comments and your
+						profile card, and everyone who can see those can see it. If you don&apos;t want it any
+						more, ask us and we will take it off.
+					</p>
+					<p className={paragraph}>
+						A content creator can also add a link to their YouTube or Twitch channel on the
+						Account page. This is your choice. We store only the link. We don&apos;t connect to
+						your YouTube or Twitch account or collect anything from it. Anyone who can open your
+						profile card sees the link. If your channel shows your name or your face, the link
+						tells people who you are.
+					</p>
+					<p className={paragraph}>
+						You can change or remove the link at any time. We may remove it too, for example if
+						the channel isn&apos;t yours. If you stop being a content creator on the Site, the
+						link is deleted. Deleting your account deletes both the label and the link.
 					</p>
 
 					<h2 className={heading}>Patreon Supporters</h2>
@@ -337,7 +390,7 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							<strong>Showing what you post in the gallery</strong> (your team, plan or guide, caption, strategy,
-							comments, any Finals win or win rates you choose to show, display name, picture and tier, and your profile
+							comments, any Finals win, win rates or parents you choose to show, display name, picture and tier, and your profile
 							card). Basis: <strong>your consent</strong>,
 							Article 6(1)(a), given when you post. You withdraw it by taking the post down or
 							deleting the comment.
@@ -349,6 +402,12 @@ export const PrivacyPolicy: React.FC = () => {
 							record of who supports us. Showing your name on the home page (and, on Champion
 							Class, your picture) is based on{" "}
 							<strong>your consent</strong>, Article 6(1)(a).
+						</li>
+						<li>
+							<strong>Marking content creators</strong> (the label, and the channel link if you
+							add one). Basis: <strong>your consent</strong>, Article 6(1)(a), given when you
+							ask for the label and when you save a link. You withdraw it by asking us to take
+							the label off, or by removing the link.
 						</li>
 						<li>
 							<strong>Moderating the gallery</strong> (reports, and limits on how often you
@@ -366,8 +425,8 @@ export const PrivacyPolicy: React.FC = () => {
 						<li>
 							<strong>Aggregate statistics</strong> about how the calculator is used (for
 							example, the share of accounts that enable a given income option, which
-							banners are popular, which umas win most in Champions Meeting, or how often a skill
-							fires in Team Trials). Basis: <strong>legitimate interest</strong>, Article
+							banners are popular, how much is pulled on them, which umas win most in Champions
+							Meeting, or how often a skill fires in Team Trials). Basis: <strong>legitimate interest</strong>, Article
 							6(1)(f), in improving the Site. These figures are totals, averages and typical
 							figures (medians) and never identify anyone. Anyone can see these figures on the Site&apos;s
 							Rankings page, with the full lists for Patreon supporters: totals, averages and medians only, never
@@ -490,10 +549,11 @@ export const PrivacyPolicy: React.FC = () => {
 					<h2 className={heading}>Cookies and Local Storage</h2>
 					<p className={paragraph}>
 						The Site&apos;s own code sets <strong>no cookies</strong>. It uses your
-						browser&apos;s local storage for three things: a sign-in token, so you stay
-						signed in, your display preferences, such as the theme you picked, and your
-						plan, PvP teams and Team Trials lineups while you use the Site as a guest. All
-						three are needed to run the Site as you asked for it, and none is sent anywhere
+						browser&apos;s local storage for four things: a sign-in token, so you stay
+						signed in, a one-time code for signing in or connecting an account,
+						your display preferences, such as the theme you picked, and your plan, PvP
+						teams and Team Trials lineups while you use the Site as a guest. All four are
+						needed to run the Site as you asked for it, and none is sent anywhere
 						else. You can remove a guest plan with &quot;Clear plan and start over&quot; in
 						the calculator&apos;s settings, and everything by clearing the Site&apos;s data
 						in your browser.
@@ -538,7 +598,8 @@ export const PrivacyPolicy: React.FC = () => {
 						<a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer" className={link}>
 							its own privacy policy
 						</a>
-						, and the Site never receives or stores it.
+						, and the Site never receives or stores it. The same goes for a request to be marked
+						as a content creator, except that we store the result, as described above.
 					</p>
 
 					<h2 className={heading}>How Long We Keep It</h2>
@@ -552,6 +613,11 @@ export const PrivacyPolicy: React.FC = () => {
 							your account. A PvP guide you wrote stays until you delete it or your account,
 							whether or not it is posted. Reports are kept as a record of what our moderators decided, with
 							your account reference removed if you delete your account.
+						</li>
+						<li>
+							<strong>A content creator&apos;s label and channel link</strong>: the label until
+							we take it off, because you asked or because we decided to. The link until you or
+							we remove it, or the label comes off. Both go when you delete your account.
 						</li>
 						<li>
 							<strong>Patreon supporter list</strong>: while you pledge, then kept marked as
@@ -584,8 +650,8 @@ export const PrivacyPolicy: React.FC = () => {
 						the EU-US Data Privacy Framework, and its UK and Swiss extensions, which the
 						European Commission recognizes as adequate protection; Raptive&apos;s statement,
 						linked above, covers its own transfers. For the database, the
-						only personal data transferred is the anonymous account data and the supporter
-						list described above, and both are protected by Standard Contractual Clauses in DigitalOcean&apos;s data
+						only personal data transferred is the account data, any content creator&apos;s
+						channel link and the supporter list described above, and all of it is protected by Standard Contractual Clauses in DigitalOcean&apos;s data
 						processing agreement.
 					</p>
 
@@ -601,11 +667,12 @@ export const PrivacyPolicy: React.FC = () => {
 								Account page
 							</Link>{" "}
 							shows all of it: your username, your linked sign-in methods, your display
-							name, your favorite characters, and the plans themselves are on the calculator.
+							name, your favorite characters, your channel link if you added one, and the plans themselves are on the calculator.
 						</li>
 						<li>
 							<strong>Rectification</strong>: to correct it. Everything we hold is editable
-							by you on the Account page or in the calculator.
+							by you on the Account page or in the calculator, except a Content Creator label,
+							which we take off when you ask.
 						</li>
 						<li>
 							<strong>Erasure</strong>: to have it deleted. The &quot;Delete account&quot;
@@ -614,7 +681,8 @@ export const PrivacyPolicy: React.FC = () => {
 						</li>
 						<li>
 							<strong>Portability</strong>: to receive a copy of your data in a usable
-							form. Email us and we will send your plan data as a file.
+							form. Email us and we will send your plan data, and your channel link if you
+							added one, as a file.
 						</li>
 						<li>
 							<strong>Restriction and objection</strong>: to ask us to stop or limit

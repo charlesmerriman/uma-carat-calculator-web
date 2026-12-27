@@ -1,6 +1,6 @@
 /**
- * Community plans' view in the address: sort, Top's window and the four
- * filters as query parameters (`?sort=new&spending=f2p&strategy=front,pace`),
+ * Community plans' view in the address: sort, Top's window and the filters as
+ * query parameters (`?sort=new&spend_min=100&strategy=front,pace`),
  * so a filtered list can be linked. Pure, so it has plain tests; the page
  * (components/community-plans/CommunityPlansPage.tsx) reads and writes it.
  *
@@ -8,7 +8,7 @@
  * a default is left out of the address, so a plain visit has a plain address.
  */
 
-import type { PlanFilters as Filters, PlanSort, PlanSpending, PlanSticker, PlanStrategy, PlanSweat, PlanWindow } from "../types/gallery"
+import type { PlanFilters as Filters, PlanSort, PlanSticker, PlanStrategy, PlanSweat, PlanWindow } from "../types/gallery"
 
 export interface PlanView {
 	sort: PlanSort
@@ -19,16 +19,30 @@ export interface PlanView {
 /** The server's default window (plan_gallery.DEFAULT_WINDOW). */
 const DEFAULT_WINDOW: PlanWindow = "week"
 const STRATEGIES: readonly PlanStrategy[] = ["front", "pace", "late", "end"]
-const SPENDING: readonly PlanSpending[] = ["f2p", "minnow", "dolphin", "orca", "whale"]
 const SWEAT: readonly PlanSweat[] = ["casual", "semi_comp", "comp", "no_life"]
 const STICKERS: readonly PlanSticker[] = ["advice", "plan_guide", "oshi"]
 
-/** The view's parameters; `post` is not one (it is a place, not a view). */
-export const VIEW_PARAMS = ["sort", "window", "range", "strategy", "spending", "sweat", "sticker"] as const
+/**
+ * The view's parameters; `post` is not one (it is a place, not a view).
+ * `spending` held one of the five labels the amounts replaced: never read, but
+ * still listed, so an old link opens unfiltered and the parameter goes with
+ * the next change.
+ */
+export const VIEW_PARAMS = ["sort", "window", "range", "strategy", "spend_min", "spend_max", "spending", "sweat", "sticker"] as const
 export const REMEMBER_KEY = "community-plans-view"
 
 const pick = <T extends string>(allowed: readonly T[], value: string | null): T | null =>
 	allowed.includes(value as T) ? (value as T) : null
+
+/** A limit in whole dollars, or null for none or for anything that isn't one. */
+const dollars = (value: string | null): number | null => (value !== null && /^\d{1,6}$/.test(value) ? Number(value) : null)
+
+/** The spending limits the address asks for. "From $0" is an untouched slider, and a crossed pair is no pair. */
+function readSpend(params: URLSearchParams): Pick<Filters, "spendMin" | "spendMax"> {
+	const spendMin = dollars(params.get("spend_min")) || null
+	const spendMax = dollars(params.get("spend_max"))
+	return spendMin !== null && spendMax !== null && spendMin > spendMax ? { spendMin: null, spendMax: null } : { spendMin, spendMax }
+}
 
 /** The view the address asks for. An unknown value is no value, as on the server. */
 export function readView(params: URLSearchParams): PlanView {
@@ -39,7 +53,7 @@ export function readView(params: URLSearchParams): PlanView {
 		filters: {
 			range: Number.isInteger(range) && range > 0 ? range : null,
 			strategies: STRATEGIES.filter((style) => (params.get("strategy") ?? "").split(",").includes(style)),
-			spending: pick(SPENDING, params.get("spending")),
+			...readSpend(params),
 			sweat: pick(SWEAT, params.get("sweat")),
 			sticker: pick(STICKERS, params.get("sticker")),
 		},
@@ -54,26 +68,16 @@ export function writeView(params: URLSearchParams, view: PlanView): URLSearchPar
 	else if (view.window !== DEFAULT_WINDOW) next.set("window", view.window)
 	if (view.filters.range !== null) next.set("range", String(view.filters.range))
 	if (view.filters.strategies.length) next.set("strategy", view.filters.strategies.join(","))
-	if (view.filters.spending) next.set("spending", view.filters.spending)
+	// Against null, never truthiness: "at most $0" is a real limit.
+	if (view.filters.spendMin !== null) next.set("spend_min", String(view.filters.spendMin))
+	if (view.filters.spendMax !== null) next.set("spend_max", String(view.filters.spendMax))
 	if (view.filters.sweat) next.set("sweat", view.filters.sweat)
 	if (view.filters.sticker) next.set("sticker", view.filters.sticker)
 	return next
 }
 
-/**
- * A spending level as its option reads: "Minnow - Daily Carat Pack only"
- * (Henry, board 2026-11-24: say what a level stands for before it is picked).
- * The post dialog and the filter both use it, so the two lists can't drift.
- * Both halves come from the API's `filters` block (plan_gallery.SPENDING_MEANINGS),
- * so rewording a level there needs no web release. A hyphen, never a dash:
- * copy.md.
- */
-export function spendingOptionLabel(level: { label: string; meaning: string }): string {
-	return level.meaning ? `${level.label} - ${level.meaning}` : level.label
-}
-
-/** How many of the four are set: the "Filters (2)" button's number. */
+/** How many are set: the "Filters (2)" button's number. */
 export function filtersSet(filters: Filters): number {
-	return [filters.range !== null, filters.strategies.length > 0, filters.spending !== null, filters.sweat !== null, filters.sticker !== null].filter(Boolean)
+	return [filters.range !== null, filters.strategies.length > 0, filters.spendMin !== null || filters.spendMax !== null, filters.sweat !== null, filters.sticker !== null].filter(Boolean)
 		.length
 }

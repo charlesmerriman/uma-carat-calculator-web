@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Pure date helpers — no DOM needed.
-import { formatDate, formatTime, formatUtcDay, localZoneName, parseApiDate } from '../utils/dateFormat'
+import { formatDate, formatJpDay, formatTime, formatUtcDay, localZoneName, parseApiDate } from '../utils/dateFormat'
 
 describe('formatDate', () => {
   it('formats a date-only string as YYYY/M/D with no zero padding', () => {
@@ -77,6 +77,41 @@ describe('formatUtcDay', () => {
   it('names the same UTC day east of Greenwich', () => {
     vi.stubEnv('TZ', 'Asia/Tokyo')
     expect(formatUtcDay(sample)).toBe('2029/11/2')
+  })
+})
+
+// Admin mode's JP dates. The stored value is a DAY at one of three hours, so the
+// same words have to come out behind UTC, on it, and ahead of it.
+describe('formatJpDay', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const ZONES = ['America/Los_Angeles', 'America/New_York', 'UTC', 'Asia/Tokyo', 'Pacific/Auckland']
+
+  it.each(ZONES)('names the JP day the team knows a banner by, in %s', (zone) => {
+    vi.stubEnv('TZ', zone)
+    // The first banner after launch, as stored: its start at 22:00 UTC, its end a second before.
+    expect(formatJpDay('2021-03-02T22:00:00Z')).toBe('2021-03-02')
+    expect(formatJpDay('2021-03-09T21:59:59Z')).toBe('2021-03-09')
+    // An early Champions Meeting, stored at midnight UTC.
+    expect(formatJpDay('2021-05-14T00:00:00Z')).toBe('2021-05-14')
+    // The last day of a year, and a value that is only a day.
+    expect(formatJpDay('2021-12-31T22:00:00Z')).toBe('2021-12-31')
+    expect(formatJpDay('2021-03-02')).toBe('2021-03-02')
+  })
+
+  it("is not the viewer's own reading, which is a day late in Japan and a day early in the US", () => {
+    vi.stubEnv('TZ', 'Asia/Tokyo')
+    expect(formatDate('2021-03-02T22:00:00Z')).toBe('2021/3/3')
+    vi.stubEnv('TZ', 'America/Los_Angeles')
+    expect(formatDate('2021-05-14T00:00:00Z')).toBe('2021/5/13')
+  })
+
+  it('is empty for no date, and hands an unreadable one back', () => {
+    expect(formatJpDay(null)).toBe('')
+    expect(formatJpDay(undefined)).toBe('')
+    expect(formatJpDay('soon')).toBe('soon')
   })
 })
 

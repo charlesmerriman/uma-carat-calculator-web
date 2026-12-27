@@ -31,6 +31,7 @@ import {
 	courseFacts,
 	elevationProfile,
 	formatMetres,
+	fractionToMetre,
 	isMark,
 	markerLanes,
 	metreToFraction,
@@ -44,6 +45,8 @@ import {
 } from "../../utils/courseGeometry"
 import CourseIcon from "./CourseIcon"
 import { MARK_GAP_PX, MARK_PX, markNameHangsLeft, segmentText } from "../../utils/courseStripText"
+import { StripCursorLine, StripPhaseEdge, StripReadout } from "./CourseCursor"
+import { createCourseCursor, useCursorReader, type CourseCursor } from "./useCourseCursor"
 import { useDrawIn } from "./useDrawIn"
 
 type Orientation = "horizontal" | "vertical"
@@ -95,6 +98,8 @@ interface CourseStripProps {
 	 * other layers below these lanes (CourseSection, LIT_LANES).
 	 */
 	reservedLanes?: number
+	/** Where the reader is pointing, shared with the track beside it (useCourseCursor.ts); its own without one. */
+	cursor?: CourseCursor
 }
 
 // The label column across the page, and the marks' margin down it.
@@ -351,10 +356,21 @@ export default function CourseStrip({
 	widthPx = STRIP_PX,
 	slim = false,
 	reservedLanes = 0,
+	cursor: sharedCursor,
 }: CourseStripProps) {
 	const vertical = orientation === "vertical"
 	const distance = course.distance
 	const { ref, clipPath } = useStripDrawIn(vertical)
+	const [ownCursor] = useState(createCourseCursor)
+	const cursor = sharedCursor ?? ownCursor
+	// The metre under the pointer, read off a band's own box: the rows' box also
+	// holds the label column (across) or the columns' heads (down).
+	const reader = useCursorReader(cursor, (x, y) => {
+		const band = ref.current?.querySelector('[data-band="track"]')?.getBoundingClientRect()
+		// Hidden (the other screen size's strip), or over the rows' names.
+		if (!band || band.width === 0 || band.height === 0 || (!vertical && x < band.left)) return null
+		return fractionToMetre(vertical ? (y - band.top) / band.height : (x - band.left) / band.width, distance)
+	})
 	// The bands' real width across the page, once it can be measured: the
 	// stretches' words and metres are fitted against it (segmentText). The
 	// first render, and any render without a measure (the build, a test), uses
@@ -454,6 +470,7 @@ export default function CourseStrip({
 						ranged
 					/>
 				))}
+				<StripPhaseEdge course={course} cursor={cursor} place={place} vertical={vertical} />
 			</Row>
 			<Row vertical={vertical} label="Course" band="track" size={vertical ? undefined : ROW_PX} grow={1.6}>
 				{track.map((part) => {
@@ -549,16 +566,19 @@ export default function CourseStrip({
 	)
 
 	const markLines = (
-		<div className={`pointer-events-none absolute ${vertical ? "inset-x-0 inset-y-0" : "inset-y-0 right-0"}`} style={vertical ? undefined : { left: LABEL_PX }}>
+		// The bands' own box: past the names at the left, or (down the page) under
+		// the columns' heads, the h-4 the marks' words in the margin also start at.
+		<div className={`pointer-events-none absolute ${vertical ? "inset-x-0 bottom-0 top-4" : "inset-y-0 right-0"}`} style={vertical ? undefined : { left: LABEL_PX }}>
 			{labelled.map((marker) => (
 				<MarkLine key={`line-${marker.kind}-${marker.at}`} marker={marker} distance={distance} vertical={vertical} />
 			))}
+			<StripCursorLine course={course} cursor={cursor} vertical={vertical} />
 		</div>
 	)
 
 	if (vertical) {
 		return (
-			<div className={`grid gap-x-2 ${className}`} style={{ height: stripLength, gridTemplateColumns: `minmax(0, 1fr) ${MARGIN_PX}px` }} aria-hidden="true">
+			<div className={`grid gap-x-2 ${className}`} style={{ height: stripLength, gridTemplateColumns: `minmax(0, 1fr) ${MARGIN_PX}px` }} aria-hidden="true" {...reader.handlers}>
 				<motion.div ref={ref} className="relative flex h-full gap-0.5" style={{ clipPath }} data-strip-rows="">
 					{rows}
 					{markLines}
@@ -575,13 +595,14 @@ export default function CourseStrip({
 							<MarkWords marker={marker} inline />
 						</div>
 					))}
+					<StripReadout course={course} cursor={cursor} id={reader.id} vertical />
 				</div>
 			</div>
 		)
 	}
 
 	return (
-		<div className={className} aria-hidden="true">
+		<div className={className} aria-hidden="true" {...reader.handlers}>
 			{/* The marks' words above the rows, in lanes so none overlap. */}
 			{laneCount > 0 && (
 				<div className="relative" style={{ marginLeft: LABEL_PX, height: laneCount * MARK_ROW_PX + 4 }} data-band="markers">
@@ -603,6 +624,7 @@ export default function CourseStrip({
 							</span>
 						)
 					})}
+					<StripReadout course={course} cursor={cursor} id={reader.id} vertical={false} />
 				</div>
 			)}
 			<motion.div ref={ref} className="relative flex flex-col gap-0.5" style={{ clipPath }} data-strip-rows="">

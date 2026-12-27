@@ -37,11 +37,14 @@ export type {
 export type {
 	UserStats,
 	PaidCaratUse,
+	CountTo,
 	UserPlannedBanner,
 	SavedPlannedBanner,
 	LocalPlannedBanner,
 	UserStepUpSelection
 } from "./user"
+
+export type { CareerPeriod } from "./careers"
 
 export type {
 	ChampionsMeeting,
@@ -62,6 +65,7 @@ export { isRaceEvent, isBannerTimeline } from "./calculator"
 export type { CalculationConstants } from "./constants"
 
 export type {
+	HintBookStockStep,
 	IncomeLedgerRow,
 	LedgerRowKind,
 	ParsedLedgerRow

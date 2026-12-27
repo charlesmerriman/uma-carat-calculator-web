@@ -7,6 +7,8 @@
  * notes/team-trials-plan.md is the plan.
  */
 
+import type { ParentPosition, PlannedParent } from "./parents"
+
 // ── The game's tables (GET /team-trials/rules) ───────────────────────────────
 
 /**
@@ -148,19 +150,7 @@ export interface TrialsPlannedCard {
 }
 
 /** One of a planned runner's two parents: an outfit, and optionally the player's own veteran of it. */
-export interface TrialsPlannedParent {
-	position: 1 | 2
-	uma: number
-	trained_uma: number | null
-	/**
-	 * A BORROWED parent's own sparks as the player typed them (utils/typedSparks.ts):
-	 * the game's factor ids. Empty on a linked veteran, whose sparks come from
-	 * her file. Optional: a parent made before the field, or by a picker that
-	 * doesn't set it, has none, and a save without the key keeps what the
-	 * server holds for the same outfit in the same place.
-	 */
-	sparks?: number[]
-}
+export type TrialsPlannedParent = PlannedParent<ParentPosition>
 
 /**
  * An uma the player plans for one race (notes/team-trials-plan-2.md, PR 5):
@@ -320,8 +310,12 @@ export interface TrialsMatchPost {
 	}>
 }
 
-/** POST /team-trials/matches: each match in the order sent, and the week rows the save changed. */
+/**
+ * POST /team-trials/matches: each match in the order sent, and the week rows
+ * the save changed. An account keeps its newest 1,000: once full, a match older
+ * than those is not stored (`id` null, `new` false).
+ */
 export interface TrialsMatchesSaved {
-	matches: Array<{ id: number; played_at: string; new: boolean }>
+	matches: Array<{ id: number | null; played_at: string; new: boolean }>
 	weeks: TrialsWeek[]
 }

@@ -38,7 +38,7 @@ import { ToggleSwitch } from "../ToggleSwitch"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { SignDot } from "./SignDot"
 
-const NAMES: Record<ReaderKey, string> = { teamTrials: "Team Trials", cmRuns: "CM Runs", collection: "Collection" }
+const NAMES: Record<ReaderKey, string> = { teamTrials: "Team Trials", cmRuns: "CM Runs", collection: "Collection", pulls: "Pulls" }
 
 /** "2:05 PM" today, the date after that. */
 function savedAt(at: number): string {

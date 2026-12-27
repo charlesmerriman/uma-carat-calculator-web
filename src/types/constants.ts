@@ -36,6 +36,24 @@ export interface CalculationConstants {
 	/** SSR uncap shards per month from an ACTIVE paid pass. The free tier gets none. */
 	training_pass_paid_ssr_shards: number
 
+	// Careers (utils/careerExpenses.ts)
+	career_tp: number
+	/** A career's first reroll. */
+	reroll_tp: number
+	/** Each reroll after it, in carats. */
+	extra_reroll_carats: number
+	tp_per_refill: number
+	refill_carats: number
+	/** TP a player gets back by itself each day, used before any refill. 0 = none counted. */
+	career_free_tp_per_day: number
+	race_carats: number
+	/** How often a race pays, in percent: 5 is 5%. */
+	race_carats_percent: number
+	/** The most races that can pay in one day. */
+	race_carats_daily_max: number
+	/** Today. The day the game raises it is in `career_periods`. */
+	career_max_rerolls: number
+
 	// Login campaigns & annual gifts
 	misc_earnings_monthly: number
 	misc_earnings_delay_days: number
@@ -59,6 +77,12 @@ export interface CalculationConstants {
 	pull_cost_carats: number
 	discounted_pull_cost_carats: number
 	shards_per_crystal: number
+
+	// Hint books: what every hint of ONE uma costs. The same for all of them.
+	hint_books_per_uma: number
+	hint_textbooks_per_uma: number
+	rare_hint_books_per_uma: number
+	rare_hint_textbooks_per_uma: number
 
 	// Step-up banners
 	/**
@@ -107,6 +131,11 @@ export interface CalculationConstants {
 	support_rate_up_pool_2: number
 	support_rate_up_rate_1: number
 	support_rate_up_pool_1: number
+	/**
+	 * Any ★2 uma or SR card per pull, on the rate-up or not (0.18). Only for a
+	 * ten-pull's last pull (`lastPullRate` in utils/rateUpRates.ts).
+	 */
+	total_rate_2: number
 
 	// Global date prediction (used server-side; served for reference)
 	prediction_factor: number
@@ -123,4 +152,23 @@ export interface CalculationConstants {
 	loh_round_two_hours: number | null
 	loh_finals_registration_closes_hours: number | null
 	loh_finals_hours: number | null
+
+	// What a logged Champions Meeting ticket paid (utils/runCarats.ts, the only
+	// reader): carats for 0 to 5 wins, by league, round and Round 2 group.
+	cm_carats_graded_round1: number[]
+	cm_carats_graded_round2_a: number[]
+	cm_carats_graded_round2_b: number[]
+	cm_carats_open_round1: number[]
+	cm_carats_open_round2_a: number[]
+	cm_carats_open_round2_b: number[]
+	/** Tickets a day that cost nothing to use, and what each one past them costs. */
+	cm_free_tickets_a_day: number
+	cm_extra_ticket_carats: number
+	/** The Open League's Group B Finals, 1st to 3rd: the one result with no rank row. */
+	cm_finals_open_b_carats: number[]
+	cm_finals_open_b_later_carats: number[]
+	/** The first Champions Meeting that pays the later amounts. */
+	cm_finals_open_b_later_from: number
+	cm_finals_open_b_uma_tickets: number[]
+	cm_finals_open_b_support_tickets: number[]
 }

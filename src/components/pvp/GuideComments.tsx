@@ -9,19 +9,37 @@
  * (GalleryComments with a guideThread source): the same replies, edits,
  * reports and thumbs-up as a team's comments, and the same rule for what of
  * the commenter is public (their display name and picture, beside it).
+ *
+ * A LINK TO A COMMENT opens the one section it is in (hooks/useCommentArrival.ts).
+ * The address says which: `?style=pace` with `?comment=` is Pace's thread, and
+ * no style is the whole guide's, whatever tab the reader was last on.
  */
 
 import { Suspense, lazy, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { ChevronDown, Loader2, MessageSquare } from "lucide-react"
 import { loadGalleryComments } from "./gallery/loadGallery"
 import { useIsCommunityGuide } from "./communityGuideContext"
+import { useLinkedComment, type LinkedComment } from "../../hooks/useCommentArrival"
 import { guideCommentCount, guideRef, guideThread } from "../../services/guideComments"
+import { PVP_STYLE_PARAM, stylesWithContent } from "../../utils/pvpGuide"
 import type { PvpGuide } from "../../types/pvpGuide"
 
 /** `className` sets the frame: a rule above it by default, under a style's pane. */
 // The thread is a chunk of its own (gallery/loadGallery.ts), fetched the
 // first time a section is opened.
 const GalleryComments = lazy(() => loadGalleryComments().then((module) => ({ default: module.GalleryComments })))
+
+/** The comment the address asks for when it is in this section, else null. */
+function useLinkedHere(guide: PvpGuide, section: string): LinkedComment | null {
+	const linked = useLinkedComment()
+	const [params] = useSearchParams()
+	const style = params.get(PVP_STYLE_PARAM) ?? ""
+	// A style the guide has since dropped has no tab, so no thread on the page
+	// to open: the whole guide's stands in for it.
+	const meant = stylesWithContent(guide).some((shown) => shown === style) ? style : ""
+	return meant === section ? linked : null
+}
 
 export function GuideComments({ guide, section, label, placeholder, className = "border-t border-gray-700/70 pt-3" }: {
 	guide: PvpGuide
@@ -36,6 +54,14 @@ export function GuideComments({ guide, section, label, placeholder, className = 
 	className?: string
 }) {
 	const [open, setOpen] = useState(false)
+	const linked = useLinkedHere(guide, section)
+	// Unfolded once per arrival, while rendering so it is never seen shut; the
+	// button folds it again like any other.
+	const [openedFor, setOpenedFor] = useState<string | null>(null)
+	if (linked && linked.key !== openedFor) {
+		setOpenedFor(linked.key)
+		setOpen(true)
+	}
 	const community = useIsCommunityGuide()
 	const count = guideCommentCount(guide, section)
 	// A community guide's thread is its post's, drawn once under the guide.
@@ -62,7 +88,7 @@ export function GuideComments({ guide, section, label, placeholder, className = 
 							</p>
 						}
 					>
-						<GalleryComments source={guideThread(guideRef(guide), section)} heading={false} placeholder={placeholder} />
+						<GalleryComments source={guideThread(guideRef(guide), section)} linked={linked} heading={false} placeholder={placeholder} />
 					</Suspense>
 				</div>
 			)}

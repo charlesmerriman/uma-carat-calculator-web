@@ -23,7 +23,7 @@
  * chosen), so a choice made in the window is there when the full page opens.
  *
  * SEEN (step 3): the pinned list's top ten as the window last showed it,
- * `rankings-pin-seen` ({section, ids}). The retracted edge tab counts how
+ * `rankings-pin-seen-2` ({section, ids}). The retracted edge tab counts how
  * many of today's top ten moved since then (utils/rankingsWindow.ts).
  */
 
@@ -48,7 +48,9 @@ export interface RankingsChoices {
 }
 
 const CHOICES_KEY = "rankings-choices"
-const SEEN_KEY = "rankings-pin-seen"
+// "-2" since guide umas rank by stars (2026-12-27): a place remembered from the picks
+// order would read as "moved" on the edge tab, when only the counting changed.
+const SEEN_KEY = "rankings-pin-seen-2"
 
 /** The top ten the window last showed, for one section. */
 export interface RankingsSeen {

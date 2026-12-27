@@ -827,6 +827,97 @@
 	box-shadow: inset 0 0 0 1px var(--color-gallery-rose-edge);
 }
 
+/* A title beside a commenter's name (CommentTitle in GalleryBits.tsx): someone
+   who helps make the site. The tier chips' size and lettering on neutral
+   colours. Neutral is the one choice that is none of its neighbours on any
+   theme: the tiers are rainbow, gold and pink, and Author and You are the
+   theme's own accent.
+
+   The words come from the admin, so they can be long. Alone on a phone's line
+   they wrap inside the chip instead of running off the page. The radius is half
+   of one line's height: the tier chips' round ends on one line, and still a
+   tidy box on two. */
+.gallery-chip--title {
+	max-width: 100%;
+	border-radius: 0.5625rem;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	color: var(--color-gray-100);
+	background: color-mix(in srgb, var(--color-gray-100) 10%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gray-100) 45%, transparent);
+}
+
+/* "Content Creator" (CreatorChip in GalleryBits.tsx). The title chip's edge and
+   words, with no fill and an icon. A title is somebody who helps make the site,
+   and the two can sit side by side. */
+.gallery-chip--creator {
+	color: var(--color-gray-100);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gray-100) 45%, transparent);
+}
+
+/* One comment (and its thread), and what a link to it needs
+   (hooks/useCommentArrival.ts). The margin is the pinned rows lying over it,
+   for utils/holdInView.ts to read: PvP's own (hooks/usePvpStickyOffsets.ts),
+   and in a running style's thread the style tabs (--comment-bars,
+   PvpGuideView.tsx). The navbar and the screen bars are in the page's scroll
+   padding (index.css). */
+.comment-item,
+.comment-thread {
+	scroll-margin-top: calc(var(--pvp-below-tabs, 0px) + var(--comment-bars, 0px));
+}
+
+/* The one the reader was just brought to, for five seconds: a hairline and a
+   light tint, in the gap around it so nothing beside it moves. ::after, since
+   the hazard tape below has ::before. */
+.comment-item {
+	position: relative;
+}
+
+.comment-item::after {
+	content: "";
+	position: absolute;
+	inset: -6px;
+	border: 1px solid color-mix(in srgb, var(--color-brand) 55%, transparent);
+	border-radius: 0.5rem;
+	background: color-mix(in srgb, var(--color-brand) 8%, transparent);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 600ms;
+}
+
+.comment-item--marked::after {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.comment-item::after {
+		transition: none;
+	}
+}
+
+/* The web developer's comments: a thin strip of hazard tape beside the picture
+   and nothing else (CommentItem in GalleryComments.tsx says what it replaced).
+   It hangs in the empty margin, so a taped comment lines up with its neighbours
+   and takes the same room, and a pseudo-element says nothing to a screen
+   reader. As tall as the picture (Avatar's "sm") and never the whole comment:
+   that grew with a long one, and drew a second line beside a reply's rail.
+   Still, always. The tape's own two colours, fixed on every theme. */
+.comment-tape {
+	position: relative;
+}
+
+.comment-tape::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: -8px;
+	width: 3px;
+	height: 2rem;
+	border-radius: 2px;
+	pointer-events: none;
+	background: repeating-linear-gradient(-45deg, #1a1200 0 4px, #ffc21a 4px 8px);
+}
+
 /* Champion Class's chip in the home page's supporter list (TIER_STYLES in
    components/home/SupportersSection.tsx): the gallery's still SSR foil on
    the chip's 1px border, .ssr-panel--quiet's border-box trick, so it is
@@ -913,6 +1004,10 @@
 	background: color-mix(in srgb, var(--spark) 16%, transparent);
 	border-color: color-mix(in srgb, var(--spark) 60%, transparent);
 }
+/* The entry a row of race sparks folds into (LineageCard.tsx "Group races"): a chip that is pressed.
+   Its type is set here: the race page's reset gives every button its parent's, which would size it by where it sits. */
+.spark-chip.spark-races { padding: 1px 0.5rem; font-size: 11px; line-height: 1rem; font-weight: inherit; color: var(--color-gray-100); cursor: pointer; }
+.spark-races:is(:hover, :focus-visible) { border-color: var(--color-brand); outline: none; }
 .spark-dot { background: var(--spark, var(--color-gray-400)); }
 
 /* Her finishing place in each race: gold, silver and bronze for the podium,

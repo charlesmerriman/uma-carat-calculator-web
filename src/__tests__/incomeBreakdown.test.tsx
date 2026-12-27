@@ -19,7 +19,7 @@ import { closeAdminEditor, currentAdminSelection } from "../components/admin/adm
 import { publishTrace } from "../components/admin/traceStore"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import type {
-	AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
+	AnniversaryEvent, CareerPeriod, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
 	UserPlannedPurchase, UserStats,
 } from "../types"
 import { traceFor, type TraceInputs } from "../components/carat-calculator/incomeTraces"
@@ -38,7 +38,8 @@ const stats = {
 	support_selector_ticket: 0, include_purchases_in_projection: true, webstore_bonus: true, daily_carat: true,
 	training_pass: true, misc_earnings: true, monthly_shop_tickets: true, spend_tickets_on_banners: true,
 	discounted_paid_pulls: false, full_price_paid_pulls: true, club_rank: 1, team_trials_rank: 1,
-	champions_meeting_rank: 1, league_of_heroes_rank: 1, ssr_crystals: 0, sr_crystals: 0, ssr_shards: 0, sr_shards: 0,
+	champions_meeting_rank: 1, league_of_heroes_rank: 1, ssr_crystals: 0,
+	careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1, sr_crystals: 0, ssr_shards: 0, sr_shards: 0,
 } as unknown as UserStats
 
 const rank = { id: 1, name: "Rank", income_amount: 3000, uma_ticket_amount: 2, support_ticket_amount: 1, ssr_shard_amount: 5, sr_shard_amount: 3 }
@@ -62,6 +63,12 @@ const ledger: IncomeLedgerRow[] = [
 	row({ source_id: 22, kind: "league_of_heroes", name: "LoH", date: day(25, "T21:59:59Z"), event_number: 20 }),
 ]
 
+// Two periods that overlap, so all four kinds of day are in the fixture.
+const careerWeeks: CareerPeriod[] = [
+	{ kind: "tp", value: 15, start: day(10, "T22:00:00Z"), end: day(30, "T21:59:59Z") },
+	{ kind: "rewards", value: 200, start: day(20, "T22:00:00Z"), end: day(45, "T21:59:59Z") },
+]
+
 const campaign = {
 	id: 1, name: "Anniversary", event_type: "anniversary", start_date: day(20), main_start_date: day(20),
 	products: [{ id: 7, name: "Pack", product_type: "carat_pack", usd_cost: 9.99, paid_carat_amount: 1000, webstore_multiplier: 1.1, opens_at: null, jp_cutoff_date: null }],
@@ -76,6 +83,7 @@ const projection = createIncomeProjection({
 	anniversaryEventData: [campaign],
 	userPlannedPurchaseData: [{ id: 1, product: 7, quantity: 2, target_uma: null, target_support: null }] as unknown as UserPlannedPurchase[],
 	incomeLedger: ledger,
+	careerPeriods: careerWeeks,
 	constants: DEFAULT_CONSTANTS,
 	now: NOW,
 })
@@ -102,7 +110,8 @@ describe("the income breakdown", () => {
 				const entries = part.entries ?? []
 				sawEntries += entries.length
 				const carats = entries.reduce((sum, entry) => sum + entry.freeCarats, 0)
-				expect(carats).toBeCloseTo(part.key === "purchases" ? part.freeCarats + part.paidCarats : part.freeCarats, 6)
+				expect(carats).toBeCloseTo(part.freeCarats, 6)
+				expect(entries.reduce((sum, entry) => sum + entry.paidCarats, 0)).toBeCloseTo(part.paidCarats, 6)
 				expect(entries.reduce((sum, entry) => sum + entry.umaTickets, 0)).toBe(part.umaTickets)
 			}
 		}
@@ -123,6 +132,30 @@ describe("the income breakdown", () => {
 				if (pays) expect(part.working, `${part.key} on ${end.toISOString()}`).toBeDefined()
 			}
 		}
+	})
+
+	it("works careers as each kind of day x its own carats, below zero and all", () => {
+		const careers = projection.incomeBreakdownTo(new Date(day(60, "T21:59:59Z"))).parts.find((part) => part.key === "careers")
+		// The first reset is Dec 1 at 15:00, after the 09:30 the balances are from.
+		expect(careers?.working?.terms.map((term) => [term.count, term.unit[1], term.each])).toEqual([
+			[26, "ordinary days", expect.closeTo(-90)], [15, "days with double rewards", expect.closeTo(-68)],
+			[10, "days at half TP", expect.closeTo(-50)], [10, "days at half TP with double rewards", expect.closeTo(-28)],
+		])
+		expect(careers?.freeCarats).toBe(26 * -90 + 15 * -68 + 10 * -50 + 10 * -28)
+	})
+
+	it("works the days before and after more rerolls as lines of their own", () => {
+		const careerPeriods: CareerPeriod[] = [{ kind: "max_rerolls", value: 3, start: day(20), end: null }]
+		const careers = createIncomeProjection({
+			userStatsData: { ...stats, rerolls_per_career: 3 }, clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
+			anniversaryEventData: [], userPlannedPurchaseData: [], incomeLedger: [], careerPeriods, constants: DEFAULT_CONSTANTS, now: NOW,
+		}).incomeBreakdownTo(new Date(day(60, "T21:59:59Z"))).parts.find((part) => part.key === "careers")
+		// The resets of day 0 to day 20, then day 21 to day 60.
+		expect(careers?.working?.terms.map((term) => [term.count, term.unit[1], Math.round(term.each)])).toEqual([
+			[21, "ordinary days with 1 reroll", -90],
+			[40, "ordinary days with 3 rerolls", -570],
+		])
+		expect(careers?.freeCarats).toBe(21 * -90 + 40 * -570)
 	})
 
 	it("works the daily carats as days x the blended rate, rounded up to the next 10", () => {
@@ -146,6 +179,7 @@ describe("the traces X-ray opens on the Calculator (incomeTraces.traceFor, notes
 		anniversaryEventData: [campaign],
 		userPlannedPurchaseData: purchases,
 		incomeLedger: ledger,
+		careerPeriods: careerWeeks,
 		constants: DEFAULT_CONSTANTS,
 		userPlannedBannerData: [],
 	}
@@ -179,11 +213,13 @@ describe("the traces X-ray opens on the Calculator (incomeTraces.traceFor, notes
 		)
 	})
 
-	it("a chart day: the engine's answer to that instant, purchases included, read in UTC on a midnight", () => {
-		const midnight = new Date(day(60, "T00:00:00Z"))
-		const trace = traceFor(`day-${midnight.getTime()}`, inputs, NOW)
-		expect(trace?.breakdown.totals).toEqual(projection.incomeTo(midnight))
+	it("a chart day: the engine's answer to that instant, purchases included, named by its UTC date", () => {
+		const dayEnd = new Date(day(60, "T23:59:59.999Z"))
+		const trace = traceFor(`day-${dayEnd.getTime()}`, inputs, NOW)
+		expect(trace?.breakdown.totals).toEqual(projection.incomeTo(dayEnd))
 		expect(trace?.utcDay).toBe(true)
+		// The chart's first point is the only one on a midnight.
+		expect(traceFor(`day-${new Date(day(0, "T00:00:00Z")).getTime()}`, inputs, NOW)?.utcDay).toBe(true)
 		expect(trace?.monthly).toBeUndefined()
 		// A banner's end is an instant, read on the viewer's clock like its row.
 		const instant = new Date(day(60, "T21:59:59Z"))
@@ -226,9 +262,42 @@ describe("the trace card", () => {
 		fireEvent.click(daily.getByRole("button", { name: "Club rank" }))
 		expect(currentAdminSelection()).toMatchObject({ kind: "record", resource: "clubrank", id: "1" })
 		const dated = within(screen.getByRole("region", { name: "On their dates" }))
+		// Event rewards come by kind, closed: this ledger says no kind, so there is one.
+		expect(dated.queryByRole("button", { name: "Story event" })).toBeNull()
+		fireEvent.click(dated.getByRole("button", { name: /^Other events/ }))
 		fireEvent.click(dated.getByRole("button", { name: "Story event" }))
 		expect(currentAdminSelection()).toMatchObject({ resource: "storyevent", id: "11" })
 		closeAdminEditor(true)
+		publishTrace(null)
+	})
+
+	it("lists event rewards by kind, adding up to the line, the most carats first", () => {
+		const kinds: Record<number, string> = { 11: "story", 12: "login_gift", 13: "login_gift" }
+		const inputs = (rows: IncomeLedgerRow[]): TraceInputs => ({
+			userStatsData: stats, clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
+			anniversaryEventData: [], userPlannedPurchaseData: [], incomeLedger: rows, careerPeriods: null, constants: DEFAULT_CONSTANTS, userPlannedBannerData: [],
+			eventKinds: new Map([["story", "Story events"], ["login_gift", "Login gift"]]),
+		})
+		const id = `day-${new Date(day(60, "T21:59:59Z")).getTime()}`
+		const trace = traceFor(id, inputs(ledger.map((one) => ({ ...one, event_kind: kinds[one.source_id] ?? null }))), NOW)!
+		// The kinds move no total.
+		expect(trace.breakdown.totals).toEqual(traceFor(id, inputs(ledger), NOW)!.breakdown.totals)
+		publishTrace(trace)
+		render(<TraceCard id={id} />)
+		const dated = within(screen.getByRole("region", { name: "On their dates" }))
+		const groups = dated.getAllByRole("button", { expanded: false })
+		const carats = groups.map((group) => Number(/([\d,]+) carats/.exec(group.lastElementChild?.textContent ?? "")?.[1].replace(/,/g, "") ?? 0))
+		expect(groups.map((group) => /^\D+/.exec(group.textContent ?? "")?.[0])).toEqual(expect.arrayContaining(["Story events", "Login gift", "Other events"]))
+		expect(carats).toEqual([...carats].sort((a, b) => b - a))
+		expect(carats.reduce((sum, value) => sum + value, 0)).toBe(trace.breakdown.parts.find((part) => part.key === "events")!.freeCarats)
+		publishTrace(null)
+	})
+
+	it("names a bought pack and splits its free bonus from its paid carats", () => {
+		const end = day(60, "T21:59:59Z")
+		publishTrace({ id: "0", title: "A banner", end, breakdown: projection.incomeBreakdownTo(new Date(end)), clubRankId: 1, teamTrialsRankId: 1 })
+		render(<TraceCard id="0" />)
+		expect(screen.getByText("Anniversary: 2x Pack").nextSibling).toHaveTextContent("200 carats, 2,000 paid carats")
 		publishTrace(null)
 	})
 

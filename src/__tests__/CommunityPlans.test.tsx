@@ -12,6 +12,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { REMEMBER_KEY } from "../utils/planFeedView"
 import { CommunityPlansPage } from "../components/community-plans/CommunityPlansPage"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { CalculatorContext } from "../services/CalculatorContext"
@@ -57,6 +58,7 @@ vi.mock("../hooks/useBannerResources", async () => {
 		useBannerProjection: ({ userPlannedBannerData }: { userPlannedBannerData: unknown[] }) => ({
 			rows: userPlannedBannerData.map(() => ({ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 300 })),
 			pullSources: { tickets: true, paid: true },
+			now: new Date(),
 		}),
 	}
 })
@@ -85,10 +87,7 @@ const SUPPORT_BANNER = {
 } as unknown as BannerSupport
 
 const FILTERS: PlanFeed["filters"] = {
-	spending: [
-		{ value: "f2p", label: "F2P", meaning: "No money spent" },
-		{ value: "minnow", label: "Minnow", meaning: "Daily Carat Pack only" },
-	],
+	spend_stops: [0, 100, 1000, 10000],
 	sweat: [{ value: "casual", label: "Casual" }, { value: "comp", label: "Comp" }],
 	stickers: [{ value: "advice", label: "Advice Wanted" }, { value: "plan_guide", label: "Guide" }, { value: "oshi", label: "Oshi Player" }],
 	strategies: [
@@ -117,7 +116,7 @@ function row(publicId: string, extra: Partial<PlanPostRow> = {}): PlanPostRow {
 			row_count: 3, pull_count: 1200, step_count: 0, has_notes: true, has_income: false,
 			lead: [{ banner_uma: 100, banner_support: null, banner_step_up: null }],
 		},
-		spending: "f2p",
+		yearly_spend: 1200,
 		sweat: "casual",
 		strategies: ["pace"],
 		range: { id: 7, label: "Grand Masters" },
@@ -188,6 +187,7 @@ function renderPage({ url = "/app/plans", context = {}, earlyAccess = true }: {
 		leagueOfHeroesRankData: [],
 		incomeLedger: [],
 		fullIncomeLedger: [],
+		careerPeriods: [],
 		calculationConstants: {
 			misc_earnings_monthly: 1500, monthly_shop_uma_tickets: 4, monthly_shop_uma_tickets_max: 5,
 			monthly_shop_support_tickets: 4, monthly_shop_support_tickets_max: 5,
@@ -235,6 +235,27 @@ afterEach(() => {
 	vi.useRealTimers()
 })
 
+describe("a link to one comment (the bell's rows)", () => {
+	it("opens the plan at the comment, through the remembered view, then drops it from the address", async () => {
+		// The page puts the last view back in the address as it opens, and must not lose the comment doing it.
+		window.localStorage.setItem(REMEMBER_KEY, "sort=new")
+		vi.mocked(galleryCommentsFetch).mockImplementation(() =>
+			json({
+				count: 1, page: 1, has_more: false,
+				results: [{
+					id: 9, state: "visible", body: "Linked here", created_at: "2026-10-11T00:00:00Z", edited: false,
+					earlier_version: false, is_author: false, is_mine: false, poster: poster(), score: 0, my_vote: "none", replies: [],
+				}],
+			})
+		)
+		renderPage({ url: "/app/plans?post=P2&comment=9" })
+		const comment = (await screen.findByText("Linked here")).closest("[data-comment-id]")
+		await waitFor(() => expect(comment).toHaveFocus())
+		expect(comment).toHaveClass("comment-item--marked")
+		expect(screen.getByTestId("address").textContent).toBe("/app/plans?post=P2&sort=new")
+	})
+})
+
 describe("open to everyone", () => {
 	it("lists the plans without early access (the opening release, 2026-11-30)", async () => {
 		renderPage({ earlyAccess: false })
@@ -250,7 +271,7 @@ describe("the list", () => {
 		const first = await waitFor(() => rowOf("Plan P1"))
 		expect(within(first).getByText("NightRacer")).toBeInTheDocument()
 		// Chips, worded by the feed's filter block.
-		for (const chip of ["F2P", "Casual", "Pace", "Up to Grand Masters", "Notes"]) {
+		for (const chip of ["$1,200 a year", "Casual", "Pace", "Up to Grand Masters", "Notes"]) {
 			expect(within(first).getByText(chip)).toBeInTheDocument()
 		}
 		expect(within(first).queryByText("Income")).toBeNull()
@@ -273,8 +294,8 @@ describe("the list", () => {
 	})
 
 	it("says when the filters leave nothing, and clears them", async () => {
-		vi.mocked(planFeedFetch).mockImplementation(({ filters }) => json(feed(filters.spending ? [] : [row("P1")])))
-		renderPage({ url: "/app/plans?spending=f2p" })
+		vi.mocked(planFeedFetch).mockImplementation(({ filters }) => json(feed(filters.sweat ? [] : [row("P1")])))
+		renderPage({ url: "/app/plans?sweat=casual" })
 		expect(await screen.findByText("No plans match these filters.")).toBeInTheDocument()
 		fireEvent.click(screen.getAllByRole("button", { name: "Clear filters" }).at(-1) as HTMLElement)
 		expect(await screen.findByRole("button", { name: "Plan P1" })).toBeInTheDocument()
@@ -293,18 +314,12 @@ describe("the address holds the view", () => {
 		expect(screen.getByTestId("address")).toHaveTextContent("window=month")
 
 		const sidebar = screen.getByRole("complementary", { name: "Filters" })
-		fireEvent.change(within(sidebar).getByLabelText("Spending level"), { target: { value: "f2p" } })
-		await waitFor(() => expect(lastFeedCall()?.filters.spending).toBe("f2p"))
-		// Each level's meaning is in its option, picked or not.
-		expect(within(sidebar).getByRole("option", { name: "F2P - No money spent" })).toBeInTheDocument()
-		expect(within(sidebar).getByRole("option", { name: "Minnow - Daily Carat Pack only" })).toBeInTheDocument()
-
 		fireEvent.click(within(sidebar).getByLabelText("Late"))
 		fireEvent.click(within(sidebar).getByLabelText("Front"))
 		await waitFor(() => expect(lastFeedCall()?.filters.strategies).toEqual(["front", "late"]))
 		fireEvent.change(within(sidebar).getByLabelText("Range"), { target: { value: "7" } })
 		fireEvent.change(within(sidebar).getByLabelText("Sweat level"), { target: { value: "comp" } })
-		await waitFor(() => expect(lastFeedCall()?.filters).toEqual({ range: 7, strategies: ["front", "late"], spending: "f2p", sweat: "comp", sticker: null }))
+		await waitFor(() => expect(lastFeedCall()?.filters).toEqual({ range: 7, strategies: ["front", "late"], spendMin: null, spendMax: null, sweat: "comp", sticker: null }))
 		expect(screen.getByTestId("address")).toHaveTextContent("strategy=front%2Clate")
 
 		fireEvent.click(screen.getByRole("button", { name: "New" }))
@@ -313,12 +328,12 @@ describe("the address holds the view", () => {
 	})
 
 	it("reads the view from the address on arrival, ignoring what it doesn't know", async () => {
-		renderPage({ url: "/app/plans?window=month&strategy=pace,front,sideways&spending=bogus&range=x" })
+		renderPage({ url: "/app/plans?window=month&strategy=pace,front,sideways&spend_max=bogus&range=x" })
 		await screen.findByRole("button", { name: "Plan P1" })
 		expect(lastFeedCall()).toMatchObject({
 			sort: "top",
 			window: "month",
-			filters: { range: null, strategies: ["front", "pace"], spending: null, sweat: null, sticker: null },
+			filters: { range: null, strategies: ["front", "pace"], spendMin: null, spendMax: null, sweat: null, sticker: null },
 		})
 	})
 
@@ -337,23 +352,61 @@ describe("the address holds the view", () => {
 		expect(screen.getByTestId("address")).toHaveTextContent("sticker=oshi")
 	})
 
+	it("filters by yearly spend once the thumb rests, not at every step", async () => {
+		renderPage()
+		await screen.findByRole("button", { name: "Plan P1" })
+		const range = within(screen.getByRole("complementary", { name: "Filters" })).getByRole("group", { name: "Yearly spend" })
+		const low = within(range).getByRole("slider", { name: "Lowest yearly spend" })
+		const high = within(range).getByRole("slider", { name: "Highest yearly spend" })
+		expect(within(range).getByText("Any")).toBeInTheDocument()
+		expect(high).toHaveAttribute("aria-valuetext", "$10,000 or more")
+
+		const asked = vi.mocked(planFeedFetch).mock.calls.length
+		fireEvent.change(low, { target: { value: "1" } })
+		fireEvent.change(high, { target: { value: "2" } })
+		// The words follow every step; the list hasn't been asked for.
+		expect(within(range).getByText("$100 to $1,000")).toBeInTheDocument()
+		expect(planFeedFetch).toHaveBeenCalledTimes(asked)
+		fireEvent.pointerUp(high)
+		await waitFor(() => expect(lastFeedCall()?.filters).toMatchObject({ spendMin: 100, spendMax: 1000 }))
+		expect(screen.getByTestId("address")).toHaveTextContent("spend_min=100&spend_max=1000")
+
+		// Arrow keys release nothing: a short rest is enough.
+		fireEvent.change(high, { target: { value: "0" } })
+		expect(high).toHaveValue("1")
+		await waitFor(() => expect(lastFeedCall()?.filters).toMatchObject({ spendMin: 100, spendMax: 100 }))
+
+		fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+		expect(await within(range).findByText("Any")).toBeInTheDocument()
+		expect([low, high].map((thumb) => (thumb as HTMLInputElement).value)).toEqual(["0", "3"])
+	})
+
+	it("shows no slider while no plan has an amount, and no tag on a plan without one", async () => {
+		vi.mocked(planFeedFetch).mockImplementation(() =>
+			json(feed([row("P1", { yearly_spend: null }), row("P2", { yearly_spend: 0 })], { filters: { ...FILTERS, spend_stops: [] } })))
+		renderPage()
+		expect(within(await waitFor(() => rowOf("Plan P1"))).queryByText(/a year/)).toBeNull()
+		expect(within(rowOf("Plan P2")).getByText("$0 a year")).toBeInTheDocument()
+		expect(screen.queryByRole("slider")).toBeNull()
+	})
+
 	it("leaves the defaults out of the address", () => {
 		const plain = readView(new URLSearchParams())
 		expect(writeView(new URLSearchParams("post=P1"), plain).toString()).toBe("post=P1")
 	})
 
 	it("puts the last view back on a plain visit", async () => {
-		window.localStorage.setItem("community-plans-view", "sort=new&spending=f2p")
+		window.localStorage.setItem("community-plans-view", "sort=new&spend_max=100")
 		renderPage()
-		await waitFor(() => expect(screen.getByTestId("address")).toHaveTextContent("sort=new&spending=f2p"))
+		await waitFor(() => expect(screen.getByTestId("address")).toHaveTextContent("sort=new&spend_max=100"))
 	})
 
 	it("opens the filters in a sheet below the sidebar's width", async () => {
-		renderPage({ url: "/app/plans?spending=f2p" })
+		renderPage({ url: "/app/plans?sweat=casual" })
 		await screen.findByRole("button", { name: "Plan P1" })
 		fireEvent.click(screen.getByRole("button", { name: "Filters (1)" }))
 		const sheet = screen.getByRole("dialog", { name: "Filters" })
-		expect(within(sheet).getByLabelText("Spending level")).toHaveValue("f2p")
+		expect(within(sheet).getByLabelText("Sweat level")).toHaveValue("casual")
 	})
 })
 
@@ -461,6 +514,24 @@ describe("a post opens in place", () => {
 		}
 	})
 
+	it("opens the author's own post for editing, and offers it to nobody else", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, can_edit: true, visibility: "public" })))
+		renderPage({ url: "/app/plans?post=P1" })
+		fireEvent.click(await within(await waitFor(() => rowOf("Plan P1"))).findByRole("button", { name: "Edit" }))
+		expect(await screen.findByRole("dialog", { name: "Edit your post" })).toBeInTheDocument()
+	})
+
+	it.each([
+		["someone else's post", { is_mine: false, can_edit: false }],
+		["an API that can't save an edit", { is_mine: true }],
+	])("has no Edit on %s", async (_name, fields) => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, fields)))
+		renderPage({ url: "/app/plans?post=P1" })
+		const first = await waitFor(() => rowOf("Plan P1"))
+		await within(first).findByRole("button", { name: "Copy to my plans" })
+		expect(within(first).queryByRole("button", { name: "Edit" })).toBeNull()
+	})
+
 	it("gives the author one level control on their own post, and moves it", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, visibility: "public" })))
 		vi.mocked(galleryPostSetLevel).mockImplementation((id, visibility) => json(full(id, { is_mine: true, visibility })))
@@ -486,6 +557,17 @@ describe("a post opens in place", () => {
 		expect(galleryPostSetLevel).not.toHaveBeenCalled()
 		fireEvent.click(within(rowOf("Plan P1")).getByRole("button", { name: "Show" }))
 		await waitFor(() => expect(galleryPostSetLevel).toHaveBeenCalledWith("P1", "link", true))
+	})
+
+	it("leaves the yearly spend to Edit, with no button of its own", async () => {
+		vi.mocked(planFeedFetch).mockImplementation(() => json(feed([row("P1", { is_mine: true, yearly_spend: 120 })])))
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, can_edit: true, visibility: "public", yearly_spend: 120 })))
+		renderPage({ url: "/app/plans?post=P1" })
+		const first = await waitFor(() => rowOf("Plan P1"))
+		await within(first).findByRole("button", { name: "Edit" })
+		expect(within(first).queryByRole("button", { name: /a year|yearly spend/i })).toBeNull()
+		// The row's own tag.
+		expect(within(first).getByText("$120 a year")).toBeInTheDocument()
 	})
 
 	it("lets the author change the sticker on their own post, and the row follows", async () => {
@@ -653,6 +735,8 @@ describe("the posted income", () => {
 		expect(within(block).getByText("3,000")).toBeInTheDocument()
 		expect(within(block).queryByText("9,000")).toBeNull()
 		expect(engine).toHaveBeenCalledWith(expect.objectContaining({ incomeLedger: [] }))
+		// A post says nothing of careers, so the viewer's own must not reach the author's figures.
+		expect(engine).toHaveBeenCalledWith(expect.objectContaining({ careerPeriods: null }))
 		expect(within(block).getByText("Club: A")).toBeInTheDocument()
 		expect(within(block).getByText("Daily Carat Pack: on")).toBeInTheDocument()
 		expect(within(block).getByText("Misc earnings: 1,500 a month")).toBeInTheDocument()
@@ -700,7 +784,7 @@ describe("the posted resources", () => {
 
 describe("Add to my plan", () => {
 	it("stages that banner with the author's pulls, writes no plan, and has no button on an ended banner", async () => {
-		const planned = { id: 5, user: 1, number_of_pulls: 0, reserved_copies: 0, banner_support: SUPPORT_BANNER } as UserPlannedBanner
+		const planned = { id: 5, number_of_pulls: 0, reserved_copies: 0, banner_support: SUPPORT_BANNER } as UserPlannedBanner
 		const value = renderPage({ url: "/app/plans?post=P1", context: { userPlannedBannerData: [planned] } })
 		const banners = await screen.findByRole("region", { name: "Banners" })
 		const buttons = await within(banners).findAllByRole("button", { name: "Add to my plan" })

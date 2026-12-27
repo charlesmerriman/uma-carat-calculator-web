@@ -45,6 +45,8 @@ export interface BannerResources {
 	maxPossiblePulls: number
 	/** Which resources those max pulls come from. Drives the row's "Free/Tickets/Paid" box. */
 	maxPullBreakdown: MaxPullBreakdown
+	/** Real ten-pulls among the planned pulls (`PullStrategyResult.tenPulls`). 0 on a step-up, whose odds have their own ladder. */
+	tenPulls: number
 	umaTickets: number
 	supportTickets: number
 	/**
@@ -86,8 +88,8 @@ export interface BannerResources {
 	 */
 	dailyPullDays: number
 	/**
-	 * How many of those days this row may use, after the paid settings and the
-	 * row's own limit. 0 when it buys no daily pull at all.
+	 * How many of those days this row may use, after the paid settings, the
+	 * date it is counted to and the row's own limit. 0 when it buys no daily pull at all.
 	 */
 	dailyPullsAllowed: number
 	/** Which resources paid for this banner's reserved copies. */
@@ -139,6 +141,7 @@ export const EMPTY_BANNER_RESOURCES: BannerResources = Object.freeze({
 	ssrCrystals: 0,
 	ssrShards: 0,
 	usdSpent: 0,
+	tenPulls: 0,
 	freeCaratsSpent: 0,
 	paidCaratsSpent: 0,
 	ticketsSpent: 0,
