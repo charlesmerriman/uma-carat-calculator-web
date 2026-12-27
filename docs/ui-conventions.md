@@ -953,8 +953,8 @@ included, until its iPhone export is settled (board, "Plan Images Export").
   an owned card, the limit-break diamonds (`lb-0` to `lb-4`, from `limitBreaks`). Frames and
   diamonds are those files untouched; the icons are theirs, shrunk to today's size with a darker
   outline (the owner's pick, canvas version 7).
-- **The geometry is the overlays' own pipeline's** (App.css "Card frames"): the art inset by its 50 px
-  padding with its 120 px corners, every overlay stretched over the whole 3:4 card
+- **The geometry is the overlays' own pipeline's** (App.css "Card frames"), except that the art tucks under the
+  frame's line and is clipped along its middle, so no dark line shows inside the frame at small sizes; every overlay stretched over the whole 3:4 card
   (`preserveAspectRatio="none"` in the files). Each overlay is its own `<img>`, so the
   files' gradient ids never meet.
 - **The diamonds mean two things by place**: on an owned Collection card, the card's own
