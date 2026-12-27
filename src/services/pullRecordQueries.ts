@@ -14,11 +14,11 @@
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { authHeaders } from "./authToken"
 import { refusalText } from "./galleryFetchCalls"
 import { HttpError } from "./queryClient"
-import type { GameGacha, PullRecord, PullRecordContent, PullTarget } from "../types/pullRecord"
+import type { GameGacha, PullImportOutcome, PullRecord, PullRecordContent, PullTarget } from "../types/pullRecord"
 
 const API_URL = import.meta.env.VITE_API_URL
 const SAVE_FAILED = "That record wasn't saved."
@@ -37,29 +37,48 @@ async function answer(response: Response, fallback: string): Promise<Response> {
 	return response
 }
 
+/** GET /game-gachas, unread: the umadump watch hands its bytes to the worker. */
+export const gameGachasFetch = () => fetch(`${API_URL}/game-gachas`)
+
+export const gameGachasQuery = queryOptions({
+	queryKey: pullRecordKeys.gachas,
+	// It changes when a release brings a newer game file, so once a visit is plenty.
+	staleTime: Infinity,
+	queryFn: async (): Promise<GameGacha[]> => {
+		const response = await answer(await gameGachasFetch(), "The banner list didn't load.")
+		return ((await response.json()) as { gachas: GameGacha[] }).gachas
+	},
+})
+
+export const pullRecordsQuery = queryOptions({
+	queryKey: pullRecordKeys.all,
+	queryFn: async (): Promise<PullRecord[]> => {
+		const response = await answer(await fetch(`${API_URL}/pull-records`, { headers: jsonHeaders() }), "Your pulls didn't load.")
+		return ((await response.json()) as { records: PullRecord[] }).records
+	},
+})
+
 /** Every banner the game has run, newest first. Public, and the same for everyone. */
-export function useGameGachas() {
-	return useQuery({
-		queryKey: pullRecordKeys.gachas,
-		// It changes when a release brings a newer game file, so once a visit is plenty.
-		staleTime: Infinity,
-		queryFn: async (): Promise<GameGacha[]> => {
-			const response = await answer(await fetch(`${API_URL}/game-gachas`), "The banner list didn't load.")
-			return ((await response.json()) as { gachas: GameGacha[] }).gachas
-		},
-	})
-}
+export const useGameGachas = () => useQuery(gameGachasQuery)
 
 /** The player's own records. Only asks while `enabled` (signed in). */
-export function usePullRecords(enabled: boolean) {
-	return useQuery({
-		queryKey: pullRecordKeys.all,
-		enabled,
-		queryFn: async (): Promise<PullRecord[]> => {
-			const response = await answer(await fetch(`${API_URL}/pull-records`, { headers: jsonHeaders() }), "Your pulls didn't load.")
-			return ((await response.json()) as { records: PullRecord[] }).records
-		},
-	})
+export const usePullRecords = (enabled: boolean) => useQuery({ ...pullRecordsQuery, enabled })
+
+/**
+ * Send a gacha history's draws, a body at a time (utils/gameImport/umadumpGacha.ts,
+ * `pullBodies`), and say what came of all of them. The API only ever adds, so
+ * one that fails halfway is sent again whole.
+ */
+export async function importPulls(bodies: readonly string[]): Promise<PullImportOutcome> {
+	const all: PullImportOutcome = { banners: [], unknown: [], records: [] }
+	for (const body of bodies) {
+		const response = await answer(await fetch(`${API_URL}/pull-records/import`, { method: "POST", headers: jsonHeaders(), body }), "Your pulls weren't saved.")
+		const { banners, unknown, records } = (await response.json()) as PullImportOutcome
+		all.banners.push(...banners)
+		all.unknown.push(...unknown)
+		all.records = records
+	}
+	return all
 }
 
 export function useSavePullRecord() {

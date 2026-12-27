@@ -1,7 +1,7 @@
 /**
- * Everything about umadump's three Collection files that is too heavy for the
- * page: parsing them (the veteran file is 3.5 MB), comparing them with the
- * account, and packing what is sent. It runs in a Web Worker
+ * Everything about umadump's three Collection files, and its gacha history,
+ * that is too heavy for the page: parsing them (the veteran file is 3.5 MB),
+ * comparing them with the account, and packing what is sent. It runs in a Web Worker
  * (collection.worker.ts); services/collectionWorker.ts is the page's side, and
  * says who uses it: the umadump watch, and the Collection's import panel.
  *
@@ -11,15 +11,22 @@
  * the sign-in belongs to the page.
  *
  * It keeps the rows of the files it read until it is closed, one list a kind.
+ *
+ * THE GACHA HISTORY (umadumpGacha.ts) goes its own way, since an import of it
+ * adds and never replaces: `read` checks it and holds its draws, `knowPulls`
+ * brings the site's cards and banners, `pulls` says what it comes to and
+ * `packPulls` what to send.
  */
 
 import type { PvpCatalogue } from "../../types/pvpTeam"
+import type { GameGacha } from "../../types/pullRecord"
 import type { Roster } from "../../types/roster"
 import type { TrainedUma } from "../../types/trainedUma"
 import { gzipText } from "../../services/gzipBody"
-import { cardsKey, compareCards, compareUmas, compareVeterans, isNews, sharesVeteran, umasKey, veteransKey, type CollectionChanges, type KnownVeteran } from "./collectionDiff"
+import { cardsKey, compareCards, compareUmas, compareVeterans, isNews, keyOf, sharesVeteran, umasKey, veteransKey, type CollectionChanges, type KnownVeteran } from "./collectionDiff"
 import { accountsIn } from "./gameAccount"
 import { gameIdsOf, type GameIds } from "./gameIds"
+import { isGachaHistory, pullBodies, pullIdsOf, readGachaHistory, sortDraws, tallyDraws, type GachaDraw, type GachaSummary, type PullIds } from "./umadumpGacha"
 import { detectExportFile, readOwnedCards, readOwnedUmas, type ExportKind, type OwnedCardItem, type OwnedUmaItem } from "./umadumpRoster"
 import { readVeteranFile, toImportItem, type ImportedVeteran } from "./umadumpVeterans"
 
@@ -36,7 +43,9 @@ export type FileReport =
 	| { kind: "veterans"; key: string; accounts: number[]; outfits: number[]; veterans: PreviewVeteran[]; unknownUmas: number; unknownSkills: number }
 	| { kind: "umas"; key: string; accounts: number[]; outfits: number[]; count: number; unknown: number }
 	| { kind: "support_cards"; key: string; accounts: number[]; count: number; unknown: number; maxed: number }
-	/** `whole` false: no JSON, so perhaps still being written. `error`: a veteran file, but not one this can read. */
+	/** `leftOut`: draws of a kind the site can't read yet. */
+	| { kind: "pulls"; leftOut: number }
+	/** `whole` false: no JSON, so perhaps still being written. `error`: a file of ours, but not one this can read. */
 	| { kind: null; whole: boolean; error?: string }
 
 export interface Comparison {
@@ -54,6 +63,14 @@ export interface PackedBody {
 	rows: number
 }
 
+/** What a gacha history comes to. `key` names what would be sent. */
+export interface PullsReport extends GachaSummary {
+	key: string
+}
+
+/** Past this a file isn't one umadump writes: years of pulls are 20 MB. */
+const FILE_MAX_BYTES = 64 * 1024 * 1024
+
 /** The player said yes to overwriting (the API's game_account.py). */
 const REPLACE = { replace_account: true }
 
@@ -66,7 +83,8 @@ const parse = <T>(bytes: ArrayBuffer) => JSON.parse(new TextDecoder().decode(byt
 
 export function makeCollectionWork() {
 	const ids = { umas: new Map<number, number>(), cards: new Map<number, number>(), skills: new Map<number, number>() }
-	const held: { veterans?: ImportedVeteran[]; umas?: OwnedUmaItem[]; support_cards?: OwnedCardItem[] } = {}
+	const held: { veterans?: ImportedVeteran[]; umas?: OwnedUmaItem[]; support_cards?: OwnedCardItem[]; draws?: GachaDraw[] } = {}
+	let pullIds: PullIds = { cards: [], gachas: [] }
 
 	const readAs = (kind: ExportKind, json: unknown): FileReport => {
 		const accounts = accountsIn((json as Array<Record<string, unknown>>).map((row) => row.viewer_id))
@@ -108,11 +126,18 @@ export function makeCollectionWork() {
 		 */
 		read: async (file: File, as?: ExportKind): Promise<FileReport> => {
 			if (as) delete held[as]
+			if (file.size > FILE_MAX_BYTES) return { kind: null, whole: true, error: "it's too large." }
 			let json: unknown
 			try {
 				json = JSON.parse(await file.text())
 			} catch {
 				return { kind: null, whole: false }
+			}
+			if (!as && isGachaHistory(json)) {
+				const history = readGachaHistory(json)
+				if (!history.ok) return { kind: null, whole: true, error: history.error }
+				held.draws = history.draws
+				return { kind: "pulls", leftOut: history.leftOut }
 			}
 			const kind = detectExportFile(json)
 			if (kind === null || (as && kind !== as)) return { kind: null, whole: true }
@@ -122,6 +147,20 @@ export function makeCollectionWork() {
 				return { kind: null, whole: true }
 			}
 			return report
+		},
+		/** The site's cards and banners, from the API's bytes or from an earlier worker. Before `pulls`. Hands them back. */
+		knowPulls: async (from: PullIds | { catalogue: ArrayBuffer; gachas: ArrayBuffer }): Promise<PullIds> =>
+			(pullIds = "catalogue" in from ? pullIdsOf(parse<PvpCatalogue>(from.catalogue), parse<{ gachas: GameGacha[] }>(from.gachas).gachas) : from),
+		/** What the gacha history read comes to, banner by banner. */
+		pulls: async (): Promise<PullsReport> => {
+			const { byBanner, unknownBanners, unknownCards } = sortDraws(held.draws ?? [], pullIds)
+			return { banners: [...byBanner].map(([gacha, draws]) => tallyDraws(gacha, draws)), unknownBanners, unknownCards, key: keyOf([...byBanner]) }
+		},
+		/** POST /pull-records/import's bodies. `useFile`: banners whose typed record the player gives up for the file's. `without`: ones they keep, which aren't sent. */
+		packPulls: async ({ useFile = [], without = [] }: { useFile?: number[]; without?: number[] } = {}): Promise<string[]> => {
+			const { byBanner } = sortDraws(held.draws ?? [], pullIds)
+			for (const gacha of without) byBanner.delete(gacha)
+			return pullBodies(byBanner, new Set(useFile))
 		},
 		/** Compare what was read with the account: the bytes GET /trained-umas and GET /roster answered. */
 		compare: async ({ veterans, roster, unticked }: { veterans?: ArrayBuffer; roster?: ArrayBuffer; unticked: number[] }): Promise<Comparison> => {
