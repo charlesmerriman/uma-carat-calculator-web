@@ -184,13 +184,15 @@ function ViewSwitch({ view, onView, owned, total }: { view: RosterView; onView: 
 	)
 }
 
-/** The ⋯ menu: Start over, which asks once before emptying the list. The Pulls tab has it too. */
-export function MoreMenu({ ownedCount, what, hint = `Empties your ${what}, to mark them again or import them fresh.`, onClear }: {
+/** The ⋯ menu: Start over, which asks once before emptying the list. The Pulls tab has it too, with Download. */
+export function MoreMenu({ ownedCount, what, hint = `Empties your ${what}, to mark them again or import them fresh.`, onDownload, onClear }: {
 	ownedCount: number
 	/** "umas" / "support cards", for the confirmation. */
 	what: string
 	/** The line under the button; null for none. */
 	hint?: string | null
+	/** Saves the list as a file. */
+	onDownload?: () => void
 	onClear: () => void
 }) {
 	const [open, setOpen] = useState(false)
@@ -235,9 +237,24 @@ export function MoreMenu({ ownedCount, what, hint = `Empties your ${what}, to ma
 						</>
 					) : (
 						<>
-							<button type="button" className={`${SMALL_BUTTON} self-start`} disabled={ownedCount === 0} onClick={() => setConfirming(true)}>
-								Start over
-							</button>
+							<div className="flex gap-2">
+								{onDownload && (
+									<button
+										type="button"
+										className={SMALL_BUTTON}
+										disabled={ownedCount === 0}
+										onClick={() => {
+											close()
+											onDownload()
+										}}
+									>
+										Download
+									</button>
+								)}
+								<button type="button" className={SMALL_BUTTON} disabled={ownedCount === 0} onClick={() => setConfirming(true)}>
+									Start over
+								</button>
+							</div>
 							{(ownedCount === 0 || hint) && <p className="text-xs text-gray-400">{ownedCount === 0 ? "Nothing to remove yet." : hint}</p>}
 						</>
 					)}
