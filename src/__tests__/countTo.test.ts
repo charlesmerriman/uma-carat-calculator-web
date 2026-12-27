@@ -57,7 +57,7 @@ const uma = (id: number, start: string, end: string, pulls = 0, freePulls = 0, e
 }) as unknown as UserPlannedBanner
 
 const inputs = (banners: UserPlannedBanner[], userStatsData: UserStats, incomeLedger: IncomeLedgerRow[] = []): BreakdownInputs => ({
-	userStatsData, incomeLedger, userPlannedBannerData: banners, constants: DEFAULT_CONSTANTS,
+	userStatsData, incomeLedger, careerPeriods: [], userPlannedBannerData: banners, constants: DEFAULT_CONSTANTS,
 	clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
 	anniversaryEventData: [], userPlannedPurchaseData: [],
 })

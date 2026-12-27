@@ -44,6 +44,8 @@ export type {
 	UserStepUpSelection
 } from "./user"
 
+export type { CareerPeriod } from "./careers"
+
 export type {
 	ChampionsMeeting,
 	LeagueOfHeroes,

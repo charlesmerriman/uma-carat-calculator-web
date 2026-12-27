@@ -218,7 +218,8 @@ Each is a closed form from `today` to the banner's end date `E`.
 | Daily Carat Pack | Daily drip (free) + a lump per cycle (paid) | `AR42`/`AZ42` |
 | Champions Meeting / LoH | Each payout day inside the window, at the user's rank and the event's number (see "The ledger") | `AS42`/`AT42` |
 | 50-day login + Valentine's + White Day | Completed cycles, plus each gift the window reaches | `AU42` |
-| Misc earnings | Daily drip after a ramp-in; **monthly** figure ÷ 30, rounded down (the player's own `custom_misc_earnings_monthly` when set, else the constant; `miscEarningsMonthly`) | `AV42` |
+| Misc earnings | Daily drip after a ramp-in; **monthly** figure ÷ 30, rounded down (the player's own `custom_misc_earnings_monthly` when set, else the constant; `miscEarningsMonthly`). The estimate loses `misc_earnings_career_share_monthly` while careers are counted on their own | `AV42` |
+| Careers | Each daily reset (15:00 UTC) × what a day of that kind comes to; can be negative; only with the switch on (see "Careers") | none, ours |
 | Monthly shop tickets | Complete months since this month's restock day (the 2nd) × the tickets bought a month; only with the switch on | `BG42` |
 | Event rewards | Each event payout with `now ≤ instant ≤ E`; tickets and shards at the event's start | `AL42`/`AL43` (ours pays by the day; see "Event payouts") |
 | Campaign purchases | Paid carats (plus free carats for the webstore bonus), credited at the product's `opens_at` (the campaign's **main part** unless an editor says otherwise) | `AM42`/`AY42` |
@@ -237,6 +238,34 @@ boundary-crossing count.
 `eachDayOfInterval`) with UTC (the throughout curve only). The sheet is UTC
 throughout — its anchor cell is literally labelled "Today's Date UTC" — and a
 local reading makes estimates depend on the viewer's timezone.
+
+### Careers
+
+What a player's daily training runs spend on TP refills and win in races:
+`utils/careerExpenses.ts`, whose header works one day out line by line. The settings are the
+player's (`careers_per_day`, `races_per_career`, `rerolls_per_career`), the prices and odds are
+constants, and `career_periods` in the payload says when a career costs half the TP and when
+races pay more.
+
+A banner ending Feb 10, from balances typed on Dec 27 at 18:00 UTC, for a player with 8 careers
+a day, 12 races each and 1 reroll:
+
+| Resets | Days | Kind of day | A day | Carats |
+|---|---|---|---|---|
+| Dec 28 to Jan 6 | 10 | half TP, double rewards | -76 | -760 |
+| Jan 7 to Jan 18 | 12 | ordinary | -138 | -1,656 |
+| Jan 19 to Feb 7 | 20 | half TP | -98 | -1,960 |
+| Feb 8 to Feb 10 | 3 | ordinary | -138 | -414 |
+| **The row** | **45** | | | **-4,790** |
+
+- **It is the one source that can lower a balance as the date moves on.** The answer still depends
+  on the date alone. Free carats only: a balance below zero is already a deficit the pull rules know.
+- **`careerSettings()` is the one test for "does this player count careers"**: the switch on and at
+  least one a day. The misc earnings share reads it too.
+- **Each kind of day is rounded once**, on all its days together (`wholeCarats`), here and in Admin
+  mode's working.
+- **A post's income leaves it out** (`PostedIncome`): the reader's own careers would land in the
+  author's figures.
 
 ---
 

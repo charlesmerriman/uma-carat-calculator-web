@@ -190,6 +190,7 @@ function renderPage({ url = "/app/plans", context = {}, earlyAccess = true }: {
 		leagueOfHeroesRankData: [],
 		incomeLedger: [],
 		fullIncomeLedger: [],
+		careerPeriods: [],
 		calculationConstants: {
 			misc_earnings_monthly: 1500, monthly_shop_uma_tickets: 4, monthly_shop_uma_tickets_max: 5,
 			monthly_shop_support_tickets: 4, monthly_shop_support_tickets_max: 5,
@@ -694,6 +695,8 @@ describe("the posted income", () => {
 		expect(within(block).getByText("3,000")).toBeInTheDocument()
 		expect(within(block).queryByText("9,000")).toBeNull()
 		expect(engine).toHaveBeenCalledWith(expect.objectContaining({ incomeLedger: [] }))
+		// A post says nothing of careers, so the viewer's own must not reach the author's figures.
+		expect(engine).toHaveBeenCalledWith(expect.objectContaining({ userStatsData: expect.objectContaining({ careers_enabled: false }) }))
 		expect(within(block).getByText("Club: A")).toBeInTheDocument()
 		expect(within(block).getByText("Daily Carat Pack: on")).toBeInTheDocument()
 		expect(within(block).getByText("Misc earnings: 1,500 a month")).toBeInTheDocument()

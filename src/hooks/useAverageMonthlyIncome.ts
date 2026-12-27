@@ -1,9 +1,11 @@
 /**
  * Calculates average monthly income over a fixed 5-month window starting today.
- * This is purely additive — pull costs are not deducted.
+ * Income only: pull costs are not deducted. Careers can lower it, since the
+ * TP refills they take come off the carats their races win.
  */
 
 import { useMemo } from "react"
+import { careerExpenses, careerSettings } from "../utils/careerExpenses"
 import {
 	cumulativeClubRankCarats,
 	cumulativeDailyCarats,
@@ -24,6 +26,7 @@ import { startOfUtcDay } from "../utils/utcDates"
 import type { CalculationConstants } from "../types/constants"
 import type {
 	UserStats,
+	CareerPeriod,
 	IncomeLedgerRow,
 	ClubRank,
 	TeamTrialsRank,
@@ -46,6 +49,7 @@ interface AverageMonthlyIncomeParams {
 	championsMeetingRankData: ChampionsMeetingRank[]
 	leagueOfHeroesRankData: LeagueOfHeroesRank[]
 	incomeLedger: IncomeLedgerRow[]
+	careerPeriods: CareerPeriod[]
 	constants: CalculationConstants
 }
 
@@ -91,6 +95,7 @@ export function useAverageMonthlyIncome({
 	championsMeetingRankData,
 	leagueOfHeroesRankData,
 	incomeLedger,
+	careerPeriods,
 	constants,
 }: AverageMonthlyIncomeParams): AverageMonthlyIncome {
 	return useMemo(() => averageMonthlyIncome({
@@ -100,6 +105,7 @@ export function useAverageMonthlyIncome({
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
 		incomeLedger,
+		careerPeriods,
 		constants,
 	}), [
 		userStatsData,
@@ -108,6 +114,7 @@ export function useAverageMonthlyIncome({
 		championsMeetingRankData,
 		leagueOfHeroesRankData,
 		incomeLedger,
+		careerPeriods,
 		constants,
 	])
 }
@@ -126,6 +133,7 @@ export function averageMonthlyIncome({
 	championsMeetingRankData,
 	leagueOfHeroesRankData,
 	incomeLedger,
+	careerPeriods,
 	constants,
 }: AverageMonthlyIncomeParams, clock?: Date): AverageMonthlyIncome {
 	{
@@ -184,11 +192,13 @@ export function averageMonthlyIncome({
 			cumulativeLoginAndGiftCarats(today, end, constants) +
 			(userStatsData.misc_earnings
 				? cumulativeMiscEarningsCarats(
-						today, end, constants, userStatsData.custom_misc_earnings_monthly
+						today, end, constants, userStatsData.custom_misc_earnings_monthly,
+						careerSettings(userStatsData, constants) !== null
 				  )
 				: 0) +
 			pack.freeCarats + pack.paidCarats +
-			pass.freeCarats + pass.paidCarats
+			pass.freeCarats + pass.paidCarats +
+			careerExpenses(userStatsData, constants, careerPeriods, now).caratsTo(end)
 
 		const umaTickets =
 			events.umaTickets +

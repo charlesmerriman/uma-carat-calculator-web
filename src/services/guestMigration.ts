@@ -52,6 +52,11 @@ export const DEFAULT_GUEST_STATS: UserStats = {
 	// Off, like the backend: daily pulls on banners outside the plan are opt-in.
 	daily_pulls_other_uma_banners: false,
 	daily_pulls_other_support_banners: false,
+	// Off, and 0 careers: nothing moves until a number is typed.
+	careers_enabled: false,
+	careers_per_day: 0,
+	races_per_career: 0,
+	rerolls_per_career: 0,
 	// Off so planned purchases stay budgeting-only until explicitly opted into,
 	// and estimates never move on their own.
 	include_purchases_in_projection: false,

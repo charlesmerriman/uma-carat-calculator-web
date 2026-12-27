@@ -16,6 +16,7 @@
  * reward instants), and the constants still arrive as a parameter.
  */
 
+import { careerExpenses, careerSettings } from "./careerExpenses"
 import {
 	cumulativeClubRankCarats,
 	cumulativeDailyCarats,
@@ -47,6 +48,7 @@ import type {
 	LeagueOfHeroesRank,
 	UserPlannedBanner,
 	AnniversaryEvent,
+	CareerPeriod,
 	UserPlannedPurchase,
 	IncomeLedgerRow,
 	ParsedLedgerRow,
@@ -62,6 +64,8 @@ export interface IncomeProjectionParams {
 	anniversaryEventData: AnniversaryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]
 	incomeLedger: IncomeLedgerRow[]
+	/** When a career costs half the TP or its races pay more (utils/careerExpenses.ts). */
+	careerPeriods: CareerPeriod[]
 	constants: CalculationConstants
 	/**
 	 * The live instant, from which projectionAnchor works out where the projection
@@ -160,6 +164,7 @@ export function createIncomeProjection({
 	anniversaryEventData,
 	userPlannedPurchaseData,
 	incomeLedger,
+	careerPeriods,
 	constants,
 	now: clock,
 }: IncomeProjectionParams): IncomeProjection {
@@ -172,6 +177,8 @@ export function createIncomeProjection({
 	const { now, today, racesFrom } = projectionAnchor(userStatsData, clock)
 
 	const ledger = parseLedger(incomeLedger)
+	const careers = careerExpenses(userStatsData, constants, careerPeriods, now)
+	const countsCareers = careerSettings(userStatsData, constants) !== null
 
 	const clubRank = clubRankData.find((r) => r.id === userStatsData.club_rank)
 	const teamTrialsRank = teamTrialsRankData.find(
@@ -282,9 +289,11 @@ export function createIncomeProjection({
 		const loginAndGifts = cumulativeLoginAndGiftCarats(today, end, constants)
 		const misc = userStatsData.misc_earnings
 			? cumulativeMiscEarningsCarats(
-					today, end, constants, userStatsData.custom_misc_earnings_monthly
+					today, end, constants, userStatsData.custom_misc_earnings_monthly, countsCareers
 			  )
 			: 0
+		// The one part that can be negative: TP refills against race carats.
+		const careerCarats = careers.caratsTo(end)
 
 		// The same terms in the same order as always: the floating-point sum is
 		// unchanged to the last bit.
@@ -299,7 +308,8 @@ export function createIncomeProjection({
 			misc +
 			pack.freeCarats +
 			pass.freeCarats +
-			purchaseFree
+			purchaseFree +
+			careerCarats
 
 		// A campaign pack's own carats are PAID — they were bought, so they
 		// land in the balance that funds discounted pulls and step-ups. Its
@@ -339,6 +349,7 @@ export function createIncomeProjection({
 			{ ...none, key: "club_rank", kind: "recurring", freeCarats: club },
 			{ ...none, key: "login_and_gifts", kind: "recurring", freeCarats: loginAndGifts },
 			{ ...none, key: "misc_earnings", kind: "recurring", freeCarats: misc },
+			{ ...none, key: "careers", kind: "recurring", freeCarats: careerCarats },
 			{ ...none, key: "daily_carat_pack", kind: "recurring", freeCarats: pack.freeCarats, paidCarats: pack.paidCarats },
 			{ ...none, key: "training_pass", kind: "recurring", freeCarats: pass.freeCarats, paidCarats: pass.paidCarats,
 				umaTickets: pass.umaTickets, supportTickets: pass.supportTickets, ssrShards: pass.ssrShards },
@@ -393,6 +404,8 @@ export function createIncomeProjection({
 			shopSupportTickets: userStatsData.shop_support_tickets_bought,
 			miscEarnings: Boolean(userStatsData.misc_earnings),
 			customMiscEarningsMonthly: userStatsData.custom_misc_earnings_monthly,
+			countsCareers,
+			careerStretches: careers.stretchesTo(end),
 		})
 		return {
 			totals,

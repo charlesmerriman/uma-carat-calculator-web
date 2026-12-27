@@ -74,6 +74,16 @@ export interface UserStats {
 	 */
 	daily_pulls_other_uma_banners?: boolean
 	daily_pulls_other_support_banners?: boolean
+	/**
+	 * The player's daily careers, for what they spend on TP refills and win in
+	 * races (utils/careerExpenses). Off, and all 0, on a new account. Read them
+	 * through careerSettings, never directly. Optional because an API older than
+	 * the fields doesn't send them, and that has to mean off.
+	 */
+	careers_enabled?: boolean
+	careers_per_day?: number
+	races_per_career?: number
+	rerolls_per_career?: number
 	/** Off by default — planned purchases are budgeting-only until switched on. */
 	include_purchases_in_projection: boolean
 	/** Apply each pack's webstore multiplier. The whole amount stays paid carats. */

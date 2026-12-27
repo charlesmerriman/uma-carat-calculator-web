@@ -70,6 +70,7 @@ import type {
 	UserPlannedBanner,
 	AnniversaryEvent,
 	UserPlannedPurchase,
+	CareerPeriod,
 	IncomeLedgerRow,
 	BannerUma,
 	BannerSupport,
@@ -90,6 +91,7 @@ interface BannerResourcesParams {
 	anniversaryEventData: AnniversaryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]
 	incomeLedger: IncomeLedgerRow[]
+	careerPeriods: CareerPeriod[]
 	/** Admin-editable tunables, already overlaid on DEFAULT_CONSTANTS. */
 	constants: CalculationConstants
 	/**
@@ -236,8 +238,9 @@ const SOURCE_LOOKAHEAD_DAYS = 365
  *   they ignore these switches and have no such box.
  * - Has: the balance held today, or any income of it. The income is the
  *   engine's own incomeTo, asked at a date past every row, every campaign
- *   purchase and a year of renewals. Income only grows with the date, so
- *   that one answer is above zero whenever any row's would be. It asks past
+ *   purchase and a year of renewals. Tickets and paid carats only grow with
+ *   the date (free carats can fall, with Careers on, and are not asked about),
+ *   so that one answer is above zero whenever any row's would be. It asks past
  *   the last row on purpose: a pass that first pays out next month is still
  *   a source, and the label must not flip when a later banner is added.
  *
@@ -284,6 +287,7 @@ export function projectBannerResources({
 	anniversaryEventData,
 	userPlannedPurchaseData,
 	incomeLedger,
+	careerPeriods,
 	constants,
 	umaBannerData = [],
 	supportBannerData = [],
@@ -307,6 +311,7 @@ export function projectBannerResources({
 		anniversaryEventData,
 		userPlannedPurchaseData,
 		incomeLedger,
+		careerPeriods,
 		constants,
 	})
 	const { now, today, purchaseCredits, incomeTo } = incomeProjection
@@ -657,6 +662,7 @@ export function useBannerProjection(params: BannerResourcesParams): BannerProjec
 		anniversaryEventData,
 		userPlannedPurchaseData,
 		incomeLedger,
+		careerPeriods,
 		constants,
 		umaBannerData,
 		supportBannerData,
@@ -674,6 +680,7 @@ export function useBannerProjection(params: BannerResourcesParams): BannerProjec
 				anniversaryEventData,
 				userPlannedPurchaseData,
 				incomeLedger,
+				careerPeriods,
 				constants,
 				umaBannerData,
 				supportBannerData,
@@ -689,6 +696,7 @@ export function useBannerProjection(params: BannerResourcesParams): BannerProjec
 			anniversaryEventData,
 			userPlannedPurchaseData,
 			incomeLedger,
+			careerPeriods,
 			constants,
 			umaBannerData,
 			supportBannerData,

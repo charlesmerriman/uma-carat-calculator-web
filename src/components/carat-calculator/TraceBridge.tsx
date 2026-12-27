@@ -21,7 +21,7 @@ export const TraceBridge = ({ now }: { now: Date }) => {
 	const selection = useAdminSelection()
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData,
 	} = useCalculatorData()
 	const id = selection?.kind === "record" && selection.resource === "trace" ? selection.id : null
 
@@ -29,11 +29,11 @@ export const TraceBridge = ({ now }: { now: Date }) => {
 		if (id === null || !userStatsData) return
 		publishTrace(traceFor(id, {
 			userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-			anniversaryEventData, userPlannedPurchaseData, incomeLedger, constants: calculationConstants, userPlannedBannerData,
+			anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, constants: calculationConstants, userPlannedBannerData,
 		}, now))
 	}, [
 		id, now, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, calculationConstants, userPlannedBannerData,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, careerPeriods, calculationConstants, userPlannedBannerData,
 	])
 	useEffect(() => () => publishTrace(null), [])
 	return null

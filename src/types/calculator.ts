@@ -37,6 +37,7 @@ export type PostPlanResult = { ok: true; post: PlanPost } | { ok: false; text: s
 import type { StoryEvent } from "./storyEvent"
 import type { Plan, PlanSharingChanges, SharedPlanCopyOptions } from "./plan"
 import type { IncomeLedgerRow } from "./ledger"
+import type { CareerPeriod } from "./careers"
 import type { CalculationConstants } from "./constants"
 import type { CharacterNicknameMap } from "../utils/characterNicknames"
 
@@ -108,6 +109,8 @@ export interface CalculatorData {
 	 * the event rows / champions_meeting_data / league_of_heroes_event_data.
 	 */
 	income_ledger: IncomeLedgerRow[]
+	/** When a career costs half the TP or its races pay more. Absent on an older API: no such days. */
+	career_periods?: CareerPeriod[]
 	/** Admin-editable tunables. Absent on an older API; see DEFAULT_CONSTANTS. */
 	calculation_constants: CalculationConstants
 }
@@ -204,6 +207,7 @@ export interface CalculatorContextType {
 	 * which must find a skipped event to offer it back. Never project from it.
 	 */
 	fullIncomeLedger: IncomeLedgerRow[]
+	careerPeriods: CareerPeriod[]
 	calculationConstants: CalculationConstants
 	timerIsGoing: boolean
 	// The initial /calculator-data fetch. Exposed rather than gated inside the

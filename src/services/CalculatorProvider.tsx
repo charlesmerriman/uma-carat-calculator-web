@@ -24,6 +24,7 @@ import type {
 	UserCampaignNote,
 	UserPlannedPurchase,
 	UserStepUpSelection,
+	CareerPeriod,
 	IncomeLedgerRow,
 	Plan,
 	PlanSharingChanges,
@@ -141,6 +142,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const [userStepUpSelectionData, setUserStepUpSelectionData] = useState<UserStepUpSelection[]>([])
 	const [organizedTimelineData, setOrganizedTimelineData] = useState<OrganizedTimelineData>([])
 	const [incomeLedger, setIncomeLedger] = useState<IncomeLedgerRow[]>([])
+	const [careerPeriods, setCareerPeriods] = useState<CareerPeriod[]>([])
 	const [calculationConstants, setCalculationConstants] =
 		useState<CalculationConstants>(DEFAULT_CONSTANTS)
 	const [isLoading, setIsLoading] = useState(true)
@@ -378,6 +380,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// deploy where the two sides are briefly out of step) should
 		// degrade to an empty projection, not crash the calculator.
 		setIncomeLedger(data.income_ledger ?? [])
+		setCareerPeriods(data.career_periods ?? [])
 		// Overlaid rather than replaced: a constant the API doesn't know
 		// about yet keeps its built-in default instead of arriving
 		// undefined and turning every downstream total into NaN.
@@ -1140,6 +1143,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
 		incomeLedger: projectionLedger,
 		fullIncomeLedger: incomeLedger,
+		careerPeriods,
 		calculationConstants,
 		timerIsGoing,
 		isLoading,

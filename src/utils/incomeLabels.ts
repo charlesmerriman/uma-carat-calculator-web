@@ -15,6 +15,7 @@ export const INCOME_LABELS: Record<string, string> = {
 	club_rank: "Club rank",
 	login_and_gifts: "Login and gifts",
 	misc_earnings: "Misc earnings",
+	careers: "Careers",
 	daily_carat_pack: "Daily carat pack",
 	training_pass: "Training pass",
 	shop_tickets: "Shop tickets",

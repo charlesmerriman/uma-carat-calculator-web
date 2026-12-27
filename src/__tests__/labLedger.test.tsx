@@ -77,6 +77,7 @@ const projection = createIncomeProjection({
 	anniversaryEventData: [campaign],
 	userPlannedPurchaseData: [{ id: 1, product: 7, quantity: 2, target_uma: null, target_support: null }] as unknown as UserPlannedPurchase[],
 	incomeLedger: ledgerRows,
+	careerPeriods: [],
 	constants: DEFAULT_CONSTANTS,
 	now: NOW,
 })

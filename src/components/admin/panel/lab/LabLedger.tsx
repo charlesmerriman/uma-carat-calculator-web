@@ -46,6 +46,7 @@ const HEADINGS: Record<string, string> = {
 	club_rank: "Club rank",
 	login_and_gifts: "Login, gifts",
 	misc_earnings: "Misc",
+	careers: "Careers",
 	daily_carat_pack: "Carat pack",
 	training_pass: "Training pass",
 	shop_tickets: "Shop",
@@ -87,7 +88,7 @@ const dayOf = (row: LedgerRow) => formatUtcDay(row.end.end)
 export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 	const {
 		userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, fullIncomeLedger, calculationConstants,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, fullIncomeLedger, careerPeriods, calculationConstants,
 		umaBannerData, supportBannerData, stepUpBannerData,
 	} = useCalculatorData()
 	const [settings, setSettings] = useState<Settings>(userStatsData ? "plan" : "sample")
@@ -112,11 +113,12 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 			// buys nothing and enters every race.
 			userPlannedPurchaseData: mine ? userPlannedPurchaseData : [],
 			incomeLedger: mine ? incomeLedger : fullIncomeLedger,
+			careerPeriods,
 			constants: calculationConstants,
 		})
 	}, [
 		settings, sample, userStatsData, clubRankData, teamTrialsRankData, championsMeetingRankData, leagueOfHeroesRankData,
-		anniversaryEventData, userPlannedPurchaseData, incomeLedger, fullIncomeLedger, calculationConstants,
+		anniversaryEventData, userPlannedPurchaseData, incomeLedger, fullIncomeLedger, careerPeriods, calculationConstants,
 	])
 
 	const ledger = useMemo(() => {

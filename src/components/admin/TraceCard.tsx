@@ -43,9 +43,9 @@ const figure = (value: number) => value.toLocaleString("en-US", { maximumFractio
  * carats = 2,314.29, rounded up to 2,320". Terms that pay nothing are left out.
  */
 const Working = ({ working, part }: { working: IncomeWorking; part: IncomePart }) => {
-	const terms = working.terms.filter((term) => term.count > 0 && term.each > 0)
+	const terms = working.terms.filter((term) => term.count > 0 && term.each !== 0)
 	if (terms.length === 0) return null
-	const sums = terms.map((term) => `${figure(term.count)} ${term.unit[term.count === 1 ? 0 : 1]} × ${figure(term.each)} ${PAYS[term.pays][term.each === 1 ? 0 : 1]}`)
+	const sums = terms.map((term) => `${figure(term.count)} ${term.unit[term.count === 1 ? 0 : 1]} × ${figure(term.each)} ${PAYS[term.pays][Math.abs(term.each) === 1 ? 0 : 1]}`)
 	const raw = rawSum(working, "freeCarats")
 	return (
 		<div className="flex flex-col pl-3 text-xs text-(--admin-ink-3)">
