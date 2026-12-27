@@ -1192,15 +1192,22 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   launch, the paid and ticket ones included, plus the selectors of started campaigns, with what the
   player spent and got. The rows and every sum are pure functions in `utils/pullHistory.ts`; carats
   use each banner's own prices from the API. **Cards are the game's ids** (`game_id`), on a record
-  and in a banner's rate-ups. A row opens in place into its form, and nothing is saved until Save,
-  which sends the whole record. Typing is only dropped by Cancel: any number of rows can be open, a
+  and in a banner's rate-ups. **Each banner is a tile** (`PullTile.tsx`), words left and pictures right, in
+  one of a month's two grids: first the banners that gave cards, large, showing what the player got, then
+  the rest, small, showing the banner's own art (a ticket, carat or kind icon where it has none). Quiet
+  is said by size, never by dimming. A tile opens its form in a panel of the grid's full width under its
+  own line: the `<li>` is `contents` and the list `grid-flow-dense`, so tile and form are two items of the
+  grid, every tile must stay one column wide, and the scroll and focus target is the button
+  (`#pull-<key>`), since the `<li>` has no box. A tile stays in its grid while its form is open, and one
+  that changes grids on Save takes the focus with it. Nothing is saved until Save,
+  which sends the whole record. Typing is only dropped by Cancel: any number of forms can be open, a
   folded one with changes says "Not saved", and a filter leaves them on screen. A record whose banner
-  or card the site no longer lists keeps its row. `?banner=` opens one: a game banner id, or the site's banner as a planner row's "Record pulls"
+  or card the site no longer lists keeps its tile. `?banner=` opens one: a game banner id, or the site's banner as a planner row's "Record pulls"
   names it (`uma-67`, `utils/pullRecordLink.ts`: the planner never loads the game's list). That link carries
   the row's "Pulled so far" as `&pulls=`, a suggestion that a saved record beats and that the other
   counts are taken out of, so no pull is counted twice (`withCount`). The tab is a
   chunk of its own, loaded by hand (`loadPullsTab.ts`) when it is opened; its tab card's count comes
-  from `services/pullRecordQueries.ts`, which imports nothing from `pulls/`. **"umadump" on a row**:
+  from `services/pullRecordQueries.ts`, which imports nothing from `pulls/`. **"umadump" on a tile**:
   it was filled from a gacha history (`source: "file"`), its carats are what the game charged
   (`carats` on the record, `recordCarats`), and the next file adds to it. Changing its counts or
   pulled cards makes it the player's own, which no file touches unasked. **Download**, in

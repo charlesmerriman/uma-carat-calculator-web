@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
@@ -132,7 +133,7 @@ describe("the rows", () => {
 		await open("Site banner")
 		fireEvent.click(screen.getByRole("button", { name: "Tickets" }))
 		expect(screen.getByText("Ticket scout")).toBeInTheDocument()
-		expect(screen.getByText("Site banner")).toBeInTheDocument()
+		expect(screen.getByRole("group", { name: "Site banner" })).toBeInTheDocument()
 		expect(screen.queryByText("Paid scout")).not.toBeInTheDocument()
 	})
 
@@ -145,7 +146,7 @@ describe("the rows", () => {
 	it("opens a planner row's banner with its pulls so far, which no other count adds to", async () => {
 		show("?tab=pulls&banner=support-7&pulls=40")
 		const form = within((await screen.findByRole("button", { name: "Save" })).closest("li") as HTMLElement)
-		expect(form.getByText("Site banner")).toBeInTheDocument()
+		expect(form.getByRole("heading", { name: "Site banner" })).toBeInTheDocument()
 		expect(form.getByRole("spinbutton", { name: "Full price" })).toHaveValue("40")
 		type(form.getByRole("spinbutton", { name: "Tickets" }), "10")
 		expect(form.getByText("40 pulls · 4,500 carats")).toBeInTheDocument()
@@ -175,7 +176,7 @@ describe("the forms", () => {
 		fireEvent.click(form.getByRole("button", { name: "Card Nine, exchanged: one more" }))
 		expect(sent).toEqual([])
 		fireEvent.click(form.getByRole("button", { name: "Save" }))
-		await waitFor(() => expect(form.queryByRole("button", { name: "Save" })).not.toBeInTheDocument())
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument())
 		expect(sent).toEqual([
 			{
 				method: "PUT",
@@ -183,7 +184,11 @@ describe("the forms", () => {
 				body: { full_price_pulls: 60, daily_pulls: 4, free_pulls: 0, ticket_pulls: 0, cards: [{ card: 30900, pulled: 1, exchanged: 1 }] },
 			},
 		])
-		expect(form.getByText("64")).toBeInTheDocument()
+		// Its first card moves it to the grid of what the player got: a new tile, which has the focus.
+		const tile = screen.getByRole("button", { name: /Site banner/ })
+		expect(within(tile).getByText("64")).toBeInTheDocument()
+		expect(within(tile).getByTitle("Card Nine ×2")).toBeInTheDocument()
+		await waitFor(() => expect(tile).toHaveFocus())
 	})
 
 	it("adds any card that was out through the search", async () => {
@@ -237,6 +242,33 @@ describe("the forms", () => {
 })
 
 describe("nothing is lost", () => {
+	it("gives the focus back to the banner on Cancel", async () => {
+		show()
+		const form = await open("Site banner")
+		form.getByRole("button", { name: "Cancel" }).focus()
+		fireEvent.click(form.getByRole("button", { name: "Cancel" }))
+		expect(screen.getByRole("button", { name: /Site banner/ })).toHaveFocus()
+	})
+
+	it("keeps a form as it is when its banner gets its first card from somewhere else", async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+		render(
+			<MemoryRouter initialEntries={["/app/collection?tab=pulls"]}>
+				<QueryClientProvider client={client}>
+					<PullsTab />
+				</QueryClientProvider>
+			</MemoryRouter>
+		)
+		const form = await open("Site banner")
+		const search = form.getByRole("searchbox")
+		type(search, "old")
+		records = [record({ gacha: 30010, full_price_pulls: 10, source: "file", cards: [{ card: 30900, pulled: 1, exchanged: 0 }] })]
+		await act(() => client.refetchQueries({ queryKey: ["pullRecords"] }))
+		await waitFor(() => expect(form.getByText("umadump")).toBeInTheDocument())
+		expect(search).toBeInTheDocument()
+		expect(search).toHaveValue("old")
+	})
+
 	it("keeps what was typed when the row is folded, and Cancel drops it", async () => {
 		show()
 		const form = await open("Site banner")

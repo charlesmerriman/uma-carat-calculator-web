@@ -25,7 +25,7 @@ function Side({ label, counts, cards, cardsById }: { label?: ReactNode; counts: 
 		<span className="flex min-w-0 items-center gap-2">
 			{label && <span className="w-10 shrink-0 text-xs text-gray-300">{label}</span>}
 			<span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-				<GotCards cards={cards} cardsById={cardsById} />
+				<GotCards cards={cards} cardsById={cardsById} size="medium" />
 			</span>
 			<span className="shrink-0 text-right text-xs font-semibold tabular-nums text-gray-200">{count(totalPulls(counts), "pull")}</span>
 		</span>

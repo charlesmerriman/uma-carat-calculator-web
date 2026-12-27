@@ -177,6 +177,9 @@ export function matchesFilter(row: PullBanner, filter: PullFilter, recorded: boo
 	return true
 }
 
+/** Whether a record has cards to show, which is what makes a banner's tile a large one. */
+export const gaveCards = (record: PullRecord | undefined) => record !== undefined && record.cards.length > 0
+
 export const totalPulls = (counts: PullCounts) =>
 	counts.full_price_pulls + counts.daily_pulls + counts.free_pulls + counts.ticket_pulls
 

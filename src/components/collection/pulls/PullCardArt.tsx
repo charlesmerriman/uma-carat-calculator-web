@@ -4,18 +4,21 @@ import { cardFrameArt } from "../../../utils/cardFrame"
 import { useOshiIds } from "../../../hooks/useOshiIds"
 import type { PullCard } from "../../../utils/pullHistory"
 
-/** Two sizes, each a pair whose heights line up: the row's strip and the form's tiles. */
+/** Each a pair whose heights line up, but for "fill": there a grid's columns set the width and both kinds share it. */
 const SIZES = {
 	small: { uma: "w-9", card: "h-9" },
+	medium: { uma: "w-11", card: "h-11" },
 	large: { uma: "w-12 sm:w-14", card: "h-12 sm:h-14" },
+	fill: { uma: "w-full", card: "w-full" },
 }
+export type PullCardSize = keyof typeof SIZES
 
 /**
  * An uma or a support card in its frame. `card` is undefined for one the
  * catalogue doesn't have (an editor removed it): a grey card, never nothing,
  * so what the player recorded stays visible.
  */
-export function PullCardArt({ card, size, alt = "" }: { card: PullCard | undefined; size: keyof typeof SIZES; alt?: string }) {
+export function PullCardArt({ card, size, alt = "" }: { card: PullCard | undefined; size: PullCardSize; alt?: string }) {
 	const oshiIds = useOshiIds()
 	if (card?.kind === "uma") {
 		const { uma } = card
