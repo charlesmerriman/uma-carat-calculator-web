@@ -12,6 +12,8 @@
  * a planner row names it (utils/pullRecordLink.ts), whose `&pulls=` is a
  * suggestion for a banner with no record yet. A saved record always wins.
  *
+ * A switch turns the tiles into full-width rows and back (PullsViews.tsx).
+ *
  * "umadump" on a tile: it was filled from a gacha history and follows the next
  * one. Changing its counts or pulled cards makes it the player's own.
  *

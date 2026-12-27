@@ -50,6 +50,7 @@ vi.mock("../services/CalculatorContext", () => ({
 }))
 
 const { PullsTab } = await import("../components/collection/pulls/PullsTab")
+const { beforeStretch } = await import("../components/collection/pulls/stretch")
 
 let records: PullRecord[]
 let sent: Array<{ method: string; path: string; body: PullRecordContent | null }>
@@ -162,6 +163,82 @@ describe("the rows", () => {
 		show("?tab=pulls&banner=support-7&pulls=30")
 		expect(await screen.findByRole("spinbutton", { name: "Full price" })).toHaveValue("40")
 		expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+	})
+})
+
+describe("tiles or rows", () => {
+	const view = (name: string) => screen.getByRole("button", { name })
+	const names = () => screen.getAllByRole("listitem").map((item) => item.textContent)
+	const media = window.matchMedia
+	afterEach(() => {
+		window.matchMedia = media
+		const tiles = screen.queryByRole("button", { name: "Tiles" })
+		if (tiles) fireEvent.click(tiles)
+	})
+
+	it("switches in place: the same order, and an open form with what was typed", async () => {
+		show()
+		const form = await open("Site banner")
+		const search = form.getByRole("searchbox")
+		type(search, "old one")
+		const before = names()
+		expect(view("Tiles")).toHaveAttribute("aria-pressed", "true")
+		fireEvent.click(view("Rows"))
+		expect(view("Rows")).toHaveAttribute("aria-pressed", "true")
+		expect(localStorage.getItem("uma-pulls-view")).toBe("rows")
+		expect(names()).toEqual(before)
+		expect(search).toBeInTheDocument()
+		expect(search).toHaveValue("old one")
+		fireEvent.click(form.getByRole("button", { name: "Add Card Ten (Old one)" }))
+		fireEvent.click(view("Tiles"))
+		expect(form.getByRole("group", { name: "Card Ten, pulled" })).toHaveTextContent("1")
+		expect(localStorage.getItem("uma-pulls-view")).toBeNull()
+	})
+
+	it("has nothing to switch where the tiles are one column, and draws tiles there whatever was picked", async () => {
+		const wide = show()
+		fireEvent.click(await screen.findByRole("button", { name: "Rows" }))
+		wide.unmount()
+		window.matchMedia = (query) => ({ ...media(query), matches: query.includes("max-width") })
+		const { container, unmount } = show()
+		expect(await screen.findByText("Site banner")).toBeInTheDocument()
+		expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument()
+		expect(container.querySelector("[data-view]")).toHaveAttribute("data-view", "tiles")
+		unmount()
+		window.matchMedia = media
+		show()
+		expect(await screen.findByRole("button", { name: "Rows" })).toHaveAttribute("aria-pressed", "true")
+	})
+
+	it("keeps the banner at the top of the screen there, animated or not", () => {
+		const scroller = document.createElement("div")
+		scroller.style.overflowY = "auto"
+		scroller.innerHTML = `<div data-view="tiles">${"<p data-stretch-item><b data-stretch='box'></b></p>".repeat(3)}</div>`
+		document.body.append(scroller)
+		Object.defineProperties(scroller, { scrollHeight: { value: 2000 }, clientHeight: { value: 500 } })
+		const list = scroller.firstElementChild as HTMLElement
+		const animate = vi.fn()
+		// Each item `tall` px, the page scrolled: the second starts at 40, the first is above the screen.
+		let tall = 100
+		scroller.scrollTop = 60
+		const box = (at: number) => () => new DOMRect(0, at * tall - scroller.scrollTop, 300, tall)
+		;[...list.children].forEach((item, at) => {
+			item.getBoundingClientRect = box(at)
+			const part = item.firstElementChild as HTMLElement
+			Object.assign(part, { getBoundingClientRect: box(at), animate, getAnimations: () => [] })
+		})
+		Object.assign(list, { getBoundingClientRect: () => new DOMRect(0, 0, 300, 3 * tall), animate, getAnimations: () => [] })
+		const still = beforeStretch(list, 0)
+		tall = 250
+		still(false)
+		expect(scroller.scrollTop).toBe(210)
+		expect(animate).not.toHaveBeenCalled()
+		const moving = beforeStretch(list, 0)
+		tall = 100
+		moving(true)
+		expect(scroller.scrollTop).toBe(60)
+		expect(animate).toHaveBeenCalledWith([{ inset: "0px 0px -150px 0px" }, { inset: "0px" }], expect.anything())
+		scroller.remove()
 	})
 })
 

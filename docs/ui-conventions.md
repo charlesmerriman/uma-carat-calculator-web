@@ -1199,7 +1199,14 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   own line: the `<li>` is `contents` and the list `grid-flow-dense`, so tile and form are two items of the
   grid, every tile must stay one column wide, and the scroll and focus target is the button
   (`#pull-<key>`), since the `<li>` has no box. A tile stays in its grid while its form is open, and one
-  that changes grids on Save takes the focus with it. Nothing is saved until Save,
+  that changes grids on Save takes the focus with it. **Tiles or rows** (owner, 2026-12-27): the
+  two-way switch by the ⋯ menu makes every banner one full-width row, with the banner's art or its Uma /
+  Support label at the left, what it gave and the count at the right. It is remembered on the device
+  (`hooks/usePullsView.ts`), and isn't there on a screen where the large tiles are one column. Both views
+  are the same markup in the same order: `data-view` on the list and `pulls.css` do all of it, so a
+  switch re-renders no banner and an open form keeps what was typed. A box's border and fill are a layer
+  of their own (`.pull-tile__box`), which is what lets `stretch.ts` stretch the box without its words and
+  pictures; a new part of a tile needs its `data-stretch` there. Nothing is saved until Save,
   which sends the whole record. Typing is only dropped by Cancel: any number of forms can be open, a
   folded one with changes says "Not saved", and a filter leaves them on screen. A record whose banner
   or card the site no longer lists keeps its tile. `?banner=` opens one: a game banner id, or the site's banner as a planner row's "Record pulls"
