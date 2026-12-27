@@ -2739,8 +2739,9 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   else (the team, 2026-12-21). Then the Goal's choice and the target, her
   strategy block, her "Base score" (skills only; whether Strong Start and Good Positioning
   count is one switch, `BASE_SCORE_COUNTS_START_AND_POSITION` in `teamTrialsOffer.ts`), the
-  bonuses, `RunnerStatsLines` (a skill fired in under half her matches is red, `firesLow`, and
-  its "+N" fold never hides a red line),
+  bonuses, `RunnerStatsLines` (her own unique is always the first of her skills, fired or not,
+  `uniqueFirst`; a skill fired in under half her matches is red, `firesLow`, and its "+N" fold
+  never hides a red line),
   and her deck and parents: a veteran's read only from her game data
   through the Collection's `TrainingDeck` and `ParentCard`, under `.g-kin`, which points the
   theme's colour tokens at the game's palette; a plan's are the player's to pick (next bullet).

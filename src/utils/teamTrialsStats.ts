@@ -44,6 +44,7 @@ import type { StoredMatch, StoredRunner, TrialsRaceKey, TrialsRaces, TrialsSkill
 import type { TrainedUma } from "../types/trainedUma"
 import { TRIALS_RACES, formatPoints, type TrialsRace } from "./teamTrialsRating"
 import { runnerKey } from "./trainedUmaKeys"
+import { isUniqueSkill } from "./trainedUmas"
 
 export interface RunnerStats {
 	/** Who she is over every match (`runnerKey`). */
@@ -252,11 +253,22 @@ export function firesLow({ fired, of }: Pick<SkillFire, "fired" | "of">): boolea
 }
 
 /**
+ * Sorts her own unique above every other skill; 0 between two that are both or
+ * neither, so the caller's order decides. The unique is worth the most points,
+ * so it keeps one place in every list, fired or not (the team, 2026-12-26).
+ * By rarity: the copy of another uma's unique she inherited is a white skill
+ * (rarity 1) and stays in the ordinary order, though it has the same name.
+ */
+export const uniqueFirst = (a: Pick<SkillFire, "skill">, b: Pick<SkillFire, "skill">): number =>
+	Number(isUniqueSkill(b.skill)) - Number(isUniqueSkill(a.skill))
+
+/**
  * Each veteran's skills with how often they fired, by `statsKey`, from the
- * server's tally (GET /team-trials/matches/skills). Most often fired first,
- * by share (4 of 6 above 5 of 8); a tie keeps the order she carries them in,
- * her unique first. A skill the catalogue does not know cannot be named and is
- * left out, like the match review's.
+ * server's tally (GET /team-trials/matches/skills). Her unique first
+ * (`uniqueFirst`), then most often fired first, by share (4 of 6 above 5 of
+ * 8); a tie keeps the order she carries them in. The tally lists every skill
+ * she carried, so one that never fired is a row with 0. A skill the catalogue
+ * does not know cannot be named and is left out, like the match review's.
  */
 export function skillFires(tally: TrialsSkillTally, skillsByGameId: ReadonlyMap<number, CatalogueSkill>): Map<string, SkillFire[]> {
 	const fires = new Map<string, SkillFire[]>()
@@ -266,7 +278,7 @@ export function skillFires(tally: TrialsSkillTally, skillsByGameId: ReadonlyMap<
 			return skill && of > 0 ? [{ skill, fired, of }] : []
 		})
 		// Array.sort is stable, so equal shares keep her order. Shares compared by cross-multiplying, no division.
-		rows.sort((a, b) => b.fired * a.of - a.fired * b.of)
+		rows.sort((a, b) => uniqueFirst(a, b) || b.fired * a.of - a.fired * b.of)
 		fires.set(statsKey(runnerKey(entry.import_key, entry.card), entry.race), rows)
 	}
 	return fires
