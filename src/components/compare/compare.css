@@ -124,7 +124,6 @@
 		color: var(--color-gray-50);
 	}
 
-	/* Remove keeps the right-hand place when a full table has no room for a copy. */
 	.cmp-tools {
 		display: flex;
 		width: 100%;
@@ -141,6 +140,10 @@
 		border-radius: 0.5rem;
 		color: var(--color-gray-300);
 		transition: background-color 0.15s, color 0.15s;
+	}
+	/* A full table has no Copy: Remove stands alone, in the middle under the card. */
+	.cmp-tools button:only-child {
+		margin-inline: auto;
 	}
 	.cmp-tools button:hover {
 		background: var(--enc-inset);
