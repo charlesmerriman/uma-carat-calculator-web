@@ -1993,14 +1993,21 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   - **One lap drawn** keeps the rest of the ground as the bare bed, and shows only that lap's
     phases, callouts (with that lap's metres), hills and skills. The draw-in runs over that lap.
     The strip always shows the whole race. Picking a lap never remounts the track.
-  - **On a phone the one loop's spurt chip is two lines** (the metre under the words) and stands
-    in the middle of the loop: on one line it covered the home straight and the gate. Those places
-    are `LabelRequest.also`, extra places a single chip may ask the placer for.
+  - **On a phone the spurt chip is two lines** (the metre under the words) and stands in the
+    middle of the loop, where one line covered the home straight and the gate. Always on the one
+    loop; anywhere else, Schematic on a phone above all, only where two lines cover less of the
+    race than one (`covers` in `CourseTrack`, over the track's surface). Those places are
+    `LabelRequest.also`, extra places a single chip may ask the placer for: on rings, only inside
+    the innermost one.
   - **The gate's arrow** keeps off the chips, their leaders and the spurt line on the one loop, and
-    may stand a little further past the gate to do it.
-- **A phone's track is laid out for its real width** (`usePhoneTrackWidth`, both the guide's and
-  the drawer's): the chips are a fixed size, so a layout for 358 px squeezed onto a 320 px phone put
-  them on top of each other. The first paint uses the widest size, then the box is measured.
+    wherever the spurt chip took two lines, and may stand a little further past the gate to do it.
+- **A track is laid out for its real width** (`useTrackWidth`, the guide's and the drawer's, a
+  phone's track and the desktop one up to 1,000 px): the chips are a fixed size, so a layout for
+  1,000 px squeezed onto a tablet's 574 put them on top of each other and off the edge, as one for
+  358 px did on a 320 px phone. The first paint uses the widest size, then the box is measured.
+  Measured on what is drawn over all 139 courses, 560 to 960 px wide (2026-12-27): no map worse;
+  at 560 px, chips on chips 425 to 2 and past the edge 548 to 0. Between 560 and about 650 px
+  a map with every callout is still crowded: some leaders run through a chip or across the track.
 - **Layers** (`utils/courseLayers.ts`, `services/courseMapStore.ts`): the skill row open
   in the team builder's Guide skills panel lights its zones (the panel sets the store's
   `focus`, and clears it on unmount), and the Layers menu (`CourseLayersMenu`, every layer off
@@ -2166,7 +2173,7 @@ words for screen readers (`CourseFactsList`, `sr-only`; the strip is `aria-hidde
   name, the course as the one loop (`laps="real"`; owner, 2026-11-03: never the strip or the
   schematic), its lap buttons where there is more than one lap, the headline and a link to the guide. The shape is fetched on open, or earlier
   when a pointer or focus reaches the button. Two tracks, CSS picking: from `sm` up the guide's
-  own (its 1,000 px layout, scaled down, so the chips land where the guide's do), and a phone's
+  own (1,000 px at its widest, so the chips land where the guide's do), and a phone's
   `compact` one (340 px at most) that calls out only the start, the goal, the spurt, the corners, the hills
   and the final straight (the headline says the rest). Only for an event with a course. The
   headline is one component (`CourseHeadline`) in both.

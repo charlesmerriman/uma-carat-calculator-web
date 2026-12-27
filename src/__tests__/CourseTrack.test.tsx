@@ -299,7 +299,7 @@ describe("the course as one loop (laps=\"real\")", () => {
 	})
 })
 
-describe("the spurt chip on a phone's one loop", () => {
+describe("the spurt chip on a phone", () => {
 	const stacked = (props: object) => {
 		const { unmount } = render(<CourseTrack course={KYOTO_3200} shape={KYOTO_3200_SHAPE} widthPx={358} compact {...props} />)
 		const metre = screen.getByText("Spurt starts").nextElementSibling
@@ -314,9 +314,37 @@ describe("the spurt chip on a phone's one loop", () => {
 		expect(stacked({ laps: "real", lap: 1 })).toBe(true)
 	})
 
-	it("stays one line on the rings and in a wide box", () => {
-		expect(stacked({})).toBe(false)
+	it("takes a second line on the rings too, where one line covered the inner lap", () => {
+		expect(stacked({})).toBe(true)
+	})
+
+	it("stays on one line where that covers none of the track", () => {
+		expect(stacked({ compact: false, widthPx: 1000 })).toBe(false)
 		expect(stacked({ laps: "real", widthPx: 1000, compact: false })).toBe(false)
+	})
+})
+
+describe("the desktop track's layout", () => {
+	/** The guide's map with its box `width` px wide: the width its track is laid out for. */
+	const laidOutFor = async (width: number) => {
+		serveShape(KYOTO_3200_SHAPE)
+		vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+		const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width, height: 300, top: 0, left: 0, right: width, bottom: 300, x: 0, y: 0 } as DOMRect)
+		const { container, unmount } = render(<CourseSection course={KYOTO_3200} />, { wrapper: TestQueryProvider })
+		await waitFor(() => expect(container.querySelector('polygon[data-course="direction"]')).not.toBeNull())
+		const px = container.querySelector('polygon[data-course="direction"]')!.closest("svg")!.parentElement!.style.maxWidth
+		unmount()
+		box.mockRestore()
+		return px
+	}
+
+	it("is made for the width it gets, up to 1,000px", async () => {
+		expect(await laidOutFor(574)).toBe("574px")
+		expect(await laidOutFor(1374)).toBe("1000px")
+	})
+
+	it("is not made again for a phone, which hides it", async () => {
+		expect(await laidOutFor(358)).toBe("1000px")
 	})
 })
 
