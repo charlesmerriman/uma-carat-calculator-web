@@ -39,36 +39,29 @@
  * Veterans are added and edited on the Collection page, only picked here
  * (the site's rule: manage there, pick elsewhere).
  *
- * `ParentPicker` (PR 5.5) is the same window for one of a plan's two
- * parents: the player's veterans, or any outfit with no veteran linked.
+ * The window for a plan's two parents is components/parents/ParentPicker.tsx,
+ * shared with My team (TrialsParentWindows.tsx has the game's look).
  */
 
 import { useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Check, Lock, Search, Trash2 } from "lucide-react"
 import type { AptitudeKey, CatalogueUma } from "../../types/pvpTeam"
 import type {
-	TeamTrialsRules, TrialsPlace, TrialsPlannedParent, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
+	TeamTrialsRules, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
 } from "../../types/teamTrials"
 import type { TrainedUma } from "../../types/trainedUma"
 import { newSlot, plannedLetters, whereOnTeam, type TrialsBook } from "../../utils/teamTrialsLineup"
-import { canBeParent, heldBy } from "../../utils/teamTrialsPlans"
+import { heldBy } from "../../utils/teamTrialsPlans"
 import { bestStyle, formatPoints, raceLetters, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
-import { isColoredSpark, whiteSparkCount, type Spark } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
-import { tileFlag } from "../../utils/veteranLook"
-import { AptitudeRow, Chip, GameButton, GameWindow } from "./gamePieces"
-import { favoriteIconSrc } from "./gameArt"
-import { AffinityFigure, AffinityLine } from "./PlanAffinity"
+import { AptitudeRow, Chip, GameButton, GameWindow, SearchBox, Toggle } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
 import { useTrialsGuest } from "./trialsGuest"
 import { TrialsSignIn } from "./TrialsSignIn"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
-import { useCandidateAffinity, type CandidateAffinity } from "../../hooks/useCandidateAffinity"
 import { nameMatches } from "../../utils/searchText"
 import { rememberPickerTab, useRememberedPickerTab, type PickerTab } from "../../services/trialsPickerStore"
-import { SparkChip } from "../collection/LineageCard"
 import { useGlobalAvailability } from "../../hooks/useGlobalAvailability"
 import { availabilityTag, DEFAULT_GLOBAL_FILTER, GLOBAL_FILTER_OPTIONS, passesGlobalFilter, type GlobalFilter } from "../../utils/globalAvailability"
 
@@ -195,8 +188,6 @@ export function TrialsPicker({ rules, book, veterans, races, race: raceKey, plac
 		</GameWindow>
 	)
 }
-
-
 
 function VeteranList({ rules, book, veterans, races, place, race, sorts = [], query, onQuery, cardExtra, cardAction, onPick }: {
 	rules: TeamTrialsRules

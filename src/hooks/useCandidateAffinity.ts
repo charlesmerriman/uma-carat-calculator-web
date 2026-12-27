@@ -1,37 +1,37 @@
 /**
- * Affinity's hooks for Team Trials (utils/affinity.ts is the sum): one parent
- * as the sum reads her, and the parent window's figures (plan-3 item 7). The
- * components that draw them are in components/team-trials/PlanAffinity.tsx.
+ * Affinity's hooks for every page that plans parents (utils/affinity.ts is the
+ * sum, utils/parents.ts who stands where): the figure of an uma's family as it
+ * is, and what each candidate in the parent window would make of it. The
+ * figure is drawn by components/parents/AffinityFigure.tsx.
  */
 
 import { useMemo } from "react"
-import { useQueries, type UseQueryResult } from "@tanstack/react-query"
 import { useTeamTrialsAffinity } from "../services/teamTrialsQueries"
-import { useVeteran, veteranQuery } from "../services/trainedUmaQueries"
+import type { LegacyPosition, PlannedParent } from "../types/parents"
 import type { CatalogueUma } from "../types/pvpTeam"
-import type { TrialsPlannedParent } from "../types/teamTrials"
-import type { VeteranDetail } from "../types/trainedUma"
-import { UNKNOWN_PARENT, affinityChange, affinityParent, affinityWith, type Affinity, type AffinityParent } from "../utils/affinity"
-import type { TrialsBook } from "../utils/teamTrialsLineup"
-import { readVeteranGame, type Spark } from "../utils/veteranGameData"
+import { affinityChange, affinityOf, type Affinity } from "../utils/affinity"
+import { parentAt, placeParent, plannedLineage, type ParentBook, type ParentGames } from "../utils/parents"
+import type { Spark } from "../utils/veteranGameData"
+import { useParentGames } from "./useParentGames"
 
 /**
- * One parent as the sum reads her: her character, and a linked veteran's own
- * wins and parents from her record. Undefined while that record loads (or
- * with no parent), so the line waits rather than showing a floor that jumps.
+ * The affinity of an uma with her two parents, once both are picked; null
+ * until then, and while the tables or a linked veteran's file load, so the
+ * line waits rather than showing a floor that jumps.
  */
-export function useAffinityParent(parent: Pick<TrialsPlannedParent, "uma" | "trained_uma"> | undefined, book: TrialsBook): AffinityParent | undefined {
-	const veteran = parent?.trained_uma != null ? book.veteransById.get(parent.trained_uma) : undefined
-	const detail = useVeteran(veteran?.has_game_data ? veteran.id : null)
-	const chara = parent ? (book.umasById.get(parent.uma)?.character_id ?? null) : null
+export function useFamilyAffinity({ trainee, parents, games, book }: {
+	trainee: Pick<CatalogueUma, "character_id">
+	parents: readonly PlannedParent[]
+	/** The linked veterans' files (useParentGames). */
+	games: ParentGames
+	book: ParentBook
+}): Affinity | null {
+	const both = parentAt(parents, 1) !== undefined && parentAt(parents, 2) !== undefined
+	const tables = useTeamTrialsAffinity(both).data
 	return useMemo(() => {
-		if (!parent) return undefined
-		if (veteran?.has_game_data) {
-			if (!detail.data) return undefined
-			return affinityParent(chara, readVeteranGame(detail.data.game_data))
-		}
-		return affinityParent(chara, null)
-	}, [parent, veteran?.has_game_data, detail.data, chara])
+		const lineage = both ? plannedLineage(trainee.character_id ?? null, parents, games, book) : null
+		return tables && lineage ? affinityOf(tables, lineage) : null
+	}, [both, tables, trainee.character_id, parents, games, book])
 }
 
 /** A candidate's figure and the change she makes; null while anything it needs loads. */
@@ -42,58 +42,39 @@ export interface CandidateAffinity {
 
 /**
  * The parent window's affinity (plan-3 item 7): the figure as it stands, with
- * the parent there now (null with none, or while it loads), and, for each
- * candidate, the figure with her in this place and the change from now.
+ * whoever is in the place now (null with nobody there, or while it loads),
+ * and, for each candidate, the figure with her in this place and the change
+ * from now.
  *
  * `shownVeterans` are the veterans the window draws right now (a page of the
  * list): their records are fetched for their wins and parents, all in one
- * request (services/veteranBatch.ts), never the whole Collection's.
+ * request, never the whole Collection's.
  */
-export function useCandidateAffinity({ book, runner, position, current, other, shownVeterans }: {
-	book: TrialsBook
-	runner: CatalogueUma
-	position: 1 | 2
-	current: TrialsPlannedParent | undefined
-	other: TrialsPlannedParent | undefined
+export function useCandidateAffinity({ book, trainee, parents, position, shownVeterans }: {
+	book: ParentBook
+	trainee: Pick<CatalogueUma, "character_id">
+	parents: readonly PlannedParent[]
+	/** The place the window fills. */
+	position: LegacyPosition
 	shownVeterans: readonly number[]
 }): {
 	now: Affinity | null
-	of: (candidate: Pick<TrialsPlannedParent, "uma" | "trained_uma">) => CandidateAffinity | null
+	of: (candidate: Pick<PlannedParent, "uma" | "trained_uma">) => CandidateAffinity | null
 	/** A shown veteran's own sparks, from the same record; null while it loads or with no game file. */
 	sparksOf: (veteran: number) => readonly Spark[] | null
 } {
 	const tables = useTeamTrialsAffinity(true).data
-	const trainee = runner.character_id ?? null
-	const nowParent = useAffinityParent(current, book)
-	const otherParent = useAffinityParent(other, book)
-	// The other place: her lineage once in, unknown when it is empty; undefined while it loads.
-	const beside = other ? otherParent : UNKNOWN_PARENT
-	const ids = useMemo(() => shownVeterans.filter((id) => book.veteransById.get(id)?.has_game_data), [shownVeterans, book])
-	const records = useQueries({ queries: ids.map((id) => veteranQuery(id)), combine: recordsById })
-	const now = useMemo(
-		() => (tables && beside && nowParent ? affinityWith(tables, trainee, position, nowParent, beside) : null),
-		[tables, beside, nowParent, trainee, position]
-	)
-	// Her game file read once per record, not on every render of the list.
-	const games = useMemo(() => new Map([...records].map(([id, detail]) => [id, readVeteranGame(detail.game_data, detail.sparks)])), [records])
-
-	const of = (candidate: Pick<TrialsPlannedParent, "uma" | "trained_uma">): CandidateAffinity | null => {
-		if (!tables || !beside) return null
-		const chara = book.umasById.get(candidate.uma)?.character_id ?? null
-		const veteran = candidate.trained_uma != null ? book.veteransById.get(candidate.trained_uma) : undefined
-		// A veteran with a game file waits for her record; a hand entry or a bare outfit has no lineage to wait for.
-		if (veteran?.has_game_data && !games.has(veteran.id)) return null
-		const parent = affinityParent(chara, veteran?.has_game_data ? (games.get(veteran.id) ?? null) : null)
-		const affinity = affinityWith(tables, trainee, position, parent, beside)
-		if (!affinity) return null
-		return { affinity, change: now ? affinityChange(now, affinity) : null }
+	const chara = trainee.character_id ?? null
+	const games = useParentGames([...parents.map((parent) => parent.trained_uma), ...shownVeterans], book)
+	const withFamily = (family: readonly PlannedParent[]) => {
+		const lineage = tables ? plannedLineage(chara, family, games, book) : null
+		return tables && lineage ? affinityOf(tables, lineage) : null
+	}
+	const now = parentAt(parents, position) ? withFamily(parents) : null
+	const of = (candidate: Pick<PlannedParent, "uma" | "trained_uma">): CandidateAffinity | null => {
+		const affinity = withFamily(placeParent(parents, position, candidate))
+		return affinity ? { affinity, change: now ? affinityChange(now, affinity) : null } : null
 	}
 	const sparksOf = (veteran: number) => games.get(veteran)?.sparks ?? null
 	return { now, of, sparksOf }
-}
-
-function recordsById(results: UseQueryResult<VeteranDetail>[]): ReadonlyMap<number, VeteranDetail> {
-	const map = new Map<number, VeteranDetail>()
-	for (const result of results) if (result.data) map.set(result.data.id, result.data)
-	return map
 }

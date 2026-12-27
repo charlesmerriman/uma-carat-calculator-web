@@ -124,6 +124,8 @@ describe("Team Trials' parents, as they were", () => {
 		const window = screen.getByRole("dialog")
 		await waitFor(() => expect(window).toHaveTextContent("Affinity"))
 		await waitFor(() => expect(window).toHaveTextContent("white sparks"))
+		// The last tile's own record is in too: its figure is a floor.
+		await waitFor(() => expect(within(window).getByRole("button", { name: /Agnes Tachyon/ })).toHaveTextContent("24+"))
 		expect(markup(window.closest(".tt-game")!)).toMatchSnapshot("my veterans")
 		fireEvent.click(within(window).getByRole("tab", { name: "Any uma" }))
 		expect(markup(window.closest(".tt-game")!)).toMatchSnapshot("any uma")

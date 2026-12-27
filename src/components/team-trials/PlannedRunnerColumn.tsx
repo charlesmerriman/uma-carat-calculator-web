@@ -47,9 +47,8 @@ import { GameButton, GameWindow, Letter, StyleMark } from "./gamePieces"
 import { LaneNote, NoteRow } from "./NoteBox"
 import { PlanAffinity } from "./PlanAffinity"
 import { RoundPortrait } from "./RoundPortrait"
-import { SparkWindow } from "./SparkWindow"
 import { CardGolds, GoldsCredit, TrialsCardPicker } from "./TrialsCardPicker"
-import { ParentPicker } from "./TrialsPicker"
+import { TrialsParentPicker, TrialsSparkWindow } from "./TrialsParentWindows"
 import { useTrialsGuest } from "./trialsGuest"
 import { PUT_IN_SLOT } from "./PutInSlotWindow"
 
@@ -346,12 +345,11 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 						/>
 					)}
 					{open?.kind === "parent" && (
-						<ParentPicker
+						<TrialsParentPicker
 							book={book}
 							runner={runner}
 							position={open.position}
-							current={parentAt(open.position)}
-							other={parentAt(open.position === 1 ? 2 : 1)}
+							parents={plan.parents}
 							onPick={(parent) => edit((next) => withParent(next, open.position, parent))}
 							onRemove={() => edit((next) => withParent(next, open.position, null))}
 							onClose={() => setOpen(null)}
@@ -361,7 +359,7 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 						const parent = parentAt(open.position)
 						const uma = parent ? book.umasById.get(parent.uma) : undefined
 						return uma ? (
-							<SparkWindow
+							<TrialsSparkWindow
 								// Null while the list loads or when it failed: the window says which.
 								book={sparkBook}
 								failed={sparkList.isError}
