@@ -49,8 +49,6 @@ export interface CalculationConstants {
 	/** The most races that can pay in one day. */
 	race_carats_daily_max: number
 	career_max_rerolls: number
-	/** How much of the next line is careers. Read through miscEarningsEstimate. */
-	misc_earnings_career_share_monthly: number
 
 	// Login campaigns & annual gifts
 	misc_earnings_monthly: number

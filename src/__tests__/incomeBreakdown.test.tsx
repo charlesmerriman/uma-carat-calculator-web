@@ -138,10 +138,10 @@ describe("the income breakdown", () => {
 		const careers = projection.incomeBreakdownTo(new Date(day(60, "T21:59:59Z"))).parts.find((part) => part.key === "careers")
 		// The first reset is Dec 1 at 15:00, after the 09:30 the balances are from.
 		expect(careers?.working?.terms.map((term) => [term.count, term.unit[1], term.each])).toEqual([
-			[26, "ordinary days", expect.closeTo(-138)], [15, "days with double rewards", expect.closeTo(-116)],
-			[10, "days at half TP", expect.closeTo(-98)], [10, "days at half TP with double rewards", expect.closeTo(-76)],
+			[26, "ordinary days", expect.closeTo(-90)], [15, "days with double rewards", expect.closeTo(-68)],
+			[10, "days at half TP", expect.closeTo(-50)], [10, "days at half TP with double rewards", expect.closeTo(-28)],
 		])
-		expect(careers?.freeCarats).toBe(26 * -138 + 15 * -116 + 10 * -98 + 10 * -76)
+		expect(careers?.freeCarats).toBe(26 * -90 + 15 * -68 + 10 * -50 + 10 * -28)
 	})
 
 	it("works the daily carats as days x the blended rate, rounded up to the next 10", () => {

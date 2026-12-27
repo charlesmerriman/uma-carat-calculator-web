@@ -65,8 +65,6 @@ export interface WorkingSettings {
 	shopSupportTickets?: number | null
 	miscEarnings: boolean
 	customMiscEarningsMonthly?: number | null
-	/** Whether the careers share is off the estimate (miscEarningsEstimate). */
-	countsCareers?: boolean
 	/** The engine's own kinds of day and their counts. Empty with Careers off. */
 	careerStretches?: CareerStretch[]
 }
@@ -108,7 +106,7 @@ export function recurringWorking(
 
 	if (settings.miscEarnings) {
 		out.misc_earnings = {
-			terms: [{ count: miscEarningsDays(today, end, k), unit: DAYS, each: miscEarningsPerDay(settings.customMiscEarningsMonthly, k, settings.countsCareers), pays: "freeCarats" }],
+			terms: [{ count: miscEarningsDays(today, end, k), unit: DAYS, each: miscEarningsPerDay(settings.customMiscEarningsMonthly, k), pays: "freeCarats" }],
 			note: `Counted from ${k.misc_earnings_delay_days} days from today`,
 		}
 	}
