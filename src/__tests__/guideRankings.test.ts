@@ -10,9 +10,11 @@ import {
 	eventsWithGuide,
 	formatShare,
 	hasUnsetScenario,
+	limitedUmaRank,
 	openingFilters,
 	rankCards,
 	rankUmas,
+	rowTotals,
 	usageByEvent,
 	type GuideFilters,
 } from "../utils/guideRankings"
@@ -20,7 +22,7 @@ import {
 /**
  * Guide rankings' counting rules (utils/guideRankings.ts): the event window
  * and the sheet's tick boxes, a card's count (borrows in, alternatives out),
- * an uma's count (times recommended, not stars), and the shares.
+ * an uma's score (the stars the guides gave her), and the shares.
  */
 
 const event = (kind: "cm" | "loh", id: number, start: string): RaceEvent =>
@@ -229,20 +231,54 @@ describe("rankCards", () => {
 describe("rankUmas", () => {
 	const guides = countedGuides(EVENTS, PAYLOAD, ALL, { size: null })
 
-	it("counts times recommended, never stars", () => {
+	it("adds up the stars each guide gave her", () => {
 		const ranks = rankUmas(guides, ALL)
-		expect(ranks.map((rank) => [rank.uma, rank.picks])).toEqual([[SUZUKA, 3], [MARU, 1]])
+		expect(ranks.map((rank) => [rank.uma, rank.score, rank.unit])).toEqual([[SUZUKA, 4, "star"], [MARU, 3, "star"]])
 	})
 
-	it("shares over every guide and style counted", () => {
-		// Sections: CM21 front, LoH2 end, CM22 pace.
+	it("puts one high rating over two low ones", () => {
+		// CM21 and CM22: Suzuka 1 + 1, Maruzensky 3 once.
+		const cms = countedGuides(EVENTS, PAYLOAD, with_({ kinds: new Set(["cm"]) }), { size: null })
+		expect(rankUmas(cms, ALL).map((rank) => [rank.uma, rank.score])).toEqual([[MARU, 3], [SUZUKA, 2]])
+	})
+
+	it("breaks a tie on more events, then first seen", () => {
+		const star = (uma: number, stars: number) => ({ uma, style: "front" as const, stars })
+		const [cm21, cm22] = [PAYLOAD.guides[1], PAYLOAD.guides[3]]
+		const tied = { ...PAYLOAD, guides: [{ ...cm21, umas: [star(1, 2), star(2, 2), star(3, 1)] }, { ...cm22, umas: [star(3, 1)] }] }
+		expect(rankUmas(countedGuides(EVENTS, tied, ALL, { size: null }), ALL).map((rank) => rank.uma)).toEqual([3, 1, 2])
+	})
+
+	it("shares over every star counted, an unlisted uma's too", () => {
+		// 3 + 1 (CM21), 2 (LoH2), 1 (CM22).
 		const [suzuka, maru] = rankUmas(guides, ALL)
-		expect(suzuka.share).toBeCloseTo(1)
-		expect(maru.share).toBeCloseTo(1 / 3)
+		expect(suzuka.share).toBeCloseTo(4 / 7)
+		expect(maru.share).toBeCloseTo(3 / 7)
+		expect(rankUmas(guides, ALL, (uma) => uma === MARU)[0].share).toBeCloseTo(3 / 7)
+	})
+
+	it("splits an opened row in stars, adding up to her score", () => {
+		const totals = rowTotals(rankUmas(guides, ALL)[0].appearances, [CM20, CM21, LOH2, CM22])
+		expect(totals.byEvent).toEqual([[CM21, 1], [LOH2, 2], [CM22, 1]])
+		expect(totals.byStyle).toEqual([["front", 1], ["end", 2], ["pace", 1]])
+		expect(totals.usage).toEqual([0, 1, 2, 1])
 	})
 
 	it("filters by style", () => {
 		expect(rankUmas(guides, with_({ styles: new Set(["end"]) })).map((rank) => rank.uma)).toEqual([SUZUKA])
+	})
+})
+
+describe("limitedUmaRank", () => {
+	const sent = { uma: MARU, picks: 2, share: 0.5, events: ["cm-21"], by_event: [["cm-21", 5]] as Array<[string, number]>, by_style: [], by_tier: [], usage: [5] }
+	const eventOf = () => CM21
+
+	it("scores her by the server's stars", () => {
+		expect(limitedUmaRank({ ...sent, stars: 5 }, eventOf)).toMatchObject({ score: 5, unit: "star" })
+	})
+
+	it("calls an older api's picks picks", () => {
+		expect(limitedUmaRank(sent, eventOf)).toMatchObject({ score: 2, unit: "pick" })
 	})
 })
 
@@ -257,10 +293,10 @@ describe("breakdown", () => {
 describe("usageByEvent", () => {
 	it("reads every counted event in order, zeros where unused, alternatives out", () => {
 		const appearances = [
-			{ event: CM20, style: "pace" as const, tier: "standard" as const, role: "main" as const },
-			{ event: CM20, style: "pace" as const, tier: "whale" as const, role: "borrow" as const },
-			{ event: CM22, style: "end" as const, tier: "whale" as const, role: "main" as const },
-			{ event: CM22, style: "end" as const, tier: "beginner" as const, role: "alt" as const },
+			{ event: CM20, style: "pace" as const, tier: "standard" as const, role: "main" as const, count: 1 },
+			{ event: CM20, style: "pace" as const, tier: "whale" as const, role: "borrow" as const, count: 1 },
+			{ event: CM22, style: "end" as const, tier: "whale" as const, role: "main" as const, count: 1 },
+			{ event: CM22, style: "end" as const, tier: "beginner" as const, role: "alt" as const, count: 1 },
 		]
 		expect(usageByEvent(appearances, [CM20, CM21, CM22])).toEqual([2, 0, 1])
 		// The window decides the span.

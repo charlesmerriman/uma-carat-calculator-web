@@ -40,7 +40,9 @@ import {
 	openingQuery,
 	rankCards,
 	rankUmas,
+	umaScore,
 	type EventWindow,
+	type UmaRank,
 } from "../../utils/guideRankings"
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { defaultPvpEvent, findEvent, raceEventsInOrder } from "../../utils/pvpGuide"
@@ -165,7 +167,7 @@ function GuidesSource({ children }: { children: Render }) {
 	const list = useMemo(() => {
 		if (!answer || !cardsById || !umasById) return null
 		const index = { cardsById, umasById }
-		const umaRow = (rank: { uma: number; picks?: number; share: number }, fill: number): WindowRow => {
+		const umaRow = (rank: Pick<UmaRank, "uma" | "score" | "unit" | "share">, fill: number): WindowRow => {
 			const uma = index.umasById.get(rank.uma)
 			return {
 				id: `uma-${rank.uma}`,
@@ -175,7 +177,7 @@ function GuidesSource({ children }: { children: Render }) {
 				href: hrefs.uma(rank.uma),
 				hover: hoverCardProps("uma", rank.uma),
 				fill,
-				count: (rank.picks ?? 0).toLocaleString(),
+				count: `${rank.score.toLocaleString()}${rank.unit === "star" ? "★" : ""}`,
 				share: formatShare(rank.share),
 			}
 		}
@@ -197,7 +199,7 @@ function GuidesSource({ children }: { children: Render }) {
 			// The server's ten, with last week's places for those ten only.
 			const rows =
 				lens === "umas"
-					? { ...withMovement(withFill(answer.umas, (rank) => rank.picks ?? 0, umaRow), prefixed("uma", answer.previous?.umas)) }
+					? { ...withMovement(withFill(answer.umas.map((rank) => ({ ...rank, ...umaScore(rank) })), (rank) => rank.score, umaRow), prefixed("uma", answer.previous?.umas)) }
 					: { ...withMovement(withFill(answer.lens_cards, (rank) => rank.decks ?? 0, cardRow), prefixed("card", answer.previous?.cards)) }
 			return { ...rows, guides: answer.counted_events.length, limited: true }
 		}
@@ -216,7 +218,7 @@ function GuidesSource({ children }: { children: Render }) {
 		const before = payload.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, window) : null
 		if (lens === "umas") {
 			const previous = before?.length !== undefined ? rankUmas(before, filters, (id) => index.umasById.has(id)).map((rank) => `uma-${rank.uma}`) : null
-			const rows = withFill(rankUmas(guides, filters, (id) => index.umasById.has(id)), (rank) => rank.picks, umaRow)
+			const rows = withFill(rankUmas(guides, filters, (id) => index.umasById.has(id)), (rank) => rank.score, umaRow)
 			return { ...withMovement(rows, previous), guides: guides.length, limited: false }
 		}
 		const ofLens = (ranks: ReturnType<typeof rankCards>) => ranks.filter((rank) => lens === "overall" || typeOf(rank.card) === lens)

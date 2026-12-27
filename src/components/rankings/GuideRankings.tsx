@@ -1,6 +1,6 @@
 /**
- * The Rankings page's Guides tab (`?view=guides`, the default): how often
- * the PvP guides use each support card and uma. The source Google Sheet's
+ * The Rankings page's Guides tab (`?view=guides`): how often the PvP guides
+ * use each support card, and how many stars they give each uma. The source Google Sheet's
  * "Number of Times Each Card Appears in the PvP Recommendations" table with
  * its filters one to one (Henry, 2026-10-27): card type, scenario, strategy
  * and "Include" (CM, LoH, deck tiers), a card search, an overall ranking and
@@ -65,6 +65,7 @@ import {
 	type EventWindow,
 	type GuideFilters,
 	type UmaRank,
+	type UmaUnit,
 } from "../../utils/guideRankings"
 import { movement } from "../../utils/rankingsMovement"
 import type { MovementValue } from "./kit/Movement"
@@ -106,6 +107,7 @@ const TIER_LABELS: Record<RankingTier, string> = {
 }
 // "Friend" as on the rest of the site (the sheet says "Pal").
 const CARD_TYPE_IDS = ["speed", "stamina", "power", "guts", "wit", "friend", "group"] as const
+const UNIT_HEADINGS: Record<"deck" | UmaUnit, string> = { deck: "Decks", star: "Stars", pick: "Picks" }
 /** How many search results show at once. */
 const SEARCH_RESULTS = 5
 
@@ -303,7 +305,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 		...CARD_TYPE_IDS.map((type) => ({ id: type as GuideLens, label: CARD_TYPE_LABELS[type], count: ranks.lensCount(type as GuideLens) })),
 		{ id: "umas", label: "Umas", count: ranks.lensCount("umas") },
 	]
-	const leader = lens === "umas" ? (umas[0]?.picks ?? 0) : (lensCards[0]?.decks ?? 0)
+	const leader = lens === "umas" ? (umas[0]?.score ?? 0) : (lensCards[0]?.decks ?? 0)
 	const fillOf = (count: number) => (leader > 0 ? count / leader : 0)
 
 	const cardRow = (rank: CardRank, index: number) => {
@@ -325,7 +327,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 				barColor={card?.card_type ? CARD_TYPE_COLORS[card.card_type] : undefined}
 				count={plural(rank.decks, "deck")}
 				share={formatShare(rank.share)}
-				detail={<RowDetail rank={rank} alternatives={rank.alternatives} events={countedEvents} next={nextEvent} nextLabel={nextLabel} isCard />}
+				detail={<RowDetail rank={rank} alternatives={rank.alternatives} events={countedEvents} next={nextEvent} nextLabel={nextLabel} unit="deck" />}
 				href={hrefs.card(rank.card)}
 			/>
 		)
@@ -338,10 +340,10 @@ function GuideRankingsBody({ source, catalogue, events }: {
 				art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={uma ? oshiIds.has(uma.id) : false} className="w-14" />}
 				name={uma?.name ?? "Unknown uma"}
 				movement={moves.get(rank.uma)}
-				fill={fillOf(rank.picks)}
-				count={plural(rank.picks, "pick")}
+				fill={fillOf(rank.score)}
+				count={plural(rank.score, rank.unit)}
 				share={formatShare(rank.share)}
-				detail={<RowDetail rank={rank} alternatives={0} events={countedEvents} next={nextEvent} nextLabel={nextLabel} isCard={false} />}
+				detail={<RowDetail rank={rank} alternatives={0} events={countedEvents} next={nextEvent} nextLabel={nextLabel} unit={rank.unit} />}
 				href={hrefs.uma(rank.uma)}
 			/>
 		)
@@ -360,9 +362,9 @@ function GuideRankingsBody({ source, catalogue, events }: {
 						place: index + 2,
 						art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={uma ? oshiIds.has(uma.id) : false} className="w-[5.25rem]" />,
 						name: uma?.name ?? "Unknown uma",
-						count: plural(rank.picks, "pick"),
+						count: plural(rank.score, rank.unit),
 						share: formatShare(rank.share),
-						fill: fillOf(rank.picks),
+						fill: fillOf(rank.score),
 						colours: coloursOf(uma?.character_id),
 						movement: moves.get(rank.uma),
 						href: hrefs.uma(rank.uma),
@@ -395,7 +397,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 			name: uma?.name ?? "Unknown uma",
 			line: (
 				<>
-					<b>{plural(firstUma.picks, "pick")}</b>, <b>{formatShare(firstUma.share)}</b> of those counted
+					<b>{plural(firstUma.score, firstUma.unit)}</b>, <b>{formatShare(firstUma.share)}</b> of those counted
 				</>
 			),
 			art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={uma ? oshiIds.has(uma.id) : false} className="enc-hero__art" />,
@@ -587,7 +589,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 				<Lens label="Which list" options={lensOptions} value={lens} onChange={setLens} />
 				<span className="text-[13px] text-gray-400">
 					{lens === "umas"
-						? "Times a guide recommends her for a strategy. Card type and deck filters don't apply."
+						? "Card type and deck filters don't apply."
 						: "Decks a card is in, the borrowed card included. Alternatives don't count."}
 				</span>
 			</div>
@@ -616,8 +618,8 @@ function GuideRankingsBody({ source, catalogue, events }: {
 					<SearchPanel query={query} cards={cards} umas={umas} cardsById={cardsById} umasById={umasById} oshiIds={oshiIds} limited={!full} />
 					<aside className={ASIDE}>
 						<b className="font-bold text-gray-50">Read the counts loosely.</b> A lot of scenarios still haven't been QC'd, so
-						some cards may be overrepresented. A score is how often a card or uma was used and found to be effective. It doesn't
-						show how much stronger one is than another.
+						some cards may be overrepresented. A card's score is how often it was used and found to be effective. An uma's is the
+						stars she was given. It doesn't show how much stronger one is than another.
 					</aside>
 					{unset.length > 0 && (
 						<aside className={ASIDE}>
@@ -641,7 +643,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
  * now or next (mock 04-guides-row-open.png; the span is the owner's call,
  * 2026-10-28).
  */
-function RowDetail({ rank, alternatives, events, next, nextLabel, isCard }: {
+function RowDetail({ rank, alternatives, events, next, nextLabel, unit }: {
 	/** A supporter's rank brings its appearances; a free reader's, the server's totals. */
 	rank: Pick<CardRank, "appearances" | "totals">
 	alternatives: number
@@ -649,8 +651,12 @@ function RowDetail({ rank, alternatives, events, next, nextLabel, isCard }: {
 	/** The counted event running now or next, marked on the sparkline. */
 	next: RaceEvent | null
 	nextLabel: string | null
-	isCard: boolean
+	/** What every figure here counts: the row's own unit. */
+	unit: "deck" | UmaUnit
 }) {
+	const isCard = unit === "deck"
+	// A star count wears its sign ("CM 23 5★"): beside an event's number a bare 5 says nothing.
+	const figure = (count: number) => (unit === "star" ? `${count}★` : count)
 	const totals = rank.totals ?? rowTotals(rank.appearances, events)
 	const byEvent = totals.byEvent
 	const byStyle = [...totals.byStyle].sort(([a], [b]) => STYLES.indexOf(a) - STYLES.indexOf(b))
@@ -666,14 +672,14 @@ function RowDetail({ rank, alternatives, events, next, nextLabel, isCard }: {
 							to={pvpEventHref(refForRaceEvent(event))}
 							className="rounded-full border border-brand/40 px-2.5 py-0.5 text-[13px] tabular-nums text-brand transition hover:bg-brand/15"
 						>
-							{shortEventName(event)} {count}
+							{shortEventName(event)} {figure(count)}
 						</Link>
 					))}
 				</span>
 			</DetailBlock>
 			<DetailBlock heading="By strategy">
 				<Bar fill={1} parts={byStyle.map(([style, count]) => stylePart(style, count))} />
-				<StyleLegend entries={byStyle} />
+				<StyleLegend entries={byStyle.map(([style, count]) => [style, figure(count)])} />
 			</DetailBlock>
 			{isCard && (
 				<DetailBlock heading="By deck">
@@ -698,7 +704,7 @@ function RowDetail({ rank, alternatives, events, next, nextLabel, isCard }: {
 					<Sparkline
 						points={usage}
 						marker={next ? events.indexOf(next) : null}
-						label={`${isCard ? "Decks" : "Picks"} per event, oldest first${nextLabel ? `, marked at ${nextLabel}` : ""}`}
+						label={`${UNIT_HEADINGS[unit]} per event, oldest first${nextLabel ? `, marked at ${nextLabel}` : ""}`}
 					/>
 					{nextLabel && <span className="text-xs text-gray-400">Oldest on the left. The mark is {nextLabel}.</span>}
 				</DetailBlock>
@@ -784,7 +790,7 @@ function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds, limited
 									<EncyclopediaName href={hrefs.uma(entry.uma.id)} name={entry.uma.name} className={RESULT_NAME} />
 									<span className="text-[11px] tabular-nums text-gray-400">
 										{entry.hit
-											? `#${entry.hit.place} of the umas · ${plural(entry.hit.rank.picks, "pick")} · ${formatShare(entry.hit.rank.share)}`
+											? `#${entry.hit.place} of the umas · ${plural(entry.hit.rank.score, entry.hit.rank.unit)} · ${formatShare(entry.hit.rank.share)}`
 											: limited
 												? "Not in the top 10"
 												: "Not recommended with these filters"}

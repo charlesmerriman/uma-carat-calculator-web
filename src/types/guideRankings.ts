@@ -58,13 +58,15 @@ export interface LimitedGuideRank {
 	decks?: number
 	borrows?: number
 	alternatives?: number
+	/** An uma's score. Absent from an api older than 2026-12-27, which ranks by `picks` (umaScore). */
+	stars?: number
 	picks?: number
 	share: number
 	events: string[]
 	by_event: Array<[string, number]>
 	by_style: Array<[PvpStyle, number]>
 	by_tier: Array<[RankingTier, number]>
-	/** Uses per counted event, in `counted_events`' order, 0 where unused. */
+	/** Decks (a card) or stars (an uma) per counted event, in `counted_events`' order, 0 where unused. */
 	usage: number[]
 }
 
