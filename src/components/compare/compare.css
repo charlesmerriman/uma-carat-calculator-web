@@ -16,7 +16,7 @@
 		--cmp-inset: 0.125rem;
 		position: relative;
 	}
-	/* One grid for the heads, the pinned row and every effect, so a column is one edge all the way down. */
+	/* One grid for the heads, the pinned row and every effect, so a column is one line all the way down. */
 	.cmp-grid {
 		display: grid;
 		grid-template-columns: repeat(var(--places), minmax(0, 1fr));
@@ -491,7 +491,7 @@
 		.cmp-pin__col {
 			display: grid;
 			grid-template-columns: auto auto;
-			align-content: center;
+			place-content: center;
 			gap: 0 0.5rem;
 		}
 		.cmp-pin__art {
