@@ -9,15 +9,13 @@ import {
 	editorTabsFor,
 	errorsByTab,
 	hydrateGuide,
-	mentionName,
-	mentionsIn,
 	missingSummary,
 	rowsByTab,
 	tabForPath,
 	toPayload,
-	uniqueOwners,
 	validateDocument,
 } from "../utils/guideDocument"
+import { mentionName, mentionsIn, uniqueOwners } from "../utils/catalogueMentions"
 import {
 	addAlternative,
 	addDeck,

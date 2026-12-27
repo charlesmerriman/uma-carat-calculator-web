@@ -15,32 +15,23 @@
  * catalogue, with a fallback, so a renamed skill never leaves a plain word
  * where a chip should be.
  *
- * WHY A FLOATING WINDOW, NOT A DIALOG
- * A writer reads it while typing, so it is non-modal: the editor behind it
- * stays live, and it stays open until closed (the button again, its X, or
- * Escape). It floats in a corner and never pushes the page (the owner's rule
- * for side panels), portalled to <body> so the editor strip's sticky stacking
- * context cannot put it under the navbar. It renders only after a click, so
- * nothing here runs during a build (the PvP page is behind the /app gate).
+ * The window is HelpWindow, which the note box on the Calculator opens too
+ * (components/notes/NoteHelp.tsx).
  */
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
-import { CircleHelp, X } from "lucide-react"
+import { useMemo, type ReactNode } from "react"
 import { MarkdownContent } from "../../info/MarkdownContent"
 import { AnyTypeLine, InlineNote, SkillMention, SupportTile, UmaMention } from "../PvpTiles"
 import { RankingPreview } from "../GuideBand"
 import { SkillMentionsContext, UmaMentionsContext } from "../skillMentionsContext"
 import { useGuideEditor } from "./GuideEditorContext"
-import { ACTION_BUTTON, ICON_BUTTON } from "./editorStyles"
+import { ACTION_BUTTON } from "./editorStyles"
+import { Example, HelpWindow } from "./HelpWindow"
+import { pickExamples, type FormattingExamples } from "../../../utils/formattingExamples"
 import { hydrateGuide } from "../../../utils/guideDocument"
 import type { PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
 import type { GuideDocument } from "../../../types/guideDocument"
 
-// The names the examples prefer: well-known, on Global, and in every guide
-// era. Each falls back to whatever the catalogue holds.
-const SKILL_PICKS = ["Concentration", "Groundwork", "Corner Adept ○"]
-const UMA_PICKS = ["Oguri Cap", "Special Week", "Silence Suzuka"]
 const RANKING_EXAMPLE = "Pace >> End > Late >= Front"
 
 // Module scope, so MarkdownContent's memoised components keep one identity
@@ -48,23 +39,13 @@ const RANKING_EXAMPLE = "Pace >> End > Late >= Front"
 const renderSkill = (name: string, { scenarioLink }: { scenarioLink: boolean }) => <SkillMention name={name} scenarioLink={scenarioLink} />
 const renderUma = (name: string) => <UmaMention name={name} />
 
-interface Examples {
-	skill: string
-	uma: string
-	/** An outfit of the same uma, when the catalogue has one; else any outfit; else null. */
-	outfit: string | null
+interface Examples extends FormattingExamples {
 	cardNote: string
 }
 
-/** The example names, from the catalogue. */
-function pickExamples(index: PvpCatalogueIndex): Examples {
-	const { skills, umas } = index.catalogue
-	const skillNames = new Map(skills.map((skill) => [skill.name.toLowerCase(), skill.name]))
-	const skill = SKILL_PICKS.map((name) => skillNames.get(name.toLowerCase())).find(Boolean) ?? skills[0]?.name ?? "Concentration"
-	const umaNames = new Map(umas.map((uma) => [uma.name.toLowerCase(), uma.name]))
-	const uma = UMA_PICKS.map((name) => umaNames.get(name.toLowerCase())).find(Boolean) ?? umas[0]?.name ?? "Oguri Cap"
-	const outfit = umas.find((row) => row.name.startsWith(`${uma} (`))?.name ?? umas.find((row) => row.name.includes("("))?.name ?? null
-	return { skill, uma, outfit, cardNote: `[[${skill}]] & 2SP & Scenario Link` }
+const exampleTexts = (index: PvpCatalogueIndex): Examples => {
+	const examples = pickExamples(index)
+	return { ...examples, cardNote: `[[${examples.skill}]] & 2SP & Scenario Link` }
 }
 
 /**
@@ -87,16 +68,6 @@ function exampleDocument(document: GuideDocument, index: PvpCatalogueIndex, exam
 	} as GuideDocument
 }
 
-/** One "You type" / "It shows" pair. */
-function Example({ typed, children }: { typed: string; children: ReactNode }) {
-	return (
-		<div className="grid grid-cols-1 items-center gap-1.5 border-t border-gray-700/70 py-2 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
-			<code className="break-words rounded bg-gray-950/60 px-2 py-1 font-mono text-xs text-gray-200">{typed}</code>
-			<div className="min-w-0 text-sm text-gray-300">{children}</div>
-		</div>
-	)
-}
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section className="flex flex-col gap-1.5">
@@ -109,7 +80,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** What the window shows. Exported for the tests. */
 export function FormattingHelpBody() {
 	const { document, index, community } = useGuideEditor()
-	const examples = useMemo(() => pickExamples(index), [index])
+	const examples = useMemo(() => exampleTexts(index), [index])
 	// Rebuilt as the writer edits, so the ranking's faces are their own umas.
 	// A small document: the decks and texts are the examples' alone.
 	const sample = useMemo(() => hydrateGuide(exampleDocument(document, index, examples), index, [], null), [document, index, examples])
@@ -198,62 +169,11 @@ export function FormattingHelpBody() {
 	)
 }
 
-/** The strip's button, and the window it opens. */
+/** The editor strip's button, and the window it opens. */
 export function FormattingHelp() {
-	const [open, setOpen] = useState(false)
-	const button = useRef<HTMLButtonElement>(null)
-	const close = useRef<HTMLButtonElement>(null)
-	const titleId = useId()
-
-	useEffect(() => {
-		if (!open) return
-		close.current?.focus()
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== "Escape") return
-			setOpen(false)
-			button.current?.focus()
-		}
-		window.addEventListener("keydown", onKey)
-		return () => window.removeEventListener("keydown", onKey)
-	}, [open])
-
 	return (
-		<>
-			<button ref={button} type="button" className={ACTION_BUTTON} aria-expanded={open} onClick={() => setOpen((was) => !was)}>
-				<CircleHelp className="h-4 w-4" aria-hidden="true" />
-				Formatting help
-			</button>
-			{open &&
-				createPortal(
-					<div
-						role="dialog"
-						aria-modal="false"
-						aria-labelledby={titleId}
-						className="fixed inset-x-2 bottom-2 z-40 flex max-h-[min(44rem,calc(100dvh-5rem))] flex-col rounded-xl border border-edge bg-gray-900 shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[34rem]"
-					>
-						<div className="flex items-center gap-2 border-b border-gray-700 px-4 py-2.5">
-							<h2 id={titleId} className="text-base font-semibold text-gray-100">
-								Formatting help
-							</h2>
-							<button
-								ref={close}
-								type="button"
-								className={`${ICON_BUTTON} ml-auto`}
-								aria-label="Close formatting help"
-								onClick={() => {
-									setOpen(false)
-									button.current?.focus()
-								}}
-							>
-								<X className="h-4 w-4" />
-							</button>
-						</div>
-						<div className="overflow-y-auto px-4 py-3">
-							<FormattingHelpBody />
-						</div>
-					</div>,
-					document.body
-				)}
-		</>
+		<HelpWindow className={ACTION_BUTTON} label="Formatting help">
+			<FormattingHelpBody />
+		</HelpWindow>
 	)
 }

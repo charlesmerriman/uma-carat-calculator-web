@@ -28,7 +28,8 @@
 
 // An uma's name, with at most one bracketed group inside it (her outfit).
 const UMA_NAME = String.raw`((?:[^()\n]|\([^()\n]*\))+?)`
-const TOKEN = new RegExp(String.raw`==([^=\n]+)==|\[\[([^[\]\n]+)\]\]|\(\(${UMA_NAME}\)\)`, "g")
+/** One mark: a ==highlight== (group 1), a [[skill]] (2) or an ((uma)) (3). Read by utils/playerNote.ts too. */
+export const TOKEN = new RegExp(String.raw`==([^=\n]+)==|\[\[([^[\]\n]+)\]\]|\(\(${UMA_NAME}\)\)`, "g")
 // A skill or an uma, inside a highlight.
 const ANY_MENTION = new RegExp(String.raw`\[\[([^[\]\n]+)\]\]|\(\(${UMA_NAME}\)\)`, "g")
 const UMA_MENTION = new RegExp(String.raw`\(\(${UMA_NAME}\)\)`, "g")

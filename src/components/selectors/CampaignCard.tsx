@@ -5,6 +5,7 @@ import { formatDate } from "../../utils/dateFormat"
 import { formatUsd } from "../../utils/formatCurrency"
 import { NumberField } from "../NumberField"
 import { BannerNoteEditor } from "../carat-calculator/BannerNote"
+import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
 import { CountStepper } from "../carat-calculator/CountStepper"
 import { buildQuantityChips } from "../../utils/countChips"
 import { SelectorTargetPicker } from "./SelectorTargetPicker"
@@ -358,7 +359,7 @@ export const CampaignCard = ({
 			) : (
 				note && (
 					<p className="whitespace-pre-line wrap-anywhere border-t border-gray-700 px-4 py-3 text-sm text-gray-200">
-						{note}
+						<NoteMentions texts={[note]}><PlayerNote text={note} /></NoteMentions>
 					</p>
 				)
 			)}
