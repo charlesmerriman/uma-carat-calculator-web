@@ -2399,6 +2399,10 @@
 		padding: 0.65rem 1rem 0;
 	}
 
+	.pvp-kin-bar > label {
+		flex: 1 1 16rem;
+	}
+
 	.pvp-kin-bar > .pvp-kin-aff {
 		margin-left: auto;
 	}
@@ -2637,8 +2641,9 @@
 	}
 
 	@container pvp-team (min-width: 40rem) {
+		/* Up over the grid's row gap, so its line meets the plate. */
 		.pvp-member__parents {
-			margin: 0;
+			margin: -0.6rem 0 0;
 		}
 
 		/* The row under it closes the panel's corner. */

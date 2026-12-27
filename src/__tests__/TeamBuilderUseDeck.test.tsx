@@ -134,7 +134,7 @@ describe("Use this deck in My team", () => {
 		expect(value.editTeam).toHaveBeenCalledWith("t1", {
 			members: [
 				MEMBERS[0],
-				{ position: 1, uma: 3, style: "pace", cards: [{ slot: 1, support_card: 304 }, { slot: 2, support_card: 308 }, { slot: 6, support_card: 302 }] },
+				{ position: 1, uma: 3, style: "pace", cards: [{ slot: 1, support_card: 304 }, { slot: 2, support_card: 308 }, { slot: 6, support_card: 302 }], parents: MEMBERS[1].parents },
 			],
 		})
 		expect(screen.queryByRole("region", { name: "Use a guide deck" })).not.toBeInTheDocument()

@@ -86,7 +86,7 @@ const SITE_SKIN: ParentSkin = {
 	Portrait,
 	Chip: ({ children }) => <span className="rounded border border-gray-600 px-1.5 py-px text-[10px] font-medium text-gray-300">{children}</span>,
 	SearchBox: ({ label, hint, value, onChange }) => (
-		<label className="relative min-w-0 flex-[1_1_16rem]">
+		<label className="relative block min-w-0">
 			<span className="sr-only">{label}</span>
 			<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
 			<input
@@ -123,7 +123,7 @@ const SITE_SKIN: ParentSkin = {
 		sparksRoot: "min-w-0",
 		sparks: "pvp-kin-tile__sparks",
 		empty: "px-4 py-8 text-center text-sm text-gray-400",
-		more: "flex justify-center px-4 pb-4",
+		more: "flex justify-center px-4 pt-2.5 pb-4",
 		affinity: "pvp-kin-aff",
 		tileAffinity: "pvp-kin-aff",
 		mark: "pvp-kin-aff__mark",
