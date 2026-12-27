@@ -76,6 +76,12 @@ export interface CalculationConstants {
 	discounted_pull_cost_carats: number
 	shards_per_crystal: number
 
+	// Hint books: what every hint of ONE uma costs. The same for all of them.
+	hint_books_per_uma: number
+	hint_textbooks_per_uma: number
+	rare_hint_books_per_uma: number
+	rare_hint_textbooks_per_uma: number
+
 	// Step-up banners
 	/**
 	 * The five costs of one Select Step-Up ladder, in paid carats. They repeat

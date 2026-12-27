@@ -299,6 +299,12 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	discounted_pull_cost_carats: DISCOUNTED_PULL_COST_CARATS,
 	shards_per_crystal: SHARDS_PER_CRYSTAL,
 
+	// Five white skills at 12 books and 6 textbooks, two gold ones at 24 and 12.
+	hint_books_per_uma: 60,
+	hint_textbooks_per_uma: 30,
+	rare_hint_books_per_uma: 48,
+	rare_hint_textbooks_per_uma: 24,
+
 	// The ladder repeats every five steps, so these five are the whole thing.
 	step_up_cost_step_1: 500,
 	step_up_cost_step_2: 700,

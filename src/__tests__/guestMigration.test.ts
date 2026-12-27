@@ -48,6 +48,16 @@ describe('statsAreDirty', () => {
 		const { balances_at: _none, ...older } = DEFAULT_GUEST_STATS
 		expect(statsAreDirty(older)).toBe(false)
 	})
+
+	it('is true when only hint books are set, and false when an older bundle never had them', () => {
+		expect(statsAreDirty({ ...DEFAULT_GUEST_STATS, rare_hint_books: 5 })).toBe(true)
+		expect(statsAreDirty({ ...DEFAULT_GUEST_STATS, monthly_shop_books: false })).toBe(true)
+		const {
+			hint_books: _a, hint_textbooks: _b, rare_hint_books: _c, rare_hint_textbooks: _d, monthly_shop_books: _e, ...older
+		} = DEFAULT_GUEST_STATS
+		expect(statsAreDirty(older)).toBe(false)
+		expect(statsAreDirty({ ...older, current_carat: 1 })).toBe(true)
+	})
 })
 
 // ── stash write / read roundtrip ──────────────────────────────────────────────

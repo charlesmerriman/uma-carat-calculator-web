@@ -72,6 +72,7 @@ running spend total — it just stops carrying income.
 | `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |
+| `utils/hintBooks.ts` | The Hint Books panel: books coming by a banner's end, and how many can be spent now |
 | `utils/incomeWorking.ts` | The working behind each part, for Admin mode's row breakdown |
 
 Many of these functions name the spreadsheet cell they came from, and say where ours
@@ -115,7 +116,7 @@ double them.
 `balances_at` on the stats block ("Balances as of" in Current Resources) moves both anchors to
 an instant in the past. `utils/projectionAnchor.ts` is the only reader: `projectionAnchor(stats,
 clock)` answers `now`, `today` and `racesFrom`, and `createIncomeProjection`,
-`averageMonthlyIncome`, the uncap panel and the selector planner all ask it. Empty means the
+`averageMonthlyIncome`, the uncap and hint book panels and the selector planner all ask it. Empty means the
 clock, which is everyone until they set one. A date still ahead reads as empty, and one before
 2025-06-25 as the end of that day, so nothing that was saved can break the page.
 
@@ -145,7 +146,7 @@ clock, which is everyone until they set one. A date still ahead reads as empty, 
   | no date, or Dec 14 | "Passed" | untouched |
   | Dec 7 | an ordinary row | 30,000 lower |
 
-  So the banner menus (a row's, a new row's, the uncap estimate's) offer what had not ended by the
+  So the banner menus (a row's, a new row's, the uncap and hint book estimates') offer what had not ended by the
   date: that Dec 10 banner can be picked with Dec 7 set, and not without a date.
 
 - **Balances, "Pulled so far" and "Free pulls left" have to be from one day.** Changing any of
@@ -838,6 +839,39 @@ add a model of its own:
 Free carats are the line, because that is the balance the rows go red on. Paid carats are an
 optional layer (off by default), and the Pulls view reads the ticket balances too.
 → `ui-conventions.md` ("Carat forecast chart")
+
+## Hint books
+
+The Hint Books panel (`HintBooksPanel.tsx`, under Uncap Crystals) answers "how many books can I spend now
+and still max an uma on that banner". It stands apart from the rest of the projection: books are in no row, tile or
+chart, and only `utils/hintBooks.ts` counts them. The four kinds are always listed as Book, Textbook, Rare Book, Rare
+Textbook, and never added together, because the game swaps none for another.
+
+**Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from three sources:
+
+- **Events**: a ledger row's `hint_books`, all on its first day (`eventPaysInWindow`, the rule its tickets follow). A row can be
+  in the ledger for its books alone; `eventRewardEntries` leaves that one out, so no breakdown lists an event that adds 0.
+- **The monthly shop**, unless `monthly_shop_books` is off. The stock is not a constant: it grows on dates the prediction
+  moves. So `shopPayoutDates` gives the days `shopMonths` counts, and each day looks up the step in force in `hint_book_stock_data`.
+- **The Training Pass**, the same way over `trainingPassPayoutDates`. The free part always counts, and the paid part comes on
+  top when the pass is on. A payout is the pass that ends that day, so it takes the step in force the day before.
+
+The shop to a banner ending 2027-05-20, seen on 2026-12-26 with the stock raised in mid-April:
+
+| Restock | Books each time | Total |
+|---|---|---|
+| Jan 2, Feb 2, Mar 2, Apr 2 | 4 / 2 / 2 / 1 | 16 / 8 / 8 / 4 |
+| May 2 | 16 / 8 / 8 / 4 | 16 / 8 / 8 / 4 |
+| **All five** | | **32 / 16 / 16 / 8** |
+
+**Needed** is the number of umas times the four `*_per_uma` constants. **Spend now** is what is held less what the coming books don't
+cover (`hintBookGoal`): 35 held, 20 coming and 48 needed keeps 28 and frees 7. With 10 held, 10 coming and 24 needed it
+reads "Short 4" instead.
+
+What is held is a balance on the stats block, so changing it under a set date asks the "Balances as of" question. The banner and
+the number of umas are kept for the visit only (`useEstimateBanner`, shared with Uncap Crystals).
+
+---
 
 ## Adding a new income source
 

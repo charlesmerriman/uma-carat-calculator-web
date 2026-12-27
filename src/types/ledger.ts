@@ -66,6 +66,12 @@ export interface IncomeLedgerRow {
 	ssr_crystals: number
 	sr_shards: number
 	sr_crystals: number
+	/**
+	 * The hint books the event pays on `date`, as [Book, Textbook, Rare Book,
+	 * Rare Textbook] (utils/hintBooks). Null on the rows that pay none, which is
+	 * most of them, and absent from an API older than the field.
+	 */
+	hint_books?: number[] | null
 }
 
 /**
@@ -81,4 +87,21 @@ export interface ParsedLedgerRow extends IncomeLedgerRow {
 	/** `tickets_at` / `shards_at` parsed; `parsedDate` when the row has none. */
 	parsedTicketsAt: Date
 	parsedShardsAt: Date
+}
+
+/**
+ * One step of the hint books a monthly source pays: what the shop sells, or
+ * what the Training Pass gives. Mirrors `stock_payload()` in
+ * `backend/calculatorapi/hint_book_stock.py`.
+ *
+ * A step is in force from `start` until the same source's next one. A null
+ * start is "from the beginning". `pass_paid` comes ON TOP of `pass_free`.
+ */
+export interface HintBookStockStep {
+	source: "shop" | "pass_free" | "pass_paid"
+	start: string | null
+	hint_book_amount: number
+	hint_textbook_amount: number
+	rare_hint_book_amount: number
+	rare_hint_textbook_amount: number
 }

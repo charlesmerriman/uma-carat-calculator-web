@@ -13,6 +13,7 @@ import { useAverageMonthlyIncome } from "../../hooks/useAverageMonthlyIncome"
 import { BalanceDateField, BalanceDatePrompt } from "./BalanceDate"
 import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { UncapCrystalsPanel } from "./UncapCrystalsPanel"
+import { HintBooksPanel } from "./HintBooksPanel"
 import { ProjectionSettings } from "./ProjectionSettings"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { NumberField } from "../NumberField"
@@ -862,7 +863,7 @@ export const IncomeForm = () => {
 						</div>
 					</div>
 
-					{/* ── Bottom row: Average Monthly Income + Uncap Crystals ── */}
+					{/* ── Bottom row: Average Monthly Income + Uncap Crystals, Hint Books ── */}
 					<div className="grid grid-cols-1 border-t border-gray-700 @3xl:grid-cols-2 @income-wide:grid-cols-[2fr_1fr]">
 						<div className="p-3 @income-wide:p-5 flex flex-col">
 							<h3 className="planner-section-title font-display font-semibold text-sm text-gray-200 mb-2 flex items-center justify-center gap-1.5 @income-wide:mb-3">
@@ -889,7 +890,10 @@ export const IncomeForm = () => {
 							    NumberFlowGroup: each figure sits in its own grid cell, so one
 							    growing a digit never moves another, which is the only thing
 							    a group coordinates. */}
-							<div {...monthlyTarget} className="mx-auto w-full max-w-[34rem] flex-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-700 @income-wide:max-w-none @income-wide:grid-cols-5">
+							{/* Beside Uncap Crystals the tiles end where it does, and opening
+							    Hint Books under it must not stretch them: natural height in
+							    the middle layout, the panel's own 8.5rem in the wide one. */}
+							<div {...monthlyTarget} className="mx-auto w-full max-w-[34rem] flex-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-700 @3xl:flex-none @income-wide:max-h-34 @income-wide:max-w-none @income-wide:flex-1 @income-wide:grid-cols-5">
 								{monthlyItems.map((item) => (
 									<div
 										key={item.label}
@@ -908,6 +912,7 @@ export const IncomeForm = () => {
 
 						<div className="border-t border-gray-700 @3xl:border-t-0 @3xl:border-l">
 							<UncapCrystalsPanel />
+							<HintBooksPanel />
 						</div>
 					</div>
 					{/* ── Last row: what the projection assumes ──
