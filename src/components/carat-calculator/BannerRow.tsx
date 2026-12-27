@@ -17,6 +17,7 @@ import { BannerNoteButton, BannerNoteEditor } from "./BannerNote"
 import { RowOptionsPanel } from "./RowOptionsPanel"
 import type { PullShortcut, RowOptionsChange } from "./RowOptionsPanel"
 import {
+	halfByPull,
 	hasRowOptions,
 	isExcludedFromProjection,
 	pullsForChance,
@@ -578,6 +579,32 @@ export const BannerRow = ({
 			</button>
 		) : undefined
 
+	// Uma rows only: a support card is chased to MLB, where the same figure is
+	// the exchange's 400. Not on a two-card row, whose odds are about the pair.
+	const halfBy =
+		target.type === "Uma" && chosenCards?.primary && !chosenCards.second
+			? halfByPull({
+					rate: chosenCards.primary.rate,
+					alreadyMade,
+					copiesInHand: fundedReservedCopies + ownedPrimary,
+				})
+			: null
+	/** The odds panel's last line on the phone card, the right end of the Odds title in the drawer. */
+	const renderOddsActions = (buttonClass: string) =>
+		halfBy !== null || canSimulate ? (
+			<div className="flex items-center gap-3">
+				{halfBy !== null && (
+					<span
+						title={`Half the players pulling for ${chosenCards?.primary?.name} have a copy by then`}
+						className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-gray-100"
+					>
+						Half by pull {halfBy}
+					</span>
+				)}
+				{renderSimulateButton(buttonClass)}
+			</div>
+		) : undefined
+
 	const renderOddsCaption = (open: boolean, onToggle: () => void) =>
 		chosenCards?.primary ? (
 			<OddsCaption
@@ -607,7 +634,7 @@ export const BannerRow = ({
 				copyLabels={oddsLabels(plannedBanner)}
 				groupByRarity={target.type === "Support"}
 				layout={layout}
-				action={layout === "inline" ? renderSimulateButton("h-11") : undefined}
+				action={layout === "inline" ? renderOddsActions("h-11") : undefined}
 				className={className}
 			/>
 		) : null
@@ -947,7 +974,7 @@ export const BannerRow = ({
 		(desktop ? drawerOpen : noteOpen) && hasBanner ? (
 			<RowOptionsPanel
 				aside={desktop ? renderOddsPanel("", true, "stacked") : undefined}
-				asideAction={desktop ? renderSimulateButton("h-8") : undefined}
+				asideAction={desktop ? renderOddsActions("h-8") : undefined}
 				layout={desktop ? "columns" : "wrap"}
 				preferAbove={isLastRow}
 				plannedBanner={plannedBanner}

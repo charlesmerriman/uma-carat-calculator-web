@@ -217,6 +217,22 @@ export function pullsForChance({
 	return low
 }
 
+/**
+ * "Half by pull 93": the pull by which at least half the players have a first
+ * copy of a card. Pull 93 at 0.75%, and never past the exchange at 200.
+ *
+ * It counts from the banner's first pull, so it has no answer (null) once
+ * pulls have been made there or a copy is in hand, owned or reserved.
+ */
+export function halfByPull({ rate, alreadyMade, copiesInHand }: {
+	rate: number
+	alreadyMade: number
+	copiesInHand: number
+}): number | null {
+	if (alreadyMade > 0 || copiesInHand > 0) return null
+	return pullsForChance({ copies: 1, chance: 0.5, rate })
+}
+
 /** Planned pulls after which the exchanges alone hand over `exchanges` copies. */
 function pullsToExchanges(alreadyMade: number, exchanges: number): number {
 	// Exchanges already earned count (pityExchanges), so the counter's own total

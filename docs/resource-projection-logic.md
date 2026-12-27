@@ -668,6 +668,15 @@ reference values in the tests come from a separate brute-force model that walks 
 With copies owned: 350 made, 250 to go, A (one owned) to MLB and B (two owned) reads
 0.0 / 0.0 / 4.4 / 12.4 / 18.2 / 49.9, which sums to the 84.8% above.
 
+### "Half by pull N"
+
+An uma row's odds panel says by which pull at least half the players have a first copy
+(`halfByPull` in `utils/rowOptions.ts`): 93 at 0.75%, where the strip's None box first reads
+50% or less, and never past the exchange at 200. It counts from the banner's first pull,
+so it is left off once pulls have been made there or a copy is owned or reserved. It is left
+off a two-card row too, whose odds are about the pair, and off support rows, where the card
+is chased to MLB.
+
 ### The pull simulator
 
 **Simulate**, at the right of the drawer's Odds title and last in the phone card's odds panel,
