@@ -10,6 +10,9 @@
  * a planner row names it (utils/pullRecordLink.ts), whose `&pulls=` is a
  * suggestion for a banner with no record yet. A saved record always wins.
  *
+ * "umadump" on a row: it was filled from a gacha history and follows the next
+ * one. Changing its counts or pulled cards makes it the player's own.
+ *
  * A chunk of its own (loadPullsTab.ts): only a player who opens the tab
  * downloads it.
  */
@@ -29,11 +32,10 @@ import {
 	cardsOutBy,
 	draftOf,
 	matchesFilter,
-	pullBanners,
-	pullCards,
 	pullTotals,
 	recordKey,
 	sameContent,
+	sameCounts,
 	targetKey,
 	totalPulls,
 	withCount,
@@ -41,14 +43,16 @@ import {
 	type PullBanner,
 	type PullCard,
 	type PullFilter,
-	type SiteBanner,
 } from "../../../utils/pullHistory"
-import type { PullRecord, PullRecordContent } from "../../../types/pullRecord"
+import type { GameGacha, PullRecord, PullRecordContent } from "../../../types/pullRecord"
+import type { CatalogueSupportCard, CatalogueUma } from "../../../types/pvpTeam"
 import { BannerTypeChip } from "../../carat-calculator/BannerTypeBadge"
 import { ExtraCardsBadge } from "../../carat-calculator/ExtraCardsBadge"
 import { MoreMenu } from "../RosterGrids"
+import { GotCards } from "./GotCards"
 import { PullCardArt } from "./PullCardArt"
 import { PullEditor } from "./PullEditor"
+import { usePullRows } from "./usePullRows"
 
 const FILTERS: Array<{ id: PullFilter; label: string }> = [
 	{ id: "all", label: "All" },
@@ -120,26 +124,12 @@ function PullRow({ row, record, cardsById, open, edited, onToggle, children }: {
 				</span>
 				<span className="min-w-0">
 					<span className="line-clamp-2 text-sm font-semibold leading-snug text-gray-100">{row.name}</span>
-					<span className="block text-xs text-gray-300">{[row.campaign, dateRange(row)].filter(Boolean).join(" · ")}</span>
+					<span className="block text-xs text-gray-300">{[row.campaign, dateRange(row), record?.source === "file" && "umadump"].filter(Boolean).join(" · ")}</span>
 					{edited && !open && <span className="block text-xs font-semibold text-highlight">Not saved</span>}
 				</span>
 				{/* On a phone the cards take a line of their own, under the name. */}
 				<span className={`order-last col-span-full flex-wrap items-center gap-1.5 sm:order-none sm:col-span-1 sm:max-w-80 sm:justify-end ${got.length ? "flex" : "hidden sm:flex"}`}>
-					{got.map(({ card, pulled, exchanged }) => {
-						const known = cardsById.get(card)
-						const copies = pulled + exchanged
-						const name = known?.name ?? `Card ${card}`
-						return (
-							<span key={card} className="relative flex" title={`${name} ×${copies}`}>
-								<PullCardArt card={known} size="small" alt={`${name}, ${copies}`} />
-								{copies > 1 && (
-									<span className="art-badge absolute -bottom-1 -right-1 rounded px-1 text-[10px] font-bold leading-4" aria-hidden="true">
-										×{copies}
-									</span>
-								)}
-							</span>
-						)
-					})}
+					<GotCards cards={got} cardsById={cardsById} />
 				</span>
 				<span className="text-right">
 					{record && row.kind !== "selector" && (
@@ -154,11 +144,6 @@ function PullRow({ row, record, cardsById, open, edited, onToggle, children }: {
 			{open && children}
 		</li>
 	)
-}
-
-/** The site's banners by id, as utils/pullHistory.ts reads them. */
-function siteBanners<Card extends { game_id?: number | null }>(banners: Array<{ id: number; name: string; cards: Card[] }>): Map<number, SiteBanner> {
-	return new Map(banners.map((banner) => [banner.id, { name: banner.name, cards: banner.cards.flatMap((card) => card.game_id ?? []) }]))
 }
 
 export function PullsTab() {
@@ -182,28 +167,14 @@ function PullsLoading() {
 }
 
 function PullsList({ umas, cards, gachas, records }: {
-	umas: Parameters<typeof pullCards>[0]
-	cards: Parameters<typeof pullCards>[1]
-	gachas: Parameters<typeof pullBanners>[0]["gachas"]
+	umas: readonly CatalogueUma[]
+	cards: readonly CatalogueSupportCard[]
+	gachas: readonly GameGacha[]
 	records: PullRecord[]
 }) {
-	const { umaBannerData, supportBannerData, anniversaryEventData, userPlannedPurchaseData } = useCalculatorData()
-	// Which banners have started, as of when the tab opened.
-	const [now] = useState(() => Date.now())
-	const cardsById = useMemo(() => pullCards(umas, cards), [umas, cards])
+	const { umaBannerData, supportBannerData, userPlannedPurchaseData } = useCalculatorData()
+	const { rows, cardsById } = usePullRows({ umas, cards, gachas, records })
 	const releases = useMemo(() => cardReleases(umaBannerData ?? [], supportBannerData ?? []), [umaBannerData, supportBannerData])
-	const rows = useMemo(
-		() =>
-			pullBanners({
-				gachas,
-				campaigns: anniversaryEventData ?? [],
-				records,
-				siteUmas: siteBanners((umaBannerData ?? []).map((banner) => ({ ...banner, cards: banner.umas }))),
-				siteCards: siteBanners((supportBannerData ?? []).map((banner) => ({ ...banner, cards: banner.support_cards }))),
-				now,
-			}),
-		[gachas, anniversaryEventData, records, umaBannerData, supportBannerData, now]
-	)
 	const recordsByKey = useMemo(() => new Map(records.map((record) => [recordKey(record), record])), [records])
 	const totals = pullTotals(records, rows, (gameId) => cardsById.get(gameId)?.rarity)
 
@@ -321,6 +292,7 @@ function PullsList({ umas, cards, gachas, records }: {
 										<PullEditor
 											row={row}
 											draft={draft.content}
+											charged={record && sameCounts(record, draft.content) ? record.carats : null}
 											cardsById={cardsById}
 											planned={plannedPick(row)}
 											offered={cardsOutBy(cardsById.values(), row, releases)}

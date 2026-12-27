@@ -180,7 +180,10 @@ export const PrivacyPolicy: React.FC = () => {
 						your browser, and only your own umas&apos; places, running styles and the reasons
 						they lost, and the uma that won each race, reach us. Other players&apos; names,
 						account ids and builds in those files never
-						leave your device. If you read Team Trials match files, they are read in your
+						leave your device. If you import umadump&apos;s gacha history, it is read in your
+						browser, and the time, number of cards and cost of each pull, with the ★3 umas and
+						SSR support cards it gave (and ★2 and SR ones from guaranteed tickets), reach us.
+						Your game account id doesn&apos;t. If you read Team Trials match files, they are read in your
 						browser too, and we store each match on your account: when it was played, its
 						score and class, and for each of your runners which uma and veteran she is, her
 						race, place, score and running style, the skills she carried and which of them

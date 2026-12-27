@@ -1200,7 +1200,10 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   the row's "Pulled so far" as `&pulls=`, a suggestion that a saved record beats and that the other
   counts are taken out of, so no pull is counted twice (`withCount`). The tab is a
   chunk of its own, loaded by hand (`loadPullsTab.ts`) when it is opened; its tab card's count comes
-  from `services/pullRecordQueries.ts`, which imports nothing from `pulls/`.
+  from `services/pullRecordQueries.ts`, which imports nothing from `pulls/`. **"umadump" on a row**:
+  it was filled from a gacha history (`source: "file"`), its carats are what the game charged
+  (`carats` on the record, `recordCarats`), and the next file adds to it. Changing its counts or
+  pulled cards makes it the player's own, which no file touches unasked.
 - **The Umas and Support cards grids** (`RosterGrids.tsx`): every Global uma or card as a
   tile (JP-only ones are not offered), its state ON the art: an uma's stars and potential
   and a card's spare copies (`.art-badge`, fixed colours over the art), and a card's limit break
@@ -1258,11 +1261,11 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   account already holds gets a link to her instead.
   While she is shown the hand form steps aside (`VeteranForm`'s `lead` gets `setAlone`): one
   veteran, one save button. What was typed there is kept, and is back when the ID changes.
-- **Import from the game** (`ImportPanel`, above the tabs): umadump's three files at once
+- **Import from the game** (`ImportPanel`, above the tabs): umadump's files at once
   (and, for whoever can open Team Trials, a match file, which only sets the Current lineup; see
   "Team Trials page"), each recognised by SHAPE (`utils/gameImport/umadumpRoster.detectExportFile`):
   `trained_chara_data.json` (veterans), `card_data.json` (owned umas),
-  `support_card_data.json` (owned cards). Read IN THE BROWSER; **everything** each file says
+  `support_card_data.json` (owned cards), and `gacha_history.json` (pulls, below). Read IN THE BROWSER; **everything** each file says
   is sent as `game_data` (owner, 2026-10-26), the player's own game account id and memos
   included, minus OTHER players' account ids and trainer names (`stripOtherPlayers`; the
   API strips again). Veterans: the preview ticks each, and saving replaces the last veteran
@@ -1272,6 +1275,12 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   worker (`services/collectionWorker.ts`), and the panel is a chunk of its own (`loadImportPanel.ts`).
   Another game account's files (the API's 409) bring up the umadump watch's last two questions, and
   Yes sends all three again as an overwrite.
+  **Pulls are added, never replaced** (`utils/gameImport/umadumpGacha.ts`, `pulls/PullsPreview.tsx`,
+  `POST /pull-records/import`): the file's draws are matched with the account's by banner, second and
+  count, so the same file twice changes nothing. A cut-off or edited file is refused whole. A banner
+  the player typed shows both records, and is only sent when they switch it to the file. The file
+  names no account, so its draws are never added to file records in the same Save that overwrites
+  another account's Collection. Its id, the folder's name, is never read, sent or shown.
   The umadump watch's Review opens it already filled ("The umadump watch" below).
   umadump is linked as a community tool the site does not make.
 - **The Veterans tab** (`VeteransTab.tsx`): tiles (`VeteranList.tsx`) and the open veteran's

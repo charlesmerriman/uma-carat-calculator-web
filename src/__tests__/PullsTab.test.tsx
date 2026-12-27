@@ -55,7 +55,7 @@ let sent: Array<{ method: string; path: string; body: PullRecordContent | null }
 let refusal: string | null
 
 const record = (extra: Partial<PullRecord>): PullRecord => ({
-	gacha: null, product: null, full_price_pulls: 0, daily_pulls: 0, free_pulls: 0, ticket_pulls: 0, cards: [], updated_at: "2026-06-01T00:00:00Z", ...extra,
+	gacha: null, product: null, full_price_pulls: 0, daily_pulls: 0, free_pulls: 0, ticket_pulls: 0, cards: [], source: "hand", carats: null, updated_at: "2026-06-01T00:00:00Z", ...extra,
 })
 
 beforeEach(() => {

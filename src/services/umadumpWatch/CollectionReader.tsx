@@ -146,7 +146,7 @@ function watchCollection(client: QueryClient) {
 	}
 	const readList = async (file: File, kind: ExportKind): Promise<FileReport> => {
 		const report = await (await open()).read(file, kind)
-		if (report.kind) {
+		if (report.kind && report.kind !== "pulls") {
 			inWork.add(kind)
 			lists.set(kind, { kind, key: report.key, accounts: report.accounts, outfits: "outfits" in report ? report.outfits : [], file })
 		} else {

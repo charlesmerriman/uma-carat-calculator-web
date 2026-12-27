@@ -7,7 +7,8 @@
  * `featured`. An uma's has six digits and a support card's five, so one map
  * holds both and an id alone says which it is.
  *
- * Carats use each banner's own prices from the API, never a 150 written here.
+ * Carats use each banner's own prices from the API, never a 150 written here;
+ * a record from umadump has what the game charged instead.
  */
 
 import type { AnniversaryEvent } from "../types/anniversary"
@@ -24,9 +25,10 @@ export const CARD_COPIES_MAX = 999
 /** A paid banner sells one ten-pull and no more. */
 export const PAID_PULLS = 10
 
-const TOP_RARITY = 3
+export const TOP_RARITY = 3
 /** The guaranteed ticket scouts give ★2 umas and SR cards too, so those are kept there. */
 const TICKET_RARITY = 2
+export const lowestKept = (kind: PullBanner["kind"]) => (kind === "ticket" ? TICKET_RARITY : TOP_RARITY)
 /** Uma ids start here; support card ids are all below it. */
 const FIRST_UMA_GAME_ID = 100_000
 
@@ -182,6 +184,12 @@ export const totalPulls = (counts: PullCounts) =>
 export const caratsSpent = (counts: PullCounts, prices: Pick<PullBanner, "pullCost" | "dailyCost">) =>
 	counts.full_price_pulls * prices.pullCost + counts.daily_pulls * prices.dailyCost
 
+/** A saved record's: what the game charged where a file says so, else by the banner's prices. */
+export const recordCarats = (record: PullRecord, prices: Pick<PullBanner, "pullCost" | "dailyCost">) => record.carats ?? caratsSpent(record, prices)
+
+/** The banners' records the player typed: no file touches one unless they say so. */
+export const typedRecords = (records: readonly PullRecord[]) => records.filter((record) => record.gacha !== null && record.source !== "file")
+
 export interface PullTotals {
 	pulls: number
 	carats: number
@@ -201,7 +209,7 @@ export function pullTotals(
 	for (const record of records) {
 		totals.pulls += totalPulls(record)
 		const row = byKey.get(recordKey(record))
-		if (row) totals.carats += caratsSpent(record, row)
+		if (row) totals.carats += recordCarats(record, row)
 		for (const { card, pulled, exchanged } of record.cards) {
 			if ((rarityOf(card) ?? TOP_RARITY) < TOP_RARITY) continue
 			totals[isUmaId(card) ? "threeStars" : "ssrs"] += pulled + exchanged
@@ -221,6 +229,9 @@ export function draftOf(record: PullRecord | undefined): PullRecordContent {
 export function sameContent(a: PullRecordContent, b: PullRecordContent): boolean {
 	return JSON.stringify(draftOf(a as PullRecord)) === JSON.stringify(draftOf(b as PullRecord))
 }
+
+export const sameCounts = (a: PullCounts, b: PullCounts): boolean =>
+	a.full_price_pulls === b.full_price_pulls && a.daily_pulls === b.daily_pulls && a.free_pulls === b.free_pulls && a.ticket_pulls === b.ticket_pulls
 
 /**
  * One count changed. `held` is a total that came from the planner ("Pulled so
@@ -275,7 +286,7 @@ export function pullCards(umas: readonly CatalogueUma[], cards: readonly Catalog
  * unknown, and this is a record of what was picked, not advice on what can be.
  */
 export function cardsOutBy(cards: Iterable<PullCard>, row: Pick<PullBanner, "kind" | "cardType" | "endsAt">, releases: CardReleases): PullCard[] {
-	const lowest = row.kind === "ticket" ? TICKET_RARITY : TOP_RARITY
+	const lowest = lowestKept(row.kind)
 	const end = instant(row.endsAt) ?? Infinity
 	const launch = earliestRelease(releases.umas)
 	return [...cards].filter((each) => {
