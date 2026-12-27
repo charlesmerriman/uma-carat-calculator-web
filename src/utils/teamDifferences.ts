@@ -9,6 +9,9 @@
 
 import { familySources, guideSkillsByCategory, type GuideSkillPick } from "./pvpGuide"
 import { teamSkillSources } from "./pvpTeams"
+import { GRANDPARENTS, parentAt, type ParentGames } from "./parents"
+import type { Relative, VeteranGame } from "./veteranGameData"
+import type { ParentPosition, PlannedParent } from "../types/parents"
 import type { PvpGuide, PvpStyle } from "../types/pvpGuide"
 import type { CatalogueSupportCard, CatalogueUma, PvpTeamMember } from "../types/pvpTeam"
 
@@ -17,6 +20,8 @@ export interface MemberPair {
 	left: PvpTeamMember | null
 	right: PvpTeamMember | null
 }
+
+const PARENT_PLACES: readonly ParentPosition[] = [1, 2]
 
 const inOrder = (members: readonly PvpTeamMember[]) => [...members].sort((a, b) => a.position - b.position)
 
@@ -117,20 +122,77 @@ export function skillDifferences(
 	return found
 }
 
-/** Her parents as one string. Not read while a veteran is linked: the veteran's own are drawn then. */
-function parentsKey(member: PvpTeamMember): string {
-	if (member.trained_uma != null) return ""
-	return JSON.stringify(
-		[...(member.parents ?? [])]
-			.sort((a, b) => a.position - b.position)
-			.map((parent) => [parent.position, parent.uma, parent.trained_uma ?? null, [...(parent.sparks ?? [])].sort((a, b) => a - b)])
+const sorted = (values: readonly number[]) => [...values].sort((a, b) => a - b)
+
+/**
+ * A family as one string, in any order: parent 1 and parent 2 pass on the same
+ * things, so two who traded places are the same two. "" for nobody.
+ */
+const familyKey = (parents: readonly unknown[]) => parents.map((parent) => JSON.stringify(parent)).sort().join("|")
+
+/** The parents planned for her, and the two planned under each. */
+function plannedKey(member: PvpTeamMember): string {
+	const parents = member.parents ?? []
+	const one = (parent: PlannedParent) => [parent.uma, parent.trained_uma ?? null, sorted(parent.sparks ?? [])]
+	return familyKey(
+		PARENT_PLACES.flatMap((place) => {
+			const parent = parentAt(parents, place)
+			if (!parent) return []
+			return [[...one(parent), familyKey(GRANDPARENTS[place].flatMap((under) => parentAt(parents, under) ?? []).map(one))]]
+		})
 	)
+}
+
+/** A veteran's own parents, and theirs, as her game file has them. */
+function fileKey(game: VeteranGame): string {
+	const one = (relative: Relative) => [relative.cardId, sorted(relative.sparks.map((spark) => spark.id))]
+	return familyKey(game.parents.map((parent) => [...one(parent), familyKey(parent.grandparents.map(one))]))
+}
+
+/** Which outfits her two parents are, as the game's ids; null when one has none on record. */
+function parentOutfits(ids: readonly (number | null | undefined)[]): string | null {
+	const known = ids.filter((id) => id != null)
+	return known.length === ids.length ? sorted(known).join() : null
+}
+
+/**
+ * Whether the two umas of a pair have different parents, by the ones My team
+ * shows for each: a linked veteran's own, from her game file, else the planned
+ * ones (hooks/useMemberFamily.ts). Said only when it is known: never while a file
+ * loads, nor of a veteran typed by hand, whose parents nobody wrote down.
+ *
+ * A file names umas by the game's ids and lists every spark, where a plan has
+ * the site's ids and only the sparks somebody typed. So of one against the
+ * other only the two outfits are compared: her plan, once she is trained from
+ * it, is no difference.
+ */
+export function differentParents(
+	{ left, right }: MemberPair,
+	games: ParentGames,
+	umasById: ReadonlyMap<number, Pick<CatalogueUma, "game_id">>
+): boolean {
+	if (!left || !right) return false
+	const [a, b] = [left, right].map((member) => {
+		const game = member.trained_uma == null ? null : games.get(member.trained_uma)
+		if (member.trained_uma != null && !game?.parents.length) return null
+		return game
+			? { key: fileKey(game), file: true, outfits: parentOutfits(game.parents.map((parent) => parent.cardId)) }
+			: {
+					key: plannedKey(member),
+					file: false,
+					outfits: parentOutfits(PARENT_PLACES.flatMap((place) => parentAt(member.parents ?? [], place) ?? []).map((parent) => umasById.get(parent.uma)?.game_id)),
+				}
+	})
+	if (!a || !b) return false
+	if (a.file === b.file) return a.key !== b.key
+	return a.outfits !== null && b.outfits !== null && a.outfits !== b.outfits
 }
 
 /**
  * Whether the two teams are one team, as a fresh duplicate is. Order and slots
- * don't count, as above. A linked veteran and planned parents do, though the
- * window doesn't list them: "No differences" has to be true.
+ * don't count, as above. A linked veteran and planned parents do: "No
+ * differences" has to be true. The planned ones aren't read while a veteran is
+ * linked, whose own are shown then.
  */
 export function sameTeam(pairs: readonly MemberPair[]): boolean {
 	return pairs.every(({ left, right }) => {
@@ -141,7 +203,7 @@ export function sameTeam(pairs: readonly MemberPair[]): boolean {
 			left.style === right.style &&
 			(left.is_debuffer ?? false) === (right.is_debuffer ?? false) &&
 			(left.trained_uma ?? null) === (right.trained_uma ?? null) &&
-			parentsKey(left) === parentsKey(right) &&
+			(left.trained_uma != null || plannedKey(left) === plannedKey(right)) &&
 			cards.left.length === 0 &&
 			cards.right.length === 0
 		)

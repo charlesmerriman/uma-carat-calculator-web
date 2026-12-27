@@ -2010,6 +2010,8 @@
 		font-weight: 800;
 		line-height: 1.2;
 		color: var(--color-gray-50);
+		/* A name longer than a phone's column breaks inside the word: it ran under the arrows. */
+		overflow-wrap: anywhere;
 	}
 
 	.pvp-member__outfit {

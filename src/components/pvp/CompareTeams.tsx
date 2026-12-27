@@ -3,10 +3,11 @@
  * (notes/compare-teams-plan.md). Opened from My team's toolbar; the team
  * selected there is on the left.
  *
- * ONLY WHAT DIFFERS. The umas are paired up, and under each pair are the cards
- * one deck has and the other doesn't; then the guide's recommended skills only
- * one of the teams gets. It never says which team is better, so there are no
- * totals. Read only: editing stays on the grid behind it.
+ * ONLY WHAT DIFFERS. The umas are paired up, and under each pair are a line
+ * when their parents differ and the cards one deck has and the other doesn't;
+ * then the guide's recommended skills only one of the teams gets. It never says
+ * which team is better, so there are no totals. Read only: editing stays on the
+ * grid behind it.
  *
  * Two equal columns at every width, about 157px each on a phone, so names
  * wrap and are never cut. The browser's own modal dialog (GalleryModal) is
@@ -17,6 +18,7 @@ import { useMemo, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { useMemberFamily, memberLetters } from "../../hooks/useMemberFamily"
 import { useOshiIds } from "../../hooks/useOshiIds"
+import { useParentGames } from "../../hooks/useParentGames"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import type { RaceEvent } from "../../types"
 import type { PvpGuide } from "../../types/pvpGuide"
@@ -25,7 +27,7 @@ import type { TrainedUma } from "../../types/trainedUma"
 import type { ParentBook } from "../../utils/parents"
 import { tierLabel } from "../../utils/pvpGuide"
 import { nameLang } from "../../utils/skillList"
-import { cardDifferences, pairMembers, sameTeam, skillDifferences, type SkillDifference } from "../../utils/teamDifferences"
+import { cardDifferences, differentParents, pairMembers, sameTeam, skillDifferences, type MemberPair, type SkillDifference } from "../../utils/teamDifferences"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
 import { StyleChip } from "./gallery/GalleryBits"
@@ -67,7 +69,6 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 	const pairs = pairMembers(team.members, other.members, index.umasById)
 	const same = sameTeam(pairs)
 	const skills = guide && !same ? skillDifferences(guide, team.members, other.members, index) : null
-	const side = (member: PvpTeamMember | null) => (member ? <UmaSide member={member} event={event} index={index} book={book} /> : <Nothing />)
 
 	return (
 		<GalleryModal title="Compare teams" wide onClose={onClose}>
@@ -76,12 +77,16 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 			<div className={`${SIDES} sticky -top-4 z-10 -mx-4 -mt-4 items-center border-b border-gray-700 bg-gray-800 px-4 py-2.5`}>
 				<h3 className="text-sm font-bold text-gray-50 [overflow-wrap:anywhere]">{team.label}</h3>
 				{others.length > 1 ? (
-					<span className="relative min-w-0">
+					// A closed menu can only cut a long name (Safari wraps none), so the
+					// name is drawn as text and the menu lies over it, unseen.
+					<span className="relative flex min-w-0 items-center gap-1.5 rounded-lg border border-gray-500 bg-(--card-fill) py-1.5 pr-2 pl-2.5 transition hover:border-gray-400 has-focus-visible:border-brand">
+						<span aria-hidden="true" className="min-w-0 flex-1 text-sm font-bold text-gray-50 [overflow-wrap:anywhere]">{other.label}</span>
+						<ChevronDown className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
 						<select
 							aria-label="Compare with"
 							value={other.key}
 							onChange={(change) => setOtherKey(change.target.value)}
-							className="w-full cursor-pointer appearance-none truncate rounded-lg border border-gray-500 bg-(--card-fill) py-1.5 pl-2.5 pr-7 text-sm font-bold text-gray-50 outline-none transition hover:border-gray-400 focus-visible:border-brand"
+							className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-(--card-fill) text-sm text-gray-50 opacity-0"
 						>
 							{others.map((candidate) => (
 								<option key={candidate.key} value={candidate.key}>
@@ -89,7 +94,6 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 								</option>
 							))}
 						</select>
-						<ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
 					</span>
 				) : (
 					<h3 className="text-sm font-bold text-gray-50 [overflow-wrap:anywhere]">{other.label}</h3>
@@ -101,27 +105,9 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 			) : (
 				<>
 					<ul className="divide-y divide-gray-700">
-						{pairs.map(({ left, right }) => {
-							const cards = cardDifferences(left, right)
-							const differ = cards.left.length > 0 || cards.right.length > 0
-							return (
-								// The top room is for her ears, which rise over the frame.
-								<li key={`${left?.position ?? "none"}-${right?.position ?? "none"}`} className="flex flex-col gap-3 pt-5 pb-4">
-									<div className={SIDES}>
-										{side(left)}
-										{side(right)}
-									</div>
-									{differ && (
-										<div className={SIDES}>
-											<CardList cards={cards.left} index={index} />
-											<CardList cards={cards.right} index={index} />
-										</div>
-									)}
-									{/* Two debuffers with no cards yet have no deck to call the same. */}
-									{!differ && left && left.cards.length > 0 && <p className="text-center text-sm text-gray-200">Same deck</p>}
-								</li>
-							)
-						})}
+						{pairs.map((pair) => (
+							<Pair key={`${pair.left?.position ?? "none"}-${pair.right?.position ?? "none"}`} pair={pair} event={event} index={index} book={book} />
+						))}
 					</ul>
 					{skills && (skills.left.length > 0 || skills.right.length > 0) && (
 						<section aria-label="Recommended skills" className="border-t border-gray-700 pt-4">
@@ -140,6 +126,33 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 
 function Nothing(): ReactNode {
 	return <span className="text-sm text-gray-400">–</span>
+}
+
+/** Two umas side by side, and what differs between them. */
+function Pair({ pair, event, index, book }: { pair: MemberPair; event: RaceEvent; index: PvpCatalogueIndex; book: ParentBook }) {
+	const { left, right } = pair
+	const games = useParentGames([left?.trained_uma ?? null, right?.trained_uma ?? null], book)
+	const cards = cardDifferences(left, right)
+	const differ = cards.left.length > 0 || cards.right.length > 0
+	const side = (member: PvpTeamMember | null) => (member ? <UmaSide member={member} event={event} index={index} book={book} /> : <Nothing />)
+	return (
+		// The top room is for her ears, which rise over the frame.
+		<li className="flex flex-col gap-3 pt-5 pb-4">
+			<div className={SIDES}>
+				{side(left)}
+				{side(right)}
+			</div>
+			{differentParents(pair, games, index.umasById) && <p className="text-center text-sm text-gray-200">Different parents</p>}
+			{differ && (
+				<div className={SIDES}>
+					<CardList cards={cards.left} index={index} />
+					<CardList cards={cards.right} index={index} />
+				</div>
+			)}
+			{/* Two debuffers with no cards yet have no deck to call the same. */}
+			{!differ && left && left.cards.length > 0 && <p className="text-center text-sm text-gray-200">Same deck</p>}
+		</li>
+	)
 }
 
 /** One uma: her picture, name, style and the letters My team shows for her (memberLetters). */
