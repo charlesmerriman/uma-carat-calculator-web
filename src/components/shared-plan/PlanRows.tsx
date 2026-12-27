@@ -40,6 +40,7 @@ import { PlannerSectionBand } from "../carat-calculator/PlannerSectionBand"
 import { umaPageId } from "../../utils/encyclopediaRoutes"
 import type { PostedCampaign } from "../../utils/postedCampaigns"
 import { PostedCampaignBand, PostedCampaignContents } from "./PostedCampaign"
+import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
 
 const NO_CAMPAIGNS: ReadonlyMap<number, PostedCampaign> = new Map()
 
@@ -128,7 +129,7 @@ const BannerLine = ({ target, planned, max, note, counted, action, linkArt }: {
 						{target.type === "StepUp" ? planned : `${planned} pulls`} · your max {max}
 					</p>
 				)}
-				{note && <p className="mt-1 whitespace-pre-line text-xs text-gray-300">{note}</p>}
+				{note && <p className="mt-1 whitespace-pre-line wrap-anywhere text-xs text-gray-300"><PlayerNote text={note} /></p>}
 			</div>
 			{planned !== null && (
 				<>
@@ -244,11 +245,13 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 	)
 
 	const selectorCards = useSelectorCards(umaBannerData, supportBannerData)
+	// Every note on show, so the names they mention are looked up once.
+	const noteTexts = [...rows.map((row) => row.note ?? ""), ...[...campaigns.values()].map((campaign) => campaign.note)]
 
 	const now = new Date()
 	if (plannerRows.length === 0) return <p className="mt-4 text-sm text-gray-400">This plan has no banners in it yet.</p>
 	return (
-		<>
+		<NoteMentions texts={noteTexts}>
 			{hasCounts && rows.length > 0 && (
 				<>
 					<p className="mt-2 text-xs text-gray-400">Your max is what your own resources would cover on each banner if you copied this plan.</p>
@@ -300,7 +303,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 					)
 				})}
 			</ul>
-		</>
+		</NoteMentions>
 	)
 }
 

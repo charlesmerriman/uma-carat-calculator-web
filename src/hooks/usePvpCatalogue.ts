@@ -4,7 +4,8 @@
  * Fetched the first time something that draws a team mounts, never on /app
  * load, and shared through the module-level promise in pvpTeamFetchCalls.ts,
  * so a second consumer (the R2b drawer) costs no request. A failed fetch is
- * retried by the next mount.
+ * retried by the next mount. `enabled` false holds the fetch back until the
+ * caller has something to look up (a note that names a skill).
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -23,11 +24,12 @@ export type PvpCatalogueState =
 	| { status: "error" }
 	| ({ status: "ready" } & PvpCatalogueIndex)
 
-export function usePvpCatalogue(): PvpCatalogueState {
+export function usePvpCatalogue(enabled = true): PvpCatalogueState {
 	const [catalogue, setCatalogue] = useState<PvpCatalogue | null>(null)
 	const [failed, setFailed] = useState(false)
 
 	useEffect(() => {
+		if (!enabled) return
 		let live = true
 		loadPvpCatalogue()
 			.then((loaded) => {
@@ -40,7 +42,7 @@ export function usePvpCatalogue(): PvpCatalogueState {
 		return () => {
 			live = false
 		}
-	}, [])
+	}, [enabled])
 
 	return useMemo<PvpCatalogueState>(() => {
 		if (catalogue) {

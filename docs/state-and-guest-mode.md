@@ -85,7 +85,8 @@ overlap, the next save sends all four.
   PATCH re-sends the whole row list. The note is an optional `note?: string` on the row and
   needs no mapping: `toBannerPayload` spreads the row, so autosave, the Navbar save and the
   guest's device store all carry it. `NOTE_MAX_LENGTH` (1000) mirrors the API's cap, and the
-  textarea's `maxLength` keeps a save from ever failing on it.
+  textarea's `maxLength` (and the same check on what a tool inserts) keeps a save from ever
+  failing on it. How a note is formatted: `ui-conventions.md` ("Notes with formatting").
 - **A campaign's note (Selectors page) uses the same editor**, but it is a collection of its
   own, `userCampaignNoteData`: `{anniversary_event, note}` in both directions, no row id. Two
   rules keep it from losing text. **The save sends the whole list as loaded, ended campaigns
