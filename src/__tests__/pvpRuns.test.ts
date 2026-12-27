@@ -44,6 +44,9 @@ import {
 	tallyRun,
 	ticketCounts,
 	clearLineup,
+	clearedContent,
+	restoredContent,
+	finalsDetail,
 	unracedSlots,
 	ticketState,
 	unloggedTickets,
@@ -268,14 +271,43 @@ describe("one team for many tickets", () => {
 		expect(unracedSlots([], null)).toEqual([{ stage: "final" }])
 	})
 
-	it("leaves a Finals alone once its league is chosen, and carries the league into a save", () => {
-		const final = (extra: Partial<PvpRun> = {}): PvpRun => ({ ...ticket(1, 1, []), stage: "final", day: null, ticket: null, ...extra })
-		expect(isUnraced(final({ finals_league: "open" }))).toBe(false)
-		expect(unracedSlots([final({ finals_league: "open" })], null)).toEqual([])
-		expect(contentOf(final({ finals_league: "open" })).finals_league).toBe("open")
+	const final = (extra: Partial<PvpRun> = {}): PvpRun => ({ ...ticket(1, 1, []), stage: "final", day: null, ticket: null, ...extra })
+
+	it("still counts a Finals whose league or Round 2 group is said, but not a missed one", () => {
+		const said = final({ finals_league: "open", round_two_group: "B" })
+		expect(isUnraced(said)).toBe(true)
+		expect(unracedSlots([said], null)).toEqual([{ stage: "final" }])
+		expect(isUnraced(final({ missed_finals: true }))).toBe(false)
+		expect(unracedSlots([final({ missed_finals: true })], null)).toEqual([])
+	})
+
+	it("carries the answers into a save", () => {
+		expect(contentOf(final({ finals_league: "open", round_two_group: "B", missed_finals: true }))).toMatchObject({ finals_league: "open", round_two_group: "B", missed_finals: true })
 		// An API from before the field: not chosen, and still unraced.
 		expect(isUnraced(final())).toBe(true)
-		expect(contentOf(final()).finals_league).toBe("")
+		expect(contentOf(final())).toMatchObject({ finals_league: "", round_two_group: "", missed_finals: false })
+	})
+
+	it("keeps the answers when a Finals result is cleared, and nothing else", () => {
+		const logged = contentOf(final({ finals_league: "graded", round_two_group: "A", finals_group: "A", placement: 1, note: "close", team: 3 }))
+		expect(clearedContent(logged)).toEqual({ ...emptyContent(), finals_league: "graded", round_two_group: "A" })
+		expect(clearedContent({ ...emptyContent(), missed_finals: true })).toEqual({ ...emptyContent(), missed_finals: true })
+		// A ticket, a LoH, or a final with nothing said: gone.
+		expect(clearedContent(contentOf(ticket(1, 1, races(0))))).toBeNull()
+	})
+
+	it("undoes a bulk change without undoing an answer given since", () => {
+		const before = contentOf(final({ finals_league: "graded", team: 3 }))
+		const now = { ...emptyContent(), finals_league: "open" as const, round_two_group: "B" as const }
+		expect(restoredContent(before, now)).toEqual({ ...before, finals_league: "open", round_two_group: "B" })
+		expect(restoredContent(null, now)).toBeNull()
+	})
+
+	it("says a missed Finals under the placement", () => {
+		expect(finalsDetail(final({ missed_finals: true }), "Not logged")).toBe("Did not qualify")
+		expect(finalsDetail(final({ finals_group: "A", placement: 2 }), "Not logged")).toBe("Group A")
+		expect(finalsDetail(final({ placement: 2 }), "Not logged")).toBe("Group not set")
+		expect(finalsDetail(undefined, "Not logged")).toBe("Not logged")
 	})
 
 	it("clears a lineup, keeping a ticket only for its note", () => {
@@ -343,6 +375,12 @@ describe("the CM history", () => {
 		const history = eventHistory(runs, events)
 		expect(history.map((row) => row.event.id)).toEqual([20])
 		expect(history[0].umas).toEqual([])
+	})
+
+	it("leaves out an event whose only row is the league or the Round 2 group", () => {
+		const answers = (extra: Partial<PvpRun>) => inEvent(20, { ...ticket(1, 1, [], []), stage: "final", day: null, ticket: null, ...extra })
+		expect(eventHistory([answers({ finals_league: "graded", round_two_group: "A" })], events)).toEqual([])
+		expect(eventHistory([answers({ missed_finals: true })], events)).toHaveLength(1)
 	})
 
 	it("adds each veteran up across events, best rate first", () => {

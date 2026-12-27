@@ -25,6 +25,7 @@ import { pvpEventHref, refForRaceEvent, splitEventName } from "../../utils/pvpEv
 import {
 	bestTicketWins,
 	eventHistory,
+	finalsDetail,
 	formatRate,
 	ordinal,
 	RUN_RACES,
@@ -165,7 +166,7 @@ function EventRow({ row, umasById, oshiIds }: { row: EventHistory; umasById: Map
 						<Stat
 							label="Finals"
 							value={final?.placement ? ordinal(final.placement) : "–"}
-							detail={final?.finals_group ? `Group ${final.finals_group}` : final?.placement ? "Group not set" : "Not logged"}
+							detail={finalsDetail(final, "Not logged")}
 						/>
 					</dl>
 				)}

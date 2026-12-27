@@ -34,6 +34,13 @@
  * kept on the device. Every change saves at once through
  * services/pvpRunQueries.ts.
  *
+ * CARATS (notes/run-carats-plan.md; the sums are in utils/runCarats.ts). A CM
+ * from CM 5 on shows what each finished ticket, each finished day and the
+ * Finals paid. It has to know the player's league and Round 2 group first, so
+ * the day card asks (EventQuestions), and shows no carats until it does.
+ * Both, with "Did not qualify", are kept on the Finals' row, and clearing the
+ * Finals keeps them (pvpRuns.clearedContent).
+ *
  * League of Heroes is this same view with a different RunShape: thirty tickets
  * in tabs of five, no rounds and no days (a ticket can be saved for later:
  * utils/pvpRuns.ts), and a Top 96 tab where the Finals would be, which takes the
@@ -56,6 +63,7 @@ import { canShowWin } from "../../utils/galleryWin"
 import { ShowResultButton } from "./gallery/GalleryWin"
 import { usePvpRuns, useRunsSaving, useSaveRun, type RunChange, type SlotChange } from "../../services/pvpRunQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
+import { caratContext, caratsText, dayCarats, eventCarats, finalsCarats, finalsTicketsText, ticketCarats, ticketCaratsText, type CaratContext, type TicketCarats } from "../../utils/runCarats"
 import { statsTitle, veteranText } from "../../utils/veteranGrade"
 import { veteransOf } from "../../utils/trainedUmas"
 import { VeteranPicker } from "../collection/VeteranPicker"
@@ -85,6 +93,8 @@ import {
 	bestTicketPoints,
 	dayLabel,
 	clearLineup,
+	finalsDetail,
+	restoredContent,
 	isUnraced,
 	contentOf,
 	emptyContent,
@@ -269,7 +279,7 @@ function GhostRow({ title, pips, score }: { title: string; pips: Array<"won" | "
 function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam: () => void }) {
 	const ref = refForRaceEvent(event)
 	const shape = runShape(event)
-	const { calculationConstants } = useCalculatorData()
+	const { calculationConstants, championsMeetingRankData } = useCalculatorData()
 	const runsQuery = usePvpRuns(ref, true)
 	// Asked for here and not under the Finals, where it is drawn: a second reader
 	// of the runs mounting mid-save could fetch the ones from before it.
@@ -396,7 +406,8 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	// One change on many unraced tickets (EveryTicketLeft, DayBulk). The slots
 	// go out together as ONE request through the event's save queue, and so
 	// does Undo, which writes back what each held (null: nothing, so it is
-	// cleared), from the runs as they are now.
+	// cleared), from the runs as they are now. The league, the Round 2 group
+	// and "Did not qualify" stay as they are at the Undo (restoredContent).
 	const bulk = (slots: PvpRunSlot[], change: RunChange, message: string) => {
 		setFailed(false)
 		const before = slots.map((slot) => {
@@ -405,7 +416,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 		})
 		saveMany(slots.map((slot) => ({ slot, change })))
 		toast.success(message, {
-			action: { label: "Undo", onClick: () => saveMany(before.map(({ slot, content }) => ({ slot, change: () => content }))) },
+			action: { label: "Undo", onClick: () => saveMany(before.map(({ slot, content }) => ({ slot, change: (current) => restoredContent(content, current) }))) },
 		})
 	}
 	const bulkTeam = (slots: PvpRunSlot[], choice: LineupChoice, where: string) =>
@@ -414,10 +425,13 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	// No team in My team and nothing logged yet: there is nothing a ticket could copy.
 	const noLineups = eventTeams.length === 0 && !runs.some((run) => run.runners.length > 0)
 	const final = findRun(runs, { stage: "final" })
+	// Null: no carats on this event (a LoH, or a CM the site has no amounts for).
+	const carats = caratContext(event, runs, calculationConstants, championsMeetingRankData)
+	const missFinals = () => write({ stage: "final" }, (current) => ({ ...current, missed_finals: true }))
 
 	return (
 		<div className="flex flex-col gap-3.5 sm:gap-5">
-			<WinRateStrip event={event} runs={runs} today={today} shape={shape} />
+			<WinRateStrip event={event} runs={runs} today={today} shape={shape} carats={carats} />
 
 			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
 				{shape.rounds ? (
@@ -466,9 +480,9 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 			<div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-5">
 				<section className="card-panel min-w-0" aria-label={tab === "final" ? (shape.rounds ? "Finals" : "Placement") : dayLabel(tab, shape)}>
 					{tab !== "final" ? (
-						<DayHeader event={event} day={tab} today={today} runs={runs} shape={shape} />
+						<DayHeader event={event} day={tab} today={today} runs={runs} shape={shape} carats={carats} />
 					) : shape.rounds ? (
-						<FinalsHeader event={event} constants={calculationConstants} run={final} />
+						<FinalsHeader event={event} constants={calculationConstants} runs={runs} carats={carats} />
 					) : (
 						<TopHeader run={final} />
 					)}
@@ -479,14 +493,15 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 							shared={shared}
 							onWrite={(change) => write({ stage: "final" }, change)}
 						/>
-					) : noLineups ? (
-						<NoTeamYet onOpenMyTeam={onOpenMyTeam} />
+					) : noLineups && !(tab === "final" && final?.missed_finals) ? (
+						<NoTeamYet onOpenMyTeam={onOpenMyTeam} onMissed={tab === "final" ? missFinals : undefined} />
 					) : tab === "final" ? (
 						<FinalsBody
 							run={final}
 							choices={lineupChoices(runs, eventTeams, shape.days + 1, 1)}
 							shared={shared}
 							onWrite={(change) => write({ stage: "final" }, change)}
+							onMissed={missFinals}
 						/>
 					) : (
 						<DayTickets
@@ -495,6 +510,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 							runs={runs}
 							teams={eventTeams}
 							shape={shape}
+							carats={carats}
 							open={openOn(tab)}
 							onOpen={(ticket) => setOpen(tab, ticket)}
 							shared={shared}
@@ -505,7 +521,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 					)}
 				</section>
 
-				<Summary runs={runs} event={event} shape={shape} umasById={shared.umasById} oshiIds={oshiIds} veterans={veterans} />
+				<Summary runs={runs} event={event} shape={shape} carats={carats} umasById={shared.umasById} oshiIds={oshiIds} veterans={veterans} />
 			</div>
 		</div>
 	)
@@ -737,7 +753,7 @@ function DayTabs({ tab, today, runs, final, shape, onChange }: DayTabsProps) {
 						Finals
 					</span>
 					<span className="hidden text-xs text-gray-300 sm:block">
-						{final?.placement ? `${ordinal(final.placement)}${final.finals_group ? `, Group ${final.finals_group}` : ""}` : "One race"}
+						{final?.placement ? `${ordinal(final.placement)}${final.finals_group ? `, Group ${final.finals_group}` : ""}` : final?.missed_finals ? "Did not qualify" : "One race"}
 					</span>
 				</TabFrame>
 			</div>
@@ -845,7 +861,16 @@ function segmentClass(run: PvpRun | undefined): string {
 
 // ── A day ────────────────────────────────────────────────────────────────
 
-function CardHeader({ eyebrow, title, score, detail }: { eyebrow: string; title: string; score: string; detail: string }) {
+function CardHeader({ eyebrow, title, score, detail, carats, tickets }: {
+	eyebrow: string
+	title: string
+	score: string
+	detail: string
+	/** "120 carats", once it is known. */
+	carats?: string | null
+	/** The Finals' "4 uma, 4 support tickets". */
+	tickets?: string | null
+}) {
 	return (
 		<header className="flex items-center justify-between gap-3 border-b border-edge px-3.5 py-3.5 sm:gap-4 sm:px-5 sm:py-4.5">
 			<div className="flex flex-col gap-px sm:gap-0.5">
@@ -855,12 +880,15 @@ function CardHeader({ eyebrow, title, score, detail }: { eyebrow: string; title:
 			<div className="text-right">
 				<div className="font-display text-[22px] font-bold leading-tight text-gray-50 sm:text-[28px]">{score}</div>
 				<div className="text-xs text-gray-400 sm:text-[13px]">{detail}</div>
+				{carats && <div className="mt-0.5 text-[13px] font-bold text-gray-100 sm:text-sm">{carats}</div>}
+				{tickets && <div className="text-xs text-gray-400 sm:text-[13px]">{tickets}</div>}
 			</div>
 		</header>
 	)
 }
 
-function DayHeader({ event, day, today, runs, shape }: { event: RaceEvent; day: number; today: number | null; runs: PvpRun[]; shape: RunShape }) {
+function DayHeader({ event, day, today, runs, shape, carats }: { event: RaceEvent; day: number; today: number | null; runs: PvpRun[]; shape: RunShape; carats: CaratContext | null }) {
+	const earned = carats && dayCarats(runs, day, carats)
 	const tally = summarizeRuns(runsOf(runs, { day })).total
 	const points = tallyPoints(runsOf(runs, { day }))
 	// During registration Day 1 says when Round 1 starts, as the Finals header gives its date.
@@ -881,16 +909,18 @@ function DayHeader({ event, day, today, runs, shape }: { event: RaceEvent; day: 
 						? `races won · ${formatRate(tally)}`
 						: "Nothing logged yet"
 			}
+			carats={earned === null ? null : caratsText(earned)}
 		/>
 	)
 }
 
-function DayTickets({ day, today, runs, teams, shape, open, onOpen, shared, onWrite, onTeam, onClear }: {
+function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shared, onWrite, onTeam, onClear }: {
 	day: number
 	today: number | null
 	runs: PvpRun[]
 	teams: PvpTeam[]
 	shape: RunShape
+	carats: CaratContext | null
 	open: number | null
 	onOpen: (ticket: number | null) => void
 	shared: Shared
@@ -903,6 +933,7 @@ function DayTickets({ day, today, runs, teams, shape, open, onOpen, shared, onWr
 	const unlogged = isPastDay(day, today) ? unloggedTickets(runs, day, shape.tickets) : []
 	return (
 		<>
+			{carats && <EventQuestions day={day} carats={carats} onWrite={(change) => onWrite({ stage: "final" }, change)} />}
 			{unlogged.length > 0 && (
 				<div className="mx-2 mt-2 flex flex-col gap-2 rounded-[10px] border border-brand/30 bg-brand/5 px-3 py-2.5 sm:mx-2.5 sm:mt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:px-3.5">
 					<span className="text-[13px] text-gray-200 sm:flex-[1_1_260px] sm:text-sm">
@@ -933,6 +964,7 @@ function DayTickets({ day, today, runs, teams, shape, open, onOpen, shared, onWr
 								title={`Ticket ${ticketNumber(day, ticket, shape)}`}
 								eyebrow={shape.rounds ? `Day ${day} · Round ${roundOfDay(day)}` : "League of Heroes"}
 								run={findRun(runs, slot)}
+								earned={carats && ticketCarats(runs, day, ticket, carats)}
 								choices={lineupChoices(runs, teams, day, ticket)}
 								open={open === ticket}
 								onOpen={(isOpen) => onOpen(isOpen ? ticket : null)}
@@ -947,12 +979,37 @@ function DayTickets({ day, today, runs, teams, shape, open, onOpen, shared, onWr
 	)
 }
 
+/**
+ * What the carats need to know (utils/runCarats.ts), asked on the day card once
+ * per Champions Meeting: the league, and on Days 3 and 4 the Round 2 group.
+ * A second tap clears. The league is the one the Finals log asks for too.
+ */
+function EventQuestions({ day, carats, onWrite }: { day: number; carats: CaratContext; onWrite: (change: RunChange) => void }) {
+	return (
+		<div className="flex flex-wrap gap-x-7 gap-y-2 border-b border-edge px-3.5 py-2.5 sm:px-5">
+			<LeagueChoice league={carats.league} onWrite={onWrite} inline />
+			{roundOfDay(day) === 2 && (
+				<ChoiceGroup
+					label="Your Round 2 group"
+					options={(["A", "B"] as const).map((group) => ({ key: group, label: `Group ${group}`, on: carats.roundTwoGroup === group }))}
+					inline
+					onPick={(group) =>
+						onWrite((current) => ({ ...current, round_two_group: (current.round_two_group === group ? "" : group) as PvpFinalsGroup }))
+					}
+				/>
+			)}
+		</div>
+	)
+}
+
 /** A ticket's row on the day's list, closed or open, in each of its states. */
-function TicketRow({ title, eyebrow, run, choices, open, onOpen, shared, onWrite }: {
+function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared, onWrite }: {
 	title: string
 	/** Over the lineup picker: "Day 3 · Round 2". */
 	eyebrow: string
 	run: PvpRun | undefined
+	/** What it paid, once it is finished and the league (and group) is said. */
+	earned: TicketCarats | null
 	choices: LineupChoice[]
 	open: boolean
 	onOpen: (open: boolean) => void
@@ -1053,7 +1110,7 @@ function TicketRow({ title, eyebrow, run, choices, open, onOpen, shared, onWrite
 			<button
 				type="button"
 				aria-expanded={open}
-				aria-label={`${title}, ${status}${ticketPoints ? (ticketPoints.scored ? `, ${formatPoints(ticketPoints.points)} points` : "") : raced ? `, ${wins} of ${raced} won` : ""}`}
+				aria-label={`${title}, ${status}${ticketPoints ? (ticketPoints.scored ? `, ${formatPoints(ticketPoints.points)} points` : "") : raced ? `, ${wins} of ${raced} won` : ""}${earned ? `, ${ticketCaratsText(earned)}` : ""}`}
 				onClick={() => onOpen(!open)}
 				className="flex min-h-14.5 w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left sm:min-h-15.5 sm:gap-4.5 sm:px-3.5 sm:py-2.5"
 			>
@@ -1062,10 +1119,14 @@ function TicketRow({ title, eyebrow, run, choices, open, onOpen, shared, onWrite
 				<span className="hidden shrink-0 sm:flex" aria-hidden="true">
 					<Faces runners={run.runners} shared={shared} className="w-7" />
 				</span>
-				<span className="flex flex-1 gap-1.25 sm:gap-1.5">
-					{RACES.map((race) => (
-						<Pip key={race} race={race} run={run} shared={shared} />
-					))}
+				{/* The carats sit under the squares on a phone, where the row has no room beside them. */}
+				<span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+					<span className="flex gap-1.25 sm:gap-1.5">
+						{RACES.map((race) => (
+							<Pip key={race} race={race} run={run} shared={shared} />
+						))}
+					</span>
+					{earned && <span className="text-[11px] font-semibold whitespace-nowrap text-gray-200 sm:text-[13px]">{ticketCaratsText(earned)}</span>}
 				</span>
 				<span className="min-w-10 text-right font-display text-xl font-bold text-gray-50 sm:min-w-12 sm:text-2xl">
 					{ticketPoints ? (
@@ -1948,7 +2009,11 @@ function NoteField({ note, label, onWrite }: { note: string; label: string; onWr
 }
 
 /** Before any team exists and nothing is logged: one way forward, to My team. */
-function NoTeamYet({ onOpenMyTeam }: { onOpenMyTeam: () => void }) {
+function NoTeamYet({ onOpenMyTeam, onMissed }: {
+	onOpenMyTeam: () => void
+	/** On the Finals: missing them needs no team. */
+	onMissed?: () => void
+}) {
 	return (
 		<div className="flex flex-col items-center gap-3.5 px-4 py-7 text-center sm:px-6">
 			<span className="flex gap-2" aria-hidden="true">
@@ -1964,13 +2029,16 @@ function NoTeamYet({ onOpenMyTeam }: { onOpenMyTeam: () => void }) {
 				<Users className="h-4 w-4" aria-hidden="true" />
 				Open My team
 			</button>
+			{onMissed && <MissedButton onClick={onMissed} />}
 		</div>
 	)
 }
 
 // ── The Finals ───────────────────────────────────────────────────────────
 
-function FinalsHeader({ event, constants, run }: { event: RaceEvent; constants: CalculationConstants; run: PvpRun | undefined }) {
+function FinalsHeader({ event, constants, runs, carats }: { event: RaceEvent; constants: CalculationConstants; runs: PvpRun[]; carats: CaratContext | null }) {
+	const run = findRun(runs, { stage: "final" })
+	const earned = carats && finalsCarats(runs, carats)
 	// The Finals start cm_finals_hours after the event does (cmDayAt's rule).
 	const start = parseApiDate(event.start_date)
 	const finalsDate = start ? formatDate(new Date(start.getTime() + constants.cm_finals_hours * 3_600_000).toISOString()) : ""
@@ -1982,7 +2050,9 @@ function FinalsHeader({ event, constants, run }: { event: RaceEvent; constants: 
 			eyebrow={finalsDate ? `${finalsDate} · One race` : "One race"}
 			title="Finals"
 			score={placement ? ordinal(placement) : "–"}
-			detail={placement ? (run?.finals_group ? `in Group ${run.finals_group}${league}` : "Group not set") : "Not logged yet"}
+			detail={placement ? (run?.finals_group ? `in Group ${run.finals_group}${league}` : "Group not set") : run?.missed_finals ? "Did not qualify" : "Not logged yet"}
+			carats={earned && caratsText(earned.carats)}
+			tickets={earned && finalsTicketsText(earned)}
 		/>
 	)
 }
@@ -2074,13 +2144,15 @@ function TopBody({ run, choices, shared, onWrite }: {
  * Team select", 2026-11-17: the Finals offered only the last team). The Top 96
  * keeps one button: its choices are long "Same three as..." lines.
  */
-function LineupStart({ question, eyebrow, choices, shared, onPick, everyTeam = false }: {
+function LineupStart({ question, eyebrow, choices, shared, onPick, everyTeam = false, after }: {
 	question: string
 	eyebrow: string
 	choices: LineupChoice[]
 	shared: Shared
 	onPick: (choice: LineupChoice) => void
 	everyTeam?: boolean
+	/** Another way to answer, after the teams ("Did not qualify"). */
+	after?: ReactNode
 }) {
 	const [picking, setPicking] = useState(false)
 	const first = choices.at(0)
@@ -2107,6 +2179,7 @@ function LineupStart({ question, eyebrow, choices, shared, onPick, everyTeam = f
 					<button type="button" className={soft({ size: "min-h-11 px-3 sm:min-h-10" })} aria-expanded={picking} onClick={() => setPicking((isOpen) => !isOpen)}>
 						Pick a team
 					</button>
+					{after}
 				</span>
 			</div>
 			{picking && <LineupPicker eyebrow={eyebrow} heading={question} choices={choices} shared={shared} onPick={start} />}
@@ -2114,14 +2187,53 @@ function LineupStart({ question, eyebrow, choices, shared, onPick, everyTeam = f
 	)
 }
 
-function FinalsBody({ run, choices, shared, onWrite }: {
+/** The Finals the player never reached: no team needed, no race, 0 carats. */
+function MissedButton({ onClick }: { onClick: () => void }) {
+	return (
+		<button type="button" className={soft({ size: "min-h-11 px-3 sm:min-h-10" })} onClick={onClick}>
+			Did not qualify
+		</button>
+	)
+}
+
+/** "Your league": asked on the day card and in the Finals log, one answer. */
+function LeagueChoice({ league, onWrite, inline }: { league: PvpFinalsLeague; onWrite: (change: RunChange) => void; inline?: boolean }) {
+	return (
+		<ChoiceGroup
+			label="Your league"
+			options={([["graded", "Graded"], ["open", "Open"]] as const).map(([key, name]) => ({ key, label: name, on: league === key }))}
+			wide
+			inline={inline}
+			// A second tap on the chosen league clears it, as with the group.
+			onPick={(picked) => onWrite((current) => ({ ...current, finals_league: (current.finals_league === picked ? "" : picked) as PvpFinalsLeague }))}
+		/>
+	)
+}
+
+function FinalsBody({ run, choices, shared, onWrite, onMissed }: {
 	run: PvpRun | undefined
 	choices: LineupChoice[]
 	shared: Shared
 	onWrite: (change: RunChange) => void
+	onMissed: () => void
 }) {
 	// The Won by chips, open on the loss just logged (RaceGrid's rule).
 	const [wonByOpen, setWonByOpen] = useState(false)
+	if (run?.missed_finals) {
+		return (
+			<div className="px-3.5 py-5 sm:px-5 sm:py-7">
+				{/* A lineup put on before stays with the row, so Undo brings it back. */}
+				<button
+					type="button"
+					className={soft({ size: "min-h-11 px-3 sm:min-h-10" })}
+					aria-label="Undo did not qualify"
+					onClick={() => onWrite((current) => ({ ...current, missed_finals: false }))}
+				>
+					Undo
+				</button>
+			</div>
+		)
+	}
 	if (!run || run.runners.length === 0) {
 		return (
 			<div className="px-3.5 pb-5.5 pt-5 sm:px-5 sm:pb-8 sm:pt-7">
@@ -2132,6 +2244,7 @@ function FinalsBody({ run, choices, shared, onWrite }: {
 					choices={choices}
 					shared={shared}
 					onPick={(choice) => onWrite((current) => withLineup(current, choice))}
+					after={<MissedButton onClick={onMissed} />}
 				/>
 			</div>
 		)
@@ -2172,15 +2285,7 @@ function FinalsBody({ run, choices, shared, onWrite }: {
 		<div className="flex flex-col gap-4 px-3 pb-4.5 pt-3.5 sm:gap-5.5 sm:px-5 sm:pb-6 sm:pt-4.5">
 			<LineupBlock title="Finals" eyebrow="Finals" run={run} choices={choices} shared={shared} onWrite={onWrite} />
 			<div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-7">
-				<ChoiceGroup
-					label="Your league"
-					options={([["graded", "Graded"], ["open", "Open"]] as const).map(([key, name]) => ({ key, label: name, on: run.finals_league === key }))}
-					wide
-					// A second tap on the chosen league clears it, as with the group.
-					onPick={(league) =>
-						onWrite((current) => ({ ...current, finals_league: (current.finals_league === league ? "" : league) as PvpFinalsLeague }))
-					}
-				/>
+				<LeagueChoice league={run.finals_league ?? ""} onWrite={onWrite} />
 				<ChoiceGroup
 					label="Your group"
 					options={(["A", "B"] as const).map((group) => ({ key: group, label: `Group ${group}`, on: run.finals_group === group }))}
@@ -2265,6 +2370,8 @@ function FinalsBody({ run, choices, shared, onWrite }: {
 					<PlaceStrips label="The Finals race" entry={race} runners={run.runners} shared={shared} onPlace={onPlace} />
 				</div>
 			)}
+			{/* A team put on every ticket at once lands here too, so a lineup doesn't mean they qualified. */}
+			{isUnraced(run) && <span className="flex"><MissedButton onClick={onMissed} /></span>}
 			<NoteField note={run.note} label="Note for the Finals" onWrite={onWrite} />
 		</div>
 	)
@@ -2294,17 +2401,20 @@ function ShowWinOffer({ event, logged: { win, saving } }: { event: RaceEvent; lo
 }
 
 /** A row of radio buttons; a tap on the chosen one clears it. */
-function ChoiceGroup({ label, options, wide = false, onPick }: {
+function ChoiceGroup({ label, options, wide = false, inline = false, onPick }: {
 	label: string
 	options: Array<{ key: string; label: string; on: boolean }>
 	/** Wider buttons (Graded / Open, Group A / Group B). */
 	wide?: boolean
+	/** The label beside smaller buttons, for the day card. On a phone the buttons keep to the right edge, so two groups line up. */
+	inline?: boolean
 	onPick: (key: string) => void
 }) {
+	const size = inline ? "min-h-10 min-w-22 px-2 text-[13px] sm:min-h-9" : `min-h-11 px-4 text-sm ${wide ? "sm:min-w-26" : "sm:min-w-18"}`
 	return (
-		<div role="radiogroup" aria-label={label} className="flex flex-col gap-1.5 sm:gap-2">
+		<div role="radiogroup" aria-label={label} className={inline ? "flex w-full items-center justify-between gap-3 sm:w-auto" : "flex flex-col gap-1.5 sm:gap-2"}>
 			<span className={EYEBROW}>{label}</span>
-			<div className="grid gap-1.5 sm:flex" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+			<div className={`gap-1.5 ${inline ? "flex" : "grid sm:flex"}`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
 				{options.map((option) => (
 					<button
 						key={option.key}
@@ -2312,7 +2422,7 @@ function ChoiceGroup({ label, options, wide = false, onPick }: {
 						role="radio"
 						aria-checked={option.on}
 						onClick={() => onPick(option.key)}
-						className={`min-h-11 rounded-[10px] border px-4 text-sm font-bold transition ${wide ? "sm:min-w-26" : "sm:min-w-18"} ${
+						className={`rounded-[10px] border font-bold transition ${size} ${
 							option.on ? "border-brand bg-brand text-black" : "border-gray-600 bg-gray-900 text-gray-200 hover:border-gray-400"
 						}`}
 					>
@@ -2350,7 +2460,8 @@ function bestPointsText(runs: PvpRun[]): string {
  * Finals once Round 2 has ended) and the current round's best ticket. The per-uma
  * bars stay in the Summary, which a phone shows under the day.
  */
-function WinRateStrip({ event, runs, today, shape }: { event: RaceEvent; runs: PvpRun[]; today: number | null; shape: RunShape }) {
+function WinRateStrip({ event, runs, today, shape, carats }: { event: RaceEvent; runs: PvpRun[]; today: number | null; shape: RunShape; carats: CaratContext | null }) {
+	const earned = carats && eventCarats(runs, carats).total
 	const { total } = summarizeRuns(runsOf(runs, {}))
 	const points = tallyPoints(runsOf(runs, {}))
 	// Before Round 1 no day is today, so the middle cell shows Day 1, the day the view opens on.
@@ -2390,7 +2501,7 @@ function WinRateStrip({ event, runs, today, shape }: { event: RaceEvent; runs: P
 					<div className={cell}>
 						<dt className="text-[11px] text-gray-400">{shape.rounds ? "Finals" : "Placement"}</dt>
 						<dd className="mt-0.5 font-display text-[22px] font-bold leading-tight text-gray-50">{final?.placement ? ordinal(final.placement) : "–"}</dd>
-						<dd className="mt-0.5 text-[11px] text-gray-400">{final?.finals_group ? `Group ${final.finals_group}` : shape.rounds ? "One race" : "your placement"}</dd>
+						<dd className="mt-0.5 text-[11px] text-gray-400">{shape.rounds ? finalsDetail(final, "One race") : "your placement"}</dd>
 					</div>
 				)}
 				<div className={cell}>
@@ -2400,7 +2511,10 @@ function WinRateStrip({ event, runs, today, shape }: { event: RaceEvent; runs: P
 				</div>
 			</dl>
 			{!shape.points && <RateBar tally={total} className="h-1.5" label={`Win rate ${formatRate(total)}`} />}
-			<p className="text-[11px] text-gray-400">{ticketsText(ticketCounts(runs))}</p>
+			<p className="flex flex-wrap justify-between gap-x-3 text-[11px] text-gray-400">
+				<span>{ticketsText(ticketCounts(runs))}</span>
+				{earned !== null && <span className="font-semibold text-gray-200">{caratsText(earned)} earned</span>}
+			</p>
 		</section>
 	)
 }
@@ -2410,14 +2524,17 @@ function WinRateStrip({ event, runs, today, shape }: { event: RaceEvent; runs: P
  * the Finals; each uma (each veteran) with a bar; each day. On a phone only
  * the per-uma part shows: WinRateStrip carries the headline numbers.
  */
-function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
+function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 	runs: PvpRun[]
 	event: RaceEvent
 	shape: RunShape
+	carats: CaratContext | null
 	umasById: Map<number, CatalogueUma>
 	oshiIds: ReadonlySet<number>
 	veterans: TrainedUma[]
 }) {
+	const earned = carats && eventCarats(runs, carats)
+	const known = earned?.payouts.flatMap((amount, index) => (amount === null ? [] : [index < shape.days ? `Day ${index + 1}` : "Finals"])) ?? []
 	const dayRuns = runsOf(runs, {})
 	const { total, umas: tallies } = summarizeRuns(dayRuns)
 	// A LoH's headline is points, not a win rate (notes/loh-places-plan.md).
@@ -2472,8 +2589,17 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 						<Stat
 							label="Finals"
 							value={final?.placement ? ordinal(final.placement) : "–"}
-							detail={final?.finals_group ? `Group ${final.finals_group}` : final?.placement ? "Group not set" : "Not run yet"}
+							detail={finalsDetail(final, "Not run yet")}
 						/>
+						{/* Names what it adds up while a day or the Finals is still missing. */}
+						{earned && earned.total !== null && (
+							<Stat
+								label="Carats earned"
+								value={earned.total.toLocaleString("en-US")}
+								detail={known.length < earned.payouts.length ? known.join(", ") : undefined}
+								className="col-span-3"
+							/>
+						)}
 					</dl>
 				) : (
 					<dl className="grid grid-cols-2 gap-2">
@@ -2593,6 +2719,9 @@ function Summary({ runs, event, shape, umasById, oshiIds, veterans }: {
 									<>
 										<div className={`font-display text-lg font-bold ${tally.raced ? "text-gray-50" : "text-gray-400"}`}>{formatRate(tally)}</div>
 										<div className="text-[11px] text-gray-400">{tally.raced ? `${tally.wins} of ${tally.raced}` : "Not started"}</div>
+										{tally.raced > 0 && earned && earned.payouts[index] !== null && (
+											<div className="text-[11px] font-semibold text-gray-200">{caratsText(earned.payouts[index])}</div>
+										)}
 									</>
 								)}
 							</div>
@@ -2626,9 +2755,9 @@ function VeteranLink({ veteran, linked, hasVeterans }: { veteran: TrainedUma | u
 	)
 }
 
-function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
+function Stat({ label, value, detail, className = "" }: { label: string; value: string; detail?: string; className?: string }) {
 	return (
-		<div className={`${INSET} min-w-0 p-2.5`}>
+		<div className={`${INSET} min-w-0 p-2.5 ${className}`}>
 			<dt className="text-[11px] font-semibold text-gray-400">{label}</dt>
 			<dd className="mt-1 font-display text-[19px] font-bold text-gray-50">{value}</dd>
 			{detail && <dd className="text-[11px] text-gray-400">{detail}</dd>}

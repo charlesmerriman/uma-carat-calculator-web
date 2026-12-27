@@ -808,7 +808,7 @@ describe('getReservedStatus', () => {
 
 describe('nextTempId', () => {
   it('clears every id in play, staged and on the sheet alike', () => {
-    const sheet = [{ id: 7, user: 1, number_of_pulls: 0, reserved_copies: 0 }]
+    const sheet = [{ id: 7, number_of_pulls: 0, reserved_copies: 0 }]
     const staged = [{ tempId: 12, number_of_pulls: 0, reserved_copies: 0 }]
     expect(nextTempId(sheet, staged)).toBe(13)
   })
@@ -833,7 +833,7 @@ describe('nextTempId', () => {
   // handler selects its row by tempId.
   it('keeps issuing distinct ids as rows accumulate', () => {
     let staged: UserPlannedBanner[] = []
-    const sheet: UserPlannedBanner[] = [{ id: 2, user: 1, number_of_pulls: 0, reserved_copies: 0 }]
+    const sheet: UserPlannedBanner[] = [{ id: 2, number_of_pulls: 0, reserved_copies: 0 }]
 
     for (let i = 0; i < 3; i++) {
       staged = [...staged, { tempId: nextTempId(sheet, staged), number_of_pulls: 0, reserved_copies: 0 }]

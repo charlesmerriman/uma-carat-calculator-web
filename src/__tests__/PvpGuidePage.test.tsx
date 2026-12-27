@@ -57,7 +57,6 @@ const GUIDE: PvpGuide = {
 	event_type: "champions_meeting",
 	event: 10,
 	visibility: "public",
-	tools_public: false,
 	updated_at: "2099-01-01T00:00:00Z",
 	scenario: { id: 1, name: "Trackblazer", image: null },
 	style_ranking: "Front >> End",

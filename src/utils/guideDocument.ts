@@ -100,7 +100,6 @@ export function toPayload(document: GuideDocument): GuideDocumentPut {
 		event_type: _type,
 		event: _event,
 		visibility: _visibility,
-		tools_public: _tools,
 		updated_at: _updated,
 		...rest
 	} = document
@@ -426,7 +425,6 @@ export function hydrateGuide(
 		event_type: document.event_type,
 		event: document.event,
 		visibility: document.visibility,
-		tools_public: document.tools_public,
 		updated_at: document.updated_at,
 		scenario: scenario ? { id: scenario.id, name: scenario.name, image: scenario.image } : null,
 		style_ranking: document.style_ranking,

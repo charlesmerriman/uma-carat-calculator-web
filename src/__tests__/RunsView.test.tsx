@@ -52,6 +52,14 @@ const TEAM: PvpTeam = {
 	],
 }
 
+/** The one finish the Finals tests log: Graded, Group A, 2nd. */
+const RANKS = vi.hoisted(() => [
+	{
+		id: 1, name: "Second", income_amount: 2400, uma_ticket_amount: 4, support_ticket_amount: 4, ssr_shard_amount: 0, sr_shard_amount: 0,
+		day_amounts: [130, 130, 170, 170, 1800], finals_league: "graded", finals_group: "A", finals_place: 2,
+	},
+])
+
 const session = vi.hoisted(() => ({ signedIn: true }))
 // The account's veterans, as GET /trained-umas answers.
 const veterans = vi.hoisted(() => ({ list: [] as unknown[], viewer: 1 }))
@@ -70,7 +78,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError, su
 vi.mock("idb-keyval", () => ({ get: vi.fn(async () => undefined), set: vi.fn(async () => undefined), del: vi.fn(async () => undefined), update: vi.fn(async () => undefined) }))
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorDataSafe: () => null,
-	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS }),
+	useCalculatorData: () => ({ calculationConstants: DEFAULT_CONSTANTS, championsMeetingRankData: RANKS }),
 }))
 vi.mock("../services/AuthContext", async () => ({
 	...(await vi.importActual<typeof import("../services/AuthContext")>("../services/AuthContext")),
@@ -576,6 +584,135 @@ describe("the day it is", () => {
 		show(finalsRegistration)
 		expect((await screen.findByRole("tab", { name: /Finals/ })).getAttribute("aria-selected")).toBe("true")
 		expect(screen.queryByText("Today")).toBeNull()
+	})
+})
+
+/** `wins` wins of five on a day ticket. */
+const won = (day: number, ticket: number, wins: number, extra: Record<string, unknown> = {}) =>
+	logged(ticket, [1, 2, 3, 4, 5].map((race) => ({ race, winner: race <= wins ? 0 : null })), { day, ...extra })
+const FINAL_ROW = { stage: "final", day: null, ticket: null }
+
+// The sums are runCarats.test.ts's; here, where they show and what is asked.
+describe("carats", () => {
+	const DAY_2 = [won(2, 1, 5), won(2, 2, 4), won(2, 3, 4), won(2, 4, 2)]
+	const GRADED = logged(1, [], { ...FINAL_ROW, runners: [], finals_league: "graded" })
+	const openDay = async (day: number) => {
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: new RegExp(`Day ${day}`) }))
+		return within(screen.getByRole("region", { name: `Day ${day}` }))
+	}
+
+	it("shows none until the league is said, once, on the day card", async () => {
+		runs.list = DAY_2
+		const card = await openDay(2)
+		expect(card.queryByText(/carats/)).toBeNull()
+		expect(card.queryByRole("radiogroup", { name: "Your Round 2 group" })).toBeNull()
+
+		fireEvent.click(card.getByRole("radio", { name: "Graded" }))
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		expect(puts()[0].path).toBe("/pvp-runs/cm/10/final")
+		expect(puts()[0].body).toMatchObject({ finals_league: "graded", runners: [], races: [] })
+		// Each ticket, the fourth's cost, and the day.
+		expect(card.getAllByText("40 carats")).toHaveLength(2)
+		expect(card.getByText("20 − 30 carats")).toBeTruthy()
+		expect(card.getByText("120 carats")).toBeTruthy()
+	})
+
+	it("asks for the Round 2 group on Days 3 and 4, beside a league already said", async () => {
+		runs.list = [GRADED, won(3, 1, 5)]
+		const card = await openDay(3)
+		expect(card.getByRole("radio", { name: "Graded" })).toHaveAttribute("aria-checked", "true")
+		expect(card.queryByText(/carats/)).toBeNull()
+		fireEvent.click(within(card.getByRole("radiogroup", { name: "Your Round 2 group" })).getByRole("radio", { name: "Group B" }))
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		expect(puts()[0].body).toMatchObject({ finals_league: "graded", round_two_group: "B" })
+		expect(card.getByText("100 carats")).toBeTruthy()
+	})
+
+	it("gives a partly filled day no total, on the card or in the summary", async () => {
+		runs.list = [GRADED, ...DAY_2.slice(0, 3)]
+		const card = await openDay(2)
+		// The three tickets, and nothing for the day.
+		expect(card.getAllByText(/carats$/).map((node) => node.textContent)).toEqual(["50 carats", "40 carats", "40 carats"])
+		expect(screen.queryByText("Carats earned")).toBeNull()
+	})
+
+	it("adds up what is known in the summary, and names it", async () => {
+		runs.list = [...DAY_2, logged(1, [], { ...FINAL_ROW, finals_league: "graded", finals_group: "A", placement: 2 })]
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+		const finals = within(screen.getByRole("region", { name: "Finals" }))
+		expect(finals.getByText("1,800 carats")).toBeTruthy()
+		expect(finals.getByText("4 uma, 4 support tickets")).toBeTruthy()
+		const total = screen.getByText("Carats earned").parentElement!
+		expect(total).toHaveTextContent("1,920")
+		expect(total).toHaveTextContent("Day 2, Finals")
+	})
+
+	it("asks nothing where the site has no amounts", async () => {
+		runs.list = DAY_2
+		show({ ...CM, cm_number: 4 } as RaceEvent)
+		expect(await screen.findByRole("tab", { name: /Day 1/ })).toBeTruthy()
+		expect(screen.queryByRole("radiogroup", { name: "Your league" })).toBeNull()
+	})
+})
+
+describe("did not qualify", () => {
+	const openFinals = async () => {
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+		return within(screen.getByRole("region", { name: "Finals" }))
+	}
+
+	it("is one tap with no team picked, pays 0 and no tickets, and Undo clears it", async () => {
+		const finals = await openFinals()
+		fireEvent.click(finals.getByRole("button", { name: "Did not qualify" }))
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		expect(puts()[0].path).toBe("/pvp-runs/cm/10/final")
+		expect(puts()[0].body).toMatchObject({ missed_finals: true, runners: [], races: [], placement: null, finals_group: "" })
+		expect(finals.getByText("0 carats")).toBeTruthy()
+		expect(finals.queryByText(/tickets/)).toBeNull()
+		expect(finals.queryByRole("button", { name: /^Use / })).toBeNull()
+
+		fireEvent.click(finals.getByRole("button", { name: "Undo did not qualify" }))
+		// Written as a save: a DELETE keeps the answer (backend pvp_runs._clear_slot).
+		await waitFor(() => expect(puts()).toHaveLength(2))
+		expect(puts()[1].body).toMatchObject({ missed_finals: false })
+		expect(deletes()).toEqual([])
+		expect(finals.getByRole("button", { name: "Use Team 1" })).toBeTruthy()
+	})
+
+	it("needs no team in My team either", async () => {
+		teams.list = []
+		const finals = await openFinals()
+		fireEvent.click(finals.getByRole("button", { name: "Did not qualify" }))
+		await waitFor(() => expect(puts()[0]?.body).toMatchObject({ missed_finals: true }))
+		expect(finals.getByRole("button", { name: "Undo did not qualify" })).toBeTruthy()
+	})
+
+	it("is offered with a team on it too, until something is logged", async () => {
+		runs.list = [logged(1, [], FINAL_ROW)]
+		const finals = await openFinals()
+		expect(finals.getByRole("button", { name: "Did not qualify" })).toBeTruthy()
+		fireEvent.click(finals.getByRole("button", { name: "The Finals race: Loss" }))
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		expect(finals.queryByRole("button", { name: "Did not qualify" })).toBeNull()
+	})
+})
+
+describe("clearing the Finals", () => {
+	it("keeps the league and the Round 2 group on the screen and in the next save", async () => {
+		runs.list = [logged(1, [{ race: 1, winner: 0 }], { ...FINAL_ROW, finals_league: "graded", round_two_group: "A", finals_group: "A", placement: 1 })]
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+		const finals = within(screen.getByRole("region", { name: "Finals" }))
+		fireEvent.click(finals.getByRole("button", { name: /^Clear/ }))
+		fireEvent.click(finals.getByRole("button", { name: "Clear it?" }))
+		fireEvent.click(await finals.findByRole("button", { name: "Use Team 1" }))
+		await waitFor(() => expect(puts().at(-1)?.body).toMatchObject({ finals_league: "graded", round_two_group: "A", placement: null, races: [] }))
+		expect((puts().at(-1)?.body.runners as unknown[]).length).toBe(3)
+		fireEvent.click(screen.getByRole("tab", { name: /Day 3/ }))
+		expect(screen.getByRole("radio", { name: "Group A" })).toHaveAttribute("aria-checked", "true")
 	})
 })
 

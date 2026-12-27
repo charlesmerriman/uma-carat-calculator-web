@@ -425,7 +425,7 @@ export function useGuideDocument(
 				const loaded = (await response.json()) as GuideDocument
 				// Keep local edits that landed meanwhile; take the setting and the version.
 				const latest = documentRef.current ?? loaded
-				place({ ...latest, visibility: loaded.visibility, tools_public: loaded.tools_public, version: loaded.version })
+				place({ ...latest, visibility: loaded.visibility, version: loaded.version })
 				// The reader's copy carries the setting: let it refetch.
 				forgetPvpGuide(refOf(loaded))
 				void refreshList()
@@ -489,7 +489,6 @@ export function useGuideDocument(
 				event_type: current.event_type,
 				event: current.event,
 				visibility: current.visibility,
-				tools_public: current.tools_public,
 				updated_at: current.updated_at,
 			}))
 		},

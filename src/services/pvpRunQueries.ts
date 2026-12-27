@@ -56,7 +56,7 @@ import { refusalText } from "./galleryFetchCalls"
 import { galleryKeys } from "./galleryQueries"
 import { HttpError } from "./queryClient"
 import { tellTabs } from "./umadumpWatch/tabs"
-import { contentOf, emptyContent, sameSlot, slotOf } from "../utils/pvpRuns"
+import { clearedContent, contentOf, emptyContent, sameSlot, slotOf } from "../utils/pvpRuns"
 import type { PvpRun, PvpRunContent, PvpRunSlot } from "../types/pvpRun"
 import type { PvpEventRef } from "../utils/pvpEvent"
 
@@ -123,7 +123,8 @@ function withRun(runs: PvpRun[], ref: PvpEventRef, write: RunWrite, previous: Pv
 
 /**
  * A change to one slot: the ticket as it should be, given the ticket as it is
- * (an empty one when nothing is logged there), or `null` to clear it.
+ * (an empty one when nothing is logged there), or `null` to clear it. A cleared
+ * final keeps the player's answers (pvpRuns.clearedContent).
  */
 export type RunChange = (current: PvpRunContent) => PvpRunContent | null
 
@@ -179,7 +180,9 @@ function changeCache(client: QueryClient, ref: PvpEventRef, changes: SlotChange[
 	const writes: RunWrite[] = []
 	for (const { slot, change } of changes) {
 		const previous = runs.find((run) => sameSlot(slotOf(run), slot))
-		const write = { slot, content: change(previous ? contentOf(previous) : emptyContent()) }
+		const current = previous ? contentOf(previous) : emptyContent()
+		// Cleared here, once, for every way a final can be: it keeps its answers.
+		const write = { slot, content: change(current) ?? clearedContent(current) }
 		runs = withRun(runs, ref, write, previous)
 		writes.push(write)
 	}
