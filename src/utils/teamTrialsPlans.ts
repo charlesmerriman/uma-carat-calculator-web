@@ -27,6 +27,7 @@ import type { CatalogueUma } from "../types/pvpTeam"
 import type {
 	TrialsPlace, TrialsPlannedCard, TrialsPlannedParent, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
 } from "../types/teamTrials"
+import { canBeParent, placeParent, typeParentSparks } from "./parents"
 import { RACE_SIZE, placeRunner, removeRunner, sameRaces, sameSlot, slotAt, type TrialsBook } from "./teamTrialsLineup"
 import { TRIALS_RACES } from "./teamTrialsRating"
 import type { GameIdIndex, Legacy, LegacyTotal, VeteranGame } from "./veteranGameData"

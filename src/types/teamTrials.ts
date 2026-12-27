@@ -7,6 +7,8 @@
  * notes/team-trials-plan.md is the plan.
  */
 
+import type { ParentPosition, PlannedParent } from "./parents"
+
 // ── The game's tables (GET /team-trials/rules) ───────────────────────────────
 
 /**

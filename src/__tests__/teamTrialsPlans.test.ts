@@ -4,9 +4,10 @@ import type { TrialsPlannedRunner, TrialsRaces } from "../types/teamTrials"
 import { emptyRaces, newSlot, setStyle, type TrialsBook } from "../utils/teamTrialsLineup"
 import { makeUma } from "./fixtures/teamTrialsFixture"
 import {
-	PLANS_PER_RACE, addPlan, benchFull, canBeParent, editPlan, heldBy, inheritedStars, newPlan, planFromVeteran, planSlot, plansOf, putInSlot, removePlan, sameCharacter,
+	PLANS_PER_RACE, addPlan, benchFull, editPlan, heldBy, inheritedStars, newPlan, planFromVeteran, planSlot, plansOf, putInSlot, removePlan,
 	settlePlans, slotToPlan, takeBack, updatePlan, withCard, withParent, withParentSparks, withPlanStyle,
 } from "../utils/teamTrialsPlans"
+import { canBeParent, sameCharacter } from "../utils/parents"
 import type { GameIdIndex } from "../utils/veteranGameData"
 
 /**
