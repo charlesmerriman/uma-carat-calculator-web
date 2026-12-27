@@ -59,22 +59,16 @@ import { rosterFetch, rosterImport } from "../rosterFetchCalls"
 import { flushRoster, rosterKeys } from "../rosterQueries"
 import { trainedUmaImport, trainedUmasFetch } from "../trainedUmaFetchCalls"
 import { trainedUmaKeys } from "../trainedUmaQueries"
-import { isRefusal } from "./pollFolder"
-import type { HeldBack, Look, ReaderProps, UmadumpReader } from "./reader"
+import { answered, isRefusal } from "./pollFolder"
+import { LOAD_RETRY_MS, SPACING_MS, type HeldBack, type Look, type ReaderProps, type UmadumpReader } from "./reader"
 import { onTabs, tellTabs } from "./tabs"
 import { reviewState, type ReaderReport } from "./watchStatus"
 import { markCollection, watchSnapshot } from "./watchStore"
 
 const UNSAVED = "Your Collection wasn't saved."
 
-/** The least time between two saves by itself. */
-export const SPACING_MS = 5 * 60_000
-
 /** How long the folder must have been still before its uma file counts: long enough for umadump to have written the other two. */
 export const UMAS_WAIT_MS = 3 * 60_000
-
-/** After a read that failed (offline, the worker's script), when to look again. */
-const LOAD_RETRY_MS = 60_000
 
 /** The account changed under a waiting line: a burst of grid taps is one change. */
 const SETTLE_MS = 1_500
@@ -104,12 +98,6 @@ interface Live {
 }
 
 const kindOf = (name: string): ExportKind => COLLECTION_FILES[name as keyof typeof COLLECTION_FILES]
-
-async function answered(request: Promise<Response>): Promise<ArrayBuffer> {
-	const response = await request
-	if (!response.ok) throw new HttpError(response.status, "")
-	return response.arrayBuffer()
-}
 
 /** The reader and what it remembers, outside React: every step waits on the worker or the network. */
 function watchCollection(client: QueryClient) {

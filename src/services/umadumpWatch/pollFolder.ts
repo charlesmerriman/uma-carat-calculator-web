@@ -74,6 +74,13 @@ export function isRefusal(error: unknown): boolean {
 	return status >= 400 && status < 500 && status !== 401 && !TRY_LATER.has(status)
 }
 
+/** An API answer's bytes, unread: a worker parses them. */
+export async function answered(request: Promise<Response>): Promise<ArrayBuffer> {
+	const response = await request
+	if (!response.ok) throw new HttpError(response.status, "")
+	return response.arrayBuffer()
+}
+
 export interface Poll {
 	/** A reader, or null while it can't run. One that has just loaded, or starts a new round, is looked for at once. */
 	setReader: (key: ReaderKey, reader: UmadumpReader | null) => void
@@ -127,7 +134,7 @@ export function makePoll({ folder, memory, gate, report, onGrantLost, onUnauthor
 			mine.basis = reader.basis
 		}
 		// Null until umadump writes its first file there: keep looking.
-		const where = await reader.folderOf(folder)
+		const where = await reader.folderOf(folder, account)
 		if (still()) report(key, { missing: !where })
 		if (!where) return
 		const entries = new Map((await listJsonEntries(where)).map((entry) => [entry.name, entry]))

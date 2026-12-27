@@ -21,7 +21,8 @@
  * its account with the `account` it is handed: another account's matches and
  * replays stay in the folder after a pause.
  *
- * THE THREE THIS WAS SHAPED FOR
+ * THE THREE THIS WAS SHAPED FOR (the fourth, Pulls, is the Collection's column
+ * with one small file, nothing to ask and nothing removed: PullsReader.tsx)
  *
  *              Team Trials            CM Runs                 Collection
  *   folderOf   team_stadium           champions_race          the picked folder, down to
@@ -45,11 +46,17 @@ import type { DirectoryHandle } from "../replayFolder"
 import type { ReaderReport } from "./watchStatus"
 
 /** Every reader there is, in the order the panel lists them. */
-export const READER_KEYS = ["teamTrials", "cmRuns", "collection"] as const
+export const READER_KEYS = ["teamTrials", "cmRuns", "collection", "pulls"] as const
 export type ReaderKey = (typeof READER_KEYS)[number]
 
 /** The first pause after a failed save (pollFolder.ts doubles it). */
 export const RETRY_MS = 60_000
+
+/** The least time between two saves of a file umadump keeps rewriting. */
+export const SPACING_MS = 5 * 60_000
+
+/** After a read that failed (offline, the worker's script), when such a reader looks again. */
+export const LOAD_RETRY_MS = 60_000
 
 /**
  * What a player chose for one reader besides on or off, by name (Collection's
@@ -72,8 +79,11 @@ export interface HeldBack {
 export type SettledNames = Pick<ReadonlySet<string>, "has">
 
 export interface UmadumpReader<Item = unknown> {
-	/** Where this reader's files are inside the picked folder, looked up on every look. Null while they aren't there. */
-	folderOf: (picked: DirectoryHandle) => Promise<DirectoryHandle | null>
+	/**
+	 * Where this reader's files are inside the picked folder, looked up on every look. Null while they aren't there.
+	 * `account`: the known game account, for files that say whose they are only by their folder's name.
+	 */
+	folderOf: (picked: DirectoryHandle, account: number | null) => Promise<DirectoryHandle | null>
 	/**
 	 * Which of the folder's .json files to open, in the order to take them, from
 	 * their names alone: a folder of a few hundred matches costs one listing.

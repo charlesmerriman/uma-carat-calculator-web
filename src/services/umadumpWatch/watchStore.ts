@@ -26,7 +26,8 @@
  * while it was off were "there before" and CM Runs never saves them on its own.
  *
  * WHAT THE COLLECTION KEEPS (`CollectionMarks`) is in the record too: a reload
- * must not tell the same news twice, nor save again inside five minutes.
+ * must not tell the same news twice, nor save again inside five minutes. So is
+ * what the Pulls reader keeps (`PullMarks`).
  *
  * A SECOND GAME ACCOUNT (accountCheck.ts, AccountQuestion.tsx). The record keeps
  * what the player answered (`Accounts`), so no reload and no other tab asks it
@@ -75,6 +76,16 @@ export interface CollectionMarks {
 	sentAt: number
 }
 
+/** What the Pulls reader remembers on the device, whichever tab watches. */
+export interface PullMarks {
+	/** The contents last sent (collectionWork.ts, `pulls`). */
+	saved: string | null
+	/** When a save last went out, whatever came of it. */
+	sentAt: number
+	/** The Collection became another game account's: pulls saved before that aren't this one's. */
+	replaced: boolean
+}
+
 /** What the player answered about other game accounts, each by its hash (utils/gameImport/gameAccount.ts, `accountKey`). */
 export interface Accounts {
 	/** Answered "a different account": the watch pauses for these without asking. */
@@ -94,6 +105,7 @@ export interface KeptWatch {
 	/** Missing while no reader has one stored. */
 	options?: WatchOptions
 	collection?: CollectionMarks
+	pulls?: PullMarks
 	accounts?: Accounts
 	/** When it was started: tells one start's memory from the next. Missing in a record moved from an old folder. */
 	started?: number
@@ -109,6 +121,7 @@ export interface WatchSnapshot {
 	readers: ReaderSwitches
 	options: WatchOptions
 	collection: CollectionMarks
+	pulls: PullMarks
 	accounts: Accounts
 	started: number
 	/** What each reader has settled, from this folder's start in this tab. */
@@ -116,15 +129,16 @@ export interface WatchSnapshot {
 }
 
 const NO_MARKS: CollectionMarks = { unticked: [], told: {}, saved: {}, sentAt: 0 }
+const NO_PULL_MARKS: PullMarks = { saved: null, sentAt: 0, replaced: false }
 const NO_ACCOUNTS: Accounts = { different: [], asked: null, replacing: null }
-const UNKNOWN: WatchSnapshot = { state: "off", known: false, folder: null, readers: {}, options: {}, collection: NO_MARKS, accounts: NO_ACCOUNTS, started: 0, memory: new Map() }
+const UNKNOWN: WatchSnapshot = { state: "off", known: false, folder: null, readers: {}, options: {}, collection: NO_MARKS, pulls: NO_PULL_MARKS, accounts: NO_ACCOUNTS, started: 0, memory: new Map() }
 const OFF: WatchSnapshot = { ...UNKNOWN, known: true }
 
 interface Session {
 	owner: string
 	/** Only the latest of these counts: two messages can land together, or a press while the record is read. */
 	round: number
-	/** How often this tab changed the Collection's marks: a record read meanwhile has the older ones. */
+	/** How often this tab changed the Collection's or the pulls' marks: a record read meanwhile has the older ones. */
 	marks: number
 }
 
@@ -196,13 +210,13 @@ export function openWatch(owner: string): () => void {
 		const permission = kept ? await folderPermission(kept.folder) : null
 		if (!latest()) return
 		if (kept) {
-			const { folder, readers, options = {}, collection = NO_MARKS, accounts = NO_ACCOUNTS, started = 0 } = kept
+			const { folder, readers, options = {}, collection = NO_MARKS, pulls = NO_PULL_MARKS, accounts = NO_ACCOUNTS, started = 0 } = kept
 			const same = snapshot.folder !== null && snapshot.started === started
-			const newest = same && mine.marks !== marks ? snapshot.collection : collection
+			const newest = same && mine.marks !== marks ? { collection: snapshot.collection, pulls: snapshot.pulls } : { collection, pulls }
 			// Switched in another tab: this one may be the tab that watches.
 			if (same) startOver(snapshot.memory, READER_KEYS.filter((key) => Boolean(readers[key]) !== Boolean(snapshot.readers[key])))
 			else if (snapshot.folder) forgetStatus()
-			update({ state: permission === "granted" ? "watching" : "needs-grant", known: true, folder, readers, options, collection: newest, accounts, started, memory: same ? snapshot.memory : new Map() })
+			update({ state: permission === "granted" ? "watching" : "needs-grant", known: true, folder, readers, options, ...newest, accounts, started, memory: same ? snapshot.memory : new Map() })
 			return
 		}
 		// Nothing kept, or stopped in another tab.
@@ -279,6 +293,7 @@ function switchReader(key: ReaderKey, on: boolean): void {
 	rewrite(mine, (kept) => ({ ...kept, readers: { ...kept.readers, [key]: on } }))
 	// A start: what the files say counts as news again. The spacing between saves doesn't start over.
 	if (key === "collection" && on) markCollection((marks) => ({ ...marks, told: {}, saved: {} }))
+	if (key === "pulls" && on) markPulls((marks) => ({ ...marks, saved: null }))
 }
 
 /** Change what the Collection's reader remembers, on this device and in every tab. */
@@ -288,6 +303,15 @@ export function markCollection(next: (marks: CollectionMarks) => CollectionMarks
 	mine.marks += 1
 	update({ ...snapshot, collection: next(snapshot.collection) })
 	rewrite(mine, (kept) => ({ ...kept, collection: next(kept.collection ?? NO_MARKS) }))
+}
+
+/** The same for the Pulls reader. */
+export function markPulls(next: (marks: PullMarks) => PullMarks): void {
+	const mine = session
+	if (!mine || !snapshot.folder) return
+	mine.marks += 1
+	update({ ...snapshot, pulls: next(snapshot.pulls) })
+	rewrite(mine, (kept) => ({ ...kept, pulls: next(kept.pulls ?? NO_PULL_MARKS) }))
 }
 
 /**
@@ -307,6 +331,7 @@ export function noteImport({ ticked, unticked = [], saved, replaced = false }: {
 		unticked: [...new Set([...(replaced ? [] : marks.unticked).filter((key) => !ticked?.has(key)), ...unticked])],
 		saved: { ...marks.saved, ...saved },
 	}))
+	if (replaced) markPulls((marks) => ({ ...marks, replaced: true }))
 }
 
 /** Set one of a reader's options, on this device and in every tab. Its memory stays: only what it does next changes. */

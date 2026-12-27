@@ -121,10 +121,10 @@ export const COLLECTION_FILES = { "trained_chara_data.json": "veterans", "card_d
  * beside thousands of files in C:\Windows\System32, and the watch looks every
  * ten seconds.
  */
-export async function collectionFolderOf(picked: DirectoryHandle): Promise<DirectoryHandle | null> {
-	const files = (
-		await Promise.all(Object.keys(COLLECTION_FILES).map((name) => picked.getFileHandle(name).catch(() => null)))
-	).filter((file) => file !== null)
+export const collectionFolderOf = (picked: DirectoryHandle) => onlyFiles(picked, Object.keys(COLLECTION_FILES))
+
+async function onlyFiles(picked: DirectoryHandle, wanted: string[]): Promise<DirectoryHandle | null> {
+	const files = (await Promise.all(wanted.map((name) => picked.getFileHandle(name).catch(() => null)))).filter((file) => file !== null)
 	if (files.length === 0) return null
 	return {
 		kind: "directory",
@@ -135,6 +135,29 @@ export async function collectionFolderOf(picked: DirectoryHandle): Promise<Direc
 			yield* files
 		},
 	}
+}
+
+const GACHA_FOLDER = "gacha_history"
+const GACHA_FILE = "gacha_history.json"
+
+/**
+ * The folder of the player's gacha history with only that file in it, or null.
+ * umadump keeps one for each game account, `gacha_history/<account id>/`, and
+ * the folder's name is the only thing that says whose pulls they are. So: the
+ * known account's; with none known the only one there is; two, and it can't say.
+ * `gacha_history` itself may be what the player picked.
+ */
+export async function gachaFolderOf(picked: DirectoryHandle, account: number | null): Promise<DirectoryHandle | null> {
+	const all = picked.name === GACHA_FOLDER ? picked : await picked.getDirectoryHandle(GACHA_FOLDER).catch(() => null)
+	if (!all) return null
+	let mine: DirectoryHandle | null = null
+	if (account !== null) mine = await all.getDirectoryHandle(String(account)).catch(() => null)
+	else {
+		const folders: DirectoryHandle[] = []
+		for await (const entry of all.values()) if (entry.kind === "directory") folders.push(entry)
+		if (folders.length === 1) mine = folders[0]
+	}
+	return mine && onlyFiles(mine, [GACHA_FILE])
 }
 
 /** Those files as they are now, for the import panel. Empty when the page may not read the folder. */
