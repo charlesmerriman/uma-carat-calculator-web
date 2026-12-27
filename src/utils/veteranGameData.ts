@@ -12,6 +12,8 @@
  * notes/collection-redesign-plan.md ("What the game data says"):
  *
  *   factor_info_array          her sparks, as ids; the API names them (`sparks`)
+ *   factor_extend_array        sparks the Agnes Tachyon event raised since, hers
+ *                              and her lineage's (sparkUpgrades below)
  *   succession_chara_array     her lineage: positions 10 and 20 are her parents,
  *                              11/12 and 21/22 their parents; each has its own
  *                              `card_id` (the outfit), `rank` (the grade number)
@@ -118,14 +120,50 @@ const whole = (value: unknown): number | null => (isWhole(value) && value >= 0 ?
 /** A list of ids, keeping only the whole numbers in it; null when there is no list. */
 const ids = (value: unknown): number[] | null => (Array.isArray(value) ? value.filter(isWhole) : null)
 
-/** A row's sparks with their names, in the game's order, and how many had no name. */
-function sparksOf(row: Row, names: Record<string, SparkName>): { sparks: Spark[]; unknown: number } {
+/** Where `factor_extend_array` puts the veteran herself; her lineage goes by its own positions. */
+const HERSELF = 1
+
+/** For each position, the spark a trainee had and the spark it is now. */
+type Upgrades = Map<number, Map<number, number>>
+
+/**
+ * The sparks raised after training. The game leaves the old id in
+ * `factor_info_array` and writes the change on her own object:
+ *
+ *   { position_id: 1, base_factor_id: 1201, factor_id: 1203, register_time: "2026-12-21 08:28:33" }
+ *   { position_id: 1, base_factor_id: 1201, factor_id: 1202, register_time: "2026-12-20 23:39:04" }
+ *
+ * One raised twice is there twice, from the first id and in no promised order,
+ * so the latest wins: 1201 is 1203 now. A veteran trained before a parent's
+ * upgrade has no row for it, so her own list is always the right one. The API
+ * reads it the same way (trained_umas.spark_upgrades).
+ */
+function sparkUpgrades(gameData: Row): Upgrades {
+	const upgrades: Upgrades = new Map()
+	const latest = new Map<string, string>()
+	for (const { position_id: place, base_factor_id: base, factor_id: spark, register_time: time } of rows(gameData.factor_extend_array)) {
+		if (!isWhole(place) || !isWhole(base) || !isWhole(spark)) continue
+		// Year to second, as the game writes it, so text order is time order.
+		const when = typeof time === "string" ? time : ""
+		const key = `${place}:${base}`
+		if (when < (latest.get(key) ?? "")) continue
+		latest.set(key, when)
+		upgrades.set(place, (upgrades.get(place) ?? new Map<number, number>()).set(base, spark))
+	}
+	return upgrades
+}
+
+/** A row's sparks as they are now, with their names, in the game's order, and how many had no name. */
+function sparksOf(row: Row, names: Record<string, SparkName>, upgraded?: ReadonlyMap<number, number>): { sparks: Spark[]; unknown: number } {
 	const sparks: Spark[] = []
 	let unknown = 0
 	for (const factor of rows(row.factor_info_array)) {
 		if (!isWhole(factor.factor_id)) continue
-		const name = names[String(factor.factor_id)]
-		if (name) sparks.push({ id: factor.factor_id, ...name })
+		const now = upgraded?.get(factor.factor_id)
+		// An API older than upgrades doesn't name the new spark: the old one, never a gap.
+		const id = now !== undefined && names[String(now)] ? now : factor.factor_id
+		const name = names[String(id)]
+		if (name) sparks.push({ id, ...name })
 		else unknown += 1
 	}
 	// Stable: within a kind, the game's own order.
@@ -133,8 +171,8 @@ function sparksOf(row: Row, names: Record<string, SparkName>): { sparks: Spark[]
 	return { sparks, unknown }
 }
 
-function relative(row: Row, position: number, names: Record<string, SparkName>): { relative: Relative; unknown: number } {
-	const { sparks, unknown } = sparksOf(row, names)
+function relative(row: Row, position: number, names: Record<string, SparkName>, upgrades: Upgrades): { relative: Relative; unknown: number } {
+	const { sparks, unknown } = sparksOf(row, names, upgrades.get(position))
 	return {
 		relative: { position, cardId: whole(row.card_id), grade: whole(row.rank), sparks, saddles: ids(row.win_saddle_id_array) },
 		unknown,
@@ -144,7 +182,8 @@ function relative(row: Row, position: number, names: Record<string, SparkName>):
 /** Everything the card shows from her game data, or null for a hand entry (no object). */
 export function readVeteranGame(gameData: unknown, names: Record<string, SparkName> = {}): VeteranGame | null {
 	if (!isRow(gameData)) return null
-	const own = sparksOf(gameData, names)
+	const upgrades = sparkUpgrades(gameData)
+	const own = sparksOf(gameData, names, upgrades.get(HERSELF))
 	let unknownSparks = own.unknown
 
 	// Her lineage by position. A grandparent belongs to the parent whose tens
@@ -157,12 +196,12 @@ export function readVeteranGame(gameData: unknown, names: Record<string, SparkNa
 	for (const position of PARENT_POSITIONS) {
 		const row = byPosition.get(position)
 		if (!row) continue
-		const parent = relative(row, position, names)
+		const parent = relative(row, position, names, upgrades)
 		unknownSparks += parent.unknown
 		const grandparents: Relative[] = []
 		for (const [other, grandRow] of byPosition) {
 			if (other === position || Math.floor(other / 10) * 10 !== position) continue
-			const grandparent = relative(grandRow, other, names)
+			const grandparent = relative(grandRow, other, names, upgrades)
 			unknownSparks += grandparent.unknown
 			grandparents.push(grandparent.relative)
 		}
