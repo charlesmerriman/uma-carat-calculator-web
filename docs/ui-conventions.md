@@ -4432,12 +4432,12 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   biggest first, and a kind to its events: a banner a year out has 189 of them. The kinds take the
   Timeline filter's names, read off the payload's events (`eventKindNames`), the optional ones
   included; one that nothing names reads "Other events".
-  **`breakdownIsOpen()` is the one switch for who sees it: Admin view only today.** With it
-  off the row is untouched (no role, no tab stop, no listener), and a row with nothing to
-  break down (no banner, or one that has ended) never gets the opener. The opener has no
-  `aria-label`, so its spoken name stays the figures inside it. Where it is on, the figures
-  are not a `trace:` target: the card carries "Open the trace" instead, so a click has one
-  meaning. It is written for players (site colours, no ids, no edit targets), a card beside
+  **Everyone has it, guests included** (owner, 2026-12-26): it is worked out in the browser, and
+  nothing is sent or saved. The carats are underlined in dots, since a finger never sees the
+  pointer that says the figures open. A row with nothing to break down (no banner, or one that
+  has passed) gets neither: no role, no tab stop, no listener. The opener has no `aria-label`,
+  so its spoken name stays the figures inside it. In Admin view the card also carries "Open the
+  trace". It is written for players (site colours, no ids, no edit targets), a card beside
   the figures from 640px and a sheet from the bottom below that, with no scrim; it closes
   on Escape, its button and a press outside. `rowBreakdown.test.tsx` runs the real
   `projectBannerResources` and fails if the engine ever charges in a way this does not mirror.

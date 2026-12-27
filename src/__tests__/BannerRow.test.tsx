@@ -470,3 +470,41 @@ describe('BannerRow — step-up rows', () => {
     expect(screen.getAllByText('★3').length).toBeGreaterThan(0)
   })
 })
+
+describe('opening where a row\'s figures come from', () => {
+  const draw = (end_date: string, onOpenBreakdown?: (box: DOMRect) => void) => {
+    const banner = { ...umaBanner, banner_timeline: { ...timeline, start_date: '2025-08-01T22:00:00Z', end_date } }
+    const planned: UserPlannedBanner = { tempId: 1, number_of_pulls: 0, reserved_copies: 0, banner_uma: banner, initialBannerType: 'Uma' }
+    render(
+      <BannerRow
+        plannedBanner={planned} userPlannedBannerData={[planned]} clubRankData={[]} teamTrialsRankData={[]}
+        championsMeetingRankData={[]} userStatsData={userStats} umaBannerData={[banner]} supportBannerData={[]}
+        userStepUpSelectionData={[]} stepUpBannerData={[]} constants={DEFAULT_CONSTANTS} setUserPlannedBannerData={vi.fn()}
+        pullSources={{ tickets: true, paid: true }} ownedCopies={ownedCopiesOf()}
+        resources={{ ...EMPTY_BANNER_RESOURCES, freeCarats: 1230 }} initialBannerType="Uma" onOpenBreakdown={onOpenBreakdown}
+      />,
+      { wrapper: MemoryRouter }
+    )
+    return screen.queryAllByTitle('Where these figures come from')
+  }
+
+  it('is offered on both shapes of the row, its carats underlined, by click and by key', () => {
+    const open = vi.fn()
+    const openers = draw('2099-02-01T21:59:59Z', open)
+    expect(openers).toHaveLength(2)
+    for (const opener of openers) {
+      expect(opener).toHaveAttribute('role', 'button')
+      // The carats and nothing else.
+      expect([...opener.querySelectorAll('.underline')].map((figure) => figure.textContent)).toEqual(['1,230'])
+    }
+    fireEvent.click(openers[0])
+    fireEvent.keyDown(openers[1], { key: 'Enter' })
+    expect(open).toHaveBeenCalledTimes(2)
+  })
+
+  it('is not on a banner that has passed, or where nobody handles it', () => {
+    expect(draw('2025-08-10T21:59:59Z', vi.fn())).toEqual([])
+    expect(draw('2099-02-01T21:59:59Z')).toEqual([])
+    expect(document.querySelector('.banner-stat-box-value.underline')).toBeNull()
+  })
+})

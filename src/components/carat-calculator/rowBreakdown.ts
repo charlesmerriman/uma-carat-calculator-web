@@ -18,18 +18,16 @@
  *   out of the projection exactly as the hook's loop does.
  * Then it CHECKS that the three come to the row's figure (`agrees`). The
  * card lists the parts only when they do: a breakdown that does not add up
- * to the number beside it would be worse than none. (They can differ for a
- * moment: the row was worked out at one instant and this at a later one, and
- * a reward that opens in between moves from "income" to "already paid".)
+ * to the number beside it would be worse than none. (Given the rows' own
+ * instant, `clock`, they always do: it is there for a change that breaks them.)
  *
  * Three balances, the ones the engine spends in a plain line: free carats
  * (the row's "Carat Est."), uma tickets and support tickets. Paid carats are
  * left out on purpose: they are floored at zero and banners outside the plan
  * spend them too, so they do not add up in three lines.
  *
- * WHO SEES IT. `breakdownIsOpen` is the one switch (decision 14 of the plan:
- * Admin view only for now). The PR that opens it to players changes that one
- * line and nothing else.
+ * WHO SEES IT. Everyone, guests included (owner, 2026-12-26). It is worked out
+ * in the browser from what the page already holds: nothing is sent or saved.
  */
 
 import type { BannerResources } from "../../hooks/bannerResources"
@@ -38,11 +36,6 @@ import { plannedBannerTarget, plannedBannerTimeline } from "../../utils/bannerHe
 import { countedAt, createIncomeProjection, isCharged, projectionWalkOrder, type IncomeEntry, type IncomePart, type IncomeProjectionParams } from "../../utils/incomeProjection"
 import { endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
 import { INCOME_LABELS, OTHER_EVENTS, type EventKindNames } from "../../utils/incomeLabels"
-
-/** Is the breakdown offered on a planner row? Today: only in Admin view. */
-export function breakdownIsOpen(adminView: boolean): boolean {
-	return adminView
-}
 
 export type BreakdownBalance = "carats" | "umaTickets" | "supportTickets"
 

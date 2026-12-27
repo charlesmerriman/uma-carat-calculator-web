@@ -810,6 +810,8 @@ add a model of its own:
   are returned, so a date has one number zoomed or not (`forecastZoom.test.ts`). The chart keeps
   its projection's answers (`rememberIncome`) for as long as it keeps the projection, never
   longer: rewards are filtered by the exact `now`.
+- **A row's own parts** are one click away on its figures (`RowBreakdown.tsx`), for the date the
+  row is counted to, and end on the row's number → `ui-conventions.md` ("Where this comes from").
 - **The day view** ("Day by day") is the engine's answer for the end of a day minus its answer
   for the day before, part by part, from the projection the line is drawn with. So a day's lines
   come to its total, and its total is the rise on the chart (`dayRewards.test.ts`). On a
