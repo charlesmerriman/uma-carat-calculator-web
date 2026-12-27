@@ -100,15 +100,14 @@ describe('ProjectionSettings', () => {
   })
 
   it('says nothing of careers to anyone they are closed to, whatever is saved', () => {
-    const constants = { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2700, misc_earnings_career_share_monthly: 900 }
+    const constants = { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2700 }
     render(<Harness constants={constants} stats={{ careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }} />)
     expect(header()).toHaveTextContent('4 of 6 on')
     expect(header()).not.toHaveTextContent('Careers')
     open()
     expect(screen.getAllByRole('checkbox')).toHaveLength(6)
     expect(screen.queryByText('Early access')).not.toBeInTheDocument()
-    // Their share stays in the estimate, which reads as it always has.
-    expect(screen.getByText(/^Roughly 90 carats a day from gifts, team trials, and careers, starting/)).toBeInTheDocument()
+    expect(screen.getByText('Roughly 90 carats a day from gifts and team trials, starting 30 days out.')).toBeInTheDocument()
     expect(screen.getByLabelText('Misc earnings carats per month')).toHaveValue('2700')
     // Another switch leaves the saved settings alone.
     fireEvent.click(screen.getByRole('checkbox', { name: 'Discounted Paid Pulls' }))
@@ -132,9 +131,9 @@ describe('ProjectionSettings', () => {
     const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
     type('Careers a day', '8')
     type('Races per career', '12')
-    expect(screen.getByText('80 carats spent and 22 won on a normal day.')).toBeInTheDocument()
+    expect(screen.getByText('32 carats spent and 22 won on a normal day.')).toBeInTheDocument()
     type('Rerolls per career', '1')
-    expect(screen.getByText('160 carats spent and 22 won on a normal day.')).toBeInTheDocument()
+    expect(screen.getByText('112 carats spent and 22 won on a normal day.')).toBeInTheDocument()
     expect(latestStats).toMatchObject({ careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 })
   })
 
@@ -149,26 +148,14 @@ describe('ProjectionSettings', () => {
     expect(latestStats).toMatchObject({ careers_per_day: 100, races_per_career: 100, rerolls_per_career: 1 })
   })
 
-  it('takes careers out of misc earnings, words and amount, once their share is known', () => {
-    const constants = { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2700, misc_earnings_career_share_monthly: 900 }
-    const careers = { careers_enabled: true, careers_per_day: 3 }
-    const amount = () => screen.getByLabelText('Misc earnings carats per month')
-    const { unmount } = render(<Harness careers stats={careers} constants={constants} />)
+  it('leaves misc earnings as they are with careers on', () => {
+    const constants = { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2700 }
+    render(<Harness careers stats={{ careers_enabled: true, careers_per_day: 3, custom_misc_earnings_monthly: 3000 }} constants={constants} />)
     open()
-    expect(screen.getByText(/^Roughly 60 carats a day from gifts and team trials, starting/)).toBeInTheDocument()
-    expect(amount()).toHaveValue('1800')
-    unmount()
-
-    // Their own number loses nothing, and the site's is still offered without the share.
-    const own = render(<Harness careers stats={{ ...careers, custom_misc_earnings_monthly: 3000 }} constants={constants} />)
-    expect(screen.getByText(/^Roughly 100 carats a day from gifts, team trials, and careers, starting/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Use our estimate (1800)' }))
+    expect(screen.getByText('Roughly 100 carats a day from gifts and team trials, starting 30 days out.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Use our estimate (2700)' }))
     expect(latestStats?.custom_misc_earnings_monthly).toBeNull()
-    own.unmount()
-
-    // A share nobody knows yet: nothing comes off, so careers stay in the sentence.
-    render(<Harness careers stats={careers} constants={{ ...constants, misc_earnings_career_share_monthly: 0 }} />)
-    expect(screen.getByText(/^Roughly 90 carats a day from gifts, team trials, and careers, starting/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Misc earnings carats per month')).toHaveValue('2700')
   })
 
   it('lets a guest clear their plan in two presses, and never offers it signed in', () => {

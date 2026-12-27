@@ -14,14 +14,19 @@
  *                                  ordinary day     half TP, double rewards
  *   TP for careers                 8 x 30 = 240     8 x 15 = 120
  *   TP for rerolls (never halved)  8 x 30 = 240     240
- *   carats spent, 10 per 30 TP     160              120
+ *   less the free TP of a day      480 - 144 = 336  360 - 144 = 216
+ *   carats spent, 10 per 30 TP     112              72
  *   races that can pay             8 x 11 = 88      88
  *   races that pay, 5% of them     4.4              4.4
  *   carats won                     4.4 x 5 = 22     4.4 x 10 = 44
- *   the day                        -138             -76
+ *   the day                        -90              -28
  *
- * A career's first race never pays, and no more than 20 races pay in a day
- * (`averagePaidRaces`). Every figure in the table is a constant from the API.
+ * TP comes back by itself, 1 every 10 minutes, and pays for a day's careers
+ * before any carat does: 3 careers a day with no reroll cost nothing.
+ *
+ * "Races per career" is the total the game shows at the end of one, so the
+ * debut is in it and comes back out: it never pays (`UNPAID_RACES`). No more
+ * than 20 races pay in a day (`averagePaidRaces`). Every figure in the table is a constant from the API.
  *
  * WHICH DAYS
  * ----------
@@ -32,8 +37,8 @@
  * of a kind that overlap count once. If their values differ, the player gets
  * the better one.
  *
- * AN AVERAGE, NOT A RECEIPT. 160 carats are 16 refills, but a day of 112 would
- * be 11.2: some days 11 and some 12. The wins are an average too. Each kind of
+ * AN AVERAGE, NOT A RECEIPT. A day of 112 carats is 11.2 refills: some days 11
+ * and some 12. The wins are an average too. Each kind of
  * day is rounded once, on its whole count, so the same date always gives the
  * same whole number.
  *
@@ -50,6 +55,9 @@ const MS_PER_DAY = 24 * MS_PER_HOUR
 /** The game's daily reset, as in utils/freePulls.ts. */
 const RESET_HOUR_UTC = 15
 
+/** Races of a career that never pay whatever they give: the debut (the team, 2026-12-27). */
+const UNPAID_RACES = 1
+
 /** What a day of careers is worked out from, as the projection reads it. */
 export interface CareerSettings {
 	careersPerDay: number
@@ -61,7 +69,7 @@ export interface CareerSettings {
  * The player's careers, or null when there are none to count: careers closed to
  * this visitor (`careerPeriods` is null, hooks/useCareersAccess.ts), switched
  * off, no careers typed yet, or an API older than the setting. The one answer to
- * "does Careers count", for the engine and for the misc earnings share alike.
+ * "does Careers count".
  *
  * Rerolls are capped HERE, at what the game allows today, for the same reason
  * as the shop tickets (shopTicketsPerMonth): the saved count is left alone.
@@ -132,7 +140,7 @@ export function careerDay(settings: CareerSettings, k: CalculationConstants, kin
 	const tp = careersPerDay * (kind.careerTp + rerollsPerCareer * k.reroll_tp)
 	const toBuy = Math.max(0, tp - k.career_free_tp_per_day)
 	const spent = (toBuy * k.refill_carats) / k.tp_per_refill
-	const races = careersPerDay * Math.max(0, racesPerCareer - 1)
+	const races = careersPerDay * Math.max(0, racesPerCareer - UNPAID_RACES)
 	const won = (averagePaidRaces(races, k.race_carats_percent, k.race_carats_daily_max) * k.race_carats * kind.rewardPercent) / 100
 	return { spent, won, net: won - spent }
 }
@@ -227,11 +235,13 @@ export function careerExpenses(
 	}
 }
 
+/** A career's TP on a cheap day, by how many times smaller it is than usual. */
+const TP_WORDS: Record<number, string> = { 2: "half", 3: "1/3" }
 const REWARD_WORDS: Record<number, string> = { 200: "double", 300: "triple" }
 
 /** A kind of day in words, one and many, for the working: "ordinary day", "days at half TP with double rewards". */
 export function careerDayName({ careerTp, rewardPercent }: CareerDayKind, k: CalculationConstants): [string, string] {
-	const tp = careerTp === k.career_tp ? "" : careerTp * 2 === k.career_tp ? " at half TP" : ` at ${careerTp} TP`
+	const tp = careerTp === k.career_tp ? "" : ` at ${TP_WORDS[k.career_tp / careerTp] ?? careerTp} TP`
 	const rewards = rewardPercent === 100 ? "" : ` with ${REWARD_WORDS[rewardPercent] ?? `${rewardPercent}%`} rewards`
 	return tp || rewards ? [`day${tp}${rewards}`, `days${tp}${rewards}`] : ["ordinary day", "ordinary days"]
 }

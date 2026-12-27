@@ -6,7 +6,6 @@ import type { CalculationConstants } from '../types/constants'
 import {
 	averagePaidRaces, careerDay, careerDayName, careerExpenses, careerSettings, ordinaryDay, wholeCarats,
 } from '../utils/careerExpenses'
-import { miscEarningsMonthly } from '../utils/cumulativeIncome'
 import { createIncomeProjection } from '../utils/incomeProjection'
 
 /**
@@ -19,9 +18,9 @@ const careers = (perDay: number, races: number, rerolls: number, extra: Partial<
 const A = careers(8, 12, 1)
 const B = careers(3, 21, 0)
 
-const withFreeTp = (career_free_tp_per_day: number): CalculationConstants => ({ ...DEFAULT_CONSTANTS, career_free_tp_per_day })
-const NONE_FREE = withFreeTp(0)
-const SOME_FREE = withFreeTp(144)
+/** The site's constants: 144 free TP a day. And the same with none, for what the free TP changes. */
+const SOME_FREE = DEFAULT_CONSTANTS
+const NONE_FREE: CalculationConstants = { ...DEFAULT_CONSTANTS, career_free_tp_per_day: 0 }
 
 const half = (start: string, end: string): CareerPeriod => ({ kind: 'tp', value: 15, start, end })
 const rewards = (value: number, start: string, end: string): CareerPeriod => ({ kind: 'rewards', value, start, end })
@@ -63,6 +62,13 @@ describe('one day', () => {
 		expect(day(A, NONE_FREE).won).toBeCloseTo(22, 6)
 		expect(day(A, SOME_FREE).spent).toBe(112)
 		expect(day(B, SOME_FREE).spent).toBe(0)
+	})
+
+	it('spends the free TP before any carat', () => {
+		expect(DEFAULT_CONSTANTS.career_free_tp_per_day).toBe(144)
+		const spent = (stats: UserStats) => careerDay(careerSettings(stats, SOME_FREE, [])!, SOME_FREE, ordinaryDay(SOME_FREE)).spent
+		// 90 TP, then 180: the first 144 of either are free.
+		expect([spent(careers(3, 20, 0)), spent(careers(3, 20, 1))]).toEqual([0, 12])
 	})
 
 	it("a career's first race never pays, and one with no races wins nothing", () => {
@@ -135,6 +141,13 @@ describe('which days count', () => {
 		expect(daysTo('2027-02-28T18:00:00Z', '2027-03-30T21:59:59Z', periods)).toEqual([[27, 10, 200], [3, 10, 300]])
 	})
 
+	it('names a day by how much of the TP it takes', () => {
+		const name = (careerTp: number, rewardPercent = 100) => careerDayName({ careerTp, rewardPercent }, SOME_FREE)[1]
+		expect([name(30), name(15), name(10), name(10, 200), name(20)]).toEqual([
+			'ordinary days', 'days at half TP', 'days at 1/3 TP', 'days at 1/3 TP with double rewards', 'days at 20 TP',
+		])
+	})
+
 	it('reads a balance date in the past, inside a period that is over', () => {
 		expect(daysTo('2026-12-01T00:00:00Z', '2026-12-12T00:00:00Z', [half('2026-11-20T22:00:00Z', '2026-12-06T21:59:59Z')]))
 			.toEqual([[5, 30, 100], [6, 15, 100]])
@@ -162,34 +175,22 @@ describe('when there is nothing to count', () => {
 	})
 })
 
-describe("the careers in the site's misc earnings estimate", () => {
-	const k: CalculationConstants = { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2_700, misc_earnings_career_share_monthly: 900 }
+describe('misc earnings', () => {
 	const now = new Date('2027-01-01T00:00:00Z')
-	const end = new Date('2027-05-01T00:00:00Z')
-	const ranks = { clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [], incomeLedger: [], careerPeriods: [] as CareerPeriod[] | null }
-	const misc = (stats: UserStats, careerPeriods: CareerPeriod[] | null = []) =>
-		createIncomeProjection({ ...ranks, careerPeriods, anniversaryEventData: [], userPlannedPurchaseData: [], constants: k, now, userStatsData: { ...stats, misc_earnings: true } })
-			.incomeBreakdownTo(end).parts.find((part) => part.key === 'misc_earnings')!
-
-	it('come off only while careers are counted, and never off a number the player typed', () => {
-		const usual = misc({ ...A, careers_enabled: false }).freeCarats
-		expect(misc(A).freeCarats).toBe((usual / 90) * 60)
-		expect(misc(careers(0, 0, 0)).freeCarats).toBe(usual)
-		expect(misc({ ...A, custom_misc_earnings_monthly: 2_700 }).freeCarats).toBe(usual)
-		// Nor while careers are closed to the visitor.
-		expect(misc(A, null).freeCarats).toBe(usual)
-		// Admin mode's working follows it.
-		expect(misc(A).working?.terms[0].each).toBe(60)
+	const inputs = (stats: UserStats) => ({
+		clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [], incomeLedger: [],
+		careerPeriods: [], constants: { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2_700 }, userStatsData: { ...stats, misc_earnings: true },
 	})
 
-	it('never goes below 0', () => {
-		expect(miscEarningsMonthly(null, { ...k, misc_earnings_career_share_monthly: 9_000 }, true)).toBe(0)
-	})
-
-	it('come off the monthly tiles as well', () => {
-		const tiles = (share: number) => averageMonthlyIncome({
-			...ranks, constants: { ...k, misc_earnings_career_share_monthly: share }, userStatsData: { ...A, misc_earnings: true },
-		}, now).carats
-		expect(tiles(900)).toBeLessThan(tiles(0))
+	it('are paid in full beside careers: none of the estimate is careers', () => {
+		const misc = (stats: UserStats) =>
+			createIncomeProjection({ ...inputs(stats), anniversaryEventData: [], userPlannedPurchaseData: [], now })
+				.incomeBreakdownTo(new Date('2027-05-01T00:00:00Z')).parts.find((part) => part.key === 'misc_earnings')!
+		// 120 days, the first 30 paying nothing.
+		expect(misc(A)).toEqual(misc({ ...A, careers_enabled: false }))
+		expect(misc(A).freeCarats).toBe(90 * 90)
+		// The tiles count them the same way: careers are the only difference.
+		const tiles = (stats: UserStats) => averageMonthlyIncome(inputs(stats), now).carats
+		expect(tiles(A)).toBeLessThan(tiles({ ...A, careers_enabled: false }))
 	})
 })

@@ -91,8 +91,8 @@ const figures = () => {
 		line: rowBreakdown(0, inputs, rows(inputs), NOW)!.sides.carats.lines.find((line) => line.key === 'careers')?.amount,
 	}
 }
-// 39 resets from Dec 28 to Feb 4: 22 ordinary days at -138, then 17 at half TP at -98.
-const COUNTED = { row: -4_702, tilesLower: true, line: -4_702 }
+// 39 resets from Dec 28 to Feb 4: 22 ordinary days at -90, then 17 at half TP at -50.
+const COUNTED = { row: -2_830, tilesLower: true, line: -2_830 }
 const NOTHING = { row: 0, tilesLower: false, line: undefined }
 
 beforeEach(() => {

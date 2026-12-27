@@ -30,7 +30,7 @@ import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { NumberField } from "../NumberField"
 import { careerDay, careerSettings, ordinaryDay, wholeCarats } from "../../utils/careerExpenses"
-import { miscEarningsEstimate, miscEarningsMonthly } from "../../utils/cumulativeIncome"
+import { miscEarningsMonthly, miscEarningsPerDay } from "../../utils/cumulativeIncome"
 import { DEFAULT_CONSTANTS } from "../../constants/gameConstants"
 import type { CalculationConstants, CareerPeriod, UserStats } from "../../types"
 import { CAREER_FIELDS } from "./careerFields"
@@ -57,16 +57,10 @@ interface ProjectionSetting {
 	earlyAccess?: boolean
 }
 
-/**
- * What Misc Earnings pays and from what. "And careers" goes once their share is
- * off the estimate; a number the player typed keeps it, having lost nothing.
- */
-function describeMiscEarnings(k: CalculationConstants, stats: UserStats, careerPeriods: CareerPeriod[] | null): string {
-	const custom = stats.custom_misc_earnings_monthly
-	const countsCareers = careerSettings(stats, k, careerPeriods) !== null
-	const monthly = miscEarningsMonthly(custom, k, countsCareers)
-	const sources = monthly < miscEarningsMonthly(custom, k) ? "gifts and team trials" : "gifts, team trials, and careers"
-	return `Roughly ${Math.floor(monthly / 30)} carats a day from ${sources}, starting ${k.misc_earnings_delay_days} days out.`
+/** What Misc Earnings pays and from what. Careers have their own setting, for whoever has it. */
+function describeMiscEarnings(k: CalculationConstants, stats: UserStats): string {
+	const daily = miscEarningsPerDay(stats.custom_misc_earnings_monthly, k)
+	return `Roughly ${daily} carats a day from gifts and team trials, starting ${k.misc_earnings_delay_days} days out.`
 }
 
 /** The tile's own day, from the projection's function: what Careers comes to with nothing special on in the game. */
@@ -103,9 +97,8 @@ const SETTINGS: ProjectionSetting[] = [
 		key: "misc_earnings",
 		label: "Misc Earnings",
 		short: "Misc earnings",
-		// floor(monthly / 30) is how cumulativeMiscEarningsCarats derives the
-		// daily drip, from the same resolved monthly figure, so the blurb can't
-		// quote a rate the projection doesn't actually pay.
+		// The projection's own daily figure, so the blurb can't quote a rate it
+		// doesn't actually pay.
 		description: describeMiscEarnings,
 	},
 	{
@@ -171,17 +164,14 @@ const MAX_MISC_EARNINGS_MONTHLY = 100_000
  */
 const MiscEarningsAmount = ({
 	custom,
-	countsCareers,
 	constants,
 	onChange,
 }: {
 	custom: number | null | undefined
-	/** Whether the careers share is off the estimate (miscEarningsEstimate). */
-	countsCareers: boolean
 	constants: CalculationConstants
 	onChange: (next: number | null) => void
 }) => {
-	const siteEstimate = miscEarningsEstimate(constants, countsCareers)
+	const siteEstimate = constants.misc_earnings_monthly
 	const isCustom = custom !== null && custom !== undefined
 	return (
 		// w-full makes this its own line under the label and switch, which wrap.
@@ -189,7 +179,7 @@ const MiscEarningsAmount = ({
 			<label className="flex items-center gap-1.5">
 				Carats per month
 				<NumberField
-					value={miscEarningsMonthly(custom, constants, countsCareers)}
+					value={miscEarningsMonthly(custom, constants)}
 					onChange={(next) => {
 						const capped = Math.min(next, MAX_MISC_EARNINGS_MONTHLY)
 						onChange(capped === siteEstimate ? null : capped)
@@ -223,8 +213,8 @@ const CareerCounts = ({
 	onChange: (next: Partial<UserStats>) => void
 }) => (
 	<div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-gray-300">
-		{CAREER_FIELDS.map(({ key, label, max }) => (
-			<label key={key} className="flex items-center gap-1.5">
+		{CAREER_FIELDS.map(({ key, label, title, max }) => (
+			<label key={key} title={title} className="flex items-center gap-1.5">
 				{label}
 				<NumberField
 					// Capped the way the projection reads it (careerSettings).
@@ -344,7 +334,6 @@ export const ProjectionSettings = () => {
 								{key === "misc_earnings" && userStatsData.misc_earnings !== false && (
 									<MiscEarningsAmount
 										custom={userStatsData.custom_misc_earnings_monthly}
-										countsCareers={careerSettings(userStatsData, constants, careerPeriods) !== null}
 										constants={constants}
 										onChange={(next) => setUserStatsData({ ...userStatsData, custom_misc_earnings_monthly: next })}
 									/>
