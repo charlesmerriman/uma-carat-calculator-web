@@ -6,6 +6,7 @@
 
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
+import { TestQueryProvider } from "../test/TestQueryProvider"
 import { TeamGrid, type DeckDeal } from "../components/pvp/TeamGrid"
 import type { CatalogueSupportCard, CatalogueUma, PvpTeamMember } from "../types/pvpTeam"
 
@@ -38,14 +39,14 @@ const slotOne = (name: string) => screen.queryByRole("button", { name: `Change c
 
 describe("TeamGrid dealing", () => {
 	it("swaps a card at once on an ordinary edit", () => {
-		const { rerender } = render(grid(team(304)))
+		const { rerender } = render(grid(team(304)), { wrapper: TestQueryProvider })
 		rerender(grid(team(305)))
 		expect(slotOne("Special Week")).toBeInTheDocument()
 		expect(slotOne("Kitasan Black")).not.toBeInTheDocument()
 	})
 
 	it("keeps the old card on its way out while a dealt deck's card comes in", () => {
-		const { rerender } = render(grid(team(304), { counts: {}, now: null }))
+		const { rerender } = render(grid(team(304), { counts: {}, now: null }), { wrapper: TestQueryProvider })
 		rerender(grid(team(302), { counts: { 0: 1 }, now: 0 }))
 		expect(slotOne("Agnes Tachyon")).toBeInTheDocument()
 		// Still there for its exit; gone once the animation ends.
@@ -67,7 +68,8 @@ describe("TeamGrid order", () => {
 				onClearUma={vi.fn()}
 				onMoveUma={onMoveUma}
 				onClearCard={vi.fn()}
-			/>
+			/>,
+			{ wrapper: TestQueryProvider }
 		)
 		// First on the team: nowhere to go up.
 		expect(screen.getByRole("button", { name: "Move Oguri Cap up" })).toBeDisabled()

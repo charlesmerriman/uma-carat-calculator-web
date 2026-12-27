@@ -16,6 +16,7 @@ import {
 	recommendedIds,
 	recommendedForPlace,
 	setCard,
+	setMemberParents,
 	setMemberUma,
 	setMemberVeteran,
 	teamSkillSources,
@@ -63,11 +64,11 @@ const LOOKUPS = { umasById: UMAS, cardsById: CARDS }
 describe("pvpTeams", () => {
 	it("starts a new member on the uma's own style and keeps the deck on a swap", () => {
 		let members: PvpTeamMember[] = setMemberUma([], 1, OGURI)
-		expect(members).toEqual([{ position: 1, uma: 1, style: "late", cards: [] }])
+		expect(members).toEqual([{ position: 1, uma: 1, style: "late", cards: [], parents: [] }])
 		members = setCard(members, 1, 6, 302)
 		members = setMemberUma(members, 1, MARU)
 		// The deck stays; a veteran would not (none was linked here).
-		expect(members).toEqual([{ position: 1, uma: 3, style: "late", cards: [{ slot: 6, support_card: 302 }], trained_uma: null }])
+		expect(members).toEqual([{ position: 1, uma: 3, style: "late", cards: [{ slot: 6, support_card: 302 }], parents: [], trained_uma: null }])
 		expect(clearMember(members, 1)).toEqual([])
 	})
 
@@ -75,8 +76,8 @@ describe("pvpTeams", () => {
 		const team = setCard(setMemberUma(setMemberUma([], 0, OGURI), 1, MARU), 1, 6, 302)
 		// Up: the two trade places, each keeping her own deck and style.
 		expect(moveMember(team, 1, -1)).toEqual([
-			{ position: 0, uma: 3, style: "front", cards: [{ slot: 6, support_card: 302 }] },
-			{ position: 1, uma: 1, style: "late", cards: [] },
+			{ position: 0, uma: 3, style: "front", cards: [{ slot: 6, support_card: 302 }], parents: [] },
+			{ position: 1, uma: 1, style: "late", cards: [], parents: [] },
 		])
 		// Down into the empty third spot.
 		expect(moveMember(team, 1, 1).map((member) => [member.position, member.uma])).toEqual([[0, 1], [2, 3]])
@@ -94,6 +95,23 @@ describe("pvpTeams", () => {
 		members = setMemberUma(members, 0, MARU)
 		expect(members[0].trained_uma).toBeNull()
 		expect(setMemberVeteran(members, 0, null)[0].trained_uma).toBeNull()
+	})
+
+	it("keeps her parents through a swap and a move, and refuses an uma who is one of the two", () => {
+		const parents = [
+			{ position: 1 as const, uma: OPERA_O.id, trained_uma: 9, sparks: [] },
+			{ position: 11 as const, uma: OGURI_XMAS.id, trained_uma: null, sparks: [103] },
+		]
+		const members = setMemberParents(setMemberUma([], 0, MARU), 0, parents)
+		expect(setMemberUma(members, 0, RICE)[0]).toMatchObject({ uma: RICE.id, parents })
+		expect(moveMember(members, 0, 1)[0]).toMatchObject({ position: 1, parents })
+		expect(umaBlockReason(members, 0, OPERA_O, { umasById: UMAS, cardsById: CARDS })).toBe("Already one of her parents here")
+		// Another outfit of that parent's character, too; but her own character may be her grandparent.
+		expect(umaBlockReason(setMemberParents(members, 0, [{ position: 2, uma: OGURI.id, trained_uma: null }]), 0, OGURI_XMAS, { umasById: UMAS, cardsById: CARDS })).toBe("Already one of her parents here")
+		expect(umaBlockReason(members, 0, OGURI, { umasById: UMAS, cardsById: CARDS })).toBeNull()
+		// The other spots are free to run her.
+		expect(umaBlockReason(members, 1, OPERA_O, { umasById: UMAS, cardsById: CARDS })).toBeNull()
+		expect(dropUma(members, { umaId: OPERA_O.id }, { position: 0 }, { umasById: UMAS, cardsById: CARDS })).toEqual({ reason: "Already one of her parents here" })
 	})
 
 	it("keeps members and cards sorted", () => {
@@ -513,7 +531,7 @@ describe("dropUma", () => {
 
 	it("puts her on an empty spot on the guide's style", () => {
 		const dropped = dropUma([], { umaId: MARU.id, style: "front" }, { position: 1 }, LOOKUPS)
-		expect(dropped).toEqual({ members: [{ position: 1, uma: MARU.id, style: "front", cards: [] }] })
+		expect(dropped).toEqual({ members: [{ position: 1, uma: MARU.id, style: "front", cards: [], parents: [] }] })
 	})
 
 	it("swaps her into a filled spot and keeps the deck, like Replace", () => {

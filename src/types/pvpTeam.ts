@@ -11,6 +11,7 @@ import type { SkillAvailability } from "./pvpGuide"
 import type { PvpEventKind } from "../utils/pvpEvent"
 import type { PvpStyle } from "./pvpGuide"
 import type { PortraitLayers } from "./portraitLayers"
+import type { PlannedParent } from "./parents"
 
 // ── The catalogue ────────────────────────────────────────────────────────────
 
@@ -206,6 +207,13 @@ export interface PvpTeamMember {
 	 * owner's own and of this outfit. Never on a guest's device copy.
 	 */
 	trained_uma?: number | null
+	/**
+	 * Her planned parents and grandparents (utils/parents.ts), kept while a
+	 * veteran is linked. Always sent by this page, `[]` included: a save
+	 * without the key means "from before parents", and the server keeps what
+	 * it has. Absent from an older API's answer.
+	 */
+	parents?: PlannedParent[]
 }
 
 /** What a team holds, the same on the server and on the device. */

@@ -183,25 +183,36 @@ export function LineageCard({ uma, line, sparks, grandparents, byGameId, oshiIds
 					<ul className={`flex flex-col ${all ? "gap-3" : "gap-1.5"}`}>
 						{grandparents.map((grandparent) => {
 							const gpUma = grandparent.cardId === null ? undefined : byGameId.umas.get(grandparent.cardId)
-							const blue = statSpark(grandparent)
-							return (
-								<li key={grandparent.position} className="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300">
-									<div className="flex min-w-0 items-center gap-2">
-										<FramedUma src={gpUma?.portrait ?? null} layers={gpUma?.portrait_layers} oshi={gpUma ? oshiIds.has(gpUma.id) : false} alt="" className="w-6.5 shrink-0" hover={cardOf(gpUma?.id)} />
-										<span className="min-w-0 flex-1 truncate">{gpUma?.name ?? "Unknown uma"}</span>
-										{blue && !all && (
-											<span className="shrink-0 whitespace-nowrap">
-												{blue.name} <Stars count={blue.stars} />
-											</span>
-										)}
-									</div>
-									{all && grandparent.sparks.length > 0 && <SparkRow sparks={grandparent.sparks} />}
-								</li>
-							)
+							return <GrandparentRow key={grandparent.position} uma={gpUma} sparks={grandparent.sparks} oshi={gpUma ? oshiIds.has(gpUma.id) : false} hover={cardOf(gpUma?.id)} />
 						})}
 					</ul>
 				</div>
 			)}
 		</div>
+	)
+}
+
+/**
+ * A grandparent's line under her daughter: who she is and her blue spark, or
+ * every spark of hers with "All sparks" on. `action`: My team's buttons at the
+ * end of the line, where she can still be picked (pvp/MemberParents.tsx).
+ */
+export function GrandparentRow({ uma, sparks, oshi, hover, action }: { uma: CatalogueUma | undefined; sparks: readonly Spark[]; oshi: boolean; hover?: Record<string, string>; action?: ReactNode }) {
+	const all = useAllSparks()
+	const blue = statSpark({ sparks })
+	return (
+		<li className="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300">
+			<div className="flex min-w-0 items-center gap-2">
+				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} oshi={oshi} alt="" className="w-6.5 shrink-0" hover={hover} />
+				<span className="min-w-0 flex-1 truncate">{uma?.name ?? "Unknown uma"}</span>
+				{blue && !all && (
+					<span className="shrink-0 whitespace-nowrap">
+						{blue.name} <Stars count={blue.stars} />
+					</span>
+				)}
+				{action}
+			</div>
+			{all && sparks.length > 0 && <SparkRow sparks={sparks} />}
+		</li>
 	)
 }

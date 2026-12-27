@@ -1443,4 +1443,11 @@ describe("withinRelease", () => {
 			{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }] },
 		])
 	})
+
+	it("drops a parent who isn't out yet, and the two under her", () => {
+		const releaseFor = (_pool: "uma" | "support", id: number) => (id === 12 ? ({ kind: "after", date: "2040/1/1" } as const) : ({ kind: "available" } as const))
+		const at = (position: 1 | 2 | 11 | 12 | 21, uma: number) => ({ position, uma, trained_uma: null, sparks: [] })
+		const [member] = withinRelease([{ ...TEAM[0], parents: [at(1, 12), at(2, 13), at(11, 14), at(21, 12)] }], releaseFor)
+		expect(member.parents).toEqual([at(2, 13)])
+	})
 })
