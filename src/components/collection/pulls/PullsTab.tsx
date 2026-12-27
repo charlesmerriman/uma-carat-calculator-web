@@ -154,6 +154,16 @@ function PullsList({ umas, cards, gachas, records }: {
 		if (document.activeElement && document.activeElement !== document.body) closed.current = null
 		else document.getElementById(`pull-${closed.current}`)?.focus()
 	}, [drafts, records])
+	// Only until the player's next tap, click or key. The page's body having the
+	// focus doesn't say they are still there: Safari never focuses a clicked button.
+	useEffect(() => {
+		const moveOn = () => {
+			closed.current = null
+		}
+		const steps = ["pointerdown", "click", "keydown"]
+		steps.forEach((step) => document.addEventListener(step, moveOn, true))
+		return () => steps.forEach((step) => document.removeEventListener(step, moveOn, true))
+	}, [])
 
 	// ?banner=: open that row, once per link.
 	const [params] = useSearchParams()

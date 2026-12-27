@@ -250,6 +250,18 @@ describe("nothing is lost", () => {
 		expect(screen.getByRole("button", { name: /Site banner/ })).toHaveFocus()
 	})
 
+	// Safari doesn't focus a button that is clicked, so the page's body holds the focus here.
+	it("gives the focus back once, not again after the player's next tap", async () => {
+		show()
+		const form = await open("Site banner")
+		fireEvent.click(form.getByRole("button", { name: "Cancel" }))
+		const tile = screen.getByRole("button", { name: /Site banner/ })
+		expect(tile).toHaveFocus()
+		tile.blur()
+		await open("Ticket scout")
+		expect(tile).not.toHaveFocus()
+	})
+
 	it("keeps a form as it is when its banner gets its first card from somewhere else", async () => {
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 		render(

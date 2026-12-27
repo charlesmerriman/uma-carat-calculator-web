@@ -29,9 +29,9 @@ function dateRange(row: PullBanner): string {
 	return row.endsAt ? `Until ${formatDate(row.endsAt)}` : ""
 }
 
-/** Up to FULL_SIZE_MAX pictures at full size, three to a line; more than that, five to a line in about the same width. */
+/** Up to FULL_SIZE_MAX pictures at full size, three to a line; more than that, five to a line in about the same width. The narrowest phones get fewer to a line, or the name has no room. */
 function pictureGrid(count: number): string {
-	if (count > FULL_SIZE_MAX) return "grid-cols-[repeat(5,2.625rem)] gap-x-1.5 gap-y-2"
+	if (count > FULL_SIZE_MAX) return "grid-cols-[repeat(5,2.625rem)] gap-x-1.5 gap-y-2 max-[23rem]:grid-cols-[repeat(3,2.625rem)]"
 	if (count > 2) return "grid-cols-[repeat(3,4.25rem)] gap-x-2 gap-y-3 max-[23rem]:grid-cols-[repeat(2,4.25rem)]"
 	return count === 2 ? "grid-cols-[repeat(2,4.25rem)] gap-x-2" : "grid-cols-[4.25rem]"
 }
