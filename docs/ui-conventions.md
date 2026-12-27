@@ -4037,9 +4037,8 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   17rem column from `lg`, a sheet on `GalleryModal` below) beside the list.
 - **Yearly spend is the number its author typed** (`utils/spendRange.ts`,
   `notes/yearly-spend-plan.md`), never worked out. It is the row's first chip ("$120 a year"; $0
-  is an amount, no amount draws nothing), a box in the post dialog, and a button on your own open
-  post (`SpendControl.tsx`), because "Update my post" is a bad way to change one number: it starts
-  with every "Also show" box unticked. The filter is `SpendRange.tsx`: two native range inputs over
+  is an amount, no amount draws nothing), a box in the post dialog and in Edit, and a button on your
+  own open post beside the level and the sticker (`SpendControl.tsx`): one number, one tap. The filter is `SpendRange.tsx`: two native range inputs over
   one track, moving by the API's stops, not by dollars. The list is asked for once the thumb
   rests. No slider while no listed plan has an amount. A plan with none is left out as soon
   as either thumb moves.
