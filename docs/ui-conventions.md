@@ -4590,7 +4590,9 @@ Pulls are the four.
   contents changed (`PullMarks` in the watch's record). **The only thing that says whose pulls they are
   is the folder's name**, `gacha_history/<account id>/`, matched against the known account
   (`gachaFolderOf`); with none known and two folders there it reads neither. After the Collection was
-  overwritten with another game account nothing is saved until the pulls kept from files are gone.
+  overwritten with another game account nothing is saved, by the watch or the import panel, until the
+  pulls kept from files are gone. That mark (`PullMarks.replaced`) lives on this device: Stop forgets
+  it, and an overwrite made on another device isn't noticed.
 - **A game file is parsed, compared and packed in a worker, never on the page**
   (`services/collectionWorker.ts`, the watch and the import panel alike). The page makes the requests
   and hands the answers over unread, so the token stays with `authToken.ts`. A reader with a large
