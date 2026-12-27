@@ -92,7 +92,6 @@ const COPY: Plan = { ...MAIN, id: 9, public_id: 'CopyPlan', name: 'Their plan', 
 
 const ACCOUNT_ROW = {
 	id: 10,
-	user: 1,
 	plan: 1,
 	number_of_pulls: 75,
 	reserved_copies: 0,

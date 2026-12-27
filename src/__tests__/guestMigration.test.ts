@@ -156,7 +156,6 @@ describe('toBannerPayload', () => {
 	it('keeps id (and user) on saved banners so the PATCH preserves them', () => {
 		const saved: UserPlannedBanner = {
 			id: 42,
-			user: 1,
 			number_of_pulls: 30, reserved_copies: 0,
 			banner_support: supportBanner,
 		}

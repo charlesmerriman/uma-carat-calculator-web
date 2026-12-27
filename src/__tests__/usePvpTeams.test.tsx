@@ -45,7 +45,7 @@ const json = (body: unknown, status = 200): Response =>
 	({ ok: status >= 200 && status < 300, status, json: async () => body }) as unknown as Response
 
 const CM10 = { kind: "cm" as const, id: 10 }
-const MEMBERS: PvpTeamMember[] = [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }] }]
+const MEMBERS: PvpTeamMember[] = [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }], parents: [{ position: 1, uma: 5, trained_uma: null, sparks: [103] }] }]
 
 const payload = (id: number, extra: Partial<PvpTeamPayload> = {}): PvpTeamPayload => ({
 	id, kind: "cm", event: 10, name: "", is_focus: false, notes: [], members: [], updated_at: "2026-10-13T00:00:00Z", ...extra,

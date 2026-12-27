@@ -19,7 +19,7 @@ const team = (extra: Partial<GuestPvpTeam> = {}): GuestPvpTeam => ({
 	name: "Aquarius",
 	focus: false,
 	notes: [{ text: "Pull Kitasan", color: "yellow" }],
-	members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }] }],
+	members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }], parents: [] }],
 	updatedAt: 1700000000000,
 	...extra,
 })
@@ -42,14 +42,54 @@ describe("guestPvpTeamStore", () => {
 	it("keeps a debuffer's mark, and reads a team stored without it as no debuffer", () => {
 		const marked = team({
 			members: [
-				{ position: 0, uma: 41, style: "front", cards: [] },
-				{ position: 1, uma: 42, style: "end", cards: [], is_debuffer: true },
+				{ position: 0, uma: 41, style: "front", cards: [], parents: [] },
+				{ position: 1, uma: 42, style: "end", cards: [], parents: [], is_debuffer: true },
 			],
 		})
 		writeGuestPvpTeams([marked])
 		expect(readGuestPvpTeams()[0]).toEqual(marked)
 		store([{ ...team(), members: [{ position: 0, uma: 41, style: "front", cards: [], is_debuffer: "yes" }] }])
 		expect(readGuestPvpTeams()[0].members[0]).not.toHaveProperty("is_debuffer")
+	})
+
+	it("keeps her planned parents and grandparents, and reads a team stored before them as none", () => {
+		const parents = [
+			{ position: 1 as const, uma: 5, trained_uma: null, sparks: [103, 3202] },
+			{ position: 2 as const, uma: 6, trained_uma: null, sparks: [] },
+			{ position: 11 as const, uma: 7, trained_uma: null, sparks: [201] },
+		]
+		const planned = team({ members: [{ position: 0, uma: 41, style: "front", cards: [], parents }] })
+		writeGuestPvpTeams([planned])
+		expect(readGuestPvpTeams()[0]).toEqual(planned)
+		store([{ ...team(), members: [{ position: 0, uma: 41, style: "front", cards: [] }] }])
+		expect(readGuestPvpTeams()[0].members[0].parents).toEqual([])
+	})
+
+	it("reads a parent field by field: no veteran's id, no grandparent alone, no place twice, thirty sparks at most", () => {
+		store([
+			{
+				...team(),
+				members: [
+					{
+						position: 0,
+						uma: 41,
+						style: "front",
+						cards: [],
+						parents: [
+							{ position: 1, uma: 5, trained_uma: 77, owner: "someone", sparks: [...Array.from({ length: 40 }, (_, index) => index + 1), "x", 3] },
+							{ position: 1, uma: 6 },
+							{ position: 21, uma: 7 },
+							{ position: 3, uma: 8 },
+							{ position: 2, uma: "9" },
+							null,
+						],
+					},
+				],
+			},
+		])
+		expect(readGuestPvpTeams()[0].members[0].parents).toEqual([
+			{ position: 1, uma: 5, trained_uma: null, sparks: Array.from({ length: 30 }, (_, index) => index + 1) },
+		])
 	})
 
 	it("removes the key when there are no teams", () => {
@@ -75,7 +115,7 @@ describe("guestPvpTeamStore", () => {
 		])
 		const read = readGuestPvpTeams()
 		expect(read.map((row) => row.event)).toEqual([10, 11])
-		expect(read[1].members).toEqual([{ position: 0, uma: 41, style: "front", cards: [{ slot: 2, support_card: 5 }] }])
+		expect(read[1].members).toEqual([{ position: 0, uma: 41, style: "front", cards: [{ slot: 2, support_card: 5 }], parents: [] }])
 		expect(read[1].notes).toEqual([{ text: "fine", color: "blue" }])
 	})
 

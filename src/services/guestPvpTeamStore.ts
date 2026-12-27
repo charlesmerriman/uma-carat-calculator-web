@@ -18,6 +18,9 @@
 
 import type { MemberStyle, PvpNote, PvpNoteColor, PvpTeamCardSlot, PvpTeamMember } from "../types/pvpTeam"
 import type { PvpEventKind } from "../utils/pvpEvent"
+import type { LegacyPosition, PlannedParent } from "../types/parents"
+import { parentAbove } from "../utils/parents"
+import { TYPED_SPARKS_MAX } from "../utils/typedSparks"
 import { MEMBER_STYLES, PVP_DECK_SIZE, PVP_TEAM_SIZE } from "../utils/pvpTeams"
 
 const STORAGE_KEY = "guestPvpTeams.v1"
@@ -57,6 +60,32 @@ function readCard(raw: unknown): PvpTeamCardSlot | null {
 	return { slot: row.slot, support_card: row.support_card }
 }
 
+const PARENT_POSITIONS: LegacyPosition[] = [1, 2, 11, 12, 21, 22]
+
+/**
+ * Her planned parents: which uma stands where, and the sparks typed for her.
+ * Never a veteran's id: a guest has none, and one written here by hand would
+ * be refused at sign-in and hold the whole team back. The same goes for a
+ * grandparent with no parent over her and a place filled twice.
+ */
+function readParents(raw: unknown): PlannedParent[] {
+	const parents: PlannedParent[] = []
+	for (const each of Array.isArray(raw) ? raw : []) {
+		if (typeof each !== "object" || each === null) continue
+		const row = each as Record<string, unknown>
+		const position = PARENT_POSITIONS.find((place) => place === row.position)
+		if (!position || !isId(row.uma) || parents.some((kept) => kept.position === position)) continue
+		const sparks = [...new Set(Array.isArray(row.sparks) ? row.sparks.filter(isId) : [])].slice(0, TYPED_SPARKS_MAX)
+		parents.push({ position, uma: row.uma, trained_uma: null, sparks })
+	}
+	return parents
+		.filter(({ position }) => {
+			const above = parentAbove(position)
+			return above === null || parents.some((parent) => parent.position === above)
+		})
+		.sort((a, b) => a.position - b.position)
+}
+
 function readMember(raw: unknown): PvpTeamMember | null {
 	if (typeof raw !== "object" || raw === null) return null
 	const row = raw as Record<string, unknown>
@@ -74,7 +103,7 @@ function readMember(raw: unknown): PvpTeamMember | null {
 		cards.push(card)
 	}
 	cards.sort((a, b) => a.slot - b.slot)
-	const member: PvpTeamMember = { position: row.position, uma: row.uma, style: row.style as MemberStyle, cards }
+	const member: PvpTeamMember = { position: row.position, uma: row.uma, style: row.style as MemberStyle, cards, parents: readParents(row.parents) }
 	// Only a debuffer carries the key, so a team stored before the flag reads the same.
 	if (row.is_debuffer === true) member.is_debuffer = true
 	return member

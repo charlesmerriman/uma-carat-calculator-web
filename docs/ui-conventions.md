@@ -2618,6 +2618,19 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   account's veterans of her outfit, from the Collection. Linked, the member's aptitude letters
   are the VETERAN's, so a D that inheritance fixed reads as fixed. Changing the uma drops the
   link (`setMemberUma`); a guest's team never holds one. The team window does not draw it.
+- **A member's parents** (`MemberParents.tsx`, `notes/pvp-parents-plan.md`; guests too): one row
+  along the foot of HER panel, never a panel of its own. Closed: the faces, each parent followed
+  by her two, the blue and pink stars of all six, the affinity. Open: the two `LineageCard`s, with
+  the shared All sparks and Group races switches. Nobody picked: one "Add parents" button.
+  - Who may stand where and what they pass on is `utils/parents.ts` (the server's
+    `parents.py`); places 1 and 2 are the parents, 11, 12, 21 and 22 theirs. Swapping a parent
+    clears the two under her. A veteran with a game file brings her own two, read only.
+  - A veteran linked on the uma herself wins: her real parents, read only, the planned ones kept
+    (`hooks/useMemberFamily.ts`). Otherwise a picked parent turns her letters into the ones she
+    would start with.
+  - `components/parents/` holds the parent and spark windows, one body for Team Trials and My
+    team, each with its own `ParentSkin` (`TrialsParentWindows.tsx`, `MemberParentWindows.tsx`).
+  - The team window and the guide page draw none of it.
 - **The debuffer** (`is_debuffer`, owner 2026-12-10; `notes/debuffer-position-plan.md`): a
   toggle beside each uma's style on My team (`TeamGrid`'s `onDebufferChange`,
   `setMemberDebuffer`), a flag and never a fifth style. On, it is the guides' red "D"

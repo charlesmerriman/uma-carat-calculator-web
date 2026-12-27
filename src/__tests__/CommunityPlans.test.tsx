@@ -723,7 +723,7 @@ describe("the posted resources", () => {
 
 describe("Add to my plan", () => {
 	it("stages that banner with the author's pulls, writes no plan, and has no button on an ended banner", async () => {
-		const planned = { id: 5, user: 1, number_of_pulls: 0, reserved_copies: 0, banner_support: SUPPORT_BANNER } as UserPlannedBanner
+		const planned = { id: 5, number_of_pulls: 0, reserved_copies: 0, banner_support: SUPPORT_BANNER } as UserPlannedBanner
 		const value = renderPage({ url: "/app/plans?post=P1", context: { userPlannedBannerData: [planned] } })
 		const banners = await screen.findByRole("region", { name: "Banners" })
 		const buttons = await within(banners).findAllByRole("button", { name: "Add to my plan" })

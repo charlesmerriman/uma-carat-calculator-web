@@ -1915,7 +1915,8 @@
 		grid-template-columns: minmax(0, 2.7fr) minmax(0, 3fr);
 		grid-template-areas:
 			"head head"
-			"plate cards";
+			"plate cards"
+			"parents parents";
 		gap: 0.625rem 0.375rem;
 		padding: 0.625rem;
 	}
@@ -2088,7 +2089,8 @@
 			grid-template-columns: 9.25rem minmax(0, 1fr);
 			grid-template-areas:
 				"plate head"
-				"plate cards";
+				"plate cards"
+				"parents parents";
 			gap: 0.6rem 0;
 			padding: 0;
 		}
@@ -2156,6 +2158,514 @@
 		.pvp-member__head {
 			grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
 			grid-template-areas: "who tally style deb move remove";
+		}
+	}
+
+	/* ---- My team's parents (MemberParents.tsx, MemberParentWindows.tsx) ------------
+	   A row along the foot of her panel, from edge to edge, so its left edge
+	   meets the panel's; opened, the two parents' cards; and the two windows
+	   that pick them, in the site's look. */
+	.pvp-member__parents {
+		grid-area: parents;
+		min-width: 0;
+		border-top: 1px solid var(--pvp-edge);
+		margin: 0 -0.625rem -0.625rem;
+	}
+
+	.pvp-kin-row,
+	.pvp-kin-add {
+		display: flex;
+		width: 100%;
+		min-height: 2.75rem;
+		align-items: center;
+		border-radius: 0 0 0.75rem 0.75rem;
+		padding: 0.4rem 0.625rem;
+		text-align: left;
+		color: var(--color-gray-100);
+		transition: background-color 0.15s;
+	}
+
+	.pvp-kin-row {
+		flex-wrap: wrap;
+		gap: 0.4rem 0.75rem;
+		/* The chevron's own column, whatever wraps beside it. */
+		position: relative;
+		padding-right: 2.25rem;
+	}
+
+	.pvp-kin-add {
+		gap: 0.375rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-kin-add svg {
+		width: 0.95rem;
+		height: 0.95rem;
+	}
+
+	:is(.pvp-kin-row, .pvp-kin-add):hover {
+		background: var(--pvp-inset);
+	}
+
+	.pvp-kin-row__label {
+		font-size: 0.8125rem;
+		font-weight: 700;
+	}
+
+	/* Each parent, her own two after her, on one foot line. */
+	.pvp-kin-row__side {
+		display: inline-flex;
+		align-items: flex-end;
+		gap: 0.2rem;
+	}
+
+	.pvp-kin-row__stars {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+	}
+
+	.pvp-kin-row__stars .spark-chip {
+		padding: 0.05rem 0.5rem;
+		border-radius: 999px;
+		font-size: 0.6875rem;
+		line-height: 1.1rem;
+		white-space: nowrap;
+	}
+
+	.pvp-kin-row__stars b {
+		font-weight: 800;
+	}
+
+	.pvp-kin-row__chevron {
+		position: absolute;
+		top: 0.9rem;
+		right: 0.75rem;
+		width: 1rem;
+		height: 1rem;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-kin-row[aria-expanded="true"] .pvp-kin-row__chevron {
+		transform: rotate(180deg);
+	}
+
+	/* The affinity: its number, then the game's mark in a thin ring. */
+	.pvp-kin-aff {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-kin-aff b {
+		font-size: 0.9375rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-kin-aff__mark {
+		display: grid;
+		width: 1.35rem;
+		height: 1.35rem;
+		place-items: center;
+		border: 1px solid var(--color-gray-500);
+		border-radius: 999px;
+		font-size: 0.85rem;
+		line-height: 1;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-kin-aff small {
+		font-size: 0.75rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.pvp-kin-aff__up {
+		color: var(--color-brand);
+	}
+
+	.pvp-kin-aff__down {
+		color: var(--color-highlight);
+	}
+
+	.pvp-kin-open {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		padding: 0.25rem 0.625rem 0.75rem;
+	}
+
+	.pvp-kin-cards {
+		display: grid;
+		align-items: start;
+		gap: 0.625rem;
+	}
+
+	.pvp-kin-btn {
+		display: inline-flex;
+		min-width: 1.75rem;
+		height: 1.75rem;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.4rem;
+		padding: 0 0.4rem;
+		font-size: 0.6875rem;
+		font-weight: 600;
+		color: var(--color-gray-200);
+	}
+
+	.pvp-kin-btn:is(:hover, :focus-visible) {
+		border-color: var(--color-brand);
+		color: var(--color-brand);
+	}
+
+	.pvp-kin-btn svg,
+	.pvp-kin-empty svg {
+		width: 0.85rem;
+		height: 0.85rem;
+	}
+
+	/* A place with nobody in it: a parent's, or one of the two under her. */
+	.pvp-kin-empty {
+		display: flex;
+		width: 100%;
+		min-height: 1.75rem;
+		align-items: center;
+		gap: 0.4rem;
+		border: 1px dashed var(--color-gray-600);
+		border-radius: 0.5rem;
+		padding: 0.2rem 0.6rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-kin-cards > .pvp-kin-empty {
+		min-height: 4rem;
+		border-radius: 0.75rem;
+		padding-inline: 0.9rem;
+		font-size: 0.8125rem;
+	}
+
+	.pvp-kin-empty:is(:hover, :focus-visible) {
+		border-color: var(--color-brand);
+		color: var(--color-brand);
+	}
+
+	/* The parent window: its tabs, its bar, and one tile an uma. */
+	.pvp-kin-tabs {
+		display: flex;
+		gap: 0.25rem;
+		margin: 0.75rem 1rem 0;
+		border-radius: 0.5rem;
+		background: var(--pvp-inset);
+		padding: 0.25rem;
+	}
+
+	.pvp-kin-tabs button {
+		flex: 1;
+		border-radius: 0.375rem;
+		padding: 0.3rem 0.75rem;
+		font-size: 0.875rem;
+		font-weight: 500;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-kin-tabs button small {
+		margin-left: 0.4rem;
+		font-size: 0.75rem;
+		color: var(--color-gray-400);
+	}
+
+	.pvp-kin-tabs button[aria-selected="true"] {
+		background: var(--color-gray-700);
+		color: var(--color-brand);
+	}
+
+	.pvp-kin-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		padding: 0.65rem 1rem 0;
+	}
+
+	.pvp-kin-bar > label {
+		flex: 1 1 16rem;
+	}
+
+	.pvp-kin-bar > .pvp-kin-aff {
+		margin-left: auto;
+	}
+
+	.pvp-kin-list {
+		display: grid;
+		flex: 0 1 auto;
+		min-height: 0;
+		grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+		align-content: start;
+		gap: 0.6rem;
+		overflow-y: auto;
+		/* The frames' ears rise above a tile's top edge. */
+		padding: 0.9rem 1rem 1rem;
+	}
+
+	.pvp-kin-tile {
+		display: flex;
+		width: 100%;
+		height: 100%;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.5rem;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.6rem;
+		background: var(--pvp-inset);
+		padding: 0.7rem 0.6rem 0.6rem;
+		text-align: left;
+	}
+
+	.pvp-kin-tile:hover:not(:disabled) {
+		border-color: var(--color-gray-400);
+	}
+
+	.pvp-kin-tile[aria-pressed="true"] {
+		border-color: var(--color-brand);
+	}
+
+	.pvp-kin-tile:disabled {
+		cursor: not-allowed;
+		border-style: dashed;
+	}
+
+	.pvp-kin-tile__top {
+		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: 0.7rem;
+	}
+
+	.pvp-kin-tile__text {
+		display: flex;
+		min-width: 0;
+		flex: 1;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.15rem;
+	}
+
+	.pvp-kin-tile__text > b {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-kin-tile__text > small {
+		max-width: 100%;
+		font-size: 0.75rem;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-kin-tile__tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+	}
+
+	.pvp-kin-tile__tag > span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.pvp-kin-tile__tag svg {
+		width: 0.8rem;
+		height: 0.8rem;
+		flex: none;
+	}
+
+	.pvp-kin-tile__fav {
+		width: 1.25rem;
+		height: 1.25rem;
+		flex: none;
+		object-fit: contain;
+	}
+
+	.pvp-kin-tile__sparks {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.pvp-kin-tile__sparks > small {
+		font-size: 0.6875rem;
+		color: var(--color-gray-300);
+	}
+
+	/* The spark window: a row of names per colour, then the white ones. */
+	.pvp-kin-sparks {
+		display: flex;
+		min-height: 0;
+		flex-direction: column;
+		gap: 0.5rem;
+		overflow-y: auto;
+		padding: 0.75rem 1rem 1rem;
+	}
+
+	.pvp-kin-sparks > * {
+		flex: none;
+	}
+
+	.pvp-kin-sparks__title {
+		margin-top: 0.35rem;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--color-gray-100);
+	}
+
+	.pvp-kin-sparks__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.pvp-kin-sparks__chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+	}
+
+	.pvp-kin-sparks__chip {
+		border: 1px solid var(--color-gray-600);
+		border-radius: 999px;
+		padding: 0.25rem 0.7rem;
+		font-size: 0.8125rem;
+		color: var(--color-gray-200);
+	}
+
+	.pvp-kin-sparks__chip:is(:hover, :focus-visible):not(:disabled) {
+		border-color: var(--color-gray-400);
+	}
+
+	.pvp-kin-sparks__chip:disabled {
+		cursor: default;
+		border-style: dashed;
+	}
+
+	.pvp-kin-sparks__chip[aria-pressed="true"] {
+		border-color: color-mix(in srgb, var(--spark) 70%, transparent);
+		background: color-mix(in srgb, var(--spark) 16%, transparent);
+		font-weight: 700;
+		color: var(--color-gray-50);
+	}
+
+	.pvp-kin-sparks__stars {
+		display: inline-flex;
+		flex: none;
+		overflow: hidden;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.5rem;
+	}
+
+	.pvp-kin-sparks__stars button {
+		padding: 0.25rem 0.6rem;
+		font-size: 0.8125rem;
+		letter-spacing: -0.05em;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-kin-sparks__stars button + button {
+		border-left: 1px solid var(--color-gray-600);
+	}
+
+	.pvp-kin-sparks__stars button[aria-pressed="true"] {
+		background: var(--color-gray-700);
+		color: var(--color-brand);
+	}
+
+	.pvp-kin-sparks__whites {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+
+	.pvp-kin-sparks__whites li {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.8125rem;
+		color: var(--color-gray-100);
+	}
+
+	.pvp-kin-sparks__whites li > span:first-child {
+		min-width: 0;
+		flex: 1;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.pvp-kin-sparks__drop {
+		display: grid;
+		width: 1.8rem;
+		height: 1.8rem;
+		flex: none;
+		place-items: center;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 0.5rem;
+		color: var(--color-gray-300);
+	}
+
+	.pvp-kin-sparks__drop:is(:hover, :focus-visible) {
+		border-color: var(--color-gray-400);
+		color: var(--color-gray-50);
+	}
+
+	.pvp-kin-sparks__drop svg {
+		width: 0.9rem;
+		height: 0.9rem;
+	}
+
+	@container pvp-team (min-width: 40rem) {
+		/* Up over the grid's row gap, so its line meets the plate. */
+		.pvp-member__parents {
+			margin: -0.6rem 0 0;
+		}
+
+		/* The row under it closes the panel's corner. */
+		.pvp-member:has(> .pvp-member__parents) > .pvp-member__plate {
+			border-radius: 0.75rem 0 0;
+		}
+
+		.pvp-kin-row,
+		.pvp-kin-add {
+			padding-inline: 0.9rem;
+		}
+
+		.pvp-kin-row {
+			padding-right: 2.5rem;
+		}
+
+		.pvp-kin-open {
+			padding: 0.25rem 0.9rem 0.9rem;
+		}
+
+		.pvp-kin-cards {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 

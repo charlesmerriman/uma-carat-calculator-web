@@ -428,6 +428,9 @@ team drawer edit the same teams and must save through one queue.
   (`isFocus` here, `is_focus` on the server, `focus` in the device store; at most one, set from
   the team window's selector) and `updatedAt`, the last change in ms, which picks between two
   teams for one event (`utils/pvpTeams.ts` `preferredTeam()`). All of it is the owner's alone.
+- **Her planned parents** (`members[].parents`, `types/parents.ts`): this page always sends the
+  key, `[]` for none, because a save without it means "a tab from before parents" and the server
+  keeps what it has. The device copy holds outfits and typed sparks, never a veteran's id.
 - **A team copied from the gallery** goes through `createTeam` like any new team, so a
   guest's copy lands in the device store and an account's on the server. Only an account's
   team can be posted: `post` (the gallery post's public id) is always null on the device,
@@ -537,7 +540,7 @@ a redirect; no route requires an account.
 
 Planned banners use a **discriminated union**:
 
-- `SavedPlannedBanner` — has `id` (from the DB) and `user`
+- `SavedPlannedBanner` — has `id` (from the DB)
 - `LocalPlannedBanner` — has `tempId` (client-only, before first save)
 
 Code tells the two apart by which key is set, and matches a row to its state by `id` or
