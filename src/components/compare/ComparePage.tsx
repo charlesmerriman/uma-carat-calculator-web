@@ -11,7 +11,7 @@
  * the table, from each card's own page.
  */
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type CSSProperties } from "react"
 import { Plus } from "lucide-react"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useRememberedFilter } from "../../hooks/useRememberedFilter"
@@ -21,6 +21,7 @@ import {
 	COMPARE_KEY, MAX_COMPARED, addCompared, compareRows, copyCompared, readCompared, uniqueCounts, writeCompared,
 	type ComparedCard,
 } from "../../utils/compareCards"
+import { CARD_TYPE_COLORS } from "../../utils/cardTypes"
 import { PAGE_CONTAINER } from "../../utils/encyclopedia"
 import { CARD_PAGE_STALE_MS, uniqueWords } from "../../utils/hoverCards"
 import { FramedCard } from "../FramedCard"
@@ -40,6 +41,8 @@ export const ComparePage = () => (
 		</div>
 	</EncyclopediaFrame>
 )
+
+const typeColour = (card: CatalogueSupportCard) => (card.card_type ? CARD_TYPE_COLORS[card.card_type] : undefined)
 
 /** A compared card whose id the catalogue knows. */
 type KnownCard = ComparedCard & { card: CatalogueSupportCard }
@@ -89,6 +92,7 @@ const CompareBody = () => {
 						label="Effects"
 						columns={columns.map(({ card, gameId, limitBreak, unique, row }, index) => ({
 							key: index,
+							accent: typeColour(card),
 							head: (
 								<CompareCardHead
 									card={card}
@@ -124,7 +128,7 @@ const CompareBody = () => {
 	)
 }
 
-/** Each compared card's unique effect in words, once however many times the card is there. */
+/** Each compared card's unique effect in words, once however many times the card is there: the card page's plate, with the card on it. */
 function UniqueEffects({ compared }: { compared: readonly KnownCard[] }) {
 	const cards = [...new Map(compared.map((entry) => [entry.gameId, entry.card]))]
 	const pages = useCardPages(cards.map(([gameId]) => gameId), { staleTime: CARD_PAGE_STALE_MS })
@@ -139,13 +143,13 @@ function UniqueEffects({ compared }: { compared: readonly KnownCard[] }) {
 			{uniques.length > 0 && (
 				<ul className="cmp-uniques">
 					{uniques.map(({ gameId, card, level, text }) => (
-						<li key={gameId}>
+						<li key={gameId} className="cmp-fx enc-unique" style={{ "--fx": typeColour(card) } as CSSProperties}>
 							<FramedCard card={card} className="cmp-uniques__art" />
 							<span className="cmp-uniques__words">
 								<b>{card.name}</b>
-								<span className="cmp-uniques__level">From level {level}</span>
-								<span>{text}</span>
+								<span className="enc-unique__text">{text}</span>
 							</span>
+							<span className="enc-unique__level">From level {level}</span>
 						</li>
 					))}
 				</ul>

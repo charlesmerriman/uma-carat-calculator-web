@@ -1,11 +1,18 @@
 /**
  * Things side by side: a column each, a row per effect, and ready words in the
  * cells (notes/card-compare-plan.md). It knows nothing about cards: what is
- * compared, and what a column's head holds, are the page's.
+ * compared, what a column's head holds and its colour are the page's.
+ *
+ * WHERE THEY DIFFER. A row whose numbers aren't all the same draws a thin bar
+ * under each one, in its column's colour, so the bars point at the differences
+ * and their lengths say how big they are. An "up to" value's bar is solid only
+ * as far as the card always gives, and an outline from there. The bars repeat
+ * the numbers, so a screen reader isn't told of them.
  *
  * TWO LAYOUTS, ONE MARKUP (compare.css). From 48rem the row names are a column
- * at the left and there are always five places, so adding one moves nothing. On
- * a phone five columns leave no room for that: each name sits on a line of its
+ * at the left and there are always five places, so adding one moves nothing
+ * (from 75rem one or two columns get three wide ones, the head's picture beside
+ * its controls: `data-roomy`). On a phone five columns leave no room for that: each name sits on a line of its
  * own over its numbers, and nothing scrolls sideways (a pinned row can't stick
  * to the page from inside a sideways scroller). ARIA roles, not a <table>:
  * the phone's layout needs `display: grid`, and Safari drops a table's own.
@@ -25,6 +32,8 @@ import type { CompareCell, CompareRow } from "../../utils/compareCards"
 export interface CompareColumn {
 	/** Its place: a column keeps its controls, and the keyboard its place, when what it shows changes. */
 	key: number
+	/** A CSS colour: a fill and an edge, never text. */
+	accent?: string
 	head: ReactNode
 	pin: ReactNode
 }
@@ -38,32 +47,33 @@ export function CompareTable({ label, columns, rows, add }: {
 }) {
 	const { tableRef, anchorRef, pinRef, headsRef, past } = usePastHeads()
 	const places = columns.length + (add ? 1 : 0)
+	const accents = columns.map(({ accent }) => (accent ? ({ "--fx": accent } as CSSProperties) : undefined))
 	return (
-		<div ref={tableRef} role="table" aria-label={label} className="cmp" style={{ "--places": places } as CSSProperties}>
+		<div ref={tableRef} role="table" aria-label={label} className="cmp" data-roomy={places <= 3} data-alone={columns.length === 1} style={{ "--places": places } as CSSProperties}>
 			<div ref={anchorRef} className="cmp-anchor" aria-hidden="true">
 				<div ref={pinRef} className="cmp-grid cmp-pin" data-shown={past}>
 					<span className="cmp-corner" />
-					{columns.map((column) => <span key={column.key} className="cmp-pin__col">{column.pin}</span>)}
+					{columns.map((column, index) => <span key={column.key} className="cmp-fx cmp-pin__col" style={accents[index]}>{column.pin}</span>)}
 				</div>
 			</div>
 			<div ref={headsRef} role="row" className="cmp-grid cmp-heads">
 				<span role="columnheader" className="cmp-corner"><span className="sr-only">Effect</span></span>
-				{columns.map((column) => <div key={column.key} role="columnheader" className="cmp-head">{column.head}</div>)}
-				{add && <div role="cell" className="cmp-head">{add}</div>}
+				{columns.map((column, index) => <div key={column.key} role="columnheader" className="cmp-fx cmp-head" style={accents[index]}>{column.head}</div>)}
+				{add && <div role="cell" className="cmp-next">{add}</div>}
 			</div>
 			{rows.map((row) => (
 				<div key={row.key} role="row" className="cmp-grid cmp-row">
 					<span role="rowheader" className="cmp-row__name">{row.label}</span>
-					{row.cells.map((cell, index) => <Cell key={index} cell={cell} />)}
+					{row.cells.map((cell, index) => <Cell key={index} cell={cell} accent={accents[index]} bar={row.differs} />)}
 				</div>
 			))}
 		</div>
 	)
 }
 
-function Cell({ cell }: { cell: CompareCell | null }) {
+function Cell({ cell, accent, bar }: { cell: CompareCell | null; accent: CSSProperties | undefined; bar: boolean }) {
 	return (
-		<span role="cell" className="cmp-cell">
+		<span role="cell" className="cmp-fx cmp-cell" style={accent}>
 			{cell === null ? "–" : (
 				<>
 					{cell.upTo && <span className="cmp-cell__upto">up to </span>}
@@ -71,6 +81,11 @@ function Cell({ cell }: { cell: CompareCell | null }) {
 						{cell.text}
 						{cell.unsure && <abbr title="Its unique effect has a part we can't read yet, so it may give more.">+?</abbr>}
 					</b>
+					{bar && (
+						<span className="cmp-bar" aria-hidden="true" style={{ "--share": cell.share } as CSSProperties}>
+							<span style={{ width: `${100 * cell.sure}%` }} />
+						</span>
+					)}
 				</>
 			)}
 		</span>
