@@ -6,6 +6,7 @@ import { TestQueryProvider } from "../test/TestQueryProvider"
 import { resetVeteranBatchForTests } from "../services/veteranBatch"
 import { resetLineageSparksForTests } from "../services/lineageSparksStore"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
+import type { PullRecord } from "../types/pullRecord"
 import type { PvpRun } from "../types/pvpRun"
 import type { Roster } from "../types/roster"
 import type { TrainedUma, VeteranDetail } from "../types/trainedUma"
@@ -78,6 +79,7 @@ let stored: TrainedUma[] = []
 let details: Record<number, Partial<Pick<VeteranDetail, "game_data" | "sparks">>> = {}
 let roster: Roster = { umas: [], support_cards: [] }
 let runs: PvpRun[] = []
+let pullRecords: PullRecord[] = []
 /** When set, PATCH /roster is refused with this sentence. */
 let rosterRefusal: string | null = null
 /** What the next imports answer instead of saving, first to last. */
@@ -135,6 +137,7 @@ beforeEach(() => {
 	details = {}
 	roster = { umas: [], support_cards: [] }
 	runs = []
+	pullRecords = []
 	rosterRefusal = null
 	importRefusals = []
 	holdNextRosterLoad = null
@@ -144,6 +147,8 @@ beforeEach(() => {
 		const path = new URL(String(url), "http://api").pathname
 		const body = await readBody(init)
 		sent.push({ method, path, body })
+		if (path === "/game-gachas") return new Response(JSON.stringify({ gachas: [] }), { status: 200 })
+		if (path === "/pull-records") return new Response(JSON.stringify({ records: pullRecords }), { status: 200 })
 		if (path === "/pvp-runs") return new Response(JSON.stringify(runs), { status: 200 })
 		if (path === "/roster" && method === "GET") {
 			const answer = JSON.stringify(roster)
@@ -221,6 +226,19 @@ describe("who sees what", () => {
 		expect(card.getByRole("heading", { name: "Oguri Cap" })).toBeInTheDocument()
 		expect(card.getByText("From the game")).toBeInTheDocument()
 		expect(card.getByText("Main Oguri")).toBeInTheDocument()
+	})
+})
+
+describe("the Pulls tab", () => {
+	it("counts the banners recorded, and loads and draws the tab only once it is opened", async () => {
+		pullRecords = [{ gacha: 777, product: null, full_price_pulls: 10, daily_pulls: 0, free_pulls: 0, ticket_pulls: 0, cards: [], updated_at: "2026-11-01T00:00:00Z" }]
+		show()
+		const tab = screen.getByRole("tab", { name: /Pulls/ })
+		await waitFor(() => expect(tab).toHaveTextContent("1"))
+		// The tab's own code asks for the banner list, so nothing has asked yet.
+		expect(calls("GET").some((call) => call.path === "/game-gachas")).toBe(false)
+		fireEvent.click(tab)
+		expect(await screen.findByText("Banner 777")).toBeInTheDocument()
 	})
 })
 
@@ -423,7 +441,7 @@ describe("the Umas and Support cards tabs", () => {
 
 		fireEvent.click(grid.getByRole("button", { name: "More list actions" }))
 		fireEvent.click(grid.getByRole("button", { name: "Start over" }))
-		expect(grid.getByText(/Remove all 1 umas\? This can't be undone\./)).toBeInTheDocument()
+		expect(grid.getByText(/Remove 1 umas\? This can't be undone\./)).toBeInTheDocument()
 		expect(calls("DELETE")).toHaveLength(0)
 		fireEvent.click(grid.getByRole("button", { name: "Remove all" }))
 		// The remove still waiting is sent, and answered, before the list is emptied.

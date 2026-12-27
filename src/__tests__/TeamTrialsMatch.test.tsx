@@ -537,14 +537,14 @@ describe("match averages on the board", () => {
 		expect(rows.map((row) => row.textContent)).toEqual([`${second.name}2 of 2`, `${first.name}1 of 2`])
 	})
 
-	/** Her Skills fired list on the Medium page, for skills fired `counts` times of 8. */
-	async function firedList(counts: number[]) {
+	/** Her Skills fired list on the Medium page, for `skills` fired `counts` times of 8. */
+	async function firedList(counts: number[], skills = SKILLS) {
 		const races = emptyRaces()
 		races.medium = [newSlot(1, "front", 1), null, null]
 		lineups = { current: { kind: "current", updated_at: "", races }, goal: null }
 		const key = VETERANS[0].import_key as number
 		stored = [storedMatch(1, "2026-12-09T10:00:00Z", key, 40000)]
-		tally = { runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
+		tally = { runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: skills.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
@@ -566,6 +566,16 @@ describe("match averages on the board", () => {
 		const list = await firedList([8, 7, 6, 5, 4, 3, 2, 1])
 		expect(within(list).getAllByText(/ of 8$/)).toHaveLength(8)
 		expect(within(list).queryByRole("button")).not.toBeInTheDocument()
+	})
+
+	it("keeps her unique on the first line when it never fired, with the fold below", async () => {
+		const unique = SKILLS.find((skill) => skill.rarity === 5)!
+		const whites = SKILLS.filter((skill) => skill.rarity === 1)
+		const list = await firedList([8, 7, 6, 6, 5, 5, 0], [...whites.slice(0, 6), unique])
+		const rows = within(list).getAllByRole("listitem")
+		expect(rows[0]).toHaveTextContent(`${unique.name}0 of 8`)
+		expect(rows[0]).toHaveAttribute("data-fire", "low")
+		expect(rows.slice(1).map((row) => (row.querySelector("em") ?? row).textContent)).toEqual(["8 of 8", "7 of 8", "6 of 8", "6 of 8", "+2"])
 	})
 
 	describe("Train next, from your lineup", () => {

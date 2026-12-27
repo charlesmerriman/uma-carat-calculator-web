@@ -1171,12 +1171,13 @@ post, a community guide, a section of the site's guide):
 ## Collection page (`components/collection/`)
 
 `/app/collection`: everything confirmed about the player's own game account (owner,
-2026-10-26; `notes/pvp-planner-plan.md`, R2, "The Collection"). Four tabs, `?tab=`
-(`veterans` by default, `umas`, `cards`, `history`): **Veterans** (umas they finished
-training), **Umas** and **Support cards** (what they own, `RosterGrids.tsx`), and **CM
-history** (`CmHistoryTab.tsx`). Each tab is a card with its count (veterans; owned of the
-Global umas or cards, with a bar; events with runs logged). "Import from the game"
-sits in the header: one import fills all three. The page is `max-w-7xl` (1280px) since the
+2026-10-26; `notes/pvp-planner-plan.md`, R2, "The Collection"). Five tabs, `?tab=`
+(`veterans` by default, `umas`, `cards`, `history`, `pulls`): **Veterans** (umas they finished
+training), **Umas** and **Support cards** (what they own, `RosterGrids.tsx`), **CM
+history** (`CmHistoryTab.tsx`) and **Pulls** (`pulls/PullsTab.tsx`). Each tab is a card with its count (veterans; owned of the
+Global umas or cards, with a bar; events with runs logged; banners recorded), five across, or
+three and two on a phone. "Import from the game"
+sits in the header: one import fills the first three. The page is `max-w-7xl` (1280px) since the
 redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mockup's link).
 
 - **CM history** (`CmHistoryTab.tsx`, `GET /pvp-runs`): read only. One card per event with
@@ -1186,6 +1187,16 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   Runs' own (`eventHistory` / `veteranRecords` in `utils/pvpRuns.ts`, over `summarizeRuns`),
   so the numbers match: days make the win rate, the Finals race counts on its own. A save in
   CM Runs marks the history stale (`useSaveRun`).
+- **Pulls** (`pulls/`, `GET /game-gachas` and `/pull-records`): every banner the game has run since
+  launch, the paid and ticket ones included, plus the selectors of started campaigns, with what the
+  player spent and got. The rows and every sum are pure functions in `utils/pullHistory.ts`; carats
+  use each banner's own prices from the API. **Cards are the game's ids** (`game_id`), on a record
+  and in a banner's rate-ups. A row opens in place into its form, and nothing is saved until Save,
+  which sends the whole record. Typing is only dropped by Cancel: any number of rows can be open, a
+  folded one with changes says "Not saved", and a filter leaves them on screen. A record whose banner
+  or card the site no longer lists keeps its row. `?banner=<game banner id>` opens one. The tab is a
+  chunk of its own, loaded by hand (`loadPullsTab.ts`) when it is opened; its tab card's count comes
+  from `services/pullRecordQueries.ts`, which imports nothing from `pulls/`.
 - **The Umas and Support cards grids** (`RosterGrids.tsx`): every Global uma or card as a
   tile (JP-only ones are not offered), its state ON the art: an uma's stars and potential
   and a card's spare copies (`.art-badge`, fixed colours over the art), and a card's limit break
@@ -2728,8 +2739,9 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   else (the team, 2026-12-21). Then the Goal's choice and the target, her
   strategy block, her "Base score" (skills only; whether Strong Start and Good Positioning
   count is one switch, `BASE_SCORE_COUNTS_START_AND_POSITION` in `teamTrialsOffer.ts`), the
-  bonuses, `RunnerStatsLines` (a skill fired in under half her matches is red, `firesLow`, and
-  its "+N" fold never hides a red line),
+  bonuses, `RunnerStatsLines` (her own unique is always the first of her skills, fired or not,
+  `uniqueFirst`; a skill fired in under half her matches is red, `firesLow`, and its "+N" fold
+  never hides a red line),
   and her deck and parents: a veteran's read only from her game data
   through the Collection's `TrainingDeck` and `ParentCard`, under `.g-kin`, which points the
   theme's colour tokens at the game's palette; a plan's are the player's to pick (next bullet).

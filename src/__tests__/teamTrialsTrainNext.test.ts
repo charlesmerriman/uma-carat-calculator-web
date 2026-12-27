@@ -139,6 +139,13 @@ describe("the places to train for, once matches are stored", () => {
 		expect(failingSkills(fires).map((row) => row.skill.name)).toEqual(["Two", "Three"])
 		expect(failingSkills(undefined)).toEqual([])
 	})
+
+	it("lists her own unique above them when it fails too, and not when it fires", () => {
+		const fire = (name: string, rarity: number, fired: number) => ({ skill: { name, rarity }, fired, of: 8 }) as SkillFire
+		const others = [fire("White", 1, 0), fire("Gold", 2, 2)]
+		expect(failingSkills([...others, fire("Unique", 5, 3)]).map((row) => row.skill.name)).toEqual(["Unique", "White", "Gold"])
+		expect(failingSkills([...others, fire("Unique", 5, 7)]).map((row) => row.skill.name)).toEqual(["White", "Gold"])
+	})
 })
 
 describe("the umas listed under a gap", () => {

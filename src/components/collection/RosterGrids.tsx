@@ -184,11 +184,13 @@ function ViewSwitch({ view, onView, owned, total }: { view: RosterView; onView: 
 	)
 }
 
-/** The ⋯ menu: Start over, which asks once before emptying the list. */
-function MoreMenu({ ownedCount, what, onClear }: {
+/** The ⋯ menu: Start over, which asks once before emptying the list. The Pulls tab has it too. */
+export function MoreMenu({ ownedCount, what, hint = `Empties your ${what}, to mark them again or import them fresh.`, onClear }: {
 	ownedCount: number
 	/** "umas" / "support cards", for the confirmation. */
 	what: string
+	/** The line under the button; null for none. */
+	hint?: string | null
 	onClear: () => void
 }) {
 	const [open, setOpen] = useState(false)
@@ -214,7 +216,7 @@ function MoreMenu({ ownedCount, what, onClear }: {
 				<div className="absolute right-0 top-full z-30 mt-2 flex w-72 flex-col gap-2 rounded-xl border border-gray-600 bg-gray-800 p-3 shadow-lg">
 					{confirming ? (
 						<>
-							<p className="text-sm text-gray-200">Remove all {ownedCount} {what}? This can&apos;t be undone.</p>
+							<p className="text-sm text-gray-200">Remove {ownedCount > 1 && "all "}{ownedCount} {what}? This can&apos;t be undone.</p>
 							<div className="flex gap-2">
 								<button
 									type="button"
@@ -236,9 +238,7 @@ function MoreMenu({ ownedCount, what, onClear }: {
 							<button type="button" className={`${SMALL_BUTTON} self-start`} disabled={ownedCount === 0} onClick={() => setConfirming(true)}>
 								Start over
 							</button>
-							<p className="text-xs text-gray-400">
-								{ownedCount === 0 ? "Nothing to remove yet." : `Empties your ${what}, to mark them again or import them fresh.`}
-							</p>
+							{(ownedCount === 0 || hint) && <p className="text-xs text-gray-400">{ownedCount === 0 ? "Nothing to remove yet." : hint}</p>}
 						</>
 					)}
 				</div>

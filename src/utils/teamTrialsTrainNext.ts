@@ -55,7 +55,7 @@ import type { TrainedUma } from "../types/trainedUma"
 import { passesGlobalFilter, type GlobalAvailability, type GlobalFilter } from "./globalAvailability"
 import { slotRating, whereOnTeam, type TrialsBook } from "./teamTrialsLineup"
 import { TRIALS_RACES, ratingOf, type Aptitudes, type TrialsRace } from "./teamTrialsRating"
-import { PERCENTILE_FLOOR, firesLow, type RunnerStats, type SkillFire } from "./teamTrialsStats"
+import { PERCENTILE_FLOOR, firesLow, uniqueFirst, type RunnerStats, type SkillFire } from "./teamTrialsStats"
 
 /** Veterans averaged for the player's usual level. */
 export const TOP_VETERANS = 15
@@ -205,11 +205,12 @@ export function trainPlaces(input: {
 
 /**
  * The skills to look at on an averaged card: those that fire in under half
- * her matches (`firesLow`, the race page's red lines), the least fired first.
+ * her matches (`firesLow`, the race page's red lines), the least fired first,
+ * with her own unique above them when it is one of them (`uniqueFirst`).
  */
 export function failingSkills(fires: readonly SkillFire[] | undefined): SkillFire[] {
 	// Shares compared by cross-multiplying, as skillFires does: no division.
-	return (fires ?? []).filter(firesLow).sort((a, b) => a.fired * b.of - b.fired * a.of)
+	return (fires ?? []).filter(firesLow).sort((a, b) => uniqueFirst(a, b) || a.fired * b.of - b.fired * a.of)
 }
 
 /**
