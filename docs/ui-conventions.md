@@ -3068,8 +3068,11 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   remembered on the device (`rankingsPinStore` choices, `rankings-choices`), beside a rail:
   search (any card or uma, with its place under the filters), the QC note, the guides with no
   scenario. **Every rule is `utils/guideRankings.ts`**: a card counts once per deck (the
-  borrowed card too, "N borrowed"; an alternative never), an uma once per guide and strategy
-  (times recommended, never stars), shares out of the decks or guide-strategies counted. A row
+  borrowed card too, "N borrowed"; an alternative never), an uma scores **the stars the guides gave
+  her**, summed over guides and strategies (the owner, 2026-12-27; times recommended before). Shares
+  are out of the decks counted, or of the stars counted. Every figure in a row counts the same thing
+  (an appearance's `count`), drawn "5★" where a bare number would sit beside an event's. Ties: more
+  events, then first seen. An api older than the stars is drawn as picks (`umaScore`). A row
   opens to by event (links), by strategy (a stacked bar), by deck tier and a sparkline over
   every counted event (`usageByEvent`), never a list of decks.
 - **The pinned window** (`RankingsDock.tsx`, owner 2026-10-27; redrawn in redesign step 3):
@@ -3086,7 +3089,7 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   open, a context line with "Change" (the list's one or two settings, which are the page's
   remembered choices, `rankings-choices`), a search (Guides, PvP), ten compact `RankRow`s and "Full
   page". Retract or Escape leaves a tab in the **bottom-left corner on every width** (icon, a count
-  of how many of the top ten moved since the window last showed them, `rankings-pin-seen` and
+  of how many of the top ten moved since the window last showed them, `rankings-pin-seen-2` and
   `utils/rankingsWindow.movedCount`; the list's short name from `desktop-nav` up). The open
   state is remembered from `desktop-nav` up; below that it starts retracted every load and
   opens as a drawer. The source stays mounted while retracted, since the corner tab's count
