@@ -247,9 +247,9 @@ local reading makes estimates depend on the viewer's timezone.
 
 What a player's daily training runs spend on TP refills and win in races:
 `utils/careerExpenses.ts`, whose header works one day out line by line. The settings are the
-player's (`careers_per_day`, `races_per_career`, `rerolls_per_career`), the prices and odds are
-constants, and `career_periods` in the payload says when a career costs half the TP (or a third) and
-when races pay more. The TP that comes back by itself, 144 a day, is used up before any carat is spent.
+player's (`careers_per_day`, `races_per_career`, `rerolls_per_career`, `reroll_pack`, and the
+`daily_carat` switch), the prices and odds are constants, and `career_periods` in the payload says when
+a career costs half the TP (or a third), when races pay more, and what changes for good. The TP that comes back by itself, 144 a day, is used up before any carat is spent.
 "Races per career" is the total the game shows at the end of a career, so the debut, which never pays,
 is taken off it.
 
@@ -264,6 +264,20 @@ a day, 12 races each and 1 reroll:
 | Feb 8 to Feb 10 | 3 | ordinary | -90 | -270 |
 | **The row** | **45** | | | **-2,630** |
 
+Three changes start on a predicted day and never end (`end: null`): up to 3 rerolls a career, the
+Reroll Pack, and the Daily Carat Pack's extra step on race carats. A banner ending Mar 20, 2028, from
+balances typed on Dec 10, 2027, for a player with 8 careers, 12 races, 3 rerolls typed and both packs:
+
+| Resets | Days | Kind of day | A day | Carats |
+|---|---|---|---|---|
+| Dec 11 to Dec 17 | 7 | 1 reroll is the most | -90 | -630 |
+| Dec 18 to Mar 11 | 85 | the Reroll Pack: all 3 free | -10 | -850 |
+| Mar 12 to Mar 20 | 9 | and race carats doubled | +12 | +108 |
+| **The row** | **101** | | | **-1,372** |
+
+- **A change counts from its day, never before.** The rerolls box takes 3 at once so the plan can hold
+  them, and says how many count until when (`rerollsWaiting`). Without the Reroll Pack the second and
+  third cost 30 carats each, so the same player's day goes from -90 to -570.
 - **It is the one source that can lower a balance as the date moves on.** The answer still depends
   on the date alone. Free carats only: a balance below zero is already a deficit the pull rules know.
 - **`careerSettings()` is the one test for "does this player count careers"**: the switch on and at
@@ -598,6 +612,43 @@ pair (a ★1 uma is 10%, an R card 3.75%). The row's picker lists them under SSR
 headings.
 Background, sources and the admin side: `backend/docs/data-model.md` ("Rate-up rates").
 
+### A ten-pull's last pull
+
+The 10th pull of a ten-pull is ★2 / SR or better, so it has its own chances
+(`RateUpCard.lastPullRate`): an SSR keeps its 0.75%, an R gets nothing, and a featured SR
+takes its usual share of the other 97%:
+
+```
+2.25% ÷ 18% (every SR together, total_rate_2) × 97% = 12.125%
+```
+
+Worked out from that ratio. No SR was featured on 2026-12-27, so it has not been read off
+the game's own rates screen. ★2 umas follow the same rule (three coming banners feature only
+a ★2, so their strip is about one).
+
+**Only a real ten-pull has one**, so the engine counts them from what pays for the row's pulls
+(`applyPullStrategy`, `BannerResources.tenPulls`):
+
+| Pulls | Ten-pulls |
+|---|---|
+| Free, on a banner that hands out ten a day (`freePullsPerDay`) | every whole ten |
+| Free, one a day | none |
+| Tickets | none: ten used at once are still single pulls |
+| The daily paid pull | none |
+| Full price | every whole ten. Assumed: a row doesn't say how it is pulled |
+
+Example: 100 pulls, 25 on tickets, are 75 at full price: seven ten-pulls and 30 single pulls.
+
+| One featured SR, all at full price | 10 pulls | 50 | 100 | 200 |
+|---|---|---|---|---|
+| At least one copy | 28.4% | 81.2% | 96.5% | 100% |
+| MLB | 0.0% | 2.1% | 22.2% | 89.4% |
+| MLB if every pull were 2.25% | 0.0% | 0.5% | 7.6% | 66.1% |
+
+`pullGroups` splits the pulls into the two chances, the way a step-up's are split. An SSR's
+last pull is no different, so its odds stay one plain binomial (`lastPull.test.ts` pins them to
+the last digit). "2.25%" beside a card's name is the chance on an ordinary pull.
+
 ### Copies already owned
 
 Every rate-up card has a stepper in the odds panel ("Own 1LB", in the strip's own words):
@@ -676,8 +727,8 @@ An uma row's odds panel says by which pull at least half the players have a firs
 (`halfByPull` in `utils/rowOptions.ts`): 93 at 0.75%, where the strip's None box first reads
 50% or less, and never past the exchange at 200. It counts from the banner's first pull,
 so it is left off once pulls have been made there or a copy is owned or reserved. It is left
-off a two-card row too, whose odds are about the pair, for a ★2 or ★1 card (a ten-pull's last
-pull is ★2 or better, which the flat rate leaves out), and off support rows, where the card is
+off a two-card row too, whose odds are about the pair, for a ★2 or ★1 card (whose answer would
+depend on what pays for the pulls: "A ten-pull's last pull"), and off support rows, where the card is
 chased to MLB.
 
 ### The pull simulator
@@ -687,7 +738,8 @@ opens one made-up run of the row's planned pulls beside the same strip. It is of
 row has pulls planned and a rate-up card, never on a step-up.
 
 - **It has no odds of its own** (`utils/pullSimulator.ts`). A named card's chance is its
-  `RateUpCard.rate`, the exchanges are `pityExchanges`, and the strip in the window is the
+  `RateUpCard.rate` (`lastPullRate` on a ten-pull's last pull; the run makes the row's ten-pulls
+  first), the exchanges are `pityExchanges`, and the strip in the window is the
   row's own six numbers. `pullSimulator.test.ts` pins both halves: every chance equals the
   strip's, and 50,000 seeded runs land in the strip's boxes as often as it says. Change the
   strip's maths and that test is where the simulator has to follow.

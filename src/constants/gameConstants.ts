@@ -265,6 +265,7 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	// Careers. 144 free TP is 1 every 10 minutes.
 	career_tp: 30,
 	reroll_tp: 30,
+	extra_reroll_carats: 30,
 	tp_per_refill: 30,
 	refill_carats: 10,
 	career_free_tp_per_day: 144,
@@ -328,6 +329,8 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	support_rate_up_pool_2: 0.03,
 	support_rate_up_rate_1: 0.0375,
 	support_rate_up_pool_1: 0.05,
+	// All ★2s, or all SRs, together: 18% of pulls.
+	total_rate_2: 0.18,
 
 	prediction_factor: 0.664,
 

@@ -45,6 +45,8 @@ export interface BannerResources {
 	maxPossiblePulls: number
 	/** Which resources those max pulls come from. Drives the row's "Free/Tickets/Paid" box. */
 	maxPullBreakdown: MaxPullBreakdown
+	/** Real ten-pulls among the planned pulls (`PullStrategyResult.tenPulls`). 0 on a step-up, whose odds have their own ladder. */
+	tenPulls: number
 	umaTickets: number
 	supportTickets: number
 	/**
@@ -139,6 +141,7 @@ export const EMPTY_BANNER_RESOURCES: BannerResources = Object.freeze({
 	ssrCrystals: 0,
 	ssrShards: 0,
 	usdSpent: 0,
+	tenPulls: 0,
 	freeCaratsSpent: 0,
 	paidCaratsSpent: 0,
 	ticketsSpent: 0,

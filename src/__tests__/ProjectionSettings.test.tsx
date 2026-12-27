@@ -6,7 +6,8 @@ import { CalculatorContext } from '../services/CalculatorContext'
 import { AuthContext, type AuthContextType } from '../services/AuthContext'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
-import type { CalculationConstants, CalculatorContextType, UserStats } from '../types'
+import type { CalculationConstants, CalculatorContextType, CareerPeriod, UserStats } from '../types'
+import { formatDate } from '../utils/dateFormat'
 
 /**
  * The projection settings, as the last row of the Income & Resources panel
@@ -18,7 +19,7 @@ import type { CalculationConstants, CalculatorContextType, UserStats } from '../
 let latestStats: UserStats | null = null
 const resetGuestPlan = vi.fn()
 
-function Harness({ stats: initial, signedIn = true, constants = DEFAULT_CONSTANTS, careers = false }: { stats?: Partial<UserStats>; signedIn?: boolean; constants?: CalculationConstants; careers?: boolean }) {
+function Harness({ stats: initial, signedIn = true, constants = DEFAULT_CONSTANTS, careers = false }: { stats?: Partial<UserStats>; signedIn?: boolean; constants?: CalculationConstants; careers?: boolean | CareerPeriod[] }) {
   const [stats, setStats] = useState<UserStats | null>({ ...DEFAULT_GUEST_STATS, ...initial })
   // Reported after render, where the test reads it.
   useEffect(() => {
@@ -29,7 +30,7 @@ function Harness({ stats: initial, signedIn = true, constants = DEFAULT_CONSTANT
     setUserStatsData: setStats,
     calculationConstants: constants,
     // The provider's gate: null while careers are closed (careersAccess.test.tsx).
-    careerPeriods: careers ? [] : null,
+    careerPeriods: careers === true ? [] : careers || null,
     resetGuestPlan,
   } as unknown as CalculatorContextType
   const auth = { isLoggedIn: signedIn, account: null } as unknown as AuthContextType
@@ -146,6 +147,28 @@ describe('ProjectionSettings', () => {
       fireEvent.change(screen.getByLabelText(label), { target: { value: '999' } })
     }
     expect(latestStats).toMatchObject({ careers_per_day: 100, races_per_career: 100, rerolls_per_career: 1 })
+  })
+
+  it('takes the 3 rerolls to come, counts 1 until the day, and says so only when more are typed', () => {
+    const start = new Date(Date.now() + 300 * 86_400_000).toISOString()
+    const { unmount } = render(
+      <Harness careers={[{ kind: 'max_rerolls', value: 3, start, end: null }]} stats={{ careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }} />,
+    )
+    open()
+    const note = `1 until ${formatDate(start)}`
+    const normal = '112 carats spent and 22 won on a normal day.'
+    expect(screen.queryByText(note)).not.toBeInTheDocument()
+    expect(screen.getByText(normal)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Rerolls per career'), { target: { value: '9' } })
+    expect(latestStats?.rerolls_per_career).toBe(3)
+    expect(screen.getByText(note)).toBeInTheDocument()
+    expect(screen.getByText(normal)).toBeInTheDocument()
+    unmount()
+
+    // Once the day has come, the same three all count.
+    render(<Harness careers={[{ kind: 'max_rerolls', value: 3, start: '2026-01-01T22:00:00Z', end: null }]} stats={latestStats!} />)
+    expect(screen.queryByText(/until/)).not.toBeInTheDocument()
+    expect(screen.getByText('592 carats spent and 22 won on a normal day.')).toBeInTheDocument()
   })
 
   it('leaves misc earnings as they are with careers on', () => {

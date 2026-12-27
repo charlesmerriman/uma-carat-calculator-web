@@ -37,6 +37,8 @@ export interface RateUpCard {
 	rarity: number
 	/** Per-pull chance as a DECIMAL (0.0075, not 0.75). */
 	rate: number
+	/** The same on a ten-pull's last pull (`lastPullRate`). An SSR's never differs. */
+	lastPullRate: number
 }
 
 /**
@@ -68,7 +70,27 @@ function rarityRule(
 }
 
 /**
- * Every rate-up card on the banner, with its rate, in the banner's order: a
+ * A card's chance on the 10th pull of a ten-pull, which is ★2 / SR or better.
+ *
+ *     ★3 / SSR   its usual rate: the guarantee takes nothing from the 3%
+ *     ★1 / R     0, it cannot come
+ *     ★2 / SR    the other 97% goes to the ★2s / SRs in their usual ratio,
+ *                and those are 18% of pulls together:
+ *                2.25% ÷ 18% x 97% = 12.125%
+ *
+ * The SR figure is worked out from that ratio (the team, 2026-12-27). No SR was
+ * featured then, so nobody has read it off the game's own rates screen. ★2 umas
+ * follow the same rule, by the same reading.
+ */
+function lastPullRate(rarity: number, rate: number, constants: CalculationConstants): number {
+	if (rarity === 1) return 0
+	// A total of 0 is a constant nobody filled in: the usual rate, not infinity.
+	if (rarity !== 2 || constants.total_rate_2 <= 0) return rate
+	return Math.min(rate / constants.total_rate_2, 1) * (1 - constants.rate_up_pool_3)
+}
+
+/**
+ * Every rate-up card on the banner, with its rates, in the banner's order: a
  * support banner's SSRs, then its SRs and Rs (`allRateUps`).
  */
 export function rateUpCards(
@@ -95,15 +117,17 @@ export function rateUpCards(
 		// A select banner's picks are SSRs, so they split the SSR pool only;
 		// its SRs and Rs share theirs by count like anywhere else.
 		const shares = (rarity === 3 ? picks : null) ?? sharing.get(rarity) ?? 1
+		// `shares` of 0 would divide to Infinity, and min() then falls back
+		// to the plain rate, which is the sensible reading of a stray 0.
+		const cardRate = overrides[card.id] ?? Math.min(rate, pool / shares)
 
 		return {
 			id: card.id,
 			name: card.name,
 			image: card.image,
 			rarity,
-			// `shares` of 0 would divide to Infinity, and min() then falls back
-			// to the plain rate, which is the sensible reading of a stray 0.
-			rate: overrides[card.id] ?? Math.min(rate, pool / shares),
+			rate: cardRate,
+			lastPullRate: lastPullRate(rarity, cardRate, constants),
 		}
 	})
 }
