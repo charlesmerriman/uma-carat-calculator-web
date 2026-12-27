@@ -144,6 +144,35 @@ describe("the note box's tools", () => {
 		expect(box()).toHaveValue("Run ((Oguri Cap))")
 	})
 
+	// The phone's banner card and a campaign's card clip: a floating list there
+	// is cut off, and showing it slid the card's insides out of sight (WebKit).
+	it.each([
+		["takes its own space in a card that clips", false],
+		["floats in the desktop drawer, which must not grow", true],
+	])("the list of names %s", async (_name, fill) => {
+		show(<BannerNoteEditor note="" bannerName="Mr. C.B." onCommit={vi.fn()} fill={fill} />)
+		await userEvent.type(box(), "((o")
+		expect(screen.getByRole("listbox").classList.contains("absolute")).toBe(fill)
+	})
+
+	it("brings the list above the phone's keyboard, also when the keyboard comes up after it", async () => {
+		const shown = vi.fn()
+		const visible = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 })
+		vi.stubGlobal("visualViewport", visible)
+		vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800)
+		vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function (this: HTMLElement) {
+			shown(this.style.scrollMarginBottom)
+		})
+		open()
+		await userEvent.type(box(), "((o")
+		expect(shown).toHaveBeenLastCalledWith("0px")
+		visible.height = 460
+		visible.dispatchEvent(new Event("resize"))
+		expect(shown).toHaveBeenLastCalledWith("340px")
+		vi.restoreAllMocks()
+		vi.unstubAllGlobals()
+	})
+
 	it("never lets a tool take the note past the cap, which would fail the plan's save", async () => {
 		const full = "x".repeat(NOTE_MAX_LENGTH - 2)
 		open(full)
