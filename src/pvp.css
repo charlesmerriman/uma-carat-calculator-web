@@ -2021,8 +2021,11 @@
 		color: var(--color-gray-300);
 	}
 
+	/* Wraps: five types don't fit beside the style menu on a 360px phone, and
+	   unwrapped they shrink until the counts sit under it. */
 	.pvp-mix--sm {
-		gap: 0.6rem;
+		flex-wrap: wrap;
+		gap: 0.35rem 0.6rem;
 	}
 
 	.pvp-mix--sm li {
