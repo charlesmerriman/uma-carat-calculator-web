@@ -22,7 +22,7 @@
  */
 import type { BannerCategory, LegendRaceEvent, RaceEvent, StoryEvent } from "../../types"
 import { nameMatches } from "../../utils/searchText"
-import { storyEventFilterLabel, storyEventKindKey, storyEventMatchesSearch, storyEventOrder } from "../../utils/storyEvents"
+import { LEGEND_RACES_LABEL, storyEventFilterLabel, storyEventKindKey, storyEventMatchesSearch, storyEventOrder } from "../../utils/storyEvents"
 import type { CharacterNicknameMap } from "../../utils/characterNicknames"
 import {
 	CATEGORY_LABELS,
@@ -108,7 +108,7 @@ export function filterOptions({ categories, races, markers, shownEvents, optiona
 	if (hasLegendRaces) {
 		// After the built-in kinds, before the ones the admin adds.
 		const firstAdded = [...kinds.values()].filter(({ event }) => !event.kind_label).length
-		eventOptions.splice(firstAdded, 0, { key: LEGEND_RACE_KEY, label: "Legend Races", group: "event", initial: "on" })
+		eventOptions.splice(firstAdded, 0, { key: LEGEND_RACE_KEY, label: LEGEND_RACES_LABEL, group: "event", initial: "on" })
 	}
 
 	return [

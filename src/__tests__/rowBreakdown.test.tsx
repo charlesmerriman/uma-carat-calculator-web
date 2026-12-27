@@ -15,12 +15,13 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { RowBreakdown } from "../components/carat-calculator/RowBreakdown"
 import { BALANCES, breakdownIsOpen, rowBreakdown, type BreakdownInputs } from "../components/carat-calculator/rowBreakdown"
+import { eventKindNames } from "../utils/incomeLabels"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { projectBannerResources } from "../hooks/useBannerResources"
 import { buildCaratForecast } from "../utils/caratForecast"
 import { createIncomeProjection, projectionWalkOrder } from "../utils/incomeProjection"
 import type {
-	AnniversaryEvent, BannerTimeline, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
+	AnniversaryEvent, BannerTimeline, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, StoryEvent, TeamTrialsRank,
 	UserPlannedBanner, UserPlannedPurchase, UserStats,
 } from "../types"
 
@@ -85,8 +86,12 @@ const INPUTS: BreakdownInputs = {
 	anniversaryEventData: [] as AnniversaryEvent[],
 	userPlannedPurchaseData: [] as UserPlannedPurchase[],
 	incomeLedger: [
-		ledgerRow({ source_id: 11, name: "Story event", date: day(4, "T22:00:00Z"), carats: 1200, uma_tickets: 3 }),
-		ledgerRow({ source_id: 12, name: "Login campaign", date: day(18, "T22:00:00Z"), carats: 500, support_tickets: 2 }),
+		ledgerRow({ source_id: 11, name: "Story event", date: day(4, "T22:00:00Z"), carats: 1200, uma_tickets: 3, event_kind: "story" }),
+		ledgerRow({ source_id: 12, name: "Login campaign", date: day(18, "T22:00:00Z"), carats: 500, support_tickets: 2, event_kind: "login_gift" }),
+		ledgerRow({ source_id: 13, name: "Login campaign 2", date: day(19, "T22:00:00Z"), carats: 900, event_kind: "login_gift" }),
+		ledgerRow({ source_id: 14, name: "17th Legend Race: Oguri Cap", date: day(6, "T22:00:00Z"), carats: 100, event_kind: "legend_race" }),
+		// A kind this payload has no event of, so nothing names it.
+		ledgerRow({ source_id: 15, name: "Something new", date: day(7, "T22:00:00Z"), carats: 50, event_kind: "brand_new" }),
 		ledgerRow({ source_id: 21, kind: "champions_meeting", name: "CM", date: day(9), event_number: 55 }),
 		ledgerRow({ source_id: 22, kind: "league_of_heroes", name: "LoH", date: day(25), event_number: 20 }),
 	],
@@ -96,8 +101,14 @@ const INPUTS: BreakdownInputs = {
 
 const ROWS = projectBannerResources(INPUTS).rows
 
+/** The events the kinds are named by: a built-in kind, and one of the admin's in the list the Timeline leaves out. */
+const EVENTS = {
+	storyEventData: [{ kind: "story", kind_label: null }],
+	optionalStoryEventData: [{ kind: "login_gift", kind_label: "Login gift" }],
+} as unknown as { storyEventData: StoryEvent[]; optionalStoryEventData: StoryEvent[] }
+
 vi.mock("../services/CalculatorContext", () => ({
-	useCalculatorData: () => ({ ...INPUTS, calculationConstants: INPUTS.constants }),
+	useCalculatorData: () => ({ ...INPUTS, calculationConstants: INPUTS.constants, ...EVENTS }),
 }))
 
 describe("a row's breakdown", () => {
@@ -118,6 +129,18 @@ describe("a row's breakdown", () => {
 				}
 			}
 		}
+	})
+
+	it("groups the event rewards by kind, the biggest first, adding up to the line", () => {
+		const eventKinds = eventKindNames([...EVENTS.storyEventData, ...EVENTS.optionalStoryEventData])
+		// "Last Uma" ends after all of them.
+		const events = rowBreakdown(4, { ...INPUTS, eventKinds }, ROWS)!.sides.carats.lines.find((line) => line.key === "events")!
+		expect(events.types.map((type) => [type.name, type.entries.length, type.amount])).toEqual([
+			["Login gift", 2, 1400], ["Story events", 1, 1200], ["Legend Races", 1, 100], ["Other events", 1, 50],
+		])
+		expect(events.types.reduce((sum, type) => sum + type.amount, 0)).toBe(events.amount)
+		// Only event rewards have kinds.
+		expect(rowBreakdown(4, INPUTS, ROWS)!.sides.carats.lines.filter((line) => line.types.length > 0).map((line) => line.key)).toEqual(["events"])
 	})
 
 	it("counts the banners charged before it, in the order they start, and never one left out", () => {
@@ -188,13 +211,18 @@ describe("the breakdown card", () => {
 		expect(within(card).queryByRole("button", { name: "Open the trace" })).toBeNull()
 	})
 
-	it("opens a dated line to its entries, and switches balance", () => {
+	it("opens event rewards to their kinds and a kind to its events, and switches balance", () => {
 		open()
 		const events = screen.getByRole("button", { name: /Event rewards/ })
 		expect(events).toHaveAttribute("aria-expanded", "false")
 		expect(screen.queryByText("Story event")).toBeNull()
 		fireEvent.click(events)
+		expect(screen.queryByText("Story event")).toBeNull()
+		fireEvent.click(screen.getByRole("button", { name: /Story events/ }))
 		expect(screen.getByText("Story event")).toBeInTheDocument()
+		// A dated line with no kinds opens straight to its entries.
+		fireEvent.click(screen.getByRole("button", { name: /Champions Meetings/ }))
+		expect(screen.getByText("CM")).toBeInTheDocument()
 
 		fireEvent.click(screen.getByRole("tab", { name: "Uma tickets" }))
 		expect(screen.getByRole("tab", { name: "Uma tickets" })).toHaveAttribute("aria-selected", "true")

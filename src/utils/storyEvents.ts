@@ -23,6 +23,9 @@ export const STORY_EVENT_KINDS: Record<StoryEventKind, { label: string; filter: 
 	special: { label: "Special event", filter: "Special events", order: 3 },
 }
 
+/** The filter's name for Legend Race events, which the API sends in a list of their own. */
+export const LEGEND_RACES_LABEL = "Legend Races"
+
 /** Every free card comes in this many copies (3 roulette, 1 points, 1 story; our game-data expert). */
 export const FREE_CARD_COPIES = 5
 

@@ -20,7 +20,7 @@ import {
 	type Ledger, type LedgerCurrency,
 } from "../components/admin/panel/lab/ledgerRows"
 import { EMPTY_SAMPLE, sampleStats } from "../components/admin/panel/lab/ledgerProfile"
-import { INCOME_LABELS } from "../components/admin/incomeLines"
+import { INCOME_LABELS } from "../utils/incomeLabels"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import type {
 	AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, LeagueOfHeroesRank, TeamTrialsRank,
@@ -164,14 +164,16 @@ describe("the Ledger's rows", () => {
 		}
 	})
 
-	it("names a purchase in its window without an amount the engine doesn't split", () => {
+	it("lists a purchase in its window by name, its paid carats apart from the free bonus", () => {
 		const paid = buildLedger(projection, ends, "paidCarats")
 		// Credited at 22:00 UTC on day 20, a second after the second banner ends: the third window's.
 		expect(paid.rows[1].cells.purchases.amount).toBe(0)
 		const bought = paid.rows[2].cells.purchases
 		expect(bought.amount).toBeGreaterThan(0)
 		expect(bought.entries).toHaveLength(1)
-		expect(bought.entries[0].amount).toBeNull()
+		expect(bought.entries[0]).toMatchObject({ name: "Anniversary: 2x Pack", amount: bought.amount })
+		const free = buildLedger(projection, ends, "freeCarats").rows[2].cells.purchases
+		expect(free.entries[0].amount).toBe(free.amount)
 		// And in no other window.
 		expect(paid.rows.filter((item) => item.cells.purchases.entries.length > 0)).toHaveLength(1)
 	})

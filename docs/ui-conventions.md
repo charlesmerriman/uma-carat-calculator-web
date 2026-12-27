@@ -4420,6 +4420,10 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   when they do. Free carats, uma tickets and support tickets only: paid carats are floored
   at zero and spent by banners outside the plan too, so they do not add up in three lines.
   The card ends on the figure the row shows (carats rounded down to the ten below).
+  **Event rewards open to their kinds first** (`entriesByType`), each with its count and sum, the
+  biggest first, and a kind to its events: a banner a year out has 189 of them. The kinds take the
+  Timeline filter's names, read off the payload's events (`eventKindNames`), the optional ones
+  included; one that nothing names reads "Other events".
   **`breakdownIsOpen()` is the one switch for who sees it: Admin view only today.** With it
   off the row is untouched (no role, no tab stop, no listener), and a row with nothing to
   break down (no banner, or one that has ended) never gets the opener. The opener has no
@@ -4470,7 +4474,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   device (`ledgerProfile.ts`), never another player's. A dated cell over twice its
   column's usual is edged in the warn colour (`oddCells`; recurring columns follow the
   window's length and are never judged). The parts' names and the record behind an entry
-  are `components/admin/incomeLines.ts`, shared with `TraceCard`. Dates (`LabDates.tsx`,
+  are `utils/incomeLabels.ts` (players read them too) and `components/admin/incomeLines.ts`. Dates (`LabDates.tsx`,
   `datesModel.ts`) lists every dated row from `GET /site-admin/lab/dates`
   (`useLabDates`, read with the page since the Overview shows the factor and each
   offset's reach) and lays the API's `steps` out as sentences: it never works a date

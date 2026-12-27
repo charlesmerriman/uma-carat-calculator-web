@@ -28,7 +28,8 @@ import { formatDate, formatUtcDay } from "../../../../utils/dateFormat"
 import { createIncomeProjection } from "../../../../utils/incomeProjection"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_ICON, ADMIN_SMALL, adminChip, adminCount } from "../../form/adminStyles"
-import { ENTRY_RESOURCE, INCOME_LABELS } from "../../incomeLines"
+import { INCOME_LABELS } from "../../../../utils/incomeLabels"
+import { ENTRY_RESOURCE } from "../../incomeLines"
 import { readSample, sampleStats, writeSample, type SampleProfile } from "./ledgerProfile"
 import {
 	LEDGER_CURRENCIES, bannerEnds, buildLedger, dayEnds, ledgerCsv, ledgerFigure, ledgerTotals, oddCells, oddDays,

@@ -1,27 +1,11 @@
 /**
- * The words for the engine's income parts (utils/incomeProjection.ts
- * `IncomePart`), shared by everything in Admin mode that draws them: the
- * trace card (TraceCard.tsx) and the Lab's Ledger (panel/lab/LabLedger.tsx).
- * One list, so a part is never called two things.
+ * What Admin mode adds to the engine's income parts, for the trace card
+ * (TraceCard.tsx) and the Lab's Ledger (panel/lab/LabLedger.tsx): the record
+ * behind an entry, and what it pays in words. The parts' names are players'
+ * too, so they are utils/incomeLabels.ts's.
  */
 
 import type { IncomePart } from "../../utils/incomeProjection"
-
-/** A part's name, by its key. */
-export const INCOME_LABELS: Record<string, string> = {
-	daily: "Daily carats",
-	team_trials: "Team Trials",
-	club_rank: "Club rank",
-	login_and_gifts: "Login and gifts",
-	misc_earnings: "Misc earnings",
-	daily_carat_pack: "Daily carat pack",
-	training_pass: "Training pass",
-	shop_tickets: "Shop tickets",
-	events: "Event rewards",
-	champions_meeting: "Champions Meetings, at your rank",
-	league_of_heroes: "League of Heroes, at your rank",
-	purchases: "Campaign purchases",
-}
 
 /**
  * Where a ledger entry's record is opened, by the ledger row's kind. An
