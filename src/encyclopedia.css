@@ -1703,7 +1703,7 @@
 	.enc-switch button:hover {
 		color: var(--color-gray-50);
 	}
-	.enc-switch button[aria-pressed="true"] {
+	.enc-switch button:is([aria-pressed="true"], [aria-checked="true"]) {
 		background: var(--c1-ink);
 		color: var(--color-gray-900);
 	}

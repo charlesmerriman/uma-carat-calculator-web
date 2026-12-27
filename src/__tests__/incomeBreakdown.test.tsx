@@ -262,9 +262,34 @@ describe("the trace card", () => {
 		fireEvent.click(daily.getByRole("button", { name: "Club rank" }))
 		expect(currentAdminSelection()).toMatchObject({ kind: "record", resource: "clubrank", id: "1" })
 		const dated = within(screen.getByRole("region", { name: "On their dates" }))
+		// Event rewards come by kind, closed: this ledger says no kind, so there is one.
+		expect(dated.queryByRole("button", { name: "Story event" })).toBeNull()
+		fireEvent.click(dated.getByRole("button", { name: /^Other events/ }))
 		fireEvent.click(dated.getByRole("button", { name: "Story event" }))
 		expect(currentAdminSelection()).toMatchObject({ resource: "storyevent", id: "11" })
 		closeAdminEditor(true)
+		publishTrace(null)
+	})
+
+	it("lists event rewards by kind, adding up to the line, the most carats first", () => {
+		const kinds: Record<number, string> = { 11: "story", 12: "login_gift", 13: "login_gift" }
+		const inputs = (rows: IncomeLedgerRow[]): TraceInputs => ({
+			userStatsData: stats, clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
+			anniversaryEventData: [], userPlannedPurchaseData: [], incomeLedger: rows, careerPeriods: null, constants: DEFAULT_CONSTANTS, userPlannedBannerData: [],
+			eventKinds: new Map([["story", "Story events"], ["login_gift", "Login gift"]]),
+		})
+		const id = `day-${new Date(day(60, "T21:59:59Z")).getTime()}`
+		const trace = traceFor(id, inputs(ledger.map((one) => ({ ...one, event_kind: kinds[one.source_id] ?? null }))), NOW)!
+		// The kinds move no total.
+		expect(trace.breakdown.totals).toEqual(traceFor(id, inputs(ledger), NOW)!.breakdown.totals)
+		publishTrace(trace)
+		render(<TraceCard id={id} />)
+		const dated = within(screen.getByRole("region", { name: "On their dates" }))
+		const groups = dated.getAllByRole("button", { expanded: false })
+		const carats = groups.map((group) => Number(/([\d,]+) carats/.exec(group.lastElementChild?.textContent ?? "")?.[1].replace(/,/g, "") ?? 0))
+		expect(groups.map((group) => /^\D+/.exec(group.textContent ?? "")?.[0])).toEqual(expect.arrayContaining(["Story events", "Login gift", "Other events"]))
+		expect(carats).toEqual([...carats].sort((a, b) => b - a))
+		expect(carats.reduce((sum, value) => sum + value, 0)).toBe(trace.breakdown.parts.find((part) => part.key === "events")!.freeCarats)
 		publishTrace(null)
 	})
 

@@ -4,6 +4,10 @@
  * any other card on the site), its limit break, whether its unique effect
  * counts, and copy and remove. `CompareCardPin` is its short copy for the
  * pinned row.
+ *
+ * The limit break is the card page's switch where a column has room for one,
+ * and a dropdown where it doesn't (a phone, a tablet). Both are here and
+ * compare.css shows one, so only that one is ever read out or tabbed to.
  */
 
 import { ChevronDown, Copy, X } from "lucide-react"
@@ -12,7 +16,10 @@ import { COMPARE_LIMIT_BREAKS } from "../../utils/compareCards"
 import { cardHref } from "../../utils/encyclopediaRoutes"
 import { CARD_LINK_TITLE, hoverCardProps } from "../../utils/hoverCards"
 import { FramedCard } from "../FramedCard"
-import { TileLink } from "../encyclopedia/pieces"
+import { Switch, TileLink } from "../encyclopedia/pieces"
+
+/** The card page's words for them (CardEffects.tsx): the switch has no room for "0LB". */
+const SWITCH_OPTIONS = COMPARE_LIMIT_BREAKS.map((word, value) => ({ value, label: word === "MLB" ? word : String(value) }))
 
 export function CompareCardHead({ card, gameId, limitBreak, onLimitBreak, unique, onUnique, onCopy, onRemove }: {
 	card: CatalogueSupportCard
@@ -33,7 +40,10 @@ export function CompareCardHead({ card, gameId, limitBreak, onLimitBreak, unique
 				<FramedCard card={card} limitBreaks={limitBreak} className="cmp-card__art" />
 				<span className="cmp-card__name">{card.name}</span>
 			</TileLink>
-			<span className="cmp-lb">
+			<span className="cmp-lb cmp-lb--switch">
+				<Switch label={`Limit break, ${card.name}`} options={SWITCH_OPTIONS} value={limitBreak} onChange={onLimitBreak} oneStop />
+			</span>
+			<span className="cmp-lb cmp-lb--menu">
 				<select aria-label={`Limit break, ${card.name}`} value={limitBreak} onChange={(event) => onLimitBreak(Number(event.target.value))}>
 					{COMPARE_LIMIT_BREAKS.map((word, value) => <option key={word} value={value}>{word}</option>)}
 				</select>
@@ -65,7 +75,8 @@ export function CompareCardPin({ card, limitBreak }: { card: CatalogueSupportCar
 	return (
 		<>
 			<FramedCard card={card} className="cmp-pin__art" />
-			{COMPARE_LIMIT_BREAKS[limitBreak]}
+			<span className="cmp-pin__name">{card.name}</span>
+			<b>{COMPARE_LIMIT_BREAKS[limitBreak]}</b>
 		</>
 	)
 }

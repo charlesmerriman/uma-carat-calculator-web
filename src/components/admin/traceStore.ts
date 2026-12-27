@@ -10,6 +10,7 @@
  */
 
 import { useSyncExternalStore } from "react"
+import type { EventKindNames } from "../../utils/incomeLabels"
 import type { IncomeBreakdown } from "../../utils/incomeProjection"
 
 export interface IncomeTrace {
@@ -18,6 +19,8 @@ export interface IncomeTrace {
 	title: string
 	end: string
 	breakdown: IncomeBreakdown
+	/** What the kinds of event are called: the card is outside the provider that holds the events. */
+	eventKinds?: EventKindNames
 	/**
 	 * The monthly tiles' trace only: the tiles' own figures, and whether the
 	 * breakdown beside them divides down to those figures. They are two sums

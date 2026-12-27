@@ -35,7 +35,7 @@ import type { UserPlannedBanner } from "../../types"
 import { plannedBannerTarget, plannedBannerTimeline } from "../../utils/bannerHelpers"
 import { countedAt, createIncomeProjection, isCharged, projectionWalkOrder, type IncomeEntry, type IncomePart, type IncomeProjectionParams } from "../../utils/incomeProjection"
 import { endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
-import { INCOME_LABELS, OTHER_EVENTS, type EventKindNames } from "../../utils/incomeLabels"
+import { INCOME_LABELS, byEventKind, type EventKindNames } from "../../utils/incomeLabels"
 
 export type BreakdownBalance = "carats" | "umaTickets" | "supportTickets"
 
@@ -106,17 +106,16 @@ function workingText(part: IncomePart, field: "freeCarats" | "umaTickets" | "sup
 	return terms.map((term) => `${figure(term.count)} ${term.unit[term.count === 1 ? 0 : 1]} × ${figure(term.each)}`).join(" + ")
 }
 
-/** Event entries by kind, each kind with its sum, the biggest first. A kind nothing names still gets a line. */
+/** Event entries by kind, each kind with its sum, the biggest first. */
 function entriesByType(items: readonly IncomeEntry[], field: "freeCarats" | "umaTickets" | "supportTickets", names: EventKindNames | undefined): BreakdownType[] {
-	const types = new Map<string, BreakdownType>()
-	for (const item of items) {
-		const key = item.eventKind ?? ""
-		const type = types.get(key) ?? { key, name: names?.get(key) ?? OTHER_EVENTS, amount: 0, entries: [] }
-		type.amount += item[field]
-		type.entries.push({ at: item.at, name: item.name, amount: item[field] })
-		types.set(key, type)
-	}
-	return [...types.values()].sort((a, b) => b.amount - a.amount)
+	return byEventKind(items, names)
+		.map(({ key, name, entries }) => ({
+			key,
+			name,
+			amount: entries.reduce((sum, item) => sum + item[field], 0),
+			entries: entries.map((item) => ({ at: item.at, name: item.name, amount: item[field] })),
+		}))
+		.sort((a, b) => b.amount - a.amount)
 }
 
 /**

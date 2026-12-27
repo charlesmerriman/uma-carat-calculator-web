@@ -3537,6 +3537,16 @@ Open to everyone and prerendered as the app shell, like the lists. It wears the 
   and the address carries a copy, as a list's filters. Its line in the spec has `repeats`, since a card may be there twice.
 - **`CompareTable` knows columns and rows of ready text**, nothing about cards: another kind of thing
   to compare is another maker of columns and rows.
+- **It wears the card page's pieces**: the limit break `Switch`, and the unique effect plate
+  (`.enc-unique`) with its card on it. `oneStop` makes the switch one Tab stop with the arrow keys
+  picking, since there is one per column. Under 64rem a column has no room for it and a dropdown
+  stands in: both are in the page and `compare.css` shows one.
+- **A column has one centre line**: the art, the name, the controls and every number are centred on
+  it, in the pinned row too. From 64rem Copy and Remove sit at the two sides of Unique, so Unique
+  stays on the line in a full table, which has no Copy. There are always five places from 48rem, so
+  the page looks the same with one card as with five.
+- **No row says which card is better, or which number is best**: a bigger one may be conditional.
+  Bars under the numbers were built and taken out before release (the owner, 2026-12-27).
 - **On a phone each effect's name sits over its numbers**, and nothing scrolls sideways: a pinned row
   can't stick to the page from inside a sideways scroller. The pinned copy of the heads is a second
   copy in a zero-tall sticky anchor, for the screen header's reason (a sticky box that shrinks flickers).
