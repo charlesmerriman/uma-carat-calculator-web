@@ -1186,7 +1186,8 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   record across every event, best rate first, linking to her card. The counting is CM
   Runs' own (`eventHistory` / `veteranRecords` in `utils/pvpRuns.ts`, over `summarizeRuns`),
   so the numbers match: days make the win rate, the Finals race counts on its own. A save in
-  CM Runs marks the history stale (`useSaveRun`).
+  CM Runs is written into the history and marks it stale (`updateHistory` in
+  `services/pvpRunQueries.ts`): the planner has it at once, and this tab reads it again when opened.
 - **Pulls** (`pulls/`, `GET /game-gachas` and `/pull-records`): every banner the game has run since
   launch, the paid and ticket ones included, plus the selectors of started campaigns, with what the
   player spent and got. The rows and every sum are pure functions in `utils/pullHistory.ts`; carats
@@ -2412,8 +2413,8 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   is guessed: null is "not known", never 0.** A day has no total until all four tickets are finished
   or skipped, and no carats show until the league (and for Days 3 and 4 the Round 2 group) is
   picked, asked on the day card (`EventQuestions`). Amounts come from `calculation_constants` and the
-  CM finish rows, as parameters. The Timeline's "Your rewards" reads the same sums (`docs/timeline.md`);
-  the planner reads none of it.
+  CM finish rows, as parameters. The planner and the Timeline's "Your rewards" count the same sums
+  ("Logged Champions Meeting results" in `docs/resource-projection-logic.md`).
 - **Three answers are about the whole event and live on the Finals' row**: the league, the Round 2
   group and "Did not qualify" (`missed_finals`). Clearing the Finals keeps them, on the server and in
   the cache (`clearedContent`, applied in `useSaveRun`), and a bulk change's Undo leaves them as they

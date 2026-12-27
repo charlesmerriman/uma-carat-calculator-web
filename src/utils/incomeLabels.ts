@@ -20,7 +20,7 @@ export const INCOME_LABELS: Record<string, string> = {
 	training_pass: "Training pass",
 	shop_tickets: "Shop tickets",
 	events: "Event rewards",
-	champions_meeting: "Champions Meetings, at your rank",
+	champions_meeting: "Champions Meetings",
 	league_of_heroes: "League of Heroes, at your rank",
 	purchases: "Campaign purchases",
 }

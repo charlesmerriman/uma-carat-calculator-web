@@ -21,6 +21,7 @@ import { useEffect } from 'react'
 import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CalculatorProvider } from '../services/CalculatorProvider'
+import { TestQueryProvider } from '../test/TestQueryProvider'
 import { useCalculatorData } from '../services/CalculatorContext'
 import {
 	freshCalculatorDataFetch,
@@ -144,9 +145,11 @@ const ctx = (): CalculatorContextType => {
 
 const renderLoaded = async (): Promise<void> => {
 	render(
-		<CalculatorProvider>
-			<Probe />
-		</CalculatorProvider>
+		<TestQueryProvider>
+			<CalculatorProvider>
+				<Probe />
+			</CalculatorProvider>
+		</TestQueryProvider>
 	)
 	await waitFor(() => expect(latest.current?.isLoading).toBe(false))
 }

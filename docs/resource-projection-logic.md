@@ -59,6 +59,7 @@ running spend total — it just stops carrying income.
 | `utils/utcDates.ts` | `DATEDIF` / `EOMONTH` / `WEEKDAY` / `CEILING` equivalents, in UTC |
 | `utils/cumulativeIncome.ts` | One closed form per income source |
 | `utils/incomeLedger.ts` | Queries over the ledger (event payouts, race counts) |
+| `hooks/useProjectionLedger.ts`, `utils/raceResults.ts` | The ledger the projection reads: skipped races out, logged CM Runs results in (see "Logged Champions Meeting results") |
 | `utils/incomeProjection.ts` | `incomeTo(end)`, the campaign credits, the walk order and the date each row is counted to (`countedAt`), shared by the rows and the forecast chart |
 | `hooks/useBannerResources.ts` | The engine: income − spend, per banner |
 | `utils/projectionAnchor.ts` | Where the projection starts: the clock, or the date the balances are from (see "The date the balances are from") |
@@ -328,13 +329,47 @@ things matter here:
   those rows already gone (`withoutSkippedRaces`, `utils/raceParticipation.ts`).
   The planner rows, the income tiles and the uncap panel therefore can't disagree
   about a skip, and no engine function knows skips exist. `fullIncomeLedger` keeps
-  every row, for the Timeline switch alone (it must find a skipped event to offer
-  it back); never project from it. The switch is drawn only while the row's date is
+  every row as served, for the Timeline switch (it must find a skipped event to offer
+  it back) and for someone else's plan; never project the player's own from it. The switch is drawn only while the row's date is
   `>= today` by the clock (`racePayoutAhead`), the projection's own bound unless a balance date
   is set.
 - **No row is filtered by "today" server-side.** The ledger is a set of dated
   facts; the projection applies its window client-side (`now ≤ instant ≤ E` for event
   payouts, `racesFrom ≤ instant ≤ E` for race payouts) so the whole calculation shares one anchor.
+
+### Logged Champions Meeting results
+
+A player who logs a meeting in CM Runs has its real carats counted in place of the finish they picked
+(`utils/raceResults.ts`, 2026-12-27). **A logged result changes the amount of a payout the ledger
+already lists. It never adds one, and never changes which payouts count.** Each payout is dated at the
+reset that opens its day, before that day's tickets can be raced, so a day is either in the typed
+balance or after it, never both. Balances from Dec 19, 12:00 UTC, "Champion" picked:
+
+| Payout | Pays at | Typical | Logged | Counts |
+|---|---|---|---|---|
+| Day 1 | Dec 18, 22:00 | 130 | 120 | 0, it's in the balance |
+| Day 2 | Dec 19, 22:00 | 130 | 120 | 120 |
+| Day 3 | Dec 20, 22:00 | 270 | 295 | 295 |
+| Day 4 | Dec 21, 22:00 | 270 | one ticket missing | 270 |
+| Finals | Dec 23, 22:00 | 2,500, 5 + 5 tickets | 1,800, 4 + 4 tickets | 1,800, 4 + 4 tickets |
+| Total | | 3,170 | | 2,485 (685 and no tickets with the Finals missed) |
+
+- **One place**: `hooks/useProjectionLedger.ts`, which `CalculatorProvider` calls once, puts
+  `logged_carats` and `logged_tickets` on the row after the skips are taken out. `incomeLedger` is that
+  ledger, so the rows, tiles, chart, breakdown and the Timeline's panel all follow. They are read by
+  `racePayoutCarats` and `raceTickets` in `utils/incomeLedger.ts` alone.
+- **null is "not known"** and counts the typical amount; 0 is an amount. With no finish picked, a
+  logged payout still counts and the rest are 0.
+- **Whose**: the signed-in player's, on their main resources. Not on a plan with separate resources
+  (another game account), an event they skip, or a meeting that hasn't started.
+- **Never on someone else's plan**: `PlanRows` (shared and posted plans) and `PostedIncome` read
+  `fullIncomeLedger`, the ledger as served, and so does the Lab's sample.
+- **Asked for only when it matters**: while a started meeting still pays after the balance date, which
+  is no request on most days. Until the answer comes, and if it fails, typical amounts count. A save in
+  CM Runs is written into the cached answer (`updateHistory`), with no request of its own.
+- With no balance date, only a missed Finals and a day just opened can move a figure: every other
+  logged day is already behind today.
+- Any test that renders `CalculatorProvider` needs `TestQueryProvider`.
 
 ### Event payouts
 

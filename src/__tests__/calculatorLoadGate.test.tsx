@@ -13,6 +13,7 @@ import { useEffect } from 'react'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CalculatorProvider } from '../services/CalculatorProvider'
+import { TestQueryProvider } from '../test/TestQueryProvider'
 import { useCalculatorData } from '../services/CalculatorContext'
 import {
 	CALCULATOR_DATA_TIMEOUT_MS,
@@ -96,9 +97,11 @@ const advance = async (ms: number): Promise<void> => {
 
 const mount = (): void => {
 	render(
-		<CalculatorProvider>
-			<Probe />
-		</CalculatorProvider>
+		<TestQueryProvider>
+			<CalculatorProvider>
+				<Probe />
+			</CalculatorProvider>
+		</TestQueryProvider>
 	)
 }
 

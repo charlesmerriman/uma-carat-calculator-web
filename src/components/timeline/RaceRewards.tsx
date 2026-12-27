@@ -4,12 +4,11 @@
  * payout day (owner, 2026-10-29: it fills the space under Course details and
  * puts a number next to the "Taking part" switch).
  *
- * The numbers come from hooks/useRaceRewards, which reads the same split and
- * the same bounds as the projection (utils/incomeLedger raceRewardSchedule),
- * so this panel and the planner rows can't disagree. A day that has paid and
- * is fully logged in CM Runs shows what it earned instead, and a finished
- * Champions Meeting the player logged keeps the panel, with a dash on a day
- * that isn't fully logged (notes/run-carats-plan.md, Design 6).
+ * The numbers come from hooks/useRaceRewards, which reads the projection's own
+ * ledger row, so this panel and the planner rows can't disagree. A day fully
+ * logged in CM Runs shows what it earned in both, and a finished Champions
+ * Meeting the player logged keeps the panel, with a dash on a day that isn't
+ * fully logged and is in their balance (notes/run-carats-plan.md, Design 6).
  */
 
 import { Check, Gift } from "lucide-react"
@@ -30,10 +29,10 @@ function dayText(carats: number | null): string {
 	return `${carats < 0 ? "−" : "+"}${Math.abs(carats).toLocaleString()}`
 }
 
-function dayTitle({ carats, paid, logged }: RaceRewardDay): string | undefined {
-	if (carats === null) return "Not fully logged in CM Runs"
-	if (logged) return "What you earned, from CM Runs"
-	return paid ? "Already paid, so it's in the balance you entered" : undefined
+function dayTitle({ carats, paid, inBalance, logged }: RaceRewardDay): string | undefined {
+	if (logged) return inBalance ? "What you earned, from CM Runs. It's in the balance you entered" : "What you earned, from CM Runs"
+	if (carats === null) return paid ? "Not fully logged in CM Runs" : undefined
+	return inBalance ? "Already paid, so it's in the balance you entered" : undefined
 }
 
 function totalTitle({ days, rankName }: RaceRewardsData): string {
@@ -71,11 +70,11 @@ export function RaceRewards({ rewards }: { rewards: RaceRewardsData }) {
 				{days.map((day) => (
 					<li
 						key={day.at}
-						className={`min-w-0 rounded-lg border border-gray-600/80 bg-gray-700/70 px-2 py-2 ${day.paid && !day.logged && day.carats !== null ? "opacity-50" : ""}`}
+						className={`min-w-0 rounded-lg border border-gray-600/80 bg-gray-700/70 px-2 py-2 ${day.inBalance && !day.logged && day.carats !== null ? "opacity-50" : ""}`}
 						title={dayTitle(day)}
 					>
 						<div className="flex items-center gap-1 truncate text-xs font-semibold tracking-wide text-gray-400">
-							{day.paid && day.carats !== null && <Check className="h-3 w-3 shrink-0" aria-label="Paid" />}
+							{day.inBalance && day.carats !== null && <Check className="h-3 w-3 shrink-0" aria-label="Paid" />}
 							<span className="truncate">{formatDate(day.at)}</span>
 						</div>
 						<div className="mt-1 truncate text-[15px] leading-snug font-semibold text-gray-50">

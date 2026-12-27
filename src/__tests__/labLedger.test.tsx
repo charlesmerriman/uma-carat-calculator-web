@@ -242,7 +242,7 @@ describe("the Ledger's download", () => {
 		)
 		const lines = text.split("\n")
 		expect(lines[0].startsWith("Banner,Ends,Daily carats,Team Trials,")).toBe(true)
-		expect(lines[0].endsWith(',"Champions Meetings, at your rank",This window,To this date')).toBe(true)
+		expect(lines[0].endsWith(',Champions Meetings,This window,To this date')).toBe(true)
 		expect(lines[2].startsWith("Second + Second's pair,2026-12-21,")).toBe(true)
 		expect(lines).toHaveLength(3)
 		const last = lines[2].split(",")
