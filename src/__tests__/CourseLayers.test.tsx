@@ -392,10 +392,10 @@ describe("the course map's layers", () => {
 
 describe("Stick to top (owner, 2026-11-20)", () => {
 	// The PvP page's root carries the line the strip docks on (usePvpStickyOffsets).
-	const onPage = (anchorTop: number) => {
+	const onPage = (anchorTop: number, width = 1000) => {
 		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
 			const top = this.hasAttribute("data-strip-anchor") ? anchorTop : 0
-			return { x: 0, y: top, top, left: 16, right: 1016, width: 1000, height: 300, bottom: top + 300, toJSON: () => ({}) } as DOMRect
+			return { x: 0, y: top, top, left: 16, right: 16 + width, width, height: 300, bottom: top + 300, toJSON: () => ({}) } as DOMRect
 		})
 		return render(
 			<div style={{ "--pvp-stick-line": "120px" } as React.CSSProperties}>
@@ -459,6 +459,19 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		fireEvent.click(inRow)
 		const inPlace = screen.getByRole("group", { name: "Map view" })
 		expect(within(inPlace).getByRole("button", { name: "Both" })).toHaveAttribute("aria-pressed", "true")
+	})
+
+	it.each([[1000, false], [734, true]])("puts Both's strip beside the track, or under it where the bar is narrow (%i px)", async (width, under) => {
+		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("null", { status: 404 }))
+		act(() => {
+			setStickyMap(true)
+			setStuckView("both")
+		})
+		onPage(80, width)
+		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		// The row both drawings sit in is the bar's last child, under its header row.
+		expect(bar.lastElementChild!.children).toHaveLength(2)
+		expect(bar.lastElementChild!.classList.contains("flex-col")).toBe(under)
 	})
 
 	it("names the lit skills in the bar's top row in Track and Both, not over the strip (owner, 2026-11-29)", async () => {
