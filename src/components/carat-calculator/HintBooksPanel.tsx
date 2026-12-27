@@ -11,7 +11,7 @@
  */
 
 import { useId, useMemo } from "react"
-import { BookText, Book as BookIcon, ChevronDown, Library } from "lucide-react"
+import { ChevronDown, Library } from "lucide-react"
 import { motion, useReducedMotion } from "framer-motion"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
@@ -29,12 +29,6 @@ import { EstimateBannerSelect } from "./EstimateBannerSelect"
 
 const FIELD =
 	"rounded-md border border-gray-600 bg-gray-700 px-1 py-1 text-center text-xs text-gray-100 outline-none focus:border-gray-500 @income-wide:text-sm"
-
-/** The books' own colours in the game: green for white skills, gold for the rare ones. */
-const TINT = {
-	common: "text-emerald-400 in-data-[theme-mode=light]:text-emerald-700",
-	rare: "text-amber-400 in-data-[theme-mode=light]:text-amber-700",
-}
 
 /** Past any real plan, and few enough digits for the box. */
 const MAX_UMAS = 99
@@ -128,12 +122,12 @@ export const HintBooksPanel = () => {
 						<tbody>
 							{HINT_BOOKS.map((kind, index) => {
 								const answer = coming && hintBookGoal(held[index], coming[index], needed[index])
-								const Icon = kind.text ? BookText : BookIcon
 								return (
 									<tr key={kind.held} className="border-t border-gray-700 text-right text-gray-100 [&>td]:py-1.5 [&>td]:pl-2">
 										<th scope="row" className="text-left font-normal leading-tight text-gray-300">
-											<span className="flex items-center gap-1.5">
-												<Icon className={`h-4 w-4 shrink-0 ${kind.rare ? TINT.rare : TINT.common}`} aria-hidden="true" />
+											<span className="flex items-center gap-1 @income-wide:gap-1.5">
+												{/* Empty alt: the label beside it already names the book. */}
+												<img src={kind.icon} alt="" className="h-6 w-6 shrink-0 object-contain @income-wide:h-7 @income-wide:w-7" />
 												{kind.label}
 											</span>
 										</th>

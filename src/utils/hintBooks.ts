@@ -21,10 +21,10 @@ export type HintBookCounts = [number, number, number, number]
 
 /** The four kinds in the order every list of four uses, the ledger's included. */
 export const HINT_BOOKS = [
-	{ label: "Book", held: "hint_books", stock: "hint_book_amount", perUma: "hint_books_per_uma", rare: false, text: false },
-	{ label: "Textbook", held: "hint_textbooks", stock: "hint_textbook_amount", perUma: "hint_textbooks_per_uma", rare: false, text: true },
-	{ label: "Rare Book", held: "rare_hint_books", stock: "rare_hint_book_amount", perUma: "rare_hint_books_per_uma", rare: true, text: false },
-	{ label: "Rare Textbook", held: "rare_hint_textbooks", stock: "rare_hint_textbook_amount", perUma: "rare_hint_textbooks_per_uma", rare: true, text: true },
+	{ label: "Book", icon: "/item_icon_00160.png", held: "hint_books", stock: "hint_book_amount", perUma: "hint_books_per_uma" },
+	{ label: "Textbook", icon: "/item_icon_00161.png", held: "hint_textbooks", stock: "hint_textbook_amount", perUma: "hint_textbooks_per_uma" },
+	{ label: "Rare Book", icon: "/item_icon_00162.png", held: "rare_hint_books", stock: "rare_hint_book_amount", perUma: "rare_hint_books_per_uma" },
+	{ label: "Rare Textbook", icon: "/item_icon_00163.png", held: "rare_hint_textbooks", stock: "rare_hint_textbook_amount", perUma: "rare_hint_textbooks_per_uma" },
 ] as const
 
 const countEach = (count: (kind: (typeof HINT_BOOKS)[number], index: number) => number): HintBookCounts =>
