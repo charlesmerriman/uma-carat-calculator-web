@@ -1,7 +1,7 @@
 /**
  * The yearly spend a pull plan's author typed (notes/yearly-spend-plan.md): the
  * range filter's slider, and the box the amount is typed in. Pure, so it has
- * plain tests; components/community-plans/SpendRange.tsx and SpendControl.tsx
+ * plain tests; components/community-plans/SpendRange.tsx and SpendInput.tsx
  * draw it.
  *
  * THE SLIDER MOVES BY STOP, never by dollar. Its stops come from the API

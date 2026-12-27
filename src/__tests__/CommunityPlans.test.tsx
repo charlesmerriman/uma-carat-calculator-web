@@ -22,7 +22,6 @@ import {
 	galleryPostFetch,
 	galleryPostSave,
 	galleryPostSetLevel,
-	galleryPostSetSpend,
 	galleryPostSetSticker,
 	galleryView,
 	galleryVote,
@@ -46,7 +45,6 @@ vi.mock("../services/galleryFetchCalls", async () => {
 		galleryPostFetch: vi.fn(),
 		galleryPostSave: vi.fn(),
 		galleryPostSetLevel: vi.fn(),
-		galleryPostSetSpend: vi.fn(),
 		galleryPostSetSticker: vi.fn(),
 		galleryVote: vi.fn(),
 		galleryView: vi.fn(),
@@ -561,36 +559,15 @@ describe("a post opens in place", () => {
 		await waitFor(() => expect(galleryPostSetLevel).toHaveBeenCalledWith("P1", "link", true))
 	})
 
-	it("lets the author add, change and remove the yearly spend, and the row follows", async () => {
-		let saved: number | null = null
-		vi.mocked(planFeedFetch).mockImplementation(() => json(feed([row("P1", { is_mine: true, yearly_spend: saved })])))
-		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, visibility: "public", yearly_spend: saved })))
-		vi.mocked(galleryPostSetSpend).mockImplementation((id, amount) => {
-			if (typeof amount === "string") return json({ error: "Use a whole number from 0 to 100,000.", field: "yearly_spend" }, 400)
-			saved = amount
-			return json(full(id, { is_mine: true, visibility: "public", yearly_spend: saved }))
-		})
+	it("leaves the yearly spend to Edit, with no button of its own", async () => {
+		vi.mocked(planFeedFetch).mockImplementation(() => json(feed([row("P1", { is_mine: true, yearly_spend: 120 })])))
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, can_edit: true, visibility: "public", yearly_spend: 120 })))
 		renderPage({ url: "/app/plans?post=P1" })
 		const first = await waitFor(() => rowOf("Plan P1"))
-		fireEvent.click(await within(first).findByRole("button", { name: "Add yearly spend" }))
-		const box = within(first).getByLabelText("Yearly spend in USD")
-		expect(within(first).queryByRole("button", { name: "Remove" })).toBeNull()
-
-		fireEvent.change(box, { target: { value: "$119.88" } })
-		fireEvent.click(within(first).getByRole("button", { name: "Save" }))
-		expect(await within(first).findByText("Use a whole number from 0 to 100,000.")).toBeInTheDocument()
-
-		fireEvent.change(box, { target: { value: "$1,200" } })
-		fireEvent.click(within(first).getByRole("button", { name: "Save" }))
-		await waitFor(() => expect(galleryPostSetSpend).toHaveBeenLastCalledWith("P1", 1200))
-		// The button and the row's tag.
-		await waitFor(() => expect(within(first).getAllByText("$1,200 a year")).toHaveLength(2))
-		expect(within(first).queryByLabelText("Yearly spend in USD")).toBeNull()
-
-		fireEvent.click(within(first).getByRole("button", { name: "$1,200 a year" }))
-		fireEvent.click(within(first).getByRole("button", { name: "Remove" }))
-		await waitFor(() => expect(galleryPostSetSpend).toHaveBeenLastCalledWith("P1", null))
-		expect(await within(first).findByRole("button", { name: "Add yearly spend" })).toBeInTheDocument()
+		await within(first).findByRole("button", { name: "Edit" })
+		expect(within(first).queryByRole("button", { name: /a year|yearly spend/i })).toBeNull()
+		// The row's own tag.
+		expect(within(first).getByText("$120 a year")).toBeInTheDocument()
 	})
 
 	it("lets the author change the sticker on their own post, and the row follows", async () => {

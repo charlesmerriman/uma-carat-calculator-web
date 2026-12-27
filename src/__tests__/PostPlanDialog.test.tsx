@@ -2,19 +2,20 @@
  * PostPlanDialog: posting a plan to Community plans. The rules are the API's
  * (test_plan_gallery.py) and the send is the provider's (postPlan); these
  * cover what the dialog decides: what it asks, that the "also show" boxes
- * start unticked every time, what it sends, where a refusal shows, and the
- * take-down.
+ * start ticked for what an updated post shows and unticked on a new one, what
+ * it sends, where a refusal shows, and the take-down.
  */
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { PostPlanDialog } from "../components/community-plans/PostPlanDialog"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { CalculatorContext } from "../services/CalculatorContext"
 import { galleryPostFetch, galleryPostSetWords, galleryPostTakeDown, planFeedFetch } from "../services/galleryFetchCalls"
-import { TestQueryProvider } from "../test/TestQueryProvider"
+import { galleryKeys } from "../services/galleryQueries"
 import type { CalculatorContextType, Plan } from "../types"
 import type { PlanFeed, PlanPost } from "../types/gallery"
 
@@ -47,11 +48,13 @@ const POSTED = {
 	rows: [], income: null,
 } as unknown as PlanPost
 
-function renderDialog({ plan = PLAN, edit, displayName = "Me", context = {} }: {
+function renderDialog({ plan = PLAN, edit, displayName = "Me", context = {}, cached }: {
 	plan?: Plan | null
 	edit?: PlanPost
 	displayName?: string
 	context?: Partial<CalculatorContextType>
+	/** A copy of the post the page loaded a moment ago, fresh by the app's own rule. */
+	cached?: PlanPost
 } = {}) {
 	const value = {
 		isPlanBusy: false,
@@ -70,14 +73,18 @@ function renderDialog({ plan = PLAN, edit, displayName = "Me", context = {} }: {
 		account: { display_name: displayName, early_access: true, oshis: [], oshi_slots: 1, oshi_uma_ids: [] },
 	} as unknown as AuthContextType
 	const onClose = vi.fn()
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+	if (cached) client.setQueryData(galleryKeys.post(cached.public_id), cached)
+	// Edit reads its own post again as it opens.
+	if (edit) vi.mocked(galleryPostFetch).mockImplementation(() => json(edit))
 	render(
 		<AuthContext.Provider value={auth}>
 			<CalculatorContext.Provider value={value}>
-				<TestQueryProvider>
+				<QueryClientProvider client={client}>
 					<MemoryRouter>
 						{edit ? <PostPlanDialog plan={plan} edit={edit} onClose={onClose} /> : plan && <PostPlanDialog plan={plan} onClose={onClose} />}
 					</MemoryRouter>
-				</TestQueryProvider>
+				</QueryClientProvider>
 			</CalculatorContext.Provider>
 		</AuthContext.Provider>
 	)
@@ -120,7 +127,7 @@ describe("PostPlanDialog", () => {
 		expect(toast.success).toHaveBeenCalledWith("Your plan is in the Pull Plan Library.", expect.anything())
 	})
 
-	it("starts an update from the post's words and picks, never its two ticks", async () => {
+	it("starts an update from the post's words, picks and ticks", async () => {
 		const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" } })
 		expect(await screen.findByDisplayValue("Skip until the anniversary")).toBeInTheDocument()
 		expect(screen.getByDisplayValue("Free carats only.")).toBeInTheDocument()
@@ -128,10 +135,12 @@ describe("PostPlanDialog", () => {
 		expect(screen.getByLabelText(/^Sticker/)).toHaveValue("oshi")
 		expect(screen.getByLabelText("Pace")).toBeChecked()
 		expect(screen.getByText(/Runs up to Grand Masters/)).toBeInTheDocument()
-		// The post had notes and income; this post shows them only if ticked again.
-		expect(screen.getByLabelText(/Include my notes/)).not.toBeChecked()
-		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
-		fireEvent.click(screen.getByLabelText(/Include my income/))
+		// The post shows notes and income, so both stay unless taken off, which says so.
+		expect(screen.getByLabelText(/Include my notes/)).toBeChecked()
+		expect(screen.getByLabelText(/Include my income/)).toBeChecked()
+		expect(screen.queryByText("On your post now")).toBeNull()
+		fireEvent.click(screen.getByLabelText(/Include my notes/))
+		expect(screen.getByLabelText(/^Include my notes.*On your post now/)).not.toBeChecked()
 		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
 		// Updating is the default for a posted plan.
 		expect(screen.getByLabelText(/Update my post/)).toBeChecked()
@@ -139,6 +148,51 @@ describe("PostPlanDialog", () => {
 		await waitFor(() =>
 			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_income: true, include_notes: false, as_new: false, sticker: "oshi", yearly_spend: 120 }))
 		)
+	})
+
+	it("ticks only what the post shows, and nothing for a post that says nothing", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation(() => json({ ...POSTED, plan: { ...POSTED.plan, has_notes: undefined, has_income: false } }))
+		const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" } })
+		expect(await screen.findByLabelText(/Include my notes/)).not.toBeChecked()
+		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(screen.getByRole("button", { name: "Update post" }))
+		await waitFor(() =>
+			expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_notes: false, include_income: false, include_purchases: false, include_resources: false }))
+		)
+	})
+
+	it("ticks nothing when the post doesn't load", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation(() => json({ error: "Not found" }, 404))
+		renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" } })
+		expect(await screen.findByLabelText(/Include my notes/)).not.toBeChecked()
+		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
+	})
+
+	// Another device took the income off: an old copy must not put it back.
+	it.each([
+		["what the post shows now", () => json({ ...POSTED, plan: { ...POSTED.plan, has_income: false } }), true],
+		["nothing when that read fails", () => json({ error: "Gone" }, 404), false],
+	])("reads the post again before ticking, over a copy it has: %s", async (_name, answer, notes) => {
+		vi.mocked(galleryPostFetch).mockImplementation(answer)
+		renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" }, cached: POSTED })
+		const box = await screen.findByLabelText(/Include my notes/)
+		expect((box as HTMLInputElement).checked).toBe(notes)
+		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
+	})
+
+	it("starts a new post of a posted plan with no box ticked, and gives them back for the update", async () => {
+		const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" } })
+		fireEvent.click(await screen.findByLabelText(/Post it as a new plan/))
+		expect(screen.getByLabelText(/Include my notes/)).not.toBeChecked()
+		expect(screen.getByLabelText(/Include my income/)).not.toBeChecked()
+		expect(screen.queryByText("On your post now")).toBeNull()
+		fireEvent.click(screen.getByLabelText(/Update my post/))
+		expect(screen.getByLabelText(/Include my notes/)).toBeChecked()
+		fireEvent.click(screen.getByLabelText(/Post it as a new plan/))
+		fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
+		fireEvent.click(screen.getByRole("button", { name: "Post to the Library" }))
+		await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ as_new: true, include_notes: false, include_income: false })))
 	})
 
 	it("posts a posted plan again as a new post when asked", async () => {
@@ -364,16 +418,16 @@ describe("PostPlanDialog", () => {
 			)
 		})
 
-		it("stays unticked on a post that shows them already", async () => {
+		it("starts ticked on a post that shows them already", async () => {
 			vi.mocked(galleryPostFetch).mockImplementation(() =>
 				json({ ...POSTED, plan: { ...POSTED.plan, has_resources: true }, resources: { current_carat: 900 } })
 			)
 			const { value } = renderDialog({ plan: { ...PLAN, post_public_id: "Post1234" }, context: holding({ current_carat: 1200 }) })
 			await screen.findByRole("button", { name: "Update post" })
-			expect(box()).not.toBeChecked()
+			expect(box()).toBeChecked()
 			fireEvent.click(screen.getByLabelText("Show my name, picture and tier with this plan"))
 			fireEvent.click(screen.getByRole("button", { name: "Update post" }))
-			await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_resources: false })))
+			await waitFor(() => expect(value.postPlan).toHaveBeenCalledWith(7, expect.objectContaining({ include_resources: true })))
 		})
 
 		it.each([
@@ -420,13 +474,14 @@ describe("PostPlanDialog", () => {
 			expect(toast.success).toHaveBeenCalledWith("Your post is updated.")
 		})
 
-		it("brings in the latest banners when asked, and marks what the post shows now", async () => {
+		it("brings in the latest banners when asked, ticked for what the post shows now", async () => {
 			const { value } = renderDialog({ plan: owner, edit: post })
 			await screen.findByLabelText(/^Title/)
 			fireEvent.click(latest()!)
-			// Still unticked, as every post is; the mark says what would go.
-			expect(screen.getByLabelText(/^Include my notes.*On your post now/)).not.toBeChecked()
-			fireEvent.click(screen.getByLabelText(/^Include my notes/))
+			expect(screen.getByLabelText(/^Include my notes/)).toBeChecked()
+			// Taking one off is the author's tap, and the mark says it goes.
+			fireEvent.click(screen.getByLabelText(/^Include my income/))
+			expect(screen.getByLabelText(/^Include my income.*On your post now/)).not.toBeChecked()
 			fireEvent.click(agree()!)
 			save()
 			await waitFor(() =>

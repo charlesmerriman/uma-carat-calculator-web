@@ -222,15 +222,6 @@ export function galleryPostSetSticker(publicId: string, sticker: PlanSticker | "
 }
 
 /**
- * Change the yearly spend on your own plan post without posting it again
- * (PATCH /gallery/posts/<id>); null takes it off. Moves no date. The answer is
- * the post in full.
- */
-export function galleryPostSetSpend(publicId: string, amount: number | string | null): Promise<Response> {
-	return post(`/gallery/posts/${encodeURIComponent(publicId)}`, { yearly_spend: amount }, "PATCH")
-}
-
-/**
  * Show your Finals win or win rates on your own team post, or hide them (PATCH
  * /gallery/posts/<id>). The server reads the results from your CM Runs; this
  * only says show or hide, and only about the keys it names. The answer is the
