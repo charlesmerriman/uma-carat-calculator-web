@@ -27,6 +27,8 @@ import { failureText } from "../../../services/galleryQueries"
 import { useClearPullRecords, useGameGachas, usePullRecords, useRemovePullRecord, useSavePullRecord } from "../../../services/pullRecordQueries"
 import { cardReleases } from "../../../utils/cardRelease"
 import { formatDate } from "../../../utils/dateFormat"
+import { downloadFile } from "../../../utils/downloadFile"
+import { pullsCsv } from "../../../utils/pullCsv"
 import {
 	byMonth,
 	cardsOutBy,
@@ -44,6 +46,7 @@ import {
 	type PullCard,
 	type PullFilter,
 } from "../../../utils/pullHistory"
+import { fileStamp } from "../../../utils/shareFileName"
 import type { GameGacha, PullRecord, PullRecordContent } from "../../../types/pullRecord"
 import type { CatalogueSupportCard, CatalogueUma } from "../../../types/pvpTeam"
 import { BannerTypeChip } from "../../carat-calculator/BannerTypeBadge"
@@ -261,6 +264,7 @@ function PullsList({ umas, cards, gachas, records }: {
 					ownedCount={records.length}
 					what={records.length === 1 ? "record" : "records"}
 					hint={null}
+					onDownload={() => downloadFile(new Blob([pullsCsv(rows, records, cardsById)], { type: "text/csv;charset=utf-8" }), `uma-pulls-${fileStamp(new Date())}.csv`)}
 					onClear={() => {
 						setDrafts({})
 						clear.mutate(undefined, { onError: failed("Your pulls weren't cleared.") })

@@ -1177,7 +1177,7 @@ training), **Umas** and **Support cards** (what they own, `RosterGrids.tsx`), **
 history** (`CmHistoryTab.tsx`) and **Pulls** (`pulls/PullsTab.tsx`). Each tab is a card with its count (veterans; owned of the
 Global umas or cards, with a bar; events with runs logged; banners recorded), five across, or
 three and two on a phone. "Import from the game"
-sits in the header: one import fills the first three. The page is `max-w-7xl` (1280px) since the
+sits in the header: one import fills every tab but CM history. The page is `max-w-7xl` (1280px) since the
 redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mockup's link).
 
 - **CM history** (`CmHistoryTab.tsx`, `GET /pvp-runs`): read only. One card per event with
@@ -1203,7 +1203,8 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   from `services/pullRecordQueries.ts`, which imports nothing from `pulls/`. **"umadump" on a row**:
   it was filled from a gacha history (`source: "file"`), its carats are what the game charged
   (`carats` on the record, `recordCarats`), and the next file adds to it. Changing its counts or
-  pulled cards makes it the player's own, which no file touches unasked.
+  pulled cards makes it the player's own, which no file touches unasked. **Download**, in
+  the ⋯ menu, saves the records as a CSV made in the browser (`utils/pullCsv.ts`).
 - **The Umas and Support cards grids** (`RosterGrids.tsx`): every Global uma or card as a
   tile (JP-only ones are not offered), its state ON the art: an uma's stars and potential
   and a card's spare copies (`.art-badge`, fixed colours over the art), and a card's limit break

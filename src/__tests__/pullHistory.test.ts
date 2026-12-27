@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { AnniversaryEvent } from "../types/anniversary"
 import type { CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { GameGacha, PullRecord } from "../types/pullRecord"
+import { pullsCsv } from "../utils/pullCsv"
 import {
 	byMonth,
 	caratsSpent,
@@ -33,6 +34,26 @@ const campaign = (opens: string, products: Array<{ id: number; type: string }>) 
 	}) as unknown as AnniversaryEvent
 const rowsOf = (over: Partial<Parameters<typeof pullBanners>[0]>) =>
 	pullBanners({ gachas: [], campaigns: [], records: [], siteUmas: new Map(), siteCards: new Map(), now: Date.parse("2026-06-15T00:00:00Z"), ...over })
+
+describe("the downloaded file", () => {
+	const cards = pullCards([{ game_id: 100101, name: "Uma ★", rarity: 3 }] as CatalogueUma[], [{ game_id: 30001, name: "Card", title: "[One, two]", rarity: 3 }] as CatalogueSupportCard[])
+	const lines = (records: PullRecord[], gachas: GameGacha[]) => pullsCsv(rowsOf({ gachas, records }), records, cards).split("\r\n")
+
+	it("has one line a record, with a comma and a quote in a name kept in their cell", () => {
+		const [head, line, ...rest] = lines(
+			[record({ gacha: 2, full_price_pulls: 60, daily_pulls: 4, cards: [{ card: 30001, pulled: 2, exchanged: 0 }, { card: 100101, pulled: 0, exchanged: 1 }] })],
+			[gacha(1), gacha(2, { title: 'The "best", twice' })]
+		)
+		expect(head).toBe("\uFEFFBanner,Campaign,Type,Starts,Ends,Full price,Daily,Free,Tickets,Pulls,Carats,Got,Exchanged,From")
+		expect(line).toMatch(/^"The ""best"", twice",,Support card,2026\/5\/\d+,2026\/5\/\d+,60,4,0,0,64,9200,"Card \[One, two\] x2",Uma ★,Typed$/)
+		expect(rest).toEqual([""])
+	})
+
+	it("uses umadump's carats, and never lets a name run as a formula", () => {
+		const [, line] = lines([record({ gacha: 1, full_price_pulls: 10, source: "file", carats: 900 })], [gacha(1, { title: "=HYPERLINK(1)" })])
+		expect(line).toMatch(/^'=HYPERLINK\(1\),.*,900,,,umadump$/)
+	})
+})
 
 describe("what was spent", () => {
 	const counts = { full_price_pulls: 60, daily_pulls: 4, free_pulls: 10, ticket_pulls: 20 }

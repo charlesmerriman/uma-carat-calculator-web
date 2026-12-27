@@ -92,6 +92,28 @@ const open = async (name: string) => {
 }
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
 
+describe("Download", () => {
+	it("saves the records as a file, once there is one", async () => {
+		const openMenu = async () => fireEvent.click(await screen.findByRole("button", { name: "More list actions" }))
+		const page = show()
+		await openMenu()
+		expect(screen.getByRole("button", { name: "Download" })).toBeDisabled()
+		page.unmount()
+		records = [record({ gacha: 30010, full_price_pulls: 60 })]
+		const made: Blob[] = []
+		vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (blob: Blob) => (made.push(blob), "blob:x"), revokeObjectURL: () => {} }))
+		const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+			expect(this.download).toMatch(/^uma-pulls-\d{4}-\d{2}-\d{2}-\d{4}\.csv$/)
+		})
+		show()
+		await openMenu()
+		fireEvent.click(screen.getByRole("button", { name: "Download" }))
+		expect(click).toHaveBeenCalledTimes(1)
+		click.mockRestore()
+		expect(await made[0].text()).toContain("Site banner,,Support card,")
+	})
+})
+
 describe("the rows", () => {
 	it("names a banner as the site does, or as the game does, and shows what was recorded", async () => {
 		records = [record({ gacha: 30010, full_price_pulls: 60, daily_pulls: 4, free_pulls: 10, ticket_pulls: 20, cards: [{ card: 30900, pulled: 1, exchanged: 1 }] })]
