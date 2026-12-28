@@ -1,0 +1,27 @@
+# One pull request a month with every small update to the npm packages.
+#
+# MINOR AND PATCH ONLY. A major version is a change to plan by hand. Only the
+# lockfile moves: package.json's ranges already allow these versions.
+#
+# CI DOES NOT RUN ON PULL REQUESTS HERE (ci.yml): run `npm ci`, `npm run check` and
+# `npm run build` on the branch before merging one of these.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    versioning-strategy: lockfile-only
+    schedule:
+      interval: monthly
+    # A release that breaks something, or was tampered with, is usually pulled
+    # within a week.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm:
+        patterns: ["*"]
