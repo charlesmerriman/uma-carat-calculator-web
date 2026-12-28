@@ -379,7 +379,9 @@ A step-up has no featured cards to thumbnail, so its images cell shows the **ste
 an untouched row the default, the most recent card), then the campaign's own art, and last a
 typographic `★3` / `SSR` chip carrying the campaign's JP cutoff (`BannerArt`). With a different card
 on a later climb it shows each of them, smaller, first pick first (`StepFivePictures`). Those are
-buttons that choose the card the odds strip is about, so such a row has no picture link to the Timeline. A staged row
+buttons that choose the card the odds strip is about, so such a row has no picture link to the Timeline.
+On a card narrower than `@xl` its select takes a line of its own under the pictures, from their left edge to the delete
+button's right one (`MobileBannerCard`'s `nameBelow`): beside three pictures it had 44px for the name. A staged row
 shows the campaign's art, else the chip with no cutoff. Phone cards spell the
 cutoff out in the dates block, which has vertical room the `h-16` desktop track does not.
 
