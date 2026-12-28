@@ -42,9 +42,9 @@ interface MobileBannerCardProps {
 	 */
 	imagesHref?: string | null
 	/**
-	 * The strip holds two or three pictures the player chooses between (a step-up
-	 * with a step 5 pick per climb). Beside them the banner's name read "4th ...",
-	 * so on a narrow card it takes a line of its own under them.
+	 * The strip holds two or three pictures (a banner's featured cards, or a
+	 * step-up's pick per climb). Beside them the banner's name read "4th ...", so
+	 * on a narrow card it takes a line of its own under them.
 	 */
 	nameBelow?: boolean
 	bannerSelect: ReactNode

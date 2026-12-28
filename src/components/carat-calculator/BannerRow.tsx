@@ -1223,7 +1223,8 @@ export const BannerRow = ({
 			images={images}
 			imagesSlot={isStepUp ? imagesCell : undefined}
 			imagesHref={imagesHref}
-			nameBelow={choosesStepUpCard}
+			// Two pictures or more, featured or picked. One leaves the name room beside it.
+			nameBelow={choosesStepUpCard || images.length > 1}
 			bannerSelect={mobileBannerSelect}
 			dates={dateDisplay}
 			maxCount={maxCountCell}
