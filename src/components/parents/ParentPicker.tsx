@@ -9,15 +9,18 @@ import { useMemo, useState } from "react"
 import { Lock, Trash2 } from "lucide-react"
 import { useCandidateAffinity, type CandidateAffinity } from "../../hooks/useCandidateAffinity"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
+import { useVeteranFilters } from "../../hooks/useVeteranFilters"
 import type { LegacyPosition, PlannedParent } from "../../types/parents"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import { nicknamesOf } from "../../utils/characterNicknames"
-import { canBeParent, parentAt, siblingOf, type ParentBook } from "../../utils/parents"
+import { canBeParent, parentAbove, parentAt, siblingOf, type ParentBook } from "../../utils/parents"
 import { nameMatches } from "../../utils/searchText"
 import { isColoredSpark, whiteSparkCount, type Spark } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { tileFlag } from "../../utils/veteranLook"
 import { SparkChip } from "../collection/LineageCard"
+import { PickerFiltersButton } from "../filters/PickerFilters"
+import { VeteranBar, VeteranPanel } from "../filters/VeteranFilters"
 import { favoriteIconSrc } from "../team-trials/gameArt"
 import { AffinityFigure, AffinityLine } from "./AffinityFigure"
 import type { ParentSkin } from "./parentSkin"
@@ -30,13 +33,10 @@ type ParentTab = "mine" | "plan"
 /**
  * The game's favorite: the export's lock (`is_locked`), confirmed to be what the
  * game marks as a favorite (plan-3, T10). The word is the game's own, as its
- * texture names it (`utx_btn_favorite`) in Global's US spelling. FAVORITE names
- * one veteran's mark; FAVORITES is the switch that keeps only them.
+ * texture names it (`utx_btn_favorite`) in Global's US spelling. The switch that
+ * keeps only them is VeteranBar's.
  */
 const FAVORITE_LABEL = "Favorite"
-const FAVORITES_LABEL = "Favorites"
-/** The Favorites switch, kept until the page reloads, as the team pickers keep theirs. */
-let rememberedFavoritesOnly = false
 
 /**
  * A favorite's mark, before her label and memo: the icon the player chose for
@@ -98,14 +98,15 @@ function allowedFirst<T extends { uma: CatalogueUma }>(rows: T[], blockReason: (
  * trainees only). `blockReason` is a page's own rule on top, My team's release
  * date: those tiles stay in the list, last, with the reason in place of a press.
  *
- * Sorted the Collection's way (newest first) and by name: a parent is picked
- * for her sparks, which the list rows don't carry, so there is no figure to
- * rank by. Opens on My veterans when there are any; not remembered, so the
- * slot picker's remembered tab is left alone.
+ * My veterans sort and filter with the site's shared veteran filters
+ * (notes/veteran-pickers-plan.md): newest first until another sort is picked,
+ * by her letters and by the favorites the player set in the game. A parent's
+ * place remembers its picks apart from a place under one. An uma the page
+ * blocks stays last whatever the sort. "Any uma" is by name, with the search
+ * alone. Opens on My veterans when there are any; not remembered, so the slot
+ * picker's remembered tab is left alone.
  *
- * Round 3 (notes/team-trials-plan-3.md, 2026-12-18): a Favorites
- * switch keeps the veterans the player made favorites in the game (item 6;
- * the export's lock; shown only when some are), a favorite wears the icon
+ * Round 3 (notes/team-trials-plan-3.md, 2026-12-18): a favorite wears the icon
  * the player gave her in the game (T10), a row shows her label and the
  * game's memo, and the search reads both. Each row shows the affinity she
  * would make in this place and the change from whoever is there now, and the
@@ -132,7 +133,7 @@ export function ParentPicker({ skin, guest, book, title, trainee, child, parents
 	onRemove: () => void
 	onClose: () => void
 }) {
-	const { Window, Button, Portrait, Chip, SearchBox, Toggle, classes } = skin
+	const { Window, Button, Portrait, Chip, SearchBox, classes } = skin
 	const current = parentAt(parents, position)
 	const other = parentAt(parents, siblingOf(position))
 	const nicknames = useCharacterNicknames()
@@ -165,21 +166,30 @@ export function ParentPicker({ skin, guest, book, title, trainee, child, parents
 		setChosen(next)
 		setShown(PAGE)
 	}
-	// The game's favorites (item 6, the export's lock): a switch only when some veteran is one (an older import has none).
-	const anyFavorite = veterans.some(({ veteran }) => veteran.is_locked)
-	const [favoritesOnly, setFavoritesOnly] = useState(rememberedFavoritesOnly)
-	const chooseFavorites = (next: boolean) => {
-		setFavoritesOnly(next)
-		rememberedFavoritesOnly = next
-		setShown(PAGE)
-	}
+	const offered = useMemo(() => veterans.map(({ veteran }) => veteran), [veterans])
+	const filters = useVeteranFilters({
+		window: parentAbove(position) === null ? "parent" : "under",
+		veterans: offered,
+		// A new order or a shorter list starts from its first tiles again.
+		onChange: () => setShown(PAGE),
+	})
+	const { order } = filters
+	// Sorted before the search narrows it, so typing never sorts a long Collection again.
+	const ordered = useMemo(() => order(veterans), [order, veterans])
 	// The search reads her name, title, label and memo (the game's own note on her).
-	const vetRows = allowedFirst(veterans.filter(({ veteran, uma }) => (!favoritesOnly || !anyFavorite || veteran.is_locked) && found(uma, veteran.label, veteran.memo)), blockReason)
+	const vetRows = allowedFirst(ordered.filter(({ veteran, uma }) => filters.passes(veteran) && found(uma, veteran.label, veteran.memo)), blockReason)
 	const umaRows = allowedFirst(umas.filter((uma) => found(uma)).map((uma) => ({ uma })), blockReason)
 	const rows = tab === "mine" ? vetRows.length : umaRows.length
 	// What each candidate does to the affinity (item 7). Only the veterans on screen are read (their wins and parents).
 	const shownVeterans = tab === "mine" ? vetRows.slice(0, shown).map(({ veteran }) => veteran.id) : []
 	const affinity = useCandidateAffinity({ book, trainee, parents, position, shownVeterans })
+	// The filters belong to the veterans, and to a player who has some.
+	const filtering = tab === "mine" && veterans.length > 0
+	const search = (
+		<SearchBox label={tab === "mine" ? "Search veterans" : "Search umas"} hint={tab === "mine" ? "Search a name, label or memo" : "Search an uma"} value={query} onChange={setQuery} />
+	)
+	/** The figure as it stands: none while this place is empty (nothing to change from). */
+	const now = affinity.now && <AffinityLine affinity={affinity.now} classes={classes} />
 
 	return (
 		<Window
@@ -204,70 +214,85 @@ export function ParentPicker({ skin, guest, book, title, trainee, child, parents
 					</button>
 				</div>
 			)}
-			<div className={classes.bar}>
-				<SearchBox label={tab === "mine" ? "Search veterans" : "Search umas"} hint={tab === "mine" ? "Search a name, label or memo" : "Search an uma"} value={query} onChange={setQuery} />
-				{tab === "mine" && anyFavorite && (
-					<Toggle on={favoritesOnly} onChange={chooseFavorites}>
-						{FAVORITES_LABEL}
-					</Toggle>
-				)}
-				{/* The figure as it stands: none while this place is empty (nothing to change from). */}
-				{affinity.now && <AffinityLine affinity={affinity.now} classes={classes} />}
-			</div>
-			<ul className={classes.list}>
-				{tab === "mine"
-					? vetRows.slice(0, shown).map(({ veteran, uma }) => {
-							// Her label and the game's memo, both when she has both.
-							const tag = [veteran.label, veteran.memo].filter(Boolean).join(" · ")
-							const here = current?.trained_uma === veteran.id
-							const reason = blockReason?.(uma) ?? null
-							return (
-								<li key={veteran.id}>
-									<button type="button" className={classes.tile} aria-pressed={here} disabled={reason !== null} onClick={() => onPick({ uma: uma.id, trained_uma: veteran.id })}>
-										<span className={classes.tileTop}>
-											<Portrait uma={uma} grade={gradeLabel(veteran.rank_grade)} />
-											<span className={classes.tileText}>
-												<b title={uma.name}>{uma.name}</b>
-												{uma.title && <small>{uma.title}</small>}
-												{(tag || veteran.is_locked) && (
-													<small className={classes.tag}>
-														{veteran.is_locked && <FavoriteMark icon={veteran.favorite_icon} className={classes.favorite} />}
-														{tag && <span>{tag}</span>}
-													</small>
-												)}
-												{(veteran.source === "lookup" || veteran.is_borrowed) && <Chip>{tileFlag(veteran)?.text}</Chip>}
-												{reason && <small>{reason}</small>}
-												<CandidateFigure value={affinity.of({ uma: uma.id, trained_uma: veteran.id })} classes={classes} />
-											</span>
-										</span>
-										<CandidateSparks sparks={affinity.sparksOf(veteran.id)} classes={classes} />
-									</button>
-								</li>
-							)
-						})
-					: umaRows.slice(0, shown).map(({ uma }) => {
-							const reason = blockReason?.(uma) ?? null
-							const here = current != null && current.trained_uma == null && current.uma === uma.id
-							return (
-								<li key={uma.id}>
-									<button type="button" className={classes.tile} aria-pressed={here} disabled={reason !== null} onClick={() => onPick({ uma: uma.id, trained_uma: null })}>
-										<span className={classes.tileTop}>
-											<Portrait uma={uma} />
-											<span className={classes.tileText}>
-												<b title={uma.name}>{uma.name}</b>
-												{uma.title && <small>{uma.title}</small>}
-												{reason && <small>{reason}</small>}
-												<CandidateFigure value={affinity.of({ uma: uma.id, trained_uma: null })} classes={classes} />
-											</span>
-										</span>
-									</button>
-								</li>
-							)
-						})}
-			</ul>
-			{rows === 0 && (
-				<p className={classes.empty}>{tab === "mine" && veterans.length === 0 ? "None" : "No match"}</p>
+			{filtering ? (
+				<div className={`pick-head ${classes.filters}`}>
+					<div className="pick-find">
+						{search}
+						<PickerFiltersButton filters={filters} />
+					</div>
+					<VeteranBar filters={filters}>
+						<div className="pick-tally">
+							<span>
+								Showing {vetRows.length} of {veterans.length}
+							</span>
+							{now}
+						</div>
+					</VeteranBar>
+				</div>
+			) : (
+				<div className={classes.bar}>
+					{search}
+					{now}
+				</div>
 			)}
+			{/* One scroller for the open panel and the tiles, so on a phone the panel never squeezes the list to nothing. */}
+			<div className={classes.scroll}>
+				{filtering && <VeteranPanel filters={filters} className={classes.filters} />}
+				<ul className={classes.list}>
+					{tab === "mine"
+						? vetRows.slice(0, shown).map(({ veteran, uma }) => {
+								// Her label and the game's memo, both when she has both.
+								const tag = [veteran.label, veteran.memo].filter(Boolean).join(" · ")
+								const here = current?.trained_uma === veteran.id
+								const reason = blockReason?.(uma) ?? null
+								return (
+									<li key={veteran.id}>
+										<button type="button" className={classes.tile} aria-pressed={here} disabled={reason !== null} onClick={() => onPick({ uma: uma.id, trained_uma: veteran.id })}>
+											<span className={classes.tileTop}>
+												<Portrait uma={uma} grade={gradeLabel(veteran.rank_grade)} />
+												<span className={classes.tileText}>
+													<b title={uma.name}>{uma.name}</b>
+													{uma.title && <small>{uma.title}</small>}
+													{(tag || veteran.is_locked) && (
+														<small className={classes.tag}>
+															{veteran.is_locked && <FavoriteMark icon={veteran.favorite_icon} className={classes.favorite} />}
+															{tag && <span>{tag}</span>}
+														</small>
+													)}
+													{(veteran.source === "lookup" || veteran.is_borrowed) && <Chip>{tileFlag(veteran)?.text}</Chip>}
+													{reason && <small>{reason}</small>}
+													<CandidateFigure value={affinity.of({ uma: uma.id, trained_uma: veteran.id })} classes={classes} />
+												</span>
+											</span>
+											<CandidateSparks sparks={affinity.sparksOf(veteran.id)} classes={classes} />
+										</button>
+									</li>
+								)
+							})
+						: umaRows.slice(0, shown).map(({ uma }) => {
+								const reason = blockReason?.(uma) ?? null
+								const here = current != null && current.trained_uma == null && current.uma === uma.id
+								return (
+									<li key={uma.id}>
+										<button type="button" className={classes.tile} aria-pressed={here} disabled={reason !== null} onClick={() => onPick({ uma: uma.id, trained_uma: null })}>
+											<span className={classes.tileTop}>
+												<Portrait uma={uma} />
+												<span className={classes.tileText}>
+													<b title={uma.name}>{uma.name}</b>
+													{uma.title && <small>{uma.title}</small>}
+													{reason && <small>{reason}</small>}
+													<CandidateFigure value={affinity.of({ uma: uma.id, trained_uma: null })} classes={classes} />
+												</span>
+											</span>
+										</button>
+									</li>
+								)
+							})}
+				</ul>
+				{rows === 0 && (
+					<p className={classes.empty}>{tab === "mine" && veterans.length === 0 ? "None" : "No match"}</p>
+				)}
+			</div>
 			{rows > shown && (
 				<div className={classes.more}>
 					<Button small onClick={() => setShown(shown + PAGE)}>

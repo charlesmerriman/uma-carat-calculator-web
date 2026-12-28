@@ -54,7 +54,7 @@ export function FilterTokens({ tokens, end }: { tokens: readonly FilterToken[]; 
 		<ul className="enc-tokens" aria-label="Active filters">
 			{tokens.map((token) => (
 				<li key={token.key} className="enc-token">
-					{token.grade ? <GradeSelect {...token.grade} /> : token.label}
+					{token.grade ? <GradeSelect {...token.grade} /> : token.icon ? <img src={token.icon} alt={token.label} /> : token.label}
 					<button type="button" aria-label={`Remove ${token.label}`} onClick={token.remove}>
 						<X aria-hidden="true" />
 					</button>

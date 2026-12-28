@@ -45,6 +45,9 @@ describe("sortList", () => {
 		expect(directionWords("game_id", false)).toBe("Lowest first")
 		expect(directionWords("effect", false)).toBe("Highest first")
 		expect(directionWords("apt_mile", false)).toBe("Best first")
+		// The veteran windows' two (utils/veteranFilters.ts).
+		expect([directionWords("trained", false), directionWords("trained", true)]).toEqual(["Newest first", "Oldest first"])
+		expect([directionWords("score", false), directionWords("score", true)]).toEqual(["Highest first", "Lowest first"])
 	})
 
 	it("leaves the input alone", () => {
