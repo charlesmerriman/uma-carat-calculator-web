@@ -739,16 +739,27 @@ chased to MLB.
 opens one made-up run of the row's planned pulls beside the same strip. It is offered when the
 row has pulls planned and a rate-up card, never on a step-up.
 
-- **It has no odds of its own** (`utils/pullSimulator.ts`). A named card's chance is its
+- **It rolls the banner's full pool**, from the game's own files: `GET /gacha-pools/<uma|support>/<banner id>`
+  (`services/gachaPoolQueries.ts`, about 10 KB), asked for when the window opens and never on page load. Every
+  pull is then a card with its name and art, and SRs and Rs are counted too. The buttons wait for the answer, so
+  a run is never half of each kind.
+- **It has no odds of its own for a featured card** (`utils/pullSimulator.ts`). A named card's chance is its
   `RateUpCard.rate` (`lastPullRate` on a ten-pull's last pull; the run makes the row's ten-pulls
   first), the exchanges are `pityExchanges`, and the strip in the window is the
   row's own six numbers. `pullSimulator.test.ts` pins both halves: every chance equals the
   strip's, and 50,000 seeded runs land in the strip's boxes as often as it says. Change the
   strip's maths and that test is where the simulator has to follow.
-- **Named:** every SSR rate-up on an ordinary banner. A select banner lists ten and rates up
-  two, so only the row's own cards are named there. An SR or R is named only when the row's
-  odds are about it. The rest of the 3% is "Other ★3" or "Other SSR": the site has no full
-  pool for a predicted banner, so it never says which, and it says nothing about SRs and Rs.
+- **Everything else is the pool's** (`poolOutcomes`, `gachaPool.test.ts`): each rarity has the pool's own chance,
+  and the cards that aren't featured share what is left of it evenly, as in the game's file. Nine uma banners
+  give a ★3 on 4.5% of pulls, so more of the other ★3s turn up there; the featured one is still 0.75%. On a
+  ten-pull's last pull no R comes and the SRs take the Rs' share in proportion.
+- **The strip's rates and the file's agree**: compared on 389 banners and their 724 featured cards on 2026-12-27, to
+  1 in 1,000,000.
+- **No pool, an older API or a failed request** rolls the featured cards alone (`pullOutcomes`): any other SSR is "Other ★3"
+  or "Other SSR", and nothing is said about SRs and Rs.
+- **A select banner lists ten and rates up two**, so only the row's own cards are named at the rate-up rate
+  (`namedCards`). A row that names one pick leaves the other as "Other pick": a real 0.75%, but only the player
+  knows which card it is.
 - **Free copies are handed out when the last planned pull is made**, by the strip's own rules
   (`finishRun`). A two-card run whose first card falls short of its target lands in no box,
   because the strip has none for it.
