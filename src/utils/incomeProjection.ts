@@ -139,6 +139,8 @@ export interface IncomeEntry {
 	umaTickets: number
 	supportTickets: number
 	ssrShards: number
+	/** Only an event pays whole crystals. */
+	ssrCrystals: number
 }
 
 export interface IncomeBreakdown {
@@ -400,12 +402,13 @@ export function createIncomeProjection({
 	const incomeBreakdownTo = (end: Date): IncomeBreakdown => {
 		const { totals, parts } = partsTo(end)
 		const ledgerEntry = (row: ParsedLedgerRow) => ({
-			name: row.name, at: row.parsedDate, kind: row.kind, eventKind: row.event_kind ?? null, sourceId: row.source_id, paidCarats: 0,
+			name: row.name, at: row.parsedDate, kind: row.kind, eventKind: row.event_kind ?? null, sourceId: row.source_id, paidCarats: 0, ssrCrystals: 0,
 		})
 		const entries: Record<string, IncomePart["entries"]> = {
 			events: eventRewardEntries(ledger, now, end).map(({ row, carats, itemsCount }) => ({
 				...ledgerEntry(row), freeCarats: carats, umaTickets: itemsCount ? row.uma_tickets : 0,
 				supportTickets: itemsCount ? row.support_tickets : 0, ssrShards: itemsCount ? row.ssr_shards : 0,
+				ssrCrystals: itemsCount ? row.ssr_crystals : 0,
 			})),
 			champions_meeting: raceRewardEntries(ledger, "champions_meeting", racesFrom, end, championsMeetingRank).map(({ row, paid }) => ({
 				...ledgerEntry(row), freeCarats: paid.carats, umaTickets: paid.umaTickets,
@@ -417,7 +420,7 @@ export function createIncomeProjection({
 			})),
 			purchases: purchaseCredits.filter((credit) => creditInWindow(credit, end)).map((credit) => ({
 				name: credit.name, at: credit.creditAt, kind: "purchase", eventKind: null, sourceId: null,
-				freeCarats: credit.freeCarats, paidCarats: credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
+				freeCarats: credit.freeCarats, paidCarats: credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0, ssrCrystals: 0,
 			})),
 		}
 		// Each recurring part's working, from the engine's own counts and rates,

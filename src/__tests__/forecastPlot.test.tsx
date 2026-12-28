@@ -16,7 +16,7 @@ const dot = (index: number, day: string, extra: Partial<ForecastMarker>): Foreca
 it("lists the figures the rows show", () => {
 	const forecast: CaratForecast = {
 		start: at("2027-01-01"), end: at("2027-03-01"),
-		points: [{ t: at("2027-01-01"), value: 0, paid: 0, umaTickets: 0, supportTickets: 0 }],
+		points: [{ t: at("2027-01-01"), value: 0, paid: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0 }],
 		markers: [
 			dot(0, "2027-01-12", { before: 145_035, after: 130_035 }),
 			dot(1, "2027-02-01", { before: 9_999.5, after: -5_000.5, paidBefore: 1_555, paidAfter: 1_505 }),
@@ -25,7 +25,7 @@ it("lists the figures the rows show", () => {
 	render(
 		<ForecastPlot
 			forecast={forecast} unit="carats" showPaid={false} showCounts={false} showTickets={false}
-			pullSeries={[{ t: forecast.start, uma: 0, support: 0 }]} skipMarkers={[]} events={null} pityPulls={200} pullCost={150}
+			pullSeries={[{ t: forecast.start, uma: 0, support: 0 }]} skipMarkers={[]} events={null} shardSeries={null} shardsPerCrystal={20} pityPulls={200} pullCost={150}
 			bannerName={({ index }) => `Banner ${index}`} endDateOf={(marker) => new Date(marker.t).toISOString()} isCounted={() => false}
 			onSelectMarker={() => {}} pickedDay={null} zoomed={false}
 		/>,

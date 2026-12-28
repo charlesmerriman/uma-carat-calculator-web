@@ -9,8 +9,8 @@ import { projectBannerResources } from "../hooks/useBannerResources"
 import { DEFAULT_GUEST_STATS } from "../services/guestMigration"
 import type { AnniversaryEvent, ChampionsMeetingRank, ClubRank, IncomeLedgerRow, TeamTrialsRank, UserPlannedBanner, UserPlannedPurchase, UserStats } from "../types"
 import { FORECAST_MAX_SAMPLES, buildCaratForecast, type CaratForecast } from "../utils/caratForecast"
-import { dayRewards, type DayCut, type DayRewards } from "../utils/dayRewards"
-import { createIncomeProjection, projectionWalkOrder, type IncomeBreakdown, type IncomePart } from "../utils/incomeProjection"
+import { dayRewards as listDay, incomeSource, type DayCut, type DayRewards } from "../utils/dayRewards"
+import { createIncomeProjection, projectionWalkOrder, type IncomeBreakdown, type IncomePart, type IncomeProjection } from "../utils/incomeProjection"
 import { LEDGER_CURRENCIES } from "../utils/incomeWindows"
 import { addUtcDays, endOfUtcDay } from "../utils/utcDates"
 
@@ -73,6 +73,7 @@ const NEAR = [banner(1, "2027-01-10T22:00:00Z", "2027-01-28T21:59:59Z", 0)]
 const DATED = { balances_at: "2026-12-07T18:00:00Z" }
 const CAREERS = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8 }
 const BALANCES = LEDGER_CURRENCIES.map((item) => item.key)
+const dayRewards = (projection: Pick<IncomeProjection, "incomeBreakdownTo">, day: Date, cuts?: DayCut[]) => listDay(incomeSource(projection), day, cuts)
 const utc = (day: string) => new Date(`${day}T12:00:00Z`)
 const names = (lines: DayRewards["dated"]) => lines.map((line) => line.name)
 /** What the line holds at the end of a day. */
@@ -126,7 +127,7 @@ describe("what one day pays", () => {
 		const answer = (parts: IncomePart[]): IncomeBreakdown => ({
 			parts, totals: { freeCarats: parts.reduce((sum, item) => sum + item.freeCarats, 0), paidCarats: 0, usdSpent: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0, ssrCrystals: 0 },
 		})
-		const entry = { name: "Half", at: utc("2027-01-02"), kind: "event", eventKind: null, sourceId: 1, freeCarats: 50, paidCarats: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0 }
+		const entry = { name: "Half", at: utc("2027-01-02"), kind: "event", eventKind: null, sourceId: 1, freeCarats: 50, paidCarats: 0, umaTickets: 0, supportTickets: 0, ssrShards: 0, ssrCrystals: 0 }
 		const day = dayRewards({
 			incomeBreakdownTo: (end) => answer(end > utc("2027-01-02")
 				? [part("daily", "recurring", 300), part("careers", "recurring", -450), part("events", "dated", 80, [entry])]

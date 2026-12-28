@@ -9,7 +9,7 @@ import { projectBannerResources } from "../hooks/useBannerResources"
 import { DEFAULT_GUEST_STATS } from "../services/guestMigration"
 import type { ClubRank, IncomeLedgerRow, TeamTrialsRank, UserPlannedBanner, UserStats } from "../types"
 import { buildCaratForecast, type CaratForecast, type ForecastView } from "../utils/caratForecast"
-import { dayRewards } from "../utils/dayRewards"
+import { dayRewards, incomeSource } from "../utils/dayRewards"
 import { createIncomeProjection, projectionWalkOrder, rememberIncome } from "../utils/incomeProjection"
 import { addUtcDays, endOfUtcDay } from "../utils/utcDates"
 
@@ -78,7 +78,7 @@ describe("part of the forecast", () => {
 		}
 		// And the days in between rise by what the day view lists.
 		const held = (iso: string) => part.points.find((point) => point.t === endOfUtcDay(new Date(iso)).getTime())!.value
-		expect(held("2027-06-01T00:00:00Z") - held("2027-05-31T00:00:00Z")).toBeCloseTo(dayRewards(projection, new Date("2027-06-01T00:00:00Z")).total.freeCarats, 6)
+		expect(held("2027-06-01T00:00:00Z") - held("2027-05-31T00:00:00Z")).toBeCloseTo(dayRewards(incomeSource(projection), new Date("2027-06-01T00:00:00Z")).total.freeCarats, 6)
 	})
 
 	it("still has everything spent before it taken off", () => {

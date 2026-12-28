@@ -4,7 +4,7 @@
  * plot is a stand-in that writes down what it was asked to draw, since jsdom
  * has no layout for Recharts to measure.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CaratForecastChart } from "../components/carat-calculator/CaratForecastChart"
 import { PLOT_MARGIN, Y_AXIS_WIDTH, vertexUnderPointer } from "../components/carat-calculator/forecastAxis"
@@ -78,16 +78,68 @@ describe("the forecast's optional layers", () => {
 	})
 })
 
+describe("the view", () => {
+	const UNIT_KEY = "uma-planner-forecast-unit"
+	const pressed = () => screen.getAllByRole("button", { pressed: true }).map((button) => button.textContent)
+	beforeEach(() => localStorage.clear())
+
+	it.each([[null], ["gems"]])("is Carats until another is picked (stored: %s)", async (stored) => {
+		if (stored) localStorage.setItem(UNIT_KEY, stored)
+		await open()
+		expect(pressed()).toEqual(["Carats"])
+		expect(plot()).toMatchObject({ unit: "carats", shardSeries: null })
+	})
+
+	it("comes back as it was left", async () => {
+		await open()
+		fireEvent.click(screen.getByRole("button", { name: "Shards" }))
+		expect(localStorage.getItem(UNIT_KEY)).toBe("shards")
+		cleanup()
+		await open()
+		expect(pressed()).toEqual(["Shards"])
+	})
+})
+
+describe("Shards", () => {
+	beforeEach(() => {
+		localStorage.clear()
+		context.userStatsData = { current_carat: 5000, ssr_crystals: 1, ssr_shards: 4, sr_crystals: 2, sr_shards: 10 } as UserStats
+	})
+
+	it("hands the plot a point for each of its own, and offers the layers that fit", async () => {
+		await open()
+		fireEvent.click(screen.getByRole("button", { name: "Shards" }))
+		expect(plot().shardSeries).toHaveLength(plot().forecast.points.length)
+		expect(plot().shardSeries?.[0]).toMatchObject({ ssrShards: 24, srHeight: 2.5 })
+		expect(screen.getAllByRole("checkbox").map((box) => box.id)).toEqual(["forecast-layer-events", "forecast-layer-days"])
+	})
+
+	it("lists shards by the day, and carats again in the Carats view", async () => {
+		context.incomeLedger = [{ date: "2027-01-05T22:00:00Z", kind: "event", source_id: 1, name: "Story", is_predicted: false, event_number: null, carats: 90, uma_tickets: 0, support_tickets: 0, ssr_shards: 3, ssr_crystals: 0, sr_shards: 8, sr_crystals: 0 }] as never[]
+		await open()
+		fireEvent.click(tick("Day by day"))
+		act(() => plot().onPickDay?.(new Date("2027-01-05T12:00:00Z").getTime(), { x: 0, y: 0 }))
+		expect(screen.getByRole("columnheader", { name: "Carats" })).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "Shards" }))
+		expect(screen.getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["SSR shards", "SR shards"])
+		expect(screen.getByRole("row", { name: /Story/ })).toHaveTextContent("Story38")
+		context.incomeLedger = []
+	})
+})
+
 describe("Events", () => {
 	beforeEach(() => localStorage.clear())
 
-	it("are marked once ticked, in both views", async () => {
+	it("are marked once ticked, in every view", async () => {
 		await open()
 		expect(plot().events).toBeNull()
 		fireEvent.click(tick("Events"))
 		expect(plot().events?.map((event) => event.name)).toEqual(["CM 20"])
-		fireEvent.click(screen.getByRole("button", { name: "Pulls" }))
-		expect(tick("Events")).toBeChecked()
+		for (const view of ["Pulls", "Shards"]) {
+			fireEvent.click(screen.getByRole("button", { name: view }))
+			expect(tick("Events")).toBeChecked()
+			expect(plot().events).toHaveLength(1)
+		}
 	})
 })
 

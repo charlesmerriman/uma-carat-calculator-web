@@ -53,6 +53,12 @@
  * missing from its own date: hovering 2027/1/12 left out the Champions Meeting
  * paid that evening and showed it on 1/13.
  *
+ * SSR SHARDS WALK WITH THE REST (the Shards view, 2026-12-27). They are one more
+ * balance on the same steps, so the order the rows are charged in is worked out
+ * once. A row takes them for its reserved copies and not for its pulls, so what
+ * it takes is kept apart (`ForecastMarker.crystals`): a banner that spends
+ * crystals alone changes nothing in the other two views.
+ *
  * Everything is UTC days and instants (utils/utcDates), like the engine.
  */
 
@@ -65,6 +71,7 @@ import { countedAt, isCharged } from "./incomeProjection"
 import type { IncomeProjection, WalkEntry } from "./incomeProjection"
 import { endedBefore } from "./projectionAnchor"
 import { isExcludedFromProjection } from "./rowOptions"
+import { inCrystals, type UncapCrystals } from "./uncapCrystals"
 import { addUtcDays, endOfUtcDay, utcDaysBetween } from "./utcDates"
 
 /** One vertex of the line. `t` is epoch milliseconds. */
@@ -76,6 +83,8 @@ export interface ForecastPoint {
 	paid: number
 	umaTickets: number
 	supportTickets: number
+	/** SSR shards with every crystal counted as its shards (3 crystals and 17 shards are 77). 0 unless `uncap` was given. */
+	ssrShards: number
 	/**
 	 * Set on the vertex where a banner's dot sits (its row's own numbers,
 	 * before its spend): the position in `markers`.
@@ -111,9 +120,17 @@ export interface ForecastMarker {
 	 * `point` is the position in `points` of the vertex where that drop
 	 * starts: the plot joins it to the floating dot with a dashed line, so
 	 * the dot visibly owns its drop (owner, 2026-11-16). Absent when the drop
-	 * is not on the chart (it spent nothing).
+	 * is not on the chart (it spent nothing). `crystalPoint` is the same for
+	 * the drop on the Shards line, there only when it took crystals.
 	 */
-	chargedEarly?: { t: number; by: number; point?: number }
+	chargedEarly?: { t: number; by: number; point?: number; crystalPoint?: number }
+	/**
+	 * Set when SSR crystals pay for some of this banner's reserved copies: the
+	 * row's own shards before them (counted as in ForecastPoint.ssrShards), and
+	 * how many crystals they take. On a row left out of the projection, how many
+	 * they would.
+	 */
+	crystals?: { before: number; taken: number }
 }
 
 /** Part of the forecast: whole UTC days, both included. */
@@ -153,6 +170,12 @@ interface BuildParams {
 	currentUmaTickets?: number
 	currentSupportTickets?: number
 	/**
+	 * What the Shards view needs: the SSR crystals and shards held today, and how
+	 * many shards make a crystal (calculation_constants.shards_per_crystal, the
+	 * rows' own). Absent leaves `ssrShards` at 0 throughout.
+	 */
+	uncap?: { crystals: number; shards: number; shardsPerCrystal: number }
+	/**
 	 * What the daily pulls on banners outside the plan took (the engine's
 	 * `backgroundSpends`). Paid carats only, each taken off at its `at`. Absent
 	 * means none, which is everyone with both switches off.
@@ -168,15 +191,17 @@ interface BuildParams {
 }
 
 /**
- * The four balances the chart tracks. Free carats draw the carats view;
- * all four make the pulls lines. Each one is built the same way: income from
- * the engine, re-anchored to the row at every banner, minus that row's spend.
+ * The balances the chart tracks. Free carats draw the carats view; they, the
+ * paid ones and the tickets make the pulls lines; SSR shards draw the shards
+ * view. Each one is built the same way: income from the engine, re-anchored to
+ * the row at every banner, minus that row's spend.
  */
 interface Balances {
 	free: number
 	paid: number
 	uma: number
 	support: number
+	ssr: number
 }
 
 /**
@@ -195,29 +220,33 @@ type RowStep =
 	  }
 	| { kind: "early"; t: number; entry: WalkEntry; walkPosition: number }
 
-const CHANNELS = ["free", "paid", "uma", "support"] as const
+const PULL_CHANNELS = ["free", "paid", "uma", "support"] as const
+const CHANNELS = [...PULL_CHANNELS, "ssr"] as const
 const add = (a: Balances, b: Balances): Balances => ({
 	free: a.free + b.free,
 	paid: a.paid + b.paid,
 	uma: a.uma + b.uma,
 	support: a.support + b.support,
+	ssr: a.ssr + b.ssr,
 })
 const subtract = (a: Balances, b: Balances): Balances => ({
 	free: a.free - b.free,
 	paid: a.paid - b.paid,
 	uma: a.uma - b.uma,
 	support: a.support - b.support,
+	ssr: a.ssr - b.ssr,
 })
 
-/** What a row's pulls take from each balance: tickets from its own kind only. */
-function rowSpend(entry: WalkEntry, row: BannerResources | undefined, now: Date): Balances {
-	if (!row || !isCharged(entry, now)) return { free: 0, paid: 0, uma: 0, support: 0 }
+/** What a row takes from each balance: tickets from its own kind only, crystals for its reserved copies. */
+function rowSpend(entry: WalkEntry, row: BannerResources | undefined, now: Date, shardsPerCrystal: number): Balances {
+	if (!row || !isCharged(entry, now)) return { free: 0, paid: 0, uma: 0, support: 0, ssr: 0 }
 	const isUma = plannedBannerTarget(entry.banner).type === "Uma"
 	return {
 		free: row.freeCaratsSpent,
 		paid: row.paidCaratsSpent,
 		uma: isUma ? row.ticketsSpent : 0,
 		support: isUma ? 0 : row.ticketsSpent,
+		ssr: row.reservedFunding.crystals * shardsPerCrystal,
 	}
 }
 
@@ -229,14 +258,24 @@ export function buildCaratForecast({
 	currentPaidCarats = 0,
 	currentUmaTickets = 0,
 	currentSupportTickets = 0,
+	uncap,
 	backgroundSpends = [],
 	view,
 }: BuildParams): CaratForecast | null {
 	const { today, now, incomeTo } = projection
 	const walkOrder = planned.filter((entry) => !endedBefore(entry.endDate, now))
+	// 0 when the caller has no use for shards: then a crystal is worth none, and neither is a shard.
+	const perCrystal = uncap?.shardsPerCrystal ?? 0
+	const inShards = (crystals: number, shards: number) => (uncap ? crystals * perCrystal + shards : 0)
 	const income = (at: Date): Balances => {
 		const i = incomeTo(at)
-		return { free: i.freeCarats, paid: i.paidCarats, uma: i.umaTickets, support: i.supportTickets }
+		return {
+			free: i.freeCarats,
+			paid: i.paidCarats,
+			uma: i.umaTickets,
+			support: i.supportTickets,
+			ssr: inShards(i.ssrCrystals, i.ssrShards),
+		}
 	}
 	const toPoint = (t: number, b: Balances): ForecastPoint => ({
 		t,
@@ -244,6 +283,7 @@ export function buildCaratForecast({
 		paid: b.paid,
 		umaTickets: b.uma,
 		supportTickets: b.support,
+		ssrShards: b.ssr,
 	})
 
 	// WHEN EACH ROW'S PULLS COME OFF THE LINE: its own end date, or the end of
@@ -264,6 +304,7 @@ export function buildCaratForecast({
 		paid: currentPaidCarats,
 		uma: currentUmaTickets,
 		support: currentSupportTickets,
+		ssr: uncap ? inShards(uncap.crystals, uncap.shards) : 0,
 	}
 	const steps: RowStep[] = []
 	walkOrder.forEach((entry, walkPosition) => {
@@ -336,15 +377,19 @@ export function buildCaratForecast({
 	// Where each early drop starts, keyed by the row it belongs to. Its dot
 	// comes later in time (it ends later), so placeDot finds it here and hands
 	// it to the plot as `chargedEarly.point`, the far end of the dashed line.
-	const earlyDropTop = new Map<number, number>()
+	const earlyDropTop = new Map<number, { point?: number; crystalPoint?: number }>()
 
 	// A banner's pulls coming off at another banner's end: a drop with no dot.
 	const placeEarlyDrop = (entry: WalkEntry, t: number) => {
-		const spent = rowSpend(entry, resources[entry.index], now)
+		const spent = rowSpend(entry, resources[entry.index], now, perCrystal)
 		if (!CHANNELS.some((k) => spent[k] !== 0)) return
 		const at = new Date(t)
 		points.push(toPoint(t, add(offset, income(at))))
-		earlyDropTop.set(entry.index, points.length - 1)
+		const top = points.length - 1
+		earlyDropTop.set(entry.index, {
+			...(PULL_CHANNELS.some((k) => spent[k] !== 0) && { point: top }),
+			...(spent.ssr !== 0 && { crystalPoint: top }),
+		})
 		offset = subtract(offset, spent)
 		points.push(toPoint(t, add(offset, income(at))))
 	}
@@ -355,9 +400,16 @@ export function buildCaratForecast({
 		const excluded = isExcludedFromProjection(entry.banner)
 		const expected = add(offset, income(countedAt(entry)))
 		const before: Balances = row
-			? { free: row.freeCarats, paid: row.paidCarats, uma: row.umaTickets, support: row.supportTickets }
+			? {
+					free: row.freeCarats,
+					paid: row.paidCarats,
+					uma: row.umaTickets,
+					support: row.supportTickets,
+					ssr: inShards(row.ssrCrystals, row.ssrShards),
+			  }
 			: expected
-		const spent = rowSpend(entry, row, now)
+		const spent = rowSpend(entry, row, now, perCrystal)
+		const crystalsTaken = uncap && row ? row.reservedFunding.crystals : 0
 		if (chargedEarly) {
 			// Its pulls are already off the line, so the line carries straight
 			// on. The vertex is there for the hover; the plot draws the dot at
@@ -385,11 +437,8 @@ export function buildCaratForecast({
 			paidBefore: before.paid,
 			paidAfter: before.paid - spent.paid,
 			stepUp: plannedBannerTarget(entry.banner).type === "StepUp",
-			...(chargedEarly && {
-				chargedEarly: earlyDropTop.has(entry.index)
-					? { ...chargedEarly, point: earlyDropTop.get(entry.index) }
-					: chargedEarly,
-			}),
+			...(chargedEarly && { chargedEarly: { ...chargedEarly, ...earlyDropTop.get(entry.index) } }),
+			...(crystalsTaken > 0 && { crystals: { before: before.ssr, taken: crystalsTaken } }),
 		})
 	}
 
@@ -442,9 +491,14 @@ function pointsFrom(start: number, end: number, points: ForecastPoint[], markers
 			return { ...point, marker: newPosition.get(point.marker) }
 		}),
 		markers: keptMarkers.map(({ marker }) => {
-			if (marker.chargedEarly?.point === undefined) return marker
-			const { point, ...charge } = marker.chargedEarly
-			return { ...marker, chargedEarly: point >= cut ? { ...charge, point: point - cut } : charge }
+			if (!marker.chargedEarly) return marker
+			const { point, crystalPoint, ...charge } = marker.chargedEarly
+			const kept = {
+				...charge,
+				...(point !== undefined && point >= cut && { point: point - cut }),
+				...(crystalPoint !== undefined && crystalPoint >= cut && { crystalPoint: crystalPoint - cut }),
+			}
+			return { ...marker, chargedEarly: kept }
 		}),
 	}
 }
@@ -626,4 +680,63 @@ export function buildPullSeries(
 		}
 		return result
 	})
+}
+
+// ── The shards view ───────────────────────────────────────────────────────────
+
+/** One vertex of the shards view: the SSR line, and the SR chart under it. */
+export interface ShardPoint {
+	t: number
+	/** In shards, a crystal counted as its shards. SR in the panel's own crystals and shards. */
+	ssrShards: number
+	sr: UncapCrystals
+	/** The same two as crystals, which is what the axes count in: 77 shards are 3.85. */
+	ssrHeight: number
+	srHeight: number
+	/** The banner whose dot sits here. Only one that takes crystals has a dot. */
+	dot?: ForecastMarker
+	/** On the dot of a banner charged early: its row's crystals, drawn off the line. */
+	float?: number
+}
+
+/**
+ * The shards view, one point per forecast point, in the same order (like
+ * buildPullSeries). SSR is the walk's own, so it meets the rows. SR is
+ * `uncapTo`'s answer, the Uncap Crystals panel's: no row spends it.
+ */
+export function buildShardSeries(
+	forecast: CaratForecast,
+	uncapTo: (end: Date) => UncapCrystals,
+	shardsPerCrystal: number
+): ShardPoint[] {
+	return forecast.points.map((point) => {
+		const marker = point.marker === undefined ? undefined : forecast.markers[point.marker]
+		const sr = uncapTo(new Date(point.t))
+		return {
+			t: point.t,
+			ssrShards: point.ssrShards,
+			sr,
+			ssrHeight: point.ssrShards / shardsPerCrystal,
+			srHeight: inCrystals(sr.srCrystals, sr.srShards),
+			...(marker?.crystals && { dot: marker }),
+			...(marker?.crystals && marker.chargedEarly && { float: marker.crystals.before / shardsPerCrystal }),
+		}
+	})
+}
+
+/** "3 crystals, 17 shards", without a part there is none of. */
+export function formatCrystals(crystals: number, shards: number): string {
+	const count = (amount: number, unit: string) => `${amount.toLocaleString("en-US")} ${unit}${amount === 1 ? "" : "s"}`
+	if (crystals === 0) return count(shards, "shard")
+	return shards === 0 ? count(crystals, "crystal") : `${count(crystals, "crystal")}, ${count(shards, "shard")}`
+}
+
+/**
+ * SSR shards as that text. Below zero only where a banner inside another's
+ * window is measured after the outer one took crystals it has yet to earn.
+ */
+export function formatSsr(ssrShards: number, shardsPerCrystal: number): string {
+	const size = Math.abs(ssrShards)
+	const text = formatCrystals(Math.floor(size / shardsPerCrystal), size % shardsPerCrystal)
+	return ssrShards < 0 ? `Short by ${text}` : text
 }

@@ -21,19 +21,19 @@ import {
 import type {
 	CaratForecast,
 	ForecastMarker,
-	ForecastPoint,
 	PullBar,
 	PullPoint,
+	ShardPoint,
 	SkipMarker,
 } from "../../utils/caratForecast"
-import { forecastValueAt, formatCarats } from "../../utils/caratForecast"
+import { forecastValueAt, formatCarats, formatCrystals, formatSsr } from "../../utils/caratForecast"
 import { shownCarats } from "../../utils/bannerRowFigures"
 import { eventsOn, type ForecastEvent } from "../../utils/forecastEvents"
 import { formatDate, formatUtcDay } from "../../utils/dateFormat"
 import { standsForUtcDay } from "../../utils/utcDates"
 import type { Box, LabelPoint, PixelLine } from "../../utils/forecastLabels"
 import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, dateAxis, niceTicks, vertexUnderPointer, zoomedFloor } from "./forecastAxis"
-import ForecastTickets from "./ForecastTickets"
+import ForecastStrips, { type ForecastStrip } from "./ForecastStrips"
 import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
 
 /**
@@ -43,8 +43,8 @@ import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCar
  * the unit switch and the move button live in CaratForecastChart, in the main
  * bundle.
  *
- * TWO VIEWS
- * ---------
+ * THREE VIEWS
+ * -----------
  * - Carats: free carats over time, a dot at each banner where the line meets
  *   its row, a red dot at each skipped PvP event where it would have paid.
  *   Paid carats can stack on top as a grey band (an optional layer, off
@@ -54,9 +54,12 @@ import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCar
  *   uma tickets) and "Support pulls" (carats and support tickets), since a
  *   banner spends only its own kind of ticket. Each banner's dot sits on its
  *   own kind's line, at its row's Max Pulls without free pulls.
+ * - Shards: SSR crystals, a step up on each payday (buildShardSeries), with a
+ *   dot and a drop at each banner whose reserved copies crystals pay for. SR
+ *   crystals are a small chart under it: no row spends them.
  *
- * Both views draw the 200-pull pity line and send a click on a banner back to
- * the page, which scrolls to that row and flashes it.
+ * The first two draw the 200-pull pity line. All of them send a click on a
+ * banner back to the page, which scrolls to that row and flashes it.
  */
 
 /** 12,345 → "12.3K". Axis ticks only; readouts use full numbers. */
@@ -95,6 +98,23 @@ interface PullDatum extends PullPoint {
 	skip?: SkipMarker
 }
 
+/** One row of the shards view's data: a vertex of both its charts, maybe a dot. */
+interface ShardDatum extends ShardPoint {
+	skip?: SkipMarker
+}
+
+/** The Tickets layer's two charts, and the shards view's one. Out here so that what Recharts reads them with never changes. */
+const TICKET_STRIPS: readonly ForecastStrip<LineDatum>[] = [
+	{ key: "uma", label: "Uma tickets", color: "var(--color-series-uma)", height: (row) => row.umaTickets, text: (row) => formatCarats(row.umaTickets) },
+	{ key: "support", label: "Support tickets", color: "var(--color-series-support)", height: (row) => row.supportTickets, text: (row) => formatCarats(row.supportTickets) },
+]
+const SR_STRIP: readonly ForecastStrip<ShardDatum>[] = [
+	{ key: "sr", label: "SR crystals", color: "var(--color-gray-400)", height: (row) => row.srHeight, text: (row) => formatCrystals(row.sr.srCrystals, row.sr.srShards) },
+]
+
+/** The least the shards axis covers, in crystals, so it always counts in whole ones. */
+const FEWEST_CRYSTALS = 4
+
 /** Which pulls line a series is. */
 type PullLine = "uma" | "support"
 
@@ -104,7 +124,7 @@ const LINE_COLOR: Record<PullLine, string> = {
 	support: "var(--color-series-support)",
 }
 
-export type ForecastUnit = "carats" | "pulls"
+export type ForecastUnit = "carats" | "pulls" | "shards"
 
 export interface PlotProps {
 	forecast: CaratForecast
@@ -117,6 +137,10 @@ export interface PlotProps {
 	showTickets: boolean
 	/** The pulls view's two lines (buildPullSeries). */
 	pullSeries: PullPoint[]
+	/** The shards view's line and small chart (buildShardSeries); null in the other views. */
+	shardSeries: ShardPoint[] | null
+	/** Shards per crystal, from the API's calculation constants. */
+	shardsPerCrystal: number
 	skipMarkers: SkipMarker[]
 	/** What the Events layer marks behind the lines, clipped to the chart; null when it is off. */
 	events: ForecastEvent[] | null
@@ -171,6 +195,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	showCounts,
 	showTickets,
 	pullSeries,
+	shardSeries,
+	shardsPerCrystal,
 	skipMarkers,
 	events,
 	pityPulls,
@@ -250,7 +276,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			value: skip.value,
 			paid: Math.max(0, forecastValueAt(points, skip.t, (p) => p.paid)),
 			// A ticket is whole, so a day between two vertices holds the first one's count.
-			...ticketsHeldAt(points, skip.t),
+			umaTickets: heldAt(points, skip.t).umaTickets,
+			supportTickets: heldAt(points, skip.t).supportTickets,
 			skip,
 		}))
 	}, [points, markers, skipMarkers, showPaid])
@@ -271,6 +298,43 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			),
 		[pullSeries, skipMarkers]
 	)
+
+	// The shards view: its rows with each skipped event on the line, and what its
+	// axis, end label and dots are placed from.
+	const shards = useMemo(() => {
+		if (!shardSeries) return null
+		const data = withSkips<ShardDatum>(shardSeries, skipMarkers, (skip) => {
+			const { dot: _dot, float: _float, ...held } = heldAt(shardSeries, skip.t)
+			return { ...held, t: skip.t, skip }
+		})
+		const heights = shardSeries.map((point) => point.ssrHeight)
+		const [lowest, top] = [Math.min(...heights), Math.max(...heights)]
+		const last = shardSeries[shardSeries.length - 1]
+		return {
+			data,
+			low: lowest,
+			top,
+			// A floating dot sits above the line, so the axis has to reach it too.
+			high: Math.max(top, ...shardSeries.map((point) => point.float ?? 0)),
+			last: { t: last.t, value: last.ssrHeight },
+			lastText: formatSsr(last.ssrShards, shardsPerCrystal),
+			// The line as drawn: along to the next vertex, then up or down to it.
+			drawn: shardSeries.flatMap(({ t, ssrHeight }, i) => [
+				...(i > 0 ? [{ t, value: shardSeries[i - 1].ssrHeight, paid: 0 }] : []),
+				{ t, value: ssrHeight, paid: 0 },
+			]),
+			dots: shardSeries.flatMap((point) => (point.dot ? [{ t: point.t, value: point.float ?? point.ssrHeight, marker: point.dot }] : [])),
+			leaders: shardSeries.flatMap((point) => {
+				const from = point.dot?.chargedEarly?.crystalPoint
+				if (!point.dot || from === undefined || point.float === undefined) return []
+				return [{
+					key: point.dot.index,
+					from: { x: shardSeries[from].t, y: shardSeries[from].ssrHeight },
+					to: { x: point.t, y: point.float },
+				}]
+			}),
+		}
+	}, [shardSeries, skipMarkers, shardsPerCrystal])
 
 	// THE SPLIT AT ZERO (carats view). One gradient, two stops at the same
 	// offset: brand above zero, the over-budget colour below. The offset is
@@ -318,13 +382,20 @@ const ForecastPlot: React.FC<PlotProps> = ({
 		}]
 	})
 	const low = Math.min(...values)
-	const zeroOffset = high <= 0 ? 0 : low >= 0 ? 1 : high / (high - low)
+	const zeroOffset = offsetOfZero(low, high)
 	const last = points[points.length - 1]
 	// A zoomed chart can stop days after a banner, with its dot where the end
 	// label goes. The label sits under the line then. The whole plan runs 30 days on.
-	const labelBelow = zoomed && points.some((p) => p.t > end - (end - start) * 0.15 && p.value > last.value)
+	const peaksNearEnd = (line: readonly { t: number; value: number }[], lastValue: number) =>
+		zoomed && line.some((p) => p.t > end - (end - start) * 0.15 && p.value > lastValue)
+	const caratDots = useMemo(
+		() => lineData.flatMap((datum): PlotDot[] => (datum.marker ? [{ t: datum.t, value: dotValue(datum, datum.marker, hasPaid), marker: datum.marker }] : [])),
+		[lineData, hasPaid]
+	)
 
-	const endFigure: EndFigureProps = { lineData, hasPaid, last, labelBelow }
+	const endFigure: EndFigureProps = {
+		lineData, hasPaid, last, dots: caratDots, text: formatCarats(last.value), labelBelow: peaksNearEnd(points, last.value),
+	}
 
 	// THE PITY LINE. In pulls it is always drawn: reaching it is the question
 	// the view answers. In carats it is 200 pulls' worth, drawn only when the
@@ -349,6 +420,11 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	// below it, it sat on the start of the lines.
 	const pityLabel = `${pityPulls} pulls (pity)`
 
+	const shardFloor = shards && zoomed ? zoomedFloor(shards.low, shards.high) : 0
+	const shardTicks = shards
+		? niceTicks(Math.min(shardFloor, shards.low), Math.max(shards.high, shardFloor + FEWEST_CRYSTALS), 4)
+		: []
+
 	const tooltip = (
 		<Tooltip
 			content={(props) => (
@@ -360,6 +436,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 					touch={touch}
 					hasPaid={hasPaid}
 					pityPulls={pityPulls}
+					shardsPerCrystal={shardsPerCrystal}
 					bannerName={bannerName}
 					endDateOf={endDateOf}
 					isCounted={isCounted}
@@ -539,6 +616,85 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								/>
 							)}
 						</ComposedChart>
+					) : shards ? (
+						<ComposedChart data={shards.data} syncId={syncId} margin={PLOT_MARGIN} onClick={pickAt}>
+							<defs>
+								<linearGradient id={`${gradientId}-ssr`} x1="0" y1="0" x2="0" y2="1">
+									<stop offset={offsetOfZero(shards.low, shards.top)} style={{ stopColor: "var(--color-brand)" }} />
+									<stop offset={offsetOfZero(shards.low, shards.top)} style={{ stopColor: "var(--color-pull-over)" }} />
+								</linearGradient>
+							</defs>
+							<CartesianGrid vertical={false} stroke="var(--color-gray-700)" />
+							<XAxis
+								dataKey="t"
+								type="number"
+								scale="time"
+								domain={[start, end]}
+								{...dates}
+								minTickGap={28}
+								tick={AXIS_TICK}
+								axisLine={false}
+								tickLine={false}
+							/>
+							<YAxis
+								domain={[shardTicks[0], shardTicks[shardTicks.length - 1]]}
+								ticks={shardTicks}
+								tick={AXIS_TICK}
+								axisLine={false}
+								tickLine={false}
+								width={Y_AXIS_WIDTH}
+							/>
+							{events && <EventMarks events={events} />}
+							{shardTicks[0] <= 0 && <ReferenceLine y={0} stroke="var(--color-gray-500)" />}
+							{pickedLine}
+							{tooltip}
+							<Line
+								type="stepAfter"
+								dataKey="ssrHeight"
+								name="SSR crystals"
+								// The gradient only where part of the line is below zero: a browser
+								// paints nothing with one on a line that is level all the way.
+								stroke={shards.low < 0 ? `url(#${gradientId}-ssr)` : "var(--color-brand)"}
+								strokeWidth={2}
+								isAnimationActive={animate}
+								animationDuration={900}
+								onAnimationEnd={entered}
+								dot={(props: { cx?: number; cy?: number; index?: number; payload?: ShardDatum }) => (
+									<ShardDot key={`ssr-${props.index}`} {...props} onSelect={select} onHover={setHovered} />
+								)}
+								activeDot={hovered ? false : { r: 5, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-brand)" }}
+							/>
+							{shards.leaders.map((leader) => (
+								<ReferenceLine
+									key={`leader-${leader.key}`}
+									segment={[leader.from, leader.to]}
+									stroke="var(--color-brand)"
+									strokeWidth={1.5}
+									strokeDasharray="4 3"
+									strokeOpacity={0.6}
+								/>
+							))}
+							{/* A banner charged early: its row's crystals, floating above the line. */}
+							<Line
+								type="linear"
+								dataKey="float"
+								stroke="none"
+								legendType="none"
+								isAnimationActive={false}
+								activeDot={false}
+								dot={(props: { cx?: number; cy?: number; index?: number; payload?: ShardDatum }) => (
+									<ShardDot key={`float-${props.index}`} {...props} onSelect={select} onHover={setHovered} floating />
+								)}
+							/>
+							<EndFigure
+								lineData={shards.drawn}
+								hasPaid={false}
+								last={shards.last}
+								dots={shards.dots}
+								text={shards.lastText}
+								labelBelow={peaksNearEnd(shards.drawn, shards.last.value)}
+							/>
+						</ComposedChart>
 					) : (
 						<ComposedChart data={pullData} margin={PLOT_MARGIN} onClick={pickAt}>
 							<CartesianGrid vertical={false} stroke="var(--color-gray-700)" />
@@ -639,7 +795,9 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			</div>
 
 			{showTickets && unit === "carats" && (
-				<ForecastTickets
+				<ForecastStrips
+					// A ticket this plan never holds gets no chart.
+					strips={TICKET_STRIPS.filter((strip) => lineData.some((row) => strip.height(row) > 0))}
 					data={lineData}
 					start={start}
 					end={end}
@@ -650,11 +808,30 @@ const ForecastPlot: React.FC<PlotProps> = ({
 					pickedDay={pickedDay}
 				/>
 			)}
+			{shards && (
+				<ForecastStrips
+					strips={SR_STRIP}
+					data={shards.data}
+					start={start}
+					end={end}
+					syncId={syncId}
+					hovered={hovered && "srHeight" in hovered ? hovered : null}
+					animate={animate}
+					onPick={pickAt}
+					pickedDay={pickedDay}
+				/>
+			)}
 
 			{/* The table view, for screen readers: every banner's numbers in order.
 			    Sighted readers have the planner rows, which carry the same. */}
 			<ul className="sr-only">
-				{markers.map((m) => (
+				{shards && markers.map((m) => m.crystals && (
+					<li key={`${m.index}-${m.t}`}>
+						{bannerName(m)}, {isCounted(m) ? `counted to ${markerDate(m)}` : `ends ${formatDate(endDateOf(m))}`}:{" "}
+						{formatSsr(m.crystals.before, shardsPerCrystal)}, {m.excluded ? "left out of the projection" : crystalsTaken(m.crystals, shardsPerCrystal)}
+					</li>
+				))}
+				{!shards && markers.map((m) => (
 					<li key={`${m.index}-${m.t}`}>
 						{bannerName(m)}, {isCounted(m) ? `counted to ${markerDate(m)}` : `ends ${formatDate(endDateOf(m))}`}: {rowCarats(m.before)} free carats
 						available
@@ -725,17 +902,31 @@ const EventMarks: React.FC<{ events: ForecastEvent[] }> = ({ events }) => {
 	)
 }
 
+/** Where zero falls between a shape's top and bottom, as its gradient's offset: everything under it is below zero. */
+const offsetOfZero = (low: number, high: number) => (high <= 0 ? 0 : low >= 0 ? 1 : high / (high - low))
+
+/** A banner's dot, at the value it is drawn at. */
+interface PlotDot {
+	t: number
+	value: number
+	marker: ForecastMarker
+}
+
 interface EndFigureProps {
-	lineData: LineDatum[]
+	/** The line's corners, as it is drawn. */
+	lineData: readonly { t: number; value: number; paid: number }[]
 	hasPaid: boolean
+	dots: readonly PlotDot[]
 	/** The line's last point, whose own figure is written beside it. */
 	last: { t: number; value: number }
+	/** That figure, in words. */
+	text: string
 	/** That figure goes under the line first, not over it. */
 	labelBelow: boolean
 }
 
 /** Where the plot's data falls in pixels, through Recharts' own scales; null until it has measured itself. */
-function usePlotPixels({ lineData, hasPaid, last, labelBelow }: EndFigureProps) {
+function usePlotPixels({ lineData, hasPaid, dots: drawnDots, last, text, labelBelow }: EndFigureProps) {
 	const xScale = useXAxisScale()
 	const yScale = useYAxisScale()
 	const plot = usePlotArea()
@@ -744,14 +935,14 @@ function usePlotPixels({ lineData, hasPaid, last, labelBelow }: EndFigureProps) 
 		const px = (t: number, value: number) => ({ x: xScale(t) ?? NaN, y: yScale(value) ?? NaN })
 		const lines: PixelLine[] = [lineData.map((d) => px(d.t, d.value))]
 		if (hasPaid) lines.push(lineData.map((d) => px(d.t, d.value + d.paid)))
-		const dots = lineData.flatMap((datum) => {
-			const at = datum.marker ? px(datum.t, dotValue(datum, datum.marker, hasPaid)) : null
-			return at && Number.isFinite(at.x) && Number.isFinite(at.y) ? [{ ...at, marker: datum.marker! }] : []
+		const dots = drawnDots.flatMap(({ t, value, marker }) => {
+			const at = px(t, value)
+			return Number.isFinite(at.x) && Number.isFinite(at.y) ? [{ ...at, marker }] : []
 		})
 		const area: Box = { x0: plot.x, y0: plot.y, x1: plot.x + plot.width, y1: plot.y + plot.height }
-		const endLabel = placeEndLabel(formatCarats(last.value), px(last.t, last.value), lines[0], lines[1] ?? null, dots, area, labelBelow)
+		const endLabel = placeEndLabel(text, px(last.t, last.value), lines[0], lines[1] ?? null, dots, area, labelBelow)
 		return { px, plot, lines, dots, endLabel }
-	}, [xScale, yScale, plot, lineData, hasPaid, last, labelBelow])
+	}, [xScale, yScale, plot, lineData, hasPaid, drawnDots, last, text, labelBelow])
 }
 
 /** A label's halo in the card's colour, which keeps it readable where it has to cross a line or the grid. */
@@ -764,7 +955,7 @@ const LABEL_STYLE: React.CSSProperties = {
 	fontVariantNumeric: "tabular-nums",
 }
 
-/** The free carats at the line's end, written where no line runs through them (placeEndLabel). */
+/** The figure at the line's end, written where no line runs through them (placeEndLabel). */
 const EndFigure: React.FC<EndFigureProps> = (props) => {
 	const label = usePlotPixels(props)?.endLabel
 	if (!label) return null
@@ -779,7 +970,7 @@ const EndFigure: React.FC<EndFigureProps> = (props) => {
 				fontWeight={600}
 				style={LABEL_STYLE}
 			>
-				{formatCarats(props.last.value)}
+				{props.text}
 			</text>
 		</ZIndexLayer>
 	)
@@ -855,14 +1046,14 @@ const CaratCountLabels: React.FC<EndFigureProps & {
 	)
 }
 
-/** The tickets held at an instant: the last vertex's at or before it. */
-function ticketsHeldAt(points: ForecastPoint[], t: number): Pick<ForecastPoint, "umaTickets" | "supportTickets"> {
+/** What is held at an instant, of something that comes in whole: the last vertex at or before it. */
+function heldAt<P extends { t: number }>(points: readonly P[], t: number): P {
 	let held = points[0]
 	for (const point of points) {
 		if (point.t > t) break
 		held = point
 	}
-	return { umaTickets: held.umaTickets, supportTickets: held.supportTickets }
+	return held
 }
 
 /**
@@ -870,7 +1061,7 @@ function ticketsHeldAt(points: ForecastPoint[], t: number): Pick<ForecastPoint, 
  * before its instant, so it never splits a banner's arrival from its drop.
  */
 function withSkips<R extends { t: number }>(
-	rows: R[],
+	rows: readonly R[],
 	skips: SkipMarker[],
 	make: (skip: SkipMarker) => R
 ): R[] {
@@ -883,7 +1074,7 @@ function withSkips<R extends { t: number }>(
 }
 
 /** A dot's row, handed to the readout while the pointer is on the dot. */
-type HoverDatum = LineDatum | PullDatum
+type HoverDatum = LineDatum | PullDatum | ShardDatum
 type OnHover = (datum: HoverDatum | null) => void
 
 /**
@@ -901,6 +1092,31 @@ const selectHandler = (marker: ForecastMarker, onSelect: (marker: ForecastMarker
 	event.stopPropagation()
 	onSelect(marker)
 }
+
+/** A banner's dot, clickable, with a 24px target round its 9px. Hollow when the row is left out of the projection. */
+const BannerDot: React.FC<{
+	cx: number
+	cy: number
+	datum: HoverDatum
+	marker: ForecastMarker
+	color: string
+	onSelect: (marker: ForecastMarker) => void
+	onHover: OnHover
+}> = ({ cx, cy, datum, marker, color, onSelect, onHover }) => (
+	<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(datum, onHover)}>
+		<circle cx={cx} cy={cy} r={12} fill="transparent" />
+		<circle
+			cx={cx}
+			cy={cy}
+			r={4.5}
+			strokeWidth={2}
+			style={{
+				stroke: marker.excluded ? color : "var(--card-fill)",
+				fill: marker.excluded ? "var(--card-fill)" : color,
+			}}
+		/>
+	</g>
+)
 
 /** The red dot for a skipped PvP event, on whichever line it sits. */
 const SkipDot: React.FC<{ cx: number; cy: number; datum: HoverDatum; onHover: OnHover }> = ({ cx, cy, datum, onHover }) => (
@@ -934,21 +1150,7 @@ const PullDot: React.FC<{
 	if (!payload.bar || payload.kind !== line) return <g />
 	const { marker } = payload.bar
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
-	return (
-		<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(payload, onHover)}>
-			<circle cx={cx} cy={cy} r={12} fill="transparent" />
-			<circle
-				cx={cx}
-				cy={cy}
-				r={4.5}
-				strokeWidth={2}
-				style={{
-					stroke: marker.excluded ? LINE_COLOR[line] : "var(--card-fill)",
-					fill: marker.excluded ? "var(--card-fill)" : LINE_COLOR[line],
-				}}
-			/>
-		</g>
-	)
+	return <BannerDot cx={cx} cy={cy} datum={payload} marker={marker} color={LINE_COLOR[line]} onSelect={onSelect} onHover={onHover} />
 }
 
 /**
@@ -969,21 +1171,7 @@ const StepUpDot: React.FC<{
 	const marker = payload?.marker
 	if (cx === undefined || cy === undefined || !payload || !marker?.stepUp) return <g />
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
-	return (
-		<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(payload, onHover)}>
-			<circle cx={cx} cy={cy} r={12} fill="transparent" />
-			<circle
-				cx={cx}
-				cy={cy}
-				r={4.5}
-				strokeWidth={2}
-				style={{
-					stroke: marker.excluded ? "var(--color-step-up)" : "var(--card-fill)",
-					fill: marker.excluded ? "var(--card-fill)" : "var(--color-step-up)",
-				}}
-			/>
-		</g>
-	)
+	return <BannerDot cx={cx} cy={cy} datum={payload} marker={marker} color="var(--color-step-up)" onSelect={onSelect} onHover={onHover} />
 }
 
 /**
@@ -1007,26 +1195,26 @@ const LineDot: React.FC<{
 	if (!marker || (skipStepUps && marker.stepUp)) return <g />
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
 	const short = marker.after < 0 && !marker.excluded
-	return (
-		<g className="cursor-pointer" onClick={selectHandler(marker, onSelect)} {...hoverProps(payload, onHover)}>
-			{/* The hit area: a 24px target around an 9px dot. */}
-			<circle cx={cx} cy={cy} r={12} fill="transparent" />
-			<circle
-				cx={cx}
-				cy={cy}
-				r={4.5}
-				strokeWidth={2}
-				style={{
-					stroke: marker.excluded ? "var(--color-brand)" : "var(--card-fill)",
-					fill: marker.excluded
-						? "var(--card-fill)"
-						: short
-						? "var(--color-pull-over)"
-						: "var(--color-brand)",
-				}}
-			/>
-		</g>
-	)
+	return <BannerDot cx={cx} cy={cy} datum={payload} marker={marker} color={short ? "var(--color-pull-over)" : "var(--color-brand)"} onSelect={onSelect} onHover={onHover} />
+}
+
+/**
+ * A dot on the SSR line: a banner that takes crystals, or a skipped PvP event.
+ */
+const ShardDot: React.FC<{
+	cx?: number
+	cy?: number
+	payload?: ShardDatum
+	onSelect: (marker: ForecastMarker) => void
+	onHover: OnHover
+	/** Draw only the dots of banners charged early (the float series), or only the rest. */
+	floating?: boolean
+}> = ({ cx, cy, payload, onSelect, onHover, floating = false }) => {
+	if (cx === undefined || cy === undefined || !payload) return <g />
+	if (payload.skip) return floating ? <g /> : <SkipDot cx={cx} cy={cy} datum={payload} onHover={onHover} />
+	const marker = payload.dot
+	if (!marker || (payload.float !== undefined) !== floating) return <g />
+	return <BannerDot cx={cx} cy={cy} datum={payload} marker={marker} color="var(--color-brand)" onSelect={onSelect} onHover={onHover} />
 }
 
 /**
@@ -1043,6 +1231,12 @@ const vertexDate = (t: number) => {
 /** A counted row's date: where its dot stands, which is the start of the line once the date it chose has passed. */
 const markerDate = (marker: ForecastMarker) => formatDate(new Date(marker.t).toISOString())
 
+/** "2 copies take 2 crystals, leaving 1": what a banner's reserved copies cost, at a crystal each. */
+function crystalsTaken({ before, taken }: NonNullable<ForecastMarker["crystals"]>, shardsPerCrystal: number): string {
+	const left = Math.floor(before / shardsPerCrystal) - taken
+	return `${taken === 1 ? "1 copy takes 1 crystal" : `${taken} copies take ${taken} crystals`}, leaving ${left}`
+}
+
 // Only the fields of Recharts' tooltip props this readout reads.
 type ForecastTooltipProps = {
 	active?: boolean
@@ -1051,6 +1245,7 @@ type ForecastTooltipProps = {
 	/** The plan holds paid carats: a day's readout lists both layers. */
 	hasPaid: boolean
 	pityPulls: number
+	shardsPerCrystal: number
 	bannerName: (marker: Pick<ForecastMarker, "index">) => string
 	endDateOf: (marker: ForecastMarker) => string | null
 	isCounted: (marker: Pick<ForecastMarker, "index">) => boolean
@@ -1065,12 +1260,13 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 	touch,
 	hasPaid,
 	pityPulls,
+	shardsPerCrystal,
 	bannerName,
 	endDateOf,
 	isCounted,
 	eventsAt,
 }) => {
-	const datum = payload?.[0]?.payload as (Partial<LineDatum> & Partial<PullDatum>) | undefined
+	const datum = payload?.[0]?.payload as (Partial<LineDatum> & Partial<PullDatum> & Partial<ShardDatum>) | undefined
 	if (!active || !datum) return null
 	const dateLine = (marker: ForecastMarker) =>
 		isCounted(marker) ? `Counted to ${markerDate(marker)}` : `Ends ${formatDate(endDateOf(marker))}`
@@ -1085,7 +1281,7 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 				<div className="text-sm font-semibold text-gray-100 tabular-nums">{bar.pulls} pulls</div>
 				<div className="font-medium text-gray-300">{bannerName(bar.marker)}</div>
 				<div className="text-gray-400">{dateLine(bar.marker)}</div>
-				<ChargedEarlyNote marker={bar.marker} bannerName={bannerName} isCounted={isCounted} />
+				<ChargedEarlyNote marker={bar.marker} what="pulls" bannerName={bannerName} isCounted={isCounted} />
 				<div className="mt-1 text-gray-400 tabular-nums">
 					{bar.breakdown.tickets} from tickets, {bar.breakdown.freeCaratPulls} from free carats,{" "}
 					{bar.breakdown.paidPulls} from paid
@@ -1104,7 +1300,7 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 		body = (
 			<>
 				<MarkerReadout marker={datum.marker} name={bannerName(datum.marker)} dateLine={dateLine(datum.marker)} />
-				<ChargedEarlyNote marker={datum.marker} bannerName={bannerName} isCounted={isCounted} />
+				<ChargedEarlyNote marker={datum.marker} what="pulls" bannerName={bannerName} isCounted={isCounted} />
 				<div className="mt-1 text-gray-500">{goHint}</div>
 			</>
 		)
@@ -1116,7 +1312,28 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
 				<div className="text-gray-400">
 					{RACE_KIND_LABEL[datum.skip.kind] ?? "PvP event"}, {formatDate(new Date(datum.skip.t).toISOString())}
 				</div>
-				<div className="mt-1 text-gray-400">Its rewards aren't counted in your carats.</div>
+				<div className="mt-1 text-gray-400">Its rewards aren't counted in your {datum.ssrShards === undefined ? "carats" : "shards"}.</div>
+			</>
+		)
+	} else if (datum.dot?.crystals) {
+		const { dot } = datum
+		body = (
+			<>
+				<div className="text-sm font-semibold text-gray-100 tabular-nums">{formatSsr(datum.dot.crystals.before, shardsPerCrystal)}</div>
+				<div className="font-medium text-gray-300">{bannerName(dot)}</div>
+				<div className="text-gray-400">{dateLine(dot)}</div>
+				<div className="mt-1 text-gray-400">
+					{dot.excluded ? "Left out of the projection" : crystalsTaken(datum.dot.crystals, shardsPerCrystal)}
+				</div>
+				<ChargedEarlyNote marker={dot} what="crystals" bannerName={bannerName} isCounted={isCounted} />
+				<div className="mt-1 text-gray-500">{goHint}</div>
+			</>
+		)
+	} else if (datum.ssrShards !== undefined) {
+		body = (
+			<>
+				<div className="text-sm font-semibold text-gray-100 tabular-nums">{formatSsr(datum.ssrShards, shardsPerCrystal)}</div>
+				<div className="text-gray-400">{vertexDate(datum.t!)}</div>
 			</>
 		)
 	} else if (datum.uma !== undefined && datum.support !== undefined) {
@@ -1181,14 +1398,15 @@ const ForecastTooltip: React.FC<ForecastTooltipProps> = ({
  */
 const ChargedEarlyNote: React.FC<{
 	marker: ForecastMarker
+	what: "pulls" | "crystals"
 	bannerName: (marker: Pick<ForecastMarker, "index">) => string
 	isCounted: (marker: Pick<ForecastMarker, "index">) => boolean
-}> = ({ marker, bannerName, isCounted }) => {
+}> = ({ marker, what, bannerName, isCounted }) => {
 	if (!marker.chargedEarly) return null
 	const { t, by } = marker.chargedEarly
 	return (
 		<div className="mt-1 text-gray-400">
-			It started first, so its pulls come off on {formatDate(new Date(t).toISOString())}, when{" "}
+			It started first, so its {what} come off on {formatDate(new Date(t).toISOString())}, when{" "}
 			{bannerName({ index: by })} {isCounted({ index: by }) ? "is counted" : "ends"}.
 		</div>
 	)

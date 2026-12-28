@@ -1,6 +1,11 @@
 /**
  * WHAT ONE DAY PAYS, for the forecast's day view: every reward and every bit of
- * regular income that lands on one UTC day, in all five balances.
+ * regular income that lands on one UTC day.
+ *
+ * Which balances is the caller's `DaySource`. The Carats and Pulls views list the
+ * engine's five (`incomeSource`), the Shards view SSR and SR (`shardSource`). The
+ * day, the split at a banner's end and the total are worked out the same way for
+ * each, here.
  *
  * Read off the engine, never added up a second way: its answer for the end of
  * the day, minus its answer for the end of the day before, part by part (the
@@ -27,15 +32,41 @@
 
 import { INCOME_LABELS } from "./incomeLabels"
 import type { IncomeBreakdown, IncomePart, IncomeProjection } from "./incomeProjection"
-import { LEDGER_CURRENCIES, entriesBetween, sameAmount, type LedgerCurrency } from "./incomeWindows"
+import { LEDGER_CURRENCIES, entriesBetween, entryKey, sameAmount, type EntryBalance } from "./incomeWindows"
+import type { UncapCount } from "./uncapCrystals"
 import { addUtcDays, endOfUtcDay } from "./utcDates"
 
-export type DayAmounts = Record<LedgerCurrency, number>
+/** One figure per balance, by the column's key. */
+export type DayAmounts = Record<string, number>
 
 export interface DayLine {
 	key: string
 	name: string
 	amounts: DayAmounts
+}
+
+export interface DayColumn {
+	key: string
+	label: string
+}
+
+/** What paid after one instant and by another. */
+export interface PaidLines {
+	/** What has a date of its own: events, races, campaign purchases. In the order they pay. */
+	dated: DayLine[]
+	/**
+	 * What the engine spreads by a rule (daily carats, Team Trials, passes). Kept
+	 * apart, since the day it lands on is the engine's and not the game's calendar.
+	 */
+	regular: DayLine[]
+}
+
+/** The balances a day view lists, and how to ask what was paid into them. */
+export interface DaySource {
+	columns: readonly DayColumn[]
+	linesBetween: (from: Date, to: Date) => PaidLines
+	/** All of it, in each balance. */
+	totalBetween: (from: Date, to: Date) => DayAmounts
 }
 
 /** A planned banner, and the instant its row is counted to. */
@@ -54,39 +85,26 @@ export interface DayAfter {
 	lines: DayLine[]
 }
 
-export interface DayRewards {
+export interface DayRewards extends PaidLines {
 	/** The last instant of the day. */
 	end: Date
-	/** What has a date of its own: events, races, campaign purchases. In the order they pay. */
-	dated: DayLine[]
-	/**
-	 * What the engine spreads by a rule (daily carats, Team Trials, passes). Kept
-	 * apart, since the day it lands on is the engine's and not the game's calendar.
-	 */
-	regular: DayLine[]
 	/** What pays after a row was counted that day, apart from the lists above. Mostly none. */
 	after: DayAfter[]
 	total: DayAmounts
-	/** The balances something on this day pays into: the table's columns. Carats alone when nothing does. */
-	balances: typeof LEDGER_CURRENCIES
+	/** The balances something on this day pays into: the table's columns. The first alone when nothing does. */
+	balances: readonly DayColumn[]
 }
 
-const amountsOf = (of: (balance: LedgerCurrency) => number): DayAmounts =>
-	Object.fromEntries(LEDGER_CURRENCIES.map(({ key }) => [key, of(key)])) as DayAmounts
-
-const paysAnything = (amounts: DayAmounts) => Object.values(amounts).some((amount) => !sameAmount(amount, 0))
-
-export function dayRewards(projection: Pick<IncomeProjection, "incomeBreakdownTo">, day: Date, cuts: readonly DayCut[] = []): DayRewards {
+export function dayRewards(source: DaySource, day: Date, cuts: readonly DayCut[] = []): DayRewards {
 	const end = endOfUtcDay(day)
-	const before = projection.incomeBreakdownTo(addUtcDays(end, -1))
-	const whole = projection.incomeBreakdownTo(end)
+	const start = addUtcDays(end, -1)
 
-	const during = cuts.filter(({ at }) => at > addUtcDays(end, -1) && at < end)
+	const during = cuts.filter(({ at }) => at > start && at < end)
 	const instants = [...new Set(during.map(({ at }) => at.getTime()))].sort((a, b) => a - b)
-	const answers = [...instants.map((at) => projection.incomeBreakdownTo(new Date(at))), whole]
-	const { dated, regular } = linesBetween(before, answers[0])
+	const stops = [...instants.map((at) => new Date(at)), end]
+	const { dated, regular } = source.linesBetween(start, stops[0])
 	const after = instants.flatMap((at, index): DayAfter[] => {
-		const paid = linesBetween(answers[index], answers[index + 1])
+		const paid = source.linesBetween(stops[index], stops[index + 1])
 		const lines = [...paid.dated, ...paid.regular]
 		if (lines.length === 0) return []
 		const banners = new Map(during.filter((cut) => cut.at.getTime() === at).map(({ banner, counted }) => [`${banner} ${counted}`, { name: banner, counted }]))
@@ -94,41 +112,102 @@ export function dayRewards(projection: Pick<IncomeProjection, "incomeBreakdownTo
 	})
 
 	const lines = [...dated, ...regular, ...after.flatMap((later) => later.lines)]
-	const paying = LEDGER_CURRENCIES.filter(({ key }) => lines.some((line) => !sameAmount(line.amounts[key], 0)))
+	const paying = source.columns.filter(({ key }) => lines.some((line) => !sameAmount(line.amounts[key], 0)))
 	return {
 		end,
 		dated,
 		regular,
 		after,
-		total: amountsOf((balance) => whole.totals[balance] - before.totals[balance]),
-		balances: paying.length > 0 ? paying : LEDGER_CURRENCIES.slice(0, 1),
+		total: source.totalBetween(start, end),
+		balances: paying.length > 0 ? paying : source.columns.slice(0, 1),
 	}
 }
 
-/** What paid between two of the engine's answers, part by part. */
-function linesBetween(before: IncomeBreakdown, after: IncomeBreakdown): Pick<DayRewards, "dated" | "regular"> {
+const LEDGER_KEYS = LEDGER_CURRENCIES.map(({ key }) => key)
+
+/** The engine's own balances: what the Carats and Pulls views list. */
+export const incomeSource = ({ incomeBreakdownTo }: Pick<IncomeProjection, "incomeBreakdownTo">): DaySource => ({
+	columns: LEDGER_CURRENCIES,
+	linesBetween: (from, to) => inOrder(partLines(incomeBreakdownTo(from), incomeBreakdownTo(to), LEDGER_KEYS)),
+	totalBetween: (from, to) => {
+		const [before, whole] = [incomeBreakdownTo(from).totals, incomeBreakdownTo(to).totals]
+		return Object.fromEntries(LEDGER_KEYS.map((key) => [key, whole[key] - before[key]]))
+	},
+})
+
+const SSR_KEYS = ["ssrCrystals", "ssrShards"] as const
+
+/**
+ * The Shards view's four: SSR as the rows count it, SR as the Uncap Crystals
+ * panel does, each from what its line is drawn from. An event that pays both is
+ * one line. A League of Heroes is two, on two days (utils/uncapCrystals).
+ */
+export const shardSource = (
+	{ incomeBreakdownTo }: Pick<IncomeProjection, "incomeBreakdownTo">,
+	{ srPaidBetween }: Pick<UncapCount, "srPaidBetween">,
+): DaySource => ({
+	columns: [
+		{ key: "ssrCrystals", label: "SSR crystals" },
+		{ key: "ssrShards", label: "SSR shards" },
+		{ key: "srCrystals", label: "SR crystals" },
+		{ key: "srShards", label: "SR shards" },
+	],
+	linesBetween: (from, to) => {
+		const { dated, regular } = partLines(incomeBreakdownTo(from), incomeBreakdownTo(to), SSR_KEYS)
+		const lines = new Map(dated.map((line) => [line.key, { ...line, amounts: { ...line.amounts, srCrystals: 0, srShards: 0 } }]))
+		for (const { row, srCrystals, srShards } of srPaidBetween(from, to)) {
+			const at = new Date(row.date)
+			const key = entryKey({ kind: row.kind, sourceId: row.source_id, name: row.name, at })
+			const amounts = { ssrCrystals: 0, ssrShards: 0, ...lines.get(key)?.amounts, srCrystals, srShards }
+			lines.set(key, { key, name: row.name, at: at.getTime(), amounts })
+		}
+		return inOrder({
+			dated: [...lines.values()],
+			regular: regular.map((line) => ({ ...line, amounts: { ...line.amounts, srCrystals: 0, srShards: 0 } })),
+		})
+	},
+	totalBetween: (from, to) => {
+		const [before, whole] = [incomeBreakdownTo(from).totals, incomeBreakdownTo(to).totals]
+		const sr = srPaidBetween(from, to)
+		return {
+			ssrCrystals: whole.ssrCrystals - before.ssrCrystals,
+			ssrShards: whole.ssrShards - before.ssrShards,
+			srCrystals: sr.reduce((sum, paid) => sum + paid.srCrystals, 0),
+			srShards: sr.reduce((sum, paid) => sum + paid.srShards, 0),
+		}
+	},
+})
+
+interface DatedLine extends DayLine {
+	at: number
+}
+
+const inOrder = ({ dated, regular }: { dated: DatedLine[]; regular: DayLine[] }): PaidLines => ({
+	dated: [...dated].sort((a, b) => a.at - b.at).map(({ key, name, amounts }) => ({ key, name, amounts })),
+	regular,
+})
+
+/** What paid between two of the engine's answers, part by part, in the balances asked about. */
+function partLines(before: IncomeBreakdown, after: IncomeBreakdown, keys: readonly EntryBalance[]): { dated: DatedLine[]; regular: DayLine[] } {
 	const earlier = new Map(before.parts.map((part) => [part.key, part]))
-	const dated: (DayLine & { at: number })[] = []
+	const dated: DatedLine[] = []
 	const regular: DayLine[] = []
 	for (const part of after.parts) {
 		const prior = earlier.get(part.key)
-		const paid = amountsOf((balance) => part[balance] - (prior ? prior[balance] : 0))
+		const paid = Object.fromEntries(keys.map((key) => [key, part[key] - (prior ? prior[key] : 0)]))
 		const whole: DayLine = { key: part.key, name: INCOME_LABELS[part.key] ?? part.key, amounts: paid }
 		if (part.kind === "recurring") {
-			if (paysAnything(paid)) regular.push(whole)
+			if (keys.some((key) => !sameAmount(paid[key], 0))) regular.push(whole)
 			continue
 		}
-		const entries = datedLines(part, prior)
+		const entries = datedLines(part, prior, keys)
 		// Entries that don't come to their part are never listed beside it: the part is, as one line.
-		const agrees = LEDGER_CURRENCIES.every(({ key }) =>
-			sameAmount(entries.reduce((sum, entry) => sum + entry.amounts[key], 0), paid[key]),
-		)
+		const agrees = keys.every((key) => sameAmount(entries.reduce((sum, entry) => sum + entry.amounts[key], 0), paid[key]))
 		if (agrees) dated.push(...entries)
 		else dated.push({ ...whole, at: Infinity })
 	}
-	dated.sort((a, b) => a.at - b.at)
-	return { dated: dated.map(({ key, name, amounts }) => ({ key, name, amounts })), regular }
+	return { dated, regular }
 }
 
-const datedLines = (part: IncomePart, prior: IncomePart | undefined) =>
-	entriesBetween(part, prior).map(({ key, entry, added }) => ({ key, name: entry.name, at: entry.at.getTime(), amounts: added }))
+const datedLines = (part: IncomePart, prior: IncomePart | undefined, keys: readonly EntryBalance[]): DatedLine[] =>
+	entriesBetween(part, prior, keys).map(({ key, entry, added }) => ({ key, name: entry.name, at: entry.at.getTime(), amounts: added }))

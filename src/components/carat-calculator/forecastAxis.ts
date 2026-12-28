@@ -1,7 +1,7 @@
 /**
- * The axes the forecast's charts share: the carats and pulls views
- * (ForecastPlot) and the ticket charts under them (ForecastTickets), which
- * stand on the same dates and must line up with them.
+ * The axes the forecast's charts share: the plot of each view (ForecastPlot)
+ * and the small charts under it (ForecastStrips), which stand on the same dates
+ * and must line up with it.
  */
 
 import type { MouseEvent } from "react"
