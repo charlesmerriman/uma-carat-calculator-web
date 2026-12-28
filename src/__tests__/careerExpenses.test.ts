@@ -276,7 +276,7 @@ describe('when there is nothing to count', () => {
 		expect([total({ ...A, careers_enabled: false }), total(careers(0, 12, 1)), total({} as UserStats)]).toEqual([0, 0, 0])
 	})
 
-	it('is 0 with careers closed to the visitor, whatever is saved', () => {
+	it("is 0 beside somebody else's stats, whatever is saved", () => {
 		expect(total(A)).toBeLessThan(0)
 		expect(total(A, null)).toBe(0)
 	})

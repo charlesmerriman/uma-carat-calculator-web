@@ -213,10 +213,10 @@ export interface CalculatorContextType {
 	 */
 	fullIncomeLedger: IncomeLedgerRow[]
 	/**
-	 * When careers are cheaper or pay more, or NULL WHILE CAREERS ARE CLOSED to
-	 * this visitor (hooks/useCareersAccess.ts). The one gate: pass it on as it is.
+	 * When careers are cheaper or pay more (utils/careerExpenses.ts). Pass it on as
+	 * it is, except beside somebody else's stats (PostedIncome), which pass null.
 	 */
-	careerPeriods: CareerPeriod[] | null
+	careerPeriods: CareerPeriod[]
 	/** The hint books the shop and the Training Pass pay each month, by date. */
 	hintBookStock: HintBookStockStep[]
 	calculationConstants: CalculationConstants

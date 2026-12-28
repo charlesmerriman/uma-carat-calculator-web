@@ -287,11 +287,8 @@ Pack's extra step on race carats. A banner ending Mar 20, 2028, from balances ty
   least one a day.
 - **Each kind of day is rounded once**, on all its days together (`wholeCarats`), here and in Admin
   mode's working.
-- **Early access for now, with one gate.** `CalculatorProvider` hands out `careerPeriods` as null
-  unless `account.early_access` (`hooks/useCareersAccess.ts`), and `careerSettings()` answers "none"
-  for a null, so every figure and the settings tile close together. Every reader has to pass the list
-  on, and nothing asks the account a second time. Saved settings stay saved. To open it to everyone,
-  set `CAREERS_EARLY_ACCESS_ONLY` to false.
+- **Open to everyone, guests included.** Every reader passes `careerPeriods` on as the provider hands
+  it out; `careerSettings()` answers "none" for a null, which means the stats are somebody else's.
 - **A post's income leaves it out** (`PostedIncome` passes null): the reader's own careers would land
   in the author's figures.
 - **Its days are the game's, so it can count one more than "Daily carats" beside it.** Daily carats,
