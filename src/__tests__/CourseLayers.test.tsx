@@ -238,6 +238,20 @@ describe("the course map's layers", () => {
 		await waitFor(() => expect(screen.queryByLabelText("Final Push on this course")).toBeNull())
 	})
 
+	it("opens on the Front pill from the guide's Runaway tab, which has no pill of its own", async () => {
+		mockAccelFetch()
+		window.history.replaceState(null, "", "/app/pvp?style=runaway")
+		try {
+			render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+			fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
+			await screen.findByRole("list", { name: "Accels on this course" })
+			expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute("aria-pressed", "true")
+			expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false")
+		} finally {
+			window.history.replaceState(null, "", "/")
+		}
+	})
+
 	it("finds every skill out on Global by its name or its owner uma's, the listed ones first", async () => {
 		mockAccelFetch()
 		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })

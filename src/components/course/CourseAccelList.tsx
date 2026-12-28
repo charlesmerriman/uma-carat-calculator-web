@@ -239,7 +239,8 @@ export default function CourseAccelList({
 	// The guide tab's style until the reader picks a pill.
 	const tab = useStyleTab()
 	const [picked, setPicked] = useState<StyleChoice | null>(null)
-	const style = picked ?? tab
+	// A runaway is a front runner here (utils/courseLayers), and has no pill of its own.
+	const style = picked ?? (tab === "runaway" ? "front" : tab)
 	const [query, setQuery] = useState("")
 	const [list, setList] = useState<ListKind>("accel")
 	const words = LISTS[list]

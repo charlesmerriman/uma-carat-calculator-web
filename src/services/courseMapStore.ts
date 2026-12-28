@@ -82,7 +82,7 @@ function readLayers(): CourseLayers {
 }
 
 export type StyleChoice = MemberStyle | "all"
-const TAB_STYLES = new Set(["front", "pace", "late", "end"])
+const TAB_STYLES = new Set(["runaway", "front", "pace", "late", "end"])
 
 /** The guide tab the reader is on, as a style ("all" for anything else). */
 function styleFromTab(tab: string | null): StyleChoice {
